@@ -117,6 +117,7 @@ export const MSL = { speed: 1000, turn: 72 * DEG, seek: 58 * DEG, life: 8, fuse:
 // (The enemy's flies at whatever speed brings it in when it is due (slow to fast; see FAIR), and turns well: what beats
 // it is a hard pull across it (shaken off, see _shake) or a flare. most: the longest it takes to arrive, seconds.)
 export const EMSL = { speed: 640, slow: 300, fast: 900, turn: 40 * DEG, seek: 62 * DEG, life: 11, fuse: 20, dodge: 0.6, most: 7.5 };
+export const LATE = 0.7;          // s from arriving: a flare dropped now never fails, and a missile that loses him now goes by him slowly (shave.js)
 const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles this close (m), and goes on doing it this long (s)
 // (The gun fires 18 rounds a second at any frame rate. Until round 6 it really fired 15 a second at 60 frames, and
 // every mission, rank and medal was tuned with that: so a round does 15/18 of the old ten, and the armour the gun
@@ -1791,7 +1792,7 @@ export class Combat {
     m.pos.copy(pos); m.dir.copy(dir).normalize();
     if (target === PLAYER_TARGET) {          // when it is due, when its fuse is armed, and nothing yet done to shake it off
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
-      m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
+      m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.how = ''; m.eta = m.due - this.now;
     }
     else m.armAt = -1;
     m.bomb = null; m.litAt = this.now; m.twirl = 0; m.want = speed;
@@ -1932,7 +1933,7 @@ export class Combat {
         const before = m.prev;
         m.prev = dist;
         // the seeker only sees so far off its nose; flares and cloud can pull it off too
-        if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) m.target = null;
+        if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) { m.target = null; if (isP) m.how = 'pull'; }
         else if (isP && this._shaken(m, dist, before, dt)) m.target = null;
         else if (!isP && !m.spoof && dist < 900 && t.flared > 0) { m.spoof = true; if (Math.random() < t.k.spoof) m.target = null; }
         else if (isP && this.inCloud(tp) && Math.random() < dt * 0.9) m.target = null;
@@ -1996,12 +1997,12 @@ export class Combat {
     const left = at - this.now;
     m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
     m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
-    if (dist > before && before < 260) return true;          // gone by
-    if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare) return true; }
+    if (dist > before && before < 260) { m.how = 'pull'; return true; }          // gone by
+    if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare || m.eta < LATE) { m.how = 'flare'; return true; } }          // (one dropped at the very last never fails: shave.js)
     if (m.eta < F.window) {
       const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));
       m.slip = Math.max(0, m.slip + (hard > 0 ? hard * across : -0.5) * dt);
-      if (m.slip >= F.shake) return true;
+      if (m.slip >= F.shake) { m.how = 'pull'; return true; }
     }
     return false;
   }
@@ -2009,7 +2010,7 @@ export class Combat {
   // A missile that has lost what it was after.
   _lost(m) {
     if (!m.mine && !m.quiet && m.pos.distanceToSquared(this.player.pos) < 700 * 700) this.clearAt = Math.max(this.clearAt, this.now + this.fair.gap);
-    if (m.quiet) return;
+    if (m.quiet || (!m.mine && m.how && this.shave?.lost(m, m.how))) return;          // (at the last moment: it is said as it goes by, shave.js)
     this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good');
     this.emit(m.mine ? 'miss' : 'evaded');
   }
@@ -2130,6 +2131,11 @@ export class Combat {
     this._hurt(HIT * this.level.hit * this.up.hit);
   }
 
+  // Where it came from and how many more like it he can take: the two things he needs to know (round 22; it said "You are hit")
+  _hitWords() {
+    const h = this.hitFrom, f = this.flight, x = h.dot(f.right), z = h.dot(f.forward), left = Math.ceil((100 - this.player.damage) / Math.max(1, Math.round(HIT * this.level.hit * this.up.hit)));
+    return `Hit from ${Math.abs(z) > Math.abs(x) ? (z > 0 ? 'ahead' : 'behind') : x > 0 ? 'the right' : 'the left'}${left > 2 ? '' : left > 1 ? '. Two more and you are down' : '. One more and you are down'}`;
+  }
   // Armour off the player's jet. why: 'hit' (a missile), 'gun' (a ship's or a bomber's guns), 'flak' or 'crash'.
   _hurt(amount, why = 'hit') {
     const P = this.player;
@@ -2147,7 +2153,7 @@ export class Combat {
       for (let i = 0; i < 5; i++) this._throw(this.mine, i, false);          // and its wings and pieces are thrown clear, like anyone's
       for (const m of this.missiles) if (m.alive && !m.mine) this._end(m);
       this.toast(why === 'crash' || why === 'rock' ? 'Crashed' : 'Shot down', 'bad');
-    } else if (why === 'hit') this.toast('You are hit', 'bad');
+    } else if (why === 'hit') this.toast(this._hitWords(), 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
     else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast('Scraping the rock', 'bad'); } }      // (src/scrape.js)
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)

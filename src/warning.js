@@ -5,7 +5,7 @@
 // The rules behind it are FAIR in weapon-data.js and _ask, _launch and _shaken in combat.js.
 // And guns that open up on the player: three amber dashes running in from the edge on the side they fire from, until he knows (newGuns).
 import { on } from './game.js';
-import { PLAYER_TARGET } from './combat.js';
+import { PLAYER_TARGET, LATE } from './combat.js';
 import { AMBER, EDGE, LINE } from './glare.js';
 
 const RED = '#ff5c4d', INK = '#f6ecda';
@@ -148,6 +148,12 @@ export function installWarning(game, { label, radio }) {
       g.font = FONT; g.textAlign = 'center';
       if (known.now) { const t = none ? TEACH_BARE : known.line; hud.lesson = t.length * 3.4; g.fillStyle = INK; label(g, t, W / 2, low); }
       else if (none) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low); }
+      // (two hooks run in on the words as it runs in on him, and are white and close when a flare never fails and comes back: LATE in combat.js, shave.js)
+      if (close && m.target === PLAYER_TARGET) {
+        const k = Math.min(1, Math.max(0, (m.eta - LATE) / (combat.fair.window - LATE))), now = k === 0, x = 82 + 74 * k, h = 9;
+        g.beginPath(); for (let s = -1; s < 2; s += 2) { g.moveTo(W / 2 + s * (x - 6), y - h); g.lineTo(W / 2 + s * x, y - h); g.lineTo(W / 2 + s * x, y + h); g.lineTo(W / 2 + s * (x - 6), y + h); }
+        g.strokeStyle = EDGE; g.lineWidth = (now ? 3.4 : 1.8) + LINE; g.stroke(); g.strokeStyle = now ? INK : RED; g.lineWidth = now ? 3.4 : 1.8; g.stroke();
+      }
     }
     if (T) {
       const e = T.by, t = Math.min(1, T.t / combat.fair.lock), p = hud._project(e.pos, camera), on = Math.sin(combat.now * (12 + 14 * t)) > -0.35;

@@ -221,6 +221,8 @@ export class Calls {
     if (this.guests && wave >= this.after) { for (const f of this.guests) if (f.alive && !f.home) this.C.sendHome(f, { quiet: true }); this.guests = null; }
     return `. Bonus ${this.pot}`;
   }
+  // a missile that missed him by a hair (shave.js): a little, by itself
+  near(n) { this.pot += n; this.o.news?.('bonus', this.pot, 'near'); }
   // the end of the notice of a wave that comes: said once a flight, when it is further than he has ever been
   note(wave) { if (this.told || this.begun < 3 || wave !== this.begun + 1) return ''; this.told = true; return '. Further than ever'; }
   // it has got where it was going, or away
