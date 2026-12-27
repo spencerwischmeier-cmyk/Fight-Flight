@@ -25,7 +25,8 @@ export function gunsWide(C, k, d) {
   S.last = now;
   const walk = Math.max(0, 1 - (now - S.from) / F.walk);
   const w = 5 * walk + Math.max(0, S.heat + S.air + S.up - F.most) * 0.6 + (hurt > 80 ? F.last : 0), wide = k.gunSpread * (1 + w) + w * 4 / Math.max(d, 80), off = 8 / Math.max(wide * d, 8);          // (the second part: close in, where its own spread is nothing)
-  S.air += k.gunHit * C.level.hit * off * off;
+  // (a rocket is seconds on its way: a whole volley has left before the first of it strikes, so it is counted as flak is, and forgotten as slowly)
+  if (k.gunSpeed < 600) S.up += 1.6 * k.gunHit * C.level.hit * off * off; else S.air += k.gunHit * C.level.hit * off * off;
   return wide;
 }
 // One flak burst b on its way to M, d metres from the gun with numbers k, whoever sends it: it goes off where he will be if he flies on as he is, give

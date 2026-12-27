@@ -19,7 +19,7 @@ export const HELI = {
 };
 // Its rockets fly as heavy tracer does: straight, slow enough to be seen coming, and nothing to lock with.
 const ROCKET = { gunSpeed: 430, gunRange: 1900, gunHit: 9, gunSpread: 0.017 }, CHIN = { gunSpeed: 820, gunRange: 1200, gunHit: 2, gunSpread: 0.034, gunEvery: 0.12 };
-const VOLLEY = { easy: [4, 9], normal: [6, 7], hard: [8, 5.5] };          // rockets in a volley, seconds between volleys
+const VOLLEY = { easy: [4, 9], normal: [6, 7], hard: [6, 5.5] };          // rockets in a volley, seconds between volleys (Hard: eight until round 22, four of which could strike in half a second: 57 off him)
 
 const both = { speed: 0.25, turn: 1, tint: [1, 1, 1], brain: 'heli', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.6, bank: 0.5, roll: 2, burner: false, low: 60, own: flies, shy, lost: down };
 addKind({ ...both, id: 'heli', name: 'Helicopter', many: 'helicopters', tag: 'HELI', armour: 60, size: 0.95, gap: 0.5, spoof: 0.3, score: 150, fall: [1.4, 1], pieces: 5 });

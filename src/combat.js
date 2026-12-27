@@ -118,6 +118,7 @@ export const MSL = { speed: 1000, turn: 72 * DEG, seek: 58 * DEG, life: 8, fuse:
 // it is a hard pull across it (shaken off, see _shake) or a flare. most: the longest it takes to arrive, seconds.)
 export const EMSL = { speed: 640, slow: 300, fast: 900, turn: 40 * DEG, seek: 62 * DEG, life: 11, fuse: 20, dodge: 0.6, most: 7.5 };
 export const LATE = 0.7;          // s from arriving: a flare dropped now never fails, and a missile that loses him now goes by him slowly (shave.js)
+const LULL = 4.2;          // s of clear sky between one wave and the next (6 until round 22: a tenth of a flight was spent with nothing in sight)
 const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles this close (m), and goes on doing it this long (s)
 // (The gun fires 18 rounds a second at any frame rate. Until round 6 it really fired 15 a second at 60 frames, and
 // every mission, rank and medal was tuned with that: so a round does 15/18 of the old ten, and the armour the gun
@@ -589,15 +590,15 @@ export class Combat {
     else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
-      this._spawnWave(first, { bearing, distance: 7300 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody)
-      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 8400 });
+      this._spawnWave(first, { bearing, distance: 6600 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody; round 22: from 7,300 and 8,400)
+      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 7700 });
     }
     else {
       // a mixed wave: the fighters lead, the guests come in behind and to one side of them
       const bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       for (let i = 0; i < mix.length; i++) {
         n += mix[i][1];
-        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 7400 + i * 900 });
+        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 6800 + i * 800 });
       }
     }
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();
@@ -2093,7 +2094,7 @@ export class Combat {
     const left = this.alive;
     this.emit('kill', left, how, e);          // the third detail is the enemy itself (e.kind says what it was)
     if (by) this.emit('friend:kill', by, e);
-    if (left === 0) { this.waveTimer = 6; this.cheerUntil = this.now + 18; }
+    if (left === 0) { this.waveTimer = LULL; this.cheerUntil = this.now + 18; }
     // (the last of a wave does not go on circling as if there were four of him: about one in two, whole and far enough off, comes round and straight at the player)
     if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1300 && Math.random() < 0.6) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
@@ -2207,7 +2208,7 @@ export class Combat {
     const jet = e.alive && !e.ship;
     this._clear(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
-    if (jet && this.alive === 0) this.waveTimer = 6;
+    if (jet && this.alive === 0) this.waveTimer = LULL;
     return true;
   }
 
@@ -2215,7 +2216,7 @@ export class Combat {
   _through(e) {
     e.alive = false; e.hasGoal = false; this._trailsOff(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
-    if (this.alive === 0) this.waveTimer = 6;
+    if (this.alive === 0) this.waveTimer = LULL;
     this.emit('through', e, this.alive);
   }
 

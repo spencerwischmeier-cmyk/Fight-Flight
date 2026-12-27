@@ -38,7 +38,7 @@ const ACES = [
 const LOW = { high: 75, near: 260, pay: 60 };          // m over the sea, m from a ship, credits
 export const TOWNS = [{ name: 'Harrow Quay', x: 34149, z: 30523 }, { name: 'Stonewake Harbour', x: 23411, z: 12886 }];          // (as in src/town.js, which draws them)
 const LIFT = { speed: 172, armour: { easy: 185, normal: 240, hard: 235 }, whole: 0.44, press: 0.5, more: 0.42, most: 11000 };          // m/s; what it can take whole; how whole it is as it comes (a missile costs it 29: three or four are the end of it, and nobody there to help is four); how much oftener than others those after it fire; how far along the second pair is sent; m
-const REST = 3.5, TWO = 7.5, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
+const REST = 2, TWO = 7.5, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _c = new THREE.Vector3();
 const lap = d => d - 65536 * Math.round(d / 65536);          // (the world comes round again: the short way)
 const up = list => { for (let i = 0; i < list.length; i++) if (list[i].alive) return true; return false; };
@@ -241,7 +241,8 @@ export class Calls {
     if (k === 'lift') {
       const L = this.load, f = L.f; this.hunt.update(dt); for (const e of this.foes) if (e.alive && e.prey === f) e.cooldown -= LIFT.press * dt;
       if (!f.alive) { this._free(L); this.load = null; if (this.shown) this._marks(null); return this._done(false, 'The transport is down', 1, 'cLiftNo'); }
-      if (!L.more && L.left < L.far * (1 - LIFT.more)) {
+      L.idle = up(this.foes) ? 0 : (L.idle ?? 0) + dt;
+      if (!L.more && (L.left < L.far * (1 - LIFT.more) || L.idle > 3)) {          // (nearly half way, or three seconds after the first are down)
         L.more = true; const x = f.pos.x + L.hx * 3600, z = f.pos.z + L.hz * 3600, two = sendAt(C, 2, 'fighter', x, Math.max(f.pos.y + 200, (C.ground?.(x, z) ?? 0) + 300), z, -L.hx, -L.hz, 5, 300);
         for (const e of two) { e.speed = 270; this.foes.push(e); this.hunt.add(e, f); e.prey = f; e.preyT = 1; } if (two.length) C.toast('Two more, from ahead of it', 'bad');
       }
@@ -368,7 +369,7 @@ export function installCalls() {
   const C = game.combat, asked = k => game.params?.get?.(k); if (!C || asked('calls') === '0' || asked('fortress') === '1' || asked('cruiser') === '1' || asked('submarine') === '1') return null;          // (those three: a great ship in the first wave, for its checks)
   const K = C.calls = new Calls(C, {
     store: game.store, marks: list => { if (game.hud && (game.mode === 'free' || !list)) game.hud.marks = list; }, base: () => { const b = game.scenery?.base, p = b?.pos ?? b; return Number.isFinite(p?.x) ? { x: C.player.pos.x + lap(p.x - C.player.pos.x), z: C.player.pos.z + lap(p.z - C.player.pos.z) } : null; },
-    say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5, every: 5, wait: 0.6, ttl: 5, ...o }), news: emit,
+    say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5, every: 5, wait: 0.6, ttl: 7, ...o }), news: emit,
   });
   let landed = false;
   // (two friends may be there in the first second, and making their shape takes a phone a tenth of one: it is made behind the title, or while the flight is got ready)

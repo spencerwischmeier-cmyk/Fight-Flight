@@ -151,9 +151,9 @@ function mood({ game, combat: C, flight, pilot, inp, stick, seed, W, n, level })
   for (let i = 1; now < 600; i++) {
     pilot(); inp.x *= stick(); inp.y *= stick(); const P = C.player;
     flight.update(dt, P.dead ? { ...inp, x: 0, y: 0 } : inp); if (flight.shift.lengthSq() > 0) C.shift(flight.shift); C.update(dt, inp, now); now += dt;
-    let near = 1e9, up = 0; for (const e of C.enemies) if (e.alive && !e.ship) { up++; near = Math.min(near, e.pos.distanceTo(flight.pos)); }
+    let near = 1e9, up = 0; for (const e of C.enemies) if (e.alive) { if (!e.ship) up++; near = Math.min(near, e.pos.distanceTo(flight.pos) - (e.fort ? 1500 : 0)); }          // (round 22: ships count too: a skimmer or a great ship is not nobody)
     const mine = C.missiles.some(m => m.alive && m.mine), aim = W.aimed();
-    if (near > 3500 && !aim && !mine && !P.dead) { dull++; run++; } else { if (run > 480) runs.push(`${Math.round((now - run / 60))} s: ${Math.round(run / 60)} s${up ? '' : ' (sky empty)'}`); run = 0; }
+    if (near > 3500 && !aim && !mine && !P.dead) { dull++; run++; } else { if (run > 360) runs.push(`${Math.round((now - run / 60))} s: ${Math.round(run / 60)} s${up ? '' : ' (sky empty)'} ${C.calls?.phase ? (C.calls.phase === 'two' ? 'two calls' : C.calls.kind) : `wave ${C.wave}`}`); run = 0; }
     if (aim >= 3) full++;
     { const w = waves[C.wave] ??= { t: 0, dull: 0, full: 0, last: 0, calm: 0, lost: 0, dead: 0, by: {} }; w.t += dt; if (near > 3500 && !aim && !mine && !P.dead) w.dull += dt; if (aim >= 3) w.full += dt; if (up === 1) w.last += dt; if (!aim && up) w.calm += dt; if (aim >= 3) for (const g of W.guns.values()) if (C.now - g.last < 1.5) w.by[g.name] = (w.by[g.name] ?? 0) + dt; while (W.hits.length > (w.seen ?? 0)) { const h = W.hits[w.seen ??= 0]; w.seen++; w.lost += h.n; if (h.dead) w.dead++; } }
     if (i % 600 === 0) {
