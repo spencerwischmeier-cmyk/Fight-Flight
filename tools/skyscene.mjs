@@ -8,7 +8,7 @@ if (import.meta.main ?? process.argv[1] === import.meta.filename) {
   const [out, list, w = '640', h = '300', cols = '3'] = process.argv.slice(2), views = JSON.parse(list), here = import.meta.dirname, dir = path.join(here, '../shots');
   const soft = views.map((v, i) => ({ frames: 8, scale: 3, ...v, fov: v.fov ?? 52, w: +w, h: +h, blend: 1, dump: `${dir}/scene-${i}.clouds`, out: `${dir}/scene-${i}.png` }));
   const a = spawnSync('node', [path.join(here, 'skysoft.mjs'), JSON.stringify(soft)], { encoding: 'utf8' }); if (a.status) console.log(a.stdout, a.stderr);
-  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, snow: v.snow, low: v.low, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare, turn: v.turn, glare: v.glare, glow: v.glow, sharp: v.sharp, dump: v.dump, iris: v.iris }));
+  const with1 = import.meta.filename, sc = views.map((v, i) => ({ sky: v.sky, at: v.pos, heading: v.hdg ?? 0, pitch: v.pitch ?? 0, fov: v.fov ?? 52, time: v.t ?? 10, snow: v.snow, low: v.low, fly: v.fly, ink: v.ink, with: with1, clouds: `${dir}/scene-${i}.clouds`, towns: 0, photos: 0, worn: v.worn ?? 1, bare: v.bare, turn: v.turn, glare: v.glare, glow: v.glow, sharp: v.sharp, dump: v.dump, iris: v.iris }));
   const b = spawnSync('node', [path.join(here, 'sceneryview.mjs'), out, JSON.stringify(sc), w, h, cols], { encoding: 'utf8' }); console.log(b.stdout.split('\n').map(l => l.slice(0, 200)).join('\n'), b.stderr.slice(0, 2000));
   for (let i = 0; i < views.length; i++) for (const e of ['clouds', 'png']) fs.rmSync(`${dir}/scene-${i}.${e}`, { force: true });
   process.exit(b.status ?? 1);
@@ -31,6 +31,13 @@ export default ({ scene, world, atmo, cam, v, time }) => {
   if (v.turn) {
     const w = (v.turn.way ?? v.heading) * Math.PI / 180, q = SKIES[v.turn.to], front = new Front(); front.begin(v.at[0], v.at[2], 0.5 - Math.sin(w), 0.225 + Math.cos(w), v.turn.long ?? 40); front.at(v.turn.k);
     storm.set(v.turn.to === 'storm', makeSkyClouds(q.cloud, { cov: world.weather.cov, top: world.weather.top, N: world.weather.N, data: world.weather.texture.image.data }, { data: world.noise.image.data, N: world.noise.image.width }), 1400 + q.cloud.lift, light, {}); storm.front = front; storm.side = 1; storm.share = 1;
+  }
+  // (`fly`: metres a second straight ahead for the second and a half before this picture, so that the wisps that stream past the eye are there: src/cloud-wake.js)
+  if (v.fly && storm.shreds) {
+    const f = path.join(import.meta.dirname, '../shots/soft/shape.bin'), W = storm.shreds; if (fs.existsSync(f)) { world.shapeData = new Uint8Array(fs.readFileSync(f).buffer.slice(20)); world.shapeN = 128; }
+    const way = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), p = new THREE.Vector3(); W.world = world; for (let k = 90; k > 0; k--) W.update(p.copy(cam.position).addScaledVector(way, -v.fly * k / 60), time - k / 60);
+    if (v.ink) for (let i = 65; i < W.at.count; i++) W.go.setY(i, 0.02); W.at.array = W.at.array.slice(); W.go.array = W.go.array.slice();
+    const u = world.cloudPass.u; console.log('wisps standing', [...Array(W.at.count - 65).keys()].filter(i => time - W.at.getW(65 + i) < 0.9).length, 'sun', u.uSunE.value.toArray().map(x => +x.toFixed(2)).join(' '), 'sky', u.uAmbTop.value.toArray().map(x => +x.toFixed(2)).join(' '));
   }
   storm.update(cam, time); if (v.bare) for (const m of [storm.caps.mesh, storm.curtains]) m.visible = false; storm.drops.visible = false;
   for (const m of [storm.caps.mesh, storm.curtains]) for (const k of ['aAt', 'aHow']) { const b = m.geometry.attributes[k]; if (b) b.array = b.array.slice(); }      // (sceneryview keeps a list it has seen once: a fresh copy for each view)
