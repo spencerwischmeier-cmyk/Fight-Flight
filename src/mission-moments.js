@@ -125,7 +125,7 @@ export class Thorn extends Moment {
   }
   update(dt, run) {
     const e = this.e; if (!e || run.over) return;
-    if (this.state === 'come' || this.state === 'beside') { if (!e.alive) this.state = 'shot'; else if (e.hp < this.hp - 0.5) this._off(true); else if (this.C.player.dead || (this.state === 'come' && this.t > SALUTE.wait) || this.t > SALUTE.wait + 14) this._off(false); }
+    if (this.state === 'come' || this.state === 'beside') { if (!e.alive) { this.state = 'shot'; e.truce = false; } else if (e.hp < this.hp - 0.5) this._off(true); else if (this.C.player.dead || (this.state === 'come' && this.t > SALUTE.wait) || this.t > SALUTE.wait + 14) this._off(false); }
     else if (this.state === 'away' && !e.alive) this.state = this.took ? 'took' : 'shot';
   }
   rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Let him come beside', 'Yes', SALUTE.points]] : []; }
