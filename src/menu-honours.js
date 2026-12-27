@@ -32,7 +32,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
 
   // It stands in the main menu's place, once, whenever that would come back: from a debrief, the end of a free flight, the hangar, and from the title. Not in the moment a flight ends: that has a page of its own coming.
   function look() {
-    if (game.started || start.hidden || !page.hidden || game.hangar?.isOpen || document.body.classList.contains('fronted') || !document.body.classList.contains('ready')) return;
+    if (me.off || game.started || start.hidden || !page.hidden || game.hangar?.isOpen || document.body.classList.contains('fronted') || !document.body.classList.contains('ready')) return;
     const p = game.progress; if (!p) return; p.news = p.news.filter(n => !n.prize || p.fresh.includes(n.prize));          // (an aircraft he has been to see in the hangar meanwhile, or has flown, is no news)
     const h = honoursOf({ news: p.news, medals }); if (!h) return;
     const wait = 900 - (performance.now() - ended); if (wait > 0) { setTimeout(look, wait + 20); return; }
@@ -54,7 +54,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `${num(h.grade.pay)} credits with it.` : ''; }
     else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m?.how, h.medals[0].pay ? `${num(h.medals[0].pay)} credits with it.` : ''].filter(Boolean).join(' '); }
     // (a grade: how far it is to the one above)
-    const rail = $('hn-rail'); rail.hidden = h.hero !== 'grade'; if (!rail.hidden) { rail.firstChild.firstChild.style.transform = `scaleX(${Math.max(0.01, s.part).toFixed(3)})`; rail.lastChild.textContent = s.next ? `${num(s.togo)} points to ${s.next.name.toLowerCase()}, grade ${h.grade.grade + 1} of ${GRADES.length - 1}` : 'There is nothing above it'; }
+    const rail = $('hn-rail'); rail.hidden = h.hero !== 'grade'; if (!rail.hidden) { rail.firstChild.firstChild.style.transform = `scaleX(${Math.max(0.01, s.part).toFixed(3)})`; rail.lastChild.textContent = `Grade ${h.grade.grade} of ${GRADES.length - 1} \u00b7 ${s.next ? `${num(s.togo)} points to ${s.next.name.toLowerCase()}` : 'there is nothing above it'}`; }
     // drawn large at the right: the grade's mark, or up to three medals
     const art = $('hn-art'); if (h.hero === 'grade') art.innerHTML = gradeArt(h.grade.grade); else if (h.hero === 'medal') for (const [i, x] of h.medals.slice(0, 3).entries()) { const m = medalById(x.id); if (!m) continue; const d = el('span'); d.style.setProperty('--i', i); d.innerHTML = medalArt(m, `big${i}`, h.medals.length > 1 ? 112 : 150); art.append(d); }
     // and the rest of it, a line each
@@ -94,5 +94,5 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   press('hn-fly', () => { const id = shown, p = game.progress, go = () => { page.hidden = true; now = shown = null; game.begin?.(); if (!game.started) { game.hangar?.close?.(true); start.hidden = false; } }; p.select('jet', id); p.seen(id); if (launch) launch(id, go); else go(); });
   // (a tap beside the buttons leads on as well, but not where the aircraft stands to be looked at)
   page.addEventListener('click', e => { if (now && now.hero !== 'jet' && !e.target.closest?.('button') && performance.now() - opened > 900) { game.sound?.click?.(); shut(); } });
-  return { look, open, shut, fit, get up() { return !page.hidden; }, get waiting() { return !!honoursOf({ news: game.progress?.news, medals }); } };
+  const me = { off: false, look, open, shut, fit, get up() { return !page.hidden; }, get waiting() { return !!honoursOf({ news: game.progress?.news, medals }); } }; return me;          // (off: a check that walks the other pages wants none of it)
 }

@@ -54,7 +54,7 @@ try {
     await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
   };
   const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(only && !only.includes(name) ? 90 : 330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
-  await sleep(1400);
+  await page.waitForFunction('window.__game.menus.honours', { timeout: 30000 }).then(() => page.evaluate(() => { G.menus.honours.off = true; }), () => {}); await sleep(600);          // (its page is opened by hand below)
   if (only) { await page.evaluate(() => { $('front-go').click(); }); await sleep(600); }
   await step('front', null, '#front', 'wp');
   await step('main', () => { $('front-go').click(); }, null, ''); await sleep(1100);
