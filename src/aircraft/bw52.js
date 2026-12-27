@@ -10,7 +10,7 @@ import * as K from '../airframe-kit.js';
 import { hatches } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
-import { wallUV } from './duct-look.js';
+import { backFloor } from './boxmouth.js';
 import { boatTail } from './boattail.js';
 import { boxed, lips } from './slot.js';
 
@@ -109,7 +109,7 @@ export function* steps({ far = false } = {}) {
     });
     skin.push(it.skin); dark.push(it.inside);
     // (its floor is the body's own back, which goes on down into the dark as the duct's white wall)
-    if (!far) dark.push(K.surface([0.1, 0.35, 0.65, 0.95, 1.3].map(d => Array.from({ length: 9 }, (_, i) => { const x = 0.9 + (0.49 - 0.13 * d) * (i / 4 - 1), z0 = -1.37 + (x - 0.5) * 0.45, y0 = topY(z0, x), z = z0 - (0.4 - y0) * 0.6 + d; return [s * x, Math.min(topY(z, x) + 0.03, 1.035), z]; })), wallUV(0.2, 0.9), [0, 1, 0]));
+    if (!far) dark.push(backFloor({ body: BODY, sign: s, box: { centre: [0.9, 0.71], half: [0.5, 0.37], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6] }, lip: -1.37, roof: 1.035 }));
 
     // a flat exhaust: a round pipe squared into a slot, with the body's skin going on over and under it
     yield;

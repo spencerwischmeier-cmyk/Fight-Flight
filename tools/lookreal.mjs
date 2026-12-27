@@ -23,7 +23,7 @@ try {
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
-  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 100000 });
+  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: +(process.env.READY ?? 100) * 1000 });
   console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(() => {

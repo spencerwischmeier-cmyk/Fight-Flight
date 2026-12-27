@@ -59,7 +59,7 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
   // the prototype: twin nose wheels behind the cockpit's front, mains from the body outside its two ducts
   vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 0, 0, 88] } },
 };
 addFits(SETS, 'gear');
 // The two ends of a shut door drawn in to one tooth each, `deep` metres from its tip to its sides (the door's mesh is changed in place; `at`: where its hinge is).

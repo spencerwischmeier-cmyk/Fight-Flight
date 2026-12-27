@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import { boatTail } from './boattail.js';
+import { boxRamp } from './boxmouth.js';
 import * as F from './foes-kit.js';
 import { vents } from './vents.js';
 import { hatches } from './trim.js';
@@ -52,7 +53,8 @@ const TIP_Y = WING_Y - TIP_S * Math.sin(DROOP);
 // along the body's side so that no corner comes up through the skin when they tip
 const FORE_Y = 0.03, FORE_PIVOT = [1.3, FORE_Y, -3.75], FLE = x => -5.3 + (x - 1.0) * SLOPE, FTE = x => -2.3 - (x - 1.0) * 0.16;
 const foreAt = sign => F.sections(sign, [[1.25, FLE(1.25), -3.75, FORE_Y, 0.05], [1.66, FLE(1.66), FTE(1.66), FORE_Y + 0.02, 0.04], [3.0, FLE(3.0), FTE(3.0), FORE_Y + 0.12, 0.034], [3.1, FLE(3.1) + 0.16, FTE(3.1) - 0.02, FORE_Y + 0.125, 0.03]]);
-const MOUTH = { centre: [1.02, -0.65], half: [0.46, 0.5], rakeFrom: [0.56, -0.45], rake: [0.55, 0.6] }, LIP = -2.65;
+// (round 22) the mouths: under the sharp edge just behind the foreplanes, clear of them however they turn, their cheeks standing out past it. They were slits under the belly
+const MOUTH = { centre: [1.89, -0.49], half: [0.43, 0.44], square: 0.24, lean: 0.1, rakeFrom: [1.46, -0.05], rake: [0.6, 0.55] }, LIP = -2.3;
 // Two weapon bays one behind the other in the flat tunnel between the ducts (round 12): the short pair ahead, the long
 // pair behind. Nothing hangs under the wing. [x, y, z] is where a store's shoe sits; `leave` is below the open doors.
 const BAYS = [{ x0: -0.55, x1: 0.55, z0: -2.55, z1: 0.6, deep: 0.62 }, { x0: -0.55, x1: 0.55, z0: 0.75, z1: 5.15, deep: 0.8 }];
@@ -158,14 +160,14 @@ function* steps({ far = false } = {}) {
     yield;
     // the intake, under the body where the air still comes in with the nose held high
     const it = K.intake({
-      ...MOUTH, sign: s, square: 0.34, lean: 0.05, join: far ? null : { body: BODY, inner: 96, r: 0.15 }, belly: BODY.bottomY, uv: F.uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
-      outer: far ? [[LIP, 1.0, 1], [2.2, 0.4, 0]] : [[4.4, 0.15, 0], [3.1, 0.58, 0], [1.2, 0.9, 0], [-0.6, 1.02, 0.15], [-1.9, 1.02, 0.6], [-2.55, 1.0, 1], [-2.63, 0.985, 1], [LIP, 0.95, 1], [-2.6, 0.915, 1], [-2.35, 0.9, 0.9]],
-      duct: far ? [[LIP + 0.06, 0.96, 1], [LIP + 0.1, 0.03, 1]] : [[-2.35, 0.9, 0.9], [-1.75, 0.86, 0.6], [-1.15, 0.78, 0.3], [-0.65, 0.68, 0.1], [-0.55, 0.03, 0]],
+      ...MOUTH, sign: s, join: far ? null : { body: BODY, inner: 180, r: 0.13 }, uv: F.uvBottom, n: far ? 6 : 22, probe: far ? 0 : 5,
+      outer: far ? [[LIP, 1.0, 1], [2.2, 0.4, 0]] : [[3.0, 0.03, 0], [1.8, 0.55, 0], [0.4, 0.9, 0], [-0.7, 1.01, 0.4], [-1.7, 1.02, 0.85], [LIP + 0.1, 1.0, 1], [LIP + 0.02, 0.985, 1], [LIP, 0.96, 1], [LIP + 0.04, 0.925, 1], [LIP + 0.2, 0.91, 0.95]],
+      duct: far ? [[LIP + 0.02, 0.93, 1], [LIP + 0.1, 0.03, 1]] : [[LIP + 0.2, 0.91, 0.95], [-1.4, 0.86, 0.5], [-0.7, 0.76, 0.2], [-0.1, 0.62, 0], [0, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
     yield;
     if (far) continue;
-    { const sp = K.splitter({ ...MOUTH, sign: s, body: BODY, lip: LIP, uv: F.uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
+    { const wall = boxRamp({ body: BODY, sign: s, box: MOUTH, lip: LIP, uv: F.uvBottom }); skin.push(...wall.skin); dark.push(...wall.dark); }
     // the joint where the tip hangs on: a slim fairing over its hinge
     skin.push(K.pod({ x: s * (JOINT + 0.02), y: WING_Y - 0.005, rx: 0.075, ry: 0.085, n: 8, phase: Math.PI / 8, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[LE(JOINT) - 0.2, 0.04], [LE(JOINT) + 0.15, 0.85], [3.6, 1], [4.8, 1], [5.35, 0.7], [5.6, 0.04]] }));
     lights.push(F.bodyStrip(BODY, s, -8.6, -7.8, 0.8, 0.93));

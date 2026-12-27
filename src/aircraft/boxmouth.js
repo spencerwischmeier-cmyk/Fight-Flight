@@ -17,3 +17,13 @@ export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3,
   dark.push(K.surface(shut, K.DARK_UV, [0, 0, -1]));
   return { skin: [face, edge], dark };
 }
+
+// The floor of a mouth on a body's back: the back itself, going on down into the dark. (The kit's `splitter` left the coat bright to the end of the hollow, with black rags across it.)
+// `roof`: how high the cowl's own inside lies, over which the floor may not come out; `deep`: metres it runs in
+export function backFloor({ body, sign = 1, box, lip, deep = 1.3, roof, wide = 0.96, taper = 0.13, up = 0.03, from = 0.1, n = 8 }) {
+  const { centre: [cx], half: [hx], rakeFrom, rake } = box, kx = cx === 0 ? 0 : rake[0];
+  return K.surface([0, 0.2, 0.45, 0.7, 1].map(f => Array.from({ length: n + 1 }, (_, i) => {
+    const d = from + (deep - from) * f, x = cx + (hx * wide - taper * d) * (i / n * 2 - 1), z0 = lip + (Math.abs(x) - rakeFrom[0]) * kx, z = z0 + (rakeFrom[1] - body.topY(z0, x)) * rake[1] + d;
+    return [sign * x, Math.min(body.topY(z, x) + up, roof), z];
+  })), wallUV(0.2, 0.9), [0, 1, 0]);
+}
