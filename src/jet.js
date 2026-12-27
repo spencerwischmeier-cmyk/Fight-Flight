@@ -1858,7 +1858,7 @@ export class Jet {
       Object.assign(sh.camera, { left: -half, right: half, top: half, bottom: -half });
       sh.camera.updateProjectionMatrix();
       sh.radius = inside ? 1 : 1.8 + 3 * (this.ridge > 0.5);                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
-      sh.bias = inside ? -0.0003 : -0.0006; sh.normalBias = inside ? 0.006 : 0.035;
+      sh.bias = inside ? -0.0004 : -0.0006; sh.normalBias = inside ? 0.013 : 0.035;      // (JETS, round 25: inside 0.006, one dot of the map: a wall the sun grazes was covered with scales)
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
     this.cockpit.light(inside, hz, e);
