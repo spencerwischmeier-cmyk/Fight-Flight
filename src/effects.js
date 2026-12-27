@@ -274,6 +274,7 @@ export class Ribbons {
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46 + 0.13 * late * w1, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           a *= min(1.0 - smoothstep(0.10, 0.45, px) * late * (0.18 + 0.34 * w2), 1.0);          // (but a thread is thick here and thin there all the same, every twenty to sixty metres: a flare's was a ruled pink line of one colour)
+          a *= mix(1.0 - smoothstep(0.42, 0.98, abs(u)) * (0.72 + 0.28 * t.a), 1.0, smoothstep(0.15, 0.5, px));          // (one looks through less and less of it toward its side: as solid there as in its middle it was a rope of wool with a bright line down either edge)
           if (a < 0.003) discard;
           // (round 23: more of it from the side the sun stands on and less from nowhere: at dusk a trail is orange along one edge and the grey of the sky along the other. It was one salmon from edge to edge)
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
