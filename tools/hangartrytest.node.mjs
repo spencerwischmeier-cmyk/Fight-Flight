@@ -390,7 +390,7 @@ const fly = secs => { game.time += secs; };
   cam.fov = 50; cam.aspect = 844 / 390; cam.updateProjectionMatrix();
   // (this stand-in rig stands the camera where the real one does: 34 m off at `rig.orbit`, 0 behind the tail, positive on the right)
   // (and, as the real one does every frame, it draws nothing nearer than 1 m until a part says otherwise)
-  const place = (dt = 1 / 60) => { const o = game.rig.orbit; cam.position.copy(at).add(V.set(Math.sin(o) * 34, 2, Math.cos(o) * 34)); cam.lookAt(at); cam.near = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
+  const place = (dt = 1 / 60) => { const o = game.rig.orbit; cam.position.copy(at).add(V.set(Math.sin(o) * 34, 2, Math.cos(o) * 34)); cam.lookAt(at); cam.near = 1; cam.fov = 50; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); emit('camera', cam, dt, game.rig); cam.updateMatrixWorld(); };
   const seen = off => { const q = W.copy(off).applyQuaternion(flight.quat).add(at).project(cam); return { x: q.x * 0.5 + 0.5, y: 0.5 - q.y * 0.5 }; };
   const from = off => { W.copy(off).applyQuaternion(flight.quat).add(at); return { d: cam.position.distanceTo(W), up: cam.position.y - W.y, z: cam.position.z - at.z, x: cam.position.x - at.x }; };
   // two made-up aircraft measured as buildAircraft hands them back: a small single and a big swing-wing twin

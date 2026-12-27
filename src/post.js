@@ -36,8 +36,8 @@ export class Post {
       uExposure: { value: 0.5 }, uTime: { value: 0 }, uTone: { value: 0 },                   // (uTone: no longer read; the test hook still knows it)
       uBloomStrength: { value: 0.075 }, uGrain: { value: 0.014 }, uStrain: { value: 0 },
       uCurve: { value: new THREE.Vector4() }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) },
-      uSat: { value: 1 }, uCorner: { value: 0.68 }, uSharp: { value: 0.3 },
-      uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uSat: { value: 1 }, uDull: { value: new THREE.Vector2(0, 0) }, uCorner: { value: 0.68 }, uSharp: { value: 0.3 },
+      uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uHeatWay: { value: new THREE.Vector3(0, 1, 1) },
       uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() },      // (the sun in the picture: Post.sunAt)
     }, { vertexShader: FINAL_VERT });
     this.table = cut ? new ToneTable(cut, this.final.u) : null;
@@ -57,7 +57,7 @@ export class Post {
     const u = this.final.u, f = this.fixed;
     this.iris = this.open = u.uExposure.value = f.exposure ?? g.exposure; u.uBloomStrength.value = f.bloom ?? g.bloom; u.uGrain.value = f.grain ?? g.grain;
     u.uCurve.value.set(g.black, g.power, g.s[0], g.s[1]); u.uShade.value.fromArray(g.shade); u.uLight.value.fromArray(g.light);
-    u.uSat.value = g.sat; u.uCorner.value = g.corner; u.uSharp.value = g.sharp;
+    u.uSat.value = g.sat; u.uDull.value.set(g.dull, g.foot); u.uCorner.value = g.corner; u.uSharp.value = g.sharp;
     this.down.u.uFrom.value.fromArray(g.from);
   }
 

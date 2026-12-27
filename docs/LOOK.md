@@ -571,6 +571,17 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain.
 
+## Beside photographs (round 22)
+
+What real pictures from the air have and ours had not, by numbers: a hundredth of the points at 230 and more by day (ours 175 to 205), a darkest point that is dark grey, never black (ours 1 of 255 in a wood at noon), and little colour in the dark (deep water at noon was 7, 56, 93: no red at all; a night sky the same).
+
+- **`dull`, `foot`** in every grade (`uDull` in `FINAL_FRAG`): how much of its colour the dark loses, and how dark the darkest may be. Both stand in the tone table (`src/tone-table.js`), so they cost a frame nothing. Anything else between `agxContrast` and `hash12` is as free.
+- **Whites and blacks**: more exposure and more `black` taken off together: the middle stays (paint, sea, HUD to within a few of 255: `tools/paintmeter.mjs`), the whites rise by 5 to 20, the blacks deepen. `seat`: the exposure from the pilot's seat, where hardly any black comes off. `corner` 0.72 to 0.80: a real lens in daylight loses less.
+- **`facing`**: the camera closes its iris by up to three tenths as it turns toward a low sun (it was a twelfth). The evening ahead was pale, and the aircraft before it a pink ghost; now the gold is gold and the aircraft dark, as in anybody's photograph of a sunset.
+- **To try a grade on whole scenes without a browser**: `tools/skyscene.mjs` with `"dump":"shots/lab/noon-land"` in each view (eleven take three minutes on the busy machine), `node tools/gradelab-from-game.mjs was`, change `grade.js`, `node tools/gradelab-from-game.mjs new`, `python3 tools/gradelab.py shots/lab out.jpg was,new noon-land,... 480` (seconds).
+- **Hot air** (`uHeat`, `uHeatWay`): a round patch from right behind, a slim trail along the aircraft from the side, and what shakes in it runs away aft. Sums at three corners only. Check: `tools/heattrailtest.node.mjs`.
+- `tools/jetlab.mjs` and `halljet.mjs` know dusk now (it is in no list of skies: `duskFrom`); until round 21 their dusk was the grey of a sky never set.
+
 ## One light, one air, the iris (round 15)
 
 - **The air** (`src/air.js`, `AIR_GLSL`): ONE formula for sea, land, trees, standing woods, boats, falls, drift ice, clouds, ships, wakes and every aircraft but the player's own.

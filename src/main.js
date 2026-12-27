@@ -211,13 +211,22 @@ function shadowPicture(size) {
 // all there are; between two frames the sun and the moving parts hardly move, but the aircraft does, by metres, so the
 // kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
 // they were drawn. From the nose, with no aircraft in the picture, they are not drawn at all.
-const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false };
+const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false, sum: NaN };
 game.shade = shade;                           // (for the checks)
+// (in the hangar it stands still under lamps that stand still: drawn again when something on it stirs, and every eighth frame whatever happens (a hood, other stores). It was a sixth of the triangles
+// of the page where an aircraft is chosen, the dearest of the game, each frame. LOOK, round 22)
+const lampAt = new THREE.Vector3(), lampTurn = new THREE.Quaternion();
+function stirs() {
+  const n = jet.inputs?.now, p = lampAt.copy(jet.sun.position).sub(jet.sun.target.position).applyQuaternion(lampTurn.copy(jet.group.quaternion).invert()); let k = p.x + p.y * 3.1 + p.z * 7.7, i = 1;      // (the lamp as the aircraft sees it: the two turn together)
+  for (const key in n) k += n[key] * (i += 1.37);
+  const still = Math.abs(k - shade.sum) < 2e-3; shade.sum = k; return !still;
+}
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
   const seat = rig.mode === 'cockpit' && !photo?.on;
-  const due = ++shade.n >= shade.every || STILL || jet.studio || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
+  shade.n++;
+  const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
   if (due && !(bare && shade.bare)) {
     map.autoUpdate = true; shade.n = 0; shade.seat = seat; shade.bare = bare; shade.model = jet.model; shade.fresh = true;
     shade.then.copy(shade.now);

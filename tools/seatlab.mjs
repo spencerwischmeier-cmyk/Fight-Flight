@@ -11,8 +11,8 @@ const [, , outFile, viewsText = '[{}]', W = '640', H = '300', COLS = '2'] = proc
 globalThis.document = { createElement: () => drawnCanvas(), createElementNS: () => drawnCanvas(), addEventListener() {}, body: { classList: { contains: () => false } } }; globalThis.self ??= globalThis; globalThis.window ??= { addEventListener() {}, matchMedia: () => ({ matches: false }), devicePixelRatio: 1 };
 const R = record(dir), renderer = new THREE.WebGLRenderer({ canvas: R.canvas, context: R.gl }); renderer.debug.checkShaderErrors = false; renderer.autoClear = false;
 renderer.toneMapping = THREE.NoToneMapping;
-const { Jet } = await import('../src/jet.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES } = await import('../src/sky.js'), { game } = await import('../src/game.js'), { makeNoise2D } = await import('../src/textures.js'), { shapeHere, wantShape } = await import('../src/aircraft/index.js').then(m => m, () => ({}));
-const params = await import('../src/scenery.js').then(m => m.SKIES ?? SKIES, () => SKIES), atmo = new Atmosphere(), noise = makeNoise2D();
+const { Jet } = await import('../src/jet.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { game } = await import('../src/game.js'), { makeNoise2D } = await import('../src/textures.js'), { shapeHere, wantShape } = await import('../src/aircraft/index.js').then(m => m, () => ({}));
+const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), params = { dusk: duskFrom(atmo), ...SKIES }, noise = makeNoise2D();
 const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true });
 const one = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); one.needsUpdate = true;
 const sun = [0, 0, 0], world = { shared: { uSunDir: { value: atmo.sunDir }, uCamPos: { value: new THREE.Vector3() } }, field: { uShape: { value: one }, uDetail: { value: one }, uWeather: { value: null }, uDrift: { value: new THREE.Vector3() } }, noise, sunAtCamera: sun, cloudTexture: null, width: w, height: h, cloudRT: { textures: [null, null] }, hdr };

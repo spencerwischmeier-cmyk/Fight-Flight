@@ -108,7 +108,7 @@ const cam = new THREE.PerspectiveCamera(), wrapU = (ns, u, names2) => names2.map
   const a = typeof v === 'number' ? [v] : v.toArray(); return `${ns} ${n} ${a.length} ${a.join(' ')}`;
 }).join('\n');
 // (the sky's grade, as src/post.js hands it to the last pass)
-const gradeU = sky => { const g = gradeFor(sky), v = value => ({ value }); return { uCurve: v(new THREE.Vector4(g.black, g.power, g.s[0], g.s[1])), uShade: v(new THREE.Vector3(...g.shade)), uLight: v(new THREE.Vector3(...g.light)), uSat: v(g.sat) }; };
+const gradeU = sky => { const g = gradeFor(sky), v = value => ({ value }); return { uCurve: v(new THREE.Vector4(g.black, g.power, g.s[0], g.s[1])), uShade: v(new THREE.Vector3(...g.shade)), uLight: v(new THREE.Vector3(...g.light)), uSat: v(g.sat), uDull: v(new THREE.Vector2(g.dull, g.foot)) }; };
 const views = JSON.parse(process.argv[2] ?? '[]');
 texFile.set('uShape', f3); texFile.set('uDetail', f1);
 { const wv = world.bgPass.u.uWave.value.image, nz = world.noise.image; texFile.set('uWave', save('wave', wv.width, wv.height, wv.data, wv.data instanceof Uint8Array ? 0 : 1, 2)); texFile.set('uNoise', save('noise', nz.width, nz.height, nz.data, 0, 2)); }
@@ -147,7 +147,7 @@ for (const v of views) {
   world.render(cam, v.t ?? 10, 0);
   const out = path.resolve(v.out ?? 'shots/soft/view.png'), ppm = out.replace(/\.\w+$/, '.ppm'), job = path.join(dir, 'job-' + process.pid);
   fs.writeFileSync(job, [`run w 1 ${w}`, `run h 1 ${h}`, `run scale 1 ${v.scale ?? (v.q ? world.q.cloudScale : 3)}`, `run frames 1 ${v.frames ?? 6}`, `run first 1 ${v.first ?? 0}`, `run still 1 ${v.still ?? 0}`, `run blend 1 ${v.blend ? 1 : 0}`, `run shafts 1 ${world.shafts ?? 0}`, `run move 3 ${(v.move ?? [0, 0, 0]).join(' ')}`, `run spin 1 ${v.spin ?? 0}`, ...(v.keep ?? []).map(k => `run keep 1 ${k}`), ...(v.dump ? [`run dump s ${path.resolve(v.dump)}`] : []), `run out s ${ppm}`, wrapU('cloud', world.cloudPass.u, names.cloud), wrapU('back', world.bgPass.u, names.back), wrapU('north', world.aurora.pass.u, names.north),
-    `run expo 1 ${grade.exposure * (1 - (grade.facing ?? 0) * (p.disc > 100 ? THREE.MathUtils.smoothstep(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(atmo.sunDir), 0.45, 0.95) : 0))}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
+    `run expo 1 ${grade.exposure * (1 - (grade.facing ?? 0) * (p.disc > 100 ? THREE.MathUtils.smoothstep(new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).dot(atmo.sunDir), 0.45, 0.95) : 0))}`, `fin uCurve 4 ${grade.black} ${grade.power} ${grade.s.join(' ')}`, `fin uSat 1 ${grade.sat}`, `fin uDull 2 ${grade.dull} ${grade.foot}`, `fin uShade 3 ${grade.shade.join(' ')}`, `fin uLight 3 ${grade.light.join(' ')}`].join('\n') + '\n');
   const r = spawnSync(exe, [job], { encoding: 'utf8' }); process.stdout.write(r.stdout + r.stderr); if (r.status || r.signal) console.log('stopped', r.status, r.signal);
   const png = (from, to) => spawnSync('python3', ['-c', 'import sys;from PIL import Image;import os;Image.open(sys.argv[1]).save(sys.argv[2]);os.remove(sys.argv[1])', from, to]);
   png(ppm, out); for (const k of v.keep ?? []) if (fs.existsSync(`${ppm}.${k}.ppm`)) png(`${ppm}.${k}.ppm`, out.replace(/\.\w+$/, `-${k}$&`));

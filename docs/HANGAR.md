@@ -72,6 +72,17 @@ Tests, all plain Node unless they say Chrome:
   One just won has the screen to itself (`bare()`, `data-reveal` on `#hangar`): the camera near, the lamps strike, it steps back, and the panel comes 2.8 s after them, or at a touch.
 - **The hall**: more light over the aircraft, less along the walls; "07" stencilled on the back wall and the one without windows (in the wall's own shader).
 
+## Round 22: what the hall costs, night and noon outside, rain on the roof
+
+- **Cost**: 750 sums and 10.6 looks a point of the picture as the choosing page sees it (890 before): what is the same for the whole picture (the eye's place, the haze's colour) is worked out at the corners (`vEye`, `vAir`), two angles became one, and paint that lies only by the walls, land that is only by the horizon and lamps that burn only by night
+  are asked only there. Same picture to within 4 of 255. `COUNT=1 node tools/hallview.mjs shots/x.jpg '[...]'` counts it as it is really taken (`COUNT=hall-walls` for one mesh): the floor with what it mirrors is three quarters, what lies outside the gate a thirtieth.
+- **Outside the gate**: by night a dark sky under the floodlights (it was a pale lilac), at noon a blaze (`blaze` in `day()`): a camera set for the lamps sees no blue there.
+- **Rain on the tin roof** (`hallRain`, loop `roof` in `src/audio.js`) under a storm: where the aircraft is chosen, in the hangar, and softer behind the lists. `tools/menusoundtest.node.mjs` measures it: -27 on a phone, the quiet hall alone -32.
+- **The hangar's own page** opens from ahead of the nose with the gate behind (orbit 2.8, a little from above) and swings a third of a radian to and fro about wherever he leaves it; before, it opened from where the title's camera had stood and went round and round. Looking closer it still goes round.
+  It is as large as the free room beside the panel allows (`view.fill`, 86 of 100 of it; each end by its own distance, so nothing runs off from any side), through the choosing page's longer lens (`view.lens`, eased; not in the fixed looks). Another aircraft: the camera stands at once where that one needs it (`stoodFor`).
+- **The aircraft's shadow** is drawn again only when something on it stirs, else every eighth frame (`stirs()` in `src/main.js`; it was a sixth of that page's triangles each frame). Whoever moves a part of it in the hangar by other means than `jet.inputs.now` sees its shadow follow an eighth of a second late. Check: `tools/hallshadetest.node.mjs`.
+- **On the real page** `tools/hallpages.chrome.mjs` takes `"own": 1` (the hangar's own page, first of all) and `"sun": 10` for a flight (so many degrees right of the sun); `READY=200` waits longer for the page.
+
 ## Round 21: the low sun through the gate (`src/hangar-room-sun.js`)
 
 - **What it is**: under a clear sky the sun stands in the gate behind the tail and lays a long light down the hall; the aircraft's shadow lies in it and reaches past the nose. Nothing baked: `sunOf()` gives its colour, strength and way for
