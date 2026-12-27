@@ -14,7 +14,7 @@ import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
 import { SFX } from './sounds.js';
 import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
-import { FlightLog, reviewOf } from './briefing-review.js';
+import { FlightLog, reviewOf, pack, unpack } from './briefing-review.js';
 import { taleOf, taleWarmers } from './briefing-tale.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
@@ -49,9 +49,9 @@ export function installTable({ renderer, world, post }) {
   const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
   // (where its angle begins again, a speck shows: that is at 217 degrees, between two marks, and not on a letter. Its inner edge is turned up to the glass: from above one saw past it into the dark under the table)
   const lip = new THREE.RingGeometry(1.012, 1.24, 128, 2).rotateX(-Math.PI / 2); { const p = lip.attributes.position; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; p.setXYZ(i, Math.cos(a) * 1.0105, 0.0335, -Math.sin(a) * 1.0105); p.setXYZ(129 + i, Math.cos(a) * 1.0145, 0, -Math.sin(a) * 1.0145); } }
-  const rim = new THREE.Mesh(lip, mat(`uniform sampler2D uMarks;uniform vec4 uCall;void main(){float r=length(vW.xz),a=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853+.102778;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
+  const rim = new THREE.Mesh(lip, mat(`uniform sampler2D uMarks;uniform vec4 uCall;void main(){float r=length(vW.xz),b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
     c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8*step(abs(b),.498);c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
@@ -163,6 +163,7 @@ export function installTable({ renderer, world, post }) {
       const now = t.now = (age + from) / c.seconds, again = now > 1.12 ? ((now - 1.12) / 1.7) % 1 : -1, f = again < 0 ? Math.min(1, now) : again, show = again < 0 ? 1 : ease(again / 0.03) * (1 - ease((again - 0.97) / 0.03));
       t.set(k, Math.min(now, 2), again < 0 ? -1 : f, Math.max(0, Math.min(0.1, age - was))); was = age; along(way, f, g.position, dir); if (dir.x || dir.z) { g.rotation.y = Math.atan2(-dir.z, dir.x); g.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } g.userData.show(k * show); m.k = show;
       if (Math.abs(age - wrote) > 0.12) { wrote = age; const s = clockOf(f * c.whole), e = m.names[0].el; if (e.textContent !== s) e.textContent = s; } });
+    if (t.old) { const h = new THREE.Object3D(), n = { c: {}, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; root.add(h); n.parts.push({ g: h, set: () => { h.position.copy(t.old.at(t.w.uRun.value < 0 ? t.now : t.w.uRun.value)); } }); marks.push(n); name(n, 'Your best', [{ g: h, up: 0.004 }]); }
     add(t.g, () => {}); name(m, clockOf(c.whole), [{ g, up: g.userData.unit * 0.22 }]);
   }
   // ...and a thing falls: a burst of light, and its name with how many of them that makes, beside the last of them
@@ -214,7 +215,7 @@ export function installTable({ renderer, world, post }) {
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots, ...(tale.old?.pts.filter((_, i) => i % 12 === 0) ?? [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
@@ -291,8 +292,11 @@ export function installTable({ renderer, world, post }) {
   on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, e?.friend ? 'friend' : 'foe'); });
   on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
   on('hit', (damage, why, light) => { if (game.started && log.id && !light && damage < 100) log.hit(game.flight?.pos); });
+  // his best flight at each mission is kept (a kilobyte each, in the game's own store) and flies beside him the next time it is told
+  const BEST = 'ways'; let against = null; const kept = () => { try { return JSON.parse(game.store?.get?.(BEST, '') || '{}') ?? {}; } catch { return {}; } };
+  on('mission:end', r => { against = null; if (!r?.id || r.id !== log.id || r.daily || !storyOf(r.id)) return; const all = kept(), was = all[r.id]; against = { id: r.id, was: unpack(was) }; if (r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
   function review(from = log, goal = null) {
-    const p = reviewOf(from, goal, 0, heightAt), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
+    const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
