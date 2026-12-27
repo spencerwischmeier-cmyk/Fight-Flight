@@ -78,7 +78,7 @@ export function makeSkyChange(o) {
     const wall = a.wall ?? b.wall, out = a.wall && b.wall ? 1 : a.wall ? 1 - smooth(0, 0.45, k) : smooth(0.55, 1, k); look.wall = wall && !foul(a) && !foul(b) ? wall : null; world.wallIn = out;
     world.applyAtmosphere(look, true);
     if (on.front) world.meetAt(k); else world.thinClouds?.(solid(k));
-    if (o.storm) o.storm.share = look.wall ? out : on.front ? 1 : foul(k < 0.5 ? a : b) ? solid(k) : 1;
+    if (o.storm) o.storm.share = look.wall ? out : (a.wall || b.wall) && (foul(a) || foul(b)) ? 1 - smooth(0.08, 0.46, k) + smooth(0.54, 0.92, k) : on.front ? 1 : foul(k < 0.5 ? a : b) ? solid(k) : 1;      // (from a storm to a front that stands, or back: the one's rain is gone before the other's begins)
     on.light = l; o.light(look, k); o.mirror?.(on.from, on.to, l);
   }
 
@@ -100,8 +100,8 @@ export function makeSkyChange(o) {
     if (!world.meetClouds || !o.clouds) return;
     const c = on.from3 ?? { x: 0, z: 0, fx: 0, fz: 0 }, way = foul(b) && !foul(a) ? 1 : foul(a) && !foul(b) ? -1 : 0;
     on.front = front.begin(c.x, c.z, 0.55 * 0.91 - c.fx, 0.55 * 0.41 - c.fz, on.long);
-    if (way > 0) o.weather?.(on.to);
-    if (way && o.storm) { o.storm.front = front; o.storm.side = way; }
+    if (way > 0 && !a.wall) o.weather?.(on.to);          // (a front that stands keeps its own rain until half way: mix())
+    if (way && o.storm && !a.wall) { o.storm.front = front; o.storm.side = way; }
     world.meetClouds(o.clouds(on.from), o.clouds(on.to), a.cloud ?? {}, b.cloud ?? {}, front, way, !sameHeight(a, b));
     world.meet.sea[0] = a.sea?.[1] ?? 0; world.meet.sea[1] = b.sea?.[1] ?? 0;
   }
@@ -140,7 +140,7 @@ export function makeSkyChange(o) {
       if (!on.swapped && on.k >= 0.5) {
         on.swapped = true;
         if (!on.front) { world.setClouds(o.clouds(on.to), on.b.cloud); o.weather?.(on.to); }      // (no cloud is left at this moment)
-        else if (on.b.wall && !foul(on.a)) o.weather?.(on.to);      // (its rain hangs there already, at no strength yet)
+        else if (on.b.wall || on.a.wall && foul(on.b)) o.weather?.(on.to);      // (its rain hangs there already, at no strength yet)
         o.turned?.(on.to);
       }
       mix(on.k, table);
