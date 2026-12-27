@@ -15,13 +15,16 @@ export function rackArt(medals, row = 16, id = 'mb') {
   return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${medals.length} ${medals.length === 1 ? 'medal' : 'medals'}"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></linearGradient></defs>${medals.map(one).join('')}</svg>`;
 }
 
+// (an anchor is drawn: a phone has a small blue picture for that letter)
+const ANCHOR = 'M37.6 73.4a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M40 76V92M35.4 80H44.6M30.8 84.6C31.4 89.4 35.6 92 40 92C44.4 92 48.6 89.4 49.2 84.6M29.4 87.8L30.8 84.4L34 86.4M50.6 87.8L49.2 84.4L46 86.4';
 export function medalArt(m, id = m.id, size = 90) {
   const [a, b] = RIBBON[m.group] ?? RIBBON.weapons, mark = String(m.mark ?? ''), font = mark.length > 3 ? 13 : mark.length > 2 ? 16 : 21;
   return `<svg viewBox="0 0 80 116" width="${size}" height="${Math.round(size * 1.45)}" aria-hidden="true"><defs><radialGradient id="mg-${id}" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="#fff0cf"/><stop offset=".3" stop-color="#eebb70"/><stop offset=".68" stop-color="#b2763a"/><stop offset="1" stop-color="#63401f"/></radialGradient><linearGradient id="mr-${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".42"/></linearGradient></defs>`
     + `<clipPath id="mc-${id}"><path d="M19 0H61V33L40 47L19 33Z"/></clipPath><path d="M19 0H61V33L40 47L19 33Z" fill="${a}"/><g fill="${b}" clip-path="url(#mc-${id})">${bands(m.id, 19, 42, 48)}</g><path d="M19 0H61V33L40 47L19 33Z" fill="url(#mr-${id})"/>`
     + `<circle cx="40" cy="48" r="5" fill="none" stroke="#c98f4c" stroke-width="2.4"/><circle cx="40" cy="82" r="32" fill="url(#mg-${id})"/><circle cx="40" cy="82" r="31.2" fill="none" stroke="#ffe3b0" stroke-opacity=".55" stroke-width="1"/><circle cx="40" cy="82" r="27.6" fill="none" stroke="#4e3015" stroke-opacity=".7" stroke-width="2" stroke-dasharray=".1 3.51" stroke-linecap="round"/>`
     + `<circle cx="40" cy="82" r="23.6" fill="#7b4c22" fill-opacity=".3" stroke="#4e3015" stroke-opacity=".6" stroke-width="1"/><path d="M18.5 74A23 23 0 0 1 50 60.5" fill="none" stroke="#fff3d6" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>`
-    + `<text x="40" y="${82 + font * 0.36 + 1}" text-anchor="middle" font-size="${font}" fill="#ffe9c2" fill-opacity=".5">${mark}</text><text x="40" y="${82 + font * 0.36}" text-anchor="middle" font-size="${font}" fill="#2e1a09">${mark}</text></svg>`;
+    + (mark === '\u2693' ? [['#ffe9c2', 0.5, 1], ['#2e1a09', 1, 0]].map(([c, o, y]) => `<path d="${ANCHOR}" transform="translate(0 ${y})" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`).join('')
+      : `<text x="40" y="${82 + font * 0.36 + 1}" text-anchor="middle" font-size="${font}" fill="#ffe9c2" fill-opacity=".5">${mark}</text><text x="40" y="${82 + font * 0.36}" text-anchor="middle" font-size="${font}" fill="#2e1a09">${mark}</text>`) + '</svg>';
 }
 
 // A grade's mark, struck in gold: the insignia (progress-career.js) three times over (`id`: a word of its own for its shades: a browser does not lend them from a page that is hidden): its shadow, itself in the shades of the metal, and the light along its upper edge.
