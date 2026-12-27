@@ -340,6 +340,8 @@ export function installTable({ renderer, world, post }) {
   const duelOf = id => { const r = DUELS.find(m => m.id === id)?.rival; return r ? { name: r.name, jet: r.aircraft } : null; };
   const goalOf = id => { const m = storyOf(id); return m ? spotOf(m) : null; };
   let on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
+  // Left, or launched from, while it is still being read out: the voice stops with it (it went on over the list, line after line).
+  function quiet() { const s = game.sound, r = s?.radio, own = k => !!k && words.some(w => w[0] === k); if (!r || telling) return; if (Array.isArray(r.queue)) r.queue = r.queue.filter(q => !own(q.key)); if (own(r.cur?.key)) s._cut?.(r); }
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
     if (fall) return true;
@@ -347,7 +349,7 @@ export function installTable({ renderer, world, post }) {
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
-    else if (!yes && on_) { on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
+    else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
     if (shut > 0 && performance.now() - gone > 900) { shut = 0; clear(); }      // (it went out under a page that hides it: nobody drew the end of it)
     if (!on_ && !shut && !game.started) { if (reviewing() && tells()) { try { review(log, goalOf(log.id)); } catch (e) { console.error('The flight could not be told:', e); reviews = false; on_ = false; telling = null; clear(); D.body.classList.remove('holo'); } } else ahead(); }
     return on_ || shut > 0;
@@ -366,7 +368,7 @@ export function installTable({ renderer, world, post }) {
   let fall = null, last = null, tall = 1;
   // `first`: the light the flight begins in (briefing-sky.js) and its heading: the land under him takes that light on as it comes up, and the eye turns that way as far as it can and levels out
   function plunge(m, secs, first = null) {
-    if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; if (pick) release();
+    if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; quiet(); if (pick) release();
     if (!on_) { clear(); id = m.id; u.uGrow.value = 0.3; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
     const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
     fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free }, turn: 16, level: !!first }; if (first) { floor.visible = wall.visible = true; const d = first.heading * 180 / Math.PI - fall.yaw; fall.turn = clamp(d - 360 * Math.round(d / 360), -75, 75); lightGround(first.sky, (fall.yaw + fall.turn) * Math.PI / 180 - first.heading, u); } hand.yaw = hand.pitch = hand.zoom = 0; return true;
