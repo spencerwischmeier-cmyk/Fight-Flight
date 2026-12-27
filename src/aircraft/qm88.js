@@ -179,7 +179,7 @@ export function* steps({ far = false } = {}) {
       skin.push(K.surface([[8.5, 0.1], [9.0, 0.82], [9.6, 1], [10.24, 0.97], [10.3, 0.88], [10.28, 0.3]].map(([z, k]) => Array.from({ length: 13 }, (_, i) => [Math.cos(Math.PI * i / 6) * 0.17 * k, 0.13 + Math.sin(Math.PI * i / 6) * 0.15 * k, z])), (x, y, z) => uvTop(x, z), null, [0, 0.13, 9.5]));
       skin.push(K.fairing({ x: -0.62, z0: -8.5, z1: -5.6, rx: 0.15, ry: 0.08, skinY: bottomY, up: -1, uv: uvBottom, n: 6, rows: 7 }));
       const ball = new THREE.SphereGeometry(0.1, 10, 6); ball.translate(0.36, topY(-8.95, 0.36) + 0.01, -8.95); dark.push(K.flat(ball));
-      for (const [i, y] of [0.12, -0.18, -0.48, -0.74].entries()) dark.push(K.surface([y, y - 0.075].map(h => [0, 0.17].map(d => flank(-6.5 + (i % 2) * 0.24 + d, h, -1, 0.004))), DARK_UV, [-1, 0, 0]));
+      for (const [i, y] of [0.12, -0.18, -0.48, -0.74].entries()) dark.push(K.surface([y, y - 0.045, y - 0.075].map(h => [0, 0.17].map(d => flank(-6.5 + (i % 2) * 0.24 + d, h, -1, 0.004))), (a, b, c, v) => [2.5, [0.95, 0.5, 0.07][Math.round(v * 2)]], [-1, 0, 0]));      // (round 25: a pocket: dark under its upper edge, light on its sill. They were four black cards)
     }
     // the frame down the middle of the hood, from the bow back
     // (round 19: let into the glass, half a finger proud: two centimetres high, it was a line of black dots along the hood's outline)

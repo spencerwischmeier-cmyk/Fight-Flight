@@ -11,7 +11,7 @@
 // to each side). So the instruments live between the coaming's edge and 32 degrees down, and the hands just inside that.
 import * as THREE from 'three';
 import { addFits } from './fits.js';
-import { footwell } from './footwell.js';
+import { footwell, sideWalls } from './footwell.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -573,6 +573,7 @@ export function* cockpitSteps(id, model) {
   const seatCol = early ? C.leather : mul(wall, 0.6);
   t.box(-0.2, 0.2, -0.86, -0.77, -0.255, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                    // seat pan
   footwell(t, { KIND, C, wall, floor, pz, gap: cw - 0.13, age: S.age });
+  sideWalls(t, { KIND, C, wall, age: S.age, wallAt: z => xw(z) - (S.armour ? 0.036 : 0), topAt: z => rim(z).m * xw(z) + LIFT - 0.03 });
   // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
   // slab 19 cm wide there covered 53 degrees. So a head rest is a slim pad set back from the head, narrower at its top,
   // the seat's back slopes in at the shoulders, and each has a face, a side and an edge of its own shade, so what is
