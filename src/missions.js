@@ -1215,7 +1215,7 @@ function rivalRows(flown) {
     b.dataset.mission = it.id; b.disabled = !it.unlocked;
     b.setAttribute('aria-label', `Rival ${it.number}, ${it.name}, ${!it.unlocked ? 'locked' : it.cleared ? `beaten, best time ${clock(it.time)}` : 'not beaten yet'}`);
     face.innerHTML = badgeOf(r, 40);
-    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? r.who[0] : `Beat ${list[it.number - 2].name} to meet the next.`));
+    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? r.who[0] : `Beat ${list[it.number - 2].name} first.`));
     if (it.cleared) best.append(el('b', '', clock(it.time)), 'Beaten'); else best.textContent = it.unlocked ? 'New' : 'Locked';
     b.append(face, words, best);
     ui.rows.append(b);

@@ -36,9 +36,10 @@ $('af-menu').click(); await run(30); check('Main menu leads to the main menu', $
 g().menus.free(); await run(10); $('fr-go').click(); await run(60); await fly(14, true); $('af-hangar').click(); await run(60); check('and Hangar to the hangar', $('after').hidden && g().hangar.isOpen); g().hangar.close(); await run(30);
 check('from there to the main menu', !$('start').hidden && $('after').hidden);
 // ---- a mission's debrief: dressed, with the flight's path, and Back
-g().missions.start('last-light'); await run(60); g().progress.earn(500, 'test'); await run(900); g().missions.run?._end?.(true, 'won'); await run(1800, () => !$('mission-debrief').hidden); if ($('mission-debrief').hidden) g().end(); await run(60);
+g().missions.start('last-light'); await run(60); g().progress.earn(500, 'test'); g().progress.record.owned.jets.push('hd90'); await run(900); g().missions.run?._end?.(true, 'won'); await run(1800, () => !$('mission-debrief').hidden); if ($('mission-debrief').hidden) g().end(); await run(60);
 check('a mission ends on the debrief', !$('mission').hidden && !$('mission-debrief').hidden && $('after').hidden, [$('mission').hidden, $('mission-debrief').hidden]); piece('the debrief', 'debrief');
 check('it is dressed: what was won, and the two sides', $('db-won').children.length >= 1 && !$('db-tabs').hidden && !$('db-path').hidden, [$('db-won').children.length, $('db-tabs').hidden, $('db-path').hidden]);
+const card = [...$('db-won').children].find(c => c.dataset.kind === 'jet'); card?.click(); await run(40); check('a press on the aircraft won is a look at it in the hall', g().hangar.isOpen && $('mission').hidden); $('hg-back').click(); await run(30); check('and Back leads back to the debrief', !$('mission').hidden && !$('mission-debrief').hidden && $('start').hidden && !g().hangar.isOpen); piece('there again', 'debrief');
 $('db-menu').click(); await run(40); check('and leads back to the main menu', !$('start').hidden && $('mission').hidden); piece('there', 'menu');
 const real = [...new Set(errors)]; if (real.length) { bad++; console.log('errors:', real.slice(0, 5).join('\n  ')); }
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

@@ -1382,7 +1382,7 @@ body.m-words #toast{visibility:hidden}
       <div class="db-table" id="db-table"></div>
       <div id="db-path" hidden><canvas id="db-chart" aria-label="Where you flew"></canvas><p id="db-flown"></p></div>
     </div>
-    <div class="btns"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-replay" hidden>Watch the replay</button><button class="wide" id="db-easier" hidden>Fly it on Easy</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
+    <div class="btns" data-up="#db-tabs [aria-pressed='true']"><button class="wide" id="db-menu" data-back>Main menu</button><button class="wide" id="db-hangar" hidden>Hangar</button><button class="wide" id="db-replay" hidden>Watch the replay</button><button class="wide" id="db-easier" hidden>Fly it on Easy</button><button class="wide" id="db-again">Fly again</button><button class="wide" id="db-from" hidden>From the checkpoint</button><button class="wide main" id="db-next">Next mission</button></div>
     <p class="padhint full"><b>D-pad</b> move · <b>Cross</b> choose · <b>Circle</b> main menu</p>
   </div>
   <div class="sheet" id="mission-end" role="dialog" aria-label="Campaign complete" hidden>
@@ -2116,9 +2116,12 @@ body:not(.wayin){--go:0px}
 .won[data-kind="medal"] b{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.2}
 .won svg{flex:none;width:46px;height:35px;fill:var(--amber)}
 .won[hidden]{display:none}
+button.won{border-width:0 0 0 3px;border-radius:0;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+button.won::after{content:"See it";flex:none;margin-left:4px;padding:2px 7px;border:1px solid rgba(255,180,94,.7);border-radius:2px;font-size:10.5px;font-weight:600;color:var(--amber)}
+button.won:active{background:rgba(255,180,94,.46)}
 .won{max-width:100%}.won span{min-width:0}.won b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* (little room: a long note and much won, on a small phone) */
-.tight .won{min-height:35px;padding:1px 10px 2px 8px;gap:7px}.tight .won b{font-size:17px}.tight .won[data-kind="medal"] b{font-size:11.5px}.tight .won i{font-size:9.5px;line-height:1.15}.tight .won svg{width:32px;height:25px}.tight #db-won{gap:4px}
+.tight .won{min-height:35px;padding:1px 10px 2px 8px;gap:7px}.tight .won b{font-size:17px}.tight .won[data-kind="medal"] b{font-size:11.5px}.tight .won i{font-size:9.5px;line-height:1.15}.tight .won svg{width:32px;height:25px}.tight #db-won{gap:4px}.tight button.won{min-height:44px}
 .tight .db-rank{min-height:80px!important;gap:15px!important}.tight #db-letter,.tight #db-rank::before{width:74px!important;height:74px!important}.tight #db-letter{font-size:64px!important;outline-offset:-7px!important}.tight .db-rank.lost{min-height:60px!important}.tight .db-rank.lost #db-letter{width:auto!important;height:48px!important;font-size:28px!important}
 .tight #db-note{line-height:1.28!important}
 #mission-debrief .right:has(#db-tabs:not([hidden])){justify-content:flex-start}
@@ -2205,6 +2208,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 #help{background:rgba(7,10,16,.86)}
 #help .top .learn{border-radius:4px}
 /* (while an aircraft is being chosen: Sundial's word low between the figures and the weapons, word of a medal at the top between the names, both off the aircraft) */
+body:has(#pick:not([hidden])) :is(#radio,#toast){z-index:5}
 body:has(#pick:not([hidden])) #radio{left:calc(var(--gl) + 282px);right:calc(var(--gr) + 218px);top:auto;bottom:calc(var(--gb) + 74px);width:auto;max-width:none;transform:none;text-align:center;text-wrap:balance}
 body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var(--gr) + 218px);top:var(--gt);width:fit-content;max-width:none;margin:0 0 0 auto;transform:none;padding:5px 12px;border:0;border-bottom:2px solid var(--amber);border-radius:0;background:rgba(12,17,25,.7);letter-spacing:.04em;text-indent:0;text-transform:none;font-size:12.5px;color:var(--ink);white-space:nowrap}
 @media (max-width:760px) and (orientation:landscape){body:has(#pick:not([hidden])) #radio{left:calc(var(--gl) + 216px);right:calc(var(--gr) + 172px)}body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 216px);right:calc(var(--gr) + 172px)}}
@@ -2309,6 +2313,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 #af-won{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 #after:not([hidden]) .won{animation:pg-in .24s calc(.3s + var(--i,0)*.1s) backwards}
 .tight #af-won{gap:4px}.tight #af-figs{gap:4px}.tight #af-figs div{padding:2px 8px 3px 10px}.tight #af-figs b{font-size:27px}
+#after .feet .main{order:9}
 #after .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;min-height:0}
 #af-path{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:4px}
 #af-chart{flex:1 1 0;min-height:0;width:100%;border:1px solid rgba(246,236,218,.24);box-sizing:border-box}
@@ -2385,14 +2390,14 @@ body:has(#after:not([hidden])) :is(#toast,#radio),body.replay #after{visibility:
     <div class="row"><span>Enemies</span><div class="seg"><button data-fr-foes="1" aria-pressed="true">On</button><button data-fr-foes="0" aria-pressed="false">Off</button></div></div>
     <div class="row"><span>Start from</span><div class="seg"><button data-fr-from="1" aria-pressed="true">Airfield</button><button data-fr-from="2" aria-pressed="false">Ship</button><button data-fr-from="0" aria-pressed="false">In the air</button></div></div>
   </div>
-  <div class="strip" id="fr-skies" data-strip></div>
+  <div class="strip" id="fr-skies" data-strip data-up="[data-fr-from][aria-pressed='true']"></div>
   <div class="feet"><button class="big" id="fr-back" data-back>Main menu</button><i></i><button class="big" id="fr-go">Fly now</button><button class="big main" id="fr-next" data-first>Select aircraft</button></div>
 </section>
 <section id="pick" class="way" aria-label="Select aircraft" hidden>
   <div class="head"><p class="sub"><span id="pk-for"></span> <span id="pk-say"></span></p><h2 id="pk-name"></h2><p class="say" id="pk-kind"></p></div>
   <div class="nums"><div id="pk-bars"></div><p class="say" id="pk-about"></p><p id="pk-fit"></p></div>
   <div id="pk-side"><p class="sub">Special weapon</p><div id="pk-arms" data-strip></div><p id="pk-arm-say"></p></div>
-  <div class="foot"><button class="big" id="pk-back" data-back>Back</button><div class="strip" id="pk-jets" data-strip></div><button class="big main" id="pk-go" data-first>Launch</button></div>
+  <div class="foot" data-up="#pk-arms [aria-pressed='true']"><button class="big" id="pk-back" data-back>Back</button><div class="strip" id="pk-jets" data-strip></div><button class="big main" id="pk-go" data-first>Launch</button></div>
 </section>
 <section id="pilot" class="way" aria-label="Pilot" hidden>
   <div class="pic" id="pl-pic" aria-hidden="true"></div>

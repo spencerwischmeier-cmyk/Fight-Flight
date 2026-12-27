@@ -86,8 +86,8 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   on('medal', m => { if (m?.name && !medals.includes(m.name)) medals.push(m.name); });
   on('mission:end', m => { last = m; });
   function chip(x) {
-    const c = el('div', 'won'); c.dataset.kind = x.kind;
-    if (x.kind === 'jet') c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
+    const jet = x.kind === 'jet', c = el(jet && game.hangar?.open ? 'button' : 'div', 'won'); c.dataset.kind = x.kind; if (jet && game.hangar?.open) c.addEventListener('click', () => see(x.id, c));
+    if (jet) c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
     const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t); return c;
   }
   // what was won has the room under the note: when that is short the cards are cut smaller, then the paint goes, then how he landed, then the medals (the hangar tells of them all)
@@ -97,6 +97,11 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     sheet.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
   }
   addEventListener('resize', fit);
+  // an aircraft won: a press on its card is a look at it in the hall, and Back from there leads back to this page (its own card on the main menu is not wanted any more, then)
+  function see(id, card) {
+    const page = card.closest('section'), p = game.progress; if (!page || game.started) return; settle(); game.sound?.ui?.('uiOpen'); if (Array.isArray(p?.news)) p.news = p.news.filter(n => n.prize !== id);
+    page.hidden = true; game.hangar.open({ tab: 'jets', jet: id, then: () => { page.hidden = false; game.ui.start.hidden = true; game.sound?.setScene?.('debrief'); card.focus({ preventScroll: true }); } });
+  }
   function dress() {
     if (!sheet || !last) return;
     const m = game.missions?.about?.(last.daily ? 'daily' : last.id), quiet = still(), lost = !last.won;
