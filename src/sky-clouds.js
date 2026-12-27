@@ -245,7 +245,7 @@ function* walled(cov, top, N, nz, spec) {
     let c = 0.97 * deck * (1 - 0.5 * roll * smooth(1800, 4500, d)), t = deck > 0 ? (t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, u * 3 + 0.2, v * 3 + 0.7))) * (0.5 + 0.5 * deck) * (1.1 - 0.4 * roll) : 0;
     const line = smooth(-250, 1500, d) * (1 - smooth(5200, 9500, d));      // the wall
     if (line > 0) {
-      const big = smooth(0.34, 0.66, nz(0, u * 9 + 0.5, v * 9 + 0.3)), h = spec.tall * (0.46 + 0.24 * big + 0.12 * (nz(0, u * 27 + 0.1, v * 27 + 0.8) - 0.5)) * Math.pow(line, 0.5) * (0.55 + 0.45 * smooth(600, 4200, d));
+      const big = smooth(0.34, 0.66, nz(0, u * 9 + 0.5, v * 9 + 0.3)), h = spec.tall * (0.56 + 0.26 * big + 0.12 * (nz(0, u * 27 + 0.1, v * 27 + 0.8) - 0.5)) * Math.pow(line, 0.5) * (0.55 + 0.45 * smooth(600, 4200, d));
       if (h > t) t = h; c = Math.max(c, 0.97 * Math.min(1, line * 2.2));
     }
     const lip = smooth(-2900, -2000, d) * (1 - smooth(-900, 250, d)) * smooth(0.46, 0.60, nz(1, u * 7 + 0.4, v * 7 + 0.9));      // the shelf before it
@@ -257,6 +257,12 @@ function* walled(cov, top, N, nz, spec) {
   for (const [n, deep, low1, more, size] of [[35, 900, 0.30, 0.34, 1900], [25, 2700, 0.62, 0.34, 2700], [17, 5200, 0.90, 0.24, 3300]]) for (let i = 0; i < n; i++) {
     const t = (i + 0.7 * at(i, n, 611)) * long / n, l = -(deep + 1900 * at(i, n, 612)), k = at(i, n, 613);
     heap(f.x + f.dx * l - f.dz * t, f.z + f.dz * l + f.dx * t, size + 1500 * k, spec.tall * (low1 + more * k), i + 800, n); if (i % 3 === 2) yield;
+  }
+  // (a tower narrower than it is tall leans down the wind like a fin, and from the start the wall was a saw: its heights are evened out over half a mile, and the noise cuts the heads out of that)
+  const M = N - 1, R = 3, one = new Float32Array(N * N);
+  for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {      // (along the rows into `one`, down the columns back again)
+    const o = y * N + x; let sum = 0; if (turn) { for (let k = -R; k <= R; k++) sum += one[((y + k) & M) * N + x]; } else { for (let k = -R; k <= R; k++) sum += top[y * N + ((x + k) & M)]; one[o] = sum / (2 * R + 1); continue; }
+    if (top[o] > 0.16) top[o] = 0.16 + (top[o] - 0.16) * 0.48 + (Math.max(sum / (2 * R + 1), 0.16) - 0.16) * 0.52;
   }
   for (let i = 0; i < 60; i++) {      // the great ones toward the sun
     const x = at(i, 3, 601) * W, z = at(i, 3, 602) * W, s = f.along(x, z), a = s < 0 ? s + ACROSS : s; if (a < 15500 || a > ACROSS - wide - 4500 || at(i, 3, 603) > 0.75) continue;
