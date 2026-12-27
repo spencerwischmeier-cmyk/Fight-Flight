@@ -12,7 +12,7 @@ import { buildAircraft } from '../src/aircraft/index.js';
 // from: 'top' or 'under' [x, z], 'right' or 'left' [y, z] (the side the ray comes from); wing: [side, share of the span, share of the chord]; edge: [mover, share of its span]
 const PLAN = {
   sf26: { wing1: [1, 0.36, 0.42], hole: [-0.75, 3.4], panel: [0.62, 1.1], edge: ['flaperonL', 0.42], wing2: [-1, 0.42, 0.3], door: [-1.05, 5.6], petal: [0, 60] },
-  vg31: { wing1: [1, 0.3, 0.5], hole: [-0.75, 4.2], panel: [0.6, 0.4], edge: ['flapL', 0.62], wing2: [-1, 0.32, 0.45], door: [-0.75, 6.2], petal: [0, 60] },
+  vg31: { wing1: [1, 0.3, 0.5], hole: [-0.75, 4.2], panel: [0.6, 0.4], edge: ['flapL', 0.62], wing2: [-1, 0.32, 0.45], door: [-0.75, 6.2], petal: [0, 60], tip: ['stabL', 0.42] },
   fs17: { wing1: [1, 0.3, 0.42], hole: [-0.6, 3.2], panel: [0.45, 0.6], edge: ['flaperonL', 0.45], wing2: [-1, 0.28, 0.4], door: [-0.7, 6.0], petal: [0, 60] },
   bw52: { wing1: [1, 0.4, 0.4], hole: [-1.5, 1.3], panel: [0.45, 2.6], edge: ['elevonL', 0.5], wing2: [-1, 0.55, 0.38], door: [-1.9, 1.0], petal: [0, 75], tip: ['inboardR', 0.4] },
   aj8: { wing1: [1, 0.28, 0.42], hole: [-0.45, 2.6], panel: [0.3, 0.6], edge: ['flapL', 0.5], wing2: [-1, 0.48, 0.42], door: [-0.45, 4.6], petal: [0, 70] },

@@ -3,7 +3,7 @@
 // each pair in one tall square-cornered nacelle that is its own intake trunk from the raked mouth to the scorched apron
 // round the pipes; between the nacelles a flat tunnel with four weapon bays, and over it a spine as deep as a man; a crew
 // of two side by side ahead; a broad cropped diamond of a wing low on the nacelles' sides; two tall fins on their tops
-// and two short ones below, which fold out and up when the wheels come down.
+// with one plane laid across them like the beam of a gate, and two short ones below, which fold out and up when the wheels come down.
 // The nacelles are src/aircraft/qm88-nacelle.js; docs/AIRCRAFT.md says what build() must return.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -65,8 +65,10 @@ const HINGE = x => { const st = wingAt(1)(x); return lerp(st.le[2], st.te[2], FL
 const CANT = 12 * DEG, FIN = { x: 1.72, y: 1.08, h: 2.95 }, FINS = [[0, 4.35, 8.75, 0.05], [FIN.h, 7.25, 9.15, 0.034]], RUDDER = { a: 0.42, b: 2.42 };
 const finAt = sign => { const at = F.finSections(sign, [FIN.x, FIN.y], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.32, lead: 0.5, trail: 0.05, round: false }), { normal: at.normal, up: at.up }); };
 const KEEL = { x: 2.16, y: -1.13, h: 0.98, cant: 22 * DEG };          // the short fins below: hinged at the nacelles' lower corners
-const STAB_Y = 0.10, STAB_PIVOT_Z = 8.95, STAB_DROP = 5 * DEG, STAB = [[2.28, 7.15], [5.15, 9.2], [5.15, 10.3], [2.28, 10.05]];
-const stabAt = sign => { const run = STAB[1][0] - STAB[0][0], y1 = STAB_Y - run * Math.tan(STAB_DROP); return tipped(K.taper({ rootLE: [sign * STAB[0][0], STAB_Y, STAB[0][1]], rootTE: [sign * STAB[3][0], STAB_Y, STAB[3][1]], tipLE: [sign * STAB[1][0], y1, STAB[1][1]], tipTE: [sign * STAB[2][0], y1, STAB[2][1]], span: run, thick: [0.046, 0.034] }), run, { run: 0.3, lead: 0.34, trail: 0.05, round: false }); };
+// The gate (round 23): two box mouths, two upright fins and a tailplane on each nacelle's side came near a real fast twin, seen from the front quarter. Now one straight plane lies
+// across the tops of both fins and out over them, in two halves that meet in the middle and turn as one. On the paint's sheet it stands SHEET_X further out than it is, clear of the back's paint.
+const TOP_X = FIN.x + FIN.h * Math.sin(CANT), STAB_Y = FIN.y + FIN.h * Math.cos(CANT) + 0.02, STAB_PIVOT_Z = 8.35, STAB_REACH = 3.2, SHEET_X = 2.5, STAB = [[0, 7.05], [STAB_REACH, 8.0], [STAB_REACH, 9.22], [0, 8.95]];
+const stabAt = sign => tipped(K.taper({ rootLE: [0, STAB_Y, STAB[0][1]], rootTE: [0, STAB_Y, STAB[3][1]], tipLE: [sign * STAB_REACH, STAB_Y, STAB[1][1]], tipTE: [sign * STAB_REACH, STAB_Y, STAB[2][1]], span: STAB_REACH, thick: [0.056, 0.05] }), STAB_REACH, { run: 0.3, lead: 0.34, trail: 0.05, round: false });
 
 // ---- four bays in the tunnel's roof, two and two; a long missile in each
 const BAYS = [[-3.0, 1.5], [1.75, 6.25]].flatMap(([z0, z1]) => [1, -1].map(s => ({ x0: s > 0 ? 0.04 : -0.84, x1: s > 0 ? 0.84 : -0.04, z0, z1, deep: 0.74, every: 2.2, pipes: 0, nz: 2 })));
@@ -139,12 +141,14 @@ export function* steps({ far = false } = {}) {
     const keel = K.flyingSurface({ at: tipped(keelAt, KEEL.h, { run: 0.14, lead: 0.2, trail: 0.03, round: false }), spans: far ? [0.01, KEEL.h] : [0.01, 0.5, ...tipSpans(KEEL.h, 0.14, false)], normal: [-kd[1] * s, kd[0] * s, 0], K: far ? 2 : 9, rootWall: true, uvUp: kp, uvDown: kp });
     F.mover(out, 'keel' + side, K.merge(keel.fixed).translate(-s * KEEL.x, -KEEL.y, -6.9), [s * KEEL.x, KEEL.y, 6.9], [0, 0, s], { gear: 84 * DEG, yaw: 1e-4, stays: true, max: 86 * DEG });
     if (small) skin.push(K.pod({ x: s * KEEL.x, y: KEEL.y, rx: 0.075, ry: 0.075, n: 7, uvTop: uvBottom, uvBottom, stations: [[5.05, 0.05], [5.3, 0.8], [5.6, 1], [8.3, 1], [8.6, 0.7], [8.75, 0.05]] }));
-    // the tailplane on the nacelle's side, turning whole
-    const st = K.flyingSurface({ at: stabAt(s), spans: far ? [0, 2.87] : [0, 1.3, ...tipSpans(2.87, 0.3, false)], wicks: 2, normal: [s * Math.sin(STAB_DROP), Math.cos(STAB_DROP), 0], K: far ? 2 : 12, rootWall: true, uvUp: up, uvDown: down });
-    const sp = K.swing(st.fixed, [s * STAB[0][0], STAB_Y, STAB_PIVOT_Z], [Math.cos(STAB_DROP), -s * Math.sin(STAB_DROP), 0]);
-    F.mover(out, 'stab' + side, sp.moving, sp.hinge.origin, sp.hinge.axis, { pitch: -17 * DEG, roll: -7 * DEG * s, max: 24 * DEG });
+    // its half of the plane across the fins' tops, turning whole about a straight line through both bearings (no share in the roll: the halves would part in the middle)
+    const st = K.flyingSurface({ at: stabAt(s), spans: far ? [0, STAB_REACH] : [0, 1.6, ...tipSpans(STAB_REACH, 0.3, false)], wicks: 2, normal: [0, 1, 0], K: far ? 2 : 10, uvUp: (x, y, z) => uvTop(x + s * SHEET_X, z), uvDown: (x, y, z) => uvBottom(x + s * SHEET_X, z) });
+    const sp = K.swing(st.fixed, [0, STAB_Y, STAB_PIVOT_Z], [1, 0, 0]);
+    F.mover(out, 'stab' + side, sp.moving, sp.hinge.origin, sp.hinge.axis, { pitch: -13 * DEG, max: 16 * DEG });
     yield;
     if (far) continue;
+    // the bearing on the fin's top that carries the plane, with an aerial in either end
+    skin.push(K.pod({ x: s * TOP_X, y: STAB_Y, rx: 0.13, ry: 0.15, n: 7, uvTop, uvBottom: uvTop, stations: [[6.6, 0.08], [6.75, 0.46], [7.3, 0.9], [8.2, 1.02], [9.1, 0.88], [9.74, 0.42]] }));
     // what lies on the nacelle: the spill doors, engine doors above and below, a hydraulics door, a scoop, louvres
     if (small) {
       const sp = N.spill({ sign: s }); skin.push(...sp.skin); dark.push(...sp.dark);
@@ -155,8 +159,6 @@ export function* steps({ far = false } = {}) {
       dark.push(...vents({ x0: s * 1.12, x1: s * 1.48, z: 5.3, n: 6, gap: 0.12, skinY: (z, x) => N.topOf(z, Math.abs(x)) }));
       // a fence on the wing where flap and aileron meet, and the canoes over the flap's tracks
       skin.push(fence({ at, s: SPLIT, from: 0.02, to: 0.5, high: 0.13, uv: up }), ...K.tracks({ sign: s, at: wingAt(1), xs: [3.55, 4.9], hinge: st => FLAP.frac(st), long: 1.3, rx: 0.075, ry: 0.12, uv: uvBottom }));
-      // a listening post on the fin's back edge
-      skin.push(K.pod({ x: s * (FIN.x + 2.62 * Math.sin(CANT)), y: FIN.y + 2.62 * Math.cos(CANT), rx: 0.055, ry: 0.07, n: 7, uvTop, uvBottom: uvTop, stations: [[8.0, 0.05], [8.35, 0.85], [9.1, 1], [9.42, 0.8], [9.5, 0.3]] }));
     }
     // four rails under each wing
     for (const x of RAILS) { const zl = LE(x) + 0.55; const y = K.under(at)(zl + 0.9, x); skin.push(...hanger(s * x, y, zl)); }
@@ -210,7 +212,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: z => ({ w: z > -3.3 && z < N.END_Z ? N.outer(clamp(z, -3.3, N.APRON_Z)) : BODY.fus(z).w }), NOSE_Z, TAIL_Z: N.APRON_Z, reach: TIP,
     WING: drawn(wing), wingFull: drawn([[1.9, LE(ROOT)], [ROOT, LE(ROOT)], [3.3, LE(3.3)], ...wing.slice(1, 4), [ROOT, TE(ROOT)], [1.9, TE(ROOT)]]),
-    STAB, stabHinge: [[2.28, STAB_PIVOT_Z], [5.1, 9.7]],
+    STAB: STAB.map(([x, z]) => [x + SHEET_X, z]), stabHinge: [[SHEET_X, STAB_PIVOT_Z], [SHEET_X + STAB_REACH, STAB_PIVOT_Z]],
     TAIL: [[FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0]], tailFull: [[4.2, -0.2], [FINS[0][1], 0], [FINS[1][1], FIN.h], [FINS[1][2], FIN.h], [FINS[0][2], 0], [8.9, -0.2]],
     finMark: { x: 6.9, y: 1.45, sx: 6.7, sy: 0.7, rx: 7.65, ry: 2.35 },
     soot: [[N.PIPE_X, 10.35], [-N.PIPE_X, 10.35]], mark: { x: 5.0, z: 3.0, tx: 5.0, tz: 3.1 }, well: CAN.well(-7.05, -4.75, 0.15),
