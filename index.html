@@ -1576,6 +1576,7 @@ body:not(.wayin){--go:0px}
 .won b{display:block;font-family:var(--display);font-weight:500;font-size:21px;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .won[data-kind="medal"] b{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.2}
 .won svg{flex:none;width:46px;height:35px;fill:var(--amber)}
+.won .jp{flex:none;width:74px;height:46px;margin:-2px 0 -3px -11px;background-color:#10151d}.tight .won .jp{width:56px;height:35px;margin:-1px 0 -2px -8px}
 .won[hidden]{display:none}
 .won[data-kind="grade"] svg{width:34px;height:34px;fill:none}
 .won[data-kind="medal"] svg{width:auto;height:auto;fill:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
@@ -2053,6 +2054,10 @@ body.replay #after{display:none!important}
   #mission-list>.pic{height:auto;bottom:0}#mission-list>.pic i{height:112vw;background-position-x:84%}#mission-list>.pic::after{background:linear-gradient(rgba(7,10,16,.4),rgba(7,10,16,0) 22%,rgba(7,10,16,.1) 30%,rgba(10,15,22,.8) 50%,#0a0f16 62%)}#ml-show{min-height:min(31vh,264px)}
   #go-card::after,#go-card.duel::after{background:linear-gradient(rgba(7,10,16,.2),rgba(7,10,16,0) 34%,rgba(7,10,16,.6))}
   #mission-debrief.sheet{gap:9px}#mission-debrief .btns:not(:has(:is(#db-replay,#db-easier):not([hidden]))) .wide:not(.main){flex:1 1 27%;letter-spacing:.06em}
+  /* (over the table: the objectives take the room they need and the table has the rest; the intelligence, which is long, takes more while it is read) */
+  body.holo #mission-brief:not([data-tab="intel"]){grid-template-rows:auto auto minmax(0,1fr) auto auto max(17.5vh,132px) auto!important}body.holo #mission{background:linear-gradient(rgba(5,8,12,.66),rgba(5,8,12,0) 20%,rgba(5,8,12,0) 52%,rgba(5,8,12,.86) 66%)}
+  body.holo #mission:has(#mission-brief[data-tab="intel"]){background:linear-gradient(rgba(5,8,12,.66),rgba(5,8,12,.2) 20%,rgba(5,8,12,.2) 40%,rgba(5,8,12,.94) 54%)}
+  body.holo #mission-brief .btns #br-next{flex:0 0 auto;padding:0 16px;white-space:nowrap}
   .pk-jet{width:128px;height:80px;padding:6px 9px}.pk-jet b{font-size:13.5px}.pk-jet span{font-size:11px}
 }
 @media (orientation:portrait) and (max-width:520px){#help .sheet{gap:8px;padding:12px 16px}.padmap svg{width:min(236px,64vw)}.phone svg{width:min(186px,50vw)!important}}
