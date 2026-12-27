@@ -14,6 +14,7 @@
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const STICK_RADIUS = 66;          // how far the thumb travels for full stick, in CSS pixels
+const HOLD = 0.3;                 // seconds: a shorter press of the target control picks the next one, a longer one looks at the target
 const ORDER_WAIT = 0.6;           // seconds after an order from the controller in which another press gives none
 
 // A stick's dead zone and response curve, worked on how far it is pushed rather than on each axis: it answers
@@ -46,6 +47,7 @@ export class Controls {
     this._btn = { boost: 0, brake: 0 };
     this._keys = new Set();
     this._prev = {};
+    this._look = -1;                    // how long the Target button on the screen has been held, or -1
     this._hold = 0; this._flareBoth = false; this._orderT = 0;
     this._stick = stick; this._knob = knob;
 
@@ -116,7 +118,18 @@ export class Controls {
     hold(boost, 'boost'); hold(brake, 'brake');
     press(missile, () => this.on.missile?.());
     press(flare, () => this.on.flare?.());
-    press(target, () => this.on.target?.());
+    // Target, as Triangle is on the controller (round 20): a quick touch picks the next one, holding it looks at the target for as long as it is held
+    if (target) {
+      const let_ = pick => { if (this._look < 0) return; const quick = this._look <= HOLD; this._look = -1; target.classList.remove('on'); if (pick && quick) this.on.target?.(); };
+      target.addEventListener('pointerdown', e => {
+        this._setPad(false); this._look = 0; target.classList.add('on');
+        try { target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+        e.preventDefault();
+      });
+      target.addEventListener('pointerup', () => let_(true));
+      for (const ev of ['pointercancel', 'lostpointercapture']) target.addEventListener(ev, () => let_(false));
+      target.addEventListener('contextmenu', e => e.preventDefault());
+    }
 
     addEventListener('keydown', e => {
       if (e.target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
@@ -137,7 +150,7 @@ export class Controls {
       if (/^Arrow|Space|Tab/.test(e.code)) e.preventDefault();
     });
     addEventListener('keyup', e => this._keys.delete(e.code));
-    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; });
+    addEventListener('blur', () => { this._keys.clear(); this._btn.boost = this._btn.brake = 0; this._look = -1; });
   }
 
   // Make an on-screen button fire one of the on.<name> actions when it is pressed, the way Missile and Flare do.
@@ -221,8 +234,8 @@ export class Controls {
       if (down(11)) { this._r3 = this._r3 === 'both' || down(10) ? 'both' : 'alone'; }
       else { if (this._r3 === 'alone') this.on.camera?.(); this._r3 = null; }
       // triangle: a quick press picks the next target, holding it turns the camera to look at the target
-      if (down(3)) { this._hold += dt; hold = this._hold > 0.3; }
-      else { if (this._hold > 0 && this._hold <= 0.3) this.on.target?.(); this._hold = 0; }
+      if (down(3)) { this._hold += dt; hold = this._hold > HOLD; }
+      else { if (this._hold > 0 && this._hold <= HOLD) this.on.target?.(); this._hold = 0; }
     }
 
     s.x = clamp(x, -1, 1); s.y = clamp(y, -1, 1); s.yaw = level ? 0 : clamp(yaw, -1, 1); s.level = level;
@@ -231,7 +244,8 @@ export class Controls {
     // it is Brake held while the stick is well over (the game this follows offers the same choice).
     const thumb = t.stickId !== null ? Math.hypot(t.x, t.y) : 0;
     s.highG = (s.boost > 0.5 && s.brake > 0.5) || (this._btn.brake > 0 && thumb > 0.55);
-    s.gun = gun; s.targetHold = hold || k.has('KeyV');
+    if (this._look >= 0) this._look += dt;
+    s.gun = gun; s.targetHold = hold || k.has('KeyV') || this._look > HOLD;
     s.lookX = lx; s.lookY = ly;
     s.lookActive = t.lookId !== null; s.lookDX = t.dx; s.lookDY = t.dy;
     t.dx = t.dy = 0;

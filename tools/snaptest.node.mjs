@@ -103,7 +103,7 @@ function fight(level = 'normal', enabled = false) {
   // tracer
   const run = (level, kind, tries, opts) => { let broke = 0, moved = 0; for (let k = 1; k <= tries; k++) { seed(k * 31); const F = fight(level), c = F.combat; F.step(0.05); const e = F.place(kind, 34, 6, 600, opts); e.mvWait = 99; e.hp = e.maxHp = 1e4;
     const f0 = e.fwd.clone(); let hold = 0;
-    F.step(1.6, { ...still, gun: true }, () => { if (!F.count('enemy:rattled')) { e.pos.copy(F.at(34, 6, 600)); e.fwd.copy(F.flight.forward); e.vel.copy(e.fwd).multiplyScalar(F.flight.speed); hold++; } });
+    F.step(2.4, { ...still, gun: true }, () => { if (!F.count('enemy:rattled')) { e.pos.copy(F.at(34, 6, 600)); e.fwd.copy(F.flight.forward); e.vel.copy(e.fwd).multiplyScalar(F.flight.speed); hold++; } });
     if (F.count('enemy:rattled')) broke++; if (e.fwd.angleTo(f0) > 0.3) moved++; } return [broke, moved]; };
   const [b, m] = run('normal', 'fighter', 6), [h] = run('normal', 'heavy', 3), [d] = run('normal', 'fighter', 3, { holdCourse: true });
   check('tracer going by a fighter makes him break', b === 6 && m === 6, `${b} of 6, ${m} turned`);

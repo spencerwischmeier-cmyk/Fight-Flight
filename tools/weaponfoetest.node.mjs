@@ -113,6 +113,7 @@ const live = list => list.filter(x => x.alive).length;
   check('a heavy leans too, but no further than a heavy can', bankHeavy > 0.3 && bankHeavy <= KINDS.heavy.bank + 1e-6, bankHeavy.toFixed(2));
   // the burner: lit to catch up from far off, out when there is speed to lose; never on a kind that has none
   const F3 = fight(), far = F3.place('fighter', 0, 0, 7000, 180), near = F3.place('fighter', 0, 0, 1000), slow = F3.place('heavy', 400, 0, 7000, 180), small = F3.place('drone', -400, 0, 7000, 180);
+  near.nervesT = 1e9;          // (the gun fires by itself at this one, and tracer makes a pilot break, burner lit: not what is asked here)
   F3.step(1.2);
   check('the burner lights when it has speed to make up, and only on kinds that have one', far.burn > 0.8 && near.burn < 0.1 && slow.burn === 0 && small.burn === 0, `${far.burn.toFixed(2)} / ${near.burn.toFixed(2)}`);
   near.burn = 0; near.pull = 0; F3.draw(); const bare = F3.combat.sprites.count; near.burn = 1; F3.draw(); const lit = F3.combat.sprites.count - bare;

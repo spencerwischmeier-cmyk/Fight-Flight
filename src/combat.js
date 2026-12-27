@@ -54,7 +54,7 @@ const SITE_SEEN = 9000;         // the target picker leaves out ground targets f
 const STEP = 3;                 // presses of the target button closer together than this go on through the list (s)
 const ROLL = 2.4;               // how long a wingman's roll takes (s)
 const CHAIN = 12;               // kills of the player's own closer together than this are one after another (s): the news 'chain'
-const NEAR_MISS = 55, RATTLE = { easy: [4, 15], normal: [3, 10], hard: [2, 6] };      // the player's rounds going by this close (m), so many in a second, make a pilot break; and not again for so long (s)
+const NEAR_MISS = 55, RATTLE = { easy: [12, 15], normal: [8, 10], hard: [5, 6] };      // the player's rounds going by this close (m) or into him, so many in one burst (18 a second), make a pilot break; and not again for so long (s)
 const FAR_JET = 750;            // an enemy jet further than this from the camera is drawn from its far-off shape (m, for a fighter)
 const MAX_BITS = 64;            // pieces of broken aircraft in the air at once
 const COVER = 3500;             // "Cover me": a friend goes for an enemy jet this close to the player, behind or abeam
@@ -1749,7 +1749,7 @@ export class Combat {
   _rattled(e) {
     if (!e.k.burner || e.ace || e.mood || e.route || e.mv || e.jink > 0 || e.state !== 'attack' || e.holdCourse || this.now < e.nervesT || e.wound > 2) return;
     const R = RATTLE[this.level.id] ?? RATTLE.normal;
-    e.nearN = this.now - e.nearT < 1 ? e.nearN + 1 : 1; e.nearT = this.now;
+    e.nearN = this.now - e.nearT < 0.6 ? e.nearN + 1 : 1; e.nearT = this.now;
     if (e.nearN < R[0]) return;
     e.nearN = 0; e.nervesT = this.now + R[1]; e.force = 'break';
     if (e.prey) { e.prey = null; e.preyT = 6; }          // (he was after a friend: now he has somebody else to think of)

@@ -538,6 +538,7 @@ export const FIRST_SIZE = { span: 13.4, length: 18.7, height: 4.6 };
 // The jet is not nailed to the middle of the picture (round 10): in a turn or a pull it slides toward where it is going,
 // by this many metres for each unit of the angle the camera is behind it (about a twentieth of the picture in a hard turn),
 // and floats back as the turn is eased.
+const LOOK_MOST = 460 * DEG;      // the quickest the view goes round when it turns to the target and back, a second
 const DRIFT = { x: 26, y: 10, most: 4.2, rate: 5 };
 
 export class CameraRig {
@@ -546,6 +547,7 @@ export class CameraRig {
     this.mode = 'chase';
     this.q = new THREE.Quaternion();
     this.lookYaw = 0; this.lookPitch = 0;
+    this.lookIn = 0; this.lookBack = -1;      // looking at the target: how far it has got under way (0 to 1); and coming back from it (0 to 1; -1 not)
     this.orbit = 0;
     this.shake = 0;
     this.started = false;
@@ -618,13 +620,22 @@ export class CameraRig {
     this.driftY += (clamp(this._v.y * DRIFT.y, -DRIFT.most, DRIFT.most) * 0.8 * feel - this.driftY) * slide;
 
     // looking around: sticks set a target, a finger drag adds to it, and it drifts home when let go
+    // (a turn of the head: it gathers way over a quarter of a second, goes round no faster than LOOK_MOST and settles; and comes back the same way, sooner
+    // than from a look round by hand, for the nose is what he needs next. Until round 20 the first frame of it went round at 1,200 degrees a second)
+    if (!lookTarget) { this.lookIn = 0; if (this.lookBack >= 0 && (input.lookActive || Math.abs(input.lookX) > 0.02 || Math.abs(input.lookY) > 0.02 || Math.abs(this.lookYaw) + Math.abs(this.lookPitch) < 0.01)) this.lookBack = -1; }
     if (lookTarget) {
       // swing round so the target sits beyond the jet
+      this.lookBack = 0; this.lookIn = Math.min(1, this.lookIn + dt / 0.28);
       this._v.subVectors(lookTarget, flight.pos).normalize().applyQuaternion(this._qa.copy(this.q).invert());
       const dy = Math.atan2(-this._v.x, -this._v.z) - this.lookYaw;
-      this.lookYaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * ease(dt, 7);
+      const k = ease(dt, 8 * this.lookIn * this.lookIn), most = LOOK_MOST * dt;
+      this.lookYaw += clamp(Math.atan2(Math.sin(dy), Math.cos(dy)) * k, -most, most);
       this.lookYaw = Math.atan2(Math.sin(this.lookYaw), Math.cos(this.lookYaw));
-      this.lookPitch += (clamp(-Math.asin(clamp(this._v.y, -1, 1)), -60 * DEG, 70 * DEG) - this.lookPitch) * ease(dt, 7);
+      this.lookPitch += (clamp(-Math.asin(clamp(this._v.y, -1, 1)), -60 * DEG, 70 * DEG) - this.lookPitch) * k;
+    } else if (this.lookBack >= 0) {
+      this.lookBack = Math.min(1, this.lookBack + dt / 0.25);
+      const k = ease(dt, 4.6 * this.lookBack * this.lookBack), most = LOOK_MOST * dt;
+      this.lookYaw -= clamp(this.lookYaw * k, -most, most); this.lookPitch -= clamp(this.lookPitch * k, -most, most);
     } else if (input.lookActive) {
       this.lookYaw = clamp(this.lookYaw + input.lookDX * 0.28 * DEG, -170 * DEG, 170 * DEG);
       this.lookPitch = clamp(this.lookPitch + input.lookDY * 0.22 * DEG, -55 * DEG, 70 * DEG);
