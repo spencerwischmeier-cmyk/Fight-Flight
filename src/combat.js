@@ -3044,6 +3044,13 @@ export class Combat {
       if (m.bomb) { if (now * 2.5 % 1 < 0.5) S.add(_a.copy(m.pos).addScaledVector(m.dir, -2), Math.max(0.35, from * 0.0026), 30, 9, 2, 0, 0, 0); continue; }
       (m.prox > 0 ? corkscrew(m, _a) : _a.copy(m.pos)).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       const kick = 1 + 1.6 * Math.min(1, from / 70) * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches: less for one just under the wing, where it was a white disc)
+      // (round 21: from close by, which is riding behind it, the sprites were two pale balls. There it has the engines' own plume, a tongue of fire five metres long, and one small
+      // hot spot in its throat: one more in a mesh that is there already)
+      if (from < 60 && m.prox <= 0 && this.plume && m.shape !== 'rocket') {
+        const catching = Math.exp((m.litAt - now) * 5), f = this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
+        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1); f.seed = (k * 0.37) % 1;
+        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) { S.add(_a, 0.3 + 0.25 * catching, 16, 9.5, 4, 0, 0, 0); continue; }
+      }
       const by = Math.min(1, 0.3 + Math.max(0, from - 9) / 20);          // (from right beside it, riding behind it, a flame and not a white ball; as ever from 23 m on)
       S.add(_a, clamp(from * 0.0022, 0.55, 16) * kick * by, 30 * by, 17 * by, 6 * by, 0, 0, 0);
       if (from < 2500) { const l = (m.shape === 'rocket' ? 1.5 : 3.3) * kick * by * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick) * (0.4 + 0.6 * by), 26 * by, 9.5 * by, 1.8 * by, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }
