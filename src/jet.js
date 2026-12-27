@@ -428,10 +428,10 @@ function withPetals(m, U) {
 // The end wall is known by its paint, one flat patch of the sheet (airframe-kit.js).
 export function pinchFrom(model) {
   const f = model.anchors.flames?.[0], g = model.parts.skin, P = g?.attributes.position, U = g?.attributes.uv; if (!f || !U) return 1.1;
-  const rows = new Map(); let tail = null, most = 0;      // (the row of its points nearest the pipe with the most of them: a boat tail's far edge wears the same patch)
-  for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (Math.abs(U.getX(i) - 0.665) > 0.002 || Math.abs(U.getY(i) - 0.975) > 0.002 || z > f.z - 0.3 || Math.hypot(P.getX(i) - f.x, P.getY(i) - f.y) > 1.1) continue; const k = Math.round(z * 100), n = (rows.get(k) ?? 0) + 1; rows.set(k, n); if (n > most) { most = n; tail = z; } }
+  const rows = new Map(), half = model.id === 'lb09' ? 0.2 : 0.3; let tail = null, most = 0;      // (lb09: its pipe is half sunk in the skin and stands out a hand and a half ; the row of its points nearest the pipe with the most of them: a boat tail's far edge wears the same patch)
+  for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (Math.abs(U.getX(i) - 0.665) > 0.002 || Math.abs(U.getY(i) - 0.975) > 0.002 || z > f.z - half || Math.hypot(P.getX(i) - f.x, P.getY(i) - f.y) > 1.1) continue; const k = Math.round(z * 100), n = (rows.get(k) ?? 0) + 1; rows.set(k, n); if (n > most) { most = n; tail = z; } }
   if (tail === null) return 1.1;
-  return Math.min(1.1, Math.max(0.35, f.z - tail - 0.1));
+  return Math.min(1.1, Math.max(half + 0.05, f.z - tail - 0.1));
 }
 
 // ---------------------------------------------------------------- the pipes

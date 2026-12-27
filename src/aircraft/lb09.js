@@ -143,9 +143,11 @@ export function* steps({ far = false } = {}) {
   const PIPE = { x: 0, y: ENGINE_Y, start: 2.86, exit: EXIT_Z, r0: 0.465, r1: 0.365, petals: 13 }, kits = K.nozzle({ ...PIPE, pipeEnd: 2.25, n: far ? 8 : 26, far });
   const nz = far ? kits : PIPES.petalled?.(kits, { ...PIPE, kind: 'broad' }) ?? kits;          // (nine broad ribbed plates: few, as on any small engine)
   dark.push(...nz.dark);
-  // the sooty sleeve between the skin's end and the petals (round 17: a slope of scorched steel, not a black groove: it was a dashed ring from the chase camera): they draw in when the throttle is shut, and daylight would show round them
+  // the collar between the skin's end and the petals (round 21): from the skin's own edge it slopes back and in until it lies on them, open or drawn in. (Before that a sooty sleeve ran
+  // forward there: a groove three centimetres wide and thirty deep, and from behind a black tyre round the pipe.) What is left of the sleeve is a hand's breadth inside, against daylight.
   if (!far) { const ring = (r, z) => Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, z]; });
-    skin.push(K.surface([ring(SEAT_R + 0.002, TAIL_Z - 0.004), ring(0.474, TAIL_Z - 0.09), ring(0.46, 3.32)], () => [0.665, 0.975], null, [0, ENGINE_Y, 3.5], true)); }
+    const skin = K.edgeOf(BODY, TAIL_Z, 0, ENGINE_Y), lip = Array.from({ length: 41 }, (_, i) => { const a = Math.PI * i / 20, r = Math.max(skin(a), SEAT_R) + 0.003; return [Math.cos(a) * r, ENGINE_Y + Math.sin(a) * r, TAIL_Z + 0.002]; });
+    nz.shell.push(K.surface([lip, ring(0.466, TAIL_Z + 0.024), ring(0.45, TAIL_Z + 0.038), ring(0.425, TAIL_Z + 0.044)], (px, py, pz, v, u) => [u * 7, 0.2 + 0.2 * v], null, [0, ENGINE_Y, 3.5])); }
 
   yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.02, slant: 0.1, hoop: 0.022, rail: 0.04, paintOut: 0.08, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });
