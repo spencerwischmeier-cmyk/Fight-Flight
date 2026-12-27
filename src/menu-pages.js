@@ -3,6 +3,7 @@
 // menus.js starts it. The styles are in index.html, "the pages of the menus". docs/MENUS.md, "How the pages move".
 import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
+import { medalById } from './medals.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { skyPic } from './menu-pics.js';
 
@@ -33,7 +34,7 @@ export function haul(was, now, landing = null, paintById = () => null) {
   const jets = fresh(was?.jets, now?.jets), names = jets.map(id => airframeById(id)?.short ?? id); if (jets.length) out.push({ kind: 'jet', head: jets.length > 1 ? `${jets.length} new aircraft` : 'New aircraft', id: jets.at(-1), name: jets.length > 2 ? `${names.at(-1)} and ${jets.length - 1} more` : names.join(', ') });
   for (const id of fresh(was?.paints, now?.paints)) { const p = paintById(id); if (p?.name) out.push({ kind: 'paint', head: 'New paint', id, name: p.name }); }
   if (landing?.landed && landing.marks?.name) out.push({ kind: 'landing', head: 'Landing', name: landing.marks.name });
-  const medals = now?.medals ?? []; if (medals.length) out.push({ kind: 'medal', head: medals.length > 1 ? `${medals.length} medals` : 'Medal', name: medals.length > 2 ? `${medals.slice(0, 2).join(', ')} and ${medals.length - 2} more` : medals.join(', ') });
+  const medals = now?.medals ?? []; if (medals.length) out.push({ kind: 'medal', ids: now.ribbons ?? [], head: medals.length > 1 ? `${medals.length} medals` : 'Medal', name: medals.length > 2 ? `${medals.slice(0, 2).join(', ')} and ${medals.length - 2} more` : medals.join(', ') });
   return out;
 }
 
@@ -90,15 +91,17 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   const menu = $('menu'); if (menu && typeof MutationObserver === 'function') new MutationObserver(() => { if (!menu.hidden && menu.classList.contains('settings') && where) where.textContent = 'Kept on this device'; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 
   // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won
-  const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], blow = 0, paintOf;
+  const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], ribbons = [], blow = 0, drawn = 0, paintOf, art;
   const has = () => { const p = game.progress, o = p?.record?.owned; return { credits: p?.credits ?? 0, jets: [...o?.jets ?? []], paints: [...o?.paints ?? []] }; };
-  on('begin', () => { had = has(); medals = []; last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); });          // (the paints' names are not needed before the title)
-  on('medal', m => { if (m?.name && !medals.includes(m.name)) medals.push(m.name); });
+  on('begin', () => { had = has(); medals = []; ribbons = []; last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); if (!art && live) import('./medal-art.js').then(m => { art = m; }, () => {}); });          // (the paints' names and the ribbons are not needed before the title)
+  on('medal', m => { if (m?.name && !medals.includes(m.name)) { medals.push(m.name); ribbons.push(m.id); } });
   on('mission:end', m => { last = m; });
   function chip(x) {
     const jet = x.kind === 'jet', c = el(jet && game.hangar?.open ? 'button' : 'div', 'won'); c.dataset.kind = x.kind; if (jet && game.hangar?.open) c.addEventListener('click', () => see(x.id, c));
     if (jet) c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
-    const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t); return c;
+    const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t);
+    if (x.kind === 'medal' && art && x.ids?.length) { const bars = x.ids.map(medalById).filter(Boolean).slice(0, 9); c.insertAdjacentHTML('afterbegin', art.rackArt(bars, bars.length > 4 ? 3 : Math.min(2, bars.length), `dm${++drawn}`)); }          // (their ribbons before their names)
+    return c;
   }
   // what was won has the room under the note: when that is short the cards are cut smaller, then the paint goes, then how he landed, then the medals (the hangar tells of them all)
   function fit() {
@@ -128,7 +131,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     ladder(m);          // (before the cards: they have the room that is left)
     const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
     if (won) {
-      const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
+      const list = haul(had, { ...has(), medals, ribbons }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
       sheet.classList.toggle('dressed', live);          // (what the chips say is not said again in a sentence)
       fit();
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
@@ -176,5 +179,5 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
   if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 
-  const me = { turns, runUp, dress, fit, hurry, launch, chip, won: () => haul(had, { ...has(), medals }, game.landing?.result, paintOf), path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
+  const me = { turns, runUp, dress, fit, hurry, launch, chip, won: () => haul(had, { ...has(), medals, ribbons }, game.landing?.result, paintOf), path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
 }

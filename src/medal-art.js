@@ -9,10 +9,10 @@ const lie = id => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)
 const bands = (id, x, w, h, y = 0) => lie(id).map(([a, b]) => `<rect x="${+(x + a * w).toFixed(2)}" y="${y}" width="${+((b - a) * w).toFixed(2)}" height="${h}"/>`).join('');
 
 // The bars of all the medals held, as they are worn over a breast pocket: small ribbons side by side, `row` to a line. '' for none.
-export function rackArt(medals, row = 16) {
+export function rackArt(medals, row = 16, id = 'mb') {
   if (!medals.length) return ''; const W = 18, H = 8, step = [W + 2, H + 2], rows = Math.ceil(medals.length / row), w = row * step[0] - 2, h = rows * step[1] - 2;
-  const one = (m, i) => { const x = (i % row) * step[0], y = Math.floor(i / row) * step[1], [a, b] = RIBBON[m.group] ?? RIBBON.weapons; return `<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${a}"/><g fill="${b}">${bands(m.id, x, W, H, y)}</g><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="url(#mb)"/>`; };
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${medals.length} ${medals.length === 1 ? 'medal' : 'medals'}"><defs><linearGradient id="mb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></linearGradient></defs>${medals.map(one).join('')}</svg>`;
+  const one = (m, i) => { const x = (i % row) * step[0], y = Math.floor(i / row) * step[1], [a, b] = RIBBON[m.group] ?? RIBBON.weapons; return `<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="${a}"/><g fill="${b}">${bands(m.id, x, W, H, y)}</g><rect x="${x}" y="${y}" width="${W}" height="${H}" fill="url(#${id})"/>`; };
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${medals.length} ${medals.length === 1 ? 'medal' : 'medals'}"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".45"/></linearGradient></defs>${medals.map(one).join('')}</svg>`;
 }
 
 export function medalArt(m, id = m.id, size = 90) {
