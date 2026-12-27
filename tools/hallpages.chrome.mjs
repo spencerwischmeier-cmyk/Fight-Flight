@@ -19,10 +19,23 @@ try {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); console.log('ready', secs());
   await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); }); console.log('hall here', secs());
   let s = { jet: 'sf26', sky: 'dusk', orbit: 2.95, tilt: 0, frames: 10 };
+  let seen = [+(process.env.VW ?? 640), +(process.env.VH ?? 300)];
+  // (round 21: a shot with "fly" 1 is of the same aircraft in the air as he sees it, from behind: sky, jet, bank, pitch, high; "put" [x, metres up, z, heading, pitch, bank]. Put these last: the hangar is shut for them)
+  const fly = async s => {
+    await page.evaluate(async s => {
+      const G = window.__game, F = G.flight, D = Math.PI / 180; window.__at = null; document.getElementById('bare').textContent = '#hud,#ui,#touch,#pick,#hangar,#toast,#title,.btn,button,#radar,canvas ~ *{visibility:hidden!important}';
+      if (!window.__flown) { window.__flown = 1; try { G.hangar.close({ snap: true }); } catch (e) { console.log('hall close', e); } G.scenery.setHomeSky?.(s.sky); G.begin({ mode: 'free' }); if (G.takeoff.on) G.takeoff.skip?.(); G.rig.mode = 'chase'; }
+      if (G.scenery.sky !== s.sky) G.scenery.setSky(s.sky);
+      const own = G.progress.record.owned.jets; if (!own.includes(s.jet)) own.push(s.jet); if (G.jet.airframe !== s.jet) { const { paintFor } = await import('/src/paint-own.js'); G.jet.setAirframe(s.jet, paintFor(s.paint ?? 'grey', s.jet) || undefined); } G.jet.paintNow();
+      const base = window.__base ??= [F.pos.x, s.high ?? 900, F.pos.z, F.heading / D, 0, 0], hold = () => { const [x, y, z, h, p, b] = s.put ?? [...base.slice(0, 4), s.pitch ?? 0, s.bank ?? 0]; F.pos.set(x, y, z); F.heading = h * D; F.pitch = p * D; F.bank = b * D; F._sync?.(); }; hold(); G.world.reset = true; if (G.combat?.enemies) for (const e of G.combat.enemies) e.pos.y = 9000; window.__hold = hold;
+    }, s);
+    for (const n of [s.frames - 4, 4]) { await page.evaluate(n => new Promise(r => { window.__hold(); let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), Math.max(1, n)); }
+  };
   for (const one of JSON.parse(list)) {
-    s = { ...s, ui: 0, dark: 0, look: null, closer: 0, ...one };
+    s = { ...s, ui: 0, dark: 0, look: null, closer: 0, vw: undefined, vh: undefined, bank: 0, pitch: 0, ...one };
     try {
-      await page.evaluate(async s => {
+      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); } }
+      if (s.fly) await fly(s); else await page.evaluate(async s => {
         const G = window.__game, H = G.hangar, P = G.progress; let q = document.getElementById('bare'); if (!q) { q = document.createElement('style'); q.id = 'bare'; document.head.append(q); } q.textContent = s.ui ? '' : '#pick,#hangar,#toast,#title,#hud{visibility:hidden!important}#pick *,#hangar *{visibility:hidden!important}';
         if (G.scenery.sky !== s.sky) { G.scenery.setSky?.(s.sky); }
         const own = P.record.owned.jets; if (s.dark) { const i = own.indexOf(s.jet); if (i >= 0) own.splice(i, 1); } else if (!own.includes(s.jet)) own.push(s.jet);
@@ -32,7 +45,7 @@ try {
         window.__at = s; if (!window.__held) { window.__held = 1; const f = () => { const a = window.__at; if (a && !a.look) { G.rig.orbit = a.orbit; } requestAnimationFrame(f); }; f(); }
         if (s.look) H.lookFrom?.(s.look, true); if (H.view) { H.view.tilt = s.tilt; if (s.closer) H.view.zoom = 0.5 * s.closer; }
       }, s);
-      await page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), s.frames);
+      if (!s.fly) await page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), s.frames);
       const f = `${dir}/${String(files.length).padStart(2, '0')}-${s.name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f);
       console.log(s.name, secs(), await page.evaluate(() => { const G = window.__game, i = G.renderer.info.render, c = G.camera ?? G.rig.cam, m = G.jet.stage.group.matrixWorld.clone().invert(), e = c.position.clone().applyMatrix4(m), r = G.hangar.works.room; return JSON.stringify({ jet: G.jet.airframe, sky: G.scenery.sky, hall: r?.up, lamps: +r?.inner?.toFixed(2), gate: +r?.open?.toFixed(2), eye: e.toArray().map(v => +v.toFixed(1)), fov: +c.fov.toFixed(0), calls: i.calls, tris: i.triangles }); }));
     } catch (e) { console.log('no', s.name, String(e).slice(0, 300)); }

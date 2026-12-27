@@ -36,10 +36,10 @@ for (const [i, v] of views.entries()) {
   const id = v.id ?? 'sf26', want = v.sky ?? 'dusk'; if (sky !== want) { sky = want; game.scenery.sky = sky; if (params[sky]) atmo.use(sky, params[sky]); else atmo.update(); }
   if (jet.airframe !== id) jet.setAirframe(id); jet.job = null; { const [c, o, n] = sheet(id, v.scheme ?? 'grey'), m = jet.mats.skin; m.map = c; m.roughnessMap = m.metalnessMap = o; m.normalMap = n; }
   flight.pos.set(0, 2600, 0); jet.group.position.copy(flight.pos); try { jet.update(1 / 60, flight); jet.update(1 / 60, flight); } catch (e) { console.log('update:', e.message); }
-  jet.group.updateMatrixWorld(true); room.shadeFor = null; room.frame(1 / 60, h); jet.time = 20 + i;
+  jet.group.updateMatrixWorld(true); room.shadeFor = null; room.day(); room.frame(1 / 60, h); jet.time = 20 + i;
   { const box = jet.model.size.box, z = (box.min.z + box.max.z) / 2, t = new THREE.DataTexture(shadeOf(mask(id, box, z)), SHADE, SHADE); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; room.U.uShade.value = t; }
-  const S = jet.stage.group; S.updateWorldMatrix(true, false); const g = room.gate, m = Math.max(...g);
-  jet.sun.intensity = 0.05 + (v.key ?? 3.3); jet.burn.color.setRGB(g[0] / m, g[1] / m, g[2] / m); jet.burn.intensity = (v.rim ?? 1500) * m; jet.burn.position.set(-8.2, 5.2, 25).applyQuaternion(jet.group.quaternion).add(jet.group.position);
+  const S = jet.stage.group; S.updateWorldMatrix(true, false); const g = room.rim;
+  jet.sun.intensity = 0.05 + (v.key ?? 4.6); jet.burn.color.setRGB(...g.color); jet.burn.intensity = (v.rim ?? 1500) * g.strength; jet.burn.position.set(...g.at).applyQuaternion(jet.group.quaternion).add(jet.group.position);
   cam.fov = v.fov ?? 46; cam.near = 0.5; cam.updateProjectionMatrix(); const put = a => new THREE.Vector3(...a).applyMatrix4(S.matrixWorld); cam.position.copy(put(v.from ?? [4.3, 3.7, -23.4])); cam.up.set(0, 1, 0); cam.lookAt(put(v.at ?? [-0.6, 0.4, 0])); cam.updateMatrixWorld(true); world.shared.uCamPos.value.copy(cam.position);
   jet.shared.uVeilOn.value = 0; jet.shared.uProbe.value = plain; renderer.setRenderTarget(hdr); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true); renderer.shadowMap.enabled = true;
   try { jet.render(renderer, cam, world, true, false); } catch (e) { console.log('render:', e.stack.slice(0, 500)); }
