@@ -450,7 +450,10 @@ void main() {
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
-  float off1 = texture(uDist, vUv).r; vec3 v = uCamPos + rd * off1 - uPrevPos;
+  // (the nearest of five: along a rim close by, one look meets the cloud and the next goes past it. Each by its own distance was fetched from another place in the last picture, and the rim was sand)
+  float off1 = texture(uDist, vUv).r;
+  for (int i = 0; i < 4; i++) off1 = min(off1, texture(uDist, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uTexel).r);
+  vec3 v = uCamPos + rd * off1 - uPrevPos;
   float f = dot(v, uPrevFwd);
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
@@ -458,7 +461,7 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(60.0, 190.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(100.0, 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, vUv + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * uTexel);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
