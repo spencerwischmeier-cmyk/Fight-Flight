@@ -11,6 +11,7 @@
 // to each side). So the instruments live between the coaming's edge and 32 degrees down, and the hands just inside that.
 import * as THREE from 'three';
 import { addFits } from './fits.js';
+import { footwell } from './footwell.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -515,12 +516,13 @@ export function* cockpitSteps(id, model) {
   yield;
   // ---- the pedestal between the pilot's knees, and the rudder pedals in their wells
   { const h = 0.1, z1 = -pz + 0.2, y0 = Math.min(seeY - low - 0.075, -0.56), y1 = y0 - 0.13;
-    t.quad([-h, floor, z1], [h, floor, z1], [h, y1, z1], [-h, y1, z1], deep, mul(wall, 0.7)); t.quad([-h, y1, z1], [h, y1, z1], [h, y0, zp], [-h, y0, zp], mul(wall, 0.75), mul(wall, 0.9));
-    for (const s of [1, -1]) { t.tri([s * h, y1, z1], [s * h, y0, zp], [s * h, y1, zp], mul(wall, 0.45)); t.quad([s * h, floor, z1], [s * h, floor, zp], [s * h, y1, zp], [s * h, y1, z1], deep, mul(wall, 0.45)); }
+    const hb = 0.034;                                                  // (half as wide at its foot, round 25: one looks past it at the pedals)
+    t.quad([-hb, floor, z1], [hb, floor, z1], [h, y1, z1], [-h, y1, z1], mul(wall, 0.55), mul(wall, 0.8)); t.quad([-h, y1, z1], [h, y1, z1], [h, y0, zp], [-h, y0, zp], mul(wall, 0.75), mul(wall, 0.9));
+    for (const s of [1, -1]) { t.tri([s * h, y1, z1], [s * h, y0, zp], [s * h, y1, zp], mul(wall, 0.45)); t.quad([s * hb, floor, z1], [s * hb, floor, zp], [s * h, y1, zp], [s * h, y1, z1], deep, mul(wall, 0.45)); }
     t.at = frameAt([0, y1, z1], [1, 0, 0], sub([0, y0, zp], [0, y1, z1])); const L = Math.hypot(y0 - y1, z1 - zp);
     t.k = KIND.screen; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) t.key(-0.036 + c * 0.024, L * 0.36 + r * 0.022, 0.0085, 0.0075, 0, 0.006, r === 2 && c === 3 ? mul(C.yellow, 0.6) : mul(C.sw, 0.3));
     t.k = KIND.rubber; for (const x of [-0.045, 0.045]) t.knob(x, L * 0.17, 0.015, 0, 0.02, mul(C.sw, 0.25)); t.k = KIND.lamp; t.quad([-0.05, L * 0.76, 0.002], [0.05, L * 0.76, 0.002], [0.05, L * 0.88, 0.002], [-0.05, L * 0.88, 0.002], mul(C.green, 0.35)); t.at = null; t.k = 0;
-    for (const s of [1, -1]) { t.quad([s * 0.12, floor + 0.02, zf], [s * 0.25, floor + 0.02, zf], [s * 0.25, -0.68, zf], [s * 0.12, -0.68, zf], C.black); t.k = KIND.metal; t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), -0.86, -0.76, zp + 0.03, zp + 0.045, mul(C.worn, 0.7), mul(C.worn, 0.25)); for (const q of [-0.84, -0.81, -0.78]) t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), q, q + 0.006, zp + 0.045, zp + 0.05, C.worn, C.black); t.k = 0; } }
+  }
 
   yield;
   // ---- the quarter panels: from the panel's ends back along each side, falling away toward the pilot's elbows. The
@@ -569,7 +571,8 @@ export function* cockpitSteps(id, model) {
     }
   }
   const seatCol = early ? C.leather : mul(wall, 0.6);
-  t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
+  t.box(-0.2, 0.2, -0.86, -0.77, -0.255, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                    // seat pan
+  footwell(t, { KIND, C, wall, floor, pz, gap: cw - 0.13, age: S.age });
   // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
   // slab 19 cm wide there covered 53 degrees. So a head rest is a slim pad set back from the head, narrower at its top,
   // the seat's back slopes in at the shoulders, and each has a face, a side and an edge of its own shade, so what is

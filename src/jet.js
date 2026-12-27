@@ -1392,6 +1392,8 @@ export class Jet {
       if (m.material === M.frame || m.material === M.pilot || m.material === M.seat) this.under.push(m);
       if (m.material === this.glass.clear || m.material === this.glass.framed) m.renderOrder = -1;
     });
+    // (and the wheels, folded or down, with their wells: on ten aircraft the nose wheel stood between the pilot's feet. Never to be seen from up there. By their layer: who is `visible` is poseMovers' to say)
+    this.belly = [...(body.movers.joints ?? []).filter(j => j.mesh.name === 'wheels').map(j => j.mesh), ...body.movers.filter(m => (m.gearOnly || m.name === 'launchBar') && m.mesh.layers.mask).map(m => m.mesh)];
     this.model = model; this.flex.fit(model);
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
@@ -1844,6 +1846,7 @@ export class Jet {
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
     for (const m of this.under) m.visible = !inside && !(this.studio && m.material === this.mats.pilot);          // (and nobody sits in it in the hangar)
+    for (const m of this.belly) m.layers.mask = inside ? 0 : 1;
     this.tub.crew.value = this.studio ? 0 : 1;
     this.skin.alphaTest = cut ? 0.42 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
