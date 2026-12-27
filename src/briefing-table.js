@@ -16,6 +16,7 @@ import { SFX } from './sounds.js';
 import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
 import { FlightLog, reviewOf, pack, unpack } from './briefing-review.js';
 import { taleOf, taleWarmers } from './briefing-tale.js';
+import { installDive } from './briefing-dive.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
@@ -31,7 +32,7 @@ export function installTable({ renderer, world, post }) {
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
   let stormy = false, rang = -9;
 
   // ---- the room, and the table in it
@@ -178,7 +179,7 @@ export function installTable({ renderer, world, post }) {
       let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
+  function clear() { fall = null; tall = 1; u.uMelt.value = 0; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
@@ -195,7 +196,7 @@ export function installTable({ renderer, world, post }) {
   }
   const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; };      // (where the eye stands as it opens: low, across the room)
   function open(m) {
-    if (!ready_(m)) return false; id = m.id; telling = null; clear();
+    if (!ready_(m)) return false; id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25, front: 0.8 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
     return true;
@@ -316,6 +317,7 @@ export function installTable({ renderer, world, post }) {
   let on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
+    if (fall) return true;
     const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
@@ -335,6 +337,20 @@ export function installTable({ renderer, world, post }) {
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = [...MISSIONS, ...EXTRAS, ...DUELS, ...second].find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
+  // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
+  let fall = null, last = null, tall = 1;
+  function plunge(m, secs) {
+    if (!m || !plan || !ground.ready || telling || laid !== m.id + (m.daily?.key ?? '')) return false; shut = 0; if (pick) release();
+    if (!on_) { clear(); id = m.id; u.uGrow.value = 1; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
+    const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
+    fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free } }; hand.yaw = hand.pitch = hand.zoom = 0; return true;
+  }
+  function landed() { fall = null; tall = 1; u.uMelt.value = 0; }
+  function falls(dt) {
+    fall.t = Math.min(1, fall.t + dt / fall.secs); const t = fall.t, e = t * t * (3 - 2 * t), q = 1 - (1 - t) ** 3, F = fall, W = innerWidth, H = innerHeight; tall = 1 + 0.9 * t * t; u.uMelt.value = t * t; u.uGoal.value.set(F.to.x, F.to.z, u.uGoal.value.z);
+    eye.at.set(F.x + (F.to.x - F.x) * q, F.y + (F.to.y * tall - F.y) * q, F.z + (F.to.z - F.z) * q); eye.d = F.d * Math.pow(0.27 / F.d, Math.pow(t, 1.9)); eye.yaw = F.yaw + 16 * e; eye.pitch = F.pitch + (31 - F.pitch) * e;
+    const R = F.room; free.l = R.l * (1 - q); free.t = R.t * (1 - q); free.r = R.r + (W - R.r) * q; free.b = R.b + (H - R.b) * q;
+  }
   // so much time goes by on the table; and the picture of it
   const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
   function step(dt) {
@@ -342,25 +358,26 @@ export function installTable({ renderer, world, post }) {
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
-    ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = 0.02 + 0.98 * ease(u.uGrow.value * 1.25);
+    ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = (0.02 + 0.98 * ease(u.uGrow.value * 1.25)) * tall;
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
-    if (clock > 0.5 && !shut && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
+    if (clock > 0.5 && !shut && !fall && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
     // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it
     try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
     hand.still += dt; if (over && !shut) wander(dt);
     want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; if (tale && !over) tale.window(tale.now, seg.pts); else if (seg.on && flights.has(seg.on)) { if (!seg.own) { seg.own = true; seg.pts = []; } ride(flights.get(seg.on)); } fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
     for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
       eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
+    if (fall) falls(dt);
     // (whoever speaks is to be seen on the rim: small bars of light all round it, as high as the letter he is at is loud)
     { const t = !over && !shut && !telling && line >= 0 ? words[line]?.[1] : null, c = t?.[Math.floor(t.length * clamp(at / dur, 0, 1) * 1.02)], loud = !c ? 0 : /[aeiouy]/i.test(c) ? 1 : /\w/.test(c) ? 0.6 : 0.1; u.uVoice.value += (loud - u.uVoice.value) * Math.min(1, dt * (loud > u.uVoice.value ? 18 : 9)); }
-    u.uRed.value *= Math.exp(-dt * 3); u.uCall.value.w *= Math.exp(-dt * 1.5); const out = shut ? shut / SHUTS : 1;
+    u.uRed.value *= Math.exp(-dt * 3); u.uCall.value.w *= Math.exp(-dt * 1.5); const out = shut ? shut / SHUTS : fall ? 1 - ease(fall.t * 2.6) : 1;
     for (const m of marks) { m.age += dt; if (m.c.until && tagged.has(m.c.until)) { if (m.off >= 1) continue; m.off = Math.min(1, m.off + dt * 1.4); if (m.off >= 1) for (const p of m.parts) p.g.visible = false; } const k = ease(m.age * 1.7) * out * (1 - ease(m.off)); for (const p of m.parts) p.set(k, m.age); m.dim += ((pick && pick.set.size && !pick.set.has(m.c) ? 0.26 : 1) - m.dim) * Math.min(1, dt * 5); if (m.dim < 0.985) for (const p of m.parts) p.g.traverse(o => { const U = o.material?.uniforms; if (U?.uOn) (U.uDim ?? U.uOn).value = U.uDim ? m.dim : U.uOn.value * m.dim; }); }
     if (pick) { pick.age += dt; const k = ease(pick.age * 1.5); aimRing.visible = pick.r > 0; aimRing.scale.setScalar(pick.r * (1.5 - 0.5 * k) || 1); aimRing.material.uniforms.uOn.value = k * 0.55 * out; if (pick.from === 'tap' && pick.age > (over ? 14 : 8) && hand.still > 5) release(); } else if (aimRing.visible && (aimRing.material.uniforms.uOn.value -= dt * 1.6) < 0.02) aimRing.visible = false;
   }
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
   let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')];      // (the debrief's own: the side its flat chart stands on)
   function measure() {
-    const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H); box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
+    if (fall) return; const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H); box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
     if (telling) { const [r, t, f] = room_.map(e => e?.getBoundingClientRect?.()); if (r?.width > 80) { free.l = r.left; free.r = r.right; free.t = Math.max(r.top, t?.height ? t.bottom : 0) + 2; free.b = f?.height ? f.top - 4 : r.bottom - 26; if (free.b - free.t < 90) free.b = r.bottom; } return; }
     const c = cap?.getBoundingClientRect?.(), s = skip?.getBoundingClientRect?.(), f = steps?.getBoundingClientRect?.(); if (c?.height > 0) free.b = Math.min(free.b, c.top - 6); if (s?.width > 0) free.r = Math.min(free.r, s.right); if (W > H && f?.width > 0 && f.right < W * 0.5) free.l = Math.max(W * 0.3, f.right + 10);
   }
@@ -370,7 +387,7 @@ export function installTable({ renderer, world, post }) {
     cam.fov = free.fov; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (free.l + free.r) / 2 * sx, H / 2 - (free.t + free.b) / 2 * sy, W, H); tmp.copy(eye.at);
     const stands = () => cam.position.set(tmp.x + Math.sin(yaw) * Math.cos(pitch) * dist, tmp.y + Math.sin(pitch) * dist, tmp.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     // (never under the ground, nor so near that it cuts it)
-    for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value + 0.07) break; pitch = Math.min(1.45, pitch + 0.08); }
+    for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value * tall + (fall ? 0.055 : 0.07)) break; pitch = Math.min(1.45, pitch + 0.08); }
     cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     RES.value.set(W, H).multiplyScalar(0.5 / sx); u.uPx.value = 0.95 / sx; ground.lamps.material.uniforms.uDot.value = 2 * sx;
   }
@@ -392,7 +409,7 @@ export function installTable({ renderer, world, post }) {
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)
       if (t.ok && t.k >= 0.05 && Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy) > 40) t.hop = true;
-      const k = t.ok && !shut && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (1 - t.m.off) * (t.gone ? (pick ? 0 : 0.62) : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
+      const k = t.ok && !shut && !fall && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (1 - t.m.off) * (t.gone ? (pick ? 0 : 0.62) : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
       if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = t.hop ? 0 : 1 - Math.exp(-dt * 4); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
       const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
       const x = clamp(h[0] + t.sx, 5, innerWidth - t.w - 5), y = Math.max(3, h[1] + t.sy), s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
@@ -402,5 +419,6 @@ export function installTable({ renderer, world, post }) {
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  return { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
+  const api = { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, get mission() { return last; } };
+  try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }
