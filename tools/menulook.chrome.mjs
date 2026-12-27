@@ -108,7 +108,7 @@ try {
   await step('medal', `(() => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.honours.open({ hero: 'medal', jets: [], grade: null, medals: ${medals}.slice(0, 1) }); })()`, null, ''); await sleep(500); await step('medal', null, '#honours', 'wp');
   await step('medals', `(() => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.honours.open({ hero: 'medal', jets: [], grade: null, medals: ${medals} }); })()`, null, ''); await sleep(500); await step('medals', null, '#honours');
   // the card before a duel (it goes by itself: put back once it has, with what it was given)
-  await step('versus', () => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.pages.launch({ name: 'Lamplighter', pic: 'art/pic2-rival-lamplighter.webp', foe: { name: 'Lamplighter', jet: 'fs17', badge: document.querySelector('.m-row .face')?.innerHTML ?? '' } }, () => {}); }, null, ''); if (!only || only.includes('versus')) await sleep(3600);
+  await step('versus', () => { G.menus.honours.shut(); G.ui.start.hidden = true; G.menus.pages.launch({ name: 'Lamplighter', pic: 'art/pic2-rival-lamplighter.webp' }, () => {}); }, null, ''); if (!only || only.includes('versus')) await sleep(3600);
   await step('versus', () => { $('go-card').hidden = false; $('go-card').className = 'in duel'; }, '#go-card', 'wspb'); await page.evaluate(() => { $('go-card').hidden = true; });
   for (const e of errs) { bad++; console.log('  !! error:', e); } said('all photographed');
 } catch (e) { bad++; console.log('FAIL', String(e?.stack ?? e).slice(0, 600)); }
