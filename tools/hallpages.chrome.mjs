@@ -16,7 +16,7 @@ process.on('SIGTERM', stop); setTimeout(stop, MOST);
 try {
   const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 640), height: +(process.env.VH ?? 300), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); }); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } else if (/hall/i.test(m.text())) console.log(m.text().slice(0, 300)); });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); console.log('ready', secs());
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: +(process.env.READY ?? 150) * 1000 }); console.log('ready', secs());
   await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); }); console.log('hall here', secs());
   let s = { jet: 'sf26', sky: 'dusk', orbit: 2.95, tilt: 0, frames: 10 };
   let seen = [+(process.env.VW ?? 640), +(process.env.VH ?? 300)];
