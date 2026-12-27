@@ -317,9 +317,9 @@ export class Sound {
     this.loops = { inside: mk(this.loopInside), outside: mk(this.loopOutside ?? 'engineOutLoop'), burner: mk('burnerLoop'), wind: mk('windLoop'),
       rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
+    if (SFX.rideLoop) this.loops.ride = mk('rideLoop');      // (the motor of a missile he rides behind, ten metres off)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
     for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum' })) if (SFX[name]) this.loops[k] = mk(name);
-    if (SFX.rideLoop) this.loops.ride = mk('rideLoop');      // (the motor of a missile he rides behind, ten metres off)
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // (a helicopter is somewhere: to one side, and dull from far off)
     if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
