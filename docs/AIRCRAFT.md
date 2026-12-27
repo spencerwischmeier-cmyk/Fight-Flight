@@ -477,6 +477,9 @@ left alone.
 }
 ```
 
+**Since Dec 27 no cockpit has a stick, a throttle or hands** (`stick` and `throttle` are null: Spencer wanted them gone); the legs, and the QM-88's second crewman, are `crew`, a piece of its own that the hangar hides.
+In the hangar nobody sits in the aircraft: jet.js hides the pilot's mesh and `crew`, and `uTubCrew` 0 empties the seat seen through the glass (`tub-look.js`: cushions and harness instead).
+
 A cockpit also returns its `id`; `screens` may be `{}` (the early jet has dials only); `stick` and `throttle` may
 give `grip` (half the grip's width, metres). The outside canopy frame is hidden from the seat, so a cockpit draws
 its own bow, once and thin (no thicker than about a degree and a half from the eye).

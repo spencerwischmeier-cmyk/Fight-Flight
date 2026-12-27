@@ -5,7 +5,7 @@ import fs from 'fs'; import zlib from 'zlib'; import * as THREE from 'three';
 const { buildAircraft, cockpitFor } = await import('../src/aircraft/index.js');
 const ID = process.env.ID || 'sf26', C = cockpitFor(ID), E = buildAircraft(ID).anchors.eye, move = s => s.split(',').map((x, i) => (+x + E.getComponent(i)).toFixed(3)).join(',');
 process.argv[3] = (process.argv[3] || '0,0,0;0,-0.13,-1;62|0,0,0;-0.8,-0.5,-1;62|0,0,0;0.8,-0.5,-1;62|-0.9,1,0.6;0,-0.3,-0.6;50').split('|').map(v => { const [p, q, f] = v.split(';'); return `${move(p)};${move(q)};${f}`; }).join('|');
-const [, , out, views, COLS = '2', WW = '640', HH = '400', night] = process.argv, list = [C.tub, C.stick?.geometry, C.throttle?.geometry].filter(Boolean).map(g => [g]), V = views.split('|').map(v => { const [a, b, f] = v.split(';'); return [a.split(',').map(Number), b.split(',').map(Number), +f]; });
+const [, , out, views, COLS = '2', WW = '640', HH = '400', night] = process.argv, list = [C.tub, C.crew, C.stick?.geometry, C.throttle?.geometry].filter(Boolean).map(g => [g]), V = views.split('|').map(v => { const [a, b, f] = v.split(';'); return [a.split(',').map(Number), b.split(',').map(Number), +f]; });
 const cols = +COLS, W = +WW, H = +HH, rows = Math.ceil(V.length / cols), png = Buffer.alloc((W * cols * 3 + 1) * H * rows), sun = new THREE.Vector3(-0.45, 0.6, -0.65).normalize(), Q = 2;
 V.forEach(([from, at, fov], i) => {
   const w = W * Q, h = H * Q, img = new Float32Array(w * h * 3), zb = new Float32Array(w * h).fill(Infinity), cam = new THREE.PerspectiveCamera(fov, W / H, 0.03, 50), eye = new THREE.Vector3(...from);

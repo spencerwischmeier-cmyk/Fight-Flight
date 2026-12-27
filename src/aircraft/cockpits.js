@@ -126,60 +126,7 @@ function spline(pts, n) {
   return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.46 + 0.54 * v * v)); return [p.x, p.y, p.z]; });
 }
 
-// ---------------------------------------------------------------- the pilot's hands
-// A gloved hand closed round a grip, and its sleeve. The frame: the grip's middle is the origin and its axis is y; the
-// palm lies on the `s` side (1: the right hand), the pilot is toward +z, the fingers go round the front and the thumb
-// lies over the top. `elbow` is where the sleeve goes, in the same frame.
-const GLOVE = [0.046, 0.05, 0.037], PALM = [0.075, 0.06, 0.04], SLEEVE = [0.036, 0.041, 0.027];
-function hand(t, s, R, elbow) {
-  const k = (x, y, z) => [s * x, y, z], was = t.k; t.k = KIND.cloth;
-  const seam = c => (r, j) => mul(c, j % 6 === 3 ? 0.55 : j === 0 ? 1.15 : 0.95);
-  // four fingers, the first the highest: from the knuckle on the palm's side, round the front, to a tip on the far side
-  for (let i = 0; i < 4; i++) {
-    const y = 0.031 - i * 0.0205, f = 0.0102 - (i === 3 ? 0.0014 : 0), q = R + f * 0.85, a0 = [18, 14, 16, 22][i], path = [];
-    for (let j = 0; j <= 5; j++) { const a = (a0 + Math.min(j, 4.16) * (i === 3 ? 42 : 49)) * DEG, w = j === 0 ? q + 0.007 : q; path.push(k(Math.cos(a) * w, y - j * 0.0012, -Math.sin(a) * w)); }
-    t.tube(path, j => j === 5 ? f * 0.36 : j === 4 ? f * 0.84 : j === 1 || j === 3 ? f * 1.08 : f, 6, seam(i % 2 ? GLOVE : mul(GLOVE, 1.1)), [0, 1, 0], 2);
-  }
-  // the back of the hand, from inside the cuff over the bend of the wrist to the knuckles
-  const w = k(R + 0.024, -0.012, 0.074), e = k(elbow[0], elbow[1], elbow[2]), on = u => [lerp(w[0], e[0], u), lerp(w[1], e[1], u), lerp(w[2], e[2], u)];
-  t.tube([on(0.1), on(0.02), k(R + 0.023, -0.004, 0.054), k(R + 0.02, 0, 0.03), k(R + 0.013, 0.001, 0.004), k(R + 0.006, 0.001, -0.012)], i => [[0.028, 0.027], [0.03, 0.025], [0.035, 0.021], [0.043, 0.019], [0.043, 0.015], [0.037, 0.008]][i], 8, (r, j) => mul(GLOVE, j < 2 || j > 6 ? 1.15 : 0.8), [0, 1, 0], 2);
-  t.tube([k(R + 0.016, 0.014, 0.05), k(R * 0.6, 0.036, 0.034), k(-R * 0.2, 0.047, 0.018), k(-R * 0.8, 0.05, -0.002), k(-R * 0.95, 0.0502, -0.007)], i => [0.0145, 0.0135, 0.0115, 0.0092, 0.004][i], 7, (r, j) => mul(PALM, 0.8 + 0.1 * r), [0, 1, 0], 2);      // the thumb, its leather side
-  // the glove's cuff, a strap round it, and the sleeve back toward the elbow
-  t.tube([on(0.03), on(0.05), on(0.12), on(0.22)], i => [0.028, 0.0325, 0.035, 0.037][i], 7, (r) => mul(r === 1 ? PALM : GLOVE, r === 3 ? 0.7 : 1));
-  // (cloth pushed up toward the elbow: folds that never go straight round, close together at the wrist and wide above it)
-  const F = [0.19, 0.21, 0.235, 0.265, 0.3, 0.34, 0.39, 0.45, 0.53, 0.66, 1], N = 9, rows = F.map((u, r) => { const c = on(u), T = unit(sub(on(1), on(0))), S = unit(cross(T, [0, 1, 0])), U = cross(S, T), R0 = 0.034 + 0.018 * Math.pow((u - 0.19) / 0.81, 0.6);
-    return Array.from({ length: N }, (_, j) => { const a = j / N * Math.PI * 2, slip = 0.014 * Math.sin(a + r * 1.9) * Math.min(1, r * 0.4), q = R0 + (r === 0 ? 0 : (r % 2 ? 0.0052 : -0.0034) * (0.55 + 0.45 * Math.sin(a * 2 + r * 2.3))); return [0, 1, 2].map(k => c[k] + T[k] * slip + U[k] * Math.cos(a) * q + S[k] * Math.sin(a) * q); }); });
-  t.grid(rows, (r, j) => mul(SLEEVE, (r % 2 ? 1.18 : 0.62) * (0.92 + 0.12 * Math.sin(j * 1.7 + r))), { loop: true });
-  t.k = was;
-}
-// The two levers with the hands on them, each about its own pivot (`base`), the way src/cockpit.js moves them. `lean`: which
-// way the grip's axis points; the grip's middle is at `top`.
-function leverWithHand(kind, base, top, lean, s, S, shoulder) {
-  const t = new Pieces({ x: 0, y: 0, z: 0 }), T = sub(top, base), older = S.age === 'older' || S.age === 'rugged' || S.age === 'early', R = kind === 'stick' ? 0.0175 : 0.02;
-  const y = unit(lean), z0 = unit(cross([1, 0, 0], y)), x = cross(y, z0), low = [T[0] - y[0] * 0.055, T[1] - y[1] * 0.055, T[2] - y[2] * 0.055];
-  t.k = KIND.metal;
-  if (kind === 'stick') {
-    const len = Math.hypot(...low);
-    t.tube(len > 0.2 ? [[0, 0, 0], [0, low[1] * 0.55, low[2] * 0.2 + 0.02], [low[0], low[1] * 0.86, low[2] * 0.7 + 0.012], low] : [[0, 0, 0], low], i => 0.0125 - i * 0.001, 7, mul(C.worn, 0.5), [0, 0, 1]);
-    t.k = KIND.rubber; t.tube([[0, -0.01, 0], [0, 0.015, 0], [0, 0.03, 0], [0, 0.05, 0], [0, 0.07, 0]], i => (len > 0.2 ? 1.3 : 0.8) * [0.05, 0.043, 0.036, 0.026, 0.016][i], 8, (r) => mul(C.cloth, r % 2 ? 2.2 : 1));      // the boot at its foot, in folds
-  } else t.tube([[0, -0.02, 0], [low[0] * 0.3, low[1] * 0.6, low[2] * 0.3], low], 0.011, 6, mul(C.worn, 0.6), [0, 0, 1]);
-  t.at = new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z0)).setPosition(...T);
-  // the grip: a waist for the hand, a flare under it and a head over it with what the thumb works
-  t.k = KIND.rubber;
-  t.tube([[0, -0.06, 0.004], [0, -0.045, 0.002], [0, -0.02, 0], [0, 0.034, -0.001], [0, 0.056, -0.005], [0, 0.074, -0.006]], i => [R * 1.35, R * 1.4, R, R, R * 1.35, R][i], 7, i => mul(C.cloth, i > 3 ? 3.4 : 2.4), [0, 0, 1], 2);
-  t.k = KIND.metal;
-  if (kind === 'stick') { // a red button, a small hat, a trigger ahead of the first finger
-    t.k = KIND.lamp; t.tube([[-s * 0.012, 0.07, 0.006], [-s * 0.012, 0.081, 0.008]], 0.0058, 6, mul(C.red, 1.3), [0, 0, 1], 2);
-    t.k = KIND.rubber; t.tube([[s * 0.01, 0.07, -0.01], [s * 0.01, 0.083, -0.01], [s * 0.01, 0.086, -0.01]], i => [0.004, 0.004, 0.0075][i], 6, mul(C.sw, 0.5), [0, 0, 1], 2);
-  } else { // the thumb's switches along the top
-    for (const q of [-0.009, 0.006]) t.tube([[-s * 0.004, 0.07, q], [-s * 0.004, 0.081, q]], 0.0042, 6, q > 0 ? C.sw : C.yellow, [0, 0, 1], 2);
-  }
-  // (the sleeve ends beside the seat, wherever the grip is: taken into the grip's own frame)
-  const e = new THREE.Vector3(...sub(shoulder, base)).applyMatrix4(t.at.clone().invert());
-  hand(t, s, R, [s * e.x, e.y, e.z]);
-  t.at = null;
-  return t.build();
-}
+const SLEEVE = [0.036, 0.041, 0.027];          // the flying suit's cloth
 
 // ---------------------------------------------------------------- measuring an aircraft from its pilot's eye
 function measure(model) {
@@ -624,12 +571,13 @@ export function* cockpitSteps(id, model) {
     }
   }
   // the pilot's own legs (seen looking down, and at the foot of an upright phone): thighs on the seat, boots on the pedals, a board with a card strapped to the right one
+  const who = new Pieces(E);          // (whoever sits in it is a piece of his own: gone in the hangar, where its canopy can be opened)
   for (const s of [1, -1]) {
     const w = clamp(cw - 0.2, 0.118, 0.17), P = [[0.09, -0.70, 0.14], [w * 0.9, -0.672, -0.04], [w * 0.98, -0.628, -0.22], [w, -0.598, -0.36], [w, -0.602, -0.43], [w, -0.66, -0.475], [w * 1.02, -0.77, -0.515], [w * 1.04, -0.865, -0.55]], R = [0.082, 0.079, 0.07, 0.0625, 0.06, 0.054, 0.052, 0.046];
-    t.k = KIND.cloth; t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 7, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
-    t.k = KIND.rubber; t.tube([[s * w * 1.03, -0.80, -0.53], [s * w * 1.04, -0.875, -0.555], [s * w * 1.06, -0.90, -0.64], [s * w * 1.1, -0.905, -0.71]], i => [0.055, 0.052, 0.043, 0.026][i], 7, C.black, [0, 0.4, -1], 2);
-    if (s > 0) { t.at = frameAt([w * 0.97, -0.558, -0.235], [1, 0, 0], [0, 0.2, -1]); t.k = KIND.screen; t.box(-0.052, 0.052, -0.075, 0.075, -0.012, 0.004, mul(C.bezel, 0.8), mul(C.bezel, 0.4)); t.k = KIND.paint; t.quad([-0.044, -0.066, 0.0046], [0.044, -0.066, 0.0046], [0.044, 0.056, 0.0046], [-0.044, 0.056, 0.0046], mul(C.white, 0.9)); for (let i = 0; i < 6; i++) t.quad([-0.036, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.041 - i * 0.016, 0.005], [-0.036, 0.041 - i * 0.016, 0.005], mul(C.white, 0.3)); t.at = null; }
-    t.k = 0;
+    who.k = KIND.cloth; who.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 7, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
+    who.k = KIND.rubber; who.tube([[s * w * 1.03, -0.80, -0.53], [s * w * 1.04, -0.875, -0.555], [s * w * 1.06, -0.90, -0.64], [s * w * 1.1, -0.905, -0.71]], i => [0.055, 0.052, 0.043, 0.026][i], 7, C.black, [0, 0.4, -1], 2);
+    if (s > 0) { who.at = frameAt([w * 0.97, -0.558, -0.235], [1, 0, 0], [0, 0.2, -1]); who.k = KIND.screen; who.box(-0.052, 0.052, -0.075, 0.075, -0.012, 0.004, mul(C.bezel, 0.8), mul(C.bezel, 0.4)); who.k = KIND.paint; who.quad([-0.044, -0.066, 0.0046], [0.044, -0.066, 0.0046], [0.044, 0.056, 0.0046], [-0.044, 0.056, 0.0046], mul(C.white, 0.9)); for (let i = 0; i < 6; i++) who.quad([-0.036, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.041 - i * 0.016, 0.005], [-0.036, 0.041 - i * 0.016, 0.005], mul(C.white, 0.3)); who.at = null; }
+    who.k = 0;
   }
   const seatCol = early ? C.leather : mul(wall, 0.6);
   t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
@@ -763,27 +711,11 @@ export function* cockpitSteps(id, model) {
     t.at = new THREE.Matrix4().setPosition(x, y + h - 0.002, z); t.grid([0.5, 0.95, 1, 0.8].map((k, r) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * h * 1.25 * k, Math.sin(a) * h * k, [-0.03, -0.022, 0, 0.006][r]]; })), r => mul(C.cloth, 1 + r * 0.8), { loop: true });
     t.k = KIND.glass; t.quad([-h, -h * 0.55, 0.0062], [h, -h * 0.55, 0.0062], [h, h * 0.55, 0.0062], [-h, h * 0.55, 0.0062], C.black, [0.05, 0.06, 0.06]); for (let i = -2; i < 3; i++) t.quad([i * h * 0.38 - 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, h * (i ? 0.1 : 0.4), 0.0068], [i * h * 0.38 - 0.0007, h * (i ? 0.1 : 0.4), 0.0068], C.white); t.at = null; t.k = 0;
   }
-  S.mate?.(t, KIND);                                                 // (someone beside the pilot: the QM-88's, src/aircraft/qm88-mate.js)
+  S.mate?.(who, KIND);                                                 // (someone beside the pilot: the QM-88's, src/aircraft/qm88-mate.js)
   yield;
-  // ---- the levers, and the pilot's hands on them: the left on the throttle, on top of the left quarter panel; the right
-  // on a stick between the knees, or on a short one on the right quarter panel
-  const lever = (kind, base, at, lean, s, elbow) => ({ base: abs(base), top: abs(at), geometry: leverWithHand(kind, base, at, lean, s, S, elbow).translate(...abs(base)) });      // (its shape is in the aircraft's coordinates like everything else)
-  const onQuarter = (s, u, out, h) => { const p = top(s, u); return [p[0] + s * out, p[1] + h, p[2]]; };
-  const tl = onQuarter(-1, 0.52, 0.016, 0.052), throttle = lever('throttle', [tl[0], tl[1] - 0.14, tl[2] + 0.02], tl, [0.32, 0.85, -0.32], -1, [-0.26, -0.6, -0.17]);
-  let stick;
-  if (S.stick === 'side') { const p = onQuarter(1, 0.52, 0.012, 0.06); stick = lever('stick', [p[0], p[1] - 0.12, p[2] + 0.01], p, [-0.18, 0.95, -0.22], 1, [0.26, -0.6, -0.17]); }
-  else { // (held lower and nearer where there is an instrument low in the middle, or the hand hides it)
-    const low = S.dials.some(([, x, d]) => Math.abs(x) < 0.1 && d > 0.13 && (seeY - d) / -pz < 0.66);
-    stick = lever('stick', [0, floor + 0.02, -0.5], [0, low ? -0.428 : S.stick === 'heavy' ? -0.37 : -0.385, low ? -0.475 : -0.53], [-0.08, 0.95, -0.2], 1, [0.21, -0.63, -0.15]);
-  }
-
-  // the upper arms, from the shoulders down to the elbows where the sleeves end (seen looking down to the side)
-  t.k = KIND.cloth; for (const [s, e] of [[-1, [0.26, -0.6, -0.17]], [1, S.stick === 'side' ? [0.26, -0.6, -0.17] : [0.21, -0.63, -0.15]]]) {
-    const P = [[0.16, -0.2, 0.27], [0.222, -0.34, 0.12], [lerp(0.235, e[0], 0.5), -0.48, -0.01], [e[0] + 0.002, e[1] + 0.02, e[2] + 0.03], [e[0] - 0.003, e[1] - 0.026, e[2] - 0.028]];
-    t.tube(P.map(p => [s * p[0], p[1], p[2]]), i => [0.05, 0.058, 0.054, 0.058, 0.03][i], 7, (r, j) => mul(SLEEVE, (r % 2 ? 1.12 : 0.72) * (0.9 + 0.2 * Math.sin(j * 1.9 + r))), [0, 0.3, -1], 2);
-  }
+  // (no stick, no throttle and no hands on them: Spencer asked for a cockpit without, Dec 27. src/cockpit.js still moves a lever for whoever gives one)
   t.k = 0;
 
   // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
-  return { id, tub: t.build(), screens, dials, glass, stick, throttle, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
+  return { id, tub: t.build(), crew: who.build(), screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
 }

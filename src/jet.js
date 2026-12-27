@@ -1837,12 +1837,14 @@ export class Jet {
       if (this.scene.environmentIntensity !== STUDIO_ENV) { this.skyShine = this.scene.environmentIntensity; this.scene.environmentIntensity = STUDIO_ENV; }
     }
     if (this.mirror) this.mirror.group.visible = camera.position.y > (this.floorY ?? pos.y - 2) + 0.4;      // (never seen from under the floor)
+    if (this.mirror && this.mirror !== this._bare) { this._bare = this.mirror; this.mirror.group.traverse(o => { if (o.material === this.mats.pilot) o.visible = false; }); }      // (nor anybody in the seat of its reflection)
     this.group.visible = visible;
     const cut = inside || !!this.hoodUp;                     // (its canopy stands open in the showroom: src/hangar-hood.js)
     this.cockpit.group.visible = cut; this.cockpit.hang?.(this.scene, cut);
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
-    for (const m of this.under) m.visible = !inside;
+    for (const m of this.under) m.visible = !inside && !(this.studio && m.material === this.mats.pilot);          // (and nobody sits in it in the hangar)
+    this.tub.crew.value = this.studio ? 0 : 1; if (this.cockpit.crew) this.cockpit.crew.visible = !this.studio;
     this.skin.alphaTest = cut ? 0.42 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;

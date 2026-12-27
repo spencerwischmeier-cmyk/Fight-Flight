@@ -38,7 +38,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
   check(`${t} has a cockpit of its own`, !!s && !!fresh); if (!s) continue;
   const rel = p => [p[0] - E.x, p[1] - E.y, p[2] - E.z], P = s.tub.attributes.position;
   const upOf = p => Math.atan2(p[1], Math.hypot(p[0], p[2])) / DEG, sideOf = p => Math.atan2(Math.abs(p[0]), -p[2]) / DEG;
-  check(`${t} is built quickly and is not heavy`, ms < 900 && P.count / 3 + ((s.stick.geometry?.attributes.position.count ?? 0) + (s.throttle.geometry?.attributes.position.count ?? 0)) / 3 <= 6900 + (FITS[a.id]?.cockpit?.mate ? 1300 : 0), `${ms.toFixed(0)} ms, ${P.count / 3} triangles and the levers'`);
+  check(`${t} is built quickly and is not heavy`, ms < 900 && P.count / 3 + (s.crew?.attributes.position.count ?? 0) / 3 <= 6900 + (FITS[a.id]?.cockpit?.mate ? 1300 : 0), `${ms.toFixed(0)} ms, ${P.count / 3} triangles and whoever sits in it`);
 
   // ---- the contract, as the lead's check reads it
   check(`${t} tub: positions, normals and colours, no bad numbers`, !!P && !!s.tub.attributes.normal && s.tub.attributes.color?.count === P.count && P.array.every(Number.isFinite) && s.tub.attributes.color.array.every(v => v >= 0 && v <= 1));
@@ -84,12 +84,8 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     if (q.length === 4) signs.set(a.id, `${names.join()}|${dials.map(d => d.kind + d.radius).join()}|${(q[1][0] - q[0][0]).toFixed(2)}x${(q[3][1] - q[0][1]).toFixed(2)}`);
   } else { check(`${t} no head-up glass at all (glass: null)`, s.glass === null); signs.set(a.id, `${names.join()}|${dials.map(d => d.kind).join()}|none`); }
   if (s.glass === null) glassless.push(a.id);
-  for (const [n, L] of [['stick', s.stick], ['throttle', s.throttle]]) {
-    const b = L ? rel(L.base) : null, top = L ? rel(L.top) : null;
-    { const g = L?.geometry, q = g?.attributes; if (g) g.computeBoundingBox(); const at = g ? g.boundingBox.getCenter(new THREE.Vector3()).sub(E) : null;
-      check(`${t} the ${n} has a hand on it: a shape of its own with colours, normals and kinds, round its grip`, !!g && q.color.count === q.position.count && q.normal.count === q.position.count && q.kind.count === q.position.count && q.position.array.every(Number.isFinite) && q.normal.array.every(Number.isFinite) && at.distanceTo(new THREE.Vector3(...top)) < 0.4, at ? at.toArray().map(v => v.toFixed(2)).join() : ''); }
-    check(`${t} the ${n}: a lever within reach, standing up`, !!L && top[1] > b[1] + 0.08 && Math.hypot(...top) < 0.85 && top[2] < 0 && (n === 'stick' ? top[0] >= 0 : top[0] < -0.1), L ? top.map(v => v.toFixed(2)).join() : '');
-  }
+  check(`${t} no stick, no throttle, and no hands on them (Spencer, Dec 27)`, s.stick === null && s.throttle === null);
+  { const q = s.crew?.attributes; check(`${t} whoever sits in it is a piece of his own (gone in the hangar), with colours, normals and kinds`, !!q && q.color.count === q.position.count && q.normal.count === q.position.count && q.kind.count === q.position.count && q.position.array.every(Number.isFinite)); }
 
   // ---- looking back over a shoulder: how much of the sky behind (100 to 180 degrees round, level to 35 up) the seat hides
   { const back = new THREE.Mesh(s.tub, both); let hid = 0, all = 0; ray.far = 3;
@@ -175,7 +171,7 @@ if (!only.length) {
     const s = cockpitFor(a.id), eye = buildAircraft(a.id).anchors.eye;
     cockpit.fit(a.id, eye); cockpit.update(flight, combat);
     const needles = (s.dials ?? []).reduce((n, d) => n + (d.kind === 'attitude' ? 0 : d.kind === 'height' ? 2 : 1), 0);
-    check(`${a.id}: the cockpit code puts it up: tub, needles, glass or ring, both levers`, cockpit.seat === s && cockpit.first.every(x => !x.visible) && cockpit.needles.length === needles && cockpit.sight === (s.glass === null) && (s.glass === null ? cockpit.pane === null : cockpit.pane?.length === 4) && !!cockpit.stick && !!cockpit.throttle, `${cockpit.needles.length} needles, wanted ${needles}`);
+    check(`${a.id}: the cockpit code puts it up: tub, needles, glass or ring, whoever sits in it, no levers`, cockpit.seat === s && cockpit.first.every(x => !x.visible) && cockpit.needles.length === needles && cockpit.sight === (s.glass === null) && (s.glass === null ? cockpit.pane === null : cockpit.pane?.length === 4) && !cockpit.stick && !cockpit.throttle && !!cockpit.crew, `${cockpit.needles.length} needles, wanted ${needles}`);
   }
 }
 console.log(fails ? `${fails} checks FAILED (${passes} passed)` : `cockpits: ${passes} passed, 0 failed`);

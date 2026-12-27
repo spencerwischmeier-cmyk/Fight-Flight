@@ -477,6 +477,8 @@ export class Cockpit {
       if (!T.attributes.normal) T.computeVertexNormals();
       put(T, T.attributes.color ? this.mats.tub : this.mats.metal, true);
     }
+    // whoever sits in it: his legs, and somebody beside him where there is one (hidden in the hangar: jet.js)
+    this.crew = seat.crew?.isBufferGeometry ? put(seat.crew, this.mats.tub, true) : null; if (this.crew) this.crew.userData.kept = true;
     // the glass overhead: the aircraft's own canopy, from inside
     if (this.canopy?.isBufferGeometry) { const h = put(this.canopy, this.glass); h.renderOrder = 8; h.userData.kept = true; }
     this._screensAt(seat); this.look.uSeatWorn.value = seat.worn ?? 0.3;
