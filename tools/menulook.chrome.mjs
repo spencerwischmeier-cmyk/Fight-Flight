@@ -1,0 +1,108 @@
+// Every page of the menus, photographed at three sizes, and measured: the real page and the whole real game on a chip that draws nothing (tools/blankchip.js), so it starts in
+// seconds; a photograph stands where the world would be. Pictures: shots/ml/*.jpg, joined on shots/ml-wide.jpg and shots/ml-small.jpg (python3 with PIL).
+// usage: flock -w 300 /tmp/chrome.lock timeout 200 node tools/menulook.chrome.mjs [only these pages, by name, with commas]
+import puppeteer from 'puppeteer-core';
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, 'shots/ml'), only = process.argv[2]?.split(',');
+fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
+const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); });
+await new Promise(r => server.listen(0, r));
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 60000, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
+let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
+const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844] }, shots = [];
+try {
+  const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
+  await page.evaluateOnNewDocument(fs.readFileSync(path.join(root, 'tools/blankchip.js'), 'utf8'));
+  await page.evaluateOnNewDocument(() => {
+    const c = (rank, score, time) => ({ cleared: true, rank, score, time });
+    localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': c('S', 5000, 130), 'harrow-watch': c('A', 4000, 190), 'wasp-season': c('B', 6100, 190), 'salt-road': c('A', 6100, 210), 'midnight-hold': c('S', 9100, 240) }));
+    localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
+    window.__pad = null; navigator.getGamepads = () => [window.__pad];
+  });
+  await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 60000 }); said('ready');
+  await page.evaluate(() => {
+    window.G = window.__game; window.$ = id => document.getElementById(id); window.up = id => { const e = $(id); return !!e && !e.hidden; };
+    window.behind = css => { let i = $('behind-all'); if (!i) { i = document.createElement('div'); i.id = 'behind-all'; i.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.prepend(i); document.body.style.background = 'none'; for (const c of document.querySelectorAll('body>canvas')) if (c.__nothing) c.style.opacity = 0; } i.style.background = css; };
+    window.put = (id, t) => { $(id).textContent = t; $(id).hidden = false; };
+    behind('center/cover url(art/pic-sky-dusk.webp)');
+  });
+  // what is wrong with what shows in `sel`: too small to touch, off the screen, its words wider than it is, one over another
+  const wrong = sel => page.evaluate(sel => {
+    const o = [], W = innerWidth, H = innerHeight, all = [...document.querySelectorAll(`${sel} button`)].filter(b => b.offsetParent && getComputedStyle(b).visibility !== 'hidden').map(b => ({ b, r: b.getBoundingClientRect(), slides: b.closest('.strip,.m-rows,.hg-strip,.hg-medals') })), still = all.filter(x => !x.slides);
+    for (const { b, r, slides } of all) { const n = b.id || b.textContent.trim().slice(0, 18); if (r.height < 43.5 || r.width < 43.5) o.push(`${n} is ${Math.round(r.width)}x${Math.round(r.height)}`); if (!slides && (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5)) o.push(`${n} off the screen (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (!slides && b.scrollWidth > b.clientWidth + 2) o.push(`${n}: words too wide by ${b.scrollWidth - b.clientWidth}`); }
+    for (let i = 0; i < still.length; i++) for (let j = i + 1; j < still.length; j++) { const a = still[i].r, c = still[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) o.push(`${still[i].b.id || still[i].b.textContent} over ${still[j].b.id || still[j].b.textContent}`); }
+    // words that lie over a button they do not belong to, or are cut
+    for (const e of document.querySelectorAll(`${sel} :is(p,h2,h3,.won,.db-rank,.db-table,.row>span)`)) { if (!e.offsetParent || !e.textContent.trim() || e.closest('button,.m-rows,.strip')) continue; const r = e.getBoundingClientRect(), n = e.id || e.textContent.trim().slice(0, 24); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1 || r.top < -1) o.push(`${n} runs off (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (getComputedStyle(e).overflow === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push(`${n} is cut`); for (const { b, r: c } of still) if (r.left < c.right - 1 && c.left < r.right - 1 && r.top < c.bottom - 2 && c.top < r.bottom - 2) { o.push(`${n} lies over ${b.id || b.textContent.trim()}`); break; } }
+    return [...new Set(o)].slice(0, 6);
+  }, sel);
+  const shoot = async (name, sel, sizes = 'wsp') => {
+    if (only && !only.includes(name)) return;
+    for (const k of sizes) {
+      const [w, h] = SIZES[k]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(420);
+      const f = path.join(out, `${name}-${k}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push([name, k, f]);
+      const o = sel ? await wrong(sel) : []; if (o.length) { bad++; console.log(`  !! ${name} ${w}x${h}: ${o.join('; ')}`); }
+    }
+    await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
+  };
+  const step = async (name, act, sel, sizes) => { try { if (act) await page.evaluate(act); await sleep(330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
+  await sleep(1400);
+  await step('front', null, '#front');
+  await step('main', () => { $('front-go').click(); }, null, ''); await sleep(1100);
+  await step('main', () => { G.toast('Medal earned: Full hangar', 'good'); $('toast').style.cssText = 'animation:none;opacity:1'; const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'That one goes on your record, Ember One.'; }, '#start'); await page.evaluate(() => { $('toast').style.cssText = ''; $('radio').hidden = true; });
+  await step('list', () => $('campaign').click(), '#mission-list');
+  await step('rivals', () => $('list-flip').click(), '#mission-list', 'w');
+  await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free');
+  await step('pick', () => { $('fr-back').click(); behind('linear-gradient(#8d9391,#c2c5bf 55%,#9b9d98)'); for (const w of G.hangar.weapons) G.progress.give('weapon', w.id); const o = G.progress.record.owned.jets; for (const a of ['dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) if (!o.includes(a)) o.push(a); G.progress.select('jet', 'fs17'); G.missions.open(); document.querySelector('[data-mission="cold-morning"]').click(); }, null, '');
+  await step('pick', () => $('br-next').click(), null, ''); await sleep(500); await step('pick', null, '#pick');
+  await step('jets', () => { $('pk-back').click(); G.missions.leave(); G.ui.start.hidden = false; $('hangar-open').click(); }, '#hangar', 'wp');
+  await step('record', () => document.querySelector('[data-hg-tab="record"]')?.click(), '#hangar', 'w');
+  await step('loadout', () => document.querySelector('[data-hg-tab="loadout"]')?.click(), '#hangar', 'w');
+  await step('help', () => { $('hg-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); G.ui.start.hidden = false; $('help-open').click(); }, '#help', 'wp');
+  await step('settings', () => { $('help-back').click(); $('settings-open').click(); $('row-rumble').hidden = false; document.body.classList.add('pad'); }, '#menu');
+  await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', 'ws');
+  await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);
+  await step('pause', () => { $('takeoff').hidden = true; G.setPaused(true); }, '#menu');
+  // a win that brings everything
+  await step('won', () => { G.setPaused(false); behind('none'); G.progress.earn(1240, 'test'); G.progress.record.owned.jets.push('hd90'); G.missions.run._end(true, 'won'); }, null, '');
+  await page.waitForFunction('!document.getElementById("mission-debrief").hidden || (document.getElementById("land-no") && document.getElementById("land-no").offsetParent)', { timeout: 20000 }).catch(() => {}); said('the debrief');
+  await page.evaluate(() => { if ($('mission-debrief').hidden) G.end(); });
+  await sleep(1010); if (!only || only.includes('won')) { const f = path.join(out, 'strike-w.jpg'); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(['strike', 'w', f]); }
+  await sleep(1200); await step('won', null, '#mission-debrief');
+  await step('best', () => { put('db-letter', 'S'); $('mission-debrief').dataset.rank = 'S'; $('db-won').hidden = true; }, '#mission-debrief', 'w');
+  // and the worst lost one there can be (tools/missionsheettest.chrome.mjs has the same words)
+  await step('lost', () => {
+    put('db-sub', 'Mission 5 · Midnight Hold · TL-2 Test Light'); put('db-title', 'Mission failed'); $('db-title').classList.add('lost'); $('db-rank').classList.add('lost'); $('mission-debrief').dataset.won = '0'; $('mission-debrief').dataset.rank = '';
+    put('db-letter', 'Lost'); put('db-rank-label', 'Shot down too often'); put('db-total', '6,790 points'); put('db-best', 'Your best: B, 9,010 points.'); $('db-won').hidden = false;
+    put('db-note', 'Come in low and keep turning: flak is set for where you will be. Fuel tanks first, for what stands beside them. The checkpoint: part 3 of 4. Flown from there, the best rank is an A.');
+    put('db-replay', 'Watch the replay'); put('db-easier', 'Fly it on Normal'); put('db-again', 'From the start'); put('db-from', 'From the checkpoint'); $('db-again').classList.remove('main'); $('db-from').classList.add('main'); $('db-hangar').hidden = $('db-next').hidden = true;
+  }, '#mission-debrief');
+  await step('prove', () => { $('db-menu').click(); G.missions.openProving?.(); }, '#mission-prove', 'wp');
+  await step('end', () => { $('mission-prove').hidden = true; $('mission-end').hidden = false; put('end-letter', 'A'); put('end-total', '61,240 points'); put('end-best', 'Ten missions, 34:10'); $('end-words').innerHTML = '<p>That is the last of them, Ember One. The islands are quiet tonight.</p>'; $('end-table').innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="no">${i + 1}</span><span>Midnight Hold</span><b>A</b><span>3:10</span><span>6,100</span>`).join(''); }, '#mission-end', 'wp');
+  await step('cards', () => { $('mission').hidden = true; behind('center/cover url(art/pic-sky-dusk.webp)'); G.ui.start.hidden = false; }, null, '');
+  await step('cards', () => { $('rise').hidden = true; $('sortie').hidden = false; put('so-kills', '7'); put('so-time', '4:12'); put('so-credits', '+640'); put('so-medals', 'Medal: Low and quick'); $('so-replay').hidden = false; }, '#start', 'wp');
+  for (const e of errs) { bad++; console.log('  !! error:', e); } said('all photographed');
+} catch (e) { bad++; console.log('FAIL', String(e?.stack ?? e).slice(0, 600)); }
+await browser.close(); server.close();
+// two sheets: the wide ones two abreast; the smallest phone and the upright one
+const join = `import sys,json
+from PIL import Image,ImageDraw
+L=json.loads(sys.argv[1]);out=sys.argv[2];cols=int(sys.argv[3]);W=int(sys.argv[4])
+ims=[]
+for n,k,f in L:
+    i=Image.open(f).convert('RGB'); i=i.resize((W,round(i.height*W/i.width)),Image.LANCZOS); ImageDraw.Draw(i).text((4,i.height-12),n+' '+k,fill=(120,255,160)); ims.append(i)
+rows=[ims[a:a+cols] for a in range(0,len(ims),cols)]
+if ims:
+    S=Image.new('RGB',(cols*(W+6),sum(max(i.height for i in r)+6 for r in rows)),(60,60,60)); y=0
+    for r in rows:
+        for c,i in enumerate(r): S.paste(i,(c*(W+6),y))
+        y+=max(i.height for i in r)+6
+    S.save(out,quality=88)`;
+const sheet = (name, keys, cols, W) => { const l = shots.filter(s => keys.includes(s[1])); if (l.length) execFileSync('python3', ['-c', join, JSON.stringify(l), path.join(root, 'shots', name), String(cols), String(W)]); };
+sheet('ml-wide.jpg', 'w', 3, 660); sheet('ml-small.jpg', 's', 3, 600); sheet('ml-up.jpg', 'p', 8, 240);
+console.log(bad ? `${bad} pages with something wrong` : 'every page fits'); process.exit(bad ? 1 : 0);

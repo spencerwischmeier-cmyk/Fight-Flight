@@ -57,13 +57,20 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   });
   addEventListener('pointerdown', () => { was = null; }, { capture: true, passive: true });
 
-  // ---- L1 and R1: a page that has something to turn says what by `turns.set(panel id, fn(+1 or -1))`. (Settings and the hangar read them themselves.)
+  // ---- L1 and R1: a page that has something to turn says what by `turns.set(panel id, fn(+1 or -1))`. (Settings and the hangar read them themselves.) Options opens Settings from the main menu, and closes it.
   const turns = new Map(); let down = true, seen = null;
   on('frame', () => {
-    const p = game.nav?.panel, fn = p && !game.started ? turns.get(p.id) : null; if (p !== seen) { seen = p; down = true; } if (!fn) return;
-    let by = 0; try { for (const g of navigator.getGamepads?.() ?? []) if (g?.connected) { by = (g.buttons[5]?.pressed ? 1 : 0) - (g.buttons[4]?.pressed ? 1 : 0); break; } } catch { /* none to be read */ }
-    if (by && !down) { game.nav.show = true; fn(by); game.sound?.ui?.('ui-move'); } down = !!by;
+    const p = game.nav?.panel; if (!p || game.started || !game.nav.show && !body.classList.contains('pad')) { seen = p; down = true; return; } if (p !== seen) { seen = p; down = true; }
+    const fn = turns.get(p.id), door = p.id === 'start' ? $('settings-open') : p.id === 'menu' ? $('resume') : null; if (!fn && !door) return;
+    let by = 0, opt = false; try { for (const g of navigator.getGamepads?.() ?? []) if (g?.connected) { by = (g.buttons[5]?.pressed ? 1 : 0) - (g.buttons[4]?.pressed ? 1 : 0); opt = !!g.buttons[9]?.pressed; break; } } catch { /* none to be read */ }
+    if (!down && opt && door) door.click(); else if (!down && by && fn) { fn(by); game.sound?.ui?.('ui-move'); } down = !!by || opt;
   });
+
+  // ---- the pause menu says what is being flown, and what is asked just now
+  const where = $('menu-where'); let task = '', what = null;
+  on('mission:start', m => { what = m?.name ?? null; task = ''; }); on('mission:objective', o => { task = o?.text ?? ''; }); on('begin', o => { if (o?.mode !== 'mission') { what = o?.mode === 'school' ? 'Flight school' : o?.mode === 'proving' ? 'Proving flight' : 'Free flight'; task = ''; } });
+  on('pause', up => { if (up && where) where.textContent = [what, task].filter(Boolean).join(' \u00b7 '); });
+  const menu = $('menu'); if (menu && typeof MutationObserver === 'function') new MutationObserver(() => { if (!menu.hidden && menu.classList.contains('settings') && where) where.textContent = 'Kept on this device'; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 
   // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won
   const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], blow = 0;

@@ -628,6 +628,7 @@ body.ready #status::after{display:none}
 <section id="menu" hidden>
   <div class="sheet" role="dialog" aria-label="Paused">
     <h2><span id="menu-title">Paused</span> <small id="rate-said"></small> <small class="padhint"><b>Cross</b> choose · <b>Circle</b> back · <b>D-pad</b> move</small></h2>
+    <p id="menu-where"></p>
     <div class="seg" id="set-tabs"><button data-set-tab="flying" aria-pressed="true">Flying</button><button data-set-tab="sound" aria-pressed="false">Sound</button><button data-set-tab="picture" aria-pressed="false">Picture</button></div>
     <div class="col">
       <div class="row"><span>Picture</span><div class="seg"><button data-quality="auto" aria-pressed="true" aria-label="Automatic: keeps it smooth">Auto</button><button data-quality="best" aria-pressed="false" aria-label="Best looking">Best</button><button data-quality="smooth" aria-pressed="false" aria-label="Smoothest">Smooth</button></div></div>
@@ -1766,6 +1767,41 @@ body[data-went]{--go:-20px}
 .hg-title h2{letter-spacing:.12em}
 #hangar .sheet{border-radius:5px;background:rgba(12,17,25,.9)}
 @media (orientation:portrait){#menu .sheet .btns{border-radius:0 0 4px 4px}}
+
+/* Settings and the pause menu: the ways on down the left with the three groups over them, one group of rows at the right, nothing that scrolls.
+   (A page that a test drives keeps the sheet of before, with every row on it at once: all of this hangs on body.wayin) */
+#menu-where{display:none}
+.wayin #menu{place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr);background:linear-gradient(90deg,rgba(7,10,16,.9),rgba(7,10,16,.68) 36%,rgba(7,10,16,.58));padding:max(10px,env(safe-area-inset-top)) var(--gr) max(10px,env(safe-area-inset-bottom)) var(--gl)}
+.wayin #menu .sheet{--w:clamp(206px,26vw,250px);position:relative;width:100%;height:100%;min-height:0;padding:0 0 0 calc(var(--w) + 28px);border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:flex;flex-flow:column nowrap;gap:4px}
+.wayin #menu .sheet .col{display:contents}
+.wayin #menu .sheet h2{position:absolute;left:0;top:0;width:var(--w);margin:0;font-weight:300;font-size:32px;line-height:30px;letter-spacing:.1em}
+.wayin #menu h2 .padhint{display:none}
+.wayin #menu #menu-where{display:block;position:absolute;left:0;top:34px;width:var(--w);height:15px;font-size:11px;line-height:15px;letter-spacing:.02em;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wayin #menu #set-tabs{display:flex;position:absolute;left:0;top:55px;width:var(--w);box-sizing:border-box}
+.wayin #menu #set-tabs button{flex:1 1 0;min-width:0;padding:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.wayin #menu .sheet .btns{position:absolute;left:0;top:106px;width:var(--w);margin:0;padding:0;display:flex;flex-flow:row wrap;gap:4px;background:none;box-shadow:none}
+.wayin #menu .sheet .btns .wide{flex:1 1 100%;height:44px;padding:0 14px;border:0;border-left:3px solid rgba(246,236,218,.34);border-radius:0;background:linear-gradient(90deg,rgba(16,22,32,.86),rgba(16,22,32,.3));font-size:12.5px;letter-spacing:.12em;text-align:left}
+.wayin #menu .sheet .btns #resume{order:-1;border-left-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.44),rgba(255,180,94,.16));font-weight:600}
+.wayin #menu .btns #restart{order:1}.wayin #menu .btns #help-open2{order:2}.wayin #menu .btns #photo-open{order:3}.wayin #menu .btns :is(#fullscreen,#install2,#set-reset){order:4}.wayin #menu .btns #quit{order:9}
+.wayin #menu .sheet .btns:has(#fullscreen:not([hidden])) :is(#fullscreen,#photo-open,#install2,#help-open2){flex:1 1 40%;padding:0 9px;font-size:11px;letter-spacing:.04em}
+.wayin #menu .sheet .row{order:var(--o,50);box-sizing:border-box;min-height:46px;padding:0 0 0 13px;gap:10px!important;border-left:3px solid rgba(246,236,218,.24);background:linear-gradient(90deg,rgba(16,22,32,.86),rgba(16,22,32,.4));font-size:13.5px}
+.wayin #menu .row>span{line-height:1.15}
+.wayin #menu .row>span::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;line-height:1.2;color:rgba(246,236,218,.74)}
+.wayin #menu .sheet .row .seg{border:0;border-radius:0;background:rgba(10,14,21,.5)}
+.wayin #menu .sheet .row .seg button{height:46px;min-width:52px;padding:0 11px;font-size:12.5px;letter-spacing:.02em}
+.wayin #menu #row-comfort .seg button{min-width:44px;padding:0 8px}
+.wayin #menu[data-group="flying"] .row:is([data-set="sound"],[data-set="picture"]),.wayin #menu[data-group="sound"] .row:not([data-set="sound"]),.wayin #menu[data-group="picture"] .row:not([data-set="picture"]){display:none!important}
+.wayin #menu[data-group="picture"] #row-size:not([hidden]){display:flex!important}
+@media (max-height:400px) and (orientation:landscape){.wayin #menu .sheet .row{min-height:44px}.wayin #menu .sheet .row .seg button{height:44px}.wayin #menu .sheet{gap:3px}}
+@media (max-width:760px) and (orientation:landscape){.wayin #menu .sheet{padding-left:calc(var(--w) + 18px)}.wayin #menu .sheet .row .seg button{padding:0 8px;min-width:46px;font-size:12px}}
+@media (orientation:portrait){.wayin #menu .sheet{height:auto;min-height:100%;padding:0}.wayin #menu .sheet :is(h2,.btns),.wayin #menu :is(#menu-where,#set-tabs){position:static;width:auto}
+  .wayin #menu .sheet h2{order:-4}.wayin #menu #menu-where{order:-3}.wayin #menu #set-tabs{order:-2;margin:4px 0}.wayin #menu .sheet .btns{order:99;margin-top:auto;padding-top:8px}.wayin #menu .sheet .btns .wide:not(#resume){flex:1 1 40%;padding:0 10px;letter-spacing:.06em}}
+
+/* where L1 and R1 turn something, their names stand at its two ends, for whoever holds a controller */
+.pad :is(#set-tabs,#br-tabs,#hg-tabs)::before,.pad :is(#set-tabs,#br-tabs,#hg-tabs)::after,.pad :is(#list-flip,#pk-for)::after{align-self:center;flex:none;margin:0 4px;padding:0 4px;border:1px solid rgba(246,236,218,.5);border-radius:3px;font-size:9.5px;font-weight:600;line-height:14px;letter-spacing:0;color:rgba(246,236,218,.86)}
+.pad :is(#set-tabs,#br-tabs,#hg-tabs)::before{content:"L1"}
+.pad :is(#set-tabs,#br-tabs,#hg-tabs)::after{content:"R1"}
+.pad #list-flip::after{content:"R1";margin-left:9px}
 </style>
 <section id="free" class="way" aria-label="Free flight" hidden>
   <div class="pic" id="fr-pic" aria-hidden="true"></div>

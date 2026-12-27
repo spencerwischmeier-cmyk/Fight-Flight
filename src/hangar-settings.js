@@ -1,7 +1,7 @@
 // Settings, from the title screen: the pause menu's own sheet, sorted into three groups with a tab each (Flying, Sound,
 // Picture), so every row has room, says what it does, and nothing scrolls on the smallest phone. The rows themselves
 // are wired where they always were (main.js, arsenal.js): this only sorts them, words them, and puts them back to
-// standard. The pause menu in a flight is left exactly as it is (the styles all hang on #menu.settings).
+// standard. The pause menu in a flight has the same groups (body.wayin; a page that a test drives keeps its one sheet with every row).
 import { on } from './game.js';
 
 // Each row: what finds it, its group, its place in the group (the few that matter first), what it does in a few words.
@@ -37,7 +37,7 @@ export function installSettings() {
     row.dataset.set = group; row.style.setProperty('--o', place);
     if (words && name) name.dataset.say = words;      // (shown by the styles, in Settings only)
   }
-  const isUp = () => !menu.hidden && menu.classList.contains('settings');
+  const isUp = () => !menu.hidden && menu.classList.contains('settings'), sorted = () => !menu.hidden && (isUp() || document.body.classList.contains('wayin'));
   function show(group) {
     menu.dataset.group = group;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.setTab === group));
@@ -74,7 +74,7 @@ export function installSettings() {
   // ---- the shoulder buttons step from group to group, as they do from tab to tab in the hangar
   let held = true;
   on('frame', () => {
-    if (!isUp()) { held = true; return; }
+    if (!sorted()) { held = true; return; }
     let by = 0;
     try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) { by = (gp.buttons[5]?.pressed ? 1 : 0) - (gp.buttons[4]?.pressed ? 1 : 0); break; } } catch (err) { /* blocked inside some embedded viewers */ }
     if (by && !held) {
