@@ -26,7 +26,7 @@ export default ({ scene, world, atmo, cam, v, time }) => {
     storm = new Storm({ scene, shared, world, heightAt: game.scenery.heightAt, tell() {}, thunder() {} }); storm.shared = shared;
   }
   for (const o of scene.children) if (['cloud on the hills', 'rain curtains', 'rain', 'lightning'].includes(o.name) && ![storm.caps.mesh, storm.curtains, storm.drops, storm.bolt].includes(o)) o.visible = false, o.material = new THREE.MeshBasicMaterial();
-  storm.set(v.sky === 'storm', world.weather, low, light, { night: v.sky === 'night', grey: v.sky === 'overcast', lamps: p.lamps }); storm.caps.last = -9; storm.shared.uTime.value = time;
+  storm.set(v.sky === 'storm' || !!p.wall, world.weather, low, light, { night: v.sky === 'night', grey: v.sky === 'overcast', lamps: p.lamps, wall: p.wall }); storm.caps.last = -9; storm.shared.uTime.value = time;
   // (`turn`, as skysoft has it: { to, k, way }. Clouds and rain as they stand then; the light on land and sea is still the old sky's)
   if (v.turn) {
     const w = (v.turn.way ?? v.heading) * Math.PI / 180, q = SKIES[v.turn.to], front = new Front(); front.begin(v.at[0], v.at[2], 0.5 - Math.sin(w), 0.225 + Math.cos(w), v.turn.long ?? 40); front.at(v.turn.k);

@@ -63,7 +63,7 @@ export class SeaLight {
   // Once a frame, after the camera and the sunlight are known.
   update() {
     const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
-    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.min(1, u.uFront.value.z), up = Math.max(L.y, 0);
+    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.max(0, Math.min(1, u.uFront.value.z)), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);

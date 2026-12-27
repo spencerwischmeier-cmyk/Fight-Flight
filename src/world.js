@@ -5,7 +5,7 @@ import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textur
 import { MOMENT } from './moment.js';
 import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
-import { MixedMap, TALL } from './sky-front.js';
+import { MixedMap, TALL, Standing } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
 import { drawWisps, WISPS } from './sky-wisps.js';
@@ -133,6 +133,7 @@ export class World {
     this.haze = this.cloudPass.u.uHazeB = this.bgPass.u.uHazeB; this.air = this.haze.value; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
     this.seaLight = new SeaLight(this);                    // what the sea's shader is told once a frame, and what stands in it (sea-light.js)
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
+    this.wall = null; this.wallIn = 1;                     // a front that stands (_walled)
     this.meet = null;                                      // two skies' clouds at once, while one gives way to the other (meetClouds)
     this._blown = {}; this.windFrom = [0, 0];              // where the noise stood when this sky's wind took it over
     this.cloudSun = 1; this.cloudAmb = 1;                  // a preset's own strength for sun and skylight on the clouds
@@ -214,6 +215,7 @@ export class World {
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       this.water = look.water; this.chilled = -1;
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
+      this.wall = !look.wall ? null : this.wall?.of === look.wall ? this.wall : Object.assign(new Standing(look.wall), { of: look.wall }); if (!gently) this.wallIn = 1;
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; this.caps = [look.caps?.[0] ?? 0, look.caps?.[1] ?? 0]; this.shafts = look.under?.[2] ?? 0; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
       // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
@@ -299,6 +301,13 @@ export class World {
     if (m.split) this._sides();
     const c = this.shared.uCamPos.value, f = m.front, w = 0.5 / f.wide, [ga, gb] = m.sea;
     if (ga !== gb) { const s = gb > ga ? 1 : -1, q = 0.5 + (f.line - f.along(c.x, c.z)) * w; this.bgPass.u.uFront.value.set(-f.dx * w * s, -f.dz * w * s, s > 0 ? q : 1 - q); }
+  }
+
+  // A front that stands (sky-front.js, Standing): the gale's sea lies on one side of its line, and ends at the bad weather's far side. The sea knows one line at a time: the nearer.
+  // (`wallIn`, 0 to 1: how far it has come out to its line while one sky gives way to another, sky-change.js)
+  _walled() {
+    const f = this.wall, c = this.shared.uCamPos.value, s = f.along(c.x, c.z), near = s > -f.wide / 2, w = near ? 1 / 2600 : -1 / 4000, q = near ? 0.5 - (s + (1 - this.wallIn) * f.wide) * w : 0.5 - (s + f.wide * this.wallIn) * w;
+    this.bgPass.u.uFront.value.set(-f.dx * w, -f.dz * w, q);
   }
 
   // How solid the clouds are, as a share of what their sky gives them: they thin out and gather as one sky becomes another.
@@ -459,6 +468,7 @@ export class World {
       const o = blown(this.cloudDrift, time, this._blown);
       this.field.uDrift.value.set(o.x, o.z, this.cloudBillow); this.field.uWind.value.set(o.u + this.windFrom[0], 0, o.v + this.windFrom[1]);
     }
+    if (this.wall) this._walled();
     if (this.glows) for (let i = 0; i < this.glows.length && i < 2; i++) {      // (the copy of the town nearest the camera: the world repeats)
       const t = this.glows[i], v = this.cloudPass.u[i ? 'uTownB' : 'uTownA'].value, c = this.shared.uCamPos.value;
       v.x = t[0] - 65536 * Math.round((t[0] - c.x) / 65536); v.y = t[1] - 65536 * Math.round((t[1] - c.z) / 65536);

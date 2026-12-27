@@ -42,6 +42,8 @@ export const GRADES = {
   mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
   rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.66, black: 0.055, power: 0.98, s: [0.95, 0.4], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
+  // A front that stands: gold on one side, slate on the other, and both have to keep their depth
+  front: { cloudy: 0.30, air: 3.8e-5, meter: 0.20, low: [1.14, 0.97, 0.6, 0.02], exposure: 0.60, black: 0.055, power: 1.02, s: [1, 0.5], sat: 0.95, shade: [0.96, 0.99, 1.04], light: [1.03, 1, 0.965], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
   storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.53, black: 0.066, power: 0.92, s: [1, 0.9], sat: 0.80, grain: 0.02, day: [1, 1.08], others: 0.75 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)

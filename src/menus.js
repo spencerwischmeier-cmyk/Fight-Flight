@@ -17,6 +17,7 @@ export const SKY = {
   dusk: ['Dusk', 'Low sun, long shadows, cloud on fire'], dawn: ['Dawn', 'Cold clear air and a yellow band in the east'], noon: ['Midday', 'White heaps of cloud over blue water'],
   mist: ['Morning mist', 'The sea is hidden; the hills stand out of it'], overcast: ['Overcast', 'A low grey lid. Good for hiding, bad for finding'], night: ['Night', 'Moon, stars and the lights of the town'],
   storm: ['Storm', 'Rain, gusts and lightning. Hold on to it'], rainbow: ['After the rain', 'Sun through the last of the shower'],
+  front: ['The front', 'A wall of rain on one side, a clear evening on the other'],
 };
 const PICS = new Set(['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'hard-frost', 'ironwake', 'long-arms', 'needles-eye',
   'rival-tollgate', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven']), LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };

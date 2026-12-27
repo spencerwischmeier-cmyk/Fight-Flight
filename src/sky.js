@@ -25,8 +25,12 @@
 //   cloud      the clouds themselves: what kind, how high, how solid (sky-clouds.js says what each number does)
 //   trails, ice   how white the lines drawn by far aircraft are; how much ice the high sheet holds (a ring round the sun, sun dogs)
 //   flakes     how far the high sheet is broken into small round flakes in rows, a mackerel sky (left out: none)
+//   wall       a front that stands (left out: none): where it rains and the sea is rough (storm.js, world.js)
 //   bow        a rainbow opposite the sun, and how strong (left out: none). Costs a little arithmetic for each pixel of sky
 //   lamps      how brightly the lights of the base and the lighthouses show (0 is off, 1 is full night)
+
+// The front that stands under the sky 'front': a place on its line, and how deep the bad weather behind it is
+export const FRONT = { at: [38400, 35500], wide: 12500 };
 
 // Dusk's clouds. world.js begins with these numbers: the game starts under dusk without setSky ever having been called for it
 export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 0.85, family: 1 }, DUSK_CAPS = [0.55, 0.35];
@@ -144,6 +148,21 @@ export const SKIES = {
     caps: [0.8, 0.7],
     cloud: { kind: 'few', lift: 0, dense: 1, fill: 0.2, billow: 0.9, from: 0.30, to: 0.70, family: 1, open: [25600, 38400, 15000] },
     lamps: 0.45,
+  },
+  // a front that stands (sky-front.js, Standing): some 11 km to the right and ahead of where a flight starts, and over the far half of Harrow, a wall of cloud five
+  // kilometres high with rain, lightning and a rough sea under it, lit from top to bottom by a low sun behind the pilot's left shoulder. On this side a clear gold evening, high thin cloud, heaps toward the sun
+  front: {
+    el: 9, az: 262, E0: 16, mie: 0.8, ms: 1.5,
+    dust: 0.45, dustTo: [1.16, 0.93, 1.04], sat: 1.04, tint: [1.02, 0.99, 1.02], lift: 0, sunTint: [1.03, 0.98, 0.94],
+    disc: 340, discSize: [0.0040, 0.0086], stars: 0,
+    trails: 0.5, ice: 0.2, flakes: 0.8,
+    veil: [0.50, 0.72, 0.38, 0.82], veilK: 0.42, veilTint: [1.05, 0.95, 0.95],
+    water: [0.007, 0.040, 0.066], glint: 0.9, sea: [1.05, 0], under: [0, 0, 1], damp: 0,
+    cloudSun: 1.8, cloudAmb: 0.66, landSun: 1.05, landAmb: 1.05, env: 2.3,
+    caps: [0.7, 0.3],
+    wall: FRONT,
+    cloud: { kind: 'wall', wall: FRONT, lift: -350, dense: 1, fill: 0.36, ragged: 0.05, billow: 1, thick: [0.12, 0.24], tall: 1.0, open: [25600, 38400, 8000] },
+    lamps: 0.6,
   },
 };
 

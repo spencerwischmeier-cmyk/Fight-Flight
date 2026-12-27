@@ -22,7 +22,7 @@ const turn = d => d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
 export function mixLook(a, b, k, out = {}) {
   for (const key in out) if (!(key in a) && !(key in b)) delete out[key];      // (left over from another pair)
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (key === 'cloud') continue;
+    if (key === 'cloud' || key === 'wall') continue;
     const x = a[key], y = b[key];
     if (Array.isArray(x ?? y)) { const o = out[key] ??= []; for (let i = 0; i < (x ?? y).length; i++) o[i] = (x?.[i] ?? 0) + ((y?.[i] ?? 0) - (x?.[i] ?? 0)) * k; }
     else out[key] = (x ?? 0) + ((y ?? 0) - (x ?? 0)) * k;
@@ -73,9 +73,11 @@ export function makeSkyChange(o) {
     }
     atmo.lutData = lut; atmo.half = half;
     if (atmo.texture.image.data !== half || table) { atmo.texture.image.data = half; atmo.texture.needsUpdate = true; }
+    // (a front that stands goes back from its line before the change is half done, or comes out to it after: its rain and its rough sea)
+    const wall = a.wall ?? b.wall, out = a.wall && b.wall ? 1 : a.wall ? 1 - smooth(0, 0.45, k) : smooth(0.55, 1, k); look.wall = wall && !foul(a) && !foul(b) ? wall : null; world.wallIn = out;
     world.applyAtmosphere(look, true);
     if (on.front) world.meetAt(k); else world.thinClouds?.(solid(k));
-    if (o.storm) o.storm.share = on.front ? 1 : foul(k < 0.5 ? a : b) ? solid(k) : 1;
+    if (o.storm) o.storm.share = look.wall ? out : on.front ? 1 : foul(k < 0.5 ? a : b) ? solid(k) : 1;
     on.light = l; o.light(look, k); o.mirror?.(on.from, on.to, l);
   }
 
@@ -137,6 +139,7 @@ export function makeSkyChange(o) {
       if (!on.swapped && on.k >= 0.5) {
         on.swapped = true;
         if (!on.front) { world.setClouds(o.clouds(on.to), on.b.cloud); o.weather?.(on.to); }      // (no cloud is left at this moment)
+        else if (on.b.wall && !foul(on.a)) o.weather?.(on.to);      // (its rain hangs there already, at no strength yet)
         o.turned?.(on.to);
       }
       mix(on.k, table);

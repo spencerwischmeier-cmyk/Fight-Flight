@@ -30,6 +30,29 @@ export class Front {
   share(x, z) { const s = this.along(x, z); return ease(0.5 + (this.lead - s / (1 + Math.abs(s) / this.R)) / (2 * this.W)); }
 }
 
+// A front that stands: the sky called 'front' (sky.js, `wall`). Clear evening on one side of its line, on the other a wall of towers with rain under it, a dark deck
+// behind them, and out of that into the clear again. The line runs across the whole world corner to corner, so on a world that repeats it meets itself.
+// `along` as Front's: metres from the line toward the clear side; the rain is under 0, `wide` metres of it. storm.js asks it where it rains, world.js where the sea is rough, sky-clouds.js lays the clouds by it.
+const ACROSS = WORLD / Math.SQRT2;                                    // from the line to itself again, straight across
+export class Standing {
+  constructor({ at, wide }) { this.x = at[0]; this.z = at[1]; this.dx = -Math.SQRT1_2; this.dz = Math.SQRT1_2; this.wide = wide; this.line = 0; this.stands = true; }
+  along(x, z) { const s = (x - this.x) * this.dx + (z - this.z) * this.dz; return s - ACROSS * Math.round(s / ACROSS); }
+  share(x, z) { const s = this.along(x, z); return ease(0.5 - s / 2400) * ease(0.5 + (s + this.wide) / 3600); }
+  // where the curtains of its rain hang: a row just inside the line and thinner ones behind it, each at its own depth
+  curtains() {
+    const out = [], h = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, long = WORLD * Math.SQRT2;
+    for (const [gap, deep, more, wall, soft] of [[1450, 700, 1500, true, 1], [2600, 3600, 3400, false, 0.8], [3600, 8000, 3000, false, 0.55]]) {
+      const n = Math.round(long / gap);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.6 * h(i, gap)) * long / n, l = -(deep + more * h(i, gap + 1)), r = (wall ? 1500 : 1700) + 800 * h(i, gap + 2), x = this.x + this.dx * l - this.dz * t, z = this.z + this.dz * l + this.dx * t;
+        if (h(i, gap + 3) < (wall ? 0.06 : 0.3)) continue;      // (and here and there one sees through under it)
+        out.push({ row: wall ? 0 : gap, x: x - WORLD * Math.floor(x / WORLD), z: z - WORLD * Math.floor(z / WORLD), r, wall, soft: soft * (0.62 + 0.38 * h(i, gap + 4)) });
+      }
+    }
+    return out;
+  }
+}
+
 // The weather map of the two skies at once. `a` and `b` are maps as sky-clouds.js makes them; b is laid `rx`, `rz` squares over,
 // so that each lies where the wind has carried it. `lumps` is the tiling noise's bytes ({ data, N }); `foul` 1 where the new sky
 // is the storm, -1 where the old one is, 0 for neither. `split`: the two lie at different heights, so no cloud may belong to both:
