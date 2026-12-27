@@ -420,7 +420,7 @@ function withPetals(m, U) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PIPE_METAL)      // (JETS, round 26: collar, petals and their inner faces: aircraft/pipe-look.js)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
-        outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + (vec3(1.0, 0.56, 0.24) * ((0.06 + 1.05 * vPipe.y * vPipe.y) * (0.72 + 0.56 * vPipe.z)) + vec3(0.16, 0.17, 0.46) * (1.0 - vPipe.y)) * uHot.y;      // (round 27: gold deep in, plate by plate, and a breath of violet at the lip. It was one lilac light all the way: the whole pipe was a white lamp)
+        outgoingLight += vec3(1.0, 0.27, 0.05) * uHot.x * uHot.x * (0.12 + 1.5 * vPipe.y * vPipe.y) + (vec3(1.0, 0.50, 0.17) * ((0.06 + 1.05 * vPipe.y * vPipe.y) * (0.72 + 0.56 * vPipe.z)) + vec3(0.16, 0.17, 0.46) * (1.0 - vPipe.y)) * uHot.y;      // (round 27: gold deep in, plate by plate, and a breath of violet at the lip. It was one lilac light all the way: the whole pipe was a white lamp)
       }
       #include <opaque_fragment>`);
   };
@@ -709,11 +709,11 @@ if (skinNear > 0.0) {
   skinGrain = (skinFine.a - 0.5) * skinNear; skinFoul = mix(skinFoul, 0.45 * skinFoul + 0.55 * skinFine.g, skinNear);
   diffuseColor.rgb *= 1.0 + skinGrain * 0.05;
   float skinDrawn = textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5; skinBrush = skinDrawn * uCoat.w * skinNear;
-  skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
+  float skinSeam = skinGrime; skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
   diffuseColor.rgb *= (1.0 - 0.34 * smoothstep(0.15, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
   // (round 26: the joint itself, a dark hair in the middle of each seam the painter drew for THIS aircraft: there the sheet of bumps is level between its two slopes, which is known to a millimetre though a dot of
-  // the sheet is fourteen. Round 25 had joints on a grid of its own, the same on all twenty, and they ran across the painted panels)
-  vec2 slopeN = skinN.xy * 2.0 - 1.0; diffuseColor.rgb *= 1.0 - 0.5 * skinNear * smoothstep(0.10, 0.30, skinGrime) * (1.0 - smoothstep(0.0, 0.05 + 6.0 * skinPx, length(slopeN)));
+  // the sheet is fourteen. Round 25 had joints on a grid of its own, the same on all twenty, and they ran across the painted panels. Round 27: the hair is there where no dirt lies too, only fainter: from three metres hardly one was left)
+  vec2 slopeN = skinN.xy * 2.0 - 1.0; diffuseColor.rgb *= 1.0 - (0.34 + 0.32 * skinFoul) * skinNear * smoothstep(0.08, 0.24, skinSeam) * (1.0 - smoothstep(0.02, 0.09 + 9.0 * skinPx, length(slopeN)));
   if (uCoat.z > 0.01) {
     vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
     // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)

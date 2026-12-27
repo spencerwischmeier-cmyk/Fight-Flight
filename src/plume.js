@@ -225,7 +225,7 @@ void main() {
     float warm = slope(0.12, 1.0, (x * 1.9 + 0.16 * rr) * (0.55 + 1.1 * uKind.y) + uKind.y * 0.5 - 0.12);
     float bz = (z - head * 0.80 + n.x * 2.0) / 1.7;
     float ball = uPuff * exp(-bz * bz) * slope(1.45, 0.1, r + abs(n.x) * 2.2 + n.y * 0.8);
-    vec3 old = mix(aged(HOT, x), PALE, uNoon * 0.85);
+    vec3 old = mix(aged(HOT, x), PALE, uNoon * 0.85); if (z < 0.0) old = mix(old, vec3(1.15, 0.56, 0.22), 0.75 - 0.35 * uNoon);
     vec3 glow = mix(mix(BLUE, mix(VIOLET, vec3(0.34, 0.36, 1.15), uNoon), slope(0.0, 0.22, x)) * (0.34 + 0.36 * exp(-0.4 * s)), glowing, warm) * body * fade * (sheath * uKind.w)
       + old * core * 2.4
       + old * diamond * uKind.x * 6.5 * rings
