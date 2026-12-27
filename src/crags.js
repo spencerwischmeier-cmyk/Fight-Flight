@@ -42,8 +42,8 @@ export function buildCrags(B, isl, feet, stone, seed = 5) {
 
 // Outcrops inland (round 20): ribs of rock that stand out of a hill where its back is sharpest, as real shapes, for whoever flies low over Harrow and for the outline of a ridge
 // against the sky; a mesh with a point every 30 metres has none of its own. `keep(x, z)`: false where nothing may stand (the airfield, the town, roads). Each: { x, z, y, along (which way it runs, level), high (which way is up the hill), long, tall, deep }
-export const TORS = { most: 58, stone: [0.205, 0.192, 0.172] };
-export function findTors(isl, keep = () => true, most = TORS.most, seed = 41) {
+export const TORS = { most: { Harrow: 58, Stonewake: 30, 'Kiln Head': 18 }, stone: [0.205, 0.192, 0.172] };
+export function findTors(isl, keep = () => true, most = TORS.most[isl.name] ?? 0, seed = 41) {
   const { n, cell, h, radius } = isl, n1 = n + 1, rnd = mulberry(seed), all = [], out = [], r = Math.max(1, Math.round(60 / cell));
   for (let j = 2 * r; j < n - 2 * r; j += 1) for (let i = 2 * r; i < n - 2 * r; i += 1) {
     const o = j * n1 + i, v = h[o]; if (v < 35 || v > 900) continue;
@@ -58,6 +58,13 @@ export function findTors(isl, keep = () => true, most = TORS.most, seed = 41) {
     out.push({ x, z, high: [ux * c - uz * k, uz * c + ux * k], slope: f.s, long: 17 + 26 * big, tall: 5 + 7.5 * big * (0.6 + 0.4 * rnd()), deep: 11 + 9 * rnd() });
   }
   return out;
+}
+// The ones an island really has: clear of the airfield (`spot`), the towns, the villages, the roads, and of what missions stand there (CLEAR, in the world's metres: tools/torstest.node.mjs says if one is missing)
+export const CLEAR = [[25255, 13495], [19300, 48250], [18500, 48100]];
+export function torsOn(isl, { spot, towns = [], villages = [] }) {
+  const far = (x, z, q, r) => (x - q.x) ** 2 + (z - q.z) ** 2 > r * r;
+  const offRoad = (x, z, r) => r.every(([a, c], i) => { if (!i) return true; const [a0, c0] = r[i - 1], dx = a - a0, dz = c - c0, k = Math.min(1, Math.max(0, ((x - a0) * dx + (z - c0) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a0 - dx * k, z - c0 - dz * k) > 70; });
+  return findTors(isl, (x, z) => { x += isl.x; z += isl.z; return (!spot || far(x, z, spot, 950)) && towns.every(t => far(x, z, t, 560) && t.roads.every(r => offRoad(x, z, r))) && villages.every(t => far(x, z, t, 260)) && CLEAR.every(([a, c]) => (x - a) ** 2 + (z - c) ** 2 > 110 ** 2); });
 }
 // A rib is two to four lumps side by side along the hill, each cut to its shape by a dozen planes (a level top that dips the way all the beds of this rib dip, four rough sides, the rest anyhow) and
 // drawn as a ball of 35 triangles pressed against them, so its corners lie where rock would break
