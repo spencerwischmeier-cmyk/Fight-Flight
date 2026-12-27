@@ -541,9 +541,10 @@ ${SEA_BED}#endif
       // whoever works a field drives up and down it in straight lines, the same width every time: every second swath leans the other way and is a little paler; the plough leaves
       // furrows, the drill leaves rows; grass that is only grazed has none of it. (the lines are straighter than the hedges, and turned a little otherwise in every field)
       float turn9 = (k2 - 0.5) * 0.36, till = k < 0.3 || k > 0.9 ? 1.0 : k > 0.55 && k < 0.72 ? 0.8 : 0.35; vec2 f9 = townUV(vHome) + vec2(150.0, 60.0) * (big - 0.5); f9 = vec2(f9.x - turn9 * f9.y, f9.y + turn9 * f9.x);
-      float along9 = k2 < 0.5 ? f9.x : f9.y, swath = clamp((abs(fract(along9 / 24.0) - 0.5) * 2.0 - 0.5) * 12.0 / max(metre, 0.35), -1.0, 1.0), rows = sin(along9 * (k > 0.55 && k < 0.72 ? 5.2 : 8.4));
+      float along9 = k2 < 0.5 ? f9.x : f9.y, swath = clamp((abs(fract(along9 / 24.0) - 0.5) * 2.0 - 0.5) * 12.0 / (metre + 0.3), -1.0, 1.0) * 0.065, plough = k > 0.55 && k < 0.72 ? 1.0 : 0.0;
+      if (metre < 0.42) swath += (0.12 + 0.12 * plough) * sin(along9 * (8.4 - 3.2 * plough)) * (1.0 - smoothstep(0.18, 0.42, metre));
       crop *= (0.80 + 0.36 * fract(k * 23.7)) * (k < 0.15 ? vec3(0.94, 0.96, 1.12) : vec3(1.0));      // (no two farmers sow on the same day; and where the corn is cut, stubble and earth)
-      crop *= (0.93 + 0.14 * mid) * (1.0 + mix(1.1, 0.42, till) * tuft) * (1.0 + (0.065 * swath * (1.0 - smoothstep(7.0, 16.0, metre)) + (k > 0.55 && k < 0.72 ? 0.24 : 0.12) * rows * (1.0 - smoothstep(0.18, 0.42, metre))) * till);
+      crop *= (0.93 + 0.14 * mid) * (1.0 + mix(1.1, 0.42, till) * tuft) * (1.0 + swath * till);
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
       // where the tractor goes, the same way every time: two ruts every 24 m through the crop, and once round along its edge
       if (metre < 5.0 && (k < 0.3 || k > 0.55)) {
