@@ -52,7 +52,7 @@ check('the same at 30, 45, 60 and 120 frames a second', rates.every(r => Math.ab
 let ok = 0; const say = [];
 for (const a of AIRFRAMES) for (const assist of [true, false]) { const r = fly(t => (t < 1.1 ? { [assist ? 'x' : 'y']: 1, ...both } : { boost: 1 }), { fly: a.fly, assist, secs: 4 }); if (r.f.snaps === 1 && !r.stalled && !r.bad && r.nose > 85 && r.off < 140) ok++; else say.push(`(${a.id} ${assist ? "Standard" : "Expert"}: ${r.f.snaps} snaps, stalled ${r.stalled}, off ${r.off.toFixed(0)}, least ${r.least.toFixed(0)})`); if (assist) say.push(`${a.id} ${r.nose.toFixed(0)}`); }
 check('every aircraft can, both ways of steering, and none stalls', ok === AIRFRAMES.length * 2, say.join(', '));
-const low = fly(t => (t < 1.1 ? { y: -1, ...both } : { boost: 1 }), { height: 130, secs: 4 });
+const low = fly(t => (t < 1.1 ? { y: -1, ...both } : { boost: 1 }), { height: 160, secs: 4 });
 check('nose down close to the sea: held off it as ever', low.f.pos.y >= 14.9 && !low.bad, `${low.f.pos.y.toFixed(0)} m`);
 
 // ---- the camera

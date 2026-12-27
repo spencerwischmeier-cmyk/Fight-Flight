@@ -1751,7 +1751,8 @@ export class Combat {
     const R = RATTLE[this.level.id] ?? RATTLE.normal;
     e.nearN = this.now - e.nearT < 0.6 ? e.nearN + 1 : 1; e.nearT = this.now;
     if (e.nearN < R[0]) return;
-    e.nearN = 0; e.nervesT = this.now + R[1]; e.force = 'break';
+    e.nearN = 0; e.nervesT = this.now + R[1];
+    e.force = !e.role && PILOTS[this.level.id]?.know.includes('cloud') && e.dist > 400 && nearCloud(this, e) ? 'cloud' : 'break';          // (into a cloud, if there is one to be had)
     if (e.prey) { e.prey = null; e.preyT = 6; }          // (he was after a friend: now he has somebody else to think of)
     this.emit('enemy:rattled', e);
   }

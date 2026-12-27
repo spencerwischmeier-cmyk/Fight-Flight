@@ -90,6 +90,7 @@ export const SNAP = {
   last: 1.05, rate: 104 * DEG, jets: 46 * DEG,   // s at the most; how fast the nose goes on top of its usual turn, and with jets that steer it
   most: 112 * DEG, drift: 0.72,                  // how far the nose may get from the way the jet is going; how much of its grip on the air the path loses meanwhile
   scrub: 74, low: 1.08,                          // speed lost, m/s each second; never below this times the stall speed
+  high: 110,                                     // m over the sea or the land at the least: lower, and between the gorge's walls, the path is what has to turn, and it is a high-G turn as ever
   free: 2.6, again: 3.5, g: 4.2,                 // s without a stall after it; s before the next; what it adds to the G on the display
 };
 const GUST = { push: 16, roll: 3.4 * DEG, pitch: 0.42 * DEG, yaw: 0.3 * DEG };
@@ -267,7 +268,7 @@ export class Flight {
   }
 
   // Is the jet slow enough, and rested, for a snap turn? (the display says so)
-  get snapReady() { return !this.snapping && !this.stalled && this._sn.rest <= 0 && this.speed < SNAP.below; }
+  get snapReady() { return !this.snapping && !this.rocky && this.agl > SNAP.high && !this.stalled && this._sn.rest <= 0 && this.speed < SNAP.below; }
   // The snap turn's own clock, once a step: whether it begins, goes on or is over. `hard`: how far the stick is over, the way that turns the jet
   _snapStep(dt, both, hard, off) {
     const S = this._sn;
@@ -275,7 +276,7 @@ export class Flight {
     if (both && !S.was && this.speed < SNAP.below + SNAP.soon) S.ask = SNAP.ask;
     S.was = both; if (!both) S.held = false;
     if (!this.snapping) {
-      if (S.ask > 0 && both && hard > SNAP.stick && S.rest <= 0 && this.speed < SNAP.below && !off) { this.snapping = S.held = true; this.snaps++; S.t = S.ask = 0; S.free = SNAP.last + SNAP.free; }
+      if (S.ask > 0 && both && hard > SNAP.stick && S.rest <= 0 && this.speed < SNAP.below && !off && !this.rocky && this.agl > SNAP.high) { this.snapping = S.held = true; this.snaps++; S.t = S.ask = 0; S.free = SNAP.last + SNAP.free; }
     } else if ((S.t += dt) > SNAP.last || off || (S.t > 0.25 && (!both || hard < 0.35))) { this.snapping = false; S.rest = SNAP.again; S.free = Math.min(S.free, SNAP.free); }
     this.snap += ((this.snapping ? 1 : 0) - this.snap) * ease(dt, this.snapping ? 13 : 5);
     if (this.snap < 1e-4) this.snap = 0;

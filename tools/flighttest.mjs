@@ -331,10 +331,10 @@ for (const [name, inp] of [['back and right', { x: 0.7, y: 0.7 }], ['back and a 
       if (i % 40 === 0) inp = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, yaw: Math.round(rnd() * 2 - 1), boost: rnd() < 0.4 ? 1 : 0, brake: rnd() < 0.3 ? 1 : 0, level: rnd() < 0.05, highG: rnd() < 0.2 };
       g.update(dt, inp);
       const okNum = [g.g, g.gSide, g.mach, g.aoa, g.buffet, g.strain, g.accel, g.spool, g.yawIn, g.brake, g.low, g.path.x, g.path.y, g.path.z].every(Number.isFinite);
-      if (!finite(g) || !okNum || g.pos.y < 14.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1 || g.strain < 0 || g.strain > 1 || g.buffet < 0 || g.buffet > 1.001 || g.aoa > 40 * DEG) bad++;
+      if (!finite(g) || !okNum || g.pos.y < 14.9 || g.pos.y > 9300.01 || g.speed < 54 || g.speed > 525 * 1.12 * 1.1 + 1 || g.strain < 0 || g.strain > 1 || g.buffet < 0 || g.buffet > 1.001 || g.aoa > (g._sn.free > 0 ? 140 : 40) * DEG) bad++;
     }
   }
-  check('two minutes of random stick in the heaviest and the lightest, each mode: no bad numbers, the nose never more than 40 degrees off the path', bad === 0, `${bad} bad frames`);
+  check('two minutes of random stick in the heaviest and the lightest, each mode: no bad numbers, the nose never more than 40 degrees off the path but in a snap turn', bad === 0, `${bad} bad frames`);
 }
 function wrapd(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 console.log(fails ? `${fails} FAILED` : 'all passed');

@@ -46,7 +46,7 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
   dull 9 s at the start and 9 to 15 s between waves, never longer than 17; the first wave aims at him about a seventh of the time; the last jet of a wave is alone with him for 5 to 48 s; too full for 19 s of ten minutes at most (it was 79).
 
 ## Nerves, the last of them, the wingman's roll (round 20, all in `src/combat.js`)
-- `_rattled`: tracer within 55 m of a fighter (or into him), so many rounds in one burst (`RATTLE`: 12 Easy, 8 Normal, 5 Hard: about half a second of it; a dozen that strike bring him down), makes him break across the player's nose, whatever he was about; not again for 15 / 10 / 6 s. Not aces with a name, bombers,
+- `_rattled`: tracer within 55 m of a fighter (or into him), so many rounds in one burst (`RATTLE`: 12 Easy, 8 Normal, 5 Hard: about half a second of it; a dozen that strike bring him down), makes him break across the player's nose (or for a cloud, if one is near and his level knows of it), whatever he was about; not again for 15 / 10 / 6 s. Not aces with a name, bombers,
   the badly hurt, those on a route or told to hold their course. News `enemy:rattled` (e).
 - The last of a free-flight wave, whole and over 1,800 m off, comes round and straight at the player about one time in two (`e.force = 'headon'`; not on Easy). News `enemy:last` (e).
 - The sky clear and the wingman in his place beside a player who flies steadily: one roll right round (`ROLL`, `cheerUntil`, `f.rollT` in `_form`). News `friend:roll` (f).
