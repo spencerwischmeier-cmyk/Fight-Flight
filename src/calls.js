@@ -245,7 +245,10 @@ export function installCalls() {
     say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5, every: 5, wait: 0.6, ttl: 5, ...o }), news: emit,
   });
   let landed = false;
-  on('begin', () => { landed = false; K.reset(); });
+  // (two friends may be there in the first second, and making their shape takes a phone a tenth of one: it is made behind the title, or while the flight is got ready)
+  const shape = () => { const id = game.progress?.airframe?.id ?? C.frame?.id; try { if (id && !C.friendMesh[id]) C._friendKind(id); } catch (e) { /* made when it is wanted */ } };
+  on('ahead', shape);
+  on('begin', o => { landed = false; K.reset(); if ((o?.mode ?? 'free') === 'free') shape(); });
   on('through', e => K.gone(e)); on('driven', e => K.gone(e));
   on('landing:touch', r => { if (r?.landed !== false) landed = true; }); on('landing:begin', () => { landed = false; });
   on('end', () => { const n = K.settle(landed); if (n) game.progress?.earn?.(n, 'bonus'); K.reset(); });
