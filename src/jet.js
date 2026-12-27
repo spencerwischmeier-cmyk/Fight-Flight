@@ -538,7 +538,7 @@ export function makeVapour(noise = null, flex = flexPlace()) {
         vec4 t = texture2D(uPuffs, vec2(vP.z * 0.055 - uTime * 0.55 + (vP.x < 0.0 ? 0.43 : 0.0) + threads * 0.04, 0.892 + 0.092 * vAt.x), 2.0);
         float lumps = 0.25 + 0.55 * t.b, body = (1.0 - vAt.x * vAt.x * 0.75) * smoothstep(0.0, 0.22, vAt.y - 0.10 * (threads - 0.5)) * (1.0 - vAt.y) * smoothstep(1.0, 0.86, vAt.x) * smoothstep(0.0, 0.12, vAt.x);
         // (the further aft, the more of it has dried up between the threads)
-        float a = body * 1.6 * smoothstep(0.26 + 0.36 * vAt.y, 0.68 + 0.30 * vAt.y, threads * 0.55 + lumps * 0.45 + 0.2 * uAmount);
+        float a = body * 1.35 * smoothstep(0.26 + 0.36 * vAt.y, 0.68 + 0.30 * vAt.y, threads * 0.55 + lumps * 0.45 + 0.2 * uAmount);
         gl_FragColor = vec4(uColor * (0.36 + 0.95 * t.b + 0.35 * (t.g - 0.502) + 0.14 * threads), min(a, 1.0) * uAmount);          // (thick and thin: one flat white was a sheet of paper)
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -1904,7 +1904,8 @@ export class Jet {
     this.contrail.mesh.visible = pos.y > 6000 && !studio;    // (nothing to draw lower down)
     if (this.contrail.mesh.visible) { this.contrail.sun.copy(sunDir); this.contrail.rebuild(camera.position); }
     this.contrail.material.uniforms.uColor.value.set(a[0] * 3.4 + e[0] * 0.13, a[1] * 3.4 + e[1] * 0.13, a[2] * 3.4 + e[2] * 0.13);
-    this.vapour.material.uniforms.uColor.value.set(a[0] * 3.2 + e[0] * 0.12, a[1] * 3.2 + e[1] * 0.12, a[2] * 3.2 + e[2] * 0.12);
+    // (no whiter than a cloud is under this sky: at noon it was half as bright again as any, a sheet of paper laid over the wings. And with a low sun behind it, mist glows. Round 23)
+    { const k = 0.12 * (1 + 1.2 * this.against.value), C = this.vapour.material.uniforms.uColor.value.set(a[0] * 3.2 + e[0] * k, a[1] * 3.2 + e[1] * k, a[2] * 3.2 + e[2] * k), l = 0.2126 * C.x + 0.7152 * C.y + 0.0722 * C.z; if (l > 1.2) C.multiplyScalar(1.2 / l); }
     this.collar.material.uniforms.uColor.value.copy(this.vapour.material.uniforms.uColor.value);
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     // (the plumes: a good deal of their light is lost against a noon sky)
