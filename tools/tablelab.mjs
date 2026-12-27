@@ -18,15 +18,15 @@ for (const [i, v] of views.entries()) {
   page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
   if (v.review) {      // a flight made up: in from the mission's side, round about over the goal, some things falling on the way
     briefed = null; table.ready(); const L = table.log, g = game.scenery.islands.find(i => i.name === m.goal?.island) ?? { x: 25000, z: 32000 }; L.clear(m.id); let a = 2.4, x = g.x - 11000, z = g.z + 10000, y = 2500; const deb = document.getElementById('mission-debrief'); if (deb) { deb.hidden = false; deb.offsetParent = deb; }
-    for (let k = 0; k < 520; k++) { const to = Math.atan2(g.z - z, g.x - x) + (Math.hypot(g.x - x, g.z - z) < 5200 ? 1.9 : 0.15 * Math.sin(k * 0.13)); a += Math.atan2(Math.sin(to - a), Math.cos(to - a)) * 0.12; x += Math.cos(a) * 115; z += Math.sin(a) * 115; y = Math.max(300, 1900 + 1300 * Math.sin(k * 0.05) * Math.cos(k * 0.023)); L.look(0.5, { x, y, z }); if (k % 61 === 40) L.fell({ x: x + 900 * Math.cos(a), y, z: z + 900 * Math.sin(a) }, ['fighter', 'ace', 'heavy', 'drone'][k % 4]); if (k === 400) L.fell({ x, y, z }, 'me', 'me'); }
+    for (let k = 0; k < 520; k++) { const to = Math.atan2(g.z - z, g.x - x) + (Math.hypot(g.x - x, g.z - z) < 5200 ? 1.9 : 0.15 * Math.sin(k * 0.13)); a += Math.atan2(Math.sin(to - a), Math.cos(to - a)) * 0.12; x += Math.cos(a) * 115; z += Math.sin(a) * 115; y = Math.max(300, 1900 + 1300 * Math.sin(k * 0.05) * Math.cos(k * 0.023)); L.look(0.5, { x, y, z }); if (k % 61 === 40) L.fell({ x: x + 900 * Math.cos(a), y, z: z + 900 * Math.sin(a) }, ['fighter', 'ace', 'heavy', 'drone'][k % 4]); if (k === 250 || k === 330) L.hit({ x, y, z }); if (k === 440) L.fell({ x, y, z }, 'me', 'me'); }
     table.review(L, { x: g.x, z: g.z });
   } else if (!table.ready()) { console.log(v.id, 'would not open'); continue; }
-  let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
+  let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.measure(); table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
   if (v.end) { go(1); table.finish(); } go(t); Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
   renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
   if (v.debug) console.log(m.id, t, JSON.stringify(table.names.map(n => [n.el.textContent, +n.k.toFixed(2), n.ok, n.gone, n.m.k, n.on.map(p => p.map(Math.round)), n.least])), JSON.stringify(table.free), 'eye', JSON.stringify(table.eye), 'want', JSON.stringify(table.want));
   const tags = page.els.get('holo-tags').children.filter(e => +e.style.opacity > 0.02).map(e => { const p = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform) ?? [0, 0, 0]; return { t: e.textContent, x: +p[1], y: +p[2], w: e.offsetWidth, o: +e.style.opacity, c: e.className }; });
-  done.push({ own, name: `${m.id} ${v.end ? 'end+' : ''}${t}  ${c.calls} draws ${Math.round(c.triangles / 1000)}k`, tags, title: m.name, steps: page.els.get('br-plan').children.filter(e => !e.classList.contains('wait')).map(e => e.textContent), cap: page.els.get('br-cap').textContent, bare: !!v.bare || S > 1, S });
+  done.push({ own, name: `${m.id} ${v.end ? 'end+' : ''}${t}  ${c.calls} draws ${Math.round(c.triangles / 1000)}k`, tags, title: m.name, steps: page.els.get('br-plan').children.filter(e => !e.classList.contains('wait')).map(e => e.textContent), cap: page.els.get('br-cap').textContent, bare: !!v.bare || S > 1, rev: !!v.review, S });
 }
 const n0 = Date.now(); R.play(); const g = post.grade;
 fs.writeFileSync(path.join(dir, 'views.json'), JSON.stringify({ done, G: { exposure: g.exposure, bloom: g.bloom, power: g.power, sat: g.sat, grain: g.grain, corner: g.corner, black: g.black, shade: g.shade, light: g.light, lo: g.from[0], hi: g.from[1], sharp: g.sharp, s: g.s } }));
@@ -42,7 +42,8 @@ for v in J['done']:
     im = Image.fromarray(g.render(g.load(${JSON.stringify(dir)}, v['own']), J['G'])).convert('RGBA'); W, H = im.size; wide = W > H
     if not v['bare']:
         a = np.zeros((H, W), np.float32); X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
-        if wide: a = 1 - (1 - np.interp(X, [0, .26, .42], [.94, .80, 0])) * (1 - np.interp(Y, [.66, 1], [0, .78]))
+        if v['rev'] and wide: a = 1 - (1 - np.interp(X, [0, .34, .52], [.9, .66, 0])) * (1 - np.interp(Y, [.7, 1], [0, .8]))
+        elif wide: a = 1 - (1 - np.interp(X, [0, .26, .42], [.94, .80, 0])) * (1 - np.interp(Y, [.66, 1], [0, .78]))
         else: a = np.interp(Y, [0, .2, .46, .6], [.66, 0, 0, .86])
         im = Image.composite(Image.new('RGBA', im.size, (5, 8, 12, 255)), im, Image.fromarray((a * 255).astype(np.uint8)))
     over = Image.new('RGBA', im.size); d = ImageDraw.Draw(over)
@@ -52,7 +53,8 @@ for v in J['done']:
         c, e = COL.get(t['c'].split(' ')[0], ((234,247,250),(159,219,230))); o = int(255 * t['o']); x, y = t['x'], t['y']
         if 'word' in t['c'].split(' '): d.text((x + 4, y), t['t'], font=S, fill=(*c, o))
         else: d.text((x + 5, y + 2), t['t'], font=B, fill=(0,0,0,o)); d.text((x + 4, y + 1), t['t'], font=B, fill=(*c, o))
-    if not v['bare']:
+    if v['rev']: d.text((16, 26), 'MISSION ACCOMPLISHED', font=T, fill=(246,236,218,255)); d.rectangle((16, 80, 108, 172), outline=(255,190,100,255), width=3); d.rectangle((W - 178, H - 61, W - 17, H - 17), outline=(255,190,100,255), width=2)
+    elif not v['bare']:
         d.text((16, 26 if wide else 14), v['title'].upper(), font=T, fill=(246,236,218,255))
         if wide:
             y = 136 * H / 390
