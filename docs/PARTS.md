@@ -379,6 +379,17 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 20 (Dec 27, before dawn)
+
+- **Act two**: `src/mission-act2.js` (ACT_TWO, missions 11 to 15), each with a file of its own (`mission-{swell,light,follow,raid,last}.js`); `game.missions.campaign.two`; docs/MISSIONS.md "Act two". Moods `dawn`, `mist`, `last` have their music; the main menu has its own once `sound.entered()` has been called.
+- **The table** has a guide of its own, docs/TABLE.md: rivals and the daily sortie are on it too; the debrief over it is built and off (`game.table.reviews`).
+- **Menus**: pages in `src/menu-pages.js` (pilot, settings, pause, debrief), what is new said by `tell`; docs/MENUS.md. A new opaque page goes into `pages` in `src/main.js`: nothing is drawn behind it.
+- **Combat**: the snap turn (`SNAP` in flight.js, `flight.snap`, `flight.snaps`), riding the missile (`RIDE` in killcam.js). News: `snap`, `snap:past`, `snap:seen`, `chain`, `goneby`, `enemy:rattled`, `enemy:last`, `friend:roll`. `combat.player.run`: the longest run of a flight.
+- **The burst** is 49 baked pictures of burning fuel (`art/burst.webp`, `burst-heat.webp`; docs/FIRE.md); `explode` lights what is round it.
+- **Land**: photographed trees (`art/trees-2.webp`), outcrops as shapes (`src/crags.js`; `CLEAR` keeps them off targets).
+- **The hall** stands open to the evening (`src/hangar-room*.js`, grade `hall`, no `meter`).
+- **The start**: scripts have addresses that say what is in them (`node tools/preload.mjs` writes them, last of all after a merge); `src/sky-env.js` `ready()`.
+
 ## Added in round 19 (Dec 26, the last of the night)
 
 - **Clouds** lean down the wind (`cloudAt` too); dusk, dawn, rainbow and night have families like noon; the high wisps are drawn strand by strand (`src/sky-wisps.js`). **Inside a cloud** aircraft and cockpit are lit from all sides (`CLOUD_SKIN`, `CLOUD_SEAT` in `src/jet.js`: they read `vSeatAt`, `sN` and `sMirror` of `src/cockpit-look.js`).

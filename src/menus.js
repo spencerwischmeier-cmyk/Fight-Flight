@@ -18,7 +18,7 @@ export const SKY = {
   mist: ['Morning mist', 'The sea is hidden; the hills stand out of it'], overcast: ['Overcast', 'A low grey lid. Good for hiding, bad for finding'], night: ['Night', 'Moon, stars and the lights of the town'],
   storm: ['Storm', 'Rain, gusts and lightning. Hold on to it'], rainbow: ['After the rain', 'Sun through the last of the shower'],
 };
-const PICS = new Set(['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'hard-frost', 'ironwake', 'long-arms', 'needles-eye',
+const PICS = new Set(['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong', 'hard-frost', 'ironwake', 'long-arms', 'needles-eye',
   'rival-tollgate', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven']), LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };
 // Which picture (art/pic-*.webp) stands for a mission: its own, one of the same place, or its sky.
 export const pictureOf = m => (!m ? null : `art/pic-${PICS.has(m.id) ? m.id : LIKE[m.id] ?? `sky-${SKY[m.sky] ? m.sky : 'dusk'}`}.webp`);
