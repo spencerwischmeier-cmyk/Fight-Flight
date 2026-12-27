@@ -234,7 +234,7 @@ export function installTable({ renderer, world, post }) {
     const P = points(L); if (!P.length) { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; return; }
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const l = plan.lines.find(l => l.includes(L[0])), k = l.indexOf(L[0]), look = [...l.slice(0, k + 1)].reverse().find(c => c.look)?.look, r = Math.hypot(x1 - x0, z1 - z0) / 2;
     want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 32, 28, 40);
-    seg = { near: clamp(r * 2.6, 0.72, 1.5), pts: P, age: 0 }; for (let n = 0; n < 6; n++) fit(want, P, free, seg.near); aimRing.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2); pick.r = Math.max(r + 0.05, 0.09); const c = COLOUR[L[0].side] ?? COLOUR.goal; aimRing.material.uniforms.uCol.value.set(...c); u.uCall.value.set(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 1);
+    const flies = L.some(c => c.units && !c.units.still), y0 = Math.min(...P.map(p => p.y)); seg = { near: clamp(r * 2.6, flies ? 1.3 : 0.75, 1.6), pts: P, age: 0 }; for (let n = 0; n < 6; n++) fit(want, P, free, seg.near); aimRing.position.set((x0 + x1) / 2, Math.max(0.006, y0), (z0 + z1) / 2); pick.r = !flies && r < 0.13 ? Math.max(r + 0.045, 0.085) : 0; const c = COLOUR[L[0].side] ?? COLOUR.goal; aimRing.material.uniforms.uCol.value.set(...c); u.uCall.value.set(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 1);
   }
   function release() {
     if (!pick) return; pick = null; lists().forEach(e => { e.classList.remove('on'); e.setAttribute('aria-pressed', 'false'); }); if (!plan) return; if (tour) { tour.i = -1; tour.t = 0; tour.again = true; }
@@ -290,13 +290,14 @@ export function installTable({ renderer, world, post }) {
   on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
   on('hit', (damage, why, light) => { if (game.started && log.id && !light && damage < 100) log.hit(game.flight?.pos); });
   function review(from = log, goal = null) {
-    const p = reviewOf(from, goal, 0, heightAt), key = `review ${from.id} ${from.time}`; if (!p) return false; clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
+    const p = reviewOf(from, goal, 0, heightAt), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
   // (whose flights it tells: the campaign's, both acts, and the extras'; not where the picture has had to be made small, where the flat chart is the finer of the two)
-  const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && [...MISSIONS, ...second, ...EXTRAS].some(m => m.id === log.id);
-  const goalOf = id => { const m = [...MISSIONS, ...second, ...EXTRAS].find(m => m.id === id); return m ? spotOf(m) : null; };
+  const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && !!storyOf(log.id);
+  function storyOf(id) { return [...MISSIONS, ...second, ...EXTRAS].find(m => m.id === id) ?? null; }
+  const goalOf = id => { const m = storyOf(id); return m ? spotOf(m) : null; };
   let on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
