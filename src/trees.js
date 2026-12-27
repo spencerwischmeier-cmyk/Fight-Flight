@@ -189,7 +189,7 @@ void main() {
   }
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
-  if (grove) { vec2 on1 = normalize(in1.xz + 1e-5) * deep * (position.y - 0.5); wp = foot + right * (position.x * wide + sway) + vec3(on1.x, ground(p + on1).r - g.r + position.y * tall, on1.y); }
+  if (grove) { vec2 on1 = normalize(in1.xz + 1e-5) * deep * (position.y - 0.5); float to1 = ground(p + on1).r - g.r; if (position.y > 0.5 && to1 < 0.0) { float down1 = min(1.0, -1.6 * to1 / tall); on1 *= 1.0 - 0.8 * down1; to1 *= 1.0 - down1; } wp = foot + right * (position.x * wide + sway) + vec3(on1.x, to1 + position.y * tall, on1.y); }      // (where the hill falls away behind it one sees its first row at its full height: laid down the slope it was a caterpillar)
   if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top);
