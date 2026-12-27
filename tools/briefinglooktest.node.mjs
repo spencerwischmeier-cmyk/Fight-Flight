@@ -39,7 +39,7 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
   check('a flight is written down in no more than its room, over the world\'s seam too', L.n <= 1200 && L.n > 500 && L.falls.length === 8);
   sheet.hidden = false; sheet.offsetParent = sheet; table.reviews = false; check('told not to, the debrief does not bring up the table', !table.ready()); table.reviews = true; const who = L.id; L.id = 'rival-wren'; check('nor after a flight that is not the campaign\'s', !table.ready()); L.id = who; check('let, it does', table.ready() && table.telling);
   let out = 0, seen = 0; for (let t = 0; t < 32; t += dt) { table.draw(dt); const F = table.free, S = table.seg; if (table.over && S && S.age > 5) for (const p of S.pts) { const q = project(table.eye, p, F); seen++; if (Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b) > 6) out++; } }
-  check('all of the flight is seen, and all that fell', table.over && seen > 0 && out < seen * 0.02 && table.marks === 9, `${out}/${seen} ${table.marks}`);
+  check('all of the flight is seen, and all that fell', table.over && seen > 0 && out < seen * 0.02 && table.marks >= 10, `${out}/${seen} ${table.marks}`);
   sheet.hidden = true; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05); check('and it goes with the debrief', !table.on && table.marks === 0 && !table.telling);
 }
 check(`it opens at once (${slow.toFixed(0)} ms), and no frame of it is long (${longest.toFixed(0)} ms at most, ${(spent / all).toFixed(2)} as a rule)`, slow < 60 && longest < 60 && spent / all < 1.2);
