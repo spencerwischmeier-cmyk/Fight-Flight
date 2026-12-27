@@ -954,7 +954,9 @@ export class Combat {
       const off = _a.length(), along = _a.dot(P.fwd);
       if (off < 170 && f.away) { f.away = false; this.emit('friend:back', f); }          // (back on the wing after a fight or a break: said once)
       // in its place, or near it: it flies as the player flies (see _form), through the hardest turn it can follow
-      if (!P.dead && (off < FORM.near || (f.formed && off < FORM.far))) { f.formed = true; this._form(f, _c, dt); this._wear(f); return; }
+      // (not through a snap turn: he does not swing broadside with the player, he flies on, comes round after him and falls in again)
+      const thrown = this.flight?.snap > 0.02 || this.flight?.aoa > 0.5;
+      if (!P.dead && !thrown && (off < FORM.near || (f.formed && off < FORM.far))) { f.formed = true; this._form(f, _c, dt); this._wear(f); return; }
       f.formed = false;
       if (off > 1200) {          // (a long way back, it comes on at full burner, as far out to its side as it was sent)
         goal.copy(_c).addScaledVector(P.vel, Math.min(off / 400, 3)); want = clamp(P.speed + 60 + off * 0.1, 300, 600);

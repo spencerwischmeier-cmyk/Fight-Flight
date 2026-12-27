@@ -126,6 +126,11 @@ function fight(level = 'normal', enabled = false) {
   const E = fight('easy', true); E.combat.waveTimer = 99; E.step(0.05); const a = E.place('fighter', 0, 0, 2500); E.place('fighter', 1500, 0, 3500); E.combat._hitEnemy(a, 999); check('...none on Easy, nor in a mission', E.count('enemy:last') === 0);
 }
 {
+  // a wingman through the player's snap turn: he does not swing broadside with him
+  const G = fight(), g = G.combat; G.step(0.05); const [m] = g.spawnFriends(1, { quiet: true, bearing: 90, distance: 200 }); G.step(5, { ...still, brake: 0 }); G.flight.speed = 195; G.step(0.5, { ...still, brake: 1 });
+  const wasFwd = new THREE.Vector3(0, 0, -1).applyQuaternion(m.quat), nowFwd = new THREE.Vector3(); let spinMost = 0; const watchHim = () => { nowFwd.set(0, 0, -1).applyQuaternion(m.quat); spinMost = Math.max(spinMost, nowFwd.angleTo(wasFwd) * 60 / DEG); wasFwd.copy(nowFwd); };
+  const formed = m.formed; G.step(1.1, { ...still, x: 1, ...both }, watchHim); G.step(14, { ...still, boost: 0.3 }, watchHim);
+  check('the wingman flies on through the player\'s snap turn, and is back in his place after it', formed && G.flight.snaps === 1 && spinMost < 95 && m.formed, `${spinMost.toFixed(0)} degrees a second at most, ${m.pos.distanceTo(G.flight.pos).toFixed(0)} m off at the end`);
   // the wingman's roll
   const F = fight(), c = F.combat; F.step(0.05); const [w] = c.spawnFriends(1, { quiet: true, bearing: 90, distance: 400 }); F.step(6); const e = F.place('fighter', 0, 0, 2500); e.k = { ...e.k, evade: false }; F.step(0.5);
   c._hitEnemy(e, 999); let turned = 0, near = 1e9, up = 1, most = 0; const right = new THREE.Vector3(), was = new THREE.Vector3(1, 0, 0).applyQuaternion(w.quat), rel = new THREE.Vector3();
