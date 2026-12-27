@@ -271,9 +271,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
   const tabs = $('br-tabs'), sheet = $('mission-brief');
+  // (each briefing opens on what is to be done: Intel, left open on the one before, hid the next one's objectives. Back from the aircraft it is as he left it)
+  const half = b => { if (!b) return; sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); };
   // (the table is asked at once, so that the plain page is not seen for a moment before it; with no table the mission's picture stands behind the words)
-  if (sheet && live && typeof MutationObserver === 'function') new MutationObserver(() => { const m = sheet.hidden ? null : M()?.briefed; if (!m) return; try { game.table?.ready(); } catch { /* the next frame asks it again */ } if (!document.body.classList.contains('holo')) $('mission').style.setProperty('--pic', `url(${pictureOf(m)})`); }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
-  tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
+  if (sheet && live && typeof MutationObserver === 'function') new MutationObserver(() => { const m = sheet.hidden ? null : M()?.briefed; if (!m) return; half(tabs?.children[0]); try { game.table?.ready(); } catch { /* the next frame asks it again */ } if (!document.body.classList.contains('holo')) $('mission').style.setProperty('--pic', `url(${pictureOf(m)})`); }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+  tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); half(b); });
 
   // from a briefing: "Select aircraft"
   const next = $('br-next');
