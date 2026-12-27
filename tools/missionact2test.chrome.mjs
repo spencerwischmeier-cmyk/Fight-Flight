@@ -2,13 +2,14 @@
 // picture can show (a flight leaving a tender, the Morrow hit, the raft and its dye, Drover coming down, sitting, and off again), and the
 // debrief. The page's frames are in the test's hands (as tools/missionfrosttest.chrome.mjs does it): the game is stepped as fast as the machine
 // can, and only what is looked at is drawn. Pictures: shots/a2-*.jpg, and all of them on one sheet, shots/a2.jpg.
-// usage: timeout 440 node tools/missionact2test.chrome.mjs [width 640] [height 300] [few | moments]      (moments: round 21's: the courier's turn back, the raid, the last battle, Drover on fire)
+// usage: timeout 440 node tools/missionact2test.chrome.mjs [width 640] [height 300] [few | moments | shots]      (moments: round 21's: the courier's turn back, the raid, the last battle, Drover on fire; shots: round 22's, the list in tools/missionshots.mjs, FROM=44 to begin at a picture)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
+import { SHOTS, LOOKS } from './missionshots.mjs';
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now(), W = +(process.argv[2] ?? 640), H = +(process.argv[3] ?? 300), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -53,10 +54,25 @@ try {
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a2-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
   const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; window.__t.pilot(false); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : id === 'lights-out' || id === 'midnight-hold' ? 'night' : id === 'evensong' ? (phase > 0 ? 'dawn' : 'night') : phase > 1 ? 'dusk' : 'mist');
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites: [], awake: [], chased: 0, job } } }); }, id, phase, job, tally);
+  const start = (id, phase, job = null, tally = {}, sites = []) => page.evaluate((id, phase, job, tally, sites, sky) => { const G = window.__game; window.__t.pilot(false); window.__t.cam(null); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(sky);
+    G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, LOOKS[id]);
   const safe = () => page.evaluate(() => { window.__game.combat.player.invuln = 999; });
 
   await page.evaluate(() => import('./src/behind.js').then(m => m.wantBehind('act2')));          // (what a briefing asks for: here there is none)
   const ALL = !process.argv.includes('few');          // (`few`: only the pictures that say most, in half the time)
+  if (process.argv.includes('shots')) {
+    const all = SHOTS.map(x => ({ ...x })), from = process.env.FROM ? all.findLastIndex((x, i) => x.begin && i <= all.findIndex(y => y.pic?.startsWith(process.env.FROM))) : 0;
+    let lost = false;          // (a mission whose moment does not come is left for the next one: seven minutes are all there are)
+    for (const x of all.slice(from)) {
+      if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await safe(); continue; } if (lost && !x.size) continue;
+      try {
+        if (x.until) { const ok = await until(x.until[0], x.until[1]) > 0; check(x.until[2], ok); await safe(); if (!ok) lost = true; }
+        else if (x.js) await page.evaluate(new Function(`const G = window.__game, J = G.missions.job, C = G.combat; ${x.js}`)); else if (x.pass) await pass(x.pass); else if ('pilot' in x) await page.evaluate(on => window.__t.pilot(on ? null : false), x.pilot);
+        else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      } catch (e) { check('a step', false, `${JSON.stringify(x).slice(0, 120)}: ${String(e).slice(0, 200)}`); lost = true; }
+    }
+    throw new Error('done');
+  }
   if (process.argv.includes('moments')) {
     const js = f => page.evaluate(new Function(`const G = window.__game, J = G.missions.job, C = G.combat; ${f}`)), pilot = () => page.evaluate(() => window.__t.pilot(null)), round = (o, a, u, s, fov = 36) => `(() => { const p = ${o}.pos, f = ${o}.fwd, h = Math.hypot(f.x, f.z) || 1, x = f.x / h, z = f.z / h; return [[p.x + x * ${a} - z * ${s}, Math.max(p.y + ${u}, 4), p.z + z * ${a} + x * ${s}], [p.x, p.y, p.z], ${fov}]; })()`;
     // the courier turns back: its light coming at him, low over the water; then from beside it

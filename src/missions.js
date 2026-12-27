@@ -373,7 +373,7 @@ function onThrough(e) {
   if (boat?.owns(e)) { boat.arrived(); leaked(); return; }          // (one of the submarine's, or what stands in for it)
   const i = bombers.indexOf(e);
   if (i < 0) return;
-  bombers.splice(i, 1);
+  bombers.splice(i, 1); job?.through?.(e);
   leaked();
 }
 function leaked() {
@@ -448,7 +448,7 @@ function mark() {
     marks.length = 1;
     return other;
   }
-  if (job) return job.mark(marks, markPool, run?.phase ?? 0);
+  if (job && !job.plain) return job.mark(marks, markPool, run?.phase ?? 0);
   if (boat) {      // the submarine: where she is, or where her bubbles are; then home
     const ph3 = run.mission.phases[Math.max(0, run.phase)], k = markPool[0], was = k.name + marks.length;
     if (ph3.to) { k.x = goal.x + ph3.to.x; k.y = 60; k.z = goal.z + ph3.to.z; k.name = ph3.to.name; }
@@ -510,6 +510,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
+  convoy: () => drove, rival: () => rival, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain) => game.sound?.play?.('bigBoom', { pos, gain, ref: 1800 }),
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)
@@ -948,6 +949,7 @@ function onTick(dt) {
   if (lap) return courseTick(dt);
   if (!run) return;
   if (run.over) {                       // the moment after the end: then back to the title scene and the debrief
+    job?.after?.(dt, run);              // (the last bombs are still falling)
     if (!homing && (moment -= dt) <= 0 && !offerLanding()) game.end();
     return;
   }
@@ -1011,6 +1013,7 @@ function onKill(left, how, e) {
     if (run && !run.over && mark()) tell();
     return;
   }
+  if (job?.mine?.(e)) { job.kill(e, how); return; }
   boat?.kill(e); job?.kill?.(e, how);
   if (duo.list.includes(e)) { duo.down++; duo.left--; }
   // (a cargo ship already counted through stays afloat at its berth with a real fight: it counts once, so sinking
@@ -1085,7 +1088,7 @@ function finish(r, t) {
   // what the hangar has just paid for it, if the hangar is there: what the purse has grown by (the last single payment may be a medal's)
   const paid = game.progress?.credits - had;
   result.pay = !t.won ? 0 : Number.isFinite(paid) ? Math.max(0, paid) : game.progress?.lastPay?.n ?? 0;
-  if (day?.first && game.progress?.earn) { const n = payFor(day.rec.streak); game.progress.earn(n, 'daily'); result.day.bonus = n; result.pay += n; }       // (and the day's own, once a day: more for each day running)
+  if (day?.first && game.progress?.earn) { const n = payFor(day.rec.streak, m.daily?.twist); game.progress.earn(n, 'daily'); result.day.bonus = n; result.pay += n; }       // (and the day's own, once a day: more for each day running)
   if (m.rival && result.fresh?.cleared && game.progress?.earn) { game.progress.earn(m.rival.prize, 'rival'); result.pay += m.rival.prize; }       // (beaten for the first time)
   if (t.won) prizePaint(m.id);
   // what the win has put in the hangar (an aircraft or a paint that is earned, not bought: whoever hands it out), for the debrief
@@ -1328,7 +1331,7 @@ function showBrief(id, again = false) {
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
   if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect), week(m.daily.key));
-  ui.brExpect.textContent = d ? `The same sortie for everybody today, and a new one at midnight. ${d.won ? `Best today: ${d.rank}, ${num(d.best)} points.` : `The first win today pays ${num(payFor(running + 1))} credits.`}${running ? ` ${running} ${running === 1 ? 'day' : 'days'} running.` : ''}` : m.expect;
+  ui.brExpect.textContent = d ? `The same sortie for everybody today, and a new one at midnight. ${d.won ? `Best today: ${d.rank}, ${num(d.best)} points.` : `The first win today pays ${num(payFor(running + 1, m.daily.twist))} credits.`}${running ? ` ${running} ${running === 1 ? 'day' : 'days'} running.` : ''}` : m.expect;
   // the limits are the difficulty level's: more room on Easy, less on Hard
   const lim = limits(m, levelNow());
   const times = lim.lives === 1 ? 'once' : lim.lives === 2 ? 'twice' : `${lim.lives} times`;
@@ -1357,7 +1360,7 @@ function showBrief(id, again = false) {
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead(), true); if (S?.ahead) game.ahead.want('station', () => S.ahead(), true); }
-  if ((m.rescue || m.raid) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
+  if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)

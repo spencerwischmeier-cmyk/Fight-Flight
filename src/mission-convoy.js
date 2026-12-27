@@ -53,7 +53,7 @@ export class Convoy {
       f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.7, bank: 0.55 };
       f.pilot = pilot; f.number = i; f.name = NAMES[i]; f.tag = f.tagHit = null; f.after = 'none';
       f.maxHp = most; f.hp = was ? Math.max(was.hp[i], most * 0.6) : most;       // (from a checkpoint: patched up a little, so it is not lost to the first hit)
-      f.turn = 0.09; f.flareT = 0;
+      f.turn = 0.09; f.flareT = 0; f.lagging = f.sinking = 0;
       L.place(i, 0, this._at);
       f.pos.set(P.x + wrap(this._at.x - P.x), this._at.y, P.z + wrap(this._at.z - P.z));
       f.fwd.set(L.ux, 0, L.uz); f.speed = L.speed; f.vel.copy(f.fwd).multiplyScalar(L.speed); f.bank = 0;
@@ -70,9 +70,10 @@ export class Convoy {
   _fly(f, dt) {
     const c = this.combat, P = c.player, g = this._at, L = this.line;
     f.dist = f.pos.distanceTo(P.pos); f.state = 'transit'; f.low = 400;
-    L.place(f.number, 0, g);
+    const late = f.lagging ?? 0;          // (one that has lost an engine: so far behind its place, and so far under it. src/mission-moments.js)
+    L.place(f.number, -late, g);
     const lag = wrap(g.x - f.pos.x) * L.ux + wrap(g.z - f.pos.z) * L.uz;        // how far behind its place it is
-    L.place(f.number, LOOK, g);
+    L.place(f.number, LOOK - late, g); g.y -= f.sinking ?? 0;
     this._goal ??= f.pos.clone();
     this._goal.set(f.pos.x + wrap(g.x - f.pos.x), g.y, f.pos.z + wrap(g.z - f.pos.z));
     // flares when a missile is close behind: they work on it as a fighter's do
@@ -96,14 +97,14 @@ export class Convoy {
       if (e.hp < h.hp || (c.target === e && c.lock > 0.5)) { h.hp = e.hp; h.roused = ROUSED; h.free = 0; if (e.prey) { e.prey = null; e.preyT = 0; } }
       if ((h.roused -= dt) > 0) continue;
       let best = null, bd = Infinity;
-      for (const f of this.ships) if (f?.alive && f.pilot) { const d = f.pos.distanceToSquared(e.pos); if (d < bd) { bd = d; best = f; } }
+      if (h.f?.alive && h.f.pilot) best = h.f; else for (const f of this.ships) if (f?.alive && f.pilot) { const d = f.pos.distanceToSquared(e.pos); if (d < bd) { bd = d; best = f; } }
       if (best) { e.prey = best; e.preyT = 1; }
       // (one that nobody has troubled for a while settles down to it and fires twice as often: an escort is never won
       // by leaving the transports to their luck)
       if ((h.free += dt) > BOLD) e.cooldown -= dt;
     }
   }
-  hunt(e) { this.hunters.push({ e, hp: e.hp, roused: 0, free: 0 }); }
+  hunt(e, f = null) { this.hunters.push({ e, f, hp: e.hp, roused: 0, free: 0 }); }          // (f: after this one, and nobody else while he flies)
 
   // How it stands, for a checkpoint.
   keep() { return { along: this.line.along, hp: this.ships.map(f => (f?.alive && f.pilot ? Math.max(1, f.hp) : 0)) }; }

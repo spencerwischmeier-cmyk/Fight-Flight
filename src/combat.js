@@ -1677,7 +1677,7 @@ export class Combat {
     // (the chosen target before any other, then the one nearest the nose. Until round 20 it was whoever stood first in the list)
     let aim = null, best = -1;
     for (const e of this.enemies) {
-      if (!e.alive || e.dist > GUN.range) continue;
+      if (!e.alive || e.dist > GUN.range || e.truce) continue;          // (truce: one who has come with his guns cold, src/mission-moments.js: the gun does not go off at him by itself)
       const tof = e.dist / GUN.speed;
       _a.subVectors(e.pos, P.pos).addScaledVector(e.vel, tof).addScaledVector(P.vel, -tof).normalize();
       const c = _a.dot(P.fwd); if (c > Math.cos(GUN.cone) && c + (e === this.target ? 1 : 0) > best) { best = c + (e === this.target ? 1 : 0); aim = _d.copy(_a); }

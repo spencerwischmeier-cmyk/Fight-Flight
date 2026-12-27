@@ -19,17 +19,17 @@
 export const RIVALS = [
   {
     id: 'rival-magpie', name: 'Magpie', aircraft: 'cj3', trick: 'over', last: 'curtain', skill: 0.35, tough: 3, turn: 0.9, prize: 300,
-    place: 'Lantern Atoll', sky: 'noon', at: { x: -8600, y: 2300, z: 4200 }, distance: 7500, height: 2500, par: 150, best: [4600, 3750, 5700],
+    place: 'Lantern Atoll', sky: 'noon', at: { x: -8600, y: 2300, z: 4200 }, distance: 7500, height: 2500, par: 150, best: [4400, 3580, 5450],
     who: ['Steals a scrap of every jet he beats and rivets it to his own.', 'He has written to say that he is missing an 07.'],
-    trait: 'Followed closely, he goes up and over the top to come down behind you. Ease off and wait for him under the loop.',
+    trait: 'Followed, he goes up and over: wait for him under the loop. Hurt, he sends out a tin double. The one that smokes is him.',
     badge: { back: '#1d2127', ink: '#e9ebea', d: 'M9 30c6-12 15-17 25-14l6-4-3 6c1 8-5 14-13 14l-7 7-1-6c-3 0-5-1-7-3z', eye: [32.5, 19.5], extra: 'M12 36l-6 5M16 37l-4 6', dot: '#1f6f9c' },
     words: { in: 'Zero seven. I have a gap beside the canopy, and that number would fit it nicely.', hit: 'One more for the collection! Do get up again. I like a matching pair.', half: 'You scratched the paint! Have you any idea how long that takes?', last: 'All right. All right! Keep your number.', down: 'Take mine, then. Magpie, getting out.' },
   },
   {
     id: 'rival-tollgate', name: 'Tollgate', aircraft: 'aj8', trick: 'cut', last: 'headon', skill: 0.45, tough: 4.6, turn: 0.82, prize: 450,
-    place: 'Kiln Head', sky: 'dusk', at: { x: 8200, y: 1500, z: 3600 }, distance: 6800, height: 1500, par: 190, best: [5000, 4080, 6230],
+    place: 'Kiln Head', sky: 'dusk', at: { x: 8200, y: 1500, z: 3600 }, distance: 6800, height: 1500, par: 190, best: [4750, 3870, 5900],
     who: ['Old, slow, and armoured like a bank. He has held the strait at Kiln Head for nine years.', 'Everyone who flies through it pays him, one way or another.'],
-    trait: 'He chops his engine and lets you slide past. Stay back and use the brake; he takes a great many hits.',
+    trait: 'He leads you over his gatehouse and its guns: go round, or sink it. A gun in his tail, too: do not sit right behind him.',
     badge: { back: '#4b5a4c', ink: '#d3a32b', d: 'M8 37V20h5v17zM35 37V20h5v17zM13 23h22v4H13z', extra: 'M10 14h28', dot: '#d3a32b', eye: null },
     words: { in: 'This strait has a toll, young one. Nobody has flown it free in nine years.', hit: 'Paid in full. Next, please.', half: 'Hm. That one came through the plate.', last: 'She was going to retire this spring, you know. So was I.', down: 'Go on through, then. The gate is open.' },
   },

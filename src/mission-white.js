@@ -48,7 +48,7 @@ export const WHITEWATER = {
       objective: { type: 'job' },
       at: { x: SUN[0] * 1500, y: 700, z: SUN[1] * 1500, toward: { x: SUN[0] * 9000, z: SUN[1] * 9000 } },
       start: { toast: 'This one is after you', say: 'm15Last' },
-      done: { toast: 'All four are gone', say: 'm15Done' }, rest: 5,
+      done: { toast: 'All four are gone', say: 'm15Done', wait: 1.2, ttl: 16 }, rest: 5,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',

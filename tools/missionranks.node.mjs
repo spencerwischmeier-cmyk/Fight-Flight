@@ -46,7 +46,7 @@ Object.assign(game, {
   flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false,
   store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
   toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
-  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', ...(combat.spawnHelis ? ['heli', 'lifter'] : [])] },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', ...(combat.spawnHelis ? ['heli', 'lifter'] : []), ...(combat.spawnSkimmer ? ['skimmer'] : [])] },
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); },
   end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });
@@ -200,6 +200,10 @@ function pilot() {
   if (M.job?.state === 'in' && M.job.hunters?.list.length && !process.env.LEAVE) { const e = near(M.job.hunters.list.map(h => h.e)); if (e && !M.job.hunters.list.some(h => h.e === c.target)) pick(e, true); }          // (whoever is behind Drover in the hold; LEAVE=1: he is left to it)
   if (M.cargo.length && c.alive === 0 && c.target?.kind !== 'cargo') pick(near(M.cargo), true);
   if (M.targets.length && c.alive === 0 && (!c.target?.site || !c.target.alive)) pick(M.targets.find(e => e.alive && e.kind === 'radar') ?? near(M.targets), true);
+  const J = M.job, S = process.env.LEAVE ? '' : J?.state;          // (the moments of src/mission-moments.js: he holds his fire for a salute, burns the big missile, keeps off the ammunition ship once it burns)
+  if ((S === 'come' || S === 'beside') && J.e) { inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false; c.target = null; inp.x = clamp(-f.bank * 0.01, -0.3, 0.3); inp.y = clamp(-f.forward.y * 3, -1, 1); return; }
+  if (J?.e?.alive && (S === 'up' && J.left < 50 || S === 'flown')) pick(J.e, true);
+  if (S === 'burns') { const a = toward({ x: 2 * f.pos.x - J.place.x, y: f.pos.y + 900, z: 2 * f.pos.z - J.place.z }); void a; inp.boost = 1; inp.brake = 0; inp.gun = false; return; }
   const t = c.target;
   inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false;
   if (t) {
@@ -207,10 +211,16 @@ function pilot() {
     const a = toward(c.weapon === 'special' && !t.site ? w.copy(t.pos).addScaledVector(t.vel, Math.min(1, t.pos.distanceTo(f.pos) / 1050)) : t.pos), d = a.d;
     if (d > 2600 && Math.abs(a.ex) < 0.5) inp.boost = 1;
     if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1;
-    if (!t.site) away = false; else if (d < (c.weapon === 'special' ? 520 : 1300)) away = true; else if (d > 3500) away = false;
-    if (t.site && away) { const w = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = clamp(w * 3, -1, 1); inp.y = clamp((1400 - f.pos.y) / 600 - f.forward.y * 3, -1, 1); inp.boost = 1; inp.brake = 0; }
+    const low = t.site || (S === 'up' && t === J.e); if (!low) away = false; else if (d < (c.weapon === 'special' ? 520 : 1300)) away = true; else if (d > 3500) away = false;
+    if (low && away) { const w = Math.atan2(-v.dot(f.right), -v.dot(f.forward)); inp.x = clamp(w * 3, -1, 1); inp.y = clamp((1400 - f.pos.y) / 600 - f.forward.y * 3, -1, 1); inp.boost = 1; inp.brake = 0; }
     if (c.weapon === 'special') { const on = Math.hypot(a.ex, a.ey) < 0.06; inp.gun = on && d < 950; if (on && d < 1250 && c.now >= c.sp.ready && c.rounds[c.special.id] > 0) fire(); }       // (a day of gun and rockets only)
     else if (c.locked) fire();
+  }
+  if (t?.kind === 'skimmer') {          // (as the pilot of White Water: low enough to lock it, from ahead if he can, past it and round again)
+    const dx = t.pos.x - f.pos.x, dz = t.pos.z - f.pos.z, d = Math.hypot(dx, dz), T = Math.min(7, d / 700), astern = dx * t.fwd.x + dz * t.fwd.z > 0.7 * d, a = toward({ x: t.pos.x + (d > 1500 ? t.vel.x * T : 0), y: Math.max(t.pos.y, Math.min(380, d * (astern ? 0.2 : 0.12))), z: t.pos.z + (d > 1500 ? t.vel.z * T : 0) });
+    inp.boost = d > 2500 && Math.abs(a.ex) < 0.5 ? 1 : 0; inp.brake = d < 1200 && Math.abs(a.ex) > 0.7 ? 1 : 0; inp.gun = d < 1000 && Math.hypot(a.ex, a.ey) < 0.06; if (c.locked) fire();
+    if (f.pos.y - under([0, 700, 1400]) < 60 + Math.max(0, -f.forward.y) * f.speed * 1.6 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
+    flares(); return;
   }
   if (f.pos.y - under([0, 700, 1400]) < 500 && f.forward.y < 0.1) { inp.y = f.up.y > 0 ? 1 : -1; inp.x = 0; }
   flares();

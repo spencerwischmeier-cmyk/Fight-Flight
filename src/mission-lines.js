@@ -26,6 +26,8 @@ export const LINES = {
   // ---- Mission 1, Last Light
   m1Brief1: { who: 'awacs', text: 'Ember One, Sundial. Raiders are crossing Sable Reach under the last of the light.' },
   m1Brief2: { who: 'awacs', text: 'Two scout drones lead. Four raiders follow in pairs, then their leader with an escort. Take them in that order.' },
+  w1Home: { who: 'wing', text: 'Two and Three are out of fuel, Ember One. It is all yours. Pretty evening for it.' },
+  a2Field: { who: 'awacs', text: 'Harrow is firing, Ember One. They can see them from the runway. It should not have to come to that.' },
   m1Second: { who: 'awacs', text: 'Second pair, coming in from your right.' },
 
   // ---- Mission 2, Harrow Watch
@@ -42,6 +44,10 @@ export const LINES = {
   m3Brief2: { who: 'awacs', text: 'They are small and weak, but there are a lot of them. Twenty-four kills in seven minutes. Their ace comes in with the last group.' },
   m3Start: { who: 'awacs', text: 'Twenty-four kills, seven minutes. Do not chase one for long.' },
   m3More: { who: 'awacs', text: 'More of them, with fighters mixed in. Keep counting.' },
+  rvMagpieTwo: { who: 'magpie', text: 'One for sorrow, two for joy! Which of us is it, Ember One?' },
+  rvMagpieTin: { who: 'magpie', text: 'Ha! That one was mostly tin. I had a lamp in it and everything.' },
+  rvTollgateGate: { who: 'tollgate', text: 'Come along, then. Mind the gate. It bites.' },
+  rvTollgateSunk: { who: 'tollgate', text: 'My gatehouse. There was a kettle on in there.' },
   a3Twelve: { who: 'awacs', text: 'Twelve left, Ember One. Somebody is coming to see what you have done with the others.' },
   a3Blind: { who: 'awacs', text: 'He was flying them, Ember One. All of them. They do not know where they are. Quickly, now.' },
   m3Ace: { who: 'awacs', text: 'Their ace is leading the last group in. Watch your tail.' },
@@ -51,6 +57,9 @@ export const LINES = {
   m4Brief2: { who: 'awacs', text: 'Sink the cargo ships before they reach the island. The warships throw flak and missiles, so never fly straight at one.' },
   m4Brief3: { who: 'awacs', text: 'Cinder rockets are the weapon for ships. One full burst from close in sinks a cargo ship.' },
   m4Rockets: { who: 'awacs', text: 'Rockets sink ships fastest. Missiles will do it too, four to a cargo ship.' },
+  a4Powder: { who: 'awacs', text: 'The middle one rides low, and the others keep their distance. That is ammunition. Do not be near it when it goes.' },
+  a4Clear: { who: 'awacs', text: 'It is going! Get clear, get clear!' },
+  a4Boom: { who: 'awacs', text: 'I felt that through the floor. I am four hundred kilometres away.' },
   m4Second: { who: 'awacs', text: 'Second convoy, further round the island, with fighters above it.' },
   m4Leak: { who: 'awacs', text: 'A cargo ship has reached the island.' },
   m4Last: { who: 'awacs', text: 'One more ship through and we have lost this one. Sink them.' },
@@ -71,6 +80,11 @@ export const LINES = {
   m6Brief2: { who: 'awacs', text: 'Go in at first light. Knock out the radar on the summit first, then destroy everything else.' },
   m6Radar: { who: 'awacs', text: 'The radar is down. Their missile sites are slower without it.' },
   m6Fuel: { who: 'awacs', text: 'Hit the fuel tanks. They will take the gun beside them too.' },
+  a6Rail: { who: 'awacs', text: 'Ember One, something is standing up on the south slope, and it is no tent pole. Burn it before it goes.' },
+  a6Burnt: { who: 'awacs', text: 'I saw that from here. So did everybody, I should think.' },
+  a6Away: { who: 'awacs', text: 'It is up! Low over the sea, for Harrow. Catch it if you can.' },
+  a6Caught: { who: 'awacs', text: 'That was Harrow saying thank you. They were under the tables.' },
+  a6Gone: { who: 'awacs', text: 'Harrow got it, at the third try. Leave it to them, and finish your own.' },
   m6Win: { who: 'awacs', text: 'Every target is burning. Stonewake is out of the fight.' },
 
   // ---- Mission 7, Long Shadows (written in round 4: waiting for a recording)
@@ -79,6 +93,10 @@ export const LINES = {
   m7Half: { who: 'awacs', text: 'Three aces down. You are re-armed. Their leader is next.' },
   m7Win: { who: 'awacs', text: 'Thorn flight is finished. It is over, Ember One. Come home.' },
   e7Leader: { who: 'enemy', text: 'Ember One. I have waited a long time for this.' },
+  a7Cold: { who: 'awacs', text: 'That is their leader, on his own, and his guns are cold. I think he wants to look at you. Let him.' },
+  a7Two: { who: 'awacs', text: 'And there are the other two, behind you. He did not come alone after all.' },
+  e7Bow: { who: 'enemy', text: 'Good hands. Now, then. Shall we?' },
+  e7Shot: { who: 'enemy', text: 'No manners, then. As you like.' },
   // ---- friends that are seen (written in round 6: waiting for a recording)
   m5Sight: { who: 'awacs', text: 'Relief flight is in sight, Ember One. Hold on a little longer.' },
   m7Alone: { who: 'awacs', text: 'Your wingmen are out of missiles and heading home. The rest are yours, Ember One.' },
@@ -93,6 +111,9 @@ export const LINES = {
   m8Win: { who: 'awacs', text: 'The transports are over Harrow. Every crew aboard owes you one, Ember One.' },
 
   d8Hello: { who: 'drover', text: 'Ember One, Drover One. Three of us, loaded to the doors and not a gun between us. Good to see you.' },
+  d8Engine: { who: 'drover', text: 'Two has lost an engine. He is dropping back, and I cannot wait for him. Ember One, he is yours.' },
+  d8Load: { who: 'drover', text: 'There goes his load. Harrow, those were your tractors. We are sorry about the tractors.' },
+  d8Back: { who: 'drover', text: 'Two is back in the line, and lighter for it. Thank you, Ember One. He says so too.' },
   d8Third: { who: 'drover', text: 'That is a third of the way. Keep them off us, Ember One.' },
   d8Fire: { who: 'drover', text: 'They are shooting at us, Ember One. We could use you over here.' },
   d8Hit: { who: 'drover', text: 'We are hit. Still flying, but I would not like another.' },
@@ -108,6 +129,8 @@ export const LINES = {
   m9Start: { who: 'awacs', text: 'You are off their screens. Keep it that way.' },
   m9Beam: { who: 'awacs', text: 'You are in a radar beam. Get clear before they are sure of you.' },
   m9High: { who: 'awacs', text: 'You are too high, Ember One. Get down.' },
+  d9Lamp: { who: 'drover', text: 'That lamp on the water is my second pilot, Ember One. He drew the short straw. Fly right over him and you are through.' },
+  d9Over: { who: 'drover', text: 'He says thank you for the spray. He says other things as well.' },
   m9Gap: { who: 'awacs', text: 'Two radar platforms ahead, one on each side. Fly between them.' },
   m9Cove: { who: 'awacs', text: 'Kiln Head is in front of you. The fuel is in the cove on the south side.' },
   e9Where: { who: 'enemy', text: 'Something just went by, low on the water. Did anyone see it?' },

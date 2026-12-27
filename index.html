@@ -647,6 +647,8 @@ body.sp-on #missile.on[data-sp]{background:rgba(255,180,94,.34);border-color:var
 #mission-banner{position:fixed;left:0;right:0;top:36%;padding:0 var(--gr) 0 var(--gl);text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.75);animation:m-banner .5s ease-out}
 #mission-banner b{display:block;font-family:var(--display);font-weight:300;font-size:clamp(32px,11vmin,60px);line-height:1;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:var(--amber);text-wrap:balance}
 #mission-banner.lost b{color:var(--red)}
+/* on its side it stands over the gunsight and not across it: clear of the radio's words at the left, and of what is said where somebody went down */
+@media (orientation:landscape) and (max-height:500px){#mission-banner:not(.intro){top:calc(var(--gt) + 76px)}#mission-banner:not(.intro) b{font-size:clamp(26px,9.6vmin,48px);letter-spacing:.14em;text-indent:.14em}#mission-banner:not(.intro) span{margin-top:5px}}
 #mission-banner span{display:block;margin-top:8px;font-size:11px;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase}
 @keyframes m-banner{0%{opacity:0;transform:scale(1.08)}100%{opacity:1;transform:none}}
 /* a proving flight's opening words: smaller, and high on the screen, clear of the first ring ahead and of the jet below it */

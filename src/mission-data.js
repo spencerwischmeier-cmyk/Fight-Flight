@@ -222,7 +222,7 @@ export const MISSIONS = [
     brief: ['m4Brief1', 'm4Brief2', 'm4Brief3'],
     expect: 'Four cargo ships in two convoys, each led by a warship with flak, guns and missiles. Fighters fly cover. The warships are worth a lot, but only the cargo ships have to go down.',
     suits: { by: 'armour', text: 'Slow and tough does well here: the warships hit hard and rockets want a steady run in.' },
-    lives: 5, par: 300, ranks: { S: 8600, A: 6700, B: 3300, easy: { S: 7450, A: 6500, B: 4800 }, hard: { S: 8800, A: 6300, B: 3800 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
+    lives: 5, par: 300, ranks: { S: 9700, A: 7300, B: 4000, easy: { S: 7800, A: 7000, B: 5000 }, hard: { S: 9700, A: 6600, B: 3200 } },       // (round 7: 800 lower each: the friendly pair may sink one ship, which is worth nothing to the player)
     goal: { island: 'Kiln Head', reach: 3200 },
     start: { out: 15000 },
     leaks: 2,
@@ -298,7 +298,7 @@ export const MISSIONS = [
     brief: ['m6Brief1', 'm6Brief2'],
     expect: 'Eight targets on the island: a radar, three gun sites, two missile sites and two fuel tanks. Missiles lock them; rockets and the gun work from close in. Later a jammer comes with fighters: take it first, they cannot be locked near it.',
     suits: { by: 'armour', text: 'Tough and well armed does well here: there is flak all the way in.' },
-    lives: 5, par: 270, ranks: { S: 10200, A: 9000, B: 6500, easy: { S: 8200, A: 7900, B: 7300 }, hard: { S: 10400, A: 8200, B: 5500 } },       // (ground fire never stops: one more life than the air fights)
+    lives: 5, par: 270, ranks: { S: 11200, A: 9800, B: 7200, easy: { S: 8900, A: 8500, B: 7800 }, hard: { S: 11800, A: 9500, B: 6000 } },       // (ground fire never stops: one more life than the air fights)
     goal: { island: 'Stonewake', reach: 2600 },
     start: { out: 13000 },
     calls: { win: 'm6Win' },
@@ -341,7 +341,7 @@ export const MISSIONS = [
     brief: ['m7Brief1', 'm7Brief2'],
     expect: 'Three aces, one after another, then their leader with an ace on each wing and two fighters close behind: two of ours join you for that fight. An ace breaks a lock and comes at you from the side: keep turning, save your flares, and fire the moment the box turns red.',
     suits: { by: 'turn', text: 'Bring the best turning aircraft you have: every one of them is an ace.' },
-    lives: 4, par: 330, ranks: { S: 12500, A: 11600, B: 9800, easy: { S: 10300, A: 9800, B: 8500 }, hard: { S: 15500, A: 14000, B: 11500 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
+    lives: 4, par: 330, ranks: { S: 13200, A: 12000, B: 9500, easy: { S: 10700, A: 10100, B: 8500 }, hard: { S: 16200, A: 14300, B: 11700 } },       // (set for a flight whose two wingmen take their two: those are worth nothing to the player)
     calls: { win: 'm7Win' },
     phases: [
       {
@@ -361,17 +361,17 @@ export const MISSIONS = [
         goal: 'Beat their leader', plan: 'Beat their leader, his two wingmen and the last two fighters',
         objective: { type: 'destroyAll' },
         groups: [
-          { n: 1, kind: 'ace', tough: 1.6, bearing: 0, distance: 8500, hold: 8, say: 'e7Leader' },
-          { n: 1, kind: 'ace', bearing: 135, distance: 7600, hold: 6 },         // (his wingmen come round behind, one each side)
-          { n: 1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
-          { n: 2, at: 30, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
+          { n: 1, kind: 'ace', tough: 1.6, job: true, bearing: 0, distance: 8500 },          // (their leader, alone, with his guns cold: src/mission-moments.js puts him where he comes from; the numbers are for the briefing's table)
+          { n: 1, at: 23, kind: 'ace', bearing: 135, distance: 7600, hold: 6, toast: 'Two wingmen of his, from behind', say: 'a7Two' },         // (they come round behind, one each side)
+          { n: 1, at: 23.1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
+          { n: 2, at: 52, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
         ],
         // two wingmen of the player's own for the melee, in view ahead and to the right as they join. They may take
         // two of the five between them; then they are out of missiles and the rest are the player's.
-        friends: { n: 2, at: 4, bearing: 28, distance: 320, hold: 3, most: 2, toast: 'Ember Two and Three are with you', say: 'wJoin',
+        friends: { n: 2, at: 26, bearing: 28, distance: 320, hold: 3, most: 2, toast: 'Ember Two and Three are with you', say: 'wJoin',
           gone: { toast: 'Your wingmen are heading home: the rest are yours', say: 'm7Alone' } },
-        start: { toast: 'Their leader, with two wingmen', say: 'mLeader' },
-        tips: [{ at: 22, toast: 'The leader takes a lot of hits' }],
+        start: { toast: 'Their leader, alone, guns cold', say: 'a7Cold' },
+        tips: [{ at: 4, toast: 'Hold fire: let him come beside you' }, { at: 44, toast: 'The leader takes a lot of hits' }],
         done: { toast: 'Thorn flight is finished' },
       },
     ],
@@ -385,7 +385,7 @@ export const MISSIONS = [
     brief: ['m8Brief3', 'm8Brief2'],
     expect: 'Three and a half minutes. Flights from every side go for the transports until a lock or a hit turns them on you. A gunship waits low on the way: come down on it from right above.',
     suits: { by: 'speed', text: 'Fast does well here: the flights come in far apart.' },
-    lives: 4, ranks: { S: 16200, A: 14000, B: 10000, easy: { S: 13500, A: 13100, B: 10500 }, hard: { S: 19300, A: 14700, B: 12000 } },
+    lives: 4, ranks: { S: 17200, A: 14800, B: 10500, easy: { S: 14200, A: 13200, B: 11000 }, hard: { S: 19400, A: 15600, B: 12000 } },
     goal: { island: 'Harrow', reach: 2600 },
     convoy: { n: 3, aircraft: 'transport', from: { x: -32500, z: -14500 }, to: { x: -3600, z: 700 }, speed: 160, height: 1500, armour: 270, easy: 230 },
     calls: { ward: 'm8Lost', fire: 'd8Fire', hit: 'd8Hit', win: 'm8Win' },
@@ -394,12 +394,12 @@ export const MISSIONS = [
         goal: 'See them across', plan: 'A flight ahead, one right, drones behind',
         objective: { type: 'escort', to: 0.33 },
         groups: [
-          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left', say: 'e8Go' },
+          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left' },
           { n: 2, at: 24, kind: 'fighter', by: 'convoy', run: 7400, side: 90, height: 2200, hold: 6, toast: 'Two more, from the right' },
           { n: 3, at: 46, kind: 'drone', by: 'convoy', run: 6500, side: 170, height: 1500, hold: 5, toast: 'Drones coming up behind' },
         ],
         start: { toast: 'Stay with the transports', say: 'd8Hello' },
-        tips: [{ at: 14, toast: 'A lock or a hit draws them onto you' }],
+        tips: [{ at: 8, say: 'e8Go' }, { at: 14, toast: 'A lock or a hit draws them onto you' }],
         done: { toast: 'A third of the way: re-armed', say: 'd8Third' }, rest: 0,
       },
       {
@@ -410,7 +410,8 @@ export const MISSIONS = [
           { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7800, side: -100, height: 2200, hold: 7 },
           { n: 1, at: 34, kind: 'gunship', by: 'convoy', run: 7000, side: 14, toast: 'A gunship, low and ahead', say: 'm8Gunship' },          // (slow, and it waits for them on their way: get above it)
         ],
-        start: { toast: 'Two flights at once: left and right', say: 'm8Both' },
+        start: { toast: 'Two flights at once: left and right' },
+        tips: [{ at: 5.5, say: 'm8Both' }],
         done: { toast: 'Two thirds of the way: re-armed' }, rest: 0,
       },
       {
@@ -432,13 +433,13 @@ export const MISSIONS = [
 
   // The low run: nothing to fight that cannot be left asleep. Height, the edges of three beams, one strike and away.
   {
-    id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run',
+    id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run', lamp: true,          // (lamp: a boat with a lamp marks the gap, src/mission-moments.js)
     blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
     checkpoints: true,
     brief: ['m9Brief3', 'm9Brief2'],
     expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
     suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
-    lives: 4, par: 240, ranks: { S: 5850, A: 5000, B: 2500, easy: { S: 4850, A: 4300, B: 2400 }, hard: { S: 7100, A: 6500, B: 3000 } },
+    lives: 4, par: 240, ranks: { S: 6250, A: 5400, B: 2100, easy: { S: 5000, A: 4600, B: 2200 }, hard: { S: 7600, A: 6800, B: 2500 } },
     worth: { radar: 200, gun: 200, missile: 200 },       // (little for shooting up what is better left asleep: the fuel is the job)
     goal: { island: 'Kiln Head', reach: 2600 },
     start: { at: { x: 6500, y: 120, z: -28300, toward: { x: 6000, z: -15600 } } },

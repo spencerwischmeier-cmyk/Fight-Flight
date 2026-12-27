@@ -99,6 +99,7 @@ export function installSpots(game, { label }) {
       const x = p.x; let y = p.y - 26 - 16 * (1 - (1 - t) * (1 - t));
       if (hud.word && Math.abs(x - hud.w / 2) < 130 && Math.abs(y - hud.warnY) < 46) y = hud.warnY + 46;          // (never across a warning: under it)
       else if (hud.free) { if (s.lift < 42 && !hud.free(x, y - s.lift + 6, 60, 28)) s.lift += 14; y -= s.lift; }          // (nor across a mission's mark or another kill: a step higher, and there it stays)
+      if (game.missions?.run?.over && Math.abs(x - hud.w / 2) < 300 && (hud.h > hud.w ? y > hud.h * 0.3 && y < hud.h * 0.48 : y > 50 && y < 190)) continue;          // ("Mission accomplished" is being said there: the last one down does not write across it)
       g.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
       g.font = !s.ink ? '600 14px "Saira", system-ui, sans-serif' : '600 11px "Saira", system-ui, sans-serif';
       g.fillStyle = s.ink || AMBER; label(g, s.word, x, y);
