@@ -154,7 +154,7 @@ export function makeBody(keys, extra = null, belly = [2.6, 0.62]) {
 }
 // Its skin: top and bottom meet in a crease along the chine. The back end is closed, except for an opening round
 // each jet pipe (`pipes`: { xs, y, r }, r a little wider than the pipe and narrower than the nozzle's outer ring).
-export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBottom, pipes = null, capCols = 81 }) {
+export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBottom, pipes = null, capCols = 81, coated = false }) {      // (coated: its end wall wears the skin's own paint, where much of it is seen beside a flat pipe)
   const rowsTop = [], rowsBot = [];
   for (let r = 0; r <= rings; r++) {
     const z = lerp(body.noseZ, body.tailZ, Math.pow(r / rings, bias));        // more rings toward the nose, where it curves most
@@ -196,7 +196,7 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   // (round 15: round its pipes the end wall is sooty and half matt, the painter's flat patch for carbon, not the black of an intake: a black
   // crescent over each pipe looked like a hole in the aircraft. Bare burnt metal there was a bright ring in a low sun)
   const wall = () => [0.665, 0.975];
-  g.push(surface(lo, wall, [0, 0, 1]), surface(hi, wall, [0, 0, 1]));
+  g.push(surface(lo, coated ? (x, y) => uvBottom(x, z - 0.3 - 0.4 * Math.abs(y)) : wall, [0, 0, 1]), surface(hi, coated ? (x, y) => uvTop(x, z - 0.3 - 0.4 * Math.abs(y)) : wall, [0, 0, 1]));
   return g;
 }
 

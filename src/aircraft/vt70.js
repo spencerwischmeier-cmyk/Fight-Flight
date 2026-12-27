@@ -122,7 +122,7 @@ const W2 = 0.555;      // half a paddle's width: it moves between the cheeks wit
 
 // (a generator: each yield is a place to stop, so the game can build it a piece at a time while it runs)
 function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 52, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.55, ry: 0.3 } });
+  const skin = K.fuselage(BODY, { coated: true, rings: far ? 10 : 52, cols: far ? 9 : 29, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.55, ry: 0.3 } });
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   yield;
 
