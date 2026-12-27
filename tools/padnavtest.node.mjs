@@ -1,6 +1,6 @@
 // Checks how the controller's ring picks the next button (src/padnav.js), on boxes laid out like the real menus.
 // Plain Node, no browser: node tools/padnavtest.node.mjs
-import { nearest } from '../src/padnav.js';
+import { nearest, straight } from '../src/padnav.js';
 
 let fails = 0;
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
@@ -49,6 +49,15 @@ for (const [name, boxes] of [['title', title], ['upright', wrapped], ['pause', p
     for (const [dx, dy] of [RIGHT, LEFT, UP, DOWN]) { const j = nearest(list, i, dx, dy); if (j >= 0 && !seen.has(j)) { seen.add(j); todo.push(j); } }
   }
   check(`${name}: the ring can reach every button`, seen.size === list.length, `${seen.size} of ${list.length}`);
+}
+
+// the main menu on its side: the ways in one column, the small buttons at the foot of the other side. Nothing stands straight above those, nor below Hangar: there the page's own word counts
+for (const [w, col, y] of [[844, 312, 330], [667, 270, 316]]) {
+  const menu = { first: box(16, 70, col, 62), campaign: box(16, 136, col, 50), rivals: box(16, 190, col, 50), fly: box(16, 244, col, 50), hangar: box(16, y - 6, col, 50), pilot: box(w - 330, y, 66, 44), help: box(w - 260, y, 100, 44), settings: box(w - 156, y, 82, 44) };
+  const list = Object.values(menu), at = k => Object.keys(menu).indexOf(k), sure = (k, way) => straight(list, at(k), nearest(list, at(k), way[0], way[1]));
+  check(`main menu ${w}: up from the small buttons and down from Hangar are the page's to name`, !sure('pilot', UP) && !sure('settings', UP) && !sure('hangar', DOWN));
+  check(`main menu ${w}: down the column and back up it goes straight`, sure('fly', DOWN) && sure('hangar', UP) && sure('campaign', DOWN) && go(menu, 'fly', DOWN) === 'hangar');
+  check(`main menu ${w}: right of Hangar is the first small button, left of that Hangar again`, go(menu, 'hangar', RIGHT) === 'pilot' && go(menu, 'pilot', LEFT) === 'hangar');
 }
 
 // odd cases must not throw or pick the box it started on

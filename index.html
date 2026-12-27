@@ -887,8 +887,8 @@ body.film .tools,.flying.film .tools{opacity:0;pointer-events:none;transition:no
   <div class="how">
     <p class="note">Touch, controller or keyboard. New here? Open How to fly.</p>
     <p class="turn">Turn the phone sideways for a wider view.</p>
-    <div class="go"><button id="campaign" hidden>Campaign</button><button id="fly">Free flight</button><button id="hangar-open" hidden>Hangar</button></div>
-    <div class="quiet"><button id="help-open">How to fly</button><button id="settings-open">Settings</button><button id="install" hidden>Install app</button></div>
+    <div class="go"><button id="campaign" hidden>Campaign</button><button id="fly">Free flight</button><button id="hangar-open" data-down=".quiet button" hidden>Hangar</button></div>
+    <div class="quiet" data-up="#hangar-open"><button id="help-open">How to fly</button><button id="settings-open">Settings</button><button id="install" hidden>Install app</button></div>
     <p class="padhint"><b>Cross</b> choose · <b>D-pad</b> move</p>
   </div>
 </section>
