@@ -43,8 +43,8 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
     start.hidden = true; page.hidden = false; $('pl-more').focus({ preventScroll: true });
   }
   const shut = () => { page.hidden = true; start.hidden = false; door.focus({ preventScroll: true }); };
-  door.addEventListener('click', () => { game.sound?.click?.(); open(); });
-  $('flown')?.addEventListener('click', () => { if (!start.hidden) { game.sound?.click?.(); open(); } });
+  door.addEventListener('click', () => { game.sound?.ui?.('uiOpen'); open(); });
+  $('flown')?.addEventListener('click', () => { if (!start.hidden) { game.sound?.ui?.('uiOpen'); open(); } });
   $('pl-back').addEventListener('click', () => { game.sound?.click?.(); shut(); });
   $('pl-more').addEventListener('click', () => { game.sound?.click?.(); page.hidden = true; game.hangar?.open?.({ tab: 'record' }); });
   on('begin', () => { page.hidden = true; });

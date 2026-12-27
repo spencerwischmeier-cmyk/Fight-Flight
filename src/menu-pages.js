@@ -62,7 +62,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const p = game.nav?.panel; if (!p || game.started || !game.nav.show && !body.classList.contains('pad')) { seen = p; down = true; return; } if (p !== seen) { seen = p; down = true; }
     const fn = turns.get(p.id), door = p.id === 'start' ? $('settings-open') : p.id === 'menu' ? $('resume') : null; if (!fn && !door) return;
     let by = 0, opt = false; try { for (const g of navigator.getGamepads?.() ?? []) if (g?.connected) { by = (g.buttons[5]?.pressed ? 1 : 0) - (g.buttons[4]?.pressed ? 1 : 0); opt = !!g.buttons[9]?.pressed; break; } } catch { /* none to be read */ }
-    if (!down && opt && door) door.click(); else if (!down && by && fn) { fn(by); game.sound?.ui?.('ui-move'); } down = !!by || opt;
+    if (!down && opt && door) door.click(); else if (!down && by && fn) { fn(by); game.sound?.ui?.('uiNext'); } down = !!by || opt;
   });
 
   // ---- the pause menu says what is being flown, and what is asked just now
@@ -98,14 +98,14 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (n != null) { const o = { wait: 150, ms: 850, still: quiet }; runUp(total, n, { ...o, say: v => `${num(v)} points` }); if (sum && figure(sum.textContent) === n) runUp(sum, n, o); }
     clearTimeout(blow); sheet.classList.remove('struck'); if (quiet) return;
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
-    blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'ui-stamp'); }, 1130);
+    blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); }, 1130);
   }
   // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
   const card = $('go-card'); let busy = false, pass = false;
   function launch({ name = '', say = '', pic = null } = {}, go) {
     if (busy) return; if (!card || still()) { go(); return; }
     busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none';
-    card.className = 'in'; card.hidden = false; game.sound?.ui?.('ui-launch');
+    card.className = 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch');
     const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
     setTimeout(() => {
       const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }

@@ -40,7 +40,7 @@ export function standing({ campaign = null, rivals = null, daily = false, credit
 }
 
 export function installMenus({ enemies = () => true, takeoff = () => '1' } = {}) {
-  const live = wanted(game.params), start = game.ui.start, tick = () => game.sound?.click?.(), store = game.store;
+  const live = wanted(game.params), start = game.ui.start, tick = () => game.sound?.click?.(), opens = () => (game.sound?.ui ? game.sound.ui('uiOpen') : tick());
   const S = () => game.scenery, P = () => game.progress, M = () => game.missions, H = () => game.hangar;
   let front = null; if (live) document.body.classList.add('wayin');
   const pages = installPages({ live, picture, pictureOf });
@@ -54,7 +54,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       if (!front.up || !document.body.classList.contains('ready')) return;
       // (it goes in a quarter of a second, the menu coming in under it)
       gone = true; F.classList.add('leaving'); setTimeout(() => { F.hidden = true; F.classList.remove('leaving'); }, 240); document.body.classList.remove('fronted'); start.classList.add('arrive');
-      if (game.sound?.ui) game.sound.ui('ui-start'); else tick(); setTimeout(() => start.classList.remove('arrive'), 1100);
+      if (game.sound?.ui) game.sound.ui('uiStart'); else tick(); setTimeout(() => start.classList.remove('arrive'), 1100);
       (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true });
     };
     $('front-go').addEventListener('click', leave);
@@ -91,7 +91,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
-  duel.addEventListener('click', () => { tick(); M()?.open?.('rivals'); });
+  duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 
   // ---- free flight's page: the sky, who else is up, and where from
@@ -124,9 +124,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     };
     $('fr-back').addEventListener('click', () => { tick(); free.hidden = true; start.hidden = false; fly.focus({ preventScroll: true }); });
     $('fr-go').addEventListener('click', () => { set(); pages.launch({ name: 'Free flight', say: SKY[sky]?.[0], pic: `art/pic-sky-${sky}.webp` }, () => { free.hidden = true; game.begin?.(); }); });
-    $('fr-next').addEventListener('click', () => { tick(); set(); free.hidden = true; pick({ name: 'Free flight', say: SKY[sky]?.[0], launch: 'Take off', go: () => game.begin?.(), back: openFree }); });
+    $('fr-next').addEventListener('click', () => { opens(); set(); free.hidden = true; pick({ name: 'Free flight', say: SKY[sky]?.[0], launch: 'Take off', go: () => game.begin?.(), back: openFree }); });
     // (the title's own button leads here; main.js hears the same press and would fly: this comes first and keeps it)
-    if (live) fly.addEventListener('click', e => { if (free.hidden && !start.hidden) { e.stopImmediatePropagation(); tick(); openFree(); } }, true);
+    if (live) fly.addEventListener('click', e => { if (free.hidden && !start.hidden) { e.stopImmediatePropagation(); opens(); openFree(); } }, true);
     free.openFree = openFree;
   }
   function picture(box, url) {      // (the new one comes up over the old, once it has come)
@@ -233,7 +233,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // from a briefing: "Select aircraft"
   const next = $('br-next');
   if (next && live && H()?.showJet) next.hidden = false;
-  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; tick(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
+  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
   return { live, front, pick, words, pages, get pilot() { return pilot; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

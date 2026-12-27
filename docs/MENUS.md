@@ -69,7 +69,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The pause menu and Settings** are one page in two uses (`body.wayin`): the ways on down the left, the three groups over them, one group's rows at the right. A row needs its line in `ROWS` (src/hangar-settings.js).
   A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
 - **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
-  `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `ui-start ui-stamp ui-launch`.
+  `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `uiStart uiOpen uiNext uiLaunch uiStamp`.
 
 ## The title screen and How to fly
 
