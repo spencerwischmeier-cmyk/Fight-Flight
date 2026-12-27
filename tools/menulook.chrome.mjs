@@ -11,8 +11,8 @@ fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive:
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); });
 await new Promise(r => server.listen(0, r));
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 200000, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
-const LIMIT = +(process.env.LIMIT ?? 300);          // (seconds: past them it takes no more pictures and joins those it has)
+const LIMIT = +(process.env.LIMIT ?? 300), LONG = Math.max(200, LIMIT) * 1000;          // (seconds: past them it takes no more pictures and joins those it has)
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: LONG, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
 let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
 const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844], b: [750, 342] }, shots = [];
 try {
@@ -26,8 +26,8 @@ try {
     const go = window.requestAnimationFrame.bind(window); window.__slow = 0; window.requestAnimationFrame = f => go(t => (window.__slow ? setTimeout(() => f(performance.now()), window.__slow) : f(t)));          // (once it is up the game takes a few frames a second: the processor is the photographs')
     window.__pad = null; navigator.getGamepads = () => [window.__pad];
   });
-  await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 }); said('ready');
+  await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded', timeout: LONG });
+  await page.waitForFunction('document.body.classList.contains("ready")', { timeout: LONG }); said('ready');
   await page.evaluate(() => {
     window.__slow = 260; window.G = window.__game; window.$ = id => document.getElementById(id); window.up = id => { const e = $(id); return !!e && !e.hidden; };
     window.behind = css => { let i = $('behind-all'); if (!i) { i = document.createElement('div'); i.id = 'behind-all'; i.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.prepend(i); document.body.style.background = 'none'; for (const c of document.querySelectorAll('body>canvas')) if (c.__nothing) c.style.opacity = 0; } i.style.background = css; };

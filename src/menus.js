@@ -170,7 +170,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
     $('ml-name').textContent = m?.name ?? 'Proving flights'; const foe = foeOf(id); if (foe) $('ml-name').insertAdjacentHTML('afterbegin', foe.badge);          // (his badge before his name: his aircraft is in the photograph)
-    $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
+    $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);

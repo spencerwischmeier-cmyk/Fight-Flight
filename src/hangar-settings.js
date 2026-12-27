@@ -7,11 +7,11 @@ import { game, on } from './game.js';
 // Each row: what finds it, its group, its place in the group (the few that matter first), what it does in a few words.
 const ROWS = [
   ['[data-assist]', 'flying', 1, 'Expert: no help with the turn'],
-  ['[data-level]', 'flying', 2, 'How many hits, how keen they are'],
+  ['[data-level]', 'flying', 2, 'Hits you can take, how sharp they are'],
   ['[data-invert]', 'flying', 3, 'Off: push up to climb'],
   ['[data-rumble]', 'flying', 4, 'Hits, guns and hard turns'],
   ['[data-enemies]', 'flying', 5, 'In free flight'],
-  ['[data-takeoff]', 'flying', 6, 'The film as a flight begins'],
+  ['[data-takeoff]', 'flying', 6, 'Where a flight begins'],
   ['[data-wing]', 'flying', 7, 'A friend in free flight'],
   ['[data-music]', 'sound', 1, ''],
   ['[data-effects]', 'sound', 2, 'Engines, guns, warnings'],

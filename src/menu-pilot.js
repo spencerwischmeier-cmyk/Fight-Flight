@@ -32,7 +32,8 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
   function open() {
     const p = game.progress; if (!p?.record || game.started) return;
     const at = p.standing, m = game.missions, log = p.record.log ?? [], last = log.find(f => f.id && m?.about?.(f.id));
-    $('pl-badge').innerHTML = gradeArt(at.grade, 66, 'pl-gold'); $('pl-rack').innerHTML = rackArt(GROUPS.flatMap(([g]) => MEDALS.filter(x => x.group === g && p.record.medals[x.id]))); $('pl-grade').textContent = at.name;
+    $('pl-badge').innerHTML = gradeArt(at.grade, 66, 'pl-gold'); const held = GROUPS.flatMap(([g]) => MEDALS.filter(x => x.group === g && p.record.medals[x.id])); $('pl-rack').innerHTML = rackArt(held); if (held.length && held.length < 15) { const r = $('pl-rack').firstElementChild; r?.setAttribute?.('width', Math.round(r.getAttribute('width') * 1.7)); }          // (one line of them is worn larger: a few lay there like a crumb)
+    $('pl-grade').textContent = at.name;
     $('pl-next').textContent = at.next && at.togo < 1 ? `Your next flight makes you ${at.next.name.toLowerCase()} and pays ${num(at.next.pay)} credits` : at.next ? `${num(at.togo)} more points to ${at.next.name.toLowerCase()}, which pays ${num(at.next.pay)} credits` : 'There is no higher grade';
     $('pl-bar').style.transform = `scaleX(${at.part})`; picture($('pl-pic'), last ? pictureOf(m.about(last.id)) : skyPic('dawn'));
     const box = $('pl-figs'), list = figures(p, m);
