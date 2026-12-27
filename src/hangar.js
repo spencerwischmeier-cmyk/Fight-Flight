@@ -1318,12 +1318,12 @@ export function install() {
     const want = back ?? fresh ?? (opts.jet && airframeById(opts.jet) ? opts.jet : null);
     if (want) { lookJet = want; putUp(want); }
     if (want && progress.fresh.includes(want)) darken(want); else lightsUp();
-    if (game.rig && (reveal || game.visit?.on)) game.rig.orbit = 2.4;      // (his front quarter, on the lit side: the title's own camera no longer leads up to this one)
+    if (game.rig) game.rig.orbit = 2.8;      // (ahead of the nose and off to its lit side, the fins against the evening in the gate, as on the page of choosing: it used to open from wherever the title's camera had stood. LOOK, round 22)
     if (noteEl) { noteEl.hidden = true; noteText = ''; }
     el.hidden = false;
     game.ui.start.hidden = true;
-    view.zoom = 0; view.tilt = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true; view.tele = 0; view.mid = null; held = null; parts = false;
-    if (picking && game.rig) { game.rig.orbit = 2.95; view.tilt = -0.09; sway = 0; looked = 0; }      // (choosing before a sortie: ahead of the nose and a little over the wing, which lies in the lamps' light, the fins against the evening in the gate behind it)
+    view.zoom = 0; view.tilt = -0.07; sway = 0; view.aim = 0; cur3.set(0, 0, 0); free(); rest = 0; page = null; sheet = null; rec.reset(); shoulder = true; view.tele = 0; view.mid = null; held = null; parts = false;
+    if (picking && game.rig) { game.rig.orbit = 2.95; view.tilt = -0.09; looked = 0; }      // (choosing before a sortie: ahead of the nose and a little over the wing, which lies in the lamps' light, the fins against the evening in the gate behind it)
     level(true);
     studio(true);                              // parked under the lights (the drawing code's; nothing happens until it has them)
     game.sound?.setScene?.('hangar');
@@ -1563,7 +1563,7 @@ export function install() {
     const rig = game.rig;
     if (turn) rig.orbit += turn * dt * 2.2 * (1 - 0.75 * view.tele);
     if (turn || drag.id !== null || held || view.tele > 0) rig.orbit -= dt * 0.16;          // while it is being turned by hand it does not drift on by itself
-    else if (picking) rig.orbit += dt * (0.05 * Math.cos((sway += dt) * 0.15) - 0.16);      // (there it swings slowly to and fro, a third of a radian either way, and never turns its back on the gate)
+    else if (picking || !closer) rig.orbit += dt * (0.05 * Math.cos((sway += dt) * 0.15) - 0.16);      // (it swings slowly to and fro, a third of a radian either way, about where he left it, and never turns its back on the gate by itself; looking closer it goes all the way round)
   });
 
   clearAway = () => shut(true);

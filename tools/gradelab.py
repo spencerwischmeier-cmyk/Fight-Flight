@@ -63,7 +63,8 @@ def render(hdr, G, seed=1):
     c = np.maximum(c, 0) ** G['power']
     l = (c @ L)[..., None]
     if any(G['s']): c = np.minimum(c, 1); c = c + (G['s'][0] + (G['s'][1] - G['s'][0]) * c) * c * (1 - c) * (2 * c - 1); l = (c @ L)[..., None]      # (an S round the middle: how strong in the shade, how strong in the light)
-    c = l + (G['sat'] + (max(G['sat'], G.get('flame', 1.35)) - G['sat']) * flame) * (c - l)
+    sat = G['sat'] * (1 - G.get('dull', 0) * (1 - smooth(.02, .5, l)))      # (colour thins out toward the dark, round 22)
+    c = l + (sat + (np.maximum(sat, G.get('flame', 1.35)) - sat) * flame) * (c - l)
     tint = np.array(G['shade'], np.float32) * (1 - smooth(0, .75, l)) + np.array(G['light'], np.float32) * smooth(0, .75, l)
     c = c * tint
     c = np.maximum(c @ OUTSET.T, 0) ** 2.2

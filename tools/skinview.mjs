@@ -35,7 +35,7 @@ fs.writeFileSync(at('noise.raw'), makeNoise2D().image.data);
 const ROOM = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8').match(/function makeStudioEnvironment[\s\S]*?fragmentShader[\s\S]*?void main\(\) \{([\s\S]*?)\n {6}\}`/)[1].replace('normalize(vDir)', 'normalize(way)').replace(/gl_FragColor = vec4\((.*), 1\.0\);/, 'return $1;');
 // (the game's own tone curve, with the showroom's grade)
 const SH = fs.readFileSync(path.join(root, 'src/shaders.js'), 'utf8'), g = gradeFor('studio'), v3 = a => `vec3(${a.map(x => x.toFixed(4)).join()})`, bit = name => SH.slice(SH.indexOf(`vec3 ${name}(`), SH.indexOf('\n}', SH.indexOf(`vec3 ${name}(`)) + 2);
-const TONE = `const vec4 uCurve = vec4(${[g.black, g.power, ...g.s].map(x => x.toFixed(4)).join()}); const float uSat = ${g.sat.toFixed(3)}; const vec3 uShade = ${v3(g.shade)}, uLight = ${v3(g.light)};\n${bit('agxContrast')}\n${bit('tonemap')}`;
+const TONE = `const vec4 uCurve = vec4(${[g.black, g.power, ...g.s].map(x => x.toFixed(4)).join()}); const float uSat = ${g.sat.toFixed(3)}, uDull = ${g.dull.toFixed(3)}; const vec3 uShade = ${v3(g.shade)}, uLight = ${v3(g.light)};\n${bit('agxContrast')}\n${bit('tonemap')}`;
 // (the skin's own shader pieces, as they stand in jet.js)
 const JET = fs.readFileSync(path.join(root, 'src/jet.js'), 'utf8'), piece = n => JET.match(new RegExp('const ' + n + ' = /\\* glsl \\*/`([\\s\\S]*?)`;'))[1], after = n => JET.match(new RegExp("#include <" + n + ">\\\\n([\\s\\S]*?)' \\+ HURT_"))[1].replaceAll('\\n', '\n'), painted = {};
 const OUTSIDE = `vec3 d = normalize(way); float h = d.y; vec3 sky = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42)), sea = mix(uSeaC, uHorizon * 0.8, pow(1.0 - clamp(-h, 0.0, 1.0), 7.0)); return mix(sea, sky, smoothstep(-0.02, 0.02, h));`;

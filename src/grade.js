@@ -6,6 +6,7 @@
 //   power      over 1 darkens the middle tones, under 1 lifts them
 //   s          contrast round the middle: [in the shade, in the light]. Little in the light keeps the sun's disc apart from its glow
 //   sat        colourfulness; shade, light: a tint on the dark and on the bright tones (cool shade, warm sun)
+//   dull       how much of its colour the dark of the picture loses (0 to 1), down from the middle tones. A photograph's shade is never pure: without it the red in deep water, in a night sky and in a shaded flank was nought
 //   bloom      strength of the glow; from: [starts, full], how bright a thing must be to glow. Too low, and every white
 //              cloud glows and lays a veil over the whole picture
 //   corner     how much light the corners keep; grain: film grain (it also hides steps in smooth skies: not under 0.01)
@@ -27,7 +28,7 @@
 //   under      how much of the light that falls on the sea comes up again to a belly, besides the colour of the water (glitter, foam, the lit air between): BELOW_LIGHT in jet.js
 //   others     the same for enemies and friends, on top of `day`: their paint is mixed lighter than the player's
 const BASE = {
-  exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
+  exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, dull: 0, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
   bloom: 0.082, from: [0.9, 2.6], corner: 0.72, grain: 0.014, sharp: 0.3, day: [1, 1], others: 0.8, snow: [1, 1, 1.06, 0, 0.5], facing: 0.08, low: [1.1, 0.97, 1, 0, 0, 1], air: 6e-5, meter: 0, cloudy: 0, under: 0.09,
 };
 export const GRADES = {
