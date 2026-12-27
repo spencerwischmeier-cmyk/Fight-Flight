@@ -13,12 +13,16 @@ renderer INSTEAD of the world while `game.table.ready()` says yes (`body.holo`),
 
 - **How it goes.** The recorded voice leads (`sound.radio.cur.key`); with none the lines run by themselves at reading speed. A cue with `look` begins a passage: everything that comes up until the
   next `look` (its flights' whole ways too) is what `fit()` keeps in the free part, never nearer than the cue's `d`. The eye follows as a heavy camera (critically damped, 1.75), drifts round and slowly in, and is held off the ground.
+- **At the end** (`rest()`) all of it is up and the eye goes round it; left alone for some seconds it goes back to each passage in turn and to the whole again (`wander()`), slower. A hand on it stops that for seven seconds.
+- **The rim** takes the colour of a foe's or a goal's mark as it comes up (`uCall`). A `storm` in a cue is five turning sheets of cloud, lit by the same flash as the rest.
 - **Flights** come, are gone near the end of their way, and come again (14 s; ships 34 s); several with one `wave` keep one clock. `round: 1` circles its path. A dome with `on: 'a'` goes with that flight, one that `dies` goes out as
   the blow (`strike`) falls. `lead` and `with` (escorts) belong in `units`.
 - **Names**: put again four or five times a second; each keeps its place while it will do (75 points of cost), slides to one near by, goes out and comes up again for one further off. Names of lines gone by are dimmer and give way.
 - **The ground is laid out ahead**: while the list shows a mission (`#mission-rows .on`) its ground is worked out 2.5 ms a frame (`ahead()`), so the table wakes with it. If not, 7 ms a frame behind the ring of light on the glass.
 - **Cost**: 14 to 50 drawings, 8,000 to 61,000 triangles, no pass over the whole screen of its own; about 0.4 ms of script a frame; 2 MB for the ground, 1 MB for the bearings.
 - **Sounds**: `chime()` plays `holoWake`, `holoFoe`, `holoFriend`, `holoGoal` from `src/sounds.js` when they are there, and quiet tones until then.
+- **The flight told again** (`src/briefing-review.js`): `FlightLog` writes down where he is twice a second and where each enemy fell (always on, 14 KB); `reviewOf(log, goal)` makes a page of cues of it (`path` with heights, `flown: seconds`, `fell`). `ready()`
+  shows it while `#mission-debrief` stands, if `game.table.reviews` is true (or `?review=1`). Off for now: the debrief's words lie over the middle of the screen, where the table would be. `tablelab` draws one made up with `"review":1`.
 - **Looking at it without a browser**: `node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"rival-wren","end":1,"t":6}]' 844 390 2` (the real shaders on Mesa, three seconds; `SCALE=2` before it is as sharp as a phone;
   `yaw`, `pitch`, `zoom` the hand). `tools/tableworld.mjs` is the world and the page it stands in.
 - **Tests**: `briefingtest.node` (every place on the table, every cue in its time, sixty days of the daily sortie), `briefinglooktest.node` (every briefing followed to its end at three sizes: what is spoken of is in the free part, names never lie
