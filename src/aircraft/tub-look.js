@@ -17,7 +17,7 @@ export function fitTub(U, model) {
 }
 
 export const TUB_PARS = /* glsl */`
-uniform vec4 uTubAt, uTubMore; uniform vec3 uTubEye, uTubSun;      // the helmet and half the opening's width; metres to a seat behind, how brightly the screens glow, half the seat's width; the camera and the way to the sun, in the aircraft's own coordinates
+uniform vec4 uTubAt, uTubMore; uniform vec3 uTubEye, uTubSun;      // the helmet and half the opening's width; metres to a seat behind, how brightly the screens glow, half the seat's width, how dark it is; the camera and the way to the sun, in the aircraft's own coordinates
 // a box in the way of the line of sight: nearer than what was found so far?
 bool tubBox(vec3 ro, vec3 inv, vec3 c, vec3 h, inout float t, inout vec3 n) {
   vec3 a = (c - ro) * inv, b = h * abs(inv), t0 = a - b, t1 = a + b; float near = max(max(t0.x, t0.y), t0.z), far = min(min(t1.x, t1.y), t1.z);
@@ -71,6 +71,8 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   else if (what == 5) c = suit * (1.0 - 0.5 * smoothstep(0.03, 0.0, abs(h.z + 0.40)));      // (the strap round the thigh)
   else if (what == 6) c = h.z < -0.43 ? vec3(0.05, 0.055, 0.045) : suit;                          // (gloves)
   else { float strap = smoothstep(0.022, 0.016, abs(abs(h.x) - 0.085)); c = mix(suit, vec3(0.34, 0.325, 0.27), strap); c = mix(c, vec3(0.06, 0.065, 0.05), smoothstep(0.02, 0.03, h.y + 0.62 - 0.5 * abs(h.x)) * (1.0 - strap) * 0.55); }      // (harness over the vest)
+  // (after dark the instruments light him from ahead, as they do the shoulders above: pilot-suit.js)
+  glow = glow * uTubMore.y + uTubMore.w * vec3(0.016, 0.039, 0.026) * (what >= 5 ? 0.45 + 0.55 * max(0.0, dot(n, vec3(0.0, 0.35, -0.94))) : what == 3 ? 0.5 + 2.2 * max(0.0, c.r - 0.15) : 0.3);
   // how much of the light that falls on the opening gets down there
   float deep = max(top - h.y, 0.0); open = (0.42 + 0.58 * (0.5 + 0.5 * n.y)) * exp(-1.5 * deep);
   if (L.y > 0.03) { vec3 q = h + L * (deep / L.y); sunny = max(dot(n, L), 0.0) / max(L.y, 0.25) * smoothstep(lo - 0.01, lo + 0.03, q.x) * smoothstep(hi + 0.01, hi - 0.03, q.x) * smoothstep(z0 - 0.02, z0 + 0.03, q.z); if (what != 7 && what != 6 && abs(q.x) < 0.2 && q.z > -0.14 && deep > 0.05) sunny *= 0.1; }
@@ -89,7 +91,7 @@ export function withTub(m, U) {
       .replace('#include <lights_physical_fragment>', 'if (inTub) { diffuseColor.rgb = vec3(0.5); metalnessFactor = 0.0; roughnessFactor = 1.0; }\n#include <lights_physical_fragment>')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
 if (inTub) { float sunny, open; vec3 glow, c = tubLook(vHurtAt, skinPx, sunny, open, glow) * 2.0;
-  reflectedLight.directDiffuse *= c * sunny; reflectedLight.indirectDiffuse *= c * open; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0); totalEmissiveRadiance += glow * uTubMore.y; }`);
+  reflectedLight.directDiffuse *= c * sunny; reflectedLight.indirectDiffuse *= c * open; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0); totalEmissiveRadiance += glow; }`);
   };
   m.customProgramCacheKey = () => key + '-tub';
   return m;
