@@ -47,7 +47,7 @@ await page.evaluateOnNewDocument(() => {
     }
   };
 });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&sites=0`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=smooth&sites=0`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log('ready', took());
 const step = (n, draw = 0, ms = 33) => page.evaluate(`window.__step(${n}, ${ms}, ${draw})`), ask = js => page.evaluate(js);

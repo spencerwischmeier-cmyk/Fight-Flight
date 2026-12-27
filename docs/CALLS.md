@@ -1,6 +1,6 @@
 # Free flight between its waves (round 21)
 
-`src/calls.js`; the check is `node tools/callstest.node.mjs` (`tune` lists every flight). The arsenal installs it; `?calls=0` leaves it out. Missions, the school and the bare
+`src/calls.js`; the check is `node tools/callstest.node.mjs` (`tune` lists every flight). The arsenal installs it; `?calls=0` leaves it out (so do `?fortress=1`, `?cruiser=1`, `?submarine=1`). Missions, the school and the bare
 `Combat` of the checks never see it: `combat.calls` is null there.
 
 A flight begins with a **call** in the first step (it used to begin with ten empty seconds), and there is another after every second wave (`EVERY`), then two at once to choose from.

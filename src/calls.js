@@ -243,7 +243,7 @@ const name = k => ({ pair: 'Friends', raider: 'Bomber', courier: 'Courier', duel
 
 // Joins it to the game. The arsenal calls it (src/arsenal.js), before the hangar's part is there, so the flight's card has the bonus in it.
 export function installCalls() {
-  const C = game.combat; if (!C || game.params?.get?.('calls') === '0') return null;
+  const C = game.combat, asked = k => game.params?.get?.(k); if (!C || asked('calls') === '0' || asked('fortress') === '1' || asked('cruiser') === '1' || asked('submarine') === '1') return null;          // (those three: a great ship in the first wave, for its checks)
   const K = C.calls = new Calls(C, {
     store: game.store, marks: list => { if (game.hud && (game.mode === 'free' || !list)) game.hud.marks = list; }, base: () => { const b = game.scenery?.base, p = b?.pos ?? b; return Number.isFinite(p?.x) ? { x: C.player.pos.x + lap(p.x - C.player.pos.x), z: C.player.pos.z + lap(p.z - C.player.pos.z) } : null; },
     say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5, every: 5, wait: 0.6, ttl: 5, ...o }), news: emit,
