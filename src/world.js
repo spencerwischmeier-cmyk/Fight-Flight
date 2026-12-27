@@ -393,8 +393,8 @@ export class World {
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
     const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) - 0.68) * 2.7));
     const foot = 0.76 + 0.44 * (1 - ss(0.25, 0.80, cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
-    const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.20 / Math.max(top, 0.04)), 1, hr);
-    const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.14 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * ss(0.06, 0.60, top);
+    const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
+    const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * ss(0.06, 0.60, top);
     const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }

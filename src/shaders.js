@@ -95,8 +95,8 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * smoothstep(0.80, 0.25, w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
-  float side = 1.0 - min(w.r * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.20 / max(w.g, 0.04)), 1.0, hr);
-  float heap = max(1.0 - sqrt(side * side + roof * roof), 0.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * (0.6 + 0.4 * thin) * 1.28 - 0.14 * roof - bite * (1.0 - bump);
+  float side = 1.0 - min(w.r * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.155 / max(w.g, 0.04)), 1.0, hr);
+  float heap = max(1.0 - sqrt(side * side + roof * roof), 0.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1.0 - bump);
   return vec2(mix(x, heap, uDrift.z), mix(covH, mix(1.05, 0.48, smoothstep(0.06, 0.60, w.g)), uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
@@ -185,7 +185,7 @@ const float LIGHT_REACH = 20.0;          // how far the near light samples go, i
 // (j is this pixel's own place in the step; w the map at p, near enough for the first look too; far off, where the steps are
 // long anyway, one fewer does; off moves the looks about within one cell of the noise, against a weave on low-lit cloud)
 // (what the map says stands at q, whatever hole the noise has there: one lucky look through such a hole lit a patch deep in a tower's dark side)
-float atLeast(vec3 q, vec4 w) { float tall = max(w.g, 0.04), h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * tall), roof = min(0.75, 0.20 / tall); return 0.42 * uDrift.z * smoothstep(0.36, 0.78, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(1.0 - 0.60 * roof, 1.0 - 1.30 * roof, h) * (1.0 + look.y); }      // (well inside only: a cloud's skin lies half of its roof below the map's top, and by the map alone the highest heads stood in the shade of air)
+float atLeast(vec3 q, vec4 w) { float tall = max(w.g, 0.04), h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * tall), roof = min(0.75, 0.155 / tall); return 0.42 * uDrift.z * smoothstep(0.36, 0.78, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(1.0 - 0.60 * roof, 1.0 - 1.30 * roof, h) * (1.0 + look.y); }      // (well inside only: a cloud's skin lies half of its roof below the map's top, and by the map alone the highest heads stood in the shade of air)
 float notLess(float d, vec3 q, vec4 w) { return w.r > 0.36 && d < 0.42 * uDrift.z * (1.0 + look.y) ? max(d, atLeast(q, w)) : d; }      // (asked only where it can be the more: its two numbers are atLeast's own)
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale * (1.0 - 0.55 * soft1), t = 0.0;
@@ -879,7 +879,7 @@ void main() {
   cl = vec4(cl.rgb * (1.0 - rim) / max(1.0 - cl.a, 0.004), rim);
   col = col * cl.a + cl.rgb;
   // (under 0: before a front's wall. There it stands before the dark foot of the cloud and in the rain under it, not before the sunlit heads, nor from miles off anywhere but low: the heads stand behind and over the rain. And in the rain, which is drawn over it, twice as strong)
-  if (uBow > 0.0) col += rainbow(rd); else if (uBow < 0.0) { float under = smoothstep(0.20, 0.03, rd.y); col += rainbow(rd) * max((1.0 - cl.a) * exp(-2.4 * dot(cl.rgb, vec3(0.333))) * smoothstep(-3.2, -1.2, uFront.z), under * (0.40 + 0.60 * exp(-1.2 * dot(cl.rgb, vec3(0.333))))) * (1.0 + 1.3 * under * cl.a); }
+  if (uBow > 0.0) col += rainbow(rd); else if (uBow < 0.0 && uCamPos.y < 2000.0) { float under = smoothstep(0.20, 0.03, rd.y); col += rainbow(rd) * max((1.0 - cl.a) * exp(-2.4 * dot(cl.rgb, vec3(0.333))) * smoothstep(-3.2, -1.2, uFront.z), under * (0.40 + 0.60 * exp(-1.2 * dot(cl.rgb, vec3(0.333))))) * (1.0 + 1.3 * under * cl.a) * smoothstep(2000.0, 1100.0, uCamPos.y); }      // (from the height of the clouds its foot was a scrap of colours on a sunlit head)
   fragColor = vec4(col, 1.0);
 }
 `;
