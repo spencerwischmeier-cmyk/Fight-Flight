@@ -629,6 +629,7 @@ only changes the light on the meshes instead of building them again.
   the storm, `setMood(null)` when they are not.
 - A stroke is two pulses in half a second and never more often than every 4.5 s; its brightness follows the "Shake and
   darkening" setting (`game.rig.feel`), down to under half.
+- Its light (round 26): 6.2 at the stroke, half of that a kilometre off, 0.13 for the rest of the bank, and half of what the open sea had: at 9 and 0.3 the whole picture went pale and one did not see where it had struck.
 - The bolt (`_draw`, round 26): 40 pieces of stem that wander at every scale and up to 64 of branches, thin as hairs, that fork again and give out in the air; thinner than a point it is dimmer, not narrower (`BOLT_VERT`).
   `strikeOn` (the Nightwharf) keeps its own shape.
 - **From the seat** (`GLASS` in `src/storm.js`, round 26): a hundred beads that the air drives up the canopy and draws out into threads, toward the edges of the picture, none on the coaming; gone when he looks aside or down (`fromSeat`). Paid for with a hundred streaks.

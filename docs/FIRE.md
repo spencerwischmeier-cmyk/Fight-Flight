@@ -151,3 +151,6 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 - **A ship's guns** (`_barks` in `src/combat.js`): a tongue of fire at the mouth of the barrel with each round, larger with each flak shell, and smoke that blows off down the wind.
 - `node tools/firelab.mjs shots/x.jpg turn`: a kill going out, noon, dusk and night, as large as it is on a phone at 400 m. On the real page: `DPR=2 W=844 H=390 CROP=420x300 node tools/killreal.chrome.mjs k400 k1500 k900d k400n chase chased bolt fleet`
   (`ROOT=<a folder with an older copy>`: the same pictures of that; `OUT`: where to).
+- **Fires are laid furthest first** (`fires` in `_drawParts`): as they lay in the pool, the spurts of a wreck that had flown on beyond its own ball were painted over the middle of it: from astern, which is where he kills from, every kill was a ring round a black hole.
+- **Embers** (`ember`): a hot line along the way it flies. They were little flames that stood upright: a dozen candles in front of the smoke.
+- **`killreal` draws the last six frames before every picture** (`warm`). It drew two, and what is built up from frame to frame was not there yet: clouds of squares and crosses, black specks on the jet, the jet black beside a cloud. That was never the game's fault.
