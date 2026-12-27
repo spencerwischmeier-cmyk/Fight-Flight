@@ -1,4 +1,5 @@
 // LAND's own eye on the real page, all in one run: the first take-off film, a landing on the field, the town, low flight over Harrow, and the ship. One page, one sheet a group.
+//   (W=844 H=390 DPR=2: as sharp as his phone; SHARE=0.95 with PLACES='[[name, sky, x, up, z, heading, pitch, 1 (over the ground)], ...]' for places of one's own)
 //   timeout 440 node tools/landreal.chrome.mjs [seconds it may take: 425] [group,group]        groups: film, places, field, duskfilm, ship (in that order)
 // Pictures as they come lie in shots/landreal/; shots/landreal-<group>.jpg are laid out as each group ends. A slow machine leaves pictures out between, never the ends of a row.
 import puppeteer from 'puppeteer-core';
@@ -28,10 +29,10 @@ let errors = 0; const log = path.join(dir, 'log.txt'), say = what => { const s =
 const lay = (group, names) => { const list = names.filter(n => fs.existsSync(n)); if (list.length) spawnSync('montage', ['-label', '%t', ...list, '-tile', group.includes('film') || group === 'field' ? '4x' : '2x', '-geometry', `${W}x+2+2`, '-quality', '88', path.join(root, `shots/landreal-${group}.jpg`)]); };
 let now = [], group = ''; process.on('SIGTERM', () => { lay(group, now); browser.close(); process.exit(1); });
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; say('[pageerror] ' + String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; say('[console error] ' + m.text().slice(0, 400)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&gov=${process.env.GOV ?? 0}&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); say('ready');
   const draw = async n => { for (; n > 0 && gone() < LIMIT; n -= 4) await page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), Math.min(4, n)); };
   const shot = async name => { const p = path.join(dir, `${group}-${now.length}-${name.replace(/[^\w.-]+/g, '-')}.jpg`); await page.screenshot({ path: p, type: 'jpeg', quality: 90 }); now.push(p); say(`${group} ${name}`); };
@@ -62,14 +63,14 @@ try {
   const row = async (list, until, one) => { const t0 = gone(); for (let k = 0, n = 0; k < list.length && gone() < Math.min(until, LIMIT);) { await one(list[k]); n++; const more = Math.max(1, Math.floor((until - gone()) / ((gone() - t0) / n))); k += Math.max(1, Math.ceil((list.length - k - 1) / more)); } };
   const want = g => (!only || only.includes(g)) && gone() < LIMIT - 8000, start = g => { group = g; now = []; }, share = f => gone() + f * (LIMIT - gone());
   await page.evaluate(() => window.fly('noon', 0, false)); { const stop = gone() + 45000; for (let k = 0; k < 60 && gone() < stop; k += 4) await draw(4); } say('first pictures drawn');
-  if (want('film')) { start('film'); await row(FILM, share(0.25), async t => { const on = await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}${on ? '' : ' over'}`); }); lay(group, now); }
+  if (want('film')) { start('film'); await row(FILM, share(+(process.env.FSHARE ?? 0.25)), async t => { const on = await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}${on ? '' : ' over'}`); }); lay(group, now); }
   if (want('places')) {
     start('places'); let was = 'noon'; await page.evaluate(() => { const F = window.__game.takeoff; if (F.on) F.skip(); });
     await row(PLACES, share(+(process.env.SHARE ?? 0.36)), async ([name, sky, ...p]) => { if (sky !== was) await page.evaluate(s => window.__game.scenery.setHomeSky(s), was = sky); await page.evaluate(p => { const G = window.__game; window.__put = p; G.world.reset = true; }, p); if (name.startsWith('harbour')) { await draw(3); say(await page.evaluate(() => { const C = window.__game.combat; if (!window.__hulls) { window.__hulls = C.spawnShips([[55550, 45270, 88], [55750, 45720, 95]].map(([x, z, heading]) => ({ kind: 'cargo', x, z, heading, speed: 0, calm: true }))); } return 'hulls: ' + window.__hulls.map(e => [e.alive, Math.round(e.pos.x), Math.round(e.pos.z)].join(' ')).join(', '); })); } await draw(7); await shot(name); }); lay(group, now);
   }
   if (want('field')) {
     start('field'); await again('noon', 0, false); await page.evaluate(() => { const G = window.__game; G.takeoff.skip(); G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); G.rig.mode = 'chase'; }); await draw(2);
-    await row(LAND, share(0.2), async t => { const how = t < 0 ? await page.evaluate(h => window.pilot(A => A.h < h), -t) : await page.evaluate(t => window.pilot(A => A.phase !== 'air' && A.since > t), t); await draw(3); await shot(`${t}`); say(JSON.stringify(how)); }); lay(group, now);
+    await row(LAND, share(+(process.env.LSHARE ?? 0.2)), async t => { const how = t < 0 ? await page.evaluate(h => window.pilot(A => A.h < h), -t) : await page.evaluate(t => window.pilot(A => A.phase !== 'air' && A.since > t), t); await draw(3); await shot(`${t}`); say(JSON.stringify(how)); }); lay(group, now);
   }
   if (want('duskfilm')) { start('duskfilm'); await again('dusk', 0, false); await draw(4); await row(FILM, share(0.32), async t => { await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}`); }); lay(group, now); }
   if (want('ship')) {

@@ -56,7 +56,9 @@ export const AROUND_LEAN = `
 export const AROUND_GROUND = `
   float ditch = 0.0;
   if (uAround > 0.0 && !onField) {
-    float open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * uAround, wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
+    // (only round the airfield, and never on what is tilled, round 25: it lay over all of Harrow, heather in brown blots with a hard edge on the corn and its scree a second time over the island's own, a
+    // white and black camouflage on every slope. No picture made without a browser showed it, for there uAround is nought: "set":{"uAround":1} in sceneryview)
+    float mine1 = uAround * (1.0 - baseFar), open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0)), wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
     alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
     alb = mix(alb, vec3(0.185, 0.150, 0.078) * (0.65 + 0.7 * fine) * (1.0 + 1.2 * tuft), 0.62 * dry * open1);
     // heather, in patches with an edge, dark and a little purple
@@ -67,7 +69,7 @@ export const AROUND_GROUND = `
     alb = mix(alb, vec3(0.235, 0.220, 0.198) * (0.62 + 0.8 * fine) * (1.0 + 1.6 * tuft), 0.85 * scree);
     // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
     if (wood > 0.0) {
-      float floor1 = wood * uAround * (1.0 - smoothstep(350.0, 1300.0, dist));
+      float floor1 = wood * mine1 * (1.0 - smoothstep(350.0, 1300.0, dist));
       alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.58, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
     }
     // blades and pebbles, from low down
