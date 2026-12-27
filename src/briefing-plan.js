@@ -13,6 +13,11 @@
 //   storm: { at, r, up }                        turning cloud over that place
 //   note: 'words', at                           words by themselves
 // `wave: 'a'` on several: they keep one clock and fly together; a dome with `on: 'a'` goes with that flight; one that `dies` goes out as the blow falls;
+//   beacon: { at, r, name }                     a small light on the water, blinking
+//   lamps: [{ at, to, r, dies }, ...], name     searchlights: which way each looks (radians round from east, northward), how far
+// `units` may have: loop (seconds a turn), delay (the first one so much later), reach and stay (how far along its way it goes, and at what part of its turn it is there), lag (so far behind the first), round, still,
+// `bang` (a burst where it arrives), `turns: 0.5` (there it changes sides and goes home). `draws: 9`: the way spools out in so many seconds. A ring with `on: 'a'` goes with that flight too. A cue with
+// `until: 'x'` goes out as one with `tag: 'x'` comes. `look: { on: 'a' }`: the eye rides with that flight.
 // and any cue may move the eye: look: { at, d: how far off (1 close, 3 all of it), yaw, pitch } in degrees.
 const U = [-0.727, 0.686];                     // from a goal toward the pilot, where a mission says how far `out` he starts (missions.js)
 const out = d => [U[0] * d, U[1] * d];
@@ -26,8 +31,8 @@ const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g =
 
 export const PLANS = {
   'last-light': () => ({ world: [25600, 32600], span: 26000, lines: [
-    [{ t: 0, note: 'Sable Reach', at: [0, 1500], look: { at: O, d: 3, yaw: -20 } }, { t: 0.45, side: 'foe', path: [[2500, -11500], [500, -3000]], h: 2600, note: 'Raiders', at: [2500, -11500] }],
-    [{ t: 0, ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'First pair', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Second pair', [5600, -2600], [900, 2900]) },
+    [{ t: 0, note: 'Sable Reach', at: [0, 1500], look: { at: O, d: 2.5, yaw: -26, pitch: 28 } }, { t: 0.3, until: 'named', ...foe('fighter', 4, 'Raiders', [2300, -11300], [400, -2200], 2900), look: { at: [900, -6000], d: 1.7, yaw: -8, pitch: 24 } }],
+    [{ t: 0, tag: 'named', ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'First pair', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Second pair', [5600, -2600], [900, 2900]) },
       { t: 0.55, ...foe('ace', 1, 'Their leader', [200, -7400], [100, -1800], 3000, { with: 2 }), look: { at: [0, -500], d: 2.5, yaw: 24 } }, { t: 0.8, ...me([[0, 9200], [0, 4200]]) }],
   ] }),
   'harrow-watch': () => ({ centre: placed(8600), span: 34000, lines: [
@@ -54,8 +59,8 @@ export const PLANS = {
     [{ t: 0, ...me([out(8600), out(3000), [300, -300]], 1300), look: { at: out(2600), d: 2.6, yaw: -62 } }, { t: 0.3, side: 'goal', sites: sitesOf(m, ['radar']), name: 'Radar: first', look: { at: [200, -600], d: 0.9, yaw: -10, pitch: 24 } }, { t: 0.4, side: 'foe', dome: { at: [200, -700], r: 2600, dies: true } }, { t: 0.62, side: 'goal', strike: { from: out(3000), h: 1300, at: [...sitesOf(m, ['radar']), ...sitesOf(m, ['missile']), ...sitesOf(m, ['gun']), ...sitesOf(m, ['fuel'])].map(s => [s[1], s[2]]) }, look: { at: O, d: 1.5, yaw: -40 } }],
   ] }),
   'long-shadows': () => ({ world: [25600, 32000], span: 28000, lines: [
-    [{ t: 0, note: 'Sable Reach', at: [0, 2500], look: { at: O, d: 3, yaw: 20 } }, { t: 0.2, side: 'foe', ring: { at: [600, -8600], r: 2300, name: 'Thorn flight' }, look: { at: [600, -7200], d: 1.7, yaw: 0 } }],
-    [{ t: 0.02, ...foe('ace', 1, 'First ace', [-3600, -5800], [-700, 1800], 3000), look: { at: [0, -2200], d: 2.2, yaw: -20 } }, { t: 0.17, ...foe('ace', 1, 'Second', [600, -6600], [100, 1000], 3000) }, { t: 0.3, ...foe('ace', 1, 'Third', [4600, -6000], [900, 1800], 3000) }, { t: 0.5, ...foe('ace', 1, 'Their leader', [600, -11200], [300, -7000], 3600, { with: 2 }), look: { at: [300, -3500], d: 2.6, yaw: 30 } }, { t: 0.8, ...me([[0, 9800], [0, 4200]], 3000) }],
+    [{ t: 0, note: 'Sable Reach', at: [0, 2500], look: { at: O, d: 3, yaw: 20 } }, { t: 0.2, side: 'foe', until: 'named', ring: { at: [600, -8600], r: 2300, name: 'Thorn flight' }, units: { shape: 'ace', n: 4, name: '', at: [2100, -8600], to: [600, -7100], h: 3300, round: 1 }, path: Array.from({ length: 16 }, (_, i) => [600 + Math.cos(i / 16 * 6.283) * 1500, -8600 + Math.sin(i / 16 * 6.283) * 1500]), h: 3300, look: { at: [600, -7200], d: 1.2, yaw: 0, pitch: 27 } }],
+    [{ t: 0.02, tag: 'named', ...foe('ace', 1, 'First ace', [-3600, -5800], [-700, 1800], 3000), look: { at: [0, -2200], d: 2.2, yaw: -20 } }, { t: 0.17, ...foe('ace', 1, 'Second', [600, -6600], [100, 1000], 3000) }, { t: 0.3, ...foe('ace', 1, 'Third', [4600, -6000], [900, 1800], 3000) }, { t: 0.5, ...foe('ace', 1, 'Their leader', [600, -11200], [300, -7000], 3600, { with: 2 }), look: { at: [300, -3500], d: 2.6, yaw: 30 } }, { t: 0.8, ...me([[0, 9800], [0, 4200]], 3000) }],
   ] }),
   'slow-freight': m => { const a = pt(m.convoy.from), b = pt(m.convoy.to), on = k => toward(a, b, k), off = (k, x, z) => { const p = on(k); return [p[0] + x, p[1] + z]; };
     return { centre: [-15800, -6000], span: 45000, lines: [
@@ -93,6 +98,44 @@ export const PLANS = {
       [{ t: 0, note: 'Hoarfell', at: [0, -1500], h: 1700, look: { at: O, d: 1.9, yaw: -60 } }, { t: 0.45, side: 'goal', sites: sitesOf(m, ['radar']), name: 'Farwatch', look: { at: F, d: 1.35, yaw: -20, pitch: 32 } }, { t: 0.62, side: 'foe', dome: { at: F, r: 2300, dies: true } }],
       [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: S, to: way[0], h: 0 }, look: { at: S, d: 1.5, yaw: -75 } }, { t: 0.38, ...me(way, 190, { note: 'The Long Sound', at: way[Math.floor(way.length / 2)] }), look: { at: [-3200, 3200], d: 1.6, yaw: -45, pitch: 40 } }, { t: 0.74, side: 'goal', ring: { at: F, r: 700 }, strike: { from: [F[0] - 1500, F[1] + 1300], h: 260, at: sitesOf(m, ['radar']).map(s => [s[1], s[2]]) }, look: { at: F, d: 1.1, yaw: -30, pitch: 36 } }],
     ] }; },
+  // ---- the second act (the lines and where things are: MISSIONS)
+  // Three decks send up a flight at a time, and each of them makes for the one ship; then the two things he can do about it.
+  'long-swell': m => { const T = m.battle.tenders.map(pt), W = m.battle.warships.map(pt), mid = T[1], up = q => [[...q, 60], [...toward(q, O, 0.12), 700], [...toward(q, O, 0.4), 1500], [...toward(q, O, 0.8), 1100], [...toward(q, O, 0.97), 500]];
+    const fly = (i, k, name = '') => ({ t: 0.3 + k * 0.1, side: 'foe', units: { shape: i % 2 ? 'drone' : 'fighter', n: i % 2 ? 3 : 2, name, at: T[i], to: O, h: 1200, loop: 18, delay: k * 6, reach: 1, stay: 0.88, bang: 1 }, path: up(T[i]), h: 1200 });
+    return { centre: [-7000, -1500], span: 30000, lines: [
+      [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: O, to: [-3000, 120], h: 0, still: 1 }, look: { at: O, d: 1.1, yaw: -20, pitch: 26 } }, { t: 0.45, side: 'foe', units: { shape: 'warship', n: 1, name: 'Their fleet', at: W[0], to: O, h: 0 }, path: [W[0], toward(W[0], O, 0.8)], h: 0, look: { at: [-8000, 400], d: 2.4, yaw: -25 } }, { t: 0.52, side: 'foe', units: { shape: 'warship', n: 1, name: '', at: W[1], to: O, h: 0 }, path: [W[1], toward(W[1], O, 0.8)], h: 0 }],
+      [...T.map((q, i) => ({ t: 0.02 + i * 0.06, o: 0, side: 'goal', units: { shape: 'cargo', n: 1, name: i === 1 ? 'Tenders' : '', at: q, to: O, h: 0 }, ...(i ? {} : { look: { at: mid, d: 1.2, yaw: -112, pitch: 25 } }) })), fly(1, 0, 'A flight at a time'), { ...fly(0, 1), look: { at: [-8000, 400], d: 2.1, yaw: -62, pitch: 30 } }, fly(2, 2), { t: 0.78, side: 'friend', ring: { at: O, r: 1500, name: 'All of them make for her' }, look: { at: [-3500, 200], d: 1.8, yaw: -40 } }],
+      [{ t: 0.02, side: 'me', units: { shape: 'me', n: 1, name: 'Stay with her', at: [-2600, 0], to: [0, 2600], h: 1500, round: 1 }, path: Array.from({ length: 20 }, (_, i) => [Math.cos(i / 20 * 6.283) * -2700, Math.sin(i / 20 * 6.283) * 2700]), h: 1500, look: { at: [-1500, 300], d: 1.5, yaw: -20, pitch: 34 } }, { t: 0.2, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: [900, -2600], to: [-2600, -2900], h: 1900 } },
+        { t: 0.4, o: 0, side: 'me', path: [[-2700, 0], [-8000, 1900], [-12800, 1700]], h: 1200, note: 'Or go for the tenders', at: [-8000, 1900], look: { at: [-9500, 800], d: 2.2, yaw: 15, pitch: 34 } }, { t: 0.56, side: 'goal', strike: { from: [-12800, 1700], h: 1200, at: T } }],
+    ] }; },
+  // One small light in the mist, and an old aircraft that comes down on the water beside it and has to sit there.
+  'small-light': m => { const [x, z] = m.rescue.run, back = d => [-x * d, -z * d], K = pt(m.rescue.helis), S = [m.ship.x, m.ship.z];
+    return { centre: [-1500, 3200], span: 27000, lines: [
+      [{ t: 0, note: 'Gull Rocks', at: [-4300, -2900], h: 700, look: { at: [-2600, -1600], d: 1.6, yaw: -30 } }, { t: 0.2, side: 'goal', beacon: { at: O, r: 1500, name: 'One small light' }, look: { at: O, d: 0.8, yaw: 10, pitch: 24 } }, { t: 0.66, side: 'goal', ring: { at: O, r: 3300, name: 'Somewhere here' }, look: { at: O, d: 1.35, yaw: 26, pitch: 38 } }],
+      [{ t: 0.04, until: 'sits', side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: back(9500), to: O, h: 900, loop: 19, reach: 1, stay: 0.62 }, path: [[...back(9500), 1100], [...back(5200), 700], [...back(2200), 260], [...back(700), 30], [...O, 6]], h: 500, look: { at: back(4000), d: 1.7, yaw: 58, pitch: 27 } }, { t: 0.5, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: S, to: toward(S, O, 0.3), h: 0 }, look: { at: [0, 5000], d: 2.6, yaw: 10 } }, { t: 0.56, ...me([[-575, 11600], [-300, 5200], [200, 900]], 700) }],
+      [{ t: 0.02, tag: 'sits', side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One, on the water', at: [260, 120], to: [900, 400], h: 0, still: 1 }, ring: { at: O, r: 700 }, look: { at: O, d: 0.85, yaw: -20, pitch: 26 } }, { t: 0.3, ...foe('heli', 2, 'Helicopters', K, toward(K, O, 0.8), 300), look: { at: [-3500, -500], d: 2.2, yaw: -45 } }, { t: 0.45, ...foe('fighter', 2, 'Fighters', [2400, -8200], [500, -2000], 2000) }, { t: 0.6, side: 'me', units: { shape: 'me', n: 1, name: 'Keep them off', at: [2600, 0], to: [0, 2600], h: 1300, round: 1 }, path: Array.from({ length: 20 }, (_, i) => [Math.cos(i / 20 * 6.283) * 2600, Math.sin(i / 20 * 6.283) * 2600]), h: 1300 }],
+    ] }; },
+  // One line through the storm, spooling out as the courier flies it, and him behind it as far back as he can bear.
+  'following-sea': m => { const way = m.way.map(q => [q[0] - m.goal.town.x, q[1] - m.goal.town.z]), H = way[way.length - 1], thread = way.map((q, i) => [...q, [900, 520, 420, 420, 700, 950, 900, 420, 300][i] ?? 600]);
+    return { centre: [3500, 5000], span: 58000, lines: [
+      [{ t: 0, note: 'Kiln Head', at: [-17200, 19400], h: 700, look: { at: way[0], d: 1.3, yaw: 8, pitch: 28 } }, { t: 0.08, wave: 'c', side: 'foe', units: { shape: 'fighter', n: 1, name: 'The courier', at: way[0], to: way[1], h: 900, loop: 52, reach: 1, stay: 0.9 }, path: thread, h: 700, draws: 11 }, { t: 0.4, note: 'The storm', at: [7000, -9500], h: 3600, storm: { at: [5500, -4500], r: 14500, up: 0.075 }, look: { at: [2000, 1500], d: 2.7, yaw: -10, pitch: 33 } }],
+      [{ t: 0.03, wave: 'c', side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: way[0], to: way[1], h: 900, loop: 52, reach: 1, stay: 0.9, lag: 0.035 }, path: thread.slice(0, 2), h: 700, look: { at: way[1], d: 1, yaw: 28, pitch: 30, on: 'c' } }, { t: 0.3, side: 'foe', ring: { at: way[1], r: 3400, name: 'As far as it can see', on: 'c' } }],
+      [{ t: 0.08, side: 'goal', ring: { at: way[3], r: 1300, name: 'The Tines' }, look: { at: way[3], d: 1.2, yaw: -20 } }, { t: 0.3, note: 'Harrow', at: [0, 0], h: 900 }, { t: 0.5, side: 'goal', ring: { at: H, r: 2600, name: 'Where does it go?' }, look: { at: H, d: 1.6, yaw: -60 } }],
+    ] }; },
+  // Six lamps go to and fro over the water; the blow on the power house puts four of them out.
+  'lights-out': m => { const R = m.raid, S = pt(m.ship), P = [-2200, 1920], M = R.mole, L = R.lamps.map(l => ({ at: l.ship != null ? pt(R.warships[l.ship]) : [l.x, l.z], to: Math.atan2(Math.cos(l.h * Math.PI / 180), -Math.sin(l.h * Math.PI / 180)), r: l.ship != null ? 1700 : 2100, dies: l.by === 'power' ? 1 : 0 })), far = [M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], near = [M[0] - R.run[0] * 1500, M[1] - R.run[1] * 1500];
+    return { centre: [-300, 4600], span: 24000, lines: [
+      [{ t: 0, note: 'The harbour', at: [-1600, -200], h: 1300, look: { at: [-1500, 300], d: 1.1, yaw: 62, pitch: 30 } }, ...R.hulls.map((h, i) => ({ t: 0.45 + i * 0.08, o: 1, side: 'goal', units: { shape: 'cargo', n: 1, name: i ? '' : 'Two hulls', at: pt(h), to: [pt(h)[0] + Math.sin(h.heading * Math.PI / 180) * 900, pt(h)[1] - Math.cos(h.heading * Math.PI / 180) * 900], h: 0, still: 1 }, ...(i ? {} : { look: { at: pt(h), d: 0.8, yaw: 50, pitch: 28 } }) }))],
+      [{ t: 0.03, o: [0, 3], side: 'foe', lamps: L, name: 'Six lamps', look: { at: [-700, 300], d: 1.15, yaw: 66, pitch: 33 } }, ...R.warships.map((w, i) => ({ t: 0.2 + i * 0.05, side: 'foe', units: { shape: 'warship', n: 1, name: '', at: pt(w), to: [pt(w)[0] + 900, pt(w)[1]], h: 0, still: 1 } })), { t: 0.62, side: 'goal', ring: { at: P, r: 420, name: 'The power house' }, sites: [['fuel', ...P]], strike: { from: [1400, 3400], h: 300, at: [P] } }],
+      [{ t: 0.05, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: far, to: M, h: 700, loop: 17, reach: 1, stay: 0.7 }, path: [[...far, 800], [...toward(far, M, 0.5), 420], [...near, 120], [...M, 20]], h: 400, look: { at: toward(far, M, 0.6), d: 1.6, yaw: 20, pitch: 28 } }, { t: 0.45, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: S, to: toward(S, O, 0.2), h: 0 }, look: { at: [1500, 6000], d: 2.4, yaw: 24 } }, { t: 0.52, ...me([S, [2200, 5200], P], 300) }],
+    ] }; },
+  // Everything that still flies comes in; then somebody speaks to them, and they turn for home one after another.
+  evensong: () => { const F = [-34, -15, 13, 32], inn = s => [placed(18500, s), placed(8500, s)], home = (s, i) => { const q = placed(8600 + i * 300, s); return [placed(15500, s), placed(11500, s), q, placed(8900 + i * 300, s + 13), placed(12200, s + 15), placed(18600, s + 10)]; };
+    return { centre: placed(7600), span: 32000, lines: [
+      [{ t: 0, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, look: { at: O, d: 1.3, yaw: 30 } }, { t: 0.3, ...foe('bomber', 4, 'Bombers first', placed(16500, -2), placed(5200, -2), 2700), look: { at: placed(9000), d: 2.4, yaw: -55 } }, ...F.map((s, i) => ({ t: 0.46 + i * 0.07, until: 'home', ...foe('fighter', 3, i === 2 ? 'All that still flies' : '', ...inn(s), 3300) }))],
+      [...F.map((s, i) => ({ t: 0.03 + i * 0.13, o: [1, 4], ...(i ? {} : { tag: 'home', look: { at: placed(11500), d: 2, yaw: -30, pitch: 36 } }), side: 'foe', units: { shape: 'fighter', n: 3, name: i === 1 ? 'Some of them will go home' : '', at: placed(15500, s), to: placed(9000, s), h: 3000, loop: 22, delay: i * 1.7, reach: 1, stay: 0.93, turns: 0.42 }, path: home(s, i), h: 3000 }))],
+      [{ t: 0.04, ...me([placed(4400), placed(11500, -6)], 2400), look: { at: placed(7000), d: 2.3, yaw: -70 } }, { t: 0.4, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: placed(3400, 24), to: placed(10000, 8), h: 2500 } }],
+    ] }; },
   // (MISSIONS, round 21)
   'white-water': m => { const T = pt(m.ship.toward), l = Math.hypot(...T), u = [T[0] / l, T[1] / l], w = (run, side = 0) => placed(run, side, u), skim = (t, n, name, run, side, more = {}) => ({ t, ...foe('skimmer', n, name, w(run, side), w(run * 0.45, side), 30, more) });
     return { centre: w(9500), span: 36000, lines: [
@@ -100,37 +143,24 @@ export const PLANS = {
       [skim(0.02, 1, 'Then two', 17000, -38), skim(0.1, 1, '', 21500, 40, { look: { at: w(9500), d: 2.7, yaw: 10 } }), { t: 0.6, note: 'Five metres over the sea', at: w(9000, -30), h: 900 }],
       [{ t: 0.03, ...me([w(900), w(6500), w(10500, -20)], 260, { note: 'Low, and head on', at: w(6500) }), look: { at: w(6500), d: 1.4, yaw: -60, pitch: 26 } }],
     ] }; },
-  // ---- the second act (MISSIONS wrote these pages)
-  'long-swell': m => { const T = m.battle.tenders.map(pt), W = m.battle.warships.map(pt), mid = T[1], fly = (i, t, k, name = '') => ({ t, ...foe(i % 2 ? 'drone' : 'fighter', 3, name, toward(T[i], O, k), toward(T[i], O, k + 0.24), 1400) });
-    return { centre: [-7000, -4300], span: 34000, lines: [
-      [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: O, to: [-3000, 120], h: 0 }, look: { at: O, d: 1.3, yaw: -20 } }, { t: 0.2, note: 'Gull Rocks', at: [-2800, -13900], h: 700 }, { t: 0.5, side: 'foe', units: { shape: 'warship', n: 2, name: 'Their fleet', at: W[0], to: O, h: 0 }, path: [mid, toward(mid, O, 0.7)], h: 0, look: { at: [-8000, 400], d: 2.7, yaw: -25 } }],
-      [...T.map((q, i) => ({ t: 0.02 + i * 0.06, side: 'goal', units: { shape: 'cargo', n: 1, name: i === 1 ? 'Tenders' : '', at: q, to: O, h: 0 }, ...(i ? {} : { look: { at: mid, d: 1.5, yaw: -100, pitch: 28 } }) })), fly(1, 0.34, 0.1, 'A flight at a time'), fly(0, 0.46, 0.32), fly(2, 0.56, 0.52), { t: 0.76, side: 'friend', ring: { at: O, r: 1500, name: 'All of them make for her' }, look: { at: [-2500, 200], d: 1.8, yaw: -40 } }],
-      [{ t: 0.03, ...me([[-900, 40], [-5200, 300]], 1500), look: { at: [-3500, 300], d: 1.7, yaw: -20 } }, { t: 0.2, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: [500, -2200], to: [-1500, -2400], h: 1800 } }, { t: 0.42, side: 'me', path: [[-5200, 300], [-11500, 2600], T[2]], h: 1200, look: { at: [-8000, 800], d: 2.7, yaw: 15 } }],
-    ] }; },
-  'small-light': m => { const [x, z] = m.rescue.run, back = d => [-x * d, -z * d], K = pt(m.rescue.helis);
-    return { centre: [-1500, 3200], span: 27000, lines: [
-      [{ t: 0, note: 'Gull Rocks', at: [-4300, -2900], h: 700, look: { at: [-2600, -1600], d: 1.6, yaw: -30 } }, { t: 0.32, side: 'goal', ring: { at: O, r: 3300, name: 'Somewhere here' }, look: { at: O, d: 1.25, yaw: 20, pitch: 36 } }],
-      [{ t: 0.1, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: back(9500), to: O, h: 900 }, path: [back(9500), back(2600), O], h: 500, look: { at: back(4000), d: 2, yaw: 60 } }, { t: 0.52, ...me([[-575, 11600], [-300, 5200], O], 700), look: { at: [0, 5000], d: 2.6, yaw: 10 } }],
-      [{ t: 0.05, side: 'friend', ring: { at: O, r: 700, name: 'A minute on the water' }, look: { at: O, d: 1.1, yaw: -20, pitch: 30 } }, { t: 0.3, ...foe('gunship', 2, 'Helicopters', K, toward(K, O, 0.7), 400), look: { at: [-3500, -500], d: 2.4, yaw: -45 } }, { t: 0.5, ...foe('fighter', 2, 'Fighters', [2400, -8200], [700, -2400], 2000) }, { t: 0.7, side: 'me', dome: { at: O, r: 3600 } }],
-    ] }; },
-  'following-sea': m => { const way = m.way.map(q => [q[0] - m.goal.town.x, q[1] - m.goal.town.z]), H = way[way.length - 1];
-    return { centre: [3500, 5000], span: 58000, lines: [
-      [{ t: 0, note: 'Kiln Head', at: [-17200, 19400], h: 700, look: { at: way[0], d: 1.6, yaw: 10 } }, { t: 0.1, side: 'foe', units: { shape: 'fighter', n: 1, name: 'The courier', at: way[0], to: way[1], h: 900 } }, { t: 0.45, side: 'foe', path: way.slice(0, 5), h: 700, look: { at: way[3], d: 2.6, yaw: 20 } }, { t: 0.7, side: 'foe', path: way.slice(4), h: 900, look: { at: [6000, 2000], d: 3, yaw: -20 } }],
-      [{ t: 0.1, ...me([[way[0][0] - 600, way[0][1] + 5200], way[0]], 900), look: { at: way[0], d: 1.5, yaw: 25 } }, { t: 0.35, side: 'foe', ring: { at: way[1], r: 3400, name: 'As far as it can see' }, look: { at: way[1], d: 1.3, yaw: 40, pitch: 34 } }],
-      [{ t: 0.1, side: 'goal', ring: { at: way[3], r: 1300, name: 'The Tines' }, look: { at: way[3], d: 1.2, yaw: -30 } }, { t: 0.45, side: 'goal', ring: { at: H, r: 2600, name: 'Where does it go?' }, look: { at: H, d: 1.6, yaw: -60 } }],
-    ] }; },
-  'lights-out': m => { const R = m.raid, S = pt(m.ship), P = [-2200, 1920], M = R.mole, L = R.lamps.map(l => (l.ship != null ? pt(R.warships[l.ship]) : [l.x, l.z]));
-    return { centre: [-300, 4600], span: 24000, lines: [
-      [{ t: 0, note: 'The harbour', at: [-1600, -200], h: 1300, look: { at: [-1500, 300], d: 1.1, yaw: -60, pitch: 34 } }, { t: 0.45, side: 'goal', units: { shape: 'cargo', n: 1, name: 'Two hulls', at: pt(R.hulls[0]), to: O, h: 0 } }, { t: 0.55, side: 'goal', units: { shape: 'cargo', n: 1, name: '', at: pt(R.hulls[1]), to: O, h: 0 } }],
-      [...L.map((q, i) => ({ t: 0.04 + i * 0.05, side: 'foe', dome: { at: q, r: 1150, name: i === 4 ? 'Six lamps' : '' }, ...(i ? {} : { look: { at: [-1000, 300], d: 1.25, yaw: -35, pitch: 40 } }) })), { t: 0.66, side: 'goal', ring: { at: P, r: 420, name: 'The power house' }, look: { at: P, d: 0.9, yaw: -50, pitch: 34 } }],
-      [{ t: 0.05, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: [M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], to: M, h: 700 }, path: [[M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], M], h: 400, look: { at: [-500, 5000], d: 1.9, yaw: -30 } }, { t: 0.5, ...me([S, [2200, 5200], P], 300), look: { at: [1500, 6000], d: 2.4, yaw: -20 } }],
-    ] }; },
-  evensong: () => ({ centre: placed(7600), span: 32000, lines: [
-    [{ t: 0, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, look: { at: O, d: 1.3, yaw: 30 } }, { t: 0.35, ...foe('bomber', 4, 'Bombers first', placed(16500, -8), placed(5200, -6), 2700), look: { at: placed(9000), d: 2.6, yaw: -55 } }, ...[-28, -14, 18, 32].map((s, i) => ({ t: 0.5 + i * 0.07, ...foe('fighter', 3, i ? '' : 'All that still flies', placed(18500, s), placed(8500, s), 3300) }))],
-    [...[-30, -10, 14, 34].map((s, i) => ({ t: 0.25 + i * 0.14, side: 'friend', path: [placed(9500, s), placed(13500, s + 6), placed(18000, s + 12)], h: 2600, ...(i ? {} : { note: 'Some of them will go home', at: placed(15000, 2), look: { at: placed(12000), d: 2.2, yaw: -30 } }) }))],
-    [{ t: 0.04, ...me([placed(4400), placed(11500, -6)], 2400), look: { at: placed(7000), d: 2.3, yaw: -70 } }, { t: 0.4, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: placed(3400, 24), to: placed(10000, 8), h: 2500 } }],
-  ] }),
 };
+
+// What each objective in the list is about, in its order: the names of the cues above, several with a bar between them (line.cue by number for one that has no name). The eye goes there when the objective is
+// chosen (src/briefing-table.js). A cue may say it itself instead: `o`, the number of its objective, or several.
+const AIMS = {
+  'last-light': ['Scout drones', 'First pair|Second pair', 'Their leader'], 'harrow-watch': ['First wave|Escorts', 'Second wave', 'Last wave|An ace'], 'wasp-season': ['The swarm', 'The swarm', 'Their ace'], 'salt-road': ['First convoy|Flak and missiles', 'Second convoy'], 'midnight-hold': ['Harrow base|From every side'],
+  'cold-morning': ['Radar: first', 'Guns|Missile sites|Fuel dump'], 'long-shadows': ['First ace|Second|Third', 'Their leader'], 'slow-freight': ['1.0|1.1|1.3', 'Gunship, low', 'Transports'], 'low-tide': ['Ember One|Radars', 'Fuel in the cove', 'Way out'],
+  nightwharf: ['The storm|The Nightwharf', 'Guns, then engines', 'Guns, then engines', 'The storm', 'The Nightwharf', 'Home'], 'needles-eye': ['Ember One', 'Behind the falls', 'Way out'], 'long-arms': ['Winged missiles|Harrow Quay', 'The Hollowtide', 'Harrow Quay'],
+  ironwake: ['The storm|The Ironwake', 'Her radar', 'The Ironwake', 'Harrow'], 'hard-frost': ['Ember One', 'Farwatch', 'Hoarfell', 'The Morrow'],
+  'white-water': ['The first', '1.0|1.1', 'Low, and head on', 'The Morrow'],
+  'long-swell': ['Tenders', 'A flight at a time', 'The Morrow'], 'small-light': ['One small light|Somewhere here', 'Drover One, on the water|Helicopters|Fighters', 'Drover One', 'The Morrow'], 'following-sea': ['The courier|As far as it can see', 'The Tines', 'Harrow', 'Where does it go?', 'Where does it go?', 'Harrow'],
+  'lights-out': ['The power house|Six lamps', 'Two hulls', 'Drover One', 'Six lamps', 'The Morrow'], evensong: ['Bombers first', 'Some of them will go home', 'Bombers first', 'Ember One', 'Harrow'],
+};
+export const shownOf = m => m.phases.filter(p => p.plan !== false);      // (the objectives the page lists: missions.js)
+function aimsOf(m, lines) {
+  const names = AIMS[m.id] ?? [], every = lines.flat(), called = c => [c.units?.name, c.ring?.name, c.dome?.name, c.sites && c.name, c.note];
+  return shownOf(m).map((_, i) => { const W = (names[i] ?? '').split('|').filter(Boolean); return every.filter(c => [c.o].flat().includes(i) || W.some(w => (/^\d+\.\d+$/.test(w) ? lines[+w.split('.')[0]]?.[+w.split('.')[1]] === c : called(c).includes(w)))); });
+}
 
 // ---- a mission with no page of its own above: the daily sortie and the rivals. Its plan is drawn up from its own data.
 const KIND = { fighter: ['fighter', 'Fighters'], ace: ['ace', 'An ace'], drone: ['drone', 'Drones'], heavy: ['bomber', 'Bombers'], gunship: ['gunship', 'Gunship'], skimmer: ['skimmer', 'Skimmer'], jammer: ['transport', 'Jammer'], heli: ['heli', 'Helicopters'], transport: ['transport', 'Transports'] };
@@ -138,13 +168,13 @@ const SITE = { radar: 'Radar', gun: 'Guns', missile: 'Missile sites', fuel: 'Fue
 // where they come from: at so far from the goal (`run`), or by so many degrees from the way he is flying himself
 function comes(m, g) { const from = m.start?.out ?? 12000; if (g.run) return placed(g.run, g.side ?? 0); const a = (g.bearing ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), d = g.distance ?? 7000, x = -U[0], z = -U[1], o = out(from); return [o[0] + (x * c - z * s) * d, o[1] + (x * s + z * c) * d]; }
 function day(m) {
-  const groups = m.phases.flatMap(p => p.groups ?? []), start = m.start?.out ?? 12000, first = [], told = new Set(), pts = [O, out(start)]; let i = 0;
+  const shown = shownOf(m), groups = m.phases.flatMap(p => (p.groups ?? []).map(g => ({ ...g, o: Math.max(0, shown.indexOf(p)) }))), start = m.start?.out ?? 12000, first = [], told = new Set(), pts = [O, out(start)]; let i = 0;
   const say = w => { if (told.has(w)) return ''; told.add(w); return w; }, put = (c, ...p) => { first.push({ t: Math.min(0.9, 0.28 + 0.62 * i++ / Math.max(3, groups.length + 1)), ...c }); pts.push(...p); };
   for (const g of groups) {
-    if (g.sites) { for (const k of Object.keys(SITE)) { const l = g.sites.filter(s => s.kind === k); if (l.length) put({ side: k === 'radar' ? 'goal' : 'foe', sites: l.map(s => [k, s.x, s.z]), name: say(SITE[k]) }); } continue; }
+    if (g.sites) { for (const k of Object.keys(SITE)) { const l = g.sites.filter(s => s.kind === k); if (l.length) put({ o: g.o, side: k === 'radar' ? 'goal' : 'foe', sites: l.map(s => [k, s.x, s.z]), name: say(SITE[k]) }); } continue; }
     const ships = Array.isArray(g.ships) ? g.ships.length : g.ships, n = Math.min(6, g.n ?? 1);
-    if (ships) { const a = placed(g.run ?? 9000, g.side ?? 0), b = placed(3000, g.side ?? 0); put(foe('cargo', Math.max(1, Math.min(4, ships - 1)), say('Convoy'), a, b, 0, { lead: 'warship' }), a, b); continue; }
-    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'skimmer' ? 0 : shape === 'ace' ? 3400 : 2700), a, to);
+    if (ships) { const a = placed(g.run ?? 9000, g.side ?? 0), b = placed(3000, g.side ?? 0); put(foe('cargo', Math.max(1, Math.min(4, ships - 1)), say('Convoy'), a, b, 0, { lead: 'warship', o: g.o }), a, b); continue; }
+    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'skimmer' ? 0 : shape === 'ace' ? 3400 : 2700, { o: g.o }), a, to);
   }
   const x = pts.map(p => p[0]), z = pts.map(p => p[1]), mid = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...z) + Math.max(...z)) / 2], span = Math.max(15000, 2.3 * Math.max(...pts.map(p => Math.hypot(p[0] - mid[0], p[1] - mid[1]))));
   first.unshift({ t: 0, side: 'goal', ring: { at: O, r: Math.min(2600, m.goal?.reach ?? 2600), name: m.place }, look: { at: O, d: 1.4, yaw: -20 } }); if (first[1]) first[1].look = { at: mid, d: 1.8, yaw: -58 };
@@ -153,7 +183,7 @@ function day(m) {
 function duel(m) {      // two of them, round one another over the place
   const R = 2500, C = [-300, 900], round = (k, r) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24 + k) * Math.PI * 2; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }), his = round(0, R), own = round(0.5, R * 0.86);
   return { centre: O, span: 14000, lines: [
-    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
+    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.4, o: 0, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
     [{ t: 0.1, side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: own[0], to: own[6], h: 2100, round: 1 }, path: own, h: 2100, look: { at: C, d: 1.45, yaw: 60, pitch: 32 } }],
   ] };
 }
@@ -164,8 +194,8 @@ function duel(m) {      // two of them, round one another over the place
 export function planOf(mission, goal = null) {
   const make = PLANS[mission?.id] ?? (mission?.rival ? duel : mission?.daily ? day : null); if (!make) return null;
   const p = make(mission), at = p.world ?? (goal ? [goal.x, goal.z] : null); if (!at) return null;
-  const w = q => [at[0] + q[0], at[1] + q[1]], moved = c => ({ ...c, ...(c.at && { at: w(c.at) }), ...(c.path && { path: c.path.map(w) }), ...(c.units && { units: { ...c.units, at: w(c.units.at), to: w(c.units.to) } }),
-    ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.storm && { storm: { ...c.storm, at: w(c.storm.at) } }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
-  return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines: p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)) };
+  const w = q => [at[0] + q[0], at[1] + q[1]], moved = c => ({ ...c, ...(c.at && { at: w(c.at) }), ...(c.path && { path: c.path.map(q => [...w(q), ...q.slice(2)]) }), ...(c.units && { units: { ...c.units, at: w(c.units.at), to: w(c.units.to) } }),
+    ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.storm && { storm: { ...c.storm, at: w(c.storm.at) } }), ...(c.beacon && { beacon: { ...c.beacon, at: w(c.beacon.at) } }), ...(c.lamps && { lamps: c.lamps.map(l => ({ ...l, at: w(l.at) })) }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
+  const lines = p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)); return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines, aims: aimsOf(mission, lines) };
 }
 export const linesOf = m => (m.daily ? [...m.brief, m.expect].filter(Boolean) : m.brief);

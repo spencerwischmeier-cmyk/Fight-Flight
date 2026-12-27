@@ -770,7 +770,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (covered) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
@@ -778,7 +778,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_ && !covered);
+  watch(took, !still_ && (!covered || !!table?.telling));
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();

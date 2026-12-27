@@ -63,9 +63,9 @@ export function lay(labels, marks, free) {
 export function pointsOf(c, P, K) {
   const out = [], round = (at, r, k = 1) => { for (let i = 0; i < 6; i++) out.push(P(at[0] + Math.cos(i * 1.047) * r * k, at[1] + Math.sin(i * 1.047) * r * k, 0)); };
   if (c.path) for (let i = 0, by = Math.max(1, Math.floor(c.path.length / 40)); i < c.path.length; i += by) { const p = c.path[i]; out.push(P(p[0], p[1], p[2] ?? c.h ?? 0)); }
-  if (c.fell) out.push(P(c.fell.at[0], c.fell.at[1], c.fell.h));
   if (c.units) { out.push(P(c.units.at[0], c.units.at[1], c.units.h)); if (!c.units.still && !c.units.flown) out.push(P(c.units.at[0] + (c.units.to[0] - c.units.at[0]) * 0.55, c.units.at[1] + (c.units.to[1] - c.units.at[1]) * 0.55, c.units.h)); }
   if (c.ring) round(c.ring.at, c.ring.r); if (c.dome) { round(c.dome.at, c.dome.r); const p = P(c.dome.at[0], c.dome.at[1], 0); p.y += c.dome.r * K * 0.5; out.push(p); }
+  if (c.beacon) out.push(P(c.beacon.at[0], c.beacon.at[1], 300)); if (c.lamps) for (const l of c.lamps) { out.push(P(l.at[0], l.at[1], 200)); out.push(P(l.at[0] + Math.cos(l.to) * l.r, l.at[1] - Math.sin(l.to) * l.r, 0)); }
   if (c.strike) for (const p of [c.strike.from, ...c.strike.at]) out.push(P(p[0], p[1], 200));
   if (c.sites) for (const s of c.sites) out.push(P(s[1], s[2], 200)); if (c.note != null && c.at) out.push(P(c.at[0], c.at[1], c.h ?? 0));
   return out;

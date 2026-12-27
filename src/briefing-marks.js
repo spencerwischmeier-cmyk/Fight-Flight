@@ -49,7 +49,7 @@ export function ribbons(lists, col, u, { w = 2.2, dash = 0, closed = false } = {
 const flat = (frag, col, u, more = {}, o = {}) => mat(frag, { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, ...more }, { ...GLOW, side: THREE.DoubleSide, ...o });
 // a body of folded light: each facet by the way it faces, its edge toward the eye brighter
 const HULL = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=cross(dFdx(vW)*99.,dFdy(vW)*99.);n/=max(length(n),1e-9);if(dot(n,cameraPosition-vW)<0.)n=-n;float l=clamp(dot(n,normalize(vec3(-.55,.62,-.5))),0.,1.);float scan=.86+.14*sin(vW.y*900.-uT*5.);gl_FragColor=vec4(uCol*(.055+.50*l*l)*scan*uOn,.84*uOn);}';
-const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.082+g*.034+.003+b*(.35+.65*vU.y)*.8+foot*.03)*uOn,(f*.05+.008+b*.08)*uOn);}';
+const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam,uDim;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.082+g*.034+.003+b*(.35+.65*vU.y)*.8+foot*.03)*uOn*uDim,(f*.05+.008+b*.08)*uOn*uDim);}';
 const RING = 'uniform vec3 uCol;uniform float uOn,uPulse,uFill;void main(){float r=length(vU-.5)*2.;if(r>1.)discard;float w=fwidth(r);float a=1.-smoothstep(w*.7,w*1.9,abs(r-.95));float p=uPulse<0.?fract(uT*.32):min(uPulse,1.);float b=(1.-smoothstep(w*.6,w*2.2,abs(r-p*.95)))*(1.-p)*.45;float an=atan(vU.y-.5,vU.x-.5)/6.2831853;float c=(1.-smoothstep(w*1.2,w*2.4,abs(r-.89)))*step(.72,fract(an*4.+uT*.035)),t=line(an*72.,.3)*step(.91,r)*step(r,.94)*.7;float k=a+b+c+t+uFill*smoothstep(.3,.95,r);gl_FragColor=vec4(uCol*k*.78*uOn,.3*k*uOn);}';
 const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=normalize(vN);float l=clamp(n.x*-.45+n.y*.62+n.z*-.4+.15,0.,1.),live=1.-uHurt*.82;gl_FragColor=vec4(uCol*(.16+.8*l)*(.88+.12*sin(uT*4.))*live*uOn,.92*uOn);}';
 const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;float a=uAge,e=1.-pow(1.-min(a,1.),3.),w=.05+.10*a;float g=(r-e*.86)/w,ring=exp(-g*g)*(1.-a);float an=atan(p.y,p.x);float ray=pow(max(.5+.5*sin(an*9.+sin(an*4.)*2.),0.),10.)*smoothstep(e,e*.35,r)*(1.-a);float core=exp(-r*r*(18.+90.*a))*max(0.,1.-a*1.6)*2.4;vec3 c=mix(uCol,vec3(2.6,2.2,1.6),core/(1.+core));gl_FragColor=vec4(c*(ring*.9+ray*.7+core)*uOn,(ring+core)*.4*uOn);}';
@@ -62,10 +62,23 @@ export function stormOf(r, u) {
   const m = new THREE.Mesh(g, flat(STORM, [1, 1, 1], u, { uFlash: u.uFlash })); m.renderOrder = 8; return m;
 }
 
+// Searchlights: all of a harbour's lamps in one drawing, each a cone of light that sweeps to and fro over the water, and the pool it makes there. l: [{ x, y, z (on the table), to: which way it looks (radians round), r: how far, dies }]
+const LAMP_V = 'attribute vec4 lamp;attribute vec4 how;uniform float uT;varying vec2 vU;varying float vG;varying float vF;void main(){float a=how.x+sin(uT*how.y+how.x*3.)*.62,s=sin(a),c=cos(a);vec3 p=vec3(position.x*c+position.z*s,position.y,-position.x*s+position.z*c);vU=uv;vG=how.z;vF=how.w;gl_Position=projectionMatrix*modelViewMatrix*vec4(lamp.xyz+p,1.);}';
+const LAMP_F = 'precision highp float;varying vec2 vU;varying float vG;varying float vF;uniform vec3 uCol;uniform float uOn,uDark;void main(){float on=uOn*(1.-vG*uDark);float k;if(vF<.5){float e=1.-abs(vU.y*2.-1.);k=.34*pow(max(1.-vU.x,0.),1.4)*smoothstep(0.,.5,e)+.035*smoothstep(0.,.3,e);}else if(vF<1.5){float r=length(vU-.5)*2.;k=pow(max(1.-r,0.),1.3)*.95+(1.-smoothstep(.0,.05,abs(r-.86)))*.10*(1.-r*.5);}else{float r=length(vU-.5)*2.;k=exp(-r*r*9.)*2.6;}gl_FragColor=vec4(uCol*k*on,k*on*.12);}';
+export function lampsOf(l, col, u) {
+  const P = [], U = [], L = [], H = [], I = [], put = (q, x, y, z, a, b, kind, i) => { P.push(x, y, z); U.push(a, b); L.push(q.x, q.y, q.z, 0); H.push(q.to, 0.42 + (i * 0.37 % 1) * 0.22, q.dies ? 1 : 0, kind); return P.length / 3 - 1; };
+  l.forEach((q, i) => { const w = q.r * 0.15, y0 = 0.0035 - q.y;      // (from the lamp to a pool on the water; +x is where it looks)
+    for (const [a, b] of [[-w, w]]) { const v = [put(q, 0, 0, 0, 0, 0, 0, i), put(q, 0, 0, 0, 0, 1, 0, i), put(q, q.r, y0, a, 1, 0, 0, i), put(q, q.r, y0, b, 1, 1, 0, i)]; I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }
+    { const v = [put(q, 0, 0, 0, 0, 0, 0, i), put(q, 0, 0, 0, 0, 1, 0, i), put(q, q.r * 1.05, y0, 0, 1, 0, 0, i), put(q, q.r * 0.96, y0 + w * 0.9, 0, 1, 1, 0, i)]; I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }
+    const disc = (x, y, rx, rz, kind) => { const v = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => put(q, x + a * rx, y, b * rz, a * 0.5 + 0.5, b * 0.5 + 0.5, kind, i)); I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }; disc(q.r, y0, w * 1.5, w * 1.1, 1); disc(0, 0.002, 0.016, 0.016, 2); });
+  const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['uv', U, 2], ['lamp', L, 4], ['how', H, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, uDark: { value: 0 } }, side: THREE.DoubleSide, ...GLOW })); m.frustumCulled = false; m.renderOrder = 8; return m;
+}
+
 // The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
 export function warmers(u) {
   const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
-  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
+  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 }, uDim: { value: 1 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u), lampsOf([{ x: 0, y: 0, z: 0, to: 0, r: 0.01 }], c, u));
   return g;
 }
 
@@ -97,10 +110,11 @@ export function flightOf(q, col, u, unitOf) {
   if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0, 0, q.lead); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);
   const body = new THREE.Mesh(bare(tri), flat(HULL, col, u, {}, { depthWrite: true })), edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); g.userData.unit = unit;
   if (!ship && q.h > 60) { const stem = ribbons([[new V(0, 0, 0), new V(0, -1, 0)]], col, u, { w: 0.9 }); g.add(stem); g.userData.stem = stem; }
+  g.userData.hue = (c, k) => { for (const m of [body, edge, g.userData.stem]) m?.material.uniforms.uCol.value.set(col[0] + (c[0] - col[0]) * k, col[1] + (c[1] - col[1]) * k, col[2] + (c[2] - col[2]) * k); };      // (some of them change sides)
   g.userData.show = k => { body.material.uniforms.uOn.value = k; edge.material.uniforms.uOn.value = k; if (g.userData.stem) g.userData.stem.material.uniforms.uOn.value = k * 0.34; };
   return g;
 }
-export function domeOf(r, col, u, beam) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2), flat(DOME, col, u, { uBeam: { value: beam ? 1 : 0 } }, { side: THREE.DoubleSide })); m.scale.y = 0.6; m.renderOrder = 7; return m; }
+export function domeOf(r, col, u, beam) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 14, 0, Math.PI * 2, 0, Math.PI / 2), flat(DOME, col, u, { uBeam: { value: beam ? 1 : 0 }, uDim: { value: 1 } }, { side: THREE.DoubleSide })); m.scale.y = 0.6; m.renderOrder = 7; return m; }
 export function ringOf(r, col, u, pulse = -1, fill = 0.03) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.1, r * 2.1).rotateX(-Math.PI / 2), flat(RING, col, u, { uPulse: { value: pulse }, uFill: { value: fill } }, { depthTest: false })); m.renderOrder = 7; return m; }
 export function burstOf(r, col, u) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), flat(BURST, col, u, { uAge: { value: 1 } }, { depthTest: false })); m.renderOrder = 12; return m; }
 
