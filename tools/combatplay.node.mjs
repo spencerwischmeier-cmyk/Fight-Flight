@@ -10,7 +10,7 @@ const run = async (n, each) => { for (let i = 0; i < n; i++) { await frame(); if
 await run(3000, () => doc.body.classList.contains('ready'));
 const G = globalThis.__game ?? window.__game, C = G.combat, f = G.flight, keys = G.controls._keys, press = (...k) => { keys.clear(); for (const x of k) keys.add(x); };
 await run(1500, () => G.warm);
-G.begin({ mode: 'free' }); await run(60); check('flying', G.started && !C.player.dead);
+G.begin({ mode: 'free' }); await run(60); check('flying', G.started && !C.player.dead); check('something is there from the first second: a call', C.calls?.busy && C.alive > 0 && C.wave === 0, `${C.calls?.kind}, ${C.alive} up, ${C.friendsAlive} friends`);
 C.enabled = false; for (const e of C.enemies) if (e.alive) C.remove(e);
 // the snap turn
 const heard = []; const was = C.onEvent; C.onEvent = (...a) => { heard.push(a[0]); was(...a); };

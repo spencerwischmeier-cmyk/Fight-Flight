@@ -57,7 +57,8 @@ export class Calls {
     this.hunt.list.length = 0; this.pot = 0; this.run = 0; this.lost = 0; this.told = false; this.going = null; this.tell = 0; this.explained = false; this.asks = false; this.last = ''; this._marks(null);
     this.best = +(this.o.store?.get?.('free-best', '0') ?? 0) || 0; this.begun = this.best;
   }
-  _marks(list) { this.shown = list; this.o.marks?.(list); }
+  _marks(list) { if (!list && !this.shown) return; this.shown = list;          // (never wiping what a mission has put there)
+    this.o.marks?.(list); }
   _say(key, o) { this.o.say?.(key, LINES[key], o); }
   get busy() { return this.phase !== ''; }
   // (the enemies were switched off, or the sky was cleared: nobody's doing)

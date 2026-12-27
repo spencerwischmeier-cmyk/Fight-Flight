@@ -1,0 +1,21 @@
+# Free flight between its waves (round 21)
+
+`src/calls.js`; the check is `node tools/callstest.node.mjs` (`tune` lists every flight). The arsenal installs it; `?calls=0` leaves it out. Missions, the school and the bare
+`Combat` of the checks never see it: `combat.calls` is null there.
+
+A flight begins with a **call** in the first step (it used to begin with ten empty seconds), and there is another after every second wave (`EVERY`), then two at once to choose from.
+
+| Call | What is sent | It is answered when | It is lost when |
+| --- | --- | --- | --- |
+| `pair` | two of ours crossing the nose 2.6 km ahead, two fighters on their tails (three from wave 4, four from wave 9), who leave the player alone until he shoots or locks | the fighters are gone; half the pay for each friend alive. They fly with him through the next wave, then go home | both are shot down |
+| `raider` | a bomber, 3.5 km ahead (two from wave 4), with a fighter or two from wave 2 on; to the airfield when that is 8 to 17 km off (its mark says AIRFIELD), else away | it is down, or both are | one gets there: about a minute |
+| `courier` | one jet running home on the deck from just inside a missile's reach, 1.5 times as tough, with flares; it takes the burner to stay with it | it is down | it is 9 km away |
+| `duel` | an ace with a name circling 4 km ahead, who holds his fire until the player flies at him (2.4 km, nose on) or hits him | he is down | never: turn away for five seconds, or leave him for 45, and he goes |
+| `ships` | the small convoy, on open water; 95 s | a cargo ship is sunk | the time is up |
+
+- **The first of a flight** is another one each time (`free-call` in the store). Somebody who has never cleared a wave gets the bomber, alone.
+- **Choosing**: two marks 41 degrees either side of the nose. The nose within 17 degrees of one for 0.8 s takes it (the mark fills up); after 13 s the nearer one is taken. No button.
+- **The bonus** (credits): each call pays its own, and it and every wave cleared add 15 for each one since he was last shot down, up to ten. Shot down: gone. The flight ends: paid. Landed by himself: half as much again.
+  It is in the notices, and said in full on the first two flights that have one. `free-best` keeps the furthest wave: said once, when he passes it.
+- `C.waveTimer` stands still while a call is on. A call has the wave number of the wave before it (0 for the first), so nothing that goes by the wave's number changes.
+- News: `call` (kind, `on` `two` `met` `done` `lost` `gone`), `bonus` (what it is now, why). The words are `LINES`, shown until they are recorded.

@@ -228,6 +228,13 @@ export function install() {
   });
   // the snap turn (flight.js; hurt-show.js sends the news): the air tearing off the wings and the airframe complaining. (A sound of its own, 'snapTurn', is asked for)
   on('snap', () => { if (SFX.snapTurn) fx('snapTurn', null, { gain: 1 }); else { fx('brakeOut', null, { gain: 1.2, rate: 0.72 }); fx('creak', null, { gain: 1, delay: 0.18 }); } });
+  // riding behind a missile: its motor, close to; the strike is heard by itself, for the ear is where the eye is. And free flight's calls (calls.js): two offered, one taken or met, answered, lost
+  on('ride', () => { if (!fx('burnerLight', 'motorLight', { gain: 0.8, rate: 1.2, dry: true })) fx('launch', null, { gain: 0.5, rate: 0.8 }); });
+  on('call', (kind, how) => {
+    if (how === 'two' || how === 'met') fx(how === 'two' ? 'markGoal' : 'markFoe', 'switch', { gain: 0.8, dry: true });
+    else if (how === 'done') { game.sound?.beep?.(660, 0.09, 0.09, 'sine', 0.35); game.sound?.beep?.(880, 0.09, 0.09, 'sine', 0.46); game.sound?.beep?.(1320, 0.2, 0.1, 'sine', 0.57); }
+    else if (how === 'lost') { game.sound?.beep?.(392, 0.16, 0.09, 'triangle'); game.sound?.beep?.(294, 0.3, 0.09, 'triangle', 0.17); }
+  });
   on('snap:past', e => { if (stranger(e)) radio('eStopped', { pri: 3, every: 45, wait: 0.5, ttl: 2.5 }); });
   on('friend:roll', f => { radio('wRoll', { pri: 2, every: 60, wait: 0.3, ttl: 5 }); fx('flyby', null, { pos: f.pos, gain: 0.7, ref: 200 }); });
   on('snap:seen', () => radio('wSnap', { pri: 1, every: 400, wait: 1.6, ttl: 4 }));

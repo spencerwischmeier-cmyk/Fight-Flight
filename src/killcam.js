@@ -145,7 +145,7 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
   let view = null;
   const K = new KillCam({
     flight, combat,
-    onCut: () => { if (K.riding && told < 9) { told = 9; game.store.set('ride-told', '9'); } view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); document.body.classList.toggle('riding', K.riding); if (K.riding) { K.feel = rig.feel; game.haptics?.pulse?.(0.35, 0.5, 120); game.sound?.play?.('motorLight', { gain: 0.6 }); } },
+    onCut: () => { if (K.riding && told < 9) { told = 9; game.store.set('ride-told', '9'); } view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); document.body.classList.toggle('riding', K.riding); if (K.riding) { K.feel = rig.feel; emit('ride'); } },
     onEnd: () => {
       if (view && rig.mode === 'chase') rig.mode = view;          // (unless the player has just chosen another view)
       view = null; rig.started = false; world.reset = true; document.body.classList.remove('killcam', 'riding');
@@ -163,7 +163,7 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
   });
   // while it rides: the motor in the hands, faint, and more of it as the end comes; then the blow
   let hum = 0;
-  K.onStrike = came => { if (came !== 'MISSED') { game.haptics?.pulse?.(1, 0.8, came === 'HIT' ? 260 : 420); } emit('ride:end', came, K.e); };
+  K.onStrike = came => emit('ride:end', came, K.e);          // (what is heard and felt of it: arsenal.js, hurt-show.js)
   on('tick', dt => { if (!K.riding || K.hit || (hum -= dt) > 0) return; const s = K.says(), k = 1 - Math.min(1, s.secs / 3); hum = 0.11; game.haptics?.pulse?.(0.05 + 0.2 * k * k, 0.12 + 0.3 * k, 130); });
   // (main.js asks for this in place of the display, whenever the display is on)
   K.show = (hud, camera, now) => { if (K.riding) hud.ride(K.says(K.rides < 4 && !K.hit ? 'Let go to come back' : ''), camera, now); };
