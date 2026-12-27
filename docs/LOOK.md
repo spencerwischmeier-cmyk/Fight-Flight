@@ -571,6 +571,27 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain. (Much gentler since round 23, below.)
 
+## A photograph of a hangar (round 25)
+
+- **The aircraft in the hall's floor** (`Jet._twin`, `TWIN`; `twin` in `FLOOR_F`, hangar-room.js): while the hall is up, the upside-down aircraft is no longer drawn in the picture but, before it, into a small one of its own (half as wide as
+  the picture, 640 at most, with its smaller copies; the same materials, lamps and count of lamps, so no shader more; nothing of the shadow map is drawn again). The concrete reads it five times, softer where it is worn, drawn out toward whoever
+  looks, and only inside the box on the screen where it can be (`uTwinBox`). Sharp and full size it was bright scraps of missiles, legs and rivets. A quarter of the points in the aircraft's dear shader, so it is no dearer. The layer it is
+  drawn by is number 9; who hides a part of the twin by its `layers.mask` (hangar-hood.js) still can. Over the plain walls that stand in for the hall the old way is left as it was.
+- **Light in the shade indoors**: a pale floor (`alb` in `FLOOR_F`, 0.128 where it was 0.078), what floor and walls throw to and fro on top of the baked light (`kept()`, in `COMMON`: lifts the dark most), and the floor's light on the aircraft
+  (`floorGlow`, twice as strong; `BELOW_LIGHT`: a flank takes half of it indoors, a quarter outside). A flank is at some 60 to 90 of 255 now beside a floor of 110; it was 30 to 40.
+- **The strips** burn by the hour in the hall (`out` in `Jet.render`): a tenth at noon.
+- **An aircraft still to be won** stands less in the dark: `SHUT` 0.22 to 0.44 (how much of the evening is let in), its one lamp from ahead twice as strong, no black hole in the floor under it (`uShadeAt.w`). `tools/hallhourtest.node.mjs`: the hall follows the hour outside.
+- **At noon outside the gate** concrete is brighter than the sky (`uGround` times six) and dry; it was darker, full of puddles, and looked like the sea.
+- **Water on the skin** (`WORN_LEAN`): long thin faint threads. The rows of dark dashes on a back that had come out of a cloud were these, short and as dark as cuts: not the painter's, and never on a dry aircraft.
+- **From nearer than some three metres** (`SKIN`, `butt`): thin butt joints every metre by metre and a half on the frames that were there, a row of fasteners down either side, no two sheets quite of one tone, faint stains aft of the joints. None where a coat
+  shows no fasteners (`HEADS`). Costs nothing from further off.
+- **Chips at the leading edges** (`edgeWear`, jet-paint.js): a third as large, at the very edge, along the air; what shows through is dull on a dark coat.
+- **Rings round the pipes**: the flat end walls wear the burnt-metal patch of the sheet (0.83), which was smooth and threw the gate's light back white. It is rough now (enemies' pipes, which share it, are duller for it). And the collar that
+  closes the gap round the petals is sooty where it looks straight aft (`withPetals`, by `vPipe.x`): LB-09's was the widest white ring.
+- **Noon's shade in the air**: `day[1]` 0.50 to 0.78, `under` 0.10 to 0.24: a side away from the sun 89, 111, 130 (66, 85, 102), a belly 85, 103, 119 (52, 68, 82). And near-black paint is lifted out of doors as it was indoors (`PALE_INDOORS`,
+  by up to 0.8 at 0.02 to 0.04 of light given back, nothing from 0.14 on): slate and soot (ST-44) lay in the foot of the grade, one black cut-out.
+- `tools/lookreal.mjs` takes `"burn": 1` (the afterburner), `tools/hallpages.chrome.mjs` `DPR=2` before the command (a phone's own sharpness).
+
 ## Mended in round 24
 
 - **The pipes' back walls stand in the mist too** (`makeGlow(veil)`): a plain material without it, so inside a cloud two black leaves stood in the tail of a white aircraft (real page, noon). Whatever is hung on the aircraft goes through

@@ -70,8 +70,8 @@ const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; re
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
   vec3 floorE = mix(uGround, uDeck, jetProbe.b * uVeilOn) * uDay.x;
-  reflectedLight.indirectDiffuse += (floorE * (down * down) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
-  // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
+  reflectedLight.indirectDiffuse += (floorE * (down * mix(1.0, down, uVeilOn)) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
+  // (in the hall a flank sees as much lit floor and wall as it sees of anything: uVeilOn is 0 there. And in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
   float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
 // Inside a cloud there is no sky, no sea and no below: the same white light comes from every side, and nothing has a shadow. The surroundings a paint is lit by know
@@ -98,7 +98,7 @@ const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseCo
 // back that curved toward the sun was one white patch, brighter than the concrete it stood on. So paint gives half of it back and what is left is drawn together where it is
 // strong; bare metal keeps its glints. (tools/paintmeter.mjs does the sum: 198 of 255 on a shoulder toward the sun at noon, 172 now, with the concrete at 200.)
 const SUN_SHINE = /* glsl */`{ float bareK = smoothstep(0.58, 0.85, metalnessFactor); vec3 shone = reflectedLight.directSpecular;
-  reflectedLight.directSpecular = shone * mix(0.5 / (1.0 + 0.6 * dot(shone, vec3(0.2126, 0.7152, 0.0722))), 1.0, bareK); }
+  float shoneL = dot(shone, vec3(0.2126, 0.7152, 0.0722)); reflectedLight.directSpecular = shone * mix(0.5 / (1.0 + 0.6 * shoneL), 1.0 / (1.0 + 0.30 * shoneL * (1.0 - uVeilOn)), bareK); }
 `;
 // Where parts meet, the sky cannot get in (src/nooks.js: a small block of dots round the aircraft, one look for each pixel of it): the light from all
 // round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
@@ -347,7 +347,7 @@ const GLASS = /* glsl */`
       float gW = clamp(fwidth(gDir.y) * 1.2, 0.004, 0.08);
       vec3 gUp = glassSky(normalize(vec3(gDir.x, max(gDir.y, 0.035), gDir.z)), 0.0), gLow = glassSky(normalize(vec3(gDir.x, min(gDir.y, -0.05), gDir.z)), 0.0);
       gPic = mix(gLow * 0.72, gUp, smoothstep(-mix(gW, 0.30, gEdge), gW, gDir.y));      // (round 20: at its very rim the glass mirrors what stands just beyond it, and that is the haze over the horizon, not dark water: against the sky the water was a black dotted line over the top of every canopy)
-    } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.42;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
+    } else gPic = glassSky(gDir, clamp(log2(1.0 + 60.0 * length(fwidth(gDir))), 0.4, 3.0)) * 0.85;      // (the studio's lamps have hard edges: softened as far as the glass is curved)
   #else
     gPic = vec3(0.4);
   #endif
@@ -417,7 +417,7 @@ function withPetals(m, U) {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);' + `
         #ifdef USE_MAP
         { // (round 21) the ring ahead of the petals is baked dull, no bright steel: as a mirror its flat top showed the dark of the sky overhead, a hood with corners between the pale skin and the pale petals
-          float baked = 1.0 - smoothstep(0.34, 0.45, vMapUv.y); metalnessFactor *= 1.0 - 0.72 * baked; roughnessFactor = mix(roughnessFactor, 0.74, baked); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.98, 0.86, 0.74), baked); }
+          float baked = 1.0 - smoothstep(0.34, 0.45, vMapUv.y); metalnessFactor *= 1.0 - 0.72 * baked; roughnessFactor = mix(roughnessFactor, 0.74, baked); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.98, 0.86, 0.74) * (0.38 + 0.62 * smoothstep(0.14, 0.42, abs(vPipe.x))), baked); }      // (round 25: and where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring)
         #endif`)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
         outgoingLight *= mix(0.45, 0.05, vPipe.y);
@@ -709,21 +709,26 @@ if (skinNear > 0.0) {
   vec4 skinFine = textureLod(uGrain, skinAt * vec2(1.9, 1.2), max(d256 + 0.7, 0.0));
   skinGrain = (skinFine.a - 0.5) * skinNear; skinFoul = mix(skinFoul, 0.45 * skinFoul + 0.55 * skinFine.g, skinNear);
   diffuseColor.rgb *= 1.0 + skinGrain * 0.05;
-  skinBrush = (textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5) * uCoat.w * skinNear;
+  float skinDrawn = textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5; skinBrush = skinDrawn * uCoat.w * skinNear;
   skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
   diffuseColor.rgb *= (1.0 - 0.34 * smoothstep(0.15, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
   if (uCoat.z > 0.01) {
     vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
     // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)
     vec2 own = fract(sin(vec2(dot(vec2(rib.x, cellN.y), vec2(12.99, 78.23)), dot(vec2(cellN.x, rib.y), vec2(39.35, 11.14)))) * 43758.5);
+    // (round 25: the sheets the skin is made of, a metre by a metre and a half, each course begun a frame further on than the next: butt joints as thin as a coin, a row of fasteners down either side,
+    // no two sheets quite of one tone, and what the joints across the airflow have wept, drawn out aft of them)
+    float course = floor(bayN.x / 3.0), start = floor(fract(sin(course * 12.99) * 43758.5) * 3.0); vec2 butt = step(mod(vec2(rib.x, rib.y + start), 3.0), vec2(0.5)), thin = butt * (1.0 - smoothstep(vec2(0.0011), vec2(0.0011 + 1.1 * skinPx), to)) * min(1.0, 0.0042 / skinPx);
+    float sheetOf = fract(sin(dot(vec2(course, floor((bayN.y + start) / 3.0)), vec2(39.35, 11.14))) * 43758.5), aft = (bayN.y - rib.y) * 0.5, wept = butt.y * step(0.0, aft) * exp(-9.0 * aft) * smoothstep(0.03, 0.16, skinDrawn);
+    diffuseColor.rgb *= 1.0 + skinNear * ((sheetOf - 0.5) * 0.07 - 0.52 * max(thin.x, thin.y) - 0.20 * wept); skinGrime = max(skinGrime, 0.5 * max(thin.x, thin.y) * skinNear); to = abs(to - 0.019 * butt);
     vec2 far = vec2(length(vec2(to.x, at.y)), length(vec2(at.x, to.y))), e = vec2(0.0042 - 0.55 * skinPx, 0.0042 + 0.55 * skinPx);
-    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * step(0.45, own) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
+    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * max(step(0.45, own), butt) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
     vec2 shade = mix(vec2(-0.42), vec2(0.30), step(0.86, own));
     diffuseColor.rgb *= 1.0 + dot(head, shade);
   }
 }
 else skinGrime *= clamp(skinFoul * 2.8 - 0.55, 0.4, 1.3);
-diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48), skinBare * 0.75);
+diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * skinGrime), vec3(0.47, 0.475, 0.48) * min(1.0, 0.28 + 3.6 * diffuseColor.g), skinBare * 0.75);      // (on a dark coat what shows through is primer and dull metal: as pale as on a grey one it was a row of white dots)
 if (uSoak > 0.0) diffuseColor.rgb *= 1.0 - 0.24 * uSoak * smoothstep(0.015, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));      // (wet paint is darker, and shines: see the roughness below. What is nearly black already has no light left in it to lose)`;
 const SKIN_NORMAL = /* glsl */`
 {
@@ -1914,7 +1919,7 @@ export class Jet {
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     // (the plumes: a good deal of their light is lost against a noon sky)
     const turning = studio ? null : game.scenery?.turning;                // (one sky passing into another: the lamps, the paint and the grade go over with it)
-    const dark = studio ? 0.45 : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on, but low: in a dark hall their pools coloured a whole nose green)
+    const out = SKIES[game.scenery?.sky]?.lamps ?? 0.7, dark = studio ? (this.stage?.wall.visible === false ? 0.10 + 0.30 * Math.min(1, out) : 0.45) : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on, but low: in a dark hall their pools coloured a whole nose green)
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
@@ -1951,7 +1956,7 @@ export class Jet {
     game.post?.look?.(turning || this.snowy > 0 || this.lowly > 0 ? overGround(overSnow(turning ? gradeBetween(turning, inside) : gradeFor(look, inside), this.snowy, inside), studio ? 0 : this.lowly, inside) : look, inside && !studio);
     const steps = (world.qualityName === 'smooth' ? 7 : 10) - (this.model.anchors.flames.length > 2 ? 3 : 0);                     // (fewer steps through the fire where the phone asks for less work)
     const noon = this.noon = Math.max(Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13), 0.9 * (1 - Math.min(1, dark * 1.6)));      // (how much day there is, by the sun or under a grey sky by how few lamps are lit: src/plume.js)
-    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.5 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
+    for (const f of this.flames) { const u = f.material.uniforms; u.uSteps.value = steps; u.uNoon.value = studio ? 0.35 : noon * noon; u.uGain.value = (1.12 - 0.17 * Math.min(1, dark * 1.4)) * (1 - 0.3 * Math.min(1, (0.3 * e[0] + 0.6 * e[1] + 0.1 * e[2]) / 13));      // (against a noon sky there is not much of it to see; at dusk it is the brightest thing there is)
       u.uAir.value.set(a[0] * 1.6 + e[0] * 0.05, a[1] * 1.6 + e[1] * 0.05, a[2] * 1.6 + e[2] * 0.05); }
     this.lamps.visible = (dark > 0.01 || this.landingOn > 0) && !inside;      // (the landing lamp is lit by day too)
     this.lamps.material.uniforms.uOn.value = dark > 0.01 ? 0.55 + 0.45 * dark : 0;
@@ -1985,12 +1990,35 @@ export class Jet {
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
     (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
     (this.trace ??= new Trace(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.hill < 0.5);      // ...and on open land and sea
+    this._twin(renderer, world, camera);
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);
     try { renderer.render(this.scene, camera); } finally { renderer.autoClear = false; }
   }
+  // Round 25: in the hangar's hall its reflection is a small picture of its own, which the concrete then shows soft and drawn out toward whoever looks (hangar-room.js, `twinIn`).
+  // Drawn at full size straight through the floor, as it still is over the plain walls that stand in for the hall, it was sharp in every point: bright scraps of missiles, legs and rivets under
+  // each aircraft, which no concrete shows. A quarter of the points, so it costs less than it did.
+  _twin(renderer, world, camera) {
+    const M = this.mirror, soft = this.studio && !!M && this.stage?.wall.visible === false, U = this.twinIn; if (U) U.value.z = 0;
+    if (!soft || !U || !M.group.visible || typeof renderer.getClearAlpha !== 'function') { if (!this.studio && this.twinRT) { this.twinRT.dispose(); this.twinRT = null; } return; }
+    const w = Math.min(TWIN, Math.max(8, Math.round((world.width ?? 844) / 2))), h = Math.max(8, Math.round(w * (world.height ?? 390) / (world.width || 844)));
+    if (!this.twinRT) { this.twinRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.twinRT.texture.name = 'twin'; }
+    else if (this.twinRT.width !== w || this.twinRT.height !== h) this.twinRT.setSize(w, h);
+    const bit = 1 << 9, map = renderer.shadowMap, auto = map.autoUpdate, due = map.needsUpdate, wiped = renderer.autoClear, seen = camera.layers.mask, clear = renderer.getClearColor(this._cc ??= new THREE.Color()), alpha = renderer.getClearAlpha();
+    M.group.traverse(o => { if (o.layers.mask) o.layers.mask |= bit; }); this.sun.layers.mask |= bit; this.burn.layers.mask |= bit; if (this.cockpit?.flood) this.cockpit.flood.layers.mask |= bit;      // (the same lamps as for the picture itself: another count of them would be other shaders)
+    try {
+      camera.layers.mask = bit; map.autoUpdate = map.needsUpdate = false; renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(this.twinRT); renderer.render(this.scene, camera);
+    } finally { camera.layers.mask = seen; map.autoUpdate = auto; map.needsUpdate = due; renderer.autoClear = wiped; renderer.setClearColor(this._cc, alpha); M.group.visible = false; }
+    U.value.set(1 / (world.width || 844), 1 / (world.height || 390), 1); this.twinMap.value = this.twinRT.texture;
+    // (where in the picture it can be at all: the floor asks for it only there)
+    const B = this.model.size?.box, at = this.twinBox?.value; if (!at) return; at.set(0, 0, 1, 1); if (!B) return;
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < 8; i++) { const v = this._v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).applyMatrix4(M.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.2) return; v.applyMatrix4(camera.projectionMatrix); const x = 0.5 + 0.5 * v.x, y = 0.5 + 0.5 * v.y; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    at.set(x0 - 0.03, y0 - 0.06, x1 + 0.03, y1 + 0.06);
+  }
 }
+const TWIN = 640;      // how wide that picture is at most, points
 
 // The wake over the sea as the game builds it, laid on a flat blue sea with an aircraft 40 m above it: for the model
 // viewer, to judge its width and softness without flying (the light is the viewer's, not the game's).

@@ -2,7 +2,7 @@
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 //   (the governor stands still at step 0: let loose at a second a frame it can slide to step 5, where the clouds are 125 points across. GOV=5 to see that step, DPR=2 for a phone's own sharpness: four times the work)
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
-//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first; look "cockpit" "nose" "tail" "above" "wheels": from close by), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
+//   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), burn 0..1 (the afterburner), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first; look "cockpit" "nose" "tail" "above" "wheels": from close by), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -35,13 +35,13 @@ try {
     const up = R.update, look = F.look; R.update = function (...a) { const r = up.apply(this, a); put(); return r; }; F.look = function (...a) { const r = look.apply(this, a); put(); return r; };
     const fight = C.update, stand = (e, a) => { Object.assign(e, { alive: true, hp: (a[3] ?? 0.4) * (e.maxHp || 100), timer: 9, cooldown: 99, turn: 0, bank: 0, speed: G.flight.speed }); place(e.pos, a); e.fwd.copy(G.flight.forward).applyAxisAngle(new V(0, 1, 0), (a[4] ?? 0) / 57.3); e.vel.copy(e.fwd).multiplyScalar(e.speed); };
     C.update = function (...a) { const s = window.S, go = () => { if (s.foe) stand(C.enemies[0], s.foe); if (s.friend) { const f = C.friends.find(x => x.alive) ?? C.spawnFriends(1, { bearing: 0, distance: 60 })?.[0]; if (f) stand(f, s.friend); } }; go(); if (s.damage != null) C.player.damage = s.damage; const r = fight.apply(this, a); go(); return r; };
-    const jetGo = G.jet.update; G.jet.update = function (dt, f) { if (window.S.g != null) f.g = window.S.g; if (window.S.damage != null) C.player.damage = window.S.damage; return jetGo.call(this, dt, f); };      // (`g` 8: a hard pull's G, for wings that bend. `damage` here too: the fight stands still while the take-off film runs, and until round 24 no picture in the film had a wound)
+    const jetGo = G.jet.update; G.jet.update = function (dt, f) { if (window.S.g != null) f.g = window.S.g; if (window.S.burn != null) { f.boost = window.S.burn; f.spool = 1; } if (window.S.damage != null) C.player.damage = window.S.damage; return jetGo.call(this, dt, f); };      // (`g` 8: a hard pull's G, for wings that bend. `damage` here too: the fight stands still while the take-off film runs, and until round 24 no picture in the film had a wound)
     window.film = t => { while (F.on && F.t < t) { film.call(F, 1 / 60); G.jet.update(1 / 60, G.flight); } };
     document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
   });
   let s = { sky: 'noon', film: 2 }, was = {};
   for (const next of JSON.parse(list)) {
-    s = { wait: 14, ...s, foe: null, friend: null, hand: null, ...next };
+    s = { wait: 14, ...s, foe: null, friend: null, hand: null, burn: null, ...next };
     const scheme = /^[\d.]+$/.test(s.paint ?? '') ? schemeOf(decode(s.paint)) : null;
     await page.evaluate(async (s, was, scheme) => {
       const G = window.__game; window.S = s.room ? {} : s;
@@ -69,7 +69,7 @@ try {
     }, s, was, scheme);
     await draw(was.film === undefined ? s.first ?? 90 : s.wait); 
     const f = `/tmp/lookreal-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 90 }); files.push(f); was = s;
-    console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, rain: G.scenery.rain }; })));
+    console.log(s.name, ((Date.now() - t0) / 1000).toFixed(1), 's', JSON.stringify(await page.evaluate(() => { const i = window.__game.renderer.info.render, G = window.__game; return { calls: i.calls, tris: i.triangles, y: Math.round(G.flight.pos.y), film: G.takeoff.on, rain: G.scenery.rain, env: +(G.jet.scene.environmentIntensity ?? 0).toFixed(2), day: G.jet.day?.value?.toArray?.().map(v => +v.toFixed(2)), up: G.jet.shared?.uGround?.value?.toArray?.().map(v => +v.toFixed(2)), wet: +(G.jet.soak?.value ?? 0).toFixed(2), turning: !!G.scenery.turning }; })));
   }
 } catch (e) { errors++; console.log('FAIL', String(e).slice(0, 400)); }
 sheet(); await browser.close(); server.close(); process.exit(errors ? 1 : 0);

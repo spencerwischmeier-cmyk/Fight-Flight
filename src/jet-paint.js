@@ -295,21 +295,22 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     g.lineCap = 'butt'; g.lineJoin = 'miter';
   };
   // a leading edge: the paint worn thin in places, and chipped through to the metal in smaller ones
-  // (chips of every shape, in clusters: primer round the larger ones, metal in the middle; and a thin rubbed line that comes and goes)
+  // (chips of every shape, in clusters: primer round the larger ones, metal in the middle; and a thin rubbed line that comes and goes. Round 25: a third as large, crowded at the
+  // very edge and drawn out the way the air goes: grit makes them. As large as a hand they were a row of pale dots along every wing)
   const edgeWear = (g, k, clip, a, b, seed, much = 1) => {
     const R = mulberry32(seed), dash = [], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uz = (b[1] - a[1]) / (L || 1);
     for (let i = 0; i < 14; i++) dash.push(0.02 + R() * R() * 0.4, 0.15 + R() * 0.9);
     inside(g, clip, () => {
       g.lineCap = 'butt'; path(g, [a, b], false); g.setLineDash(dash);
-      if (k === 'b') { g.strokeStyle = 'rgb(128,152,128)'; g.lineWidth = 0.05; g.stroke(); g.setLineDash(dash.map(v => v * 0.61)); g.strokeStyle = 'rgb(127,212,127)'; g.lineWidth = 0.022; g.stroke(); }
+      if (k === 'b') { g.strokeStyle = 'rgb(128,146,128)'; g.lineWidth = 0.045; g.stroke(); g.setLineDash(dash.map(v => v * 0.61)); g.strokeStyle = 'rgb(127,172,127)'; g.lineWidth = 0.018; g.stroke(); }
       else { g.strokeStyle = k === 'c' ? 'rgba(170,173,172,0.2)' : 'rgba(0,84,170,0.4)'; g.lineWidth = 0.11; g.stroke(); }
       g.setLineDash([]);
       let t = R() * 0.2;
       for (let i = 0; i < L * 11 * much && t < L; i++) {
-        t += R() < 0.6 ? R() * 0.05 : R() * R() * 0.75; const r = 0.006 + 0.03 * R() * R() * R() * much + 0.004, deep = R() * 0.035, side = R() < 0.5 ? 1 : -1, n = [0, 1, 2, 3, 4, 5].map(q => [q * 1.047 + R() * 0.7, 0.5 + 0.7 * R()]);
-        const cx = a[0] + ux * t - uz * side * deep, cz = a[1] + uz * t + ux * side * deep, chip = m => { path(g, n.map(([w, q]) => [cx + (ux * Math.cos(w) * 1.7 - uz * Math.sin(w)) * r * q * m, cz + (uz * Math.cos(w) * 1.7 + ux * Math.sin(w)) * r * q * m])); g.fill(); };
-        if (k === 'c') { if (r > 0.012) { g.fillStyle = 'rgba(112,112,92,0.5)'; chip(1.5); } g.fillStyle = 'rgba(176,178,176,0.75)'; chip(1); }
-        else { g.fillStyle = k === 'b' ? 'rgb(124,232,124)' : 'rgba(0,70,225,0.7)'; chip(1); }
+        t += R() < 0.6 ? R() * 0.05 : R() * R() * 0.75; const r = 0.004 + 0.013 * R() * R() * R() * much, deep = R() * R() * R() * 0.045, side = R() < 0.5 ? 1 : -1, n = [0, 1, 2, 3, 4, 5].map(q => [q * 1.047 + R() * 0.7, 0.5 + 0.7 * R()]);
+        const cx = a[0] + ux * t - uz * side * deep, cz = a[1] + uz * t + ux * side * deep, chip = m => { path(g, n.map(([w, q]) => [cx + Math.sin(w) * r * q * m, cz + (Math.cos(w) * 2.2 + 1.2) * r * q * m])); g.fill(); };
+        if (k === 'c') { if (r > 0.009) { g.fillStyle = 'rgba(112,112,92,0.4)'; chip(1.5); } g.fillStyle = 'rgba(166,168,166,0.6)'; chip(1); }
+        else { g.fillStyle = k === 'b' ? 'rgb(124,214,124)' : 'rgba(0,70,225,0.7)'; chip(1); }
       }
     });
   };
@@ -885,7 +886,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); patch(0.71, '#8c1d18', 'rgb(0,120,20)');
+  // (burnt metal is rough: smooth, the flat end walls round the pipes threw the light at the gate straight back, white rings round every pipe; round 25)
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#403a36', 'rgb(0,188,200)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); patch(0.71, '#8c1d18', 'rgb(0,120,20)');
     patch(0.64, '#191b1e', 'rgb(0,128,36)'); patch(0.58, '#8b8e91', 'rgb(0,72,248)'); patch(0.52, '#c79a1e', 'rgb(0,130,20)'); });      // (then the pale paint inside doors and their red rims; carbon, bare steel and yellow: a propeller's blades, drum and tips)
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
@@ -962,10 +964,12 @@ export function runSteps(job, ms = 5) {
 // Matt, satin, gloss or metal: the sheets are the same, how strongly they count is the scheme's (no new sheet, no repaint).
 // Under the showroom's lamps, two arm's lengths off, chalk and bare metal burnt out to one white shape on top: no panel line, no pattern left. A
 // photographer closes the iris for a white car; here only the pale paint itself gives back less, the paler the more, and nothing dark or mid grey changes.
-// (uVeilOn is 0 in the showroom alone: out of doors this is one comparison a pixel)
+// (uVeilOn is 0 in the showroom alone)
 export const PALE_INDOORS = /* glsl */`
-if (uVeilOn < 0.5) { float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (pale > 0.24) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale;
-  else diffuseColor.rgb *= 1.0 + 0.65 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.05, 0.13, pale)); }      // (and the near blacks are lifted, as a photographer opens up for a dark aircraft in a hall; true black, a duct or a well, stays black)
+float pale = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+if (pale > 0.24) { if (uVeilOn < 0.5) diffuseColor.rgb *= (0.24 + (pale - 0.24) * mix(0.36, 0.25, metalnessFactor)) / pale; }
+else diffuseColor.rgb *= 1.0 + 0.8 * smoothstep(0.006, 0.02, pale) * (1.0 - smoothstep(0.04, 0.14, pale));      // (and the near blacks are lifted: as a photographer opens up for a dark aircraft in a hall, and, round 25, out of doors too, where no
+// paint that has seen a summer is darker than a tenth: slate and soot were one black cut-out on the side away from a noon sun; true black, a duct or a well, stays black)
 `;
 // `other`: the coat's second finish [roughness, metal], laid where its layers say so (`m`, paint-coats.js); `brush`: how much its grain shows close by (SKIN in jet.js).
 const HEADS = { smooth: 0.3, plain: 0.8, riveted: 1, tiles: 0, hot: 0.6, armoured: 0.7 };
