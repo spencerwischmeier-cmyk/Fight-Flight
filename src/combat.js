@@ -3058,10 +3058,11 @@ export class Combat {
       // (round 21: from close by, which is riding behind it, the sprites were two pale balls. There it has the engines' own plume, a tongue of fire five metres long, and one small
       // hot spot in its throat: one more in a mesh that is there already)
       if (from < 60 && m.prox <= 0 && this.plume && m.shape !== 'rocket') {
-        const catching = Math.exp((m.litAt - now) * 5), f = this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
-        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1); f.seed = (k * 0.37) % 1;
-        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) {
-          S.add(_a, 0.2 + 0.25 * catching, 13, 8, 3.6, 0, 0, 0);
+        const catching = Math.exp((m.litAt - now) * 5), by = this.shave?.by === m && this.shave.slow < 1 ? 1.8 : 1, f =          // (by: the one that has just missed him, going by slowly: its fire is what he sees of it)
+          this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
+        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1) * by; f.seed = (k * 0.37) % 1;
+        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19 * by)), f) !== false) {
+          S.add(_a, (0.2 + 0.25 * catching) * by * by, 13, 8, 3.6, 0, 0, 0);
           // (by day a burner is a pale thing, and the plumes are told so; a rocket's fire is not. While one is this near they are all lit as at dusk, and more: the others are specks by then)
           if (this.plumeDay) { const U = this.plume.mesh.material.uniforms; if (U?.uKind && this.plumeNight) { U.uKind.value.copy(this.plumeNight); U.uGain.value = 1.5; U.uNoon.value = 0; } }
           continue;

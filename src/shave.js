@@ -16,7 +16,7 @@ const _r = new THREE.Vector3(), _v = new THREE.Vector3();
 export class Shave {
   // o: { news(name, ...), pay(credits) -> the words for it or '' }: may be missing
   constructor(C, o = {}) { this.C = C; this.o = o; this.clear(); }
-  clear() { this.m = null; this.how = ''; this.t = 9; this.last = -99; this.gap = 0; this.words = ''; this.more = ''; this.n = 0; }
+  clear() { this.m = this.by = null; this.how = ''; this.t = 9; this.last = -99; this.gap = 0; this.words = ''; this.more = ''; this.n = 0; }
   // a missile has lost him this moment. (m.eta: how long it still had to go)
   lost(m, how) {
     if (this.m || !(m.eta < SHAVE.eta) || this.C.player.dead) return false;
@@ -48,6 +48,7 @@ export class Shave {
   _say(d) {
     const C = this.C, m = this.m, P = C.player; this.m = null; this.gap = Math.round(d);
     if (d < SHAVE.near) {
+      this.by = m;          // (its fire is drawn larger while it goes by: combat.js)
       const kept = this.how === 'flare' && P.flares < C.up.flareCount; if (kept) P.flares++;
       if (C.now - this.last > SHAVE.rest || C.now < this.last) { this.last = C.now; this.t = 0; }          // (one after another: slow once)
       this.shown = 0; this.n++; this.words = `MISSED BY ${Math.max(1, this.gap)} M`; this.more = [kept ? 'FLARE KEPT' : '', this.o.pay?.(SHAVE.pay) ?? ''].filter(Boolean).join('   ');
