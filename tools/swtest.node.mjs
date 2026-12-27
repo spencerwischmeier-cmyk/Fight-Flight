@@ -69,4 +69,8 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
   // a server that answers the page with an error
   const go = net.go; net.go = async r => (url(r) === base ? new Response('oh', { status: 503 }) : go(r)); check('a server in trouble: the kept page', (await text(base, {}, 'navigate')) === page(A, B2, L)); net.go = go;
 }
+// the page as it is: does the worker read out of it what tools/join.mjs wrote into it?
+{ const { page: write, joinedOf } = await import('./join.mjs'), html = fs.readFileSync(path.resolve(import.meta.dirname, '../index.html'), 'utf8'), J = joinedOf(html) ?? { from: 'x', main: 'main-AAAAAAAA.js', files: [['main-AAAAAAAA.js', 1, 1], ['hangar-room-light-B2B2B2B2.js', 2, 0]], at: { 'hangar-room-light.js': 'hangar-room-light-B2B2B2B2.js' } };
+  stores.clear(); online = true; files = new Map([[base, write(html, J)], ...J.files.map(([n]) => [`${base}game/${n}`, 'x' + '/*whole*/'])]); const again = {}; vm.runInNewContext(fs.readFileSync(path.resolve(import.meta.dirname, '../sw.js'), 'utf8'), { self: { ...self, addEventListener: (k, f) => { again[k] = f; } }, caches, fetch, URL, Response, Set, Map, Promise, Number, Math, String, console, setTimeout });
+  await wait(e => again.message(Object.assign(e, { data: { type: 'keep', urls: [base] }, source: null }))); const c = stores.get('ff-2-code-3'); check('the real page: every file it names is kept, and then the page', J.files.every(([n]) => c.m.has(`${base}game/${n}`)) && c.m.has(base), `${J.files.length} files`); }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
