@@ -3,7 +3,7 @@ import { openPage, startGame, frame, asked } from './wholepage.mjs';
 const run = async n => { for (let i = 0; i < n; i++) await frame(); };
 let bad = 0; const check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
 const loud = console.error; let told = 0; console.error = () => { told++; };
-const { doc, store } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-alive': JSON.stringify([Date.now() - 60000, 'Salt road 5:12']) });
+const { doc, store } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-alive': JSON.stringify([Date.now() - 12000, 'Salt road 5:12']) });
 const { ErrorBook, placesIn } = await import('../src/error-book.js');
 // ---- by itself
 const safari = 'step@https://x.example/game/chunk-MY7QZZ4B.js:3:188213\n@https://x.example/game/main-F56B5FEG.js:2:11', chrome = 'TypeError: a is null\n    at step (http://localhost:8080/src/hud.js?v=2:214:12)\n    at http://localhost:8080/src/main.js:9:1';
@@ -17,6 +17,9 @@ check('the places in a stack, Safari\'s way and Chrome\'s', placesIn(safari) ===
   const C = mk(); check('they are there at the next start', C.list.length === 10 && /^10 errors: 12:4\d, .*other 13$/.test(C.line()), C.line()); C.next(); check('...and one after another', /no\. 2.*other 12/.test(C.line()), C.line());
   t += 3 * 864e5; check('another day is named', /Dec 27 /.test(mk().line()), mk().line()); t += 30 * 864e5; check('after three weeks they are forgotten', mk().line() === '');
   const D = mk(); D.beat(); D.gone(); check('a page that was left as it should be: nothing', !mk().lastVisit()); const E = mk(); E.beat(); const F = mk(); check('one that ended without a word is told of', F.lastVisit() && /ended without a word/.test(F.line()), F.line()); check('...once', !mk().lastVisit() || false);
+  const L = mk(); L.beat(); t += 60000; check('one swiped away and begun again later is no error', !mk().lastVisit() && mk().line() === F.line());
+  { const Q = new ErrorBook({ store: { get: (k, d) => d, set() {} }, clock: () => t }); Q.graphicsGone(true); check('the graphics taken from a page put aside: nothing', Q.line() === ''); const R = new ErrorBook({ store: { get: (k, d) => d, set() {} }, clock: () => t }); t += 2000; R.graphicsGone(false); check('...or from one he has only just come back to, and nothing of what comes of it', (R.note('Shader Error 0'), R.line() === ''));
+    const V = new ErrorBook({ store: { get: (k, d) => d, set() {} }, clock: () => t }); t += 60000; V.graphicsGone(false); V.note('Shader Error 0'); check('...but before his eyes: one line', /^1 error: .*graphics were taken away$/.test(V.line()), V.line()); }
   const G = mk(); G.place = () => { throw new Error('x'); }; G.note('during it'); check('what goes wrong in the book itself stays there', true); G.note({}); G.note(null); G.note(undefined); check('odd things thrown are taken too', G.line().length > 10, G.line());
   const H = new ErrorBook({ store: { get: () => '{{', set() {} } }); H.note('x'.repeat(5000)); check('an unreadable store; a very long message is cut', H.line().length < 140, String(H.line().length));
 }
@@ -37,6 +40,7 @@ doc.querySelector('[data-rate="1"]').click(); await frame(); const one = said();
   for (let i = 0; i < 150; i++) { asked.draws = 0; try { await frame(); } catch (e) { thrown++; } if (asked.draws > 5) drawn++; }
   check('a step that fails in every frame: the picture goes on', drawn > 140 && g().flight.pos.distanceTo(x) > 200, `${drawn} of 150 drawn, ${thrown} told`); check('...it is told once a second, not in every frame, and he is told what to do', thrown >= 2 && thrown <= 4 && /come to a stop/.test(doc.getElementById('status').textContent), doc.getElementById('status').textContent);
   if (own) C.update = real; else delete C.update; await run(30); check('...and when it is over the flight goes on', g().started && !g().paused); }
-g().canvas.dispatchEvent({ type: 'webglcontextlost' }); check('the graphics taken away are noted', /graphics were taken away/.test(g().errors.list[0].m)); check('it is in the store', /taken away/.test(store.get('sft-errors') ?? ''));
+globalThis.dispatchEvent({ type: 'unhandledrejection', reason: Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }) }); check('a sound called off is no error', !/aborted/.test(g().errors.list[0].m));
+g().errors.since -= 9000; g().canvas.dispatchEvent({ type: 'webglcontextlost' }); check('the graphics taken away are noted', /graphics were taken away/.test(g().errors.list[0].m)); check('it is in the store', /taken away/.test(store.get('sft-errors') ?? ''));
 globalThis.dispatchEvent({ type: 'pagehide' }); check('and the page left as it should be leaves no mark', !store.get('sft-alive'));
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

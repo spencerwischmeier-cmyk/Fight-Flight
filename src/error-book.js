@@ -24,13 +24,13 @@ const said = x => (x instanceof Error || (x && x.message) ? `${x.name && x.name 
 export class ErrorBook {
   // store: get(key, otherwise), set(key, words); clock: ms since 1970; place(): what is going on, in a few words
   constructor({ store, clock = () => Date.now(), place = () => '', version = '' } = {}) {
-    this.store = store; this.clock = clock; this.place = place; this.version = version; this.onChange = null; this.saved = -1e9; this.dirty = false; this.marked = -1e9; this.turn = 0; this.busy = false;
+    this.store = store; this.clock = clock; this.place = place; this.version = version; this.onChange = null; this.saved = -1e9; this.dirty = false; this.marked = -1e9; this.turn = 0; this.busy = false; this.deaf = false; this.since = clock();      // (since: in front of the player's eyes since then)
     let l = null; try { l = JSON.parse(store.get(KEY, '[]')); } catch (e) { /* unreadable: a new one */ }
     this.list = (Array.isArray(l) ? l : []).filter(e => e && typeof e.m === 'string' && clock() - e.t < OLD).slice(0, MOST);      // the newest first: { t when, m what, w where, p what was going on, n how often, v which version }
   }
   // Something went wrong. (The same thing again is counted, not listed again: an error of every frame would push all the others out in a sixth of a second.)
   note(what, stack = null) {
-    if (this.busy) return; this.busy = true;      // (what goes wrong in here must not come back here)
+    if (this.busy || this.deaf) return; this.busy = true;      // (what goes wrong in here must not come back here)
     try {
       const now = this.clock(), m = said(what).replace(/\s+/g, ' ').trim().slice(0, 160) || 'unknown', w = placesIn(stack ?? what?.stack), i = this.list.findIndex(e => e.m === m && e.w === w && e.v === this.version);
       const e = i >= 0 ? this.list.splice(i, 1)[0] : { m, w, n: 0, v: this.version };
@@ -44,10 +44,14 @@ export class ErrorBook {
   // Ten seconds more in front of the player's eyes; `gone`: the page is put away or left, as it should be.
   beat() { const now = this.clock(); if (now - this.marked < 10000) return; this.marked = now; this.store.set(MARK, JSON.stringify([now, String(this.place() ?? '').slice(0, 60)])); }
   gone() { this.save(); if (this.marked > 0) this.store.set(MARK, ''); this.marked = -1e9; }
-  // At the start: did the last visit end without a word?
+  // The graphics were taken away. In front of his eyes that is worth a line; from a page put aside, or one he has only just come back to, it is an iPhone's good right and no error. Whatever
+  // is said after it comes of it (every shader "fails" then), and the page begins again: nothing more is written down.
+  graphicsGone(hidden = false) { if (!hidden && this.clock() - this.since > 5000) this.note('the graphics were taken away'); this.deaf = true; }
+  // At the start: did the last visit end without a word? Only if this one began within the minute: Safari loads a page it had to close again by itself, at once. One swiped away from among the open
+  // apps ends without a word too, but he comes back to that one later, and it is no error.
   lastVisit() {
     let a = null; try { a = JSON.parse(this.store.get(MARK, '') || 'null'); } catch (e) { /* no mark, then */ } if (!a) return false; this.store.set(MARK, '');
-    if (!(a[0] > 0) || this.clock() - a[0] > OLD) return false;
+    if (!(a[0] > 0) || this.clock() - a[0] > 45000) return false;
     const m = 'the page ended without a word (memory?)', was = this.list.find(e => e.m === m), e = was ?? { m, w: '', n: 0, v: this.version }; if (!was) this.list.unshift(e);
     e.n++; e.t = a[0]; e.p = a[1] ?? ''; this.list.sort((x, y) => y.t - x.t); if (this.list.length > MOST) this.list.length = MOST;
     this.dirty = true; this.save(); return true;
@@ -70,12 +74,12 @@ export function keepErrors({ store, game }) {
   };
   const book = game.errors = new ErrorBook({ store, place, version: J?.main?.replace(/^main-|\.js$/g, '') ?? 'src' });
   addEventListener('error', e => { if ((e.message || e.error) && !/ResizeObserver loop/.test(e.message ?? '')) book.note(e.error ?? e.message, e.error?.stack ?? (e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '')); });
-  addEventListener('unhandledrejection', e => book.note(e.reason ?? 'a promise was broken'));
+  addEventListener('unhandledrejection', e => { if (!/^(AbortError|NotAllowedError)$/.test(e.reason?.name ?? '')) book.note(e.reason ?? 'a promise was broken'); });      // (a sound stopped before it had begun, a wish the phone refuses: no errors)
   const out = console.error;
   console.error = function (...a) { const err = a.find(x => x?.stack), words = a.filter(x => typeof x === 'string').join(' '); book.note(err ? `${words ? words.replace(/[:\s]+$/, '') + ': ' : ''}${said(err)}` : words || a[0], err?.stack ?? ''); return out.apply(this, a); };
   book.lastVisit();
   try { const why = localStorage.getItem('sft-fellback'); if (why) { localStorage.removeItem('sft-fellback'); book.note('the joined files did not start: ' + why); } } catch (e) { /* no store */ }      // (written by the page itself: __sources in index.html)
-  const seen = () => { if (document.hidden) book.gone(); else book.beat(); };
+  const seen = () => { if (document.hidden) book.gone(); else { if (!(book.marked > 0)) book.since = book.clock(); book.beat(); } };
   document.addEventListener('visibilitychange', seen); addEventListener('pagehide', () => book.gone()); addEventListener('pageshow', seen); seen();
   let n = 0; on('frame', () => { if (++n & 63 || document.hidden) return; book.beat(); if (book.clock() - book.saved > 2000) book.save(); });      // (about once a second: a look at the clock, and a word written down every ten)
   return book;
