@@ -26,8 +26,8 @@ export const JETS = {
    ]
   ],
   "long": [
-   null,
-   null
+   10.2,
+   -10.17
   ],
   "span": 13.42,
   "hinge": [
@@ -61,8 +61,8 @@ export const JETS = {
    ]
   ],
   "long": [
-   null,
-   null
+   7.04,
+   -7.1
   ],
   "span": 13,
   "hinge": [
@@ -96,8 +96,8 @@ export const JETS = {
    ]
   ],
   "long": [
-   null,
-   null
+   7.41,
+   -6.66
   ],
   "span": 14.16,
   "hinge": [
@@ -159,8 +159,8 @@ export const JETS = {
    ]
   ],
   "long": [
-   null,
-   null
+   10.5,
+   -10.82
   ],
   "span": 15.8,
   "hinge": [
@@ -194,8 +194,8 @@ export const JETS = {
    ]
   ],
   "long": [
-   null,
-   null
+   4.26,
+   -3.92
   ],
   "span": 5.6,
   "hinge": [
