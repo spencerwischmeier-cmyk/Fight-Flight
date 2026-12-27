@@ -69,6 +69,10 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - **Tests**: `begintest` (which scripts the page starts, and every way it can go wrong), `swtest` (the worker, from round 20's store on), `loadlisttest`; `JOINED=1 node tools/wholegame.node.mjs` and `JOINED=1 BUILD=60 node tools/evening.node.mjs` play the joined files through whole evenings in Node; in the browser `hurry.chrome` (the start,
   a hurry, lost graphics, a missing file), `apptest` and `loadscripts.chrome joined src` (both starts on a phone's line).
 - `node tools/join.mjs one <folder>` makes a single file of it all, with its page and worker, for a place that takes few files.
+- **Who is new in the scene is asked by who they are, not by how many** (`known`, `fresh` in main.js): a mission's own things that came as another's had gone were no more than before, so nobody ordered their shaders and the first frame of the flight built them.
+- **Putting an aircraft together ahead** (`evenWalls`, `matchFlank` in jet-mount.js, `openings` in airframe-kit.js) reads the numbers themselves, not by `getX`: a third less script for all twenty, the same to the last bit.
+- **Counted a point of the picture**, round 20 merged (looks / sums): fight 15.4 / 1,128, runway 20.5 / 2,136, low over land 19.6 / 2,115, sea 16.3 / 1,123: as before the round. A point of the clouds' own picture (a ninth of the points at step 0): among them 32.4 / 6,231, from below 11.5 / 1,607. Smoke and fire fill 0.8 of a screen at the very worst (`weaponfill`), 0.1 as a rule.
+- `worstfight garbage` says 42 KB a frame, 25 in round 12: most of the new ones are V8's boxed numbers in code not yet compiled (`bendWake` makes no object at all); Safari has no such boxes. Read that list for objects, not for its sum.
 
 ## Round 20: the menus, the table, and a start that does not ask
 

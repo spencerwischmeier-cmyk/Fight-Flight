@@ -242,9 +242,9 @@ let ordering = null;                          // { list, i, wait }: what wears a
 function order() {                            // true while there is something to wait for
   if (NOORDER || NOWARM || (started && !holding) || lost || !jet.scene) return false;
   if (!ordering) {
-    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
+    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set(), only = fresh; fresh = null;
     jet.scene.traverse(o => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || (only && !only.has(o))) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {      // (one of each kind: what else there is wears the same shader)
         const k = `${m.id} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
         if (!seen.has(k)) { seen.add(k); ordering.list.push(o); break; }
@@ -286,7 +286,7 @@ const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
-  if (!allOrdered && !ordering) emit('ahead');
+  if (!allOrdered && !ordering) { emit('ahead'); fresh = null; }
   if (!allOrdered && order()) return true;
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
@@ -313,8 +313,7 @@ function hold() {                             // true while the flight waits
 }
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
-let warmedN = -1;                             // how many things the scene held when it was last warmed
-const warmed = new WeakSet();                 // and which they were
+const warmed = new WeakSet();                 // what the scene held when it was last warmed
 // The skies. Changing to a sky nobody has asked for yet works its clouds, the hills' shadows and its table of colours
 // out on the spot: a stall of a second or more (round 5's longest frames). So every sky is asked for ahead, one sky
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
@@ -336,10 +335,9 @@ function warmUp() {
   // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
   // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
   // (asked of the things themselves, not of their number: with one stand-in gone since, the numbers differed and the whole of it was drawn again in the first frame of a flight)
-  let n = 0, fresh = 0;
-  scene.traverse(o => { n++; if (!warmed.has(o)) { fresh++; warmed.add(o); } });
-  if (!fresh) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
-  warmedN = n;
+  let come = 0;
+  scene.traverse(o => { if (!warmed.has(o)) { come++; warmed.add(o); } });
+  if (!come) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
   renderer.render = function (sc, cam) {
     if (sc !== scene) return real.call(this, sc, cam);
     // (lights are left as they are: how many are lit is part of what a shader is built for)
@@ -357,12 +355,13 @@ function warmUp() {
 // What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
 // frame of it, one after another. Now the same is done there and then, once whatever is being built is finished and has stood for two seconds; the flight then finds nothing left to do.
 // (Its shaders do not wait that long: they are ordered within a second of its coming, or whoever presses Fly in the first quarter of a minute meets them in the first frame.)
-let recount = 60, counted = -1, rewarmed = 0, orderedN = 0, newcomers = false;
+let recount = 60, counted = -1, rewarmed = 0, newcomers = false, fresh = null;      // (fresh: who has come since, for `order`; null: everybody)
+const known = new WeakSet();                  // (round 21: by who they are, not by how many. A mission's own things came as another's had gone, were no more than before, and met the first frame of the flight unordered)
 function warmAgain() {
   const away = jet.studio || game.hangar?.isOpen;      // (in the hangar other lamps burn: nothing is ordered under those)
   if (newcomers && !away) { newcomers = order(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (allHere && !away) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
+  if (allHere && !away) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
   if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(o => { if (!warmed.has(o)) n++; });
