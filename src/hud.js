@@ -784,9 +784,9 @@ export class Hud {
     R.rx = rx; R.ry = ry; R.rr = rr; R.range = range; R.big = big; R.k = big ? 1.7 : 1;
     R.fx = -Math.sin(flight.heading); R.fz = -Math.cos(flight.heading); R.px = flight.pos.x; R.py = flight.pos.y; R.pz = flight.pos.z;
     this.edge = false;
-    g.fillStyle = big ? 'rgba(10,15,22,0.82)' : 'rgba(12,17,24,0.42)'; g.strokeStyle = 'rgba(246,236,218,0.4)'; g.lineWidth = 1.5;
+    g.fillStyle = big ? 'rgba(10,15,22,0.82)' : 'rgba(9,13,19,0.62)'; g.strokeStyle = 'rgba(246,236,218,0.46)'; g.lineWidth = big ? 1.5 : 1.2;      // (dark enough that the blips read over the sun's road on the sea)
     g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.fill(); g.stroke();
-    g.globalAlpha = 0.3; g.beginPath();
+    g.globalAlpha = big ? 0.3 : 0.2; g.beginPath();
     for (let k = big ? 3 : 1, i = 1; i <= k; i++) { const q = rr * i / (k + 1); g.moveTo(rx + q, ry); g.arc(rx, ry, q, 0, 7); }
     g.stroke(); g.globalAlpha = 1;
     // land: each island's own shape, turned with the radar (drawn under the own-jet mark and the blips)
