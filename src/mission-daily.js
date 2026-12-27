@@ -125,7 +125,8 @@ function worth(m) {
 export function dailyFor(key, kinds = []) {
   const D = dice(dayNumber(key)), jobs = Object.keys(JOBS), job = D.pick(jobs);
   const twists = Object.keys(TWISTS).filter(t => !(TWISTS[t].from > key) && !TWISTS[t].not?.includes(job) && (!TWISTS[t].kind || kinds.includes?.(TWISTS[t].kind)));
-  const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
+  // (round 24: no stand-in, sharp or slow, ever came home from a warship on one life: such a day has two of ours to help instead)
+  const drawn = D.pick(twists), twist = drawn === 'once' && job === 'convoy' && twists.includes('pair') ? 'pair' : drawn, T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
   if (T.kind) m.phases[0].groups.push({ n: T.n ?? 1, at: T.at ?? 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20, over: T.over, tough: T.tough });
   if (T.job) m.phases[0].groups.push({ n: 2, at: 4, kind: 'fighter', job: true, bearing: 25, distance: 2600 });
   m.phases[0].start = { toast: T.tag };

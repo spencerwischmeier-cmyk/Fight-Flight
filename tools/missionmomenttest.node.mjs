@@ -70,6 +70,18 @@ if (do_('thorn')) {
   }
   { globalThis.innerWidth = 390; globalThis.innerHeight = 844; let least = 1e9, wide = 0; fly('long-shadows', 5, (run, at, j) => { const e = j.e; if (!e) return; if (j.state === 'beside' && j.held > 2) { const v = e.pos.clone().sub(flight.pos); least = Math.min(least, v.length()); wide = Math.max(wide, Math.abs(v.dot(flight.right)) / (v.dot(flight.forward) + 24)); } if (j.state === 'took') return false; }); delete globalThis.innerWidth; delete globalThis.innerHeight;
     check('  on a phone held upright he sits where the narrow picture still has him', least > 40 && wide > 0.1 && wide < 0.24, `${least} ${wide}`); }
+  // in a cloud nobody would see him: a bank from 2,200 to 2,900 m, eight kilometres across, with Ember One in the middle of it
+  for (const [how, follow] of [['who follows him', true], ['who does not', false]]) {
+    let x0 = null, came = 0, white = 0, frames = 0; const inside = p => (x0 !== null && p.y > 2200 && p.y < 2900 && Math.hypot(p.x - x0.x, p.z - x0.z) < 4000 ? 0.6 : 0), v = new THREE.Vector3();
+    world.cloudAt = (x, y, z) => inside({ x, y, z }); world.cloudBetween = (a, b) => { let t = 0; const l = a.distanceTo(b), n = Math.max(4, Math.ceil(l / 75)); for (let i = 0; i < n; i++) t += inside(v.lerpVectors(a, b, (i + 0.5) / n)) * 0.05 * l / n; return t; };
+    fly('long-shadows', 5, (run, at, j, inp) => {
+      const e = j.e; if (!e) return; x0 ??= flight.pos.clone().addScaledVector(flight.forward, 3000); x0.add(flight.shift);
+      if (j.state === 'come' && follow) { const q = e.pos.clone().sub(flight.pos).normalize(); inp.x = Math.max(-0.7, Math.min(0.7, q.dot(flight.right) * 2.5)); inp.y = Math.max(-0.7, Math.min(0.7, q.dot(flight.up) * 2.5)); }
+      if (j.state === 'beside') { came ||= at; frames++; if (inside(flight.pos)) white++; } if (j.state === 'took') return false;
+    });
+    world.cloudAt = world.cloudBetween = () => 0;
+    check(`  in a cloud he waits for him ${how}, and comes in the end`, came > 4 && came < 23 && (!follow || white < frames * 0.1) && toasts.includes('Follow him out of the cloud'), `${came} ${white}/${frames}`);
+  }
   let rounds = 0; const nose = fly('long-shadows', 5, (run, at, j, inp) => { const e = j.e; if (!e) return; if (j.state === 'come') { const v = e.pos.clone().sub(flight.pos).normalize(); inp.x = Math.max(-1, Math.min(1, v.dot(flight.right) * 6)); inp.y = Math.max(-1, Math.min(1, v.dot(flight.up) * 6)); if (combat.firing) rounds++; } if (j.state === 'took' || j.state === 'shot') return false; });
   check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Flew beside their leader'), `${rounds}`);
   let own = null; const s = fly('long-shadows', 6, (run, at, j) => { if (at > 5 && at < 5.02) combat._hitEnemy(j.e, 20); if (j.state === 'shot') { own = !!j.e.k.own; return false; } });

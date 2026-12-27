@@ -199,6 +199,7 @@ Round 22, all seven in `src/mission-moments.js` (with round 21's two and round 2
   they take some 15% off a bomber on its way in, never the last of it. All of it only while he is within 12 km.
 - **Long Shadows: the salute** (`Thorn`, `SALUTE`). Their leader comes before his wingmen (they are 23 s later, the fighters 52, Ember Two and Three 26), alone, from ahead, guns cold: he lets himself be caught up, sits 54 m off the LEFT wing (round 23: on a phone the right half of the picture is thumbs and buttons) for six and a half seconds, rocks his wings, and rolls away.
   Let him: 700 points. Shot at, he goes at once and there is nothing; his own gun does not go off at him by itself meanwhile (`e.truce`, one word in `combat._gun`). He holds his place in a turn (the slot's own speed is what he flies), and is never nearer than 27 m. No GUN ring on him meanwhile (`truce`, one word in `hud.js` too).
+  In a cloud nobody would see him (the lead's picture of round 23), so while there is white round Ember One or on the next three seconds of his way, he keeps 420 m ahead at the nearest height whose way is clear (`_out`), for 17 s of the part at most (`SALUTE.lead`); whoever follows him comes out of it. In real dusk clouds, 24 flights each way: his nod in clear air 23 of 24, before 17 to 19.
 - **Cold Morning: the big missile** (`Rail`, `RAIL`). 13 s into the second part a winged missile is raised on the south slope in its own white breath; 50 s later (62 on Easy, 44 on Hard) it goes, low, for Harrow. Burnt on its rail 700 points, and the missile site beside it goes too (`blast`); caught in the air 300; all targets gone first 300; away: nothing but the words.
 - **Salt Road: the ammunition ship** (`Powder`, `POWDER`). The middle one of the second convoy. Sunk, it burns 4.2 s and then goes up: whatever sails within 640 m loses 78% of its armour (the warship is 430 m ahead, the other cargo ship as far behind), whoever is within 950 m of it is hurt, never killed. 250 points for each it takes with it.
   It is also what a slow pilot needed: on Hard he lost this mission four times in four, now he wins it.
@@ -770,12 +771,14 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
 
 The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 65 / 66 / 84 (round 22), Tollgate 53 / 81 / 133 (round 22), Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
-Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
+Old Seven 86 / 92 / 163 (round 24, in the real storm's clouds: 93 / 107 / 159; before that five to nine minutes, because hunted he went down under the storm's lid, where nothing locks: `style: 'over'` now takes him up). `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
 
 ## Testing
 
 - `node tools/missiontest.node.mjs`: the rules and the data, in plain Node (also the campaign summary, the aircraft
   fit, and the strike's targets on the real Stonewake).
+- `node tools/missionleave.node.mjs [mission,mission or all] [again,left,hit,down,won]` (12 s of the processor): every mission and two rivals broken off in the middle of its own
+  moment, five ways, and then a free flight: whatever is left standing is named. A new moment gets a line in its table `MOMENTS`.
 - `node tools/missionflytest.node.mjs [easy|normal|hard] [flights]`: flies every mission from start to finish in
   plain Node (a few seconds) with the real fight, the real jet and the real `missions.js` behind a stand-in page,
   flown by the arsenal test's stand-in pilot. It prints time, kills, targets, bombers through, damage and score for
