@@ -43,6 +43,7 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
     const won = $('af-won'), got = pages.won().filter(x => x.kind !== 'credits'); if (s.credits > 0) got.unshift({ kind: 'credits', head: s.first ? 'Credits, first flight in it' : 'Credits', n: s.credits });
     won.textContent = ''; got.forEach((x, i) => { const c = pages.chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !got.length;
     const c = won.querySelector('[data-kind="credits"] b'); if (c) runUp(c, s.credits, { wait: 420, ms: 800, say: v => `+${num(v)}` });
+    const later = (name, ms) => setTimeout(() => { if (!page.hidden) game.sound?.ui?.(name); }, ms); later('uiCount', s.credits > 0 ? 300 : 120); if (won.querySelector('[data-kind="jet"]')) later('uiWon', 1160);
     // what is near
     const rows = $('af-near'); rows.textContent = ''; for (const x of near({ record: p.record, credits: p.credits, owns: id => p.owns('jet', id), standing: p.standing, jet: trial, can: canWin })) { const d = el('p'), bar = el('u'); bar.append(el('s')); bar.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0.01, x.part))})`; d.append(el('b', '', x.name), el('span', '', x.say), bar); rows.append(d); }
     $('af-near-head').hidden = !rows.children.length;

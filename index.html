@@ -2156,6 +2156,7 @@ button.won:active{background:rgba(255,180,94,.46)}
 #db-rank.lost::before{display:none}
 .struck #db-rank::before{animation:shock .5s 1.16s ease-out}
 .struck .won{animation:pg-in .24s calc(.3s + var(--i,0)*.1s) backwards}
+.struck .won[data-kind="jet"]{animation:pg-in .34s 1.55s cubic-bezier(.2,.7,.2,1) backwards}
 @keyframes row-in{0%{opacity:0;transform:translateX(14px)}}
 @keyframes strike{0%{opacity:0;transform:rotate(-17deg) scale(2.8)}30%{opacity:1}72%{transform:rotate(-6deg) scale(.92)}100%{transform:rotate(-6deg)}}
 @keyframes shock{0%{opacity:.85;transform:rotate(-6deg)}100%{opacity:0;transform:rotate(-6deg) scale(1.6)}}
@@ -2339,6 +2340,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 #af-figs [data-best] em{color:var(--amber);font-weight:600}
 #af-won{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 #after:not([hidden]) .won{animation:pg-in .24s calc(.3s + var(--i,0)*.1s) backwards}
+#after:not([hidden]) .won[data-kind="jet"]{animation:pg-in .34s 1.15s cubic-bezier(.2,.7,.2,1) backwards}
 .tight #af-won{gap:4px}.tight #af-figs{gap:4px}.tight #af-figs div{padding:2px 8px 3px 10px}.tight #af-figs b{font-size:27px}
 #after .feet .main{order:9}
 #after .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:9px;min-width:0;min-height:0}

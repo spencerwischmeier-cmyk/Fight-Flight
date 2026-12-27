@@ -138,6 +138,8 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (sides) { sides.hidden = !live || !me.path?.any; side(sides.hidden ? 'score' : 'path'); }          // (the flight draws itself while the rank is on its way; the rows of the score are the other side)
     clearTimeout(blow); sheet.classList.remove('struck'); if (quiet) return;
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
+    // (soft ticks as the points run up; an aircraft won comes last of all, after the rank, with its own rise)
+    const now = (name, ms) => setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(name); }, ms); if (n > 0) now('uiCount', 150); if (won?.querySelector('[data-kind="jet"]:not([hidden])')) now('uiWon', 1560);
     blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) { game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); thud(lost ? 0.35 : 0.8); } }, 1130);
   }
   // the campaign's end: its rows one after another, the points of it all run up, and the rank struck last
