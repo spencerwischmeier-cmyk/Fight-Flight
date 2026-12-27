@@ -2457,7 +2457,7 @@ export class Combat {
   _barks(e, at, to, k) {
     if (at.distanceToSquared(this.player.pos) > 36e6) return; const l = 1 / (to.length() || 1), p = this._spawn('flash', at, 0, 0, 0, 0.06, 1.1 * k, 2.2 * k);
     if (p) { p.rx = to.x * l * 2.6 * k; p.ry = to.y * l * 2.6 * k; p.rz = to.z * l * 2.6 * k; }
-    if (k > 2 || (e.barks = (e.barks ?? 0) + 1) % 4 === 0) this._spawn('smoke', at, to.x * l * 9 * k + 3, to.y * l * 9 * k + 1.5, to.z * l * 9 * k + 1.5, 0.9 + 0.4 * k, 1.2 * k, 4.6 * k);
+    if (k > 2 || (this.barkN = (this.barkN ?? 0) + 1) % 4 === 0) this._spawn('smoke', at, to.x * l * 9 * k + 3, to.y * l * 9 * k + 1.5, to.z * l * 9 * k + 1.5, 0.9 + 0.4 * k, 1.2 * k, 4.6 * k);
   }
 
   // The next flak burst from e at P (dist metres off), when its time has come.
@@ -2961,7 +2961,7 @@ export class Combat {
         const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? (PICTURES.burst ? 0.66 : 0.96) : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
       }
       else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; if (PICTURES.burst) w = size * 0.5; r = 4.2 * k; g = 1.8 * k; b = 0.35 * k; rag = 0; sh = 2; }          // (sh 2: a light that falls off from its middle, not a disc)
-      else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
+      else if (p.kind === 'ember') { const k = Math.pow(1 - t, 1.3) * clamp((p.age - 0.08) * 9, 0, 1); w = Math.max(size * 0.42, p.pos.distanceTo(cam) * 0.0010); r = 15 * k; g = 5 * k; b = 0.7 * k; rag = 0; sh = 1.3; }          // (round 26: a hot scrap, drawn out the way it goes: as little flames that stood upright they were a dozen candles in front of the smoke)
       else if (p.kind === 'bit') {
         const k = (1 - t * t) * clamp((p.age - 0.05) * 14, 0, 1); w = Math.max(size * 0.7, p.pos.distanceTo(cam) * 0.0017);          // (only the middle of a glow is bright: this is about a pixel. In the first moment they are inside the fire: seen through it they were drawn rays)
         const q = p.seed * 0.143; r = (3 + 11 * q * q * q) * k * Math.min(1, size * 2.2 / w); g = r * (0.40 - 0.16 * t); b = r * 0.075 * (1 - t); rag = 0;          // (yellow-hot, then orange, few of them as bright as the brightest: all alike they were confetti)
@@ -3000,6 +3000,7 @@ export class Combat {
       if (p.kind === 'clod') { const a = p.age * (5 + p.seed) + p.seed * 9, l = size * 0.55; S.streak(Math.cos(a) * l, Math.sin(a) * l, Math.sin(a * 0.7) * l * 0.6); }          // (a piece that tumbles, now long and now short: round ones were black discs before the stars)
       else if (p.kind === 'boil') { if (p.down) S.streak(0, w * 0.55, 0); }
       else if (p.kind === 'dust') S.streak(p.vel.x * 0.16, p.vel.y * 0.16, p.vel.z * 0.16);          // (thrown out along the ground)
+      else if (p.kind === 'ember') S.streak(p.vel.x * 0.013, p.vel.y * 0.013, p.vel.z * 0.013);
       else if (p.kind === 'bit') S.streak(p.vel.x * 0.026, p.vel.y * 0.026, p.vel.z * 0.026);
       else if (p.kind === 'wake' || (p.kind === 'flash' && p.rx !== 0)) S.streak(p.rx, p.ry, p.rz);
       else if (p.kind === 'spout') S.streak(0, size * (0.6 + 0.45 * Math.min(2, p.age)), 0);          // (a column, drawn up as it climbs: it came apart into balls)
