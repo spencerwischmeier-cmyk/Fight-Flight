@@ -45,6 +45,9 @@ export function rungs(score, takes) {
 export function installPages({ live = true, picture = () => {}, pictureOf = () => null } = {}) {
   const body = document.body, still = () => !live || calm();
 
+  // (a controller that can, gives a knock as a rank is struck and as he launches: the setting is Controller rumble)
+  const thud = k => { if (body.classList.contains('pad')) game.haptics?.pulse?.(k, k * 0.6, 130); };
+
   // ---- which way a page comes in: from the right going on, from the left going back
   addEventListener('click', e => { const b = e.target?.closest?.('button'); if (b) body.toggleAttribute?.('data-went', b.matches('[data-back],#set-back,#help-back') || (b.id === 'resume' && !game.started)); }, true);
 
@@ -121,6 +124,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const m = game.missions?.about?.(last.daily ? 'daily' : last.id), quiet = still(), lost = !last.won;
     sheet.dataset.won = lost ? '0' : '1'; sheet.dataset.rank = lost ? '' : last.rank ?? '';
     picture($('db-pic'), m ? pictureOf(m) : 'art/pic-sky-dusk.webp');
+    ladder(m);          // (before the cards: they have the room that is left)
     const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
     if (won) {
       const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
@@ -128,20 +132,19 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
       fit();
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }
-    ladder(m);
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
     const total = $('db-total'), sum = $('db-table')?.lastElementChild, n = figure(total?.textContent ?? '');
     if (n != null) { const o = { wait: 150, ms: 850, still: quiet }; runUp(total, n, { ...o, say: v => `${num(v)} points` }); if (sum && figure(sum.textContent) === n) runUp(sum, n, o); }
     if (sides) { sides.hidden = !live || !me.path?.any; side(sides.hidden ? 'score' : 'path'); }          // (the flight draws itself while the rank is on its way; the rows of the score are the other side)
     clearTimeout(blow); sheet.classList.remove('struck'); if (quiet) return;
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
-    blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); }, 1130);
+    blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) { game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); thud(lost ? 0.35 : 0.8); } }, 1130);
   }
   // the campaign's end: its rows one after another, the points of it all run up, and the rank struck last
   const last_ = $('mission-end'); if (last_ && live && typeof MutationObserver === 'function') new MutationObserver(() => {
     last_.classList.remove('struck'); if (last_.hidden || still()) return; [...$('end-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 5)));
     const t = $('end-total'), n = figure(t?.textContent ?? ''); if (n != null) runUp(t, n, { wait: 300, ms: 1200, say: v => `${num(v)} points` }); void last_.offsetWidth; last_.classList.add('struck');
-    setTimeout(() => { if (!last_.hidden && last_.classList.contains('struck')) game.sound?.ui?.('uiStamp'); }, 1690);
+    setTimeout(() => { if (!last_.hidden && last_.classList.contains('struck')) { game.sound?.ui?.('uiStamp'); thud(0.9); } }, 1690);
   }).observe(last_, { attributes: true, attributeFilter: ['hidden'] });
   // its two sides: the score, and where he flew (menu-path.js, which menus.js hands over once it has come)
   const sides = $('db-tabs'), side = to => { if (!sides) return; for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.db === to)); $('db-table').hidden = to !== 'score'; $('db-path').hidden = to !== 'path'; if (to === 'path') me.path?.show(); };
@@ -152,7 +155,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   function launch({ name = '', say = '', pic = null } = {}, go) {
     if (busy) return; if (!card || still()) { go(); return; }
     busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none';
-    card.className = 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch');
+    card.className = 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch'); thud(0.45);
     const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
     setTimeout(() => {
       const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }
