@@ -1,6 +1,6 @@
 // What the hologram table shows (src/briefing-plan.js): every campaign mission, extra, rival and day has a plan, a page of cues for each line that is read out,
 // every place in it a number and on the table, every cue in its line's time, the eye told where to look. No page. usage: node tools/briefingtest.node.mjs
-import { planOf, linesOf, PLANS } from '../src/briefing-plan.js';
+import { planOf, linesOf, shownOf, PLANS } from '../src/briefing-plan.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { EXTRAS } from '../src/mission-needle.js';
 import { DUELS } from '../src/mission-rivals.js';
@@ -25,12 +25,13 @@ for (const m of [...all, ...drawn]) {
     if (c.note != null || c.at) on(c.at, `${what} words`);
     if (c.path) { if (c.path.length < 2) bad.push(`${what}: a way of one point`); c.path.forEach((q, j) => on(q, `${what} way ${j + 1}`)); }
     if (c.units) { on(c.units.at, `${what} ${c.units.name || c.units.shape}`); on(c.units.to, `${what} where they make for`); if (!(c.units.n > 0)) bad.push(`${what}: none of them`); }
-    if (c.ring) on(c.ring.at, `${what} ring`); if (c.dome) on(c.dome.at, `${what} dome`);
+    if (c.beacon) on(c.beacon.at, `${what} beacon`); if (c.lamps) c.lamps.forEach(l => on(l.at, `${what} lamp`)); if (c.until && !p.lines.flat().some(o => o.tag === c.until)) bad.push(`${what}: waits for ${c.until}`); if (c.ring) on(c.ring.at, `${what} ring`); if (c.dome) on(c.dome.at, `${what} dome`);
     if (c.sites) { if (!c.sites.length) bad.push(`${what}: no sites`); c.sites.forEach(s => on([s[1], s[2]], `${what} site`)); }
     if (c.strike) { on(c.strike.from, `${what} blow from`); if (!c.strike.at.length) bad.push(`${what}: a blow at nothing`); c.strike.at.forEach(s => on(s, `${what} blow`)); }
     if (c.look) { on(c.look.at, `${what} look`); if (!(c.look.d >= 0.5 && c.look.d <= 3.1)) bad.push(`${what}: looks from ${c.look.d}`); }
     for (const w of [c.note, c.units?.name, c.ring?.name, c.dome?.name, c.name]) if (w && w.length > 34) bad.push(`${what}: "${w}" is long`);
   }));
+  const list = shownOf(m); if (p.aims?.length !== list.length) bad.push('not an aim an objective'); else p.aims.forEach((a, i) => { if (!a.length) bad.push(`nothing on the table for "${list[i].plan ?? list[i].goal}"`); });
   if (!p.lines[0].some(c => c.look)) bad.push('nothing to look at first');
   if (!p.lines.flat().some(c => c.side === 'me')) bad.push('he is not on it himself');
   if (!days.includes(m) || bad.length) check(`${m.id}: all of it on the table and in its time`, !bad.length, bad.slice(0, 4).join('; '));

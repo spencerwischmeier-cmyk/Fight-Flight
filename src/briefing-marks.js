@@ -61,10 +61,23 @@ export function stormOf(r, u) {
   const m = new THREE.Mesh(g, flat(STORM, [1, 1, 1], u, { uFlash: u.uFlash })); m.renderOrder = 8; return m;
 }
 
+// Searchlights: all of a harbour's lamps in one drawing, each a cone of light that sweeps to and fro over the water, and the pool it makes there. l: [{ x, y, z (on the table), to: which way it looks (radians round), r: how far, dies }]
+const LAMP_V = 'attribute vec4 lamp;attribute vec4 how;uniform float uT;varying vec2 vU;varying float vG;varying float vF;void main(){float a=how.x+sin(uT*how.y+how.x*3.)*.62,s=sin(a),c=cos(a);vec3 p=vec3(position.x*c+position.z*s,position.y,-position.x*s+position.z*c);vU=uv;vG=how.z;vF=how.w;gl_Position=projectionMatrix*modelViewMatrix*vec4(lamp.xyz+p,1.);}';
+const LAMP_F = 'precision highp float;varying vec2 vU;varying float vG;varying float vF;uniform vec3 uCol;uniform float uOn,uDark;void main(){float on=uOn*(1.-vG*uDark);float k;if(vF<.5){float e=1.-abs(vU.y*2.-1.);k=.34*pow(max(1.-vU.x,0.),1.4)*smoothstep(0.,.5,e)+.035*smoothstep(0.,.3,e);}else if(vF<1.5){float r=length(vU-.5)*2.;k=pow(max(1.-r,0.),1.3)*.95+(1.-smoothstep(.0,.05,abs(r-.86)))*.10*(1.-r*.5);}else{float r=length(vU-.5)*2.;k=exp(-r*r*9.)*2.6;}gl_FragColor=vec4(uCol*k*on,k*on*.12);}';
+export function lampsOf(l, col, u) {
+  const P = [], U = [], L = [], H = [], I = [], put = (q, x, y, z, a, b, kind, i) => { P.push(x, y, z); U.push(a, b); L.push(q.x, q.y, q.z, 0); H.push(q.to, 0.42 + (i * 0.37 % 1) * 0.22, q.dies ? 1 : 0, kind); return P.length / 3 - 1; };
+  l.forEach((q, i) => { const w = q.r * 0.15, y0 = 0.0035 - q.y;      // (from the lamp to a pool on the water; +x is where it looks)
+    for (const [a, b] of [[-w, w]]) { const v = [put(q, 0, 0, 0, 0, 0, 0, i), put(q, 0, 0, 0, 0, 1, 0, i), put(q, q.r, y0, a, 1, 0, 0, i), put(q, q.r, y0, b, 1, 1, 0, i)]; I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }
+    { const v = [put(q, 0, 0, 0, 0, 0, 0, i), put(q, 0, 0, 0, 0, 1, 0, i), put(q, q.r * 1.05, y0, 0, 1, 0, 0, i), put(q, q.r * 0.96, y0 + w * 0.9, 0, 1, 1, 0, i)]; I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }
+    const disc = (x, y, rx, rz, kind) => { const v = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => put(q, x + a * rx, y, b * rz, a * 0.5 + 0.5, b * 0.5 + 0.5, kind, i)); I.push(v[0], v[2], v[1], v[1], v[2], v[3]); }; disc(q.r, y0, w * 1.5, w * 1.1, 1); disc(0, 0.002, 0.016, 0.016, 2); });
+  const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['uv', U, 2], ['lamp', L, 4], ['how', H, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: LAMP_V, fragmentShader: LAMP_F, uniforms: { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, uDark: { value: 0 } }, side: THREE.DoubleSide, ...GLOW })); m.frustumCulled = false; m.renderOrder = 8; return m;
+}
+
 // The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
 export function warmers(u) {
   const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
-  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 }, uDim: { value: 1 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
+  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 }, uDim: { value: 1 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u), lampsOf([{ x: 0, y: 0, z: 0, to: 0, r: 0.01 }], c, u));
   return g;
 }
 
@@ -96,6 +109,7 @@ export function flightOf(q, col, u, unitOf) {
   if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0, 0, q.lead); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);
   const body = new THREE.Mesh(bare(tri), flat(HULL, col, u, {}, { depthWrite: true })), edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); g.userData.unit = unit;
   if (!ship && q.h > 60) { const stem = ribbons([[new V(0, 0, 0), new V(0, -1, 0)]], col, u, { w: 0.9 }); g.add(stem); g.userData.stem = stem; }
+  g.userData.hue = (c, k) => { for (const m of [body, edge, g.userData.stem]) m?.material.uniforms.uCol.value.set(col[0] + (c[0] - col[0]) * k, col[1] + (c[1] - col[1]) * k, col[2] + (c[2] - col[2]) * k); };      // (some of them change sides)
   g.userData.show = k => { body.material.uniforms.uOn.value = k; edge.material.uniforms.uOn.value = k; if (g.userData.stem) g.userData.stem.material.uniforms.uOn.value = k * 0.34; };
   return g;
 }
