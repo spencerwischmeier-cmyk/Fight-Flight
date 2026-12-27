@@ -37,9 +37,9 @@ export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
 export function standing({ campaign = null, rivals = null, daily = false, credits = 0, shop = [], own = 0, all = 0, fresh = 0 } = {}) {
-  const c = campaign, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared);
+  const c = campaign, two = c?.done && c.two?.missions && c.two.cleared < c.two.missions ? c.two : null, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared);
   return {
-    campaign: { say: !c ? 'Ten missions' : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: c?.cleared ?? 0, all: c?.missions ?? 0 },
+    campaign: { say: !c ? 'Ten missions' : two ? `Act two: ${two.next ? `${two.next} is next` : `${two.cleared} of ${two.missions} cleared`}` : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: (two ?? c)?.cleared ?? 0, all: (two ?? c)?.missions ?? 0 },
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
     hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '' },
   };

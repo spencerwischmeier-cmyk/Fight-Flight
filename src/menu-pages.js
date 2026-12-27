@@ -114,7 +114,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
     setTimeout(() => {
       const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }
-      const off = on('frame', () => { if (++n < 4 || performance.now() - from < 650) return; off(); away(); }); setTimeout(away, 5000);          // (whatever happens it does not stay)
+      const off = on('frame', () => { if (++n < 4 || performance.now() - from < 650) return; off(); away(); }); setTimeout(away, 7000);          // (whatever happens it does not stay; the wait for shaders in the first seconds after the title is six at the most, and sends no 'frame')
     }, 280);
   }
   addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
