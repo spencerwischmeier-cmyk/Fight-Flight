@@ -13,7 +13,7 @@ export function installDive(table) {
   function dive(m, words, go) {
     if (busy) return true; if (!light?.animate || !card || calm() || !table.plunge(m, DOWN / 1000)) return false; busy = true;
     $('gc-name').textContent = words.name ?? ''; $('gc-say').textContent = words.say ?? ''; card.className = 'in dive'; card.hidden = false; body.classList.add('dive');
-    game.sound?.ui?.('uiLaunch'); if (body.classList.contains('pad')) game.haptics?.pulse?.(0.45, 0.27, 130);
+    game.sound?.ui?.('uiLaunch'); game.sound?.ui?.('tableDive', 0.8); if (body.classList.contains('pad')) game.haptics?.pulse?.(0.45, 0.27, 130);
     light.style.background = `radial-gradient(circle at 50% 52%,#fff,${LIGHT[m.sky] ?? '#edf4f6'} 62%)`; light.hidden = false; light.animate([{ opacity: 0 }, { opacity: 0, offset: 0.42, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1 }], { duration: DOWN, fill: 'forwards' });
     const away = () => { if (!busy) return; busy = false; light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UP, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' }); setTimeout(() => { if (!busy) light.hidden = true; }, UP + 30); };
     setTimeout(() => {

@@ -17,7 +17,7 @@ const files = [], t0 = Date.now(), sheet = () => files.length && spawnSync('mont
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
-const ids = ['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong'];
+const ids = ['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong', 'rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak'];
 await page.evaluateOnNewDocument(l => { localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(l.map(id => [id, { cleared: true, rank: 'A', score: 6000, time: 200 }])))); localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1'); }, ids);
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1&nowarm=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.table', { timeout: 330000 }); await page.keyboard.press('Enter'); console.log('ready', Math.round((Date.now() - t0) / 1000), 's');
