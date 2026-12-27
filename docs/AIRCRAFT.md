@@ -363,6 +363,19 @@ Three things a drive or an anchor may also say (added after round 4, at the shap
   `src/aircraft/index.js` gives the place for a pose; a plain anchor comes back unchanged.
 `anchors.gear` (round 6) is where each wheel meets the ground with the gear down.
 
+### Who turns them, and what bends (round 21)
+
+**The flight computer** (`computer` and `_feel` in `Inputs`, `src/jet-mount.js`). Until round 21 the surfaces copied the stick: in a turn on Standard the ailerons stood hard over for as long as the turn lasted. Now
+`_feel` reads from the attitude, picture by picture, how fast the aircraft really turns about its own axes, and keeps the stick of a moment ago. A surface is thrown over to begin a movement (stick ahead of itself), comes
+back to what keeps it going (the rate, less at speed), goes the other way for a moment to stop it. `flap` also comes with G and with the angle to the air (slats droop, flaps a little; not over 0.88 of top speed, not on a swept
+wing) in a third of a second instead of one; a snap turn opens everything, air brake too, and the tail catches the nose at its end; the shaking near a stall and gusts make them tremble. A flight without `quat` and `g`
+(the checks, a film with the wheels down) still copies the stick. A staged picture has no rates: hand `input` to `tools/jetlab.mjs`.
+
+**The wings bend** (`src/jet-flex.js`): each wing is a weight on a spring; what loads it is G, the ailerons, the shaking, a missile let go. The corners of the skin, the moving pieces, `dark`, `lights`, the lamps, the mist and the skin's
+shadow all go through the same three sums in their shaders (`uFlex`), in the aircraft's own coordinates: nothing inboard of `from` (a third of the half span), then with the square of the way out. Missiles, tanks and the
+trails' beginnings ask `jet.flex.lift(x)`. `flexOf` works the amount out from span and length, 15 to 46 cm at 9 G; `OWN` in that file for one that needs its own (nf12: `from` lies outside its engines). It costs no draw, no
+program, no triangle. On its wheels and in the showroom a wing stands as it was built. **A new material with something out on a wing must learn it** (`withFlex`), or it hangs in the air behind: `tools/flextest.node.mjs` finds such pieces.
+
 ### Weapon bays (round 11)
 
 A shape that carries missiles inside gives `out.bays = [{ x0, x1, z0, z1, deep }]`, each a box seen from above in the
