@@ -69,7 +69,10 @@ vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WOR
 // The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
 // heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
 const vec2 LEAN = vec2(0.295, 0.123);
-vec2 leant(vec3 p) { return p.xz - LEAN * max(p.y - CLOUD_BASE - LOOK.x, 0.0); }
+vec2 leant(vec3 p) {
+  float up = max(p.y - CLOUD_BASE - LOOK.x, 0.0); vec2 q = p.xz - LEAN * up;
+  return q + min(up * 0.35, 95.0) * (sin(q.yx * 0.0046019 + up * vec2(0.0055, -0.0047)) + 0.35 * sin(q * 0.0111215 + up * vec2(-0.0131, 0.0143) + 1.7));
+}
 
 // How deep inside a cloud a point is (x; under 0 is clear air) and what x is counted in (y), from the noise n and the map w. Two kinds, mixed by uDrift.z (billow in
 // sky.js). At 0 the noise alone decides, torn and stringy. At 1 a heap: the map gives its outline, a dome over a flat base, and the noise only
@@ -88,12 +91,13 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   float torn = (remap(n.r, n.g * 0.625 + n.b * 0.25 + n.a * 0.125 - 1.0, 1.0, 0.0, 1.0) - 0.61) * 2.9;       // (this noise sits in a narrow band; stretch it to 0..1)
   x = min(max(torn, 0.0) + fill * w.r, 1.0) - 1.0 + covH;
   }
-  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.12, 0.40, 0.48), vec3(0.42, 0.33, 0.25), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
+  float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, mix(vec3(0.05, 0.35, 0.60), vec3(0.54, 0.30, 0.16), big + 0.25 * lod)) - 0.68) * (2.7 + 0.25 * lod));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
   float bite = mix(0.76 + 0.44 * smoothstep(0.80, 0.25, w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
-  float heap = min(w.r * mix(1.5, 1.12, big), 1.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * smoothstep(1.0, 0.5, hr) * (0.6 + 0.4 * thin) * 1.25 - bite * (1.0 - bump);
-  return vec2(mix(x, heap, uDrift.z), mix(covH, 0.8, uDrift.z));
+  float side = 1.0 - min(w.r * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.20 / max(w.g, 0.04)), 1.0, hr);
+  float heap = max(1.0 - sqrt(side * side + roof * roof), 0.0) * smoothstep(0.0, 0.03 + 0.45 * saturate(0.74 - n.b), hb) * (0.6 + 0.4 * thin) * 1.28 - 0.14 * roof - bite * (1.0 - bump);
+  return vec2(mix(x, heap, uDrift.z), mix(covH, mix(1.05, 0.36, smoothstep(0.06, 0.60, w.g)), uDrift.z));
 }
 // The finishing of an edge: what the fine noise eats off it (dusk's old torn kind 0.3; off a heap most at its growing top, where it makes the hard small
 // knobs), and how quickly the cloud is thick behind it.
@@ -320,7 +324,7 @@ void main() {
       // a clear column: jump to the nearest cloud (and keep each pixel's own phase). Above the tops: as far as they are known, or
       // down to them. Where both are true, the longer of the two
       // (further off a stride goes a little past where the map is sure, and one that lands in cloud is halved back to its edge as any other is)
-      float sure = w.r < bare ? max(0.0, (w.b * 15200.0 - 120.0) / hlen) : 0.0, more = sure * 0.8 * turn * smoothstep(2500.0, 9000.0, t), s = w.r < bare ? sure + more + max(dt, min(30.0 + 0.06 * t, 170.0)) * (0.35 + jitter) : 0.0;
+      float sure = w.r < bare ? max(0.0, (w.b * 15200.0 - 180.0) / hlen) : 0.0, more = sure * 0.8 * turn * smoothstep(2500.0, 9000.0, t), s = w.r < bare ? sure + more + max(dt, min(30.0 + 0.06 * t, 170.0)) * (0.35 + jitter) : 0.0;
       // (the map knows the tops for 900 m around. Far off, where a tower is a speck in the haze, a longer stride takes the chance: most of what a level ray read was this)
       if (over) { float free = 900.0 * (1.0 + 1.1 * smoothstep(9000.0, 30000.0, t)) / hlen; s = max(s, (rd.y < 0.0 ? min(free, (h - w.a) * CLOUD_THICK / max(-rd.y, 1e-4)) : free) + dt * jitter); }
       t += on * len * turn + s; seek = max(dt, s - sure); back = on = 0.0;
