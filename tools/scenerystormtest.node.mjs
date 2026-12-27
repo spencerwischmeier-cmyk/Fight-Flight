@@ -56,6 +56,6 @@ check(S.rain > 0.3 && S.drops.visible, 'and it comes back when the showroom clos
 S.set(false);
 check(S.gust.k === 0 && S.rain === 0 && scene.children.every(m => !m.visible), 'and it goes back to sleep');
 const tris = scene.children.reduce((a, m) => a + (m.name === 'rain' ? S.drops.geometry.instanceCount : m.name === 'lightning' ? 46 : 14) * 2, 0);
-check(tris < 1700, 'what it draws at most', `3 draw calls, ${tris} triangles`);
+check(tris < 3000, 'what it draws at most', `3 draw calls, ${tris} triangles`);
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

@@ -74,7 +74,7 @@ export const squallAt = (x, z, t) => 0.65 + 0.35 * Math.sin(near(x - NORTH.x) / 
 const UNDER = new THREE.Vector3(0.34, 0.42, 0.52);                     // (what is left of a clear evening's light under a front's wall: lit like the open sky its rain was a pink mist)
 const WIND = { a: 0.42, v: 16 };                                       // the way the storm's wind blows, and how fast (m/s)
 
-const RAIN = 700, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
+const RAIN = 1400, DROPS = 26, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera; the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
 const SHOWERS = 4;                                                     // under a fair sky: at most so many of the tallest clouds rain, a long way off
 const WALL = 10, GAP = 1500;                                           // a front's wall of rain (sky-front.js): curtains to it, and metres from one to the next
@@ -105,9 +105,11 @@ void main() {
     vAt = vec3(position.x, position.y, smoothstep(0.0, 0.06, k) * (1.0 - smoothstep(0.55, 1.0, k)));
     return;
   }
-  if (aSeed.w > uRain) return;
+  if (aSeed.w * (1.0 + uSnow) > uRain) return;
+  // (most of them hardly to be seen, a few bright, and none as long as the next: fewer, all alike and as white as chalk they were scratches on the picture)
+  float luck = h1(aSeed.w + 3.0), long1 = mix(0.40 + 0.60 * h1(aSeed.w + 9.0), 1.0, uSnow);
   vec3 c = (fract(aSeed.xyz - uOff) - 0.5) * uBox;
-  vec3 va = mat3(viewMatrix) * c, vb = mat3(viewMatrix) * (c - uRel);
+  vec3 va = mat3(viewMatrix) * c, vb = mat3(viewMatrix) * (c - uRel * long1);
   if (va.z > -2.0 || vb.z > -2.0) return;
   vec4 pa = projectionMatrix * vec4(va, 1.0), pb = projectionMatrix * vec4(vb, 1.0);
   vec2 sa = pa.xy / pa.w, sb = pb.xy / pb.w, along = (sb - sa) * vec2(aspect, 1.0);
@@ -119,7 +121,7 @@ void main() {
   p.xy += (side * position.x + along / len * position.y * uSnow) * vec2(1.0 / aspect, 1.0) * w * p.w;
   gl_Position = p;
   float d = -va.z;
-  vAt = vec3(position.x, position.y, clamp(true2 / least, 0.5, 1.0) * smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(uBox.x * 0.34, uBox.x * 0.5, length(c.xz))));
+  vAt = vec3(position.x, position.y, clamp(true2 / least, 0.5, 1.0) * mix(0.16 + 0.62 * luck * luck * luck, 1.0, uSnow) * smoothstep(3.0, 9.0, d) * (1.0 - smoothstep(uBox.x * 0.34, uBox.x * 0.5, length(c.xz))));
 }`;
 const RAIN_FRAG = /* glsl */`
 uniform vec3 uLight;
