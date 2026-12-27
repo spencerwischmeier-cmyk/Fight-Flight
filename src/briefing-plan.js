@@ -126,7 +126,7 @@ export const PLANS = {
 };
 
 // ---- a mission with no page of its own above: the daily sortie and the rivals. Its plan is drawn up from its own data.
-const KIND = { fighter: ['fighter', 'Fighters'], ace: ['ace', 'An ace'], drone: ['drone', 'Drones'], heavy: ['bomber', 'Bombers'], gunship: ['gunship', 'Gunship'], jammer: ['transport', 'Jammer'], heli: ['heli', 'Helicopters'], transport: ['transport', 'Transports'] };
+const KIND = { fighter: ['fighter', 'Fighters'], ace: ['ace', 'An ace'], drone: ['drone', 'Drones'], heavy: ['bomber', 'Bombers'], gunship: ['gunship', 'Gunship'], skimmer: ['skimmer', 'Skimmer'], jammer: ['transport', 'Jammer'], heli: ['heli', 'Helicopters'], transport: ['transport', 'Transports'] };
 const SITE = { radar: 'Radar', gun: 'Guns', missile: 'Missile sites', fuel: 'Fuel' };
 // where they come from: at so far from the goal (`run`), or by so many degrees from the way he is flying himself
 function comes(m, g) { const from = m.start?.out ?? 12000; if (g.run) return placed(g.run, g.side ?? 0); const a = (g.bearing ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), d = g.distance ?? 7000, x = -U[0], z = -U[1], o = out(from); return [o[0] + (x * c - z * s) * d, o[1] + (x * s + z * c) * d]; }
@@ -137,7 +137,7 @@ function day(m) {
     if (g.sites) { for (const k of Object.keys(SITE)) { const l = g.sites.filter(s => s.kind === k); if (l.length) put({ side: k === 'radar' ? 'goal' : 'foe', sites: l.map(s => [k, s.x, s.z]), name: say(SITE[k]) }); } continue; }
     const ships = Array.isArray(g.ships) ? g.ships.length : g.ships, n = Math.min(6, g.n ?? 1);
     if (ships) { const a = placed(g.run ?? 9000, g.side ?? 0), b = placed(3000, g.side ?? 0); put(foe('cargo', Math.max(1, Math.min(4, ships - 1)), say('Convoy'), a, b, 0, { lead: 'warship' }), a, b); continue; }
-    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'ace' ? 3400 : 2700), a, to);
+    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'skimmer' ? 0 : shape === 'ace' ? 3400 : 2700), a, to);
   }
   const x = pts.map(p => p[0]), z = pts.map(p => p[1]), mid = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...z) + Math.max(...z)) / 2], span = Math.max(15000, 2.3 * Math.max(...pts.map(p => Math.hypot(p[0] - mid[0], p[1] - mid[1]))));
   first.unshift({ t: 0, side: 'goal', ring: { at: O, r: Math.min(2600, m.goal?.reach ?? 2600), name: m.place }, look: { at: O, d: 1.4, yaw: -20 } }); if (first[1]) first[1].look = { at: mid, d: 1.8, yaw: -58 };

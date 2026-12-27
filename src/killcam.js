@@ -13,7 +13,7 @@ import { on } from './game.js';
 
 export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 0.8 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
 export const KC = { every: 60, lead: 1.2, least: 0.7, after: 0.45, near: 1800, behind: 3500, low: 500 };
-const WORTH = { ace: true, heavy: true, jammer: true, gunship: true };
+const WORTH = { ace: true, heavy: true, jammer: true, gunship: true, skimmer: true };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 export class KillCam {

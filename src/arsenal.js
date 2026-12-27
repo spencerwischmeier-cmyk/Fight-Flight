@@ -257,6 +257,7 @@ export function install() {
       if (kind === 'ace' && stranger()) say('eAce', { pri: 3, every: 90, wait: 9, ttl: 9 });
     }
   });
+  on('skimmer', () => radio('mSkimmer', { pri: 5, every: 90, wait: 3, ttl: 9 }));
   on('ships', n => { if (VOICE.mConvoy && n === 3) say('mConvoy', { pri: 5, every: 90, wait: 5, ttl: 10 }); else say('mShips', { pri: 5, every: 90, wait: 5, ttl: 10 }); });
   on('kill', (left, how, e) => {
     // (a friend's kill says 'friend' whatever it was, so what went down is read from the thing itself)

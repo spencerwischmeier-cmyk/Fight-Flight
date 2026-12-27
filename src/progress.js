@@ -19,7 +19,7 @@ export const JET = FIRST_JET;                  // the jet every pilot starts wit
 // won mission all but buys the cheapest aircraft by itself (src/airframes.js has the prices and what they assume).
 export const PAY = {
   missile: 100, gun: 150, clear: 150, mission: 400, rank: { S: 800, A: 500, B: 250, C: 100 },
-  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400, jammer: 250, gunship: 400, heli: 120, lifter: 150, winged: 120 }, gunExtra: 50,
+  kind: { fighter: 100, drone: 40, heavy: 250, ace: 300, cargo: 200, escort: 400, jammer: 250, gunship: 400, heli: 120, lifter: 150, winged: 120, skimmer: 450 }, gunExtra: 50,
   // (a jet driven off, hurt and let go, pays half of what it would have; a great ship pays for itself, src/fortress.js)
   firstWin: 600,
   firstFlight: 200,                             // the first sortie in each aircraft (a test flight counts): a minute's flying, 1,800 for all nine

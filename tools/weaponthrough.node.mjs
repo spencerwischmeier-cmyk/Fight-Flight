@@ -20,6 +20,7 @@ for (const kind of ['heavy', 'fighter']) for (const ahead of [250, 500]) {
       by = {}; c.prepare(cam); sums.push([Object.entries(by).reduce((s, [k, a]) => s + (k === 'see' ? 0 : a), 0), by, i]);
     }
   }
+  let blind = 0, run = 0, most = 0; for (const s of sums) { if ((s[1].see ?? 0) > 0.88) { blind++; most = Math.max(most, ++run); } else run = 0; }          // (how long the picture is all but gone)
   sums.sort((a, b) => b[0] - a[0]); const over = sums.filter(s => s[0] > 1).length / 5;
-  console.log(`${kind} ${ahead} m ahead: worst ${sums[0][0].toFixed(2)} screens, 5 in 100 over ${sums[Math.floor(sums.length * 0.05)][0].toFixed(2)}, ${over.toFixed(0)} frames a pass over one screen |`, sums.filter((_, i) => i % 6 === 0).slice(0, 3).map(s => `frame ${s[2]}: ` + Object.entries(s[1]).map(([k, a]) => `${k} ${a.toFixed(2)}`).join(' ')).join(' | '));
+  console.log(`${kind} ${ahead} m ahead: worst ${sums[0][0].toFixed(2)} screens, 5 in 100 over ${sums[Math.floor(sums.length * 0.05)][0].toFixed(2)}, ${over.toFixed(0)} frames a pass over one screen; hardly anything to be seen for ${(blind / 5).toFixed(0)} frames a pass, ${most} at a stretch |`, sums.filter((_, i) => i % 6 === 0).slice(0, 3).map(s => `frame ${s[2]}: ` + Object.entries(s[1]).map(([k, a]) => `${k} ${a.toFixed(2)}`).join(' ')).join(' | '));
 }

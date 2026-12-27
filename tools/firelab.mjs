@@ -7,6 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { setup, step, seed } from './pilotwatch.node.mjs';
+import { sends } from '../src/skimmer.js';
 import { makeNoise2D } from '../src/textures.js';
 import { SMOKE, wantSmoke } from '../src/smoke-picture.js';
 import { heal, wantBoil } from '../src/boil-picture.js';
@@ -136,12 +137,19 @@ const S = {
   },
   // a ship that has been hit for the last time (her shape left out)
   ship: () => { for (const [hour, at] of [['noon', [1, 3, 7, 14]], ['night', [3, 7]]]) fight('ship', { hour, z: 4000, at, y: 400, back: 700, low: -150, fov: 40, begin: (F, c) => { const s = c.spawnShips([{ kind: 'escort', x: 0, z: -500, heading: 65, calm: true }])[0]; c._hitEnemy(s, 99999, 'missile'); return v3(0, 60, -500); } }); },
+  // the skimmer: a missile thrown up out of its back, charges in front of a jet low in its wake, its end on the water
+  skimmer: () => {
+    const send = (c, o = {}) => { c.ground = null; const e = c.spawnSkimmer({ x: 0, z: -500, heading: 60, armed: false, ...o }); e.hasGoal = true; e.gx = e.pos.x + e.fwd.x * 9e4; e.gz = e.pos.z + e.fwd.z * 9e4; return e; };
+    for (const [hour, at] of [['noon', [1.2, 2.6]], ['dusk', [1.6]]]) fight('it launches, ' + hour, { hour, z: 4000, at, y: 60, back: 260, low: -26, aside: 60, fov: 50, begin: (F, c) => { const e = send(c); sends(c, e, e.wing, v3(0, 900, 3000).sub(e.pos), 900); return v3(0, 60, -500); } });
+    for (const hour of ['noon', 'dusk']) fight('charges, ' + hour, { hour, z: 4000, at: [0.4, 1.1, 2.2], y: 60, back: 300, low: -30, fov: 55, begin: (F, c) => { const e = send(c, { heading: 0 }), p = v3(0, 4, -350); for (const [x, z] of [[-30, -330], [40, -420]]) { c._geyser(v3(x, 3, z), 1.2); c.scars.add(v3(x, 0, z), 0, 26, 0, 9); } e.pos.z = -700; return p.setY(26); } });
+    for (const [end, hour, at] of [['skip', 'noon', [0.4, 2, 5, 8, 13]], ['skip', 'night', [2]], ['parts', 'dusk', [0.7, 2]]]) fight(`its end, ${end} ${hour}`, { hour, z: 4000, at, y: 60, back: 260, low: -34, aside: -40, fov: 48, begin: (F, c) => { const e = send(c); c.ends.force = end; c._hitEnemy(e, 9999, 'missile'); return () => e.pos; } });
+  },
   // a missile that goes by behind a column, and a blast behind it; then the same in front of it (src/smoke-cover.js)
   behind: () => { for (const z of [-1100, -200]) fight('behind ' + z, { hour: 'noon', z: 4000, at: [3, 4.2], y: 400, back: 900, low: -60, fov: 40, begin: (F, c) => { c.ground = null; c.scars.columns.add(v3(0, 4, -500), 1, 200, -90); c._launch(v3(-500, 170, z), v3(1, 0.05, 0).normalize(), 330, null, true); return v3(20, 190, -500); }, each: (F, c, i) => { if (i === 210) c.explode(v3(30, 230, z), 1.8); } }); },
   ring: () => fight('ring', { z: 4000, at: [0.12, 0.25, 0.4, 0.6], y: 400, back: 360, low: -170, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.4, true); return v3(0, 10, -500); } }),
   sea: () => fight('into the sea', { z: 4000, at: [0.15, 0.5, 1.5, 4, 12], y: 400, back: 260, low: -50, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, true); c.scars.add(p, 0, 34, 1); return v3(0, 30, -500); } }),
   land: () => fight('burning ground', { z: 4000, at: [0.5, 2, 15], y: 400, back: 260, low: -30, begin: (F, c) => { const p = v3(0, 4, -500); c.groundBlast(p, 1.2, false); c.scars.add(p, 0.5, 17, 1); return v3(0, 45, -500); } }),
-  fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },
+  fires: () => { for (const hour of ['dusk', 'night', 'noon']) fight('fire', { hour, at: hour === 'dusk' ? [6, 6.1, 6.2, 6.3, 6.5, 6.7] : [6], y: 400, back: 90, low: -14, begin: (F, c) => { c.scars.add(v3(0, 4, -500), 0.5, 17, 1); return v3(0, 22, -500); } }); },
   trail: () => { for (const [n, h, t] of [['trail', 'noon', [0.8, 2.5, 5, 8]], ['trail against the sun', 'back', [3]], ['trail at dusk', 'dusk', [2.5]]]) fight(n, { hour: h, at: t, back: 260, low: 40, begin: (F, c) => { c.ground = null; c._launch(v3(-700, 1500, -400), v3(1, 0.1, 0).normalize(), 330, null, true); return v3(0, 1530, -400); } }); },
   chase: () => fight('own missile', { at: [0.5, 1.2, 2.5], back: 14, low: -3, begin: (F, c, f) => { const p = f.pos, d = f.forward.clone(); c._launch(p.clone().addScaledVector(f.right, 3), d, 320, null, true); return () => f.pos.clone(); } }),
   falls: () => fight('falling', { at: [1.5, 4, 8], y: 1600, back: 120, low: 8, aside: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1600, -500); e.fwd.set(0.8, 0, -0.6); e.vel.copy(e.fwd).multiplyScalar(230); c.ends.force = 'dive'; e.hp = 1; c._hitEnemy(e, 999, 'missile'); return () => e.pos; } }),

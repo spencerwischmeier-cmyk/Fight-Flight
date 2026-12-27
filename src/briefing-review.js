@@ -3,7 +3,7 @@
 // (`game.table.reviews = true`, or ?review=1): the debrief's own page has to leave room for it first (docs/TABLE.md).
 import { wrap } from './briefing-ground.js';
 const MOST = 1200, EVERY = 0.5, WIDE = 0.94;
-const NAME = { fighter: 'Fighter', ace: 'Ace', heavy: 'Bomber', drone: 'Drone', gunship: 'Gunship', jammer: 'Jammer', heli: 'Helicopter', transport: 'Transport', cargo: 'Cargo ship', escort: 'Warship', radar: 'Radar', gun: 'Gun', missile: 'Missile site', fuel: 'Fuel' };
+const NAME = { fighter: 'Fighter', ace: 'Ace', heavy: 'Bomber', drone: 'Drone', gunship: 'Gunship', skimmer: 'Skimmer', jammer: 'Jammer', heli: 'Helicopter', transport: 'Transport', cargo: 'Cargo ship', escort: 'Warship', radar: 'Radar', gun: 'Gun', missile: 'Missile site', fuel: 'Fuel' };
 
 export class FlightLog {
   constructor() { this.P = new Float32Array(MOST * 3); this.falls = []; this.clear(null); }

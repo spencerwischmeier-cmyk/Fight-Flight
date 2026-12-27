@@ -25,7 +25,7 @@ import { dimNook } from './enemy-shapes.js';
 export const HULKS = 6, PARTS = 6, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3, FIN = 4, ENGINE = 5;
 export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
 const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
-const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6, heli: 1.7, lifter: 1.6 };          // where the body snaps (m behind the middle)
+const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6, heli: 1.7, lifter: 1.6, skimmer: 3.1 };          // where the body snaps (m behind the middle)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = (dt, r) => 1 - Math.exp(-dt * r);
 const big = e => clamp(e.size, 0.6, 1.8);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
@@ -48,6 +48,7 @@ export function endOdds(o) {
   if (o.kind === 'heli' || o.kind === 'lifter') { W.roll = 0; W.wing = 2.4; W.dive = 0.5; }          // (its tail goes, and it turns and turns on its way down: that needs no height)
   else if (o.height < 350) { W.wing = 0; W.roll *= 0.4; }          // (no room to spin)
   if (o.sea && o.height < SEA_LOW && (o.sink ?? 0) < 70 && o.kind !== 'drone' && o.kind !== 'heli' && o.kind !== 'lifter') W.skip = 3.5;
+  if (o.kind === 'skimmer') { W.dive = W.roll = W.wing = 0; W.skip = 4; W.parts = 0.8; W.ball = 0.5; }          // (it is on the water already)
   if (!o.cut) W.wing = W.parts = W.skip = 0;
   if (o.last && W[o.last]) W[o.last] *= 0.3;          // (seldom the same twice running)
   return W;
@@ -63,7 +64,7 @@ export function chooseEnd(o, r = Math.random()) {
 // ---------------------------------------------------------------- the enemy's shape, cut in four
 const shapes = {}, uncut = {};
 // (close: the shape the fight draws it with near by. Where that is all of it, and somebody has looked into its corners already, it is taken as it is: nothing is built twice)
-const TURNING = { gunship: 1, jammer: 1 };          // (what turns by itself on these is not in it)
+const TURNING = { gunship: 1, jammer: 1, skimmer: 1 };          // (what turns by itself on these is not in it)
 const wholeShape = (kind, close = null) => uncut[kind] ??= close?.userData.nook === false && !TURNING[kind] ? { g: close } : { g: dimmed(buildEnemyShape(kind, false, false)), own: true }, dimmed = g => { dimNook(g); return g; };          // (half the work of a cut: on the title screen it has a frame to itself)
 export function cutShape(kind, close = null) {
   if (shapes[kind]) return shapes[kind];
@@ -502,7 +503,8 @@ export class Ends {
       // on the way: a scrap comes off it, a spurt of fire
       if (e.end !== 'parts' && t > e.endN && e.dist < 5000) { e.endN = t + 0.7 + Math.random() * 1.6; C._throw(e, 4 + Math.floor(Math.random() * 3), false); this.burnsAt(e, _a); C._spawn('boil', _a, v.x * 0.8, v.y * 0.8, v.z * 0.8, 1.2, 2 * w, 9 * w); }
     }
-    C.trails.feed(e.trail, this.burnsAt(e, _a), C.now, 0.07, 2.2);
+    this.burnsAt(e, _a); if (e.end === 'skip') _a.y += 5 * w;          // (it goes up off the fire: laid along the water it was a black road painted on it)
+    C.trails.feed(e.trail, _a, C.now, 0.07, 2.2);
     if (e.end !== 'skip' && e.pos.y < land + 4) this.crash(e, land); else if (e.fall <= 0) { if ((e.end === 'wing' || e.end === 'dive') && e.pos.y - land < -2.5 * v.y) e.fall = 0.05; else this.burstUp(e); }          // (so near the end of its way, it goes the whole of it)
   }
   // It comes apart in the air.
@@ -586,7 +588,9 @@ export class Ends {
   // Water thrown up where something meets the sea at `v`: a sheet of it goes on ahead, and a column stands behind.
   spray(pos, v, k, n = 7) {
     const C = this.C; _c.copy(pos).setY(2.6);
-    for (let i = 0; i < n; i++) C._spawn(i % 2 ? 'spout' : 'foam', _c, v.x * (0.25 + 0.35 * Math.random()) + rnd(16), (12 + Math.random() * 24) * Math.sqrt(k), v.z * (0.25 + 0.35 * Math.random()) + rnd(16), 1.1 + Math.random() * 0.9, 3.5 * k, (11 + Math.random() * 7) * k);
+    // (round 21: with the burst's pictures the water is the thrown water of those, one great curtain or a small one: jets of it drawn out were a row of icicles)
+    const real = PICTURES.burst; if (real && (n > 3 || Math.random() < 0.35)) C._geyser(_c, (n > 3 ? 0.34 : 0.2) * k);
+    for (let i = 0; i < n; i++) if (!real || i % 2 === 0) C._spawn(i % 2 ? 'spout' : 'foam', _c, v.x * (0.25 + 0.35 * Math.random()) + rnd(16), (12 + Math.random() * 24) * Math.sqrt(k), v.z * (0.25 + 0.35 * Math.random()) + rnd(16), 1.1 + Math.random() * 0.9, 3.5 * k, (11 + Math.random() * 7) * k);
     if (n > 3) C.emit('splash', pos, k);
   }
 

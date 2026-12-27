@@ -1164,7 +1164,7 @@ export class Sound {
   _foresee(s) {
     const S = this.clips, want = (...names) => { for (const n of names) { const l = SFX[n]?.files; if (l) for (const f of l) S.warm('sfx', f); } };
     const cb = s.combat, W = s.scenery; let ships = false, sites = false, heavy = false;
-    if (cb.enemies) for (const e of cb.enemies) if (e.alive) { if (e.ship) ships = true; else if (e.site) sites = true; else if (e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') heavy = true; }
+    if (cb.enemies) for (const e of cb.enemies) if (e.alive) { if (e.ship) ships = true; else if (e.site) sites = true; else if (e.kind === 'heavy' || e.kind === 'gunship' || e.kind === 'skimmer' || e.aircraft === 'transport') heavy = true; }
     if (ships || sites) want('flak', 'shipGun', 'fuelBlast');
     if (ships) want('shipSink', 'shipBreak'); if (sites) want('towerFall');
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
@@ -1283,7 +1283,7 @@ export class Sound {
   _goingBy(e, dx, dy, dz, d, dt, gain) {
     if (d > 1700) { e.hearAt = undefined; return; }
     const due = this._passes(e, dx, dy, dz, dt, 0.9, e.speed > SOUND * 1.03 ? 900 : 380);      // (a crack carries further than a roar)
-    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); if (this.miss < 380) this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
+    if (due >= 0 && !(e.heardAt > this.clock)) { e.heardAt = this.clock + 5; this.due = due; this._crack(e); if (this.miss < 380) this.play((e.kind === 'heavy' || e.kind === 'gunship' || e.kind === 'skimmer' || e.aircraft === 'transport') && SFX.flybyHeavy ? 'flybyHeavy' : 'flyby', { pos: e.pos, gain, ref: 900, of: e, due }); }
   }
 
   _instead(kind, o) { const l = this.level.voices && !this.paused ? this.chatter.instead(kind) : null; return !!l && this.say(l[0], { ...o, who: l[1], text: l[2], every: 600 }); }

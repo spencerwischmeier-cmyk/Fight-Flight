@@ -34,6 +34,12 @@ A spurt of fire (`boil`) is the first two seconds of one, small; flak is one beg
 The light a blast throws round it comes from its `glare` puff's size (`src/moment.js`): keep that at 60 a unit, however small it is drawn.
 See it: `node tools/firelab.mjs shots/x.jpg hit ballup close dice great gunned splash motor bomber high`; on the real page, step by step, with the aircraft: `timeout 440 node tools/burstreal.chrome.mjs`. Checks: `tools/bursttest.node.mjs`.
 
+**Fires that stand** (`_burning` in `src/scars.js`, round 21: wrecks, depots, ships, the great places): nearer than 3.5 km the flames are the same pictures, the first second and a quarter of small ones, five or eight at a time, begun one after another; each swells, tears off, leans with the wind and goes up into
+the smoke. All of it follows from the clock and the fire's seed. The oldest is drawn first. Further off, and until the pictures have come, the old tongues. What a burst's point costs (`node tools/pixelcost.mjs views=burst,burstnear`): 400 sums and 7 looks, where a point of the clouds' picture costs 1,600 to 6,200; a kill seen from 300 m adds 3 in
+100 to a frame, from 90 m a quarter, for a second. The cold smoke of a burst is half as pale as it was (`shade` in `_drawBurst`), and the two puffs that stay (`soot`, `puff` 1) are soft ones.
+Near the eye a burst thins from one and two thirds of its own width inward and is gone at half of it (`near` in `_drawBurst`): flying through a kill at night was ten black frames. `node tools/weaponthrough.node.mjs` says for how many frames hardly anything is to be seen: keep it at one or none.
+**A real kill, frame by frame**: `timeout 440 node tools/killreal.chrome.mjs [names]`: the game flies itself by our clock, only the frames wanted are drawn; `DRY=1` runs the scenes in plain Node first. (`burstreal` steps the fight and not the drawing: what is laid down once a drawn frame, as a high trail is, was missing there. In the game it is there.)
+
 ## One body of smoke (`src/smoke-body.js`, round 18)
 
 What stands over a fire (columns, wrecks, sites, ships) is not puffs but one strip along the way the smoke has gone, turned to the eye, with that face on it. The law of its path is `way(u)` in the vertex shader

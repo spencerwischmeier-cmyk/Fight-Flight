@@ -53,6 +53,7 @@ if (arg.dear) {
 }
 
 // where the player looks: over the islands in a fight, an island in one look at noon, low over a town and its fields, on the runway, low over the sea
+const BLAST = "C.ground = null; for (const e of C.enemies) e.alive = false; for (const p of C.parts) p.alive = false; C.explode(new THREE.Vector3(25600, 1500, 38400), 1.05);", AFTER = "C.laid = 99; for (let i = 0; i < 48; i++) { C.now += 1 / 60; C._particles(1 / 60); } C.prepare(cam);";
 const VIEWS = {
   fight: { sky: 'dusk', at: [25600, 900, 38400], heading: 20, pitch: -8 },
   noon: { sky: 'noon', at: [30500, 1300, 33500], heading: 48, pitch: -10 },
@@ -60,6 +61,9 @@ const VIEWS = {
   low: { sky: 'noon', at: [34800, 0, 31600], above: 130, heading: 20, pitch: -6, run: 200 },
   sea: { sky: 'noon', at: [30000, 30, 60000], heading: 40, pitch: -4 },
   dusksea: { sky: 'dusk', at: [30000, 30, 60000], heading: 20, pitch: -4 },
+  // a kill seen from 300 m, the fire at its widest; and from 90 m, the most a burst can fill (round 21)
+  burst: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
+  burstnear: { sky: 'noon', at: [25600, 1500, 38500], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
 };
 const RUNG = LADDER[+(process.env.RUNG ?? 2)];      // (the step of src/governor.js a phone starts at; RUNG=0 to 8 for another)
