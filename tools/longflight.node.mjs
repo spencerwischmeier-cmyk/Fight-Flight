@@ -1,6 +1,7 @@
 // One flight of forty minutes with the real game, in plain Node behind a stand-in page (tools/wholepage.mjs), on an iPhone's screen: what grows? A simple pilot fights whoever comes and goes from
 // island to island in between. Every five minutes: what the chip holds, the script's memory, the listeners, clocks and things in the scene, and how long the frames were; and at the end every list in the whole
 // game (each array, map and set that can be reached from `game`) that has gone on growing. No browser, no queue; some ten minutes.
+//   WHO=1: and who made what is still held of all that was made after the first of those times (V8's own sampling).
 //   [GAME=<another copy>] [HZ=30] node --expose-gc tools/longflight.node.mjs [minutes, 40]
 process.env.SCREEN ??= '844x390'; process.env.DPR ??= '3';
 const { openPage, startGame, frame, asked, clock, root } = await import('./wholepage.mjs');
@@ -36,10 +37,13 @@ function fly(t) {
 }
 G.controls.poll = () => inp; G.begin({ mode: 'free' }); await run(400, () => !G.takeoff?.on && !doc.body.classList.contains('holding')); inFlight = true;
 const rows = [], kept = []; let ms = [], t = 0; const all = Math.round(MINUTES * 60 * HZ), step = Math.round(EVERY * 60 * HZ);
-const note = () => { globalThis.gc?.(); const h = asked.held(), m = process.memoryUsage(), s = ms.sort((a, b) => a - b), info = G.renderer.info; const row = { at: t / 60, pictures: h.pictures, n: h.n, shapes: h.shapes, heap: m.heapUsed / 1048576, arrays: m.arrayBuffers / 1048576, programs: info.programs.length, scene: things(), ears: ears(), clocks: clock.timers.length, mid: s[s.length >> 1] ?? 0, worst: s.at(-1) ?? 0, long: s.filter(x => x > 12).length, kills: c.player.kills, losses: c.player.losses };
+let S = null; const note = async () => { globalThis.gc?.(); const h = asked.held(), m = process.memoryUsage(), s = ms.sort((a, b) => a - b), info = G.renderer.info; const row = { at: t / 60, pictures: h.pictures, n: h.n, shapes: h.shapes, heap: m.heapUsed / 1048576, arrays: m.arrayBuffers / 1048576, programs: info.programs.length, scene: things(), ears: ears(), clocks: clock.timers.length, mid: s[s.length >> 1] ?? 0, worst: s.at(-1) ?? 0, long: s.filter(x => x > 12).length, kills: c.player.kills, losses: c.player.losses };
+  if (process.env.WHO && rows.length === 1) { const { Session } = await import('node:inspector/promises'); S = new Session(); S.connect(); await S.post('HeapProfiler.enable'); await S.post('HeapProfiler.startSampling', { samplingInterval: 4096 }); }
   rows.push(row); kept.push(lists()); console.log(`${row.at.toFixed(0).padStart(3)} min: pictures ${h.pictures.toFixed(1)} MB in ${h.n}, shapes ${h.shapes.toFixed(1)}, script ${row.heap.toFixed(1)} + arrays ${row.arrays.toFixed(1)} MB, ${row.programs} shaders, ${row.scene} things, ${row.ears} listeners, ${row.clocks} clocks; a frame ${row.mid.toFixed(1)} ms, longest ${row.worst.toFixed(0)}, ${row.long} over 12; ${row.kills} down, lost ${row.losses}`); ms = []; };
-note();
-for (let i = 1; i <= all; i++) { t = i / HZ; fly(t); ms.push(await frame(1000 / HZ)); if (i % step === 0) note(); }
+await note();
+for (let i = 1; i <= all; i++) { t = i / HZ; fly(t); ms.push(await frame(1000 / HZ)); if (i % step === 0) await note(); }
+if (S) { globalThis.gc?.(); const { profile } = await S.post('HeapProfiler.stopSampling'), by = {}; let sum = 0; (function walk(N, up) { const c = N.callFrame, at = c.url ? `${c.functionName || '(top)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}` : up, own = c.url ? at : `${c.functionName} in ${up}`; if (N.selfSize) { by[own] = (by[own] ?? 0) + N.selfSize; sum += N.selfSize; } for (const k of N.children) walk(k, at); })(profile.head, '');
+  console.log(`still held of what was made since: ${(sum / 1048576).toFixed(1)} MB`); for (const [k, v] of Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 24)) console.log(`${(v / 1024).toFixed(0).padStart(7)} KB  ${k}`); }
 const HALF = rows.length >> 1, a = rows[HALF], b = rows.at(-1),      // (the first half fills what is kept on purpose: the land's close pieces, the clouds of another sky)
    more = k => b[k] - a[k], grew = (k, by) => check(`${k} does not grow`, more(k) <= by, `${a[k].toFixed(1)} after ${a.at.toFixed(0)} minutes, ${b[k].toFixed(1)} after ${b.at.toFixed(0)}`);
 grew('pictures', 6); grew('shapes', 3); grew('heap', 6); grew('arrays', 6); grew('ears', 4); grew('clocks', 6); grew('scene', 30); check('no shader is built in it', late === 0, `${late}`); check('nothing went wrong', !errors.length, errors.slice(0, 3).join(' | '));
