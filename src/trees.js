@@ -9,7 +9,7 @@
 // nine from there to 930 m, standing up out of the painted crowns. One draw call, about 14,900 triangles (18,500 within 130 m of the ground), and only below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL, SEGS } from './town.js';
-import { STAND_FRAG, LEAVES } from './around.js';
+import { STAND_FRAG, SHADE_FRAG, LEAVES } from './around.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
@@ -40,7 +40,10 @@ uniform vec2 uSunAz;
 uniform float uAmbK, uSunK, uFill, uFade, uCloudLow, uShadeLow, uHazeB;
 ${MOMENT_PARS}
 ${CLOUD_SUN}#define SHADE_GREY 0.58
-${DAY_SHADE}varying vec2 vPic;
+${DAY_SHADE}#ifdef UNDER
+varying float vDark;
+#endif
+varying vec2 vPic;
 varying vec3 vSide, vSun, vSunE, vAmb, vAlb, vAir;
 varying vec4 vRest;              // up the tree; how much light comes through it; how far off; whether cloud may lie in front
 ${COUNTRY_GLSL}
@@ -55,6 +58,9 @@ vec3 skyLut(vec3 d) {
 vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
 void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vSide = vSun = vSunE = vAmb = vAlb = vAir = vec3(0.0); vRest = vec4(0.0);
+#ifdef UNDER
+  vDark = 0.0;
+#endif
   bool low = aCell.z > 1.5;
   float step2 = low ? ${RINGS[2].step.toFixed(1)} : aCell.z < 0.5 ? ${RINGS[0].step.toFixed(1)} : ${RINGS[1].step.toFixed(1)};
   vec2 cell = floor((low ? uMid2 : aCell.z < 0.5 ? uMid.xy : uMid.zw) / step2) + aCell.xy;
@@ -144,6 +150,16 @@ void main() {
   if (aCell.z == 1.0 && !stand) tall *= bush ? 1.6 : 1.18;
   vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : outcrop ? 3.0 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
+#ifdef UNDER
+  // the shadow: the same picture laid down along the ground, away from the sun. It takes from the ground what the sun gives it there and leaves what the sky gives
+  { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK, vec3(0.3, 0.6, 0.1));
+    vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03 || outcrop) return;
+    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + vec2(-way.y, way.x) * position.x * tall * (bush ? broad : wideOf(kind));
+    vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
+    gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
+    vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.02 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
+    vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top); return; }
+#else
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
   float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
@@ -165,6 +181,7 @@ void main() {
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);
   vAlb *= 3.1; vAmb *= haze; vSunE *= haze;
   vRest = vec4(position.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
+#endif
 }`;
 const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE');
 
@@ -215,7 +232,12 @@ export class Trees {
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
-    scene.add(this.mesh);
+    // their shadows: the same places over again, laid down on the ground before the trees are drawn (one draw call more, and one look at the picture for each point it darkens)
+    const f = new THREE.InstancedBufferGeometry(); f.setAttribute('position', g.attributes.position); f.setAttribute('aCell', g.attributes.aCell); f.setIndex(g.index); f.instanceCount = this.count;
+    this.under = new THREE.Mesh(f, new THREE.ShaderMaterial({ defines: { UNDER: 1 }, uniforms: this.u, vertexShader: VERT, fragmentShader: SHADE_FRAG, side: THREE.DoubleSide, depthWrite: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    this.under.name = 'shadows of the woods'; this.under.frustumCulled = false; this.under.visible = false; this.under.renderOrder = 0.1; this.mesh.renderOrder = 0.2;
+    scene.add(this.mesh, this.under);
   }
   // The light has moved (a new sky) or the land is drawn coarser or finer: the ground textures follow, one at a time.
   refresh(step) { this.step = step; for (const h of this.homes) h.stale = true; }
@@ -232,6 +254,7 @@ export class Trees {
     const painted = this.u.uPics.value?.image?.width > 1; if (home && !painted) this.wanting?.();
     this.mesh.visible = !!(home && home.tex && painted);
     if (this.inside && home?.field) this.mesh.visible = false;
+    this.under.visible = this.mesh.visible && !smooth && spare < 2 && c.y < 1500;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
     this.u.uEye.value.set(dx, dz); if (this.lie) { this.u.uWorn.value = this.lie.uWorn.value; this.u.uWornAt.value = this.lie.uWornAt.value; }
@@ -245,6 +268,7 @@ export class Trees {
     const { isl } = home, k = v => Math.min(isl.n, Math.max(0, Math.round((v + isl.radius) / isl.cell))), low = this.all && !smooth && spare === 0 && c.y - Math.max(0, isl.h?.[k(dz) * (isl.n + 1) + k(dx)] ?? 0) < RINGS[2].under;
     if (low) this.u.uMid2.value.set(dx + fx * RINGS[2].ahead, dz + fz * RINGS[2].ahead);
     this.mesh.geometry.instanceCount = low ? this.all : Math.round(this.count * (smooth ? 0.6 : 1 - 0.1 * spare));
+    this.under.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare));
   }
   // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
   stood(yes, c) {
