@@ -132,7 +132,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const openFree = () => {
       if (game.started) return;
       if (!cards.some(b => b.style.backgroundImage)) for (const b of cards) b.style.backgroundImage = `url(art/pic-sky-${b.dataset.sky}.webp)`;
-      start.hidden = true; free.hidden = false; marks(); choose(sky ?? (SKY[S()?.homeSky] ? S().homeSky : all[0]));
+      $('fr-best').textContent = after?.toBeat() ?? ''; start.hidden = true; free.hidden = false; marks(); choose(sky ?? (SKY[S()?.homeSky] ? S().homeSky : all[0]));
       $('fr-next').focus({ preventScroll: true });
     };
     $('fr-back').addEventListener('click', () => { tick(); free.hidden = true; start.hidden = false; fly.focus({ preventScroll: true }); });
