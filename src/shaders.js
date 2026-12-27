@@ -185,8 +185,8 @@ const float LIGHT_REACH = 20.0;          // how far the near light samples go, i
 // (j is this pixel's own place in the step; w the map at p, near enough for the first look too; far off, where the steps are
 // long anyway, one fewer does; off moves the looks about within one cell of the noise, against a weave on low-lit cloud)
 // (what the map says stands at q, whatever hole the noise has there: one lucky look through such a hole lit a patch deep in a tower's dark side)
-float atLeast(vec3 q, vec4 w) { float h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * max(w.g, 0.04)); return 0.42 * uDrift.z * smoothstep(0.22, 0.72, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(0.96, 0.66, h) * (1.0 + look.y); }
-float notLess(float d, vec3 q, vec4 w) { return w.r > 0.22 && d < 0.42 * uDrift.z * (1.0 + look.y) ? max(d, atLeast(q, w)) : d; }      // (asked only where it can be the more: its two numbers are atLeast's own)
+float atLeast(vec3 q, vec4 w) { float tall = max(w.g, 0.04), h = (q.y - CLOUD_BASE - look.x) / (CLOUD_THICK * tall), roof = min(0.75, 0.20 / tall); return 0.42 * uDrift.z * smoothstep(0.36, 0.78, w.r) * smoothstep(0.0, 0.10, h) * smoothstep(1.0 - 0.60 * roof, 1.0 - 1.30 * roof, h) * (1.0 + look.y); }      // (well inside only: a cloud's skin lies half of its roof below the map's top, and by the map alone the highest heads stood in the shade of air)
+float notLess(float d, vec3 q, vec4 w) { return w.r > 0.36 && d < 0.42 * uDrift.z * (1.0 + look.y) ? max(d, atLeast(q, w)) : d; }      // (asked only where it can be the more: its two numbers are atLeast's own)
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float od = 0.0, s = 50.0 * scale * (1.0 - 0.55 * soft1), t = 0.0;
   for (int i = 0; i < LIGHT_STEPS; i++) {
