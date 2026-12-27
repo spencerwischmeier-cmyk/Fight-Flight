@@ -4,7 +4,7 @@
 // so the tips lead, and the body's own sharp edge runs forward from them as the strake (no separate blade: with
 // one the outline from above leaned toward a real forward-swept prototype); no foreplanes: tailplanes low at
 // the back tilt whole for pitch; ONE tall fin with a rudder, and two small fins splayed underneath; two engines
-// side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
+// side by side, each fed by a raked intake under the body's edge (round 22); flaperons on the outer wing roll it; the air brake is
 // a door on the back ahead of the fin.
 import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';

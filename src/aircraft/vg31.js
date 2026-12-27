@@ -45,7 +45,7 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
 }, [3.2, 0.6]);
 const { topY, bottomY } = BODY;
 // (round 22) two tall mouths under the gloves, their roofs far ahead of their floors, as the fastest of all needs; it had one shallow shovel under its belly
-const BOX = { centre: [1.56, -0.26], half: [0.43, 0.56], square: 0.2, lean: 0.02, rakeFrom: [1.13, 0.3], rake: [0.24, 0.8] }, LIP = -3.7;
+const BOX = { centre: [1.6, -0.27], half: [0.44, 0.55], square: 0.26, lean: 0.2, rakeFrom: [1.16, 0.28], rake: [1.0, 0.12] }, LIP = -3.7;
 
 // ---- the swing wing. The pivot sits in the glove; the outer wing is drawn (and painted) where it sits when spread.
 const WING_Y = 0.42, PIVOT = [2.5, WING_Y, 0.8], AHEAD = 0.9, BEHIND = 1.6, REACH = 4.5;      // chord ahead of and behind the pivot; pivot to tip
@@ -181,7 +181,7 @@ export function* steps({ far = false } = {}) {
       duct: far ? [[LIP + 0.02, 0.93, 1], [LIP + 0.1, 0.03, 1]] : [[LIP + 0.2, 0.915, 0.95], [-2.7, 0.87, 0.5], [-1.9, 0.76, 0.2], [-1.2, 0.6, 0], [-1.1, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const wall = boxRamp({ body: BODY, sign, box: BOX, lip: LIP, uv: uvBottom, ahead: 0.28, back: 0.45 }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the slow air off the mouth
+    if (!far) { const wall = boxRamp({ body: BODY, sign, box: BOX, lip: LIP, uv: uvBottom, ahead: 0.24, back: 0.4, deep: 2.6 }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the slow air off the mouth
   }
 
   // (round 16: its back and its great fin were bare) a run of cables down the spine under lids, ending ahead of the air brake; the rudder's three jacks a side; flares by the fin's foot
