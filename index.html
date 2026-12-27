@@ -1326,11 +1326,11 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #free{display:grid;grid-template:"words opts" 1fr "strip strip" auto "feet feet" auto / 1fr auto;gap:10px 24px}
 #free>*{position:relative}
 #free .pic{position:absolute}
-#free .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.66),rgba(7,10,16,.08) 52%,rgba(7,10,16,.4)),linear-gradient(rgba(7,10,16,0) 40%,rgba(7,10,16,.74))}
+#free .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.72),rgba(7,10,16,.06) 50%,rgba(7,10,16,.3)),linear-gradient(rgba(7,10,16,.3),rgba(7,10,16,0) 34%,rgba(7,10,16,0) 42%,rgba(7,10,16,.76))}
 #free .words{grid-area:words;display:flex;flex-direction:column;gap:6px;max-width:40ch}
 #fr-best{color:var(--amber)!important;font-size:12px!important}#fr-best:empty{display:none}#fr-stake{font-size:12px!important;max-width:36ch}
 #free .opts{grid-area:opts;display:grid;align-content:start;gap:9px;justify-items:end}
-#free .opts .row{gap:12px;font-size:12.5px}
+#free .opts .row{gap:12px;font-size:12.5px;padding-left:12px;border-left:3px solid rgba(246,236,218,.3);background:linear-gradient(90deg,rgba(12,17,25,.8),rgba(12,17,25,.5))}
 #free .seg{background:rgba(12,17,25,.56);border-radius:5px}
 #free .strip{grid-area:strip}
 .fr-card{position:relative;width:124px;height:70px;border-radius:4px;border:1px solid var(--line);background:#121923 center/cover no-repeat;overflow:hidden}
