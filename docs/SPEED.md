@@ -56,6 +56,48 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 23: errors kept, an iPhone's Safari, a mission's sky ahead
+
+- **What goes wrong on his phone is kept there** (`src/error-book.js`, `game.errors`): the last ten errors, each with its time, what was going on ("Salt Road 3:34", "in the hangar"), where in the scripts and how often; everything thrown and not caught, every broken promise, **every `console.error`** (so use that only for what is
+  really wrong, `console.warn` for the rest), the graphics taken away, and a page that *ended without a word*: a phone short of memory closes a page in front of its player with no error at all, so a mark is left every ten seconds and wiped as the page goes; one found at the next start tells of it. Shown as one line under "Show frame
+  rate" (Settings and the pause menu, Picture), while there is one: "2 errors: 12:41, Salt Road 3:34: TypeError: ... [MY7Q 3:188213]". Pressing "On" again goes on to the one before. Nothing leaves the phone; after three weeks they are forgotten. `node tools/where.mjs MY7Q 3:188213` says which source and line that is (on the version he played). A part's own: `game.errors.note(what, error)`.
+- **An error in the moving of things no longer stops the picture** (`slip` in main.js): it used to end the frame before anything was drawn, and one that came in every frame froze the game for good. The frame is drawn all the same, he can pause and leave; after two seconds without one good step he is told to.
+- **A mission's sky is laid out behind its briefing** (`layAhead` in scenery.js): the shadows on every island, town, house and on the airfield, and what the aircraft mirror, a piece a frame while nothing of the world is in the picture (`game.hid`: a page, the table, the hall). `node --expose-gc tools/missionstart.node.mjs [seconds] [mission]` times the first frames of a mission and names what is in them. Cold Morning (dusk to dawn, this machine's milliseconds of script, everything run for the first time): the press 128 to under 30,
+  the flight's first frame 243 to 123 (a third of it the test's own slow page), the end of the film 179 to 46.
+  With it: the villages, the hidden harbour and the viaduct are built behind the title, one a frame (each was built whole as he came within 15 km), so are the places of cloud on the hills (`capsAhead`); and an island's shadows for a sky are worked out in lengths (`shadeSteps`), 3 to 6 ms each, where Harrow alone was 20 to 40 in one frame, behind the title and in a briefing's first second. A friend's close shape (`middle` in friend-shape.js) stops for breath in its last steps too: 25 ms its longest piece, now 11, the shape the same.
+  Leaving the briefing lays the menu's sky again the same way. `tools/skyaheadtest.node.mjs`: every number of shade the same as when it is put up at once.
+- **The first picture in pieces** (`orderFirst` in main.js): the start's 56 pipelines were asked for with the title's first picture and the frame after it (read from the code; the old count began after that picture), behind the still; now by one thing at a time, each as soon as its own shader is built, while the others still are: 11 in a frame at the most (`pipelines.node.mjs title`, which counts from the first draw on now; round 22 hooked on after the first picture and saw only 31 of it). A second start, with every shader there at once, waits some six frames longer for its title.
+
+### An iPhone's Safari: what it does otherwise, and what ours does about it
+
+Read through our code for each (round 23; written from what is known of WebKit, no iPhone was at hand). *Mended* is in `src/phone.js` unless it says otherwise; `tools/phonetest.node.mjs` plays them through.
+
+| What | State |
+|---|---|
+| Sound begins only from a touch; **a controller's button is none**. He starts with his PS5 controller: the whole game was silent, and one line said so for two seconds in flight | *mended*: "Tap the screen once for sound" stands at the foot of the screen until it is touched |
+| A call, Siri or an alarm takes the sound away (`interrupted`) with the page still in sight, and it does not always come back by itself | *mended*: the flight pauses, the sound is asked for again every two seconds (`Sound.rouse`) |
+| Headphones pulled out stop the music's `<audio>`, not the effects | *mended*: it goes on within some seconds (`Sound._stopped`) |
+| The ring switch silences Web Audio | was safe: `audioSession.type = 'playback'`, asked before the context is made |
+| `flat` values are taken from a triangle's last corner in WebGL, the first in Metal: WebKit turns every triangle round on the chip, in every frame, for every draw with one (smoke, flames, enemies' coats, wounds, posts) | *mended*: `WEBGL_provoking_vertex`, first corner (ours are the same at all three) |
+| Numbers of a shape that do not begin on a fourth byte are copied | was nearly safe: 85 lists of 1,378, 1.2 MB of 42, once each; none that is sent anew in flight (`tools/metalwise.node.mjs list`; the biggest are the shades of towns, two bytes a corner). Pad to four when you write a new one |
+| Pictures read in low precision where a shader does not say | *mended* for the full-screen passes (`Pass` in textures.js); three.js says it for all others |
+| Values from corner to point (some 30 fours), pictures (16), numbers told (1,024 fours) | was safe: at the most 18, 14 and 82 in the 118 shaders of a flight (`tools/metalwise.node.mjs`); 15 is all WebGL 2 promises, so do not add to the first |
+| Pictures of 32-bit floats cannot be smoothed there | was safe: only the crew's bones are such, read point by point |
+| Blending into half floats; no `EXT_float_blend` | was safe: nothing blends into 32-bit floats |
+| The pipeline is built at the first draw | round 22, above |
+| Its clock counts whole milliseconds | was safe: the pacer, the beat and the governor were run on such a clock, 60 stays 60 |
+| 30 a second when hot or saving power | round 22 |
+| 2D canvases have a limit of their own for the whole page | was safe: the painter's are given back at once (`width = 0`) |
+| **What a page has saved is thrown away after seven days without a visit**, unless it is installed | *mended*: it is asked to be kept (`storage.persist`) after the first flight; installing it is still the safest |
+| A finger down twice on one spot brings up the magnifying glass, one from the edge turns the page back | *mended*: on the flying's buttons and the picture the touch is dealt with (`touchstart`) |
+| No full screen for a page, no `vibrate`, no `requestIdleCallback`; rumble only through the controller | was safe: asked for before use, the button is hidden |
+| The page put away and shown again, also from the back-forward cache | was safe: paused, record and settings written as it goes; the sound is now asked for again until it is there |
+| The graphics taken away while it was put away | was safe (round 13): it starts again by itself after four seconds; now noted |
+| The controller goes (its battery, out of reach) | was safe: paused (`gamepaddisconnected`); its state is read afresh in every frame |
+| The screen goes dark when only a controller is touched | was safe: `wakeLock`, asked for again as the page comes back. An installed page before iOS 18.4 did not get it: no way round but touching the screen |
+| Sounds asked for in parts (`Range`) from the saved copy | was safe: sw.js answers with the part |
+| New words of the language (iterators' `map`, `withResolvers`, `groupBy`, look-behind) | none used; the joined files are made for Safari 16 |
+
 ## Round 22: what is built at a first draw, and a phone that is hot
 
 - **An iPhone builds a shader twice over**: once when it is linked (ordered ahead since round 16), and then its *pipeline*, at the first draw that asks for it: the shader together with how the shape's numbers lie, what the picture drawn into is made of and how colours are mixed. (That is how WebKit's

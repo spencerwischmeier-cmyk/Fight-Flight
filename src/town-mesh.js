@@ -36,9 +36,9 @@ export class TownMesh {
     this.tasks.unshift(...jobs);
   }
   // the sun is somewhere else (a new sky, a later hour): the shadows on the ground again, a few houses a frame
-  moved() {
+  moved(d = this.sun()) {
     if (!this.ready) return;
-    const f = frameOf(this.t), d = this.sun(), flat = Math.hypot(d.x, d.z) || 1, at = { u: (d.x * f.ax + d.z * f.az) / flat, v: (d.z * f.ax - d.x * f.az) / flat, tan: d.y / flat };
+    const f = frameOf(this.t), flat = Math.hypot(d.x, d.z) || 1, at = { u: (d.x * f.ax + d.z * f.az) / flat, v: (d.z * f.ax - d.x * f.az) / flat, tan: d.y / flat };
     if (this.was && Math.abs(this.was.u - at.u) + Math.abs(this.was.v - at.v) + Math.abs(this.was.tan - at.tan) < 0.012 || this.was && this.was.tan < 0.06 && at.tan < 0.06) return;
     this.was = at; const next = this.next ??= new Uint8Array(this.map.length); next.set(this.map); this.dark = shadowJobs(next, this.casts ??= townCasts(this.t), at); this.dark.push(() => { this.map.set(next); this.tex.needsUpdate = true; });
   }

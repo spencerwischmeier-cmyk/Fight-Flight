@@ -44,7 +44,7 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8,
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
 const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
-const GIVEWAY = 0.5;                          // the radio, for exactly as long as the cockpit's own voice speaks
+const GIVEWAY = 0.4;                          // the radio, for exactly as long as the cockpit's own voice speaks
 const UNDER = 0.6;                            // and an ordinary line while a missile is on its way: the alarm was 3 dB under a call's words (round 22), now it is over them. Not the lines that say so themselves (urgency 7 and more)
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
@@ -172,6 +172,7 @@ export class Sound {
       chatter: (store?.get('chatter', 'full') ?? 'full') === 'less' ? 'less' : 'full',      // with the voices on: everybody talks, or only what matters is said
     };
     this.onSubtitle = null;            // (who, name, words) when a radio line starts, (null) when it ends
+    this.onInterrupted = null;         // the phone has taken the sound for a call or the like, with the page still in sight
     this.scene = 'off';                // which music: off, title, fight, pause
     this.paused = false;
     this.clock = 0;                    // seconds of game sound, for cooldowns
@@ -213,7 +214,7 @@ export class Sound {
   unlock() {
     if (this.state === 'none') return;
     if (this.ctx) {
-      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); else { this.tries = 0; this._stopped(); }
       this._primeDecks();
       return;
     }
@@ -223,11 +224,28 @@ export class Sound {
     this.ctx = new AC({ latencyHint: 'interactive' });
     this._graph();
     this.ctx.resume().catch(() => {});
-    this.ctx.addEventListener('statechange', () => { if (this.ctx.state === 'running') this._music(); });
+    this.ctx.addEventListener('statechange', () => {
+      if (this.ctx.state === 'running') this._music();
+      else if (this.ctx.state === 'interrupted' && !document.hidden) setTimeout(() => { if (this.ctx.state === 'interrupted') this.onInterrupted?.(); }, 400);      // (an iPhone's own word: a call is ringing, Siri listens, an alarm goes off)
+    });
     this._primeDecks();
     this.state = 'loading';
     for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.warm('sfx', f);
     this._load();
+    this._music();
+  }
+
+  // Every frame, paused or not, a look every two seconds: is the sound still there? An iPhone takes it away for a call, for Siri, for an alarm, and stops the music when headphones are pulled out;
+  // it does not always give it back, and whoever plays with a controller never taps the screen, which used to be the only other way. (`ran`: it has been heard, so it may be started again without a tap.)
+  rouse(now) {
+    if (!this.ctx || now < (this.rousedAt ?? 0) || document.hidden) return; this.rousedAt = now + 2000;
+    if (this.ctx.state === 'running') { this.ran = true; this._stopped(); } else if (this.ran) this.ctx.resume().catch(() => {});
+  }
+  // The piece that should be playing was playing and stands still, by nobody's order here: on with it (five times; then from the next tap)
+  _stopped() {
+    const d = this.deck?.[LOUD.has(this.scene) ? 'fight' : 'calm']; if (!d?.el.src) return;
+    if (d.el.paused === false) { d.heard = d.track; this.tries = 0; return; }
+    if (d.heard !== d.track || d.still || d.swapping || d.el.ended || this.turning || !this._wants(d === this.deck.fight ? 'fight' : 'calm') || (this.tries = (this.tries ?? 0) + 1) > 5) return;
     this._music();
   }
 

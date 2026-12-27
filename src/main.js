@@ -15,6 +15,8 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { keepErrors, showErrors } from './error-book.js';
+import { firstCorner, installPhone } from './phone.js';
 
 window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
 
@@ -57,6 +59,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sft-' + k, v); } catch (e) { /* private mode */ } },
 };
 
+const book = keepErrors({ store, game });      // (what goes wrong on his phone, kept for him to read out: the pause menu, under "Show frame rate")
 // Sound may only start from a tap, a click or a key press, so the first of any of those wakes it.
 const sound = new Sound({ store });
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
@@ -79,7 +82,7 @@ const fail = msg => {
 };
 // Once the game is up, a tap puts an error message away (it sits in the middle of the picture otherwise).
 ui.status.addEventListener('click', () => { if (lost) location.reload(); else if (document.body.classList.contains('ready')) ui.status.hidden = true; });
-addEventListener('error', e => fail('Something went wrong: ' + (e.message || 'unknown error')));
+addEventListener('error', e => /ResizeObserver loop/.test(e.message ?? '') || fail('Something went wrong: ' + (e.message || 'unknown error')));
 addEventListener('unhandledrejection', e => fail('Something went wrong: ' + (e.reason?.message || e.reason || 'unknown error')));
 
 const canvas = $('view');
@@ -90,7 +93,7 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false;
+renderer.autoClear = false; firstCorner(renderer.getContext());
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -103,7 +106,7 @@ if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensi
 // are worked out on the graphics chip at start-up and went with the old picture. (Settings are kept on the device.)
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();                       // (without this the browser never hands the picture back)
-  lost = true;
+  lost = true; book.note('the graphics were taken away');
   if (started && !paused) setPaused(true);
   fail('The picture was lost. Bringing it back…');
   // (an iPhone that took it while the page was put aside often never says that it may be had again: four seconds in front of the player's eyes are enough waiting)
@@ -279,7 +282,7 @@ function order() {                            // true while there is something t
 function orderPasses(...list) { if (!NOORDER) for (const p of list) if (p?.scene) try { renderer.compile(p.scene, p.camera); } catch (e) { console.warn('shaders ahead', e); } }
 function orderFirst() {                       // (nothing, or a promise while there is something to wait for)
   if (NOORDER || lost) return null;
-  const seen = new Set(), t = performance.now(); let n = 0;
+  const seen = new Set(), t = performance.now(), firsts = []; let n = 0;
   jet.cockpit?.hang?.(jet.scene, false);      // (the seat's lamp: it joins the scene as it is first drawn, and every shader is built for a count of lamps)
   combat.prepare(camera);                     // (what of the fight is to be seen: as in draw(), where it is done again)
   renderer.setRenderTarget(world.hdr);
@@ -287,11 +290,14 @@ function orderFirst() {                       // (nothing, or a promise while th
     jet.scene.traverseVisible(o => {
       if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || shapeless(o)) return;      // (shapeless: its shape is still to come, and a shader for a shape of nothing is another shader: Harrow's, the longest of all, was built twice)
       const k = `${[].concat(o.material).map(m => m.id)} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
-      if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); }
+      if (!seen.has(k)) { seen.add(k); n++; renderer.compile(o, camera, jet.scene); firsts.push(o); }
     });
   } catch (e) { console.warn('shaders ahead', e); } finally { renderer.setRenderTarget(null); }
   const F = game.orderedFirst = { of: n, waited: 0, programs: renderer.info.programs?.length ?? 0, ms: 0 }, busy = () => performance.now() - t < 3000 && !lost && renderer.info.programs?.some(p => p.isReady && !p.isReady());
-  return busy() ? (async () => { do { F.waited++; await nextFrame(); } while (busy()); F.ms = Math.round(performance.now() - t); })() : null;
+  // (round 23: and each is drawn once, by itself, as soon as its own shader is built, three a frame while others still are, then seven: what an iPhone builds at a first draw, src/warm-bits.js, was all of it in the title's first picture)
+  const built = o => [].concat(o.material).every(m => { const p = renderer.properties.get(m).currentProgram; return !p?.isReady || p.isReady(); });
+  const some = most => { for (let i = 0; i < firsts.length && most > 0;) if (built(firsts[i])) { bits.alone(firsts.splice(i, 1)[0]); F.drawn = (F.drawn ?? 0) + 1; most--; } else i++; };
+  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
@@ -717,6 +723,13 @@ const idle = { ...still };
 // phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
 const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
 let covered = false;
+// Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
+// same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.
+let slips = 0;
+function slip(e) {
+  if (slips++ % 60 === 0) setTimeout(() => { throw e; });
+  if (slips === 120 && started) setTimeout(() => fail('This flight has come to a stop. Pause, then Restart or Main menu.'), 50);
+}
 const underPage = () => { if (started || replay?.on) return false; for (const p of pages) if (!p[0].hidden && !p[1]?.hidden) return true; return false; };
 function tick(now) {
   requestAnimationFrame(tick);
@@ -734,9 +747,9 @@ function tick(now) {
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
-  const down = started && combat.player.dead, wasCovered = covered; covered = underPage();
+  const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on || away();      // (`hid`: nothing of the world is in the picture)
   if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
-  if (!paused) {
+  if (!paused) try {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
     flight.carry = null;
     const filming = film.on || !!landing?.on;              // the take-off film (src/takeoff.js): the flight model stands still, the film moves the aircraft
@@ -761,8 +774,9 @@ function tick(now) {
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
     heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.ride = killcam?.riding && !killcam.hit ? killcam.slow : 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
     sound.update(dt, heard);
-    simTime += dt;
-  }
+    simTime += dt; slips = 0;
+  } catch (e) { slip(e); }
+  sound.rouse(now);
   // Paused, nothing moves: the picture already on the screen is the right one, so it is left alone (drawing the
   // whole scene again every frame behind the pause menu only made heat). A couple of frames are still drawn as
   // the pause begins, and after anything that changes the picture: its size, its quality.
@@ -1141,7 +1155,7 @@ async function boot() {
     if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
-  fitAircraft();
+  fitAircraft(); showErrors(book); installPhone({ game, sound, surface: $('touch'), pads: document.querySelector('.pads') });
   if (STILL) { installTestHook(); return; }
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
   ui.start.classList.remove('soon');
