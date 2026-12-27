@@ -7,9 +7,9 @@ const NAME = { fighter: ['Fighter', 'fighters'], ace: ['Ace', 'aces'], heavy: ['
 export const wordFor = (kind, n) => { const w = NAME[kind]; return !w ? '' : n < 2 ? w[0] : `${n} ${w[1]}`; };
 
 export class FlightLog {
-  constructor() { this.P = new Float32Array(MOST * 3); this.O = new Float32Array(MOST * 3); this.falls = [];      // (O: the other one, in a duel; no number while he is not there)
+  constructor() { this.P = new Float32Array(MOST * 3); this.O = new Float32Array(MOST * 3); this.falls = []; this.waves = [];      // (O: the other one, in a duel; no number while he is not there)
     this.clear(null); }
-  clear(id) { this.id = id; this.n = 0; this.time = 0; this.due = 0; this.step = EVERY; this.falls.length = 0; this.fast = 0; this.fastAt = 0; this.two = false; }
+  clear(id) { this.id = id; this.n = 0; this.time = 0; this.due = 0; this.step = EVERY; this.falls.length = this.waves.length = 0; this.fast = 0; this.fastAt = 0; this.two = false; }
   // (his speed as the jet itself says it, every step: the page's own line under the picture says the same)
   speed(v) { if (v > this.fast) { this.fast = v; this.fastAt = this.time; } }
   look(dt, pos, other = null) {
@@ -19,6 +19,8 @@ export class FlightLog {
   }
   // (`far`: how far off he was, in metres, when it was a shot of his and not the gun)
   fell(pos, kind, side = 'foe', far = 0) { if (this.falls.length < 60 && pos) this.falls.push({ t: this.time, x: pos.x, y: pos.y, z: pos.z, kind, side, far }); }
+  // (free flight: a wave of them comes; where he was then)
+  wave(n, pos) { if (n > 0 && pos && this.waves.length < 60) this.waves.push({ t: this.time, n, x: pos.x, y: pos.y, z: pos.z }); }
   // (two hits in a second are one)
   hit(pos) { const l = this.falls[this.falls.length - 1]; if (!(l?.kind === 'hit' && this.time - l.t < 1)) this.fell(pos, 'hit', 'me'); }
 }
@@ -67,5 +69,7 @@ export function reviewOf(log, goal = null, seconds = 0, floor = null, best = nul
   const cues = [{ t: 0, side: 'me', tale: { way: path.map(p => [p[0], p[1], p[2], p[3], when(p[4]), p[5], p[4]]), falls, seconds, whole: T, best: was && { way: was }, foe: him }, look: { at: path[0], d: 1.35, yaw, pitch: 34 } }];
   falls.forEach((f, i) => { count[f.kind] = (count[f.kind] ?? 0) + 1; cues.push({ t: f.t, side: f.mine ? 'goal' : f.side, told: { i, kind: f.kind, n: count[f.kind], text: him && f.kind === 'ace' && him.name ? `${him.name} is down` : wordFor(f.kind, count[f.kind]) } }); });
   for (const b of bestOf(log, floor)) { const q = at(log.P[b.i * 3], log.P[b.i * 3 + 2]); if (!out(q)) cues.push({ t: Math.min(0.985, Math.max(0, when(b.i * log.step))), side: 'me', best: { at: q, h: log.P[b.i * 3 + 1], text: b.text } }); }
+  // (wave by wave, in free flight: where he was as each came; of many, every second or third is named, and the last)
+  const W = log.waves ?? [], each = Math.ceil(W.length / 7); W.forEach((w, i) => { const q = at(w.x, w.z); if ((W.length - 1 - i) % each === 0 && !out(q)) cues.push({ t: Math.min(0.985, Math.max(0, when(w.t))), side: 'goal', best: { at: q, h: w.y, text: `Wave ${w.n}`, wave: 1 } }); });
   return { centre: mid, span, goal: near && !out(near) ? near : null, seconds, whole: T, longest: far && { ...far, text: `Longest shot: ${far.m >= 1000 ? `${(far.m / 1000).toFixed(1)} km` : `${Math.round(far.m)} m`}` }, lines: [cues.sort((a, b) => a.t - b.t)] };
 }

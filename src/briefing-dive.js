@@ -40,7 +40,7 @@ export function installDive(table) {
   function dive(m, words, go) {
     if (busy) return true; if (!light?.animate || !card || calm()) return false; S = seen(m.sky ?? 'dusk'); const h = headingOf(m, S?.sun); if (!table.plunge(m, DOWN / 1000, S && { sky: S, heading: h })) return false; busy = true;
     $('gc-name').textContent = words.name ?? ''; $('gc-say').textContent = words.say ?? ''; card.className = 'in dive'; card.hidden = false; body.classList.add('dive');
-    game.sound?.ui?.('uiLaunch'); game.sound?.ui?.('tableDive', 0.8); if (body.classList.contains('pad')) game.haptics?.pulse?.(0.45, 0.27, 130);
+    game.sound?.ui?.('uiLaunch'); setTimeout(() => game.sound?.ui?.('tableDive', 0.9), 130); if (body.classList.contains('pad')) game.haptics?.pulse?.(0.45, 0.27, 130);
     light.getAnimations?.().forEach(x => x.cancel()); stop(); light.hidden = false; const P = screen(); if (!P.I?.data) S = null;
     if (S) { light.style.background = 'none'; light.style.opacity = 1; view = looks(h, -4.5 * DEG, innerWidth / innerHeight); rows = 0; runs.push(P.c.animate([0, 0.62, 0.7, 0.78, 0.86, 0.93, 1].map(t => ({ offset: t, opacity: veil(t)[1] })), { duration: DOWN, fill: 'forwards' })); }
     else { light.style.background = `radial-gradient(circle at 50% 52%,#fff,${LIGHT[m.sky] ?? '#edf4f6'} 62%)`; light.animate([{ opacity: 0 }, { opacity: 0, offset: 0.42, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1 }], { duration: DOWN, fill: 'forwards' }); }

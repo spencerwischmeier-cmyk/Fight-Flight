@@ -56,7 +56,7 @@ export function paintSky(S, eye, w, h, out, from = 0, to = h, plain = null) {
 export function lightGround(S, turn, u) {
   const e = S.grade.exposure * 0.9, c = Math.cos(turn), s = Math.sin(turn), q = S.sun, dusk = 1 - smooth(0.02, 0.3, q.y), up = Math.max(q.y, 0), w = S.look.water, y = Math.max(q.y, 0.16), n = 1 / Math.hypot(q.x, q.z, y);      // (a sun on the horizon is lifted a little: no light at all would lie on the slopes)
   u.uSun.value.set((q.x * c + q.z * s) * n, y * n, (-q.x * s + q.z * c) * n); u.uDay.value.fromArray(S.day).multiplyScalar(e * 0.32 * (S.look.landSun ?? 1)); u.uAir.value.fromArray(S.amb).multiplyScalar(e * (S.look.landAmb ?? 1) * (S.name === 'night' ? 1.8 : 1)); u.uRim.value.fromArray(S.rim).multiplyScalar(e);
-  u.uWet.value.set(...[0, 1, 2].map(i => e * (S.amb[i] * w[i] * (2.6 + 3.4 * dusk) + S.day[i] * w[i] * (0.12 - 0.105 * dusk + 0.36 * up) + 0.05 * (1 + 1.6 * dusk) * lum(S.amb) + 0.004 * lum(S.day) * up)));
+  const wet = [0, 1, 2].map(i => e * (S.amb[i] * w[i] * (2.6 + 3.4 * dusk) + S.day[i] * w[i] * (0.12 - 0.105 * dusk + 0.36 * up) + 0.05 * (1 + 1.6 * dusk) * lum(S.amb) + 0.004 * lum(S.day) * up)), g = lum(wet); u.uWet.value.set(...wet.map(v => v + (g - v) * 0.5 * dusk));      // (by a low sun there is little blue in the sea)
 }
 
 // Which way a mission's flight looks as it begins: the heading as the game has it (forward is -sin, -cos). It is what `place` in missions.js does with `start`.

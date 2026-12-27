@@ -93,7 +93,7 @@ export function installTable({ renderer, world, post }) {
   const stand = (x, z, h) => (h > 400 ? sky(x, z, h) : place(x, z, h > 0 ? h + heightAt(x, z) * 0.9 : 8));      // (a low way goes over the ground it crosses)
 
   // ---- the page's part of it: the words over the table
-  const D = document, page = D.getElementById('mission-brief'), tags = D.getElementById('holo-tags'), cap = D.getElementById('br-cap'), skip = D.getElementById('br-skip'), steps = D.getElementById('br-plan');
+  const D = document, page = D.getElementById('mission-brief'), tags = D.getElementById('holo-tags'), tagsHome = tags?.parentElement, cap = D.getElementById('br-cap'), skip = D.getElementById('br-skip'), steps = D.getElementById('br-plan');
   // a name: what it says, its side, and the points it names ({ on: a group, up } or places on the table)
   function name(m, text, points) {
     const b = D.createElement('b'); b.className = m.side || 'word'; b.textContent = text; b.style.opacity = 0; tags?.append(b);
@@ -113,7 +113,10 @@ export function installTable({ renderer, world, post }) {
   const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
   const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
   // Its sounds (src/sounds.js; a name that is not there yet is silent). The hum under them is the sound part's own, for as long as the table is up.
-  function chime(n, gain = 1) { if (SFX[n]) game.sound?.ui?.(n, gain); else if (/^mark/.test(n)) game.sound?.ui?.('ui-move'); }
+  // No two of them fall within a tenth of a second: the same one again is the same one, another waits its turn (three at the most).
+  const GAP = 0.1, heard = new Map(), wait_ = []; let free_ = -9, ticks = 0;
+  function chime(n, gain = 1) { if (ticks < (heard.get(n) ?? -9) + GAP || wait_.some(w => w[0] === n)) return; if (ticks < free_) { if (wait_.length < 3) wait_.push([n, gain]); return; } sounds(n, gain); }
+  function sounds(n, gain) { heard.set(n, ticks); free_ = ticks + GAP; if (SFX[n]) game.sound?.ui?.(n, gain); else if (/^mark/.test(n)) game.sound?.ui?.('ui-move'); }
   const tagged = new Set(), births = new Map(), flights = new Map();      // (flights that come together keep one clock: `wave`; the first of them)
   function bring(c, still, all) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
@@ -154,7 +157,7 @@ export function installTable({ renderer, world, post }) {
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
     if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
-    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'markFoe' : m.side === 'goal' ? 'markGoal' : 'markFriend', clock - rang < 0.5 ? 0.45 : 1), rang = clock; if (!still && c.dome && m.side === 'foe') chime('tableScan', 0.8);
+    marks.push(m); if (!still && !c.tale && !c.told && !c.best) { const big = c.units || c.ring || c.sites || c.dome || c.beacon || c.lamps; chime(m.side === 'foe' || c.lamps ? 'markFoe' : m.side === 'goal' || c.beacon ? 'markGoal' : 'markFriend', (big ? 1 : c.path || c.storm ? 0.6 : 0.4) * (clock - rang < 0.5 ? 0.45 : 1)); rang = clock; if (c.storm || (c.dome && m.side === 'foe')) chime('tableScan', 0.8); } else if (!still && c.best?.wave) chime('tableScan', 0.45);      // (everything that comes up is heard: a place's name and a way by themselves softly)
   }
   // the flight just flown: his way draws itself with him at the head of it, his clock beside him; when all is told he flies it again and again, a light running along the line
   let tale = null;
@@ -184,7 +187,7 @@ export function installTable({ renderer, world, post }) {
       let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { fall = null; tall = 1; u.uMelt.value = 0; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
+  function clear() { wait_.length = 0; fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
@@ -211,7 +214,7 @@ export function installTable({ renderer, world, post }) {
     const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
   }
   function open(m) {
-    if (!ready_(m)) return false; id = m.id; last = m; telling = null; clear();
+    if (!ready_(m)) return false; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25, front: 0.8 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
     return true;
@@ -302,7 +305,7 @@ export function installTable({ renderer, world, post }) {
 
   // ---- a finger turns it, two bring it nearer
   const pts = new Map(), spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }, deb = D.getElementById('mission-debrief');
-  for (const p_ of [page, deb]) {
+  for (const p_ of [page, deb, D.getElementById('af-path')]) {
     p_?.addEventListener('pointerdown', e => { if (!on_ || e.target.closest(p_ === deb ? 'button,.col,.db-table:not([hidden])' : 'button,li')) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); p_.setPointerCapture?.(e.pointerId); if (pts.size === 2) hand.two = spread(); });
     p_?.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; hand.still = 0; if (pts.size === 2) { const d = spread(); hand.zoom = clamp(hand.zoom + Math.log(hand.two / Math.max(d, 20)), -1.1, 0.7); hand.two = d; } else { hand.yaw -= dx * 0.32; hand.pitch = clamp(hand.pitch + dy * 0.2, -22, 48); } });
     for (const t of ['pointerup', 'pointercancel']) p_?.addEventListener(t, e => pts.delete(e.pointerId));
@@ -312,6 +315,8 @@ export function installTable({ renderer, world, post }) {
   // ---- the flight just flown, told again behind the debrief, where its flat chart would be (`?review=0`: never)
   const log = new FlightLog(); let reviews = !/[?&]review=0/.test(globalThis.location?.search ?? ''), telling = null;
   let duel = null; const foeOf = () => { const E = game.combat?.enemies; if (E) for (let i = 0; i < E.length; i++) if (E[i].alive && (E[i].ace || E[i].kind === 'ace')) return E[i].pos; return null; };      // (a rival: his way is written down beside ours)
+  // (free flight is told too, on the page at its end: menu-after.js)
+  const FREE = 'free flight', after = D.getElementById('after'); on('begin', o => { const k = o?.mode ?? 'free'; if (k !== 'mission') { log.clear(k === 'free' ? FREE : null); duel = null; } }); on('wave', n => { if (game.started && log.id === FREE) log.wave(n, game.flight?.pos); });
   on('mission:start', m => { log.clear(m?.id ?? null); duel = m?.rival ?? null; });
   on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos, duel ? foeOf() : null); });
   on('tick', () => { if (log.id) log.speed(game.flight?.speed ?? 0); });
@@ -322,13 +327,14 @@ export function installTable({ renderer, world, post }) {
   const BEST = 'ways'; let against = null; const kept = () => { try { return JSON.parse(game.store?.get?.(BEST, '') || '{}') ?? {}; } catch { return {}; } };
   on('mission:end', r => { against = null; if (!r?.id || r.id !== log.id || !storyOf(r.id)) return; const own = !r.daily && !duelOf(r.id), all = own ? kept() : {}, was = all[r.id];      // (not the day's, which is another one tomorrow, nor a duel's, where the rival flies beside him)
     against = { id: r.id, was: unpack(was), won: r.won }; if (own && r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
+  const namesIn = to => { if (tags && to?.prepend && tags.parentElement !== to) to.prepend(tags); };      // (the names stand in the page that is up)
   function review(from = log, goal = null) {
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
-    u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
+    namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
   // (whose flights it tells: every mission's, the rivals' and the day's too; not where the picture has had to be made small, where the flat chart is the finer of the two)
-  const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && !!storyOf(log.id);
+  const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && (log.id === FREE || !!storyOf(log.id));
   function storyOf(id) { return id === 'daily' ? game.missions?.daily?.mission ?? null : [...MISSIONS, ...second, ...EXTRAS, ...DUELS].find(m => m.id === id) ?? null; }
   const duelOf = id => { const r = DUELS.find(m => m.id === id)?.rival; return r ? { name: r.name, jet: r.aircraft } : null; };
   const goalOf = id => { const m = storyOf(id); return m ? spotOf(m) : null; };
@@ -345,7 +351,7 @@ export function installTable({ renderer, world, post }) {
     if (!on_ && !shut && !game.started) { if (reviewing() && tells()) { try { review(log, goalOf(log.id)); } catch (e) { console.error('The flight could not be told:', e); reviews = false; on_ = false; telling = null; clear(); D.body.classList.remove('holo'); } } else ahead(); }
     return on_ || shut > 0;
   }
-  const panel = D.getElementById('mission'), reviewing = () => !game.started && !game.replay?.on && !!deb && !deb.hidden && !panel?.hidden && !!deb.offsetParent;
+  const panel = D.getElementById('mission'), reviewing = () => !game.started && !game.replay?.on && (log.id === FREE ? !!after && !after.hidden : !!deb && !deb.hidden && !panel?.hidden && !!deb.offsetParent);
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
@@ -375,7 +381,7 @@ export function installTable({ renderer, world, post }) {
   // so much time goes by on the table; and the picture of it
   const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
   function step(dt) {
-    clock += dt; T.value = (T.value + dt) % 3600; if (!plan) return;
+    clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
@@ -397,10 +403,10 @@ export function installTable({ renderer, world, post }) {
     if (pick) { pick.age += dt; const k = ease(pick.age * 1.5); aimRing.visible = pick.r > 0; aimRing.scale.setScalar(pick.r * (1.5 - 0.5 * k) || 1); aimRing.material.uniforms.uOn.value = k * 0.55 * out; if (pick.from === 'tap' && pick.age > (over ? 14 : 8) && hand.still > 5) release(); } else if (aimRing.visible && (aimRing.material.uniforms.uOn.value -= dt * 1.6) < 0.02) aimRing.visible = false;
   }
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
-  let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')];      // (the debrief's own: the side its flat chart stands on)
+  let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')], room2_ = [D.getElementById('af-path'), null, D.getElementById('af-flown')];      // (the debrief's own: the side its flat chart stands on; and free flight's)
   function measure() {
     if (fall) return; const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H); box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
-    if (telling) { const [r, t, f] = room_.map(e => e?.getBoundingClientRect?.()); if (r?.width > 80) { free.l = r.left; free.r = r.right; free.t = Math.max(r.top, t?.height ? t.bottom : 0) + 2; free.b = f?.height ? f.top - 4 : r.bottom - 26; if (free.b - free.t < 90) free.b = r.bottom; } return; }
+    if (telling) { const [r, t, f] = (log.id === FREE ? room2_ : room_).map(e => e?.getBoundingClientRect?.()); if (r?.width > 80) { free.l = r.left; free.r = r.right; free.t = Math.max(r.top, t?.height ? t.bottom : 0) + 2; free.b = f?.height ? f.top - 4 : r.bottom - 26; if (free.b - free.t < 90) free.b = r.bottom; } return; }
     const c = cap?.getBoundingClientRect?.(), s = skip?.getBoundingClientRect?.(), f = steps?.getBoundingClientRect?.(); if (c?.height > 0) free.b = Math.min(free.b, c.top - 6); if (s?.width > 0) free.r = Math.min(free.r, s.right); if (W > H && f?.width > 0 && f.right < W * 0.5) free.l = Math.max(W * 0.3, f.right + 10);
   }
   function aim() {
