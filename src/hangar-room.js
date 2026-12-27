@@ -24,12 +24,13 @@ varying vec3 vAt;
 float grit(vec2 at) { float t = texture2D(uGrain, at).r; return t * t; }      // (0.15 in the middle)
 vec3 eyeAt() { return (uToStage * vec4(cameraPosition, 1.0)).xyz; }
 vec3 lamplight(vec3 l) { return uInner * l.r + uWarm * l.g + uDay * l.b; }
-vec3 firelight(vec3 p, vec3 n) { vec3 w = uFireAt - p; float r2 = dot(w, w); return uFire * (34.0 / (r2 + 9.0)) * (0.12 + 0.88 * max(dot(n, w) / sqrt(r2 + 0.01), 0.0)); }
+vec3 firelight(vec3 p, vec3 n) { if (uFire.r <= 0.0) return vec3(0.0); vec3 w = uFireAt - p; float r2 = dot(w, w); return uFire * (34.0 / (r2 + 9.0)) * (0.12 + 0.88 * max(dot(n, w) / sqrt(r2 + 0.01), 0.0)); }
 // (light scattered on the way by the air of the hall: in closed form for one bright place, the gate for whoever looks that way, or else the door)
 float glowOf(vec3 e, vec3 d, float far, vec3 at, float wide) { vec3 q = at - e; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.0) + wide); return (atan((far - b) / h) + atan(b / h)) / h; }
 vec3 hazed(vec3 c, vec3 e) { vec3 v = vAt - e; float far = length(v); v /= far; float aft = step(0.0, v.z);
   c = mix(c, 0.040 * uInner + 0.030 * uWarm + 0.035 * uDay, 1.0 - exp(-far * 0.0042));
-  return c + mix(0.034 * uDay, 0.110 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)) + uFire * (0.05 * glowOf(e, v, far, uFireAt, 0.5)); }
+  if (uFire.r > 0.0) c += uFire * (0.05 * glowOf(e, v, far, uFireAt, 0.5));
+  return c + mix(0.034 * uDay, 0.110 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)); }
 `;
 const VERT = /* glsl */`
 uniform mat4 uToStage; varying vec3 vAt;
