@@ -94,7 +94,7 @@ await tap('#pk-back'); await page.waitForFunction('window.__game.table.on', { ti
 check('and Back finds it as it was left', await T('t.over') && await T('t.marks') === n, `${await T('t.over')} ${await T('t.marks')}`);
 // ---- every mission, at every size: its facts whole beside the table, nothing over anything
 const ids = await page.evaluate(() => { const m = window.__game.missions; return [...m.list, ...m.extras].map(x => x.id); });
-check('fourteen missions, or nineteen with the second act', ids.length === 14 || ids.length === 19, ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
+check('fourteen missions, nineteen with the second act, twenty with White Water', [14, 19, 20].includes(ids.length), ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
 for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(600); const bad = [];
   for (const id of ids) {
