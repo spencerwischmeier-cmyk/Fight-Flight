@@ -22,6 +22,7 @@ import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
+import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -1300,6 +1301,7 @@ export function install() {
   }
   const villages = VILLAGES.map(t => ({ ...t, isl: islands.find(s => s.name === t.island) })).filter(t => t.isl);      // (a few houses each on the islands without a harbour: town-villages.js)
   for (const t of villages) lampList.push(...villageLamps(t, (x, z) => heightAt(islands, x, z)));
+  const haven = islands.find(s => s.name === HARBOUR.island) ?? null; if (haven) lampList.push(...harbourLamps());      // (the hidden harbour under Cleftmoor: harbour.js)
   if (frost) lampList.push(...northLamps());
   lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
@@ -1427,6 +1429,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     return { isl, meshes: [m] };
   });
   for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
+  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   function shadeThing(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
@@ -1487,7 +1490,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // boats, birds, whales, smoke, cars and beams (life.js)
   const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.filter(t => t.island === 'Harrow').flatMap(t => t.roads),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
-    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
+    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))).concat(haven ? [chimney()] : []), towns });
 
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
@@ -1579,7 +1582,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
   const homeOf = d => d - 65536 * Math.round(d / 65536);
   const solid = (x, z, y) => {
-    const h = heightAt(islands, x, z);
+    const h = haven ? Math.max(heightAt(islands, x, z), deckAt(x, z)) : heightAt(islands, x, z);      // (and the quays of the hidden harbour)
     return y === undefined || y > 300 || !cleft || y < h ? h : Math.max(h, archTop(homeOf(x - cleft.isl.x), y, homeOf(z - cleft.isl.z)));
   };
   // ...but a sheer wall or an arch holds it off instead of throwing it up over the top (flight.js asks before it looks at the ground)
@@ -1821,6 +1824,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null
     lighthouses: lighthouses.map(l => ({ island: l.isl.name, x: l.at.x, y: l.at.height, z: l.at.z })),
     lamps: lampList.length,
+    // the hidden harbour under Cleftmoor (harbour.js): where it is, and its own few lamps, which go out with its power house: power(false), power(true)
+    harbour: haven ? { x: HARBOUR.x, z: HARBOUR.z, deckAt, power(on) {
+      crags.at(-1).power(on);
+      const a = lights?.geometry.attributes.aCol; if (!a) return;
+      lampList.forEach((l, i) => { if (Math.abs(l[0] - HARBOUR.x) < 2600 && Math.abs(l[2] - HARBOUR.z) < 2600) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true;
+    } } : null,
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
     trees, life,
