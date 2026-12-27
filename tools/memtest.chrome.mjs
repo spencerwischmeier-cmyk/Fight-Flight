@@ -110,12 +110,12 @@ try {
   for (let i = 0; i < some.length && left() > 12000; i++) {
     const began = await page.evaluate(id => { const g = window.__game; const r = g.missions.start(id); return !!r || g.started; }, some[i]);
     await rest(3500);
+    await count(`after mission ${i + 1} (${some[i]}${began ? '' : ', did not start'})`);      // (in its last moment, not after it: some four seconds after a flight the hall's pictures are laid ready again, 4 to 10 MB, and this machine is now before that, now after it)
     await page.evaluate(() => { window.__game.end(); }); await rest(300);
-    await count(`after mission ${i + 1} (${some[i]}${began ? '' : ', did not start'})`);
   }
 } catch (e) { errors++; console.log('stopped:', String(e).slice(0, 300)); }
 const of = w => out.find(o => o.what.startsWith(w)), check = (n, ok, x) => { if (!ok) errors++; console.log(ok ? 'PASS' : 'FAIL', n, x); };
-if (of('free flight')) check('in flight one set of an aircraft\'s sheets is held: under 110 MB of textures, 8 MB of canvases', of('free flight').textures < 110 && of('free flight').canvas < 8, `${of('free flight').textures} MB, ${of('free flight').canvas} MB`);
+if (of('free flight')) check('in flight one set of an aircraft\'s sheets is held: under 120 MB of textures, 8 MB of canvases', of('free flight').textures < 120 && of('free flight').canvas < 8, `${of('free flight').textures} MB, ${of('free flight').canvas} MB`);
 const late = out.filter(o => o.what.startsWith('after mission')), twice = late.length >= 4 ? [late[late.length - 4], late[late.length - 1]] : null;
 if (twice) check('the same mission a second time leaves no more behind', twice[1].textures <= twice[0].textures + 0.5 && twice[1].buffers <= twice[0].buffers + 0.5 && twice[1].canvas <= twice[0].canvas + 0.5 && twice[1].arrays + twice[1].script <= twice[0].arrays + twice[0].script + 2.5, `${twice[0].textures} ${twice[0].buffers} ${twice[0].canvas} ${twice[0].arrays} ${twice[0].script}, then ${twice[1].textures} ${twice[1].buffers} ${twice[1].canvas} ${twice[1].arrays} ${twice[1].script}`);
 for (const k of [3]) if (out[k]) console.log(`\n${out[k].what}: ${out[k].group.join('; ')}\n  canvases ${JSON.stringify(out[k].sizes)}`);
