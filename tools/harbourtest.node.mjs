@@ -19,5 +19,10 @@ for (const s of LIGHTSOUT.phases[0].groups.flatMap(g => g.sites ?? [])) check(un
 const b = builder(), own = buildHarbour(b, land); let low = 0, high = 0; for (let i = 1; i < b.pos.length; i += 3) { low = Math.min(low, b.pos[i]); high = Math.max(high, b.pos[i] - Math.max(0, land(b.pos[i - 1], b.pos[i + 1]))); }
 check(b.pos.every(Number.isFinite) && own.length / 4 === b.pos.length / 3, 'every corner whole'); check(b.idx.length / 3 < 13500 && b.pos.length / 3 < 32000, `${b.idx.length / 3} triangles, ${b.pos.length / 3} corners`);
 check(low > -1.2, `nothing deeper than the waves' troughs (${low.toFixed(2)})`); check(high < 92, `nothing over 92 m (${high.toFixed(0)})`); check(DECKS.length < 20 && harbourLamps().every(l => l.length === 9 && l.every(Number.isFinite)), `${DECKS.length} decks, ${harbourLamps().length} lamps`);
+{ // its light goes out with its power house and comes back as it was, also when that happens before anybody has come near enough for it to be built
+  const { Harbour } = await import('../src/harbour.js'), h = new Harbour(null, land, null, () => {}), glow = () => { const a = h.meshes[0].geometry.attributes.aTint.array; let n = 0, sum = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 0.01 && a[i] < 2) { n++; sum += a[i]; } return [n, Math.round(sum)]; };
+  h.power(false); h.see(1000, 0); const early = glow(); h.power(true); const on = glow(); h.power(false); const off = glow(); h.power(true); const back = glow();
+  check(on[0] > 100 && !early[0] && !off[0] && `${on}` === `${back}`, `lit corners: ${on[0]}, none without its power house (${early[0]}, ${off[0]}), the same after (${back[0]})`);
+}
 { const t = performance.now(); let n = 0; for (let k = 0; k < 1e6; k++) n += deckAt(k * 7.1 % 65536, k * 3.7 % 65536); console.log(`${(performance.now() - t).toFixed(0)} ms for a million questions (${n > 0 ? 'some' : 'none'} on a deck)`); }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
