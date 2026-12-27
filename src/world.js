@@ -223,7 +223,9 @@ export class World {
       if (!gently) this.reset = true;                      // the clouds remembered from earlier frames are in the old light
     }
     const e = a.sunIrradiance(3.4);
-    c.uSunE.value.set(e[0], e[1], e[2]).multiplyScalar(this.cloudSun);
+    // (by a high sun a cloud is white, whatever the air has taken out of the light on its way: in the sunlight's own cream a noon heap was the colour of wool)
+    const high = Math.min(1, Math.max(0, (a.sunDir.y - 0.25) / 0.35)) * 0.6, y = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2];
+    c.uSunE.value.set(e[0] + (y - e[0]) * high, e[1] + (y - e[1]) * high, e[2] + (y - e[2]) * high).multiplyScalar(this.cloudSun);
     c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
     c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
