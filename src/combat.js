@@ -238,7 +238,7 @@ class Missile {
   }
 }
 // How a lump of smoke is turned: which it is stays the same (the seed's whole part) while it rolls round, `by` of a turn since it was born.
-const _go = new THREE.Vector4(), _by = new THREE.Vector4(), go3 = new THREE.Vector3();
+const _go = new THREE.Vector4(), _by = new THREE.Vector4(), go3 = new THREE.Vector3(), _go2 = new THREE.Vector3();
 const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0.98, (seed - w) * 0.5 + by); };
 // A puff, a flash, a spark or a flare: the same.
 class Puff {
@@ -2434,7 +2434,7 @@ export class Combat {
         // (from the ends of its barrels; and, as a ship's mount, a gun site holds its fire until they have come round)
         if (e.site) { this._muzzle(e, 14, 7.5); laid = Math.abs(wrapPi(Math.atan2(-toP.x, -toP.z) - e.aimH)) < 0.2; }
         else laid = this._shipMuzzle(e, e.bank > 0 ? 0 : 1, toP);          // (a ship's mount holds its fire until it has come round)
-        if (laid) this._foeRound(_c, k, P);
+        if (laid) { this._barks(e, _c, toP, 1); this._foeRound(_c, k, P); }
       }
     }
     // flak: a burst set to go off where the jet will be if it flies on as it is. Turning is the answer to it.
@@ -2453,6 +2453,13 @@ export class Combat {
     }
   }
 
+  // The mouth of a gun as it fires (round 26: a ship shot without a light at her side): a tongue of fire out along the barrel, and the smoke of it that is left behind and blows off down the wind.
+  _barks(e, at, to, k) {
+    if (at.distanceToSquared(this.player.pos) > 36e6) return; const l = 1 / (to.length() || 1), p = this._spawn('flash', at, 0, 0, 0, 0.06, 1.1 * k, 2.2 * k);
+    if (p) { p.rx = to.x * l * 2.6 * k; p.ry = to.y * l * 2.6 * k; p.rz = to.z * l * 2.6 * k; }
+    if (k > 2 || (e.barks = (e.barks ?? 0) + 1) % 4 === 0) this._spawn('smoke', at, to.x * l * 9 * k + 3, to.y * l * 9 * k + 1.5, to.z * l * 9 * k + 1.5, 0.9 + 0.4 * k, 1.2 * k, 4.6 * k);
+  }
+
   // The next flak burst from e at P (dist metres off), when its time has come.
   _flakAt(e, dt, dist, P, k) {
     if ((e.flakT -= dt) > 0) return;
@@ -2460,6 +2467,7 @@ export class Combat {
     const b = this.flak.find(x => x.t <= 0);
     if (!b) return;
     layFlak(this, b, P, k, dist, 35 + dist * 0.04);          // (gunfire.js: one account with the guns)
+    if (!e.site) { const to = _go2.subVectors(P.pos, e.pos); if (this._shipMuzzle(e, 0, to) || this._shipMuzzle(e, 1, to)) this._barks(e, _c, to, 2.6); }
   }
 
   // The end of a site's barrels or launch boxes, r metres out from a pivot `up` metres above its ground, along the
