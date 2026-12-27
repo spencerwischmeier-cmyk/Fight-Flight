@@ -19,6 +19,7 @@ export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT, EVENSONG];
 //   send(group), ships()  a group with `job: true` is its to send in; returns how many came
 //   mark(marks, pool, phase)   what is worth pointing at; true when that has changed (never asked of one with `plain`: the marks are the mission's own)
 //   kill(e), driven(e), down(friend)   the fight's news; mine(e): true for what is its own and nobody else's to count
+//   through(e), after(dt, run)   (where a class has them) a bomber that got through; and every frame of the moment after the end
 //   rows()                its own rows for the debrief: [[what, how many, points], ...]
 //   keep(), release()     how it stands, for a checkpoint; and the end of it
 //   sure                  0 to 1: fills the bar on the readout, where the mission has one (`bar` in its data); null: no bar just now; `good`: a full bar is a good thing

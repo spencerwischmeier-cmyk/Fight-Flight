@@ -56,7 +56,7 @@ export class First extends Moment {
 // ---------------------------------------------------------------- Harrow Watch, and the daily sortie's bombers
 // Until round 22 a bomber that got through was a number: it vanished over the field and nothing fell. Now the field sees it coming (its own guns, black bursts round it from
 // five kilometres out: a help, never a rescue), and what it came to do is seen: a stick of bombs along its way across the grass, and three fires that go on burning.
-export const FIELD = { reach: 5600, near: 12000, every: 0.42, bite: 3.2, bombs: 9, fall: 4.5, gap: 0.24, step: 125, beside: 380, fires: 6 };
+export const FIELD = { reach: 5600, near: 12000, every: 0.42, bite: 3.2, bombs: 9, fall: 2.4, gap: 0.22, step: 125, beside: 380, fires: 6 };
 export class Field extends Moment {
   constructor(combat, m, goal, tell, was) { super(combat, m, goal, tell, was); this.sticks = []; this.fires = (was?.fires ?? []).map(f => [...f]); this.by = { friend: true, name: 'Harrow', kills: 0, alive: true }; this.look = 0; this.aimed = null; this.n = 0; }
   _base(out) { const B = this.tell.base?.(), P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W((B?.x ?? this.goal.x) - P.x), Math.max(0, B?.height ?? 0), P.z + W((B?.z ?? this.goal.z) - P.z)); }
@@ -79,6 +79,7 @@ export class Field extends Moment {
     if (close && e.hp > e.maxHp * 0.12) { e.hp -= FIELD.bite; e.hitT = C.now + 0.1; }          // (never the last of it: that is for whoever flies)
     if (C.tracers?.fire && this.n++ % 2 === 0) for (let i = 0; i < 3; i++) { const q = this.n * 2.1 + i * 2.4, w = _c.set(base.x + Math.cos(q) * 420, base.y + 8, base.z + Math.sin(q) * 420), l = w.distanceTo(e.pos), r = C.tracers.fire(w, new THREE.Vector3().subVectors(e.pos, w).addScaledVector(e.vel, l / 1000).multiplyScalar(1000 / l).add(_b.set(rnd(26), rnd(26), rnd(26))), Math.min(3.4, l / 1000)); if (r) { r.by = this.by; r.foe = false; r.dmg = 0; r.dim = i !== 0; } }
   }
+  after(dt, run) { this.update(dt, run); }
   keep() { return { state: this.state, fires: this.fires }; }
 }
 
@@ -277,6 +278,7 @@ export class Day extends Moment {
     this.state = 'chased'; this.t = 0; this.tell.say('cPair', 6, 0.4, 8); return this.foes.length;
   }
   through(e) { this.field?.through(e); }
+  after(dt, run) { this.field?.after(dt, run); }
   update(dt, run) {
     this.field?.update(dt, run); if (!this.state || run.over) return; this.t += dt; const left = this.ours.filter(f => f.alive && !f.home);
     if (this.state === 'chased') {

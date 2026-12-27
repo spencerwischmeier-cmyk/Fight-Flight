@@ -194,6 +194,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('score: a gun kill is worth more than a missile kill', score(m, { ...base, gunKills: 1 }).total === s0.total + SCORE.gun);
   check('score: each second under par is a bonus', score(m, { ...base, time: m.par - 60 }).total === s0.total + 60 * SCORE.second);
   check('score: no bonus for being over par', score(m, { ...base, time: m.par + 60 }).total === s0.total);
+  { const w = score(m, { ...base, losses: 9, damage: 900 }), sum = x => x.rows.reduce((n, r) => n + r[2], 0), l = score(m, { ...base, won: false, losses: 9, damage: 900 }); check('score: a win is worth something whatever it cost, and the table adds up to it', w.total === SCORE.least && sum(w) === w.total && l.total === 0 && !l.rows.some(r => r[0] === 'Won all the same'), JSON.stringify([w.total, sum(w), l.total])); }
   check('score: damage costs points', score(m, { ...base, damage: 68 }).total === s0.total - 68 * SCORE.damage);
   check('score: being shot down costs more', score(m, { ...base, losses: 1 }).total === s0.total - SCORE.loss);
   const lost = score(m, { ...base, won: false, time: 100 });

@@ -949,6 +949,7 @@ function onTick(dt) {
   if (lap) return courseTick(dt);
   if (!run) return;
   if (run.over) {                       // the moment after the end: then back to the title scene and the debrief
+    job?.after?.(dt, run);              // (the last bombs are still falling)
     if (!homing && (moment -= dt) <= 0 && !offerLanding()) game.end();
     return;
   }
