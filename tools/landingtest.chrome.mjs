@@ -21,7 +21,7 @@ try {
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1&calls=0`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 100000 });
   const draw = (n = 7) => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   const shot = async (name, n) => { await draw(n); await page.screenshot({ path: `shots/landing-${name}.jpg`, type: 'jpeg', quality: 84 }); };
