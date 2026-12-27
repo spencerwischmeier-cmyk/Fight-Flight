@@ -1,11 +1,11 @@
 // On the real page: Fly pressed the moment the menus can be pressed (the flight waits for its shaders under the title's picture: main.js, hold); nothing is drawn while an opaque page lies over the world; and
 // the graphics are taken away for good (as an iPhone does to a page put aside): the game starts itself again, from the copy the service worker keeps. Two to three minutes without a graphics chip.
-// usage: flock -w 300 /tmp/chrome.lock timeout 240 node tools/hurry.chrome.mjs [folder for pictures, shots]      LOSE=0: without the last part
+// usage: flock -w 300 /tmp/chrome.lock timeout 240 node tools/hurry.chrome.mjs [folder for pictures, shots]      LOSE=0: without the last part; GAME=<another copy>
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-const root = path.resolve(import.meta.dirname, '..'), to = process.argv[2] ?? path.join(root, 'shots'), W = +(process.env.W ?? 640), H = +(process.env.H ?? 300), mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
+const root = path.resolve(process.env.GAME ?? path.join(import.meta.dirname, '..')), to = process.argv[2] ?? path.join(import.meta.dirname, '../shots'), W = +(process.env.W ?? 640), H = +(process.env.H ?? 300), mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
 let asked = []; const server = http.createServer((req, res) => { const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = path.join(root, p === '/' ? 'index.html' : p); asked.push(req.url); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'public, max-age=0' }); res.end(data); }); });
 await new Promise(r => server.listen(0, r)); fs.mkdirSync(to, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 120000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--mute-audio'] });
@@ -14,7 +14,7 @@ const page = await browser.newPage(); await page.setViewport({ width: W, height:
 page.on('pageerror', e => { bad++; console.log('[pageerror]', String(e).slice(0, 400)); }); page.on('console', m => { if (m.type() === 'error' && !/404|GPU stall|ERR_|CONTEXT_LOST|context lost/i.test(m.text())) { bad++; console.log('[console error]', m.text().slice(0, 300)); } });
 const shot = async n => { try { await page.screenshot({ path: path.join(to, n + '.jpg'), type: 'jpeg', quality: 88 }); } catch (e) { console.log('no picture', n, String(e).slice(0, 100)); } }, ready = () => page.waitForFunction('document.body.classList.contains("ready")', { timeout: 100000, polling: 60 });
 await page.evaluateOnNewDocument(() => { localStorage.setItem('sft-school', 'done'); });
-await page.goto(`http://localhost:${server.address().port}/?menus=1`, { waitUntil: 'domcontentloaded' }); await ready(); console.log('the title is up', at());
+await page.goto(`http://localhost:${server.address().port}/?menus=1`, { waitUntil: [] }); await page.waitForSelector('#first i', { timeout: 30000 }).catch(() => {}); await sleep(700); await shot('hurry-first'); console.log('the still', at()); await ready(); console.log('the title is up', at());
 await page.evaluate(() => { window.__saw = []; new MutationObserver(() => __saw.push([Math.round(performance.now()), document.body.classList.contains('holding')])).observe(document.body, { attributes: true, attributeFilter: ['class'] }); document.getElementById('front-go').click(); __game.menus.free(); document.getElementById('fr-go').click(); });
 await shot('hurry-wait'); await page.waitForFunction('__game.held || !document.body.classList.contains("holding")', { timeout: 60000 }).catch(() => {});
 const held = await page.evaluate(() => ({ held: __game.held ?? null, saw: __saw.filter((x, i, a) => !i || x[1] !== a[i - 1][1]), started: __game.started, programs: __game.renderer.info.programs.length, status: document.getElementById('status').hidden }));
