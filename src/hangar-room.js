@@ -398,7 +398,8 @@ export class HangarRoom {
     const blaze = 1 + 1.3 * high;      // (at noon what lies outside is far too bright for an eye or a camera set for the lamps)
     set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift * blaze + night * [0.016, 0.026, 0.046][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift * blaze + night * [0.004, 0.008, 0.018][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
-    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night) * (1 + 5 * high));      // (concrete in a high sun is brighter than the sky over it: it was darker, and looked like a grey sea) U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
+    // (concrete in a high sun is brighter than the sky over it: it was darker, and looked like a grey sea)
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night) * (1 + 5 * high)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
     U.uRainy.value = game.scenery?.sky === 'storm' ? 1 : 0; this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
     // (the light behind the tail as the aircraft's own paint has it: the evening from the gate, or, where the low sun reaches the aircraft, the sun itself)
     { const S = this.sun, g = this.gate, k = Math.max(...S.light) / SUN * clamp((9 / S.up - 24) / 12, 0, 1), c = g.map((v, i) => v + 0.45 * k * S.light[i]), m = Math.max(...c, 1e-3), f = Math.min(1, 1.6 * k); this.rim = { color: c.map(v => v / m), strength: m, at: [-8.2 + f * (S.aside * 27 + 8.2), 5.2 + f * (S.up * 27 + 2 - 5.2), 25 + 2 * f] }; } this.lampsAt(this.inner);
