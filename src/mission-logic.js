@@ -374,8 +374,9 @@ export class MissionRun {
       if (!g.unless || !(facts.fort?.gone[g.unless] > 0)) continue;
       st.total -= g.n; st.pending.splice(i, 1); this.spared += g.n; this.sparePoints += Math.round(g.n * (POINTS[g.kind] ?? POINTS.fighter) * SCORE.spared);
     }
-    while (st.pending.length && (st.pending[0].at <= st.time || (early && st.clear > 1.5 && st.time > 0.1))) {
-      const g = st.pending[0];
+    // (what is meant to come together, within half a second, comes together when it comes early too: until round 22 the ace of Wasp Season came alone into a clear sky, and his wedge eighteen seconds after him)
+    while (st.pending.length && (st.pending[0].at <= Math.max(st.time, st.along ?? 0) || (early && st.clear > 1.5 && st.time > 0.1))) {
+      const g = st.pending[0]; if (g.at > st.time) st.along = g.at + 0.5;
       if (g.sites) {                    // ground targets are built where the mission says
         const put = this.io.sites?.(g), kinds = Array.isArray(put) ? put : g.sites.map(t => t.kind);
         for (const k of kinds) { this.sites++; this.placed[k] = (this.placed[k] ?? 0) + 1; }

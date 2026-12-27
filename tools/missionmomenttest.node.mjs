@@ -1,6 +1,6 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
@@ -111,4 +111,6 @@ if (do_('gate')) {
   console.log(`     hard pressed he goes from ${Math.round(far)} m to within ${Math.round(near)} m of his gatehouse`);
   check('Tollgate: his gatehouse lies in the water, and he leads the way over it', wet && near < 1900 && far > near, JSON.stringify([wet, near, far])); check('  sunk, it pays, and the duel goes on', on === true && row(r, 'His gatehouse')?.[2] === GATE.points && said.includes('rvTollgateSunk') && r.sunk === 0, JSON.stringify([on, r.extra, r.sunk]));
 }
+if (do_('wedge')) { let formed = 0, first = null; fly('wasp-season', 5, (run, at, j) => { if (j.sent) first ??= at; formed = Math.max(formed, j.formT); if (at > 16) return false; }, { from: 2, limit: 20 });          // (the sky is clear as the last part begins: then the ace comes at once)
+  check('Wasp Season: into a clear sky the ace and his wedge come together, and stay so until they are near', first !== null && first < 4 && formed > 6, `${first} ${formed}`); }
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

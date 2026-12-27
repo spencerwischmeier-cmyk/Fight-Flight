@@ -23,7 +23,7 @@ export const SHOTS = [
   // White Water: one of them close, and as he meets it
   { begin: ['white-water', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J?.list.length', 40, 'a skimmer comes'] }, { pass: 2 }, { cam: ROUND('J.list[0].e', 120, 16, 74) }, { pic: '48-skimmer' }, { cam: null }, { pilot: true }, { until: ['J.list[0].e.dist < 1500', 60, 'he meets it'] }, { pic: '49-white' },
   // Wasp Season's wedge
-  { begin: ['wasp-season', 2, null] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 95, 34, 62) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
+  { begin: ['wasp-season', 2, null] }, { until: ['J?.sent', 60, 'the wedge is sent'] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 95, 34, 62) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
   // Drover on fire, from far off (made larger in round 21 and not looked at since), and on his belly
   { begin: ['midnight-hold', 0, { t: 70, state: 'in', s: -7000, hp: 1, two: true }] }, { until: ['J?.f', 8, 'Drover comes'] }, { pass: 3 }, { cam: ROUND('J.f', 1500, -40, 420) }, { pic: '52-light' }, { js: 'J.s = -250; J.v = 80' }, { until: ['J.state === "down"', 20, 'he is down'] }, { pass: 1.4 }, { cam: ROUND('J.f', 60, 5, 40, 44) }, { pic: '53-belly', k: 4 }, { cam: null },
   // the harbour of Lights Out, with its hulls (are they in their docks?)
