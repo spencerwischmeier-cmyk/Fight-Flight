@@ -1,4 +1,4 @@
-// The pictures of trees, bushes, stands, reeds and rock, grown and drawn in three dimensions (tools/baketrees.py runs this and packs what it writes into art/trees-1.webp).
+// The pictures of trees, bushes, stands, reeds and rock, grown and drawn in three dimensions (tools/baketrees.py runs this and packs five of its fifteen, those there is no photograph of, into art/trees-2.webp).
 // Every leaf, needle, twig and bough is a small flat shape with a place in space; how much of the sky each sees is asked of a grid of how densely leaves stand
 // (light goes through a crown as through smoke), so a crown is bright on top, dark within and has gaps that one sees through. Rock is a solid of blocks, marched into.
 //   gcc -O3 -march=native -o baketrees baketrees.c -lm && ./baketrees out.bin        out: 1920 x 384 points of four floats: light, cover, the way the face looks (right, up)
