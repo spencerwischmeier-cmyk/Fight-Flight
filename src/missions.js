@@ -1318,7 +1318,7 @@ function showBrief(id, again = false) {
     face.append(el('p', '', `Flies the ${a?.name ?? 'same aircraft as you'}.`), el('p', 'dim', it.cleared ? `Beaten in ${clock(it.time)}.` : `Beat ${m.name} for ${num(m.rival.prize)} credits and the paint.`));
     ui.brWords.append(face);
   }
-  ui.brWords.append(el('p', 'sub', 'Sundial'), ...m.brief.map(k => el('p', '', LINES[k]?.text ?? k)));
+  { let who = ''; for (const k of m.brief) { const by = LINES[k]?.who === 'drover' ? 'Drover One' : 'Sundial'; if (by !== who) ui.brWords.append(el('p', 'sub', who = by)); ui.brWords.append(el('p', '', LINES[k]?.text ?? k)); } }          // (whoever speaks is named: in the second act it is not always Sundial)
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
   if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect), week(m.daily.key));

@@ -27,7 +27,7 @@ export const SWELL = {
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
-    first: 3, every: { easy: 42, normal: 34, hard: 29 }, most: 9, decoys: { easy: 0.4, normal: 0.3, hard: 0.2 }, wings: { easy: 0.9, normal: 0.7, hard: 0.55 },          // (decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    first: 3, every: { easy: 45, normal: 36, hard: 31 }, most: 9, all: { easy: 8, normal: 10, hard: 13 }, decoys: { easy: 0.45, normal: 0.35, hard: 0.3 }, wings: { easy: 0.9, normal: 0.7, hard: 0.55 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a11Hit', null, 'a11Hit2', null], lastLeak: 'a11Last', win: 'a11Win' },
@@ -99,7 +99,7 @@ export class Swell {
 
   // One flight off the catapults of whichever tender is next.
   _launch() {
-    const C = this.C, up = this.tenders.filter(e => e.alive), T = up[this.sent % up.length]; if (!T) return;
+    const C = this.C, up = this.tenders.filter(e => e.alive), T = up[this.sent % up.length]; if (!T || this.sent >= this.B.all[this.level]) return;
     let n = 0; for (const e of C.enemies) if (e.alive && !e.ship) n++;
     if (n >= this.B.most) { this.next = 6; return; }
     const [kind, many] = this.B.flights[this.sent % this.B.flights.length], D = this.deck.pos, first = this.sent === 0;

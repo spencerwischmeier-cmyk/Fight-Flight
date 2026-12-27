@@ -3,10 +3,11 @@
 import { planOf, PLANS } from '../src/briefing-plan.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { EXTRAS } from '../src/mission-needle.js';
+import { ACT_TWO } from '../src/mission-act2.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { LINES } from '../src/mission-lines.js';
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
-const all = [...MISSIONS, ...EXTRAS];
+const all = [...MISSIONS, ...ACT_TWO, ...EXTRAS];
 check('every campaign mission and every extra has a plan', all.every(m => PLANS[m.id]), all.filter(m => !PLANS[m.id]).map(m => m.id).join());
 check('and no plan is for a mission that is not there', Object.keys(PLANS).every(k => all.some(m => m.id === k)));
 check('a rival has none: his briefing is the plain sheet', DUELS.every(m => planOf(m, { x: 0, z: 0 }) === null));

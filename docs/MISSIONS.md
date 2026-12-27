@@ -16,6 +16,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
+| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -164,6 +165,55 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 - *A level easier*: the debrief of a lost mission offers "Fly it on Easy" (from Hard: "on Normal"): in the campaign's first four at once, elsewhere from the second loss running. Not in the daily sortie.
 - *Hints in the words of what he holds*: a tip may have `pad`, the notice for somebody with a controller (`game.controls.pad`).
 - Being seen by radar costs at most twice 800, however often.
+
+## Act two (round 20)
+
+Five missions after the Nightwharf, 11 to 15. **Built: 11 and 12. Planned: 13, 14 (round 21), 15 (round 22).** They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
+(its report, its star, the hangar's counts and the extras' opening all go by it), so nobody who had finished it has it taken away. `game.missions.list` has both (`act: 2`, numbers going on from ten); Nightwharf's win opens the eleventh.
+
+**The story.** The Nightwharf is down and everybody has gone home, but nobody told their fleet. It comes out at dawn for the Morrow. Over it all speaks a new voice: *Evensong*, their controller, who does for them what Sundial does
+for us: tired, dry, kind, and with nowhere left to send anybody. Evensong's word through the whole act is "turn for home, I will find you one". Whoever will not turn follows *the Commodore*, who has no ship left worth the name and means to be found by nobody
+until it is finished. Sundial, who has listened to Evensong for two years, begins to answer. Ember Two is shot down in 11 and fetched in 12; 13 and 14 are flown on what Evensong tells us; in 15 both controllers talk the same sky quiet.
+Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the score says so ("Let go home").
+
+| | Name, place, sky | Kind | What is new in it |
+| --- | --- | --- | --- |
+| 11 | **Long Swell**, south of Gull Rocks, dawn | Sea battle | Two places to be at once: the Morrow under attack, the tenders that send the attack sixteen kilometres off. Where he flies is his to choose |
+| 12 | **Small Light**, Gull Rocks, mist, then dusk | Rescue | Finding by ear; then guarding somebody who cannot move |
+| 13 | **Following Sea**, Kiln Head to Cleftmoor, storm | Chase | Somebody who must be followed and not shot, nor know it |
+| 14 | **Lights Out**, the anchorage under Cleftmoor's east cliff, night | Night raid | Searchlights: what no beam is on cannot be fired at |
+| 15 | **Evensong**, the open sea, night into full morning | Last battle | Everything, and friends; most of it is won by people going home |
+
+**13, Following Sea.** A small courier jet leaves Kiln Head into the storm with the Commodore's orders, and Evensong tells us when. Phases: *pick it up* (its echo comes and goes, lightning shows it for a moment: `Hunt`'s way) / *follow* (stay 900 to 3,200 m behind:
+nearer and the pilot looks round, further and it is lost in the rain; every half minute it does look: be in cloud or under it then; the bar on the readout is how sure it is that somebody is there) / *the Tines* (it goes between the stacks to shake off what it
+only suspects; two fighters join it, and must be let by) / *see where it lands* (the anchorage) / home. Lost: shot down by us, lost for fifteen seconds, or sure of us. The dressing: rain, the courier's one white tail light. Words: Sundial "Do not shoot it. I know. Do not shoot it." Evensong "It is flown by a boy
+of nineteen who is only good at one thing, and this is it." The courier (a new voice, young) "Is there somebody behind me? Evensong, is there somebody behind me?" Evensong "There is nobody behind you. Keep your eyes on the sea." Sundial, at the end: "You lied to one of your own." Evensong: "I looked after one of my own."
+
+**14, Lights Out.** The Commodore's anchorage: a harbour in the dark, eight searchlights, guns that see only what a beam is on (`src/searchlight.js`), a power house that feeds four of the lamps, and two hulls on the slip. Phases: *in without lights* (slow and dry: the burner is a light too) / *the power house* (half the
+lamps die) / *the slip* (rockets, by the light of what burns) / *hold the mole for ninety seconds* while Drover One takes Evensong off it, who has been found out / out, with every lamp there is behind him. A beam that finds him holds on for as long as he flies straight. Words: Evensong "That is my harbour you are
+in, Ember One. Mind the crane." Drover "There is an old woman on the mole with a suitcase and a cat. Nobody told me about a cat." Sundial (they have never met) "Is that... hello." Evensong "Hello, Sundial. You sound taller."
+
+**15, Evensong.** The Commodore comes with everything that is left, all at once, before it gets light. Phases: *the first line* (bombers and gunships for Harrow; the Morrow and Ember Two and Three with us) / *Evensong speaks* (from Sundial's own desk: after every kill the others may turn for home, more of them the longer he has let them go; what he
+shoots at stays) / *old friends* (rivals he has beaten come in on his side, one for each of the first three: Magpie, Wren, Old Seven, by the record; Flint alone if Hard Frost is won) / *the Commodore* (a named ace of his own, `spawnAce`, in the last great aircraft of theirs; one against one, and nobody else will help him) / a long quiet flight home into the morning with
+everybody on his wing, and a landing. Closing words of its own (`CLOSING2`) and a report for the act. Words: Evensong "This is Evensong, for the last time. All flights: I have found you one. It is wherever you came from. Go there." The Commodore "They were good pilots until you spoke to them." Sundial "So were ours." Last: "Sundial, Evensong. Your screen is empty." "So is yours. Put the kettle on."
+
+### What runs them (`JOBS`)
+
+A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in `src/mission-act2.js` (its comment lists what missions.js calls). It says how its part is going in `facts` (`at`: the part it speaks of, or the rules would take the last one's "complete" for the next). A group with `job: true` is the class's to send in.
+`game.missions.job` is the one flying. Also new for any mission: `whys` (words for its own ways of losing), `hints` (the debrief's advice for each), `bar` (the word beside the bar on the readout; `job.sure` fills it in the first part), a list for `calls.leak` (said in turn, null: nothing), rows of its own on the debrief (`rows()`).
+`src/mission-hunters.js`: enemy flights that are after somebody else until the player takes them on, and `goHome(e, x, z)`, which sends an enemy home as a badly hurt one goes (the news `'driven'` when he has left).
+
+### Long Swell (`src/mission-swell.js`)
+
+- *The Morrow can be hit.* The fight has no ship of ours to shoot at, so `deck` is a friend that is in nobody's list: enemy jets get it as `e.prey`, their missiles come down on her deck, and each hit is a `leak`. `decoys` is the share of missiles that miss. Enemy jets keep to a `prey` only while there is a friend in the sky, which Ember Two and Three see to.
+- *Three tenders* (cargo ships with a name and tag of their own) send a flight every `every` seconds, one after another; with one gone it takes 1.3 times as long, with two 2.2. They have `all` flights in them, so holding out ends too. Ember Two and Three circle her and hold up what they can (`wings`: how often they may fire).
+- With the last tender gone everybody still up goes home; 250 points for each who gets there. Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
+### Small Light (`src/mission-light.js`)
+
+- *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
+- *Drover* is a friend flown from here: `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 420 on Normal.
+- `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
+- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies both, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
 ## The jammer and the gunship (round 11)
 

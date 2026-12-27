@@ -90,6 +90,19 @@ export const PLANS = {
       [{ t: 0, note: 'Hoarfell', at: [0, -1500], h: 1700, look: { at: O, d: 2.6, yaw: -60 } }, { t: 0.45, side: 'goal', sites: sitesOf(m, ['radar']), name: 'Farwatch', look: { at: F, d: 1.35, yaw: -20, pitch: 32 } }, { t: 0.62, side: 'foe', dome: { at: F, r: 2300 } }],
       [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: S, to: way[0], h: 0 }, look: { at: S, d: 1.5, yaw: -75 } }, { t: 0.38, ...me(way, 190, { note: 'The Long Sound', at: way[Math.floor(way.length / 2)] }), look: { at: [-3200, 3200], d: 1.6, yaw: -45, pitch: 40 } }, { t: 0.8, side: 'goal', ring: { at: F, r: 700 }, look: { at: [-2400, 2200], d: 2.3, yaw: -35 } }],
     ] }; },
+  // ---- the second act (MISSIONS)
+  'long-swell': m => { const T = m.battle.tenders.map(pt), W = m.battle.warships.map(pt), mid = T[1], fly = (i, t, k, name = '') => ({ t, ...foe(i % 2 ? 'drone' : 'fighter', 3, name, toward(T[i], O, k), toward(T[i], O, k + 0.24), 1400) });
+    return { centre: [-7000, -4300], span: 34000, lines: [
+      [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: O, to: [-3000, 120], h: 0 }, look: { at: O, d: 1.3, yaw: -20 } }, { t: 0.2, note: 'Gull Rocks', at: [-2800, -13900], h: 700 }, { t: 0.5, side: 'foe', units: { shape: 'warship', n: 2, name: 'Their fleet', at: W[0], to: O, h: 0 }, path: [mid, toward(mid, O, 0.7)], h: 0, look: { at: [-8000, 400], d: 2.7, yaw: -25 } }],
+      [...T.map((q, i) => ({ t: 0.02 + i * 0.06, side: 'goal', units: { shape: 'cargo', n: 1, name: i === 1 ? 'Tenders' : '', at: q, to: O, h: 0 }, ...(i ? {} : { look: { at: mid, d: 1.5, yaw: -100, pitch: 28 } }) })), fly(1, 0.34, 0.1, 'A flight at a time'), fly(0, 0.46, 0.32), fly(2, 0.56, 0.52), { t: 0.76, side: 'friend', ring: { at: O, r: 1500, name: 'Five hits, no more' }, look: { at: [-2500, 200], d: 1.8, yaw: -40 } }],
+      [{ t: 0.03, ...me([[-900, 40], [-5200, 300]], 1500), look: { at: [-3500, 300], d: 1.7, yaw: -20 } }, { t: 0.2, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: [500, -2200], to: [-1500, -2400], h: 1800 } }, { t: 0.42, side: 'me', path: [[-5200, 300], [-11500, 2600], T[2]], h: 1200, look: { at: [-8000, 800], d: 2.7, yaw: 15 } }],
+    ] }; },
+  'small-light': m => { const [x, z] = m.rescue.run, back = d => [-x * d, -z * d], K = pt(m.rescue.helis);
+    return { centre: [-1500, 3200], span: 27000, lines: [
+      [{ t: 0, note: 'Gull Rocks', at: [-4300, -2900], h: 700, look: { at: [-2600, -1600], d: 1.6, yaw: -30 } }, { t: 0.32, side: 'goal', ring: { at: O, r: 3300, name: 'Somewhere here' }, look: { at: O, d: 1.25, yaw: 20, pitch: 36 } }],
+      [{ t: 0.1, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: back(9500), to: O, h: 900 }, path: [back(9500), back(2600), O], h: 500, look: { at: back(4000), d: 2, yaw: 60 } }, { t: 0.52, ...me([[-575, 11600], [-300, 5200], O], 700), look: { at: [0, 5000], d: 2.6, yaw: 10 } }],
+      [{ t: 0.05, side: 'friend', ring: { at: O, r: 700, name: 'A minute on the water' }, look: { at: O, d: 1.1, yaw: -20, pitch: 30 } }, { t: 0.3, ...foe('gunship', 2, 'Helicopters', K, toward(K, O, 0.7), 400), look: { at: [-3500, -500], d: 2.4, yaw: -45 } }, { t: 0.5, ...foe('fighter', 2, 'Fighters', [2400, -8200], [700, -2400], 2000) }, { t: 0.7, side: 'me', dome: { at: O, r: 3600 } }],
+    ] }; },
 };
 
 // The plan for a mission, worked out: { centre: [x, z] in the world, span, goal: [x, z] or null, lines: [[cue, ...], ...] } with every place in
