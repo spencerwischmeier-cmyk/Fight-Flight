@@ -67,8 +67,8 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     }
     // seen from close by it is a net: threads of foam round holes of dark water, closing up where it is thick
     if (foam > 0.02 && metres < 1.6) {
-      float web = 1.0 - min(1.15 * textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b + 0.65 * bits.b, 1.0), much = min(foam, 1.0), rim = 0.10 + 0.25 * smoothstep(0.2, 1.4, metres);
-      foam = mix(foam, smoothstep(0.96 - much - rim, 0.96 - much + rim, web) * (0.55 + 0.45 * much), 1.0 - smoothstep(0.5, 1.6, metres)); heap = 0.80 + 0.34 * web;
+      float web = 1.0 - min(1.15 * textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b + 0.65 * bits.b, 1.0), much = min(foam, 1.0), rim = 0.20 + 0.15 * smoothstep(0.2, 1.4, metres);      // (round 24: a soft rim, and thin foam lets the green through: with a sharp one it was paper torn up)
+      foam = mix(foam, smoothstep(0.96 - much - rim, 0.96 - much + rim, web) * (0.38 + 0.62 * much) * min(0.60 + 0.65 * web, 1.0), 1.0 - smoothstep(0.5, 1.6, metres)); heap = 0.80 + 0.34 * web;
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));
 #ifdef NORTH
