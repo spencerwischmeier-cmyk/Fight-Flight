@@ -568,7 +568,7 @@ ${SEA_BED}#endif
       float up1 = smoothstep(19.0, 25.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
       crop = mix(crop, vec3(0.074, 0.088, 0.034) * (0.7 + 0.6 * fine), 0.75 * wall1 * (1.0 - smoothstep(1.2, 3.2 + metre, edge1 + 3.0 * tuft)) * min(1.0, 3.4 / metre));      // (nettles and long grass the plough does not reach)
       crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.6 * wall1 * (1.0 - smoothstep(0.7, 1.5 + metre, edge1)) * min(1.0, 2.0 / metre));
-      crop = mix(crop, vec3(0.215, 0.202, 0.180) * (0.35 + 1.3 * soil.b), 0.90 * wall1 * (1.0 - smoothstep(0.40, 0.60 + 0.8 * metre, edge1)) * min(1.0, 0.95 / metre));
+      crop = mix(crop, vec3(0.158, 0.150, 0.128) * (0.35 + 1.3 * soil.b), 0.90 * wall1 * (1.0 - smoothstep(0.40, 0.60 + 0.8 * metre, edge1)) * min(1.0, 0.95 / metre));
       // a track to the farms along every third row of fields or so, beside its hedge: two pale ruts with grass between them, worn wide in soft places
       if (metre < 9.0 && fract(sin(id.y * 91.7) * 4375.5) > 0.64) {
         float off9 = abs(fr.y * 104.0 - 6.4 + 1.6 * (mid - 0.5) + 0.7 * (fine - 0.5)), wide9 = 1.30 + 0.5 * smoothstep(0.55, 0.70, mid);
@@ -576,7 +576,8 @@ ${SEA_BED}#endif
         crop = mix(crop, vec3(0.092, 0.108, 0.042) * (0.7 + 0.6 * fine), 0.70 * (1.0 - smoothstep(wide9 + 0.6, wide9 + 1.6 + metre, off9 + 2.0 * tuft)) * min(1.0, 4.0 / metre));      // (the verge it runs in)
         crop = mix(crop, mix(vec3(0.205, 0.172, 0.122), vec3(0.232, 0.212, 0.172), smoothstep(0.40, 0.62, fine)) * (0.78 + 0.44 * soil.b), 0.85 * worn9 * (1.0 - 0.85 * crown9)); hedge *= 1.0 - worn9;
       }
-      alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), smoothstep(0.30, 0.50, farm + 0.30 * (fine - 0.5) + 0.22 * tuft) * (1.0 - busy));      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
+      float field9 = smoothstep(0.30, 0.50, farm + 0.30 * (fine - 0.5) + 0.22 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
+      alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), field9);      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
     }
     if (town > 0.01 || abs(townUV(vHome).x) < 330.0 && abs(townUV(vHome).y - 160.0) < 190.0) {
 ${TOWN_GROUND}
@@ -658,7 +659,7 @@ ${TOWN_GROUND}
     float thread = mix(0.95, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
       core = (1.0 - smoothstep(thread, thread + 0.3 + 0.5 * metres, off1)) * min(1.0, 2.2 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
 #ifdef TOWN
-    core *= 1.0 - inTown(townUV(vHome));
+    core *= (1.0 - inTown(townUV(vHome))) * (1.0 - 0.97 * smoothstep(0.10, 0.32, kept1));      // (through a field it runs in a ditch under its rushes: broken black threads over the corn were cracks in a painting)
 #endif
 #ifdef BASE
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
