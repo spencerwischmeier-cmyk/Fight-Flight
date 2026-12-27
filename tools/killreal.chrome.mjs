@@ -1,0 +1,87 @@
+// Real kills, as he sees them, on the real page: the game flies itself frame by frame by our own clock (sixty to the second, however slow the machine), a real missile goes after a
+// real enemy, and only the frames that are wanted are drawn. Also: the skimmer (chased, from ahead, its charges, its end), a bomber's fall, a high trail, standing fires.
+//   timeout 440 node tools/killreal.chrome.mjs [names, or name*] ...      W, H: one picture (640 x 300); Q: quality (best). shots/killreal.jpg, written again after every fourth picture
+//   DRY=1: no browser; the same scenes in plain Node (tools/wholepage.mjs), saying where things are and whether they are in the picture: try a new scene this way first
+import fs from 'fs';
+import path from 'path';
+import http from 'http';
+import { spawnSync } from 'child_process';
+const root = path.resolve(import.meta.dirname, '..'), t0 = Date.now(), w = +(process.env.W ?? 640), h = +(process.env.H ?? 300), DRY = !!process.env.DRY, say = (...a) => console.log(`${Math.round((Date.now() - t0) / 1000)} s`, ...a);
+// What a scene may use, inside the page: G, C, f (the flight), V, and K: K.at(x, y, z, heading in degrees, speed) the jet; K.foe(kind, metres ahead, aside, up); K.shoot(e) a real missile of his
+// own; K.go(seconds) with nothing drawn; K.until(test, seconds); K.eye(where, [back, up, aside], fov) an eye of its own (null: the game's chase); K.pic(name) one picture
+const KIT = `
+  const f = G.flight, V = THREE.Vector3, C = G.combat, P = C.player, K = { O: [25600, 1500, 38400] };
+  K.at = (x, y, z, h = 0, v = 260) => { f.levelOut?.(); f.pos.set(x, y, z); f.heading = h * Math.PI / 180; f.pitch = f.bank = 0; f._sync?.(); f.path?.copy(f.forward); f.speed = v; P.pos.copy(f.pos); P.vel.copy(f.forward).multiplyScalar(v); };
+  K.clean = () => { for (const q of C.enemies) { C._clear?.(q); q.alive = false; q.sink = 0; q.wreck = false; q.fall = 0; } C._sweep?.(); for (const L of [C.bits, C.missiles, C.parts]) for (const b of L) b.alive = false; for (const T of [C.ribbons, C.trails]) for (const r of T.items) { r.used = r.open = false; r.dirty = true; } for (const s of C.jet.moment?.blasts ?? []) s.born = -9; C.ends.force = ''; C.target = null; K.see = null; P.damage = 0; P.dead = false; P.invuln = 1e9; G.world.reset = true; let a = 7; Math.random = () => (a = (a * 16807) % 2147483647) / 2147483647; };
+  K.foe = (kind, ahead, aside = 0, up = 0, v = 240) => { const e = C.spawn(1, { kind, hold: 99 })[0]; e.pos.copy(f.pos).addScaledVector(f.forward, ahead).add(new V(aside, up, 0)); e.fwd.copy(f.forward); e.speed = v; e.vel.copy(e.fwd).multiplyScalar(v); e.dist = ahead; C.target = e; e.k = { ...e.k, evade: false, flareAt: 0, spoof: 0 }; e.holdCourse = true; e.hp = Math.min(e.hp, 45); return K.e = e; };          // (it flies straight on: he is after the picture, not the chase)
+  K.shoot = e => { const r = new V(1, 0, 0).applyQuaternion(f.quat); C._launch(f.pos.clone().addScaledVector(r, 4).add(new V(0, -1.5, 0)), f.forward.clone(), 330, e, true); return C.missiles.find(m => m.alive && m.target === e); };
+  K.go = async s => { await TICK(Math.max(1, Math.round(s * 60)), 0); };
+  K.until = async (test, s) => { for (let i = 0; i < s * 60; i++) { if (test()) return i / 60; await TICK(1, 0); } return -1; };
+  K.eye = (where, at, fov = 45) => { K.see = where && { where, at, fov }; };
+  K.pic = async name => { await TICK(1, 2); await SHOT(name); };
+  G.rig.__up ??= G.rig.update.bind(G.rig); G.rig.update = (...a) => { const r = G.rig.__up(...a), s = K.see, M = G.camera; if (s) { const p = s.where(), [b, u, i] = s.at, e = s.along?.() ?? null; if (e) { const x = -e.z, z = e.x; M.position.set(p.x - e.x * b + x * i, p.y + u, p.z - e.z * b + z * i); } else M.position.set(p.x + i, p.y + u, p.z + b); M.up.set(0, 1, 0); M.lookAt(p.x, p.y, p.z); M.fov = s.fov; M.updateProjectionMatrix(); M.updateMatrixWorld(); } return r; };
+`;
+const kill = (name, ahead, end, times, kind = 'fighter', before = true) => `
+  K.clean(); K.at(...K.O); await K.go(0.3); const e = K.foe('${kind}', ${ahead}, 40, 25); C.ends.force = '${end}'; await K.go(0.25); const m = K.shoot(e);
+  ${before ? `await K.go(0.55); await K.pic('${name}-on-its-way');` : ''} const t = await K.until(() => !e.alive, 7); SAY('${name}: killed after', t.toFixed(2), 's, from', e.pos.distanceTo(f.pos).toFixed(0), 'm, end', e.end);
+  let was = 0; for (const s of ${JSON.stringify(times)}) { if (s - was > 0.034) await K.go(s - was - 0.017); was = s; await K.pic('${name}-' + s); }`;
+const skim = (o, does) => `K.clean(); C.ground = C.ground; K.at(K.O[0], ${o.y ?? 60}, K.O[2], 0, 230); const e = K.e = C.spawnSkimmer({ x: K.O[0] + ${o.aside ?? 0}, z: K.O[2] - ${o.ahead ?? 420}, heading: ${o.heading ?? 0}, hold: 99, armed: ${o.armed ?? false} }); e.hasGoal = true; e.gx = e.pos.x + e.fwd.x * 6e4; e.gz = e.pos.z + e.fwd.z * 6e4; C.target = e; await K.go(1.6); ${does}`;
+// name: [sky, what happens]
+const SCENES = {
+  noon: ['noon', kill('noon', 640, 'dive', [0.05, 0.15, 0.35, 0.7, 1.4, 2.4])],
+  ball: ['noon', kill('ball', 420, 'ball', [0.1, 0.5, 1.2], 'fighter', false)],
+  skim: ['noon', skim({ ahead: 330 }, `await K.pic('skim-chase'); K.eye(() => e.pos, [-70, 6, 34], 48); K.see.along = () => e.fwd; await K.go(0.2); await K.pic('skim-ahead'); K.see.at = [40, 26, 60]; await K.go(0.2); await K.pic('skim-aside'); K.eye(null);
+    P.invuln = 0; const real = C._hurt; C._hurt = () => {}; e.wing.armed = true; e.wing.seen = true; f.pos.set(e.pos.x, 60, e.pos.z + 900); f.speed = 250; f._sync?.(); const t = await K.until(() => e.wing.charges.some(c => c.up > 0.35), 9); SAY('a charge went up after', t.toFixed(1), 's'); await K.pic('skim-charge'); C._hurt = real; P.invuln = 1e9; e.wing.armed = false;`)],
+  skimend: ['noon', skim({ ahead: 420 }, `C.ends.force = 'skip'; const u = new V(0, 0, 0); C.explode(u.copy(e.pos).setY(9), 1.6); C.ends.struck.copy(u); C.ends.struckAt = C.now; C._hitEnemy(e, 9999, 'missile'); K.eye(() => e.pos, [230, 40, 60], 45); await K.go(0.35); await K.pic('skimend-0.4'); await K.go(1.7); await K.pic('skimend-2'); await K.go(4.5); await K.pic('skimend-6.5');`)],
+  high: ['noon', `K.clean(); K.at(K.O[0], 7300, K.O[2], 0, 250); const e = K.foe('fighter', 700, 60, 60); e.holdCourse = true; for (let i = 0; i < 5 * 60; i++) { e.pos.y = Math.max(e.pos.y, 7340); await TICK(1, 0); } K.eye(() => e.pos, [420, 60, 130], 45); await K.go(0.1); SAY('its trail', e.trail, C.trails.items[e.trail]?.len); await K.pic('high');`],
+  dusk: ['dusk', kill('dusk', 640, 'roll', [0.05, 0.3, 0.8, 1.8])],
+  bomber: ['dusk', `K.clean(); K.at(...K.O); await K.go(0.2); const e = K.foe('heavy', 430, 50, 30, 200); C.ends.force = 'roll'; await K.go(0.1); const u = e.pos.clone().add(new V(9, 0, 4)); C.explode(u, 1.2); C.ends.struck.copy(u); C.ends.struckAt = C.now; C._hitEnemy(e, 999, 'missile'); await K.go(0.35); await K.pic('bomber-0.5'); K.eye(() => e.pos, [150, 20, 70], 50); await K.go(1.6); SAY('its smoke', e.trail, C.trails.items[e.trail]?.len); await K.pic('bomber-2'); await K.go(2); await K.pic('bomber-4');`],
+  skimdusk: ['dusk', skim({ ahead: 330 }, `K.eye(() => e.pos, [-62, 5, -30], 48); K.see.along = () => e.fwd; await K.go(0.2); await K.pic('skim-dusk');`)],
+  night: ['night', kill('night', 560, 'dive', [0.05, 0.3, 0.9, 2])],
+};
+const want = process.argv.slice(2), names = Object.keys(SCENES).filter(n => !want.length || want.some(q => q === n || (q.endsWith('*') && n.startsWith(q.slice(0, -1)))));
+const BEGIN = `G.takeoff.from = null; G.begin({ mode: 'free' }); if (G.takeoff.on) G.takeoff.skip?.(); C.setEnabled(false); C.convoys = false;`;
+
+if (DRY) {
+  const { openPage, frame } = await import('./wholepage.mjs'); const { doc } = openPage('http://localhost/index.html?nosw=1&nowarm=1&takeoff=0', {}); let bad = 0; const err = console.error; console.error = (...a) => { bad++; say('ERROR', a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); }; console.warn = () => {}; void err;
+  await import(root + '/src/main.js'); for (let i = 0; i < 3000 && !doc.body.classList.contains('ready'); i++) await frame();
+  const G = globalThis.__game, THREE = await import('three'), run = new (Object.getPrototypeOf(async () => {}).constructor)('G', 'THREE', 'TICK', 'SHOT', 'SAY', 'WHAT', KIT + 'globalThis.K = K; for (const [n, does] of WHAT) { try { await (new (Object.getPrototypeOf(async () => {}).constructor)("K", "G", "C", "f", "P", "V", "TICK", "SAY", does))(K, G, C, f, P, V, TICK, SAY); } catch (e) { console.error(n, e); } }');
+  const tick = async (n, lit) => { for (let i = 0; i < n + (lit ? 1 : 0); i++) await frame(); };
+  await new Function('G', 'C', BEGIN)(G, G.combat); await tick(20);
+  const shot = async name => { const M = G.camera, e = globalThis.K.e, q = e?.pos.clone().project(M); say(name.padEnd(18), e ? `${e.kind} ${e.alive ? 'alive' : 'down ' + e.end} ${e.pos.distanceTo(M.position).toFixed(0)} m from the eye, in the picture at ${q.x.toFixed(2)}, ${q.y.toFixed(2)}${q.z > 1 ? ' BEHIND' : ''}, ${e.pos.y.toFixed(0)} m up; the jet ${G.flight.pos.y.toFixed(0)}` : ''); };
+  await run(G, THREE, tick, shot, say, names.map(n => [n, SCENES[n][1]])); say(bad ? `${bad} errors` : 'no errors'); process.exit(bad ? 1 : 0);
+}
+
+const { default: puppeteer } = await import('puppeteer-core');
+fs.mkdirSync('shots/killreal', { recursive: true });
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'text/javascript' }); res.end(data); }); });
+await new Promise(r => server.listen(0, r));
+const files = []; let errors = 0;
+const sheet = () => files.length && spawnSync('python3', ['-c', "import sys\nfrom PIL import Image, ImageDraw\nf = [Image.open(x) for x in sys.argv[2:]]\nw, h = f[0].size\ns = Image.new('RGB', (w * 4, h * -(-len(f) // 4)))\nfor i, x in enumerate(f):\n    ImageDraw.Draw(x).text((5, 3), sys.argv[2 + i].split('/')[-1][:-4], fill=(255, 255, 255)); s.paste(x.resize((w, h)), (i % 4 * w, i // 4 * h))\ns.save(sys.argv[1], quality=88)", 'shots/killreal.jpg', ...files]);
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 200000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--disable-dev-shm-usage', '--hide-scrollbars'] });
+try {
+  const page = await browser.newPage(); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  page.on('pageerror', e => { errors++; say('[pageerror]', String(e).slice(0, 400)); });
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { errors++; say('[console error]', t.slice(0, 300)); } else if (t.startsWith('SAY ')) say(t.slice(4)); });
+  await page.exposeFunction('__keep', (name, url) => { const file = `shots/killreal/${name}.jpg`; fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1&takeoff=0`, { waitUntil: 'load' });
+  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 160000 }); say('ready');
+  await page.evaluate(async (sky, begin, kit) => {
+    const G = window.__game, C = G.combat, B = await import('/src/burst-picture.js'), THREE = await import('three'), wait = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; i < 400 && !B.READY.burst; i++) await wait(25);
+    G.scenery.setHomeSky(sky); new Function('G', 'C', begin)(G, C);
+    // our own clock: from here on a frame comes when it is asked for, and is drawn when it is wanted
+    const raf = window.requestAnimationFrame.bind(window), R = G.renderer, real = R.render, dark = (s, c) => { s?.updateMatrixWorld?.(); if (!c?.parent) c?.updateMatrixWorld?.(); }; let q = [], now = 0; window.requestAnimationFrame = f => q.push(f);
+    await new Promise(r => raf(t => { now = t; raf(r); }));
+    const TICK = window.__tick = async (n, lit) => { for (let i = 0; i < n + (lit ? 1 : 0); i++) { now += 1000 / 60; const l = q; q = []; R.render = lit && i >= n - 1 ? real : dark; for (const f of l) f(now); if (i % 8 === 7) await wait(0); } R.render = dark; };
+    const SHOT = async name => { await window.__keep(name, R.domElement.toDataURL('image/jpeg', 0.92)); };
+    window.__run = async does => { const A = Object.getPrototypeOf(async () => {}).constructor, SAY = (...a) => console.log('SAY', ...a); await new A('G', 'THREE', 'TICK', 'SHOT', 'SAY', 'A', kit + '\nawait (new A("K", "G", "C", "f", "P", "V", "TICK", "SAY", ' + JSON.stringify(does) + '))(K, G, C, f, P, V, TICK, SAY);')(G, THREE, TICK, SHOT, SAY, A); };
+    await TICK(6, 2);
+  }, SCENES[names[0]][0], BEGIN, KIT); say('it flies');
+  let sky = SCENES[names[0]][0];
+  for (const n of names) {
+    const [s, does] = SCENES[n]; try { if (s !== sky) await page.evaluate(async s => { window.__game.scenery.setHomeSky(s); await window.__tick(90, 0); for (let i = 0; i < 4; i++) await window.__tick(1, 1); }, sky = s); await page.evaluate(d => window.__run(d), does); } catch (e) { errors++; say('FAIL', n, String(e).slice(0, 400)); }
+  }
+} catch (e) { errors++; say('FAIL', String(e).slice(0, 400)); }
+sheet(); await browser.close(); server.close(); say(errors ? `${errors} errors` : 'no errors'); process.exit(errors ? 1 : 0);
