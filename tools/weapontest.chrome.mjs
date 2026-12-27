@@ -70,6 +70,7 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&cal
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(500);
 await tapEl('#fly');
+await page.waitForFunction(() => window.__game.started && !document.body.classList.contains('holding'), { timeout: 30000 }).catch(() => {}); await new Promise(r => setTimeout(r, 600));
 await sleep(600);
 let s = await state();
 check('flying, on the standard missile, with the arsenal published', s.cls.includes('flying') && s.weapon === 'standard' && !s.cls.includes('sp-on') && s.arsenal.kinds.join().startsWith('fighter,ace,heavy,drone') && s.arsenal.weapons.join().startsWith('Quartet,Sunlance,Cinder') && s.arsenal.level === 'normal', JSON.stringify(s.arsenal));

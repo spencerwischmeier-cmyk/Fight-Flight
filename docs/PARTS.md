@@ -379,6 +379,16 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Hangar**: `hoodUp` and the parts' buttons; which aircraft suit a mission: `src/hangar-suits.js`. `game.missions.direct`: the briefing goes back to the title.
 - **Paint**: `jet.flown` (salt, oil, frost: `src/jet-worn.js`), `sootOf` (soot on others), `jet.hurtSide`.
 
+## Added in round 23 (Dec 27, ten in the morning)
+
+- **Nightwharf is struck by lightning** (`src/mission-struck.js`, `storm.strikeOn(x, y, z)`, `fortress.dark`, `fortress.aloft`; sound `strikeNear`); two of Drover's come up on the way home.
+- **The radio speaks half as much** (`src/audio.js`, `ROOM_FOR`): what he must know always, what is fun only while there has been little talk. In a check say a line that is always said ('warn').
+- **The jet makes way** for an enemy it covers (`rig.quarry`, a place or null; `WAY` in `src/flight.js`); the stick counts a moment ahead (`ahead()` in `src/controls.js`).
+- **The table** begins near what is named first; the launch turns its ground into land and water under the sky of the flight to come (`src/briefing-sky.js`); free flight's last page is told on it.
+- **A mission's sky is laid out behind its briefing** (`scenery.layAhead`), and so is any change of sky: it begins a second or two after it was asked for (`tools/skysceneryrun.node.mjs`).
+- **Errors are kept on his phone** (`src/error-book.js`, `game.errors.note(what, error)`; a line under Picture in the pause menu while there is one; `node tools/where.mjs MY7Q 3:188213` names the source). `src/phone.js`: what an iPhone does otherwise. `game.hid`, `sound.rouse`, `sound.onInterrupted`.
+- **Nothing of a flight moves until its shaders are there** (`body.holding`, up to 6 s in a check): wait for it before looking at the display.
+
 ## Added in round 22 (Dec 27, half past seven)
 
 - **The near miss** (`src/shave.js`; news `shave`: metres, 'flare' or 'pull', the missile; time goes by `game.shave.slow`). `call` has the kinds lift, swarm, skim, crossing too.
