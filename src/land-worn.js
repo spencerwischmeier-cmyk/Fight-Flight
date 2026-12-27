@@ -70,7 +70,7 @@ export class LandPictures {
   want(name) {
     const it = this.of.get(name);
     if (!it || it.asked || this.busy || typeof Image === 'undefined' || typeof document.createElement !== 'function') return;
-    it.asked = true; this._fetch(fileOf(name), PICTURES[name], d => { this.put(name, d); if (!this.dug) { this.dug = true; this._fetch('art/soil.webp', 512, d => this.ground(d)); this.also?.(); } });
+    it.asked = true; this._fetch(fileOf(name), PICTURES[name], d => { this.put(name, d); if (!this.dug) { this.dug = true; this._fetch('art/soil-2.webp', 512, d => this.ground(d)); this.also?.(); } });
   }
   _fetch(file, n, then) {
     const im = new Image(), free = () => { this.busy = false; }; this.busy = true;

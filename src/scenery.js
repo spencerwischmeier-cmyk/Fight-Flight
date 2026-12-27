@@ -267,6 +267,7 @@ varying vec2 vHome;
 varying float vRoad;
 uniform float uRoadNear;             // (36 m, and as far as a point can lie from the corners of its triangle)
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres: where one begins, and how it runs
+uniform vec4 uRoadEnd;        // where up to two of them run out among the fields
 uniform float uRoadK[${SEGS}];        // (one over the square of its length)
 uniform vec4 uRoadIn;                // the square they all lie in, and a little more
 ${COUNTRY_GLSL}
@@ -369,7 +370,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
   if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); toSun = k9 > 0.0 ? mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
-  // photographs of the ground itself (land-worn.js, art/soil.webp): tussocks and stones at their own size from low down, and once more four times as
+  // photographs of the ground itself (land-worn.js, art/soil-2.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
   vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
   if (steep < 0.55 && !onField && metres < 3.2) {
@@ -407,13 +408,20 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
 ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
-    if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
+    if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h * (1.0 + 1.6 * uBare) + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
+    // (skerries and stacks, round 26: over the black of the tide a belt of yellow lichen, and white tops where the gulls sit. Dark all over, Gull Rocks were holes cut in the sea)
+    if (uBare > 0.5 && h > 2.0) {
+      rock = mix(rock, vec3(0.200, 0.148, 0.048) * (0.6 + 0.8 * fine), 0.45 * uBare * smoothstep(2.5, 5.0, h) * smoothstep(13.0, 7.0, h) * smoothstep(0.50, 0.66, fine + 0.3 * (mid - 0.5)));
+      rock = mix(rock, vec3(0.400, 0.385, 0.340) * (0.75 + 0.5 * fine), 0.62 * uBare * smoothstep(6.0, 12.0, h) * smoothstep(0.50, 0.70, mid + 0.55 * (fine - 0.5) + 0.10 * smoothstep(0.80, 0.97, Ng.y)) * clamp(1.0 + 1.6 * face, 0.3, 1.0));
+    }
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
     float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
 #ifndef NORTH
     // (but never one cut with scissors, round 24: the turf frays, blade and crumb, and beside it the stone is dark with moss and earth)
-    soft = max(soft, 0.10); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
+    // (and on gentle ground rock comes out as a back of stone here and there, some metres across, not as shreds and splinters all over the turf, round 26)
+    float gentle9 = 1.0 - smoothstep(0.24, 0.42, steep); edge += gentle9 * (1.0 - uBare) * (1.5 * (fine - 0.5) - 0.42 * crag - 0.10);
+    soft = max(soft, 0.10 + 0.06 * gentle9); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
 #endif
     rocky = smoothstep(-soft, soft, edge);
   }
@@ -463,7 +471,12 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
-  if (low > sandy) alb = mix(alb, vec3(0.105, 0.098, 0.088) * (0.60 + 0.8 * fine) * (1.0 + 1.4 * tuft) * (0.20 + 1.6 * soil.a), 0.92 * (low - sandy));      // (boulders and dark wet rock along the rest of the shore)
+  float stones9 = max(low - sandy, 0.0);
+  if (stones9 > 0.0) {      // (dry and pale above the tide, black where it is wet, brown weed on what the tide covers; every boulder lit on its sunny side: lift, below)
+    vec3 stone1 = mix(vec3(0.112, 0.106, 0.095), vec3(0.182, 0.172, 0.153), smoothstep(1.6, 4.2, h + 1.6 * (fine - 0.5))) * (0.62 + 0.76 * fine) * (0.62 + 0.76 * smoothstep(0.30, 0.72, cover.b)) * (1.0 + 1.1 * tuft) * (0.24 + 1.52 * soil.a);
+    stone1 = mix(stone1, vec3(0.092, 0.078, 0.030) * (0.5 + 1.0 * soil.a), 0.75 * smoothstep(1.9, 0.7, h) * smoothstep(0.44, 0.58, fine + 0.5 * (cover.b - 0.5)));
+    alb = mix(alb, stone1, 0.92 * stones9);
+  }      // (boulders and dark wet rock along the rest of the shore)
   alb *= (1.0 + (0.14 + 0.26 * level1) * (fine - 0.5)) * mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
@@ -472,6 +485,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   lift = (cover.a - toSun.a) * bare * 1.5;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
   }
+  lift += stones9 * 1.5 * (cover.b - toSun.b);
   }
 #endif
 #ifdef GORGE
@@ -594,7 +608,10 @@ ${TOWN_GROUND}
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
     { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
-    alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
+    // (a road that ends among the fields does not stop as if cut off with a knife: the tar gives way to gravel, the gravel to two ruts)
+    float end8 = smoothstep(20.0, 170.0, min(distance(vHome, uRoadEnd.xy), distance(vHome, uRoadEnd.zw)) + 60.0 * (mid - 0.5));
+    verge *= 0.35 + 0.65 * end8; alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
+    if (end8 < 1.0) { alb = mix(alb, vec3(0.190, 0.165, 0.125) * (0.6 + 0.8 * soil.b), (1.0 - end8) * (1.0 - smoothstep(1.5, 1.9 + metre, road)) * min(1.0, 3.6 / metre) * step(1.0, h)); lane *= end8; }
     vec3 tar = vec3(0.095, 0.094, 0.094);
     if (lane > 0.0 && metre < 2.5) {      // (from low down: laid in lengths, each with an age of its own, paler where the wheels go, darker down the middle; a broken line there and one along each edge, half worn away)
       float along8 = part8 * length(way8), len8 = along8 / 37.0, own8 = fract(sin(floor(len8) * 12.9898 + way8.x * 0.37) * 437.5453), near8 = 1.0 - smoothstep(1.2, 2.5, metre), w8 = metre * 0.6 + 0.03;
@@ -1112,6 +1129,7 @@ export function install() {
     return { uTown: { value: new THREE.Vector4(t.x - isl.x, t.z - isl.z, f.ax, f.az) },
       uRoads: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return new THREE.Vector4(s[0] - isl.x, s[1] - isl.z, s[2] - s[0], s[3] - s[1]); }) },
       uRoadK: { value: Array.from({ length: SEGS }, (_, i) => { const s = segs[Math.min(i, segs.length - 1)]; return 1 / Math.max(1, (s[2] - s[0]) ** 2 + (s[3] - s[1]) ** 2); }) },
+      uRoadEnd: { value: (([a = [1e6, 1e6], b = a]) => new THREE.Vector4(a[0] - isl.x, a[1] - isl.z, b[0] - isl.x, b[1] - isl.z))(isl === big ? [] : t.roads.map(r => r.at(-1))) },
       uRoadNear: { value: 36.1 + 0.72 * 4 * isl.cell },       // (the coarsest mesh takes every fourth point of the grid)
       uRoadIn: { value: new THREE.Vector4(Math.min(...segs.flatMap(s => [s[0], s[2]])) - isl.x - 40, Math.min(...segs.flatMap(s => [s[1], s[3]])) - isl.z - 40, Math.max(...segs.flatMap(s => [s[0], s[2]])) - isl.x + 40, Math.max(...segs.flatMap(s => [s[1], s[3]])) - isl.z + 40) } };
   };

@@ -113,7 +113,7 @@ export const TOWN_PAINT_2 = /* glsl */`
     }
     if (flood1 > 0.5 && townGlow < 0.03) { townGlow = 0.34 * smoothstep(-0.5, 1.5, hp.y) * exp(-max(hp.y, 0.0) / 8.0) * (0.55 + 0.45 * cos(hp.x * 1.5)) + 0.03 * smoothstep(26.0, 8.0, hp.y); townShine = alb * vec3(1.75, 1.18, 0.62); }
   } else if (hk == 5.0) {                                    // ---- a tree: the picture, lit as if it were round (as around.js and trees.js do)
-    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
+    float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z * 0.9090909, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
     if (pic1.a < mix(0.42, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
     vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); vec3 c5 = pic1.rgb * pic1.rgb * 10.0; float l = min(0.12 + 0.30 * dot(c5, vec3(0.2126, 0.7152, 0.0722)), 0.95);
     Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.1 + (l - 0.4) * 0.9) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);
@@ -174,6 +174,13 @@ export const TOWN_GROUND = /* glsl */`
         vec3 grass = mix(vec3(0.050, 0.075, 0.024), vec3(0.105, 0.110, 0.045), smoothstep(0.35, 0.65, wear1)) * (0.55 + 0.9 * soil.g), bare1 = mix(vec3(0.165, 0.150, 0.125), vec3(0.095, 0.080, 0.062), smoothstep(0.4, 0.62, wear1)) * (0.6 + 0.8 * soil.g);
         yard = mix(grass, bare1, clamp(0.7 * step(0.84, own1) + smoothstep(0.60, 0.78, mid + 0.35 * tuft), 0.0, 1.0) * 0.8);
         yard = mix(yard, vec3(0.20, 0.19, 0.17) * (0.7 + 0.5 * wear1), step(0.93, own1) * 0.7);
+        // (gardens: a lawn that is mown here, rough grass next door, rows of cabbages and beans, and between them a hedge, a wall or nothing at all. One green all over, the houses stood about on a meadow)
+        if (t.y > 46.0 && e1 < 3.0) {
+          vec2 pf = fract(vec2(t.x + 3.0 * mid, t.y) / vec2(9.5, 13.0)), pe = (0.5 - abs(pf - 0.5)) * vec2(9.5, 13.0); float line2 = min(pe.x, pe.y) + 0.5 * (fine - 0.5), who2 = fract(own1 * 37.7), near2 = 1.0 - smoothstep(1.2, 3.0, e1);
+          yard = mix(yard, vec3(0.058, 0.098, 0.028) * (0.80 + 0.40 * wear1), 0.75 * step(who2, 0.42) * smoothstep(0.3, 1.0, line2) * near2);
+          float bed2 = step(0.74, who2) * smoothstep(0.8, 1.1, line2) * step(pf.y, 0.62) * near2; yard = mix(yard, mix(vec3(0.088, 0.064, 0.044), mix(vec3(0.040, 0.078, 0.022), vec3(0.085, 0.110, 0.040), step(0.5, fract(own1 * 91.0))), mix(0.55, smoothstep(0.35, 0.55, abs(fract(t.x / 1.3) - 0.5) * 2.0), 1.0 - smoothstep(0.4, 1.0, e1))) * (0.7 + 0.6 * soil.g), 0.85 * bed2);
+          float hedge2 = clamp((0.42 - line2) / e1 + 0.5, 0.0, 1.0) * min(1.0, 0.85 / e1) * step(0.30, fract(own1 * 7.9)) * near2; yard = mix(yard, fract(own1 * 7.9) < 0.72 ? vec3(0.022, 0.036, 0.013) * (0.6 + 0.9 * soil.g) : vec3(0.215, 0.200, 0.175) * (0.6 + 0.7 * soil.b), 0.9 * hedge2);
+        }
         if (t.y < 44.0) yard = mix(yard, mix(vec3(0.185, 0.176, 0.160), vec3(0.150, 0.135, 0.115), smoothstep(0.42, 0.60, wear1)) * (0.62 + 0.70 * soil.g), smoothstep(43.0, 40.0, t.y) * smoothstep(10.0, 18.0, t.y) * (0.90 - 0.85 * smoothstep(0.44, 0.52, textureLod(uNoise, p / 83.0 + 0.6, log2(max(metre, 0.05) * 3.0)).g)));      // (between the front and the quay: gravel, trodden hard, a bed of grass here and there)
         vec2 pitch = abs(t - vec2(${FIELD.u}.0, ${FIELD.v}.0)); float play = clamp((0.5 * ${FIELD.w}.0 - pitch.x) / e1 + 0.5, 0.0, 1.0) * clamp((0.5 * ${FIELD.d}.0 - pitch.y) / e1 + 0.5, 0.0, 1.0);      // (the school's playing field: mown in lanes, worn before the goals, its lines gone over with lime)
         if (play > 0.0) {
