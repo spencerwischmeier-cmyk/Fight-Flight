@@ -227,7 +227,7 @@ class Missile {
   }
 }
 // How a lump of smoke is turned: which it is stays the same (the seed's whole part) while it rolls round, `by` of a turn since it was born.
-const _go = new THREE.Vector4(), go3 = new THREE.Vector3();
+const _go = new THREE.Vector4(), _by = new THREE.Vector4(), go3 = new THREE.Vector3();
 const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0.98, (seed - w) * 0.5 + by); };
 // A puff, a flash, a spark or a flare: the same.
 class Puff {
@@ -2523,6 +2523,7 @@ export class Combat {
     if (PICTURES.burst) {
       if (soot > 0.5 && !few) for (let i = 0; i < 2; i++) { const p = this._spawn('soot', pos, go.x * v * 0.05 + rnd(3), 1 + Math.random() * 2, go.z * v * 0.05 + rnd(3), 12 + Math.random() * 6, 17 * k, (i ? 27 : 36) * k); if (p) { p.puff = 1; p.pos.add(_x.set(go.x, go.y, go.z).multiplyScalar((i ? -9 : 12) * k)); } }
       this._fireball(pos, go, k, 0); if (k > 1.25 && far < 36e6) this._fireball(pos, go, k * 0.72, 0.13);
+      else if (k > 0.65 && far < 4e6) this._fireball(pos, _by.set(go.x + rnd(1), go.y + rnd(1), go.z + rnd(1), 0), k * (0.38 + 0.2 * Math.random()), 0.03 + 0.12 * Math.random());          // (seen close: a small one at its side, never in the same place, or every hit was the same picture)
       this._spawn('glare', pos, 0, 0, 0, 0.2, 26 * k, 60 * k); this._spawn('flash', pos, 0, 0, 0, 0.055, 9 * k, 24 * k);
     } else { this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k); this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k); this._lumps(pos, k, soot, few, some); }
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
@@ -2885,7 +2886,7 @@ export class Combat {
     const near = clamp((Math.sqrt(far) / w - 0.35) * 1.6, 0, 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
-    S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.58 + 0.75 * Math.exp(-t * 8)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.055 : 0.055 + 0.016 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
+    S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.52 + 0.8 * Math.exp(-t * 10)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.055 : 0.055 + 0.016 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
