@@ -24,12 +24,21 @@ export function installSpots(game, { label }) {
     Object.assign(s, { from: combat.now, until: combat.now + HOLD, x: e.pos.x, y: e.pos.y, z: e.pos.z, word, more, run: '', ink, worth, base: e.score ?? 0, lift: 0 });
     return s;
   };
+  // A CALMER MIDDLE (round 23): the notices lie where the enemy is, and a fight had one every three seconds, most of them "Missile evaded" and "Miss" (tools/hudcover.node.mjs). The small ones come once in a while
+  // only, and never over a notice that has something to say while it is being read.
+  const SMALL = { 'Missile evaded': 14, Miss: 10, 'Taking fire': 14, Flak: 14, 'Hit: one engine out': 12, 'Flare ready': 20, 'Lock broken': 8 }, heard = {}; let readAt = -9;
+  const worth = text => {
+    const now = combat.now, gap = SMALL[text]; if (now < readAt) { readAt = -9; for (const k in heard) delete heard[k]; }          // (a new sortie)
+    if (gap === undefined) { readAt = now; return true; }
+    if (now - readAt < 1.7 || now - (heard[text] ?? -99) < gap) return false;
+    heard[text] = now; return true;
+  };
   // (the notices go through combat.onToast, which main.js sets as the game starts: ours steps in front of it)
   let mine = null, theirs = null;
   const guard = () => {
     if (combat.onToast === mine) return;
     theirs = combat.onToast;
-    mine = combat.onToast = (text, kind) => { if (quiet > 0 && SAID.test(text)) { quiet--; return; } if (text === 'Hit') return; if (tail && text === 'Destroyed') { text = `Destroyed: ${tail}`; } tail = ''; theirs?.(text, kind); };          // ('Hit' waits for the news of who was hit, below)
+    mine = combat.onToast = (text, kind) => { if (quiet > 0 && SAID.test(text)) { quiet--; return; } if (text === 'Hit') return; if (tail && text === 'Destroyed') { text = `Destroyed: ${tail}`; } tail = ''; if (!worth(text)) return; theirs?.(text, kind); };          // ('Hit' waits for the news of who was hit, below)
   };
   guard(); on('begin', () => { guard(); hurt.clear(); before = null; chain = 0; gunned = null; for (const s of spots) s.until = 0; });
 

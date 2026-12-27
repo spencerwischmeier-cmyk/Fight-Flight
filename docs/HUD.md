@@ -34,6 +34,13 @@ real fight and the real display in Node on a canvas that writes an SVG, over a p
   jet that was hit, a friend's name in blue (SHARED KILL if the player had hit it within 12 s). It stands in front of `combat.onToast` and
   swallows the notices that would say the same; out of the picture the notice still comes.
 
+## What lies over the enemy (round 23, `node tools/hudcover.node.mjs [seconds] [dice] [normal|large]`)
+
+A whole fight with the real display: how much of the time is the chosen target covered, and by what. The words are not it (4 to 5 of them as a rule, 1% of the time; Large the same but for the readouts, 2.8 for 2.0). **His own jet was: 20%.** Now it makes way
+(`WAY`, `_makeWay` in `src/flight.js`; `rig.quarry` set in `src/warning.js`; `tools/makewaytest.node.mjs`): as the target comes to lie behind it the jet slides down or up in the picture, 3.6 m at most, the view itself staying where it is: 12%, and a target that
+hangs there is seen after a fifth of a second. Outside views only, not with "Shake and darkening" at none.
+**Small notices** (`SMALL` in `src/spots.js`: Miss, Missile evaded, Taking fire, Flak ...) come every ten to twenty seconds at most and never while a notice that says something is being read. The "You fly" card shows in the take-off film only.
+
 ## Read on white (`src/glare.js`, round 13)
 
 `game.hud.glare.level`, 0 to 3: how bright the picture is behind the words. Nothing is read back from the picture: the sky's table

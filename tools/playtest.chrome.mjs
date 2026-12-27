@@ -241,6 +241,8 @@ if (PART !== '1') {
 // ================================================================ where a frame's time goes, in a full fight over an island
 await size(844, 390); await sleep(600);
 await tap('#fly'); await frames(4);
+// (nothing of a flight moves until its shaders are there, up to six seconds here: main.js, hold. Read before that, the display had no chance to warn of anything)
+await page.waitForFunction(() => window.__game.started && !document.body.classList.contains('holding'), { timeout: 20000 }).catch(() => {}); await frames(4);
 // ---- low over land: the display says TERRAIN and the cockpit voice is asked for; high over the sea, neither
 const terr = await page.evaluate(async () => {
   const G = window.__game, S = G.scenery, isl = S?.islands?.find(i => (i.peak ?? 0) > 200);

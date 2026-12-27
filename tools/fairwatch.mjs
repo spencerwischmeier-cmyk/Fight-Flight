@@ -112,7 +112,9 @@ export class Watch {
   }
 }
 
-export async function audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill, stick, fresh, list, tag, seed }) {
+export async function audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill, stick, react, fresh, list, tag, seed }) {
+  // (hands that come late: what he does now is what he meant to do then)
+  const past = [], real = pilot; pilot = () => { real(); const n = Math.round((react?.() ?? 0) * 60); if (!n) { past.length = 0; return; } past.push([inp.x, inp.y, inp.boost, inp.brake, inp.gun]); if (past.length > n) [inp.x, inp.y, inp.boost, inp.brake, inp.gun] = past.shift(); else { inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false; } };
   mkdirSync('shots', { recursive: true });
   if (/free|mood/.test(process.env.FAIR) && !process.env.NOCALLS) (await import('../src/calls.js')).installCalls();          // (as the arsenal does in the game; NOCALLS=1: the waves alone, to compare)
   const file = `shots/fair-${tag}.jsonl`, W = new Watch(combat, flight), t0 = Date.now(); writeFileSync(file, '');

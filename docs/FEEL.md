@@ -196,6 +196,10 @@ figure climbs at well under half the rate (`knee`), so the hardest high-G turn a
 
 ## The stick (round 22)
 
+**The first tenth of a second** (round 23, `tools/firsttenth.node.mjs`: a hand's own movement through the real controls and the real flight). Touch was the worst: the wings seen to go (3 degrees) 133 ms after the thumb began to move, now 117; a tenth of
+a second on 2.9 degrees (1.0), by the controller 8.0 (5.2), by a key 17.9. `ahead()` in `src/controls.js`: a quick movement counts for a little more than it has come yet (its speed times `AHEAD`, 0.055 s on the glass, 0.03 on the controller), a slow or trembling
+one for nothing, and it never takes the stick past its middle. Aiming gains from it (`sticktest`: 73% on a jet 2 km off, was 67). The touch dead zone is 3 points (4.6). The wings go over at up to 260 degrees a second (200): from hard over to hard over 717 ms (830).
+
 The controller's left stick: dead zone 0.08, curve 1.4 (0.1 and 1.3 before), cross-axis tidying 0.14 (`src/controls.js`). `node tools/sticktest.node.mjs [table]`: a stand-in whose thumb shakes by 5% keeps the nose within a degree of a jet two kilometres off
 67% of the time (60%), and of one crossing at 120 m/s 51% (49%). Steeper curves point no better; damping the stick near a target made it worse.
 
@@ -447,6 +451,7 @@ flight within a degree or two at any of them.
 - **The jet is not nailed to the picture** (`DRIFT`, `rig.driftX`, `driftY`). In the chase and close views it slides toward
   the turn by about a twentieth of the picture and up it in a pull, and floats back. None while looking round, in
   the hangar, or with "Shake and darkening" at none.
+- **...and it makes way for the target** (round 23: `WAY`, `rig.quarry`, `rig.way`): see docs/HUD.md, "What lies over the enemy".
 - **A missile going by swings the view after it** (`rig.pass(side, near)`, called by `passing()` in `src/main.js` on the frame
   an enemy missile within 260 m stops coming nearer): up to 3.6 degrees in a fifth of a second, gone in one, never more
   than half a degree a frame. It is a turn of the head, not a shake. The sound is `missilePass`.

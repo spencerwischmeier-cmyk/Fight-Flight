@@ -589,6 +589,9 @@ suspect in the brief, a hit given to a missile that was only passing, was real b
 second of his own and back in another half (not again for 9 s), past one side of him and a little above, 7 to 20 m off; a crack, the rest of the sound steps back, he breathes out, MISSED BY 14 M stands where the warning stood. **A flare dropped
 in that moment never fails, and he has it back**; 20 on the bonus in free flight. Two hooks close in on the warning and turn white when the moment is there (`warning.js`). `combat.shave.lost(m, how)` is asked before "Missile evaded" is said; news `shave` (metres, 'flare' | 'pull', the missile). main.js multiplies time by `game.shave.slow`.
 **Guns on Hard (round 22)**: `GUNFIRE.hard` 1.2, 20, 3.8, 0.5 (was 0.9, 26, 5, 0), a rocket is counted as flak is (`gunsWide`), six rockets in a volley (eight). Two flights to wave 20: 29 jets lost (43), worst six seconds of guns 45 (60), whole to lost inside ten seconds once (four times).
+**Flown again (round 23)**. Hard, fifty minutes of free flight each: the middling stand-in gets to wave 19 and loses 17 jets, the poor one to wave 17 and loses 30; worst six seconds of guns 50; whole to lost inside ten seconds five times, told of it 9.8 s before or
+more. The most of it is guns and flak of gunships and escorts he stays beside for twenty to forty seconds: left as it is. Easy, by one whose hands do what he saw 0.8 s ago (`WHO=late FAIR=mood ... easy`, tools/fairwatch.mjs): wave 5 in ten minutes, nearly three kills a minute, never three
+things at him at once; the jets he lost he flew into the sea or a hill himself. So **on Easy that costs 60 at most**: four flights, no jet lost.
 **A hit says** from where and, with two or fewer left, how many more he can take (`_hitWords`).
 
 **The rules** are `FAIR` in weapon-data.js, one set for everything that fires at the player:
