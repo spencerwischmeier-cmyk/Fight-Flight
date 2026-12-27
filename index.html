@@ -1709,7 +1709,8 @@ body:not(.wayin){--go:0px}
 :is(.way>:is(.words,.opts,.head,.nums,#pk-side),#ml-head,#mission-list>:is(.m-rows,.btns),#mission>:is(#mission-end,#mission-prove),#menu>.sheet,#help>.sheet,#start>h1,#start :is(.go,.quiet)){animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
 :is(.way>:is(.strip,.feet,.foot),#ml-show,#hangar:not([data-pick])>.sheet){animation:pg-in .2s .04s cubic-bezier(.2,.7,.2,1) backwards}
 #page-dark{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;background:#05080c}
-#glide{position:fixed;z-index:60;pointer-events:none;opacity:0;transform-origin:0 0;box-sizing:border-box;border:2px solid var(--amber);box-shadow:0 0 16px rgba(255,180,94,.5);will-change:transform,opacity}
+.flying #page-dark{display:none}
+#glide{position:fixed;z-index:60;pointer-events:none;opacity:0;transform-origin:0 0;box-sizing:border-box;border:2px solid var(--amber);box-shadow:0 0 16px rgba(255,180,94,.5)}
 
 /* the debrief: the mission's own picture; the rank struck at the left and what was won under it, the score's rows at the right, the way on at the foot */
 #mission:has(:is(#mission-debrief,#mission-end,#mission-prove):not([hidden])){background:rgba(8,12,18,.76);place-items:stretch;grid-template:minmax(0,1fr) / minmax(0,1fr)}
