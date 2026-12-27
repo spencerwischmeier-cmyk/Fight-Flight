@@ -39,3 +39,44 @@ export function buildCrags(B, isl, feet, stone, seed = 5) {
     for (let i = 0; i < S; i++) { const k = (i + 1) % S; if (small) B.face([a[i], a[k], c[k], c[i]], col); else { B.face([a[i], a[k], b[k], b[i]], waist < 2.5 ? wet : col); B.face([b[i], b[k], c[k], c[i]], col); } B.face([c[i], c[k], mid], col); }
   }
 }
+
+// Outcrops inland (round 20): ribs of rock that stand out of a hill where its back is sharpest, as real shapes, for whoever flies low over Harrow and for the outline of a ridge
+// against the sky; a mesh with a point every 30 metres has none of its own. `keep(x, z)`: false where nothing may stand (the airfield, the town, roads). Each: { x, z, y, along (which way it runs, level), high (which way is up the hill), long, tall, deep }
+export const TORS = { most: 58, stone: [0.205, 0.192, 0.172] };
+export function findTors(isl, keep = () => true, most = TORS.most, seed = 41) {
+  const { n, cell, h, radius } = isl, n1 = n + 1, rnd = mulberry(seed), all = [], out = [], r = Math.max(1, Math.round(60 / cell));
+  for (let j = 2 * r; j < n - 2 * r; j += 1) for (let i = 2 * r; i < n - 2 * r; i += 1) {
+    const o = j * n1 + i, v = h[o]; if (v < 35 || v > 900) continue;
+    const e = h[o + r], w = h[o - r], a = h[o - r * n1], b = h[o + r * n1], gx = (e - w) / (2 * r * cell), gz = (b - a) / (2 * r * cell), s = Math.hypot(gx, gz); if (s < 0.14 || s > 0.62) continue;          // (steeper than that the hill is painted as rock already)
+    const back = v - (e + w + a + b) / 4, low = v < 280 ? 2.6 : 1; if (back * low > 5) all.push({ i, j, v, gx, gz, s, back: back * low * (0.5 + rnd()) });      // (low down, where he flies, hills are rounder)
+  }
+  all.sort((p, q) => q.back - p.back);
+  for (const f of all) {
+    if (out.length >= most) break; const x = f.i * cell - radius + (rnd() - 0.5) * cell * 0.5, z = f.j * cell - radius + (rnd() - 0.5) * cell * 0.5;
+    if (out.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < 150 ** 2) || !keep(x, z)) continue;
+    const big = rnd(), turn = (rnd() - 0.5) * 0.7, c = Math.cos(turn), k = Math.sin(turn), ux = f.gx / f.s, uz = f.gz / f.s;
+    out.push({ x, z, high: [ux * c - uz * k, uz * c + ux * k], slope: f.s, long: 17 + 26 * big, tall: 5 + 7.5 * big * (0.6 + 0.4 * rnd()), deep: 11 + 9 * rnd() });
+  }
+  return out;
+}
+// A rib is two to four lumps side by side along the hill, each cut to its shape by a dozen planes (a level top that dips the way all the beds of this rib dip, four rough sides, the rest anyhow) and
+// drawn as a ball of 35 triangles pressed against them, so its corners lie where rock would break
+export function buildTors(B, isl, tors, stone, over, seed = 9) {
+  const rnd = mulberry(seed), rn = () => rnd() + rnd() - 1, RINGS = [[-0.42, 0.10], [0.16, 0.05], [0.72, 0.0]], SIDES = 7;
+  for (const t of tors) {
+    const [ux, uz] = t.high, ax = -uz, az = ux, N = 2 + Math.floor(t.long / 17 + rnd()), dark = 0.84 + 0.32 * rnd(), dip = 0.22 * rn(), cd = Math.cos(dip), sd = Math.sin(dip);
+    for (let k = 0; k < N; k++) {
+      const q = (k + 0.5) / N * 2 - 1, off = q * t.long * 0.40 + rn() * 1.5, u = rn() * t.deep * 0.16 + (k % 2 ? 1.6 : -0.8), a = t.long / N * (0.62 + 0.30 * rnd()), h = t.tall * (1 - 0.55 * q * q) * (0.75 + 0.45 * rnd()), b = t.deep * (0.36 + 0.16 * rnd());
+      const cx = isl.x + t.x + ax * off + ux * u, cz = isl.z + t.z + az * off + uz * u, cy = over(cx, cz) - 0.6, col = stone.map(c => c * dark * (0.90 + 0.2 * rnd()));
+      const cuts = Array.from({ length: 11 }, (_, i) => {
+        const v = i === 0 ? [0.10 * rn(), 1, 0.12 * rn()] : i < 5 ? [Math.cos(1.5708 * i + 0.5 * rn()), 0.10 + 0.2 * rn(), Math.sin(1.5708 * i + 0.5 * rn())] : [rn(), 0.1 + 0.8 * rnd(), rn()], l = Math.hypot(...v), n = v.map(x => x / l), d = Math.hypot(n[0] * a, n[1] * h, n[2] * b) * (i ? 0.78 + 0.18 * rnd() : 0.92);
+        return [n[0] * cd - n[1] * sd, n[0] * sd + n[1] * cd, n[2], d];
+      });
+      const put = (x, y, z) => { let r = 1e9; for (const [p, q, s, d] of cuts) { const f = x * p + y * q + z * s; if (f > 1e-3) r = Math.min(r, d / f); } r = Math.min(r, 1.5 * Math.max(a, b)); return [cx + (ax * x + ux * z) * r, cy + y * r, cz + (az * x + uz * z) * r]; };
+      const rings = RINGS.map(([y, j], i) => Array.from({ length: SIDES }, (_, m) => { const g = 6.2832 * (m + 0.5 * i + 0.35 * rn()) / SIDES, c = Math.sqrt(1 - y * y); return put(Math.cos(g) * c * a, (y + j * rn()) * h * (i ? 1 : 1.6), Math.sin(g) * c * b); })), top = put(0.1 * a * rn(), h, 0.1 * b * rn());
+      B.at(0, 0, 0).solid(cx, cy, cz);
+      for (let i = 0; i < 2; i++) for (let m = 0; m < SIDES; m++) { const n = (m + 1) % SIDES, [p, q] = [rings[i], rings[i + 1]]; B.face([p[m], p[n], q[n], q[m]], col); }
+      for (let m = 0; m < SIDES; m++) B.face([rings[2][m], rings[2][(m + 1) % SIDES], top], col);
+    }
+  }
+}

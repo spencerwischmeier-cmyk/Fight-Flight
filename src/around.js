@@ -138,9 +138,11 @@ export const AROUND_STONE = `
     // (the same rock as the cliff it fell from, with its own facets and cracks: land-worn.js)
     vec4 rk = textureLod(uCliff, vec2(dot(p, along) + 0.37 * dot(p, vec2(-along.y, along.x)), vWorld.y + (Ng.y > 0.6 ? p.x : 0.0)) / 13.0, log2(max(dist * 0.055, 1.0))) - 0.50196;
     Ng = normalize(Ng - (vec3(along.x, 0.0, along.y) * rk.x + vec3(0.0, rk.y, 0.0)) * 3.2);
-    alb *= clamp(1.0 + 1.9 * rk.b, 0.2, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, 1.0, smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
+    float inland = smoothstep(12.0, 20.0, vWorld.y);          // (an outcrop on a hill, crags.js: dry, darker, its blocks and cracks as strong as in the cliffs round it, grass and moss on its shelves)
+    alb *= clamp(1.0 + mix(1.9, 3.4, inland) * rk.b, 0.16, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, mix(1.0, 0.66, inland), smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
-    alb *= 1.0 + 1.5 * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
+    alb = mix(alb, mix(vec3(0.045, 0.050, 0.018), vec3(0.100, 0.086, 0.040), mid), 0.85 * inland * smoothstep(0.66, 0.90, Ng.y + 0.4 * (fine - 0.5) - 0.7 * rk.b));
+    alb *= 1.0 + 1.5 * (1.0 - inland) * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
   }
 `;
 

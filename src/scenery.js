@@ -31,7 +31,7 @@ import { wear, LandPictures, WORN_PARS, WORN_LEAN, ROCK_PARS, ROCK, CLOUD_SUN, D
 import { AIR_GLSL } from './air.js';
 import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
-import { CRAGS, findFeet, buildCrags } from './crags.js';
+import { CRAGS, TORS, findFeet, buildCrags, findTors, buildTors } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
 import { behind, lost } from './behind.js';
@@ -1412,9 +1412,11 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   if (around) { around.stones.material = new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, STONY: 1 } }); around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
   for (const t of towns) { t.mesh = new TownMesh({ t, scene: jet.scene, look: builtLook, sun: () => atmo.sunDir, shade: m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade)) }); t.map.value = t.mesh.tex; }
   // the rocks at the foot of the cliffs (crags.js): one mesh an island in the same material, drawn from within 5 km of its shore
-  const crags = islands.filter(s => CRAGS[s.kind]).map(isl => {
+  const crags = islands.filter(s => CRAGS[s.kind] || s === big).map(isl => {
     const b = builder(), g = new THREE.BufferGeometry(), kind = CRAGS[isl.kind];
-    buildCrags(b, isl, findFeet(isl, kind.most), kind.stone);
+    if (kind) buildCrags(b, isl, findFeet(isl, kind.most), kind.stone);
+    // (and on Harrow ribs of rock out on the hills, clear of the airfield, the town and the roads)
+    else { const home = towns.filter(t => t.isl === isl), away = (x, z, q, r) => (x - q.x + isl.x) ** 2 + (z - q.z + isl.z) ** 2 > r * r; buildTors(b, isl, findTors(isl, (x, z) => (!spot || away(x, z, spot, 950)) && home.every(t => away(x, z, t, 560) && t.roads.every(r => r.every(([a, c], i) => { if (!i) return true; const [a0, c0] = r[i - 1], dx = a - a0, dz = c - c0, px = isl.x + x - a0, pz = isl.z + z - c0, k = Math.min(1, Math.max(0, (px * dx + pz * dz) / (dx * dx + dz * dz))); return Math.hypot(px - dx * k, pz - dz * k) > 70; })))), TORS.stone, (x, z) => heightAt(islands, x, z)); }
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
