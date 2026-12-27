@@ -16,10 +16,11 @@ float wornRun = 0.0;
 if (uSoak > 0.03) {
   // rain: threads of water a hand apart, each on a crooked way of its own, thick and thin places hurrying back along them
   float q = skinAt.x * 7.4 + skinSheen.r * 2.2 + skinSheen.a * 0.12, f = fract(q) - 0.5, seen = 1.0 - smoothstep(0.007, 0.022, skinPx);      // (a thread under two pixels wide is a row of black dashes: from the chase camera the skin is simply wet)
-  vec4 drop = texture2D(uGrain, vec2(floor(q) * 0.137, skinAt.y * 0.23 - uWorn.x));
-  float wide = 0.07 + 0.36 * smoothstep(0.40, 0.72, drop.r) * uSoak, ridge = 1.0 - smoothstep(wide * 0.55, wide, abs(f));
-  wornRun = ridge * smoothstep(0.52, 0.74, drop.g + 0.16 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
-  float tilt = f / wide * wornRun * 0.17; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
+  // (round 25: long and thin, and hardly darker than the wet skin beside them. They were short, thick and as dark as cuts: rows of dashes all over a back that had just come out of a cloud)
+  vec4 drop = texture2D(uGrain, vec2(floor(q) * 0.137, skinAt.y * 0.09 - uWorn.x));
+  float wide = 0.05 + 0.17 * smoothstep(0.40, 0.72, drop.r) * uSoak, ridge = 1.0 - smoothstep(wide * 0.55, wide, abs(f));
+  wornRun = ridge * smoothstep(0.40, 0.80, drop.g + 0.16 * uSoak) * seen * smoothstep(0.03, 0.3, uSoak);
+  float tilt = f / wide * wornRun * 0.07; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
   if (skinPx > 0.014) {
     // (round 21) from the chase camera: the threads are too thin to see there, but the water goes back in sheets a hand to an arm wide, and the sky slides about in them
     // (round 23: gently. Each sheet was a mirror with a hard edge, tipped by up to eight degrees: under a storm the aircraft was white blotches with holes between them. It is one wet skin, a little glossier here than there)
@@ -34,7 +35,7 @@ if (uSoak > 0.03) {
   }
 }`;
 export const WORN = /* glsl */`
-if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.13 * wornRun; roughnessFactor = mix(roughnessFactor, 0.05, wornRun * 0.85); }
+if (uSoak > 0.03) { diffuseColor.rgb *= 1.0 - 0.05 * wornRun; roughnessFactor = mix(roughnessFactor, 0.10, wornRun * 0.6); }
 if (uWorn.z > 0.01) {
   // oil that crept out of the seams and was drawn back by the air: thin brown film, thicker in streaks, dust stuck in it
   float film = texelRoughness.r * uWorn.z * smoothstep(0.24, 0.62, skinSheen.g * 0.7 + skinSheen.r * 0.35 + skinGrain * 0.1);

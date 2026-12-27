@@ -14,7 +14,7 @@ const secs = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s'; let errors = 0,
 const stop = async () => { if (ended) return; ended = true; if (files.length) spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '+2+2', '-quality', '90', out]); console.log(errors ? `${errors} page errors` : 'no page errors', files.length, 'pictures', secs()); try { await Promise.race([browser.close(), new Promise(r => setTimeout(r, 3000))]); } catch { /* gone */ } process.exit(errors ? 1 : 0); };
 process.on('SIGTERM', stop); setTimeout(stop, MOST);
 try {
-  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 640), height: +(process.env.VH ?? 300), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 640), height: +(process.env.VH ?? 300), deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); }); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } else if (/hall/i.test(m.text())) console.log(m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: +(process.env.READY ?? 150) * 1000 }); console.log('ready', secs());
   await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); }); console.log('hall here', secs());
@@ -34,7 +34,7 @@ try {
   for (const one of JSON.parse(list)) {
     s = { ...s, ui: 0, dark: 0, look: null, closer: 0, vw: undefined, vh: undefined, bank: 0, pitch: 0, own: 0, sun: undefined, put: undefined, ...one };
     try {
-      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); } }
+      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true }); } }
       if (s.fly) await fly(s); else await page.evaluate(async s => {
         const G = window.__game, H = G.hangar, P = G.progress; let q = document.getElementById('bare'); if (!q) { q = document.createElement('style'); q.id = 'bare'; document.head.append(q); } q.textContent = s.ui ? '' : '#pick,#hangar,#toast,#title,#hud{visibility:hidden!important}#pick *,#hangar *{visibility:hidden!important}';
         if (G.scenery.sky !== s.sky) { G.scenery.setSky?.(s.sky); }

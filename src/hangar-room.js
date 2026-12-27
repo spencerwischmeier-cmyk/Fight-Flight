@@ -143,8 +143,8 @@ void main() {
   float rim = 0.0, hatch = 0.0;
   if (m.x > 21.0) { float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0); rim = line(abs(m.x - 23.3) - 1.06, 0.05, px); alb = mix(alb, vec3(0.075, 0.150, 0.110) * (0.7 + 1.6 * g1), walk * 0.9 * smoothstep(0.06, 0.13, wear)); }
   if (m.y < -30.0) { float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8); hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31); }
-  alb = mix(alb, vec3(0.47, 0.30, 0.040) * (0.65 + 1.4 * g1), max(max(mid, stop), hatch) * hold * 0.93);
-  alb = mix(alb, vec3(0.30, 0.30, 0.285) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
+  alb = mix(alb, vec3(0.54, 0.34, 0.045) * (0.65 + 1.4 * g1), max(max(mid, stop), hatch) * hold * 0.93);
+  alb = mix(alb, vec3(0.44, 0.44, 0.42) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
   // years: rubber, oil that soaked in, dust trodden about
   alb *= 1.0 - 0.72 * mk.r * (0.55 + 2.2 * g1); alb = mix(alb, vec3(0.34, 0.325, 0.30), 0.35 * mk.g * (0.4 + 2.0 * g2)); alb *= 1.0 - 0.55 * mk.b;
   // the aircraft stands in the light of each row of lamps
@@ -155,7 +155,7 @@ void main() {
   // how much it mirrors: more the lower one looks along it, less where it is dusty or scuffed, most where oil lies
   float wet = max(mk.b, smoothstep(0.15, 0.30, g2 + 0.16 * g1 + 0.010 * (m.y - 27.0)) * smoothstep(9.0, 24.0, m.y));      // (rain blown in at the gate lies in the hollows there)
   float polish = clamp(1.32 - 1.9 * g2 - 1.0 * g3 - 0.9 * mk.g, 0.16, 1.0) * (1.0 - 0.6 * joint); polish = mix(polish, 1.15, wet); c *= 1.0 - 0.40 * wet;
-  float k = min(0.92, (0.075 + 0.86 * pow(1.0 - cosv, 3.1)) * polish);
+  float k = min(0.92, (0.115 + 0.86 * pow(1.0 - cosv, 2.8)) * polish);
   vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
   // the aircraft in it (Jet._twin: a small picture of it turned over): trowelled concrete is no glass, so it is soft, softer where the floor is worn, and drawn out toward whoever looks
   vec4 twin = vec4(0.0);
@@ -397,7 +397,7 @@ export class HangarRoom {
     const blaze = 1 + 1.3 * high;      // (at noon what lies outside is far too bright for an eye or a camera set for the lamps)
     set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift * blaze + night * [0.016, 0.026, 0.046][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift * blaze + night * [0.004, 0.008, 0.018][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
-    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night) * (1 + 5 * high));      // (concrete in a high sun is brighter than the sky over it: it was darker, and looked like a grey sea) U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
     U.uRainy.value = game.scenery?.sky === 'storm' ? 1 : 0; this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
     // (the light behind the tail as the aircraft's own paint has it: the evening from the gate, or, where the low sun reaches the aircraft, the sun itself)
     { const S = this.sun, g = this.gate, k = Math.max(...S.light) / SUN * clamp((9 / S.up - 24) / 12, 0, 1), c = g.map((v, i) => v + 0.45 * k * S.light[i]), m = Math.max(...c, 1e-3), f = Math.min(1, 1.6 * k); this.rim = { color: c.map(v => v / m), strength: m, at: [-8.2 + f * (S.aside * 27 + 8.2), 5.2 + f * (S.up * 27 + 2 - 5.2), 25 + 2 * f] }; } this.lampsAt(this.inner);

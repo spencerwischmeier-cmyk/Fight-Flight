@@ -709,15 +709,20 @@ if (skinNear > 0.0) {
   vec4 skinFine = textureLod(uGrain, skinAt * vec2(1.9, 1.2), max(d256 + 0.7, 0.0));
   skinGrain = (skinFine.a - 0.5) * skinNear; skinFoul = mix(skinFoul, 0.45 * skinFoul + 0.55 * skinFine.g, skinNear);
   diffuseColor.rgb *= 1.0 + skinGrain * 0.05;
-  skinBrush = (textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5) * uCoat.w * skinNear;
+  float skinDrawn = textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5; skinBrush = skinDrawn * uCoat.w * skinNear;
   skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
   diffuseColor.rgb *= (1.0 - 0.34 * smoothstep(0.15, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
   if (uCoat.z > 0.01) {
     vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
     // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)
     vec2 own = fract(sin(vec2(dot(vec2(rib.x, cellN.y), vec2(12.99, 78.23)), dot(vec2(cellN.x, rib.y), vec2(39.35, 11.14)))) * 43758.5);
+    // (round 25: the sheets the skin is made of, a metre by a metre and a half, each course begun a frame further on than the next: butt joints as thin as a coin, a row of fasteners down either side,
+    // no two sheets quite of one tone, and what the joints across the airflow have wept, drawn out aft of them)
+    float course = floor(bayN.x / 3.0), start = floor(fract(sin(course * 12.99) * 43758.5) * 3.0); vec2 butt = step(mod(vec2(rib.x, rib.y + start), 3.0), vec2(0.5)), thin = butt * (1.0 - smoothstep(vec2(0.0011), vec2(0.0011 + 1.1 * skinPx), to)) * min(1.0, 0.0042 / skinPx);
+    float sheetOf = fract(sin(dot(vec2(course, floor((bayN.y + start) / 3.0)), vec2(39.35, 11.14))) * 43758.5), aft = (bayN.y - rib.y) * 0.5, wept = butt.y * step(0.0, aft) * exp(-9.0 * aft) * smoothstep(0.03, 0.16, skinDrawn);
+    diffuseColor.rgb *= 1.0 + skinNear * ((sheetOf - 0.5) * 0.07 - 0.52 * max(thin.x, thin.y) - 0.20 * wept); skinGrime = max(skinGrime, 0.5 * max(thin.x, thin.y) * skinNear); to = abs(to - 0.019 * butt);
     vec2 far = vec2(length(vec2(to.x, at.y)), length(vec2(at.x, to.y))), e = vec2(0.0042 - 0.55 * skinPx, 0.0042 + 0.55 * skinPx);
-    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * step(0.45, own) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
+    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * max(step(0.45, own), butt) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
     vec2 shade = mix(vec2(-0.42), vec2(0.30), step(0.86, own));
     diffuseColor.rgb *= 1.0 + dot(head, shade);
   }
