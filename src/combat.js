@@ -2885,6 +2885,7 @@ export class Combat {
   }
   // Water thrown up out of the sea, k times the usual: a great torn column, and a lower, wider one at its foot
   _geyser(pos, k) {
+    if (!PICTURES.burst) { for (let i = 0; i < 3; i++) this._spawn('spout', pos, rnd(6), (28 + i * 11) * Math.sqrt(k), rnd(6), 2.2 + i * 0.3, 9 * k, (27 - i * 3) * k); return; }
     for (let i = 0; i < 2; i++) { const r = Math.sqrt(k), h = (i ? 34 : 72) * k, p = this._spawn('burst', pos, 0, 0, 0, (i ? 2.6 : 3.9) * r, h * (0.9 + 0.25 * Math.random()), h * (i ? 0.88 : 0.66)); if (p) { p.wet = true; p.pos.y = 4; if (i) p.pos.x += rnd(5 * k); } }
   }
 

@@ -122,8 +122,12 @@ export class Cruiser extends Fortress {
     this.bank = this.list + side * (0.3 * Math.min(1, t / 8) + 0.7 * k * k); this.pitch = -0.34 * k * k * (1 + k * 0.6); this.pos.y = -3 * Math.min(1, t / 6) - 112 * Math.pow(k, 4);
     this._place();
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 7)) * (this.lit ?? 1);
-    if ((this.popT -= dt) <= 0 && k < 0.85) { this.popT = 0.45 + Math.random() * 0.6; this.world([rnd(12), 14 + Math.random() * 12, -100 + Math.random() * 210], _c); if (_c.y > 1) C.explode(_c, 1.2 + Math.random() * 1.6); }
-    if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(8), 18 + rnd(6), PARTS[CORE].at[2] + rnd(14)], _c), 3.2); }
+    // (first the fire runs along her from both ends to the magazine, a blast at a time, quicker and quicker; then the magazine; after that whatever is left, here and there, less and less)
+    if ((this.popT -= dt) <= 0 && k < 0.85) {
+      const run = Math.min(1, t / 4), end = this.popN = -(this.popN || 1), z = t < 4 ? PARTS[CORE].at[2] + end * (1 - run) * 92 + rnd(6) : -100 + Math.random() * 210;
+      this.popT = t < 4 ? 0.62 - 0.36 * run : 0.55 + Math.random() * 0.6 + k * 1.2; this.world([rnd(9), 14 + Math.random() * 10, z], _c); if (_c.y > 1) C.explode(_c, t < 4 ? 1.1 + 0.7 * run : 1 + Math.random() * 1.2 * (1 - k));
+    }
+    if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(8), 18 + rnd(6), PARTS[CORE].at[2] + rnd(14)], _c), 3.2); for (const s of [-1, 1]) { this.world([s * 26, 0, PARTS[CORE].at[2] + rnd(10)], _c); _c.y = 3; C._geyser(_c, 1.5); } }          // (and the sea goes up on both sides of her)
     this._boil(dt, k);
     this._burn(dt);
     for (const b of this.burning) if (this.world(b.at, _low, 0).y < 1) { this.burning.splice(this.burning.indexOf(b), 1); break; }          // (what is under water is out)
