@@ -182,7 +182,7 @@ export const GROUND_MAIN = /* glsl */`
       // along the paving it is burnt by hot breath and thin on the rubble; and the mower goes to and fro in swaths a cab wide, that lie away from one and then toward
       float brink = max(0.0, min(min(max(ay - RUN.y - 5.0, ax - RUN.x - 24.0), max(abs(b.y - TAXI.x) - TAXI.y, ax - TAXI.z)), max(abs(b.y - APRON.y) - APRON.w, abs(b.x - APRON.x) - APRON.z)));
       turf = mix(turf, vec3(0.170, 0.146, 0.088), 0.60 * exp(-brink / 3.2) * (0.3 + 1.1 * smoothstep(0.35, 0.65, kin2 + 0.3 * (patchy - 0.5))));
-      { float lay = (b.y + 0.8 * (patchy - 0.5)) / 3.7, lw = w.y / 3.7, side = clamp((abs(fract(lay * 0.5) - 0.5) - 0.25) / max(lw * 0.5, 0.03) + 0.5, 0.0, 1.0); turf *= 1.0 + mown * (1.0 - smoothstep(0.35, 0.9, lw)) * (0.27 + 0.16 * calm) * (side - 0.5) * (0.4 + 1.2 * kin2); }
+      { float lay = (b.y + 0.8 * (patchy - 0.5)) / 3.7, lw = w.y / 3.7, side = clamp((abs(fract(lay * 0.5) - 0.5) - 0.25) / max(lw * 0.5, 0.03) + 0.5, 0.0, 1.0); turf *= 1.0 + mown * (1.0 - smoothstep(0.35, 0.9, lw)) * (0.27 + 0.07 * calm) * (side - 0.5) * (0.4 + 1.2 * kin2); }
       float tile = 2.0 * blades, tuft = mix(blades, 0.5, smoothstep(0.06, 0.4, W));      // (that noise is two metres wide: from further off it would show as a weave, and tuss below takes its place)
       if (uFine > 0.5) {
         // (two looks at the photograph, one turned and at another size, so that no clover leaf comes round again in step)
