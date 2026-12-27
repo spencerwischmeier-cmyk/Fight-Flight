@@ -497,6 +497,7 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Grass close to**: the drawn tussocks (`cover`) count less under half a metre a point, the photograph's dark spots are cut at -0.17: both were a pattern of black commas.
 - **Trees** (`STAND_FRAG`): each picture drawn a little crooked by its own number, firs with a ragged foot, oaks and stands of leaf trees with an uneven crown, stands dark between the trunks; whoever stands in the shade has a dark round its foot (`vDark` under 0.24 in SHADE_VERT and UNDER: the shadow's own two triangles laid as a disc).
 - **The shelter of the take-off film** (u 330) holds a tug, no aircraft: three metres from the lens the plain shape was folded paper. Strip lights: white tray, bright tubes.
+- **Parked aircraft** had no length since they were first made (`long` was null in `base-yard-jets.js`; `tools/parkedjets.mjs` read the box wrongly): no shadow under any of them and the front half of each painted as its nose. Mended; `basecrewtest` holds it.
 - **The town by night** (`dark1`, TOWN_LIGHT): roofs and walls dark, windows twice as bright.
 - Cost: `woodland`, `drift1` and `woodShade` are asked only where they can be other than nought; that paid for all of it.
 
