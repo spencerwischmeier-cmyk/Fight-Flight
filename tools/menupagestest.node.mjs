@@ -29,7 +29,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
 check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashwing: 10 of 10 cleared') === 'Ashwing: 10 of 10 cleared' && brief('SF-26 Ashwing: 5 of 10 cleared') === 'Ashwing: 5 of 10 cleared' && brief('One against one · 0 of 6 beaten') === 'One against one · 0 of 6 beaten');
 {
   const e = { textContent: '' }; runUp(e, 1234, { still: true }); check('a figure with no time to run is simply there', e.textContent === '1,234', e.textContent);
-  check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic-sky-noon.webp');
+  check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic2-sky-noon.webp');
   { const w = Object.fromEntries(MISSIONS.map(m => [m.id, armFor(m)])); check('the weapon that suits: bombs for ships and sites, the beam for aces, rockets for bombers, four at once for a crowd', w['salt-road'] === 'millstone' && w['cold-morning'] === 'millstone' && w['long-shadows'] === 'noonfire' && w['harrow-watch'] === 'cinder' && w['last-light'] === 'quartet' && armFor({ rival: {}, phases: [] }) === 'noonfire' && armFor(null) === null, w); }
   check('a test keeps the short way', wanted(new URLSearchParams(''), true) === false && wanted(new URLSearchParams('menus=1'), true) === true);
 }

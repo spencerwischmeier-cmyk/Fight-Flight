@@ -67,7 +67,7 @@ await tap('#campaign');
 check('Campaign leads to the missions', await up() === 'mission' && await page.$eval('#mission-list', e => !e.hidden), await up());
 { const lv = () => text('#ml-level b'), a = await lv(); await tap('#ml-level'); const b = await lv(); await tap('#ml-level'); await tap('#ml-level'); check('how hard it is stands by the mission, and a press changes it', a === 'Normal' && b === 'Hard' && await lv() === 'Normal' && await page.evaluate(() => window.__game.combat.level.id === 'normal'), [a, b, await lv()].join()); }
 check('the one to fly next is the one shown', await text('#ml-name') === 'Wasp Season', await text('#ml-name'));
-check('its picture is there', await page.$eval('#ml-pic', e => /pic-wasp-season/.test(e.dataset.url)));
+check('its picture is there', await page.$eval('#ml-pic', e => /pic2?-wasp-season/.test(e.dataset.url)));
 await fits('the list of missions', '#mission-list');
 await tap('[data-mission="harrow-watch"]');
 check('a first tap on another row shows it', await text('#ml-name') === 'Harrow Watch' && await page.$eval('#mission-brief', e => e.hidden), await text('#ml-name'));
@@ -141,7 +141,7 @@ await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await 
 await page.evaluate(() => { const g = window.__game, T = g.menus.pages.path?.track; if (T) for (let i = 0; i < 3000; i++) T.step(1 / 50, 9000 + i * 3, 900, 21000 + 2000 * Math.sin(i / 300), 240); g.menus.after.open({ mode: 'free', kills: 7, time: 300, credits: 640, medals: [], jet: 'sf26' }); }); await sleep(900);
 check('a free flight ends on its own page', await up() === 'after' && /^7$/.test(await text('#af-figs b')) && (await page.$$eval('#af-near p', l => l.length)) >= 1, await up()); await fits('the end of a free flight', '#after'); await tap('#af-menu'); check('and Main menu leads back', await up() === 'start', await up());
 // ---- what was won, on a page of its own before the main menu
-await page.evaluate(() => { const g = window.__game, H = g.menus.honours, s = document.getElementById('start'); s.hidden = true; g.progress.news.push({ grade: 3, name: 'Senior pilot', pay: 350 }); H.off = false; s.hidden = false; }); await sleep(900);
+await page.evaluate(() => { const g = window.__game, H = g.menus.honours, s = document.getElementById('start'); s.hidden = true; g.progress.news.length = 0; g.progress.news.push({ grade: 3, name: 'Senior pilot', pay: 350 }); H.off = false; s.hidden = false; }); await sleep(900);
 check('a rise has its page before the main menu', await up() === 'honours' && await text('#hn-name') === 'Senior pilot', `${await up()} ${await text('#hn-name')}`); await fits('what was won: a rise', '#honours');
 await press(0); check('and one press leads on', await up() === 'start', await up());
 await page.evaluate(() => { const g = window.__game, s = document.getElementById('start'); s.hidden = true; g.progress.record.owned.jets.push('sv21'); g.progress.record.fresh.sv21 = 1; g.progress.news.push({ prize: 'sv21' }); s.hidden = false; }); await sleep(1500);
