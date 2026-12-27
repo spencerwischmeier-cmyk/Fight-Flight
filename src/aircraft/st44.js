@@ -13,6 +13,7 @@ import { flatScreen, pane } from './panes.js';
 import { boatTail } from './boattail.js';
 import { aerial, vents } from './vents.js';
 import { boss, dispenser } from './trim.js';
+import { boxRamp } from './boxmouth.js';
 
 const { DEG, lerp, clamp, uvTop, uvBottom, uvTail } = K;
 const gauss = x => Math.exp(-x * x);
@@ -42,6 +43,9 @@ const BODY = K.makeBody(KEYS, (z, x, xh) => {
     + (0.21 * ramp(0.4, 4.6, z) * gauss((Math.abs(x) - ENGINE_X) / 0.46) - 0.13 * ramp(1.8, 5.4, z) * gauss(x / 0.36)) * keep;      // a shoulder over each engine and a hollow between (round 17: it had the back of a loaf)
 }, [4, 0.5]);          // (a flat belly with round corners: the heavy one is a box)
 const { topY, bottomY } = BODY;
+// (round 22) the mouths: two tall boxes that stand off the body's sides, raked like a wedge, the roof first and the outer cheek last. They were a slit on each shoulder,
+// half inside the body, and a heavy twin with nothing to breathe through is a toy. The trunk behind each runs on above the wing and is the body's side.
+const BOX = { centre: [1.44, 0.04], half: [0.47, 0.5], square: 0.22, lean: 0.03, rakeFrom: [0.97, 0.54], rake: [0.42, 0.62] };
 
 // ---- the wing, seen from above: swept, with a tooth where the outer panel's leading edge steps forward
 const WING_Y = -0.5, RISE = 0.05, ROOT_X = 1.3, TOOTH_X = 3.9, TOOTH = 0.3, KINK_X = 3.2, TIP_X = 6.6;
@@ -137,12 +141,12 @@ export function* steps({ far = false } = {}) {
     // a scoop on each shoulder, above the wing root, sinking back into the widening body
     yield;
     const it = K.intake({
-      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], square: 0.3, lean: 0.03, rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
-      outer: far ? [[MOUTH_Z, 1.0, 1], [0.2, 0.5, 0]] : [[3.0, 0.4, 0], [1.2, 0.8, 0], [-0.8, 1.0, 0.1], [-2.5, 1.01, 0.7], [-3.1, 1.0, 1], [-3.19, 0.985, 1], [-3.21, 0.95, 1], [-3.17, 0.9, 1], [-3.0, 0.88, 0.9]],
-      duct: far ? [[MOUTH_Z + 0.02, 0.95, 1], [MOUTH_Z + 0.08, 0.03, 1]] : [[-3.0, 0.88, 0.9], [-2.6, 0.84, 0.5], [-2.2, 0.74, 0.2], [-1.9, 0.6, 0], [-1.8, 0.03, 0]],
+      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign: s, ...BOX, uv: uvTop, n: far ? 6 : 22, probe: far ? 0 : 5,
+      outer: far ? [[MOUTH_Z, 1.0, 1], [1.6, 0.6, 0]] : [[4.9, 0.3, 0], [2.6, 0.72, 0], [0.6, 0.93, 0], [-1.3, 1.0, 0.3], [-2.6, 1.01, 0.8], [-3.1, 1.0, 1], [-3.19, 0.985, 1], [-3.21, 0.96, 1], [-3.17, 0.925, 1], [-3.0, 0.91, 0.95]],
+      duct: far ? [[MOUTH_Z + 0.02, 0.95, 1], [MOUTH_Z + 0.08, 0.03, 1]] : [[-3.0, 0.91, 0.95], [-2.4, 0.87, 0.5], [-1.7, 0.78, 0.2], [-1.0, 0.62, 0], [-0.9, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ back: 0.85, deep: 1.25, body: BODY, lip: -3.21, sign: s, centre: [1.22, 0.22], half: [0.4, 0.34], rakeFrom: [0.85, 0.5], rake: [0.3, 0.75], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    if (!far) { const wall = boxRamp({ body: BODY, sign: s, box: BOX, lip: -3.21, uv: uvTop }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
 
     yield;
     const nz = K.nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 7.9, exit: EXIT, r0: 0.62, r1: 0.42, pipeEnd: 7.0, tail: TAIL_Z, skin: K.edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), petals: 12, n: far ? 8 : 24, far });
@@ -220,7 +224,7 @@ export function* steps({ far = false } = {}) {
       ...(slatLine ? [{ pts: slatLine, mirror: true }] : []),                                                           // the slats' rear edges
       { pts: [[2.2, 1.9], [3.7, 2.3], [3.7, 2.7], [2.2, 2.4]], closed: true, mirror: true },                             // a spoiler panel ahead of the flap
       { pts: [[-0.55, 3.0], [0.55, 3.0], [0.55, 4.9], [-0.55, 4.9]], closed: true },                                     // the air brake
-      { pts: [[0.85, -3.1], [1.62, -3.1], [1.7, -0.6], [0.9, -0.6]], closed: true, mirror: true },                       // the scoops' cowls
+      { pts: [[1.0, -2.6], [1.86, -2.3]], mirror: true }, { pts: [[1.12, -0.7], [1.88, -0.7]], mirror: true }, { pts: [[1.5, -2.45], [1.5, -0.7]], mirror: true },                       // the scoops' cowls
       { pts: [[-0.6, -1.2], [0.6, -1.2], [0.6, 4.4], [-0.6, 4.4]], closed: true },                                       // the weapons pack (underneath)
       { pts: [[0.4, 5.2], [1.3, 5.2], [1.3, 7.4], [0.4, 7.4]], closed: true, mirror: true },                             // engine doors
     ],

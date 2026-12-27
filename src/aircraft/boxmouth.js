@@ -1,0 +1,19 @@
+// The inner wall of a tall box intake on a body's side (the JETS bot, round 22): a flat upright ramp that stands off the body, reaches out ahead of the lip, follows the body as
+// it widens and runs on into the dark as the duct's own white wall. The kit's `splitter` follows the body's round section: in a tall mouth it came through roof and cheek in rags.
+// `box`: what `intake` was given (centre, half, lean, rakeFrom, rake); `lip`: the mouth's z; `gap`: how far off the body's widest line it stands; `z1`: where the dark wall ends.
+import * as K from '../airframe-kit.js';
+import { wallUV } from './duct-look.js';
+
+export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3, back = 0.35, deep = 1.6, fit = 0.94, thick = 0.02 }) {
+  const { centre: [cx, cy], half: [hx, hy], lean = 0, rakeFrom, rake } = box, lipAt = (x, y) => lip + (x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1];
+  const y0 = cy - hy * fit, y1 = cy + hy * fit, vs = [0, 0.09, 0.5, 0.91, 1], round = [0.12, 0.02, 0, 0.02, 0.12], out = z => body.fus(z).w + gap;
+  const row = (d, r, off = 0) => vs.map((v, k) => { const y = K.lerp(y0, y1, v); let z = lipAt(out(lip), y) + d + (r ? round[k] * r : 0); const x = out(z) + (y - cy) / hy * lean + off; return [sign * x, y, z]; });
+  const paint = (x, y, z) => uv(x, z), face = K.surface([row(-ahead, 1), row(-ahead * 0.5, 0), row(0, 0), row(back, 0)], paint, [sign, 0, 0]);
+  const inner = K.surface([row(-ahead, 1, -thick), row(0, 0, -thick), row(back, 0, -thick)], K.DARK_UV, [-sign, 0, 0]), edge = K.litAs(K.surface([row(-ahead, 1, -thick), row(-ahead, 1)], paint, [0, 0, -1]), face), dark = [inner];
+  // (it goes on as the duct's wall: the coat ends, white enamel dies away inwards)
+  dark.push(K.surface([0, 0.35, 0.7, 1].map(f => row(K.lerp(back, deep, f), 0)), wallUV(0.05, 0.6), [sign, 0, 0]));
+  // the wedge between it and the body, dark from a hand's breadth behind the lip on; its floor and its roof are the cowl's own
+  const shut = [0, 1].map(e => vs.map(v => { const y = K.lerp(y0, y1, v), z = lipAt(out(lip), y) + 0.1; return [sign * (e ? out(z) - thick * 1.6 : cx - hx * 0.96), y, z]; }));
+  dark.push(K.surface(shut, K.DARK_UV, [0, 0, -1]));
+  return { skin: [face, edge], dark };
+}
