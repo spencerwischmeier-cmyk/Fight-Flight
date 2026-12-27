@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { on, emit } from './game.js';
 
-export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 1.15 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
+export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 1.15, slow: 0.32 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
 export const KC = { every: 60, lead: 1.2, least: 0.7, after: 0.45, near: 1800, behind: 3500, low: 500 };
 const WORTH = { ace: true, heavy: true, jammer: true, gunship: true };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -84,6 +84,14 @@ export class KillCam {
       this._seat(m, near);
       if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
     } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
+  }
+  // How fast time goes (main.js multiplies the frame's by it): the ride's last half second and the strike are seen slowly, down to a third, and time is itself again as the
+  // smoke opens. Only here, where he is not flying; a missile that misses is not worth the wait. 1 the rest of the time
+  get slow() {
+    if (!this.riding) return 1;
+    if (this.hit) { if (this.came === 'MISSED') return 1; const k = Math.min(1, Math.max(0, (this.hit - 0.12) / 0.6)); return RIDE.slow + (1 - RIDE.slow) * k * k * (3 - 2 * k); }
+    const s = this.says(); if (!(s.dist < 700) || s.secs > 0.55) return 1;
+    return RIDE.slow + (1 - RIDE.slow) * Math.min(1, Math.max(0, (s.secs - 0.12) / 0.43));
   }
   // what the display says of it (hud.ride): the same object each time
   says(tip = '') {

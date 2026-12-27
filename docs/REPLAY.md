@@ -87,7 +87,10 @@ player's is 0.7 to 1.2 seconds from an ace, a big jet, a ship or the last jet in
 `hands` (wings level) in place of the player's, and the display is off (`body.killcam`). A hit or any danger ends it at once.
 
 **Riding the missile** (round 20, `KillCam.ride`, `RIDE`): the missile control kept down 0.65 s after firing (Circle, F, the Missile button: `controls.state.missileHold`) puts the view off the right shoulder of the missile it sent (10 m) until it strikes
-(0.8 s more in the smoke), is lost, he lets go, pushes the stick past 0.45, or danger comes (a lock or a missile on him, the ground near). Whatever the Kill camera setting says. One ride a press. The jet flies level meanwhile (`hands`).
+(1.15 s more in the smoke), is lost, he lets go, pushes the stick past 0.45, or danger comes (a lock or a missile on him, the ground near). Whatever the Kill camera setting says. One ride a press. The jet flies level meanwhile (`hands`).
+Round 21: it has a display of its own (`hud.ride`, from `KillCam.says`), a motor in the hands and the ears, and **the strike is seen slowly**: `KillCam.slow` goes from 1 to 0.32 over the last half second and
+back within 0.7 s after it (main.js multiplies the frame's time by it; 1.2 s longer in all; a miss is not slowed). The view opens by 5 degrees and trembles. From closer than 60 m a missile's motor is the engines' own plume.
+News: `ride`, `ride:end` ('DOWN', 'HIT', 'SUNK', 'DESTROYED' or 'MISSED', the target).
 
 ## Photo mode
 The round button (D-pad up, P) draws a frame and reads the canvas in the same breath, then `handOver()`: the share sheet with a

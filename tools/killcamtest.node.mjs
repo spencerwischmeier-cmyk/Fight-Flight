@@ -56,6 +56,14 @@ function set(up = 3000) {
   check('...right behind it, and never leaping', a.gap < 14 && a.leap < 40, `${a.gap.toFixed(0)} m at most, ${a.leap.toFixed(0)} m a frame`);
   check('...and the blast is seen from outside it', a.close > 80 && a.close < 200, `${a.close.toFixed(0)} m from him at the nearest`);
   check('one ride a press', a.S.ends.length === 1);
+  { // what the display says of it, and how fast time goes
+    const secs = [], slow = [], words = new Set(); let real = 0, long = 0;
+    const s = go(3000, 8, { during: S => { const K = S.K; if (!K.riding) return; const q = K.says(), w = K.slow; if (q.word) words.add(q.word); else secs.push(q.secs); slow.push(w); real += dt / w; long += dt; } });
+    let falls = 0; for (let i = 1; i < secs.length; i++) if (secs[i] <= secs[i - 1] + 0.05) falls++;
+    check('the display counts down to the strike and says what came of it', secs[0] > 1 && secs.at(-1) < 0.25 && falls > secs.length * 0.95 && [...words].join() === 'DOWN', `${secs[0].toFixed(1)} s to ${secs.at(-1).toFixed(2)}, ${[...words].join()}`);
+    let leap = 0; for (let i = 1; i < slow.length; i++) leap = Math.max(leap, Math.abs(slow[i] - slow[i - 1]));
+    check('the strike is seen slowly, and time comes back by itself', Math.min(...slow) < 0.4 && slow[0] === 1 && slow.at(-1) > 0.95 && leap < 0.12 && real - long < 2.2 && s.S.K.slow === 1, `down to ${Math.min(...slow).toFixed(2)}, ${(real - long).toFixed(1)} s longer, ${leap.toFixed(2)} a frame at most`);
+  }
   const b = go(3000, 4, { held: i => (i < 24 ? i / 60 : 0) }); check('a press that is no more than firm shows nothing', b.S.cuts === 0);
   const c = go(3000, 4, { held: i => (i < 75 ? i / 60 : 0) }); check('let go, he is back at once', c.S.cuts === 1 && c.S.ends[0] === 'let go' && c.rode < 0.8);
   const d = go(3000, 4, { stick: i => (i > 70 ? 0.9 : 0) }); check('so he is with a push of the stick, and stays there', d.S.ends.join() === 'stick' && d.S.cuts === 1);
