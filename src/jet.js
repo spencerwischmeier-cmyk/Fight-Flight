@@ -713,17 +713,15 @@ if (skinNear > 0.0) {
   float skinDrawn = textureLod(uGrain, skinAt * vec2(5.3, 0.31), d256 + 2.4).r - 0.5; skinBrush = skinDrawn * uCoat.w * skinNear;
   skinGrime *= mix(1.0, 1.25 * smoothstep(0.32, 0.62, skinFoul), skinNear);
   diffuseColor.rgb *= (1.0 - 0.34 * smoothstep(0.15, 0.36, skinGrime) * skinNear) * (1.0 + skinBrush * 0.34);
+  // (round 26: the joint itself, a dark hair in the middle of each seam the painter drew for THIS aircraft: there the sheet of bumps is level between its two slopes, which is known to a millimetre though a dot of
+  // the sheet is fourteen. Round 25 had joints on a grid of its own, the same on all twenty, and they ran across the painted panels)
+  vec2 slopeN = skinN.xy * 2.0 - 1.0; diffuseColor.rgb *= 1.0 - 0.5 * skinNear * smoothstep(0.10, 0.30, skinGrime) * (1.0 - smoothstep(0.0, 0.05 + 6.0 * skinPx, length(slopeN)));
   if (uCoat.z > 0.01) {
     vec2 bayN = skinAt * vec2(2.78, 2.0), rib = floor(bayN + 0.5), cellN = floor(bayN), to = abs(bayN - rib) * vec2(0.36, 0.5), at = abs(fract(skinAt * 29.0) - 0.5) / 29.0;
     // (each length of a frame has its own: none where the sheet is glued, dark with dirt or rubbed bright)
     vec2 own = fract(sin(vec2(dot(vec2(rib.x, cellN.y), vec2(12.99, 78.23)), dot(vec2(cellN.x, rib.y), vec2(39.35, 11.14)))) * 43758.5);
-    // (round 25: the sheets the skin is made of, a metre by a metre and a half, each course begun a frame further on than the next: butt joints as thin as a coin, a row of fasteners down either side,
-    // no two sheets quite of one tone, and what the joints across the airflow have wept, drawn out aft of them)
-    float course = floor(bayN.x / 3.0), start = floor(fract(sin(course * 12.99) * 43758.5) * 3.0); vec2 butt = step(mod(vec2(rib.x, rib.y + start), 3.0), vec2(0.5)), thin = butt * (1.0 - smoothstep(vec2(0.0011), vec2(0.0011 + 1.1 * skinPx), to)) * min(1.0, 0.0042 / skinPx);
-    float sheetOf = fract(sin(dot(vec2(course, floor((bayN.y + start) / 3.0)), vec2(39.35, 11.14))) * 43758.5), aft = (bayN.y - rib.y) * 0.5, wept = butt.y * step(0.0, aft) * exp(-9.0 * aft) * smoothstep(0.03, 0.16, skinDrawn);
-    diffuseColor.rgb *= 1.0 + skinNear * ((sheetOf - 0.5) * 0.07 - 0.52 * max(thin.x, thin.y) - 0.20 * wept); skinGrime = max(skinGrime, 0.5 * max(thin.x, thin.y) * skinNear); to = abs(to - 0.019 * butt);
     vec2 far = vec2(length(vec2(to.x, at.y)), length(vec2(at.x, to.y))), e = vec2(0.0042 - 0.55 * skinPx, 0.0042 + 0.55 * skinPx);
-    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * max(step(0.45, own), butt) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
+    vec2 head = (1.0 - smoothstep(e.x, e.y, far)) * step(0.45, own) * min(1.0, 0.0045 / skinPx) * uCoat.z * skinNear;
     vec2 shade = mix(vec2(-0.42), vec2(0.30), step(0.86, own));
     diffuseColor.rgb *= 1.0 + dot(head, shade);
   }
@@ -746,6 +744,18 @@ ${WORN}
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
 // a mauve ghost before the sunset. So it gets a good deal less of the sky, and what the sun does along its edges, where it grazes the skin, is a line of light)
 const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6) * (1.0 - 0.5 * uAgainst);\nif (uAgainst > 0.0) { float edge = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); edge *= edge; edge *= edge; reflectedLight.directSpecular *= 1.0 + 5.0 * uAgainst * edge * edge; }';
+// (round 26) Two things real paint does and ours did not, which is why it was a flat shape from the chase camera.
+// A matt coat is chalk under a thin film: it gives back a few hundredths of the sky whatever its colour (that is why a black aircraft at noon is grey, blue above and pale from
+// the sea below), and along the skin, where one looks at it slantwise, a good deal more: so a wing pales as it rolls away. three.js gives a rough surface hardly any of either.
+// And the sun: besides the broad shine there is a small sharp one, from what is smooth in the film, a line as wide as a hand that runs over a round back and along the edges
+// as the aircraft rolls; each sheet of the skin leans a little (`tone`), so the line breaks at the joints. Little on a matt coat, all of it on wax.
+const FILM = /* glsl */`
+{ float mattK = smoothstep(0.42, 0.78, roughnessFactor) * (1.0 - smoothstep(0.5, 0.8, metalnessFactor)), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); slantK *= slantK;
+  reflectedLight.indirectSpecular += radiance * (mattK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * (0.065 * max(0.25, 1.0 - 3.2 * diffuseColor.g) + 0.22 * slantK * slantK));
+#if NUM_DIR_LIGHTS > 0
+  reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK) * (0.12 + 0.75 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
+#endif
+}`;
 const COAT0 = [0.5, 0.2, 0, 0.3];
 function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow(), against = { value: 0 }) {
   const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) };
@@ -753,7 +763,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
     veiled(sh); sh.uniforms.uCoat = coat;
     // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
     // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
-    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, 0.62 * max(uShine, 1.0), uSoak) * (1.0 - 0.4 * uAgainst) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky. Round 23: 0.62 of it, for the surroundings are laid on two to three times as bright as they are, as fill light, and a wet back that mirrored them so was whiter than the sky)
+    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace(BELOW_LIGHT, BELOW_LIGHT + FILM).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, 0.62 * max(uShine, 1.0), uSoak) * (1.0 - 0.4 * uAgainst) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky. Round 23: 0.62 of it, for the surroundings are laid on two to three times as bright as they are, as fill light, and a wet back that mirrored them so was whiter than the sky)
     sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uAgainst = against; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')

@@ -38,7 +38,7 @@ function shards(seed, count, on, cols, box, size) {
   return out;
 }
 
-const EMBER = '#f08a2c', FLAME = '#b3261e', NAVY = '#1c2942', CREAM = '#ece7dc';
+const EMBER = '#d9782c', FLAME = '#a32a20', NAVY = '#22304a', CREAM = '#cdc7b8';      // (round 26: the colours of enamel in the sun, not of a screen: the cream was brighter than any cloud and burnt out at noon)
 // the two swept bands of the display scheme, shared by the top and the underside
 const BAND_A = [[0, -4.6], [7.3, 2.6], [7.3, 4.4], [0, -2.8]], BAND_B = [[0, -2.4], [7.3, 4.8], [7.3, 5.7], [0, -1.5]];
 
@@ -92,7 +92,8 @@ export const PAINTS = [
     ],
   },
   {
-    id: 'display', name: 'Ember display', price: 5000, shine: 1.15,
+    id: 'display', name: 'Ember display', price: 5000, shine: 1.1, rough: 0.85, metal: 0.3, other: [0.62, 0.08], dirt: { oil: 0.12 },      // (round 26: weather and a second finish, matt where a sheet was painted again: it was one flat colour)
+    layers: [{ kind: 'fade', m: 0.7, col: '#b0a896', a: 0.3, seed: 61, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#bdb6a5', '#d6d1c4'], n: 9, seed: 62, a: 0.5 }, { kind: 'dust', col: '#8f8878', a: 0.2, seed: 63, on: 'top fin bottom' }, { kind: 'lead', m: 0.8, col: 'rgba(120,118,112,0.55)', w: 0.07, on: 'top bottom fin' }],
     about: 'Cream, navy and flame orange. Hard to miss.',
     swatch: [CREAM, EMBER, NAVY],
     base: CREAM, under: NAVY, fin: NAVY, surround: NAVY,
@@ -141,7 +142,8 @@ export const PAINTS = [
     pattern: { kind: 'twotone', a: '#2a2e33', b: '#3b4148', c: '#555c64', seed: 8 }, layers: [{ kind: 'fade', col: '#575c60', a: 0.26, seed: 43 }, { kind: 'panels', m: 0.8, cols: ['#333940', '#24282d'], n: 8, seed: 46, a: 0.7 }, { kind: 'lead', m: 0.7, col: 'rgba(88,94,100,0.5)', w: 0.07 }], number: '19', badge: 'lantern',
   },
   {
-    id: 'fairday', name: 'Fair day', price: 5500, rough: 0.5, metal: 0.45, shine: 1.2,
+    id: 'fairday', name: 'Fair day', price: 5500, rough: 0.62, metal: 0.4, shine: 1.15, other: [0.6, 0.1], dirt: { oil: 0.1 },
+    layers: [{ kind: 'fade', m: 0.8, col: '#6f8c88', a: 0.34, seed: 64, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#2a6163', '#1a484b'], n: 8, seed: 65, a: 0.4, on: 'bottom' }, { kind: 'dust', col: '#9aa39c', a: 0.16, seed: 66, on: 'top fin bottom' }, { kind: 'lead', m: 0.7, col: 'rgba(126,132,130,0.55)', w: 0.07, on: 'top bottom fin' }],
     about: 'Deep teal, chalk and orange, waxed. For the crowd on the hill.',
     swatch: ['#1f5557', '#dfded6', '#cc6d2b'],
     base: '#1f5557', under: '#1f5557', surround: '#14201f', light: 'rgba(255,255,255,0.05)', dark: 'rgba(0,0,0,0.07)', darker: 'rgba(0,0,0,0.12)',
@@ -149,12 +151,13 @@ export const PAINTS = [
     pattern: { kind: 'stripes', a: '#1f5557', b: '#dfded6', c: '#cc6d2b', seed: 5 }, edge: { col: '#cc6d2b', tips: true, tail: false }, number: '01', badge: 'crown',
   },
   {
-    id: 'nightwharf', name: 'Nightwharf', price: null, won: 'Sink the Nightwharf to earn it.', rough: 0.55, metal: 0.9, shine: 1.2,
+    id: 'nightwharf', name: 'Nightwharf', price: null, won: 'Sink the Nightwharf to earn it.', rough: 0.72, metal: 0.55, shine: 1.15, other: [0.7, 0.1], dirt: { salt: 0.14, oil: 0.12 },
+    layers: [{ kind: 'fade', m: 0.9, col: '#53585c', a: 0.34, seed: 67, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#262a2f', '#1f2226', '#30343a'], n: 12, seed: 68, a: 0.6, on: 'top bottom' }, { kind: 'dust', col: '#6d6f6c', a: 0.16, seed: 69, on: 'top fin bottom' }, { kind: 'lead', m: 0.8, col: 'rgba(96,99,102,0.6)', w: 0.07, on: 'top bottom fin' }],
     about: 'Black and old gold, for whoever sank her.',
-    swatch: ['#17191c', '#2c3035', '#a98a45'],
-    base: '#17191c', under: '#17191c', surround: '#0c0d0f', line: 'rgba(0,0,0,0.8)', light: 'rgba(255,255,255,0.04)', dark: 'rgba(0,0,0,0.12)', darker: 'rgba(0,0,0,0.2)',
+    swatch: ['#22252a', '#383d43', '#a98a45'],
+    base: '#22252a', under: '#22252a', surround: '#0c0d0f', line: 'rgba(0,0,0,0.8)', light: 'rgba(255,255,255,0.04)', dark: 'rgba(0,0,0,0.12)', darker: 'rgba(0,0,0,0.2)',
     marks: { top: 'rgba(184,152,80,0.92)', stencil: 'rgba(169,138,69,0.55)' },
-    pattern: { kind: 'stripes', a: '#17191c', b: '#2c3035', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
+    pattern: { kind: 'stripes', a: '#22252a', b: '#383d43', c: '#a98a45', seed: 5 }, edge: { col: '#a98a45', tips: true, tail: true }, number: '10', badge: 'anchor',
   },
   // The three designs the player makes (paint-shop.js). What they look like is asked for with paintFor(), below.
   ...[0, 1, 2].map(i => ({ id: 'own' + (i + 1), own: i, name: 'Your own ' + (i + 1), price: 0, about: 'Your colours, your number, your badge.', swatch: ['#57626c', '#868e94', '#cc6d2b'] })),
