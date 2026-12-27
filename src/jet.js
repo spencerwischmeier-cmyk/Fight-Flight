@@ -412,6 +412,7 @@ function withPetals(m, U) {
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
       .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot;')
       // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), 0.85 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));')      // (JETS, round 25: as on the skin, the last dot of a round pipe turned away is lit as the one beside it: a white dotted line down its outline)
       .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);' + `
