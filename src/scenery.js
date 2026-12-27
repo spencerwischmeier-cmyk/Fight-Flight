@@ -23,7 +23,7 @@ import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, T
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
-import { Viaduct, VIADUCT, rise as overLine } from './viaduct.js';
+import { Viaduct, VIADUCT, viaductLamps, rise as overLine } from './viaduct.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -1323,6 +1323,7 @@ export function install() {
   for (const t of villages) lampList.push(...villageLamps(t, (x, z) => heightAt(islands, x, z)));
   const haven = islands.find(s => s.name === HARBOUR.island) ?? null; if (haven) lampList.push(...harbourLamps());      // (the hidden harbour under Cleftmoor: harbour.js)
   if (frost) lampList.push(...northLamps());
+  if (islands.some(s => s.name === VIADUCT.island)) lampList.push(...viaductLamps());
   lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {

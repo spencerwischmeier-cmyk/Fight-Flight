@@ -2,7 +2,7 @@
 import { buildIslands, heightAt } from '../src/island-shape.js';
 import { wear } from '../src/land-worn.js';
 import { builder } from '../src/base.js';
-import { VIADUCT as V, TOP, rise, buildViaduct } from '../src/viaduct.js';
+import { VIADUCT as V, TOP, rise, buildViaduct, viaductLamps } from '../src/viaduct.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 const islands = buildIslands(); islands.forEach(s => wear(s)); const land = (x, z) => heightAt(islands, x, z);
 const b = builder(), own = buildViaduct(b, land), tri = b.idx.length / 3, far = b.coarse / 3;
@@ -16,4 +16,5 @@ for (let v = -190; v <= 190; v += 5) { const u = Math.sqrt(593.5 ** 2 - v * v) -
 for (let v = -200; v <= 200; v += 20) for (let u = -260; u <= 280; u += 5) { const a = rise(V.x + u, V.z + v), q = rise(V.x + u + 5, V.z + v); steepest = Math.max(steepest, Math.abs(q - a) / 5); }
 check(least > 8, `at his lowest he passes ${least.toFixed(1)} m over the parapet`); check(steepest < 0.25, `and is lifted there on a slope of ${steepest.toFixed(2)}`);
 check(rise(V.x + 300, V.z) === 0 && rise(V.x, V.z + 420) === 0, 'and nowhere else');
+check(viaductLamps().every(l => l.length === 9 && l.every(Number.isFinite) && l[1] > TOP + 1.9 && l[1] < TOP + 3.5 && land(l[0], l[2]) < TOP), 'its red lamps stand on its piers');
 process.exit(fails ? 1 : 0);

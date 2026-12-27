@@ -70,6 +70,9 @@ export function buildViaduct(b, ground) {
   fine.unshift(...b.idx.splice(paths)); b.coarse = b.idx.length; b.idx.push(...fine); T.pad(); return T.own;
 }
 
+// Red lamps on its three broad piers for whoever flies here in the dark, in base.js's form: they flash one after the other along it.
+export const viaductLamps = () => [3, 9, 15].map((k, i) => { const p = spot((k - BAYS / 2) * 2 * HALF / BAYS); return [VIADUCT.x + p.u, TOP + 2.5, VIADUCT.z + p.v, 1, 0.08, 0.035, 3.0, 2.8, i * 0.12]; });
+
 export class Viaduct {
   constructor(isl, ground, material, shade) {
     this.t = VIADUCT; this.isl = isl; this.ground = ground; this.small = true; this.shade = shade;

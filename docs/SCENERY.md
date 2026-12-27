@@ -637,7 +637,7 @@ Laid out in metres from (57000, 45600), u east, v south: **the numbers of `src/m
 `src/viaduct.js`: a stone viaduct of nineteen arches (47 m over the sea, an arc of 588 m radius, 400 m long) across the mouth of the cove north-east of the airfield (39230, 28570), and the bed of a dead railway along the hillside from both its ends. One mesh in the towns' material with a village's manners: 3,730 triangles, 3,310 from 2.2 km on (without rails and paths), drawn within 10.5 km.
 
 - It is not solid, but nobody flies through it: `rise(x, z)` is taken into `flight.ground` (only there: `scenery.heightAt` knows nothing of it), so that he is lifted on a slope of 0.18 and passes 13 m over the parapet at his lowest. `tools/viaducttest.node.mjs` holds that, the triangles, and that the ends meet the hillside.
-- Walls are the glow of -30 (the quay wall's courses in `TOWN_WEAR`), the piers throw `shadowOf`; the deck itself throws none.
+- Walls are the glow of -30 (the quay wall's courses in `TOWN_WEAR`), the piers throw `shadowOf`; the deck a length to each bay. Three red lamps on its broad piers (`viaductLamps`).
 
 ## Fields, hedges, walls and the woods' shadows (round 21)
 
