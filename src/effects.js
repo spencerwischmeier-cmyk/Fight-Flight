@@ -273,9 +273,10 @@ export class Ribbons {
           t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
+          // (round 23: more of it from the side the sun stands on and less from nowhere: at dusk a trail is orange along one edge and the grey of the sky along the other. It was one salmon from edge to edge)
           // lit as the round thing it stands for, bulge by bulge; and with the sun behind it the thin edges shine
           vec2 lean = (t.rg - 0.50196) * 2.0; float back = max(-vAge.z, 0.0);
-          float sun = max(t.b + lean.x * vAge.w + lean.y * vAge.y + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
+          float sun = max(t.b * 0.74 + 1.55 * (lean.x * vAge.w + lean.y * vAge.y) + 0.36 * (vAge.z > 0.0 ? vAge.z : vAge.z * (1.0 - 0.8 * min(vMisc.w, 1.0))) * t.a, 0.0) + back * back * 1.2 * mix(1.0 - t.a * 0.95, 0.45, smoothstep(0.06, 0.32, px)) + 0.09 * min(vMisc.w, 1.0);          // (white smoke hands the light round inside itself: its dark side is never dark)
           vec3 col = vMisc.w * (0.8 + 0.2 * smoothstep(0.1, 0.6, vMisc.w)) * mix(vec3(1.0, 0.91, 0.78), vec3(1.0), smoothstep(0.15, 0.5, vMisc.w)) * (uSmokeSun * sun * 1.3 + uSmokeSky * (t.b * 1.35 + 0.05) * 1.15 + vFire * (0.1 + t.b + 0.3 * lean.y * lean.y));
           gl_FragColor = vec4(mix(uHaze, col, vLeft), a * vSeen * (1.0 - cloudInFront(vDist)));
         }`,
