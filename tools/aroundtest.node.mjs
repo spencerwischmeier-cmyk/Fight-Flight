@@ -21,10 +21,10 @@ for (let i = 0; i < n; i++) {
   const [x, y, z, tall] = plan.spots.slice(i * 4, i * 4 + 4), g = ground(x, z), [u, v] = uv(x, z); kinds[plan.looks[i * 3] % 30]++; if (Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560) && tall > 5) over++;
   if (plan.looks[i * 3] % 30 < 7.5) off = Math.max(off, Math.abs(g - y - 0.35 - 0.03 * tall)); if (Math.abs(u) < 640 && Math.abs(v + 42) < 142) onField++; if (g < 3) wet++;
 }
-check(n > 4000 && n <= 12300, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]}, old firs ${kinds[4]}, bent trees ${kinds[5]}, reeds ${kinds[6]}, brambles ${kinds[7]}, patches of wood ${kinds[8] + kinds[10] + kinds[18] + kinds[20]})`);
+check(n > 4000 && n <= 12800, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]}, old firs ${kinds[4]}, bent trees ${kinds[5]}, reeds ${kinds[6]}, brambles ${kinds[7]}, patches of wood ${kinds[8] + kinds[10] + kinds[18] + kinds[20]})`);
 check(over === 0, `no tree in the way of whoever comes in to land (${over})`);
 check(off < 0.01 && onField === 0 && wet === 0, `each stands on the ground (off by ${off.toFixed(2)} m), none on the airfield (${onField}) or in the water (${wet})`);
-const tris = n * 2 + b.idx.length / 3; check(tris <= 33300, `${tris} triangles, ${n * 2} of them trees`);
+const tris = n * 2 + b.idx.length / 3; check(tris <= 34300, `${tris} triangles, ${n * 2} of them trees`);
 check(b.pos.length / 3 < 65536, `the walls and stones have ${b.pos.length / 3} corners`);
 let stone = 0; for (let i = 0; i < b.pos.length; i += 3) { const [u, v] = uv(b.pos[i], b.pos[i + 2]); if (Math.abs(u) < 640 && Math.abs(v + 42) < 142) stone++; }
 check(stone === 0 && b.pos.every(Number.isFinite), 'none of them on the airfield');

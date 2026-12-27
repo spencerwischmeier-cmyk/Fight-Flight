@@ -16,7 +16,7 @@ import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
-const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 12300 }, F1 = v => v.toFixed(1);
+const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 12800 }, F1 = v => v.toFixed(1);
 // the ditch outside the fence on the side of the sea (`gap`: where the path crosses it), and the path from there down to the beach
 export const DITCH = { v: 157, wave: 2.5, gap: -330 }, PATH = { u: -330, v0: 146, v1: 402 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -219,8 +219,8 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s), N = grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0);
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)
-      const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), hill9 = step01(470, 640, away), keep = (0.90 - 0.55 * far) * wood;
-      if (hill9 > 0.3 && wood > 0.4 && (i + (j >> 1)) % 3 === 0 && j % 2 === 0 && r < 0.25 + wood && !lane(u, v)) { patch9(u, v, (0.76 + 0.24 * step01(0.4, 0.9, wood)) * (0.96 + 0.30 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
+      const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), hill9 = step01(470, 640, away), keep = (0.90 - 0.55 * far) * wood * (1 - 0.22 * hill9);
+      if (hill9 > 0.3 && wood > 0.4 && (i + (j >> 1)) % 2 === 0 && j % 2 === 0 && r < 0.25 + wood && !lane(u, v)) { patch9(u, v, (0.76 + 0.24 * step01(0.4, 0.9, wood)) * (0.96 + 0.30 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
       if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind + (hill9 > 0.3 && wood > 0.4 ? 30 : 0), 0.42); continue; }      // (+30: one of a wood up the hill, drawn as a tree from near by only)
       if (steep > 0.24) { if (steep < 0.38 && y > 40 && r < 0.30 * step01(0.42, 0.58, grain(p.x / 420, p.z / 420, 1)) * (1 - 0.6 * far)) put(u, v, 1.6 + 3.2 * r2 * r2 + 0.9 * rnd(), r2 < 0.75 ? 3 : 7, 0.16); continue; }      // (gorse and thorn hold on where it is too steep for a tree: seen through the film's long lens the bare hillside was a smear)
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
