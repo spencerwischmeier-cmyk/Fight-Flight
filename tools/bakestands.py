@@ -30,11 +30,11 @@ def small(q, w, h):
 def clump(leaf, seed, size=192):
     """(the colour times how much is there, how much is there), row 0 at the TOP, `size` points a side: 27 m of wood across, its foot at the bottom"""
     rnd = np.random.default_rng(seed); W = int((WIDE + 9.0) * PX); top = 15.5; H = int((DEEP * S20 + top * C20) * PX); out = np.zeros((H, W, 4), np.float32); spots = []
-    n = 40 if leaf else 54; gap = 3.5 if leaf else 2.8
+    n = 52 if leaf else 68; gap = 3.5 if leaf else 2.8
     for _ in range(9000):          # where they stand: an oval with a torn rim, none too close to another
         if len(spots) >= n: break
         x, z = rnd.uniform(-1, 1), rnd.uniform(-1, 1); a = np.arctan2(z, x)
-        if np.hypot(x, z) > 0.86 + 0.13 * np.sin(3 * a + seed) + 0.10 * np.sin(5 * a + 2 * seed): continue
+        if (abs(x) ** 3 + abs(z) ** 3) ** (1 / 3) > 0.93 + 0.08 * np.sin(3 * a + seed) + 0.08 * np.sin(5 * a + 2 * seed): continue          # (an oval left the corners bare, and a wood made of them was islands)
         x *= WIDE / 2; z *= DEEP / 2
         if all((x - p) ** 2 + (z - q) ** 2 * 1.2 > gap * gap for p, q in spots): spots.append((x, z))
     spots.sort(key=lambda s: -s[1]); kinds = [('tree-oak', 0.92, 9.0, 13.5), ('tree-birch', 0.62, 9.0, 14.5), ('tree-fir', 0.50, 10.0, 15.5), ('tree-pine', 0.66, 9.0, 13.5)]; dead = {int(rnd.integers(len(spots) // 5, len(spots) // 2))}
@@ -46,7 +46,7 @@ def clump(leaf, seed, size=192):
             src, asp = tree(name); src = bitten(src, rnd) if k == 0 else src; w, h = int(high * broad * rnd.uniform(0.92, 1.22) * PX), int(high * C20 * PX); q = src[:, ::-1] if rnd.uniform() < 0.5 else src; q = small(q, w, h); q[..., :3] /= np.maximum(q[..., 3:], 1e-3)
             tint = np.array([[0.96, 1.02, 0.80], [1.20, 1.14, 0.86], [0.86, 0.98, 0.88], [0.90, 0.94, 0.86]][k]) * rnd.uniform(0.80, 1.22) * (1 + rnd.uniform(-0.09, 0.09, 3) * [1, 0.3, 1])
             up = np.linspace(1, 0, h)[:, None]; across = np.linspace(-1, 1, w)[None]; crown = 0.62 if k in (0, 1) else 0.5
-            shade = 0.34 + 0.81 * np.clip((up - 0.08) / 0.70, 0, 1) ** 0.9; shade = shade * (1.0 - 0.38 * across ** 2 * (up < crown + 0.2)) * (1.0 + 0.30 * np.clip((up - 0.70) / 0.3, 0, 1)); q[..., :3] *= tint * shade[..., None]          # (its foot in the dark, its head in the light, its sides turning away)
+            shade = 0.44 + 0.71 * np.clip((up - 0.08) / 0.70, 0, 1) ** 0.9; shade = shade * (1.0 - 0.38 * across ** 2 * (up < crown + 0.2)) * (1.0 + 0.30 * np.clip((up - 0.70) / 0.3, 0, 1)); q[..., :3] *= tint * shade[..., None]          # (its foot in the dark, its head in the light, its sides turning away)
         h, w = q.shape[:2]; cx = int(W / 2 + x * PX); foot = H - 1 - int((z + DEEP / 2) * S20 * PX); x0 = cx - w // 2; y0 = foot - h + 1
         # (the dark between it and those behind it: round its whole shape, most below)
         soft = Image.fromarray(np.uint8(np.clip(q[..., 3], 0, 1) * 255)); pad = int(1.5 * PX); big = Image.new('L', (w + 2 * pad, h + 2 * pad), 0); big.paste(soft, (pad, int(pad * 1.25))); big = np.asarray(big.resize((big.width // 6, big.height // 6)).filter(ImageFilter.GaussianBlur(pad / 12)).resize(big.size, Image.BILINEAR)).astype(np.float32) / 255

@@ -211,7 +211,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const onRoad = p => lengths.some(([x, z, dx, dz]) => { const k = Math.min(1, Math.max(0, ((p.x - x) * dx + (p.z - z) * dz) / (dx * dx + dz * dz))); return (p.x - x - dx * k) ** 2 + (p.z - z - dz * k) ** 2 < 100; });
   const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3 || onRoad(p)) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); tilts.push(0, 0); shade(u, v, k); };
   // (round 26: up the hill, where one sees a wood and not its trees, patches of it, thirty trees each, as in trees.js: a tree every ten metres and a bare floor between them was an orchard. `full`: how big a patch; +10: the upper of its two pictures)
-  const patch9 = (u, v, full, top) => { const p = L.at(u, v), y = heightAt(p.x, p.z), g = 12; if (y < 9 || onRoad(p)) return; spots.push(p.x, y - 0.03 * 18 * full - 0.35, p.z, (15 + 6 * rnd()) * full); looks.push((rnd() < 0.5 ? 8 : 10) + (top ? 10 : 0), rnd() * 255, clamp(200 * full, 1, 255)); tilts.push((heightAt(p.x + g, p.z) - heightAt(p.x - g, p.z)) / (2 * g), (heightAt(p.x, p.z + g) - heightAt(p.x, p.z - g)) / (2 * g)); for (const [a, b] of [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]]) shade(u + a, v + b, 0.5); };
+  const patch9 = (u, v, full, top) => { const p = L.at(u, v), y = heightAt(p.x, p.z), g = 12; if (y < 9 || onRoad(p)) return; spots.push(p.x, y - 2.1, p.z, (15 + 6 * rnd()) * full); looks.push((rnd() < 0.5 ? 8 : 10) + (top ? 10 : 0), rnd() * 255, clamp(200 * full, 1, 255)); tilts.push((heightAt(p.x + g, p.z) - heightAt(p.x - g, p.z)) / (2 * g), (heightAt(p.x, p.z + g) - heightAt(p.x, p.z - g)) / (2 * g)); for (const [a, b] of [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]]) shade(u + a, v + b, 0.5); };
   for (let from = 0; from < rows; from += 5) jobs.push(() => {
     for (let j = from; j < Math.min(rows, from + 5); j++) for (let i = 0; i < cols; i++) {
       const u = T.u0 + (i + 0.5 + (rnd() - 0.5) * 0.95) * T.step, v = T.v0 + (j + 0.5 + (rnd() - 0.5) * 0.95) * T.step, o = at(u, v), y = H[o], r = rnd(), r2 = rnd();
@@ -220,7 +220,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const wood = step01(0.505, 0.545, N + (r2 - 0.5) * 0.03) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330));
       // (thinner far up the hill, where a wood is only the look of a wood)
       const away = Math.hypot(u, v * 1.15), far = step01(520, 1250, away), hill9 = step01(470, 640, away), keep = (0.90 - 0.55 * far) * wood;
-      if (hill9 > 0.3 && wood > 0.4 && (i + (j >> 1)) % 3 === 0 && j % 2 === 0 && r < 0.25 + wood && !lane(u, v)) { patch9(u, v, (0.62 + 0.38 * step01(0.4, 0.9, wood)) * (0.88 + 0.36 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
+      if (hill9 > 0.3 && wood > 0.4 && (i + (j >> 1)) % 3 === 0 && j % 2 === 0 && r < 0.25 + wood && !lane(u, v)) { patch9(u, v, (0.76 + 0.24 * step01(0.4, 0.9, wood)) * (0.96 + 0.30 * rnd()), r2 > 0.42 + 0.3 * step01(0.42, 0.58, grain(p.x / 870, p.z / 870, 0))); continue; }
       if (r < keep && !lane(u, v)) { const rim = step01(0.50, 0.56, N); const kind = r2 < 0.42 ? 0 : r2 < 0.62 ? 4 : r2 < 0.84 + 0.1 * rim ? 1 : r2 < 0.985 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 8 + 6 * rnd() : 10 + 9 * rnd()) * (0.62 + 0.38 * rim) * (1 + 0.25 * far), kind + (hill9 > 0.3 && wood > 0.4 ? 30 : 0), 0.42); continue; }      // (+30: one of a wood up the hill, drawn as a tree from near by only)
       if (steep > 0.24) { if (steep < 0.38 && y > 40 && r < 0.30 * step01(0.42, 0.58, grain(p.x / 420, p.z / 420, 1)) * (1 - 0.6 * far)) put(u, v, 1.6 + 3.2 * r2 * r2 + 0.9 * rnd(), r2 < 0.75 ? 3 : 7, 0.16); continue; }      // (gorse and thorn hold on where it is too steep for a tree: seen through the film's long lens the bare hillside was a smear)
       const patch = grain(p.x / 420, p.z / 420, 1), scrub = step01(0.44, 0.60, patch) * (1 - wood) * step01(5, 12, y) * (1 - 0.85 * step01(650, 1250, away));
@@ -482,8 +482,8 @@ void main() {
   float sway = position.y * position.y * tall * (reed > 0.5 ? 0.06 : 0.011) * (sin(uTime * 1.3 + foot.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));      // (the wind goes through a wood in waves)
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   if (grove > 0.5) {      // (a patch of wood leans away from the eye over the ground it stands on: trees.js, grove)
-    vec2 on1 = normalize(in1.xz + 1e-5) * 0.8 * wide * (position.y - 0.5); float to1 = dot(aTilt, on1); if (position.y > 0.5 && to1 < 0.0) { float down1 = min(1.0, -1.6 * to1 / tall); on1 *= 1.0 - 0.8 * down1; to1 *= 1.0 - down1; }
-    float near9 = smoothstep(120.0, 190.0, dist + 45.0 * own); wp = foot + near9 * (right * (position.x * wide + sway) + vec3(on1.x, to1 + position.y * tall + clamp(dot(aTilt, right.xz), -0.9, 0.9) * position.x * wide, on1.y));
+    vec2 on1 = normalize(in1.xz + 1e-5) * 0.8 * wide * (position.y - 0.5); float lat1 = clamp(dot(aTilt, right.xz), -0.9, 0.9); wide /= 1.0 + 1.9 * max(abs(lat1) - 0.25, 0.0); float to1 = dot(aTilt, on1); if (position.y > 0.5 && to1 < 0.0) { float down1 = min(1.0, -1.6 * to1 / tall); on1 *= 1.0 - 0.8 * down1; to1 *= 1.0 - down1; }
+    float near9 = smoothstep(120.0, 190.0, dist + 45.0 * own); wp = foot + near9 * (right * (position.x * wide + sway) + vec3(on1.x, to1 + position.y * tall + lat1 * position.x * wide, on1.y));
   }
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (grove > 0.5 ? 0.485 : bush > 0.5 ? 0.49 : 0.985) + 0.004 + 0.5 * top);
@@ -526,7 +526,7 @@ void main() {
   float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
   float open = (0.40 + 0.90 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
   if (vPic.x < 0.1) open *= mix(0.55, 1.0, smoothstep(0.0, 0.16, vSide.y));      // (in under its skirts it is dark)
-  else if (vPic.x > 0.8 && vPic.x < 0.9 || vPic.x > 1.0) { float in8 = mix(0.80, 1.0, smoothstep(0.0, 0.22, vSide.y + 0.08 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
+  else if (vPic.x > 0.8 && vPic.x < 0.9 || vPic.x > 1.0) { float in8 = mix(0.90, 1.0, smoothstep(0.0, 0.22, vSide.y + 0.08 * sin(vSide.x * 11.0 + vSide.z * 60.0))); open *= in8; sun *= in8; }      // (and between the trunks of a wood's edge: lit down to a ruled foot, a stand was a clipped hedge set on the grass)
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
