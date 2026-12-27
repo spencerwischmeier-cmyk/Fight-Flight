@@ -9,7 +9,7 @@ A flight begins with a **call** in the first step (it used to begin with ten emp
 | --- | --- | --- | --- |
 | `pair` | two of ours crossing the nose 1.7 km ahead, one of them smoking, two fighters on their tails (three from wave 4, four from wave 9), who leave the player alone until he shoots or locks | the fighters are gone; half the pay for each friend alive. They fly with him through the next wave, then go home | both are shot down |
 | `raider` | a bomber, 3.5 km ahead (two from wave 4), with a fighter or two from wave 2 on; to the airfield when that is 8 to 17 km off (its mark says AIRFIELD), else away. Just off the runway he meets it 8 km out, coming in | it is down, or both are | one gets there: about a minute |
-| `courier` | one jet running home on the deck from just inside a missile's reach, 1.5 times as tough, with flares; it takes the burner to stay with it | it is down | it is 9 km away |
+| `courier` | one jet running home on the deck, 4.3 km ahead, 1.5 times as tough, with flares. So low it cannot be locked from further than 2.5 km (`k.close`; the display says GET CLOSER): it takes the burner | it is down | it is 9 km away |
 | `duel` | an ace with a name circling 4 km ahead, who holds his fire until the player flies at him (2.4 km, nose on) or hits him | he is down | never: turn away for five seconds, or leave him for 45, and he goes. The next duel is his again, and he is better |
 | `ships` | the small convoy, on open water; 95 s. Past a ship within 260 m, under 75 m up: 60 more, once | a cargo ship is sunk | the time is up |
 

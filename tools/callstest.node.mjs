@@ -26,7 +26,7 @@ for (const kind of Object.keys(CALLS)) {
     for (const e of K.foes) if (!e.ship && e.pos.y < ground(e.pos.x, e.pos.z) + 20) sum.low++;
     sum.secs += go(F, 150, 'fight', () => K.busy); sum.n++;
     const end = news(F, 'call').at(-1); if (end[2] === 'done') sum.done++; sum.pot += K.pot; sum.hurt += c.player.damage; sum.lost += c.player.losses;
-    if (tune) console.log('  ', kind, k, end.join(' '), c.toasts.slice(-3).join(' | '));
+    if (tune) console.log('  ', kind, k, F.now.toFixed(0) + ' s', end.join(' '), c.toasts.slice(-3).join(' | '));
   }
   check(`${kind}: there at once in front of him`, sum.off < 40 && sum.near / sum.n < (kind === 'ships' ? 8500 : 4800) && !sum.bad && !sum.low, `${(sum.near / sum.n / 1000).toFixed(1)} km, ${sum.off} degrees off the nose at most`);
   check(`${kind}: a poor pilot answers most of them, and in good time`, sum.done >= runs * 0.6 && sum.secs / sum.n < 100 && sum.lost <= 1, `${sum.done} of ${sum.n}, ${(sum.secs / sum.n).toFixed(0)} s, bonus ${(sum.pot / sum.n).toFixed(0)}, damage ${(sum.hurt / sum.n).toFixed(0)}, shot down ${sum.lost}`);
@@ -41,6 +41,8 @@ for (const kind of Object.keys(CALLS)) {
 // left alone
 { const out = {}; for (const kind of ['raider', 'courier', 'duel', 'ships', 'pair']) { const F = flight(7), K = F.calls; if (kind === 'ships') F.combat.wave = 2; K.n = 1; K.asked = F.combat.wave; K.start(kind, K._ahead()); out[kind] = [go(F, 160, 'cruise', () => K.busy).toFixed(0), news(F, 'call').at(-1)[2], K.pot, F.combat.alive]; }
   check('nobody takes them: they end by themselves and pay nothing', ['raider', 'courier', 'ships'].every(k => out[k][1] === 'lost' && out[k][2] === 0) && (out.duel[1] === 'gone' || out.duel[1] === 'met') && +out.raider[0] < 90, JSON.stringify(out)); }
+{ const F = flight(7), K = F.calls, c = F.combat; K.n = 1; K.start('pair', K._ahead()); go(F, 2, 'cruise'); for (const f of K.prey) c._hitFriend(f, 999); go(F, 0.1, 'cruise'); const lost = news(F, 'call').at(-1)[2], left = c.alive; go(F, 90, 'fight', () => c.alive > 0);
+  check('both friends lost: said, nothing paid, and the wave comes when those who did it are down', lost === 'lost' && !K.pot && left >= 2 && c.alive === 0 && c.toasts.includes('Sky clear'), c.toasts.slice(-1)[0]); }
 { const F = flight(9), K = F.calls, c = F.combat; K.n = 1; K.start('duel', K._ahead()); const e = K.foes[0]; let shots = 0; go(F, 12, 'cruise', () => { shots += c.missiles.filter(m => m.alive && !m.mine).length; }); const still = !shots && news(F, 'call').every(x => x[2] !== 'met');
   go(F, 14, G => { pilot(G, 'cruise'); G.inp.x = 1; }, () => K.busy); const left = !K.busy; go(F, 40, 'cruise', () => !!K.going);
   check('the duel is his to refuse: no shot is fired, he goes, and nothing is paid or lost', still && left && !e.alive && !K.pot && !news(F, 'kill').length && !news(F, 'driven').length, `${news(F, 'call').map(x => x[2]).join(' ')}`); }

@@ -28,7 +28,8 @@ export function jamStep(C, dt) {
   if (!!was !== !!near) C.emit('jam', near);
 }
 // Is this jet hidden from a lock at this distance? (a lock already held stretches a little further before it goes)
-export const hiddenByJam = (C, e, dist, held) => !!e.jammed && dist > C.jamSee * (held ? 1.25 : 1);
+// (and one whose kind says `close`, a courier down on the deck among the waves, from no further than that: calls.js)
+export const hiddenByJam = (C, e, dist, held) => (!!e.jammed && dist > C.jamSee * (held ? 1.25 : 1)) || (e.k.close > 0 && dist > e.k.close * (held ? 1.4 : 1));
 
 // Where it flies: beyond its escorts, seen from the player. With none left it runs, not so far that it is a chore to
 // catch: past nine kilometres it only circles. Writes the goal and returns the speed it wants.

@@ -137,8 +137,8 @@ export class Calls {
       const [x, z] = at(4300, 900), [hx, hz] = flat(a.x - cx * 0.35, a.z - cz * 0.35);
       const [e] = sendAt(C, 1, 'fighter', x, over(x, z, Math.min(y - 200, 900)), z, hx, hz, 99);
       if (e) {
-        // (from just inside a missile's reach, and quicker than the jet flies by itself: it takes the burner)
-        e.k = { ...e.k, tag: 'COURIER', armour: 150, spoof: 0.5, flareAt: 1900, away: 9000 }; e.hp = e.maxHp = Math.round(150 * C.level.armour); goHome(e, hx, hz); e.made = true; e.speed = 330; e.vel.copy(e.fwd).multiplyScalar(330);
+        // (four kilometres off, quicker than the jet flies by itself, and too low among the waves to be locked from further than two and a half: it takes the burner)
+        e.k = { ...e.k, tag: 'COURIER', armour: 150, spoof: 0.5, flareAt: 1900, away: 9000, close: 2500 }; e.hp = e.maxHp = Math.round(150 * C.level.armour); goHome(e, hx, hz); e.made = true; e.speed = 330; e.vel.copy(e.fwd).multiplyScalar(330);
         this.foes = [e];
       }
     } else if (kind === 'duel') {
@@ -162,7 +162,11 @@ export class Calls {
     const C = this.C, P = C.player, k = this.kind, e = this.foes[0]; this.t += dt;
     if (k === 'pair') {
       this.hunt.update(dt); for (const f of this.prey) if (f.alive && this.t < 60) { f.cooldown = Math.max(f.cooldown, 2); f.gunT = Math.max(f.gunT, 0.5); }          // (they have their hands full: it is his to do)
-      if (!up(this.foes)) this._saved(); return; }
+      if (!up(this.foes)) this._saved();
+      else if (this.prey.length && !up(this.prey)) this._done(false, 'Both of them are down');          // (and those who did it are left to him)
+      else if (this.t > 90 && this.hunt.list.length) { this.hunt.list.length = 0; for (const e of this.foes) if (e.alive) { e.prey = null; e.preyT = 4; } }          // (they have had enough of them: now it is he they want)
+      return;
+    }
     if (k === 'ships') {
       for (let i = 0; i < this.foes.length; i++) if (!this.foes[i].alive) return this._done(true, 'Cargo ship sunk');
       if (this.shown) { const g = this.foes[0].pos; this.shown[0].x = g.x; this.shown[0].z = g.z; if (C.target?.ship || this.foes[0].dist < 3500) this._marks(null); }

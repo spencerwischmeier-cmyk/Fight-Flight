@@ -309,6 +309,8 @@ export function install() {
       // (on the left of the box, clear of the gun ring's own word; one drone in a swarm is named, not all of them)
       // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
       if (mine && combat.targetLand && !under) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
+      // (a courier among the waves: locked only from near: calls.js)
+      if (mine && combat.targetJammed && e.k.close > 0 && !combat.jammer && !under) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; label(g, 'GET CLOSER', e.sx, e.sy + 34); g.font = SMALL; }
       // (and a far-off site is not named until it is chosen; nor one a mission marks `plain`: the range's far targets)
       if (!under && e.k.tag && !e.k.jam && (mine || (!(hud.tight > 0.5) && e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
       if (!under && e.maxHp > 150 && e.hp < e.maxHp) {
