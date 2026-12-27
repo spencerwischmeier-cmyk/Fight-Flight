@@ -302,7 +302,7 @@ export const GROUND_MAIN = /* glsl */`
         // and who comes back along the runway itself goes round in a loop at its end
         for (int i = 0; i < 2; i++) { float k9 = float(i), R9 = 9.2 - 2.1 * k9; vec2 q9 = vec2(ax - 441.0 - 9.0 * k9, b.y + 0.8 - 1.7 * k9); float d9 = (q9.x > 0.0 ? length(q9) : abs(q9.y) + 0.4 * sin(q9.x * 0.11)) - R9;
           bend += (0.85 - 0.25 * k9) * (q9.x > 0.0 ? 1.0 : q9.y < 0.0 ? exp(q9.x / 38.0) : exp(q9.x / 9.0)) * band(abs(d9), 1.95, 0.15 + 0.07 * grain, ww) * (0.40 + 0.60 * smoothstep(0.36, 0.58, blades * 0.4 + patchy * 0.6)); }
-        pave *= 1.0 - 0.66 * min(bend, 1.1) * (0.70 + 0.5 * grain);
+        pave *= 1.0 - 0.58 * min(bend, 1.1) * (0.45 + 0.6 * grain + 0.4 * smoothstep(0.3, 0.7, patchy));
       }
       if (uFine > 0.5 && W < 0.5) {      // (drops and small spills, thickest along the middle and where they wait)
         vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.22 + 0.36 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), 0.55 * apron * (1.0 - fore));
