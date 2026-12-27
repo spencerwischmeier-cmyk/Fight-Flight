@@ -13,7 +13,7 @@ export const PIPE_METAL = /* glsl */`
   { float pu = vMapUv.x, pv = vMapUv.y, own = vPipe.z, lum = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)); vec3 c;
     if ((vPipe.x > 0.0) == gl_FrontFacing) {      // inside: baked ceramic on the plates, streaked brown, dark where two meet
       float streak = 0.70 + 0.30 * sin(pu * 61.0 + own * 6.0) * sin(pu * 23.0 + 1.3);
-      c = mix(diffuseColor.rgb * 0.8, vec3(0.40, 0.365, 0.31) * streak, 0.75 * smoothstep(0.66, 0.74, pv)) * (0.75 + 0.4 * own);
+      c = mix(diffuseColor.rgb * 0.8, vec3(0.64, 0.585, 0.50) * streak, 0.80 * smoothstep(0.66, 0.74, pv)) * (0.75 + 0.4 * own);
       metalnessFactor = 0.0; roughnessFactor = 0.85;
     } else {
       float t = pv / 0.447, collar = 1.0 - smoothstep(0.96, 1.01, t), pa = pu * 1.1429 + uMetal.z, cell = floor(pa), h = fract(sin(cell * 12.99 + uMetal.z * 7.0) * 437.58), h2 = fract(h * 17.31), bake = t + 0.55 * (h - 0.5);
@@ -24,13 +24,13 @@ export const PIPE_METAL = /* glsl */`
       p = mix(p, vec3(0.095, 0.130, 0.172), smoothstep(0.86, 1.10, bake) * 0.65);
       vec2 px = max(vec2(fwidth(pa), fwidth(t)), 1e-4); float ja = abs(fract(pa + 0.5) - 0.5), jt = min(abs(t - 0.52 - 0.10 * h2), abs(t - 0.98));
       float seam = max(clamp((0.011 - ja) / px.x + 0.5, 0.0, 1.0) * min(1.0, 0.022 / px.x), clamp((0.009 - jt) / px.y + 0.5, 0.0, 1.0) * min(1.0, 0.018 / px.y));
-      p *= (0.76 + 0.42 * h2) * (0.55 + 0.45 * clamp(lum * 3.4, 0.0, 1.5)) * (1.0 - 0.6 * seam) * (1.0 - 0.30 * smoothstep(0.80, 1.0, t)) * (0.38 + 0.62 * smoothstep(0.14, 0.42, abs(vPipe.x)));      // (where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring)
+      p *= (0.86 + 0.42 * h2) * (0.55 + 0.45 * clamp(lum * 3.4, 0.0, 1.5)) * (1.0 - 0.6 * seam) * (1.0 - 0.30 * smoothstep(0.80, 1.0, t)) * (0.38 + 0.62 * smoothstep(0.14, 0.42, abs(vPipe.x)));      // (where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring)
       // the petals: darker steel, each its own shade, dark in the gap between two and under the hinges
       float edge = abs(fract(pu * 2.0) - 0.5) * 2.0;
       float way = clamp((pv - 0.447) / 0.553, 0.0, 1.0) + 0.30 * (own - 0.5);
       vec3 q = mix(vec3(lum), diffuseColor.rgb, 0.45) * mix(mix(vec3(0.84, 0.83, 0.81), vec3(0.98, 0.80, 0.56), smoothstep(0.05, 0.45, way) * (0.35 + 0.65 * uMetal.x)), vec3(0.62, 0.68, 0.80), smoothstep(0.45, 0.85, way));
-      q *= (0.50 + 0.50 * own) * (1.0 - 0.80 * smoothstep(0.80, 0.97, edge)) * (0.55 + 0.45 * smoothstep(1.0, 1.25, t));
-      c = mix(q, p, collar) * (1.0 - 0.38 * uMetal.y);
+      q *= (0.68 + 0.52 * own) * (1.0 - 0.80 * smoothstep(0.80, 0.97, edge)) * (0.55 + 0.45 * smoothstep(1.0, 1.25, t));
+      c = mix(q, p, collar) * (1.0 - 0.32 * uMetal.y);
       metalnessFactor *= mix(0.72 * smoothstep(0.008, 0.07, lum), 0.30, collar); roughnessFactor = mix(clamp(0.70 - 1.1 * lum + 0.14 * own, 0.38, 0.78), 0.55 + 0.2 * h, collar);
     }
     diffuseColor.rgb = c; }
