@@ -15,6 +15,7 @@ import { LAND, EASE, flare, Approach, marksFor } from './approach.js';
 import { SHIP, DeckApproach, deckWay, launch, trapLook, holdWire, berth, CAT } from './deck.js';
 import { coverStep } from './wingman.js';
 import { AMBER } from './glare.js';
+import { tailRoom } from './aircraft/index.js';
 
 const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -127,7 +128,7 @@ export function makeLanding(o) {
     if (!W) { L.withdraw('none'); return false; }
     try {
       const st = stance(jet.model.anchors.gear);
-      if (!st) return false;
+      if (!st) return false; st.tail = tailRoom(jet.model);
       done = f?.onDone ?? null; why = f?.why ?? 'free';
       L.offered = null; if (ui.land) ui.land.hidden = true;
       size = jet.model.size?.span > 1 ? jet.model.size : size; wheels = jet.model.anchors.gear;

@@ -146,7 +146,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     // the air brake: a plate under the belly, opening downward about its front edge
     const brake = K.airbrake({ x0: -0.3, x1: 0.3, z0: -0.5, z1: 0.6, skinY: bottomY, up: -1, uv: uvBottom });
-    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
+    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG, down: 22 * DEG };      // (`down`: with the wheels down it stops short of the runway)
     if (!K.GRADE.plain) dark.push(brake.well);
     // a bullet fairing where the two tail surfaces meet, and a gun fairing under the nose on the right
     skin.push(K.pod({ x: 0, y: APEX_Y - 0.02, rx: 0.075, ry: 0.085, n: 8, uvTop, uvBottom, stations: [[4.3, 0.04], [4.6, 1], [5.6, 1], [5.95, 0.5], [6.05, 0.04]] }));

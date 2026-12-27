@@ -204,7 +204,7 @@ export function* steps({ far = false } = {}) {
     eye: new THREE.Vector3(0, HEAD[1] - 0.02, EYE_Z), head: new THREE.Vector3(...HEAD),
     flames: [[ENGINE_X, ENGINE_Y, EXIT - 0.12], [-ENGINE_X, ENGINE_Y, EXIT - 0.12]], flameWide: 0.62 / 0.66,
     wingtipR: [TIP_X + 0.06, ty, TE(TIP_X) + 0.5], wingtipL: [-TIP_X - 0.06, ty, TE(TIP_X) + 0.5],
-    lights: { right: [TIP_X + 0.2, ty, LE(TIP_X) - 0.3], left: [-TIP_X - 0.2, ty, LE(TIP_X) - 0.3], tail: [0, 0.4, 9.05], beacon: [0, topY(1.2, 0) + 0.06, 1.8] },
+    lights: { right: [TIP_X + 0.2, ty, LE(TIP_X) - 0.3], left: [-TIP_X - 0.2, ty, LE(TIP_X) - 0.3], tail: [0, 0.02, 9.52], beacon: [0, topY(1.8, 0) + 0.04, 1.8] },
     gun: [-0.36, bottomY(-7.2, -0.36) - 0.03, -7.25],
     rails: [[4.75, wingY(4.75) - 0.42, 1.45], [-4.75, wingY(4.75) - 0.42, 1.45], [2.6, wingY(2.6) - 0.48, 0.15], [-2.6, wingY(2.6) - 0.48, 0.15]],
   };

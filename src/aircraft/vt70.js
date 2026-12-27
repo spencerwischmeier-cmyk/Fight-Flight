@@ -198,7 +198,7 @@ function* steps({ far = false } = {}) {
     // each flame follows the pair of paddles round its pipe (steerFlame in index.js)
     steer: far ? [] : [['paddleUpR', 'paddleDownR'], ['paddleUpL', 'paddleDownL']],
     wingtipR: { on: 'tipR', at: [TIP_X, TIP_Y, tipZ] }, wingtipL: { on: 'tipL', at: [-TIP_X, TIP_Y, tipZ] },
-    lights: { right: [JOINT + 0.06, WING_Y, LE(JOINT) - 0.1], left: [-JOINT - 0.06, WING_Y, LE(JOINT) - 0.1], tail: [0, 0.05, 9.58], beacon: [0, BODY.topY(0.4, 0) + 0.05, 0.4] },
+    lights: { right: [JOINT + 0.06, WING_Y, LE(JOINT) - 0.1], left: [-JOINT - 0.06, WING_Y, LE(JOINT) - 0.1], tail: [0, 0.02, 9.37], beacon: [0, BODY.topY(0.4, 0) + 0.05, 0.4] },
     gun: [0.86, 0.02, -5.6], rails: [...inBay([0.34, -0.42, -1.0]), ...inBay([0.28, -0.26, 2.95])],
   };
   const WING = [[1.95, LE(1.95)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.3, TE(3.3)], [1.95, TE(1.95)]];

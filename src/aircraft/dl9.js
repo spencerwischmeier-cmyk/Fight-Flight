@@ -144,7 +144,7 @@ export function* steps({ far = false } = {}) {
   if (!far) {
     // the air brake: a plate under the belly, opening downward about its front edge
     const brake = K.airbrake({ x0: -0.32, x1: 0.32, z0: 0.6, z1: 1.9, skinY: bottomY, up: -1, uv: uvBottom });
-    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG };
+    out.brake = brake.moving; hinges.brake = brake.hinge; drives.brake = { brake: 55 * DEG, max: 60 * DEG, down: 27 * DEG };      // (`down`: with the wheels down it stops short of the runway)
     if (!K.GRADE.plain) dark.push(brake.well);
     // the braking parachute's box on the end of the spine, over the pipe
     if (!K.GRADE.plain) skin.push(...housing({ z0: 4.6, z1: 7.3, wide: 0.15, high: 0.16, skinY: topY, floor: 0.535, uv: uvTop }));

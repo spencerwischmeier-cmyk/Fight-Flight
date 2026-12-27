@@ -359,7 +359,7 @@ A piece listed in `hinges` is a mover: it is mounted at `origin` and turned abou
 | `roll` | -1 to 1 | stick to the right is +1 |
 | `yaw` | -1 to 1 | nose to the right is +1 |
 | `sweep` | 0 to 1 | 0 slow (wings spread), 1 fast (wings swept back) |
-| `brake` | 0 to 1 | air brake out |
+| `brake` | 0 to 1 | air brake out (a drive's `down: 22 * DEG`: the most it opens with the wheels down, for a plate under the belly; `tools/geartest.node.mjs` asks 20 cm of air under it) |
 | `flap` | 0 to 1 | slow flight: flaps and slats out |
 | `thrust` | 0 to 1 | afterburner (nozzle petals, if they are movers) |
 | `gear` | 0 to 1 | undercarriage: 0 up with its doors shut, 1 down (round 6) |
