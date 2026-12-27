@@ -29,7 +29,7 @@ export const SMALLLIGHT = {
   // from; and Drover's own: the way he runs in (into the wind), his armour, how long he sits there
   rescue: {
     spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
-    run: [-0.82, -0.57], armour: { easy: 620, normal: 540, hard: 540 }, load: 34, clear: 6500,
+    run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 540 }, load: 34, clear: 6500,
   },
   calls: { win: 'a22Win' },
   phases: [
@@ -178,18 +178,18 @@ export class SmallLight {
   // He is off the water, and Evensong talks some of them out of it: of those still after him no more than two stay. (Whoever has kept them down never notices; a slow
   // pilot had eight round him by then and lost him on Hard three times in five.)
   _calledOff() {
-    let n = 0; const d = this.drover?.pos; if (!d) return;
+    let n = 0; const d = this.drover?.pos; if (!d || !this.helped) return;
     for (const h of this.hunters.list) if (h.e.alive && ++n > 2) goHome(h.e, h.e.pos.x - d.x || 1, h.e.pos.z - d.z);
     if (n > 2) this.tell.toast(n > 3 ? 'Some of them turn for home' : 'One of them turns for home', 'good');
   }
   // Drover is hit, and says so: twice while he is on his floats, once when he is off them
   shot() {
-    const f = this.drover; if (f?.alive && f.hp < f.maxHp / 3) f.hp += 14;          // (what is left of him takes half as much from each hit: he is nursed home, not finished off by the first stray one)
+    const f = this.drover; if (this.helped && f?.alive && f.hp < f.maxHp / 3) f.hp += 14;          // (what is left of him takes half as much from each hit: he is nursed home, not finished off by the first stray one)
     if (this.stage === 'sat' && this.sat > this.R.load - 5) return;          // (they are about to go: that is the better thing to hear)
     const up = this.stage === 'up' || this.stage === 'gone', key = up ? 'd22Behind' : 'd22Fire', n = this.told ??= { d22Behind: 0, d22Fire: 0 };
     if (n[key] < (up ? 1 : 2) && this.tell.say(key, 4, 0.3, 4, 25)) n[key]++;
   }
-  driven() {} kill() {}
+  driven() {} kill(e, how) { if (how !== 'friend' && this.phase >= 1) this.helped = true; }          // (he has covered him: what makes it easier is for whoever tries)
   owns() { return false; }
   has(f) { return !!f && f === this.drover; }
   rows() {
