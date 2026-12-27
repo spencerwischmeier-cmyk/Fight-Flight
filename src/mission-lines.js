@@ -4,7 +4,8 @@
 // words); one without is shown as words on screen until it has been recorded. Recordings are made from the words
 // here, so write a line the way it should be spoken: short, clear, nothing but the words.
 //   who: 'awacs' is Sundial, the radar controller; 'enemy' is an enemy pilot; 'drover' is the captain of the lead
-//   transport in Mission 8 (his name and his radio's sound are in src/audio.js).
+//   transport in Mission 8 (his name and his radio's sound are in src/audio.js); 'evensong' is the enemy's own
+//   controller, from Mission 11 on.
 // The missions also use lines that were recorded before these (mWin, mLose, mLeak, mHalf, eAce ...): their words
 // are in src/sounds.js and their keys are listed in RECORDED below.
 
@@ -177,6 +178,124 @@ export const LINES = {
   m14Home: { who: 'awacs', text: 'The Morrow is turning into the wind for you. Bring it home.' },
   m14Win: { who: 'awacs', text: 'The Morrow has you in sight. They have left the deck lights on, and the kettle.' },
 
+  // ---- the second act (written in round 20: waiting for a recording). Evensong is a new voice: the enemy's own controller, an old woman's: tired, dry and kind.
+  // (their keys count from 21, so that each mission's lines are a pack of their own and not one with an extra's: packOf in src/sound-store.js)
+  // ---- Mission 11, Long Swell (src/mission-swell.js)
+  a21Brief1: { who: 'awacs', text: 'We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.' },
+  a21Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.' },
+  a21Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },
+  a21Go: { who: 'awacs', text: 'You are off the deck. Their first flight is half way here already. The tenders are sixteen kilometres behind it.' },
+  w21Stay: { who: 'wing', text: 'Two and Three will stay over the ship. Go where you will do the most harm.' },
+  v21All: { who: 'evensong', text: 'All flights, this is Evensong. The carrier is the only thing out there that matters. Please do not die for anything else.' },
+  a21More: { who: 'awacs', text: 'Another flight is up from the tenders. Same road, same ship.' },
+  a21Hit: { who: 'awacs', text: 'The Morrow is hit. She says it is only paint. She would say that.' },
+  a21Hit2: { who: 'awacs', text: 'She is hit again, Ember One. She has stopped making jokes.' },
+  a21Last: { who: 'awacs', text: 'The Morrow cannot take another one. Whatever you are doing, do it faster.' },
+  a21All: { who: 'awacs', text: 'That is the last of the tenders. Nothing more is coming up off that water.' },
+  v21Home: { who: 'evensong', text: 'All three decks are gone. Anybody who can still hear me, turn for home. I will find you one.' },
+  a21Three: { who: 'awacs', text: 'They are going, Ember One. They are really going. All but three. Ember Two, behind you!' },
+  w21Hit: { who: 'wing', text: 'That was the wing. That was most of the wing. Ember Two is getting out.' },
+  a21Chute: { who: 'awacs', text: 'I have a parachute, going down into the mist off Gull Rocks. Now I have lost it. Somebody write down the time.' },
+  a21Quiet: { who: 'awacs', text: 'Sky clear. Three is going low to look, until the fuel runs out.' },
+  a21Home: { who: 'awacs', text: 'Come back to the ship. You are no use to anybody in the water with empty tanks.' },
+  a21Win: { who: 'awacs', text: 'The Morrow is still afloat, and so are you. Drink something hot, Ember One. We are going back out.' },
+
+  // ---- Mission 12, Small Light (src/mission-light.js)
+  a22Brief1: { who: 'awacs', text: 'Ember Two is in the water off Gull Rocks, with a beacon, one small light, and no patience. The mist has come in on top.' },
+  d22Brief2: { who: 'drover', text: 'Drover One here. They have put floats on the old lady. Find me the light, and I will set her down beside it.' },
+  d22Brief3: { who: 'drover', text: 'I will sit there for a minute like a duck, Ember One. Keep everybody off me.' },
+  a22Go: { who: 'awacs', text: 'The beacon is faint. It comes faster as you turn toward it. You will see nothing at all until you are nearly on top of it.' },
+  a22Helis: { who: 'awacs', text: 'Two helicopters out of Kiln Head, Ember One, listening to the same beacon. Be there first.' },
+  w22Near: { who: 'wing', text: 'I can hear an engine. Please be one of ours.' },
+  w22Found: { who: 'wing', text: 'There! Left a bit. No, the other left. That is my flare, Ember One. That is me!' },
+  d22Fire: { who: 'drover', text: 'Somebody is shooting at my floats, Ember One. I only have the two.' },
+  d22In: { who: 'drover', text: 'I see your flare. Drover One is coming down. Nobody rock the water.' },
+  v22Name: { who: 'evensong', text: 'Ember One, I am Evensong. I do for them what Sundial does for you. I told my flights to leave that raft. Not all of them listen.' },
+  a22Voice: { who: 'awacs', text: 'I have listened to that voice for two years. It has never once talked back.' },
+  d22Down: { who: 'drover', text: 'We are on the water. Hatch is open. Give us a minute.' },
+  d22Boot: { who: 'drover', text: 'Somebody has hold of a boot.' },
+  d22Aboard: { who: 'drover', text: 'Got you! Soaked through, and complaining. Hold on to something, we are going.' },
+  d22Up: { who: 'drover', text: 'She is up. Oh, you lovely old thing. You lovely, heavy old thing.' },
+  e22Ace: { who: 'enemy', text: 'Evensong does not give me orders. Nobody has given me orders since the Nightwharf.' },
+  w22Tea: { who: 'wing', text: 'Ember Two, aboard and dry. I would like it noted that I never let go of the light.' },
+  v22Courier: { who: 'evensong', text: 'Sundial. A courier leaves tomorrow, into the storm, with orders I want nobody to carry out. I can only tell you when.' },
+  a22Think: { who: 'awacs', text: 'I heard that too, Ember One. Come home. I want to think about it.' },
+  a22Win: { who: 'awacs', text: 'Everybody is back. I have counted twice. Good night, Ember One.' },
+
+  // ---- Mission 13, Following Sea (src/mission-follow.js). 'courier' is another new voice: a pilot of nineteen, alone in the weather.
+  a23Brief1: { who: 'awacs', text: "A courier leaves Kiln Head tonight with the Commodore's orders, and a storm to hide in. We want to know where it goes." },
+  v23Brief2: { who: 'evensong', text: 'It flies alone, and it looks round. Keep well back. If it sees you it will turn for home, and I will have lied for nothing.' },
+  a23Brief3: { who: 'awacs', text: 'So do not crowd it, do not lose it, and whatever you do, Ember One, do not shoot it.' },
+  a23Go: { who: 'awacs', text: 'There it is, low on the water, going north. One small white light. Get in behind it, gently.' },
+  a23Rules: { who: 'awacs', text: 'When its wings rock, it is looking round. Be in the cloud, or down on the water, or somewhere else.' },
+  v23Boy: { who: 'evensong', text: 'The pilot is nineteen. There is only one thing he is good at, and you are watching it.' },
+  a23Door: { who: 'awacs', text: 'It is going round Harrow. Right past our own front door. In this weather, nobody would have looked.' },
+  a23Two: { who: 'awacs', text: 'Two fighters are joining up with it. Stay well back, touch nothing, and let them get bored.' },
+  c23Behind: { who: 'courier', text: 'Evensong, this is Courier. Is there somebody behind me?' },
+  v23Nobody: { who: 'evensong', text: 'There is nobody behind you. Keep your eyes on the water.' },
+  a23Lied: { who: 'awacs', text: 'Evensong. You just lied to one of your own.' },
+  v23After: { who: 'evensong', text: 'I just looked after one of my own.' },
+  c23What: { who: 'courier', text: 'What was that? There was something there. There was!' },
+  a23Again: { who: 'awacs', text: 'It saw you again. Any more of that and it will turn for home.' },
+  a23Losing: { who: 'awacs', text: 'You are losing it. Catch up, Ember One, and then fall back again.' },
+  a23There: { who: 'awacs', text: 'Lights. Ships at anchor, under that cliff, where every chart I have shows water and nothing else. I am drawing on the chart now.' },
+  a23Polite: { who: 'awacs', text: 'They have seen you. All right, Ember One. You may stop being polite.' },
+  a23Home: { who: 'awacs', text: 'Come home. The courier is down, and safe, and telling everybody what a quiet flight it was.' },
+  a23Win: { who: 'awacs', text: 'So that is where they live. Get some sleep, Ember One. We go tomorrow, with the lights out.' },
+
+  // ---- Mission 14, Lights Out (src/mission-raid.js). 'commodore' is one more new voice: old, quiet, used to being obeyed.
+  a24Brief1: { who: 'awacs', text: 'That harbour again, Ember One, at night and from the sea. There are two new hulls on the slip. They must never float.' },
+  v24Brief2: { who: 'evensong', text: 'There are six lamps, and gunners who can only hit what a lamp is on. The power house on the beach feeds four of them.' },
+  a24Brief3: { who: 'awacs', text: 'Then Drover comes in for a passenger. Go in slow and dark. Your burner is a lamp too, Ember One.' },
+  a24Go: { who: 'awacs', text: 'No lights, no burner, no talking. That last one is for me.' },
+  v24Mind: { who: 'evensong', text: 'That is my harbour you are in, Ember One. Mind the cliff.' },
+  a24Lit: { who: 'awacs', text: 'They have a light on you! Turn out of it!' },
+  a24Dark: { who: 'awacs', text: 'There goes the power house. Four lamps out. Now the hulls, on the slip.' },
+  a24Hulls: { who: 'awacs', text: 'Both hulls are burning. Whatever they were going to be, they are not.' },
+  v24Found: { who: 'evensong', text: 'They have worked out who has been talking to you. I am on the mole, with a suitcase. And a cat.' },
+  d24Fire: { who: 'drover', text: 'They are shooting at us, Ember One. The cat has noticed.' },
+  d24In: { who: 'drover', text: 'Nobody said anything about a cat. Drover One, coming down.' },
+  d24Down: { who: 'drover', text: 'On the water. I see one very small suitcase, and one very cross cat.' },
+  d24Aboard: { who: 'drover', text: 'Both aboard. The cat has my seat. We are going.' },
+  a24Hello: { who: 'awacs', text: 'Drover is up. Evensong, this is Sundial. Hello.' },
+  v24Hello: { who: 'evensong', text: 'Hello, Sundial. I always thought you would sound older.' },
+  c24Lost: { who: 'commodore', text: 'Evensong. You were the only one who ever answered me at night.' },
+  a24Out: { who: 'awacs', text: 'You are clear of it, both of you. Now you may use the burner.' },
+  a24Home: { who: 'awacs', text: 'The Morrow has put one light on for you. Only one. Do not be greedy.' },
+  a24Win: { who: 'awacs', text: 'There is a cat in my operations room, Ember One. It is sitting on the chart. I am leaving it there.' },
+
+  // ---- Mission 15, Evensong (src/mission-last.js). The rivals who come are those he has beaten, in their own voices.
+  a25Brief1: { who: 'awacs', text: 'This is all of it, Ember One. The Commodore has put up everything that still flies, and it is coming to Harrow.' },
+  v25Brief2: { who: 'evensong', text: 'I know every one of those pilots by name. Give me a little time on the radio, and some of them will go home.' },
+  a25Brief3: { who: 'awacs', text: 'So stop the bombers first. After that, nobody has to shoot at anybody who is leaving. Good luck.' },
+  a25Go: { who: 'awacs', text: 'Four bombers, coming in off the sea. Everything else can wait.' },
+  w25Two: { who: 'wing', text: 'Ember Two, on your wing. They lent me a dry one.' },
+  v25Speak: { who: 'evensong', text: 'This is Evensong, for the last time. I said I would find you a home. It is wherever you came from. Go there.' },
+  a25Look: { who: 'awacs', text: 'Look at your screen. Some of them are turning. Leave those alone, Ember One, and more will.' },
+  v25Thanks: { who: 'evensong', text: 'Thank you, Tern Four. Thank you, Tern Five. Mind the wind on the way in.' },
+  a25Scared: { who: 'awacs', text: 'They saw that. Nobody is turning now. Leave the ones who leave.' },
+  v25Last: { who: 'evensong', text: 'That is the last of mine. What is left up there is his own guard, and they never did listen to me.' },
+  r25Seven: { who: 'oldseven', text: 'That is a good aircraft you have there. I should know. On your left, Ember One.' },
+  r25Magpie: { who: 'magpie', text: 'It seems my number is on your side of the sky today. Move over.' },
+  r25Wren: { who: 'wren', text: 'I could hear the noise from Cleftmoor. Is there room for one more?' },
+  r25Toll: { who: 'tollgate', text: 'The strait is closed today. I came to see who was making all that noise over it.' },
+  a25All: { who: 'awacs', text: 'Every aircraft on the field is up there with you, Ember One. The cook asked for one too.' },
+  c25In: { who: 'commodore', text: 'Ember One. You took my ship, my harbour, and the only voice I ever listened to. Come up here.' },
+  a25Alone: { who: 'awacs', text: 'He wants you alone. Everybody else, stand back. That is an order.' },
+  c25Half: { who: 'commodore', text: 'I had a harbour that could fly. Do you know what that was like, of a morning?' },
+  v25Come: { who: 'evensong', text: 'It is over, old friend. Turn for home. I will find you one.' },
+  c25Go: { who: 'commodore', text: 'Then read me the heading, Evensong. Slowly.' },
+  a25His: { who: 'awacs', text: 'He is turning away. It is your shot, Ember One, if you want it.' },
+  v25Gone: { who: 'evensong', text: 'He has gone off the edge of the screen. Thank you. I mean that.' },
+  a25Shot: { who: 'awacs', text: 'He is down. That is the end of it, then.' },
+  a25Empty: { who: 'awacs', text: 'Evensong says my screen is empty. I have told her that it is our screen. Come home, everybody.' },
+  w25Home: { who: 'wing', text: 'Nobody is going to believe a word of this. Again.' },
+  a25Win: { who: 'awacs', text: 'Harrow has all of you in sight. The kettle is on, and there is a cat on the runway. Mind the cat.' },
+
+  // ---- the end of the second act: the closing screen's own words (CLOSING2)
+  a25End1: { who: 'awacs', text: 'Ember One, Sundial. I have turned my screen off. I have not done that in two years.' },
+  v25End2: { who: 'evensong', text: 'It was a pleasure to be on the other side of you, Ember One. It is a greater one not to be.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },
@@ -196,6 +315,7 @@ export const LINES = {
 export const RECORDED = ['mWin', 'mLose', 'mTime', 'mMinute', 'mLastLife', 'mHalf', 'mFlawless', 'mHeavy', 'mDrones', 'mLeak', 'eAce', 'eAceDown', 'mShips', 'mAces', 'mLand', 'mSiteDown', 'eAceBreak', 'wJoin'];
 // Sundial's words on the closing screen, in order.
 export const CLOSING = ['mEnd1', 'mEnd3'];
+export const CLOSING2 = ['a25End1', 'v25End2'];          // and at the end of the second act, Evensong's too
 
 // The lines still waiting for a recording, given the keys that have one: [key, who, words] each.
 export function wanted(have = []) {

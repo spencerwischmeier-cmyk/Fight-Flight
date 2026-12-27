@@ -11,12 +11,13 @@ import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
 import { EXTRAS } from '../src/mission-needle.js';
+import { ACT_TWO } from '../src/mission-act2.js';
 import { keepOut, publish } from '../src/gorge.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { score, rank, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
 import { publishNorth } from '../src/north.js';
-import { seaPilots } from './missionpilots.mjs';
+import { seaPilots, act2Pilots } from './missionpilots.mjs';
 import { Scrape, between } from '../src/scrape.js';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
@@ -38,7 +39,7 @@ const world = { noise: null, cloudAt: () => 0, cloudBetween: deck, reset: false 
 const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 combat.onEvent = (name, a, b, c) => emit(name, a, b, c);
 combat.setEnabled(false); 
-const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...EXTRAS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
 const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], ended = [], skies = [];
 Object.assign(game, {
   scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, changeSky(name, s) { turned = { name, at: combat.now + s * 0.6 }; return true; }, prepareSky() {}, heightAt: G },
@@ -52,7 +53,7 @@ Object.assign(game, {
 combat.toast = t => toasts.push(t);
 install();
 combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; { const cleft = isles.find(s => s.name === 'Cleftmoor'); if (cleft) { flight.walls = f => keepOut(f, cleft, G); game.scenery.gorge = publish(cleft, G, []); } }
-game.scenery.north = publishNorth(); game.carrier = { on: false, pos: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); }, remove() { this.on = false; } };
+game.scenery.north = publishNorth(); game.carrier = { on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); this.vel.set(-Math.sin(o.heading) * o.speed, 0, -Math.cos(o.heading) * o.speed); }, remove() { this.on = false; } };
 if (!only || only.includes('hard-frost')) for (const s of isles) while (s.grow) s.grow(50);
 on('mission:end', r => ended.push(r));
 
@@ -213,14 +214,15 @@ function pilot() {
   flares();
 }
 
+const act2 = act2Pilots({ game, combat, flight, inp, toward, fire, flares, skill: () => skill });
 const sea = seaPilots({ game, combat, flight, inp, toward, fire, flares, skill: () => skill });
 const rock = new Scrape();       // (the gorge's walls cost what they cost in the game: main.js, scraping())
 function fly(m, dice) {
   seed(dice); over = out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
-  turned = null; sea.reset();
+  turned = null; sea.reset(); act2.reset();
   world.cloudBetween = m.sky === 'storm' ? deck : m.cruiser ? (a, b) => (turned?.name === 'storm' && combat.now >= turned.at ? deck(a, b) : 0) : () => 0;
   game.missions.start(m.id);
-  const c = combat, f = flight, run = game.missions.run, fn = m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
+  const c = combat, f = flight, run = game.missions.run, fn = m.act === 2 ? act2.of(m) : m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {
@@ -233,6 +235,7 @@ function fly(m, dice) {
       if (what === 'crash') c._hurt(100, 'crash'); else if (what && rock.cost > 0) c._hurt(rock.cost * c.level.hit * c.up.hit, 'rock');
     } else f.rocky = false;
     if (f.shift.lengthSq() > 0) c.shift(f.shift), game.carrier.pos.add(f.shift);
+    if (m.act && game.carrier.on) game.carrier.pos.addScaledVector(game.carrier.vel, dt);
     c.update(dt, inp, now); now += dt;
     emit('tick', dt, inp, now);
   }
@@ -241,7 +244,7 @@ function fly(m, dice) {
   if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, seen ${r.seen}, wrecked ${r.wrecked}, damage ${JSON.stringify(why)}`);
   return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true, false, r.level) : null };
 }
-if (process.env.FAIR) { await (await import('./fairwatch.mjs')).audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill: k => { skill = SKILLS[k]; }, stick: () => skill.stick, fresh: () => { shotAt = -99; off = 0; away = false; aim = null; met.clear(); }, list: [...MISSIONS, ...EXTRAS, ...DUELS], tag: process.env.TAG ?? 'all', seed }); process.exit(0); }          // (the fairness audit: tools/fairwatch.mjs)
+if (process.env.FAIR) { await (await import('./fairwatch.mjs')).audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill: k => { skill = SKILLS[k]; }, stick: () => skill.stick, fresh: () => { shotAt = -99; off = 0; away = false; aim = null; met.clear(); }, list: [...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS], tag: process.env.TAG ?? 'all', seed }); process.exit(0); }          // (the fairness audit: tools/fairwatch.mjs)
 if (/^daily/.test(only?.[0] ?? '')) {
   // the daily sortie: so many days from 25 December 2026, each skill once a day
   const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), first = +(only[0].split(':')[2] ?? 0), got = {};       // (daily:1:3 is one day, the fourth)
@@ -263,7 +266,7 @@ if (/^daily/.test(only?.[0] ?? '')) {
 const table = {};
 for (const level of levels) {
   combat.setLevel(level);
-  for (const m of [...MISSIONS, ...EXTRAS, ...DUELS]) {
+  for (const m of [...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS]) {
     if (only ? !only.includes(m.id) && !(m.rival && only.includes('rivals')) : m.rival) continue;
     let row = `${level.padEnd(6)} ${m.name.padEnd(14)}`;
     for (const k in SKILLS) {

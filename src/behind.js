@@ -8,8 +8,9 @@
 const FROM = {
   parked: () => import('./base-yard-jets.js'),          // the parked aircraft's shapes, 72 KB and more of numbers (all else about them: base-yard-small.js)
   great: () => import('./great-foes.js'),               // the cruiser, the submarine, the yard in the gorge, the station in the snow, the icebreakers: 80 KB
+  act2: () => import('./mission-show.js'),              // what two missions of the second act draw: asked for by their briefings
 };
-const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js' };
+const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js', act2: 'mission-show.js' };
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 

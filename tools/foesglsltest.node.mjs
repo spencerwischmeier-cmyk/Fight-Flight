@@ -41,6 +41,7 @@ const u = value => ({ value }), far = { uCloudTex: u(null), uCloudDist: u(null),
 const flight = new Flight({ pitch: 0 }), C = new Combat({ jet: { far, paint: { map: null, orm: null }, scene: fight }, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: u(new THREE.Vector3(0, 1, 0)) } }, flight }); Object.assign(game, { flight, combat: C });
 const real = new THREE.WebGLRenderer({ canvas: canvas(), context: gl }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), args = []; real.debug.checkShaderErrors = false;
 scene.add(new THREE.DirectionalLight(), new THREE.HemisphereLight()); const around = new THREE.DataTexture(new Uint8Array(4 * 768 * 1024), 768, 1024); around.mapping = THREE.CubeUVReflectionMapping; scene.environment = around;
+{ const had = game.jet; game.jet = { scene: fight, far }; (await import('../src/mission-raft.js')).readyRaft(); (await import('../src/mission-lamps.js')).readyLamps(6); game.jet = had; }          // (the raft, its dye, and the harbour's lamps: the second act's)
 C.carrier.build(); const seen = new Set(), names = new Map([[C.carrier.mat, 'the ships'], [C.carrier.wake.material, 'the wake'], [C.station.near.material, 'the station']]), all = []; fight.traverse(o => { if (o.material && o.geometry) all.push(o); });
 for (const o of all) for (const mat of [o.material].flat()) {
   const how = `${mat.uuid}${!!o.isInstancedMesh}`; if (seen.has(how)) continue; seen.add(how);

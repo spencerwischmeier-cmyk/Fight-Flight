@@ -16,6 +16,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-needle.js` | Needle's Eye, the extra mission in the gorge; and `EXTRAS`: the missions that are not the campaign's, in the order of their story. |
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
+| `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-proving.js`, `mission-gates.js` | The proving flights (below). |
 
 ## The ten missions
@@ -164,6 +165,63 @@ guns hit at `guns: 0.5` to `0.6` of their strength (0.6 of that again on Easy; `
 - *A level easier*: the debrief of a lost mission offers "Fly it on Easy" (from Hard: "on Normal"): in the campaign's first four at once, elsewhere from the second loss running. Not in the daily sortie.
 - *Hints in the words of what he holds*: a tip may have `pad`, the notice for somebody with a controller (`game.controls.pad`).
 - Being seen by radar costs at most twice 800, however often.
+
+## Act two (round 20)
+
+Five missions after the Nightwharf, 11 to 15. **All five are built** (round 20: written and flown by the stand-ins in one night; 13 to 15 have had less polish than 11 and 12). They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
+(its report, its star, the hangar's counts and the extras' opening all go by it), so nobody who had finished it has it taken away. `game.missions.list` has both (`act: 2`, numbers going on from ten); Nightwharf's win opens the eleventh.
+
+**The story.** The Nightwharf is down and everybody has gone home, but nobody told their fleet. It comes out at dawn for the Morrow. Over it all speaks a new voice: *Evensong*, their controller, who does for them what Sundial does
+for us: tired, dry, kind, and with nowhere left to send anybody. Evensong's word through the whole act is "turn for home, I will find you one". Whoever will not turn follows *the Commodore*, who has no ship left worth the name and means to be found by nobody
+until it is finished. Sundial, who has listened to Evensong for two years, begins to answer. Ember Two is shot down in 11 and fetched in 12; 13 and 14 are flown on what Evensong tells us; in 15 both controllers talk the same sky quiet.
+Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the score says so ("Let go home").
+
+| | Name, place, sky | Kind | What is new in it |
+| --- | --- | --- | --- |
+| 11 | **Long Swell**, south of Gull Rocks, dawn | Sea battle | Two places to be at once: the Morrow under attack, the tenders that send the attack sixteen kilometres off. Where he flies is his to choose |
+| 12 | **Small Light**, Gull Rocks, mist, then dusk | Rescue | Finding by ear; then guarding somebody who cannot move |
+| 13 | **Following Sea**, Kiln Head to Cleftmoor, storm | Chase | Somebody who must be followed and not shot, nor know it |
+| 14 | **Lights Out**, the anchorage under Cleftmoor's east cliff, night | Night raid | Searchlights: what no beam is on cannot be fired at |
+| 15 | **Evensong**, the open sea, night into full morning | Last battle | Everything, and friends; most of it is won by people going home |
+
+### What runs them (`JOBS`)
+
+A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in `src/mission-act2.js` (its comment lists what missions.js calls). It says how its part is going in `facts` (`at`: the part it speaks of, or the rules would take the last one's "complete" for the next). A group with `job: true` is the class's to send in.
+`game.missions.job` is the one flying. Also new for any mission: `whys` (words for its own ways of losing), `hints` (the debrief's advice for each), `bar` (the word beside the bar on the readout; `job.sure` fills it in the first part), a list for `calls.leak` (said in turn, null: nothing), rows of its own on the debrief (`rows()`).
+`src/mission-hunters.js`: enemy flights that are after somebody else until the player takes them on, and `goHome(e, x, z)`, which sends an enemy home as a badly hurt one goes (the news `'driven'` when he has left).
+
+### Long Swell (`src/mission-swell.js`)
+
+- *The Morrow can be hit.* The fight has no ship of ours to shoot at, so `deck` is a friend that is in nobody's list: enemy jets get it as `e.prey`, their missiles come down on her deck, and each hit is a `leak`. `decoys` is the share of missiles that miss. Enemy jets keep to a `prey` only while there is a friend in the sky, which Ember Two and Three see to.
+- *Three tenders* (cargo ships with a name and tag of their own) send a flight every `every` seconds, one after another; with one gone it takes 1.3 times as long, with two 2.2. They have `all` flights in them, so holding out ends too. Ember Two and Three circle her and hold up what they can (`wings`: how often they may fire).
+- With the last tender gone everybody still up goes home; 250 points for each who gets there. Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
+### Small Light (`src/mission-light.js`)
+
+- *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. It is found within 1,100 m, ahead of him, with no more mist between than lets a lamp through (`cloudBetween` 2; the mist lies from 50 to 200 m: he sees it from right above or from under, late from inside). Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
+- *Drover* is a friend flown by `src/mission-drover.js` (`FlyingBoat`): `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 520 on Normal.
+- `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
+### Following Sea (`src/mission-follow.js`)
+
+- *The courier* is a friend flown along `WAY` (world metres and heights: from the sea off Kiln Head past Lantern Atoll, between the Tines, round the north of Harrow, down to the east cliff of Cleftmoor; 67 km, a little over four minutes). A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
+- *What it knows* (`m1`, the bar): it looks round for five seconds every `looks` seconds, wings rocking, `warn` seconds after the notice. Seen then costs by how near he is and how high (`high`: low on the water he is a third as easy to see); in cloud or behind land (`combat.hidden`), or over 3,600 m off, nothing. Nearer than 800 m it knows all the time; firing anything within 6 km adds 0.45. Full: it saw something (-700, `chances` of them).
+- *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
+- Points: the share of the time spent 800 to 2,200 m behind (30 a percent; half of that out to 3,200 m) and 1,500 for never having been noticed.
+### Lights Out (`src/mission-raid.js`)
+
+- *Under Cleftmoor's east cliff* there is an inlet between two cliffs (330 and 450 m) and a beach south of it: the hulls lie before the inlet, the power house (a `fuel` site with a name of its own) on the beach at metres (-2200, 1920) from the goal, two warships at anchor outside. Following Sea ends over the same place (`ANCHORAGE` there).
+- *The lamps* are `Searchlights` with longer reach and ears: each sweeps, leans toward where he can be heard (`loud`: speed, and the burner most of all), and stays with him once he has crossed it, as fast as it can turn (0.52 rad/s). Everything that shoots sleeps (`sleep`, `wake` of the low runs) until three seconds before the light last left him.
+  With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
+- *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
+- `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
+### Evensong (`src/mission-last.js`)
+
+- *The bombers* are the ordinary rules (`protect`, three through lose it). Then sixteen to twenty of theirs come in flights (`sends`), and every few seconds Evensong talks one round (`_turn`: the furthest from him, not the one he has a lock on; 7.5 s apart, 0.6 s less for each who has gone).
+  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. The part is over when nobody is left who has not gone, been sent, or fallen.
+- *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
+- *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
+- The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
+- `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
+- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
 ## The jammer and the gunship (round 11)
 
@@ -502,7 +560,9 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 
 ## Adding a mission
 
-Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. Say its
+Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. (One for the second act goes into `ACT_TWO` in
+`mission-act2.js`, with the class that runs it in `JOBS`, its medal in `SECOND` in `src/medals.js`, its plan at the end of `PLANS` in `src/briefing-plan.js`,
+and line keys that count from 21: a letter for who speaks, the number, a word: `a21Go`. The number is the pack its recordings are fetched in.) Say its
 `kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'`, `'low run'` or `'hunt'`: `KINDS`), and add its medal (`clear-<id>`) in
 `src/medals.js`: the briefing shows it beside the place, and
 the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the
@@ -639,6 +699,11 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Slow Freight | 13,635 3:24 AASS / 13,416 3:24 BAAA / 12,202 3:24 CCBB | 16,548 3:24 BASS / 12,600 3:24 BBBA / 11,440 3:24 CBBB | 20,450 3:24 AASS / 16,355 3:24 AAAA / 12,970 3:24 CB-- |
 | Low Tide | 4,712 2:02 AAAA / 4,867 1:40 SSSS / 1,056 1:40 CCCC | 5,890 2:02 SSSS / 5,590 2:03 AAAA / 0 2:08 CCCC | 7,288 2:08 SSSS / 6,928 2:10 AAA- / 0 2:21 CC-- |
 | Nightwharf (round 14, its parts a quarter lighter) | 9,782 to 10,000 3:51 AA / 9,272 to 10,115 5:36 BS / 8,694 to 8,912 7:45 BB | 12,200 4:22 ASSSA / 11,342 7:00 BAAAS / 8,322 10:09 BBBAB | 13,500 to 14,798 4:35 AA / 11,480 to 14,930 7:20 SA / 11,638 12:06 A- |
+| Long Swell (round 20, seven flights) | 8,573 2:30 SAAASSA / 9,173 3:12 SAASASS / 7,024 5:15 BSBCBAA | 13,170 2:55 SSSSSAS / 12,340 4:45 SSSSASS / 6,864 8:03 S-BBBCC | 14,768 3:06 / 11,203 6:07 / 8,225 10:21 (five, five and one of five won) |
+| Small Light (seven) | 9,813 4:43 SSSSSSS / 9,750 4:32 SASSSSS / 9,245 4:30 SSSABSS | 12,073 4:42 SSSSSSS / 11,692 4:32 SASSSSS / 8,777 4:30 B--BABC | 14,664 4:42 SSASSSS / 14,133 4:32 SASAS-A / 8,286 4:30 B--B--- |
+| Following Sea (five) | 7,949 5:33 SSSSS / 7,925 5:44 SASSS / 6,723 6:34 BAAAB | 9,920 5:48 SSSSS / 9,954 6:01 SSSSS / 8,216 7:22 BBABB | 9,915 5:48 BBBAB / 9,645 6:39 BBBBB / 9,188 7:58 ACCBB |
+| Lights Out (five) | 10,952 5:44 SSSSS / 10,920 6:27 SSSSS / 10,392 7:42 SASAS | 12,337 5:40 / 13,155 6:55 / 10,764 9:56 (all won) | 16,738 6:09 / 13,871 7:16 / 12,353 11:10 (all won) |
+| Evensong (five) | 10,597 3:43 AAAAA / 10,674 3:53 BAAAA / 9,480 4:22 BABAB | 11,000 4:07 / 9,926 4:43 / 10,316 5:25 (all won) | 18,563 4:41 / 13,058 5:22 / 9,895 6:09 (all won) |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
