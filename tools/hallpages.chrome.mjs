@@ -16,7 +16,7 @@ process.on('SIGTERM', stop); setTimeout(stop, MOST);
 try {
   const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 640), height: +(process.env.VH ?? 300), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); }); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 600)); } else if (/hall/i.test(m.text())) console.log(m.text().slice(0, 300)); });
-  if (+(process.env.VH ?? 300) > +(process.env.VW ?? 640)) { const c = await page.createCDPSession(); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } }); await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => setInterval(() => document.documentElement.classList.add('ios', 'standalone'), 200))); }      // (upright: his phone, the game installed)
+  const cdp = await page.createCDPSession(), upright = async (w, h) => { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: h > w ? { top: 59, bottom: 34 } : {} }); await page.evaluate(on => { for (const c of ['ios', 'standalone']) document.documentElement.classList.toggle(c, on); }, h > w).catch(() => {}); };      // (upright: his phone, the game installed)
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1`, { waitUntil: 'load' }); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: +(process.env.READY ?? 150) * 1000 }); console.log('ready', secs());
   await page.evaluate(async () => { await window.__game.hangar.works.fetchHall(); }); console.log('hall here', secs());
   let s = { jet: 'sf26', sky: 'dusk', orbit: 2.95, tilt: 0, frames: 10 };
@@ -35,13 +35,13 @@ try {
   for (const one of JSON.parse(list)) {
     s = { ...s, ui: 0, dark: 0, look: null, closer: 0, vw: undefined, vh: undefined, bank: 0, pitch: 0, own: 0, press: '', tab: '', show: '', sun: undefined, put: undefined, ...one };
     try {
-      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); } }
+      { const w = s.vw ?? +(process.env.VW ?? 640), h = s.vh ?? +(process.env.VH ?? 300); await upright(w, h); if (w !== seen[0] || h !== seen[1]) { seen = [w, h]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); } }
       if (s.fly) await fly(s); else await page.evaluate(async s => {
         const G = window.__game, H = G.hangar, P = G.progress; let q = document.getElementById('bare'); if (!q) { q = document.createElement('style'); q.id = 'bare'; document.head.append(q); } q.textContent = s.ui ? '' : '#pick,#hangar,#toast,#title,#hud{visibility:hidden!important}#pick *,#hangar *{visibility:hidden!important}';
         if (G.scenery.sky !== s.sky) { G.scenery.setSky?.(s.sky); }
         const own = P.record.owned.jets; if (s.dark) { const i = own.indexOf(s.jet); if (i >= 0) own.splice(i, 1); } else if (!own.includes(s.jet)) own.push(s.jet);
         if (!s.dark) P.select?.('jet', s.jet);
-        if (s.own) { if (!H.isOpen) H.open({ snap: true, tab: s.tab || 'jets' }); if (s.tab) document.querySelector(`[data-hg-tab="${s.tab}"]`)?.click(); if (s.show) { H.showJet(s.show); for (let n = 0; n < 900 && (H.waiting || G.jet.airframe !== s.show); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 4)); } G.jet.paintNow?.(); } if (s.orbit) G.rig.orbit = s.orbit; if (s.press) document.querySelector(s.press)?.click(); await new Promise(r => setTimeout(r, 500)); return; }      // (the hangar's own page, as it opens: put it first)
+        if (s.own) { if (!H.isOpen) H.open({ snap: true, tab: s.tab || 'jets' }); if (s.tab) document.querySelector(`[data-hg-tab="${s.tab}"]`)?.click(); if (s.show) { H.showJet(s.show); for (let n = 0; n < 900 && (H.waiting || G.jet.airframe !== s.show); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 4)); } G.jet.paintNow?.(); } if (s.orbit) G.rig.orbit = s.orbit; if (s.press) document.querySelector(s.press)?.click(); await new Promise(r => setTimeout(r, 900)); return; }      // (the hangar's own page, as it opens: put it first)
         if (window.__at === null || (H.isOpen && !document.getElementById('hangar').dataset.pick)) H.close({ snap: true });
         if (!H.isOpen) G.menus.pick({ name: 'Cold morning', say: 'Stonewake · Dawn', launch: 'Launch', go() {}, back() {} });
         H.showJet(s.jet); for (let n = 0; n < 900 && (H.waiting || G.jet.airframe !== s.jet); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 4)); } G.jet.paintNow?.();

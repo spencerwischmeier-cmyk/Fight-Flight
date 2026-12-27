@@ -1335,6 +1335,8 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 .go .ticks{position:absolute;right:14px;top:13px;height:4px;width:calc(var(--n)*var(--t,10px) - 3px);background:repeating-linear-gradient(90deg,rgba(246,236,218,.3) 0 calc(var(--t,10px) - 3px),transparent calc(var(--t,10px) - 3px) var(--t,10px))}
 .go .ticks::after{content:"";position:absolute;left:0;top:0;height:100%;width:calc(var(--d)*var(--t,10px));background:repeating-linear-gradient(90deg,var(--amber) 0 calc(var(--t,10px) - 3px),transparent calc(var(--t,10px) - 3px) var(--t,10px))}
 #go-first b{font-size:16.5px;letter-spacing:.06em}@media (max-width:760px) and (orientation:landscape){#go-first b{font-size:15px;letter-spacing:.03em}}#go-first span{text-transform:none}
+.go button .shot{position:absolute;z-index:-1;right:0;top:0;bottom:0;width:58%;background:62% 34%/cover no-repeat;opacity:.62;-webkit-mask:linear-gradient(90deg,transparent,#000 72%);mask:linear-gradient(90deg,transparent,#000 72%)}#hangar-open .shot{width:auto;aspect-ratio:8/5;-webkit-mask:linear-gradient(90deg,transparent,#000 60%);mask:linear-gradient(90deg,transparent,#000 60%)}.go button{isolation:isolate}
+.go button .shot::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(7,10,16,.5),rgba(7,10,16,.05))}
 .quiet{grid-area:side;align-self:end;justify-self:end;display:flex;gap:4px;pointer-events:auto}
 .quiet button{height:44px;padding:0 13px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(246,236,218,.86)}
 .quiet button:active{color:var(--amber)}
@@ -1723,17 +1725,21 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 #hangar .hg-strip button[data-new]::after{right:5px;top:5px;border-radius:2px;line-height:15px}
 @media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
 /* the hangar with the phone held upright: the name and the record at the top, the aircraft clear between them and the panel, nothing written over it, and the panel as high as what it holds */
-@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:auto;min-height:calc(400px + var(--gb));max-height:70%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
+@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(466px + var(--gb));max-height:72%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
   #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}
   #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
-  #hangar:not([data-closer="1"]) #hg-look{position:static;align-self:flex-end;margin:0 0 4px;min-width:0;padding:0 14px;font-size:11px;letter-spacing:.1em}
+  #hangar:not([data-closer="1"]) #hg-look{top:calc(var(--gt) - 11px);min-width:0;padding:0 0 0 14px;border:0;background:none;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+  #hangar:not([data-closer="1"]) #hg-look::before{content:"";display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;--c:var(--amber);background:linear-gradient(var(--c),var(--c)) 0 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 0 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 5px;background-repeat:no-repeat}
+  #hangar:has(#hg-career:not([hidden])) #hg-hint{display:none}.hg-career{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;width:min(76vw,310px)}
+  #hangar:not([data-closer="1"],[data-reveal="1"]) #hg-looks[hidden]{display:none}#hg-looks:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:6px;right:var(--gr)}
   #hangar .hg-strip{margin:-5px calc(-1*var(--gr)) -6px calc(-1*var(--gl));padding:5px var(--gr) 6px var(--gl);-webkit-mask:none;mask:none}#hangar .hg-strip button{width:136px;height:85px}#hangar .hg-strip span{font-size:13.5px;line-height:15px}#hangar .hg-strip b{font-size:11px;line-height:12px}
   #hangar .hg-kinds button{font-size:11px;gap:7px}#hangar #hg-tabs button{font-size:11px}
   #hangar .hg-detail{flex:none;gap:9px}#hangar .hg-detail .hg-name b{font-size:19px;letter-spacing:.01em}#hangar .hg-detail .hg-name .hg-era{height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:10px}
-  #hangar .hg-about{font-size:13px}#hangar .hg-win{padding:8px 11px 10px;gap:6px 10px}#hangar .hg-win b{font-size:14px}#hangar .hg-win span{font-size:12.5px}
+  #hangar .hg-about{font-size:13px}#hangar .hg-win:not([hidden])~.hg-about{display:none}#hangar .hg-win{padding:8px 11px 10px;gap:6px 10px}#hangar .hg-win b{font-size:14px}#hangar .hg-win span{font-size:12.5px}
   #hangar .hg-bars{gap:8px 20px}#hangar .hg-bars div{font-size:10px}#hangar .hg-bars span{flex-basis:50px}#hangar .hg-bars em{flex-basis:34px;font-size:11.5px}
-  #hangar .hg-traits{font-size:13px;line-height:1.3}#hangar .hg-traits i{display:inline-block;min-width:62px;font-size:10px}
+  #hangar .hg-traits{font-size:13px;line-height:1.3}#hangar .hg-traits{padding-left:66px;text-indent:-66px}#hangar .hg-traits i{display:inline-block;width:66px;margin:0;text-indent:0;font-size:10px}#hangar .hg-gift{padding:0;text-indent:0}
+  #hangar .hg-swatches button{height:56px}#hangar .hg-tiles button{height:58px}#hangar .hg-weapons b{font-size:18px}
   #hangar #hg-foot{margin-top:auto}#hangar .hg-two .wide,#hangar .wide{height:50px}
 }
 :is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
@@ -2047,20 +2053,20 @@ body.replay #after{display:none!important}
 /* ---- the phone held upright (round 25): the pages as they stand on a phone of 393 x 852 with 59 points of its own bar at the top.
    A photograph is a band across the page, as large as lets the whole aircraft in it stand clear between the name over it and the words under it, and goes out into the dark at both ends */
 @media (orientation:portrait){
-  :is(#free .pic,#go-card,#mission-list>.pic){--band:calc(var(--gt) - 34px)}
-  :is(#free .pic i,#go-card>i,#mission-list>.pic i){inset:var(--band) 0 auto;height:131vw;background-position:70% 50%;-webkit-mask:linear-gradient(rgba(0,0,0,.25),#000 17%,#000 64%,transparent);mask:linear-gradient(rgba(0,0,0,.25),#000 17%,#000 64%,transparent)}
-  #free .pic::after{background:linear-gradient(rgba(7,10,16,.44),rgba(7,10,16,0) 30%)}
+  :is(#free .pic,#go-card,#mission-list>.pic){--band:calc(var(--gt) - 46px)}#go-card{--band:12vh}
+  :is(#free .pic i,#go-card>i,#mission-list>.pic i){inset:var(--band) 0 auto;height:131vw;background-position:70% 50%;-webkit-mask:linear-gradient(transparent,#000 19%,#000 64%,transparent);mask:linear-gradient(transparent,#000 19%,#000 64%,transparent)}
+  #free .pic i{background-position-x:80%}#free .pic::after{background:linear-gradient(rgba(7,10,16,.44),rgba(7,10,16,0) 30%)}
   #free .words{grid-area:1/1/3/2;max-width:none}#free .words h2{margin-bottom:auto}#free .words .say{max-width:44ch}
   #mission-list>.pic{height:auto;bottom:0}#mission-list>.pic i{height:112vw;background-position-x:84%}#mission-list>.pic::after{background:linear-gradient(rgba(7,10,16,.4),rgba(7,10,16,0) 22%,rgba(7,10,16,.1) 30%,rgba(10,15,22,.8) 50%,#0a0f16 62%)}#ml-show{min-height:min(31vh,264px)}
   #go-card::after,#go-card.duel::after{background:linear-gradient(rgba(7,10,16,.2),rgba(7,10,16,0) 34%,rgba(7,10,16,.6))}
-  #mission-debrief.sheet{gap:9px}#mission-debrief .btns:not(:has(:is(#db-replay,#db-easier):not([hidden]))) .wide:not(.main){flex:1 1 27%;letter-spacing:.06em}
+  #mission-debrief.sheet{gap:7px}#mission-debrief .btns{gap:8px}#mission-debrief #db-tabs:not([hidden])~#db-table .sum{position:sticky;bottom:0;line-height:24px;background:#5b4020}#mission-debrief .btns:not(:has(:is(#db-replay,#db-easier):not([hidden]))) .wide:not(.main){flex:1 1 27%;letter-spacing:.06em}
   /* (over the table: the objectives take the room they need and the table has the rest; the intelligence, which is long, takes more while it is read) */
   body.holo #mission-brief:not([data-tab="intel"]){grid-template-rows:auto auto minmax(0,1fr) auto auto max(17.5vh,132px) auto!important}body.holo #mission{background:linear-gradient(rgba(5,8,12,.66),rgba(5,8,12,0) 20%,rgba(5,8,12,0) 52%,rgba(5,8,12,.86) 66%)}
   body.holo #mission:has(#mission-brief[data-tab="intel"]){background:linear-gradient(rgba(5,8,12,.66),rgba(5,8,12,.2) 20%,rgba(5,8,12,.2) 40%,rgba(5,8,12,.94) 54%)}
   body.holo #mission-brief .btns #br-next{flex:0 0 auto;padding:0 16px;white-space:nowrap}
   .pk-jet{width:128px;height:80px;padding:6px 9px}.pk-jet b{font-size:13.5px}.pk-jet span{font-size:11px}
 }
-@media (orientation:portrait) and (max-width:520px){#help .sheet{gap:8px;padding:12px 16px}.padmap svg{width:min(236px,64vw)}.phone svg{width:min(186px,50vw)!important}}
+@media (orientation:portrait) and (max-width:520px){#help .sheet{gap:8px;padding:12px 16px}.padmap svg{width:min(214px,58vw)}.phone svg{width:min(186px,50vw)!important}}
 </style>
 <!-- ==== end of zone: the way in ==== -->
 
