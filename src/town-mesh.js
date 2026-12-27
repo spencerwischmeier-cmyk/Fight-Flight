@@ -46,8 +46,8 @@ export class TownMesh {
   // `d` metres off, `seen` in the picture; most: thousandths of a second for what is still to be made
   see(d, seen, most, smooth) {
     // (behind the title, where there are 4 ms a frame for it, the town as it is from close to is made at once: made as one came near, its larger pieces were 5 to 11 ms of a frame of the flight each)
-    if ((d < NEAR_SOON || most > 1 && !this.tasks.length) && !this.asked && this.ready) { this.asked = true; this._mesh(false); }
-    if ((this.tasks.length || this.dark.length) && (d < 26000 || !this.ready)) { const t0 = performance.now(); while (this.step() && performance.now() - t0 < most); }
+    if ((d < NEAR_SOON || most && most !== 1 && !this.tasks.length) && !this.asked && this.ready) { this.asked = true; this._mesh(false); }
+    if (most && (this.tasks.length || this.dark.length) && (d < 26000 || !this.ready)) { const t0 = performance.now(); while (this.step() && performance.now() - t0 < most); }
     const near = d < (smooth ? 900 : FAR) && this.nearReady; this.t.meshes[0].visible = seen && near; this.t.meshes[1].visible = seen && !near;
   }
   finish(near = true) { for (;;) { while (this.step()); if (!near || this.asked) return; this.asked = true; this._mesh(false); } }

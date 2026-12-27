@@ -103,7 +103,7 @@ export function evenWalls(geo, k = 1) {      // (k: how much larger than life th
     for (const i of [a, b, c]) (is ? wall : skin)[i] = 1;
     own[root(a)] = root(b); own[root(b)] = root(c);
   }
-  const key = i => Math.round(P.getX(i) * 2000) + ',' + Math.round(P.getY(i) * 2000) + ',' + Math.round(P.getZ(i) * 2000), beside = new Map();
+  const key = i => ((Math.round(P.getX(i) * 2000) + 65536) * 131072 + Math.round(P.getY(i) * 2000) + 65536) * 131072 + Math.round(P.getZ(i) * 2000) + 65536, beside = new Map();      // (one number, 17 bits each way: 32 m; as words it took three times as long)
   let some = false; for (let i = 0; i < P.count && !some; i++) some = wall[i] === 1;
   if (!some) return 0;
   const want = new Set(); for (let i = 0; i < P.count; i++) if (wall[i]) want.add(key(i));
@@ -264,6 +264,22 @@ function joined(discs) {
 }
 
 const LEGS = new Set(['gear', 'squat', 'press', 'dip', 'spin', 'spinN']);      // (what turns a piece that is only there while the wheels are)
+// All that the mounting below works out about an aircraft's shapes and remembers, a shape at a time, for whoever puts one together ahead (src/ahead.js): in one go it was a stop of a tenth of a second as he stepped
+// along the hangar's aircraft. The same choices as in `add`. (SMOOTH, round 20)
+export function* mountSteps(model, materials) {
+  const skinned = kind => materials.skin && (materials[kind] ?? materials.skin) === materials.skin;
+  const one = function* (geo, kind) {
+    if (skinned(kind)) { geo = ownFinStrip(geo); yield; evenWalls(geo, model.paint?.k); yield; wicksLast(geo); yield; }
+    if (kind === 'dark') { markSlits(geo); yield; }
+    if (kind === 'canopy') { smoothGlass(geo); yield; }
+  };
+  for (const [name, geo] of Object.entries(model.parts ?? {})) if (geo?.isBufferGeometry) yield* one(geo, model.materials?.[name] ?? name);
+  for (const mv of model.movers ?? []) if (mv?.geo?.isBufferGeometry) {
+    const kind = mv.material ?? 'skin', flank = mv.by?.brake && Math.abs(mv.axis?.y ?? 0) > 0.9 && !mv.parent && kind === 'skin'; let geo = mv.geo;
+    if (flank) { geo = matchFlank(geo, mv.origin, model.parts?.skin); yield; }
+    yield* one(geo, kind);
+  }
+}
 // Gives { group, mesh: { name: Mesh }, discs: [Mesh], movers: [{ name, mesh, axis }] }.
 export function mountAircraft(model, materials, glow) {
   const group = new THREE.Group(), mesh = {}, discs = [], movers = [], wicks = [];
