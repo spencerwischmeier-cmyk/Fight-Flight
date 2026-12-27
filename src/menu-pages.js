@@ -44,7 +44,7 @@ export function rungs(score, takes) {
   const next = score >= S ? null : score >= A ? 'S' : score >= B ? 'A' : 'B'; return { steps: [['C', part(0, B)], ['B', part(B, A)], ['A', part(A, S)], ['S', score >= S ? 1 : 0]], next, more: next ? Math.ceil(takes[next] - score) : 0 };
 }
 
-export function installPages({ live = true, picture = () => {}, pictureOf = () => null } = {}) {
+export function installPages({ live = true, picture = () => {}, pictureOf = () => null, foeOf = () => null } = {}) {
   const body = document.body, still = () => !live || calm();
 
   // (a controller that can, gives a knock as a rank is struck and as he launches: the setting is Controller rumble)
@@ -158,20 +158,25 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
 
   // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
   const card = $('go-card'); let busy = false, pass = false;
-  function launch({ name = '', say = '', pic = null } = {}, go) {
+  // (a duel: his aircraft and the rival's, nose to nose)
+  function facing({ name, jet, badge }) {
+    const box = $('gc-duel'), own = game.progress?.selected?.jet; if (!box) return; box.textContent = '';
+    for (const [k, who, id, face] of [['me', 'Ember One', own, ''], ['foe', name, jet, badge]]) { const d = el('div', k), w = el('p'); d.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[id] ?? ''}"/></svg>`; w.innerHTML = face; w.append(el('b', '', who), el('span', '', airframeById(id)?.name ?? '')); d.append(w); box.append(d); }
+  }
+  function launch({ name = '', say = '', pic = null, foe = null } = {}, go) {
     if (busy) return; if (!card || still()) { go(); return; }
-    busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none';
-    card.className = 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch'); thud(0.45);
-    const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
+    busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none'; if (foe) facing(foe);
+    card.className = foe ? 'in duel' : 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch'); thud(0.45);
+    const away = () => { if (!busy) return; busy = false; card.className = foe ? 'out duel' : 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
     setTimeout(() => {
       const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }
-      const off = on('frame', () => { if (++n < 4 || performance.now() - from < 650) return; off(); away(); }); setTimeout(away, 7000);          // (whatever happens it does not stay; the wait for shaders in the first seconds after the title is six at the most, and sends no 'frame')
+      const off = on('frame', () => { if (++n < 4 || performance.now() - from < (foe ? 1150 : 650)) return; off(); away(); }); setTimeout(away, 7000);          // (whatever happens it does not stay; the wait for shaders in the first seconds after the title is six at the most, and sends no 'frame')
     }, 280);
   }
   addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
   for (const b of [$('db-again'), $('db-from'), $('db-easier')]) b?.addEventListener('click', e => {
     if (pass || !last || !card || still()) return; e.stopImmediatePropagation(); const m = game.missions?.about?.(last.daily ? 'daily' : last.id);
-    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
+    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m), foe: foeOf(m?.id) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
   }, true);
 
   // (a finger or a button that will not wait: everything is there at once)
