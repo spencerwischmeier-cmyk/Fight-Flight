@@ -52,7 +52,7 @@ export function seatShow(head, age = 'glass', front = true) {
   }
   // the pad behind the helmet, and the stitched back: a cushion each, its rim turned back
   const cushion = (kind, w, y0, y1, z, bulge, R, C, rows) => S.sheet(Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => { const u = c / (C - 1) * 2 - 1, v = r / (R - 1) * 2 - 1, rim = r === 0 || c === 0 || r === R - 1 || c === C - 1, k = (1 - u ** 4) * (1 - v ** 6); return lean([u * w, y1 + (y0 - y1) * (v + 1) / 2, rim ? z + 0.03 : z - bulge * k]); })), kind, { along: r => r / (R - 1) * rows });
-  if (early) cushion(SEAT.pad, 0.062, -0.075, 0.055, 0.262, 0.028, 4, 5, 1); else cushion(SEAT.pad, 0.092, -0.095, 0.082, 0.19, 0.022, 5, 4, 3);
+  if (early) cushion(SEAT.pad, 0.062, -0.075, 0.055, 0.262, 0.028, 4, 5, 1); else cushion(SEAT.pad, 0.092, -0.095, 0.082, 0.19, 0.022, 4, 4, 3);
   cushion(SEAT.cushion, W, -0.52, early ? -0.20 : -0.165, early ? 0.265 : 0.235, 0.032, 6, 6, 5);
   // the shoulder straps: over the top of the back and down it, a buckle on each
   for (const s of [1, -1]) {
@@ -72,7 +72,7 @@ export function seatShow(head, age = 'glass', front = true) {
 }
 
 // What nobody can see is left out: of the seat and of whoever sits in it, all that lies under the skin's opening (the body's own points say how high the skin stands there).
-export function underSkin(geo, skin, eye, low = 0.035) {
+export function underSkin(geo, skin, eye, low = 0.008) {
   if (!geo?.index || !skin || !eye) return geo;
   const P = skin.attributes.position, cell = 0.1, top = new Map(), key = (x, z) => Math.round(x / cell) * 1000 + Math.round(z / cell);
   if (!geo.boundingBox) geo.computeBoundingBox(); const B = geo.boundingBox;
