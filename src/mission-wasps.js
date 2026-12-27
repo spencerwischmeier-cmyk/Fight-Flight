@@ -26,7 +26,7 @@ export class Wasps {
     this.wedge = sendAt(C, g.n, g.kind, a.pos.x - a.fwd.x * 90, a.pos.y, a.pos.z - a.fwd.z * 90, a.fwd.x, a.fwd.z, 1, 40);
     this.high = this._clear(a); if (a.pos.y < C.player.pos.y + this.high) a.pos.y = C.player.pos.y + this.high; this._take(a, this.lead); this.clearT = 1;
     this.wedge.forEach((e, i) => { [e.wx, e.wz] = PLACE[i % PLACE.length]; e.hpWas = e.hp; this._place(e, e.pos); e.fwd.copy(a.fwd); e.speed = a.speed; e.vel.copy(a.vel); this._take(e, this.follow); });
-    for (const e of [a, ...this.wedge]) e.thread = C.ribbons?.open(3.4, 0.7, 5.5, 0.5, 1.1, 0.3) ?? -1;
+    for (const e of [a, ...this.wedge]) e.thread = C.ribbons?.open(4.5, 1, 7.5, 0.64, 1.1, 0.3) ?? -1;
     this.formT = 0.01; return this.wedge.length;
   }
   // how far over him: the lowest from which nothing white is in the way, nor behind them for three kilometres more

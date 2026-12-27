@@ -16,6 +16,7 @@ import { makePlume, setPlume, Burner, buildPlume } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { Lamp } from '../src/mission-moments.js';
 import { Struck } from '../src/mission-struck.js';
+import { Wasps } from '../src/mission-wasps.js';
 import { Limp } from '../src/mission-limp.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab' + process.pid), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
@@ -86,6 +87,8 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
   }
 }
 const S = {
+  wedge: () => { let J, me; fight('the wedge from his seat', { hour: 'noon', z: 9000, at: [3, 6, 9, 11], y: 2500, fov: 34, eye: (cam, p) => { cam.position.copy(me.player.pos); cam.lookAt(p.x, p.y, p.z); }, begin: (F, c) => { me = c; c.ground = null; const [a] = c.spawn(1, { kind: 'ace', bearing: 0, distance: 7000, hold: 30 }); J = new Wasps(c, {}, { x: 0, z: 0 }, { toast() {}, say() {} });          // (missions: Wasp Season; six white threads, the aircraft left out)
+    J.send({ n: 5, kind: 'drone' }); return () => a.pos.clone(); }, each: (F, c) => J?.update(1 / 60, { over: false }) }); },
   strike: () => { let J; fight('the fortress is struck', { hour: 'storm', z: 4000, at: [2.9, 3.5, 3.7, 4.0, 4.6, 6], y: 1500, back: 620, low: -40, aside: 200, fov: 40, begin: (F, c) => { const H = c.fortress; H.send({ x: -300, y: 1500, z: -500, heading: 270, speed: 80, calm: true, opens: Infinity });          // (missions: Nightwharf; the ship's own shape and the bolt left out)
     J = new Struck(c, {}, { x: 0, z: 0 }, { wrap: x => x, toast() {}, say() {}, boom() {} }); J.t = 99; J.phase = 1; J.state = 'glows'; J.left = 3.4; H.aloft = J.glow; return () => H.pos.clone(); }, each: (F, c) => J?.update(1 / 60, { phase: 1, over: false }) }); },
   lamp: () => { for (const back of [120, 1500, 4000]) { let J; fight(`the lamp, ${back} m`, { hour: 'storm', z: 4000, at: [2.1, 2.3, 2.5, 2.8], y: 400, back, low: back > 200 ? -90 : -12, fov: 50, begin: (F, c) => { c.ground = null; J = new Lamp(c, {}, { x: 0, z: 8700 - 500 }, { wrap: x => x, toast() {}, say() {}, raft: () => null }); return v3(0, 3, -500); }, each: (F, c) => J?.update(1 / 60, { phase: 0, over: false }) }); } },          // (missions: Low Tide)
