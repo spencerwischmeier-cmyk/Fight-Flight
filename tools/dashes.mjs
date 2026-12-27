@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 const SRC = process.env.SRC ? path.resolve(process.env.SRC) : path.resolve(import.meta.dirname, '../src');
-const { buildAircraft, poseOf } = await import(SRC + '/aircraft/index.js'), { AIRFRAMES } = await import(SRC + '/airframes.js');
+const { buildAircraft, poseOf } = await import(SRC + '/aircraft/index.js'), { AIRFRAMES } = await import(SRC + '/airframes.js'), { evenWalls } = await import(SRC + '/jet-mount.js');
 const [, , list = 'all', view = '6.5,5,21;0,0.4,0;44', WW = '844', HH = '390', inp = '{}', out = ''] = process.argv, W = +WW, H = +HH, input = { gear: 0, ...JSON.parse(inp) }, sun = new THREE.Vector3(-0.5, 0.75, 0.2).normalize();
 const ids = list === 'all' ? AIRFRAMES.map(a => a.id) : list.split(','), [from, at, fov] = view.split(';').map((s, i) => (i < 2 ? new THREE.Vector3(...s.split(',').map(Number)) : +s));
 const MOVE = +(process.env.MOVE ?? 0);
@@ -35,7 +35,8 @@ function draw(model, pose, S, k, pan = 0) {
 }
 const pics = [];
 for (const id of ids) {
-  const model = buildAircraft(id), pose = poseOf(model, input), k = Math.max(0.55, Math.max(model.size.length, model.size.span) / 19), S = 4, A = draw(model, pose, 1, k), B = draw(model, pose, S, k), M = MOVE ? draw(model, pose, 1, k, MOVE) : null, sum = {}, spots = {}, pic = Buffer.alloc(W * H * 3); let all = 0;
+  const model = buildAircraft(id); for (const g of [model.parts.skin, ...model.movers.filter(v => (v.material ?? 'skin') === 'skin').map(v => v.geo)]) evenWalls(g, model.paint?.k);      // (as the game mounts it)
+  const pose = poseOf(model, input), k = Math.max(0.55, Math.max(model.size.length, model.size.span) / 19), S = 4, A = draw(model, pose, 1, k), B = draw(model, pose, S, k), M = MOVE ? draw(model, pose, 1, k, MOVE) : null, sum = {}, spots = {}, pic = Buffer.alloc(W * H * 3); let all = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, thin = A.who[y * W + x], most = {}; for (let a = 0; a < S; a++) for (let b = 0; b < S; b++) { const j = (y * S + a) * W * S + x * S + b; s += B.lum[j]; most[B.who[j]] = (most[B.who[j]] ?? 0) + 1; }
     const i = y * W + x, d = Math.abs(A.lum[i] - s / 16) > 0.1 && !most[0] && thin && (!M || Math.abs(M.lum[i] - A.lum[i]) > 0.1); let l = Math.min(255, A.lum[i] * 255);
     if (d) { all++; if (process.env.WHERE) { const q = A.T3[A.tri[i]]; if (q) { const [g, a, b, c, m] = q, P = g.attributes.position, U = g.attributes.uv, v = [a, b, c].map(k => new THREE.Vector3().fromBufferAttribute(P, k)), e = [v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])], long = Math.max(...e), fn = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])), high = fn.length() / long; fn.normalize().transformDirection(m); const n = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, a).transformDirection(m), at = v[0].applyMatrix4(m), k = `${A.names[thin]} ${high < 0.025 ? 'hair' : high < 0.06 ? 'thin' : 'broad'}${U && U.getX(a) > 0.935 && U.getY(a) > 0.952 ? ' BLACK' : ''} x${Math.abs(at.x).toFixed(1)} y${at.y.toFixed(1)} z${(Math.round(at.z * 2) / 2).toFixed(1)} off${(Math.acos(Math.min(1, Math.max(-1, fn.dot(n)))) * 5.73).toFixed(0)}0`; spots[k] = (spots[k] ?? 0) + 1; } } for (const [w, c] of Object.entries(most)) if (c <= 8 || +w === thin) { const n = A.names[w]; sum[n] = (sum[n] ?? 0) + 1; } } pic[i * 3] = d ? 255 : l; pic[i * 3 + 1] = pic[i * 3 + 2] = d ? 0 : l; }

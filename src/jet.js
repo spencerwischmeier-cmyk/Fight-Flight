@@ -1074,6 +1074,7 @@ export class Jet {
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
     // on another aircraft it moves with the pilot's eye (see _mount)
     this.cockpit = new Cockpit(veil, model.parts.canopy, world?.noise ?? null, this.shared.uProbe, this.day);
+    this.cockpit.look.uSeatCoat = this.mats.dark.userData.tone;      // (its own tail in the mirrors wears the coat)
     this.cockpitShape = model.parts.canopy;     // (never given back: see _keepShapes)
     this.group.add(this.cockpit.group);
 
