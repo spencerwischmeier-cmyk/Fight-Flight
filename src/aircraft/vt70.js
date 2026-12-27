@@ -69,10 +69,12 @@ const section = (x, y, z, w, h, round, n) => Array.from({ length: n + 1 }, (_, i
 });
 // the nozzle's paint: how far back along the whole pipe a point is (burnt at the end), one plain piece all round
 const burnt = (x, y, z) => [0.06 + 0.38 * Math.abs(((x * 0.9) % 1)), K.clamp(0.42 + 0.56 * (z - 7.5) / 2.0, 0.02, 0.98)];
+// (round 26: the box begins at the skin's own edge, and comes down from there: under the body's shoulders stood its end wall, a black corner over each pipe)
+const fromSkin = (ring, x) => { const edge = K.edgeOf(BODY, TAIL_Z, x, ENGINE_Y); return ring.map(([px, py, pz]) => { const a = Math.atan2(py - ENGINE_Y, px - x), r = Math.hypot(px - x, py - ENGINE_Y), q = K.clamp(edge(a) + 0.003, r, r + 0.24); return [x + Math.cos(a) * q, ENGINE_Y + Math.sin(a) * q, pz]; }); };
 function pipe(x, far) {
   const y = ENGINE_Y, n = far ? 8 : 28, C = [x, y, 8], ring = (z, w, h, r) => section(x, y, z, w, h, r, n), { box: B, w: W, h: H, end: E } = PIPE;
   const out = far ? [ring(7.3, 0.56, 0.31, 0.7), ring(B, W + 0.05, H + 0.05, 0.35), ring(9.4, W, 0.18, 0.35)]
-    : [ring(7.2, 0.5, 0.25, 1), ring(TAIL_Z - 0.03, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.012, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.02, 0.575, 0.325, 0.85), ring(7.95, 0.605, 0.34, 0.55), ring(8.2, 0.61, 0.335, 0.36), ring(B, 0.6, 0.32, 0.32)];
+    : [ring(7.2, 0.5, 0.25, 1), ring(TAIL_Z - 0.03, 0.535, 0.285, 0.9), ring(TAIL_Z + 0.012, 0.535, 0.285, 0.9), fromSkin(ring(TAIL_Z + 0.004, 0.575, 0.325, 0.85), x), ring(7.95, 0.605, 0.34, 0.55), ring(8.2, 0.61, 0.335, 0.36), ring(B, 0.6, 0.32, 0.32)];
   // (near to, the box is the body's own painted skin run on, and only what the fire touches is bare metal)
   const h = n / 2, shell = far ? [K.surface(out, burnt, null, C)] : [], skin = far ? [] : [[0, h, F.up], [h, n, F.down]].map(([a, b, uv]) => K.surface(out.map(q => q.slice(a, b + 1)), uv, null, C));
   if (!far) shell.push(K.surface([ring(B, 0.6, 0.32, 0.32), ring(B, W, H, 0.32)], () => [0.2, 0.9], [0, 0, 1]));
@@ -80,9 +82,9 @@ function pipe(x, far) {
   const disc = new THREE.CircleGeometry(1, far ? 10 : 24); disc.scale(W, 0.3, 1); disc.translate(x, y, far ? 7.21 : E + 0.01);
   const dark = [];
   if (!far) {
-    const cone = new THREE.ConeGeometry(0.15, 0.42, 10); cone.rotateX(Math.PI / 2); cone.scale(1, 0.7, 1); cone.translate(x, y, E + 0.22); dark.push(K.flat(cone));
-    for (const [w, h] of [[0.4, 0.21], [0.24, 0.12]]) dark.push(K.surface([section(x, y, E + 0.3, w + 0.025, h + 0.018, 1, 18), section(x, y, E + 0.32, w, h, 1, 18), section(x, y, E + 0.3, w - 0.025, h - 0.018, 1, 18)], K.DARK_UV, [0, 0, 1]));      // the flame holder
-    for (const cy of [-1, 1]) dark.push(F.box(1.0, 0.012, 0.014, x, y + cy * (H - 0.045), 7.86));                    // the throat's step
+    const cone = new THREE.ConeGeometry(0.15, 0.42, 10); cone.rotateX(Math.PI / 2); cone.scale(1, 0.7, 1); cone.translate(x, y, E + 0.22); dark.push(K.flat(cone, 5, 0.5));
+    for (const [w, h] of [[0.4, 0.21], [0.24, 0.12]]) dark.push(K.surface([section(x, y, E + 0.3, w + 0.025, h + 0.018, 1, 18), section(x, y, E + 0.32, w, h, 1, 18), section(x, y, E + 0.3, w - 0.025, h - 0.018, 1, 18)], K.SOOT_UV, [0, 0, 1]));      // the flame holder
+    for (const cy of [-1, 1]) dark.push(K.flat(F.box(1.0, 0.012, 0.014, x, y + cy * (H - 0.045), 7.86), 5, 0.5));                    // the throat's step
     // the cheeks: a plate each side of the paddles, which carries their pivots
     for (const s of [1, -1]) {
       const cx = x + s * 0.592, top = [[8.16, 0.31], [8.5, 0.31], [9.0, 0.23], [9.3, 0.13]];
@@ -95,6 +97,7 @@ function pipe(x, far) {
 // thin at the back, built round its hinge. The hinge line lies inside the pipe, in the cheeks: so the inner face is
 // the far side of the hinge from the pipe's middle line, by which the pipes' shader knows it for an inside.
 const hingeOf = (x, up) => [x, ENGINE_Y + up * 0.14, PIPE.box + 0.05];
+const sooted = (g, up) => { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, -up * 0.98, 0.2); return g; };      // (its rear edge is lit as its hot inner face: with a light of its own it was a white line across the dark of the pipe)
 function paddle(x, up) {
   const O = hingeOf(x, up), xs = [-1, -0.5, 0, 0.5, 1], ts = [0, 0.3, 0.65, 1], outer = [], inner = [];
   for (const t of ts) {
@@ -114,7 +117,7 @@ function paddle(x, up) {
   const col = (g, k) => g.map(r => r[k]), last = outer.length - 1;
   const g = K.merge([
     K.surface(outer, burnt, [0, up, 0]), K.surface(inner, burnt, [0, -up, 0]),
-    K.surface([outer[0], inner[0]], burnt, [0, 0, -1]), K.surface([outer[last], inner[last]], burnt, [0, 0, 1]),
+    K.surface([outer[0], inner[0]], burnt, [0, 0, -1]), sooted(K.surface([outer[last], inner[last]], burnt, [0, 0, 1]), up),
     K.surface([col(outer, 0), col(inner, 0)], burnt, [-1, 0, 0]), K.surface([col(outer, 4), col(inner, 4)], burnt, [1, 0, 0]),
   ]);
   g.translate(-O[0], -O[1], -O[2]);

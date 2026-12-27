@@ -17,6 +17,7 @@ Node: `node tools/aircrafttest.node.mjs <id>`. What still gives each one away as
 | `src/aircraft/slot.js`, `pipes.js` | `boxed(...)`, `lips(...)`: a slot exhaust; `plainPipe(...)`: a smooth cone in place of petals; `petalled(nz, { ...PIPE, kind })`: four other ends (round 15): `feathers` `double` `fluted` `broad` | JETS |
 | `src/aircraft/trim.js` | small parts of the skin (round 16): `boss` (a jack's blister on a wing or fin), `bullet`, `housing` (a parachute's box), `conduit`, and in ink alone `dispenser`, `hatches` | JETS |
 | `src/aircraft/well-look.js`, `duct-look.js`, `store-look.js` | what is painted, by shader alone, inside wheel wells, weapon bays and doors; down an intake; on a hanging missile (round 18: "Near enough to touch" below) | JETS |
+| `src/aircraft/pipe-look.js` | the bare metal of the jet pipes, by shader alone (round 26: "From behind" below) | JETS |
 | `src/aircraft/vents.js` | `vents(...)` (louvres: ink since round 16; one patch on a friend), `scoop(...)`, `plate(...)` (armour, bolted-on panels), `aerial(...)` | JETS |
 | `src/aircraft/ashwing.js` | the first jet's tips and belly (round 14): `finTip`, `stabTip`, `underside(...)`; `door(...)`, an engine's door of 32 triangles, for any belly | JETS |
 | `src/aircraft/eyelids.js` | the CJ-3's two eyelids, the ring they close on and their hinges | JETS |
@@ -301,6 +302,19 @@ opening is cut out. Since round 22 his right arm goes with the stick (a grip in 
 - **Wheels**: the rim is a true circle worked out in `gear-look.js` (the shape has twelve sides). Two sizes of grain in the dirt: with one, legs and hubs had the spots of a cow.
 - **The dark pieces take 0.65 of the shade in corners** (`some(dark, 0.65)`): a duct darkens inward by its own paint, and with both it was black from the lip on.
 - From the seat the wheels, their wells and the catapult's bar are not drawn (`this.belly` in jet.js, by layer): on ten aircraft they stood in the footwell.
+
+## From behind: bare metal, and what may not be seen there (round 26: `src/aircraft/pipe-look.js`)
+
+The picture he has nine tenths of the time (chase camera: 29 m back, 5.4 up, times `sizeScale`; a phone's dot there is some 3 cm). Asked "what of this is a model", worst first, and mended:
+- **Every pipe was the same pinkish clay.** Collar, petals and their inner faces are now told apart in the pipes' shader (`PIPE_METAL`, on the picture they had): titanium plates, no two of one shade, straw, violet and
+  blue toward the heat; darker steel petals with a black gap between; pale baked inner faces. `METAL` has a row an aircraft: how much heat has coloured it, how sooty it is.
+- **A petal is half the pipes' picture wide**, however many there are (`uv.x` = petal * 0.5), and its painted edges lie on the part one sees: `K.nozzle` and `petalled` had them on the turned-down rims, or anywhere.
+- **Codes of a dark piece** (`uv.x`, read in duct-look.js): 2 to 3 a duct, **4 the aircraft's own coat** (`K.COAT_UV(k)`: aerials, masts, probes; black they were commas of ink on a pale back), **5 soot** (`K.SOOT_UV`: whatever
+  stands inside a pipe: flame holders shone white in there like spokes). The burnt rings' normals lean inward, by which the shader knows them for an inside.
+- **Nothing reaches into a round pipe**: `clearPipe` in index.js moves the roots of fins and strakes, and a folded hook, out behind its wall (they were white pins in the dark, on eight aircraft).
+- **The boat tail's flanks** are seen edge on, a dot wide: lit as the deck's rounded edge. As a wall in the shade they were a black dashed line beside every pipe. The petals' brackets take the ring's light.
+- vt70: its boxes begin at the skin's edge (`fromSkin`): the body's end wall was a black corner over each.
+- One wide screen in the cockpit has ONE height (`oneScreen`): vt70's and sv21's middle one hung out through the frame.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 

@@ -228,7 +228,7 @@ const SPECS = {
     dials: [['compass', 0, 0.31, 0.03]], glass: [13, -8, 11, 0.01] },
   // the prototype: one sheet of glass from side to side, the horizon widest and on the left, the radar deepest before him, almost no coaming, a side stick
   vt70: { age: 'glass', tint: [0.05, 0.054, 0.064], pz: 0.78, over: 0.02, lip: 14, sill: 0.09, stick: 'side', oneScreen: true,
-    screens: { attitude: [-0.315, -0.09, 0.02, 0.185], radar: [-0.09, 0.115, 0.02, 0.215], status: [0.115, 0.315, 0.02, 0.185] },          // (round 23: it had the fs17's and the sv21's panel to the centimetre)
+    screens: { attitude: [-0.315, -0.09, 0.02, 0.215], radar: [-0.09, 0.115, 0.02, 0.215], status: [0.115, 0.315, 0.02, 0.215] },          // (round 23: it had the fs17's and the sv21's panel to the centimetre. Round 26: one pane has one height: the scope hung out through the frame below)
     dials: [['compass', 0.012, 0.31, 0.028]], glass: [14, -8, 11.5, 0.007] },
   // a wide, deep panel under a long coaming: two big screens and a small one
   bw52: { age: 'glass', tint: [0.09, 0.088, 0.082], pz: 0.8, over: 0.09, lip: 15, sill: 0.07, stick: 'centre',
@@ -495,7 +495,7 @@ export function* cockpitSteps(id, model) {
   }
   if (S.oneScreen && names.length) { // one pane of glass across the panel, a row of keys under it
     const all = names.map(k => S.screens[k]);
-    bezel(Math.min(...all.map(a => a[0])), Math.max(...all.map(a => a[1])), seeY - all[0][3], seeY - all[0][2], bz, 18, 'b');
+    bezel(Math.min(...all.map(a => a[0])), Math.max(...all.map(a => a[1])), seeY - Math.max(...all.map(a => a[3])), seeY - Math.min(...all.map(a => a[2])), bz, 18, 'b');
   }
   for (const [kind, x, d, r] of S.dials) {
     const y = seeY - d;

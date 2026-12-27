@@ -40,6 +40,8 @@ export function inStep(run) { const was = stepping; stepping = true; try { retur
 const later = (geo, jobs) => { if (!stepping) { for (const j of jobs) j(); return; } let left = jobs; geo.userData.later = () => { const go = left; left = []; for (const j of go) j(); }; jobs.forEach((j, i) => LATER.push(() => { if (left[0] === j) { left = left.slice(1); j(); } })); };
 const finer = (n, from, k) => (n >= from && !GRADE.plain ? Math.round(n * k) : n);
 export const DARK_UV = () => [0.985, 0.985];          // the dark corner of the paint sheet
+export const SOOT_UV = () => [5, 0.5];          // ...and one deep in a jet pipe: no shine at all
+export const COAT_UV = (k = 0.85) => () => [4, k];          // a small dark piece that wears the coat all the same, `k` as light (src/aircraft/duct-look.js)
 
 // A grid of points turned into a smooth surface. `expect` (or `center`) says which way it should face;
 // `probe` limits that test to the first rows, for a skin that wraps round a lip and comes back inside itself.
@@ -577,6 +579,8 @@ export const edgeOf = (body, z, x, y) => a => {
   const c = Math.cos(a), q = Math.sin(a), w = body.fus(z).w, m = body.cx ?? 0, inside = r => { const px = x + c * r, py = y + q * r; return Math.abs(px - m) < w && py < body.topY(z, px) && py > body.bottomY(z, px); }; let lo = 0, hi = 1.4;
   if (inside(hi)) return hi; for (let i = 0; i < 14; i++) { const r = (lo + hi) / 2; if (inside(r)) lo = r; else hi = r; } return lo;
 };
+// (a bracket two fingers high is lit as the ring it sits on: its own shaded ends were black specks round every pipe: round 26)
+const turnedOut = (g, c, q) => { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, c, q, 0); return g; };
 export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28, tail = null, inner = true, far = false, skin = null }) {
   const C0 = [x, y, (start + exit) / 2], L = exit - start, fine = far || GRADE.plain ? 24 : n < 20 ? 28 : 36; if (!far) n = finer(n, 20, 1.7);
   const arc = (z, rad, a0, a1, m) => { const row = []; for (let c = 0; c <= m; c++) { const a = lerp(a0, a1, c / m); row.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad, z]); } return row; };
@@ -602,11 +606,11 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   for (let i = 0; i < petals; i++) {      // each petal is its own plate and laps a hair over the next (a slit between them was a row of dots: the line there is paint); every other one ends a finger short (three centimetres were black beads round the rim: round 18)
     const a0 = 2 * Math.PI * i / petals + slit, a1 = 2 * Math.PI * (i + 1) / petals - slit, lift = (i % 2) * 0.012;
     const plate = (z, r) => { if (GRADE.plain) return arc(z, r + lift, a0, a1, 2); const row = arc(z, r + lift, a0, a1, 4), foot = arc(z, r + lift - 0.02, a0, a1, 1); return [foot[0], ...row, foot[1]]; };      // (its two edges are turned down)
-    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.01 : 0), rs[j])), (px, py, pz, v, u) => [(i + u) * 7 / petals, along(pz)], null, C0), zs.length, x, y));
+    shell.push(rounded(surface(zs.map((z, j) => plate(z - (j === 3 ? (i % 2) * 0.01 : 0), rs[j])), (px, py, pz, v, u) => [(i + (GRADE.plain ? u : 0.02 + 0.96 * clamp((u * 6 - 1) / 4, 0, 1))) * 0.5, along(pz)], null, C0), zs.length, x, y));      // (half the picture's width a petal, however many there are: until round 26 the painted edges of twelve fell anywhere on them, and of fourteen on the part that is turned down out of sight)
     // its hinge: a bracket across the joint, and the link that pulls it, lying forward along the ring
     if (GRADE.plain) continue;
     const am = (a0 + a1) / 2, on = (z, r) => [x + Math.cos(am) * r, y + Math.sin(am) * r, z], wide = r0 * Math.PI / petals;
-    const block = (za, ra, zb, rb, w, tall) => surface([za, za + 0.008, zb - 0.008, zb].map((z, k) => { const r = lerp(ra, rb, (z - za) / (zb - za)), t = k === 0 || k === 3 ? -0.012 : tall, c = Math.cos(am), q = Math.sin(am), at = (o, h) => { const p = on(z, r + h); return [p[0] - q * o, p[1] + c * o, z]; }; return [at(-w, -0.012), at(-w * 0.8, t), at(w * 0.8, t), at(w, -0.012)]; }), (px, py, pz) => [(i + 0.5) * 7 / petals, along(pz)], [Math.cos(am), Math.sin(am), 0]);
+    const block = (za, ra, zb, rb, w, tall) => turnedOut(surface([za, za + 0.008, zb - 0.008, zb].map((z, k) => { const r = lerp(ra, rb, (z - za) / (zb - za)), t = k === 0 || k === 3 ? -0.012 : tall, c = Math.cos(am), q = Math.sin(am), at = (o, h) => { const p = on(z, r + h); return [p[0] - q * o, p[1] + c * o, z]; }; return [at(-w, -0.012), at(-w * 0.8, t), at(w * 0.8, t), at(w, -0.012)]; }), (px, py, pz) => [(i + 0.5) * 0.5, along(pz)], [Math.cos(am), Math.sin(am), 0]), Math.cos(am), Math.sin(am));
     links.push(block(zs[0] - 0.05, r0 * 0.985, zs[0] + 0.07, rs[0] + lift, wide * 0.34, 0.016));
     if (i % 2 === 0) links.push(block(start + 0.27 * L, r0 * 1.004, zs[0] - 0.045, r0 * 0.985, wide * 0.13, 0.022));
   }
@@ -625,15 +629,15 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   if (inner && !GRADE.plain && fine > 28) { const m = petals * 2, t = Math.PI / m, z = throat.z + 0.014, r = throat.r - 0.024; shell.push(surface([ring(z, r, m, t), ring(z + 0.006, throat.r + 0.012, m, t)], (px, py, pz, v, u) => [u * 7, lerp(0.70, 0.76, v)], [0, 0, 1])); }
   // two burnt rings standing off the pipe's wall, one behind the other
   const wallAt = f => [lerp(throat.z, pipeEnd, f), duct];
-  for (const f of [0.34, 0.62]) { const [z, r] = wallAt(f); shell.push(surface([ring(z, r - 0.004, fine), ring(z, r * 0.9, fine)], burnt, [0, 0, 1])); }
+  for (const f of [0.34, 0.62]) { const [z, r] = wallAt(f); const g = surface([ring(z, r - 0.004, fine), ring(z, r * 0.9, fine)], burnt, [0, 0, 1]), N = g.attributes.normal, P = g.attributes.position; for (let i = 0; i < N.count; i++) { const dx = x - P.getX(i), dy = y - P.getY(i), l = Math.hypot(dx, dy) || 1; N.setXYZ(i, dx / l * 0.25, dy / l * 0.25, 0.968); } shell.push(g); }      // (round 26: they lean a little inward, by which the pipes' shader knows them for something inside: lit as its outside they were three white hoops)
   const bore = surface([...(inner ? [] : [ring(lipZ, lipR, fine)]), ring(throat.z, throat.r, fine), ring(lerp(throat.z, pipeEnd, 0.16), duct, fine), ring(lerp(throat.z, pipeEnd, 0.62), duct, fine), ring(pipeEnd, duct * 0.98, fine)], uvBore, null, C0, true);
   const disc = new THREE.CircleGeometry(duct * 0.98, fine); disc.translate(x, y, pipeEnd + 0.01);
   const cone = new THREE.ConeGeometry(r1 * 0.26, r1 * 0.8, 20); cone.rotateX(Math.PI / 2); cone.translate(x, y, pipeEnd + r1 * 0.42);
   // the flame holder: flat gutters facing aft
-  const zh = pipeEnd + Math.min(0.24, 0.2 * deep), hold = (r, w) => surface([ring(zh, r + w, 32), ring(zh + 0.02, r, 32), ring(zh, r - w, 32)], DARK_UV, [0, 0, 1]), spokes = [];
-  for (let i = 0; i < 8; i++) { const c = 2 * Math.PI * (i + 0.5) / 8, w = 0.014, at = (r, k) => [x + Math.cos(c) * r - Math.sin(c) * w * k, y + Math.sin(c) * r + Math.cos(c) * w * k, zh + 0.006]; spokes.push(surface([[at(r1 * 0.24, -1), at(r1 * 0.24, 1)], [at(duct * 0.98, -1), at(duct * 0.98, 1)]], DARK_UV, [0, 0, 1])); }
+  const zh = pipeEnd + Math.min(0.24, 0.2 * deep), hold = (r, w) => surface([ring(zh, r + w, 32), ring(zh + 0.02, r, 32), ring(zh, r - w, 32)], SOOT_UV, [0, 0, 1]), spokes = [];
+  for (let i = 0; i < 8; i++) { const c = 2 * Math.PI * (i + 0.5) / 8, w = 0.014, at = (r, k) => [x + Math.cos(c) * r - Math.sin(c) * w * k, y + Math.sin(c) * r + Math.cos(c) * w * k, zh + 0.006]; spokes.push(surface([[at(r1 * 0.24, -1), at(r1 * 0.24, 1)], [at(duct * 0.98, -1), at(duct * 0.98, 1)]], SOOT_UV, [0, 0, 1])); }
   shell.push(...links);
-  return { shell, bore, disc, dark: [flat(cone), hold(r1 * 0.72, 0.024), hold(r1 * 0.42, 0.02), ...spokes] };
+  return { shell, bore, disc, dark: [flat(cone, 5, 0.5), hold(r1 * 0.72, 0.024), hold(r1 * 0.42, 0.02), ...spokes] };
 }
 
 // The smooth curve of degree n that lies closest to f between a and b (least squares on 40 points).
@@ -861,7 +865,7 @@ export function pitot(tip, length = 0.85) {
 export function blade(x, y, z, up = 1) {
   // (a thin lens in section with smooth normals: a flat-sided one flashed white all over when the sun caught it)
   const row = (h, z0, z1, t) => [[0, z0], [t, lerp(z0, z1, 0.4)], [0, z1], [-t, lerp(z0, z1, 0.4)], [0, z0]].map(([dx, dz]) => [x + dx, y + up * h, z + dz]);
-  const tip = row(0.18, 0.02, 0.13, 0.008), g = [surface([row(-0.03, -0.2, 0.06, 0.016), tip], DARK_UV, null, [x, y + up * 0.08, z]), surface([[tip[0], tip[1]], [tip[3], tip[2]]], DARK_UV, [0, up, 0])];
+  const tip = row(0.18, 0.02, 0.13, 0.008), g = [surface([row(-0.03, -0.2, 0.06, 0.016), tip], COAT_UV(0.8), null, [x, y + up * 0.08, z]), surface([[tip[0], tip[1]], [tip[3], tip[2]]], COAT_UV(0.8), [0, up, 0])];
   return merge(g);
 }
 
@@ -1376,7 +1380,7 @@ export function probes(body, zs, k = 0.9) {
     const w = body.fus(z).w * k, y = body.topY(z, w), foot = new THREE.BoxGeometry(0.11, 0.012, 0.09), p = foot.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getX(i) * s > 0) p.setZ(i, p.getZ(i) * 0.5 - 0.05);                 // (swept forward, and narrower at its tip)
     const tube = new THREE.CylinderGeometry(0.005, 0.011, 0.24, 5); tube.rotateX(-Math.PI / 2); tube.translate(s * 0.055, 0, -0.14);
-    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g)); }
+    for (const g of [foot, tube]) { g.rotateZ(s * 0.35); g.translate(s * (w + 0.045), y + 0.012, z); out.push(flat(g, 4, 0.55)); }      // (a shade under the coat, as bare steel is: black, they were two dashes of ink on every pale nose: round 26)
   }
   return out;
 }

@@ -27,7 +27,9 @@ export function boatTail({ body, x, y, r0, r1, start, exit, z0, z1, edge = 0.05,
   for (const up of [1, -1]) {
     const uv = (px, py, pz) => (up > 0 ? uvTop : uvBottom)(px, pz > z0 ? z0 - (pz - z0) * 0.8 : pz);      // (round 16: it wears the hot tail's own burnt paint, turned back at the seam: beyond the body the sheet is bare, and the wedge between the pipes shone white)
     out.push(K.surface(rims[up], uv, [0, up, 0]));
-    for (const s of [1, -1]) out.push(K.surface(side[up].map(r => r.map(p => [s * p[0], p[1], p[2]])), uv, [s, 0, 0]));
+    // (its flanks toward the pipes are seen edge on, one dot wide: lit as a wall in the shade they were a dashed black line beside every pipe. Lit as a rounded edge, from the deck's light down
+    // to the wall's own, the line is gone and the edge soft: round 26)
+    for (const s of [1, -1]) { const g = K.surface(side[up].map(r => r.map(p => [s * p[0], p[1], p[2]])), uv, [s, 0, 0]), N = g.attributes.normal; for (let i = 0; i < N.count; i++) { const j = i % (high + 1), t = j ? 0.36 + 0.45 * (j - 1) / Math.max(1, high - 1) : 0, n = [N.getX(i) * t, N.getY(i) * t + up * Math.sqrt(1 - t * t), N.getZ(i) * t], l = Math.hypot(...n) || 1; N.setXYZ(i, n[0] / l, n[1] / l, n[2] / l); } out.push(g); }
     // the edge at the very back
     const last = rims[up][rows - 1], w = last[8][0];
     out.push(K.surface([last, last.map(p => [clamp(p[0], -w, w), y, p[2]])], uv, [0, 0, 1]));

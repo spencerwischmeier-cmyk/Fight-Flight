@@ -89,7 +89,7 @@ const burntRing = (x, y) => K.surface([0.4, 0.362].map(r => Array.from({ length:
 // The inside of a pipe behind its throat, as the kit's own (fewer sides: the pipes are small).
 const throat = (x, y) => K.surface([[EXIT - 0.655, 0.385 * 0.84], [EXIT - 0.93, 0.404], [EXIT - 1.71, 0.404], [8.5, 0.396]].map(([z, r]) => Array.from({ length: 25 }, (_, i) => [x + Math.cos(Math.PI * i / 12) * r, y + Math.sin(Math.PI * i / 12) * r, z])), (a, b, c, v, u) => [u * 7, v], null, [x, y, 9.4], true);
 // The ring that holds the flame, in front of the wall that glows.
-const holder = (x, y) => K.surface([[0.302, 0], [0.277, 0.02], [0.252, 0]].map(([r, d]) => Array.from({ length: 17 }, (_, i) => [x + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, 8.74 + d])), DARK_UV, [0, 0, 1]);
+const holder = (x, y) => K.surface([[0.302, 0], [0.277, 0.02], [0.252, 0]].map(([r, d]) => Array.from({ length: 17 }, (_, i) => [x + Math.cos(Math.PI * i / 8) * r, y + Math.sin(Math.PI * i / 8) * r, 8.74 + d])), K.SOOT_UV, [0, 0, 1]);
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, small = !far && !plain;

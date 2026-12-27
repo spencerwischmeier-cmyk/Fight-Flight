@@ -1,6 +1,7 @@
 // The LOOK bot's eye in the REAL game (full quality, no test hook): the paint on the runway and in the air, from any place about the aircraft.
 //   flock -w 300 /tmp/chrome.lock timeout 240 node tools/lookreal.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet of pictures, 640 wide each
 //   (the governor stands still at step 0: let loose at a second a frame it can slide to step 5, where the clouds are 125 points across. GOV=5 to see that step, DPR=2 for a phone's own sharpness: four times the work)
+//   ROOT=shots/old: the pictures of another copy of the game (its src/ and tools/ copied there before a change, the rest linked). VW=300 VH=150 DPR=2 with "from" and fov 17.67: the aircraft in just a phone's dots of the 844 x 390 picture, a seventh of the work: 14 aircraft in a minute
 // a shot, all but the name optional and kept from the shot before: name, sky "noon", jet "sf26", paint "grey" (or an own design's code), film 2 (seconds into the take-off film; 0: in the air),
 //   from [x, y, z], at [x, y, z] (metres in the aircraft's coordinates, nose toward -Z), fov, foe [x, y, z, life 0..1, heading], friend [x, y, z, life], damage 0..100, g 8 (the wings bend), burn 0..1 (the afterburner), high (metres up), seat 1 (from the seat; with from null), inside 0.4 (in the nearest cloud that thick), room 1 (the hangar's showroom, its own camera; put these first; look "cockpit" "nose" "tail" "above" "wheels": from close by), wait (frames drawn first, 14), first (the same for the first picture of all, 90; on a busy machine 20, and VW=640 VH=360 before the command)
 import puppeteer from 'puppeteer-core';
@@ -10,7 +11,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { decode, schemeOf } from '../src/paint-own.js';
 fs.mkdirSync('shots', { recursive: true });
-const [out = 'shots/real.jpg', list = '[]', cols = '3'] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '..');
+const [out = 'shots/real.jpg', list = '[]', cols = '3'] = process.argv.slice(2), root = path.resolve(process.env.ROOT ?? path.join(import.meta.dirname, '..'));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => fs.readFile(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)), (err, data) => {
   if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(new URL(req.url, 'http://x').pathname)] ?? 'application/octet-stream' }); res.end(data); }));

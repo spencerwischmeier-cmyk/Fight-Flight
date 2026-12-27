@@ -38,7 +38,7 @@ for (const a of AIRFRAMES.filter(x => THESE.includes(x.id))) {
     // (the jet pipes have a sheet of their own that repeats round the pipe; legs, wheels and wells have none, and keep what they are in it: src/gear-look.js, lookgeartest)
     // (down an intake a dark piece's coordinates run from 2 to 3: what its shader paints there, src/aircraft/duct-look.js)
     // (nor has the seat: what each corner of it is made of, src/aircraft/seat-show.js, read in src/pilot-suit.js)
-    if (name !== 'nozzles' && name !== 'bores' && name !== 'seat' && !/^(gear|tyre)$/.test(m.moverByName?.[name]?.material ?? '')) check(`${t} ${name} keeps its paint coordinates on the sheet`, lo >= -1e-6 && hi <= (name === 'dark' ? 3 : 1) + 1e-6, `${lo.toFixed(3)} to ${hi.toFixed(3)}`);
+    if (name !== 'nozzles' && name !== 'bores' && name !== 'seat' && !/^(gear|tyre)$/.test(m.moverByName?.[name]?.material ?? '')) check(`${t} ${name} keeps its paint coordinates on the sheet`, lo >= -1e-6 && hi <= (name === 'dark' ? 5 : 1) + 1e-6, `${lo.toFixed(3)} to ${hi.toFixed(3)}`);      // (dark has no picture: 2 to 3 says a duct, 4 a piece in the coat, 5 soot in a pipe: aircraft/duct-look.js)
   }
   check(`${t} is within the triangle limit`, m.triangles <= LIMIT.triangles, `${m.triangles}`);
   const b = m.size.box;

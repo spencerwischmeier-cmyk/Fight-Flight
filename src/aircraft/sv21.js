@@ -162,7 +162,7 @@ function slit(far) {
     const cone = new THREE.ConeGeometry(0.15, 0.45, 12); cone.rotateX(Math.PI / 2); cone.translate(0, MID, Z + 0.24); dark.push(K.flat(cone));
     // (the floor under the lid: soot upon soot toward the engine, over whatever the painter wrote there)
     { const zs = [5.12, 4.98, 4.84, 4.6], xs = [-1, -0.5, 0, 0.5, 1].map(k => k * (W - 0.004)); cheeks.push(F.painted(K.surface(zs.map(z => xs.map(px => [px, BODY.topY(z, px) + 0.004, z])), F.up, [0, 1, 0]), (px, py, z) => THROAT.uv(0.52 + (5.12 - z) * 1.2, 0.5 + px * 0.7))); }
-    for (const [w, h] of [[0.44, 0.2], [0.27, 0.12]]) dark.push(K.surface([box(MID, Z + 0.3, w + 0.025, h + 0.018, 1, 20), box(MID, Z + 0.32, w, h, 1, 20), box(MID, Z + 0.3, w - 0.025, h - 0.018, 1, 20)], K.DARK_UV, [0, 0, 1]));      // the flame holder
+    for (const [w, h] of [[0.44, 0.2], [0.27, 0.12]]) dark.push(K.surface([box(MID, Z + 0.3, w + 0.025, h + 0.018, 1, 20), box(MID, Z + 0.32, w, h, 1, 20), box(MID, Z + 0.3, w - 0.025, h - 0.018, 1, 20)], K.SOOT_UV, [0, 0, 1]));      // the flame holder
     for (const x of [-0.33, 0, 0.33]) cheeks.push(F.painted(F.box(0.014, 0.26, 0.5, x, slitY(4.7), 4.75), (px, y, z) => THROAT.uv(0.7 + (5 - z) * 0.6, 0.5 + x)));      // three thin vanes: nobody sees the turbine from behind
   }
   return { shell, bore, disc, dark, cheeks };
