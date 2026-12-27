@@ -14,7 +14,7 @@ import { installMap } from './bigmap.js';
 import { installSchool } from './school.js';
 import { installPartMarks } from './marks.js';
 import { installSize } from './hud-size.js';
-import { AMBER, EDGE, WORD, LINE, Glare } from './glare.js';          // (they change with the light behind the display)
+import { AMBER, EDGE, Glare, wordAt, lineOf } from './glare.js';          // (they change with the light behind the display)
 import { installPlates } from './plates.js';
 import { installHurt } from './hurt-show.js';
 import { installShave } from './shave.js';
@@ -24,7 +24,7 @@ import { SFX, VOICE, WHO } from './sounds.js';     // (only to ask which recordi
 
 const INK = '#f6ecda', RED = '#ff5c4d';
 const BLUE = '#7fd0ff';          // a friend's mark: a blue ring, never a box
-const FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = '600 9px "Saira", system-ui, sans-serif';
+const FONT = '600 11px "Saira", system-ui, sans-serif', SMALL = FONT;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // Called once by main.js when the game has been built, before the title screen shows.
@@ -299,10 +299,9 @@ export function install() {
   // boxes of a multi-target lock, and where to put the nose for rockets
   const lead = combat.player.pos.clone();
   function label(g, t, x, y) {
-    g.strokeStyle = EDGE; g.lineWidth = WORD; g.lineJoin = 'round'; g.strokeText(t, x, y);
-    g.lineWidth = 1.5; g.lineJoin = 'miter'; g.fillText(t, x, y);
+    wordAt(g, t, x, y); g.lineWidth = 1.5;
   }
-  function line(g, col) { g.strokeStyle = EDGE; g.lineWidth = 1.5 + LINE; g.stroke(); g.strokeStyle = col; g.lineWidth = 1.5; g.stroke(); }
+  function line(g, col) { lineOf(g, col, 1.4); g.lineWidth = 1.5; }
   on('hud', (hud, camera) => {
     const g = hud.g, W = combat.special, special = combat.weapon === 'special', P = combat.player;
     g.textBaseline = 'middle'; g.font = SMALL;

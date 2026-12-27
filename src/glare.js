@@ -28,12 +28,19 @@ export const stepOf = b => (b < 0.47 ? 0 : b < 0.55 ? 1 : b < 0.62 ? 2 : 3);
 // moment (so never keep one from one frame to the next to compare with). Step 0 is the display as it always was.
 //   EDGE   the dark line round every line and word; LINE how much wider it is than the line in it; WORD how wide round a word
 //   HALO   the same on the cockpit's glass; DIM the quiet lines (ladder, nose marker): not so quiet on white
-const AMBERS = ['#ffb45e', '#ffad4e', '#ffa53c', '#ff9d2e'], EDGES = ['rgba(8,12,18,0.5)', 'rgba(8,12,18,0.62)', 'rgba(8,12,18,0.76)', 'rgba(8,12,18,0.88)'];
+const AMBERS = ['#ffb45e', '#ffad4e', '#ffa53c', '#ff9d2e'], EDGES = ['rgba(8,12,18,0.52)', 'rgba(8,12,18,0.62)', 'rgba(8,12,18,0.74)', 'rgba(8,12,18,0.84)'];
 const HALOS = ['rgba(24,104,58,0.55)', 'rgba(20,86,48,0.66)', 'rgba(12,64,36,0.8)', 'rgba(8,48,28,0.9)'], DIMS = ['rgba(246,236,218,0.6)', 'rgba(246,236,218,0.7)', 'rgba(248,240,226,0.84)', 'rgba(250,244,232,0.95)'];
-const WORDS = [3, 3.3, 3.8, 4.2], LINES = [2, 2.2, 2.6, 3];
+const WORDS = [2.4, 2.6, 2.8, 3], LINES = [1.5, 1.6, 1.8, 2];          // (thin, as sharp as the figures themselves: half as wide again they looked like a cartoon's)
 export let AMBER = AMBERS[0], EDGE = EDGES[0], HALO = HALOS[0], DIM = DIMS[0], WORD = WORDS[0], LINE = LINES[0];
 export function inkFor(level) {
   AMBER = AMBERS[level]; EDGE = EDGES[level]; HALO = HALOS[level]; DIM = DIMS[level]; WORD = WORDS[level]; LINE = LINES[level];
+}
+// Every word and every line on the flat display is drawn by these two, so that all of it is one hand's work.
+export function wordAt(g, t, x, y) {
+  g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = WORD; g.strokeText(t, x, y); g.lineJoin = 'miter'; g.fillText(t, x, y);
+}
+export function lineOf(g, col, w) {
+  g.strokeStyle = EDGE; g.lineWidth = w + LINE; g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.stroke();
 }
 
 export class Glare {

@@ -10,6 +10,7 @@ class Ctx {
   save() { this.st.push([[...this.m], this.strokeStyle, this.fillStyle, this.lineWidth, this.globalAlpha, this.font]); } restore() { const s = this.st.pop(); if (s) [this.m, this.strokeStyle, this.fillStyle, this.lineWidth, this.globalAlpha, this.font] = s; }
   setTransform(...m) { this.m = m; } translate(x, y) { const m = this.m; m[4] += m[0] * x + m[2] * y; m[5] += m[1] * x + m[3] * y; } rotate(a) { const [A, B, C, D, E, F] = this.m, c = Math.cos(a), s = Math.sin(a); this.m = [A * c + C * s, B * c + D * s, C * c - A * s, D * c - B * s, E, F]; }
   scale() {} beginPath() { this.path = []; this.last = null; } moveTo(x, y) { const m = this.m; this.path.push([m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]); } lineTo(x, y) { this.moveTo(x, y); } closePath() {} rect() {} clip() {} fillRect() {} drawImage() {}
+  quadraticCurveTo() {}
   arc(x, y, r, a, b) { this.last = [x, y, r, a, b]; } stroke() { this.calls++; if (this.last) this.arcs.push([...this.last, this.strokeStyle, this.lineWidth, this.globalAlpha]); } fill() { this.calls++; }
   fillText(t, x, y) { this.calls++; const m = this.m; this.words.push({ t: String(t), x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5], ink: this.fillStyle, a: this.globalAlpha }); } strokeText() { this.calls++; this.edge = [this.strokeStyle, this.lineWidth]; }
 }

@@ -13,7 +13,7 @@ export class Ctx {
   rect(x, y, w, h) { this.moveTo(x, y); this.lineTo(x + w, y); this.lineTo(x + w, y + h); this.lineTo(x, y + h); this.closePath(); }
   arc(x, y, r, a, b, ccw) { if (b - a > 6.28) b = a + 6.28; const k = Math.max(6, Math.ceil(Math.abs(b - a) * 5)); for (let i = 0; i <= k; i++) { const t = a + (b - a) * i / k; this.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); } }
   ellipse(x, y, rx, ry) { for (let i = 0; i <= 24; i++) this.lineTo(x + Math.cos(i / 24 * 6.283) * rx, y + Math.sin(i / 24 * 6.283) * ry); }
-  quadraticCurveTo(a, b, x, y) { this.lineTo(x, y); }
+  quadraticCurveTo(a, b, x, y) { this.d += `Q${this.P(a, b)} ${this.P(x, y)}`; }
   _w() { return this.lineWidth * Math.hypot(this.m[0], this.m[1]); } _c() { return `opacity="${this.globalAlpha}"${this.clipId ? ` clip-path="url(#${this.clipId})"` : ''}`; }
   stroke() { this.calls++; if (this.d) this.out.push(`<path d="${this.d}" fill="none" stroke="${this.strokeStyle}" stroke-width="${this._w().toFixed(2)}" ${this._c()}/>`); }
   fill() { this.calls++; if (this.d) this.out.push(`<path d="${this.d}" fill="${this.fillStyle}" ${this._c()}/>`); }

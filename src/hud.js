@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MSL, GUN, PLAYER_TARGET } from './combat.js';
 import { WORLD } from './textures.js';
-import { AMBER, EDGE, HALO, DIM, WORD, LINE, inkFor } from './glare.js';          // (these change with the light behind the display)
+import { AMBER, EDGE, HALO, DIM, WORD, LINE, inkFor, wordAt, lineOf } from './glare.js';          // (these change with the light behind the display)
 
 const INK = '#f6ecda', RED = '#ff5c4d';
 const NM = 1852, CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
@@ -56,6 +56,7 @@ export class Hud {
     this.friendBlips = 0;
     this.glass = false;       // whether the last frame drew the flight display on the glass (for the checks)
     this._c = [0, 0, 0, 0, 0, 0, 0, 0]; this._plate = [0, 0, 0, 0];      // the glass's corners on the screen, and the box about them
+    this._lock = null; this._lockAt = 0;      // (whom the lock is on, and since when)
     this._tv = [NaN, NaN]; this._ts = ['', '']; this._fs = 0; this._font = '';
     this.glare = null;        // how bright it is behind the words (src/glare.js), and where the page's own words are (src/plates.js)
     this._six = { e: null, t: 0, at: 0, far: '', word: '' };      // who has settled behind the player, and for how long (see _onYou)
@@ -244,7 +245,7 @@ export class Hud {
     const gap = glass ? gw * 0.075 : seat ? 30 : 36, len = glass ? gw * 0.17 : seat ? 66 : 58, a0 = this._a;
     const floor = glass ? 1e9 : seat ? this.h * 0.6 : this.h;      // (from the seat the instrument panel fills the bottom of the picture: no rungs drawn across it)
     this.rungs = 0;
-    g.strokeStyle = glass ? GLASS : DIM; g.fillStyle = glass ? GLASS : DIM; g.lineWidth = 1.2;
+    g.strokeStyle = glass ? GLASS : DIM; g.fillStyle = glass ? GLASS : DIM; g.lineWidth = glass ? 1.2 : 1;
     const alpha = glass ? 1 : seat ? 0.85 : 0.5, parts = glass ? 2 : 3;
     for (let a = Math.ceil((here - span) / step) * step; a <= here + span; a += step) {
       if (a > 85 || a < -85) continue;
@@ -447,15 +448,16 @@ export class Hud {
   // (A blurred canvas shadow would do the same, but it is slow on phones.)
   _stroke() {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    if (this.edge) { g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = w + (this.halo ? LINE + 1.5 : LINE); g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
+    if (this.edge && !this.halo) { lineOf(g, c, w); return; }
+    if (this.edge) { g.strokeStyle = HALO; g.lineWidth = w + LINE + 2; g.stroke(); g.strokeStyle = c; g.lineWidth = w; }
     g.stroke();
   }
   _rect(x, y, w, h) { const g = this.g; g.beginPath(); g.rect(x, y, w, h); this._stroke(); }
   _text(t, x, y) {
     const g = this.g, c = g.strokeStyle, w = g.lineWidth;
-    g.strokeStyle = this.halo ? HALO : EDGE; g.lineWidth = this.halo ? WORD + 1 : WORD; g.lineJoin = 'round'; g.strokeText(t, x, y);
-    g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter';
-    g.fillText(t, x, y);
+    if (!this.halo) wordAt(g, t, x, y);
+    else { g.strokeStyle = HALO; g.lineWidth = WORD + 1.6; g.lineJoin = 'round'; g.strokeText(t, x, y); g.lineJoin = 'miter'; g.strokeStyle = c; g.fillText(t, x, y); }
+    g.strokeStyle = c; g.lineWidth = w;
   }
 
   // One place for warnings, high in the middle, over the targets and not across them (above the glass, from the seat),
@@ -485,7 +487,7 @@ export class Hud {
     if (p.on && !(seat && p.y > sill)) return;
     const word = this._wayWord(p), a = this._way(p), R = Math.min(this.w, this.h) * 0.4, my = this.h / 2 - this._lift(a, R, seat);
     if (!word) return;
-    M.x = this.w / 2 + Math.cos(a) * (R - 31 - 18 * Math.abs(Math.cos(a))); M.y = my + Math.sin(a) * (R - 31);
+    M.x = this.w / 2 + Math.cos(a) * (R - 36 - 22 * Math.abs(Math.cos(a))); M.y = my + Math.sin(a) * (R - 36);
     if (!this.room(M.x, M.y, 46, 12)) { M.x += 42; M.y = my + Math.sin(a) * (R - 13); if (!this.room(M.x, M.y, 46, 12)) return; }
     M.word = word;
   }
@@ -539,8 +541,8 @@ export class Hud {
         g.beginPath(); g.arc(b.x, b.y, 2, 0, 7); g.fill();
         g.lineWidth = 1.5; this.ring = true;
       } else if (b.on && !this.glass) {
-        g.strokeStyle = DIM; g.beginPath(); g.arc(b.x, b.y, 6, 0, 7);
-        g.moveTo(b.x - 13, b.y); g.lineTo(b.x - 6, b.y); g.moveTo(b.x + 6, b.y); g.lineTo(b.x + 13, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y - 11); this._stroke();
+        g.strokeStyle = DIM; g.lineWidth = 1.25; g.beginPath(); g.arc(b.x, b.y, 6, 0, 7);
+        g.moveTo(b.x - 13, b.y); g.lineTo(b.x - 6, b.y); g.moveTo(b.x + 6, b.y); g.lineTo(b.x + 13, b.y); g.moveTo(b.x, b.y - 6); g.lineTo(b.x, b.y - 11); this._stroke(); g.lineWidth = 1.5;
       }
       // ...and where the jet is really going: in a hard pull the nose leads, and this marker slides out from under
       // the nose marker to show the slip (flying straight the two sit together, so only one is drawn)
@@ -573,7 +575,7 @@ export class Hud {
     // so its words have their place; the others are smaller the further off they are, and lose their distance when the
     // picture is full or there is no room for it. From the seat nothing is boxed through the instrument panel.
     const few = this.seen <= 4, tgt = game.target, sill = seat ? this.sill() : 1e9;
-    let seen = 0;
+    let seen = 0; if (!game.locked) this._lock = null;
     for (let i = -1, n = game.enemies.length; i < n; i++) {
       const e = i < 0 ? tgt : game.enemies[i];
       if (!e || (i >= 0 && e === tgt)) continue;
@@ -597,7 +599,7 @@ export class Hud {
         if (!isT) g.globalAlpha *= 1 - 0.55 * this.tight;
         const under = this.plates.length > 0 && this.faint(p.x, p.y, s, s);          // (behind the page's own words: a ghost of a box, and its words to one side)
         if (under) g.globalAlpha *= isT ? 0.6 : 0.3;
-        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = isT ? 2 : 1.4; g.beginPath();
+        g.strokeStyle = col; g.fillStyle = col; g.lineWidth = isT ? 1.7 : 1.1; g.beginPath();
         for (let c = 0; c < 4; c++) {
           const sx = CORNERS[c][0], sy = CORNERS[c][1];
           g.moveTo(p.x + sx * s, p.y + sy * (s - t)); g.lineTo(p.x + sx * s, p.y + sy * s); g.lineTo(p.x + sx * (s - t), p.y + sy * s);
@@ -610,12 +612,17 @@ export class Hud {
         else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
         else if (isT) {
           if (locked) {
-            this._rect(p.x - s + 4, p.y - s + 4, s * 2 - 8, s * 2 - 8);
+            // (the lock falls shut: the ring's place gives way to a square that runs in on him in a sixth of a second, and a tick at the middle of each side)
+            const q = this._lock === e ? smooth(0, 0.16, now - this._lockAt) : 0, r = s + 9 - 14 * q; if (this._lock !== e) { this._lock = e; this._lockAt = now; }
+            g.lineWidth = 2.6 - 1.2 * q; g.beginPath(); g.rect(p.x - r, p.y - r, r * 2, r * 2);
+            for (let k = 0; k < 4; k++) { const cx = CORNERS4[k][0], cy = CORNERS4[k][1]; g.moveTo(p.x + cx * (s + 5), p.y + cy * (s + 5)); g.lineTo(p.x + cx * (s - 1), p.y + cy * (s - 1)); }
+            this._stroke(); g.lineWidth = 1.5;
             this._text('LOCK', p.x, this.faint(p.x, p.y - s - 9, 14, 6) ? p.y + s + 22 : p.y - s - 9);          // (under the distance where the warning's words are over the box)
           } else if (game.lock > 0) {
-            g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke();
+            g.lineWidth = 1; g.globalAlpha = 0.4; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); g.stroke(); g.globalAlpha = 1;          // (the whole way round, faint, and on it how far the lock has come)
+            g.lineWidth = 2.2; g.beginPath(); g.arc(p.x, p.y, s + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * game.lock); this._stroke(); g.lineWidth = 1.5;
           } else if (dist < (game.aim?.range ?? MSL.range) * (game.up?.eyes ?? 1)) {
-            g.globalAlpha = 0.5; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1;
+            g.lineWidth = 1.1; g.globalAlpha = 0.6; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1; g.lineWidth = 1.5;
           }
         }
       } else if (isT || (this.goal && dist * dist <= cut)) {
@@ -623,7 +630,7 @@ export class Hud {
         // get one too, smaller and fainter than the chosen target's, so the last of a group is never lost.
         if (!isT) this.arrows++;
         const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.29;
-        const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
+        const x = W / 2 + Math.cos(a) * k, y = H / 2 - this._lift(a, k, seat) + Math.sin(a) * k;          // (over the radar, not on it)
         g.save(); g.translate(x, y); g.rotate(a);
         if (!isT) { g.scale(0.6, 0.6); g.globalAlpha = 0.75 * (1 - 0.7 * this.tight); }
         g.fillStyle = EDGE; g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -10.5); g.lineTo(-4, 0); g.lineTo(-9, 10.5); g.closePath(); g.fill();
@@ -725,9 +732,11 @@ export class Hud {
         g.beginPath(); g.arc(p.x, p.y, 40 - 26 * k, 0, 7); this._stroke(); g.lineWidth = 1.5;
       } else {
         const a = this._way(p), R = Math.min(W, H) * 0.4, half = 0.12 + 0.3 * k, my = H / 2 - this._lift(a, R, seat);
-        g.lineWidth = 3.5 + 4 * k; g.beginPath(); g.arc(W / 2, my, R, a - half, a + half); this._stroke();
-        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13), my + Math.sin(a) * (R - 13)); g.rotate(a);
-        g.lineWidth = 3; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
+        // (a thin line, and on it a blade that is widest the way it comes from and thicker the nearer it is)
+        g.lineWidth = 1.6; g.beginPath(); g.arc(W / 2, my, R, a - half - 0.07, a + half + 0.07); this._stroke();
+        const deep = 2 * (R + 1 - 4 - 3.5 * k) - (R + 1) * Math.cos(half); g.beginPath(); g.arc(W / 2, my, R + 1, a - half, a + half); g.quadraticCurveTo(W / 2 + Math.cos(a) * deep, my + Math.sin(a) * deep, W / 2 + Math.cos(a - half) * (R + 1), my + Math.sin(a - half) * (R + 1)); g.fill();
+        g.save(); g.translate(W / 2 + Math.cos(a) * (R - 13 - 2 * k), my + Math.sin(a) * (R - 13 - 2 * k)); g.rotate(a);
+        g.lineWidth = 2.2; g.beginPath(); g.moveTo(-6, -11); g.lineTo(5, 0); g.lineTo(-6, 11); this._stroke(); g.lineWidth = 1.5;
         g.restore();
         if (m === MB.m && MB.word) this._text(MB.word, MB.x, MB.y);
       }
@@ -835,7 +844,7 @@ export class Hud {
     // missiles coming for the player: a red dart along its own way, blinking, over everything else
     if (Math.sin(now * 20) > -0.3) for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) this._blip(m.pos, RED, 1.9, false, 'incoming', m);
     // how far the rim is, in nautical miles
-    if (!big) { const n = STEPS[this.radar.step ?? 1]; g.fillStyle = INK; g.globalAlpha = 0.75; g.font = '600 9px "Saira", system-ui, sans-serif'; this._text(RUNG[n], rx + rr * 0.78, ry + rr * 0.78); g.font = '600 11px "Saira", system-ui, sans-serif'; g.globalAlpha = 1; }
+    if (!big) { const n = STEPS[this.radar.step ?? 1]; g.fillStyle = INK; g.globalAlpha = 0.85; g.font = '600 11px "Saira", system-ui, sans-serif'; this._text(RUNG[n], rx + rr * 0.78, ry + rr * 0.78); g.font = '600 11px "Saira", system-ui, sans-serif'; g.globalAlpha = 1; }
     g.lineWidth = 1.5; this.edge = true;
   }
 

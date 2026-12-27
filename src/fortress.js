@@ -533,7 +533,7 @@ function marks(hud, F) {
   if (F.pos.distanceTo(C.player.pos) > 14000) return;
   const h = Math.max(0, Math.min(1, F.health)), { x, y, w } = hud.boss ?? { x: hud.w / 2 - 75, y: hud.h * 0.075, w: 150 };          // (where hud.js keeps a place for it)
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
-  g.font = "600 9px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
+  g.font = "600 11px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
   const words = F.under ? `${F.S.name.toUpperCase()}  ${F.S.say.under}` : F.phase === 'open' ? `${F.S.name.toUpperCase()}  ${F.S.say.bare}` : F.S.name.toUpperCase();
   g.strokeText(words, x + w / 2, y - 8); g.fillStyle = INK; g.fillText(words, x + w / 2, y - 8);
 }
