@@ -100,8 +100,8 @@ export function installSchool(game = shared, face = installFace(game)) {
     // (slow first, then both together: whichever is missing is what the card asks for)
     { id: 'snap', name: 'Snap turn', line: 'scSnap', begin() { S.n = game.flight.snaps ?? 0; },
       run(dt, i) {
-        const f = game.flight, slow = f.snapping || (f.speed < (S.cue === 'snap' ? 222 : 200) && !f.stalled);
-        S.cue = slow ? 'snap' : 'slow'; S.bar = slow ? 0.5 + 0.5 * (f.snap ?? 0) : clamp((300 - f.speed) / 190, 0, 0.5);
+        const f = game.flight, slow = f.snapping || (f.speed < (S.cue.startsWith('snap') ? 222 : 200) && !f.stalled);
+        S.cue = !slow ? 'slow' : f.assist === false ? 'snapback' : 'snap'; S.bar = slow ? 0.5 + 0.5 * (f.snap ?? 0) : clamp((300 - f.speed) / 190, 0, 0.5);
         return f.snaps === undefined || (f.snaps > S.n && !f.snapping);
       } },
     { id: 'look', name: 'Look round', line: 'scLook', begin() { S.n = 0; S.view = game.rig?.mode; },

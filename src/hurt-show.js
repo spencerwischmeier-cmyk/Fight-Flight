@@ -84,7 +84,8 @@ export function installHurt(game, on, emit = () => {}) {
   let snaps = -1, ready = false, told = +(game.store?.get?.('snap-told', '0') ?? 0) || 0, wordAt = 0;
   const hint = () => {
     const touch = !game.controls?.pad && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    return touch ? 'Snap turn: hold Brake, stick hard over' : game.controls?.pad ? 'Snap turn: L2 and R2, stick hard over' : 'Snap turn: Shift and Space, stick hard over';
+    const way = game.flight?.assist === false ? 'pull right back' : 'stick hard over';          // (Expert: it is the pull that turns the jet)
+    return touch ? `Snap turn: hold Brake, ${way}` : `Snap turn: ${game.controls?.pad ? 'L2 and R2' : 'Shift and Space'}, ${way}`;
   };
   on('tick', (dt, input, time) => {
     if (!P.dead) goingBy();

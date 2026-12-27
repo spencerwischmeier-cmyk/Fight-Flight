@@ -10,6 +10,7 @@ export const CUES = {
   brake: { touch: ['brake', '', 'Hold Brake'], pad: ['', 'l2', 'Hold it down'], keys: ['', 'Space', 'Hold it down'] },
   slow: { touch: ['brake', '', 'Brake to under 400'], pad: ['', 'l2', 'Brake to under 400'], keys: ['', 'Space', 'Brake to under 400'] },
   snap: { touch: ['brake', '', 'Keep Brake, stick hard over'], pad: ['', 'l2 r2 ls', 'Keep L2, add R2, full stick'], keys: ['', 'Shift Space D', 'Keep Space, add Shift, turn'] },
+  snapback: { touch: ['brake', '', 'Keep Brake, pull right back'], pad: ['', 'l2 r2 lsback', 'Keep L2, add R2, pull back'], keys: ['', 'Shift Space S', 'Keep Space, add Shift, pull'] },
   look: { touch: ['', 'drag', 'Drag on the right side'], pad: ['', 'rs', 'Look left, right and up'], keys: ['', 'C', 'Change the view'] },
   gun: { touch: ['steer lean', '', 'Get close, nose on its ring'], pad: ['', 'ls', 'Get close, nose on its ring'], keys: ['', 'A D S W', 'Get close, nose on its ring'] },
   hold: { touch: ['steer lean', '', 'Keep it in front of you'], pad: ['', 'ls', 'Keep it in front of you'], keys: ['', 'A D S W', 'Keep it in front of you'] },
