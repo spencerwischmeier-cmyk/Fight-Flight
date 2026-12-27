@@ -6,7 +6,7 @@ import { nearJobs, yardShadow, YARD } from '../src/base-near.js';
 import { SKIES, SKY_NAMES } from '../src/sky.js';
 import { makeSkyClouds, packWeather } from '../src/sky-clouds.js';
 import { makeWeather, makeNoise2D } from '../src/textures.js';
-import { World } from '../src/world.js';
+import { World, heave } from '../src/world.js';
 import { Atmosphere } from '../src/atmosphere.js';
 
 let fails = 0;
@@ -152,7 +152,7 @@ const column = (m, want) => { for (let i = 0; i < m.cov.length; i += 37) if (wan
 const use = name => W.setClouds(maps[name], name === 'dusk' ? {} : SKIES[name].cloud);
 use('dawn');
 const dc = column(maps.dawn, c => c > 0.7);
-check(W.field.uCloudLook.value.v[0] === 2600 && W.cloudAt(dc.x, 2500, dc.z) === 0 && W.cloudAt(dc.x, 1400 + 2600 + dc.top * 5000 * 0.3, dc.z) > 0,
+check(W.field.uCloudLook.value.v[0] === 2600 && W.cloudAt(dc.x, 2500, dc.z) === 0 && W.cloudAt(dc.x, 1400 + 2600 + heave(dc.x, dc.z) + dc.top * 5000 * 0.45, dc.z) > 0,
   'dawn: no cloud at 2,500 m under a covered spot, cloud at 4,000 m and more, in the picture and in the fight alike');
 check(Math.abs(W.field.uCloudLook.value.v[1] - (SKIES.dawn.cloud.dense - 1)) < 1e-9 && W.cloudDense === SKIES.dawn.cloud.dense, 'dawn: thin cloud is thin for both');
 use('overcast');
@@ -162,7 +162,7 @@ const gap = rift ? W.cloudBetween({ x: rift.x, y: 1000, z: rift.z }, { x: rift.x
 check(through > 1.1 && gap === 0, `overcast: the deck hides what is above it (${through.toFixed(1)}, hidden above 1.1) and a rift does not (${gap})`);
 use('noon');
 const nc = column(maps.noon, c => c > 0.8);
-check(W.cloudAt(nc.x, 1400 + nc.top * 5000 * 0.3, nc.z) > 0.08 && W.cloudAt(nc.x, 3400, nc.z) === 0, 'noon: inside a heap is cloud, above it is clear');
+check(W.cloudAt(nc.x, 1400 + heave(nc.x, nc.z) + nc.top * 5000 * 0.45, nc.z) > 0.08 && W.cloudAt(nc.x, 3400, nc.z) === 0, 'noon: inside a heap is cloud, above it is clear');
 use('dusk');
 check(W.weather.cov === dusk.cov && W.weather.texture.image.data === dusk.data && W.cloudLift === 0 && W.cloudDense === 1 && W.cloudFill === 0, 'back at dusk the clouds are dusk\'s own again');
 

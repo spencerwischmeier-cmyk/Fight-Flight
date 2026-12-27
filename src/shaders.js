@@ -327,7 +327,8 @@ void main() {
   // (and in the mist on the sea, from its top down, a few rays more with every metre: in there all is grey and the finer looks found nothing: 65 reads a pixel. And high sunlight on far cloud)
   bool below = look.z > 0.33 && ro.y < (look.x < -1000.0 ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
  
-  bool deck = look.z > 0.33 && look.x > -1000.0; float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
+  bool deck = look.z > 0.33 && look.x > -1000.0; float base1 = look.w <= 0.0 && look.x > -1000.0 ? 2.6 * (1.0 - smoothstep(600.0, 2600.0, ro.y - low)) : 0.0;      // (the day's haze lies under the clouds and as high as their feet: miles off those fade into it. Dark to the last, they ended over the bright horizon in a line cut with a knife)
+  float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
        // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
   float per1 = 1.0 / hlen, down1 = 1.0 / max(-rd.y, 1e-4), begin1 = 0.35 + jitter, dim1 = (1.0 + 1.5 * sunward) * (look.x < -1000.0 && !below ? 1.8 : 1.0), fold1 = FOLD * max(uDrift.z, 0.4), rim1 = uDrift.z * (1.0 - 0.25 * toward), lump0 = 0.50 - 0.06 * uDrift.z;
   float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); vec3 thruE = uSunE * (uSunDir.y * 0.055 * THROUGH), ambE = uSunE * 0.005; ph1 *= 0.40 + 0.22 * toward; ph2 *= 0.60; float far2 = 0.085 + 0.06 * toward; numbers(below);
@@ -417,7 +418,7 @@ void main() {
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * len));
       float wgt = T * (1.0 - Tr);
-      S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * murk * (1.0 + t * 2.27273e-5)); if (first < 0.0) first = t;
+      S += wgt * L; wsum += wgt; dsum += wgt * t; fsum += wgt * exp(-t * murk * (1.0 + t * 2.27273e-5) * (1.0 + base1 / (1.0 + 900.0 * h * h))); if (first < 0.0) first = t;
       T *= Tr;
       grow = on = 1.0; seek = back = 0.0;
       t += len + 0.01;
