@@ -99,13 +99,15 @@ void main() {
 // aircraft's own upside-down twin, the concrete itself with its paint, thin where it is polished, so that the twin shows through there.
 const FLOOR_V = VERT + 'varying vec2 vLit; void main() { vLit = uv; PLACE }';
 const FLOOR_MIRROR = COMMON + /* glsl */`
+// (the lamps in it are worked out, not looked up: in the round picture each is a dozen points wide and came out as three squares. Each a soft spot, wider the further its light has come)
+vec3 lampsIn(vec3 r) { float t = ${HALL.lampY.toFixed(1)} / max(r.y, 0.02); vec2 q = vAt.xz + r.xz * t, o = vec2(abs(q.x) - 7.5, q.y - 13.0 * clamp(floor(q.y / 13.0 + 0.5), -1.0, 1.0)); float w = 0.17 + 0.0021 * t * t, d = dot(o, o); return uInner * step(0.03, r.y) * (1.5 / w * exp(-d / w) + 0.10 / w * exp(-d / (7.0 * w))); }
 void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e); float a = grit(vAt.xz / 5.0), b = grit(vAt.zx / 7.3 + 0.4);
   vec3 r = normalize(vec3(v.x + 0.018 * (a - 0.13), -v.y, v.z + 0.018 * (b - 0.13)));
   vec3 to = max((vec3(-${HALL.x}.0, 0.0, -${HALL.z}.0) - vAt) / r, (vec3(${HALL.x}.0, 13.0, ${HALL.z}.0) - vAt) / r); float d = min(min(to.x, to.y), to.z);
-  vec3 hit = vAt + r * d - vec3(0.0, 2.2, 0.0); float lod = max(1.5 + 1.2 * clamp(d / 24.0, 0.0, 1.0), log2(150.0 * length(fwidth(normalize(hit))) + 0.01));      // (far off a point of the picture covers many of the round one: taken from a smaller copy, or it glitters)
+  vec3 hit = vAt + r * d - vec3(0.0, 1.3, 0.0); float lod = max(1.5 + 1.2 * clamp(d / 24.0, 0.0, 1.0), log2(150.0 * length(fwidth(normalize(hit))) + 0.01));      // (far off a point of the picture covers many of the round one: taken from a smaller copy, or it glitters)
   vec3 up = vec3(0.0, 0.10 * d, 0.0);                       // (a floor that is not quite smooth draws a light out toward whoever looks)
-  gl_FragColor = vec4(0.4 * textureLod(uRoom, hit, lod).rgb + 0.3 * textureLod(uRoom, hit + up, lod + 0.7).rgb + 0.3 * textureLod(uRoom, hit - up, lod + 0.7).rgb, 1.0);
+  gl_FragColor = vec4(0.4 * textureLod(uRoom, hit, lod).rgb + 0.3 * textureLod(uRoom, hit + up, lod + 0.7).rgb + 0.3 * textureLod(uRoom, hit - up, lod + 0.7).rgb + lampsIn(r), 1.0);
   gl_FragDepth = 0.9999998;                                 // (behind the aircraft's twin, and before the sky and the sea, which would else be drawn here for nothing)
 }`;
 const FLOOR_F = COMMON + /* glsl */`
@@ -121,7 +123,7 @@ void main() {
   vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
   // paint: the line the nose wheel follows, the box it stands in, a stop, the walkway by the right wall and the crossing, each worn through in places
-  float hold = smoothstep(0.075, 0.12, wear) * (1.0 - 0.8 * mk.r);
+  float hold = smoothstep(0.085, 0.155, wear) * (1.0 - 0.8 * mk.r);      // (scrubbed thin where people walk and wheels run: never one ruled line)
   float mid = line(m.x, 0.075, px) * step(m.y, 14.0); vec2 q = abs(m - vec2(0.0, 0.5)) - vec2(10.2, 13.4);
   float box = max(line(q.x, 0.05, px) * step(q.y, 0.05), line(q.y, 0.05, px) * step(q.x, 0.05)); float stop = line(m.y + 5.6, 0.12, px) * step(abs(m.x), 0.9);
   float walk = smoothstep(px, -px, abs(m.x - 23.3) - 1.0), rim = line(abs(m.x - 23.3) - 1.06, 0.05, px);
@@ -330,8 +332,9 @@ export class HangarRoom {
       const size = dark ? 128 : 256, cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 200, cube), scene = new THREE.Scene(), home = this.group.parent, r = j.renderer, was = [this.inner, this.open], rt = r.getRenderTarget(), auto = r.autoClear;
       this.lampsAt(dark ? 0 : 1, dark ? SHUT : 1); U.uRoom.value = this.black ??= (() => { const f = new Uint8Array([6, 6, 7, 255]), t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const d = new THREE.DataTexture(f, 1, 1); d.needsUpdate = true; return d; })); t.needsUpdate = true; return t; })();
       const keep = U.uToStage.value.clone(), glass = U.uLampGlass.value; U.uToStage.value.identity(); U.uLampGlass.value = 26; this.dust.visible = this.mirror.visible = this.beams.visible = false; const blend = this.floor.material.blending; this.floor.material.blending = THREE.NoBlending; this.floor.renderOrder = -10;
-      scene.add(this.group); eye.position.set(0, 2.2, 0); scene.add(eye); r.autoClear = true;
-      try { eye.update(r, scene); const P = new THREE.PMREMGenerator(r), env = P.fromCubemap(cube.texture); P.dispose(); e = this.env[key] = { cube, env }; }
+      scene.add(this.group); eye.position.set(0, 1.3, 0);      // (so low that no lamp lies across an edge of the round picture)
+       scene.add(eye); r.autoClear = true;
+      try { eye.update(r, scene); const P = new THREE.PMREMGenerator(r), env = P.fromCubemap(cube.texture); P.dispose(); e = this.env[key] = { cube, env }; if (!dark) { U.uLampGlass.value = 1.2; eye.update(r, scene); } }      // (once more with the lamps' glass dim: the floor works them out for itself)
       finally { r.setRenderTarget(rt); r.autoClear = auto; home?.add(this.group); U.uToStage.value.copy(keep); U.uLampGlass.value = glass; this.dust.visible = this.mirror.visible = this.beams.visible = true; this.floor.material.blending = blend; this.floor.renderOrder = -3; this.lampsAt(...was); }
     }
     U.uRoom.value = e.cube.texture; j.studioEnv = e.env.texture; j.scene.environment = e.env.texture; this.sees = key;
