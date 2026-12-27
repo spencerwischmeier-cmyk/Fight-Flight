@@ -126,8 +126,6 @@ function spline(pts, n) {
   return Array.from({ length: n + 1 }, (_, i) => { const v = i / n * 2 - 1, p = c.getPointAt(0.5 + 0.5 * v * (0.46 + 0.54 * v * v)); return [p.x, p.y, p.z]; });
 }
 
-const SLEEVE = [0.036, 0.041, 0.027];          // the flying suit's cloth
-
 // ---------------------------------------------------------------- measuring an aircraft from its pilot's eye
 function measure(model) {
   const E = model.anchors.eye, C = model.parts.canopy.attributes.position, bins = new Map();
@@ -570,15 +568,6 @@ export function* cockpitSteps(id, model) {
       t.at = null; t.k = 0;
     }
   }
-  // the pilot's own legs (seen looking down, and at the foot of an upright phone): thighs on the seat, boots on the pedals, a board with a card strapped to the right one
-  const who = new Pieces(E);          // (whoever sits in it is a piece of his own: gone in the hangar, where its canopy can be opened)
-  for (const s of [1, -1]) {
-    const w = clamp(cw - 0.2, 0.118, 0.17), P = [[0.09, -0.70, 0.14], [w * 0.9, -0.672, -0.04], [w * 0.98, -0.628, -0.22], [w, -0.598, -0.36], [w, -0.602, -0.43], [w, -0.66, -0.475], [w * 1.02, -0.77, -0.515], [w * 1.04, -0.865, -0.55]], R = [0.082, 0.079, 0.07, 0.0625, 0.06, 0.054, 0.052, 0.046];
-    who.k = KIND.cloth; who.tube(P.map(p => [s * p[0], p[1], p[2]]), i => R[i], 7, (q, j) => mul(SLEEVE, (q % 2 ? 1.15 : 0.7) * (0.9 + 0.2 * Math.sin(j * 2.1 + q))), [0, 0.2, -1]);
-    who.k = KIND.rubber; who.tube([[s * w * 1.03, -0.80, -0.53], [s * w * 1.04, -0.875, -0.555], [s * w * 1.06, -0.90, -0.64], [s * w * 1.1, -0.905, -0.71]], i => [0.055, 0.052, 0.043, 0.026][i], 7, C.black, [0, 0.4, -1], 2);
-    if (s > 0) { who.at = frameAt([w * 0.97, -0.558, -0.235], [1, 0, 0], [0, 0.2, -1]); who.k = KIND.screen; who.box(-0.052, 0.052, -0.075, 0.075, -0.012, 0.004, mul(C.bezel, 0.8), mul(C.bezel, 0.4)); who.k = KIND.paint; who.quad([-0.044, -0.066, 0.0046], [0.044, -0.066, 0.0046], [0.044, 0.056, 0.0046], [-0.044, 0.056, 0.0046], mul(C.white, 0.9)); for (let i = 0; i < 6; i++) who.quad([-0.036, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.036 - i * 0.016, 0.005], [0.036 - (i * 7 % 4) * 0.009, 0.041 - i * 0.016, 0.005], [-0.036, 0.041 - i * 0.016, 0.005], mul(C.white, 0.3)); who.at = null; }
-    who.k = 0;
-  }
   const seatCol = early ? C.leather : mul(wall, 0.6);
   t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
   // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
@@ -711,11 +700,10 @@ export function* cockpitSteps(id, model) {
     t.at = new THREE.Matrix4().setPosition(x, y + h - 0.002, z); t.grid([0.5, 0.95, 1, 0.8].map((k, r) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.cos(a) * h * 1.25 * k, Math.sin(a) * h * k, [-0.03, -0.022, 0, 0.006][r]]; })), r => mul(C.cloth, 1 + r * 0.8), { loop: true });
     t.k = KIND.glass; t.quad([-h, -h * 0.55, 0.0062], [h, -h * 0.55, 0.0062], [h, h * 0.55, 0.0062], [-h, h * 0.55, 0.0062], C.black, [0.05, 0.06, 0.06]); for (let i = -2; i < 3; i++) t.quad([i * h * 0.38 - 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, -h * 0.3, 0.0068], [i * h * 0.38 + 0.0007, h * (i ? 0.1 : 0.4), 0.0068], [i * h * 0.38 - 0.0007, h * (i ? 0.1 : 0.4), 0.0068], C.white); t.at = null; t.k = 0;
   }
-  S.mate?.(who, KIND);                                                 // (someone beside the pilot: the QM-88's, src/aircraft/qm88-mate.js)
   yield;
-  // (no stick, no throttle and no hands on them: Spencer asked for a cockpit without, Dec 27. src/cockpit.js still moves a lever for whoever gives one)
+  // (no stick, no throttle, no hands and no legs: Spencer asked for a cockpit view without them, Dec 27. src/cockpit.js still moves a lever for whoever gives one)
   t.k = 0;
 
   // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
-  return { id, tub: t.build(), crew: who.build(), screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
+  return { id, tub: t.build(), screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
 }

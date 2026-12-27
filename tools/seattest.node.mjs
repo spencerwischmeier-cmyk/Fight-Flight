@@ -153,7 +153,7 @@ check('a cockpit with pieces missing is put up without a fuss', cockpit.sight ==
   const side = gripSize('stick', 0.15), centre = gripSize('stick', 0.4), heavy = gripSize('stick', 0.48), given = gripSize('stick', 0.4, 0.016);
   check('a grip takes its size from the data: small on a short side stick, thicker on a long one, as given when given', side[0] < centre[0] && centre[0] < heavy[0] && given[0] === 0.016 && side[1] <= 0.15 * 0.62 + 1e-9 && centre[1] >= 0.075 && gripSize('throttle', 0.12)[0] === 0.026, `${side} ${centre} ${heavy}`);
   cockpit.fit('sf26', buildAircraft('sf26').anchors.eye);
-  check('...and in a real cockpit there is neither stick nor throttle, but somebody in the seat', !cockpit.stick && !cockpit.throttle && !!cockpit.crew);
+  check('...and in a real cockpit there is neither stick nor throttle', !cockpit.stick && !cockpit.throttle);
 }
 
 console.log(fails ? `${fails} checks FAILED` : 'seat: all checks passed');

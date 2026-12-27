@@ -1844,7 +1844,7 @@ export class Jet {
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
     for (const m of this.under) m.visible = !inside && !(this.studio && m.material === this.mats.pilot);          // (and nobody sits in it in the hangar)
-    this.tub.crew.value = this.studio ? 0 : 1; if (this.cockpit.crew) this.cockpit.crew.visible = !this.studio;
+    this.tub.crew.value = this.studio ? 0 : 1;
     this.skin.alphaTest = cut ? 0.42 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
     const sh = this.sun.shadow, half = inside ? 3 : 13;

@@ -168,7 +168,6 @@ What the shared code learnt for them (a shape gives these; everything has a defa
 | `every`, `pipes`, `nz` in a bay, `every` in a gear row | fewer frames and pipes in the wells, for one short of triangles | qm88 |
 | `paint.strokes(g, isTop, R)` | an aircraft's own marks on its colour sheet, drawn in metres seen from above, over its zones (round 16: the burnt flecks) | hd90 |
 | `paint.tally: { from, to, at(z) }` | a place of its own for the kill marks, where the glass is too short for them: from and to in z, and the skin's point [x, y] they start at | hd90 |
-| `mate(t, KIND)` in a cockpit row | somebody beside the pilot, made of the cockpit's own pieces (`src/aircraft/qm88-mate.js`); may cost 1,300 triangles, drawn from the seat only | qm88 |
 
 Before the merge of such a round: `bash tools/mixtrees.sh` copies every aircraft's own files from their trees over the shared code in a scratch
 folder, `shots/mix`; run the checks there with `ID=...`. `node tools/jetflytest.node.mjs [id]` flies an aircraft on the player's real jet (parked, cruise, burner, a
@@ -477,8 +476,8 @@ left alone.
 }
 ```
 
-**Since Dec 27 no cockpit has a stick, a throttle or hands** (`stick` and `throttle` are null: Spencer wanted them gone); the legs, and the QM-88's second crewman, are `crew`, a piece of its own that the hangar hides.
-In the hangar nobody sits in the aircraft: jet.js hides the pilot's mesh and `crew`, and `uTubCrew` 0 empties the seat seen through the glass (`tub-look.js`: cushions and harness instead).
+**Since Dec 27 no cockpit has a stick, a throttle or hands** (`stick` and `throttle` are null), nor legs, nor anybody beside the pilot: Spencer wanted the view from the seat without people.
+In the hangar nobody sits in the aircraft: jet.js hides the pilot's mesh, and `uTubCrew` 0 empties the seat seen through the glass (`tub-look.js`: cushions and harness instead).
 
 A cockpit also returns its `id`; `screens` may be `{}` (the early jet has dials only); `stick` and `throttle` may
 give `grip` (half the grip's width, metres). The outside canopy frame is hidden from the seat, so a cockpit draws
