@@ -78,10 +78,11 @@ export function installShave(game, on, emit, { label }) {
     // (told twice, to somebody who was missed by a pull with flares still aboard: what a late one does)
     if (told < 2 && how === 'pull' && C.player.flares > 0 && game.mode !== 'school') { told++; game.store?.set?.('shave-told', String(told)); game.toast?.('A flare in the last moment never fails, and you keep it', 'info'); }
   });
+  const banner = globalThis.document?.getElementById?.('mission-banner') ?? null;
   on('hud', hud => {
     if (!(seen > 0) || C.player.dead) return;
     const g = hud.g, W = hud.w, H = hud.h, y = hud.warnY ?? H * (H > W ? 0.3 : 0.445), a = Math.min(1, seen * 2.5);
-    if (hud.word) return;          // (something else is up already: that first)
+    if (hud.word || (banner?.hidden === false && banner.textContent)) return;          // (something else is up already: that first)
     g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '600 16px "Saira", system-ui, sans-serif'; g.fillStyle = '#f6ecda'; label(g, S.words, W / 2, y);
     if (S.more) { g.font = '600 11px "Saira", system-ui, sans-serif'; label(g, S.more, W / 2, y + 17); }
