@@ -195,7 +195,7 @@ export function installTable({ renderer, world, post }) {
   const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; };      // (where the eye stands as it opens: low, across the room)
   function open(m) {
     if (!ready_(m)) return false; id = m.id; telling = null; clear();
-    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
+    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25, front: 0.8 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
     return true;
   }
