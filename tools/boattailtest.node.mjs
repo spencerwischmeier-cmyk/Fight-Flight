@@ -50,5 +50,13 @@ for (const id of IDS) {
   for (let a = 0; a < 360; a += 10) { ray.set(new THREE.Vector3(f.x, f.y, z), new THREE.Vector3(Math.cos(a * K.DEG), Math.sin(a * K.DEG), 0)); const h = ray.intersectObject(mesh).at(-1); if (h && h.distance < r - 0.04) out++; }
   check(`${id}: the skin covers the head of its pipe`, out === 0, `${out} of 36 directions, head ${r.toFixed(2)}`);
 }
+// (round 20: at cruise the pipes are drawn in toward their middle, by the shader, a fifth at the end. Where that reached the collar the body's black end wall stood open round it)
+globalThis.document ??= { createElement: () => ({ getContext: () => null }) }; const { pinchFrom } = await import('../src/jet.js');
+for (const id of IDS) {
+  const M = buildAircraft(id), f = M.anchors.flames?.[0], P = M.parts.skin.attributes.position, U = M.parts.skin.attributes.uv; if (!f || M.anchors.flameless || M.movers.some(m => m.by?.thrust)) continue;
+  const from = pinchFrom(M), rows = {}; for (let i = 0; i < P.count; i++) if (Math.abs(U.getX(i) - 0.665) < 0.002 && Math.abs(U.getY(i) - 0.975) < 0.002 && P.getZ(i) < f.z - 0.3 && Math.hypot(P.getX(i) - f.x, P.getY(i) - f.y) < 1.1) { const z = P.getZ(i).toFixed(2); rows[z] = (rows[z] ?? 0) + 1; }
+  const wall = Object.entries(rows).sort((a, b) => b[1] - a[1])[0], t = wall ? THREE.MathUtils.smoothstep(+wall[0] + 0.005, f.z - from, f.z + 0.15) * 0.2 * 0.7 : 0;
+  check(`${id}: drawn in, the pipe's collar stays where the skin ends`, t < 0.004, `${(t * 100).toFixed(1)} cm of the end wall open at ${wall?.[0]}, the pipe begins to close ${from.toFixed(2)} m ahead of its end`);
+}
 console.log(`boat tails: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

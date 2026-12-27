@@ -67,24 +67,24 @@ const under = (st, c) => { const p = K.mix3(st.le, st.te, c); return [p[0], p[1]
 export const foldPin = ({ inner, outer }) => { const u = K.mix3(onTop(inner, 0.4), onTop(outer, 0.4), 0.5); return [u[0], u[1] - 0.004, u[2]]; };          // (the line it turns about: through the knuckles)
 export function foldJoint({ sign, inner, outer, folds = false, tilt = 11 * DEG }) {
   const skin = [], dark = [], over = folds ? [] : skin, cs = [0.2, 0.36, 0.52, 0.68], mid = (p, q, t = 0.5) => K.mix3(p, q, t);
-  // the dark inside of the gap: a wall a little lower than both skins, from the front to the back
-  const wall = [0.03, 0.12, 0.25, 0.4, 0.6, 0.8, 0.96].map(c => [onTop(inner, c), under(inner, c)]).map(([u, d]) => { const x = (inner.le[0] + outer.le[0]) / 2; return [[x, u[1] - 0.003, u[2]], [x, d[1] + 0.012, d[2]]]; });
-  const half = Math.abs(outer.le[0] - inner.le[0]) / 2 + 0.004;
+  // (round 20: the halves meet within two centimetres when it is spread, as they do on any carrier aircraft that flies, and what closes the gap wears the coat; it goes up with the outer
+  // wing. A trench a hand wide, pale inside, with steel beads in it, was the first thing one saw from the chase camera, dotted black along both sides. Each edge of this strip lies on its own
+  // half's skin: the outer wing stands a centimetre higher here, and level with the inner one the strip left that step bare)
+  const dir = Math.sign(outer.le[0] - inner.le[0]);
   for (const e of [0, 1]) {
-    const face = e ? -1 : 1, line = wall.map(w => w[e]);
-    // (a strip of pale primer, not black: from the chase camera a black gap a hand wide under its plates was a row of dashes; it goes up with the outer wing)
-    over.push(K.flat(K.surface([line.map(p => [p[0] - half, p[1], p[2]]), line.map(p => [p[0] + half, p[1], p[2]])], F.up, [0, face, 0]), ...PALE));
+    const on = e ? under : onTop, d = e ? -0.0015 : 0.0015, row = st => [0.006, 0.03, 0.08, 0.16, 0.28, 0.42, 0.58, 0.74, 0.88, 0.985].map(c => { const p = on(st, c); return [p[0] + (st === inner ? -1 : 1) * dir * 0.004, p[1] + d, p[2]]; });
+    const g = F.painted(K.surface([row(inner), row(outer)], F.up, [0, e ? -1 : 1, 0]), e ? F.down : F.up), N = g.attributes.normal, t = Math.tan(tilt) * sign, l = Math.hypot(1, t); for (let i = 0; i < N.count; i++) N.setXYZ(i, (e ? 1 : -1) * t / l, (e ? -1 : 1) / l, 0);      // (lit as the wing, not as the little slope it is)
+    over.push(g);
   }
   cs.forEach((c, i) => {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
-    const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.006, L = 0.15;
-    for (const [k, w, r] of [[-1, 0.09, 0.03], [0, 0.1, 0.036], [1, 0.09, 0.03]]) skin.push(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, PALE, 6));
-    for (const s of [1, -1]) { const g = new THREE.BoxGeometry(0.11, 0.014, 0.2); g.rotateZ(sign * tilt); g.translate(u[0] + s * 0.085, y + 0.005 + s * sign * 0.085 * Math.tan(tilt), u[2]); (s === sign ? over : skin).push(F.painted(g, F.up)); }
-    // the lock below: a square lug across the gap with its bolt
-    const g = new THREE.BoxGeometry(0.2, 0.04, 0.1); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.004, d[2]); over.push(K.flat(g, ...METAL));
+    const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.019, L = 0.15;      // (round 20: a centimetre and a half stands out, not three: their flanks were black rings from the chase camera)
+    for (const [k, w, r] of [[-1, 0.1, 0.028], [0, 0.11, 0.033], [1, 0.1, 0.028]]) skin.push(F.painted(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, PALE, 8), F.up));
+    // the lock below: a square lug across the joint
+    const g = new THREE.BoxGeometry(0.16, 0.03, 0.09); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.002, d[2]); over.push(F.painted(g, F.down));
     if (i % 2) return;
     // the red tab that says whether it is locked, lying in its slot on the inner side
-    const at = onTop(inner, c + 0.07), t = new THREE.BoxGeometry(0.13, 0.014, 0.045); t.rotateZ(sign * tilt); t.translate(at[0] - sign * 0.12, at[1] + 0.005 - 0.12 * Math.tan(tilt), at[2]); skin.push(K.flat(t, ...RED));
+    const at = onTop(inner, c + 0.07), t = new THREE.BoxGeometry(0.13, 0.014, 0.045); t.rotateZ(sign * tilt); t.translate(at[0] - sign * 0.12, at[1] - 0.002 - 0.12 * Math.tan(tilt), at[2]); skin.push(K.flat(t, ...RED));
   });
   // the two ribs: primer, with the holes that lighten them and a spar's end at the front and the back
   if (folds) for (const [st, face, to] of [[inner, sign, skin], [outer, -sign, over]]) {

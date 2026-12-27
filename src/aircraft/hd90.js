@@ -60,6 +60,13 @@ function sheet(rows, up, uv) {
   }
   return g;
 }
+// (round 20: what lies on the skin a centimetre proud, a strap, a lap of carbon, a bead: its edges are narrower than a dot, and with a light of their own each was a dotted line, black on one
+// side and white on the other. `lie` turns the light of all of it by `k` of the way to that of the skin under it)
+const lie = (g, up, k = 1) => {
+  const P = g.attributes.position, N = g.attributes.normal, f = up > 0 ? topY : bottomY, h = 3e-3;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), a = Math.abs(x), s = x < 0 ? -1 : 1, y = f(z, x), dx = a > h ? (y - f(z, x - s * h)) / (s * h) : 0, dz = (f(z + h, x) - y) / h, l = Math.hypot(dx, 1, dz), n = [N.getX(i), N.getY(i), N.getZ(i)].map((q, j) => lerp(q, up * [-dx, 1, -dz][j] / l, k)), m = Math.hypot(...n) || 1; N.setXYZ(i, n[0] / m, n[1] / m, n[2] / m); }
+  return g;
+};
 // (`soft`: a thin plate's rear edge, a centimetre high, wears the light of its upper side: with its own it was a dashed line)
 const soft = (g, on) => { if (on) { const N = g.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0); } return g; };
 // a closed block between an upper and a lower grid of the same size (rows run aft, columns run outward)
@@ -181,7 +188,7 @@ export function* steps({ far = false } = {}) {
     yield;
 
     // ---- the elevon: as thick as the body where it hinges, its front rolled round the hinge, a blunt edge behind
-    const xa = s * (CX + 0.02), xb = s * (HX - 0.17), J = far ? 1 : 5, back = far ? HZ1 : 8.78, hz = EZ + 0.03;
+    const xa = s * (CX + 0.004), xb = s * (HX - 0.17), J = far ? 1 : 5, back = far ? HZ1 : 8.78, hz = EZ + 0.03;
     const mid = x => (topY(EZ, x) + bottomY(EZ, x)) / 2, half = x => (topY(EZ, x) - bottomY(EZ, x)) / 2, teY = edgeY(back) - 0.03;
     const face = (up, x) => { const m = mid(x), h = half(x), row = [];
       if (!far) for (const q of [0, 22, 45, 68]) row.push([x, m + up * Math.sin(q * DEG) * h * 0.985, hz - Math.cos(q * DEG) * 0.215]);
@@ -195,8 +202,8 @@ export function* steps({ far = false } = {}) {
       // the body's end behind which it turns: hollow and dark, with a lip of skin over it
       const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.995, z]);
       dark.push(K.surface([wallAt(EZ - 0.004, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ - 0.004, -1)], DARK_UV, [0, 0, 1]));
-      // the beam that carries the tip's hinge on past the elevon
-      const beam = up => [EZ - 0.02, 7.7, 8.3, HZ1].map(z => [xb + s * 0.012, s * HX].map(x => { const q = (z - EZ) / (HZ1 - EZ); return [x, lerp(up > 0 ? topY(EZ, x) : bottomY(EZ, x), edgeY(z) + up * edgeT(z), clamp(q, 0, 1)), z]; }));
+      // the beam that carries the tip's hinge on past the elevon (two millimetres into the elevon's end: with a finger's gap between them there was a black dashed line down either side of its back)
+      const beam = up => [EZ - 0.02, 7.7, 8.3, HZ1].map(z => [xb - s * 0.002, s * HX].map(x => { const q = (z - EZ) / (HZ1 - EZ); return [x, lerp(up > 0 ? topY(EZ, x) : bottomY(EZ, x), edgeY(z) + up * edgeT(z), clamp(q, 0, 1)), z]; }));
       skin.push(...block(beam(1), beam(-1), top, bottom, { in: top, fore: null }));
       for (const x of [2.4, 2.75]) { const f = (z, y) => bottomY(Math.min(z, EZ), s * x); skin.push(K.fairing({ x: s * x, z0: 5.9, z1: 7.35, rx: 0.045, ry: 0.07, skinY: f, up: -1, uv: uvBottom, n: 5, rows: 6 })); }
     }
@@ -221,7 +228,7 @@ export function* steps({ far = false } = {}) {
     const laps = plain ? 3 : 10, zz = i => lerp(-8.75, HZ0 - 0.02, (i / laps) ** 0.9);
     for (let i = 0; i < laps; i++) {
       const a = zz(i) + 0.008, b = zz(i + 1) - 0.008, n = plain ? 3 : 4, band = z => 0.1 + 0.1 * ramp(-9, -3, z);
-      for (const up of [1, -1]) skin.push(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = r % n === 0 ? lerp(a, b, r / n) : lerp(a + 0.02, b - 0.02, (r - 1) / (n - 2)), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.07, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 || !k || r % n === 0 ? -0.001 : 0.008), z]; }); }), up > 0 ? top : bottom, [0, up, 0]));
+      for (const up of [1, -1]) skin.push(lie(K.surface(Array.from({ length: n + 1 }, (_, r) => { const z = r % n === 0 ? lerp(a, b, r / n) : lerp(a + 0.02, b - 0.02, (r - 1) / (n - 2)), w = wide(z), f = up > 0 ? topY : bottomY; return [0, 0.07, 0.5, 1].map(k => { const x = w - band(z) * k; return [s * x, f(z, x) + up * (k === 1 || !k || r % n === 0 ? -0.001 : 0.008), z]; }); }), up > 0 ? top : bottom, [0, up, 0]), up));
     }
     // lamps: a strip on the body's side ahead of the wing, and one on the tip that turns down with it
     lights.push(K.strip([[2.05, -0.6], [2.17, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [[2.12, -0.6], [2.24, 0]].map(([x, z]) => [s * x, topY(z, x), z]), [0, 1, 0]));
@@ -232,7 +239,7 @@ export function* steps({ far = false } = {}) {
   if (!far && !plain) for (const s of [1, -1]) {
     for (let i = 0; i < 7; i++) {
       const x = s * (0.16 + i * 0.205), z0 = 6.35 + 0.05 * Math.abs(i - 3), z1 = 8.72, zs = [z0, z0 + 0.09, 6.9, 7.4, 7.9, 8.3, z1 - 0.09, z1], E = zs.length - 1;
-      skin.push(K.surface(zs.map((z, r) => [-0.05, -0.022, 0.022, 0.05].map((d, c) => [x + d, topY(z, x + d) + (r % E && c % 3 ? 0.016 : -0.002), z])), top, [0, 1, 0]));
+      skin.push(lie(K.surface(zs.map((z, r) => [-0.05, -0.022, 0.022, 0.05].map((d, c) => [x + d, topY(z, x + d) + (r % E && c % 3 ? 0.016 : -0.002), z])), top, [0, 1, 0]), 1, 0.55));
     }
     yield;
     // doors over the engines in the trunk's floor, slots that suck the slow air off the ramp, and slits in the hot end's sides
@@ -241,7 +248,7 @@ export function* steps({ far = false } = {}) {
     for (let i = 0; i < 6; i++) { const z = 7.75 + i * 0.13, y = -0.16 - i * 0.012; dark.push(K.surface([[s * (CX + 0.004), y, z], [s * (CX + 0.004), y - 0.2, z + 0.09]].map(([x, h, q]) => [[x, h, q], [x, h, q + 0.05]]), DARK_UV, [s, 0, 0])); }
     // slats that let the air of the pipes' jacket out, and straps over the joints across the back
     dark.push(...vents({ x0: s > 0 ? 1.42 : -1.95, x1: s > 0 ? 1.95 : -1.42, z: 3.2, n: 7, gap: 0.13, deep: 0.05, rake: -s * 0.16, skinY: topY }));
-    for (const [z, a, b] of [[6.12, 0.1, 1.5], [1.75, 0.55, 2.4], [-1.55, 0.5, 1.75]]) skin.push(K.surface([-0.045, -0.035, 0.035, 0.045].map((d, r) => Array.from({ length: 7 }, (_, c) => { const x = s * lerp(a, b, c / 6), q = z + d + 0.12 * c / 6; return [x, topY(q, x) + (r % 3 && c % 6 ? 0.01 : -0.002), q]; })), top, [0, 1, 0]));
+    for (const [z, a, b] of [[6.12, 0.1, 1.5], [1.75, 0.55, 2.4], [-1.55, 0.5, 1.75]]) skin.push(lie(K.surface([-0.045, -0.035, 0.035, 0.045].map((d, r) => Array.from({ length: 7 }, (_, c) => { const x = s * lerp(a, b, c / 6), q = z + d + 0.12 * c / 6; return [x, topY(q, x) + (r % 3 && c % 6 ? 0.01 : -0.002), q]; })), top, [0, 1, 0]), 1));
     yield;
   }
 

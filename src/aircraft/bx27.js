@@ -123,7 +123,7 @@ export function* steps({ far = false } = {}) {
     keep('elevon' + side, inner, { pitch: -21 * DEG, roll: -s * 9 * DEG, flap: 14 * DEG, max: 27 * DEG });
     keep('aileron' + side, outer, { roll: -20 * DEG * s, pitch: -8 * DEG, flap: 7 * DEG, max: 25 * DEG });
     yield;
-    if (!far) skin.push(...K.fillet({ body: BODY, at: wingAt(s), normal: [0, 1, 0], from: ROOT_X, r: 0.24, out: 0.3, to: ELEVON.a - 0.02, fine: 0.5, lead: 0.08, trail: 0.1, K: Kc, uvUp: top, uvDown: bottom }));
+    if (!far) skin.push(...K.fillet({ body: BODY, at: K.meshed(wingAt(s), SPANS), normal: [0, 1, 0], from: ROOT_X, r: 0.24, out: 0.3, to: ELEVON.a - 0.02, fine: 0.5, lead: 0.08, trail: 0.1, K: Kc, uvUp: top, uvDown: bottom }));
     yield;
 
     // the foreplane: its front edge comes UP to raise the nose (a positive turn); with the wheels down it hangs a little

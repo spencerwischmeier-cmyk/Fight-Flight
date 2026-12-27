@@ -203,7 +203,7 @@ chase camera) is there in one dot and gone in the next: a row of black and white
 - **A step is lit as the sheet beside it** (round 17). The other half of the dashes was not dark paint but light: the turned-down edge of a petal, the centimetre round a
   canopy's sill, the rear edge of a thin flap each had a light of its own, a line thinner than a dot. Give such an edge the normals of the sheet it belongs to: `K.rounded(petal, rows, x, y)`,
   `K.litAs(step, sheet)`, `soft` in hd90.js. Close up the step still shows by its outline and its paint.
-- **A pipe begins at the skin's own edge**: `K.nozzle({ ..., tail, skin: K.edgeOf(BODY, TAIL_Z, x, y) })` raises its collar to wherever the skin ends, up to ten centimetres, angle by angle. Without
+- **A pipe begins at the skin's own edge**: `K.nozzle({ ..., tail, skin: K.edgeOf(BODY, TAIL_Z, x, y) })` raises its collar to wherever the skin ends, up to 27 centimetres (round 20: at 17 a black crescent of the end wall stood over the pipes of st44, vg31, sf26, fs17), angle by angle. Without
   `skin` the collar stands four centimetres proud. Never a slot there: it was the black dashed ring round every pipe. The ring's rear edge is folded down under the petals' feet: no sky between them.
 - **A fin's foot goes deep** (round 17): a back that falls away behind left the rear half of the SF-26's fins a hand above the skin, with the fillet ending half way. Begin the fin's `spans` and the
   fillet's `from` at a depth that is inside the body along the whole chord (-0.62 there), and keep the paint's height from going below -0.3 (under the fin's strip lies the body's).
@@ -244,6 +244,26 @@ slits between. `node tools/dashes.mjs sf26 '-3.2,1.95,11.99;0,0.3,6.5;40' 1280 6
 `MOVE=0.4 node tools/dashes.mjs all` counts only what flips from one frame to the next (2,696 for all twenty before the round, 2,600 after; about half of all dashes; most are outlines).
 Round 19: all dashes 5,532 to 5,341, qm88 581 to 465 (its back wall flush with the trunk's end, its spill doors two fingers open).
 A shut bay door reaches 8 mm in under the skin. A wing man's wing pieces reach 2 cm into one another (`over` in `flyingSurface`): the thinning opened white slits of sky.
+
+## See it as the game draws it, without a browser (round 20: `tools/jetlab.mjs`)
+
+`node tools/jetlab.mjs shots/x.jpg '[{"id":"gw34","from":[0,3.6,12],"at":[0,0.6,5.5],"fov":24,"who":1}]' 500 325 2`: the game's own Jet, its real paint, light, shadows and nooks,
+one sample a dot, then the last pass. It shows what clay cannot: the pipes drawn in at cruise, the glass, the seal. `who`: a ray through every lonely dark dot says which
+mesh it hits (`DEEP=25` prints single dots with everything behind them); `set`: any JavaScript before the picture (hide a mesh, colour one). Twenty seconds of processor for two pictures, and
+twenty more the first time an aircraft is painted (`PAINT=1` after a change to an outline). `WHERE=12 node tools/dashes.mjs <id>` names the places in clay, half a second an aircraft.
+
+What it found, all of it older than ten rounds:
+- **The black dashed ring round the pipes was not in the shape at all.** At cruise the shader draws the petals in (`withPetals`), from 1.1 m ahead of the pipe's end for every aircraft: right for the
+  first jet, but on eight aircraft with shorter pipes the collar shrank too, one to seven centimetres, and the body's sooty end wall stood open round it. It begins behind the collar now (`pinchFrom` in jet.js finds the end wall by its
+  patch of paint, so keep `() => [0.665, 0.975]` for that wall).
+- **Lids and paddles** (cj3, vt70, sv21) are built round their hinges, and the pipes' shader took them for something deep inside: pure black. They have `aHome` now, as the skin has.
+- **The canopy's frame** wears the coat outside, a shade darker, and is black inside; both sides are drawn, for one looks through the glass at the inside of its far half. Its seal (under 4.5 cm wide,
+  `markSeal`) goes over into the paint as a dot grows wider than it. At its very rim the glass mirrors haze, not dark water.
+- **What lies on the skin a centimetre proud** (straps, laps, beads: `lie` in hd90.js) takes the skin's light. **A gap beside a moving piece** (hd90's elevons, the foot of gw34's tails) is closed, two
+  millimetres in, and drawn in ink. A fillet's outer rim lies 4 mm in the wing, not 2 mm over it. gw34's fold is two centimetres wide when spread, not seven, and wears the coat.
+- `K.fuselage({ coated: true })`: the end wall in the skin's own paint, where a flat pipe leaves much of it to be seen (vt70, bw52; flat slots are not drawn in either). Not for round pipes: `pinchFrom` needs the patch.
+- **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
+  `geartest <id>` prints the folding to write down.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 

@@ -122,6 +122,22 @@ export function evenWalls(geo, k = 1) {      // (k: how much larger than life th
   N.needsUpdate = true;
   return done;
 }
+// The seal round a canopy's glass is one black strip, three centimetres wide and six metres long: a dot wide from the chase view, or less, and where it was less it was a row of
+// black dots round the glass. Its width goes along in its `uv` (whose black needs no place on any sheet: v = 2, u the width in metres), and `withSeal` in jet.js lets it go
+// over into the paint beside it as a dot grows wider than the strip (round 20). Only the strips; the bow and the hoops are a hand wide.
+export function markSeal(geo) {
+  const P = geo.attributes.position, U = geo.attributes.uv, I = geo.index;
+  if (!P || !U || !I || geo.userData.sealed !== undefined) return geo.userData.sealed ?? 0;
+  const own = Int32Array.from({ length: P.count }, (_, i) => i), root = i => { while (own[i] !== i) i = own[i] = own[own[i]]; return i; }, sums = new Map(), d = (a, b) => Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b));
+  for (let t = 0; t < I.count; t += 3) { const a = root(I.getX(t)), b = root(I.getX(t + 1)), c = root(I.getX(t + 2)); own[a] = b; own[root(c)] = b; }
+  // (a strip of two rows: its area against half the way round it. Every edge that only one triangle has is its rim)
+  const edges = new Map(), n = P.count;
+  for (let t = 0; t < I.count; t += 3) { const v = [I.getX(t), I.getX(t + 1), I.getX(t + 2)], e = [d(v[0], v[1]), d(v[1], v[2]), d(v[2], v[0])], h = (e[0] + e[1] + e[2]) / 2, r = root(v[0]), q = sums.get(r) ?? sums.set(r, { area: 0, rim: 0 }).get(r); q.area += Math.sqrt(Math.max(0, h * (h - e[0]) * (h - e[1]) * (h - e[2]))); for (let k = 0; k < 3; k++) { const x = v[k], y = v[(k + 1) % 3], key = Math.min(x, y) * n + Math.max(x, y); edges.set(key, edges.has(key) ? null : { r, l: e[k] }); } }
+  for (const e of edges.values()) if (e) sums.get(e.r).rim += e.l;
+  let count = 0; for (let i = 0; i < n; i++) { const q = sums.get(root(i)); if (!q || q.rim < 1.5) continue; const wide = 2 * q.area / q.rim; if (wide < 0.045) { U.setXY(i, wide, 2); count++; } }
+  U.needsUpdate = true; geo.userData.sealed = count;
+  return count;
+}
 // Mark the thin strips down in those gaps (long, and under 4 cm wide) among the dark pieces: see `withSlits` in jet.js.
 export function markSlits(geo) {
   const P = geo.attributes.position, I = geo.index;
@@ -289,6 +305,7 @@ export function mountAircraft(model, materials, glow) {
     if (pick(kind) === materials.skin && materials.skin) geo = ownFinStrip(geo);      // (a fin's far face gets its own strip of the sheet)
     if (pick(kind) === materials.skin && materials.skin) { evenWalls(geo, model.paint?.k); if (wicksLast(geo)) wicks.push(geo); }
     if (kind === 'dark') markSlits(geo);
+    if (kind === 'frame') markSeal(geo);
     if (kind === 'canopy') smoothGlass(geo);
     const m = new THREE.Mesh(geo, pick(kind)), s = SHADOW[kind] ?? [true, true];
     m.name = name; m.castShadow = s[0]; m.receiveShadow = s[1];
@@ -319,7 +336,9 @@ export function mountAircraft(model, materials, glow) {
   // Where each piece of skin is on the aircraft, one triple a piece (an attribute that steps once an instance: a plain
   // drawing sees one instance, so every corner reads the same three numbers). The battle damage asks (src/jet-hurt.js).
   const home = Object.fromEntries((model.movers ?? []).map(m => [m?.name, m?.rest ?? m?.origin]));
-  if (materials.skin) group.traverse(m => { if (m.material === materials.skin) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
+  // (round 20: the pipes' moving pieces too, eyelids and paddles: without their places they took themselves for something two metres down the pipe, and their inner sides were pure black)
+  const placed = [materials.skin, materials.nozzles, materials.bores].filter(Boolean);
+  if (materials.skin) group.traverse(m => { if (placed.includes(m.material)) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)

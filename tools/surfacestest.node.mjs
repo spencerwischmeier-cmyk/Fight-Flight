@@ -60,7 +60,7 @@ for (const id of IDS) {
     for (let k = 0; k < p.count; k++) {
       const x = p.getX(k), y = p.getY(k), z = p.getZ(k), t = K.halfThick(at(1), (z + 2) / 4);
       if (x < 0.9 && y < body.topY(z, x) - 2e-3 && y > body.bottomY(z, x) + 2e-3) sunk++;
-      if (Math.abs(y - 0.1) < t - 2e-3 && z > -1.95 && z < 1.95) sunk++;
+      if (Math.abs(y - 0.1) < t - (k % 5 === 4 ? 5e-3 : 2e-3) && z > -1.95 && z < 1.95) sunk++;      // (its outer rim alone, the last of each five, lies 4 mm in the wing, on purpose: over it there was a slit, round 20)
       if (Math.abs(Math.hypot(n.getX(k), n.getY(k), n.getZ(k)) - 1) > 1e-3) bad++;
     }
     ok(!wrong, `join ${i}: every triangle faces out (${wrong})`); ok(!sunk, `join ${i}: no point of it is under either skin (${sunk})`); ok(!bad, `join ${i}: its normals are whole`);

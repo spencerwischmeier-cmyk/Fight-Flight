@@ -56,7 +56,7 @@ const HEAD_Z = -3.35;
 const HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z];
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54 * WIDE, ry: 0.54 * FLAT } });
+  const skin = K.fuselage(BODY, { coated: true, rings: far ? 10 : 46, cols: far ? 9 : 31, capCols: far ? 9 : 81, uvTop, uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.54 * WIDE, ry: 0.54 * FLAT } });
   yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], hinges = {}, drives = {}, out = {};
   const Kc = far ? 2 : 14;

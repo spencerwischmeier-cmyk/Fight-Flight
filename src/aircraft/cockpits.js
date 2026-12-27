@@ -691,7 +691,8 @@ export function* cockpitSteps(id, model) {
       t.k = KIND.paint; const O = tail(cx, y, z), n = O.length - 1, sky0 = [0, 0.75, 0.66], px = i => s * (cx + (O[i][0] - 0.5) * 2 * hw * 0.96), py = v => Y(clamp((v + 1) / 2, 0.03, 0.96)), za = z + 0.0056;
       for (let i = 0; i < n; i++) { const a = O[i][1], b = O[i + 1][1]; if (Math.max(a, b) < -0.94) continue;
         const A = [px(i), py(-1), za], B = [px(i + 1), py(-1), za], Q = [px(i + 1), py(b), za], P = [px(i), py(a), za], lo = [0.09, 0.093, 0.098], hi = v => mul([0.2, 0.205, 0.215], 0.75 + 0.5 * clamp(v + 0.5, 0, 1));
-        if (s > 0) { t.tri(A, B, Q, lo, lo, hi(b), sky0); t.tri(A, Q, P, lo, hi(b), hi(a), sky0); } else { t.tri(B, A, P, lo, lo, hi(a), sky0); t.tri(B, P, Q, lo, hi(a), hi(b), sky0); } }
+        const own = t.uv.length; if (s > 0) { t.tri(A, B, Q, lo, lo, hi(b), sky0); t.tri(A, Q, P, lo, hi(b), hi(a), sky0); } else { t.tri(B, A, P, lo, lo, hi(a), sky0); t.tri(B, P, Q, lo, hi(a), hi(b), sky0); }
+        for (let k = own; k < t.uv.length; k += 2) t.uv[k] = 4; }      // (`uv` over 3.5: his own aircraft, in the coat it wears)
       // the arm: from whichever edge is nearer the bow, across to the bow at that height as the pilot sees it, with a ball at the mirror's end
       if (edge !== null) {
         t.k = KIND.metal; const inner = Math.abs(edge - x0) < Math.abs(edge - x1), from = inner ? x0 : x1, b = front1.z / z;

@@ -48,6 +48,7 @@ edges straight ramps: 631 to 418 sums with every branch taken, 263 to 135 by day
 
 What a mirror shows is worked out in the shader (sky, sea, sun, a leaning horizon) and, since round 19, in front of it stands this aircraft's own back, wings and fins: `tail` in `cockpits.js` looks down each mirror's columns for how
 high the skin stands there and makes one low strip of it. Shader and `tail` use the same domed glass (0.16 outward, 0.7 wide, 0.17 high, 0.03 down): change both or neither.
+Its colour is the coat's own (round 20): those triangles carry `uv.x` 4, and the shader paints them `uSeatCoat`, which is the tone jet.js keeps for the coat it wears.
 
 ## Shapes: what rounds 18 and 19 learned
 

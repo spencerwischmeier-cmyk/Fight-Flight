@@ -42,7 +42,7 @@ const CAN = flatScreen(K.hood({ topY, z0: -6.2, z1: -1.3, crown: [-4.02, 1.4], w
 const EYE = [0, 1.02, -4.31], HEAD = [0, 1.045, -3.96];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
-const FOLD = 3.3, GAP = 0.07, TIP = 5.8, UP = 101 * DEG;          // (UP: how far the outer wings turn when it is parked: past upright, leaning in over the back)
+const FOLD = 3.3, GAP = 0.02, TIP = 5.8, UP = 101 * DEG;          // (UP: how far the outer wings turn when it is parked: past upright, leaning in over the back)
 const INNER = [[0.6, -2.25, 3.2, -0.30, 0.070], [2.1, -0.78, 3.06, -0.674, 0.076], [FOLD, 0.0, 3.0, -0.441, 0.056]];
 const OUTER = [[FOLD + GAP, -0.16, 3.0, -0.427, 0.052], [TIP, 1.45, 3.24, 0.045, 0.042]];
 const innerAt = sign => F.sections(sign, INNER), outerAt = sign => tipped(F.sections(sign, OUTER), TIP, { run: 0.4, lead: 0.34, trail: 0.05 });
@@ -105,7 +105,7 @@ export function* steps({ far = false } = {}) {
       skin.push(...j.skin); dark.push(...j.dark); wing.push(...j.outer);
       // the knuckle at the bend: a long blister above and below, where the leg is hung and the two spars meet
       const kn = inAt(2.1);
-      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.03, rx: 0.3, ry: 0.25, n: 8, phase: s > 0 ? 0.251 : 0.197, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
+      skin.push(K.pod({ x: s * 2.04, y: kn.le[1] + 0.026, rx: 0.3, ry: 0.25, n: 8, phase: s > 0 ? 0.251 : 0.197, stations: [[-0.95, 0.04], [-0.5, 0.52], [0.2, 0.88], [1.2, 1], [2.1, 0.84], [3.0, 0.45], [3.4, 0.04]], uvTop: F.uvTop, uvBottom: F.uvBottom }));
       if (!plain) {
         // strength made visible: two spar straps bolted along the inner wing's back, over the bend and out to the fold
         skin.push(...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.2, c1: 0.255 }), ...strap({ at: inAt, s0: 1.42, s1: 3.2, bend: 2.1, c0: 0.445, c1: 0.49 }));
@@ -130,13 +130,15 @@ export function* steps({ far = false } = {}) {
 
     // the tail
     const at = tailAt(s), paint = { uvUp: (x, y, z) => F.uvTail(z, at.up(x, y), s > 0, false), uvDown: (x, y, z) => F.uvTail(z, at.up(x, y), s < 0, true) };
-    const o = at(STUB + 0.03), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
-    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 11, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB + 0.03, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
+    const o = at(STUB - 0.002), d = [Math.sin(CANT) * s, Math.cos(CANT), 0], hang = [o.le[0], o.le[1], SHAFT_Z];
+    const moving = K.merge(K.flyingSurface({ at, far, K: far ? 2 : 11, normal: at.normal, rootWall: true, wicks: 2, spans: far ? [-0.1, TAIL_S] : [STUB - 0.002, 1.2, 1.9, ...tipSpans(TAIL_S, 0.36)], ...paint }).fixed);
     moving.translate(-hang[0], -hang[1], -hang[2]);
     F.mover(out, 'tail' + side, moving, hang, d, { yaw: 17 * DEG, pitch: -s * 15 * DEG, roll: -4 * DEG, max: 24 * DEG });
     yield;
     if (!far) {
       const root = K.flyingSurface({ at, K: 13, normal: at.normal, spans: [-0.2, STUB], ...paint });
+      // (round 20: it turns on the root's own end, two millimetres into it, and the joint is ink: three centimetres apart, the slot was a black dashed line at the foot of each tail)
+      if (!plain) dark.push(K.inked([paint.uvUp, paint.uvDown].map((uv, i) => ({ uv: [0.02, 0.2, 0.45, 0.7, 0.98].map(c => { const st = at(STUB), q = K.mix3(st.le, st.te, c), h = (i ? -1 : 1) * K.halfThick(st, c); return uv(q[0] + at.normal[0] * h, q[1] + at.normal[1] * h, q[2] + at.normal[2] * h); }), w: 0.024, kind: 'end' }))));
       skin.push(...root.fixed, ...K.fillet({ body: BODY, at, normal: at.normal, from: -0.2, r: 0.2, out: 0.16, to: STUB - 0.02, K: 13, uvUp: F.up, uvDown: F.up }));
       // the drum its shaft runs in, half sunk in the root
       if (!plain) skin.push(K.pod({ x: hang[0], y: hang[1], rx: 0.1, ry: 0.1, n: 8, stations: [[SHAFT_Z - 0.62, 0.05], [SHAFT_Z - 0.35, 0.75], [SHAFT_Z, 1], [SHAFT_Z + 0.4, 0.75], [SHAFT_Z + 0.8, 0.05]], uvTop: F.uvTop, uvBottom: F.uvTop }));
@@ -214,7 +216,7 @@ export function* steps({ far = false } = {}) {
     ],
     vents: [[0.46, 4.02, 'top', 0.32], [0.5, 2.9, 'top', 0.2], [0.36, 6.2, 'bottom', 0.3], [2.04, 2.6, 'bottom', 0.4], [1.0, 3.2, 'bottom', 0.3], [3.33, 2.7, 'both', 0.1]].flatMap(v => (v[2] === 'both' ? [[v[0], v[1], 'top', v[3]], [v[0], v[1], 'bottom', v[3]]] : [v])),
     more: [
-      { pts: [[FOLD - 0.012, -0.08], [FOLD - 0.012, 2.98]], mirror: true }, { pts: [[FOLD + GAP + 0.012, -0.14], [FOLD + GAP + 0.012, 2.98]], mirror: true },          // the fold: the edge of each half
+      { pts: [[FOLD + GAP / 2, -0.1], [FOLD + GAP / 2, 2.98]], mirror: true },          // the fold: the edge of each half
       ...slatLines.map(pts => ({ pts, mirror: true })),
     ],
   };

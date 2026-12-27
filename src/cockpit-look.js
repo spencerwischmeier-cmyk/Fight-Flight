@@ -24,6 +24,7 @@ export function seatLook(grain, probe, day) {
     uDaySeat: day ?? { value: new THREE.Vector2(1, 1) },      // how much of the sun and the sky the paint gives back (the jet's own: less at noon)
     uGlowTint: v3(0.16, 0.62, 0.38),      // the colour of what glows on the panel: green screens, or the warm lamps of round dials
     uGlowing: { value: 0.1 },             // how much of the screens' light is seen on other things: hardly any by day
+    uSeatCoat: { value: new THREE.Color(0.15, 0.155, 0.16) },      // the coat it wears, as its own tail shows it in the mirrors (jet.js puts the paint's there)
     uSeatWorn: { value: 0.5 },                // how old the inside is: 1 chipped and rubbed, 0 clean
     uWet: { value: 0 }, uSeatTime: { value: 0 },
     uTilt: v3(1, 0, 0),                   // the artificial horizon: the bank's cosine and sine, the pitch in degrees
@@ -47,7 +48,7 @@ export function seatSurface(m, U) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + AT)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeatAt = position - uSeatEye; vSeatN = normal; vSeatK = vec3(uv, kind);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>' + PARS + '\nvarying vec3 vSeatAt, vSeatN, vSeatK; uniform vec2 uDaySeat; uniform float uSeatWorn;\n#define MADE_OF(n) step(abs(vSeatK.z - n), 0.5)')
+      .replace('#include <common>', '#include <common>' + PARS + '\nvarying vec3 vSeatAt, vSeatN, vSeatK; uniform vec2 uDaySeat; uniform float uSeatWorn; uniform vec3 uSeatCoat;\n#define MADE_OF(n) step(abs(vSeatK.z - n), 0.5)')
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         vec3 sN = normalize(vSeatN) * (gl_FrontFacing ? 1.0 : -1.0), sA = abs(sN);
         vec2 sAt = sA.y > max(sA.x, sA.z) ? vSeatAt.xz : sA.x > sA.z ? vSeatAt.zy : vSeatAt.xy;
@@ -77,7 +78,8 @@ export function seatSurface(m, U) {
         // dust: on what faces up, thickest in corners and where no sleeve wipes it; and grey salt rubbed into the black cloth
         diffuseColor.rgb += vec3(0.0115, 0.0105, 0.0085) * (sUp * smoothstep(0.35, 0.8, sWide.r) * (1.0 + 0.8 * sFine.g) + 0.7 * sHood * smoothstep(0.55, 0.75, sWide.b + 0.25 * sFine.r));
         // the pilot is in the light's way: a helmet and two shoulders between the sun and the panel, soft at the edge as the sun is wide
-        float sMirror = step(1.5, vSeatK.x); diffuseColor.rgb *= 1.0 - sMirror;
+        float sMirror = step(1.5, vSeatK.x), sOwn = step(3.5, vSeatK.x); sMirror -= sOwn; diffuseColor.rgb *= 1.0 - sMirror;
+        if (sOwn > 0.5) diffuseColor.rgb = uSeatCoat * (sTone * 8.5);      // (its own back and tail, seen in them: the coat's colour, darker toward the foot as the shape has it. It was one grey for all)
         float sClear = 1.0;
         if (uSunSeat.y > -0.1 && uSunCol.r > 1.5) for (int i = 0; i < 2; i++) {      // (not by moonlight: nobody would see it. Of the two shoulders only the one on this point's way to the sun)
           vec3 c = (i == 0 ? vec3(0.0, 0.02, 0.14) : vec3(vSeatAt.x + uSunSeat.x * 0.45 > 0.0 ? 0.13 : -0.13, -0.36, 0.20)) - vSeatAt; float t = dot(c, uSunSeat), r = i == 0 ? 0.145 : 0.17;

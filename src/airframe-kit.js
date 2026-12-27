@@ -154,7 +154,7 @@ export function makeBody(keys, extra = null, belly = [2.6, 0.62]) {
 }
 // Its skin: top and bottom meet in a crease along the chine. The back end is closed, except for an opening round
 // each jet pipe (`pipes`: { xs, y, r }, r a little wider than the pipe and narrower than the nozzle's outer ring).
-export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBottom, pipes = null, capCols = 81 }) {
+export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBottom, pipes = null, capCols = 81, coated = false }) {      // (coated: its end wall wears the skin's own paint, where much of it is seen beside a flat pipe)
   const rowsTop = [], rowsBot = [];
   for (let r = 0; r <= rings; r++) {
     const z = lerp(body.noseZ, body.tailZ, Math.pow(r / rings, bias));        // more rings toward the nose, where it curves most
@@ -196,7 +196,7 @@ export function fuselage(body, { rings = 60, cols = 29, bias = 1.25, uvTop, uvBo
   // (round 15: round its pipes the end wall is sooty and half matt, the painter's flat patch for carbon, not the black of an intake: a black
   // crescent over each pipe looked like a hole in the aircraft. Bare burnt metal there was a bright ring in a low sun)
   const wall = () => [0.665, 0.975];
-  g.push(surface(lo, wall, [0, 0, 1]), surface(hi, wall, [0, 0, 1]));
+  g.push(surface(lo, coated ? (x, y) => uvBottom(x, z - 0.3 - 0.4 * Math.abs(y)) : wall, [0, 0, 1]), surface(hi, coated ? (x, y) => uvTop(x, z - 0.3 - 0.4 * Math.abs(y)) : wall, [0, 0, 1]));
   return g;
 }
 
@@ -278,7 +278,7 @@ export function fillet({ body, at, normal, from, to = 99, skinAt = null, own: ow
       const row = [], nor = [];
       for (let j = 0; j <= M; j++) {
         const v = j / M, v2 = v * v, v3 = v2 * v, h0 = 2 * v3 - 3 * v2 + 1, h1 = v3 - 2 * v2 + v, h2 = 3 * v2 - 2 * v3, h3 = v3 - v2, p = [0, 1, 2].map(k => h0 * A[k] + h1 * d * tA[k] + h2 * B[k] + h3 * d * tB[k]);
-        const m = unit3(mix3(nA, nB, v)), lift = size > 0.02 ? 0.002 : 0;
+        const m = unit3(mix3(nA, nB, v)), lift = size > 0.02 ? (j === M ? -0.004 : 0.002) : 0;      // (its outer rim lies in the wing, not over it: two millimetres up there was a slit along the whole root: round 20)
         // (over a flank that bulges, a curve this short could dip into the body between its ends: it is let out until it clears)
         for (let k = 0; k < 12 && j > 0 && j < M && size > 0.02 && inside(p); k++) for (let q = 0; q < 3; q++) p[q] += m[q] * 0.005;
         row.push([p[0] + m[0] * lift, p[1] + m[1] * lift, p[2] + m[2] * lift]); nor.push(m);
@@ -391,6 +391,9 @@ function needed(list, more = []) {
   for (let i = 0; i < list.length - 1;) { let j = i + 1; while (j < list.length - 1 && list.slice(i + 1, j + 1).every(st => inLine(list[i], list[j + 1], st))) j++; keep.push(list[j]); i = j; }
   return keep;
 }
+// The stations of a wing as it is really built: straight between its `spans`. For whatever lies on a wing with a curved edge (a root's fillet): on the true curve its rim
+// stood off the built wing, and there was a slit of sky, or a hole, along the front of the root (bx27, round 20).
+export const meshed = (at, spans) => { const M = spans.map(at); return s => { let i = 0; while (i < M.length - 2 && s > spans[i + 1]) i++; const a = M[i], b = M[i + 1], t = (s - spans[i]) / (spans[i + 1] - spans[i]); return { le: mix3(a.le, b.le, t), te: mix3(a.te, b.te, t), t: lerp(a.t, b.t, t), s }; }; };
 export function flyingSurface({ at, spans, cut = null, normal, uvUp, uvDown, K = 14, far = false, rootWall = false, wicks = 0, gap = GAP, wick = 0.18 }) {      // (gap, wick: the slot round the control surface and a wick's length, for an aircraft half as big)
   const zero = () => 0, one = () => 1;
   // static wicks: short thin rods off the trailing edge, on the outer half (of the control surface, if one is cut)
@@ -585,7 +588,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   }
   // (round 17: where it leaves the body a sloped collar that begins at the skin's own edge, not a groove: a dark crescent a few centimetres wide between
   // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
-  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.17) : r0 + 0.04);
+  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.27) : r0 + 0.04);
   const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
   // (its rear edge is folded down to the seal under the petals: between their feet one saw through to the sky, a white or a black fleck at every gap)
   const fold = surface([[0.46, 0], [0.478, 0.036]].map(([f, d]) => ring(start + f * L, r0 * 0.982 - d)), uvRing, null, C0);
