@@ -94,13 +94,14 @@ export class SeaLight {
   rainOn(u, eye) {
     const S = game.scenery?.storm, list = S?.curtains?.visible ? S.nearby : null, at = u.uRainAt.value, now = u.uTime?.value ?? 0;
     if (!list?.length || (list[0].fair && list[0].d > 8000)) { at.w = 0; return; }          // (one fair-weather shower far off is not worth a look at every point of the sea)
-    if (at.w && Math.abs(now - this.rained) < 0.5) return;
+    if (at.w && Math.abs(now - this.rained) < 0.5 && Math.abs(eye.x - at.x) < 3000 && Math.abs(eye.z - at.y) < 3000) return;          // (the eye has jumped: at once, or the old map's straight side lies on the sea before it)
     this.rained = now; const d = u.uRain.value.image.data.fill(0), cx = Math.round(eye.x / RSTEP) * RSTEP, cz = Math.round(eye.z / RSTEP) * RSTEP, low = S.uLow?.value ?? 0;          // (the wind has carried it along on its way down)
     at.set(cx, cz, 1 / (RN * RSTEP), 1);
     for (let i = 0; i < list.length; i++) {
       const p = list[i], R = 1.25 * p.r / RSTEP; if (p.snow) continue; let x = p.x - cx + 0.32 * low, z = p.z - cz + 0.14 * low; x = (x - W * Math.round(x / W)) / RSTEP + RN / 2 - 0.5; z = (z - W * Math.round(z / W)) / RSTEP + RN / 2 - 0.5;
       for (let b = Math.max(1, Math.ceil(z - R)); b <= Math.min(RN - 2, z + R); b++) for (let a = Math.max(1, Math.ceil(x - R)); a <= Math.min(RN - 2, x + R); a++) {
-        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3), o = b * RN + a; if (v > d[o]) d[o] = v; }
+        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3) * Math.min(1, (Math.min(a, b, RN - 1 - a, RN - 1 - b)) / 7), o = b * RN + a;          // (and it fades toward that side)
+          if (v > d[o]) d[o] = v; }
       }
     }
     u.uRain.value.needsUpdate = true;
