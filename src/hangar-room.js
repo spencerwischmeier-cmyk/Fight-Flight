@@ -144,11 +144,11 @@ void main() {
 
 // ---- outside: through the gate the apron toward the sun, wet and shining, through the door the other side of the sky; dark with a lamp or two at night
 const OUT_F = COMMON + /* glsl */`
-uniform vec3 uSkyLow, uSkyHigh, uSunLow, uSunHigh, uGround; uniform float uNight;
+uniform vec3 uSkyLow, uSkyHigh, uSunLow, uSunHigh, uGround; uniform float uNight, uLowSun;      // (uLowSun: how much of a low sun's blaze stands over the land)
 vec3 airOf(float h, float az, float aft) { vec3 c = mix(mix(uSkyLow, uSkyHigh, 1.0 - exp(-h * 3.2)), mix(uSunLow, uSunHigh, 1.0 - exp(-h * 4.5)), aft);
   float bar = sin(h * 95.0 + 1.7 * sin(az * 5.0) + 0.8 * sin(az * 13.0)) * sin(h * 37.0 + az * 2.0 + 1.0);      // (long thin bars of cloud low over the land)
   c *= 1.0 - 0.20 * smoothstep(0.1, 0.8, bar) * smoothstep(0.30, 0.06, h);
-  return c + aft * uSunLow * (1.0 - uNight) * (0.9 * exp(-22.0 * length(vec2(az + 0.12, 1.6 * (h - 0.055)))) + 0.35 * exp(-5.0 * length(vec2(az + 0.12, h - 0.05)))); }
+  return c + aft * uSunLow * uLowSun * (0.9 * exp(-22.0 * length(vec2(az + 0.12, 1.6 * (h - 0.055)))) + 0.35 * exp(-5.0 * length(vec2(az + 0.12, h - 0.05)))); }
 void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e), c; float aft = step(0.0, vAt.z), z = aft > 0.5 ? v.z : -v.z, az = v.x / max(z, 0.05), h = v.y;
   float land = 0.012 + 0.010 * sin(az * 9.0) + 0.006 * sin(az * 31.0 + 1.0) + 0.004 * sin(az * 83.0) + aft * 0.010 * step(0.5, fract(az * 7.0)) * step(0.35, fract(az * 2.3 + 0.2));
@@ -231,7 +231,7 @@ export class HangarRoom {
     this.jet = jet; this.group = new THREE.Group(); this.group.name = 'hall'; this.up = false; this.ok = false; this.inner = 1; this.open = 1; this.when = 9; this.dark = false; this.made = null; this.pictures = null; this.shadeFor = null; this.env = {}; this.t = 0;
     const v3 = (a = [0, 0, 0]) => ({ value: new THREE.Vector3(...a) });
     this.U = { uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) },
-      uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 } };
+      uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 }, uLowSun: { value: 1 } };
     this.none = dot1(34, 34, 34);
   }
   // a fire or a lamp somewhere in the hall: its colour times its strength, and where (the burner's behind the tail; the one lamp left on in the dark)
@@ -250,7 +250,7 @@ export class HangarRoom {
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }
-  // Its eight shaders are ordered behind the title, one at a time, and the browser builds them beside the game (`order` in main.js says how): all of them in the frame the hangar first opened made it a long one.
+  // Its seven shaders are ordered behind the title, one at a time, and the browser builds them beside the game (`order` in main.js says how): all of them in the frame the hangar first opened made it a long one.
   // (The chocks wear what the other things wear, and have no shape yet. Twice: for the hall as it is seen, and for its own look round, _look, where none of the scene's lamps burn: every shader is built for a count of lamps)
   _order(mesh) {
     const r = this.jet.renderer, to = game.world?.hdr; if (!r?.compile || !to || !game.camera) return; const was = r.getRenderTarget();
@@ -315,11 +315,11 @@ export class HangarRoom {
     const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
-    const gold = i => (0.45 + 0.55 * hue(g, side, i, 0.9)) * [1.16, 0.96, 0.70][i], flood = [1.0, 0.68, 0.38], lift = 0.75 + 0.25 * k / 3;
+    const own = low === 1 ? 0.55 : 0.28, gold = i => (1 - own + own * hue(g, side, i, 0.9)) * [1.14, 0.97, 0.72][i], flood = [1.0, 0.68, 0.38], lift = 0.75 + 0.25 * k / 3;
     set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.05 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
     set(U.uSunLow, i => (1 - night) * gold(i) * 1.55 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 0.9) * [0.95, 0.95, 1.05][i] * 0.62 * lift + night * [0.012, 0.022, 0.045][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
-    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.55 + 0.25 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; this.hour = lum; this.lampsAt(this.inner);
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.55 + 0.25 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum; this.lampsAt(this.inner);
   }
   // the lamps from out (0) to full (1); `open`: how much of the evening the gate lets in (an aircraft still to be won stands with it all but shut out)
   lampsAt(inner, open = this.open) { this.inner = inner; this.open = open; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.5 * inner); if (this.gate) U.uWarm.value.set(...this.gate).multiplyScalar(open); }
