@@ -248,6 +248,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
 - *It turns back for a look* (round 21, `_doubt`; `back` 0 to 4): thirteen seconds into the last leg Sundial says so, 3.5 s later it turns right round in five, comes back over the place two kilometres behind it with its light on, passes, and turns round again. It looks ahead of itself then, hard, whoever is under 90 m over the sea is part of it.
   Its other looks, "too close" and "losing it" rest until it has settled. 600 points for having been taken for weather. The stand-in `'proud'` stays high and is as good as seen.
+- *Under the front* (round 21's sky, looked at in round 22): its line lies right for the story. The first two legs are clear evening, the wall stands across the way just before the Tines, and from there to the anchorage it is rain, thinner for a while north-east of Harrow. So "flying into the storm" is what is seen; in the clear there is no cloud to hide in, only the water and the distance.
 - Points: the share of the time spent 800 to 2,200 m behind (30 a percent; half of that out to 3,200 m) and 1,500 for never having been noticed.
 ### Lights Out (`src/mission-raid.js`)
 
