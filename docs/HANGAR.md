@@ -72,6 +72,26 @@ Tests, all plain Node unless they say Chrome:
   One just won has the screen to itself (`bare()`, `data-reveal` on `#hangar`): the camera near, the lamps strike, it steps back, and the panel comes 2.8 s after them, or at a touch.
 - **The hall**: more light over the aircraft, less along the walls; "07" stencilled on the back wall and the one without windows (in the wall's own shader).
 
+## Round 20: the hall of an evening
+
+- **What changed**: the page where an aircraft is chosen stood it grey on a pale, evenly lit floor. Now a wide gate (`HALL.gate`, 15 m) stands open BEHIND its tail toward the sun's side of the sky, the door ahead of its nose is
+  narrower and cool, only the six lamps over it burn (`LAMPS`; the others hang dark, `BELLS`), the floor is dark and polished (wet by the gate), and six of the airfield's crew stand at the edges (`src/hangar-room-folk.js`).
+- **The three lights** are now: red the lamps, green the evening through the gate (`uWarm`, `room.gate` its colour), blue the day at the door and the high windows. `day()` gives each its colour: the gate is always the warm
+  side of the sky, by night the floodlights of the apron. `lampsAt(inner, open)`: the lamps, and how much of the evening is let in (`SHUT` for an aircraft still to be won: it stands black against the gate).
+- **Small lights at the edges** (`TUBES`: over the benches, the office window) are in the kept light only, on the lamps' channel; a strength of their own (`own`).
+- **The aircraft's own two lamps** follow it (`dim()` in hangar-works.js): `KEY` the lamps over it, `RIM` the evening from where the gate stands.
+- **The floor**: the lamps in it are worked out (`lampsIn`), so the round picture is taken a second time with their glass dim; the gate in it comes from that picture. The aircraft hides some of the gate's light from the floor
+  ahead of it (green in `shadeOf`). **Beams**: six faint cones under the lamps (`hall-beams`), gone round whoever stands in one.
+- **The people** lie in the shape that holds the chocks (`onFloor`), so no draw call; `lightAt` works their light out, so a change to the airfield's figures needs no new bake. Where they stand (`FOLK`) does: the bake throws their shadows.
+- The kept light is `art/hangar-light-2.webp`: after another bake give it a new number (hangarbake.mjs, hangar-room.js, hallview.mjs, `ART` in shell.js), for phones keep the old file for good.
+- **See it**: `hallview.mjs` as below (`lamps: [lamps, evening]`); with the real aircraft, its paint and its twin in the floor `node tools/halljet.mjs shots/x.jpg '[{"id":"nf12","from":[-11,2.2,-13],"at":[-1,1.4,0]}]' 480 225` (two minutes); on the real page `tools/hallpages.chrome.mjs` (one load, one sheet, with or without the page's words).
+- **Its belly** is lit by the pools on the floor (`jet.floorGlow`, set each frame by `room.frame`, read in jet.js where the ground's light goes). The dust hangs in the lamps' light. The people shift their weight (the second
+  number of `aGlow` says which man a corner belongs to, `THINGS_V`), and are worked out behind the title one at a time (`crewAhead`).
+- **Its grade** is `hall` in `src/grade.js` (the painted wall it stands in for keeps `studio`): real blacks at the edges, and the gate's gold is not bleached. `hallview.mjs` draws with the game's own last pass now
+  (tools/gradelab.py), and four pictures of the real page agreed with it to some 10 grey levels before that was so. A white coat's lit top comes out at some 180 of 255, the Ashwing's grey at 130, the floor at 60 to 75 (`KEY`).
+- **What lies outside** is kept out of the floor by the depth its mirror is drawn at (`vDeep`): islands three kilometres down shone through the polish as pale discs.
+- **The best place to stand** is low and ahead of the nose: fins against the sky, the gate's streak on the floor. The choosing page opens there and swings a third of a radian to and fro (`picking` in hangar.js).
+
 ## Round 16: the hall
 
 The showroom is a real hall now: a steel shed 62 by 70 metres round the parked aircraft, its nose to a sliding door left ajar.

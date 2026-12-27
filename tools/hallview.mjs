@@ -1,8 +1,9 @@
 // Pictures of the hangar's hall without a browser: the real shapes, shaders and baked light, a plain grey stand-in skin on the aircraft, an
-// approximate tone curve. node tools/hallview.mjs shots/x.jpg '[{"jet":"sf26","from":[14,3,-20],"at":[0,0.8,0],"fov":40,"sky":"noon","lamps":[1,1]}]' [w] [h] [cols]
+// exact last pass. node tools/hallview.mjs shots/x.jpg '[{"jet":"sf26","from":[14,3,-20],"at":[0,0.8,0],"fov":40,"sky":"noon","lamps":[1,1]}]' [w] [h] [cols]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
+import { GRADES } from '../src/grade.js';
 const [out, text = '[{}]', w = '640', h = '296', cols = '2'] = process.argv.slice(2), views = JSON.parse(text), W = +w, H = +h, root = new URL('..', import.meta.url).pathname;
 const R = await import('../src/hangar-room.js'), { shell, furnish } = await import('../src/hangar-room-shape.js'), { LIGHT } = await import('../src/hangar-room-light.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES } = await import('../src/sky.js'), { buildAircraft } = await import('../src/aircraft/index.js');
 execFileSync('gcc', ['-O2', '-w', '-o', root + 'shots/hallview', root + 'tools/hallview.c', '-l:libEGL.so.1', '-l:libGLESv2.so.2']);
@@ -10,7 +11,7 @@ execFileSync('python3', ['-c', `
 from PIL import Image
 import sys
 r='${root}'
-Image.open(r+'art/hangar-light.webp').convert('RGB').transpose(Image.FLIP_TOP_BOTTOM).save(r+'shots/hv0.ppm')
+Image.open(r+'art/hangar-light-2.webp').convert('RGB').transpose(Image.FLIP_TOP_BOTTOM).save(r+'shots/hv0.ppm')
 Image.open(r+'art/corrugated.webp').convert('RGB').resize((512,512),Image.LANCZOS).transpose(Image.FLIP_TOP_BOTTOM).save(r+'shots/hv1.ppm')
 Image.open(r+'art/apron.webp').convert('RGB').getchannel(0).transpose(Image.FLIP_TOP_BOTTOM).save(r+'shots/hv2.pgm')
 `]);
@@ -54,39 +55,40 @@ I(5); for (const [i, t] of T.entries()) { I(t.w, t.h, t.k, i ? 1 : 0, i === 1 ||
 const room = new R.HangarRoom({ atmo: null }); const raw = Buffer.from(LIGHT, 'base64'); room.has = { lit: new Uint8Array(raw) }; room._build();
 const meshes = [], draws = [], progs = [], geoOf = g => { const at = []; for (const [k, a] of Object.entries(g.attributes)) at.push([k, a.itemSize, a.array instanceof Float32Array ? 0 : a.array instanceof Uint8Array ? 1 : 2, a.array]); return { at, count: g.attributes.position.count, idx: g.index ? Uint32Array.from(g.index.array) : null }; };
 const es = (s, frag) => '#version 300 es\n' + (frag ? '#define varying in\n#define gl_FragColor fragOut\n' : '#define attribute in\n#define varying out\n') + '#define texture2D texture\n#define textureCube texture\nprecision highp float; precision highp int; precision highp samplerCube;\n' + (frag ? 'out vec4 fragOut; uniform vec3 cameraPosition;\n' : 'uniform mat4 modelMatrix, viewMatrix, projectionMatrix; uniform vec3 cameraPosition; in vec3 position; in vec3 normal; in vec2 uv;\n') + s;
-if (gear?.length >= 3) { const { chocks } = await import('../src/hangar-room-shape.js'), F = chocks(gear.map(p => [p.x, p.z])), l = new Uint8Array(F.pos.length); for (let i = 0; i < l.length; i++) l[i] = [120, 52, 34][i % 3]; room.chocks.geometry = room._things(F, l); } else room.group.remove(room.chocks);
+{ const F = R.onFloor(gear?.length >= 3 ? gear.map(p => [p.x, p.z]) : []); room.chocks.geometry = room._things(F, F.lit); }
 for (const m of [...room.group.children].sort((a, b) => (a.material.transparent - b.material.transparent) || a.renderOrder - b.renderOrder)) {
   if (m.name === 'hall-floor' ) { // the stand-in aircraft: once, and once more upside down in the floor
     const pos = [], nor = [], dark = []; const put = (g, k, mat) => { if (!g?.isBufferGeometry) return; const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, nn = q.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (mat) v.applyMatrix4(mat); pos.push(v.x, v.y - low, v.z); v.fromBufferAttribute(nn, i); if (mat) v.transformDirection(mat); nor.push(v.x, v.y, v.z); dark.push(k); } };
     for (const [k, g] of Object.entries(model.parts)) if (g?.isBufferGeometry) put(g, /glass/i.test(k) ? 0.05 : /dark|tyre|black|nozzle|pipe/i.test(k) ? 0.12 : 0.4); for (const mv of model.movers ?? []) put(mv.geo ?? mv.geometry, 0.35, mv.at ? new THREE.Matrix4().setPosition(mv.at) : null);
     meshes.push({ at: [['position', 3, 0, Float32Array.from(pos)], ['normal', 3, 0, Float32Array.from(nor)], ['aK', 1, 0, Float32Array.from(dark)]], count: pos.length / 3, idx: null });
-    const V = flip => es(`uniform mat4 uToStage; varying vec3 vAt, vN; varying float vK; in float aK; void main() { vAt = position; vN = normal; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position * vec3(1.0, ${flip}, 1.0), 1.0); }`), FR = es('uniform vec3 uInner, uOuter, uDay; uniform samplerCube uRoom; varying vec3 vAt, vN; varying float vK; void main() { vec3 n = normalize(vN), v = normalize(vAt - cameraPosition), r = reflect(v, n); if (gl_FragCoord.x < -1.0) discard; float up = 0.5 + 0.5 * n.y; vec3 c = vec3(vK) * (textureLod(uRoom, n, 6.0).rgb * 1.1 + (uInner * 0.8 * max(dot(n, vec3(-0.5, 0.86, -0.3)), 0.0))) + textureLod(uRoom, r, 3.0).rgb * (0.04 + 0.5 * pow(1.0 - max(-dot(v, n), 0.0), 5.0)); gl_FragColor = vec4(c, 1.0); }', true);
+    const V = flip => es(`uniform mat4 uToStage; varying vec3 vAt, vN; varying float vK; in float aK; void main() { vAt = position; vN = normal; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position * vec3(1.0, ${flip}, 1.0), 1.0); }`), FR = es('uniform vec3 uInner, uWarm, uDay; uniform samplerCube uRoom; varying vec3 vAt, vN; varying float vK; void main() { vec3 n = normalize(vN), v = normalize(vAt - cameraPosition), r = reflect(v, n); if (gl_FragCoord.x < -1.0) discard; vec3 rl = normalize(vec3(-8.2, 5.2, 25.0) - vAt), rh = normalize(rl - v); float rn = max(dot(n, rl), 0.0), f5 = pow(1.0 - max(dot(rl, rh), 0.0), 5.0); vec3 c = vec3(vK) * vec3(0.62, 0.70, 0.80) * (textureLod(uRoom, n, 6.0).rgb * 1.64 + uInner / 2.5 * 1.9 * max(dot(n, normalize(vec3(-0.5, 0.86, -0.3))), 0.0) + uWarm * 0.6 * rn + uInner / 2.5 * vec3(0.72, 0.62, 0.50) / 3.14 * pow(0.5 - 0.5 * n.y, 2.0)) + textureLod(uRoom, r, 3.0).rgb * 1.64 * (0.04 + 0.5 * pow(1.0 - max(-dot(v, n), 0.0), 5.0)) + uWarm * 2.0 * rn * (0.04 + 0.96 * f5) * 2.2 * pow(max(dot(n, rh), 0.0), 26.0); gl_FragColor = vec4(c, 1.0); }', true);
     progs.push(['twin', V('-1.0'), FR], ['jet', V('1.0'), FR]); draws.push([progs.length - 2, meshes.length - 1, 0, 1, 4, 0, 0], [progs.length - 1, meshes.length - 1, 0, 1, 4, 0, 0]);
   }
   meshes.push(geoOf(m.geometry)); const M = m.material; progs.push([m.name, es(M.vertexShader), es(M.fragmentShader, true)]);
-  draws.push([progs.length - 1, meshes.length - 1, m.name === 'hall-floor' ? 1 : m.name === 'hall-dust' ? 2 : 0, M.depthWrite ? 1 : 0, m.isPoints ? 0 : 4, m.name === 'hall-mirror' || m.name === 'hall-dust' ? 0 : 1, m.isPoints ? 0 : 1]);
+  draws.push([progs.length - 1, meshes.length - 1, m.name === 'hall-floor' ? 1 : m.name === 'hall-dust' || m.name === 'hall-beams' ? 2 : 0, M.depthWrite ? 1 : 0, m.isPoints ? 0 : 4, /mirror|dust|beams/.test(m.name) ? 0 : 1, m.isPoints ? 0 : 1]);
 }
 I(meshes.length); for (const m of meshes) { I(m.at.length, m.count); for (const [k, c, t, a] of m.at) { Str(k); I(c, t, a.byteLength); parts.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); } I(m.idx ? m.idx.length : 0); if (m.idx) parts.push(Buffer.from(m.idx.buffer)); }
 I(progs.length); for (const [name, a, b] of progs) { Str(name); Str(a); Str(b); }
 I(draws.length); for (const d of draws) I(...d);
-const s0 = views[0].sky ?? 'noon', atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }); if (SKIES[s0]) atmo.use(s0, SKIES[s0]); room.jet = { atmo }; room.day(); const [li, lo] = views[0].lamps ?? [1, 1]; room.lampsAt(li, lo); if (views[0].fire) room.fire(...views[0].fire); room.U.uShadeAt.value.set(0, zc, 1 / wide, 1); room.U.uTall.value = H; room.U.uTime.value = 5;
+const s0 = views[0].sky ?? 'noon', atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }); if (SKIES[s0]) atmo.use(s0, SKIES[s0]); room.jet = { atmo }; room.day(); const [li, lo] = views[0].lamps ?? [1, 1]; room.lampsAt(li, lo);      // (the lamps, and how much of the evening the gate lets in)
+ if (views[0].fire) room.fire(...views[0].fire); room.U.uShadeAt.value.set(0, zc, 1 / wide, 1); room.U.uTall.value = H; room.U.uTime.value = 5;
 const names = { uLight: 0, uSheet: 1, uGrain: 2, uMarks: 3, uShade: 4 }, uni = (over = {}) => { const L = []; for (const [k, u] of Object.entries({ ...room.U, ...over })) { const v = u.value; if (k === 'uRoom') continue; if (k in names) L.push([k, 0, [names[k]]]); else if (typeof v === 'number') L.push([k, 1, [v]]); else if (v?.isMatrix4) L.push([k, 16, new THREE.Matrix4().elements]); else if (v?.isVector3) L.push([k, 3, v.toArray()]); else if (v?.isVector4) L.push([k, 4, v.toArray()]); } L.push(['modelMatrix', 16, new THREE.Matrix4().elements]); return L; };
-for (const set of [uni(), [['uLampGlass', 1, [26]]]]) { I(set.length); for (const [k, t, v] of set) { Str(k); I(t); Fl([...v, ...Array(16 - v.length).fill(0)]); } }
-const S = 256, eye = [0, 2.2, 0]; I(S); Fl(eye); const cam = new THREE.PerspectiveCamera(90, 1, 0.3, 200);
+for (const set of [uni(), [['uLampGlass', 1, [1.2]]]]) { I(set.length); for (const [k, t, v] of set) { Str(k); I(t); Fl([...v, ...Array(16 - v.length).fill(0)]); } }
+const S = 256, eye = [0, 1.3, 0]; I(S); Fl(eye); const cam = new THREE.PerspectiveCamera(90, 1, 0.3, 200);
 for (const [t, u] of [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]]) { cam.up.set(...u); cam.position.set(...eye); cam.lookAt(eye[0] + t[0], eye[1] + t[1], eye[2] + t[2]); cam.updateMatrixWorld(); Fl(cam.projectionMatrix.elements); Fl(cam.matrixWorldInverse.elements); }
 I(W, H, views.length); for (const v of views) { const c = new THREE.PerspectiveCamera(v.fov ?? 45, W / H, 0.2, 300); c.position.set(...(v.from ?? [14, 3, -22])); c.lookAt(...(v.at ?? [0, 1.2, 0])); c.updateMatrixWorld(); Fl(c.projectionMatrix.elements); Fl(c.matrixWorldInverse.elements); Fl(c.position.toArray()); }
 fs.writeFileSync(root + 'shots/hv.bin', Buffer.concat(parts)); const said = (() => { try { return execFileSync(root + 'shots/hallview', [root + 'shots/hv.bin', root + 'shots/hv.raw'], { encoding: 'utf8' }); } catch (e) { return 'FAILED ' + e.stdout + e.stderr; } })(); if (said) { console.log(said.slice(0, 2500)); process.exit(1); }
 execFileSync('python3', ['-c', `
 import numpy as np
-from PIL import Image,ImageFilter
+from PIL import Image
+import sys,json
+sys.path.insert(0,'${root}tools'); import gradelab as R
+G=json.loads('${JSON.stringify((({ from, ...g }) => ({ ...g, lo: from[0], hi: from[1], finest: 1, meter: 0 }))(GRADES[process.env.GRADE ?? 'hall']))}')
 W,H,N,C=${W},${H},${views.length},${cols}
 a=np.fromfile('${root}shots/hv.raw',np.float32).reshape(N,H,W,4)[:,::-1,:,:3]
 o=Image.new('RGB',(W*C,H*((N+C-1)//C)))
 for i in range(N):
-  c=np.nan_to_num(np.clip(a[i],0,60)); g=np.clip(c-1.0,0,8)
-  im=[Image.fromarray((g[...,k]*31).astype(np.uint8)).resize((W//4,H//4),Image.BILINEAR).filter(ImageFilter.GaussianBlur(5)).resize((W,H),Image.BILINEAR) for k in range(3)]
-  c=c+0.10/31*np.stack([np.asarray(q,np.float32) for q in im],-1)
-  t=1-np.exp(-0.86*np.maximum(c,0)**1.5);      # (fitted to the game's own last pass and its grade for the showroom)
-  t=t; o.paste(Image.fromarray((np.clip(t,0,1)**(1/2.2)*255).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
+  t=(R.render(np.nan_to_num(np.clip(a[i],0,60)).astype(np.float32),G)/255.0)      # (the game's own last pass and its grade for the showroom, done again in numpy: tools/gradelab.py)
+  o.paste(Image.fromarray((t*255+0.5).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
 o.save('${out}',quality=88)
 `], { stdio: ['ignore', 'inherit', 'inherit'] });

@@ -46,6 +46,8 @@ export const GRADES = {
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)
   studio: { exposure: 0.66, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.68, meter: 0 },
+  // the hangar's hall of an evening (round 20): lamps in a dark shed. Real blacks at the edges, the lamps a clean white, and the gate's evening keeps its gold
+  hall: { exposure: 0.74, black: 0.036, power: 1.02, s: [0.95, 0.75], sat: 1.16, shade: [0.97, 0.99, 1.04], light: [1.02, 1, 0.975], bloom: 0.075, corner: 0.66, meter: 0 },
 };
 for (const k in GRADES) GRADES[k] = { ...BASE, ...GRADES[k] };
 

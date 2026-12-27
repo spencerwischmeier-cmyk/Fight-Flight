@@ -6,7 +6,7 @@ import { GRADES, gradeFor, overSnow, overGround } from '../src/grade.js';
 import { FINAL_FRAG, FINAL_VERT, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG } from '../src/shaders.js';
 import { Post } from '../src/post.js';
 let failed = 0; const check = (what, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${extra ? ' (' + extra + ')' : ''}`); };
-for (const k of [...SKY_NAMES, 'studio']) {
+for (const k of [...SKY_NAMES, 'studio', 'hall']) {
   const g = GRADES[k];
   check(`${k}: has a grade in sensible bounds`, !!g && g.exposure > 0.3 && g.exposure < 0.8 && g.black >= 0 && g.black < 0.08 && g.power > 0.7 && g.power < 1.3 && g.s.every(v => v >= 0 && v <= 1.2)
     && g.from[1] > g.from[0] && g.grain >= 0.01 && g.grain <= 0.03 && g.shade.concat(g.light).every(v => v > 0.85 && v < 1.2) && g.day.every(v => v > 0.3 && v <= 1.1) && g.others > 0.3 && g.others <= 1);
