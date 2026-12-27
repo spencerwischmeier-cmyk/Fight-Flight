@@ -51,6 +51,7 @@ export function withFar(mat, far) {
         #include <dithering_fragment>`);
     // (LOOK, round 10) aircraft give back as much of the sun and the sky as the player's own does (`jet.day`: less of
     // both at noon, when grey paint came out white). Known by being metal: ships and sites are not (0.05).
+    // (round 23: a quarter of what is held back of the sky is let through to them, so that sun to shade is four to one, as on the player's own paint, PAINT_SKY in jet.js; it was six to one)
     if (under) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFarMap; uniform vec3 uFarDrift, uFarSun; uniform float uFarLow; varying float vFarSun;');
       // (and what comes up from the sea and the land lights its belly, as the player's: BELOW_LIGHT)
@@ -59,7 +60,7 @@ export function withFar(mat, far) {
         { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y; reflectedLight.indirectDiffuse += uFarBelow * (down * down * uDay.x / max(uDay.y, 0.1)) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor)); }`);
     }
     if (day) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uDay;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= uDay.y; reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= uDay.x; reflectedLight.directSpecular *= uDay.x; reflectedLight.indirectDiffuse *= mix(uDay.y, 1.0, 0.25); reflectedLight.indirectSpecular *= 0.25 + 0.75 * uDay.y;');
   };
   mat.customProgramCacheKey = () => 'far-' + mat.type + (day ? '-day' : '') + (under ? '-shade' : '');
   return mat;
