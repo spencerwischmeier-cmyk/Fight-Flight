@@ -543,7 +543,16 @@ export class Cockpit {
   // needles, and the pilot's hands on the stick and throttle
   _hands(flight) {
     const f = flight ?? REST;
-    for (let i = 0; i < this.needles.length; i++) { const n = this.needles[i]; n.mesh.rotation.z = n.card ? needleAngle(n.kind, f) : -needleAngle(n.kind, f, n.short); }
+    // (a needle has weight: it runs after its number, goes a little past it and comes back; the card of the compass swims behind the turn; and all of them tremble when the airframe does)
+    const rough = f.buffet ?? 0; this.shiver = (this.shiver ?? 0) + 1 / 60; if (this.settle) for (const n of this.needles) n.at = undefined; this.settle = false;
+    for (let i = 0; i < this.needles.length; i++) {
+      const n = this.needles[i], to = n.card ? needleAngle(n.kind, f) : -needleAngle(n.kind, f, n.short);
+      if (n.at === undefined) { n.at = to; n.v = 0; }
+      let d = to - n.at; if (n.card || n.kind === 'height') d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;      // (round and round: the short way)
+      const w = n.card ? 7 : n.short ? 20 : 13; n.v += (d * w * w - (n.card ? 1.3 : 1.05) * w * n.v) / 60; n.at += n.v / 60;
+      if (Math.abs(d) > 2.5) { n.at = to; n.v = 0; }      // (another flight begun)
+      n.mesh.rotation.z = n.at + (rough > 0.05 && !n.card ? rough * 0.03 * Math.sin(this.shiver * 71 + i * 1.9) * Math.sin(this.shiver * 13 + i) : 0);
+    }
     if (this.stick) { this.stick.rotation.x = (f.stickY ?? 0) * 0.17; this.stick.rotation.z = -(f.stickX ?? 0) * 0.17; }      // back to pull, over to roll
     if (this.throttle) this.throttle.rotation.x = 0.3 - 0.6 * powerOf(f) / 120;                                               // forward for more
   }
@@ -582,7 +591,7 @@ export class Cockpit {
     const [scope, , status] = this.screens, live = this.live;      // (a screen this cockpit has no place for is not drawn)
     // (and all three on the first look after a cockpit goes up: a screen was blank until its turn came round, which
     // a single staged frame never reached, and another aircraft's last picture stood on it until then)
-    const first = this.fresh; this.fresh = false;
+    const first = this.fresh; this.fresh = false; if (first) this.settle = true;
     this.look.uTilt.value.set(Math.cos(flight.bank), Math.sin(flight.bank), flight.pitch / DEG);
     if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
     if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat, this.wide); status.tex.needsUpdate = true; }
