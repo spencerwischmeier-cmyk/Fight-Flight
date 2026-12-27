@@ -2351,7 +2351,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 body:has(#after:not([hidden])) :is(#toast,#radio),body.replay #after{visibility:hidden}
 @media (max-width:760px) and (orientation:landscape){#after{gap:8px 20px}#after .feet .big{padding:0 12px;letter-spacing:.06em}#af-flown{font-size:11px}#af-near p{font-size:12px;line-height:15px;padding:2px 8px 4px}}
 @media (max-height:362px) and (orientation:landscape){#after{gap:6px 24px}#af-near p{line-height:14px;padding:2px 8px 3px}#af-figs{gap:5px}#af-figs div{padding:2px 10px 3px 12px}}
-@media (orientation:portrait){#after{grid-template:"head" auto "col" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:14px}#after h2{font-size:9.6vw}#after .side{justify-content:flex-start}#af-path{max-height:46vh}#after .feet .big{flex:1 1 30%}}
+@media (orientation:portrait){#after{grid-template:"head" auto "col" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:14px}#after h2{font-size:9.6vw}#after .side{justify-content:flex-start}#af-path{max-height:46vh}#after .feet .big{flex:1 1 30%}#after .feet .main{order:-1;flex-basis:100%}}
 
 /* (the parts of the campaign, a small heading each) */
 #mission-list .m-act{flex:none;margin:9px 0 1px 2px;font-size:11.5px;font-weight:600;line-height:16px;letter-spacing:.04em;color:var(--amber)}
