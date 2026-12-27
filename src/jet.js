@@ -954,7 +954,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
-    lights: veil(new THREE.MeshStandardMaterial({ color: 0xb9c29a, metalness: 0, roughness: 0.6, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
+    lights: veil(new THREE.MeshStandardMaterial({ color: 0x8a9076, metalness: 0, roughness: 0.5, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
     // the kill marks beside the cockpit: flat paint on a strip that lies on the skin (src/jet-tally.js)
     tally: own(new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
     // the undercarriage: legs, hubs and the insides of doors in satin pale grey metal; tyres in matt black rubber
