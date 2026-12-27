@@ -86,6 +86,8 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The main menu's lines**: `standing()` in src/menus.js, pure: today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission.
 - **The pause menu and Settings** are one page in two uses (`body.wayin`): the ways on down the left, the three groups over them, one group's rows at the right. A row needs its line in `ROWS` (src/hangar-settings.js).
   A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
+- **Nothing is drawn behind an opaque page**: `pages` in src/main.js lists them (the list, the debrief, the campaign's end, proving flights, free flight, the pilot, the end of a free flight). A new one belongs there.
+- **Sundial's word** stands low between the figures and the weapons while an aircraft is chosen, and on a debrief on its side between the name and the two tabs (three lines); upright and at the end of a free flight it is heard only.
 - **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
   `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `uiStart uiOpen uiNext uiLaunch uiStamp`.
 
