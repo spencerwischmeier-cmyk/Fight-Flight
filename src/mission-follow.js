@@ -113,7 +113,7 @@ export class Follow {
     this._to.set(f.pos.x + dx / d * ahead - dz / d * t, a.y, f.pos.z + dz / d * ahead + dx / d * t);
     C._fly(f, this._to, f.turn, S.speed + (this.look > 0 ? -25 : 18 * Math.sin(this.t * 0.13)), dt);
     // its one white light, at the tail
-    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 6000) { this.lamp = 1.1; this._to.copy(f.pos).addScaledVector(f.fwd, -8); C._spawn?.('glare', this._to, f.vel.x, f.vel.y, f.vel.z, 0.28, 3, 5); }
+    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 6000) { this.lamp = 1.1; this._to.copy(f.pos).addScaledVector(f.fwd, -8); C._spawn?.('flash', this._to, f.vel.x, f.vel.y, f.vel.z, 0.3, 0.6, 1.2); }          // (white, as she says, and a few points of the picture however far off: a glare is a fire's orange)
   }
   // It does not quite believe that nobody is there: it turns right round and flies back the way it came, one light ahead of it, to see. Whoever is low on
   // the water, or in the cloud, it goes over. Then round again, and on. (Told a good three seconds before it turns, and it takes five to turn.)
@@ -131,7 +131,7 @@ export class Follow {
     // (round on the level: asked to go straight behind itself it would go over the top)
     if (f.fwd.x * wx + f.fwd.z * wz < 0.25) { const h = Math.hypot(f.fwd.x, f.fwd.z) || 1, a = f.fwd.x / h, b = f.fwd.z / h; this.side ??= a * wz - b * wx < 0 ? -1 : 1; const s = this.side; wx = a * 0.4 - b * s; wz = b * 0.4 + a * s; } else this.side = undefined;
     C._fly(f, this._to.set(f.pos.x + wx * 2400, high, f.pos.z + wz * 2400), 0.62, 215, dt);          // (a light aircraft, and in a hurry to know)
-    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 7000) { this.lamp = 0.16; this._to.copy(f.pos).addScaledVector(f.fwd, 9); C._spawn?.('glare', this._to, f.vel.x, f.vel.y, f.vel.z, 0.2, 7, 10); }          // (its landing light, on)
+    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 7000) { this.lamp = 0.08; this._to.copy(f.pos).addScaledVector(f.fwd, 9); C._spawn?.('flash', this._to, f.vel.x, f.vel.y, f.vel.z, 0.16, 1.6, 2.4); }          // (its landing light, on)
   }
   // The two who come and fly beside it for a while: they do not fire while they know of nobody.
   _escort(e, dt) {
