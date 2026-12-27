@@ -1673,7 +1673,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
     const sh = shadesOf(name); shading++; const there = laid === name && !laying; laid = laying = null;
-    if (there) { if (laidField !== !!close?.ready) shadeClose(sh[islands.indexOf(big)]); for (const t of towns) t.mesh?.moved?.(); return; }      // (laid behind the briefing: only what has been built since)
+    if (there) { for (const it of items) if (it.lazy) it.plan(); if (laidField !== !!close?.ready) shadeClose(sh[islands.indexOf(big)]); for (const t of towns) t.mesh?.moved?.(); return; }      // (laid behind the briefing: only what has been built since)
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);

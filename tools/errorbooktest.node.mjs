@@ -1,5 +1,6 @@
 // The error book (src/error-book.js): what it keeps, how it is read out, and in the real game (tools/wholepage.mjs): something thrown in a flight is found on the pause menu's line, and again at the next start.
-import { openPage, startGame, frame } from './wholepage.mjs';
+import { openPage, startGame, frame, asked } from './wholepage.mjs';
+const run = async n => { for (let i = 0; i < n; i++) await frame(); };
 let bad = 0; const check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
 const loud = console.error; let told = 0; console.error = () => { told++; };
 const { doc, store } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-alive': JSON.stringify([Date.now() - 60000, 'Salt road 5:12']) });
@@ -31,6 +32,11 @@ check('the console still hears of it', told >= 30, String(told));
 globalThis.dispatchEvent({ type: 'error', message: 'Script went wrong', filename: 'https://x/game/chunk-MY7QZZ4B.js', lineno: 3, colno: 99 }); globalThis.dispatchEvent({ type: 'unhandledrejection', reason: new Error('a picture did not come') }); await frame();
 check('thrown and not caught, and a promise broken', g().errors.list[1].w === 'MY7Q 3:99' && /did not come/.test(said()), said());
 doc.querySelector('[data-rate="1"]').click(); await frame(); const one = said(); doc.querySelector('[data-rate="1"]').click(); await frame(); check('"On" again goes on to the one before', one !== said() && /no\. 2/.test(said()), said());
+{ // the fight breaks for good: the picture must not stand still
+  g().setPaused(false); await frame(); const C = g().combat, own = Object.hasOwn(C, 'update'), real = C.update; C.update = () => { throw new Error('the fight broke'); }; let drawn = 0, thrown = 0, x = g().flight.pos.clone();
+  for (let i = 0; i < 150; i++) { asked.draws = 0; try { await frame(); } catch (e) { thrown++; } if (asked.draws > 5) drawn++; }
+  check('a step that fails in every frame: the picture goes on', drawn > 140 && g().flight.pos.distanceTo(x) > 200, `${drawn} of 150 drawn, ${thrown} told`); check('...it is told once a second, not in every frame, and he is told what to do', thrown >= 2 && thrown <= 4 && /come to a stop/.test(doc.getElementById('status').textContent), doc.getElementById('status').textContent);
+  if (own) C.update = real; else delete C.update; await run(30); check('...and when it is over the flight goes on', g().started && !g().paused); }
 g().canvas.dispatchEvent({ type: 'webglcontextlost' }); check('the graphics taken away are noted', /graphics were taken away/.test(g().errors.list[0].m)); check('it is in the store', /taken away/.test(store.get('sft-errors') ?? ''));
 globalThis.dispatchEvent({ type: 'pagehide' }); check('and the page left as it should be leaves no mark', !store.get('sft-alive'));
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
