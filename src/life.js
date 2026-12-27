@@ -457,9 +457,9 @@ export function wires(roads, heightAt) {
   spots.forEach(([x, z], i) => {
     const a = spots[Math.max(0, i - 1)], b = spots[Math.min(spots.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l, y = heightAt(x, z) - 0.4, at = (u, h, v) => [x - fz * u + fx * v, y + h, z + fx * u + fz * v], half = h => (h < 14 ? 2.5 - 1.75 * h / 14 : 0.75 - 0.6 * (h - 14) / (TALL - 14));
     const S = [[-1, -1], [1, -1], [1, 1], [-1, 1]], rungs = [0, 5.4, 10, 14];
-    for (const [p, q] of S) { bar(at(p * 2.5, 0, q * 2.5), at(p * 0.75, 14, q * 0.75), 0.085, 0.30); bar(at(p * 0.75, 14, q * 0.75), at(p * 0.15, TALL, q * 0.15), 0.07, 0.30); }
-    for (let r = 0; r < 3; r++) for (let f = 0; f < 4; f++) { const [p0, q0] = S[f], [p1, q1] = S[(f + 1) % 4], h0 = rungs[r], h1 = rungs[r + 1], w0 = half(h0), w1 = half(h1); bar(at(p0 * w0, h0, q0 * w0), at(p1 * w1, h1, q1 * w1), 0.045, 0.27, 0, 1500); bar(at(p1 * w0, h0, q1 * w0), at(p0 * w1, h1, q0 * w1), 0.045, 0.27, 0, 1500); }
-    const ends = [at(0, TALL, 0)]; for (const [h, w] of arms) for (const s of [-1, 1]) { bar(at(0, h + 1.2, 0), at(s * w, h, 0), 0.06, 0.30, 0, 3000); bar(at(0, h, 0), at(s * w, h, 0), 0.06, 0.30, 0, 3000); bar(at(s * w, h, 0), at(s * w, h - 1.5, 0), 0.07, 0.16, 0, 1500); ends.push(at(s * w, h - 1.5, 0)); }
+    for (const [p, q] of S) { bar(at(p * 2.5, 0, q * 2.5), at(p * 0.75, 14, q * 0.75), 0.085, 0.20); bar(at(p * 0.75, 14, q * 0.75), at(p * 0.15, TALL, q * 0.15), 0.07, 0.20); }
+    for (let r = 0; r < 3; r++) for (let f = 0; f < 4; f++) { const [p0, q0] = S[f], [p1, q1] = S[(f + 1) % 4], h0 = rungs[r], h1 = rungs[r + 1], w0 = half(h0), w1 = half(h1); bar(at(p0 * w0, h0, q0 * w0), at(p1 * w1, h1, q1 * w1), 0.045, 0.18, 0, 1500); bar(at(p1 * w0, h0, q1 * w0), at(p0 * w1, h1, q0 * w1), 0.045, 0.18, 0, 1500); }
+    const ends = [at(0, TALL, 0)]; for (const [h, w] of arms) for (const s of [-1, 1]) { bar(at(0, h + 1.2, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(0, h, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(s * w, h, 0), at(s * w, h - 1.5, 0), 0.07, 0.16, 0, 1500); ends.push(at(s * w, h - 1.5, 0)); }
     if (last) ends.forEach((e, k) => bar(last[k], e, k ? 0.034 : 0.022, 0.10, k ? 5.5 : 3.6, 2400)); last = ends;
   });
   for (const road of roads) {

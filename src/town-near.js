@@ -142,7 +142,7 @@ function car(T, q, g) {
 }
 // a tree is one of the painted pictures of around.js, turned to the camera by the vertex shader: four corners at its foot
 export function tree(T, [u, v, tall, seed], g) {
-  const own = (seed * 57.3) % 1, kind = tall < 3 ? 3 : seed < 0.10 ? 1 : seed < 0.68 ? 2 : 5, k = 0.8 + 0.5 * own, col = kind === 1 ? [0.055, 0.070, 0.030] : kind === 3 ? [0.075, 0.080, 0.030] : own < 0.5 ? [0.066, 0.082, 0.028] : [0.092, 0.096, 0.034];
+  const own = (seed * 57.3) % 1, kind = tall < 3 ? 3 : seed < 0.10 ? 1 : seed < 0.42 ? 2 : seed < 0.95 ? 4 : 5, k = 0.8 + 0.5 * own, col = kind === 1 ? [0.055, 0.070, 0.030] : kind === 3 ? [0.075, 0.080, 0.030] : own < 0.5 ? [0.066, 0.082, 0.028] : [0.092, 0.096, 0.034];
   T.at(u, v, g - 0.25).pad(); const B = T.B, o = B.pos.length / 3;
   for (const [a, b] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { B.point([0, 0, 0], [0, 1, 0]); B.tint.push(col[0] * k, col[1] * k, col[2] * k, kind + 0.02 + own * 0.96); T.own.push(a, b, tall * (kind === 3 ? 1 : 1.15), 5.5); }
   B.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);

@@ -116,8 +116,8 @@ export const TOWN_PAINT_2 = /* glsl */`
     float bush = step(abs(floor(vTint.a) - 3.0), 0.5); vec4 pic1 = texture2D(uPics, vec2(vHouse.z, vHouse.y * mix(0.985, 0.49, bush) + 0.004));
     if (pic1.a < mix(0.42, 0.28, smoothstep(300.0, 1200.0, dist))) discard;
     vec3 in2 = normalize(vec3(rd.x, 0.0, rd.z) + 1e-5); vec3 c5 = pic1.rgb * pic1.rgb * 10.0; float l = min(0.12 + 0.30 * dot(c5, vec3(0.2126, 0.7152, 0.0722)), 0.95);
-    Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.8 + (l - 0.4) * 0.6) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);
-    alb = dot(vTint.rgb, vec3(0.2126, 0.7152, 0.0722)) * 1.75 * c5; townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)) * mix(0.38, 1.0, smoothstep(0.02, 0.32, uSunDir.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
+    Ng = normalize(vec3(-in2.z, 0.0, in2.x) * (vHouse.x * 1.1 + (l - 0.4) * 0.9) + vec3(0.0, 0.30 + 0.9 * l, 0.0) - in2 * 0.5);
+    alb = dot(vTint.rgb, vec3(0.2126, 0.7152, 0.0722)) * 1.20 * c5; townSun = (0.30 + 1.25 * l) * mix(0.55, 1.0, smoothstep(0.0, 0.45, vHouse.y)) * mix(0.38, 1.0, smoothstep(0.02, 0.32, uSunDir.y)); townOpen = (0.22 + 1.15 * l) * mix(0.45, 1.0, smoothstep(0.0, 0.6, vHouse.y)); glow = 0.0;
   } else if (hk == 6.0) {                                    // ---- cars
     alb = vTint.rgb * (0.88 + 0.2 * fine); gloss = 0.35; float L = hz * 0.1;
     if (L > 2.5 && Ng.y < 0.5) {
