@@ -1696,7 +1696,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); if (jobs.length) jobs.shift()(); else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
-  const melt = new EnvMelt(world.renderer);
+  const melt = new EnvMelt(world.renderer); on('ahead', () => melt.ready());
   // A picture of the surroundings is 3 MB, and one was kept for every sky ever seen. Only those that may be wanted at any moment are
   // now: the home sky's, the one that is up (`name`), and those the weather is to turn to in this flight. Another is made afresh, in the
   // same frame as the rest of its sky, under the fade.
