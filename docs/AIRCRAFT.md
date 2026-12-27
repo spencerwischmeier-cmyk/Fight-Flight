@@ -265,6 +265,14 @@ What it found, all of it older than ten rounds:
 - **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
   `geartest <id>` prints the folding to write down.
 
+## Looking into the cockpit from outside (round 21: `src/aircraft/tub-look.js`)
+
+Under the glass the body's skin runs on, painted black (`openWell`, alpha 0.3 on the colour sheet): a pilot's head and shoulders stood on a black table. The skin's shader now takes every dot with that alpha for a window and
+follows the line of sight down into a tub that has no triangles: consoles with switches, walls, panel and screens, seat, and the pilot's chest, arms and thighs (boxes: `tubBox`; round things: `tubEgg`) under the real
+shoulders of `crew()`. All places are metres from the middle of the helmet, so they fit every aircraft; `fitTub` finds the opening's width, a second seat behind (st44, nf12) or beside (qm88). The light is what really falls on the
+opening, shadows of frame and helmet too: the dot is lit as half white and that light is dealt out by the slope of what was found, how deep it lies and whether the sun gets in over the sill. From the seat nothing changed: there the
+opening is cut out. It adds no triangle, picture, call or program; only the opening's own dots do the sums. `tools/tubtest.node.mjs` checks the places, `jetlab` shows it: `{"id":"st44","from":[3.4,2.5,-6.6],"at":[0,0.6,-6.0],"fov":30}`.
+
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
 The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of

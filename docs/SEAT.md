@@ -42,6 +42,7 @@ edges straight ramps: 631 to 418 sums with every branch taken, 263 to 135 by day
 - The horizon (screen or dial) is worked out on the chip from `uTilt` (`seatHorizon`): sharp at any size, smooth, nothing drawn or sent. Its map is only the figures 30, 60 and 90, painted once. It is a branch of the
   same two programs, so no aircraft needs a shader another had not.
 - The radar screen has the heading and a mark for north; the status screen's bar is the engine (its mark: full power without the burner).
+- Needles have weight (round 21, `_hands`): a spring a needle, a little past the number and back; the compass card swims; all tremble with `flight.buffet`. A cockpit that has just gone up (`fresh`) shows its numbers at once.
 - After moving anything, look for what hides an instrument from the eye: `tools/cockpitstest.node.mjs`.
 
 ## Mirrors
