@@ -125,6 +125,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
 // jit (each part -0.5 to 0.5) moves the look-up about inside one cell of the noise; blended over a few pixels and frames
 // that rounds off the straight edges between its cells, which showed as a weave on cloud close by.
 // In clear air y is below 0: about how many metres of it are ahead, so the ray can stride over the gaps inside a bank.
+float dense1 = 0.0;     // (...and behind that edge it is twice as thick, or the knobs of a wall 100 m off drown in one another; not right before the eye, where every look is a throw of the dice)
 vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float h = (p.y - CLOUD_BASE - LOOK.x) / CLOUD_THICK;
   float hr = h / max(w.g, 0.04);
@@ -143,7 +144,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
   d = remap(d, m * eaten(hr) * (1.0 - 0.5 * far), 1.0, 0.0, 1.0);
   if (d <= 0.0) return vec3(0.0);
-  return vec3(share, firm(d) * (1.0 + 2.0 * soft1 * d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), n.b * 0.6 + n.a * 0.4 + (0.5 - m) * (0.55 + 0.35 * soft1) - (f2 + 0.04) * soft1 * 1.3);
+  return vec3(share, firm(d) * (1.0 + 2.0 * dense1 * d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), n.b * 0.6 + n.a * 0.4 + (0.5 - m) * (0.55 + 0.35 * soft1) - (f2 + 0.04) * soft1 * 1.3);
 }
 `;
 
@@ -307,7 +308,7 @@ void main() {
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
     }
-    soft1 = 1.0 - smoothstep(60.0, 420.0, t);
+    soft1 = 1.0 - smoothstep(60.0, 420.0, t); dense1 = soft1 * smoothstep(25.0, 130.0, t);
     dt = clamp(t * STEP_K, STEP_MIN * (1.0 - 0.58 * soft1), STEP_MAX) * (1.0 + float(i) / 60.0) * (1.6 - 0.6 * T) * (look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0);     // (strides lengthen as the steps are used up: with even ones they ran out in the middle of a bank, which looked cut off)
     float turn = fract(jitter + 0.75487767 * float(i)), len = min(dt, tMax - t);        // (a fresh, evenly spread number for each step of each pixel)
     vec3 p = ro + rd * (t + on * len * turn);
@@ -401,8 +402,8 @@ void main() {
     float thin = smoothstep(0.48, 0.90, n.g * 0.35 + n.b * 0.30 + n.a * 0.35), gap = within * 0.45 * smoothstep(0.68, 1.0, thin);
     // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
     vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
-    float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 55.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp(1.1 * (threads - 0.70), -0.14, 0.14)); T = max(T, gap);
+    float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 105.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 2.0 * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp((0.15 + 0.80 * thin) * (threads - 0.70), -0.08, 0.08)); T = max(T, gap);
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
@@ -457,9 +458,10 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  if (fresh > 0.17) {
+  float close = 1.0 - smoothstep(60.0, 190.0, texture(uDist, vUv).r), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, vUv + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * uTexel);
-    avg = mix(avg, avg * 0.45 + wide * 0.1375, smoothstep(0.17, 0.5, fresh));
+    avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
   }
   // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)
   vec4 off = remembered(q) - avg, far = abs(off) / dev;

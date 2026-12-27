@@ -167,7 +167,7 @@ export class World {
     if (!this.reset) this.still += (1 - ss(40, 110, dt > 1e-4 ? moved / dt : moved * 60) - this.still) * 0.08;
     this.cloudPass.u.uRush.value = (this.cloudPass.u.uRush.value + Math.min(moved, 60)) % 2275.5556;      // (metres flown, for the threads that stream by inside a cloud; the noise repeats after so many)
     // (how far the eye itself is inside a cloud, and it gets used to it within some fifty metres. The shader took this from each ray's own first cloud: grain, and a flat glow over every wall of cloud close by)
-    const c = this.shared.uCamPos.value, inside = Math.min(1, 1.6 * this.cloudAt(c.x, c.y, c.z)), was = this.cloudPass.u.uIn;
+    const c = this.shared.uCamPos.value, inside = Math.min(1, 3 * this.cloudAt(c.x, c.y, c.z)), was = this.cloudPass.u.uIn;
     was.value = this.reset ? inside : was.value + (inside - was.value) * (1 - Math.exp(-moved / 45 - 0.02)); if (was.value < 0.004) was.value = 0;
     if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
