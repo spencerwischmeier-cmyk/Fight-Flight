@@ -30,7 +30,7 @@ try {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&shapes=1&q=best&nowarm=1&takeoff=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 240000 });
   console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
-  const draw = n => page.evaluate(n => new Promise(r => { let k = 0; window.GO = n + 1; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  const draw = n => page.evaluate(n => new Promise(r => { let k = 0; window.GO = n; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(cloud => {
     const G = window.__game, F = G.takeoff, film = F.step, R = G.rig, M = G.camera, C = G.combat, V = M.position.constructor;
     if (cloud) { const set = G.world.setCost.bind(G.world); G.world.setCost = () => {}; set({ cloudScale: cloud, steps: 80, lightSteps: 5, stride: 1 }); }
