@@ -653,6 +653,7 @@ export class CameraRig {
     const boost = flight.boost, surge = this.surge * feel, size = this.size;
     let dist = (29 + (8 - 2 * feel) * boost + 4.5 * surge) * size, height = 5.4 * size, ahead = 26, fovH = 1;
     if (this.mode === 'close') { dist = (19 + (4 - feel) * boost + 2.8 * surge) * size; height = 3.4 * size; ahead = 30; }
+    if (feel > 0) dist *= 1 - 0.12 * feel * (flight.highG ?? 0);      // (closer in for a high-G turn: the jet fills more of the picture as it digs in, and lets go again)
     let yaw = this.lookYaw, pitch = this.lookPitch;
     if (this.mode === 'orbit') {
       this.orbit += dt * 0.16;

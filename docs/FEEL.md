@@ -61,6 +61,9 @@ controls must come together below that speed (or within 0.5 s of falling below i
 - The camera hangs back so the jet is seen broadside (62 degrees behind at most), the view widens by 4 degrees, both scaled by the comfort setting. Vapour comes by itself (it goes by `flight.g`).
 - `src/hurt-show.js` sends the news `snap`, `snap:past` (e: somebody sat behind and is thrown past), `snap:seen` (a friend near), and tells a pilot who has never done one, three times at most (store key `snap-told`).
 - Flight school has a step for it after the brake (`snap` in `src/school.js`).
+- In a high-G turn (and a snap turn) the chase and close cameras come 12% nearer.
+- Turning to look at the target and back is a turn of the head: a quarter of a second to gather way, 460 degrees a second at most (`LOOK_MOST`). On a touch screen it is the Target button held, as Triangle is.
+- A jet going by within 260 m with 260 m/s between the two swings the view after it as a missile does (`goingBy` in `hurt-show.js`, news `goneby` (e)).
 - `rig.punch(k)`: a kill of the player's own draws the view in by up to 1.3 degrees and lets it go in a third of a second; two beats in the controller.
 
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`

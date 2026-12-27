@@ -138,4 +138,20 @@ function fight(level = 'normal', enabled = false) {
   check('the sky clear, he comes back to his place and rolls once right round', F.count('friend:roll') === 1 && turned > 5.6 && turned < 7.2 && up < -0.95, `${(turned / DEG).toFixed(0)} degrees, ${near.toFixed(0)} m off at the nearest, ${(most * 60 / DEG).toFixed(0)} a second at most`);
   check('...and is level beside him after it', new THREE.Vector3(0, 1, 0).applyQuaternion(w.quat).y > 0.99 && w.formed && w.pos.distanceTo(F.flight.pos) < 130, `${w.pos.distanceTo(F.flight.pos).toFixed(0)} m`);
 }
+{
+  // what is felt of it (src/hurt-show.js), on a stand-in page
+  globalThis.document = { body: { classList: { toggle() {} } } };
+  const { installHurt } = await import('../src/hurt-show.js');
+  const F = fight(), c = F.combat, heard = new Map(), said = [], felt = { punch: [], pass: [], pulse: 0, knock: 0 }, kept = {};
+  const on = (w, fn) => { if (!heard.has(w)) heard.set(w, []); heard.get(w).push(fn); }, emit = (w, ...a) => { said.push(w); for (const fn of heard.get(w) ?? []) fn(...a); };
+  const game = { combat: c, flight: F.flight, mode: 'free', time: 0, store: { get: (k, d) => kept[k] ?? d, set: (k, v) => { kept[k] = v; } }, toast: t => said.push(t), controls: { pad: true }, rig: { mode: 'chase', punch: k => felt.punch.push(k), pass: s => felt.pass.push(s), knock: () => felt.knock++ }, haptics: { pulse: () => felt.pulse++ } };
+  installHurt(game, on, emit); c.onEvent = emit; emit('begin');
+  let time = 0; const tick = inp => () => { time += dt; game.time = time; emit('tick', dt, inp, time); };
+  F.step(0.1, still, tick(still)); const a = F.place('fighter', 60, 0, 700); a.fwd.negate(); a.vel.copy(a.fwd).multiplyScalar(a.speed); a.k = { ...a.k, brain: 'bomber' }; a.holdCourse = true; a.cx = a.fwd.x; a.cz = a.fwd.z;
+  F.step(3, still, tick(still)); check('a jet going by close is felt, once, on the side it went by', felt.pass.length === 1 && felt.pass[0] > 0 && said.filter(x => x === 'goneby').length === 1, felt.pass.map(x => x.toFixed(1)).join());
+  c.remove(a); const b = F.place('fighter', 0, 0, 2500), d = F.place('fighter', 300, 0, 2600); c._hitEnemy(b, 999); c._hitEnemy(d, 999); check('two kills: two nudges, the second the stronger', felt.punch.length === 2 && felt.punch[1] > felt.punch[0], felt.punch.map(x => x.toFixed(2)).join(', '));
+  const slow = { ...still, brake: 1 }; const e = F.place('fighter', 0, 0, 3000); e.nervesT = 1e9; F.flight.speed = 230; F.step(1.5, slow, tick(slow)); check('slow, the brake on and somebody about: he is told how, once', said.filter(x => /^Snap turn: L2/.test(x)).length === 1);
+  const f = F.place('fighter', 40, 0, -700); f.speed = 250; const inp = { ...still, x: 1, ...both }; F.step(0.3, slow, tick(slow)); F.step(1.2, inp, tick(inp));
+  check('and when he does it, the news goes out, with whoever sat behind him', said.includes('snap') && said.includes('snap:past') && kept['snap-told'] === '9');
+}
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

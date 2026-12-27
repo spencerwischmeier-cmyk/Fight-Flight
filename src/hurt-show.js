@@ -65,6 +65,19 @@ export function installHurt(game, on, emit = () => {}) {
     const k = Math.min(1, 0.6 + 0.13 * (n - 1) + (e.maxHp > 150 ? 0.2 : 0));
     game.rig?.punch?.(k); game.haptics?.pulse?.(0.55 * k, 0.9 * k, 90); beat = 0.17;
   });
+  // A jet going by close and fast, head on or nearly (round 20): the view turns after it a little, once, and its wake thumps in the hands, as a missile's does
+  // (`passing` in main.js). Its roar is the sound's own business.
+  const goingBy = () => {
+    const E = combat.enemies, R = game.flight?.right; if (!R) return;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (!e.alive || e.ship || !(e.dist < 900)) { e.feltD = 1e9; continue; }
+      const d = e.dist, was = e.feltD; if (was < 0) continue;
+      e.feltD = d; if (d <= was || was > 260) continue;
+      const u = e.vel.x - P.vel.x, v = e.vel.y - P.vel.y, w = e.vel.z - P.vel.z; if (u * u + v * v + w * w < 260 * 260) continue;
+      const side = ((e.pos.x - P.pos.x) * R.x + (e.pos.y - P.pos.y) * R.y + (e.pos.z - P.pos.z) * R.z) / (d || 1), near = 1 - was / 300;
+      e.feltD = -1; game.rig?.pass?.(side < 0 ? Math.min(side, -0.4) : Math.max(side, 0.4), near * 0.9); game.rig?.knock?.(0.012 * near); game.haptics?.pulse?.(0.5 * near, 0.6 * near, 150); emit('goneby', e);
+    }
+  };
   // The snap turn (flight.js), as it begins: a jolt, a thump in the hands, the news 'snap'; 'snap:past' (e) if somebody was sitting behind the
   // player to be thrown past him, 'snap:seen' if a friend is near enough to have watched. And for a pilot who has never done one, a word when he is
   // slow with the brake on and somebody about: three times in all, and never again once he has.
@@ -74,6 +87,7 @@ export function installHurt(game, on, emit = () => {}) {
     return touch ? 'Snap turn: hold Brake, stick hard over' : game.controls?.pad ? 'Snap turn: L2 and R2, stick hard over' : 'Snap turn: Shift and Space, stick hard over';
   };
   on('tick', (dt, input, time) => {
+    if (!P.dead) goingBy();
     const f = game.flight; if (f?.snaps === undefined) return;
     if (beat > 0 && (beat -= dt) <= 0) game.haptics?.pulse?.(0.3, 0.6, 60);
     if (snaps < 0 || f.snaps < snaps) snaps = f.snaps;

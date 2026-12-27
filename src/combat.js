@@ -205,6 +205,7 @@ class Craft {
     this.friend = false; this.slot = -1; this.name = ''; this.mesh = null; this.target = null; this.pickT = 0; this.home = false; this.dead = false; this.invuln = 0;
     this.kills = 0; this.pilot = null; this.order = null; this.after = 'jets'; this.low = null;
     this.climb = -9; this.aside = 0; this.look = 0;          // (rock ahead: how steeply it must climb to clear it, and which way round if it cannot: rockCheck in cover.js)
+    this.feltD = 1e9;          // (how near it was last time, for the rush of a jet going by: hurt-show.js)
     this.nearN = 0; this.nearT = 0; this.nervesT = 0;          // (the player's gun rounds going by close: how many, when the last, and when it may next be rattled by them)
     this.chaseT = 0; this.helpAt = 0;          // (how long somebody has been on his tail; when he may call for help again: wingman.js)
     this.rollT = -1; this.steadyT = 0;          // (his roll for a sky that has been cleared: seconds into it; how long he has been in his place beside a player who flies steadily)
