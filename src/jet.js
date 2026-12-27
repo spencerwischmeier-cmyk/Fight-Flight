@@ -1956,18 +1956,22 @@ export class Jet {
     // of it a little to the side. Where it is on the screen: a plume's length behind the pipes.
     const heat = game.post?.final?.u.uHeat?.value;
     if (heat) {
-      heat.w = 0;
+      const way = game.post.final.u.uHeatWay.value.set(0, 1, 1); heat.w = 0;
       if (visible && !inside && !studio) {
         const still = off < 6 ? (1 - THREE.MathUtils.smoothstep(game.flight?.speed ?? 99, 15, 70)) * Math.min(1, this.burnNow / 12) : 0;      // (standing with the burner lit the hot air stays where it is, and piles up: a patch twice as wide, further back)
         // (a pusher's hot air leaves by the slots in its sides, ahead of the blades: a smaller patch, just behind them)
         const slots = this.model.anchors.slots, side = this.model.anchors.flameless && slots?.length > 0, v = this._v.copy(this.pipes);
         if (side) { v.set(0, 0, 0); for (const p of slots) v.add(p); v.multiplyScalar(1 / slots.length); v.z += 1.6; } else v.z += 3 + 6.5 * this.burner.reach * this.burner.length + 3.5 * still;
-        v.applyQuaternion(this.group.quaternion).add(pos);
+        // (LOOK, round 22: `beam`, 0 from right behind, 1 from the side. There it is no round patch but a trail, narrower and reaching further back, and what shakes in it runs away along it)
+        const aft = (this._aft ??= new THREE.Vector3()).set(0, 0, 1).applyQuaternion(this.group.quaternion), beam = side ? 0 : Math.sqrt(Math.max(0, 1 - ((aft.x * (camera.position.x - pos.x) + aft.y * (camera.position.y - pos.y) + aft.z * (camera.position.z - pos.z)) / (camera.position.distanceTo(pos) || 1)) ** 2));
+        const slim = 1 - 0.5 * beam, long = v.z - this.pipes.z + 5 * beam; if (!side) v.z += 5 * beam;
+        v.applyQuaternion(this.group.quaternion).add(pos); aft.multiplyScalar(long).add(v);
         const far = v.distanceTo(camera.position); v.project(camera);
-        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 0.7 * this.noon * this.burner.power + 3.2 * still) * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + (0.010 + 0.011 * this.noon) * this.burner.power + 0.005 * still);      // (by day the shaking of the air is most of what there is to see of the burner)
+        if (v.z < 1 && far > 4) heat.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, Math.min(0.35, (side ? 1.7 : 2.6 + 0.7 * this.noon * this.burner.power + 3.2 * still) * slim * camera.projectionMatrix.elements[5] * 0.5 / far), side ? 0.004 + 0.003 * this.inputs.now.thrust : 0.004 + (0.010 + 0.011 * this.noon) * this.burner.power + 0.005 * still);      // (by day the shaking of the air is most of what there is to see of the burner)
+        if (heat.w > 0 && !side) { aft.project(camera); const x = (aft.x - v.x) * 0.5 * camera.aspect, y = (aft.y - v.y) * 0.5, l = Math.hypot(x, y); if (aft.z < 1 && l > 1e-3) way.set(x / l, y / l, Math.min(6, Math.max(1, l / heat.z))); }
       }
     }
-    if (heat && game.takeoff?.haze > 0) heat.set(0.5, 0.42, 1.05, game.takeoff.haze);      // (a long lens down the runway: all of the picture trembles, src/takeoff.js)
+    if (heat && game.takeoff?.haze > 0) { heat.set(0.5, 0.42, 1.05, game.takeoff.haze); game.post.final.u.uHeatWay.value.set(0, 1, 1); }      // (a long lens down the runway: all of the picture trembles, src/takeoff.js)
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
     (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
     (this.trace ??= new Trace(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.hill < 0.5);      // ...and on open land and sea

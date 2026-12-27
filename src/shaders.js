@@ -935,10 +935,11 @@ uniform vec2 uRes;
 uniform vec4 uSun;       // where the sun is on the screen, how big its disc is (in heights of the screen), how clear the air before it (0 to 1)
 uniform vec4 uSunGlare;  // its colour times the strength of the glare (0: none to be seen), and how bright its bare disc is in the picture
 uniform vec4 uHeat;      // (see FINAL_FRAG)
+uniform vec3 uHeatWay;   // which way it streams on the screen, and how much longer than wide it is seen: round from behind, a long trail from the side
 out vec2 vLens, vHeat;
 void main() {
   vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0);
-  vec2 wide = vec2(uRes.x / uRes.y, 1.0); vLens = (vUv - 0.5) * wide / max(wide.x, 1.0); vHeat = (vUv - uHeat.xy) * wide / max(uHeat.z, 1e-4);
+  vec2 wide = vec2(uRes.x / uRes.y, 1.0); vLens = (vUv - 0.5) * wide / max(wide.x, 1.0); vec2 hot = (vUv - uHeat.xy) * wide / max(uHeat.z, 1e-4); vHeat = vec2(hot.x * uHeatWay.y - hot.y * uHeatWay.x, dot(hot, uHeatWay.xy) / max(uHeatWay.z, 1.0));
   vec4 probe = textureLod(uProbe, vec2(0.5), 0.0);
   vInCloud = probe.g; vIris = probe.a > 0.2 && probe.a < 0.9 ? 2.0 * probe.a : 1.0; vGlare = vec4(0.0);
   if (uSunGlare.w > 0.0) {

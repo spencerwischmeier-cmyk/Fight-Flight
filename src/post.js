@@ -37,7 +37,7 @@ export class Post {
       uBloomStrength: { value: 0.075 }, uGrain: { value: 0.014 }, uStrain: { value: 0 },
       uCurve: { value: new THREE.Vector4() }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uLight: { value: new THREE.Vector3(1, 1, 1) },
       uSat: { value: 1 }, uDull: { value: new THREE.Vector2(0, 0) }, uCorner: { value: 0.68 }, uSharp: { value: 0.3 },
-      uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uHeatWay: { value: new THREE.Vector3(0, 1, 1) },
       uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() },      // (the sun in the picture: Post.sunAt)
     }, { vertexShader: FINAL_VERT });
     this.table = cut ? new ToneTable(cut, this.final.u) : null;
