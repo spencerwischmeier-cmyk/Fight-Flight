@@ -197,7 +197,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - With the last tender gone everybody still up goes home; 250 points for each who gets there. Then three aces who come for Ember Two, who always goes down (his parachute is the fight's own).
 ### Small Light (`src/mission-light.js`)
 
-- *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
+- *By ear*: `hear()` is how well the beacon is heard, by distance and by how straight the nose points at it; the beeps' pace and pitch, and the bar. The raft is at one of six places, another each time. It is found within 1,100 m, ahead of him, with no more mist between than lets a lamp through (`cloudBetween` 2; the mist lies from 50 to 200 m: he sees it from right above or from under, late from inside). Two helicopters go straight for it: they lose him the mission if they are over it for twelve seconds, and show the way to whoever cannot find it.
 - *Drover* is a friend flown by `src/mission-drover.js` (`FlyingBoat`): `glide(s)` down to the water, `stage` 'in', 'sat' (34 s), 'run', 'up', 'gone'. On the water he is a sitting duck: helicopters within 900 m take 13 off him every second and a half. `armour` is the lever: 520 on Normal.
 - `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
 ### Following Sea (`src/mission-follow.js`)
