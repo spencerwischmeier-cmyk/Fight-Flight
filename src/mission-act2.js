@@ -1,11 +1,12 @@
 // The second act: five missions after the Nightwharf has gone down (11 to 15), in the order of their story, and who flies each of them.
-// docs/MISSIONS.md, "Act two", has the story and the plan of the three still to come. They are the campaign's in the list and on the debrief (their numbers go
+// docs/MISSIONS.md, "Act two", has the story and the plan of what is still to come. They are the campaign's in the list and on the debrief (their numbers go
 // on from the tenth), but they are not in MISSIONS: the first act is complete without them, and whoever finished it has finished it.
 import { SWELL, Swell } from './mission-swell.js';
 import { SMALLLIGHT, SmallLight } from './mission-light.js';
 import { FOLLOWING, Follow } from './mission-follow.js';
+import { LIGHTSOUT, Raid } from './mission-raid.js';
 
-export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING];
+export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT];
 // What runs the parts of a mission that the rules know nothing of. missions.js makes one as the flight begins and calls:
 //   update(dt, run)       once a frame, before the rules look; `facts` is then what the objective { type: 'job' } reads
 //                         ({ at: the part it speaks of, done, total, complete, left, far, failed }: see OBJECTIVES in mission-logic.js)
@@ -15,4 +16,4 @@ export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING];
 //   rows()                its own rows for the debrief: [[what, how many, points], ...]
 //   keep(), release()     how it stands, for a checkpoint; and the end of it
 //   sure                  0 to 1: fills the bar on the readout, where the mission has one (`bar` in its data); null: no bar just now; `good`: a full bar is a good thing
-export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight, 'following-sea': Follow };
+export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight, 'following-sea': Follow, 'lights-out': Raid };

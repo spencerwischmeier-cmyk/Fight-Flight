@@ -90,7 +90,7 @@
 // The difficulty level (Easy, Normal, Hard) changes lives, time and leaks: see LEVELS in mission-logic.js.
 
 // The kinds of mission there are, with the word the briefing shows for each.
-export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt', duel: 'Duel', 'sea battle': 'Sea battle', rescue: 'Rescue', chase: 'Chase' };
+export const KINDS = { dogfight: 'Dogfight', defence: 'Defence', strike: 'Strike', 'hold-out': 'Hold-out', escort: 'Escort', 'low run': 'Low run', hunt: 'Hunt', duel: 'Duel', 'sea battle': 'Sea battle', rescue: 'Rescue', chase: 'Chase', 'night raid': 'Night raid' };
 
 export const MISSIONS = [
   // A first dogfight: weak scouts to learn on, then pairs, then a leader worth the name.

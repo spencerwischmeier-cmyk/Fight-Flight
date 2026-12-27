@@ -60,9 +60,10 @@ function make() {
   made.dye.frustumCulled = made.raft.frustumCulled = false; made.add(made.dye, made.raft); made.rotation.y = 0.7;
 }
 // Put it on the water at `at` (a Vector3). Returns { place(at, t), carry(drover), remove(), empty (nobody in it any more) }, or null where there is no scene to put it in.
-export function putRaft(at) {
+// (`bare`: only his floats: nobody is in the water)
+export function putRaft(at, bare = false) {
   const scene = game.jet?.scene; if (!scene?.add) return null;
-  readyRaft(); made.visible = made.floats.visible = true;
+  readyRaft(); made.visible = !bare; made.floats.visible = true;
   const H = made.dye.material.uniforms.uHaze.value, k = Math.max(H.x ?? H.r ?? 0.5, H.y ?? H.g ?? 0.5), hold = { empty: false,
     place(p, t) { made.position.set(p.x, 0, p.z); made.raft.position.y = 0.15 + Math.sin(t * 1.3) * 0.35; made.raft.rotation.set(Math.sin(t * 1.1) * 0.12, t * 0.05, Math.sin(t * 0.9 + 1) * 0.12); made.dye.material.uniforms.uGone.value = this.empty ? 1 : 0; made.dye.material.uniforms.uLit.value.setScalar(0.35 + 0.75 * k); },
     // his floats go where he goes (f: the friend, or null while there is none: they wait under the sea)

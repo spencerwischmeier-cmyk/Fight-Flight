@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
 import { Hunters, sendAt } from './mission-hunters.js';
+import { FlyingBoat } from './mission-drover.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const SMALLLIGHT = {
@@ -73,23 +74,20 @@ export const SMALLLIGHT = {
   ],
 };
 
-// Drover's way down and up again, by how far he has still to go to the raft (s, metres: negative before it): his height as he comes in, and what he
-// keeps to on the water. Sums only.
-const FLARE = 2600, TOUCH = 850, ON = 4.9;          // from here he glides by hand; here his keels touch; and how high he sits on his floats (src/mission-raft.js: their keels are 5.5 m under him)
-export const glide = s => (s >= -TOUCH ? ON : s <= -FLARE ? 170 : ON + (170 - ON) * ((-s - TOUCH) / (FLARE - TOUCH)) ** 1.4);
-
 export class SmallLight {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.m = m; this.R = m.rescue; this.goal = goal; this.tell = tell; const R = this.R, L = combat.level?.id ?? 'normal';
     this.spot = was?.spot ?? Math.floor(Math.random() * R.spots.length); const q = R.spots[this.spot];
     this.raft = new THREE.Vector3(goal.x + q[0], 0.4, goal.z + q[1]); this._here(this.raft);
-    this.found = !!was; this.tookFind = was?.tookFind ?? 0; this.t = 0; this.beep = 0; this.lamp = 0; this.s = 0; this.over = 0; this.phase = -1;
+    this.found = !!was; this.tookFind = was?.tookFind ?? 0; this.t = 0; this.beep = 0; this.lamp = 0; this.over = 0; this.phase = -1;
     this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined };
-    this.hunters = new Hunters(combat); this.helis = []; this.there = new Set(); this.drover = null; this.most = R.armour[L] ?? R.armour.normal; this.hpWas = was?.hp ?? 1; this.sat = 0; this.v = 0; this.good = true; this.sure = 0;          // (the bar is how well the beacon is heard: full is good)
+    this.hunters = new Hunters(combat); this.helis = []; this.there = new Set(); this.most = R.armour[L] ?? R.armour.normal; this.hpWas = was?.hp ?? 1; this.good = true; this.sure = 0;          // (the bar is how well the beacon is heard: full is good)
    
     this.at = { x: goal.x, y: 60, z: goal.z, name: 'Last seen' };
-    this.fly = (f, dt) => this._fly(f, dt); this._a = new THREE.Vector3(); this._to = new THREE.Vector3();
-    combat._friendKind?.('transport');          // (his shape is built now, not as he comes in)
+    this._a = new THREE.Vector3(); this._to = new THREE.Vector3();
+    const h = m.ship; this.boat = new FlyingBoat(combat, { spot: this.raft, run: R.run, load: R.load, armour: this.most, away: { x: h.x - q[0], z: h.z - q[1] } }, what => {
+      if (what === 'down') tell.say('d12Down', 7, 0.6, 8); else if (what === 'half') tell.say('d12Boot', 6, 0, 6); else if (what === 'load') { tell.say('d12Aboard', 7, 0, 7); if (this.mark3) this.mark3.empty = true; }
+    });
     this.mark3 = tell.raft?.(this.raft) ?? null;          // (the raft and its dye, where there is a scene to put them in)
     if (was) { const [ux, uz] = R.run; tell.setOff(this.raft.x - ux * 2600 + 900, 700, this.raft.z - uz * 2600, ux, uz); }
   }
@@ -135,49 +133,13 @@ export class SmallLight {
     return list.length;
   }
 
-  // Drover comes: seven kilometres out on his run in, at five hundred metres; or, taken up again later, just off the water.
-  _call(up = false) {
-    const C = this.C, [ux, uz] = this.R.run, f = C.spawnFriends?.(1, { aircraft: 'transport', bearing: 0, distance: 1200, hold: 999, quiet: true })?.[0]; if (!f) return;
-    this._was = { k: f.k, name: f.name };
-    f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.7, bank: 0.5 }; f.pilot = this.fly; f.name = 'Drover One'; f.tag = f.tagHit = null; f.after = 'none';
-    f.maxHp = this.most; f.hp = this.most * (up ? Math.max(0.6, this.hpWas) : 1); f.turn = 0.09; f.flareT = 0; f.bank = 0;
-    this.s = up ? 1900 : -7400; this.stage = up ? 'up' : 'in'; this.v = up ? 95 : 150;
-    f.pos.set(this.raft.x + ux * this.s, up ? 160 : 520, this.raft.z + uz * this.s); f.fwd.set(ux, 0, uz); f.speed = this.v; f.vel.copy(f.fwd).multiplyScalar(this.v); C._pose?.(f);
-    this.drover = f;
-  }
-  _fly(f, dt) {
-    const C = this.C, [ux, uz] = this.R.run, r = this.raft; f.dist = f.pos.distanceTo(C.player.pos); f.state = 'transit'; f.low = 60;
-    // flares when a missile is close, as the transports have them
-    let near = 1e9; for (const m of C.missiles) if (m.alive && m.target === f) near = Math.min(near, m.pos.distanceTo(f.pos));
-    if (near > 2400) f.flared = 0; else if ((f.flareT -= dt) <= 0 && near < 1300) { f.flareT = 2.2; f.flared++; C._flares?.(f.pos, f.vel, 1); }
-    this.s = (f.pos.x - r.x) * ux + (f.pos.z - r.z) * uz;
-    if (this.stage === 'in' && this.s < -FLARE) {
-      const a = Math.max(this.s + 1500, -FLARE); C._fly(f, this._to.set(r.x + ux * a, glide(a) + (this.s < -4500 ? 260 : 60), r.z + uz * a), f.turn * 1.6, clamp(-this.s / 40, 92, 150), dt); C._wear(f); this.v = f.speed; return;
-    }
-    if (this.stage === 'gone') { C._fly(f, this._to.set(f.pos.x + this.away.x * 3000, 900, f.pos.z + this.away.z * 3000), f.turn, 170, dt); C._wear(f); return; }
-    // from here he is flown by hand: down the last of the glide, along the water, still, and off it again
-    const was = f.pos.y; let y = ON;
-    if (this.stage === 'in') {
-      const wet = this.s > -TOUCH; this.v = wet ? Math.max(4, Math.sqrt(Math.max(0, -this.s)) * 2.05) : Math.max(60, this.v - 2.2 * dt); y = glide(this.s);
-      if (wet && !this.wet) { this.wet = true; this._splash(f, 1.6); this.tell.say('d12Down', 7, 0.6, 8); }
-      if (this.s > -14) { this.stage = 'sat'; this.v = 0; this.sat = 0; }
-    } else if (this.stage === 'sat') {
-      const half = this.R.load / 2, w = this.sat; this.sat += dt; if (w < half && this.sat >= half) this.tell.say('d12Boot', 6, 0, 6);
-      if (this.sat >= this.R.load) { this.stage = 'run'; this.tell.say('d12Aboard', 7, 0, 7); if (this.mark3) this.mark3.empty = true; }
-    } else {          // (the run, and the first of the climb)
-      this.v = Math.min(118, this.v + (this.stage === 'run' ? 2.5 : 3.2) * dt);
-      if (this.stage === 'run' && this.v > 66) { this.stage = 'up'; this.lift = this.s; this._splash(f, 1.2); }
-      if (this.stage === 'up') { const u = Math.max(0, this.s - (this.lift ?? this.s - 1200)); y = ON + u * u / (u + 700) * 0.16; if (y > 150 || !(this.lift != null)) { this.stage = 'gone'; const h = this.m.ship, x = h.x - (r.x - this.goal.x), z = h.z - (r.z - this.goal.z), l = Math.hypot(x, z); this.away = { x: x / l, z: z / l }; y = Math.max(y, f.pos.y); } }
-    }
-    const roll = this.v < 70 && y < ON + 1 ? 1 : 0, t = this.t;
-    f.fwd.set(ux, 0, uz); f.pos.x += ux * this.v * dt; f.pos.z += uz * this.v * dt; f.pos.y = y + roll * (Math.sin(t * 1.15) * 0.45 + Math.sin(t * 0.71) * 0.25);
-    f.speed = this.v; f.fwd.y = clamp((f.pos.y - was) / Math.max(this.v * dt, 0.05), -0.1, 0.16) + (y < 14 && this.v > 30 ? 0.05 : 0); f.fwd.normalize(); f.vel.copy(f.fwd).multiplyScalar(this.v); f.vel.y = 0; f.bank = roll * Math.sin(t * 0.83) * 0.045; C._pose?.(f);
-    if (y < ON + 1 && this.v > 9 && (this.foam = (this.foam ?? 0) - dt) <= 0) { this.foam = 0.07; this._spray(f, Math.min(1, this.v / 60)); }
-    C._wear(f);
-  }
-  _splash(f, k) { for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; this._a.set(f.pos.x - f.fwd.z * s * 4.6, 1, f.pos.z + f.fwd.x * s * 4.6); this.C._spawn?.('foam', this._a, f.vel.x * 0.5 - f.fwd.z * s * (12 + i * 2), 9 * k, f.vel.z * 0.5 + f.fwd.x * s * (12 + i * 2), 1.7, 3, 15 * k); } }
-  _spray(f, k) { for (const s of [-1, 1]) { this._a.set(f.pos.x - f.fwd.x * 2 - f.fwd.z * s * 4.6, 0.8, f.pos.z - f.fwd.z * 2 + f.fwd.x * s * 4.6); this.C._spawn?.('foam', this._a, f.vel.x * 0.25 - f.fwd.z * s * 9 * k, 4 * k, f.vel.z * 0.25 + f.fwd.x * s * 9 * k, 1.5 + k, 2, 6 + 9 * k); } }
-
+  // Drover comes; or, taken up again later, he is just off the water.
+  _call(up = false) { this.boat.call(up, this.hpWas); }
+  get drover() { return this.boat.f; }
+  get stage() { return this.boat.stage; }
+  get s() { return this.boat.s; }
+  get wet() { return this.boat.wet; }
+  get sat() { return this.boat.sat; }
   // A helicopter that has got to him while he cannot move: rockets into the water round him, and some of them not into the water.
   _harass(dt) {
     const f = this.drover, C = this.C; if (!f?.alive) return;
@@ -205,15 +167,8 @@ export class SmallLight {
     if (d && !d.alive && run.phase < 3) { f.failed = 'drover'; return; }
     if (!d) { f.complete = true; return; }
     this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas;
-    if (run.phase === 1) { f.left = this._left(); f.complete = this.stage === 'up' || this.stage === 'gone'; }
+    if (run.phase === 1) { f.left = this.boat.left(); f.complete = this.stage === 'up' || this.stage === 'gone'; }
     else if (run.phase === 2) { const off = Math.hypot(d.pos.x - this.raft.x, d.pos.z - this.raft.z); f.far = Math.max(0, this.R.clear - off); f.complete = this.stage === 'gone' && off > this.R.clear; }
-  }
-  // Seconds until he is off the water, about: what the readout counts down.
-  _left() {
-    const s = -this.s, up = 28;
-    if (this.stage === 'in') return (s > FLARE ? (s - FLARE) / 125 + 60 : s > TOUCH ? (s - TOUCH) / 70 + 34 : Math.sqrt(Math.max(s, 0)) * 0.98 + 4) + this.R.load + up;
-    if (this.stage === 'sat') return this.R.load - this.sat + up;
-    return Math.max(0, (66 - this.v) / 2.5);
   }
   driven() {} kill() {}
   owns() { return false; }
@@ -230,5 +185,5 @@ export class SmallLight {
     return was !== k.name + marks.length;
   }
   keep() { return { spot: this.spot, tookFind: this.tookFind, hp: this.hpWas }; }
-  release() { const f = this.drover; if (f && this._was) { f.pilot = null; f.k = this._was.k; f.name = this._was.name; f.tag = f.tagHit = null; } this.drover = null; this.mark3?.remove?.(); }
+  release() { this.boat.release(); this.mark3?.remove?.(); }
 }

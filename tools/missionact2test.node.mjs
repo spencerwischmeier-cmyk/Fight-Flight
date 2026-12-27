@@ -8,7 +8,7 @@ import { MISSIONS } from '../src/mission-data.js';
 import { ACT_TWO } from '../src/mission-act2.js';
 import { score, clock, wrap } from '../src/mission-logic.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
-import { glide } from '../src/mission-light.js';
+import { glide } from '../src/mission-drover.js';
 import { act2Pilots } from './missionpilots.mjs';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
@@ -57,13 +57,14 @@ function fly(id, dice, { by = 'sharp', how = null, from = null, until = null, ea
     if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
     c.update(dt, inp, now); now += dt; if (run.phase !== was) { was = run.phase; parts.push(Math.round(now)); }
     emit('tick', dt, inp, now);
-    if (show && Math.round(now * 60) % (+process.env.STEP || 600) === 0) { const j = game.missions.job; console.log(`  ${Math.round(now)} s part ${run.phase + 1} jet ${Math.round(f.pos.x)} ${Math.round(f.pos.y)} ${Math.round(f.pos.z)}, foes ${c.alive}, damage ${Math.round(c.player.damage)}, ammo ${c.player.ammo}; ${id === 'long-swell' ? `hits ${j?.hits} tenders ${j?.afloat} sent ${j?.sent} wings ${j?.wings.map(w => `${w.alive ? Math.round(w.hp) : 'gone'}/${w.kills}/${Math.round(w.dist)}`)} three ${j?.three.map(e => e.alive ? Math.round(e.dist) : 'x')} hunters ${j?.hunters.list.length}` : id === 'following-sea' ? `leg ${j?.leg} range ${Math.round(j?.range ?? 0)} sure ${(j?.m1 ?? 0).toFixed(2)} noticed ${j?.noticed} look ${(j?.look ?? 0).toFixed(1)} at ${j?.courier ? [j.courier.pos.x, j.courier.pos.y, j.courier.pos.z, j.courier.speed].map(Math.round) : '-'} speed ${Math.round(f.speed)}` : `${j?.stage ?? 'seek'} s ${Math.round(j?.s ?? 0)} heard ${(j?.sure ?? 0).toFixed(2)} hp ${Math.round(j?.drover?.hp ?? 0)} helis ${j?.helis.filter(e => e.alive).length} over ${j?.over.toFixed(1)}`}`); }
+    if (show && Math.round(now * 60) % (+process.env.STEP || 600) === 0) { const j = game.missions.job; console.log(`  ${Math.round(now)} s part ${run.phase + 1} jet ${Math.round(f.pos.x)} ${Math.round(f.pos.y)} ${Math.round(f.pos.z)}, foes ${c.alive}, damage ${Math.round(c.player.damage)}, ammo ${c.player.ammo}; ${id === 'long-swell' ? `hits ${j?.hits} tenders ${j?.afloat} sent ${j?.sent} wings ${j?.wings.map(w => `${w.alive ? Math.round(w.hp) : 'gone'}/${w.kills}/${Math.round(w.dist)}`)} three ${j?.three.map(e => e.alive ? Math.round(e.dist) : 'x')} hunters ${j?.hunters.list.length}` : id === 'following-sea' ? `leg ${j?.leg} range ${Math.round(j?.range ?? 0)} sure ${(j?.m1 ?? 0).toFixed(2)} noticed ${j?.noticed} look ${(j?.look ?? 0).toFixed(1)} at ${j?.courier ? [j.courier.pos.x, j.courier.pos.y, j.courier.pos.z, j.courier.speed].map(Math.round) : '-'} speed ${Math.round(f.speed)}` : id === 'lights-out' ? `lit ${(j?.lit ?? 0).toFixed(1)} in light ${j?.inLight.toFixed(0)} lamps ${j?.lights.left} hulls ${j?.hulls.filter(e => e.alive).length} targets ${game.missions.targets.filter(e => e.alive).map(e => e.kind)} boat ${j?.boat.stage} hp ${Math.round(j?.drover?.hp ?? 0)}` : `${j?.stage ?? 'seek'} s ${Math.round(j?.s ?? 0)} heard ${(j?.sure ?? 0).toFixed(2)} hp ${Math.round(j?.drover?.hp ?? 0)} helis ${j?.helis.filter(e => e.alive).length} over ${j?.over.toFixed(1)}`}`); }
     each?.(run, now); if (until?.(run, now)) break;
   }
   const r = run.result ?? run.abandon(), s = score(m, r); game.end();
   return { won: r.won, why: r.why, time: r.time, total: s.total, rows: s.rows, losses: r.losses, damage: Math.round(r.damage), kills: r.kills, friends: r.friendKills, parts, leaks: r.leaks, sunk: r.sunk, extra: r.extra, checkpoint: r.checkpoint, said: [...said], toasts: [...toasts], skies: [...skies] };
 }
 const line = r => `${r.won ? 'won' : 'lost: ' + r.why} ${r.total}, ${clock(r.time)}, parts at ${r.parts.map(t => clock(t)).join(' ')}, shot down ${r.losses}, damage ${r.damage}, ${r.kills} jets (${r.friends} by friends), ${r.sunk} sunk, ${r.leaks} hits, ${(r.extra ?? []).map(x => x.join(' ')).join(', ')}`;
+const now0 = run => run.st?.time > 2;          // (they fall asleep in the first second of it)
 const sum = r => Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) < 2;
 if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r = fly(id, +dice, { by: process.env.BY ?? 'sharp', how, idle: how === 'idle' }); console.log(line(r)); console.log(r.toasts.join(' / ')); console.log(r.said.join(' ')); console.log(r.rows.map(x => x.join(' ')).join(' | ')); process.exit(0); }
 
@@ -112,6 +113,17 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   const slow = fly('following-sea', 13, { by: 'slow' }); console.log('     slow:', line(slow));
   const lost = fly('following-sea', 5, { each: run => { if (run.phase === 2 && run.time > 140) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands at the Tines', k?.phase === 2 && k.keep.job.leg >= 5, JSON.stringify(k?.keep.job));
   if (k) { let first = null; const again = fly('following-sea', 6, { from: k, each: (run, now) => { if (now > 3) first ??= game.missions.job.range; } }); console.log('     from the checkpoint:', line(again), `; ${Math.round(first)} m behind it as it begins`); check('  taken up again he is behind it, and it can be won', again.won && first > 900 && first < 3200, String(first)); }
+}
+// ---- Lights Out
+{
+  const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let awake = 0, dark = 0; const r = fly('lights-out', k * 7, { each: run => { const j = game.missions.job; if (run.phase === 0 && now0(run)) for (const e of j.warships) if (e.alive) { if (e.k.gunRange > 0) { awake++; if (j.lit <= 0) dark++; } } } }); r.dark = dark; A.push(r); console.log('     Lights Out, sharp:', line(r)); }
+  const r = A.find(x => x.won); check('Lights Out: in, the hulls, the mole, and home', !!r);
+  if (r) { const all = ['a14Go', 'v14Mind', 'a14Dark', 'a14Hulls', 'v14Found', 'd14In', 'd14Down', 'd14Aboard', 'a14Hello', 'v14Hello', 'c14Lost', 'a14Out', 'a14Home']; check('  its story is heard, in all four voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); }
+  check('  gunners who have no light on him are asleep', A.every(x => x.dark === 0), A.map(x => x.dark).join(' '));
+  let lit = [0, 0]; for (const [i, how] of [null, 'bold'].entries()) for (let k = 1; k <= 3; k++) { const x = fly('lights-out', 30 + k, { how, until: run => run.phase === 1 }); lit[i] += +x.extra[0][1].replace(/\D/g, '') || 0; } console.log(`     as far as the power house, three times each: ${lit[0]} s in the light slowly and dry, ${lit[1]} s at full burner`); check('  a burner draws the lamps', lit[1] > lit[0], lit.join(' '));
+  const slow = fly('lights-out', 13, { by: 'slow' }); console.log('     slow:', line(slow));
+  const lost = fly('lights-out', 5, { each: run => { if (run.phase === 2) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands once the hulls are gone', k?.phase === 2 && k.keep.job.dark && k.keep.job.hulls === 0, JSON.stringify(k?.keep.job));
+  if (k) { let left = null; const again = fly('lights-out', 6, { from: k, each: (run, now) => { if (now > 3) left ??= game.missions.job.lights.left; } }); console.log('     from the checkpoint:', line(again)); check('  taken up again the four lamps are still out, and it can be won', left === 2 && again.won, `${left} ${again.why}`); }
 }
 check('nothing is left when a sortie is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 console.log(fails ? `FAILED ${fails}` : 'all passed');

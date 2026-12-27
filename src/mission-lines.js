@@ -241,6 +241,26 @@ export const LINES = {
   a13Home: { who: 'awacs', text: 'Come home. The courier is down, and safe, and telling everybody what a quiet flight it was.' },
   a13Win: { who: 'awacs', text: 'So that is where they live. Get some sleep, Ember One. We go tomorrow, with the lights out.' },
 
+  // ---- Mission 14, Lights Out (src/mission-raid.js). 'commodore' is one more new voice: old, quiet, used to being obeyed.
+  a14Brief1: { who: 'awacs', text: 'That harbour again, Ember One, at night and from the sea. There are two new hulls on the slip. They must never float.' },
+  v14Brief2: { who: 'evensong', text: 'There are six lamps, and gunners who can only hit what a lamp is on. The power house on the beach feeds four of them.' },
+  a14Brief3: { who: 'awacs', text: 'Then Drover comes in for a passenger. Go in slow and dark. Your burner is a lamp too, Ember One.' },
+  a14Go: { who: 'awacs', text: 'No lights, no burner, no talking. That last one is for me.' },
+  v14Mind: { who: 'evensong', text: 'That is my harbour you are in, Ember One. Mind the cliff.' },
+  a14Lit: { who: 'awacs', text: 'They have a light on you! Turn out of it!' },
+  a14Dark: { who: 'awacs', text: 'There goes the power house. Four lamps out. Now the hulls, on the slip.' },
+  a14Hulls: { who: 'awacs', text: 'Both hulls are burning. Whatever they were going to be, they are not.' },
+  v14Found: { who: 'evensong', text: 'They have worked out who has been talking to you. I am on the mole, with a suitcase. And a cat.' },
+  d14In: { who: 'drover', text: 'Nobody said anything about a cat. Drover One, coming down.' },
+  d14Down: { who: 'drover', text: 'On the water. I see one very small suitcase, and one very cross cat.' },
+  d14Aboard: { who: 'drover', text: 'Both aboard. The cat has my seat. We are going.' },
+  a14Hello: { who: 'awacs', text: 'Drover is up. Evensong, this is Sundial. Hello.' },
+  v14Hello: { who: 'evensong', text: 'Hello, Sundial. I always thought you would sound older.' },
+  c14Lost: { who: 'commodore', text: 'Evensong. You were the only one who ever answered me at night.' },
+  a14Out: { who: 'awacs', text: 'You are clear of it, both of you. Now you may use the burner.' },
+  a14Home: { who: 'awacs', text: 'The Morrow has put one light on for you. Only one. Do not be greedy.' },
+  a14Win: { who: 'awacs', text: 'There is a cat in my operations room, Ember One. It is sitting on the chart. I am leaving it there.' },
+
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },
   mEnd2: { who: 'awacs', text: 'Seven missions, and you saw every one through. It has been an honour. Sundial, out.' },

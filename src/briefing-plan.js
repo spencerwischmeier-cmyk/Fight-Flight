@@ -109,6 +109,12 @@ export const PLANS = {
       [{ t: 0.1, ...me([[way[0][0] - 600, way[0][1] + 5200], way[0]], 900), look: { at: way[0], d: 1.5, yaw: 25 } }, { t: 0.35, side: 'foe', ring: { at: way[1], r: 3400, name: 'As far as it can see' }, look: { at: way[1], d: 1.3, yaw: 40, pitch: 34 } }],
       [{ t: 0.1, side: 'goal', ring: { at: way[3], r: 1300, name: 'The Tines' }, look: { at: way[3], d: 1.2, yaw: -30 } }, { t: 0.45, side: 'goal', ring: { at: H, r: 2600, name: 'Where does it go?' }, look: { at: H, d: 1.6, yaw: -60 } }],
     ] }; },
+  'lights-out': m => { const R = m.raid, S = pt(m.ship), P = [-2200, 1920], M = R.mole, L = R.lamps.map(l => (l.ship != null ? pt(R.warships[l.ship]) : [l.x, l.z]));
+    return { centre: [-300, 4600], span: 24000, lines: [
+      [{ t: 0, note: 'The harbour', at: [-1600, -200], h: 1300, look: { at: [-1500, 300], d: 1.1, yaw: -60, pitch: 34 } }, { t: 0.45, side: 'goal', units: { shape: 'cargo', n: 1, name: 'Two hulls', at: pt(R.hulls[0]), to: O, h: 0 } }, { t: 0.55, side: 'goal', units: { shape: 'cargo', n: 1, name: '', at: pt(R.hulls[1]), to: O, h: 0 } }],
+      [...L.map((q, i) => ({ t: 0.04 + i * 0.05, side: 'foe', dome: { at: q, r: 1150, name: i === 4 ? 'Six lamps' : '' }, ...(i ? {} : { look: { at: [-1000, 300], d: 1.25, yaw: -35, pitch: 40 } }) })), { t: 0.66, side: 'goal', ring: { at: P, r: 420, name: 'The power house' }, look: { at: P, d: 0.9, yaw: -50, pitch: 34 } }],
+      [{ t: 0.05, side: 'friend', units: { shape: 'transport', n: 1, name: 'Drover One', at: [M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], to: M, h: 700 }, path: [[M[0] - R.run[0] * 7000, M[1] - R.run[1] * 7000], M], h: 400, look: { at: [-500, 5000], d: 1.9, yaw: -30 } }, { t: 0.5, ...me([S, [2200, 5200], P], 300), look: { at: [1500, 6000], d: 2.4, yaw: -20 } }],
+    ] }; },
 };
 
 // The plan for a mission, worked out: { centre: [x, z] in the world, span, goal: [x, z] or null, lines: [[cue, ...], ...] } with every place in
