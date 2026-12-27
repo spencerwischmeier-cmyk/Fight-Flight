@@ -41,7 +41,7 @@ export function standing({ campaign = null, rivals = null, daily = false, credit
   return {
     campaign: { say: !c ? 'Ten missions' : two ? `Act two: ${two.next ? `${two.next} is next` : `${two.cleared} of ${two.missions} cleared`}` : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: (two ?? c)?.cleared ?? 0, all: (two ?? c)?.missions ?? 0 },
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
-    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '' },
+    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null },
   };
 }
 
@@ -82,6 +82,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const purse = el('u'); purse.id = 'fl-purse'; $('flown')?.append(purse);
   const put = (b, t) => { if (b && b.dataset.say !== t) b.dataset.say = t; };
   const tag = (b, t) => { if (b && (b.dataset.tag ?? '') !== t) { if (t) b.dataset.tag = t; else delete b.dataset.tag; } };
+  let within = null;
   // (a small dash for each mission or rival, amber once it is done)
   const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); t.style.setProperty('--d', done); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
@@ -91,13 +92,15 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     try {
       const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
-      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag);
+      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); within = at.hangar.jet;
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
   if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
+  // (one he can pay for: the hangar opens on it)
+  if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
   duel.addEventListener('click', () => { opens(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words(); setTimeout(words, 0);
 

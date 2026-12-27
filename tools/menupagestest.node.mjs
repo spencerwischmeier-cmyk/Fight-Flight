@@ -11,7 +11,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   const two = say({ campaign: { done: true, cleared: 10, missions: 10, two: { missions: 5, cleared: 1, next: 'Long Swell' } } }).campaign; check('after the first ten, the second act', two.say === 'Act two: Long Swell is next' && two.all === 5 && two.done === 1, two);
   const r = { all: 6, beaten: 1, list: [{ name: 'Magpie', cleared: true }, { name: 'Wren', cleared: false, unlocked: true }, { name: 'Tollgate', unlocked: false }] };
   check('Rivals names the one who waits', say({ rivals: r }).rivals.say === 'Wren is waiting \u00b7 1 of 6 beaten', say({ rivals: r }).rivals);
-  check('Hangar: the dearest he can pay for', say({ credits: shop[1].price }).hangar.say === `The ${shop[1].short} is within your credits` && say({ credits: shop[1].price }).hangar.tag === 'Buy', say({ credits: shop[1].price }).hangar);
+  check('Hangar: the dearest he can pay for', say({ credits: shop[1].price }).hangar.say === `The ${shop[1].short} is within your credits` && say({ credits: shop[1].price }).hangar.tag === 'Buy' && say({ credits: shop[1].price }).hangar.jet === shop[1].id, say({ credits: shop[1].price }).hangar);
   check('or how much is missing, once he has half of it', /^[\d,]+ credits more for the /.test(say({ credits: shop[0].price * 0.7 }).hangar.say), say({ credits: shop[0].price * 0.7 }).hangar);
   check('or how many he has', say({ credits: 10 }).hangar.say === '3 of 20 aircraft, paint, weapons', say({ credits: 10 }).hangar);
   check('one won and not yet seen comes before all that', say({ credits: 1e6, fresh: 1 }).hangar.tag === 'New');
