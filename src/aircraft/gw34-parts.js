@@ -78,7 +78,7 @@ export function foldJoint({ sign, inner, outer, folds = false, tilt = 11 * DEG }
   }
   cs.forEach((c, i) => {
     // the hinge above: three knuckles in a row on their pin, half sunk into the skins
-    const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.006, L = 0.15;
+    const u = mid(onTop(inner, c), onTop(outer, c)), d = mid(under(inner, c), under(outer, c)), y = u[1] - 0.019, L = 0.15;      // (round 20: a centimetre and a half stands out, not three: their flanks were black rings from the chase camera)
     for (const [k, w, r] of [[-1, 0.1, 0.028], [0, 0.11, 0.033], [1, 0.1, 0.028]]) skin.push(F.painted(pin([u[0], y, u[2] + k * L * 0.66 - w / 2], [u[0], y + 1e-4, u[2] + k * L * 0.66 + w / 2], r, PALE, 8), F.up));
     // the lock below: a square lug across the joint
     const g = new THREE.BoxGeometry(0.16, 0.03, 0.09); g.rotateZ(sign * tilt); g.translate(d[0], d[1] + 0.002, d[2]); over.push(F.painted(g, F.down));
