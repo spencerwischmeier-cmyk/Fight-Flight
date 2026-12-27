@@ -102,10 +102,10 @@ void main() {
   }
   if (busy < 0.5 && uTown.x < 8e5 && (low || hedge)) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 46.0) return; }      // (not on the road)
   float n = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
-  float wood = woodland(n, g.r, steep, farm, busy);
+  float tilled = smoothstep(0.08, 0.32, farm), wood = woodland(n, g.r, steep, farm, busy) * (1.0 - smoothstep(0.24, 0.44, farm));
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
-  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24) * (1.0 - smoothstep(0.3, 0.6, farm));      // (nor in the middle of a field)
+  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24) * (1.0 - tilled);      // (nor in the middle of a field)
   if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.85 * smoothstep(0.50, 0.57, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)); }
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
