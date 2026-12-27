@@ -32,7 +32,7 @@ const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze
   uiStart: 1.4, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 1.8, markFriend: 0.92, markGoal: 1.6, tableScan: 0.55, tableHit: 0.7 };      // (the last two lines: the menus and the briefing table, through ui())
 // These three are all bass, of which a phone's loudspeaker plays nothing: until there are brighter takes a short bright one goes on top. [which, how much]
 const TOP = { uiStart: ['uiOpen', 0.9], markFoe: ['tableHit', 0.75], markGoal: ['uiNext', 0.6] };
-const MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
+const TAP = ['uiStart', 'uiOpen'], MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
@@ -192,6 +192,8 @@ export class Sound {
   get locked() { return !this.ctx || this.ctx.state !== 'running'; }
   _note(kind, name) { if (this.trace) this.trace.push(`${kind}:${name}`); }
 
+  // Before the first tap: the bytes of what that tap and the next one play (some 25 KB), so that they are heard with it and not after a hundred others have come.
+  first() { for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.fetch('sfx', f).catch(() => { /* later, then */ }); }
   // Browsers only let sound start from a tap, a click or a key press. Call this from inside one.
   unlock() {
     if (this.state === 'none') return;
@@ -209,6 +211,7 @@ export class Sound {
     this.ctx.addEventListener('statechange', () => { if (this.ctx.state === 'running') this._music(); });
     this._primeDecks();
     this.state = 'loading';
+    for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.warm('sfx', f);
     this._load();
     this._music();
   }
