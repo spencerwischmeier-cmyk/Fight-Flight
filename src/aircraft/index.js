@@ -253,7 +253,7 @@ function* stages(entry, far, old, plain) {
   return tidy(id, raw, entry, source);
 }
 // Roots of fins and strakes, and a folded hook, reached a few centimetres through the wall of a round jet pipe: in the dark in there each was a white pin (round 26). Their corners are moved out behind the wall.
-function clearPipe(g, bores, flames, at = null) {
+function clearPipe(g, bores, flames, at = null) {      // (`at`: where the hook's hinge is; it lies close under the wall, and goes no further than it must)
   const B = bores?.attributes?.position, P = g?.attributes.position; if (!B || !P || !flames?.length) return;
   const ox = at?.x ?? 0, oy = at?.y ?? 0, oz = at?.z ?? 0;
   for (const f of flames.map(v3)) {
@@ -263,7 +263,7 @@ function clearPipe(g, bores, flames, at = null) {
     const z0 = list[0][0] - 0.05, z1 = f.z;
     for (let i = 0; i < P.count; i++) {
       const z = P.getZ(i) + oz; if (z < z0 || z > z1) continue; const dx = P.getX(i) + ox - f.x, dy = P.getY(i) + oy - f.y, r = Math.hypot(dx, dy); if (r > 0.75 || r < 0.05) continue;
-      let k = 0; while (k < list.length - 2 && z > list[k + 1][0]) k++; const a = list[k], b = list[k + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0] || 1))), wall = a[2] + (b[2] - a[2]) * t + 0.04;
+      let k = 0; while (k < list.length - 2 && z > list[k + 1][0]) k++; const a = list[k], b = list[k + 1], t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0] || 1))), wall = a[2] + (b[2] - a[2]) * t + (at ? 0.002 : 0.04);
       if (r < wall) { P.setX(i, f.x - ox + dx / r * wall); P.setY(i, f.y - oy + dy / r * wall); }
     }
   }
