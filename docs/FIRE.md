@@ -28,9 +28,11 @@ What a missile does to an aircraft is not built of puffs: it was worked out. `to
 A bake is two minutes of processor at 80 cells (`python3 tools/bakeburst.py 80 7`), four at 96; another seed is another burst; `RAW=<file>` packs one that is there. Knobs, as variables: `SWELL` (more: rounder), `OUT` and `GUST` (more torn), `COOL` (black sooner), `DRIFT` (longer).
 
 It is one sprite (`rag` 6 in `Sprites`: `g` is the picture, `r` how brightly it burns, `b` its height in metres, `streak` how much longer than high), so a blast is some 22 puffs where it was 37, and one or two large ones where it was a dozen.
-In `src/combat.js`: `explode` → `_fireball` (`_wayOf` finds which way what stood there was going: so the replay needs to know nothing), drawn by `_drawBurst`; a great one (over 1.25) goes up twice; on the ground it goes up; from 1.9 on two slower ones climb.
+In `src/combat.js`: `explode` → `_fireball` (`_wayOf` finds which way what stood there was going: so the replay needs to know nothing), drawn by `_drawBurst`; a great one (over 1.25) goes up twice; on the ground it goes up; from 1.9 on two slower ones climb. Seen from under 2 km a small second one goes off beside it, never in the same place, so that no two hits look alike.
 A spurt of fire (`boil`) is the first two seconds of one, small; flak is one begun late (`p.down`). Until the pictures have come (`READY.burst`), and in every test that does not call `putBurst`, blasts are built of lumps (`_lumps`) as before.
-See it: `node tools/firelab.mjs shots/x.jpg hit ballup great gunned`; on the real page, step by step, with the aircraft: `timeout 440 node tools/burstreal.chrome.mjs`. Checks: `tools/bursttest.node.mjs`.
+**Water thrown up** (`_geyser`, drawn by `_drawWater`; `waterColumn` and blasts on the sea): ten pictures of half a million falling drops (`tools/bakesplash.py`), in the last ten places of the heat, where the burst has long gone cold (`WATER`): nothing more to load.
+The light a blast throws round it comes from its `glare` puff's size (`src/moment.js`): keep that at 60 a unit, however small it is drawn.
+See it: `node tools/firelab.mjs shots/x.jpg hit ballup close dice great gunned splash motor bomber high`; on the real page, step by step, with the aircraft: `timeout 440 node tools/burstreal.chrome.mjs`. Checks: `tools/bursttest.node.mjs`.
 
 ## One body of smoke (`src/smoke-body.js`, round 18)
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { shapeHere, wantShape } from './aircraft/shapes.js';
 import { ENEMY_KINDS, MISSILE_KINDS, buildEnemyShape, enemyAnchors as shapeAnchors, buildMissileShape, missileAnchors } from './enemy-shapes.js';
 import { Sprites, Ribbons, Tracers, Shards, withFar } from './effects.js';
-import { READY as PICTURES, LAST as BURST_LAST, at as burstAt, frameAt } from './burst-picture.js';
+import { READY as PICTURES, LAST as BURST_LAST, WATER, at as burstAt, frameAt } from './burst-picture.js';
 import { SPECIALS, KINDS, LEVELS, FAIR, HIT, SHIPS, SINK, TAIL, THROUGH, CONVOY, CONVOY_EVERY, STATIONS, SITES, MAX_SITES, RADAR_HELP, SPLASH, SHIP_SCALE, SHIP_TOP, STAND_IN, crashDamage, upgradeEffects, waveMix, waveWords } from './weapon-data.js';
 import { PILOTS, TRICKS, choose, begin, fly, bracket, turnsStep, comeIn, goOut, apart } from './pilots.js';
 import { dropStep, bombAway, bombFlies, newBeam, beamFires, beamStep, BeamMesh } from './new-weapons.js';
@@ -233,7 +233,7 @@ const turned = (seed, by) => { const w = Math.floor(seed); return w + Math.min(0
 class Puff {
   constructor() {
     this.alive = false; this.kind = ''; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.age = 0; this.life = 1; this.s0 = 1; this.s1 = 1; this.seed = 0; this.ribbon = -1; this.puff = 0; this.floor = this.gx = this.gz = 0;
-    this.rx = 0; this.ry = 0; this.rz = 0; this.down = false;          // (down: the player's wreck, lying where it fell)
+    this.rx = 0; this.ry = 0; this.rz = 0; this.down = false; this.wet = false;          // (down: the player's wreck, lying where it fell)
   }
 }
 
@@ -2491,7 +2491,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
+      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }
@@ -2577,7 +2577,7 @@ export class Combat {
       const a = turn + i / n * Math.PI * 2, v = (62 + Math.random() * 30) * Math.sqrt(k);
       this._spawn(sea ? 'foam' : 'dust', pos, Math.cos(a) * v * (sea ? 0.55 + 0.5 * Math.random() : 1), 3 + Math.random() * 4, Math.sin(a) * v * (sea ? 0.55 + 0.5 * Math.random() : 1), sea ? 2.1 + Math.random() * 1.2 : 3.4 + Math.random() * 1.6, 8 * k, (sea ? 24 + Math.random() * 12 : 32) * k);
     }
-    for (let i = 0, c = far ? 3 : !sea && k >= 1.9 ? 2 : 5; i < c; i++) {
+    if (sea && PICTURES.burst) this._geyser(pos, k); else for (let i = 0, c = far ? 3 : !sea && k >= 1.9 ? 2 : 5; i < c; i++) {
       if (sea) this._spawn('spout', pos, rnd(11), (30 + i * 11) * Math.sqrt(k), rnd(11), 2.3 + i * 0.35, 11 * k, (33 - i * 3.2) * k);
       else { const p = this._spawn('soot', pos, rnd(8), (36 + i * 32) * Math.sqrt(k), rnd(8), 5 + Math.random() * 2.5, 9 * k, (24 + i * 5) * k); if (p && PICTURES.burst) { p.puff = 1; p.life += 2; } }          // (with the burst it comes up as that goes: at once it was a black ball in front of the fire)
     }
@@ -2875,9 +2875,22 @@ export class Combat {
     this.crowd = crowd; S.floor = S.gx = S.gz = 0;
   }
 
+  // Water thrown up: up in no time, hanging, and down again as a curtain. s0: how high it goes, s1: how wide; its foot stays in the sea
+  _drawWater(S, p) {
+    const h = p.s0 * 0.5, w = Math.min(p.s1 * 0.5, h * 0.98), y = p.floor + h * 0.97, x = p.pos.x - S.ex, q = y - S.ey, z = p.pos.z - S.ez, deep = x * S.fx + q * S.fy + z * S.fz, side = deep * S.wide + h * 1.5 + 30, far = x * x + q * q + z * z; if (side <= 0 || far - deep * deep > side * side || w < deep * S.least) return 0;
+    const near = clamp((Math.sqrt(far) / h - 0.35) * 1.6, 0, 1); if (near < 0.04) return 0;
+    S.floor = p.floor - w * 0.13; S.gx = p.gx; S.gz = p.gz;          // (it stands in the water: hardly any fading at its foot)
+    S.add(go3.set(p.pos.x, y, p.pos.z), w, -1, WATER + 9 * Math.min(0.999, Math.pow(p.age / p.life, 0.8)), w, near, p.seed, 6, 0.9); S.streak(0, h - w, 0); return Math.min(1, w * w / far);
+  }
+  // Water thrown up out of the sea, k times the usual: a great torn column, and a lower, wider one at its foot
+  _geyser(pos, k) {
+    for (let i = 0; i < 2; i++) { const r = Math.sqrt(k), h = (i ? 34 : 72) * k, p = this._spawn('burst', pos, 0, 0, 0, (i ? 2.6 : 3.9) * r, h * (0.9 + 0.25 * Math.random()), h * (i ? 0.88 : 0.66)); if (p) { p.wet = true; p.pos.y = 4; if (i) p.pos.x += rnd(5 * k); } }
+  }
+
   // One burst: which of its pictures, how wide that is, how brightly it burns; from three seconds on it goes in rags. (Close to the eye it thins out, as smoke does, and it hides
   // what the crowd of puffs would.)
   _drawBurst(S, p) {
+    if (p.wet) return this._drawWater(S, p);
     // (a spurt of fire, 'boil', is the first two seconds of one, small, in the time it has)
     const spurt = p.kind === 'boil', t = spurt ? p.age / p.life * 2.6 : p.age * p.puff + (p.down ? 0.85 : 0), end = spurt ? 2.6 : (p.life - 0.3) * p.puff; if (t < 0) return 0;
     let dx = p.rx, dy = p.ry, dz = p.rz; if (spurt) { const v = p.vel, l = 1 / (Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + 1); dx = v.x * l; dy = v.y * l; dz = v.z * l; }

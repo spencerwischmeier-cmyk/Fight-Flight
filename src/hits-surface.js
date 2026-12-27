@@ -3,6 +3,7 @@
 // Nothing here decides what a hit costs. The fires are worked out from the clock and from what the thing itself says (its
 // armour, `sink`, `down`), like those in scars.js: they take no puffs from the fight's pool, and the replay shows them too.
 import * as THREE from 'three';
+import { READY as PICTURES } from './burst-picture.js';
 import { SHIP_SCALE, SINK } from './weapon-data.js';
 import { sparks } from './hits.js';
 import { struckAt, broken, breaks } from './ships.js';
@@ -73,7 +74,7 @@ export function waterRound(C, x, z, k) {
 export function waterColumn(C, pos, k) {
   _a.set(pos.x, 3, pos.z);
   const far = near2(C, _a) > 49e6;
-  for (let i = 0, n = far ? 2 : 4; i < n; i++) C._spawn('spout', _a, rnd(5), (17 + i * 10) * Math.sqrt(k), rnd(4), 1.8 + i * 0.25, 6 * k, (15 - i * 1.6) * k);
+  if (PICTURES.burst) C._geyser(_a, 0.45 * k); else for (let i = 0, n = far ? 2 : 4; i < n; i++) C._spawn('spout', _a, rnd(5), (17 + i * 10) * Math.sqrt(k), rnd(4), 1.8 + i * 0.25, 6 * k, (15 - i * 1.6) * k);
   if (far) return;
   for (let i = 0; i < 6; i++) { const a = i * 1.05 + rnd(0.3), v = 30 * Math.sqrt(k); C._spawn('foam', _a, Math.cos(a) * v, 5, Math.sin(a) * v, 1.3, 3.5 * k, 11 * k); }
   C.scars.add(pos, 0, 17 * k, 0, 9);

@@ -32,6 +32,8 @@ for i in range(SHOTS):
         if c > 2: im[:2] = im[-2:] = 0; im[:, :2] = im[:, -2:] = 0
         if c == 4: soft = np.asarray(Image.fromarray(im.astype(np.uint8)).filter(ImageFilter.GaussianBlur(7))).astype(np.float32); im = np.clip(im + 0.9 * (im - soft) * np.clip(im / 90, 0, 1), 0, 255)          # (the folds of the fire drawn a little deeper than they were worked out)
         pages[c][i // SIDE * PX:i // SIDE * PX + PX, i % SIDE * PX:i % SIDE * PX + PX] = im
+sys.path.insert(0, here); from bakesplash import splash          # (water thrown up, in the last ten places of the heat: the burst is cold by then)
+for i, a in enumerate(splash()): q = SHOTS - 10 + i; pages[4][q // SIDE * PX:q // SIDE * PX + PX, q % SIDE * PX:q % SIDE * PX + PX] = a
 P8 = [np.clip(p + 0.5, 0, 255).astype(np.uint8) for p in pages]
 Image.fromarray(np.vstack([np.hstack(P8[:2]), np.hstack(P8[2:4])]), 'L').convert('RGB').save(here + '/../art/burst.webp', quality=int(os.environ.get('Q', 74)), method=6)
 Image.fromarray(P8[4], 'L').convert('RGB').save(here + '/../art/burst-heat.webp', quality=int(os.environ.get('Q', 74)), method=6)

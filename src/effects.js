@@ -83,7 +83,7 @@ export class Sprites {
       uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uBurst: BURST, uHeat: HEAT, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
       // 4 a jet of water, 4.4 the same of earth; 5 soft smoke whatever it does; 6 the burst of a missile (src/burst-picture.js): g is which of its pictures, r how brightly it burns, `streak` half
-      // its height along the way it flew. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
+      // its height along the way it flew; r under 0: water thrown up, whose pictures lie behind the burst's. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol, aMisc; attribute vec3 aDir; attribute vec2 aLay;
         uniform vec3 uSunView, uHaze; uniform float uHazeB;
@@ -127,7 +127,7 @@ export class Sprites {
           if (vCell.z > 4.5) {          // the burst: two of its pictures, one going over into the next
             vec2 p = clamp((vQ + (n - 0.5) * 0.035) * vec2(0.5, -0.5) + 0.5, 0.0, 1.0) * ${(PX - 2).toFixed(1)} + 1.0, gx = dFdx(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)}, gy = dFdy(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)};
             vec2 A = (vec2(mod(vCell.x, ${SIDE.toFixed(1)}), floor(vCell.x / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)}, B = (vec2(mod(vCell.x + 1.0, ${SIDE.toFixed(1)}), floor((vCell.x + 1.0) / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)};
-            t = mix(textureGrad(uBurst, A, gx, gy), textureGrad(uBurst, B, gx, gy), vCell.y); heat = mix(textureGrad(uHeat, A, gx, gy).r, textureGrad(uHeat, B, gx, gy).r, vCell.y); if (t.a < 0.004) discard;          // (round it there is a good deal of nothing: no more sums for that)
+            t = mix(textureGrad(uBurst, A, gx, gy), textureGrad(uBurst, B, gx, gy), vCell.y); heat = mix(textureGrad(uHeat, A, gx, gy).r, textureGrad(uHeat, B, gx, gy).r, vCell.y); if (vCol.r < 0.0) { t = vec4(0.502 + (n.x - 0.5) * 0.3, 0.502 + (n.y - 0.5) * 0.3, 0.36 + 0.3 * heat + (n.x - 0.5) * 0.3, heat * 0.97); heat = 0.0; } if (t.a < 0.004) discard;          // (round it there is a good deal of nothing: no more sums for that)
           } else t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
           vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 4.5 ? 1.0 - smoothstep(0.012, 0.028, length(qx) + length(qy)) : vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
           float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK * mix(0.62, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
@@ -149,8 +149,8 @@ export class Sprites {
             col = vHow.x * (0.8 + 0.2 * smoothstep(0.1, 0.6, vHow.x)) * mix(mix(vec3(1.12, 1.0, 0.82), vec3(1.0, 0.97, 0.93), smoothstep(0.15, 0.5, vHow.x)), vec3(1.0, 0.82, 0.62), dust) * (1.0 + max(3.6 * (1.0 - smoothstep(0.12, 0.30, uSmokeSky.g)), 1.5 - 1.5 * smoothstep(0.45, 1.3, uSmokeSky.g + uSmokeSun.g)) * smoothstep(0.42, 0.06, vHow.x)) * (uSmokeSun * sun * 1.3 + uSmokeSky * max(sky, 0.05) * 1.15 + (vCell.z > 4.5 ? vec3(0.0) : vCol.rgb) * 0.16 * (1.0 - m)
               + vFire * mix(vec3(0.72, 0.50, 0.27), vec3(1.0), smoothstep(0.48, 0.85, uFireK)) * (1.0 + 0.10 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.4 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
             if (vCell.z > 4.5) {          // the burst: as hot as it was worked out to be there: nearly white, yellow, orange, and the last of it deep orange down in the creases
-              float T = heat * (0.80 + 0.20 * vCol.r) + 0.05 * (n.x - 0.5) * heat, k = min(1.0, heat * 2.2) * vCol.r;
-              glow = vec3(16.0, 7.8, 1.9) * pow(vec3(T), vec3(2.3, 3.4, 6.0)) * vCol.r * a * fireK * mix(1.9, 1.0, smoothstep(0.5, 0.9, uFireK));          // (by night it is the brightest thing there is)
+              float T = heat * (0.80 + 0.20 * vCol.r) + 0.05 * (n.x - 0.5) * heat, k = min(1.0, heat * 2.2) * max(vCol.r, 0.0);
+              glow = vec3(16.0, 7.8, 1.9) * pow(vec3(T), vec3(2.3, 3.4, 6.0)) * max(vCol.r, 0.0) * a * fireK * mix(1.9, 1.0, smoothstep(0.5, 0.9, uFireK));          // (by night it is the brightest thing there is)
               col *= 1.0 - 0.75 * k;
             } else if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               // (round 19: what is left of it stays yellow in the depth of a crease and only the place it has grows less. It went dark all over at once instead, by way of crimson: a raspberry.
