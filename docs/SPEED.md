@@ -76,7 +76,14 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - **Every script has an address that says what is in it** (`src/hud.js?h=...`, by the import map, written by `tools/preload.mjs` with the list). `sw.js` hands out what is saved under such an address without asking; it used to ask the network about all 279 at every start, so
   a weak signal held the start up for as long as it liked. Now it asks for the page and main.js, and an update fetches only what has changed. It looks at what comes: a script that is not what its address says (somebody forgot to run `preload.mjs`) is not kept under it and is asked for
   each time, as all were. The page itself has three and a half seconds to come, then the saved one is shown and the new one kept for the next start; an update replaces the saved game only when all of it is there.
-- **The menus come after the first picture** (`late` in main.js): at the top of main.js they brought the twenty aircraft's numbers with them: 73 scripts, 589 KB before the game began, now 50, 548.
+- **The menus come after the first picture** (`late` in main.js): at the top of main.js they brought the twenty aircraft's numbers with them: 73 scripts, 589 KB before the game began, now 50, 549. (`wanted` stands in shell.js as well as in menus.js for that.)
+- **The first thing seen** is the title's name over a still of 10 KB that moves slowly (`#first` in index.html), one answer of the network after the page; it was a black page with a line of words until the world was drawn. `showTitle` lets it go.
+- **A browser remembers 250 files of a page** and no more unless it is told to: with 280 scripts the last ones were never kept for playing with no signal. The page asks for 2,000 now, and what is on the list is kept in any case.
+- **Putting an aircraft together ahead** had one step of 100 to 170 ms (`mountAircraft`: what each of its shapes needs worked out once): a shape at a time now (`mountSteps`, jet-mount.js), the longest 5 ms once warm, the shapes the same to the last bit for all twenty; and 7 ms a frame while he waits
+  for it, not 3. Left: `gearSteps` and `cockpitSteps`, 35 and 50 ms.
+- **When the graphics are gone for good** (an iPhone takes them from a page put aside and often never says that they may be had again) the game starts itself again after four seconds in front of his eyes; it used to ask for a tap.
+- **Counted, and nothing to be done**: no canvas is held once its picture is on the chip (the aircraft's two of 2048 give theirs back); on an iPhone's screen the chip holds 177 MB at the title, 189 in the hall, 176 in flight, and with the script's lists and the sounds some 430 in all. What is made behind the title
+  (towns, field, north, skies, shapes) each has its own few milliseconds of a frame; one allowance shared among them was tried and showed no gain.
 
 ## Round 19: what a hurry costs, and the last pass again
 
