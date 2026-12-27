@@ -335,8 +335,8 @@ void main() {
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
-    if (t >= tMax || T < 0.05) {
-      if (T < 0.05 || next.y <= next.x) break;
+    if (t >= tMax || T < 0.055) {
+      if (T < 0.055 || next.y <= next.x) break;
       t = next.x + clamp(next.x * STEP_K, STEP_MIN, STEP_MAX) * jitter; tMax = next.y; next.y = -1.0; look = uLookB; low = CLOUD_BASE + look.x; numbers(below);
       grow = 1.0; od = farT = -1.0; held = seek = back = on = 0.0;
       continue;
@@ -431,7 +431,7 @@ void main() {
       grow = min(grow * 1.4, 2.2);
     }
   }
-  T = max(0.0, (T - 0.05) / 0.95);            // the march stops just short of opaque; finish the job
+  T = max(0.0, (T - 0.055) / 0.945);            // the march stops just short of opaque; finish the job
   float dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0);
   // inside a cloud there is only the grey a few metres off: let its thick and thin places go by as dark and light, and now and
   // then a thin one show what is behind it (one read of the noise, and only for a ray that begins in cloud)

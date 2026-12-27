@@ -137,5 +137,5 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 
 ## Round 25: the first half second, and soft sides
 
-- **A blast's first half second** (`melt` in the fragment shader of `Sprites`): its heat is read coarser, its cracks are left out and its edge is wide, so it is one glaring body. Lump by lump, each with an orange rim, it was popcorn. Gone by the 21st picture (0.8 s). Yellower as it cools, too.
+- **A blast's first half second** (`melt` in the fragment shader of `Sprites`): its heat is read coarser, its cracks are left out and its edge is wide, so it is one glaring body. Lump by lump, each with an orange rim, it was popcorn. Gone by the 26th picture (1.1 s), half gone after half a second. Yellower as it cools, too.
 - **Trails** (`Ribbons`, and the ropes of `Trail` in `jet.js`) thin out toward their sides: one looks through less and less of them there. Solid to the edge they were ropes of wool with a bright line down either side. The player's own missile's trail is a fifth thinner (`_smoke` in `combat.js`, 0.70).
