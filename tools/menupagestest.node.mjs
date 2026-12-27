@@ -1,8 +1,8 @@
 // The thinking behind the menus, in plain Node: what the main menu says under each way, what a sortie brought home, what an aircraft is best at.
 // usage: node tools/menupagestest.node.mjs
 globalThis.matchMedia ??= () => ({ matches: true });
-const { standing, armFor, bestOf, brief, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
-let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
+const { standing, armFor, bestOf, brief, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp, rungs } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
+const { ranksAt } = await import('../src/mission-logic.js'); let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
 const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a.price - b.price), say = o => standing({ shop, own: 3, all: 20, ...o });
 {
   const c = { done: false, cleared: 6, missions: 10 };
@@ -45,6 +45,10 @@ check('the line by the list\u2019s name is short', brief('Complete · SF-26 Ashw
   check('an enemy down is marked beside the line, not a world away', Math.abs(t.marks[0].x - (WORLD + 9000)) < 1 && t.marks[0].at === 39, t.marks);
   const f = t.frame(300, 200); check('the chart holds all of it', [...t.x.slice(0, t.n)].every(x => x > f.x && x < f.x + f.size) && 1000 > f.z && 1000 < f.z + f.size * 200 / 300, f);
   for (let i = 0; i < 60 * 1500; i++) t.step(1 / 60, 100, 100, 100, 200); check('a very long flight is thinned, never cut', t.n <= 720 && t.every > 1.5, [t.n, t.every]);
+}
+{
+  const t = { S: 9100, A: 8700, B: 7600 }, a = rungs(8000, t), b = rungs(9200, t); check('the four steps of the ranks: how far on each, and what the next one takes', a.steps.map(x => x[1].toFixed(2)).join() === '1.00,0.36,0.00,0.00' && a.next === 'A' && a.more === 700 && b.steps.every(x => x[1] === 1) && b.next === null, [a, b]);
+  check('every mission has its steps at every level', [...MISSIONS].every(m => ['easy', 'normal', 'hard'].every(l => rungs(5000, ranksAt(m, l)))), MISSIONS.filter(m => !rungs(5000, ranksAt(m, 'normal'))).map(m => m.id)); check('and one with none has none', rungs(5000, null) === null && rungs(5000, {}) === null);
 }
 {
   // the end of a free flight (src/menu-after.js)

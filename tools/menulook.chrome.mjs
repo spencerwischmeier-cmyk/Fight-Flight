@@ -80,7 +80,7 @@ try {
   await page.waitForFunction('!document.getElementById("mission-debrief").hidden || (document.getElementById("land-no") && document.getElementById("land-no").offsetParent)', { timeout: 20000 }).catch(() => {}); said('the debrief');
   await page.evaluate(() => { if ($('mission-debrief').hidden) G.end(); });
   await sleep(1010); if (!only || only.includes('won')) { const f = path.join(out, 'strike-w.jpg'); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push(['strike', 'w', f]); }
-  await sleep(2600); await step('won', null, '#mission-debrief');
+  await sleep(2600); await page.evaluate(() => { const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'All of them down, and not a mark on you. Come home, Ember One, the lamps are lit.'; }); await step('won', null, '#mission-debrief'); await page.evaluate(() => { $('radio').hidden = true; });
   await step('score', () => document.querySelector('[data-db="score"]').click(), '#mission-debrief');
   await step('best', () => { put('db-letter', 'S'); $('mission-debrief').dataset.rank = 'S'; $('db-won').hidden = true; }, '#mission-debrief', 'w');
   // and the worst lost one there can be (tools/missionsheettest.chrome.mjs has the same words)
@@ -88,7 +88,7 @@ try {
     put('db-sub', 'Mission 5 · Midnight Hold · TL-2 Test Light'); put('db-title', 'Mission failed'); $('db-title').classList.add('lost'); $('db-rank').classList.add('lost'); $('mission-debrief').dataset.won = '0'; $('mission-debrief').dataset.rank = '';
     put('db-letter', 'Lost'); put('db-rank-label', 'Shot down too often'); put('db-total', '6,790 points'); put('db-best', 'Your best: B, 9,010 points.'); $('db-won').hidden = false;
     put('db-note', 'Come in low and keep turning: flak is set for where you will be. Fuel tanks first, for what stands beside them. The checkpoint: part 3 of 4. Flown from there, the best rank is an A.');
-    put('db-replay', 'Watch the replay'); put('db-easier', 'Fly it on Normal'); put('db-again', 'From the start'); put('db-from', 'From the checkpoint'); $('db-again').classList.remove('main'); $('db-from').classList.add('main'); $('db-hangar').hidden = $('db-next').hidden = true;
+    put('db-replay', 'Watch the replay'); put('db-easier', 'Fly it on Normal'); put('db-again', 'From the start'); put('db-from', 'From the checkpoint'); $('db-again').classList.remove('main'); $('db-from').classList.add('main'); $('db-hangar').hidden = $('db-next').hidden = true; if ($('db-rail')) $('db-rail').hidden = true; G.menus.pages.fit();
   }, '#mission-debrief');
   await step('prove', () => { $('db-menu').click(); G.missions.openProving?.(); }, '#mission-prove', 'wp');
   await step('end', () => { $('mission-prove').hidden = true; $('mission-end').hidden = false; put('end-letter', 'A'); put('end-total', '61,240 points'); put('end-best', 'Ten missions, 34:10'); $('end-words').innerHTML = '<p>That is the last of them, Ember One. The islands are quiet tonight.</p>'; $('end-table').innerHTML = Array.from({ length: 10 }, (_, i) => `<span class="no">${i + 1}</span><span>Midnight Hold</span><b>A</b><span>3:10</span><span>6,100</span>`).join(''); }, '#mission-end', 'wp');

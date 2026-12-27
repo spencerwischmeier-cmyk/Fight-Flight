@@ -36,6 +36,12 @@ export function haul(was, now, landing = null, paintById = () => null) {
   return out;
 }
 
+// How far a score came on the way from rank to rank: a step each for C, B, A and S with how much of it was done (0 to 1), and what the next one takes: { steps: [[letter, part]], next, more }. Pure.
+export function rungs(score, takes) {
+  const { B, A, S } = takes ?? {}; if (!(B > 0 && A > B && S > A)) return null; const part = (from, to) => Math.min(1, Math.max(0, (score - from) / (to - from)));
+  const next = score >= S ? null : score >= A ? 'S' : score >= B ? 'A' : 'B'; return { steps: [['C', part(0, B)], ['B', part(B, A)], ['A', part(A, S)], ['S', score >= S ? 1 : 0]], next, more: next ? Math.ceil(takes[next] - score) : 0 };
+}
+
 export function installPages({ live = true, picture = () => {}, pictureOf = () => null } = {}) {
   const body = document.body, still = () => !live || calm();
 
@@ -97,6 +103,14 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     sheet.classList.add('tight'); for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
   }
   addEventListener('resize', fit);
+  // the ranks as four steps under the points, and how much more the next one takes in place of what an S does
+  let rail = null;
+  function ladder(m) {
+    const r = live && last.won && !last.resumed ? rungs(last.score, m?.takes?.(last.level)) : null, note = $('db-note'), under = $('db-rank'); if (rail) rail.hidden = !r; $('db-best')?.toggleAttribute('data-best', /^New best/.test($('db-best').textContent)); if (!r || !under) return;
+    if (!rail) { rail = el('div'); rail.id = 'db-rail'; for (let i = 0; i < 4; i++) { const s = el('span'), b = el('i'); b.append(el('u')); s.append(b, el('b')); s.style.setProperty('--i', i); rail.append(s); } under.after(rail); }
+    r.steps.forEach(([k, part], i) => { const s = rail.children[i]; s.firstChild.firstChild.style.transform = `scaleX(${part.toFixed(3)})`; s.lastChild.textContent = k; s.toggleAttribute('data-now', k === last.rank); });
+    if (r.next && /^An S takes/.test(note?.textContent ?? '')) note.textContent = `${num(r.more)} more for an ${r.next}.`.replace('an B', 'a B') + (r.next === 'S' ? '' : ` An S takes ${num(Math.ceil(m.takes(last.level).S))}.`);
+  }
   // an aircraft won: a press on its card is a look at it in the hall, and Back from there leads back to this page (its own card on the main menu is not wanted any more, then)
   function see(id, card) {
     const page = card.closest('section'), p = game.progress; if (!page || game.started) return; settle(); game.sound?.ui?.('uiOpen'); if (Array.isArray(p?.news)) p.news = p.news.filter(n => n.prize !== id);
@@ -114,6 +128,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
       fit();
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }
+    ladder(m);
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
     const total = $('db-total'), sum = $('db-table')?.lastElementChild, n = figure(total?.textContent ?? '');
     if (n != null) { const o = { wait: 150, ms: 850, still: quiet }; runUp(total, n, { ...o, say: v => `${num(v)} points` }); if (sum && figure(sum.textContent) === n) runUp(sum, n, o); }

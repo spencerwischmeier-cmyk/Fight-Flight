@@ -2186,6 +2186,15 @@ body.holo #db-chart{visibility:hidden}
 .struck .end-table>*{animation:row-in .22s calc(.2s + var(--i,0)*.1s) ease-out backwards}
 @media (max-width:760px) and (orientation:landscape){#mission-end #end-letter{width:70px;height:70px;font-size:60px;outline-offset:-7px}#mission-end .db-rank .total{font-size:32px}}
 
+/* the ranks as four steps under the points */
+#db-rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;flex:none;width:min(100%,290px);margin-left:5px;box-sizing:border-box}
+#db-rail i{display:block;height:4px;background:rgba(246,236,218,.24);overflow:hidden}
+#db-rail u{display:block;height:100%;background:var(--amber);transform-origin:0 50%}
+#db-rail b{display:block;font-size:10.5px;font-weight:600;line-height:13px;color:rgba(246,236,218,.7)}
+#db-rail [data-now] b{color:var(--amber)}
+.struck #db-rail i{animation:gc-rule .22s calc(.2s + var(--i,0)*.18s) linear backwards;transform-origin:0 50%}
+#mission-debrief #db-best[data-best]{color:var(--amber)}
+
 /* Sundial's word on a debrief stands between its name and its two sides (it was heard and not to be read there: the page's picture lay over it) */
 @media (orientation:landscape){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){display:block!important;z-index:5;left:calc(var(--gl) + min(310px,37vw));right:calc(var(--gr) + 252px);top:calc(var(--gt) + 13px);width:auto;max-width:none;max-height:47px;overflow:hidden;transform:none;text-align:left;font-size:12px;line-height:1.28;text-wrap:balance}}
 @media (orientation:landscape) and (max-width:760px){body:has(#mission:not([hidden]) #mission-debrief:not([hidden])) #radio:not([hidden]){left:calc(var(--gl) + 37vw);right:calc(var(--gr) + 182px);font-size:11px;line-height:1.25}}
