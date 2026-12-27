@@ -448,7 +448,7 @@ function mark() {
     marks.length = 1;
     return other;
   }
-  if (job) return job.mark(marks, markPool, run?.phase ?? 0) ;
+  if (job) return job.mark(marks, markPool, run?.phase ?? 0);
   if (boat) {      // the submarine: where she is, or where her bubbles are; then home
     const ph3 = run.mission.phases[Math.max(0, run.phase)], k = markPool[0], was = k.name + marks.length;
     if (ph3.to) { k.x = goal.x + ph3.to.x; k.y = 60; k.z = goal.z + ph3.to.z; k.name = ph3.to.name; }
@@ -1248,7 +1248,7 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
     b.dataset[it.extra ? 'extra' : 'mission'] = it.id; b.disabled = !it.unlocked;          // (an extra is not one of the campaign's, so nothing that counts missions counts it)
     b.setAttribute('aria-label', `${it.extra ? 'Extra mission' : `Mission ${it.number}`}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
     const words = el('span');
-    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : it.extra ? 'An extra: finish the campaign to open it.' : it.act && it.number === MISSIONS.length + 1 ? 'The second act: finish the first to open it.' : `Clear mission ${it.number - 1} to open this one.`));
+    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : it.extra ? 'An extra: finish the first act to open it.' : it.act && it.number === MISSIONS.length + 1 ? 'The second act: finish the first to open it.' : `Clear mission ${it.number - 1} to open this one.`));
     const best = el('span', 'best');
     // a mission that has been cleared shows the best rank of the aircraft being flown, with its quickest win under
     // it, and the best in any aircraft beside that when another has done better (or this one has not flown it)
@@ -1514,8 +1514,7 @@ export function install() {
   };
 
   game.missions = {
-    get list() { return rowsOf(game.progress?.airframe?.id ?? null); },       // both acts (`act: 2` on the second's)
-    //       // (`mine`: the best of the aircraft being flown)
+    get list() { return rowsOf(game.progress?.airframe?.id ?? null); },       // both acts (`act: 2` on the second's; `mine`: the best of the aircraft being flown)
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
@@ -1530,8 +1529,7 @@ export function install() {
     get boat() { return boat; },          // the submarine as the mission knows her (src/mission-longarms.js: facts), or null
     get watch() { return watch; }, get dishes() { return dishes; }, get awake() { return awake; },       // a low run: how sure the radars are, the radars, the posts awake
     get friends() { return mates; },       // the friendly aircraft this mission has sent in
-    get campaign() { const two = rowsOf().filter(x => x.act); return { ...sumUp(MISSIONS, saved), two: { missions: two.length, cleared: two.filter(x => x.cleared).length, next: two.find(x => x.unlocked && !x.cleared)?.name ?? null } }; },       // (the first act's; `two`: how the second stands)
-    //       // { done, cleared, missions, score, time, ranks, rank, rows }
+    get campaign() { const two = rowsOf().filter(x => x.act); return { ...sumUp(MISSIONS, saved), two: { missions: two.length, cleared: two.filter(x => x.cleared).length, next: two.find(x => x.unlocked && !x.cleared)?.name ?? null } }; },       // the first act's: { done, cleared, missions, score, time, ranks, rank, rows }; and `two`: how the second stands
     get extras() { return extras(game.progress?.airframe?.id ?? null); },       // the extras after the campaign, in the order of their story (src/mission-needle.js)
     get daily() { const m = daily(!run), rec = diary(); return { mission: m, key: m.daily.key, today: dayOf(rec, m.daily.key), streak: streakOn(rec, m.daily.key), longest: rec.longest ?? 0, days: rec.days ?? 0 }; },      // the daily sortie (src/mission-daily.js)
     // the rivals (src/mission-rivals.js): their list as the page shows it, how many are beaten, and the one being fought (the fight's own enemy)
