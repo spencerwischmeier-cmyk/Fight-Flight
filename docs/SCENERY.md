@@ -144,6 +144,7 @@ Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/sk
   screen's sharpness: they say how fast it goes. Short and broad they were balls (a ribbon end-on is a dot): long and narrow. About a quarter of a screen to fill inside a cloud, none in clear air, 0.003 ms.
 - **Round 21**: inside a cloud by a low sun the light has lost most of its colour (grey away from the sun, gold on its side: `lowSun` with `within` at the end of `CLOUDS_FRAG`); it was one salmon pink. And the rays a low sun throws through the haze (`shaft()`) are left out before a cloud
   within some km and inside one: they stop at the horizon, and drew it as a ruled line across the grey, in dusk's clouds and in the mist. By a high sun a cloud's light is taken 0.6 of the way to white (`applyAtmosphere` in `world.js`): noon's heaps were the colour of wool.
+- **Shreds an aircraft pulls out of a cloud** (round 21): ribbons along the way they are dragged, torn, gone before they are broad things close to the eye. They stood upright before the picture and hung beside the jet like thumbprints. `skyscene.mjs`: `shed: 1` stages them.
 - **Threads** inside (`uRush`): three times as many, faint and broken. Strong ones were a comic strip's burst.
 - A wall 50 m off with the sun behind us is still nearly white all over; so is a real one.
 - **How bright it is, frame by frame** on the way through (small pictures, noon): the biggest step on the way out was 10 grey levels a frame, now 4.5; on the way in 10 and 5.6.
