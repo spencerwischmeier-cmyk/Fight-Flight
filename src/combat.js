@@ -2543,12 +2543,13 @@ export class Combat {
     if (pos.y - this.floorNow < 26) return out.set(rnd(0.25), 1, rnd(0.25), 30);
     let best = 60 * 60, by = null; for (let i = 0, E = this.enemies; i < E.length; i++) { const e = E[i]; if ((e.alive || e.fall > 0) && !e.site && e.fwd) { const d = e.pos.distanceToSquared(pos); if (d < best) { best = d; by = e; } } }
     for (let i = 0, E = this.friends; i < E.length; i++) { const e = E[i], d = e.alive ? e.pos.distanceToSquared(pos) : 1e9; if (d < best) { best = d; by = e; } }
+    { const P = this.player; if (P.fwd && P.pos.distanceToSquared(pos) < best) return out.set(P.fwd.x, P.fwd.y, P.fwd.z, Math.min(260, P.vel?.length() || 200)); }
     if (!by) { const a = Math.random() * 6.3; return out.set(Math.cos(a), rnd(0.3), Math.sin(a), 40); }
     return out.set(by.fwd.x, by.fwd.y, by.fwd.z, by.ship ? 0 : Math.min(260, by.speed || 200));
   }
   // The burst itself: one flat picture, drawn out along the way it was going, a little aside of it each time. late: seconds until it begins.
   _fireball(pos, go, k, late) {
-    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, 2.7 * (k < 1.2 ? k : 1.2 * Math.pow(k / 1.2, 0.8)), 1); if (!p) return null; p.s1 = p.s0;
+    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, 2.7 * (k < 1.2 ? k : 1.2 * Math.pow(k / 1.2, 0.8)), 1); if (!p) return null; p.s1 = late ? 0 : p.s0;          // (s1 0: a second one; where the picture is crowded those go first)
     p.age = -late; p.rx = go.x + rnd(0.3); p.ry = go.y + rnd(0.3); p.rz = go.z + rnd(0.3); const l = 1 / (Math.hypot(p.rx, p.ry, p.rz) || 1); p.rx *= l; p.ry *= l; p.rz *= l;
     if (late) p.pos.add(_x.set(rnd(9 * k), rnd(9 * k), rnd(9 * k)).addScaledVector(go3.set(go.x, go.y, go.z), -13 * k));
     p.puff = 0.9 + Math.random() * 0.25; return p;          // (puff: how fast it goes)
@@ -2897,7 +2898,7 @@ export class Combat {
     const f = frameAt(t), B = burstAt(f), big = (spurt ? p.s1 / 14 : p.s0) * (t > BURST_LAST ? 1 + 0.05 * (t - BURST_LAST) : 1), w = B.box * big, more = (B.long - B.box) * big, on = B.mid * big;
     const x = p.pos.x + dx * on - S.ex, y = p.pos.y + dy * on - S.ey, z = p.pos.z + dz * on - S.ez, deep = x * S.fx + y * S.fy + z * S.fz, side = deep * S.wide + (w + more) * 1.5 + 30, far = x * x + y * y + z * z;
     if (side <= 0 || far - deep * deep > side * side || w < deep * S.least) return 0;
-    const near = clamp((Math.sqrt(far) / w - 0.35) * 1.6, 0, 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
+    const near = clamp((Math.sqrt(far) / w - 0.35) * 1.6, 0, 1) * (p.s1 === 0 && w * w > 0.03 * far ? Math.max(0, this.keep * 1.3 - 0.3) : 1), from = spurt ? 1 : 2.6, out = clamp(1 - (t - from) / (end - from), 0, 1); if (near < 0.04 || out <= 0) return 0;
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
     S.add(go3.set(x + S.ex, y + S.ey, z + S.ez), w, t < 2.6 ? near * (p.down ? 0.9 * Math.exp(-p.age * 6) : 0.52 + 0.8 * Math.exp(-t * 10)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, p.down ? 0.055 : 0.055 + 0.016 * Math.min(4.5, t)); S.streak(dx * more, dy * more, dz * more); return Math.min(1, w * w / far);
