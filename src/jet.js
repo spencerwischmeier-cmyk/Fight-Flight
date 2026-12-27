@@ -682,7 +682,7 @@ export class Trail {
 //   than the colour, so it is the light that finds it;
 // - each bay of thin skin swells a little between its frames, some more than others (it shows when the sun is low).
 const SKIN_PARS = /* glsl */`
-uniform sampler2D uGrain; uniform float uSoak;
+uniform sampler2D uGrain; uniform float uSoak, uAgainst;
 uniform vec4 uCoat;      // the coat's other finish: its roughness and its metal; how much its fasteners show, how much its brush marks (finishSkin, jet-paint.js)`;
 // (round 18) A coat has two finishes: satin and matt, bare metal and the paint on it. How much of the other one lies where is in the colour sheet's own
 // ALPHA, which was going to waste (1 the coat's own, 0.6 all the other: coatLayers in paint-coats.js).
@@ -733,16 +733,18 @@ ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
 ${WORN}
 }`;
-const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6);';
+// (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
+// a mauve ghost before the sunset. So it gets a good deal less of the sky, and what the sun does along its edges, where it grazes the skin, is a line of light)
+const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay.y, 1.0, 0.6) * (1.0 - 0.5 * uAgainst);\nif (uAgainst > 0.0) { float edge = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0); edge *= edge; reflectedLight.directSpecular *= 1.0 + 5.0 * uAgainst * edge * edge; }';
 const COAT0 = [0.5, 0.2, 0, 0.3];
-function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow()) {
+function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = new Worn(), glow = new SkinGlow(), against = { value: 0 }) {
   const veiled = m.onBeforeCompile, coat = m.userData.coat = { value: new THREE.Vector4(...COAT0) };
   m.onBeforeCompile = sh => {
     veiled(sh); sh.uniforms.uCoat = coat;
     // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
     // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
-    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, max(uShine, 1.15), uSoak) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky)
-    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
+    sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, 0.62 * max(uShine, 1.0), uSoak) * (1.0 - 0.4 * uAgainst) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky. Round 23: 0.62 of it, for the surroundings are laid on two to three times as bright as they are, as fill light, and a wet back that mirrored them so was whiter than the sky)
+    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uAgainst = against; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
@@ -751,7 +753,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) roughnessFactor = mix(roughnessFactor, 0.13 + 0.22 * skinSheen.g, uSoak * (0.55 + 0.45 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) roughnessFactor = mix(roughnessFactor, mix(0.13, 0.24, smoothstep(0.012, 0.03, skinPx)) + 0.22 * skinSheen.g, uSoak * (0.70 + 0.30 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, uCoat.y, skinOther) * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
   };
   m.customProgramCacheKey = () => 'veil-skin';
@@ -923,7 +925,7 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined, tub = tubPlace()) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined, tub = tubPlace(), against = undefined) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
   // (the pipes' picture is painted in the metal's true colours since round 16: nothing to lift)
@@ -932,7 +934,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   const skin = withScorch(own(new THREE.MeshStandardMaterial({
     map: paint.map, roughnessMap: paint.orm, metalnessMap: paint.orm, normalMap: paint.normal,
     roughness: 1, metalness: 1, envMapIntensity: 1.0,
-  })), hurt, grain, soak, worn, glow);
+  })), hurt, grain, soak, worn, glow, against);
   // The cockpit opening is painted with a low alpha (see paintJet). From the pilot's seat it is cut out of the
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
@@ -1074,7 +1076,7 @@ export class Jet {
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow(), this.tub = tubPlace());
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow(), this.tub = tubPlace(), this.against = { value: 0 });
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
@@ -1936,6 +1938,8 @@ export class Jet {
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
     const look = studio ? (this.stage?.wall.visible ? 'studio' : 'hall') : game.scenery?.sky ?? 'dusk';      // (the hangar's hall stands in for the painted wall as soon as it has been fetched)
     const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
+    // (the camera looks past the aircraft into a low sun or the moon: PAINT_SKY. All of it within some twenty degrees, nothing beyond seventy; half when a hill has the sun)
+    { const v = this._v.copy(pos).sub(camera.position), d = v.length(); this.against.value = studio || inside || d < 1 ? 0 : (1 - THREE.MathUtils.smoothstep(sunDir.y, 0.12, 0.5)) * THREE.MathUtils.smoothstep(v.dot(sunDir) / d, 0.35, 0.92) * (1 - 0.5 * (this.hillNow ?? 0)); this.day.value.y *= 1 - 0.3 * this.against.value; }
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
     const low = studio || this.floorUnder == null ? 0 : (1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220)) * (this.floorUnder > (this.groundY ?? 0) + 5 ? 0.6 : 1);      // (a deck out at sea has no hill beside it: it needs less)
     this.lowly = low > 0.59 && this.floorWas == null ? low : (this.lowly ?? 0) + THREE.MathUtils.clamp(low - (this.lowly ?? 0), -0.008, 0.008); this.floorWas = this.floorUnder;

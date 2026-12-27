@@ -22,8 +22,9 @@ if (uSoak > 0.03) {
   float tilt = f / wide * wornRun * 0.17; lean += skinFin ? vec2(0.0, tilt) : vec2(tilt, 0.0);
   if (skinPx > 0.014) {
     // (round 21) from the chase camera: the threads are too thin to see there, but the water goes back in sheets a hand to an arm wide, and the sky slides about in them
+    // (round 23: gently. Each sheet was a mirror with a hard edge, tipped by up to eight degrees: under a storm the aircraft was white blotches with holes between them. It is one wet skin, a little glossier here than there)
     vec4 sheet = texture2D(uGrain, vec2(skinAt.x * 0.9, skinAt.y * 0.115 - uWorn.x)); float on = smoothstep(0.014, 0.026, skinPx) * smoothstep(0.03, 0.5, uSoak);
-    vec2 tip = (sheet.rg - 0.5) * vec2(0.27, 0.13) * on; lean += skinFin ? tip.yx : tip; wornRun = max(wornRun, on * smoothstep(0.46, 0.62, sheet.r));
+    vec2 tip = (sheet.rg - 0.5) * vec2(0.07, 0.03) * on; lean += skinFin ? tip.yx : tip; wornRun = max(wornRun, on * 0.34 * smoothstep(0.38, 0.72, sheet.r));
   }
   if (skinPx < 0.0035) {
     // (round 16) at arm's length: beads that stand between the threads, no two of a size, some places bare; the air has drawn each out a little
