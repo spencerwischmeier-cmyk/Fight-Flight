@@ -281,6 +281,7 @@ turn in the table matters little now: it decides how surely a missile finds a je
 
 `nextTarget()`: the one nearest the middle of what the player is looking at (`combat.sight`, the camera's way, set by `arsenal.js`; the nose when circling) that he has not just had. Presses less than 3 s apart (`STEP`) go on
 through all the others, each once, and then round again; after a pause it begins afresh. A jet beyond missile range counts for less (`_score`), here and when the fight chooses by itself after a kill.
+With several in front of the gun it leads the chosen target, then the one nearest the nose.
 
 ## For the other parts
 
