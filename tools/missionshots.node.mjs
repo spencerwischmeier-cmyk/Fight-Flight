@@ -12,8 +12,8 @@ const toward = p => { v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const 
 const P = act2Pilots({ game: G, combat: c, flight: f, inp, toward, skill: () => ({ stick: 0.9 }), fire: () => c.fireMissile(), flares: () => { if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; } } });
 let fly = null; const poll = G.controls.poll.bind(G.controls); G.controls.poll = dt => { poll(dt); inp.x = inp.y = inp.yaw = inp.boost = inp.brake = 0; inp.gun = false; if (fly && G.missions.run && !G.missions.run.over && !c.player.dead && !G.takeoff.on) fly(); return inp; };
 const ev = js => new Function('G', '__q', `const J = G.missions.job, C = G.combat; return (${js})`)(G, globalThis.window.__q), safe = () => { c.player.invuln = 999; };
-const first = process.argv[2] ? SHOTS.findLastIndex((x, i) => x.begin && i <= SHOTS.findIndex(y => y.pic?.startsWith(process.argv[2]))) : 0; let cam = null, lost = false;
-for (const x of SHOTS.slice(first)) {
+const last = process.argv[3] ? SHOTS.findIndex((x, i) => x.begin && i > SHOTS.findIndex(y => y.pic?.startsWith(process.argv[3]))) : undefined, first = process.argv[2] ? SHOTS.findLastIndex((x, i) => x.begin && i <= SHOTS.findIndex(y => y.pic?.startsWith(process.argv[2]))) : 0; let cam = null, lost = false;
+for (const x of SHOTS.slice(first, last)) {
   if (x.begin) { lost = false; fly = null; cam = null; if (G.started) G.end(); const [id, phase, job = null, tally = {}, sites = []] = x.begin; G.scenery.setSky(LOOKS[id]); G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); await run(4); safe(); continue; }
   if (lost) continue;
   try {
