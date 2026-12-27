@@ -31,6 +31,23 @@ gets it for nothing if the screen follows a few rules. main.js owns the one `Pad
 nearest button is, before anything outside the block (`inRows()`).
 `data-quick` on a panel lets Cross press its first button before the ring is out. Only the title screen has it.
 
+## The way in (src/menus.js, Dec 26)
+
+Title -> main menu -> a mission (list, briefing) or free flight's page -> which aircraft and special weapon -> the flight. A page a test
+drives (`navigator.webdriver`) skips all but the look of it unless the address says `?menus=1`; `?menus=0` skips it for anybody.
+
+- **`#front`** the title: over the main menu (`body.fronted` keeps that out of sight) from the first picture until a tap, a key or any button
+  of a controller. Says "Loading" until `body.ready`. Only at launch: after a flight the main menu comes. `game.menus.front.show()` / `.leave()`.
+- **`#start`** the main menu: `.go` is one column down the left (`data-say` on a button is its second line, written by `words()`), `.quiet` the
+  three small ones at the foot. The cards after a flight, toasts and Sundial's words stand to the right of the column.
+- **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize and
+  `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
+- **`#free`** a sky by its picture, enemies, where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
+- **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
+  the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.
+- Pictures: `art/pic-<mission>.webp`, `art/pic-sky-<sky>.webp`, 1040 x 520, photographed in the game; `pictureOf(mission)` chooses. A new mission with none of its
+  own shows its sky's. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
+
 ## The title screen and How to fly
 
 - **One big first button** (round 13, `src/hangar-title.js`): `#go-first`, put at the front of the title's row by script, says what comes next for this

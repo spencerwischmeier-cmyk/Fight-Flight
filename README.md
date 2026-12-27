@@ -90,7 +90,7 @@ list each for touch, controller and keys.
 | Pause | Pause button | Options | P or Escape |
 | Menus | Tap | D-pad or left stick moves the ring, Cross presses, Circle goes back | Arrows, Enter, Escape |
 
-On the title screen Campaign is the main button; Free flight, Hangar and How to fly sit beside it. With a
+Tap the title (or press any button) for the main menu: what comes next for you, then Campaign, Rivals, Free flight and Hangar. With a
 controller or the keyboard, Cross or Enter presses the button in the ring, so a flight starts only from the
 Free flight button. While a controller is in use the title screen and the pause menu say which buttons do what.
 

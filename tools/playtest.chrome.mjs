@@ -107,7 +107,7 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   const at = `${w}x${h}`;
   await size(w, h); await sleep(600); await frames(2);
   // ---- title
-  const t0 = await page.evaluate(() => ({ fly: document.getElementById('fly').textContent, amber: getComputedStyle(document.getElementById('go-first')).borderTopColor, first: document.getElementById('go-first').textContent, plain: getComputedStyle(document.getElementById('fly')).borderTopColor,
+  const t0 = await page.evaluate(() => ({ fly: document.getElementById('fly').textContent, amber: getComputedStyle(document.getElementById('go-first')).borderLeftColor, first: document.getElementById('go-first').textContent, plain: getComputedStyle(document.getElementById('fly')).borderLeftColor,
     shown: ['campaign', 'fly', 'hangar-open', 'help-open', 'settings-open'].filter(id => !document.getElementById(id).hidden) }));
   check(`${at} title: what comes next is the amber main button (round 13), Free flight a plain one`, t0.shown.length === 5 && t0.fly === 'Free flight' && t0.amber === 'rgb(255, 180, 94)' && t0.plain !== t0.amber, JSON.stringify(t0));
   await fits(`${at} title`, '#start', 4);

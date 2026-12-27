@@ -14,6 +14,7 @@ import { Takeoff } from './takeoff.js';
 import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { installMenus, wanted } from './menus.js';
 
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
@@ -1089,6 +1090,7 @@ async function boot() {
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
   if (!STILL) await setUp('great enemies', async () => { const m = await wantBehind('great'); await nextFrame(); combat.greatFoes(m); await nextFrame(); });      // (in time for the title's warm-up, which builds their shaders)
   await setUp('missions', missions); await setUp('hangar', hangar);
+  if (!STILL) await setUp('menus', () => { game.nav = nav; game.menus = installMenus({ enemies: () => enemiesOn, takeoff: () => (!takeoffOn ? '0' : film.ship ? '2' : '1') }); });
   // Buttons a part added for the flying (controls.on.<name>) keep quiet while a menu has the controller or the
   // game is paused, like the fight's own: the D-pad moves the ring in a menu, it must not also change weapon.
   for (const k of Object.keys(controls.on)) {
@@ -1117,6 +1119,7 @@ let allHere = false, early = null;
 async function showTitle() {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
+  if (wanted(params)) { $('front').hidden = false; document.body.classList.add('fronted'); }      // (the title over the main menu, until the first tap: src/menus.js)
   $('campaign').hidden = $('hangar-open').hidden = false;
   warmSoon = 0; gov.pause(60);
   wantBehind('great'); wantBehind('parked');  // (what comes behind the title: src/behind.js)

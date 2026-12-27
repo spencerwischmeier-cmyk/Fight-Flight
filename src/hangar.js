@@ -1139,6 +1139,7 @@ export function install() {
   let sized = '';                              // the screen's size when the panel was last measured
   const sizeNow = () => `${innerWidth}x${innerHeight}`;
   function measure() {
+    if (picking) { sized = sizeNow(); const wide = innerWidth > innerHeight; view.cx = wide ? 0.53 : 0.5; view.cy = wide ? 0.42 : 0.3; return; }      // (between the figures and the weapons, over the strip of aircraft)
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
@@ -1296,7 +1297,9 @@ export function install() {
     if (typeof opts === 'string') opts = { tab: opts };      // (open('jets') is as good as open({ tab: 'jets' }))
     if (isOpen) return;
     if (game.started) game.end();              // a key or controller press that also started a flight: come back
-    isOpen = true; asking = null; suit = opts.mission?.name ? opts.mission : null;
+    isOpen = true; asking = null; suit = opts.mission?.name ? opts.mission : null; then = opts.then ?? null;
+    // (`pick`: the hall and the aircraft in it, for the page where one is chosen before a sortie, src/menus.js: none of our own panel)
+    picking = !!opts.pick; if (picking) el.dataset.pick = '1';
     look = progress.selected.paint; lookWp = progress.selected.weapon; lookJet = progress.selected.jet;
     // (straight after a test flight it opens on the aircraft that was tried, ready to be bought)
     const back = tried && !opts.tab && hasJets && !progress.owns('jet', tried) ? tried : null;
@@ -1323,6 +1326,7 @@ export function install() {
       : tab === 'loadout' ? wpTiles.find(b => b.dataset.wp === lookWp) : null;
     (first ?? ui.back).focus({ preventScroll: true });
   }
+  let picking = false, then = null;            // (`then`: where Back leads, when it is not the title)
   // `quiet` is for when flying starts: the title screen is not coming back
   function shut(quiet = false) {
     if (!isOpen) { if (quiet) slide(0); return; }
@@ -1337,7 +1341,9 @@ export function install() {
     look = progress.selected.paint; lookJet = progress.flying.id;
     wearJet(lookJet);                          // a jet looked at but not bought goes back in its bay (unless it is being tried),
     wear(look);                                // and a scheme tried on but not bought comes off again
-    if (quiet) { slide(0); return; }
+    picking = false; delete el.dataset.pick;
+    if (quiet) { slide(0); then = null; return; }
+    if (then) { const f = then; then = null; f(); return; }
     game.ui.start.hidden = false;
     game.sound?.setScene?.('title');
     openBtn.focus({ preventScroll: true });
@@ -1554,7 +1560,7 @@ export function install() {
   const title = installTitle({ progress, toMission: toMissions });      // (the title's one big button: what comes next)
   title?.render(); on('progress:change', () => title?.render());
   game.hangar = {
-    open, close: () => shut(), get isOpen() { return isOpen; }, get turned() { return view.k; }, lookCloser, get closer() { return closer; }, get view() { return view; },
+    open, close: quiet => shut(quiet === true), showJet: id => showJet(id, true), carry, weapons, bars: allBars, get isOpen() { return isOpen; }, get turned() { return view.k; }, lookCloser, get closer() { return closer; }, get view() { return view; },
     lookFrom, get looks() { return Object.keys(LOOKS); }, get fixed() { return fix?.name ?? null; },      // the showroom's fixed looks
     move, works, get moves() { return works.list(); }, get moved() { return saidWork; },      // the aircraft worked by hand
     get waiting() { return rest > 0 || coming ? lookJet : null; },      // the aircraft named but not yet on show (the ring has not rested, or it is still being built)

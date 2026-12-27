@@ -1178,8 +1178,8 @@ function close() {
 // Briefing lines still waiting their turn are dropped when the briefing is left.
 function hush() { const q = game.sound?.radio?.queue; if (Array.isArray(q)) q.length = 0; }
 
-function openCampaign() {
-  side = 'missions';
+function openCampaign(to) {
+  side = to === 'rivals' ? 'rivals' : 'missions';
   if (game.started) game.end();
   showList();
 }
@@ -1204,7 +1204,7 @@ function rivalRows(flown) {
 
 // The list fades out at its lower edge while there are rows below it.
 function moreRows() { ui.rows.classList.toggle('more', ui.rows.scrollTop + ui.rows.clientHeight < ui.rows.scrollHeight - 6); }
-function showList() {
+function showList(back = null) {          // (`back`: the briefing just left, whose row the ring goes to)
   from = null;
   const rivals = side === 'rivals' && !!ui.flip;
   const flown = game.progress?.airframe, list = listFor(MISSIONS, saved, flown?.id ?? null);
@@ -1262,9 +1262,17 @@ function showList() {
   if (ui.listName) ui.listName.textContent = rivals ? 'Rivals' : 'Campaign';
   if (ui.flip) ui.flip.textContent = rivals ? 'Missions' : 'Rivals';
   // the focus starts on the first mission not yet cleared; when every one is, on the daily sortie until it is won
-  const todo = rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : list.find(x => x.unlocked && !x.cleared)?.id ?? (dayOf(diary(), daily().daily.key).won ? list[0].id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? DAILY) === todo) ?? ui.rows.firstElementChild;
+  const todo = back && [...list, ...extras(), ...(duels ?? [])].some(x => x.id === back) ? back : rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : list.find(x => x.unlocked && !x.cleared)?.id ?? (dayOf(diary(), daily().daily.key).won ? list[0].id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? b.dataset.extra ?? DAILY) === todo) ?? ui.rows.firstElementChild;
   open('list', first);
   ui.rows.scrollTop = 0; first?.scrollIntoView?.({ block: 'nearest' }); moreRows();
+}
+
+// One mission in few words, for the page beside the list: { id, name, place, sky, kind, blurb, rank, time, beaten, at: where on the chart }.
+function about(id) {
+  const m = id === DAILY ? daily().mission ?? daily() : byId(id); if (!m?.name) return null;
+  const it = id === DAILY ? null : rowOf(id), isles = game.scenery?.islands ?? [], isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
+  return { id: m.id, name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? `${TWISTS[m.daily.twist].tag}. ${m.expect}` : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
+    rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at: m.start?.at ?? isle ?? null };
 }
 
 // The daily sortie's last seven days: a square a day, with the rank it was won with.
@@ -1277,7 +1285,7 @@ function week(key) {
   return box;
 }
 
-function showBrief(id) {
+function showBrief(id, again = false) {
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
   if (!m || !it?.unlocked) return;
   briefed = m;
@@ -1319,7 +1327,7 @@ function showBrief(id) {
     ui.brSuits.textContent = `${m.suits?.text ?? ''}${own && suited === 'good' ? ` Your ${own} fits.` : own && suited === 'poor' ? ` Your ${own} is not built for it: fly with care.` : ''}`;
   }
   if (ui.change) ui.change.hidden = !game.hangar?.open;
-  open('brief', ui.launch);
+  open('brief', $('br-next')?.hidden === false ? $('br-next') : ui.launch);
   game.scenery?.prepareSky?.(m.sky);          // the sky is worked out while the briefing is read, so the start does not stutter
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
@@ -1327,7 +1335,7 @@ function showBrief(id) {
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
-  if (!d && !m.rival) m.brief.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.5 + i * 0.1, ttl: 40, every: 1 }));
+  if (!d && !m.rival && !again) m.brief.forEach((k, i) => game.sound?.say?.(k, { pri: 5, wait: 0.5 + i * 0.1, ttl: 40, every: 1 }));
 }
 
 function showDebrief() {
@@ -1498,6 +1506,10 @@ export function install() {
     get rivals() { const list = listFor(DUELS, saved, game.progress?.airframe?.id ?? null); return { list, beaten: list.filter(x => x.cleared).length, all: list.length, foe: rival, who: run?.mission.rival ?? null }; },
     get speed() { return speed; }, set speed(v) { speed = Math.max(1, +v || 1); },       // test rig: mission time runs faster
     start, open: openCampaign,
+    // for the pages of the way in (src/menus.js): what the list says of one mission beside its rows; whether an aircraft suits it; the
+    // briefing that is up (`leave`: put it away, the title not coming back; `brief`: put it up again, not read out a second time)
+    about, fits: (id, a) => { const m = byId(id); return m ? fit(m, a) : null; }, get briefed() { return ui.brief && !ui.brief.hidden && !ui.panel.hidden ? briefed : null; },
+    leave() { hush(); const s = game.sound; if (s?.radio?.cur) s._cut?.(s.radio); ui.panel.hidden = true; }, brief: (id, again) => showBrief(id, again),
     // proving flights (src/mission-proving.js): prove(kind) flies one; `course` is the one being flown; proving says
     // which course suits the aircraft being flown and the quickest times kept
     // openProving(kind) shows the card for a course (what it asks, the medal times, this aircraft's best) with
@@ -1525,7 +1537,7 @@ export function install() {
   ui.pvFly?.addEventListener('click', () => prove(carded, true));
   $('mission-close').addEventListener('click', close);
   // (a briefing opened straight from the title, by "Next: ...", goes back there: hangar.js toMissions)
-  $('br-back').addEventListener('click', () => { if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; showList(); });
+  $('br-back').addEventListener('click', () => { if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; showList(briefed?.id); });
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });
   $('db-menu').addEventListener('click', close);
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
