@@ -36,9 +36,11 @@ real fight and the real display in Node on a canvas that writes an SVG, over a p
 
 ## What lies over the enemy (round 23, `node tools/hudcover.node.mjs [seconds] [dice] [normal|large]`)
 
-A whole fight with the real display: how much of the time is the chosen target covered, and by what. The words are not it (4 to 5 of them as a rule, 1% of the time; Large the same but for the readouts, 2.8 for 2.0). **His own jet was: 20%.** Now it makes way
-(`WAY`, `_makeWay` in `src/flight.js`; `rig.quarry` set in `src/warning.js`; `tools/makewaytest.node.mjs`): as the target comes to lie behind it the jet slides down or up in the picture, 3.6 m at most, the view itself staying where it is: 12%, and a target that
-hangs there is seen after a fifth of a second. Outside views only, not with "Shake and darkening" at none.
+A whole fight with the real display: how much of the time is the chosen target covered, and by what. The words are not it (4 to 5 of them as a rule, 1% of the time; Large the same but for the readouts, 2.8 for 2.0). **His own jet is: some 15%** by the box round it, 5% by its real outline. It makes way
+(`WAY`, `_makeWay`, `_slide` in `src/flight.js`; `rig.quarry` set in `src/warning.js`; `tools/makewaytest.node.mjs`): as the target comes to lie behind it the jet slides down or up in the picture, the view itself staying where it is. Outside views only, not with "Shake and darkening" at none.
+Round 24 made it a good deal calmer, because nobody had felt it: 1.8 m at most (3.6), started and stopped softly (at most a metre a second quicker or slower from one picture to the next; it was 45), never from one side to the other behind a target near its middle (2.5 to 3 times a minute before),
+never for a target within three degrees of the nose, which he is aiming at. What is left of its use: a target that hangs behind the jet is seen after a fifth of a second as before; in a whole fight he is behind the real outline 3.6% of the time instead of 4.7 (`node tools/waydoubt.node.mjs`, also at 20 pictures a second).
+It neither helps nor hinders with a target under the buttons: the far picture does not move.
 **Small notices** (`SMALL` in `src/spots.js`: Miss, Missile evaded, Taking fire, Flak ...) come every ten to twenty seconds at most and never while a notice that says something is being read. The "You fly" card shows in the take-off film only.
 
 ## Read on white (`src/glare.js`, round 13)

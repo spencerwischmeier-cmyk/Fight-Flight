@@ -104,3 +104,8 @@ No depth blur: it would need a pass of its own.
 (the real page, pictures in `shots/landing-*.jpg`), `tools/replaymoretest.node.mjs` (tracer, beam, bomb, crews, doors, gates, the landing), `tools/replaytest.node.mjs` (records a real fight across the world's seam and holds the playback against it; the fortress, a ship,
 a site, a friend, being shot down), `tools/killcamtest.node.mjs`, `tools/phototest.node.mjs`, `tools/takeofftest.node.mjs`;
 `tools/replaytest.chrome.mjs` (the real page: about two minutes; pictures in `shots/replay-*.jpg`).
+
+## One in the midst of another (round 24)
+
+`node tools/jumble.node.mjs [rounds] [dice]`: the real game behind a stand-in page; by dice a dozen of pause, phone call, photo mode, the ride behind a missile, the kill camera, a near miss, another view, a landing, the replay, restart and the end, moments
+apart; then everything is left, and time must run at its own pace, the display be drawn, the camera stand behind the jet in the view he chose, and nothing be left over the picture. The slow moment of a near miss (`src/shave.js`) ends as a landing begins: no `tick` comes while that is flown.
