@@ -183,7 +183,7 @@ export const MISSIONS = [
     brief: ['m3Brief1', 'm3Brief2'],
     expect: 'One missile downs a drone and the gun shreds them. They only fire from close in, so keep moving and take whatever is in front of you.',
     suits: { by: 'missiles', text: 'Plenty of missiles does well here: there are twenty-four of them.' },
-    lives: 4, time: 420, par: 240, ranks: { S: 12100, A: 11200, B: 8000, easy: { S: 9600, A: 9150, B: 7600 }, hard: { S: 14800, A: 12500, B: 8400 } },
+    lives: 4, time: 420, par: 240, ranks: { S: 12100, A: 11200, B: 8000, easy: { S: 9600, A: 9150, B: 7600 }, hard: { S: 14600, A: 12500, B: 8400 } },
     phases: [
       {
         goal: 'Break the swarm', plan: 'Shoot down six drones',
@@ -496,7 +496,7 @@ export const MISSIONS = [
     brief: ['m10Brief1', 'm10Brief2'],
     expect: 'Its deck guns cannot reach under its wings. Cloud hides you from its missiles, and it from yours.',
     suits: { by: 'missiles', text: 'An aircraft with plenty of missiles does well: it is a long fight.' },
-    lives: 4, par: 480, ranks: { S: 12200, A: 10300, B: 6900, easy: { S: 10100, A: 9500, B: 7800 }, hard: { S: 14800, A: 10400, B: 7500 } },
+    lives: 4, par: 480, ranks: { S: 12300, A: 10900, B: 8000, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14800, A: 10400, B: 7500 } },
     goal: { island: 'Harrow', reach: 2600 },
     start: { at: { x: 12000, y: 2500, z: -33200, toward: { x: 14500, z: -19700 } } },
     fort: { x: 7200, z: -19700, y: 2250, deep: 700, dive: 30, seen: 4600, speed: 80, soft: { turret: 0.58, launcher: 0.55, engine: 0.48, core: 0.48 }, route: [{ x: 9800, z: -17200 }, { x: 4600, z: -17600 }, { x: 4400, z: -22200 }, { x: 9600, z: -22400 }] },
