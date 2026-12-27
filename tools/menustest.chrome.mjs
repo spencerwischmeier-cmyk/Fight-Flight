@@ -1,6 +1,7 @@
 // The way in on the real page (?menus=1): the title, the main menu, the list of missions with its picture, a briefing, choosing an
 // aircraft and its weapon, free flight's page; by finger and by controller; and that every page fits the screens it must.
-// usage: flock -w 300 /tmp/chrome.lock node tools/menustest.chrome.mjs
+// (the game runs on a chip that draws nothing, tools/blankchip.js: a minute instead of many. REAL=1 draws it all)
+// usage: flock -w 300 /tmp/chrome.lock timeout 240 node tools/menustest.chrome.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -19,6 +20,7 @@ const page = await browser.newPage();
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/404|GPU stall|ERR_/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
+if (!process.env.REAL) await page.evaluateOnNewDocument(fs.readFileSync(path.join(root, 'tools/blankchip.js'), 'utf8'));
 await page.evaluateOnNewDocument(() => {
   localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': { cleared: true, rank: 'S', score: 5000, time: 130 }, 'harrow-watch': { cleared: true, rank: 'A', score: 4000, time: 190 } }));
   localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
@@ -27,7 +29,7 @@ await page.evaluateOnNewDocument(() => {
 });
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
-const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
+const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'pilot', 'menu', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
 const tap = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no ${sel}`); await h.evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await sleep(120); const b = await h.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const text = sel => page.$eval(sel, e => e.textContent.trim());
 const press = async (i, n = 1) => { for (let k = 0; k < n; k++) await page.evaluate(b => window.__press(b), i); await sleep(250); };
@@ -122,5 +124,23 @@ await press(0); check('Cross opens the briefing at once', await page.$eval('#mis
 await press(0); await sleep(1500); check('and Cross again, the aircraft', await up() === 'pick hangar', `${await up()} ${await ring()}`);
 await press(1); check('Circle goes back', await up() === 'mission', await up());
 await press(1); await press(1); await sleep(300); check('and back to the main menu', await up() === 'start', await up());
+// ---- the shoulder buttons and Options
+await press(9); check('Options opens Settings from the main menu', await up() === 'menu', await up());
+const group = () => page.$eval('#menu', e => e.dataset.group); await press(5); check('R1 turns to the next group', await group() === 'sound', await group());
+await fits('Settings', '#menu'); await press(9); check('Options closes it', await up() === 'start', await up());
+await page.evaluate(() => document.getElementById('fly').click()); await sleep(400); const sky = await text('#fr-name'); await press(5); check('R1 turns to the next sky', await text('#fr-name') !== sky, sky); await press(1);
+await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1);
+// ---- the pilot's page
+await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await up() === 'pilot' && (await text('#pl-grade')).length > 3, await up()); await fits("the pilot's page", '#pilot'); await tap('#pl-back');
+// ---- a mission from the aircraft's page to the debrief
+await page.evaluate(() => { const m = window.__game.missions; m.brief('wasp-season'); document.getElementById('start').hidden = true; }); await sleep(400); await tap('#br-next'); await sleep(900);
+await page.evaluate(() => document.getElementById('pk-go').click()); check('Launch shows the name of the mission first', await page.$eval('#go-card', e => !e.hidden) && await text('#gc-name') === 'Wasp Season', await text('#gc-name'));
+await sleep(2600); check('and it is gone once he flies', await page.evaluate(() => window.__game.started && document.getElementById('go-card').hidden));
+await page.evaluate(() => window.__game.setPaused(true)); await sleep(400); check('the pause menu says what is being flown', /^Wasp Season/.test(await text('#menu-where')), await text('#menu-where')); await fits('the pause menu', '#menu'); await page.evaluate(() => window.__game.setPaused(false));
+await page.evaluate(() => { const g = window.__game; g.progress.earn(900, 'test'); g.missions.run._end(true, 'won'); });
+await page.waitForFunction('!document.getElementById("mission-debrief").hidden', { timeout: 30000 }).catch(() => page.evaluate(() => window.__game.end())); await sleep(2600);
+check('the debrief: the rank, and what was won', /^[SABC]$/.test(await text('#db-letter')) && /Credits\+/.test(await text('#db-won')), `${await text('#db-letter')} ${await text('#db-won')}`);
+check('the figures have run up to what was scored', await page.evaluate(() => { const n = t => t.replace(/\D/g, ''); return n(document.getElementById('db-total').textContent) === n(document.getElementById('db-table').lastElementChild.textContent); }));
+await fits('the debrief', '#mission-debrief');
 console.log(`${fails} fail, page errors: ${errors}`);
 await browser.close(); server.close(); process.exit(fails || errors ? 1 : 0);

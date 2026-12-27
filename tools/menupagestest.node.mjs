@@ -6,9 +6,8 @@ let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.l
 const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a.price - b.price), say = o => standing({ shop, own: 3, all: 20, ...o });
 {
   const c = { done: false, cleared: 6, missions: 10 };
-  check('Campaign says how far he is', say({ campaign: c }).campaign.say === '6 of 10 cleared' && !say({ campaign: c }).campaign.tag, say({ campaign: c }));
-  check('and that today\u2019s sortie is open', /6 of 10 cleared .* sortie is open/.test(say({ campaign: c, daily: true }).campaign.say) && say({ campaign: c, daily: true }).campaign.tag === 'Daily');
-  check('a beginner is not told of it with a mark', !say({ campaign: { ...c, cleared: 0 }, daily: true }).campaign.tag);
+  check('Campaign says how far he is', say({ campaign: c }).campaign.say === '6 of 10 cleared' && say({ campaign: c }).campaign.done === 6, say({ campaign: c }));
+  check('and that today\u2019s sortie is open', /6 of 10 cleared .* sortie is open/.test(say({ campaign: c, daily: true }).campaign.say));
   const r = { all: 6, beaten: 1, list: [{ name: 'Magpie', cleared: true }, { name: 'Wren', cleared: false, unlocked: true }, { name: 'Tollgate', unlocked: false }] };
   check('Rivals names the one who waits', say({ rivals: r }).rivals.say === 'Wren is waiting \u00b7 1 of 6 beaten', say({ rivals: r }).rivals);
   check('Hangar: the dearest he can pay for', say({ credits: shop[1].price }).hangar.say === `The ${shop[1].short} is within your credits` && say({ credits: shop[1].price }).hangar.tag === 'Buy', say({ credits: shop[1].price }).hangar);

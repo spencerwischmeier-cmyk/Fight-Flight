@@ -1502,7 +1502,9 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 .go button[hidden],.go.led #go-first[hidden]{display:none}
 .go button[data-say]::after{content:attr(data-say);font-size:11px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--ink-dim)}
 .go button:active,.pad .go button:focus,.go button:focus-visible{border-left-color:var(--amber);transform:translateX(7px);background:linear-gradient(90deg,rgba(255,180,94,.34),rgba(255,180,94,.14) 60%,rgba(255,180,94,0))}
-.go.led #go-first{flex-basis:58px;min-height:48px;border-left-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.42),rgba(255,180,94,.2) 60%,rgba(255,180,94,0))}
+.go.led #go-first{flex-basis:62px;min-height:48px;border-left-color:var(--amber);background:linear-gradient(90deg,rgba(116,78,36,.96) 34%,rgba(116,78,36,.62) 62%,rgba(40,28,16,.2)),var(--pic,none) 100% 45%/70% auto no-repeat rgba(116,78,36,.6)}
+.go .ticks{position:absolute;right:14px;top:13px;height:4px;width:calc(var(--n)*10px - 3px);background:repeating-linear-gradient(90deg,rgba(246,236,218,.3) 0 7px,transparent 7px 10px)}
+.go .ticks::after{content:"";position:absolute;left:0;top:0;height:100%;width:calc(var(--d)*10px);background:repeating-linear-gradient(90deg,var(--amber) 0 7px,transparent 7px 10px)}
 #go-first b{font-size:16.5px;letter-spacing:.06em}@media (max-width:760px) and (orientation:landscape){#go-first b{font-size:15px;letter-spacing:.03em}}#go-first span{text-transform:none}
 .quiet{grid-area:side;align-self:end;justify-self:end;display:flex;gap:4px;pointer-events:auto}
 .quiet button{height:44px;padding:0 13px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:rgba(246,236,218,.86)}
