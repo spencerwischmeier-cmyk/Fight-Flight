@@ -684,8 +684,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 miss = H.xz / H.y + slope;
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
-  // (patches about two pixels wide, whatever the distance: each size twice the last, and where one takes over from the next is a wandering line, not a ruled one)
-  float e = far + 0.2 - low;
+  // (patches two to three pixels wide, whatever the distance: each size twice the last, and where one takes over from the next is a wandering line, not a ruled one)
+  float e = far + 0.6 - low;
   vec2 cell = P * exp2(-floor(e + lane.b));
   if (off < 9.0 && g < 1.0) {          // (under a storm's deck there is no sun to mirror)
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
@@ -695,7 +695,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     if (glit > 0.01) {
       float single = 0.88 * smoothstep(-8.0, -4.5, e) * (1.0 - smoothstep(0.8, 4.6, e)) * (1.0 - g);
       float f = saturate(0.5 + dot(textureLod(uGlints, cell * 0.0078125, 0.0).rg - 0.5, uTwinkle));
-      f *= f; f *= f; glit *= 1.0 + single * (15.0 * f * f - 1.0);          // (few and strong: points of white on dark blue. By the square of it they were pale flakes, all alike. On the whole as bright as the sheet they make far off)
+      f *= f; f *= f; glit *= 1.0 + single * (11.1 * f * sqrt(f) - 1.0);          // (few and strong: points of white on dark blue. By the square of it they were pale flakes, all alike; by the eighth power, one pixel wide, they boiled. On the whole as bright as the sheet they make far off)
       if (uSeaL.z > 0.0) glit *= mix(1.0, (0.065 + 0.155 * saturate(0.5 + 1.1 * wind + 0.8 * (lane.b - 0.5))) * smoothstep(0.0, 0.040, low), uSeaL.z * smoothstep(-2.6, 1.6, e));          // (the moon's road far off: every bit of it was past the brightest there is, a flat slab with straight sides. Held back it keeps its shape: narrow, broken by the lanes of wind, lost before the horizon)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
