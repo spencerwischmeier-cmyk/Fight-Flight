@@ -1763,8 +1763,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 #hn-jets{grid-area:art;align-self:end;justify-self:end;max-width:100%}
 #hn-jets[hidden]{display:none}
 #honours .feet{grid-area:feet}
-#hn-hangar[hidden],#hn-fly[hidden]{display:none}
-#honours:not([data-hero="jet"]) .feet i{display:none}#honours:not([data-hero="jet"]) #hn-menu{margin-left:auto;min-width:170px}
+#honours:not([data-hero="jet"]) .feet i{display:none}#honours:not([data-hero="jet"]) #hn-menu{order:9;min-width:170px}#honours:not([data-hero="jet"]) #hn-hangar{margin-left:auto}
 #honours[data-hero="jet"]{pointer-events:none;grid-template-columns:minmax(210px,300px) minmax(0,1fr)}
 #honours[data-hero="jet"] :is(button,.strip){pointer-events:auto}
 #honours[data-hero="jet"] h2{font-size:clamp(26px,min(10vh,5vw),46px)}
@@ -1783,7 +1782,7 @@ body.replay #honours{display:none!important}
 @media (max-width:760px) and (orientation:landscape){#honours{gap:8px 18px}#hn-art{gap:8px}#hn-art svg{width:min(100%,22vw);height:auto}#honours[data-hero="medal"] #hn-art span:only-child svg{width:18vw}#honours .feet .big{padding:0 14px;letter-spacing:.08em}}
 @media (max-height:362px) and (orientation:landscape){#honours{gap:6px 18px}.hn{min-height:40px}#hn-art svg{max-height:52vh}}
 @media (orientation:portrait){#honours{grid-template:"head" auto "art" minmax(0,1fr) "rows" auto "feet" auto / minmax(0,1fr)!important;gap:14px}#honours h2,#honours[data-hero="jet"] h2{font-size:11.5vw}#hn-art svg{width:min(100%,30vw);height:auto}#honours[data-hero="grade"] #hn-art svg{width:52vw}#honours[data-hero="medal"] #hn-art span:only-child svg{width:40vw}#hn-rows{max-height:34vh}#hn-jets{justify-self:stretch;margin-bottom:0}
-  body:has(#honours:not([hidden])) #radio{left:var(--gl);right:var(--gr);max-width:none;text-align:center;top:calc(var(--gt) + 190px);bottom:auto}#honours .feet .big{flex:1 1 30%}#honours .feet .main{order:-1;flex-basis:100%}#hn-menu{margin:0!important}#hn-pic::after{background:linear-gradient(rgba(7,10,16,.7),rgba(7,10,16,.34) 40%,rgba(7,10,16,.86) 72%)}}
+  body:has(#honours:not([hidden])) #radio{left:var(--gl);right:var(--gr);max-width:none;text-align:center;top:calc(var(--gt) + 190px);bottom:auto}#honours .feet .big{flex:1 1 30%}#honours .feet .main{order:-1;flex-basis:100%}#honours:not([data-hero="jet"]) #hn-menu{order:-1}#honours .feet #hn-hangar{margin:0}#hn-menu{margin:0!important}#hn-pic::after{background:linear-gradient(rgba(7,10,16,.7),rgba(7,10,16,.34) 40%,rgba(7,10,16,.86) 72%)}}
 @media (prefers-reduced-motion:reduce){#honours *,#honours ::before{animation:none!important}}
 
 /* the end of a free flight (src/menu-after.js): what it came to in four figures beside his best, and what it brought; where he flew; what is within reach now */
@@ -1926,7 +1925,7 @@ body.replay #after{display:none!important}
   <div id="hn-art" aria-hidden="true"></div>
   <div id="hn-rows"></div>
   <div class="strip" id="hn-jets" data-strip hidden></div>
-  <div class="feet"><button class="big" id="hn-menu" data-back>Main menu</button><i></i><button class="big" id="hn-hangar" hidden>Hangar</button><button class="big main" id="hn-fly" hidden>Fly it</button></div>
+  <div class="feet"><button class="big" id="hn-menu" data-back>Main menu</button><i></i><button class="big" id="hn-hangar">Hangar</button><button class="big main" id="hn-fly" hidden>Fly it</button></div>
 </section>
 <div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u><div id="gc-duel"></div></div>
 <section id="front" aria-label="Fight Flight" hidden>

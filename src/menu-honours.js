@@ -62,7 +62,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     if (h.hero !== 'medal' || h.medals.length > 1) for (const x of h.medals) { const m = medalById(x.id); rows.push(row(m ? medalArt(m, m.id, 26) : '', m?.name ?? x.name, m?.how ?? '', pay(x.pay))); }
     for (const x of paints) rows.push(row('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 5H17V11H4ZM17 8H20V14H11V20" fill="none" stroke="currentColor" stroke-width="2"/></svg>', x.name, 'New paint, in the hangar', '')); paints = [];
     const box = $('hn-rows'); box.textContent = ''; rows.forEach((r, i) => { r.style.setProperty('--i', i); box.append(r); }); box.append(el('p')); fit();
-    for (const [id, on] of [['hn-hangar', !!a], ['hn-fly', !!a]]) $(id).hidden = !on; $('hn-menu').classList.toggle('main', !a);
+    $('hn-fly').hidden = !a; $('hn-hangar').textContent = a ? 'Hangar' : 'All medals'; $('hn-menu').classList.toggle('main', !a);
     page.classList.remove('struck'); if (!still()) { void page.offsetWidth; page.classList.add('struck'); }
     (a ? $('hn-fly') : $('hn-menu')).focus({ preventScroll: true });
     // (the word that goes with it, and the sting: an aircraft's own line, a promotion's, or the chime of a medal and now and then what Sundial says of one)
@@ -90,7 +90,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   function shut(quiet = false) { const hall = !page.hidden && now?.hero === 'jet'; page.hidden = true; now = shown = null; if (hall) game.hangar?.close?.(true); if (quiet) return; start.hidden = false; game.sound?.setScene?.('title'); (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true }); }
   const press = (id, f) => $(id).addEventListener('click', () => { if (early()) return; game.sound?.click?.(); f(); });
   press('hn-menu', () => shut());
-  press('hn-hangar', () => { const id = shown; shut(true); game.hangar?.open?.({ tab: 'jets', jet: id }); });
+  press('hn-hangar', () => { const id = shown; shut(true); game.hangar?.open?.(id ? { tab: 'jets', jet: id } : { tab: 'record' }); });
   press('hn-fly', () => { const id = shown, p = game.progress, go = () => { page.hidden = true; now = shown = null; game.begin?.(); if (!game.started) { game.hangar?.close?.(true); start.hidden = false; } }; p.select('jet', id); p.seen(id); if (launch) launch(id, go); else go(); });
   // (a tap beside the buttons leads on as well, but not where the aircraft stands to be looked at)
   page.addEventListener('click', e => { if (now && now.hero !== 'jet' && !e.target.closest?.('button') && performance.now() - opened > 900) { game.sound?.click?.(); shut(); } });
