@@ -1692,7 +1692,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 @media (max-width:760px) and (orientation:landscape){.wayin.pad :is(#mission-debrief,#mission-list) .btns [data-back]::before{content:none!important}}
 
 /* the pilot's page (src/menu-pilot.js): his grade and his figures at the left, the aircraft he flies most and his last flights at the right */
-#pilot{display:grid;grid-template:"head side" auto "figs side" minmax(0,1fr) "feet feet" auto / minmax(0,53fr) minmax(0,47fr);gap:12px 34px}
+#pilot{display:grid;grid-template:"head side" auto "figs side" minmax(0,1fr) "rack side" auto "feet feet" auto / minmax(0,53fr) minmax(0,47fr);gap:12px 34px}
 #pilot>*{position:relative}
 #pilot .pic{position:absolute}
 #pilot .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.6) 60%,rgba(7,10,16,.66)),linear-gradient(rgba(7,10,16,0) 60%,rgba(7,10,16,.8))}
@@ -1702,6 +1702,8 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 #pl-rail{display:block;height:4px;margin:7px 0 5px;background:rgba(246,236,218,.22)}
 #pl-bar{display:block;height:100%;background:var(--amber);transform:scaleX(0);transform-origin:0 50%}
 #pilot .say{font-size:12px;line-height:1.3}
+/* (the ribbons of his medals, as they are worn) */
+#pl-rack{grid-area:rack;line-height:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}#pl-rack:empty{display:none}#pl-rack svg{max-width:100%;height:auto}
 #pl-figs{grid-area:figs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:8px}
 #pl-figs div{padding:5px 0 7px 12px;border-left:3px solid rgba(246,236,218,.26);background:linear-gradient(90deg,rgba(16,22,32,.8),rgba(16,22,32,.2))}
 #pl-figs b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,9vh,38px);line-height:1.05;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1724,7 +1726,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 .quiet{flex-wrap:wrap;justify-content:flex-end}
 .wayin #flown{pointer-events:auto;cursor:pointer}
 @media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
-@media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
+@media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "rack" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
 
 /* (over the table a finger on the flight turns it) */
 body.holo #db-path{touch-action:none;cursor:grab}
@@ -1864,6 +1866,7 @@ body.replay #after{display:none!important}
 
 @media (max-height:420px) and (orientation:landscape){#help .sheet{position:relative}#help .top{padding-right:102px;flex-wrap:nowrap}#help .top h2{white-space:nowrap}#help-back{position:absolute;right:16px;top:10px;width:90px}}
 @media (max-width:760px) and (orientation:landscape){#help .top .seg button{padding:0 9px}#help .top .learn{padding:0 10px}}
+@media (orientation:portrait) and (max-width:520px){#help .sheet{position:relative;padding:14px 16px;gap:10px}#help .top .seg button{padding:0 9px}#help-back{position:absolute;right:16px;top:66px;width:84px;height:44px!important}#help dl.padmap{font-size:11.5px;gap:6px 14px}.phone svg{width:min(214px,58vw)!important}}
 /* a phone on its side in a browser with its bars showing (some 340 px high): the same pages, closer set */
 @media (max-height:362px) and (orientation:landscape){
   .wayin #menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}.wayin #menu .sheet h2{font-size:25px;line-height:24px}.wayin #menu #menu-where{display:none}.wayin #menu #set-tabs{top:29px}.wayin #menu .sheet .btns{top:77px;gap:3px}.wayin #menu .sheet{gap:2px}
@@ -1894,6 +1897,7 @@ body.replay #after{display:none!important}
   <div class="pic" id="pl-pic" aria-hidden="true"></div>
   <div class="head"><span id="pl-badge"></span><div><p class="sub">Ember One</p><h2 id="pl-grade"></h2><i id="pl-rail"><u id="pl-bar"></u></i><p class="say" id="pl-next"></p></div></div>
   <div id="pl-figs"></div>
+  <div id="pl-rack"></div>
   <div class="side"><div id="pl-jet"><svg viewBox="0 0 50 38" aria-hidden="true"><path d=""/></svg><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
   <div class="feet"><button class="big" id="pl-back" data-back>Main menu</button><i></i><button class="big main" id="pl-more" data-first>Medals and logbook</button></div>
 </section>

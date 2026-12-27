@@ -3,7 +3,8 @@
 import { skyPic } from './menu-pics.js';
 import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
-import { insignia } from './progress-career.js';
+import { gradeArt, rackArt } from './medal-art.js';
+import { GROUPS, MEDALS } from './medals.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { facts, flightLine } from './hangar-record.js';
 
@@ -31,7 +32,7 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
   function open() {
     const p = game.progress; if (!p?.record || game.started) return;
     const at = p.standing, m = game.missions, log = p.record.log ?? [], last = log.find(f => f.id && m?.about?.(f.id));
-    $('pl-badge').innerHTML = insignia(at.grade, 66); $('pl-grade').textContent = at.name;
+    $('pl-badge').innerHTML = gradeArt(at.grade, 66, 'pl-gold'); $('pl-rack').innerHTML = rackArt(GROUPS.flatMap(([g]) => MEDALS.filter(x => x.group === g && p.record.medals[x.id]))); $('pl-grade').textContent = at.name;
     $('pl-next').textContent = at.next && at.togo < 1 ? `${at.next.name} from the next flight on: ${num(at.next.pay)} credits with it` : at.next ? `${num(at.togo)} more points to ${at.next.name.toLowerCase()}, which pays ${num(at.next.pay)} credits` : 'The top of the ladder';
     $('pl-bar').style.transform = `scaleX(${at.part})`; picture($('pl-pic'), last ? pictureOf(m.about(last.id)) : skyPic('dawn'));
     const box = $('pl-figs'), list = figures(p, m);
