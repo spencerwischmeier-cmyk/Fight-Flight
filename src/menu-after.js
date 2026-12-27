@@ -5,6 +5,7 @@ import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, forSale } from './airframes.js';
 import { MEDALS, nearTo } from './medals.js';
 import { canWin } from './hangar-record.js';
+import { skyPic } from './menu-pics.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US'), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clock = s => { s = Math.max(0, Math.floor(s)); return s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
@@ -36,7 +37,7 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
     if (!s || game.started) return false;
     const p = game.progress, T = pages.path?.track, was = kept(), now = { kills: s.kills, run, waves, time: s.time, far: (T?.far ?? 0) / 1852, high: (T?.high ?? 0) * 3.281, fast: (T?.fast ?? 0) * 1.944 }, a = airframeById(s.jet), trial = s.trial ? a : null, home = game.landing?.result, list = tally(now, was, foes || s.kills > 0);
     $('af-sub').textContent = [trial ? 'Test flight' : 'Free flight', skyName(flown), a?.name].filter(Boolean).join(' \u00b7 ');
-    $('af-title').textContent = home?.landed ? (home.at === 'carrier' ? 'Back aboard' : 'Back on the ground') : trial ? 'Test flight over' : 'Flight over'; picture($('af-pic'), `art/pic-sky-${flown || 'dusk'}.webp`);
+    $('af-title').textContent = home?.landed ? (home.at === 'carrier' ? 'Back aboard' : 'Back on the ground') : trial ? 'Test flight over' : 'Flight over'; picture($('af-pic'), skyPic(flown));
     const box = $('af-figs'); if (!cells.length) for (let i = 0; i < 4; i++) { const d = el('div'), b = el('b'), c = { d, n: b, name: el('i'), best: el('em') }; d.append(b, c.name, c.best); box.append(d); cells.push(c); }
     list.forEach(([, name, n, say, words, best], i) => { const c = cells[i]; c.name.textContent = name; c.best.textContent = words; c.d.toggleAttribute('data-best', best); runUp(c.n, n, { say, wait: 120 + i * 90, ms: 620 }); });
     // what it brought: as the debrief says it (the credits are the flight's own: the pay of a new grade has its card)
@@ -60,7 +61,7 @@ export function installAfter({ pages, start, runUp, picture = () => {}, sky = ()
   $('af-menu').addEventListener('click', () => { click(); shut(); game.sound?.setScene?.('title'); start.hidden = false; (start.querySelector('#go-first:not([hidden])') ?? $('fly'))?.focus?.({ preventScroll: true }); });
   $('af-hangar').addEventListener('click', () => { click(); shut(); const id = $('af-hangar').dataset.jet; game.hangar?.open?.(id ? { tab: 'jets', jet: id } : {}); });
   $('af-replay').addEventListener('click', () => { click(); game.replay?.play?.(); });
-  $('af-again').addEventListener('click', () => pages.launch({ name: 'Free flight', say: [skyName(sky()), airframeById(game.progress?.selected?.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: `art/pic-sky-${sky() || 'dusk'}.webp` }, () => { shut(); game.begin?.(); }));
+  $('af-again').addEventListener('click', () => pages.launch({ name: 'Free flight', say: [skyName(sky()), airframeById(game.progress?.selected?.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: skyPic(sky()) }, () => { shut(); game.begin?.(); }));
   // (free flight's own page says what there is to beat)
   const toBeat = () => { const b = kept(); return b.kills ? `Best so far: ${num(b.kills)} shot down${b.run > 1 ? `, ${num(b.run)} in a row` : ''}${b.waves ? `, ${num(b.waves)} ${b.waves === 1 ? 'wave' : 'waves'} cleared` : ''}.` : ''; };
   return { open, shut, toBeat, get up() { return !page.hidden; } };

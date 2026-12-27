@@ -127,6 +127,7 @@ export function install() {
   let noticeTimer = 0;
   const notice = () => {
     noticeTimer = 0;
+    if (!game.started && game.menus?.honours && (!hangarUp() || game.menus.honours.up)) { earned.length = 0; return; }      // (after a flight the debrief names them, and they have a page of their own on the way back: src/menu-honours.js)
     const m = earned.shift();
     if (!m) return;
     const text = m.text ?? `Medal earned: ${m.name}${m.jet ? `. The ${m.jet} is yours` : ''}` + (m.pay ? ` · +${num(m.pay)} credits` : '');

@@ -15,49 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <!-- joined: the few files a player's page starts, written by `node tools/preload.mjs join`: run it, do not edit -->
-<script>window.__joined = {"from":"98866c9f2154525e","main":"main-3WSOUJX4.js","files":[["main-3WSOUJX4.js",17,1],
-["chunk-DIZ2LMD3.js",183,1],
-["chunk-MY7QZZ4B.js",186,1],
-["chunk-C4WPHRQD.js",1,1],
-["flight-ALCBIUEY.js",1,2],
-["chunk-ZNVQIDCX.js",790,2],
-["chunk-23QLJW7H.js",113,2],
-["menus-LJK4YFW2.js",1,2],
-["chunk-BES25TY3.js",139,2],
-["hangar-room-LFSA37CW.js",27,0],
-["hangar-room-light-B425UAM2.js",125,0],
-["menu-pilot-L235C6KC.js",2,0],
-["menu-path-7ZGR7XF2.js",3,0],
-["menu-after-YT6FIOIG.js",3,0],
-["vt70-IXY5W7FT.js",4,0],
-["chunk-42ZUCBSL.js",3,0],
-["chunk-WMJIW6D7.js",1,0],
-["vg31-K5Z5ZHX5.js",5,0],
-["chunk-MN3PYRGX.js",3,0],
-["chunk-OUPL24M2.js",2,0],
-["fs17-QTOTYOGI.js",4,0],
-["bw52-U4FVN3WL.js",4,0],
-["aj8-EVWJP74I.js",3,0],
-["cj3-F77SVYKE.js",4,0],
-["tb12-Q7Z2INIV.js",4,0],
-["dl9-L7J5XOQW.js",4,0],
-["st44-OCFJW5IQ.js",4,0],
-["lb09-TDUDAIM5.js",7,0],
-["nf12-EQZBIE6B.js",8,0],
-["cd33-RWVJ4ZDG.js",9,0],
-["gw34-ENV2LS75.js",8,0],
-["bx27-DAOEWAPP.js",8,0],
-["pa60-SCID4CP5.js",8,0],
-["sj50-FQAMHJLE.js",7,0],
-["sv21-32B647TQ.js",9,0],
-["qm88-NFQ3C7UO.js",10,0],
-["hd90-YVVYOL55.js",10,0],
-["stores-7SKF73IV.js",2,0],
-["base-yard-jets-QKS55ZAM.js",124,0],
-["great-foes-MXPDJ36G.js",30,0],
-["chunk-QHV6A4OL.js",9,0],
-["mission-show-3US7MFVQ.js",3,0],
-["briefing-table-MZZ4TPT7.js",42,0]],"at":{"hangar-room.js":"hangar-room-LFSA37CW.js","hangar-room-light.js":"hangar-room-light-B425UAM2.js","menu-pilot.js":"menu-pilot-L235C6KC.js","menu-path.js":"menu-path-7ZGR7XF2.js","menu-after.js":"menu-after-YT6FIOIG.js","aircraft/vt70.js":"vt70-IXY5W7FT.js","aircraft/vg31.js":"vg31-K5Z5ZHX5.js","aircraft/fs17.js":"fs17-QTOTYOGI.js","aircraft/bw52.js":"bw52-U4FVN3WL.js","aircraft/aj8.js":"aj8-EVWJP74I.js","aircraft/cj3.js":"cj3-F77SVYKE.js","aircraft/tb12.js":"tb12-Q7Z2INIV.js","aircraft/dl9.js":"dl9-L7J5XOQW.js","aircraft/st44.js":"st44-OCFJW5IQ.js","aircraft/lb09.js":"lb09-TDUDAIM5.js","aircraft/nf12.js":"nf12-EQZBIE6B.js","aircraft/cd33.js":"cd33-RWVJ4ZDG.js","aircraft/gw34.js":"gw34-ENV2LS75.js","aircraft/bx27.js":"bx27-DAOEWAPP.js","aircraft/pa60.js":"pa60-SCID4CP5.js","aircraft/sj50.js":"sj50-FQAMHJLE.js","aircraft/sv21.js":"sv21-32B647TQ.js","aircraft/qm88.js":"qm88-NFQ3C7UO.js","aircraft/hd90.js":"hd90-YVVYOL55.js","aircraft/stores.js":"stores-7SKF73IV.js","base-yard-jets.js":"base-yard-jets-QKS55ZAM.js","great-foes.js":"great-foes-MXPDJ36G.js","mission-show.js":"mission-show-3US7MFVQ.js","briefing-table.js":"briefing-table-MZZ4TPT7.js"}};</script>
+<script>window.__joined = null;</script>
 <!-- end of joined -->
 <script>
 /* Which scripts this page starts: the joined files of game/ (above: each [name, KB, 1 the game waits for it before it begins, 2 it comes at once too, 0 when it is wanted]), fetched all at once. Or the
@@ -1353,6 +1311,9 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 .pic{position:absolute;inset:0;overflow:hidden;background:#0a0f16}
 .pic i{position:absolute;inset:0;background:center/cover no-repeat;animation:pic-in .5s ease-out both}
 @keyframes pic-in{0%{opacity:0}100%{opacity:1}}
+/* (each photograph draws slowly nearer for half a minute, then stands; on the chip alone, and not where less movement is asked for) */
+@media (prefers-reduced-motion:no-preference){.wayin .pic i{transform-origin:64% 58%;animation:pic-in .5s ease-out both,pic-near 34s cubic-bezier(.3,.3,.5,1) both}}
+@keyframes pic-near{0%{transform:none}100%{transform:scale(1.07)}}
 .way .big{height:46px;padding:0 22px;border:1px solid var(--line);border-radius:4px;background:rgba(12,17,25,.66);font-size:12px;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
 .way .big.main{border-color:var(--amber);background:rgba(255,180,94,.3)}
 .way .big:active{background:rgba(255,180,94,.46)}
@@ -1760,6 +1721,56 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 /* (over the table a finger on the flight turns it) */
 body.holo #db-path{touch-action:none;cursor:grab}
 
+/* what was won, on a page of its own on the way back to the main menu (src/menu-honours.js): an aircraft in the hall, a grade or medals drawn large, and the rest of it a line each */
+#honours{display:grid;grid-template:"head art" auto "rows art" minmax(0,1fr) "feet feet" auto / minmax(0,47fr) minmax(0,53fr);gap:10px 28px}
+#honours>*{position:relative}
+#honours>.pic{position:absolute}
+#hn-pic::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 73% 44%,rgba(7,10,16,.3),rgba(7,10,16,.8)),linear-gradient(90deg,rgba(7,10,16,.86),rgba(7,10,16,.3) 70%)}
+#honours .head{grid-area:head;display:grid;gap:4px;min-width:0}
+#honours h2{font-size:clamp(28px,min(11vh,6vw),54px);letter-spacing:.04em;line-height:.98;text-wrap:balance}
+#honours .say:empty{display:none}
+#hn-rail{margin-top:5px;font-size:12px;line-height:1.35;color:rgba(246,236,218,.9)}
+#hn-rail[hidden]{display:none}
+#hn-rail u{display:block;height:4px;margin-bottom:5px;background:rgba(246,236,218,.2)}
+#hn-rail s{display:block;height:100%;background:var(--amber);transform-origin:0 50%}
+#hn-art{grid-area:art;align-self:center;display:flex;justify-content:center;align-items:flex-start;gap:14px;color:var(--amber);filter:drop-shadow(0 12px 16px rgba(0,0,0,.55))}
+#hn-art::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(88vh,46vw);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,180,94,.2),rgba(255,180,94,.07) 45%,rgba(255,180,94,0))}
+#hn-art:empty{display:none}
+#hn-art span{display:block;transform-origin:50% 0}
+#hn-art span:nth-child(2):not(:last-child){margin-top:16px}
+#hn-art svg{display:block;max-width:100%}
+#hn-art text,.hn text{font-family:var(--display);font-weight:500}
+#hn-rows{grid-area:rows;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
+.hn{flex:none;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:0 10px;min-height:46px;box-sizing:border-box;padding:3px 12px 3px 7px;border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(16,22,32,.88),rgba(16,22,32,.46))}
+.hn[hidden],#hn-rows p[hidden]{display:none}
+.hn i{display:grid;place-items:center;color:var(--amber)}
+.hn b{display:block;font-size:13.5px;font-weight:600;line-height:1.2}
+.hn em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-style:normal;font-size:11.5px;line-height:1.22;color:rgba(246,236,218,.86)}
+.hn u{text-decoration:none;font-family:var(--display);font-size:21px;color:var(--amber);font-variant-numeric:tabular-nums}
+#hn-rows p{font-size:12px;color:rgba(246,236,218,.8);padding:2px 0 0 3px}
+#hn-jets{grid-area:art;align-self:end;justify-self:end;max-width:100%}
+#hn-jets[hidden]{display:none}
+#honours .feet{grid-area:feet}
+#hn-hangar[hidden],#hn-fly[hidden]{display:none}
+#honours:not([data-hero="jet"]) .feet i{display:none}#honours:not([data-hero="jet"]) #hn-menu{margin-left:auto;min-width:170px}
+#honours[data-hero="jet"]{pointer-events:none;grid-template-columns:minmax(210px,300px) minmax(0,1fr)}
+#honours[data-hero="jet"] :is(button,.strip){pointer-events:auto}
+#honours.struck #hn-art>*{animation:hn-strike .5s calc(.16s + var(--i,0)*.17s) cubic-bezier(.3,1.25,.5,1) backwards}
+#honours.struck #hn-art::before{animation:hn-glow 1.5s .3s ease-out backwards}
+#honours.struck .hn{animation:row-in .22s calc(.4s + var(--i,0)*.09s) ease-out backwards}
+#honours.struck #hn-rail s{animation:hn-rail .9s .5s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes hn-strike{0%{opacity:0;transform:translateY(-26px) scale(1.35) rotate(-5deg)}100%{opacity:1;transform:none}}
+@keyframes hn-glow{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}35%{opacity:1}}
+@keyframes hn-rail{0%{transform:scaleX(0)}}
+body:has(#honours:not([hidden])) #toast{visibility:hidden}
+body:has(#honours:not([hidden])) #radio{z-index:5;left:auto;right:calc(var(--gr) + 2px);transform:none;top:auto;bottom:calc(var(--gb) + 56px);width:auto;max-width:min(50vw,400px);text-align:right;text-wrap:balance}
+body.replay #honours{display:none!important}
+@media (max-width:760px) and (orientation:landscape){#honours{gap:8px 18px}#hn-art{gap:8px}#hn-art svg{width:min(100%,22vw);height:auto}#honours[data-hero="medal"] #hn-art span:only-child svg{width:18vw}#honours .feet .big{padding:0 14px;letter-spacing:.08em}}
+@media (max-height:362px) and (orientation:landscape){#honours{gap:6px 18px}.hn{min-height:40px}#hn-art svg{max-height:52vh}}
+@media (orientation:portrait){#honours{grid-template:"head" auto "art" minmax(0,1fr) "rows" auto "feet" auto / minmax(0,1fr)!important;gap:14px}#honours h2{font-size:12.5vw}#hn-art svg{width:min(100%,30vw);height:auto}#honours[data-hero="grade"] #hn-art svg{width:52vw}#honours[data-hero="medal"] #hn-art span:only-child svg{width:40vw}#hn-rows{max-height:34vh}#hn-jets{justify-self:stretch;margin-bottom:0}
+  body:has(#honours:not([hidden])) #radio{left:var(--gl);right:var(--gr);max-width:none;text-align:center;top:calc(var(--gt) + 190px);bottom:auto}#honours .feet .big{flex:1 1 30%}#honours .feet .main{order:-1;flex-basis:100%}#hn-menu{margin:0!important}#hn-pic::after{background:linear-gradient(rgba(7,10,16,.7),rgba(7,10,16,.34) 40%,rgba(7,10,16,.86) 72%)}}
+@media (prefers-reduced-motion:reduce){#honours *,#honours ::before{animation:none!important}}
+
 /* the end of a free flight (src/menu-after.js): what it came to in four figures beside his best, and what it brought; where he flew; what is within reach now */
 #after{display:grid;grid-template:"head side" auto "col side" minmax(0,1fr) "feet feet" auto / minmax(0,47fr) minmax(0,53fr);gap:9px 32px}
 #after>*{position:relative}
@@ -1884,6 +1895,14 @@ body.replay #after{display:none!important}
   <div class="col"><div id="af-figs"></div><div id="af-won" hidden></div></div>
   <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
   <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
+</section>
+<section id="honours" class="way" aria-label="What you won" hidden>
+  <div class="pic" id="hn-pic" aria-hidden="true"></div>
+  <div class="head"><p class="sub" id="hn-sub"></p><h2 id="hn-name"></h2><p class="say" id="hn-say"></p><div id="hn-rail" hidden><u><s></s></u><span></span></div></div>
+  <div id="hn-art" aria-hidden="true"></div>
+  <div id="hn-rows"></div>
+  <div class="strip" id="hn-jets" data-strip hidden></div>
+  <div class="feet"><button class="big" id="hn-menu" data-back>Main menu</button><i></i><button class="big" id="hn-hangar" hidden>Hangar</button><button class="big main" id="hn-fly" hidden>Fly it</button></div>
 </section>
 <div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
 <section id="front" aria-label="Fight Flight" hidden>

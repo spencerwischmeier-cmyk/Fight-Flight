@@ -4,6 +4,7 @@
 import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
+import { skyPic } from './menu-pics.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -55,7 +56,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
   if (live && typeof MutationObserver === 'function') {
     const seen = new MutationObserver(list => { if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return; dip?.cancel(); dip = dark.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); });
-    for (const id of ['start', 'free', 'pick', 'pilot', 'after', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
+    for (const id of ['start', 'free', 'pick', 'pilot', 'after', 'honours', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   }
 
   // ---- the ring glides: a second outline runs from where it was to where it is (transform and opacity alone)
@@ -123,7 +124,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (!sheet || !last) return;
     const m = game.missions?.about?.(last.daily ? 'daily' : last.id), quiet = still(), lost = !last.won;
     sheet.dataset.won = lost ? '0' : '1'; sheet.dataset.rank = lost ? '' : last.rank ?? '';
-    picture($('db-pic'), m ? pictureOf(m) : 'art/pic-sky-dusk.webp');
+    picture($('db-pic'), m ? pictureOf(m) : skyPic('dusk'));
     ladder(m);          // (before the cards: they have the room that is left)
     const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
     if (won) {
