@@ -20,7 +20,7 @@ export class Shave {
   // a missile has lost him this moment. (m.eta: how long it still had to go)
   lost(m, how) {
     if (this.m || !(m.eta < SHAVE.eta) || this.C.player.dead) return false;
-    this.m = m; this.how = how; this.age = m.age; this.side = SHAVE.side + Math.random() * 13; return true;
+    this.m = m; this.how = how; this.age = m.age; this.way = 0; this.side = SHAVE.side + Math.random() * 13; return true;
   }
   // how fast time goes (1: as ever), by his own clock
   get slow() {
@@ -37,12 +37,13 @@ export class Shave {
     const vv = Math.max(_v.lengthSq(), 1), due = -_r.dot(_v) / vv;          // s until it is as near as it will be, and how near that is
     // (it goes for the flare, or runs wide, and either way past one side of him, a little above: where he sees it)
     _v.multiplyScalar(due).add(_r); const by = _v.length();
-    if (due > 0.004 && by < this.side) {
-      const f = C.flight; if (by > 3) _v.multiplyScalar(1 / by); else _v.copy(f.right).multiplyScalar(_r.dot(f.right) < 0 ? -0.85 : 0.85).addScaledVector(f.up, 0.5).normalize();
-      m.dir.addScaledVector(_v, Math.min(0.09, (this.side + 2 - by) / Math.max(m.speed * due, 20))).normalize();
+    if (due > 0.004) {
+      const f = C.flight; this.way ||= _r.dot(f.right) < 0 ? -0.85 : 0.85;
+      _v.multiplyScalar(-1).addScaledVector(f.right, this.way * this.side).addScaledVector(f.up, 0.5 * this.side); const off = _v.length();
+      if (off > 1) m.dir.addScaledVector(_v, Math.min(due < 0.15 ? 0.1 : 0.045, 0.5 * off / Math.max(m.speed * due, 20)) / off).normalize();
     }
     if (due > SHAVE.lead) return;
-    this._say(Math.max(by, due > 0 ? Math.min(this.side, by + 5) : 0));
+    this._say(by);
   }
   _say(d) {
     const C = this.C, m = this.m, P = C.player; this.m = null; this.gap = Math.round(d);
