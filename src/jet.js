@@ -28,6 +28,7 @@ import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { withMoves, places, placeJoints } from './jet-join.js';
+import { withTub, fitTub, tubPlace } from './aircraft/tub-look.js';
 import { Flex, FLEX_PARS, flexPlace, withFlex } from './jet-flex.js';
 import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
@@ -917,7 +918,7 @@ function withSlits(m) {
   return m;
 }
 
-function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined) {
+function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0, 0.86, -4.8) }, hurt = { value: 0 }, day = { value: new THREE.Vector2(1, 1) }, grain = { value: null }, soak = { value: 0 }, worn = undefined, rings = ringUniforms(), glow = undefined, tub = tubPlace()) {
   // (`own`: takes its envMapIntensity as its own share of the surroundings' light, see withVeil)
   const own = m => { m.userData.shine = true; m.userData.day = day; return veil(m); };
   // (the pipes' picture is painted in the metal's true colours since round 16: nothing to lift)
@@ -931,6 +932,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   // skin (alpha under 0.5 goes); from outside it stays, as the dark floor under the glass. See render().
   skin.alphaTest = 0.15;
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
+  withTub(skin, tub);                                        // (what is seen of the cockpit through the glass: src/aircraft/tub-look.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   const dark = withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })));
   return {
@@ -1068,7 +1070,7 @@ export class Jet {
     // (enemies and friends stand in the same light: withFar in effects.js. Their paint is mixed about half as light again
     // as the player's, so each sky takes a little more off it: `others` in src/grade.js)
     this.far.uDay = this.farDay = { value: new THREE.Vector2(1, 1) };
-    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow());
+    this.mats = makeMaterials(veil, paint, this.petals, this.head, this.hurt, this.day, { value: world?.noise ?? null }, this.soak, this.flown, this.rings = ringUniforms(), this.lampGlow = new SkinGlow(), this.tub = tubPlace());
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
@@ -1385,7 +1387,7 @@ export class Jet {
     this.model = model; this.flex.fit(model);
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
-    this.head.value.copy(model.anchors.head ?? model.anchors.eye);
+    this.head.value.copy(model.anchors.head ?? model.anchors.eye); fitTub(this.tub, model);
     this.hurt.fit(hurtSpots(model));
     const at = model.anchors.flames ?? [];
     while (this.flames.length < at.length) { const f = makePlume({ probe: this.shared.uProbe }); this.group.add(f); this.flames.push(f); }
@@ -1873,6 +1875,7 @@ export class Jet {
       this.sun.position.copy(focus).addScaledVector(sunDir, 40);
     }
     this.sun.target.position.copy(focus);
+    { const q = this._qt ??= new THREE.Quaternion(); q.copy(this.group.quaternion).invert(); this.tub.eye.value.copy(camera.position).sub(pos).applyQuaternion(q); this.tub.sun.value.copy(this.sun.position).sub(focus).normalize().applyQuaternion(q); }      // (whoever looks into the cockpit from outside)
     if (this.flown.frost > 0.01) this.flown.nose.value.set(0, 0, -1).applyQuaternion(this.group.quaternion).transformDirection(camera.matrixWorldInverse);
     const G = this.glass.clear.userData.look; G.uSunLit.value.set(e[0], e[1], e[2]); G.uWet.value.set(studio ? 0 : this.soak.value, (this.time ?? 0) % 3600); G.uSunAt.value.copy(sunDir); if (camera.matrixWorldInverse) { camera.updateMatrixWorld(); G.uSunAt.value.transformDirection(camera.matrixWorldInverse); }
     for (const t of this.trails) {
@@ -1940,7 +1943,7 @@ export class Jet {
     this.lamps.material.uniforms.uLand.value = studio ? 0.5 : 2.0;
     this.mats.lights.emissiveIntensity = 1.3 * dark;
     this.lampGlow.show(camera, this.group, this.lamps.geometry.attributes.position, inside ? 0 : dark, this.time);      // (the lamps' light on the skin beside them: skin-glow.js)
-    this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark;      // the instruments' glow on the pilot, seen through the glass after dark
+    this.mats.pilot.emissiveIntensity = this.mats.seat.emissiveIntensity = dark; this.tub.more.value.y = 0.12 + 0.5 * dark;      // the instruments' glow on the pilot, seen through the glass after dark
     game.post?.sunAt?.(camera, this.atmo.sunDir, world.sunAtCamera, studio ? 0 : world.bgPass?.u.uSunDisc.value ?? 0);
     // the air behind the pipes shakes: no pass of its own, the last pass of the picture (shaders.js) reads that one spot
     // of it a little to the side. Where it is on the screen: a plume's length behind the pipes.
