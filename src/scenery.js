@@ -905,7 +905,7 @@ ${SURF}  // haze: thick near the sea, thin up high
 #ifdef BASE
   air = airBefore(air, dist, vShade.x);
 #endif
-  col = mix(air, col, airLeft(vHazeK * dist, dist)
+  col = mix(air, col, airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y))
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif

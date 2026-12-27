@@ -76,6 +76,8 @@ export class SeaLight {
     // (the moon's road is silver, not cream: the eye sees hardly any colour by so little light, and what it does see leans to blue. And it is a road of sparks on black water)
     { const G = u.uGlintE.value.copy(E).multiplyScalar(k0 * (1 + 0.1 * moon)), y = 0.2126 * G.x + 0.7152 * G.y + 0.0722 * G.z; if (day > 0 && !moon) { const w = 0.8 * day; G.set(G.x + (0.99 * y - G.x) * w, G.y + (y - G.y) * w, G.z + (1.03 * y - G.z) * w); }          // (by day the sun is white, and so are its sparks: in its own light, as the air leaves it, they were beige)
       if (moon) G.set(G.x + (0.90 * y - G.x) * 0.7 * moon, G.y + (y - G.y) * 0.7 * moon, G.z + (1.16 * y - G.z) * 0.7 * moon); }
+    // (a strong low sun, dawn's, the rainbow's: its road was past the brightest there is from edge to edge, a white slab lying on the sea. Drawn together it is gold with dark waves in it, white only here and there)
+    u.uSeaL.value.x += dusk * Math.min(0.8, Math.max(0, 0.3 * (u.uGlintE.value.y - 1.6)));
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)

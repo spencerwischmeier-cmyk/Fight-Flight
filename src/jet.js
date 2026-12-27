@@ -630,7 +630,7 @@ export class Trail {
           float u = vMisc.x * 2.0 - 1.0, v = 0.5 - u * 0.47, px = fwidth(u), fine = 1.0 - smoothstep(0.008, 0.022, px), much = clamp(log2(max(vMuch * length(vEye), 0.125)), -3.0, 5.0); vec2 dx = vec2(dFdx(vMisc.z), dFdx(v) * 0.125), dy = vec2(dFdy(vMisc.z), dFdy(v) * 0.125);
           vec4 t = rope(vMisc.z, ${rope.toFixed(3)} + v * 0.125, dx, dy, much); if (fine > 0.0) boilOn(t, vMisc.z, v, dx, dy, much, fine);
           t = mix(t, vec4(0.502, 0.502 + u * 0.26, 0.46, 0.8 * (1.0 - u * u)), smoothstep(0.35, 1.1, px));
-          float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a);
+          float lit = 0.12 + 0.72 * max(t.b + (t.g - 0.502) * 2.0 * vMisc.w, 0.0), a = min(1.0, vMisc.y * 1.35) * smoothstep(0.02, 0.62, t.a) * (1.0 - smoothstep(0.30, 0.98, abs(u)));          // (SKY, round 25: thin at its sides, as smoke is: cut off sharp there it was a string of dumplings)
           gl_FragColor = vec4(uColor * lit, a);
         }` : `uniform vec3 uColor; varying vec3 vMisc;
         // (a wingtip's thread: a bright core that wavers in a thin veil, stronger here and weaker there. It was a white wedge cut with a ruler)

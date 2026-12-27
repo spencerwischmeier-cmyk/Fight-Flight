@@ -3,7 +3,7 @@
 // Also: no sky's clouds may cost the fight its room or its hiding places. usage: node tools/skycloudtest.node.mjs
 import * as THREE from 'three';
 import { Atmosphere } from '../src/atmosphere.js';
-import { World } from '../src/world.js';
+import { World, heave } from '../src/world.js';
 import { drawWisps, WISPS } from '../src/sky-wisps.js';
 import { SKIES, duskFrom } from '../src/sky.js';
 import { makeSkyClouds } from '../src/sky-clouds.js';
@@ -30,9 +30,9 @@ const solid = new Function('n', 'w', 'h', 'hr', 'lod', 'L', 'billow', `
 const eaten = CLOUD_FIELD.match(/float eaten\(float hr\) { return mix\(([\d.]+), ([\d.]+), uDrift\.z\); }/), firm = CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift\.z \* \(1\.0 - [\d.]+ \* soft1\)\)\)/) && /float soft1 = 0\.0;/.test(CLOUD_FIELD) && CLOUD_FIELD.match(/saturate\(d \* \(1\.0 \+ ([\d.]+) \* uDrift/);      // (soft1: only the clouds' own picture softens an edge close to the eye; the fight asks about the cloud as it is)
 const lean = CLOUD_FIELD.match(/const vec2 LEAN = vec2\(([\d.]+), ([\d.]+)\)/)?.slice(1).map(Number);      // (how far a cloud leans down the wind for every metre up)
 // (and how it swells out and draws in on the way up: leant(), its own numbers, and the place that a square of the map has come to stand at so many metres up)
-const sway = CLOUD_FIELD.match(/min\(up \* ([\d.]+), ([\d.]+)\) \* \(sin\(q\.yx \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\)\) \+ ([\d.]+) \* sin\(q \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\) \+ ([\d.]+)\)\)/)?.slice(1).map(Number);
-const stands = (mx, mz, up) => { const [a, most, k1, u1, v1, s2, k2, u2, v2, p] = sway, A = Math.min(up * a, most); let x = mx, z = mz; for (let i = 0; i < 80; i++) { const nx = mx - A * (Math.sin(z * k1 + up * u1) + s2 * Math.sin(x * k2 + up * u2 + p)), nz = mz - A * (Math.sin(x * k1 + up * v1) + s2 * Math.sin(z * k2 + up * v2 + p)); x = nx; z = nz; } return [x + lean[0] * up, z + lean[1] * up]; };
-check('the shader still says these things in the words this check reads', !!eaten && !!firm && !!lean && !!sway);
+const sway = [/sway = sin\(q\.yx \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\)\);/, /sway \+= ([\d.]+) \* sin\(q \* ([\d.]+) \+ up \* vec2\(([-\d.]+), ([-\d.]+)\) \+ ([\d.]+)\);/, /min\(up \* ([\d.]+), ([\d.]+)\) \* sway;/].flatMap(q => CLOUD_FIELD.match(q)?.slice(1).map(Number) ?? [NaN]);
+const stands = (mx, mz, up) => { const [k1, u1, v1, s2, k2, u2, v2, p, a, most] = sway, A = Math.min(up * a, most); let x = mx, z = mz; for (let i = 0; i < 80; i++) { const nx = mx - A * (Math.sin(z * k1 + up * u1) + s2 * Math.sin(x * k2 + up * u2 + p)), nz = mz - A * (Math.sin(x * k1 + up * v1) + s2 * Math.sin(z * k2 + up * v2 + p)); x = nx; z = nz; } return [x + lean[0] * up, z + lean[1] * up]; };
+check('the shader still says these things in the words this check reads', !!eaten && !!firm && !!lean && sway.length === 10);
 
 check('the sky the game starts under has its own kind of cloud before anybody has asked for a sky', world.cloudBillow === duskFrom(atmo).cloud.billow && world.cloudBillow > 0);
 const skies = { dusk: duskFrom(atmo), ...SKIES }, noise = { data: world.noise.image.data, N: world.noise.image.width };
@@ -46,7 +46,7 @@ for (const [name, p] of Object.entries(skies)) {
     const ix = Math.floor(rnd() * 512), iz = Math.floor(rnd() * 512), i = (iz * 512 + ix) * 4, w = [d8[i] / 255, d8[i + 1] / 255];
     if (w[0] < 0.05) continue;
     asked++;
-    const h = rnd() * Math.max(w[1], 0.04), [x, z] = stands((ix + 0.5) * 128, (iz + 0.5) * 128, h * 5000), y = low + h * 5000, hr = h / Math.max(w[1], 0.04);      // (the middle of a square of the map: nothing to blend)
+    const h = rnd() * Math.max(w[1], 0.04), [x, z] = stands((ix + 0.5) * 128, (iz + 0.5) * 128, h * 5000), y = low + (L[3] > 0 || L[0] < -1000 ? 0 : heave(x, z)) + h * 5000, hr = h / Math.max(w[1], 0.04);      // (the middle of a square of the map: nothing to blend)
     if (y >= 6400) continue;
     const S = 12 / 65536, n = [...world._shape(x * S, y * S, z * S)], [a, k] = solid(n, w, h, hr, 0, L, b);
     const e = 0.42 * (+eaten[1] + (eaten[2] - eaten[1]) * b), d = (Math.min(1, a / k) - e) / (1 - e);
