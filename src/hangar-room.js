@@ -168,8 +168,8 @@ void main() {
     float shine = (1.0 - turf) * (1.0 - 0.5 * seam) * clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0) * smoothstep(0.55, 0.20, g + 0.05); c = mix(c, airOf(-v.y + 0.03 * g, az, aft), aft * shine * 0.85);
     c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
-  float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 6.0 * vec3(smoothstep(0.007, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
-  float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.10 * under_ * exp(-14.0 * y_)));
+  float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
+  float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_)));
   gl_FragColor = vec4(hazed(c, e), 1.0);
 }`;
 // ---- dust in the light of the door
@@ -324,7 +324,7 @@ export class HangarRoom {
     const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
-    const own = low === 1 ? 0.55 : 0.28, gold = i => (1 - own + own * hue(g, side, i, 0.9)) * [1.14, 0.97, 0.72][i], flood = [1.0, 0.68, 0.38], lift = 0.75 + 0.25 * k / 3;
+    const own = low === 1 ? 0.55 : 0.28, gold = i => (1 - own + own * hue(g, side, i, 0.9)) * [1.14, 0.97, 0.72][i], flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
     set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.05 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
     set(U.uSunLow, i => (1 - night) * gold(i) * 1.55 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 0.9) * [0.95, 0.95, 1.05][i] * 0.62 * lift + night * [0.012, 0.022, 0.045][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
