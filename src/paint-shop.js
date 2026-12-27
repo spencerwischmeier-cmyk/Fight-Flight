@@ -106,7 +106,7 @@ const CSS = `
 /* (a phone on its side has room for all the colours or for the words under them, not both) */
 @media (max-height:420px){.ps-picks[data-part="main"]+.hg-about,.ps-picks[data-part="second"]+.hg-about,.ps-picks[data-part="trim"]+.hg-about{display:none}}
 #hangar .hg-swatches{grid-template-columns:repeat(6,1fr);gap:6px 4px}
-.hg-swatches button[data-own]{font-size:10px;font-weight:700;letter-spacing:.04em;text-shadow:0 0 3px #0a0f16,0 0 5px #0a0f16,0 1px 2px #0a0f16}
+.hg-swatches button[data-own]{font-size:11px;font-weight:700;letter-spacing:.04em;text-shadow:0 0 3px #0a0f16,0 0 5px #0a0f16,0 1px 2px #0a0f16}
 `;
 
 // host: { game, sheet (the panel), before (what the shop's page goes in front of), jet() (the aircraft on show), use(id) (this paint is chosen),
