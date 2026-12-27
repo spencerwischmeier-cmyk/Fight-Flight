@@ -1,4 +1,4 @@
-// Every page of the menus, photographed at three sizes, and measured: the real page and the whole real game on a chip that draws nothing (tools/blankchip.js), so it starts in
+// Every page of the menus, photographed at three sizes (and in a browser with its bars showing), and measured: the real page and the whole real game on a chip that draws nothing (tools/blankchip.js), so it starts in
 // seconds; a photograph stands where the world would be. Pictures: shots/ml/*.jpg, joined on shots/ml-wide.jpg and shots/ml-small.jpg (python3 with PIL).
 // usage: flock -w 300 /tmp/chrome.lock timeout 200 node tools/menulook.chrome.mjs [only these pages, by name, with commas]
 import puppeteer from 'puppeteer-core';
@@ -14,7 +14,7 @@ await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 60000, args: ['--no-sandbox', '--hide-scrollbars', '--disable-gpu', '--disable-dev-shm-usage', '--mute-audio'] });
 const LIMIT = +(process.env.LIMIT ?? 300);          // (seconds: past them it takes no more pictures and joins those it has)
 let bad = 0; const began = Date.now(), said = t => console.log(`${((Date.now() - began) / 1000).toFixed(0)} s  ${t}`), sleep = ms => new Promise(r => setTimeout(r, ms));
-const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844] }, shots = [];
+const SIZES = { w: [844, 390], s: [667, 375], p: [390, 844], b: [750, 342] }, shots = [];
 try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
@@ -43,7 +43,7 @@ try {
     for (const e of document.querySelectorAll(`${sel} :is(p,h2,h3,.won,.db-rank,.db-table,.row>span)`)) { if (!e.offsetParent || !e.textContent.trim() || e.closest('button,.m-rows,.strip')) continue; const r = e.getBoundingClientRect(), n = e.id || e.textContent.trim().slice(0, 24); if (r.bottom > H + 1 || r.right > W + 1 || r.left < -1 || r.top < -1) o.push(`${n} runs off (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`); if (getComputedStyle(e).overflow === 'hidden' && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2)) o.push(`${n} is cut`); for (const { b, r: c } of still) if (r.left < c.right - 1 && c.left < r.right - 1 && r.top < c.bottom - 2 && c.top < r.bottom - 2) { o.push(`${n} lies over ${b.id || b.textContent.trim()}`); break; } }
     return [...new Set(o)].slice(0, 6);
   }, sel);
-  const shoot = async (name, sel, sizes = 'wsp') => {
+  const shoot = async (name, sel, sizes = 'wspb') => {
     if (only && !only.includes(name)) return;
     for (const k of sizes) {
       const [w, h] = SIZES[k]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
@@ -110,5 +110,5 @@ if ims:
         y+=max(i.height for i in r)+6
     S.save(out,quality=88)`;
 const sheet = (name, keys, cols, W) => { const l = shots.filter(s => keys.includes(s[1])); if (l.length) execFileSync('python3', ['-c', join, JSON.stringify(l), path.join(root, 'shots', name), String(cols), String(W)]); };
-sheet('ml-wide.jpg', 'w', 3, 660); sheet('ml-small.jpg', 's', 3, 600); sheet('ml-up.jpg', 'p', 8, 240);
+sheet('ml-wide.jpg', 'w', 3, 660); sheet('ml-small.jpg', 'sb', 3, 600); sheet('ml-up.jpg', 'p', 8, 240);
 console.log(bad ? `${bad} pages with something wrong` : 'every page fits'); process.exit(bad ? 1 : 0);
