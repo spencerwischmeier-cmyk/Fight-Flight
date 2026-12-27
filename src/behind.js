@@ -5,14 +5,13 @@
 //
 // In Node (the tests) nothing is waited for: the module is read there and then. tools/preload.mjs reads the list below: what is on it is left out of the
 // page's own list and put on the one of what is kept for playing with no signal. (Each is written out: whatever packs the game into one file has to see them.)
+import { again } from './again.js';
 const FROM = {
   parked: () => import('./base-yard-jets.js'),          // the parked aircraft's shapes, 72 KB and more of numbers (all else about them: base-yard-small.js)
   great: () => import('./great-foes.js'),               // the cruiser, the submarine, the yard in the gorge, the station in the snow, the icebreakers: 80 KB
   act2: () => import('./mission-show.js'),              // what two missions of the second act draw: asked for by their briefings
 };
 const FILE = { parked: 'base-yard-jets.js', great: 'great-foes.js', act2: 'mission-show.js' };
-// (a player's page starts the joined files of game/, where a script has another name: index.html has the list)
-export const again = (file, n) => import(new URL(`${globalThis.__joined ? 'game/' + globalThis.__joined.at[file] : 'src/' + file}?again=${n}`, document.baseURI).href);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
 const node = globalThis.process?.versions?.node ? globalThis.process.getBuiltinModule('node:module').createRequire(import.meta.url) : null;
 

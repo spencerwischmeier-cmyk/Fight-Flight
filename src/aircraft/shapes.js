@@ -8,7 +8,7 @@
 // buildAircraft() in index.js cannot wait. Whoever may ask for an aircraft that is not here yet waits first (src/ahead.js: a step a frame), or shows another.
 // In Node (the tests) nothing is waited for: the module is read there and then.
 // (each written out, one an aircraft: whatever packs the game into one file has to see them)
-import { again } from '../behind.js';
+import { again } from '../again.js';
 const FROM = {
   vt70: () => import('./vt70.js'), vg31: () => import('./vg31.js'), fs17: () => import('./fs17.js'),
   bw52: () => import('./bw52.js'), aj8: () => import('./aj8.js'), cj3: () => import('./cj3.js'),
