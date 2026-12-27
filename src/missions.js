@@ -509,7 +509,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
-  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap,
+  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)

@@ -99,7 +99,7 @@ export class Last {
     const C = this.C, f = this.facts, now = run.phase; this.t += dt; f.at = now;
     if (this.phase !== now) {
       this.phase = now; f.complete = false; f.done = f.total = 0; this.wait = 0;
-      if (now >= 0) this._wings();
+      if (now >= 0) this._wings(); if (now >= 1) this.tell.noLeaks?.();          // (no bombers now: their count goes from the readout)
       if (now === 2) { this._old(); const n = this.S.guard[this.level], P = C.player.pos; this.guard = [...sendAt(C, 2, 'ace', P.x + WAY[0] * 8200, 2900, P.z + WAY[1] * 8200, -WAY[0], -WAY[1], 7, 500), ...sendAt(C, n - 2, 'ace', P.x - WAY[1] * 8800, 3200, P.z + WAY[0] * 8800, WAY[1], -WAY[0], 9, 500)]; }
       if (now === 3) { this._boss(); for (const w of [...this.wings, ...this.old]) if (w.alive) w.pilot = this.aside; }
       if (now === 4) for (const w of [...this.wings, ...this.old]) if (w.alive) { w.pilot = null; w.target = null; }

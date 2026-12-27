@@ -47,10 +47,11 @@ export class Limp {
       this.lamp = air ? 0.09 : 0.05;
       if (air) {          // (the engine, burning: close to it flame streaming back and its light on the wing; from far off a spark that never gets smaller than a few points of the picture)
         this._a.copy(f.pos).addScaledVector(f.fwd, -3); this._a.x -= f.fwd.z * 6; this._a.z += f.fwd.x * 6; const r = Math.random();
-        if (f.dist > 2200) C._spawn?.('flash', this._a, f.vel.x, f.vel.y, f.vel.z, 0.13, 2.5 + r * 2, 5);
+        // (seen in the browser: the flash alone was a pinprick at 1,500 m. The fire is drawn as large as it has to be to be seen, a two hundredth of the way to him)
+        if (f.dist > 2200) { const w = f.dist * 0.0055; C._spawn?.('fire', this._a, f.vel.x, f.vel.y + 2, f.vel.z, 0.26, w * (0.6 + r * 0.6), w * 1.5); if ((this.beat = !this.beat)) C._spawn?.('flash', this._a, f.vel.x, f.vel.y, f.vel.z, 0.22, 4 + r * 4, 9); }
         else { C._spawn?.('fire', this._a, f.vel.x * 0.72 - f.fwd.z * (r - 0.5) * 6, f.vel.y + 1, f.vel.z * 0.72 + f.fwd.x * (r - 0.5) * 6, 0.42, 1.3 + r, 4.4); if ((this.beat = !this.beat)) C._spawn?.('glare', this._a, f.vel.x, f.vel.y, f.vel.z, 0.2, 8 + r * 4, 13); }
       }
-      else if (this.v > 3 && f.dist < 6000) for (const q of [-1, 1]) { this._a.set(f.pos.x - f.fwd.z * q * 2 - f.fwd.x * 5, B.y + 0.5, f.pos.z + f.fwd.x * q * 2 - f.fwd.z * 5); sparks(C, this._a, { x: f.vel.x * 0.55, y: 5, z: f.vel.z * 0.55 }, 5, 15 + this.v * 0.12, 1.5); if (q > 0 && Math.random() < 0.3) C._spawn?.('spark', this._a, 0, 3, 0, 0.3, 3, 7); }
+      else if (this.v > 3 && f.dist < 9000) for (const q of [-1, 1]) { this._a.set(f.pos.x - f.fwd.z * q * 2 - f.fwd.x * 5, B.y + 0.5, f.pos.z + f.fwd.x * q * 2 - f.fwd.z * 5); sparks(C, this._a, { x: f.vel.x * 0.55, y: 5, z: f.vel.z * 0.55 }, 5, 15 + this.v * 0.12, 1.5); if (q > 0 && Math.random() < 0.3) C._spawn?.('spark', this._a, 0, 3, 0, 0.3, 3, 7); }
     }
     C._wear(f); this.hp = f.alive ? f.hp / (f.maxHp * LIMP.whole) : 0;
     if (!air && this.state === 'in') {

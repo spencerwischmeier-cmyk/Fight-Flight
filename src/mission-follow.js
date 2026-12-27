@@ -132,7 +132,7 @@ export class Follow {
     // (round on the level: asked to go straight behind itself it would go over the top)
     if (f.fwd.x * wx + f.fwd.z * wz < 0.25) { const h = Math.hypot(f.fwd.x, f.fwd.z) || 1, a = f.fwd.x / h, b = f.fwd.z / h; this.side ??= a * wz - b * wx < 0 ? -1 : 1; const s = this.side; wx = a * 0.4 - b * s; wz = b * 0.4 + a * s; } else this.side = undefined;
     C._fly(f, this._to.set(f.pos.x + wx * 2400, high, f.pos.z + wz * 2400), 0.62, 215, dt);          // (a light aircraft, and in a hurry to know)
-    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 7000) { this.lamp = 0.08; this._to.copy(f.pos).addScaledVector(f.fwd, 9); C._spawn?.('flash', this._to, f.vel.x, f.vel.y, f.vel.z, 0.16, 1.6, 2.4); }          // (its landing light, on)
+    if ((this.lamp = (this.lamp ?? 0) - dt) <= 0 && f.dist < 7000) { this.lamp = 0.08; this._to.copy(f.pos).addScaledVector(f.fwd, 6.5); C._spawn?.('flash', this._to, f.vel.x, f.vel.y, f.vel.z, 0.16, 1.6, 2.4); }          // (its landing light, on)
   }
   // The two who come and fly beside it for a while: they do not fire while they know of nobody.
   _escort(e, dt) {
