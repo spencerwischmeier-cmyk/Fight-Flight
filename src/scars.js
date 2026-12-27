@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { FAR_PARS } from './effects.js';
 import { Columns } from './columns.js';
 import { Bodies, BODIES } from './smoke-body.js';
+import { READY as PICTURES, at as burstAt, frameAt } from './burst-picture.js';
 
 export const MANY = 10;
 const LIGHT = 1700;          // (how strong the light of a fire of size 1 is, in the sun's own units a metre from it)
@@ -134,6 +135,18 @@ export class Scars {
     const x = p.x, y = p.y, z = p.z; if (r > 0 && hot > 0) this.fire(S, x, y, z, k, r, hot, age + 1, seed, 1, cam, now, null, 2, 5);
     if (S.seen(_a.set(x + wx * every * 0.7, y + H * 0.5, z + wz * every * 0.7), Math.hypot(H, wx * every * 1.6, wz * every * 1.6) * 0.5 + w0 + w1)) this.bodies.add(S, x, y + 1.5 * k, z, seed, age, burns, every, H, w0, w1, 0.066, 0.85 * hot, k, 1, wx, wz, floor, 0, 0, run);
   }
+  // Flames that stand: n of them at a time, each the first second and a half of a small burst, drawn out upward and leaning with the wind
+  _burning(S, x, y, z, k, r, hot, seed, n, wx, wz, now, d) {
+    const lean = 0.045, l = 1 / Math.sqrt(1 + (wx * wx + wz * wz) * lean * lean), dx = wx * lean * l, dz = wz * lean * l, m = n > 3 ? n + 1 : n + 2, beat = now * 0.74 * m + seed * 71, first = Math.floor(beat), t = beat - first;
+    // (the oldest first, so that the young bright ones lie in front of the smoke that is left of the others; each keeps its number, and with it its place and size, for as long as it lives)
+    for (let i = m - 1; i >= 0; i--) {
+      const u = (i + t) / m, c = first - i, q = fract(c * 0.618 + seed), a = c * 2.4 + seed * 6, o = r * 0.8 * fract(c * 0.755 + seed) * (1 - 0.35 * u);
+      const f = frameAt(0.10 + 1.15 * u), B = burstAt(f), big = k * (n > 3 ? 1.5 : 1.15) * (0.34 + 0.2 * q) * (0.62 + 0.5 * u) * (0.6 + 0.4 * hot), w = B.box * big, more = (B.long - B.box) * big + w * 0.55, up = (0.4 + (n > 3 ? 15 : 10) * Math.pow(u, 1.25)) * k + w * 0.75 + more * 0.5;
+      const out = Math.min(1, u * 7) * Math.min(1, (1 - u) * 2.6), near = clamp((d / w - 1) * 0.8, 0, 1); if (out * near < 0.03 || w < d * 0.0012) continue;
+      _a.set(x + Math.cos(a) * o + dx * up, y + l * up, z + Math.sin(a) * o + dz * up);
+      S.add(_a, w, (0.5 + 0.5 * Math.exp(-u * 6)) * Math.min(1, (1 - u) * 1.8) * near * Math.min(1, hot * 1.5), f, w, out * near * Math.min(1, hot * 2), (q * 7 + (c & 3)) % 7, 6, 0.04); S.streak(dx * more, l * more, dz * more);
+    }
+  }
   // One fire: tongues of flame within `r` metres, and a column of black smoke that leans off on the wind. Where each puff of it is
   // follows from how long it has been burning (age); k: how big; hot: 0 to 1; tall: the column's height; going: how fast what burns is moving,
   // if it is (its smoke is left behind). Fewer and larger puffs for a fire far off.
@@ -145,7 +158,10 @@ export class Scars {
     if (d > 14000 || hot <= 0 || !S.seen(_a.set(x, y + 90 * tall * k, z), 150 * k + 40)) return;
     S.floor = Math.max(0, y - 0.7);          // (nothing of it hangs below what it stands on)
     const near = d < 3500, flames = only === 1 ? 0 : near ? tongues : 1, wx = W.x * 0.9 - (going?.x ?? 0), wz = W.z * 0.9 - (going?.z ?? 0);
-    for (let j = 0; j < flames; j++) {
+    // (round 21: near by the flames are the burst's own pictures, young ones, let go one after another from here and there on what burns: each swells, tears off and goes up into the smoke.
+    // The tongues they were stood there like candles)
+    const baked = near && PICTURES.burst; if (baked) this._burning(S, x, y, z, k, r, hot, seed, flames, wx, wz, now, d);
+    if (!baked) for (let j = 0; j < flames; j++) {
       const beat = now * (0.8 + 0.13 * j) + j * 0.37 + seed, u = fract(beat), a = j * 2.4 + seed * 6 + Math.floor(beat) * 1.9, o = (r + 2 * k) * fract(j * 0.618 + seed), h = (1 - u) * Math.min(1, u * 6) * hot, big = tongues > 3 ? 1.35 + 0.5 * fract(j * 0.618) : 1;
       _a.set(x + Math.cos(a) * o, y + (1 + u * 9) * k, z + Math.sin(a) * o);
       S.add(_a, Math.max((3.4 + 2.6 * u) * k * big * (near ? 1 : 1.7), d * 0.0016), 11 * h, 5.3 * h, 0.75 * h, 0.35 * h, Math.floor(seed * 3 + j + beat) + 0.1, 1, 0.12); S.streak(wx * 0.2 * k, (1.0 + 2.6 * u) * k * big, wz * 0.2 * k);          // (a tongue, not a ball)
