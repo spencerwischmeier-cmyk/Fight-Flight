@@ -9,7 +9,7 @@ import { joinMovers, placeJoints, jointFrom, still } from './jet-join.js';
 // which pieces throw and catch the jet's own shadow: [throws, catches]. Anything not listed is treated like skin.
 const SHADOW = {
   canopy: [false, false],           // glass: the sun comes through it into the cockpit
-  dark: [false, false], bores: [false, false], lights: [false, false],
+  dark: [false, true], bores: [false, false], lights: [false, false],          // (dark catches it since round 22: the sun shone through roof and cheek onto the white floor of every intake)
   pilot: [false, true], seat: [false, true],
   blur: [false, false],             // (a pusher's blades gone to a smear)
 };

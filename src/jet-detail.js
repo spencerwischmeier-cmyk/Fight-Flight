@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { boatTail } from './aircraft/boattail.js';
 import { finTip, stabTip, FIN_CUT, STAB_CUT, underside } from './aircraft/ashwing.js';
 import { dispenser } from './aircraft/trim.js';
-import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, splitter, nozzle, edgeOf, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { GRADE, whole, DEG, lerp, clamp, mix3, surface, merge, makeBody, fuselage, fillet, flyingSurface, taper, halfThick, chordOf, pod, podJoin, intake, nozzle, edgeOf, hood, canopy, crew, pitot, blade, assemble, launcher, fairing, bodyStrip, probes, louvres, muzzle } from './airframe-kit.js';
+import { boxRamp } from './aircraft/boxmouth.js';
 
 const gauss = x => Math.exp(-x * x);
 const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -173,16 +174,16 @@ export function* detailSteps(opts = {}) {
       skin.push(pod({ ...boom, n: 9, uvTop, uvBottom }), ...podJoin({ ...boom, M: 2, body: BODY, inner: s > 0 ? 180 : 0, uv: (x, y, z) => (y > 0.03 ? uvTop : uvBottom)(x, z) }));
       skin.push(...launcher({ x: s * 6.615, y: -0.124, w: 0.088, h: 0.09, z0: 2.15, z1: 5.12, uv: uvBottom, uvOn: uvTop }));
     }
-    // air intakes: deep slanted boxes under the leading-edge extension, each a hand's width off the body, whose trunks
-    // sink back into the belly ahead of the wheels (round 10: they were small, and stopped dead under the wing)
-    const mouth = { sign: s, centre: [1.2, -0.58], half: [0.45, 0.42], rakeFrom: [0.75, -0.16], rake: [0.8, 0.5] };
+    // air intakes: slanted boxes under the body's sharp edge, whose cheeks stand out past it ahead of the wing and whose trunks sink back into the belly ahead of the wheels
+    // (round 22: they lay under the belly, half inside it: from anywhere but below a black rag of a slit, and the first jet everybody flies)
+    const mouth = { centre: [1.8, -0.47], half: [0.46, 0.46], square: 0.24, lean: 0.12, rakeFrom: [1.34, -0.01], rake: [0.62, 0.55] };
     yield;
     const it = intake({
-      ...mouth, join: far ? null : { body: BODY, inner: 100, r: 0.14 }, belly: bottomY, uv: uvBottom, n: far ? 6 : 24, probe: far ? 0 : 7,
-      outer: far ? [[-3.2, 1.0, 1], [1.2, 0.4, 0]] : [[3.4, 0.15, 0], [2.2, 0.6, 0], [0.6, 0.92, 0], [-1.3, 1.03, 0.2], [-2.5, 1.02, 0.6], [-3.1, 1.0, 1], [-3.18, 0.985, 1], [-3.2, 0.95, 1], [-3.15, 0.915, 1], [-2.9, 0.9, 0.9]],
-      duct: far ? [[-3.14, 0.96, 1], [-3.1, 0.03, 1]] : [[-2.9, 0.9, 0.9], [-2.3, 0.86, 0.6], [-1.7, 0.78, 0.3], [-1.2, 0.68, 0.1], [-1.1, 0.03, 0]],
+      sign: s, ...mouth, join: far ? null : { body: BODY, inner: 180, r: 0.13 }, uv: uvBottom, n: far ? 6 : 22, probe: far ? 0 : 5,
+      outer: far ? [[-3.5, 1.0, 1], [0.9, 0.5, 0]] : [[2.3, 0.03, 0], [1.1, 0.58, 0], [-0.3, 0.92, 0], [-1.7, 1.01, 0.4], [-2.8, 1.02, 0.85], [-3.4, 1.0, 1], [-3.48, 0.985, 1], [-3.5, 0.96, 1], [-3.46, 0.925, 1], [-3.3, 0.91, 0.95]],
+      duct: far ? [[-3.48, 0.93, 1], [-3.4, 0.03, 1]] : [[-3.3, 0.91, 0.95], [-2.6, 0.86, 0.5], [-1.9, 0.76, 0.2], [-1.3, 0.62, 0], [-1.2, 0.03, 0]],
     });
-    if (!far) { const sp = splitter({ ...mouth, body: BODY, lip: -3.2, uv: uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }
+    if (!far) { const wall = boxRamp({ body: BODY, sign: s, box: mouth, lip: -3.5, uv: uvBottom }); skin.push(...wall.skin); dark.push(...wall.dark); }
     skin.push(it.skin); dark.push(it.inside);
     yield;
     const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, skin: edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far });

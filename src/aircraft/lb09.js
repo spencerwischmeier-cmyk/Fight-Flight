@@ -3,6 +3,7 @@
 // split over the pilot's shoulders into two half-moon mouths against the canopy's rear, their trunks the body's own two humps; a
 // cropped wing that droops 8 degrees and folds at its outer third; three small fins that turn whole, one upright and two splayed 50
 // degrees up, and no tailplane; one engine whose pipe is half sunk in the skin; on the back, the lug it is carried by.
+import { backFloor } from './boxmouth.js';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { tipped, tipSpans } from './tips.js';
@@ -124,6 +125,7 @@ export function* steps({ far = false } = {}) {
       duct: far ? [[LIP_Z + 0.06, 0.95, 1], [LIP_Z + 0.1, 0.03, 1]] : [[LIP_Z + 0.14, 0.885, 0.95], [-0.4, 0.84, 0.5], [0.0, 0.7, 0.2], [0.25, 0.55, 0], [0.3, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
+    if (!far) dark.push(backFloor({ body: BODY, sign: s, box: MOUTH, lip: LIP_Z, roof: MOUTH.centre[1] + MOUTH.half[1] * 0.84, wide: 0.86, taper: 0.09, up: 0.02, from: 0.07, deep: 0.7 }));      // (round 22: the body's hump filled the mouth in its own coat; now it goes down into the dark)
     if (!far) skin.push(trunk({ body: BODY, sign: s, mouth: MOUTH, lip: LIP_Z, z1: 2.1, uv: up, plain }));
     yield;
     if (far) continue;

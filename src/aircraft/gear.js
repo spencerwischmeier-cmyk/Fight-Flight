@@ -30,7 +30,7 @@ const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fi
 const SETS = {
   // the first jet: twin nose wheels under the cockpit, mains on the body's shoulders under the wing roots
   sf26: { sit: 1.9, seg: 26, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.55, z: 1.9, r: 0.39, w: 0.25 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 0, 0, 88] } },
   // the tailless delta: a light fork at the nose, mains in the wing roots inside the inner pylons
   dl9: { sit: 1.52, nose: { z: -4.8, r: 0.24, w: 0.16, fork: true }, main: { x: 1.36, z: 2.3, r: 0.33, w: 0.2 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.12, 210, -24, 108] } },
@@ -49,17 +49,17 @@ const SETS = {
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 210, 0, 108] } },
   // the swing-wing: mains from the body under the fixed gloves (nothing hangs on a wing that moves), splayed out
   vg31: { sit: 2.1, nose: { z: -5.6, r: 0.27, w: 0.17, wheels: 2 }, main: { x: 1.95, from: 1.4, z: 1.8, r: 0.4, w: 0.27, tube: 0.085 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 108] } },
-  // the forward-swept jet: nose leg ahead of the chin intake, mains from the body's shoulders
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 98] } },
+  // the forward-swept jet: nose leg under the cockpit, mains from the body's shoulders
   fs17: { sit: 1.85, nose: { z: -4.8, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.8, from: 1.3, z: 2.2, r: 0.37, w: 0.24 },
-    fold: { nose: [0.26, 180, 0, 88], main: [0.4, 240, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.54, 345, 0, 88] } },
   // the flying wing: low on short legs. Its mains stand between the inner and outer rails, where the wing is deep
   // enough to take a wheel (further out it is 0.33 m thick: no wheel goes in there)
   bw52: { seg: 28, sit: 1.58, nose: { z: -3.6, r: 0.24, w: 0.16, wheels: 2 }, main: { x: 2.15, z: 1.0, r: 0.34, w: 0.23 },
     fold: { nose: [0.4, 0, 0, 88], main: [0.54, 195, 0, 88] } },
   // the prototype: twin nose wheels behind the cockpit's front, mains from the body outside its two ducts
   vt70: { sit: 1.95, nose: { z: -5.4, r: 0.25, w: 0.16, wheels: 2 }, main: { x: 1.85, z: 2.6, r: 0.36, w: 0.23 },
-    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 345, 0, 88] } },
+    fold: { nose: [0.4, 0, 0, 88], main: [0.4, 0, 0, 88] } },
 };
 addFits(SETS, 'gear');
 // The two ends of a shut door drawn in to one tooth each, `deep` metres from its tip to its sides (the door's mesh is changed in place; `at`: where its hinge is).

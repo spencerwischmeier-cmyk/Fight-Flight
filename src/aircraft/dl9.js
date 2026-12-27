@@ -8,6 +8,7 @@
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { backFloor } from './boxmouth.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { aerial, plate, vents } from './vents.js';
@@ -131,7 +132,7 @@ export function* steps({ far = false } = {}) {
     duct: far ? [[MOUTH_Z + 0.12, 0.95, 1], [MOUTH_Z + 0.18, 0.03, 1]] : [[-2.1, 0.88, 0.9], [-1.7, 0.84, 0.5], [-1.3, 0.74, 0.2], [-1.0, 0.6, 0], [-0.9, 0.03, 0]],
   });
   skin.push(it.skin); dark.push(it.inside);
-  if (!far) { const sp = K.splitter({ body: BODY, lip: -2.33, sign: 1, centre: [0, yC], half: [0.54, 0.42], rakeFrom: [0, yC + 0.04], rake: [0, -0.7], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  if (!far) dark.push(backFloor({ body: BODY, box: { centre: [0, yC], half: [0.54, 0.42], rakeFrom: [0, yC + 0.04], rake: [0, -0.7] }, lip: -2.33, roof: yC + 0.42 * 0.86, wide: 0.9 }));      // (its floor is the back itself, going on down into the dark)
 
   // the jet pipe. Its petals, outer and inner, are drawn open and shut with the thrust by the pipe's own material
   // (withPetals in src/jet.js), as on every aircraft: twelve plates on hinges of their own cost twelve draw calls.

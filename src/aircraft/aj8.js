@@ -12,6 +12,7 @@ import { plate, scoop } from './vents.js';
 import { boss, dispenser } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
+import { backFloor } from './boxmouth.js';
 import { boatTail } from './boattail.js';
 import * as F from './foes-kit.js';
 
@@ -115,7 +116,7 @@ export function* steps({ far = false } = {}) {
   });
   skin.push(it.skin); dark.push(it.inside);
   if (!far) skin.push(...boatTail({ body: BODY, x: ENGINE_X, y: ENGINE_Y, r0: 0.5, r1: 0.39, start: 7.95, exit: EXIT_Z, z0: TAIL_Z, z1: 9.1, wide: 0.3, uvTop: F.uvTop, uvBottom: F.uvBottom }));      // the body closing between the two pipes
-  if (!far) { const sp = K.splitter({ body: BODY, lip: SCOOP.lip, sign: 1, centre: [0, SCOOP.y], half: SCOOP.half, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5], uv: F.uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  if (!far) dark.push(backFloor({ body: BODY, box: { centre: [0, SCOOP.y], half: SCOOP.half, rakeFrom: [0, SCOOP.y + SCOOP.half[1]], rake: [0, 0.5] }, lip: SCOOP.lip, roof: SCOOP.y + SCOOP.half[1] * 0.9, taper: 0, wide: 0.98, up: 0.06, deep: 2.2 }));      // (its floor is the back itself, going on down into the dark)
 
   yield;
   const can = pane({ hood: CAN, bow: 0.055, hoop: 0.044, post: 0.026, uvSkin: F.uvTop, far });

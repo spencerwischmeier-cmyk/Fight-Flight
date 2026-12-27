@@ -139,7 +139,7 @@ aircraft. **Before changing a layout, ask: does it now read as any one real type
 
 | id | layout in a sentence | movers (what turns them) |
 |---|---|---|
-| `fs17` Switchback | wings swept FORWARD from a root far back on a broad flat body whose edge is the strake; no foreplanes; tailplanes low at the back; ONE tall fin, two small fins underneath; two engines, one wide raked intake under the nose; launch rails on the wingtips | `flaperonR/L` (roll, flap), `stabR/L` (pitch, a little roll), `rudder` (yaw), `brake` (a door on the back, brake) |
+| `fs17` Switchback | wings swept FORWARD from a root far back on a broad flat body whose edge is the strake; no foreplanes; tailplanes low at the back; ONE tall fin, two small fins underneath; two engines, a raked intake under each edge of the body (round 22); launch rails on the wingtips | `flaperonR/L` (roll, flap), `stabR/L` (pitch, a little roll), `rudder` (yaw), `brake` (a door on the back, brake) |
 | `aj8` Ironbark | thick unswept wing HIGH on the shoulders, eight rails; two engines buried in the upper rear body behind one wide intake on the back; two pipes at the very tail; butterfly tail; gun low on the RIGHT of the nose | `flapR/L` (flap), `aileronTopR/L` and `aileronBottomR/L` (roll together; brake splits them apart), `ruddervatorR/L` (pitch opposite ways, yaw the same way) |
 | `cj3` Pennant | round body, intake ring in the nose, one pipe at the very tail; swept wing on the shoulders with a tank on each tip; tailplane LOW on the body; one fin, two small fins underneath; long spine | `aileronR/L` (roll), `flapR/L` (flap), `stabR/L` (pitch, a little roll), `rudder` (yaw), `brakeR/L` (doors on the flanks, brake) |
 

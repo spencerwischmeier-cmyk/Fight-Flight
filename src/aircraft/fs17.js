@@ -4,7 +4,7 @@
 // so the tips lead, and the body's own sharp edge runs forward from them as the strake (no separate blade: with
 // one the outline from above leaned toward a real forward-swept prototype); no foreplanes: tailplanes low at
 // the back tilt whole for pitch; ONE tall fin with a rudder, and two small fins splayed underneath; two engines
-// side by side fed by one wide raked intake under the nose; flaperons on the outer wing roll it; the air brake is
+// side by side, each fed by a raked intake under the body's edge (round 22); flaperons on the outer wing roll it; the air brake is
 // a door on the back ahead of the fin.
 import * as K from '../airframe-kit.js';
 import { tipped, tipSpans } from './tips.js';
@@ -14,6 +14,7 @@ import { door } from './ashwing.js';
 import * as F from './foes-kit.js';
 import { aerial, vents } from './vents.js';
 import { boss, dispenser } from './trim.js';
+import { boxRamp } from './boxmouth.js';
 
 const { DEG, lerp } = K;
 
@@ -26,10 +27,10 @@ const KEYS = [
   [-7.0, 0.75, 0.42, -0.58, -0.06, 1.75, 1.20],
   [-5.6, 0.95, 0.54, -0.71, -0.05, 1.75, 1.22],
   [-4.2, 1.14, 0.62, -0.82, -0.03, 1.85, 1.22],
-  [-2.8, 1.42, 0.68, -0.94, 0.00, 2.1, 1.25],
-  [-1.0, 1.60, 0.70, -1.10, 0.02, 2.5, 1.30],
-  [1.5, 1.70, 0.68, -1.14, 0.03, 2.6, 1.30],
-  [4.0, 1.72, 0.62, -1.02, 0.03, 2.6, 1.30],
+  [-2.8, 1.42, 0.68, -0.90, 0.00, 2.1, 1.25],
+  [-1.0, 1.60, 0.70, -0.98, 0.02, 2.5, 1.30],
+  [1.5, 1.70, 0.68, -1.02, 0.03, 2.6, 1.30],
+  [4.0, 1.72, 0.62, -0.95, 0.03, 2.6, 1.30],
   [6.2, 1.66, 0.52, -0.79, 0.03, 2.6, 1.30],
   [7.6, 1.50, 0.42, -0.68, 0.02, 2.6, 1.15],
   [8.3, 1.42, 0.40, -0.70, 0.02, 2.8, 1.00],
@@ -53,13 +54,15 @@ const stabAt = sign => tipped(F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [
 const finAt = () => tipped(F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.1, 7.413, 9.127, 0.035]]), 3.1, { run: 0.38, lead: 0.22, trail: 0.5, round: false });
 const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.chordOf(st) };
 const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
-const CHIN = { y: -0.88, half: [0.74, 0.42], lip: -4.1 };
+// (round 22) two mouths, one under each edge of the body, raked back from the roof and from the inside out. It had one shallow mouth under its belly, hidden behind the nose wheel,
+// and between nose and wing the aircraft was a bare tube. Each trunk's flat roof carries the body's sharp edge on out and back to the wing's root.
+const CHEEK = { centre: [1.58, -0.43], half: [0.44, 0.47], square: 0.24, lean: 0.05, rakeFrom: [1.14, 0.04], rake: [0.5, 0.62] }, LIP = -3.5;
 const BRAKE = { z0: 0.9, z1: 3.1, half: 0.4 };
 const SLAT = { a: 3.0, b: 6.2, frac: 0.15, under: 0.08, lift: 0.008, thick: 0.01 };
 const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 51, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 48, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
@@ -112,16 +115,18 @@ export function* steps({ far = false } = {}) {
   }
   if (!far) lights.push(F.finStrip(finAt(), 2.2, 2.3, 1), F.finStrip(finAt(), 2.2, 2.3, -1));
 
-  // the intake: one wide mouth under the nose, its upper lip leading, faired into the belly behind
-  yield;
-  const it = K.intake({
-    join: far ? null : { body: BODY, inner: 90, r: 0.16 }, sign: 1, centre: [0, CHIN.y], half: CHIN.half, square: 0.4, lean: 0, rakeFrom: [0, CHIN.y + CHIN.half[1]], rake: [0, 0.55], belly: BODY.bottomY, uv: F.uvBottom, n: far ? 8 : 28, probe: far ? 0 : 5,
-    outer: far ? [[1.6, 0.03, 0], [-1.6, 1.0, 0.2], [CHIN.lip, 0.98, 1]]
-      : [[3.6, 0.1, 0], [2.4, 0.55, 0], [0.8, 0.9, 0], [-1.4, 1.02, 0.2], [-3.2, 1.02, 0.6], [-4.0, 1.0, 1], [-4.08, 0.985, 1], [CHIN.lip, 0.95, 1], [-4.05, 0.915, 1], [-3.8, 0.9, 0.9]],
-    duct: far ? [[CHIN.lip + 0.02, 0.93, 1], [CHIN.lip + 0.1, 0.03, 1]] : [[-3.8, 0.9, 0.9], [-3.2, 0.86, 0.6], [-2.6, 0.8, 0.3], [-2.0, 0.7, 0.1], [-1.9, 0.03, 0]],
-  });
-  skin.push(it.skin); dark.push(it.inside);
-  if (!far) { const sp = K.splitter({ body: BODY, lip: CHIN.lip, sign: 1, centre: [0, CHIN.y], half: CHIN.half, rakeFrom: [0, CHIN.y + CHIN.half[1]], rake: [0, 0.55], uv: F.uvBottom }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+  // the intakes, one a side
+  for (const sign of [1, -1]) {
+    yield;
+    const it = K.intake({
+      join: far ? null : { body: BODY, inner: 180, r: 0.14 }, sign, ...CHEEK, uv: F.uvBottom, n: far ? 6 : 22, probe: far ? 0 : 5,
+      outer: far ? [[1.4, 0.4, 0], [LIP, 0.98, 1]]
+        : [[3.3, 0.03, 0], [1.6, 0.55, 0], [0, 0.92, 0], [-1.7, 1.01, 0.4], [-2.9, 1.02, 0.85], [LIP + 0.1, 1.0, 1], [LIP + 0.02, 0.985, 1], [LIP, 0.96, 1], [LIP + 0.04, 0.925, 1], [LIP + 0.2, 0.91, 0.95]],
+      duct: far ? [[LIP + 0.02, 0.93, 1], [LIP + 0.1, 0.03, 1]] : [[LIP + 0.2, 0.91, 0.95], [-2.6, 0.86, 0.5], [-1.9, 0.76, 0.2], [-1.2, 0.6, 0], [-1.1, 0.03, 0]],
+    });
+    skin.push(it.skin); dark.push(it.inside);
+    if (!far) { const wall = boxRamp({ body: BODY, sign, box: CHEEK, lip: LIP, uv: F.uvBottom }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the slow air off the mouth
+  }
 
   yield;
   const can = K.canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.03, slant: 0.3, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: F.uvTop, far });

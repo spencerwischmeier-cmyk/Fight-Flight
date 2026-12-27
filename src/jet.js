@@ -1615,6 +1615,7 @@ export class Jet {
     // (the wings bend: src/jet-flex.js)
     if (studio || film) this.flex.rest(); else this.flex.update(dt, flight.g ?? 1, this.inputs.now.roll, flight.buffet ?? 0, input.gear);
     poseMovers(this.model, this.movers, input, this.pose, this.flex);
+    { const H = this.tub.hand.value, k = Math.min(1, dt * 9), S = studio ? null : flight; H.x += ((S?.stickX ?? 0) - H.x) * k; H.y += ((S?.stickY ?? 0) - H.y) * k; H.z += (Math.min(1, S ? Math.max(S.spool ?? 0, S.boost ?? 0) : 0) - H.z) * k; }      // (his arms go with stick and throttle, seen through the glass)
     if (this.ringed && this.staged) this.inputs.ring = this.inputs.ringWant ?? this.inputs.ring;      // (a staged picture: as they would be by then)
     if (this.ringed) spinRings(this.rings, this.mats, studio ? 0 : this.inputs.ring, input.turn ?? 0);
     if (!studio && input.gear > 0.001) { const T = this.touch; T.lean(this.group, this.model.anchors.gear, input.squat); T.brakes(this.group, this.model, input.press, this.dark); T.sparks(dt, flight, this.group, this.model); }      // (on the catapult, and at touch-down)

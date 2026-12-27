@@ -6,6 +6,8 @@
 // under the belly. The jet pipe's petals open as the afterburner lights.
 // docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
+import { boxRamp } from './boxmouth.js';
+import { wallUV } from './duct-look.js';
 import * as K from '../airframe-kit.js';
 import { aerial, scoop, vents } from './vents.js';
 import { petalled } from './pipes.js';
@@ -111,13 +113,17 @@ export function* steps({ far = false } = {}) {
 
     // a scoop on each shoulder of the pod, rounder than a box, sinking back into the body
     yield;
+    // (round 22: taller, and off the body's side: it stood a hand's breadth out of it, with a loose strip across)
+    const EAR = { centre: [0.87, 0.18], half: [0.25, 0.27], square: 0.34, lean: 0.03, rakeFrom: [0.62, 0.45], rake: [0.5, 0.55] };
     const it = K.intake({
-      join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], square: 0.6, lean: 0.02, rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
-      outer: far ? [[-1.85, 1.0, 1], [0.5, 0.5, 0]] : [[1.9, 0.25, 0], [0.9, 0.72, 0], [-0.4, 0.99, 0.1], [-1.5, 1.01, 0.7], [-1.82, 1.0, 1], [-1.89, 0.985, 1], [-1.91, 0.95, 1], [-1.87, 0.9, 1], [-1.7, 0.88, 0.9]],
-      duct: far ? [[-1.86, 0.95, 1], [-1.8, 0.03, 1]] : [[-1.7, 0.88, 0.9], [-1.3, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.6, 0.6, 0], [-0.5, 0.03, 0]],
+      join: far ? null : { body: BODY, inner: 180, r: 0.1 }, sign: s, ...EAR, uv: uvTop, n: far ? 6 : 20, probe: far ? 0 : 5,
+      outer: far ? [[-1.95, 1.0, 1], [0.6, 0.5, 0]] : [[2.0, 0.03, 0], [1.1, 0.55, 0], [-0.1, 0.93, 0], [-1.3, 1.01, 0.6], [-1.92, 1.0, 1], [-1.99, 0.985, 1], [-2.01, 0.955, 1], [-1.97, 0.91, 1], [-1.8, 0.89, 0.9]],
+      duct: far ? [[-1.96, 0.95, 1], [-1.9, 0.03, 1]] : [[-1.8, 0.89, 0.9], [-1.4, 0.84, 0.5], [-0.9, 0.74, 0.2], [-0.5, 0.6, 0], [-0.4, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ ahead: 0, back: 0.08, deep: 0.5, body: BODY, lip: -1.91, sign: s, centre: [0.64, 0.14], half: [0.21, 0.3], rakeFrom: [0.5, 0.4], rake: [0.5, 0.3], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    if (!far) { const wall = boxRamp({ body: BODY, sign: s, box: EAR, lip: -2.01, uv: uvTop, gap: 0.045, ahead: 0.16, back: 0.2, deep: 1.1, thick: 0.014 }); skin.push(...wall.skin); dark.push(...wall.dark); }      // the plate that keeps the mouth off the body
+    // (its floor climbs over the wing's root, which runs in under it)
+    if (!far) dark.push(K.surface([[-1.74, -0.052], [-1.58, 0.0], [-1.1, 0.07], [-0.5, 0.12]].map(([z, y]) => [0.66, 0.87, 1.06].map(x => [s * x, y, z + (x - 0.62) * 0.45])), wallUV(0.12, 0.8), [0, 1, 0]));
 
     if (!far) {
       // a short strake that carries the wing's leading edge forward along the pod

@@ -265,6 +265,18 @@ What it found, all of it older than ten rounds:
 - **The wells are cut on a grid that begins at the fixed skin's widest point** (`skinGrid`): move a fixed wing end by centimetres and a wheel's folding, or a triangle at the edge of a well, can change.
   `geartest <id>` prints the folding to write down.
 
+## Mouths one can see into (round 22: `src/aircraft/boxmouth.js`)
+
+Drawn in clay from the front quarter at the hangar's distance, eight of the twenty had no way in for the air: the mouth lay half inside the body, the body's own skin filled it, and the kit's `splitter`, which follows the
+body's round section, came through roof and cheek in black rags. It was the first thing that said "toy", on the first jet of all (sf26) too.
+- **On the side** (sf26, st44, fs17, vg31, vt70, tb12): `K.intake` with a box that stands OFF the body (its middle about a hand outside the body's widest line, `inner: 180` for the join), and `boxRamp({ body, sign, box, lip, uv })` for
+  its inner wall: a flat upright plate `gap` off the body's widest line, a little ahead of the lip, running on into the dark as the duct's white wall. `box` holds what `intake` was given (`centre half square lean rakeFrom rake`).
+  Rakes differ, on purpose: st44 a wedge, roof first; fs17 roof first and slanted out; sf26 leaning cheeks; vg31 a slanted caret (upright boxes on a swing wing with one fin recall real aircraft); vt70 behind its foreplanes, clear of them
+  however they turn; tb12 on the wing's root, with a floor of its own over it. The trunk's last ring shrinks to 0.03 of its size INSIDE the body, or its square end stands out of the skin.
+- **On the back or a shoulder** (bw52, dl9, aj8, pa60, lb09): no plate; `backFloor({ body, sign, box, lip, roof, ... })` is the back itself going down into the dark. bw52 also has a hollow in its back that leads into each mouth (in its `makeBody`).
+- After moving a trunk: `geartest <id>` (it prints the new `fold`), `node tools/hangaroutlines.mjs write`, `node tools/parkedjets.mjs`. **`tools/hurtspots.mjs` writes the whole table only when asked for all**, and its places did not move.
+- A look from close by, seconds an aircraft: `node tools/softview.mjs x.png "-4,0.4,-7.5;-1.6,-0.3,-3;22" sf26`.
+
 Round 21, on the pipes: `K.nozzle`'s collar comes down from the skin's edge to the petals as a cone over all the room before the hinges (`down`; it was a cliff in seven centimetres, and in its own shade a dark hood with corners over
 every pipe that sits low), and in `withPetals` the part of the pipes' picture ahead of the petals is baked dull, not a mirror of the dark sky overhead. lb09 has a collar of its own in place of a groove thirty centimetres deep
 (a black tyre round the pipe); its pipe stands out so little that `pinchFrom` gives it numbers of its own.
@@ -275,7 +287,7 @@ Under the glass the body's skin runs on, painted black (`openWell`, alpha 0.3 on
 follows the line of sight down into a tub that has no triangles: consoles with switches, walls, panel and screens, seat, and the pilot's chest, arms and thighs (boxes: `tubBox`; round things: `tubEgg`) under the real
 shoulders of `crew()`. All places are metres from the middle of the helmet, so they fit every aircraft; `fitTub` finds the opening's width, a second seat behind (st44, nf12) or beside (qm88). The light is what really falls on the
 opening, shadows of frame and helmet too: the dot is lit as half white and that light is dealt out by the slope of what was found, how deep it lies and whether the sun gets in over the sill. From the seat nothing changed: there the
-opening is cut out. It adds no triangle, picture, call or program; only the opening's own dots do the sums. `tools/tubtest.node.mjs` checks the places, `jetlab` shows it: `{"id":"st44","from":[3.4,2.5,-6.6],"at":[0,0.6,-6.0],"fov":30}`.
+opening is cut out. Since round 22 his right arm goes with the stick (a grip in the glove) and his left with the throttle (`uTubHand`, eased in jet.js; a second seat's hands lie still); the head was looking about already (`turnHead`). It adds no triangle, picture, call or program; only the opening's own dots do the sums. `tools/tubtest.node.mjs` checks the places, `jetlab` shows it: `{"id":"st44","from":[3.4,2.5,-6.6],"at":[0,0.6,-6.0],"fov":30}`.
 
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
@@ -385,7 +397,7 @@ wing) in a third of a second instead of one; a snap turn opens everything, air b
 
 **The wings bend** (`src/jet-flex.js`): each wing is a weight on a spring; what loads it is G, the ailerons, the shaking, a missile let go. The corners of the skin, the moving pieces, `dark`, `lights`, the lamps, the mist and the skin's
 shadow all go through the same three sums in their shaders (`uFlex`), in the aircraft's own coordinates: nothing inboard of `from` (a third of the half span), then with the square of the way out. Missiles, tanks and the
-trails' beginnings ask `jet.flex.lift(x)`. `flexOf` works the amount out from span and length, 15 to 46 cm at 9 G; `OWN` in that file for one that needs its own (nf12: `from` lies outside its engines). It costs no draw, no
+trails' beginnings ask `jet.flex.lift(x)`. `flexOf` works the amount out from span and length (a short thick fighter's wing a third less since round 22), 10 to 46 cm at 9 G; a wingman's and an ace's close shape bends with its pull too (`aStick.x` in friend-shape.js); `OWN` in that file for one that needs its own (nf12: `from` lies outside its engines). It costs no draw, no
 program, no triangle. On its wheels and in the showroom a wing stands as it was built. **A new material with something out on a wing must learn it** (`withFlex`), or it hangs in the air behind: `tools/flextest.node.mjs` finds such pieces.
 
 ### Weapon bays (round 11)
