@@ -67,6 +67,7 @@ export class Hud {
     this.size = 1;            // how large the words are: 1, or 1.2 (src/hud-size.js)
     this.tight = 0;           // a missile is close: all but the chosen target steps back (see _warnings)
     this.word = '';           // what stands in the one place for warnings this frame: 'MISSILE', 'PULL UP'... (src/warning.js reads it)
+    this.under = this.over = 0; this._asked = -1e9;      // (_margins)
     this.radar = { x: 0, y: 0, r: 42, range: 9000 };      // where the radar is and how far it reaches now: whoever draws on it asks here
     this._R = { x: 0, y: 0, rim: false, rx: 0, ry: 0, rr: 0, range: 1, fx: 0, fz: 0, px: 0, py: 0, pz: 0, k: 1, big: false };          // the plan being drawn: its middle, size and reach, and where the last place fell on it
     this.gorge = null;
@@ -345,10 +346,16 @@ export class Hud {
   resize() {
     const w = this.c.clientWidth || innerWidth, h = this.c.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     if (w === this.w && h === this.h && dpr === this.dpr) return;          // nothing changed: keep the canvas as it is
-    // (how far the phone's own bars push the page's buttons in, past the margins these places were set for: upright the radar hangs under the three buttons at the top, whatever they hang from)
-    const box = q => globalThis.document?.querySelector?.(q)?.getBoundingClientRect?.(), top = box('.tools'), foot = box('.pads'); this.under = top?.height > 0 ? Math.max(0, top.top - 14) : 0; this.over = foot?.height > 0 ? Math.max(0, h - foot.bottom - 16) : 0;
     this.dpr = dpr; this.w = w; this.h = h;
     this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr);
+  }
+
+  // How far the phone's own bars push the page's buttons in, past the margins the places here were set for: upright the radar hangs under the three buttons at the top, whatever they
+  // hang from. Asked of the page every two seconds (it costs a look at two boxes), for a phone says its margins when it likes.
+  _margins(now) {
+    if (now < this._asked + 2 && now >= this._asked) return; this._asked = now;
+    const box = q => globalThis.document?.querySelector?.(q)?.getBoundingClientRect?.(), top = box('.tools'), foot = box('.pads');
+    this.under = top?.height > 0 ? Math.max(0, top.top - 14) : 0; this.over = foot?.height > 0 ? Math.max(0, this.h - foot.bottom - 16) : 0;
   }
 
   // Where a point in the world falls on the screen, and which way it lies if it is off it.
@@ -742,10 +749,10 @@ export class Hud {
 
     this._page(P, seat && this.ladder && this.onGlass && !!this.pane, !!this.word || !!this.mapUp);
     this.friendBlips = 0;
-    const S = this.radar, tall = H > W, rr = Math.min(42, H * 0.11);
-    S.r = rr; S.x = tall ? W - rr - 18 : W / 2; S.y = tall ? 92 + (this.under || 0) + rr : H - rr - 16;
+    const S = this.radar, tall = H > W, rr = Math.min(42, H * 0.11); if (tall) this._margins(now);
+    S.r = rr; S.x = tall ? W - rr - 18 : W / 2; S.y = tall ? 92 + this.under + rr : H - rr - 16;
     // a big enemy's health: at the foot beside the radar on a wide screen, above the thumbs on a tall one (src/fortress.js)
-    this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296 - (this.over || 0)) : H - 26;          // (from the seat upright: on the coaming, over the screens)
+    this.boss.w = tall ? 150 : 112; this.boss.x = tall ? W / 2 - 75 : S.x - rr - 16 - this.boss.w; this.boss.y = tall ? (seat ? H * 0.608 : H - 296 - this.over) : H - 26;          // (from the seat upright: on the coaming, over the screens)
     this._reach(game, flight, now);
     if (!seat && !this.mapUp) this._plan(game, flight, now, S.x, S.y, rr, S.range, false);              // from the pilot's seat, the left-hand screen is the radar
   }
