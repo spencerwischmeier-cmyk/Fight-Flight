@@ -23,7 +23,7 @@ try {
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
   page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
-  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell']);
+  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea']);
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); said('the page is ready');
   await page.evaluate(async () => {
@@ -48,7 +48,7 @@ try {
   });
   const until = (js, secs) => page.evaluate((js, s) => window.__t.until(js, s), js, secs), pass = secs => until('false', secs), cam = js => page.evaluate(j => window.__t.cam(j), js);
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a2-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
-  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : phase > 1 ? 'dusk' : 'mist');
+  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : id === 'lights-out' ? 'night' : phase > 1 ? 'dusk' : 'mist');
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites: [], awake: [], chased: 0, job } } }); }, id, phase, job, tally);
   const safe = () => page.evaluate(() => { window.__game.combat.player.invuln = 999; });
 
@@ -73,12 +73,15 @@ try {
   const keepF = { kept: 100, all: 100, noticed: 0 };
   await begin('following-sea', 1, { leg: 4, ...keepF }); await until('G.missions.run?.phase === 1 && J?.courier', 8); await page.evaluate(() => window.__t.pilot(null)); await pass(6); await pic('11-behind'); await cam('[[J.courier.pos.x + 26, J.courier.pos.y + 7, J.courier.pos.z + 34], [J.courier.pos.x, J.courier.pos.y, J.courier.pos.z], 34]'); await pic('12-courier'); await cam(null);
   await begin('following-sea', 3, { leg: 8, ...keepF }); await until('J?.moored', 8); await pass(1); await cam('[[J._place(8).x + 1500, 420, J._place(8).z + 900], [J._place(8).x - 700, 0, J._place(8).z - 100], 50]'); await pic('13-anchorage'); await cam(null);
+  // ---- Lights Out: the harbour and its lamps from the sea, from over the cliff, and the screen as he goes in
+  await begin('lights-out', null); check('Lights Out begins', await until('!G.takeoff.on && G.missions.run?.phase === 0 && J?.moored', 30) > 0); await safe(); await page.evaluate(() => window.__t.pilot(null)); await until('C.player.pos.distanceTo(J.mole) < 3400', 60);
+  await cam('[[J.goal.x + 1500, 260, J.goal.z + 1500], [J.goal.x - 1500, 60, J.goal.z + 200], 52]'); await pic('14-harbour', 4); await cam(null); await pic('15-raid');
   // ---- the list, a briefing, and the debrief of one won
   await begin('long-swell', 1, { hits: 1, spared: 2 }); await until('G.missions.run?.phase === 1', 8);
-  await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('14-debrief', 1);
+  await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('16-debrief', 1);
   await page.evaluate(() => { document.getElementById('db-menu').click(); }); await pass(0.5); await page.evaluate(() => window.__game.missions.open()); await pass(0.3);
-  await page.evaluate(() => document.querySelector('.m-row[data-mission="small-light"]')?.scrollIntoView({ block: 'center' })); await pic('15-list', 1);
-  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('16-brief', 2);
+  await page.evaluate(() => document.querySelector('.m-row[data-mission="lights-out"]')?.scrollIntoView({ block: 'center' })); await pic('17-list', 1);
+  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('18-brief', 2);
 } catch (e) { failed++; console.log('FAIL', String(e).slice(0, 600)); }
 sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`);
 await browser.close(); server.close(); process.exit(failed || errors ? 1 : 0);

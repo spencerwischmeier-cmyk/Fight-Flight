@@ -213,7 +213,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 ### Lights Out (`src/mission-raid.js`)
 
 - *Under Cleftmoor's east cliff* there is an inlet between two cliffs (330 and 450 m) and a beach south of it: the hulls lie before the inlet, the power house (a `fuel` site with a name of its own) on the beach at metres (-2200, 1920) from the goal, two warships at anchor outside. Following Sea ends over the same place (`ANCHORAGE` there).
-- *The lamps* are `Searchlights` with longer reach and ears: each sweeps, leans toward where he can be heard (`loud`: speed, and the burner most of all), and stays with him once he has crossed it, as fast as it can turn (0.42 rad/s). Everything that shoots sleeps (`sleep`, `wake` of the low runs) until three seconds before the light last left him.
+- *The lamps* are `Searchlights` with longer reach and ears: each sweeps, leans toward where he can be heard (`loud`: speed, and the burner most of all), and stays with him once he has crossed it, as fast as it can turn (0.52 rad/s). Everything that shoots sleeps (`sleep`, `wake` of the low runs) until three seconds before the light last left him.
   With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.

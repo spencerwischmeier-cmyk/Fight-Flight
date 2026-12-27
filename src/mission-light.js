@@ -14,7 +14,7 @@ export const SMALLLIGHT = {
   id: 'small-light', name: 'Small Light', place: 'Gull Rocks', sky: 'mist', kind: 'rescue', act: 2,
   blurb: 'Ember Two is in the water, in the mist, with one small light. Find it first.',
   checkpoints: true,
-  brief: ['a12Brief1', 'd12Brief2', 'd12Brief3'],
+  brief: ['a22Brief1', 'd22Brief2', 'd22Brief3'],
   expect: 'The beacon beeps faster and higher as you point at it. Two helicopters are after the same light. Then Drover One lands on the water beside it, and cannot move for a minute: keep everybody off.',
   suits: { by: 'turn', text: 'One that turns well does best: you will not be far from the raft.' },
   lives: 4, par: 330, ranks: { S: 12000, A: 10500, B: 7500, easy: { S: 9750, A: 8900, B: 7000 }, hard: { S: 14600, A: 12500, B: 8000 } },
@@ -31,14 +31,14 @@ export const SMALLLIGHT = {
     spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
     run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 420 }, load: 34, clear: 6500,
   },
-  calls: { win: 'a12Win', fire: 'd8Fire' },          // (Drover says so himself when he is shot at)
+  calls: { win: 'a22Win', fire: 'd22Fire' },          // (Drover says so himself when he is shot at)
   phases: [
     {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
       objective: { type: 'job' }, mood: 'low',          // (quiet: the beacon is to be heard)
-      start: { toast: 'Turn until the beeps come faster', say: 'a12Go' },
-      tips: [{ at: 18, toast: 'Two helicopters want that light too', say: 'a12Helis' }, { at: 34, say: 'w12Near' }, { at: 60, toast: 'See where the helicopters are going' }],
-      done: { toast: 'There: a raft, and green dye', say: 'w12Found' }, rest: 0,
+      start: { toast: 'Turn until the beeps come faster', say: 'a22Go' },
+      tips: [{ at: 18, toast: 'Two helicopters want that light too', say: 'a22Helis' }, { at: 34, say: 'w22Near' }, { at: 60, toast: 'See where the helicopters are going' }],
+      done: { toast: 'There: a raft, and green dye', say: 'w22Found' }, rest: 0,
     },
     {
       goal: 'Keep them off the water', plan: 'Cover Drover One: down on the water, alongside, and up again',
@@ -49,19 +49,19 @@ export const SMALLLIGHT = {
         { n: 2, at: 84, job: true, kind: 'heli', from: -70, run: 5200, toast: 'More helicopters: they will not stop' },
         { n: 2, at: 104, job: true, kind: 'fighter', from: 150, run: 7600, toast: 'Two more, from behind him' },
       ],
-      start: { say: 'd12In' },
-      tips: [{ at: 7, say: 'e12Evensong' }, { at: 17, say: 'a12Voice' }, { at: 25, toast: 'A lock or a hit draws them onto you' }],
-      done: { toast: 'Drover One is off the water', say: 'd12Up' }, rest: 0,
+      start: { say: 'd22In' },
+      tips: [{ at: 7, say: 'v22Name' }, { at: 17, say: 'a22Voice' }, { at: 25, toast: 'A lock or a hit draws them onto you' }],
+      done: { toast: 'Drover One is off the water', say: 'd22Up' }, rest: 0,
     },
     {
       goal: 'See them out of it', plan: 'See them clear of the mist',
       objective: { type: 'job' },
       turn: ['dusk', 40],
       groups: [
-        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, say: 'e12Ace', toast: 'An ace who does not listen' },
+        { n: 1, at: 2, kind: 'ace', bearing: 30, distance: 7500, height: 1500, hold: 7, say: 'e22Ace', toast: 'An ace who does not listen' },
         { n: 2, at: 8, job: true, kind: 'fighter', from: -40, run: 7000 },
       ],
-      tips: [{ at: 14, say: 'w12Tea' }],
+      tips: [{ at: 14, say: 'w22Tea' }],
       done: { toast: 'They are clear' }, rest: 0,
     },
     {
@@ -69,7 +69,7 @@ export const SMALLLIGHT = {
       objective: { type: 'reach', within: 6000, least: 16 }, mood: 'home',
       to: { x: -600, y: 120, z: 12500, name: 'Morrow', ship: true },
       at: { x: 1500, y: 900, z: 1500, toward: { x: -600, z: 12500 } },
-      tips: [{ at: 1.5, say: 'e12Courier' }, { at: 13, say: 'a12Think' }],
+      tips: [{ at: 1.5, say: 'v22Courier' }, { at: 13, say: 'a22Think' }],
     },
   ],
 };
@@ -86,7 +86,7 @@ export class SmallLight {
     this.at = { x: goal.x, y: 60, z: goal.z, name: 'Last seen' };
     this._a = new THREE.Vector3(); this._to = new THREE.Vector3();
     const h = m.ship; this.boat = new FlyingBoat(combat, { spot: this.raft, run: R.run, load: R.load, armour: this.most, away: { x: h.x - q[0], z: h.z - q[1] } }, what => {
-      if (what === 'down') tell.say('d12Down', 7, 0.6, 8); else if (what === 'half') tell.say('d12Boot', 6, 0, 6); else if (what === 'load') { tell.say('d12Aboard', 7, 0, 7); if (this.mark3) this.mark3.empty = true; }
+      if (what === 'down') tell.say('d22Down', 7, 0.6, 8); else if (what === 'half') tell.say('d22Boot', 6, 0, 6); else if (what === 'load') { tell.say('d22Aboard', 7, 0, 7); if (this.mark3) this.mark3.empty = true; }
     });
     this.mark3 = tell.raft?.(this.raft) ?? null;          // (the raft and its dye, where there is a scene to put them in)
     if (was) { const [ux, uz] = R.run; tell.setOff(this.raft.x - ux * 2600 + 900, 700, this.raft.z - uz * 2600, ux, uz); }
@@ -156,7 +156,7 @@ export class SmallLight {
     if (this.phase !== run.phase) {
       this.phase = run.phase; f.complete = false; f.left = f.far = undefined;
       if (run.phase === 1) { this._call(); if (!this.drover) f.complete = true; }          // (a fight with no friends to send: he is taken aboard unseen)
-      if (run.phase === 2) { if (!this.drover) this._call(true); this.tell.expect?.('e12Courier'); }
+      if (run.phase === 2) { if (!this.drover) this._call(true); this.tell.expect?.('v22Courier'); }
     }
     if (this.mark3) { this.mark3.place(this.raft, this.t); this.mark3.carry(this.drover); }
     // his lamp: a small white light, a flash every second and a half

@@ -15,7 +15,7 @@ export const LIGHTSOUT = {
   id: 'lights-out', name: 'Lights Out', place: 'Under Cleftmoor', sky: 'night', kind: 'night raid', act: 2,
   blurb: 'Two hulls lie in the hidden harbour. They must never float.',
   checkpoints: true,
-  brief: ['a14Brief1', 'v14Brief2', 'a14Brief3'],
+  brief: ['a24Brief1', 'v24Brief2', 'a24Brief3'],
   expect: 'Their gunners can hit only what a lamp is on. Fast is loud and a burner is loudest, and the lamps turn to it: go in slowly, out of the beams. The power house first, and four lamps of six go out.',
   suits: { by: 'turn', text: 'One that turns well does best: out of a beam, and round again close in.' },
   lives: 5, ranks: { S: 11000, A: 9500, B: 6500 }, worth: { fuel: 500, gun: 350, missile: 450 },
@@ -32,7 +32,7 @@ export const LIGHTSOUT = {
     warships: [{ x: -150, z: 1150, heading: 80 }, { x: 250, z: -1350, heading: 110 }], hulls: [{ x: -1450, z: -330, heading: 88 }, { x: -1250, z: 120, heading: 95 }],
     mole: MOLE, run: [0.27, -0.963], armour: { easy: 560, normal: 460, hard: 380 }, load: 30, clear: 5500,
   },
-  calls: { win: 'a14Win', fire: 'd8Fire' },
+  calls: { win: 'a24Win', fire: 'd24Fire' },
   phases: [
     {
       goal: 'Put out the lights', plan: 'Go in dark, and hit the power house on the beach', mood: 'low',
@@ -41,37 +41,37 @@ export const LIGHTSOUT = {
         { ships: [], job: true },
         { sites: [{ kind: 'fuel', x: POWER[0], z: POWER[1] }, { kind: 'gun', x: -2080, z: 2060, beside: true }, { kind: 'gun', x: -1960, z: -600 }, { kind: 'gun', x: -2300, z: -1100 }, { kind: 'missile', x: -2060, z: 800 }] },
       ],
-      start: { toast: 'No burner near the harbour', say: 'a14Go' },
-      tips: [{ at: 16, toast: 'Stay out of the beams' }, { at: 26, say: 'v14Mind' }],
-      done: { toast: 'Power house gone: four lamps are out', say: 'a14Dark' }, rest: 0,
+      start: { toast: 'No burner near the harbour', say: 'a24Go' },
+      tips: [{ at: 16, toast: 'Stay out of the beams' }, { at: 26, say: 'v24Mind' }],
+      done: { toast: 'Power house gone: four lamps are out', say: 'a24Dark' }, rest: 0,
     },
     {
       goal: 'Break the two hulls', plan: 'Sink the two hulls on the slip',
       objective: { type: 'job' },
       groups: [{ n: 2, at: 14, kind: 'fighter', bearing: 60, distance: 6500, height: 1600, hold: 8, toast: 'Two fighters are up' }],
       tips: [{ at: 5, toast: 'The hulls: missiles, or rockets' }],
-      done: { toast: 'Both hulls are burning', say: 'a14Hulls' }, rest: 2,
+      done: { toast: 'Both hulls are burning', say: 'a24Hulls' }, rest: 2,
     },
     {
       goal: 'Hold them off the mole', plan: 'Cover Drover One at the mole',
       objective: { type: 'job' }, mood: 'boss',
       groups: [{ n: 2, at: 12, job: true, kind: 'fighter', from: 60, run: 7500, toast: 'Two fighters, from the sea' }, { n: 3, at: 48, job: true, kind: 'drone', from: 110, run: 6500, toast: 'Drones, low on the water' }, { n: 2, at: 78, job: true, kind: 'fighter', from: 175, run: 7500, toast: 'Two more, from behind him' }],
-      start: { toast: 'Drover One is coming in', say: 'v14Found' },
-      tips: [{ at: 6.5, say: 'd14In' }],
-      done: { toast: 'Drover One is off the water', say: 'a14Hello' }, rest: 0,
+      start: { toast: 'Drover One is coming in', say: 'v24Found' },
+      tips: [{ at: 6.5, say: 'd24In' }],
+      done: { toast: 'Drover One is off the water', say: 'a24Hello' }, rest: 0,
     },
     {
       goal: 'Get out to sea', plan: 'Get out: all of them are awake now',
       objective: { type: 'job' }, mood: 'boss',
       groups: [{ n: 1, at: 3, kind: 'ace', bearing: 25, distance: 7500, height: 1700, hold: 7 }, { n: 2, at: 7, job: true, kind: 'fighter', from: -120, run: 6500, toast: 'Two fighters, after Drover' }],
-      tips: [{ at: 4.5, say: 'v14Hello' }, { at: 11, say: 'c14Lost' }],
-      done: { toast: 'They are clear', say: 'a14Out' }, rest: 0,
+      tips: [{ at: 4.5, say: 'v24Hello' }, { at: 11, say: 'c24Lost' }],
+      done: { toast: 'They are clear', say: 'a24Out' }, rest: 0,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 14 }, mood: 'home',
       to: { x: 5200, y: 120, z: 13500, name: 'Morrow', ship: true }, at: { x: 1500, y: 900, z: 5000, toward: { x: 5200, z: 13500 } },
-      tips: [{ at: 6, say: 'a14Home' }],
+      tips: [{ at: 6, say: 'a24Home' }],
     },
   ],
 };
@@ -83,7 +83,7 @@ function shy(C, e, dist) { if (dist < CLOSE) return 1; if (C.target === e && dis
 const turned = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 // The harbour's lamps: bigger than the hideout's, and worked by people with ears. Each sweeps, leans toward where he can be heard (fast is loud, a burner
 // loudest, slow is hardly there), and one that comes across him stays with him as long as it can turn with him.
-const REACH = 1900, EDGE = 0.075, HOLD = 0.24, HEARD = 2600;
+const REACH = 1900, EDGE = 0.08, HOLD = 0.32, HEARD = 2800;
 class Lamps extends Searchlights {
   step(i, at, h, v, dt, loud = 0) {
     const L = this.lamps[i], P = this.C.player; if (L.out) { L.on = L.near = false; return; }
@@ -97,9 +97,9 @@ export class Raid {
   constructor(combat, m, goal, tell, was = null) {
     this.C = combat; this.m = m; this.R = m.raid; this.goal = goal; this.tell = tell; const R = this.R, L = R.armour[combat.level?.id] ? combat.level.id : 'normal';
     this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined }; this.t = 0; this.phase = -1; this.sure = 0; this.inLight = was?.inLight ?? 0; this.lit = 0; this.dark = !!was?.dark; this.hpWas = was?.hp ?? 1;
-    this.warships = []; this.hulls = []; this.asleep = null; this.wasHulls = was?.hulls ?? null; this.hunters = new Hunters(combat); this.lights = new Lamps(combat, R.lamps.length, 0.42); this.lights.begin();
+    this.warships = []; this.hulls = []; this.asleep = null; this.wasHulls = was?.hulls ?? null; this.hunters = new Hunters(combat); this.lights = new Lamps(combat, R.lamps.length, 0.52); this.lights.begin();
     this.lampAt = R.lamps.map(() => new THREE.Vector3()); this.mole = new THREE.Vector3(goal.x + R.mole[0], 0, goal.z + R.mole[1]); this._here(this.mole);
-    this.boat = new FlyingBoat(combat, { spot: this.mole, run: R.run, load: R.load, armour: R.armour[L], away: { x: m.ship.x - R.mole[0], z: m.ship.z - R.mole[1] } }, what => { if (what === 'down') tell.say('d14Down', 7, 0.6, 8); else if (what === 'load') tell.say('d14Aboard', 7, 0, 7); });
+    this.boat = new FlyingBoat(combat, { spot: this.mole, run: R.run, load: R.load, armour: R.armour[L], away: { x: m.ship.x - R.mole[0], z: m.ship.z - R.mole[1] } }, what => { if (what === 'down') tell.say('d24Down', 7, 0.6, 8); else if (what === 'load') tell.say('d24Aboard', 7, 0, 7); });
     this.beams = tell.beams?.(R.lamps.length) ?? null; this.floats = tell.raft?.(this.mole, true) ?? null;
     if (this.dark) for (let i = 0; i < R.lamps.length; i++) if (R.lamps[i].by === 'power') this.lights.lamps[i].out = true;
     if (was) { const s = m.phases[2].at ?? { x: 2200, y: 700, z: 4200 }; tell.setOff(goal.x + s.x, s.y, goal.z + s.z, -s.x + R.mole[0], -s.z + R.mole[1]); }
@@ -126,7 +126,7 @@ export class Raid {
       L.step(i, at, h, v, dt, loud);
       if (!L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 9e6) for (const t of C.tracers?.items ?? []) if (t.alive && !t.foe && !t.by) L.struck(i, at, t);
     }
-    const had = L.caught; L.end(dt); if (L.caught && !had && !(this.saidT > this.t)) { this.saidT = this.t + 25; this.tell.say('a14Lit', 6, 0, 4); }
+    const had = L.caught; L.end(dt); if (L.caught && !had && !(this.saidT > this.t)) { this.saidT = this.t + 25; this.tell.say('a24Lit', 6, 0, 4); }
     if (L.caught) { this.inLight += dt; this.lit = 3; } else this.lit = Math.max(0, this.lit - dt);
     this.sure = this.lit / 3;
     const asleep = this.lit <= 0; if (asleep !== this.asleep || (this.doze = (this.doze ?? 0) - dt) <= 0) { this.asleep = asleep; this.doze = 1; for (const e of this.warships) if (e.alive) (asleep ? sleep : wake)(e); for (const e of this.tell.targets?.() ?? []) if (e.alive) (asleep ? sleep : wake)(e); }

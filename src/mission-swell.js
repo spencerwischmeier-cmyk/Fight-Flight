@@ -15,7 +15,7 @@ export const SWELL = {
   id: 'long-swell', name: 'Long Swell', place: 'South of Gull Rocks', sky: 'dawn', kind: 'sea battle', act: 2,
   blurb: 'Their fleet has come out for the Morrow. Three ships of it send up all the rest.',
   checkpoints: true,
-  brief: ['a11Brief1', 'a11Brief2', 'a11Brief3'],
+  brief: ['a21Brief1', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
   suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
   lives: 4, par: 330, leaks: 6, ranks: { S: 13000, A: 11000, B: 6000, easy: { S: 8900, A: 7700, B: 5500 }, hard: { S: 16000, A: 11300, B: 8500 } },
@@ -31,7 +31,7 @@ export const SWELL = {
     first: 3, every: { easy: 45, normal: 36, hard: 35 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
-  calls: { leak: ['a11Hit', null, 'a11Hit2', null], lastLeak: 'a11Last', win: 'a11Win' },
+  calls: { leak: ['a21Hit', null, 'a21Hit2', null], lastLeak: 'a21Last', win: 'a21Win' },
   phases: [
     {
       goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow is hit too often',
@@ -40,24 +40,24 @@ export const SWELL = {
         { ships: [], job: true },          // (the tenders and their warships: `ships()` below)
         { n: 2, at: 1, kind: 'fighter', run: 12500, side: 0, height: 2200, hold: 9 },          // (their own guard, over the tenders)
       ],
-      start: { toast: 'First flight: bound for the Morrow', say: 'a11Go' },
-      tips: [{ at: 8, say: 'w11Stay' }, { at: 17, say: 'e11All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them off her' }],
-      done: { toast: 'All three gone: they turn back', say: 'a11All' }, rest: 9,
+      start: { toast: 'First flight: bound for the Morrow', say: 'a21Go' },
+      tips: [{ at: 8, say: 'w21Stay' }, { at: 17, say: 'v21All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them off her' }],
+      done: { toast: 'All three gone: they turn back', say: 'a21All' }, rest: 9,
     },
     {
       goal: 'Shoot down the three', plan: 'Beat whoever does not go home', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -3500, y: 1300, z: 900, toward: { x: -15000, z: 600 } },
-      start: { toast: 'Three are not going home', say: 'a11Three' },
+      start: { toast: 'Three are not going home', say: 'a21Three' },
       tips: [{ at: 24, toast: 'Aces break a lock: fire at once' }],
-      done: { toast: 'Only the sea is left', say: 'a11Quiet' }, rest: 4,
+      done: { toast: 'Only the sea is left', say: 'a21Quiet' }, rest: 4,
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 13 }, mood: 'home',
       at: { x: -9500, y: 1300, z: 900, toward: { x: 0, z: 0 } },
       to: { x: 0, y: 120, z: 0, name: 'Morrow', ship: true },
-      tips: [{ at: 7, say: 'a11Home' }],
+      tips: [{ at: 7, say: 'a21Home' }],
     },
   ],
 };
@@ -110,7 +110,7 @@ export class Swell {
     for (const e of list) this.hunters.add(e, this.deck);
     if (!list.length) { this.next = 6; return; }
     if (!first) { this._at.copy(T.pos).setY(34); C._spawn?.('glare', this._at, 0, 0, 0, 0.35, 20, 34); for (let i = 0; i < 4; i++) C._spawn?.('foam', this._at, T.fwd.x * (20 + 14 * i), 3, T.fwd.z * (20 + 14 * i), 2.4, 7, 26); }          // (the catapult's flash and its steam)
-    if (this.sent === 1) this.tell.say('a11More', 5, 0.3, 7);
+    if (this.sent === 1) this.tell.say('a21More', 5, 0.3, 7);
     this.sent++; this.next = this.every * [2.2, 1.3, 1][Math.min(up.length, 3) - 1];
   }
 
@@ -194,7 +194,7 @@ export class Swell {
     for (const e of this.three) { e.prey = null; e.preyT = 0; }
     if (!two?.alive) return;
     two.pilot = null; this.C._hitFriend?.(two, 1e5);
-    this.tell.say('w11Hit', 8, 0.4, 8); this.tell.say('a11Chute', 7, 5, 14);
+    this.tell.say('w21Hit', 8, 0.4, 8); this.tell.say('a21Chute', 7, 5, 14);
     const three = this.wings[1]; if (three?.alive) { three.pilot = null; three.target = null; }          // (Ember Three fights on, on his own)
   }
   // The tenders are gone: Evensong tells whoever is left to go home, and they do.
@@ -203,7 +203,7 @@ export class Swell {
     const D = this.deck.pos;
     for (const h of [...this.hunters.list]) if (h.e.alive) { this.leaving.add(h.e); goHome(h.e, h.e.pos.x - D.x || 1, h.e.pos.z - D.z); }
     this.hunters.list.length = 0;
-    this.tell.say('e11Home', 7, 5.5, 14);
+    this.tell.say('v21Home', 7, 5.5, 14);
   }
   driven(e) { if (this.leaving.delete(e)) this.spared++; }          // (one of those has got away)
   kill(e) { this.leaving.delete(e); }

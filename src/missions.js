@@ -6,7 +6,7 @@
 import { game, on, emit } from './game.js';
 import { MISSIONS, KINDS } from './mission-data.js';
 import { LINES, CLOSING } from './mission-lines.js';
-import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, ranksAt, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
+import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, WORLD, score, rank, ranksAt, clock, km, readSaved, mergeBest, listFor, campaign as sumUp, fit } from './mission-logic.js';
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
 import { Gates } from './mission-gates.js';
@@ -46,9 +46,9 @@ const diary = () => readDaily(game.store.get(DAILY, ''));
 const byId = id => (id === DAILY ? daily() : MISSIONS.find(m => m.id === id) ?? DUELS.find(m => m.id === id) ?? ACT_TWO.find(m => m.id === id) ?? EXTRAS.find(m => m.id === id));
 // The row of a mission or a duel as its own list shows it (open or not, best rank, quickest win), or undefined.
 const rowOf = id => rowsOf().find(x => x.id === id) ?? listFor(DUELS, saved).find(x => x.id === id) ?? extras().find(x => x.id === id);
-// The extra missions: all of them open once the campaign's last has been won.
 // The campaign's rows, both acts: the second is opened by the last win of the first, and its numbers go on from there.
 const rowsOf = (jet = null) => { const one = listFor(MISSIONS, saved, jet), open = !!one.at(-1)?.cleared; return [...one, ...listFor(ACT_TWO, saved, jet).map((x, i) => ({ ...x, number: one.length + i + 1, unlocked: i ? x.unlocked : open, act: 2 }))]; };
+// The extra missions: all of them open once the first act's last has been won.
 const extras = (jet = null) => { const open = !!saved[MISSIONS.at(-1).id]?.cleared; return listFor(EXTRAS, saved, jet).map(x => ({ ...x, unlocked: open, extra: true })); };
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const num = n => Math.round(n).toLocaleString('en-US');
@@ -1293,8 +1293,10 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
 function about(id) {
   const m = id === DAILY ? daily().mission ?? daily() : byId(id); if (!m?.name) return null;
   const it = id === DAILY ? null : rowOf(id), isles = game.scenery?.islands ?? [], isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
+  // (in the world's metres: the place it is about, or the ship that is; `start` and the like are counted from there, and put the pin in the wrong sea)
+  const g = m.goal?.town ?? isle, off = m.fort ?? m.cruiser ?? m.boat, lap = v => ((v % WORLD) + WORLD) % WORLD, at = g ? { x: lap(g.x + (off?.x ?? 0)), z: lap(g.z + (off?.z ?? 0)) } : null;
   return { id: m.id, name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? `${TWISTS[m.daily.twist].tag}. ${m.expect}` : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
-    rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at: m.start?.at ?? isle ?? null };
+    rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at };
 }
 
 // The daily sortie's last seven days: a square a day, with the rank it was won with.

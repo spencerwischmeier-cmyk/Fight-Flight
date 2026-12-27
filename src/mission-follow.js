@@ -21,7 +21,7 @@ export const FOLLOWING = {
   id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'storm', kind: 'chase', act: 2,
   blurb: 'A courier is flying into the storm. Follow it, and do not let it know.',
   checkpoints: true,
-  brief: ['a13Brief1', 'e13Brief2', 'a13Brief3'],
+  brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
   expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
   suits: { by: 'turn', text: 'Any aircraft will do that can fly slowly and turn well: this is not a race.' },
   lives: 3, ranks: { S: 9900, A: 8400, B: 5500 },
@@ -31,32 +31,32 @@ export const FOLLOWING = {
   goal: { island: 'Harrow', reach: 2600, town: { x: HARROW.x, z: HARROW.z, name: 'Harrow' } },
   start: { at: { x: at(0).x - 2600, y: 900, z: at(0).z + 6000, toward: at(0) } },
   follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 1 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
-  calls: { win: 'a13Win' },
+  calls: { win: 'a23Win' },
   phases: [
     {
       goal: 'Come up behind it', plan: 'Come up behind the courier, no nearer than 800 metres',
       objective: { type: 'job' }, mood: 'low',
-      start: { toast: 'The courier is ahead, going north', say: 'a13Go' },
-      tips: [{ at: 9, say: 'a13Rules' }],
+      start: { toast: 'The courier is ahead, going north', say: 'a23Go' },
+      tips: [{ at: 9, say: 'a23Rules' }],
       done: { toast: 'Behind it. Now stay there' }, rest: 0,
     },
     {
       goal: 'Stay behind it', plan: 'Follow it to the Tines and between them', mood: 'low',
       objective: { type: 'job' },
-      tips: [{ at: 4, toast: 'Wings rocking: it looks round' }, { at: 24, say: 'e13Boy' }],
-      done: { say: 'a13Door' }, rest: 0,
+      tips: [{ at: 4, toast: 'Wings rocking: it looks round' }, { at: 24, say: 'v23Boy' }],
+      done: { say: 'a23Door' }, rest: 0,
     },
     {
       goal: 'Stay behind it', plan: 'Follow it round Harrow: let two fighters come and go', mood: 'low',
       objective: { type: 'job' },
-      tips: [{ at: 21, say: 'e13Behind' }, { at: 27, say: 'e13Nobody' }],
-      done: { say: 'a13Lied' }, rest: 0,
+      tips: [{ at: 21, say: 'c23Behind' }, { at: 27, say: 'v23Nobody' }],
+      done: { say: 'a23Lied' }, rest: 0,
     },
     {
       goal: 'See where it lands', plan: 'See where it lands', mood: 'low',
       objective: { type: 'job' },
-      tips: [{ at: 7, say: 'e13After' }],
-      done: { toast: 'Ships at anchor, under the cliff', say: 'a13There' }, rest: 3,
+      tips: [{ at: 7, say: 'v23After' }],
+      done: { toast: 'Ships at anchor, under the cliff', say: 'a23There' }, rest: 3,
     },
     {
       goal: 'Get out of there', plan: 'You have been seen: beat whoever comes after you', mood: 'boss',
@@ -66,7 +66,7 @@ export const FOLLOWING = {
         { n: 2, at: 1, kind: 'fighter', bearing: 20, distance: 6000, height: 900, hold: 7 }, { n: 2, at: 14, kind: 'fighter', bearing: -110, distance: 7000, height: 1500, hold: 6, toast: 'Two more, from the left' },
         { n: 1, at: 26, kind: 'ace', bearing: 160, distance: 7500, height: 2000, hold: 6, toast: 'An ace, behind you' },
       ],
-      start: { toast: 'They have seen you now', say: 'a13Polite' },
+      start: { toast: 'They have seen you now', say: 'a23Polite' },
       done: { toast: 'Nobody left behind you' }, rest: 4,
     },
     {
@@ -74,7 +74,7 @@ export const FOLLOWING = {
       objective: { type: 'reach', within: 17500, least: 15 }, mood: 'home',
       to: { x: 0, z: 0, name: 'Harrow' }, turn: ['overcast', 30],
       at: { x: at(7).x - 2500, y: 1300, z: at(7).z, toward: { x: 0, z: 0 } },
-      tips: [{ at: 3, say: 'a13Home' }],
+      tips: [{ at: 3, say: 'a23Home' }],
     },
   ],
 };
@@ -121,7 +121,7 @@ export class Follow {
   _join() {
     const C = this.C, f = this.courier; if (!f) return; const x = f.pos.x - f.fwd.z * 5200 + f.fwd.x * 2500, z = f.pos.z + f.fwd.x * 5200 + f.fwd.z * 2500;
     this.pair = sendAt(C, 2, 'fighter', x, 900, z, f.pos.x - x, f.pos.z - z, 99, 200); this.pair.forEach((e, i) => { e.wingSide = i ? 1 : -1; e.kWas = e.k; e.k = { ...e.k, own: this.own }; e.hpWas = e.hp; }); this.joined = this.t;
-    if (this.pair.length) { this.tell.toast('Two fighters: let them look, and go', 'bad'); this.tell.say('a13Two', 6, 0.3, 7); }
+    if (this.pair.length) { this.tell.toast('Two fighters: let them look, and go', 'bad'); this.tell.say('a23Two', 6, 0.3, 7); }
   }
   _alarm() { for (const e of this.pair) if (e.alive && e.kWas) { e.k = e.kWas; e.kWas = null; e.cooldown = 4; } this.pair.length = 0; }          // (now they are fighters like any other)
 
@@ -149,11 +149,11 @@ export class Follow {
     if (this.m1 >= 1) {
       this.noticed++; run.spotted?.(); this.m1 = 0.35; this._alarm();
       if (this.noticed > S.chances[this.level]) { f.failed = 'seen'; return; }
-      this.tell.beep(196, 0.4, 0.16, 'sawtooth'); this.tell.toast(`It saw something: ${this.noticed} of ${S.chances[this.level] + 1}`, 'bad'); this.tell.say(this.noticed === 1 ? 'c13What' : 'a13Again', 7, 0.3, 7); this.look = 0;
+      this.tell.beep(196, 0.4, 0.16, 'sawtooth'); this.tell.toast(`It saw something: ${this.noticed} of ${S.chances[this.level] + 1}`, 'bad'); this.tell.say(this.noticed === 1 ? 'c23What' : 'a23Again', 7, 0.3, 7); this.look = 0;
     }
     // --- out of touch
     this.lost = r > GONE && run.phase >= 1 ? this.lost + dt : Math.max(0, this.lost - dt * 2);
-    if (this.lost > 2 && !this.far) { this.far = true; this.tell.toast('You are losing it: catch up', 'bad'); this.tell.say('a13Losing', 7, 0, 6); } else if (this.lost <= 0) this.far = false;
+    if (this.lost > 2 && !this.far) { this.far = true; this.tell.toast('You are losing it: catch up', 'bad'); this.tell.say('a23Losing', 7, 0, 6); } else if (this.lost <= 0) this.far = false;
     if (this.lost > 16 || (run.phase === 0 && this.t > 75)) { f.failed = 'gone'; return; }
     // the two leave again after a while
     if (this.pair.length && this.t - this.joined > 40) { for (const e of this.pair) if (e.alive) { e.k = e.kWas ?? e.k; e.kWas = null; goHome(e, -c.fwd.z, c.fwd.x); } this.pair.length = 0; this.tell.toast('The two are leaving', 'good'); }
