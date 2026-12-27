@@ -235,7 +235,9 @@ export class HangarRoom {
     if (this.sending || !this.ok) return; this.sending = true; const r = this.jet.renderer;
     try {
       if (!this.pmrem && !this.up && !game.started) { const was = r.getRenderTarget(); try { r.setRenderTarget(game.world?.hdr ?? null); this._blur().compileCubemapShader(); } finally { r.setRenderTarget(was); } }
-      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); const M = this.jet.model, box = M?.size?.box; if (!this.up && box) shadeOf(maskOf(M.id, box, (box.min.z + box.max.z) / 2)); } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
+      for (const [k, make] of this._pictures()) { await rest(); if (this.up || game.started) return; r.initTexture(this.U[k].value ??= make()); } await rest(); const M = this.jet.model, box = M?.size?.box; if (!this.up && box) shadeOf(maskOf(M.id, box, (box.min.z + box.max.z) / 2));
+      await rest(); if (!this.up && !game.started && typeof onFloor === 'function') onFloor([]);      // (what stands about on the floor, the crew with it: worked out once, a tenth of a second)
+    } catch (e) { console.warn('the hall ahead', e); } finally { this.sending = false; }
   }
   _pictures() {
     const tex = (im, set) => { const t = new THREE.Texture(im); Object.assign(t, set); t.needsUpdate = true; return t; }, tile = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }, H = this.has;
