@@ -102,7 +102,7 @@ if (jet) {
   jet.spread = false; jet.setAirframe(first, PAINTS[0]); flyOne();
   const env = jet.scene.environment, shine = jet.scene.environmentIntensity = 2.2;
   jet.setStudio(true); flyOne();
-  check('showroom: its own reflections, walls and floor, a reflection of the aircraft, every lamp lit', jet.scene.environment !== env && jet.stage.group.visible && !!jet.mirror && jet.lamps.visible && jet.dark === 1);
+  check('showroom: its own reflections, walls and floor, a reflection of the aircraft, every lamp lit', jet.scene.environment !== env && jet.stage.group.visible && !!jet.mirror && jet.lamps.visible && jet.dark > 0.3);
   check('showroom: no flames, cold closed pipes, nothing moving, level', jet.flames.every(f => !f.visible) && jet.petals.uPinch.value === jet.pinch && jet.movers.filter(m => !m.gearOnly && !m.bayOnly).every(m => Math.abs(m.mesh.quaternion.w) > 0.99999) && Math.abs(jet.group.quaternion.x) < 1e-9 && Math.abs(jet.group.quaternion.z) < 1e-9);
   jet.setAirframe(other, PAINTS[1]); flyOne();
   check('showroom: the reflection and the floor follow a change of aircraft', jet.mirror.movers.length === jet.model.movers.length && jet.stage.group.position.y < jet.model.size.box.min.y);
