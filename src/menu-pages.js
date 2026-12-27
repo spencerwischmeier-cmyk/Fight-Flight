@@ -94,7 +94,8 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won
   const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], ribbons = [], rose = null, blow = 0, drawn = 0, paintOf, art;
   const has = () => { const p = game.progress, o = p?.record?.owned; return { credits: p?.credits ?? 0, jets: [...o?.jets ?? []], paints: [...o?.paints ?? []] }; };
-  on('begin', () => { had = has(); medals = []; ribbons = []; rose = last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); if (!art && live) import('./medal-art.js').then(m => { art = m; }, () => {}); });          // (the paints' names and the ribbons are not needed before the title)
+  on('begin', () => { if (sheet) sheet.hidden = true;          // (a flight puts away the whole panel and leaves this page showing in it: the next debrief would not count as opened, and stand in the words of the last)
+    had = has(); medals = []; ribbons = []; rose = last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); if (!art && live) import('./medal-art.js').then(m => { art = m; }, () => {}); });          // (the paints' names and the ribbons are not needed before the title)
   on('medal', m => { if (m?.name && !medals.includes(m.name)) { medals.push(m.name); ribbons.push(m.id); } });
   on('grade', g => { rose = g?.name ? g : null; });
   on('mission:end', m => { last = m; });
@@ -161,10 +162,10 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
 
   // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
   const card = $('go-card'); let busy = false, pass = false;
-  // (a duel: his aircraft and the rival's, nose to nose)
+  // (a duel: the rival's aircraft is the photograph; the two names under it)
   function facing({ name, jet, badge }) {
     let box = $('gc-duel'); const own = game.progress?.selected?.jet; if (!box) { box = el('div'); box.id = 'gc-duel'; card.append(box); } box.textContent = '';
-    for (const [k, who, id, face] of [['me', 'Ember One', own, ''], ['foe', name, jet, badge]]) { const d = el('div', k), w = el('p'); d.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[id] ?? ''}"/></svg>`; w.innerHTML = face; w.append(el('b', '', who), el('span', '', airframeById(id)?.name ?? '')); d.append(w); box.append(d); }
+    for (const [k, who, id, face] of [['me', 'Ember One', own, `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[own] ?? ''}"/></svg>`], ['foe', name, jet, badge]]) { const d = el('div', k), w = el('p'); w.innerHTML = face; w.append(el('b', '', who), el('span', '', airframeById(id)?.name ?? '')); d.append(w); box.append(d); }
   }
   function launch({ name = '', say = '', pic = null, foe = foeOf(name) } = {}, go) {
     if (busy) return; if (!card || still()) { go(); return; }

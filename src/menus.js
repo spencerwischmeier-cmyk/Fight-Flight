@@ -35,17 +35,18 @@ export function armFor(m) {
   if (!all && !m?.rival || m?.boat) return null;
   return n.ships || n.sites || m.cruiser ? 'millstone' : m.rival || (n.ace ?? 0) * 2 >= all ? 'noonfire' : m.fortress || (n.heavy ?? 0) + (n.gunship ?? 0) * 2 >= 4 ? 'cinder' : 'quartet';
 }
-// "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, in the room there is beside its name.
-export const brief = t => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+: \d+ of \d+ cleared)$/, '$1');
+// "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, said for a stranger and of both acts (`list`: game.missions.list): each aircraft has ranks of its own.
+export const brief = (t, list = null) => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+): (\d+) of (\d+) cleared$/, (_, who, n, all) => `With the ${who}: ${list?.length ? list.filter(m => m.mine).length : n} of ${list?.length || all}`);
 export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
 export function standing({ campaign = null, rivals = null, daily = false, credits = 0, shop = [], own = 0, all = 0, fresh = 0 } = {}) {
-  const c = campaign, two = c?.done && c.two?.missions && c.two.cleared < c.two.missions ? c.two : null, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared);
+  const c = campaign, two = c?.two?.missions ? c.two : null, n = (c?.cleared ?? 0) + (two?.cleared ?? 0), of = (c?.missions ?? 0) + (two?.missions ?? 0), near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared), over = of > 0 && n === of;
   return {
-    campaign: { say: !c ? 'Ten missions' : two ? `Act two: ${two.next ? `${two.next} is next` : `${two.cleared} of ${two.missions} cleared`}` : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: (two ?? c)?.cleared ?? 0, all: (two ?? c)?.missions ?? 0 },
-    rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
-    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 ? Math.max(0, credits) / next.price : null },
+    // (both acts are one count: fifteen missions. One who has flown none is told what there is, not that he has none of it)
+    campaign: { say: !c ? 'The missions' : !n ? `${of} missions, one story` : `${over ? 'Complete' : `${n} of ${of} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : over ? '. Fly it again for rank' : ''}`, done: n, all: of },
+    rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : !rivals.beaten && !n ? `${rivals.all} aces, one against one` : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
+    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `You can buy the ${near.short}` : next && (credits || n) ? `${num(next.price - credits)} credits more for the ${next.short}` : own > 1 ? `${own} of ${all} aircraft, paint, weapons` : `${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 && (credits || n) ? Math.max(0, credits) / next.price : null },
   };
 }
 
@@ -90,18 +91,24 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const tag = (b, t) => { if (b && (b.dataset.tag ?? '') !== t) { if (t) b.dataset.tag = t; else delete b.dataset.tag; } };
   let within = null;
   // (a small dash for each mission or rival, amber once it is done)
-  const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); t.style.setProperty('--d', done); } };
+  const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); if (all > 10) t.style.setProperty('--t', '7.4px'); t.style.setProperty('--d', done); } };
   // (and how much of the price of the next aircraft he has together, as a bar in the same place)
   const gauge = (b, part) => { if (!b) return; let t = b.querySelector('.gauge'); if (!t) { if (part == null) return; b.append(t = el('i', 'gauge')); } t.hidden = part == null; const v = (part ?? 0).toFixed(3); if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', v); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
-  function firstPicture() { const b = $('go-first'), id = b?.dataset.to; if (!b || b.dataset.pic === id) return; b.dataset.pic = id ?? ''; const m = id ? M()?.about?.(id) : null; b.style.setProperty('--pic', m ? `url(${pictureOf(m, true)})` : 'none'); }
+  let warm = null, warming = 0;          // (the large photograph of the same place is fetched a little later: the list, the briefing and the launch then have it at once, and nothing goes from dark to light)
+  function firstPicture() {
+    const b = $('go-first'), id = b?.dataset.to; if (!b || id == null || b.dataset.pic === id) return; b.dataset.pic = id; const m = id ? M()?.about?.(id) : null;
+    b.style.setProperty('--pic', m || id === '' ? `url(${m ? pictureOf(m, true) : skyPic('dawn', true)})` : 'none');          // (flight school has a clear morning)
+    clearTimeout(warming); if (live && m) warming = setTimeout(() => { if (game.started) return; warm = new Image(); warm.src = pictureOf(m); }, 4000);
+  }
   function words() {
     if (start.hidden) return; firstPicture();
     try {
       const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
-      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
+      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, as long as you like'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
+      if (front?.up && p?.record?.stats?.sorties > 0) { const f = F.querySelector('.foot'), hi = `Welcome back, ${p.standing.name.toLowerCase()}`; if (f && f.textContent !== hi) f.textContent = hi; }          // (the advice about sound is for the first time)
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
@@ -167,15 +174,15 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const id = idOf(b); if (!show || !id || !b) return;
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
-    const foe = foeOf(id), face = $('ml-face'); if (face) { face.hidden = !foe; if (foe) face.innerHTML = `${foe.badge}<svg viewBox="0 0 50 38"><path d="${OUTLINES[foe.jet] ?? ''}"/></svg>`; }
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
-    $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
+    $('ml-name').textContent = m?.name ?? 'Proving flights'; const foe = foeOf(id); if (foe) $('ml-name').insertAdjacentHTML('afterbegin', foe.badge);          // (his badge before his name: his aircraft is in the photograph)
+    $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
-  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
+  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent, M()?.list); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
   // (the list of missions keeps the menu's music: the briefing's begins with the briefing)
   const lists = $('mission-list'), panel = $('mission');
   if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if (!lists.hidden && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel]) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }

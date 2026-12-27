@@ -50,6 +50,13 @@ check('a mission ends on the debrief', !$('mission').hidden && !$('mission-debri
 check('it is dressed: what was won, and the two sides', $('db-won').children.length >= 1 && !$('db-tabs').hidden && !$('db-path').hidden, [$('db-won').children.length, $('db-tabs').hidden, $('db-path').hidden]);
 check('the ranks stand under the points, and what the next one takes', $('db-rail')?.children.length === 4 && !$('db-rail').hidden && /more for an? [BAS]\./.test(text('db-note')), text('db-note'));
 const card = [...$('db-won').children].find(c => c.dataset.kind === 'jet'); card?.click(); await run(40); check('a press on the aircraft won is a look at it in the hall', g().hangar.isOpen && $('mission').hidden); $('hg-back').click(); await run(30); check('and Back leads back to the debrief', !$('mission').hidden && !$('mission-debrief').hidden && $('start').hidden && !g().hangar.isOpen); piece('there again', 'debrief');
+// (flown again from there, and then a duel: each debrief is dressed anew, not left in the words of the one before)
+{
+  const won_ = async () => { await run(700); g().missions.run?._end?.(true, 'won'); await run(1800, () => !$('mission').hidden && !$('mission-debrief').hidden); if ($('mission').hidden) g().end(); await run(60); }, chips = () => [...$('db-won').children].map(c => c.dataset.kind + ':' + c.textContent).join('|'), first = chips();
+  $('db-again').click(); await run(90); check('Fly again puts the page away', g().started && $('mission').hidden && $('mission-debrief').hidden, [g().started, $('mission').hidden, $('mission-debrief').hidden]); await won_();
+  check('the second debrief has what the second flight won', !$('mission-debrief').hidden && !/jet:/.test(chips()) && chips() !== first && $('db-next').dataset.say === g().missions.about($('db-next').dataset.mission)?.name, [first, chips(), $('db-next').dataset.say]);
+  g().missions.start('rival-magpie'); await won_(); const next = $('db-next'); check('a duel after it leads on to the next rival, by name', /^rival-/.test(next.dataset.mission) && next.textContent === 'Next rival' && next.dataset.say === g().missions.about(next.dataset.mission).name, [next.dataset.mission, next.textContent, next.dataset.say]); console.log('     ', text('db-sub'), '|', next.textContent, next.dataset.say, '|', chips());
+}
 $('db-menu').click(); await won(); check('and leads back to the main menu', !$('start').hidden && $('mission').hidden); piece('there', 'menu');
 // ---- an aircraft won: it stands in the hall, with its name; Hangar leads to it there, Fly it flies it
 {

@@ -62,7 +62,7 @@ await page.waitForFunction('window.__game?.menus?.honours', { timeout: 30000 }).
 await tap('#front-go'); await sleep(900);
 check('a tap leads to the main menu', await up() === 'start', await up());
 await fits('the main menu', '#start');
-check('Campaign says how he stands', /2 of 10/.test(await page.$eval('#campaign', e => e.dataset.say)));
+check('Campaign says how he stands', /2 of 15/.test(await page.$eval('#campaign', e => e.dataset.say)));
 await tap('#campaign');
 check('Campaign leads to the missions', await up() === 'mission' && await page.$eval('#mission-list', e => !e.hidden), await up());
 { const lv = () => text('#ml-level b'), a = await lv(); await tap('#ml-level'); const b = await lv(); await tap('#ml-level'); await tap('#ml-level'); check('how hard it is stands by the mission, and a press changes it', a === 'Normal' && b === 'Hard' && await lv() === 'Normal' && await page.evaluate(() => window.__game.combat.level.id === 'normal'), [a, b, await lv()].join()); }

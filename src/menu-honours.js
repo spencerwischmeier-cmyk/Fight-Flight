@@ -22,6 +22,11 @@ export function honoursOf({ news = [], medals = [] } = {}) {
   return jets.length ? { hero: 'jet', jets, grade, medals: rest } : grade ? { hero: 'grade', jets, grade, medals: rest } : rest.length ? { hero: 'medal', jets, grade, medals: rest } : null;
 }
 
+// What a medal is for, said of one who has it: "Shoot down 10 enemy jets." is "Shot down 10 enemy jets". Pure.
+const PAST = { Shoot: 'Shot', Clear: 'Cleared', Sink: 'Sank', Finish: 'Finished', Win: 'Won', Fly: 'Flew', Land: 'Landed', Buy: 'Bought', Own: 'Owned' };
+export const done = how => (how.split(/[.:]/)[0] ?? '').replace(/^\w+/, w => PAST[w] ?? w);
+const low = t => t.charAt(0).toLowerCase() + t.slice(1);
+
 export function installHonours({ start, picture = () => {}, behind = () => null, launch = null, still = () => false } = {}) {
   const page = $('honours'); if (!page) return false;
   let medals = [], paints = [], ended = -1e9, opened = 0, now = null, shown = null, again = 0;
@@ -51,15 +56,15 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     // the words of what matters most
     $('hn-sub').textContent = h.hero === 'grade' ? 'Promoted' : h.medals.length > 1 ? 'On your record' : 'Medal';
     if (h.hero === 'jet') { show(a.id); if (!one) { $('hn-name').textContent = `${many(h.jets.length)} aircraft are yours`; $('hn-jets').append(...h.jets.map(tile)); mark(); } }
-    else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `${num(h.grade.pay)} credits with it.` : ''; }
-    else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m?.how, h.medals[0].pay ? `${num(h.medals[0].pay)} credits with it.` : ''].filter(Boolean).join(' '); }
+    else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `It pays ${num(h.grade.pay)} credits.` : ''; }
+    else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m ? `${done(m.how)}.` : '', h.medals[0].pay ? `It pays ${num(h.medals[0].pay)} credits.` : ''].filter(Boolean).join(' '); }
     // (a grade: how far it is to the one above)
     const rail = $('hn-rail'); rail.hidden = h.hero !== 'grade'; if (!rail.hidden) { rail.firstChild.firstChild.style.transform = `scaleX(${Math.max(0.01, s.part).toFixed(3)})`; rail.lastChild.textContent = `Grade ${h.grade.grade} of ${GRADES.length - 1} \u00b7 ${s.next ? `${num(s.togo)} points to ${s.next.name.toLowerCase()}` : 'there is nothing above it'}`; }
     // drawn large at the right: the grade's mark, or up to three medals
     const art = $('hn-art'); if (h.hero === 'grade') art.innerHTML = gradeArt(h.grade.grade); else if (h.hero === 'medal') for (const [i, x] of h.medals.slice(0, 3).entries()) { const m = medalById(x.id); if (!m) continue; const d = el('span'); d.style.setProperty('--i', i); d.innerHTML = medalArt(m, `big${i}`, h.medals.length > 1 ? 112 : 150); art.append(d); }
     // and the rest of it, a line each
     if (h.grade && h.hero !== 'grade') rows.push(row(insignia(h.grade.grade, 30), `Promoted: ${h.grade.name.toLowerCase()}`, s.next ? `Next: ${s.next.name.toLowerCase()}` : 'There is nothing above it', pay(h.grade.pay)));
-    if (h.hero !== 'medal' || h.medals.length > 1) for (const x of h.medals) { const m = medalById(x.id); rows.push(row(m ? medalArt(m, m.id, 26) : '', m?.name ?? x.name, m?.how ?? '', pay(x.pay))); }
+    if (h.hero !== 'medal' || h.medals.length > 1) for (const x of h.medals) { const m = medalById(x.id); rows.push(row(m ? medalArt(m, m.id, 26) : '', m?.name ?? x.name, m ? `${done(m.how)}.` : '', pay(x.pay))); }
     for (const x of paints) rows.push(row('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 5H17V11H4ZM17 8H20V14H11V20" fill="none" stroke="currentColor" stroke-width="2"/></svg>', x.name, 'New paint, in the hangar', '')); paints = [];
     const box = $('hn-rows'); box.textContent = ''; rows.forEach((r, i) => { r.style.setProperty('--i', i); box.append(r); }); box.append(el('p')); fit();
     $('hn-fly').hidden = !a; $('hn-hangar').textContent = a ? 'Hangar' : 'All medals'; $('hn-menu').classList.toggle('main', !a);
@@ -72,7 +77,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   // the aircraft in the hall, and its words. (Several at once, as an old record may bring: a strip of them, and each in its turn)
   function show(id) {
     const a = airframeById(id); if (!a) return; if (shown !== id && now.jets.length > 1) game.hangar?.showJet?.(id); shown = id;
-    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-sub').textContent = `Won: ${wonHow(a)}`; $('hn-say').textContent = `${now.jets.length > 1 ? `${a.name}. ` : ''}${a.kind}. ${a.about}`;
+    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-sub').textContent = 'New aircraft'; $('hn-say').textContent = `You ${low(done(wonHow(a)))}: ${now.jets.length > 1 ? `the ${a.short}` : 'it'} is yours. ${a.kind}. ${a.about}`;
   }
   const mark = () => { for (const b of $('hn-jets').children) b.setAttribute('aria-pressed', String(b.dataset.jet === shown)); };
   function tile(id) {

@@ -43,8 +43,8 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **`#start`** the main menu: `.go` is one column down the left (`data-say` on a button is its second line, written by `words()`), `.quiet` the
   three small ones at the foot. The cards after a flight, toasts and Sundial's words stand to the right of the column.
 - **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize,
-  how hard it is (`#ml-level`, a press for the next: it presses the row in Settings), a rival's face and aircraft (`#ml-face`) and `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
-- **`#free`** a sky by its picture, enemies (off, or how hard: `data-fr-foes`), where from; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
+  how hard it is (`#ml-level`, a press for the next: it presses the row in Settings), a rival's badge before his name (his aircraft is in his photograph) and `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
+- **`#free`** a sky by its picture, enemies (off, or how hard: `data-fr-foes`) and where from in one line over the skies; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
 - **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
   the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.
 - **The hologram table** (`src/briefing-table.js`, drawn by the game's renderer in the world's place while `game.table.on`; `body.holo`): a campaign or extra
@@ -54,7 +54,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   Skip / Replay. `game.table.step(seconds)` for checks: tools/briefingtest.node.mjs (every place on the table) and briefingtest.chrome.mjs (every briefing at three sizes).
 - Pictures: `art/pic-<mission>.webp`, `art/pic-sky-<sky>.webp`, 1040 x 520, photographed in the game; `pictureOf(mission)` and `skyPic(sky)` choose. A new mission with none of its
   own shows its sky's. **A better one, 1600 x 800, is `art/pic2-<the same name>.webp`: put into `ART` (src/shell.js) it is used at once behind every page** (src/menu-pics.js reads the list), and the small one
-  goes on serving the strip of skies and the first button. Each draws slowly nearer for half a minute (`pic-near`), then stands. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
+  goes on serving the strip of skies and the first button. **The aircraft in every large one stands between 45 and 80 of a hundred across and 15 and 42 down: keep words and buttons off it** (upright the page looks at that part, `background-position-x`); behind medals, a grade, a debrief, the pilot's page, the proving flights and the campaign's end it is the lower left, twice as large (the end of a free flight: the lower right), so that no aircraft lies behind words. The next mission's large one is fetched four seconds after the main menu has shown its small one (`firstPicture()`). Each draws slowly nearer for half a minute (`pic-near`), then stands. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
 
 ## How the pages move, and what they share (src/menu-pages.js, round 20)
 
@@ -67,6 +67,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   them themselves. Options opens and closes Settings on the main menu. "L1" and "R1" stand at the ends of what they turn while `body.pad`.
 - **The debrief** (`#mission-debrief`): missions.js writes the words; `dress()` puts the mission's picture behind them, runs the figures up, strikes the rank (`.struck`, 1.1 s in; a tap or a press ends it all at
   once) and says what was won in `#db-won` (`haul()`: what he has now against what he had as it began), in place of the sentence `#db-earned` (kept for a page that a test drives).
+  It is dressed as `#mission-debrief` stops being hidden; missions.js puts away only the panel round it as a flight begins, so `on('begin')` here hides the page itself: without that a mission flown again kept the cards and the next mission's name of the debrief before (round 23).
 - **Where he flew** (src/menu-path.js, fetched behind the title): the debrief's second side. `Track` keeps a point every 1.5 s of a mission (720 at the most, then every other one goes) and where each enemy
   fell; `show()` (as the debrief opens) draws the islands (`scenery.heightAt`), then the line across them. "Score / Flight path", or L1 and R1.
   The ground is `relief()`: shaded by a light from the north-west, a contour every 150 m, a line round the shore; it is worked out four milliseconds a frame and comes up under the line. The same for the small chart
@@ -76,8 +77,8 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The ranks on a debrief** (`rungs()`, `#db-rail`): four steps under the points, each filled as far as the score came, and in the note what the next one takes. Not for one taken up from a checkpoint, a duel or a loss.
 - **An aircraft won** is a button on the cards (`see()`): the hall, and Back from there to the page.
 - **Choosing**: the thin line on each bar is the aircraft he came in with. `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
-- **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again. With `foe: { name, jet, badge }` (a duel: `foeOf(id)` in src/menus.js) it is
-  his aircraft and the rival's, nose to nose, and stays half a second longer.
+- **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again. With `foe: { name, jet, badge }` (a duel: `foeOf(id)` in src/menus.js) the
+  rival's photograph fills it, the two names stand at the foot with a slanted line between them, and it stays half a second longer.
 - **The pilot's page** (`#pilot`, src/menu-pilot.js, fetched behind the title): "Pilot" on the main menu, or a tap on his name.
 - **The end of a free flight** (`#after`, src/menu-after.js, fetched behind the title): hangar.js hands over the flight (`game.menus.after.open(progress.lastSortie)`) where it used to put its small card up; that card
   is for a page that a test drives. Four figures against his best so far (`tally()`; the best of each is kept under `freeBest`), or how far, how high and how fast when nobody was up; what it brought; where he flew;
@@ -93,12 +94,12 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **The bonus of calls and waves** (src/calls.js): over the credits at the end of a free flight (`payWords()`), in the pause menu's line, and free flight's page says what is at stake (`#fr-stake`, not with enemies off).
 - **The hangar's page** says which aircraft stands there, large at the top left (`#hg-on`), as the page of choosing does; "Hangar" and the credits are the line above.
 - **A briefing with no table**, the proving flights and the end of the campaign have the debrief's cut (`.wayin:not(.holo)`): the name at the top, two columns, the way back left, the way on right.
-- **The main menu's lines**: `standing()` in src/menus.js, pure: today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission, `.gauge` how much of the next aircraft's price he has together.
+- **The main menu's lines**: `standing()` in src/menus.js, pure (both acts are one count of fifteen; one who has flown none is told what there is, not that he has none of it): today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission, `.gauge` how much of the next aircraft's price he has together.
 - **The pause menu and Settings** are one page in two uses (`body.wayin`): the ways on down the left, the three groups over them, one group's rows at the right. A row needs its line in `ROWS` (src/hangar-settings.js).
   A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
 - **Nothing is drawn behind an opaque page**: `pages` in src/main.js lists them (the list, the debrief, the campaign's end, proving flights, free flight, the pilot, the end of a free flight). A new one belongs there.
 - **Sundial's word** stands low between the figures and the weapons while an aircraft is chosen, and on a debrief on its side between the name and the two tabs (three lines); upright and at the end of a free flight it is heard only.
-- **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
+- **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute (six on a busy machine: `LIMIT=1300` in front lets it wait) and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
   `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `uiStart uiOpen uiNext uiLaunch uiStamp`.
 
 ## The title screen and How to fly

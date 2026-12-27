@@ -17,7 +17,7 @@ const short = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
 export function figures(progress, missions = null) {
   const s = progress.record.stats, c = missions?.campaign, r = missions?.rivals, held = /^(\d+) of (\d+)$/.exec(facts(progress).facts.find(f => f[0] === 'Medals')?.[1] ?? '');
   return [['Shot down', s.missileKills + s.gunKills, num, 0], ['Time in the air', s.time, short, 0], ['Flights', s.sorties, num, 0],
-    ['Campaign', c?.cleared ?? 0, num, c?.missions ?? 10], ['Rivals beaten', r?.beaten ?? 0, num, r?.all ?? 6], ['Medals', held ? +held[1] : Object.keys(progress.record.medals).length, num, held ? +held[2] : 0]];
+    ['Missions cleared', (c?.cleared ?? 0) + (c?.two?.cleared ?? 0), num, (c?.missions ?? 10) + (c?.two?.missions ?? 0)], ['Rivals beaten', r?.beaten ?? 0, num, r?.all ?? 6], ['Medals', held ? +held[1] : Object.keys(progress.record.medals).length, num, held ? +held[2] : 0]];
 }
 // The aircraft with the most time in it: { id, name, words }, or null for one who has flown nothing.
 export function favourite(progress) {
@@ -32,8 +32,9 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
   function open() {
     const p = game.progress; if (!p?.record || game.started) return;
     const at = p.standing, m = game.missions, log = p.record.log ?? [], last = log.find(f => f.id && m?.about?.(f.id));
-    $('pl-badge').innerHTML = gradeArt(at.grade, 66, 'pl-gold'); $('pl-rack').innerHTML = rackArt(GROUPS.flatMap(([g]) => MEDALS.filter(x => x.group === g && p.record.medals[x.id]))); $('pl-grade').textContent = at.name;
-    $('pl-next').textContent = at.next && at.togo < 1 ? `${at.next.name} from the next flight on: ${num(at.next.pay)} credits with it` : at.next ? `${num(at.togo)} more points to ${at.next.name.toLowerCase()}, which pays ${num(at.next.pay)} credits` : 'The top of the ladder';
+    $('pl-badge').innerHTML = gradeArt(at.grade, 66, 'pl-gold'); const held = GROUPS.flatMap(([g]) => MEDALS.filter(x => x.group === g && p.record.medals[x.id])); $('pl-rack').innerHTML = rackArt(held, held.length < 15 ? Math.max(1, held.length) : 16); if (held.length && held.length < 15) { const r = $('pl-rack').firstElementChild; for (const k of ['width', 'height']) r?.setAttribute?.(k, Math.round(r.getAttribute(k) * 1.7)); }          // (one line of them is worn larger: a few lay there like a crumb)
+    $('pl-grade').textContent = at.name;
+    $('pl-next').textContent = at.next && at.togo < 1 ? `Your next flight makes you ${at.next.name.toLowerCase()} and pays ${num(at.next.pay)} credits` : at.next ? `${num(at.togo)} more points to ${at.next.name.toLowerCase()}, which pays ${num(at.next.pay)} credits` : 'There is no higher grade';
     $('pl-bar').style.transform = `scaleX(${at.part})`; picture($('pl-pic'), last ? pictureOf(m.about(last.id)) : skyPic('dawn'));
     const box = $('pl-figs'), list = figures(p, m);
     if (!cells.length) for (let i = 0; i < list.length; i++) { const d = el('div'), b = el('b'), n = el('span'), of = el('small'); b.append(n, of); d.append(b, el('i')); box.append(d); cells.push({ n, of, name: d.lastChild }); }

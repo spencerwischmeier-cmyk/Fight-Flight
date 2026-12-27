@@ -662,7 +662,7 @@ const fly = secs => { game.time += secs; };
   const was = up('rise'); H.open({ tab: 'jets' }); emit('frame', 0.1); const over = up('rise'); H.close(); for (let i = 0; i < 3; i++) emit('frame', 1);
   check('opening the hangar takes the card away for good', was && !over && !up('rise'));
   H.open({ tab: 'record' });
-  check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /more to .*credits/.test(text('ca-next')), text('ca-next'));
+  check('the Record tab carries the pilot\'s own card', up('hg-career') && text('ca-name') === g.name && /(more points to|makes you) .*credits/.test(text('ca-next')), text('ca-next'));
   H.close();
 }
 console.log(fails ? `${fails} checks FAILED` : 'all passed');
