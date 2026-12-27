@@ -571,7 +571,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div class="r" style="--r:4/5"><dt>Missile</dt><dd>When the box says LOCK. Keep it down to ride along</dd></div>
       <div class="r" style="--r:5/6"><dt>Boost</dt><dd>Hold it to go faster</dd></div>
       <div class="r" style="--r:6/7"><dt>Brake</dt><dd>Tightens a turn. Under 400, stick hard over: a snap turn</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. Dropped at the last moment, a flare never fails and you keep it.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. At the last moment a flare never fails, and you keep it.</dd></div>
       <div class="both"><dt>Free flight</dt><dd>A mark in the sky is a radio call: turn toward it to take it. Calls and waves build a bonus, paid when you end the flight. Land first and it grows by half; get shot down and it is lost.</dd></div>
       <div class="both"><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
     </dl>
@@ -594,7 +594,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div class="r" style="--r:4/5"><dt>Cross</dt><dd>Gun. It fires by itself up close too</dd></div>
       <div class="r" style="--r:5/6"><dt>Square</dt><dd>Flare. Clicking both sticks does it too</dd></div>
       <div class="r" style="--r:6/7"><dt>Right stick</dt><dd>Look around. Options: pause</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. Dropped at the last moment, a flare never fails and you keep it.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. At the last moment a flare never fails, and you keep it.</dd></div>
       <div class="both"><dt>Free flight</dt><dd>A mark in the sky is a radio call: turn toward it to take it. Calls and waves build a bonus, paid when you end the flight. Land first and it grows by half; get shot down and it is lost.</dd></div>
       <div class="both"><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
     </dl>
@@ -605,7 +605,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Missile</dt><dd>F, when the target's box says LOCK. Keep it down to ride along.</dd></div>
       <div><dt>Gun</dt><dd>G. It also fires by itself up close.</dd></div>
       <div><dt>Target</dt><dd>T or Tab for the next one. Hold V to watch the target.</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or press X for a flare. Dropped at the last moment, a flare never fails and you keep it.</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or press X for a flare. At the last moment a flare never fails, and you keep it.</dd></div>
       <div class="both"><dt>Free flight</dt><dd>A mark in the sky is a radio call: turn toward it to take it. Calls and waves build a bonus, paid when you end the flight. Land first and it grows by half; get shot down and it is lost.</dd></div>
       <div><dt>Special</dt><dd>R swaps missiles for the special weapon. Z, or 1 to 5, changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="keys">With a wingman, two orders: Attack my target, and Cover me.</dd></div>
@@ -919,7 +919,7 @@ body.m-words #toast{visibility:hidden}
 .hg-stats dt{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);white-space:nowrap}
 .hg-stats dd{margin:0;font-family:var(--display);font-weight:300;font-size:21px;line-height:1.05;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* medals: a button a group along the top, then a line for each: its badge, what it asks, how near it is or the day it was won */
-.hg-seats.hg-groups{gap:5px}.hg-seats.hg-groups button{min-width:46px;padding:0 8px}
+.hg-seats.hg-groups{gap:3px}.hg-seats.hg-groups button{flex:1 0 auto;min-width:44px;padding:0 4px}          /* (all six of them are seen: the last lay out of sight) */
 #hg-record{overflow:hidden}
 .hg-near{flex:none;font-size:12px}
 .hg-medals{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:none;margin:-5px;padding:5px}
@@ -1599,7 +1599,7 @@ button.won:active{background:rgba(255,180,94,.46)}
 #mission-debrief .btns .wide{flex:0 1 auto;min-width:0;height:46px;padding:0 18px;border-radius:4px;font-size:11.5px;line-height:1.15;letter-spacing:.08em;background:rgba(12,17,25,.72)}
 #mission-debrief .btns #db-menu{margin-right:auto}
 #mission-debrief .btns .main{order:9;min-width:150px;padding:0 26px;font-size:13px;background:rgba(150,100,45,.8)}
-@media (orientation:landscape){#mission-debrief .btns:has(#db-from:not([hidden])) .wide{padding:0 11px;font-size:11px;letter-spacing:.04em;white-space:nowrap}#mission-debrief .btns:has(#db-from:not([hidden])) .main{padding:0 15px;font-size:12px}}          /* (five of them after a loss: one line each) */
+@media (orientation:landscape) and (min-width:761px){#mission-debrief .btns:has(#db-from:not([hidden])) .wide{padding:0 11px;font-size:11px;letter-spacing:.04em;white-space:nowrap}#mission-debrief .btns:has(#db-from:not([hidden])) .main{padding:0 15px;font-size:12px}}          /* (five of them after a loss: one line each) */
 #db-next[data-say]::after{content:attr(data-say);display:block;margin-top:1px;font-size:11px;letter-spacing:.02em;text-transform:none;color:rgba(246,236,218,.9)}
 #mission-debrief>.padhint{display:none}
 .struck>.head,.struck #db-note{animation:pg-in .22s backwards}
@@ -1793,7 +1793,7 @@ body.holo #db-path{touch-action:none;cursor:grab}
 #honours>*{position:relative}
 #honours>.pic{position:absolute}
 #hn-pic::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 73% 44%,rgba(7,10,16,.3),rgba(7,10,16,.8)),linear-gradient(90deg,rgba(7,10,16,.86),rgba(7,10,16,.3) 70%)}
-#hn-pic i{background-size:auto 200%;background-position:8% 100%}
+:is(#hn-pic,#db-pic,#pl-pic,#af-pic) i{background-size:auto 200%;background-position:8% 100%}#af-pic i{background-position:100% 100%}          /* (the lower left of the photograph, twice as large: sea and land, and never an aircraft behind the words. The end of a free flight: the lower right, the sun on the water) */
 #honours .head{grid-area:head;display:grid;gap:4px;min-width:0}
 #honours h2{font-size:clamp(28px,min(11vh,6vw),54px);letter-spacing:.04em;line-height:.98;text-wrap:balance}
 #honours .say:empty{display:none}
@@ -1836,7 +1836,7 @@ body:has(#honours:not([hidden])) #radio{z-index:5;left:auto;right:calc(var(--gr)
 @media (orientation:landscape){body:has(#honours:not([hidden]) #hn-jets:not([hidden])) #radio{bottom:calc(var(--gb) + 128px)}}
 body.replay #honours{display:none!important}
 @media (max-width:760px) and (orientation:landscape){#honours{gap:8px 18px}#hn-art{gap:8px}#hn-art svg{width:min(100%,22vw);height:auto}#honours[data-hero="medal"] #hn-art span:only-child svg{width:18vw}#honours .feet .big{padding:0 14px;letter-spacing:.08em}}
-@media (max-height:362px) and (orientation:landscape){#honours{gap:6px 18px}.hn{min-height:40px}#hn-art svg{max-height:52vh}}
+@media (max-height:362px) and (orientation:landscape){#free{gap:7px}.fr-card{height:56px}#fr-best:not(:empty)+#fr-stake{display:none}#honours{gap:6px 18px}.hn{min-height:40px}#hn-art svg{max-height:52vh}}
 @media (orientation:portrait){#honours{grid-template:"head" auto "art" minmax(0,1fr) "rows" auto "feet" auto / minmax(0,1fr)!important;gap:14px}#honours h2,#honours[data-hero="jet"] h2{font-size:11.5vw}#hn-art svg{width:min(100%,30vw);height:auto}#honours[data-hero="grade"] #hn-art svg{width:52vw}#honours[data-hero="medal"] #hn-art span:only-child svg{width:40vw}#hn-rows{max-height:34vh}#hn-jets{justify-self:stretch;margin-bottom:0}
   body:has(#honours:not([hidden])) #radio{left:var(--gl);right:var(--gr);max-width:none;text-align:center;top:calc(var(--gt) + 190px);bottom:auto}body:has(#honours:not([hidden]):not([data-hero="jet"])) #radio{visibility:hidden}#honours .feet .big{flex:1 1 30%}#honours .feet .main{order:-1;flex-basis:100%}#honours:not([data-hero="jet"]) #hn-menu{order:-1}#honours .feet #hn-hangar{margin:0}#hn-menu{margin:0!important}#hn-pic::after{background:linear-gradient(rgba(7,10,16,.7),rgba(7,10,16,.34) 40%,rgba(7,10,16,.86) 72%)}}
 @media (prefers-reduced-motion:reduce){#honours *,#honours ::before{animation:none!important}}
@@ -1932,7 +1932,7 @@ body.replay #after{display:none!important}
 @media (max-width:760px) and (orientation:landscape){#help dl.padmap{grid-template-rows:repeat(6,minmax(25px,auto));gap:0 8px;font-size:11px;line-height:1.1}.padmap svg{min-height:150px}#help .padmap div:is(.l,.r){display:block}#help .padmap :is(.l,.r) :is(dt,dd){display:inline;text-wrap:wrap}#help .padmap :is(.l,.r) dt{margin-right:6px}#help .padmap .both{margin-top:3px;font-size:11px;line-height:1.16}}
 @media (min-height:421px) and (orientation:landscape){#help dl.padmap{grid-template-rows:repeat(6,minmax(40px,auto));font-size:13px}.padmap svg{min-height:240px}}
 @media (orientation:portrait){#help dl.padmap{grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-auto-flow:row;gap:7px 14px;align-items:start}.padmap svg{grid-column:1/-1;grid-row:auto;width:min(270px,76vw);height:auto;min-height:0;justify-self:center}.padmap svg .way{display:none}
-  #help .padmap div:is(.l,.r){grid-column:auto;grid-row:auto;align-self:start;flex-direction:column;gap:1px;text-align:left}}
+  #help .padmap div:is(.l,.r){grid-column:auto;grid-row:auto;align-self:start;flex-direction:column;gap:1px;text-align:left}#help .padmap .both{margin-top:1px;line-height:1.22}#help .both dt{flex-basis:6.6em}}
 
 @media (max-height:420px) and (orientation:landscape){#help .sheet{position:relative}#help .top{padding-right:102px;flex-wrap:nowrap}#help .top h2{white-space:nowrap}#help-back{position:absolute;right:16px;top:10px;width:90px}}
 @media (max-width:760px) and (orientation:landscape){#help .top .seg button{padding:0 9px}#help .top .learn{padding:0 10px}}
