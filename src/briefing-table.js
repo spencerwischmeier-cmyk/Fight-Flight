@@ -22,7 +22,7 @@ import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, s
 
 // who says a line, as it stands before the words
 const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
-const V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
+const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
@@ -32,7 +32,7 @@ export function installTable({ renderer, world, post }) {
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uPx: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uEdge: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up; uFrom: where the ground begins to draw itself, uEdge: how far from there it has come)
   let stormy = false, rang = -9;
 
   // ---- the room, and the table in it
@@ -58,7 +58,7 @@ export function installTable({ renderer, world, post }) {
   side.position.y = -0.285; room.add(side);
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 0.65, 48, 1, true), mat('void main(){gl_FragColor=vec4(vec3(.006,.008,.01)*(.3+vU.y),1.);}', { uT: T })); foot.position.y = -0.83; room.add(foot);
 
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow;void main(){float r=length(vW.xz);vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.3;c+=vec3(.02,.085,.10)*exp(-abs(r-w)*14.)*(1.-w*.6)*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow,uSpan;uniform vec2 uFrom;void main(){float r=length(vW.xz),q=length(vW.xz-uFrom);vec2 m=vW.xz*uSpan*.25;vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.5,near=exp(-q*2.4);c+=(vec3(.02,.085,.10)*exp(-abs(q-w)*12.)*(1.-w*.55)+vec3(.026,.115,.138)*max(line(m.x/1000.,.1),line(m.y/1000.,.1))*(near+exp(-abs(q-w)*7.)))*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
   glass.position.y = -0.006; room.add(glass);
   // the watch round it: dark figures on the far side, their fronts and chins in the table's light; whoever would stand between it and the eye steps out of the way
   const folk = new THREE.BufferGeometry(), fp = [], fc = [], fi = []; [0.35, 1.02, 1.95, 2.7, 3.5, 4.35, 5.1, 5.75].forEach((a, i) => { const r = 1.46 + 0.13 * ((i * 7) % 3), v = i * 4; for (const [x, y] of [[-0.4, -0.5], [0.4, -0.5], [-0.4, 0.76], [0.4, 0.76]]) { fp.push(Math.sin(a) * r, 0, Math.cos(a) * r); fc.push(x, y, (i * 0.377) % 1); } fi.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); });
@@ -197,11 +197,21 @@ export function installTable({ renderer, world, post }) {
     let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
     u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
   }
-  const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; };      // (where the eye stands as it opens: low, across the room)
+  const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; opens = 0; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
+  // A briefing begins close to what is spoken of first, low before it, and draws slowly back from there as the ground runs out from that place: never over an empty sea. Where the first words are about open water, it is the island nearest to it.
+  let opens = 0;
+  function near_() {
+    stand_(); const c = plan.lines[0]?.[0]; if (!c) return; const q = c.ring?.at ?? c.dome?.at ?? c.units?.at ?? c.beacon?.at ?? c.storm?.at ?? c.lamps?.[0]?.at ?? c.at ?? c.look?.at ?? O2, S = plan.span / 2, at = new V(), thing = c.units || c.beacon || c.storm; let r = 0, h = 0, x = q[0], z = q[1];
+    const about = (X, Z, R) => { let n = 0; r = h = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const y = heightAt(X + i * R / 5, Z + j * R / 5); if (y > 4) { n++; h = Math.max(h, y); r = Math.max(r, Math.hypot(i, j) * R / 5); } } return n; };      // (how far the land goes about a place, and how high)
+    if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of game.scenery?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) { [x, z] = to; about(x, z, S * 0.2); } }
+    place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); const top = h * K() * u.uRise.value, wide = r * K(), d = c.storm ? 1.5 : thing ? 0.46 : clamp(Math.max(wide * 2.5, top * 5.8), 0.46, 1.35);
+    eye.at.set(at.x, thing ? (c.units?.h > 400 ? sky(x, z, c.units.h).y * 0.8 : 0.012) : top * 0.5, at.z); eye.d = d * free.near; eye.yaw = want.yaw - 16; eye.pitch = 17; u.uFrom.value.set(at.x, at.z); opens = 1;
+    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
+  }
   function open(m) {
     if (!ready_(m)) return false; id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25, front: 0.8 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
+    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
     return true;
   }
   // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
@@ -279,7 +289,7 @@ export function installTable({ renderer, world, post }) {
     waited += dt; at += dt;
     if (i >= 0 && i !== line) { while (line >= 0 && cues.length) take(true); next(i); spoken = true; }
     if (i >= 0 && i === line) dur = Math.max(2, cur.end - cur.from);
-    else if (line < 0) { if (waited > (wait ? 6 : 1.3)) next(0); }
+    else if (line < 0) { if (waited > (wait ? 6 : 0.9)) next(0); }
     else if (at > dur + 0.5 && !(wait && at < dur + 6)) { if (line < plan.lines.length - 1) next(line + 1); else rest(); }
     if (line >= 0 && !over) {
       const f = at / dur; while (cues.length && cues[0].t <= f) take(marks.length === 0, false);
@@ -364,7 +374,7 @@ export function installTable({ renderer, world, post }) {
     clock += dt; T.value = (T.value + dt) % 3600; if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
+    u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = (0.02 + 0.98 * ease(u.uGrow.value * 1.25)) * tall;
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut && !fall && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
@@ -372,8 +382,9 @@ export function installTable({ renderer, world, post }) {
     try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
     hand.still += dt; if (over && !shut) wander(dt);
     want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; if (tale && !over) tale.window(tale.now, seg.pts); else if (seg.on && flights.has(seg.on)) { if (!seg.own) { seg.own = true; seg.pts = []; } ride(flights.get(seg.on)); } fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
-    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
+    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : opens > 0 ? (u.uGrow.value > 0 ? 0.55 + 1.2 * (1 - opens) ** 1.5 : 0.12) : 1.75;      // (slower still as it wanders, and as it draws back from where it began)
       eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
+    if (opens > 0 && u.uGrow.value > 0) { opens = Math.max(0, opens - dt / 4.6); eye.at.y *= Math.exp(-dt * 0.8); if (!opens) eye.at.y = 0; }
     if (fall) falls(dt);
     // (whoever speaks is to be seen on the rim: small bars of light all round it, as high as the letter he is at is loud)
     { const t = !over && !shut && !telling && line >= 0 ? words[line]?.[1] : null, c = t?.[Math.floor(t.length * clamp(at / dur, 0, 1) * 1.02)], loud = !c ? 0 : /[aeiouy]/i.test(c) ? 1 : /\w/.test(c) ? 0.6 : 0.1; u.uVoice.value += (loud - u.uVoice.value) * Math.min(1, dt * (loud > u.uVoice.value ? 18 : 9)); }
