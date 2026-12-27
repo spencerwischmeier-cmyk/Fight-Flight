@@ -21,7 +21,12 @@ const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 // `nose`: where the aircraft points from there (0 flies away from us, 180 at us); `el`: how far above it the camera is; `part`: how much
 // of the picture's width it fills; `far`: how many of its own lengths off the camera is.
 // `isle`: along which island (Harrow, when it does not say), `out`: how far off its shore.
+// `at`, `to`: a place and a compass way to look (0 along -z, growing to the right), in place of any open water with the sun where it is wanted: for what stands in one place only.
 export const VISITS = [
+  // (the front from the clear side, in its evening light: the wall of cloud on the right, open sky and dark water at the left, where the words are)
+  { sky: 'front', shots: [
+    { kind: 'sea', at: [29500, 36800], to: [2, -6], y: 2600, v: 120, nose: 42, el: [3, 1.2], part: 0.32, far: 2.6 },
+    { kind: 'sea', at: [31500, 34600], to: [8, 14], y: 2300, v: 90, nose: -48, el: [1, 2.6], part: 0.30, far: 2.5 }] },
   { sky: 'dusk', shots: [
     { kind: 'sea', y: 120, v: 165, look: [21, 11], nose: 38, el: [4, 1.5], part: 0.34, far: 2.6 },
     { kind: 'deck', look: 62, side: [42, 32], part: 0.44, high: [1.5, 2.6] },
@@ -79,7 +84,7 @@ export function offshore(heightAt, mid, sunH, want, nose, y, run, out = 2500, lo
 }
 
 // Where that is, under his nameplate: "Off Stonewake, dusk".
-const WHEN = { dusk: 'dusk', rainbow: 'after the rain', dawn: 'dawn', noon: 'midday', mist: 'morning mist', night: 'night' };
+const WHEN = { dusk: 'dusk', rainbow: 'after the rain', dawn: 'dawn', noon: 'midday', mist: 'morning mist', night: 'night', front: 'before the storm' };
 export const placeOf = (s, sky) => `${{ sea: 'Open sea', deck: 'Aboard the Morrow', apron: 'Harrow airfield' }[s.kind] ?? `${s.y > 600 ? 'High over' : 'Off'} ${s.isle ?? 'Harrow'}`}, ${WHEN[sky] ?? sky}`;
 // `up()`: is something else standing where the title was (the hangar)? `veil`: the black sheet of the dips; `place`: where the place's name is put.
 export function installVisit({ up = () => false, veil = null, place = null } = {}) {
@@ -88,7 +93,9 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
   const cam = { a: { x: 0, z: 0 }, x: 0, y: 0, z: 0 };
   let n = 0; try { n = Math.max(0, Math.floor(+store?.get?.('visits', '0') || 0)); store?.set?.('visits', String(n + 1)); } catch { /* the same one each time, then */ }
   if (asked != null && Number.isFinite(+asked)) n = Math.max(0, +asked - 1);
-  let visit = VISITS[n % VISITS.length], shot = Math.floor(n / VISITS.length) % visit.shots.length - 1, now = null, kept = null, t = 0, dark = 1, phase = 'wait', wait = 0, moved = false, mySky = null, ship = false, berthed = null;
+  // (the front is the title's own: every other time it is there, and the others take turns in between)
+  const turn = asked != null ? n : n % 2 ? 1 + (n >> 1) % (VISITS.length - 1) + VISITS.length * Math.floor((n >> 1) / (VISITS.length - 1)) : VISITS.length * (n >> 1);
+  let visit = VISITS[turn % VISITS.length], shot = Math.floor(turn / VISITS.length) % visit.shots.length - 1, now = null, kept = null, t = 0, dark = 1, phase = 'wait', wait = 0, moved = false, mySky = null, ship = false, berthed = null;
   const S = () => game.scenery, F = () => game.flight, model = () => game.jet?.model;
   const sunWay = () => { const d = game.atmo?.sunDir; return d ? wayOf(d.x, d.z) : 0; };
   const sizeOf = () => { const s = model()?.size; return { span: s?.span > 1 ? s.span : 11, length: s?.length > 1 ? s.length : 16, folds: s?.folds }; };
@@ -98,6 +105,7 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
   const flying = (s, x, z, look, nose) => ({ s, x, y: s.y, z, look, h: look + nose * DEG, nose, v: s.v, ground: null });
   function sea(s) {
     const H = S()?.heightAt, sun = sunWay(), p = kept.pos, low = s.y > 600 ? s.y - 250 : 0.5;
+    if (s.at) return { ...flying(s, s.at[0], s.at[1], -s.to[0] * DEG, -s.nose), to: (s.to[0] - s.to[1]) * DEG };
     for (const r of [0, 6000, 12000]) for (let i = 0; i < (r ? 8 : 1); i++) for (const side of [-1, 1]) {                         // (the sun on the left if it can be: his nameplate stands top right)
       const x = p.x + Math.cos(i * 0.785) * r, z = p.z + Math.sin(i * 0.785) * r, look = sun + side * s.look[0] * DEG, h = look + side * s.nose * DEG;
       if (!H || clearWay(H, x, z, h, s.v * SHOW + 1500, low)) return { ...flying(s, x, z, look, side * s.nose), to: sun + side * s.look[1] * DEG - look };
