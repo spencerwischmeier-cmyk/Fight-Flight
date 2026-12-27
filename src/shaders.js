@@ -670,7 +670,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float NV = max(dot(Ns, V), 0.03), fine = var + uSeaL.y * (1.0 - 0.8 * calm), off = dot(miss, miss) / (2.0 * fine);
   vec3 spec = vec3(0.0);
   // (patches about two pixels wide, whatever the distance: each size twice the last, and where one takes over from the next is a wandering line, not a ruled one)
-  float e = far + 0.6 - 1.3 * low;
+  float e = far + 0.2 - low;
   vec2 cell = P * exp2(-floor(e + lane.b));
   if (off < 9.0 && g < 1.0) {          // (under a storm's deck there is no sun to mirror)
     float h2 = dot(H, H), VH = dot(V, H) * inversesqrt(h2), c2 = H.y * H.y / h2, one = 1.0 - VH, sq = one * one, F = 0.02 + 0.98 * sq * sq * one;
@@ -680,7 +680,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     if (glit > 0.01) {
       float single = 0.88 * smoothstep(-8.0, -4.5, e) * (1.0 - smoothstep(0.8, 4.6, e)) * (1.0 - g);
       float f = saturate(0.5 + dot(textureLod(uGlints, cell * 0.0078125, 0.0).rg - 0.5, uTwinkle));
-      f *= f; glit *= 1.0 + single * (6.0 * f * f - 1.0);          // (on the whole as bright as the sheet they make far off)
+      f *= f; f *= f; glit *= 1.0 + single * (15.0 * f * f - 1.0);          // (few and strong: points of white on dark blue. By the square of it they were pale flakes, all alike. On the whole as bright as the sheet they make far off)
       glit /= 1.0 + glit * uSeaL.x;          // (of every brightness: the strongest is drawn together, or by day all of them are one flat white)
       if (stands > 0.0) glit *= 1.0 - smoothstep(-0.014, 0.014, stands - uSeaK.z + 0.05 * slope.x) * smoothstep(0.9, 0.98, wide);          // (behind an island that hides the sun there is no road)
     }
