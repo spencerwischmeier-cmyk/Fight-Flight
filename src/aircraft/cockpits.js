@@ -109,6 +109,18 @@ class Pieces {
     const at = (q, h) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + h]; });
     this.grid([at(r * 0.985, 0), at(r + wide * 0.2, deep), at(r + wide, 0)], q => mul(col, [0.18, 1.3, 0.5][q]), { loop: true });
   }
+  // Every flat piece turned to face the eye. (Both sides are drawn, so it was never seen which way one lay; but the shadow map lifts a point off its sheet along the normal, and half the
+  // sheets, the whole left wall among them, were pressed into it instead: scales of shadow all over them in the sun, round 25)
+  toEye() {
+    const { p, n, c, kinds, uv, E } = this, swap = (a, i, j, w) => { for (let k = 0; k < w; k++) { const v = a[i * w + k]; a[i * w + k] = a[j * w + k]; a[j * w + k] = v; } };
+    for (let i = 0; i < p.length / 3; i += 3) {
+      const o = i * 3, [x, y, z] = [n[o], n[o + 1], n[o + 2]]; if (n[o + 3] !== x || n[o + 6] !== x || n[o + 4] !== y || n[o + 7] !== y || n[o + 5] !== z || n[o + 8] !== z) continue;
+      if (x * (E.x - p[o]) + y * (E.y - p[o + 1]) + z * (E.z - p[o + 2]) >= 0) continue;
+      for (const [a, w] of [[p, 3], [c, 3], [kinds, 1], [uv, 2]]) swap(a, i + 1, i + 2, w);
+      for (let k = 0; k < 9; k++) n[o + k] = -n[o + k];
+    }
+    return this;
+  }
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -712,7 +724,7 @@ export function* cockpitSteps(id, model) {
   t.k = 0;
 
   const from = t.p.length / 3; for (const k of ['p', 'c', 'n', 'kinds', 'uv']) for (const v of back[k]) t[k].push(v);
-  const tub = t.build(); tub.userData.back = from;
+  const tub = t.toEye().build(); tub.userData.back = from;
 
   // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
   return { id, tub, screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };

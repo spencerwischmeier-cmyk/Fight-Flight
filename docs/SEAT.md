@@ -65,5 +65,5 @@ Its colour is the coat's own (round 20): those triangles carry `uv.x` 4, and the
 Nobody's hands, legs, stick or throttle are to be seen (Spencer, Dec 27): never bring them back. What his legs hid is `footwell()`: cushion with lap straps, the striped loop (not in the early jets), heel plates, tunnel cover, pipe and
 loom, pedals; cut to each aircraft's width (`gap`). `sideWalls()`: loom under each rail, chart pocket right, hand lamp left. Colours down there are lighter than the thing is, for little light is left: 0.27 of the sky at the
 floor (`open` in cockpit-look.js, 0.16 before). Some 700 triangles; the fullest tub has 6,081 of 6,900.
-The seat's shadow map: `normalBias` 0.013 inside. At 0.006 (one dot of the map) every wall the sun grazes was covered with scales.
+Every flat piece of the tub is turned to face the eye as it is built (`toEye`): the shadow map lifts a point off its sheet along the normal, and sheets that lay the other way (all of the left wall) were covered with scales in the sun.
 To look down in the real page: `tools/lookreal.mjs` with `"film":0,"seat":1,"from":null,"down":46,"side":-60`.

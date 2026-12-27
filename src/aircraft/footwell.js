@@ -60,8 +60,9 @@ export function sideWalls(t, { KIND, C, wall, age, wallAt, topAt }) {
   const old = age !== 'glass' && age !== 'small', cloth = old ? [0.13, 0.125, 0.082] : [0.075, 0.078, 0.082], bare = [0.30, 0.302, 0.30];
   for (const s of [1, -1]) {
     const zs = [-0.31, -0.19, -0.07, 0.06, 0.18, 0.30], at = (z, dy, out) => [s * (wallAt(z) - out), topAt(z) + dy, z];
-    t.k = KIND.rubber; t.tube(zs.map((z, i) => at(z, -0.050 - 0.006 * Math.sin(i * 2.4 + s), 0.010)), 0.0085, 5, i => mul(C.cloth, i % 2 ? 3.6 : 2.6), [0, 1, 0]);
-    t.tube(zs.map((z, i) => at(z, -0.070 - 0.004 * Math.sin(i * 1.7), 0.007)), 0.0045, 4, mul(old ? C.yellow : C.amber, 0.25), [0, 1, 0]);
+    t.k = KIND.rubber; const ends = (dy, l) => [at(-0.335, dy, -0.03), ...l, at(0.325, dy, -0.03)];      // (it comes out of the wall and goes back into it)
+    t.tube(ends(-0.052, zs.map((z, i) => at(z, -0.050 - 0.006 * Math.sin(i * 2.4 + s), 0.010))), 0.0085, 5, i => mul(C.cloth, i % 2 ? 3.6 : 2.6), [0, 1, 0]);
+    t.tube(ends(-0.071, zs.map((z, i) => at(z, -0.070 - 0.004 * Math.sin(i * 1.7), 0.007))), 0.0045, 4, mul(old ? C.yellow : C.amber, 0.25), [0, 1, 0]);
     t.k = KIND.metal; for (const z of [-0.25, -0.01, 0.23]) { const p = at(z, -0.058, 0), x = [p[0], p[0] - s * 0.021]; t.box(Math.min(...x), Math.max(...x), p[1] - 0.022, p[1] + 0.020, z - 0.005, z + 0.005, mul(bare, 0.9), mul(bare, 0.35)); }
   }
   // the pocket: canvas, fuller at its foot, a seam round it, two charts standing out of it

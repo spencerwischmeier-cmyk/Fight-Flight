@@ -76,7 +76,8 @@ export class Hood {
     for (let i = 0; i < FP.count; i++) if (FP.getZ(i) > zEnd - 0.12) { low = Math.min(low, FP.getY(i)); high = Math.max(high, FP.getY(i)); }
     // the hinge: at the canopy's back end, most of the way up it, so that its lip does not turn down into the spine
     const hinge = new THREE.Vector3(0, low + (high - low) * 0.6, zEnd), shapes = {};
-    for (const k of ['canopy', 'frame']) { const [front, back] = cutAcross(model.parts[k], z, [true, true]); back.translate(-hinge.x, -hinge.y, -hinge.z); shapes[k] = [front, back]; }
+    for (const k of ['canopy', 'frame']) { const both = k === 'canopy' || jet.mesh.frame.material.side !== THREE.DoubleSide, [front, back] = cutAcross(model.parts[k], z, [both, both]);      // (the frame's paint is drawn from both sides since round 20: with a back of its own as well, the two lay in one place and its hoops were striped like a zebra)
+      back.translate(-hinge.x, -hinge.y, -hinge.z); shapes[k] = [front, back]; }
     const put = (group, own, glassAt) => {
       const g = new THREE.Group(), lid = new THREE.Group(); lid.position.copy(hinge); g.add(lid);
       for (const k of ['canopy', 'frame']) shapes[k].forEach((geo, i) => {
