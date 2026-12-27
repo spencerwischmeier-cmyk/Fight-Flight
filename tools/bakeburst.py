@@ -4,9 +4,9 @@
 # The box the burst was worked out in grew by steps; here every picture is cut out again as wide as a smooth curve says, just wide enough, and that curve is written into src/burst-picture.js.
 import os, re, subprocess, sys, tempfile
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 here = os.path.dirname(os.path.abspath(__file__)); SHOTS, PX, SIDE, N = 49, 146, 7, 1024
-SET = dict(DENSE='2.6', SWELL='5.5', OUT='115', GUST='180', EPS='15', COOL='1.7', R0='2.3', DRIFT='50')
+SET = dict(DENSE='3.0', SWELL='5.5', OUT='115', GUST='230', EPS='14', COOL='1.75', R0='2.3', DRIFT='72')
 raw = os.environ.get('RAW')
 if not raw:
     d = tempfile.mkdtemp(); raw = d + '/raw'; subprocess.check_call(['gcc', '-O3', '-ffast-math', '-march=native', '-o', d + '/bake', here + '/bakeburst.c', '-lm'])
@@ -27,9 +27,10 @@ for i in range(SHOTS):
         if c < 3: f[P[k, :, :, 3] < 4] = 128
         im = Image.fromarray(f, 'F').transform((PX, PX), Image.AFFINE, (s, 0, o - s * o, 0, s, o - s * o), Image.BICUBIC, fillcolor=128 if c < 3 else 0); im = np.clip(np.asarray(im), 0, 255).copy()
         if c > 2: im[:2] = im[-2:] = 0; im[:, :2] = im[:, -2:] = 0
+        if c == 4: soft = np.asarray(Image.fromarray(im.astype(np.uint8)).filter(ImageFilter.GaussianBlur(7))).astype(np.float32); im = np.clip(im + 0.9 * (im - soft) * np.clip(im / 90, 0, 1), 0, 255)          # (the folds of the fire drawn a little deeper than they were worked out)
         pages[c][i // SIDE * PX:i // SIDE * PX + PX, i % SIDE * PX:i % SIDE * PX + PX] = im
 P8 = [np.clip(p + 0.5, 0, 255).astype(np.uint8) for p in pages]
 Image.fromarray(np.vstack([np.hstack(P8[:2]), np.hstack(P8[2:4])]), 'L').convert('RGB').save(here + '/../art/burst.webp', quality=int(os.environ.get('Q', 74)), method=6)
 Image.fromarray(P8[4], 'L').convert('RGB').save(here + '/../art/burst-heat.webp', quality=int(os.environ.get('Q', 74)), method=6)
-js = here + '/../src/burst-picture.js'; t = open(js).read(); t = re.sub(r'export const BOX = \[.*?\];', 'export const BOX = [' + ', '.join(f'{w:.2f}' for w in wide) + '];', t, flags=re.S); open(js, 'w').write(t)
+js = here + '/../src/burst-picture.js'; t = open(js).read(); t = re.sub(r'export const BOX = \[.*?\];', 'export const BOX = [' + ', '.join(f'{wide[min(i, n - 1)]:.2f}' for i in range(SHOTS)) + '];', t, flags=re.S); open(js, 'w').write(t)
 print(*(f'art/{f}.webp {os.path.getsize(here + "/../art/" + f + ".webp") // 1024} KB' for f in ('burst', 'burst-heat')), 'half as high as', wide[0].round(1), 'to', wide[-1].round(1), 'm', n, 'pictures')

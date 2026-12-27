@@ -150,7 +150,7 @@ export class Sprites {
               + vFire * mix(vec3(0.72, 0.50, 0.27), vec3(1.0), smoothstep(0.48, 0.85, uFireK)) * (1.0 + 0.10 * (1.0 - uFireK) * (1.0 / max(vHow.x, 0.05) - 1.0)) * (max(m * 0.8 + dot(lean, vWay.xy) * 1.2 + 0.4 * vWay.z * t.a, 0.0) + max(-vWay.z, 0.0) * 0.4 * (1.0 - t.a * 0.9)));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
             if (vCell.z > 4.5) {          // the burst: as hot as it was worked out to be there: nearly white, yellow, orange, and the last of it deep orange down in the creases
               float T = heat * (0.80 + 0.20 * vCol.r) + 0.05 * (n.x - 0.5) * heat, k = min(1.0, heat * 2.2) * vCol.r;
-              glow = vec3(16.0, 8.4, 2.3) * pow(vec3(T), vec3(2.2, 3.1, 5.6)) * vCol.r * a * fireK; col *= 1.0 - 0.75 * k;
+              glow = vec3(16.0, 7.8, 1.9) * pow(vec3(T), vec3(2.3, 3.4, 6.0)) * vCol.r * a * fireK; col *= 1.0 - 0.75 * k;
             } else if (vCol.r > 0.01) {          // the fire inside: it shows where the lump is open, down in its creases, and draws back into them as it cools
               // (round 19: what is left of it stays yellow in the depth of a crease and only the place it has grows less. It went dark all over at once instead, by way of crimson: a raspberry.
               // And it is torn by a finer noise than the lump's own bulges, or every bulge had its even patch)
@@ -279,7 +279,7 @@ export class Ribbons {
     this.mesh = new THREE.Mesh(g, this.material);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
     this.items = Array.from({ length: count }, () => ({
-      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), run: new Float32Array(points), way: new Float32Array(points * 6),
+      used: false, open: false, len: 0, pts: new Float32Array(points * 3), born: new Float32Array(points), run: new Float32Array(points), way: new Float32Array(points * 6), fat: new Float32Array(points),
       life: 3, w0: 0.3, w1: 4, strength: 0.7, shade: 1, last: -1e9, puff: 0, from: 0, gone: 0, dx: 0, dy: 0, dz: 0, dirty: false, wrote: 0, rest: 0, mx: 0, my: 0, mz: 0, wide: 0,          // (the ball it lies in)
     }));
     this._t = new THREE.Vector3(); this._c = new THREE.Vector3(); this._s = new THREE.Vector3();
@@ -312,12 +312,13 @@ export class Ribbons {
     if (due) {
       if (r.len === 0) r.from = now;
       else if (r.len > 1) { const x = p.x - P[3], y = p.y - P[4], z = p.z - P[5], l = Math.sqrt(x * x + y * y + z * z) || 1; r.dx = x / l; r.dy = y / l; r.dz = z / l; }
-      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.run.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6);
+      P.copyWithin(3, 0, (this.N - 1) * 3); r.born.copyWithin(1, 0, this.N - 1); r.run.copyWithin(1, 0, this.N - 1); r.way.copyWithin(6, 0, (this.N - 1) * 6); r.fat.copyWithin(1, 0, this.N - 1);
       // how this length will wander off, a metre a second or two: slowly, and in curls that grow. (By how many metres have been laid, not by the clock: a missile lays
       // six hundred a second, and its bends were a mile long: a ruled line. No two lengths of it alike: the bends themselves drift)
       const W = r.way, curl = this.curl, at = r.run[0] + k * 517, wob = at * 0.0105 + 1.9 * Math.sin(at * 0.0031), q = at * 0.029 + 2.3 * Math.sin(at * 0.0083 + k), much = curl * (0.55 + 0.45 * Math.sin(at * 0.0057 + k * 2.1));
       W[0] = Math.sin(wob) * much; W[1] = Math.sin(wob * 1.7 + 1) * much * 0.75; W[2] = Math.cos(wob * 1.3) * much;
       W[3] = Math.sin(q) * much; W[4] = Math.cos(q * 1.13) * much; W[5] = Math.cos(q) * much;
+      r.fat[0] = 0.34 * Math.sin(at * 0.061 + 1.7 * Math.sin(at * 0.017 + k)) + 0.26 * Math.sin(at * 0.149 + 2.2 * Math.sin(at * 0.041));          // (how much thicker or thinner than the rest it will grow: an even rope has ruled edges)
       r.len = Math.min(this.N, r.len + 1); r.last = now; r.born[0] = now;
     }
     P[0] = p.x; P[1] = p.y; P[2] = p.z;
@@ -345,7 +346,7 @@ export class Ribbons {
         if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
         if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
       }
-      const sl = r.dx * sx + r.dy * sy + r.dz * sz, P = r.pts, B = r.born, U = r.run, per = 1 / (6 + 9 * r.w1), W = r.way, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
+      const sl = r.dx * sx + r.dy * sy + r.dz * sz, P = r.pts, B = r.born, U = r.run, per = 1 / (6 + 9 * r.w1), W = r.way, F = r.fat, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
       let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, qx = 0, qy = 0, qz = 0;
       // (only as far as there is smoke: the first point past the end, or past its time, is laid down with no width,
       // and so are any beyond it left from a longer trail. What is not there costs nothing to work out or to draw.)
@@ -366,7 +367,7 @@ export class Ribbons {
         if (!end) {
           const thick = puff > 0 && born - from < 1.5 ? puff * Math.exp((from - born) * 3.2) : 0;          // (where the motor lit)
           // never thinner than about a pixel, so a trail still reads from miles away
-          const wide = w0 + w1 * Math.sqrt(age) * (1 + 0.9 * age + thick) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
+          const wide = w0 + w1 * Math.sqrt(age) * (1 + 0.9 * age + thick) * (1 + (secs < 0.8 ? secs * 1.25 : 1) * F[j]) + thick * 1.1 * (secs < 0.4 ? secs * 2.5 : 1), least = cd * 0.0011;
           w = (wide > least ? wide : least) / l;
           if (!(j === last && len < N)) {          // (nothing at the very point where it began, nor at its head)
             const full = strength * (1 + 0.5 * thick), live = (full < 0.95 ? full : 0.95) * (1 - age) * Math.sqrt(1 - age) * (i < 1.5 ? i / 1.5 : 1);

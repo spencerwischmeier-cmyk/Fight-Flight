@@ -22,6 +22,10 @@ static float vn(float x, float y, float z, uint32_t s) {
   int i = floorf(x), j = floorf(y), k = floorf(z); float u = x - i, v = y - j, w = z - k, r = 0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
   for (int c = 0; c < 8; c++) r += u01(hash3(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2), s)) * (c & 1 ? u : 1 - u) * (c & 2 ? v : 1 - v) * (c & 4 ? w : 1 - w); return r * 2 - 1;
 }
+// (the same out of a table, for the gusts: forty numbers a cell a step were half the work)
+static float GT[64][64][64];
+static inline float vt(float x, float y, float z) { int i = floorf(x), j = floorf(y), k = floorf(z); float u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); int i1 = (i + 1) & 63, j1 = (j + 1) & 63, k1 = (k + 1) & 63; i &= 63; j &= 63; k &= 63;
+  float a = GT[k][j][i] + (GT[k][j][i1] - GT[k][j][i]) * u, b = GT[k][j1][i] + (GT[k][j1][i1] - GT[k][j1][i]) * u, c = GT[k1][j][i] + (GT[k1][j][i1] - GT[k1][j][i]) * u, d = GT[k1][j1][i] + (GT[k1][j1][i1] - GT[k1][j1][i]) * u; a += (b - a) * v; c += (d - c) * v; return a + (c - a) * w; }
 static float fbm(float x, float y, float z, uint32_t s, int oct) { float a = 0.5f, r = 0; for (int o = 0; o < oct; o++) { r += a * vn(x, y, z, s + o * 7); x *= 2.03f; y = y * 2.03f + 3.7f; z = z * 2.03f + 1.3f; a *= 0.5f; } return r; }
 
 static float *U, *V, *W, *T, *S, *F, *A, *B, *C, *Q, *P, *D, *WX, *WY, *WZ, *DP;
@@ -122,15 +126,15 @@ static void show(FILE *f, float h, float dense, float thick) {
       else for (int i = 0; i < NX; i++) { float a = 0; for (int n = 0; n < NZ; n++) { size_t p = ID(i, k, up ? NZ - 1 - n : n); a += K[p]; s[p] = a - K[p] * 0.5f; } } } }
   // (light goes round corners inside smoke: straight in only, every hole threw a ruled beam)
   for (int d = 0; d < 6; d++) for (int n = 0; n < 2; n++) { float *g = L6[d]; memcpy(Q, g, NN * 4); for (int k = 1; k < NZ - 1; k++) for (int j = 1; j < NY - 1; j++) for (int i = 1; i < NX - 1; i++) { size_t p = ID(i, j, k); g[p] = 0.25f * Q[p] + 0.125f * (Q[p - 1] + Q[p + 1] + Q[p - sy] + Q[p + sy] + Q[p - sz] + Q[p + sz]); } }
-  static uint8_t out[PX * PX * 5];
-  PAR for (int y = 0; y < PX; y++) for (int x = 0; x < PX; x++) { float L[6] = {0}, hot = 0, see = 1, sum = 0;
-    // (four sight lines a point, two samples a cell)
+  static uint8_t out[PX * PX * 5]; float *lx = L6[0], *ly = L6[2], *lm = L6[4];
+  for (size_t p = 0; p < NN; p++) { if (K[p] <= 0 && (p < 1 || K[p - 1] <= 0)) { lx[p] = ly[p] = 0; lm[p] = 0.5f; continue; } float l[6]; for (int q = 0; q < 6; q++) { float e = L6[q][p]; l[q] = 0.62f * expf(-e * 0.55f) + 0.30f * expf(-e * 0.13f) + 0.08f * expf(-e * 0.03f); } lx[p] = l[0] - l[1]; ly[p] = l[2] - l[3]; lm[p] = (l[0] + l[1] + l[2] + l[3] + l[4] + l[5]) / 6; }
+  for (int y = 0; y < PX; y++) for (int x = 0; x < PX; x++) { float X1 = 0, Y1 = 0, M1 = 0, hot = 0, see = 1, sum = 0;
+    // (four sight lines a point)
     for (int q = 0; q < 4; q++) { float X = (x + 0.25f + 0.5f * (q & 1)) / PX * NX - 0.5f, Y = (1 - (y + 0.25f + 0.5f * (q >> 1)) / PX) * NY - 0.5f, se = 1;
-      for (int n = NZ * 2 - 1; n >= 0 && se > 0.004f; n--) { float Z = n * 0.5f, d = tri(K, X, Y, Z); if (d <= 1e-4f) continue; float keep = expf(-d * 0.5f), w = se * (1 - keep), t = tri(T, X, Y, Z); se *= keep; sum += w; hot += w * t * t * t;
-        for (int l = 0; l < 6; l++) { float s = tri(L6[l], X, Y, Z); L[l] += w * (0.62f * expf(-s * 0.55f) + 0.30f * expf(-s * 0.13f) + 0.08f * expf(-s * 0.03f)); } }
+      for (int n = NZ - 1; n >= 0 && se > 0.004f; n--) { float d = tri(K, X, Y, n); if (d <= 1e-4f) continue; float keep = expf(-d), w = se * (1 - keep), t = tri(T, X, Y, n); se *= keep; sum += w; hot += w * t * t * t; X1 += w * tri(lx, X, Y, n); Y1 += w * tri(ly, X, Y, n); M1 += w * tri(lm, X, Y, n); }
       see += (se - 1) * 0.25f; }
-    float a = 1 - see, m = 0; hot = sum > 1e-4f ? cbrtf(hot / sum) : 0; if (sum > 1e-4f) for (int l = 0; l < 6; l++) { L[l] /= sum; m += L[l] / 6; }
-    uint8_t *o = out + ((size_t)y * PX + x) * 5; o[0] = cl(0.5f + (L[0] - L[1]) * 0.5f, 0, 1) * 255 + 0.5f; o[1] = cl(0.5f + (L[2] - L[3]) * 0.5f, 0, 1) * 255 + 0.5f; o[2] = cl(m, 0, 1) * 255 + 0.5f; o[3] = cl(a, 0, 1) * 255 + 0.5f; o[4] = cl(hot, 0, 1) * 255 + 0.5f; }
+    float a = 1 - see; hot = sum > 1e-4f ? cbrtf(hot / sum) : 0; if (sum > 1e-4f) { X1 /= sum; Y1 /= sum; M1 /= sum; } else M1 = 0.5f;
+    uint8_t *o = out + ((size_t)y * PX + x) * 5; o[0] = cl(0.5f + X1 * 0.5f, 0, 1) * 255 + 0.5f; o[1] = cl(0.5f + Y1 * 0.5f, 0, 1) * 255 + 0.5f; o[2] = cl(M1, 0, 1) * 255 + 0.5f; o[3] = cl(a, 0, 1) * 255 + 0.5f; o[4] = cl(hot, 0, 1) * 255 + 0.5f; }
   fwrite(out, 1, sizeof out, f);
 }
 static float env(const char *n, float d) { const char *s = getenv(n); return s ? atof(s) : d; }
@@ -138,10 +142,11 @@ int main(int argc, char **argv) {
   NY = NZ = argc > 2 ? atoi(argv[2]) : 64; NX = NY * 3 / 2; NN = (size_t)NX * NY * NZ; uint32_t seed = argc > 3 ? atoi(argv[3]) : 3; const int SHOTS = 49; const float LAST = env("LAST", 4.2f), POWER = env("POWER", 2.1f);
   float **all[] = {&U, &V, &W, &T, &S, &F, &A, &B, &C, &Q, &P, &D, &WX, &WY, &WZ, &DP}; for (size_t q = 0; q < sizeof all / sizeof *all; q++) *all[q] = calloc(NN, 4); for (int q = 0; q < 6; q++) L6[q] = calloc(NN, 4);
   for (int l = 0, x = NX, y = NY, z = NZ; l < LV; l++) { mx[l] = x; my[l] = y; mz[l] = z; mp[l] = calloc((size_t)x * y * z, 4); mb[l] = calloc((size_t)x * y * z, 4); lv = l + 1; if ((x | y | z) & 1 || y < 6) break; x /= 2; y /= 2; z /= 2; }
+  for (int k = 0; k < 64; k++) for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) GT[k][j][i] = u01(hash3(i, j, k, seed + 300)) * 2 - 1;
   float h = 13.0f / NY;          // (a box 13 m high to begin with)
   const float DRIFT = env("DRIFT", 46), OUT = env("OUT", 70), SWELL = env("SWELL", 7), BURN = env("BURN", 5), COOL = env("COOL", 2.2f), EPS = env("EPS", 9), DENSE = env("DENSE", 0.9f), THICK = env("THICK", 0.5f), R0 = env("R0", 2.0f);
   // the fuel: a few torn lumps in a row along the way it was going, the warhead's push outward uneven, so that it throws tongues
-  float bx[9], by[9], bz[9], br[9]; for (int n = 0; n < 9; n++) { bx[n] = (n - 4) * 0.62f * R0 * 0.55f + (u01(hash3(n, 1, 1, seed)) - 0.5f) * 1.4f; by[n] = (u01(hash3(n, 2, 1, seed)) - 0.5f) * 2.3f; bz[n] = (u01(hash3(n, 3, 1, seed)) - 0.5f) * 2.3f; br[n] = R0 * (0.42f + 0.42f * u01(hash3(n, 4, 1, seed))) * (1.25f - 0.11f * abs(n - 4)); }
+  float bx[9], by[9], bz[9], br[9]; for (int n = 0; n < 9; n++) { bx[n] = (n - 4) * 0.46f * R0 + (u01(hash3(n, 1, 1, seed)) - 0.5f) * 1.4f; by[n] = (u01(hash3(n, 2, 1, seed)) - 0.5f) * 2.3f; bz[n] = (u01(hash3(n, 3, 1, seed)) - 0.5f) * 2.3f; br[n] = R0 * (0.42f + 0.42f * u01(hash3(n, 4, 1, seed))) * (1.25f - 0.11f * abs(n - 4)); }
   PAR for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) { size_t p = ID(i, j, k); float x = (i + 0.5f - NX * 0.42f) * h, y = (j + 0.5f - NY * 0.5f) * h, z = (k + 0.5f - NZ * 0.5f) * h, in = -9, r = sqrtf(x * x + y * y + z * z) + 1e-3f;
     for (int n = 0; n < 9; n++) { float dx = x - bx[n], dy = y - by[n], dz = z - bz[n], q = br[n] - sqrtf(dx * dx + dy * dy + dz * dz); in = q > in ? q : in; }
     in += 1.1f * fbm(x * 0.9f, y * 0.9f, z * 0.9f, seed + 20, 5); F[p] = ss(-0.1f, 0.5f, in); T[p] = F[p] * (0.75f + 0.5f * fbm(x, y, z, seed + 60, 3));
@@ -157,17 +162,19 @@ int main(int argc, char **argv) {
     PAR for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) { size_t p = ID(i, j, k); float q = 0; if (F[p] > 0.002f) { float r = BURN * (0.25f + 1.4f * (1 - F[p])) * (0.3f + cl(T[p], 0, 1)); q = F[p] * (1 - expf(-r * dt)); F[p] -= q; S[p] += q * 1.0f; T[p] = cl(T[p] + q * 1.5f, 0, 1.25f); }
       float o = T[p]; if (o > 0) { float e = expf(-DP[p] * 0.9f); T[p] = cl(o - (COOL * o * o * o * (0.12f + 2.6f * e) + (0.25f + 1.4f * e) * o) * dt, 0, 1.3f); } grow[p] = q * SWELL / dt; if (S[p] > 0) S[p] *= 1 - 0.05f * dt; }
     // (a ball that is thrown into still air is torn by it: little gusts on what is hot)
-    { uint32_t s = seed + 300; float g = env("GUST", 85) * dt * expf(-t * 1.3f), z0 = 1 / 6.5f, m = t * 9;
-      EACH { if (!i || !j || !k) continue; size_t p = ID(i, j, k); float on = cl(T[p] * 1.6f + F[p], 0, 1); if (on < 0.05f) continue; float x = i * z0, y = j * z0, z = k * z0 + m; U[p] += g * on * (vn(x, y, z, s) + 1.3f * vn(x * 0.45f, y * 0.45f, z * 0.45f, s + 5)); V[p] += g * on * (vn(x + 31, y, z, s + 1) + 1.3f * vn(x * 0.45f, y * 0.45f, z * 0.45f, s + 6)); W[p] += g * on * (vn(x, y + 31, z, s + 2) + 1.3f * vn(x * 0.45f, y * 0.45f, z * 0.45f, s + 7)); } }
-    whirl(h, dt, EPS); still(h, dt, grow);
+    { float g = env("GUST", 85) * dt * expf(-t * 1.3f), z0 = 1 / 6.5f, m = t * 9;
+      EACH { if (!i || !j || !k) continue; size_t p = ID(i, j, k); float on = cl(T[p] * 1.6f + F[p], 0, 1); if (on < 0.05f) continue; float x = i * z0, y = j * z0, z = k * z0 + m; float q = 0.45f; U[p] += g * on * (vt(x, y, z) + 1.3f * vt(x * q + 7.3f, y * q, z * q)); V[p] += g * on * (vt(x + 21, y, z) + 1.3f * vt(x * q + 27.3f, y * q, z * q)); W[p] += g * on * (vt(x, y + 21, z) + 1.3f * vt(x * q, y * q + 27.3f, z * q)); } }
+    whirl(h, dt, EPS * expf(-t * 1.1)); { float q = expf(-dt * 1.1f * ss(0.5f, 1.6f, t)); for (size_t p = 0; p < NN; p++) { U[p] *= q; V[p] *= q; W[p] *= q; } }          // (they die down: kept up for ever they blew ruled jets along the grid)
+    still(h, dt, grow);
     float s = dt / h; float *a[3] = {A, B, D};
     carry(U, A, 0, 0.5f, 0.5f, s); carry(V, B, 0.5f, 0, 0.5f, s); carry(W, D, 0.5f, 0.5f, 0, s); (void)a;
     { float *in[3] = {T, S, F}, *to[3] = {WX, WY, WZ}; carry3(in, to, s); }
     memcpy(U, A, NN * 4); memcpy(V, B, NN * 4); memcpy(W, D, NN * 4); memcpy(T, WX, NN * 4); memcpy(S, WY, NN * 4); memcpy(F, WZ, NN * 4);
     t += dt; steps++; if (getenv("SAY")) { double sf = 0, st = 0, sv = 0; float tp = 0; for (size_t p = 0; p < NN; p++) { sf += F[p]; st += T[p]; float a = fabsf(U[p]) + fabsf(V[p]) + fabsf(W[p]); sv += a; tp = a > tp ? a : tp; } fprintf(stderr, "%d t %.4f dt %.5f top %.0f F %.0f T %.0f V %.0f next %.0f h %.3f\n", steps, t, dt, top, sf, st, sv, tp, h); }
     // how far out it reaches, and whether the box must grow
-    { float far = 0; double m = 0, mxs = 0; for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) { size_t p = ID(i, j, k); float q = S[p] * h * 3 + F[p] + T[p]; m += q; mxs += q * i; if (S[p] * DENSE * h + F[p] * 0.3f + ss(0.3f, 0.8f, T[p]) * 0.3f > 0.05f) { float ex = fabsf(i + 0.5f - NX * 0.5f) / (NX * 0.5f), ey = fabsf(j + 0.5f - NY * 0.5f) / (NY * 0.5f), ez = fabsf(k + 0.5f - NZ * 0.5f) / (NZ * 0.5f); ex = ey > ex ? ey : ex; ex = ez > ex ? ez : ex; far = ex > far ? ex : far; } }
-      if (far > 0.78f) { wider(1.09f); h *= 1.09f; }
+    { float far = 0; int ring[64] = {0}; double m = 0, mxs = 0; for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++) { size_t p = ID(i, j, k); float q = S[p] * h * 3 + F[p] + T[p]; m += q; mxs += q * i; if (S[p] * DENSE * h + F[p] * 0.6f + ss(0.3f, 0.8f, T[p]) * 0.6f > 0.22f) { float ex = fabsf(i + 0.5f - NX * 0.5f) / (NX * 0.5f), ey = fabsf(j + 0.5f - NY * 0.5f) / (NY * 0.5f), ez = fabsf(k + 0.5f - NZ * 0.5f) / (NZ * 0.5f); ex = ey > ex ? ey : ex; ex = ez > ex ? ez : ex; ring[ex >= 0.999f ? 63 : (int)(ex * 64)]++; } }
+      for (int q = 63, all = 0; q > 0; q--) if ((all += ring[q]) > NY / 2) { far = (q + 1) / 64.0f; break; }          // (a wisp or two do not count)
+      if (far > 0.80f) { wider(1.09f); h *= 1.09f; }
       if (now) { show(f, h, DENSE, THICK); fprintf(stdout, "%d %.4f %.3f %.3f %d\n", shot, t, h * NY * 0.5f, far, steps); fflush(stdout); shot++; } }
   }
   fclose(f); return 0;

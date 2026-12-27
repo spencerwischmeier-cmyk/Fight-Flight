@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { Moment, MOMENT } from '../src/moment.js';
 const root = path.resolve(import.meta.dirname, '..'); let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
 const file = path.join(root, 'art/smoke.webp'), kb = fs.existsSync(file) ? fs.statSync(file).size / 1024 : 0;
-check('the picture of smoke is there, and no heavier than 200 KB', kb > 50 && kb < 200, `${kb.toFixed(0)} KB`); check('and kept for playing without a network', ART.includes('art/smoke.webp') && ART.includes('art/boil.webp'));
+check('the picture of smoke is there, and no heavier than 200 KB', kb > 50 && kb < 200, `${kb.toFixed(0)} KB`); check('and kept for playing without a network', ART.includes('art/smoke.webp') && ART.includes('art/boil.webp') && ART.includes('art/burst.webp') && ART.includes('art/burst-heat.webp'));
 { const g = new Uint8Array(2048 * 2048); g[5] = 1; g[1024 + 5] = 2; g[1024 * 2048 + 5] = 3; g[1024 * 2048 + 1024 + 5] = 4; const o = unpackSmoke(g); check('its four pages go to the four numbers of a point', [0, 1, 2, 3].every(i => o[20 + i] === i + 1)); }
 wantSmoke(); check('round balls until it has come', SMOKE.value?.image.width === 64);
 { // a trail laid at 400 m/s: its metres are counted, and stay with the smoke

@@ -1310,7 +1310,7 @@ export class Combat {
     const w = clamp(e.size, 0.6, 1.8), T = this.trails;
     this._trailsOff(e);
     const own = this.ends.start(e, how);
-    if (e.fall > 0.2) { e.trail = T.open(6.5, 1.3 * w, 13 * w, 0.95, 0.09); e.trailLv = 3; }
+    if (e.fall > 0.2) { e.trail = T.open(6.5, 1.9 * w, 14.5 * w, 0.95, 0.09); e.trailLv = 3; }
     if (e.friend || (e.end !== 'ball' && e.end !== 'skip' && getsOut(e))) this.chutes.send(e, 0.35 + Math.random() * 0.5);          // (its crew may get out: chutes.js)
     if (e.end !== 'skip') this._throw(e, e.k.pieces - 1, false);          // the hit tears a piece off it straight away
     return own;
@@ -1818,7 +1818,7 @@ export class Combat {
   // Its smoke: thick where the motor lit, and hanging and curling for ten seconds (a rocket's, and a bomb's vapour, less).
   _smoke(m, mine) {
     if (m.bomb) return this.ribbons.open(6, 0.12, 1.4, 0.3, 1.05);
-    return m.shape === 'rocket' ? this.ribbons.open(3, 0.22, 2.2, 0.6, 1, 0.5) : this.ribbons.open(10, 0.4, mine ? (m.shape === 'long' ? 5.4 : 4.2) : 5, 0.72, 1, 0.8);
+    return m.shape === 'rocket' ? this.ribbons.open(3, 0.22, 2.2, 0.6, 1, 0.5) : this.ribbons.open(10, 0.75, mine ? (m.shape === 'long' ? 6 : 4.9) : 5.6, 0.86, 1, 0.9);
   }
 
   _end(m, splash = false) {
@@ -2521,7 +2521,7 @@ export class Combat {
     const far = pos.distanceToSquared(this.player.pos), few = k < 0.6 || far > 36e6, some = few ? 0.55 : 1, go = this._wayOf(pos, _go), v = go.w;
     if (PICTURES.burst) {
       if (soot > 0.5 && !few) for (let i = 0; i < 2; i++) { const p = this._spawn('soot', pos, go.x * v * 0.05 + rnd(3), 1 + Math.random() * 2, go.z * v * 0.05 + rnd(3), 12 + Math.random() * 6, 17 * k, (i ? 27 : 36) * k); if (p) { p.puff = 1; p.pos.add(_x.set(go.x, go.y, go.z).multiplyScalar((i ? -9 : 12) * k)); } }
-      this._burst(pos, go, k, 0); if (k > 1.25 && far < 36e6) this._burst(pos, go, k * 0.72, 0.13);
+      this._fireball(pos, go, k, 0); if (k > 1.25 && far < 36e6) this._fireball(pos, go, k * 0.72, 0.13);
       this._spawn('glare', pos, 0, 0, 0, 0.2, 26 * k, 60 * k); this._spawn('flash', pos, 0, 0, 0, 0.055, 9 * k, 24 * k);
     } else { this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k); this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k); this._lumps(pos, k, soot, few, some); }
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
@@ -2531,7 +2531,7 @@ export class Combat {
     }
     if (!few) for (let i = 0; i < 4; i++) {          // (they keep part of the speed it had, and fall away in front of the smoke)
       const p = this._spawn('ember', pos, rnd(60) + go.x * v * 0.4, rnd(38) + 30 + go.y * v * 0.4, rnd(60) + go.z * v * 0.4, 1.7 + Math.random() * 1.7, 1.5 * k, 0.6 * k);
-      if (p) p.ribbon = this.ribbons.open(2.4, 0.5 * k, 3.6 * k, 0.62, 0.13);
+      if (p) p.ribbon = this.ribbons.open(2.2, 0.6 * k, 5 * k, 0.5, 0.13);
     }
     if (over) this.floorNow = this.slopeX = this.slopeZ = 0;
   }
@@ -2544,8 +2544,8 @@ export class Combat {
     return out.set(by.fwd.x, by.fwd.y, by.fwd.z, by.ship ? 0 : Math.min(260, by.speed || 200));
   }
   // The burst itself: one flat picture, drawn out along the way it was going, a little aside of it each time. late: seconds until it begins.
-  _burst(pos, go, k, late) {
-    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, k * 2.4, k * 2.4); if (!p) return null;
+  _fireball(pos, go, k, late) {
+    const p = this._spawn('burst', pos, 0, 0, 0, 7.5, k * 2.7, k * 2.7); if (!p) return null;
     p.age = -late; p.rx = go.x + rnd(0.3); p.ry = go.y + rnd(0.3); p.rz = go.z + rnd(0.3); const l = 1 / (Math.hypot(p.rx, p.ry, p.rz) || 1); p.rx *= l; p.ry *= l; p.rz *= l;
     if (late) p.pos.add(_x.set(rnd(9 * k), rnd(9 * k), rnd(9 * k)).addScaledVector(go3.set(go.x, go.y, go.z), -13 * k));
     p.puff = 0.9 + Math.random() * 0.25; return p;          // (puff: how fast it goes)
@@ -2826,7 +2826,7 @@ export class Combat {
       else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
       else if (p.kind === 'bit') {
         const k = (1 - t * t) * clamp((p.age - 0.05) * 14, 0, 1); w = Math.max(size * 0.7, p.pos.distanceTo(cam) * 0.0017);          // (only the middle of a glow is bright: this is about a pixel. In the first moment they are inside the fire: seen through it they were drawn rays)
-        const q = p.seed * 0.143; r = (5 + 20 * q * q * q) * k * Math.min(1, size * 2.2 / w); g = r * (0.40 - 0.16 * t); b = r * 0.075 * (1 - t); rag = 0;          // (yellow-hot, then orange, few of them as bright as the brightest: all alike they were confetti)
+        const q = p.seed * 0.143; r = (3 + 11 * q * q * q) * k * Math.min(1, size * 2.2 / w); g = r * (0.40 - 0.16 * t); b = r * 0.075 * (1 - t); rag = 0;          // (yellow-hot, then orange, few of them as bright as the brightest: all alike they were confetti)
       }
       else if (p.kind === 'glint') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0013); r = 44 * k; g = 27 * k * (1 - 0.3 * t); b = 10 * k * (1 - t); rag = 0; }
       else if (p.kind === 'dust') { sm = 0.8 * Math.min(1, t * 9) * Math.pow(1 - t, 1.1); sd = turned(p.seed, p.age * 0.03); sh = 0.32; rag = 3; }
@@ -2881,7 +2881,7 @@ export class Combat {
     let dx = p.rx, dy = p.ry, dz = p.rz; if (spurt) { const v = p.vel, l = 1 / (Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) + 1); dx = v.x * l; dy = v.y * l; dz = v.z * l; }
     S.floor = p.floor; S.gx = p.gx; S.gz = p.gz;
     // (it burns less fiercely as it opens: white-yellow at first, orange after a quarter of a second)
-    S.add(p.pos, w, t < 2.6 ? near * (0.78 + 0.45 * Math.exp(-t * 7)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, 0.075 + 0.028 * Math.min(4.5, t)); S.streak(dx * w * 0.5, dy * w * 0.5, dz * w * 0.5); return Math.min(1, w * w / far);
+    S.add(p.pos, w, t < 2.6 ? near * (0.58 + 0.75 * Math.exp(-t * 8)) : 0, f, w, Math.pow(out, 0.8) * near, p.seed, 6, 0.075 + 0.028 * Math.min(4.5, t)); S.streak(dx * w * 0.5, dy * w * 0.5, dz * w * 0.5); return Math.min(1, w * w / far);
   }
 
   // Lay out this frame's jets, missiles, smoke and glows for drawing.
