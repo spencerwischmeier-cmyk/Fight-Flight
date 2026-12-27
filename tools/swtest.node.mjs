@@ -16,7 +16,7 @@ const wait = async f => { const l = []; f({ waitUntil: p => l.push(p) }); for (c
 const say = data => wait(e => on.message(Object.assign(e, { data, source: null })));
 const ask = async (u, headers = {}, mode = 'cors') => { let r; const l = [], req = { url: u, method: 'GET', mode, headers: new Headers(headers) }; on.fetch({ request: req, respondWith: p => { r = p; }, waitUntil: p => l.push(p) }); const res = await r; await Promise.all(l); return res; };
 await say({ type: 'keep', urls: [base, base + 'src/main.js', base + 'lib/three-0.187.0/three.core.js', base + 'icons/icon-192.png'] });
-const code = stores.get('ff-2-code'), kept = stores.get('ff-2-kept');
+const code = stores.get('ff-2-code-2'), kept = stores.get('ff-2-kept');
 check('the page and scripts go with the code, the library and icons with what rarely changes', code.m.has(base) && code.m.has(base + 'src/main.js') && kept.m.has(base + 'lib/three-0.187.0/three.core.js') && kept.m.has(base + 'icons/icon-192.png') && kept.m.size === 2);
 most = 0; const list = Array.from({ length: 12 }, (_, i) => `${base}audio/sfx/a${i}.mp3`); await say({ type: 'keep', few: true, urls: list });
 check('a long list of sounds comes two at a time, and all of it', most === 2 && list.every(u => kept.m.has(u)), `${most} at once`);
@@ -35,7 +35,7 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
 {
   const { createHash } = await import('node:crypto'), h = s => createHash('sha256').update(s).digest('hex').slice(0, 10), at = (f, s) => `${base}src/${f}.js?h=${h(s)}`;
   const page = (a, b) => `<script type="importmap">{"imports":{"./src/a.js":"./src/a.js?h=${h(a)}",\n"./src/b.js":"./src/b.js?h=${h(b)}"}}</script><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="${at('a', a).slice(base.length)}"><link rel="modulepreload" href="${at('b', b).slice(base.length)}">`;
-  const serve = (a, b) => { files = new Map([[base, page(a, b)], [base + 'src/main.js', 'main ' + a], [at('a', a), a], [at('b', b), b]]); }, text = async (...x) => (await ask(...x)).text(), code = stores.get('ff-2-code');
+  const serve = (a, b) => { files = new Map([[base, page(a, b)], [base + 'src/main.js', 'main ' + a], [at('a', a), a], [at('b', b), b]]); }, text = async (...x) => (await ask(...x)).text(), code = stores.get('ff-2-code-2');
   const start = async (a, b) => { asked.length = 0; const p = await text(base, {}, 'navigate'); await text(base + 'src/main.js'); const got = [await text(at('a', a)), await text(at('b', b))]; return [p, ...got]; }, keep = (a, b) => say({ type: 'keep', urls: [base, base + 'src/main.js', at('a', a), at('b', b)] });
   online = true; serve('one', 'two'); await start('one', 'two'); await keep('one', 'two'); await start('one', 'two');
   check('the second start asks the network for the page and main.js, and for no other script', asked.length === 2 && asked.every(u => u === base || u === base + 'src/main.js'), asked.join(' '));

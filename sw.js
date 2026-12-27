@@ -7,7 +7,7 @@
 // as it liked. Sound, icons, fonts and the 3D library change rarely, so those come from the saved copy first too.
 // (lib/ holds the library, with its version in the folder's name.)
 const VERSION = 'ff-2';                // change this when sound files or icons are replaced, so the old copies are dropped
-const CODE = `${VERSION}-code`, KEPT = `${VERSION}-kept`;
+const CODE = `${VERSION}-code-2`, KEPT = `${VERSION}-kept`, BEFORE = `${VERSION}-code`;      // (BEFORE: what the worker of before round 20 kept, without looking whether it was what its address says; it goes once a whole game is here)
 const here = new URL('./', self.location).href;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -71,6 +71,7 @@ async function settle(list) {
   // (what the saved page can ask for: every address in its import map, also of what nobody has wanted yet)
   const now = new Map([...((await (await cache.match(here))?.text()) ?? '').matchAll(/"\.\/(src\/[^"?]+)(\?h=[^"]+)"/g)].map(m => [new URL(m[1], here).href, new URL(m[1] + m[2], here).href]));
   for (const r of await cache.keys()) { const u = r.url, n = now.get(plain(u)); if (stamp(u) ? now.size && u !== n : n && await cache.match(n)) await cache.delete(r); }
+  if (await cache.match(here)) await caches.delete(BEFORE);
 }
 
 // A track that was never kept, and no connection: another one that was, of its own kind if there is one (their names begin with it:
@@ -134,7 +135,7 @@ self.addEventListener('fetch', e => {
       return await asked;
     } catch (err) {
       if (page) fromSaved = true;
-      const saved = await cache.match(page ? here : url) ?? await cache.match(plain(url), { ignoreSearch: true });
+      const saved = await cache.match(page ? here : url) ?? await cache.match(plain(url), { ignoreSearch: true }) ?? await (await caches.open(BEFORE)).match(page ? here : plain(url), { ignoreSearch: true });
       if (saved) return saved;
       throw err;
     }
