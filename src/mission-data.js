@@ -362,7 +362,7 @@ export const MISSIONS = [
         objective: { type: 'destroyAll' },
         groups: [
           { n: 1, kind: 'ace', tough: 1.6, job: true },          // (their leader, alone, with his guns cold: src/mission-moments.js)
-          { n: 1, at: 23, kind: 'ace', bearing: 135, distance: 7600, hold: 6, toast: 'Two wingmen of his, from behind', say: 'mLeader' },         // (they come round behind, one each side)
+          { n: 1, at: 23, kind: 'ace', bearing: 135, distance: 7600, hold: 6, toast: 'Two wingmen of his, from behind', say: 'a7Two' },         // (they come round behind, one each side)
           { n: 1, at: 23.1, kind: 'ace', bearing: -135, distance: 7600, hold: 6 },
           { n: 2, at: 52, kind: 'fighter', bearing: 180, distance: 7000, hold: 5, toast: 'Two more, behind you' },       // (and the last of the flight, to keep it a melee)
         ],
@@ -394,12 +394,12 @@ export const MISSIONS = [
         goal: 'See them across', plan: 'A flight ahead, one right, drones behind',
         objective: { type: 'escort', to: 0.33 },
         groups: [
-          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left', say: 'e8Go' },
+          { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7600, side: -35, height: 2300, hold: 8, toast: 'Two fighters ahead, on the left' },
           { n: 2, at: 24, kind: 'fighter', by: 'convoy', run: 7400, side: 90, height: 2200, hold: 6, toast: 'Two more, from the right' },
           { n: 3, at: 46, kind: 'drone', by: 'convoy', run: 6500, side: 170, height: 1500, hold: 5, toast: 'Drones coming up behind' },
         ],
         start: { toast: 'Stay with the transports', say: 'd8Hello' },
-        tips: [{ at: 14, toast: 'A lock or a hit draws them onto you' }],
+        tips: [{ at: 8, say: 'e8Go' }, { at: 14, toast: 'A lock or a hit draws them onto you' }],
         done: { toast: 'A third of the way: re-armed', say: 'd8Third' }, rest: 0,
       },
       {
@@ -410,7 +410,8 @@ export const MISSIONS = [
           { n: 2, at: 3, kind: 'fighter', by: 'convoy', run: 7800, side: -100, height: 2200, hold: 7 },
           { n: 1, at: 34, kind: 'gunship', by: 'convoy', run: 7000, side: 14, toast: 'A gunship, low and ahead', say: 'm8Gunship' },          // (slow, and it waits for them on their way: get above it)
         ],
-        start: { toast: 'Two flights at once: left and right', say: 'm8Both' },
+        start: { toast: 'Two flights at once: left and right' },
+        tips: [{ at: 5.5, say: 'm8Both' }],
         done: { toast: 'Two thirds of the way: re-armed' }, rest: 0,
       },
       {

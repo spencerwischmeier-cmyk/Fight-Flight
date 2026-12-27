@@ -88,6 +88,7 @@ export const LINES = {
   m7Win: { who: 'awacs', text: 'Thorn flight is finished. It is over, Ember One. Come home.' },
   e7Leader: { who: 'enemy', text: 'Ember One. I have waited a long time for this.' },
   a7Cold: { who: 'awacs', text: 'That is their leader, on his own, and his guns are cold. I think he wants to look at you. Let him.' },
+  a7Two: { who: 'awacs', text: 'And there are the other two, behind you. He did not come alone after all.' },
   e7Bow: { who: 'enemy', text: 'Good hands. Now, then. Shall we?' },
   e7Shot: { who: 'enemy', text: 'No manners, then. As you like.' },
   // ---- friends that are seen (written in round 6: waiting for a recording)

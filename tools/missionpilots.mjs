@@ -180,7 +180,8 @@ export function act2Pilots(ctx) {
     flares();
   };
   // a plain fight, for the first act's: whoever is after Drover, then whoever is nearest
-  const plain = () => { calm(); const J = game.missions.job, e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets(), f.pos), g = game.missions.goal; if (e) dog(e); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
+  const plain = () => { calm(); const J = game.missions.job; if ((J?.state === 'come' || J?.state === 'beside') && J.e) { inp.x = Math.max(-0.3, Math.min(0.3, -f.bank * 0.01)); inp.y = Math.max(-1, Math.min(1, -f.forward.y * 3)); return; }          // (he holds his fire for a salute)
+    const e = near(J?.state === 'in' ? J.hunters.list.map(h => h.e) : [], f.pos) ?? near(jets(), f.pos), g = game.missions.goal; if (e) dog(e); else go(g ?? { x: 0, z: 0 }, 1500); water(300); flares(); };
   // White Water: at the nearest to the ship, from ahead if he can, low enough to lock it; past it and round again
   const white = () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], S = J._ship(), e = near(J.list.filter(s => !s.down && !s.out).map(s => s.e), S);

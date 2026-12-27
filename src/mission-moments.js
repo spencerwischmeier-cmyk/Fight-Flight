@@ -3,10 +3,11 @@
 //   Rail      Cold Morning: a big missile is raised on the slope; burn it on its rail, or chase it, or let Harrow have it
 //   Powder    Salt Road: the second convoy has an ammunition ship in the middle of it, and it goes up a few seconds after it is sunk
 //   Straggler Slow Freight: Drover Two loses an engine, drops back alone, and throws his load over the side to get up again
+//   Day       the daily sortie, on a day of 'Two of ours'
 // Each is a mission's class as src/mission-act2.js describes them (JOBS), beside the mission's ordinary rules. `plain: true`: the marks are the mission's own.
 // No page in it: it runs in Node.
 import * as THREE from 'three';
-import { sendAt } from './mission-hunters.js';
+import { sendAt, Hunters } from './mission-hunters.js';
 import { sendWinged, WINGED } from './winged.js';
 import { pointAlong } from './foe-kinds.js';
 
@@ -167,7 +168,7 @@ export class Powder extends Moment {
 // ---------------------------------------------------------------- Slow Freight
 // Drover Two loses an engine in the second third of the way: he smokes, sinks out of the line and falls a mile behind, where one jet cannot cover him and the
 // others too. After half a minute his load goes over the side under three parachutes, and he climbs back into his place.
-export const STRAGGLE = { at: 9, back: 1750, down: 620, slow: 40, dump: 34, up: 34, hunters: { easy: 1, normal: 2, hard: 2 }, points: 700 };
+export const STRAGGLE = { at: 13, back: 1750, down: 620, slow: 40, dump: 34, up: 34, hunters: { easy: 1, normal: 2, hard: 2 }, points: 700 };
 export class Straggler extends Moment {
   constructor(...a) { super(...a); if (this.state === 'out') this.state = ''; this.load = 0; }
   update(dt, run) {
@@ -198,4 +199,30 @@ export class Straggler extends Moment {
   }
   rows() { return this.state === 'back' || (this.state === 'out' && this.f?.alive) ? [['The one who fell behind', 'Brought back', STRAGGLE.points]] : this.state === 'lost' ? [['The one who fell behind', 'Lost', 0]] : []; }
   release() { const f = this.f; if (f) f.lagging = f.sinking = 0; this.f = null; }
+}
+
+// ---------------------------------------------------------------- the daily sortie: two of ours, with fighters on their tails (as free flight's call: src/calls.js)
+// They cross his nose from one side to the other. Whoever gets the two off them has them with him for three quarters of a minute; what they shoot down is worth nothing to him.
+export const PAIR = { points: 350, stay: 45, share: 0.45 };
+export class Day extends Moment {
+  constructor(...a) { super(...a); this.state = ''; this.ours = []; this.hunters = new Hunters(this.C); this.foes = []; }
+  send(g) {
+    const C = this.C, P = C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, ax = P.fwd.x / h, az = P.fwd.z / h, s = Math.random() < 0.5 ? -1 : 1, cx = -az * s, cz = ax * s, x = P.pos.x + ax * 1900 + cx * 620, z = P.pos.z + az * 1900 + cz * 620, l = Math.hypot(ax * 0.6 - cx * 0.8, az * 0.6 - cz * 0.8), hx = (ax * 0.6 - cx * 0.8) / l, hz = (az * 0.6 - cz * 0.8) / l;
+    const y = Math.max(P.pos.y + 60, (C.ground?.(x, z) ?? 0) + 500); this.ours = C.spawnFriends?.(2, { distance: 1900, hold: 14, quiet: true }) ?? [];
+    this.ours.forEach((f, i) => { f.pos.set(x + ax * 190 * i - hx * 150 * i, y + 30 * i, z + az * 190 * i - hz * 150 * i); f.fwd.set(hx, 0, hz); f.speed = 270; f.vel.copy(f.fwd).multiplyScalar(270); f.head = Math.atan2(hz, hx); f.formed = false; f.away = true; }); if (this.ours[1]) this.ours[1].hp *= 0.62;          // (one has been hit already: his smoke says who is in trouble)
+    this.foes = sendAt(C, g.n, g.kind, x - hx * 640, y + 60, z - hz * 640, hx, hz, 7, 200); this.foes.forEach((e, i) => { e.speed = 285; const f = this.ours[i % Math.max(1, this.ours.length)]; if (f) this.hunters.add(e, f); });
+    this.state = 'chased'; this.t = 0; this.tell.say('cPair', 6, 0.4, 8); return this.foes.length;
+  }
+  update(dt, run) {
+    if (!this.state || run.over) return; this.t += dt; const left = this.ours.filter(f => f.alive && !f.home);
+    if (this.state === 'chased') {
+      this.hunters.update(dt); if (this.t < 60) for (const f of left) { f.cooldown = Math.max(f.cooldown, 2); f.gunT = Math.max(f.gunT ?? 0, 0.5); }          // (they have their hands full: it is his to do)
+      if (this.foes.every(e => !e.alive)) { this.state = 'free'; this.t = 0; this.n = this.ours.filter(f => f.alive).length; if (left.length) this.tell.say('cPairOk', 6, 0.6, 8); }
+      else if (!this.ours.some(f => f.alive)) { this.state = 'lost'; this.n = 0; this.hunters.list.length = 0; for (const e of this.foes) if (e.alive) { e.prey = null; e.preyT = 0; } }
+    } else if (this.state === 'free') {
+      for (const f of left) f.cooldown += dt * (1 - PAIR.share); if (this.t > PAIR.stay) { this.state = 'gone'; for (const f of left) { f.home = true; f.target = null; } if (left.length) this.tell.toast('The two of them are heading home', 'info'); }
+    }
+  }
+  rows() { return this.state ? [['Two of ours', this.n ? `${this.n} safe` : this.state === 'chased' ? '-' : 'Lost', (this.n ?? 0) * PAIR.points]] : []; }
+  release() { this.ours = []; this.foes = []; this.hunters.list.length = 0; }
 }

@@ -19,11 +19,14 @@ export const TWISTS = {
   noflares: { tag: 'No flares', line: 'No flares today. Turn hard across a missile, or put cloud or land in its way.', rule: 'noflares' },
   load: { tag: 'One load of missiles', line: 'One load of missiles for the whole flight. Make them count: the gun never runs dry.', rule: 'load' },
   fuel: { tag: 'Low fuel', line: 'You are low on fuel. When the clock runs out, so does the flight.', not: ['hold'] },
-  once: { tag: 'One life', line: 'Shot down once, and it is over.' },
+  once: { tag: 'One life, double pay', line: 'Shot down once, and it is over. The first win of the day pays double.', pay: 2 },          // (round 22: by itself it was the dull one: nothing to see and nothing to gain)
   aces: { tag: 'Aces', line: 'Their best are up today: there is an ace in every group.', not: ['strike'] },
   gunship: { tag: 'Gunship', line: 'A gunship is out, low and slow. Come down on it from straight above, where its guns cannot reach.', kind: 'gunship', not: ['bombers'] },
   jammer: { tag: 'Jammer', line: 'A jammer is up: no lock holds near it. Bring it down first.', kind: 'jammer', not: ['strike'] },       // (only where the fight has one)
   helis: { tag: 'Helicopters', line: 'Helicopters are out, low over the land. A lock is slow to come on one down there: the gun is quicker.', kind: 'heli', n: 3, over: true, not: ['sweep', 'bombers', 'convoy', 'strike'] },       // (src/heli.js)
+  // (round 22. `from`: the first day they can come up, so that nobody's sortie changed on the day they were added)
+  pair: { tag: 'Two of ours', line: 'Two of ours are out there with fighters on their tails. Get them off, and they fly with you for a while.', job: true, from: '2026-12-28', not: ['bombers', 'strike'] },       // (src/mission-moments.js, Day)
+  skimmer: { tag: 'Skimmer', line: 'A skimmer is out: huge, fast, and five metres over the water. Come down low to lock it, and keep off its stern.', kind: 'skimmer', tough: 0.62, at: 28, from: '2026-12-28', not: ['bombers', 'strike'] },       // (src/skimmer.js)
 };
 
 // The strikes' ground: places known to be level (Mission 6's on Stonewake, the range's on Kiln Head)
@@ -121,11 +124,12 @@ function worth(m) {
 
 export function dailyFor(key, kinds = []) {
   const D = dice(dayNumber(key)), jobs = Object.keys(JOBS), job = D.pick(jobs);
-  const twists = Object.keys(TWISTS).filter(t => !TWISTS[t].not?.includes(job) && (!TWISTS[t].kind || kinds.includes?.(TWISTS[t].kind)));
+  const twists = Object.keys(TWISTS).filter(t => !(TWISTS[t].from > key) && !TWISTS[t].not?.includes(job) && (!TWISTS[t].kind || kinds.includes?.(TWISTS[t].kind)));
   const twist = D.pick(twists), T = TWISTS[twist], sky = D.pick(SKIES), m = JOBS[job](D, twist === 'aces' ? 'ace' : null, twist === 'guns'), name = `${D.pick(NAMES[0])} ${D.pick(NAMES[1])}`;
-  if (T.kind) m.phases[0].groups.push({ n: T.n ?? 1, at: 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20, over: T.over });
+  if (T.kind) m.phases[0].groups.push({ n: T.n ?? 1, at: T.at ?? 3, kind: T.kind, bearing: 0, distance: 8500, hold: 20, over: T.over, tough: T.tough });
+  if (T.job) m.phases[0].groups.push({ n: 2, at: 4, kind: 'fighter', job: true });
   m.phases[0].start = { toast: T.tag };
-  const all = worth(m) * (twist === 'guns' && job === 'hold' ? 0.85 : 1), up = f => Math.round(all * f / 100) * 100;
+  const all = (worth(m) + (T.job ? 700 : 0)) * (twist === 'guns' && job === 'hold' ? 0.85 : 1), up = f => Math.round(all * f / 100) * 100;
   return {
     id: 'daily', name, sky, ...m, blurb: T.tag, expect: T.line, brief: [m.text],
     lives: twist === 'once' ? 0 : 3, time: twist === 'fuel' ? FUEL[job] : undefined,
@@ -155,7 +159,7 @@ export function weekOf(rec, key) {
     return { key: k, letter: DAYS[d.getUTCDay()].slice(0, 2), rank: w ? w[1] : null, score: w ? w[2] : 0, today: i === 6 };
   });
 }
-export const payFor = streak => 300 + 100 * Math.min(7, Math.max(1, streak));       // the first win of a day: 400, and 100 more for each day running, to 1,000
+export const payFor = (streak, twist = null) => (300 + 100 * Math.min(7, Math.max(1, streak))) * (TWISTS[twist]?.pay ?? 1);       // the first win of a day: 400, and 100 more for each day running, to 1,000; twice that on a day of one life
 // Fold one flight in: { rec, first (the first win of this day), better (the day's best score beaten) }.
 export function recordDay(rec, key, r) {
   const was = dayOf(rec, key), next = { ...rec, day: key, ...was, tries: was.tries + 1 }, first = r.won && !was.won, better = r.won && r.score > was.best;
