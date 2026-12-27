@@ -145,7 +145,7 @@ export function keep(flight) {
   return s;
 }
 export function giveBack(flight, s) {
-  for (const k in s) { const v = s[k]; if (v && typeof v === 'object') flight[k].copy(v); else flight[k] = v; }
+  for (const k in s) { const v = s[k]; if (v && typeof v === 'object') flight[k]?.copy?.(v); else flight[k] = v; }          // (a place it has let go of meanwhile stays let go of: it threw, and what came after it was not given back)
 }
 
 // Put the flight where the plan has it at this moment (the flight model itself is not run).
