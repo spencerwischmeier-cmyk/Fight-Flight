@@ -53,10 +53,18 @@ const RING = 'uniform vec3 uCol;uniform float uOn,uPulse,uFill;void main(){float
 const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=normalize(vN);float l=clamp(n.x*-.45+n.y*.62+n.z*-.4+.15,0.,1.),live=1.-uHurt*.82;gl_FragColor=vec4(uCol*(.16+.8*l)*(.88+.12*sin(uT*4.))*live*uOn,.92*uOn);}';
 const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.5)*2.;float r=length(p);if(r>1.)discard;float a=uAge,e=1.-pow(1.-min(a,1.),3.),w=.05+.10*a;float g=(r-e*.86)/w,ring=exp(-g*g)*(1.-a);float an=atan(p.y,p.x);float ray=pow(max(.5+.5*sin(an*9.+sin(an*4.)*2.),0.),10.)*smoothstep(e,e*.35,r)*(1.-a);float core=exp(-r*r*(18.+90.*a))*max(0.,1.-a*1.6)*2.4;vec3 c=mix(uCol,vec3(2.6,2.2,1.6),core/(1.+core));gl_FragColor=vec4(c*(ring*.9+ray*.7+core)*uOn,(ring+core)*.4*uOn);}';
 
+// A storm: five sheets of turning cloud one over another, lit from above and, now and then, from within.
+const STORM = 'uniform vec3 uCol;uniform float uOn,uFlash;void main(){vec2 q=(vU-.5)*2.;float r=length(q);if(r>1.)discard;float k=vN.x,a=uT*(.16-.10*r)+r*2.6+k*.35,c=cos(a),s=sin(a);vec2 p=vec2(c*q.x-s*q.y,s*q.x+c*q.y)*2.7+k*1.9;float w=fbm(p+vec2(uT*.02,0.)),d=smoothstep(.27+.20*r*r+.07*k,.60,w+.10*(1.-r))*smoothstep(1.,.55,r)*smoothstep(.03,.13,r);float up=smoothstep(.36,.74,w);vec3 col=mix(vec3(.010,.036,.048),vec3(.13,.31,.37),up*(.25+.75*k*k));float n=ns(vec2(floor(uT*2.3),k*3.)),f=uFlash*exp(-dot(q-vec2(n-.5,.5-n*.8)*.8,q-vec2(n-.5,.5-n*.8)*.8)*7.);col+=vec3(.75,1.05,1.25)*f*(1.-.4*k);float al=d*.55*uOn;gl_FragColor=vec4(col*d*uOn*.9,al);}';
+export function stormOf(r, u) {
+  const P = [], N = [], U = [], I = [], L = 5; for (let i = 0; i < L; i++) { const w = r * (0.86 + 0.14 * Math.sin(i * 1.9 + 1)), y = i * 0.017; for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(x * w, y, z * w); N.push(i / (L - 1), 0, 0); U.push(x * 0.5 + 0.5, z * 0.5 + 0.5); } I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, flat(STORM, [1, 1, 1], u, { uFlash: u.uFlash })); m.renderOrder = 8; return m;
+}
+
 // The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
 export function warmers(u) {
   const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
-  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
+  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), new THREE.Mesh(one, flat(STORM, c, u, { uFlash: u.uFlash })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
   return g;
 }
 

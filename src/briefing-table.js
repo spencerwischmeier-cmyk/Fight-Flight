@@ -16,7 +16,7 @@ import { SFX } from './sounds.js';
 import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
 import { FlightLog, reviewOf } from './briefing-review.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
 const V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
 
@@ -28,7 +28,7 @@ export function installTable({ renderer, world, post }) {
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 } };
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() } };
   let stormy = false;
 
   // ---- the room, and the table in it
@@ -44,9 +44,9 @@ export function installTable({ renderer, world, post }) {
   const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
     for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
   const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
-  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`uniform sampler2D uMarks;void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
-    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;c+=vec3(.35,1.15,1.35)*(1.-smoothstep(.0035,.0065,abs(r-1.022)));
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn }));
+  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`uniform sampler2D uMarks;uniform vec4 uCall;void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
+    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.0035,.0065,abs(r-1.022)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
@@ -121,6 +121,7 @@ export function installTable({ renderer, world, post }) {
     if (c.dome) { const r = c.dome.r * K(), g = domeOf(r, col, u, c.dome.beam !== false && m.side === 'foe'), pulse = ringOf(r * 1.02, col, u, 0, 0); place(c.dome.at[0], c.dome.at[1], heightAt(c.dome.at[0], c.dome.at[1]) * 0.35, g.position); pulse.position.copy(g.position).setY(0.005); const over = c.dome.on && flights.get(c.dome.on);
       add(g, k => { if (over) { g.position.x = pulse.position.x = over.position.x; g.position.z = pulse.position.z = over.position.z; } g.material.uniforms.uOn.value = k * (c.dome.dies ? 1 - ease(struck) : 1); g.visible = g.material.uniforms.uOn.value > 0.004; }); add(pulse, (k, age) => { pulse.material.uniforms.uPulse.value = Math.min(1, age / 1.8); pulse.material.uniforms.uOn.value = k * (c.dome.dies ? 1 - ease(struck) : 1) * (0.32 + 0.6 * Math.exp(-age)); });
       if (c.dome.name) name(m, c.dome.name, [{ g, up: r * 0.6 }]); }
+    if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
     if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
       m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
       if (c.name) name(m, c.name, spots); }
@@ -128,6 +129,7 @@ export function installTable({ renderer, world, post }) {
       add(X, k => { X.material.uniforms.uOn.value = k * 0.85; }); add(b, (k, age) => { b.material.uniforms.uAge.value = Math.min(1, age / 1.3); b.material.uniforms.uOn.value = age < 1.3 ? 1 : 0; b.visible = age < 1.3; }); if (f.name) name(m, f.name, [p.clone()]); }
     if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.strike) strike(m, c.strike, col, add);
+    if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
     marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'holoFoe' : m.side === 'goal' ? 'holoGoal' : 'holoFriend');
   }
   // the blow, rehearsed: something goes from where he lets it go to each place in turn, a burst of light, and what stood there is dark for a while
@@ -253,7 +255,7 @@ export function installTable({ renderer, world, post }) {
     want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
     for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
       eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
-    u.uRed.value *= Math.exp(-dt * 3); const out = shut ? shut / SHUTS : 1;
+    u.uRed.value *= Math.exp(-dt * 3); u.uCall.value.w *= Math.exp(-dt * 1.5); const out = shut ? shut / SHUTS : 1;
     for (const m of marks) { m.age += dt; const k = ease(m.age * 1.7) * out; for (const p of m.parts) p.set(k, m.age); }
   }
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned

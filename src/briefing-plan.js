@@ -10,6 +10,7 @@
 //   dome: { at, r, name }                       as far as a radar or a gun can reach
 //   sites: [[kind, x, z], ...], name            things that stand on the ground
 //   strike: { from, h, at: [[x, z], ...] }      the blow, rehearsed: something goes from there to each place in turn
+//   storm: { at, r, up }                        turning cloud over that place
 //   note: 'words', at                           words by themselves
 // `wave: 'a'` on several: they keep one clock and fly together; a dome with `on: 'a'` goes with that flight; one that `dies` goes out as the blow falls;
 // and any cue may move the eye: look: { at, d: how far off (1 close, 3 all of it), yaw, pitch } in degrees.
@@ -69,7 +70,7 @@ export const PLANS = {
     ] }; },
   nightwharf: m => { const F = [m.fort.x, m.fort.z], loop = [...m.fort.route.map(pt), pt(m.fort.route[0])];
     return { centre: [6500, -17500], span: 38000, lines: [
-      [{ t: 0, note: 'The storm', at: [7000, -20500], h: 3600, look: { at: [7000, -19700], d: 2.4, yaw: 170 } }, { t: 0.42, side: 'foe', units: { shape: 'fort', n: 1, name: 'The Nightwharf', at: F, to: loop[0], h: 2250 }, path: [F, ...loop], h: 2250, look: { at: F, d: 1.2, yaw: 200, pitch: 24 } }],
+      [{ t: 0, note: 'The storm', at: [7000, -20500], h: 3600, storm: { at: [7000, -20000], r: 8200 }, look: { at: [7000, -19700], d: 2.4, yaw: 170 } }, { t: 0.42, side: 'foe', units: { shape: 'fort', n: 1, name: 'The Nightwharf', at: F, to: loop[0], h: 2250 }, path: [F, ...loop], h: 2250, look: { at: F, d: 1.2, yaw: 200, pitch: 24 } }],
       [{ t: 0.03, ...me([pt(m.start.at), [F[0] + 1500, F[1] - 2600]], 2500), look: { at: [8600, -24000], d: 1.9, yaw: 165 } }, { t: 0.2, side: 'goal', note: 'Guns, then engines', at: F, h: 4200 }, { t: 0.5, side: 'friend', units: { shape: 'fighter', n: 1, name: 'Ember Two', at: [m.start.at.x + 2300, m.start.at.z + 600], to: F, h: 2700 } }, { t: 0.78, side: 'friend', path: [[F[0] - 600, F[1] + 1500], [2500, -7000], O], h: 1500, ring: { at: O, r: 2600, name: 'Home' }, look: { at: [5000, -13500], d: 2.8, yaw: 185 } }],
     ] }; },
   'needles-eye': m => { const inn = [pt(m.start.at), ...via(m.phases[0]), ...via(m.phases[1] ?? {}), ...(m.phases[1]?.to ? [pt(m.phases[1].to)] : [])], last = m.phases.find(p => /get out|leave|south/i.test(`${p.goal} ${p.plan}`) && p.to) ?? m.phases[2], back = [inn[inn.length - 1], ...via(last ?? {}), ...(last?.to ? [pt(last.to)] : [])], yard = inn[inn.length - 1];
@@ -84,7 +85,7 @@ export const PLANS = {
     ] }; },
   ironwake: m => { const C = pt(m.cruiser), route = [C, ...m.cruiser.route.map(pt)];
     return { centre: [6500, -14500], span: 41000, lines: [
-      [{ t: 0.1, side: 'foe', units: { shape: 'cruiser', n: 1, name: 'The Ironwake', at: C, to: route[1], h: 0 }, look: { at: C, d: 1.2, yaw: 210, pitch: 24 } }, { t: 0.42, note: 'The storm', at: [C[0] + 2500, C[1] - 3500], h: 3600, look: { at: C, d: 2.2, yaw: 190 } }, { t: 0.76, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, path: [C, route[1], O], h: 0, look: { at: [6500, -10500], d: 2.7, yaw: 170 } }],
+      [{ t: 0.1, side: 'foe', units: { shape: 'cruiser', n: 1, name: 'The Ironwake', at: C, to: route[1], h: 0 }, look: { at: C, d: 1.2, yaw: 210, pitch: 24 } }, { t: 0.42, note: 'The storm', at: [C[0] + 2500, C[1] - 3500], h: 3600, storm: { at: [C[0] + 1200, C[1] - 1500], r: 8800, up: 0.055 }, look: { at: C, d: 2.2, yaw: 190 } }, { t: 0.76, side: 'goal', ring: { at: O, r: 2600, name: 'Harrow' }, path: [C, route[1], O], h: 0, look: { at: [6500, -10500], d: 2.7, yaw: 170 } }],
       [{ t: 0.05, side: 'foe', dome: { at: C, r: m.cruiser.sees * 0.62, name: 'Her radar' } }, { t: 0.42, ...me([pt(m.start.at), [6500, -25500], [C[0] - 700, C[1] - 900]], 3200), look: { at: [6500, -22000], d: 2.2, yaw: 205 } }, { t: 0.72, side: 'foe', note: 'Radar, turrets or launchers first', at: C, h: 2600, strike: { from: toward(C, [6500, -25500], 0.4), h: 3200, at: [C] }, look: { at: C, d: 1.3, yaw: 190, pitch: 28 } }],
     ] }; },
   'hard-frost': m => { const F = pt(m.phases[1].to), way = [pt(m.start.at), ...via(m.phases[0]), F], S = m.ship ? pt(m.ship) : [way[0][0] - 400, way[0][1] + 300];
@@ -127,7 +128,7 @@ export function planOf(mission, goal = null) {
   const make = PLANS[mission?.id] ?? (mission?.rival ? duel : mission?.daily ? day : null); if (!make) return null;
   const p = make(mission), at = p.world ?? (goal ? [goal.x, goal.z] : null); if (!at) return null;
   const w = q => [at[0] + q[0], at[1] + q[1]], moved = c => ({ ...c, ...(c.at && { at: w(c.at) }), ...(c.path && { path: c.path.map(w) }), ...(c.units && { units: { ...c.units, at: w(c.units.at), to: w(c.units.to) } }),
-    ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
+    ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.storm && { storm: { ...c.storm, at: w(c.storm.at) } }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
   return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines: p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)) };
 }
 export const linesOf = m => (m.daily ? [...m.brief, m.expect].filter(Boolean) : m.brief);
