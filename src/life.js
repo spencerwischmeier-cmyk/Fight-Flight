@@ -35,6 +35,9 @@ const BIG = { ferry: 0.9, coaster: 1, tanker: 1 };        // how little a sea mo
 export const FLOCKS = [{ of: 1, n: 14 }, { of: 4, n: 12 }, { of: 6, n: 12 }, { of: 8, n: 16 }, { of: 10, n: 10 },
   { x: 26250, z: 11510, y: 250, n: 18 }, { x: 19700, z: 46900, y: 200, n: 14 }, { x: 53230, z: 42900, y: 330, n: 16 }, { x: 31534, z: 23575, y: 130, n: 16 }, { x: 58240, z: 12180, y: 220, n: 14 }, { x: 34060, z: 30650, y: 82, n: 20, quay: true }, { x: 23340, z: 12990, y: 82, n: 12, quay: true }];      // (the last two are the harbours' own)
 
+// Rooks on the open ground of Harrow (round 20): they sit about in a field until somebody comes low, then the whole lot goes up before him. [x, z, how many, how far about they sit]
+export const ROOKS = [[34980, 31010, 16, 46], [35560, 31220, 14, 40], [36420, 31420, 16, 52], [37180, 31240, 12, 38], [33560, 29720, 16, 50], [34640, 29080, 12, 42], [38840, 29960, 14, 44], [35820, 26260, 14, 46], [33560, 29180, 12, 40]];
+
 const PATH = /* glsl */`
 attribute vec4 aPath, aMove;      // the ellipse: its middle and one half axis; the other's length, where on it, turns a second, what it is
 uniform float uTime, uAmbK, uSunK, uFill, uLamps, uHazeB;
@@ -103,11 +106,13 @@ void main() {
     vec2 out2 = vec2(cos(a), sin(a) * 0.8);
     way = normalize(vec2(-sin(a), cos(a) * 0.8) * sign(w) + out2 * fright * 1.5);
     to = vec3(at + out2 * r, 0.0).xzy; to.y = aBird.y + 5.0 * sin(uTime * 0.43 + seed * 25.0) + 28.0 * fright * fract(seed * 5.1) - cameraPosition.y;
+    float up1 = 1.0;                                        // (a rook: aBird.w is the ground where it sits; it goes up as he comes near, one after the other)
+    if (aBird.w > 0.0) { up1 = 1.0 - smoothstep(380.0, 820.0, off + 260.0 * fract(seed * 9.7) - 130.0); vec2 sits = at + vec2(cos(6.2831853 * seed), sin(6.2831853 * seed) * 0.8) * aBird.x; to = mix(vec3(sits.x, aBird.w + 0.25 - cameraPosition.y, sits.y), to, up1 * (2.0 - up1)); }
     float d = length(to), big = max(1.5, d * 0.0028);      // (a little larger than life, and never less than a speck)
     if (d > 1500.0) return;
     // wings beat and then glide
     float beat = sin(uTime * (7.0 + 5.0 * fright) + seed * 60.0) * max(smoothstep(-0.35, 0.35, sin(uTime * 0.6 + seed * 31.0)), fright);
-    p.y += abs(p.z) * (0.18 + 0.75 * beat); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
+    p.y += abs(p.z) * (0.18 + 0.75 * beat); p.z *= mix(0.22, 1.0, smoothstep(0.0, 0.15, up1)); p *= big * (1.0 - smoothstep(1100.0, 1500.0, d));
     n = vec3(0.0, 1.0, 0.0);
   } else if (kind > 6.5) {                                   // a flag: it streams down the wind from its pole, and a wave runs out along it
     float w = p.x * 2.2 - uTime * 7.5 + aBird.z * 20.0; to = vec3(at.x, aBird.y - cameraPosition.y, at.y);
@@ -380,8 +385,8 @@ export const SHAPES = {
     s.tri([-3.6, 1.0, 0], [-2.0, 1.2, 0], [-3.7, 2.0, 0], c); s.tri([-3.7, 2.0, 0], [-2.0, 1.2, 0], [-3.6, 1.0, 0], c);
     return s;
   },
-  bird() {
-    const s = shape(), c = [0.62, 0.62, 0.60], tip = [0.30, 0.31, 0.32];
+  bird(dark) {
+    const s = shape(), c = dark ? [0.022, 0.023, 0.027] : [0.62, 0.62, 0.60], tip = dark ? [0.016, 0.016, 0.019] : [0.30, 0.31, 0.32];
     s.tri([0.30, 0, 0], [-0.28, 0, 0], [0.02, 0, 1.15], c); s.tri([0.30, 0, 0], [0.02, 0, -1.15], [-0.28, 0, 0], c); s.tri([0.55, 0, 0], [-0.6, 0, 0.09], [-0.6, 0, -0.09], tip);
     return s;
   },
@@ -422,6 +427,7 @@ export function solidArrays({ heightAt = () => 0, roads = [] } = {}) {
     const m = f.of != null ? MOVERS[f.of] : { x: f.x, z: f.z, ax: 60, az: 0, b: 40, at: 0, speed: 1 };
     for (let i = 0; i < f.n; i++) add(SHAPES.bird(), [m.x, m.z, m.ax, m.az], [m.b, m.at, turns(m), 1], f.of != null ? [8 + 42 * rnd(), 7 + 26 * rnd(), rnd(), 0] : [30 + 130 * rnd(), f.y - 70 + 120 * rnd(), rnd(), 0]);
   }
+  for (const [x, z, n, wide] of ROOKS) for (let i = 0; i < n; i++) { const own = rnd(), r = wide * (0.25 + 0.75 * rnd()), y = heightAt(x + Math.cos(6.2831853 * own) * r, z + Math.sin(6.2831853 * own) * 0.8 * r); if (y > 2) add(SHAPES.bird(true), [x, z, 1, 0], [1, 0, 0, 1], [r, y + 14 + 34 * rnd(), own, y]); }
   return A;
 }
 // lengths of road for the cars: each road cut every 110 m or so, its heights asked of the island

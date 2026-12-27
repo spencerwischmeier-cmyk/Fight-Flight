@@ -1,7 +1,7 @@
 // Boats on water, never aground; birds, cars, beams and smoke where they belong; all of it within its budget. No graphics.
 // usage: node tools/scenerylifetest.node.mjs
 import { buildIslands, heightAt } from '../src/island-shape.js';
-import { MOVERS, FLOCKS, MILLS, moverAt, BERTH, solidArrays, softArrays, carLengths } from '../src/life.js';
+import { MOVERS, FLOCKS, ROOKS, MILLS, moverAt, BERTH, solidArrays, softArrays, carLengths } from '../src/life.js';
 import { TOWNS } from '../src/town.js';
 
 let fails = 0;
@@ -20,6 +20,7 @@ for (const [k, m] of MOVERS.entries()) {
   check(worst === 0, `${m.kind} ${k} has ${room} m of water all the way round${worst ? ` (ground ${worst.toFixed(1)} m at ${Math.round(where.x)}, ${Math.round(where.z)})` : ''}, ${slow.toFixed(1)} to ${fast.toFixed(1)} m/s`);
   check(turn < 0.12, `${m.kind} ${k} turns gently (${(turn * 57.3).toFixed(1)} degrees a second at most)`);
 }
+check(ROOKS.every(([x, z]) => { const h = over(x, z), lean = Math.hypot(over(x + 30, z) - over(x - 30, z), over(x, z + 30) - over(x, z - 30)) / 60; if (!(h > 5 && lean < 0.5)) console.log('   ', x, z, h, lean); return h > 5 && lean < 0.5; }), 'the rooks sit on open ground, none on a wall');
 for (const f of FLOCKS) if (f.of == null && !f.quay) { const h = Math.max(...[[0, 0], [150, 0], [-150, 0], [0, 150], [0, -150]].map(([a, b]) => over(f.x + a, f.z + b))); check(h > 40 && f.y + 60 > h - 40, `the flock at ${f.x}, ${f.z} has a cliff under it (${Math.round(h)} m, birds round ${f.y})`); }
 { // a carrier in the middle of the fishing ground ahead of the start, and one steaming through it: everybody keeps his distance, and nobody jumps
   let close = 1e9, jump = 0;
@@ -31,7 +32,7 @@ check(cars.every(c => c.y0 > 0 && c.y1 > 0 && Math.abs(c.y1 - c.y0) < 40), `${ca
 const mill = MILLS.map(([x, z]) => over(x, z)); check(mill.every(y => y > 40), `the mills stand on the hill (${mill.map(Math.round).join(', ')} m)`);
 const solid = solidArrays({ heightAt: over, roads }), soft = softArrays({ heightAt: over, roads, lighthouses: [1, 2, 3, 4].map(k => ({ x: k, y: 20, z: k })), chimneys: [{ x: 1, y: 1, z: 1, size: 5 }, { x: 1, y: 1, z: 1, size: 5 }], grid: TOWNS[0].roads });
 const tri = (solid.position.length + soft.position.length) / 9;
-check(tri <= 12400, `${tri} triangles in two draw calls (limit 12,400: 3,400 of them pylons, poles and wires, two a bar)`);
+check(tri <= 12700, `${tri} triangles in two draw calls (limit 12,700: 3,400 of them pylons, poles and wires, two a bar)`);
 for (const [name, A] of [['solid', solid], ['soft', soft]]) check(Object.entries(A).every(([k, a]) => a.length === A.position.length / 3 * (k === 'position' || k === 'normal' ? 3 : 4) && a.every(Number.isFinite)), `${name}: every corner has its numbers`);
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
