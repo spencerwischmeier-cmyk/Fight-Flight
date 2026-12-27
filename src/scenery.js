@@ -537,18 +537,21 @@ ${SEA_BED}#endif
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
       vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.40, 0.34, 0.08);
-      float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
-      crop *= (0.86 + 0.28 * mid) * (1.0 + 1.1 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
+      // whoever works a field drives up and down it in straight lines, the same width every time: every second swath leans the other way and is a little paler; the plough leaves
+      // furrows, the drill leaves rows; grass that is only grazed has none of it. (the lines are straighter than the hedges, and turned a little otherwise in every field)
+      float turn9 = (k2 - 0.5) * 0.36, till = k < 0.3 || k > 0.9 ? 1.0 : k > 0.55 && k < 0.72 ? 0.8 : 0.35; vec2 f9 = townUV(vHome) + vec2(150.0, 60.0) * (big - 0.5); f9 = vec2(f9.x - turn9 * f9.y, f9.y + turn9 * f9.x);
+      float along9 = k2 < 0.5 ? f9.x : f9.y, swath = clamp((abs(fract(along9 / 24.0) - 0.5) * 2.0 - 0.5) * 12.0 / max(metre, 0.35), -1.0, 1.0), rows = sin(along9 * (k > 0.55 && k < 0.72 ? 5.2 : 8.4));
+      crop *= (0.93 + 0.14 * mid) * (1.0 + mix(1.1, 0.42, till) * tuft) * (1.0 + (0.065 * swath * (1.0 - smoothstep(7.0, 16.0, metre)) + (k > 0.55 && k < 0.72 ? 0.24 : 0.12) * rows * (1.0 - smoothstep(0.18, 0.42, metre))) * till);
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
       // where the tractor goes, the same way every time: two ruts every 24 m through the crop, and once round along its edge
       if (metre < 5.0 && (k < 0.3 || k > 0.55)) {
-        float over = k2 < 0.5 ? f.x : f.y, lane1 = abs(fract(over / 24.0) - 0.5) * 24.0, rut = abs(lane1 - 0.95), edge2 = abs(abs(min(e.x, e.y) - 7.0) - 0.95), w1 = 0.24 + 0.5 * metre;
+        float over = along9, lane1 = abs(fract(over / 24.0) - 0.5) * 24.0, rut = abs(lane1 - 0.95), edge2 = abs(abs(min(e.x, e.y) - 7.0) - 0.95), w1 = 0.24 + 0.5 * metre;
         float ruts = max(1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, rut), 1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, edge2));
-        crop *= 1.0 - 0.42 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
+        crop *= 1.0 - 0.30 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
       }
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
-      // (up the hill, over some forty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
-      float up1 = smoothstep(36.0, 44.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
+      // (up the hill, over some twenty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
+      float up1 = smoothstep(19.0, 25.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
       crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.7 * wall1 * (1.0 - smoothstep(0.9, 2.2 + metre, edge1)) * min(1.0, 2.6 / metre));
       crop = mix(crop, vec3(0.215, 0.202, 0.180) * (0.35 + 1.3 * soil.b), 0.95 * wall1 * (1.0 - smoothstep(0.45, 0.75 + metre, edge1)) * min(1.0, 1.3 / metre));
       // a track to the farms along every third row of fields or so, beside its hedge: two pale ruts with grass between them, worn wide in soft places

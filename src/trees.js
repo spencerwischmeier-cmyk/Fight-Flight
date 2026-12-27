@@ -87,30 +87,30 @@ void main() {
   float farm = farmland(f, g.r, steep), graze = 0.0, flock = 0.0;
   // the hedges round the fields (LAND_FRAG in scenery.js, "hedge": the same sums): whatever stands nearest to one is moved into it, and the rest of a field is
   // bare but for sheep, where there is grass in it
-  bool hedge = false;
+  bool hedge = false, wall = false; vec2 run = vec2(0.0); float straw = 0.0;
   if (farm > 0.5 && busy < 0.5 && aCell.z != 1.0) {
     vec2 q = w + g.r * vec2(0.30, 0.20); float big = textureLod(uNoise, w / 2900.0, 1.0).r, mid = textureLod(uNoise, q / 330.0, 0.0).r, heath = textureLod(uNoise, q / 870.0 + 0.37, 0.0).r;
     f += (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heath) - 0.5) * vec2(46.0, 60.0);
     vec2 c = f / vec2(178.0, 104.0); c.x += 0.37 * floor(c.y); vec2 id = floor(c), fr = fract(c), off = (fr - step(0.5, fr)) * vec2(178.0, 104.0), a = abs(off);
     float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
     if (min(a.x, a.y) < step2 * 0.62) {
-      if (g.r > 40.0 && fract(r.z * 7.0) > 0.12) return;      // (a dry wall runs here, and only a thorn bush leans on it now and then)
+      wall = g.r > 22.0 && fract(r.z * 7.0) > 0.10;      // (up there it is a dry wall, a length to each place, and only a thorn bush leans on it now and then)
       if (fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)) < 0.18) return;
       vec2 go = a.x < a.y ? vec2(-off.x, 0.0) : vec2(0.0, -off.y); go += (r.xy - 0.5) * 1.6;
-      p += go.x * uTown.zw + go.y * vec2(-uTown.w, uTown.z); w = uIsle + p; g = ground(p); hedge = true;
-    } else { graze = k > 0.3 && k < 0.55 || k > 0.72 && k < 0.9 ? 1.0 : 0.0; if (graze > 0.5 && aCell.z < 0.5) flock = 0.012 + 0.16 * smoothstep(0.53, 0.60, textureLod(uNoise, w / 420.0 + 0.6, 1.0).r); }      // (sheep keep together)
+      p += go.x * uTown.zw + go.y * vec2(-uTown.w, uTown.z); w = uIsle + p; g = ground(p); hedge = true; run = a.x < a.y ? vec2(-uTown.w, uTown.z) : uTown.zw;
+    } else { graze = k > 0.3 && k < 0.55 || k > 0.72 && k < 0.9 ? 1.0 : 0.0; if (graze > 0.5 && aCell.z < 0.5) flock = 0.012 + 0.16 * smoothstep(0.53, 0.60, textureLod(uNoise, w / 420.0 + 0.6, 1.0).r); straw = k < 0.15 && aCell.z < 0.5 && r.z < 0.045 ? 1.0 : 0.0; }      // (sheep keep together; and where the corn is cut, bales)
   }
   if (busy < 0.5 && uTown.x < 8e5 && (low || hedge)) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 46.0) return; }      // (not on the road)
   float n = textureLod(uNoise, WOOD_AT(w), 0.0).r - 0.030 * spur + 0.05 * (r.x - 0.5);      // (RAGGED in scenery.js)
   float wood = woodland(n, g.r, steep, farm, busy);
   // outside the woods a few stand alone on the open hillsides and along the hedges
   // (and more of them along a burn: birch, alder, gorse, up to where it is too high for them)
-  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24);
+  float bank = smoothstep(0.050, 0.022, bed) * smoothstep(330.0, 180.0, g.r), alone = (0.020 + 0.10 * max(-spur, 0.0) + 0.26 * bank) * (1.0 - busy) * step(steep, 0.24) * (1.0 - smoothstep(0.3, 0.6, farm));      // (nor in the middle of a field)
   if (uReef > 0.5) { if (min(length(p - uField.xy), length(p - uField.zw)) < 85.0) return; alone = 0.85 * smoothstep(0.50, 0.57, textureLod(uNoise, w / 230.0 + 0.2, 0.0).r + 0.06 * (g.r - 4.5)); }
   float own = fract(r.z * 91.7 + r.x * 13.0), own2 = fract(own * 57.3 + r.y), top = 0.0;
   // rock that stands out of a rocky hillside: the mesh is a point every 30 metres, and what a crag has of blocks and shelves cannot be painted on a smooth slope (few near by, for each is wide)
   bool outcrop = !low && !hedge && busy < 0.5 && farm < 0.3 && steep > 0.13 && steep < 0.50 && fract(own * 31.7) < (aCell.z < 0.5 ? 0.11 : 0.60) * smoothstep(0.13, 0.26, steep) * smoothstep(20.0, 60.0, g.r) && wood < 0.3 && textureLod(uNoise, w / 330.0, 0.0).r > 0.44;
-  if (!low && !hedge && !outcrop && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(wood, alone)) return;
+  if (!low && !hedge && !outcrop && straw < 0.5 && !(graze > 0.5 && aCell.z < 0.5 && r.z < flock) && r.z > max(wood, alone)) return;
   if (!low && !hedge && g.r < 130.0 && uTown.x < 8e5) for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = p - uRoads[i].xy, e = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); if (dot(e, e) < 90.0) return; }      // (nor one that stands alone, whose crown is wider than its foot)
   bool lone = r.z > wood || wood < 0.4, sheep = false;
   float firs = smoothstep(0.40, 0.60, textureLod(uNoise, w / 870.0 + 0.37, 2.0).r);
@@ -119,13 +119,15 @@ void main() {
  
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
   if (uReef > 0.5 && !low) { kind = own2 < 0.46 ? 5.0 : own2 < 0.82 ? 3.0 : 7.0; tall = (kind == 5.0 ? 3.6 + 3.4 * own : 1.5 + 1.4 * own) * size; }
-  if (hedge && g.r > 40.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
+  if (wall) { kind = 9.0; top = own2 < 0.5 ? 0.0 : 1.0; tall = (own < 0.06 ? 0.55 : 1.15 + 0.35 * own2) * size; tint = vec3(0.098, 0.092, 0.080) * (0.8 + 0.4 * own); }
+  else if (hedge && g.r > 22.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
   else if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : 2.0; tall = (kind == 2.0 ? 5.0 + 3.0 * own : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
+  else if (straw > 0.5) { kind = 7.0; top = 1.0; tall = 1.45 * size; broad = 1.15; tint = vec3(0.190, 0.150, 0.070); sheep = true; }
   else if (graze > 0.5 && !low) { kind = 6.0; top = 1.0; tall = 1.75 * size; broad = 1.15; tint = vec3(0.185, 0.170, 0.142); sheep = true; }
   else if (low) {
     if (busy > 0.5 || farm > 0.5 && (graze < 0.5 || r.z > 0.55)) return;
     float patch1 = textureLod(uNoise, w / 41.0, 0.0).g + 0.6 * (textureLod(uNoise, w / 330.0, 0.0).r - 0.5), high = smoothstep(60.0, 300.0, g.r);
-    if (farm > 0.5) { kind = 6.0; tall = 0.40 + 0.45 * own2; broad = 1.45; tint = mix(vec3(0.046, 0.058, 0.019), vec3(0.090, 0.084, 0.036), own * own); }      // (a pasture: what the sheep have left)
+    if (farm > 0.5) { kind = 6.0; tall = 0.40 + 0.45 * own2; broad = 1.45; tint = mix(vec3(0.036, 0.050, 0.015), vec3(0.062, 0.062, 0.024), own * own); }      // (a pasture: what the sheep have left)
     else if (g.r < 5.5) {                                         // the shore: stones along the tide's reach, a log now and then, stiff grass where the sand ends
       if (r.z > 0.16 + 0.5 * step(3.6, g.r)) return;
       if (g.r > 3.6 && own < 0.75) { kind = 6.0; tall = 0.5 + 0.5 * own2; tint = vec3(0.105, 0.092, 0.044); }
@@ -134,27 +136,28 @@ void main() {
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.050, 0.044, 0.035), vec3(0.082, 0.073, 0.058), own2);
     } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
-    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.65 + 0.75 * own2; broad = 1.35; tint = mix(vec3(0.084, 0.067, 0.032), vec3(0.054, 0.056, 0.023), smoothstep(0.35, 0.85, own)); }      // tussocks
+    else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.65 + 0.75 * own2; broad = 1.35; tint = mix(vec3(0.062, 0.052, 0.024), vec3(0.042, 0.047, 0.018), smoothstep(0.35, 0.85, own)); }      // tussocks
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.45 + 0.55 * own2; broad = 1.6; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
   }
   // (and in the wide ring, inside a wood, not one tree every 26 metres but a stand of them, as wide as the way to the next)
   bool stand = aCell.z == 1.0 && !lone && wood > 0.55 && !outcrop; 
-  if (stand) { top = own2 < 0.10 + 0.80 * firs ? 0.0 : 1.0; kind = 8.0; tall = (14.0 + 8.0 * own) * size * (0.70 + 0.30 * wood); broad = 1.12; }      // (wider than the way to the next, so that a wood is one roof and not a row of domes)
+  if (stand) { top = own2 < 0.28 + 0.66 * firs ? 0.0 : 1.0; kind = 8.0; tall = (14.0 + 8.0 * own) * size * (0.70 + 0.30 * wood); broad = 1.12; }      // (wider than the way to the next, so that a wood is one roof and not a row of domes)
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;
   }
+  if (wall) stand = true;      // (it lies along the slope, as an outcrop does)
   bool bush = kind == 3.0 || kind > 5.5;
   vec2 lean1 = lie; if (sheep || top > 0.5 && !stand) lie *= 0.0;
   if (aCell.z == 1.0 && !stand) tall *= bush ? 1.6 : 1.18;
-  vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : outcrop ? 3.0 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
+  vec3 foot = vec3(cameraPosition.x + p.x - uEye.x, g.r - (low || sheep ? 0.05 + 0.12 * tall : 0.4 + 0.05 * tall) - 0.8 * length(lie) * (low ? 0.3 : outcrop ? 3.0 : wall ? 0.0 : 1.0), cameraPosition.z + p.y - uEye.y), to = foot - cameraPosition;
   float dist = length(to);
 #ifdef UNDER
   // the shadow: the same picture laid down along the ground, away from the sun. It takes from the ground what the sun gives it there and leaves what the sky gives
   { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK, vec3(0.3, 0.6, 0.1));
     vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03 || outcrop) return;
-    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + vec2(-way.y, way.x) * position.x * tall * (bush ? broad : wideOf(kind));
+    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.02 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
@@ -163,6 +166,10 @@ void main() {
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
   float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  if (hedge && bush) {      // (a length of hedge or wall lies along its field's edge and reaches to the next; looked along, it turns to the eye and is no wider than it is thick. All of them turned to the eye and of one width, a hedge was a ladder)
+    float past1 = dot(right.xz, run), s1 = smoothstep(0.08, 0.40, abs(past1)); wide = mix(wall ? 0.9 : 1.15 * tall, step2 * (1.16 + 0.3 * r.y), s1) * size;
+    right = normalize(mix(right, vec3(run.x, 0.0, run.y) * (past1 < 0.0 ? -1.0 : 1.0), s1)); up = normalize(mix(up, vec3(0.0, 1.0, 0.0), wall ? 0.8 : 0.3));
+  }
   float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
   vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
   if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
@@ -179,11 +186,13 @@ void main() {
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);
+  if (kind == 8.0 && top > 0.5) vAlb *= vec3(1.04, 0.98, 0.66) * 0.78;      // (a stand of leaf trees is of the birches and oaks one sees near by: in its picture's own pale grey green it was a row of cauliflowers)
   vAlb *= 3.1; vAmb *= haze; vSunE *= haze;
   vRest = vec4(position.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
 #endif
 }`;
-const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE');
+// (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
+const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  // (a bush does not end');
 
 // The heights of an island and how much sun each spot gets past the hills, as a texture the trees can ask. `step` 2
 // gives the heights the coarser land of "Smoothest" is drawn at, so no tree floats.
