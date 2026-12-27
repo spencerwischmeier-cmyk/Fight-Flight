@@ -141,22 +141,24 @@ export const SFX = {
   shipBreak: { gain: 0.7, files: ["shipbreak-1"] },
   towerFall: { gain: 0.65, files: ["towerfall-1"] },
   bowSlam: { gain: 0.55, files: ["bowslam-1"] },
-  uiStart: { gain: 0.7, files: ["uistart-1"] },
   uiOpen: { gain: 0.45, files: ["uiopen-1"] },
   uiNext: { gain: 0.4, files: ["uinext-1"] },
   uiLaunch: { gain: 0.65, files: ["uilaunch-1"] },
   uiStamp: { gain: 0.7, files: ["uistamp-1"] },
   tableWake: { gain: 0.6, files: ["tablewake-1"] },
   tableOff: { gain: 0.5, files: ["tableoff-1"] },
-  markFoe: { gain: 0.42, files: ["markfoe-1"] },
   markFriend: { gain: 0.4, files: ["markfriend-1"] },
-  markGoal: { gain: 0.45, files: ["markgoal-1"] },
   tableScan: { gain: 0.35, files: ["tablescan-1"] },
   tableHit: { gain: 0.45, files: ["tablehit-1"] },
   tableHum: { gain: 0.4, files: ["tablehum-1"], loop: true },
   hallNight: { gain: 0.45, files: ["hallnight-1"], loop: true },
   uiCount: { gain: 0.35, files: ["uicount-1"] },
   uiWon: { gain: 0.55, files: ["uiwon-1"] },
+  snapTurn: { gain: 0.9, files: ["snapturn-1"] },
+  cloudIn: { gain: 0.5, files: ["cloudin-1"] },
+  uiStart: { gain: 0.6, files: ["uistart-b1"] },
+  markFoe: { gain: 0.4, files: ["markfoe-b1"] },
+  markGoal: { gain: 0.45, files: ["markgoal-b1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1745,6 +1747,24 @@ export const VOICE = {
   ] },
   r25Toll: { who: 'tollgate', lines: [
     ["The strait is closed today. I came to see who was making all that noise over it.", "r25toll-1a"],
+  ] },
+  scSnap: { who: 'awacs', lines: [
+    ["Slow, throttle and brake together, stick hard over. The nose snaps round. It costs you your speed.", "scsnap-1a"],
+  ] },
+  eRattled: { who: 'enemy', lines: [
+    ["Tracer! He is right behind me!", "erattled-1a", "erattled-1b"],
+  ] },
+  eStopped: { who: 'enemy', lines: [
+    ["He just stopped! Where did he go?", "estopped-1a", "estopped-1b"],
+  ] },
+  eLast: { who: 'enemy', lines: [
+    ["Just you and me, then.", "elast-1a", "elast-1b"],
+  ] },
+  wRoll: { who: 'wing', lines: [
+    ["That is all of them. Nice shooting, Ember One.", "wroll-1a", "wroll-1b"],
+  ] },
+  wSnap: { who: 'wing', lines: [
+    ["How did you do that? Do that again.", "wsnap-1a", "wsnap-1b"],
   ] },
 };
 
