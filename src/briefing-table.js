@@ -135,7 +135,8 @@ export function installTable({ renderer, world, post }) {
         if (bang) { const a = (t - goes * 0.97) * loop / 1.1; bang.visible = a > 0 && a < 1 && s > 0; bang.material.uniforms.uAge.value = clamp(a, 0, 1); bang.material.uniforms.uOn.value = bang.visible ? k : 0; }
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
-        g.scale.setScalar(1 + 0.6 * (1 - k) * (1 - k)); g.userData.show(k * show); g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
+        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.55 + eye.d * 0.3, 1, 1.5)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
+        g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
       if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
     }
     if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;

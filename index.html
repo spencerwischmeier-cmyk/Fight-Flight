@@ -1369,6 +1369,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 .pic i{position:absolute;inset:0;background:center/cover no-repeat;animation:pic-in .5s ease-out both}
 @media (orientation:portrait){.pic i{background-position-x:66%}#mission-list>.pic i{background-position-x:82%}#after #af-pic i{background-position-x:30%}}
 @keyframes pic-in{0%{opacity:0}100%{opacity:1}}
+.pic i.was,.wayin .pic i.was{animation:none}
 /* (each photograph draws slowly nearer for half a minute, then stands; on the chip alone, and not where less movement is asked for) */
 @media (prefers-reduced-motion:no-preference){.wayin .pic i{transform-origin:64% 58%;animation:pic-in .5s ease-out both,pic-near 34s cubic-bezier(.3,.3,.5,1) both}}
 @keyframes pic-near{0%{transform:none}100%{transform:scale(1.07)}}
@@ -1730,16 +1731,16 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 @media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(480px + var(--gb));max-height:74%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
   /* (Sundial's word stands where the record does, and the record waits: neither lies over the other, or over the aircraft) */
-  body:has(#hangar:not([hidden],[data-pick])) #radio{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 26px + min(11.4vw,46px) + 10px);bottom:auto;transform:none;width:auto;max-width:none;text-align:left}body:has(#radio:not([hidden])) #hangar :is(#hg-jet-log,.hg-career,#hg-hint){visibility:hidden}
-  #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}.hg-title .hg-where{width:fit-content}
-  #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
-  #hangar:not([data-closer="1"]) #hg-look{top:calc(var(--gt) - 8px);min-width:0;padding:0 0 0 14px;border:0;background:none;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-shadow:0 1px 3px #000}
+  body:has(#hangar:not([hidden],[data-pick])) #radio{left:var(--gl);right:var(--gr);top:calc(var(--gt) + 30px + min(11.4vw,46px) + 10px);bottom:auto;transform:none;width:auto;max-width:none;text-align:left}body:has(#radio:not([hidden])) #hangar :is(#hg-jet-log,.hg-career,#hg-hint){visibility:hidden}
+  #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}.hg-title .hg-where{width:fit-content;height:30px;margin:0;line-height:28px}
+  #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 30px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
+  #hangar:not([data-closer="1"]) #hg-look{top:max(0px,calc(var(--gt) - 14px));min-width:0;padding:0 0 0 14px;border:0;background:none;font-size:11.5px;font-weight:500;letter-spacing:.08em;text-shadow:0 1px 3px #000}
   #hangar:not([data-closer="1"]) #hg-look::before{content:"";display:inline-block;width:13px;height:13px;margin-right:8px;vertical-align:-2px;--c:var(--amber);background:linear-gradient(var(--c),var(--c)) 0 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 0/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 5px,linear-gradient(var(--c),var(--c)) 0 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 5px,linear-gradient(var(--c),var(--c)) 100% 100%/5px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 5px;background-repeat:no-repeat}
-  #hangar:has(#hg-career:not([hidden])) #hg-hint{display:none}.hg-career{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;width:min(76vw,310px)}
+  #hangar:has(#hg-career:not([hidden])) #hg-hint{display:none}.hg-career{position:absolute;top:calc(var(--gt) + 30px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;width:min(76vw,310px)}
   #hangar:not([data-closer="1"],[data-reveal="1"]) #hg-looks[hidden]{display:none}#hg-looks:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:6px;right:var(--gr)}
   #hangar .hg-strip{margin:-5px calc(-1*var(--gr)) -6px calc(-1*var(--gl));padding:5px var(--gr) 6px var(--gl);-webkit-mask:none;mask:none}#hangar .hg-strip button{width:136px;height:85px}#hangar .hg-strip span{font-size:13.5px;line-height:15px}#hangar .hg-strip b{font-size:11px;line-height:12px}
   #hangar .hg-kinds button{font-size:11px;gap:7px}#hangar #hg-tabs button{font-size:11px}
-  #hangar .hg-detail{flex:none;gap:9px}#hangar .hg-detail .hg-name b{font-size:19px;letter-spacing:.01em}#hangar .hg-detail .hg-name .hg-era{height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:11px}
+  #hangar .hg-detail{flex:none;gap:9px;padding-bottom:2px}#hangar .hg-detail .hg-name b{font-size:19px;letter-spacing:.01em}#hangar .hg-detail .hg-name .hg-era{height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:11px}
   #hangar .hg-about{font-size:13px}#hangar .hg-win:not([hidden])~.hg-about{display:none}#hangar .hg-win{padding:8px 11px 10px;gap:6px 10px}#hangar .hg-win b{font-size:14px}#hangar .hg-win span{font-size:12.5px}
   #hangar .hg-bars{gap:8px 20px}#hangar .hg-bars div{font-size:11px}#hangar .hg-bars span{flex-basis:50px}#hangar .hg-bars em{flex-basis:34px;font-size:11.5px}
   #hg-jet-bars[data-vs]:not([data-vs=""])::before{content:attr(data-vs);grid-column:1/-1;padding-left:9px;font-size:11.5px;line-height:13px;color:rgba(246,236,218,.8);background:linear-gradient(var(--ink),var(--ink)) 0 50%/2px 9px no-repeat}
@@ -1789,6 +1790,9 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 .wayin:has(#menu:not([hidden])) :is(.hud,.pads,.tools,.steer,#objective,#radar-map,#hudc,#radio,#toast){visibility:hidden}      /* (the readouts are not read under the words) */
 @media (max-height:400px) and (orientation:landscape){.wayin #menu .sheet .row{min-height:44px}.wayin #menu .sheet .row .seg button{height:44px}.wayin #menu .sheet{gap:3px}}
 @media (max-width:760px) and (orientation:landscape){.wayin #menu .sheet{padding-left:calc(var(--w) + 18px)}.wayin #menu .sheet .row .seg button{padding:0 8px;min-width:46px;font-size:12px}}
+/* (upright there is more height than rows: they stand larger, and between them and the ways on the page is a window on the sky behind it) */
+@media (orientation:portrait) and (min-height:760px){.wayin #menu .sheet{gap:6px}.wayin #menu .sheet .row{min-height:54px;font-size:14.5px}.wayin #menu .sheet .row .seg button{height:54px}.wayin #menu .row>span::after{font-size:12px;margin-top:2px}.wayin #menu .sheet h2{font-size:42px;line-height:42px}.wayin #menu #menu-where{font-size:12.5px;height:18px}.wayin #menu #set-tabs{margin:8px 0 6px}.wayin #menu #set-tabs button{height:48px;font-size:12px}.wayin #menu .sheet .btns .wide{height:50px}}
+@media (orientation:portrait){.wayin #menu{background:linear-gradient(rgba(7,10,16,.84),rgba(7,10,16,.6) 30%,rgba(7,10,16,.2) 60%,rgba(7,10,16,.24) 74%,rgba(7,10,16,.86))}}
 @media (orientation:portrait){.wayin #menu .sheet{height:auto;min-height:100%;padding:0}.wayin #menu .sheet :is(h2,.btns),.wayin #menu :is(#menu-where,#set-tabs){position:static;width:auto}
   .wayin #menu .sheet h2{order:-4}.wayin #menu #menu-where{order:-3}.wayin #menu #set-tabs{order:-2;margin:4px 0}.wayin #menu .sheet .btns{order:99;margin-top:auto;padding-top:8px}.wayin #menu .sheet .btns .wide:not(#resume){flex:1 1 40%;padding:0 10px;letter-spacing:.06em}}
 
