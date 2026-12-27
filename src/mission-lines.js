@@ -149,6 +149,10 @@ export const LINES = {
   m10Engines: { who: 'awacs', text: 'Now its engines. Three gone, and it cannot hold itself up.' },
   m10Sink: { who: 'awacs', text: 'It is going down into the storm. Stay with it, Ember One. Do not let it get away in there.' },
   e10Down: { who: 'enemy', text: 'Take us down into the weather. Let him follow, if he dares.' },
+  a10Glow: { who: 'awacs', text: 'There is blue fire on its masts, Ember One. The storm has found it.' },          // (the strike: src/mission-struck.js)
+  a10Dark: { who: 'awacs', text: 'It has been struck! Every lamp on it is out, and its guns are dead. Go in, now, go in!' },
+  a10Back: { who: 'awacs', text: 'Its lamps are coming back. So are the guns. Watch yourself.' },
+  d10Home: { who: 'drover', text: 'Morning, Ember One. A good many of us are only here because of you. We thought somebody should come and fetch you.' },
   m10Light: { who: 'awacs', text: 'Would you look at that. The storm is breaking up.' },
   m10Home: { who: 'awacs', text: 'Come home, Ember One. Fly toward the light. We have left the runway clear for you.' },
   m10Win: { who: 'awacs', text: 'Harrow has you in sight, Ember One. There are a lot of people standing on that runway.' },

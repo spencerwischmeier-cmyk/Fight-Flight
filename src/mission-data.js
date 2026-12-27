@@ -552,7 +552,7 @@ export const MISSIONS = [
       },
       {
         goal: 'Fly home', plan: 'Get out from under it, and fly home',
-        objective: { type: 'reach', within: 9500, least: 22 },       // (never so near already that the light is not seen)
+        objective: { type: 'reach', within: 9500, least: 32 },       // (never so near already that the light is not seen, nor who comes to fetch him)
         to: { x: 0, z: 0, name: 'Harrow' },
         sky: 'dawn', mood: 'home',                    // (its own quiet music, 'home-firstlight')
         friends: { n: 2, at: 5, bearing: 24, distance: 260, hold: 30, say: 'w10Home', toast: 'Ember Two and Three, on your wing' },

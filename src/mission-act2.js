@@ -10,6 +10,7 @@ import { Limp } from './mission-limp.js';
 import { Wasps } from './mission-wasps.js';
 import { White } from './mission-white.js';
 import { Twin, Gate } from './mission-tricks.js';
+import { Struck } from './mission-struck.js';
 import { First, Field, Thorn, Rail, Powder, Straggler, Lamp, Day } from './mission-moments.js';
 
 export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT, EVENSONG];
@@ -24,4 +25,4 @@ export const ACT_TWO = [SWELL, SMALLLIGHT, FOLLOWING, LIGHTSOUT, EVENSONG];
 //   keep(), release()     how it stands, for a checkpoint; and the end of it
 //   sure                  0 to 1: fills the bar on the readout, where the mission has one (`bar` in its data); null: no bar just now; `good`: a full bar is a good thing
 export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight, 'following-sea': Follow, 'lights-out': Raid, evensong: Last, 'midnight-hold': Limp, 'wasp-season': Wasps, 'white-water': White,
-  'last-light': First, 'harrow-watch': Field, 'long-shadows': Thorn, 'cold-morning': Rail, 'salt-road': Powder, 'slow-freight': Straggler, 'low-tide': Lamp, daily: Day, 'rival-magpie': Twin, 'rival-tollgate': Gate };          // (and one moment each of nine of the first act's; and the fifth extra)
+  'last-light': First, 'harrow-watch': Field, 'long-shadows': Thorn, 'cold-morning': Rail, 'salt-road': Powder, 'slow-freight': Straggler, 'low-tide': Lamp, nightwharf: Struck, daily: Day, 'rival-magpie': Twin, 'rival-tollgate': Gate };          // (and one moment each of the first act's ten; and the fifth extra)

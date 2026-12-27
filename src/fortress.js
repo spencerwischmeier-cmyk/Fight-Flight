@@ -231,7 +231,7 @@ export class Fortress {
     if (this.burning.length > 3 && (this.groanT -= dt) <= 0) { this.groanT = 12 + 20 * this.health + Math.random() * 8; if (this.dist < 5000) hear('hullGroan', this.pos, 0.8); }
     // (a word on how to go about it the first time the jet comes in, and on where the guns cannot reach a while later)
     if (this.said === 0 && this.dist < 4200) { this.said = 1; this._say('fwHow', 0.3); } else if (this.said === 1 && this.age > 55 && this.phase === 'armoured') { this.said = 2; this._say('fwUnder', 0, 3); }
-    if (this.hot) this._fight(dt);
+    if (this.hot && !(this.dark > 0)) this._fight(dt);          // (dark: struck by lightning, src/mission-struck.js)
     this._touch();
     this._rockets();
     if (C.friendsUp > 0) this._shoo(dt);
@@ -468,13 +468,14 @@ export class Fortress {
     if (!this.busy) { if (this.laid < 8 || !this.hidden) this.look.hide(this.laid < 6); this.hidden = this.laid >= 6; return; }
     this.hidden = false;
     const C = this.C;
-    if (this.up) this.look.lights.value = this.lit = (C.lights ?? true) ? 1 : 0.25;
+    if (this.up) this.look.lights.value = this.lit = ((C.lights ?? true) ? 1 : 0.25) * (1 - (this.dark || 0));
     this.near = camera.position.distanceTo(this.pos) < NEAR;
     this.look.draw(this.halves, { near: this.near, aim: this.aim, dish: this.dish, open: this.open });
   }
   // Its lights: a burner at each engine still running, the core's glow, lamps on its tips (S: the fight's sprites)
   glow(S, cam, now) {
     if (!this.busy) return;
+    this.aloft?.(S, cam, now);          // (blue fire on its masts: src/mission-struck.js)
     // (the smoke of what was shot away: one body from each place, the newest six of them, none beside another; it stays behind in the air as the ship flies on)
     for (let i = this.burning.length - 1, n = 0; i >= 0 && n < 6; i--) {
       const b = this.burning[i]; let by = false; for (let j = this.burning.length - 1; j > i && !by; j--) { const q = this.burning[j]; by = q.half === b.half && Math.abs(q.at[0] - b.at[0]) + Math.abs(q.at[2] - b.at[2]) < 32; } if (by) continue;

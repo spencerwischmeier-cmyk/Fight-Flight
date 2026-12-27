@@ -1,6 +1,6 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|struck|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
@@ -110,6 +110,23 @@ if (do_('gate')) {
   let wet = null, near = 1e9, far = 0, on = null; const r = fly('rival-tollgate', 5, (run, at, j) => { const e = j.ship, a = combat.enemies.find(x => x.alive && x.ace); if (e) { wet ??= G(e.pos.x, e.pos.z) <= 0; } if (a && at < 40) { if (at > 5 && a.ace.phase < 2) combat._hitEnemy(a, 1e4); if (a.ace.phase >= 2 && a.ace.did === 'toll') { const d = a.pos.distanceTo(e.pos); near = Math.min(near, d); far = Math.max(far, d); } } if (at > 40 && e?.alive) { combat._hitEnemy(e, 1e5); on = !run.over; } if (at > 42) return false; }, { from: 0, limit: 60 });
   console.log(`     hard pressed he goes from ${Math.round(far)} m to within ${Math.round(near)} m of his gatehouse`);
   check('Tollgate: his gatehouse lies in the water, and he leads the way over it', wet && near < 1900 && far > near, JSON.stringify([wet, near, far])); check('  sunk, it pays, and the duel goes on', on === true && row(r, 'His gatehouse')?.[2] === GATE.points && said.includes('rvTollgateSunk') && r.sunk === 0, JSON.stringify([on, r.extra, r.sunk]));
+}
+if (do_('struck')) {          // Nightwharf: he flies by its side with nobody hurt, first; and then out from under it, for home
+  let bolts = 0, darkT = 0, first = null, shots = 0, before = 0, lamps = 0, back = false, out = 0, beside = 0, chute = 0, flares = 0, far = 0; game.scenery.storm = { strikeOn(x, y, z) { bolts++; const F = combat.fortress; far = Math.hypot(x - F.pos.x, y - F.pos.y, z - F.pos.z); return true; } };
+  const round = combat._foeRound.bind(combat); combat._foeRound = (...a) => { if (combat.fortress.dark > 0) shots++; else before++; return round(...a); };
+  const spawn = combat._spawn.bind(combat); combat._spawn = (k, p, ...r) => { if (k === 'flare' && run_?.phase === 6) flares++; return spawn(k, p, ...r); }; let run_ = null;
+  const r = fly('nightwharf', 5, (run, at, j, inp) => {
+    run_ = run; const F = combat.fortress, H = game.missions.hunt; if (run.phase === 0) { flight.pos.set(H.at.x, 2300, H.at.z + 2500); combat.player.pos.copy(flight.pos); return; }
+    if (run.phase < 6 && F.up) { const d = F.pos.clone().sub(flight.pos); if (d.length() > 2600 || d.dot(flight.forward) < 0) { flight.pos.copy(F.pos).addScaledVector(flight.forward, -2200).y += 160; combat.player.pos.copy(flight.pos); }
+      const e = d.normalize(); inp.x = Math.max(-1, Math.min(1, e.dot(flight.right) * 5)); inp.y = Math.max(-1, Math.min(1, e.dot(flight.up) * 5));
+      if (F.dark > 0) { first ??= at; darkT += dt; if (F.dark === 1 && F.lit !== undefined) lamps++; if (darkT > 3 && darkT < 3.02) { const t = F.slots.find(x => x.alive && x.fort.kind === 'turret'); combat._hitEnemy(t, 1e5); } } else if (first && !back) { back = true; before = 0; F.aloft && fails++; }
+      if (back && at > first + 24) { for (const x of F.slots) if (x.alive && x.fort.kind !== 'core') { combat._hitEnemy(x, 1e5); break; } } if (F.phase === 'open') combat._hitEnemy(F.slots[F.S.core], 1e5); }
+    if (run.phase === 6) { out += dt; const L = j.ours; for (const f of L) if (f.pos.distanceTo(flight.pos) < 420) beside += dt / L.length; inp.y = Math.max(-1, Math.min(1, (1400 - flight.pos.y) / 900 - flight.forward.y * 3)); const h = run.mission && { x: 36900 - flight.pos.x, z: 27700 - flight.pos.z }, W = 65536; h.x -= W * Math.round(h.x / W); h.z -= W * Math.round(h.z / W); const l = Math.hypot(h.x, h.z); inp.x = Math.max(-1, Math.min(1, (h.x * flight.right.x + h.z * flight.right.z) / l * 3)); }
+  }, { from: 0, limit: 380 });
+  combat._foeRound = round; combat._spawn = spawn; delete game.scenery.storm;
+  console.log(`     struck once (${bolts}) ${first?.toFixed(0)} s in, ${far.toFixed(0)} m from its middle; dark for ${darkT.toFixed(1)} s, ${shots} rounds in the dark; home in ${out.toFixed(0)} s, Drover's two beside him for ${beside.toFixed(0)} of them, ${flares} flares`);
+  check('Nightwharf: the storm strikes the ship once, on its tower, and every gun is dark for a while', bolts === 1 && far < 60 && darkT > 11 && darkT < 16 && shots === 0 && back && said.includes('a10Dark') && said.includes('a10Back'), JSON.stringify([bolts, far, darkT, shots, back, said]));
+  check('  what is shot away in the dark counts', row(r, 'Shot away in the dark')?.[1] >= '1', JSON.stringify(r.extra)); check("  two of Drover's come up to fetch him, with flares, and the field answers", r.won && beside > 12 && flares > 25 && said.includes('d10Home') && !(combat.fortress.dark > 0), JSON.stringify([r.won, beside, flares, out]));
 }
 if (do_('wedge')) { let formed = 0, first = null; fly('wasp-season', 5, (run, at, j) => { if (j.sent) first ??= at; formed = Math.max(formed, j.formT); if (at > 16) return false; }, { from: 2, limit: 20 });          // (the sky is clear as the last part begins: then the ace comes at once)
   check('Wasp Season: into a clear sky the ace and his wedge come together, and stay so until they are near', first !== null && first < 4 && formed > 6, `${first} ${formed}`); }

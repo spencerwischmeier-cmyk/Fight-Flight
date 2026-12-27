@@ -204,16 +204,16 @@ attribute vec3 aA, aB;           // the two ends of this piece, from the strike'
 attribute float aW;
 uniform vec3 uAt;
 uniform vec2 uRes;
-varying float vX, vW;
+varying float vX, vW, vBare;
 void main() {
   vec4 pa = projectionMatrix * viewMatrix * vec4(uAt + aA, 1.0), pb = projectionMatrix * viewMatrix * vec4(uAt + aB, 1.0);
-  vX = position.x; vW = aW;
+  vX = position.x; vBare = step(5.0, aW); vW = aW - 10.0 * vBare;          // (ten more: one that strikes something in the open, in front of every cloud)
   if (pa.w < 1.0 || pb.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float aspect = uRes.x / uRes.y;
   vec2 along = (pb.xy / pb.w - pa.xy / pa.w) * vec2(aspect, 1.0);
   vec2 side = vec2(-along.y, along.x) / max(length(along), 1e-5);
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
-  float w = max(5.0 * aW * projectionMatrix[1][1] / p.w, 2.6 * aW / uRes.y);
+  float w = max(5.0 * vW * projectionMatrix[1][1] / p.w, 2.6 * vW / uRes.y);
   p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
   gl_Position = p;
 }`;
@@ -221,9 +221,9 @@ const BOLT_FRAG = /* glsl */`
 uniform sampler2D uCloudTex;
 uniform vec2 uVeilRes;
 uniform float uGlow, uLow;
-varying float vX, vW;
+varying float vX, vW, vBare;
 void main() {
-  float hide = mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));
+  float hide = vBare > 0.5 ? 1.0 : mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));
   gl_FragColor = vec4(vec3(0.72, 0.82, 1.0) * uGlow * vW * hide * (1.0 - vX * vX), 1.0);
 }`;
 
@@ -478,6 +478,20 @@ export class Storm {
     let l = this.late[0]; for (const x of this.late) if (x.at < 0) { l = x; break; }
     l.at = time + delay; l.distance = s.distance;
     this.tell?.({ distance: s.distance, delay, x: s.x, y: s.y, z: s.z, bolt: s.bolt });
+  }
+
+  // A stroke that finds something in the sky (missions: the Nightwharf, src/mission-struck.js): out of the nearest cloud that stands higher, onto the top of it, by
+  // whatever crooked way. False when there is no storm.
+  strikeOn(x, y, z) {
+    if (!this.on || this.last < 0) return false; const c = this.was, s = this.strike, W = this.world, time = this.last; let ox = 420, oy = y + 1500, oz = -300;
+    find: for (const r of [500, 900, 1400, 2000]) for (let i = 0; i < 10; i++) for (const up of [500, 950, 1500]) { const a = i * 0.628 + r; if ((W.cloudAt?.(x + Math.cos(a) * r, y + up, z + Math.sin(a) * r) ?? 0) > 0.2) { ox = Math.cos(a) * r; oz = Math.sin(a) * r; oy = y + up; break find; } }
+    s.x = x + ox * 0.5; s.z = z + oz * 0.5; s.y = (y + oy) / 2; s.distance = Math.round(Math.hypot(near(x - c.x), y - c.y, near(z - c.z))); s.bolt = true; this.born = time; this.next = time + 7 + 5 * this._rnd();
+    let n = 0; const mx = ox * 0.5, mz = oz * 0.5, long = Math.hypot(ox, oy - y, oz), put = (ax, ay, az, bx, by, bz, w) => { if (n < BOLT) { this.a.setXYZ(n, ax - mx, ay, az - mz); this.b.setXYZ(n, bx - mx, by, bz - mz); this.w.setX(n, 10 + w); n++; } };
+    const run = (px, py, pz, tx, ty, tz, pieces, wide, thin, forks) => { const fx = px, fy = py, fz = pz; for (let i = 1; i <= pieces; i++) { const t = i / pieces, j = i === pieces ? 0 : long * 0.045, nx = fx + (tx - fx) * t + (this._rnd() - 0.5) * 2 * j, ny = fy + (ty - fy) * t + (this._rnd() - 0.5) * j, nz = fz + (tz - fz) * t + (this._rnd() - 0.5) * 2 * j;
+      put(px, py, pz, nx, ny, nz, wide * (1 - thin * t)); px = nx; py = ny; pz = nz; if (forks && (i === 9 || i === 17)) run(px, py, pz, px + (this._rnd() - 0.5) * long * 0.7, py - long * 0.32, pz + (this._rnd() - 0.5) * long * 0.7, 9, 0.6, 0.75, false); } };
+    run(ox, oy, oz, 0, y, 0, BOLT - 18, 1.5, 0, true); for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
+    this.a.needsUpdate = this.b.needsUpdate = this.w.needsUpdate = true; let l = this.late[0]; for (const q of this.late) if (q.at < 0) { l = q; break; } l.at = time + s.distance / SOUND; l.distance = s.distance;
+    this.tell?.({ distance: s.distance, delay: s.distance / SOUND, x, y, z, bolt: true }); return true;
   }
 
   // A new shape for the bolt: down from inside the cloud to the ground, each piece wandering off the last, with two
