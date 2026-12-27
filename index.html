@@ -1457,7 +1457,9 @@ body.holo #br-plan li::before{content:counter(n);font-family:var(--display);font
 body.holo #br-plan li.wait{opacity:0!important;transform:translateX(-12px);pointer-events:none}
 /* (an objective is looked at on the table by a tap: the list is close set, so what takes the finger is wider than the words) */
 body.holo #br-plan li{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}body.holo #mission-brief:not([data-tab="intel"]) #br-facts{margin-left:-10px;padding-left:10px}body.holo #br-plan li::after{content:"";position:absolute;inset:-2px 0 -2px -9px;border-left:2px solid transparent;border-radius:2px;transition:background .25s,border-color .25s}
-body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.55}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
+/* the launch from it (src/briefing-dive.js): the words go, the mission's name stands over the fall, then the light */
+#dive{position:fixed;inset:0;z-index:72;opacity:0;pointer-events:none;will-change:opacity}body.dive :is(#mission,#pick,#hangar){opacity:0!important;pointer-events:none;transition:opacity .16s}body.dive #mission{background:none!important}#go-card.dive{background:none}#go-card.dive>i{display:none}#go-card.dive::after{background:linear-gradient(rgba(5,8,12,0) 55%,rgba(5,8,12,.8))}
+body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.74}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
 body.holo #mission-brief:not([data-tab="intel"]) #br-facts .dim,body.holo #mission-brief[data-tab="intel"] #br-plan{display:none}
 body.holo #br-facts .dim{margin-bottom:6px;font-size:12px;line-height:1.36;color:rgba(246,236,218,.88)}
 body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:46px;margin:0 0 9px;padding-right:96px;align-self:end;max-width:86ch;font-size:14px;line-height:1.4;color:var(--ink);text-wrap:pretty}
@@ -1933,7 +1935,7 @@ body.replay #after{display:none!important}
   <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
   <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
 </section>
-<div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
+<div id="dive" aria-hidden="true" hidden></div><div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
 <section id="front" aria-label="Fight Flight" hidden>
   <button id="front-go" data-first><span class="mark"><b>Fight</b> <em>Flight</em></span><span class="rule"></span><span class="press"><i class="a">Tap to start</i><i class="b">Press any button</i><i class="c">Loading</i></span><span class="foot">Best with sound on and the phone held sideways</span></button>
 </section>

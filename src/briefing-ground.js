@@ -19,7 +19,7 @@ export const GLOW = { transparent: true, depthWrite: false, blending: THREE.Cust
 
 // What the land and the sea share: a sheet of light that goes slowly across the table and draws the ground's own outline where it stands.
 const SHEET = 'uniform float uScan;float sheet(vec2 p,out float s){float d=uScan-dot(p,vec2(.829,.559));s=d;return d>0.?exp(-d*7.):0.;}\n';
-const SEA = SHEET + `uniform float uSpan,uGrow,uRed;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.013)discard;vec2 m=vW.xz*uSpan*.5;
+const SEA = SHEET + `uniform float uSpan,uGrow,uRed,uMelt;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.013)discard;vec2 m=vW.xz*uSpan*.5;
   vec4 k4=texture2D(uMap,vU);float ds=k4.a,d=max(-k4.r,0.),g=max(line(m.x/2000.,.12),line(m.y/2000.,.12)),G=max(line(m.x/10000.,.3),line(m.y/10000.,.3));
   vec2 c5=abs(fract(m/2000.+.5)-.5)*2000.;float near=uSpan*.0045,plus=step(max(c5.x,c5.y),near);
   vec3 c=mix(vec3(.0025,.0125,.020),vec3(.0045,.024,.035),ns(m*.0007+vec2(uT*.03,0.)));
@@ -29,8 +29,8 @@ const SEA = SHEET + `uniform float uSpan,uGrow,uRed;uniform vec3 uGoal;uniform s
   c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.5,1.7,abs(ds)/max(fwidth(ds),2e-3)));
   float s,t=sheet(vW.xz,s);c+=vec3(.005,.030,.037)*t+vec3(.12,.55,.66)*(1.-smoothstep(.5,1.5,abs(s)/max(fwidth(s),1e-5)))*.28;
   c+=vec3(.03,.15,.19)*smoothstep(.94,1.,r)*.8;float o=length(vW.xz-uGoal.xy);c+=vec3(.20,.028,.016)*uRed*smoothstep(uGoal.z*1.5,uGoal.z*.5,o)*(.7+.3*sin(uT*3.));
-  c*=smoothstep(uGrow*1.2,uGrow*1.2-.12,r)*(1.-smoothstep(1.004,1.013,r));gl_FragColor=vec4(c,1.);}`;
-const LAND = SHEET + `uniform float uPeak,uGrow,uRed;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.||r>uGrow*1.2)discard;vec4 k4=texture2D(uMap,vU);if(k4.a<-max(.02,1.9*fwidth(k4.a)))discard;float h=max(k4.r,0.);
+  c+=(c*5.+vec3(.05,.13,.15))*uMelt*exp(-o*1.6);c*=smoothstep(uGrow*1.2,uGrow*1.2-.12,r)*(1.-smoothstep(1.004,1.013,r));gl_FragColor=vec4(c,1.);}`;
+const LAND = SHEET + `uniform float uPeak,uGrow,uRed,uMelt;uniform vec3 uGoal;uniform sampler2D uMap;void main(){float r=length(vW.xz);if(r>1.||r>uGrow*1.2)discard;vec4 k4=texture2D(uMap,vU);if(k4.a<-max(.02,1.9*fwidth(k4.a)))discard;float h=max(k4.r,0.);
   vec3 n=normalize(vec3(-k4.g,1.,-k4.b)),v=normalize(cameraPosition-vW);float lit=clamp(dot(n,normalize(vec3(-.62,.50,-.60))),0.,1.),fill=clamp(dot(n,normalize(vec3(.7,.45,.55))),0.,1.),open=clamp(vN.x,0.,1.),k=clamp(h/uPeak,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=vec3(.0035,.020,.027)+vec3(.075,.31,.355)*pow(lit,1.7)*(.45+.75*k)+vec3(.004,.045,.066)*fill;c*=.22+1.15*open*open;c+=vec3(.05,.21,.25)*fr*(.3+.7*open);
   float s5=uPeak>900.?50.:20.,dry=smoothstep(2.,5.,h),mi=dry*thin(h/s5,.0),ma=dry*thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit)+vec3(.11,.44,.50)*ma*(.45+.55*lit);
@@ -38,7 +38,7 @@ const LAND = SHEET + `uniform float uPeak,uGrow,uRed;uniform vec3 uGoal;uniform 
   vec2 cell=vW.xz*260.,ci=floor(cell);float gr=h21(ci),tw=step(.965,gr)*(1.-smoothstep(.12,.34,length(fract(cell)-.5)))*(.5+.5*sin(uT*(1.+gr*3.)+gr*900.));c+=vec3(.10,.42,.48)*tw*(.3+k);
   float s,t=sheet(vW.xz,s);c+=c*t*1.6+vec3(.01,.06,.07)*t+vec3(.35,1.35,1.55)*(1.-smoothstep(.5,2.,abs(s)/max(fwidth(s),1e-5)));
   float cut=1.-smoothstep(.0,.004,1.-r);c+=vec3(.2,.8,.95)*cut;float w=uGrow*1.2-r;c+=vec3(.5,1.7,1.95)*exp(-w*26.)*step(uGrow,.99);
-  float o=length(vW.xz-uGoal.xy);c=mix(c,c*vec3(1.7,.55,.45)+vec3(.022,0.,0.),uRed*smoothstep(uGoal.z*1.5,uGoal.z*.6,o)*.7);gl_FragColor=vec4(c,1.);}`;
+  float o=length(vW.xz-uGoal.xy);c=mix(c,c*vec3(1.7,.55,.45)+vec3(.022,0.,0.),uRed*smoothstep(uGoal.z*1.5,uGoal.z*.6,o)*.7);c+=(c*3.5+vec3(.16,.24,.26)*(.4+k))*uMelt*exp(-o*2.2);gl_FragColor=vec4(c,1.);}`;
 const LINE_V = 'attribute vec3 pa,pb;attribute vec2 e;uniform vec2 uRes;uniform float uW,uPx;varying float vS;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(pa,1.),b=projectionMatrix*modelViewMatrix*vec4(position,1.),c=projectionMatrix*modelViewMatrix*vec4(pb,1.);vec2 d=(c.xy/c.w-a.xy/a.w)*uRes;d/=max(length(d),1e-4);vS=e.x;b.xy+=vec2(-d.y,d.x)*e.x*max(uW*e.y,uPx*.8)/uRes*b.w;b.z-=.0006*b.w;gl_Position=b;}';
 
 export class TableGround {
@@ -81,7 +81,7 @@ export class TableGround {
   // Works for about so many milliseconds; true when all of it is done.
   work(ms) {
     if (this.ready || !this.plan) return this.ready;
-    const end = performance.now() + ms; do { if (this.job.next().done) return this.ready = true; } while (performance.now() < end); return false;
+    const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) return this.ready = true; if (r.value === 'frame') return false; } while (performance.now() < end); return false;      // (a 'frame': what is ready now goes to the chip with this picture, the rest with the next)
   }
   *steps() {
     const { h, xs, zs, sum: d } = this, S = SIDE, A = ASK, few = this.few ??= new Float32Array(A * A), wet = this.wet ??= new Float32Array(A * A), phi = this.phi ??= new Float32Array(S * S), m = this.plan.span / 2, at = (v, i) => { const t = i * (S - 1) / (A - 1), e = Math.min(S - 2, Math.floor(t)); return v[e] + (v[e + 1] - v[e]) * (t - e); };
@@ -119,7 +119,7 @@ export class TableGround {
       }
       if (j % 24 === 23) yield;
     }
-    this.map.needsUpdate = true; yield;
+    this.map.needsUpdate = true; yield 'frame';
     yield* this.net(); this.built(); yield;
   }
   *net() {                                     // the corners, and of the cells between them only those with land in them
@@ -132,9 +132,9 @@ export class TableGround {
       const a = j * N + i, x = pos[a * 3], z = pos[a * 3 + 2]; if (x * x + z * z > 1.06) continue; const p = pos[a * 3 + 1] > 0, q = pos[a * 3 + 4] > 0, r = pos[(a + N) * 3 + 1] > 0, t = pos[(a + N) * 3 + 4] > 0;
       if (p || q || r) { I[n++] = a; I[n++] = a + N; I[n++] = a + 1; } if (q || r || t) { I[n++] = a + 1; I[n++] = a + N; I[n++] = a + N + 1; }
     } if (j % 48 === 47) yield; }
-    this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
+    this.at.needsUpdate = this.index.needsUpdate = this.nor.needsUpdate = this.uvs.needsUpdate = true; this.index.clearUpdateRanges(); this.index.addUpdateRange(0, n); this.land.geometry.setDrawRange(0, n); this.land.visible = n > 0;
     const M = this.M; for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const f = (v, A) => { const t = clamp(v * SIDE - 0.5, 0, SIDE - 1), e = Math.min(SIDE - 2, Math.floor(t)); return A[e] + (A[e + 1] - A[e]) * (t - e); }, q = (j * M + i) * 3; this.sp[q] = f(i / (M - 1), xs); this.sp[q + 1] = 0; this.sp[q + 2] = f(j / (M - 1), zs); }
-    this.sAt.needsUpdate = true;
+    this.sAt.needsUpdate = true; yield 'frame';
   }
   built() {                                       // the runway and its taxiway, the streets and roads, a lamp where a house stands
     const c = this.plan.centre, k = this.k, up = this.u.uRise.value, L = [], lamp = [], put = (x, z, y) => { const X = wrap(x - c[0]) * k, Z = wrap(z - c[1]) * k; return X * X + Z * Z > 1 ? null : new THREE.Vector3(X, (y ?? this.heightAt(x, z)) * k * up + 0.0012, Z); };
