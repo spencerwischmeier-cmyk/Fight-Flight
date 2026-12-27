@@ -314,7 +314,7 @@ export function paintedSheet(data) {
 // How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
 export const LEAVES = /* glsl */`
 float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
-vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.055 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
+vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.034 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
 `;
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];

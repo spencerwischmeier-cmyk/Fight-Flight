@@ -42,7 +42,7 @@ def drawn(k, row, high):
     g = grown[row:row + high, k * ONE:(k + 1) * ONE]; l = np.power(g[..., 0], 1.6); lay(k, row, high, np.repeat(l[..., None], 3, 2), g[..., 1])
 UP = H // 2 + 3
 photo('tree-fir', 0, dull=0.12); photo('tree-pine', 1, dull=0.38); photo('tree-oak', 2, dull=0.30, bites=True); photo('tree-birch', 4, dull=0.30); photo('tree-thorn', 5, dull=0.20)          # (dull: how much of its colour is taken out: photographs of leaves close to are greener than a hillside of them)
-photo('bush-gorse', 3, 0, 192, dull=0.30); drawn(3, UP, LOW); drawn(6, 0, 192); drawn(6, UP, LOW); drawn(7, 0, 192); drawn(7, UP, LOW)
+photo('bush-gorse', 3, 0, 192, dull=0.18); drawn(3, UP, LOW); drawn(6, 0, 192); drawn(6, UP, LOW); drawn(7, 0, 192); drawn(7, UP, LOW)
 photo('stand-fir', 8, 0, 188, tear=0.06); photo('stand-leaf', 8, H // 2 + 2, LOW, tear=0.03, dull=0.26); photo('outcrop', 9, 0, 188); photo('outcrop', 9, H // 2 + 2, LOW, box=(0.45, 0.25, 1, 1), flip=True, tear=0.05)
 # what a leaf is carried out past its edge, picture by picture, or the smaller copies would be rimmed with what is not there
 def spread(p, a):
