@@ -31,6 +31,11 @@ for (const kind of Object.keys(CALLS)) {
   check(`${kind}: there at once in front of him`, sum.off < 40 && sum.near / sum.n < (kind === 'ships' ? 8500 : 4800) && !sum.bad && !sum.low, `${(sum.near / sum.n / 1000).toFixed(1)} km, ${sum.off} degrees off the nose at most`);
   check(`${kind}: a poor pilot answers most of them, and in good time`, sum.done >= runs * 0.6 && sum.secs / sum.n < 100 && sum.lost <= 1, `${sum.done} of ${sum.n}, ${(sum.secs / sum.n).toFixed(0)} s, bonus ${(sum.pot / sum.n).toFixed(0)}, damage ${(sum.hurt / sum.n).toFixed(0)}, shot down ${sum.lost}`);
 }
+// a low run past the ships; and a bomber on its way in as he takes off
+{ const F = flight(7), K = F.calls, c = F.combat; c.wave = 2; K.n = 1; K.asked = 2; K.start('ships', K._ahead()); const s = K.foes[0]; F.flight.pos.set(s.pos.x + 150, 60, s.pos.z + 40); F.flight.speed = 260; step(F); const a = K.pot; step(F);
+  check('low right past a ship pays, once', a === 60 && K.pot === 60);
+  const G = flight(8, { base: { x: 3000, z: 9000 } }), Q = G.calls; Q.n = 1; Q.start('raider', Q._ahead()); const e = Q.foes[0], d = Math.hypot(e.gx - 3000, e.gz - 9000), ahead = e.pos.clone().sub(G.flight.pos).normalize().dot(G.flight.forward);
+  check('just off the runway, the bomber is ahead and coming in', Q.home && d < 1 && ahead > 0.95 && e.fwd.dot(G.flight.forward) < -0.9 && G.marks?.[0]?.word === 'AIRFIELD', `${(e.dist / 1000 || e.pos.distanceTo(G.flight.pos) / 1000).toFixed(1)} km`); }
 // left alone
 { const out = {}; for (const kind of ['raider', 'courier', 'duel', 'ships', 'pair']) { const F = flight(7), K = F.calls; if (kind === 'ships') F.combat.wave = 2; K.n = 1; K.asked = F.combat.wave; K.start(kind, K._ahead()); out[kind] = [go(F, 160, 'cruise', () => K.busy).toFixed(0), news(F, 'call').at(-1)[2], K.pot, F.combat.alive]; }
   check('nobody takes them: they end by themselves and pay nothing', ['raider', 'courier', 'ships'].every(k => out[k][1] === 'lost' && out[k][2] === 0) && (out.duel[1] === 'gone' || out.duel[1] === 'met') && +out.raider[0] < 90, JSON.stringify(out)); }

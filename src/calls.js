@@ -28,6 +28,7 @@ const ACES = [
   { name: 'Halloran', paint: '#7a2f1c', trick: 'over', last: 'headon' }, { name: 'Vesper', paint: '#2b2f4e', trick: 'cut', last: 'curtain' }, { name: 'Marrow', paint: '#c2b48a', trick: 'roll', last: 'deck' },
   { name: 'Quill', paint: '#25493a', trick: 'over', last: 'deck' }, { name: 'Tansy', paint: '#a8791c', trick: 'cut', last: 'headon' },
 ];
+const LOW = { high: 75, near: 260, pay: 60 };          // m over the sea, m from a ship, credits
 const REST = 3.5, TWO = 9, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _c = new THREE.Vector3();
 const lap = d => d - 65536 * Math.round(d / 65536);          // (the world comes round again: the short way)
@@ -112,7 +113,7 @@ export class Calls {
   start(kind, dir, chosen = false) {
     const C = this.C, P = C.player, a = this.dir.copy(dir), s = Math.random() < 0.5 ? -1 : 1, cx = -a.z * s, cz = a.x * s, late = C.wave, y = Math.max(P.pos.y, 700);
     const at = (f, c) => [P.pos.x + a.x * f + cx * c, P.pos.z + a.z * f + cz * c], G = C.ground, over = (x, z, h) => Math.max(h, (G?.(x, z) ?? 0) + 260);
-    this.phase = 'on'; this.kind = this.last = kind; this.t = 0; this.n++; this.through = false; this.on = kind !== 'duel' || chosen; this.off = 0; this.foes = []; this.prey = []; this.left = 0; this._marks(null);
+    this.phase = 'on'; this.kind = this.last = kind; this.t = 0; this.n++; this.through = false; this.on = kind !== 'duel' || chosen; this.off = 0; this.foes = []; this.prey = []; this.low = false; this._marks(null);
     C.waveAt = C.now; C.touched = false;
     if (kind === 'pair') {
       // across his nose from one side to the other and a little away, near enough to be seen for what they are
@@ -122,7 +123,9 @@ export class Calls {
       this.foes = sendAt(C, 2 + (late > 3 ? 1 : 0) + (late > 8 ? 1 : 0), 'fighter', x - hx * 780, h + 70, z - hz * 780, hx, hz, 7, 240);
       this.foes.forEach((e, i) => { e.speed = 285; if (this.prey.length) { const f = this.prey[i % this.prey.length]; this.hunt.add(e, f); e.prey = f; e.preyT = 1; } });
     } else if (kind === 'raider') {
-      const [x, z] = at(3300, 1300), b = this.o.base?.(), d = b ? Math.hypot(b.x - x, b.z - z) : 0, home = !!b && d > 8000 && d < 17000, h = over(x, z, y + 120);
+      // (just off the runway himself, he meets it on its way in: eight kilometres out, straight ahead)
+      const b = this.o.base?.(), off = !!b && Math.hypot(b.x - P.pos.x, b.z - P.pos.z) < 4500, [x, z] = off ? [b.x + a.x * 8000 + cx * 900, b.z + a.z * 8000 + cz * 900] : at(3300, 1300);
+      const d = b ? Math.hypot(b.x - x, b.z - z) : 0, home = off || (!!b && d > 8000 && d < 17000), h = over(x, z, y + 120);
       const [hx, hz] = home ? flat(b.x - x, b.z - z) : flat(-cx * 0.7 + a.x * 0.75, -cz * 0.7 + a.z * 0.75), far = home ? d : 13000;
       this.foes = sendAt(C, late > 3 ? 2 : 1, 'heavy', x, h, z, hx, hz, 6, 260);
       for (const e of this.foes) { e.hasGoal = true; e.gx = x + hx * far; e.gz = z + hz * far; e.cx = hx; e.cz = hz; e.speed = 205; }
@@ -148,7 +151,7 @@ export class Calls {
       this.foes = list.filter(e => e.kind === 'cargo'); this._marks([this.foes[0].pos].map(p => ({ x: p.x, y: 30, z: p.z, word: 'CONVOY' })));
     }
     if (!this.foes.length) { this.phase = ''; return false; }
-    C.toast({ pair: 'Help: two friends with fighters on their tails', raider: `${this.foes.length > 1 ? 'Two bombers' : 'A bomber'}, making for ${this.home ? 'the airfield' : 'home'}`, courier: 'A courier, running for home. Catch him', duel: chosen ? `${this.who}, and nobody else` : `${this.who} wants a duel. Fly at him to accept`, ships: 'A convoy, alone. Sink a cargo ship' }[kind], 'info');
+    C.toast({ pair: 'Help: two friends with fighters on their tails', raider: `${this.foes.length > 1 ? 'Two bombers' : 'A bomber'}, making for ${this.home ? 'the airfield' : 'home'}`, courier: 'A courier, running for home. Catch him', duel: chosen ? `${this.who}, and nobody else` : `${this.who} wants a duel. Fly at him to accept`, ships: 'A convoy, alone. Sink a cargo ship; low past it pays more' }[kind], 'info');
     this._say({ pair: 'cPair', raider: this.home ? 'cRaider' : 'cRaiderOff', courier: 'cCourier', duel: 'cDuel', ships: 'cShips' }[kind]); this.o.news?.('call', kind, 'on');
     return true;
   }
@@ -162,6 +165,10 @@ export class Calls {
     if (k === 'ships') {
       if (this.foes.some(x => !x.alive)) return this._done(true, 'Cargo ship sunk');
       if (this.shown) { const g = this.foes[0].pos; this.shown[0].x = g.x; this.shown[0].z = g.z; if (C.target?.ship || this.foes[0].dist < 3500) this._marks(null); }
+      // (a run in low, right past them and not over them, pays a little by itself: once)
+      if (!this.low && !P.dead && P.pos.y < LOW.high && P.speed > 200) for (const s of C.enemies) if (s.alive && s.ship && !s.site && Math.hypot(s.pos.x - P.pos.x, s.pos.z - P.pos.z) < LOW.near) {
+        this.low = true; this.pot += LOW.pay; C.toast(`Right past the deck. Bonus ${this.pot}`, 'good'); this.o.news?.('call', k, 'low'); this.o.news?.('bonus', this.pot, 'low'); break;
+      }
       if (this.t > SHIPS_TIME && !(C.target?.ship && this.foes.some(x => x.dist < 5000))) this._done(false, 'The convoy has gone on its way');
       return;
     }

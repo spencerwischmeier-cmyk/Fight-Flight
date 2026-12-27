@@ -232,7 +232,7 @@ export function install() {
   on('ride', () => { if (!fx('burnerLight', 'motorLight', { gain: 0.8, rate: 1.2, dry: true })) fx('launch', null, { gain: 0.5, rate: 0.8 }); });
   on('call', (kind, how) => {
     if (how === 'two' || how === 'met') fx(how === 'two' ? 'markGoal' : 'markFoe', 'switch', { gain: 0.8, dry: true });
-    else if (how === 'done') { game.sound?.beep?.(660, 0.09, 0.09, 'sine', 0.35); game.sound?.beep?.(880, 0.09, 0.09, 'sine', 0.46); game.sound?.beep?.(1320, 0.2, 0.1, 'sine', 0.57); }
+    else if (how === 'done' || how === 'low') { game.sound?.beep?.(660, 0.09, 0.09, 'sine', 0.35); game.sound?.beep?.(880, 0.09, 0.09, 'sine', 0.46); game.sound?.beep?.(1320, 0.2, 0.1, 'sine', 0.57); }
     else if (how === 'lost') { game.sound?.beep?.(392, 0.16, 0.09, 'triangle'); game.sound?.beep?.(294, 0.3, 0.09, 'triangle', 0.17); }
   });
   on('snap:past', e => { if (stranger(e)) radio('eStopped', { pri: 3, every: 45, wait: 0.5, ttl: 2.5 }); });

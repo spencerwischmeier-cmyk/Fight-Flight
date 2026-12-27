@@ -64,7 +64,7 @@ export function installHurt(game, on, emit = () => {}) {
   on('enemyHit', () => { if (!P.dead) feel(0.25, 0.45, 70); });
   on('ride', () => feel(0.35, 0.5, 120)); on('ride:end', came => { if (came !== 'MISSED') feel(1, 0.8, came === 'HIT' ? 260 : 420); });
   on('friend:down', () => feel(0.5, 0.15, 260));
-  on('call', (kind, how) => { if (how === 'done') { feel(0.15, 0.35, 80); again = 0.17; } else if (how === 'lost') feel(0.4, 0.1, 280); else if (how === 'met') feel(0.45, 0.5, 140); else if (how !== 'gone') feel(0.1, 0.3, 80); });
+  on('call', (kind, how) => { if (how === 'done') { feel(0.15, 0.35, 80); again = 0.17; } else if (how === 'lost') feel(0.4, 0.1, 280); else if (how === 'met' || how === 'low') feel(0.45, 0.5, 140); else if (how !== 'gone') feel(0.1, 0.3, 80); });
   on('chain', n => { run = n; });
   on('kill', (left, how, e) => {
     const n = run; run = 1;
