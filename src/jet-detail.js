@@ -49,7 +49,7 @@ export const TAIL_ROOT = [1.74, 0.62], TAIL_CANT = 27 * DEG;
 export const WINGTIP = new THREE.Vector3(6.6, -0.1, 3.7);
 export const STAB_PIVOT = new THREE.Vector3(1.95, 0.02, 8.6);
 // (round 23) the tailplanes hang down as the fins lean out: from behind, where he always sees it, an X that no twin-finned aircraft has; level, with these wings, it came near one
-const STAB_DROOP = 20 * DEG;
+const STAB_DROOP = 15 * DEG;      // (at 20 their tips brushed the runway as the nose came up)
 
 // ---- where each surface lands in the paint sheet (unchanged, so today's painter still fits)
 export const uvTop = (x, z) => [0.25 + x * (0.5 / 14.4), (z + 10.5) * (0.74 / 21.0)];

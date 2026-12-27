@@ -90,9 +90,9 @@ const gloveTop = (z, x) => { const st = gloveAt(1)(Math.abs(x)); return WING_Y +
 
 // ---- tail
 // two small fins under the engines, leaning outward
-const VFIN = { x: 1.05, y: -0.7, cant: 28 * DEG, h: 0.8 };
+const VFIN = { x: 1.05, y: -0.7, cant: 28 * DEG, h: 0.58 };          // (0.8 deep they went through the runway by a hand when it lifted its nose)
 const vfinAt = sign => s => {
-  const f = clamp(s / VFIN.h, 0, 1), st = { le: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(5.2, 6.5, f)], te: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(8.1, 7.8, f)], s };
+  const f = clamp(s / VFIN.h, 0, 1), st = { le: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(5.2, 6.5, f)], te: [sign * (VFIN.x + s * Math.sin(VFIN.cant)), VFIN.y - s * Math.cos(VFIN.cant), lerp(8.1, 7.45, f)], s };
   st.t = Math.max(0.04, K.chordOf(st) * 0.05);
   return st;
 };
@@ -160,7 +160,7 @@ export function* steps({ far = false } = {}) {
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
 
     // a fin under each engine
-    skin.push(...K.flyingSurface({ at: vfinAt(s), spans: far ? [-0.25, VFIN.h] : [-0.25, 0, 0.4, VFIN.h], normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], K: far ? 2 : 8, uvUp: bottom, uvDown: bottom }).fixed);
+    skin.push(...K.flyingSurface({ at: vfinAt(s), spans: far ? [-0.25, VFIN.h] : [-0.25, 0, 0.3, VFIN.h], normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], K: far ? 2 : 8, uvUp: bottom, uvDown: bottom }).fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: vfinAt(s), normal: [s * Math.cos(VFIN.cant), Math.sin(VFIN.cant), 0], from: -0.25, r: 0.12, K: 8, M: 3, uvUp: bottom, uvDown: bottom }));
     if (!far) {

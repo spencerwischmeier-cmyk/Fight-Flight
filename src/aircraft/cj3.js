@@ -48,7 +48,7 @@ const RUDDER = { a: 0.45, b: 2.75, frac: () => 0.68 };
 // the tailplane, low on the body, tilts whole about a pivot; the two small fins underneath lean out 28 degrees
 const STAB_Y = -0.2, STAB_PIVOT = [0.6, STAB_Y, 6.4];
 const stabAt = sign => tipped(F.sections(sign, [[0.3, 5.2, 6.9, STAB_Y, 0.06], [2.62, 7.098, 7.955, STAB_Y, 0.05]]), 2.62, { run: 0.34, lead: 0.42, trail: 0.2 });
-const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.75, 6.2, 7.0, 0.04], [0.8, 6.35, 6.98, 0.035]]);
+const underAt = sign => F.finSections(sign, [0.3, -0.42], Math.PI - 28 * DEG, [[-0.25, 4.9, 6.9, 0.05], [0, 5.1, 6.9, 0.05], [0.41, 5.75, 6.72, 0.04], [0.46, 5.9, 6.7, 0.035]]);          // (no deeper: they went through the runway at take-off)
 const BRAKE = { z0: 2.6, z1: 3.95, arc: 34 * DEG };
 const SLAT = { a: 3.25, b: 5.15, frac: 0.15, under: 0.07 };
 const EYELID = { z: 7.85, len: 0.34, shut: 15 * DEG };
@@ -105,7 +105,7 @@ export function* steps({ far = false } = {}) {
   // a small fairing over the tailplane's pivot
     if (!far) skin.push(K.pod({ x: s * 0.63, y: STAB_Y, rx: 0.17, ry: 0.11, n: 10, uvTop: F.uvTop, uvBottom: F.uvBottom, stations: [[4.95, 0.04], [5.4, 0.9], [6.0, 1], [6.9, 0.9], [7.25, 0.04]] }));
     const u = underAt(s);
-    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.8] : [-0.05, 0.4, 0.75, 0.8], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.25, 0.46] : [-0.05, 0.22, 0.41, 0.46], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.25, r: 0.1, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     if (far) continue;
