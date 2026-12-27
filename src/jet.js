@@ -236,7 +236,7 @@ const AIR_NOW = [0, 0, 0], RIDGE = [0, 0, 0], OVER = [1.35, 1.55, 0.8];
 // stall in mid flight at the first change to every sky.
 let pmremKept = null;
 let skyBall = null;                          // (and the sky it is shown, for the same reason)
-const restBlur = it => { it._pingPongRenderTarget?.dispose(); };      // (its working picture, 6 MB, is not kept between times)
+const restBlur = it => { (it._sourceTarget ?? it._pingPongRenderTarget)?.dispose(); };      // (its working picture, some 6 MB, is not kept between times. Round 23: three.js 0.187 has another name for it, and it was kept)
 const pmremFor = renderer => (pmremKept?.for === renderer ? pmremKept.it : (pmremKept = { for: renderer, it: new THREE.PMREMGenerator(renderer) }).it);
 
 // The sky as the jet's paint and canopy see it, for reflections. `cloudy`: how much of it is cloud (src/grade.js). It used to be bare blue under every sky,
