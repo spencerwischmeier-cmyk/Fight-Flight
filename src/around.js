@@ -136,12 +136,12 @@ export const AROUND_STONE = `
     glow = 0.0;
   } else if (glow < 0.1) {
     // (the same rock as the cliff it fell from, with its own facets and cracks: land-worn.js)
-    vec4 rk = textureLod(uCliff, vec2(dot(p, along) + 0.37 * dot(p, vec2(-along.y, along.x)), vWorld.y + (Ng.y > 0.6 ? p.x : 0.0)) / 13.0, log2(max(dist * 0.055, 1.0))) - 0.50196;
+    float inland = smoothstep(12.0, 20.0, vWorld.y);          // (an outcrop on a hill, crags.js: dry, its blocks as large and its cracks as strong as in the cliffs round it, grass and moss on its shelves)
+    vec4 rk = textureLod(uCliff, vec2(dot(p, along) + 0.37 * dot(p, vec2(-along.y, along.x)), vWorld.y + (Ng.y > 0.6 ? p.x : 0.0)) / mix(13.0, 31.0, inland), log2(max(dist * mix(0.055, 0.024, inland), 1.0))) - 0.50196;
     Ng = normalize(Ng - (vec3(along.x, 0.0, along.y) * rk.x + vec3(0.0, rk.y, 0.0)) * 3.2);
-    float inland = smoothstep(12.0, 20.0, vWorld.y);          // (an outcrop on a hill, crags.js: dry, darker, its blocks and cracks as strong as in the cliffs round it, grass and moss on its shelves)
-    alb *= clamp(1.0 + mix(1.9, 3.4, inland) * rk.b, 0.16, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, mix(1.0, 0.66, inland), smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
+    alb *= clamp(1.0 + mix(1.9, 2.5, inland) * rk.b, 0.16, 2.0) * (0.75 + 0.5 * mid) * mix(0.34, mix(1.0, 0.92, inland), smoothstep(0.5, 4.5, vWorld.y + 3.0 * (fine - 0.5)));
     alb = mix(alb, vec3(0.40), 0.6 * (1.0 - smoothstep(0.08, 0.30 + 0.5 * (fine - 0.3), vWorld.y)));
-    alb = mix(alb, mix(vec3(0.045, 0.050, 0.018), vec3(0.100, 0.086, 0.040), mid), 0.85 * inland * smoothstep(0.66, 0.90, Ng.y + 0.4 * (fine - 0.5) - 0.7 * rk.b));
+    alb = mix(alb, mix(vec3(0.045, 0.050, 0.018), vec3(0.100, 0.086, 0.040), mid), 0.85 * inland * smoothstep(0.74, 0.96, Ng.y + 0.4 * (fine - 0.5) - 0.7 * rk.b));
     alb *= 1.0 + 1.5 * (1.0 - inland) * max(uSunDir.y, 0.0) * (1.0 - max(dot(Ng, uSunDir), 0.0)) * vShade.x;      // (what the sand throws back into its shaded side)
   }
 `;
@@ -311,7 +311,7 @@ export function paintedSheet(data) {
 // How wide each picture of a tree is for its height, and how light the kinds that are photographs are (their own mean, a third up: a photograph has the shade between the leaves in it). For every shader that draws them
 export const LEAVES = /* glsl */`
 float wideOf(float k) { return k < 0.5 ? 0.54 : k < 1.5 ? 0.65 : k < 2.5 ? 0.98 : k < 4.5 ? 0.59 : 1.02; }
-vec3 leafOf(float k, float a, float b) { return mix(vec3(1.05, 1.0, 0.92), vec3(0.88, 1.0, 1.16), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.055 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
+vec3 leafOf(float k, float a, float b) { return mix(vec3(1.07, 1.0, 0.88), vec3(0.93, 1.0, 1.03), a) * (0.76 + 0.48 * b) * (k < 0.5 ? 0.036 : k < 1.5 ? 0.044 : k < 2.5 ? 0.041 : k < 3.5 ? 0.055 : k < 4.5 ? 0.049 : k < 5.5 ? 0.050 : k < 8.25 ? 0.033 : 0.040); }
 `;
 export function treePictures() {
   const { w, h, one } = PICS, data = new Uint8Array(w * h * 2), jobs = [];
