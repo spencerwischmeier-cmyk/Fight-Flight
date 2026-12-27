@@ -139,7 +139,7 @@ export function* steps({ far = false } = {}) {
   const can = pane({ hood: CAN, hoops: far ? [] : [-3.015, -2.2], bow: 0.055, hoop: 0.043, post: 0.032, solid: 0.014, rail: 0.07, uvSkin: F.uvTop, thrift: true, far });
   yield;
   if (!far) {
-    const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
+    const c = K.crew({ head: HEAD, hood: CAN, age: 'early' }), c2 = K.crew({ head: HEAD2, age: 'early' });
     skin.push(can.fairing, ...P.greenhouse(CAN, [[-4.456, 0.06, 0.024], [-3.015, 0.095, 0.022], [-2.2, 0.052, 0.022], [CAN.zE, 0.05, 0.022]], -4.38, -1.66));
     dark.push(K.pitot([-5.45, wingAt(1)(5.45).le[1], wingAt(1)(5.45).le[2] + 0.02], 0.72), aerial('mast', 0.9, BODY.topY), K.blade(0, BODY.bottomY(-2.9, 0), -2.9, -1), K.blade(0, BODY.bottomY(2.2, 0), 2.2, -1));
     out.frame = can.frame;

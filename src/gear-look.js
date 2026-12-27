@@ -48,19 +48,19 @@ export const GEAR = /* glsl */`
   vec2 pPx = vec2(min(fwidth(vPiece.x) / 0.9, 0.2), fwidth(vPiece.y));
   vec3 pFace = cross(dFdx(vPieceAt), dFdy(vPieceAt));      // (which way the flat piece here looks)
   float pFar = length(fwidth(vPieceAt)), fine = clamp(1.6 - 45.0 * pFar, 0.0, 1.0);
-  float cloud = gearNoise(vPieceAt * 9.0), grit = mix(0.5, gearNoise(vPieceAt * 63.0), fine), grease = smoothstep(0.42, 0.78, cloud * 0.7 + grit * 0.4);
+  float cloud = gearNoise(vPieceAt * 9.0), grit = fine > 0.0 ? mix(0.5, 0.5 * gearNoise(vPieceAt * 71.0) + 0.5 * gearNoise(vPieceAt * vec3(190.0, 130.0, 190.0)), fine) : 0.5, grease = smoothstep(0.34, 0.98, cloud * 0.8 + grit * 0.3);      // (round 25: two sizes of grain and a soft edge: at one size legs and hubs had the spots of a cow)
   if (pKind > 7.5) {      // a tyre: the tread runs from 3/7 to 4/7 of the way over, the sides go down to the rim at 0 and 1
     float over = pAlong * 7.0, p7 = pPx.y * 7.0, tread = 1.0 - smoothstep(0.55, 0.75, abs(over - 3.5)), side = abs(over - 3.5);
     float grooves = max(max(gearBand(over, 3.10, 0.026, p7), gearBand(over, 3.366, 0.026, p7)), max(gearBand(over, 3.633, 0.026, p7), gearBand(over, 3.90, 0.026, p7)));
     // the tread is worn grey and carries the runway's dust; it is most worn in the middle and in patches (where the wheel locked)
-    vec3 rubber = mix(vec3(0.026, 0.026, 0.027), vec3(0.100, 0.096, 0.090), tread * (0.45 + 0.55 * cloud) * (0.8 + 0.4 * grit));
+    vec3 rubber = mix(vec3(0.040, 0.040, 0.041) * (0.85 + 0.3 * cloud), vec3(0.125, 0.119, 0.111), tread * (0.45 + 0.55 * cloud) * (0.8 + 0.4 * grit));
     rubber = mix(rubber, vec3(0.010), grooves * tread * 0.9);
     float shoulder = smoothstep(0.55, 0.9, side) * (1.0 - smoothstep(1.2, 2.2, side));
     rubber = mix(rubber, vec3(0.150, 0.138, 0.120), shoulder * 0.45 * smoothstep(0.35, 0.8, cloud * 0.6 + grit * 0.5));
     // the side: fine rings pressed in, raised letters in two arcs, and one painted mark over tyre and rim that shows if the tyre has slipped
     float ring = gearBand(side, 2.55, 0.03, p7) + gearBand(side, 3.2, 0.04, p7);
     float letters = gearBand(side, 2.88, 0.13, p7) * step(0.5, fract(pRound * 2.0 + 0.25)) * step(0.42, gearDice(vec3(floor(pRound * 90.0), 3.0, 7.0))) * clamp(1.5 - pPx.x * 90.0, 0.0, 1.0);
-    rubber += vec3(0.035) * (ring + letters) * (1.0 - tread);
+    rubber += vec3(0.055) * (ring + letters) * (1.0 - tread);
     rubber = mix(rubber, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.008, pPx.x) * step(2.75, side) * (0.6 + 0.3 * grit));
     diffuseColor.rgb = rubber; metalnessFactor = 0.0; roughnessFactor = mix(0.62, 0.95, max(tread, shoulder)) + 0.05 * (grit - 0.5);
   } else {
@@ -74,9 +74,12 @@ ${WELL}
       float hole = 0.0;      // (the web's openings are shapes of their own, which turn with the wheel: wheelHoles in aircraft/gear.js)
       float bolt = clamp((0.16 - length(vec2(turn * 0.75, (f - 1.55) * 0.55))) / max(tw, 0.02) + 0.5, 0.0, 1.0);
       c = mix(enamel * 0.92, vec3(0.30, 0.30, 0.31), bolt); metal = 0.6 * bolt;
-      soil = 0.22 + 0.5 * smoothstep(1.6, 3.0, f) * (0.5 + 0.7 * cloud) + 0.25 * grease;
+      soil = 0.18 + 0.52 * smoothstep(1.5, 3.1, f) * (0.72 + 0.28 * cloud) + 0.16 * smoothstep(1.25, 0.95, f) + 0.12 * grease;      // (dust of the brakes: thickest at the rim's foot and round the cap, thrown outward, not in blotches)
       c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.010, pPx.x) * step(3.0, f) * 0.85);
       c = mix(c, vec3(0.006), hole); soil *= 1.0 - hole; dirt = vec3(0.028, 0.026, 0.025);
+      // (round 25: the wheel has twelve sides, and from close by one counted them. Its rim is a true circle now: how far out this point is, in tyre's radii, and beyond half of one it is rubber; before that a turned lip)
+      float out12 = (0.27 + 0.2564 * clamp(f - 2.0, 0.0, 1.0) + 0.0336 * clamp(f - 3.0, 0.0, 1.0)) * 0.9659 / cos((fract(pRound * 12.0) - 0.5) * 0.5236), pr = max(fwidth(out12), 0.002), bead = clamp((out12 - 0.497) / pr + 0.5, 0.0, 1.0), lip12 = gearBand(out12, 0.482, 0.011, pr);
+      c = mix(c, vec3(0.50, 0.51, 0.52), lip12); metal = mix(metal, 0.55, lip12); soil *= 1.0 - 0.6 * lip12; c = mix(c, vec3(0.040, 0.040, 0.041), bead); metal *= 1.0 - bead; soil *= 1.0 - bead; rough = mix(rough, 0.85, bead);
     } else if (pKind > 2.5) soil = 0.14 + 0.55 * grease + 0.4 * smoothstep(0.36, 0.5, abs(pAlong - 0.5)) * (0.4 + 0.8 * cloud);      // (arms and stays: greased at both ends)
     else if (pKind > 1.5) {      // what slides: hard chrome, wet with its own oil, with a dirty ring where the seal stops
       c = vec3(0.60, 0.61, 0.62); metal = 1.0; rough = 0.13 + 0.2 * grit * cloud; soil = 0.10 * grease + 0.55 * gearBand(pAlong, 0.93, 0.05, pPx.y); dirt = vec3(0.03, 0.022, 0.014);
@@ -89,7 +92,7 @@ ${WELL}
       soil = 0.12 + 0.5 * grease + 0.55 * smoothstep(0.3, 0.02, pAlong) * (0.35 + 0.9 * gearNoise(vPieceAt * vec3(40.0, 6.0, 6.0)));
     } else { c = (pAlong > 1.5 ? vec3(0.170, 0.190, 0.092) : enamel) * 0.62; soil = 0.2 + 0.5 * grease; rough = 0.5; }      // (frames and pipes in a well)
     // chips on the edges of enamel show dull metal; the dirt over all of it is greasy: darker, and a little wet where it is thick
-    float chip = fine * smoothstep(0.80, 0.88, grit) * smoothstep(0.45, 0.7, cloud) * (1.0 - metal); c = mix(c, vec3(0.24, 0.24, 0.25), chip); metal = max(metal, chip * 0.8);
+    float chip = fine * smoothstep(0.74, 0.80, grit) * smoothstep(0.55, 0.8, cloud) * (1.0 - metal); c = mix(c, vec3(0.24, 0.24, 0.25), chip); metal = max(metal, chip * 0.8);
     soil = clamp(soil, 0.0, 0.92); diffuseColor.rgb = mix(c, dirt, soil); metalnessFactor = metal * (1.0 - soil); roughnessFactor = clamp(mix(rough, 0.46 - 0.12 * grease, soil * 0.8), 0.1, 1.0);
   }
 }`;

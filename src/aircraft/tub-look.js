@@ -50,7 +50,7 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   n = what == 0 ? vec3(-sign(rd.x), 0.0, 0.0) : what == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, -sign(rd.z));
   float side = uTubMore.z; bool hit;      // (a pair is always asked both: the second may stand before the first)
   hit = tubBox(ro, inv, vec3(lo + 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n); hit = tubBox(ro, inv, vec3(hi - 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n) || hit; if (hit) what = 3;
-  if (tubBox(ro, inv, vec3(0.0, -0.66, 0.29), vec3(side, 0.54, 0.15), t, n)) what = 4;
+  if (tubBox(ro, inv, vec3(0.0, -0.66, 0.37), vec3(side * 0.8, 0.50, 0.13), t, n)) what = 4;
   if (tubBox(ro, inv, vec3(0.0, -0.98, -0.05), vec3(side, 0.14, 0.40), t, n)) what = 4;
   float handZ = 0.0;
   if (uTubCrew > 0.5) {

@@ -185,7 +185,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, bridge: [MID_Z - 0.17, MID_Z + 0.17], bow: 0.058, hoop: 0.044, post: 0.03, solid: 0.017, rail: 0.075, paintOut: 0.13, thrift: true, uvSkin: uvTop, far });
   yield;
-  const c = K.crew({ head: HEAD, hood: CAN }), c2 = K.crew({ head: HEAD2 });
+  const c = K.crew({ head: HEAD, hood: CAN, age: 'old' }), c2 = K.crew({ head: HEAD2, age: 'old' });
   if (can.fairing) skin.push(can.fairing);
   if (!far) dark.push(...K.probes(BODY, [-9.0, -8.6]), ...K.muzzle({ x: -0.36, y: bottomY(-7.1, -0.36) - 0.03, z: -7.2, skinY: bottomY, up: -1 }),
     ...[1, -1].flatMap(s => vents({ x0: s * (ENGINE_X - 0.3), x1: s * (ENGINE_X + 0.3), z: 5.5, rake: 0.15, skinY: topY })),

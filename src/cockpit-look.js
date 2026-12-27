@@ -61,7 +61,7 @@ export function seatSurface(m, U) {
         float sRim = (1.0 - smoothstep(0.0, max(0.0011, sPx * 1.3), min(sSide.x, sSide.y) * sPx)) * clamp(0.0016 / sPx, 0.4, 1.0) * step(vSeatK.x, 1.5);
         // rubbed through to the metal: where the broad cloud and the fine one both run high, on edges, and down the ridge of a casting where hands and helmets pass
         float sRidge = sMetal * smoothstep(0.80, 0.97, -dot(sN, normalize(vSeatAt)));
-        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.85 + 0.21 * uSeatWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
+        float sChip = sPaint * step(0.03, sTone) * clamp((sWide.r * 0.8 + sFine.b * 0.42 - 0.875 + 0.16 * uSeatWorn) * 14.0, 0.0, 1.0);      // (its first half is the primer's edge)
         float sBare = max(clamp(sChip * 2.0 - 1.0, 0.0, 1.0), max((sPaint + sMetal) * sRim * smoothstep(0.40, 0.62, sWide.g * 0.6 + sFine.r * 0.5), 0.8 * sRidge * smoothstep(0.62, 0.80, sWide.g * 0.35 + sFine.b * 0.5 + sLong.g * 0.35)));
         // and scuffed by boots and buckles, in long thin lines
         float sScuff = (sPaint * step(0.03, sTone) + 0.8 * sMetal + 0.5 * sPlastic) * smoothstep(0.075, 0.0, sLong.b) * smoothstep(0.46, 0.66, sWide.g) * (1.0 - sSoft);
@@ -100,8 +100,8 @@ export function seatSurface(m, U) {
             totalEmissiveRadiance += (uSkySeat * (up > 0.0 ? mix(0.95, 0.42, smoothstep(0.0, 0.45, up)) : mix(0.62, 0.2, smoothstep(0.0, -0.16, up))) + uSunCol * (0.4 * pow(sun, 3000.0) + 0.006 * pow(sun, 60.0))) * (0.72 + 0.3 * sWide.g) * (1.0 - 0.45 * smoothstep(0.7, 1.0, max(abs(vSeatK.y), abs(vSeatK.x * 2.0 - 5.0)))); } }`)
       .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
         {
-          // the deeper in the tub, the less sky there is to be lit by
-          float open = mix(0.16, 1.0, smoothstep(-0.95, -0.12, vSeatAt.y)) * mix(0.6, 1.0, smoothstep(-0.5, 0.5, sN.y));
+          // the deeper in the tub, the less sky there is to be lit by (round 25: 0.32 of it at the floor, not 0.16: nobody's legs are in the way now)
+          float open = mix(0.32, 1.0, smoothstep(-0.95, -0.12, vSeatAt.y)) * mix(0.6, 1.0, smoothstep(-0.5, 0.5, sN.y));
           // (and the pilot and the coaming stand between the panel and most of it)
           open *= mix(1.0, 0.62, (1.0 - sGlove) * smoothstep(-0.20, -0.30, vSeatAt.y) * smoothstep(0.3, 0.9, sN.z));
           reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, vec3(dot(reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722))), 0.45);      // (under a blue sky the whole inside was blue: half of what comes in has been round the tub first)

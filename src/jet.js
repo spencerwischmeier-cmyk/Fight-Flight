@@ -412,6 +412,7 @@ function withPetals(m, U) {
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
       .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot;')
       // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), 0.85 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));')      // (JETS, round 25: as on the skin, the last dot of a round pipe turned away is lit as the one beside it: a white dotted line down its outline)
       .replace('#include <map_fragment>', '#include <map_fragment>' + '\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + '\nif (roughness < 0.6) roughnessFactor = clamp(0.72 - 1.25 * diffuseColor.g + 0.14 * vPipe.z, 0.36, 0.78);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + '\nif (roughness < 0.6) metalnessFactor *= 0.78 * smoothstep(0.008, 0.07, diffuseColor.g);' + `
@@ -738,6 +739,8 @@ const SKIN_NORMAL = /* glsl */`
   lean += skinFin ? sw.yx : sw;
 ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
+  // (JETS, round 25: a rounded edge thinner than a dot is lit as what stands beside it. Of a fin's front edge one dot met the lamp and the next did not: a white dotted line round every dark fin)
+  normal = normalize(mix(normal, normalize(vViewPosition), 0.9 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));
 ${WORN}
 }`;
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
@@ -948,7 +951,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
   withTub(skin, tub);                                        // (what is seen of the cockpit through the glass: src/aircraft/tub-look.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
-  const dark = withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })));
+  const dark = some(withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))), 0.65);      // (JETS, round 25: a duct darkens inward by its own paint, and took the shade in corners on top: black from the lip on)
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
@@ -960,7 +963,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     // (round 20: of both sides, for one looks through the glass at the inside of its far half, which was only its two rims, two dotted lines)
     frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6, side: THREE.DoubleSide })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
-    seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
+    seat: Object.assign(some(makeSuit(own), 0.6), { emissive: new THREE.Color(0x0b110e) }),      // (the pilot's own program: src/aircraft/seat-show.js says what is what by its `uv`. A material of its own, so that the seat stays when he has left)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0x8a9076, metalness: 0, roughness: 0.5, emissive: 0xc8ff9a, emissiveIntensity: 0 })),
@@ -1397,6 +1400,8 @@ export class Jet {
       if (m.material === M.frame || m.material === M.pilot || m.material === M.seat) this.under.push(m);
       if (m.material === this.glass.clear || m.material === this.glass.framed) m.renderOrder = -1;
     });
+    // (and the wheels, folded or down, with their wells: on ten aircraft the nose wheel stood between the pilot's feet. Never to be seen from up there. By their layer: who is `visible` is poseMovers' to say)
+    this.belly = [...(body.movers.joints ?? []).filter(j => j.mesh.name === 'wheels').map(j => j.mesh), ...body.movers.filter(m => (m.gearOnly || m.name === 'launchBar') && m.mesh.layers.mask).map(m => m.mesh)];
     this.model = model; this.flex.fit(model);
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
@@ -1849,6 +1854,7 @@ export class Jet {
     // from the pilot's seat the outside model's canopy frame, pilot and seat are in the way (a bow across the
     // panel, a helmet round the camera): the cockpit has its own inside, so they are hidden, on every aircraft
     for (const m of this.under) m.visible = !inside && !(this.studio && m.material === this.mats.pilot);          // (and nobody sits in it in the hangar)
+    for (const m of this.belly) m.layers.mask = inside ? 0 : 1;
     this.tub.crew.value = this.studio ? 0 : 1;
     this.skin.alphaTest = cut ? 0.42 : 0.15;               // the opening in the skin: cut out from the seat, a dark floor from outside
     // shadows: drawn tight round the cockpit from the pilot's seat, so the canopy frame's shadow is crisp; wide otherwise
@@ -1858,7 +1864,7 @@ export class Jet {
       Object.assign(sh.camera, { left: -half, right: half, top: half, bottom: -half });
       sh.camera.updateProjectionMatrix();
       sh.radius = inside ? 1 : 1.8 + 3 * (this.ridge > 0.5);                          // (a wing's shadow on the body has a soft edge of some ten centimetres, as the sun's own size gives it)
-      sh.bias = inside ? -0.0003 : -0.0006; sh.normalBias = inside ? 0.006 : 0.035;
+      sh.bias = inside ? -0.0004 : -0.0006; sh.normalBias = inside ? 0.010 : 0.035;      // (inside: near two dots of the map)
     }
     const focus = inside ? this._f.copy(this.eye).applyQuaternion(this.group.quaternion).add(pos) : pos;
     this.cockpit.light(inside, hz, e);

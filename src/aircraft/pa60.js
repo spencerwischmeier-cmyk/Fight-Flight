@@ -161,7 +161,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, bow: 0.06, hoop: 0.044, post: 0.034, thrift: true, uvSkin: F.uvTop, far });
   yield;
-  const c = far ? null : K.crew({ head: HEAD, hood: CAN });
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN, age: 'old' });
   if (!far) {
     skin.push(can.fairing);
     if (fine) { const e = eyeBall({ body: BODY }); skin.push(...e.skin); dark.push(...e.dark); }

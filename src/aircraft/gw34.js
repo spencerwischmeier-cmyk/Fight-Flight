@@ -171,7 +171,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, bow: 0.05, hoop: 0.04, solid: 0.011, post: 0.026, seal: 0.066, uvSkin: F.uvTop, far });
   yield;
-  const c = far ? null : K.crew({ head: HEAD, hood: CAN });
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN, age: 'old' });
   if (!far) {
     skin.push(can.fairing);
     // the refuelling probe's long fairing on the right of the nose, its tip bare

@@ -11,6 +11,7 @@
 // to each side). So the instruments live between the coaming's edge and 32 degrees down, and the hands just inside that.
 import * as THREE from 'three';
 import { addFits } from './fits.js';
+import { footwell, sideWalls } from './footwell.js';
 
 const DEG = Math.PI / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -107,6 +108,18 @@ class Pieces {
   ring(x, y, z, r, wide, deep, col, n = 18) {
     const at = (q, h) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [x + Math.cos(a) * q, y + Math.sin(a) * q, z + h]; });
     this.grid([at(r * 0.985, 0), at(r + wide * 0.2, deep), at(r + wide, 0)], q => mul(col, [0.18, 1.3, 0.5][q]), { loop: true });
+  }
+  // Every flat piece turned to face the eye. (Both sides are drawn, so it was never seen which way one lay; but the shadow map lifts a point off its sheet along the normal, and half the
+  // sheets, the whole left wall among them, were pressed into it instead: scales of shadow all over them in the sun, round 25)
+  toEye() {
+    const { p, n, c, kinds, uv, E } = this, swap = (a, i, j, w) => { for (let k = 0; k < w; k++) { const v = a[i * w + k]; a[i * w + k] = a[j * w + k]; a[j * w + k] = v; } };
+    for (let i = 0; i < p.length / 3; i += 3) {
+      const o = i * 3, [x, y, z] = [n[o], n[o + 1], n[o + 2]]; if (n[o + 3] !== x || n[o + 6] !== x || n[o + 4] !== y || n[o + 7] !== y || n[o + 5] !== z || n[o + 8] !== z) continue;
+      if (x * (E.x - p[o]) + y * (E.y - p[o + 1]) + z * (E.z - p[o + 2]) >= 0) continue;
+      for (const [a, w] of [[p, 3], [c, 3], [kinds, 1], [uv, 2]]) swap(a, i + 1, i + 2, w);
+      for (let k = 0; k < 9; k++) n[o + k] = -n[o + k];
+    }
+    return this;
   }
   build() {
     const g = new THREE.BufferGeometry();
@@ -515,12 +528,13 @@ export function* cockpitSteps(id, model) {
   yield;
   // ---- the pedestal between the pilot's knees, and the rudder pedals in their wells
   { const h = 0.1, z1 = -pz + 0.2, y0 = Math.min(seeY - low - 0.075, -0.56), y1 = y0 - 0.13;
-    t.quad([-h, floor, z1], [h, floor, z1], [h, y1, z1], [-h, y1, z1], deep, mul(wall, 0.7)); t.quad([-h, y1, z1], [h, y1, z1], [h, y0, zp], [-h, y0, zp], mul(wall, 0.75), mul(wall, 0.9));
-    for (const s of [1, -1]) { t.tri([s * h, y1, z1], [s * h, y0, zp], [s * h, y1, zp], mul(wall, 0.45)); t.quad([s * h, floor, z1], [s * h, floor, zp], [s * h, y1, zp], [s * h, y1, z1], deep, mul(wall, 0.45)); }
+    const hb = 0.034;                                                  // (half as wide at its foot, round 25: one looks past it at the pedals)
+    t.quad([-hb, floor, z1], [hb, floor, z1], [h, y1, z1], [-h, y1, z1], mul(wall, 0.55), mul(wall, 0.8)); t.quad([-h, y1, z1], [h, y1, z1], [h, y0, zp], [-h, y0, zp], mul(wall, 0.75), mul(wall, 0.9));
+    for (const s of [1, -1]) { t.tri([s * h, y1, z1], [s * h, y0, zp], [s * h, y1, zp], mul(wall, 0.45)); t.quad([s * hb, floor, z1], [s * hb, floor, zp], [s * h, y1, zp], [s * h, y1, z1], deep, mul(wall, 0.45)); }
     t.at = frameAt([0, y1, z1], [1, 0, 0], sub([0, y0, zp], [0, y1, z1])); const L = Math.hypot(y0 - y1, z1 - zp);
     t.k = KIND.screen; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) t.key(-0.036 + c * 0.024, L * 0.36 + r * 0.022, 0.0085, 0.0075, 0, 0.006, r === 2 && c === 3 ? mul(C.yellow, 0.6) : mul(C.sw, 0.3));
     t.k = KIND.rubber; for (const x of [-0.045, 0.045]) t.knob(x, L * 0.17, 0.015, 0, 0.02, mul(C.sw, 0.25)); t.k = KIND.lamp; t.quad([-0.05, L * 0.76, 0.002], [0.05, L * 0.76, 0.002], [0.05, L * 0.88, 0.002], [-0.05, L * 0.88, 0.002], mul(C.green, 0.35)); t.at = null; t.k = 0;
-    for (const s of [1, -1]) { t.quad([s * 0.12, floor + 0.02, zf], [s * 0.25, floor + 0.02, zf], [s * 0.25, -0.68, zf], [s * 0.12, -0.68, zf], C.black); t.k = KIND.metal; t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), -0.86, -0.76, zp + 0.03, zp + 0.045, mul(C.worn, 0.7), mul(C.worn, 0.25)); for (const q of [-0.84, -0.81, -0.78]) t.box(Math.min(s * 0.14, s * 0.23), Math.max(s * 0.14, s * 0.23), q, q + 0.006, zp + 0.045, zp + 0.05, C.worn, C.black); t.k = 0; } }
+  }
 
   yield;
   // ---- the quarter panels: from the panel's ends back along each side, falling away toward the pilot's elbows. The
@@ -569,15 +583,19 @@ export function* cockpitSteps(id, model) {
     }
   }
   const seatCol = early ? C.leather : mul(wall, 0.6);
-  t.box(-0.2, 0.2, -0.8, -0.72, -0.24, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                      // seat pan
+  t.box(-0.2, 0.2, -0.86, -0.77, -0.255, 0.24, mul(seatCol, 1.2), mul(seatCol, 0.5));                                    // seat pan
+  footwell(t, { KIND, C, wall, floor, pz, gap: cw - 0.13, age: S.age });
+  sideWalls(t, { KIND, C, wall, age: S.age, wallAt: z => xw(z) - (S.armour ? 0.036 : 0), topAt: z => rim(z).m * xw(z) + LIFT - 0.03 });
   // (Seen over the shoulder, what is behind the head is a hand away and hides more than anything else in the cockpit: a
   // slab 19 cm wide there covered 53 degrees. So a head rest is a slim pad set back from the head, narrower at its top,
   // the seat's back slopes in at the shoulders, and each has a face, a side and an edge of its own shade, so what is
   // left of it reads as a padded thing in the light and not as a black block.)
-  const slope = (w0, w1, y0, y1, z0, z1, col, back = 0.02) => {          // a block narrower at the top (w0, w1: half-widths), its front leaning back
+  const blocks = t => (w0, w1, y0, y1, z0, z1, col, back = 0.02) => {          // a block narrower at the top (w0, w1: half-widths), its front leaning back
     const A = [-w0, y0, z0], B = [w0, y0, z0], c = [w1, y1, z0 + back], D = [-w1, y1, z0 + back], F = [-w0, y0, z1], G = [w0, y0, z1], H = [w1, y1, z1], I = [-w1, y1, z1];
     t.quad(B, A, D, c, mul(col, 0.75), mul(col, 1.25)); t.quad(F, G, H, I, mul(col, 0.35), mul(col, 0.6)); t.quad(A, F, I, D, mul(col, 0.5), mul(col, 0.95)); t.quad(G, B, c, H, mul(col, 0.5), mul(col, 0.95)); t.quad(D, I, H, c, mul(col, 1.7));
   };
+  // (kept apart, last in the tub: with the canopy open in the hangar the seat is the one seen from outside, src/aircraft/seat-show.js, and these are left undrawn: `tub.userData.back`)
+  const back = new Pieces(E); { const t = back, slope = blocks(t);
   if (early) { // a plain bucket: a low back, a small leather pad for the head, a plate of armour behind
     slope(0.2, 0.19, -0.78, -0.34, 0.2, 0.26, C.leather); slope(0.19, 0.1, -0.34, -0.17, 0.21, 0.27, C.leather);
     slope(0.052, 0.044, -0.11, 0.02, 0.265, 0.3, mul(C.leather, 1.5)); slope(0.13, 0.075, -0.17, 0.05, 0.31, 0.322, mul(wall, 1.1), 0);
@@ -588,6 +606,7 @@ export function* cockpitSteps(id, model) {
     slope(0.19, 0.18, -0.78, -0.32, 0.2, 0.28, mul(seatCol, 1.3)); slope(0.18, 0.085, -0.32, -0.13, 0.21, 0.29, mul(seatCol, 1.3)); slope(0.056, 0.044, -0.13, 0.075, 0.265, 0.34, mul(seatCol, 1.8));
     t.box(-0.03, 0.03, -0.09, 0.03, 0.262, 0.27, mul(seatCol, 2.6), mul(seatCol, 1.7));                              // the pad on its face
     for (const s of [1, -1]) { t.k = KIND.metal; t.tube([[s * 0.078, -0.14, 0.31], [s * 0.078, 0.04, 0.31], [s * 0.074, 0.1, 0.318]], 0.0075, 6, mul(C.worn, 0.45), [0, 0, 1], 2); t.k = 0; }
+  }
   }
 
   yield;
@@ -704,6 +723,9 @@ export function* cockpitSteps(id, model) {
   // (no stick, no throttle, no hands and no legs: Spencer asked for a cockpit view without them, Dec 27. src/cockpit.js still moves a lever for whoever gives one)
   t.k = 0;
 
+  const from = t.p.length / 3; for (const k of ['p', 'c', 'n', 'kinds', 'uv']) for (const v of back[k]) t[k].push(v);
+  const tub = t.toEye().build(); tub.userData.back = from;
+
   // (`worn`: how old its inside looks, for src/cockpit-look.js: chipped down to the primer in the old ones, clean in the new)
-  return { id, tub: t.build(), screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
+  return { id, tub, screens, dials, glass, stick: null, throttle: null, warn, worn: S.worn ?? { early: 1, rugged: 0.95, older: 0.8, small: 0.45 }[S.age] ?? 0.12 };
 }

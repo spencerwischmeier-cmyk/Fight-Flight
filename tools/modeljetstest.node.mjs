@@ -2,6 +2,7 @@
 // (tools/aircrafttest.node.mjs) this proves, by numbers, the things the contract asks to be proven by eye:
 // every moving piece is a closed solid that faces outward, and each control moves it the right way.
 //   node tools/modeljetstest.node.mjs            (add --list to see every check with its numbers)
+import { frontShare } from './facing.mjs';
 import * as THREE from 'three';
 import { buildAircraft, poseOf, anchorNow } from '../src/aircraft/index.js';
 
@@ -82,8 +83,8 @@ for (const id of ['vg31', 'bw52', 'tb12', 'dl9', 'st44']) {
     }
     else ok(biggest >= 5 * DEG && v.max <= (bayOnly(v) ? 90 : 60) * DEG, `${t} ${v.name} moves a believable amount (${(biggest / DEG).toFixed(0)} of ${(v.max / DEG).toFixed(0)} degrees)`);
   }
-  // (the pilot's visor, straps and hose are sheets lying on closed pieces, so it is not wholly closed)
-  for (const k of ['pilot', 'seat']) { const s = measure(m.parts[k]); ok(s.open < (k === 'pilot' ? 0.08 : 1e-4) && s.vol > 0, `${t} ${k} is closed and faces outward`); }
+  // (open where nobody sees: under the skin's opening both are left out since round 25)
+  for (const k of ['pilot', 'seat']) { const s = frontShare(m.parts[k]); ok(s > 0.97, `${t} ${k} shows its front wherever it is seen (${(s * 100).toFixed(1)} of 100)`); }
   for (const k of ['frame', 'lights', 'dark']) ok(!!m.parts[k], `${t} has the part ${k}`);
   // from the seat the skin is cut away along `paint.well`; the shared instrument panel stands 0.85 m ahead of the
   // eye, and any skin left nearer than that shows as a pale band across it (the BW-52 and the TB-12 in round 4)

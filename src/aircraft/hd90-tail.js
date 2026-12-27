@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 
-const { lerp, DARK_UV, uvTop, uvBottom } = K;
+const { lerp, uvTop, uvBottom } = K;
 // a closed ring round a box with rounded corners, `m` pieces to its long sides and `n` to a corner; at(x, y) gives z
 function ring(x0, x1, y0, y1, r, at, m = 1, n = 2) {
   const out = [], corner = (cx, cy, a) => { for (let i = 0; i <= n; i++) { const q = a + Math.PI / 2 * i / n; out.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } };
@@ -54,7 +54,7 @@ export function hotEnd({ T, B, CX, END, LIP, plain }) {
     const [de, ax, ay] = wall[wall.length - 1];
     bores.push(K.surface([at(ax, ay, 0.075, de), at(0.9, 0.8, 0.08, 1.2), at(0.9, 0.8, 0.08, 1.74)], (a, b, z, v, u) => [u * 4, v], null, C, true));
     // what holds the fire: an upright bar and two across, and behind them the wall that glows
-    const bx = hx * 0.9, by = (hy - 0.05) * 0.8, zb = CELL_Z + 0.08 - 1.5, bar = (x0, x1, y0, y1) => dark.push(K.surface([[y0, x0], [y1, x1]].map(([q]) => [x0, x1].map(p => [p, q, zb])), DARK_UV, [0, 0, 1]));
+    const bx = hx * 0.9, by = (hy - 0.05) * 0.8, zb = CELL_Z + 0.08 - 1.5, bar = (x0, x1, y0, y1) => bores.push(K.surface([[y0, x0], [y1, x1]].map(([q]) => [x0, x1].map(p => [p, q, zb])), () => [0.5, 0.95], [0, 0, 1]));      // (of the pipe's own sooty metal: in the dark pieces' paint the hangar's lamps made white pins of them, a metre and a half inside)
     if (!plain) { for (const q of [-0.36, 0.36]) bar(x + q * bx - 0.016, x + q * bx + 0.016, y - by, y + by); for (const q of [-0.42, 0.42]) bar(x - bx, x + bx, y + q * by - 0.014, y + q * by + 0.014); }
     const disc = new THREE.PlaneGeometry(2 * bx, 2 * by); disc.translate(x, y, CELL_Z + 0.08 - 1.7); discs.push(disc); flames.push([x, y, LIP - 0.1]);
   }
