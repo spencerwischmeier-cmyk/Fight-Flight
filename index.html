@@ -1915,13 +1915,6 @@ body.replay #after{display:none!important}
   <div class="side"><div id="pl-jet"><svg viewBox="0 0 50 38" aria-hidden="true"><path d=""/></svg><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
   <div class="feet"><button class="big" id="pl-back" data-back>Main menu</button><i></i><button class="big main" id="pl-more" data-first>Medals and logbook</button></div>
 </section>
-<section id="after" class="way" aria-label="The flight just flown" hidden>
-  <div class="pic" id="af-pic" aria-hidden="true"></div>
-  <div class="head"><p class="sub" id="af-sub"></p><h2 id="af-title"></h2></div>
-  <div class="col"><div id="af-figs"></div><div id="af-won" hidden></div></div>
-  <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
-  <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
-</section>
 <section id="honours" class="way" aria-label="What you won" hidden>
   <div class="pic" id="hn-pic" aria-hidden="true"></div>
   <div class="head"><p class="sub" id="hn-sub"></p><h2 id="hn-name"></h2><p class="say" id="hn-say"></p><div id="hn-rail" hidden><u><s></s></u><span></span></div></div>
@@ -1930,7 +1923,14 @@ body.replay #after{display:none!important}
   <div class="strip" id="hn-jets" data-strip hidden></div>
   <div class="feet"><button class="big" id="hn-menu" data-back>Main menu</button><i></i><button class="big" id="hn-hangar">Hangar</button><button class="big main" id="hn-fly" hidden>Fly it</button></div>
 </section>
-<div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u><div id="gc-duel"></div></div>
+<section id="after" class="way" aria-label="The flight just flown" hidden>
+  <div class="pic" id="af-pic" aria-hidden="true"></div>
+  <div class="head"><p class="sub" id="af-sub"></p><h2 id="af-title"></h2></div>
+  <div class="col"><div id="af-figs"></div><div id="af-won" hidden></div></div>
+  <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
+  <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
+</section>
+<div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
 <section id="front" aria-label="Fight Flight" hidden>
   <button id="front-go" data-first><span class="mark"><b>Fight</b> <em>Flight</em></span><span class="rule"></span><span class="press"><i class="a">Tap to start</i><i class="b">Press any button</i><i class="c">Loading</i></span><span class="foot">Best with sound on and the phone held sideways</span></button>
 </section>

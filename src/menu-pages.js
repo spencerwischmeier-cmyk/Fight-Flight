@@ -163,7 +163,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   const card = $('go-card'); let busy = false, pass = false;
   // (a duel: his aircraft and the rival's, nose to nose)
   function facing({ name, jet, badge }) {
-    const box = $('gc-duel'), own = game.progress?.selected?.jet; if (!box) return; box.textContent = '';
+    let box = $('gc-duel'); const own = game.progress?.selected?.jet; if (!box) { box = el('div'); box.id = 'gc-duel'; card.append(box); } box.textContent = '';
     for (const [k, who, id, face] of [['me', 'Ember One', own, ''], ['foe', name, jet, badge]]) { const d = el('div', k), w = el('p'); d.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[id] ?? ''}"/></svg>`; w.innerHTML = face; w.append(el('b', '', who), el('span', '', airframeById(id)?.name ?? '')); d.append(w); box.append(d); }
   }
   function launch({ name = '', say = '', pic = null, foe = foeOf(name) } = {}, go) {
