@@ -17,7 +17,7 @@ const earned = () => { const r = game.missions?.run; return r && !r.over ? (r.ki
 
 export function installSpots(game, { label }) {
   const { combat } = game, spots = Array.from({ length: 8 }, () => ({ until: 0, from: 0, x: 0, y: 0, z: 0, word: '', more: '', run: '', worth: false, ink: INK, kill: false }));
-  let next = 0, before = null, quiet = 0, hitAt = 0, hit = null, waiting = 0, chain = 0, gunned = null, gunnedAt = -9;
+  let next = 0, before = null, quiet = 0, hitAt = 0, hit = null, waiting = 0, chain = 0, tail = '', gunned = null, gunnedAt = -9;
   const hurt = new Map();                        // who the player has hit, and when
   const put = (e, word, more, ink, worth) => {
     const s = spots[next = (next + 1) % spots.length];
@@ -29,7 +29,7 @@ export function installSpots(game, { label }) {
   const guard = () => {
     if (combat.onToast === mine) return;
     theirs = combat.onToast;
-    mine = combat.onToast = (text, kind) => { if (quiet > 0 && SAID.test(text)) { quiet--; return; } if (text === 'Hit') return; theirs?.(text, kind); };          // ('Hit' waits for the news of who was hit, below)
+    mine = combat.onToast = (text, kind) => { if (quiet > 0 && SAID.test(text)) { quiet--; return; } if (text === 'Hit') return; if (tail && text === 'Destroyed') { text = `Destroyed: ${tail}`; } tail = ''; theirs?.(text, kind); };          // ('Hit' waits for the news of who was hit, below)
   };
   guard(); on('begin', () => { guard(); hurt.clear(); before = null; chain = 0; gunned = null; for (const s of spots) s.until = 0; });
 
@@ -41,8 +41,8 @@ export function installSpots(game, { label }) {
   on('kill', (left, how, e) => {
     const run = chain > 1 && how !== 'friend' ? RUN[Math.min(chain, RUN.length - 1)] : ''; chain = 0;
     if (!e) return;
-    quiet = 0;
-    if (!e.on || e.fort) return;                 // out of the picture: the notice says it
+    quiet = 0; tail = '';
+    if (!e.on || e.fort) { tail = run.toLowerCase(); return; }                 // out of the picture: the notice says it
     quiet = 1;
     if (how === 'friend') return;                // ('friend:kill' comes next, with the friend)
     put(e, WORD[e.site ? 'site' : e.ship ? 'ship' : 'jet'], '', '', true).run = run; waiting++;
