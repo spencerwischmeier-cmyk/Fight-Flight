@@ -87,6 +87,7 @@ check('Replay begins it again', !(await T('t.over')) && await T('t.marks') < n);
 await tap('#br-skip'); check('and Skip ends it, with all of it there', await T('t.over') && await T('t.marks') === n, `${await T('t.marks')} of ${n}`);
 const yaw = await T('t.hand.yaw'); await page.touchscreen.touchStart(560, 170); for (let k = 1; k < 8; k++) await page.touchscreen.touchMove(560 - k * 20, 170); await page.touchscreen.touchEnd(); await sleep(200);
 check('a finger turns it', Math.abs(await T('t.hand.yaw') - yaw) > 20, `${yaw} ${await T('t.hand.yaw')}`);
+await tap('#br-plan li:nth-child(2)'); check('a tap on an objective takes the eye there', await T('t.pick && t.pick.i') === 1 && await page.$eval('#br-plan li:nth-child(2)', e => e.classList.contains('on'))); await sleep(500); await tap('#br-plan li:nth-child(2)'); check('and another lets it go', !(await T('t.pick && 1')));
 await tap('#br-tabs [data-br="intel"]'); check('Intel has what is known', (await page.$eval('#br-expect', e => e.offsetHeight)) > 10 && await page.$eval('#br-plan', e => e.offsetHeight) === 0); await tap('#br-tabs [data-br="plan"]');
 await tap('#br-next'); await sleep(1200); await page.waitForFunction('!window.__game.table.on', { timeout: 9000 }).catch(() => {}); check('choosing an aircraft puts it away', !(await T('t.on')) && await T('t.marks') === 0);
 await tap('#pk-back'); await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {}); await sleep(300);
