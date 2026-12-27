@@ -235,7 +235,7 @@ function shadows() {
 const NOORDER = params.has('noorder');
 let ordering = null;                          // { list, i, wait }: what wears a shader not yet ordered, how far along, and the frames spent waiting for the last ones
 function order() {                            // true while there is something to wait for
-  if (NOORDER || NOWARM || started || lost || !jet.scene) return false;
+  if (NOORDER || NOWARM || (started && !holding) || lost || !jet.scene) return false;
   if (!ordering) {
     ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
     jet.scene.traverse(o => {
@@ -286,6 +286,25 @@ function preparing() {                        // the shaders first, then the pic
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
   allOrdered = false; return false;
+}
+// Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
+// stays, a line says so with a bar that moves, the browser goes on building them beside the game, and the flight begins from its first moment when they are there: six seconds at the most. (Round 20.
+// `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
+let holding = null;                           // { t, n, was }: since when, how many frames, how many shaders were ready then
+function holdOn() {
+  if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers)) return;
+  holding = { t: performance.now(), n: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
+}
+function hold() {                             // true while the flight waits
+  const H = holding, t = performance.now(), P = renderer.info.programs; H.n++; let more = !lost && t - H.t < 6000;
+  if (more) do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14);
+  if (more) {
+    let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
+    ui.status.style.setProperty('--done', Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)).toFixed(2));
+    return true;
+  }
+  ordering = null; allOrdered = newcomers = false; holding = null; document.body.classList.remove('holding'); ui.status.hidden = true;
+  game.held = { frames: H.n, ms: Math.round(performance.now() - H.t) }; warmSoon = 1; gov.pause(40); return false;
 }
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
@@ -694,6 +713,7 @@ function tick(now) {
   last = now;
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
+  if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
@@ -842,7 +862,7 @@ function begin(opts = {}) {
   rig.mode = CAMERA_MODES.includes(store.get('view', 'chase')) ? store.get('view', 'chase') : 'chase';     // the view used last time
   world.reset = true;
   long.top.length = 0; long.flightAt = performance.now() + 400;      // (?perf=1: the long frames of this flight, not of the take-off itself)
-  warmSoon = 1; rewarmed = 0;                // everything this flight can show is built before its first frame is seen
+  warmSoon = 1; rewarmed = 0; holdOn();      // everything this flight can show is built before its first frame is seen
   sound.setScene('fight');
   shell.keepAwake(true);
   if (shell.wantsFullscreenOnStart) shell.enterFullscreen();
@@ -854,6 +874,7 @@ function begin(opts = {}) {
 // Back to the title screen: the fight is cleared away and the jet drifts along behind the menu again.
 function end() {
   if (!started) return;
+  if (holding) { holding = null; document.body.classList.remove('holding'); ui.status.hidden = true; }
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
