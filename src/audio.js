@@ -39,7 +39,7 @@ const FROM = {};      // seconds of a recording to leave out in front, where the
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
 const SLAB = 7.5;                           // metres from one joint of the runway to the next (src/base-ground.js)
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8, hall: 0.36, table: 0.32 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8, hall: 0.36, table: 0.32, roof: 0.8 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -317,7 +317,7 @@ export class Sound {
       rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
-    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum' })) if (SFX[name]) this.loops[k] = mk(name);
+    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum', roof: 'hallRain' })) if (SFX[name]) this.loops[k] = mk(name);
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // (a helicopter is somewhere: to one side, and dull from far off)
     if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
@@ -528,6 +528,7 @@ export class Sound {
       if (L.hangar) this._loop(L.hangar, at === 'hangar' || (at === 'choose' && !L.hall) ? 1 : 0, 1, t);
       if (L.hall) this._loop(L.hall, quiet, 1, t);
       if (L.table) this._loop(L.table, at === 'table' ? 1 : 0, 1, t);
+      if (L.roof) this._loop(L.roof, W?.sky === 'storm' ? (at === 'hangar' ? 1 : quiet) : 0, 1, t);      // (rain on the hall's tin roof, under a sky whose rain is seen past the gate: LOOK, round 22)
       // inside a cloud: the scenery's glass is wet there (rain wets it too, and is not a cloud); and the wheels on the runway
       const wet = clamp(W?.wet ?? 0, 0, 1), murk = wet > rain + 0.02 ? wet : 0;
       if (L.cloud) this._loop(L.cloud, out * murk * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (inside ? 0.8 : 1), 0.95 + 0.1 * Math.min(1, v), t);

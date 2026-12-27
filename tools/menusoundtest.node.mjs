@@ -18,6 +18,11 @@ const run = async (secs, setup, script = []) => { const r = await fly({ secs, se
   const hall = async (scene, place) => { const r = await run(5, ground(scene, place)); return lvl(r, 'engine', 3, 5); }, choose = await hall('hangar', 'choose'), page = await hall('brief', 'page'), hangar = await hall('hangar', ''), title = await hall('title', '');
   check('a quiet hall behind the choosing page, fainter behind the lists, the hangar\'s own noise in the hangar, at the title only the aircraft far off', choose > -46 && choose < -28 && page < choose && page > -52 && hangar > -46 && title < -36, [choose, page, hangar, title].map(F).join(' '));
 }
+if (SFX.hallRain) {      // (rain on the hall's tin roof: only under a storm, soft, and softer behind the lists)
+  const hall = async (scene, place, sky) => { const r = await run(5, (s, w) => { ground(scene, place)(s, w); s.level.music = 0; w.scenery = { ...w.scenery, sky }; }); return lvl(r, 'engine', 3, 5); };
+  const dry = await hall('hangar', 'choose', 'dusk'), wet = await hall('hangar', 'choose', 'storm'), page = await hall('brief', 'page', 'storm'), hangar = await hall('hangar', '', 'storm');
+  check('rain on the roof under a storm: more than the quiet hall, no louder than a room in the rain, fainter behind the lists', wet > dry + 2 && wet < -22 && page < wet - 1 && hangar > dry && hangar < -20, [dry, wet, page, hangar].map(F).join(' '));
+}
 {
   const quiet = (s, w) => { ground('off', '')(s, w); s.level.music = 0; }, names = ['ui-move', 'uiStart', 'uiOpen', 'uiNext', 'uiLaunch', 'uiStamp', 'tableWake', 'tableOff', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'], r = await run(names.length * 3 + 5, quiet, [[0.1, '', (s, w) => { w.place = 'table'; }], ...names.map((n, i) => [4 + i * 3, n, s => s.ui(n)])]);
   const L = Object.fromEntries(names.map((n, i) => [n, lvl(r, 'out', 4 + i * 3, 6.9 + i * 3)])); console.log('     ' + names.map(n => `${n} ${F(L[n])}`).join(', '));
