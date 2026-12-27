@@ -16,6 +16,7 @@ export const LONG = 600;                                               // second
 export const LATE = {
   dusk: { up: -0.8, more: 1.2, lamps: 0.85, landAmb: 1.15, landSun: 1.15 },
   rainbow: { up: -1.8, more: 1.12, lamps: 0.6, landAmb: 1.1 },
+  front: { up: -3, more: 1.15, lamps: 0.8 },
   dawn: { up: 3, more: 1, lamps: 0.2 },
   mist: { up: 3, more: 1, lamps: 0.35 },
 };

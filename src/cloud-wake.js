@@ -36,7 +36,7 @@ varying float vDist, vGlow;
 void main() {
   vec3 stream = vec3(0.0);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); vDist = 0.0; vGlow = step(aGo.w, -0.5);
-  vec3 c; float size, a; vec2 way = vec2(0.0);
+  vec3 c, way = vec3(0.0); float size, a;
   if (vGlow > 0.5) {
     if (uGlow.w < 0.01) return;
     c = uGlow.xyz; size = 13.0 + 1.5 * sin(uTime * 31.0) + sin(uTime * 53.0); a = uGlow.w;
@@ -49,7 +49,7 @@ void main() {
     float k = age / ${LIFE.toFixed(1)};
     c = aAt.xyz + aGo.xyz * 0.30 * (1.0 - exp(-age / 0.33));             // (carried along at nine tenths of its speed, soon left behind)
     size = 1.3 + 6.0 * sqrt(k) * (0.7 + 0.6 * aGo.w); a = 0.36 * smoothstep(0.0, 0.06, age) * (1.0 - k) * (1.0 - k);
-    way = (mat3(viewMatrix) * normalize(aGo.xyz)).xy;
+    way = mat3(viewMatrix) * normalize(aGo.xyz);
   }
   c.xz = cameraPosition.xz + mod(c.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0;
   vec4 v = viewMatrix * vec4(c, 1.0);
@@ -61,8 +61,12 @@ void main() {
     v.xyz += on * (position.y * (8.0 + size * 2.5 + 0.034 * length(stream))) + broad / max(off, 0.01) * (position.x * size);
     vDist = length(v.xyz); vC = vec4(position.xy, a * smoothstep(1.0, 5.0, -v.z), aGo.w - 2.0); gl_Position = projectionMatrix * v; return;
   }
-  float l = length(way); vec2 along = l > 0.02 ? way / l : vec2(0.0, 1.0);
-  v.xy += along * position.y * size * (1.0 + 1.6 * l) + vec2(-along.y, along.x) * position.x * size;
+  if (vGlow > 0.5) v.xy += position.xy * size;
+  else {
+    // (a ribbon along the way it is dragged, turned to the eye, and gone before it is a broad thing close by: stood upright before the picture, two or three of them hung beside the jet like thumbprints on the lens. FOES saw them)
+    vec3 broad = cross(way, v.xyz); a *= 1.0 - smoothstep(0.12, 0.42, size / max(-v.z, 1.0));
+    v.xyz += way * (position.y * size * 2.6) + broad / max(length(broad), 0.01) * (position.x * size * 0.55);
+  }
   vDist = length(v.xyz);
   vC = vec4(position.xy, a * smoothstep(2.0, 12.0, -v.z), aGo.w);
   gl_Position = projectionMatrix * v;
@@ -82,7 +86,8 @@ void main() {
     float a = vC.z * m * m * smoothstep(0.34, 0.62, 0.65 * t + 0.35 * n) * (1.0 - 0.5 * cloudInFront(vDist));
     gl_FragColor = vec4(mix(uAmbTop * 2.7 + uSunE * 0.07, cl.rgb / max(thick, 0.05), smoothstep(0.25, 0.85, thick)) * (-vGlow * a), a); return;
   }
-  float a = vC.z * smoothstep(1.0, 0.15, r + (n - 0.5) * 2.2) * (1.0 - smoothstep(0.75, 1.0, r)) * (1.0 - cloudInFront(vDist));
+  float t = texture2D(uNoise, vC.xy * vec2(0.17, 0.11) + vec2(vC.w * 5.17, vC.w * 9.43)).r;      // (torn: threads and holes, no smooth edge anywhere)
+  float a = vC.z * smoothstep(1.0, 0.15, r + (n - 0.5) * 2.2) * smoothstep(0.38, 0.64, 0.7 * t + 0.3 * n) * (1.0 - smoothstep(0.55, 1.0, r)) * (1.0 - cloudInFront(vDist));
   gl_FragColor = vec4((uAmbTop * 2.7 + uSunE * 0.10) * a, a);
 }`;
 

@@ -46,8 +46,8 @@ export function seaUniforms() {
 
 // The sun's share of foam's light. Foam is seen by the light of the whole sky round the sun, not by the red disc alone: a low sun's is taken most of the way to white, or every wake and whitecap at dusk is pink, and by day cream.
 export function foamSun(out, E, k, sunY) {
-  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.80;
-  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.1 * hi) * y - E.z) * w).multiplyScalar(k);
+  const y = 0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z, hi = ss(0.05, 0.45, sunY), w = 0.80 + 0.15 * hi;
+  return out.set(E.x + (y - E.x) * w, E.y + (y - E.y) * w, E.z + ((0.9 + 0.14 * hi) * y - E.z) * w).multiplyScalar(k);
 }
 
 // The sky's share of it: half of its colour, or every wake under a red evening is a red line on blue water.
@@ -63,7 +63,7 @@ export class SeaLight {
   // Once a frame, after the camera and the sunlight are known.
   update() {
     const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
-    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.min(1, u.uFront.value.z), up = Math.max(L.y, 0);
+    const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.max(0, Math.min(1, u.uFront.value.z)), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
@@ -71,10 +71,11 @@ export class SeaLight {
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
     const day = 1 - dusk, moon = u.uStars.value > 0.3 ? day : 0, k0 = u.uGlint.value;
-    u.uSeaL.value.set((0.02 + 3.0 * day - 1.6 * moon) * k0, (0.012 + 0.010 * moon) * day * (1 - gale));
+    u.uSeaL.value.set((0.02 + 1.2 * day + 0.2 * moon) * k0, (0.012 + 0.010 * moon) * day * (1 - gale));
     { const a = (s.uTime?.value ?? u.uTime?.value ?? 0) * 3.5; u.uTwinkle.value.set(1.3 * Math.cos(a), 1.3 * Math.sin(a)); }
     // (the moon's road is silver, not cream: the eye sees hardly any colour by so little light, and what it does see leans to blue. And it is a road of sparks on black water)
-    { const G = u.uGlintE.value.copy(E).multiplyScalar(k0 * (1 + 0.1 * moon)), y = 0.2126 * G.x + 0.7152 * G.y + 0.0722 * G.z; if (moon) G.set(G.x + (0.90 * y - G.x) * 0.7 * moon, G.y + (y - G.y) * 0.7 * moon, G.z + (1.16 * y - G.z) * 0.7 * moon); }
+    { const G = u.uGlintE.value.copy(E).multiplyScalar(k0 * (1 + 0.1 * moon)), y = 0.2126 * G.x + 0.7152 * G.y + 0.0722 * G.z; if (day > 0 && !moon) { const w = 0.8 * day; G.set(G.x + (0.99 * y - G.x) * w, G.y + (y - G.y) * w, G.z + (1.03 * y - G.z) * w); }          // (by day the sun is white, and so are its sparks: in its own light, as the air leaves it, they were beige)
+      if (moon) G.set(G.x + (0.90 * y - G.x) * 0.7 * moon, G.y + (y - G.y) * 0.7 * moon, G.z + (1.16 * y - G.z) * 0.7 * moon); }
     const y = Math.max(eye.y, 0);
     k.set(dusk, u.uHazeB.value * (layer(HAZE_H, y) + LOW * layer(LOW_H, y)), up / Math.max(Math.hypot(L.x, L.z), 1e-3), 0.5 - 0.25 * u.uFine.value);
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
@@ -93,13 +94,14 @@ export class SeaLight {
   rainOn(u, eye) {
     const S = game.scenery?.storm, list = S?.curtains?.visible ? S.nearby : null, at = u.uRainAt.value, now = u.uTime?.value ?? 0;
     if (!list?.length || (list[0].fair && list[0].d > 8000)) { at.w = 0; return; }          // (one fair-weather shower far off is not worth a look at every point of the sea)
-    if (at.w && Math.abs(now - this.rained) < 0.5) return;
+    if (at.w && Math.abs(now - this.rained) < 0.5 && Math.abs(eye.x - at.x) < 3000 && Math.abs(eye.z - at.y) < 3000) return;          // (the eye has jumped: at once, or the old map's straight side lies on the sea before it)
     this.rained = now; const d = u.uRain.value.image.data.fill(0), cx = Math.round(eye.x / RSTEP) * RSTEP, cz = Math.round(eye.z / RSTEP) * RSTEP, low = S.uLow?.value ?? 0;          // (the wind has carried it along on its way down)
     at.set(cx, cz, 1 / (RN * RSTEP), 1);
     for (let i = 0; i < list.length; i++) {
       const p = list[i], R = 1.25 * p.r / RSTEP; if (p.snow) continue; let x = p.x - cx + 0.32 * low, z = p.z - cz + 0.14 * low; x = (x - W * Math.round(x / W)) / RSTEP + RN / 2 - 0.5; z = (z - W * Math.round(z / W)) / RSTEP + RN / 2 - 0.5;
       for (let b = Math.max(1, Math.ceil(z - R)); b <= Math.min(RN - 2, z + R); b++) for (let a = Math.max(1, Math.ceil(x - R)); a <= Math.min(RN - 2, x + R); a++) {
-        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3), o = b * RN + a; if (v > d[o]) d[o] = v; }
+        const q = ((a - x) ** 2 + (b - z) ** 2) / (R * R); if (q < 1) { const v = 255 * (p.fair ? 0.6 : Math.min(1, 0.35 + 0.65 * (p.k ?? 1))) * (1 - q) * (1 - q * 0.3) * Math.min(1, (Math.min(a, b, RN - 1 - a, RN - 1 - b)) / 7), o = b * RN + a;          // (and it fades toward that side)
+          if (v > d[o]) d[o] = v; }
       }
     }
     u.uRain.value.needsUpdate = true;

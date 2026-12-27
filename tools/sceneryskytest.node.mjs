@@ -15,8 +15,8 @@ const skies = { dusk: duskFrom(atmo), ...SKIES };
 const duskLut = Float32Array.from(atmo.lutData), duskSun = atmo.sunIrradiance(3.4), duskAmb = [...atmo.ambSky];
 atmo.keep('dusk');
 
-check(SKY_NAMES.join() === 'dusk,dawn,mist,noon,overcast,night,storm,rainbow', `the skies are ${SKY_NAMES.join(', ')}`);
-const spare = new Set(['bow', 'trails', 'ice', 'flakes']), needs = p => Object.keys(p).filter(k => !spare.has(k)).sort().join(), keys = needs(skies.dusk);      // (these may be left out: none)
+check(SKY_NAMES.join() === 'dusk,dawn,mist,noon,overcast,night,storm,rainbow,front', `the skies are ${SKY_NAMES.join(', ')}`);
+const spare = new Set(['bow', 'wall', 'trails', 'ice', 'flakes']), needs = p => Object.keys(p).filter(k => !spare.has(k)).sort().join(), keys = needs(skies.dusk);      // (these may be left out: none)
 check(Object.values(skies).every(p => needs(p) === keys), 'every sky sets the same things as dusk');
 
 // each sky: worked out in good time, nothing broken in its table, the sun where it was asked for

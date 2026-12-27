@@ -11,6 +11,7 @@
 //           laid one by one: heaps()), 'sheet' (thin broken sheets), 'deck' (one layer from horizon to horizon, with rifts in it),
 //           'storm' (a deck with towers standing up out of it: `towers` [from, to] is the share of the sky without one
 //           and the share short of a full one, `tall` how high they go)
+//           'wall' (a front that stands across the world: `wall` { at: [x, z] a place on its line, wide: how deep the bad weather is }; walled())
 //   open    ('few') [x, z, radius]: no cloud at all within so many metres of there
 //   thin    ('few') [[x, z, radius], ...]: a low thin sheet with holes in it over each of these places (the harbour towns); glow: how
 //           strongly the lights below colour the cloud there (left out: not at all; at most two places)
@@ -28,6 +29,8 @@
 //   family  ('towers', 'few' and 'sheet') how many middling and small ones stand in rows round the great ones' feet, 0 to 1 (left out: none, and 'towers' is dusk's map as it was made)
 //   rags    the share of the small ones in rows that are torn and thin (left out: 0.26)
 //   thick   [least, most] height of the cloud as a share of 5,000 m
+
+import { Standing } from './sky-front.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -229,6 +232,47 @@ function wake(list, x, z) {
   wound[0] = x / W; wound[1] = z / W; wound[2] = near ? Math.min(left, 0.999) : 1; return wound;
 }
 
+// A front that stands (sky-front.js, Standing). From the clear side inward: a low torn shelf of cloud that runs before it, the wall itself, towers of every height
+// shoulder to shoulder with bays and capes in their line, behind them the deck they grow out of, going to pieces at its far side. In the clear: a few heaps,
+// more of them toward the sun, so that it comes down between them, and none for `open` metres round where a flight starts.
+function* walled(cov, top, N, nz, spec) {
+  const f = new Standing(spec.wall), cell = W / N, wide = spec.wall.wide, [t0, t1] = spec.thick;
+  for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {
+    const s = -f.along((x + 0.5) * cell, (y + 0.5) * cell); if (s < -4600 || s > wide + 5200) continue;
+    const u = x / N, v = y / N, bays = nz(0, u * 5 + 0.2, v * 5 + 0.6) - 0.5, capes = nz(1, u * 17 + 0.7, v * 17 + 0.1) - 0.5, o = y * N + x;
+    const d = s + 5200 * bays + 2100 * capes, roll = rolls(nz, u, v), back = wide - s + 7000 * bays + 5000 * capes;      // (metres in behind its edge, and to its end)
+    const deck = smooth(-250, 650, d) * smooth(-1800, 2600, back);
+    let c = 0.97 * deck * (1 - 0.5 * roll * smooth(1800, 4500, d)), t = deck > 0 ? (t0 + (t1 - t0) * smooth(0.3, 0.7, nz(1, u * 3 + 0.2, v * 3 + 0.7))) * (0.5 + 0.5 * deck) * (1.1 - 0.4 * roll) : 0;
+    const line = smooth(-250, 1500, d) * (1 - smooth(5200, 9500, d));      // the wall
+    if (line > 0) {
+      const big = smooth(0.34, 0.66, nz(0, u * 9 + 0.5, v * 9 + 0.3)), h = spec.tall * (0.56 + 0.26 * big + 0.12 * (nz(0, u * 27 + 0.1, v * 27 + 0.8) - 0.5)) * Math.pow(line, 0.5) * (0.55 + 0.45 * smooth(600, 4200, d));
+      if (h > t) t = h; c = Math.max(c, 0.97 * Math.min(1, line * 2.2));
+    }
+    const lip = smooth(-2900, -2000, d) * (1 - smooth(-900, 250, d)) * smooth(0.46, 0.60, nz(1, u * 7 + 0.4, v * 7 + 0.9));      // the shelf before it
+    if (lip > 0.05) { c = Math.max(c, 0.66 * lip); t = Math.max(t, 0.05 + 0.04 * lip); }
+    cov[o] = c; top[o] = Math.min(1, t);
+  }
+  // its towers: great heaps shoulder to shoulder in three ranks, each higher than the one before it, laid as noon's are (out of the noise alone they were a row of flames; all in one rank a cliff with flutes), the last up to the roof of the weather
+  const { heap } = builder(cov, top, N, nz), long = W * Math.SQRT2;
+  for (const [n, deep, low1, more, size] of [[35, 900, 0.30, 0.34, 1900], [25, 2700, 0.62, 0.34, 2700], [17, 5200, 0.90, 0.24, 3300]]) for (let i = 0; i < n; i++) {
+    const t = (i + 0.7 * at(i, n, 611)) * long / n, l = -(deep + 1900 * at(i, n, 612)), k = at(i, n, 613);
+    heap(f.x + f.dx * l - f.dz * t, f.z + f.dz * l + f.dx * t, size + 1500 * k, spec.tall * (low1 + more * k), i + 800, n); if (i % 3 === 2) yield;
+  }
+  // (a tower narrower than it is tall leans down the wind like a fin, and from the start the wall was a saw: its heights are evened out over half a mile, and the noise cuts the heads out of that)
+  const M = N - 1, R = 3, one = new Float32Array(N * N);
+  for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; rest(y) && (yield), y++) for (let x = 0; x < N; x++) {      // (along the rows into `one`, down the columns back again)
+    const o = y * N + x; let sum = 0; if (turn) { for (let k = -R; k <= R; k++) sum += one[((y + k) & M) * N + x]; } else { for (let k = -R; k <= R; k++) sum += top[y * N + ((x + k) & M)]; one[o] = sum / (2 * R + 1); continue; }
+    if (top[o] > 0.16) top[o] = 0.16 + (top[o] - 0.16) * 0.48 + (Math.max(sum / (2 * R + 1), 0.16) - 0.16) * 0.52;
+  }
+  for (let i = 0; i < 130; i++) {      // the great ones toward the sun, close enough together that it comes down between them
+    const x = at(i, 3, 601) * W, z = at(i, 3, 602) * W, s = f.along(x, z), a = s < 0 ? s + ACROSS : s; if (a < 15500 || a > ACROSS - wide - 4500 || at(i, 3, 603) > 0.75) continue;
+    heap(x, z, 1100 + 1700 * at(i, 3, 604), 0.16 + 0.34 * at(i, 3, 604) * at(i, 3, 605), i + 700, 3); if (i % 8 === 7) yield;
+  }
+  for (let i = 0; i < N * N; i++) if (top[i] > 0.80) top[i] = 0.80 + 0.18 * (1 - Math.exp(-(top[i] - 0.80) / 0.18));      // (the roof of the weather: they spread out under it instead of being cut off)
+  yield* rows(cov, top, N, nz, (x, z) => { const s = f.along(x, z), a = s < 0 ? s + ACROSS : s; return a < 3000 || a > ACROSS - wide - 2500 ? 0 : 0.30 + 0.70 * smooth(11000, 17000, a); }, 0.45, 0.75, 0.05, 0.34, spec);
+}
+const ACROSS = W / Math.SQRT2;
+
 // The weather map for a sky. `dusk` is the map the world was built with ({ cov, top, N, data }), `noise` the
 // tiling noise as { data, N }. Returns { cov, top, N, data, share } (share: how much of the sky has any cloud).
 export const makeSkyClouds = (spec, dusk, noise) => whole(cloudSteps(spec, dusk, noise));
@@ -258,7 +302,8 @@ export function* cloudSteps(spec, dusk, noise) {
         if (c > cov[o]) { cov[o] = c; if (top[o] < 0.075) top[o] = 0.045 + 0.03 * c; }
       }
     }
-  } else if (spec.kind === 'heaps') yield* heaps(cov, top, N, spec, sampler(noise));
+  } else if (spec.kind === 'wall') yield* walled(cov, top, N, sampler(noise), spec);
+  else if (spec.kind === 'heaps') yield* heaps(cov, top, N, spec, sampler(noise));
   else {
     const nz = sampler(noise), c = new Float32Array(N * N), hist = new Uint32Array(1024);
     // (rolls, swells and torn shores repeat after half the world, 33 km: a quarter of the sums)

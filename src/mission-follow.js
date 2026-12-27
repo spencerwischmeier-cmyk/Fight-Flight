@@ -20,7 +20,7 @@ const LOOK = 5;          // seconds it goes on looking round
 const DOUBT = 13, HEED = 3.5, UNSEEN = 600;          // seconds into the last leg at which it is said to turn back for a look; seconds from the word to the turn; points for letting it go over him unseen
 
 export const FOLLOWING = {
-  id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'storm', kind: 'chase', act: 2,
+  id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'front', kind: 'chase', act: 2,
   blurb: 'A courier is flying into the storm. Follow it, and do not let it know.',
   checkpoints: true,
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],

@@ -1646,7 +1646,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm', cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again) => {
     const p = skies[name];
     if (!p) return false;
@@ -1671,7 +1671,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     melt.end();                                           // (the blend of two reflections a slow change was using)
     freeMirrors(name);
     shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
-    lit = 0; if (name !== 'storm') world.setFlash?.(0, 0, 0, 0);
+    lit = 0; if (!storm.on) world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
     hours.sky(name); if (game.started && hours.spent.get(name) > 2) hours.to(hours.spent.get(name));      // (back from photo mode: the hour it was)

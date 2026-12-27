@@ -59,10 +59,10 @@ export function stepGround({ time, sky, rain, field, sun, flight, smooth, render
   G.uFine.value = smooth ? 0 : 1;
   if (sharp !== spare && !smooth) { sharp = spare; for (const k in PHOTOS) lookLess(renderer, G[k].value, sharp); }
   // it gets wet in half a minute and dries in three; after rain (the sky with the bow) the puddles are still there
-  const wet = sky === 'storm' ? 1 : sky === 'rainbow' ? 0.72 : 0;
+  const wet = sky === 'storm' || sky === 'front' ? 1 : sky === 'rainbow' ? 0.72 : 0;
   G.uWetGround.value = first ? wet : G.uWetGround.value + Math.max(-dt / 180, Math.min(dt / 30, wet - G.uWetGround.value));
-  G.uRainHere.value = sky === 'storm' ? Math.max(0.35, Math.min(1, rain || 0)) : 0;
-  GALE.value = ease(GALE.value, sky === 'storm' ? 1.3 : sky === 'rainbow' || sky === 'broken' ? 0.85 : sky === 'mist' || sky === 'dawn' ? 0.18 : 0.62, first ? 1 : Math.min(1, dt * 0.2));
+  G.uRainHere.value = sky === 'storm' || sky === 'front' ? Math.max(0.35, Math.min(1, rain || 0)) : 0;
+  GALE.value = ease(GALE.value, sky === 'storm' || sky === 'front' ? 1.3 : sky === 'rainbow' || sky === 'broken' ? 0.85 : sky === 'mist' || sky === 'dawn' ? 0.18 : 0.62, first ? 1 : Math.min(1, dt * 0.2));
   G.uHot.value = ease(G.uHot.value, sky === 'noon' ? 1 : 0, first ? 1 : Math.min(1, dt));
   const flat = Math.hypot(sun.x, sun.z) || 1;
   G.uSunHere.value.set((sun.x * field.ax + sun.z * field.az) / flat, (sun.z * field.ax - sun.x * field.az) / flat, Math.max(0.004, sun.y / flat));
