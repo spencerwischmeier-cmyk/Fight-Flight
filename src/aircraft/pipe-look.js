@@ -13,7 +13,7 @@ export const PIPE_METAL = /* glsl */`
   { float pu = vMapUv.x, pv = vMapUv.y, own = vPipe.z, lum = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)); vec3 c;
     if ((vPipe.x > 0.0) == gl_FrontFacing) {      // inside: baked ceramic on the plates, streaked brown, dark where two meet
       float streak = 0.70 + 0.30 * sin(pu * 61.0 + own * 6.0) * sin(pu * 23.0 + 1.3);
-      c = mix(diffuseColor.rgb * 0.8, vec3(0.64, 0.585, 0.50) * streak, 0.80 * smoothstep(0.66, 0.74, pv)) * (0.75 + 0.4 * own);
+      c = mix(diffuseColor.rgb * 0.8, vec3(0.52, 0.475, 0.41) * streak, 0.80 * smoothstep(0.66, 0.74, pv)) * (0.75 + 0.4 * own);
       metalnessFactor = 0.0; roughnessFactor = 0.85;
     } else {
       float t = pv / 0.447, collar = 1.0 - smoothstep(0.96, 1.01, t), pa = pu * 1.1429 + uMetal.z, cell = floor(pa), h = fract(sin(cell * 12.99 + uMetal.z * 7.0) * 437.58), h2 = fract(h * 17.31), bake = t + 0.55 * (h - 0.5);
