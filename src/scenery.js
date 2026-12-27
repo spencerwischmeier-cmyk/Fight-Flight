@@ -408,7 +408,12 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
 ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
-    if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
+    if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h * (1.0 + 1.6 * uBare) + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
+    // (skerries and stacks, round 26: over the black of the tide a belt of yellow lichen, and white tops where the gulls sit. Dark all over, Gull Rocks were holes cut in the sea)
+    if (uBare > 0.5 && h > 2.0) {
+      rock = mix(rock, vec3(0.200, 0.148, 0.048) * (0.6 + 0.8 * fine), 0.45 * uBare * smoothstep(2.5, 5.0, h) * smoothstep(13.0, 7.0, h) * smoothstep(0.50, 0.66, fine + 0.3 * (mid - 0.5)));
+      rock = mix(rock, vec3(0.400, 0.385, 0.340) * (0.75 + 0.5 * fine), 0.62 * uBare * smoothstep(6.0, 12.0, h) * smoothstep(0.50, 0.70, mid + 0.55 * (fine - 0.5) + 0.10 * smoothstep(0.80, 0.97, Ng.y)) * clamp(1.0 + 1.6 * face, 0.3, 1.0));
+    }
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
     float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
