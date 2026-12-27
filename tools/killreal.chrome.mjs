@@ -45,7 +45,8 @@ const SCENES = {
 // (round 22) a whole fight in one picture, with his own jet in it (tools/posterlab.mjs stages it), and each enemy by itself from close by, along its own way: [kind, back, up, aside, fov]
 const poster = (sky, name, secs) => [sky, `K.clean(); K.at(25622, 463, 38335 + 230 * ${secs}, 0, 230); const cam = { position: new V(25600, 470, 38400) }; K.eye(() => ({ x: 25610, y: 520, z: 37400 }), [1000, -50, -10], 50);
   const HOLD = left => { K.at(25622, 463, 38335 + 230 * left, 0, 230); f.bank = -0.32; f.pitch = 0.06; f._sync?.(); }, NEXT = () => TICK(1, 0); ${POSTER.replace('SECS', secs).replace('V = THREE.Vector3, ', '')} K.e = J[0].e; HOLD(0); lay(0); await K.pic('${name}');`];
-const near = (sky, list) => [sky, list.map(([kind, name, b, u, i, fov = 45, how = '']) => `{ K.clean(); K.at(...K.O); await K.go(0.1); const e = K.foe('${kind}', 420, 0, 0); if (e) { e.hp = 1e6; ${how} K.eye(() => e.pos, [${b}, ${u}, ${i}], ${fov}); K.see.along = () => e.fwd; await K.go(0.5); await K.pic('${name}'); } }`).join('\n')];
+// (640 m: under the clouds. At 1,500 half the pictures of round 24 were taken inside one, and shreds of it hung on the aircraft)
+const near = (sky, list) => [sky, list.map(([kind, name, b, u, i, fov = 45, how = '']) => `{ K.clean(); K.at(K.O[0], 640, K.O[2]); await K.go(0.1); const e = K.foe('${kind}', 420, 0, 0); if (e) { e.hp = 1e6; ${how} K.eye(() => e.pos, [${b}, ${u}, ${i}], ${fov}); K.see.along = () => e.fwd; await K.go(0.5); await K.pic('${name}'); } }`).join('\n')];
 Object.assign(SCENES, {
   poster: poster('dusk', 'poster-dusk', 9), posternoon: poster('noon', 'poster-noon', 9),
   close: near('noon', [['fighter', 'fighter-behind', 34, 9, 12], ['fighter', 'fighter-side', -4, 5, 30], ['fighter', 'fighter-ahead', -24, 5, 14], ['ace', 'ace-behind', 36, 12, -16], ['winged', 'winged-behind', 20, 7, 10], ['winged', 'winged-ahead', -17, 4, 11], ['drone', 'drone-behind', 17, 7, 9], ['drone', 'drone-ahead', -14, 1, 9], ['fighter', 'fighter-150m', 150, 12, 30, 40]]),
@@ -62,7 +63,7 @@ if (DRY) {
   const G = globalThis.__game, THREE = await import('three'), run = new (Object.getPrototypeOf(async () => {}).constructor)('G', 'THREE', 'TICK', 'SHOT', 'SAY', 'WHAT', KIT + 'globalThis.K = K; for (const [n, does] of WHAT) { try { await (new (Object.getPrototypeOf(async () => {}).constructor)("K", "G", "C", "f", "P", "V", "TICK", "SAY", does))(K, G, C, f, P, V, TICK, SAY); } catch (e) { console.error(n, e); } }');
   const tick = async (n, lit) => { for (let i = 0; i < n + (lit ? 1 : 0); i++) await frame(); };
   await new Function('G', 'C', BEGIN)(G, G.combat); await tick(20);
-  const shot = async name => { const M = G.camera, e = globalThis.K.e, q = e?.pos.clone().project(M); say(name.padEnd(18), e ? `${e.kind} ${e.alive ? 'alive' : 'down ' + e.end} ${e.pos.distanceTo(M.position).toFixed(0)} m from the eye, in the picture at ${q.x.toFixed(2)}, ${q.y.toFixed(2)}${q.z > 1 ? ' BEHIND' : ''}, ${e.pos.y.toFixed(0)} m up; the jet ${G.flight.pos.y.toFixed(0)}` : ''); };
+  const shot = async name => { const M = G.camera, e = globalThis.K.e, q = e?.pos.clone().project(M); say(name.padEnd(18), G.combat.world.cloudAt(M.position.x, M.position.y, M.position.z) > 0.05 ? 'IN A CLOUD' : '', e ? `${e.kind} ${e.alive ? 'alive' : 'down ' + e.end} ${e.pos.distanceTo(M.position).toFixed(0)} m from the eye, in the picture at ${q.x.toFixed(2)}, ${q.y.toFixed(2)}${q.z > 1 ? ' BEHIND' : ''}, ${e.pos.y.toFixed(0)} m up; the jet ${G.flight.pos.y.toFixed(0)}` : ''); };
   await run(G, THREE, tick, shot, say, names.map(n => [n, SCENES[n][1]])); say(bad ? `${bad} errors` : 'no errors'); process.exit(bad ? 1 : 0);
 }
 
