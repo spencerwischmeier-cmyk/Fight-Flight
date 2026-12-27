@@ -88,7 +88,7 @@ export class Governor {
   _cross(low) {
     this.isLow = low; this.side = 0; [this.fails, this.shut, this.there] = [this.there[0], this.there[1], [this.fails, this.shut]];      // (what failed down there says nothing of up here)
     if (low) { this.high = Math.max(0, this.held); this.trial = 0; return this.land > this.step && this._go(this.land); }
-    const was = this.land; this.land = Math.max(0, this.held); this.trial = 0; if (this.land !== was) this.set?.('gov-land-' + this.mode, String(this.land));
+    const was = this.land; this.land = this.held; this.trial = 0; if (this.land !== was) this.set?.('gov-land-' + this.mode, String(this.land));
     if (this.high == null || this.high >= this.step || !this._go(this.high)) return false;
     this.trial = TRIAL; return true;
   }
