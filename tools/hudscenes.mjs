@@ -34,6 +34,17 @@ export const SCENES = {
     s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Destroyed', 'good');
     s.radio('enemy', 'Quartet 16', 'He is on me, I cannot shake him. Somebody get him off my tail!');
   },
+  // somebody settled behind him, before any lock
+  onyou(s) {
+    const t = put(s, 'fighter', [500, 200, 2600], 150); put(s, 'fighter', [-260, 90, -800], 0); choose(s, t, 0.4); s.hud._six.t = 1; s.after = () => { s.combat.threat = null; };
+    s.goal('Clear the sky over the relay', '6 of 9');
+  },
+  // close behind one with the gun, its armour nearly gone, as the third in a row goes down beyond it; round after a snap turn
+  gunkill(s) {
+    const t = put(s, 'fighter', [40, 24, 520], 12), a = put(s, 'fighter', [-230, 60, 1500], 60), b = put(s, 'fighter', [330, 150, 2300], 200); put(s, 'fighter', [-900, 300, 3600], 90);
+    s.after = () => { choose(s, t, 0.5); const C = s.combat; C.chain = 1; C.chainAt = C.now; C._kill(a, 'missile'); C._kill(b, 'missile'); t.hp = 32; C.emit('gunhit', t.pos.clone(), t); s.flight.snap = 1; };
+    s.goal('Clear the sky over the relay', '6 of 9');
+  },
   // guns at the player from three sides: a gunship behind and left, a ship below and right, a bomber ahead; and a missile from dead astern
   guns(s) {
     const k = { gunSpread: 0.02, gunSpeed: 900, gunRange: 2000, gunHit: 2 }, from = [[-900, 200, -700], [800, -500, -300], [150, 90, 900]];

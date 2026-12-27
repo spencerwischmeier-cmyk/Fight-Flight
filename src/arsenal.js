@@ -58,7 +58,7 @@ export function install() {
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);
   fitLights();
 
-  installHurt(game, on);          // the player's own jet when it is hurt, and the feel of a hit
+  installHurt(game, on, emit);          // the player's own jet when it is hurt, and the feel of a hit
   game.buildPlume = buildPlume;
   // PLUME: the burners of enemy and friendly aircraft are the LOOK part's own plumes when it hands over its maker
   // (buildPlume in src/plume.js) as game.buildPlume; without it, soft puffs as before
@@ -223,6 +223,16 @@ export function install() {
     fx('flak', 'boomB', { pos, gain: SFX.flak ? 0.9 : 0.5, ref: 700 });
     if (pos.distanceToSquared(combat.player.pos) < 350 * 350) radio('mFlak', { pri: 4, every: 45, wait: 0.6, ttl: 4 });
   });
+  // the snap turn (flight.js; hurt-show.js sends the news): the air tearing off the wings and the airframe complaining. (A sound of its own, 'snapTurn', is asked for)
+  on('snap', () => { if (SFX.snapTurn) fx('snapTurn', null, { gain: 1 }); else { fx('brakeOut', null, { gain: 1.2, rate: 0.72 }); fx('creak', null, { gain: 1, delay: 0.18 }); } });
+  on('snap:past', e => { if (stranger(e)) radio('eStopped', { pri: 3, every: 45, wait: 0.5, ttl: 2.5 }); });
+  on('friend:roll', f => { radio('wRoll', { pri: 2, every: 60, wait: 0.3, ttl: 5 }); fx('flyby', null, { pos: f.pos, gain: 0.7, ref: 200 }); });
+  on('snap:seen', () => radio('wSnap', { pri: 1, every: 400, wait: 1.6, ttl: 4 }));
+  on('enemy:rattled', e => { if (stranger(e)) radio('eRattled', { pri: 2, every: 35, wait: 0.2, ttl: 1.8 }); });
+  on('enemy:last', () => { if (stranger()) radio('eLast', { pri: 3, every: 90, wait: 2.6, ttl: 5 }); });
+  on('chain', n => fx('killTick', null, { gain: 0.8, dry: true, delay: 0.17, rate: 1 + 0.11 * Math.min(n - 1, 5) }));          // (after the tick that marks each: a second, higher with every one)
+  // the way the camera looks, for the target button: look at a jet and press (circling round the jet it says nothing, and the nose stands for it)
+  on('camera', (camera, dt, rig) => { const s = combat.sight ??= combat.player.pos.clone(); if (rig?.mode === 'orbit' || !camera?.quaternion) s.copy(combat.player.fwd); else s.set(0, 0, -1).applyQuaternion(camera.quaternion); });
   on('foeGun', pos => fx('shipGun', 'gun', { pos, gain: SFX.shipGun ? 0.8 : 0.5, ref: 500 }));
   on('skim', () => fx('skim', null, { gain: 0.8 }));
   // (two effects asked for in round 4, silent until they are recorded: a jet coming apart, and the clunk and

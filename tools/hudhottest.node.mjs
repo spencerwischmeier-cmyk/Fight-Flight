@@ -43,6 +43,13 @@ check('a box is half the size far off', near > 8 && far < near * 0.65, `${near.t
   fight.target = null;
 }
 
+// ---- somebody on his tail (round 20)
+{
+  const b = jet(-200, 60, 900), t = jet(300, 100, -1800); b.fwd = V(0.2, 0, -0.98); b.k = { ...b.k, burner: true }; fight.enemies = [b, t]; const was = fight.target; fight.target = t; hud.goal = false;
+  let first = 0; for (let i = 0; i < 12; i++) { draw(3 + i * 0.1); if (!first && words().includes('ON YOU 0.5')) first = i * 0.1; } check('an enemy settled behind him is told, after half a second', first >= 0.4 && first < 0.9, `${first.toFixed(1)} s: ${words().join(' ')}`);
+  fight.target = b; draw(4.3); draw(4.4); draw(4.5); draw(4.6); draw(4.7); check('...not when he is the chosen target', !words().includes('ON YOU 0.5')); fight.target = was;
+}
+
 // ---- a kill where it happens
 {
   const v = jet(200, 100, -1500), out = jet(0, 0, 3000); fight.enemies = [v, out]; hud.goal = false; draw(6);
@@ -55,6 +62,10 @@ check('a box is half the size far off', near > 8 && far < near * 0.65, `${near.t
   const w = jet(-200, 50, -1500); fight.enemies = [w]; draw(9); toasts.length = 0; fight.onToast('Hit', 'good'); emit('enemyHit', w); draw(9.1);
   const cross = log.filter(c => c[0] === 'moveTo').length; emit('kill', 0, 'friend', w); emit('friend:kill', { name: 'Ember Two' }, w); fight.onToast('Ember Two: got one', 'good'); w.alive = false; draw(9.2);
   check("a friend's kill of one the player hurt first: its name and SHARED KILL, no points", cross > 4 && words().includes('EMBER TWO') && words().includes('SHARED KILL') && !words().some(x => /^\+/.test(x)) && toasts.length === 0, words().join(' '));
+  // (round 20) one after another, in the picture and out of it; and the gun striking home, with what is left of him
+  { const r = jet(0, 60, -1300); fight.enemies = [r]; draw(9.6); emit('chain', 2, r); emit('kill', 1, 'missile', r); r.alive = false; fight.onToast('Destroyed', 'good'); draw(9.7); check('the second in a row says so under its points', words().includes('2 IN A ROW') && words().includes('+100'), words().join(' '));
+    const s = jet(0, 0, 3000); fight.enemies = [s]; draw(11.4); toasts.length = 0; emit('chain', 3, s); emit('kill', 0, 'gun', s); s.alive = false; fight.onToast('Destroyed', 'good'); check('...and out of the picture the notice does', toasts.join() === 'Destroyed: 3 in a row', toasts.join());
+    const u = jet(0, 60, -700); fight.enemies = [u]; draw(11.5); const none = log.filter(c => c[0] === 'fillRect').length; u.maxHp = 100; u.hp = 40; emit('gunhit', u.pos, u); draw(11.55); const some = log.filter(c => c[0] === 'fillRect').length; draw(14.2); check('a jet the gun has hit shows what is left of it for two seconds', some >= none + 2 && log.filter(c => c[0] === 'fillRect').length === none, `${none}, ${some}`); toasts.length = 0; }
   game.missions = { run: { killPoints: 0, over: false } }; const y = jet(0, 80, -1200); fight.enemies = [y]; draw(12); game.missions.run.killPoints = 500; emit('kill', 0, 'missile', y); y.alive = false; draw(12.1);
   check('on a mission it is worth what the mission counts', words().includes('+500'), words().join(' ')); game.missions = undefined;
 }

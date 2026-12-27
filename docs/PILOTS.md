@@ -45,6 +45,13 @@ to the low wing (a named ace loses half as much). At stage 2 a fighter or an ace
 - `BRIEF=1 FAIR=mood WHO=slow node tools/missionranks.node.mjs normal 9 all`: ten minutes of free flight as a player meets it, wave by wave (without `BRIEF`, ten seconds a line): where he is dull (nothing within 3.5 km and nothing in the air) and where it is too full. Round 14, a poor pilot on Normal:
   dull 9 s at the start and 9 to 15 s between waves, never longer than 17; the first wave aims at him about a seventh of the time; the last jet of a wave is alone with him for 5 to 48 s; too full for 19 s of ten minutes at most (it was 79).
 
+## Nerves, the last of them, the wingman's roll (round 20, all in `src/combat.js`)
+- `_rattled`: tracer within 55 m of a fighter (or into him), so many rounds in one burst (`RATTLE`: 12 Easy, 8 Normal, 5 Hard: about half a second of it; a dozen that strike bring him down), makes him break across the player's nose (or for a cloud, if one is near and his level knows of it), whatever he was about; not again for 15 / 10 / 6 s. Not aces with a name, bombers,
+  the badly hurt, those on a route or told to hold their course. News `enemy:rattled` (e).
+- An ace's `cut` stands the jet on its tail (`e.rear`, up to 83 degrees off the way he is going, seen only: `_fly`), brakes harder while it does and drops back past whoever was behind him.
+- The last of a free-flight wave, whole and over 1,300 m off, comes round and straight at the player six times in ten (`e.force = 'headon'`; not on Easy). News `enemy:last` (e).
+- The sky clear and the wingman in his place beside a player who flies steadily: one roll right round (`ROLL`, `cheerUntil`, `f.rollT` in `_form`). News `friend:roll` (f).
+
 ## Two who work together (`src/pairs.js`)
 `const [a, b] = combat.spawnPair({ first: {...}, second: {...}, bearing, distance, height, hold })`: each takes what `spawnAce` takes, armour 280 unless said, and `alone: 'fury' | 'cold'`. Or `spawnAce({ ..., pair: true | {...} })`,
 which returns the first (`e.mate` is the other). `e.role`: the `'draw'` flies ahead of the player, the `'hunt'` goes out abeam and comes in from there; when it has fired, or the player turns on it, they change over.

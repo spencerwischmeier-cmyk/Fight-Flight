@@ -11,7 +11,7 @@
 //   cloud     chased, with a cloud in reach (cover.js): into it, round, and out somewhere else   answer: do not follow; watch the edges
 //   (an ace's favourite, one for each ace, the same every time)
 //   over      up and over the top, to come down on whoever was behind it
-//   cut       chops its engine and drops back past the player
+//   cut       chops its engine, rears up on its tail (e.rear: _fly in combat.js) and drops back past the player
 //   roll      a wide barrel roll round its own path
 //   (a named ace's last, once, when he is nearly beaten: src/duels.js)
 //   curtain   every flare at once, then up and over                             answer: turn away from under him, lock him again as he comes down
@@ -99,7 +99,7 @@ export function fly(e, P, high, mate, goal, dt) {
       break;
     case 'cut':
       goal.copy(e.pos).addScaledVector(e.fwd, 1000).addScaledVector(e.right, side * 220); goal.y = e.pos.y + 160;
-      out.want = 150; out.brake = e.speed > 150 ? 48 : 0; break;
+      out.want = 150; out.brake = e.speed > 150 ? (t > 0.2 && t < 1.2 ? 84 : 40) : 0; break;
     case 'roll': {
       const a = t / LASTS.roll * Math.PI * 2;
       goal.copy(e.pos).addScaledVector(e.fwd, 900).addScaledVector(_s.set(rx, 0, rz), Math.cos(a) * 620 * side).addScaledVector(UP, Math.sin(a) * 620);

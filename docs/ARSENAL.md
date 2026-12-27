@@ -277,6 +277,12 @@ turn in the table matters little now: it decides how surely a missile finds a je
 | Normal | x1 | x1 | 2 | 34 | x1 |
 | Hard | x1.3 | x0.7 | 3 | 51 | x1.2 |
 
+## The target button (round 20)
+
+`nextTarget()`: the one nearest the middle of what the player is looking at (`combat.sight`, the camera's way, set by `arsenal.js`; the nose when circling) that he has not just had. Presses less than 3 s apart (`STEP`) go on
+through all the others, each once, and then round again; after a pause it begins afresh. A jet beyond missile range counts for less (`_score`), here and when the fight chooses by itself after a kill.
+With several in front of the gun it leads the chosen target, then the one nearest the nose.
+
 ## For the other parts
 
 - `game.arsenal`: `weapons` (list; also `weapons.quartet` and so on), `current` (the special carried), `selected`
@@ -315,7 +321,7 @@ turn in the table matters little now: it decides how surely a missile finds a je
   A site's tracer and missiles leave from the ends of its barrels or boxes (`combat._muzzle`). On a slope the
   moving part turns on the tipped slab (about the slab's own upright), its aim worked back into the slab's frame
   so the barrels still point at the jet and never down into the slab (`Outposts.add` in sites.js).
-- "Wave cleared" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
+- "Wave 3 cleared in 48 s, untouched" and the `'clear'` news are only sent while `combat.enabled` is true (free flight).
 - `combat.player.score` adds up what the jets shot down were worth (see the table above); `combat.reset()` zeroes it.
 - Rounds: `combat.rounds[id]` for each special weapon; `combat.reset()` refills them and goes back to the missile.
 

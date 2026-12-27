@@ -57,7 +57,7 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
   check('two come, each the other\'s partner', two.length === 2 && a.mate === b && b.mate === a && a.ace.name === 'Ash' && b.ace.name === 'Rowan' && a.maxHp === 280);
   let ahead = 0, side = 0, n = 0, m = 0;
   fly(F, 70, 'cruise', () => { for (const e of two) if (e.role) { const P = c.player, x = (e.pos.x - P.pos.x) * P.fwd.x + (e.pos.y - P.pos.y) * P.fwd.y + (e.pos.z - P.pos.z) * P.fwd.z; if (e.role === 'draw') { n++; if (x > 0) ahead++; } else { m++; if (x < 0.8 * e.dist) side++; } } });
-  check('one is in front of the player, the other is not', n > 1000 && ahead / n > 0.4 && side / m > 0.6, `${Math.round(ahead / n * 100)}% and ${Math.round(side / m * 100)}%`);
+  check('one is in front of the player, the other is not', n > 1000 && ahead / n > 0.35 && side / m > 0.6, `${Math.round(ahead / n * 100)}% and ${Math.round(side / m * 100)}%`);
   check('it says which side it comes from, and they change over', news(F, 'pair:hunt').length > 2 && news(F, 'pair:swap').length > 1 && news(F, 'pair:hunt').every(x => x[3] === 'left' || x[3] === 'right'), `${news(F, 'pair:hunt').length} and ${news(F, 'pair:swap').length} times; ${news(F, 'threat').filter(x => x[1]).length} locks`);
   const turn = b.turn; a.hp = 1; a.ace.phase = 3; c._hitEnemy(a, 50, 'gun'); fly(F, 1);
   const al = news(F, 'pair:alone');

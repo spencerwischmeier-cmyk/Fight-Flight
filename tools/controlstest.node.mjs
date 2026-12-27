@@ -160,7 +160,10 @@ S.fire('pointerup', { pointerId: 3, clientX: 320, clientY: 198 }); rig.mode = 'c
 // the three fight buttons
 fresh(); twoJets();
 t0 = combat.target; a0 = combat.player.ammo; f0 = combat.player.flares;
-ui.target.fire('pointerdown'); run(0.1); const t1 = combat.target;
+ui.target.fire('pointerdown'); run(0.1); const same = combat.target === t0; ui.target.fire('pointerup'); const t1 = combat.target;
+check('touch: Target picks as the finger comes off it', same);
+ui.target.fire('pointerdown'); run(0.9); { const looks = state.targetHold && Math.abs(rig.lookYaw) + Math.abs(rig.lookPitch) > 0.02 && combat.target === t1; ui.target.fire('pointerup'); run(0.05); check('touch: held, it looks at the target and does not change it', looks && !state.targetHold && combat.target === t1, `look ${rig.lookYaw.toFixed(2)}`); }
+if (combat.target !== t1) combat.target = t1;
 ui.flare.fire('pointerdown'); run(0.1); ui.missile.fire('pointerdown'); run(0.1);
 check('touch: Target moves to another jet, Flare drops one, Missile fires one', !!t0 && t1 !== t0 && combat.player.flares === f0 - 1 && combat.player.ammo === a0 - 1, `target ${combat.enemies.indexOf(t0)} -> ${combat.enemies.indexOf(t1)}, flares ${f0} -> ${combat.player.flares}, missiles ${a0} -> ${combat.player.ammo}`);
 

@@ -322,6 +322,12 @@ export const LINES = {
   // round 7: it breaks away from a missile or from flak. Shown as words until recorded.
   wBreak: ['wing', 'Missile on me. Breaking.'],
   wFlak: ['wing', 'Flak. Breaking off.'],
+  // round 20: tracer past an enemy's canopy; one who sat behind the player when he snapped round; the last of a wave, coming straight at him
+  eRattled: ['enemy', 'Tracer! He is right behind me!'],
+  eStopped: ['enemy', 'He just stopped! Where did he go?'],
+  eLast: ['enemy', 'Just you and me, then.'],
+  wRoll: ['wing', 'That is all of them. Nice shooting, Ember One.'],
+  wSnap: ['wing', 'How did you do that? Do that again.'],
 };
 
 // A convoy for free flight: what it is made of, in the order they sail (the escort leads).

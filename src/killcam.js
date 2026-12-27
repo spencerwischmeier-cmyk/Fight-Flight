@@ -3,10 +3,15 @@
 // The jet flies itself level meanwhile. Never twice in a minute; never with a missile coming in, an enemy aiming from
 // behind or close by, or the ground near; and it is over at once if any of that changes.
 //
+// And whenever he asks for it (round 20): keep the missile control down after firing and the view rides behind the missile until it strikes, he
+// lets go or pushes the stick. The jet flies itself level and on; it will not begin, and ends, with a missile coming in, a lock on him or the
+// ground near. That is not the setting's business: nothing is shown that was not asked for.
+//
 // KillCam is the judging and the camera (plain Node: tools/killcamtest.node.mjs); makeKillCam() joins it to the game.
 import * as THREE from 'three';
 import { on } from './game.js';
 
+export const RIDE = { hold: 0.65, low: 260, push: 0.45, after: 0.8 };      // s of holding before it begins (longer than a firm press); m over the ground at the least; how far the stick ends it; s it stays with the smoke
 export const KC = { every: 60, lead: 1.2, least: 0.7, after: 0.45, near: 1800, behind: 3500, low: 500 };
 const WORTH = { ace: true, heavy: true, jammer: true, gunship: true };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -14,7 +19,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export class KillCam {
   constructor({ flight, combat, onCut = null, onEnd = null }) {
     this.flight = flight; this.combat = combat; this.onCut = onCut; this.onEnd = onEnd;
-    this.wanted = false; this.on = false; this.last = -1e9; this.t = 0; this.m = null; this.e = null; this.hit = 0;
+    this.wanted = false; this.on = false; this.riding = false; this.spent = false; this.age = 0; this.last = -1e9; this.t = 0; this.m = null; this.e = null; this.hit = 0;
     this.hands = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: true, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };      // what the jet is told meanwhile: wings level, straight on
     this.eye = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, -1); this.at = new THREE.Vector3();
   }
@@ -40,8 +45,49 @@ export class KillCam {
     if (e.site || e.fort || e.friend || e.hp > this.m.dmg) return false;
     return !!WORTH[e.kind] || e.ship || (C.alive === 1 && !C.fortress?.busy);
   }
+  // may he look away for as long as he asks to? (He chose to: only what would kill him says no)
+  clear() {
+    const C = this.combat, f = this.flight, P = C.player, F = f.forward;
+    if (P.dead || C.threat || C.inbound > 0 || f.stalled || f.rocky || f.agl < RIDE.low || f.agl + F.y * f.speed * 3 < RIDE.low) return false;
+    if (C.ground) for (let s = 1; s <= 3; s++) if (C.ground(f.pos.x + F.x * f.speed * s, f.pos.z + F.z * f.speed * s) > f.pos.y + F.y * f.speed * s - 120) return false;
+    return true;
+  }
+  // `held`: seconds the missile control has been down; `stick`: how far the stick is pushed. true: it is riding
+  ride(dt, held, stick) {
+    const C = this.combat;
+    if (!(held > 0)) { this.spent = false; if (this.riding) this.end('let go'); return false; }
+    if (this.riding) {
+      if (stick > RIDE.push || !this.clear()) { this.spent = true; this.end(stick > RIDE.push ? 'stick' : 'danger'); return false; }
+      this.t += dt; if (this.flight.shift.lengthSq() > 0) this.eye.add(this.flight.shift);
+      if (this.hit) { this.hit += dt; if (this.hit > RIDE.after) { this.spent = true; this.end('hit'); return false; } }
+      else if (!this.m.alive || !this.m.mine || this.m.age < this.age || !this.m.target) this.hit = dt;          // (gone: into him, or lost and going by him, or its place taken by another)
+      this.age = this.hit ? 0 : this.m.age; this._behind(dt); return true;
+    }
+    if (this.on || this.spent || held < RIDE.hold || stick > RIDE.push || !this.clear()) return false;
+    let m = null; for (const x of C.missiles) if (x.alive && x.mine && !x.by && !x.bomb && !x.quiet && x.lit && x.target && !x.target.isPlayer && x.age < held + 0.25 && (!m || x.age < m.age)) m = x;          // (the one this press sent)
+    if (!m) return false;
+    this.m = m; this.e = m.target; this.on = this.riding = true; this.t = this.hit = 0; this.age = m.age; this.at.copy(m.target.pos);
+    this.dir.copy(m.dir); this._seat(m, 0); this.onCut?.();
+    return true;
+  }
+  // (off its right shoulder: from straight behind there is nothing to see but the fire)
+  _seat(m, near) {
+    const d = this.dir, h = Math.hypot(d.x, d.z) || 1;
+    this.eye.copy(m.pos).addScaledVector(d, -9.5 - near * near / 560); this.eye.x -= d.z / h * 2.9; this.eye.z += d.x / h * 2.9; this.eye.y += 1.5 + near * 0.03;
+  }
+  // behind the missile and a little above it, a moment late into its turns. For the last quarter of a kilometre it hangs back and lets the missile
+  // run on ahead: so the blast is seen from a hundred metres and not from inside it. When it is gone the view stays and watches what it did
+  _behind(dt) {
+    if (!this.hit) {
+      const m = this.m; this.dir.lerp(m.dir, 1 - Math.exp(-dt * 7)).normalize();
+      const near = m.target?.pos ? Math.max(0, 280 - m.target.pos.distanceTo(m.pos)) : 0;
+      this._seat(m, near);
+      if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
+    } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
+  }
   tick(dt) {
     const C = this.combat;
+    if (this.riding) return;
     if (this.on) return this._run(dt);
     if (!this.wanted || C.now - this.last < KC.every) return;
     for (let i = 0; i < C.missiles.length; i++) {
@@ -73,7 +119,7 @@ export class KillCam {
     else this.eye.addScaledVector(this.dir, 40 * dt);          // (it is gone: the picture drifts on into the smoke)
     this.at.copy(this.e.pos);
   }
-  end(why) { if (!this.on) return; this.on = false; this.m = this.e = null; this.onEnd?.(why); }
+  end(why) { if (!this.on) return; if (this.riding) this.spent = true; this.on = this.riding = false; this.m = this.e = null; this.onEnd?.(why); }
   look(camera, aspect) {
     _a.copy(this.eye).addScaledVector(this.dir, 100);
     _b.subVectors(this.at, this.eye);
@@ -88,7 +134,7 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
   let view = null;
   const K = new KillCam({
     flight, combat,
-    onCut: () => { view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); },
+    onCut: () => { if (K.riding && told < 9) { told = 9; game.store.set('ride-told', '9'); } view = rig.mode; rig.mode = 'chase'; world.reset = true; document.body.classList.add('killcam'); },
     onEnd: () => {
       if (view && rig.mode === 'chase') rig.mode = view;          // (unless the player has just chosen another view)
       view = null; rig.started = false; world.reset = true; document.body.classList.remove('killcam');
@@ -99,9 +145,20 @@ export function makeKillCam({ game, flight, combat, rig, world }) {
   const set = v => { K.wanted = v; game.store.set('killcam', v ? '1' : '0'); if (b) { b.textContent = v ? 'On' : 'Off'; b.setAttribute('aria-pressed', String(v)); } };
   b?.addEventListener('click', () => { set(!K.wanted); game.sound?.click?.(); });
   set(game.store.get('killcam', '0') === '1');
-  on('tick', dt => { if (game.mode !== 'proving') K.tick(dt); });
+  on('tick', dt => {
+    const s = game.controls?.state;
+    if (s && !game.photo?.on && game.mode !== 'school' && K.ride(dt, s.missileHold ?? 0, Math.hypot(s.x, s.y))) return;
+    if (game.mode !== 'proving') K.tick(dt);
+  });
+  // (told twice, on the fourth missile of a flight, to someone who has never done it)
+  let told = +(game.store.get('ride-told', '0') ?? 0) || 0, sent = 0;
+  on('launch', m => {
+    if (!m?.mine || m.by || m.quiet || told > 1 || game.mode === 'school' || ++sent !== 4 || !K.clear()) return;
+    told++; game.store.set('ride-told', String(told)); game.toast?.(`Keep ${game.controls?.pad ? 'Circle' : typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'Missile' : 'F'} down to ride along`, 'info');
+  });
+  on('landing:begin', () => K.end('landing'));
   on('hit', () => K.end('danger'));
-  on('begin', () => { K.end('begin'); K.last = -1e9; });
+  on('begin', () => { K.end('begin'); K.last = -1e9; sent = 0; });
   on('end', () => K.end('end'));
   on('camera', camera => { if (K.on) K.look(camera, world.width / world.height); });
   return K;
