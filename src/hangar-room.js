@@ -295,6 +295,8 @@ export class HangarRoom {
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
       await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await crewAhead(rest); await rest(); this._build(); this.has.things = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
+      for (let i = 0, r = this.jet.renderer; i < 80 && !this.up && !game.started && r?.info.programs?.some(p => p.isReady && !p.isReady()); i++) await rest();      // (SMOOTH, round 22: and once they are built each is drawn once, or an iPhone builds its half of all of them in the hall's first frame)
+      for (const m of this.group.children) { await rest(); if (this.up || game.started) break; game.bits?.alone(m); }
       this._ahead(rest); on('begin', () => this._letGo()); on('end', () => setTimeout(() => this._ahead(rest), 4000));      // (nothing of it while he flies; back again some seconds after)
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });

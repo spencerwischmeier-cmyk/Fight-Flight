@@ -11,7 +11,7 @@ import { LEVELS } from '../src/weapon-data.js';
 import * as DATA from '../src/weapon-data.js';
 import { AIRFRAMES } from '../src/airframes.js';
 
-const DEG = Math.PI / 180, dt = 1 / 60;
+const DEG = Math.PI / 180, HZ = +(process.env.HZ || 60), dt = 1 / HZ;      // (HZ=30: as an iPhone flies when it is hot or saving its battery)
 const SHOTS = +(process.argv.find(a => /^\d+$/.test(a)) ?? 24), REPORT = process.argv.includes('report');
 const FAIR = DATA.FAIR ?? { easy: { lock: 1.5, flight: 4.5, gap: 2.5, rest: 4 }, normal: { lock: 1.5, flight: 3.5, gap: 2.5, rest: 4 }, hard: { lock: 1.5, flight: 2.8, gap: 2.5, rest: 4 } };
 let fails = 0;
@@ -71,7 +71,7 @@ function shot(S, pilot, o) {
     if (name === 'hit' && (b === 'hit' || b === undefined)) hurt = true;
   };
   inp.x = inp.y = 0; inp.boost = o.boost;
-  for (let i = 0; i < 26 * 60; i++) {
+  for (let i = 0; i < 26 * HZ; i++) {
     if (m && !r.over) {
       const d = m.pos.distanceTo(f.pos), t = now - launchAt;
       const eta = d / Math.max(60, m.speed - f.forward.dot(v.copy(f.pos).sub(m.pos).normalize()) * f.speed);
@@ -159,7 +159,7 @@ for (const level of Object.keys(LEVELS)) {
       if (name === 'hit' && b === 'hit') { hits++; hitAt = now; }
     };
     const near = new Map();
-    for (let i = 0; i < 90 * 60; i++) {
+    for (let i = 0; i < 90 * HZ; i++) {
       for (const e of c.enemies) if (e.alive && e.eager !== undefined && e.cooldown > 1) e.cooldown = 1;          // everyone wants to fire all the time
       // a pilot who weaves gently: never hard enough to matter
       inp.x = Math.sin(now * 0.7) * 0.25; inp.y = clampY(f); inp.boost = 0;
