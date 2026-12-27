@@ -155,6 +155,8 @@ export const SFX = {
   tableHit: { gain: 0.45, files: ["tablehit-1"] },
   tableHum: { gain: 0.4, files: ["tablehum-1"], loop: true },
   hallNight: { gain: 0.45, files: ["hallnight-1"], loop: true },
+  uiCount: { gain: 0.35, files: ["uicount-1"] },
+  uiWon: { gain: 0.55, files: ["uiwon-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
