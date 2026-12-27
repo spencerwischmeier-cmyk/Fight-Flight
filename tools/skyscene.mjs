@@ -15,7 +15,7 @@ if (import.meta.main ?? process.argv[1] === import.meta.filename) {
 }
 // called by sceneryview for each view: the clouds' picture and its distances, and storm.js as the game would have it there
 let storm = null;
-const THREE = await import('three'), { game } = await import('../src/game.js'), { Storm } = await import('../src/storm.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { Front } = await import('../src/sky-front.js'), { makeSkyClouds } = await import('../src/sky-clouds.js');
+const THREE = await import('three'), { game } = await import('../src/game.js'), { Storm } = await import('../src/storm.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { Front } = await import('../src/sky-front.js'), { order } = await import('../src/sky-change.js'), { makeSkyClouds } = await import('../src/sky-clouds.js');
 export default ({ scene, world, atmo, cam, v, time }) => {
   const b = fs.readFileSync(v.clouds), w = b.readInt32LE(0), h = b.readInt32LE(4), n = w * h * 4, f = new Float32Array(b.buffer.slice(b.byteOffset + 8, b.byteOffset + 8 + n * 8));
   const tex = a => { const t = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.LinearFilter; return t; };
@@ -30,6 +30,10 @@ export default ({ scene, world, atmo, cam, v, time }) => {
   // (`turn`, as skysoft has it: { to, k, way }. Clouds and rain as they stand then; the light on land and sea is still the old sky's)
   if (v.turn) {
     const w = (v.turn.way ?? v.heading) * Math.PI / 180, q = SKIES[v.turn.to], front = new Front(); front.begin(v.at[0], v.at[2], 0.5 - Math.sin(w), 0.225 + Math.cos(w), v.turn.long ?? 40); front.at(v.turn.k);
+    // (the sky's own colours and the daylight on the rain, as far as they have gone over by then: src/sky-change.js)
+    const a = p, l = order(a, q, v.turn.k).light, from = atmo.ambSky.slice(), old = atmo.half; atmo.use(v.turn.to, q); const amb = atmo.ambSky.slice(), to = atmo.half; atmo.use(v.sky, a);
+    const F = THREE.DataUtils, mixed = new Uint16Array(old.length); for (let i = 0; i < old.length; i++) mixed[i] = F.toHalfFloat(F.fromHalfFloat(old[i]) * (1 - l) + F.fromHalfFloat(to[i]) * l);
+    atmo.texture.image.data = mixed; atmo.texture.needsUpdate = true; for (let i = 0; i < 3; i++) light[i] = 1.5 * (from[i] + (amb[i] - from[i]) * l);
     storm.set(v.turn.to === 'storm', makeSkyClouds(q.cloud, { cov: world.weather.cov, top: world.weather.top, N: world.weather.N, data: world.weather.texture.image.data }, { data: world.noise.image.data, N: world.noise.image.width }), 1400 + q.cloud.lift, light, {}); storm.front = front; storm.side = 1; storm.share = 1;
   }
   // (`fly`: metres a second straight ahead for the second and a half before this picture, so that the wisps that stream past the eye are there: src/cloud-wake.js)
