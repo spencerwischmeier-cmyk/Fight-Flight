@@ -167,7 +167,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
   for (const b of [$('db-again'), $('db-from'), $('db-easier')]) b?.addEventListener('click', e => {
     if (pass || !last || !card || still()) return; e.stopImmediatePropagation(); const m = game.missions?.about?.(last.daily ? 'daily' : last.id);
-    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
+    me.launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
   }, true);
 
   // (a finger or a button that will not wait: everything is there at once)

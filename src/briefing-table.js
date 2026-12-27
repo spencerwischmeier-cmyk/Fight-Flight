@@ -340,7 +340,7 @@ export function installTable({ renderer, world, post }) {
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
   let fall = null, last = null, tall = 1;
   function plunge(m, secs) {
-    if (!m || !plan || !ground.ready || telling || laid !== m.id + (m.daily?.key ?? '')) return false; shut = 0; if (pick) release();
+    if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; if (pick) release();
     if (!on_) { clear(); id = m.id; u.uGrow.value = 1; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
     const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
     fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free } }; hand.yaw = hand.pitch = hand.zoom = 0; return true;
@@ -419,6 +419,6 @@ export function installTable({ renderer, world, post }) {
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  const api = { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, get mission() { return last; } };
+  const api = { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }

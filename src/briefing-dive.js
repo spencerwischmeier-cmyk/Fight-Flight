@@ -29,8 +29,8 @@ export function installDive(table) {
     const b = e.target?.closest?.('#br-launch'), m = b && !pass && !busy ? game.missions?.briefed : null; if (!m || !table.on) return;
     if (dive(m, { name: m.name, say: m.place ?? '' }, () => { pass = true; try { b.click(); } finally { pass = false; } })) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
-  // ...and from choosing the aircraft, after it: the card asks here first
+  // ...and from choosing the aircraft after it, or from the debrief ("Fly again": into the ground he has just flown over): the card asks here first
   const pages = game.menus?.pages, plain = pages?.launch;
-  if (plain) pages.launch = (o = {}, go) => { const m = game.menus?.picking ? table.mission : null; if (busy || !(m && m.name === o.name && dive(m, o, go))) plain(o, go); };
+  if (plain) pages.launch = (o = {}, go) => { const m = game.menus?.picking || table.telling ? table.mission : null; if (busy || !(m && m.name === o.name && dive(m, o, go))) plain(o, go); };
   return { dive, get busy() { return busy; } };
 }
