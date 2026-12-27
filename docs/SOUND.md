@@ -55,6 +55,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 ## Round 21
 
 - **Into a cloud** (`_mist`): `cloudIn`, one soft rush of air, louder the faster. Asked of the cloud itself ten times a second; not for shreds one after another (a second and a half of clear air first, six seconds since the last), not at a crawl.
+- **A calm piece goes on from where he left it** (`_goOn`): the main menu's after a briefing or the hangar, a second before the place, for a quarter of an hour; one that was nearly over begins anew.
 - **The 115 radio lines of the last two rounds** against their speakers' others: twelve were 3 to 6 dB under, one 4 over; brought to within 2.5 of the middle (`EVEN`). Middles on a phone: Sundial -14, the wing -15, the drover -16, evensong -13, courier -15, commodore -18.
 
 ## What it weighs (round 12)
