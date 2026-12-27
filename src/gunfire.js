@@ -6,7 +6,7 @@
 //   last   how much wider all of them go once he is on his last fifth: to be finished by a stray round is a poor way to lose a jet
 // One account for all of them, ships, sites, bombers, gunships and helicopters, and (round 14) for their flak: ten guns are worse than one, but not ten times worse.
 //                                              answer: turn away; or stay, and pay for it slowly
-export const GUNFIRE = { easy: { walk: 2.2, most: 8, cool: 2.5, last: 4 }, normal: { walk: 1.6, most: 14, cool: 3.5, last: 1.5 }, hard: { walk: 0.9, most: 26, cool: 5, last: 0 } };
+export const GUNFIRE = { easy: { walk: 2.2, most: 8, cool: 2.5, last: 4 }, normal: { walk: 1.6, most: 14, cool: 3.5, last: 1.5 }, hard: { walk: 1.2, most: 20, cool: 3.8, last: 1 } };          // (Hard was 26, 5 and 0 until round 22: sixty off him in six seconds, and a third of all jets lost to one skimmer's or gunship's guns)
 export const QUIET = 10;          // seconds without a round that make the next one the first again (longer than a helicopter waits between two volleys)
 
 export const newGunfire = () => ({ from: 0, last: -99, was: 0, heat: 0, air: 0, told: -99, seen: -99, burst: -99, burstFrom: 0, up: 0, toldFlak: -99 });

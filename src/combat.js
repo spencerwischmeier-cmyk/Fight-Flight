@@ -579,7 +579,7 @@ export class Combat {
     // fortress: every tenth wave is the Nightwharf by itself
     if (this.fortress.due(this.wave) || this.cruiser.due(this.wave) || this.submarine.due(this.wave)) {          // (foes: the cruiser every thirteenth, the submarine the seventh and every fourteenth after. end foes)
       P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm(); if (!P.dead) P.damage = Math.max(0, P.damage - 34);
-      (this.cruiser.due(this.wave) ? this.cruiser : this.submarine.due(this.wave) ? this.submarine : this.fortress).arrive();
+      (this.cruiser.due(this.wave) ? this.cruiser : this.submarine.due(this.wave) ? this.submarine : this.fortress).arrive(); if (this.fortress.busy) this.calls?.met(this.fortress);
       return;
     }
     // end fortress
