@@ -139,7 +139,7 @@ export class Fortress {
   clear() {
     if (this.busy) mood(null);          // (gone: its music with it)
     this.dist = Infinity;
-    this.phase = 'none'; this.waves = false; this.burning.length = 0;
+    this.phase = 'none'; this.waves = false; this.burning.length = 0; this.dark = 0; this.aloft = null;          // (nor is the next one struck by the last one's lightning)
     for (const e of this.slots) { e.alive = false; e.hp = 0; e.sink = 0; e.on = false; e.spLock = 0; if (this.C.target === e) { this.C.target = null; this.C.lock = 0; this.C.locked = false; } }
   }
   shift(v) { if (!this.busy) return; this.pos.add(v); for (const p of this.route) p.add(v); this._place(); for (const e of this.slots) if (e.alive) this._ride(e); }

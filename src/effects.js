@@ -270,7 +270,7 @@ export class Ribbons {
           // (close by, up one's own missile's trail, 128 points across are a blur: there it has the face of the great columns too, as long as it is wide)
           float fine = 1.0 - smoothstep(0.008, 0.022, px);
           if (fine > 0.0) boilOn(t, vMisc.z, v, dx, dy, much, fine);
-          t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46, 0.8 * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges)
+          t = mix(t, vec4(0.50196, 0.50196 + u * 0.26, 0.46 + 0.13 * late * w1, (0.8 - late * (0.15 + 0.17 * w2)) * smoothstep(1.0, 0.45, abs(u))), smoothstep(0.35, 1.1, px));          // (a thread two points wide has no bulges, but it is thick here and thin there all the same, and not one colour from end to end: a flare's was a ruled pink line)
           float gone = smoothstep(0.25, 1.0, vAge.x) * 0.5 + max(apart, 0.0) * (0.35 + vAge.x), a = vMisc.y * (1.5 - 0.5 * vMisc.y) * smoothstep(gone, gone + 0.55, t.a);
           if (a < 0.003) discard;
           // (round 23: more of it from the side the sun stands on and less from nowhere: at dusk a trail is orange along one edge and the grey of the sky along the other. It was one salmon from edge to edge)
