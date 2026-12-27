@@ -202,7 +202,7 @@ void main() {
   gl_FragColor = vec4(vCol, a);
 }`;
 
-const BOLT = 46;                 // pieces of a bolt: the stroke itself and two branches
+const BOLT = 104, STEM = 40;     // pieces of a bolt in all, and of the stroke itself; the rest are its branches (round 26: seven of them and their own, thin as hairs; it was two arms on a stick)
 const BOLT_VERT = /* glsl */`
 attribute vec3 aA, aB;           // the two ends of this piece, from the strike's own spot
 attribute float aW;
@@ -211,13 +211,13 @@ uniform vec2 uRes;
 varying float vX, vW, vBare;
 void main() {
   vec4 pa = projectionMatrix * viewMatrix * vec4(uAt + aA, 1.0), pb = projectionMatrix * viewMatrix * vec4(uAt + aB, 1.0);
-  vX = position.x; vBare = step(5.0, aW); vW = aW - 10.0 * vBare;          // (ten more: one that strikes something in the open, in front of every cloud)
+  vX = position.x; vBare = step(5.0, aW); float wide = aW - 10.0 * vBare; vW = wide;          // (ten more: one that strikes something in the open, in front of every cloud)
   if (pa.w < 1.0 || pb.w < 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float aspect = uRes.x / uRes.y;
   vec2 along = (pb.xy / pb.w - pa.xy / pa.w) * vec2(aspect, 1.0);
   vec2 side = vec2(-along.y, along.x) / max(length(along), 1e-5);
   vec4 p = mix(pa, pb, position.y * 0.5 + 0.5);
-  float w = max(5.0 * vW * projectionMatrix[1][1] / p.w, 2.6 * vW / uRes.y);
+  float w = 4.0 * wide * projectionMatrix[1][1] / p.w, least = 2.3 / uRes.y; vW *= sqrt(wide) * min(1.0, 0.35 + 0.65 * w / least); w = max(w, least);          // (thinner than a point it is dimmer, not narrower: or it is a row of dots)
   p.xy += side * vec2(1.0 / aspect, 1.0) * position.x * w * p.w;
   gl_Position = p;
 }`;
@@ -496,25 +496,27 @@ export class Storm {
     // (it wanders: each piece goes on a little from where the last had strayed to, and is drawn home toward the end)
     const run = (px, py, pz, tx, ty, tz, pieces, wide, thin, forks) => { const fx = px, fy = py, fz = pz, j = long / pieces * (forks ? 0.75 : 0.42); let wx = 0, wy = 0, wz = 0; for (let i = 1; i <= pieces; i++) { const t = i / pieces, home = i === pieces ? 0 : 1; wx = (wx * 0.8 + (this._rnd() - 0.5) * 2 * j) * home; wy = (wy * 0.8 + (this._rnd() - 0.5) * 0.8 * j) * home; wz = (wz * 0.8 + (this._rnd() - 0.5) * 2 * j) * home;
       const nx = fx + (tx - fx) * t + wx, ny = fy + (ty - fy) * t + wy, nz = fz + (tz - fz) * t + wz; put(px, py, pz, nx, ny, nz, wide * (1 - thin * t)); px = nx; py = ny; pz = nz; if (forks && (i === 8 || i === 16)) run(px, py, pz, px + (this._rnd() - 0.5) * long * 0.6, py - long * 0.3, pz + (this._rnd() - 0.5) * long * 0.6, 9, 0.42, 0.8, false); } };
-    run(ox, oy, oz, 0, y, 0, BOLT - 18, 0.95, 0, true); for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
+    run(ox, oy, oz, 0, y, 0, 28, 0.95, 0, true); for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
     this.a.needsUpdate = this.b.needsUpdate = this.w.needsUpdate = true; let l = this.late[0]; for (const q of this.late) if (q.at < 0) { l = q; break; } l.at = time + s.distance / SOUND; l.distance = s.distance;
     this.tell?.({ distance: s.distance, delay: s.distance / SOUND, x, y, z, bolt: true }); return true;
   }
 
-  // A new shape for the bolt: down from inside the cloud to the ground, each piece wandering off the last, with two
-  // branches that give out on the way.
+  // A new shape for the bolt: down from inside the cloud to the ground. It wanders at every scale (a drift that is kept up for a while, and a jag at each piece), and
+  // throws out branches on the way, most of them high up, each thinner than what it left and giving out in the air; some fork once more.
   _draw(ground) {
     let n = 0;
-    const run = (x, y, z, to, pieces, wide, lean) => {
-      const drop = (y - to) / pieces;
+    const R = () => this._rnd() - 0.5, put = (x, y, z, nx, ny, nz, w) => { this.a.setXYZ(n, x, y, z); this.b.setXYZ(n, nx, ny, nz); this.w.setX(n, w); n++; };
+    const run = (x, y, z, drop, pieces, wide, thin, ax, az, room) => {
+      let vx = 0, vz = 0;
       for (let i = 0; i < pieces && n < BOLT; i++) {
-        const nx = x + (this._rnd() - 0.5) * drop * 1.5 + lean * drop, nz = z + (this._rnd() - 0.5) * drop * 1.5, ny = y - drop;
-        this.a.setXYZ(n, x, y, z); this.b.setXYZ(n, nx, ny, nz); this.w.setX(n, wide * (lean ? 1 - 0.7 * i / pieces : 1)); n++;
-        x = nx; y = ny; z = nz;
-        if (!lean && (i === 8 || i === 15)) run(x, y, z, y - (y - ground) * 0.55, 9, 0.5, i === 8 ? 0.9 : -0.9);
+        vx = vx * 0.84 + R() * 0.62; vz = vz * 0.84 + R() * 0.62; const d = drop * (0.6 + 0.8 * this._rnd()), nx = x + (vx + ax + R() * 1.15) * d, nz = z + (vz + az + R() * 1.15) * d, ny = i === pieces - 1 && room > 1 ? ground : Math.max(y - d, ground);
+        put(x, y, z, nx, ny, nz, wide * (1 - thin * i / pieces)); x = nx; y = ny; z = nz;
+        if (room > 1 ? i > 2 && i < 33 && this._rnd() < 0.27 && n < BOLT - (STEM - i) - 12 : room > 0 && i === 3 && this._rnd() < 0.6 && n < BOLT - 5) {
+          const a = this._rnd() * 6.2832, k = 0.6 + 0.9 * this._rnd(); run(x, y, z, drop * 0.8, room > 1 ? 6 + Math.floor(4 * this._rnd()) : 4, wide * (room > 1 ? 0.42 : 0.6), 0.75, Math.cos(a) * k, Math.sin(a) * k, room - 1);
+        }
       }
     };
-    run(0, this.low + 180, 0, ground, BOLT - 18, 1, 0);
+    run(0, this.low + 180, 0, (this.low + 180 - ground) / STEM, STEM, 1, 0, 0, 0, 2);
     for (; n < BOLT; n++) { this.a.setXYZ(n, 0, 0, 0); this.b.setXYZ(n, 0, 0, 0); this.w.setX(n, 0); }
     this.a.needsUpdate = this.b.needsUpdate = this.w.needsUpdate = true;
   }
