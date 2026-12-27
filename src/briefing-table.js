@@ -341,13 +341,14 @@ export function installTable({ renderer, world, post }) {
   let fall = null, last = null, tall = 1;
   function plunge(m, secs) {
     if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; if (pick) release();
-    if (!on_) { clear(); id = m.id; u.uGrow.value = 1; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
+    if (!on_) { clear(); id = m.id; u.uGrow.value = 0.3; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
     const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
     fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free } }; hand.yaw = hand.pitch = hand.zoom = 0; return true;
   }
   function landed() { fall = null; tall = 1; u.uMelt.value = 0; }
   function falls(dt) {
-    fall.t = Math.min(1, fall.t + dt / fall.secs); const t = fall.t, e = t * t * (3 - 2 * t), q = 1 - (1 - t) ** 3, F = fall, W = innerWidth, H = innerHeight; tall = 1 + 0.9 * t * t; u.uMelt.value = t * t; u.uGoal.value.set(F.to.x, F.to.z, u.uGoal.value.z);
+    fall.t = Math.min(1, fall.t + dt / fall.secs); u.uGrow.value = Math.min(1, u.uGrow.value + dt * 3.5); const t = fall.t,      // (where the hall stood a moment ago the ground runs out from the middle)
+      e = t * t * (3 - 2 * t), q = 1 - (1 - t) ** 3, F = fall, W = innerWidth, H = innerHeight; tall = 1 + 0.9 * t * t; u.uMelt.value = t * t; u.uGoal.value.set(F.to.x, F.to.z, u.uGoal.value.z);
     eye.at.set(F.x + (F.to.x - F.x) * q, F.y + (F.to.y * tall - F.y) * q, F.z + (F.to.z - F.z) * q); eye.d = F.d * Math.pow(0.27 / F.d, Math.pow(t, 1.9)); eye.yaw = F.yaw + 16 * e; eye.pitch = F.pitch + (31 - F.pitch) * e;
     const R = F.room; free.l = R.l * (1 - q); free.t = R.t * (1 - q); free.r = R.r + (W - R.r) * q; free.b = R.b + (H - R.b) * q;
   }
