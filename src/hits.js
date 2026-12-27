@@ -24,7 +24,9 @@ export function hurtShows(C, e, at) {
     if (lv > e.trailLv && lv > 1) { burst(C, e, lv === 3 ? 1 : 0.6); e.shedT = C.now + 0.5; }
     e.trailLv = lv;
   }
-  if (e.trail >= 0) T.feed(e.trail, at, C.now, 0.05);
+  // (whole and high up it draws a white one of its own, as the player's does from the same height on: ice out of its burnt fuel)
+  if (lv === 0) { const y = e.pos.y; if (e.trail < 0) { if (y > 6400 && e.dist < 9000 && e.alive) e.trail = T.open(9, 0.6, 4.6, 0.62, 1.05); } else if (y < 6150 || e.dist > 11000) { T.close(e.trail); e.trail = -1; } }
+  if (e.trail >= 0) T.feed(e.trail, at, C.now, lv ? 0.05 : 0.17);
   // the wing that drops, and is caught, and drops again (seen only: how it flies is the pilots' business)
   const want = lv === 3 && !e.friend ? e.side * (0.3 + 0.13 * Math.sin(C.now * 2.1 + e.orbit) + 0.05 * Math.sin(C.now * 7.3)) : 0;
   e.droop = (e.droop ?? 0) + (want - (e.droop ?? 0)) * 0.04;
@@ -67,7 +69,7 @@ export function gunStrike(C, pos, k, vel, e) {
   const vx = vel?.x ?? 0, vy = vel?.y ?? 0, vz = vel?.z ?? 0, n = C.strikeN = (C.strikeN ?? 0) + 1;
   // (the jet is a bigger thing than its middle: strikes walk about over it, so a burst is seen to rake it)
   _a.copy(pos); if (e && !e.ship) _a.set(e.pos.x + rnd(2.4) * e.size, e.pos.y + rnd(0.8) * e.size, e.pos.z + rnd(2.4) * e.size);
-  C._spawn('flash', _a, vx, vy, vz, 0.05, 0.8 * k, (2 + 1.6 * Math.random()) * k);          // (a wink of white, not a lamp: it was thirteen metres wide)
+  C._spawn('flash', _a, vx, vy, vz, 0.05, 0.7 * k, (1.3 + 1.3 * Math.random()) * k);          // (a wink of white, not a lamp: it was thirteen metres wide)
   sparks(C, _a, vel, 5, 55, 1.2 * k);
   if (n % 2) C._spawn('smoke', _a, vx * 0.8, vy * 0.8 + 2, vz * 0.8, 0.7, 0.7, 4.2 * k);
   if (e && !e.ship && !e.fort && n % 3 === 0) scrap(C, e, _a, 0.7);

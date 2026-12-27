@@ -14,7 +14,7 @@ import { READY, wantBurst } from '../src/burst-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
-const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab'), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/lab' + process.pid), W = +(process.env.LAB_W ?? 480), H = +(process.env.LAB_H ?? 270); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const exe = path.join(dir, 'firedraw'), cc = spawnSync('gcc', ['-O1', '-w', '-o', exe, path.join(root, 'tools/firedraw.c'), '-l:libEGL.so.1', '-l:libGLESv2.so.2'], { encoding: 'utf8' }); if (cc.status) { console.log('no graphics library here: skipped', cc.stderr?.slice(0, 200)); process.exit(0); }
 const orders = [`size ${W} ${H}`]; let files = 0;
 const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`); fs.writeFileSync(f, typeof a === 'string' ? a : new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); return f; };
