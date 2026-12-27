@@ -100,7 +100,7 @@ const page = await browser.newPage(), t0 = Date.now();
 let errors = 0;
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/GPU|fallback|404|ERR_/.test(m.text())) console.log('[console]', m.text().slice(0, 300)); });
-await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 });
+await page.setViewport({ width: 844, height: 390, deviceScaleFactor: +(process.env.DPR ?? 1) });          // (DPR=2 before it: sharp enough to judge a line by)
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction('window.__ready === true', { timeout: 100000 });
 console.log('ready', Date.now() - t0, 'ms');
@@ -108,7 +108,7 @@ await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{o
 for (const name of want) {
   const files = [];
   for (const [W, H] of sizes) for (const cam of cams) {
-    await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
+    await page.setViewport({ width: W, height: H, deviceScaleFactor: +(process.env.DPR ?? 1) });
     const boxes = await page.evaluate(async (name, cam, W, H, extra) => {
       const { SCENES, PLACE } = await import('/tools/hudscenes.mjs'), F = window.__flight, { combat, flight, game, rig, camera } = F, hud = game.hud, $ = id => document.getElementById(id);
       const base = { ui: true, w: W, h: H, cam, ...PLACE, pitch: 4, bank: -18, speed: 270, aoa: 2.2, g: 2.4, goal: true, damage: 12, q: 'low' };

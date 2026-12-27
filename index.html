@@ -1725,8 +1725,28 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 #hangar .hg-strip button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}#hangar .hg-strip button[aria-pressed="true"] i{--veil:0}#hangar .hg-strip button[data-state="prize"][aria-pressed="true"] i{--veil:.3}
 #hangar .hg-strip button[data-new]::after{right:5px;top:5px;border-radius:2px;line-height:15px}
 @media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
-/* (on its side: with nothing to be won there is room to let the figures breathe) */
-@media (orientation:landscape) and (min-height:385px) and (max-height:480px){#hangar .hg-detail:has(.hg-win[hidden]){gap:8px;padding-top:3px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-bars{gap:7px 16px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-bars div{font-size:11px}#hangar .hg-detail:has(.hg-win[hidden]) .hg-traits{font-size:12px}}
+/* the hangar on its side, as finished as it is upright: the aircraft's name stands large at the left, so the panel does not say it again, and what it saves goes into the size of the words */
+@media (orientation:landscape) and (max-height:480px){
+  #hangar:not([data-book="1"]) .sheet{width:calc(min(396px,50vw) + var(--gr));gap:7px;background:linear-gradient(90deg,rgba(8,11,17,0),rgba(8,11,17,.76) 10%,rgba(8,11,17,.9))}
+  #hangar #hg-tabs button{font-size:12px;font-weight:600;letter-spacing:.03em;color:rgba(246,236,218,.7)}#hangar #hg-tabs button[aria-pressed="true"]{color:var(--ink)}
+  #hangar .hg-title h2{font-size:clamp(30px,9.4vh,40px)}#hangar .hg-title p{letter-spacing:.06em}#hangar #hg-hint{margin-top:3px;font-size:11.5px;letter-spacing:.02em;text-transform:none}
+  #hangar .hg-name b{font-size:18px;letter-spacing:.01em}#hangar .hg-name span{font-size:11.5px;letter-spacing:.06em}
+  #hangar .hg-about{font-size:13px;line-height:1.38;color:rgba(246,236,218,.86)}
+  #hangar .hg-kinds button{font-size:11.5px;letter-spacing:.03em}#hangar .hg-kinds button b{font-size:11px}
+  #hangar #hg-jets{gap:5px}#hangar .hg-strip{padding:3px 12px 3px}
+  #hangar .hg-detail{gap:5px}#hangar .hg-detail .hg-name b{display:none}#hangar .hg-detail .hg-name .hg-era{flex:1 1 auto;justify-content:flex-start;height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:11.5px;letter-spacing:.05em}
+  #hangar .hg-detail .hg-about{font-size:12.5px;line-height:1.3}
+  #hangar .hg-bars{gap:4px 18px}#hangar .hg-bars div{font-size:11px;line-height:13px;color:rgba(246,236,218,.78)}#hangar .hg-bars span{flex-basis:50px;letter-spacing:.03em}#hangar .hg-bars em{flex-basis:36px;font-size:11.5px}
+  #hangar .hg-detail .hg-traits{font-size:11.5px;line-height:1.28;letter-spacing:0;padding-left:62px;text-indent:-62px}#hangar .hg-detail .hg-traits i{display:inline-block;width:59px;margin:0;text-indent:0;letter-spacing:.03em}#hangar .hg-detail .hg-gift{padding:0;text-indent:0}
+  #hangar .hg-win{padding:5px 11px 7px;border-radius:0;background:linear-gradient(90deg,rgba(255,180,94,.24),rgba(255,180,94,.08))}#hangar .hg-win b{font-size:13px}#hangar .hg-win span{font-size:12px}
+  #hangar .hg-tiles button{border-radius:4px;border-width:1px;font-size:11.5px}#hangar .hg-weapons b{font-size:19px}
+  #hangar .hg-seats.hg-groups{gap:4px}#hangar .hg-seats.hg-groups button{min-width:0;padding:0 5px}#hangar .hg-seats.hg-groups button b{letter-spacing:0;text-transform:none}
+  #hangar .hg-medals b{font-size:13.5px}#hangar .hg-medals em{font-size:12px}
+  #hangar .wide{font-size:12.5px;letter-spacing:.08em}
+  #hg-jet-log{font-size:12px}#hg-jet-log .hg-best{font-size:20px}#hg-jet-log .hg-trade{font-size:12.5px}
+}
+@media (orientation:landscape) and (min-height:385px) and (max-height:480px){#hangar .hg-swatches button{height:52px}#hangar .hg-tiles button{height:56px}#hangar .hg-strip button{width:108px;height:62px}}
+@media (orientation:landscape) and (max-height:384px){#hangar:not([data-book="1"]) .sheet{gap:5px}#hangar .hg-strip button{width:98px;height:54px}#hangar .hg-detail{gap:3px}#hangar .hg-bars{gap:2px 14px}#hangar .hg-detail .hg-traits{font-size:11.5px;line-height:1.18}#hangar .hg-detail .hg-about{font-size:12px;line-height:1.24}#hangar .hg-win{padding:3px 9px 4px}}
 /* the hangar with the phone held upright: the name and the record at the top, the aircraft clear between them and the panel, nothing written over it, and the panel as high as what it holds */
 @media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(480px + var(--gb));max-height:74%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
   #hangar:not([data-closer="1"],[data-pick]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
@@ -1844,6 +1864,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 #pilot>.pic+.head,#pl-figs{animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
 .quiet{flex-wrap:wrap;justify-content:flex-end}
 .wayin #flown{pointer-events:auto;cursor:pointer}
+@media (orientation:landscape) and (max-width:900px){#pl-jet{gap:14px;padding:7px 12px}#pl-jet i{width:112px;height:70px}#pl-jet b{font-size:25px;white-space:nowrap}#pl-jet span{white-space:nowrap}#pl-log p{grid-template-columns:44px minmax(0,1fr) auto 52px 30px;gap:7px;padding:0 8px;letter-spacing:-.005em}}
 @media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet i{width:88px;height:55px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
 @media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "rack" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
 
