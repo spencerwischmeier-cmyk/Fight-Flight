@@ -254,7 +254,7 @@ const gl1 = new THREE.Vector3(), gl2 = new THREE.Vector3(), glq = new THREE.Quat
 function glint(C, S, e, d, cam) {
   const sun = C.ribbons.sun, c = C.jet.far.uSmokeSun?.value; if (!c || sun.y < -0.01) return; const top = Math.max(c.x, c.y, c.z); if (top < 0.12) return;
   gl1.subVectors(cam, e.pos).multiplyScalar(1 / d).add(sun); const l = gl1.length(); if (l < 0.05) return; gl1.multiplyScalar(1 / l).applyQuaternion(glq.copy(e.quat).invert());
-  const x = Math.abs(gl1.x), y = gl1.y, z = Math.abs(gl1.z), glass = clamp((y - 0.15) * 2.5, 0, 1) * clamp((0.75 - z) * 2.5, 0, 1), flat = Math.exp((Math.abs(y) - 1) * 170) * (y > 0 ? 1 : 0.6) + 0.8 * Math.exp((x - 1) * 170);
+  const x = Math.abs(gl1.x), y = gl1.y, z = Math.abs(gl1.z), glass = clamp((y + 0.02) * 4, 0, 1) * clamp(((gl1.z < 0 ? 0.95 : 0.75) - z) * 3.5, 0, 1), flat = Math.exp((Math.abs(y) - 1) * 100) * (y > 0 ? 1 : 0.6) + 0.8 * Math.exp((x - 1) * 100);
   const k = (0.10 * glass + flat) * clamp((d - 220) / 250, 0, 1) * clamp((7000 - d) / 2500, 0, 1); if (k < 0.02) return;
   if (!(C.now < e.sunT && e.sunT < C.now + 1)) { e.sunT = C.now + 0.25 + 0.1 * Math.random(); gl2.copy(sun).multiplyScalar(3500).add(e.pos); e.sunny = C.world.cloudBetween(e.pos, gl2) < 0.9 ? 1 : 0; }
   e.shine = (e.shine ?? 0) + ((e.sunny ?? 0) - (e.shine ?? 0)) * 0.1; const b = 26 * Math.min(1, k) * e.shine * Math.min(1, top) / top; if (b < 0.4) return;
