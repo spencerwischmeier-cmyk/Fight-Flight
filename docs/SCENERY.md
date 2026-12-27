@@ -126,7 +126,7 @@ measured on a phone.
 - **The wall** is noon's heaps laid in three ranks, each higher than the one before it, over a deck. Out of the noise alone it was a row of flames, in one rank a cliff with flutes. A top over 1 wraps round in the map's bytes: they bend over under 0.98.
 - **Rain under it is slate**: `uShut` and `UNDER` in `storm.js` (lit like the open evening sky it was a pink mist). From the clear side the first row of curtains goes before the others: 24 of them reach along the whole wall.
 - **Changing to it and from it** (`sky-change.js`): `world.wallIn` and `storm.share` bring its gale and rain out to the line after half time, and take them back before it.
-- **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains as in any change of weather; no shader of its own. Its map 0.3 s of arithmetic, in slices.
+- **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains from the clear side (they are small there), 14 under it; no shader of its own. Its map 0.3 s of arithmetic, in slices.
 - Flown in: free flight, and "Following Sea" (`mission-follow.js`): the courier leads from the evening into it at the Tines.
 
 ## Close to a cloud, in it and out of it (round 20)

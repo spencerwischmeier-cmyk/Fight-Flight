@@ -628,7 +628,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     if (foam > 0.01 && lod.x < 3.8 && uFine > 0.2) {            // close to it is a net of threads round holes, closing up where it is fresh, heaped and lit like snow (src/foam.js; looked up only where there is foam)
       vec4 net = textureLod(uFoam, turned(Q + 1.6 * (wf.xy - 0.5), vec2(4451.0, 1553.0)), max(far + 4.9, 0.0)); float near = 1.0 - smoothstep(0.8, 3.8, lod.x);
       heap = 0.5 + near * (net.g - 0.5 + 1.1 * dot(slopeAlong(net.ba - 0.5, vec2(0.94418, 0.32944)), uSunDir.xz));
-      foam = mix(foam, foamCover((1.2 - 0.42 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 0.8) * mix(0.45 + 0.5 * min(foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
+      foam = mix(foam, foamCover((1.5 - 0.72 * g) * foam, 0.8 * net.r + 0.2 * net.g + (0.2 + 0.5 * g) * bits, 0.8) * mix(0.55 + 0.45 * min(1.6 * foam, 1.0), 0.35 + 0.45 * foam * foam + 0.25 * net.g, g) + 0.22 * g * foam * (0.4 + net.r), near);          // (in a gale a froth lies round the thick of it)
     }
     if (g * foam > 0.01 && lod.x > 2.8 && lod.y < 3.6) {          // (from 100 m up and more a gale's breakers were short strokes all of one size, like a hatching: torn up by the same picture laid four times as large)
       float torn = textureLod(uFoam, turned(Q, vec2(1187.0, 421.0)), max(far + 3.0, 0.0)).r;

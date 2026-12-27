@@ -429,7 +429,8 @@ export class Storm {
     if (this.grey || coldAt(c.x, c.z) > 0) for (const p of this.squalls) { p.d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); p.k = this.on ? this._here(p.x, p.z) : 0.9; if (p.d < SEEN && p.k > 0.03) list.push(p); }
     const wall = f?.stands && f.along(c.x, c.z) > 0;      // (seen from the clear side the rain's first row counts for most: it is what one sees, and it reaches along the whole of the wall)
     list.sort(wall ? (a, b) => a.d + a.row - b.d - b.row : (a, b) => a.d - b.d);
-    { const most = f?.stands ? CURTAINS + WALL : CURTAINS; if (list.length > most) list.length = most; }
+    { const most = wall ? CURTAINS + WALL : CURTAINS;          // (under it they fill the picture: no more of them than in a storm)
+      if (list.length > most) list.length = most; }
     if (wall) list.sort((a, b) => a.d - b.d);
     if (f && !f.stands) {
       const s = f.along(c.x, c.z);
