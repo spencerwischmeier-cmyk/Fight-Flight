@@ -19,6 +19,7 @@ const mats = { skin: new THREE.Material() }, jet = { mats, glow: null };
   check('...and the rest follows in its own time', log.join() === 'f0,f1,s0,s1,s2' && A.ready('slow') && A.want('slow') === true);
   A.want('x', count('x', 2)); A.want('y', count('y', 2)); A.want('y', null, true); log.length = 0; A.step();
   check('something already waiting can be hurried', log.join() === 'y0');
+  { const B = new Ahead(), l = []; B.want('ship', function* () { for (let k = 0; k < 90; k++) { l.push(k); const t = performance.now(); while (performance.now() - t < 0.5); yield; } }); let n = 0; while (!B.ready('ship') && n < 400) { B.step(true); n++; } check('behind an opaque page as much of it as fits is done each frame', n < 40, `${n} frames for ninety steps`); }
   A.want('bad', function* () { throw new Error('no'); }, true); const w = console.warn; console.warn = () => {}; A.step(); console.warn = w;
   check('a step that fails does not hold up the rest', A.ready('bad'));
 }

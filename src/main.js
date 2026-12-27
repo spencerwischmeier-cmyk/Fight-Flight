@@ -686,7 +686,7 @@ function workAhead() {
     for (const b of combat.borrowed ?? []) ahead.want('friend:' + b, () => friendAhead(b, combat, jet));      // (foes: what a pair of the other side may fly in free flight)
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
   }
-  ahead.step();
+  ahead.step(covered || !!table?.on);
 }
 // As a mission is briefed (the sound is told of it then, to fetch its lines) what it brings is built behind the words, a step a frame: a rival's own aircraft, the
 // cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.

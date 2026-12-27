@@ -6,7 +6,7 @@
 // briefing ask for the friends' shapes, so the first wingman of a flight builds nothing.
 //
 // main.js calls step() once a frame while nobody is flying. `want(key, make, now)`: make() gives the generator; with
-// `now` it goes first and is given a step every frame, else a step every EASY frames.
+// `now` it goes first and is given a step every frame, else a step every EASY frames (behind an opaque page as many as fit).
 import { buildAhead, buildAircraft, cockpitAhead, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
 import { mountAircraft, mountSteps } from './jet-mount.js';
 
@@ -29,15 +29,17 @@ export class Ahead {
   trim(most, on) { for (const id of trimBuilt(most, [on])) this.done.delete('jet:' + id); }
   // no longer wanted at once (the ring has moved on): what is begun is finished in its own time
   ease() { for (const j of this.jobs) j.now = false; }
-  step() {
+  // `free`: nothing of the world is drawn (a list, the briefing's table): then every frame has five milliseconds for it. At one step in seven frames
+  // a ship of ninety steps was not there when the briefing had been read, and the flight that began on her deck built it as it stood there (round 21)
+  step(free = false) {
     const j = this.jobs[0];
-    if (!j || (!j.now && --this.wait > 0)) return;
+    if (!j || (!j.now && !free && --this.wait > 0)) return;
     this.wait = EASY;
     const t = performance.now();
     let over = false, r;
     // (an aircraft comes in many small steps: as many at a time as fit in 3 ms, or in 7 when he is waiting for it: the hall takes 3 of a frame itself)
-    const most = j.now ? 7 : 3;
-    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && j.key.startsWith('jet:') && performance.now() - t < most); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
+    const most = j.now ? 7 : free ? 5 : 3;
+    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && (free || j.key.startsWith('jet:')) && performance.now() - t < most); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
     if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); if (r?.value?.on) this.trim(WHOLE, r.value.on); }
   }
