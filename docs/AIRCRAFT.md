@@ -390,10 +390,12 @@ Three things a drive or an anchor may also say (added after round 4, at the shap
 ### Whose silhouette is it (round 23)
 
 Ask of a sheet of all twenty (`softview.mjs x.png front all-ids`, and from above: `"0.01,30,0.6;0,0,0.5;38"`): which real aircraft would somebody name? What decides it is the TAIL, then the way the wing is swept, then the mouths; paint does nothing.
-Who has what, so that no two agree: sf26 two leaning fins over tailplanes that hang down 20 degrees (an X from behind); st44 fins on the tailplanes' ends; vg31 a tee; fs17 one fin, wings swept forward; qm88 one plane across the tops of both fins (a gate);
+Who has what, so that no two agree: sf26 two leaning fins over tailplanes that hang down 15 degrees (an X from behind); st44 fins on the tailplanes' ends; vg31 a tee; fs17 one fin, wings swept forward; qm88 one plane across the tops of both fins (a gate);
 sj50 two fins that lean IN; tb12 two booms and a roof; nf12 a cross with end plates; dl9 fins at the wingtips; aj8, gw34, sv21 a vee; bw52, vt70 none. **A tailplane that stands over the back** would share the back's paint (the sheet is seen from above): hand it `uvTop(x + sign * SHEET_X, z)`
 and give `paint.STAB` the same shift, to a place beside the engines where nothing else lies (vg31, qm88). Its damage at stage 3 is a bite out of the plane (`tip: ['stabL', 0.42]` in the plan), never the fin's torn tip: the plane would hang in the air.
 After any change of outline: `hangaroutlines.mjs write`, `parkedjets.mjs`, the row of `hurtspots.mjs <id>`.
+
+The nose comes up 8 degrees on the runway (`takeoff.js`): what lies low and far back (belly fins, drooping tailplanes) must stay over it, turned about the main axle. Round 23 found four that went through it by up to 30 centimetres; now the lowest is 4 over it (cj3).
 
 Light strips: `K.bodyStrip` draws a strip in to 8.5 centimetres whatever shares it is given (they were up to 22 wide: pale plates by day). The flat ramps of `boxRamp` carry two rows of bleed slots and a joint (`holes: false` leaves them out).
 
