@@ -6,7 +6,7 @@
 // opens its briefing) unless the address says ?menus=1.
 import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
-import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
@@ -227,7 +227,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     jets.textContent = ''; wps.textContent = '';
     tiles = own.map(a => {
       const b = el('button', 'pk-jet'), good = job?.mission && M()?.fits?.(job.mission.id, a) === 'good';
-      b.dataset.jet = a.id; b.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[a.id] ?? ''}"/></svg>`; b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
+      b.dataset.jet = a.id; { const i = el('i'); jetPic(i, a.id); b.append(i); } b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
       const take = () => { if (P().selected.jet !== a.id) { P().select('jet', a.id); H().showJet(a.id); refresh(); } };
       b.addEventListener('click', () => { tick(); take(); }); b.addEventListener('focus', () => { if (game.nav?.show) take(); });
       jets.append(b); return b;

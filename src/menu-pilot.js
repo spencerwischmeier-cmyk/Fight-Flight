@@ -5,7 +5,7 @@ import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
 import { gradeArt, rackArt } from './medal-art.js';
 import { GROUPS, MEDALS } from './medals.js';
-import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { facts, flightLine } from './hangar-record.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
@@ -40,7 +40,7 @@ export function installPilot({ start, live = true, runUp, picture = () => {}, pi
     if (!cells.length) for (let i = 0; i < list.length; i++) { const d = el('div'), b = el('b'), n = el('span'), of = el('small'); b.append(n, of); d.append(b, el('i')); box.append(d); cells.push({ n, of, name: d.lastChild }); }
     list.forEach(([words, v, say, of], i) => { const c = cells[i]; c.name.textContent = words; c.of.textContent = of ? ` / ${of}` : ''; runUp(c.n, v, { say, wait: 60 + i * 50, ms: 620, ...(live ? null : { still: true }) }); });
     const f = favourite(p), jet = $('pl-jet'); jet.hidden = !f;
-    if (f) { jet.querySelector('path').setAttribute('d', OUTLINES[f.id] ?? ''); jet.querySelector('b').textContent = f.name; jet.querySelector('span').textContent = f.words; }
+    if (f) { jetPic(jet.querySelector('i'), f.id); jet.querySelector('b').textContent = f.name; jet.querySelector('span').textContent = f.words; }
     const lines = $('pl-log'); lines.textContent = '';
     for (const x of log.slice(0, 5)) { const l = flightLine(x, id => m?.about?.(id)?.name ?? null), q = el('p'); if (l.good) q.dataset.good = ''; q.append(el('span', '', l.day), el('span', '', l.what), el('span', '', l.jet), el('span', '', `${l.kills} down`), el('span', '', l.how)); lines.append(q); }
     if (!log.length) lines.append(el('p', 'none', 'No flights yet. The first one is written here.'));

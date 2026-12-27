@@ -100,7 +100,12 @@ try { performance.setResourceTimingBufferSize(2000); } catch (e) { /* the lists 
   --gt:max(14px,env(safe-area-inset-top)); --gb:max(16px,env(safe-area-inset-bottom));
   color-scheme:dark;
 }
-@media (orientation:portrait){.ios.standalone{--gt:max(54px,env(safe-area-inset-top))}}
+/* (installed on an iPhone held upright: the phone blurs whatever lies within some 30 points under its own bar, so the pages begin below that) */
+@media (orientation:portrait){.ios.standalone{--gt:max(54px,calc(env(safe-area-inset-top) + 30px))}}
+/* (src/shell.js, fillScreen: such a page is laid out one status bar too short; the body is made as high as the glass, and all that is fixed is measured from it) */
+html.tall{height:auto;min-height:var(--tall)}html.tall body{position:absolute;left:0;top:0;width:100%;height:var(--tall);contain:layout}
+/* (an iPhone makes some lines of small print larger than they were set, one here and one there: not in this game) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html,body{height:100%;margin:0;background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;
   overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -1466,12 +1471,12 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #pick .foot .big{height:62px}
 #pick .foot .big.main{padding:0 30px;font-size:14px}
 .pk-jet{position:relative;width:104px;height:62px;padding:4px 7px;border:1px solid var(--line);border-radius:4px;background:rgba(12,17,25,.66);display:grid;align-content:end;text-align:left;overflow:hidden}
-.pk-jet svg{position:absolute;right:4px;top:3px;width:40px;height:30px;fill:rgba(246,236,218,.5)}
+.pk-jet :is(b,span){position:relative;text-shadow:0 1px 2px rgba(0,0,0,.9)}.pk-jet i{filter:brightness(.82)}
 .pk-jet b{font-size:12.5px;font-weight:600;line-height:1.15;white-space:nowrap}
 .pk-jet span{font-size:10.5px;line-height:1.2;color:rgba(246,236,218,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-jet[data-good] span{color:var(--amber)}
-.pk-jet[aria-pressed="true"]{border-color:var(--amber);background:rgba(255,180,94,.24)}
-.pk-jet[aria-pressed="true"] svg{fill:var(--amber)}
+.pk-jet[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}.pk-jet[aria-pressed="true"] span{color:var(--amber)}
+.pk-jet[aria-pressed="true"] i{filter:none}
 .pk-jet.more{align-content:center}
 @media (max-height:420px){#pk-about{display:none}#pk-side,#pk-arms{gap:3px}}
 @media (max-height:400px){#pk-arm-say{-webkit-line-clamp:2}}
@@ -1699,7 +1704,37 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 #hangar .hg-name b{font-size:15px}
 #hangar .hg-buy{background:rgba(255,180,94,.28)}
 .hg-win{border-left:3px solid var(--amber)}
-@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(min(54%,420px) + var(--gb));margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:10px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,.3),rgba(8,11,17,.88) 14%,rgba(8,11,17,.94))}}
+/* the list of aircraft: a photograph of each fills its card (src/jet-pics.js: one sheet of them), its name and price along the foot. Yours in full light, for sale a little back with the price in amber, still to
+   win in the dark with a line along the foot for how far he has come */
+#hangar .hg-strip{gap:6px;padding:5px 12px 6px}
+#hangar .hg-strip button{width:112px;height:70px;padding:0 7px 5px;border:1px solid rgba(246,236,218,.2);border-radius:4px;background:#0a0f16;align-items:flex-start;justify-content:flex-end;gap:2px;text-align:left}
+#hangar .hg-strip button[data-first]:not(:first-child){margin-left:14px}#hangar .hg-strip button[data-first]:not(:first-child)::before{left:-11px;top:4px;bottom:4px}
+#hangar .hg-strip i,.pk-jet i{position:absolute;inset:0;margin:0;width:auto;height:auto;border-radius:3px;background-color:#10151d;background-repeat:no-repeat;transition:filter .2s ease-out}
+#hangar .hg-strip i::after,.pk-jet i::after{content:"";position:absolute;inset:0;border-radius:3px;background:linear-gradient(rgba(6,9,14,0) 42%,rgba(6,9,14,.62) 68%,rgba(6,9,14,.92))}
+#hangar .hg-strip :is(span,b){position:relative;order:1;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+#hangar .hg-strip span{font-size:12px;line-height:13px;color:var(--ink)}
+#hangar .hg-strip b{font-size:10px;line-height:10px;letter-spacing:.03em;color:rgba(246,236,218,.78)}
+#hangar .hg-strip button[data-state="locked"] i{background-color:#10151d;filter:brightness(.8) saturate(.8)}#hangar .hg-strip button[data-state="locked"] b{color:var(--amber);font-weight:600}
+#hangar .hg-strip button[data-state="prize"]{background:linear-gradient(90deg,var(--amber) var(--v,0%),rgba(246,236,218,.26) 0) 0 100%/100% 2px no-repeat #0a0f16}
+#hangar .hg-strip button[data-state="prize"] i{bottom:2px;filter:brightness(.42) saturate(.45) contrast(1.15)}#hangar .hg-strip button[data-state="prize"] span{color:rgba(246,236,218,.86)}#hangar .hg-strip button[data-state="prize"] b{color:rgba(246,236,218,.74)}
+#hangar .hg-strip button[data-state="on"] b{color:var(--amber)}
+#hangar .hg-strip button[aria-pressed="true"]{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber)}#hangar .hg-strip button[aria-pressed="true"] i{filter:none}#hangar .hg-strip button[data-state="prize"][aria-pressed="true"] i{filter:brightness(.7) saturate(.7)}
+#hangar .hg-strip button[data-new]::after{right:5px;top:5px;border-radius:2px;line-height:15px}
+@media (max-height:400px){#hangar .hg-strip button{width:104px;height:63px}}
+/* the hangar with the phone held upright: the name and the record at the top, the aircraft clear between them and the panel, nothing written over it, and the panel as high as what it holds */
+@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:auto;min-height:calc(400px + var(--gb));max-height:70%;gap:9px;margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:6px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,0),rgba(8,11,17,.82) 44px,rgba(8,11,17,.94) 120px)}
+  #hangar:not([data-closer="1"]){background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.3) 18%,rgba(8,11,17,0) 30%)}
+  #hangar .hg-title h2{font-size:min(11.4vw,46px);letter-spacing:.06em}
+  #hangar:has(#hg-jet-log:not([hidden])) #hg-hint{display:none}#hg-jet-log{position:absolute;top:calc(var(--gt) + 26px + min(11.4vw,46px) + 8px);bottom:auto;margin:0;font-size:12px}#hg-jet-log .hg-trade{display:none}#hg-jet-log .hg-best{font-size:19px}
+  #hg-look{min-width:0;padding:0 13px;font-size:10.5px;letter-spacing:.1em}
+  #hangar .hg-strip{margin:-5px calc(-1*var(--gr)) -6px calc(-1*var(--gl));padding:5px var(--gr) 6px var(--gl);-webkit-mask:none;mask:none}#hangar .hg-strip button{width:136px;height:85px}#hangar .hg-strip span{font-size:13.5px;line-height:15px}#hangar .hg-strip b{font-size:11px;line-height:12px}
+  #hangar .hg-kinds button{font-size:11px;gap:7px}#hangar #hg-tabs button{font-size:11px}
+  #hangar .hg-detail{flex:none;gap:9px}#hangar .hg-detail .hg-name b{font-size:19px;letter-spacing:.01em}#hangar .hg-detail .hg-name .hg-era{height:14px;line-height:14px}#hangar .hg-detail .hg-name .hg-era span{font-size:10px}
+  #hangar .hg-about{font-size:13px}#hangar .hg-win{padding:8px 11px 10px;gap:6px 10px}#hangar .hg-win b{font-size:14px}#hangar .hg-win span{font-size:12.5px}
+  #hangar .hg-bars{gap:8px 20px}#hangar .hg-bars div{font-size:10px}#hangar .hg-bars span{flex-basis:50px}#hangar .hg-bars em{flex-basis:34px;font-size:11.5px}
+  #hangar .hg-traits{font-size:13px;line-height:1.3}#hangar .hg-traits i{display:inline-block;min-width:62px;font-size:10px}
+  #hangar #hg-foot{margin-top:auto}#hangar .hg-two .wide,#hangar .wide{height:50px}
+}
 :is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
 .wayin #school-ask{background:rgba(7,10,16,.76)}.wayin #school-ask .sheet{gap:15px;padding:18px 22px 20px}.wayin #school-ask p{margin-bottom:3px}
 #help .sheet{width:min(860px,100%)}
@@ -1779,7 +1814,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 #pl-figs i{display:block;font-style:normal;font-size:11.5px;color:rgba(246,236,218,.8)}
 #pilot .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
 #pl-jet{display:flex;align-items:center;gap:18px;padding:8px 16px;border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(122,82,38,.8),rgba(60,44,27,.4))}
-#pl-jet svg{flex:none;width:92px;height:70px;fill:var(--amber)}
+#pl-jet i{flex:none;width:136px;height:85px;border-radius:3px;background-color:#10151d}
 #pl-jet b{display:block;font-family:var(--display);font-weight:400;font-size:27px;line-height:1.1;letter-spacing:.02em}
 #pl-jet span{font-size:12px;color:rgba(246,236,218,.9)}
 #pl-log p{display:grid;grid-template-columns:46px minmax(0,1fr) auto 58px 34px;gap:9px;padding:0 10px;font-size:12px;line-height:24px;border-bottom:1px solid rgba(246,236,218,.13);background:rgba(10,14,21,.56);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1793,7 +1828,7 @@ body:has(#pick:not([hidden])) #toast{left:calc(var(--gl) + 300px);right:calc(var
 #pilot>.pic+.head,#pl-figs{animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
 .quiet{flex-wrap:wrap;justify-content:flex-end}
 .wayin #flown{pointer-events:auto;cursor:pointer}
-@media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
+@media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet i{width:88px;height:55px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
 @media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "rack" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
 
 /* (over the table a finger on the flight turns it) */
@@ -1958,10 +1993,10 @@ body.replay #after{display:none!important}
 @media (max-height:362px) and (orientation:landscape){
   .wayin #menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}.wayin #menu .sheet h2{font-size:25px;line-height:24px}.wayin #menu #menu-where{display:none}.wayin #menu #set-tabs{top:29px}.wayin #menu .sheet .btns{top:77px;gap:3px}.wayin #menu .sheet{gap:2px}
   .wayin #menu .sheet .btns :is(#restart,#help-open2,#photo-open,#install2,#fullscreen){flex:1 1 40%!important;padding:0 9px;font-size:11px;letter-spacing:.04em}
-  #pk-side>.sub{display:none}#pk-side,#pk-arms{gap:2px}#pk-bars{gap:3px}#pick{gap:6px 16px}#pick .foot .big,.pk-jet{height:52px!important}.pk-jet svg{width:30px;height:20px}
+  #pk-side>.sub{display:none}#pk-side,#pk-arms{gap:2px}#pk-bars{gap:3px}#pick{gap:6px 16px}#pick .foot .big,.pk-jet{height:52px!important}
   #mission-debrief .db-rank{min-height:84px}#mission-debrief #db-letter,#db-rank::before{width:76px;height:76px}#mission-debrief #db-letter{font-size:66px;outline-offset:-7px}#mission-debrief.sheet{gap:6px 24px}
   #db-tabs:not([hidden])~#db-table span{line-height:18px;font-size:11.5px}#db-tabs:not([hidden])~#db-table .sum{line-height:21px}#db-tabs:not([hidden])~#db-table .sum:nth-child(3n){font-size:17px}
-  #pilot{gap:8px 28px}#pl-jet{padding:4px 14px}#pl-jet svg{width:66px;height:50px}#pl-log p{line-height:21px}
+  #pilot{gap:8px 28px}#pl-jet{padding:4px 14px}#pl-jet i{width:88px;height:55px}#pl-log p{line-height:21px}
 }
 </style>
 <section id="free" class="way" aria-label="Free flight" hidden>
@@ -1985,7 +2020,7 @@ body.replay #after{display:none!important}
   <div class="head"><span id="pl-badge"></span><div><p class="sub">Ember One</p><h2 id="pl-grade"></h2><i id="pl-rail"><u id="pl-bar"></u></i><p class="say" id="pl-next"></p></div></div>
   <div id="pl-figs"></div>
   <div id="pl-rack"></div>
-  <div class="side"><div id="pl-jet"><svg viewBox="0 0 50 38" aria-hidden="true"><path d=""/></svg><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
+  <div class="side"><div id="pl-jet"><i></i><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
   <div class="feet"><button class="big" id="pl-back" data-back>Main menu</button><i></i><button class="big main" id="pl-more" data-first>Medals and logbook</button></div>
 </section>
 <section id="honours" class="way" aria-label="What you won" hidden>

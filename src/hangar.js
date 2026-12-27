@@ -20,6 +20,7 @@ import { UPGRADES, MAX_LEVEL, upgradeById, upgradePrice, effect, weaponPrice } f
 import { ENGINE, AGILITY, BOOST } from './flight.js';
 import { AIRFRAMES, SHOP, airframeById, bars, handling, carries, trade, rounds, power, gifts, forSale, prizeOf, ERAS, eraOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { DARK, wonHow, howFar } from './hangar-prizes.js';
 import { installCareer } from './hangar-career.js';
 import { installSettings } from './hangar-settings.js';
@@ -393,7 +394,7 @@ export function install() {
     b.innerHTML = '<span></span><i></i><b></b>';
     b.firstChild.textContent = a.short;
     const pic = b.children?.[1];
-    if (pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
+    if (!jetPic(pic, a.id) && pic?.style && OUTLINES[a.id]) pic.style.setProperty('clip-path', `path(evenodd,"${OUTLINES[a.id]}")`);
     // (the strip slides: one given the focus is brought to the middle, so that what lies either side of it shows)
     b.addEventListener('focus', () => { if (tapWas === undefined || game.nav?.show) toMiddle(b); showJet(a.id); });      // (under a finger it must not move away before the finger is up: the click brings it)
     b.addEventListener('pointerdown', () => { tapWas = lookJet; });
@@ -673,6 +674,7 @@ export function install() {
         mark(b, 'aria-pressed', String(a.id === lookJet));
         mark(b, 'aria-label', `${a.name}, ${a.kind}, ${ERAS[eraOf(a)].toLowerCase()}: ${a.id === flown ? 'the one you fly' : have ? 'owned' : won ? `${wonHow(a)} to win it. ${far.words}` : num(a.price) + ' credits'}`);
         say(b.lastChild, a.id === flown ? 'Flying' : have ? 'Owned' : won ? far.short : num(a.price));
+        b.style?.setProperty?.('--v', `${won ? Math.round(far.part * 100) : 0}%`);      // (how far he has come toward it: a line along the foot of its picture)
         const fresh = progress.fresh.includes(a.id);
         if (b.hasAttribute('data-new') !== fresh) { if (fresh) b.setAttribute('data-new', ''); else b.removeAttribute('data-new'); }
       }

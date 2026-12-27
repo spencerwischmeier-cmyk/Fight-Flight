@@ -7,7 +7,7 @@ import { insignia, GRADES } from './progress-career.js';
 import { gradeArt, medalArt } from './medal-art.js';
 import { medalById } from './medals.js';
 import { WON, wonHow, wonKey } from './hangar-prizes.js';
-import { OUTLINES } from './hangar-outlines.js';
+import { jetPic } from './jet-pics.js';
 import { VOICE } from './sounds.js';           // (only to ask whether a line has been recorded yet)
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US'), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -81,7 +81,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   }
   const mark = () => { for (const b of $('hn-jets').children) b.setAttribute('aria-pressed', String(b.dataset.jet === shown)); };
   function tile(id) {
-    const a = airframeById(id), b = el('button', 'pk-jet'); b.dataset.jet = id; b.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[id] ?? ''}"/></svg>`; b.append(el('b', '', a.short), el('span', '', medalById(a.prize)?.name ?? ''));
+    const a = airframeById(id), b = el('button', 'pk-jet'); b.dataset.jet = id; { const i = el('i'); jetPic(i, id); b.append(i); } b.append(el('b', '', a.short), el('span', '', medalById(a.prize)?.name ?? ''));
     b.addEventListener('click', () => { game.sound?.click?.(); show(id); mark(); }); b.addEventListener('focus', () => { if (game.nav?.show) { show(id); mark(); } }); return b;
   }
   // (more lines than there is room for: the last of them go, and it says how many)
