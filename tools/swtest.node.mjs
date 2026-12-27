@@ -34,7 +34,7 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
 // ---- scripts whose addresses say what is in them (tools/preload.mjs)
 {
   const { createHash } = await import('node:crypto'), h = s => createHash('sha256').update(s).digest('hex').slice(0, 10), at = (f, s) => `${base}src/${f}.js?h=${h(s)}`;
-  const page = (a, b) => `<link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="${at('a', a).slice(base.length)}"><link rel="modulepreload" href="${at('b', b).slice(base.length)}">`;
+  const page = (a, b) => `<script type="importmap">{"imports":{"./src/a.js":"./src/a.js?h=${h(a)}",\n"./src/b.js":"./src/b.js?h=${h(b)}"}}</script><link rel="modulepreload" href="src/main.js"><link rel="modulepreload" href="${at('a', a).slice(base.length)}"><link rel="modulepreload" href="${at('b', b).slice(base.length)}">`;
   const serve = (a, b) => { files = new Map([[base, page(a, b)], [base + 'src/main.js', 'main ' + a], [at('a', a), a], [at('b', b), b]]); }, text = async (...x) => (await ask(...x)).text(), code = stores.get('ff-2-code');
   const start = async (a, b) => { asked.length = 0; const p = await text(base, {}, 'navigate'); await text(base + 'src/main.js'); const got = [await text(at('a', a)), await text(at('b', b))]; return [p, ...got]; }, keep = (a, b) => say({ type: 'keep', urls: [base, base + 'src/main.js', at('a', a), at('b', b)] });
   online = true; serve('one', 'two'); await start('one', 'two'); await keep('one', 'two'); await start('one', 'two');

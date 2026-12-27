@@ -68,8 +68,9 @@ async function settle(list) {
   const lists = page ? [...(await page.clone().text()).matchAll(/<link rel="modulepreload" href="(src\/[^"]+\?h=[^"]+)"/g)].map(m => new URL(m[1], here).href) : [];
   if (page && lists.every(u => list.includes(u))) for (const r of await cache.keys()) if (r.url.endsWith('?coming')) { const res = await cache.match(r); if (res) await cache.put(plain(r.url), res); await cache.delete(r); }
   if (!page && !await cache.match(here)) { const res = await fetch(here, { cache: 'no-cache' }); if (res.ok) await cache.put(here, res); }
-  const now = new Map(list.filter(stamp).map(u => [plain(u), u]));
-  for (const r of await cache.keys()) { const u = r.url, n = now.get(plain(u)); if (n && u !== n && (stamp(u) || await cache.match(n))) await cache.delete(r); }
+  // (what the saved page can ask for: every address in its import map, also of what nobody has wanted yet)
+  const now = new Map([...((await (await cache.match(here))?.text()) ?? '').matchAll(/"\.\/(src\/[^"?]+)(\?h=[^"]+)"/g)].map(m => [new URL(m[1], here).href, new URL(m[1] + m[2], here).href]));
+  for (const r of await cache.keys()) { const u = r.url, n = now.get(plain(u)); if (stamp(u) ? now.size && u !== n : n && await cache.match(n)) await cache.delete(r); }
 }
 
 // A track that was never kept, and no connection: another one that was, of its own kind if there is one (their names begin with it:
