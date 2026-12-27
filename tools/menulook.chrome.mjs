@@ -6,7 +6,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
-const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, 'shots/ml'), only = process.argv[2]?.split(',');
+const root = path.resolve(import.meta.dirname, '..'), out = path.join(root, process.argv[2] ? 'shots/ml-some' : 'shots/ml'), only = process.argv[2]?.split(',');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); });
@@ -23,12 +23,13 @@ try {
     const c = (rank, score, time) => ({ cleared: true, rank, score, time });
     localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': c('S', 5000, 130), 'harrow-watch': c('A', 4000, 190), 'wasp-season': c('B', 6100, 190), 'salt-road': c('A', 6100, 210), 'midnight-hold': c('S', 9100, 240) }));
     localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
+    const go = window.requestAnimationFrame.bind(window); window.__slow = 0; window.requestAnimationFrame = f => go(t => (window.__slow ? setTimeout(() => f(performance.now()), window.__slow) : f(t)));          // (once it is up the game takes a few frames a second: the processor is the photographs')
     window.__pad = null; navigator.getGamepads = () => [window.__pad];
   });
   await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 60000 }); said('ready');
   await page.evaluate(() => {
-    window.G = window.__game; window.$ = id => document.getElementById(id); window.up = id => { const e = $(id); return !!e && !e.hidden; };
+    window.__slow = 260; window.G = window.__game; window.$ = id => document.getElementById(id); window.up = id => { const e = $(id); return !!e && !e.hidden; };
     window.behind = css => { let i = $('behind-all'); if (!i) { i = document.createElement('div'); i.id = 'behind-all'; i.style.cssText = 'position:fixed;inset:0;z-index:-1'; document.body.prepend(i); document.body.style.background = 'none'; for (const c of document.querySelectorAll('body>canvas')) if (c.__nothing) c.style.opacity = 0; } i.style.background = css; };
     window.put = (id, t) => { $(id).textContent = t; $(id).hidden = false; };
     behind('center/cover url(art/pic-sky-dusk.webp)');
@@ -45,14 +46,15 @@ try {
   const shoot = async (name, sel, sizes = 'wsp') => {
     if (only && !only.includes(name)) return;
     for (const k of sizes) {
-      const [w, h] = SIZES[k]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(420);
+      const [w, h] = SIZES[k]; await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(300);
       const f = path.join(out, `${name}-${k}.jpg`); await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); shots.push([name, k, f]);
       const o = sel ? await wrong(sel) : []; if (o.length) { bad++; console.log(`  !! ${name} ${w}x${h}: ${o.join('; ')}`); }
     }
     await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(120);
   };
-  const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
+  const step = async (name, act, sel, sizes) => { if (Date.now() - began > LIMIT * 1000) return; try { if (act) await page.evaluate(act); await sleep(only && !only.includes(name) ? 90 : 330); await shoot(name, sel, sizes); } catch (e) { bad++; console.log(`  !! ${name}: ${String(e?.message ?? e).slice(0, 240)}`); } };
   await sleep(1400);
+  if (only) { await page.evaluate(() => { $('front-go').click(); }); await sleep(600); }
   await step('front', null, '#front', 'wp');
   await step('main', () => { $('front-go').click(); }, null, ''); await sleep(1100);
   await step('main', () => { G.toast('Medal earned: Full hangar', 'good'); $('toast').style.cssText = 'animation:none;opacity:1'; const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'That one goes on your record, Ember One.'; }, '#start'); await page.evaluate(() => { $('toast').style.cssText = ''; $('radio').hidden = true; });
@@ -61,12 +63,12 @@ try {
   await step('free', () => { $('mission-close').click(); }, null, ''); await step('free', () => $('fly').click(), '#free', 'wp');
   await step('pick', () => { $('fr-back').click(); behind('linear-gradient(#8d9391,#c2c5bf 55%,#9b9d98)'); for (const w of G.hangar.weapons) G.progress.give('weapon', w.id); const o = G.progress.record.owned.jets; for (const a of ['dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) if (!o.includes(a)) o.push(a); G.progress.select('jet', 'fs17'); G.missions.open(); document.querySelector('[data-mission="cold-morning"]').click(); }, null, '');
   await step('pick', () => $('br-next').click(), null, ''); await sleep(500); await step('pick', null, '#pick');
-  await step('jets', () => { $('pk-back').click(); G.missions.leave(); G.ui.start.hidden = false; $('hangar-open').click(); }, '#hangar', 'wp');
+  await step('jets', () => { $('pk-back').click(); G.missions.leave(); G.ui.start.hidden = false; G.progress.record.fresh = {}; $('hangar-open').click(); }, '#hangar', 'wp');
   await step('record', () => document.querySelector('[data-hg-tab="record"]')?.click(), '#hangar', 'w');
   await step('loadout', () => document.querySelector('[data-hg-tab="loadout"]')?.click(), '#hangar', 'w');
   await step('pilot', () => { $('hg-back').click(); behind('none'); G.ui.start.hidden = false; const r = G.progress.record, t = Date.now() / 1000; Object.assign(r.stats, { missileKills: 212, gunKills: 61, time: 25400, sorties: 74 }); r.jets.fs17 = { sorties: 31, kills: 140, time: 12400 };
     r.log = [['last-light', true, 'S', 9], ['wasp-season', false, null, 4], [null, null, null, 12], ['daily', true, 'A', 7], ['midnight-hold', true, 'B', 11]].map(([id, won, rank, kills], i) => ({ at: t - i * 70000, jet: i % 2 ? 'fs17' : 'sf26', mode: id ? 'mission' : 'free', id, won, rank, kills, time: 200 + i * 31, pay: 100 })); $('pilot-open').click(); }, null, ''); await sleep(900); await step('pilot', null, '#pilot');
-  await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); }, '#help');
+  await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); document.querySelector('[data-help="pad"]').click(); }, '#help');
   await step('settings', () => { $('help-back').click(); $('settings-open').click(); $('row-rumble').hidden = false; document.body.classList.add('pad'); }, '#menu');
   await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', 'ws');
   await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);

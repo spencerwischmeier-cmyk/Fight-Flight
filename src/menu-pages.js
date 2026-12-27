@@ -28,7 +28,8 @@ const figure = t => { const n = Number(String(t).replace(/[−–]/g, '-').repla
 export function haul(was, now, landing = null, paintById = () => null) {
   const fresh = (a = [], b = []) => b.filter(x => !a.includes(x)), out = [], n = (now?.credits ?? 0) - (was?.credits ?? 0);
   if (n > 0) out.push({ kind: 'credits', head: 'Credits', n });
-  for (const id of fresh(was?.jets, now?.jets)) out.push({ kind: 'jet', head: 'New aircraft', id, name: airframeById(id)?.short ?? id });
+  // (several aircraft at once, as an old record may bring, stand on one card, the last of them in the picture)
+  const jets = fresh(was?.jets, now?.jets), names = jets.map(id => airframeById(id)?.short ?? id); if (jets.length) out.push({ kind: 'jet', head: jets.length > 1 ? `${jets.length} new aircraft` : 'New aircraft', id: jets.at(-1), name: jets.length > 2 ? `${names.at(-1)} and ${jets.length - 1} more` : names.join(', ') });
   for (const id of fresh(was?.paints, now?.paints)) { const p = paintById(id); if (p?.name) out.push({ kind: 'paint', head: 'New paint', id, name: p.name }); }
   if (landing?.landed && landing.marks?.name) out.push({ kind: 'landing', head: 'Landing', name: landing.marks.name });
   const medals = now?.medals ?? []; if (medals.length) out.push({ kind: 'medal', head: medals.length > 1 ? `${medals.length} medals` : 'Medal', name: medals.length > 2 ? `${medals.slice(0, 2).join(', ')} and ${medals.length - 2} more` : medals.join(', ') });
@@ -91,6 +92,8 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     if (won) {
       const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
       sheet.classList.toggle('dressed', live);          // (what the chips say is not said again in a sentence)
+      // (more than there is room for under the note: the paint goes first, then how he landed, then the medals; the hangar tells of them all)
+      const col = won.parentElement; for (const k of ['paint', 'landing', 'medal']) { if (!(col?.scrollHeight > col?.clientHeight + 2)) break; won.querySelector(`[data-kind="${k}"]`)?.remove(); }
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));

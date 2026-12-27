@@ -219,7 +219,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u')); box.append(d); } }
     const asks = ASKS[job?.mission?.suits?.by];
     list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); });
-    $('pk-arm-say').textContent = w ? w.about ?? '' : '';
+    $('pk-arm-say').textContent = /Best [^.]*\./.exec(w?.about ?? '')?.[0] ?? /^[^.]*\./.exec(w?.about ?? '')?.[0] ?? '';          // (what it is best for: two short lines)
     const fit = job?.mission ? M()?.fits?.(job.mission.id, a) : null;
     $('pk-fit').textContent = !job?.mission ? '' : fit && asks ? (fit === 'good' ? asks[2] : `${asks[3]} ${job.mission.suits.text}`) : job.mission.suits?.text ?? ''; $('pk-fit').dataset.fit = fit ?? '';
   }

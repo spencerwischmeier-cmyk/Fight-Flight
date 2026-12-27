@@ -1735,11 +1735,13 @@ body:not(.wayin){--go:0px}
 #mission-debrief .dim.earned{color:var(--amber)}
 #mission-debrief.dressed #db-earned{display:none}
 #db-won{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+#pv-table{gap:3px 0}#pv-table span:nth-child(3n+2){padding:0 14px}
 .won{display:flex;align-items:center;gap:10px;min-height:46px;padding:2px 14px 3px 11px;box-sizing:border-box;border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(122,82,38,.86),rgba(60,44,27,.6))}
 .won i{display:block;font-style:normal;font-size:10.5px;line-height:1.25;color:rgba(246,236,218,.86)}
 .won b{display:block;font-family:var(--display);font-weight:500;font-size:21px;line-height:1.05;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .won[data-kind="medal"] b{font-family:var(--body);font-size:12.5px;font-weight:600;letter-spacing:0;line-height:1.2}
 .won svg{width:46px;height:35px;fill:var(--amber)}
+#mission-debrief .right:has(#db-tabs:not([hidden])){justify-content:flex-start}
 #mission-debrief .right{position:relative;grid-area:table;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;min-width:0}
 #mission-debrief #db-tabs{align-self:flex-end;border:0;background:rgba(10,14,21,.66)}
 #db-tabs button{padding:0 18px;font-size:12px}
@@ -1796,15 +1798,21 @@ body.holo #db-chart{visibility:hidden}
 .hg-kinds button[aria-pressed="true"]{border-radius:3px 3px 0 0}
 .hg-title h2{letter-spacing:.12em}
 /* (the hangar's panel is no box any more: the hall darkens towards it, as it does on the page where an aircraft is chosen) */
-#hangar:not([data-book="1"]) .sheet{border:0;border-radius:0;background:linear-gradient(90deg,rgba(8,11,17,0),rgba(8,11,17,.84) 9%,rgba(8,11,17,.9));padding-left:26px;width:min(348px,48vw)}
+#hangar:not([data-book="1"]) .sheet{border:0;border-radius:0;background:linear-gradient(90deg,rgba(8,11,17,0),rgba(8,11,17,.8) 11%,rgba(8,11,17,.9));width:calc(min(358px,49vw) + var(--gr));max-height:none;margin:calc(-1*var(--gt)) calc(-1*var(--gr)) calc(-1*var(--gb)) 0;padding:var(--gt) var(--gr) var(--gb) 38px}
 #hangar #hg-tabs{border:0;border-radius:0;border-bottom:1px solid var(--line)}
 #hangar #hg-tabs button[aria-pressed="true"]{background:linear-gradient(rgba(255,180,94,.06),rgba(255,180,94,.26))}
 #hangar .hg-name b{font-size:15px}
 #hangar .hg-buy{background:rgba(255,180,94,.28)}
 .hg-win{border-left:3px solid var(--amber)}
-@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:100%;padding-left:12px;background:linear-gradient(rgba(8,11,17,.72),rgba(8,11,17,.92) 30%)}}
+@media (orientation:portrait){#hangar:not([data-book="1"]) .sheet{width:auto;height:calc(min(54%,420px) + var(--gb));margin:0 calc(-1*var(--gr)) calc(-1*var(--gb)) calc(-1*var(--gl));padding:10px var(--gr) var(--gb) var(--gl);background:linear-gradient(rgba(8,11,17,.3),rgba(8,11,17,.88) 14%,rgba(8,11,17,.94))}}
 :is(#help,#howto,#school-ask)>.sheet{background:rgba(10,14,21,.95);border-top:2px solid var(--amber)}
 #help .sheet{width:min(860px,100%)}
+#help{background:rgba(7,10,16,.86)}
+#help .top .learn{border-radius:4px}
+/* (Sundial's word while an aircraft is being chosen: low in the middle, off the figures) */
+body:has(#pick:not([hidden])) #radio{top:auto;bottom:calc(var(--gb) + 74px);max-width:36vw}
+@media (orientation:portrait){body:has(#pick:not([hidden])) #radio{top:calc(var(--gt) + 104px);bottom:auto;max-width:84vw}}
+@media (max-width:760px){.quiet button{padding:0 9px;letter-spacing:.05em}}
 @media (orientation:portrait){#menu .sheet .btns{border-radius:0 0 4px 4px}}
 
 /* Settings and the pause menu: the ways on down the left with the three groups over them, one group of rows at the right, nothing that scrolls.
@@ -1815,7 +1823,7 @@ body.holo #db-chart{visibility:hidden}
 .wayin #menu .sheet .col{display:contents}
 .wayin #menu .sheet h2{position:absolute;left:0;top:0;width:var(--w);margin:0;font-weight:300;font-size:32px;line-height:30px;letter-spacing:.1em}
 .wayin #menu h2 .padhint{display:none}
-.wayin #menu #menu-where{display:block;position:absolute;left:0;top:34px;width:var(--w);height:15px;font-size:11px;line-height:15px;letter-spacing:.02em;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wayin #menu #menu-where{display:block;margin:0;position:absolute;left:0;top:34px;width:var(--w);height:15px;font-size:11px;line-height:15px;letter-spacing:.02em;color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wayin #menu #set-tabs{display:flex;position:absolute;left:0;top:55px;width:var(--w);box-sizing:border-box}
 .wayin #menu #set-tabs button{flex:1 1 0;min-width:0;padding:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .wayin #menu .sheet .btns{position:absolute;left:0;top:106px;width:var(--w);margin:0;padding:0;display:flex;flex-flow:row wrap;gap:4px;background:none;box-shadow:none}
@@ -1831,6 +1839,8 @@ body.holo #db-chart{visibility:hidden}
 .wayin #menu #row-comfort .seg button{min-width:44px;padding:0 8px}
 .wayin #menu[data-group="flying"] .row:is([data-set="sound"],[data-set="picture"]),.wayin #menu[data-group="sound"] .row:not([data-set="sound"]),.wayin #menu[data-group="picture"] .row:not([data-set="picture"]){display:none!important}
 .wayin #menu[data-group="picture"] #row-size:not([hidden]){display:flex!important}
+.wayin #menu .sheet .row:is(#row-size,#row-rate,#row-sky,#row-comfort){order:var(--o)!important}
+.wayin:has(#menu:not([hidden])) :is(.hud,.pads,.tools,.steer,#objective,#radar-map,#hudc,#radio,#toast){visibility:hidden}      /* (the readouts are not read under the words) */
 @media (max-height:400px) and (orientation:landscape){.wayin #menu .sheet .row{min-height:44px}.wayin #menu .sheet .row .seg button{height:44px}.wayin #menu .sheet{gap:3px}}
 @media (max-width:760px) and (orientation:landscape){.wayin #menu .sheet{padding-left:calc(var(--w) + 18px)}.wayin #menu .sheet .row .seg button{padding:0 8px;min-width:46px;font-size:12px}}
 @media (orientation:portrait){.wayin #menu .sheet{height:auto;min-height:100%;padding:0}.wayin #menu .sheet :is(h2,.btns),.wayin #menu :is(#menu-where,#set-tabs){position:static;width:auto}
@@ -1869,7 +1879,7 @@ body.holo #db-chart{visibility:hidden}
 #pl-jet svg{flex:none;width:92px;height:70px;fill:var(--amber)}
 #pl-jet b{display:block;font-family:var(--display);font-weight:400;font-size:27px;line-height:1.1;letter-spacing:.02em}
 #pl-jet span{font-size:12px;color:rgba(246,236,218,.9)}
-#pl-log p{display:grid;grid-template-columns:46px minmax(0,1fr) auto 48px 40px;gap:9px;padding:0 10px;font-size:12px;line-height:24px;border-bottom:1px solid rgba(246,236,218,.13);background:rgba(10,14,21,.56);white-space:nowrap;font-variant-numeric:tabular-nums}
+#pl-log p{display:grid;grid-template-columns:46px minmax(0,1fr) auto 58px 34px;gap:9px;padding:0 10px;font-size:12px;line-height:24px;border-bottom:1px solid rgba(246,236,218,.13);background:rgba(10,14,21,.56);white-space:nowrap;font-variant-numeric:tabular-nums}
 #pl-log span{overflow:hidden;text-overflow:ellipsis}
 #pl-log span:is(:first-child,:nth-child(3)){color:rgba(246,236,218,.72)}
 #pl-log span:nth-child(n+4){text-align:right}
@@ -1880,8 +1890,8 @@ body.holo #db-chart{visibility:hidden}
 #pilot>.pic+.head,#pl-figs{animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
 .quiet{flex-wrap:wrap;justify-content:flex-end}
 .wayin #flown{pointer-events:auto;cursor:pointer}
-@media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
-@media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px}#pl-log span:nth-child(3){display:none}}
+@media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 54px 32px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
+@media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:46px minmax(0,1fr) 58px 34px}#pl-log span:nth-child(3){display:none}}
 
 /* (the parts of the campaign, a small heading each) */
 #mission-list .m-act{flex:none;margin:9px 0 1px 2px;font-size:11.5px;font-weight:600;line-height:16px;letter-spacing:.04em;color:var(--amber)}
@@ -1921,6 +1931,7 @@ body.holo #db-chart{visibility:hidden}
 #help .padmap :is(.l,.r) dt{flex:none;font-size:11px;letter-spacing:.04em;text-transform:none;white-space:nowrap}
 #help .padmap .l dd,#help .padmap .r dd{text-wrap:balance}
 #help .padmap .both{margin-top:5px;font-size:11.5px;line-height:1.25}
+@media (max-width:760px) and (orientation:landscape){#help dl.padmap{grid-template-rows:repeat(6,minmax(25px,auto));gap:0 8px;font-size:11px;line-height:1.1}.padmap svg{min-height:150px}#help .padmap div:is(.l,.r){display:block}#help .padmap :is(.l,.r) :is(dt,dd){display:inline;text-wrap:wrap}#help .padmap :is(.l,.r) dt{margin-right:6px}#help .padmap .both{margin-top:3px;font-size:11px;line-height:1.16}}
 @media (min-height:421px) and (orientation:landscape){#help dl.padmap{grid-template-rows:repeat(6,minmax(40px,auto));font-size:13px}.padmap svg{min-height:240px}}
 @media (orientation:portrait){#help dl.padmap{grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-auto-flow:row;gap:7px 14px;align-items:start}.padmap svg{grid-column:1/-1;grid-row:auto;width:min(270px,76vw);height:auto;min-height:0;justify-self:center}.padmap svg .way{display:none}
   #help .padmap div:is(.l,.r){grid-column:auto;grid-row:auto;align-self:start;flex-direction:column;gap:1px;text-align:left}}

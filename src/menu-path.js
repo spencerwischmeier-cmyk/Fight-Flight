@@ -37,8 +37,8 @@ export function installPath({ still = () => true } = {}) {
   on('mission:end', () => { on_ = false; });
   // the ground, once a flight: light by its height, and a pale edge where it meets the sea
   function ground(w, h, F) {
-    const c = document.createElement('canvas'), s = 3, W = c.width = Math.ceil(w / s), H = c.height = Math.ceil(h / s), k = c.getContext('2d'), im = k.createImageData(W, H), up = game.scenery?.heightAt; if (!up) return null;
-    for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) { const y = up(F.x + (i + 0.5) * s / F.k, F.z + (j + 0.5) * s / F.k); if (y <= 0) continue; const v = y < 14 ? 190 : 84 + Math.min(110, y * 0.17); im.data[q] = v; im.data[q + 1] = v * 0.95; im.data[q + 2] = v * 0.86; im.data[q + 3] = 235; }
+    const c = document.createElement('canvas'), s = 2, W = c.width = Math.ceil(w / s), H = c.height = Math.ceil(h / s), k = c.getContext('2d'), im = k.createImageData(W, H), up = game.scenery?.heightAt; if (!up) return null;
+    for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) { const y = up(F.x + (i + 0.5) * s / F.k, F.z + (j + 0.5) * s / F.k); if (y <= 0) continue; const v = y < 14 ? 190 : 84 + Math.min(110, y * 0.17); im.data[q] = v; im.data[q + 1] = v * 0.95; im.data[q + 2] = v * 0.86; im.data[q + 3] = Math.min(235, 60 + y * 30); }
     k.putImageData(im, 0, 0); return c;
   }
   function draw(part) {
@@ -46,7 +46,7 @@ export function installPath({ still = () => true } = {}) {
     if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; land = null; }
     const c = cv.getContext('2d'), F = track.frame(w, h); land ??= { F, im: ground(w, h, F) };
     const X = x => (x - F.x) * F.k, Y = z => (z - F.z) * F.k, end = Math.max(1, Math.floor((track.n - 1) * part));
-    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(9,15,23,.86)'; c.fillRect(0, 0, w, h); if (land.im) { c.imageSmoothingEnabled = true; c.drawImage(land.im, 0, 0, land.im.width * 3, land.im.height * 3); }
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(9,15,23,.86)'; c.fillRect(0, 0, w, h); if (land.im) { c.imageSmoothingEnabled = true; c.drawImage(land.im, 0, 0, land.im.width * 2, land.im.height * 2); }
     // a line every five nautical miles
     const mile = 9260; c.strokeStyle = 'rgba(246,236,218,.12)'; c.lineWidth = 1; c.beginPath(); for (let x = Math.ceil(F.x / mile) * mile; X(x) < w; x += mile) { c.moveTo(X(x), 0); c.lineTo(X(x), h); } for (let z = Math.ceil(F.z / mile) * mile; Y(z) < h; z += mile) { c.moveTo(0, Y(z)); c.lineTo(w, Y(z)); } c.stroke();
     if (track.n > 1) {

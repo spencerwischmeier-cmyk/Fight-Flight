@@ -20,6 +20,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
 {
   const was = { credits: 500, jets: ['sf26'], paints: ['factory'] }, list = haul(was, { credits: 1740, jets: ['sf26', 'dl9'], paints: ['factory'], medals: ['First light', 'Low and quick', 'Steady hands'] }, { landed: true, marks: { name: 'Smooth landing' } });
   check('a sortie\u2019s haul: credits, the aircraft, the landing, the medals', list.map(x => x.kind).join() === 'credits,jet,landing,medal' && list[0].n === 1240, list);
+  { const many = haul(was, { credits: 500, jets: ['sf26', 'dl9', 'st44', 'cj3'], paints: ['factory'], medals: [] }); check('three aircraft at once are one card', many.length === 1 && many[0].id === 'cj3' && / and 2 more$/.test(many[0].name) && many[0].head === '3 new aircraft', many); }
   check('three medals: two named, one counted', /^First light, Low and quick and 1 more$/.test(list[3].name), list[3]);
   check('nothing brought, nothing said', !haul(was, { ...was, medals: [] }).length);
   check('credits spent meanwhile are not a haul', !haul(was, { ...was, credits: 100, medals: [] }).length);
