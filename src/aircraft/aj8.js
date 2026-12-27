@@ -121,7 +121,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, bow: 0.055, hoop: 0.044, post: 0.026, uvSkin: F.uvTop, far });
   yield;
-  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN, age: 'old' });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     // the gun: a fairing low on the right side of the nose and seven barrels in a ring poking out of it
     skin.push(K.pod({ x: GUN.x, y: GUN.y, rx: 0.2, ry: 0.19, uvTop: F.uvBottom, uvBottom: F.uvBottom, stations: [[-7.5, 0.05], [-7.32, 0.8], [-6.9, 1], [-5.2, 1], [-4.4, 0.05]] }));

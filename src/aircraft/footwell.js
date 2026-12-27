@@ -3,8 +3,8 @@
 // two heel plates rubbed bright, a pipe and a loom along each console's foot, and the two pedals at the end of their tunnels.
 // One shape for all twenty, cut to each one's width (`gap`: half the way between the consoles) and dressed by its age. Relative to the eye, like all of cockpits.js.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-const CUSHION = { early: [0.27, 0.15, 0.085], older: [0.165, 0.17, 0.112], rugged: [0.18, 0.165, 0.12], small: [0.125, 0.135, 0.15], glass: [0.118, 0.123, 0.138] };      // (brighter than cloth is: so far down little light is left)
-const WEB = { early: [0.44, 0.385, 0.27], older: [0.36, 0.34, 0.24], rugged: [0.36, 0.33, 0.23], small: [0.31, 0.315, 0.30], glass: [0.28, 0.295, 0.30] };
+const CUSHION = { early: [0.16, 0.088, 0.05], older: [0.098, 0.102, 0.066], rugged: [0.105, 0.096, 0.07], small: [0.072, 0.078, 0.086], glass: [0.068, 0.071, 0.079] };      // (brighter than cloth is: so far down little light is left)
+const WEB = { early: [0.30, 0.265, 0.185], older: [0.25, 0.235, 0.165], rugged: [0.25, 0.23, 0.16], small: [0.215, 0.218, 0.208], glass: [0.195, 0.205, 0.208] };
 
 // how high the cushion lies: two hollows for the thighs, a ridge between them, bolsters outside, pinched where it is sewn, its front rolled down
 const SEAMS = [0.14, 0.84], FRONT = -0.262;

@@ -10,6 +10,7 @@
 //   - poseOf(model, input) says how far each mover is turned for what the pilot is doing;
 //   - assembleAircraft(id, opts) puts it all together as a THREE.Group, for the model viewer and for tests.
 // jet.js should need nothing else to draw an aircraft, and should never need to know an aircraft by name.
+import { underSkin } from './seat-show.js';
 import * as THREE from 'three';
 import { airframeById, FIRST_JET } from '../airframes.js';
 import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
@@ -246,6 +247,7 @@ function* stages(entry, far, old, plain) {
       raw = { ...raw, ...pieces, hinges: { ...raw.hinges, ...hinges }, drives: { ...raw.drives, ...drives }, materials: { ...raw.materials, ...materials }, anchors: { ...raw.anchors, gear: anchors.gear ?? [], hook: anchors.hook } };
     }
   }
+  if (raw.skin && !far && !plain) for (const k of ['pilot', 'seat']) underSkin(raw[k], raw.skin, v3(raw.anchors?.head ?? raw.anchors?.eye)?.y);      // (what lies below the opening nobody sees)
   yield;
   return tidy(id, raw, entry, source);
 }

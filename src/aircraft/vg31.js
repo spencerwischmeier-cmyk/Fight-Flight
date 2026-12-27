@@ -228,7 +228,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, hoops: [-4.62], bow: 0.05, hoop: 0.04, uvSkin: uvTop, far });
   yield;
-  const c = K.crew({ head: HEAD, hood: CAN });
+  const c = K.crew({ head: HEAD, hood: CAN, age: 'old' });
   if (can.fairing) skin.push(can.fairing);
   if (!far) {
     dark.push(...K.probes(BODY, [-8.95, -8.6]), ...K.muzzle({ x: 0.42, y: bottomY(-6.75, 0.42) - 0.03, z: -6.85, skinY: bottomY, up: -1 }),

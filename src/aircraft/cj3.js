@@ -147,7 +147,7 @@ export function* steps({ far = false } = {}) {
   yield;
   const can = pane({ hood: CAN, hoops: [-4.05, -3.5], bow: 0.045, hoop: 0.03, uvSkin: F.uvTop, far });
   yield;
-  const c = far ? null : K.crew({ head: HEAD, hood: CAN });          // (no pilot in the far shape: nobody can see one from there)
+  const c = far ? null : K.crew({ head: HEAD, hood: CAN, age: 'early' });          // (no pilot in the far shape: nobody can see one from there)
   if (!far) {
     skin.push(can.fairing);
     dark.push(...K.probes(BODY, [-6.5], 0.8), ...[1, -1].flatMap(s => vents({ x0: s * 0.3, x1: s * 0.44, z: 5.35, n: 7, gap: 0.085, deep: 0.035, skinY: BODY.topY })),

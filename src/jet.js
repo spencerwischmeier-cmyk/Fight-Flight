@@ -733,6 +733,8 @@ const SKIN_NORMAL = /* glsl */`
   lean += skinFin ? sw.yx : sw;
 ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
+  // (JETS, round 25: a rounded edge thinner than a dot is lit as what stands beside it. Of a fin's front edge one dot met the lamp and the next did not: a white dotted line round every dark fin)
+  normal = normalize(mix(normal, normalize(vViewPosition), 0.9 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));
 ${WORN}
 }`;
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
@@ -955,7 +957,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     // (round 20: of both sides, for one looks through the glass at the inside of its far half, which was only its two rims, two dotted lines)
     frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6, side: THREE.DoubleSide })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
-    seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
+    seat: some(makeSuit(own), 0.6),      // (the pilot's own program: src/aircraft/seat-show.js says what is what by its `uv`. A material of its own, so that the seat stays when he has left)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0x8a9076, metalness: 0, roughness: 0.5, emissive: 0xc8ff9a, emissiveIntensity: 0 })),

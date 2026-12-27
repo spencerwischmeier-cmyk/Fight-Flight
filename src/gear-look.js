@@ -48,7 +48,7 @@ export const GEAR = /* glsl */`
   vec2 pPx = vec2(min(fwidth(vPiece.x) / 0.9, 0.2), fwidth(vPiece.y));
   vec3 pFace = cross(dFdx(vPieceAt), dFdy(vPieceAt));      // (which way the flat piece here looks)
   float pFar = length(fwidth(vPieceAt)), fine = clamp(1.6 - 45.0 * pFar, 0.0, 1.0);
-  float cloud = gearNoise(vPieceAt * 9.0), grit = mix(0.5, gearNoise(vPieceAt * 63.0), fine), grease = smoothstep(0.42, 0.78, cloud * 0.7 + grit * 0.4);
+  float cloud = gearNoise(vPieceAt * 9.0), grit = fine > 0.0 ? mix(0.5, 0.5 * gearNoise(vPieceAt * 71.0) + 0.5 * gearNoise(vPieceAt * vec3(190.0, 130.0, 190.0)), fine) : 0.5, grease = smoothstep(0.34, 0.98, cloud * 0.8 + grit * 0.3);      // (round 25: two sizes of grain and a soft edge: at one size legs and hubs had the spots of a cow)
   if (pKind > 7.5) {      // a tyre: the tread runs from 3/7 to 4/7 of the way over, the sides go down to the rim at 0 and 1
     float over = pAlong * 7.0, p7 = pPx.y * 7.0, tread = 1.0 - smoothstep(0.55, 0.75, abs(over - 3.5)), side = abs(over - 3.5);
     float grooves = max(max(gearBand(over, 3.10, 0.026, p7), gearBand(over, 3.366, 0.026, p7)), max(gearBand(over, 3.633, 0.026, p7), gearBand(over, 3.90, 0.026, p7)));
@@ -74,7 +74,7 @@ ${WELL}
       float hole = 0.0;      // (the web's openings are shapes of their own, which turn with the wheel: wheelHoles in aircraft/gear.js)
       float bolt = clamp((0.16 - length(vec2(turn * 0.75, (f - 1.55) * 0.55))) / max(tw, 0.02) + 0.5, 0.0, 1.0);
       c = mix(enamel * 0.92, vec3(0.30, 0.30, 0.31), bolt); metal = 0.6 * bolt;
-      soil = 0.22 + 0.5 * smoothstep(1.6, 3.0, f) * (0.5 + 0.7 * cloud) + 0.25 * grease;
+      soil = 0.18 + 0.52 * smoothstep(1.5, 3.1, f) * (0.72 + 0.28 * cloud) + 0.16 * smoothstep(1.25, 0.95, f) + 0.12 * grease;      // (dust of the brakes: thickest at the rim's foot and round the cap, thrown outward, not in blotches)
       c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(pRound, 0.22, 0.010, pPx.x) * step(3.0, f) * 0.85);
       c = mix(c, vec3(0.006), hole); soil *= 1.0 - hole; dirt = vec3(0.028, 0.026, 0.025);
     } else if (pKind > 2.5) soil = 0.14 + 0.55 * grease + 0.4 * smoothstep(0.36, 0.5, abs(pAlong - 0.5)) * (0.4 + 0.8 * cloud);      // (arms and stays: greased at both ends)
@@ -89,7 +89,7 @@ ${WELL}
       soil = 0.12 + 0.5 * grease + 0.55 * smoothstep(0.3, 0.02, pAlong) * (0.35 + 0.9 * gearNoise(vPieceAt * vec3(40.0, 6.0, 6.0)));
     } else { c = (pAlong > 1.5 ? vec3(0.170, 0.190, 0.092) : enamel) * 0.62; soil = 0.2 + 0.5 * grease; rough = 0.5; }      // (frames and pipes in a well)
     // chips on the edges of enamel show dull metal; the dirt over all of it is greasy: darker, and a little wet where it is thick
-    float chip = fine * smoothstep(0.80, 0.88, grit) * smoothstep(0.45, 0.7, cloud) * (1.0 - metal); c = mix(c, vec3(0.24, 0.24, 0.25), chip); metal = max(metal, chip * 0.8);
+    float chip = fine * smoothstep(0.74, 0.80, grit) * smoothstep(0.55, 0.8, cloud) * (1.0 - metal); c = mix(c, vec3(0.24, 0.24, 0.25), chip); metal = max(metal, chip * 0.8);
     soil = clamp(soil, 0.0, 0.92); diffuseColor.rgb = mix(c, dirt, soil); metalnessFactor = metal * (1.0 - soil); roughnessFactor = clamp(mix(rough, 0.46 - 0.12 * grease, soil * 0.8), 0.1, 1.0);
   }
 }`;
