@@ -2,7 +2,7 @@
 // Picture), so every row has room, says what it does, and nothing scrolls on the smallest phone. The rows themselves
 // are wired where they always were (main.js, arsenal.js): this only sorts them, words them, and puts them back to
 // standard. The pause menu in a flight has the same groups (body.wayin; a page that a test drives keeps its one sheet with every row).
-import { on } from './game.js';
+import { game, on } from './game.js';
 
 // Each row: what finds it, its group, its place in the group (the few that matter first), what it does in a few words.
 const ROWS = [
@@ -79,7 +79,7 @@ export function installSettings() {
     try { for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) { by = (gp.buttons[5]?.pressed ? 1 : 0) - (gp.buttons[4]?.pressed ? 1 : 0); break; } } catch (err) { /* blocked inside some embedded viewers */ }
     if (by && !held) {
       const b = buttons[(buttons.findIndex(x => x.dataset.setTab === menu.dataset.group) + by + buttons.length) % buttons.length];
-      show(b.dataset.setTab); b.focus({ preventScroll: true });
+      show(b.dataset.setTab); b.focus({ preventScroll: true }); game.sound?.ui?.('uiNext');
     }
     held = !!by;
   });
