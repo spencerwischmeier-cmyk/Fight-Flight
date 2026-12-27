@@ -1257,7 +1257,7 @@ export function install() {
       else if (soon && !frost.planned) { frost.planned = true; plan(); }
       if (soon) {
         if (!frost.planned && fade > 0.004) { isl.grow?.(); frost.planned = true; plan(); }
-        if (tasks.length && room(2)) tasks.shift()();
+        if (tasks.length) tasks.shift()();
         while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
       }
       const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
@@ -1380,9 +1380,6 @@ export function install() {
   }
   const here = { field, sun: atmo.sunDir, renderer: world.renderer };      // (what base-ground.js is told each frame: one object, used again)
   const HERE = { u: 0, y: 0, v: 0 };                         // the player's aircraft, in the airfield's own metres
-  // How long what is still to be made may take of this frame, behind the title: 4 ms, but no more than leaves the whole frame at 9. The towns, the field and the north each had 4 of their own, whatever the others and the
-  // drawing had taken, and the title's first seconds went by in steps. When there is none left they take turns, a piece a frame, so that all of it is made on any phone. (`game.frameAt`: main.js. SMOOTH, round 20)
-  let turn = 0; const room = k => { if (game.started || !game.frameAt) return 4; const left = Math.min(4, 9 - (performance.now() - game.frameAt)); return left > 0 ? left : turn % 3 === k ? 0.01 : 0; };
   // what is still to be made there, a piece a frame, and more while they are short: `most` thousandths of a second (a piece is not begun after that)
   const makeSome = most => {
     const t0 = performance.now();
@@ -1391,7 +1388,7 @@ export function install() {
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
-    if (close.soft?.length) close.soft.shift()(); else if (d < 11000 || !game.started && !jobs.length) { const most = game.started ? 2 : room(0); if (most) makeSome(most); }      // (behind the title from wherever it hangs, once the skies are done: else it was all made as one first flew home)
+    if (close.soft?.length) close.soft.shift()(); else if (d < 11000 || !game.started && !jobs.length) makeSome(game.started ? 2 : 4);      // (behind the title from wherever it hangs, once the skies are done: else it was all made as one first flew home)
     if (d >= 6000 && !game.started && close.ready && !close.yard.length && !jobs.length) { loadGround(); photoIn(world.renderer); }      // (its photographs too, last of all: sent in flight they were a long frame each)
     if (d < 6000) {                                          // the ground there (base-ground.js): its photographs, the wet, the jet's shadow
       const model = jet.model; if (close.ready) loadGround();
@@ -1441,12 +1438,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const wrap = d => d - 65536 * Math.round(d / 65536), look3 = new THREE.Vector3();
   const seeTowns = camera => {
     const c = camera.position, wide = 1 / Math.max(0.2, Math.cos(Math.min(1.3, Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect)))));
-    camera.getWorldDirection(look3); turn++;
+    camera.getWorldDirection(look3);
     for (const t of towns) {
       const x = wrap(t.x - c.x), y = -c.y, z = wrap(t.z - c.z), d = Math.hypot(x, y, z);
       // in the picture, give or take the 700 m the town (and 2,200 m its farms and the hamlet) reaches?
       const ahead = x * look3.x + y * look3.y + z * look3.z, seen = d < 24000 && (d < 2400 || ahead + 2200 > (d - 2200) / wide);
-      t.mesh.see(d, seen, game.started ? 1 : room(1), world.qualityName === 'smooth');
+      t.mesh.see(d, seen, game.started ? 1 : 4, world.qualityName === 'smooth');
     }
     for (const r of crags) {
       if (r.small) { const x = wrap(r.t.x - c.x), z = wrap(r.t.z - c.z); r.see(Math.hypot(x, c.y, z), x * look3.x - c.y * look3.y + z * look3.z); continue; }

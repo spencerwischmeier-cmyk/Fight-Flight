@@ -714,7 +714,7 @@ function tick(now) {
   const took = now - last;                        // ms since the last frame began
   const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000));
   last = now;
-  const t0 = game.frameAt = performance.now();      // (what is made behind the title asks how much of the frame is gone: room() in scenery.js)
+  const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
   if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
