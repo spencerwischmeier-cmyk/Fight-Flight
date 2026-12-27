@@ -1,6 +1,6 @@
 // From page to page, filmed on the real page (round 27): the page's own clock (performance.now, requestAnimationFrame, timers, every animation and transition of the styles) is taken over, so that a frame that
 // takes this machine a second still shows what a phone shows 1/60 s later. One row of pictures for each crossing.
-//   /home/claude/run/shot.sh 290 node tools/pagefilm.chrome.mjs shots/film.jpg [front,hangar,brief,pick,launch]      env VW, VH (852, 393), DPR (1), SKY (dusk)
+//   /home/claude/run/shot.sh 290 node tools/pagefilm.chrome.mjs shots/film.jpg [front,hangar,brief,pick,launch]      env VW, VH (852, 393), DPR (1), SKY (dusk), FRESH=1 (an aircraft just won waits in the hangar)
 // or stills of the title and the main menu, each {"page":"front"|"start","sky":"dusk","w":852,"h":393}:   STILLS='[...]' node tools/pagefilm.chrome.mjs shots/stills.jpg      (COLS: how many side by side)
 // what is looked for: one motion, nothing flashes (a picture far darker or lighter than those round it is named), nothing jumps.
 import puppeteer from 'puppeteer-core';
@@ -10,20 +10,20 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 const [out = 'shots/film.jpg', only = ''] = process.argv.slice(2), W = +(process.env.VW ?? 852), H = +(process.env.VH ?? 393), DPR = +(process.env.DPR ?? 1), root = path.resolve(import.meta.dirname, '..'), t0 = Date.now(), secs = () => `${Math.round((Date.now() - t0) / 1000)} s`;
 const FILMS = [
-  { id: 'front', do: `document.getElementById('front-go').click()`, at: [0, 33, 83, 133, 233, 600] },
-  { id: 'hangar', do: `document.getElementById('hangar-open').click()`, at: [0, 33, 100, 200, 400, 900] },
-  { id: 'home', do: `document.getElementById('hg-back').click()`, at: [0, 33, 100, 200, 400, 900] },
-  { id: 'list', do: `document.getElementById('campaign').click()`, at: [0, 33, 83, 133, 233, 600] },
-  { id: 'brief', do: `document.getElementById('ml-open').click()`, at: [0, 33, 100, 200, 500, 1200] },
-  { id: 'pick', do: `document.getElementById('br-next').click()`, at: [0, 33, 100, 200, 400, 900] },
-  { id: 'back', do: `document.getElementById('pk-back').click()`, at: [0, 33, 100, 200, 400, 900] },
-  { id: 'launch', do: `document.getElementById('br-launch').click()`, at: [0, 200, 500, 900, 1500, 2400] },
+  { id: 'front', do: `document.getElementById('front-go').click()`, at: [0, 50, 100, 150, 200, 250, 300, 600] },
+  { id: 'hangar', do: `document.getElementById('hangar-open').click()`, at: [0, 33, 100, 150, 200, 300, 500, 900] },
+  { id: 'home', do: `document.getElementById('hg-back').click()`, at: [0, 33, 100, 150, 200, 300, 500, 900] },
+  { id: 'list', do: `document.getElementById('campaign').click()`, at: [0, 33, 66, 100, 150, 200, 300, 600] },
+  { id: 'brief', do: `document.getElementById('ml-open').click()`, at: [0, 33, 66, 100, 200, 300, 500, 1200] },
+  { id: 'pick', do: `document.getElementById('br-next').click()`, at: [0, 33, 100, 150, 200, 300, 400, 900] },
+  { id: 'back', do: `document.getElementById('pk-back').click()`, at: [0, 33, 100, 150, 200, 300, 400, 900] },
+  { id: 'launch', do: `document.getElementById('br-launch').click()`, at: [0, 200, 400, 600, 800, 1000, 1200, 2000] },
 ];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); });
 await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 280000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--mute-audio', '--hide-scrollbars'] });
-const files = []; let errors = 0, cols = 6; const dir = `/tmp/film-${process.pid}`; fs.mkdirSync(dir, { recursive: true });
+const files = []; let errors = 0, cols = 8; const dir = `/tmp/film-${process.pid}`; fs.mkdirSync(dir, { recursive: true });
 const sheet = () => files.length && spawnSync('montage', ['-label', '%t', ...files, '-tile', cols + 'x', '-geometry', '+3+2', '-background', '#333', '-fill', 'white', '-quality', '88', out]);
 process.on('SIGTERM', () => { sheet(); process.exit(1); });
 const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, isMobile: true, hasTouch: true });
@@ -50,9 +50,10 @@ await page.evaluateOnNewDocument(up => {
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1&nowarm=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.table', { timeout: 200000 }); console.log('ready', secs());
 await page.evaluate(async sky => { const G = window.__game; if (sky) G.scenery.setHomeSky?.(sky); await G.hangar.works.fetchHall?.(); }, process.env.SKY ?? 'dusk'); await new Promise(r => setTimeout(r, 2500));
-await page.evaluate(() => { const G = window.__game, R = G.renderer, real = R.render.bind(R), C = window.__film; C.dark = false; const dark = (s, c) => { s?.updateMatrixWorld?.(); if (!c?.parent) c?.updateMatrixWorld?.(); }; R.render = (s, c) => (C.dark ? dark(s, c) : real(s, c)); C.hold(); });
+await page.evaluate(FRESH => { const G = window.__game, R = G.renderer, real = R.render.bind(R), C = window.__film; C.dark = false; if (G.menus.honours) G.menus.honours.off = true; if (G.progress) { G.progress.news = []; if (!FRESH) G.progress.record.fresh = {}; } const dark = (s, c) => { s?.updateMatrixWorld?.(); if (!c?.parent) c?.updateMatrixWorld?.(); }; R.render = (s, c) => (C.dark ? dark(s, c) : real(s, c)); C.hold(); }, !!process.env.FRESH);
 // so many milliseconds of the page, a sixtieth at a time, and only the last of them drawn (`every`: all of them)
 const pass = (ms, step = 1000 / 60) => page.evaluate(async (ms, step) => { const C = window.__film; let left = ms; while (left > 0.5) { const d = Math.min(step, left); left -= d; C.dark = left > 0.5; await C.step(d); } C.dark = false; }, ms, step);
+await pass(3000, 100);
 const mean = f => +spawnSync('convert', [f, '-resize', '32x16!', '-colorspace', 'Gray', '-format', '%[fx:mean*255]', 'info:']).stdout.toString();
 const size = async (w, h) => { await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: h > w ? { top: 59, bottom: 34 } : w === 852 ? { left: 59, right: 59, bottom: 21 } : {} }); await page.setViewport({ width: w, height: h, deviceScaleFactor: DPR, isMobile: true, hasTouch: true }); };
 const STILLS = process.env.STILLS ? JSON.parse(process.env.STILLS) : null;

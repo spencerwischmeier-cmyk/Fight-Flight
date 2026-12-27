@@ -66,7 +66,15 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const leave = () => {
       if (!front.up || !document.body.classList.contains('ready')) return;
       // (it goes in a quarter of a second, the menu coming in under it)
-      gone = true; F.classList.add('leaving'); setTimeout(() => { F.hidden = true; F.classList.remove('leaving'); }, 240); document.body.classList.remove('fronted'); start.classList.add('arrive');
+      // (its two words go to where they stand on the main menu, and are the main menu's from there on: they used to fade over its rows. Round 27)
+      gone = true; F.classList.add('leaving'); document.body.classList.remove('fronted'); start.classList.add('arrive'); const h = start.querySelector('h1'), box = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); }; let flew = false;
+      const over = () => { F.hidden = true; F.classList.remove('leaving'); if (h) h.style.visibility = ''; };
+      if (!calm() && h?.animate && document.createRange) try {
+        const to = [h.firstChild, h.querySelector('em')], from = F.querySelectorAll('.mark b,.mark em'), k = parseFloat(getComputedStyle(h).fontSize) / parseFloat(getComputedStyle(from[0]).fontSize);
+        const way = [...from].map((w, i) => { const a = box(w), b = box(to[i]); return [w, b.left - a.left, b.top - a.top]; }); h.style.visibility = 'hidden';
+        for (const [w, x, y] of way) { w.style.transformOrigin = '0 0'; const run = w.animate([{ transform: 'none' }, { transform: `translate(${x}px,${y}px) scale(${k})` }], { duration: 400, easing: 'cubic-bezier(.45,0,.12,1)', fill: 'forwards' }); run.onfinish = () => { over(); run.cancel(); w.style.transformOrigin = ''; }; } flew = true;
+      } catch { over(); }
+      setTimeout(over, flew ? 480 : 240);
       if (game.sound?.ui) game.sound.ui('uiStart'); else tick(); game.sound?.entered?.(); setTimeout(() => start.classList.remove('arrive'), 1100);
       (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true }); honours?.look?.();
     };

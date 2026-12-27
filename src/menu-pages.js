@@ -55,6 +55,28 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // ---- which way a page comes in: from the right going on, from the left going back
   addEventListener('click', e => { const b = e.target?.closest?.('button'); if (b) body.toggleAttribute?.('data-went', b.matches('[data-back],#set-back,#help-back') || (b.id === 'resume' && !game.started)); }, true);
 
+  // Where the world's own picture changes under the pages (the sky, the hall, the briefing's table) it melts from the one into the other (round 27; it went from an evening sky to a dark hall in one frame, and from
+  // the table to the hall by way of a white flash): what stands there as the button is pressed, the picture on the canvas or the page's photograph, is laid over the new one, under every word, and is gone in a
+  // third of a second. One more picture drawn at the press, at half its size, and nothing after. A press that leads nowhere melts a picture into itself.
+  const MELTS = '#hangar-open,#hg-back,#ml-open,#mission-rows button.on,#br-next,#pk-back,#fr-next,#af-hangar,#hn-hangar,#hn-menu,#br-back'; let over = null, melting = null;
+  function melt() {
+    const view = $('view'); if (!live || calm() || game.started || !view || !body.animate) return;
+    if (!over) { over = el('div'); over.id = 'melt'; over.setAttribute('aria-hidden', 'true'); over.append(el('canvas'), el('i'), el('i')); view.after(over); }
+    const [cv, pic, shade] = over.children, lies = [...document.querySelectorAll('.pic i')].filter(x => x.getClientRects().length && x.style.backgroundImage && !x.closest('#go-card')).pop();
+    try {
+      cv.hidden = !!lies; pic.hidden = shade.hidden = !lies;
+      if (lies) { const r = lies.getBoundingClientRect(), s = getComputedStyle(lies); pic.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${s.backgroundPosition}/cover no-repeat;background-image:${s.backgroundImage};-webkit-mask-image:${s.webkitMaskImage || s.maskImage}`; shade.style.background = getComputedStyle(lies.parentElement, '::after').background; }
+      else {
+        if (game.table?.on) game.table.draw(0.001); else if (typeof game.draw === 'function') game.draw(); else return;          // (the canvas only holds its picture until the browser has shown it)
+        cv.width = Math.max(1, view.width >> 1); cv.height = Math.max(1, view.height >> 1); cv.getContext('2d').drawImage(view, 0, 0, cv.width, cv.height);
+      }
+      over.hidden = false; melting?.cancel(); const mine = melting = over.animate([{ opacity: 1 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 380, easing: 'ease-in-out' });
+      mine.onfinish = () => { if (mine !== melting) return; melting = null; over.hidden = true; cv.width = cv.height = 1; };
+    } catch (e) { over.hidden = true; melting = null; }
+  }
+  addEventListener('click', e => { if (e.target?.closest?.(MELTS)) melt(); }, true);
+  on('begin', () => { melting?.cancel(); melting = null; if (over) over.hidden = true; });
+
   // Nothing is ever black between two pages: under the new page's photograph, while it comes up (half a second, `pic-in`), lies what was there before: the photograph of the page he came from, or, from the main
   // menu and the hangar, the world itself (its last picture stands on the canvas; the page's own dark ground closes over it). One thin shade goes over the change, so that words that part and words that come do not jar.
   const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
@@ -62,7 +84,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const photo = p => (p.id === 'mission' ? [...p.querySelectorAll('.pic')].find(x => !x.closest('[hidden]')) : p.querySelector?.(':scope>.pic')) ?? null, NIGHT = '#0a0f16', CLEAR = 'rgba(10,15,22,0)';
     const seen = new MutationObserver(list => {
       if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return;
-      dip?.cancel(); dip = dark.animate([{ opacity: 0.32 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
+      dip?.cancel(); if (!melting) dip = dark.animate([{ opacity: 0.16 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
       const come = list.find(m => !m.target.hidden && photo(m.target)), box = come && photo(come.target); if (!box) return;
       const gone = list.find(m => m.target.hidden && m.target !== come.target && m.target.querySelector?.('.pic')), was = gone && [...gone.target.querySelectorAll('.pic')].map(x => x.dataset.url).filter(Boolean).pop();
       if (was) { const i = el('i'); i.className = 'was'; i.style.backgroundImage = `url(${was})`; box.prepend(i); setTimeout(() => i.remove(), 620); }

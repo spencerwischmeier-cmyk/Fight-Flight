@@ -1293,9 +1293,10 @@ body.m-words #toast{visibility:hidden}
 <!-- ==== the way in (src/menus.js): the title, free flight's page, choosing an aircraft; and the look of the main menu and the list of missions ==== -->
 <style>
 /* the title: the name over the living picture, and one thing to do */
-#front{position:fixed;inset:0;z-index:50;padding:0;display:grid;grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 90% at 50% 40%,rgba(6,9,14,0) 30%,rgba(6,9,14,.62)),linear-gradient(rgba(6,9,14,.28),rgba(6,9,14,.12) 40%,rgba(6,9,14,.7))}
+#front{position:fixed;inset:0;z-index:50;padding:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#front::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,rgba(6,9,14,0) 30%,rgba(6,9,14,.62)),linear-gradient(rgba(6,9,14,.28),rgba(6,9,14,.12) 40%,rgba(6,9,14,.7))}
 #front[hidden]{display:none}
-#front-go{display:grid;grid-template:1fr auto auto auto 1fr auto / minmax(0,1fr);justify-items:center;width:100%;height:100%;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:center;text-shadow:0 2px 26px rgba(0,0,0,.55);outline:none;box-shadow:none}
+#front-go{position:relative;display:grid;grid-template:1fr auto auto auto 1fr auto / minmax(0,1fr);justify-items:center;width:100%;height:100%;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:center;text-shadow:0 2px 26px rgba(0,0,0,.55);outline:none;box-shadow:none}
 #front .mark{grid-row:2;font-family:var(--display);font-weight:200;font-size:min(27vh,15.5vw);line-height:.86;letter-spacing:.1em;text-indent:.1em;text-transform:uppercase;white-space:nowrap}
 #front .mark :is(b,em){display:inline-block;text-indent:0;font-style:normal;font-weight:200;animation:fr-in 1.15s cubic-bezier(.1,.85,.16,1) both}
 #front .mark em{font-weight:500;color:var(--amber);--from:90px;animation-delay:.08s}
@@ -1307,8 +1308,8 @@ body.ready.pad #front .press .b{display:inline}
 body.ready #front .press{animation:fr-blink 2.4s ease-in-out infinite}
 #front .foot{grid-row:6;font-size:11px;letter-spacing:.06em;color:var(--ink-dim)}
 @keyframes fr-in{0%{opacity:0;transform:translateX(var(--from,-90px)) scale(1.14)}30%{opacity:1}100%{opacity:1;transform:none}}
-#front.leaving{pointer-events:none;animation:fr-out .24s ease-in both}
-@keyframes fr-out{100%{opacity:0;transform:scale(1.05)}}
+#front.leaving{pointer-events:none}#front.leaving::before,#front.leaving :is(.rule,.press,.foot){animation:fr-out .3s ease-out both!important}#front.leaving :is(.rule,.press,.foot){animation-duration:.13s!important}#front.leaving .mark :is(b,em){animation:none}#front .mark :is(b,em){will-change:transform}
+@keyframes fr-out{100%{opacity:0}}
 @keyframes fr-rule{0%{opacity:0;transform:scaleX(.1)}100%{opacity:1;transform:none}}
 @keyframes fr-blink{0%,100%{opacity:1}50%{opacity:.3}}
 @media (orientation:portrait){#front .mark{white-space:normal;font-size:min(34vw,24vh);line-height:.84}#front .mark :is(b,em){display:block;text-indent:.1em}}
@@ -1318,7 +1319,7 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 /* the main menu: the ways in one column down the left, over the picture; the quiet ones at the foot */
 #start{display:grid;grid-template:"name side" auto "ways side" 1fr / minmax(270px,37vw) 1fr;gap:10px 20px;padding:var(--gt) var(--gr) var(--gb) var(--gl);text-align:left;
   background:linear-gradient(90deg,rgba(7,10,16,.74),rgba(7,10,16,.5) 26%,rgba(7,10,16,0) 56%),linear-gradient(rgba(7,10,16,0) 70%,rgba(7,10,16,.5))}
-#start h1{grid-area:name;font-weight:200;font-size:clamp(28px,8.6vh,46px);letter-spacing:.14em;text-indent:0;white-space:nowrap}
+#start h1{grid-area:name;font-weight:200;font-size:clamp(28px,8.6vh,46px);letter-spacing:.1em;text-indent:0;white-space:nowrap}
 #start .how{display:contents}
 #start :is(.note,.turn),#start .how>.padhint{display:none}
 .go,.go.led{grid-area:ways;display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:center;gap:4px;width:100%;max-width:none}
@@ -1342,8 +1343,8 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 .quiet button:active{color:var(--amber)}
 .go button{position:relative}
 .go button[data-tag]::before{content:attr(data-tag);position:absolute;right:14px;top:50%;margin-top:-9px;padding:0 7px;border-radius:2px;background:var(--amber);color:var(--night);font-size:11px;font-weight:600;line-height:18px;letter-spacing:.06em;text-transform:none}
-#start.arrive .go>*{animation:st-in .5s cubic-bezier(.16,.7,.2,1) both}
-#start.arrive .go>:nth-child(2){animation-delay:.05s}#start.arrive .go>:nth-child(3){animation-delay:.1s}#start.arrive .go>:nth-child(4){animation-delay:.15s}#start.arrive .go>:nth-child(5){animation-delay:.2s}
+#start.arrive .go>*{animation:st-in .38s .2s cubic-bezier(.16,.7,.2,1) both}
+#start.arrive .go>:nth-child(2){animation-delay:.24s}#start.arrive .go>:nth-child(3){animation-delay:.28s}#start.arrive .go>:nth-child(4){animation-delay:.32s}#start.arrive .go>:nth-child(5){animation-delay:.36s}
 @keyframes st-in{0%{opacity:0;transform:translateX(-34px)}100%{opacity:1;transform:none}}
 /* (word of a medal, or from Sundial: at the right edge, off the menu and off the aircraft; the cards after a flight stand beside the menu) */
 body:not(.flying):has(#start:not([hidden])) #toast{left:auto;right:var(--gr);transform:none;top:calc(var(--gt) + 92px);padding:6px 12px 6px 14px;border:0;border-right:3px solid var(--amber);border-radius:0;background:linear-gradient(270deg,rgba(12,17,25,.86),rgba(12,17,25,.5));letter-spacing:.06em;text-indent:0;text-transform:none;font-size:12.5px;color:var(--ink)}
@@ -1355,7 +1356,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #fl-purse{text-decoration:none;font-size:11px;margin-top:2px;color:rgba(246,236,218,.86);font-variant-numeric:tabular-nums}
 @media (max-height:420px){#start{gap:6px 20px}.go,.go.led{gap:3px}}
 @media (orientation:portrait){#start{grid-template:"name" auto "gap" 1fr "ways" auto "side" auto / 1fr;gap:8px;background:linear-gradient(rgba(7,10,16,.5),rgba(7,10,16,0) 24%,rgba(7,10,16,0) 40%,rgba(7,10,16,.78) 70%)}
-  #start h1{text-align:center;font-size:44px;text-indent:.14em}.go button,.go.led button,.go.led :is(#campaign,#fly,#hangar-open){flex:none;height:52px}.go.led #go-first{height:64px}.quiet{justify-self:center;flex-wrap:wrap;justify-content:center}}
+  #start h1{text-align:center;font-size:44px;text-indent:.1em}.go button,.go.led button,.go.led :is(#campaign,#fly,#hangar-open){flex:none;height:52px}.go.led #go-first{height:64px}.quiet{justify-self:center;flex-wrap:wrap;justify-content:center}}
 @media (prefers-reduced-motion:reduce){#front *,#start.arrive *{animation:none!important}}
 
 /* a page of the way in: the picture of the place fills it; words at the left, choices along the foot */
@@ -1544,6 +1545,9 @@ body[data-went]{--go:-20px}
 body:not(.wayin){--go:0px}
 :is(.way>:is(.words,.opts,.head,.nums,.col,#pk-side),#ml-head,#mission-list>:is(.m-rows,.btns),#mission>:is(#mission-end,#mission-prove),#menu>.sheet,#help>.sheet,#start>h1,#start :is(.go,.quiet)){animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
 :is(.way>:is(.strip,.feet,.foot,.side),#ml-show,#hangar:not([data-pick])>.sheet){animation:pg-in .2s .04s cubic-bezier(.2,.7,.2,1) backwards}
+#melt{position:fixed;inset:0;overflow:hidden;pointer-events:none;will-change:opacity}#melt[hidden],#melt>[hidden]{display:none}#melt>*{position:absolute;inset:0;width:100%;height:100%}
+/* (one just won has the screen to itself at once: the panel came in for a fifth of a second and was gone again) */
+#hangar[data-reveal="1"]>.sheet{animation:none!important}
 #page-dark{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;background:#05080c}
 .flying #page-dark{display:none}
 #glide{position:fixed;z-index:60;pointer-events:none;opacity:0;transform-origin:0 0;box-sizing:border-box;border:2px solid var(--amber);box-shadow:0 0 16px rgba(255,180,94,.5)}
