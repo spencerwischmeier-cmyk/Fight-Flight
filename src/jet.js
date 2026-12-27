@@ -394,13 +394,13 @@ function withPetals(m, U) {
   const veiled = m.onBeforeCompile;
   m.onBeforeCompile = sh => {
     veiled(sh);
-    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uHot = U.uHot;
+    sh.uniforms.uPipe = U.uPipe; sh.uniforms.uPinch = U.uPinch; sh.uniforms.uPinchFrom = U.uPinchFrom ??= { value: 1.1 }; sh.uniforms.uHot = U.uHot;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch; varying vec3 vPipe;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uPipe[4]; uniform float uPinch, uPinchFrom; varying vec3 vPipe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec3 ax = uPipe[0]; vec2 off = transformed.xy - ax.xy; float best = dot(off, off);
           for (int i = 1; i < 4; i++) { off = transformed.xy - uPipe[i].xy; float d = dot(off, off); if (d < best) { best = d; ax = uPipe[i]; } }
-          transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - 1.1, ax.z + 0.15, transformed.z) * uPinch);
+          transformed.xy = mix(transformed.xy, ax.xy, smoothstep(ax.z - uPinchFrom, ax.z + 0.15, transformed.z) * uPinch);
           // which side of the pipe's wall this is (over 0: its inside faces us), and how deep in
           vPipe = vec3(-dot(normal.xy, position.xy - ax.xy), smoothstep(ax.z + 0.1, ax.z - 1.9, position.z), fract(sin(floor(uv.x * 2.0 + 0.02) * 12.99 + ax.x * 7.0) * 437.58)); }`);      // (the third: each plate's own shade)
     // the inside of a pipe sees no sky: dark, darker the deeper, and lit by its own heat (uHot.x how hot the metal
@@ -419,6 +419,17 @@ function withPetals(m, U) {
   };
   m.customProgramCacheKey = () => 'veil-petals-' + m.type;
   return m;
+}
+
+// Where the drawing-in begins, in metres ahead of the pipe's end: behind the collar, never before it (round 20). It was 1.1 for all, right for the first jet's long pipe; on
+// a dozen shorter ones the collar shrank with the petals, and up to five centimetres of the body's sooty end wall stood open round it: the black dashed ring of every picture.
+// The end wall is known by its paint, one flat patch of the sheet (airframe-kit.js).
+export function pinchFrom(model) {
+  const f = model.anchors.flames?.[0], g = model.parts.skin, P = g?.attributes.position, U = g?.attributes.uv; if (!f || !U) return 1.1;
+  const rows = new Map(); let tail = null, most = 0;      // (the row of its points nearest the pipe with the most of them: a boat tail's far edge wears the same patch)
+  for (let i = 0; i < P.count; i++) { const z = P.getZ(i); if (Math.abs(U.getX(i) - 0.665) > 0.002 || Math.abs(U.getY(i) - 0.975) > 0.002 || z > f.z - 0.3 || Math.hypot(P.getX(i) - f.x, P.getY(i) - f.y) > 1.1) continue; const k = Math.round(z * 100), n = (rows.get(k) ?? 0) + 1; rows.set(k, n); if (n > most) { most = n; tail = z; } }
+  if (tail === null) return 1.1;
+  return Math.min(1.1, Math.max(0.35, f.z - tail - 0.1));
 }
 
 // ---------------------------------------------------------------- the pipes
@@ -957,7 +968,7 @@ export async function lookPreview(id, opts = {}) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;').replace('#include <project_vertex>', '#include <project_vertex>\nvVeilWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vVeilWorld;');
   }; return m; };
-  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
+  const petals = { uPipe: { value: [0, 1, 2, 3].map(i => (model.anchors.flames[Math.min(i, model.anchors.flames.length - 1)] ?? new THREE.Vector3(0, 0, 99)).clone()) }, uPinch: { value: opts.pinch ?? 0.2 }, uPinchFrom: { value: pinchFrom(model) }, uHot: { value: new THREE.Vector2(opts.boost ?? 0, opts.boost ?? 0) } };
   const hurt = new Hurt(opts.hurt ?? 0); hurt.fit(opts.spots ?? hurtSpots(model));
   const rings = ringUniforms(); rings.uFast.value = opts.fast ?? 0; rings.uRound.value = opts.input?.turn ?? 0;      // (`fast`: a pusher's blades, 0 to be counted, 1 a blur)
   const mats = makeMaterials(plain, paint, petals, { value: (model.anchors.head ?? model.anchors.eye).clone() }, hurt, undefined, { value: makeNoise2D() }, { value: opts.wet ?? 0 }, new Worn().set(opts.worn), rings);
@@ -1028,7 +1039,7 @@ export class Jet {
     };
 
     const veil = m => withVeil(m, this.shared);
-    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uHot: { value: new THREE.Vector2() } };
+    this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uPinchFrom: { value: 1.1 }, uHot: { value: new THREE.Vector2() } };
     this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
@@ -1379,6 +1390,7 @@ export class Jet {
     this.smoke.count = 0;
     // the petals: each pipe's middle line and end. An aircraft whose petals are real moving pieces (driven by
     // `thrust`) closes its own, so the pipes are left alone there.
+    this.petals.uPinchFrom.value = pinchFrom(this.model);
     this.petals.uPipe.value.forEach((v, i) => v.copy(at[Math.min(i, at.length - 1)] ?? v.set(0, 0, 99)));
     // (also left alone with more than four pipes: each bit of pipe is drawn in toward the nearest of four)
     this.pinch = at.length && at.length <= 4 && !model.anchors.flameless && !model.movers.some(m => m.by?.thrust) ? 0.2 : 0;
