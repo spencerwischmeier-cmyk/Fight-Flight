@@ -130,7 +130,7 @@ Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/sk
   screen's sharpness: they say how fast it goes. Short and broad they were balls (a ribbon end-on is a dot): long and narrow. About a quarter of a screen to fill inside a cloud, none in clear air, 0.003 ms.
 - **Threads** inside (`uRush`): three times as many, faint and broken. Strong ones were a comic strip's burst.
 - A wall 50 m off with the sun behind us is still nearly white all over; so is a real one.
-- **How bright it is, frame by frame** on the way through (small pictures, noon): the biggest step on the way out was 10 grey levels a frame, now 4; on the way in 10 and 6.
+- **How bright it is, frame by frame** on the way through (small pictures, noon): the biggest step on the way out was 10 grey levels a frame, now 4.5; on the way in 10 and 5.6.
 - **Cost**: looks a cloud point, eight views within 300 m of a cloud: 61.2 before, 68.3 now (an answer about the light serves three strides there); eight other views 32.0 and 31.7 (strides lengthen as a ray is used up).
 - `tools/skyreal.chrome.mjs`: the real page, every frame 1/30 s after the last, clouds as sharp as a phone's (`CLOUD=1.4`): rows of pictures show how things move (it draws only the frames it is asked for since the end of round 20; not run since that change). `skyscene.mjs`: `fly: 260` puts the wisps there.
 
