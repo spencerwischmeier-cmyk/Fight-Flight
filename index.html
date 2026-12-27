@@ -1358,7 +1358,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 .way .say{font-size:13px;line-height:1.4;color:rgba(246,236,218,.9);text-wrap:pretty}
 .pic{position:absolute;inset:0;overflow:hidden;background:#0a0f16}
 .pic i{position:absolute;inset:0;background:center/cover no-repeat;animation:pic-in .5s ease-out both}
-@media (orientation:portrait){.pic i{background-position-x:66%}#mission-list>.pic i{background-position-x:82%}}
+@media (orientation:portrait){.pic i{background-position-x:66%}#mission-list>.pic i{background-position-x:82%}#after #af-pic i{background-position-x:30%}}
 @keyframes pic-in{0%{opacity:0}100%{opacity:1}}
 /* (each photograph draws slowly nearer for half a minute, then stands; on the chip alone, and not where less movement is asked for) */
 @media (prefers-reduced-motion:no-preference){.wayin .pic i{transform-origin:64% 58%;animation:pic-in .5s ease-out both,pic-near 34s cubic-bezier(.3,.3,.5,1) both}}
