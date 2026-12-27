@@ -54,7 +54,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   Skip / Replay. `game.table.step(seconds)` for checks: tools/briefingtest.node.mjs (every place on the table) and briefingtest.chrome.mjs (every briefing at three sizes).
 - Pictures: `art/pic-<mission>.webp`, `art/pic-sky-<sky>.webp`, 1040 x 520, photographed in the game; `pictureOf(mission)` and `skyPic(sky)` choose. A new mission with none of its
   own shows its sky's. **A better one, 1600 x 800, is `art/pic2-<the same name>.webp`: put into `ART` (src/shell.js) it is used at once behind every page** (src/menu-pics.js reads the list), and the small one
-  goes on serving the strip of skies and the first button. **The aircraft in every large one stands between 45 and 80 of a hundred across and 15 and 42 down: keep words and buttons off it** (upright the page looks at that part, `background-position-x`); behind medals and a grade it is the lower left, twice as large, so that no aircraft lies behind them. Each draws slowly nearer for half a minute (`pic-near`), then stands. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
+  goes on serving the strip of skies and the first button. **The aircraft in every large one stands between 45 and 80 of a hundred across and 15 and 42 down: keep words and buttons off it** (upright the page looks at that part, `background-position-x`); behind medals, a grade, a debrief, the pilot's page, the proving flights and the campaign's end it is the lower left, twice as large (the end of a free flight: the lower right), so that no aircraft lies behind words. The next mission's large one is fetched four seconds after the main menu has shown its small one (`firstPicture()`). Each draws slowly nearer for half a minute (`pic-near`), then stands. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
 
 ## How the pages move, and what they share (src/menu-pages.js, round 20)
 
@@ -99,7 +99,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
 - **Nothing is drawn behind an opaque page**: `pages` in src/main.js lists them (the list, the debrief, the campaign's end, proving flights, free flight, the pilot, the end of a free flight). A new one belongs there.
 - **Sundial's word** stands low between the figures and the weapons while an aircraft is chosen, and on a debrief on its side between the name and the two tabs (three lines); upright and at the end of a free flight it is heard only.
-- **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
+- **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute (six on a busy machine: `LIMIT=1300` in front lets it wait) and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
   `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `uiStart uiOpen uiNext uiLaunch uiStamp`.
 
 ## The title screen and How to fly
