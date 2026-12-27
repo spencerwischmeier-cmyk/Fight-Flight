@@ -777,11 +777,12 @@ ${WEAR_ROOMS}#else
 #endif
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
   float sun = vShade.x * vShade.z * clamp(1.0 + lift * (1.0 - paved), 0.15, 2.0), up = max(N.y, 0.0);
+  float lowSun = 1.0 - smoothstep(0.04, 0.22, uSunDir.y);      // (asked once: it was worked out four times over at every point)
 #ifdef STRUCT
-  sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), STONE_DUSK * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));      // (as on the land, below)
+  if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), STONE_DUSK * lowSun);      // (as on the land, below)
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
 #else
-  float lowSun = 1.0 - smoothstep(0.04, 0.22, uSunDir.y), eased = 1.0 + mix(0.45 * (1.0 - vShade.x * woodShade), 0.55, lowSun);
+  float eased = 1.0 + mix(0.45 * (1.0 - vShade.x * woodShade), 0.55, lowSun);
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
   // (the last red of the sun turned grey stone to brick and hay to rust: an eye that has got used to it sees warm stone)
   if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
@@ -800,7 +801,7 @@ ${WEAR_ROOMS}#else
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
 ${AROUND_OPEN}#endif
 #ifndef STRUCT
-  open *= 1.0 + 0.65 * smoothstep(0.5, 4.0, h) * (1.0 - smoothstep(0.04, 0.22, uSunDir.y));      // (late, the whole sky is brighter than its few numbers say: a wood in a hill's shadow was black. Round 22 everywhere, before that only round the airfield)
+  if (lowSun > 0.0) open *= 1.0 + 0.65 * lowSun * smoothstep(0.5, 4.0, h);      // (late, the whole sky is brighter than its few numbers say: a wood in a hill's shadow was black. Round 22 everywhere, before that only round the airfield)
 #endif
 #if defined(TOWN) || (defined(STRUCT) && !defined(CLOSE) && !defined(STONY))
   sun *= townSun; open *= townOpen;
@@ -809,7 +810,7 @@ ${AROUND_OPEN}#endif
 ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
-  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * mix(0.46, 0.2, smoothstep(0.04, 0.22, uSunDir.y)) * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
+  vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
 #ifdef CLOSE
   amb = mix(amb, vec3(dot(amb, vec3(0.25, 0.60, 0.15))) * mix(vec3(1.0), vec3(1.12, 1.0, 0.82), max(-N.y, 0.0)), max(0.6 * indoors, 0.7 * max(-N.y, 0.0)));      // (under a roof and under eaves the light comes back from the ground, not from the blue)
 #endif
