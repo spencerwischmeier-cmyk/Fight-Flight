@@ -1883,6 +1883,9 @@ body.holo #db-chart{visibility:hidden}
 @media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
 @media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px}#pl-log span:nth-child(3){display:none}}
 
+/* (the parts of the campaign, a small heading each) */
+#mission-list .m-act{flex:none;margin:9px 0 1px 2px;font-size:11.5px;font-weight:600;line-height:16px;letter-spacing:.04em;color:var(--amber)}
+#mission-list .m-act:first-child{margin-top:0}
 /* the list of missions fades at its upper edge too, while there are rows above it */
 #mission-list .m-rows.less{-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px)}
 #mission-list .m-rows.less.more{-webkit-mask-image:linear-gradient(transparent,#000 26px calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 26px calc(100% - 34px),transparent)}
