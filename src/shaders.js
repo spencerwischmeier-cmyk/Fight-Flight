@@ -441,7 +441,7 @@ void main() {
     // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
     vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
     float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 105.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 2.0 * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp((0.15 + 0.80 * thin) * (threads - 0.70), -0.08, 0.08)); T = max(T, gap);
+    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp((0.15 + 0.80 * thin) * (threads - 0.70), -0.05, 0.05)); T = max(T, gap);
     // (in there light has been thrown about so often that it has hardly a colour left: by a low sun all of it was one salmon pink. Grey away from the sun, and what comes from its side is gold)
     if (lowSun > 0.0) S = mix(S, vec3(1.0, 0.97, 1.0) * dot(S, vec3(0.2126, 0.7152, 0.0722)), 0.62 * within * lowSun) * (1.0 - within * lowSun * 0.34 * smoothstep(0.5, -0.6, mu));
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * (1.0 + 0.9 * lowSun) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
