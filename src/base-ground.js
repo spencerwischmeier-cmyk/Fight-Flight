@@ -238,7 +238,7 @@ export const GROUND_MAIN = /* glsl */`
       float die = dice(id), day = dice(vec2(floor((id.x + floor(dice(vec2(id.y, 3.0)) * 6.0)) / 5.0), id.y + 40.0)), tone = mix(mix(day, die, 0.28), 0.5, smoothstep(3.0, 9.0, W)),      // (poured in lanes, five slabs or so a day: each its own colour looked like a chessboard)
         creep = 0.012 + near * (0.012 * smoothstep(0.40, 0.75, grain) + 0.014 * ragged);      // (a finger wide or two: at a hand and more it bulged like a snake through the low film)
       creep = max(creep, 0.006); float joint = max(band(min(at.x, cell.x - at.x), 0.0, creep, w.x), band(min(at.y, cell.y - at.y), 0.0, creep, w.y));
-      vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.232, 0.223, 0.203), vec3(0.190, 0.185, 0.174), run), slabs);
+      vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.208, 0.200, 0.183), vec3(0.190, 0.185, 0.174), run), slabs);
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
         // each slab its own piece of the photograph (its grooves run across the runway), so nothing ever comes round again; the tar shoulder two pieces, mixed
@@ -304,9 +304,11 @@ export const GROUND_MAIN = /* glsl */`
           bend += (0.85 - 0.25 * k9) * (q9.x > 0.0 ? 1.0 : q9.y < 0.0 ? exp(q9.x / 38.0) : exp(q9.x / 9.0)) * band(abs(d9), 1.95, 0.15 + 0.07 * grain, ww) * (0.40 + 0.60 * smoothstep(0.36, 0.58, blades * 0.4 + patchy * 0.6)); }
         pave *= 1.0 - 0.58 * min(bend, 1.1) * (0.45 + 0.6 * grain + 0.4 * smoothstep(0.3, 0.7, patchy));
       }
-      if (uFine > 0.5 && W < 0.5) {      // (drops and small spills, thickest along the middle and where they wait)
-        vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.22 + 0.36 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), 0.55 * apron * (1.0 - fore));
-        if (dh > 1.0 - 0.34 * along9) { vec2 dp = fract(dc) - 0.5 - 0.5 * (vec2(fract(dh * 77.0), fract(dh * 131.0)) - 0.5); float dr = (0.07 + 0.20 * fract(dh * 53.0) * fract(dh * 53.0)) * (1.0 + 0.8 * (blades - 0.5)); pave *= 1.0 - 0.52 * (1.0 - smoothstep(0.55 * dr, dr + W, length(dp))) * min(1.0, 3.0 * dr / W); }
+      if (uFine > 0.5 && W < 0.5) {      // (drops and small spills, thickest along the middle and where they wait; never strewn evenly, or the apron has the measles)
+        vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), line9 = apron > 0.5 ? exp(-sqr1(b.y + 88.0) / 5.0) : 0.0, along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.22 + 0.36 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), (1.0 - fore) * apron * (0.34 * line9 + 0.10 * smoothstep(0.50, 0.66, patchy)));
+        if (dh > 1.0 - 0.30 * along9) { float d8 = fract(dh * 53.0), dr = 0.05 + 0.17 * d8 * d8; vec2 dp = (fract(dc) - 0.5 - 0.6 * (vec2(fract(dh * 77.0), fract(dh * 131.0)) - 0.5)) * vec2(1.0, 0.65 + 0.9 * fract(dh * 19.0)); float dl = length(dp) + 0.22 * (blades - 0.5) + 0.10 * (grain - 0.5); pave *= 1.0 - (0.20 + 0.36 * fract(dh * 37.0)) * (1.0 - smoothstep(0.35 * dr, 1.25 * dr + W, dl)) * min(1.0, 3.0 * dr / W); }
+        // (and the way everybody takes along the apron: two tracks and a darker lane between them)
+        if (line9 > 0.01) { float t9 = abs(b.y + 88.0 + 0.5 * (patchy - 0.5)); pave *= 1.0 - (1.0 - fore) * (0.15 * line9 + 0.30 * band(abs(t9 - 1.95), 0.0, 0.17, w.y) * smoothstep(0.32, 0.58, blades * 0.45 + patchy * 0.55)); }
       }
       // (paint goes first where the stone stands proud, and along every crack)
       float worn = 0.93 * (0.50 + 0.50 * smoothstep(0.30, 0.52, grain)); if (uFine > 0.5) worn = 0.95 * mix(1.0, smoothstep(0.42, 0.80, stone + 1.1 * (grain - 0.44) + 0.7 * ragged), 0.35 + 0.65 * near) * (0.78 + 0.22 * smoothstep(0.3, 0.5, grain));
