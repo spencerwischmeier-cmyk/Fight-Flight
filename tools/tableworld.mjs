@@ -11,7 +11,8 @@ import { dailyFor } from '../src/mission-daily.js';
 import { linesOf } from '../src/briefing-plan.js';
 import { LINES } from '../src/mission-lines.js';
 const DAYS = [20, 21, 23, 24, 29].map(d => ({ ...dailyFor(`2026-12-${d}`, ['fighter', 'ace', 'drone', 'heavy', 'bomber', 'gunship', 'jammer', 'heli']), id: `daily-${d}` }));
-export const missions = [...MISSIONS, ...EXTRAS, ...DUELS, ...DAYS];
+const ACT_TWO = await import('../src/mission-act2.js').then(m => m.ACT_TWO, () => []);
+export const missions = [...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS, ...DAYS];
 export function standScenery() {
   const islands = buildIslands(), big = islands.reduce((a, b) => (b.kind !== 'north' && (!a || b.size > a.size) ? b : a), null), spot = findBase(big), field = layoutBase(spot);
   for (const [fu, fv, fl, fw] of FIELD.flat) { const mid = field.at(fu, fv); levelPad(big, mid.x - big.x, mid.z - big.z, spot.heading, spot.height, fl, fw, FIELD.skirt); }

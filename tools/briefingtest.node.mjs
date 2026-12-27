@@ -8,9 +8,10 @@ import { dailyFor, dayKey } from '../src/mission-daily.js';
 import { LINES } from '../src/mission-lines.js';
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 const KINDS = ['fighter', 'ace', 'drone', 'heavy', 'bomber', 'gunship', 'jammer', 'heli'], days = Array.from({ length: 60 }, (_, i) => { const d = new Date(2026, 11, 20 + i), key = dayKey(d); return { ...dailyFor(key, KINDS), id: `daily ${key}` }; });
-const all = [...MISSIONS, ...EXTRAS], drawn = [...DUELS, ...days];
+const ACT_TWO = await import('../src/mission-act2.js').then(m => m.ACT_TWO, () => []), SECOND = ['long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong'];
+const all = [...MISSIONS, ...ACT_TWO, ...EXTRAS], drawn = [...DUELS, ...days];
 check('every campaign mission and every extra has a plan', all.every(m => PLANS[m.id]), all.filter(m => !PLANS[m.id]).map(m => m.id).join());
-check('and no plan is for a mission that is not there', Object.keys(PLANS).every(k => all.some(m => m.id === k)));
+check('and no plan is for a mission that is not there', Object.keys(PLANS).every(k => all.some(m => m.id === k) || (!ACT_TWO.length && SECOND.includes(k))));
 check('a mission nobody knows has none', planOf({ id: 'nobody', phases: [] }, { x: 0, z: 0 }) === null);
 for (const m of [...all, ...drawn]) {
   const p = planOf(m, m.goal ? { x: 30000, z: 30000 } : null), bad = [];

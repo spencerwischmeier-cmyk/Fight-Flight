@@ -18,6 +18,8 @@ import { FlightLog, reviewOf } from './briefing-review.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
+// who says a line, as it stands before the words
+const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
 const V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
@@ -29,7 +31,7 @@ export function installTable({ renderer, world, post }) {
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
   const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
-  let stormy = false;
+  let stormy = false, rang = -9;
 
   // ---- the room, and the table in it
   const room = new THREE.Group(); scene.add(room);
@@ -95,9 +97,8 @@ export function installTable({ renderer, world, post }) {
   // ---- a cue comes up
   const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
   const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
-  // Its sounds: recorded ones when there are any (holoWake, holoFoe, holoFriend, holoGoal: src/sounds.js), until then a few quiet tones.
-  const TONES = { holoWake: [[110, 1.5, 0.05, 0, 2], [220, 1.2, 0.03, 0.25, 1.5], [660, 0.5, 0.012, 0.9, 1.5]], holoFoe: [[392, 0.07, 0.028, 0, 0], [330, 0.10, 0.028, 0.09, 0]], holoFriend: [[784, 0.12, 0.02, 0, 0]], holoGoal: [[523, 0.07, 0.026, 0, 0], [784, 0.12, 0.022, 0.08, 0]] };
-  function chime(n) { const s = game.sound; if (!s || s.level?.effects === 0) return; if (SFX[n]) s.ui?.(n); else if (s.ctx && s.master) for (const [f, d, g, at, slide] of TONES[n]) s.beep?.(f, d, g, 'sine', at, slide, s.master); }
+  // Its sounds (src/sounds.js; a name that is not there yet is silent). The hum under them is the sound part's own, for as long as the table is up.
+  function chime(n, gain = 1) { if (SFX[n]) game.sound?.ui?.(n, gain); else if (/^mark/.test(n)) game.sound?.ui?.('ui-move'); }
   const births = new Map(), flights = new Map();      // (flights that come together keep one clock: `wave`; the first of them)
   function bring(c, still) {
     const m = { c, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
@@ -130,13 +131,13 @@ export function installTable({ renderer, world, post }) {
     if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.strike) strike(m, c.strike, col, add);
     if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
-    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'holoFoe' : m.side === 'goal' ? 'holoGoal' : 'holoFriend');
+    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'markFoe' : m.side === 'goal' ? 'markGoal' : 'markFriend', clock - rang < 0.5 ? 0.45 : 1), rang = clock; if (!still && c.dome && m.side === 'foe') chime('tableScan', 0.8);
   }
   // the blow, rehearsed: something goes from where he lets it go to each place in turn, a burst of light, and what stood there is dark for a while
   function strike(m, s, col, add) {
     const from = stand(s.from[0], s.from[1], s.h ?? 1200), each = 1.15, whole = s.at.length * each + 6.5, me = COLOUR.me;
     s.at.forEach((q, i) => { const to = place(q[0], q[1], heightAt(q[0], q[1]) + 20), mid = from.clone().lerp(to, 0.5); mid.y = Math.max(from.y, to.y) + from.distanceTo(to) * 0.16; const arc = new THREE.QuadraticBezierCurve3(from, mid, to).getPoints(28), r = ribbons([arc], me, u, { w: 1.6 }), b = burstOf(0.105, col, u); b.position.copy(to); b.position.y += 0.004;
-      let hit = null; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1;
+      let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
   function clear() { for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
@@ -158,7 +159,7 @@ export function installTable({ renderer, world, post }) {
   function open(m) {
     if (!ready_(m)) return false; id = m.id; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    extras(m); u.uGrow.value = 0; clock = 0; if (!seen) chime('holoWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
+    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
     return true;
   }
   // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
@@ -169,10 +170,10 @@ export function installTable({ renderer, world, post }) {
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k]); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
+    clear(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
-  const said = t => { if (cap && cap.textContent !== t) cap.textContent = t; };
+  const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
   // what the eye has to hold from this cue to the next one that moves it
   const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
@@ -232,7 +233,7 @@ export function installTable({ renderer, world, post }) {
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
-    else if (!yes && on_) { on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (!shut) clear(); }
+    else if (!yes && on_) { on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (shut) chime('tableOff'); if (!shut) clear(); }
     if (!on_ && !shut && !game.started) { if (reviews && reviewing() && log.id && log.n > 8) review(log); else ahead(); }
     return on_ || shut > 0;
   }
@@ -242,7 +243,7 @@ export function installTable({ renderer, world, post }) {
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
   function ahead() {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = game.missions?.byId?.(k) ?? MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
     if (laid && !ground.ready) ground.work(2.5);
   }
   // so much time goes by on the table; and the picture of it

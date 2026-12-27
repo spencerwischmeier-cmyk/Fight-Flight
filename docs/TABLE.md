@@ -20,7 +20,8 @@ renderer INSTEAD of the world while `game.table.ready()` says yes (`body.holo`),
 - **Names**: put again four or five times a second; each keeps its place while it will do (75 points of cost), slides to one near by, goes out and comes up again for one further off. Names of lines gone by are dimmer and give way.
 - **The ground is laid out ahead**: while the list shows a mission (`#mission-rows .on`) its ground is worked out 2.5 ms a frame (`ahead()`), so the table wakes with it. If not, 7 ms a frame behind the ring of light on the glass.
 - **Cost**: 14 to 50 drawings, 8,000 to 61,000 triangles, no pass over the whole screen of its own; about 0.4 ms of script a frame; 2 MB for the ground, 1 MB for the bearings.
-- **Sounds**: `chime()` plays `holoWake`, `holoFoe`, `holoFriend`, `holoGoal` from `src/sounds.js` when they are there, and quiet tones until then.
+- **Sounds**: `chime()` plays `tableWake`, `tableOff`, `markFoe`, `markFriend`, `markGoal`, `tableScan` (a radar comes up), `tableHit` (a blow falls) through `sound.ui`; the hum is audio.js's own while the table is up.
+- **Who speaks**: `WHO` by the line's `who` in mission-lines.js, before the words (`#br-cap[data-who]`).
 - **The flight told again** (`src/briefing-review.js`): `FlightLog` writes down where he is twice a second and where each enemy fell (always on, 14 KB); `reviewOf(log, goal)` makes a page of cues of it (`path` with heights, `flown: seconds`, `fell`). `ready()`
   shows it while `#mission-debrief` stands, if `game.table.reviews` is true (or `?review=1`). Off for now: the debrief's words lie over the middle of the screen, where the table would be. `tablelab` draws one made up with `"review":1`.
 - **Looking at it without a browser**: `node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"rival-wren","end":1,"t":6}]' 844 390 2` (the real shaders on Mesa, three seconds; `SCALE=2` before it is as sharp as a phone;
