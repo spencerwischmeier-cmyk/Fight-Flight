@@ -10,6 +10,7 @@ import { setup, step, seed } from './pilotwatch.node.mjs';
 import { makeNoise2D } from '../src/textures.js';
 import { SMOKE, wantSmoke } from '../src/smoke-picture.js';
 import { heal, wantBoil } from '../src/boil-picture.js';
+import { READY, wantBurst } from '../src/burst-picture.js';
 import { makePlume, setPlume, Burner } from '../src/plume.js';
 import { Moment } from '../src/moment.js';
 import { waterRound, groundRound, steelRound } from '../src/hits-surface.js';
@@ -20,9 +21,12 @@ const put = (a, ext = 'bin') => { const f = path.join(dir, `${files++}.${ext}`);
 // pictures: the smoke's own out of art/smoke.webp (through python: Node reads no webp), the game's noise, clear air
 const raw = path.join(dir, 'smoke.raw'), un = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/smoke.webp'), raw], { encoding: 'utf8' }); if (un.status) console.log(un.stderr);
 const raw2 = path.join(dir, 'boil.raw'); spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 512; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[2])`, path.join(root, 'art/boil.webp'), raw2]); fs.writeFileSync(raw2, heal(new Uint8Array(fs.readFileSync(raw2)), 512));
+// (the burst's 49 pictures and how hot they are; RAW pages as they lie in the files)
+const raw3 = path.join(dir, 'burst.raw'), raw4 = path.join(dir, 'heat.raw'), un3 = spawnSync('python3', ['-c', `import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = 1024; np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tofile(sys.argv[3]); H = np.asarray(Image.open(sys.argv[2]).convert('L')); np.stack([H, H, H, H], -1).tofile(sys.argv[4])`, path.join(root, 'art/burst.webp'), path.join(root, 'art/burst-heat.webp'), raw3, raw4], { encoding: 'utf8' });
+wantBurst(); READY.burst = !un3.status && !process.env.LAB_WAIT;
 // (LAB_WAIT=1: with what stands in for both until they have come)
 const wait = process.env.LAB_WAIT, pic = (name, n, file, t) => wait ? `tex ${name} ${t.image.width} ${t.image.height} ${put(t.image.data)}` : `tex ${name} ${n} ${n} ${file}`;
-const noise = makeNoise2D(); orders.push(pic('boil', 512, raw2, wantBoil().value), pic('smoke', 1024, raw, wantSmoke().value), `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
+const noise = makeNoise2D(); orders.push(pic('boil', 512, raw2, wantBoil().value), pic('smoke', 1024, raw, wantSmoke().value), READY.burst ? `tex burst 1024 1024 ${raw3}` : 'tex burst 1 1 ' + put(new Uint8Array(4)), READY.burst ? `tex heat 1024 1024 ${raw4}` : 'tex heat 1 1 ' + put(new Uint8Array(4)), `tex noise 256 256 ${put(noise.image.data)}`, `tex clear 1 1 ${put(new Uint8Array([0, 0, 0, 255]))}`, `tex far 1 1 ${put(new Uint8Array([255, 255, 255, 255]))}`);
 const texNames = new Map();
 const vtop = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\nprecision highp float; precision highp int;\nuniform mat4 modelMatrix, modelViewMatrix, projectionMatrix, viewMatrix; uniform vec3 cameraPosition; in vec3 position; in vec2 uv;\n', ftop = '#version 300 es\n#define varying in\n#define texture2D texture\nprecision highp float; precision highp int;\nout vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\nuniform mat4 viewMatrix; uniform vec3 cameraPosition;\n';
 const nums = v => v.isVector3 ? [v.x, v.y, v.z] : v.isVector2 ? [v.x, v.y] : v.isVector4 ? [v.x, v.y, v.z, v.w] : typeof v === 'number' ? [v] : null;
@@ -38,7 +42,7 @@ function draw(mesh, cam, blend) {
   for (const [k, u] of Object.entries(m.uniforms)) {
     if (Array.isArray(u.value)) { u.value.forEach((v, i) => { const q = nums(v); orders.push(`f ${k}[${i}] ${q.length} ${q.join(' ')}`); }); continue; }
     const v = u.value, q = v == null ? null : nums(v);
-    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uBoil') orders.push('t uBoil boil'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
+    if (q) orders.push(`f ${k} ${q.length} ${q.join(' ')}`); else if (k === 'uPuffs') orders.push('t uPuffs smoke'); else if (k === 'uBoil') orders.push('t uBoil boil'); else if (k === 'uBurst') orders.push('t uBurst burst'); else if (k === 'uHeat') orders.push('t uHeat heat'); else if (k === 'uCloudTex') orders.push('t uCloudTex clear'); else if (k === 'uCloudDist') orders.push('t uCloudDist far');
     else if (k === 'uNoise') { if (v === noise || !v?.image) orders.push('t uNoise noise'); else { if (!texNames.has(v)) { texNames.set(v, 'x' + texNames.size); orders.splice(1, 0, `tex ${texNames.get(v)} ${v.image.width} ${v.image.height} ${put(v.image.data)}`); } orders.push(`t uNoise ${texNames.get(v)}`); } } else if (k === 'uProbe') orders.push('t uProbe clear');
   }
   const idx = g.index, r = g.drawRange, n = Math.min(r.count, idx.count); orders.push(`index ${put(Uint32Array.from(idx.array))}`, `draw 0 ${n} ${inst} ${blend}`);
@@ -78,6 +82,9 @@ export function fight(name, { hour = 'noon', at = [1], y = 1500, back = 185, low
 }
 const S = {
   burst: () => fight('burst', { z: 4000, at: [0.05, 0.12, 0.3, 0.7, 1.5, 3, 6], begin: (F, c, f) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
+  // (round 20) a missile on an aircraft in flight, step by step, as one sees it from the chase: from 300 m, a thousand, three thousand
+  hit: () => { for (const [hour, back, at] of [['noon', 300, [0.03, 0.08, 0.16, 0.3, 0.5, 0.8, 1.3, 2.2, 3.5, 6]], ['dusk', 300, [0.05, 0.3, 0.8, 2.2]], ['night', 300, [0.05, 0.3, 0.8, 2.2]], ['noon', 1000, [0.3, 1.5]], ['dusk', 1000, [0.3]], ['night', 3000, [0.3]]]) fight(`${hour}, ${back} m`, { hour, z: 4000, at, y: 1500, back, low: 25, fov: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1500, -400); e.fwd.set(0.85, 0.05, -0.5).normalize(); e.vel.copy(e.fwd).multiplyScalar(230); e.speed = 230; c.ends.force = 'dive'; e.hp = 1; const p = e.pos.clone(); c.explode(p, 1.05); c._hitEnemy(e, 999, 'missile'); return p; } }); },
+  ballup: () => { for (const [hour, at] of [['noon', [0.1, 0.3, 0.6, 1, 2, 4]], ['dusk', [0.3, 1]]]) fight('it blows up, ' + hour, { hour, z: 4000, at, y: 1500, back: 300, low: 25, fov: 50, begin: (F, c) => { const [e] = c.spawn(1, { kind: 'fighter', hold: 99 }); e.pos.set(0, 1500, -400); e.fwd.set(0.85, 0.05, -0.5).normalize(); e.vel.copy(e.fwd).multiplyScalar(230); e.speed = 230; c.ends.force = 'ball'; e.hp = 1; const p = e.pos.clone(); c.explode(p, 0.7); c._hitEnemy(e, 999, 'missile'); return p; } }); },
   back: () => fight('against the sun', { z: 4000, hour: 'back', at: [0.3, 1.5, 3.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   dusk: () => fight('dusk', { z: 4000, hour: 'dusk', at: [0.2, 0.7, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
   night: () => fight('night', { z: 4000, hour: 'night', at: [0.2, 0.8, 2.5], begin: (F, c) => { const p = v3(0, 1500, -400); c.explode(p, 1.3); return p; } }),
