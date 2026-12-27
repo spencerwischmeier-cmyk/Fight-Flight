@@ -255,10 +255,10 @@ function glint(C, S, e, d, cam) {
   const sun = C.ribbons.sun, c = C.jet.far.uSmokeSun?.value; if (!c || sun.y < -0.01) return; const top = Math.max(c.x, c.y, c.z); if (top < 0.12) return;
   gl1.subVectors(cam, e.pos).multiplyScalar(1 / d).add(sun); const l = gl1.length(); if (l < 0.05) return; gl1.multiplyScalar(1 / l).applyQuaternion(glq.copy(e.quat).invert());
   const x = Math.abs(gl1.x), y = gl1.y, z = Math.abs(gl1.z), glass = clamp((y + 0.02) * 4, 0, 1) * clamp(((gl1.z < 0 ? 0.95 : 0.75) - z) * 3.5, 0, 1), flat = Math.exp((Math.abs(y) - 1) * 100) * (y > 0 ? 1 : 0.6) + 0.8 * Math.exp((x - 1) * 100);
-  const k = (0.10 * glass + flat) * clamp((d - 220) / 250, 0, 1) * clamp((7000 - d) / 2500, 0, 1); if (k < 0.02) return;
+  const k = (0.17 * glass + flat) * clamp((d - 220) / 250, 0, 1) * clamp((7000 - d) / 2500, 0, 1); if (k < 0.03) return;
   if (!(C.now < e.sunT && e.sunT < C.now + 1)) { e.sunT = C.now + 0.25 + 0.1 * Math.random(); gl2.copy(sun).multiplyScalar(3500).add(e.pos); e.sunny = C.world.cloudBetween(e.pos, gl2) < 0.9 ? 1 : 0; }
-  e.shine = (e.shine ?? 0) + ((e.sunny ?? 0) - (e.shine ?? 0)) * 0.1; const b = 26 * Math.min(1, k) * e.shine * Math.min(1, top) / top; if (b < 0.4) return;
-  S.add(gl2.copy(e.pos).lerp(cam, 13 * Math.max(0.6, e.size) / d), Math.max(0.3, d * (0.0010 + 0.0016 * Math.min(1, flat))), b * c.x, b * c.y, b * c.z, 0, 0, 0);
+  e.shine = (e.shine ?? 0) + ((e.sunny ?? 0) - (e.shine ?? 0)) * 0.1; const b = 13 * Math.min(1, k) * e.shine * Math.min(1, top) / top; if (b < 0.4) return;          // (a flash half as bright and two thirds as wide as in round 23: it was as much as a flare)
+  S.add(gl2.copy(e.pos).lerp(cam, 13 * Math.max(0.6, e.size) / d), Math.max(0.3, d * (0.0010 + 0.0007 * Math.min(1, flat))), b * c.x, b * c.y, b * c.z, 0, 0, 0);
 }
 
 export class Combat {
@@ -2928,7 +2928,11 @@ export class Combat {
       const x = p.pos.x - ex, y = p.pos.y - ey, z = p.pos.z - ez, deep = x * fx + y * fy + z * fz, side = deep * wide + size * 1.6 + 30, far = x * x + y * y + z * z;
       if (side <= 0 || far - deep * deep > side * side) continue;
       let w = size, r = 0, g = 0, b = 0, sm = 0, sd = p.seed, rag = 1, sh = 1;          // (rag: what kind of puff, see Sprites in effects.js. 2: rolling smoke, with fire in it if it glows; 5: soft)
-      if (p.kind === 'flash') { const k = (1 - t) * (1 - t) * clamp(p.pos.distanceTo(cam) / (size * 3), 0.15, 1); r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; sh = 1.4; w = Math.max(size, p.pos.distanceTo(cam) * 0.0042); }          // (sh over 1.2: held back after dark, when the eye is open wide: it was a white disc)
+      if (p.kind === 'flash') {
+        // (a gun's hit has its stretch, p.rx: from further off it is wider and brighter, or he does not see that he hits, twice as wide at 400 m as beside it. As far as the eye is off, and not as he is: in a film of it close by, hits from 400 m were white balls three metres wide)
+        const away = Math.sqrt(far), hit = p.rx !== 0, k = (1 - t) * (1 - t) * clamp(away / (size * 3), 0.15, 1) * (hit ? 0.4 + 0.6 * clamp(away / 120, 0, 1) : 1);
+        r = 34 * k; g = 25 * k; b = 12 * k; rag = 0; sh = 1.4; w = Math.max(hit ? size * (1 + clamp((away - 80) / 300, 0, 1.4)) : size, away * 0.0042);
+      }          // (sh over 1.2: held back after dark, when the eye is open wide: it was a white disc)
       else if (p.kind === 'fire') { const k = Math.pow(1 - t, 1.8); r = 10 * k; g = 2.5 * k; b = 0.28 * k; sm = 0.8 * Math.min(1, t * 2.2) * (1 - t * t); sh = 0.13; rag = 2; }
       else if (p.kind === 'smoke') { sm = 0.7 * Math.min(1, t * 5) * Math.pow(1 - t, 1.1); sh = 0.36; rag = 2; }
       else if (p.kind === 'flak') { sm = 0.95 * Math.min(1, t * 9) * Math.pow(1 - t, 0.9); sh = 0.1; rag = 2; const h = Math.max(0, 1 - p.age * 5); r = 13 * h; g = 5.5 * h; b = 1.2 * h; }

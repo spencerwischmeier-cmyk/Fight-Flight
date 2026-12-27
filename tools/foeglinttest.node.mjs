@@ -12,8 +12,8 @@ const look = (d, off, tries = 40) => { e.alive = true; e.pos.set(0, 1500, -d); c
   e.quat.setFromUnitVectors(up, H.applyAxisAngle(new V(1, 0, 0), off * Math.PI / 180)); e.fwd.set(0, 0, -1).applyQuaternion(e.quat); e.burn = 0; let most = 0; for (let i = 0; i < tries; i++) { C.now += 1 / 60; C.prepare(cam); }
   for (let k = 0; k < S.count; k++) if (S.aMisc[k * 4 + 1] === 0 && Math.abs(S.aPos[k * 4 + 2] + d - 13) < 1) most = Math.max(most, S.aCol[k * 4]); return most; };
 sun.set(0.2, 0.8, 0.56).normalize(); light(1.5, 1.4, 1.2);
-const flash = look(700, 0), near = look(150, 0), aside = look(700, 25), glass = look(700, 10); check('square to the sun it flashes, half a mile off', flash > 15, flash.toFixed(1)); check('turned away it is a dim spark, or none', aside < flash * 0.2, `${aside.toFixed(1)}; ten degrees off ${glass.toFixed(1)}`); check('close by the paint does it by itself', near === 0);
-light(0.02, 0.03, 0.05); check('by night there is no sun to throw', look(700, 0) === 0); light(1.5, 0.5, 0.1); { const o = look(700, 0); check('at dusk it is orange', o > 15); }
+const flash = look(700, 0), near = look(150, 0), aside = look(700, 25), glass = look(700, 10); check('square to the sun it flashes, half a mile off, and no brighter than half a flare', flash > 8 && flash < 15, flash.toFixed(1)); check('turned away it is a dim spark, or none', aside < flash * 0.2, `${aside.toFixed(1)}; ten degrees off ${glass.toFixed(1)}`); check('close by the paint does it by itself', near === 0);
+light(0.02, 0.03, 0.05); check('by night there is no sun to throw', look(700, 0) === 0); light(1.5, 0.5, 0.1); { const o = look(700, 0); check('at dusk it is orange', o > 8); }
 const real = C.world.cloudBetween; C.world.cloudBetween = () => 3; check('a cloud before the sun puts it out', look(700, 0, 90) < 0.6); let asked = 0; C.world.cloudBetween = () => { asked++; return 0; }; look(700, 0, 120); check('and the clouds are asked four times a second at the most', asked > 3 && asked < 10, `${asked} times in two seconds`); C.world.cloudBetween = real;
 e.alive = false;
 // a gun's hit: sparks of every length, most of them short, and none thicker than a hand
