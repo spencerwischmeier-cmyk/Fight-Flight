@@ -48,13 +48,13 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   // the tub's own walls, its floor, the panel ahead and the bulkhead behind
   vec3 way = (mix(vec3(lo, -1.12, z0), vec3(hi, 9.0, z1), step(0.0, rd)) - ro) * inv; float t = min(min(way.x, way.y), way.z); int what = t == way.x ? 0 : t == way.y ? 1 : 2;
   n = what == 0 ? vec3(-sign(rd.x), 0.0, 0.0) : what == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, -sign(rd.z));
-  float side = uTubMore.z; vec3 none = n;
-  if (tubBox(ro, inv, vec3(lo + 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n) || tubBox(ro, inv, vec3(hi - 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n)) what = 3;
+  float side = uTubMore.z; bool hit;      // (a pair is always asked both: the second may stand before the first)
+  hit = tubBox(ro, inv, vec3(lo + 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n); hit = tubBox(ro, inv, vec3(hi - 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n) || hit; if (hit) what = 3;
   if (tubBox(ro, inv, vec3(0.0, -0.66, 0.29), vec3(side, 0.54, 0.15), t, n)) what = 4;
   if (tubBox(ro, inv, vec3(0.0, -0.98, -0.05), vec3(side, 0.14, 0.40), t, n)) what = 4;
-  if (tubEgg(ro, rd, vec3(-0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n) || tubEgg(ro, rd, vec3(0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n)) what = 5;
-  if (tubEgg(ro, rd, vec3(-0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n) || tubEgg(ro, rd, vec3(0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n)) what = 6;
-  if (tubEgg(ro, rd, vec3(-0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n) || tubEgg(ro, rd, vec3(0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n)) what = 5;
+  hit = tubEgg(ro, rd, vec3(-0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n); hit = tubEgg(ro, rd, vec3(0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n) || hit; if (hit) what = 5;
+  hit = tubEgg(ro, rd, vec3(-0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n); hit = tubEgg(ro, rd, vec3(0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n) || hit; if (hit) what = 6;
+  hit = tubEgg(ro, rd, vec3(-0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n); hit = tubEgg(ro, rd, vec3(0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n) || hit; if (hit) what = 5;
   if (tubEgg(ro, rd, vec3(0.0, -0.56, 0.0), vec3(0.205, 0.42, 0.145), t, n)) what = 7;
   h = ro + rd * t;
   vec3 suit = vec3(0.15, 0.165, 0.105) * (0.86 + 0.14 * sin(h.y * 61.0 + h.x * 23.0) * fine);
