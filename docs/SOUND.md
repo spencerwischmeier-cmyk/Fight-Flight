@@ -47,6 +47,7 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 - `TOP`: uiStart, markFoe and markGoal are all bass, 14 to 23 dB down on a phone's loudspeaker; a short bright one goes on top until there are other takes.
 - Loops, on the engines' fader (so they give way to Sundial as an engine does): `tableHum` only while the table is lit (-31, 12 under its music, -38 under a voice), `hallNight` behind the page where the aircraft is chosen (-32), fainter behind the lists and the table; `hangarLoop` in the hangar as before.
   main.js says where he is: `heard.place` = 'choose', 'page', 'table' or ''.
+- Three speakers of the second act have a radio of their own (`RADIO`, and what comes back of a voice in `ROOM`): evensong a controller's desk with a room behind it, courier tinny and close, commodore a ship's bridge, low and with much room. Measured with one of Sundial's lines: -9, -11, -9 beside his -9.
 - `CLEAR`: the briefing's piece (`brief-coldlight`) is nearly all bass: through a phone's loudspeaker it stood at -29 at its beginning and -22.5 later, the title's and the hangar's at -20 and -17. A shelf of 8 dB over 350 Hz brings it to -26 and -19, on headphones as loud as it was.
 - `sound.first()` (the title, before any tap) fetches what the first two taps play; the sounds that are ready for good no longer hold the bytes they were made from (2 MB less).
 

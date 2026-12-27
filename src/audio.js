@@ -76,7 +76,12 @@ const RADIO = {
   lamplighter: [230, 3700, 1.5, 0.85, 1300],     // close and quiet
   daybreak: [560, 3500, 2.6, 0.69, 2700],        // from very high up: thin and clean
   oldseven: [360, 2700, 3.8, 0.48, 1150],         // Ember's own set, worn out
+  // (the second act's)
+  evensong: [400, 2950, 2.9, 0.68, 1650],         // the other side's controller: a desk like Sundial's, further off, a room behind it
+  courier: [640, 2600, 4.0, 0.52, 1900],          // a small jet's, tinny and close
+  commodore: [210, 2700, 1.9, 0.82, 900],         // a ship's bridge: low, and much room round it
 };
+const ROOM = { wren: [0.13, 0.16], evensong: [0.052, 0.2], commodore: [0.075, 0.34] };      // what comes back of a voice: how late, how much (the gorge's walls, a room, a bridge of steel)
 // Some takes came out of the studio louder or softer than their fellows: each of these is brought to within 2 dB of the middle of its speaker's (tools/cliplab.mjs voice), or of the effect's best take
 const EVEN = { 'crewcheer-1': 3, 'tooldrop-1': 1.4, 'tooldrop-2': 2, 'tooldrop-3': 0.75, 'tooldrop-4': 2.1, 'flagrope-1': 1.3, 'tannoy-3': 1.15, 'crewshout-3': 1.25, 'flak-2': 2.2, 'flak-3': 3, 'graze-2': 2, 'rattle-2': 1.8, 'scrape-2': 1.7, 'boomfar-1': 1.5, 'debris-1': 1.6, 'bigboom-2': 1.5, 'boomb-2': 1.6, 'touchdown-2': 1.3,
   'mobjective-1a': 1.3, 'mobjective-2a': 1.5, 'm2armour-1a': 1.3, 'toclear-1a': 1.35, 'm9gap-1a': 1.35, 'chstreak1-1a': 1.3, 'chlow1-1a': 0.78, 'chstorm1-1a': 0.75, 'sbdown-1a': 0.62,
@@ -765,7 +770,7 @@ export class Sound {
       if (this.rival) { this.rival.end.disconnect(); delete this.set[this.rival.who]; }
       const end = this._gain(1); end.connect(this.talk); this.rival = { who, end };
       const input = this.set[who] = make(...R, end);
-      if (who === 'wren' && c.createDelay) { const d = c.createDelay(0.3), g = this._gain(0.16); d.delayTime.value = 0.13; input.connect(d); d.connect(g); g.connect(end); }
+      const R2 = ROOM[who]; if (R2 && c.createDelay) { const d = c.createDelay(0.3), g = this._gain(R2[1]); d.delayTime.value = R2[0]; input.connect(d); d.connect(g); g.connect(end); }
       return input;
     };
     // each speaker has a chain: thin it to a radio's band, push the middle, clip it a little, level it
