@@ -31,8 +31,8 @@ const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g =
 
 export const PLANS = {
   'last-light': () => ({ world: [25600, 32600], span: 26000, lines: [
-    [{ t: 0, note: 'Sable Reach', at: [0, 1500], look: { at: O, d: 3, yaw: -20 } }, { t: 0.45, side: 'foe', path: [[2500, -11500], [500, -3000]], h: 2600, note: 'Raiders', at: [2500, -11500] }],
-    [{ t: 0, ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'First pair', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Second pair', [5600, -2600], [900, 2900]) },
+    [{ t: 0, note: 'Sable Reach', at: [0, 1500], look: { at: O, d: 2.5, yaw: -26, pitch: 28 } }, { t: 0.3, until: 'named', ...foe('fighter', 4, 'Raiders', [2300, -11300], [400, -2200], 2900), look: { at: [900, -6000], d: 1.7, yaw: -8, pitch: 24 } }],
+    [{ t: 0, tag: 'named', ...foe('drone', 2, 'Scout drones', [900, -1200], [0, 3500]), look: { at: [0, 1500], d: 1.9, yaw: 8 } }, { t: 0.28, ...foe('fighter', 2, 'First pair', [-4800, -3400], [-700, 2800]) }, { t: 0.36, ...foe('fighter', 2, 'Second pair', [5600, -2600], [900, 2900]) },
       { t: 0.55, ...foe('ace', 1, 'Their leader', [200, -7400], [100, -1800], 3000, { with: 2 }), look: { at: [0, -500], d: 2.5, yaw: 24 } }, { t: 0.8, ...me([[0, 9200], [0, 4200]]) }],
   ] }),
   'harrow-watch': () => ({ centre: placed(8600), span: 34000, lines: [
@@ -59,8 +59,8 @@ export const PLANS = {
     [{ t: 0, ...me([out(8600), out(3000), [300, -300]], 1300), look: { at: out(2600), d: 2.6, yaw: -62 } }, { t: 0.3, side: 'goal', sites: sitesOf(m, ['radar']), name: 'Radar: first', look: { at: [200, -600], d: 0.9, yaw: -10, pitch: 24 } }, { t: 0.4, side: 'foe', dome: { at: [200, -700], r: 2600, dies: true } }, { t: 0.62, side: 'goal', strike: { from: out(3000), h: 1300, at: [...sitesOf(m, ['radar']), ...sitesOf(m, ['missile']), ...sitesOf(m, ['gun']), ...sitesOf(m, ['fuel'])].map(s => [s[1], s[2]]) }, look: { at: O, d: 1.5, yaw: -40 } }],
   ] }),
   'long-shadows': () => ({ world: [25600, 32000], span: 28000, lines: [
-    [{ t: 0, note: 'Sable Reach', at: [0, 2500], look: { at: O, d: 3, yaw: 20 } }, { t: 0.2, side: 'foe', ring: { at: [600, -8600], r: 2300, name: 'Thorn flight' }, look: { at: [600, -7200], d: 1.7, yaw: 0 } }],
-    [{ t: 0.02, ...foe('ace', 1, 'First ace', [-3600, -5800], [-700, 1800], 3000), look: { at: [0, -2200], d: 2.2, yaw: -20 } }, { t: 0.17, ...foe('ace', 1, 'Second', [600, -6600], [100, 1000], 3000) }, { t: 0.3, ...foe('ace', 1, 'Third', [4600, -6000], [900, 1800], 3000) }, { t: 0.5, ...foe('ace', 1, 'Their leader', [600, -11200], [300, -7000], 3600, { with: 2 }), look: { at: [300, -3500], d: 2.6, yaw: 30 } }, { t: 0.8, ...me([[0, 9800], [0, 4200]], 3000) }],
+    [{ t: 0, note: 'Sable Reach', at: [0, 2500], look: { at: O, d: 3, yaw: 20 } }, { t: 0.2, side: 'foe', until: 'named', ring: { at: [600, -8600], r: 2300, name: 'Thorn flight' }, units: { shape: 'ace', n: 4, name: '', at: [2100, -8600], to: [600, -7100], h: 3300, round: 1 }, path: Array.from({ length: 16 }, (_, i) => [600 + Math.cos(i / 16 * 6.283) * 1500, -8600 + Math.sin(i / 16 * 6.283) * 1500]), h: 3300, look: { at: [600, -7200], d: 1.2, yaw: 0, pitch: 27 } }],
+    [{ t: 0.02, tag: 'named', ...foe('ace', 1, 'First ace', [-3600, -5800], [-700, 1800], 3000), look: { at: [0, -2200], d: 2.2, yaw: -20 } }, { t: 0.17, ...foe('ace', 1, 'Second', [600, -6600], [100, 1000], 3000) }, { t: 0.3, ...foe('ace', 1, 'Third', [4600, -6000], [900, 1800], 3000) }, { t: 0.5, ...foe('ace', 1, 'Their leader', [600, -11200], [300, -7000], 3600, { with: 2 }), look: { at: [300, -3500], d: 2.6, yaw: 30 } }, { t: 0.8, ...me([[0, 9800], [0, 4200]], 3000) }],
   ] }),
   'slow-freight': m => { const a = pt(m.convoy.from), b = pt(m.convoy.to), on = k => toward(a, b, k), off = (k, x, z) => { const p = on(k); return [p[0] + x, p[1] + z]; };
     return { centre: [-15800, -6000], span: 45000, lines: [
