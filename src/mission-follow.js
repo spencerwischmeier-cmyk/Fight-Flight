@@ -26,13 +26,13 @@ export const FOLLOWING = {
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
   expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
   suits: { by: 'turn', text: 'Any aircraft will do that can fly slowly and turn well: this is not a race.' },
-  lives: 3, ranks: { S: 10600, A: 9200, B: 6800, easy: { S: 8370, A: 7300, B: 5600 }, hard: { S: 10800, A: 9600, B: 7200 } },
+  lives: 4, ranks: { S: 10600, A: 9200, B: 6800, easy: { S: 8370, A: 7300, B: 5600 }, hard: { S: 10800, A: 9600, B: 7200 } },
   whys: { gone: 'The courier got away in the storm', seen: 'The courier knew it was being followed' },
   hints: { gone: 'The figure beside the goal is how far off it is. Boost while it flies straight, and fall back again before it looks round.', seen: 'Fall back a little when the notice comes, or get into the cloud: what it cannot see it forgets again.' },
   way: WAY, bar: 'It suspects',
   goal: { island: 'Harrow', reach: 2600, town: { x: HARROW.x, z: HARROW.z, name: 'Harrow' } },
   start: { at: { x: at(0).x - 2600, y: 900, z: at(0).z + 6000, toward: at(0) } },
-  follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 2 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
+  follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 3 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
   calls: { win: 'a23Win' },
   phases: [
     {
@@ -65,8 +65,8 @@ export const FOLLOWING = {
       objective: { type: 'destroyAll' },
       at: { x: WAY[8][0] - HARROW.x - 1500, y: 900, z: WAY[8][1] - HARROW.z - 4500, toward: at(8) },
       groups: [
-        { n: 2, at: 1, kind: 'fighter', bearing: 20, distance: 6000, height: 900, hold: 7 }, { n: 2, at: 14, kind: 'fighter', bearing: -110, distance: 7000, height: 1500, hold: 6, toast: 'Two more, from the left' },
-        { n: 1, at: 26, kind: 'ace', bearing: 160, distance: 7500, height: 2000, hold: 6, toast: 'An ace, behind you' },
+        { n: 2, at: 1, kind: 'fighter', bearing: 20, distance: 6000, height: 900, hold: 7 }, { n: 2, at: 26, kind: 'fighter', bearing: -110, distance: 7000, height: 1500, hold: 6, toast: 'Two more, from the left' },
+        { n: 1, at: 52, kind: 'ace', bearing: 160, distance: 7500, height: 2000, hold: 6, toast: 'An ace, behind you' },
       ],
       start: { toast: 'They have seen you now', say: 'a23Polite' },
       done: { toast: 'Nobody left behind you' }, rest: 4,

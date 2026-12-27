@@ -1,23 +1,23 @@
 {
- "from": "e570e64a4440ef99",
+ "from": "3d1e608a2e664d77",
  "now": {
-  "main-ZGU4S34X.js": "3618ff3973573c25",
+  "main-7MJPLW3E.js": "1e77404bfce8e0cc",
   "chunk-2T27IRDG.js": "7dde4bc246a72470",
   "chunk-MY7QZZ4B.js": "38ced929e07fd814",
   "chunk-C4WPHRQD.js": "d0d574b3ba8e73bf",
   "flight-QFAX3DM7.js": "f2a4b1b5f415fc62",
   "chunk-ZLUVF6C5.js": "d7a2dfa58865144f",
   "chunk-23QLJW7H.js": "47d6bf1bccc03d88",
-  "menus-3JWGWWKX.js": "f9ca1c084b416886",
-  "chunk-VWE3XJMU.js": "0d141f21938bfd25",
-  "medal-art-65ICYNZ3.js": "9769b5d2a1374050",
-  "chunk-SKZHRRJG.js": "70c497c7d750eb02",
-  "hangar-room-V53DUGXU.js": "8b68c1cbd418a20b",
+  "menus-EHQOAO3F.js": "c7bc85a2da38221a",
+  "chunk-5PXLE5JD.js": "2d00135763d7e9fe",
+  "medal-art-2RAWUR4X.js": "92bb9e7824fadb90",
+  "chunk-6OQIMUES.js": "d548da192107462b",
+  "hangar-room-OZRBOLEH.js": "cf54ba23459b9129",
   "hangar-room-light-3PGT7EWX.js": "1de0e37995d81b03",
-  "menu-pilot-SHKUOC7W.js": "5a182790cd6e9cd1",
+  "menu-pilot-5E2XVMCJ.js": "51177a53a6d0f5d8",
   "menu-path-SNDPOV3Q.js": "e75943cf1adc526e",
-  "menu-after-HECQKVZP.js": "98b5e16aa3c3840d",
-  "menu-honours-ZIUCNOCH.js": "bf623dce73813fe3",
+  "menu-after-EV3J7T54.js": "b95adb18a475f307",
+  "menu-honours-E5GSXHOQ.js": "9f23a3d0617031d0",
   "vt70-B6V5PNCH.js": "2f6cb7bb91b09e36",
   "chunk-PKWSYUYL.js": "9dca886bc37ff159",
   "chunk-PTHP3ZV7.js": "448d29b699a20202",
@@ -46,7 +46,7 @@
   "great-foes-IA3KB245.js": "73ccef4483fa8470",
   "chunk-AKO6UPEV.js": "1a005dffaed12ab9",
   "mission-show-Y2UBSSCX.js": "05f707628f3b9e03",
-  "briefing-table-2QTPL3UM.js": "257cc71f0c0391fb"
+  "briefing-table-4VW2QPSY.js": "cbc9487a2561102e"
  },
  "before": {}
 }
