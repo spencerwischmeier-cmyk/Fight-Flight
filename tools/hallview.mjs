@@ -1,8 +1,9 @@
 // Pictures of the hangar's hall without a browser: the real shapes, shaders and baked light, a plain grey stand-in skin on the aircraft, an
-// approximate tone curve. node tools/hallview.mjs shots/x.jpg '[{"jet":"sf26","from":[14,3,-20],"at":[0,0.8,0],"fov":40,"sky":"noon","lamps":[1,1]}]' [w] [h] [cols]
+// exact last pass. node tools/hallview.mjs shots/x.jpg '[{"jet":"sf26","from":[14,3,-20],"at":[0,0.8,0],"fov":40,"sky":"noon","lamps":[1,1]}]' [w] [h] [cols]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
+import { GRADES } from '../src/grade.js';
 const [out, text = '[{}]', w = '640', h = '296', cols = '2'] = process.argv.slice(2), views = JSON.parse(text), W = +w, H = +h, root = new URL('..', import.meta.url).pathname;
 const R = await import('../src/hangar-room.js'), { shell, furnish } = await import('../src/hangar-room-shape.js'), { LIGHT } = await import('../src/hangar-room-light.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES } = await import('../src/sky.js'), { buildAircraft } = await import('../src/aircraft/index.js');
 execFileSync('gcc', ['-O2', '-w', '-o', root + 'shots/hallview', root + 'tools/hallview.c', '-l:libEGL.so.1', '-l:libGLESv2.so.2']);
@@ -60,7 +61,7 @@ for (const m of [...room.group.children].sort((a, b) => (a.material.transparent 
     const pos = [], nor = [], dark = []; const put = (g, k, mat) => { if (!g?.isBufferGeometry) return; const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, nn = q.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (mat) v.applyMatrix4(mat); pos.push(v.x, v.y - low, v.z); v.fromBufferAttribute(nn, i); if (mat) v.transformDirection(mat); nor.push(v.x, v.y, v.z); dark.push(k); } };
     for (const [k, g] of Object.entries(model.parts)) if (g?.isBufferGeometry) put(g, /glass/i.test(k) ? 0.05 : /dark|tyre|black|nozzle|pipe/i.test(k) ? 0.12 : 0.4); for (const mv of model.movers ?? []) put(mv.geo ?? mv.geometry, 0.35, mv.at ? new THREE.Matrix4().setPosition(mv.at) : null);
     meshes.push({ at: [['position', 3, 0, Float32Array.from(pos)], ['normal', 3, 0, Float32Array.from(nor)], ['aK', 1, 0, Float32Array.from(dark)]], count: pos.length / 3, idx: null });
-    const V = flip => es(`uniform mat4 uToStage; varying vec3 vAt, vN; varying float vK; in float aK; void main() { vAt = position; vN = normal; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position * vec3(1.0, ${flip}, 1.0), 1.0); }`), FR = es('uniform vec3 uInner, uWarm, uDay; uniform samplerCube uRoom; varying vec3 vAt, vN; varying float vK; void main() { vec3 n = normalize(vN), v = normalize(vAt - cameraPosition), r = reflect(v, n); if (gl_FragCoord.x < -1.0) discard; vec3 rl = normalize(vec3(-8.2, 5.2, 25.0) - vAt), rh = normalize(rl - v); float rn = max(dot(n, rl), 0.0), f5 = pow(1.0 - max(dot(rl, rh), 0.0), 5.0); vec3 c = vec3(vK) * vec3(0.55, 0.75, 1.0) * (textureLod(uRoom, n, 6.0).rgb * 1.64 + uInner / 2.5 * 1.24 * max(dot(n, normalize(vec3(-0.5, 0.86, -0.3))), 0.0) + uWarm * 0.6 * rn) + textureLod(uRoom, r, 3.0).rgb * 1.64 * (0.04 + 0.5 * pow(1.0 - max(-dot(v, n), 0.0), 5.0)) + uWarm * 2.0 * rn * (0.04 + 0.96 * f5) * 2.2 * pow(max(dot(n, rh), 0.0), 26.0); gl_FragColor = vec4(c, 1.0); }', true);
+    const V = flip => es(`uniform mat4 uToStage; varying vec3 vAt, vN; varying float vK; in float aK; void main() { vAt = position; vN = normal; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position * vec3(1.0, ${flip}, 1.0), 1.0); }`), FR = es('uniform vec3 uInner, uWarm, uDay; uniform samplerCube uRoom; varying vec3 vAt, vN; varying float vK; void main() { vec3 n = normalize(vN), v = normalize(vAt - cameraPosition), r = reflect(v, n); if (gl_FragCoord.x < -1.0) discard; vec3 rl = normalize(vec3(-8.2, 5.2, 25.0) - vAt), rh = normalize(rl - v); float rn = max(dot(n, rl), 0.0), f5 = pow(1.0 - max(dot(rl, rh), 0.0), 5.0); vec3 c = vec3(vK) * vec3(0.62, 0.70, 0.80) * (textureLod(uRoom, n, 6.0).rgb * 1.64 + uInner / 2.5 * 1.9 * max(dot(n, normalize(vec3(-0.5, 0.86, -0.3))), 0.0) + uWarm * 0.6 * rn) + textureLod(uRoom, r, 3.0).rgb * 1.64 * (0.04 + 0.5 * pow(1.0 - max(-dot(v, n), 0.0), 5.0)) + uWarm * 2.0 * rn * (0.04 + 0.96 * f5) * 2.2 * pow(max(dot(n, rh), 0.0), 26.0); gl_FragColor = vec4(c, 1.0); }', true);
     progs.push(['twin', V('-1.0'), FR], ['jet', V('1.0'), FR]); draws.push([progs.length - 2, meshes.length - 1, 0, 1, 4, 0, 0], [progs.length - 1, meshes.length - 1, 0, 1, 4, 0, 0]);
   }
   meshes.push(geoOf(m.geometry)); const M = m.material; progs.push([m.name, es(M.vertexShader), es(M.fragmentShader, true)]);
@@ -79,15 +80,15 @@ I(W, H, views.length); for (const v of views) { const c = new THREE.PerspectiveC
 fs.writeFileSync(root + 'shots/hv.bin', Buffer.concat(parts)); const said = (() => { try { return execFileSync(root + 'shots/hallview', [root + 'shots/hv.bin', root + 'shots/hv.raw'], { encoding: 'utf8' }); } catch (e) { return 'FAILED ' + e.stdout + e.stderr; } })(); if (said) { console.log(said.slice(0, 2500)); process.exit(1); }
 execFileSync('python3', ['-c', `
 import numpy as np
-from PIL import Image,ImageFilter
+from PIL import Image
+import sys,json
+sys.path.insert(0,'${root}tools'); import gradelab as R
+G=json.loads('${JSON.stringify((({ from, ...g }) => ({ ...g, lo: from[0], hi: from[1], finest: 1, meter: 0 }))(GRADES[process.env.GRADE ?? 'hall']))}')
 W,H,N,C=${W},${H},${views.length},${cols}
 a=np.fromfile('${root}shots/hv.raw',np.float32).reshape(N,H,W,4)[:,::-1,:,:3]
 o=Image.new('RGB',(W*C,H*((N+C-1)//C)))
 for i in range(N):
-  c=np.nan_to_num(np.clip(a[i],0,60)); g=np.clip(c-1.0,0,8)
-  im=[Image.fromarray((g[...,k]*31).astype(np.uint8)).resize((W//4,H//4),Image.BILINEAR).filter(ImageFilter.GaussianBlur(5)).resize((W,H),Image.BILINEAR) for k in range(3)]
-  c=c+0.10/31*np.stack([np.asarray(q,np.float32) for q in im],-1)
-  t=1-np.exp(-0.86*np.maximum(c,0)**1.5);      # (fitted to the game's own last pass and its grade for the showroom)
-  t=t; o.paste(Image.fromarray((np.clip(t,0,1)**(1/2.2)*255).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
+  t=(R.render(np.nan_to_num(np.clip(a[i],0,60)).astype(np.float32),G)/255.0)      # (the game's own last pass and its grade for the showroom, done again in numpy: tools/gradelab.py)
+  o.paste(Image.fromarray((t*255+0.5).astype(np.uint8)),((i%C)*W,(i//C)*H)); print(i,'middle light',np.round(np.median(a[i].reshape(-1,3),0),3))
 o.save('${out}',quality=88)
 `], { stdio: ['ignore', 'inherit', 'inherit'] });

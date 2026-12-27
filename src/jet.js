@@ -1886,7 +1886,7 @@ export class Jet {
     }
     this.snowy = studio ? 0 : (this.snowy ?? 0) + THREE.MathUtils.clamp((this.snowNear ?? 0) - (this.snowy ?? 0), -0.01, 0.01);      // (the grade comes over in about two seconds at the most sudden)
     // How much of the sun and the sky the paint gives back, and the picture's grade, both by the sky (src/grade.js)
-    const look = studio ? 'studio' : game.scenery?.sky ?? 'dusk';
+    const look = studio ? (this.stage?.wall.visible ? 'studio' : 'hall') : game.scenery?.sky ?? 'dusk';      // (the hangar's hall stands in for the painted wall as soon as it has been fetched)
     const grade = turning ? gradeBetween(turning) : gradeFor(look); world.setAir?.(grade.air ?? world.air); this.meterKey = grade.meter ?? 0; this.underNow = grade.under ?? 0.06; this.day.value.fromArray(grade.day); this.farDay.value.copy(this.day.value).multiplyScalar(grade.others);
     // (over a runway or a deck: there at once when put down on it for a film, else over about two seconds)
     const low = studio || this.floorUnder == null ? 0 : (1 - THREE.MathUtils.smoothstep(pos.y - this.floorUnder, 15, 220)) * (this.floorUnder > (this.groundY ?? 0) + 5 ? 0.6 : 1);      // (a deck out at sea has no hill beside it: it needs less)

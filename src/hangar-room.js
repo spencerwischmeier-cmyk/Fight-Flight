@@ -30,7 +30,7 @@ float glowOf(vec3 e, vec3 d, float far, vec3 at, float wide) { vec3 q = at - e; 
 vec3 hazed(vec3 c, vec3 e) { vec3 v = vAt - e; float far = length(v); v /= far; float aft = step(0.0, v.z);
   c = mix(c, 0.040 * uInner + 0.030 * uWarm + 0.035 * uDay, 1.0 - exp(-far * 0.0042));
   if (uFire.r > 0.0) c += uFire * (0.05 * glowOf(e, v, far, uFireAt, 0.5));
-  return c + mix(0.034 * uDay, 0.110 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)); }
+  return c + mix(0.034 * uDay, 0.070 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)); }
 `;
 const VERT = /* glsl */`
 uniform mat4 uToStage; varying vec3 vAt;
@@ -100,9 +100,10 @@ void main() {
 
 // ---- the floor. Drawn twice: first what a polished floor mirrors of the hall (the round picture, met where the ray meets the walls), then, over the
 // aircraft's own upside-down twin, the concrete itself with its paint, thin where it is polished, so that the twin shows through there.
-const FLOOR_V = VERT + 'varying vec2 vLit; void main() { vLit = uv; PLACE }';
+const FLOOR_V = VERT + 'varying vec2 vLit; varying float vDeep; void main() { vLit = uv; PLACE vDeep = 0.5 - 0.5 * projectionMatrix[2][2] + projectionMatrix[3][2] / 240.0; }';      // (vDeep: how deep a thing 120 metres off is drawn)
 const FLOOR_MIRROR = COMMON + /* glsl */`
 // (the lamps in it are worked out, not looked up: in the round picture each is a dozen points wide and came out as three squares. Each a soft spot, wider the further its light has come)
+varying float vDeep;
 vec3 lampsIn(vec3 r) { float t = ${HALL.lampY.toFixed(1)} / max(r.y, 0.02); vec2 q = vAt.xz + r.xz * t, o = vec2(abs(q.x) - 7.5, q.y - 13.0 * clamp(floor(q.y / 13.0 + 0.5), -1.0, 1.0)); float w = 0.17 + 0.0021 * t * t, d = dot(o, o); return uInner * step(0.03, r.y) * (1.5 / w * exp(-d / w) + 0.10 / w * exp(-d / (7.0 * w))); }
 void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e); float a = grit(vAt.xz / 5.0), b = grit(vAt.zx / 7.3 + 0.4);
@@ -111,7 +112,7 @@ void main() {
   vec3 hit = vAt + r * d - vec3(0.0, 1.3, 0.0); float lod = max(1.5 + 1.2 * clamp(d / 24.0, 0.0, 1.0), log2(150.0 * length(fwidth(normalize(hit))) + 0.01));      // (far off a point of the picture covers many of the round one: taken from a smaller copy, or it glitters)
   vec3 up = vec3(0.0, 0.10 * d, 0.0);                       // (a floor that is not quite smooth draws a light out toward whoever looks)
   gl_FragColor = vec4(0.4 * textureLod(uRoom, hit, lod).rgb + 0.3 * textureLod(uRoom, hit + up, lod + 0.7).rgb + 0.3 * textureLod(uRoom, hit - up, lod + 0.7).rgb + lampsIn(r), 1.0);
-  gl_FragDepth = 0.9999998;                                 // (behind the aircraft's twin, and before the sky and the sea, which would else be drawn here for nothing)
+  gl_FragDepth = vDeep;                                     // (behind the aircraft's twin, and before all that lies outside: the sea, and islands three kilometres down, which shone through the polish as pale discs)
 }`;
 const FLOOR_F = COMMON + /* glsl */`
 uniform sampler2D uMarks, uShade; uniform vec4 uShadeAt; varying vec2 vLit;
@@ -121,7 +122,7 @@ void main() {
   vec4 mk = texture2D(uMarks, m / vec2(${2 * HALL.x}.0, ${2 * HALL.z}.0) + 0.5);
   float g1 = grit(m / 3.7), g2 = grit(vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 13.7), g3 = grit(m.yx / 1.13 + 0.37), g4 = grit(m / 41.0 + 0.2);
   float wear = g1 * 0.5 + g2 * 0.35 + g3 * 0.25;                                       // (about 0.14 in the middle)
-  vec3 alb = vec3(0.105, 0.102, 0.096) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
+  vec3 alb = vec3(0.078, 0.076, 0.072) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
   // the slabs: poured six metres by five, each its own shade, the joints between them filled and dark
   vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
@@ -133,7 +134,7 @@ void main() {
   float hz = max(abs(m.x) - 6.6, abs(m.y + 31.6) - 0.8), hatch = smoothstep(px, -px, hz) * smoothstep(-px, px, abs(fract((m.x + m.y) * 0.8) - 0.5) / 0.8 - 0.31);
   alb = mix(alb, vec3(0.075, 0.150, 0.110) * (0.7 + 1.6 * g1), walk * 0.9 * smoothstep(0.06, 0.13, wear));
   alb = mix(alb, vec3(0.47, 0.30, 0.040) * (0.65 + 1.4 * g1), max(max(mid, stop), hatch) * hold * 0.93);
-  alb = mix(alb, vec3(0.44, 0.44, 0.42) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
+  alb = mix(alb, vec3(0.30, 0.30, 0.285) * (0.65 + 1.4 * g1), max(box, rim) * hold * 0.9);
   // years: rubber, oil that soaked in, dust trodden about
   alb *= 1.0 - 0.72 * mk.r * (0.55 + 2.2 * g1); alb = mix(alb, vec3(0.34, 0.325, 0.30), 0.35 * mk.g * (0.4 + 2.0 * g2)); alb *= 1.0 - 0.55 * mk.b;
   // the aircraft stands in the light of each row of lamps
@@ -150,7 +151,7 @@ void main() {
 // ---- outside: through the gate the apron toward the sun, wet and shining, through the door the other side of the sky; dark with a lamp or two at night
 const OUT_F = COMMON + /* glsl */`
 uniform vec3 uSkyLow, uSkyHigh, uSunLow, uSunHigh, uGround; uniform float uNight, uLowSun;      // (uLowSun: how much of a low sun's blaze stands over the land)
-vec3 airOf(float h, float az, float aft) { vec3 c = mix(mix(uSkyLow, uSkyHigh, 1.0 - exp(-h * 3.2)), mix(uSunLow, uSunHigh, 1.0 - exp(-h * 4.5)), aft);
+vec3 airOf(float h, float az, float aft) { vec3 c = mix(mix(uSkyLow, uSkyHigh, 1.0 - exp(-h * 3.2)), mix(uSunLow, uSunHigh, 1.0 - exp(-h * 7.0)), aft);
   float bar = sin(h * 95.0 + 1.7 * sin(az * 5.0) + 0.8 * sin(az * 13.0)) * sin(h * 37.0 + az * 2.0 + 1.0);      // (long thin bars of cloud low over the land)
   c *= 1.0 - 0.20 * smoothstep(0.1, 0.8, bar) * smoothstep(0.30, 0.06, h);
   return c + aft * uSunLow * uLowSun * (0.9 * exp(-22.0 * length(vec2(az + 0.12, 1.6 * (h - 0.055)))) + 0.35 * exp(-5.0 * length(vec2(az + 0.12, h - 0.05)))); }
@@ -165,7 +166,7 @@ void main() {
     // (concrete in slabs as far as a hundred and sixty metres, wet; then grass, which mirrors nothing, or all of it was the sea at the sill)
     float turf = aft * smoothstep(150.0, 172.0, p.y + 14.0 * g), wide = max(fwidth(p.x), 0.02); vec2 sl = abs(fract(p / 7.5) - 0.5) * 7.5; float seam = smoothstep(3.71 - wide, 3.75, max(sl.x, sl.y)) * min(1.0, 0.12 / wide);
     c *= 1.0 - 0.45 * aft * seam; c = mix(c, uGround * vec3(0.34, 0.40, 0.20) * (0.5 + 1.6 * g) + 0.10 * uSunLow, turf);
-    float shine = (1.0 - turf) * (1.0 - 0.5 * seam) * clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0) * smoothstep(0.55, 0.20, g + 0.05); c = mix(c, airOf(-v.y + 0.03 * g, az, aft), aft * shine * 0.85);
+    float shine = (1.0 - turf) * (1.0 - 0.5 * seam) * clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0) * smoothstep(0.55, 0.20, g + 0.05); c = mix(c, airOf(-v.y + 0.03 * g, az, aft), aft * shine * 0.62);
     c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
   float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 7.0 * vec3(smoothstep(0.009, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
@@ -324,11 +325,11 @@ export class HangarRoom {
     const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
-    const own = low === 1 ? 0.55 : 0.28, gold = i => (1 - own + own * hue(g, side, i, 0.9)) * [1.14, 0.97, 0.72][i], flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
+    const own = low === 1 ? 0.55 : 0.28, gold = i => (1 - own + own * hue(g, side, i, 0.9)) * [1.22, 0.93, 0.56][i], flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
     set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.05 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
-    set(U.uSunLow, i => (1 - night) * gold(i) * 1.55 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 0.9) * [0.95, 0.95, 1.05][i] * 0.62 * lift + night * [0.012, 0.022, 0.045][i], 1);
+    set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift + night * [0.012, 0.022, 0.045][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
-    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.55 + 0.25 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum; this.lampsAt(this.inner);
+    set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum; this.lampsAt(this.inner);
   }
   // the lamps from out (0) to full (1); `open`: how much of the evening the gate lets in (an aircraft still to be won stands with it all but shut out)
   lampsAt(inner, open = this.open) { this.inner = inner; this.open = open; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.5 * inner); if (this.gate) U.uWarm.value.set(...this.gate).multiplyScalar(open); }
