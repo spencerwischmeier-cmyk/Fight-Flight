@@ -1,7 +1,7 @@
 // The thinking behind the menus, in plain Node: what the main menu says under each way, what a sortie brought home, what an aircraft is best at.
 // usage: node tools/menupagestest.node.mjs
 globalThis.matchMedia ??= () => ({ matches: true });
-const { standing, bestOf, pictureOf, wanted } = await import('../src/menus.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
+const { standing, armFor, bestOf, pictureOf, wanted } = await import('../src/menus.js'), { MISSIONS } = await import('../src/mission-data.js'), { haul, runUp } = await import('../src/menu-pages.js'), { AIRFRAMES, forSale, bars } = await import('../src/airframes.js');
 let bad = 0; const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(extra)); };
 const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a.price - b.price), say = o => standing({ shop, own: 3, all: 20, ...o });
 {
@@ -26,6 +26,7 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
 {
   const e = { textContent: '' }; runUp(e, 1234, { still: true }); check('a figure with no time to run is simply there', e.textContent === '1,234', e.textContent);
   check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic-sky-noon.webp');
+  { const w = Object.fromEntries(MISSIONS.map(m => [m.id, armFor(m)])); check('the weapon that suits: bombs for ships and sites, the beam for aces, rockets for bombers, four at once for a crowd', w['salt-road'] === 'millstone' && w['cold-morning'] === 'millstone' && w['long-shadows'] === 'noonfire' && w['harrow-watch'] === 'cinder' && w['last-light'] === 'quartet' && armFor({ rival: {}, phases: [] }) === 'noonfire' && armFor(null) === null, w); }
   check('a test keeps the short way', wanted(new URLSearchParams(''), true) === false && wanted(new URLSearchParams('menus=1'), true) === true);
 }
 {

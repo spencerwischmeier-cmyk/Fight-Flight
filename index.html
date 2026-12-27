@@ -1504,7 +1504,7 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
   border:0;border-left:3px solid rgba(246,236,218,.34);border-radius:0;background:linear-gradient(90deg,rgba(12,17,25,.74),rgba(12,17,25,.42) 62%,rgba(12,17,25,0));color:var(--ink);
   font-family:var(--body);font-size:14.5px;font-weight:500;line-height:1.15;letter-spacing:.16em;text-indent:0;text-transform:uppercase;text-align:left;transition:transform .16s cubic-bezier(.2,.7,.2,1)}
 .go button[hidden],.go.led #go-first[hidden]{display:none}
-.go button[data-say]::after{content:attr(data-say);font-size:11px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--ink-dim)}
+.go button[data-say]::after{content:attr(data-say);font-size:11.5px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--ink-dim)}
 .go button:active,.pad .go button:focus,.go button:focus-visible{border-left-color:var(--amber);transform:translateX(7px);background:linear-gradient(90deg,rgba(255,180,94,.34),rgba(255,180,94,.14) 60%,rgba(255,180,94,0))}
 .go.led #go-first{flex-basis:62px;min-height:48px;border-left-color:var(--amber);background:linear-gradient(90deg,rgba(116,78,36,.96) 34%,rgba(116,78,36,.62) 62%,rgba(40,28,16,.2)),var(--pic,none) 100% 45%/70% auto no-repeat rgba(116,78,36,.6)}
 .go .ticks{position:absolute;right:14px;top:13px;height:4px;width:calc(var(--n)*10px - 3px);background:repeating-linear-gradient(90deg,rgba(246,236,218,.3) 0 7px,transparent 7px 10px)}
@@ -1630,6 +1630,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 .pk-arm[aria-pressed="true"] .n{color:var(--amber)}
 .pk-arm[aria-pressed="true"]{border-right-color:var(--amber);background:linear-gradient(270deg,rgba(122,82,38,.96),rgba(74,53,30,.86))}
 .pk-arm:disabled{color:rgba(246,236,218,.6);cursor:default}
+.pk-arm[data-good] b::after{content:"Suits it";display:block;font-size:10.5px;font-weight:400;line-height:12px;letter-spacing:.02em;color:var(--amber)}
 #pk-arm-say{font-size:11.5px;line-height:1.3;color:rgba(246,236,218,.92);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #pick .foot{grid-area:foot;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:end}
 #pick .foot .big{height:62px}

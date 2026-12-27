@@ -27,6 +27,12 @@ export const pictureOf = m => (!m ? null : `art/pic-${PICS.has(m.id) ? m.id : LI
 const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
   speed: ['Speed', 'Suits it: fast', 'It is fast enough for this one.', 'It is slow for this one.'], missiles: ['Load', 'Suits it: big load', 'It carries plenty for this one.', 'It carries few missiles for this one.'] };
 const BEST = { Speed: 'Fast', Power: 'Strong engines', Turn: 'Turns well', Roll: 'Rolls fast', Armour: 'Tough', Load: 'Big load' };
+// The special weapon that suits a mission, by who is in it (what each is best for is said in weapon-data.js), or null. Advice only.
+export function armFor(m) {
+  const n = {}; let all = 0; for (const p of m?.phases ?? []) for (const g of p.groups ?? []) { const k = g.ships ? 'ships' : g.sites ? 'sites' : g.kind ?? 'fighter', c = g.ships?.length ?? g.sites?.length ?? g.n ?? 1; n[k] = (n[k] ?? 0) + c; all += c; }
+  if (!all && !m?.rival || m?.boat) return null;
+  return n.ships || n.sites || m.cruiser ? 'millstone' : m.rival || (n.ace ?? 0) * 2 >= all ? 'noonfire' : m.fortress || (n.heavy ?? 0) + (n.gunship ?? 0) * 2 >= 4 ? 'cinder' : 'quartet';
+}
 export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
@@ -197,8 +203,9 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     });
     const left = AIRFRAMES.length - own.length;
     if (left) { const b = el('button', 'pk-jet more'); b.append(el('b', '', `${left} more`), el('span', '', 'Buy or win them')); b.addEventListener('click', () => { tick(); const o = job; shutPick(); H().open({ tab: 'jets', then: () => pick(o) }); }); jets.append(b); }
+    const suits = armFor(job?.mission);
     arms = (H().weapons ?? []).map(w => {
-      const have = P().owns('weapon', w.id), b = el('button', 'pk-arm'); b.dataset.wp = w.id; b.disabled = !have; b.append(el('b', '', w.name ?? w.id), el('span', have ? 'n' : '', have ? String(w.carried ?? '?') : 'In the hangar')); if (have) b.setAttribute('aria-label', `${w.name ?? w.id}, ${w.carried ?? '?'} carried`);
+      const have = P().owns('weapon', w.id), b = el('button', 'pk-arm'); b.dataset.wp = w.id; b.disabled = !have; if (w.id === suits) b.dataset.good = ''; b.append(el('b', '', w.name ?? w.id), el('span', have ? 'n' : '', have ? String(w.carried ?? '?') : 'In the hangar')); if (have) b.setAttribute('aria-label', `${w.name ?? w.id}, ${w.carried ?? '?'} carried`);
       b.addEventListener('click', () => { tick(); H().carry(w.id); refresh(); }); b.addEventListener('focus', () => { if (game.nav?.show && !b.disabled) { H().carry(w.id); refresh(); } });
       wps.append(b); return b;
     });
