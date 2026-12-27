@@ -1775,6 +1775,11 @@ body:not(.wayin){--go:0px}
 @media (orientation:portrait){:is(#mission-debrief,#mission-end,#mission-prove) h2{font-size:9.6vw!important}#mission-debrief.sheet{grid-template:"head" auto "col" auto "table" minmax(0,1fr) "btns" auto / minmax(0,1fr);gap:12px}#mission-debrief .right{justify-content:flex-start}#db-pic{bottom:auto;height:46vh}#db-pic::after{background:linear-gradient(rgba(7,10,16,.56),rgba(7,10,16,.4) 40%,#0a0f16)}
   #mission:has(#mission-debrief:not([hidden])){background:#0a0f16}#mission-debrief #db-table{align-content:start;overflow-y:auto;scrollbar-width:none}#mission-debrief .btns{flex-wrap:wrap}#mission-debrief .btns .wide{flex:1 1 40%;padding:0 8px}#mission-debrief .btns #db-menu{margin:0}#mission-debrief .btns .main{order:-1;flex-basis:100%}}
 
+/* (told again over the hologram table, src/briefing-review.js, when that is switched on: the page is clear where the table stands, and the flat chart steps aside) */
+body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.66) 34%,rgba(5,8,12,0) 52%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}
+body.holo #db-pic{display:none}
+body.holo #db-chart{visibility:hidden}
+
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */
 .sheet{border-radius:5px}
 .sheet h2{letter-spacing:.1em}

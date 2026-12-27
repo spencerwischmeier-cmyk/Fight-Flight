@@ -60,6 +60,7 @@ export function installPath({ still = () => true } = {}) {
   function show() {
     const mine = ++go, t0 = performance.now(), ms = Math.min(2600, 700 + track.n * 9);
     if (words) words.textContent = track.n > 1 ? `${num(track.far / 1852)} nautical miles flown, highest ${num(track.high * 3.281)} ft, fastest ${num(track.fast * 1.944)} kt` : 'Nothing was kept of this flight.';
+    if (document.body.classList.contains('holo')) return;          // (the hologram table tells it)
     if (still()) { draw(1); return; }
     const step = () => { if (mine !== go || sheet.hidden || cv.offsetParent === null) return; const f = Math.min(1, (performance.now() - t0) / ms); draw(f * f * (3 - 2 * f)); if (f < 1) requestAnimationFrame(step); }; step();
   }
