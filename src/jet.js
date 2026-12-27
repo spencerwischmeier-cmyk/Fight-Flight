@@ -460,10 +460,12 @@ function pipeShapes(model) {
 const PIPE_R = 0.66;                                // the radius of a pipe's mouth where an aircraft's `flameWide` is 1, metres
 // The back wall itself: looking up a real pipe you see the turbine's cone, and round it the rings and spokes that hold
 // the flame. They glow first, with darkness between them; in full burner it is all one glare. (Its disc's own uv.)
-function makeGlow() {
-  const m = new THREE.MeshBasicMaterial({ color: 0x000000 });
+// (round 24: the mist lies on it as on everything else. It had none: in a cloud two black leaves stood in the tail of a white aircraft.)
+function makeGlow(veil = null) {
+  const bare = new THREE.MeshBasicMaterial({ color: 0x000000 }), m = veil ? veil(bare) : bare, veiled = m.onBeforeCompile;
   m.defines = { USE_UV: '' };
   m.onBeforeCompile = sh => {
+    veiled(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{
       vec2 g = vUv * 2.0 - 1.0; float r = length(g), a = atan(g.y, g.x) * 0.15915494;
       vec3 k = (vec3(r) - vec3(0.44, 0.67, 0.90)) * 26.0; k = exp(-k * k);
@@ -474,7 +476,7 @@ function makeGlow() {
     }
     #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'pipe-glow';
+  m.customProgramCacheKey = () => (veil ? 'veil-' : '') + 'pipe-glow';
   return m;
 }
 // How the back wall of a pipe glows, from how hot it is (0 cold iron, 1 in full burner): black, dull red, orange,
@@ -753,7 +755,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) roughnessFactor = mix(roughnessFactor, mix(0.13, 0.24, smoothstep(0.012, 0.03, skinPx)) + 0.22 * skinSheen.g, uSoak * (0.70 + 0.30 * smoothstep(0.35, 0.6, skinSheen.r)));\n' + HURT_ROUGH)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat skinSoft = min(1.0, roughness); roughnessFactor = mix(clamp(roughnessFactor + ((skinSheen.g - 0.5) * 0.42 + skinGrain * 0.12) * skinSoft + skinGrime * 0.2, 0.24 * mix(skinSoft, 1.0, smoothstep(0.02, 0.07, skinPx)), 1.0), 0.32 * skinSoft, skinBare);\nroughnessFactor = clamp(mix(roughnessFactor, uCoat.x + (skinSheen.g - 0.5) * 0.3, skinOther * (1.0 - skinBare)) + skinBrush * 0.55, 0.06, 1.0);\nif (uSoak > 0.0) { float far = smoothstep(0.012, 0.03, skinPx); roughnessFactor = mix(roughnessFactor, mix(0.13 + 0.22 * skinSheen.g, 0.27 + 0.08 * skinSheen.g, far), uSoak * mix(0.70 + 0.30 * smoothstep(0.35, 0.6, skinSheen.r), 0.95, far)); }\n' + HURT_ROUGH)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(mix(metalnessFactor, uCoat.y, skinOther) * (1.0 - 0.6 * skinGrime), 0.85, skinBare);\n' + HURT_METAL + PALE_INDOORS);
   };
   m.customProgramCacheKey = () => 'veil-skin';
@@ -1065,8 +1067,8 @@ export class Jet {
     };
 
     const veil = m => withVeil(m, this.shared);
+    this.glow = makeGlow(veil);
     this.petals = { uPipe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 0, 99)) }, uPinch: { value: 0 }, uPinchFrom: { value: 1.1 }, uHot: { value: new THREE.Vector2() } };
-    this.glow = makeGlow();
     // every kind of surface a model can name (anything else is drawn like skin)
     this.head = { value: new THREE.Vector3() };                  // the middle of the pilot's helmet, for the pilot's colours
     this.hurt = new Hurt();                                      // how scorched the skin is, 0 to 1 (the fight's damage)
