@@ -547,18 +547,30 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <h2>How to fly</h2>
       <div class="seg"><button data-help="touch" aria-pressed="true">Touch</button><button data-help="pad" aria-pressed="false">Controller</button><button data-help="keys" aria-pressed="false">Keys</button></div>
     </div>
-    <dl data-help-list="touch">
-      <div><dt>Steer</dt><dd>Left thumb, anywhere on the left. Hold it back to loop right over.</dd></div>
-      <div><dt>Speed</dt><dd>Hold Boost to go faster, Brake to slow down.</dd></div>
-      <div><dt>High-G</dt><dd>Hold Brake in a hard turn to turn tighter. Under 400, Brake and then the stick hard over: a snap turn.</dd></div>
-      <div><dt>Missile</dt><dd>Keep the target in front. Fire when its box says LOCK. Keep the button down to ride along.</dd></div>
-      <div><dt>Gun</dt><dd>Fires by itself up close. Put the nose marker on the GUN ring.</dd></div>
-      <div><dt>Target</dt><dd>Tap a jet, or press Target for the next one. Hold Target to watch it.</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: the Flare button. Spent flares come back one at a time.</dd></div>
-      <div><dt>Special</dt><dd>The button above Brake swaps missiles for the special weapon. Swap changes which one you carry.</dd></div>
-      <div><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
-      <div><dt>Look</dt><dd>Drag on the right side of the screen.</dd></div>
-      <div><dt>Views</dt><dd>The camera button, top right. The eye hides the readouts. Tap the radar for a big map.</dd></div>
+    <!-- the phone, drawn: where each button is, a line from it to what it does (the places are those of the buttons at 844 x 390) -->
+    <dl data-help-list="touch" class="padmap phone">
+      <svg viewBox="0 0 360 240" aria-hidden="true">
+        <rect class="shell" x="40" y="54" width="280" height="132" rx="17"/><rect class="glass" x="48" y="61" width="264" height="118" rx="10"/>
+        <g class="way"><path d="M0 20H192L254 130"/><path d="M0 60H22L58 76H203L229 130"/><path d="M0 100H22L30 98H169"/><path d="M0 140H40L66 148"/><path d="M0 180H22L46 173H132L168 166"/><path d="M360 20H316L281 67"/><path d="M360 60H338L306 92"/><path d="M360 100H336L295 133"/><path d="M360 140H322L300 154"/><path d="M360 180H338L318 176.5H272L265 173"/><path d="M360 220H262L238 173"/></g>
+        <path class="far" d="M49 112H160M200 112H311"/><path d="M180 84L183 96L197 104V107L183 104.5L182 110L186 113V115L180 113.5L174 115V113L178 110L177 104.5L163 107V104L177 96Z"/>
+        <circle class="aim" cx="180" cy="98" r="10"/><circle class="aim" cx="80" cy="153" r="15.5" stroke-dasharray="3 3"/><circle cx="80" cy="153" r="5"/><circle cx="180" cy="162" r="12.5"/><path d="M180 158.5L182.6 164.5L180 163L177.4 164.5Z"/>
+        <g class="keys"><circle cx="262" cy="73" r="6"/><circle cx="279" cy="73" r="6"/><circle cx="296" cy="73" r="6"/><circle cx="233.5" cy="137" r="7.8"/><circle cx="259" cy="137" r="7.8"/><circle cx="288" cy="137" r="7.8"/><circle cx="233.5" cy="164" r="9.5"/><circle cx="259" cy="162" r="11"/><circle cx="288" cy="161" r="12.5"/></g>
+        <path d="M288 104C292 98 299 97 304 100M301 97L304.5 100.2L300.5 102.6"/>
+      </svg>
+      <div class="l" style="--r:1/2"><dt>Target</dt><dd>Tap a jet, or this button for the next one. Hold it to watch it</dd></div>
+      <div class="l" style="--r:2/3"><dt>Special</dt><dd>Swaps missiles for the special weapon. Swap changes which one</dd></div>
+      <div class="l" style="--r:3/4"><dt>Gun</dt><dd>Fires by itself up close. Put the nose marker on the GUN ring</dd></div>
+      <div class="l" style="--r:4/5"><dt>Steer</dt><dd>Left thumb, anywhere on the left. Hold it back to loop right over</dd></div>
+      <div class="l" style="--r:5/6"><dt>Radar</dt><dd>Tap it for the big map</dd></div>
+      <div class="r" style="--r:1/2"><dt>Views</dt><dd>The camera changes the view, the eye hides the readouts</dd></div>
+      <div class="r" style="--r:2/3"><dt>Look</dt><dd>Drag on the right side of the screen</dd></div>
+      <div class="r" style="--r:3/4"><dt>Flare</dt><dd>Throws a missile off you. Spent ones come back one at a time</dd></div>
+      <div class="r" style="--r:4/5"><dt>Missile</dt><dd>When the box says LOCK. Keep it down to ride along</dd></div>
+      <div class="r" style="--r:5/6"><dt>Boost</dt><dd>Hold it to go faster</dd></div>
+      <div class="r" style="--r:6/7"><dt>Brake</dt><dd>In a hard turn, a tighter one. Under 400, stick hard over: a snap turn</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare.</dd></div>
+      <div class="both"><dt>Free flight</dt><dd>Turn toward a mark in the sky to take its call. Calls and waves add to a bonus: shot down, it is lost; the end of the flight pays it, and a landing of your own half as much again.</dd></div>
+      <div class="both"><dt>Wingman</dt><dd data-wing="touch">With a wingman, the Wing button sends it at your target or calls it back.</dd></div>
     </dl>
     <!-- the controller, drawn (our own drawing of no maker's in particular), a line from each control to what it does -->
     <dl data-help-list="pad" class="padmap" hidden>
@@ -580,6 +592,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div class="r" style="--r:5/6"><dt>Square</dt><dd>Flare. Clicking both sticks does it too</dd></div>
       <div class="r" style="--r:6/7"><dt>Right stick</dt><dd>Look around</dd></div>
       <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. Spent flares come back one at a time.</dd></div>
+      <div class="both"><dt>Free flight</dt><dd>Turn toward a mark in the sky to take its call. Calls and waves add to a bonus: shot down, it is lost; the end of the flight pays it, and a landing of your own half as much again.</dd></div>
       <div class="both"><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
     </dl>
     <dl data-help-list="keys" hidden>
@@ -590,6 +603,7 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Gun</dt><dd>G. It also fires by itself up close.</dd></div>
       <div><dt>Target</dt><dd>T or Tab for the next one. Hold V to watch the target.</dd></div>
       <div class="both"><dt>Missile evasion</dt><dd>When you see LOCKED ON, get ready. When the missile's distance turns red, turn hard across it and keep turning until it says Missile evaded. Or drop a flare: X. Spent flares come back one at a time.</dd></div>
+      <div class="both"><dt>Free flight</dt><dd>Turn toward a mark in the sky to take its call. Calls and waves add to a bonus: shot down, it is lost; the end of the flight pays it, and a landing of your own half as much again.</dd></div>
       <div><dt>Special</dt><dd>R swaps missiles for the special weapon. Z, or 1 to 5, changes which one you carry.</dd></div>
       <div><dt>Wingman</dt><dd data-wing="keys">With a wingman, two orders: Attack my target, and Cover me.</dd></div>
       <div><dt>Views</dt><dd>C changes the view. H hides the readouts. Hold M for a big map.</dd></div>
@@ -1810,13 +1824,14 @@ body.replay #after{display:none!important}
 @keyframes gc-pic{0%{transform:scale(1.07)}100%{transform:none}}
 @keyframes gc-rule{0%{transform:scaleX(0)}100%{transform:none}}
 
-/* How to fly by controller: the controller in the middle, what each control does beside it */
+/* How to fly: the controller (or the phone) in the middle, what each control does beside it */
 #help dl.padmap{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:repeat(6,minmax(27px,auto));grid-auto-flow:row;gap:0 10px;font-size:12px;line-height:1.16}
 #help dl.padmap[hidden]{display:none}
 .padmap svg{grid-column:2;grid-row:1/7;align-self:stretch;height:100%;min-height:162px;aspect-ratio:3/2;fill:none;stroke:rgba(246,236,218,.8);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .padmap svg .way{stroke:var(--amber);stroke-width:1.2;opacity:.85}
 .padmap svg .shell{fill:rgba(246,236,218,.07);stroke:rgba(246,236,218,.95);stroke-width:2}
 .padmap svg .keys{stroke:var(--ink)}
+.phone svg .glass{fill:rgba(6,9,14,.6);stroke:rgba(246,236,218,.4);stroke-width:1}.phone svg .keys{fill:rgba(246,236,218,.14)}.phone svg .far{stroke:rgba(246,236,218,.24);stroke-width:1}.phone svg .aim{stroke:var(--ink);stroke-width:1.2}
 #help .padmap div:is(.l,.r){grid-row:var(--r);align-self:center;gap:9px;align-items:baseline}
 #help .padmap .l{grid-column:1;flex-direction:row-reverse;text-align:right}
 #help .padmap .r{grid-column:3}
@@ -1828,6 +1843,8 @@ body.replay #after{display:none!important}
 @media (orientation:portrait){#help dl.padmap{grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-auto-flow:row;gap:7px 14px;align-items:start}.padmap svg{grid-column:1/-1;grid-row:auto;width:min(270px,76vw);height:auto;min-height:0;justify-self:center}.padmap svg .way{display:none}
   #help .padmap div:is(.l,.r){grid-column:auto;grid-row:auto;align-self:start;flex-direction:column;gap:1px;text-align:left}}
 
+@media (max-height:420px) and (orientation:landscape){#help .sheet{position:relative}#help .top{padding-right:102px;flex-wrap:nowrap}#help .top h2{white-space:nowrap}#help-back{position:absolute;right:16px;top:10px;width:90px}}
+@media (max-width:760px) and (orientation:landscape){#help .top .seg button{padding:0 9px}#help .top .learn{padding:0 10px}}
 /* a phone on its side in a browser with its bars showing (some 340 px high): the same pages, closer set */
 @media (max-height:362px) and (orientation:landscape){
   .wayin #menu{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}.wayin #menu .sheet h2{font-size:25px;line-height:24px}.wayin #menu #menu-where{display:none}.wayin #menu #set-tabs{top:29px}.wayin #menu .sheet .btns{top:77px;gap:3px}.wayin #menu .sheet{gap:2px}
