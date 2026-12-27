@@ -74,7 +74,9 @@ export class Haptics {
     const f = s.flight;
     let strong = this.kickS, weak = this.kickW;
     if (f && !s.dead) {
-      const burn = (f.spool ?? f.boost ?? 0) * (f.boost ?? 0), buffet = f.buffet ?? 0, low = f.low ?? 0;
+      // (the burner is felt as it lights, and after two seconds is only just there: he holds it most of a fight, and under a steady hum the small taps that mean something are not felt)
+      this.burnT = (f.boost ?? 0) > 0.4 ? (this.burnT ?? 0) + 0.09 : 0;
+      const burn = (f.spool ?? f.boost ?? 0) * (f.boost ?? 0) * (1 - 0.62 * clamp01((this.burnT - 1.2) / 1.4)), buffet = f.buffet ?? 0, low = f.low ?? 0;
       const drag = (f.brake ?? 0) * Math.min(1, (f.speed ?? 0) / 500);      // the air brake out in the airflow
       strong = Math.max(strong, 0.16 * burn, 0.55 * buffet, s.firing ? 0.3 : 0);
       weak = Math.max(weak, 0.22 * burn, 0.35 * buffet, 0.3 * low, 0.3 * drag, s.firing ? 0.7 : 0);

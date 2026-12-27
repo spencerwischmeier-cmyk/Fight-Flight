@@ -22,6 +22,8 @@ real fight and the real display in Node on a canvas that writes an SVG, over a p
 
 - **One warning at a time** (`_warnings`): TERRAIN or PULL UP, then MISSILE (with its distance: `src/warning.js`), then STALL; LOCKED ON and HIGH-G only when
   there is none. A missile is also seen without reading: a chevron on the ring with an arc that grows as it comes, or a ring that closes on it.
+- **Hooks** (round 22, `src/warning.js`): from the moment a hard turn counts two hooks run in on `MISSILE 600 M` and are white and closed for the last 0.7 s; then `MISSED BY 14 M` in the same place (`src/shave.js`).
+- While `#mission-banner` is up the words of the kills and of a near miss are held back.
 - **Room** (`hud.room(x, y, w, h)`): a lesser word asks first and is left out if something is written there; `claim` takes a place without asking.
   The warning, the chosen target and the glass's boxes claim first. Whoever draws on `on('hud', ...)` should ask too.
 - **Boxes** shrink from 1.5 km to 7 km; with more than four in the picture only those within 3 km keep their distance.

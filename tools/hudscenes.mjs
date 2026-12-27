@@ -43,6 +43,10 @@ export const SCENES = {
   ride1(s) { s.free = true; const pos = s.local(60, 40, 1900); s.ride = (cam, t) => s.hud.ride({ pos, dist: 1900, secs: 2.9, left: 0.7, name: 'ACE', word: '', since: 0, tip: 'Let go to come back' }, cam, t); },
   ride2(s) { s.free = true; const pos = s.local(20, 10, 210); s.ride = (cam, t) => s.hud.ride({ pos, dist: 210, secs: 0.3, left: 0.1, name: '', word: '', since: 0, tip: '' }, cam, t); },
   ride3(s) { s.free = true; const pos = s.local(20, 10, 210); s.ride = (cam, t) => s.hud.ride({ pos, dist: 0, secs: 0, left: 0, name: '', word: 'DOWN', since: 0.6, tip: '' }, cam, t); },
+  // a missile two seconds off, and in its last moment, with the hooks that close on the warning (src/warning.js); and the words as it has missed him (src/shave.js)
+  hooks1(s) { s.free = true; const t = put(s, 'fighter', [500, 200, 2600], 150); choose(s, t, 0.4); missile(s, [-500, 120, -900]); s.after = () => { for (const m of s.combat.missiles) if (m.alive) m.eta = 1.9; }; },
+  hooks2(s) { s.free = true; const t = put(s, 'fighter', [500, 200, 2600], 150); choose(s, t, 0.4); missile(s, [-160, 40, -240]); s.after = () => { for (const m of s.combat.missiles) if (m.alive) m.eta = 0.5; }; },
+  missed(s) { s.free = true; const t = put(s, 'fighter', [500, 200, 2600], 150); choose(s, t, 0.4); missile(s, [-30, 14, 20]); s.after = () => { const m = s.combat.missiles.find(x => x.alive), S = s.combat.shave; m.eta = 0.3; m.dir.copy(s.flight.forward); S.lost(m, 'flare'); s.combat.player.flares = 2; m.target = null; S.step(1 / 60); s.combat.threat = null; S.t = 9; }; },
   // somebody settled behind him, before any lock
   onyou(s) {
     const t = put(s, 'fighter', [500, 200, 2600], 150); put(s, 'fighter', [-260, 90, -800], 0); choose(s, t, 0.4); s.hud._six.t = 1; s.after = () => { s.combat.threat = null; };

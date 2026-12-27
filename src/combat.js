@@ -117,6 +117,8 @@ export const MSL = { speed: 1000, turn: 72 * DEG, seek: 58 * DEG, life: 8, fuse:
 // (The enemy's flies at whatever speed brings it in when it is due (slow to fast; see FAIR), and turns well: what beats
 // it is a hard pull across it (shaken off, see _shake) or a flare. most: the longest it takes to arrive, seconds.)
 export const EMSL = { speed: 640, slow: 300, fast: 900, turn: 40 * DEG, seek: 62 * DEG, life: 11, fuse: 20, dodge: 0.6, most: 7.5 };
+export const LATE = 0.7;          // s from arriving: a flare dropped now never fails, and a missile that loses him now goes by him slowly (shave.js)
+const LULL = 4.2;          // s of clear sky between one wave and the next (6 until round 22: a tenth of a flight was spent with nothing in sight)
 const FLARE_REACH = 2600, FLARE_BURN = 2.4;      // a flare pulls at missiles this close (m), and goes on doing it this long (s)
 // (The gun fires 18 rounds a second at any frame rate. Until round 6 it really fired 15 a second at 60 frames, and
 // every mission, rank and medal was tuned with that: so a round does 15/18 of the old ten, and the armour the gun
@@ -578,7 +580,7 @@ export class Combat {
     // fortress: every tenth wave is the Nightwharf by itself
     if (this.fortress.due(this.wave) || this.cruiser.due(this.wave) || this.submarine.due(this.wave)) {          // (foes: the cruiser every thirteenth, the submarine the seventh and every fourteenth after. end foes)
       P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm(); if (!P.dead) P.damage = Math.max(0, P.damage - 34);
-      (this.cruiser.due(this.wave) ? this.cruiser : this.submarine.due(this.wave) ? this.submarine : this.fortress).arrive();
+      (this.cruiser.due(this.wave) ? this.cruiser : this.submarine.due(this.wave) ? this.submarine : this.fortress).arrive(); if (this.fortress.busy) this.calls?.met(this.fortress);
       return;
     }
     // end fortress
@@ -588,15 +590,15 @@ export class Combat {
     else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
-      this._spawnWave(first, { bearing, distance: 7300 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody)
-      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 8400 });
+      this._spawnWave(first, { bearing, distance: 6600 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody; round 22: from 7,300 and 8,400)
+      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 7700 });
     }
     else {
       // a mixed wave: the fighters lead, the guests come in behind and to one side of them
       const bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       for (let i = 0; i < mix.length; i++) {
         n += mix[i][1];
-        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 7400 + i * 900 });
+        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 6800 + i * 800 });
       }
     }
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();
@@ -1791,7 +1793,7 @@ export class Combat {
     m.pos.copy(pos); m.dir.copy(dir).normalize();
     if (target === PLAYER_TARGET) {          // when it is due, when its fuse is armed, and nothing yet done to shake it off
       const F = this.fair, d = _t.subVectors(this.player.pos, pos).length(), rec = this.player.vel.dot(_t) / Math.max(d, 1);
-      m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.eta = m.due - this.now;
+      m.armAt = this.now + F.flight; m.due = 0; m.due = this.now + this._plan(d, rec, m); m.life = m.due - this.now + 4; m.slip = 0; m.fooled = 0; m.how = ''; m.eta = m.due - this.now;
     }
     else m.armAt = -1;
     m.bomb = null; m.litAt = this.now; m.twirl = 0; m.want = speed;
@@ -1932,7 +1934,7 @@ export class Combat {
         const before = m.prev;
         m.prev = dist;
         // the seeker only sees so far off its nose; flares and cloud can pull it off too
-        if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) m.target = null;
+        if (m.age > 0.4 && _a.dot(m.dir) / dist < m.seek) { m.target = null; if (isP) m.how = 'pull'; }
         else if (isP && this._shaken(m, dist, before, dt)) m.target = null;
         else if (!isP && !m.spoof && dist < 900 && t.flared > 0) { m.spoof = true; if (Math.random() < t.k.spoof) m.target = null; }
         else if (isP && this.inCloud(tp) && Math.random() < dt * 0.9) m.target = null;
@@ -1996,12 +1998,12 @@ export class Combat {
     const left = at - this.now;
     m.want = left > 0.1 ? clamp(dist / left + rec, EMSL.slow * 0.8, EMSL.fast) : EMSL.fast;
     m.eta = Math.max(left, dist / Math.max(m.speed - rec, 60));
-    if (dist > before && before < 260) return true;          // gone by
-    if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare) return true; }
+    if (dist > before && before < 260) { m.how = 'pull'; return true; }          // gone by
+    if (this.now < P.flareUntil && dist < FLARE_REACH && m.fooled !== P.flareNo) { m.fooled = P.flareNo; if (Math.random() < F.flare || m.eta < LATE) { m.how = 'flare'; return true; } }          // (one dropped at the very last never fails: shave.js)
     if (m.eta < F.window) {
       const hard = clamp((this.effort - 0.5) / 0.5, 0, 1.5), along = this.pullDir.dot(_a) / dist, across = Math.sqrt(Math.max(0, 1 - along * along));
       m.slip = Math.max(0, m.slip + (hard > 0 ? hard * across : -0.5) * dt);
-      if (m.slip >= F.shake) return true;
+      if (m.slip >= F.shake) { m.how = 'pull'; return true; }
     }
     return false;
   }
@@ -2009,7 +2011,7 @@ export class Combat {
   // A missile that has lost what it was after.
   _lost(m) {
     if (!m.mine && !m.quiet && m.pos.distanceToSquared(this.player.pos) < 700 * 700) this.clearAt = Math.max(this.clearAt, this.now + this.fair.gap);
-    if (m.quiet) return;
+    if (m.quiet || (!m.mine && m.how && this.shave?.lost(m, m.how))) return;          // (at the last moment: it is said as it goes by, shave.js)
     this.toast(m.mine ? 'Miss' : 'Missile evaded', m.mine ? 'info' : 'good');
     this.emit(m.mine ? 'miss' : 'evaded');
   }
@@ -2092,14 +2094,14 @@ export class Combat {
     const left = this.alive;
     this.emit('kill', left, how, e);          // the third detail is the enemy itself (e.kind says what it was)
     if (by) this.emit('friend:kill', by, e);
-    if (left === 0) { this.waveTimer = 6; this.cheerUntil = this.now + 18; }
+    if (left === 0) { this.waveTimer = LULL; this.cheerUntil = this.now + 18; }
     // (the last of a wave does not go on circling as if there were four of him: about one in two, whole and far enough off, comes round and straight at the player)
     if (left === 1 && this.enabled && !by && this.level.id !== 'easy') for (const o of this.enemies) if (o.alive && !o.ship && o.k.brain === 'dogfight' && o.k.burner && !o.ace && !o.mood && !o.route && o.wound < 2 && o.dist > 1300 && Math.random() < 0.6) { o.force = 'headon'; o.prey = null; o.preyT = 9; this.emit('enemy:last', o); }
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
     if (left === 0 && this.enabled && !this.submarine.busy) {          // (how long it took, and whether anything touched him: something to beat next time)
       const secs = Math.round(this.now - this.waveAt), long = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
       const own = this.calls?.over();          // (it was a call, not a wave)
-      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); this.emit('clear');
+      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); if (!this.calls?.busy) this.emit('clear');          // (a call that goes on, a transport still on its way: not yet)
     } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
@@ -2130,6 +2132,11 @@ export class Combat {
     this._hurt(HIT * this.level.hit * this.up.hit);
   }
 
+  // Where it came from and how many more like it he can take: the two things he needs to know (round 22; it said "You are hit")
+  _hitWords() {
+    const h = this.hitFrom, f = this.flight, x = h.dot(f.right), z = h.dot(f.forward), left = Math.ceil((100 - this.player.damage) / Math.max(1, Math.round(HIT * this.level.hit * this.up.hit)));
+    return `Hit from ${Math.abs(z) > Math.abs(x) ? (z > 0 ? 'ahead' : 'behind') : x > 0 ? 'the right' : 'the left'}${left > 2 ? '' : left > 1 ? '. Two more and you are down' : '. One more and you are down'}`;
+  }
   // Armour off the player's jet. why: 'hit' (a missile), 'gun' (a ship's or a bomber's guns), 'flak' or 'crash'.
   _hurt(amount, why = 'hit') {
     const P = this.player;
@@ -2147,7 +2154,7 @@ export class Combat {
       for (let i = 0; i < 5; i++) this._throw(this.mine, i, false);          // and its wings and pieces are thrown clear, like anyone's
       for (const m of this.missiles) if (m.alive && !m.mine) this._end(m);
       this.toast(why === 'crash' || why === 'rock' ? 'Crashed' : 'Shot down', 'bad');
-    } else if (why === 'hit') this.toast('You are hit', 'bad');
+    } else if (why === 'hit') this.toast(this._hitWords(), 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
     else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast('Scraping the rock', 'bad'); } }      // (src/scrape.js)
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)
@@ -2201,7 +2208,7 @@ export class Combat {
     const jet = e.alive && !e.ship;
     this._clear(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
-    if (jet && this.alive === 0) this.waveTimer = 6;
+    if (jet && this.alive === 0) this.waveTimer = LULL;
     return true;
   }
 
@@ -2209,7 +2216,7 @@ export class Combat {
   _through(e) {
     e.alive = false; e.hasGoal = false; this._trailsOff(e);
     if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
-    if (this.alive === 0) this.waveTimer = 6;
+    if (this.alive === 0) this.waveTimer = LULL;
     this.emit('through', e, this.alive);
   }
 
@@ -3051,10 +3058,11 @@ export class Combat {
       // (round 21: from close by, which is riding behind it, the sprites were two pale balls. There it has the engines' own plume, a tongue of fire five metres long, and one small
       // hot spot in its throat: one more in a mesh that is there already)
       if (from < 60 && m.prox <= 0 && this.plume && m.shape !== 'rocket') {
-        const catching = Math.exp((m.litAt - now) * 5), f = this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
-        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1); f.seed = (k * 0.37) % 1;
-        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) {
-          S.add(_a, 0.2 + 0.25 * catching, 13, 8, 3.6, 0, 0, 0);
+        const catching = Math.exp((m.litAt - now) * 5), by = this.shave?.by === m && this.shave.slow < 1 ? 1.8 : 1, f =          // (by: the one that has just missed him, going by slowly: its fire is what he sees of it)
+          this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
+        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1) * by; f.seed = (k * 0.37) % 1;
+        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19 * by)), f) !== false) {
+          S.add(_a, (0.2 + 0.25 * catching) * by * by, 13, 8, 3.6, 0, 0, 0);
           // (by day a burner is a pale thing, and the plumes are told so; a rocket's fire is not. While one is this near they are all lit as at dusk, and more: the others are specks by then)
           if (this.plumeDay) { const U = this.plume.mesh.material.uniforms; if (U?.uKind && this.plumeNight) { U.uKind.value.copy(this.plumeNight); U.uGain.value = 1.5; U.uNoon.value = 0; } }
           continue;

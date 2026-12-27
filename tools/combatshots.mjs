@@ -34,4 +34,15 @@ add('along', { ui: true, frames: 3, t: 12, eval: ride(1.7, own) }); add('near', 
 add('blow', { ui: true, t: 13.6, advance: true, skip: 22, frames: 2, eval: ride(3.6, own + ' const u = C.constructor.prototype.update, r = F.rig.constructor.prototype.update, kc = F.game.killcam; C.update = function (...a) { u.apply(this, a); kc.ride(a[0], 9, 0); }; F.rig.update = function (...a) { r.apply(this, a); if (kc.on) kc.look(F.camera, a[3]); };') });
 add('seat', { ...snap, cam: 'cockpit', skip: 18, frames: 3, eval: run(tidy) }); add('seat', { ...snap, cam: 'cockpit', skip: 40, frames: 3, eval: run(tidy) });
 add('close', { ...flown, skip: 2, pitch: 2, eval: run(`${tidy} ${put('e', 120, 40, 1500, 2.6)} ${put('b', -300, 90, 1900, 1.2)} ${put('d', 420, 160, 2300, 3)} C.target = e; C.lock = 0.5;`), incoming: [-500, 120, -1000, 1] });
+// ---- round 22. A missile that loses him at the last moment (src/shave.js), just before it is level with him, level, and gone by; the two hooks closing on the warning, and closed;
+// a hit's own words; the new calls: the transport, a swarm over the town, the skimmer, the Nightwharf crossing
+const brink = eta => run(`${tidy} const S = C.shave; S.clear(); C.clearAt = C.restAt = 0; C.player.flares = 3; let m = null; const u = C.constructor.prototype.update;
+  C.update = function (...a) { if (!m) { m = this.missiles.find(x => x.alive && x.target?.isPlayer); if (m) { m.due = m.armAt = a[2] + ${eta}; m.life = 9; m.speed = 700; } } u.apply(this, a); S.step(a[0]); if (m?.target && m.eta < ${eta < 1.5 ? 0.42 : -1}) this.flare(); window.__m = m; };`);
+const past = { advance: true, frames: 2, ui: true, x: 0.5, y: 0.35, bank: 38, turn: 0.6, incoming: [-60, 22, -460, 1] };
+add('hooks', { ...past, incoming: [-60, 22, -1100, 1], x: 0, y: 0, bank: 0, skip: 20, eval: brink(2.4) }); add('hooks', { ...past, incoming: [-60, 22, -1100, 1], x: 0, y: 0, bank: 0, skip: 108, eval: brink(2.4) });
+for (const skip of [54, 58, 62, 70]) add('brink', { ...past, skip, eval: brink(1) });
+add('lift', { ...flown, skip: 150, eval: call('lift', 'later').replace('C.enabled = true;', 'C._friendKind("transport"); C.enabled = true;') });
+add('swarm', { ...flown, boostIn: 0.8, skip: 500, pos: [33900, 900, 40500], hdg: 15, eval: call('swarm', 'later').replaceAll(String(POS), '33900,900,40500').replace(String(-20 * Math.PI / 180), '0') });
+add('skim', { ...flown, boostIn: 1, skip: 500, pos: [25600, 210, 38400], eval: call('skim', 'later').replaceAll(String(POS), '25600,210,38400') });
+add('cross', { ...flown, skip: 640, boostIn: 0.8, hdg: -34, eval: call('crossing', 'later') });
 console.log(JSON.stringify(process.argv[2] ? out.filter(o => process.argv[2].split(',').some(n => o.out.includes(n))) : out));

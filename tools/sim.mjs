@@ -31,6 +31,6 @@ for (let k = 0; k < runs; k++) {
   const r = await page.evaluate(o => window.__flight.still(o), { w: 320, h: 180, advance: true, waves: true, pilot: process.argv[3] ?? 'on', log: true, skip: secs * 60, frames: 1, ...extra });
   const n = re => r.log.filter(l => re.test(l)).length;
   if (runs === 1) console.log(r.log.join('\n'));
-  console.log(JSON.stringify({ kills: r.kills, losses: r.losses, wave: r.wave, ammo: r.ammo, enemyShots: n(/enemy fires/), hitsTaken: n(/You are hit|Shot down/), evaded: n(/evaded/), misses: n(/Miss$/), hits: n(/ Hit$/) }));
+  console.log(JSON.stringify({ kills: r.kills, losses: r.losses, wave: r.wave, ammo: r.ammo, enemyShots: n(/enemy fires/), hitsTaken: n(/Hit from|Shot down/), evaded: n(/evaded/), misses: n(/Miss$/), hits: n(/ Hit$/) }));
 }
 await browser.close(); server.close();

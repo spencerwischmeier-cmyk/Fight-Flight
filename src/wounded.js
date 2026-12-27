@@ -83,8 +83,8 @@ function drivenOff(C, e) {
   if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; }
   C.emit('driven', e, pay);
   C._clear(e);
-  if (C.alive === 0) C.waveTimer = 6;
-  if (C.alive === 0 && C.enabled) { const own = C.calls?.over(); C.toast(own ?? `Last one driven off: wave cleared${C.calls?.cleared(C.wave) ?? ''}`, 'good'); C.emit('clear'); } else C.toast(`Driven off: +${pay}`, 'good');
+  if (C.alive === 0) C.waveTimer = 4.2;
+  if (C.alive === 0 && C.enabled) { const own = C.calls?.over(); C.toast(own ?? `Last one driven off: wave cleared${C.calls?.cleared(C.wave) ?? ''}`, 'good'); if (!C.calls?.busy) C.emit('clear'); } else C.toast(`Driven off: +${pay}`, 'good');
 }
 
 export function spite(C, e) {

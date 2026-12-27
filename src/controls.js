@@ -198,7 +198,7 @@ export class Controls {
     if (gp) {
       const val = i => (gp.buttons[i] ? gp.buttons[i].value : 0);
       const down = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
-      stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.1, 1.3, 0.14);
+      stick(gp.axes[0] ?? 0, gp.axes[1] ?? 0, 0.08, 1.4, 0.14);          // (0.1 and 1.3 until round 22: a hand that shakes a little holds the nose on a far jet a tenth longer so, tools/sticktest.node.mjs)
       const gx = out.x, gy = out.y;
       stick(gp.axes[2] ?? 0, gp.axes[3] ?? 0, 0.12, 1.5);
       const rx = out.x, ry = out.y;
