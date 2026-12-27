@@ -65,7 +65,7 @@ try {
   if (want('film')) { start('film'); await row(FILM, share(0.25), async t => { const on = await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}${on ? '' : ' over'}`); }); lay(group, now); }
   if (want('places')) {
     start('places'); let was = 'noon'; await page.evaluate(() => { const F = window.__game.takeoff; if (F.on) F.skip(); });
-    await row(PLACES, share(0.36), async ([name, sky, ...p]) => { if (sky !== was) await page.evaluate(s => window.__game.scenery.setHomeSky(s), was = sky); await page.evaluate(p => { window.__put = p; window.__game.world.reset = true; }, p); await draw(7); await shot(name); }); lay(group, now);
+    await row(PLACES, share(+(process.env.SHARE ?? 0.36)), async ([name, sky, ...p]) => { if (sky !== was) await page.evaluate(s => window.__game.scenery.setHomeSky(s), was = sky); await page.evaluate((p, hulls) => { const G = window.__game; window.__put = p; G.world.reset = true; if (hulls && !window.__hulls) { window.__hulls = 1; G.combat.enabled = true; G.combat.spawnShips?.([[55550, 45270, 88], [55750, 45720, 95]].map(([x, z, heading]) => ({ kind: 'cargo', x, z, heading, speed: 0, calm: true }))); } }, p, name.startsWith('harbour')); await draw(7); await shot(name); }); lay(group, now);
   }
   if (want('field')) {
     start('field'); await again('noon', 0, false); await page.evaluate(() => { const G = window.__game; G.takeoff.skip(); G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); G.rig.mode = 'chase'; }); await draw(2);

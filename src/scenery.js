@@ -22,6 +22,7 @@ import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from
 import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, TOWN_GROUND } from './town-paint.js';
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
+import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -374,7 +375,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, log2(metres * 10.0)) - 0.5) * large1;
-    tuft = max(tuft + 0.42 * (soil.g - 0.5) + 0.85 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
+    tuft = max(tuft * (1.0 - 0.55 * small1) + 0.42 * (soil.g - 0.5) + 1.10 * small1 * (soil.g - 0.5), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
@@ -393,7 +394,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #ifdef BASE
   if (byWater) beach = max(beach, 1.0 - smoothstep(900.0, 1700.0, length(vBase)));
 #endif
-  float low = !byWater ? 0.0 : (1.0 - smoothstep(3.0, 6.5, h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0)), sandy = low * beach;
+  // (sand is blown further in than boulders are thrown: behind those it is grass at once, or a level point was a grey desert 300 m wide)
+  float low = !byWater ? 0.0 : (1.0 - smoothstep(mix(1.2, 3.0, beach), mix(3.8, 6.5, beach), h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0)), sandy = low * beach;
   float damp = smoothstep(0.05, -0.65, spur);
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
@@ -418,7 +420,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   if (rocky < 0.99 && low < 0.99 && !onField) {
     heathN = textureLod(uNoise, q / 870.0 + 0.37, log2(metres * 0.294)).r;
     green = mix(vec3(0.050, 0.069, 0.024), vec3(0.112, 0.118, 0.044), smoothstep(0.30, 0.70, big + 0.55 * (mid - 0.5)));
-    green = mix(green, vec3(0.180, 0.148, 0.076), 0.80 * smoothstep(0.50, 0.66, 0.5 + 0.60 * (mid - 0.5) + 0.30 * tuft + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
+    green = mix(green, vec3(0.180, 0.148, 0.076), 0.66 * smoothstep(0.42, 0.76, 0.5 + 0.60 * (mid - 0.5) + 0.30 * tuft + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
     if (damp > 0.01) green = mix(green, vec3(0.046, 0.066, 0.027), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
@@ -535,19 +537,24 @@ ${SEA_BED}#endif
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
       float k = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), k2 = fract(k * 57.31);
-      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.40, 0.34, 0.08);
-      float rows = sin((k2 < 0.5 ? f.x : f.y) * 1.05);                                   // plough lines, near enough to see
-      crop *= (0.86 + 0.28 * mid) * (1.0 + 1.1 * tuft) * (1.0 + 0.16 * rows * (1.0 - smoothstep(0.8, 2.6, metre)));
+      vec3 crop = k < 0.3 ? vec3(0.32, 0.25, 0.10) : k < 0.55 ? vec3(0.098, 0.136, 0.044) : k < 0.72 ? vec3(0.15, 0.10, 0.065) : k < 0.9 ? vec3(0.162, 0.176, 0.070) : vec3(0.37, 0.315, 0.095);
+      // whoever works a field drives up and down it in straight lines, the same width every time: every second swath leans the other way and is a little paler; the plough leaves
+      // furrows, the drill leaves rows; grass that is only grazed has none of it. (the lines are straighter than the hedges, and turned a little otherwise in every field)
+      float turn9 = (k2 - 0.5) * 0.36, till = k < 0.3 || k > 0.9 ? 1.0 : k > 0.55 && k < 0.72 ? 0.8 : 0.35; vec2 f9 = townUV(vHome) + vec2(150.0, 60.0) * (big - 0.5); f9 = vec2(f9.x - turn9 * f9.y, f9.y + turn9 * f9.x);
+      float along9 = k2 < 0.5 ? f9.x : f9.y, swath = clamp((abs(fract(along9 / 24.0) - 0.5) * 2.0 - 0.5) * 12.0 / (metre + 0.3), -1.0, 1.0) * 0.065, plough = k > 0.55 && k < 0.72 ? 1.0 : 0.0;
+      if (metre < 0.42) swath += (0.12 + 0.12 * plough) * sin(along9 * (8.4 - 3.2 * plough)) * (1.0 - smoothstep(0.18, 0.42, metre));
+      crop *= (0.80 + 0.36 * fract(k * 23.7)) * (k < 0.15 ? vec3(0.94, 0.96, 1.12) : vec3(1.0));      // (no two farmers sow on the same day; and where the corn is cut, stubble and earth)
+      crop *= (0.93 + 0.14 * mid) * (1.0 + mix(1.1, 0.42, till) * tuft) * (1.0 + swath * till);
       vec2 e = min(fr, 1.0 - fr) * vec2(178.0, 104.0);
       // where the tractor goes, the same way every time: two ruts every 24 m through the crop, and once round along its edge
       if (metre < 5.0 && (k < 0.3 || k > 0.55)) {
-        float over = k2 < 0.5 ? f.x : f.y, lane1 = abs(fract(over / 24.0) - 0.5) * 24.0, rut = abs(lane1 - 0.95), edge2 = abs(abs(min(e.x, e.y) - 7.0) - 0.95), w1 = 0.24 + 0.5 * metre;
+        float over = along9, lane1 = abs(fract(over / 24.0) - 0.5) * 24.0, rut = abs(lane1 - 0.95), edge2 = abs(abs(min(e.x, e.y) - 7.0) - 0.95), w1 = 0.24 + 0.5 * metre;
         float ruts = max(1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, rut), 1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, edge2));
-        crop *= 1.0 - 0.42 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
+        crop *= 1.0 - 0.30 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
       }
       float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
-      // (up the hill, over some forty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
-      float up1 = smoothstep(36.0, 44.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
+      // (up the hill, over some twenty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
+      float up1 = smoothstep(19.0, 25.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
       crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.7 * wall1 * (1.0 - smoothstep(0.9, 2.2 + metre, edge1)) * min(1.0, 2.6 / metre));
       crop = mix(crop, vec3(0.215, 0.202, 0.180) * (0.35 + 1.3 * soil.b), 0.95 * wall1 * (1.0 - smoothstep(0.45, 0.75 + metre, edge1)) * min(1.0, 1.3 / metre));
       // a track to the farms along every third row of fields or so, beside its hedge: two pale ruts with grass between them, worn wide in soft places
@@ -562,18 +569,25 @@ ${SEA_BED}#endif
 ${TOWN_GROUND}
     }
     if (vRoad < uRoadNear && metre < 24.0 && all(greaterThan(vHome, uRoadIn.xy)) && all(lessThan(vHome, uRoadIn.zw))) {
-    float road = 1e9;
+    float road = 1e9, part8 = 0.0; vec2 way8 = vec2(1.0, 0.0);
     for (int i = 0; i < ${SEGS}; i++) {
-      vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy, d = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0);
-      road = min(road, dot(d, d));
+      vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy; float s8 = clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); vec2 d = q - ab * s8;
+      float r8 = dot(d, d); if (r8 < road) { road = r8; part8 = s8; way8 = ab; }
     }
     if (road < 1300.0) {
-    road = sqrt(road) + (mid - 0.5) * 3.0;
+    float mid8 = sqrt(road); road = mid8 + (mid - 0.5) * 1.6 + (fine - 0.5) * 0.7;
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
     { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
-    alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
+    vec3 tar = vec3(0.095, 0.094, 0.094);
+    if (lane > 0.0 && metre < 2.5) {      // (from low down: laid in lengths, each with an age of its own, paler where the wheels go, darker down the middle; a broken line there and one along each edge, half worn away)
+      float along8 = part8 * length(way8), len8 = along8 / 37.0, own8 = fract(sin(floor(len8) * 12.9898 + way8.x * 0.37) * 437.5453), near8 = 1.0 - smoothstep(1.2, 2.5, metre), w8 = metre * 0.6 + 0.03;
+      tar *= (0.80 + 0.42 * own8) * (0.72 + 0.56 * soil.b) * (1.0 + 0.20 * (1.0 - smoothstep(0.35, 0.80, abs(abs(mid8 - 2.05) - 0.8))) * near8);
+      float line8 = clamp((0.075 - mid8) / w8 + 0.5, 0.0, 1.0) * step(0.55, fract(along8 / 9.0)) + clamp((0.065 - abs(mid8 - 3.65)) / w8 + 0.5, 0.0, 1.0) * 0.8;
+      tar = mix(tar, vec3(0.42, 0.41, 0.38), clamp(line8, 0.0, 1.0) * min(1.0, 0.16 / w8) * (0.45 + 0.5 * smoothstep(0.35, 0.6, fine)) * near8);
+    }
+    alb = mix(alb, tar, lane);
     paved = max(paved, 0.8 * lane);
     // where a burn runs under it, a bridge: a low wall of stone along either side, a little longer than the water is wide, and the dark under the arch beyond it
     if (abs(worn.b - 0.1) < 0.030 && uWornK > 0.0 && h > 2.5 && metre < 6.0) {
@@ -1300,6 +1314,7 @@ export function install() {
   }
   const villages = VILLAGES.map(t => ({ ...t, isl: islands.find(s => s.name === t.island) })).filter(t => t.isl);      // (a few houses each on the islands without a harbour: town-villages.js)
   for (const t of villages) lampList.push(...villageLamps(t, (x, z) => heightAt(islands, x, z)));
+  const haven = islands.find(s => s.name === HARBOUR.island) ?? null; if (haven) lampList.push(...harbourLamps());      // (the hidden harbour under Cleftmoor: harbour.js)
   if (frost) lampList.push(...northLamps());
   lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
@@ -1427,6 +1442,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     return { isl, meshes: [m] };
   });
   for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
+  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   function shadeThing(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
@@ -1485,9 +1501,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.filter(t => t.island === 'Harrow').flatMap(t => t.roads),
+  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.flatMap(t => t.roads),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
-    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))), towns });
+    chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))).concat(haven ? [chimney()] : []), towns });
 
   // "Smoothest" draws the land from every other grid point
   let detail = 0, triangles = 0;
@@ -1579,7 +1595,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
   const homeOf = d => d - 65536 * Math.round(d / 65536);
   const solid = (x, z, y) => {
-    const h = heightAt(islands, x, z);
+    const h = haven ? Math.max(heightAt(islands, x, z), deckAt(x, z)) : heightAt(islands, x, z);      // (and the quays of the hidden harbour)
     return y === undefined || y > 300 || !cleft || y < h ? h : Math.max(h, archTop(homeOf(x - cleft.isl.x), y, homeOf(z - cleft.isl.z)));
   };
   // ...but a sheer wall or an arch holds it off instead of throwing it up over the top (flight.js asks before it looks at the ground)
@@ -1821,6 +1837,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     base,                                                 // { x, y, z, height, heading, island, length, parts: [{ kind, x, y, z, h, r }] } or null
     lighthouses: lighthouses.map(l => ({ island: l.isl.name, x: l.at.x, y: l.at.height, z: l.at.z })),
     lamps: lampList.length,
+    // the hidden harbour under Cleftmoor (harbour.js): where it is, and its own few lamps, which go out with its power house: power(false), power(true)
+    harbour: haven ? { x: HARBOUR.x, z: HARBOUR.z, deckAt, power(on) {
+      crags.at(-1).power(on);
+      const a = lights?.geometry.attributes.aCol; if (!a) return;
+      lampList.forEach((l, i) => { if (Math.abs(l[0] - HARBOUR.x) < 2600 && Math.abs(l[2] - HARBOUR.z) < 2600) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true;
+    } } : null,
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
     trees, life,

@@ -602,6 +602,27 @@ only changes the light on the meshes instead of building them again.
 - The trees of the woods cost no JavaScript as the jet moves: an instance is a place in a grid pushed out ahead of the camera, and its vertex shader asks a small
   texture of the island's heights where the ground is. That texture is made again after a change of sky (3 to 8 ms here, one island a frame).
 
+## The hidden harbour under Cleftmoor (round 21)
+
+`src/harbour.js`, `game.scenery.harbour` `{ x, z, deckAt(x, z), power(on) }`: where missions 13 and 14 end. One mesh (13,300 triangles; from 3.4 km on without its thinnest struts, which stand at the end of the list) in the towns' material with a village's manners, made within 15 km and drawn within 13; 30 weak lamps in the lamps' own draw.
+Laid out in metres from (57000, 45600), u east, v south: **the numbers of `src/mission-raid.js`**, and `tools/harbourtest.node.mjs` holds the two together (hulls clear of their docks, ground under every gun and lamp, the flying boat's way free). Move one, move the other.
+
+- `DOCKS`: a building dock 54 m wide round each hull, walls 6.2 m high, `goliath` astride it (girder 72 to 80 m over the sea, 28 m clear of the hull: one can fly under it), two `luffer`s, scaffolds, what lies about. `DECKS` is every flat top (oriented rectangles): the mesh is built from it and `heightAt` adds it, so what a mission stands there stands on it. `MOLE` is the line of the breakwater.
+- The docks' lamps throw pools of light: brightness from corner to corner of a finer deck (a glow between 0 and 2, kind 1; the other kinds do not take it).
+- `power(false)` puts out its lamps, those pools and the lit doors of the plate shop (mission 14 calls it as the power house falls); `power(true)` gives them back.
+- `strut`, `lattice`, `goliath`, `luffer`, `shed` are plain functions of a `townShapes` kit: use them for any other port.
+
+## Fields, hedges, walls and the woods' shadows (round 21)
+
+- **The woods throw shadows** (`UNDER` in `src/trees.js`): the same instances drawn a second time, first, each picture laid down along the ground away from the sun, every corner on `ground()`, held 1.5 m and more nearer the eye because the mesh is coarser than the heights. It multiplies what is there and writes no depth. One draw call, two triangles a tree, one look a point; not on "Smoothest", not above 1,500 m, not when the governor wants two steps back.
+- **Fields** (LAND_FRAG, `f9`, `swath`, `till`): everything a tractor does goes in straight lines (the town's own frame bent only by the broadest noise), 24 m apart, turned a little in each field; swaths, furrows, drill rows; the blotches are for pastures only. Before, tramlines bent with the hedges and corn was crumpled paper.
+- **Hedges and dry walls lie along their field's edge** (`run`, `wall`, `s1` in trees.js): a length of `step2` each, no wider than thick when looked along. Over 22 m above the sea it is walls (19 to 25 in LAND_FRAG, `up1`: change both), below it hedges. Bales where the corn is cut (`straw`, crop k < 0.15). Nothing stands alone in the middle of a field, and the woods keep out of them (`tilled`; the painted wood goes by `farmland` alone).
+- **Each field has a shade of its own** (`k * 23.7`). **Coast roads** (`tar` in LAND_FRAG): lengths of 37 m each with an age, wheel tracks, a broken line and two edges half worn away; from under 2.5 m a point only.
+- **Boulders reach less far inland than sand** (`low`, mixed by `beach`): a level point had been a grey desert 300 m wide.
+- **Power lines**: `GRIDS` in `src/life.js`, one on Harrow, one on Stonewake from the harbour to the station on top (1,200 triangles).
+- Cost of the shadows in a wood (34900, 29300, 60 m up): 0.29 looks and 9 sums a point of the picture; but the trees' vertex shader runs twice, 14,900 to 18,500 triangles more. If a phone minds, turn off `under` first.
+- Tussocks are cut round on top in the fragment shader and rocks lose their picture's corners: smaller copies of a picture fill its whole square.
+
 ## The airfield on Harrow
 
 `game.scenery.base` is `{ x, y, z, height, heading, island, length, parts }`: the middle of the runway, at

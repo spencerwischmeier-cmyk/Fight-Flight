@@ -448,10 +448,11 @@ export function carLengths(roads, heightAt) {
 }
 // The island's electricity (round 20): a line of lattice pylons from the power house at Harrow Quay through the high fields to the airfield, and wooden poles with two wires along the coast
 // road. They stand up out of the land and go by close, which tells whoever flies low how fast he is. Each: [x, y, z] of its two ends, half its width, how light, its sag, from how far it is seen
-const GRID = [[34420, 30330], [34900, 30640], [35400, 31000], [36000, 31180], [36600, 31260], [37060, 31330], [37330, 31310]], TALL = 25;
+// (and on Stonewake from the harbour up over the edge of the high ground to the station on top)
+const GRIDS = [[[34420, 30330], [34900, 30640], [35400, 31000], [36000, 31180], [36600, 31260], [37060, 31330], [37330, 31310]], [[23690, 12930], [24000, 12950], [24270, 12890], [24560, 12800], [25010, 12760], [25400, 12500], [25590, 12340]]], TALL = 25;
 export function wires(roads, heightAt) {
-  const out = [], bar = (a, b, w, tone, sag = 0, see = 4200) => out.push([a, b, w, tone, sag, see]), spots = [];
-  if (!(heightAt(35400, 31000) > 20)) return out;            // (no Harrow in this sea)
+  const out = [], bar = (a, b, w, tone, sag = 0, see = 4200) => out.push([a, b, w, tone, sag, see]); if (!(heightAt(35400, 31000) > 20)) return out;            // (no Harrow in this sea)
+  for (const GRID of GRIDS) { const spots = [];
   for (let i = 1; i < GRID.length; i++) { const [x0, z0] = GRID[i - 1], [x1, z1] = GRID[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 215)); for (let k = i > 1 ? 1 : 0; k <= n; k++) spots.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n]); }
   const arms = [[15.2, 3.4], [18.9, 4.3], [22.4, 3.0]]; let last = null;
   spots.forEach(([x, z], i) => {
@@ -461,7 +462,7 @@ export function wires(roads, heightAt) {
     for (let r = 0; r < 3; r++) for (let f = 0; f < 4; f++) { const [p0, q0] = S[f], [p1, q1] = S[(f + 1) % 4], h0 = rungs[r], h1 = rungs[r + 1], w0 = half(h0), w1 = half(h1); bar(at(p0 * w0, h0, q0 * w0), at(p1 * w1, h1, q1 * w1), 0.045, 0.18, 0, 1500); bar(at(p1 * w0, h0, q1 * w0), at(p0 * w1, h1, q0 * w1), 0.045, 0.18, 0, 1500); }
     const ends = [at(0, TALL, 0)]; for (const [h, w] of arms) for (const s of [-1, 1]) { bar(at(0, h + 1.2, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(0, h, 0), at(s * w, h, 0), 0.06, 0.20, 0, 3000); bar(at(s * w, h, 0), at(s * w, h - 1.5, 0), 0.07, 0.16, 0, 1500); ends.push(at(s * w, h - 1.5, 0)); }
     if (last) ends.forEach((e, k) => bar(last[k], e, k ? 0.034 : 0.022, 0.10, k ? 5.5 : 3.6, 2400)); last = ends;
-  });
+  }); }
   for (const road of roads) {
     let before = null, left = 0; for (let i = 1; i < road.length; i++) { const [x0, z0] = road[i - 1], [x1, z1] = road[i], l = Math.hypot(x1 - x0, z1 - z0), fx = (x1 - x0) / l, fz = (z1 - z0) / l; if (l < 60) continue;
       for (let d = left; d < l; d += 62) { const x = x0 + fx * d + fz * 8.5, z = z0 + fz * d - fx * 8.5, y = heightAt(x, z), lean = 0.12 * Math.sin(d * 0.37 + i); if (y < 3) { before = null; continue; }

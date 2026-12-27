@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { Atmosphere } from '../src/atmosphere.js';
 import { World } from '../src/world.js';
 import { Storm } from '../src/storm.js';
-import { Trees } from '../src/trees.js';
+import { Trees, TREE_VERT, UNDER_FRAG } from '../src/trees.js';
 import { LAND_VERT, LAND_FRAG, LAMP_VERT, LAMP_FRAG } from '../src/scenery.js';
 import { SOLID_VERT, SOLID_FRAG, SOFT_VERT, SOFT_FRAG } from '../src/life.js';
 import { FLOE_VERT, FLOE_FRAG } from '../src/north.js';
@@ -28,6 +28,7 @@ three('lamps', { vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG }); three('b
 for (const [n, d] of [['the gorge', { GORGE: 1 }], ['the north', { NORTH: 1 }], ['built things', { STRUCT: 1 }], ['walls and stones', { STRUCT: 1, STONY: 1 }], ['a town\'s country', { TOWN: 1 }], ['town and airfield', { TOWN: 1, BASE: 1 }], ['the airfield close to', { STRUCT: 1, CLOSE: 1 }], ['the airfield\'s crew', { STRUCT: 1, CLOSE: 1, MOVES: 1 }], ['parked aircraft', { STRUCT: 1, CLOSE: 1, MOVES: 1, MANY: 1 }]]) three(n, { defines: d, vertexShader: LAND_VERT, fragmentShader: LAND_FRAG });
 { const { wakeMaterial } = await import('../src/carrier-wake.js'), { SeaWash } = await import('../src/sea-wash.js'), W = new SeaWash(u(null), u(null)); three('the wakes of ships', wakeMaterial({})); three('the wash of a low pass', W.mesh.material); }
 { const { FieldGround } = await import('../src/base-lamps.js'), { layoutBase } = await import('../src/base.js'); three('grass', new FieldGround({ scene: new THREE.Scene(), field: layoutBase({ x: 0, z: 0, height: 27, heading: 0 }), ground: () => 0, material: new THREE.ShaderMaterial(), shared: new Proxy({}, { get: (_, k) => u(null), has: () => true }) }).grass.material); }
+three('shadows of the woods', { vertexShader: '#define UNDER 1\n' + TREE_VERT, fragmentShader: UNDER_FRAG });
 { const { STAND_VERT, STAND_FRAG, SHADE_VERT, SHADE_FRAG } = await import('../src/around.js'); three('trees round the airfield', { vertexShader: STAND_VERT, fragmentShader: STAND_FRAG }); three('shadows of trees', { vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG }); }
 { const { SHADE_VERT, SHADE_FRAG, PUFF_VERT, PUFF_FRAG } = await import('../src/base-crew-mesh.js'); three('the crew\'s shadows', { vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG }); three('the airfield\'s vapour', { vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG }); }
 { const G = await import('../src/ground-shade.js'); for (const [n, f] of [['the jet\'s shadow on the ground', G.SHADE_FRAG], ['the jet\'s lamps on the ground', G.GLOW_FRAG]]) three(n, { vertexShader: G.SHADE_VERT, fragmentShader: f }); }

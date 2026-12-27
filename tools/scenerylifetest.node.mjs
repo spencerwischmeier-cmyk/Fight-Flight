@@ -32,7 +32,7 @@ check(cars.every(c => c.y0 > 0 && c.y1 > 0 && Math.abs(c.y1 - c.y0) < 40), `${ca
 const mill = MILLS.map(([x, z]) => over(x, z)); check(mill.every(y => y > 40), `the mills stand on the hill (${mill.map(Math.round).join(', ')} m)`);
 const solid = solidArrays({ heightAt: over, roads }), soft = softArrays({ heightAt: over, roads, lighthouses: [1, 2, 3, 4].map(k => ({ x: k, y: 20, z: k })), chimneys: [{ x: 1, y: 1, z: 1, size: 5 }, { x: 1, y: 1, z: 1, size: 5 }], grid: TOWNS[0].roads });
 const tri = (solid.position.length + soft.position.length) / 9;
-check(tri <= 12700, `${tri} triangles in two draw calls (limit 12,700: 3,400 of them pylons, poles and wires, two a bar)`);
+check(tri <= 14100, `${tri} triangles in two draw calls (limit 14,100: 4,900 of them pylons, poles and wires, two a bar)`);
 for (const [name, A] of [['solid', solid], ['soft', soft]]) check(Object.entries(A).every(([k, a]) => a.length === A.position.length / 3 * (k === 'position' || k === 'normal' ? 3 : 4) && a.every(Number.isFinite)), `${name}: every corner has its numbers`);
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);
