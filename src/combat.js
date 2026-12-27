@@ -494,7 +494,7 @@ export class Combat {
     for (const p of this.parts) if (p.alive) { p.alive = false; if (p.ribbon >= 0) this.ribbons.close(p.ribbon); }
     this._sweep();
     const P = this.player;
-    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0, low: false });
+    Object.assign(P, { damage: 0, dead: false, respawn: 0, invuln: 0, kills: 0, losses: 0, score: 0, run: 0, ammo: this.up.ammo, flares: this.up.flareCount, flareT: 0, vy: 0, crashT: 0, fireT: 0, flashT: 0, low: false });
     for (const b of this.flak) b.t = 0;
     P.rails[0] = P.rails[1] = 0; P.railT.length = 0; this.railN = -1; this.gunWarm = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
@@ -2099,6 +2099,7 @@ export class Combat {
   _mine(e) {
     this.player.kills++; this.player.score += e.score;
     this.chain = this.now - this.chainAt < CHAIN && this.now >= this.chainAt ? this.chain + 1 : 1; this.chainAt = this.now;
+    this.player.run = Math.max(this.player.run ?? 0, this.chain);          // (the longest of this flight, for whoever tells it afterwards)
     if (this.chain < 2) return;
     // (and both rails are loaded again there and then: one more is ready for whoever is next, so a run of them keeps running)
     const P = this.player; for (let i = 0; i < 2; i++) P.rails[i] = Math.min(P.rails[i], this.now); for (let i = 0; i < P.railT.length; i++) P.railT[i] = Math.min(P.railT[i] ?? 0, this.now);
