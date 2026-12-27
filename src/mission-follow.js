@@ -18,7 +18,7 @@ const NEAR = 800, WELL = 2200, FAR = 3200, GONE = 5600, LOOKS = 3600;          /
 const LOOK = 5;          // seconds it goes on looking round
 
 export const FOLLOWING = {
-  id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'storm', kind: 'chase', act: 2,
+  id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'front', kind: 'chase', act: 2,
   blurb: 'A courier is flying into the storm. Follow it, and do not let it know.',
   checkpoints: true,
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],

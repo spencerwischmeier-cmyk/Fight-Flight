@@ -13,6 +13,7 @@
 | `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,600 m, heaped on top, with rifts over a seventh of the sky; drifts at 7 m/s | on |
 | `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a grey breaking sea; the horizon stays pale to fly by | deck over nine tenths of the sky, towers over an eighth | nearly full |
 | `rainbow` | a high clear evening after rain: a low sun on the right, opposite it a rainbow (42 degrees round, a faint second one outside) | great towers far off, lit pink, none within 15 km of where a flight starts | dim |
+| `front` | a clear gold evening, the sun low on the left; 11 km off, ahead and to the right and over the far half of Harrow, a wall of cloud five kilometres high with rain, lightning and a rough sea under it | the wall and its deck 12.5 km deep across the whole world, from 1,050 m to about 5,800 m; in the clear a few heaps, more toward the sun, high mackerel cloud | on |
 | `night` | a moon low ahead and to the right of the start heading, stars, its path on the water | few (half of dusk's), tall, silver-edged | full |
 
 - Each sky has its own clouds, and the fight's cloud questions (`world.cloudAt`, `world.cloudBetween`, so hiding and
@@ -118,6 +119,16 @@ measured on a phone.
 - **A fair day's heap is grey below** (`THROUGH` 0.24, a deck's still 0.45), and the glow of the mist round the camera (`near1`) belongs to rays that begin in cloud: seen from the clear air close below, a foot was a white slab.
 - `tools/skysoft.mjs`: `rush` (metres flown) moves the threads inside a cloud. It has no smaller copies for sideways looks, so far wisps look dotted in it and not in the game.
 
+## A front that stands (round 21, the sky `front`)
+
+- **One line, asked by everybody**: `Standing` in `src/sky-front.js`, from the sky's `wall` (`FRONT` in `sky.js`: a place on the line and how deep the bad weather is). `along(x, z)`: metres from the line, over 0 in the clear. It runs corner to corner, so
+  on a world that repeats it meets itself; it stands still (no `drift`). Clouds (`walled()` in `sky-clouds.js`), rain (`storm.js`: `front.stands`, `curtains()`), the sea's gale (`World._walled`, one line at a time: the nearer) all go by it. Move `FRONT` and everything moves.
+- **The wall** is noon's heaps laid in three ranks, each higher than the one before it, over a deck. Out of the noise alone it was a row of flames, in one rank a cliff with flutes. A top over 1 wraps round in the map's bytes: they bend over under 0.98.
+- **Rain under it is slate**: `uShut` and `UNDER` in `storm.js` (lit like the open evening sky it was a pink mist). From the clear side the first row of curtains goes before the others: 24 of them reach along the whole wall.
+- **Changing to it and from it** (`sky-change.js`): `world.wallIn` and `storm.share` bring its gale and rain out to the line after half time, and take them back before it.
+- **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains as in any change of weather; no shader of its own. Its map 0.3 s of arithmetic, in slices.
+- Flown in: free flight, and "Following Sea" (`mission-follow.js`): the courier leads from the evening into it at the Tines.
+
 ## Close to a cloud, in it and out of it (round 20)
 
 Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/skypath.mjs noon 2200` finds a level line with clear air before it and cloud on it) the last 260 m before a cloud were a blank white sheet with sand along its edge, and one came out through a storm of grain.
@@ -125,7 +136,8 @@ Seen as a film (`tools/skysoft.mjs` with `blend`, `move`, `keep`; `node tools/sk
 - **The last 400 m** (`soft1` in `CLOUD_FIELD`: 0 from 420 m on, 1 within 60 m; only the clouds' own picture sets it): strides half as long; a cloud's edge is fog that thickens over 20 or 30 m (`firm`), so a rim is seen through; behind it a wall is up to three times as thick (`dense1`),
   or its knobs drown in one another; the finest noise shades the folds (`f2`). The knobs fade to their average only within 90 m (it was 260), and where a ray is nearly spent.
 - **`uIn`** (`World._still`): how far the eye itself is in cloud, by `cloudAt`, taken on over some 50 m of flight. The bright mist round the camera and the streaming threads go by it. They went by each ray's own first cloud before: grain, and a flat glow over every wall close by, which is why a wall had no shape.
-- **Blending pass**: what is nearer than 190 m is averaged over nine points instead of five (`close`): there is nothing fine in it, and through a rim the sky and the sea were strewn with sand.
+- **Rims are fetched by the nearest distance of five** (round 21, `off1` in `CLOUD_ACCUM_FRAG`): one look met the rim, the next went past it, each was fetched from another place in the last picture, and every sunlit knob within 300 m had an edge of sand.
+- **Blending pass**: what is nearer than 330 m is averaged over nine points instead of five (`close`): there is nothing fine in it, and through a rim the sky and the sea were strewn with sand.
 - **Wisps that stream past the eye** (`_stream` in `src/cloud-wake.js`, in the shreds' draw call): at most 40 ribbons that stand still in the air of a cloud, born 110 to 170 m ahead wherever `cloudAt` says cloud, drawn out along the way we fly, as light or dark as a thicker or a thinner place in the cloud's own colour just there. Drawn at the
   screen's sharpness: they say how fast it goes. Short and broad they were balls (a ribbon end-on is a dot): long and narrow. About a quarter of a screen to fill inside a cloud, none in clear air, 0.003 ms.
 - **Threads** inside (`uRush`): three times as many, faint and broken. Strong ones were a comic strip's burst.
@@ -314,6 +326,7 @@ Dusk starts so low that it has less than a degree to go before it would be night
   past them (`uTwinkle`, set once a frame) makes them points of light that open and go out. (A phase that wraps round, as in round 18, has lines where it is nought: dark threads like the joints of a pavement.) `single` says how much of it is single flashes; beyond a pixel of 24 m
   none, one band. The strongest are drawn together (`uSeaL.x`), so there is every brightness. `uGlintE` is the light it throws back, sun or moon times the sky's `glint`: the moon's is silver and held back less. By a low sun nearly all this is off: that road is seen on the big slopes. In a gale there is none.
   Calm it with the 0.6 (bigger patches flicker less) or the 0.88; `seamotion.mjs noon 200 -8 65` said 8.9 at 150 to 400 m (round 18: 16.1), `noon 20 -4 65` 12.2 within 150 m (13.7).
+  Round 21: the flashes are few and strong (the eighth power of the throw, not the fourth; the strongest held back a third as much) and **white** (`uGlintE` by day goes four fifths of the way to white): they were pale beige flakes, all alike. Patches a quarter smaller. `seamotion.mjs noon 300 -20 65`: what is left over is 0.61 of the contrast (0.52 before), as a point moving over points should give.
 - **What stands in it**: `SeaLight.stand` keeps 512 directions round the camera (`uStand`, 512 x 1, half floats, 4 KB sent every sixth frame, 0.03 ms a frame): height and distance of the nearest land that way and of the tallest, ships and the carrier
   too. From those the shader knows how steeply it stands over any bit of water: the mirrored sky turns dark there, and the sun's road stops where the island is higher than the sun. The land is a list of 3,750 blocks made in slices behind the title (`gather`).
 - **Groups**: the 141 m waves are two sheets that take turns along the lanes of wind (`turn`), which drift at half the waves' speed: crests rise, run and die. Both are looked up only where one gives way to the other. Ripples are pushed to and fro by the waves they ride on.
@@ -328,6 +341,7 @@ Dusk starts so low that it has less than a degree to go before it would be night
 - **The jet's wash** (`src/sea-wash.js`): a ribbon of 63 rows laid on the water under 78 m, strongest under 20; `jet.js` calls `jet.seaWash(dt, flight, wet)`, `sea-light.js` makes it. It takes the old furrow's place (no draw call more).
 - **Spindrift** (`drift` in `ocean()`): in a gale pale wisps driven down the wind off the crests, one look, only there and only close to. Whatever has a small square (threads 34 m, wisps 11 m, the net 14 m, ripples 22 m) must fade before many squares lie side by side, or a storm seen from 100 m and up is hatched like cloth.
 - **Sheltered water** (round 18; `CALM` in `sea-light.js`: the two harbours, the atoll): only the nearest is given to the shader (`uCalm`, `uBed`). Small waves, no foam, a clearer mirror; the lagoon's pale floor with beds of weed and coral is painted there, no triangles.
+- **A dark patch with a straight side** (LAND saw it once, round 20): the map of rain on the sea, 36 km wide, still lying round the place the eye had jumped from. It is drawn anew at once after a jump now, and fades toward its sides.
 - **Squalls** (round 18): `rainOn` in `sea-light.js` draws the curtains that hang (`storm.nearby`) as soft spots into a map of 64 x 64 squares of 560 m round the eye (`uRain`), twice a second: under them the ripples are beaten flat and pale, along their edge gusts ruffle it dark.
 - **Black dots beside glints** were the sharpening of the last pass: a dark point between white ones is never made more than a quarter darker now (`0.75 * m` in FINAL_FRAG).
 - **Foam's amount**: `bare` is how much must have broken before foam shows (lower is more foam): a breeze, a gale. Farther off the 910 m square's own foam gives the specks, then only the average. Close to, the picture makes it a net; far off it breaks the big square's flakes, which were as wide as a field, into bits. A gale adds threads down the wind.
