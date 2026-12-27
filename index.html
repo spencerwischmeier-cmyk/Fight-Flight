@@ -71,10 +71,10 @@ try { performance.setResourceTimingBufferSize(2000); } catch (e) { /* the lists 
   // One of them is missing, or does not run: the sources instead, once. (That page has no joined files, so it never comes back here; and with no signal there is nothing to go to.)
   let going = false;
   window.__sources = async why => {
-    if (going || document.body.classList.contains('ready')) return going; going = true; console.warn('The joined files:', why?.message ?? why, '- the sources instead');
+    if (going || document.body?.classList.contains('ready')) return going; going = true; console.warn('The joined files:', why?.message ?? why, '- the sources instead');
     let there = false; try { there = (await fetch('manifest.json?alive=' + Date.now(), { cache: 'no-store' })).ok; } catch (e) { /* no signal */ }
     if (there) { const u = new URL(location.href); u.searchParams.set('src', '1'); location.replace(u.href); return true; }
-    const s = document.getElementById('status'); s.hidden = false; s.classList.add('bad'); s.textContent = 'No connection. Tap to try again.'; addEventListener('click', () => location.reload(), { capture: true, once: true });
+    const s = document.getElementById('status'); if (s) { s.hidden = false; s.classList.add('bad'); s.textContent = 'No connection. Tap to try again.'; } addEventListener('click', () => location.reload(), { capture: true, once: true });
     return true;
   };
   addEventListener('error', e => { if (!window.__main && /\/game\//.test(e.filename ?? '')) window.__sources(e.message); });      // (one that came but cannot be read, or stops before main.js has begun)

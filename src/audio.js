@@ -29,12 +29,12 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
   hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, catTrack: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2,
-  uiStart: 1.05, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 1.4, markFriend: 0.92, markGoal: 1.05, tableScan: 0.55, tableHit: 0.7 };      // (the last two lines: the menus and the briefing table, through ui())
+  uiStart: 0.68, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 0.95, markFriend: 0.92, markGoal: 0.68, tableScan: 0.55, tableHit: 0.7, cloudIn: 1.7 };      // (the last two lines: the menus and the briefing table, through ui())
 // What a phone's loudspeaker plays nothing of (all bass) can have a short bright one on top until there is a brighter take. [which, how much]
 // (uiStart, markFoe and markGoal had one each until they were made again with their body where a phone can play it: round 20)
 const TOP = {};
 const TAP = ['uiStart', 'uiOpen'], MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
-const CLEAR = { 'brief-coldlight': 8 };      // decibels over 350 Hz: a calm piece that is nearly all bass, of which a phone's loudspeaker gave 6 to 13 dB less than of the others
+const CLEAR = { 'brief-coldlight': 8, 'menu-harrow': 3, 'mist-smalllight': 3, 'dawn-longswell': 2 };      // decibels over 350 Hz: pieces that are mostly bass, of which a phone's loudspeaker gave 2 to 13 dB less than of the others
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
@@ -530,6 +530,7 @@ export class Sound {
       // inside a cloud: the scenery's glass is wet there (rain wets it too, and is not a cloud); and the wheels on the runway
       const wet = clamp(W?.wet ?? 0, 0, 1), murk = wet > rain + 0.02 ? wet : 0;
       if (L.cloud) this._loop(L.cloud, out * murk * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (inside ? 0.8 : 1), 0.95 + 0.1 * Math.min(1, v), t);
+      if (out && fly && !(this.mistLook-- > 0)) this._mist(s, f, v, t);
       if (L.roll) this._loop(L.roll, fly * wheels, 0.85 + 0.35 * Math.min(1, v * 3), t);
       // the cold wind over the north, the lower the louder; and the nearest helicopter's rotor, from the side it is on
       if (L.cold) this._loop(L.cold, out * this._cold(W, f) * (inside ? 0.7 : 1), 0.95 + 0.08 * Math.sin(this.clock * 0.13), t);
@@ -910,7 +911,7 @@ export class Sound {
     this.deck = { fight: make(), calm: make(), next: make() };
     this.tune = { cut: this._filter('lowpass', 20000, 0.5), lift: this._filter('highshelf', 2500), heat: this._gain(1) }; this.tune.lift.gain.value = 0;
     this.tune.cut.connect(this.tune.lift); this.tune.lift.connect(this.tune.heat); this.tune.heat.connect(this.bus.music);
-    this.deck.fight.gain.connect(this.tune.cut); this.deck.next.gain.connect(this.tune.cut); this.tune.calm = this._filter('highshelf', 350); this.tune.calm.gain.value = 0; this.deck.calm.gain.connect(this.tune.calm); this.tune.calm.connect(this.bus.music);
+    for (const [d, to] of [[this.deck.fight, this.tune.cut], [this.deck.next, this.tune.cut], [this.deck.calm, this.bus.music]]) { d.clear = this._filter('highshelf', 350); d.clear.gain.value = 0; d.gain.connect(d.clear); d.clear.connect(to); }      // (CLEAR)
     this.conductor = new Conductor(); this.lookAt = 0; this.turning = 0;
     this.deck.calm.el.loop = true;
     for (const d of [this.deck.fight, this.deck.next]) d.el.addEventListener('ended', () => {
@@ -946,7 +947,7 @@ export class Sound {
       track = this.lastTrack = P.last = P.shift();
     }
     deck.el.src = `${BASE}music/${track[0]}.mp3`;
-    if (this.tune?.calm && deck === this.deck.calm) this.tune.calm.gain.value = CLEAR[track[0]] ?? 0;
+    if (deck.clear) deck.clear.gain.value = CLEAR[track[0]] ?? 0;
     deck.level = track[1] ?? 1; deck.kind = want; deck.track = track[0]; deck.still = false;
     this._note('music', track[0]);
     return true;
@@ -968,6 +969,14 @@ export class Sound {
     n.primed = true; n.el.src = SILENCE; const p = n.el.play(); p?.catch?.(() => { n.primed = false; });
   }
   _wants(k) { return MUSIC_LEVEL[this.level.music] > 0 && !document.hidden && this.scene !== 'off' && (k === 'fight') === LOUD.has(this.scene); }
+
+  // Into a cloud: one soft rush of air, the louder the faster (a look ten times a second). Not for shreds one after another: a second and a half of clear air first, and six seconds since the last.
+  _mist(s, f, v, t) {
+    this.mistLook = 5; const thick = (s.combat?.world ?? s.world)?.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, M = this.mist ??= { out: t, at: -9, in: thick > 0.05 };
+    if (thick < 0.05) { if (M.in) M.out = t; M.in = false; return; }
+    if (M.in || thick < 0.15) return;
+    M.in = true; if (t - M.out > 1.5 && t - M.at > 6 && v > 0.25) { M.at = t; this.play('cloudIn', { gain: 0.6 + 0.5 * Math.min(1, v), rate: 0.94 + 0.12 * Math.random() }); }
+  }
 
   // Which music: 'off', 'title', 'fight', 'pause', for the other screens 'hangar', 'brief' and 'debrief', and in
   // flight 'boss', 'storm' and 'low' in place of 'fight' (each falls back to a kind there is: see _calm and _loud).

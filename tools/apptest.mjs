@@ -6,6 +6,8 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+import { offlineList } from '../src/sound-store.js';
+import { SFX } from '../src/sounds.js';
 const root = path.resolve(import.meta.dirname, '..');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
@@ -25,7 +27,7 @@ page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).s
 page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 300)); } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
-const base = process.env.SITE ?? `http://localhost:${server.address().port}/`;
+const site = process.env.SITE ?? `http://localhost:${server.address().port}/`, base = site + (process.env.SITE ? '' : '?joined=1');      // (what a player gets: the joined files of game/)
 console.log('checking', base);
 
 await page.goto(base, { waitUntil: 'load', timeout: 120000 });
@@ -49,12 +51,11 @@ await page.waitForFunction(() => navigator.serviceWorker.controller || navigator
 // (counted, not read: reading all of it back while it is still being kept has hung this machine's browser for minutes)
 const counts = async () => page.evaluate(async () => { const out = {}; for (const name of await caches.keys()) out[name] = (await (await caches.open(name)).keys()).length; return { out }; });
 await sleep(3000); await page.evaluate(() => window.__game.saveEverything());      // (the sounds and music are kept once a flight has been flown: asked for here)
-let saved, wanted = await page.evaluate(async () => { const o = (await import('./src/sound-store.js')).offlineList(); return o.now.length + o.later.length; });      // (and any track of music that has been heard by then)
+let saved, wanted = offlineList().now.length + offlineList().later.length;      // (and any track of music that has been heard by then)
 for (let i = 0; i < 150; i++) { saved = await counts(); const n = Object.values(saved.out).reduce((a, b) => a + b, 0); if ((saved.out[Object.keys(saved.out).find(k => /kept/.test(k))] ?? n) >= wanted + 20) break; await sleep(1000); }
 console.log('  saved copy:', JSON.stringify(saved), `(${wanted} sound files wanted)`);
 const list = await page.evaluate(async () => { const all = []; for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) all.push(k.url); return all; });
-check('code saved', ['main', 'audio'].every(n => list.some(u => u.split('?')[0].endsWith(`/src/${n}.js`))) && list.includes(base));
-check('three.js saved', list.filter(u => /\/lib\/three-[^/]+\/three\.(module|core)\.js$/.test(u)).length === 2);
+const joined = await page.evaluate(() => window.__joined.files.map(f => f[0])); check('the page and every joined file saved', joined.length > 20 && joined.every(n => list.includes(site + 'game/' + n)) && list.includes(site), `${joined.length} files`);
 check('fonts saved', list.some(u => u.includes('fonts.googleapis.com')) && list.some(u => u.includes('fonts.gstatic.com')), list.filter(u => u.includes('fonts.g')).map(u => u.split('/')[2]).join(' '));
 check('sounds saved', list.filter(u => u.includes('/audio/')).length >= wanted, `${list.filter(u => u.includes('/audio/')).length} of ${wanted}`);
 const inst = await cdp.send('Page.getInstallabilityErrors');
@@ -73,7 +74,7 @@ check('its typeface is there offline', font);
 const b = await (await page.$('#fly')).boundingBox();
 await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 await page.waitForFunction('window.__game.sound.state === "ready"', { timeout: 30000 });
-check('sound effects load offline', await page.evaluate(async () => Object.values((await import('./src/sounds.js')).SFX).flatMap(x => x.files).every(f => window.__game.sound.clips.near('sfx', f) || window.__game.sound.clips.has('sfx', f))));
+check('sound effects load offline', await page.evaluate(files => files.every(f => window.__game.sound.clips.near('sfx', f) || window.__game.sound.clips.has('sfx', f)), Object.values(SFX).flatMap(x => x.files)));
 const part = await page.evaluate(async () => { const r = await fetch('audio/sfx/gun-1.mp3', { headers: { Range: 'bytes=100-299' } }); return { status: r.status, len: (await r.arrayBuffer()).byteLength, range: r.headers.get('content-range') }; });
 check('a slice of a sound file comes from the saved copy', part.status === 206 && part.len === 200, JSON.stringify(part));
 await sleep(2500);
