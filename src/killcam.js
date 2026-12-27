@@ -67,8 +67,13 @@ export class KillCam {
     let m = null; for (const x of C.missiles) if (x.alive && x.mine && !x.by && !x.bomb && !x.quiet && x.lit && x.target && !x.target.isPlayer && x.age < held + 0.25 && (!m || x.age < m.age)) m = x;          // (the one this press sent)
     if (!m) return false;
     this.m = m; this.e = m.target; this.on = this.riding = true; this.t = this.hit = 0; this.age = m.age; this.at.copy(m.target.pos);
-    this.eye.copy(m.pos).addScaledVector(m.dir, -11); this.eye.y += 2.2; this.dir.copy(m.dir); this.onCut?.();
+    this.dir.copy(m.dir); this._seat(m, 0); this.onCut?.();
     return true;
+  }
+  // (off its right shoulder: from straight behind there is nothing to see but the fire)
+  _seat(m, near) {
+    const d = this.dir, h = Math.hypot(d.x, d.z) || 1;
+    this.eye.copy(m.pos).addScaledVector(d, -9.5 - near * near / 560); this.eye.x -= d.z / h * 3.4; this.eye.z += d.x / h * 3.4; this.eye.y += 1.9 + near * 0.03;
   }
   // behind the missile and a little above it, a moment late into its turns. For the last quarter of a kilometre it hangs back and lets the missile
   // run on ahead: so the blast is seen from a hundred metres and not from inside it. When it is gone the view stays and watches what it did
@@ -76,7 +81,7 @@ export class KillCam {
     if (!this.hit) {
       const m = this.m; this.dir.lerp(m.dir, 1 - Math.exp(-dt * 7)).normalize();
       const near = m.target?.pos ? Math.max(0, 280 - m.target.pos.distanceTo(m.pos)) : 0;
-      this.eye.copy(m.pos).addScaledVector(this.dir, -11 - near * near / 560); this.eye.y += 2.2 + near * 0.03;
+      this._seat(m, near);
       if (m.target?.pos) this.at.copy(m.target.pos); else _b.copy(m.pos).addScaledVector(m.dir, 900), this.at.lerp(_b, 1 - Math.exp(-dt * 3));
     } else { this.eye.addScaledVector(this.dir, 60 * Math.exp(-this.hit * 3) * dt); if (this.e) this.at.copy(this.e.pos); }
   }
