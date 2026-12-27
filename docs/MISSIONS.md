@@ -703,7 +703,7 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Small Light (seven) | 9,813 4:43 SSSSSSS / 9,750 4:32 SASSSSS / 9,245 4:30 SSSABSS | 12,073 4:42 SSSSSSS / 11,692 4:32 SASSSSS / 8,777 4:30 B--BABC | 14,664 4:42 SSASSSS / 14,133 4:32 SASAS-A / 8,286 4:30 B--B--- |
 | Following Sea (five) | 7,949 5:33 SSSSS / 7,925 5:44 SASSS / 6,723 6:34 BAAAB | 9,920 5:48 SSSSS / 9,954 6:01 SSSSS / 8,216 7:22 BBABB | 9,915 5:48 BBBAB / 9,645 6:39 BBBBB / 9,188 7:58 ACCBB |
 | Lights Out (five) | 10,952 5:44 SSSSS / 10,920 6:27 SSSSS / 10,392 7:42 SASAS | 12,337 5:40 / 13,155 6:55 / 10,764 9:56 (all won) | 16,738 6:09 / 13,871 7:16 / 12,353 11:10 (all won) |
-| Evensong (five) | 10,597 3:43 AAAAA / 10,674 3:53 BAAAA / 9,480 4:22 BABAB | 11,000 4:07 / 9,926 4:43 / 10,316 5:25 (all won) | not measured in time: ranks are Normal's by the level's share |
+| Evensong (five) | 10,597 3:43 AAAAA / 10,674 3:53 BAAAA / 9,480 4:22 BABAB | 11,000 4:07 / 9,926 4:43 / 10,316 5:25 (all won) | 18,563 4:41 / 13,058 5:22 / 9,895 6:09 (all won) |
 | Needle's Eye | 4,930 1:09 SSSS / 3,011 1:30 CBBB / 3,709 1:48 AAAA | 3,686 1:32 BBBB / 3,578 1:37 BBBB / 1,834 2:51 CCCB | 4,543 1:34 BBBB / 1,838 2:17 CCCC / 0 3:10 C--- |
 | Long Arms | 7,950 4:28 ASS / 7,339 5:04 BAA / 7,206 5:55 BBA | 10,620 4:48 ASS / 10,016 5:50 BAA / 9,734 7:20 CAA | 14,230 6:21 ASS / 13,428 6:31 BAA / 10,210 8:31 CBA |
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |

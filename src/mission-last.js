@@ -13,7 +13,7 @@ export const EVENSONG = {
   brief: ['a25Brief1', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong talks to their pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
-  lives: 5, leaks: 3, ranks: { S: 12500, A: 9800, B: 7000, easy: { S: 10800, A: 9300, B: 7000 } },
+  lives: 5, leaks: 3, ranks: { S: 12500, A: 9800, B: 7000, easy: { S: 10800, A: 9300, B: 7000 }, hard: { S: 17000, A: 12000, B: 8500 } },
   goal: { island: 'Harrow', reach: 2600 },
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },
   last: { sends: [['fighter', 3], ['fighter', 2], ['drone', 3], ['fighter', 3], ['ace', 1], ['fighter', 3], ['fighter', 2]], every: 11, most: 8, first: 13, guard: { easy: 3, normal: 4, hard: 4 }, armour: { easy: 520, normal: 640, hard: 760 }, turns: 0.24 },
