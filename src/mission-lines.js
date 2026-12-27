@@ -204,7 +204,7 @@ export const LINES = {
   a22Brief1: { who: 'awacs', text: 'Ember Two is in the water off Gull Rocks, with a beacon, one small light, and no patience. The mist has come in on top.' },
   d22Brief2: { who: 'drover', text: 'Drover One here. They have put floats on the old lady. Find me the light, and I will set her down beside it.' },
   d22Brief3: { who: 'drover', text: 'I will sit there for a minute like a duck, Ember One. Keep everybody off me.' },
-  a22Go: { who: 'awacs', text: 'The beacon is faint. It comes faster as you turn toward it. Close your eyes if it helps. Do not close your eyes.' },
+  a22Go: { who: 'awacs', text: 'The beacon is faint. It comes faster as you turn toward it. You will see nothing at all until you are under the mist.' },
   a22Helis: { who: 'awacs', text: 'Two helicopters out of Kiln Head, Ember One, listening to the same beacon. Be there first.' },
   w22Near: { who: 'wing', text: 'I can hear an engine. Please be one of ours.' },
   w22Found: { who: 'wing', text: 'There! Left a bit. No, the other left. That is my flare, Ember One. That is me!' },

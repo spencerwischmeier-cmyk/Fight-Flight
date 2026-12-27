@@ -118,12 +118,14 @@ export class Raid {
   _lamps(dt) {
     const C = this.C, R = this.R, P = C.player, L = this.lights, G = C.ground; L.burning = true;
     const loud = clamp((P.speed - 190) / 260, 0, 0.6) + 0.5 * clamp(this.tell.boost?.() ?? 0, 0, 1);
+    const flash = (this.shine = (this.shine ?? 0) - dt) <= 0; if (flash) this.shine = 0.2;
     for (let i = 0; i < R.lamps.length; i++) {
       const l = R.lamps[i], at = this.lampAt[i], S = l.ship != null ? this.warships[l.ship] : null;
       if (l.ship != null) { if (!S?.alive) { if (this.moored) L.lamps[i].out = true; continue; } at.copy(S.pos); at.y = l.up; }
       else { at.set(this.goal.x + l.x, 0, this.goal.z + l.z); this._here(at); if (!this.high) this.high = []; at.y = (this.high[i] ??= Math.max(0, G?.(at.x, at.z) ?? 0)) + l.up; }
       const h = l.h * DEG + Math.sin(this.t * 0.23 + i * 1.7) * 0.85, v = (l.v ?? 0.1) + Math.sin(this.t * 0.31 + i * 2.3) * 0.1;
       L.step(i, at, h, v, dt, loud);
+      if (flash && !L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 49e6) C._spawn?.('glare', at, 0, 0, 0, 0.34, 9, 11);          // (the lamp itself, a point of light from any side)
       if (!L.lamps[i].out && _d.subVectors(P.pos, at).lengthSq() < 9e6) for (const t of C.tracers?.items ?? []) if (t.alive && !t.foe && !t.by) L.struck(i, at, t);
     }
     const had = L.caught; L.end(dt); if (L.caught && !had && !(this.saidT > this.t)) { this.saidT = this.t + 25; this.tell.say('a24Lit', 6, 0, 4); }
@@ -147,6 +149,7 @@ export class Raid {
       if (now === 2) { this.boat.call(); if (!this.drover) f.complete = true; } else if (now === 3 && !this.drover) this.boat.call(true, this.hpWas);
     }
     if (now < 4) this._lamps(dt); else { this.sure = null; this.beams?.hide(); }
+    if (!this.beams && (this.ask = (this.ask ?? 1) - dt) <= 0) { this.ask = 1; this.beams = this.tell.beams?.(this.R.lamps.length) ?? null; this.floats ??= this.tell.raft?.(this.mole, true) ?? null; }          // (begun without its briefing: the script may still be on its way)
     if (this.floats && now >= 2) this.floats.carry(this.drover);
     this.hunters.update(dt);
     const d = this.drover; if (d) { this.hpWas = d.alive ? d.hp / d.maxHp : this.hpWas; if (!d.alive && now < 4) { f.failed = 'drover'; return; } }

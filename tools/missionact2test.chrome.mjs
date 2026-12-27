@@ -48,22 +48,24 @@ try {
   });
   const until = (js, secs) => page.evaluate((js, s) => window.__t.until(js, s), js, secs), pass = secs => until('false', secs), cam = js => page.evaluate(j => window.__t.cam(j), js);
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a2-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
-  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : id === 'lights-out' ? 'night' : phase > 1 ? 'dusk' : 'mist');
+  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; window.__t.pilot(false); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : id === 'lights-out' ? 'night' : phase > 1 ? 'dusk' : 'mist');
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites: [], awake: [], chased: 0, job } } }); }, id, phase, job, tally);
   const safe = () => page.evaluate(() => { window.__game.combat.player.invuln = 999; });
 
+  await page.evaluate(() => import('./src/behind.js').then(m => m.wantBehind('act2')));          // (what a briefing asks for: here there is none)
+  const ALL = !process.argv.includes('few');          // (`few`: only the pictures that say most, in half the time)
   // ---- the raft and Drover
   await begin('small-light', 1, { spot: 3, tookFind: 50, hp: 1 }); await until('G.missions.run?.phase === 1 && J?.drover', 8); await page.evaluate(() => window.__t.pilot(null)); await safe();
   await cam('[[J.raft.x - 26, 9, J.raft.z + 34], [J.raft.x, 0, J.raft.z], 34]'); await pic('1-raft', 4);
-  await cam('[[J.raft.x - 260, 190, J.raft.z + 380], [J.raft.x + 30, 0, J.raft.z], 40]'); await pic('2-dye');
+  if (ALL) { await cam('[[J.raft.x - 200, 90, J.raft.z + 260], [J.raft.x + 30, 0, J.raft.z], 40]'); await pic('2-dye'); }
   check('Drover comes down', await until('J.wet', 90) > 0, await page.evaluate(() => window.__game.missions.job?.stage)); await safe(); await pass(1.2);
-  await cam('[[J.drover.pos.x + 62, 7, J.drover.pos.z + 40], [J.drover.pos.x, 4, J.drover.pos.z], 38]'); await pic('3-touch');
+  if (ALL) { await cam('[[J.drover.pos.x + 62, 7, J.drover.pos.z + 40], [J.drover.pos.x, 4, J.drover.pos.z], 38]'); await pic('3-touch'); }
   check('he sits beside the raft', await until('J.stage === "sat"', 60) > 0); await pass(2);
   await cam('[[J.raft.x + 46, 5, J.raft.z + 44], [J.drover.pos.x * 0.6 + J.raft.x * 0.4, 3, J.drover.pos.z * 0.6 + J.raft.z * 0.4], 40]'); await pic('4-alongside', 4);
   await cam(null); await pic('5-hud');
-  await until('J.stage === "up"', 90); await pass(1.5); await cam('[[J.drover.pos.x + 75, 12, J.drover.pos.z - 30], [J.drover.pos.x, J.drover.pos.y, J.drover.pos.z], 38]'); await pic('6-up'); await cam(null);
+  if (ALL) { await until('J.stage === "up"', 90); await pass(1.5); await cam('[[J.drover.pos.x + 75, 12, J.drover.pos.z - 30], [J.drover.pos.x, J.drover.pos.y, J.drover.pos.z], 38]'); await pic('6-up'); await cam(null); }
   // ---- the search, from the seat of it
-  await begin('small-light', null); check('the search begins', await until('!G.takeoff.on && G.missions.run?.phase === 0', 30) > 0); await page.evaluate(() => window.__t.pilot(null)); await pass(14); await pic('7-search');
+  if (ALL) { await begin('small-light', null); check('the search begins', await until('!G.takeoff.on && G.missions.run?.phase === 0', 30) > 0); await page.evaluate(() => window.__t.pilot(null)); await pass(14); await pic('7-search'); }
   // ---- Long Swell
   await begin('long-swell', null); check('Long Swell begins', await until('!G.takeoff.on && G.missions.run?.phase === 0', 30) > 0); await safe(); await page.evaluate(() => window.__t.pilot(false));
   check('a flight goes up from a tender', await until('J.sent >= 2', 60) > 0); await pass(0.5); await cam('[[J.tenders[1].pos.x + 330, 45, J.tenders[1].pos.z + 260], [J.tenders[1].pos.x + 60, 40, J.tenders[1].pos.z], 45]'); await pic('8-tender');
@@ -71,8 +73,8 @@ try {
   await cam(null); await pic('10-hud');
   // ---- Following Sea: two kilometres behind it in the storm; and what lies under the cliff
   const keepF = { kept: 100, all: 100, noticed: 0 };
-  await begin('following-sea', 1, { leg: 4, ...keepF }); await until('G.missions.run?.phase === 1 && J?.courier', 8); await page.evaluate(() => window.__t.pilot(null)); await pass(6); await pic('11-behind'); await cam('[[J.courier.pos.x + 26, J.courier.pos.y + 7, J.courier.pos.z + 34], [J.courier.pos.x, J.courier.pos.y, J.courier.pos.z], 34]'); await pic('12-courier'); await cam(null);
-  await begin('following-sea', 3, { leg: 8, ...keepF }); await until('J?.moored', 8); await pass(1); await cam('[[J._place(8).x + 1500, 420, J._place(8).z + 900], [J._place(8).x - 700, 0, J._place(8).z - 100], 50]'); await pic('13-anchorage'); await cam(null);
+  if (ALL) { await begin('following-sea', 1, { leg: 4, ...keepF }); await until('G.missions.run?.phase === 1 && J?.courier', 8); await page.evaluate(() => window.__t.pilot(null)); await pass(6); await pic('11-behind'); await cam('[[J.courier.pos.x + 26, J.courier.pos.y + 7, J.courier.pos.z + 34], [J.courier.pos.x, J.courier.pos.y, J.courier.pos.z], 34]'); await pic('12-courier'); await cam(null); }
+  if (ALL) { await begin('following-sea', 3, { leg: 8, ...keepF }); await until('J?.moored', 8); await pass(1); await cam('[[J._place(8).x + 1500, 420, J._place(8).z + 900], [J._place(8).x - 700, 0, J._place(8).z - 100], 50]'); await pic('13-anchorage'); await cam(null); }
   // ---- Lights Out: the harbour and its lamps from the sea, from over the cliff, and the screen as he goes in
   await begin('lights-out', null); check('Lights Out begins', await until('!G.takeoff.on && G.missions.run?.phase === 0 && J?.moored', 30) > 0); await safe(); await page.evaluate(() => window.__t.pilot(null)); await until('C.player.pos.distanceTo(J.mole) < 3400', 60);
   await cam('[[J.goal.x + 1500, 260, J.goal.z + 1500], [J.goal.x - 1500, 60, J.goal.z + 200], 52]'); await pic('14-harbour', 4); await cam(null); await pic('15-raid');

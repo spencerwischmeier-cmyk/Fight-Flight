@@ -12,7 +12,8 @@ export function readyLamps(n = 6) { const J = game.jet; if (J?.scene?.add && !me
 export function putLamps(n) {
   if (!game.jet?.scene?.add) return null; readyLamps(n);
   return {
-    lay(at, lamps, caught) { mesh.count = 0; for (let i = 0; i < lamps.length; i++) if (!lamps[i].out) mesh.setMatrixAt(mesh.count++, _m.compose(_p.copy(at[i]), _q.setFromEuler(_e.set(lamps[i].v, lamps[i].h, 0)), _s)); mesh.visible = mesh.count > 0; if (mesh.visible) { mesh.instanceMatrix.needsUpdate = true; const u = mesh.material.uniforms.uStrong; if (u) u.value = caught ? 1 : 0.8; } },
+    lay(at, lamps, caught) { mesh.count = 0; for (let i = 0; i < lamps.length; i++) if (!lamps[i].out) mesh.setMatrixAt(mesh.count++, _m.compose(_p.copy(at[i]), _q.setFromEuler(_e.set(lamps[i].v, lamps[i].h, 0)), _s)); mesh.visible = mesh.count > 0; if (mesh.visible) { mesh.instanceMatrix.needsUpdate = true; const u = mesh.material.uniforms.uStrong; if (u) u.value = caught ? 3.4 : 2.6; }          // (three times the hideout's: these are to be seen, and kept out of, from two kilometres off)
+    },
     hide() { mesh.count = 0; mesh.visible = false; },
   };
 }

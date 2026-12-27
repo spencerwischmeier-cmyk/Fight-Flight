@@ -41,6 +41,8 @@ export class FlyingBoat {
       if (wet && !this.wet) { this.wet = true; this._splash(f, 1.6); this.tell('down'); }
       if (this.s > -14) { this.stage = 'sat'; this.v = 0; this.sat = 0; }
     } else if (this.stage === 'sat') {
+      // (the water works at the floats: a little white at each, or he seems to stand over it)
+      if ((this.foam = (this.foam ?? 0) - dt) <= 0) { this.foam = 0.28; const k = Math.random() < 0.5 ? -4.6 : 4.6, z = (Math.random() - 0.5) * 17; this._a.set(f.pos.x - f.fwd.z * k + f.fwd.x * z, 0.25, f.pos.z + f.fwd.x * k + f.fwd.z * z); C._spawn?.('foam', this._a, (Math.random() - 0.5) * 0.8, 0.15, (Math.random() - 0.5) * 0.8, 2.2, 1.2, 3.4); }
       const half = this.load / 2, w = this.sat; this.sat += dt; if (w < half && this.sat >= half) this.tell('half');
       if (this.sat >= this.load) { this.stage = 'run'; this.tell('load'); }
     } else {          // (the run, and the first of the climb)

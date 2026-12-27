@@ -137,7 +137,7 @@ export function act2Pilots(ctx) {
       const k = J.hear(), up = k > s0.was - 1e-5; s0.was = k; s0.best = Math.max(s0.best * 0.9995, k);
       if (!up && s0.wait <= 0) { s0.dir = -s0.dir; s0.wait = 1.2; } s0.wait -= 1 / 60;
       const bend = k > s0.best * 0.97 && up ? 0.12 : 0.55, h = Math.atan2(-f.forward.x, -f.forward.z) + s0.dir * bend;
-      toward({ x: f.pos.x - Math.sin(h) * 1500, y: 600, z: f.pos.z - Math.cos(h) * 1500 }); if (k > 0.7) inp.brake = f.speed > 260 ? 1 : 0;
+      toward({ x: f.pos.x - Math.sin(h) * 1500, y: k > 0.72 ? 130 : 600, z: f.pos.z - Math.cos(h) * 1500 }); if (k > 0.7) inp.brake = f.speed > 260 ? 1 : 0;
       const e = near(jets(), f.pos, 2600); if (e) dog(e);
     } else if (how === 'idle after') { const a = J.t * 0.05; go({ x: J.raft.x + Math.cos(a) * 9000, z: J.raft.z + Math.sin(a) * 9000 }, 3500); c.player.invuln = 5; return; }
     else if (ph.to) go(M.marks[0] ?? { x: P.x, z: P.z }, 900);
@@ -146,7 +146,7 @@ export function act2Pilots(ctx) {
       const e = hel ?? near(all.filter(x => !H.includes(x)), D, 9000) ?? near(all, f.pos);
       if (e) dog(e); else { const a = go(D, 900); if (a.d < 2500) { inp.boost = 0; inp.x = 0.5; } }
     }
-    water(run.phase === 0 ? 200 : 110); flares();
+    water(run.phase === 0 ? 100 : 110); flares();
   };
   const follow = how => () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], k = J.courier;
