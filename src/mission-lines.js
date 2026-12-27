@@ -4,7 +4,8 @@
 // words); one without is shown as words on screen until it has been recorded. Recordings are made from the words
 // here, so write a line the way it should be spoken: short, clear, nothing but the words.
 //   who: 'awacs' is Sundial, the radar controller; 'enemy' is an enemy pilot; 'drover' is the captain of the lead
-//   transport in Mission 8 (his name and his radio's sound are in src/audio.js).
+//   transport in Mission 8 (his name and his radio's sound are in src/audio.js); 'evensong' is the enemy's own
+//   controller, from Mission 11 on.
 // The missions also use lines that were recorded before these (mWin, mLose, mLeak, mHalf, eAce ...): their words
 // are in src/sounds.js and their keys are listed in RECORDED below.
 
@@ -176,6 +177,48 @@ export const LINES = {
   m14Quiet: { who: 'awacs', text: 'It has gone very quiet up there. Turn for home, Ember One, and look at that sky.' },
   m14Home: { who: 'awacs', text: 'The Morrow is turning into the wind for you. Bring it home.' },
   m14Win: { who: 'awacs', text: 'The Morrow has you in sight. They have left the deck lights on, and the kettle.' },
+
+  // ---- the second act (written in round 20: waiting for a recording). Evensong is a new voice: the enemy's own controller, tired, dry and kind.
+  // ---- Mission 11, Long Swell (src/mission-swell.js)
+  a11Brief1: { who: 'awacs', text: 'We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.' },
+  a11Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take five hits.' },
+  a11Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },
+  a11Go: { who: 'awacs', text: 'You are off the deck. Their first flight is half way here already. The tenders are sixteen kilometres behind it.' },
+  w11Stay: { who: 'wing', text: 'Two and Three will stay over the ship. Go where you will do the most harm.' },
+  e11All: { who: 'evensong', text: 'All flights, this is Evensong. The carrier is the only thing out there that matters. Please do not die for anything else.' },
+  a11More: { who: 'awacs', text: 'Another flight is up from the tenders. Same road, same ship.' },
+  a11Hit: { who: 'awacs', text: 'The Morrow is hit. She says it is only paint. She would say that.' },
+  a11Hit2: { who: 'awacs', text: 'She is hit again, Ember One. She has stopped making jokes.' },
+  a11Last: { who: 'awacs', text: 'The Morrow cannot take another one. Whatever you are doing, do it faster.' },
+  a11All: { who: 'awacs', text: 'That is the last of the tenders. Nothing more is coming up off that water.' },
+  e11Home: { who: 'evensong', text: 'All three decks are gone. Anybody who can still hear me, turn for home. I will find you one.' },
+  a11Three: { who: 'awacs', text: 'They are going, Ember One. They are really going. All but three. Ember Two, behind you!' },
+  w11Hit: { who: 'wing', text: 'That was the wing. That was most of the wing. Ember Two is getting out.' },
+  a11Chute: { who: 'awacs', text: 'I have a parachute, going down into the mist off Gull Rocks. Now I have lost it. Somebody write down the time.' },
+  a11Quiet: { who: 'awacs', text: 'Sky clear. Three is going low to look, until the fuel runs out.' },
+  a11Home: { who: 'awacs', text: 'Come back to the ship. You are no use to anybody in the water with empty tanks.' },
+  a11Win: { who: 'awacs', text: 'The Morrow is still afloat, and so are you. Drink something hot, Ember One. We are going back out.' },
+
+  // ---- Mission 12, Small Light (src/mission-light.js)
+  a12Brief1: { who: 'awacs', text: 'Ember Two is in the water off Gull Rocks, with a beacon, one small light, and no patience. The mist has come in on top.' },
+  d12Brief2: { who: 'drover', text: 'Drover One here. They have put floats on the old lady. Find me the light, and I will set her down beside it.' },
+  d12Brief3: { who: 'drover', text: 'I will sit there for a minute like a duck, Ember One. Keep everybody off me.' },
+  a12Go: { who: 'awacs', text: 'The beacon is faint. It comes faster as you turn toward it. Close your eyes if it helps. Do not close your eyes.' },
+  a12Helis: { who: 'awacs', text: 'Two helicopters out of Kiln Head, Ember One, listening to the same beacon. Be there first.' },
+  w12Near: { who: 'wing', text: 'I can hear an engine. Please be one of ours.' },
+  w12Found: { who: 'wing', text: 'There! Left a bit. No, the other left. That is my flare, Ember One. That is me!' },
+  d12In: { who: 'drover', text: 'I see your flare. Drover One is coming down. Nobody rock the water.' },
+  e12Evensong: { who: 'evensong', text: 'Ember One, I am Evensong. I do for them what Sundial does for you. I told my flights to leave that raft. Not all of them listen.' },
+  a12Voice: { who: 'awacs', text: 'I have listened to that voice for two years. It has never once talked back.' },
+  d12Down: { who: 'drover', text: 'We are on the water. Hatch is open. Give us a minute.' },
+  d12Boot: { who: 'drover', text: 'Somebody has hold of a boot.' },
+  d12Aboard: { who: 'drover', text: 'Got you! Soaked through, and complaining. Hold on to something, we are going.' },
+  d12Up: { who: 'drover', text: 'She is up. Oh, you lovely old thing. You lovely, heavy old thing.' },
+  e12Ace: { who: 'enemy', text: 'Evensong does not give me orders. Nobody has given me orders since the Nightwharf.' },
+  w12Tea: { who: 'wing', text: 'Ember Two, aboard and dry. I would like it noted that I never let go of the light.' },
+  e12Courier: { who: 'evensong', text: 'Sundial. A courier leaves tomorrow, into the storm, with orders I want nobody to carry out. I can only tell you when.' },
+  a12Think: { who: 'awacs', text: 'I heard that too, Ember One. Come home. I want to think about it.' },
+  a12Win: { who: 'awacs', text: 'Everybody is back. I have counted twice. Good night, Ember One.' },
 
   // ---- the end of the campaign: Sundial's closing words (written in round 4: waiting for a recording)
   mEnd1: { who: 'awacs', text: 'Ember One, Sundial. That was the last of them. The sky over the islands is quiet again.' },

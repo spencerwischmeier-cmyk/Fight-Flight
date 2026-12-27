@@ -101,3 +101,50 @@ export function seaPilots(ctx) {
   const this0 = {};
   return { raider, catcher, frost, reset };
 }
+
+// The second act (tools/missionact2test.node.mjs, tools/missionranks.node.mjs). of(mission, how) gives the pilot for one:
+//   Long Swell: null: straight for the tenders, taking on only what gets in his way; 'stay': whatever makes for the ship first, the tenders between flights
+//   Small Light: by the beacon's own strength (he turns until it is loudest), then the helicopters, then whoever is nearest Drover; 'idle after': he finds the light and does nothing more
+export function act2Pilots(ctx) {
+  const { game, combat: c, flight: f, inp, toward, fire, flares, skill } = ctx;
+  const calm = () => { inp.x = inp.y = inp.boost = inp.brake = 0; inp.gun = false; }, s0 = { out: false, best: 0, dir: 1, was: 0, wait: 0 };
+  const pick = e => { if (e && c.target !== e) { c.target = e; c.lock = 0; c.locked = false; c.picked = true; } };
+  const water = (floor = 200) => { if (f.pos.y + f.forward.y * f.speed * 2.6 < floor) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 700, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; } };
+  const near = (list, at, r = 1e9) => { let b = null, bd = r; for (const e of list) if (e.alive) { const d = Math.hypot(e.pos.x - at.x, e.pos.z - at.z); if (d < bd) { bd = d; b = e; } } return b; };
+  const dog = e => { pick(e); const a = toward(e.pos); if (a.d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1; if (a.d > 2400 && Math.abs(a.ex) < 0.5) inp.boost = 1; inp.gun = a.d < 900 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire(); };
+  const go = (p, y) => { const a = toward({ x: f.pos.x + wrap(p.x - f.pos.x), y, z: f.pos.z + wrap(p.z - f.pos.z) }); inp.boost = Math.abs(a.ex) < 0.3 ? 1 : 0; return a; };
+  function ship(e) {          // a run at a ship: in on it, missiles, away flat, round again
+    pick(e); const s = skill().stick, d = Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z);
+    if (d < 700 / s) s0.out = true; else if (d > 3000 / s) s0.out = false;
+    if (s0.out) go({ x: f.pos.x + f.forward.x * 3000, z: f.pos.z + f.forward.z * 3000 }, 1100); else { toward({ x: e.pos.x, y: Math.max(e.pos.y, Math.min(1100, d * 0.3)), z: e.pos.z }); inp.boost = d > 3500 ? 1 : 0; if (c.locked) fire(); }
+  }
+  const jets = () => c.enemies.filter(e => e.alive && !e.ship && !e.site && e.mood !== 'home');
+  const swell = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)];
+    if (ph.to) { const D = J.deck.pos; go(D, 900); }
+    else if (run.phase === 1) { const e = near(jets(), f.pos); if (e) dog(e); else go(J.deck.pos, 1300); }
+    else {
+      const T = J.tenders.filter(e => e.alive), J1 = jets(), close = how === 'stay' ? near(J1.filter(e => J.hunters.has(e)), J.deck.pos, 8500) ?? near(J1, f.pos, 2200) : near(J1, f.pos, T.length && run.time < 25 ? 4200 : 2200);
+      if (close) dog(close); else if (T.length) ship(near(T, f.pos)); else go(J.deck.pos, 1300);
+    }
+    water(); flares();
+  };
+  const light = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], P = c.player.pos;
+    if (run.phase <= 0) {          // by ear: on while it grows, round when it falls (he does not know where the raft is, only how loud it is)
+      const k = J.hear(), up = k > s0.was - 1e-5; s0.was = k; s0.best = Math.max(s0.best * 0.9995, k);
+      if (!up && s0.wait <= 0) { s0.dir = -s0.dir; s0.wait = 1.2; } s0.wait -= 1 / 60;
+      const bend = k > s0.best * 0.97 && up ? 0.12 : 0.55, h = Math.atan2(-f.forward.x, -f.forward.z) + s0.dir * bend;
+      toward({ x: f.pos.x - Math.sin(h) * 1500, y: 600, z: f.pos.z - Math.cos(h) * 1500 }); if (k > 0.7) inp.brake = f.speed > 260 ? 1 : 0;
+      const e = near(jets(), f.pos, 2600); if (e) dog(e);
+    } else if (how === 'idle after') { const a = J.t * 0.05; go({ x: J.raft.x + Math.cos(a) * 9000, z: J.raft.z + Math.sin(a) * 9000 }, 3500); c.player.invuln = 5; return; }
+    else if (ph.to) go(M.marks[0] ?? { x: P.x, z: P.z }, 900);
+    else {
+      const D = J.drover?.alive ? J.drover.pos : J.raft, H = J.helis.filter(e => e.alive), all = jets(), hel = near(H, J.raft, 4500);
+      const e = hel ?? near(all.filter(x => !H.includes(x)), D, 9000) ?? near(all, f.pos);
+      if (e) dog(e); else { const a = go(D, 900); if (a.d < 2500) { inp.boost = 0; inp.x = 0.5; } }
+    }
+    water(run.phase === 0 ? 200 : 110); flares();
+  };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : light(how)) };
+}

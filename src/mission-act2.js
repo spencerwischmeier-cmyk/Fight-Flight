@@ -1,0 +1,17 @@
+// The second act: five missions after the Nightwharf has gone down (11 to 15), in the order of their story, and who flies each of them.
+// docs/MISSIONS.md, "Act two", has the story and the plan of the three still to come. They are the campaign's in the list and on the debrief (their numbers go
+// on from the tenth), but they are not in MISSIONS: the first act is complete without them, and whoever finished it has finished it.
+import { SWELL, Swell } from './mission-swell.js';
+import { SMALLLIGHT, SmallLight } from './mission-light.js';
+
+export const ACT_TWO = [SWELL, SMALLLIGHT];
+// What runs the parts of a mission that the rules know nothing of. missions.js makes one as the flight begins and calls:
+//   update(dt, run)       once a frame, before the rules look; `facts` is then what the objective { type: 'job' } reads
+//                         ({ at: the part it speaks of, done, total, complete, left, far, failed }: see OBJECTIVES in mission-logic.js)
+//   send(group), ships()  a group with `job: true` is its to send in; returns how many came
+//   mark(marks, pool, phase)   what is worth pointing at; true when that has changed
+//   kill(e), driven(e), down(friend)   the fight's news
+//   rows()                its own rows for the debrief: [[what, how many, points], ...]
+//   keep(), release()     how it stands, for a checkpoint; and the end of it
+//   sure                  0 to 1: fills the bar on the readout, where the mission has one (`bar` in its data)
+export const JOBS = { 'long-swell': Swell, 'small-light': SmallLight };

@@ -1,0 +1,107 @@
+// The second act (src/mission-act2.js) flown in plain Node: the real fight, jet, islands and mission wiring behind a stand-in page, by the
+// pilots of tools/missionpilots.mjs. Long Swell (two ways: the tenders first, and staying with the ship), Small Light.
+// usage: node tools/missionact2test.node.mjs [level, default normal] [flights, default 2] [show]    ONLY=long-swell:dice:how BY=slow for one
+import * as THREE from 'three';
+import { Flight } from '../src/flight.js';
+import { Combat, PLAYER_TARGET } from '../src/combat.js';
+import { MISSIONS } from '../src/mission-data.js';
+import { ACT_TWO } from '../src/mission-act2.js';
+import { score, clock, wrap } from '../src/mission-logic.js';
+import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
+import { glide } from '../src/mission-light.js';
+import { act2Pilots } from './missionpilots.mjs';
+
+const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null,
+  addEventListener(type, fn) { (this.heard ??= {})[type] = fn; }, append(...x) { this.children.push(...x); }, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
+const els = new Map();
+globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
+const { game, emit, on } = await import('../src/game.js');
+const { install } = await import('../src/missions.js');
+
+const dt = 1 / 60, level = ['easy', 'normal', 'hard'].includes(process.argv[2]) ? process.argv[2] : 'normal', flights = +(process.argv[3] ?? 2), show = process.argv.includes('show');
+let fails = 0;
+const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
+function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+const flight = new Flight({ pitch: 0 }), world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false };
+const combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
+combat.onEvent = (name, a, b, c) => emit(name, a, b, c); combat.setEnabled(false); combat.setLevel(level);
+const kept = new Map([['missions', JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }])))]]);
+const isles = buildIslands(), G = (x, z) => heightAt(isles, x, z), said = [], toasts = [], skies = [], ended = [];
+const carrier = { on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), place(o) { this.on = true; this.pos.set(o.x, 0, o.z); this.vel.set(-Math.sin(o.heading) * o.speed, 0, -Math.cos(o.heading) * o.speed); }, remove() { this.on = false; } };
+Object.assign(game, {
+  carrier, scenery: { islands: isles.map(s => ({ name: s.name, x: s.x, z: s.z })), base: { x: 36900, z: 27700, height: 30, heading: 0, island: 'Harrow' }, setSky(s) { skies.push(s); return true; }, changeSky(n, s) { skies.push(`${n} over ${s}`); return true; }, prepareSky() {}, heightAt: G },
+  flight, combat, world, rig: {}, ui: { start: el() }, params: new URLSearchParams(''), started: false, store: { get: (k, d) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
+  toast(t) { toasts.push(t); }, sound: { say(key) { said.push(key); return true; }, sting() {}, setScene() {}, setMood() {}, beep() {}, click() {}, play() {}, radio: { queue: [] } },
+  arsenal: { get level() { return combat.level.id; }, kinds: ['fighter', 'ace', 'heavy', 'drone', 'heli', 'lifter', 'jammer', 'gunship'] },
+  begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); }, end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
+});
+combat.toast = t => toasts.push(t); install();
+combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; on('mission:end', r => ended.push(r));
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), inp = { ...still };
+function toward(p) { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; }
+const SKILLS = { sharp: { stick: 1, wait: 0 }, fair: { stick: 0.8, wait: 2.5 }, slow: { stick: 0.6, wait: 5 } };
+let skill = SKILLS.sharp, shot = -99;
+const pilots = act2Pilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } },
+  flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
+
+function fly(id, dice, { by = 'sharp', how = null, from = null, until = null, each = null, limit = 900, idle = false } = {}) {
+  const m = ACT_TWO.find(x => x.id === id); seed(dice); said.length = toasts.length = skies.length = 0; shot = -99; skill = SKILLS[by]; pilots.reset();
+  if (!game.missions.start(id, from)) return null;
+  const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = []; let now = 0, was = -1;
+  while (!run.over && now < limit) {
+    if (idle) { c.player.invuln = 60; Object.assign(inp, still); } else { fn(); inp.x *= skill.stick; inp.y *= skill.stick; }
+    f.update(dt, c.player.dead ? still : inp);
+    if (f.shift.lengthSq() > 0) { c.shift(f.shift); carrier.pos.add(f.shift); }
+    if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
+    c.update(dt, inp, now); now += dt; if (run.phase !== was) { was = run.phase; parts.push(Math.round(now)); }
+    emit('tick', dt, inp, now);
+    if (show && Math.round(now * 60) % (+process.env.STEP || 600) === 0) { const j = game.missions.job; console.log(`  ${Math.round(now)} s part ${run.phase + 1} jet ${Math.round(f.pos.x)} ${Math.round(f.pos.y)} ${Math.round(f.pos.z)}, foes ${c.alive}, damage ${Math.round(c.player.damage)}, ammo ${c.player.ammo}; ${id === 'long-swell' ? `hits ${j?.hits} tenders ${j?.afloat} sent ${j?.sent} wings ${j?.wings.map(w => `${w.alive ? Math.round(w.hp) : 'gone'}/${w.kills}/${Math.round(w.dist)}`)} three ${j?.three.map(e => e.alive ? Math.round(e.dist) : 'x')} hunters ${j?.hunters.list.length}` : `${j?.stage ?? 'seek'} s ${Math.round(j?.s ?? 0)} heard ${(j?.sure ?? 0).toFixed(2)} hp ${Math.round(j?.drover?.hp ?? 0)} helis ${j?.helis.filter(e => e.alive).length} over ${j?.over.toFixed(1)}`}`); }
+    each?.(run, now); if (until?.(run, now)) break;
+  }
+  const r = run.result ?? run.abandon(), s = score(m, r); game.end();
+  return { won: r.won, why: r.why, time: r.time, total: s.total, rows: s.rows, losses: r.losses, damage: Math.round(r.damage), kills: r.kills, friends: r.friendKills, parts, leaks: r.leaks, sunk: r.sunk, extra: r.extra, checkpoint: r.checkpoint, said: [...said], toasts: [...toasts], skies: [...skies] };
+}
+const line = r => `${r.won ? 'won' : 'lost: ' + r.why} ${r.total}, ${clock(r.time)}, parts at ${r.parts.map(t => clock(t)).join(' ')}, shot down ${r.losses}, damage ${r.damage}, ${r.kills} jets (${r.friends} by friends), ${r.sunk} sunk, ${r.leaks} hits, ${(r.extra ?? []).map(x => x.join(' ')).join(', ')}`;
+const sum = r => Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) < 2;
+if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r = fly(id, +dice, { by: process.env.BY ?? 'sharp', how, idle: how === 'idle' }); console.log(line(r)); console.log(r.toasts.join(' / ')); console.log(r.said.join(' ')); console.log(r.rows.map(x => x.join(' ')).join(' | ')); process.exit(0); }
+
+// ---- the list: the second act's numbers go on from the first's, and Nightwharf opens it
+{
+  const L = game.missions.list; check('the list has both acts, numbered on', L.length === MISSIONS.length + ACT_TWO.length && L[10]?.number === 11 && L[10].act === 2 && L[11].number === 12, JSON.stringify(L.slice(9).map(x => [x.number, x.id])));
+  check('the first act alone is the campaign still (nobody who had finished it has it taken away)', game.missions.campaign.done && game.missions.campaign.missions === MISSIONS.length);
+  check('each has a job to run it and a kind the briefing knows', ACT_TWO.every(m => m.act === 2 && m.id && m.checkpoints && m.ship && m.home === 'carrier'));
+}
+// ---- Long Swell
+{
+  const A = []; for (let k = 1; k <= flights; k++) { const r = fly('long-swell', k * 7); A.push(r); console.log('     Long Swell, tenders first, sharp:', line(r)); }
+  const r = A.find(x => x.won); check('Long Swell: whoever goes for the tenders can win it', !!r);
+  if (r) {
+    check('  its story is heard, in both voices', ['a11Go', 'w11Stay', 'e11All', 'a11All', 'e11Home', 'a11Three', 'w11Hit', 'a11Quiet', 'a11Home'].every(k => r.said.includes(k)), ['a11Go', 'w11Stay', 'e11All', 'a11All', 'e11Home', 'a11Three', 'w11Hit', 'a11Quiet', 'a11Home'].filter(k => !r.said.includes(k)).join(' '));
+    check('  Ember Two goes down, whatever he does', r.toasts.includes('Ember Two is down')); check('  the table adds up', sum(r), JSON.stringify(r.rows));
+  }
+  const B = fly('long-swell', 9, { how: 'stay' }); console.log('     staying with the ship until the sky is clear, then the tenders:', line(B)); check('  and whoever stays with her can win it too', B.won, B.why);
+  const idle = fly('long-swell', 3, { idle: true, limit: 700 }); console.log('     left alone:', line(idle)); check('  left alone the Morrow is lost, with a reason in words', !idle.won && idle.why === 'leak', idle.why);
+  const slow = fly('long-swell', 13, { by: 'slow' }); console.log('     slow:', line(slow));
+  const lost = fly('long-swell', 5, { each: run => { if (run.phase === 1) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands after the tenders, with her hits', k?.phase === 1 && k.keep.job.hits === lost.leaks, JSON.stringify(k?.keep));
+  if (k) { const again = fly('long-swell', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won, and its first part is not flown twice', again.won && !again.said.includes('a11Go') && again.said.includes('w11Hit'), again.said.join(' ')); }
+}
+// ---- Small Light
+{
+  let up = true; for (let s = -7000; s < 0; s += 10) if (glide(s + 10) > glide(s) + 1e-9 || glide(s) < 2.5) up = false; check('Small Light: the way down to the water only ever goes down, and ends on it', up && glide(-100) < 3);
+  const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let low = 1e9, sat = 0, still0 = 1e9; const r = fly('small-light', k * 7, { each: () => { const j = game.missions.job, d = j?.drover; if (d?.alive) { low = Math.min(low, d.pos.y); if (j.stage === 'sat') { sat += dt; still0 = Math.min(still0, Math.hypot(d.pos.x - j.raft.x, d.pos.z - j.raft.z)); } } } }); r.low = low; r.sat = sat; r.off = still0; A.push(r); console.log('     Small Light, sharp:', line(r), `; Drover ${low.toFixed(1)} m at the lowest, ${sat.toFixed(0)} s on the water, ${still0.toFixed(0)} m from the raft`); }
+  const r = A.find(x => x.won); check('Small Light: found, fetched and home', !!r);
+  if (r) {
+    check('  Drover comes down on the water beside him, sits, and goes', r.low > 1 && r.low < 3.5 && r.sat > 30 && r.off < 25, `${r.low} ${r.sat} ${r.off}`);
+    check('  its story is heard, in all four voices', ['a12Go', 'w12Found', 'd12In', 'e12Evensong', 'a12Voice', 'd12Down', 'd12Aboard', 'd12Up', 'w12Tea', 'e12Courier', 'a12Think'].every(k => r.said.includes(k)), r.said.join(' ')); check('  the mist lifts as they go', r.skies.includes('dusk over 40')); check('  the table adds up', sum(r), JSON.stringify(r.rows));
+  }
+  const idle = fly('small-light', 3, { idle: true, limit: 500 }); console.log('     left alone:', line(idle)); check('  left alone, their helicopters get there first', !idle.won && idle.why === 'taken', idle.why);
+  const duck = fly('small-light', 21, { how: 'idle after' }); console.log('     found, and then nobody covers Drover:', line(duck)); check('  and nobody covering him loses Drover', !duck.won && duck.why === 'drover', duck.why);
+  const slow = fly('small-light', 13, { by: 'slow' }); console.log('     slow:', line(slow));
+  const lost = fly('small-light', 5, { each: run => { if (run.phase === 2) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands as he leaves the water', k?.phase === 2 && k.keep.job.hp > 0, JSON.stringify(k));
+  if (k) { const again = fly('small-light', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('a12Go'), again.said.join(' ')); }
+}
+check('nothing is left when a sortie is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
+console.log(fails ? `FAILED ${fails}` : 'all passed');
+process.exit(fails ? 1 : 0);

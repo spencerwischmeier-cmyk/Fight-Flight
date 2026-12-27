@@ -1,6 +1,7 @@
 // Checks the mission rules in plain Node: phases advance, the fail rules, the score, the rank, the saved record.
 // usage: node tools/missiontest.node.mjs
 import { MISSIONS, KINDS } from '../src/mission-data.js';
+import { ACT_TWO } from '../src/mission-act2.js';
 import { missionKind, MISSION_KINDS } from '../src/medals.js';
 import { ranksAt, MissionRun, OBJECTIVES, POINTS, TARGETS, SCORE, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, score, rank, clock, readSaved, mergeBest, listFor, campaign, fit } from '../src/mission-logic.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
@@ -109,17 +110,17 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('there are ten missions, each with its own id', MISSIONS.length === 10 && ids.size === MISSIONS.length);
   check('the sixth is a strike at dawn and the last is flown at dusk, where the first was', MISSIONS[5].sky === 'dawn' && hasSites(MISSIONS[5]) && MISSIONS[6].sky === 'dusk' && MISSIONS[6].place === MISSIONS[0].place);
   check('the five skies: dusk, overcast, noon, then ships at noon or under cloud, then night', MISSIONS.map(m => m.sky).slice(0, 3).join(' ') === 'dusk overcast noon' && ['noon', 'overcast'].includes(MISSIONS[3].sky) && MISSIONS[4].sky === 'night');
-  for (const m of MISSIONS) {
+  for (const m of [...MISSIONS, ...ACT_TWO]) {
     const r = m.ranks;
-    check(`${m.name}: has a name, a place, a sky, a line for the list and a briefing`, !!(m.name && m.place && m.blurb && m.brief?.length && m.expect) && ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm'].includes(m.sky));
-    check(`${m.name}: the briefing is two or three of its own lines, Sundial's`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => LINES[k]?.who === 'awacs' && LINES[k].text.length > 20), m.brief.join(' '));
+    check(`${m.name}: has a name, a place, a sky, a line for the list and a briefing`, !!(m.name && m.place && m.blurb && m.brief?.length && m.expect) && ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist'].includes(m.sky));
+    check(`${m.name}: the briefing is two or three of its own lines, Sundial's (or Drover's, in the second act)`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => (LINES[k]?.who === 'awacs' || (m.act && LINES[k]?.who === 'drover')) && LINES[k].text.length > 20), m.brief.join(' '));
     check(`${m.name}: rank scores go S > A > B > 0`, r.S > r.A && r.A > r.B && r.B > 0, JSON.stringify(r));
     check(`${m.name}: every phase has a goal that fits the readout and a known kind of objective`,
       m.phases.length >= 1 && m.phases.every(p => p.goal && p.goal.length <= 26 && (p.plan || p.plan === false) && OBJECTIVES[p.objective.type]), m.phases.map(p => p.goal).join(' | '));
-    const says = [...m.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(t => t.say), ...(p.groups ?? []).map(g => g.say)]), ...Object.values(m.calls ?? {})].filter(Boolean);
+    const says = [...m.phases.flatMap(p => [p.start?.say, p.done?.say, ...(p.tips ?? []).map(t => t.say), ...(p.groups ?? []).map(g => g.say)]), ...Object.values(m.calls ?? {}).flat()].filter(Boolean);
     check(`${m.name}: every radio line asked for has a recording or its words`, says.every(k => VOICE[k] || LINES[k]), says.filter(k => !VOICE[k] && !LINES[k]).join(' '));
     const own = new Set(says.filter(k => LINES[k] && k !== 'mRearm'));        // (the re-arming line is every mission's)
-    check(`${m.name}: three to twelve lines of its own in flight`, own.size >= 3 && own.size <= 12, [...own].join(' '));
+    check(`${m.name}: three to twelve lines of its own in flight`, own.size >= 3 && own.size <= (m.act ? 16 : 12), [...own].join(' '));
     const toasts = m.phases.flatMap(p => [p.start?.toast, p.done?.toast, ...(p.tips ?? []).flatMap(t => [t.toast, t.pad]), ...(p.groups ?? []).map(g => g.toast)]).filter(Boolean);
     check(`${m.name}: notices are short enough for the pill`, toasts.every(t => t.length <= 36), toasts.filter(t => t.length > 36).join(' | '));
     const kinds = m.phases.flatMap(p => [...(p.groups ?? []).flatMap(g => g.sites ? [] : g.ships ?? [g.kind ?? 'fighter']), ...(p.reinforce?.kinds ?? [])]);
@@ -336,7 +337,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   const behind = placeBy(goal, px, pz, -0.6, 0.8, 25000, 0);
   check('placing: behind a player who is flying away', Math.abs(Math.abs(behind.bearing) - 180) < 0.01);
 
-  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover', 'wing', 'flint', 'tinder'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
+  check('lines: each has a speaker and its words, and none is stage directions', Object.values(LINES).every(l => ['awacs', 'enemy', 'drover', 'wing', 'flint', 'tinder', 'evensong'].includes(l.who) && l.text.length >= 12 && l.text.length <= 130 && !/[\[\(\*]/.test(l.text)), Object.entries(LINES).filter(([, l]) => l.text.length > 130).map(([k]) => k).join(' '));
   check('lines: the ones recorded this round keep their exact words', LINES.mScouts.text === 'Two scouts ahead of the main flight. Take them first.' && LINES.mRearm.text === 'You are re-armed. Stand by for the next group.' && LINES.mRelief.text === 'Relief flight is on station. Well held, Ember.' && LINES.mSweep.text === 'Twelve kills before the light goes. The clock is running.' && LINES.mHold.text === 'Relief flight is three minutes out. Hold the sky until then.' && LINES.mRaiders.text === 'Four raiders inbound, in pairs. Do not let them through.' && LINES.mLeader.text === 'Their leader is coming in with an escort. He is tougher than the rest.');
   check('lines: the older recorded ones the missions lean on are all there', RECORDED.every(k => VOICE[k]), RECORDED.filter(k => !VOICE[k]).join(' '));
   if (process.argv.includes('lines')) for (const [key, who, text] of wanted(Object.keys(VOICE))) console.log(`     ${key} (${who === 'awacs' ? 'Sundial' : 'enemy pilot'}): "${text}"`);

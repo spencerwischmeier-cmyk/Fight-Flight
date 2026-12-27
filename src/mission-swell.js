@@ -1,0 +1,202 @@
+// "Long Swell", the eleventh mission and the first of the second act: a sea battle at dawn. Their fleet has come out for the Morrow
+// (`game.carrier`). Three tenders, sixteen kilometres off, send up flights off catapults for as long as they float, and every flight makes for
+// her: he can stay and meet them, or go for the tenders and leave the Morrow to Ember Two and Three. With all three gone the rest are
+// told to go home, and go (whoever is let go counts for something); three who will not listen come for Ember Two. Then the deck again.
+// The fight has no carrier to shoot at, so the Morrow is a friend it cannot see (`deck` below): enemy jets hunt her and their missiles find
+// her as they would a wingman, and each hit is counted here. No page in it: it runs in Node.
+import * as THREE from 'three';
+import { wrap } from './mission-logic.js';
+import { Hunters, goHome, sendAt } from './mission-hunters.js';
+
+const SOLID = 1e6;                // the Morrow's own armour, put back after every hit: what counts is how many there were
+const MERCY = 250;                // points for each jet that was let go home
+
+export const SWELL = {
+  id: 'long-swell', name: 'Long Swell', place: 'South of Gull Rocks', sky: 'dawn', kind: 'sea battle', act: 2,
+  blurb: 'Their fleet has come out for the Morrow. Three ships of it send up all the rest.',
+  checkpoints: true,
+  brief: ['a11Brief1', 'a11Brief2', 'a11Brief3'],
+  expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
+  suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
+  lives: 4, par: 330, leaks: 6, ranks: { S: 11000, A: 9000, B: 6000 },
+  through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
+  goal: { island: 'Gull Rocks', reach: 500, town: { x: 30000, z: 62500, name: 'Morrow' } },
+  ship: { x: 0, z: 0, toward: { x: -15000, z: 600 }, speed: 7 },
+  from: 'carrier', home: 'carrier',
+  start: { at: { x: -900, y: 190, z: 36, toward: { x: -15000, z: 600 } } },          // (just off her bow)
+  // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
+  battle: {
+    tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
+    first: 3, every: { easy: 42, normal: 34, hard: 29 }, most: 9, decoys: { easy: 0.4, normal: 0.3, hard: 0.2 }, wings: { easy: 0.9, normal: 0.7, hard: 0.55 },          // (decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
+  },
+  calls: { leak: ['a11Hit', null, 'a11Hit2', null], lastLeak: 'a11Last', win: 'a11Win' },
+  phases: [
+    {
+      goal: 'Sink the tenders', plan: 'Sink the three tenders before the Morrow has been hit six times',
+      objective: { type: 'job' },
+      groups: [
+        { ships: [], job: true },          // (the tenders and their warships: `ships()` below)
+        { n: 2, at: 1, kind: 'fighter', run: 12500, side: 0, height: 2200, hold: 9 },          // (their own guard, over the tenders)
+      ],
+      start: { toast: 'First flight: bound for the Morrow', say: 'a11Go' },
+      tips: [{ at: 8, say: 'w11Stay' }, { at: 17, say: 'e11All' }, { at: 26, toast: 'Tenders: four missiles, or rockets' }, { at: 50, toast: 'A lock or a hit draws them off her' }],
+      done: { toast: 'All three gone: they turn back', say: 'a11All' }, rest: 9,
+    },
+    {
+      goal: 'Shoot down the three', plan: 'Beat whoever does not go home', mood: 'boss',
+      objective: { type: 'job' },
+      at: { x: -3500, y: 1300, z: 900, toward: { x: -15000, z: 600 } },
+      start: { toast: 'Three are not going home', say: 'a11Three' },
+      tips: [{ at: 24, toast: 'Aces break a lock: fire at once' }],
+      done: { toast: 'Only the sea is left', say: 'a11Quiet' }, rest: 4,
+    },
+    {
+      goal: 'Back to the Morrow', plan: 'Back to the Morrow',
+      objective: { type: 'reach', within: 6000, least: 13 }, mood: 'home',
+      at: { x: -9500, y: 1300, z: 900, toward: { x: 0, z: 0 } },
+      to: { x: 0, y: 120, z: 0, name: 'Morrow', ship: true },
+      tips: [{ at: 7, say: 'a11Home' }],
+    },
+  ],
+};
+
+export class Swell {
+  // tell: { ship() (the Morrow, or null), leaked(), say(key, ...), toast(text, kind) }; was: how it stood at a checkpoint
+  constructor(combat, m, goal, tell, was = null) {
+    this.C = combat; this.m = m; this.B = m.battle; this.goal = goal; this.tell = tell;
+    const L = this.level = this.B.every[combat.level?.id] ? combat.level.id : 'normal';
+    this.every = this.B.every[L]; this.next = this.B.first; this.sent = 0; this.t = 0; this.smoke = 0; this.hits = was?.hits ?? 0; this.spared = was?.spared ?? 0;
+    this.facts = { at: -1, done: 0, total: 3, complete: false, left: undefined, far: undefined, failed: undefined };
+    this.tenders = []; this.wings = []; this.three = []; this.leaving = new Set(); this.hunters = new Hunters(combat); this.phase = -1; this.struck = false; this.wait = 0;
+    const F = tell.ship()?.fwd;
+    // the Morrow as the fight sees her: a friend that is in nobody's list. Her decoys work as a jet's flares do.
+    this.deck = { friend: true, ship: false, name: 'Morrow', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, size: 3, target: null,
+      k: { spoof: this.B.decoys[L] }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(F?.x ?? -1, 0, F?.z ?? 0) };
+    this._sail(0); this._at = new THREE.Vector3(); this._way = new THREE.Vector3();
+    this._orbit = (f, dt) => this._circle(f, dt);
+  }
+  // where she is: with no ship in the game, a place that sails as she would
+  _sail(dt) {
+    const s = this.tell.ship(), d = this.deck, S = this.m.ship, P = this.C.player.pos;
+    this.run = (this.run ?? 0) + S.speed * dt;
+    const ux = S.toward.x - S.x, uz = S.toward.z - S.z, l = Math.hypot(ux, uz) || 1;
+    if (s?.on !== false && s?.pos) d.pos.set(s.pos.x, 26, s.pos.z);
+    else d.pos.set(P.x + wrap(this.goal.x + S.x + ux / l * this.run - P.x), 26, P.z + wrap(this.goal.z + S.z + uz / l * this.run - P.z));
+    d.fwd.set(ux / l, 0, uz / l); d.vel.copy(d.fwd).multiplyScalar(S.speed);
+  }
+  // The tenders and the warships are put on the sea, making for the Morrow.
+  ships() {
+    const C = this.C, B = this.B, P = C.player.pos, X = x => P.x + wrap(this.goal.x + x - P.x), Z = z => P.z + wrap(this.goal.z + z - P.z), to = s => Math.atan2(X(s.x) - X(0), Z(s.z) - Z(0)) * 180 / Math.PI;
+    const list = C.spawnShips?.([...B.tenders.map(s => ({ kind: 'cargo', x: X(s.x), z: Z(s.z), heading: to(s), speed: B.speed })), ...B.warships.map(s => ({ kind: 'escort', x: X(s.x), z: Z(s.z), heading: to(s), speed: B.speed, calm: true }))]) ?? [];
+    for (const e of list) {
+      if (e.kind === 'cargo') { e.k = this._tender ??= { ...e.k, name: 'Tender', many: 'tenders', tag: 'TENDER' }; this.tenders.push(e); }
+      else e.k = this._warship ??= { ...e.k, gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.6, mslEvery: e.k.mslEvery * 1.6 };          // (they are there to be reckoned with, not to be the whole of it)
+    }
+    return list.length;
+  }
+  get afloat() { let n = 0; for (const e of this.tenders) if (e.alive) n++; return n; }
+
+  // One flight off the catapults of whichever tender is next.
+  _launch() {
+    const C = this.C, up = this.tenders.filter(e => e.alive), T = up[this.sent % up.length]; if (!T) return;
+    let n = 0; for (const e of C.enemies) if (e.alive && !e.ship) n++;
+    if (n >= this.B.most) { this.next = 6; return; }
+    const [kind, many] = this.B.flights[this.sent % this.B.flights.length], D = this.deck.pos, first = this.sent === 0;
+    // (the first flight was up before he was: it is met half way)
+    const k = first ? 0.42 : 0, x = T.pos.x + (D.x - T.pos.x) * k, z = T.pos.z + (D.z - T.pos.z) * k;
+    const list = sendAt(C, many, kind, x, first ? 900 : 60, z, D.x - x, D.z - z, first ? 10 : 7);
+    for (const e of list) this.hunters.add(e, this.deck);
+    if (!list.length) { this.next = 6; return; }
+    if (!first) { this._at.copy(T.pos).setY(34); C._spawn?.('glare', this._at, 0, 0, 0, 0.35, 20, 34); for (let i = 0; i < 4; i++) C._spawn?.('foam', this._at, T.fwd.x * (20 + 14 * i), 3, T.fwd.z * (20 + 14 * i), 2.4, 7, 26); }          // (the catapult's flash and its steam)
+    if (this.sent === 1) this.tell.say('a11More', 5, 0.3, 7);
+    this.sent++; this.next = this.every * [2.2, 1.3, 1][Math.min(up.length, 3) - 1];
+  }
+
+  // Ember Two and Three stay over the Morrow: with somebody to fight near her they fight as any friend does; else they go round her.
+  _wings(dt) {
+    const C = this.C, D = this.deck.pos;
+    if (!this.wings.length && !this.asked) {
+      this.asked = true;
+      const list = C.spawnFriends?.(2, { bearing: 160, distance: 420, hold: 4, quiet: true }) ?? [];
+      list.forEach((f, i) => { f.name = ['Ember Two', 'Ember Three'][i]; f.tag = f.tagHit = null; f.hp = f.maxHp = 1200; this.wings.push(f); f.num = i; });          // (nobody is lost here but by the story)
+    }
+    for (const f of this.wings) {
+      if (!f.alive || f.home) continue;
+      let best = null, bd = 6500 * 6500;
+      for (const h of this.hunters.list) { const e = h.e; if (!e.alive || this.wings.some(o => o !== f && o.alive && o.target === e)) continue; const d = e.pos.distanceToSquared(D); if (d < bd) { bd = d; best = e; } }
+      if (best) { f.pilot = null; f.target = best; f.pickT = 2; f.order = null; f.cooldown += dt * (1 - this.B.wings[this.level]); }
+      else f.pilot = this._orbit;
+    }
+  }
+  _circle(f, dt) {
+    const C = this.C, D = this.deck.pos, a = this.t * 0.11 + f.num * Math.PI;
+    f.dist = f.pos.distanceTo(C.player.pos); f.state = 'transit'; f.low = 400;
+    C._fly(f, this._way.set(D.x + Math.cos(a) * 2300, 1500 + f.num * 250, D.z + Math.sin(a) * 2300), f.turn, 250, dt); C._wear(f);
+  }
+
+  // the three who stay: they come for Ember Two, and he does not get away
+  _three() {
+    const C = this.C, D = this.deck.pos, a = Math.atan2(-this.deck.fwd.x, -this.deck.fwd.z) + 0.9, two = this.wings[0];
+    const at = [D.x - Math.sin(a) * -6500, 2600, D.z - Math.cos(a) * -6500];
+    this.three = sendAt(C, 3, 'ace', ...at, D.x - at[0], D.z - at[2], 6, 420);
+    if (two?.alive) for (const e of this.three) this.hunters.add(e, two); else this.struck = true;
+    this.wait = 0;
+  }
+
+  update(dt, run) {
+    const C = this.C, D = this.deck, f = this.facts, now = Math.max(0, run.phase);
+    this.t += dt; this._sail(dt);
+    if (D.hp < SOLID) { D.hp = SOLID; this.hits++; this._hit(); this.tell.leaked(); if (run.over) return; }
+    f.at = run.phase;
+    if (this.phase !== run.phase) { this.phase = run.phase; if (run.phase === 1) this._three(); }
+    if (run.phase <= 1) this._wings(dt);
+    this.hunters.update(dt);
+    if (now === 0) {
+      if (run.phase === 0 && this.tenders.length && (this.next -= dt) <= 0) this._launch();
+      f.total = this.tenders.length || 3; f.done = f.total - (this.tenders.length ? this.afloat : 3); f.complete = this.tenders.length > 0 && !this.afloat;
+      if (f.complete) this._turnBack();
+    } else if (now === 1) {
+      this.wait += dt;
+      const two = this.wings[0];
+      if (!this.struck) { let near = 1e9; if (two?.alive) for (const e of this.three) if (e.alive) near = Math.min(near, e.pos.distanceTo(two.pos)); if (!two?.alive || near < 1500 || this.wait > 13) this._twoIsHit(two); }
+      let left = 0; for (const e of this.three) if (e.alive) left++;
+      f.total = this.three.length; f.done = f.total - left; f.complete = this.wait > 3 && left === 0 && this.struck;
+    }
+    // hit three times, she smokes
+    if (this.hits > 2 && (this.smoke -= dt) <= 0 && D.pos.distanceToSquared(C.player.pos) < 144e6) { this.smoke = 0.3; this._at.copy(D.pos).addScaledVector(D.fwd, -40); this._at.y = 42; C._spawn?.('soot', this._at, 5, 13, 3, 9, 7, 34); }
+  }
+  _hit() { const C = this.C; this._at.copy(this.deck.pos).addScaledVector(this.deck.fwd, (this.hits * 37) % 120 - 60); this._at.y = 24; C.groundBlast?.(this._at, 0.9, true); }
+  _twoIsHit(two) {
+    this.struck = true;
+    for (const h of this.hunters.list) h.roused = 1e9;          // (and now they want the player)
+    for (const e of this.three) { e.prey = null; e.preyT = 0; }
+    if (!two?.alive) return;
+    two.pilot = null; this.C._hitFriend?.(two, 1e5);
+    this.tell.say('w11Hit', 8, 0.4, 8); this.tell.say('a11Chute', 7, 5, 14);
+    const three = this.wings[1]; if (three?.alive) { three.pilot = null; three.target = null; }          // (Ember Three fights on, on his own)
+  }
+  // The tenders are gone: Evensong tells whoever is left to go home, and they do.
+  _turnBack() {
+    if (this.turned) return; this.turned = true;
+    const D = this.deck.pos;
+    for (const h of [...this.hunters.list]) if (h.e.alive) { this.leaving.add(h.e); goHome(h.e, h.e.pos.x - D.x || 1, h.e.pos.z - D.z); }
+    this.hunters.list.length = 0;
+    this.tell.say('e11Home', 7, 5.5, 14);
+  }
+  driven(e) { if (this.leaving.delete(e)) this.spared++; }          // (one of those has got away)
+  kill(e) { this.leaving.delete(e); }
+  owns() { return false; }
+  down() {}
+  // Points of its own on the debrief: [what, how many, points].
+  rows() { return [['Let go home', String(this.spared), this.spared * MERCY]]; }
+  // The places worth pointing at: the tenders, and the Morrow.
+  mark(marks, pool, phase) {
+    let n = 0; const was = marks.length, put = (p, y, name) => { const k = pool[n]; k.x = p.x; k.y = y; k.z = p.z; k.name = name; marks[n++] = k; };
+    if (phase === 0) for (const e of this.tenders) if (e.alive) put(e.pos, 30, 'Tender');
+    put(this.deck.pos, 60, 'Morrow'); marks.length = n;
+    return was !== n;
+  }
+  keep() { return { hits: this.hits, spared: this.spared }; }
+  release() { for (const f of this.wings) f.pilot = null; this.wings.length = 0; this.deck.alive = false; for (const e of this.C.enemies) if (e.prey === this.deck) e.prey = null; }
+}
