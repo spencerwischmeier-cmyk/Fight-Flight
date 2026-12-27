@@ -48,6 +48,8 @@ export const TAIL = [[3.9, 0], [6.7, 2.75], [8.7, 2.75], [8.0, 0]];             
 export const TAIL_ROOT = [1.74, 0.62], TAIL_CANT = 27 * DEG;
 export const WINGTIP = new THREE.Vector3(6.6, -0.1, 3.7);
 export const STAB_PIVOT = new THREE.Vector3(1.95, 0.02, 8.6);
+// (round 23) the tailplanes hang down as the fins lean out: from behind, where he always sees it, an X that no twin-finned aircraft has; level, with these wings, it came near one
+const STAB_DROOP = 20 * DEG;
 
 // ---- where each surface lands in the paint sheet (unchanged, so today's painter still fits)
 export const uvTop = (x, z) => [0.25 + x * (0.5 / 14.4), (z + 10.5) * (0.74 / 21.0)];
@@ -112,7 +114,7 @@ function stabilator(sign, far) {
   const at = taper({ rootLE: [sign * 1.95, 0.02, 6.95], rootTE: [sign * 1.95, 0.02, 10.0], tipLE: [sign * 4.55, 0.02, 9.25], tipTE: [sign * 4.55, 0.02, 10.2], span: 2.6, thick: [0.034, 0.024] });
   const s = flyingSurface({ at: far ? at : stabTip(at), wicks: far ? 0 : 2, spans: far ? [0, 2.6] : [0, 1.1, STAB_CUT, 2.6], normal: [0, 1, 0], K: far ? 2 : 14, rootWall: true, uvUp: (x, y, z) => uvTop(x, z), uvDown: (x, y, z) => uvBottom(x, z) });
   const g = merge(s.fixed);
-  g.translate(-sign * STAB_PIVOT.x, -STAB_PIVOT.y, -STAB_PIVOT.z);
+  g.translate(-sign * STAB_PIVOT.x, -STAB_PIVOT.y, -STAB_PIVOT.z); g.rotateZ(-sign * STAB_DROOP);
   return g;
 }
 
@@ -188,7 +190,7 @@ export function* detailSteps(opts = {}) {
     yield;
     const nz = nozzle({ x: s * ENGINE_X, y: ENGINE_Y, start: 8.2, exit: NOZZLE_EXIT, r0: 0.66, r1: 0.5, pipeEnd: PIPE_END, tail: TAIL_Z, skin: edgeOf(BODY, TAIL_Z, s * ENGINE_X, ENGINE_Y), n: far ? 8 : 24, far });
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
-    hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(1, 0, 0) };
+    hinges['stab' + side] = { origin: new THREE.Vector3(s * STAB_PIVOT.x, STAB_PIVOT.y, STAB_PIVOT.z), axis: new THREE.Vector3(Math.cos(STAB_DROOP), -s * Math.sin(STAB_DROOP), 0) };
   }
   yield;
   const can = canopy({ hood: CAN, bowZ: BOW_Z, bow: 0.036, slant: 0.22, paintFrom: -2.05, paintOut: 0.24, rows: far ? 5 : 20, cols: far ? 5 : 21, uvSkin: uvTop, far });
