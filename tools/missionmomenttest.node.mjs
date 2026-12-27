@@ -59,19 +59,19 @@ if (do_('field')) {
   check('Harrow Watch: a bomber that gets through drops what it came with, and the field burns', !r.won && r.why === 'leak' && blasts >= FIELD.bombs * 2 && lands > blasts * 0.7 && first < 1000 && fires >= 3, JSON.stringify([r.won, r.why, blasts, lands, first, fires])); check('  the field fires back, and it is a help and not a rescue', shot > 10 && felt > 0.05 && felt < 0.6 && said.includes('a2Field'), JSON.stringify([shot, felt]));
 }
 if (do_('thorn')) {
-  for (const [how, x] of [['straight on', 0], ['in a turn', 0.45]]) {
+  for (const [how, x] of [['straight on', 0], ['in a turn', 0.45], ['in a turn to the left', -0.45]]) {
     let least = 1e9, off = 0, came = 0, seen = 0, frames = 0, locked = 0; const r = fly('long-shadows', 5, (run, at, j, inp) => {
       inp.x = x; const e = j.e; if (!e) return; const d = e.pos.distanceTo(flight.pos), s = j.state; if (s === 'come' || s === 'beside') { least = Math.min(least, d); const v = e.pos.clone().sub(flight.pos); if (j.held > 1) { frames++; if (v.dot(flight.forward) > 0) seen++; } if (combat.missiles.some(m => m.alive && m.by === e)) locked++; }
       if (s === 'beside') { came ||= at; if (j.held > 2) off = Math.max(off, d); } if (s === 'took') return false;
     });
     console.log(`     ${how}: beside after ${came.toFixed(1)} s, never nearer than ${least.toFixed(0)} m, at the most ${off.toFixed(0)} m off while he sits there, ahead of the wing ${(seen / frames * 100).toFixed(0)}% of the time`);
     check(`Long Shadows: he comes up beside whoever flies ${how}, and sits there`, came > 4 && came < 22 && least > 24 && off < 110 && seen / frames > 0.9 && !locked, `${came} ${least} ${off} ${seen / frames} ${locked}`);
-    check('  and it is worth something to have let him', row(r, 'Let him come beside')?.[2] === SALUTE.points && said.includes('e7Bow'), JSON.stringify(r.extra));
+    check('  and it is worth something to have let him', row(r, 'Flew beside their leader')?.[2] === SALUTE.points && said.includes('e7Bow'), JSON.stringify(r.extra));
   }
   let rounds = 0; const nose = fly('long-shadows', 5, (run, at, j, inp) => { const e = j.e; if (!e) return; if (j.state === 'come') { const v = e.pos.clone().sub(flight.pos).normalize(); inp.x = Math.max(-1, Math.min(1, v.dot(flight.right) * 6)); inp.y = Math.max(-1, Math.min(1, v.dot(flight.up) * 6)); if (combat.firing) rounds++; } if (j.state === 'took' || j.state === 'shot') return false; });
-  check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Let him come beside'), `${rounds}`);
+  check('  and his gun does not go off by itself at him, nose on him all the way', rounds === 0 && !!row(nose, 'Flew beside their leader'), `${rounds}`);
   let own = null; const s = fly('long-shadows', 6, (run, at, j) => { if (at > 5 && at < 5.02) combat._hitEnemy(j.e, 20); if (j.state === 'shot') { own = !!j.e.k.own; return false; } });
-  check('  shot at, he goes, is their leader again, and there is nothing to be had', !row(s, 'Let him come beside') && said.includes('e7Shot') && own === false, JSON.stringify([s.extra, own]));
+  check('  shot at, he goes, is their leader again, and there is nothing to be had', !row(s, 'Flew beside their leader') && said.includes('e7Shot') && own === false, JSON.stringify([s.extra, own]));
 }
 if (do_('rail')) {
   let top = 0, went = 0, near = 0, spot = null, all = []; const a = fly('cold-morning', 5, (run, at, j) => { if (j.state === 'up') { top = Math.max(top, j.e.fwd.y); spot ??= [...j.spot]; all = game.missions.targets.filter(t => t.alive).map(t => `${t.kind} ${Math.hypot(t.pos.x - j.e.pos.x, t.pos.z - j.e.pos.z).toFixed(0)} m (${Math.round(t.pos.x - j.e.pos.x + j.spot[0])}, ${Math.round(t.pos.z - j.e.pos.z + j.spot[2])})`); near = game.missions.targets.filter(t => t.alive && Math.hypot(t.pos.x - j.e.pos.x, t.pos.z - j.e.pos.z) < RAIL.blast).length; } if (j.state === 'flown') went ||= at; if (j.state === 'gone') return false; }, { limit: 160 });
@@ -92,7 +92,7 @@ if (do_('powder')) {
 }
 if (do_('lamp')) {
   const go = (off, high) => fly('low-tide', 5, (run, at, j, inp) => { if (at > 1 && !run.put) { run.put = true; const g = game.missions.goal; flight.pos.set(g.x + LAMP.x + off, high, g.z + LAMP.z - 2600); combat.player.pos.copy(flight.pos); flight.setAttitude?.(Math.PI, 0, 0); } if (run.put) { const g = game.missions.goal, to = Math.atan2(-(g.x + LAMP.x + off - flight.pos.x), -(g.z + LAMP.z + 4000 - flight.pos.z)), h = Math.atan2(-flight.forward.x, -flight.forward.z), t = Math.atan2(Math.sin(to - h), Math.cos(to - h)); inp.x = Math.max(-1, Math.min(1, -t * 3)); inp.y = Math.max(-1, Math.min(1, (high - flight.pos.y) / 200 - flight.forward.y * 4)); } if (at > 40) return false; }, { from: 0, limit: 45 });
-  const a = go(40, 100), heard = said.includes('d9Lamp') && said.includes('d9Over'), b = go(900, 100), c = go(40, 400); check('Low Tide: right over the lamp, low, is worth something; beside it, or high over it, is not', row(a, 'Over the lamp')?.[2] === LAMP.points && heard && !row(b, 'Over the lamp') && !row(c, 'Over the lamp'), JSON.stringify([a.extra, b.extra, c.extra, heard]));
+  const a = go(40, 100), heard = said.includes('d9Lamp') && said.includes('d9Over'), b = go(900, 100), c = go(40, 400); check('Low Tide: right over the lamp, low, is worth something; beside it, or high over it, is not', row(a, 'Flew over the lamp')?.[2] === LAMP.points && heard && !row(b, 'Over the lamp') && !row(c, 'Over the lamp'), JSON.stringify([a.extra, b.extra, c.extra, heard]));
 }
 if (do_('straggler')) {
   let back = 0, low = 0, prey = 0, up = 0; const r = fly('slow-freight', 5, (run, at, j, inp) => { const D = game.missions.convoy, f = j.f; if (j.load && j.load < 3 && f) { flight.pos.copy(f.pos); flight.pos.y += 300; combat.player.pos.copy(flight.pos); } for (const t of D.ships) if (t?.alive) t.hp = t.maxHp; if (!f) return; const L = D.line, lead = D.ships[0]; back = Math.max(back, (lead.pos.x - f.pos.x) * L.ux + (lead.pos.z - f.pos.z) * L.uz); low = Math.max(low, lead.pos.y - f.pos.y); if (combat.enemies.some(e => e.alive && e.prey === f)) prey++; up = Math.max(up, combat.chutes.up); if (j.state === 'back') return false; }, { limit: 140 });

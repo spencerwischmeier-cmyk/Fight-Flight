@@ -88,7 +88,7 @@ export class Limp {
   has(f) { return !!f && f === this.f; }
   kill() {} driven() {} send() { return 0; } ships() { return 0; }
   owns() { return false; }
-  rows() { const S = this.state; return S === 'down' ? [['Drover One', 'Down, and whole', LIMP.points]] : S === 'lost' ? [['Drover One', 'Shot down', 0]] : []; }
+  rows() { const S = this.state; return S === 'down' ? [['Drover One', 'Down safely', LIMP.points]] : S === 'lost' ? [['Drover One', 'Shot down', 0]] : []; }
   mark(marks, pool) { const was = marks.length, f = this.f; if (this.state === 'in' && f?.alive) { const k = pool[0]; k.x = f.pos.x; k.y = f.pos.y; k.z = f.pos.z; k.name = 'Drover One'; marks[0] = k; marks.length = 1; } else marks.length = 0; return was !== marks.length; }
   keep() { return { t: this.t, state: this.state, s: this.s, hp: this.hp, two: this.sentTwo && !this.hunters.list.length }; }
   release() { const f = this.f; if (f && this._was) { f.pilot = null; f.home = false; f.k = this._was.k; f.name = this._was.name; } this.f = null; this.hunters.list.length = 0; }

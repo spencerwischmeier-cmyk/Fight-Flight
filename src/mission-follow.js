@@ -21,7 +21,7 @@ const DOUBT = 13, HEED = 3.5, UNSEEN = 600;          // seconds into the last le
 
 export const FOLLOWING = {
   id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'front', kind: 'chase', act: 2,
-  blurb: 'A courier is flying into the storm. Follow it, and do not let it know.',
+  blurb: 'A courier is flying into the storm. Follow it to where it lands, unseen.',
   checkpoints: true,
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
   expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',

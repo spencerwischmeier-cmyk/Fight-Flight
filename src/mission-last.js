@@ -12,7 +12,7 @@ export const EVENSONG = {
   blurb: 'Everything the Commodore has left is coming for Harrow before it is light.',
   checkpoints: true,
   brief: ['a25Brief1', 'v25Brief2', 'a25Brief3'],
-  expect: 'Stop the bombers. Then Evensong talks to their pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while.',
+  expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
   lives: 5, leaks: 3, ranks: { S: 14800, A: 12500, B: 9500, easy: { S: 12600, A: 10400, B: 8000 }, hard: { S: 20000, A: 15000, B: 11000 } },
   goal: { island: 'Harrow', reach: 2600 },

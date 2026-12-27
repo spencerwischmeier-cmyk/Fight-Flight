@@ -129,7 +129,7 @@ export class Thorn extends Moment {
     if (this.state === 'come' || this.state === 'beside') { if (!e.alive) { this.state = 'shot'; e.truce = false; } else if (e.hp < this.hp - 0.5) this._off(true); else if (this.C.player.dead || (this.state === 'come' && this.t > SALUTE.wait) || this.t > SALUTE.wait + 14) this._off(false); }
     else if (this.state === 'away' && !e.alive) this.state = this.took ? 'took' : 'shot';
   }
-  rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Let him come beside', 'Yes', SALUTE.points]] : []; }
+  rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Flew beside their leader', 'Yes', SALUTE.points]] : []; }
   release() { if (this.e) this.e.truce = false; if (this.e?.alive && this.k && this.e.k?.own === this.fly) this.e.k = this.k; this.e = null; }
 }
 
@@ -227,7 +227,7 @@ export class Powder extends Moment {
     const d = P.pos.distanceTo(p); if (d < POWDER.far) { const D = 100 - P.damage; C._hurt?.(Math.min(D - 1, POWDER.him * (1.15 - d / POWDER.far) * (C.level?.hit ?? 1)), 'flak'); }          // (never the whole of him)
     if (d > POWDER.far) this.tell.say('a4Boom', 6, 1.6, 8);
   }
-  rows() { return this.n ? [['Went up with the ammunition', String(this.n), this.n * POWDER.points]] : []; }
+  rows() { return this.n ? [['Sunk by the ammunition ship', String(this.n), this.n * POWDER.points]] : []; }
   release() { this.e = null; }
 }
 
@@ -250,7 +250,7 @@ export class Lamp extends Moment {
       for (let i = 0; i < 9; i++) { const a = i * 0.7; _b.set(p.x + Math.cos(a) * 7, 0.8, p.z + Math.sin(a) * 7); C._spawn?.('foam', _b, P.vel.x * 0.06 + Math.cos(a) * 9, 4, P.vel.z * 0.06 + Math.sin(a) * 9, 1.6, 2, 9); }          // (and he is wet)
     }
   }
-  rows() { return this.state === 'over' ? [['Over the lamp', 'Yes', LAMP.points]] : []; }
+  rows() { return this.state === 'over' ? [['Flew over the lamp', 'Yes', LAMP.points]] : []; }
   release() { this.boat?.remove?.(); this.boat = null; }
 }
 
