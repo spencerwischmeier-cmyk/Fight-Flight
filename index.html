@@ -2052,6 +2052,9 @@ body.holo #br-plan{margin:0;padding:0;list-style:none;counter-reset:n;display:gr
 body.holo #br-plan li{counter-increment:n;display:grid;grid-template-columns:22px 1fr;font-size:13px;line-height:1.3;transition:opacity .5s,transform .5s}
 body.holo #br-plan li::before{content:counter(n);font-family:var(--display);font-size:20px;line-height:17px;color:var(--amber)}
 body.holo #br-plan li.wait{opacity:0;transform:translateX(-12px)}
+/* (an objective is looked at on the table by a tap: the list is close set, so what takes the finger is wider than the words) */
+body.holo #br-plan li{position:relative;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}body.holo #br-plan li::after{content:"";position:absolute;inset:-4px -14px -4px -16px;border-left:2px solid transparent;border-radius:2px;transition:background .25s,border-color .25s}
+body.holo #br-plan li.on::after{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,180,94,.20),rgba(255,180,94,0) 88%)}body.holo #br-plan:has(li.on) li:not(.on){opacity:.55}body.holo #br-plan li.navfocus{outline:none!important;box-shadow:none}body.holo #br-plan li:focus{outline:none}
 body.holo #mission-brief:not([data-tab="intel"]) #br-facts .dim,body.holo #mission-brief[data-tab="intel"] #br-plan{display:none}
 body.holo #br-facts .dim{margin-bottom:6px;font-size:12px;line-height:1.36;color:rgba(246,236,218,.88)}
 body.holo #br-cap{grid-area:cap;display:block;box-sizing:border-box;min-height:46px;margin:0 0 9px;padding-right:96px;align-self:end;max-width:86ch;font-size:14px;line-height:1.4;color:var(--ink);text-wrap:pretty}
@@ -2151,9 +2154,11 @@ body:not(.wayin){--go:0px}
 @media (orientation:portrait){:is(#mission-debrief,#mission-end,#mission-prove) h2{font-size:9.6vw!important}#mission-debrief.sheet{grid-template:"head" auto "col" auto "table" minmax(0,1fr) "btns" auto / minmax(0,1fr);gap:12px}#mission-debrief .right{justify-content:flex-start}#db-pic{bottom:auto;height:46vh}#db-pic::after{background:linear-gradient(rgba(7,10,16,.56),rgba(7,10,16,.4) 40%,#0a0f16)}
   #mission:has(#mission-debrief:not([hidden])){background:#0a0f16}#mission-debrief #db-table{align-content:start;overflow-y:auto;scrollbar-width:none}#mission-debrief .btns{flex-wrap:wrap}#mission-debrief .btns .wide{flex:1 1 40%;padding:0 8px}#mission-debrief .btns #db-menu{margin:0}#mission-debrief .btns .main{order:-1;flex-basis:100%}}
 
-/* (told again over the hologram table, src/briefing-review.js, when that is switched on: the page is clear where the table stands, and the flat chart steps aside) */
+/* (told again over the hologram table, src/briefing-review.js: the page is clear where the table stands, the mission's picture goes out over it and the flat chart steps aside; with the score's side up the table is dim behind the rows) */
 body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.66) 34%,rgba(5,8,12,0) 52%),linear-gradient(rgba(5,8,12,0) 70%,rgba(5,8,12,.8))}
-body.holo #db-pic{display:none}
+@media (orientation:portrait){body.holo #mission:has(#mission-debrief:not([hidden])){background:linear-gradient(rgba(5,8,12,.9),rgba(5,8,12,.6) 42%,rgba(5,8,12,0) 56%,rgba(5,8,12,0) 78%,rgba(5,8,12,.86))}}
+body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])){background:linear-gradient(90deg,rgba(5,8,12,.9),rgba(5,8,12,.74))}body.holo #mission:has(#mission-debrief:not([hidden]) #db-table:not([hidden])) #holo-tags{opacity:0}#holo-tags{transition:opacity .3s}
+#db-pic{transition:opacity .9s}body.holo #db-pic{opacity:0}body.holo #mission-debrief{touch-action:none}body.holo #mission-debrief #db-table{touch-action:pan-y}
 body.holo #db-chart{visibility:hidden}
 
 /* the older sheets, cut the same way: square slabs, thin capitals, the amber edge on what is chosen and on the way on */

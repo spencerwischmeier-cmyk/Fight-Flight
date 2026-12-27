@@ -2,7 +2,7 @@
 // (tools/glrecord.mjs), graded as the game grades it (tools/gradelab.py), with the page's words painted over it where the page has them (Inter for the game's own letters).
 // usage: node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"harrow-watch","end":1}]' [w] [h] [cols]
 //   SCALE=2 before it: as sharp as a phone's screen (the words are left out then)
-//   review: 1 a flight made up, told again (src/briefing-review.js); t: seconds after it opens; end: 1 all of it up at once, then `t` more; yaw, pitch, zoom: the hand; bare: 1 without the page's words; jet: his aircraft
+//   pick: an objective chosen then, and `after` seconds more; review: 1 a flight made up, told again (src/briefing-review.js); t: seconds after it opens; end: 1 all of it up at once, then `t` more; yaw, pitch, zoom: the hand; bare: 1 without the page's words; jet: his aircraft
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { record, drawnCanvas } from './glrecord.mjs'; import { standScenery, standPage, page, missions, wordsOf, stepsOf } from './tableworld.mjs';
 const [, , outFile, text = '[{}]', W = '844', H = '390', COLS = '2'] = process.argv, views = JSON.parse(text), S = +(process.env.SCALE ?? 1), w = +W * S, h = +H * S, dir = path.resolve('shots/tablelab'); fs.mkdirSync(dir, { recursive: true });
@@ -22,7 +22,7 @@ for (const [i, v] of views.entries()) {
     table.review(L, { x: g.x, z: g.z });
   } else if (!table.ready()) { console.log(v.id, 'would not open'); continue; }
   let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.measure(); table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
-  if (v.end) { go(1); table.finish(); } go(t); Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
+  if (v.end) { go(1); table.finish(); } go(t); if (v.pick != null) { table.choose(v.pick); go(v.after ?? 3); } Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
   renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
   if (v.debug) console.log(m.id, t, JSON.stringify(table.names.map(n => [n.el.textContent, +n.k.toFixed(2), n.ok, n.gone, n.m.k, n.on.map(p => p.map(Math.round)), n.least])), JSON.stringify(table.free), 'eye', JSON.stringify(table.eye), 'want', JSON.stringify(table.want));
   const tags = page.els.get('holo-tags').children.filter(e => +e.style.opacity > 0.02).map(e => { const p = /translate\(([-\d.]+)px, ?([-\d.]+)px\)/.exec(e.style.transform) ?? [0, 0, 0]; return { t: e.textContent, x: +p[1], y: +p[2], w: e.offsetWidth, o: +e.style.opacity, c: e.className }; });

@@ -103,7 +103,7 @@ export function installTable({ renderer, world, post }) {
   function chime(n, gain = 1) { if (SFX[n]) game.sound?.ui?.(n, gain); else if (/^mark/.test(n)) game.sound?.ui?.('ui-move'); }
   const births = new Map(), flights = new Map();      // (flights that come together keep one clock: `wave`; the first of them)
   function bring(c, still, all) {
-    const m = { c, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
+    const m = { c, dim: 1, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still);
     if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: c.flown ? 0 : 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.flown ? clamp(age / c.flown, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
@@ -160,7 +160,7 @@ export function installTable({ renderer, world, post }) {
       let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
+  function clear() { if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
@@ -190,7 +190,7 @@ export function installTable({ renderer, world, post }) {
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
+    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
@@ -200,19 +200,42 @@ export function installTable({ renderer, world, post }) {
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
+    if (pick) return;      // (he is looking at an objective: the eye goes on with the words when he lets it go)
     if (!c.look) { seg ??= { near: 2.6, pts: [], age: 0 }; seg.pts.push(...points([c])); return; }
     const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = l.pitch ?? 31; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
     seg = { near: l.d, pts: P, age: 0 }; for (let i = 0; i < 6; i++) fit(want, P, free, seg.near);
   }
   function next(i) { tour = null; line = i; at = 0; cues = [...(plan.lines[i] ?? [])]; dur = lens[i] ?? 3; }
-  const take = (still, all = still) => { const c = cues.shift(); glance(c, cues); bring(c, still, all); };      // (still: without a sound; all: everything there at once)
+  const take = (still, all = still) => { const c = cues.shift(); glance(c, cues); if (!marks.some(m => m.c === c)) bring(c, still, all); };      // (still: without a sound; all: everything there at once)
+  // One of the objectives in the list, looked at: what it is about comes up if it has not yet, the eye goes there, a ring closes on it and the rest stands back. Again, or left alone, and the eye goes on as before.
+  let pick = null; const lists = () => [...(steps?.children ?? [])], aimRing = ringOf(1, COLOUR.goal, u, -1, 0.02); aimRing.visible = false; aimRing.renderOrder = 13; root.add(aimRing);
+  function choose(i, from = 'tap') {
+    if (!plan || telling || !on_ || shut || !lists()[i]) return; if (pick?.i === i) return; const L = plan.aims?.[i] ?? [], was = line; pick = null;
+    for (const c of L) if (!marks.some(m => m.c === c)) { line = Math.max(0, plan.lines.findIndex(l => l.includes(c))); bring(c, true, true); } line = was;
+    pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists().forEach((e, k) => { e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
+    const P = points(L); if (!P.length) { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; return; }
+    let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const l = plan.lines.find(l => l.includes(L[0])), k = l.indexOf(L[0]), look = [...l.slice(0, k + 1)].reverse().find(c => c.look)?.look, r = Math.hypot(x1 - x0, z1 - z0) / 2;
+    want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 32, 28, 40);
+    seg = { near: clamp(r * 2.6, 0.72, 1.5), pts: P, age: 0 }; for (let n = 0; n < 6; n++) fit(want, P, free, seg.near); aimRing.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2); pick.r = Math.max(r + 0.05, 0.09); const c = COLOUR[L[0].side] ?? COLOUR.goal; aimRing.material.uniforms.uCol.value.set(...c); u.uCall.value.set(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 1);
+  }
+  function release() {
+    if (!pick) return; pick = null; lists().forEach(e => { e.classList.remove('on'); e.setAttribute('aria-pressed', 'false'); }); if (!plan) return; if (tour) { tour.i = -1; tour.t = 0; tour.again = true; }
+    if (over || line < 0) { whole(); return; } const l = plan.lines[line]; let k = l.length - cues.length - 1; while (k > 0 && !l[k].look) k--; if (l[k]?.look) glance(l[k], l.slice(k + 1)); else whole();
+  }
+  // (a finger on it, and again to let it go; with a controller or the keys the eye follows the ring: along the list left and right go to the next, as up and down do)
+  steps?.addEventListener('focusin', e => { const i = lists().indexOf(e.target.closest?.('li')); if (i >= 0 && (e.target.classList.contains('navfocus') || e.target.matches?.(':focus-visible'))) choose(i, 'ring'); });
+  steps?.addEventListener('focusout', () => { if (pick?.from === 'ring') setTimeout(() => { if (pick?.from === 'ring' && !steps.contains(D.activeElement)) release(); }, 60); });
+  steps?.addEventListener('click', e => { const i = lists().indexOf(e.target.closest?.('li')); if (i < 0) return; game.sound?.click?.(); if (pick?.i === i && pick.age > 0.5) release(); else choose(i); });
+  steps?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const i = lists().indexOf(e.target); if (i >= 0) { e.preventDefault(); if (pick?.i === i && pick.age > 0.5) release(); else choose(i); } } });
+  function dressSteps() { if (!steps?.dataset) return; steps.dataset.strip = ''; for (const e of lists()) { e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-pressed', 'false'); } }
+
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; whole(); }
+  function rest() { over = true; dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; whole(); }
   function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
   function wander(dt) {
-    if (!tour || tour.stops.length < 2 || hand.still < 7 || pts.size) return; if ((tour.t += dt) < (tour.i < 0 ? 11 : 8)) return; tour.t = 0;
+    if (!tour || tour.stops.length < 2 || hand.still < 7 || pts.size || pick) return; if ((tour.t += dt) < (tour.i < 0 ? 11 : 8)) return; tour.t = 0;
     if (++tour.i >= tour.stops.length) { tour.i = -1; tour.again = true; whole(); return; } const [c, l] = tour.stops[tour.i], yaw = want.yaw; glance(c, l.slice(1)); if (Math.abs(want.yaw - yaw) > 70) want.yaw = yaw + Math.sign(want.yaw - yaw) * 70;
   }
   function end() { while (line < plan.lines.length) { while (cues.length) take(true); if (line >= plan.lines.length - 1) break; next(line + 1); } said(words[words.length - 1]?.[1] ?? ''); rest(); }
@@ -294,7 +317,8 @@ export function installTable({ renderer, world, post }) {
     for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
       eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
     u.uRed.value *= Math.exp(-dt * 3); u.uCall.value.w *= Math.exp(-dt * 1.5); const out = shut ? shut / SHUTS : 1;
-    for (const m of marks) { m.age += dt; const k = ease(m.age * 1.7) * out; for (const p of m.parts) p.set(k, m.age); }
+    for (const m of marks) { m.age += dt; const k = ease(m.age * 1.7) * out; for (const p of m.parts) p.set(k, m.age); m.dim += ((pick && pick.set.size && !pick.set.has(m.c) ? 0.26 : 1) - m.dim) * Math.min(1, dt * 5); if (m.dim < 0.985) for (const p of m.parts) p.g.traverse(o => { const U = o.material?.uniforms; if (U?.uOn) (U.uDim ?? U.uOn).value = U.uDim ? m.dim : U.uOn.value * m.dim; }); }
+    if (pick) { pick.age += dt; const k = ease(pick.age * 1.5); aimRing.visible = pick.r > 0; aimRing.scale.setScalar(pick.r * (1.5 - 0.5 * k) || 1); aimRing.material.uniforms.uOn.value = k * 0.55 * out; if (pick.from === 'tap' && pick.age > (over ? 14 : 8) && hand.still > 5) release(); } else if (aimRing.visible && (aimRing.material.uniforms.uOn.value -= dt * 1.6) < 0.02) aimRing.visible = false;
   }
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
   let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')];      // (the debrief's own: the side its flat chart stands on)
@@ -322,12 +346,12 @@ export function installTable({ renderer, world, post }) {
   let names = [], due = 0, used = 0; const dots = [], spare = [], tmp3 = new V(), onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
   function label(dt = 0.016) {
     root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0, under = innerWidth > innerHeight && page?.dataset?.tab === 'intel' ? 0.25 : 1;      // (under the Intel page they step back, as the names do)
-    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = !all && m.line !== line; names.push(t); }
+    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = pick ? !pick.set.has(m.c) : !all && m.line !== line; names.push(t); }
     if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = names.filter(t => t.gone && t.m.k !== 0); lay([...now, ...old], dots, free); now.push(...old); for (const t of names) if (!now.includes(t)) t.ok = false; }
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)
       if (t.ok && t.k >= 0.05 && Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy) > 40) t.hop = true;
-      const k = t.ok && !shut && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (t.gone ? 0.62 : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
+      const k = t.ok && !shut && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (t.gone ? (pick ? 0 : 0.62) : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
       if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = t.hop ? 0 : 1 - Math.exp(-dt * 4); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
       const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
       const x = clamp(h[0] + t.sx, 5, innerWidth - t.w - 5), y = Math.max(3, h[1] + t.sy), s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
@@ -337,5 +361,5 @@ export function installTable({ renderer, world, post }) {
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  return { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
+  return { ready, draw, step, measure, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
 }

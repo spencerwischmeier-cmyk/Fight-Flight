@@ -125,19 +125,33 @@ export const PLANS = {
   ] }),
 };
 
+// What each objective in the list is about, in its order: the names of the cues above, several with a bar between them (line.cue by number for one that has no name). The eye goes there when the objective is
+// chosen (src/briefing-table.js). A cue may say it itself instead: `o`, the number of its objective, or several.
+const AIMS = {
+  'last-light': ['Scout drones', 'First pair|Second pair', 'Their leader'], 'harrow-watch': ['First wave|Escorts', 'Second wave', 'Last wave|An ace'], 'wasp-season': ['The swarm', 'The swarm', 'Their ace'], 'salt-road': ['First convoy|Flak and missiles', 'Second convoy'], 'midnight-hold': ['Harrow base|From every side'],
+  'cold-morning': ['Radar: first', 'Guns|Missile sites|Fuel dump'], 'long-shadows': ['First ace|Second|Third', 'Their leader'], 'slow-freight': ['1.0|1.1|1.3', 'Gunship, low', 'Transports'], 'low-tide': ['Ember One|Radars', 'Fuel in the cove', 'Way out'],
+  nightwharf: ['The storm|The Nightwharf', 'Guns, then engines', 'Guns, then engines', 'The storm', 'The Nightwharf', 'Home'], 'needles-eye': ['Ember One', 'Behind the falls', 'Way out'], 'long-arms': ['Winged missiles|Harrow Quay', 'The Hollowtide', 'Harrow Quay'],
+  ironwake: ['The storm|The Ironwake', 'Her radar', 'The Ironwake', 'Harrow'], 'hard-frost': ['Ember One', 'Farwatch', 'Hoarfell', 'The Morrow'],
+};
+export const shownOf = m => m.phases.filter(p => p.plan !== false);      // (the objectives the page lists: missions.js)
+function aimsOf(m, lines) {
+  const names = AIMS[m.id] ?? [], every = lines.flat(), called = c => [c.units?.name, c.ring?.name, c.dome?.name, c.sites && c.name, c.note];
+  return shownOf(m).map((_, i) => { const W = (names[i] ?? '').split('|').filter(Boolean); return every.filter(c => [c.o].flat().includes(i) || W.some(w => (/^\d+\.\d+$/.test(w) ? lines[+w.split('.')[0]]?.[+w.split('.')[1]] === c : called(c).includes(w)))); });
+}
+
 // ---- a mission with no page of its own above: the daily sortie and the rivals. Its plan is drawn up from its own data.
 const KIND = { fighter: ['fighter', 'Fighters'], ace: ['ace', 'An ace'], drone: ['drone', 'Drones'], heavy: ['bomber', 'Bombers'], gunship: ['gunship', 'Gunship'], jammer: ['transport', 'Jammer'], heli: ['heli', 'Helicopters'], transport: ['transport', 'Transports'] };
 const SITE = { radar: 'Radar', gun: 'Guns', missile: 'Missile sites', fuel: 'Fuel' };
 // where they come from: at so far from the goal (`run`), or by so many degrees from the way he is flying himself
 function comes(m, g) { const from = m.start?.out ?? 12000; if (g.run) return placed(g.run, g.side ?? 0); const a = (g.bearing ?? 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), d = g.distance ?? 7000, x = -U[0], z = -U[1], o = out(from); return [o[0] + (x * c - z * s) * d, o[1] + (x * s + z * c) * d]; }
 function day(m) {
-  const groups = m.phases.flatMap(p => p.groups ?? []), start = m.start?.out ?? 12000, first = [], told = new Set(), pts = [O, out(start)]; let i = 0;
+  const shown = shownOf(m), groups = m.phases.flatMap(p => (p.groups ?? []).map(g => ({ ...g, o: Math.max(0, shown.indexOf(p)) }))), start = m.start?.out ?? 12000, first = [], told = new Set(), pts = [O, out(start)]; let i = 0;
   const say = w => { if (told.has(w)) return ''; told.add(w); return w; }, put = (c, ...p) => { first.push({ t: Math.min(0.9, 0.28 + 0.62 * i++ / Math.max(3, groups.length + 1)), ...c }); pts.push(...p); };
   for (const g of groups) {
-    if (g.sites) { for (const k of Object.keys(SITE)) { const l = g.sites.filter(s => s.kind === k); if (l.length) put({ side: k === 'radar' ? 'goal' : 'foe', sites: l.map(s => [k, s.x, s.z]), name: say(SITE[k]) }); } continue; }
+    if (g.sites) { for (const k of Object.keys(SITE)) { const l = g.sites.filter(s => s.kind === k); if (l.length) put({ o: g.o, side: k === 'radar' ? 'goal' : 'foe', sites: l.map(s => [k, s.x, s.z]), name: say(SITE[k]) }); } continue; }
     const ships = Array.isArray(g.ships) ? g.ships.length : g.ships, n = Math.min(6, g.n ?? 1);
-    if (ships) { const a = placed(g.run ?? 9000, g.side ?? 0), b = placed(3000, g.side ?? 0); put(foe('cargo', Math.max(1, Math.min(4, ships - 1)), say('Convoy'), a, b, 0, { lead: 'warship' }), a, b); continue; }
-    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'ace' ? 3400 : 2700), a, to);
+    if (ships) { const a = placed(g.run ?? 9000, g.side ?? 0), b = placed(3000, g.side ?? 0); put(foe('cargo', Math.max(1, Math.min(4, ships - 1)), say('Convoy'), a, b, 0, { lead: 'warship', o: g.o }), a, b); continue; }
+    const [shape, name] = KIND[g.kind ?? 'fighter'] ?? KIND.fighter, a = comes(m, g), to = g.run ? placed(3000, g.side ?? 0) : toward(a, toward(out(start), O, 0.45), 0.7); put(foe(shape, n, say(name), a, to, shape === 'heli' ? 300 : shape === 'ace' ? 3400 : 2700, { o: g.o }), a, to);
   }
   const x = pts.map(p => p[0]), z = pts.map(p => p[1]), mid = [(Math.min(...x) + Math.max(...x)) / 2, (Math.min(...z) + Math.max(...z)) / 2], span = Math.max(15000, 2.3 * Math.max(...pts.map(p => Math.hypot(p[0] - mid[0], p[1] - mid[1]))));
   first.unshift({ t: 0, side: 'goal', ring: { at: O, r: Math.min(2600, m.goal?.reach ?? 2600), name: m.place }, look: { at: O, d: 1.4, yaw: -20 } }); if (first[1]) first[1].look = { at: mid, d: 1.8, yaw: -58 };
@@ -146,7 +160,7 @@ function day(m) {
 function duel(m) {      // two of them, round one another over the place
   const R = 2500, C = [-300, 900], round = (k, r) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24 + k) * Math.PI * 2; return [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r]; }), his = round(0, R), own = round(0.5, R * 0.86);
   return { centre: O, span: 14000, lines: [
-    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
+    [{ t: 0, note: m.place, at: [0, -400], look: { at: O, d: 1.5, yaw: -30, pitch: 28 } }, { t: 0.4, o: 0, side: 'foe', units: { shape: 'jet', jet: m.rival.aircraft, n: 1, name: m.name, at: his[0], to: his[6], h: 2500, round: 1 }, path: his, h: 2500, look: { at: C, d: 1.2, yaw: 30, pitch: 24 } }],
     [{ t: 0.1, side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: own[0], to: own[6], h: 2100, round: 1 }, path: own, h: 2100, look: { at: C, d: 1.45, yaw: 60, pitch: 32 } }],
   ] };
 }
@@ -159,6 +173,6 @@ export function planOf(mission, goal = null) {
   const p = make(mission), at = p.world ?? (goal ? [goal.x, goal.z] : null); if (!at) return null;
   const w = q => [at[0] + q[0], at[1] + q[1]], moved = c => ({ ...c, ...(c.at && { at: w(c.at) }), ...(c.path && { path: c.path.map(w) }), ...(c.units && { units: { ...c.units, at: w(c.units.at), to: w(c.units.to) } }),
     ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.storm && { storm: { ...c.storm, at: w(c.storm.at) } }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
-  return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines: p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)) };
+  const lines = p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)); return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines, aims: aimsOf(mission, lines) };
 }
 export const linesOf = m => (m.daily ? [...m.brief, m.expect].filter(Boolean) : m.brief);

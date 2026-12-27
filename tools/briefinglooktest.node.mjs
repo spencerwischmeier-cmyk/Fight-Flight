@@ -31,14 +31,14 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
     check(`${m.id} ${W}x${H}`, !lines.length && table.over, lines.slice(0, 5).join('; ') || 'it never came to its end');
   }
 }
-{ // ---- the flight just flown, told again (switched off in the game until the debrief makes room for it)
+{ // ---- the flight just flown, told again behind the debrief
   globalThis.innerWidth = world.width = 844; globalThis.innerHeight = world.height = 390; briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05);
   const L = table.log, sheet = page.els.get('mission-debrief'); L.clear('cold-morning'); let x = 65000, z = 300; for (let k = 0; k < 3000; k++) { x = (x + 90 * Math.cos(k * 0.01) + 65536) % 65536; z = (z + 90 * Math.sin(k * 0.013) + 65536) % 65536; L.look(0.5, { x, y: 1500 + 900 * Math.sin(k * 0.1), z }); if (k % 400 === 9) L.fell({ x, y: 900, z }, 'fighter'); }
   check('a flight is written down in no more than its room, over the world\'s seam too', L.n <= 1200 && L.n > 500 && L.falls.length === 8);
-  sheet.hidden = false; sheet.offsetParent = sheet; check('the debrief alone does not bring up the table', !table.ready()); table.reviews = true; check('let, it does', table.ready());
-  let out = 0, seen = 0; for (let t = 0; t < 22; t += dt) { table.draw(dt); const F = table.free, S = table.seg; if (S && S.age > 4) for (const p of S.pts) { const q = project(table.eye, p, F); seen++; if (Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b) > 6) out++; } }
+  sheet.hidden = false; sheet.offsetParent = sheet; table.reviews = false; check('told not to, the debrief does not bring up the table', !table.ready()); table.reviews = true; const who = L.id; L.id = 'rival-wren'; check('nor after a flight that is not the campaign\'s', !table.ready()); L.id = who; check('let, it does', table.ready() && table.telling);
+  let out = 0, seen = 0; for (let t = 0; t < 32; t += dt) { table.draw(dt); const F = table.free, S = table.seg; if (table.over && S && S.age > 5) for (const p of S.pts) { const q = project(table.eye, p, F); seen++; if (Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b) > 6) out++; } }
   check('all of the flight is seen, and all that fell', table.over && seen > 0 && out < seen * 0.02 && table.marks === 9, `${out}/${seen} ${table.marks}`);
-  sheet.hidden = true; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05); check('and it goes with the debrief', !table.on && table.marks === 0); table.reviews = false;
+  sheet.hidden = true; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05); check('and it goes with the debrief', !table.on && table.marks === 0 && !table.telling);
 }
 check(`it opens at once (${slow.toFixed(0)} ms), and no frame of it is long (${longest.toFixed(0)} ms at most, ${(spent / all).toFixed(2)} as a rule)`, slow < 60 && longest < 60 && spent / all < 1.2);
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
