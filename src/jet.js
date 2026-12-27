@@ -67,12 +67,14 @@ const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; re
 // Light from below: sunlit land or a cloud deck under the jet lights its belly (the sea's own faint light is in the
 // surroundings already). Land: `uGround`, from what the scenery says is under it; cloud: `uDeck`, as much of it as the
 // probe finds under the jet. And from above, `uAloft`: the northern lights (aurora.js), 0 at any other time. Only on the paint that takes the sun by `uDay` (see withVeil).
+// (`viaJ`: the way the eye's line goes on after the skin; `viewMatrix[1].xyz` is straight up as the camera sees it. Worked out once here for BELOW_LIGHT, FILM and NOOK, round 26: it was three times, and paid for the film)
 const BELOW_LIGHT = /* glsl */`
-{ float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
+vec3 viaJ = reflect(-geometryViewDir, normal); float viaUp = dot(viaJ, viewMatrix[1].xyz);
+{ float down = 0.5 - 0.5 * dot(normal, viewMatrix[1].xyz);
   vec3 floorE = mix(uGround, uDeck, jetProbe.b * uVeilOn) * uDay.x;
   reflectedLight.indirectDiffuse += (floorE * (down * mix(1.0, down, uVeilOn)) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
   // (in the hall a flank sees as much lit floor and wall as it sees of anything: uVeilOn is 0 there. And in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
-  float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
+  float seen = smoothstep(0.05, -0.6, viaUp);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
 // Inside a cloud there is no sky, no sea and no below: the same white light comes from every side, and nothing has a shadow. The surroundings a paint is lit by know
 // nothing of that (they are the open sky's), so an aircraft in a cloud was a dark cut-out before white. Here they give way, by as much as the cloud hides of them, to the
@@ -104,7 +106,7 @@ const SUN_SHINE = /* glsl */`{ float bareK = smoothstep(0.58, 0.85, metalnessFac
 // round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
 // (One share in eight comes back: a corner is lit by its own two walls.)
 const NOOK = /* glsl */`
-{ vec3 nJ = uNookTurn * (vec4(normal, 0.0) * viewMatrix).xyz, rJ = uNookTurn * (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).xyz;
+{ mat3 toWorld = mat3(viewMatrix); vec3 nJ = uNookTurn * (normal * toWorld), rJ = uNookTurn * (viaJ * toWorld);
   vec4 nk = texture(uNook, vNook + nJ * uNookStep); vec3 way = nk.rgb - 0.502;
   reflectedLight.indirectDiffuse *= 1.0 - 0.88 * uNookK * (1.0 - clamp(nk.a + dot(way, nJ), 0.0, 1.0));
   reflectedLight.indirectSpecular *= 1.0 - 0.94 * uNookK * (1.0 - clamp((nk.a + 1.5 * dot(way, rJ)) / (0.5 + 0.75 * max(dot(nJ, rJ), 0.0)), 0.0, 1.0)); }`;
@@ -752,7 +754,7 @@ const PAINT_SKY = 'reflectedLight.indirectDiffuse *= max(uShine, 1.0) * mix(uDay
 // (`tone`), so both lines break at the joints. Little on a matt coat, all of it on wax.
 const FILM = /* glsl */`
 { float mattK = smoothstep(0.42, 0.78, roughnessFactor), paintK = 1.0 - smoothstep(0.5, 0.8, metalnessFactor), slantK = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), s4 = slantK * slantK; s4 *= s4;
-  float lineK = mix(1.0, 0.3 + 1.5 * smoothstep(-0.09, 0.05, dot(reflect(-geometryViewDir, normal), viewMatrix[1].xyz)), uVeilOn);
+  float lineK = mix(1.0, 0.3 + 1.5 * smoothstep(-0.09, 0.05, viaUp), uVeilOn);
   reflectedLight.indirectSpecular += radiance * (paintK * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.025 + 0.40 * s4 * slantK) * lineK, 0.065 * max(0.25, 1.0 - 3.2 * diffuseColor.g) + 0.22 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.12 + 0.75 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));

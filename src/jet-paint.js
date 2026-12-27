@@ -476,8 +476,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     const side = isTop ? 0 : 500;
     const cuts = (isTop ? [-8.45, -6.95, -2.25, -0.55, 1.45, 3.3, 5.1, 6.7, 7.85] : [-8.45, -6.2, -3.9, -1.4, 3.9, 5.6, 7.85]).map(zf);
     if (Number.isFinite(P.radome)) { cuts[0] = P.radome; for (let i = 1; i < cuts.length; i++) cuts[i] = Math.max(cuts[i], cuts[0] + 0.5 * i); }
-    // (saw-toothed on a skin that hides; a plain ring on honest sheet metal)
-    const cutLine = z => (saw ? zig(z, halfAt(z) * 1.02, z < zf(-8) ? 0.14 : 0.16, z < zf(-8) ? 0.3 : 0.46) : [-1, -0.5, 0, 0.5, 1].map(t => [t * halfAt(z) * 1.02, z]));
+    // (saw-toothed on a skin that hides; a plain ring on honest sheet metal. And the nose cone ends in a ring on every painted aircraft, round 26: only the tiled ones keep teeth there. Grey cone against sand, it was a row of shark's teeth)
+    const cutLine = z => (saw && (tiled || z !== cuts[0]) ? zig(z, halfAt(z) * 1.02, z < zf(-8) ? 0.14 : 0.16, z < zf(-8) ? 0.3 : 0.46) : [-1, -0.5, 0, 0.5, 1].map(t => [t * halfAt(z) * 1.02, z]));
     const wings = [1, -1].map(s => ({ s, W: s > 0 ? P.WING : mirror(P.WING), full: s > 0 ? wingFull : mirror(wingFull), ST: P.STAB ? (s > 0 ? P.STAB : mirror(P.STAB)) : null, ribs, main: true }));
     // (further wings, `paint.wings`: a box wing's rear pair, foreplanes: the same seams, tones and wear)
     for (const m of P.wings) if (m.on === undefined || m.on === 'both' || m.on === (isTop ? 'top' : 'bottom')) {
