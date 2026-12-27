@@ -3,7 +3,7 @@
 import { wrap } from './briefing-ground.js';
 const MOST = 1200, EVERY = 0.5, WIDE = 0.94;
 // one of them, and several
-const NAME = { fighter: ['Fighter', 'fighters'], ace: ['Ace', 'aces'], heavy: ['Bomber', 'bombers'], drone: ['Drone', 'drones'], gunship: ['Gunship', 'gunships'], jammer: ['Jammer', 'jammers'], heli: ['Helicopter', 'helicopters'], transport: ['Transport', 'transports'], cargo: ['Cargo ship', 'cargo ships'], escort: ['Warship', 'warships'], radar: ['Radar', 'radars'], gun: ['Gun', 'guns'], missile: ['Missile site', 'missile sites'], fuel: ['Fuel', 'fuel tanks'], hit: ['You were hit', 'hits taken'], me: ['You were shot down', 'times shot down'] };
+const NAME = { fighter: ['Fighter', 'fighters'], ace: ['Ace', 'aces'], heavy: ['Bomber', 'bombers'], drone: ['Drone', 'drones'], gunship: ['Gunship', 'gunships'], skimmer: ['Skimmer', 'skimmers'], jammer: ['Jammer', 'jammers'], heli: ['Helicopter', 'helicopters'], transport: ['Transport', 'transports'], cargo: ['Cargo ship', 'cargo ships'], escort: ['Warship', 'warships'], radar: ['Radar', 'radars'], gun: ['Gun', 'guns'], missile: ['Missile site', 'missile sites'], fuel: ['Fuel', 'fuel tanks'], hit: ['You were hit', 'hits taken'], me: ['You were shot down', 'times shot down'] };
 export const wordFor = (kind, n) => { const w = NAME[kind]; return !w ? '' : n < 2 ? w[0] : `${n} ${w[1]}`; };
 
 export class FlightLog {
