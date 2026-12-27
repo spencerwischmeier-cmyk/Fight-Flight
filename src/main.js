@@ -293,7 +293,7 @@ function preparing() {                        // the shaders first, then the pic
 // Whoever presses Fly while the shaders are still being built (the first seconds after the title) used to stand before one frozen frame, seconds long, with all that was missing in it. Now the title's last picture
 // stays, a line says so with a bar that moves, the browser goes on building them beside the game, and the flight begins from its first moment when they are there: six seconds at the most. (Round 20.
 // `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
-let holding = null;                           // { t, n, was }: since when, how many frames, how many shaders were ready then
+let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
   if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers)) return;
   holding = { t: performance.now(), n: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
