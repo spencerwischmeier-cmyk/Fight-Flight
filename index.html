@@ -771,19 +771,27 @@ body.photo .hud,body.photo .pads,body.photo .steer,body.photo .tools,body.photo 
       <div><dt>Look</dt><dd>Drag on the right side of the screen.</dd></div>
       <div><dt>Views</dt><dd>The camera button, top right. The eye hides the readouts. Tap the radar for a big map.</dd></div>
     </dl>
-    <dl data-help-list="pad" hidden>
-      <div><dt>Steer</dt><dd>Left stick. Hold it back to loop right over.</dd></div>
-      <div><dt>Speed</dt><dd>R2 to go faster, L2 to brake. Both in a turn for a high-G turn.</dd></div>
-      <div><dt>Rudder</dt><dd>L1 and R1. Both together level the jet out.</dd></div>
-      <div><dt>Missile</dt><dd>Circle, when the target's box says LOCK.</dd></div>
-      <div><dt>Gun</dt><dd>Cross. It also fires by itself up close.</dd></div>
-      <div><dt>Target</dt><dd>Triangle for the next one. Hold it to watch the target.</dd></div>
-      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded. Or drop a flare: Square, or click both sticks. Spent flares come back one at a time.</dd></div>
-      <div><dt>Special</dt><dd>D-pad right swaps missiles for the special weapon. D-pad left changes which one you carry.</dd></div>
-      <div><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
-      <div><dt>Look</dt><dd>Right stick.</dd></div>
-      <div><dt>Views</dt><dd>D-pad up. D-pad down hides the readouts; hold it for the map.</dd></div>
-      <div><dt>Menus</dt><dd>Options pauses. D-pad or left stick to move, Cross to choose, Circle to go back.</dd></div>
+    <!-- the controller, drawn (our own drawing of no maker's in particular), a line from each control to what it does -->
+    <dl data-help-list="pad" class="padmap" hidden>
+      <svg viewBox="0 0 360 240" aria-hidden="true">
+        <g class="way"><path d="M0 20H46L80 29"/><path d="M0 60H46L78 46"/><path d="M0 120H40L82 98"/><path d="M0 200H60L126 150"/><path d="M360 20H314L280 29"/><path d="M360 60H320L273 77"/><path d="M360 100H320L291 97"/><path d="M360 140H318L273 118"/><path d="M360 180H290L246 130V106"/><path d="M360 220H290L232 152"/></g>
+        <path class="shell" d="M96 56C70 56 58 78 50 120C44 152 40 196 56 212C70 224 86 210 98 188C106 172 116 166 130 166H230C244 166 254 172 262 188C274 210 290 224 304 212C320 196 316 152 310 120C302 78 290 56 264 56C250 56 244 60 236 60H124C116 60 110 56 96 56Z"/>
+        <path d="M80 36C82 24 90 20 98 20H108C114 20 118 24 118 36ZM242 36C242 24 246 20 252 20H262C270 20 278 24 280 36Z"/><path d="M76 50C78 42 84 41 90 41H112C118 41 120 45 120 50M240 50C240 45 242 41 248 41H270C276 41 282 42 284 50"/>
+        <rect x="140" y="64" width="80" height="38" rx="6"/><path d="M90 80h12v10h10v12h-10v10h-12v-10h-10v-12h10z"/><circle cx="138" cy="138" r="18"/><circle cx="138" cy="138" r="11"/><circle cx="222" cy="138" r="18"/><circle cx="222" cy="138" r="11"/><rect x="227" y="68" width="5" height="12" rx="2.5"/><rect x="128" y="68" width="5" height="12" rx="2.5"/>
+        <g class="keys"><circle cx="264" cy="78" r="9"/><path d="M264 73.5L268.4 81H259.6Z"/><circle cx="282" cy="96" r="9"/><circle cx="282" cy="96" r="4"/><circle cx="264" cy="114" r="9"/><path d="M260.6 110.6L267.4 117.4M267.4 110.6L260.6 117.4"/><circle cx="246" cy="96" r="9"/><rect x="242.4" y="92.4" width="7.2" height="7.2"/></g>
+      </svg>
+      <div class="l" style="--r:1/2"><dt>L2</dt><dd>Brake. With R2 in a turn: a high-G turn</dd></div>
+      <div class="l" style="--r:2/3"><dt>L1, R1</dt><dd>Rudder. Both together level the jet out</dd></div>
+      <div class="l" style="--r:3/5"><dt>D-pad</dt><dd>Right: missiles or the special weapon. Left: change which one. Up: the view. Down: hide the readouts; hold it for the map</dd></div>
+      <div class="l" style="--r:5/7"><dt>Left stick</dt><dd>Steer. Hold it back to loop right over</dd></div>
+      <div class="r" style="--r:1/2"><dt>R2</dt><dd>Boost: go faster</dd></div>
+      <div class="r" style="--r:2/3"><dt>Triangle</dt><dd>Next target. Hold it to watch the target</dd></div>
+      <div class="r" style="--r:3/4"><dt>Circle</dt><dd>Missile, when the box says LOCK</dd></div>
+      <div class="r" style="--r:4/5"><dt>Cross</dt><dd>Gun. It fires by itself up close too</dd></div>
+      <div class="r" style="--r:5/6"><dt>Square</dt><dd>Flare. Clicking both sticks does it too</dd></div>
+      <div class="r" style="--r:6/7"><dt>Right stick</dt><dd>Look around</dd></div>
+      <div class="both"><dt>Missile evasion</dt><dd>At LOCKED ON, get ready. When the missile's distance turns red, turn hard across it until it says Missile evaded, or drop a flare. Spent flares come back one at a time.</dd></div>
+      <div class="both"><dt>Wingman</dt><dd data-wing="pad">Two orders: Attack my target, and Cover me. A notice names their buttons as a wingman joins.</dd></div>
     </dl>
     <dl data-help-list="keys" hidden>
       <div><dt>Steer</dt><dd>W A S D or the arrow keys.</dd></div>
@@ -1888,6 +1896,23 @@ body:not(.wayin){--go:0px}
 @keyframes gc-in{0%{opacity:0}100%{opacity:1}}
 @keyframes gc-pic{0%{transform:scale(1.07)}100%{transform:none}}
 @keyframes gc-rule{0%{transform:scaleX(0)}100%{transform:none}}
+
+/* How to fly by controller: the controller in the middle, what each control does beside it */
+#help dl.padmap{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:repeat(6,minmax(27px,auto));grid-auto-flow:row;gap:0 10px;font-size:12px;line-height:1.16}
+#help dl.padmap[hidden]{display:none}
+.padmap svg{grid-column:2;grid-row:1/7;align-self:stretch;height:100%;min-height:162px;aspect-ratio:3/2;fill:none;stroke:rgba(246,236,218,.8);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.padmap svg .way{stroke:var(--amber);stroke-width:1.2;opacity:.85}
+.padmap svg .shell{fill:rgba(246,236,218,.07);stroke:rgba(246,236,218,.95);stroke-width:2}
+.padmap svg .keys{stroke:var(--ink)}
+#help .padmap div:is(.l,.r){grid-row:var(--r);align-self:center;gap:9px;align-items:baseline}
+#help .padmap .l{grid-column:1;flex-direction:row-reverse;text-align:right}
+#help .padmap .r{grid-column:3}
+#help .padmap :is(.l,.r) dt{flex:none;font-size:11px;letter-spacing:.04em;text-transform:none;white-space:nowrap}
+#help .padmap .l dd,#help .padmap .r dd{text-wrap:balance}
+#help .padmap .both{margin-top:5px;font-size:11.5px;line-height:1.25}
+@media (min-height:421px) and (orientation:landscape){#help dl.padmap{grid-template-rows:repeat(6,minmax(40px,auto));font-size:13px}.padmap svg{min-height:240px}}
+@media (orientation:portrait){#help dl.padmap{grid-template-columns:1fr 1fr;grid-template-rows:auto;grid-auto-flow:row;gap:7px 14px;align-items:start}.padmap svg{grid-column:1/-1;grid-row:auto;width:min(270px,76vw);height:auto;min-height:0;justify-self:center}.padmap svg .way{display:none}
+  #help .padmap div:is(.l,.r){grid-column:auto;grid-row:auto;align-self:start;flex-direction:column;gap:1px;text-align:left}}
 </style>
 <section id="free" class="way" aria-label="Free flight" hidden>
   <div class="pic" id="fr-pic" aria-hidden="true"></div>
