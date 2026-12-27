@@ -45,7 +45,7 @@ export const AROUND_LEAN = `
     vec2 ru = (vBase - vec2(${F1(RELIEF.u)}, ${F1(RELIEF.v)})) / ${F1(RELIEF.size)};
     if (ru.x > 0.0 && ru.x < 1.0 && ru.y > 0.0 && ru.y < 1.0) {
       relief = textureLod(uRelief, ru, max(0.0, log2(dist / 5200.0)));
-      { vec2 rim = min(ru, 1.0 - ru); relief = mix(vec4(0.50196, 0.50196, 0.50196 + 0.5 * spur, 0.0), relief, smoothstep(0.0, 0.14, min(rim.x, rim.y) + 0.05 * (mid - 0.5))); }      // (its square ended in the middle of a hillside, with two ruled lines and a corner, round 25)
+      { vec2 rim = min(ru, 1.0 - ru); float in9 = min(rim.x, rim.y); if (in9 < 0.17) relief = mix(vec4(0.50196, 0.50196, 0.50196 + 0.5 * spur, 0.0), relief, smoothstep(0.0, 0.14, in9 + 0.05 * (mid - 0.5))); }      // (its square ended in the middle of a hillside, with two ruled lines and a corner, round 25)
       vec2 ds = (relief.rg - 0.50196) * 2.6 * uAround, s = -Ng.xz / max(Ng.y, 0.1) + vec2(uBaseAt.z * ds.x - uBaseAt.w * ds.y, uBaseAt.w * ds.x + uBaseAt.z * ds.y);
       Ng = normalize(vec3(-s.x, 1.0, -s.y));
     }
@@ -59,7 +59,9 @@ export const AROUND_GROUND = `
   if (uAround > 0.0 && !onField) {
     // (only round the airfield, and never on what is tilled, round 25: it lay over all of Harrow, heather in brown blots with a hard edge on the corn and its scree a second time over the island's own, a
     // white and black camouflage on every slope. No picture made without a browser showed it, for there uAround is nought: "set":{"uAround":1} in sceneryview)
-    float mine1 = uAround * (1.0 - baseFar), open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0)), wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
+    float mine1 = uAround * (1.0 - baseFar), open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0));
+    if (open1 > 0.01) {
+    float wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
     alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
     alb = mix(alb, vec3(0.185, 0.150, 0.078) * (0.65 + 0.7 * fine) * (1.0 + 1.2 * tuft), 0.62 * dry * open1);
     // heather, in patches with an edge, dark and a little purple
@@ -68,8 +70,9 @@ export const AROUND_GROUND = `
     // scree: grey stones under the steep places
     float scree = smoothstep(0.13, 0.20, steep + 0.16 * (fine - 0.5)) * smoothstep(0.50, 0.66, 0.5 + 0.16 * tuft + 0.8 * (mid - 0.5) - 0.12 * hollow) * open1;
     alb = mix(alb, vec3(0.168, 0.158, 0.138) * (0.62 + 0.8 * fine) * (0.40 + 1.2 * soil.b), 0.78 * scree);      // (it was white confetti round every rock)
+    }
     // under the trees that stand there: a brown floor with a little green, instead of the tops of a wood seen from above
-    if (wood > 0.0) {
+    if (wood * mine1 > 0.0) {
       float floor1 = wood * mine1 * (1.0 - smoothstep(350.0, 1300.0, dist));
       alb = mix(alb, mix(vec3(0.052, 0.046, 0.026), vec3(0.060, 0.078, 0.028), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.0 * tuft) * mix(1.0, 0.58, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - 0.85 * floor1;
     }

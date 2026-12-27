@@ -432,7 +432,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); green = mix(green, vec3(0.070, 0.049, 0.038) * (0.75 + 0.5 * mid), 0.80 * heath); }
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
-    if (metres < 2.0 && h < 330.0) {
+    if (metres < 2.0 && h < 330.0 && steep < 0.24 && heather < 0.02) {
       float drift1 = smoothstep(0.54, 0.64, fine + 0.35 * tuft) * smoothstep(0.47, 0.55, heathN + 0.3 * (mid - 0.5)) * smoothstep(330.0, 180.0, h) * smoothstep(0.24, 0.12, steep) * (1.0 - smoothstep(0.8, 2.0, metres)) * smoothstep(0.02, -0.07, heather);          // (well away from the heather: up to its very edge they drew a yellow line round every patch of it)
       green = mix(green, mix(vec3(0.185, 0.160, 0.026), vec3(0.150, 0.078, 0.044), smoothstep(0.48, 0.56, mid + 0.4 * (heathN - 0.5))) * (0.7 + 1.2 * soil.g), 0.42 * drift1);
     }
@@ -543,7 +543,7 @@ ${SEA_BED}#endif
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
-    kept1 = max(farm, busy); if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
+    kept1 = max(farm, busy); if (timber > 0.36) wood = woodland(timber + RAGGED, h, steep, farm, busy);
     if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
@@ -576,7 +576,7 @@ ${SEA_BED}#endif
         crop = mix(crop, vec3(0.092, 0.108, 0.042) * (0.7 + 0.6 * fine), 0.70 * (1.0 - smoothstep(wide9 + 0.6, wide9 + 1.6 + metre, off9 + 2.0 * tuft)) * min(1.0, 4.0 / metre));      // (the verge it runs in)
         crop = mix(crop, mix(vec3(0.205, 0.172, 0.122), vec3(0.232, 0.212, 0.172), smoothstep(0.40, 0.62, fine)) * (0.78 + 0.44 * soil.b), 0.85 * worn9 * (1.0 - 0.85 * crown9)); hedge *= 1.0 - worn9;
       }
-      crop = mix(crop, vec3(dot(crop, vec3(0.30, 0.59, 0.11))) * vec3(1.03, 1.0, 0.88), 0.34 * (1.0 - smoothstep(0.03, 0.24, uSunDir.y))) * mix(0.74, 1.0, smoothstep(0.03, 0.24, uSunDir.y));      // (colour goes out of things with the light: after sunset the corn shone among black hills)
+      if (uSunDir.y < 0.24) crop = mix(crop, vec3(dot(crop, vec3(0.30, 0.59, 0.11))) * vec3(1.03, 1.0, 0.88), 0.34 * (1.0 - smoothstep(0.03, 0.24, uSunDir.y))) * mix(0.74, 1.0, smoothstep(0.03, 0.24, uSunDir.y));      // (colour goes out of things with the light: after sunset the corn shone among black hills)
       float field9 = smoothstep(0.20, 0.58, farm + 0.36 * (fine - 0.5) + 0.20 * (mid - 0.5) + 0.60 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), field9);      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
     }
@@ -625,7 +625,7 @@ ${TOWN_GROUND}
 #endif
   if (!onField && near1 && wood < 0.98 && h > 9.0 && steep < 0.27 && metres < 7.0 - 6.0 * uEase) {
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
-    woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
+    if (beside > 0.515) woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
     woodShade = mix(woodShade, 1.0, kept1);
 #endif
