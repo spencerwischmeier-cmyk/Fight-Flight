@@ -26,7 +26,7 @@ export function installDive(table) {
   }
   // so many of its rows (5 ms of sums for all 23 cold, 1 warm: they are spread over the first pictures of the fall)
   function paint(n) {
-    const P = parts, to = Math.min(H, rows + n); if (!S || !P?.I?.data || rows >= H) return; paintSky(S, view, W, H, P.I.data, rows, to, P.plain); rows = to; if (rows < H) return;
+    const P = parts, to = Math.min(H, rows + n); if (!S || !P?.I?.data || rows >= H) return; paintSky(S, view, W, H, P.I.data, rows, to, P.plain, table.grade); rows = to; if (rows < H) return;
     P.g.putImageData(P.I, 0, 0); table.around(P.plain);
   }
   // the camera of the flight itself, as soon as there is one: the picture goes over to what it sees (a part of the way each time, so that nothing jumps)

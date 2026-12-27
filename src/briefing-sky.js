@@ -32,12 +32,12 @@ export function skyOf(atmo, name = 'dusk', now = null) {
 
 // The picture: w by h points seen by an eye that looks along (forward, right, up: each [x, y, z]), th: half the height of the picture at one metre, wide: its width by its height, y: metres up.
 let S2 = null; const S1 = [0, 0, 0], S3 = [0, 0, 0], AIR = [0, 0, 0];
-// Only its rows `from` to `to`, where it is made a few of them a frame. `plain`: the same light before the grade, for the room round the table (as lightGround has it).
-export function paintSky(S, eye, w, h, out, from = 0, to = h, plain = null) {
+// Only its rows `from` to `to`, where it is made a few of them a frame. `plain`: the same light before the grade, for the room round the table, which is graded as the table is (`over`): each row so much brighter or bluer that it stands on the screen in the same colour.
+export function paintSky(S, eye, w, h, out, from = 0, to = h, plain = null, over = null) {
   const { it, look, amb, day, grade } = S, up = Math.max(S.sun.y, 0), dusk = 1 - smooth(0.02, 0.3, S.sun.y), haze = grade.air, [f, r, u] = [eye.forward, eye.right, eye.up], pale = lum(amb);
   const cloud = i => (amb[i] * 0.45 + pale * 0.35 + day[i] * 0.05) * (0.6 + 0.4 * (look.cloudAmb ?? 1)), body = i => { const q = look.water[i]; return amb[i] * q * (2.6 + 3.4 * dusk) + day[i] * q * (0.12 - 0.105 * dusk + 0.36 * up) + lum(day) * 0.007 * up; }, floor = S.name === 'mist' && eye.y > 150;
   const rims = eye.rims ??= []; for (let i = rims.length; i < w; i++) { const a = ((i + 0.5) / w * 2 - 1) * eye.th * eye.wide; rims.push(it.sample(f[0] + r[0] * a, 0.004, f[2] + r[2] * a, [0, 0, 0])); }
-  for (let j = from; j < to; j++) for (let i = 0; i < w; i++) {
+  for (let j = from; j < to; j++) { for (let i = 0; i < w; i++) {
     const a = ((i + 0.5) / w * 2 - 1) * eye.th * eye.wide, b = (1 - (j + 0.5) / h * 2) * eye.th; let x = f[0] + r[0] * a + u[0] * b, y = f[1] + r[1] * a + u[1] * b, z = f[2] + r[2] * a + u[2] * b; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
     S2 = rims[i];
     if (y >= 0) {      // (some cloud lies in every sky, more of it the lower one looks: by how much its preset is covered)
@@ -47,7 +47,7 @@ export function paintSky(S, eye, w, h, out, from = 0, to = h, plain = null) {
       for (let c = 0; c < 3; c++) S1[c] = (floor ? amb[c] * 1.5 + day[c] * 0.075 : body(c) * (1 - F) + S3[c] * F) * AIR[c] + S2[c] * (1 - AIR[c]);
     }
     const o = (j * w + i) * 4; shown(S1[0], S1[1], S1[2], grade, out, o); out[o + 3] = 255; if (plain) { const e = grade.exposure * 0.9; plain[o] = S1[0] * e; plain[o + 1] = S1[1] * e; plain[o + 2] = S1[2] * e; plain[o + 3] = 1; }
-  }
+  } if (plain && over) alike(plain, out, j * w * 4, w, over); }
   return out;
 }
 
@@ -57,6 +57,13 @@ export function lightGround(S, turn, u) {
   const e = S.grade.exposure * 0.9, c = Math.cos(turn), s = Math.sin(turn), q = S.sun, dusk = 1 - smooth(0.02, 0.3, q.y), up = Math.max(q.y, 0), w = S.look.water, y = Math.max(q.y, 0.16), n = 1 / Math.hypot(q.x, q.z, y);      // (a sun on the horizon is lifted a little: no light at all would lie on the slopes)
   u.uSun.value.set((q.x * c + q.z * s) * n, y * n, (-q.x * s + q.z * c) * n); u.uDay.value.fromArray(S.day).multiplyScalar(e * 0.32 * (S.look.landSun ?? 1)); u.uAir.value.fromArray(S.amb).multiplyScalar(e * (S.look.landAmb ?? 1) * (S.name === 'night' ? 1.8 : 1)); u.uRim.value.fromArray(S.rim).multiplyScalar(e);
   const wet = [0, 1, 2].map(i => e * (S.amb[i] * w[i] * (2.6 + 3.4 * dusk) + S.day[i] * w[i] * (0.12 - 0.105 * dusk + 0.36 * up) + 0.05 * (1 + 1.6 * dusk) * lum(S.amb) + 0.004 * lum(S.day) * up)), g = lum(wet); u.uWet.value.set(...wet.map(v => v + (g - v) * 0.5 * dusk));      // (by a low sun there is little blue in the sea)
+}
+
+const ROW = [0, 0, 0], WANT = [0, 0, 0], GOT = [0, 0, 0], K3 = [1, 1, 1];
+function alike(plain, out, o, w, G) {
+  for (let c = 0; c < 3; c++) { ROW[c] = WANT[c] = 0; K3[c] = 1; for (let i = 0; i < w; i++) { ROW[c] += plain[o + i * 4 + c] / w; WANT[c] += out[o + i * 4 + c] / w; } }
+  for (let n = 0; n < 4; n++) { shown(ROW[0] * K3[0], ROW[1] * K3[1], ROW[2] * K3[2], G, GOT); for (let c = 0; c < 3; c++) K3[c] = clamp(K3[c] * Math.pow((WANT[c] + 2) / (GOT[c] + 2), 1.5), 0.3, 4); }
+  for (let i = 0; i < w; i++) for (let c = 0; c < 3; c++) plain[o + i * 4 + c] *= K3[c];
 }
 
 // Which way a mission's flight looks as it begins: the heading as the game has it (forward is -sin, -cos). It is what `place` in missions.js does with `start`.
