@@ -98,10 +98,10 @@ void main() {
     vLens = 1.0;
     float life = 0.55 + 0.9 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
     if (h1(s + 5.0) > uWet * 1.15) return;
-    float a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.34 + 1.05 * sqrt(h1(s + 2.0)), size = 0.0032 + 0.0065 * h1(s + 3.0) * h1(s + 4.0), run = uSpeed * k * k, longer = 1.3 + 13.0 * run * (0.4 + h1(s + 6.0));
+    float a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.34 + 1.05 * sqrt(h1(s + 2.0)), size = 0.0040 + 0.0080 * h1(s + 3.0) * h1(s + 4.0), run = uSpeed * k * k, longer = 1.3 + 13.0 * run * (0.4 + h1(s + 6.0));
     vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.42 * run) + over * 0.007 * sin(k * 17.0 + s), p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.45 * run);
     gl_Position = vec4(c.x + p.x / aspect, c.y + p.y, -0.999, 1.0);
-    vAt = vec3(position.x, position.y, 1.15 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.30, 0.85, r) * smoothstep(-0.30, -0.16, c.y));
+    vAt = vec3(position.x, position.y, 2.1 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.30, 0.85, r) * smoothstep(-0.30, -0.16, c.y));
     return;
   }
   if (aSeed.w < 0.0) {
