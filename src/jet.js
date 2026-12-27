@@ -695,8 +695,9 @@ bool skinFin = vNormalMapUv.y > 0.751;
 vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4);      // (y runs along the airflow)
 float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many metres of skin a pixel covers
 float skinThin = smoothstep(0.30, 0.95, length(fwidth(vNormal)));      // (1 where the skin turns away within one dot: a rounded edge from afar)
-// (JETS, round 27: the black inside of a gap, met by one dot in a rim thinner than that dot, takes the coat's tone: black beads along the rear edges)
-if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, skinThin);
+// (JETS, round 27: the black inside of a gap, met by one dot in a rim thinner than that dot, takes the coat's tone: black beads along the rear edges. And half of it wherever a dot is wider than any gap, three centimetres: a hinge line was a row of black dashes)
+float skinGap = max(skinThin, 0.6 * smoothstep(0.012, 0.035, max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)))));
+if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, skinGap);
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;

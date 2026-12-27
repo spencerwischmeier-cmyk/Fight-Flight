@@ -8,9 +8,40 @@ export const wallUV = (from = 0, to = 0.99) => (x, y, z, v, u) => [2 + 0.98 * u,
 
 // A small part that stands on the skin and wears the aircraft's own coat (round 26: an aerial, a mast; `K.COAT_UV`): uv.x 4, uv.y how light against it. Black, every one of them was a
 // black comma on a pale back from the chase camera, the first thing one saw there; real ones are painted with the rest, a shade off.
+// (round 27) What an open air brake or spoiler leaves behind (`wellUV`): it was one flat black patch on the back of ten aircraft, a hole cut in paper, seen whenever he brakes. It is one flat sheet still, but
+// what is painted on it is a box fourteen centimetres deep, worked out for each dot along the eye's own line: walls, floor, frames, the jack that pushes the plate up, and the sun coming in over its edge.
+// Sums only, on the few dots of an open well. The box's size comes out of the sheet's own slopes, in metres.
+//   uv.x  6 to 6.98 across it      uv.y  0 at the hinge to 1 at the back
+export const wellUV = rows => {
+  const run = l => { const d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1], l[i][2] - l[i - 1][2])); return d.map(v => v / (d.at(-1) || 1)); };
+  const R = rows.length - 1, C = rows[0].length - 1, U = run(rows[R >> 1]), V = run(rows.map(r => r[C >> 1])); return (x, y, z, v, u) => [6 + 0.98 * U[Math.round(u * C)], V[Math.round(v * R)]];
+};
+const OPEN_WELL = /* glsl */`
+    vec2 q = vec2((vDuct.x - 6.0) / 0.98, vDuct.y), ux = dFdx(q), uy = dFdy(q); vec3 a = -dFdx(vViewPosition), b = -dFdy(vViewPosition), N = normalize(vNormal), E = -normalize(vViewPosition);
+    float det = ux.x * uy.y - ux.y * uy.x; det = abs(det) < 1e-12 ? 1e-12 : det;
+    vec3 T = (a * uy.y - b * ux.y) / det, B = (b * ux.x - a * uy.x) / det; vec2 size = clamp(vec2(length(T), length(B)), 0.05, 6.0); T = normalize(T); B = normalize(B);
+    const float DEEP = 0.14; vec2 m = clamp(q, 0.0, 1.0) * size; vec3 w = vec3(dot(E, T), dot(E, B), max(-dot(E, N), 0.03));
+    vec2 way = mix(-m, size - m, step(0.0, w.xy)) / (abs(w.xy) + 1e-4) * mix(vec2(-1.0), vec2(1.0), step(0.0, w.xy)); float down = DEEP / w.z, go = min(min(way.x, way.y), down); vec3 p = vec3(m, 0.0) + w * go;
+    float px = max(max(length(a), length(b)), 0.001); vec2 rim = min(p.xy, size - p.xy); vec3 c = mix(vec3(0.36, 0.36, 0.33), uTone * 1.3, 0.50); float light;
+    #define BAR(d, h) (clamp(0.5 + ((h) - abs(d)) / px, 0.0, 1.0) * min(1.0, 2.0 * (h) / px))
+    if (go < down) { light = mix(0.92, 0.34, p.z / DEEP); light *= 1.0 - 0.35 * BAR(p.z - 0.035, 0.006); }
+    else {
+      light = 0.30 + 0.34 * smoothstep(0.0, 0.12, min(rim.x, rim.y));
+      float rib = (fract(p.y / 0.27) - 0.5) * 0.27, along = (fract(p.x / 0.31 + 0.5 - 0.5 * size.x / 0.31 + 0.5) - 0.5) * 0.31; light *= 1.0 + 0.45 * BAR(rib, 0.012) - 0.40 * BAR(rib - 0.030, 0.014) + 0.20 * BAR(along, 0.010);
+      // the jack on its two eyes: a painted barrel, a bright rod, its own shadow; and a pipe beside it
+      float x = p.x - 0.5 * size.x, y = p.y / size.y, barrel = step(0.12, y) * step(y, 0.52), rod = step(0.52, y) * step(y, 0.76);
+      light *= 1.0 - 0.45 * BAR(x - 0.03, 0.05) * (barrel + rod); c = mix(c, vec3(0.16, 0.165, 0.17) + 0.30 * BAR(x + 0.012, 0.010), barrel * BAR(x, 0.034)); c = mix(c, vec3(0.62), rod * BAR(x, 0.014)); c = mix(c, vec3(0.05), BAR(x - 0.13 - 0.02 * sin(y * 9.0), 0.007) * 0.8);
+    }
+    #if NUM_DIR_LIGHTS > 0
+    { vec3 L = directionalLights[0].direction; vec2 over = p.xy + vec2(dot(L, T), dot(L, B)) * (p.z / max(dot(L, N), 0.06)), in2 = min(over, size - over); light *= mix(0.55, 1.35, smoothstep(-0.015, 0.02, min(in2.x, in2.y))); }
+    #endif
+    diffuseColor.rgb = c * light * (0.93 + 0.07 * sin(p.x * 31.0 + 3.0 * sin(p.y * 7.0))); metalnessFactor = 0.0; roughnessFactor = 0.6;`;
+
 // (sets diffuseColor.rgb, roughnessFactor, metalnessFactor; needs vDuct and uTone, the aircraft's own coat)
 export const DUCT = /* glsl */`
-  if (vDuct.x > 4.5) { diffuseColor.rgb = vec3(0.010, 0.0085, 0.008); metalnessFactor = 0.0; roughnessFactor = 1.0; }      // (uv.x 5: soot, deep in a pipe: the rods that hold the flame shone white there like the spokes of a wheel)
+  if (vDuct.x > 5.5) {${OPEN_WELL}
+  }
+  else if (vDuct.x > 4.5) { diffuseColor.rgb = vec3(0.010, 0.0085, 0.008); metalnessFactor = 0.0; roughnessFactor = 1.0; }      // (uv.x 5: soot, deep in a pipe: the rods that hold the flame shone white there like the spokes of a wheel)
   else if (vDuct.x > 3.5) { diffuseColor.rgb = uTone * vDuct.y * 1.5; metalnessFactor = 0.0; roughnessFactor = 0.62; }
   else if (vDuct.x > 1.5) {
     float deep = vDuct.y, turn = (vDuct.x - 2.0) / 0.98, px = max(fwidth(deep), 1e-4), py = max(fwidth(turn), 1e-4); vec3 c;
