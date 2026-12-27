@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { MOMENT } from './moment.js';
 import { SeaLight, seaUniforms } from './sea-light.js';
-import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG } from './shaders.js';
+import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
 import { MixedMap, TALL, Standing } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
@@ -45,6 +45,8 @@ function target(w, h, depth) {
 const spread = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; };
 const SHAKE = Array.from({ length: 16 }, (_, i) => [spread(i + 1, 2), spread(i + 1, 3)]);
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
+// how much higher than its sky's level a cloud hangs here (heave() in shaders.js, in the same words)
+const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE * (2 + Math.sin(x * 7 + z * 3) + Math.sin(x * -4 + z * 11)); };
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
 const sideOf = l => ({ cloudLift: l.lift ?? 0, cloudDense: l.dense ?? 1, cloudFill: l.fill ?? 0, cloudRag: l.ragged ?? 0, tall: 0 });      // (one layer's numbers, by the names World has them under: cloudAt)
@@ -370,7 +372,8 @@ export class World {
   // It follows cloudDensity() in shaders.js, without the fine wisps.
   cloudAt(x, y, z) {
     const m = this.meet, L = m?.split ? m.split[m.front.along(x, z) < m.front.line ? 1 : 0] : this;      // (which side of a front that parts two layers)
-    const h = (y - 1400 - L.cloudLift) / 5000;
+    if (y <= 1400 + L.cloudLift) return 0;
+    const h = (y - 1400 - L.cloudLift - (L.cloudRag > 0 || L.cloudLift < -1000 ? 0 : heave(x - (this.field.uDrift?.value.x ?? 0), z - (this.field.uDrift?.value.y ?? 0)))) / 5000;
     if (h <= 0 || y >= 6400) return 0;
     const w = this.weather, N = w.N, M = N - 1, gone = this.field.uDrift?.value;
     const rise = h * 5000, qx = x - 0.295 * rise, qz = z - 0.123 * rise, sway = Math.min(rise * 0.35, 95);          // (leant() in shaders.js: it leans, and swells out here and draws in there)

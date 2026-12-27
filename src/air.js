@@ -25,6 +25,8 @@ float airShare(float h0, float h1) {
   vec2 H = vec2(HAZE_H, LOW_H), a = exp(-h0 / H), b = exp(-h1 / H);
   return dot(abs(dh) > 1.0 ? H * (b - a) / dh : a, vec2(1.0, LOW));
 }
+// (the air itself grows thin too, half gone by 5,500 m: what lies far under a high flyer is seen through less of it than its distance says. As many metres of sea-level air as lie on the way down from h0)
+float thinAir(float dist, float h0) { return dist / (1.0 + 7e-5 * h0); }
 // how much of its own light a thing keeps, dist metres off behind that much haze (uHazeB * dist * airShare)
 vec3 airLeft(float haze, float dist) { return exp(-(haze + AIR_BLUE * dist)); }
 // The colour of that air: the horizon's in that direction. But with the sun low its red light lies over the far air and hardly reaches the
