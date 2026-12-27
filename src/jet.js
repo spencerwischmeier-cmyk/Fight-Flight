@@ -414,8 +414,7 @@ function withPetals(m, U) {
     // is, uHot.y how bright the fire in it burns now)
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
       .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot; uniform vec3 uMetal;')
-      // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), 0.85 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));')      // (JETS, round 25: as on the skin, the last dot of a round pipe turned away is lit as the one beside it: a white dotted line down its outline)
+      // (no two plates alike; and soot is matt and no metal, where the bare steel shines. Its last dot, turned away, keeps its normal: round 27, SKIN_NORMAL)
       .replace('#include <map_fragment>', '#include <map_fragment>\n#ifndef USE_MAP\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;\n#endif')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PIPE_METAL)      // (JETS, round 26: collar, petals and their inner faces: aircraft/pipe-look.js)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
@@ -683,7 +682,7 @@ export class Trail {
 //   than the colour, so it is the light that finds it;
 // - each bay of thin skin swells a little between its frames, some more than others (it shows when the sun is low).
 const SKIN_PARS = /* glsl */`
-uniform sampler2D uGrain; uniform float uSoak, uAgainst;
+uniform sampler2D uGrain; uniform float uSoak, uAgainst; uniform vec3 uBase;      // (uBase: the coat's tone, a shade darker, as the strips in the gaps have it: withSlits)
 uniform vec4 uCoat;      // the coat's other finish: its roughness and its metal; how much its fasteners show, how much its brush marks (finishSkin, jet-paint.js)`;
 // (round 18) A coat has two finishes: satin and matt, bare metal and the paint on it. How much of the other one lies where is in the colour sheet's own
 // ALPHA, which was going to waste (1 the coat's own, 0.6 all the other: coatLayers in paint-coats.js).
@@ -695,6 +694,9 @@ vec4 skinN = texture2D(normalMap, vNormalMapUv);
 bool skinFin = vNormalMapUv.y > 0.751;
 vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4);      // (y runs along the airflow)
 float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many metres of skin a pixel covers
+float skinThin = smoothstep(0.30, 0.95, length(fwidth(vNormal)));      // (1 where the skin turns away within one dot: a rounded edge from afar)
+// (JETS, round 27: the black inside of a gap, met by one dot in a rim thinner than that dot, takes the coat's tone: black beads along the rear edges)
+if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, skinThin);
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
@@ -735,8 +737,8 @@ const SKIN_NORMAL = /* glsl */`
   lean += skinFin ? sw.yx : sw;
 ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
-  // (JETS, round 25: a rounded edge thinner than a dot is lit as what stands beside it. Of a fin's front edge one dot met the lamp and the next did not: a white dotted line round every dark fin)
-  normal = normalize(mix(normal, normalize(vViewPosition), 0.9 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));
+  // (JETS, round 27: a rounded edge thinner than a dot keeps its own normal, which is nearly that of the sheet beside it. Round 25 turned it toward the eye: from behind, no sun and no sheen falls on
+  // that, and every aircraft wore a dotted black line round wings, fins and mouths, a dot for each step of the edge. What it was for, one dot of such an edge catching the lamp, is skinThin in FILM)
 ${WORN}
 }`;
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
@@ -755,6 +757,8 @@ const FILM = /* glsl */`
   reflectedLight.indirectSpecular += radiance * (paintK * shadeK * (0.4 + 0.6 * uVeilOn) * (0.5 + 0.5 * uDay.y) * (1.0 - 0.4 * uAgainst) * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.08 + 0.50 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
+  // (round 27: a rounded edge thinner than a dot covers a part of that dot, so it gives a part of its light: against a low sun every front edge was a string of bright beads)
+  reflectedLight.directSpecular *= 1.0 - 0.9 * skinThin; reflectedLight.directDiffuse *= 1.0 - (0.15 + 0.65 * uAgainst) * skinThin;
 #endif
 }`;
 const COAT0 = [0.5, 0.2, 0, 0.3];
@@ -765,7 +769,7 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
     // (paint: a matt finish gives back less of the sky's PICTURE, not less of its light. Its `shine` took both, so every matt coat went black in its own shade
     // and under a storm, round 17; and what a sky's grade holds back of the sky's light, made for a skin half metal, is let through to it for the most part.)
     sh.fragmentShader = sh.fragmentShader.replace('reflectedLight.indirectDiffuse *= uShine * uDay.y;', PAINT_SKY).replace(BELOW_LIGHT, BELOW_LIGHT + FILM).replace('reflectedLight.indirectSpecular *= uShine *', 'reflectedLight.indirectSpecular *= mix(uShine, 0.62 * max(uShine, 1.0), uSoak) * (1.0 - 0.4 * uAgainst) *');      // (and a matt coat under water is no longer matt: it gives back the whole sky. Round 23: 0.62 of it, for the surroundings are laid on two to three times as bright as they are, as fill light, and a wet back that mirrored them so was whiter than the sky)
-    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uAgainst = against; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
+    sh.uniforms.uHurt = U; sh.uniforms.uWound = U.wounds ?? new Hurt().wounds; sh.uniforms.uGrain = grain; sh.uniforms.uSoak = soak; sh.uniforms.uAgainst = against; sh.uniforms.uBase = m.userData.tone ??= { value: new THREE.Color(0x7c8186) }; sh.uniforms.uWorn = worn.worn; sh.uniforms.uNose = worn.nose; sh.uniforms.uGlowAt = glow.at; sh.uniforms.uGlowTo = glow.to; sh.uniforms.uGlowCol = glow.col; sh.uniforms.uGlowOn = glow.on;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
@@ -963,6 +967,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   withTub(skin, tub);                                        // (what is seen of the cockpit through the glass: src/aircraft/tub-look.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   const dark = some(withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))), 0.65);      // (JETS, round 25: a duct darkens inward by its own paint, and took the shade in corners on top: black from the lip on)
+  skin.userData.tone = dark.userData.tone;
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
