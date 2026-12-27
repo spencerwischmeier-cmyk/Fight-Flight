@@ -134,3 +134,8 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 - The gun goes off by itself at what is lined up (`_gun`), so an enemy put 420 m ahead for a photograph is being hit in it.
 - The pale streaks beside aircraft in those pictures are shreds of cloud (`src/cloud-wake.js`): the pictures were taken inside one. `killreal` now takes them at 640 m.
 - `node tools/foesagaintest.node.mjs`: everything that dies (all kinds of aircraft, ships, sites, the five great ones, friends) is sent, destroyed and left to end, twice in one flight and once in the next: it comes whole, nothing stays in the air, no mesh goes on being drawn, every pool has its places back.
+
+## Round 25: the first half second, and soft sides
+
+- **A blast's first half second** (`melt` in the fragment shader of `Sprites`): its heat is read coarser, its cracks are left out and its edge is wide, so it is one glaring body. Lump by lump, each with an orange rim, it was popcorn. Gone by the 21st picture (0.8 s). Yellower as it cools, too.
+- **Trails** (`Ribbons`, and the ropes of `Trail` in `jet.js`) thin out toward their sides: one looks through less and less of them there. Solid to the edge they were ropes of wool with a bright line down either side. The player's own missile's trail is a fifth thinner (`_smoke` in `combat.js`, 0.70).

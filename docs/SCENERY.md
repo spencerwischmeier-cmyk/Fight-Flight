@@ -150,6 +150,19 @@ From 500 m to 5 km a tower was the map pulled upward: walls with folds like a cu
 
 - **The dark under it** (`UNDER`) is put on by `Storm.tint` whenever the hour or the sky moves the light on; set once, it was lost with the hour's first step.
 
+## Levels, feet and the view from high up (round 25)
+
+- **Not all on one level**: `heave()` in `CLOUDS_FRAG` lifts the clouds of every sky without a deck (`ragged` 0, not the mist) by 0 to 260 m (`HEAVE`, 65, times four), in waves of 5 to 9 km; `heave` in `world.js` says the same to `cloudAt`. Seen from about
+  their height all their feet were one ruled line across the picture (dusk and night at 1,500 m, where one fights). It moves the whole cloud: `look.x` is set anew on the way through clear air, every second step, and stays what it is inside a cloud. A ray under that level strides up to it (`short1`).
+- **An uneven foot**: in `solid()`, without a deck, `up` curls the foot up toward the rim and leaves hollows a hundred metres deep; never more than three tenths of the cloud's height. `cloudAt` has the same words (`tools/skycloudtest.node.mjs` holds both together).
+- **From above**: beyond 7 to 12 km the map alone says how the light falls; `ridge` (how much lower it stands a little way toward the sun) makes slopes of it, one lit and the next in shade. By a low sun too, once the eye is over the tops. And the air: haze
+  before clouds (`murk`) goes down to four tenths with the camera's height, the blue of the air (`thinAir` in `air.js`; sea, clouds, land) to six tenths at 9 km. Before that a dusk from 9,000 m was a brown sheet with flat scraps on it.
+- **A low sun from the side** (`graze1`) lit the tips of the knobs one by one, orange lichen on a dusk tower: its first look toward the light is a coarser one now.
+- **Noon's clouds** get 0.84 of the sun's light: at 1 all of a sunlit face was past the brightest there is, and its folds were lost.
+- **A strong low sun's road** (dawn, mist, rainbow, front): `uSeaL.x` draws it together and the slicks lie dark in its far end (the line with `uSeaK.x` in `ocean()`): it was a white slab.
+- **Rain**: 1,400 streaks, not 700, most of them faint and none as long as the next (`luck`, `long1` in `RAIN_VERT`).
+- **Paid for** by: the small sway left out beyond 6 km, one look less toward a grazing sun, longer strides deep in a cloud (`2.0 - T`), an end at 5 % left (3.5), fewer smooth steps in `solid()`. 6,337 sums among the clouds, 1,633 from below (6,381 and 1,648 before).
+
 ## Mends of round 24
 
 - **The sun behind cloud**: its disc fades out between 65 and 95 % of cloud (`sky()`, `through`): it is four hundred times as bright as the sky, and a hundredth of it showed as a hard white crumb in the middle of a grey cloud.
