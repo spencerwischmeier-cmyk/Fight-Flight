@@ -28,7 +28,7 @@ export function installTable({ renderer, world, post }) {
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() } };
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
   let stormy = false;
 
   // ---- the room, and the table in it
@@ -45,8 +45,8 @@ export function installTable({ renderer, world, post }) {
     for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
   const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
   const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`uniform sampler2D uMarks;uniform vec4 uCall;void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
-    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.0035,.0065,abs(r-1.022)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
+    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
@@ -89,7 +89,7 @@ export function installTable({ renderer, world, post }) {
   leads.frustumCulled = false; leads.renderOrder = 20; scene.add(leads); let leadN = 0;
   const quad = (pts, es, c, k) => { if (leadN >= LEADS) return; const v = leadN * 4; for (let i = 0; i < 4; i++) { lp[(v + i) * 3] = pts[i * 2]; lp[(v + i) * 3 + 1] = pts[i * 2 + 1]; lc[(v + i) * 3] = c[0]; lc[(v + i) * 3 + 1] = c[1]; lc[(v + i) * 3 + 2] = c[2]; le[(v + i) * 4] = es[i * 3]; le[(v + i) * 4 + 1] = es[i * 3 + 1]; le[(v + i) * 4 + 2] = k; le[(v + i) * 4 + 3] = es[i * 3 + 2]; } leadN++; };
   const P8 = new Float32Array(8), LINE = [-1, 0, -1, 1, 0, -1, -1, 1, -1, 1, 1, -1], DOT = [-1, -1, 7, 1, -1, 7, -1, 1, 7, 1, 1, 7];
-  function lead(ax, ay, bx, by, c, k, w = 1.1) { const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * w, ny = (bx - ax) / l * w; P8[0] = ax - nx; P8[1] = ay - ny; P8[2] = ax + nx; P8[3] = ay + ny; P8[4] = bx - nx; P8[5] = by - ny; P8[6] = bx + nx; P8[7] = by + ny; quad(P8, LINE, c, k); }
+  function lead(ax, ay, bx, by, c, k, w = 1.1) { w = Math.max(w, u.uPx.value); const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * w, ny = (bx - ax) / l * w; P8[0] = ax - nx; P8[1] = ay - ny; P8[2] = ax + nx; P8[3] = ay + ny; P8[4] = bx - nx; P8[5] = by - ny; P8[6] = bx + nx; P8[7] = by + ny; quad(P8, LINE, c, k); }
   function dot(x, y, c, k) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? 7 : -7); P8[i * 2 + 1] = y + (i & 2 ? 7 : -7); } quad(P8, DOT, c, k); }
 
   // ---- a cue comes up
@@ -272,7 +272,7 @@ export function installTable({ renderer, world, post }) {
     // (never under the ground, nor so near that it cuts it)
     for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value + 0.07) break; pitch = Math.min(1.45, pitch + 0.08); }
     cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    RES.value.set(W, H).multiplyScalar(0.5 / sx); ground.lamps.material.uniforms.uDot.value = 2 * sx;
+    RES.value.set(W, H).multiplyScalar(0.5 / sx); u.uPx.value = 0.95 / sx; ground.lamps.material.uniforms.uDot.value = 2 * sx;
   }
   function draw(dt) {
     measure(); step(dt); if (!plan) return; aim(); label(dt);
