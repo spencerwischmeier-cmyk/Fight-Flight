@@ -524,6 +524,9 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Gentle ground is not strewn with splinters of rock** (`gentle9`, after `ROCK`): under about 35 degrees rock comes out as a back of stone some metres across, by `fine`, not by its own facets.
 - **Gardens** (`TOWN_GROUND`): plots of 9.5 x 13 m: a mown lawn, rough grass, rows of vegetables, hedges and walls between; from under 3 m a point. **A road that ends among the fields** (`uRoadEnd`, Stonewake's two) turns to gravel and then to ruts over its last 170 m.
 - **Bouldery shores** (`stones9`): pale and dry above the tide, dark where it is wet, brown weed below, every boulder lit on its sunny side.
+- **Skerries and stacks** (`uBare`): the black of the tide reaches some 7 m, over it lichen, and white tops where gulls sit. Gull Rocks had been one dark shape cut out of the sea.
+- **A wood without sun** gets up to 1.65 times the sky's light (`grove` in both `vAmb`), or it is a black hole in the hill; feet of the patches are 2 m in the ground, and across a steep slope a patch is narrower (`lat1`), or it is a slanted strip on the skyline.
+- Cost (`pixelcost views=low,field`, before and after): low 19.55 looks and 2,030 sums a point, 19.48 and 2,035; field 20.46 and 2,083, 20.34 and 2,068.
 
 ## The ground close to (round 11)
 
