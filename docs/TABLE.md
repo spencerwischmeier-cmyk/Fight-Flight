@@ -1,0 +1,27 @@
+# The hologram table
+
+Every briefing (campaign, extras, rivals, the daily sortie) is held over a table that shows the mission's own piece of the world in light. `src/main.js` draws it with the game's
+renderer INSTEAD of the world while `game.table.ready()` says yes (`body.holo`), into the world's picture, so the glow is the game's own (`post.js`, the grade set in `installTable`).
+
+| File | What is in it |
+| --- | --- |
+| `src/briefing-plan.js` | What comes up, where and when: a page of cues for each line read out, places in metres from the mission's goal. `planOf(mission, goal)`; `linesOf(mission)`. Rivals (`duel`) and the daily sortie (`day`) are drawn up from their own data; every other mission has a page in `PLANS`. Pure data |
+| `src/briefing-frame.js` | The sums: `freeOf(W, H)` the part of the screen the words leave free, and the lens; `fit()` moves the eye so that what is spoken of lies in it; `lay()` finds each name a place on a leader line. No page, no three.js |
+| `src/briefing-ground.js` | The ground: `heightAt` asked 256 x 256 times, made twice as fine, into one 512 x 512 half-float picture (height or distance from the shore, lean, the smooth field whose middle is the shore line). Land and sea are drawn from it: hill shading, thin contours, lines of depth, the sheet of light that crosses the table. Runway, streets, roads and a lamp a house from `base.js`, `town-plan.js`, `town-villages.js` |
+| `src/briefing-marks.js` | What comes up: aircraft folded from their outlines, ships with their houses, ways, rings, domes with a beam, sites, a strike. `warmers()` holds each shader once so that all are compiled with the menu |
+| `src/briefing-table.js` | The room, the rim with its bearings, the watch round it, the eye, the lines followed, the names, the hand |
+
+- **How it goes.** The recorded voice leads (`sound.radio.cur.key`); with none the lines run by themselves at reading speed. A cue with `look` begins a passage: everything that comes up until the
+  next `look` (its flights' whole ways too) is what `fit()` keeps in the free part, never nearer than the cue's `d`. The eye follows as a heavy camera (critically damped, 1.75), drifts round and slowly in, and is held off the ground.
+- **Flights** come, are gone near the end of their way, and come again (14 s; ships 34 s); several with one `wave` keep one clock. `round: 1` circles its path. A dome with `on: 'a'` goes with that flight, one that `dies` goes out as
+  the blow (`strike`) falls. `lead` and `with` (escorts) belong in `units`.
+- **Names**: put again four or five times a second; each keeps its place while it will do (75 points of cost), slides to one near by, goes out and comes up again for one further off. Names of lines gone by are dimmer and give way.
+- **The ground is laid out ahead**: while the list shows a mission (`#mission-rows .on`) its ground is worked out 2.5 ms a frame (`ahead()`), so the table wakes with it. If not, 7 ms a frame behind the ring of light on the glass.
+- **Cost**: 14 to 50 drawings, 8,000 to 61,000 triangles, no pass over the whole screen of its own; about 0.4 ms of script a frame; 2 MB for the ground, 1 MB for the bearings.
+- **Sounds**: `chime()` plays `holoWake`, `holoFoe`, `holoFriend`, `holoGoal` from `src/sounds.js` when they are there, and quiet tones until then.
+- **Looking at it without a browser**: `node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"rival-wren","end":1,"t":6}]' 844 390 2` (the real shaders on Mesa, three seconds; `SCALE=2` before it is as sharp as a phone;
+  `yaw`, `pitch`, `zoom` the hand). `tools/tableworld.mjs` is the world and the page it stands in.
+- **Tests**: `briefingtest.node` (every place on the table, every cue in its time, sixty days of the daily sortie), `briefinglooktest.node` (every briefing followed to its end at three sizes: what is spoken of is in the free part, names never lie
+  on one another nor jump, the eye never swings, no frame is long), `briefingtest.chrome` (the page: comes and goes, skip, replay, facts fit; `PICS=<folder>` takes pictures first).
+- **Traps met**: an infinity or a NaN in one pixel blacks out a block of the screen through the glow: no `pow` of a number that can be below nothing, no `normalize` of nothing. `line()` and `thin()` are white all over where their value stands still on a whole number (sea level).
+  A facet's normal is turned toward the eye, not upward: upright walls speckle otherwise.

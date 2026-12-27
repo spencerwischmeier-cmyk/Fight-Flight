@@ -1,5 +1,6 @@
 // The hologram table on the real page (src/briefing-table.js): it comes up for a campaign briefing and goes with it, follows the lines, can be
 // skipped, replayed and turned by hand, stands as it was left after choosing an aircraft; and every mission's facts fit beside it, at three sizes.
+// PICS=<folder> before it: first a dozen pictures of it as the page has it, words and all.
 // usage: flock -w 300 /tmp/chrome.lock node tools/briefingtest.chrome.mjs
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -56,6 +57,19 @@ const fits = async (what, box) => {
 // ---- it comes, and goes
 await tap('#front-go'); await page.waitForFunction('!!window.__game.table', { timeout: 60000 });
 const T = f => page.evaluate(`(t => (${f}))(window.__game.table)`), run = s => page.evaluate(n => { const t = window.__game.table; for (let i = 0; i < n * 20; i++) t.step(0.05); }, s);
+if (process.env.PICS) {
+  fs.mkdirSync(process.env.PICS, { recursive: true }); const t0 = Date.now();
+  for (const [id, t, w, h, intel] of [['cold-morning', 7, 844, 390], ['cold-morning', 17, 844, 390], ['harrow-watch', 9, 844, 390], ['harrow-watch', 24, 844, 390], ['salt-road', 14, 667, 375], ['needles-eye', 12, 844, 390], ['nightwharf', 19, 844, 390], ['rival-magpie', 12, 667, 375], ['daily', 14, 844, 390], ['low-tide', 19, 390, 844], ['rival-wren', 16, 390, 844], ['daily', 16, 667, 375, 1]]) {
+    if (Date.now() - t0 > 170000) { console.log('no time for', id, w); continue; }
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const ms = await page.evaluate(async (id, t, intel) => {
+      const G = window.__game, T = G.table, frame = () => new Promise(r => requestAnimationFrame(() => r())); if (!document.getElementById('mission-brief').hidden) document.getElementById('br-back').click(); G.missions.brief(id, true); for (let k = 0; k < 8 && !T.on; k++) await frame(); await frame();
+      const a = performance.now(); let n = 0; for (let s = 0; s < t; s += 0.05) { T.step(0.05); T.aim(); T.label(0.05); n++; } const b = (performance.now() - a) / n; if (intel) document.querySelector('#br-tabs [data-br="intel"]').click(); await frame(); await frame(); return b;
+    }, id, t, !!intel);
+    await page.screenshot({ path: path.join(process.env.PICS, `${id}-${t}-${w}.png`) }); console.log(id, w, `${ms.toFixed(2)} ms of script a frame`, `${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.evaluate(() => { document.querySelector('#br-tabs [data-br="plan"]').click(); document.getElementById('br-back').click(); document.getElementById('mission-close').click(); }); await sleep(600);
+}
 await tap('#campaign'); await tap('[data-mission="harrow-watch"]'); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
 await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {});
 check('a campaign briefing brings up the table', await T('t.on') && await page.evaluate(() => document.body.classList.contains('holo')));
