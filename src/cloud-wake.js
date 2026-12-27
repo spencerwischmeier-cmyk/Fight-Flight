@@ -58,7 +58,7 @@ void main() {
     vec3 on = normalize(stream), broad = cross(on, v.xyz); float off = length(broad), z = -v.z;
     a *= smoothstep(175.0, 95.0, length(v.xyz)) * smoothstep(4.0, 18.0, off) * smoothstep(2.0, 12.0, length(v.xyz));
     if (a < 0.004) return;
-    v.xyz += on * (position.y * (size * 1.8 + 0.032 * length(stream))) + broad / max(off, 0.01) * (position.x * size);
+    v.xyz += on * (position.y * (8.0 + size * 2.5 + 0.034 * length(stream))) + broad / max(off, 0.01) * (position.x * size);
     vDist = length(v.xyz); vC = vec4(position.xy, a * smoothstep(1.0, 5.0, -v.z), aGo.w - 2.0); gl_Position = projectionMatrix * v; return;
   }
   float l = length(way); vec2 along = l > 0.02 ? way / l : vec2(0.0, 1.0);
@@ -77,7 +77,7 @@ void main() {
   if (vGlow > 0.5) { float g = max(1.0 - r, 0.0); gl_FragColor = vec4((vec3(1.0, 0.48, 0.20) * g * g + vec3(0.9, 0.75, 0.9) * g * g * g * g * g * g) * vC.z, 0.0); return; }
   float n = texture2D(uNoise, vC.xy * vec2(0.075, 0.045) + vec2(vC.w * 7.31, vC.w * 3.17)).g;
   if (vGlow < 0.0) {      // (a wisp in the cloud's own air: a thicker or a thinner place in it, so its colour is the cloud's own just here; torn along the way it goes by)
-    float t = texture2D(uNoise, vC.xy * vec2(0.115, 0.022) + vec2(vC.w * 5.17, vC.w * 9.43)).r, m = max(1.0 - r * r, 0.0);
+    float t = texture2D(uNoise, vC.xy * vec2(0.06, 0.05) + vec2(vC.w * 5.17, vC.w * 9.43)).r, m = max(1.0 - r * r, 0.0);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); float thick = 1.0 - cl.a;
     float a = vC.z * m * m * smoothstep(0.34, 0.62, 0.65 * t + 0.35 * n) * (1.0 - 0.5 * cloudInFront(vDist));
     gl_FragColor = vec4(mix(uAmbTop * 2.7 + uSunE * 0.07, cl.rgb / max(thick, 0.05), smoothstep(0.25, 0.85, thick)) * (-vGlow * a), a); return;
@@ -124,7 +124,7 @@ export class CloudWake {
       const px = eye.x + fx * t - fz * s, py = eye.y + fy * t + u, pz = eye.z + fz * t + fx * s, c = this.world.cloudAt?.(px, py, pz) ?? 0;
       if (c < 0.02) continue;
       const i = MOST + 1 + (this.past = (this.past + 1) % PAST);
-      this.at.setXYZW(i, px, py, pz, time); this.go.setXYZW(i, 0.75 + 0.25 * Math.min(1, c * 1.5), this._rnd() < 0.55 * Math.min(1, c * 2) ? 0.60 + 0.22 * this._rnd() : 1.12 + 0.30 * this._rnd(), 3.5 + 9 * this._rnd() * this._rnd(),      // (at a rim pale ones, before the blue; in the thick of it darker ones too)
+      this.at.setXYZW(i, px, py, pz, time); this.go.setXYZW(i, 0.75 + 0.25 * Math.min(1, c * 1.5), this._rnd() < 0.55 * Math.min(1, c * 2) ? 0.60 + 0.22 * this._rnd() : 1.12 + 0.30 * this._rnd(), 1.1 + 4.2 * this._rnd() * this._rnd(),      // (at a rim pale ones, before the blue; in the thick of it darker ones too)
         2 + 0.999 * this._rnd()); this.at.needsUpdate = this.go.needsUpdate = true; this.streamed = time;
     }
   }

@@ -327,7 +327,7 @@ void main() {
       continue;
     }
     float lod = clamp(log2(dt / 80.0) - uShake.z - 0.75 * T, 0.0, t > 14000.0 ? 2.2 + smoothstep(14000.0, 26000.0, t) : 2.2);      // (the farthest coarser still: round shapes in the haze, where finer ones stood like a wood)
-    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, t < 40.0 ? smoothstep(10.0, 40.0, t) - 1.0 : T > 0.45 && STEP_K < 0.03 && look.x > -1000.0 && t < 1900.0 ? (1.0 - smoothstep(500.0, 1900.0, t)) * smoothstep(40.0, 110.0, t) : 0.0);
+    vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, t < 90.0 ? smoothstep(25.0, 90.0, t) - 1.0 : T > 0.45 && STEP_K < 0.03 && look.x > -1000.0 && t < 1900.0 ? (1.0 - smoothstep(500.0, 1900.0, t)) * smoothstep(90.0, 170.0, t) : 0.0);
     float d = sd.y;
     if (sd.x * d > 0.0005) {
       // the stride that found this cloud was longer than a step inside it: halve back to where the cloud begins. Without
@@ -340,7 +340,7 @@ void main() {
         float scale = 1.0 + t / 5000.0;
         // (from under a deck: what light there is has come down through it, and the map alone knows how much of it lies that way. Two looks at the map in place of ten and more at map and noise)
         if (below || t > plain) { od = lightDown(p, w, 0.88 + 0.24 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; }
-        else { od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = max(LIGHT_HOLD, floor(2.4 * soft1)); }
+        else { od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = max(LIGHT_HOLD, floor(2.4 * soft1 + 2.0 * (soft1 - dense1))); }      // (close by the strides are short, so an answer serves three of them; right before the eye, where the light is one grey, four)
         if (!below && t < plain && t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * uShake.z * 0.75); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
         od += odFar;
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
