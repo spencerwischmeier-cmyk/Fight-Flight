@@ -181,7 +181,7 @@ uniform vec4 uTownA, uTownB;   // the lights of a town on the cloud over it: x, 
 uniform vec4 uFlash;           // lightning inside the cloud: where it is, and how bright this instant (0: none)
 ` + MOMENT_CLOUD + /* glsl */`
 const float MAX_DIST = 48000.0;       // (what is further is haze: the fade begins at three quarters of it)
-const float FOLD = 0.84;
+const float FOLD = 0.95;
 const float DUSKY = 0.8;             // (how much the lumps of a torn sky, dusk or dawn, show on their shaded side: with none of it a cloud in another's shadow was one flat cut-out)
 #define THROUGH (look.z > 0.33 ? 0.45 : 0.24)      // (how much of the sun comes down through a cloud to its foot: a fair day's heaps are grey below, not white)
 const float LIGHT_REACH = 20.0;          // how far the near light samples go, in first steps (four of them: 1 + 2.3 + 5.3 + 12.2)
@@ -384,7 +384,7 @@ void main() {
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * dim1, sun = ph0 * exp(-dim) + ph1 * exp(-dim * 0.30) + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
       float mass = saturate(w.g * 2.5 - 0.55);      // (a great cloud's face is one broad thing: shallower folds than a small heap has, and light thrown back into them from all that is lit across from them)
-      sun *= 1.0 - (fold1 * (1.0 - 0.25 * lod) * (1.0 - 0.20 * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.50, 0.84 + 0.16 * soft1 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      sun *= 1.0 - (fold1 * (1.0 - 0.25 * lod) * (1.0 - 0.20 * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.52, 0.90 + 0.10 * soft1 - 0.06 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
       sun *= mix(1.0, mix(0.30 + 0.25 * hs, 1.0, smoothstep(0.10, 0.90, w.r)), rim1);
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
