@@ -5,9 +5,10 @@
 // A page that a test drives (navigator.webdriver) keeps the short way of before (Free flight flies at once, a mission's row
 // opens its briefing) unless the address says ?menus=1.
 import { game, on } from './game.js';
-import { AIRFRAMES, airframeById, bars, prizeOf } from './airframes.js';
+import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { WORLD } from './island-shape.js';
+import { installPages, runUp } from './menu-pages.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -22,20 +23,38 @@ const PICS = new Set(['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 
 // Which picture (art/pic-*.webp) stands for a mission: its own, one of the same place, or its sky.
 export const pictureOf = m => (!m ? null : `art/pic-${PICS.has(m.id) ? m.id : LIKE[m.id] ?? `sky-${SKY[m.sky] ? m.sky : 'dusk'}`}.webp`);
 
+// What a mission leans on (its `suits.by`): the bar it is read from, what to say of an aircraft that has it and of one that has not.
+const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
+  speed: ['Speed', 'Suits it: fast', 'It is fast enough for this one.', 'It is slow for this one.'], missiles: ['Load', 'Suits it: big load', 'It carries plenty for this one.', 'It carries few missiles for this one.'] };
+const BEST = { Speed: 'Fast', Power: 'Strong engines', Turn: 'Turns well', Roll: 'Rolls fast', Armour: 'Tough', Load: 'Big load' };
+export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
+// The one line under each way of the main menu, and the word at its right (`tag`): what is new there, before how he stands. Pure.
+//   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
+export function standing({ campaign = null, rivals = null, daily = false, credits = 0, shop = [], own = 0, all = 0, fresh = 0 } = {}) {
+  const c = campaign, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared);
+  return {
+    campaign: { say: !c ? 'Ten missions' : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, tag: daily && c?.cleared ? 'Daily' : '' },
+    rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, tag: '' },
+    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '' },
+  };
+}
+
 export function installMenus({ enemies = () => true, takeoff = () => '1' } = {}) {
   const live = wanted(game.params), start = game.ui.start, tick = () => game.sound?.click?.(), store = game.store;
   const S = () => game.scenery, P = () => game.progress, M = () => game.missions, H = () => game.hangar;
   let front = null; if (live) document.body.classList.add('wayin');
+  const pages = installPages({ live, picture, pictureOf });
 
   // ---- the title. It lies over the main menu (which is there, unseen) until the first tap, key or button.
   const F = $('front');
   if (F && live) {
-    let padWas = 1;
-    front = { get up() { return !F.hidden; } };
+    let padWas = 1, gone = false;
+    front = { get up() { return !F.hidden && !gone; } };
     const leave = () => {
       if (!front.up || !document.body.classList.contains('ready')) return;
-      F.hidden = true; document.body.classList.remove('fronted'); start.classList.add('arrive');
-      tick(); setTimeout(() => start.classList.remove('arrive'), 1100);
+      // (it goes in a quarter of a second, the menu coming in under it)
+      gone = true; F.classList.add('leaving'); setTimeout(() => { F.hidden = true; F.classList.remove('leaving'); }, 240); document.body.classList.remove('fronted'); start.classList.add('arrive');
+      if (game.sound?.ui) game.sound.ui('ui-start'); else tick(); setTimeout(() => start.classList.remove('arrive'), 1100);
       (start.querySelector('#go-first:not([hidden])') ?? $('campaign'))?.focus?.({ preventScroll: true });
     };
     $('front-go').addEventListener('click', leave);
@@ -48,7 +67,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
-    front.leave = leave; front.show = () => { F.hidden = false; document.body.classList.add('fronted'); padWas = 1; requestAnimationFrame(look); };
+    front.leave = leave; front.show = () => { gone = false; F.hidden = false; document.body.classList.add('fronted'); padWas = 1; requestAnimationFrame(look); };
   } else if (F) { F.hidden = true; document.body.classList.remove('fronted'); }
 
   // ---- the main menu: a line under each of the four ways, saying how he stands there; Rivals among them; his credits by his name
@@ -56,13 +75,13 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const duel = el('button', '', 'Rivals'); duel.id = 'rivals'; duel.hidden = true; fly.before(duel);
   const purse = el('u'); purse.id = 'fl-purse'; $('flown')?.append(purse);
   const put = (b, t) => { if (b && b.dataset.say !== t) b.dataset.say = t; };
+  const tag = (b, t) => { if (b && (b.dataset.tag ?? '') !== t) { if (t) b.dataset.tag = t; else delete b.dataset.tag; } };
   function words() {
     if (start.hidden) return;
     try {
-      const m = M(), p = P(), c = m?.campaign, r = m?.rivals, own = AIRFRAMES.filter(a => p?.owns?.('jet', a.id)).length;
-      put(camp, c ? (c.done ? 'Complete. Fly it again for rank' : `${c.cleared} of ${c.missions} missions cleared`) : 'Ten missions');
-      put(duel, r ? (r.beaten === r.all ? 'All of them beaten' : `${r.beaten} of ${r.all} beaten, one against one`) : 'One against one'); duel.hidden = !r;
-      put(fly, 'Any sky, your own rules'); put(hang, `${own} of ${AIRFRAMES.length} aircraft, paint, weapons`);
+      const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
+      const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
+      put(camp, at.campaign.say); tag(camp, at.campaign.tag); put(duel, at.rivals.say); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag);
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
@@ -160,11 +179,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     tiles.find(b => b.getAttribute('aria-pressed') === 'true')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
   }
   function build() {
-    const own = AIRFRAMES.filter(a => P().owns('jet', a.id)), jets = $('pk-jets'), wps = $('pk-arms'), first = P().flying.id;
+    const own = AIRFRAMES.filter(a => P().owns('jet', a.id)), jets = $('pk-jets'), wps = $('pk-arms'), first = P().flying.id, asks = ASKS[job?.mission?.suits?.by];
     jets.textContent = ''; wps.textContent = '';
     tiles = own.map(a => {
       const b = el('button', 'pk-jet'), good = job?.mission && M()?.fits?.(job.mission.id, a) === 'good';
-      b.dataset.jet = a.id; b.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[a.id] ?? ''}"/></svg>`; b.append(el('b', '', a.short), el('span', '', good ? 'Suits it' : a.kind)); if (good) b.dataset.good = '';
+      b.dataset.jet = a.id; b.innerHTML = `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[a.id] ?? ''}"/></svg>`; b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
       const take = () => { if (P().selected.jet !== a.id) { P().select('jet', a.id); H().showJet(a.id); refresh(); } };
       b.addEventListener('click', () => { tick(); take(); }); b.addEventListener('focus', () => { if (game.nav?.show) take(); });
       jets.append(b); return b;
@@ -172,7 +191,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const left = AIRFRAMES.length - own.length;
     if (left) { const b = el('button', 'pk-jet more'); b.append(el('b', '', `${left} more`), el('span', '', 'Buy or win them')); b.addEventListener('click', () => { tick(); const o = job; shutPick(); H().open({ tab: 'jets', then: () => pick(o) }); }); jets.append(b); }
     arms = (H().weapons ?? []).map(w => {
-      const have = P().owns('weapon', w.id), b = el('button', 'pk-arm'); b.dataset.wp = w.id; b.disabled = !have; b.append(el('b', '', w.name ?? w.id), el('span', '', have ? `×${w.carried ?? '?'}` : 'In the hangar'));
+      const have = P().owns('weapon', w.id), b = el('button', 'pk-arm'); b.dataset.wp = w.id; b.disabled = !have; b.append(el('b', '', w.name ?? w.id), el('span', have ? 'n' : '', have ? String(w.carried ?? '?') : 'In the hangar')); if (have) b.setAttribute('aria-label', `${w.name ?? w.id}, ${w.carried ?? '?'} carried`);
       b.addEventListener('click', () => { tick(); H().carry(w.id); refresh(); }); b.addEventListener('focus', () => { if (game.nav?.show && !b.disabled) { H().carry(w.id); refresh(); } });
       wps.append(b); return b;
     });
@@ -183,11 +202,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     for (const b of tiles) b.setAttribute('aria-pressed', String(b.dataset.jet === a.id)); for (const b of arms) b.setAttribute('aria-pressed', String(b.dataset.wp === p.selected.weapon));
     $('pk-name').textContent = a.name; $('pk-kind').textContent = a.kind; $('pk-about').textContent = a.about;
     const box = $('pk-bars'), list = H().bars?.(a) ?? bars(a);
-    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i')); d.lastChild.append(el('u')); box.append(d); } }
-    list.forEach(([k, v], i) => { box.children[i].firstChild.textContent = k; box.children[i].lastChild.firstChild.style.width = `${v}%`; });
+    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u')); box.append(d); } }
+    const asks = ASKS[job?.mission?.suits?.by];
+    list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); });
     $('pk-arm-say').textContent = w ? w.about ?? '' : '';
     const fit = job?.mission ? M()?.fits?.(job.mission.id, a) : null;
-    $('pk-fit').textContent = !job?.mission ? '' : fit === 'good' ? `The ${a.short} suits this mission.` : fit === 'poor' ? `The ${a.short} is not built for this one.` : job.mission.suits?.text ?? '';
+    $('pk-fit').textContent = !job?.mission ? '' : fit && asks ? (fit === 'good' ? asks[2] : `${asks[3]} ${job.mission.suits.text}`) : job.mission.suits?.text ?? ''; $('pk-fit').dataset.fit = fit ?? '';
   }
   function shutPick() { if (page) page.hidden = true; job = null; H()?.close?.(true); }
   if (page) {
@@ -195,6 +215,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('pk-go').addEventListener('click', () => { const o = job; page.hidden = true; job = null; o?.go?.(); if (!game.started) H()?.close?.(true); });
   }
   on('begin', () => { if (page) page.hidden = true; if (free) free.hidden = true; job = null; });
+
+  // L1 and R1: the next aircraft, the next sky, the other side of the list (menu-pages.js reads them)
+  const along = (list, by) => { const on = list.filter(b => !b.disabled && !b.hidden), i = on.findIndex(b => b.getAttribute('aria-pressed') === 'true'), b = on[(i + by + on.length) % on.length]; b?.click(); b?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
+  pages.turns.set('pick', by => along(tiles, by)); if (free) pages.turns.set('free', by => along([...$('fr-skies').children], by));
+  pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
   const tabs = $('br-tabs'), sheet = $('mission-brief'); tabs?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (!b) return; tick(); sheet.dataset.tab = b.dataset.br; for (const x of tabs.children) x.setAttribute('aria-pressed', String(x === b)); });
@@ -204,5 +229,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; tick(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }
