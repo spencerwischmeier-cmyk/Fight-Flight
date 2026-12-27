@@ -58,5 +58,12 @@ Its colour is the coat's own (round 20): those triangles carry `uv.x` 4, and the
 - Thin bright lines flicker: the head-up plate's cut edges are in its shader (`glassPlate`), covered by share. Do the same for any other line under two millimetres.
 - Lab pictures show the aircraft in primer (pale sills): the game's own paint is not there.
 - Where the windscreen's foot stands as high as the coaming (QM-88), `flatEnd` draws the coaming's ends down to the sills; anything else that reaches the rim there must stay under it (`foot`, `cap`, the first shelf piece).
-- An instrument low in the middle lowers the stick (`low`), or the hand hides it. The sleeves end in elbows of the tub's own upper arms.
 - 6,900 triangles with levers, hands, arms and legs is the limit now.
+
+## The footwell and the walls (round 25: `src/aircraft/footwell.js`)
+
+Nobody's hands, legs, stick or throttle are to be seen (Spencer, Dec 27): never bring them back. What his legs hid is `footwell()`: cushion with lap straps, the striped loop (not in the early jets), heel plates, tunnel cover, pipe and
+loom, pedals; cut to each aircraft's width (`gap`). `sideWalls()`: loom under each rail, chart pocket right, hand lamp left. Colours down there are lighter than the thing is, for little light is left: 0.27 of the sky at the
+floor (`open` in cockpit-look.js, 0.16 before). Some 700 triangles; the fullest tub has 6,081 of 6,900.
+The seat's shadow map: `normalBias` 0.013 inside. At 0.006 (one dot of the map) every wall the sun grazes was covered with scales.
+To look down in the real page: `tools/lookreal.mjs` with `"film":0,"seat":1,"from":null,"down":46,"side":-60`.

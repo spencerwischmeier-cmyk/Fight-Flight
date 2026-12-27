@@ -288,6 +288,20 @@ shoulders of `crew()`. All places are metres from the middle of the helmet, so t
 opening, shadows of frame and helmet too: the dot is lit as half white and that light is dealt out by the slope of what was found, how deep it lies and whether the sun gets in over the sill. From the seat nothing changed: there the
 opening is cut out. Since round 22 his right arm goes with the stick (a grip in the glove) and his left with the throttle (`uTubHand`, eased in jet.js; a second seat's hands lie still); the head was looking about already (`turnHead`). It adds no triangle, picture, call or program; only the opening's own dots do the sums. `tools/tubtest.node.mjs` checks the places, `jetlab` shows it: `{"id":"st44","from":[3.4,2.5,-6.6],"at":[0,0.6,-6.0],"fov":30}`.
 
+## The empty seat, and edges thinner than a dot (round 25)
+
+- **The seat** (`src/aircraft/seat-show.js`, called by `K.crew({ head, hood, age })`; `age`: `early` cj3 nf12, `old` st44 vg31 aj8 gw34 pa60, else modern): nobody sits in it in the hangar, so it is looked at. Head box, pad, ears,
+  parachute tubes, stitched back, straps, rails, 164 to 356 triangles. Its `uv.x` is 2 and up (`SEAT`): what a corner is made of, read by the pilot's own program (`src/pilot-suit.js`), of which the seat has a second
+  material. Nothing at 0.985 (the windscreens' struts) changed: that is "simply dark". A wingman (`GRADE.plain`) has three boxes.
+- **`underSkin`** leaves out of the pilot and the seat what lies under the skin's opening: 100 to 180 triangles an aircraft, which paid for the seat. So neither is closed any more; `tools/facing.mjs` asks instead that what is
+  seen shows its front.
+- **A rounded edge thinner than a dot** (a fin's or a wing's front edge, the bend of a lip) is lit as what faces the camera beside it: one line at the end of `SKIN_NORMAL` in jet.js, by how far the normal turns within a dot.
+  It was the white dotted line round every dark fin in the hangar. What is left of dots along a wing's front edge is paint: the chips of `jet-paint.js`.
+- **A wheel door's own edge** (22 mm) wears the coat, not red: red it was a row of dots. The red band is in the lining's shader and fades as it gets thin.
+- **Wheels**: the rim is a true circle worked out in `gear-look.js` (the shape has twelve sides). Two sizes of grain in the dirt: with one, legs and hubs had the spots of a cow.
+- **The dark pieces take 0.65 of the shade in corners** (`some(dark, 0.65)`): a duct darkens inward by its own paint, and with both it was black from the lip on.
+- From the seat the wheels, their wells and the catapult's bar are not drawn (`this.belly` in jet.js, by layer): on ten aircraft they stood in the footwell.
+
 ## Windscreens of flat panes (round 13: `src/aircraft/panes.js`)
 
 The owner once said a canopy "looks warped". So nothing here is bent two ways: the front pane is dead flat, and each quarter pane is part of
