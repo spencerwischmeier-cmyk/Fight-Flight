@@ -22,7 +22,8 @@ const turn = d => d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
 export function mixLook(a, b, k, out = {}) {
   for (const key in out) if (!(key in a) && !(key in b)) delete out[key];      // (left over from another pair)
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (key === 'cloud' || key === 'wall') continue;
+    if (key === 'cloud') continue;
+    if (key === 'wall') { if (a.wall === b.wall) out.wall = a.wall; else delete out.wall; continue; }      // (a front stands where it stands: the same sky at a later hour has it too)
     const x = a[key], y = b[key];
     if (Array.isArray(x ?? y)) { const o = out[key] ??= []; for (let i = 0; i < (x ?? y).length; i++) o[i] = (x?.[i] ?? 0) + ((y?.[i] ?? 0) - (x?.[i] ?? 0)) * k; }
     else out[key] = (x ?? 0) + ((y ?? 0) - (x ?? 0)) * k;
