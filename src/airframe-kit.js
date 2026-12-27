@@ -588,7 +588,7 @@ export function nozzle({ x, y, start, exit, r0, r1, pipeEnd, petals = 14, n = 28
   }
   // (round 17: where it leaves the body a sloped collar that begins at the skin's own edge, not a groove: a dark crescent a few centimetres wide between
   // the two was a black dashed line from the chase camera. `skin`: how far out the body's skin is at an angle, `edgeOf`)
-  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.17) : r0 + 0.04);
+  const back = [ring(Math.max(start + 0.26 * L, (tail ?? start) + 0.1), r0 * 1.008), ring(start + 0.46 * L, r0 * 0.982)], rim = a => (skin ? clamp(skin(a) + 0.003, r0 + 0.012, r0 + 0.27) : r0 + 0.04);
   const lip = tail === null ? ring(start, r0) : Array.from({ length: n + 1 }, (_, c) => { const a = 2 * Math.PI * c / n, r = rim(a); return [x + Math.cos(a) * r, y + Math.sin(a) * r, tail + 0.001]; }), out = surface([lip, ...(tail === null ? [] : [ring(tail + 0.07, r0 + 0.003)]), ...back], uvRing, null, C0);
   // (its rear edge is folded down to the seal under the petals: between their feet one saw through to the sky, a white or a black fleck at every gap)
   const fold = surface([[0.46, 0], [0.478, 0.036]].map(([f, d]) => ring(start + f * L, r0 * 0.982 - d)), uvRing, null, C0);
