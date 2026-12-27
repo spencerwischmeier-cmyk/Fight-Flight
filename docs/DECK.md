@@ -29,7 +29,7 @@ is down; since round 17 five on each side and the hangar's port door aft) are dr
 forward (z 12) in a lane between the landing run and the island; it goes back abreast of the lift when somebody comes in and stands still while he runs out. The wings open as he stands on the
 catapult (sound `wingFold`). `heliAt()` in `carrier-heli.js` flies the helicopter along her side, on her quarter while somebody lands (sound `heliFar`, heard at `HELI_AT`).
 People: `'tow'` and `'drive'` have their places reckoned from the towed aircraft, `'walk'` goes to a second place and back (x1, z1, seconds ahead). The towed aircraft's shadow is one more of the people's shadows.
-After dark: points of light along the run and the foul line, wands in the directors' hands (`WANDS`), pools of the island's floodlights on the deck (`base * lamp * 3.2`).
+After dark (round 20): red floods at both ends of the island over the parked aircraft (`lamplight`), red lamps along the walkways (`glow`); points of light along the run and the foul line, wands in the directors' hands (`WANDS`), pools of the island's floodlights on the deck (`base * lamp * 3.2`).
 
 **Since round 19**: the aircraft, the tow and the helicopter are the last faces of the fittings (`userData.planes`) and a mesh of their own over the same corners (`close.parked`), seen to 2,600 m; the plain squadron stands in only from 2,150 to 5,000 m.
 The moving wings' shadow is worked out in the skin (the sheet holds what stands still). In the wet the skin asks three blocks (`stands`) whether the island is in the way of what it mirrors. Thin steam and spray are `mist` in `glow()`: light laid over, soft;
