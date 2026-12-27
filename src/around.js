@@ -489,7 +489,7 @@ void main() {
   vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
   float round1 = vPic.x > 0.8 ? 0.30 : 0.62; vec3 n = normalize(vec3(vSide.x * round1 + (l - 0.4) * 0.9, 0.30 + 0.9 * l, 0.75));      // (round, a stand or a rock hardly, and every bough lit from its own top)
   float sun = max(dot(n, vSun), 0.0) * (0.34 + 1.20 * l) * mix(0.62, 1.0, smoothstep(0.0, 0.45, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.a * 0.5); sun *= 0.64;
-  float open = (0.32 + 0.92 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
+  float open = (0.40 + 0.90 * l) * mix(0.60, 1.0, smoothstep(0.0, 0.6, vRest.x));
   vec3 col = vAlb * c * 0.70 * (vSunE_ * sun + vAmb * open) + vAir;
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }

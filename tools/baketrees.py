@@ -24,19 +24,24 @@ def torn(a, wide):          # a stand is cut where the photograph ended: its sid
         edge = sum(rnd.uniform(0.3, 1) * np.sin(y / h * f * 6.28 + rnd.uniform(0, 6.28)) / k for k, f in enumerate((1.3, 3.1, 7.7, 17, 39), 1)); edge = wide * (0.55 + 0.45 * np.clip(edge, -1, 1)); x = np.arange(w)[None]; x = x if side == 0 else w - 1 - x
         a *= np.clip((x - edge[:, None]) / 3 + 0.5, 0, 1)
     return a
+def bitten(a, seed=3, deep=0.30):          # a crown as round as a ball is known again on every hill: bites out of its rim, ragged as leaves are
+    h, w = a.shape; rnd = np.random.default_rng(seed); y, x = np.mgrid[0:h, 0:w]; dx, dy = (x / w - 0.5) / 0.5, (y / h - 0.60) / 0.42; r, t = np.hypot(dx, dy), np.arctan2(dy, dx)
+    rim = 1 - deep * np.clip(sum(rnd.uniform(0.4, 1) * np.sin(f * t + rnd.uniform(0, 6.28)) / k for k, f in enumerate((2, 3, 5, 8, 13), 1)) * 0.5 + 0.35, 0, 1)
+    leaf = np.asarray(Image.fromarray(rnd.uniform(-1, 1, (h // 7, w // 7)).astype(np.float32)).resize((w, h), Image.BICUBIC)); keep = np.clip((rim + 0.07 * leaf - r) * 40 + 0.5, 0, 1); return a * np.where((dy < -0.30) & (np.abs(dx) < 0.16), 1, keep)          # (not out of the trunk)
 def lay(k, row, high, rgb, a, dull=0.0):
     m = a > 0.5; mean = (rgb @ LUM)[m].mean(); c = rgb * (0.10 / mean); c = c + (((c @ LUM)[..., None]) - c) * dull; s = (slice(row, row + high), slice(k * ONE, (k + 1) * ONE)); a = a.copy(); a[:, :3] = a[:, -3:] = 0; colour[s], cover[s] = c, a
     print(f'picture {k} at {row}: covers {m.mean():.2f}, brightness {mean:.3f}, colour {(rgb[m].mean(0) / mean).round(2)}')
-def photo(name, k, row=0, high=H, box=None, flip=False, dull=0.0, tear=0):
+def photo(name, k, row=0, high=H, box=None, flip=False, dull=0.0, tear=0, bites=False):
     im = np.asarray(Image.open(os.path.join(photos, name + '.webp')).convert('RGBA')).astype(np.float32) / 255; a = im[..., 3]; ys, xs = np.where(a > 0.3); b = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
     if box: b = (int(b[0] + (b[2] - b[0]) * box[0]), int(b[1] + (b[3] - b[1]) * box[1]), int(b[0] + (b[2] - b[0]) * box[2]), int(b[1] + (b[3] - b[1]) * box[3]))
     im = im[b[1]:b[3], b[0]:b[2]]; im = im[::-1, ::-1 if flip else 1]; a = im[..., 3].copy()
     if tear: a = torn(a, tear * a.shape[1])
+    if bites: a = bitten(a)
     q = np.dstack([np.power(im[..., :3], 2.2) * a[..., None], a]).astype(np.float32); s = shrink(q, ONE - 6, high - 4); q = np.zeros((high, ONE, 4), np.float32); q[:high - 4, 3:-3] = s; a = np.clip(q[..., 3], 0, 1); lay(k, row, high, np.clip(q[..., :3], 0, None) / np.maximum(a, 0.02)[..., None], a, dull)
 def drawn(k, row, high):
     g = grown[row:row + high, k * ONE:(k + 1) * ONE]; l = np.power(g[..., 0], 1.6); lay(k, row, high, np.repeat(l[..., None], 3, 2), g[..., 1])
 UP = H // 2 + 3
-photo('tree-fir', 0, dull=0.12); photo('tree-pine', 1, dull=0.38); photo('tree-oak', 2, dull=0.30); photo('tree-birch', 4, dull=0.30); photo('tree-thorn', 5, dull=0.20)          # (dull: how much of its colour is taken out: photographs of leaves close to are greener than a hillside of them)
+photo('tree-fir', 0, dull=0.12); photo('tree-pine', 1, dull=0.38); photo('tree-oak', 2, dull=0.30, bites=True); photo('tree-birch', 4, dull=0.30); photo('tree-thorn', 5, dull=0.20)          # (dull: how much of its colour is taken out: photographs of leaves close to are greener than a hillside of them)
 photo('bush-gorse', 3, 0, 192, dull=0.30); drawn(3, UP, LOW); drawn(6, 0, 192); drawn(6, UP, LOW); drawn(7, 0, 192); drawn(7, UP, LOW)
 photo('stand-fir', 8, 0, 188, tear=0.06); photo('stand-leaf', 8, H // 2 + 2, LOW, tear=0.03, dull=0.26); photo('outcrop', 9, 0, 188); photo('outcrop', 9, H // 2 + 2, LOW, box=(0.45, 0.25, 1, 1), flip=True, tear=0.05)
 # what a leaf is carried out past its edge, picture by picture, or the smaller copies would be rimmed with what is not there
