@@ -299,7 +299,7 @@ export function install() {
       // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
       if (mine && combat.targetLand && !under) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
       // (and a far-off site is not named until it is chosen; nor one a mission marks `plain`: the range's far targets)
-      if (!under && e.k.tag && !e.k.jam && (mine || (e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
+      if (!under && e.k.tag && !e.k.jam && (mine || (!(hud.tight > 0.5) && e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
       if (!under && e.maxHp > 150 && e.hp < e.maxHp) {
         const w = 26, f = clamp(e.hp / e.maxHp, 0, 1);
         g.fillStyle = EDGE; g.fillRect(e.sx - w / 2 - 1, e.sy - s - 7, w + 2, 5);

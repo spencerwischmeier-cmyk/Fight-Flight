@@ -65,6 +65,7 @@ export class Hud {
     this.used = new Float32Array(240); this.usedN = 0;      // the places already written on this frame, so a lesser word is never laid over another (room)
     this.seen = 0;            // how many enemies the last frame found in the picture: with few, every box has its distance
     this.size = 1;            // how large the words are: 1, or 1.2 (src/hud-size.js)
+    this.tight = 0;           // a missile is close: all but the chosen target steps back (see _warnings)
     this.word = '';           // what stands in the one place for warnings this frame: 'MISSILE', 'PULL UP'... (src/warning.js reads it)
     this.radar = { x: 0, y: 0, r: 42, range: 9000 };      // where the radar is and how far it reaches now: whoever draws on it asks here
     this._R = { x: 0, y: 0, rim: false, rx: 0, ry: 0, rr: 0, range: 1, fx: 0, fz: 0, px: 0, py: 0, pz: 0, k: 1, big: false };          // the plan being drawn: its middle, size and reach, and where the last place fell on it
@@ -451,13 +452,17 @@ export class Hud {
   // One place for warnings, high in the middle, over the targets and not across them (above the glass, from the seat),
   // and one warning in it at a time: the ground first, then a missile, then a stall. (The lock on the player is
   // src/warning.js's own, and gives way to all of them.) The notices at the top step aside while it is in use.
-  _warnings(game, camera, flight, tall, seat, sill) {
+  _warnings(game, camera, flight, tall, seat, sill, now = 0) {
     const P = game.player;
     this.warnY = Math.round(this.h * (tall ? 0.295 : seat ? 0.195 : 0.215));
     let near = 1e9;
     const M = this._behind; M.m = null; M.word = '';
     for (const m of game.missiles) if (m.alive && m.target === PLAYER_TARGET) { const d = m.pos.distanceTo(flight.pos); if (d < near) { near = d; M.m = m; } }
     this.near = near;
+    // (a missile close by: for that second and a half there is one thing to do, so everything that is not that, or the chosen target, steps back: the other boxes and
+    // the friends go faint and lose their words. `tight`, 0 to 1, eased; whoever else writes on the display asks it too)
+    const dt = Math.min(0.1, Math.max(0, now - (this._tightAt ?? now))); this._tightAt = now;
+    this.tight += ((!P.dead && near < 2100 ? 1 : 0) - this.tight) * (1 - Math.exp(-dt * (near < 2100 ? 14 : 4))); if (this.tight < 0.02) this.tight = 0;
     const sink = -flight.forward.y * flight.speed;
     this.word = P.dead ? '' : this.terrain ? 'TERRAIN' : sink > 25 && (flight.pos.y - (flight.floor ?? 40)) / sink < 2.8 ? 'PULL UP' : near < 1e9 ? 'MISSILE' : flight.stalled ? 'STALL' : '';
     // (and it is one of the places marks give way to, as wide as the words now under it: warning.js says in `lesson`)
@@ -503,7 +508,7 @@ export class Hud {
     const view = seat ? 'cockpit' : this.view;
     const sill0 = seat ? this.sill() : 1e9;          // (as the last frame had it: the glass is not drawn yet)
     this.fpm = false; this.rungs = 0; this.glass = false; this.pipper = false; this.halo = false; this.usedN = 0;
-    this._warnings(game, camera, flight, H > W, seat, sill0);
+    this._warnings(game, camera, flight, H > W, seat, sill0, now);
     for (let i = 0; i < this.plates.length; i++) { const p = this.plates[i]; this.claim((p[0] + p[2]) / 2, (p[1] + p[3]) / 2, p[2] - p[0], p[3] - p[1]); }
     // (from the seat it is on the head-up glass, when main.js has said where the glass is; null: not that way)
     const plate = !P.dead && seat && this.ladder && this.onGlass && this.pane && flight.quat ? this._glass(camera, flight, game) : null;
@@ -580,6 +585,7 @@ export class Hud {
         if (isT) this.claim(p.x, p.y, 38, 62);
         else if (this.glass && this.onPlate(p.x, p.y)) g.globalAlpha = 0.6;
         else g.globalAlpha = 1 - 0.3 * smooth(2500, 7000, dist);
+        if (!isT) g.globalAlpha *= 1 - 0.55 * this.tight;
         const under = this.plates.length > 0 && this.faint(p.x, p.y, s, s);          // (behind the page's own words: a ghost of a box, and its words to one side)
         if (under) g.globalAlpha *= isT ? 0.6 : 0.3;
         g.strokeStyle = col; g.fillStyle = col; g.lineWidth = isT ? 2 : 1.4; g.beginPath();
@@ -589,7 +595,7 @@ export class Hud {
         }
         this._stroke(); g.lineWidth = 1.5;
         if (under) { if (isT) this._aside(miles(dist), locked ? 'LOCK' : '', p.x, p.y, s); }
-        else if (isT || ((few || dist < 3000) && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
+        else if (isT || ((few || dist < 3000) && this.tight < 0.5 && !(this.glass && this.onPlate(p.x, p.y)) && this.room(p.x, p.y + s + 9, 24, 13))) this._text(miles(dist), p.x, p.y + s + 9);
         g.globalAlpha = 1;
         if (under) { /* (its ring would lie on the words too) */ }
         else if (veiled) { g.globalAlpha = 0.75; this._text('CLOUD', p.x, this.faint(p.x, p.y - s - 9, 18, 6) ? p.y + s + 22 : p.y - s - 9); g.globalAlpha = 1; }      // no lock through cloud
@@ -610,7 +616,7 @@ export class Hud {
         const a = Math.atan2(-p.cy, p.cx), k = Math.min(W, H) * 0.29;
         const x = W / 2 + Math.cos(a) * k, y = H / 2 + Math.sin(a) * k;
         g.save(); g.translate(x, y); g.rotate(a);
-        if (!isT) { g.scale(0.6, 0.6); g.globalAlpha = 0.75; }
+        if (!isT) { g.scale(0.6, 0.6); g.globalAlpha = 0.75 * (1 - 0.7 * this.tight); }
         g.fillStyle = EDGE; g.beginPath(); g.moveTo(16, 0); g.lineTo(-9, -10.5); g.lineTo(-4, 0); g.lineTo(-9, 10.5); g.closePath(); g.fill();
         g.fillStyle = col; g.beginPath(); g.moveTo(13, 0); g.lineTo(-7, -8); g.lineTo(-2, 0); g.lineTo(-7, 8); g.closePath(); g.fill();
         g.restore();
@@ -633,9 +639,9 @@ export class Hud {
       if (!((f.dist ?? f.pos.distanceTo(flight.pos)) > 130)) continue;
       g.strokeStyle = BLUE; g.fillStyle = BLUE;
       if (this.faint(p.x, p.y, 9, 9)) { g.globalAlpha = 0.35; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke(); g.globalAlpha = 1; this.friendMarks++; continue; }
-      g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
+      g.globalAlpha = 1 - 0.5 * this.tight; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke(); g.globalAlpha = 1;
       // (the words are made once for each friend, not every frame)
-      if (f.home || this.room(p.x, p.y + 18, 58, 13)) this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
+      if (this.tight < 0.5 && (f.home || this.room(p.x, p.y + 18, 58, 13))) this._text(f.home ? (f.tagHit ??= `${f.name ?? 'Friend'} (hit)`.toUpperCase()) : (f.tag ??= String(f.name ?? 'Friend').toUpperCase()), p.x, p.y + 18);
       this.friendMarks++;
     }
 
@@ -675,7 +681,8 @@ export class Hud {
           if (!q.ok) continue;
           g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 8, q.y); g.lineTo(q.x, q.y + 12); g.lineTo(q.x - 8, q.y); g.closePath(); this._stroke();
           g.beginPath(); g.arc(q.x, q.y, 1.6, 0, 7); g.fill();
-          this._text(m.word ? `${m.word} ${far}` : far, q.x, q.y - 21); this.claim(q.x, q.y - 8, m.word ? 74 : 26, 40);          // (word: what it is, for a call of free flight: calls.js)
+          if (m.word && m.held > 0) { g.globalAlpha = 0.25 + 0.6 * Math.min(1, m.held); g.beginPath(); g.moveTo(q.x, q.y - 12); g.lineTo(q.x + 8, q.y); g.lineTo(q.x, q.y + 12); g.lineTo(q.x - 8, q.y); g.closePath(); g.fill(); g.globalAlpha = 1; }          // (the one he is turning to fills up)
+          this._text(m.word ? `${m.word} ${far}` : far, m.word ? Math.min(W - 42, Math.max(42, q.x)) : q.x, q.y - 21); this.claim(q.x, q.y - 8, m.word ? 74 : 26, 40);          // (word: what it is, for a call of free flight: calls.js)
         } else this._edge(p, m.word ?? far);
       }
     }

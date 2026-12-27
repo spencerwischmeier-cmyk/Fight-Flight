@@ -92,7 +92,7 @@ export class Calls {
       return { x, z, y: Math.max(P.pos.y, (C.ground?.(x, z) ?? 0) + 500), word: CALLS[kind].mark, kind, dx: _a.x, dz: _a.z, held: 0 };
     });
     this._marks(this.spots);
-    C.toast(`Two calls: ${name(one)} on the left, ${name(two)} on the right. Turn to one`, 'info'); this._say('cTwo'); this.o.news?.('call', '', 'two');
+    C.toast(`${name(one)} left, ${name(two).toLowerCase()} right. Turn to one`, 'info'); this._say('cTwo'); this.o.news?.('call', '', 'two');
     return true;
   }
   _choose(dt) {
@@ -101,10 +101,10 @@ export class Calls {
     for (const s of this.spots) {
       const [dx, dz] = flat(lap(s.x - P.pos.x), lap(s.z - P.pos.z)), c = dx * f.x + dz * f.z; s.dx = dx; s.dz = dz;
       if (c > best) { best = c; near = s; }
-      s.held = c > 0.956 ? s.held + dt : 0;          // (17 degrees)
+      s.held = c > 0.956 ? s.held + dt / TURNED : 0;          // (17 degrees)
     }
     if (P.dead) return;
-    if (near.held > TURNED || this.t > TWO) { _a.set(near.dx, 0, near.dz); this._marks(null); this.start(near.kind, _a, true); }
+    if (near.held >= 1 || this.t > TWO) { _a.set(near.dx, 0, near.dz); this._marks(null); this.start(near.kind, _a, true); }
   }
 
   // Send one in, that way from the player. chosen: he asked for it.
@@ -213,7 +213,7 @@ export class Calls {
   // The flight is over: what it pays. landed: he put it down himself.
   settle(landed) { const n = Math.round(this.pot * (landed ? PAID.landed : 1)); this.pot = 0; return n; }
 }
-const name = k => ({ pair: 'friends in trouble', raider: 'a bomber', courier: 'a courier', duel: 'a duel', ships: 'a convoy' })[k];
+const name = k => ({ pair: 'Friends', raider: 'Bomber', courier: 'Courier', duel: 'Duel', ships: 'Convoy' })[k];
 
 // Joins it to the game. The arsenal calls it (src/arsenal.js), before the hangar's part is there, so the flight's card has the bonus in it.
 export function installCalls() {

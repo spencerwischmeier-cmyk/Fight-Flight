@@ -60,10 +60,10 @@ if (!chrome) {
       camera.aspect = W / H; rig.mode = cam; rig.started = false; rig.update(1 / 60, flight, { ...inp, lookX: 0, lookY: 0, lookActive: false }, W / H); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
       hud.view = cam; hud.goal = true; hud.paneEye = cam === 'cockpit' ? new THREE.Vector3() : null; hud.pane = FIRST_PANE.map(p => new THREE.Vector3(...p)); hud.paneAt = null;
       if (cam === 'cockpit') { camera.position.copy(flight.pos); camera.quaternion.copy(flight.quat); camera.updateMatrixWorld(true); }
-      const seat = cam === 'cockpit', look = t => { hud.draw(combat, camera, flight, t, seat); emit('hud', hud, camera, t); };
+      const seat = cam === 'cockpit', look = t => { if (s.ride) { s.ride(camera, t); return; } hud.draw(combat, camera, flight, t, seat); emit('hud', hud, camera, t); };
       look(10); s.after?.();
       if (extra.includes('kill')) { const [a, b] = combat.enemies.filter(e => e.alive && e.on && !e.fort && e !== combat.target); if (a) combat._kill(a, 'missile'); if (b) combat._kill(b, 'gun', combat.friends.find(f => f.alive)); }
-      if (extra.includes('map')) { for (const m of combat.missiles) m.alive = false; hud.marks = [{ x: 29500, y: 0, z: 25500 }]; game.controls.on.map?.(true); } else hud.marks = null;
+      if (extra.includes('map')) { for (const m of combat.missiles) m.alive = false; hud.marks = [{ x: 29500, y: 0, z: 25500 }]; game.controls.on.map?.(true); } else hud.marks = s.marks ?? null; if (s.free) hud.goal = false;
       look(10.02); for (let i = 0; i < 25; i++) emit('tick', 1 / 60); look(10.45);
       const calls = ctx.calls, dom = [], T = (x, y, px, t, c = '#f6ecda', an = 'start', w = 600) => dom.push(`<text x="${x}" y="${y}" font-size="${px}" font-weight="${w}" text-anchor="${an}" fill="${c}" font-family="DejaVu Sans Condensed,Arial">${esc(t)}</text>`);
       const tall = H > W, big = Math.min(46, Math.max(30, Math.min(W, H) * 0.085)), glass = seat, top = glass ? 24 : 76;
