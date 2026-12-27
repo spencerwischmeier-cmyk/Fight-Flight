@@ -66,7 +66,7 @@ export function reviewOf(log, goal = null, seconds = 0, floor = null, best = nul
   const was = old && cut(old).map(inside).map(p => [p[0], p[1], p[2], p[3] <= T ? when(p[3]) : when(T) + (p[3] - T) / T]);
   const him = foe.length > 8 ? { way: foe.map(inside).map(p => [p[0], p[1], p[2], Math.max(0, when(p[3])), p[4]]), name: who?.name ?? '', jet: who?.jet ?? null } : null;      // (the other one, on the same clock)
   const on = path[Math.min(path.length - 1, 14)], yaw = Math.atan2(path[0][0] - on[0], path[0][1] - on[1]) * 180 / Math.PI + 24;      // (the eye begins behind him, a little to the side)
-  const cues = [{ t: 0, side: 'me', tale: { way: path.map(p => [p[0], p[1], p[2], p[3], when(p[4]), p[5], p[4]]), falls, seconds, whole: T, best: was && { way: was }, foe: him }, look: { at: path[0], d: 1.35, yaw, pitch: 34 } }];
+  const cues = [{ t: 0, side: 'me', tale: { way: path.map(p => [p[0], p[1], p[2], p[3], when(p[4]), p[5], p[4]]), falls, seconds, whole: T, best: was && { way: was }, foe: him }, look: { at: path[0], d: 0.82, yaw, pitch: 32 } }];
   falls.forEach((f, i) => { count[f.kind] = (count[f.kind] ?? 0) + 1; cues.push({ t: f.t, side: f.mine ? 'goal' : f.side, told: { i, kind: f.kind, n: count[f.kind], text: him && f.kind === 'ace' && him.name ? `${him.name} is down` : wordFor(f.kind, count[f.kind]) } }); });
   for (const b of bestOf(log, floor)) { const q = at(log.P[b.i * 3], log.P[b.i * 3 + 2]); if (!out(q)) cues.push({ t: Math.min(0.985, Math.max(0, when(b.i * log.step))), side: 'me', best: { at: q, h: log.P[b.i * 3 + 1], text: b.text } }); }
   // (wave by wave, in free flight: where he was as each came; of many, every second or third is named, and the last)

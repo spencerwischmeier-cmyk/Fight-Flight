@@ -331,6 +331,7 @@ export function installTable({ renderer, world, post }) {
   function review(from = log, goal = null) {
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
+    { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
   // (whose flights it tells: every mission's, the rivals' and the day's too; not where the picture has had to be made small, where the flat chart is the finer of the two)
@@ -368,9 +369,9 @@ export function installTable({ renderer, world, post }) {
     if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; if (pick) release();
     if (!on_) { clear(); id = m.id; u.uGrow.value = 0.3; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
     const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
-    fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free }, turn: 16, level: !!first }; if (first) { const d = first.heading * 180 / Math.PI - fall.yaw; fall.turn = clamp(d - 360 * Math.round(d / 360), -75, 75); lightGround(first.sky, (fall.yaw + fall.turn) * Math.PI / 180 - first.heading, u); } hand.yaw = hand.pitch = hand.zoom = 0; return true;
+    fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free }, turn: 16, level: !!first }; if (first) { floor.visible = wall.visible = true; const d = first.heading * 180 / Math.PI - fall.yaw; fall.turn = clamp(d - 360 * Math.round(d / 360), -75, 75); lightGround(first.sky, (fall.yaw + fall.turn) * Math.PI / 180 - first.heading, u); } hand.yaw = hand.pitch = hand.zoom = 0; return true;
   }
-  function landed() { fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; }
+  function landed() { fall = null; tall = 1; floor.visible = wall.visible = pace_.lean < 3; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; }
   function around(plain) { const d = u.uSky.value.image.data, F = THREE.DataUtils.toHalfFloat; for (let i = 0; i < d.length; i++) d[i] = F(Math.min(plain[i], 60000)); u.uSky.value.needsUpdate = true; sky_ = true; }
   function falls(dt) {
     fall.t = Math.min(1, fall.t + dt / fall.secs); u.uGrow.value = Math.min(1, u.uGrow.value + dt * 3.5); const t = fall.t,      // (where the hall stood a moment ago the ground runs out from the middle)
