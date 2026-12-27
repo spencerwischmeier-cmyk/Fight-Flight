@@ -112,7 +112,7 @@ function fight(level = 'normal', enabled = false) {
 {
   // two in front of the gun: it goes for the chosen one
   const F = fight(), c = F.combat; F.step(0.05); const a = F.place('fighter', -22, 0, 600, { holdCourse: true }), b = F.place('fighter', 24, 0, 600, { holdCourse: true }); for (const e of [a, b]) { e.nervesT = 1e9; e.hp = e.maxHp = 1e4; e.k = { ...e.k, brain: 'bomber' }; e.cx = F.flight.forward.x; e.cz = F.flight.forward.z; }
-  const side = t => { let n = 0, right = 0; c._round = aim => { n++; if (aim && aim.dot(F.flight.right) > 0) right++; }; F.step(0.5, still, () => { c.target = t; a.pos.copy(F.at(-22, 0, 600)); b.pos.copy(F.at(24, 0, 600)); }); delete c._round; return [n, right]; };
+  const side = t => { let n = 0, right = 0; c._round = aim => { n++; if (aim && aim.dot(F.flight.right) > 0) right++; }; F.step(0.5, still, () => { c.target = t; a.pos.copy(F.at(-22, 0, 600)); b.pos.copy(F.at(24, 0, 600)); for (const e of [a, b]) { e.fwd.copy(F.flight.forward); e.speed = F.flight.speed; } }); delete c._round; return [n, right]; };
   c.target = a; const x = side(a); c.target = b; const y = side(b); check('two in front of the gun: the rounds go to the chosen one', x[0] > 4 && x[1] < 2 && y[0] > 4 && y[1] > y[0] - 2, `${x[1]} of ${x[0]} to the right, then ${y[1]} of ${y[0]}`);
 }
 {
