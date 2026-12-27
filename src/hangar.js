@@ -986,7 +986,7 @@ export function install() {
   // (aim: how far what the camera aims at is from the aircraft's middle, in metres, 0 at the middle; lift: how high
   // the rig itself has the camera, radians above level; low: the lowest tilt the showroom's floor allows, null with
   // no floor known)
-  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1, fill: 0.42, lens: 1 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
+  const view = { k: 0, cx: 0.5, cy: 0.5, closer: 0.1, zoom: 0, tilt: 0, look: 0, aim: 0, lift: 0, low: null, tele: 0, mid: null, near: 0.1, fill: 0.42, lens: 1, free: 0, high: 0, wide: 1 };      // k: 0 the rig's own view, 1 fully turned; look: 0 beside the panel, 1 mid-screen
   const OFF_NOSE = 0.4;                        // radians off the nose the look at the wheels stands
   const ZOOM = 0.5, TILT = [-0.2, 1.25];       // how much of the way in a full pinch goes; how far under and over (radians)
   const ABOVE = 0.45, HIGH = 1.45;             // metres the camera keeps above the showroom's floor; the steepest look down (radians above level)
@@ -1168,8 +1168,8 @@ export function install() {
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow();
     const card = ui.suit && !ui.suit.hidden ? ui.suit.getBoundingClientRect().top : 0;      // (the two aircraft for a mission: the one on show stands over them)
-    if (r.width > W * 0.7) { let top = 64; if (H > W) for (const q of ['.hg-title', '#hg-jet-log']) top = Math.max(top, document.querySelector?.(q)?.getBoundingClientRect?.().bottom || 0); view.cx = 0.5; view.cy = (top + (card || r.top)) / 2 / H; view.fill = 0.96; }       // panel along the bottom (upright: between the words at the top and the panel)
-    else { view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; view.fill = clamp(0.86 * r.left / W, 0.36, 0.56); }                                // panel down the right-hand side
+    if (r.width > W * 0.7) { let top = 64; if (H > W) for (const q of ['.hg-title', '#hg-jet-log']) top = Math.max(top, document.querySelector?.(q)?.getBoundingClientRect?.().bottom || 0); view.cx = 0.5; view.cy = (top + (card || r.top)) / 2 / H; view.fill = 0.96; view.free = H > W ? 0.94 * ((card || r.top) - top) / H : 0; }       // panel along the bottom (upright: between the words at the top and the panel)
+    else { view.free = 0; view.cx = r.left / 2 / W; view.cy = card > 90 ? (72 + card) / 2 / H : 0.5; view.fill = clamp(0.86 * r.left / W, 0.36, 0.56); }                                // panel down the right-hand side
   }
   const slide = k => { view.k = k; };
   // How far to turn (radians) for half way between the aircraft's ends, as this camera sees them, to stand at `x` in the
@@ -1193,6 +1193,26 @@ export function install() {
   }
   on('camera', (cam, dt) => works.frame(dt || 0, cam));      // (the parts worked by hand: once the jet has placed itself, before the picture)
   // (main.js sends 'camera' every drawn frame, once the rig has placed the camera and before the picture is drawn)
+  // Upright the aircraft has to stand clear of the words over it and the panel under it (round 26: nose on, seen from over it, the nose hung down behind the tabs). HIGHS: its nose, tail, tips, fins and the
+  // floor under it, as shares of its length, span and height. How far off (metres) all of them lie within `tall` (a metre out), from the side c, s and so far over it; and how far to look down (radians) for half way
+  // between the highest and the lowest of them, as this camera sees them, to stand `y` over the picture's middle (a metre out).
+  const HIGHS = [[0, 0, -0.5], [0, 0, 0.5], [0.5, 0, 0.17], [-0.5, 0, 0.17], [0.2, 1, 0.42], [-0.2, 1, 0.42], [0, -1, -0.3], [0, -1, 0.15]], yOf = (S, q) => (q > 0 ? S.box?.max.y ?? 2.5 : q < 0 ? Math.min(S.box?.min.y ?? -1.5, -1.5) : 0);
+  function tallFit(S, c, s, up, D, tall) {
+    const cu = Math.cos(up), su = Math.sin(up);
+    for (let k = 0; k < 4; k++) {
+      let lo = Infinity, hi = -Infinity; for (const q of HIGHS) { const x = q[0] * S.span, y = yOf(S, q[1]), z = q[2] * S.length, f = x * s + z * c, d = Math.max(3, D - f * cu - y * su), v = (y * cu - f * su) / d; if (v < lo) lo = v; if (v > hi) hi = v; }
+      D *= clamp((hi - lo) / tall, 0.7, 1.6);
+    }
+    return D;
+  }
+  function middleUp(cam, y) {
+    const S = game.jet?.model?.size, at = Math.atan(y); if (!S?.box) return at;
+    turnQ.copy(cam.quaternion).invert(); let lo = Infinity, hi = -Infinity;
+    for (const q of HIGHS) { arm3.set(q[0] * S.span, yOf(S, q[1]), q[2] * S.length).applyQuaternion(game.jet.group?.quaternion ?? game.flight.quat).add(game.flight.pos).sub(cam.position).applyQuaternion(turnQ); if (arm3.z > -1) return at; const a = Math.atan2(arm3.y, -arm3.z); if (a < lo) lo = a; if (a > hi) hi = a; }
+    let R = at - (lo + hi) / 2; for (let i = 0; i < 3; i++) R += at - Math.atan((Math.tan(lo + R) + Math.tan(hi + R)) / 2);
+    return R;
+  }
+
   on('camera', (cam, dt, rig) => {
     if (view.k <= 0 || rig?.mode !== 'orbit' || !cam) return;
     const k = view.k, th = Math.tan(cam.fov * Math.PI / 360);      // half the picture's height, a metre out
@@ -1237,7 +1257,9 @@ export function install() {
       } else {      // (the hangar's own page, LOOK, round 22: as large as its free room allows from this side, each end by its own distance, for what is nearer looks bigger. It took up a third of that room)
         const c = Math.cos(rig.orbit), s = Math.sin(rig.orbit), wide = view.fill * th / LENS * cam.aspect; let far = S.length * 0.5 + 8.5;
         for (let i = 0; i < 6; i++) { const x = i < 2 ? 0 : (i & 1 ? 1 : -1) * S.span * (i < 4 ? 0.5 : 0.28), z = S.length * (i === 0 ? -0.5 : i === 1 || i > 3 ? 0.5 : 0.17); far = Math.max(far, x * s + z * c + Math.abs(x * c - z * s) / wide); }
-        near = Math.max(near, 1 - Math.min(27, far) / from);
+        if (view.free > 0) far = Math.max(far, tallFit(S, c, s, view.lift + view.tilt, far, view.free * 2 * th / LENS));
+        view.wide = view.free > 0 ? clamp((27 - S.length * 0.2) / Math.max(1, far - S.length * 0.2), 0.48, 1) : 1;      // (the hall's walls stand at 27 m: what more it needs the lens gives, or a long aircraft ran off both edges)
+        near = view.free > 0 ? 1 - Math.min(27, far) / from : Math.max(near, 1 - Math.min(27, far) / from);      // (upright it may have to stand further off than the rig has it)
       }
     }
     const other = stoodFor !== (stoodFor = game.jet?.model ?? null);      // (another aircraft: at once as far off as it needs, or the nose of a big one was among the lens for a third of a second)
@@ -1284,15 +1306,16 @@ export function install() {
     // the long lens (the rig sets its own angle again on the next frame)
     let half = th;
     if (view.tele > 0) { half = th / (1 + 3.2 * view.tele * view.tele + 0.8 * view.tele); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }
-    const lens = picking || (!fix && !held && !closer) ? LENS : 1; view.lens = Math.abs(lens - view.lens) < 1e-3 || k < 1 || !dt || fix?.snap ? lens : view.lens + (lens - view.lens) * ease;
-    if (!(view.tele > 0) && view.lens > 1) { half = th / (1 + (view.lens - 1) * k); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }      // (a longer lens from further off: from fifteen metres the nose was too big for the rest)
+    const lens = picking ? LENS : !fix && !held && !closer ? LENS * view.wide : 1; view.lens = Math.abs(lens - view.lens) < 1e-3 || k < 1 || !dt || fix?.snap ? lens : view.lens + (lens - view.lens) * ease;
+    if (!(view.tele > 0) && view.lens !== 1) { half = th / (1 + (view.lens - 1) * k); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }      // (a longer lens from further off: from fifteen metres the nose was too big for the rest)
     // Its middle on the screen is not its middle in metres: what is nearer looks bigger, and from the quarter a tail ran off
     // the edge of a small phone with room to spare at the nose. So the view is centred between its ends as they are seen
     // (nose, tail, tips and tailplane). Not in a fixed look, which has an aim of its own, and less and less as one goes closer.
     const mid = fix || held ? 0 : middle(cam, (cx - 0.5) * 2 * half * cam.aspect) * clamp(1 - 2.5 * view.zoom, 0, 1);
     view.mid = view.mid === null ? mid : view.mid + (mid - view.mid) * ease;
     // turn right to move the jet left on screen, look down to move it up
-    turnE.set(-Math.atan((0.5 - cy) * 2 * half) * k, -(Math.atan((0.5 - cx) * 2 * half * cam.aspect) + view.mid) * k, 0);
+    const plain = Math.atan((0.5 - cy) * 2 * half), high = view.free > 0 && !fix && !held && !picking ? (middleUp(cam, (0.5 - cy) * 2 * half) - plain) * clamp(1 - 2.5 * view.zoom, 0, 1) * (1 - view.look) : 0; view.high = Math.abs(high - view.high) < 1e-4 || other || !dt ? high : view.high + (high - view.high) * ease;
+    turnE.set(-(plain + view.high) * k, -(Math.atan((0.5 - cx) * 2 * half * cam.aspect) + view.mid) * k, 0);
     cam.quaternion.multiply(turnQ.setFromEuler(turnE));
   });
 
