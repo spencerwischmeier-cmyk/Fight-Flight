@@ -329,20 +329,25 @@ function fighter(far, ace) {
 // on each end. A gun position sits in the tail.
 function heavy(far) {
   const C = PAINT.heavy, body = tone(C.top, C.bot), n = far ? 8 : 24, parts = [];
-  const F = [[-20.2, 0.7, 0.6, 0.6, -0.3], [-18.5, 1.45, 1.3, 1.2, -0.1, 2.2], [-16.0, 1.85, 1.8, 1.6, 0, 2.3], [-10.0, 2.0, 2.0, 1.9, 0, 2.4], [-2.0, 2.0, 2.0, 1.9, 0, 2.4],
-    [5.0, 2.0, 2.0, 1.9, 0, 2.4], [12.0, 1.6, 1.8, 1.3, 0.3, 2.2], [17.0, 1.0, 1.2, 0.7, 0.8], [20.2, 0.55, 0.6, 0.45, 1.1], [21.0, 0.4, 0.42, 0.36, 1.12]];
-  parts.push(hull(rowsOf(F, far), n, body, far, { nose: [0, -0.3, -21.0], bands: [[-99, C.radome], [-18.5, body], [20.2, C.trim]] }));
+  // (round 23: no longer a tube with a ball on it. A long flat nose with an edge down each side, which runs back into the wing's root)
+  const F = [[-20.4, 0.62, 0.36, 0.34, -0.46, 1.7], [-18.8, 1.30, 0.84, 0.68, -0.34, 1.7], [-16.6, 1.92, 1.44, 1.10, -0.14, 1.75], [-13.4, 2.28, 1.80, 1.52, 0, 1.85], [-8.0, 2.30, 1.94, 1.80, 0, 2.0], [-2.0, 2.12, 2.0, 1.9, 0, 2.3],
+    [5.0, 2.0, 2.0, 1.9, 0, 2.3], [12.0, 1.70, 1.75, 1.25, 0.3, 2.0], [17.0, 1.12, 1.12, 0.68, 0.8, 1.8], [20.2, 0.62, 0.55, 0.42, 1.1, 1.8], [21.0, 0.44, 0.40, 0.34, 1.12]];
+  parts.push(hull(rowsOf(F, far), n, body, far, { edge: true, nose: [0, -0.52, -21.4], bands: [[-99, C.radome], [-18.8, body], [20.2, C.trim]] }));
   // the flight deck: a dark band of glass over the nose
-  const K = [[-19.0, 0.7, 0.3, 0.3, 0.85], [-18.0, 1.1, 0.5, 0.4, 1.05], [-16.9, 1.2, 0.5, 0.4, 1.36], [-16.0, 0.9, 0.3, 0.3, 1.56]];
-  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 12, GLASS, far, { nose: [0, 0.75, -19.5], tail: [0, 1.7, -15.4] }));
-  const wo = [1.6, 1.45], W = [[0, -6.0, 2.6, 1.1], [7.0, -2.6, 3.6, 0.74], [21.4, 5.6, 8.4, 0.24]];
+  const K = [[-18.6, 0.62, 0.22, 0.3, 0.46], [-17.6, 1.02, 0.44, 0.4, 0.78], [-16.4, 1.12, 0.46, 0.4, 1.10], [-15.2, 0.84, 0.26, 0.3, 1.40]];
+  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 12, GLASS, far, { nose: [0, 0.36, -19.2], tail: [0, 1.58, -14.4] }));
+  const wo = [1.6, 1.45], W = far ? [[0, -6.6, 2.6, 1.1], [7.0, -2.6, 3.6, 0.74], [21.4, 5.6, 8.4, 0.24]] : [[0, -10.6, 2.7, 0.62], [1.5, -5.9, 2.8, 1.02], [7.0, -2.6, 3.6, 0.74], [21.4, 5.6, 8.4, 0.24]];
   parts.push(...(far ? both(wo, -3, W, C.top, C.bot, far) : moving(both(wo, -3, W, C.top, C.bot, far), 0.42, 0)));
-  // four engines, two to a side, close up under the wing: mouths ahead of the leading edge, pipes behind the trailing edge
+  // four engines, two to a side in one flat housing close up under the wing: one wide mouth with a plate down its middle, two pipes behind the trailing edge (round 23: they were four round cans)
   const nozzles = [];
-  for (const x of [7.3, 8.9, -7.3, -8.9]) {
-    const E = [[-6.4, 0.66, 0.66, 0.66, 0.12], [-5.2, 0.84, 0.84, 0.84, 0.12], [-1.0, 0.86, 0.86, 0.86, 0.12], [2.6, 0.74, 0.74, 0.74, 0.14], [4.4, 0.56, 0.56, 0.56, 0.16]];
-    parts.push(hull(rowsOf(E, far, 2), far ? 6 : 14, body, far, { x, mouth: 1.6, nozzle: 1.2, bands: [[-99, C.trim], [-5.2, body], [2.6, METAL]] }));
-    nozzles.push(vec([x, 0.16, 4.4]));
+  for (const m of [1, -1]) {
+    const E = [[-6.8, 1.56, 0.56, 0.66, 0.14, 5], [-5.4, 1.74, 0.74, 0.80, 0.12, 4.2], [-1.4, 1.76, 0.80, 0.82, 0.12, 3.8], [1.6, 1.64, 0.72, 0.72, 0.14, 3.6], [3.0, 1.46, 0.60, 0.60, 0.16, 3.4]];
+    parts.push(hull(far ? full([E[0], E[2], E[4]]) : rowsOf(E, false, 2), far ? 6 : 16, body, far, { x: m * 8.1, mouth: 1.8, bands: [[-99, C.trim], [-6.1, body]] }));
+    if (!far) parts.push(small(panel([m * 8.1, -0.52], 90, [[0, -7.0, -4.9, 0.10], [1.2, -7.4, -4.9, 0.10]], C.trim, C.trim, true)));
+    for (const x of [7.3, 8.9]) {
+      if (!far) parts.push(hull(full([[2.5, 0.60, 0.58, 0.58, 0.16], [3.3, 0.64, 0.63, 0.63, 0.16], [4.1, 0.58, 0.58, 0.58, 0.16], [4.4, 0.54, 0.54, 0.54, 0.16]]), 14, METAL, far, { x: m * x, nozzle: 1.2 }));
+      nozzles.push(vec([m * x, 0.16, 4.4]));
+    }
   }
   // tailplane with a fin on each end
   const to = [0.3, 1.9], TP = [[0, 14.4, 19.6, 0.5], [7.2, 18.0, 20.7, 0.2]], tt = tipOf(to, 6, TP);
@@ -357,7 +362,7 @@ function heavy(far) {
     for (const m of [1, -1]) {
       const under = (x, d) => 1.45 - (x - 1.6) * 0.0524 - d;
       for (const [x, z, l, r] of [[4.4, 3.2, 3.0, 0.2], [11.5, 4.5, 2.6, 0.17], [14.8, 5.7, 2.2, 0.14], [18.0, 6.9, 1.8, 0.11]]) parts.push(pod(m * x, under(x, 0.24), z - l * 0.62, z + l * 0.5, r * 1.25, C.top, 6));
-      for (const x of [7.3, 8.9]) parts.push(small(panel([m * x, 0.86], 90, [[0, -4.6, 2.0, 0.22], [0.42, -2.6, 2.6, 0.26]], C.trim, C.trim, true)));
+      parts.push(small(panel([m * 8.1, 0.78], 90, [[0, -4.8, 2.2, 1.5], [0.46, -2.8, 2.8, 1.7]], C.trim, C.trim, true)));
       for (const [x, z] of [[10.6, -0.9], [15.6, 1.9]]) parts.push(small(panel([m * x, under(x, -0.12)], 90, [[0, z, z + 2.6, 0.04], [0.34, z + 0.5, z + 2.5, 0.03]], C.trim, C.trim, true)));
       parts.push(pod(m * 23.0, 0.33, 4.9, 9.3, 0.17, C.trim, 7));
     }
@@ -427,42 +432,43 @@ function turret(at, r, yaw, pitch, far, col) {
 // two fins that carry a wide flat disc between their tops, two whiskers of aerial out of the forward body as long as
 // a wing of a small aircraft, a row of blades down the belly and the back, and a pod on each wingtip.
 function jammer(far) {
-  const C = PAINT.jammer, body = tone(C.top, C.bot), n = far ? 7 : 20, parts = [];
-  const F = [[-12.2, 0.55, 0.5, 0.45, -0.1], [-11.0, 1.05, 0.95, 0.9, 0, 2.2], [-9.0, 1.4, 1.4, 1.25, 0, 2.3], [-4.0, 1.5, 1.55, 1.4, 0, 2.4],
-    [2.0, 1.5, 1.5, 1.4, 0, 2.4], [7.0, 1.25, 1.3, 1.0, 0.2, 2.2], [10.5, 0.8, 0.9, 0.6, 0.5], [12.8, 0.35, 0.4, 0.3, 0.7]];
-  parts.push(hull(rowsOf(F, far), n, body, far, { nose: [0, -0.1, -13.1], tail: [0, 0.75, 13.5], bands: [[-99, C.radome], [-11.0, body], [10.5, C.trim]] }));
-  const K = [[-10.6, 0.5, 0.25, 0.3, 0.72], [-9.6, 0.86, 0.46, 0.4, 0.98], [-8.0, 0.92, 0.5, 0.4, 1.12], [-6.8, 0.6, 0.3, 0.3, 1.3]];
-  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 12, GLASS, far, { nose: [0, 0.66, -11.2], tail: [0, 1.46, -6.0] }));
-  const wo = [1.2, -0.35], W = [[0, -4.6, 1.8, 0.72], [5.0, -2.9, 2.0, 0.5], [13.6, 0.4, 2.7, 0.16]];
+  const C = PAINT.jammer, body = tone(C.top, C.bot), n = far ? 6 : 20, parts = [];
+  // (round 23: flat along its sides, the nose drawn out and low, the tail an edge and no longer a cone)
+  const F = [[-12.6, 0.46, 0.26, 0.26, -0.26, 1.7], [-11.2, 1.02, 0.62, 0.56, -0.18, 1.7], [-9.2, 1.50, 1.06, 0.92, -0.06, 1.7], [-6.4, 1.72, 1.42, 1.18, 0, 1.85], [-2.0, 1.66, 1.52, 1.34, 0, 2.1],
+    [2.0, 1.56, 1.46, 1.36, 0, 2.2], [7.0, 1.36, 1.20, 0.92, 0.2, 1.9], [10.5, 1.02, 0.72, 0.52, 0.5, 1.7], [12.8, 0.62, 0.26, 0.24, 0.66, 1.6]];
+  parts.push(hull(rowsOf(F, far), n, body, far, { edge: true, nose: [0, -0.30, -13.7], tail: [0, 0.70, 13.7], bands: [[-99, C.radome], [-11.2, body], [12.8, C.radome]] }));
+  const K = [[-10.6, 0.44, 0.18, 0.3, 0.42], [-9.6, 0.78, 0.40, 0.4, 0.68], [-8.0, 0.84, 0.44, 0.4, 0.98], [-6.6, 0.54, 0.24, 0.3, 1.24]];
+  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 12, GLASS, far, { nose: [0, 0.36, -11.2], tail: [0, 1.40, -5.8] }));
+  const wo = [1.2, -0.35], W = far ? [[0, -5.2, 1.8, 0.72], [5.0, -2.9, 2.0, 0.5], [13.6, 0.4, 2.7, 0.16]] : [[0, -7.6, 1.8, 0.42], [1.2, -4.3, 1.85, 0.68], [5.0, -2.9, 2.0, 0.5], [13.6, 0.4, 2.7, 0.16]];
   parts.push(...(far ? both(wo, 4, W, C.top, C.bot, far) : moving(both(wo, 4, W, C.top, C.bot, far), 0.42, 0)));
   const nozzles = [];
   for (const x of [4.3, -4.3]) {
-    const E = [[-5.4, 0.72, 0.72, 0.72, 1.05], [-4.2, 0.92, 0.92, 0.92, 1.05], [-0.6, 0.9, 0.9, 0.9, 1.05], [2.0, 0.72, 0.72, 0.72, 1.08], [3.4, 0.56, 0.56, 0.56, 1.1]];
-    parts.push(hull(rowsOf(E, far, 2), far ? 5 : 14, body, far, { x, mouth: 1.4, nozzle: 1.0, bands: [[-99, C.trim], [-4.2, body], [2.0, METAL]] }));
+    const E = [[-5.7, 0.92, 0.60, 0.62, 1.02, 3.6], [-4.4, 1.04, 0.78, 0.84, 1.02, 3.2], [-0.8, 1.00, 0.80, 0.90, 1.04, 2.8], [2.0, 0.78, 0.68, 0.72, 1.08, 2.3], [3.4, 0.57, 0.56, 0.56, 1.1]];
+    parts.push(hull(rowsOf(E, far, 2), far ? 5 : 14, body, far, { x, mouth: 1.4, nozzle: 1.0, bands: [[-99, C.radome], [-5.0, body], [2.0, METAL]] }));
     nozzles.push(vec([x, 1.1, 3.4]));
   }
   // tail: a tailplane, two fins standing on it, and the disc on the fins
   parts.push(...(far ? both([0.5, 0.55], 0, [[0, 7.9, 11.3, 0.4], [5.2, 9.7, 11.9, 0.15]], C.top, C.bot, far) : moving(both([0.5, 0.55], 0, [[0, 7.9, 11.3, 0.4], [5.2, 9.7, 11.9, 0.15]], C.top, C.bot, far), 0, 0.42)));
   parts.push(...both([2.5, 0.6], 90, [[0, 7.4, 11.2, 0.3], [3.7, 8.2, 11.0, 0.2]], C.top, C.top, far));
   const R = 4.4, D = (far ? [-0.75, 0, 0.75] : [-0.965, -0.86, -0.68, -0.45, -0.2, 0, 0.2, 0.45, 0.68, 0.86, 0.965]).map(k => { const w = Math.sqrt(1 - k * k); return [9.5 + k * R, w * R, 0.46 * Math.pow(w, 0.6), 0.34 * Math.pow(w, 0.6), 4.45, far ? 5 : 2]; });
-  parts.push(loose(hull(full(D), far ? 8 : 28, C.disc, far, { nose: [0, 4.45, 9.5 - R], tail: [0, 4.45, 9.5 + R], bands: far ? [] : [[-99, C.disc], [9.5 - R * 0.2, C.trim], [9.5 + R * 0.2, C.disc]] })));
+  parts.push(loose(hull(full(D), far ? 8 : 28, C.disc, far, { nose: [0, 4.45, 9.5 - R], tail: [0, 4.45, 9.5 + R], bands: far ? [] : [[-99, C.disc], [9.5 + R * 0.45, C.trim], [9.5 + R * 0.68, C.disc]] })));
   Object.assign(parts[parts.length - 1], { tube: null, sheet: { o: [-R, 4.45], dir: 0, st: [[0.02 * R, 9.5 - R * 0.42, 9.5 + R * 0.42], [R, 9.5 - R, 9.5 + R], [1.98 * R, 9.5 - R * 0.42, 9.5 + R * 0.42]], mx: 1 } });          // (its shade: foe-shade.js)
   // the whiskers, the blades, the pods
-  parts.push(...both([1.2, 0.15], 9, [[0, -8.0, -7.1, 0.13], [5.6, -7.2, -6.75, 0.05]], C.trim, C.trim, far));
+  parts.push(...both([1.45, 0.0], 9, far ? [[0, -9.0, -7.4, 0.13], [5.0, -5.7, -5.2, 0.05]] : [[0, -9.4, -7.3, 0.12], [0.9, -8.1, -6.9, 0.10], [5.0, -5.7, -5.25, 0.04]], C.disc, C.disc, far));          // (swept back, and dark: pale and square they were two planks)
   if (!far) {
-    for (const z of [-6.4, -3.6, 3.2, 5.6]) parts.push(panel([0, z > 0 ? -1.05 : -1.3], -90, [[0, z, z + 1.1, 0.08], [1.15, z + 0.55, z + 1.2, 0.03]], C.trim, C.trim, false));
-    for (const z of [-4.6, -1.4, 1.8]) parts.push(panel([0, 1.4], 90, [[0, z, z + 0.9, 0.07], [0.95, z + 0.5, z + 1.0, 0.03]], C.trim, C.trim, false));
+    for (const z of [-6.4, -3.6, 3.2, 5.6]) parts.push(panel([0, z > 0 ? -1.05 : -1.3], -90, [[0, z, z + 1.1, 0.08], [1.15, z + 0.55, z + 1.2, 0.03]], C.disc, C.disc, false));
+    for (const z of [-4.6, -1.4, 1.8]) parts.push(panel([0, 1.4], 90, [[0, z, z + 0.9, 0.07], [0.95, z + 0.5, z + 1.0, 0.03]], C.disc, C.disc, false));
   }
   if (!far) {          // (round 19: the wing grows out of the body, the engines out of the wing; what it listens with under the belly, on its flanks and under the wings; the flaps' housings)
     parts.push(lens([[-5.6, 1.0, 0.25, 0.3, -0.45], [-3.8, 2.3, 0.46, 0.6, -0.42, 1.9], [-1.2, 2.9, 0.52, 0.62, -0.38, 1.8], [1.0, 2.4, 0.46, 0.55, -0.38, 1.8], [2.9, 1.1, 0.25, 0.35, -0.38]], 16, body, { nose: [0, -0.42, -7.0], tail: [0, -0.35, 4.8] }));
     parts.push(lens([[-5.0, 0.45, 0.2, 0.3, -1.28], [-3.4, 0.78, 0.2, 0.46, -1.28, 2.6], [1.0, 0.78, 0.2, 0.46, -1.26, 2.6], [2.6, 0.45, 0.2, 0.25, -1.24]], 10, C.radome, { nose: [0, -1.3, -6.0], tail: [0, -1.2, 3.6] }));
-    parts.push(pod(0, 1.55, 3.0, 6.6, 0.32, C.trim, 8, 1.3), blade(0, 1.0, 90, 8.6, 0.5, 0.6, C.trim));
+    parts.push(pod(0, 1.50, 3.0, 6.6, 0.32, C.disc, 8, 1.3), blade(0, 1.0, 90, 8.6, 0.5, 0.6, C.disc));
     const under = (x, d) => -0.35 + (x - 1.2) * 0.07 - d;
     for (const m of [1, -1]) {
       parts.push(lens([[-4.4, 0.35, 0.3, 0.25, under(4.3, 0)], [-2.6, 0.66, 0.7, 0.3, under(4.3, 0), 2], [1.0, 0.62, 0.7, 0.3, under(4.3, 0), 2], [2.4, 0.3, 0.4, 0.22, under(4.3, 0)]], 10, body, { x: m * 4.3, nose: [m * 4.3, 0.0, -5.0], tail: [m * 4.3, 0.1, 3.4] }));
       for (const [x, te, l] of [[3.0, 1.88, 2.2], [6.6, 2.05, 2.0], [9.4, 2.3, 1.7], [12.0, 2.5, 1.4]]) parts.push(pod(m * x, under(x, 0.16), te - l * 0.62, te + l * 0.42, 0.17, C.bot, 6));
       parts.push(pod(m * 8.1, under(8.1, 0.62), -3.6, 1.5, 0.36, C.radome, 10), small(panel([m * 8.1, under(8.1, 0.36)], 90, [[0, -1.9, 0.5, 0.1], [0.42, -1.6, 0.7, 0.12]], C.bot, C.bot, true)));
-      parts.push(pod(m * 1.36, 0.25, 2.6, 7.4, 0.40, C.radome, 9, 0.6), blade(m * 0.9, 1.05, 60, -6.2, 0.45, 0.4, C.trim));
+      parts.push(pod(m * 1.36, 0.25, 2.6, 7.4, 0.40, C.radome, 9, 0.6), blade(m * 0.9, 1.05, 60, -6.2, 0.45, 0.4, C.disc));
     }
   }
   const tips = [tipOf(wo, 4, W), tipOf(wo, 4, W, -1)];
@@ -485,21 +491,22 @@ const loose = P => { P.loose = true; return P; };          // (a part that is le
 // straight wing; an engine on top of the wing each side, out of reach from below; a boom behind each engine, a fin on
 // each boom and the tailplane between them. Turrets: one each side, one under the chin, one under the belly.
 function gunship(far) {
-  const C = PAINT.gunship, body = tone(C.top, C.bot), n = far ? 7 : 22, parts = [];
-  const F = [[-9.4, 0.8, 0.5, 0.6, -0.3, 2.4], [-8.5, 1.5, 1.2, 1.1, -0.2, 2.6], [-6.0, 2.0, 1.9, 1.7, 0, 3], [0, 2.15, 2.0, 1.8, 0, 3.2], [4.0, 2.0, 1.9, 1.5, 0.1, 3], [7.5, 1.3, 1.4, 0.7, 0.5, 2.6], [9.4, 0.6, 0.7, 0.3, 0.9]];
-  parts.push(hull(rowsOf(F, far), n, body, far, { nose: [0, -0.35, -9.9], tail: [0, 1.0, 10.0], bands: [[-99, C.radome], [-8.5, body]] }));
+  const C = PAINT.gunship, body = tone(C.top, C.bot), n = far ? 6 : 22, parts = [];
+  // (round 23: a wedge of plates with an edge down each side, low in front, where there was a round snout)
+  const F = [[-10.4, 0.72, 0.34, 0.40, -0.66, 2.0], [-9.2, 1.36, 0.80, 0.72, -0.54, 2.1], [-7.4, 1.90, 1.34, 1.12, -0.28, 2.2], [-4.6, 2.18, 1.78, 1.56, -0.04, 2.4], [0, 2.26, 1.98, 1.78, 0, 2.6], [4.0, 2.06, 1.86, 1.48, 0.1, 2.5], [7.5, 1.42, 1.30, 0.70, 0.5, 2.1], [9.6, 0.74, 0.54, 0.30, 0.9, 1.8]];
+  parts.push(hull(rowsOf(F, far), n, body, far, { edge: true, nose: [0, -0.72, -11.1], tail: [0, 0.98, 10.4], bands: [[-99, C.radome], [-9.2, body]] }));
   // the tub: plate on plate, dark, wider than the hull it guards
   const T = [[-8.2, 1.2, 0.3, 0.75, -0.95, 3.5], [-6.6, 2.12, 0.5, 1.15, -0.95, 4.5], [-2.0, 2.3, 0.55, 1.2, -0.95, 5], [3.4, 2.18, 0.5, 1.05, -0.9, 4.5], [5.6, 1.35, 0.3, 0.6, -0.55, 3.5]];
   parts.push(hull(rowsOf(T, far, 2), far ? 6 : 18, C.armour, far, { nose: [0, -1.0, -9.0], tail: [0, -0.3, 6.8] }));
   // the flight deck: a narrow slab of thick glass
-  const K = [[-8.5, 0.9, 0.3, 0.3, 0.85, 3], [-7.4, 1.25, 0.5, 0.4, 1.3, 3], [-6.0, 1.3, 0.5, 0.4, 1.62, 3], [-5.0, 0.8, 0.25, 0.3, 1.75, 2.5]];
-  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 14, GLASS, far, { nose: [0, 0.7, -9.0], tail: [0, 1.85, -4.3] }));
+  const K = [[-8.6, 0.74, 0.22, 0.3, 0.42, 3], [-7.4, 1.08, 0.44, 0.4, 0.88, 3], [-5.8, 1.14, 0.46, 0.4, 1.34, 3], [-4.6, 0.72, 0.22, 0.3, 1.66, 2.5]];
+  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 14, GLASS, far, { nose: [0, 0.24, -9.3], tail: [0, 1.82, -3.9] }));
   const wo = [1.7, 1.55], W = [[0, -3.5, 2.0, 0.95], [6.4, -3.2, 1.9, 0.85], [15.2, -1.5, 1.5, 0.3]];
   parts.push(...(far ? both(wo, 1, W, C.top, C.bot, far) : moving(both(wo, 1, W, C.top, C.bot, far), 0.42, 0)));
   const nozzles = [], bx = 6.3;
   for (const x of [bx, -bx]) {
-    const E = [[-5.6, 0.84, 0.84, 0.84, 2.75], [-4.3, 1.08, 1.08, 1.08, 2.75], [-0.6, 1.05, 1.05, 1.05, 2.75], [2.2, 0.8, 0.8, 0.8, 2.8], [3.6, 0.62, 0.62, 0.62, 2.85]];
-    parts.push(hull(rowsOf(E, far, 2), far ? 5 : 14, body, far, { x, mouth: 1.7, nozzle: 1.2, bands: [[-99, C.trim], [-4.3, body], [2.2, METAL]] }));
+    const E = [[-5.9, 1.06, 0.66, 0.70, 2.66, 4], [-4.5, 1.20, 0.90, 0.98, 2.68, 3.5], [-0.8, 1.14, 0.94, 1.02, 2.72, 3.1], [2.2, 0.86, 0.76, 0.80, 2.8, 2.4], [3.6, 0.63, 0.62, 0.62, 2.85]];
+    parts.push(hull(rowsOf(E, far, 2), far ? 5 : 14, body, far, { x, mouth: 1.7, nozzle: 1.2, bands: [[-99, C.armour], [-5.2, body], [2.2, METAL]] }));
     nozzles.push(vec([x, 2.85, 3.6]));
     const Bm = [[-3.6, 0.5, 0.45, 0.5, 1.35, 2.6], [0, 0.62, 0.6, 0.6, 1.4, 2.6], [6.0, 0.44, 0.5, 0.42, 1.6, 2.4], [13.2, 0.26, 0.4, 0.28, 1.9]];
     parts.push(hull(rowsOf(Bm, far, 2), far ? 5 : 12, body, far, { x, nose: [x, 1.3, -4.6], tail: [x, 1.95, 14.2] }));
