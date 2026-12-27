@@ -156,12 +156,12 @@ export function installTable({ renderer, world, post }) {
   let tale = null;
   const clockOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function telltale(m, c, add, still) {
-    const t = tale = taleOf(c, u, flew, floor_), g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, UNIT * 0.86), dir = new V(), way = { c: t.pts, long: t.pts.map((_, i) => i), all: t.pts.length - 1 }, from = still ? c.seconds * 1.2 : 0; t.kinds = new Map(); t.now = 0; g.rotation.order = 'YZX'; let was = 0, wrote = -9;
+    const t = tale = taleOf(c, u, flew, floor_), g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, UNIT * 0.86), dir = new V(), way = t.way, rest_ = 1.12 + (t.rolls() + 1.5) / c.seconds, from = still ? c.seconds * 1.2 : 0; t.kinds = new Map(); t.now = 0; g.rotation.order = 'YZX'; let was = 0, wrote = -9;
     add(g, (k, age) => {
-      const now = t.now = (age + from) / c.seconds, again = now > 1.12 ? ((now - 1.12) / 1.7) % 1 : -1, f = again < 0 ? Math.min(1, now) : again, show = again < 0 ? 1 : ease(again / 0.03) * (1 - ease((again - 0.97) / 0.03));
+      const now = t.now = (age + from) / c.seconds, again = now > rest_ ? ((now - rest_) / 1.7) % 1 : -1, f = again < 0 ? Math.min(1, now) : again, show = again < 0 ? 1 : ease(again / 0.03) * (1 - ease((again - 0.97) / 0.03));
       t.set(k, Math.min(now, 2), again < 0 ? -1 : f, Math.max(0, Math.min(0.1, age - was))); was = age; along(way, f, g.position, dir); if (dir.x || dir.z) { g.rotation.y = Math.atan2(-dir.z, dir.x); g.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } g.userData.show(k * show); m.k = show;
-      if (Math.abs(age - wrote) > 0.12) { wrote = age; const s = clockOf(f * c.whole), e = m.names[0].el; if (e.textContent !== s) e.textContent = s; } });
-    if (t.old) { const h = new THREE.Object3D(), n = { c: {}, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; root.add(h); n.parts.push({ g: h, set: () => { h.position.copy(t.old.at(t.w.uRun.value < 0 ? t.now : t.w.uRun.value)); } }); marks.push(n); name(n, 'Your best', [{ g: h, up: 0.004 }]); }
+      if (Math.abs(age - wrote) > 0.12) { wrote = age; const s = clockOf(t.secondOf(f)), e = m.names[0].el; if (e.textContent !== s) e.textContent = s; } });
+    if (t.old) { const h = new THREE.Object3D(), n = { c: { old: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; root.add(h); n.parts.push({ g: h, set: () => { h.position.copy(t.old.at(t.w.uRun.value < 0 ? t.now : t.w.uRun.value)); } }); marks.push(n); name(n, 'Your best', [{ g: h, up: 0.004 }]); }
     add(t.g, () => {}); name(m, clockOf(c.whole), [{ g, up: g.userData.unit * 0.22 }]);
   }
   // ...and a thing falls: a burst of light, and its name with how many of them that makes, beside the last of them
@@ -211,9 +211,9 @@ export function installTable({ renderer, world, post }) {
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
-  function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length && pick?.i !== i); }
+  function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length && !pick); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.pts.filter((_, i) => i % 9 === 0), ...tale.spots, ...(tale.old?.pts.filter((_, i) => i % 12 === 0) ?? [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.heart, ...tale.spots, ...(tale.long ? [tale.long.at] : []), ...(plan.goal ? [place(plan.goal[0], plan.goal[1])] : [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
@@ -231,7 +231,7 @@ export function installTable({ renderer, world, post }) {
   function choose(i, from = 'tap') {
     if (!plan || telling || !on_ || shut || !lists()[i]) return; if (pick?.i === i) return; const L = plan.aims?.[i] ?? [], was = line; pick = null;
     for (const c of L) if (!marks.some(m => m.c === c)) { line = Math.max(0, plan.lines.findIndex(l => l.includes(c))); bring(c, true, true); } line = was;
-    pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists()[i].classList.remove('wait'); lists().forEach((e, k) => { e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
+    pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists().forEach((e, k) => { e.classList.remove('wait'); e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
     const P = points(L); if (!P.length) { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; return; }
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const l = plan.lines.find(l => l.includes(L[0])), k = l.indexOf(L[0]), look = [...l.slice(0, k + 1)].reverse().find(c => c.look)?.look, r = Math.hypot(x1 - x0, z1 - z0) / 2;
     want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 32, 28, 40);
@@ -249,7 +249,8 @@ export function installTable({ renderer, world, post }) {
   function dressSteps() { if (!steps?.dataset) return; steps.dataset.strip = ''; for (const e of lists()) { e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-pressed', 'false'); } }
 
   // the end of it: everything there at once, and the eye goes slowly round it all
-  function rest() { over = true; if (tale) { const c = COLOUR[against?.won === false ? 'foe' : 'goal']; u.uCall.value.set(c[0], c[1], c[2], 1); chime('tableScan', 0.6); }      // (all told: the rim says once how it ended)
+  function rest() { over = true; if (tale) { const c = COLOUR[against?.won === false ? 'foe' : 'goal']; u.uCall.value.set(c[0], c[1], c[2], 1); chime('tableScan', 0.6);      // (all told: the rim says once how it ended; what he brought down lights up once more, one after another, and his longest shot is named)
+      tale.call((i, n) => { if (shut) return; if (n > 0) { chime('tableHit', 0.26); return; } chime('markGoal', 0.7); const m = { c: { tale: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; marks.push(m); name(m, plan.longest.text, [tale.long.at]); due = 0; }); }
     hand.still = Math.min(hand.still, 9); dressSteps(); show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; before(); if (!pick) whole(); }
   // (a mission he has won before: his best way through it lies on the table too, thin and amber, when all has been said)
   function before() {
@@ -257,7 +258,8 @@ export function installTable({ renderer, world, post }) {
     const longest = runs.filter(r => r.length > 5).sort((a, b) => b.length - a.length)[0]; if (!longest) return; const m = { c: {}, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }, w = pathOf(longest, true), r = ribbons([w.c], [1.5, 0.82, 0.26], u, { w: 1.1, dash: 0.03 });
     root.add(r); m.parts.push({ g: r, set: (k, age) => { r.material.uniforms.uShow.value = ease(age / 2.5); r.material.uniforms.uOn.value = k * 0.42; } }); marks.push(m); name(m, 'Your best', [along(w, 0.5, new V())]);
   }
-  function whole() { seg = { near: tale ? 1.5 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; }
+  function whole() { seg = { near: tale ? 1.2 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; if (!tale) return;
+    let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of seg.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = seg.near * free.near; }      // (what he flew round in the middle of its room)
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
   function wander(dt) {
@@ -294,7 +296,8 @@ export function installTable({ renderer, world, post }) {
   const log = new FlightLog(); let reviews = !/[?&]review=0/.test(globalThis.location?.search ?? ''), telling = null;
   on('mission:start', m => log.clear(m?.id ?? null));
   on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos); });
-  on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, e?.friend ? 'friend' : 'foe'); });
+  on('tick', () => { if (log.id) log.speed(game.flight?.speed ?? 0); });
+  on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, how === 'friend' ? 'friend' : 'foe', how === 'gun' || how === 'friend' || !e?.pos ? 0 : game.flight.pos.distanceTo(e.pos)); });
   on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
   on('hit', (damage, why, light) => { if (game.started && log.id && !light && damage < 100) log.hit(game.flight?.pos); });
   // his best flight at each mission is kept (a kilobyte each, in the game's own store) and flies beside him the next time it is told
@@ -381,8 +384,8 @@ export function installTable({ renderer, world, post }) {
   let names = [], due = 0, used = 0; const dots = [], spare = [], tmp3 = new V(), onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
   function label(dt = 0.016) {
     root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0, under = innerWidth > innerHeight && page?.dataset?.tab === 'intel' ? 0.25 : 1;      // (under the Intel page they step back, as the names do)
-    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = pick ? !pick.set.has(m.c) : !all && m.line !== line; names.push(t); }
-    if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = pick ? [] : names.filter(t => t.gone && t.m.k !== 0).sort((a, b) => (b.m.side === '') - (a.m.side === '') || b.m.line - a.m.line).slice(0, Math.max(0, 4 - now.length));      // (of what was spoken of before, places first, no more than there is quiet for)
+    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = pick ? !pick.set.has(m.c) : tale ? over && !!(m.c.best || m.c.old) : !all && m.line !== line; names.push(t); }
+    if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = pick ? [] : names.filter(t => t.gone && t.m.k !== 0).sort((a, b) => (b.m.side === '') - (a.m.side === '') || b.m.line - a.m.line).slice(0, Math.max(0, (tale ? 7 : 4) - now.length));      // (of what was spoken of before, places first, no more than there is quiet for)
       lay([...now, ...old], dots, free); now.push(...old); for (const t of names) if (!now.includes(t)) t.ok = false; }
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)
