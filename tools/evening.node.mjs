@@ -3,7 +3,7 @@
 // and flies the next mission in a third aircraft. Checked at every step: nothing throws, no shader is built after a flight's first frame, no frame of script is far longer than the rest, the aircraft
 // he chose is the one that flies. No browser, no queue, about a minute.
 //   [GAME=<another copy>] node tools/evening.node.mjs [list] [seconds of each flight, 8] [first, second mission]
-import { openPage, frame, asked, root } from './wholepage.mjs';
+import { openPage, startGame, frame, asked, root } from './wholepage.mjs';
 const LIST = process.argv.includes('list'), SECS = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 8), [ONE, TWO] = process.argv.slice(2).find(a => /-.*,/.test(a))?.split(',') ?? ['cold-morning', 'last-light'];
 const { MISSIONS } = await import(root + '/src/mission-data.js');
 const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'S', score: 9000 }]))) });
@@ -11,7 +11,7 @@ let at = 0, phase = 'the start', bad = 0; const list = [], errors = [], check = 
 asked.log = (kind, what, n) => { if (kind === 'shader') list.push({ phase, at: document.body.classList.contains('holding') ? 0 : at, what }); };      // (a flight that waits for its shaders has not begun: main.js, hold)
 console.error = (...a) => errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 500)); console.warn = (...a) => { if (LIST) console.log('   (warning)', a.map(x => x?.message ?? String(x)).join(' ').slice(0, 240)); };
 process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
-await import(root + '/src/main.js');
+await startGame();
 const long = {}, g = () => globalThis.__game, $ = id => doc.getElementById(id);
 const run = async (n, done) => { for (let i = 0; i < n; i++) { at++; const ms = await frame(); (long[phase] ??= []).push(ms); if (done?.()) return true; } return !done; };
 const flight = async (name, secs = SECS) => {

@@ -46,6 +46,9 @@ const SHARP_QUIET = 25000, SHARP_TRIES = 3;
 const SHARP_REST = 8 * 60000, SHARP_MOST = 15 * 60000;
 // Low over the land the ground is four fifths of a frame and steps 1 and 2 save next to nothing of it: late there, it goes to the first smaller picture at once, not by way of two that do not help.
 const LOW_STEP = 3;
+// And each of the two, up high and low over the land, keeps the step it was found to need (round 21): coming down it goes there at once, not after one to two seconds of late frames each time, and
+// going up again it is back at the finer one a moment later, where it used to climb a step every five seconds. (ms on one side before it counts as being there: down is soon; up may be a hop over a ridge, and every change of the picture's size is seen)
+const DOWN = 200, UP = 3000;
 // Where each choice of "Picture" may move, and where it begins when nothing is remembered. "Best looking" gives way
 // too, but only so far: a picture that cannot be played helps nobody.
 export const RANGES = { auto: { top: -1, low: 8, start: 2 }, best: { top: -1, low: 5, start: 0 }, smooth: { top: 4, low: 8, start: 4 } };
@@ -78,7 +81,16 @@ export class Governor {
     if (Number.isFinite(kept) && kept < 0 && this.sharpFails >= SHARP_TRIES) kept = 0;
     this.step = Number.isFinite(kept) ? Math.min(this.range.low, Math.max(this.range.top, kept)) : this.range.start;
     this.saved = this.step; this.fromMs = 0; this.quiet = 0; this.trial = 0; this.wait = Number.isFinite(kept) ? QUIET * 2.5 : QUIET;      // (it settled there for a reason: no hurry to try more)
-    this.fails.fill(0); this.shut.fill(0); this._again();
+    const land = parseInt(this.get?.('gov-land-' + this.mode) ?? '', 10); this.land = Number.isFinite(land) ? land : null; this.high = null; this.isLow = false; this.side = 0; this.held = this.step;      // (land, high: the steps found for the two)
+    this.fails.fill(0); this.shut.fill(0); this.there = [this.fails.slice(), this.shut.slice()]; this._again();
+  }
+  // He has come down over the land, or gone up from it: to the step that side was left at. (Too fine after all: it gives way as ever. Too coarse: it tries the finer ones as ever.)
+  _cross(low) {
+    this.isLow = low; this.side = 0; [this.fails, this.shut, this.there] = [this.there[0], this.there[1], [this.fails, this.shut]];      // (what failed down there says nothing of up here)
+    if (low) { this.high = Math.max(0, this.held); this.trial = 0; return this.land != null && this.land > this.step && this._go(this.land); }
+    const was = this.land; this.land = this.held; this.trial = 0; if (this.land !== was) this.set?.('gov-land-' + this.mode, String(this.land));
+    if (this.high == null || this.high >= this.step || !this._go(this.high)) return false;
+    this.trial = TRIAL; return true;
   }
   get now() { return rung(this.step); }
   // chosen by hand: what failed on this phone before may be tried again
@@ -119,8 +131,10 @@ export class Governor {
     this.clock += ms; this.since += ms;
     this.sharpFor = Math.max(0, this.sharpFor + (this.step < 0 ? ms : -ms));
     if (this.step < 0 && this.sharpFor > (flying ? SHARP_MOST : SHARP_REST)) { this.shut[LADDER.length] = this.clock + this.sharpFor; this.trial = 0; return this._go(0); }
+    if (low === this.isLow) { this.side = 0; this.held = this.trial > 0 ? this.step + 1 : this.step; } else this.side += ms;      // (held: what he had as he left this side)
+    if (this.side > (low ? DOWN : UP) && this._cross(low)) return true;
     if (this.skip > 0) { this.skip--; if ((this.skipMs += ms) > SETTLE_MS) this.skip = 0; return false; }
-    if (this.saved !== this.step && this.since > 8000) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
+    if (this.saved !== this.step && this.since > 8000 && !low) { this.saved = this.step; this.set?.('gov-' + this.mode, String(this.step)); }
     this.ms[this.n++] = ms; this.sum += ms;
     if (this.n < (this.trial > 0 ? TRIAL_WINDOW : WINDOW) && !(this.sum >= WINDOW_MS && this.n >= 8)) return false;
     // one long frame in a window is a stall (something being got ready), not the pace: it is left out

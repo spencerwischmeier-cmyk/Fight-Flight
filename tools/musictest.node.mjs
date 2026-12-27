@@ -20,5 +20,11 @@ check('...and the storm\'s again after it', s.flown === 'storm' && s._loud() ===
 s.setScene('title'); check('the title: nothing of the last flight is kept', s.flown === null && s._loud() === 'fight' && s._calm() === 'title');
 s.setScene('off'); check('off is off', !s._wants('calm') && !s._wants('fight'));
 let threw = false; try { s.endSting(); await s.sting('takeoff'); } catch (e) { threw = true; } check('a sting that does not exist, or a stop with none playing, does nothing', !threw);
+{ // a calm piece goes on from where he left it (round 21)
+  const S = Object.create(Sound.prototype), loaded = [], el = { src: '', currentTime: 0, duration: 120, addEventListener: (k, f) => { loaded.push(f); } }, calm = { el, kind: '', track: '' }; Object.assign(S, { deck: { calm, fight: {}, next: {} }, past: true, _note() {} });
+  const to = (scene, at) => { if (at != null) el.currentTime = at; loaded.length = 0; S.scene = scene; calm.kind = ''; S._cue(calm, 'calm'); el.currentTime = 0; for (const f of loaded) f(); return [calm.track, el.currentTime]; };
+  const had = [MUSIC.menu, MUSIC.hangar]; MUSIC.menu = [['menu-x', 1]]; MUSIC.hangar = [['hangar-x', 1]];
+  const a = to('title'), b = to('hangar', 40), c = to('title', 12), d = to('hangar', 118), e = to('title', 119.5), f = to('hangar', 2); [MUSIC.menu, MUSIC.hangar] = had;
+  check('a calm piece left for another goes on where it was left, one nearly over begins anew', a[1] === 0 && b[1] === 0 && c.join() === 'menu-x,39' && d.join() === 'hangar-x,11' && e.join() === 'menu-x,0', [a, b, c, d, e, f].map(x => x.join(' ')).join('; ')); }
 for (const k in kept) if (kept[k]) MUSIC[k] = kept[k]; else delete MUSIC[k];
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

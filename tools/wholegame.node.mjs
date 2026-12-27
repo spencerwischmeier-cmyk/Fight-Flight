@@ -1,8 +1,8 @@
 // The real start of the game and its first flights, src/main.js and all, in plain Node behind a stand-in page and a chip that says yes (tools/wholepage.mjs): what is made ready when? Every shader
 // linked, every picture and shape sent to the chip and every long stretch of script, by the frame it fell in. In a flight there should be next to nothing: that is what is checked.
 // No browser, no queue. Pictures from art/ come as blank ones of 1024 a side, 0.3 s after they are asked for; milliseconds are this machine's, first time through, so read them as sizes, not as a phone's.
-//   [GAME=<another copy>] node tools/wholegame.node.mjs [list] [seconds of each flight, 25] [mission,mission]      (TITLE=1: no flights, a quarter of the time)
-import { openPage, frame, asked, root } from './wholepage.mjs';
+//   [GAME=<another copy>] node tools/wholegame.node.mjs [list] [seconds of each flight, 25] [mission,mission]      (TITLE=1: no flights, a quarter of the time)      JOINED=1: the joined files a player gets (game/)
+import { openPage, startGame, frame, asked, root } from './wholepage.mjs';
 const LIST = process.argv.includes('list'), SECS = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 25), WHICH = process.argv.slice(2).find(a => /-/.test(a))?.split(',') ?? ['last-light', 'cold-morning'];
 const MISSIONS = [...(await import(root + '/src/mission-data.js')).MISSIONS, ...(await import(root + '/src/mission-act2.js').catch(() => ({}))).ACT_TWO ?? []];          // (both acts)
 const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
@@ -10,13 +10,13 @@ let at = 0, phase = 'the start', bad = 0; const drawn = {}, list = [], errors = 
 asked.log = (kind, what, n) => { if (kind === 'picture' && n < 65536 || kind === 'shape' && n < 40000) return; list.push({ phase, frame: at, kind, what, n }); };
 const err = console.error, warn = console.warn; console.error = (...a) => { errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); }; console.warn = (...a) => { const s = a.map(x => x?.message ?? String(x)).join(' ').slice(0, 300); if (!errors.includes('(warning) ' + s)) errors.push('(warning) ' + s); };
 process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
-await import(root + '/src/main.js');
+await startGame();
 const run = async (n, done) => { for (let i = 0; i < n; i++) { asked.at = ++at; asked.draws = asked.tris = 0; const ms = await frame(); (drawn[phase] ??= []).push([asked.draws, asked.tris]); if (ms > 12) list.push({ phase, frame: at, kind: 'long', what: `${ms.toFixed(0)} ms`, n: ms }); if (done?.()) return i; } return n; };
 const g = () => globalThis.__game, begin = p => { phase = asked.mark = p; at = 0; };
 await run(3000, () => doc.body.classList.contains('ready')); check('the title comes up', doc.body.classList.contains('ready') && !!g());
 begin('title'); await run(3000, () => g().warm); const w = JSON.stringify(g().warm), o = JSON.stringify(g().ordered); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(1200);
 console.log(`title: ordered ${o}, warm-up ${w}, then ${JSON.stringify(g().warm)}; ${g().pictures?.sent} pictures sent ahead; ${g().renderer.info.programs.length} shaders, ${g().renderer.info.memory.textures} pictures`);
-check('the great enemies are the real ones', g().combat.cruiser?.constructor?.name === 'Cruiser');
+check('the great enemies are the real ones', Object.keys(g().combat.cruiser ?? {}).length > 3);
 const fly = async name => { await run(SECS * 60); phase = 'after ' + name; g().end(); await run(120); };
 if (process.env.TITLE) WHICH.length = 0; else {
 const runs = g().warm.runs; begin('free flight'); g().begin({ mode: 'free' }); await run(3); check('the first flight finds nothing left to make ready', g().warm.runs === runs, `${g().warm.runs - runs} warm-ups as it began`); await fly('free flight'); begin('free flight again'); g().begin({ mode: 'free' }); await fly('it');

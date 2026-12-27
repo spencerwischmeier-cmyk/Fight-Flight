@@ -44,12 +44,19 @@ Everything heard is in `src/audio.js` (`game.sound`). What clips there are, how 
 
 - `game.sound.ui(name, gain = 1)`: every sound of the menus and the table. Straight to the output (menus are up while `play()` is silent), a name with no recording is silent, one not ready yet comes within a third of a second or not at all; while somebody speaks all but the
   two ticks step back to 0.55. Loudness on a phone: uiLaunch -16, tableWake -18, uiNext, uiOpen -19, tableOff, tableHit, markFriend -20, uiStart, uiStamp -20, markFoe, markGoal -22, tableScan -23 (`TRIM`); the ticks -25.
-- `TOP`: uiStart, markFoe and markGoal are all bass, 14 to 23 dB down on a phone's loudspeaker; a short bright one goes on top until there are other takes.
+- `TOP` (a bright one laid over a take that is all bass) is empty since round 21: uiStart, markFoe and markGoal have new takes, brought to their places above.
 - Loops, on the engines' fader (so they give way to Sundial as an engine does): `tableHum` only while the table is lit (-31, 12 under its music, -38 under a voice), `hallNight` behind the page where the aircraft is chosen (-32), fainter behind the lists and the table; `hangarLoop` in the hangar as before.
   main.js says where he is: `heard.place` = 'choose', 'page', 'table' or ''.
 - Three speakers of the second act have a radio of their own (`RADIO`, and what comes back of a voice in `ROOM`): evensong a controller's desk with a room behind it, courier tinny and close, commodore a ship's bridge, low and with much room. Measured with one of Sundial's lines: -9, -11, -9 beside his -9.
 - `CLEAR`: the briefing's piece (`brief-coldlight`) is nearly all bass: through a phone's loudspeaker it stood at -29 at its beginning and -22.5 later, the title's and the hangar's at -20 and -17. A shelf of 8 dB over 350 Hz brings it to -26 and -19, on headphones as loud as it was.
+  Since round 21 every deck has such a shelf (`deck.clear`), and three of the new pieces use it: the main menu's (-20.7 on a phone, -18.6 now), the mist's (-19.8, -17.8) and the dawn's (-18.8, -17); the last battle's needed none (-16.1). The flying's others stand at -14.6 to -18.
 - `sound.first()` (the title, before any tap) fetches what the first two taps play; the sounds that are ready for good no longer hold the bytes they were made from (2 MB less).
+
+## Round 21
+
+- **Into a cloud** (`_mist`): `cloudIn`, one soft rush of air, louder the faster. Asked of the cloud itself ten times a second; not for shreds one after another (a second and a half of clear air first, six seconds since the last), not at a crawl.
+- **A calm piece goes on from where he left it** (`_goOn`): the main menu's after a briefing or the hangar, a second before the place, for a quarter of an hour; one that was nearly over begins anew.
+- **The 115 radio lines of the last two rounds** against their speakers' others: twelve were 3 to 6 dB under, one 4 over; brought to within 2.5 of the middle (`EVEN`). Middles on a phone: Sundial -14, the wing -15, the drover -16, evensong -13, courier -15, commodore -18.
 
 ## What it weighs (round 12)
 

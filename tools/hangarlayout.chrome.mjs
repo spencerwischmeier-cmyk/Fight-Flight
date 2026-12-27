@@ -31,7 +31,7 @@ const server = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x'), f = path.join(root, decodeURIComponent(u.pathname));
   fs.readFile(u.pathname === '/' ? path.join(root, 'index.html') : f, (e, d) => {
     if (e) { r.writeHead(404); r.end(); return; }
-    if (u.pathname === '/') d = String(d).replace(/<script type="module" src="src\/main\.js[^>]*><\/script>/, STUB).replace(/<link rel="modulepreload"[^>]*>/g, '');
+    if (u.pathname === '/') d = String(d).replace(/<script id="begin">[\s\S]*?<\/script>/, STUB);
     r.writeHead(200, { 'content-type': u.pathname === '/' ? 'text/html' : mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(d);
   });
 });

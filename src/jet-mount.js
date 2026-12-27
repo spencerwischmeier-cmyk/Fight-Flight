@@ -91,19 +91,18 @@ export function evenWalls(geo, k = 1) {      // (k: how much larger than life th
   // (which piece each corner belongs to: corners joined by triangles)
   const own = new Uint32Array(P.count); for (let i = 0; i < own.length; i++) own[i] = i;
   const root = i => { while (own[i] !== i) i = own[i] = own[own[i]]; return i; };
-  const n = Math.floor((I ? I.count : P.count) / 3), at = (t, c) => (I ? I.getX(t * 3 + c) : t * 3 + c), wall = new Uint8Array(P.count), skin = new Uint8Array(P.count);
+  const n = Math.floor((I ? I.count : P.count) / 3), II = I?.array, PA = P.array, UA = uv.array, wall = new Uint8Array(P.count), skin = new Uint8Array(P.count);      // (the numbers themselves, not by getX: the first aircraft of a visit stood a frame for it)
   for (let t = 0; t < n; t++) {
-    const a = at(t, 0), b = at(t, 1), c = at(t, 2), v = uv.getY(a), fin = v > 0.751;
-    const ax = P.getX(b) - P.getX(a), ay = P.getY(b) - P.getY(a), az = P.getZ(b) - P.getZ(a), bx = P.getX(c) - P.getX(a), by = P.getY(c) - P.getY(a), bz = P.getZ(c) - P.getZ(a);
-    const area = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+    const a = II ? II[t * 3] : t * 3, b = II ? II[t * 3 + 1] : t * 3 + 1, c = II ? II[t * 3 + 2] : t * 3 + 2, u = UA[a * 2], v = UA[a * 2 + 1], fin = v > 0.751, x = PA[a * 3], y = PA[a * 3 + 1], z = PA[a * 3 + 2];
+    const ax = PA[b * 3] - x, ay = PA[b * 3 + 1] - y, az = PA[b * 3 + 2] - z, bx = PA[c * 3] - x, by = PA[c * 3 + 1] - y, bz = PA[c * 3 + 2] - z;
+    const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, area = Math.sqrt(nx * nx + ny * ny + nz * nz);
     if (area < 1e-7) continue;
-    const long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
-    const flat = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - v) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4 / (k * k));
-    const is = v < 0.94 && area / long < 0.12 && flat < area * 0.55;
-    for (const i of [a, b, c]) (is ? wall : skin)[i] = 1;
+    const cx = bx - ax, cy = by - ay, cz = bz - az, long = Math.sqrt(Math.max(ax * ax + ay * ay + az * az, bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz));
+    const flat = Math.abs((UA[b * 2] - u) * (UA[c * 2 + 1] - v) - (UA[c * 2] - u) * (UA[b * 2 + 1] - v)) * (fin ? 23.2 * 13.5 : 28.8 * 28.4 / (k * k));
+    const list = v < 0.94 && area / long < 0.12 && flat < area * 0.55 ? wall : skin; list[a] = list[b] = list[c] = 1;
     own[root(a)] = root(b); own[root(b)] = root(c);
   }
-  const key = i => ((Math.round(P.getX(i) * 2000) + 65536) * 131072 + Math.round(P.getY(i) * 2000) + 65536) * 131072 + Math.round(P.getZ(i) * 2000) + 65536, beside = new Map();      // (one number, 17 bits each way: 32 m; as words it took three times as long)
+  const key = i => ((Math.round(PA[i * 3] * 2000) + 65536) * 131072 + Math.round(PA[i * 3 + 1] * 2000) + 65536) * 131072 + Math.round(PA[i * 3 + 2] * 2000) + 65536, beside = new Map();      // (one number, 17 bits each way: 32 m; as words it took three times as long)
   let some = false; for (let i = 0; i < P.count && !some; i++) some = wall[i] === 1;
   if (!some) return 0;
   const want = new Set(); for (let i = 0; i < P.count; i++) if (wall[i]) want.add(key(i));
@@ -163,13 +162,13 @@ export function matchFlank(geo, origin, skin) {
   const uv0 = geo.attributes.uv, S = skin?.attributes;
   if (uv0 && S?.uv && S.position) {
     out = geo.index ? geo.toNonIndexed() : geo.clone();
-    const P = out.attributes.position, U = out.attributes.uv, I = skin.index, at = i => (I ? I.getX(i) : i), n = I ? I.count : S.position.count, o = origin ?? { x: 0, y: 0, z: 0 };
+    const P = out.attributes.position, U = out.attributes.uv, I = skin.index?.array, at = i => (I ? I[i] : i), n = I ? I.length : S.position.count, SP = S.position.array, SU = S.uv.array, o = origin ?? { x: 0, y: 0, z: 0 };
     const plan = (v, i) => (v.getY(i) > 0.752 ? 0 : v.getX(i) < 0.5 ? 1 : 2);      // 1 the top view, 2 the underside
     out.computeBoundingBox(); const b = out.boundingBox, near = [];
     for (let t = 0; t + 2 < n; t += 3) {
-      const i = at(t), j = at(t + 1), k = at(t + 2), side = plan(S.uv, i);
-      if (!side) continue;
-      const q = v => (S.position[v](i) + S.position[v](j) + S.position[v](k)) / 3, x = q('getX') - o.x, y = q('getY') - o.y, z = q('getZ') - o.z;
+      const i = at(t), v = SU[i * 2 + 1];
+      if (v > 0.752) continue;
+      const a = i * 3, d = at(t + 1) * 3, e = at(t + 2) * 3, side = SU[i * 2] < 0.5 ? 1 : 2, x = (SP[a] + SP[d] + SP[e]) / 3 - o.x, y = (SP[a + 1] + SP[d + 1] + SP[e + 1]) / 3 - o.y, z = (SP[a + 2] + SP[d + 2] + SP[e + 2]) / 3 - o.z;
       if (x > b.min.x - 0.4 && x < b.max.x + 0.4 && y > b.min.y - 0.4 && y < b.max.y + 0.4 && z > b.min.z - 0.4 && z < b.max.z + 0.4) near.push(x, y, z, side);
     }
     let turned = 0;

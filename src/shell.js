@@ -96,9 +96,7 @@ export class Shell {
       await new Promise(r => setTimeout(r, 2500));          // let the start screen's type and pictures arrive, so they are on the list
       const page = location.href.split(/[?#]/)[0];
       const loaded = performance.getEntriesByType('resource').map(e => e.name.split('#')[0]).filter(u => /^https?:/.test(u) && !/[?&](still|q)=/.test(u));
-      let at = {}; try { at = JSON.parse(document.querySelector('[type=importmap]').textContent).imports; } catch (e) { /* plain addresses, then */ }      // (each script's address says what is in it: tools/preload.mjs)
-      const listed = [...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href);      // (a browser remembers 250 files of a page and no more unless told to, and the scripts alone are 280: the last of them were never kept)
-      const urls = [new URL('./', page).href, ...loaded, ...listed, ...files.map(f => new URL(at['./' + f] ?? f, page).href)];
+      const urls = [new URL('./', page).href, ...loaded, ...files.map(f => new URL(f, page).href)];
       // the typefaces come from another site's style sheet, and the browser does not list what that sheet fetched: read it for them
       for (const link of document.querySelectorAll('link[rel="stylesheet"][href^="http"]')) {
         try { const css = await (await fetch(link.href)).text(); for (const m of css.matchAll(/url\((https:[^)]+)\)/g)) urls.push(m[1]); } catch (e) { /* they are saved the next time they are used */ }

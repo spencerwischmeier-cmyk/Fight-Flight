@@ -3,8 +3,9 @@
 // is there ever a hole, does the piece start where it was told to? (tools/conductortest.node.mjs has all the cases, on made-up elements.)
 // usage: flock -w 300 /tmp/chrome.lock timeout 100 node tools/musicdeck.chrome.mjs
 import puppeteer from 'puppeteer-core';
+import { importMap } from './preload.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const root = path.resolve(import.meta.dirname, '..'), map = /<script type="importmap">[\s\S]*?<\/script>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))[0];
+const root = path.resolve(import.meta.dirname, '..'), map = importMap();
 const mime = { '.js': 'text/javascript', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(`<!doctype html>${map}<body style="height:100vh">`); return; }

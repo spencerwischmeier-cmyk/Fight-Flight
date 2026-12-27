@@ -56,6 +56,30 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 21: the game in nine files (`tools/join.mjs`, `game/`)
+
+- **What a player's page starts are joined files**, comments out: nine at the start, 1,389 KB (291 scripts, 2,234 KB before), four of them and 382 KB before the game begins (51 and 561). The sources stay as they are: on localhost (every tool and test here), with `?src=1`, or when there are no joined files the page
+  starts `src/main.js` as ever, by the list and the import map in `src/sources.js`. `?joined=1` starts the joined ones on localhost too.
+- **`node tools/preload.mjs join`, once after the last merge and before going live.** Without `join` it writes only `src/sources.js` (after adding, removing or renaming a script). With scripts changed since, that same run takes the joined files off the page (`window.__joined = null`), so a player gets the sources, slower but right, until they are joined again; `tools/loadlisttest.node.mjs` fails then (on a bot's own branch, `r21-...`, it only says so).
+- **How they are cut**: `core` (what main.js imports outright), `flight` (the first `Promise.all` of import()s in main.js, and the shapes' little module), `menus` (the second), and one file each for what comes when it is wanted. The library and the ground's long numbers are cut off by themselves, so an update
+  does not bring them again. A later file counts on the ones before it, so nothing is packed twice and there are no small shared files. `tools/join.mjs` reads the two `Promise.all`s: keep each `import('./name.js')` written out.
+- **Two versions can never be mixed.** A file's name says what is in it and in all it asks for; a page names the files it was made with (`window.__joined` in its head). `sw.js` keeps a page as the one for playing with no signal only once every file it names is there, and leaves the files of the page before it for whoever
+  has that one open; `game/` holds the files of the version that is live beside the new ones (from `origin/main`, as git knows it here). All of them are fetched a few seconds after the title.
+- **If one is missing or does not run** the page goes to `?src=1` by itself, once (`window.__sources` in index.html: a file that does not come, one that cannot be read, a part that fails before the title is whole). With no signal it says so and a tap tries again.
+- **Measured** (`loadscripts.chrome joined src`, the real page; set-up begins, ms): first start on 10 megabits and 70 ms 648 against 1,009 from the sources, on 4 megabits and 100 ms 1,195 against 1,645. Second start 266 and 285 on the good line, 330 to 430 on the slow one (one of 1,515, its files read by 297): one thing is asked of the
+  network, the page. (The sources are not kept any more, so theirs, 0.8 to 2.3 s, says nothing of round 20, which kept them: 3.0 and 3.5 s on a far busier machine.)
+- **Tests**: `begintest` (which scripts the page starts, and every way it can go wrong), `swtest` (the worker, from round 20's store on), `loadlisttest`; `JOINED=1 node tools/wholegame.node.mjs` and `JOINED=1 BUILD=60 node tools/evening.node.mjs` play the joined files through whole evenings in Node; in the browser `hurry.chrome` (the start,
+  a hurry, lost graphics, a missing file), `apptest` and `loadscripts.chrome joined src` (both starts on a phone's line).
+- `node tools/join.mjs one <folder>` makes a single file of it all, with its page and worker, for a place that takes few files.
+- **Who is new in the scene is asked by who they are, not by how many** (`known`, `fresh` in main.js): a mission's own things that came as another's had gone were no more than before, so nobody ordered their shaders and the first frame of the flight built them.
+- **Putting an aircraft together ahead** (`evenWalls`, `matchFlank` in jet-mount.js, `openings` in airframe-kit.js) reads the numbers themselves, not by `getX`: a third less script for all twenty, the same to the last bit.
+- **The governor keeps two steps**, one for up high and one for low over the land (`_cross` in governor.js; remembered from visit to visit, `gov-land-<choice>`). Coming down it goes to the land's step after 0.2 s, where every descent cost one to two seconds of late frames; up again it is back at the finer one after three
+  seconds, where it climbed a step every five and often stayed coarse for the rest of the flight. What failed on one side says nothing of the other. A made-up phone that needs 16 ms for a fight at full looks: over the sea after a low run step 0.4 on the mean, 4.0 before; late frames about the same.
+- **What a mission brings is there when its briefing has been read** (`Ahead.step(free)`): the work ahead got one step in seven frames, also behind the briefing's table where nothing of the world is drawn; a ship of ninety steps was not done in ten seconds, so "Long Swell" built her deck in its first thirty frames,
+  50 frames over 12 ms here, 15 now. Behind an opaque page and the table every frame has five milliseconds for it, and the mission's own ship and station go first.
+- **Counted a point of the picture**, round 20 merged (looks / sums): fight 15.4 / 1,128, runway 20.5 / 2,136, low over land 19.6 / 2,115, sea 16.3 / 1,123: as before the round. A point of the clouds' own picture (a ninth of the points at step 0): among them 32.4 / 6,231, from below 11.5 / 1,607. Smoke and fire fill 0.8 of a screen at the very worst (`weaponfill`), 0.1 as a rule.
+- `worstfight garbage` says 42 KB a frame, 25 in round 12: most of the new ones are V8's boxed numbers in code not yet compiled (`bendWake` makes no object at all); Safari has no such boxes. Read that list for objects, not for its sum.
+
 ## Round 20: the menus, the table, and a start that does not ask
 
 - `node --expose-gc tools/wayin.node.mjs` goes the way a finger goes (title, main menu, missions, briefing over the table, which aircraft, back, free flight, take off): draws, triangles, script, long frames, shaders and pictures for every place, then the same way twenty
@@ -73,13 +97,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - **Twenty briefings and choosings, ten flights**: nothing left on the chip, in the page or listening; script +0.4 MB.
 - **An early Fly waits** (`holdOn`, `hold` in main.js): pressed while the shaders are still being built it used to stand on one frozen frame with all that was missing in it. The title's picture stays, "Getting ready" with a bar that moves lies over it, nothing of the flight moves, and it begins from
   its first moment once they are built (six seconds at the most; `game.held`). `BUILD=60 node tools/evening.node.mjs` plays a chip that takes 60 ms a shader.
-- **Every script has an address that says what is in it** (`src/hud.js?h=...`, by the import map, written by `tools/preload.mjs` with the list). `sw.js` hands out what is saved under such an address without asking; it used to ask the network about all 279 at every start, so
-  a weak signal held the start up for as long as it liked. Now it asks for the page and main.js, and an update fetches only what has changed. It looks at what comes: a script that is not what its address says (somebody forgot to run `preload.mjs`) is not kept under it and is asked for
-  each time, as all were. The page itself has three and a half seconds to come, then the saved one is shown and the new one kept for the next start; an update replaces the saved game only when all of it is there.
-  **Measured** (`AGAIN=1 node tools/loadscripts.chrome.mjs <copy> <copy>`, a line of 10 megabits and 70 ms, on a machine with thirty other programs running): the network was asked for 276 scripts at a second start, now for 2 (page and main.js). In time nothing was won on that good line: set up began after 2.3 and
-  2.9 s as it was, 3.0 and 3.5 s now (two starts each; the worker opened its store afresh for every script then, once now, not measured again). What is won is that a weak line cannot hold the start up. `TRUST = false` in sw.js puts it back as it was.
-- **A few files instead of 277** (`ESBUILD=<path> node tools/onefile.mjs <folder>`, a copy to measure with, not published): 74 at the start and 1,345 KB, against 277 and 2,120; before the game begins 20 and 346, against 50 and 550. On the same line set up began after 1.8 s against 2.5 to 3.1. Taking only the comments out
-  (`tools/publish.mjs`) gives 1,616 KB and 450 before the game begins.
+- **Every source has an address that says what is in it** (`src/hud.js?h=...`, by the import map). The worker handed the kept ones out by it in round 20; the joined files have taken that over (round 21). The page itself has three and a half seconds to come, then the saved one is shown and the new one kept for the next start.
 - **The menus come after the first picture** (`late` in main.js): at the top of main.js they brought the twenty aircraft's numbers with them: 73 scripts, 589 KB before the game began, now 50, 549. (`wanted` stands in shell.js as well as in menus.js for that.)
 - **The first thing seen** is the title's name over a still of 10 KB that moves slowly (`#first` in index.html), one answer of the network after the page; it was a black page with a line of words until the world was drawn. `showTitle` lets it go.
 - **A browser remembers 250 files of a page** and no more unless it is told to: with 280 scripts the last ones were never kept for playing with no signal. The page asks for 2,000 now, and what is on the list is kept in any case.
@@ -236,12 +254,12 @@ really went. `hot=<name>` says which statements they are, `dear=FINAL_FRAG` list
 
 - **Their shapes' scripts** are fetched when an aircraft is wanted (`src/aircraft/shapes.js`), not at the start: the pilot's own while the sky is made (the page asks for it at once: the small script above
   the list in `index.html`), a friend's or a rival's behind the briefing, the hangar's as the ring comes to it. With all twenty built that is 185 KB less of some 1,890 before the title. A new aircraft: add its line to
-  `FROM` in `shapes.js` and run `tools/preload.mjs`, which also writes `src/aircraft/shapes.json`, what is kept for playing with no signal.
+  `FROM` in `shapes.js` and run `tools/preload.mjs`.
   `buildAircraft(id)` cannot wait: call `shapeHere(id)` first, `await wantShape(id)`, or go through `src/ahead.js`; asked too soon it gives the first jet and says so in the console.
   In Node nothing waits, `?still=1` (the picture rig) and `?shapes=1` fetch all of them first; a viewer page of your own does `await allShapes()`. `tools/shapestest.node.mjs` runs it as a browser would.
 - **Built in slices**: the cockpit too now (`cockpitSteps`): it was the longest single step.
 - **Kept**: a whole aircraft with its cockpit is 3.5 MB of numbers. The last six looked at are kept, one in flight: 23 MB after all twenty twice over, 12 in flight, where it would have been 70 (`trimBuilt` in `src/aircraft/index.js`, `Ahead.trim`).
-- **The scripts** are 1,700 KB as sent before the title, 1,276 with their comments out (`tools/publish.mjs`). The largest that could wait: the parked aircraft's numbers, `src/base-yard-jets.js`, 70 KB.
+- The largest script that could wait: the parked aircraft's numbers, `src/base-yard-jets.js`, 70 KB.
 - `tools/loadscripts.chrome.mjs <copy> <copy>` times the scripts' coming on a phone's network, two copies side by side, without waiting for any drawing. (`loadtest` stopped dead once the list passed 200 scripts, the browser's own slowing of the network being to blame; the server does that now. Not run since.)
 
 ## What rounds 11 and 12 cost a frame (`tools/framecost.chrome.mjs`, round 13)
@@ -417,10 +435,10 @@ own share up to the title is mostly shaders being built and waited for; of the g
 
 - **`lib/`** is three.js as published with its comments and indentation taken out (`tools/slimthree.mjs`; three no longer
   ships a small build). The two were compared as syntax trees and are the same; `tools/loadlisttest.node.mjs` keeps
-  them so. To change version: `npm`'s copy in node_modules, run the tool, change the import map, run `preload.mjs`.
-- **The list in the head** (`tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
+  them so. To change version: `npm`'s copy in node_modules, run the tool, change the folder's name in `preload.mjs` and `join.mjs`, run `preload.mjs join`.
+- **The list** (`src/sources.js`, for a page that starts the sources; `tools/preload.mjs` writes it): run it after adding or renaming a script. A script missing from
   it still loads, a moment later; the check fails only when many are missing or one on it is gone. The import map
-  must stay above the list: Safari ignores one that comes after.
+  is written before the list: Safari ignores one that comes after.
 - **Three waves.** `src/main.js` imports outright only what the sky, the clouds and the sound need, and three.js. The aircraft, the fight, the display and the
   scenery are asked for at the same moment (`rest`, at the top of the file) but waited for in `boot()`, just before the aircraft is made. The missions and
   the hangar (`late`, round 12) are not waited for before the title goes up: `showTitle()` puts it on the screen with the pilot's own aircraft in its
@@ -435,8 +453,6 @@ own share up to the title is mostly shaders being built and waited for; of the g
   (13 MB) after the first flight or on any later visit, then the other lines (8 MB), then each track of music once it has been heard. All 60 MB were asked for at once
   before. A track that was never kept is replaced, with no connection, by a kept one of its own kind (`stand` in `sw.js`). **When recordings are replaced under
   their old names, raise `VERSION` in `sw.js`**: sounds come from the saved copy first, for ever.
-- `tools/publish.mjs <folder>` makes a copy of the game with the comments out of its own scripts too: 619 KB become 408.
-  Nothing uses it yet: it is for whoever publishes.
 
 ## The governor (`src/governor.js`, `tools/governortest.node.mjs`)
 

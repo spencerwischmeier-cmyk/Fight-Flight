@@ -3,8 +3,9 @@
 // played, with a meter on the way out. (tools/soundweighttest.node.mjs has the whole career, with a made-up decoder.)
 // usage: flock -w 300 /tmp/chrome.lock node tools/soundweight.chrome.mjs
 import puppeteer from 'puppeteer-core';
+import { importMap } from './preload.mjs';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), map = /<script type="importmap">[\s\S]*?<\/script>/.exec(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))[0];
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), map = importMap();
 const mime = { '.js': 'text/javascript', '.mp3': 'audio/mpeg' };
 const server = http.createServer((q, r) => { const u = q.url.split('?')[0]; if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); r.end(`<!doctype html>${map}<body>`); return; }
   fs.readFile(path.join(root, decodeURIComponent(u)), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(u)] ?? 'application/octet-stream' }); r.end(d); }); });

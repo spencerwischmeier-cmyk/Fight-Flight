@@ -2,7 +2,7 @@
 // menu, missions, briefing over the table, which aircraft, back, free flight, take off. For every place: draws, triangles, script a frame, the longest frames, shaders and pictures built there; then the same
 // way twenty times over, and what is left of it (pictures, shapes, shaders, things that listen, script). No browser, no queue: half a minute.
 //   [GAME=<another copy>] [ROUNDS=20] node --expose-gc tools/wayin.node.mjs [list]
-import { openPage, frame, asked, root, clock } from './wholepage.mjs';
+import { openPage, startGame, frame, asked, root, clock } from './wholepage.mjs';
 const LIST = process.argv.includes('list'), ROUNDS = Math.max(2, +(process.env.ROUNDS ?? 20));
 const { MISSIONS } = await import(root + '/src/mission-data.js'), { AIRFRAMES } = await import(root + '/src/airframes.js');
 const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
@@ -15,7 +15,7 @@ const go = w => { where = asked.mark = w; at = 0; }, g = () => globalThis.__game
 const heard = () => { let n = 0; for (const e of [doc, globalThis, ...doc.all()]) for (const l of e._on?.values() ?? []) n += l.length; return n; };
 const held = () => { globalThis.gc?.(); globalThis.gc?.(); const h = asked.held(), i = g().renderer.info; return { pictures: h.pictures, n: h.n, shapes: h.shapes, depth: h.depth, geometries: i.memory.geometries, textures: i.memory.textures, shaders: i.programs.length, elements: [...doc.all()].length, listeners: heard(), timers: clock.timers.length, script: process.memoryUsage().heapUsed / 1048576, arrays: process.memoryUsage().arrayBuffers / 1048576 }; };
 
-await import(root + '/src/main.js');
+await startGame();
 await run(3000, () => doc.body.classList.contains('ready')); check('the title comes up, over the main menu', doc.body.classList.contains('ready') && !$('front').hidden);
 go('title, its first ten seconds'); await run(600); await run(3000, () => g().warm);
 go('title, once settled'); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(600); go('title, at rest'); await run(600);

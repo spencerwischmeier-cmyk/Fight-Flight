@@ -15,9 +15,11 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 
+window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
+
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
-// first of it is needed. (tools/preload.mjs reads this list: keep each one as plain as these.)
+// first of it is needed. (tools/preload.mjs and tools/join.mjs read this list: keep each one as plain as these.)
 let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
@@ -35,7 +37,7 @@ const rest = Promise.all([
 // And what the title can stand there without for a moment: the missions and the hangar. A tap on it before they are up is kept (see boot).
 // (The menus with them, since round 20: at the top of this file they brought the twenty aircraft's numbers before the first picture, 23 scripts.)
 const late = Promise.all([import('./missions.js'), import('./hangar.js'), import('./menus.js')]).then(([m, g, n]) => { missions = m.install; hangar = g.install; installMenus = n.installMenus; });
-late.catch(() => {});
+late.catch(e => { window.__sources?.(e); });
 // The shape of the pilot's own aircraft, and no other: the rest are fetched as they are wanted (src/aircraft/shapes.js).
 const shapeSoon = import('./aircraft/shapes.js').then(m => (STILL || params.has('shapes') ? Promise.all([m.allShapes(), wantBehind('parked'), wantBehind('great')]) : m.wantShape(chosen('jet'))));      // (all of them for the test rig, which puts one on and takes its picture there and then; or ?shapes)
 shapeSoon.catch(() => {});
@@ -241,9 +243,9 @@ let ordering = null;                          // { list, i, wait }: what wears a
 function order() {                            // true while there is something to wait for
   if (NOORDER || NOWARM || (started && !holding) || lost || !jet.scene) return false;
   if (!ordering) {
-    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set();
+    ordering = { list: [], i: 0, wait: 0 }; const seen = new Set(), only = fresh; fresh = null;
     jet.scene.traverse(o => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || (only && !only.has(o))) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {      // (one of each kind: what else there is wears the same shader)
         const k = `${m.id} ${o.isInstancedMesh ? 1 : 0}${o.instanceColor ? 1 : 0}${o.receiveShadow ? 1 : 0} ${Object.keys(o.geometry?.attributes ?? {}).join()}`;
         if (!seen.has(k)) { seen.add(k); ordering.list.push(o); break; }
@@ -285,7 +287,7 @@ const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
-  if (!allOrdered && !ordering) emit('ahead');
+  if (!allOrdered && !ordering) { emit('ahead'); fresh = null; }
   if (!allOrdered && order()) return true;
   if (!allOrdered) { allOrdered = true; pictures.wait = 0; }
   if (pictures.step()) return true;
@@ -312,8 +314,7 @@ function hold() {                             // true while the flight waits
 }
 let warmSoon = 12;                            // frames until the next warm-up (0: none due); the first, a moment after the title appears
 const warmList = [];
-let warmedN = -1;                             // how many things the scene held when it was last warmed
-const warmed = new WeakSet();                 // and which they were
+const warmed = new WeakSet();                 // what the scene held when it was last warmed
 // The skies. Changing to a sky nobody has asked for yet works its clouds, the hills' shadows and its table of colours
 // out on the spot: a stall of a second or more (round 5's longest frames). So every sky is asked for ahead, one sky
 // at a time, behind the title and behind the pause menu and never while flying: the scenery then does the work a
@@ -335,10 +336,9 @@ function warmUp() {
   // (a flight that begins with nothing new in the scene since the last warm-up has nothing left to build: the
   // frame with everything in it is heavy to draw, so it is not drawn again for nothing)
   // (asked of the things themselves, not of their number: with one stand-in gone since, the numbers differed and the whole of it was drawn again in the first frame of a flight)
-  let n = 0, fresh = 0;
-  scene.traverse(o => { n++; if (!warmed.has(o)) { fresh++; warmed.add(o); } });
-  if (!fresh) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
-  warmedN = n;
+  let come = 0;
+  scene.traverse(o => { if (!warmed.has(o)) { come++; warmed.add(o); } });
+  if (!come) { if (game.warm) game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
   renderer.render = function (sc, cam) {
     if (sc !== scene) return real.call(this, sc, cam);
     // (lights are left as they are: how many are lit is part of what a shader is built for)
@@ -356,12 +356,13 @@ function warmUp() {
 // What comes into the scene behind the title or a briefing (a friend's shape, the cruiser, the parked aircraft) used to be warmed as the flight began: its shaders in the first
 // frame of it, one after another. Now the same is done there and then, once whatever is being built is finished and has stood for two seconds; the flight then finds nothing left to do.
 // (Its shaders do not wait that long: they are ordered within a second of its coming, or whoever presses Fly in the first quarter of a minute meets them in the first frame.)
-let recount = 60, counted = -1, rewarmed = 0, orderedN = 0, newcomers = false;
+let recount = 60, counted = -1, rewarmed = 0, newcomers = false, fresh = null;      // (fresh: who has come since, for `order`; null: everybody)
+const known = new WeakSet();                  // (round 21: by who they are, not by how many. A mission's own things came as another's had gone, were no more than before, and met the first frame of the flight unordered)
 function warmAgain() {
   const away = jet.studio || game.hangar?.isOpen;      // (in the hangar other lamps burn: nothing is ordered under those)
   if (newcomers && !away) { newcomers = order(); return; }
   if (--recount > 0 || replay?.on) return; recount = 60;
-  if (allHere && !away) { let n = 0; jet.scene.traverse(() => { n++; }); if (n > Math.max(warmedN, orderedN)) { orderedN = n; ordering = null; newcomers = true; return; } }
+  if (allHere && !away) { const come = new Set(); jet.scene.traverse(o => { if (known.has(o)) return; known.add(o); if (o.material && !warmed.has(o)) come.add(o); }); if (come.size) { fresh = come; ordering = null; newcomers = true; return; } }
   if (ahead.jobs.length || jet.job || away || !allHere) { counted = -1; return; }
   emit('ahead');
   let n = 0; jet.scene.traverse(o => { if (!warmed.has(o)) n++; });
@@ -686,7 +687,7 @@ function workAhead() {
     for (const b of combat.borrowed ?? []) ahead.want('friend:' + b, () => friendAhead(b, combat, jet));      // (foes: what a pair of the other side may fly in free flight)
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
   }
-  ahead.step();
+  ahead.step(covered || !!table?.on);
 }
 // As a mission is briefed (the sound is told of it then, to fetch its lines) what it brings is built behind the words, a step a frame: a rival's own aircraft, the
 // cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.
@@ -1143,8 +1144,8 @@ async function boot() {
   // used (sw.js keeps what passes through it); and the rest of the sounds and the music, thirty megabytes, only once a
   // flight has been flown, so that somebody having a first look on a phone's data is not sent all of it.
   if (!params.has('nosw')) {
-    // (the other aircraft's shapes too, which nobody may have asked for yet: tools/preload.mjs writes that list)
-    fetch('src/aircraft/shapes.json').then(r => r.json()).catch(() => []).then(shapes => shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...shapes])).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
+    // (every joined file too, also those nobody has asked for yet, the other aircraft's shapes and the table: they are here when they are wanted, whatever goes live meanwhile)
+    shell.saveForOffline(['manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...(window.__joined?.files ?? []).map(f => 'game/' + f[0])]).then(ok => { if (ok && store.get('flown', '0') === '1') saveEverything(); });
   }
 }
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
@@ -1326,4 +1327,4 @@ function installTestHook() {
   window.__ready = true;
 }
 
-boot().catch(e => { fail('Could not start: ' + (e?.message || e)); console.error(e); });
+boot().catch(e => { console.error(e); if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)

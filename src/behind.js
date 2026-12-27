@@ -5,6 +5,7 @@
 //
 // In Node (the tests) nothing is waited for: the module is read there and then. tools/preload.mjs reads the list below: what is on it is left out of the
 // page's own list and put on the one of what is kept for playing with no signal. (Each is written out: whatever packs the game into one file has to see them.)
+import { again } from './again.js';
 const FROM = {
   parked: () => import('./base-yard-jets.js'),          // the parked aircraft's shapes, 72 KB and more of numbers (all else about them: base-yard-small.js)
   great: () => import('./great-foes.js'),               // the cruiser, the submarine, the yard in the gorge, the station in the snow, the icebreakers: 80 KB
@@ -18,7 +19,7 @@ export function wantBehind(name) {
   if (got.has(name)) return Promise.resolve(got.get(name));
   if (!asked.has(name)) asked.set(name, (async () => {
     // (a browser may remember that a script did not come, and never ask again under the same name: hence the number)
-    for (let n = 0; n < 4 && !got.has(name); n++) try { got.set(name, await (n ? import(new URL(`./${FILE[name]}?again=${n}`, import.meta.url).href) : FROM[name]())); } catch (e) { console.warn('behind', name, e); await later(600 * 3 ** n); }
+    for (let n = 0; n < 4 && !got.has(name); n++) try { got.set(name, await (n ? again(FILE[name], n) : FROM[name]())); } catch (e) { console.warn('behind', name, e); await later(600 * 3 ** n); }
     if (!got.has(name)) got.set(name, null);
     return got.get(name);
   })());

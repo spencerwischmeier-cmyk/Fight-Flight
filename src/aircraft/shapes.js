@@ -8,6 +8,7 @@
 // buildAircraft() in index.js cannot wait. Whoever may ask for an aircraft that is not here yet waits first (src/ahead.js: a step a frame), or shows another.
 // In Node (the tests) nothing is waited for: the module is read there and then.
 // (each written out, one an aircraft: whatever packs the game into one file has to see them)
+import { again } from '../again.js';
 const FROM = {
   vt70: () => import('./vt70.js'), vg31: () => import('./vg31.js'), fs17: () => import('./fs17.js'),
   bw52: () => import('./bw52.js'), aj8: () => import('./aj8.js'), cj3: () => import('./cj3.js'),
@@ -34,7 +35,7 @@ export function wantShape(id) {
   if (shapeHere(id)) return Promise.resolve();
   if (!asked.has(id)) asked.set(id, (async () => {
     // (a browser may remember that a script did not come, and never ask again under the same name: hence the number)
-    for (let n = 0; n < 4; n++) try { got.set(id, (await (n ? import(new URL(`./${id}.js?again=${n}`, import.meta.url).href) : FROM[id]())).build ?? null); return; } catch (e) { console.warn('shape', id, e); await later(600 * 3 ** n); }
+    for (let n = 0; n < 4; n++) try { got.set(id, (await (n ? again(`aircraft/${id}.js`, n) : FROM[id]())).build ?? null); return; } catch (e) { console.warn('shape', id, e); await later(600 * 3 ** n); }
     got.set(id, null);
   })());
   return asked.get(id);

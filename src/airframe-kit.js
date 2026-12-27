@@ -1241,9 +1241,10 @@ export function openings(skin, boxes) {
   const fan = (poly, list) => { for (let i = 1; i + 1 < poly.length; i++) list.push(poly[0], poly[i], poly[i + 1]); };
   // one polygon against the boxes from the k-th on: what a box takes goes on its list, what is left tries the next
   const sort = (tri, k) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let q = 0; q < tri.length; q++) { const x = X(tri[q], 0), z = X(tri[q], 2); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
     for (; k < boxes.length; k++) {
-      const b = boxes[k]; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-      for (const i of tri) { const x = X(i, 0), z = X(i, 2); if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const b = boxes[k];
       if (x1 <= b.x0 || x0 >= b.x1 || z1 <= b.z0 || z0 >= b.z1) continue;
       let poly = tri; const rest = [], had = extra.length;
       for (const [q, at, sign] of [[0, b.x0, 1], [0, b.x1, -1], [2, b.z0, 1], [2, b.z1, -1]]) { const [yes, no] = cut(poly, q, at, sign); if (no.length > 2) rest.push(no); poly = yes; if (poly.length < 3) break; }
