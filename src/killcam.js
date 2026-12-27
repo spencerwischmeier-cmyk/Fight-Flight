@@ -122,11 +122,11 @@ export class KillCam {
   }
   _run(dt) {
     this.t += dt;
-    if (this.flight.shift.lengthSq() > 0) this.eye.add(this.flight.shift);
+    if (this.flight.shift.lengthSq() > 0) { this.eye.add(this.flight.shift); this.spot.add(this.flight.shift); }
     if (this.hit) { this.hit += dt; if (this.hit > KC.after) return this.end('hit'); }
     // (the missile's place in the pool may have been taken by another by now: it is ours only while it is after the same jet)
-    else if (!this.m.alive || !this.m.mine || (this.m.target !== this.e && this.e.alive)) { if (this.e.alive) return this.end('miss'); this.hit = dt; }
-    else if (!this.e.alive) this.hit = dt;
+    else if (!this.m.alive || !this.m.mine || (this.m.target !== this.e && this.e.alive)) { if (this.e.alive) return this.end('miss'); this.hit = dt; this.spot.copy(this.e.pos); }
+    else if (!this.e.alive) { this.hit = dt; this.spot.copy(this.e.pos); }
     if (this.t > KC.lead + 1.2) return this.end('time');
     if (!this.safe()) return this.end('danger');
     this._see(dt);
@@ -134,7 +134,7 @@ export class KillCam {
   _see(dt = 0) {
     if (!this.hit) { this.eye.copy(this.m.pos).addScaledVector(this.m.dir, 2.4); this.eye.y += 0.5; this.dir.copy(this.m.dir); }
     else this.eye.addScaledVector(this.dir, 40 * dt);          // (it is gone: the picture drifts on into the smoke)
-    this.at.copy(this.e.pos);
+    if (this.hit) this.at.copy(this.spot).lerp(this.e.pos, 0.35); else this.at.copy(this.e.pos);
   }
   end(why) { if (!this.on) return; if (this.riding) this.spent = true; this.on = this.riding = false; this.m = this.e = null; this.onEnd?.(why); }
   look(camera, aspect) {
