@@ -241,9 +241,10 @@ export function installTable({ renderer, world, post }) {
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
+  let second = []; import('./mission-act2.js').then(m => { second = m.ACT_TWO ?? []; }).catch(() => { /* no second act here */ });
   function ahead() {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = game.missions?.byId?.(k) ?? MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = [...MISSIONS, ...EXTRAS, ...DUELS, ...second].find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
     if (laid && !ground.ready) ground.work(2.5);
   }
   // so much time goes by on the table; and the picture of it

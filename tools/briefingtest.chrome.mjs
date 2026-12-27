@@ -21,7 +21,7 @@ await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/404|GPU stall|ERR_/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
 await page.evaluateOnNewDocument(() => {
-  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries('last-light harrow-watch wasp-season salt-road midnight-hold cold-morning long-shadows slow-freight low-tide nightwharf needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven'.split(' ').map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
+  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries('last-light harrow-watch wasp-season salt-road midnight-hold cold-morning long-shadows slow-freight low-tide nightwharf needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven long-swell small-light following-sea lights-out evensong'.split(' ').map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
   localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
   window.__pads = [null]; navigator.getGamepads = () => window.__pads;
   window.__press = async (i, ms = 140) => { const b = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), p = { connected: true, mapping: 'standard', id: 'test pad', index: 0, axes: [0, 0, 0, 0], buttons: b, timestamp: performance.now() }; window.__pads = [p]; await new Promise(r => setTimeout(r, 120)); b[i] = { pressed: true, touched: true, value: 1 }; p.timestamp = performance.now(); await new Promise(r => setTimeout(r, ms)); b[i] = { pressed: false, touched: false, value: 0 }; await new Promise(r => setTimeout(r, 120)); };
@@ -93,7 +93,7 @@ await tap('#pk-back'); await page.waitForFunction('window.__game.table.on', { ti
 check('and Back finds it as it was left', await T('t.over') && await T('t.marks') === n, `${await T('t.over')} ${await T('t.marks')}`);
 // ---- every mission, at every size: its facts whole beside the table, nothing over anything
 const ids = await page.evaluate(() => { const m = window.__game.missions; return [...m.list, ...m.extras].map(x => x.id); });
-check('fourteen missions', ids.length === 14, ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
+check('fourteen missions, or nineteen with the second act', ids.length === 14 || ids.length === 19, ids.length); ids.push('rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak', 'rival-oldseven', 'daily');
 for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(600); const bad = [];
   for (const id of ids) {
