@@ -72,6 +72,21 @@ Tests, all plain Node unless they say Chrome:
   One just won has the screen to itself (`bare()`, `data-reveal` on `#hangar`): the camera near, the lamps strike, it steps back, and the panel comes 2.8 s after them, or at a touch.
 - **The hall**: more light over the aircraft, less along the walls; "07" stencilled on the back wall and the one without windows (in the wall's own shader).
 
+## Round 20: the hall of an evening
+
+- **What changed**: the page where an aircraft is chosen stood it grey on a pale, evenly lit floor. Now a wide gate (`HALL.gate`, 15 m) stands open BEHIND its tail toward the sun's side of the sky, the door ahead of its nose is
+  narrower and cool, only the six lamps over it burn (`LAMPS`; the others hang dark, `BELLS`), the floor is dark and polished (wet by the gate), and six of the airfield's crew stand at the edges (`src/hangar-room-folk.js`).
+- **The three lights** are now: red the lamps, green the evening through the gate (`uWarm`, `room.gate` its colour), blue the day at the door and the high windows. `day()` gives each its colour: the gate is always the warm
+  side of the sky, by night the floodlights of the apron. `lampsAt(inner, open)`: the lamps, and how much of the evening is let in (`SHUT` for an aircraft still to be won: it stands black against the gate).
+- **Small lights at the edges** (`TUBES`: over the benches, the office window) are in the kept light only, on the lamps' channel; a strength of their own (`own`).
+- **The aircraft's own two lamps** follow it (`dim()` in hangar-works.js): `KEY` the lamps over it, `RIM` the evening from where the gate stands.
+- **The floor**: the lamps in it are worked out (`lampsIn`), so the round picture is taken a second time with their glass dim; the gate in it comes from that picture. The aircraft hides some of the gate's light from the floor
+  ahead of it (green in `shadeOf`). **Beams**: six faint cones under the lamps (`hall-beams`), gone round whoever stands in one.
+- **The people** lie in the shape that holds the chocks (`onFloor`), so no draw call; `lightAt` works their light out, so a change to the airfield's figures needs no new bake. Where they stand (`FOLK`) does: the bake throws their shadows.
+- The kept light is `art/hangar-light-2.webp`: after another bake give it a new number (hangarbake.mjs, hangar-room.js, hallview.mjs, `ART` in shell.js), for phones keep the old file for good.
+- **See it**: `hallview.mjs` as below (`lamps: [lamps, evening]`); on the real page `tools/hallpages.chrome.mjs` (one load, one sheet, with or without the page's words).
+- **The best place to stand** is low and ahead of the nose: fins against the sky, the gate's streak on the floor.
+
 ## Round 16: the hall
 
 The showroom is a real hall now: a steel shed 62 by 70 metres round the parked aircraft, its nose to a sliding door left ajar.

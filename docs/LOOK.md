@@ -558,6 +558,13 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 - **To see it without a browser**: a view with `"jet"` in `tools/sceneryview.mjs` (`tools/groundjet.mjs` says what it takes): the real sheets, a plain grey aircraft.
 - Checks: `tools/lightgroundtest.node.mjs` (where the sheet lies, field and deck), `glsltest`, `jetglsltest`.
 
+## What flashes in low flight, and the eye that comes out of the dark (round 20)
+
+- **Flicker**: `node tools/lowflicker.mjs land '{"sky":"noon","at":[36500,110,31600],"heading":335,"pitch":-3}' 6` films a low run without a browser and counts points that flash for one frame, movement taken out. The last pass is
+  NOT the cause: land 0.4 to 0.8 of a thousand points as it is, 0.4 to 0.7 with no sharpening at all. The half-way pull on lone points in `smoothEdges` is at its best: none at all or the whole way back both DOUBLE the flashes
+  (0.9 to 1.6), because a point then snaps as it slides from one pixel to two. What is left stands on skylines (thin trunks, wind wheels) and in the sun's glitter.
+- **Out of the hangar**: `Jet._meter` puts the iris at 1.55 in the first frame of a flight that begins from the showroom; it closes with the meter's own 0.7 s.
+
 ## One light, one air, the iris (round 15)
 
 - **The air** (`src/air.js`, `AIR_GLSL`): ONE formula for sea, land, trees, standing woods, boats, falls, drift ice, clouds, ships, wakes and every aircraft but the player's own.
