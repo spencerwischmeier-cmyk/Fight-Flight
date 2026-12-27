@@ -123,3 +123,14 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 - **Before you call something the game's fault, ask the lab.** Four times in this round what looked wrong was the picture-maker: `killreal.chrome.mjs` changed the sky while drawing was switched off, so noon had no light from its sky and dusk's colours (a ship black in its shade; found by LOOK); the lab of
   `shipsin.mjs` had its smoke under white light and a sun straight overhead (trails like chalk at dusk), guessed at the light from below, and `sceneryview.mjs` sent the glows of the first picture on a sheet to all the others. All four are mended: the lab now adds up the game's own surroundings (`roundAbout`, the sums
   of `makeEnvironment`; `LIGHT=1` prints sun and shade: noon 4.5 to 0.9 on a ship), and takes the sun's way, the smoke's light and `uFireK` as `jet.js` sets them.
+
+## Round 24: what the real page showed
+
+- **The pale ball at an aircraft's nose** was a gun's hit, not the glint: its flash was made wider by how far off *the player* is, so a film or a photograph taken beside the target had balls three metres wide. Now `_drawParts` widens it (a `flash` with a stretch, `rx`)
+  by how far off *the eye* is, and close by it is dimmer. From his seat nothing changes.
+- **A burning scrap** (`bits` with `fire`) has a fire of its own size. It was 5 m wide on a scrap the size of a door: a ring of fire beside the target.
+- **The glint** (`glint` in `src/combat.js`): a flash is half as bright (13) and two thirds as wide as in round 23, well under a flare (30) and a motor (26).
+- **Threads** (`Ribbons`, a flare's): thinner here and thicker there every 20 to 60 m, as they age. That they are all one pink at dusk is the light: the ice clouds beside them have the same.
+- The gun goes off by itself at what is lined up (`_gun`), so an enemy put 420 m ahead for a photograph is being hit in it.
+- The pale streaks beside aircraft in those pictures are shreds of cloud (`src/cloud-wake.js`): the pictures were taken inside one. `killreal` now takes them at 640 m.
+- `node tools/foesagaintest.node.mjs`: everything that dies (all kinds of aircraft, ships, sites, the five great ones, friends) is sent, destroyed and left to end, twice in one flight and once in the next: it comes whole, nothing stays in the air, no mesh goes on being drawn, every pool has its places back.
