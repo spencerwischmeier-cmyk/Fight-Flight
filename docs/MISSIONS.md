@@ -193,6 +193,7 @@ A mission of the first act may have a class of its own as the second act's have 
 
 Round 22, all seven in `src/mission-moments.js` (with round 21's two and round 23's Nightwharf every one of the first ten has one), looked at one by one by `tools/missionmomenttest.node.mjs`. A class with `plain: true` leaves the marks to the mission; `mine(e)` says that an enemy is the class's own: its end is told to the class and the rules do not count it.
 
+- (On a phone held upright, `thin`, all who come alongside sit further ahead and nearer in: round 23.)
 - **Last Light: two on his wings** (`First`, `FIRST`). The first thing anybody sees of the campaign: Ember Two and Three, 55 m off, one a side, for seven seconds; "out of fuel, it is all yours"; first one and then the other rolls away and climbs for home. Nothing is counted.
 - **Harrow Watch: the field** (`Field`, `FIELD`; also a daily sortie with bombers). A bomber that got through used to vanish and nothing fell. Now nine bombs go across the grass beside the runway along its way in, and up to six fires burn there until the end. From 5.6 km out the field's own guns are at the nearest one (tracer, and black bursts round it):
   they take some 15% off a bomber on its way in, never the last of it. All of it only while he is within 12 km.

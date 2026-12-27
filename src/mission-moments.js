@@ -17,7 +17,7 @@ import { pointAlong } from './foe-kinds.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export class Moment {
-  constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; }
+  constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; this.thin = !!tell.narrow?.(); }          // (thin: a phone held upright: who comes alongside sits further ahead and nearer in, or he is outside the picture)
   // (metres from the goal, in the player's own lap of the world)
   _at(x, y, z, out) { const P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W(this.goal.x + x - P.x), y, P.z + W(this.goal.z + z - P.z)); }
   mine() { return false; }          // (is this one the class's own, which the rules need not count? Its end is told to `kill` alone)
@@ -32,7 +32,7 @@ export class Moment {
 export const FIRST = { slots: [[-33, -2, 45], [37, 2, 36]], stay: 7.4, apart: 0.7, away: 9 };
 export class First extends Moment {
   constructor(...a) { super(...a); this.ours = []; this.fly = (f, dt) => this._fly(f, dt); }
-  _place(i, out) { const F = this.C.flight, S = FIRST.slots[i]; return out.copy(this.C.player.pos).addScaledVector(F.right, S[0]).addScaledVector(F.up, S[1]).addScaledVector(F.forward, S[2]); }
+  _place(i, out) { const F = this.C.flight, S = FIRST.slots[i], n = this.thin; return out.copy(this.C.player.pos).addScaledVector(F.right, S[0] * (n ? 0.55 : 1)).addScaledVector(F.up, S[1] + (n ? 5 : 0)).addScaledVector(F.forward, S[2] * (n ? 1.9 : 1)); }
   update(dt, run) {
     if (run.over || run.phase > 0 || this.state === 'gone' || !this.C.flight) return;
     if (!this.state) {
@@ -112,7 +112,7 @@ export class Thorn extends Moment {
       return;
     }
     // the place off the left wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
-    _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]);
+    const n = this.thin; _a.copy(P.pos).addScaledVector(F.right, S.slot[0] * (n ? 0.6 : 1)).addScaledVector(F.forward, S.slot[2] * (n ? 2 : 1)).addScaledVector(F.up, S.slot[1] + (n ? 3 : 0));
     // (how that place itself moves: a wing man on the outside of a turn has further to go than the one he sits beside)
     const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(), far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);
     const l = _a.length(), close = clamp(1 - (l - 60) / 240, 0, 1), v = Math.min(155, l * (0.62 + close * 0.9)), q = 1 - Math.exp(-dt * (1.8 + close * 10)); _a.multiplyScalar(v / (l || 1)).add(W);

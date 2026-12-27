@@ -69,7 +69,7 @@ export class Struck extends Moment {
   // a place ahead of his left wing, where a phone has nothing else: they let him come up to them, and then stay
   _fly(f, dt) {
     const C = this.C, P = C.player, F = C.flight, S = STRUCK.slots[f.num]; f.dist = f.pos.distanceTo(P.pos); f.state = 'transit'; f.target = null; f.low = 0;
-    _a.copy(P.pos).addScaledVector(F.right, S[0]).addScaledVector(F.forward, S[2]); _a.y += S[1] + Math.sin(C.now * 0.7 + f.num * 2) * 2.2; _a.sub(f.pos); const l = _a.length(), near = Math.max(0, 1 - l / 700);
+    _a.copy(P.pos).addScaledVector(F.right, S[0] * (this.thin ? 0.5 : 1)).addScaledVector(F.forward, S[2]); _a.y += S[1] + Math.sin(C.now * 0.7 + f.num * 2) * 2.2; _a.sub(f.pos); const l = _a.length(), near = Math.max(0, 1 - l / 700);
     _b.copy(P.vel).addScaledVector(_a, Math.min(1.1, (l > 500 ? 190 : 130) / Math.max(l, 1))); f.vel.lerp(_b, 1 - Math.exp(-dt * (0.5 + 3 * near))); const v = f.vel.length(); if (v > 390) f.vel.multiplyScalar(390 / v); f.speed = f.vel.length(); f.pos.addScaledVector(f.vel, dt);
     const low = Math.max(0, C.ground?.(f.pos.x, f.pos.z) ?? 0) + 60; if (f.pos.y < low) f.pos.y = low;
     _b.copy(f.vel).normalize().lerp(F.forward, near * 0.8).normalize(); f.fwd.lerp(_b, 1 - Math.exp(-dt * 3)).normalize();
