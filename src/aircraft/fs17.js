@@ -62,7 +62,7 @@ const SLAT = { a: 3.0, b: 6.2, frac: 0.15, under: 0.08, lift: 0.008, thick: 0.01
 const RAILS = [3.6, 5.0], TIP_RAIL = [6.6, -0.03];
 
 export function* steps({ far = false } = {}) {
-  const skin = K.fuselage(BODY, { rings: far ? 10 : 51, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
+  const skin = K.fuselage(BODY, { rings: far ? 10 : 48, cols: far ? 9 : 27, capCols: far ? 9 : 81, uvTop: F.uvTop, uvBottom: F.uvBottom, pipes: far ? null : { xs: [ENGINE_X, -ENGINE_X], y: ENGINE_Y, r: 0.56 } });
   yield;
   const dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   let slatLine = null;
