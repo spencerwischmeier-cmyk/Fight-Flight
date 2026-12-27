@@ -165,6 +165,7 @@ export const SFX = {
   hallRain: { gain: 0.35, files: ["hallrain-1"], loop: true },
   nearMiss: { gain: 0.95, files: ["nearmiss-1"] },
   tableDive: { gain: 0.45, files: ["tabledive-1"] },
+  strikeNear: { gain: 1.0, files: ["strikenear-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1975,6 +1976,18 @@ export const VOICE = {
   ] },
   cCrossOff: { who: 'awacs', lines: [
     ["It is leaving. We will see it again.", "ccrossoff-1a"],
+  ] },
+  a10Glow: { who: 'awacs', lines: [
+    ["There is blue fire on its masts, Ember One. The storm has found it.", "a10glow-1a", "a10glow-1b"],
+  ] },
+  a10Dark: { who: 'awacs', lines: [
+    ["It has been struck! Every lamp on it is out, and its guns are dead. Go in, now, go in!", "a10dark-1a", "a10dark-1b"],
+  ] },
+  a10Back: { who: 'awacs', lines: [
+    ["Its lamps are coming back. So are the guns. Watch yourself.", "a10back-1a", "a10back-1b"],
+  ] },
+  d10Home: { who: 'drover', lines: [
+    ["Morning, Ember One. A good many of us are only here because of you. We thought somebody should come and fetch you.", "d10home-1a", "d10home-1b"],
   ] },
 };
 

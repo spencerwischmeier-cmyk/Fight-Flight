@@ -1207,7 +1207,7 @@ export class Sound {
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
     if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
     if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');
-    if (cb.fortress?.dist < 2e4) { want('fortressLoop', 'bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
+    if (cb.fortress?.dist < 2e4) { want('fortressLoop', 'bigBoom', 'strikeNear', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
     if (cb.cruiser?.dist < 2e4) { want('bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('cr'); }
     if (cb.hideout?.on) { want('gates', 'hullGroan', 'bigBoom'); this._expect('uq'); }
     if (this.chatter.gorgeT > 0) want('gorgeLoop', 'scrape', 'rockHit');

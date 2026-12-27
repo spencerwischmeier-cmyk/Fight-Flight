@@ -41,7 +41,7 @@ export class Struck extends Moment {
   _strike(F) {
     const C = this.C, at = F.world(LAMPS.top, _a, 0); this.state = 'dark'; this.left = STRUCK.dark[this.level] ?? STRUCK.dark.normal; F.dark = 1; this.alive = 0;
     this.tell.bolt?.(at.x, at.y, at.z); for (const e of F.slots) if (e.alive) { this.alive++; e.hitT = C.now + 0.22; if (e.fort.kind === 'launcher') e.cooldown = Math.max(e.cooldown, 5); }          // (every plate of it white for a blink)
-    C._spawn?.('glare', at, F.vel.x, F.vel.y, F.vel.z, 0.34, 90, 150); C._spawn?.('flash', at, F.vel.x, F.vel.y, F.vel.z, 0.12, 22, 60); C.explode?.(at, 1.3, 0.6); this.tell.boom?.(at, 1);
+    C._spawn?.('glare', at, F.vel.x, F.vel.y, F.vel.z, 0.34, 90, 150); C._spawn?.('flash', at, F.vel.x, F.vel.y, F.vel.z, 0.12, 22, 60); C.explode?.(at, 1.3, 0.6); this.tell.boom?.(at, 1, 'strikeNear');
     // (it runs through the ship to the stern and out at the wings, and something goes at every joint)
     POPS.forEach((p, i) => F.pops.push({ at: p.slice(0, 3), half: p[3], t: 0.12 + i * 0.16 + Math.random() * 0.1, k: 0.3 + Math.random() * 0.28 })); F.bank += 0.09; F.pitch -= 0.03; F.speed *= 0.8; F.groanT = 1.2;
     this.tell.toast('Struck: its guns are dark. Go in', 'good'); this.tell.say('a10Dark', 9, 0.9, 5);
