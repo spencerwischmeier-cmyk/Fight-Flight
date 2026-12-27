@@ -177,7 +177,7 @@ void main() {
   float broad = smoothstep(0.31, 0.65, textureLod(uNoise, vec2(vC.x * 0.21 + vC.w * 5.0 + up * 0.03, vC.w * 0.7 + uTime * 0.004), 3.0).g);
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
-  float air = exp(-uHazeB * dist * thick); vSort.z *= air;
+  float air = exp(-uHazeB * dist * thick); vSort.z *= air; vCol = mix(vCol, skyLut(normalize(vec3(rd.x, 0.10, rd.z))) * vec3(0.38, 0.40, 0.44), wall * uShut * up * (1.0 - 0.5 * air));
   vC.z *= mix(0.40 + 0.60 * broad, 0.66 + 0.34 * broad, wall) * air;
 }`;
 const CURTAIN_FRAG = /* glsl */`
@@ -192,6 +192,8 @@ void main() {
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
   float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + folds * 0.7 - 0.35);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
   float k = smoothstep(0.30, 0.70, folds * 0.7 + fine * 0.3), foot = min(vC.y * vSort.y, 1.0), a = vC.z * side * mix(0.72 + 0.28 * k, 0.84 + 0.16 * k, vSort.x) * (0.6 + 0.4 * vC.y) * (1.0 - smoothstep(0.58, 1.0, vC.y));
+  // (a front's rain is thickest where it leaves the cloud, and hangs from it in dark fingers of every length: its foot was one ruled line over a pale strip)
+  a = min(a * (1.0 + 0.7 * vSort.x * smoothstep(0.20, 0.58, vC.y + (folds - 0.5) * 1.1 + (fine - 0.5) * 0.12)), 0.94);
   a *= foot * foot * (3.0 - 2.0 * foot);      // (close to, its foot goes over into the spray: no line on the water)
   if (vSort.z > 0.0) a = min(a * (0.9 + 0.9 * vC.y), 0.88 * vSort.z);
   if (cameraPosition.y > uLow) a *= mix(1.0, texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes).a, smoothstep(uLow, uLow + 40.0, cameraPosition.y));      // (from above, the clouds hide it)

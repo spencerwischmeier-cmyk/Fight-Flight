@@ -141,9 +141,19 @@ From 500 m to 5 km a tower was the map pulled upward: walls with folds like a cu
 - **The menu's picture** (`art/pic-sky-front.webp`, 1600 x 800) is `skyscene.mjs`: `{"sky":"front","pos":[36300,40,35000],"hdg":98,"pitch":13,"fov":56}`: no browser.
 - **Between it and the storm** the one's rain goes before the other's begins (`storm.share` dips to nothing half way; until then the wall keeps its own curtains).
 - **Behind the title** (`VISITS` in `src/hangar-visit.js`, `at` and `to`): low along the foot of the wall from (36300, 35000), looking a little south of east (compass 106): slate at the left under the words, the rainbow, the sunlit heads at the right; then along its face at 2,300 m from (31500, 34600). Every other visit.
+- **Its face** (round 23, in `CLOUDS_FRAG`: `mass`, `back1`): on a great cloud the folds are a fifth shallower and light is thrown back into them from all that is lit across from them, away from the sun only. Without it the wall was popcorn: white heads and hard dark patches of one size.
+  Tried and taken back: smaller bites in the shape (the crest became a tent), the biggest bubbles in the light's lumps (dusk's towers grew more mottled). From 3 km out the far shadows are asked for at uneven distances (`lightFar`), so they have a soft edge.
+- **Its foot**: the rain is thickest where it leaves the cloud and hangs from it in fingers of every length (`CURTAIN_FRAG` in `storm.js`), in the colour of the cloud's own base (`uShut`). **Ridge cloud under it is slate** (`aHow.z`, `Caps._place`): lit by the open evening it was snow-white under a black deck.
 - **Changing to it and from it** (`sky-change.js`): `world.wallIn` and `storm.share` bring its gale and rain out to the line after half time, and take them back before it.
 - **Cost**: looks a cloud point 10 from the start, 19 close by, 18 under it (dusk 26, storm 26); 24 curtains from the clear side (they are small there), 14 under it; no shader of its own. Its map 0.3 s of arithmetic, in slices.
 - Flown in: free flight, and "Following Sea" (`mission-follow.js`): the courier leads from the evening into it at the Tines.
+
+## What the march costs (round 23)
+
+- `node tools/pixelcost.mjs views=clouds hot=clouds` names the statements. A cloud point among the clouds: 6,381 sums and 26.6 looks (7,046 at the end of round 22), from below 1,648 (1,970). What stays the same along a ray is worked out before the loop (`numbers()` and the lines after it): put new terms there, not in the loop.
+- The looks toward the light take the sway of the place they start from (`leaned`, `sway1`); only the march itself asks `leant`.
+- **Photographs of the real page**: `tools/lookreal.mjs` stands at the governor's step 0 (`GOV=5` for that step). Before round 23 it slid down to it, and noon's far clouds and the front were blurred blobs in every picture. `skysoft` shows any step: `q` with the rung's numbers and `scale` 5.
+- **The far sea with fewer looks**: tried (no swell where nothing is left of it, one look at the mirrored clouds beyond 1.5 km): 0.05 of 16.3 looks a point over the open sea, 0.23 of 15.9 at noon. Not worth it. What it costs is nine looks that each show.
 
 ## Close to a cloud, in it and out of it (round 20)
 
