@@ -1432,6 +1432,318 @@ export const VOICE = {
   wonBx27: { who: 'awacs', lines: [
     ["The Halyard is yours. Put it in a turn, and leave it there. It will not mind.", "wonbx27-2a"],
   ] },
+  a21Brief1: { who: 'awacs', lines: [
+    ["We all went home, Ember One. Nobody told their fleet. It came up at first light, and it is steering for the Morrow.", "a21brief1-1a"],
+  ] },
+  a21Brief2: { who: 'awacs', lines: [
+    ["Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.", "a21brief2-1a"],
+  ] },
+  a21Brief3: { who: 'awacs', lines: [
+    ["Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.", "a21brief3-1a"],
+  ] },
+  a21Go: { who: 'awacs', lines: [
+    ["You are off the deck. Their first flight is half way here already. The tenders are sixteen kilometres behind it.", "a21go-1a"],
+  ] },
+  a21More: { who: 'awacs', lines: [
+    ["Another flight is up from the tenders. Same road, same ship.", "a21more-1a"],
+  ] },
+  a21Hit: { who: 'awacs', lines: [
+    ["The Morrow is hit. She says it is only paint. She would say that.", "a21hit-1a"],
+  ] },
+  a21Hit2: { who: 'awacs', lines: [
+    ["She is hit again, Ember One. She has stopped making jokes.", "a21hit2-1a"],
+  ] },
+  a21Last: { who: 'awacs', lines: [
+    ["The Morrow cannot take another one. Whatever you are doing, do it faster.", "a21last-1a"],
+  ] },
+  a21All: { who: 'awacs', lines: [
+    ["That is the last of the tenders. Nothing more is coming up off that water.", "a21all-1a"],
+  ] },
+  a21Three: { who: 'awacs', lines: [
+    ["They are going, Ember One. They are really going. All but three. Ember Two, behind you!", "a21three-1a"],
+  ] },
+  a21Chute: { who: 'awacs', lines: [
+    ["I have a parachute, going down into the mist off Gull Rocks. Now I have lost it. Somebody write down the time.", "a21chute-1a"],
+  ] },
+  a21Quiet: { who: 'awacs', lines: [
+    ["Sky clear. Three is going low to look, until the fuel runs out.", "a21quiet-1a"],
+  ] },
+  a21Home: { who: 'awacs', lines: [
+    ["Come back to the ship. You are no use to anybody in the water with empty tanks.", "a21home-1a"],
+  ] },
+  a21Win: { who: 'awacs', lines: [
+    ["The Morrow is still afloat, and so are you. Drink something hot, Ember One. We are going back out.", "a21win-1a"],
+  ] },
+  a22Brief1: { who: 'awacs', lines: [
+    ["Ember Two is in the water off Gull Rocks, with a beacon, one small light, and no patience. The mist has come in on top.", "a22brief1-1a"],
+  ] },
+  a22Go: { who: 'awacs', lines: [
+    ["The beacon is faint. It comes faster as you turn toward it. Close your eyes if it helps. Do not close your eyes.", "a22go-1a"],
+  ] },
+  a22Helis: { who: 'awacs', lines: [
+    ["Two helicopters out of Kiln Head, Ember One, listening to the same beacon. Be there first.", "a22helis-1a"],
+  ] },
+  a22Voice: { who: 'awacs', lines: [
+    ["I have listened to that voice for two years. It has never once talked back.", "a22voice-1a"],
+  ] },
+  a22Think: { who: 'awacs', lines: [
+    ["I heard that too, Ember One. Come home. I want to think about it.", "a22think-1a"],
+  ] },
+  a22Win: { who: 'awacs', lines: [
+    ["Everybody is back. I have counted twice. Good night, Ember One.", "a22win-1a"],
+  ] },
+  a23Brief1: { who: 'awacs', lines: [
+    ["A courier leaves Kiln Head tonight with the Commodore's orders, and a storm to hide in. We want to know where it goes.", "a23brief1-1a"],
+  ] },
+  a23Brief3: { who: 'awacs', lines: [
+    ["So do not crowd it, do not lose it, and whatever you do, Ember One, do not shoot it.", "a23brief3-1a"],
+  ] },
+  a23Go: { who: 'awacs', lines: [
+    ["There it is, low on the water, going north. One small white light. Get in behind it, gently.", "a23go-1a"],
+  ] },
+  a23Rules: { who: 'awacs', lines: [
+    ["When its wings rock, it is looking round. Be in the cloud, or down on the water, or somewhere else.", "a23rules-1a"],
+  ] },
+  a23Door: { who: 'awacs', lines: [
+    ["It is going round Harrow. Right past our own front door. In this weather, nobody would have looked.", "a23door-1a"],
+  ] },
+  a23Two: { who: 'awacs', lines: [
+    ["Two fighters are joining up with it. Stay well back, touch nothing, and let them get bored.", "a23two-1a"],
+  ] },
+  a23Lied: { who: 'awacs', lines: [
+    ["Evensong. You just lied to one of your own.", "a23lied-1a"],
+  ] },
+  a23Again: { who: 'awacs', lines: [
+    ["It saw you again. Any more of that and it will turn for home.", "a23again-1a"],
+  ] },
+  a23Losing: { who: 'awacs', lines: [
+    ["You are losing it. Catch up, Ember One, and then fall back again.", "a23losing-1a"],
+  ] },
+  a23There: { who: 'awacs', lines: [
+    ["Lights. Ships at anchor, under that cliff, where every chart I have shows water and nothing else. I am drawing on the chart now.", "a23there-1a"],
+  ] },
+  a23Polite: { who: 'awacs', lines: [
+    ["They have seen you. All right, Ember One. You may stop being polite.", "a23polite-1a"],
+  ] },
+  a23Home: { who: 'awacs', lines: [
+    ["Come home. The courier is down, and safe, and telling everybody what a quiet flight it was.", "a23home-1a"],
+  ] },
+  a23Win: { who: 'awacs', lines: [
+    ["So that is where they live. Get some sleep, Ember One. We go tomorrow, with the lights out.", "a23win-1a"],
+  ] },
+  a24Brief1: { who: 'awacs', lines: [
+    ["That harbour again, Ember One, at night and from the sea. There are two new hulls on the slip. They must never float.", "a24brief1-1a"],
+  ] },
+  a24Brief3: { who: 'awacs', lines: [
+    ["Then Drover comes in for a passenger. Go in slow and dark. Your burner is a lamp too, Ember One.", "a24brief3-1a"],
+  ] },
+  a24Go: { who: 'awacs', lines: [
+    ["No lights, no burner, no talking. That last one is for me.", "a24go-1a"],
+  ] },
+  a24Lit: { who: 'awacs', lines: [
+    ["They have a light on you! Turn out of it!", "a24lit-1a"],
+  ] },
+  a24Dark: { who: 'awacs', lines: [
+    ["There goes the power house. Four lamps out. Now the hulls, on the slip.", "a24dark-1a"],
+  ] },
+  a24Hulls: { who: 'awacs', lines: [
+    ["Both hulls are burning. Whatever they were going to be, they are not.", "a24hulls-1a"],
+  ] },
+  a24Hello: { who: 'awacs', lines: [
+    ["Drover is up. Evensong, this is Sundial. Hello.", "a24hello-1a"],
+  ] },
+  a24Out: { who: 'awacs', lines: [
+    ["You are clear of it, both of you. Now you may use the burner.", "a24out-1a"],
+  ] },
+  a24Home: { who: 'awacs', lines: [
+    ["The Morrow has put one light on for you. Only one. Do not be greedy.", "a24home-1a"],
+  ] },
+  a24Win: { who: 'awacs', lines: [
+    ["There is a cat in my operations room, Ember One. It is sitting on the chart. I am leaving it there.", "a24win-1a"],
+  ] },
+  a25Brief1: { who: 'awacs', lines: [
+    ["This is all of it, Ember One. The Commodore has put up everything that still flies, and it is coming to Harrow.", "a25brief1-1a"],
+  ] },
+  a25Brief3: { who: 'awacs', lines: [
+    ["So stop the bombers first. After that, nobody has to shoot at anybody who is leaving. Good luck.", "a25brief3-1a"],
+  ] },
+  a25Go: { who: 'awacs', lines: [
+    ["Four bombers, coming in off the sea. Everything else can wait.", "a25go-1a"],
+  ] },
+  a25Look: { who: 'awacs', lines: [
+    ["Look at your screen. Some of them are turning. Leave those alone, Ember One, and more will.", "a25look-1a"],
+  ] },
+  a25Scared: { who: 'awacs', lines: [
+    ["They saw that. Nobody is turning now. Leave the ones who leave.", "a25scared-1a"],
+  ] },
+  a25All: { who: 'awacs', lines: [
+    ["Every aircraft on the field is up there with you, Ember One. The cook asked for one too.", "a25all-1a"],
+  ] },
+  a25Alone: { who: 'awacs', lines: [
+    ["He wants you alone. Everybody else, stand back. That is an order.", "a25alone-1a"],
+  ] },
+  a25His: { who: 'awacs', lines: [
+    ["He is turning away. It is your shot, Ember One, if you want it.", "a25his-1a"],
+  ] },
+  a25Shot: { who: 'awacs', lines: [
+    ["He is down. That is the end of it, then.", "a25shot-1a"],
+  ] },
+  a25Empty: { who: 'awacs', lines: [
+    ["Evensong says my screen is empty. I have told her that it is our screen. Come home, everybody.", "a25empty-1a"],
+  ] },
+  a25Win: { who: 'awacs', lines: [
+    ["Harrow has all of you in sight. The kettle is on, and there is a cat on the runway. Mind the cat.", "a25win-1a"],
+  ] },
+  a25End1: { who: 'awacs', lines: [
+    ["Ember One, Sundial. I have turned my screen off. I have not done that in two years.", "a25end1-1a"],
+  ] },
+  w21Stay: { who: 'wing', lines: [
+    ["Two and Three will stay over the ship. Go where you will do the most harm.", "w21stay-1a"],
+  ] },
+  w21Hit: { who: 'wing', lines: [
+    ["That was the wing. That was most of the wing. Ember Two is getting out.", "w21hit-1a"],
+  ] },
+  w22Near: { who: 'wing', lines: [
+    ["I can hear an engine. Please be one of ours.", "w22near-1a"],
+  ] },
+  w22Found: { who: 'wing', lines: [
+    ["There! Left a bit. No, the other left. That is my flare, Ember One. That is me!", "w22found-1a"],
+  ] },
+  w22Tea: { who: 'wing', lines: [
+    ["Ember Two, aboard and dry. I would like it noted that I never let go of the light.", "w22tea-1a"],
+  ] },
+  w25Two: { who: 'wing', lines: [
+    ["Ember Two, on your wing. They lent me a dry one.", "w25two-1a"],
+  ] },
+  w25Home: { who: 'wing', lines: [
+    ["Nobody is going to believe a word of this. Again.", "w25home-1a"],
+  ] },
+  v21All: { who: 'evensong', lines: [
+    ["All flights, this is Evensong. The carrier is the only thing out there that matters. Please do not die for anything else.", "v21all-1a"],
+  ] },
+  v21Home: { who: 'evensong', lines: [
+    ["All three decks are gone. Anybody who can still hear me, turn for home. I will find you one.", "v21home-1a"],
+  ] },
+  v22Name: { who: 'evensong', lines: [
+    ["Ember One, I am Evensong. I do for them what Sundial does for you. I told my flights to leave that raft. Not all of them listen.", "v22name-1a"],
+  ] },
+  v22Courier: { who: 'evensong', lines: [
+    ["Sundial. A courier leaves tomorrow, into the storm, with orders I want nobody to carry out. I can only tell you when.", "v22courier-1a"],
+  ] },
+  v23Brief2: { who: 'evensong', lines: [
+    ["It flies alone, and it looks round. Keep well back. If it sees you it will turn for home, and I will have lied for nothing.", "v23brief2-1a"],
+  ] },
+  v23Boy: { who: 'evensong', lines: [
+    ["The pilot is nineteen. There is only one thing he is good at, and you are watching it.", "v23boy-1a"],
+  ] },
+  v23Nobody: { who: 'evensong', lines: [
+    ["There is nobody behind you. Keep your eyes on the water.", "v23nobody-1a"],
+  ] },
+  v23After: { who: 'evensong', lines: [
+    ["I just looked after one of my own.", "v23after-1a"],
+  ] },
+  v24Brief2: { who: 'evensong', lines: [
+    ["There are six lamps, and gunners who can only hit what a lamp is on. The power house on the beach feeds four of them.", "v24brief2-1a"],
+  ] },
+  v24Mind: { who: 'evensong', lines: [
+    ["That is my harbour you are in, Ember One. Mind the cliff.", "v24mind-1a"],
+  ] },
+  v24Found: { who: 'evensong', lines: [
+    ["They have worked out who has been talking to you. I am on the mole, with a suitcase. And a cat.", "v24found-1a"],
+  ] },
+  v24Hello: { who: 'evensong', lines: [
+    ["Hello, Sundial. I always thought you would sound older.", "v24hello-1a"],
+  ] },
+  v25Brief2: { who: 'evensong', lines: [
+    ["I know every one of those pilots by name. Give me a little time on the radio, and some of them will go home.", "v25brief2-1a"],
+  ] },
+  v25Speak: { who: 'evensong', lines: [
+    ["This is Evensong, for the last time. I said I would find you a home. It is wherever you came from. Go there.", "v25speak-1a"],
+  ] },
+  v25Thanks: { who: 'evensong', lines: [
+    ["Thank you, Tern Four. Thank you, Tern Five. Mind the wind on the way in.", "v25thanks-1a"],
+  ] },
+  v25Last: { who: 'evensong', lines: [
+    ["That is the last of mine. What is left up there is his own guard, and they never did listen to me.", "v25last-1a"],
+  ] },
+  v25Come: { who: 'evensong', lines: [
+    ["It is over, old friend. Turn for home. I will find you one.", "v25come-1a"],
+  ] },
+  v25Gone: { who: 'evensong', lines: [
+    ["He has gone off the edge of the screen. Thank you. I mean that.", "v25gone-1a"],
+  ] },
+  v25End2: { who: 'evensong', lines: [
+    ["It was a pleasure to be on the other side of you, Ember One. It is a greater one not to be.", "v25end2-1a"],
+  ] },
+  d22Brief2: { who: 'drover', lines: [
+    ["Drover One here. They have put floats on the old lady. Find me the light, and I will set her down beside it.", "d22brief2-1a"],
+  ] },
+  d22Brief3: { who: 'drover', lines: [
+    ["I will sit there for a minute like a duck, Ember One. Keep everybody off me.", "d22brief3-1a"],
+  ] },
+  d22Fire: { who: 'drover', lines: [
+    ["Somebody is shooting at my floats, Ember One. I only have the two.", "d22fire-1a"],
+  ] },
+  d22In: { who: 'drover', lines: [
+    ["I see your flare. Drover One is coming down. Nobody rock the water.", "d22in-1a"],
+  ] },
+  d22Down: { who: 'drover', lines: [
+    ["We are on the water. Hatch is open. Give us a minute.", "d22down-1a"],
+  ] },
+  d22Boot: { who: 'drover', lines: [
+    ["Somebody has hold of a boot.", "d22boot-1a"],
+  ] },
+  d22Aboard: { who: 'drover', lines: [
+    ["Got you! Soaked through, and complaining. Hold on to something, we are going.", "d22aboard-1a"],
+  ] },
+  d22Up: { who: 'drover', lines: [
+    ["She is up. Oh, you lovely old thing. You lovely, heavy old thing.", "d22up-1a"],
+  ] },
+  d24Fire: { who: 'drover', lines: [
+    ["They are shooting at us, Ember One. The cat has noticed.", "d24fire-1a"],
+  ] },
+  d24In: { who: 'drover', lines: [
+    ["Nobody said anything about a cat. Drover One, coming down.", "d24in-1a"],
+  ] },
+  d24Down: { who: 'drover', lines: [
+    ["On the water. I see one very small suitcase, and one very cross cat.", "d24down-1a"],
+  ] },
+  d24Aboard: { who: 'drover', lines: [
+    ["Both aboard. The cat has my seat. We are going.", "d24aboard-1a"],
+  ] },
+  e22Ace: { who: 'enemy', lines: [
+    ["Evensong does not give me orders. Nobody has given me orders since the Nightwharf.", "e22ace-1a"],
+  ] },
+  c23Behind: { who: 'courier', lines: [
+    ["Evensong, this is Courier. Is there somebody behind me?", "c23behind-1a"],
+  ] },
+  c23What: { who: 'courier', lines: [
+    ["What was that? There was something there. There was!", "c23what-1a"],
+  ] },
+  c24Lost: { who: 'commodore', lines: [
+    ["Evensong. You were the only one who ever answered me at night.", "c24lost-1a"],
+  ] },
+  c25In: { who: 'commodore', lines: [
+    ["Ember One. You took my ship, my harbour, and the only voice I ever listened to. Come up here.", "c25in-1a"],
+  ] },
+  c25Half: { who: 'commodore', lines: [
+    ["I had a harbour that could fly. Do you know what that was like, of a morning?", "c25half-1a"],
+  ] },
+  c25Go: { who: 'commodore', lines: [
+    ["Then read me the heading, Evensong. Slowly.", "c25go-1a"],
+  ] },
+  r25Seven: { who: 'oldseven', lines: [
+    ["That is a good aircraft you have there. I should know. On your left, Ember One.", "r25seven-1a"],
+  ] },
+  r25Magpie: { who: 'magpie', lines: [
+    ["It seems my number is on your side of the sky today. Move over.", "r25magpie-1a"],
+  ] },
+  r25Wren: { who: 'wren', lines: [
+    ["I could hear the noise from Cleftmoor. Is there room for one more?", "r25wren-1a"],
+  ] },
+  r25Toll: { who: 'tollgate', lines: [
+    ["The strait is closed today. I came to see who was making all that noise over it.", "r25toll-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
