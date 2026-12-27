@@ -42,9 +42,9 @@ export function installTable({ renderer, world, post }) {
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 6, 48, 1, true), mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){vec2 p=vec2(vU.x*42.,vU.y*6.);vec2 c=floor(p),f=fract(p);float seam=smoothstep(.0,.05,f.x)*smoothstep(1.,.95,f.x);
     float h=h21(c+3.),row=step(1.5,c.y)*step(c.y,3.5),scr=row*step(.62,h);vec2 q=abs(f-.5);float box=1.-smoothstep(.3,.46,max(q.x*.95,q.y*1.15));
     vec3 k=mix(vec3(.02,.075,.1),vec3(.1,.055,.02),step(.93,h));float lines=.6+.4*sin(f.y*40.+h*9.+uT*(.4+h));vec3 col=vec3(.004,.007,.010)*(.4+seam*.6)*(1.+2.*vU.y);
-    col+=scr*box*k*(.35+.65*h)*lines;col+=vec3(.02,.05,.06)*exp(-abs(vU.y-.86)*90.);col+=vec3(.012,.02,.024)*exp(-abs(vU.y-.17)*40.);vec2 sq=gl_FragCoord.xy*uPix;col=mix(col,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);gl_FragColor=vec4(col,1.);}`, { uT: T, ...out_ }, { side: THREE.BackSide }));
+    col+=scr*box*k*(.35+.65*h)*lines;col+=vec3(.02,.05,.06)*exp(-abs(vU.y-.86)*90.);col+=vec3(.012,.02,.024)*exp(-abs(vU.y-.17)*40.);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;col=mix(col,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(col,1.);}`, { uT: T, ...out_ }, { side: THREE.BackSide }));
   wall.position.y = 1.3; room.add(wall);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));c+=vec3(.02,.075,.09)*exp(-max(0.,r-1.3)*1.5);c*=(1.-.5*t)*smoothstep(7.4,3.,r);vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);gl_FragColor=vec4(c,1.);}', { uT: T, ...out_ }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));c+=vec3(.02,.075,.09)*exp(-max(0.,r-1.3)*1.5);c*=(1.-.5*t)*smoothstep(7.4,3.,r);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}', { uT: T, ...out_ }));
   floor.position.y = -1.15; room.add(floor);
   // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
   const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
@@ -54,7 +54,7 @@ export function installTable({ renderer, world, post }) {
   const lip = new THREE.RingGeometry(1.012, 1.24, 128, 2).rotateX(-Math.PI / 2); { const p = lip.attributes.position; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; p.setXYZ(i, Math.cos(a) * 1.0105, 0.0335, -Math.sin(a) * 1.0105); p.setXYZ(129 + i, Math.cos(a) * 1.0145, 0, -Math.sin(a) * 1.0145); } }
   const rim = new THREE.Mesh(lip, mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;uniform sampler2D uMarks;uniform vec4 uCall;uniform float uVoice;void main(){float r=length(vW.xz),b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
     c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8*step(abs(b),.498);c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));float bw=fwidth(b*360.),bi=floor(b*360.+.5),bh=uVoice*.040*(.15+.85*ns(vec2(bi*.31,uT*5.)))*(.35+.65*ns(vec2(bi*1.7,uT*13.)));c+=vec3(1.25,.60,.17)*(1.-smoothstep(.22,.22+bw,abs(b*360.-bi)))*step(1.224-bh,r)*step(r,1.224)*uVoice*(1.-smoothstep(.22,.75,bw))*.8;vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);gl_FragColor=vec4(c,1.);}`, { uT: T, ...out_, uMarks: marksOn, uCall: u.uCall, uVoice: u.uVoice }));
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8*step(abs(b),.498);c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));float bw=fwidth(b*360.),bi=floor(b*360.+.5),bh=uVoice*.040*(.15+.85*ns(vec2(bi*.31,uT*5.)))*(.35+.65*ns(vec2(bi*1.7,uT*13.)));c+=vec3(1.25,.60,.17)*(1.-smoothstep(.22,.22+bw,abs(b*360.-bi)))*step(1.224-bh,r)*step(r,1.224)*uVoice*(1.-smoothstep(.22,.75,bw))*.8;if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}`, { uT: T, ...out_, uMarks: marksOn, uCall: u.uCall, uVoice: u.uVoice }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
@@ -215,7 +215,7 @@ export function installTable({ renderer, world, post }) {
   }
   function open(m) {
     if (!ready_(m)) return false; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
-    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25, front: 0.8 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
+    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
     return true;
   }
@@ -430,7 +430,7 @@ export function installTable({ renderer, world, post }) {
     spare_.forEach((l, i) => { for (const o of l) o.visible = i >= p.lean; });
   }
   function draw(dt) {
-    owed += dt; const rests = over && !shut && !pick && hand.still > (telling ? 24 : 45) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
+    owed += dt; const rests = over && !shut && !pick && hand.still > (telling ? 24 : 25) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);

@@ -61,5 +61,10 @@ export function installDive(table) {
   }, true);
   // ...and from choosing the aircraft after it, or from the debrief ("Fly again": into the ground he has just flown over): the card asks here first
   if (plain) pages.launch = (o = {}, go) => { const m = game.menus?.picking || table.telling ? table.mission : null; if (busy || !(m && !m.rival && m.name === o.name && dive(m, o, go))) plain(o, go); };
-  return { dive, paint: () => { if (busy) paint(5); }, get busy() { return busy; }, get view() { return view; } };
+  // (for pictures: the fall held at `f` of its way, with all that lies over it; let go of with `hold(null)`)
+  function hold(m, f = 0) {
+    if (!m) { table.landed(); light.hidden = true; light.style.opacity = 0; if (parts) parts.c.style.opacity = 0; S = view = null; return true; } S = seen(m.sky ?? 'dusk'); const h = headingOf(m, S?.sun); if (!table.plunge(m, 1e6, S && { sky: S, heading: h })) return false;
+    const P = screen(); view = looks(h, -4.5 * DEG, innerWidth / innerHeight); rows = 0; paint(H); table.step(f * 1e6); table.aim(); light.hidden = false; light.style.background = 'none'; light.style.opacity = 1; P.c.style.opacity = S ? veil(f)[1] : 0; return !!S;
+  }
+  return { dive, hold, paint: () => { if (busy) paint(5); }, get busy() { return busy; }, get view() { return view; } };
 }
