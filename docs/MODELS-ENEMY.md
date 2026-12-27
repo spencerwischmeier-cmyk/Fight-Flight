@@ -1,6 +1,6 @@
 # Enemy aircraft and missile models
 
-New in round 21, at the very end: **the skimmer**, which lives on the sea.
+New in round 22, at the very end: **the fighter, the drone and the winged missile built again**. Before it, round 21: **the skimmer**, which lives on the sea.
 
 New in round 12: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.
 
@@ -672,3 +672,15 @@ to fly through; two stern guns that reach everywhere but dead ahead; missiles th
 **Sending one**: `combat.spawnSkimmer({ x, z, heading, goal: { x, z }, stay, hold, armed })`, all optional; with `goal` it runs there and is `'through'` 420 m short. Null when there is no open sea ahead. News `'skimmer'`, `'skimmer:launch'`, `'skimmer:charge'` (pos), `'skimmer:down'`.
 Free flight: waves 5, 11, 17 ... over open sea, in place of that wave's convoy; it leaves after two and a half minutes. Its wake is the ships' own (`Fleet.skims`), the spray 14 sprites (`skimmerSpray`), drawn within 5 km and in the replay too (the charges' columns are not on the tape).
 See it: `node tools/foeeye.mjs shots/x.png 'skimmer:rear,skimmer:front' 1.35`; `node tools/firelab.mjs shots/x.jpg skimmer`; on the real page `tools/killreal.chrome.mjs 'skim*'`. Check: `node tools/skimmertest.node.mjs [seed]`.
+
+## Round 22: the enemies he meets most, close up
+
+- **Winged missile** (2,224 triangles near, 116 far) and **drone** (2,228, 118): built again. No tubes: `hull(..., { edge: true })` gives a body a sharp edge down each side (`keel`: two corners in one place there, `n` must be even),
+  and `halves(top, belly)` changes the paint on that edge. The missile: the engine's mouth on its back, swept wings on knuckles, two fins leaning out with orange tips, a slanting window, the ring its booster fell from. The drone: a flat body the wing
+  grows out of, the engine sunk in its back over a scorched tray, a ball of windows under the nose. The nozzles moved: `enemyAnchors`.
+- **Fighter** (5,114) and **ace** (4,982; the limit is 5,200): a flat sharp nose that runs into the wing's root, a tooth in the front edge (closer than 0.2 m between its two stations the normals turn over), a step and outer flaps at the pipe, stubs with the flares' boxes beside it, a ridge
+  to the fin, a wider scoop, a missile on each of the fighter's wingtips that stays (`hung` with number 0). Darker paint, a crisper edge between its two colours (`soft` in `foe-paint.js`), plates less apart.
+- **Vapour over the wings** in a hard turn is eight long thin puffs, not six round ones (`_drawJets`).
+- **Ships**: a dozen men on deck (`crew` in `ships-shape.js`, told by the last number of their colour, `MAN`; gone once she burns) and smoke out of the funnel (`funnelSmoke` in `ships.js`: eleven puffs that follow from the clock, dark once she is hurt, within 3.6 km).
+- **A whole fight in one picture, without a browser**: `node tools/posterlab.mjs shots/x.png dusk,noon,night 1100 520` (2532 1170 is his phone): ten jets on paths laid by hand, a kill, a missile, flak, flares, a burning escort. A minute. On the real page, with his own jet in it:
+  `timeout 440 node tools/killreal.chrome.mjs poster close ships` (`posternoon`, `closedusk`; `DRY=1` first).
