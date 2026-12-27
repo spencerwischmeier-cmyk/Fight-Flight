@@ -24,7 +24,7 @@ export const PIPE_METAL = /* glsl */`
       p = mix(p, vec3(0.095, 0.130, 0.172), smoothstep(0.86, 1.10, bake) * 0.65);
       vec2 px = max(vec2(fwidth(pa), fwidth(t)), 1e-4); float ja = abs(fract(pa + 0.5) - 0.5), jt = min(abs(t - 0.52 - 0.10 * h2), abs(t - 0.98));
       float seam = max(clamp((0.011 - ja) / px.x + 0.5, 0.0, 1.0) * min(1.0, 0.022 / px.x), clamp((0.009 - jt) / px.y + 0.5, 0.0, 1.0) * min(1.0, 0.018 / px.y));
-      p *= (0.86 + 0.42 * h2) * (0.55 + 0.45 * clamp(lum * 3.4, 0.0, 1.5)) * (1.0 - 0.6 * seam) * (1.0 - 0.30 * smoothstep(0.80, 1.0, t)) * (0.38 + 0.62 * smoothstep(0.14, 0.42, abs(vPipe.x)));      // (where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring)
+      p *= (0.86 + 0.42 * h2) * (0.55 + 0.45 * clamp(lum * 3.4, 0.0, 1.5)) * (1.0 - 0.6 * seam) * (1.0 - 0.30 * smoothstep(0.80, 1.0, t)) * (0.66 + 0.34 * smoothstep(0.14, 0.42, abs(vPipe.x)));      // (where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring; at half of that lb09 had a black tyre)
       // the petals: darker steel, each its own shade, dark in the gap between two and under the hinges
       float edge = abs(fract(pu * 2.0) - 0.5) * 2.0;
       float way = clamp((pv - 0.447) / 0.553, 0.0, 1.0) + 0.30 * (own - 0.5);
