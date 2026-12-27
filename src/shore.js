@@ -35,7 +35,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
   // the colour of the shallows is sunlight's: under cloud and at the day's ends they are a dull dark green, and the grey of the sky lies on them
   if (depth > 0.0) {
     const vec3 W = vec3(0.2126, 0.7152, 0.0722); float lit = dot(sunE, W) * sun * max(uSunDir.y, 0.0), day = lit / (lit + 0.5 * dot(amb, W) + 1e-4);
-    col = mix(dot(col, W) * vec3(0.34, 0.50, 0.50), col, 0.12 + 0.88 * smoothstep(0.25, 0.75, day));
+    col = mix(dot(col, W) * vec3(0.34, 0.50, 0.50), col, 0.12 + 0.88 * smoothstep(0.48, 0.86, day));
     // (and the sky is mirrored in them as it is in the sea beside them: without it they lay under a grey sky as dark patches with torn sides. By day the bright sand outshines it)
     float glance = 1.0 - max(-rd.y, 0.0), skin = 0.02 + 0.80 * glance * glance * glance * sqrt(glance); col = mix(col, amb * 0.95, skin * (1.0 - 0.75 * day) * smoothstep(0.0, 0.8, depth));
   }
