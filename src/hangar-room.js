@@ -12,7 +12,7 @@ import { game, on } from './game.js';
 import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shape.js';
 import { crew, crewAhead } from './hangar-room-folk.js';
 import { OUTLINES } from './hangar-outlines.js';
-import { SUN_GLSL, SUN_ON, SIL, sunOf, silhouetteSteps, piecesOf } from './hangar-room-sun.js';
+import { SUN_GLSL, SUN_ON, SIL, SUN, sunOf, silhouetteSteps, piecesOf } from './hangar-room-sun.js';
 
 const WARM = [1.0, 0.87, 0.70];      // the glass of the lamps over the aircraft
 const SHUT = 0.22;                   // how much of the evening is let in on an aircraft still to be won
@@ -355,14 +355,14 @@ export class HangarRoom {
     const luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2] || 1e-6, lum = luma(h), side = luma(g), glow = lum + 0.012 * (sun[0] + sun[1] + sun[2]) * up, k = 3.7 * glow / (glow + 0.55), night = clamp((0.17 - lum) / 0.08, 0, 1);
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
-    const own = low === 1 ? 0.55 : 0.28, high = clamp((up - 0.25) / 0.3, 0, 1) * clamp(luma(sun) / 8, 0, 1), gold = i => (1 - own + own * hue(g, side, i, 0.9)) * ([1.22, 0.93, 0.56][i] * (1 - high) + [1.10, 1.06, 0.98][i] * high), flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
+    const own = low === 1 ? 0.55 : 0.28, high = clamp((up - 0.25) / 0.3, 0, 1) * clamp(luma(sun) / 8, 0, 1), gold = i => (1 - own + own * hue(g, side, i, 0.9)) * ([1.22, 0.93, 0.56][i] * (1 - high) + [1.02, 1.18, 1.42][i] * high), flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
     set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.05 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
     set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift + night * [0.05, 0.075, 0.12][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift + night * [0.012, 0.022, 0.045][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
     set(U.uGround, i => [0.31, 0.29, 0.25][i] * (0.55 + 0.45 * hue(g, side, i, 0.9)), (0.34 + 0.20 * this.k) * (1 - 0.8 * night)); U.uNight.value = night; U.uLowSun.value = (1 - night) * clamp(1.5 - 4 * up, 0.12, 1); this.hour = lum;
     this.sun = sunOf(sun, h, up, game.scenery?.sky, night); U.uSunAt.value.set(this.sun.aside, this.sun.up);
     // (the light behind the tail as the aircraft's own paint has it: the evening from the gate, or, where the low sun reaches the aircraft, the sun itself)
-    { const S = this.sun, g = this.gate, k = Math.max(...S.light) / 5.2 * clamp((9 / S.up - 24) / 12, 0, 1), c = g.map((v, i) => v + 0.30 * k * S.light[i]), m = Math.max(...c, 1e-3), f = Math.min(1, 1.6 * k); this.rim = { color: c.map(v => v / m), strength: m, at: [-8.2 + f * (S.aside * 27 + 8.2), 5.2 + f * (S.up * 27 + 2 - 5.2), 25 + 2 * f] }; } this.lampsAt(this.inner);
+    { const S = this.sun, g = this.gate, k = Math.max(...S.light) / SUN * clamp((9 / S.up - 24) / 12, 0, 1), c = g.map((v, i) => v + 0.45 * k * S.light[i]), m = Math.max(...c, 1e-3), f = Math.min(1, 1.6 * k); this.rim = { color: c.map(v => v / m), strength: m, at: [-8.2 + f * (S.aside * 27 + 8.2), 5.2 + f * (S.up * 27 + 2 - 5.2), 25 + 2 * f] }; } this.lampsAt(this.inner);
   }
   // the lamps from out (0) to full (1); `open`: how much of the evening the gate lets in (an aircraft still to be won stands with it all but shut out)
   lampsAt(inner, open = this.open) { this.inner = inner; this.open = open; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.5 * inner); if (this.gate) U.uWarm.value.set(...this.gate).multiplyScalar(open); if (this.sun) U.uSunIn.value.set(...this.sun.light).multiplyScalar(open); }

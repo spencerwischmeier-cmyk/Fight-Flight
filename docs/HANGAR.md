@@ -75,7 +75,7 @@ Tests, all plain Node unless they say Chrome:
 ## Round 21: the low sun through the gate (`src/hangar-room-sun.js`)
 
 - **What it is**: under a clear sky the sun stands in the gate behind the tail and lays a long light down the hall; the aircraft's shadow lies in it and reaches past the nose. Nothing baked: `sunOf()` gives its colour, strength and way for
-  each sky (`aside`, `up`: how far a ray goes for a metre toward the gate). Dusk, dawn, rainbow: ten degrees up, right past the aircraft. Mist: a third as strong. Noon: white, as far as the tail. Night: a floodlight of the apron, weaker. Storm, overcast: none.
+  each sky (`aside`, `up`: how far a ray goes for a metre toward the gate). Dusk, dawn, rainbow: ten degrees up, right past the aircraft. Mist: a third as strong. Noon: a cool white beside the lamps, as far as the tail. `SUN` is how strong it lies on the floor: more, and the floor outshines a dark aircraft. Night: a floodlight of the apron, weaker. Storm, overcast: none.
 - **In the shaders** (`SUN_GLSL`, `SUN_ON`, part of `COMMON`): `sunAt(p)` how much of it reaches a point (floor and things take it), `shaft()` what the air shows of it, seen best against the light, the dust too (`vSun`).
 - **The aircraft's shadow** is one picture of it as the sun sees it, 256 x 128 dots (`silhouetteSteps`: real shapes, movers at rest, legs at the wheels), made in slices of 3 ms a frame when another aircraft or another hour comes (`_sil`, `_silWork`). Every point of the floor
   finds its dot by `slant()`: where its ray of the sun would cross the middle of the hall. Right for the floor; for things in the air only behind the aircraft.

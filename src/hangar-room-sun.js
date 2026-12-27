@@ -20,16 +20,17 @@ vec3 shaft(vec3 e, vec3 v, float far) { if (uSunIn.r <= 0.0) return vec3(0.0);
   vec2 a = slant(e) + uSunAt * ${f1(HALL.z)}, d = v.xy - uSunAt * v.z; d += (step(0.0, d) * 2.0 - 1.0) * 1e-4; vec2 p = (vec2(${f1(HALL.gate[0])}, 0.0) - a) / d, q = (vec2(${f1(HALL.gate[1])}, ${f1(HALL.gate[2])}) - a) / d, n = min(p, q), x = max(p, q);
   float t0 = max(max(n.x, n.y), 0.0), t1 = min(min(x.x, x.y), far); if (v.z > 0.0) t1 = min(t1, (${f1(HALL.z)} - e.z) / v.z);
   float l = max(t1 - t0, 0.0), mu = max(dot(v, uSunAt.xyx * vec3(1.0, 1.0, 0.0) + vec3(0.0, 0.0, 1.0)) * ${(1 / Math.hypot(1, 0.24, 0.13)).toFixed(3)}, 0.0), m2 = mu * mu, m8 = m2 * m2 * m2 * m2;
-  return uSunIn * (l * (0.00030 + 0.0005 * m2 + 0.0011 * m8 * m8)); }
+  return uSunIn * (l * (0.00036 + 0.0006 * m2 + 0.0013 * m8 * m8)); }
 `;
 
+export const SUN = 3.6;      // how strong it lies on the floor: a third brighter than the lamps' pools and no more, for the aircraft is to be the brightest thing in the hall
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), luma = c => 0.25 * c[0] + 0.65 * c[1] + 0.1 * c[2];
 // The sun of the hour as the hall has it: its colour and strength on the floor, and its way (`aside`, `up` for a metre). The gate looks a little to one side of it, so that the light falls round the aircraft; it never
 // stands lower than ten degrees here (its shadow would be longer than the hall), and a high one reaches in as far as the tail and no further. By night one of the apron's floodlights stands in its place. Nought under a closed sky.
 export function sunOf(sun, horizon, y, sky, night = 0) {
   const s = Math.max(...sun, 1e-6), ratio = luma(sun) / Math.max(luma(horizon), 1e-3), t = clamp((ratio - 2) / 4, 0, 1), k = (sky === 'mist' ? 0.35 : sky === 'storm' ? 0 : 1) * t * t * (3 - 2 * t) * (1 - night);
-  const up = night > 0.5 ? 0.2 : clamp(y / Math.sqrt(Math.max(1 - y * y, 0.05)), 0.18, 0.5), hue = i => Math.pow(Math.max(sun[i], 1e-4) / s, 0.45), far = up > 0.3 ? 1.5 : 1;
-  return { aside: -0.24, up, light: [0, 1, 2].map(i => k * far * 5.2 * [1, 0.94, 0.80][i] * hue(i) + night * 1.5 * [1.0, 0.72, 0.42][i]) };
+  const up = night > 0.5 ? 0.2 : clamp(y / Math.sqrt(Math.max(1 - y * y, 0.05)), 0.18, 0.5), hue = i => Math.pow(Math.max(sun[i], 1e-4) / s, 0.45), high = clamp((up - 0.25) / 0.2, 0, 1);
+  return { aside: -0.24, up, light: [0, 1, 2].map(i => k * SUN * (1 + 0.6 * high) * [1, 0.94 + 0.06 * high, 0.80 + 0.30 * high][i] * hue(i) + night * 1.1 * [1.0, 0.72, 0.42][i]) };
 }
 
 // The aircraft as the sun sees it: every triangle laid down along the light. `pieces`: [{ pos, index, at }] (attributes of three.js and a place); `to(v)`: from the aircraft's own metres to the hall's; `wheels`: where its tyres touch, [x, z]
