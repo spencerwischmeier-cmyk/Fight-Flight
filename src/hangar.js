@@ -708,6 +708,7 @@ export function install() {
         if (u.hidden !== !other) u.hidden = !other;
         if (other && u.style.getPropertyValue('--m') !== w) u.style.setProperty('--m', w);
       });
+      if (ui.jetBars) mark(ui.jetBars, 'data-vs', other ? `Against your ${mine.short}` : '');      // (what the white stroke on each bar is: said over them where there is room, upright)
       if (ui.jetTrade) say(ui.jetTrade, other ? `${trade(a, mine)} than your ${mine.short}.` : '');
       tradeShown();
       if (ui.jetFlown) say(ui.jetFlown, flownWords(a));
