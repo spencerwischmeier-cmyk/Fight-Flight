@@ -56,7 +56,7 @@ export function install() {
   combat.landBetween = (a, b) => game.scenery?.landBetween?.(a, b) ?? false;
   // (the natural arches in the gorge stand on nothing, so the ground's height does not know them: src/gorge.js does)
   const round = d => d - 65536 * Math.round(d / 65536);
-  combat.arch = (x, y, z) => y < 700 && !!game.scenery?.gorge && Math.abs(round(x - GORGE.x)) < 5000 && !!archAt(round(x - GORGE.x), y, round(z - GORGE.z), 1);
+  combat.arch = (x, y, z) => y < 50 && !!game.scenery?.stoneAt?.(x, y, z) || y < 700 && !!game.scenery?.gorge && Math.abs(round(x - GORGE.x)) < 5000 && !!archAt(round(x - GORGE.x), y, round(z - GORGE.z), 1);
   // enemy aircraft show their lights under every sky but a clear noon (night's moon stands too high to go by the sun)
   const fitLights = () => { const sky = game.scenery?.sky; combat.lights = typeof sky === 'string' ? sky !== 'noon' : null; };
   on('sky:change', fitLights); on('begin', fitLights); on('scenery:ready', fitLights);

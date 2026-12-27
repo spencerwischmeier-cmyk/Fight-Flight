@@ -1,7 +1,7 @@
 // The old line on Harrow (round 22): a stone viaduct of nineteen arches across the mouth of the cove north-east of the airfield, and the empty bed of the
 // line that comes along the hillside to it from both sides. Something to know the island by: on the right hand as one climbs away from the runway.
 // One mesh in the towns' own material and shapes (town-near.js), with a village's manners (town-villages.js): made within SOON metres, drawn within SEEN.
-// It is not solid stone to the game, but the jet is held over it (`rise`, asked by the flight's own ground in scenery.js): it goes over the parapet and never through.
+// It is solid for missiles, rounds and wrecks (`stoneTop`), which may pass under its arches; the jet is held over it (`rise`, asked by the flight's own ground in scenery.js): it goes over the parapet and never through.
 import * as THREE from 'three';
 import { builder } from './base.js';
 import { townShapes, track, shadowOf } from './town-near.js';
@@ -19,6 +19,21 @@ export function rise(x, z) {
   const off = Math.abs(Math.hypot(u + R - BOW, v) - R), past = Math.max(0, Math.abs(v) - FROM + 12), k = Math.max(0, 1 - Math.max(0, Math.hypot(off, past) - 14) / 176);
   return (TOP + 1.3 + 13 - 40) * k * k * (3 - 2 * k);
 }
+
+// The masonry itself, for whatever flies or falls: a point inside deck, parapet, spandrel or pier is under the top of it, as a point inside a hill is; through an open arch the way is free.
+// (three metres more to either side: a missile goes some fifteen metres from one look to the next)
+export function stoneTop(x, z, y) {
+  if (y > TOP + 1.3 || y < 0) return 0; const u = wrap(x - VIADUCT.x), v = wrap(z - VIADUCT.z); if (u < -60 || u > 60 || v < -FROM || v > FROM) return 0;
+  const off = Math.abs(Math.hypot(u + R - BOW, v) - R); if (off > WIDE / 2 + 3) return 0;
+  const pitch = 2 * HALF * R / BAYS, at = Math.atan2(v, u + R - BOW) * R / pitch + BAYS / 2, k = Math.abs(at - Math.floor(at) - 0.5) * pitch, r = (pitch - 3.5) / 2, crown = TOP - 2.3, spring = crown - r;          // (k: metres from the middle of its bay)
+  return y > crown || k > r - 0.3 || y > spring && Math.hypot(k, y - spring) > r ? TOP + 1.3 : 0;
+}
+// Where no tree stands (GLSL, for trees.js; p: metres from VIADUCT, g: the ground's height there): in the line's bed, which keeps to one height along the hill, and through the deck where the ground comes up to it.
+export const CLEAR_LINE = /* glsl */`bool onLine(vec2 p, float g, float stand) {
+  if (abs(p.y) > 760.0 || abs(p.x) > 480.0) return false; float room = 3.2 + 3.0 * stand;
+  return abs(p.y) > ${FROM.toFixed(1)} ? abs(g - ${TOP.toFixed(1)}) < room : g > ${(TOP - 22).toFixed(1)} && abs(length(p + vec2(${(R - BOW).toFixed(1)}, 0.0)) - ${R.toFixed(1)}) < 8.0 + 6.0 * stand;
+}
+`;
 
 const STONE = [0.232, 0.214, 0.186], BAND = [0.246, 0.228, 0.199], DARK = [0.150, 0.138, 0.120], BED = [0.118, 0.106, 0.088], IRON = [0.115, 0.075, 0.052], WALL = -30;
 export function buildViaduct(b, ground) {

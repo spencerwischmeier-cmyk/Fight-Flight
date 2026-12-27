@@ -23,7 +23,7 @@ import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, T
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
-import { Viaduct, VIADUCT, viaductLamps, rise as overLine } from './viaduct.js';
+import { Viaduct, VIADUCT, viaductLamps, stoneTop, rise as overLine } from './viaduct.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -400,7 +400,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   float damp = smoothstep(0.05, -0.65, spur);
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
-  float face = 0.0, strata = 0.5, crag = 0.0, ledge = 0.08, far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
+  float shelf9 = 0.0, face = 0.0, strata = 0.5, crag = 0.0, ledge = 0.08, far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
   if (rocky > 0.01) {
 #if defined(GORGE) || defined(NORTH)
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, vWorld.y / 52.0), far + 2.3).r;      // uneven layers across a rock face
@@ -450,6 +450,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
   if (!onField) {
+  if (shelf9 > 0.0) green = mix(green, mix(vec3(0.030, 0.043, 0.015), vec3(0.082, 0.092, 0.034), smoothstep(0.62, 0.36, fine + 0.8 * tuft)), 0.85 * shelf9);      // (bushes and long grass on the benches of a wall: ROCK)
   alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
@@ -525,7 +526,7 @@ ${SEA_BED}#endif
   // the country round the harbour town (town.js): woods, a patchwork of fields, the town's own ground, and the roads.
   // As on the airfield, each is how much of the pixel it covers, so it fades with distance instead of sparkling
   vec2 homeW = fwidth(vHome);
-  float metre = max(max(homeW.x, homeW.y), 0.05), timber = 0.0;
+  float metre = max(max(homeW.x, homeW.y), 0.05), timber = 0.0, kept1 = 0.0;      // (kept1: how far farms, town and airfield have it here, for the woods' shadow below)
   if (h > 9.0 && h < 620.0 && steep < 0.27 && !onField) timber = texture2D(uNoise, WOOD_AT(p)).r;      // (no wood stands anywhere else)
   if (!onField) {
     vec2 f = townUV(vHome) + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
@@ -533,7 +534,7 @@ ${SEA_BED}#endif
 #ifdef BASE
     busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
 #endif
-    if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
+    kept1 = max(farm, busy); if (timber > 0.0) wood = woodland(timber + RAGGED, h, steep, farm, busy);
     if (farm > 0.01) {
       vec2 g = f / vec2(178.0, 104.0); g.x += 0.37 * floor(g.y);
       vec2 id = floor(g), fr = fract(g);
@@ -613,10 +614,7 @@ ${TOWN_GROUND}
     float high = min(15.0 / max(uSunDir.y, 0.12), 70.0), beside = textureLod(uNoise, WOOD_AT(p + uSunAz * high), log2(max(metres, 3.0) * 0.171)).r + RAGGED;
     woodShade = 1.0 - 0.80 * smoothstep(0.515, 0.545, beside) * (1.0 - wood) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep));
 #ifdef TOWN
-    { vec2 f = townUV(vHome); woodShade = mix(woodShade, 1.0, max(farmland(f, h, steep), inTown(f))); }
-#ifdef BASE
-    woodShade = mix(woodShade, 1.0, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));
-#endif
+    woodShade = mix(woodShade, 1.0, kept1);
 #endif
   }
 #endif
@@ -1604,7 +1602,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
   const homeOf = d => d - 65536 * Math.round(d / 65536);
   const solid = (x, z, y) => {
-    const h = haven ? Math.max(heightAt(islands, x, z), deckAt(x, z)) : heightAt(islands, x, z);      // (and the quays of the hidden harbour)
+    let h = haven ? Math.max(heightAt(islands, x, z), deckAt(x, z)) : heightAt(islands, x, z);      // (and the quays of the hidden harbour)
+    if (y !== undefined && y < 60 && y > h) h = Math.max(h, stoneTop(x, z, y));      // (and the old line's viaduct)
     return y === undefined || y > 300 || !cleft || y < h ? h : Math.max(h, archTop(homeOf(x - cleft.isl.x), y, homeOf(z - cleft.isl.z)));
   };
   // ...but a sheer wall or an arch holds it off instead of throwing it up over the top (flight.js asks before it looks at the ground)
@@ -1820,6 +1819,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     heightAt: solid,                                      // metres of ground above the sea at (x, z); 0 over water. With a height as well, (x, z, y), an arch counts for what is inside it
     // is there land, or an arch, in the way between two points?
     landBetween: (p, q) => landBetween(islands, p, q) || (!!cleft && archBetween(homeOf(p.x - cleft.isl.x), p.y, homeOf(p.z - cleft.isl.z), q.x - p.x, q.y - p.y, q.z - p.z)),
+    stoneAt: (x, y, z) => stoneTop(x, z, y) > y,          // inside the masonry of the old line's viaduct? (missiles ask, as they ask for the gorge's arches)
     archNear: (x, z) => (cleft ? archNear(homeOf(x - cleft.isl.x), homeOf(z - cleft.isl.z)) : 0),      // how high an arch within 700 m stands, for whoever flies by the ground ahead; 0 if none
     get falls() { return falls; },                        // how near the camera is to a waterfall, 0 to 1
     setWeather(name) { return setSky(name); },            // (the weather comes with the sky)
