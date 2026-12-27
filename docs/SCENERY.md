@@ -489,6 +489,17 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **The real page in one run**: `timeout 440 node tools/landreal.chrome.mjs 425 [film,places,field,duskfilm,ship]`: the first film, places, a landing, the film at dusk, the ship; a sheet a group, laid out as each ends. On a busy machine 80 s until it is ready and five seconds a picture; name the groups you want, `ship` alone.
 - **Daylight in the shelters** (`farIn` in base-wear.js): what the sunlit forecourt throws in.
 
+**Round 25** (looked at on the real page as sharp as his phone: `W=844 H=390 DPR=2 node tools/landreal.chrome.mjs 288 places` with `PLACES`; at a point a pixel, as before, everything is soft and nothing of this shows).
+- **The airfield's country is the airfield's** (`mine1` in `AROUND_GROUND`, by `baseFar`): its heather, straw and scree lay over all of Harrow a second time: brown blots with a hard edge on the corn, black and white camouflage on every slope. `sceneryview` had `uAround` at 0, the page has 1: it is 1 there too now. Its relief map fades at the rim of its square.
+- **Fields** (`field9`): a field is a field or it is hill, and frays between; under it the relief of bushes and rock is taken away (`lift`, `rocky`), or it is black cracks on the corn; a burn runs hidden there. Tracks are gravel in a green verge. Crops and the airfield's grass lose colour as the sun goes (under 0.24 of its height), more by night.
+- **Gullies**: within 40 m of a burn on a slope the ground counts as hollow (`spur`, WORN_LEAN and `trees.js`, the same numbers), as it does beside it: else a ruled band down every gully.
+- **Rock**: `whole` (ROCK) goes from 0.40 (slabs) to 1.45 (shattered) in places some 100 m wide; by a high sun the facets lean a quarter less. Broken alike all over it had no size.
+- **Grass close to**: the drawn tussocks (`cover`) count less under half a metre a point, the photograph's dark spots are cut at -0.17: both were a pattern of black commas.
+- **Trees** (`STAND_FRAG`): each picture drawn a little crooked by its own number, firs with a ragged foot, oaks and stands of leaf trees with an uneven crown, stands dark between the trunks; whoever stands in the shade has a dark round its foot (`vDark` under 0.24 in SHADE_VERT and UNDER: the shadow's own two triangles laid as a disc).
+- **The shelter of the take-off film** (u 330) holds a tug, no aircraft: three metres from the lens the plain shape was folded paper. Strip lights: white tray, bright tubes.
+- **The town by night** (`dark1`, TOWN_LIGHT): roofs and walls dark, windows twice as bright.
+- Cost: `woodland`, `drift1` and `woodShade` are asked only where they can be other than nought; that paid for all of it.
+
 ## The ground close to (round 11)
 
 `src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes

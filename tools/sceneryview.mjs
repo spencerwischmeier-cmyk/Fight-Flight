@@ -123,7 +123,7 @@ for (const v of views) {
   draws.sort((a, b) => a.see - b.see || a.rank - b.rank || a.order - b.order);
   const tri = draws.reduce((s, d) => s + (d.name === 'backdrop' || d.points ? 0 : d.count / 3 * (d.inst || 1)), 0);
   console.log(`${v.sky ?? 'dusk'}: ${draws.length - 1} draw calls, ${Math.round(tri)} triangles (${draws.filter(d => d.name !== 'backdrop').map(d => d.name).join(', ')})`);
-  for (const d of draws) for (const [k, x] of Object.entries(v.set ?? {})) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture)
+  for (const d of draws) for (const [k, x] of Object.entries({ uAround: 1, ...v.set })) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture. uAround 1 as on the page since round 25: at nought ten rounds of pictures did not show what it painted over all of Harrow)
   const G = overGround(overSnow(gradeFor(v.sky ?? 'dusk'), v.snow ?? 0), v.low ?? (v.jet ? 1 : 0));      // ("snow": 1 is the grade over the cold north)
   const sunU = { uExposure: { value: G.exposure }, uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() } };      // (the sun in the lens)
   Post.prototype.sunAt.call({ final: { u: sunU }, grade: G, open: G.exposure }, cam, atmo.sunDir, atmo.sunIrradiance(cam.position.y / 1000), world.bgPass.u.uSunDisc.value);
