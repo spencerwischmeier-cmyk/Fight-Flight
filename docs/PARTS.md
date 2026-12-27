@@ -389,6 +389,14 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - New checks: `missionleave` (every mission broken off five ways), `tableleavewhole.mjs`, `menuwalk` (every page by controller alone), `foesagaintest`, `jumble`, `waydoubt`, `holding`, `swupdate`.
 - In a check, a browser started by puppeteer is a session of its own: priority given to the shell does not reach it.
 
+## Added in round 26 (Dec 27, half past five)
+
+- `src/aircraft/pipe-look.js`: what the engines' pipes, petals and the plates round them look like, read by `withPetals` in `src/jet.js`.
+- Woods are patches of thirty photographed trees (`art/trees-3.webp`, baked by `tools/bakestands.py`); the turf is `art/soil-2.webp` (`tools/bakesoil.py`). Single trees only near by (`src/around.js`).
+- The flight display has one hand for every word and line (`wordAt`, `lineOf` in `src/hud.js`): draw with these, nothing under 11 points.
+- On the table the island rises as a net of lines and fills in (`src/briefing-ground.js`).
+- `tools/killreal.chrome.mjs` draws six frames before a picture; `lookreal`, `landreal`, `killreal` know `DPR=`: judge at 2 or 3.
+
 ## Added in round 25 (Dec 27, three in the afternoon)
 
 - `src/aircraft/seat-show.js` (the empty seat under the glass, three kinds by age), `src/aircraft/footwell.js` (what lies under the pilot's feet: heel plates, pedals, looms). Both are built with the cockpit; nothing to call.
@@ -433,7 +441,7 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Menus**: pages in `src/menu-pages.js` (pilot, settings, pause, debrief), what is new said by `tell`; docs/MENUS.md. A new opaque page goes into `pages` in `src/main.js`: nothing is drawn behind it.
 - **Combat**: the snap turn (`SNAP` in flight.js, `flight.snap`, `flight.snaps`), riding the missile (`RIDE` in killcam.js). News: `snap`, `snap:past`, `snap:seen`, `chain`, `goneby`, `enemy:rattled`, `enemy:last`, `friend:roll`. `combat.player.run`: the longest run of a flight.
 - **The burst** is 49 baked pictures of burning fuel (`art/burst.webp`, `burst-heat.webp`; docs/FIRE.md); `explode` lights what is round it.
-- **Land**: photographed trees (`art/trees-2.webp`), outcrops as shapes (`src/crags.js`; `CLEAR` keeps them off targets).
+- **Land**: photographed trees (`art/trees-3.webp`), outcrops as shapes (`src/crags.js`; `CLEAR` keeps them off targets).
 - **The hall** stands open to the evening (`src/hangar-room*.js`, grade `hall`, no `meter`).
 - **The start**: scripts have addresses that say what is in them (`node tools/preload.mjs` writes them, last of all after a merge); `src/sky-env.js` `ready()`.
 
@@ -492,7 +500,7 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Paint** knows materials: `paint.finish`, `zones`, `vents`, `wings`, `radome` (`docs/LOOK.md`); `tools/paintsvg.mjs` paints without a browser.
 - **One air** for everything (`src/air.js`: `airShare`, `airLeft`, `airColor`; `airtest` fails if anybody has a haze of its own). The camera opens and closes slowly (`meter` in `src/grade.js`). The tone curve comes from a table (`src/tone-table.js`).
 - **The sea**: `src/ocean-waves.js` (waves added up once at the start), `src/shore.js` (sea bed, surf). **Clouds** have new shapes; the blending pass remembers sharply (its clearness may never pass 1).
-- **Land**: Harrow is worn by water (`src/land-worn.js`, baked by `tools/bakeland.mjs`); photographs `art/land-*.webp`, `art/soil.webp`.
+- **Land**: Harrow is worn by water (`src/land-worn.js`, baked by `tools/bakeland.mjs`); photographs `art/land-*.webp`, `art/soil-2.webp`.
 - **Hangar**: `src/hangar-prizes.js` (what is won, how far), `src/hangar-outlines.js` (run `node tools/hangaroutlines.mjs write` after a shape changes); `data-strip` in `src/padnav.js`: left and right run along it.
 - **Settings, "Show frame rate"**: pause shows e.g. `98.6% on time, step 1, 1688x780`. `tools/pixelcost.mjs` counts what a shader costs.
 
