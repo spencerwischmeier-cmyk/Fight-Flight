@@ -22,7 +22,7 @@ export function rise(x, z) {
 
 const STONE = [0.232, 0.214, 0.186], BAND = [0.262, 0.244, 0.214], DARK = [0.150, 0.138, 0.120], BED = [0.118, 0.106, 0.088], IRON = [0.115, 0.075, 0.052], WALL = -30;
 export function buildViaduct(b, ground) {
-  const T = townShapes(b, VIADUCT), g = (u, v) => ground(VIADUCT.x + u, VIADUCT.z + v), pitch = 2 * HALF * R / BAYS, thick = 3.5, r = (pitch - thick) / 2, crown = TOP - 2.3, spring = crown - r, w = WIDE / 2, N = 10;
+  const own = [], T = townShapes(b, VIADUCT, own), g = (u, v) => ground(VIADUCT.x + u, VIADUCT.z + v), pitch = 2 * HALF * R / BAYS, thick = 3.5, r = (pitch - thick) / 2, crown = TOP - 2.3, spring = crown - r, w = WIDE / 2, N = 10;
   const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], fine = [];
   const side = (e, z, x0, x1, y0, y1, y2, y3, col = STONE) => T.face([[x0, y0, e * z], [x1, y1, e * z], [x1, y2, e * z], [x0, y3, e * z]], col, WALL, [[x0, y0], [x1, y1], [x1, y2], [x0, y3]], 0, 1);
   const bay = k => spot((k + 0.5 - BAYS / 2) * 2 * HALF / BAYS), pier = k => spot((k - BAYS / 2) * 2 * HALF / BAYS), foot = q => Math.min(g(q.u, q.v), g(q.u - q.s * w, q.v + q.c * w), g(q.u + q.s * w, q.v - q.c * w));
@@ -41,6 +41,10 @@ export function buildViaduct(b, ground) {
       }
       for (let j = 0; j < N; j++) { const a0 = Math.PI * j / N, a1 = Math.PI * (j + 1) / N, x0 = -r * Math.cos(a0), x1 = -r * Math.cos(a1), y0 = spring + r * Math.sin(a0), y1 = spring + r * Math.sin(a1);
         T.solid(x0 * 2, spring + (y0 - spring) * 2 + 1, 0).face([[x0, y0, -w], [x1, y1, -w], [x1, y1, w], [x0, y0, w]], DARK, WALL, [[r * a0, 0], [r * a1, 0], [r * a1, WIDE], [r * a0, WIDE]], 0, 1); }
+    }
+    if (open) {          // (the deck's own shadow, a length to each bay: laid down where it stands and moved away from the sun by the shader, as a house's walls are)
+      const G = (x, z) => g(m.u + x * m.c - z * m.s, m.v + x * m.s + z * m.c), f = T.f, gu = (g(m.u + 12, m.v) - g(m.u - 12, m.v)) / 24, gv = (g(m.u, m.v + 12) - g(m.u, m.v - 12)) / 24, gx = gu * f.ax - gv * f.az, gz = gu * f.az + gv * f.ax; T.solid(0, -99, 0); T.pad();
+      b.face([[-X, -w], [X, -w], [X, w], [-X, w]].map(([x, z]) => [x, G(x, z) + 1.4, z]), [0, 0, 0], 0); for (let q = 0; q < 4; q++) own.push(gx, gz, TOP - foot(m), 8.5);
     }
     // a course that stands out under the parapet, the two parapets with their coping, the bed between them, and what is left of the rails
     T.box(0, 0, TOP - 0.75, TOP - 0.25, 2 * X, WIDE + 0.7, BAND, 1, 0, null);
