@@ -737,7 +737,7 @@ body.m-words #toast{visibility:hidden}
     <div id="ml-head"><h2 id="list-name">Campaign</h2><p class="sub" id="list-sub" hidden></p></div>
     <div class="m-rows full" id="mission-rows"></div>
     <div class="btns"><button class="wide" id="mission-close" data-back>Main menu</button><button class="wide" id="list-flip">Rivals</button><button class="wide" id="list-end" hidden>Campaign report</button></div>
-    <div id="ml-show"><canvas id="ml-chart" width="128" height="128" aria-hidden="true"></canvas><p class="sub" id="ml-sub"></p><h3 id="ml-name"></h3><p class="say" id="ml-say"></p><div class="facts"><div><span id="ml-best"></span><span id="ml-win"></span></div><button id="ml-open">Briefing</button></div></div>
+    <div id="ml-show"><canvas id="ml-chart" width="128" height="128" aria-hidden="true"></canvas><div id="ml-face" aria-hidden="true" hidden></div><p class="sub" id="ml-sub"></p><h3 id="ml-name"></h3><p class="say" id="ml-say"></p><div class="facts"><div><span id="ml-best"></span><span id="ml-win"></span></div><button id="ml-open">Briefing</button></div></div>
     <p class="padhint full"><b>D-pad</b> pick a mission · <b>Cross</b> briefing · <b>Circle</b> main menu</p>
   </div>
   <div id="holo-tags" aria-hidden="true"></div>
@@ -1371,6 +1371,8 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #ml-show .facts{display:flex;align-items:center;gap:14px;font-size:12px;line-height:1.35}
 #ml-show .facts div{flex:1;display:grid;gap:2px}
 #ml-win{color:var(--amber)}
+/* (a rival: the face, and the aircraft) */
+#ml-face{display:flex;align-items:center;gap:18px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}#ml-face>svg:first-child{width:68px;height:68px}#ml-face>svg:last-child{width:96px;height:73px;fill:rgba(246,236,218,.86)}@media (orientation:portrait),(max-height:362px){#ml-face>svg:first-child{width:50px;height:50px}#ml-face>svg:last-child{width:72px;height:55px}}
 #mission-list #ml-sub{align-self:flex-start}
 #ml-open{flex:none;height:46px;padding:0 26px;border:1px solid var(--amber);border-radius:4px;background:rgba(255,180,94,.32);font-size:13px;letter-spacing:.16em;text-transform:uppercase}
 #ml-open:active{background:rgba(255,180,94,.5)}

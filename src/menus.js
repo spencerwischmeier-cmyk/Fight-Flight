@@ -166,6 +166,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const id = idOf(b); if (!show || !id || !b) return;
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
+    const foe = foeOf(id), face = $('ml-face'); if (face) { face.hidden = !foe; if (foe) face.innerHTML = `${foe.badge}<svg viewBox="0 0 50 38"><path d="${OUTLINES[foe.jet] ?? ''}"/></svg>`; }
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
     $('ml-name').textContent = m?.name ?? 'Proving flights'; $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Five short courses, a medal time on each. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
