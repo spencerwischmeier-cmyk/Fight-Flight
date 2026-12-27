@@ -136,6 +136,13 @@ export const PLANS = {
       [...F.map((s, i) => ({ t: 0.03 + i * 0.13, o: [1, 4], ...(i ? {} : { tag: 'home', look: { at: placed(11500), d: 2, yaw: -30, pitch: 36 } }), side: 'foe', units: { shape: 'fighter', n: 3, name: i === 1 ? 'Some of them will go home' : '', at: placed(15500, s), to: placed(9000, s), h: 3000, loop: 22, delay: i * 1.7, reach: 1, stay: 0.93, turns: 0.42 }, path: home(s, i), h: 3000 }))],
       [{ t: 0.04, ...me([placed(4400), placed(11500, -6)], 2400), look: { at: placed(7000), d: 2.3, yaw: -70 } }, { t: 0.4, side: 'friend', units: { shape: 'fighter', n: 2, name: 'Ember Two and Three', at: placed(3400, 24), to: placed(10000, 8), h: 2500 } }],
     ] }; },
+  // (MISSIONS, round 21)
+  'white-water': m => { const T = pt(m.ship.toward), l = Math.hypot(...T), u = [T[0] / l, T[1] / l], w = (run, side = 0) => placed(run, side, u), skim = (t, n, name, run, side, more = {}) => ({ t, ...foe('skimmer', n, name, w(run, side), w(run * 0.45, side), 30, more) });
+    return { centre: w(9500), span: 36000, lines: [
+      [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 1, name: 'The Morrow', at: O, to: w(3000), h: 0 }, look: { at: O, d: 1.3, yaw: -20 } }, skim(0.35, 1, 'The first', 15500, 0, { look: { at: w(9000), d: 1.7, yaw: -35 } })],
+      [skim(0.02, 1, 'Then two', 17000, -38), skim(0.1, 1, '', 21500, 40, { look: { at: w(9500), d: 2.7, yaw: 10 } }), { t: 0.6, note: 'Five metres over the sea', at: w(9000, -30), h: 900 }],
+      [{ t: 0.03, ...me([w(900), w(6500), w(10500, -20)], 260, { note: 'Low, and head on', at: w(6500) }), look: { at: w(6500), d: 1.4, yaw: -60, pitch: 26 } }],
+    ] }; },
 };
 
 // What each objective in the list is about, in its order: the names of the cues above, several with a bar between them (line.cue by number for one that has no name). The eye goes there when the objective is
@@ -145,6 +152,7 @@ const AIMS = {
   'cold-morning': ['Radar: first', 'Guns|Missile sites|Fuel dump'], 'long-shadows': ['First ace|Second|Third', 'Their leader'], 'slow-freight': ['1.0|1.1|1.3', 'Gunship, low', 'Transports'], 'low-tide': ['Ember One|Radars', 'Fuel in the cove', 'Way out'],
   nightwharf: ['The storm|The Nightwharf', 'Guns, then engines', 'Guns, then engines', 'The storm', 'The Nightwharf', 'Home'], 'needles-eye': ['Ember One', 'Behind the falls', 'Way out'], 'long-arms': ['Winged missiles|Harrow Quay', 'The Hollowtide', 'Harrow Quay'],
   ironwake: ['The storm|The Ironwake', 'Her radar', 'The Ironwake', 'Harrow'], 'hard-frost': ['Ember One', 'Farwatch', 'Hoarfell', 'The Morrow'],
+  'white-water': ['The first', '1.0|1.1', 'Low, and head on', 'The Morrow'],
   'long-swell': ['Tenders', 'A flight at a time', 'The Morrow'], 'small-light': ['One small light|Somewhere here', 'Drover One, on the water|Helicopters|Fighters', 'Drover One', 'The Morrow'], 'following-sea': ['The courier|As far as it can see', 'The Tines', 'Harrow', 'Where does it go?', 'Where does it go?', 'Harrow'],
   'lights-out': ['The power house|Six lamps', 'Two hulls', 'Drover One', 'Six lamps', 'The Morrow'], evensong: ['Bombers first', 'Some of them will go home', 'Bombers first', 'Ember One', 'Harrow'],
 };
