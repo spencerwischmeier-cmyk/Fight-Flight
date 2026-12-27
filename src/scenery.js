@@ -1747,7 +1747,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
-  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); if (isl) C._look(isl, 3); };
+  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); if (isl) C._look(isl, 3); else crags.find(r => r.small && !r.built && r.build)?.build(); };      // (and the villages, one a frame: each was built whole as he came within 15 km of it, 4 to 9 ms of that frame)
   let idle = 0;
   on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && game.hid && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)

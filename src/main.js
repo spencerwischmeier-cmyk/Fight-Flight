@@ -82,7 +82,7 @@ const fail = msg => {
 };
 // Once the game is up, a tap puts an error message away (it sits in the middle of the picture otherwise).
 ui.status.addEventListener('click', () => { if (lost) location.reload(); else if (document.body.classList.contains('ready')) ui.status.hidden = true; });
-addEventListener('error', e => fail('Something went wrong: ' + (e.message || 'unknown error')));
+addEventListener('error', e => /ResizeObserver loop/.test(e.message ?? '') || fail('Something went wrong: ' + (e.message || 'unknown error')));
 addEventListener('unhandledrejection', e => fail('Something went wrong: ' + (e.reason?.message || e.reason || 'unknown error')));
 
 const canvas = $('view');

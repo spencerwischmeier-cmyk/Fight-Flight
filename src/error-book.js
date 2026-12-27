@@ -69,7 +69,7 @@ export function keepErrors({ store, game }) {
     const m = game.missions?.current; return `${m?.name ?? (game.mode === 'free' || !game.mode ? 'free flight' : game.mode)} ${clock(game.time ?? 0)}${game.replay?.on ? ' replay' : game.landing?.on ? ' landing' : ''}`;
   };
   const book = game.errors = new ErrorBook({ store, place, version: J?.main?.replace(/^main-|\.js$/g, '') ?? 'src' });
-  addEventListener('error', e => { if (e.message || e.error) book.note(e.error ?? e.message, e.error?.stack ?? (e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '')); });
+  addEventListener('error', e => { if ((e.message || e.error) && !/ResizeObserver loop/.test(e.message ?? '')) book.note(e.error ?? e.message, e.error?.stack ?? (e.filename ? `${e.filename}:${e.lineno}:${e.colno}` : '')); });
   addEventListener('unhandledrejection', e => book.note(e.reason ?? 'a promise was broken'));
   const out = console.error;
   console.error = function (...a) { const err = a.find(x => x?.stack), words = a.filter(x => typeof x === 'string').join(' '); book.note(err ? `${words ? words.replace(/[:\s]+$/, '') + ': ' : ''}${said(err)}` : words || a[0], err?.stack ?? ''); return out.apply(this, a); };
