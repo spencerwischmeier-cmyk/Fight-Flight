@@ -42,7 +42,7 @@ const CAN = flatScreen(K.hood({ topY, z0: -6.2, z1: -1.3, crown: [-4.02, 1.4], w
 const EYE = [0, 1.02, -4.31], HEAD = [0, 1.045, -3.96];
 
 // ---- the wing: [metres out, leading edge, trailing edge, height, thickness share]; the outer one a step ahead
-const FOLD = 3.3, GAP = 0.07, TIP = 5.8, UP = 101 * DEG;          // (UP: how far the outer wings turn when it is parked: past upright, leaning in over the back)
+const FOLD = 3.3, GAP = 0.02, TIP = 5.8, UP = 101 * DEG;          // (UP: how far the outer wings turn when it is parked: past upright, leaning in over the back)
 const INNER = [[0.6, -2.25, 3.2, -0.30, 0.070], [2.1, -0.78, 3.06, -0.674, 0.076], [FOLD, 0.0, 3.0, -0.441, 0.056]];
 const OUTER = [[FOLD + GAP, -0.16, 3.0, -0.427, 0.052], [TIP, 1.45, 3.24, 0.045, 0.042]];
 const innerAt = sign => F.sections(sign, INNER), outerAt = sign => tipped(F.sections(sign, OUTER), TIP, { run: 0.4, lead: 0.34, trail: 0.05 });
@@ -216,7 +216,7 @@ export function* steps({ far = false } = {}) {
     ],
     vents: [[0.46, 4.02, 'top', 0.32], [0.5, 2.9, 'top', 0.2], [0.36, 6.2, 'bottom', 0.3], [2.04, 2.6, 'bottom', 0.4], [1.0, 3.2, 'bottom', 0.3], [3.33, 2.7, 'both', 0.1]].flatMap(v => (v[2] === 'both' ? [[v[0], v[1], 'top', v[3]], [v[0], v[1], 'bottom', v[3]]] : [v])),
     more: [
-      { pts: [[FOLD - 0.012, -0.08], [FOLD - 0.012, 2.98]], mirror: true }, { pts: [[FOLD + GAP + 0.012, -0.14], [FOLD + GAP + 0.012, 2.98]], mirror: true },          // the fold: the edge of each half
+      { pts: [[FOLD + GAP / 2, -0.1], [FOLD + GAP / 2, 2.98]], mirror: true },          // the fold: the edge of each half
       ...slatLines.map(pts => ({ pts, mirror: true })),
     ],
   };
