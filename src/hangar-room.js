@@ -160,8 +160,8 @@ void main() {
   // the aircraft in it (Jet._twin: a small picture of it turned over): trowelled concrete is no glass, so it is soft, softer where the floor is worn, and drawn out toward whoever looks
   vec4 twin = vec4(0.0);
   if (uTwinIn.z > 0.5 && dot(m, m) < 520.0) {
-    vec2 at = gl_FragCoord.xy * uTwinIn.xy + vec2(0.016, 0.022) * vec2(g3 - 0.15, g1 - 0.15); float lod = mix(3.3, 1.5, min(polish, 1.0));
-    twin = 0.36 * textureLod(uTwin, at, lod) + 0.22 * (textureLod(uTwin, at + vec2(0.0, 0.021), lod) + textureLod(uTwin, at - vec2(0.0, 0.021), lod)) + 0.10 * (textureLod(uTwin, at + vec2(0.0, 0.046), lod + 0.6) + textureLod(uTwin, at - vec2(0.0, 0.046), lod + 0.6));
+    vec2 at = gl_FragCoord.xy * uTwinIn.xy + vec2(0.016, 0.022) * vec2(g3 - 0.15, g1 - 0.15); float lod = mix(2.6, 0.8, min(polish, 1.0));
+    twin = 0.36 * textureLod(uTwin, at, lod) + 0.22 * (textureLod(uTwin, at + vec2(0.0, 0.013), lod) + textureLod(uTwin, at - vec2(0.0, 0.013), lod)) + 0.10 * (textureLod(uTwin, at + vec2(0.0, 0.032), lod + 0.6) + textureLod(uTwin, at - vec2(0.0, 0.032), lod + 0.6));
     twin.rgb = min(twin.rgb, vec3(1.1));
   }
   gl_FragColor = vec4((c + k * twin.rgb) * exp(-far * 0.002), k * (1.0 - twin.a));

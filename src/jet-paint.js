@@ -885,7 +885,8 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
     layers[0].g.fillStyle = col; layers[0].g.fillRect(S * u, S * 0.95, S * 0.05, S * 0.05);
     if (layers[1]) { layers[1].g.fillStyle = orm; layers[1].g.fillRect(H * u, H * 0.95, H * 0.05, H * 0.05); }
   };
-  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#453f3b', 'rgb(0,112,215)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); patch(0.71, '#8c1d18', 'rgb(0,120,20)');
+  // (burnt metal is rough: smooth, the flat end walls round the pipes threw the light at the gate straight back, white rings round every pipe; round 25)
+  run(() => { patch(0.95, '#050506', 'rgb(0,230,0)'); patch(0.89, '#b98a3a', 'rgb(0,26,255)'); patch(0.83, '#403a36', 'rgb(0,188,200)'); patch(0.77, '#878b80', 'rgb(0,150,40)'); patch(0.71, '#8c1d18', 'rgb(0,120,20)');
     patch(0.64, '#191b1e', 'rgb(0,128,36)'); patch(0.58, '#8b8e91', 'rgb(0,72,248)'); patch(0.52, '#c79a1e', 'rgb(0,130,20)'); });      // (then the pale paint inside doors and their red rims; carbon, bare steel and yellow: a propeller's blades, drum and tips)
   const free = c => { c.width = c.height = 0; };            // (a phone has little room for canvases: hand this one back at once)
   if (own) {
