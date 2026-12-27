@@ -79,7 +79,7 @@ export function seatSurface(m, U) {
         diffuseColor.rgb += vec3(0.0115, 0.0105, 0.0085) * (sUp * smoothstep(0.35, 0.8, sWide.r) * (1.0 + 0.8 * sFine.g) + 0.7 * sHood * smoothstep(0.55, 0.75, sWide.b + 0.25 * sFine.r));
         // the pilot is in the light's way: a helmet and two shoulders between the sun and the panel, soft at the edge as the sun is wide
         float sMirror = step(1.5, vSeatK.x), sOwn = step(3.5, vSeatK.x); sMirror -= sOwn; diffuseColor.rgb *= 1.0 - sMirror;
-        if (sOwn > 0.5) diffuseColor.rgb = uSeatCoat * (sTone * 4.6);      // (its own back and tail, seen in them: the coat's colour, darker toward the foot as the shape has it. It was one grey for all)
+        if (sOwn > 0.5) diffuseColor.rgb = uSeatCoat * (sTone * 8.5);      // (its own back and tail, seen in them: the coat's colour, darker toward the foot as the shape has it. It was one grey for all)
         float sClear = 1.0;
         if (uSunSeat.y > -0.1 && uSunCol.r > 1.5) for (int i = 0; i < 2; i++) {      // (not by moonlight: nobody would see it. Of the two shoulders only the one on this point's way to the sun)
           vec3 c = (i == 0 ? vec3(0.0, 0.02, 0.14) : vec3(vSeatAt.x + uSunSeat.x * 0.45 > 0.0 ? 0.13 : -0.13, -0.36, 0.20)) - vSeatAt; float t = dot(c, uSunSeat), r = i == 0 ? 0.145 : 0.17;
