@@ -9,7 +9,7 @@ import { Moment } from './mission-moments.js';
 import { PARTS, LAMPS } from './fortress-shape.js';
 
 export const STRUCK = { from: 26, near: 3600, wait: 48, glow: 3.4, dark: { easy: 17, normal: 14, hard: 11 }, points: 200, home: 7, slots: [[-64, 7, 150], [-128, 17, 214]] };
-const rnd = k => (Math.random() * 2 - 1) * k, _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const rnd = k => (Math.random() * 2 - 1) * k, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = [0, 0, 0];
 // where the blue fire sits: the tips, the mast, the fins, along the front of the wing and the engines' lips, on whatever stands up (the ship's own metres, and which half)
 const TIPS = [[...LAMPS.top, 0], [...LAMPS.left, 0], [...LAMPS.right, 0], [...LAMPS.tail, 1], ...PARTS.filter(p => p.up > 0 && p.kind !== 'core').map(p => [p.at[0], p.at[1] + 3, p.at[2], p.half]),
   ...[[24, 2.5, -30], [42, -12.5, -36], [66, -12, -19], [80, 0.5, 0], [95, -13, -3.5]].flatMap(([x, y, z]) => [[x, y, z, 0], [-x, y, z, 0]])];
@@ -50,8 +50,8 @@ export class Struck extends Moment {
   _glow(S, cam, now) {
     const F = this.C.fortress, d = F.pos.distanceTo(cam), hot = this.state === 'glows' ? 0.25 + 0.75 * (1 - this.left / STRUCK.glow) : 0.7, z = Math.max(1.8, d * 0.0030);
     for (let i = 0; i < TIPS.length; i++) {
-      const k = Math.random(); if (k > 0.35 + 0.5 * hot) continue; const T = TIPS[i], u = 0.4 + k * 1.3, on = _b.set(T[0] + rnd(2.5) * hot, T[1] + rnd(1.5), T[2] + rnd(4) * hot);
-      F.world([on.x, on.y, on.z], _a, T[3]); S.add(_a, z * (0.7 + hot * u), 1.1 * u * hot + 0.15, 3.6 * u * hot + 0.6, 15 * u * hot + 2.6, 0, 0, 0);
+      const k = Math.random(); if (k > 0.35 + 0.5 * hot) continue; const T = TIPS[i], u = 0.4 + k * 1.3; _p[0] = T[0] + rnd(2.5) * hot; _p[1] = T[1] + rnd(1.5); _p[2] = T[2] + rnd(4) * hot;
+      F.world(_p, _a, T[3]); S.add(_a, z * (0.7 + hot * u), 1.1 * u * hot + 0.15, 3.6 * u * hot + 0.6, 15 * u * hot + 2.6, 0, 0, 0);
       if (k < 0.4 * hot) S.add(_a, z * (i < 4 ? 11 : 7), 0.16 * hot, 0.6 * hot, 2.8 * hot, 0, 0, 0, 2);
     }
   }
