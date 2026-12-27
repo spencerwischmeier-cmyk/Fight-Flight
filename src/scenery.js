@@ -23,6 +23,7 @@ import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, T
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
+import { Viaduct, VIADUCT, rise as overLine } from './viaduct.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -1448,6 +1449,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   });
   for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
   if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
+  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   function shadeThing(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
@@ -1596,7 +1598,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   // solid ground: the jet skims over land the way it skims over the sea
   const ground = (x, z) => heightAt(islands, x, z);
-  if (!off) flight.ground = ground;
+  if (!off) flight.ground = (x, z) => Math.max(ground(x, z), overLine(x, z));      // (and he is held over the old line's viaduct)
   // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
   const homeOf = d => d - 65536 * Math.round(d / 65536);
   const solid = (x, z, y) => {

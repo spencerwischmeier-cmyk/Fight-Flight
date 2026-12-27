@@ -14,10 +14,10 @@ const to = (name, sky, e, l) => { const d = l.map((x, k) => x - e[k]), L = Math.
 const PLACES = JSON.parse(process.env.PLACES ?? 'null') ?? [
   to('town 1500', 'noon', uv(-250, -1000, 1500), uv(-60, 400, 0)), to('town 400', 'noon', uv(-60, -900, 400), uv(-40, 200, 0)),
   ['low wood', 'noon', 37700, 60, 30700, -20, -5, 1], ['low field', 'noon', 33800, 60, 29900, -60, -4, 1], ['low farm', 'noon', 34700, 50, 30200, -100, -6, 1], ['low crag', 'noon', 38700, 60, 29900, 60, -4, 1], ['bridge', 'noon', 34650, 75, 31080, -64, -6, 1], ['low edge', 'noon', 35700, 70, 26300, -170, -3, 1]];
-const FILM = [0.6, 2.2, 4.0, 5.6, 7.2, 8.8, 10.4, 12.0], LAND = [-3, 0.1, 0.8, 3.0];
-const SHIP = [['astern', 'dusk', { at: [34, 27, 300], look: [0, 14, 150], fov: 45 }], ['escortdusk', 'dusk', { at: [-1590, 22, -1010], look: [-1750, 18, -905], fov: 48 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }],
+const FILM = JSON.parse(process.env.FILM ?? '[0.6,2.2,4.0,5.6,7.2,8.8,10.4,12.0]'), LAND = JSON.parse(process.env.LAND ?? '[-28,0.1,0.8,3.0]');      // (LAND: under 0 the height he is at on the way in, else the seconds since the wheels came down)
+const SHIP = (all => process.env.SHIP ? all.filter(q => process.env.SHIP.split(',').includes(q[0])) : all)([['astern', 'dusk', { at: [34, 27, 300], look: [0, 14, 150], fov: 45 }], ['escortdusk', 'dusk', { at: [-1590, 22, -1010], look: [-1750, 18, -905], fov: 48 }], ['nightdeck', 'night', { at: [-14, 24, 30], look: [20, 22, 4], fov: 60 }],
   ['escortnight', 'night', { at: [-1600, 40, -700], look: [-1750, 18, -905], fov: 45 }], ['stormdeck', 'storm', { at: [-14, 23, 60], look: [14, 20, 20], fov: 60, wet: 1 }], ['stormbow', 'storm', { at: [-70, 34, -215], look: [4, 18, -110], fov: 48, wet: 1, hour: 9.35 }],
-  ['approach', 'dusk', { trap: 'A.dist < 420' }], ['trap', 'dusk', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35' }]];
+  ['approach', 'dusk', { trap: 'A.dist < 420' }], ['trap', 'dusk', { trap: 'A.phase === "roll" && A.caught && A.since > A.caught + 0.35' }]]);
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'shots/landreal'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => fs.readFile(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)), (err, data) => {
@@ -65,11 +65,11 @@ try {
   if (want('film')) { start('film'); await row(FILM, share(0.25), async t => { const on = await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}${on ? '' : ' over'}`); }); lay(group, now); }
   if (want('places')) {
     start('places'); let was = 'noon'; await page.evaluate(() => { const F = window.__game.takeoff; if (F.on) F.skip(); });
-    await row(PLACES, share(+(process.env.SHARE ?? 0.36)), async ([name, sky, ...p]) => { if (sky !== was) await page.evaluate(s => window.__game.scenery.setHomeSky(s), was = sky); await page.evaluate((p, hulls) => { const G = window.__game; window.__put = p; G.world.reset = true; if (hulls && !window.__hulls) { window.__hulls = 1; G.combat.enabled = true; G.combat.spawnShips?.([[55550, 45270, 88], [55750, 45720, 95]].map(([x, z, heading]) => ({ kind: 'cargo', x, z, heading, speed: 0, calm: true }))); } }, p, name.startsWith('harbour')); await draw(7); await shot(name); }); lay(group, now);
+    await row(PLACES, share(+(process.env.SHARE ?? 0.36)), async ([name, sky, ...p]) => { if (sky !== was) await page.evaluate(s => window.__game.scenery.setHomeSky(s), was = sky); await page.evaluate(p => { const G = window.__game; window.__put = p; G.world.reset = true; }, p); if (name.startsWith('harbour')) { await draw(3); say(await page.evaluate(() => { const C = window.__game.combat; if (!window.__hulls) { window.__hulls = C.spawnShips([[55550, 45270, 88], [55750, 45720, 95]].map(([x, z, heading]) => ({ kind: 'cargo', x, z, heading, speed: 0, calm: true }))); } return 'hulls: ' + window.__hulls.map(e => [e.alive, Math.round(e.pos.x), Math.round(e.pos.z)].join(' ')).join(', '); })); } await draw(7); await shot(name); }); lay(group, now);
   }
   if (want('field')) {
     start('field'); await again('noon', 0, false); await page.evaluate(() => { const G = window.__game; G.takeoff.skip(); G.landing.offer({ why: 'free', at: 'land' }); G.landing.begin(); G.rig.mode = 'chase'; }); await draw(2);
-    await row(LAND, share(0.2), async t => { const how = t < 0 ? await page.evaluate(() => window.pilot(A => A.h < 28)) : await page.evaluate(t => window.pilot(A => A.phase !== 'air' && A.since > t), t); await draw(3); await shot(`${t}`); say(JSON.stringify(how)); }); lay(group, now);
+    await row(LAND, share(0.2), async t => { const how = t < 0 ? await page.evaluate(h => window.pilot(A => A.h < h), -t) : await page.evaluate(t => window.pilot(A => A.phase !== 'air' && A.since > t), t); await draw(3); await shot(`${t}`); say(JSON.stringify(how)); }); lay(group, now);
   }
   if (want('duskfilm')) { start('duskfilm'); await again('dusk', 0, false); await draw(4); await row(FILM, share(0.32), async t => { await page.evaluate(t => window.film(t), t); await draw(3); await shot(`${t}`); }); lay(group, now); }
   if (want('ship')) {
