@@ -1,7 +1,7 @@
 // The weather front (src/sky-front.js) and what the world does with it, checked without a browser.
 // usage: node tools/skyfronttest.node.mjs
 import * as THREE from 'three';
-import { Front, MixedMap, TALL } from '../src/sky-front.js';
+import { Front, MixedMap, TALL, Standing } from '../src/sky-front.js';
 import { Atmosphere } from '../src/atmosphere.js';
 import { World } from '../src/world.js';
 import { SKIES, duskFrom } from '../src/sky.js';
@@ -68,4 +68,16 @@ for (const [a, b, foul, na, nb] of [['mist', 'dawn', 0, [25, 260], [4000, 5600]]
   W.setClouds(maps[b], all[b].cloud); check(`...and when it is over there is one layer again`, u.uSplit.value.w === 0 && !W.meet && W.cloudLift === (all[b].cloud.lift ?? 0));
 }
 check('dawn\'s high sheets and the mist do not run into the rest', !sameHeight(all.dawn, all.noon) && !sameHeight(all.mist, all.storm) && sameHeight(all.overcast, all.storm) && sameHeight(all.storm, all.rainbow));
+// the front that stands (the sky 'front')
+{
+  const p = all.front, S = new Standing(p.wall), dusk = { cov: W.weather.cov, top: W.weather.top, N: 512, data: W.weather.texture.image.data }, m = makeSkyClouds(p.cloud, dusk, { data: W.noise.image.data, N: W.noise.image.width });
+  check(`a flight starts in the clear, ${Math.round(S.along(25600, 38400))} m from the line`, S.along(25600, 38400) > 9000 && S.share(25600, 38400) === 0);
+  let wrap = 0; for (const [x, z] of spots) wrap = Math.max(wrap, Math.abs(S.along(x, z) - S.along(x + 65536, z)), Math.abs(S.along(x, z) - S.along(x, z - 65536)), Math.abs(S.along(x, z)) - 23171); check('the line meets itself where the world repeats', wrap < 1e-3);
+  const rain = S.curtains(); check(`its ${rain.length} curtains all hang on its rainy side`, rain.length > 60 && rain.every(c => S.along(c.x, c.z) < 0 && S.along(c.x, c.z) > -p.wall.wide - 1500 && c.x >= 0 && c.x < 65536 && c.z >= 0 && c.z < 65536));
+  let wet = 0, under = 0, dry = 0, blue = 0, tall = 0; for (let i = 0; i < 512 * 512; i++) { const s = S.along((i % 512 + 0.5) * 128, (Math.floor(i / 512) + 0.5) * 128), c = m.cov[i]; if (s < -3000 && s > -9000) { wet++; if (c > 0.3) under++; if (m.top[i] > tall) tall = m.top[i]; } else if (s > 5000 && s < 13000) { dry++; if (c > 0.3) blue++; } }
+  check(`cloud over ${Math.round(100 * under / wet)}% of the bad side, up to ${Math.round(tall * 5000)} m thick, and over ${Math.round(100 * blue / dry)}% of the clear one`, under / wet > 0.95 && blue / dry < 0.2 && tall > 0.8);
+  const gale = (x, z) => { W.shared.uCamPos.value.set(x, 300, z); W._walled(); return W.bgPass.u.uFront.value.z; }, on = d => [p.wall.at[0] + S.dx * d, p.wall.at[1] + S.dz * d];
+  W.applyAtmosphere(p); check('the sea is rough behind the line and past it calm again', gale(...on(5000)) <= 0 && Math.abs(gale(...on(0)) - 0.5) < 1e-6 && gale(...on(-4000)) >= 1 && gale(...on(-8000)) >= 1 && gale(...on(-p.wall.wide - 3000)) <= 0);
+  W.applyAtmosphere(all.noon); check('and it is gone with its sky', W.wall === null && W.bgPass.u.uFront.value.z === 0);
+}
 console.log(bad ? `${bad} checks FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

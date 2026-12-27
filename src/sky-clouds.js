@@ -262,6 +262,7 @@ function* walled(cov, top, N, nz, spec) {
     const x = at(i, 3, 601) * W, z = at(i, 3, 602) * W, s = f.along(x, z), a = s < 0 ? s + ACROSS : s; if (a < 15500 || a > ACROSS - wide - 4500 || at(i, 3, 603) > 0.75) continue;
     heap(x, z, 1100 + 1500 * at(i, 3, 604), 0.16 + 0.24 * at(i, 3, 605), i + 700, 3); if (i % 8 === 7) yield;
   }
+  for (let i = 0; i < N * N; i++) if (top[i] > 0.80) top[i] = 0.80 + 0.18 * (1 - Math.exp(-(top[i] - 0.80) / 0.18));      // (the roof of the weather: they spread out under it instead of being cut off)
   yield* rows(cov, top, N, nz, (x, z) => { const s = f.along(x, z), a = s < 0 ? s + ACROSS : s; return a < 3000 || a > ACROSS - wide - 2500 ? 0 : 0.30 + 0.70 * smooth(11000, 17000, a); }, 0.45, 0.75, 0.05, 0.34, spec);
 }
 const ACROSS = W / Math.SQRT2;
