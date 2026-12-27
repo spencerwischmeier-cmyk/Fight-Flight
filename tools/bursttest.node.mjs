@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { BOX, HEAT, LAST, LONG, MID, READY, SHOTS, at as sizeAt, frameAt, putBurst, putHeat, wantBurst } from '../src/burst-picture.js';
+import { Moment } from '../src/moment.js';
 import { setup, step, seed } from './pilotwatch.node.mjs';
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, more); }, root = path.resolve(import.meta.dirname, '..');
 const kb = f => fs.statSync(path.join(root, 'art', f)).size / 1024;
@@ -20,6 +21,7 @@ check('and with both here it is used', READY.burst);
   C.explode(at, 1); let n = kinds(C); check('one body where there were lumps, and fewer puffs in all', n.burst === 1 && !n.boil && !n.finger && Object.values(n).reduce((a, b) => a + b, 0) < 28, JSON.stringify(n));
   const b = C.parts.find(p => p.alive && p.kind === 'burst'); check('drawn out along the way the aircraft was going', b.rx > 0.85 && Math.abs(Math.hypot(b.rx, b.ry, b.rz) - 1) < 1e-6, b.rx.toFixed(2));
   C.explode(at, 1.7); n = kinds(C); check('a great one goes up twice', n.burst === 3); C.groundBlast(new THREE.Vector3(300, 4, -500), 1.1, false); const g = C.parts.filter(p => p.alive && p.kind === 'burst').pop(); check('on the ground it goes up', C.parts.some(p => p.alive && p.kind === 'burst' && p.ry > 0.85), g.ry.toFixed(2));
+  { const m = new Moment(); m.gather(C, at); check('and its light falls on what is round it', m.blasts.filter(b => b.k > 0.9).length >= 2, m.blasts.map(b => b.k.toFixed(1)).join(' ')); }
   // what is laid out for drawing, over its whole life, from near and far: sound numbers, never wider than it should be, gone at the end
   const cam = new THREE.PerspectiveCamera(50, 2, 1, 60000), S = C.sprites; let ok = true, seen = 0, wide = 0, last = 0;
   for (let i = 0; i < 60 * 9; i++) { C.player.invuln = 9; step(F); cam.position.set(at.x, at.y + 20, at.z + (i % 3 ? 300 : 4000)); cam.lookAt(at); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); C.prepare(cam);

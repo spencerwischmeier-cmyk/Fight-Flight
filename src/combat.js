@@ -2524,7 +2524,8 @@ export class Combat {
       if (soot > 0.5 && !few) for (let i = 0; i < 2; i++) { const p = this._spawn('soot', pos, go.x * v * 0.05 + rnd(3), 1 + Math.random() * 2, go.z * v * 0.05 + rnd(3), 12 + Math.random() * 6, 17 * k, (i ? 27 : 36) * k); if (p) { p.puff = 1; p.pos.add(_x.set(go.x, go.y, go.z).multiplyScalar((i ? -9 : 12) * k)); } }
       this._fireball(pos, go, k, 0); if (k > 1.25 && far < 36e6) this._fireball(pos, go, k * 0.72, 0.13);
       else if (k > 0.65 && far < 4e6) this._fireball(pos, _by.set(go.x + rnd(1), go.y + rnd(1), go.z + rnd(1), 0), k * (0.38 + 0.2 * Math.random()), 0.03 + 0.12 * Math.random());          // (seen close: a small one at its side, never in the same place, or every hit was the same picture)
-      this._spawn('glare', pos, 0, 0, 0, 0.2, 26 * k, 60 * k); this._spawn('flash', pos, 0, 0, 0, 0.055, 9 * k, 24 * k);
+      this._spawn('glare', pos, 0, 0, 0, 0.2, 60 * k, 95 * k);          // (its size tells src/moment.js how much light the blast throws on everything round it)
+      this._spawn('flash', pos, 0, 0, 0, 0.055, 9 * k, 24 * k);
     } else { this._spawn('flash', pos, 0, 0, 0, 0.1, 18 * k, 52 * k); this._spawn('glare', pos, 0, 0, 0, 0.3, 60 * k, 95 * k); this._lumps(pos, k, soot, few, some); }
     for (let i = 0, n = Math.round(13 * some); i < n; i++) {          // (some fast and brief, some slower and longer)
       const s = 70 + Math.random() * 130;
@@ -2824,9 +2825,9 @@ export class Combat {
         sm = p.puff ? 0.74 * clamp((p.age - 1.6) * 0.42, 0, 1) * Math.pow(1 - t, 0.9) : (p.life > 10 ? 0.9 * Math.pow(1 - t, 1.15) : 0.96 * Math.pow(1 - t, 0.65)) * Math.min(1, p.age * 5); sd = turned(p.seed, p.age * 0.016); sh = 0.078 + 0.12 * Math.min(1, p.age / 9); rag = 2 + 0.48 * Math.min(1, p.age / 5);          // (rag, past 2: how old and soft it has gone)
       }
       else if (p.kind === 'finger') {
-        const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? 0.96 : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
+        const h = p.down ? 0 : Math.max(0, 1 - p.age * 1.9); r = 11 * h * h; g = 3.9 * h * h; b = 0.6 * h * h; sm = (p.down ? (PICTURES.burst ? 0.66 : 0.96) : 0.86) * Math.min(1, p.age * 14) * Math.pow(1 - t, p.down ? 0.7 : 1.1); sh = p.down ? 0.085 : 0.10; rag = p.down ? 4.4 : 4.1;
       }
-      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; r = 4.2 * k; g = 1.8 * k; b = 0.35 * k; rag = 0; sh = 2; }          // (sh 2: a light that falls off from its middle, not a disc)
+      else if (p.kind === 'glare') { const near = Math.min(1, p.pos.distanceTo(cam) / (size * 2)), k = (1 - t) * (1 - t) * near * near; if (PICTURES.burst) w = size * 0.5; r = 4.2 * k; g = 1.8 * k; b = 0.35 * k; rag = 0; sh = 2; }          // (sh 2: a light that falls off from its middle, not a disc)
       else if (p.kind === 'ember') { const k = 1 - t * t; w = Math.max(size, p.pos.distanceTo(cam) * 0.0016); r = 17 * k; g = 6 * k; b = 1 * k; sm = 0.2 * k; sd = p.seed + now * 1.7; rag = 0.6; sh = 0.14; }
       else if (p.kind === 'bit') {
         const k = (1 - t * t) * clamp((p.age - 0.05) * 14, 0, 1); w = Math.max(size * 0.7, p.pos.distanceTo(cam) * 0.0017);          // (only the middle of a glow is bright: this is about a pixel. In the first moment they are inside the fire: seen through it they were drawn rays)

@@ -60,7 +60,7 @@ vec3 momentCloud(vec3 p) {
 }`;
 
 // How bright a blast is t seconds in: the flash, then the fireball going out. 0 to about 1.
-export const blastAt = t => { if (t < 0 || t > 1.1) return 0; const f = Math.max(0, 1 - t / 0.22); return f * f + 0.32 * Math.exp(-t / 0.28) * Math.min(1, (1.1 - t) * 4); };
+export const blastAt = t => { if (t < 0 || t > 1.1) return 0; const f = Math.max(0, 1 - t / 0.22); return f * f + 0.34 * Math.exp(-t / 0.4) * Math.min(1, (1.1 - t) * 4); };
 const BLAST = 26000, MOTOR = 95, FLARE = 160, STROKE = 4.5;          // strengths, in the sun's own units at a metre (STROKE: on a jet 3 km from it)
 const FIRE = [1, 0.56, 0.30];
 const _v = new THREE.Vector3(), _b = new THREE.Vector3();
