@@ -2603,7 +2603,7 @@ export class Combat {
       const p = L[k];
       if (p.alive) continue;
       this.partAt = k;
-      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
+      p.alive = true; p.kind = kind; p.age = 0; p.life = life; p.s0 = s0; p.s1 = s1; p.seed = Math.random() * 7; p.ribbon = -1; p.puff = 0; p.rx = p.ry = p.rz = 0; p.down = p.wet = false; p.floor = this.floorNow; p.gx = this.slopeX; p.gz = this.slopeZ;
       p.pos.copy(pos); p.vel.set(vx, vy, vz);
       return p;
     }

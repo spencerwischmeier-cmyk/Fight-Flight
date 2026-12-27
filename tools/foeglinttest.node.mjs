@@ -24,4 +24,6 @@ e.alive = false;
 // flak: no two alike
 { seed(9); for (const p of C.parts) p.alive = false; for (let i = 0; i < 24; i++) C._burst({ pos: new V(i * 60, 1500, -900), near: 0, hit: 0, t: 0 }); const B = C.parts.filter(p => p.alive && p.kind === 'burst'), s = B.map(p => p.s0).sort((a, b) => a - b), l = B.map(p => p.life).sort((a, b) => a - b);
   check('a sky of flak has large ones and small ones, some gone soon and some that hang', READY.burst && B.length === 24 && s[23] > 1.9 * s[0] && l[23] > 2 * l[0] && l[23] < 12, `${s[0].toFixed(2)} to ${s[23].toFixed(2)}, ${l[0].toFixed(1)} to ${l[23].toFixed(1)} s`); }
+// (a flash is drawn out only if whoever made it says so: what had the place before left its own stretch behind, and a blast lit a white needle 35 m long)
+{ for (const p of C.parts) { p.alive = false; p.rx = p.ry = p.rz = 20; } const p = C._spawn('flash', new V(0, 1500, 0), 0, 0, 0, 1, 1, 1); check('a place taken again has nothing left of the last one', p.rx === 0 && p.ry === 0 && p.rz === 0); }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);
