@@ -90,15 +90,17 @@ export function makeRecord({ progress }) {
     const badge = document.createElement('i'), words = document.createElement('span'), name = document.createElement('b'), how = document.createElement('em'), bar = document.createElement('u'), end = document.createElement('small');
     badge.textContent = m.mark; name.textContent = m.name; how.textContent = m.how + brings(m);
     words.append(name, how, bar); b.append(badge, words, end);
-    b.parts = { bar, end };
+    b.parts = { bar, end, badge };
     b.addEventListener('focus', () => b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }));      // (a button, so that the D-pad can walk down the list and bring each into view)
     lines.set(m.id, b);
     return b;
   };
+  let art = null;                              // the medals drawn (src/medal-art.js, fetched the first time the tab is seen)
   let laid = '';                               // which lines are in the list, in order: put there again only when that changes
   function render() {
     const r = progress.record;
     if (!ui.groups || !ui.list) return;
+    if (!art) { art = () => null; import('./medal-art.js').then(m => { art = m.medalArt; render(); }).catch(() => { /* the plain badges, then */ }); }
     const here = listed(r), there = m => here.includes(m);
     for (const b of tabs) {
       const id = b.dataset.group, all = id === 'newest' ? here : here.filter(m => m.group === id);
@@ -119,6 +121,7 @@ export function makeRecord({ progress }) {
     for (const m of list) {
       const b = line(m), got = !!r.medals[m.id], n = nearTo(m, r);
       mark(b, 'data-earned', got ? '1' : '0');
+      if (got && !b.parts.drawn) { const s = art(m, `r-${m.id}`, 26); if (s) { b.parts.drawn = true; b.parts.badge.innerHTML = s; b.parts.badge.className = 'art'; } }
       say(b.parts.end, got ? dayWords(r.when[m.id]) || 'Won' : n.need > 1 ? `${num(n.have)} of ${num(n.need)}` : '');
       const bar = got || n.need < 2;
       if (b.parts.bar.hidden !== bar) b.parts.bar.hidden = bar;

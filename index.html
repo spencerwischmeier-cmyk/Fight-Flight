@@ -1128,7 +1128,7 @@ body.m-words #toast{visibility:hidden}
 </style>
 <section id="hangar" hidden>
   <div id="hg-dark" hidden></div>
-  <div class="hg-title"><h2>Hangar</h2><p>Credits<b id="hg-credits">0</b></p><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
+  <div class="hg-title"><p class="hg-where">Hangar <span>Credits<b id="hg-credits">0</b></span></p><h2 id="hg-on">Hangar</h2><p id="hg-hint">Drag to turn the jet</p><p class="hg-cap" id="hg-jet-cap" hidden></p><p class="hg-note" id="hg-note" aria-live="polite" hidden></p></div>
   <!-- (before the panel in the page, so that while the panel is away Circle and Escape find this button first) -->
   <button id="hg-look" aria-pressed="false">Look closer</button>
   <!-- the showroom's fixed looks: shown beside that button while the aircraft has the screen -->
@@ -1327,7 +1327,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 #free .pic{position:absolute}
 #free .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.66),rgba(7,10,16,.08) 52%,rgba(7,10,16,.4)),linear-gradient(rgba(7,10,16,0) 40%,rgba(7,10,16,.74))}
 #free .words{grid-area:words;display:flex;flex-direction:column;gap:6px;max-width:40ch}
-#fr-best{color:var(--amber)!important;font-size:12px!important}
+#fr-best{color:var(--amber)!important;font-size:12px!important}#fr-best:empty{display:none}#fr-stake{font-size:12px!important;max-width:36ch}
 #free .opts{grid-area:opts;display:grid;align-content:start;gap:9px;justify-items:end}
 #free .opts .row{gap:12px;font-size:12.5px}
 #free .seg{background:rgba(12,17,25,.56);border-radius:5px}
@@ -1616,7 +1616,12 @@ body.holo #db-chart{visibility:hidden}
 #so-replay{background:rgba(14,19,27,.9)}
 .pv-picks button,.hg-swatches button,.hg-tiles button,.hg-medals button,:is(.hg-strip,#rise-list) button,.hg-win,#hg-look,#hg-looks button{border-radius:4px}
 .hg-kinds button[aria-pressed="true"]{border-radius:3px 3px 0 0}
-.hg-title h2{letter-spacing:.12em}
+.hg-title h2{letter-spacing:.08em;white-space:nowrap}
+/* (its name over it, as where an aircraft is chosen; where he is and what he has to spend on the line above; the medals and their groups cut like the rest) */
+.hg-title .hg-where{margin:0 0 2px;font-size:11px;font-weight:600;letter-spacing:.16em;color:var(--amber)}.hg-where span{margin-left:12px;color:var(--ink);font-weight:400;letter-spacing:.06em;text-transform:none;font-size:12px}.hg-title .hg-where b{font-size:20px}
+.hg-seats.hg-groups button{border-radius:4px}
+.hg-medals button{border:0;border-left:3px solid rgba(246,236,218,.24);background:linear-gradient(90deg,rgba(16,22,32,.86),rgba(16,22,32,.42))}.hg-medals button[data-earned="1"]{border-left-color:var(--amber)}
+.hg-medals button[data-earned="1"] i.art{width:30px;height:38px;line-height:0;border:0;border-radius:0;background:none;display:grid;place-items:center}.hg-medals i.art text{font-family:var(--display);font-weight:500}
 /* (the hangar's panel is no box any more: the hall darkens towards it, as it does on the page where an aircraft is chosen) */
 #hangar:not([data-book="1"]) .sheet{border:0;border-radius:0;background:linear-gradient(90deg,rgba(8,11,17,0),rgba(8,11,17,.8) 11%,rgba(8,11,17,.9));width:calc(min(358px,49vw) + var(--gr));max-height:none;margin:calc(-1*var(--gt)) calc(-1*var(--gr)) calc(-1*var(--gb)) 0;padding:var(--gt) var(--gr) var(--gb) 38px}
 #hangar #hg-tabs{border:0;border-radius:0;border-bottom:1px solid var(--line)}
@@ -1868,7 +1873,7 @@ body.replay #after{display:none!important}
 </style>
 <section id="free" class="way" aria-label="Free flight" hidden>
   <div class="pic" id="fr-pic" aria-hidden="true"></div>
-  <div class="words"><p class="sub">Free flight</p><h2 id="fr-name"></h2><p class="say" id="fr-say"></p><p class="say" id="fr-best"></p></div>
+  <div class="words"><p class="sub">Free flight</p><h2 id="fr-name"></h2><p class="say" id="fr-say"></p><p class="say" id="fr-best"></p><p class="say" id="fr-stake">Calls and waves add to a bonus. Shot down, it is lost; land, and it is half as much again.</p></div>
   <div class="opts">
     <div class="row"><span>Enemies</span><div class="seg"><button data-fr-foes="1" aria-pressed="true">On</button><button data-fr-foes="0" aria-pressed="false">Off</button></div></div>
     <div class="row"><span>Start from</span><div class="seg"><button data-fr-from="1" aria-pressed="true">Airfield</button><button data-fr-from="2" aria-pressed="false">Ship</button><button data-fr-from="0" aria-pressed="false">In the air</button></div></div>

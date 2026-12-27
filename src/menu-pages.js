@@ -86,7 +86,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // ---- the pause menu says what is being flown, and what is asked just now
   const where = $('menu-where'); let task = '', what = null;
   on('mission:start', m => { what = m?.name ?? null; task = ''; }); on('mission:objective', o => { task = o?.text ?? ''; }); on('begin', o => { if (o?.mode !== 'mission') { what = o?.mode === 'school' ? 'Flight school' : o?.mode === 'proving' ? 'Proving flight' : 'Free flight'; task = ''; } });
-  on('pause', up => { if (up && where) { const C = game.combat, far = what === 'Free flight' && C?.wave > 0 ? `Wave ${C.wave}, ${C.player?.kills ?? 0} shot down` : ''; where.textContent = [what, task || far].filter(Boolean).join(' \u00b7 '); } });
+  on('pause', up => { if (up && where) { const C = game.combat, far = what !== 'Free flight' ? '' : C?.wave > 0 ? `Wave ${C.wave}, ${C.player?.kills ?? 0} shot down${C.calls?.pot ? `, bonus ${num(C.calls.pot)}` : ''}` : C?.calls?.pot ? `Bonus ${num(C.calls.pot)}` : ''; where.textContent = [what, task || far].filter(Boolean).join(' \u00b7 '); } });
   const menu = $('menu'); if (menu && typeof MutationObserver === 'function') new MutationObserver(() => { if (!menu.hidden && menu.classList.contains('settings') && where) where.textContent = 'Kept on this device'; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 
   // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won

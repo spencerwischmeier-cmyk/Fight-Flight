@@ -128,7 +128,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       cards.find(b => b.dataset.sky === k)?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       try { S()?.prepareSky?.(k); } catch { /* worked out as the flight begins, then */ }
     };
-    const marks = () => { for (const b of free.querySelectorAll('[data-fr-foes]')) b.setAttribute('aria-pressed', String((b.dataset.frFoes === '1') === !!enemies())); for (const b of free.querySelectorAll('[data-fr-from]')) b.setAttribute('aria-pressed', String(b.dataset.frFrom === String(takeoff()))); };
+    const marks = () => { $('fr-stake').hidden = !enemies(); for (const b of free.querySelectorAll('[data-fr-foes]')) b.setAttribute('aria-pressed', String((b.dataset.frFoes === '1') === !!enemies())); for (const b of free.querySelectorAll('[data-fr-from]')) b.setAttribute('aria-pressed', String(b.dataset.frFrom === String(takeoff()))); };
     free.addEventListener('click', e => {
       const b = e.target.closest?.('button'); if (!b) return;
       if (b.dataset.frFoes) document.querySelector(`#menu [data-enemies="${b.dataset.frFoes}"]`)?.click(); else if (b.dataset.frFrom) document.querySelector(`#menu [data-takeoff="${b.dataset.frFrom}"]`)?.click(); else return;

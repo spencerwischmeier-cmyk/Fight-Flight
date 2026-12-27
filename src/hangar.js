@@ -309,7 +309,7 @@ export function install() {
   if (!el || !openBtn || !$('hg-swatches') || !$('hg-ups') || !$('hg-ask')) { game.hangar = { open() {}, close() {}, get isOpen() { return false; } }; return; }
 
   const ui = {
-    panel: el.querySelector('.sheet'), credits: $('hg-credits'), swatches: $('hg-swatches'), name: $('hg-paint-name'), state: $('hg-paint-state'),
+    panel: el.querySelector('.sheet'), credits: $('hg-credits'), onShow: $('hg-on'), swatches: $('hg-swatches'), name: $('hg-paint-name'), state: $('hg-paint-state'),
     about: $('hg-paint-about'), buy: $('hg-buy'), back: $('hg-back'),
     ups: $('hg-ups'), upName: $('hg-up-name'), upState: $('hg-up-state'), upAbout: $('hg-up-about'), upBuy: $('hg-up-buy'),
     wps: $('hg-wps'), wpName: $('hg-wp-name'), wpState: $('hg-wp-state'), wpAbout: $('hg-wp-about'), wpBuy: $('hg-wp-buy'),
@@ -775,6 +775,7 @@ export function install() {
         + (share && real && real !== w.carried ? `\nThe ${jet.short} carries ${real}.` : share && !real ? `\nThe ${jet.short} carries ${Math.abs(share)}% ${share > 0 ? 'more' : 'fewer'}.` : '') + (have && w.id !== on ? '\nChoose it to carry it.' : ''));
       offer(ui.wpBuy, have ? null : priceOf(w), `Buy for ${num(priceOf(w))}`);
     }
+    say(ui.onShow, airframeById(lookJet)?.name ?? 'Hangar');          // (over the hall: which aircraft stands there, as on the page of choosing)
     // record
     career.render();
     if (tab === 'record') rec.render();
