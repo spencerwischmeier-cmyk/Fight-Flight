@@ -29,7 +29,7 @@ const GUN = { gunRange: 1550, gunEvery: 0.14, gunHit: 3, gunSpeed: 850, gunSprea
 export const CHARGES = 5, FALL = 2.35;          // (how many may be out at once; seconds from the stern to the water)
 
 addKind({
-  id: 'skimmer', name: 'Skimmer', many: 'skimmers', tag: 'SKIMMER', armour: 460, speed: 0.55, turn: 0.4, size: 2.5, tint: [1, 1, 1], gap: 2,
+  id: 'skimmer', name: 'Skimmer', many: 'skimmers', tag: 'SKIMMER', armour: 360, speed: 0.55, turn: 0.4, size: 2.5, tint: [1, 1, 1], gap: 2,
   brain: 'skimmer', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1300, flareEvery: 0.6, spoof: 0.15, score: 450,
   bank: 0.16, roll: 0.8, burner: false, low: 6, pieces: 9, own: flies, shy, lost: down,
 });
