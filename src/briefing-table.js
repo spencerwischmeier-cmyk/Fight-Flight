@@ -249,10 +249,10 @@ export function installTable({ renderer, world, post }) {
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
   }
   // The names stand beside what they name, each on the end of a thin line: where, src/briefing-frame.js says a few times a second; in between they go with what they name.
-  let names = [], due = 0; const dots = [], onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
+  let names = [], due = 0, used = 0; const dots = [], spare = [], tmp3 = new V(), onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
   function label(dt = 0.016) {
-    root.updateMatrixWorld(); leadN = 0; dots.length = 0; names.length = 0; const all = over || line < 0;
-    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); }); t.gone = !all && m.line !== line; names.push(t); }
+    root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0;
+    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = !all && m.line !== line; names.push(t); }
     if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = names.filter(t => t.gone && t.m.k !== 0); lay([...now, ...old], dots, free); now.push(...old); for (const t of names) if (!now.includes(t)) t.ok = false; }
     for (const t of names) {
       // (a new place near by it slides to; for one further off it goes out and comes up there)

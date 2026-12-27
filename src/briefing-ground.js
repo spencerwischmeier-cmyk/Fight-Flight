@@ -34,7 +34,7 @@ const LAND = SHEET + `uniform float uPeak,uGrow,uRed;uniform vec3 uGoal;uniform 
   vec3 n=normalize(vec3(-k4.g,1.,-k4.b)),v=normalize(cameraPosition-vW);float lit=clamp(dot(n,normalize(vec3(-.62,.50,-.60))),0.,1.),fill=clamp(dot(n,normalize(vec3(.7,.45,.55))),0.,1.),open=clamp(vN.x,0.,1.),k=clamp(h/uPeak,0.,1.),fr=pow(1.-clamp(dot(n,v),0.,1.),3.);
   vec3 c=vec3(.0035,.020,.027)+vec3(.075,.31,.355)*pow(lit,1.7)*(.45+.75*k)+vec3(.004,.045,.066)*fill;c*=.22+1.15*open*open;c+=vec3(.05,.21,.25)*fr*(.3+.7*open);
   float s5=uPeak>900.?50.:20.,mi=thin(h/s5,.0),ma=thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit)+vec3(.11,.44,.50)*ma*(.45+.55*lit);
-  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,max(k4.a,0.)/max(fwidth(k4.a),2e-3)));
+  c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,abs(k4.a)/max(fwidth(k4.a),1e-4)));
   vec2 cell=vW.xz*260.,ci=floor(cell);float gr=h21(ci),tw=step(.965,gr)*(1.-smoothstep(.12,.34,length(fract(cell)-.5)))*(.5+.5*sin(uT*(1.+gr*3.)+gr*900.));c+=vec3(.10,.42,.48)*tw*(.3+k);
   float s,t=sheet(vW.xz,s);c+=c*t*1.6+vec3(.01,.06,.07)*t+vec3(.35,1.35,1.55)*(1.-smoothstep(.5,2.,abs(s)/max(fwidth(s),1e-5)));
   float cut=1.-smoothstep(.0,.004,1.-r);c+=vec3(.2,.8,.95)*cut;float w=uGrow*1.2-r;c+=vec3(.5,1.7,1.95)*exp(-w*26.)*step(uGrow,.99);

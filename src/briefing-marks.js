@@ -47,7 +47,7 @@ export function ribbons(lists, col, u, { w = 2.2, dash = 0, closed = false } = {
 }
 const flat = (frag, col, u, more = {}, o = {}) => mat(frag, { uT: u.uT, uCol: { value: tint(col) }, uOn: { value: 0 }, ...more }, { ...GLOW, side: THREE.DoubleSide, ...o });
 // a body of folded light: each facet by the way it faces, its edge toward the eye brighter
-const HULL = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=cross(dFdx(vW)*99.,dFdy(vW)*99.);n/=max(length(n),1e-9);if(n.y<0.)n=-n;float l=clamp(dot(n,normalize(vec3(-.55,.62,-.5))),0.,1.);gl_FragColor=vec4(uCol*(.10+.62*l*l)*uOn,.86*uOn);}';
+const HULL = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=cross(dFdx(vW)*99.,dFdy(vW)*99.);n/=max(length(n),1e-9);if(dot(n,cameraPosition-vW)<0.)n=-n;float l=clamp(dot(n,normalize(vec3(-.55,.62,-.5))),0.,1.);float scan=.86+.14*sin(vW.y*900.-uT*5.);gl_FragColor=vec4(uCol*(.055+.50*l*l)*scan*uOn,.84*uOn);}';
 const DOME = 'uniform vec3 uCol;uniform float uOn,uBeam;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6),g=max(line(vU.x*24.,.0),line(vU.y*6.,.0));if(vU.y<1.-uOn)discard;float a=fract(vU.x+uT*.16),b=uBeam*(pow(a,14.)*.34+smoothstep(.988,1.,a)*.5);float foot=smoothstep(.10,0.,1.-vU.y);gl_FragColor=vec4(uCol*(f*.082+g*.034+.003+b*(.35+.65*vU.y)*.8+foot*.03)*uOn,(f*.05+.008+b*.08)*uOn);}';
 const RING = 'uniform vec3 uCol;uniform float uOn,uPulse,uFill;void main(){float r=length(vU-.5)*2.;if(r>1.)discard;float w=fwidth(r);float a=1.-smoothstep(w*.7,w*1.9,abs(r-.95));float p=uPulse<0.?fract(uT*.32):min(uPulse,1.);float b=(1.-smoothstep(w*.6,w*2.2,abs(r-p*.95)))*(1.-p)*.45;float an=atan(vU.y-.5,vU.x-.5)/6.2831853;float c=(1.-smoothstep(w*1.2,w*2.4,abs(r-.89)))*step(.72,fract(an*4.+uT*.035)),t=line(an*72.,.3)*step(.91,r)*step(r,.94)*.7;float k=a+b+c+t+uFill*smoothstep(.3,.95,r);gl_FragColor=vec4(uCol*k*.78*uOn,.3*k*uOn);}';
 const SITE = 'uniform vec3 uCol;uniform float uOn,uHurt;void main(){vec3 n=normalize(vN);float l=clamp(n.x*-.45+n.y*.62+n.z*-.4+.15,0.,1.),live=1.-uHurt*.82;gl_FragColor=vec4(uCol*(.16+.8*l)*(.88+.12*sin(uT*4.))*live*uOn,.92*uOn);}';
@@ -56,7 +56,7 @@ const BURST = 'uniform vec3 uCol;uniform float uOn,uAge;void main(){vec2 p=(vU-.
 // The programs above, each once, out of sight: compiled while the menu stands there and not as Sundial speaks.
 export function warmers(u) {
   const g = new THREE.Group(), one = new THREE.PlaneGeometry(0.01, 0.01); g.visible = false; const c = COLOUR.foe;
-  g.add(new THREE.Mesh(one, flat(HULL, c, u)), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
+  g.add(new THREE.Mesh(one, flat(HULL, c, u, {}, { depthWrite: true })), new THREE.Mesh(one, flat(DOME, c, u, { uBeam: { value: 0 } })), new THREE.Mesh(one, flat(RING, c, u, { uPulse: { value: -1 }, uFill: { value: 0 } })), new THREE.Mesh(one, flat(SITE, c, u, { uHurt: { value: 0 } }, { depthWrite: true })), new THREE.Mesh(one, flat(BURST, c, u, { uAge: { value: 0 } })), ribbons([[new V(), new V(1, 0, 0)]], c, u));
   return g;
 }
 
@@ -66,15 +66,27 @@ function fold(out, edge, x, y, z, size, tall) {
   const put = (a, h, b) => out.push(x + a * size, y + h * size, z + b * size);
   for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length], [ax, ah] = top(a[0]), [bx, bh] = top(b[0]); put(a[0], 0, a[1]); put(b[0], 0, b[1]); put(bx, bh, 0); put(a[0], 0, a[1]); put(bx, bh, 0); put(ax, ah, 0); }
 }
+// A ship: straight sides up to a deck, and on it what she is known by: houses, turrets, a mast ([from, to along her, half as wide, foot, top]).
+const DECKS = {
+  warship: [[-0.12, 0.10, 0.045, 0.045, 0.12], [-0.02, 0.05, 0.03, 0.12, 0.19], [0.0, 0.015, 0.008, 0.19, 0.30], [0.2, 0.27, 0.022, 0.045, 0.075], [-0.34, -0.2, 0.045, 0.045, 0.10]],
+  cargo: [[-0.42, -0.28, 0.075, 0.06, 0.20], [-0.37, -0.33, 0.03, 0.20, 0.26], [-0.2, 0.0, 0.07, 0.06, 0.12], [0.04, 0.24, 0.07, 0.06, 0.10]],
+  cruiser: [[-0.10, 0.12, 0.05, 0.04, 0.11], [0.0, 0.08, 0.035, 0.11, 0.2], [0.03, 0.045, 0.008, 0.2, 0.32], [0.18, 0.25, 0.028, 0.04, 0.075], [0.28, 0.34, 0.022, 0.04, 0.065], [-0.2, -0.13, 0.03, 0.04, 0.12], [-0.34, -0.26, 0.028, 0.04, 0.075]],
+  sub: [[0.04, 0.2, 0.018, 0.03, 0.10]],
+};
+function hullOf(out, edge, x, y, z, size, kind) {
+  const deck = kind === 'sub' ? 0.03 : kind === 'cargo' ? 0.06 : 0.045, put = (a, h, b) => out.push(x + a * size, y + h * size, z + b * size), quad = (a, b, c, d) => { put(...a); put(...b); put(...c); put(...a); put(...c); put(...d); };
+  for (let i = 0; i < edge.length; i++) { const a = edge[i], b = edge[(i + 1) % edge.length]; quad([a[0] * 0.97, 0, a[1] * 0.8], [b[0] * 0.97, 0, b[1] * 0.8], [b[0], deck, b[1]], [a[0], deck, a[1]]); put(a[0], deck, a[1]); put(b[0], deck, b[1]); put(-0.02, deck, 0); }
+  for (const [p, q, w, l, h] of DECKS[kind] ?? []) { const c = [[p, -w], [q, -w], [q, w], [p, w]]; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; quad([a[0], l, a[1]], [b[0], l, b[1]], [b[0], h, b[1]], [a[0], h, a[1]]); } quad([p, h, -w], [q, h, -w], [q, h, w], [p, h, w]); }
+}
 const bare = tri => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(tri), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(tri.length), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(tri.length / 3 * 2), 2)); return g; };
 
 // A flight or a convoy: all of it two drawings (its bodies, its edges), and a stem down to the sea. `way(k, out)` gives its place on its way, k 0 to 1.
 export function flightOf(q, col, u, unitOf) {
   const g = new THREE.Group(), unit = unitOf * (SIZE[q.shape] ?? 1), me = q.shape === 'me', shape = me ? mine() : q.jet ? jet(q.jet) : around(HALF[q.shape] ?? HALF.fighter), ship = /ship|cargo|cruiser|sub/.test(q.shape), tri = [], edges = [];
-  const add = (edge, size, x, z, y = 0) => { fold(tri, edge, x * unit, y * unit, z * unit, size, ship ? 0.10 : 0.075); edges.push(edge.map(p => new V(x * unit + p[0] * size, y * unit, z * unit + p[1] * size))); };
+  const ends = g.userData.ends = [], add = (edge, size, x, z, y = 0, kind = q.shape) => { ends.push(new V(x * unit, y * unit, z * unit)); if (ship) hullOf(tri, edge, x * unit, y * unit, z * unit, size, kind); else fold(tri, edge, x * unit, y * unit, z * unit, size, 0.075); const up = ship ? (kind === 'cargo' ? 0.06 : 0.045) * size : 0; edges.push(edge.map(p => new V(x * unit + p[0] * size, y * unit + up, z * unit + p[1] * size))); };
   for (let i = 0; i < q.n; i++) { if (q.swarm) add(shape, unit, Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.8); else if (ship) add(shape, unit, -i * 1.35, 0); else { const s = i - (q.n - 1) / 2; add(shape, unit, -Math.abs(s) * 0.85, s * 1.25); } }
-  if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);
-  const body = new THREE.Mesh(bare(tri), flat(HULL, col, u)), edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); g.userData.unit = unit;
+  if (q.lead) add(around(HALF[q.lead]), unit, 1.5, 0, 0, q.lead); for (let i = 0; i < (q.with ?? 0); i++) add(around(HALF.fighter), unit * 0.85, -1, i ? 1.1 : -1.1);
+  const body = new THREE.Mesh(bare(tri), flat(HULL, col, u, {}, { depthWrite: true })), edge = ribbons(edges, col, u, { w: me ? 1.5 : 1.25, closed: true }); body.renderOrder = 9; g.add(body, edge); g.userData.unit = unit;
   if (!ship && q.h > 60) { const stem = ribbons([[new V(0, 0, 0), new V(0, -1, 0)]], col, u, { w: 0.9 }); g.add(stem); g.userData.stem = stem; }
   g.userData.show = k => { body.material.uniforms.uOn.value = k; edge.material.uniforms.uOn.value = k; if (g.userData.stem) g.userData.stem.material.uniforms.uOn.value = k * 0.34; };
   return g;

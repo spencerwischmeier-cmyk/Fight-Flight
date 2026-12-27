@@ -18,7 +18,7 @@ const out = d => [U[0] * d, U[1] * d];
 // A place by its distance from the goal and degrees round from the pilot's way in: a group's `run` and `side`.
 export const placed = (run, side = 0, u = U) => { const a = side * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [(u[0] * c - u[1] * s) * run, (u[0] * s + u[1] * c) * run]; };
 const toward = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], O = [0, 0];
-const foe = (shape, n, name, at, to, h = 2600, more = {}) => ({ side: 'foe', units: { shape, n, name, at, to, h }, path: [at, to], h, ...more });
+const foe = (shape, n, name, at, to, h = 2600, more = {}) => ({ side: 'foe', units: { shape, n, name, at, to, h, lead: more.lead, with: more.with }, path: [at, to], h, ...more });
 const me = (path, h = 2400, more = {}) => ({ side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: path[0], to: path[1], h }, path, h, ...more });
 const via = p => (p.via ?? []).map(q => [q.x, q.z]), pt = q => [q.x, q.z];
 const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g => g.sites ?? [])).filter(s => kinds.includes(s.kind)).map(s => [s.kind, s.x, s.z]);
