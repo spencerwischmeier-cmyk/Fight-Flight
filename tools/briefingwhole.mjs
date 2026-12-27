@@ -1,0 +1,15 @@
+// The real start of the game with its real menus (src/main.js and all, tools/wholepage.mjs: no browser), and briefings opened over the hologram table: does it come and go, does it follow the
+// words, is any shader made late, does anything go wrong? About two minutes. usage: node tools/briefingwhole.mjs
+import { openPage, frame, asked, root } from './wholepage.mjs';
+const { MISSIONS } = await import(root + '/src/mission-data.js'), rec = Object.fromEntries([...MISSIONS.map(m => m.id), 'needles-eye', 'rival-magpie'].map(id => [id, { cleared: true, rank: 'C', score: 1 }]));
+const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(rec) }); let bad = 0, late = 0, phase = ''; const errors = [], check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, ok ? '' : more); };
+asked.log = (kind, what) => { if (kind === 'shader' && phase && /\b(uGrow|uOn|uMarks|uShow|uDot|uMap)\b/.test(String(what))) {      // (the table's own: what the mission brings is built behind the words, and is meant to be)
+    late++; console.log('  shader in', phase, String(what).slice(-120)); } };
+const err = console.error; console.error = (...a) => { errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 400)); }; process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
+await import(root + '/src/main.js'); const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return i; } return n; };
+await run(3000, () => doc.body.classList.contains('ready')); await run(4000, () => g().warm); await run(900, () => g().table); check('the menus bring the table with them', !!g().table); g().menus?.front?.leave?.(); await run(200);
+const draws = []; for (const id of ['cold-morning', 'nightwharf', 'rival-magpie', 'daily']) {
+  g().missions.brief(id, true); phase = `briefing ${id}`; const n = await run(20, () => g().table.on); check(`${id}: the table comes up`, n < 20 && doc.body.classList.contains('holo')); let top = 0; await run(1500, () => { top = Math.max(top, g().table.marks); return g().table.over; }); asked.draws = 0; await frame(); draws.push(`${id} ${asked.draws}`);
+  check(`${id}: it is followed to its end`, g().table.over && top > 0, `line ${g().table.line}, ${top} marks`); phase = ''; g().missions.leave(); await run(60); check(`${id}: and goes`, !g().table.on && !doc.body.classList.contains('holo')); }
+g().missions.brief('salt-road', true); await run(100); g().missions.start('salt-road'); await run(200); check('a flight begins from it, and the table is gone', g().started && !g().table.on && !g().table.marks); check('his way is being written down', g().table.log.n > 1, g().table.log.n);
+check('no shader of the table was made in a briefing', !late, late); const real = errors.filter(e => !/mission-act2/.test(e)); check('nothing went wrong', !real.length, real.slice(0, 3).join(' | ')); console.log(`drawings a frame at the end of each (the glow counted): ${draws.join(', ')}`); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

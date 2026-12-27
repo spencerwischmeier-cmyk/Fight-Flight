@@ -1,53 +1,37 @@
-// The hologram table a campaign mission is briefed over: the island and the sea of the mission stand on it in light, and what Sundial
-// speaks of comes up as he says it, while the eye moves from one place to the next (what, where and when: src/briefing-plan.js).
+// The hologram table a mission is briefed over: the island and the sea of the mission stand on it in light, and what Sundial speaks of comes up as he says it,
+// while the eye glides from one place to the next (what, where and when: src/briefing-plan.js; the ground: src/briefing-ground.js; what comes up:
+// src/briefing-marks.js; where the eye and the names stand: src/briefing-frame.js).
 //
 // It is drawn with the game's own renderer INSTEAD of the world behind the menus (main.js calls draw() while `on`), into the world's own
 // picture, so the glow is the game's (post.js) and a phone has less to draw than the title gives it, not more.
 import * as THREE from 'three';
 import { game, on } from './game.js';
-import { planOf } from './briefing-plan.js';
+import { planOf, linesOf } from './briefing-plan.js';
+import { MISSIONS } from './mission-data.js';
+import { EXTRAS } from './mission-needle.js';
+import { DUELS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
-import { OUTLINES } from './hangar-outlines.js';
 import { gradeFor } from './grade.js';
-import { WORLD } from './island-shape.js';
+import { SFX } from './sounds.js';
+import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
+import { FlightLog, reviewOf } from './briefing-review.js';
+import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
-const N = 208, V = THREE.Vector3, C = { foe: [2.6, 0.32, 0.2], friend: [0.3, 1.15, 2.6], me: [0.45, 1.7, 2.9], goal: [2.7, 1.35, 0.38], '': [0.9, 1.6, 1.8] };
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = d => d - WORLD * Math.round(d / WORLD);
-
-// Shapes from above, nose along +x, one unit long; half of each, the other half is its mirror.
-const HALF = {
-  fighter: [[0.5, 0], [0.2, 0.05], [0.08, 0.09], [-0.2, 0.37], [-0.31, 0.37], [-0.25, 0.1], [-0.38, 0.2], [-0.47, 0.2], [-0.42, 0.04]],
-  ace: [[0.54, 0], [0.24, 0.04], [0.17, 0.15], [0.1, 0.15], [0.07, 0.07], [-0.05, 0.12], [-0.34, 0.42], [-0.44, 0.42], [-0.34, 0.13], [-0.46, 0.08]],
-  drone: [[0.46, 0], [-0.3, 0.42], [-0.4, 0.38], [-0.18, 0]],
-  bomber: [[0.5, 0], [0.45, 0.04], [0.17, 0.06], [-0.05, 0.64], [-0.15, 0.64], [-0.07, 0.06], [-0.36, 0.045], [-0.46, 0.22], [-0.54, 0.22], [-0.48, 0]],
-  transport: [[0.5, 0], [0.46, 0.05], [0.14, 0.07], [0.08, 0.58], [-0.05, 0.58], [-0.07, 0.07], [-0.36, 0.05], [-0.4, 0.23], [-0.5, 0.23], [-0.48, 0]],
-  gunship: [[0.48, 0], [0.4, 0.09], [0.1, 0.11], [0.07, 0.42], [-0.08, 0.42], [-0.1, 0.1], [-0.46, 0.04], [-0.5, 0.15], [-0.56, 0.15], [-0.54, 0]],
-  fort: [[0.34, 0], [0.26, 0.1], [0.06, 0.2], [-0.12, 0.56], [-0.27, 0.56], [-0.2, 0.2], [-0.33, 0.13], [-0.38, 0]],
-  warship: [[0.5, 0], [0.32, 0.05], [0.1, 0.07], [-0.44, 0.065], [-0.5, 0.05], [-0.5, 0]], cargo: [[0.5, 0], [0.42, 0.07], [0.3, 0.09], [-0.46, 0.09], [-0.5, 0.06], [-0.5, 0]],
-  cruiser: [[0.5, 0], [0.34, 0.045], [0.12, 0.075], [-0.1, 0.085], [-0.42, 0.075], [-0.5, 0.05], [-0.5, 0]], sub: [[0.5, 0], [0.42, 0.045], [0.25, 0.06], [-0.2, 0.055], [-0.4, 0.03], [-0.43, 0.1], [-0.48, 0.1], [-0.5, 0]],
-  winged: [[0.5, 0], [0.4, 0.05], [0.05, 0.06], [-0.05, 0.32], [-0.14, 0.32], [-0.12, 0.06], [-0.4, 0.05], [-0.46, 0.16], [-0.52, 0.16], [-0.5, 0]],
-};
-const SIZE = { bomber: 1.35, transport: 1.35, gunship: 1.05, fort: 2.5, cruiser: 2, warship: 1.05, cargo: 1.05, sub: 1.7, drone: 0.62, winged: 0.7, ace: 1.1 };      // (against a fighter's)
-const whole = h => [...h, ...h.slice(0, -1).reverse().filter(p => p[1] > 0).map(p => [p[0], -p[1]]), ...(h[h.length - 1][1] > 0 ? [[h[h.length - 1][0], -h[h.length - 1][1]]] : [])].filter((p, i, a) => !i || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
-function around(h) { const up = h.filter(p => p[1] > 0), a = [...h]; for (let i = up.length - 1; i >= 0; i--) a.push([up[i][0], -up[i][1]]); return a; }
-function mine() {                              // his own aircraft, from the hangar's outlines (50 by 38, nose to the right)
-  const d = OUTLINES[game.progress?.selected?.jet]; if (!d) return around(HALF.fighter);
-  const n = d.match(/-?\d*\.?\d+/g).map(Number), out = []; for (let i = 0; i + 1 < n.length; i += 2) out.push([(n[i] - 25) / 48, (n[i + 1] - 19) / 48]);
-  return out.filter((p, i) => !i || Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]) > 0.02);
-}
-
-const HEAD = 'precision highp float;\nvarying vec3 vW;varying vec3 vN;varying vec2 vU;uniform float uT;\nfloat h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\nfloat ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}\nfloat fbm(vec2 p){float a=0.,w=.5;for(int i=0;i<4;i++){a+=w*ns(p);p=p*2.03+7.1;w*=.5;}return a;}\nfloat line(float v,float w){float d=abs(fract(v-.5)-.5),f=fwidth(v);return (1.-smoothstep(w*f,(w+1.)*f,d))*(1.-smoothstep(.25,.6,f));}\n';
-const VERT = 'varying vec3 vW;varying vec3 vN;varying vec2 vU;void main(){vU=uv;vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-const mat = (frag, u, o = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: HEAD + frag, uniforms: u, ...o });
-const GLOW = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };      // (colour laid on, alpha how much of what is behind it goes)
+// who says a line, as it stands before the words
+const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
+const V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 1.7, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
-  const grade = { ...gradeFor('studio'), exposure: 1, bloom: 0.17, black: 0.004, sat: 1.04, shade: [1, 1, 1], light: [1, 1, 1], corner: 0.72, from: [0.55, 2.2] };
-  let plan = null, id = null, cues = [], marks = [], clock = 0, line = -1, at = 0, dur = 1, waited = 0, spoken = false, over = false, held = 0, built = 0, last = 0, warm = false;
-  const hand = { yaw: 0, pitch: 0, zoom: 0, id: null, x: 0, y: 0, two: 0, still: 9 }, eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, tmp = new V(), tmp2 = new V();
+  const grade = { ...gradeFor('studio'), exposure: 1, bloom: 0.15, black: 0.004, sat: 1.04, shade: [1, 1, 1], light: [1, 1, 1], corner: 0.72, from: [0.6, 2.4] };
+  let plan = null, id = null, cues = [], marks = [], clock = 0, line = -1, at = 0, dur = 1, waited = 0, spoken = false, over = false, shut = 0, seg = null, held = 0, struck = 0;
+  const hand = { yaw: 0, pitch: 0, zoom: 0, two: 0, still: 9 };
+  // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
+  const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new THREE.Vector3(9, 9, 0) }, uRed: { value: 0 }, uRise: { value: 1 }, uSky: { value: 0 }, uFlash: { value: 0 }, uCloud: { value: 0 } };
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uPx: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up)
+  let stormy = false, rang = -9;
 
   // ---- the room, and the table in it
   const room = new THREE.Group(); scene.add(room);
@@ -58,149 +42,175 @@ export function installTable({ renderer, world, post }) {
   wall.position.y = 1.3; room.add(wall);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));c+=vec3(.02,.075,.09)*exp(-max(0.,r-1.3)*1.5);c*=1.-.5*t;gl_FragColor=vec4(c*smoothstep(7.4,3.,r),1.);}', { uT: T }));
   floor.position.y = -1.15; room.add(floor);
-  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
-    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;c+=vec3(.35,1.15,1.35)*(1.-smoothstep(.0035,.0065,abs(r-1.022)));
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.002,.005,abs(r-1.225)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T }));
+  // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
+  const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+    for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
+  const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
+  const rim = new THREE.Mesh(new THREE.RingGeometry(1.012, 1.24, 128, 1).rotateX(-Math.PI / 2), mat(`uniform sampler2D uMarks;uniform vec4 uCall;void main(){float r=length(vW.xz),a=atan(vW.z,vW.x)/6.2831853;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
+    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
+    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8;c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));gl_FragColor=vec4(c,1.);}`, { uT: T, uMarks: marksOn, uCall: u.uCall }));
   rim.position.y = -0.035; room.add(rim);
   const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
   side.position.y = -0.285; room.add(side);
   const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 0.65, 48, 1, true), mat('void main(){gl_FragColor=vec4(vec3(.006,.008,.01)*(.3+vU.y),1.);}', { uT: T })); foot.position.y = -0.83; room.add(foot);
 
-  // ---- the sea, and the light standing over the table's edge
-  const sea = new THREE.Mesh(new THREE.CircleGeometry(1.012, 128).rotateX(-Math.PI / 2), mat(`uniform float uSpan,uScan,uGrow,uRed;uniform vec3 uGoal;void main(){float r=length(vW.xz);vec2 m=vW.xz*uSpan*.5;float g=max(line(m.x/2000.,.35),line(m.y/2000.,.35)),G=max(line(m.x/10000.,.7),line(m.y/10000.,.7));
-    float n=fbm(m*.0012+vec2(uT*.05,uT*.03));vec3 c=mix(vec3(.003,.017,.026),vec3(.007,.038,.052),n);c+=vec3(.012,.055,.068)*g+vec3(.03,.13,.16)*G*.7;
-    c+=vec3(.04,.2,.25)*exp(-pow((r-uScan)*16.,2.))*.7;c+=vec3(.05,.22,.27)*smoothstep(.93,1.,r)*.8;float o=length(vW.xz-uGoal.xy);c+=vec3(.35,.05,.03)*uRed*smoothstep(uGoal.z*1.5,uGoal.z*.6,o)*(.6+.4*sin(uT*4.));
-    c*=.94+.06*sin(gl_FragCoord.y*1.7);c*=smoothstep(0.,.25,uGrow);gl_FragColor=vec4(c,1.);}`, u));
-  sea.position.y = -0.0015; root.add(sea);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.018, 0.62, 96, 1, true), mat('uniform float uGrow;void main(){float a=pow(1.-vU.y,3.)*(.55+.45*ns(vec2(vU.x*160.,uT*.35)));gl_FragColor=vec4(vec3(.03,.13,.16)*a*uGrow,0.);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  beam.position.y = 0.29; beam.renderOrder = 8; root.add(beam);
-
-  // ---- the ground: a net of points, closer together about the place the mission is about; its heights are the world's own
-  const land = new THREE.BufferGeometry(), pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), high = new Float32Array(N * N * 2), idx = new Uint32Array((N - 1) * (N - 1) * 6);
-  for (let j = 0, q = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const a = j * N + i; idx[q++] = a; idx[q++] = a + N; idx[q++] = a + 1; idx[q++] = a + 1; idx[q++] = a + N; idx[q++] = a + N + 1; }
-  land.setAttribute('position', new THREE.BufferAttribute(pos, 3)); land.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); land.setAttribute('uv', new THREE.BufferAttribute(high, 2)); land.setIndex(new THREE.BufferAttribute(idx, 1));
-  const ground = new THREE.Mesh(land, mat(`uniform float uPeak,uScan,uGrow,uRed;uniform vec3 uGoal;void main(){float r=length(vW.xz),h=vU.x;if(h<3.||r>1.||r>uGrow*1.15)discard;vec3 n=normalize(vN),v=normalize(cameraPosition-vW);
-    float lit=clamp(dot(n,normalize(vec3(-.5,.62,-.42))),0.,1.),k=clamp(h/uPeak,0.,1.),rimmed=pow(1.-clamp(dot(n,v),0.,1.),3.);vec3 c=mix(vec3(.007,.05,.062),vec3(.035,.17,.2),k)*(.25+1.7*lit);
-    float s=uPeak>900.?50.:25.;c+=vec3(.05,.23,.27)*line(h/s,.25)*.55+vec3(.16,.62,.7)*line(h/(s*5.),.5)*.75;c+=vec3(.06,.26,.31)*rimmed;c+=vec3(.3,1.05,1.2)*(1.-smoothstep(4.,16.,h))*.8;
-    c+=vec3(.12,.55,.65)*exp(-pow((r-uScan)*16.,2.))*.8;c+=vec3(.4,1.5,1.7)*smoothstep(uGrow*1.15-.05,uGrow*1.15,r)*step(uGrow,.98);
-    float o=length(vW.xz-uGoal.xy);c=mix(c,c*vec3(1.9,.5,.4)+vec3(.05,0.,0.),uRed*smoothstep(uGoal.z*1.5,uGoal.z*.7,o)*.8);c*=.95+.05*sin(gl_FragCoord.y*1.7+uT*3.);gl_FragColor=vec4(c,1.);}`, u, { side: THREE.DoubleSide }));
-  ground.frustumCulled = false; root.add(ground);
-  const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.05,.12,.15)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.34*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  cloud.renderOrder = 6; root.add(cloud);
-
-  // Ribbons: a line drawn so many points wide on the screen, dashed or whole, that grows along its length.
-  const RIB_V = 'attribute vec3 pa,pb;attribute vec2 e;uniform vec2 uRes;uniform float uW;varying float vA;varying float vS;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(pa,1.),b=projectionMatrix*modelViewMatrix*vec4(position,1.),c=projectionMatrix*modelViewMatrix*vec4(pb,1.);vec2 d=(c.xy/c.w-a.xy/a.w)*uRes;d/=max(length(d),1e-4);vA=e.y;vS=e.x;b.xy+=vec2(-d.y,d.x)*e.x*uW/uRes*b.w;gl_Position=b;}';
-  const RIB_F = 'precision highp float;varying float vA;varying float vS;uniform vec3 uCol;uniform float uShow,uDash,uT,uLen,uOn;void main(){if(vA>uShow*uLen)discard;float d=uDash>0.?smoothstep(.0,.06,.62-fract(vA/uDash-uT*.55)):1.;float head=uShow<1.?exp(-(uShow*uLen-vA)*30.):0.;float a=(1.-smoothstep(.45,1.,abs(vS)))*(d+head)*uOn;gl_FragColor=vec4(uCol*a*(1.+2.*head),a*.5);}';
-  function ribbon(pts, col, { w = 2.2, dash = 0, closed = false } = {}) {
-    const p = closed ? [...pts, pts[0]] : pts, n = p.length, P = new Float32Array(n * 6), A = new Float32Array(n * 6), B = new Float32Array(n * 6), E = new Float32Array(n * 4), I = []; let len = 0;
-    for (let i = 0; i < n; i++) {
-      if (i) len += p[i].distanceTo(p[i - 1]);
-      const a = i ? p[i - 1] : closed ? p[n - 2] : p[0], b = i < n - 1 ? p[i + 1] : closed ? p[1] : p[n - 1];
-      for (let s = 0; s < 2; s++) { const k = i * 2 + s; p[i].toArray(P, k * 3); a.toArray(A, k * 3); b.toArray(B, k * 3); E[k * 2] = s ? 1 : -1; E[k * 2 + 1] = len; }
-      if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k, k - 1, k + 1); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('pa', new THREE.BufferAttribute(A, 3)); g.setAttribute('pb', new THREE.BufferAttribute(B, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 2)); g.setIndex(I);
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: RIB_V, fragmentShader: RIB_F, side: THREE.DoubleSide, uniforms: { uRes: RES, uW: { value: w }, uCol: { value: new V(...col) }, uShow: { value: 0 }, uDash: { value: dash }, uT: T, uLen: { value: len }, uOn: { value: 1 } }, ...GLOW }));
-    m.frustumCulled = false; m.renderOrder = 10; return m;
-  }
-  const flat = (frag, col, more = {}) => mat(frag, { uT: T, uCol: { value: new V(...col) }, uOn: { value: 0 }, ...more }, { ...GLOW, side: THREE.DoubleSide });
-  const SOLID = 'uniform vec3 uCol;uniform float uOn;void main(){gl_FragColor=vec4(uCol*(.34+.1*sin(uT*3.))*uOn,.75*uOn);}';
-  const DOME = 'uniform vec3 uCol;uniform float uOn;void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);float f=pow(1.-abs(dot(n,v)),2.2),g=max(line(vU.x*24.,.5),line(vU.y*8.,.5));if(vU.y<uOn*-0.+1.-uOn)discard;gl_FragColor=vec4(uCol*(f*.24+g*.075+.01)*uOn,(f*.16+.02)*uOn);}';
-  const RING = 'uniform vec3 uCol;uniform float uOn;void main(){float r=length(vU-.5)*2.,p=fract(uT*.45);float w=fwidth(r);float a=1.-smoothstep(w*1.2,w*2.6,abs(r-.94));float b=(1.-smoothstep(w,w*3.,abs(r-p*.94)))*(1.-p)*.8;float an=atan(vU.y-.5,vU.x-.5);float c=(1.-smoothstep(.03,.05,abs(r-.86)))*step(.5,fract(an/6.2831853*4.+uT*.05));if(r>1.)discard;float k=a+b+c*.35+.05*smoothstep(.2,.94,r);gl_FragColor=vec4(uCol*k*uOn,.4*k*uOn);}';
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow;void main(){float r=length(vW.xz);vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.3;c+=vec3(.02,.085,.10)*exp(-abs(r-w)*14.)*(1.-w*.6)*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
+  glass.position.y = -0.006; room.add(glass);
+  // the watch round it: dark figures on the far side, their fronts and chins in the table's light; whoever would stand between it and the eye steps out of the way
+  const folk = new THREE.BufferGeometry(), fp = [], fc = [], fi = []; [0.35, 1.02, 1.95, 2.7, 3.5, 4.35, 5.1, 5.75].forEach((a, i) => { const r = 1.52 + 0.15 * ((i * 7) % 3), v = i * 4; for (const [x, y] of [[-0.4, -0.5], [0.4, -0.5], [-0.4, 0.76], [0.4, 0.76]]) { fp.push(Math.sin(a) * r, 0, Math.cos(a) * r); fc.push(x, y, (i * 0.377) % 1); } fi.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); });
+  folk.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); folk.setAttribute('corner', new THREE.Float32BufferAttribute(fc, 3)); folk.setIndex(fi);
+  const people = new THREE.Mesh(folk, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: T, uGrow: u.uGrow },
+    vertexShader: 'attribute vec3 corner;uniform float uT;varying vec2 vP;varying float vS;varying float vK;void main(){vec3 c=position;c.xz*=1.+.05*sin(corner.z*40.);vec2 to=normalize(cameraPosition.xz),at=normalize(c.xz);vK=smoothstep(.05,-.45,dot(to,at));vP=corner.xy;vS=corner.z;vec3 side=vec3(to.y,0.,-to.x);float tall=.93+.12*fract(corner.z*5.3);vec4 w=vec4(c+side*(.70*corner.x+.008*sin(uT*.35+corner.z*30.))+vec3(0.,.70*corner.y*tall,0.),1.);gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: `precision highp float;varying vec2 vP;varying float vS;varying float vK;uniform float uGrow;void main(){vec2 p=vP;float lean=(fract(vS*3.7)-.5)*.16;p.x-=lean*max(p.y+.1,0.);float head=length((p-vec2(lean*.12,.59))/vec2(.078,.108))-1.;float neck=max(abs(p.x)-.048,abs(p.y-.47)-.07)*10.;
+      float w=mix(.175,.235,smoothstep(-.3,.36,p.y)),top=.445-pow(abs(p.x)/.235,2.4)*.13;float body=max((abs(p.x)-w)*10.,(p.y-top)*10.);float d=min(min(head,neck),body),aa=fwidth(d);float a=1.-smoothstep(-aa,aa,d);if(a<.01||vK<.01)discard;
+      float low=exp(-max(p.y+.12,0.)*2.3),front=1.-smoothstep(0.,1.,abs(p.x)/(p.y>.5?.085:.24));float fold=.75+.25*sin(p.x*46.+vS*30.+p.y*9.)*smoothstep(.45,.2,p.y);vec3 c=vec3(.0030,.0045,.006)+vec3(.010,.046,.057)*low*(.12+.88*front*front)*fold*(.2+.8*uGrow);c+=vec3(.012,.046,.055)*smoothstep(.66,.53,p.y)*step(.5,p.y)*front*(.3+.7*uGrow);c+=vec3(.012,.022,.028)*exp(d*6.)*(1.-front)*(.4+.6*fract(vS*9.1));a*=smoothstep(-.5,-.25,p.y);gl_FragColor=vec4(c,a*vK);}` }));
+  people.frustumCulled = false; people.renderOrder = 1; room.add(people);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.045, 1.018, 0.5, 96, 1, true), mat('uniform float uGrow;void main(){float a=pow(max(1.-vU.y,0.),3.2)*(.5+.5*ns(vec2(vU.x*170.,uT*.35)));gl_FragColor=vec4(vec3(.022,.095,.118)*a*uGrow,0.);}', u, { ...GLOW, side: THREE.DoubleSide }));
+  beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
+  const ground = new TableGround(root, u, RES);
+  const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
+  cloud.renderOrder = 6; root.add(cloud); root.add(warmers(u));
 
   // ---- places on the table
   const K = () => 2 / plan.span, place = (x, z, h = 0, o = new V()) => o.set(wrap(x - plan.centre[0]) * K(), h * K() * u.uRise.value, wrap(z - plan.centre[1]) * K());
   const sky = (x, z, h, o) => { const v = place(x, z, h, o); v.y = 0.2 * (1 - Math.exp(-v.y / 0.2)); return v; };      // (what flies: the high ones drawn in, or they would stand over everything)
-  const heightAt = (x, z) => game.scenery?.heightAt?.(((x % WORLD) + WORLD) % WORLD, ((z % WORLD) + WORLD) % WORLD) ?? 0;
-  const net = (k, g) => { const s = k < 0 ? -1 : 1, a = Math.abs(k), room = s < 0 ? 1 + g : 1 - g; return g + s * room * (0.3 * a + 0.7 * a * a * a); };      // -1..1 to the table's edges, close-set about g
-  let gx = 0, gz = 0;
-  function rows(n) {                           // so many rows of the ground a frame: the first press shows the table at once
-    const k = K(), S = plan.span / 2;
-    for (let e = Math.min(N, built + n); built < e; built++) {
-      const z = net(built / (N - 1) * 2 - 1, gz);
-      for (let i = 0; i < N; i++) { const x = net(i / (N - 1) * 2 - 1, gx), q = built * N + i, h = x * x + z * z > 1.05 ? 0 : heightAt(plan.centre[0] + x * S, plan.centre[1] + z * S); pos[q * 3] = x; pos[q * 3 + 1] = h * k * u.uRise.value; pos[q * 3 + 2] = z; high[q * 2] = h; }
-    }
-    if (built < N) return;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {      // (which way each point faces, by its neighbours)
-      const a = (j * N + Math.max(0, i - 1)) * 3, b = (j * N + Math.min(N - 1, i + 1)) * 3, c = (Math.max(0, j - 1) * N + i) * 3, d = (Math.min(N - 1, j + 1) * N + i) * 3, q = (j * N + i) * 3;
-      const x = -(pos[b + 1] - pos[a + 1]) / (pos[b] - pos[a]), z = -(pos[d + 1] - pos[c + 1]) / (pos[d + 2] - pos[c + 2]), l = 1 / Math.hypot(x, 1, z); nor[q] = x * l; nor[q + 1] = l; nor[q + 2] = z * l;
-    }
-    for (const a of ['position', 'normal', 'uv']) land.attributes[a].needsUpdate = true;
-  }
+  const heightAt = (x, z) => game.scenery?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
+  const stand = (x, z, h) => (h > 400 ? sky(x, z, h) : place(x, z, h > 0 ? h + heightAt(x, z) * 0.9 : 8));      // (a low way goes over the ground it crosses)
 
   // ---- the page's part of it: the words over the table
   const D = document, page = D.getElementById('mission-brief'), tags = D.getElementById('holo-tags'), cap = D.getElementById('br-cap'), skip = D.getElementById('br-skip'), steps = D.getElementById('br-plan');
-  function tag(text, side) { const b = D.createElement('b'); b.className = side || 'word'; b.textContent = text; b.style.opacity = 0; tags?.append(b); return b; }
+  // a name: what it says, its side, and the points it names ({ on: a group, up } or places on the table)
+  function name(m, text, points) {
+    const b = D.createElement('b'); b.className = m.side || 'word'; b.textContent = text; b.style.opacity = 0; tags?.append(b);
+    m.names.push({ el: b, m, points, on: [], w: 0, k: 0, said: -1, sx: 0, sy: 0, was: null, ok: false, far: '' });
+  }
+  // the thin lines from the names to what they name, and a small ring round it: one drawing, in points of the screen
+  const LEADS = 26, lp = new Float32Array(LEADS * 12), le = new Float32Array(LEADS * 16), lc = new Float32Array(LEADS * 12), li = []; for (let i = 0; i < LEADS; i++) li.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+  const lg = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', lp, 3], ['e', le, 4], ['c', lc, 3]]) { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); lg.setAttribute(n, b); } lg.setIndex(li); lg.setDrawRange(0, 0);
+  const leads = new THREE.Mesh(lg, new THREE.ShaderMaterial({ vertexShader: 'attribute vec4 e;attribute vec3 c;uniform vec2 uSize;varying vec4 vE;varying vec3 vC;void main(){vE=e;vC=c;gl_Position=vec4(position.x/uSize.x*2.-1.,1.-position.y/uSize.y*2.,0.,1.);}', fragmentShader: 'precision highp float;varying vec4 vE;varying vec3 vC;void main(){float a;if(vE.w<0.){a=1.-smoothstep(.35,1.,abs(vE.x));a*=.75;}else{float r=length(vE.xy)*vE.w;a=(1.-smoothstep(.5,1.2,abs(r-3.6)))+(1.-smoothstep(.6,1.5,r));}gl_FragColor=vec4(vC*a*vE.z,a*vE.z*.6);}', uniforms: { uSize: { value: new THREE.Vector2(844, 390) } }, depthTest: false, side: THREE.DoubleSide, ...GLOW }));
+  leads.frustumCulled = false; leads.renderOrder = 20; scene.add(leads); let leadN = 0;
+  const quad = (pts, es, c, k) => { if (leadN >= LEADS) return; const v = leadN * 4; for (let i = 0; i < 4; i++) { lp[(v + i) * 3] = pts[i * 2]; lp[(v + i) * 3 + 1] = pts[i * 2 + 1]; lc[(v + i) * 3] = c[0]; lc[(v + i) * 3 + 1] = c[1]; lc[(v + i) * 3 + 2] = c[2]; le[(v + i) * 4] = es[i * 3]; le[(v + i) * 4 + 1] = es[i * 3 + 1]; le[(v + i) * 4 + 2] = k; le[(v + i) * 4 + 3] = es[i * 3 + 2]; } leadN++; };
+  const P8 = new Float32Array(8), LINE = [-1, 0, -1, 1, 0, -1, -1, 1, -1, 1, 1, -1], DOT = [-1, -1, 7, 1, -1, 7, -1, 1, 7, 1, 1, 7];
+  function lead(ax, ay, bx, by, c, k, w = 1.1) { w = Math.max(w, u.uPx.value); const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * w, ny = (bx - ax) / l * w; P8[0] = ax - nx; P8[1] = ay - ny; P8[2] = ax + nx; P8[3] = ay + ny; P8[4] = bx - nx; P8[5] = by - ny; P8[6] = bx + nx; P8[7] = by + ny; quad(P8, LINE, c, k); }
+  function dot(x, y, c, k) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? 7 : -7); P8[i * 2 + 1] = y + (i & 2 ? 7 : -7); } quad(P8, DOT, c, k); }
 
   // ---- a cue comes up
-  function units(q, side, seed) {
-    const g = new THREE.Group(), col = C[side] ?? C[''], unit = 0.074 * (SIZE[q.shape] ?? 1), me = q.shape === 'me', shape = me ? mine() : around(HALF[q.shape] ?? HALF.fighter), fills = [];
-    const s = new THREE.Shape(shape.map(p => new THREE.Vector2(p[0], -p[1]))), geo = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), body = flat(SOLID, col), edge = shape.map(p => new V(p[0], 0, p[1]));
-    const a = sky(...q.at, q.h), b = sky(...q.to, q.h), dir = Math.atan2(-(b.z - a.z), b.x - a.x), ship = /ship|cargo|cruiser|sub/.test(q.shape);
-    const spots = []; for (let i = 0; i < q.n; i++) spots.push(q.swarm ? [Math.cos(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 2.4) * (0.35 + 0.24 * Math.sqrt(i)) * 3, Math.sin(i * 5.1) * 0.5] : ship ? [-i * 1.35, 0, 0] : [-Math.abs(i - (q.n - 1) / 2) * 0.85, (i - (q.n - 1) / 2) * 1.25, 0]);
-    const add = (geometry, line, size, x, z, y) => { const h = new THREE.Group(); h.position.set(x * unit, y * unit, z * unit); h.scale.setScalar(size); const f = new THREE.Mesh(geometry, body), o = ribbon(line, col, { w: 1.5, closed: true }); f.renderOrder = 9; o.material.uniforms.uShow.value = 1; h.add(f, o); fills.push(o.material); g.add(h); return h; };
-    const each = spots.map(p => add(geo, edge, unit, p[0], p[1], p[2]));
-    if (q.lead) { const L = around(HALF[q.lead]), G2 = new THREE.ShapeGeometry(new THREE.Shape(L.map(p => new THREE.Vector2(p[0], -p[1])))).rotateX(-Math.PI / 2); each.push(add(G2, L.map(p => new V(p[0], 0, p[1])), unit, 1.5, 0, 0)); }
-    if (q.with) for (let i = 0; i < q.with; i++) { const L = around(HALF.fighter), G2 = new THREE.ShapeGeometry(new THREE.Shape(L.map(p => new THREE.Vector2(p[0], -p[1])))).rotateX(-Math.PI / 2); each.push(add(G2, L.map(p => new V(p[0], 0, p[1])), unit * 0.85, -1, i ? 1.1 : -1.1, 0)); }
-    g.position.copy(a); g.rotation.y = dir;
-    let stem = null; if (q.h > 60) { stem = ribbon([new V(0, 0, 0), new V(0, -a.y, 0)], col, { w: 1.1 }); stem.material.uniforms.uShow.value = 1; g.add(stem); }
-    return { g, set(k, age) { body.uniforms.uOn.value = k; for (const f of fills) f.uniforms.uOn.value = k; if (stem) stem.material.uniforms.uOn.value = k * 0.45;
-      const go = q.swarm ? 0 : 0.1 * (1 - Math.exp(-age * 0.05)) + (me ? 0.015 : 0); g.position.lerpVectors(a, b, go * 2.2); if (q.swarm) { g.rotation.y = age * 0.12; } else if (!ship) g.position.y = a.y + Math.sin(age * 0.9 + seed) * 0.0025; const pop = 1 + 0.5 * Math.pow(1 - k, 2); g.scale.setScalar(pop); }, top: g, lift: unit * 0.45 };
+  const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
+  const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
+  // Its sounds (src/sounds.js; a name that is not there yet is silent). The hum under them is the sound part's own, for as long as the table is up.
+  function chime(n, gain = 1) { if (SFX[n]) game.sound?.ui?.(n, gain); else if (/^mark/.test(n)) game.sound?.ui?.('ui-move'); }
+  const births = new Map(), flights = new Map();      // (flights that come together keep one clock: `wave`; the first of them)
+  function bring(c, still) {
+    const m = { c, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
+    let way = null;
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: c.flown ? 0 : 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.flown ? clamp(age / c.flown, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.units) {
+      const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
+      // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
+      const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still || q.flown ? 0 : q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14, reach = ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86, first = q.still ? 0 : c.from ?? 0.02;
+      if (c.wave && !flights.has(c.wave)) flights.set(c.wave, g);
+      add(g, (k, age) => {
+        const s = (clock - born) / (loop || 1), t = loop && !q.swarm ? s % 1 : 0, f = q.flown ? age / q.flown : q.round ? (first + s) % 1 : q.swarm ? 0.5 + 0.12 * Math.sin(age * 0.17) : first + (reach - first) * Math.min(1, t / 0.86), show = loop && !q.swarm && !q.round ? (1 - ease((t - 0.84) / 0.07)) * (s < 1 ? 1 : ease(t / 0.06)) : 1;
+        along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
+        if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
+        g.scale.setScalar(1 + 0.6 * (1 - k) * (1 - k)); g.userData.show(k * show); m.k = show; if (m.run) m.run.value = f * show || -1; });
+      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
+    }
+    if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;
+      add(g, k => { g.material.uniforms.uOn.value = k; g.scale.setScalar(0.7 + 0.3 * k); if (m.side === 'foe') { u.uRed.value = Math.max(u.uRed.value, k); u.uGoal.value.set(g.position.x, g.position.z, r); } });
+      if (c.ring.name) name(m, c.ring.name, [place(c.ring.at[0], c.ring.at[1], heightAt(c.ring.at[0], c.ring.at[1]) + 40)]); }
+    if (c.dome) { const r = c.dome.r * K(), g = domeOf(r, col, u, c.dome.beam !== false && m.side === 'foe'), pulse = ringOf(r * 1.02, col, u, 0, 0); place(c.dome.at[0], c.dome.at[1], heightAt(c.dome.at[0], c.dome.at[1]) * 0.35, g.position); pulse.position.copy(g.position).setY(0.005); const over = c.dome.on && flights.get(c.dome.on);
+      add(g, k => { if (over) { g.position.x = pulse.position.x = over.position.x; g.position.z = pulse.position.z = over.position.z; } g.material.uniforms.uOn.value = k * (c.dome.dies ? 1 - ease(struck) : 1); g.visible = g.material.uniforms.uOn.value > 0.004; }); add(pulse, (k, age) => { pulse.material.uniforms.uPulse.value = Math.min(1, age / 1.8); pulse.material.uniforms.uOn.value = k * (c.dome.dies ? 1 - ease(struck) : 1) * (0.32 + 0.6 * Math.exp(-age)); });
+      if (c.dome.name) name(m, c.dome.name, [{ g, up: r * 0.6 }]); }
+    if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
+    if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
+      m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
+      if (c.name) name(m, c.name, spots); }
+    if (c.fell) { const f = c.fell, p = stand(f.at[0], f.at[1], Math.max(f.h, heightAt(f.at[0], f.at[1]) + 30)), foot = place(f.at[0], f.at[1], heightAt(f.at[0], f.at[1])).y, a = 0.011, X = ribbons([[new V(-a, 0, -a), new V(a, 0, a)], [new V(-a, 0, a), new V(a, 0, -a)], [new V(0, 0, 0), new V(0, foot - p.y, 0)]], col, u, { w: 1.6 }), b = burstOf(0.07, col, u); X.position.copy(p); b.position.copy(p);
+      add(X, k => { X.material.uniforms.uOn.value = k * 0.85; }); add(b, (k, age) => { b.material.uniforms.uAge.value = Math.min(1, age / 1.3); b.material.uniforms.uOn.value = age < 1.3 ? 1 : 0; b.visible = age < 1.3; }); if (f.name) name(m, f.name, [p.clone()]); }
+    if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
+    if (c.strike) strike(m, c.strike, col, add);
+    if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
+    marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'markFoe' : m.side === 'goal' ? 'markGoal' : 'markFriend', clock - rang < 0.5 ? 0.45 : 1), rang = clock; if (!still && c.dome && m.side === 'foe') chime('tableScan', 0.8);
   }
-  function bring(c, i) {
-    const m = { c, age: 0, parts: [], tags: [], side: c.side ?? '' }, col = C[m.side] ?? C[''];
-    if (c.path) { const h = c.h ?? 0, P = c.path.map(q => (h > 400 ? sky : place)(q[0], q[1], h ? Math.max(h, heightAt(q[0], q[1]) * (h < 400 ? 0 : 1) + (h < 400 ? 0 : 150)) : 8)), smooth = P.length > 2 ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const r = ribbon(smooth, col, { w: 1.9, dash: 0.045 }); root.add(r); m.parts.push({ set: (k, age) => { r.material.uniforms.uShow.value = ease(age / 1.5); r.material.uniforms.uOn.value = k * 0.9; }, g: r }); }
-    if (c.units) { const p = units(c.units, m.side, i); root.add(p.g); m.parts.push(p); if (c.units.name) m.tags.push({ el: tag(c.units.name, m.side), on: p.g, up: p.lift }); }
-    if (c.ring) { const r = c.ring.r * K(), g = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.12, r * 2.12).rotateX(-Math.PI / 2), flat(RING, col)); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004; g.renderOrder = 7; g.material.depthTest = false; root.add(g);
-      m.parts.push({ g, set: k => { g.material.uniforms.uOn.value = k; g.scale.setScalar(0.6 + 0.4 * k); if (m.side === 'foe') { u.uRed.value = Math.max(u.uRed.value, k); u.uGoal.value.set(g.position.x, g.position.z, r); } } });
-      if (c.ring.name) { const y = place(c.ring.at[0], c.ring.at[1], heightAt(c.ring.at[0], c.ring.at[1])); y.y = Math.max(y.y, 0.05) + 0.05; m.tags.push({ el: tag(c.ring.name, m.side), at: y }); } }
-    if (c.dome) { const r = c.dome.r * K(), g = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), flat(DOME, col)); place(c.dome.at[0], c.dome.at[1], heightAt(c.dome.at[0], c.dome.at[1]) * 0.6, g.position); g.scale.y = 0.62; g.renderOrder = 7; root.add(g); m.parts.push({ g, set: k => { g.material.uniforms.uOn.value = k; } }); if (c.dome.name) m.tags.push({ el: tag(c.dome.name, m.side), at: g.position.clone().setY(g.position.y + r * 0.66) }); }
-    if (c.sites) { const mid = new V(); for (const [kind, x, z] of c.sites) {
-      const s = kind === 'fuel' ? 0.011 : 0.013, geo = kind === 'fuel' ? new THREE.CylinderGeometry(s, s, s * 1.6, 10) : kind === 'radar' ? new THREE.ConeGeometry(s, s * 3.4, 4) : new THREE.ConeGeometry(s * 1.1, s * 2, kind === 'gun' ? 3 : 6), g = new THREE.Mesh(geo, flat('uniform vec3 uCol;uniform float uOn;void main(){vec3 n=normalize(vN);gl_FragColor=vec4(uCol*(.25+.75*clamp(n.x*.5+n.y*.6+.2,0.,1.))*(.8+.2*sin(uT*5.))*uOn,.9*uOn);}', col));
-      place(x, z, heightAt(x, z), g.position); g.position.y += s * 1.4; mid.add(g.position); g.renderOrder = 9; root.add(g); m.parts.push({ g, set: (k, age) => { g.material.uniforms.uOn.value = k; g.scale.y = ease(age * 2.2); } }); }
-      if (c.name) { mid.divideScalar(c.sites.length || 1); mid.y += 0.055; m.tags.push({ el: tag(c.name, m.side), at: mid }); } }
-    if (c.note) { const p = sky(c.at[0], c.at[1], c.h ?? 0); p.y += 0.05; m.tags.push({ el: tag(c.note, m.side), at: p }); }
-    if (c.look) { place(c.look.at[0], c.look.at[1], 0, want.at); want.d = c.look.d; want.yaw = c.look.yaw ?? want.yaw; want.pitch = c.look.pitch ?? 31; }
-    marks.push(m);
-    if (i > 0 && (c.units || c.ring || c.sites || c.dome)) game.sound?.ui?.('ui-move');
+  // the blow, rehearsed: something goes from where he lets it go to each place in turn, a burst of light, and what stood there is dark for a while
+  function strike(m, s, col, add) {
+    const from = stand(s.from[0], s.from[1], s.h ?? 1200), each = 1.15, whole = s.at.length * each + 6.5, me = COLOUR.me;
+    s.at.forEach((q, i) => { const to = place(q[0], q[1], heightAt(q[0], q[1]) + 20), mid = from.clone().lerp(to, 0.5); mid.y = Math.max(from.y, to.y) + from.distanceTo(to) * 0.16; const arc = new THREE.QuadraticBezierCurve3(from, mid, to).getPoints(28), r = ribbons([arc], me, u, { w: 1.6 }), b = burstOf(0.105, col, u); b.position.copy(to); b.position.y += 0.004;
+      let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
+        hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; if (tags) tags.textContent = ''; u.uRed.value = 0; u.uGoal.value.set(9, 9, 1); }
+  function clear() { for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
+  // Where the mission's goal is in the world, or null for one that names its own place.
+  function spotOf(m) { const isle = m.goal && (game.scenery?.islands?.find?.(i => i.name === m.goal.island)), base = game.scenery?.base, s = m.goal?.town ?? (base && (base.island ?? 'Harrow') === m.goal?.island ? base : isle); return s ? { x: s.x, z: s.z } : null; }
+  let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
+  function ready_(m) {
+    const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
+    plan = p; laid = key; lay_(p); return p;
+  }
+  function lay_(p) {
+    u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
+    let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
+    u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
+  }
+  const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; };      // (where the eye stands as it opens: low, across the room)
   function open(m) {
-    const isle = m.goal && (game.scenery?.islands?.find?.(i => i.name === m.goal.island)), base = game.scenery?.base, spot = m.goal?.town ?? (base && (base.island ?? 'Harrow') === m.goal?.island ? base : isle);
-    plan = planOf(m, spot ? { x: spot.x, z: spot.z } : null); id = m.id; if (!plan) return false;
-    clear(); u.uSpan.value = plan.span; const g = plan.goal ?? plan.centre; gx = clamp(wrap(g[0] - plan.centre[0]) * K(), -0.8, 0.8); gz = clamp(wrap(g[1] - plan.centre[1]) * K(), -0.8, 0.8);
-    let peak = 60; const S = plan.span / 2; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(plan.centre[0] + x * S, plan.centre[1] + z * S)); }
-    u.uPeak.value = peak; u.uRise.value = clamp(0.23 / (peak * K()), 1.3, 3.2);
-    u.uCloud.value = { overcast: 0.75, storm: 1.15, mist: 0.5, night: 0.3, dawn: 0.25, dusk: 0.3 }[m.sky] ?? 0.2; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); u.uSky.value = m.sky === 'storm' || m.place === 'The open sea' ? 1 : 0;
-    built = 0; u.uGrow.value = 0; begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 4.4; eye.yaw = want.yaw - 34; eye.pitch = 42;
+    if (!ready_(m)) return false; id = m.id; clear();
+    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
+    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
     return true;
+  }
+  // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
+  function extras(m) {
+    const facts = D.getElementById('br-facts'), from = D.getElementById('br-words'); if (!facts || !from) return; let more = D.getElementById('br-more');
+    if (!more) { more = D.createElement('div'); more.id = 'br-more'; facts.prepend(more); } more.textContent = ''; more.hidden = !m.rival && !m.daily; if (more.hidden) return;
+    const face = from.querySelector('.m-face'), week = from.querySelector('.m-week'); if (m.rival && face) more.append(face.cloneNode(true)); if (m.daily) { const p = D.createElement('p'); p.className = 'rule'; p.textContent = m.blurb; more.append(p); if (week) { const w = week.cloneNode(true); more.append(w); requestAnimationFrame(() => { w.hidden = facts.scrollHeight > facts.clientHeight + 1; }); } }
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); words = m.brief.map(k => [k, WORDS[k]?.text ?? '']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; clock = 0; want.at.set(0, 0, 0); want.d = 3; want.yaw = plan.lines[0]?.[0]?.look?.yaw ?? 0; want.pitch = 31;
+    clear(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
-  const said = t => { if (cap && cap.textContent !== t) cap.textContent = t; };
+  const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length); }
-  function next(i) { line = i; at = 0; cues = [...(plan.lines[i] ?? [])]; dur = lens[i] ?? 3; }
-  function end() { while (line < plan.lines.length) { for (const c of cues) bring(c, 0); cues = []; if (line >= plan.lines.length - 1) break; next(line + 1); } over = true; said(words[words.length - 1]?.[1] ?? ''); show(1); if (skip) skip.textContent = 'Replay'; }
+  // what the eye has to hold from this cue to the next one that moves it
+  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
+  function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
+  function glance(c, rest) {
+    if (!c.look) { seg ??= { near: 2.6, pts: [], age: 0 }; seg.pts.push(...points([c])); return; }
+    const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = l.pitch ?? 31; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
+    seg = { near: l.d, pts: P, age: 0 }; for (let i = 0; i < 6; i++) fit(want, P, free, seg.near);
+  }
+  function next(i) { tour = null; line = i; at = 0; cues = [...(plan.lines[i] ?? [])]; dur = lens[i] ?? 3; }
+  const take = still => { const c = cues.shift(); glance(c, cues); bring(c, still); };
+  // the end of it: everything there at once, and the eye goes slowly round it all
+  function rest() { over = true; show(1); if (skip) skip.textContent = 'Replay'; const every = plan.lines.flat(); tour = { i: -1, t: 0, stops: every.flatMap((c, i) => { if (!c.look) return []; const till = every.findIndex((r, k) => k > i && r.look); return [[c, every.slice(i, till < 0 ? undefined : till)]]; }) }; whole(); }
+  function whole() { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = 34; }
+  // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
+  let tour = null;
+  function wander(dt) {
+    if (!tour || tour.stops.length < 2 || hand.still < 7 || pts.size) return; if ((tour.t += dt) < (tour.i < 0 ? 11 : 8)) return; tour.t = 0;
+    if (++tour.i >= tour.stops.length) { tour.i = -1; tour.again = true; whole(); return; } const [c, l] = tour.stops[tour.i], yaw = want.yaw; glance(c, l.slice(1)); if (Math.abs(want.yaw - yaw) > 70) want.yaw = yaw + Math.sign(want.yaw - yaw) * 70;
+  }
+  function end() { while (line < plan.lines.length) { while (cues.length) take(true); if (line >= plan.lines.length - 1) break; next(line + 1); } said(words[words.length - 1]?.[1] ?? ''); rest(); }
   function follow(dt) {
     if (over) { if (words.length) said(words[words.length - 1][1]); return; }
     // the voice leads where there is one; where there is none (no sound, or the radio off) the lines run by themselves
     const cur = game.sound?.radio?.cur, i = cur?.key ? words.findIndex(w => w[0] === cur.key) : -1, wait = game.sound?.radio?.queue?.some?.(q => words.some(w => w[0] === q.key));
     waited += dt; at += dt;
-    if (i >= 0 && i !== line) { while (line >= 0 && cues.length) bring(cues.shift(), 1); next(i); spoken = true; }
+    if (i >= 0 && i !== line) { while (line >= 0 && cues.length) take(true); next(i); spoken = true; }
     if (i >= 0 && i === line) dur = Math.max(2, cur.end - cur.from);
     else if (line < 0) { if (waited > (wait ? 6 : 1.3)) next(0); }
-    else if (at > dur + 0.5 && !(wait && at < dur + 6)) { if (line < plan.lines.length - 1) next(line + 1); else { over = true; show(1); if (skip) skip.textContent = 'Replay'; } }
-    if (line >= 0) {
-      const f = at / dur; while (cues.length && cues[0].t <= f) bring(cues.shift(), marks.length + 1);
+    else if (at > dur + 0.5 && !(wait && at < dur + 6)) { if (line < plan.lines.length - 1) next(line + 1); else rest(); }
+    if (line >= 0 && !over) {
+      const f = at / dur; while (cues.length && cues[0].t <= f) take(marks.length === 0);
       const t = words[line]?.[1] ?? ''; said(t.slice(0, Math.ceil(t.length * clamp(f * 1.12, 0, 1)))); show((line + clamp(f, 0, 1)) / plan.lines.length);
     }
   }
-  skip?.addEventListener('click', () => { game.sound?.click?.(); const m = game.missions?.briefed; if (!plan || !m) return; const s = game.sound; if (over) { begin(m); m.brief.forEach((k, i) => s?.say?.(k, { pri: 5, wait: 0.4 + i * 0.1, ttl: 40, every: 0 })); } else { if (Array.isArray(s?.radio?.queue)) s.radio.queue.length = 0; if (s?.radio?.cur) s._cut?.(s.radio); if (line < 0) next(0); end(); } });
+  skip?.addEventListener('click', () => { game.sound?.click?.(); const m = game.missions?.briefed; if (!plan || !m) return; const s = game.sound; if (over) { begin(m); (m.rival || m.daily ? [] : m.brief).forEach((k, i) => s?.say?.(k, { pri: 5, wait: 0.4 + i * 0.1, ttl: 40, every: 0 })); } else { if (Array.isArray(s?.radio?.queue)) s.radio.queue.length = 0; if (s?.radio?.cur) s._cut?.(s.radio); if (line < 0) next(0); end(); } });
 
   // ---- a finger turns it, two bring it nearer
   const pts = new Map(), spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -209,50 +219,91 @@ export function installTable({ renderer, world, post }) {
   for (const t of ['pointerup', 'pointercancel']) page?.addEventListener(t, e => pts.delete(e.pointerId));
   page?.addEventListener('wheel', e => { hand.zoom = clamp(hand.zoom + e.deltaY * 0.001, -1.1, 0.7); }, { passive: true });
 
-  let on_ = false, seen = false;               // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
-  // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up)
+  // ---- the flight just flown, told again (off unless `reviews` is set: the debrief's page has to make room for it first)
+  const log = new FlightLog(); let reviews = /[?&]review=1/.test(globalThis.location?.search ?? ''), telling = null;
+  on('mission:start', m => log.clear(m?.id ?? null));
+  on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos); });
+  on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, e?.friend ? 'friend' : 'foe'); });
+  on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
+  function review(from = log, goal = null) { const p = reviewOf(from, goal); if (!p) return false; clear(); plan = p; laid = `review ${from.id} ${from.time}`; telling = laid; id = null; lay_(p); u.uCloud.value = 0.12; cloud.position.y = 0.34; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = -36; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_(); return on_ = true; }
+  let on_ = false, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
+  // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
-    const m = !game.started ? game.missions?.briefed : null, yes = !!m && !!game.scenery?.heightAt && D.body.classList.contains('wayin') && !!planOf(m, { x: 0, z: 0 });
-    if (yes && (!on_ || id !== m.id)) { try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = null; } D.body.classList.toggle('holo', on_); }
-    else if (!yes && on_) { on_ = false; id = null; pts.clear(); clear(); D.body.classList.remove('holo'); }
-    return on_;
+    const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
+    const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
+    if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
+    else if (!yes && telling && on_ && reviewing()) return true;
+    else if (!yes && on_) { on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (shut) chime('tableOff'); if (!shut) clear(); }
+    if (!on_ && !shut && !game.started) { if (reviews && reviewing() && log.id && log.n > 8) review(log); else ahead(); }
+    return on_ || shut > 0;
+  }
+  const deb = D.getElementById('mission-debrief'), reviewing = () => !game.started && !!deb && !deb.hidden && !!deb.offsetParent;
+  // while the list stands there, the ground of the mission it shows is laid out, a little a frame
+  // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
+  const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
+  let second = []; import('./mission-act2.js').then(m => { second = m.ACT_TWO ?? []; }).catch(() => { /* no second act here */ });
+  function ahead() {
+    if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = [...MISSIONS, ...EXTRAS, ...DUELS, ...second].find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
+    if (laid && !ground.ready) ground.work(2.5);
   }
   // so much time goes by on the table; and the picture of it
+  const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
   function step(dt) {
-    clock += dt; T.value += dt; if (!plan) return;
-    if (built < N) rows(26); else u.uGrow.value = Math.min(1, u.uGrow.value + dt * 0.75);
-    u.uScan.value = (T.value * 0.22 % 1.5); u.uFlash.value = u.uSky.value && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
-    if (clock > 0.5) follow(dt);
-    // the eye: to the place spoken of, slowly round it, and wherever the hand has turned it
-    try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
-    const e = 1 - Math.exp(-dt * 1.35); want.yaw += dt * (over ? 3.2 : 1.6);
-    eye.at.lerp(want.at, e); eye.d += (want.d - eye.d) * e; eye.yaw += (want.yaw - eye.yaw) * e; eye.pitch += (want.pitch - eye.pitch) * e;
-    u.uRed.value *= Math.exp(-dt * 3);
-    for (const m of marks) { m.age += dt; const k = ease(m.age * 1.9); for (const p of m.parts) p.set(k, m.age); }
+    clock += dt; T.value = (T.value + dt) % 3600; if (!plan) return;
+    if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
+    else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
+    ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = 0.02 + 0.98 * ease(u.uGrow.value * 1.25);
+    u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
+    if (clock > 0.5 && !shut) follow(dt);
+    // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it
+    try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
+    hand.still += dt; if (over && !shut) wander(dt);
+    want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
+    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : 1.75;      // (slower still as it wanders)
+      eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
+    u.uRed.value *= Math.exp(-dt * 3); u.uCall.value.w *= Math.exp(-dt * 1.5); const out = shut ? shut / SHUTS : 1;
+    for (const m of marks) { m.age += dt; const k = ease(m.age * 1.7) * out; for (const p of m.parts) p.set(k, m.age); }
+  }
+  // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
+  let free = freeOf(844, 390), box = null, size = 0;
+  function measure() {
+    const W = innerWidth, H = innerHeight, now = W * 10000 + H; if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H); box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
+    const c = cap?.getBoundingClientRect?.(), s = skip?.getBoundingClientRect?.(), f = steps?.getBoundingClientRect?.(); if (c?.height > 0) free.b = Math.min(free.b, c.top - 6); if (s?.width > 0) free.r = Math.min(free.r, s.right); if (W > H && f?.width > 0 && f.right < W * 0.5) free.l = Math.max(W * 0.3, f.right + 10);
+  }
+  function aim() {
+    const W = world.width, H = world.height, sx = W / innerWidth, sy = H / innerHeight;
+    let pitch = clamp(eye.pitch + hand.pitch, 9, 84) * Math.PI / 180; const yaw = (eye.yaw + hand.yaw) * Math.PI / 180, dist = eye.d * Math.exp(hand.zoom);
+    cam.fov = free.fov; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (free.l + free.r) / 2 * sx, H / 2 - (free.t + free.b) / 2 * sy, W, H); tmp.copy(eye.at);
+    const stands = () => cam.position.set(tmp.x + Math.sin(yaw) * Math.cos(pitch) * dist, tmp.y + Math.sin(pitch) * dist, tmp.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+    // (never under the ground, nor so near that it cuts it)
+    for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value + 0.07) break; pitch = Math.min(1.45, pitch + 0.08); }
+    cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    RES.value.set(W, H).multiplyScalar(0.5 / sx); u.uPx.value = 0.95 / sx; ground.lamps.material.uniforms.uDot.value = 2 * sx;
   }
   function draw(dt) {
-    step(dt); if (!plan) return; const wide = innerWidth > innerHeight;
-    const yaw = (eye.yaw + hand.yaw) * Math.PI / 180, pitch = clamp(eye.pitch + hand.pitch, 9, 84) * Math.PI / 180, dist = eye.d * Math.exp(hand.zoom) * (wide ? 1.06 : 1.75);
-    const W = world.width, H = world.height; cam.aspect = W / H; cam.setViewOffset(W, H, wide ? -W * 0.15 : 0, wide ? H * 0.035 : H * 0.19, W, H); tmp.copy(eye.at); tmp.y += 0.05;
-    cam.position.set(tmp.x + Math.sin(yaw) * Math.cos(pitch) * dist, tmp.y + Math.sin(pitch) * dist, tmp.z + Math.cos(yaw) * Math.cos(pitch) * dist); cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    RES.value.set(W, H).multiplyScalar(0.5 * innerWidth / W);
+    measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
-    label();
   }
-  // The names stand by what they name; one that would lie over another moves up, and none goes under the words at the left.
-  const taken = [];
-  function label() {
-    taken.length = 0; const W = innerWidth, H = innerHeight, wide = W > H, left = wide ? W * 0.36 : 8, right = W - 10, low = wide ? H - 104 : H * 0.5, all = marks.flatMap(m => m.tags.map(t => ({ t, m })));
-    for (const { t, m } of all) {
-      if (t.on) { t.on.getWorldPosition(tmp2); tmp2.y += t.up; } else tmp2.copy(t.at); tmp2.project(cam);
-      let x = (tmp2.x * 0.5 + 0.5) * W, y = (0.5 - tmp2.y * 0.5) * H - 13; t.w ??= t.el.offsetWidth || 60; const w = t.w, hid = tmp2.z > 1 || x < left - 30 || x > right + 40 || y < 4 || y > low + 30;
-      x = clamp(x, left + w / 2, right - w / 2); y = Math.min(y, low);
-      for (let i = 0; i < 5; i++) { const o = taken.find(b => Math.abs(b.x - x) < (b.w + w) / 2 + 4 && Math.abs(b.y - y) < 17); if (!o) break; y = o.y - 17.5; }
-      if (!hid) taken.push({ x, y, w }); t.el.style.opacity = hid ? 0 : ease(m.age * 1.6 - 0.3); t.el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - 8).toFixed(1)}px)`;
+  // The names stand beside what they name, each on the end of a thin line: where, src/briefing-frame.js says a few times a second; in between they go with what they name.
+  let names = [], due = 0, used = 0; const dots = [], spare = [], tmp3 = new V(), onScreen = (p, o) => { if (p.g) { tmp2.setFromMatrixPosition(p.g.matrixWorld); tmp2.y += p.up; } else tmp2.copy(p); tmp2.project(cam); o[0] = (tmp2.x * 0.5 + 0.5) * innerWidth; o[1] = (0.5 - tmp2.y * 0.5) * innerHeight; return o; };
+  function label(dt = 0.016) {
+    root.updateMatrixWorld(); leadN = 0; used = 0; dots.length = 0; names.length = 0; const all = over || line < 0, under = innerWidth > innerHeight && page?.dataset?.tab === 'intel' ? 0.25 : 1;      // (under the Intel page they step back, as the names do)
+    for (const m of marks) for (const t of m.names) { t.w ||= t.el.offsetWidth || 60; while (t.on.length < t.points.length) t.on.push([0, 0]); t.points.forEach((p, i) => { onScreen(p, t.on[i]); dots.push(t.on[i]); if (p.g?.userData.ends && t.m.k !== 0) for (const e of p.g.userData.ends) { const o = spare[used] ??= [0, 0]; used++; p.g.localToWorld(tmp3.copy(e)); onScreen(tmp3, o); dots.push(o); } }); t.gone = !all && m.line !== line; names.push(t); }
+    if ((due -= dt) <= 0) { due = 0.22; const now = names.filter(t => !t.gone && t.m.k !== 0), old = names.filter(t => t.gone && t.m.k !== 0); lay([...now, ...old], dots, free); now.push(...old); for (const t of names) if (!now.includes(t)) t.ok = false; }
+    for (const t of names) {
+      // (a new place near by it slides to; for one further off it goes out and comes up there)
+      if (t.ok && t.k >= 0.05 && Math.abs(t.dx - t.sx) + Math.abs(t.dy - t.sy) > 40) t.hop = true;
+      const k = t.ok && !shut && !t.hop ? ease(t.m.age * 1.8 - 0.25) * (t.m.k ?? 1) * (t.gone ? 0.62 : 1) : 0; t.k += (k - t.k) * Math.min(1, dt * (k < t.k ? 11 : 6)); const h = t.on[t.hi ?? 0];
+      if (t.ok && h) { if (t.k < 0.05) { t.sx = t.dx; t.sy = t.dy; t.hop = false; } else { if (t.wasHi !== t.hi && t.on[t.wasHi]) { t.sx += t.on[t.wasHi][0] - h[0]; t.sy += t.on[t.wasHi][1] - h[1]; } const e = t.hop ? 0 : 1 - Math.exp(-dt * 4); t.sx += (t.dx - t.sx) * e; t.sy += (t.dy - t.sy) * e; } t.wasHi = t.hi; }
+      const o = Math.round(t.k * 25) / 25; if (o !== t.said) { t.said = o; t.el.style.opacity = o; } if (o < 0.02 || !h) continue;
+      const x = clamp(h[0] + t.sx, 5, innerWidth - t.w - 5), y = Math.max(3, h[1] + t.sy), s = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (s !== t.far) { t.far = s; t.el.style.transform = s; }
+      const c = COLOUR[t.m.side] ?? COLOUR[''], left = x + t.w / 2 > h[0]; if (!t.m.side && t.points[0].y < 0.05 && t.points.length === 1 && !t.m.c.h) { lead(left ? x : x + t.w, y + 17, h[0], h[1], c, o * under * 0.35, 0.9); continue; }
+      const fx = left ? x : x + t.w, fy = y + 17; lead(fx, fy, left ? x + t.w : x, fy, c, o * under * 0.5, 0.8); let n = 0; for (const p of t.on) { if (n++ > 3) break; const l = Math.hypot(p[0] - fx, p[1] - fy); if (l > 230 || l < 5) continue; lead(fx, fy, p[0] + (fx - p[0]) * 4 / l, p[1] + (fy - p[1]) * 4 / l, c, o * under * (p === h ? 0.75 : 0.4), 0.9); dot(p[0], p[1], c, o * under * 0.8); }
     }
+    leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  try { renderer.setRenderTarget(world.hdr); renderer.compile(scene, cam); renderer.setRenderTarget(null); } catch (e) { console.warn('The table is made ready when it is first asked for:', e?.message ?? e); }
-  return { ready, draw, step, scene, cam, again() { seen = true; }, get on() { return on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, finish: end, eye, want, hand };
+  return { ready, draw, step, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, get on() { return on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
 }
