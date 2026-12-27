@@ -1299,7 +1299,7 @@ function about(id) {
   const it = id === DAILY ? null : rowOf(id), isles = game.scenery?.islands ?? [], isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
   // (in the world's metres: the place it is about, or the ship that is; `start` and the like are counted from there, and put the pin in the wrong sea)
   const g = m.goal?.town ?? isle, off = m.fort ?? m.cruiser ?? m.boat, lap = v => ((v % WORLD) + WORLD) % WORLD, at = g ? { x: lap(g.x + (off?.x ?? 0)), z: lap(g.z + (off?.z ?? 0)) } : null;
-  return { id: m.id, name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? `${TWISTS[m.daily.twist].tag}. ${m.expect}` : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
+  return { id: m.id, name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
     rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at, takes: level => (m.rival || !m.ranks ? null : ranksAt(m, level)) };      // (takes(level): what each rank takes)
 }
 
