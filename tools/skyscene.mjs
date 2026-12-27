@@ -36,8 +36,8 @@ export default ({ scene, world, atmo, cam, v, time }) => {
   if (v.fly && storm.shreds) {
     const f = path.join(import.meta.dirname, '../shots/soft/shape.bin'), W = storm.shreds; if (fs.existsSync(f)) { world.shapeData = new Uint8Array(fs.readFileSync(f).buffer.slice(20)); world.shapeN = 128; }
     const way = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion), p = new THREE.Vector3(); W.world = world; for (let k = 90; k > 0; k--) W.update(p.copy(cam.position).addScaledVector(way, -v.fly * k / 60), time - k / 60);
-    if (v.ink) for (let i = 65; i < 93; i++) W.go.setY(i, 0.02); W.at.array = W.at.array.slice(); W.go.array = W.go.array.slice();
-    const u = world.cloudPass.u; console.log('wisps standing', [...Array(28).keys()].filter(i => time - W.at.getW(65 + i) < 0.9).length, 'sun', u.uSunE.value.toArray().map(x => +x.toFixed(2)).join(' '), 'sky', u.uAmbTop.value.toArray().map(x => +x.toFixed(2)).join(' '));
+    if (v.ink) for (let i = 65; i < W.at.count; i++) W.go.setY(i, 0.02); W.at.array = W.at.array.slice(); W.go.array = W.go.array.slice();
+    const u = world.cloudPass.u; console.log('wisps standing', [...Array(W.at.count - 65).keys()].filter(i => time - W.at.getW(65 + i) < 0.9).length, 'sun', u.uSunE.value.toArray().map(x => +x.toFixed(2)).join(' '), 'sky', u.uAmbTop.value.toArray().map(x => +x.toFixed(2)).join(' '));
   }
   storm.update(cam, time); if (v.bare) for (const m of [storm.caps.mesh, storm.curtains]) m.visible = false; storm.drops.visible = false;
   for (const m of [storm.caps.mesh, storm.curtains]) for (const k of ['aAt', 'aHow']) { const b = m.geometry.attributes[k]; if (b) b.array = b.array.slice(); }      // (sceneryview keeps a list it has seen once: a fresh copy for each view)

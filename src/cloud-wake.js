@@ -5,16 +5,16 @@
 // each drawn out along the way we fly by what a camera's shutter would smear. Born 110 to 170 m ahead wherever there is cloud, so they come out of the wall one flies at.
 // The clouds' own picture is small and soft; these are drawn at the screen's full sharpness, and they are what says how fast it goes.
 //
-// One draw call of at most 93 small quads, only while there is something to see. Each frame asks about two points of the sky
+// One draw call of at most 105 small quads, only while there is something to see. Each frame asks about two points of the sky
 // (you, and one other aircraft in turn). storm.js makes one and calls update() once a frame. tools/cloudwaketest.node.mjs checks it.
 import * as THREE from 'three';
 import { game } from './game.js';
 import { FAR_PARS } from './effects.js';
 
-export const MOST = 64, LIFE = 1.5, PAST = 28;                         // shreds at once; seconds one lasts; wisps that stream past at once
+export const MOST = 64, LIFE = 1.5, PAST = 40;                         // shreds at once; seconds one lasts; wisps that stream past at once
 const OUT = 1.0, IN = 0.12;                                            // how long an aircraft goes on shedding them; how thick a cloud must be to count
 const SHREDS = [42, 42, 30, 20];                                       // a second off your own aircraft, by how much the governor wants spared (governor.js)
-const STREAM = [44, 40, 28, 20];                                       // wisps a second at 260 m/s, by the governor's wish as well
+const STREAM = [62, 52, 36, 22];                                       // wisps a second at 260 m/s, by the governor's wish as well
 const near = d => d - 65536 * Math.round(d / 65536);
 
 // Has this aircraft just come out? `s` is what is remembered of it: { inside, until, next }. Says how much it sheds now, 0 to 1.
