@@ -219,7 +219,7 @@ const lampAt = new THREE.Vector3(), lampTurn = new THREE.Quaternion();
 function stirs() {
   const n = jet.inputs?.now, p = lampAt.copy(jet.sun.position).sub(jet.sun.target.position).applyQuaternion(lampTurn.copy(jet.group.quaternion).invert()); let k = p.x + p.y * 3.1 + p.z * 7.7, i = 1;      // (the lamp as the aircraft sees it: the two turn together)
   for (const key in n) k += n[key] * (i += 1.37);
-  const still = Math.abs(k - shade.sum) < 1e-4; shade.sum = k; return !still;
+  const still = Math.abs(k - shade.sum) < 2e-3; shade.sum = k; return !still;
 }
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
