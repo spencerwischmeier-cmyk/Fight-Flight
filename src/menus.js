@@ -187,10 +187,11 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
 
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.
   //   o: { name, say, mission (or none), launch: the last button's word, go(), back() }
-  const page = $('pick'); let job = null, tiles = [], arms = [];
+  const page = $('pick'); let job = null, tiles = [], arms = [], came = null;
   const NAMES = ['Speed', 'Power', 'Turn', 'Roll', 'Armour', 'Load'];
   function pick(o) {
     if (!page || !H()?.open) { o.go(); return; }
+    came = o.came ??= P().selected.jet;          // (the aircraft he came in with, for the marks on the bars; kept while he goes to buy another and back)
     job = o; start.hidden = true;
     H().open({ tab: 'jets', pick: true }); game.sound?.setScene?.(o.mission ? 'brief' : 'title');          // (the briefing's music goes on until the launch, the menu's until the take-off: no piece is cut for a choice)
     page.hidden = false; $('pk-for').textContent = o.name; $('pk-say').textContent = o.say ? `· ${o.say}` : ''; $('pk-go').textContent = o.launch ?? 'Launch';
@@ -221,10 +222,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const p = P(), a = airframeById(p.selected.jet) ?? AIRFRAMES[0], w = (H().weapons ?? []).find(x => x.id === p.selected.weapon);
     for (const b of tiles) b.setAttribute('aria-pressed', String(b.dataset.jet === a.id)); for (const b of arms) b.setAttribute('aria-pressed', String(b.dataset.wp === p.selected.weapon));
     $('pk-name').textContent = a.name; $('pk-kind').textContent = a.kind; $('pk-about').textContent = a.about;
+    // (beside another aircraft a thin line on each bar is the one he came in with)
+    const was = came && came !== a.id ? airframeById(came) : null, old = was ? H().bars?.(was) ?? bars(was) : null; if (was) $('pk-kind').append(el('span', 'mk', `your ${was.short}`));
     const box = $('pk-bars'), list = H().bars?.(a) ?? bars(a);
-    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u')); box.append(d); } }
+    if (box.children.length !== list.length) { box.textContent = ''; for (const [k] of list) { const d = el('div'); d.append(el('span', '', k), el('i'), el('em')); d.children[1].append(el('u'), el('s')); box.append(d); } }
     const asks = ASKS[job?.mission?.suits?.by];
-    list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); });
+    list.forEach(([k, v], i) => { const d = box.children[i], n = d.lastChild; d.firstChild.textContent = k; d.children[1].firstChild.style.transform = `scaleX(${v / 100})`; runUp(n, v, { from: +n.textContent || 0, ms: 320, still: !live }); d.toggleAttribute('data-ask', !!asks && asks[0] === k); const line = d.children[1].lastChild; line.hidden = !old; if (old) line.style.left = `${old[i][1]}%`; });
     $('pk-arm-say').textContent = /Best [^.]*\./.exec(w?.about ?? '')?.[0] ?? /^[^.]*\./.exec(w?.about ?? '')?.[0] ?? '';          // (what it is best for: two short lines)
     const fit = job?.mission ? M()?.fits?.(job.mission.id, a) : null;
     $('pk-fit').textContent = !job?.mission ? '' : fit && asks ? (fit === 'good' ? asks[2] : `${asks[3]} ${job.mission.suits.text}`) : job.mission.suits?.text ?? ''; $('pk-fit').dataset.fit = fit ?? '';

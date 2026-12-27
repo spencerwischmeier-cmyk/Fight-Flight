@@ -72,7 +72,9 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
   beside the list of missions (`path.whole()`, made once behind the main menu). Over the hologram table (`body.holo`, switched by src/briefing-table.js) the flat map steps aside and the table stands in its box.
 - **The cards of what was won have the room under the note** (`fit()`, on opening and whenever the screen turns): short of it the page is cut smaller (`.tight`), then the paint goes, the landing, the medals.
 - **The controller, drawn** (How to fly, `.padmap`): its picture is 360 x 240 with the rows of words at y = 20, 60 ... 220; a control that moves needs its line (`.way`) and its row (`--r`) changed together.
-- **Choosing**: `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
+- **The ranks on a debrief** (`rungs()`, `#db-rail`): four steps under the points, each filled as far as the score came, and in the note what the next one takes. Not for one taken up from a checkpoint, a duel or a loss.
+- **An aircraft won** is a button on the cards (`see()`): the hall, and Back from there to the page.
+- **Choosing**: the thin line on each bar is the aircraft he came in with. `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
 - **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again.
 - **The pilot's page** (`#pilot`, src/menu-pilot.js, fetched behind the title): "Pilot" on the main menu, or a tap on his name.
 - **The end of a free flight** (`#after`, src/menu-after.js, fetched behind the title): hangar.js hands over the flight (`game.menus.after.open(progress.lastSortie)`) where it used to put its small card up; that card
