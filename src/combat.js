@@ -499,7 +499,7 @@ export class Combat {
     P.rails[0] = P.rails[1] = 0; P.railT.length = 0; this.railN = -1; this.gunWarm = 0;
     this.target = null; this.lock = 0; this.locked = false; this.firing = false; this.playerWreck = null;
     Object.assign(this.beam, { left: 0, on: null, near: null, held: 0, heat: 0 });
-    this.chain = 0; this.chainAt = -99; this.hadTargets.length = 0; this.steppedAt = -9;
+    this.chain = 0; this.chainAt = -99; this.hadTargets.length = 0; this.steppedAt = -9; this.cheerUntil = -1;
     this.wave = 0; this.waveTimer = 3.5; this.alarm = false; this.siteAlarm = false; this.jammer = null; this.targetJammed = false;
     this.threat = null; this.restAt = 0; this.clearAt = 0; P.flareAt = 0; P.flareNo = 0; P.flareUntil = 0; this.effort = 0;
     this._rearm();
