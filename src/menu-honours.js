@@ -24,7 +24,7 @@ export function honoursOf({ news = [], medals = [] } = {}) {
 
 export function installHonours({ start, picture = () => {}, behind = () => null, launch = null, still = () => false } = {}) {
   const page = $('honours'); if (!page) return false;
-  let medals = [], paints = [], ended = -1e9, opened = 0, now = null, shown = null;
+  let medals = [], paints = [], ended = -1e9, opened = 0, now = null, shown = null, again = 0;
   on('begin', () => { page.hidden = true; now = null; });
   // (one won in the hangar, by buying the last aircraft, is told there)
   on('medal', m => { if (!game.hangar?.isOpen && m?.id) medals.push({ id: m.id, name: m.name, pay: m.pay ?? 0 }); }); on('won-paint', x => { if (!game.hangar?.isOpen) paints.push(x); });
@@ -35,7 +35,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     if (me.off || game.started || start.hidden || !page.hidden || game.hangar?.isOpen || document.body.classList.contains('fronted') || !document.body.classList.contains('ready')) return;
     const p = game.progress; if (!p) return; p.news = p.news.filter(n => !n.prize || p.fresh.includes(n.prize));          // (an aircraft he has been to see in the hangar meanwhile, or has flown, is no news)
     const h = honoursOf({ news: p.news, medals }); if (!h) return;
-    const wait = 900 - (performance.now() - ended); if (wait > 0) { setTimeout(look, wait + 20); return; }
+    const top = game.nav?.panel, wait = top && top !== start && !top.hidden ? 500 : 260 - (performance.now() - ended); if (wait > 0) { clearTimeout(again); again = setTimeout(look, wait + 20); return; }          // (another page lies over the main menu, as flight school's last one does: after it)
     try { open(h); } catch (e) { console.warn('What was won has no page:', e?.message ?? e); shut(); }
   }
   if (typeof MutationObserver === 'function') new MutationObserver(look).observe(start, { attributes: true, attributeFilter: ['hidden'] });
@@ -49,7 +49,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
     page.hidden = false;          // (first: the hall frames the aircraft for this page)
     if (hall) { H.open({ tab: 'jets', jet: a.id, pick: true }); game.sound?.setScene?.('title'); } else picture($('hn-pic'), behind());
     // the words of what matters most
-    $('hn-sub').textContent = h.hero === 'jet' ? 'Won, not bought' : h.hero === 'grade' ? 'Promoted' : h.medals.length > 1 ? 'On your record' : 'Medal';
+    $('hn-sub').textContent = h.hero === 'grade' ? 'Promoted' : h.medals.length > 1 ? 'On your record' : 'Medal';
     if (h.hero === 'jet') { show(a.id); if (!one) { $('hn-name').textContent = `${many(h.jets.length)} aircraft are yours`; $('hn-jets').append(...h.jets.map(tile)); mark(); } }
     else if (h.hero === 'grade') { $('hn-name').textContent = h.grade.name; $('hn-say').textContent = h.grade.pay ? `${num(h.grade.pay)} credits with it.` : ''; }
     else { const m = medalById(h.medals[0].id); $('hn-name').textContent = h.medals.length > 1 ? `${many(h.medals.length)} medals` : m?.name ?? h.medals[0].name; $('hn-say').textContent = h.medals.length > 1 ? '' : [m?.how, h.medals[0].pay ? `${num(h.medals[0].pay)} credits with it.` : ''].filter(Boolean).join(' '); }
@@ -72,7 +72,7 @@ export function installHonours({ start, picture = () => {}, behind = () => null,
   // the aircraft in the hall, and its words. (Several at once, as an old record may bring: a strip of them, and each in its turn)
   function show(id) {
     const a = airframeById(id); if (!a) return; if (shown !== id && now.jets.length > 1) game.hangar?.showJet?.(id); shown = id;
-    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-say').textContent = `${now.jets.length > 1 ? `${a.name}. ` : ''}${a.kind}. ${wonHow(a)}: done.`;
+    if (now.jets.length === 1) $('hn-name').textContent = a.name; $('hn-sub').textContent = `Won: ${wonHow(a)}`; $('hn-say').textContent = `${now.jets.length > 1 ? `${a.name}. ` : ''}${a.kind}. ${a.about}`;
   }
   const mark = () => { for (const b of $('hn-jets').children) b.setAttribute('aria-pressed', String(b.dataset.jet === shown)); };
   function tile(id) {
