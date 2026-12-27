@@ -43,6 +43,8 @@ for (const kind of Object.keys(CALLS)) {
   go(F, 14, G => { pilot(G, 'cruise'); G.inp.x = 1; }, () => K.busy); const left = !K.busy; go(F, 40, 'cruise', () => !!K.going);
   check('the duel is his to refuse: no shot is fired, he goes, and nothing is paid or lost', still && left && !e.alive && !K.pot && !news(F, 'kill').length && !news(F, 'driven').length, `${news(F, 'call').map(x => x[2]).join(' ')}`); }
 
+{ const F = flight(9), K = F.calls; K.n = 1; K.start('duel', K._ahead()); const who = K.who; go(F, 60, G => { pilot(G, 'cruise'); G.inp.x = 1; }, () => K.busy); K.kind = 'x'; K.start('duel', K._ahead(), true); const a = K.who, back = K.back, s = K.foes[0].ace.skill; K._done(true, ''); K.start('duel', K._ahead(), true);
+  check('he who was refused is the next to come, and better; and then another', a === who && back && K.who !== undefined && !K.back && K.foes[0].ace.skill < s, `${who}, ${a}, ${K.who}`); }
 // ---- the first of each flight is another one; somebody new gets the bomber, alone
 { const kinds = []; let call = '0'; for (let i = 0; i < 4; i++) { const F = flight(20 + i, { call }); step(F); kinds.push(F.calls.kind); call = F.kept['free-call']; } check('four flights begin in four ways', new Set(kinds).size === 4, kinds.join(', '));
   const F = flight(3, { best: 0, call: '1' }); step(F); check('the very first has one bomber and nobody else', F.calls.kind === 'raider' && F.combat.alive === 1); }
@@ -53,7 +55,7 @@ for (const kind of Object.keys(CALLS)) {
   check('two calls: he turns to the one he wants and has it; he who cannot choose gets one all the same', got[0] && got[2] && K.phase === 'on' && secs < 14, `${got.join(', ')}; flying straight on ${secs.toFixed(1)} s`); }
 // ---- the bonus
 { const F = flight(5), K = F.calls, c = F.combat; K.n = 1; K.pot = 400; K.run = 4; c.player.losses = 1; step(F); check('shot down: the bonus is gone, and it says so', K.pot === 0 && K.run === 0 && c.toasts.some(t => /400 is lost/.test(t)));
-  K.cleared(1); K.cleared(2); const a = K.pot; check('it grows by more each time', a === PAID.step * 3); check('a landing makes half as much again of it, and it is paid once', K.settle(true) === Math.round(a * PAID.landed) && K.settle(true) === 0); }
+  K.cleared(1); K.cleared(2); const a = K.pot; check('it grows by more each time', a === PAID.step * 3); check('the landing button says what a landing is worth', K.landing === `bonus ${Math.round(a * PAID.landed)}`, K.landing); check('a landing makes half as much again of it, and it is paid once', K.settle(true) === Math.round(a * PAID.landed) && K.settle(true) === 0); }
 // ---- whole flights: the waves come as ever, nobody is stuck, the best mark is kept
 { const T = { calls: 0, done: 0, waves: 0, pot: 0, lost: 0, stuck: 0, longest: 0, quiet: 0 }, runs = tune ? 6 : 3;
   for (let k = 0; k < runs; k++) {

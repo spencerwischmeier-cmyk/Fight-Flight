@@ -427,7 +427,7 @@ export function makeLanding(o) {
     if (!f) return;
     if (combat.player.dead) { L.withdraw('gone'); return; }
     if (f.why === 'free' && !f.near && combat.alive > 0) { L.withdraw('gone'); return; }
-    const u = hands(); put(ui.sub, u === 'pad' ? 'Hold Triangle' : u === 'keys' ? 'L key' : f.at === 'carrier' ? 'On the Morrow' : f.why === 'free' ? 'Ends the flight' : 'Fly it home'); if (f.why === 'mission') put(ui.no, u === 'pad' ? 'Not now · hold Circle' : 'Not now');
+    const u = hands(), pot = f.why === 'free' ? combat.calls?.landing ?? '' : ''; put(ui.sub, pot && u === 'pad' ? `Hold Triangle · ${pot}` : pot ? pot : u === 'pad' ? 'Hold Triangle' : u === 'keys' ? 'L key' : f.at === 'carrier' ? 'On the Morrow' : f.why === 'free' ? 'Ends the flight' : 'Fly it home'); if (f.why === 'mission') put(ui.no, u === 'pad' ? 'Not now · hold Circle' : 'Not now');
     // (held for a good half second: Triangle is also the look at a target, and there is none now)
     let circle = false;
     if (f.why === 'mission') try { for (const p of globalThis.navigator?.getGamepads?.() ?? []) if (p?.connected) { circle = !!p.buttons[1]?.pressed; break; } } catch (e) { /* no controllers here */ }

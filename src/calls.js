@@ -32,6 +32,7 @@ const LOW = { high: 75, near: 260, pay: 60 };          // m over the sea, m from
 const REST = 3.5, TWO = 9, TURNED = 0.8, SHIPS_TIME = 95, UP = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3(), _c = new THREE.Vector3();
 const lap = d => d - 65536 * Math.round(d / 65536);          // (the world comes round again: the short way)
+const up = list => { for (let i = 0; i < list.length; i++) if (list[i].alive) return true; return false; };
 const flat = (x, z) => { const d = Math.hypot(x, z) || 1; return [x / d, z / d]; };
 
 // What Sundial says: words until they are recorded.
@@ -55,7 +56,7 @@ export class Calls {
   constructor(C, o = {}) { this.C = C; this.o = o; this.hunt = new Hunters(C); this.dir = new THREE.Vector3(); this.spots = []; this.reset(); }
   reset() {
     this.kind = ''; this.phase = ''; this.t = 0; this.n = 0; this.asked = 0; this.said = null; this.foes = []; this.prey = []; this.guests = null; this.through = false; this.two = null; this.on = false; this.off = 0;
-    this.hunt.list.length = 0; this.pot = 0; this.run = 0; this.lost = 0; this.told = false; this.going = null; this.tell = 0; this.explained = false; this.asks = false; this.last = ''; this._marks(null);
+    this.hunt.list.length = 0; this.pot = 0; this.run = 0; this.lost = 0; this.told = false; this.going = null; this.owed = null; this.back = false; this.sum = 0; this.words = ''; this.tell = 0; this.explained = false; this.asks = false; this.last = ''; this._marks(null);
     this.best = +(this.o.store?.get?.('free-best', '0') ?? 0) || 0; this.begun = this.best;
   }
   _marks(list) { if (!list && !this.shown) return; this.shown = list;          // (never wiping what a mission has put there)
@@ -101,7 +102,7 @@ export class Calls {
     this.t += dt;
     const P = this.C.player, f = this._ahead(); let near = null, best = -2;
     for (const s of this.spots) {
-      const [dx, dz] = flat(lap(s.x - P.pos.x), lap(s.z - P.pos.z)), c = dx * f.x + dz * f.z; s.dx = dx; s.dz = dz;
+      const x = lap(s.x - P.pos.x), z = lap(s.z - P.pos.z), d = Math.hypot(x, z) || 1, c = (x * f.x + z * f.z) / d; s.dx = x / d; s.dz = z / d;
       if (c > best) { best = c; near = s; }
       s.held = c > 0.956 ? s.held + dt / TURNED : 0;          // (17 degrees)
     }
@@ -111,16 +112,16 @@ export class Calls {
 
   // Send one in, that way from the player. chosen: he asked for it.
   start(kind, dir, chosen = false) {
-    const C = this.C, P = C.player, a = this.dir.copy(dir), s = Math.random() < 0.5 ? -1 : 1, cx = -a.z * s, cz = a.x * s, late = C.wave, y = Math.max(P.pos.y, 700);
+    const C = this.C, P = C.player, a = this.dir.copy(dir), s = Math.random() < 0.5 ? -1 : 1, cx = -a.z * s, cz = a.x * s, late = Math.max(C.wave, Math.min(8, this.best >> 1)), y = Math.max(P.pos.y, 700);
     const at = (f, c) => [P.pos.x + a.x * f + cx * c, P.pos.z + a.z * f + cz * c], G = C.ground, over = (x, z, h) => Math.max(h, (G?.(x, z) ?? 0) + 260);
     this.phase = 'on'; this.kind = this.last = kind; this.t = 0; this.n++; this.through = false; this.on = kind !== 'duel' || chosen; this.off = 0; this.foes = []; this.prey = []; this.low = false; this._marks(null);
     C.waveAt = C.now; C.touched = false;
     if (kind === 'pair') {
       // across his nose from one side to the other and a little away, near enough to be seen for what they are
-      const [x, z] = at(2600, 620), [hx, hz] = flat(-cx * 0.8 + a.x * 0.6, -cz * 0.8 + a.z * 0.6), h = over(x, z, y + 60);
-      this.prey = C.spawnFriends(2, { distance: 2300, hold: 14, quiet: true });
+      const [x, z] = at(1700, 520), [hx, hz] = flat(-cx * 0.8 + a.x * 0.6, -cz * 0.8 + a.z * 0.6), h = over(x, z, y + 60);
+      this.prey = C.spawnFriends(2, { distance: 1700, hold: 14, quiet: true }); if (this.prey[1]) this.prey[1].hp *= 0.62;          // (one of them has been hit already: his smoke says who is in trouble)
       this.prey.forEach((f, i) => { f.pos.set(x + a.x * 190 * i - hx * 150 * i, h + 30 * i, z + a.z * 190 * i - hz * 150 * i); f.fwd.set(hx, 0, hz); f.speed = 270; f.vel.copy(f.fwd).multiplyScalar(270); f.head = Math.atan2(hz, hx); f.formed = false; f.away = true; });
-      this.foes = sendAt(C, 2 + (late > 3 ? 1 : 0) + (late > 8 ? 1 : 0), 'fighter', x - hx * 780, h + 70, z - hz * 780, hx, hz, 7, 240);
+      this.foes = sendAt(C, 2 + (late > 3 ? 1 : 0) + (late > 8 ? 1 : 0), 'fighter', x - hx * 640, h + 60, z - hz * 640, hx, hz, 7, 200);
       this.foes.forEach((e, i) => { e.speed = 285; if (this.prey.length) { const f = this.prey[i % this.prey.length]; this.hunt.add(e, f); e.prey = f; e.preyT = 1; } });
     } else if (kind === 'raider') {
       // (just off the runway himself, he meets it on its way in: eight kilometres out, straight ahead)
@@ -142,16 +143,16 @@ export class Calls {
       }
     } else if (kind === 'duel') {
       // (an aircraft whose shape is made already, the player's own as a rule: making another in mid flight is a stall)
-      const who = ACES[(this.n + (this.o.store ? +(this.o.store.get('free-call', '0')) || 0 : 0)) % ACES.length], ready = Object.keys(C.friendMesh).filter(id => C.friendMesh[id] && id !== 'transport');
-      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 2, normal: 3.2, hard: 4 }[C.level.id] + late / 12), armour: Math.min(300, 160 + 12 * late), distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
-      if (e) { this.foes = [e]; this.who = who.name; e.k = { ...e.k, placed: 0 };          // (nose to nose is how a duel is fought: he does not wait to be behind)
+      const owed = this.owed, who = owed ?? ACES[(this.n + (this.o.store ? +(this.o.store.get('free-call', '0')) || 0 : 0)) % ACES.length], ready = Object.keys(C.friendMesh).filter(id => C.friendMesh[id] && id !== 'transport');
+      const [x, z] = at(4200, 500), e = C.spawnAce({ ...who, aircraft: ready.at(-1), skill: Math.min(5, { easy: 2, normal: 3.2, hard: 4 }[C.level.id] + late / 12 + (owed ? 0.6 : 0)), armour: Math.min(300, 160 + 12 * late), distance: 4200, height: over(x, z, y + 250), hold: chosen ? 5 : 400 });
+      if (e) { this.foes = [e]; this.who = who.name; this.ace = who; this.owed = null; this.back = !!owed; e.k = { ...e.k, placed: 0 };          // (nose to nose is how a duel is fought: he does not wait to be behind)
         if (!chosen) { e.mood = 'wait'; e.homeX = x; e.homeZ = z; } }
     } else if (kind === 'ships') {
       const list = C._convoy(); if (!list.length) return this.start('raider', a, chosen);          // (no open water)
       this.foes = list.filter(e => e.kind === 'cargo'); this._marks([this.foes[0].pos].map(p => ({ x: p.x, y: 30, z: p.z, word: 'CONVOY' })));
     }
     if (!this.foes.length) { this.phase = ''; return false; }
-    C.toast({ pair: 'Help: two friends with fighters on their tails', raider: `${this.foes.length > 1 ? 'Two bombers' : 'A bomber'}, making for ${this.home ? 'the airfield' : 'home'}`, courier: 'A courier, running for home. Catch him', duel: chosen ? `${this.who}, and nobody else` : `${this.who} wants a duel. Fly at him to accept`, ships: 'A convoy, alone. Sink a cargo ship; low past it pays more' }[kind], 'info');
+    C.toast({ pair: 'Help: two friends with fighters on their tails', raider: `${this.foes.length > 1 ? 'Two bombers' : 'A bomber'}, making for ${this.home ? 'the airfield' : 'home'}`, courier: 'A courier, running for home. Catch him', duel: this.back ? `${this.who} is back` : chosen ? `${this.who}, and nobody else` : `${this.who} wants a duel. Fly at him to accept`, ships: 'A convoy, alone. Sink a cargo ship; low past it pays more' }[kind], 'info');
     this._say({ pair: 'cPair', raider: this.home ? 'cRaider' : 'cRaiderOff', courier: 'cCourier', duel: 'cDuel', ships: 'cShips' }[kind]); this.o.news?.('call', kind, 'on');
     return true;
   }
@@ -161,9 +162,9 @@ export class Calls {
     const C = this.C, P = C.player, k = this.kind, e = this.foes[0]; this.t += dt;
     if (k === 'pair') {
       this.hunt.update(dt); for (const f of this.prey) if (f.alive && this.t < 60) { f.cooldown = Math.max(f.cooldown, 2); f.gunT = Math.max(f.gunT, 0.5); }          // (they have their hands full: it is his to do)
-      if (!this.foes.some(x => x.alive)) this._saved(); return; }
+      if (!up(this.foes)) this._saved(); return; }
     if (k === 'ships') {
-      if (this.foes.some(x => !x.alive)) return this._done(true, 'Cargo ship sunk');
+      for (let i = 0; i < this.foes.length; i++) if (!this.foes[i].alive) return this._done(true, 'Cargo ship sunk');
       if (this.shown) { const g = this.foes[0].pos; this.shown[0].x = g.x; this.shown[0].z = g.z; if (C.target?.ship || this.foes[0].dist < 3500) this._marks(null); }
       // (a run in low, right past them and not over them, pays a little by itself: once)
       if (!this.low && !P.dead && P.pos.y < LOW.high && P.speed > 200) for (const s of C.enemies) if (s.alive && s.ship && !s.site && Math.hypot(s.pos.x - P.pos.x, s.pos.z - P.pos.z) < LOW.near) {
@@ -178,16 +179,16 @@ export class Calls {
       e.cooldown = Math.max(e.cooldown, 4);
       if (e.hp < e.maxHp || (this.t > 2 && c > 0.95 && d < 2400)) { this.on = true; e.mood = ''; e.force = 'headon'; e.cooldown = 2 + Math.random() * 2; C.toast(`${this.who}: it is on`, 'bad'); this.o.news?.('call', k, 'met'); return; }
       this.off = !P.dead && this.t > 8 && c < 0.25 ? this.off + dt : 0;
-      if (this.off > 5 || this.t > 45) { this.going = e; goHome(e, x, z); e.k = { ...e.k, tag: 'LEAVING' }; this._say('cDuelNo'); this._done(null, `${this.who} is leaving`); }
+      if (this.off > 5 || this.t > 45) { this.going = e; goHome(e, x, z); e.k = { ...e.k, tag: 'LEAVING' }; this._say('cDuelNo'); this.owed = this.ace; this._done(null, `${this.who} is leaving`); }
       return;
     }
-    if (this.foes.some(x => x.alive) && !this.through) { if (k === 'courier' && this.t > 100) { C.remove(e); this._done(false, 'The courier got away'); } return; }
+    if (up(this.foes) && !this.through) { if (k === 'courier' && this.t > 100) { C.remove(e); this._done(false, 'The courier got away'); } return; }
     if (this.through) this._done(false, k === 'raider' ? (this.home ? 'A bomber got through' : 'A bomber got away') : 'The courier got away');
     else this._done(true, k === 'raider' ? (this.foes.length > 1 ? 'Both bombers down' : 'Bomber down') : k === 'courier' ? 'Courier down' : `${this.who} is down`);
   }
   _saved() {
-    const up = this.prey.filter(f => f.alive), n = up.length;
-    if (n) { this.guests = up.filter(f => !f.home); this.after = this.C.wave + 1; this._say('cPairOk'); }
+    const safe = this.prey.filter(f => f.alive), n = safe.length;
+    if (n) { this.guests = safe.filter(f => !f.home); this.after = this.C.wave + 1; this._say('cPairOk'); }
     this._done(n > 0 || !this.prey.length, n === 2 ? 'Both of them are safe' : n ? 'One of them is safe' : 'Nobody left to help', n / 2 || 0);
   }
   // ok: true, false, or null (nobody's fault, and nobody's credit)
@@ -219,6 +220,8 @@ export class Calls {
   tidy(dt) {
     if (this.pot && this.tell > 0 && (this.tell -= dt) <= 0) this.C.toast('Land or end the flight and the bonus is yours. Shot down, it is lost', 'info');
     const e = this.going; if (e && (!e.alive || e.mood !== 'home' || e.dist > 4600)) { this.going = null; if (e.alive && e.mood === 'home') this.C.remove(e); } }
+  // what a landing would make of it, in words, for the landing's own button (made again only when it changes)
+  get landing() { if (this.pot !== this.sum) { this.sum = this.pot; this.words = this.pot ? `bonus ${Math.round(this.pot * PAID.landed)}` : ''; } return this.words; }
   // The flight is over: what it pays. landed: he put it down himself.
   settle(landed) { const n = Math.round(this.pot * (landed ? PAID.landed : 1)); this.pot = 0; return n; }
 }
