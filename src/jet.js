@@ -930,16 +930,17 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   skin.alphaTest = 0.15;
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
+  const dark = withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })));
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
-    dark: withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))),
+    dark,
     // the canopy: glass you see into. One for an aircraft that brings its own frame, one with a frame painted on.
     canopy: makeGlass(veil, null, look), canopyFramed: makeGlass(veil, paintCanopy(), look),
     nozzles: some(withPetals(own(new THREE.MeshStandardMaterial({ map: paintNozzle(), color: burnt, metalness: 0.9, roughness: 0.48, side: THREE.DoubleSide })), petals), 0.45),
     bores: some(withPetals(own(new THREE.MeshStandardMaterial({ color: 0x1b1614, metalness: 0.2, roughness: 0.9, envMapIntensity: 0.3 })), petals), 0.45),
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
-    frame: own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })),      // (dark and matt, so the glass is the bright thing)
+    frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6 })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
     seat: veil(new THREE.MeshStandardMaterial({ color: 0x2c2f35, metalness: 0.1, roughness: 0.7, emissive: 0x1c2a24, emissiveIntensity: 0 })),      // (emissive: the glow of the instruments after dark, see render)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
@@ -952,6 +953,19 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // a pusher's blades, and the ring they are smeared into as they go faster (src/aircraft/rings.js)
     blade: some(bladeMaterial(own, rings), 0), blur: some(blurMaterial(own, rings), 0),
   };
+}
+
+// The black seal round the glass, let go into the paint beside it where a dot is wider than it is (`markSeal`, jet-mount.js, says which and how wide).
+function withSeal(m, tone) {
+  const veiled = m.onBeforeCompile;
+  m.onBeforeCompile = sh => {
+    veiled(sh); sh.uniforms.uTone = tone;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSeal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeal = uv.y > 1.5 ? uv.x : 0.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSeal; uniform vec3 uTone;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }');
+  };
+  m.customProgramCacheKey = () => 'veil-seal';
+  return m;
 }
 
 // One aircraft as the game paints it, standing still: for the model viewer, which needs no world or sky.
