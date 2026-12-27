@@ -85,9 +85,10 @@ export class Field extends Moment {
 }
 
 // ---------------------------------------------------------------- Long Shadows
-// He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the right, until he sits off the right wing. A nod of
+// He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the left, until he sits off the left wing. A nod of
 // the wings, six seconds, and he rolls away, and then the fight begins. Shot at, he goes at once, and there is nothing to be had for it.
-export const SALUTE = { ahead: 1900, side: 330, up: 60, slot: [37, 3, 25], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
+// (off the left wing since round 23: on a phone the right half of the picture is thumbs and buttons, and there he sat behind them)
+export const SALUTE = { ahead: 1900, side: -330, up: 60, slot: [-33, 5, 42], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
 export class Thorn extends Moment {
   constructor(...a) { super(...a); this.state = this.state === 'took' ? 'took' : ''; this.e = null; this.fly = (C, e, dt) => this._fly(e, dt); }
   send(g) {
@@ -105,12 +106,12 @@ export class Thorn extends Moment {
   _fly(e, dt) {
     const C = this.C, F = C.flight, P = C.player, S = SALUTE; this.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = Math.max(e.cooldown ?? 0, 2.5); e.state = 'transit';
     if (this.state === 'away') {
-      const s = this.t; this.spin += dt * (s < 0.9 ? 7 : 0); _a.copy(e.fwd).setY(0).normalize(); _b.set(e.pos.x + _a.x * 1400 - _a.z * 1700, e.pos.y + 520, e.pos.z + _a.z * 1400 + _a.x * 1700);
+      const s = this.t; this.spin -= dt * (s < 0.9 ? 7 : 0); _a.copy(e.fwd).setY(0).normalize(); _b.set(e.pos.x + _a.x * 1400 + _a.z * 1700, e.pos.y + 520, e.pos.z + _a.z * 1400 - _a.x * 1700);
       C._fly(e, _b, e.turn * 1.25, Math.min(460, e.speed + 160), dt); if (s < 0.9) pointAlong(e.fwd, this.spin, e.right, e.quat); C._wear(e);
       if (s > S.away) { e.k = this.k; e.cooldown = 1.5; this.state = this.took ? 'took' : 'shot'; }
       return;
     }
-    // the place off the right wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
+    // the place off the left wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
     _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]);
     // (how that place itself moves: a wing man on the outside of a turn has further to go than the one he sits beside)
     const W = this.slotV ??= P.vel.clone(), w = this.slotAt ??= _a.clone(), far = w.distanceToSquared(_a) > 90 * 90; if (dt > 0 && !far) { _b.subVectors(_a, w).multiplyScalar(1 / dt); W.lerp(_b, 1 - Math.exp(-dt * 9)); } w.copy(_a); _a.sub(e.pos);

@@ -29,7 +29,7 @@ export const SHOTS = [
   // Following Sea under the front: behind it, and as it turns back
   { begin: ['following-sea', 2, { leg: 5, kept: 100, all: 100, noticed: 0 }] }, { until: ['J?.courier', 8, 'the courier flies'] }, { pilot: true }, { pass: 5 }, { pic: '56-front' }, { begin: ['following-sea', 3, { leg: 7, kept: 100, all: 100, noticed: 0 }] }, { until: ['J?.courier', 8, 'the last leg'] }, { pilot: true }, { until: ['J.back === 2 && J.facing', 40, 'it turns back'] }, { pic: '57-turned' },
   // Wasp Season's wedge
-  { begin: ['wasp-season', 2, null] }, { until: ['J?.sent', 60, 'the wedge is sent'] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 95, 34, 62) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
+  { begin: ['wasp-season', 2, null] }, { until: ['J?.sent', 60, 'the wedge is sent'] }, { until: ['J?.formT > 4', 60, 'the wedge comes'] }, { cam: ROUND('J.ace', 105, -30, 58, 50) }, { pic: '50-wedge' }, { cam: null }, { pilot: true }, { until: ['J.ace.dist < 2500 || !J.formT', 20, 'and he meets it'] }, { pic: '51-wedge-hud' },
   // White Water: one of them close, and as he meets it
   { begin: ['white-water', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J?.list.length', 40, 'a skimmer comes'] }, { pass: 2 }, { cam: ROUND('J.list[0].e', 120, 16, 74) }, { pic: '48-skimmer' }, { cam: null }, { pilot: true }, { until: ['J.list[0].e.dist < 1500', 60, 'he meets it'] }, { pic: '49-white' },
 ];
