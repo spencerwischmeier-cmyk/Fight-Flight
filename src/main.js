@@ -106,7 +106,7 @@ if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensi
 // are worked out on the graphics chip at start-up and went with the old picture. (Settings are kept on the device.)
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault();                       // (without this the browser never hands the picture back)
-  lost = true; book.note('the graphics were taken away');
+  lost = true; book.graphicsGone(document.hidden);
   if (started && !paused) setPaused(true);
   fail('The picture was lost. Bringing it back…');
   // (an iPhone that took it while the page was put aside often never says that it may be had again: four seconds in front of the player's eyes are enough waiting)
