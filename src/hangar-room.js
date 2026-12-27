@@ -79,8 +79,10 @@ void main() {
 
 // ---- all that stands and hangs
 const THINGS_V = VERT + /* glsl */`
-attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; uniform float uTall; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
+attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; uniform float uTall, uTime; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
 void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0; vGlow = aGlow; vN = normal; PLACE
+  // (the people shift their weight from foot to foot, each in his own time: which man it is stands in the second number)
+  if (aGlow.g > 0.0) { float who = aGlow.g * 255.0, t = uTime + who * 7.3; vec3 lean = vec3(sin(t * 0.47) + 0.5 * sin(t * 1.13), 0.0, sin(t * 0.39 + who) + 0.4 * sin(t * 0.91)) * (0.011 * position.y); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position + lean, 1.0)); }
   // (wires, rods and pipes thinner than a pixel: drawn as wide as one, and by so much fainter)
   float half_ = aGlow.b * 0.06, px = gl_Position.w * 1.15 / (projectionMatrix[1][1] * uTall); vGlow.b = 1.0;
   if (half_ > 0.0 && half_ < px) { vGlow.b = half_ / px; gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position + normal * (px - half_), 1.0)); } }`;
@@ -155,11 +157,15 @@ vec3 airOf(float h, float az, float aft) { vec3 c = mix(mix(uSkyLow, uSkyHigh, 1
 void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e), c; float aft = step(0.0, vAt.z), z = aft > 0.5 ? v.z : -v.z, az = v.x / max(z, 0.05), h = v.y;
   float land = 0.012 + 0.010 * sin(az * 9.0) + 0.006 * sin(az * 31.0 + 1.0) + 0.004 * sin(az * 83.0) + aft * 0.010 * step(0.5, fract(az * 7.0)) * step(0.35, fract(az * 2.3 + 0.2));
+  { float t = abs(az - 0.215); land = max(land, aft * max(0.058 * step(t, 0.0045), step(t, 0.0095) * step(0.050, h) * 0.068)); }      // (a tower across the field)
   if (h > land) c = airOf(h, az, aft);
   else if (h > -0.002) c = mix(uGround * 0.35, mix(uSkyLow, uSunLow, aft), 0.40);
   else { float down = max(-v.y, 1e-3); vec2 p = e.xz + v.xz * ((e.y + 0.02) / down); float g = grit(p / 3.7) + grit(p / 17.0), far = length(p - e.xz);
     c = mix(uGround * (0.55 + 1.7 * g), mix(uSkyLow, uSunLow, aft), 1.0 - exp(-far * 0.0016));
-    float shine = clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0) * smoothstep(0.55, 0.20, g + 0.05); c = mix(c, airOf(-v.y + 0.03 * g, az, aft), aft * shine * 0.85);
+    // (concrete in slabs as far as a hundred and sixty metres, wet; then grass, which mirrors nothing, or all of it was the sea at the sill)
+    float turf = aft * smoothstep(150.0, 172.0, p.y + 14.0 * g), wide = max(fwidth(p.x), 0.02); vec2 sl = abs(fract(p / 7.5) - 0.5) * 7.5; float seam = smoothstep(3.71 - wide, 3.75, max(sl.x, sl.y)) * min(1.0, 0.12 / wide);
+    c *= 1.0 - 0.45 * aft * seam; c = mix(c, uGround * vec3(0.34, 0.40, 0.20) * (0.5 + 1.6 * g) + 0.10 * uSunLow, turf);
+    float shine = (1.0 - turf) * (1.0 - 0.5 * seam) * clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0) * smoothstep(0.55, 0.20, g + 0.05); c = mix(c, airOf(-v.y + 0.03 * g, az, aft), aft * shine * 0.85);
     c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
   // (after dark: the floodlights on their masts, and what they lay on the wet ground)
   float y_ = abs(h) * (h < 0.0 ? 0.55 : 1.0); vec3 flood = 6.0 * vec3(smoothstep(0.007, 0.0, length(vec2(az + 0.11, h - 0.055))) + smoothstep(0.006, 0.0, length(vec2(az - 0.16, h - 0.050))) + smoothstep(0.006, 0.0, length(vec2(az + 0.42, h - 0.048))));
