@@ -339,7 +339,7 @@ function warmUp() {
   // (a flight that begins with nothing new in the scene has nothing left to build. Behind the title all of it has gone by in pieces; what a flight brings with it at its very beginning is drawn here in one go, by itself)
   let come = 0; jet.scene.traverse(o => { if (!warmed.has(o) && o.material && !shapeless(o)) come++; });
   if (!come && game.warm) { game.warm.skipped = (game.warm.skipped ?? 0) + 1; return; }
-  bits.most = 1e9; for (let i = 0; i < 400 && bits.step(); i++);
+  bits.most = 1e9; bits.list = null; for (let i = 0; i < 400 && bits.step(); i++);      // (a list half done is made anew, with what has come since)
   const now = renderer.info.programs?.length ?? 0, ms = Math.round(performance.now() - t);
   game.warm = { ms, built: now - had, programs: now, runs: (game.warm?.runs ?? 0) + 1, things: bits.drawn, frames: bits.frames, late: bits.drawn - before, first: game.warm?.first ?? { ms, built: now - had } };
 }
