@@ -28,7 +28,7 @@ export const SWELL = {
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
     tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
-    first: 3, every: { easy: 45, normal: 36, hard: 35 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
+    first: 3, every: { easy: 45, normal: 36, hard: 38 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     flights: [['fighter', 2], ['drone', 3], ['fighter', 2], ['fighter', 3], ['drone', 4]],
   },
   calls: { leak: ['a21Hit', null, 'a21Hit2', null], lastLeak: 'a21Last', win: 'a21Win' },
