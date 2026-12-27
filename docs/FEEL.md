@@ -68,8 +68,9 @@ controls must come together below that speed (or within 0.5 s of falling below i
   Pictures: `node tools/shot.mjs 'q=low' "$(node tools/combatshots.mjs)"`; run `node tools/combatshotstry.node.mjs` first: the same list behind a stand-in page, which finds what would throw before a browser is spent on it.
 - `rig.punch(k)`: a kill of the player's own draws the view in by up to 1.3 degrees and lets it go in a third of a second; two beats in the controller.
 
-- **From the seat (round 21, `SEAT` in `src/flight.js`)**: seen from the cockpit or the nose a snap turn was the world going by at 255 degrees a second. Now the head stays behind
-  (42 degrees at most) and comes after: 165 at the very most, 125 for most of it, on the nose again within a second, and the seat shakes a third as much meanwhile. For everybody, whatever the comfort setting.
+- **From the seat (round 21, `SEAT` in `src/flight.js`)**: seen from the cockpit or the nose a snap turn is the world going by at 250 degrees a second. The head gives softly, about seven degrees, the seat shakes
+  a third as much, and the edges of the picture darken while it lasts (`rig.calm`, 0 to 1; main.js hands it to the last pass, which does that for a hard pull already): a smaller window on it is what helps.
+  For everybody, whatever the comfort setting. (A head that stayed 40 degrees behind was tried and photographed: it turned slower, and there was nothing to see but the panel.)
 
 ## Everything that is felt and heard (round 21)
 

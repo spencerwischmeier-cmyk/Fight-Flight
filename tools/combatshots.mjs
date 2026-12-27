@@ -26,7 +26,7 @@ add('rear', { advance: true, frames: 3, skip: 48, eval: run(`${put('e', 14, 9, 1
 // missile close by and without. (The hook sets the display's marks itself: they are held to the calls' own for the picture, and let go by the next.)
 const tidy = 'const H = F.hud ?? F.game.hud, D = Object.getPrototypeOf(H); delete H.marks; H.marks = null; delete H.draw; document.body.classList.remove("killcam", "riding"); const Q = C.calls; Q.reset(); Q.best = 9; Q.n = 1;';
 const held = 'Object.defineProperty(H, "marks", { configurable: true, get: () => Q.shown, set() {} });';
-const call = (kind, more = '') => run(`${tidy} C.enabled = true; C.wave = ${more ? 5 : 0}; let q = 3; const was = Math.random; Math.random = () => ((q = (q * 16807) % 2147483647) / 2147483647); ${kind === 'two' ? 'C.wave = 2; C.waveTimer = 0; Q.last = ""; Q.asked = 0;' : `Q.start("${kind}", f.forward.clone().setY(0).normalize(), true);`} Math.random = was; ${held}`);
+const call = (kind, more = '') => run(`${tidy} C.enabled = true; C.wave = ${more ? 5 : 0}; let q = 3; const was = Math.random; Math.random = () => ((q = (q * 16807) % 2147483647) / 2147483647); ${kind === 'two' ? 'C.wave = 2; Q.last = ""; Q.asked = 2; Q._offer();' : `Q.start("${kind}", f.forward.clone().setY(0).normalize(), true);`} Math.random = was; ${held}`);
 const flown = { advance: true, frames: 2, ui: true, boostIn: 0.4 };
 add('pair', { ...flown, skip: 70, eval: call('pair') }); add('raider', { ...flown, skip: 200, eval: call('raider', 'later') }); add('courier', { ...flown, skip: 150, boostIn: 1, eval: call('courier') }); add('two', { ...flown, skip: 40, eval: call('two') });
 const own = `${tidy} H.draw = function (c, cam, fl, t) { F.game.killcam.show(this, cam, t); };`;

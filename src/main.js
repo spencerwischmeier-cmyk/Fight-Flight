@@ -172,7 +172,8 @@ function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
-  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? flight.strain * rig.feel * greying : 0;      // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
+  if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
+       // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   shadows();
