@@ -137,7 +137,7 @@ function* steps({ far = false } = {}) {
       skin.push(...K.fillet({ body: BODY, at: K.rooted(at, blade.x0, blade.x1, blade.ahead), normal: [0, 1, 0], from: 1.2, r: 0.42, out: 0.6, to: ELEVON.a - 0.06, uvUp: F.up, uvDown: F.down }));
       skin.push(...K.rootBlade({ at, ...blade, uvUp: F.up, uvDown: F.down }));
     }
-    if (w.moving) { dark.push(...w.dark); F.mover(out, 'elevon' + side, w.moving, w.hinge.origin, w.hinge.axis, { pitch: -13 * DEG, roll: -s * 16 * DEG, flap: 10 * DEG, max: 28 * DEG }); }
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'elevon' + side, w.moving, w.hinge.origin, w.hinge.axis, { pitch: -13 * DEG, roll: -s * 21 * DEG, flap: 10 * DEG, max: 28 * DEG }); }
 
     yield;
     // the hanging tip turns whole about a line along itself (the axis points to the right on both sides, so a positive

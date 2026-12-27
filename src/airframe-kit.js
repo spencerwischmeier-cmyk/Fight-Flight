@@ -1043,10 +1043,13 @@ export function strip(edgeA, edgeB, normal, uvFn = () => [0.5, 0.5], lift = 0.00
 
 // A streamlined bump lying on a skin: half of a pod, `rx` wide, `ry` proud, from z0 to z1 at x (`skinY(z, x)` is the
 // skin; up = -1 under the aircraft). Sensor bumps, gun fairings, hinge covers.
-// The same lying across a curved body: `edge(k)` is a line of points along the body at share k of its half-width. Four
-// lines from k0 to k1, so that the skin's curve does not come up through the middle of it.
+// The same lying across a curved body: `edge(k)` is a line of points along the body at share k of its half-width. Never wider than STRIP_WIDE, whatever k0 and k1 say: it is
+// drawn in about their middle (round 23: shares of a fat nose made plates of up to 27 centimetres, which stood on the paint by day like pale patches; so narrow, two lines do).
+const STRIP_WIDE = 0.085;
 export function bodyStrip(edge, k0, k1, lift = 0.012) {
-  return surface([0, 1 / 3, 2 / 3, 1].map(t => edge(lerp(k0, k1, t)).map(p => [p[0], p[1] + lift, p[2]])), () => [0.5, 0.5], [0, 1, 0]);
+  const m = edge(k0).length >> 1, wide = (a, b) => { const p = edge(a)[m], q = edge(b)[m]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, mid = (k0 + k1) / 2;
+  let half = (k1 - k0) / 2; for (let i = 0; i < 3; i++) half *= Math.min(1, STRIP_WIDE / Math.max(1e-6, wide(mid - half, mid + half)));
+  return surface([mid - half, mid + half].map(k => edge(k).map(p => [p[0], p[1] + lift, p[2]])), () => [0.5, 0.5], [0, 1, 0]);
 }
 export function fairing({ x, z0, z1, rx, ry, skinY, up = 1, uv, n = 8, rows = 8 }) {
   const grid = [];

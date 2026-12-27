@@ -2,7 +2,7 @@
 // An invented design (round 16; the one before it, with a wing that turned askew, is gone). One sharp edge runs from the nose into the wing without a
 // corner; the wing is a cranked arrow, 69 degrees inside and 49 outside; behind, the edge is a W whose strokes run along the leading edges' own
 // directions, and whose two middle points are long tail flaps beside the pipes: there is no tailplane. Two engines lie close together under barrels
-// that rise out of a flat back; two swept fins stand on its shoulders and lean out 24 degrees. The trunks under the edge begin in raked mouths.
+// that rise out of a flat back; two swept fins stand on its shoulders and lean IN 17 degrees, as no two-finned fighter of its kind has them (round 23; out, it came near one). The trunks under the edge begin in raked mouths.
 // The body and its mouths are sj50-body.js; docs/AIRCRAFT.md says what build() must return; the kit in src/airframe-kit.js makes the pieces.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -22,7 +22,7 @@ const hinge = (a, za, b, zb) => ({ a, b, za, zb, z: s => lerp(za, zb, (s - a) / 
 const TAILFLAP = hinge(1.74, 5.98, 2.36, 5.72), FLAP = hinge(2.88, 5.02, 3.7, 5.62), AILERON = hinge(3.92, 5.52, 5.06, 4.55), SLAT = { a: 2.95, b: 5.02, frac: 0.12, under: 0.05 };
 
 // ---- the fins
-const CANT = 24 * DEG, FOOT = [1.41, 0.12], FIN_H = 2.55, FIN = { le0: 3.42, te0: 7.08, le1: 6.5, te1: 7.62 };
+const CANT = -17 * DEG, FOOT = [1.41, 0.12], FIN_H = 2.55, FIN = { le0: 3.42, te0: 7.08, le1: 6.5, te1: 7.62 };
 const finAt = sign => tipped(F.finSections(sign, FOOT, CANT, [[-0.1, FIN.le0 - 0.12, FIN.te0 - 0.02, 0.034], [0, FIN.le0, FIN.te0, 0.036], [FIN_H, FIN.le1, FIN.te1, 0.04]]), FIN_H, { run: 0.24, lead: 0.42, trail: 0.02, round: false });
 const RUDDER = { a: 0.34, b: 2.2, frac: st => 1 - lerp(0.98, 0.5, st.s / FIN_H) / K.chordOf(st) };
 

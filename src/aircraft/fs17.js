@@ -53,7 +53,7 @@ const stabAt = sign => tipped(F.sections(sign, [[1.3, 6.5, 8.9, STAB_Y, 0.04], [
 // one fin on the middle line, and two small ones underneath that lean out 25 degrees
 const finAt = () => tipped(F.finSections(1, [0, 0.32], 0, [[-0.35, 3.5, 8.3, 0.045], [0, 3.9, 8.3, 0.045], [3.1, 7.413, 9.127, 0.035]]), 3.1, { run: 0.38, lead: 0.22, trail: 0.5, round: false });
 const RUDDER = { a: 0.5, b: 2.7, frac: st => 1 - lerp(1.0, 0.6, st.s / 3.0) / K.chordOf(st) };
-const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.95, 7.2, 8.3, 0.035], [1.0, 7.4, 8.28, 0.03]]);
+const underAt = sign => F.finSections(sign, [1.2, -0.3], Math.PI - 25 * DEG, [[-0.3, 5.7, 8.1, 0.04], [0, 5.9, 8.1, 0.04], [0.67, 6.95, 7.8, 0.035], [0.72, 7.1, 7.78, 0.03]]);          // (no deeper: a metre long they went through the runway at take-off)
 // (round 22) two mouths, one under each edge of the body, raked back from the roof and from the inside out. It had one shallow mouth under its belly, hidden behind the nose wheel,
 // and between nose and wing the aircraft was a bare tube. Each trunk's flat roof carries the body's sharp edge on out and back to the wing's root.
 const CHEEK = { centre: [1.58, -0.43], half: [0.44, 0.47], square: 0.24, lean: 0.05, rakeFrom: [1.14, 0.04], rake: [0.5, 0.62] }, LIP = -3.5;
@@ -76,7 +76,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.2, r: 0.32, out: 0.45, to: FLAPERON.a - 0.04, uvUp: F.up, uvDown: F.down }));      // the soft join where it grows out of the body
     // (the flaperons also droop a little when the stick comes back, as manoeuvre flaps)
-    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 19 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
+    if (w.moving) { dark.push(...w.dark); F.mover(out, 'flaperon' + side, w.moving, w.hinge.origin, w.hinge.axis, { roll: -s * 23 * DEG, pitch: 5 * DEG, flap: 18 * DEG, max: 28 * DEG }); }
     // the outer leading edge droops for slow flight (and a little in a hard pull, with the flaperons)
     if (w.moving) {
       const sl = F.slat({ sign: s, at, ...SLAT });
@@ -87,7 +87,7 @@ export function* steps({ far = false } = {}) {
     const pivot = [s * STAB_PIVOT[0], STAB_PIVOT[1], STAB_PIVOT[2]];
     F.mover(out, 'stab' + side, F.allMoving({ at: stabAt(s), spans: far ? [1.3, 3.7, 3.82] : [1.45, 2.0, 2.9, ...tipSpans(3.82, 0.5, false)], wicks: 2, pivot, far }), pivot, [1, 0, 0], { pitch: -15 * DEG, roll: -s * 6 * DEG, max: 22 * DEG });
     const u = underAt(s);
-    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 1.0] : [-0.03, 0.5, 0.95, 1.0], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);          // (no deeper: its root stood in the jet pipe)
+    skin.push(...K.flyingSurface({ at: u, spans: far ? [-0.3, 0.72] : [-0.03, 0.36, 0.67, 0.72], normal: u.normal, K: far ? 2 : 8, uvUp: F.down, uvDown: F.down }).fixed);          // (no deeper: its root stood in the jet pipe)
     yield;
     if (!far) skin.push(...K.fillet({ body: BODY, at: u, normal: u.normal, from: -0.3, r: 0.12, K: 8, M: 3, uvUp: F.down, uvDown: F.down }));
     // a short boom along the body's edge that carries the tailplane's pivot back past the engines

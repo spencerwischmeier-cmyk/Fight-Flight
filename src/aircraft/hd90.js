@@ -198,7 +198,7 @@ export function* steps({ far = false } = {}) {
     const ele = block(turn(xs.map(x => face(1, x))), turn(xs.map(x => face(-1, x))), top, bottom, { in: top, fore: far ? undefined : null });
     if (far) skin.push(...ele);
     else {
-      mover('elevon' + side, ele, [xa, mid(xa), hz], [xb - xa, mid(xb) - mid(xa), 0].map(v => v * s), { pitch: -17 * DEG, roll: -14 * DEG * s, flap: 7 * DEG, max: 30 * DEG });
+      mover('elevon' + side, ele, [xa, mid(xa), hz], [xb - xa, mid(xb) - mid(xa), 0].map(v => v * s), { pitch: -17 * DEG, roll: -18 * DEG * s, flap: 7 * DEG, max: 30 * DEG });
       // the body's end behind which it turns: hollow and dark, with a lip of skin over it
       const wallAt = (z, q) => xs.map(x => [x, mid(x) + q * half(x) * 0.995, z]);
       dark.push(K.surface([wallAt(EZ - 0.004, 1), wallAt(EZ - 0.26, 0.9), wallAt(EZ - 0.26, -0.9), wallAt(EZ - 0.004, -1)], DARK_UV, [0, 0, 1]));

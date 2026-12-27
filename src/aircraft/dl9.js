@@ -150,8 +150,8 @@ export function* steps({ far = false } = {}) {
     if (!K.GRADE.plain) skin.push(...housing({ z0: 4.6, z1: 7.3, wide: 0.15, high: 0.16, skinY: topY, floor: 0.535, uv: uvTop }));
     // a gun fairing low on the right of the nose, and a small keel fin under the tail
     skin.push(K.fairing({ x: 0.2, z0: -6.5, z1: -4.8, rx: 0.1, ry: 0.06, skinY: bottomY, up: -1, uv: uvBottom }));
-    const keel = sv => ({ le: [0, bottomY(5.6, 0) + 0.08 - sv, 4.7 + sv * 1.5], te: [0, bottomY(5.6, 0) + 0.08 - sv, 6.6 - sv * 0.4], t: 0.06, s: sv });
-    skin.push(...K.flyingSurface({ at: keel, spans: [-0.1, 0.25, 0.5], normal: [1, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
+    const keel = sv => ({ le: [0, bottomY(5.6, 0) + 0.08 - sv, 4.7 + sv * 1.5], te: [0, bottomY(5.6, 0) + 0.08 - sv, 6.6 - sv * 0.7], t: 0.06, s: sv });
+    skin.push(...K.flyingSurface({ at: keel, spans: [-0.1, 0.2, 0.38], normal: [1, 0, 0], K: 6, uvUp: bottom, uvDown: bottom }).fixed);
   }
 
   yield;

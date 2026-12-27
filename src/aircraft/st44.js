@@ -161,7 +161,7 @@ export function* steps({ far = false } = {}) {
       const wingLow = (z, x) => { const w = wingAt(1, false)(Math.abs(x)); return w.le[1] - K.halfThick(w, clamp((z - w.le[2]) / (w.te[2] - w.le[2]), 0, 1)); };
       for (const x of [2.2, 3.4]) skin.push(K.fairing({ x: s * x, z0: TE(x) - 2.3, z1: TE(x) - 1.07, rx: 0.07, ry: 0.09, skinY: wingLow, up: -1, uv: uvBottom, n: 6, rows: 6 }));
       // light strips: one along the nose, one high on the outside of each fin
-      const edge = k => [-8.4, -8.0, -7.6, -7.2].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
+      const edge = k => [-8.2, -7.9, -7.6, -7.35].map(z => { const w = BODY.fus(z).w * k; return [s * w, topY(z, s * w), z]; });
       lights.push(K.bodyStrip(edge, 0.7, 0.93));
       const fn = finNormal(s);
       const row = sv => [0.22, 0.5].map(cf => { const f = finAt(s)(sv), p = K.mix3(f.le, f.te, cf), h = K.halfThick(f, cf); return [p[0] + fn[0] * h, p[1] + fn[1] * h, p[2]]; });

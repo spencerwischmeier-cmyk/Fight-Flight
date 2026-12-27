@@ -26,7 +26,9 @@ if (uHurt > 0.01) {
     if (r < 0.02) continue;
     // everything in sizes of the hole; z runs back along the aircraft, as the air does
     vec3 d = (vHurtAt - uWound[i].xyz) / r;
-    float side = length(d.xy), back = max(d.z, 0.0), egg = length(vec2(side, d.z > 0.0 ? d.z * 0.5 : d.z * 1.1));
+    float side = length(d.xy), back = max(d.z, 0.0);
+    if (d.z < -6.4 || side > max(7.0, 3.6 + 0.228 * back)) continue;      // (round 23: so far off to the side, or so far ahead of it, every sum below comes to nothing, whatever the noise says: most of the skin, for most of the holes)
+    float egg = length(vec2(side, d.z > 0.0 ? d.z * 0.5 : d.z * 1.1));
     float torn = egg + (rag.r - 0.5) * 2.8 + (nick.g - 0.5) * 1.3;
     burnt = max(burnt, 1.0 - smoothstep(0.9, 1.75, torn));
     heat = max(heat, 1.0 - smoothstep(1.2, 2.6, torn));
