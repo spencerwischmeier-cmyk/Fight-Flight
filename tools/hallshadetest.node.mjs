@@ -8,7 +8,6 @@ await import(root + '/src/main.js'); await run(3000, () => doc.body.classList.co
 g().hangar.open({ snap: true }); await run(200, () => g().jet.studio && !g().hangar.waiting); await run(150);
 const map = g().renderer.shadowMap, drawn = async n => { let k = 0; for (let i = 0; i < n; i++) { await frame(); if (map.autoUpdate) k++; } return k; };
 check('the hangar is open', g().hangar.isOpen && !!g().jet.studio);
-if (process.env.SHOW) for (let i = 0; i < 4; i++) { await frame(); const q = g().jet; console.log(g().shade.sum, JSON.stringify(q.inputs.now), q.sun.position.clone().sub(q.sun.target.position).toArray().join(' ')); }
 const still = await drawn(64); check('standing still, its shadow is drawn about every eighth frame', still >= 6 && still <= 14, `${still} of 64`);
 const now = g().jet.inputs.now, was = now.flap; let k = 0; for (let i = 0; i < 20; i++) { const u = g().jet.inputs.update; now.flap = i / 20; g().jet.inputs.update = function (...a) { const r = u.apply(this, a); this.now.flap = i / 20; return r; }; await frame(); if (map.autoUpdate) k++; g().jet.inputs.update = u; }
 check('while a flap moves, every frame', k >= 19, `${k} of 20`); now.flap = was;
