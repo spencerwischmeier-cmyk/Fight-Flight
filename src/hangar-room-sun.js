@@ -9,7 +9,7 @@ export const SIL = { w: 256, h: 128, wide: 34, tall: 9.6, low: -2.6 };      // (
 export const SUN_GLSL = /* glsl */`
 uniform vec3 uSunIn; uniform vec2 uSunAt; uniform sampler2D uSil;      // the sun's light as it lies on the floor; how far a ray goes aside and up for a metre toward the gate
 vec2 slant(vec3 p) { return p.xy - uSunAt * p.z; }
-float gateLit(vec2 s, float z) { vec2 g = s + uSunAt * ${f1(HALL.z)}; float w = 0.02 + 0.0065 * (${f1(HALL.z)} - z); return smoothstep(${f1(HALL.gate[0])} - w, ${f1(HALL.gate[0])} + w, g.x) * smoothstep(${f1(HALL.gate[1])} + w, ${f1(HALL.gate[1])} - w, g.x) * smoothstep(${f1(HALL.gate[2])} + w, ${f1(HALL.gate[2])} - w, g.y) * step(z, ${f1(HALL.z)}); }
+float gateLit(vec2 s, float z) { vec2 g = s + uSunAt * ${f1(HALL.z)}; float w = 0.02 + 0.0065 * (${f1(HALL.z)} - z); vec3 k = clamp(vec3(g.x - ${f1(HALL.gate[0])}, ${f1(HALL.gate[1])} - g.x, ${f1(HALL.gate[2])} - g.y) * (0.5 / w) + 0.5, 0.0, 1.0); return k.x * k.y * k.z * step(z, ${f1(HALL.z)}); }
 `;
 export const SUN_ON = /* glsl */`
 // how much of the sun reaches a point of the hall (its edge softer the further the shadow has come)
@@ -46,7 +46,7 @@ export function* silhouetteSteps(pieces, to, wheels, aside, up) {
     const n = p.count, X = new Float32Array(n), Y = new Float32Array(n), ax = at?.x ?? 0, ay = at?.y ?? 0, az = at?.z ?? 0;
     for (let i = 0; i < n; i++) { v.x = p.getX(i) + ax; v.y = p.getY(i) + ay; v.z = p.getZ(i) + az; to?.(v); X[i] = (v.x - aside * v.z + wide / 2) * kx; Y[i] = (v.y - up * v.z - low) * ky; }
     if (n > 1500) yield;
-    for (let k = 0, m = I ? I.count : n; k + 2 < m; k += 3) { if (k % 9000 === 8997) yield; const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, c = I ? I.getX(k + 2) : k + 2; fill(X[a], Y[a], X[b], Y[b], X[c], Y[c]); }
+    for (let k = 0, m = I ? I.count : n; k + 2 < m; k += 3) { if (k % 3600 === 3597) yield; const a = I ? I.getX(k) : k, b = I ? I.getX(k + 1) : k + 1, c = I ? I.getX(k + 2) : k + 2; fill(X[a], Y[a], X[b], Y[b], X[c], Y[c]); }
   }
   for (const [x, z] of wheels ?? []) for (const [r, y0, y1] of [[0.15, 0, 0.75], [0.07, 0.6, 1.9]]) { const a = put(x - r, y0, z), b = put(x + r, y1, z); fill(a[0], a[1], b[0], a[1], b[0], b[1]); fill(a[0], a[1], b[0], b[1], a[0], b[1]); }
   for (let i = 0; i < W; i++) out[i] = out[(H - 1) * W + i] = 0; for (let j = 0; j < H; j++) out[j * W] = out[j * W + W - 1] = 0;      // (its rim is empty: what lies outside is lit)

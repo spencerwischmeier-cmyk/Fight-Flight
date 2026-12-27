@@ -31,7 +31,7 @@ vec3 firelight(vec3 p, vec3 n) { if (uFire.r <= 0.0) return vec3(0.0); vec3 w = 
 float glowOf(vec3 e, vec3 d, float far, vec3 at, float wide) { vec3 q = at - e; float b = dot(q, d), h = sqrt(max(dot(q, q) - b * b, 0.0) + wide); return (atan((far - b) / h) + atan(b / h)) / h; }
 vec3 hazed(vec3 c, vec3 e) { vec3 v = vAt - e; float far = length(v); v /= far; float aft = step(0.0, v.z);
   c = mix(c, 0.040 * uInner + 0.030 * uWarm + 0.035 * uDay, 1.0 - exp(-far * 0.0042));
-  if (uFire.r > 0.0) c += uFire * (0.05 * glowOf(e, v, far, uFireAt, 0.5));
+  if (uFire.r > 0.0) c += uFire * (0.05 * glowOf(e, v, far, uFireAt, 6.0));
   c += shaft(e, v, far);
   return c + mix(0.034 * uDay, 0.070 * uWarm, aft) * smoothstep(0.0, 0.35, abs(v.z)) * glowOf(e, v, far, mix(vec3(${((HALL.door[0] + HALL.door[1]) / 2).toFixed(1)}, 4.4, -${HALL.z.toFixed(1)}), vec3(${((HALL.gate[0] + HALL.gate[1]) / 2).toFixed(1)}, 4.2, ${HALL.z.toFixed(1)}), aft), mix(0.5, 9.0, aft)); }
 `;
