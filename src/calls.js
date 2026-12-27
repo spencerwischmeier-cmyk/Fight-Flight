@@ -56,7 +56,7 @@ export class Calls {
   constructor(C, o = {}) { this.C = C; this.o = o; this.hunt = new Hunters(C); this.dir = new THREE.Vector3(); this.spots = []; this.reset(); }
   reset() {
     this.kind = ''; this.phase = ''; this.t = 0; this.n = 0; this.asked = 0; this.said = null; this.foes = []; this.prey = []; this.guests = null; this.through = false; this.two = null; this.on = false; this.off = 0;
-    this.hunt.list.length = 0; this.pot = 0; this.run = 0; this.lost = 0; this.told = false; this.going = null; this.owed = null; this.back = false; this.sum = 0; this.words = ''; this.tell = 0; this.explained = false; this.asks = false; this.last = ''; this._marks(null);
+    this.hunt.list.length = 0; this.pot = 0; this.run = 0; this.lost = 0; this.told = false; this.going = null; this.owed = null; this.back = false; this.bombs = 0; this.sum = 0; this.words = ''; this.tell = 0; this.explained = false; this.asks = false; this.last = ''; this._marks(null);
     this.best = +(this.o.store?.get?.('free-best', '0') ?? 0) || 0; this.begun = this.best;
   }
   _marks(list) { if (!list && !this.shown) return; this.shown = list;          // (never wiping what a mission has put there)
@@ -129,7 +129,7 @@ export class Calls {
       const d = b ? Math.hypot(b.x - x, b.z - z) : 0, home = off || (!!b && d > 8000 && d < 17000), h = over(x, z, y + 120);
       const [hx, hz] = home ? flat(b.x - x, b.z - z) : flat(-cx * 0.7 + a.x * 0.75, -cz * 0.7 + a.z * 0.75), far = home ? d : 13000;
       this.foes = sendAt(C, late > 3 ? 2 : 1, 'heavy', x, h, z, hx, hz, 6, 260);
-      for (const e of this.foes) { e.hasGoal = true; e.gx = x + hx * far; e.gz = z + hz * far; e.cx = hx; e.cz = hz; e.speed = 205; }
+      for (const e of this.foes) { e.hasGoal = true; e.gx = x + hx * far; e.gz = z + hz * far; e.cx = hx; e.cz = hz; e.speed = 205; e.k = { ...e.k, tag: 'BOMBER' }; }
       if (home) this._marks([{ x: b.x, y: 60, z: b.z, word: 'AIRFIELD' }]);
       if (late > 1) sendAt(C, late > 7 ? 2 : 1, 'fighter', x - hx * 500, h + 220, z - hz * 500, hx, hz, 8, 300);
       this.home = home;
@@ -182,7 +182,12 @@ export class Calls {
       if (this.off > 5 || this.t > 45) { this.going = e; goHome(e, x, z); e.k = { ...e.k, tag: 'LEAVING' }; this._say('cDuelNo'); this.owed = this.ace; this._done(null, `${this.who} is leaving`); }
       return;
     }
+    if (k === 'raider' && !this.through) for (let i = 0; i < this.foes.length; i++) {          // (by its box, how long there is: written again once a second)
+      const b = this.foes[i]; if (!b.alive) continue;
+      const s = Math.max(0, Math.round(Math.hypot(b.gx - b.pos.x, b.gz - b.pos.z) / Math.max(120, b.speed))); if (s !== b.k.left) { b.k.left = s; b.k.tag = `BOMBER ${s / 60 | 0}:${s % 60 < 10 ? '0' : ''}${s % 60}`; }
+    }
     if (up(this.foes) && !this.through) { if (k === 'courier' && this.t > 100) { C.remove(e); this._done(false, 'The courier got away'); } return; }
+    if (this.through && k === 'raider' && this.home) { this.bombs = 6; this.bombT = 0; this.bombX = e.gx; this.bombZ = e.gz; this.bombA = Math.atan2(e.cz, e.cx); }          // (and what it came to do is seen: see tidy)
     if (this.through) this._done(false, k === 'raider' ? (this.home ? 'A bomber got through' : 'A bomber got away') : 'The courier got away');
     else this._done(true, k === 'raider' ? (this.foes.length > 1 ? 'Both bombers down' : 'Bomber down') : k === 'courier' ? 'Courier down' : `${this.who} is down`);
   }
@@ -218,6 +223,11 @@ export class Calls {
   gone(e) { if (this.phase === 'on' && this.foes.includes(e)) this.through = true; }
   // One who said no flies off, and is taken away when he is far enough not to be seen going (out() is asked every step).
   tidy(dt) {
+    // (a bomber that got through: a stick of six across the grass beside the field)
+    if (this.bombs > 0 && (this.bombT -= dt) <= 0) {
+      const i = --this.bombs, x = this.bombX + Math.cos(this.bombA) * (i - 3) * -130 - Math.sin(this.bombA) * 420, z = this.bombZ + Math.sin(this.bombA) * (i - 3) * -130 + Math.cos(this.bombA) * 420; this.bombT = 0.28;
+      _c.set(x, Math.max(0, this.C.ground?.(x, z) ?? 0) + 4, z); if (_c.distanceToSquared(this.C.player.pos) < 14000 * 14000) this.C.groundBlast(_c, 0.9, !(this.C.ground?.(x, z) > 0));
+    }
     if (this.pot && this.tell > 0 && (this.tell -= dt) <= 0) this.C.toast('Land or end the flight and the bonus is yours. Shot down, it is lost', 'info');
     const e = this.going; if (e && (!e.alive || e.mood !== 'home' || e.dist > 4600)) { this.going = null; if (e.alive && e.mood === 'home') this.C.remove(e); } }
   // what a landing would make of it, in words, for the landing's own button (made again only when it changes)
