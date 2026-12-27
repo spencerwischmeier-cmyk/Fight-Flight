@@ -72,7 +72,6 @@ export function installSpots(game, { label }) {
     put(e, (f?.name ?? 'Friend').toUpperCase(), t !== undefined && combat.now - t < HURT ? 'SHARED KILL' : 'GOT ONE', BLUE, false);
   });
 
-  const banner = globalThis.document?.getElementById?.('mission-banner') ?? null;
   on('hud', (hud, camera) => {
     if (combat.onToast !== mine) guard();
     const g = hud.g, now = combat.now, P = game.flight.pos;
@@ -84,7 +83,7 @@ export function installSpots(game, { label }) {
       waiting = 0;
     }
     before = sum;
-    if (combat.player.dead || (banner?.hidden === false && banner.textContent)) return;          // ("Mission accomplished" stands across the middle: it was struck through these words)
+    if (combat.player.dead) return;
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'butt';
     // the cross on a jet just hit: a third of a second, opening as it goes
     if (hit && hit.on && now - hitAt < 0.35) {

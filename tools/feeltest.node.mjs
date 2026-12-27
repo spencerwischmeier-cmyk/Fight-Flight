@@ -154,6 +154,7 @@ const rigged = (mode, o = {}) => {
   check('a controller that can: flying level at cruise it is still', h.can === true && got.length === 0);
   flight.boost = 1; flight.spool = 1; step(1); const burn = got[got.length - 1];
   check('the afterburner is a steady low rumble', got.length >= 8 && burn[0] === 'dual-rumble' && burn[1] > 0.1 && burn[1] < 0.3 && burn[2] > 0.15 && burn[2] < 0.35, JSON.stringify(burn));
+  step(2.5); const held = got[got.length - 1]; check('held, it fades to a trace, so that a tap is felt through it; and it is all there again the next time', held[2] < burn[2] * 0.45 && held[2] > 0.03 && (flight.boost = 0, step(0.3), flight.boost = 1, step(0.3), got[got.length - 1][2] > burn[2] * 0.9), JSON.stringify(held));
   flight.boost = 0; flight.spool = 0; s.firing = true; step(0.5); const gun = got[got.length - 1]; s.firing = false;
   check('the gun is a quick buzz, mostly the small motor', gun[2] >= 0.7 && gun[1] > 0.2 && gun[1] < gun[2], JSON.stringify(gun));
   flight.buffet = 1; step(0.5); const shake = got[got.length - 1]; flight.buffet = 0;
