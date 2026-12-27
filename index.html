@@ -1277,6 +1277,7 @@ body.fronted :is(#start,#flown,#toast,#visit-dark~#hgc){visibility:hidden}
 .go button[data-say]::after{content:attr(data-say);font-size:11.5px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--ink-dim)}
 .go button:active,.pad .go button:focus,.go button:focus-visible{border-left-color:var(--amber);transform:translateX(7px);background:linear-gradient(90deg,rgba(255,180,94,.34),rgba(255,180,94,.14) 60%,rgba(255,180,94,0))}
 .go.led #go-first{flex-basis:62px;min-height:48px;border-left-color:var(--amber);background:linear-gradient(90deg,rgba(116,78,36,.96) 34%,rgba(116,78,36,.62) 62%,rgba(40,28,16,.2)),var(--pic,none) 100% 45%/70% auto no-repeat rgba(116,78,36,.6)}
+.go .gauge{position:absolute;right:14px;top:13px;height:4px;width:97px;background:rgba(246,236,218,.24)}.go .gauge::after{content:"";position:absolute;inset:0;background:var(--amber);transform-origin:0 50%;transform:scaleX(var(--v,0))}
 .go .ticks{position:absolute;right:14px;top:13px;height:4px;width:calc(var(--n)*10px - 3px);background:repeating-linear-gradient(90deg,rgba(246,236,218,.3) 0 7px,transparent 7px 10px)}
 .go .ticks::after{content:"";position:absolute;left:0;top:0;height:100%;width:calc(var(--d)*10px);background:repeating-linear-gradient(90deg,var(--amber) 0 7px,transparent 7px 10px)}
 #go-first b{font-size:16.5px;letter-spacing:.06em}@media (max-width:760px) and (orientation:landscape){#go-first b{font-size:15px;letter-spacing:.03em}}#go-first span{text-transform:none}
@@ -1583,7 +1584,7 @@ body.holo #db-flown{align-self:flex-end;padding:2px 9px;margin-right:-2px;backgr
 .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns [data-back]{margin-right:auto}
 .wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:9;min-width:150px;font-size:13px;background:rgba(150,100,45,.8)}
 @media (orientation:landscape) and (max-height:620px){.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end).sheet{height:100%;grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr);gap:4px 32px;align-content:stretch}
-  .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.col{align-self:center;max-height:100%;overflow-y:auto;scrollbar-width:none}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{margin-top:6px}}
+  .wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end)>.col{align-self:center;max-height:100%;overflow-y:auto;scrollbar-width:none}.wayin:not(.holo) :is(#mission-prove,#mission-end)>.col{align-self:start;box-sizing:border-box;padding-top:12px}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{margin-top:6px}}
 @media (orientation:portrait){.wayin:not(.holo) #mission-brief h2{font-size:9.6vw!important}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns{flex-wrap:wrap}.wayin:not(.holo) :is(#mission-brief,#mission-prove,#mission-end) .btns .wide{flex:1 1 40%;margin:0;padding:0 8px}.wayin:not(.holo) :is(#mission-prove,#mission-end) .btns .main,.wayin:not(.holo) #mission-brief .btns #br-next{order:-1;flex-basis:100%}}
 
 /* the campaign's end: the rank of it all comes down like a mission's, and the missions come up one after another */

@@ -44,7 +44,7 @@ export function standing({ campaign = null, rivals = null, daily = false, credit
   return {
     campaign: { say: !c ? 'Ten missions' : two ? `Act two: ${two.next ? `${two.next} is next` : `${two.cleared} of ${two.missions} cleared`}` : `${c.done ? 'Complete' : `${c.cleared} of ${c.missions} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : c.done ? '. Fly it again for rank' : ''}`, done: (two ?? c)?.cleared ?? 0, all: (two ?? c)?.missions ?? 0 },
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
-    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next && credits >= next.price * 0.5 ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null },
+    hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `The ${near.short} is within your credits` : next ? `${num(next.price - credits)} credits more for the ${next.short}` : `${own} of ${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 ? Math.max(0, credits) / next.price : null },
   };
 }
 
@@ -89,6 +89,8 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   let within = null;
   // (a small dash for each mission or rival, amber once it is done)
   const marks = (b, { done, all }) => { if (!b || !all) return; let t = b.querySelector('.ticks'); if (!t) b.append(t = el('i', 'ticks')); if (t.dataset.n !== `${done}/${all}`) { t.dataset.n = `${done}/${all}`; t.style.setProperty('--n', all); t.style.setProperty('--d', done); } };
+  // (and how much of the price of the next aircraft he has together, as a bar in the same place)
+  const gauge = (b, part) => { if (!b) return; let t = b.querySelector('.gauge'); if (!t) { if (part == null) return; b.append(t = el('i', 'gauge')); } t.hidden = part == null; const v = (part ?? 0).toFixed(3); if (t.dataset.v !== v) { t.dataset.v = v; t.style.setProperty('--v', v); } };
   // (the first button shows the picture of what it leads to: hangar-title.js says in data-to what that is)
   function firstPicture() { const b = $('go-first'), id = b?.dataset.to; if (!b || b.dataset.pic === id) return; b.dataset.pic = id ?? ''; const m = id ? M()?.about?.(id) : null; b.style.setProperty('--pic', m ? `url(${pictureOf(m, true)})` : 'none'); }
   function words() {
@@ -96,7 +98,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     try {
       const m = M(), p = P(), r = m?.rivals, d = m?.daily, left = AIRFRAMES.filter(a => !p?.owns?.('jet', a.id));
       const at = standing({ campaign: m?.campaign, rivals: r, daily: !!d && !d.today?.won, credits: p?.credits ?? 0, shop: left.filter(forSale).sort((x, y) => x.price - y.price), own: AIRFRAMES.length - left.length, all: AIRFRAMES.length, fresh: p?.fresh?.length ?? 0 });
-      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); within = at.hangar.jet;
+      put(camp, at.campaign.say); marks(camp, at.campaign); put(duel, at.rivals.say); marks(duel, at.rivals); duel.hidden = !r; put(fly, 'Any sky, your own rules'); put(hang, at.hangar.say); tag(hang, at.hangar.tag); gauge(hang, at.hangar.part); within = at.hangar.jet;
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
