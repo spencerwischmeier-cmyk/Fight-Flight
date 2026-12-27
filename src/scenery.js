@@ -576,7 +576,7 @@ ${SEA_BED}#endif
         crop = mix(crop, vec3(0.092, 0.108, 0.042) * (0.7 + 0.6 * fine), 0.70 * (1.0 - smoothstep(wide9 + 0.6, wide9 + 1.6 + metre, off9 + 2.0 * tuft)) * min(1.0, 4.0 / metre));      // (the verge it runs in)
         crop = mix(crop, mix(vec3(0.205, 0.172, 0.122), vec3(0.232, 0.212, 0.172), smoothstep(0.40, 0.62, fine)) * (0.78 + 0.44 * soil.b), 0.85 * worn9 * (1.0 - 0.85 * crown9)); hedge *= 1.0 - worn9;
       }
-      if (uSunDir.y < 0.24) crop = mix(crop, vec3(dot(crop, vec3(0.30, 0.59, 0.11))) * vec3(1.03, 1.0, 0.88), 0.34 * (1.0 - smoothstep(0.03, 0.24, uSunDir.y))) * mix(0.74, 1.0, smoothstep(0.03, 0.24, uSunDir.y));      // (colour goes out of things with the light: after sunset the corn shone among black hills)
+      if (uSunDir.y < 0.24) crop = mix(crop, vec3(dot(crop, vec3(0.30, 0.59, 0.11))) * vec3(1.03, 1.0, 0.88), 0.34 * (1.0 - smoothstep(0.03, 0.24, uSunDir.y))) * mix(0.74, 1.0, smoothstep(0.03, 0.24, uSunDir.y)) * (1.0 - 0.30 * smoothstep(4.8, 6.6, uLamps));      // (colour goes out of things with the light: after sunset the corn shone among black hills)
       float field9 = smoothstep(0.20, 0.58, farm + 0.36 * (fine - 0.5) + 0.20 * (mid - 0.5) + 0.60 * tuft) * (1.0 - busy); lift *= 1.0 - field9; rocky *= 1.0 - field9;      // (the light and dark of bushes and of the rock under it stayed on the corn without them: black cracks)
       alb = mix(alb, mix(crop, vec3(0.034, 0.050, 0.019) * (0.6 + 0.9 * fine), 0.9 * hedge * (1.0 - up1)), field9);      // (tilled or not: half a field laid over half a hillside showed the heather through the corn, and its corners as ruled lines on the hill)
     }

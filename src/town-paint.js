@@ -161,6 +161,7 @@ export const TOWN_LIGHT = /* glsl */`
     vec3 n1 = dot(Ng, rd) > 0.0 ? -Ng : Ng, r = reflect(rd, n1); float f = gloss * (0.05 + 0.95 * pow(max(1.0 - abs(dot(n1, rd)), 0.0), 5.0));
     col = mix(col, skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.35, 1.0, smoothstep(-0.05, 0.15, r.y)), f) + min(f * 6.0, 1.0) * sunE * sun * 0.35 * pow(max(dot(r, uSunDir), 0.0), 240.0);
   }
+  if (uLamps > 4.8) { float dark1 = smoothstep(4.8, 6.6, uLamps); col *= 1.0 - 0.40 * dark1; glow *= 1.0 + 1.1 * dark1; }      // (by night an eye, or a camera, set for lit windows sees roofs and walls as dark shapes: pale grey in the moon, the whole town looked like a model of one with its lamps on)
   if (uLamps > 0.05 && townLamp > 0.004) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.34 * (0.45 + 0.55 * max(Ng.y, 0.0)));
 `;
 // ---- the ground of a town, where the land's shader paints it (t: metres along the shore and inland)
