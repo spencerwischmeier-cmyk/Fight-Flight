@@ -272,6 +272,7 @@ export function* mountSteps(model, materials) {
     if (skinned(kind)) { geo = ownFinStrip(geo); yield; evenWalls(geo, model.paint?.k); yield; wicksLast(geo); yield; }
     if (kind === 'dark') { markSlits(geo); yield; }
     if (kind === 'canopy') { smoothGlass(geo); yield; }
+    if (kind === 'frame' && typeof markSeal === 'function') { markSeal(geo); yield; }      // (JETS' own, round 20: here once the branches are together)
   };
   for (const [name, geo] of Object.entries(model.parts ?? {})) if (geo?.isBufferGeometry) yield* one(geo, model.materials?.[name] ?? name);
   for (const mv of model.movers ?? []) if (mv?.geo?.isBufferGeometry) {
