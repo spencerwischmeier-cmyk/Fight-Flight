@@ -34,7 +34,7 @@ export function installTable({ renderer, world, post }) {
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
   const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uSun: { value: new V(-0.6, 0.5, -0.6) }, uDay: { value: new V(1, 1, 1) }, uAir: { value: new V(0.2, 0.3, 0.4) }, uWet: { value: new V(0.01, 0.04, 0.06) }, uRim: { value: new V(0.4, 0.4, 0.4) }, uSky: { value: new THREE.DataTexture(new Uint16Array(SW * SH * 4), SW, SH, THREE.RGBAFormat, THREE.HalfFloatType) }, uPix: { value: new THREE.Vector2(1, 1) }, uSkyK: { value: 0 }, uPx: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uEdge: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up; uFrom: where the ground begins to draw itself, uEdge: how far from there it has come)
-  u.uSky.value.minFilter = u.uSky.value.magFilter = THREE.LinearFilter; const out_ = { uSky: u.uSky, uPix: u.uPix, uSkyK: u.uSkyK };      // (the sky of the flight to come, round the table at the end of the fall: uSkyK how much of it)
+  u.uSky.value.minFilter = u.uSky.value.magFilter = THREE.LinearFilter; u.uSky.value.needsUpdate = true; const out_ = { uSky: u.uSky, uPix: u.uPix, uSkyK: u.uSkyK };      // (the sky of the flight to come, round the table at the end of the fall: uSkyK how much of it)
   let stormy = false, rang = -9, sky_ = false;
 
   // ---- the room, and the table in it
@@ -431,7 +431,7 @@ export function installTable({ renderer, world, post }) {
     spare_.forEach((l, i) => { for (const o of l) o.visible = i >= p.lean; });
   }
   function draw(dt) {
-    owed += dt; const rests = over && !shut && !pick && hand.still > (telling ? 24 : 25) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
+    owed += dt; const rests = over && !shut && !pick && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
