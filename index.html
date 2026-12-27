@@ -163,6 +163,7 @@ body.killcam.riding #hudc{visibility:visible}
   .on-glass.flying:not(.film) #radio{padding:4px 11px;border-radius:12px;background:rgba(10,15,22,.74)}      /* (there it lies on the instrument panel) */
   .flying #toast{top:calc(var(--gt) + 205px);padding:4px 13px}}
 .flying.warned:not(.clean) #toast{visibility:hidden}      /* a warning first (src/hud.js) */
+.flying:not(.film) #takeoff{display:none}      /* (the "You fly" card belongs to the take-off film: over the flight it lay on the gun sight, and he chose the jet a moment ago) */
 .clean .hud,.clean .pads,.clean .steer{display:none}
 /* the take-off film: the picture alone (the readouts and sticks come back as the flight begins) */
 .film .hud,.film .pads,.film .steer,.film #objective{display:none}

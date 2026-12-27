@@ -92,9 +92,14 @@ const EVEN = { 'crewcheer-1': 3, 'tooldrop-1': 1.4, 'tooldrop-2': 2, 'tooldrop-3
   'rvlamplighterlast-1a': 0.85, 'rvoldsevenhit-1a': 1.3,
   'a22think-1a': 1.6, 'a23rules-1a': 1.4, 'a25empty-1a': 1.35, 'a25end1-1a': 1.25, 'a22go-1a': 1.25, 'a23go-1a': 1.15, 'w25home-1a': 1.2, 'd24fire-1a': 1.55, 'd24aboard-1a': 1.4, 'd24down-1a': 1.4, 'v25gone-1a': 1.25, 'c23behind-1a': 1.6, 'c24lost-1a': 1.6, 'c25in-1a': 0.8 };
 const SMALL = new Set(['eEngage', 'eLock', 'eHit', 'eDown', 'eFox', 'eTaunt', 'eFast', 'wFox', 'wNice', 'cloud', 'miss']);      // what is left out with the radio set to Less
-const FULL = 0.35;                           // how much of the last quarter minute may be talk before the small calls start to be left out (say)
+// THE RADIO IN A FIGHT (round 23). It spoke 60% of the time, one line on the heels of another (tools/callwords.node.mjs): nobody listens to that. Three kinds of line now. What he must know (a
+// missile, a hit, somebody behind him, the wave, the last one, whatever a mission or a call says) is always said. What is FUN is said while somebody has talked for less than a quarter of the last
+// quarter minute, what is IDLE only when it has been quiet. And the lines of a fight begin no sooner than REST seconds after the last word, but for the warnings.
+const REST = 1.5, FUN = 0.22, IDLE = 0.08;
 const ALARMS = new Set(['bMissile', 'bLocked', 'bPullUp', 'bStall', 'bDamage', 'bNoFlares']);      // what the cockpit says that nobody may talk over
-const THIN = new Set([...SMALL, 'evade', 'slow']), SPARE = { kill: 16, warn: 4 };      // which those are; and the calls that come less often instead, by how much (the cockpit's own voice and the alarm say "missile" every time)
+const ROOM_FOR = { kill: FUN, gunkill: FUN, eKill: FUN, eDown: FUN, eHome: FUN, eAceDown: FUN, driven: FUN }; for (const k of [...SMALL, 'evade', 'slow', 'engineout', 'eCover']) ROOM_FOR[k] ??= IDLE;      // how much talk each kind of line puts up with (roomFor)
+const roomFor = key => ROOM_FOR[key] ?? (/^ch[A-Z]/.test(key) ? FUN : 9);
+const TOLD = new Set(['hit', 'critical', 'last', 'clear', 'wave', 'flakOpen', 'back']), restFor = key => (TOLD.has(key) || roomFor(key) < 9 || /^c[A-Z]/.test(key) ? REST : 0);      // (a mission's people answer each other as they like)
 const PASSING = new Set(['flyby', 'pass', 'missilePass', 'flybyHeavy']);      // recordings of something going by: where in each it is loudest is found when it loads
 const SOUND = 330;                           // metres a second, for the pitch of what goes past, and for how late a far bang is
 // How long a sound takes to get here (behind). True to life beyond a mile or so (three seconds at most: nobody would still know what it
@@ -837,13 +842,10 @@ export class Sound {
     const group = VOICE[key] ?? (o.text ? { who: o.who ?? 'awacs', lines: [[o.text]], words: true } : null);
     if (!group || !this.ctx || !this.level.voices || this.paused) return false;
     if (this.level.chatter === 'less' && SMALL.has(key)) return false;
-    // (a radio that never stops is not listened to: the busier it has been, the fewer of the small calls are made, and "Bandit
-    // down" is said for one in two or three of a string; the tick in the headset still marks each)
-    const over = Math.max(0, this.filled - FULL);
-    if (over > 0 && THIN.has(key) && Math.random() < over * 4) return false;
+    if (this.filled > roomFor(key)) return false;          // (a radio that never stops is not listened to; the tick in the headset still marks each kill)
     if ((this.cool[key] ?? -1e9) > this.clock) return false;
     if (o.chance != null && Math.random() > o.chance) return false;
-    this.cool[key] = this.clock + (o.every ?? 4) * (1 + (SPARE[key] ?? 0) * over);
+    this.cool[key] = this.clock + (o.every ?? 4);
     const ch = group.who === 'jet' ? this.cockpit : this.radio;
     if (ch.queue.length > 3) { let k = 0; for (let i = 1; i < ch.queue.length; i++) if (ch.queue[i].pri < ch.queue[k].pri) k = i; ch.queue.splice(k, 1); }      // (four are waiting: the least urgent goes, not whoever came first, which was sometimes the warning)
     const at = this.clock + (o.wait ?? 0);
@@ -862,8 +864,9 @@ export class Sound {
     if (!ch.queue.length) return;
     ch.queue = ch.queue.filter(q => q.until > now);
     let best = null;
-    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri)) best = q;
+    for (const q of ch.queue) if (q.at <= now && (!best || q.pri > best.pri) && (ch.cur || now >= ch.free + restFor(q.key))) best = q;
     if (!best) return;
+    if (this.filled > roomFor(best.key) + 0.05) { ch.queue.splice(ch.queue.indexOf(best), 1); return; }      // (somebody has talked since it was asked for)
     if (ch === this.radio && best.pri < 8 && ALARMS.has(this.cockpit.cur?.key)) return;          // (nobody begins to talk over the cockpit's own warning: he waits the second it takes)
     if (ch.cur) { if (best.pri >= ch.cur.pri + 3) this._cut(ch); else return; }
     else if (now < ch.free) return;
@@ -1211,7 +1214,7 @@ export class Sound {
         else {
           this.play('launch', { pos: a.pos, gain: 0.9, ref: 900 });
           this.say('bMissile', { pri: 6, every: 2.5, ttl: 1.5 });
-          if (!this.say('warn', { pri: 8, every: 7, ttl: 1.5, wait: 0.15 })) this.say('eFox', { pri: 2, every: 6, chance: 0.6, ttl: 1.2 });
+          if (!this.say('warn', { pri: 8, every: 40, ttl: 1.5, wait: 0.15 })) this.say('eFox', { pri: 2, every: 6, chance: 0.6, ttl: 1.2 });
         }
         break;
       case 'explode': this.boom(a, b); break;                                   // a: where, b: how big
@@ -1246,7 +1249,7 @@ export class Sound {
           // airframe, not a missile's bang each time, and Sundial does not call every one
           // (an effect of its own, 'graze', is asked for; until it is recorded the gun's hits stand in)
           if ((this.cool.graze ?? 0) <= this.clock) { this.cool.graze = this.clock + 0.12; this.play(SFX.graze ? 'graze' : 'hits', { gain: 0.8 }); }
-          this.say('hit', { pri: 4, every: 9, wait: 0.3, ttl: 2 });
+          this.say('hit', { pri: 4, every: 25, wait: 0.3, ttl: 2 });
           if (a >= 66) this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 });
           break;
         }
@@ -1256,9 +1259,10 @@ export class Sound {
           this.say('down', { pri: 9, every: 1, wait: 0.5, ttl: 4 });
           this.say('eKill', { pri: 2, wait: 2.8, ttl: 5, chance: 0.7, every: 3 });
         } else {
-          this.say('hit', { pri: 7, every: 4, wait: 0.3, ttl: 2 });
+          // (hurt badly: the cockpit says so, and Sundial after it. One of them is enough: he can read the rest)
+          if (a < 66 || !this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 })) this.say('hit', { pri: 7, every: 12, wait: 0.3, ttl: 2 });
           if (a >= 66 && SFX.masterAlarm) this.play('masterAlarm', { gain: 1, dry: true, delay: 0.25 });
-          if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); this.say('critical', { pri: 6, every: 20, wait: 2.6, ttl: 5 }); }
+          if (a >= 66) { this.say('bDamage', { pri: 5, every: 10, wait: 0.9, ttl: 3 }); }
         }
         break;
       case 'kill':                      // a: jets left (for a ship: ships afloat), b: 'gun', 'missile', 'ship' or 'friend'
@@ -1268,12 +1272,14 @@ export class Sound {
         if (b === 'ship') { this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 }); break; }
         if (SFX.killTick) this.play('killTick', { gain: 1, dry: true });
         this.say('eDown', { pri: 3, every: 5, chance: 0.45, ttl: 1.2 });
+        if (a === 1 && this.say('last', { pri: 5, every: 40, wait: 1.1, ttl: 6 })) break;      // ("one left" says that this one is down)
         if (this._instead('kill', { pri: 5, wait: 0.9, ttl: 3.5 })) { /* somebody had something better to say than "bandit down" */ }
-        else if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 9, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 1.5, wait: 0.9, ttl: 3.5 });
-        if (a === 1) this.say('last', { pri: 3, every: 30, wait: 3.2, ttl: 6 });
-        else if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
+        else if (!(b === 'gun' && this.say('gunkill', { pri: 5, every: 30, wait: 0.9, ttl: 3.5 }))) this.say('kill', { pri: 5, every: 12, wait: 0.9, ttl: 3.5 });
+        if (a >= 3) this.say('eTaunt', { pri: 1, every: 40, chance: 0.2, wait: 4, ttl: 6 });
         break;
-      case 'clear': this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 }); break;
+      case 'clear':                     // (and that says that the last one is down)
+        if (this.say('clear', { pri: 5, every: 5, wait: 1.6, ttl: 5 })) this.radio.queue = this.radio.queue.filter(q => !/^(kill|gunkill|last)$/.test(q.key));
+        break;
       case 'lockBroken':                // the lock tone falling away: the target shook it off
         this.beep(980, 0.14, 0.09, 'triangle', 0, 0.55);
         this.say('bLockLost', { pri: 3, every: 10, ttl: 1.5 });      // (the cockpit voice, once that line is recorded: until then it is refused quietly)
@@ -1465,7 +1471,7 @@ export class Sound {
     // friends go by too (not the one who keeps station on the wing: he never closes fast enough)
     if (cb.friends) for (const e of cb.friends) if (e.alive && e.pos) { const dx = e.pos.x - f.pos.x, dy = e.pos.y - f.pos.y, dz = e.pos.z - f.pos.z; this._goingBy(e, dx, dy, dz, Math.hypot(dx, dy, dz) || 1, dt, 0.9); }
     this.sixT = behind && !dead ? this.sixT + dt : 0;
-    if (this.sixT > 1.2) { this.sixT = 0; this.say('six', { pri: 6, every: 16, ttl: 2 }); }
+    if (this.sixT > 1.2) { this.sixT = 0; this.say('six', { pri: 6, every: 40, ttl: 2 }); }
     this.cloudT = cb.targetHidden && !dead ? this.cloudT + dt : 0;
     if (this.cloudT > 1.5) { this.cloudT = 0; this.say('cloud', { pri: 2, every: 30, ttl: 3 }); }
   }

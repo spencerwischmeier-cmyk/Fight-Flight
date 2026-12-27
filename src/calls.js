@@ -370,7 +370,7 @@ export function installCalls() {
   const C = game.combat, asked = k => game.params?.get?.(k); if (!C || asked('calls') === '0' || asked('fortress') === '1' || asked('cruiser') === '1' || asked('submarine') === '1') return null;          // (those three: a great ship in the first wave, for its checks)
   const K = C.calls = new Calls(C, {
     store: game.store, marks: list => { if (game.hud && (game.mode === 'free' || !list)) game.hud.marks = list; }, base: () => { const b = game.scenery?.base, p = b?.pos ?? b; return Number.isFinite(p?.x) ? { x: C.player.pos.x + lap(p.x - C.player.pos.x), z: C.player.pos.z + lap(p.z - C.player.pos.z) } : null; },
-    say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5, every: 5, wait: 0.6, ttl: 7, ...o }), news: emit,
+    say: (key, text, o) => game.sound?.say?.(key, { who: 'awacs', text, pri: 5.5, every: 5, wait: 0.6, ttl: 10, ...o }), news: emit,
   });
   let landed = false;
   // (two friends may be there in the first second, and making their shape takes a phone a tenth of one: it is made behind the title, or while the flight is got ready)

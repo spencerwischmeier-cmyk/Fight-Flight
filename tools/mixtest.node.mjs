@@ -60,7 +60,7 @@ const F = x => x.toFixed(1);
   check('a word about the first one down takes the place of the plain call, and nobody talks over anybody', said.some(x => /^chFirst/.test(x[0])) && !said.some(x => x[0] === 'kill') && said.every(x => !x[1]), said.map(x => x[0]).join());
   s.say('start', { pri: 6 }); for (let i = 0; i < 40; i++) await step(1 / 60, w); const down = s.bus.music.gain.value; s.setPaused(true); for (let i = 0; i < 90; i++) await step(1 / 60, w);
   check('paused in the middle of a line: the music is let up again', down < 0.75 && s.bus.music.gain.value > 1.3, `${down.toFixed(2)} then ${s.bus.music.gain.value.toFixed(2)}`);
-  s.setPaused(false); s.setVoices('less'); const less = [s.voicesAre, s.say('eTaunt', {}), s.say('kill', {})]; s.setVoices('0'); const none = [s.voicesAre, s.say('kill', { every: 0 })]; s.setVoices('1');
+  s.setPaused(false); s.setVoices('less'); s.filled = 0; const less = [s.voicesAre, s.say('eTaunt', {}), s.say('kill', {})]; s.setVoices('0'); const none = [s.voicesAre, s.say('kill', { every: 0 })]; s.setVoices('1');
   check('Radio voices: Full, Less (no small talk from the enemy), Off', less.join() === 'less,false,true' && none.join() === '0,false' && s.voicesAre === '1', `${less} ${none}`);
 }
 {
