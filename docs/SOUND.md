@@ -221,7 +221,7 @@ take the place of the plain call ("Bandit down"): `instead`, asked by `Sound.eve
 **Room on the radio** (`filled`, `ROOM_FOR`, `REST`; round 12, stricter in round 23): three kinds of line. What he must know (a missile, a hit, somebody behind him, the wave, the last one, a call's or a mission's words)
 is always said; what is fun (`FUN`: kills, the hurt one going home, small talk) while somebody has talked for less than a quarter of the last quarter minute; the rest (`IDLE`: misses, "he is shaking it off", what the enemy mutters) only after a quiet
 spell. A fight's lines begin 1.5 s after the last word (`TOLD`, `restFor`), warnings at once. "One left" stands for "Bandit down", and "clear" for both. The cockpit's "Missile", the alarm and the kill's tick never give way.
-`node tools/callwords.node.mjs 8 3` measures it: 29 to 33% of the time (was 56 to 62), 5 to 8 lines in eight minutes on the heels of another (was 73).
+`node tools/callwords.node.mjs 8 3` measures it: 28 to 30% of the time (was 56 to 62), 6 to 8 lines in eight minutes on the heels of another (was 73).
 A mission's own lines are not touched.
 
 To add a line: one row in `src/chatter-lines.js`, then have it recorded under its key.
