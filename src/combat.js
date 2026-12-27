@@ -248,6 +248,19 @@ class Puff {
   }
 }
 
+// The glint of far aircraft (see _drawJets). Half way between the sun and the eye, as the aircraft lies: straight over its wing, square to its side, or somewhere on the round of its canopy.
+// A cloud between it and the sun puts it out: asked of the clouds four times a second at most, and only while it would show.
+const gl1 = new THREE.Vector3(), gl2 = new THREE.Vector3(), glq = new THREE.Quaternion();
+function glint(C, S, e, d, cam) {
+  const sun = C.ribbons.sun, c = C.jet.far.uSmokeSun?.value; if (!c || sun.y < -0.01) return; const top = Math.max(c.x, c.y, c.z); if (top < 0.12) return;
+  gl1.subVectors(cam, e.pos).multiplyScalar(1 / d).add(sun); const l = gl1.length(); if (l < 0.05) return; gl1.multiplyScalar(1 / l).applyQuaternion(glq.copy(e.quat).invert());
+  const x = Math.abs(gl1.x), y = gl1.y, z = Math.abs(gl1.z), glass = clamp((y - 0.15) * 2.5, 0, 1) * clamp((0.75 - z) * 2.5, 0, 1), flat = Math.exp((Math.abs(y) - 1) * 170) * (y > 0 ? 1 : 0.6) + 0.8 * Math.exp((x - 1) * 170);
+  const k = (0.10 * glass + flat) * clamp((d - 220) / 250, 0, 1) * clamp((7000 - d) / 2500, 0, 1); if (k < 0.02) return;
+  if (!(C.now < e.sunT && e.sunT < C.now + 1)) { e.sunT = C.now + 0.25 + 0.1 * Math.random(); gl2.copy(sun).multiplyScalar(3500).add(e.pos); e.sunny = C.world.cloudBetween(e.pos, gl2) < 0.9 ? 1 : 0; }
+  e.shine = (e.shine ?? 0) + ((e.sunny ?? 0) - (e.shine ?? 0)) * 0.1; const b = 26 * Math.min(1, k) * e.shine * Math.min(1, top) / top; if (b < 0.4) return;
+  S.add(gl2.copy(e.pos).lerp(cam, 13 * Math.max(0.6, e.size) / d), Math.max(0.3, d * (0.0010 + 0.0016 * Math.min(1, flat))), b * c.x, b * c.y, b * c.z, 0, 0, 0);
+}
+
 export class Combat {
   constructor({ jet, world, flight }) {
     this.world = world; this.flight = flight; this.jet = jet;
@@ -2875,10 +2888,13 @@ export class Combat {
           S.add(_b, R * (1.9 - 0.36 * j) * (0.75 + 0.1 * Math.sin(now * 43 + j + e.orbit)), (11 - 2.6 * j) * b * glow, (4.6 - 1.3 * j) * b * glow, (2 - 0.6 * j) * b * glow, 0, 0, 0);
         }
       }
+      // The sun on it: a spark off the glass from most sides, dim, and as it rolls a flash off the flat of a wing or its side. That is how one is found by eye half a mile off, long before
+      // there is a shape. Asked of the sums, not of the paint: at that distance its polish is a tenth of one point of the picture (round 23)
+      if (d > 220 && d < 7000) glint(this, S, e, d, cam);
       // with the sun low or down, its lights: red on the left wingtip, green on the right, a white flash on the fin
       // (they give its bank away, and are the only way to see it at night)
       if (dusk && d < 5000 && A.wingtips) {
-        const sz = Math.max(0.3, d * 0.0011);
+        const sz = Math.max(0.3, d * 0.0013);
         S.add(placeOf(A.wingtips[0], e.quat, e.pos, _a), sz, 0.6, 7, 1.6, 0, 0, 0);
         S.add(placeOf(A.wingtips[1], e.quat, e.pos, _a), sz, 8, 0.7, 0.5, 0, 0, 0);
         const top = A.finTop ?? A.finTops?.[0];
