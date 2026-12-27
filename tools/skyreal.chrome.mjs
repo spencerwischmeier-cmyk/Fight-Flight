@@ -1,6 +1,6 @@
 // The SKY's eye in the real game: clouds, sea and weather in flight, every drawn frame exactly 1/30 s after the last, so that a row of pictures shows how things MOVE.
 //   timeout 440 node tools/skyreal.chrome.mjs shots/x.jpg '[{shot}, ...]' [columns]      one sheet, 640 wide each. VW, VH: the window. CLOUD=1.4: how many times smaller than the window the clouds' picture is (a phone's is about 1.5 of 844 wide)
-// a shot, all but the name kept from the shot before: name, sky, jet, put [x, metres up, z, heading, pitch, bank] (null: fly on from where the last shot was), wait (frames drawn before the picture), from / at / fov (the camera, in the aircraft's coordinates; from null: the game's own), seat 1
+// a shot, all but the name kept from the shot before: name, sky, jet, put [x, metres up, z, heading, pitch, bank] (null: fly on from where the last shot was; the game counts its heading the other way round from sceneryview and skysoft: toward noon's sun is -65, dusk's -20, the moon's -44), wait (frames drawn before the picture), from / at / fov (the camera, in the aircraft's coordinates; from null: the game's own), seat 1
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
