@@ -6,6 +6,7 @@ import { buildEnemyShape, ENEMY_LIMITS, SKIMMER_TURRETS } from '../src/enemy-sha
 import { SKIM, skimmerDue } from '../src/skimmer.js';
 import { buildIslands, heightAt } from '../src/island-shape.js';
 
+let seed = +(process.argv[2] ?? 7); Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;          // (another number, another ten minutes)
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, tri = g => g.index.count / 3; let fails = 0, passed = 0;
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

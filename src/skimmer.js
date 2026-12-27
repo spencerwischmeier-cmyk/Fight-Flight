@@ -43,7 +43,7 @@ function shy(C, e, dist) {
   if (C.target === e && dist < 7000 && C.now > (C.shySeaT ?? 0)) { C.shySeaT = C.now + 25; C.toast('Lost against the sea: come down low to lock it', 'info'); }
   return 0;
 }
-const fresh = e => ({ h: Math.atan2(-e.fwd.x, -e.fwd.z), aim: 0, landT: 0, veer: 0, run: 0, stay: 0, armed: true, salvo: 4 + Math.random() * 3, tube: 0, gunT: 0, burst: 0, seeT: 0, seen: true, dropT: 1.5, told: false, bob: Math.random() * 6, foamT: 0, mist: -1,
+const fresh = e => ({ h: Math.atan2(-e.fwd.x, -e.fwd.z), aim: 0, landT: 0, veer: 0, run: 0, stay: 0, armed: true, salvo: 4 + Math.random() * 3, tube: 0, gunT: 0, burst: 0, seeT: 0, seen: true, dropT: 1.5, told: false, bob: Math.random() * 6, foamT: 0,
   charges: Array.from({ length: CHARGES }, () => ({ on: false, t: 0, up: -1, hit: false, pos: new THREE.Vector3(), vel: new THREE.Vector3() })) });
 
 export function spawnSkimmer(C, o = {}) {
@@ -114,7 +114,6 @@ function flies(C, e, dt) {
   const fight = w.armed && w.seen && !P.dead && !(P.invuln > 0);
   if (fight) { guns(C, e, w, toP, dist, dt); missiles(C, e, w, toP, dist, dt); drops(C, e, w, toP, dist, dt); }
   charges(C, w, dt);
-  mist(C, e, w, dist);
   if (e.hp < e.maxHp * 0.99) C._wear(e);
 }
 
@@ -132,7 +131,9 @@ function guns(C, e, w, toP, dist, dt) {
 function missiles(C, e, w, toP, dist, dt) {
   const good = dist > SKIM.mslMin && dist < SKIM.mslRange; if (good) w.salvo -= dt;
   if (!C._ask(e, dist, toP, good && w.salvo <= C.fair.lock, dist > SKIM.mslMin * 0.8 && dist < SKIM.mslRange * 1.1, dt) || w.salvo > 0) return;
-  C.threat = null; w.salvo = SKIM.mslEvery * (0.8 + Math.random() * 0.5) * C.level.fire;
+  C.threat = null; w.salvo = SKIM.mslEvery * (0.8 + Math.random() * 0.5) * C.level.fire; sends(C, e, w, toP, dist);
+}
+export function sends(C, e, w, toP, dist) {
   const T = SKIMMER_TUBES[w.tube = (w.tube + 1) % 4]; _g.set(T[0], T[1], T[2]).applyQuaternion(e.quat).add(e.pos); _f.copy(toP).normalize().multiplyScalar(0.35).addScaledVector(e.fwd, 0.4); _f.y = Math.max(_f.y, 0) + 0.95;
   C._launch(_g, _f, 90, C.playerTarget, false);
   if (dist < 5000) { C._spawn('flash', _g, e.vel.x, 2, e.vel.z, 0.12, 2, 7); for (let i = 0; i < 5; i++) { _g.y -= 0.4; C._spawn('smoke', _g, e.vel.x * 0.45 + rnd(7), 3 + rnd(3), e.vel.z * 0.45 + rnd(7), 2 + Math.random(), 2.4, 11); } }
@@ -169,10 +170,6 @@ function charges(C, w, dt) {
     }
   }
 }
-// The road of water behind it: lace on the sea (the ships' own wake, laid in combat.js) and the mist it leaves hanging
-function mist(C, e, w, dist) {
-  const T = C.trails; if (dist < 12000) { if (w.mist < 0 || !T.items[w.mist]?.open) w.mist = T.open(5, 11, 17, 0.17, 0.95); _g.copy(e.pos).addScaledVector(e.fwd, -26); _g.y = 3.4; T.feed(w.mist, _g, C.now, 0.14); } else if (w.mist >= 0) { T.close(w.mist); w.mist = -1; }
-}
 // Drawn with the jets (combat.js, _drawJets): water torn up under the wing by four engines and flung out behind, two jets of it off the sterns, lace at the bows. S: the sprites.
 export function skimmerSpray(S, e, d, now, day = 1) {
   const w = e.wing; if (!w || d > 5200 || e.pos.y > 16) return;
@@ -181,10 +178,12 @@ export function skimmerSpray(S, e, d, now, day = 1) {
   for (let i = 0; i < many * 2; i++) {
     const s = i & 1 ? -1 : 1, j = i >> 1, n = now * (2.3 - 0.4 * j) + i * 0.37 + e.orbit, t = n % 1, back = 21 + 19 * j + (6 + 12 * j) * t, out = (8.4 + 1.5 * j) * s, l = 8 + 6 * j, tall = (3.2 + 2.6 * j) * (0.8 + 0.35 * Math.sin(n * 7.1)) * v;
     _g.set(e.pos.x - fx * back + rx * out, 1.2 + tall * 0.55, e.pos.z - fz * back + rz * out);
-    S.add(_g, tall, 0, 0, 0, (j ? 0.30 : 0.62) * (1 - 0.6 * t * (j ? 1 : 0.3)) * near * v, i * 0.31 + Math.floor(n) * 0.77, j ? 5 : 4, pale); S.streak(-fx * l + rx * s * 1.6, 1.6 + 0.8 * j, -fz * l + rz * s * 1.6);
+    S.add(_g, tall, 0, 0, 0, (j ? 0.2 : 0.42) * (1 - 0.6 * t * (j ? 1 : 0.3)) * near * v, i * 0.31 + Math.floor(n) * 0.77, j ? 5 : 4, pale); S.streak(-fx * l + rx * s * 1.6, 1.6 + 0.8 * j, -fz * l + rz * s * 1.6);
   }
   // under the wing, and out past its tips: a low white blast of it
-  for (let i = 0; i < 3; i++) { const o = (i - 1) * 9; _g.set(e.pos.x + fx * (i === 1 ? 2 : -7) + rx * o, 1.3, e.pos.z + fz * (i === 1 ? 2 : -7) + rz * o); S.add(_g, i === 1 ? 3.6 : 2.4, 0, 0, 0, 0.4 * near * v, Math.floor(now * 9 + i * 0.4) * 0.37 + i, 5, pale); S.streak(-fx * 11 + rx * o * 0.4, 0, -fz * 11 + rz * o * 0.4); }
+  for (let i = 0; i < 3; i++) { const o = (i - 1) * 9; _g.set(e.pos.x + fx * (i === 1 ? 2 : -7) + rx * o, 1.3, e.pos.z + fz * (i === 1 ? 2 : -7) + rz * o); S.add(_g, i === 1 ? 3.6 : 2.4, 0, 0, 0, 0.3 * near * v, Math.floor(now * 9 + i * 0.4) * 0.37 + i, 5, pale); S.streak(-fx * 11 + rx * o * 0.4, 0, -fz * 11 + rz * o * 0.4); }
+  // and what hangs over its wake for a while: a thin mist, wider and fainter the longer it has been there
+  for (let i = 0; i < 5; i++) { const n = now * 0.9 + i * 0.2, t = n % 1, back = 60 + 200 * t, size = 7 + 9 * t; _g.set(e.pos.x - fx * back + rx * 5 * Math.sin(Math.floor(n) * 2.3 + i * 1.9), size * 0.42, e.pos.z - fz * back + rz * 5 * Math.sin(Math.floor(n) * 2.3 + i * 1.9)); S.add(_g, size, 0, 0, 0, 0.13 * Math.sin(3.14 * Math.min(1, 0.12 + t)) * v * near, i * 1.31 + Math.floor(n) * 0.57, 0.9, pale); S.streak(-fx * size * 1.2, 0, -fz * size * 1.2); }
   S.floor = was;
 }
-function down(C, e, by) { const w = e.wing; if (w) { C.trails.close(w.mist); w.mist = -1; for (const c of w.charges) c.on = false; } C.emit('skimmer:down', e, by); }
+function down(C, e, by) { const w = e.wing; if (w) { for (const c of w.charges) c.on = false; } C.emit('skimmer:down', e, by); }
