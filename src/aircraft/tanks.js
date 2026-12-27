@@ -78,7 +78,13 @@ export class Tanks {
     if (!this.mesh) { this.mesh = new THREE.InstancedMesh(buildTank(), mat, 2); this.mesh.name = 'drop-tanks'; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.jet.group.add(this.mesh); }
     _q.identity(); _s.set(1, 1, this.at.k);
     [1, -1].forEach((s, i) => this.mesh.setMatrixAt(i, _m.compose(_v.set(s * this.at.x, this.at.y, this.at.z), _q, _s)));
-    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.count = 2; this.mesh.visible = true; this.on = true; this.t = 0; this.now = false;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.count = 2; this.mesh.visible = true; this.on = true; this.t = 0; this.now = false; this.bent = this.bentL = 0;
+  }
+  // (they go up and down with the wing they hang on)
+  bend() {
+    const y = this.jet.flex?.lift(this.at.x) ?? 0, z = this.jet.flex?.lift(-this.at.x) ?? 0; if (Math.abs(y - this.bent) + Math.abs(z - this.bentL) < 0.002) return;
+    this.bent = y; this.bentL = z; _q.identity(); _s.set(1, 1, this.at.k); this.mesh.setMatrixAt(0, _m.compose(_v.set(this.at.x, this.at.y + y, this.at.z), _q, _s)); this.mesh.setMatrixAt(1, _m.compose(_v.set(-this.at.x, this.at.y + z, this.at.z), _q, _s));
+    this.mesh.instanceMatrix.needsUpdate = true;
   }
   away() { if (this.mesh) this.mesh.visible = false; this.on = false; this.loose = null; }
   // is the first fight beginning?
@@ -102,7 +108,7 @@ export class Tanks {
   update(dt, studio, flight, flying) {
     if (!this.on && !this.loose) return;
     if (studio || this.game.replay?.on) { this.away(); return; }
-    if (this.on) { if (!flying || !(dt > 0)) return; this.t += dt; if (this.due()) this.release(flight); return; }
+    if (this.on) { this.bend(); if (!flying || !(dt > 0)) return; this.t += dt; if (this.due()) this.release(flight); return; }
     if (!(dt > 0)) return;
     this.t += dt;
     const g = this.jet.group; _i.copy(g.quaternion).invert(); let seen = false;

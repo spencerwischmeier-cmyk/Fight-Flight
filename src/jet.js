@@ -28,6 +28,7 @@ import { airframeById, FIRST_JET } from './airframes.js';
 import { makeSuit, turnHead } from './pilot-suit.js';
 import { showHurt, withRibs } from './aircraft/hurt.js';
 import { withMoves, places, placeJoints } from './jet-join.js';
+import { Flex, FLEX_PARS, flexPlace, withFlex } from './jet-flex.js';
 import { outlinesOnSheet } from './aircraft/sheet.js';
 import { bladeMaterial, blurMaterial, ringUniforms, spinRings } from './aircraft/rings.js';
 import { withGear } from './gear-look.js';
@@ -477,7 +478,7 @@ function hotIron(c, heat, dry = 0.05) { const h = heat * heat; return c.setRGB(d
 // ---------------------------------------------------------------- lamps
 // Navigation lights: green on the right wingtip, red on the left, white at the tail, and a red beacon that
 // flashes. Four soft points drawn in one go. `uOn` is how dark the sky is (0 at noon: no lamps at all).
-function makeLamps() {
+function makeLamps(flex = flexPlace()) {
   const g = new THREE.BufferGeometry();
   // (the fifth is the landing lamp on the nose leg: white, lit by day as well, seen from ahead only)
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(15), 3));
@@ -485,11 +486,11 @@ function makeLamps() {
   g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 2]), 1));   // 1: the beacon, 2: the landing lamp
   g.setAttribute('aOn', new THREE.BufferAttribute(new Float32Array(5), 1));                   // 0: this aircraft has no such lamp (or the lamp is out)
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uScale: { value: 400 }, uLand: { value: 0.5 } },
+    uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uScale: { value: 400 }, uLand: { value: 0.5 }, uFlex: flex },
     vertexShader: /* glsl */`
-      attribute vec3 color; attribute float aKind, aOn; uniform float uTime, uOn, uScale, uLand; varying vec3 vCol;
+      attribute vec3 color; attribute float aKind, aOn; uniform float uTime, uOn, uScale, uLand; varying vec3 vCol;${FLEX_PARS}
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, flexUp(position.x), 0.0), 1.0);
         float flash = aKind > 1.5 ? 1.0 : mix(1.0, smoothstep(0.9, 0.96, fract(uTime * 0.85)) * 2.4, aKind);
         // the landing lamp looks forward: it is bright from ahead and not seen from behind; it does not wait for dusk
         float ahead = smoothstep(-0.15, 0.55, dot(normalize((modelViewMatrix * vec4(0.0, 0.0, -1.0, 0.0)).xyz), normalize(-mv.xyz)));
@@ -515,12 +516,12 @@ function makeLamps() {
 // In a hard pull the air over the wings turns to mist for a moment. One sheet a wing, arched over it from just behind
 // the leading edge to past the trailing edge: it starts along a crisp line, is thickest over the inner wing, and is torn
 // to threads as it streams away. `aAt`: along the span (0 root, 1 tip), along the chord (0 front, 1 behind the wing).
-export function makeVapour(noise = null) {
+export function makeVapour(noise = null, flex = flexPlace()) {
   const m = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise }, uPuffs: wantSmoke() },
+    uniforms: { uTime: { value: 0 }, uAmount: { value: 0 }, uColor: { value: new THREE.Vector3(1, 1, 1) }, uNoise: { value: noise }, uPuffs: wantSmoke(), uFlex: flex },
     vertexShader: /* glsl */`
-      attribute vec2 aAt; varying vec2 vAt; varying vec3 vP;
-      void main() { vAt = aAt; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      attribute vec2 aAt; varying vec2 vAt; varying vec3 vP;${FLEX_PARS}
+      void main() { vAt = aAt; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(0.0, flexUp(position.x), 0.0), 1.0); }`,
     fragmentShader: /* glsl */`
       uniform float uTime, uAmount; uniform vec3 uColor; uniform sampler2D uNoise, uPuffs; varying vec2 vAt; varying vec3 vP;
       void main() {
@@ -1071,7 +1072,7 @@ export class Jet {
     this.veil = veil;
     this.own = m => { m.userData.shine = true; m.userData.day = this.day; return veil(m); };      // (as makeMaterials does for the jet's own surfaces)
     // (its flaps and rudders in one drawing, its legs in another: src/jet-join.js; the canopy's frame wears the legs' program)
-    this.skin = withMoves(this.mats.skin); const legs = places(); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs); withMoves(this.mats.blade);
+    this.flex = new Flex(); this.skin = withMoves(this.mats.skin, places(this.flex.place)); withFlex(this.mats.dark, this.flex.place); withFlex(this.mats.lights, this.flex.place); const legs = places(this.flex.place); for (const k of ['gear', 'tyre', 'frame']) withMoves(this.mats[k], legs); withMoves(this.mats.blade);
     this.glass = { clear: this.mats.canopy, framed: this.mats.canopyFramed };
 
     // what the pilot sees around them, shown only in the cockpit view. It was built round the first jet's seat:
@@ -1109,8 +1110,8 @@ export class Jet {
     this.furrow.mesh.renderOrder = -0.4; this.spray.mesh.renderOrder = -0.3;
     this.spray.mesh.visible = this.furrow.mesh.visible = false;
     this.scene.add(this.furrow.mesh, this.spray.mesh);
-    this.lamps = makeLamps(); this.group.add(this.lamps);
-    this.vapour = makeVapour(world?.noise ?? null); this.group.add(this.vapour);
+    this.lamps = makeLamps(this.flex.place); this.group.add(this.lamps);
+    this.vapour = makeVapour(world?.noise ?? null, this.flex.place); this.group.add(this.vapour);
     this.collar = makeCollar(world?.noise ?? null); this.group.add(this.collar);
     // the afterburners light the tail (it shows at dusk and at night; by day the sun drowns it)
     // (it sits in the scene, not on the jet: hiding the jet must not change how many lights the shaders are built for)
@@ -1151,6 +1152,7 @@ export class Jet {
     // fight's player.loaded is already right when the news goes out, and _stores reads it every frame where it is.)
     on('rail', (i, what) => {
       if (this.model?.anchors.rails?.[i]?.bay) this.inputs.openBay();          // (it leaves from inside: the weapon bay's doors open for it)
+      else if (this.model?.anchors.rails?.[i]) this.flex.letGo(anchorNow(this.model, this.pose, this.model.anchors.rails[i], this._v).x);      // (and the wing springs up without it)
       this.stores.told = true;
       if (typeof what === 'string') { const L = game.combat?.player?.loaded; if (Array.isArray(L) ? L[i] !== false : what === 'cinder') return; }
       this._rail(i, typeof what === 'string' ? 1e9 : what);
@@ -1198,6 +1200,7 @@ export class Jet {
     S.gone[i] = state === true ? 0 : typeof state === 'number' && state > 0 ? state : 3.2;
   }
   // put a missile on every loaded rail, wherever the rail is now (a rail may ride a swinging wing)
+  _bent(v) { v.y += this.flex.lift(v.x); return v; }      // (a place on a wing, where the wing has bent to)
   _stores(dt) {
     const S = this.stores, L = this.studio ? null : game.combat?.player?.loaded;
     // the fight says which rails are loaded, where it keeps one answer a rail; else this code's own clocks do
@@ -1208,7 +1211,7 @@ export class Jet {
       else if (S.gone[i] > 0 && !this.studio) { S.gone[i] -= dt; if (S.gone[i] > 0) continue; }
       const kind = S.mesh[S.kind[i]] ? S.kind[i] : 'short', mesh = S.mesh[kind];
       if (!mesh || mesh.count >= 12) continue;
-      anchorNow(this.model, this.pose, S.rails[i], this._v);
+      anchorNow(this.model, this.pose, S.rails[i], this._v); this._v.y += this.flex.lift(this._v.x);      // (and up with the wing as it bends)
       // (a rail on a folded or an askew wing: its missile leans with the wing, hanging from the rail as before)
       const q = turnNow(this.model, this.pose, S.rails[i], this._qs ??= new THREE.Quaternion()), hang = (this._vh ??= new THREE.Vector3()).set(0, -S.hang[kind], 0).applyQuaternion(q);
       mesh.setMatrixAt(mesh.count++, this._m.makeRotationFromQuaternion(q).setPosition(this._v.x + hang.x, this._v.y + hang.y, this._v.z + hang.z));
@@ -1379,7 +1382,7 @@ export class Jet {
       if (m.material === M.frame || m.material === M.pilot || m.material === M.seat) this.under.push(m);
       if (m.material === this.glass.clear || m.material === this.glass.framed) m.renderOrder = -1;
     });
-    this.model = model;
+    this.model = model; this.flex.fit(model);
     this.airframe = this.airframeId = model.id;             // (airframeId is the older name: the hangar reads it)
     this.eye.copy(model.anchors.eye);
     this.head.value.copy(model.anchors.head ?? model.anchors.eye);
@@ -1603,7 +1606,9 @@ export class Jet {
     { const f = flight.fold ?? 0, moves = !studio && !!this.model.size?.folds && f > 0.02 && f < 0.98; if (moves && !this.folding) game.sound?.play?.('wingFold', { pos: flight.pos, ref: 300 }); this.folding = moves; }
     const input = studio ? this._parked(dt) : this.inputs.update(dt, flight);
     if (!studio) this.touch.update(dt, flight, this.model.anchors.gear, input, film); else if (this.touch.busy) this.touch.rest();
-    poseMovers(this.model, this.movers, input, this.pose);
+    // (the wings bend: src/jet-flex.js)
+    if (studio || film) this.flex.rest(); else this.flex.update(dt, flight.g ?? 1, this.inputs.now.roll, flight.buffet ?? 0, input.gear);
+    poseMovers(this.model, this.movers, input, this.pose, this.flex);
     if (this.ringed && this.staged) this.inputs.ring = this.inputs.ringWant ?? this.inputs.ring;      // (a staged picture: as they would be by then)
     if (this.ringed) spinRings(this.rings, this.mats, studio ? 0 : this.inputs.ring, input.turn ?? 0);
     if (!studio && input.gear > 0.001) { const T = this.touch; T.lean(this.group, this.model.anchors.gear, input.squat); T.brakes(this.group, this.model, input.press, this.dark); T.sparks(dt, flight, this.group, this.model); }      // (on the catapult, and at touch-down)
@@ -1707,7 +1712,7 @@ export class Jet {
     this.seaWash?.(studio ? 0 : dt, flight, wet);
     if (dt > 0.0005 && !studio) {
       // (a wingtip may ride a swinging wing: the trail starts where the tip is now)
-      for (let i = 0; i < 2; i++) this.trails[i].push(anchorNow(this.model, this.pose, this.wingtips[i], this._v).applyQuaternion(flight.quat).add(flight.pos), s * (0.66 + 0.34 * Math.sin(this.time * 37 + i * 2.1) * Math.sin(this.time * 61 + i)));      // (never even: it stays in the air as it was made, so it streams)
+      for (let i = 0; i < 2; i++) this.trails[i].push(this._bent(anchorNow(this.model, this.pose, this.wingtips[i], this._v)).applyQuaternion(flight.quat).add(flight.pos), s * (0.66 + 0.34 * Math.sin(this.time * 37 + i * 2.1) * Math.sin(this.time * 61 + i)));      // (never even: it stays in the air as it was made, so it streams)
       this.contrail.push(this._v.copy(this.pipes).applyQuaternion(flight.quat).add(flight.pos), high);
       if (this.smokeT > 0) this.smoke.push(this._v.copy(this.smokeAt).applyQuaternion(flight.quat).add(flight.pos), smoke);
       if (this.sprayT > 0) {
