@@ -21,6 +21,7 @@ const KIT = `
   K.pic = async name => { await TICK(1, 2); await SHOT(name); };
   G.rig.__up ??= G.rig.update.bind(G.rig); G.rig.update = (...a) => { const r = G.rig.__up(...a), s = K.see, M = G.camera; if (s) { const p = s.where(), [b, u, i] = s.at, e = s.along?.() ?? null; if (e) { const x = -e.z, z = e.x; M.position.set(p.x - e.x * b + x * i, p.y + u, p.z - e.z * b + z * i); } else M.position.set(p.x + i, p.y + u, p.z + b); M.up.set(0, 1, 0); M.lookAt(p.x, p.y, p.z); M.fov = s.fov; M.updateProjectionMatrix(); M.updateMatrixWorld(); } return r; };
 `;
+import { POSTER } from './posterlab.mjs';
 const kill = (name, ahead, end, times, kind = 'fighter', before = true) => `
   K.clean(); K.at(...K.O); await K.go(0.3); const e = K.foe('${kind}', ${ahead}, 40, 25); C.ends.force = '${end}'; await K.go(0.25); const m = K.shoot(e);
   ${before ? `await K.go(0.55); await K.pic('${name}-on-its-way');` : ''} const t = await K.until(() => !e.alive, 7); SAY('${name}: killed after', t.toFixed(2), 's, from', e.pos.distanceTo(f.pos).toFixed(0), 'm, end', e.end);
@@ -41,6 +42,15 @@ const SCENES = {
   burndusk: ['dusk', `K.clean(); K.at(K.O[0], 120, K.O[2], 0, 200); const at = new V(K.O[0], 0, K.O[2] - 900), sh = C.spawnShips([{ kind: 'escort', x: at.x + 260, z: at.z - 500, heading: 65, calm: true }])[0]; C.scars.add(at, 0, 34, 1, 100); const u = at.clone().setY(22); K.e = { pos: u, kind: 'fire', alive: true }; K.eye(() => u, [150, 12, 30], 48); await K.go(3); C._hitEnemy(sh, 99999, 'missile'); await K.go(5); await K.pic('burndusk-wreck'); K.see.where = () => sh.pos; K.see.at = [420, 60, 60]; await K.go(3); await K.pic('burndusk-ship');`],
   night: ['night', kill('night', 560, 'dive', [0.05, 0.3, 0.9, 2])],
 };
+// (round 22) a whole fight in one picture, with his own jet in it (tools/posterlab.mjs stages it), and each enemy by itself from close by, along its own way: [kind, back, up, aside, fov]
+const poster = (sky, name, secs) => [sky, `K.clean(); K.at(25622, 463, 38335 + 230 * ${secs}, 0, 230); const cam = { position: new V(25600, 470, 38400) }; K.eye(() => ({ x: 25610, y: 520, z: 37400 }), [1000, -50, -10], 50);
+  const HOLD = left => { K.at(25622, 463, 38335 + 230 * left, 0, 230); f.bank = -0.32; f.pitch = 0.06; f._sync?.(); }, NEXT = () => TICK(1, 0); ${POSTER.replace('SECS', secs).replace('V = THREE.Vector3, ', '')} K.e = J[0].e; HOLD(0); lay(0); await K.pic('${name}');`];
+const near = (sky, list) => [sky, list.map(([kind, name, b, u, i, fov = 45, how = '']) => `{ K.clean(); K.at(...K.O); await K.go(0.1); const e = K.foe('${kind}', 420, 0, 0); if (e) { e.hp = 1e6; ${how} K.eye(() => e.pos, [${b}, ${u}, ${i}], ${fov}); K.see.along = () => e.fwd; await K.go(0.5); await K.pic('${name}'); } }`).join('\n')];
+Object.assign(SCENES, {
+  poster: poster('dusk', 'poster-dusk', 9), posternoon: poster('noon', 'poster-noon', 9),
+  close: near('noon', [['fighter', 'fighter-behind', 34, 9, 12], ['fighter', 'fighter-side', -4, 5, 30], ['fighter', 'fighter-ahead', -24, 5, 14], ['ace', 'ace-behind', 36, 12, -16], ['winged', 'winged-behind', 20, 7, 10], ['winged', 'winged-ahead', -17, 4, 11], ['drone', 'drone-behind', 17, 7, 9], ['drone', 'drone-ahead', -14, 1, 9], ['fighter', 'fighter-150m', 150, 12, 30, 40]]),
+  closedusk: near('dusk', [['fighter', 'dusk-fighter-behind', 34, 8, -14], ['fighter', 'dusk-fighter-side', 4, 4, 32]]),
+});
 const want = process.argv.slice(2), names = Object.keys(SCENES).filter(n => !want.length || want.some(q => q === n || (q.endsWith('*') && n.startsWith(q.slice(0, -1)))));
 const BEGIN = `G.takeoff.from = null; G.begin({ mode: 'free' }); if (G.takeoff.on) G.takeoff.skip?.(); C.setEnabled(false); C.convoys = false;`;
 

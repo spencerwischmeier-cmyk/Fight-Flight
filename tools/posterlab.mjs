@@ -17,7 +17,7 @@ export const POSTER = `
     e.pos.copy(q); e.fwd.set(Math.sin(w), Math.min(0.24, Math.abs(j.turn) * 0.3) * 0.6, -Math.cos(w)).normalize(); e.bank = j.bank; e.vel.copy(e.fwd).multiplyScalar(j.v); e.speed = j.v; e.pull = Math.min(1, Math.abs(j.turn) * 2.2); e.burn = e.kind === 'heavy' ? 0 : 0.9; e.dist = e.pos.distanceTo(cam.position); C._pose(e); } };
   const N = Math.round(secs * 60); let m = null, hit = null;
   for (let i = 0; i <= N; i++) {
-    const left = (N - i) / 60; await NEXT(); lay(left);
+    const left = (N - i) / 60; if (typeof HOLD === 'function') HOLD(left); await NEXT(); lay(left);
     if (i === N - 330 || i === 1) { const s = sh[0]; if (s?.alive) { C.explode(s.pos.clone().setY(14), 1.4); s.hp = 1; s.list = 0.09; s.trim = 0.02; C._hitEnemy(s, 9999, 'missile'); } }
     if (Math.abs(left - 3.0) < 0.009) { hit = J[1].e; hit.hp = 20; }
     if (Math.abs(left - 2.4) < 0.009) { const a = J[2].e; m = C._launch(a.pos.clone().addScaledVector(a.fwd, 8), a.fwd.clone(), 330, J[4].e, false); }
