@@ -1575,7 +1575,7 @@ export function install() {
   ui.pvFly?.addEventListener('click', () => prove(carded, true));
   $('mission-close').addEventListener('click', close);
   // (a briefing opened straight from the title, by "Next: ...", goes back there: hangar.js toMissions)
-  $('br-back').addEventListener('click', () => { if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; showList(briefed?.id); });
+  $('br-back').addEventListener('click', () => { hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio); if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; showList(briefed?.id); });
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });
   $('db-menu').addEventListener('click', close);
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
