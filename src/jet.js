@@ -1874,6 +1874,7 @@ export class Jet {
     // Without it every belly at noon was a black cut-out. More of it is air the higher one flies, as pale as the haze is)
     const sea = (this.underNow ?? 0) * (1 - 0.8 * green - white) * (0.7 + 0.5 * Math.min(1, pos.y / 3000)), land = green;
     this.shared.uGround.value.set(below(0) * (0.23 * land + 0.96 * white + 0.88 * sea), below(1) * (0.22 * land + 1.01 * white + 0.98 * sea), below(2) * (0.14 * land + 1.08 * white + 1.04 * sea));
+    if (studio && this.floorGlow) this.shared.uGround.value.fromArray(this.floorGlow);      // (what the lit floor of the hangar's hall sends up: hangar-room.js)
     // (standing or rolling: concrete under it is twice as bright as grass, a deck a third; and right over the ground the jet takes the sun off what it sees)
     const off = this.floorUnder == null ? 1e9 : pos.y - this.floorUnder;
     if (!studio && off < 60) {

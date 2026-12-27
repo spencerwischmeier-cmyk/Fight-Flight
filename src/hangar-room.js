@@ -174,13 +174,13 @@ void main() {
   float under_ = exp(-60.0 * abs(az + 0.11)) + exp(-70.0 * abs(az - 0.16)) + exp(-70.0 * abs(az + 0.42)); c += uNight * vec3(1.0, 0.72, 0.42) * (flood + (h < 0.0 ? 0.55 * under_ * exp(-9.0 * y_) : 0.22 * under_ * exp(-12.0 * y_)));
   gl_FragColor = vec4(hazed(c, e), 1.0);
 }`;
-// ---- dust in the light of the door
+// ---- dust in the light under the lamps
 const DUST_V = VERT + /* glsl */`
 uniform float uTime, uTall; attribute vec4 aWay; varying float vK;
 void main() { vec3 p = position + vec3(sin(uTime * aWay.x + aWay.w) * 0.8, sin(uTime * aWay.y + aWay.w * 1.7) * 0.5, cos(uTime * aWay.z + aWay.w) * 0.9);
   vAt = p; vec4 c = viewMatrix * modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * c; float near = max(-c.z, 0.4), size = uTall * 0.010 / near;
   vK = min(1.0, size * size) * smoothstep(0.6, 2.0, near) * smoothstep(30.0, 8.0, near) * (0.55 + 0.45 * sin(uTime * 0.7 * aWay.y + aWay.w * 5.0)); gl_PointSize = clamp(size, 1.4, 5.0); }`;
-const DUST_F = COMMON + 'varying float vK; void main() { vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; float lit = 1.0 / (1.0 + 0.004 * dot(vAt - vec3(-0.7, 3.0, -34.0), vAt - vec3(-0.7, 3.0, -34.0))); gl_FragColor = vec4((uDay * lit * 0.5 + uInner * 0.05) * vK * (1.0 - d), 1.0); }';
+const DUST_F = COMMON + 'varying float vK; void main() { vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; if (d > 1.0) discard; gl_FragColor = vec4(uInner * (0.02 + 0.016 * vAt.y) * vK * (1.0 - d), 1.0); }';
 
 // ---- what the air of the hall shows of the light under each lamp: a cone about it, faint, softest at its edge, gone before the floor and round whoever stands in it
 const BEAM_V = VERT + /* glsl */`
@@ -294,7 +294,7 @@ export class HangarRoom {
       out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length), 3)); out.setIndex(I); }
     put(out, this._mat(VERT + 'void main() { PLACE }', OUT_F), 'hall-outside', 12);
     this.floor = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_F, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 'hall-floor', -3);
-    { const n = 110, p = [], w = []; let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const z = -33 + 42 * r(); p.push(-0.7 + (r() - 0.5) * (12 + (z + 33) * 0.45), 0.4 + 6.5 * r(), z); w.push(0.05 + 0.1 * r(), 0.04 + 0.09 * r(), 0.05 + 0.1 * r(), 6.28 * r()); } const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); d.setAttribute('aWay', new THREE.Float32BufferAttribute(w, 4)); this.dust = new THREE.Points(d, this._mat(DUST_V, DUST_F, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.dust.frustumCulled = false; this.dust.renderOrder = 5; this.dust.name = 'hall-dust'; G.add(this.dust); }
+    { const n = 110, p = [], w = []; let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { const L = LAMPS[i % LAMPS.length], y = 0.5 + 7.5 * r(), a = 6.283 * r(), d = Math.sqrt(r()) * (0.4 + (HALL.lampY - y) * 0.55); p.push(L.x + Math.cos(a) * d, y, L.z + Math.sin(a) * d); w.push(0.05 + 0.1 * r(), 0.04 + 0.09 * r(), 0.05 + 0.1 * r(), 6.28 * r()); } const d = new THREE.BufferGeometry(); d.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); d.setAttribute('aWay', new THREE.Float32BufferAttribute(w, 4)); this.dust = new THREE.Points(d, this._mat(DUST_V, DUST_F, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.dust.frustumCulled = false; this.dust.renderOrder = 5; this.dust.name = 'hall-dust'; G.add(this.dust); }
     { const n = 28, p = [], q = [], f = [], ix = [], y1 = HALL.lampY - 0.05, y0 = 1.0, r0 = 0.40, r1 = r0 + (y1 - y0) * 0.60, l = Math.hypot(1, 0.60); for (const L of LAMPS) { const o = p.length / 3; for (let i = 0; i <= n; i++) { const a = i / n * 6.2831853, c = Math.cos(a), s = Math.sin(a); for (const [r, y] of [[r1, y0], [r0, y1]]) { p.push(L.x + c * r, y, L.z + s * r); q.push(c / l, 0.60 / l, s / l); f.push(L.x, 0, L.z); } if (i < n) { const k = o + i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('aFoot', new THREE.Float32BufferAttribute(f, 3)); g.setIndex(ix); this.beams = put(g, this._mat(BEAM_V, BEAM_F, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 'hall-beams', 4); }
     this.made = true;
@@ -312,7 +312,7 @@ export class HangarRoom {
   }
   // back to nothing on the card: the pictures, the hall's own mirror images and its mesh
   leave() {
-    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0);
+    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0); j.floorGlow = null;
     this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
     if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
     for (const k of ['uLight', 'uSheet', 'uGrain', 'uMarks', 'uShade']) { if (U[k].value !== this.none) U[k].value?.dispose(); U[k].value = null; } U.uRoom.value = null;
@@ -370,6 +370,7 @@ export class HangarRoom {
       if (w > 4.5 && !this.dark) { this.lampsAt(1, 1); this.when = 9; }
     }
     const see = this.inner > 0.3 ? 'lit' : 'dark'; if (this.sees !== see) this._look(see === 'dark');
+    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value; g[0] = 0.72 * this.inner + 0.05 * w.x; g[1] = 0.62 * this.inner + 0.05 * w.y; g[2] = 0.50 * this.inner + 0.05 * w.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
     j.stage.group.updateWorldMatrix(true, false); U.uToStage.value.copy(j.stage.group.matrixWorld).invert();
     return true;
   }
