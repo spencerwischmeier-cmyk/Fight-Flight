@@ -19,7 +19,7 @@ export class Shell {
     root.classList.toggle('ios', this.ios);
     root.classList.toggle('standalone', this.standalone);
     this.fillScreen();
-    for (const [w, t] of [['resize', 0], ['orientationchange', 350], ['pageshow', 350]]) addEventListener(w, () => { this.fillScreen(); if (t) setTimeout(() => { const was = this.tall; this.fillScreen(); if (was !== this.tall) dispatchEvent(new Event('resize')); }, t); });      // (the phone may say its new height late: the picture is then made anew)
+    for (const [w, t] of [['resize', 0], ['orientationchange', 350], ['pageshow', 350], ['pageshow', 1500]]) addEventListener(w, () => { this.fillScreen(); if (t) setTimeout(() => { const was = this.tall; this.fillScreen(); if (was !== this.tall) dispatchEvent(new Event('resize')); }, t); });      // (the phone may say its new height late: the picture is then made anew)
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.prompt = e; this.onChange(); });
     addEventListener('appinstalled', () => { this.prompt = null; this.installed = true; this.onChange(); });
     for (const name of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(name, () => this.onChange());
