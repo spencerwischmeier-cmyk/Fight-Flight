@@ -77,9 +77,9 @@ Read through our code for each (round 23; written from what is known of WebKit, 
 | Headphones pulled out stop the music's `<audio>`, not the effects | *mended*: it goes on within some seconds (`Sound._stopped`) |
 | The ring switch silences Web Audio | was safe: `audioSession.type = 'playback'`, asked before the context is made |
 | `flat` values are taken from a triangle's last corner in WebGL, the first in Metal: WebKit turns every triangle round on the chip, in every frame, for every draw with one (smoke, flames, enemies' coats, wounds, posts) | *mended*: `WEBGL_provoking_vertex`, first corner (ours are the same at all three) |
-| Numbers of a shape that do not begin on a fourth byte are copied | %METAL% |
+| Numbers of a shape that do not begin on a fourth byte are copied | was nearly safe: 85 lists of 1,378, 1.2 MB of 42, once each; none that is sent anew in flight (`tools/metalwise.node.mjs list`; the biggest are the shades of towns, two bytes a corner). Pad to four when you write a new one |
 | Pictures read in low precision where a shader does not say | *mended* for the full-screen passes (`Pass` in textures.js); three.js says it for all others |
-| Varyings (31), pictures (16), uniforms (1,024 fours) | was safe, `tools/metalwise.node.mjs` |
+| Values from corner to point (some 30 fours), pictures (16), numbers told (1,024 fours) | was safe: at the most 18, 14 and 82 in the 118 shaders of a flight (`tools/metalwise.node.mjs`); 15 is all WebGL 2 promises, so do not add to the first |
 | Pictures of 32-bit floats cannot be smoothed there | was safe: only the crew's bones are such, read point by point |
 | Blending into half floats; no `EXT_float_blend` | was safe: nothing blends into 32-bit floats |
 | The pipeline is built at the first draw | round 22, above |
