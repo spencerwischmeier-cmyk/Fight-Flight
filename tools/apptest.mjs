@@ -9,6 +9,7 @@ import path from 'path';
 import { offlineList } from '../src/sound-store.js';
 import { SFX } from '../src/sounds.js';
 const root = path.resolve(import.meta.dirname, '..');
+if (!process.env.SITE && !/window\.__joined = \{/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))) { console.log('FAIL this page names no joined files: node tools/preload.mjs join first'); process.exit(1); }
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
