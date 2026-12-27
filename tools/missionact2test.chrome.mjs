@@ -48,7 +48,7 @@ try {
   });
   const until = (js, secs) => page.evaluate((js, s) => window.__t.until(js, s), js, secs), pass = secs => until('false', secs), cam = js => page.evaluate(j => window.__t.cam(j), js);
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a2-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
-  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : phase > 1 ? 'dusk' : 'mist');
+  const begin = (id, phase, job, tally = {}) => page.evaluate((id, phase, job, tally) => { const G = window.__game; if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true; G.scenery.setSky(id === 'long-swell' ? 'dawn' : id === 'following-sea' ? 'storm' : phase > 1 ? 'dusk' : 'mist');
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites: [], awake: [], chased: 0, job } } }); }, id, phase, job, tally);
   const safe = () => page.evaluate(() => { window.__game.combat.player.invuln = 999; });
 
@@ -69,12 +69,16 @@ try {
   check('a flight goes up from a tender', await until('J.sent >= 2', 60) > 0); await pass(0.5); await cam('[[J.tenders[1].pos.x + 330, 45, J.tenders[1].pos.z + 260], [J.tenders[1].pos.x + 60, 40, J.tenders[1].pos.z], 45]'); await pic('8-tender');
   check('the Morrow is hit', await until('J.hits >= 1', 200) > 0, await page.evaluate(() => window.__game.missions.job?.hits)); await safe(); await pass(0.25); await cam('[[J.deck.pos.x + 260, 60, J.deck.pos.z + 330], [J.deck.pos.x, 25, J.deck.pos.z], 48]'); await pic('9-hit');
   await cam(null); await pic('10-hud');
+  // ---- Following Sea: two kilometres behind it in the storm; and what lies under the cliff
+  const keepF = { kept: 100, all: 100, noticed: 0 };
+  await begin('following-sea', 1, { leg: 4, ...keepF }); await until('G.missions.run?.phase === 1 && J?.courier', 8); await page.evaluate(() => window.__t.pilot(null)); await pass(6); await pic('11-behind'); await cam('[[J.courier.pos.x + 26, J.courier.pos.y + 7, J.courier.pos.z + 34], [J.courier.pos.x, J.courier.pos.y, J.courier.pos.z], 34]'); await pic('12-courier'); await cam(null);
+  await begin('following-sea', 3, { leg: 8, ...keepF }); await until('J?.moored', 8); await pass(1); await cam('[[J._place(8).x + 1500, 420, J._place(8).z + 900], [J._place(8).x - 700, 0, J._place(8).z - 100], 50]'); await pic('13-anchorage'); await cam(null);
   // ---- the list, a briefing, and the debrief of one won
-  await page.evaluate(() => { const G = window.__game, r = G.missions.run; for (const e of G.missions.job.tenders) G.combat._hitEnemy(e, 1e5); }); check('the tenders gone, the second part begins', await until('G.missions.run?.phase === 1', 30) > 0);
-  await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('11-debrief', 1);
+  await begin('long-swell', 1, { hits: 1, spared: 2 }); await until('G.missions.run?.phase === 1', 8);
+  await page.evaluate(() => { const G = window.__game, r = G.missions.run; r.phase = 2; r.st = null; r._end(true, 'won'); }); await until('G.landing.offered || !document.getElementById("mission-debrief").hidden', 20); await page.evaluate(() => document.getElementById('land-no')?.click()); check('the debrief', await until('!document.getElementById("mission-debrief").hidden', 40) > 0); await pic('14-debrief', 1);
   await page.evaluate(() => { document.getElementById('db-menu').click(); }); await pass(0.5); await page.evaluate(() => window.__game.missions.open()); await pass(0.3);
-  await page.evaluate(() => document.querySelector('.m-row[data-mission="small-light"]')?.scrollIntoView({ block: 'center' })); await pic('12-list', 1);
-  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('13-brief', 2);
+  await page.evaluate(() => document.querySelector('.m-row[data-mission="small-light"]')?.scrollIntoView({ block: 'center' })); await pic('15-list', 1);
+  await page.evaluate(() => window.__game.missions.brief('long-swell')); await pass(0.5); await pic('16-brief', 2);
 } catch (e) { failed++; console.log('FAIL', String(e).slice(0, 600)); }
 sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`);
 await browser.close(); server.close(); process.exit(failed || errors ? 1 : 0);

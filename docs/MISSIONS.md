@@ -213,7 +213,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The courier* is a friend flown along `WAY` (world metres and heights: from the sea off Kiln Head past Lantern Atoll, between the Tines, round the north of Harrow, down to the east cliff of Cleftmoor; 67 km, a little over four minutes). A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
 - *What it knows* (`m1`, the bar): it looks round for five seconds every `looks` seconds, wings rocking, `warn` seconds after the notice. Seen then costs by how near he is and how high (`high`: low on the water he is a third as easy to see); in cloud or behind land (`combat.hidden`), or over 3,600 m off, nothing. Nearer than 800 m it knows all the time; firing anything within 6 km adds 0.45. Full: it saw something (-700, `chances` of them).
 - *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
-- Points: the share of the time spent 800 to 3,200 m behind (30 a percent) and 1,500 for never having been noticed.
+- Points: the share of the time spent 800 to 2,200 m behind (30 a percent; half of that out to 3,200 m) and 1,500 for never having been noticed.
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
 
 ## The jammer and the gunship (round 11)

@@ -14,7 +14,7 @@ export const WAY = [[21500, 45500, 620], [23500, 33500, 520], [28800, 24800, 300
 // What lies at the end of it: ships at anchor under the cliff, where no chart has any
 const ANCHORAGE = [['cargo', 56300, 44700, 20], ['cargo', 56250, 45600, -15], ['escort', 56750, 46500, 70], ['escort', 57300, 44100, 110]];
 const HARROW = { x: 36200, z: 28400 }, at = i => ({ x: WAY[i][0] - HARROW.x, z: WAY[i][1] - HARROW.z });
-const NEAR = 800, FAR = 3200, GONE = 5600, LOOKS = 3600;          // metres: nearer than this is crowding it; what counts as staying with it; out of touch; and how far it can see behind it
+const NEAR = 800, WELL = 2200, FAR = 3200, GONE = 5600, LOOKS = 3600;          // metres: nearer than this is crowding it; staying with it well, and only just; out of touch; and how far it can see behind it
 const LOOK = 5;          // seconds it goes on looking round
 
 export const FOLLOWING = {
@@ -22,9 +22,9 @@ export const FOLLOWING = {
   blurb: 'A courier is flying into the storm. Follow it, and do not let it know.',
   checkpoints: true,
   brief: ['a13Brief1', 'e13Brief2', 'a13Brief3'],
-  expect: 'Stay between 800 and 3,200 metres behind it. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
+  expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
   suits: { by: 'turn', text: 'Any aircraft will do that can fly slowly and turn well: this is not a race.' },
-  lives: 3, ranks: { S: 9500, A: 8000, B: 5500 },
+  lives: 3, ranks: { S: 9900, A: 8400, B: 5500 },
   whys: { gone: 'The courier got away in the storm', seen: 'The courier knew it was being followed' },
   hints: { gone: 'The figure beside the goal is how far off it is. Boost while it flies straight, and fall back again before it looks round.', seen: 'Fall back a little when the notice comes, or get into the cloud: what it cannot see it forgets again.' },
   way: WAY, bar: 'It suspects',
@@ -132,7 +132,7 @@ export class Follow {
     if (this.wait > 0 && (this.wait -= dt) <= 0) this._join();
     const r = this.range = Math.hypot(c.pos.x - P.pos.x, c.pos.z - P.pos.z), S = this.S, high = P.pos.y;
     f.far = r; this.at.x = c.pos.x; this.at.y = c.pos.y; this.at.z = c.pos.z;
-    if (run.phase >= 1 && !P.dead) { this.all += dt; if (r > NEAR && r < FAR) this.kept += dt; }
+    if (run.phase >= 1 && !P.dead) { this.all += dt; if (r > NEAR && r < FAR) this.kept += r < WELL ? dt : dt / 2; }
     // --- what it knows. It looks round every so often, and says so a moment before (his notice: the first rock of its wings)
     if ((this.next -= dt) <= 0) { this.next = S.looks[this.level] * (0.85 + 0.3 * Math.random()); this.look = LOOK; this.told = false; }
     if (!this.told && this.next < S.warn[this.level] && run.phase >= 1) { this.told = true; if (r < LOOKS + 500) { this.tell.toast('It is about to look round', 'bad'); this.tell.beep(880, 0.07, 0.1); } }

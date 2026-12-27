@@ -1,0 +1,23 @@
+// One mission of the second act from its briefing to the landing, on the real page in plain Node (src/main.js and all, tools/wholepage.mjs), flown
+// by the stand-in pilot of tools/missionpilots.mjs: the briefing, the film off the deck, every part, the offer of a landing, the debrief. Nothing is drawn; what
+// is checked is that it all happens, that nothing is thrown on the way, and that no shader is built in the middle of it.
+// usage: node tools/missionact2whole.node.mjs [mission id, small-light]          (a quarter of an hour on a busy machine)
+import { openPage, frame, asked, root } from './wholepage.mjs';
+const id = process.argv[2] ?? 'small-light', MISSIONS = (await import(root + '/src/mission-data.js')).MISSIONS, { ACT_TWO } = await import(root + '/src/mission-act2.js');
+const { doc } = openPage('http://localhost/index.html?nosw=1', { 'sft-missions': JSON.stringify(Object.fromEntries([...MISSIONS, ...ACT_TWO].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
+let bad = 0, at = 0; const errors = [], late = [], check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
+console.error = (...a) => errors.push(a.map(x => x?.stack ?? String(x)).join(' ').slice(0, 500)); console.warn = () => {}; process.on('unhandledRejection', e => errors.push('unhandled: ' + (e?.stack ?? e)));
+asked.log = (kind, what) => { if (kind === 'shader') late.push([at, what]); };
+await import(root + '/src/main.js'); const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { at++; await frame(); if (done?.()) return true; } return false; };
+await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length);
+const G = g(), c = G.combat, f = G.flight, said = [], say = G.sound.say.bind(G.sound); G.sound.say = (k, o) => { said.push(k); return say(k, o); };
+doc.getElementById('campaign').click(); await run(5); const row = doc.querySelector(`button[data-mission="${id}"]`); check('it has a row in the list', !!row); G.missions.brief(id); await run(500); late.length = 0;
+const { act2Pilots } = await import('./missionpilots.mjs'), { PLAYER_TARGET } = await import(root + '/src/combat.js'), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), v = f.pos.clone(), inp = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false };
+const toward = p => { v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; };
+const P = act2Pilots({ game: G, combat: c, flight: f, inp, toward, skill: () => ({ stick: 1 }), fire: () => c.fireMissile(), flares: () => { if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; } } });
+at = 0; doc.getElementById('br-launch').click(); await run(2); if (!G.missions.run) G.missions.start(id); await run(2); check('it begins', !!G.missions.run); const M = G.missions.run, fly = P.of(M.mission), poll = G.controls.poll.bind(G.controls);
+G.controls.poll = dt => { poll(dt); inp.x = inp.y = inp.yaw = inp.boost = inp.brake = 0; inp.gun = false; if (G.missions.run && !G.missions.run.over && !c.player.dead && !G.takeoff?.on) fly(); return inp; };
+let part = -2, longest = 0; const ended = await run(60 * 560, () => { if (M.phase !== part) { part = M.phase; console.log(`     part ${part + 1} at frame ${at}, ${Math.round(M.time)} s, ${Math.round(f.pos.y)} m up, damage ${Math.round(c.player.damage)}, ${c.alive} in the sky`); } return M.over; });
+check('it is flown to its end', ended && M.result?.won, `${M.result?.why ?? `still in part ${M.phase + 1}`} ${JSON.stringify(G.missions.job?.facts ?? null)} ${JSON.stringify(M.result?.extra ?? null)}`);
+if (M.result?.won) { check('and a landing is offered', await run(900, () => G.landing?.offered), JSON.stringify(G.landing?.offered?.at ?? null)); doc.getElementById('land-no')?.click(); await run(900, () => !G.started); check('then the debrief', !G.started && /accomplished/i.test(doc.getElementById('db-title')?.textContent ?? ''), doc.getElementById('db-total')?.textContent); }
+check('no shader is built after its first frames', late.every(l => l[0] < 4), late.filter(l => l[0] >= 4).slice(0, 4).map(l => l.join(' ').slice(0, 90)).join('; ')); check('nothing was thrown', !errors.length, errors.slice(0, 3).join(' | ')); console.log('     said:', said.join(' ')); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

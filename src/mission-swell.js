@@ -72,7 +72,7 @@ export class Swell {
     this.tenders = []; this.wings = []; this.three = []; this.leaving = new Set(); this.hunters = new Hunters(combat); this.phase = -1; this.struck = false; this.wait = 0;
     const F = tell.ship()?.fwd;
     // the Morrow as the fight sees her: a friend that is in nobody's list. Her decoys work as a jet's flares do.
-    this.deck = { friend: true, ship: false, name: 'Morrow', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, size: 3, target: null,
+    this.deck = { friend: true, ship: false, name: 'Morrow', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 3, target: null,
       k: { spoof: this.B.decoys[L] }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(F?.x ?? -1, 0, F?.z ?? 0) };
     this._sail(0); this._at = new THREE.Vector3(); this._way = new THREE.Vector3();
     this._orbit = (f, dt) => this._circle(f, dt);
@@ -140,6 +140,21 @@ export class Swell {
     C._fly(f, this._way.set(D.x + Math.cos(a) * 2300, 1500 + f.num * 250, D.z + Math.sin(a) * 2300), f.turn, 250, dt); C._wear(f);
   }
 
+  // Her own guns: bursts of tracer at whoever has come nearest, from the side of her that faces them. (Only while he is near enough to see it: a stand of
+  // hers that nobody watches is in the decoys.) What they bring down is hers, as a wingman's is his.
+  _guns(dt) {
+    const C = this.C, D = this.deck; if (!C.tracers?.fire || (this.gunT = (this.gunT ?? 0) - dt) > 0) return;
+    this.gunT = 0.1; if (D.pos.distanceToSquared(C.player.pos) > 64e6) return;
+    if ((this.rounds = (this.rounds ?? 0) - 1) <= 0) {          // (a burst is done: a breath, and who is next)
+      this.rounds = 14; this.gunT = 0.9; this.aimed = null; let bd = 2300 * 2300; for (const h of this.hunters.list) { const d = h.e.alive ? h.e.pos.distanceToSquared(D.pos) : 1e12; if (d < bd) { bd = d; this.aimed = h.e; } }
+      return;
+    }
+    const e = this.aimed; if (!e?.alive) return;
+    const w = this._way.subVectors(e.pos, D.pos), l = w.length(), t = l / 1050; if (l < 200) return;
+    const from = this._at.copy(D.pos).addScaledVector(w, 75 / l); from.y = Math.max(from.y, 34); w.addScaledVector(e.vel, t).multiplyScalar(1 / l); w.x += (Math.random() - 0.5) * 0.035; w.y += (Math.random() - 0.5) * 0.035; w.z += (Math.random() - 0.5) * 0.035;
+    const r = C.tracers.fire(from, w.normalize().multiplyScalar(1050), 2.4); if (r) { r.by = D; r.foe = false; r.dim = this.rounds % 3 !== 0; }
+  }
+
   // the three who stay: they come for Ember Two, and he does not get away
   _three() {
     const C = this.C, D = this.deck.pos, a = Math.atan2(-this.deck.fwd.x, -this.deck.fwd.z) + 0.9, two = this.wings[0];
@@ -158,6 +173,7 @@ export class Swell {
     if (run.phase <= 1) this._wings(dt);
     this.hunters.update(dt);
     if (now === 0) {
+      this._guns(dt);
       if (run.phase === 0 && this.tenders.length && (this.next -= dt) <= 0) this._launch();
       f.total = this.tenders.length || 3; f.done = f.total - (this.tenders.length ? this.afloat : 3); f.complete = this.tenders.length > 0 && !this.afloat;
       if (f.complete) this._turnBack();

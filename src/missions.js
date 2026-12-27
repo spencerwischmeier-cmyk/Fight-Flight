@@ -1227,7 +1227,7 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
   from = null;
   const rivals = side === 'rivals' && !!ui.flip;
   const flown = game.progress?.airframe, list = rowsOf(flown?.id ?? null);
-  ui.rows.textContent = '';
+  ui.rows.textContent = ''; ui.rows.part = '';
   const duels = rivals ? rivalRows(flown) : null;
   if (!rivals) {       // the daily sortie stands first: today's rule, and today's best or that it is new
     const m = daily(true), rec = diary(), d = dayOf(rec, m.daily.key), n = streakOn(rec, m.daily.key), b = el('button', 'm-row day'), words = el('span'), best = el('span', 'best');
@@ -1240,6 +1240,8 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
     ui.rows.append(b);
   }
   if (!rivals) for (const it of [...list, ...extras(flown?.id ?? null)]) {
+    // (a word over each part of the list: the two acts, and the extras)
+    const part = it.extra ? 'Extras' : it.act ? 'Act two' : 'Act one'; if (part !== ui.rows.part) { ui.rows.part = part; ui.rows.append(el('p', 'm-act', part)); }
     const b = el('button', 'm-row');
     b.dataset[it.extra ? 'extra' : 'mission'] = it.id; b.disabled = !it.unlocked;          // (an extra is not one of the campaign's, so nothing that counts missions counts it)
     b.setAttribute('aria-label', `${it.extra ? 'Extra mission' : `Mission ${it.number}`}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
