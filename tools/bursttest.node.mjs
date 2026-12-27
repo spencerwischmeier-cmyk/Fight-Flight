@@ -23,6 +23,6 @@ check('and with both here it is used', READY.burst);
   const cam = new THREE.PerspectiveCamera(50, 2, 1, 60000), S = C.sprites; let ok = true, seen = 0, wide = 0, last = 0;
   for (let i = 0; i < 60 * 9; i++) { C.player.invuln = 9; step(F); cam.position.set(at.x, at.y + 20, at.z + (i % 3 ? 300 : 4000)); cam.lookAt(at); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); C.prepare(cam);
     for (let k = 0; k < S.count; k++) { const o = k * 4; for (let q = 0; q < 4; q++) ok &&= Number.isFinite(S.aPos[o + q]) && Number.isFinite(S.aCol[o + q]) && Number.isFinite(S.aMisc[o + q]); if (S.aMisc[o + 1] === 6) { seen++; last = i; wide = Math.max(wide, S.aPos[o + 3]); ok &&= S.aCol[o + 1] >= 0 && S.aCol[o + 1] < SHOTS - 1 && S.aCol[o + 3] <= 1; } } }
-  check('sound numbers to its end, and then it is gone', ok && seen > 300 && wide < 160 && last < 60 * 8.6, `${seen} laid out, ${wide.toFixed(0)} m at the most, the last after ${(last / 60).toFixed(1)} s`);
+  check('sound numbers to its end, and then it is gone', ok && seen > 300 && wide < 210 && last < 60 * 8.6, `${seen} laid out, ${wide.toFixed(0)} m at the most, the last after ${(last / 60).toFixed(1)} s`);
 }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

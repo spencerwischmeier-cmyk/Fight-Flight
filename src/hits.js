@@ -67,9 +67,9 @@ export function gunStrike(C, pos, k, vel, e) {
   const vx = vel?.x ?? 0, vy = vel?.y ?? 0, vz = vel?.z ?? 0, n = C.strikeN = (C.strikeN ?? 0) + 1;
   // (the jet is a bigger thing than its middle: strikes walk about over it, so a burst is seen to rake it)
   _a.copy(pos); if (e && !e.ship) _a.set(e.pos.x + rnd(2.4) * e.size, e.pos.y + rnd(0.8) * e.size, e.pos.z + rnd(2.4) * e.size);
-  C._spawn('flash', _a, vx, vy, vz, 0.07, 1.6 * k, 6.5 * k);
-  sparks(C, _a, vel, 4, 60, 1.2 * k);
-  if (n % 2) C._spawn('puff', _a, vx * 0.75, vy * 0.75 + 3, vz * 0.75, 0.5, 1, 6 * k);
+  C._spawn('flash', _a, vx, vy, vz, 0.05, 0.8 * k, (2 + 1.6 * Math.random()) * k);          // (a wink of white, not a lamp: it was thirteen metres wide)
+  sparks(C, _a, vel, 5, 55, 1.2 * k);
+  if (n % 2) C._spawn('smoke', _a, vx * 0.8, vy * 0.8 + 2, vz * 0.8, 0.7, 0.7, 4.2 * k);
   if (e && !e.ship && !e.fort && n % 3 === 0) scrap(C, e, _a, 0.7);
 }
 
