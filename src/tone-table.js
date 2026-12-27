@@ -4,12 +4,12 @@
 // what is done to the colours in src/shaders.js may be as rich as anybody likes: it costs a frame nothing.
 //
 // It is cut out of FINAL_FRAG's own words: everything from its tone curve down to the noise for its grain (FROM, TO) is what the table is made with, whatever
-// stands there, with whatever uniforms it names. The line in main() must stay as it is: c = tonemap(<colour>); c = toDisplay(c);
+// stands there, with whatever uniforms it names. The line in main() must stay as it is: c = tonemap(<colour>); c = toDisplay(c); grains = grainOf(c); (round 23: the table's fourth number says how much grain a tone carries)
 // Checked by tools/tonetabletest.node.mjs: colours of this world come out within a point or two of 255. If the words do not fit, the picture is made the old way.
 import * as THREE from 'three';
 import { Pass } from './textures.js';
 
-const N = 48, FROM = 'vec3 agxContrast(', TO = 'float hash12(', CALL = /c = tonemap\(([^;]*)\);\s*c = toDisplay\(c\);/;
+const N = 48, FROM = 'vec3 agxContrast(', TO = 'float hash12(', CALL = /c = tonemap\(([^;]*)\);\s*c = toDisplay\(c\);\s*grains = grainOf\(c\);/;
 // (the colours run along the table by their logarithms, from one part in 5,700 of white to eleven times it, as the curve takes them)
 const LOW = 12.47393, WIDE = 16.5;
 
@@ -19,19 +19,19 @@ export function cutTable(frag) {
   if (a < 0 || b < a || !CALL.test(frag)) return null;
   const words = frag.slice(a, b), n = N.toFixed(1), last = (N - 1).toFixed(1);
   const look = `uniform sampler2D uTable;
-vec3 tabled(vec3 c) {
-  vec3 x = clamp(log2(max(c, 1e-10)) * ${(1 / WIDE).toFixed(8)} + ${(LOW / WIDE).toFixed(8)}, 0.0, 1.0) * ${last};
+vec4 tabled(vec3 c) {
+  vec3 x = min(log2(max(c, ${(2 ** -LOW).toExponential(7)})) * ${((N - 1) / WIDE).toFixed(7)} + ${(LOW * (N - 1) / WIDE).toFixed(6)}, ${last});
   float z = min(floor(x.b), ${(N - 2).toFixed(1)}); vec2 at = (vec2(z * ${n} + x.r, x.g) + 0.5) * vec2(${(1 / (N * N)).toFixed(10)}, ${(1 / N).toFixed(8)});
-  return mix(textureLod(uTable, at, 0.0).rgb, textureLod(uTable, at + vec2(${(1 / N).toFixed(8)}, 0.0), 0.0).rgb, x.b - z);
+  return mix(textureLod(uTable, at, 0.0), textureLod(uTable, at + vec2(${(1 / N).toFixed(8)}, 0.0), 0.0), x.b - z);
 }
 `;
   const bake = `${frag.slice(0, a).replace(/^\s*in\s+[^;]*;/gm, '')}${words}
 void main() {
   vec2 p = floor(gl_FragCoord.xy); vec3 x = vec3(mod(p.x, ${n}), p.y, floor(p.x / ${n})) / ${last};
-  fragColor = vec4(toDisplay(tonemap(exp2(x * ${WIDE.toFixed(1)} - ${LOW}))), 1.0);
+  vec3 c = toDisplay(tonemap(exp2(x * ${WIDE.toFixed(1)} - ${LOW}))); fragColor = vec4(c, grainOf(c));
 }
 `;
-  return { frag: frag.slice(0, a) + look + frag.slice(b).replace(CALL, 'c = tabled($1);'), bake, reads: [...new Set(words.match(/\bu[A-Z]\w*/g) ?? [])] };
+  return { frag: frag.slice(0, a) + look + frag.slice(b).replace(CALL, '{ vec4 t = tabled($1); c = t.rgb; grains = t.a; }'), bake, reads: [...new Set(words.match(/\bu[A-Z]\w*/g) ?? [])] };
 }
 
 export class ToneTable {

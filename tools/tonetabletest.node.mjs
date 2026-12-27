@@ -17,7 +17,7 @@ const head = FINAL_FRAG.slice(0, FINAL_FRAG.indexOf('float hash12(')).replace(/^
 const both = `${head}${tabled}uniform sampler2D uColours;\nvoid main() { vec3 c = texelFetch(uColours, ivec2(gl_FragCoord.xy), 0).rgb; fragColor = vec4(WAY, 1.0); }`;
 const vert = 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', skies = ['dusk', 'dawn', 'noon', 'overcast', 'night', 'mist', 'rainbow', 'storm', 'studio'];
 const grades = skies.map(s => { const g = gradeFor(s); return { sky: s, u: { uCurve: [g.black, g.power, g.s[0], g.s[1]], uShade: [...g.shade], uLight: [...g.light], uSat: [g.sat], uDull: [g.dull, g.foot] } }; });
-fs.writeFileSync(dir + 'scene.json', JSON.stringify({ w: 844, h: 390, cols: 1, out: '', final: '', finalVert: '', frames: [], tone: { vert, bake: T.bake, sums: both.replace('WAY', 'toDisplay(tonemap(c))'), table: both.replace('WAY', 'tabled(c)'), grades } }));
+fs.writeFileSync(dir + 'scene.json', JSON.stringify({ w: 844, h: 390, cols: 1, out: '', final: '', finalVert: '', frames: [], tone: { vert, bake: T.bake, sums: both.replace('WAY', 'toDisplay(tonemap(c))'), table: both.replace('WAY', 'tabled(c).rgb'), grades } }));
 const r = spawnSync('python3', [path.join(here, 'tonetable.py'), dir, path.join(here, 'sceneryview.py')], { encoding: 'utf8' });
 if (r.status === 3) { console.log('no graphics library here: skipped'); process.exit(fails ? 1 : 0); }
 if (r.status) { console.log((r.stdout + r.stderr).slice(-1500)); check('it runs', false); }

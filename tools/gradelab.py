@@ -50,7 +50,7 @@ def render(hdr, G, seed=1):
         s = np.maximum(s + G['sharp'] * (1 - (s @ L)[..., None]) * (s - (p[:-2, :-2] + p[2:, 2:] + p[:-2, 2:] + p[2:, :-2]) / 4), 0); c = s / np.maximum(1 - (s @ L)[..., None], 2e-3) / G['exposure']
     c = c + bloom(hdr, G['lo'], G['hi'], G['weights'], G['finest']) * G['bloom']
     y, x = np.mgrid[0:h, 0:w]; q = np.hypot((x + .5) / w - .5, ((y + .5) / h - .5) * h / w)[..., None]
-    c = c * (1 + (G['corner'] - 1) * smooth(.25, .78, q))
+    q = q * q; c = c * (1 + (G['corner'] - 1) * np.minimum(q * (.125 + 6.25 * q), 1))
     if G.get('meter'):      # (the iris, round 15: PROBE_FRAG in jet.js, settled)
         t = [(1.5 - np.hypot((i + .5) / 5 - .5, ((j + .5) / 4 - .5) * 1.4), float(hdr[int((1 - (j + .5) / 4) * h), int((i + .5) / 5 * w)] @ L)) for j in range(4) for i in range(5)]
         t = [(a, np.log2(np.clip(b / G['meter'], .05, 6))) for a, b in t if b > 1e-4]; iris = float(np.clip(2 ** (-.34 * sum(a * b for a, b in t) / max(sum(a for a, _ in t), 1e-6)), .76, 1.36)); c = c * iris; was['iris'] = iris
