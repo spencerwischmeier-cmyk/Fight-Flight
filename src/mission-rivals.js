@@ -58,7 +58,7 @@ export const RIVALS = [
     words: { in: 'You are looking into the sun, Ember One. That is where I will be.', hit: 'Once. It is always once.', half: 'Twice, then. You are the first I have had to say that to.', last: 'The sun is up, and you are still here. Why are you still here?', down: 'So this is how it looks from the other side.' },
   },
   {
-    id: 'rival-oldseven', name: 'Old Seven', aircraft: 'sf26', trick: 'roll', last: 'headon', skill: 1, tough: 5.4, turn: 1.08, prize: 2000,
+    id: 'rival-oldseven', name: 'Old Seven', aircraft: 'sf26', trick: 'roll', last: 'headon', style: 'over', skill: 1, tough: 5.4, turn: 1.08, prize: 2000,          // (style: he goes up and over whoever hunts him, not down under the storm's lid, where nothing locks)
     place: 'Stonewake', sky: 'storm', at: { x: 7600, y: 2600, z: 5200 }, distance: 7800, height: 2700, par: 220, best: [5000, 4060, 6050],
     who: ['He wore the 07 before you did, and left with it one night, in weather like this.', 'He knows everything your aircraft can do. He taught it half of it.'],
     trait: 'Your own jet, flown by whoever knew it first. He rolls when followed, and hides in the towers of the storm.',

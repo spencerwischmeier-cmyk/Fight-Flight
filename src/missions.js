@@ -262,7 +262,7 @@ let rival = null, rivalSaid = 0, rivalPct = -1, rivalHit = false;       // the e
 function nameDown() { card = 0; ui.banner.hidden = true; ui.banner.classList.remove('intro'); wordsUp(false); }
 function sendRival(g) {
   const c = game.combat, r = g.rival, at = { bearing: g.bearing, distance: g.distance, height: g.height, hold: g.hold };
-  rival = c.spawnAce?.({ ...at, name: r.name, aircraft: r.aircraft, paint: rivalPaint(r.id).base, trick: r.trick, last: r.last, skill: 1 + 4 * r.skill, armour: Math.round(160 * r.tough), route: r.route, voice: r.id }) ?? null;
+  rival = c.spawnAce?.({ ...at, name: r.name, aircraft: r.aircraft, paint: rivalPaint(r.id).base, trick: r.trick, last: r.last, style: r.style, skill: 1 + 4 * r.skill, armour: Math.round(160 * r.tough), route: r.route, voice: r.id }) ?? null;
   if (!rival) {
     rival = c.spawn(1, { ...at, kind: 'ace', trick: r.trick })[0] ?? null;
     if (rival) {       // (his own copy of an ace's numbers: more flares that fool a missile, and quicker to fire, the better he is)
