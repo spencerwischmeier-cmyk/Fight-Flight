@@ -115,7 +115,8 @@ export class Last {
     else if (now === 3) {
       const e = this.boss, k = e?.alive ? e.hp / e.maxHp : 0; f.total = 10; f.done = this.his ? 10 : Math.min(10, Math.floor((1 - k) * 10));
       if (e?.alive && k < 0.55 && this.said < 1) { this.said = 1; this.tell.say('c25Half', 6, 0.4, 7); }
-      if (e?.alive && k < this.S.turns && this.said < 2) { this.said = 2; this.leaving.add(e); goHome(e, WAY[0], WAY[1]); e.hold = 99; this.tell.say('v25Come', 9, 0.3, 9); this.tell.say('c25Go', 9, 5, 14); this.tell.say('a25His', 8, 9.5, 20); this.tell.toast('He is turning for home', 'info'); }
+      if (e?.alive && k < this.S.turns && this.said < 2) { this.said = 2; this.leaving.add(e); goHome(e, WAY[0], WAY[1]); e.hold = 99; for (const x of C.missiles) if (x.alive && x.mine && x.target === e) x.target = null; C._flares?.(e.pos, e.vel, 2);          // (what was already on its way to him goes wide: whether he gets home is for Ember One to say, not for a missile fired before)
+      this.tell.say('v25Come', 9, 0.3, 9); this.tell.say('c25Go', 9, 5, 14); this.tell.say('a25His', 8, 9.5, 20); this.tell.toast('He is turning for home', 'info'); }
       f.complete = this.wait > 3 && !e?.alive;
       if (f.complete && !this.his) { this.his = 'down'; this.tell.say('a25Shot', 8, 1, 9); }
     }
