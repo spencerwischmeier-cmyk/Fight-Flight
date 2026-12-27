@@ -135,10 +135,8 @@ if (d0.fight.file) {
   let d1 = await decks();
   check('fight music is playing', r.m.music[0] > -60 && d1.fight.playing && (d1.fight.at > d0.fight.at || d1.fight.file !== d0.fight.file) && !d1.calm.playing, `${r.m.music[0]} dB, ${JSON.stringify(d1.fight)}`);
   await page.evaluate(() => window.__game.sound.say('warn', { pri: 5 }));      // (a kill is only told while there has been little talk; a warning always)
-  await sleep(1100);
-  const duck = (await decks()).bus;
-  await sleep(4000);
-  const back = (await decks()).bus;
+  let duck = 9; for (let i = 0; i < 24; i++) { await sleep(250); duck = Math.min(duck, (await decks()).bus); }      // (the clip has to be fetched and unpacked first)
+  let back = 0; for (let i = 0; i < 16; i++) { await sleep(250); back = Math.max(back, (await decks()).bus); }
   check('music dips under the radio and comes back', duck < back - 0.1, `${duck} then ${back}`);
   await page.evaluate(() => document.getElementById('btn-menu').click());
   await sleep(2600);
