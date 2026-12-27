@@ -569,18 +569,25 @@ ${SEA_BED}#endif
 ${TOWN_GROUND}
     }
     if (vRoad < uRoadNear && metre < 24.0 && all(greaterThan(vHome, uRoadIn.xy)) && all(lessThan(vHome, uRoadIn.zw))) {
-    float road = 1e9;
+    float road = 1e9, part8 = 0.0; vec2 way8 = vec2(1.0, 0.0);
     for (int i = 0; i < ${SEGS}; i++) {
-      vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy, d = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0);
-      road = min(road, dot(d, d));
+      vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy; float s8 = clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); vec2 d = q - ab * s8;
+      float r8 = dot(d, d); if (r8 < road) { road = r8; part8 = s8; way8 = ab; }
     }
     if (road < 1300.0) {
-    road = sqrt(road) + (mid - 0.5) * 3.0;
+    float mid8 = sqrt(road); road = mid8 + (mid - 0.5) * 1.6 + (fine - 0.5) * 0.7;
     float lane = (1.0 - smoothstep(4.2, 4.6 + metre, road)) * min(1.0, 9.0 / metre) * step(1.0, h);
     float verge = (1.0 - smoothstep(6.0, 11.0 + metre, road)) * min(1.0, 14.0 / metre) * step(1.0, h);
     { vec2 t1 = abs(townUV(vHome) - vec2(0.0, 175.0)); float inside1 = 1.0 - smoothstep(-20.0, 0.0, max(t1.x - 330.0, t1.y - 175.0)); lane *= 1.0 - inside1; verge *= 1.0 - inside1; }      // (in the town the road is one of its streets)
     alb = mix(alb, vec3(0.27, 0.235, 0.165), 0.65 * verge);
-    alb = mix(alb, vec3(0.095, 0.094, 0.094), lane);
+    vec3 tar = vec3(0.095, 0.094, 0.094);
+    if (lane > 0.0 && metre < 2.5) {      // (from low down: laid in lengths, each with an age of its own, paler where the wheels go, darker down the middle; a broken line there and one along each edge, half worn away)
+      float along8 = part8 * length(way8), len8 = along8 / 37.0, own8 = fract(sin(floor(len8) * 12.9898 + way8.x * 0.37) * 437.5453), near8 = 1.0 - smoothstep(1.2, 2.5, metre), w8 = metre * 0.6 + 0.03;
+      tar *= (0.80 + 0.42 * own8) * (0.72 + 0.56 * soil.b) * (1.0 + 0.20 * (1.0 - smoothstep(0.35, 0.80, abs(abs(mid8 - 2.05) - 0.8))) * near8);
+      float line8 = clamp((0.075 - mid8) / w8 + 0.5, 0.0, 1.0) * step(0.55, fract(along8 / 9.0)) + clamp((0.065 - abs(mid8 - 3.65)) / w8 + 0.5, 0.0, 1.0) * 0.8;
+      tar = mix(tar, vec3(0.42, 0.41, 0.38), clamp(line8, 0.0, 1.0) * min(1.0, 0.16 / w8) * (0.45 + 0.5 * smoothstep(0.35, 0.6, fine)) * near8);
+    }
+    alb = mix(alb, tar, lane);
     paved = max(paved, 0.8 * lane);
     // where a burn runs under it, a bridge: a low wall of stone along either side, a little longer than the water is wide, and the dark under the arch beyond it
     if (abs(worn.b - 0.1) < 0.030 && uWornK > 0.0 && h > 2.5 && metre < 6.0) {
