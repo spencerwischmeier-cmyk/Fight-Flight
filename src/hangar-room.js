@@ -26,6 +26,8 @@ varying vec3 vAt, vEye, vAir;
 ${SUN_GLSL}${SUN_ON}
 float grit(vec2 at) { float t = texture2D(uGrain, at).r; return t * t; }      // (0.15 in the middle)
 vec3 eyeAt() { return vEye; }      // (the same for the whole picture, as is the haze's own colour: worked out at the corners)
+// (round 25: l is what was followed through the hall, over a floor half as pale as this one; what a pale floor and walls throw to and fro after that lifts the dark most)
+vec3 kept(vec3 l) { return l * l * 4.0 + 0.11 * l; }
 vec3 lamplight(vec3 l) { return uInner * l.r + uWarm * l.g + uDay * l.b; }
 vec3 firelight(vec3 p, vec3 n) { if (uFire.r <= 0.0) return vec3(0.0); vec3 w = uFireAt - p; float r2 = dot(w, w); return uFire * (34.0 / (r2 + 9.0)) * (0.12 + 0.88 * max(dot(n, w) / sqrt(r2 + 0.01), 0.0)); }
 // (light scattered on the way by the air of the hall: in closed form for one bright place, the gate for whoever looks that way, or else the door)
@@ -48,7 +50,7 @@ void main() { vLit = uv; vMet = aMet; vN = normal; PLACE }`;
 const SHELL_F = COMMON + /* glsl */`
 uniform sampler2D uSheet; varying vec2 vLit; varying vec4 vMet; varying vec3 vN;      // vMet: metres along and up the piece, what it is, how it is turned
 void main() {
-  vec3 l = texture2D(uLight, vLit).rgb; l *= l * 4.0;
+  vec3 l = kept(texture2D(uLight, vLit).rgb);
   vec2 m = vMet.xy; float kind = vMet.z; vec3 e = eyeAt(), alb;
   vec3 s = texture2D(uSheet, (kind > 1.5 && kind < 2.5 ? m.yx : m) / 4.0 + vec2(vMet.w, 0.0)).rgb;
   float big = grit(m / 27.0 + vMet.w), mid = grit(m / vec2(9.0, 5.3) + vMet.w * 3.0), fine = grit(m / 2.3);
@@ -84,7 +86,7 @@ void main() {
 // ---- all that stands and hangs
 const THINGS_V = VERT + /* glsl */`
 attribute vec4 aCol; attribute vec3 aLit; attribute vec4 aGlow; uniform float uTall, uTime; varying vec4 vCol; varying vec3 vL, vN; varying vec4 vGlow;
-void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0; vGlow = aGlow; vN = normal; PLACE
+void main() { vCol = vec4(pow(aCol.rgb, vec3(2.2)), aCol.a); vL = aLit * aLit * 4.0 + 0.11 * aLit; vGlow = aGlow; vN = normal; PLACE
   // (the people shift their weight from foot to foot, each in his own time: which man it is stands in the second number)
   if (aGlow.g > 0.0) { float who = aGlow.g * 255.0, t = uTime + who * 7.3; vec3 lean = vec3(sin(t * 0.47) + 0.5 * sin(t * 1.13), 0.0, sin(t * 0.39 + who) + 0.4 * sin(t * 0.91)) * (0.011 * position.y); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position + lean, 1.0)); }
   // (wires, rods and pipes thinner than a pixel: drawn as wide as one, and by so much fainter)
@@ -109,7 +111,7 @@ const FLOOR_V = VERT + 'varying vec2 vLit; varying float vDeep; void main() { vL
 const FLOOR_MIRROR = COMMON + /* glsl */`
 // (the lamps in it are worked out, not looked up: in the round picture each is a dozen points wide and came out as three squares. Each a streak toward whoever looks, as in every floor that is polished but not flat: its unevenness throws a light far along the look and hardly aside)
 varying float vDeep;
-vec3 lampsIn(vec3 r) { float t = ${HALL.lampY.toFixed(1)} / max(r.y, 0.02); vec2 q = vAt.xz + r.xz * t, o = vec2(abs(q.x) - 7.5, q.y - 13.0 * clamp(floor(q.y / 13.0 + 0.5), -1.0, 1.0)); vec2 h = normalize(r.xz), a = vec2(dot(o, h), h.x * o.y - h.y * o.x), s = vec2(t / max(r.y, 0.12), t * r.y) * 0.052, w = 0.12 + min(s * s, vec2(9.0, 4.0)), b = a * a / w; float g = grit(vAt.xz / 2.6);
+vec3 lampsIn(vec3 r) { float t = ${HALL.lampY.toFixed(1)} / max(r.y, 0.02); vec2 q = vAt.xz + r.xz * t, o = vec2(abs(q.x) - 7.5, q.y - 13.0 * clamp(floor(q.y / 13.0 + 0.5), -1.0, 1.0)); vec2 h = normalize(r.xz) * vec2(q.x < 0.0 ? -1.0 : 1.0, 1.0), a = vec2(dot(o, h), h.x * o.y - h.y * o.x), s = vec2(t / max(r.y, 0.12), t * r.y) * 0.052, w = 0.12 + min(s * s, vec2(9.0, 4.0)), b = a * a / w; float g = grit(vAt.xz / 2.6);
   return uInner * step(0.03, r.y) * (0.50 + 2.4 * g) * (0.80 * exp(-b.x - b.y) + 0.09 * exp(-0.22 * (b.x + b.y))) / sqrt(w.x * w.y); }
 void main() {
   vec3 e = eyeAt(), v = normalize(vAt - e); float a = grit(vAt.xz / 5.0), b = grit(vAt.zx / 7.3 + 0.4);
@@ -121,14 +123,14 @@ void main() {
   gl_FragDepth = vDeep;                                     // (behind the aircraft's twin, and before all that lies outside: the sea, and islands three kilometres down, which shone through the polish as pale discs)
 }`;
 const FLOOR_F = COMMON + /* glsl */`
-uniform sampler2D uMarks, uShade; uniform vec4 uShadeAt; varying vec2 vLit;
+uniform sampler2D uMarks, uShade, uTwin; uniform vec4 uShadeAt; uniform vec3 uTwinIn; varying vec2 vLit;
 float line(float d, float half_, float px) { return 1.0 - smoothstep(half_ - px, half_ + px, abs(d)); }
 void main() {
-  vec3 l = texture2D(uLight, vLit).rgb; l *= l * 4.0; vec2 m = vAt.xz; vec3 e = eyeAt(), v = vAt - e; float far = length(v), px = max(0.004, 0.75 * max(fwidth(m.x), fwidth(m.y)));
+  vec3 l = kept(texture2D(uLight, vLit).rgb); vec2 m = vAt.xz; vec3 e = eyeAt(), v = vAt - e; float far = length(v), px = max(0.004, 0.75 * max(fwidth(m.x), fwidth(m.y)));
   vec4 mk = texture2D(uMarks, m / vec2(${2 * HALL.x}.0, ${2 * HALL.z}.0) + 0.5);
   float g1 = grit(m / 3.7), g2 = grit(vec2(0.8 * m.x + 0.6 * m.y, 0.8 * m.y - 0.6 * m.x) / 13.7), g3 = grit(m.yx / 1.13 + 0.37), g4 = grit(m / 41.0 + 0.2);
   float wear = g1 * 0.5 + g2 * 0.35 + g3 * 0.25;                                       // (about 0.14 in the middle)
-  vec3 alb = vec3(0.078, 0.076, 0.072) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
+  vec3 alb = vec3(0.128, 0.126, 0.121) * (0.62 + 1.25 * g2 + 1.3 * g4) * (0.70 + 1.3 * g1 + 0.8 * g3);
   // the slabs: poured six metres by five, each its own shade, the joints between them filled and dark
   vec2 slab = m / vec2(6.2, 5.0) + vec2(0.5, 0.0), cell = floor(slab); alb *= 0.93 + 0.14 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5);
   vec2 j = (abs(fract(slab) - 0.5) - 0.5) * vec2(6.2, 5.0); float joint = max(line(j.x, 0.008, px), line(j.y, 0.008, px)) * min(1.0, 0.012 / px); alb *= 1.0 - 0.75 * joint;
@@ -155,7 +157,14 @@ void main() {
   float polish = clamp(1.32 - 1.9 * g2 - 1.0 * g3 - 0.9 * mk.g, 0.16, 1.0) * (1.0 - 0.6 * joint); polish = mix(polish, 1.15, wet); c *= 1.0 - 0.40 * wet;
   float k = min(0.92, (0.075 + 0.86 * pow(1.0 - cosv, 3.1)) * polish);
   vec3 air = hazed(vec3(0.0), e); c = c * (1.0 - k) + air * (1.0 - k);
-  gl_FragColor = vec4(c * exp(-far * 0.002), k);
+  // the aircraft in it (Jet._twin: a small picture of it turned over): trowelled concrete is no glass, so it is soft, softer where the floor is worn, and drawn out toward whoever looks
+  vec4 twin = vec4(0.0);
+  if (uTwinIn.z > 0.5 && dot(m, m) < 520.0) {
+    vec2 at = gl_FragCoord.xy * uTwinIn.xy + vec2(0.016, 0.022) * vec2(g3 - 0.15, g1 - 0.15); float lod = mix(3.3, 1.5, min(polish, 1.0));
+    twin = 0.36 * textureLod(uTwin, at, lod) + 0.22 * (textureLod(uTwin, at + vec2(0.0, 0.021), lod) + textureLod(uTwin, at - vec2(0.0, 0.021), lod)) + 0.10 * (textureLod(uTwin, at + vec2(0.0, 0.046), lod + 0.6) + textureLod(uTwin, at - vec2(0.0, 0.046), lod + 0.6));
+    twin.rgb = min(twin.rgb, vec3(1.1));
+  }
+  gl_FragColor = vec4((c + k * twin.rgb) * exp(-far * 0.002), k * (1.0 - twin.a));
 }`;
 
 // ---- outside: through the gate the apron toward the sun, wet and shining, through the door the other side of the sky; dark with a lamp or two at night
@@ -194,7 +203,7 @@ void main() {
     float wide = max(fwidth(p.x), 0.02); vec2 sl = abs(fract(p / 7.5) - 0.5) * 7.5; float seam = smoothstep(3.71 - wide, 3.75, max(sl.x, sl.y)) * min(1.0, 0.12 / wide);
     c *= 1.0 - 0.45 * aft * seam; float to = exp(-7.0 * abs(az - uSunAt.x)); c = mix(c, uGround * vec3(0.15, 0.17, 0.08) * (0.5 + 1.8 * g) + haze * (0.05 + 0.10 * uLowSun * to), turf * 0.94 * (1.0 - 0.62 * smoothstep(0.0022 + w, 0.0022, abs(h + 0.0135))));      // (and a taxiway across it)
     // (the puddles have the sky in them, and toward a low sun every grain of the concrete shines)
-    float pool = smoothstep(0.30, 0.42, grit(p / vec2(23.0, 31.0) + 0.21) + 0.45 * g) * (1.0 - turf), shine = clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0);
+    float pool = smoothstep(0.30, 0.42, grit(p / vec2(23.0, 31.0) + 0.21) + 0.45 * g) * (1.0 - turf) * clamp(uLowSun + uRainy + 0.12, 0.0, 1.0), shine = clamp(0.30 + 0.70 * pow(1.0 - min(down, 1.0), 6.0), 0.0, 1.0);
     c = mix(c, haze * 0.95, aft * pool * shine * 0.80); c += aft * (1.0 - turf) * uSunIn * (0.10 * to * (0.35 + 2.2 * g));
     c = mix(c, uGround * vec3(2.2, 1.6, 0.4), (1.0 - smoothstep(0.08, 0.10, abs(p.x))) * 0.7 * step(p.y, -35.0)); }
   if (aft > 0.5 && abs(h - 0.001) < 0.014) c = mix(c, mix(uGround * 0.12, haze, 0.10), restingOf(vec2(az, h)));
@@ -278,7 +287,7 @@ export class HangarRoom {
   constructor(jet) {
     this.jet = jet; this.group = new THREE.Group(); this.group.name = 'hall'; this.up = false; this.ok = false; this.inner = 1; this.open = 1; this.when = 9; this.dark = false; this.made = null; this.pictures = null; this.shadeFor = null; this.env = {}; this.t = 0;
     const v3 = (a = [0, 0, 0]) => ({ value: new THREE.Vector3(...a) });
-    this.U = { uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) }, uSunIn: v3(), uSunAt: { value: new THREE.Vector2(-0.24, 0.13) }, uSil: { value: null },
+    this.U = { uTwin: { value: null }, uTwinIn: v3(), uInner: v3(), uWarm: v3(), uDay: v3(), uFire: v3(), uFireAt: v3([0, 1.7, 8]), uToStage: { value: new THREE.Matrix4() }, uGrain: { value: null }, uLight: { value: null }, uSheet: { value: null }, uRoom: { value: null }, uMarks: { value: null }, uShade: { value: null }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SHADE_WIDE, 1) }, uSunIn: v3(), uSunAt: { value: new THREE.Vector2(-0.24, 0.13) }, uSil: { value: null },
       uTime: { value: 0 }, uTall: { value: 800 }, uLampGlass: { value: 9 }, uSkyLow: v3(), uSkyHigh: v3(), uSunLow: v3(), uSunHigh: v3(), uGround: v3(), uNight: { value: 0 }, uLowSun: { value: 1 }, uRainy: { value: 0 } };
     this.none = dot1(34, 34, 34); this.clear = dot1(0, 0, 0); this.U.uSil.value = this.clear;
   }
@@ -363,12 +372,12 @@ export class HangarRoom {
     const U = this.U; for (const [k, make] of this._pictures()) U[k].value ??= make();
     U.uShade.value = this.none; this.shadeFor = null; S.group.add(this.group); this.group.visible = true;
     for (const m of [S.wall, S.floor, S.pool]) m.visible = false;
-    this.was = j.studioEnv; this.up = true; this.lampsAt(this.dark ? 0 : 1, this.dark ? SHUT : 1); this.day(); this._look(this.dark);
+    this.was = j.studioEnv; this.up = true; j.twinIn = U.uTwinIn; j.twinMap = U.uTwin; this.lampsAt(this.dark ? 0 : 1, this.dark ? SHUT : 1); this.day(); this._look(this.dark);
     return true;
   }
   // back to nothing on the card: the pictures, the hall's own mirror images and its mesh
   leave() {
-    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; this.dark = false; this.when = 9; this.fire(0, 0, 0); j.floorGlow = null;
+    if (!this.up) return; this.up = false; const j = this.jet, S = j.stage, U = this.U; j.twinIn = j.twinMap = null; U.uTwinIn.value.z = 0; U.uTwin.value = null; this.dark = false; this.when = 9; this.fire(0, 0, 0); j.floorGlow = null;
     this.group.removeFromParent(); for (const m of [S.wall, S.floor, S.pool]) m.visible = true;
     if (j.scene.environment && Object.values(this.env).some(e => e.env.texture === j.scene.environment)) j.scene.environment = this.was; j.studioEnv = this.was;
     if (U.uShade.value !== this.none) U.uShade.value?.dispose(); U.uShade.value = U.uRoom.value = null; if (U.uSil.value !== this.clear) U.uSil.value?.dispose(); U.uSil.value = this.clear; this.silFor = this.silJob = null; if (game.started) this._letGo();      // (its pictures stay while he is in the menus)
@@ -384,7 +393,7 @@ export class HangarRoom {
     this.k = k * (1 - 0.93 * night); const hue = (c, l, i, e) => Math.pow(Math.max(1e-3, c[i] / l), e), set = (u, f, m) => u.value.set(f(0), f(1), f(2)).multiplyScalar(m), low = up < 0.25 ? 1 : 0.8;
     // (round 20: the hall is dark and the eye used to it: what comes in at the door is a cool grey behind whoever looks; at the gate it is always the warm side of the sky, by night the floodlights')
     const own = low === 1 ? 0.55 : 0.28, shut = (1 - night) * (1 - clamp((luma(sun) / Math.max(lum, 1e-3) - 1.6) / 2, 0, 1)), high = clamp((up - 0.25) / 0.3, 0, 1) * clamp(luma(sun) / 8, 0, 1), gold = i => (1 - own + own * hue(g, side, i, 0.9)) * (([1.22, 0.93, 0.56][i] * (1 - high) + [1.02, 1.18, 1.42][i] * high) * (1 - shut) + [0.93, 1.0, 1.10][i] * shut), flood = [1.0, 0.68, 0.38], lift = (0.75 + 0.25 * k / 3) * (game.scenery?.sky === 'storm' ? 0.55 : 1);
-    set(U.uDay, i => 0.6 * hue(h, lum, i, 1) + 0.4 * hue(s, luma(s), i, 0.6), 0.42 * this.k + 0.03 * night); set(U.uSkyLow, i => hue(h, lum, i, 1.1), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
+    set(U.uDay, i => 0.6 * hue(h, lum, i, 0.6) + 0.4 * hue(s, luma(s), i, 0.35), 0.46 * this.k + 0.03 * night); set(U.uSkyLow, i => hue(h, lum, i, 0.65), this.k * 0.62); set(U.uSkyHigh, i => hue(s, luma(s), i, 1.1), this.k * 0.42);
     const blaze = 1 + 1.3 * high;      // (at noon what lies outside is far too bright for an eye or a camera set for the lamps)
     set(U.uSunLow, i => (1 - night) * gold(i) * 0.98 * low * lift * blaze + night * [0.016, 0.026, 0.046][i], 1); set(U.uSunHigh, i => (1 - night) * hue(s, luma(s), i, 1) * [0.95, 0.86, 1.05][i] * 0.30 * lift * blaze + night * [0.004, 0.008, 0.018][i], 1);
     this.gate = [0, 1, 2].map(i => (1 - night) * gold(i) * 1.9 * low * lift + night * flood[i] * 0.55);
@@ -446,7 +455,7 @@ export class HangarRoom {
       if (w > 4.5 && !this.dark) { this.lampsAt(1, 1); this.when = 9; }
     }
     const see = this.inner > 0.3 ? 'lit' : 'dark'; if (this.sees !== see) this._look(see === 'dark');
-    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = 0.72 * this.inner + 0.05 * w.x + 0.03 * s.x; g[1] = 0.62 * this.inner + 0.05 * w.y + 0.03 * s.y; g[2] = 0.50 * this.inner + 0.05 * w.z + 0.03 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
+    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = 1.50 * this.inner + 0.12 * w.x + 0.05 * s.x; g[1] = 1.36 * this.inner + 0.12 * w.y + 0.05 * s.y; g[2] = 1.20 * this.inner + 0.12 * w.z + 0.05 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
     j.stage.group.updateWorldMatrix(true, false); U.uToStage.value.copy(j.stage.group.matrixWorld).invert();
     return true;
   }

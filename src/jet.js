@@ -70,8 +70,8 @@ const VEIL_LIGHT = SUN_OK ? '' : 'reflectedLight.directDiffuse *= jetProbe.r; re
 const BELOW_LIGHT = /* glsl */`
 { float down = 0.5 - 0.5 * (vec4(normal, 0.0) * viewMatrix).y;
   vec3 floorE = mix(uGround, uDeck, jetProbe.b * uVeilOn) * uDay.x;
-  reflectedLight.indirectDiffuse += (floorE * (down * down) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
-  // (and in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
+  reflectedLight.indirectDiffuse += (floorE * (down * mix(1.0, down, uVeilOn)) + uAloft * ((1.0 - down) * (1.0 - down))) * BRDF_Lambert(diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor));
+  // (in the hall a flank sees as much lit floor and wall as it sees of anything: uVeilOn is 0 there. And in its polish: the surroundings it mirrors have dark sea below, whatever it stands on or flies over)
   float seen = smoothstep(0.05, -0.6, (vec4(reflect(-geometryViewDir, normal), 0.0) * viewMatrix).y);
   reflectedLight.indirectSpecular += floorE * (seen * 0.3183) * mix(vec3(0.05), diffuseColor.rgb, metalnessFactor); }`;
 // Inside a cloud there is no sky, no sea and no below: the same white light comes from every side, and nothing has a shadow. The surroundings a paint is lit by know
@@ -98,7 +98,7 @@ const METAL_LIGHT = 'reflectedLight.indirectDiffuse += iblIrradiance * diffuseCo
 // back that curved toward the sun was one white patch, brighter than the concrete it stood on. So paint gives half of it back and what is left is drawn together where it is
 // strong; bare metal keeps its glints. (tools/paintmeter.mjs does the sum: 198 of 255 on a shoulder toward the sun at noon, 172 now, with the concrete at 200.)
 const SUN_SHINE = /* glsl */`{ float bareK = smoothstep(0.58, 0.85, metalnessFactor); vec3 shone = reflectedLight.directSpecular;
-  reflectedLight.directSpecular = shone * mix(0.5 / (1.0 + 0.6 * dot(shone, vec3(0.2126, 0.7152, 0.0722))), 1.0, bareK); }
+  float shoneL = dot(shone, vec3(0.2126, 0.7152, 0.0722)); reflectedLight.directSpecular = shone * mix(0.5 / (1.0 + 0.6 * shoneL), 1.0 / (1.0 + 0.30 * shoneL * (1.0 - uVeilOn)), bareK); }
 `;
 // Where parts meet, the sky cannot get in (src/nooks.js: a small block of dots round the aircraft, one look for each pixel of it): the light from all
 // round is dimmed by how much of it is shut out on the side the skin faces, and the picture in the polish by how much is shut out the way it mirrors.
@@ -1914,7 +1914,7 @@ export class Jet {
     // lamps and formation strips: lit by how dark the sky is (the scenery's own number for its lamps), off at noon
     // (the plumes: a good deal of their light is lost against a noon sky)
     const turning = studio ? null : game.scenery?.turning;                // (one sky passing into another: the lamps, the paint and the grade go over with it)
-    const dark = studio ? 0.45 : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on, but low: in a dark hall their pools coloured a whole nose green)
+    const out = SKIES[game.scenery?.sky]?.lamps ?? 0.7, dark = studio ? (this.stage?.wall.visible === false ? 0.10 + 0.30 * Math.min(1, out) : 0.45) : turning?.lamps ?? SKIES[game.scenery?.sky]?.lamps ?? 0.7;      // (in the showroom every lamp is on, but low: in a dark hall their pools coloured a whole nose green)
     this.dark = dark;
     // light from below: what the ground under the jet sends up (asked for four times a second, eased), and what a cloud
     // deck would (the probe says how much of one is there: BELOW_LIGHT)
@@ -1985,12 +1985,31 @@ export class Jet {
     (this.groundShade ??= new GroundShade(this)).update(camera, world, visible && !studio, inside, dark, sunDir);      // its shadow and its lamps on runway and deck
     (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
     (this.trace ??= new Trace(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.hill < 0.5);      // ...and on open land and sea
+    this._twin(renderer, world, camera);
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);
     try { renderer.render(this.scene, camera); } finally { renderer.autoClear = false; }
   }
+  // Round 25: in the hangar's hall its reflection is a small picture of its own, which the concrete then shows soft and drawn out toward whoever looks (hangar-room.js, `twinIn`).
+  // Drawn at full size straight through the floor, as it still is over the plain walls that stand in for the hall, it was sharp in every point: bright scraps of missiles, legs and rivets under
+  // each aircraft, which no concrete shows. A quarter of the points, so it costs less than it did.
+  _twin(renderer, world, camera) {
+    const M = this.mirror, soft = this.studio && !!M && this.stage?.wall.visible === false, U = this.twinIn; if (U) U.value.z = 0;
+    if (!soft || !U || !M.group.visible || typeof renderer.getClearAlpha !== 'function') { if (!this.studio && this.twinRT) { this.twinRT.dispose(); this.twinRT = null; } return; }
+    const w = Math.min(TWIN, Math.max(8, Math.round((world.width ?? 844) / 2))), h = Math.max(8, Math.round(w * (world.height ?? 390) / (world.width || 844)));
+    if (!this.twinRT) { this.twinRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.twinRT.texture.name = 'twin'; }
+    else if (this.twinRT.width !== w || this.twinRT.height !== h) this.twinRT.setSize(w, h);
+    const bit = 1 << 9, map = renderer.shadowMap, auto = map.autoUpdate, due = map.needsUpdate, wiped = renderer.autoClear, seen = camera.layers.mask, clear = renderer.getClearColor(this._cc ??= new THREE.Color()), alpha = renderer.getClearAlpha();
+    M.group.traverse(o => { if (o.layers.mask) o.layers.mask |= bit; }); this.sun.layers.mask |= bit; this.burn.layers.mask |= bit; if (this.cockpit?.flood) this.cockpit.flood.layers.mask |= bit;      // (the same lamps as for the picture itself: another count of them would be other shaders)
+    try {
+      camera.layers.mask = bit; map.autoUpdate = map.needsUpdate = false; renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(this.twinRT); renderer.render(this.scene, camera);
+    } finally { camera.layers.mask = seen; map.autoUpdate = auto; map.needsUpdate = due; renderer.autoClear = wiped; renderer.setClearColor(this._cc, alpha); M.group.visible = false; }
+    U.value.set(1 / (world.width || 844), 1 / (world.height || 390), 1); this.twinMap.value = this.twinRT.texture;
+  }
 }
+const TWIN = 640;      // how wide that picture is at most, points
 
 // The wake over the sea as the game builds it, laid on a flat blue sea with an aircraft 40 m above it: for the model
 // viewer, to judge its width and softness without flying (the light is the viewer's, not the game's).
