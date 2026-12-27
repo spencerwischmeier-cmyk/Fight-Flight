@@ -28,14 +28,14 @@ export const EVENSONG = {
       done: { toast: 'The bombers are dealt with' }, rest: 3,
     },
     {
-      goal: 'Give them time to turn', plan: 'Hold on while Evensong talks to them, and let go whoever goes', turn: ['dawn', 90], mood: 'last',
+      goal: 'Give them time to turn', plan: 'Hold on while they are talked home: let them go', turn: ['dawn', 90], mood: 'last',
       objective: { type: 'job' },
       start: { toast: 'Their fighters are here', say: 'v25Speak' },
       tips: [{ at: 15, toast: 'Some turn for home: let them go', say: 'a25Look' }, { at: 34, say: 'v25Thanks' }],
       done: { toast: 'The rest have gone home', say: 'v25Last' }, rest: 5,
     },
     {
-      goal: "Beat the Commodore's guard", plan: "Beat the Commodore's guard, with old friends beside you", mood: 'last',
+      goal: "Beat the Commodore's guard", plan: "Beat the Commodore's guard", mood: 'last',
       objective: { type: 'job' },
       tips: [{ at: 30, toast: 'Aces break a lock: fire at once' }],
       done: { toast: 'His guard is gone' }, rest: 5,

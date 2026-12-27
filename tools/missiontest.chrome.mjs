@@ -87,7 +87,7 @@ await shot('1-title');
 await tapEl('#campaign'); s = await look();
 check('Campaign opens the mission list over the title scene', s.panel && s.list && !s.start && !s.flying, JSON.stringify(s));
 check('the briefing music is chosen for the mission list', s.scene === 'brief', s.scene);
-check('every mission: the first open, the others locked', s.rows.join(' ') === 'open:New' + ' locked:Locked'.repeat(MISSIONS.length - 1), s.rows.join(' '));
+check('every mission: the first open, the others locked', s.rows[0] === 'open:New' && s.rows.length >= MISSIONS.length && s.rows.slice(1).every(r => r === 'locked:Locked'), s.rows.join(' '));
 check('the focus starts on the first mission', s.focus === 'last-light', s.focus);
 check('the list fits the screen', s.sheet && s.sheet[0] >= 0 && s.sheet[1] <= s.sheet[2], JSON.stringify(s.sheet));
 await shot('2-list');

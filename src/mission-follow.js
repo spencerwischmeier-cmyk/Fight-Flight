@@ -34,20 +34,20 @@ export const FOLLOWING = {
   calls: { win: 'a23Win' },
   phases: [
     {
-      goal: 'Come up behind it', plan: 'Come up behind the courier, no nearer than 800 metres',
+      goal: 'Come up behind it', plan: 'Get behind the courier, 800 m off',
       objective: { type: 'job' }, mood: 'low',
       start: { toast: 'The courier is ahead, going north', say: 'a23Go' },
       tips: [{ at: 9, say: 'a23Rules' }],
       done: { toast: 'Behind it. Now stay there' }, rest: 0,
     },
     {
-      goal: 'Stay behind it', plan: 'Follow it to the Tines and between them', mood: 'low',
+      goal: 'Stay behind it', plan: 'Follow it through the Tines', mood: 'low',
       objective: { type: 'job' },
       tips: [{ at: 4, toast: 'Wings rocking: it looks round' }, { at: 24, say: 'v23Boy' }],
       done: { say: 'a23Door' }, rest: 0,
     },
     {
-      goal: 'Stay behind it', plan: 'Follow it round Harrow: let two fighters come and go', mood: 'low',
+      goal: 'Stay behind it', plan: 'Follow it round Harrow: let two fighters pass', mood: 'low',
       objective: { type: 'job' },
       tips: [{ at: 21, say: 'c23Behind' }, { at: 27, say: 'v23Nobody' }],
       done: { say: 'a23Lied' }, rest: 0,
@@ -59,7 +59,7 @@ export const FOLLOWING = {
       done: { toast: 'Ships at anchor, under the cliff', say: 'a23There' }, rest: 3,
     },
     {
-      goal: 'Get out of there', plan: 'You have been seen: beat whoever comes after you', mood: 'boss',
+      goal: 'Get out of there', plan: 'Beat whoever comes after you', mood: 'boss',
       objective: { type: 'destroyAll' },
       at: { x: WAY[8][0] - HARROW.x - 1500, y: 900, z: WAY[8][1] - HARROW.z - 4500, toward: at(8) },
       groups: [
