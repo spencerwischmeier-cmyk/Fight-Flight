@@ -4,7 +4,7 @@
 // PAINT=1 paints afresh, after a change to an outline or to the painter).
 // usage: node tools/jetlab.mjs shots/x.jpg '[{"id":"sj50","from":[6.5,5,21],"at":[0,0.4,0],"fov":44,"sky":"noon","heading":20,"bank":10,"climb":3,"scheme":"grey","gear":0,"wet":0}, ...]' [w] [h] [cols]
 //   from, at: metres in the aircraft's own coordinates (nose toward -Z), as in tools/lookreal.mjs ; "off": ["shadow", "normal"] leaves the shadows or the sheet of bumps out ; "who": 1 names what draws each lonely dark dot (TOP=3 places a mesh, DEEP=25 every 25th dot in full, FINE=1 with uv and face)
-//   "g": 8 bends the wings, "input": {"flap":1,"pitch":-0.5} turns the moving parts (docs/AIRCRAFT.md, "Moving parts") ;
+//   "damage": 95 tears and scorches it ; "g": 8 bends the wings, "input": {"flap":1,"pitch":-0.5} turns the moving parts (docs/AIRCRAFT.md, "Moving parts") ;
 //   "set": "JavaScript with jet, cam, THREE, renderer" run before the picture ; the plain numbers stay as shots/jetlab/NN.hdr
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { record, drawnCanvas } from './glrecord.mjs';
@@ -16,7 +16,7 @@ const sheet = (id, scheme) => { const f = path.join(crawl, id + scheme); if (pro
   return ['c', 'o', 'n'].map(n => { const d = fs.readFileSync(f + n + '.raw'), k = Math.round(Math.sqrt(d.length / 4)), t = new THREE.DataTexture(new Uint8Array(d), k, k); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; if (n === 'c') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }); };
 const R = record(dir), renderer = new THREE.WebGLRenderer({ canvas: R.canvas, context: R.gl }); renderer.debug.checkShaderErrors = false; renderer.autoClear = false;
 renderer.toneMapping = THREE.NoToneMapping;
-const { Jet } = await import('../src/jet.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { game } = await import('../src/game.js'), { makeNoise2D } = await import('../src/textures.js'), { shapeHere, wantShape } = await import('../src/aircraft/index.js').then(m => m, () => ({}));
+const { Jet } = await import('../src/jet.js'), { wearHurt, hurtStage } = await import('../src/aircraft/hurt.js'), { Atmosphere } = await import('../src/atmosphere.js'), { SKIES, duskFrom } = await import('../src/sky.js'), { game } = await import('../src/game.js'), { makeNoise2D } = await import('../src/textures.js'), { shapeHere, wantShape } = await import('../src/aircraft/index.js').then(m => m, () => ({}));
 const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6, msStrength: 1.5 }), params = { dusk: duskFrom(atmo), ...SKIES }, noise = makeNoise2D();      // (dusk is the sky main.js begins with: it stands in no list)
 const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true });
 const one = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); one.needsUpdate = true;
@@ -53,6 +53,7 @@ for (const [i, v] of views.entries()) {
   jet.labUndo?.(); jet.labUndo = null; jet.group.quaternion.copy(q); jet.group.position.copy(flight.pos); jet.group.updateMatrixWorld(true);
   cam.fov = v.fov ?? 44; cam.near = 0.5; cam.updateProjectionMatrix(); const put = (p, a) => p.set(...a).applyQuaternion(q).add(flight.pos), look = put(new THREE.Vector3(), v.at ?? [0, 0.4, 0]); put(cam.position, v.from ?? [6.5, 5, 21]); cam.up.set(0, 1, 0); cam.lookAt(look); cam.updateMatrixWorld(true);
   ball.position.copy(cam.position); ball.material.uniforms.uSkyLut.value = atmo.texture; ball.material.uniforms.uSunAz.value = atmo.sunAz; ball.material.uniforms.uE.value.fromArray(sun); world.shared.uCamPos.value.copy(cam.position);
+  if (v.damage || jet.hurt.value) { jet.hurt.show((v.damage ?? 0) / 100, 9, 1); wearHurt(jet, hurtStage(v.damage ?? 0), 1); }      // (`damage` 95: holes and soot, all there at once)
   jet.time = v.t ?? 20; jet.shared.uVeilOn.value = v.cloud ? 1 : 0; jet.shared.uProbe.value = v.cloud ? soup : plain;
   world.cloudTexture = v.cloud ? cloudOf(v.cloud) : null; ball.material.uniforms.uSoup.value.set(...(v.cloud ?? [0, 0, 0]));
   renderer.setRenderTarget(hdr); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);

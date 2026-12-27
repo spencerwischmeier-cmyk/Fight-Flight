@@ -35,7 +35,7 @@ try {
     const up = R.update, look = F.look; R.update = function (...a) { const r = up.apply(this, a); put(); return r; }; F.look = function (...a) { const r = look.apply(this, a); put(); return r; };
     const fight = C.update, stand = (e, a) => { Object.assign(e, { alive: true, hp: (a[3] ?? 0.4) * (e.maxHp || 100), timer: 9, cooldown: 99, turn: 0, bank: 0, speed: G.flight.speed }); place(e.pos, a); e.fwd.copy(G.flight.forward).applyAxisAngle(new V(0, 1, 0), (a[4] ?? 0) / 57.3); e.vel.copy(e.fwd).multiplyScalar(e.speed); };
     C.update = function (...a) { const s = window.S, go = () => { if (s.foe) stand(C.enemies[0], s.foe); if (s.friend) { const f = C.friends.find(x => x.alive) ?? C.spawnFriends(1, { bearing: 0, distance: 60 })?.[0]; if (f) stand(f, s.friend); } }; go(); if (s.damage != null) C.player.damage = s.damage; const r = fight.apply(this, a); go(); return r; };
-    const jetGo = G.jet.update; G.jet.update = function (dt, f) { if (window.S.g != null) f.g = window.S.g; return jetGo.call(this, dt, f); };      // (`g` 8: a hard pull's G, for wings that bend)
+    const jetGo = G.jet.update; G.jet.update = function (dt, f) { if (window.S.g != null) f.g = window.S.g; if (window.S.damage != null) C.player.damage = window.S.damage; return jetGo.call(this, dt, f); };      // (`g` 8: a hard pull's G, for wings that bend. `damage` here too: the fight stands still while the take-off film runs, and until round 24 no picture in the film had a wound)
     window.film = t => { while (F.on && F.t < t) { film.call(F, 1 / 60); G.jet.update(1 / 60, G.flight); } };
     document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
   });
