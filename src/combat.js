@@ -31,7 +31,8 @@ import { Fortress, FORT_PARTS, playerIs } from './fortress.js';
 import { Absent, behind } from './behind.js';          // foes: (the yard in Cleftmoor's gorge, the great cruiser, the submarine, the station, the icebreakers: great-foes.js, fetched behind the title)
 import { Carrier } from './carrier.js';          // foes: (our own carrier, and the station in the snow) end foes
 import { sendWinged } from './winged.js';
-import { spawnHelis, heliWave } from './heli.js';          // end foes
+import { spawnHelis, heliWave } from './heli.js';
+import { spawnSkimmer, skimmerWave, skimmerSpray } from './skimmer.js';          // end foes
 import { MovingParts } from './foe-moving.js';          // end foes
 import { friendCoat } from './paint-coats.js';
 import { noteShip } from './foe-marks.js';
@@ -78,7 +79,7 @@ const AGILE = 1;                // every jet's turn is multiplied by this (to ke
 const SLOW = [120, 85];         // below 205 m/s (for a fighter) a jet's turn falls away, to half of it at 162: [where it would be nothing, the span]
 const DROP = 0.24, KICK = 60;   // a missile falls clear of its rail for this long before its motor lights; the push the motor gives as it does (m/s)
 // what each kind's pieces are painted (its own top colour, a little scorched)
-const BIT_PAINT = { fighter: [0.14, 0.135, 0.11], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.3, 0.32, 0.35], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], heli: [0.16, 0.155, 0.11], lifter: [0.22, 0.19, 0.13], player: [0.5, 0.52, 0.55], friend: [0.25, 0.29, 0.35] };
+const BIT_PAINT = { fighter: [0.14, 0.135, 0.11], ace: [0.1, 0.035, 0.035], heavy: [0.13, 0.155, 0.2], drone: [0.3, 0.32, 0.35], jammer: [0.14, 0.17, 0.135], gunship: [0.2, 0.165, 0.115], skimmer: [0.095, 0.125, 0.135], heli: [0.16, 0.155, 0.11], lifter: [0.22, 0.19, 0.13], player: [0.5, 0.52, 0.55], friend: [0.25, 0.29, 0.35] };
 // A friend flies as a fighter does, with a little more armour; its one plain paint, by the part of the aircraft
 const FRIEND = { ...KINDS.fighter, id: 'friend', name: 'Friend', many: 'friends', tag: '', armour: 140, score: 0 };
 const FRIEND_PAINT = { skin: [0.205, 0.24, 0.29], dark: [0.15, 0.18, 0.22], canopy: [0.04, 0.06, 0.09], frame: [0.2, 0.24, 0.3], pilot: [0.3, 0.3, 0.26], seat: [0.1, 0.1, 0.1], nozzles: [0.13, 0.13, 0.14], bores: [0.02, 0.02, 0.02], lights: [1, 1, 1] };
@@ -357,7 +358,7 @@ export class Combat {
     this.radars = 0;                  // radars standing (they help the missile sites)
     this.farAt = FAR_JET;             // how far from the camera a fighter changes to the simple shape (bigger kinds in proportion)
     // fortress: its parts are the last places in `enemies` (e.fort says which part; e.site and e.ship are true for them)
-    playerIs(PLAYER_TARGET);
+    playerIs(PLAYER_TARGET); this.playerTarget = PLAYER_TARGET;
     this.fortress = new Fortress(this, far, many, this.enemies.slice(-FORT_PARTS));
     jet.scene.add(...this.fortress.meshes);
     // foes: (behind the title: who comes in a mission of his own)
@@ -563,6 +564,7 @@ export class Combat {
   spawnSubmarine(opts) { return this.submarine.send(opts); }
   spawnWinged(from, to) { return sendWinged(this, from, null, to); }
   spawnHelis(opts) { return spawnHelis(this, opts); }
+  spawnSkimmer(opts) { return spawnSkimmer(this, opts); }          // { x, z, heading, goal, stay, hold, armed }: src/skimmer.js
   // end foes
   // end fortress
 
@@ -599,9 +601,10 @@ export class Combat {
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();
     if (!P.dead) P.damage = Math.max(0, P.damage - 34);
     // now and then there is a convoy on the sea as well
-    const convoy = this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
+    const skims = skimmerWave(this, this.wave); n += skims;          // foes: (over open sea, every sixth: it comes instead of the convoy) end foes
+    const convoy = !skims && this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
-    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${skims ? ' + a skimmer' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
     this.waveAt = this.now; this.touched = false;
     this.emit('wave', this.wave, n);
   }
@@ -2824,6 +2827,7 @@ export class Combat {
       const e = i < E.length ? E[i] : F[i - E.length];
       if (e.ship || !(e.alive || e.fall > 0)) continue;
       const A = e.anchors ?? enemyAnchors(e.kind), R = A.nozzleRadius, d = e.pos.distanceTo(cam), flick = Math.floor(now * 17) * 0.61 + e.orbit;
+      if (e.k.id === 'skimmer' && e.alive && S.seen(e.pos, 130)) skimmerSpray(S, e, d, now);          // foes: end foes
       if (!S.seen(e.pos, A.length ? A.length + 30 : 60)) continue;          // (none of it is in the picture)
       if (!e.alive) {
         this.ends.burns(S, e, d, now);          // (a wreck on its way down)
@@ -3013,7 +3017,7 @@ export class Combat {
     }
     B.finish(warm); this.chutes.draw(now, warm); this.ends.draw(warm, this.laid); this.scars.draw(now, warm);
     this.fleet.begin();
-    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) { this.fleet.add(e); this.fleet.spill.see(e, this.now); } }
+    for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.ship && !e.site && (e.alive || e.sink > 0)) { this.fleet.add(e); this.fleet.spill.see(e, this.now); } else if (e.alive && e.k.id === 'skimmer') this.fleet.skims(e); }
     this.fleet.finish(this);
     this.outposts.begin();
     for (let k = 0, E = this.enemies; k < E.length; k++) { const e = E[k]; if (e.site && !e.fort && (e.alive || e.wreck)) this.outposts.add(e); }

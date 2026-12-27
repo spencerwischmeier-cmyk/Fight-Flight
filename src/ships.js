@@ -12,6 +12,7 @@ export const MAX_SHIPS = 6;
 // Each kind's wake: half her breadth and her length at the water, where her stem is (z), how far astern it is drawn (m, as drawn)
 export const WAKES = {
   escort: [7 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [10.4 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
+  skimmer: [9.5, 40, -19, 900],          // (no ship: what src/skimmer.js tears up as it goes over)
 };
 
 const HOUSE = [0.285, 0.307, 0.325], DARK = [0.05, 0.055, 0.065];
@@ -150,6 +151,9 @@ export class Fleet {
     }
     if (e.speed > 0.85 && WAKES[e.kind]) this.wake.add(e, e.pos.x, e.pos.z, e.heading, e.speed, WAKES[e.kind]);          // (a ship that is hit and slows leaves less and less of one: it fades, and is not switched off)
   }
+  // foes: what a skimmer tears up of the sea as it goes over it, in the same mesh
+  skims(e) { if (e.pos.y < 14) this.wake.add(e, e.pos.x, e.pos.z, e.heading, Math.min(e.speed, 26), WAKES.skimmer); }
+  // end foes
   finish(C = null) {
     if (C) this.spill.draw(C);
     for (const k in this.mesh) { const m = this.mesh[k]; m.instanceMatrix.needsUpdate = true; if (k === 'house' || k === 'barrel') m.visible = m.count > 0; }

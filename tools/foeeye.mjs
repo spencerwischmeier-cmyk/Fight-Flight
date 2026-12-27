@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const [out, list = 'fighter,ace,heavy,drone,jammer,gunship,winged,heli,lifter', away = '1.5', w = '640', h = '330', cols = '3', from = 'rear'] = process.argv.slice(2);
-const LONG = { fighter: 18, ace: 20, heavy: 44, drone: 11, jammer: 27, gunship: 36, transport: 36, winged: 7, heli: 17, lifter: 24 };
+const LONG = { fighter: 18, ace: 20, heavy: 44, drone: 11, jammer: 27, gunship: 36, transport: 36, winged: 7, heli: 17, lifter: 24, skimmer: 46 };
 const EYE = { rear: [0.42, 0.3, 0.86], side: [0.95, 0.12, 0.2], front: [0.5, 0.2, -0.85], above: [0.2, 0.92, 0.35], below: [0.35, -0.6, 0.7], sun: [-0.6, 0.25, 0.75] };
 // (foe-vg31-Tinder: a named ace in his own coat, src/foe-coats.js)
 const ACES = { Flint: '#2c343c', Tinder: '#b4532a', Sexton: '#2f3a2c', Bellwether: '#8a6a2a', Gannet: '#c9cdd2', Pike: '#1f4a52', Mortar: '#6b1f1a', Thimble: '#4a4560' };

@@ -27,6 +27,7 @@ const PAINT = {
   transport: { top: [0.50, 0.54, 0.58], bot: [0.70, 0.72, 0.74], radome: [0.22, 0.23, 0.25], trim: [0.72, 0.42, 0.10] },
   winged: { top: [0.035, 0.075, 0.085], bot: [0.42, 0.45, 0.45], radome: [0.03, 0.05, 0.055], trim: [0.50, 0.16, 0.04] },
   heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
+  skimmer: { top: [0.10, 0.13, 0.14], bot: [0.40, 0.43, 0.43], radome: [0.055, 0.06, 0.065], trim: [0.105, 0.12, 0.125], keel: [0.235, 0.062, 0.040], lid: [0.62, 0.235, 0.045], armour: [0.12, 0.13, 0.135] },
   lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
 // (far off, and on the pieces of a broken one, the main paint is the middle of its camouflage's two colours: the change from the one shape to the other is not seen)
@@ -612,6 +613,64 @@ function lifter(far) {
   }
   return { parts, scale: 1, anchors: { nozzles: [vec([8.3, 1.8, 3.0]), vec([-8.3, 1.8, 3.0])], nozzleRadius: 0.22, wingtips: [vec([9.2, 1.7, 0]), vec([-9.2, 1.7, 0])], finTop: vec([0, 4.6, 11.0]) } };
 }
+// ---- round 21: the skimmer (src/skimmer.js flies it): it lives a few metres over the sea, on the air it squeezes under itself. Layout: two boats
+// side by side with a broad thick wing between them and a short drooping one outside each; the crew in a pod of their own on the middle line; four
+// engines on a bar between the bows, blowing in under the wing; launch boxes with orange lids leaning on its back; on each stern a fin that leans
+// out, and on top of each fin half a tailplane pointing outward. Rust-red below the waterline. (Each boat is two closed parts, a bow and a narrower
+// stern that comes out of its step: that is where it breaks.)
+export const SKIMMER_TURRETS = [{ at: [8.4, 1.35, 9.6], r: 0.92, yaw: 180, pitch: 12, swing: 150, low: -8, high: 76 }, { at: [-8.4, 1.35, 9.6], r: 0.92, yaw: 180, pitch: 12, swing: 150, low: -8, high: 76 }];
+export const SKIMMER_TUBES = [[3.0, 3.55, -5.2], [-3.0, 3.55, -5.2], [5.55, 3.55, -5.2], [-5.55, 3.55, -5.2]], KEEL = 3.25;          // (where a missile leaves; and how far its keels hang under its middle, m)
+function skimmer(far) {
+  const C = PAINT.skimmer, body = tone(C.top, C.bot), boat = tone(C.top, C.keel), n = far ? 6 : 20, parts = [], hx = 8.4;
+  const F = [[-20.4, 0.5, 0.62, 0.45, -0.05, 2.1], [-18.4, 1.1, 1.05, 1.2, -0.4, 2.3], [-14.4, 1.62, 1.42, 1.95, -0.75, 2.7], [-6.0, 1.86, 1.58, 2.35, -0.9, 3.1], [3.6, 1.86, 1.58, 2.35, -0.9, 3.2]];
+  const A = [[2.6, 1.5, 1.42, 1.5, -0.8, 3], [8.0, 1.42, 1.4, 1.35, -0.6, 2.9], [14.0, 1.0, 1.15, 0.8, -0.05, 2.5], [19.4, 0.5, 0.6, 0.4, 0.55, 2.2]];
+  for (const s of [1, -1]) {
+    parts.push(hull(rowsOf(F, far), n, boat, far, { x: s * hx, nose: [s * hx, 0.25, -21.8], bands: [[-99, C.radome], [-19.6, boat]] }));
+    parts.push(hull(rowsOf(A, far, 2), n, boat, far, { x: s * hx, tail: [s * hx, 0.85, 21.6] }));
+  }
+  // the wing between them, that it rides on, and the short ones outside
+  parts.push(...both([-0.04, 0.75], 0, [[0, -6.8, 10.6, 1.55], [hx, -6.4, 10.0, 1.35]], C.top, C.bot, far));
+  const wo = [hx + 1.3, 0.55], W = [[0, -5.2, 7.4, 1.05], [5.6, -2.6, 7.2, 0.72], [12.4, 1.4, 6.8, 0.26]], tip = tipOf(wo, 6, W);
+  parts.push(...(far ? both(wo, 6, W, C.top, C.bot, far) : moving(both(wo, 6, W, C.top, C.bot, far), 0.42, 0)));
+  parts.push(...both([tip[0] - 0.1, tip[1] + 0.1], -76, [[0, 1.7, 6.8, 0.26], [2.9, 3.6, 7.3, 0.1]], C.top, C.lid, far));
+  // the pod with the crew in it
+  const P = [[-17.6, 0.5, 0.5, 0.5, 1.15], [-16.2, 1.08, 0.98, 0.95, 1.3, 2.3], [-13.4, 1.42, 1.32, 1.25, 1.5, 2.6], [-8.0, 1.46, 1.42, 1.3, 1.62, 2.8], [-2.0, 1.25, 1.15, 1.0, 1.75, 2.6], [4.6, 0.66, 0.6, 0.5, 1.9]];
+  parts.push(hull(rowsOf(P, far), far ? 6 : 18, body, far, { nose: [0, 1.0, -18.5], tail: [0, 2.0, 7.4], bands: [[-99, C.radome], [-16.6, body]] }));
+  const K = [[-16.4, 0.72, 0.25, 0.3, 1.85, 3], [-15.5, 1.05, 0.5, 0.4, 2.2, 3], [-14.0, 1.12, 0.5, 0.4, 2.56, 3], [-12.9, 0.75, 0.25, 0.3, 2.72, 2.5]];
+  parts.push(hull(rowsOf(K, far, 2), far ? 5 : 14, GLASS, far, { nose: [0, 1.7, -16.9], tail: [0, 2.85, -12.1] }));
+  // the bar between the bows and its four engines
+  parts.push(...both([1.2, 0.95], -3, [[0, -13.6, -11.2, 0.5], [5.9, -13.2, -11.0, 0.42]], C.top, C.bot, far));
+  const nozzles = [], y = -0.35;
+  for (const x of [5.45, 2.85, -2.85, -5.45]) {
+    const E = [[-15.2, 0.84, 0.84, 0.84, y], [-14.0, 1.1, 1.1, 1.1, y], [-11.0, 1.06, 1.06, 1.06, y], [-9.0, 0.82, 0.82, 0.82, y - 0.05], [-7.9, 0.64, 0.64, 0.64, y - 0.1]];
+    parts.push(hull(rowsOf(E, far, 2), far ? 5 : 14, body, far, { x, mouth: 1.6, nozzle: 1.1, bands: [[-99, C.lid], [-14.6, C.trim], [-13.9, body], [-9.0, METAL]] })); nozzles.push(vec([x, y - 0.1, -7.9]));
+  }
+  // the launch boxes on its back: two tubes in each, their orange lids toward the bows
+  for (const [x] of SKIMMER_TUBES) {
+    const s = Math.sign(x) * 0.0;
+    for (const d of far ? [0] : [-0.52, 0.52]) parts.push(hull(full([[-5.0, far ? 1.02 : 0.52, 0.55, 0.55, 3.5, far ? 4 : 2.6], [-4.6, far ? 1.02 : 0.52, 0.55, 0.55, 3.42, far ? 4 : 2.6], [2.8, far ? 1.02 : 0.52, 0.55, 0.55, 2.05, far ? 4 : 2.6]]), far ? 4 : 9, C.trim, true, { x: x + d + s, nose: [x + d, 3.52, -5.12], bands: [[-99, C.lid], [-4.7, C.trim]] }));
+    if (!far) parts.push(small(panel([x, 1.3], 90, [[0, -4.4, -2.2, 0.9], [1.8, -4.2, -2.6, 0.8]], C.trim, C.trim, true)));
+  }
+  // the fins, leaning out, and half a tailplane on each
+  const fo = [hx, 0.75], V = [[0, 11.6, 20.0, 0.95], [4.6, 14.8, 20.8, 0.66], [8.4, 17.3, 21.5, 0.4]], ft = tipOf(fo, 79, V), T = [[-0.7, 16.9, 21.6, 0.42], [1.2, 17.3, 21.7, 0.42], [6.2, 19.4, 22.3, 0.15]];
+  parts.push(...both(fo, 79, V, C.top, C.top, far)); parts.push(...(far ? both([ft[0], ft[1]], 5, T, C.top, C.bot, far) : moving(both([ft[0], ft[1]], 5, T, C.top, C.bot, far), 0, 0.42)));
+  if (!far) {          // spray rails down both sides of each boat, the wing's fairings into them, a mast with its radar, hatches, bollards, aerials, doors for the wheels it is hauled ashore on
+    parts.push(lens([[-8.4, 1.3, 0.3, 0.6, 1.55], [-5.4, 2.2, 0.62, 0.8, 1.6, 2], [0.4, 2.4, 0.62, 0.8, 1.6, 2], [7.0, 1.4, 0.4, 0.5, 1.6]], 14, body, { nose: [0, 1.7, -10.0], tail: [0, 1.6, 11.4] }));
+    parts.push(small(panel([0, 3.0], 90, [[0, -7.6, -5.6, 0.5], [2.6, -6.6, -5.5, 0.3]], C.trim, C.trim, true)), pod(0, 5.9, -7.4, -4.8, 0.52, C.radome, 10, 2.3), pod(0, 0.55, -18.9, -17.1, 0.36, DARK, 9));
+    parts.push(blade(0.5, 2.8, 84, -10.6, 1.5, 0.35, C.trim), blade(-0.7, 2.85, 96, -9.4, 1.1, 0.35, C.trim), blade(0, 2.6, 90, 2.6, 0.8, 0.7, C.trim));
+    for (const m of [1, -1]) {
+      for (const [x, out] of [[hx + 1.5, -24], [hx - 1.5, 204]]) parts.push(small(panel([m * x, -1.75], m > 0 ? out : 180 - out, [[0, -17.4, 3.4, 0.16], [0.5, -15.2, 3.4, 0.08]], C.keel, C.keel, true)));
+      parts.push(lens([[-6.2, 0.8, 0.3, 0.6, 0.4], [-3.4, 1.7, 0.62, 0.7, 0.42, 2], [2.4, 1.7, 0.62, 0.7, 0.42, 2], [6.4, 0.8, 0.3, 0.5, 0.4]], 10, body, { x: m * (hx + 0.9), nose: [m * (hx + 0.9), 0.5, -7.8], tail: [m * (hx + 0.9), 0.5, 9.0] }));
+      for (const [x, l] of [[12.0, 2.6], [15.2, 2.2], [18.4, 1.7]]) parts.push(pod(m * x, 0.2 + (x - 9.7) * 0.105, 7.1 - l * 0.6, 7.1 + l * 0.42, 0.21, C.top, 6));
+      for (const x of [2.2, 4.4, 6.4]) parts.push(pod(m * x, 0.1, 8.4, 11.6, 0.26, C.top, 6));
+      parts.push(pod(m * hx, 0.78, -17.0, -14.4, 0.42, C.trim, 8, 1.6), pod(m * hx, 0.72, -10.6, -7.8, 0.46, C.trim, 8, 1.7), pod(m * (hx - 0.6), 0.92, -19.0, -18.3, 0.16, DARK, 6), pod(m * (hx + 0.6), 0.92, -19.0, -18.3, 0.16, DARK, 6), blade(m * hx, 0.75, 90, -12.4, 0.9, 0.3, C.trim));
+      for (const z of [-13.4, 0.8]) parts.push(small(panel([m * (hx + 1.72), -1.3], 90, [[0, z - 1.3, z + 1.3, 0.24], [1.15, z - 1.3, z + 1.3, 0.24]], C.trim, C.trim, true)));
+      parts.push(pod(m * (ft[0] + 0.1), ft[1] + 0.1, 16.2, 22.6, 0.34, C.trim, 8), small(panel([m * 2.85, 0.5], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)), small(panel([m * 5.45, 0.4], -90, [[0, -13.0, -9.6, 0.3], [0.5, -13.0, -9.8, 0.3]], C.trim, C.trim, true)));
+    }
+  }
+  const guns = []; for (const t of SKIMMER_TURRETS) { const g = turret(t.at, t.r, t.yaw, t.pitch, far, C.armour); parts.push(...g.parts.map(loose)); guns.push(g.muzzle); }
+  return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.55, wingtips: [vec(tip), vec([-tip[0], tip[1], tip[2]])], finTops: [vec(ft), vec([-ft[0], ft[1], ft[2]])], turrets: guns, tubes: SKIMMER_TUBES } };
+}
 // Where their rotors turn: [x, y, z, radius]
 export const ROTORS = { heli: [[0, 2.05, 0.1, 7.4]], lifter: [[8.3, 3.5, 0, 7.9], [-8.3, 3.5, 0, 7.9]] };
 // A turning rotor, 1 m in radius: a faint disc with five darker blurs of blades in it, a pale ring where the tips go, and a hub. (RGBA corners.)
@@ -623,10 +682,10 @@ export function buildRotor(blades = 5) {
   return g;
 }
 
-const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter };
+const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter, skimmer };
 // (a mesh of each is made at the start and draws nothing until one is sent up; the transport flies for the friends' side)
-export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter'];
-export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4500, 300], heavy: [6000, 400], drone: [2200, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500] };      // triangles: close, far
+export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter', 'skimmer'];
+export const ENEMY_LIMITS = { fighter: [4000, 300], ace: [4500, 300], heavy: [6000, 400], drone: [2200, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [1500, 150], heli: [4000, 450], lifter: [4500, 500], skimmer: [8000, 700] };      // triangles: close, far
 
 // One merged mesh for a kind of enemy: far = false the close-up shape, true the far-off one.
 // bare: without the parts that turn by themselves (the gunship's turrets, the jammer's disc: buildMoving has those).
