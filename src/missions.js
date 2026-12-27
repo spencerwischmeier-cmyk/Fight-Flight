@@ -19,7 +19,7 @@ import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streak
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { ACT_TWO, JOBS } from './mission-act2.js';
-import { putRaft } from './mission-raft.js';
+import { putRaft, readyRaft } from './mission-raft.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
 import { TAIL } from './weapon-data.js';
@@ -1351,6 +1351,7 @@ function showBrief(id, again = false) {
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead()); if (S?.ahead) game.ahead.want('station', () => S.ahead()); }
+  if (m.rescue) game.ahead?.want('raft', function* () { readyRaft(); });
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)

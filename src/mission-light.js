@@ -75,7 +75,7 @@ export const SMALLLIGHT = {
 
 // Drover's way down and up again, by how far he has still to go to the raft (s, metres: negative before it): his height as he comes in, and what he
 // keeps to on the water. Sums only.
-const FLARE = 2600, TOUCH = 850, ON = 2.6;          // from here he glides by hand; here his keel touches; and how high he sits
+const FLARE = 2600, TOUCH = 850, ON = 4.9;          // from here he glides by hand; here his keels touch; and how high he sits on his floats (src/mission-raft.js: their keels are 5.5 m under him)
 export const glide = s => (s >= -TOUCH ? ON : s <= -FLARE ? 170 : ON + (170 - ON) * ((-s - TOUCH) / (FLARE - TOUCH)) ** 1.4);
 
 export class SmallLight {
@@ -168,14 +168,14 @@ export class SmallLight {
       if (this.stage === 'run' && this.v > 66) { this.stage = 'up'; this.lift = this.s; this._splash(f, 1.2); }
       if (this.stage === 'up') { const u = Math.max(0, this.s - (this.lift ?? this.s - 1200)); y = ON + u * u / (u + 700) * 0.16; if (y > 150 || !(this.lift != null)) { this.stage = 'gone'; const h = this.m.ship, x = h.x - (r.x - this.goal.x), z = h.z - (r.z - this.goal.z), l = Math.hypot(x, z); this.away = { x: x / l, z: z / l }; y = Math.max(y, f.pos.y); } }
     }
-    const roll = this.v < 70 && y < 4 ? 1 : 0, t = this.t;
+    const roll = this.v < 70 && y < ON + 1 ? 1 : 0, t = this.t;
     f.fwd.set(ux, 0, uz); f.pos.x += ux * this.v * dt; f.pos.z += uz * this.v * dt; f.pos.y = y + roll * (Math.sin(t * 1.15) * 0.45 + Math.sin(t * 0.71) * 0.25);
-    f.speed = this.v; f.fwd.y = clamp((f.pos.y - was) / Math.max(this.v * dt, 0.05), -0.1, 0.16) + (y < 12 && this.v > 30 ? 0.05 : 0); f.fwd.normalize(); f.vel.copy(f.fwd).multiplyScalar(this.v); f.vel.y = 0; f.bank = roll * Math.sin(t * 0.83) * 0.045; C._pose?.(f);
-    if (y < 4 && this.v > 9 && (this.foam = (this.foam ?? 0) - dt) <= 0) { this.foam = 0.07; this._spray(f, Math.min(1, this.v / 60)); }
+    f.speed = this.v; f.fwd.y = clamp((f.pos.y - was) / Math.max(this.v * dt, 0.05), -0.1, 0.16) + (y < 14 && this.v > 30 ? 0.05 : 0); f.fwd.normalize(); f.vel.copy(f.fwd).multiplyScalar(this.v); f.vel.y = 0; f.bank = roll * Math.sin(t * 0.83) * 0.045; C._pose?.(f);
+    if (y < ON + 1 && this.v > 9 && (this.foam = (this.foam ?? 0) - dt) <= 0) { this.foam = 0.07; this._spray(f, Math.min(1, this.v / 60)); }
     C._wear(f);
   }
-  _splash(f, k) { for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; this._a.set(f.pos.x - f.fwd.z * s * 3, 1, f.pos.z + f.fwd.x * s * 3); this.C._spawn?.('foam', this._a, f.vel.x * 0.5 - f.fwd.z * s * (12 + i * 2), 9 * k, f.vel.z * 0.5 + f.fwd.x * s * (12 + i * 2), 1.7, 3, 15 * k); } }
-  _spray(f, k) { for (const s of [-1, 1]) { this._a.set(f.pos.x - f.fwd.x * 4 - f.fwd.z * s * 2.6, 0.8, f.pos.z - f.fwd.z * 4 + f.fwd.x * s * 2.6); this.C._spawn?.('foam', this._a, f.vel.x * 0.25 - f.fwd.z * s * 9 * k, 4 * k, f.vel.z * 0.25 + f.fwd.x * s * 9 * k, 1.5 + k, 2, 6 + 9 * k); } }
+  _splash(f, k) { for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; this._a.set(f.pos.x - f.fwd.z * s * 4.6, 1, f.pos.z + f.fwd.x * s * 4.6); this.C._spawn?.('foam', this._a, f.vel.x * 0.5 - f.fwd.z * s * (12 + i * 2), 9 * k, f.vel.z * 0.5 + f.fwd.x * s * (12 + i * 2), 1.7, 3, 15 * k); } }
+  _spray(f, k) { for (const s of [-1, 1]) { this._a.set(f.pos.x - f.fwd.x * 2 - f.fwd.z * s * 4.6, 0.8, f.pos.z - f.fwd.z * 2 + f.fwd.x * s * 4.6); this.C._spawn?.('foam', this._a, f.vel.x * 0.25 - f.fwd.z * s * 9 * k, 4 * k, f.vel.z * 0.25 + f.fwd.x * s * 9 * k, 1.5 + k, 2, 6 + 9 * k); } }
 
   // A helicopter that has got to him while he cannot move: rockets into the water round him, and some of them not into the water.
   _harass(dt) {
@@ -195,7 +195,7 @@ export class SmallLight {
       if (run.phase === 1) { this._call(); if (!this.drover) f.complete = true; }          // (a fight with no friends to send: he is taken aboard unseen)
       if (run.phase === 2) { if (!this.drover) this._call(true); this.tell.expect?.('e12Courier'); }
     }
-    if (this.mark3) this.mark3.place?.(this.raft, this.t);
+    if (this.mark3) { this.mark3.place(this.raft, this.t); this.mark3.carry(this.drover); }
     // his lamp: a small white light, a flash every second and a half
     if (run.phase <= 1 && !(this.sat >= this.R.load) && (this.lamp -= dt) <= 0) { this.lamp = 1.5; if (this._flat(this.raft) < 5000) { this._a.copy(this.raft); this._a.y = 1.6; C._spawn?.('glare', this._a, 0, 0, 0, 0.32, 5, 8); } }
     if (run.phase <= 0) { this._seek(dt, run); return; }

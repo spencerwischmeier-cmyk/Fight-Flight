@@ -89,11 +89,11 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
 }
 // ---- Small Light
 {
-  let up = true; for (let s = -7000; s < 0; s += 10) if (glide(s + 10) > glide(s) + 1e-9 || glide(s) < 2.5) up = false; check('Small Light: the way down to the water only ever goes down, and ends on it', up && glide(-100) < 3);
+  let up = true; for (let s = -7000; s < 0; s += 10) if (glide(s + 10) > glide(s) + 1e-9 || glide(s) < 4.5) up = false; check('Small Light: the way down to the water only ever goes down, and ends on it', up && glide(-100) < 5.2);
   const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let low = 1e9, sat = 0, still0 = 1e9; const r = fly('small-light', k * 7, { each: () => { const j = game.missions.job, d = j?.drover; if (d?.alive) { low = Math.min(low, d.pos.y); if (j.stage === 'sat') { sat += dt; still0 = Math.min(still0, Math.hypot(d.pos.x - j.raft.x, d.pos.z - j.raft.z)); } } } }); r.low = low; r.sat = sat; r.off = still0; A.push(r); console.log('     Small Light, sharp:', line(r), `; Drover ${low.toFixed(1)} m at the lowest, ${sat.toFixed(0)} s on the water, ${still0.toFixed(0)} m from the raft`); }
   const r = A.find(x => x.won); check('Small Light: found, fetched and home', !!r);
   if (r) {
-    check('  Drover comes down on the water beside him, sits, and goes', r.low > 1 && r.low < 3.5 && r.sat > 30 && r.off < 25, `${r.low} ${r.sat} ${r.off}`);
+    check('  Drover comes down on the water beside him, sits, and goes', r.low > 3.5 && r.low < 5.5 && r.sat > 30 && r.off < 25, `${r.low} ${r.sat} ${r.off}`);
     check('  its story is heard, in all four voices', ['a12Go', 'w12Found', 'd12In', 'e12Evensong', 'a12Voice', 'd12Down', 'd12Aboard', 'd12Up', 'w12Tea', 'e12Courier', 'a12Think'].every(k => r.said.includes(k)), r.said.join(' ')); check('  the mist lifts as they go', r.skies.includes('dusk over 40')); check('  the table adds up', sum(r), JSON.stringify(r.rows));
   }
   const idle = fly('small-light', 3, { idle: true, limit: 500 }); console.log('     left alone:', line(idle)); check('  left alone, their helicopters get there first', !idle.won && idle.why === 'taken', idle.why);
