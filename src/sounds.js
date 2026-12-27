@@ -163,6 +163,8 @@ export const SFX = {
   skimmerBy: { gain: 0.9, files: ["skimmerby-1"] },
   rideLoop: { gain: 0.6, files: ["rideloop-1"], loop: true },
   hallRain: { gain: 0.35, files: ["hallrain-1"], loop: true },
+  nearMiss: { gain: 0.95, files: ["nearmiss-1"] },
+  tableDive: { gain: 0.45, files: ["tabledive-1"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1877,6 +1879,102 @@ export const VOICE = {
   ] },
   mSkimmer: { who: 'awacs', lines: [
     ["Something big on the water, Ember One, and fast. Come down low to lock it. Stay out of its wake.", "mskimmer-1a"],
+  ] },
+  w1Home: { who: 'wing', lines: [
+    ["Two and Three are out of fuel, Ember One. It is all yours. Pretty evening for it.", "w1home-1a"],
+  ] },
+  a2Field: { who: 'awacs', lines: [
+    ["Harrow is firing, Ember One. They can see them from the runway. It should not have to come to that.", "a2field-1a"],
+  ] },
+  rvMagpieTwo: { who: 'magpie', lines: [
+    ["One for sorrow, two for joy! Which of us is it, Ember One?", "rvmagpietwo-1a"],
+  ] },
+  rvMagpieTin: { who: 'magpie', lines: [
+    ["Ha! That one was mostly tin. I had a lamp in it and everything.", "rvmagpietin-1a"],
+  ] },
+  rvTollgateGate: { who: 'tollgate', lines: [
+    ["Come along, then. Mind the gate. It bites.", "rvtollgategate-1a"],
+  ] },
+  rvTollgateSunk: { who: 'tollgate', lines: [
+    ["My gatehouse. There was a kettle on in there.", "rvtollgatesunk-1a"],
+  ] },
+  a4Powder: { who: 'awacs', lines: [
+    ["The middle one rides low, and the others keep their distance. That is ammunition. Do not be near it when it goes.", "a4powder-1a"],
+  ] },
+  a4Clear: { who: 'awacs', lines: [
+    ["It is going! Get clear, get clear!", "a4clear-1a"],
+  ] },
+  a4Boom: { who: 'awacs', lines: [
+    ["I felt that through the floor. I am four hundred kilometres away.", "a4boom-1a"],
+  ] },
+  a6Rail: { who: 'awacs', lines: [
+    ["Ember One, something is standing up on the south slope, and it is no tent pole. Burn it before it goes.", "a6rail-1a"],
+  ] },
+  a6Burnt: { who: 'awacs', lines: [
+    ["I saw that from here. So did everybody, I should think.", "a6burnt-1a"],
+  ] },
+  a6Away: { who: 'awacs', lines: [
+    ["It is up! Low over the sea, for Harrow. Catch it if you can.", "a6away-1a"],
+  ] },
+  a6Caught: { who: 'awacs', lines: [
+    ["That was Harrow saying thank you. They were under the tables.", "a6caught-1a"],
+  ] },
+  a6Gone: { who: 'awacs', lines: [
+    ["Harrow got it, at the third try. Leave it to them, and finish your own.", "a6gone-1a"],
+  ] },
+  a7Cold: { who: 'awacs', lines: [
+    ["That is their leader, on his own, and his guns are cold. I think he wants to look at you. Let him.", "a7cold-1a"],
+  ] },
+  a7Two: { who: 'awacs', lines: [
+    ["And there are the other two, behind you. He did not come alone after all.", "a7two-1a"],
+  ] },
+  e7Bow: { who: 'enemy', lines: [
+    ["Good hands. Now, then. Shall we?", "e7bow-1a"],
+  ] },
+  e7Shot: { who: 'enemy', lines: [
+    ["No manners, then. As you like.", "e7shot-1a"],
+  ] },
+  d8Engine: { who: 'drover', lines: [
+    ["Two has lost an engine. He is dropping back, and I cannot wait for him. Ember One, he is yours.", "d8engine-1a"],
+  ] },
+  d8Load: { who: 'drover', lines: [
+    ["There goes his load. Harrow, those were your tractors. We are sorry about the tractors.", "d8load-1a"],
+  ] },
+  d8Back: { who: 'drover', lines: [
+    ["Two is back in the line, and lighter for it. Thank you, Ember One. He says so too.", "d8back-1a"],
+  ] },
+  d9Lamp: { who: 'drover', lines: [
+    ["That lamp on the water is my second pilot, Ember One. He drew the short straw. Fly right over him and you are through.", "d9lamp-1a"],
+  ] },
+  d9Over: { who: 'drover', lines: [
+    ["He says thank you for the spray. He says other things as well.", "d9over-1a"],
+  ] },
+  cLift: { who: 'awacs', lines: [
+    ["One of our transports is coming in with fighters behind it. Stay with it.", "clift-1a"],
+  ] },
+  cLiftOk: { who: 'awacs', lines: [
+    ["It is in. Every one of them got home because of you.", "cliftok-1a"],
+  ] },
+  cLiftNo: { who: 'awacs', lines: [
+    ["We have lost the transport. Get the ones who did it.", "cliftno-1a"],
+  ] },
+  cSwarm: { who: 'awacs', lines: [
+    ["A swarm of drones, all making for the town. Stop as many as you can.", "cswarm-1a"],
+  ] },
+  cSwarmOk: { who: 'awacs', lines: [
+    ["That is all of them. The town will not even know.", "cswarmok-1a"],
+  ] },
+  cSwarmNo: { who: 'awacs', lines: [
+    ["Too many got through. The harbour is burning.", "cswarmno-1a"],
+  ] },
+  cSkim: { who: 'awacs', lines: [
+    ["A skimmer, running for home. Get down to the water and stop it.", "cskim-1a"],
+  ] },
+  cCross: { who: 'awacs', lines: [
+    ["Nightwharf is crossing ahead of you. What you shoot off it now, it will not have later.", "ccross-1a"],
+  ] },
+  cCrossOff: { who: 'awacs', lines: [
+    ["It is leaving. We will see it again.", "ccrossoff-1a"],
   ] },
 };
 
