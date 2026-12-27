@@ -72,6 +72,19 @@ Tests, all plain Node unless they say Chrome:
   One just won has the screen to itself (`bare()`, `data-reveal` on `#hangar`): the camera near, the lamps strike, it steps back, and the panel comes 2.8 s after them, or at a touch.
 - **The hall**: more light over the aircraft, less along the walls; "07" stencilled on the back wall and the one without windows (in the wall's own shader).
 
+## Round 21: the low sun through the gate (`src/hangar-room-sun.js`)
+
+- **What it is**: under a clear sky the sun stands in the gate behind the tail and lays a long light down the hall; the aircraft's shadow lies in it and reaches past the nose. Nothing baked: `sunOf()` gives its colour, strength and way for
+  each sky (`aside`, `up`: how far a ray goes for a metre toward the gate). Dusk, dawn, rainbow: ten degrees up, right past the aircraft. Mist: a third as strong. Noon: white, as far as the tail. Night: a floodlight of the apron, weaker. Storm, overcast: none.
+- **In the shaders** (`SUN_GLSL`, `SUN_ON`, part of `COMMON`): `sunAt(p)` how much of it reaches a point (floor and things take it), `shaft()` what the air shows of it, seen best against the light, the dust too (`vSun`).
+- **The aircraft's shadow** is one picture of it as the sun sees it, 256 x 128 dots (`silhouetteSteps`: real shapes, movers at rest, legs at the wheels), made in slices of 3 ms a frame when another aircraft or another hour comes (`_sil`, `_silWork`). Every point of the floor
+  finds its dot by `slant()`: where its ray of the sun would cross the middle of the hall. Right for the floor; for things in the air only behind the aircraft.
+- **The aircraft's own paint** gets it as `room.rim` (colour, strength, place), used by `dim()` in hangar-works.js for the light behind the tail. `KEY` (the lamps over it) went from 3.3 to 4.6: it is the brightest thing in the hall.
+- **The lamps in the floor** (`lampsIn`) are streaks toward whoever looks, broken by the grain: a floor's unevenness throws a light far along the look and hardly aside. As round discs they looked like things lying there.
+- **Choosing** (hangar.js, `picking`): `measure()` asks the page for its two columns and puts the aircraft between them (`view.cx`), and `view.fill` says how much of the picture's width it takes, tip to tip: 88 of 100 of what is free, at least 42 of the whole. The camera stands some five degrees higher than in round 20, so
+  the wing's upper side, which the lamps light, is seen.
+- **See it**: `hallview.mjs` prints the sun and the time its picture took (`SIL=1` writes `shots/sil.pgm`); `halljet.mjs` with real paint; `hallpages.chrome.mjs` takes `vw`, `vh` for one shot (an upright phone) and `"fly": 1` (the same aircraft in the air from behind: `bank`, `pitch`, `put`; last). Check: `tools/hallsuntest.node.mjs`.
+
 ## Round 20: the hall of an evening
 
 - **What changed**: the page where an aircraft is chosen stood it grey on a pale, evenly lit floor. Now a wide gate (`HALL.gate`, 15 m) stands open BEHIND its tail toward the sun's side of the sky, the door ahead of its nose is
