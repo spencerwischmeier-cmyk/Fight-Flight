@@ -8,7 +8,7 @@ const DOWN = 660, UP = 420;      // (milliseconds: the fall, and the light going
 const LIGHT = { night: '#6d8496', storm: '#9fafb8', front: '#a9b8c0', overcast: '#c3ced4', mist: '#dbe3e6', dusk: '#f0d8bf', dawn: '#f3e2d0' };
 
 export function installDive(table) {
-  const D = document, body = D.body, $ = id => D.getElementById(id), light = $('dive'), card = $('go-card'); let busy = false, pass = false;
+  const D = document, body = D.body, $ = id => D.getElementById(id), light = $('dive'), card = $('go-card'); let busy = false;
   // m: the mission; words: { name, say }; go: begins the flight. False when there is nothing to fall into: then it is as it was without a table.
   function dive(m, words, go) {
     if (busy) return true; if (!light?.animate || !card || calm() || !table.plunge(m, DOWN / 1000)) return false; busy = true;
@@ -23,14 +23,14 @@ export function installDive(table) {
     return true;
   }
   // nothing is pressed while it falls
-  addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  // from the briefing itself ("Launch")...
+  addEventListener('click', e => { if (busy) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  const pages = game.menus?.pages, plain = pages?.launch;
+  // from the briefing itself ("Launch"; it begins what the button itself begins). A duel has a card of its own, the two aircraft nose to nose: MENUS' `launch` knows a rival by his name
   addEventListener('click', e => {
-    const b = e.target?.closest?.('#br-launch'), m = b && !pass && !busy ? game.missions?.briefed : null; if (!m || !table.on) return;
-    if (dive(m, { name: m.name, say: m.place ?? '' }, () => { pass = true; try { b.click(); } finally { pass = false; } })) { e.stopImmediatePropagation(); e.preventDefault(); }
+    const b = e.target?.closest?.('#br-launch'), m = b && !busy ? game.missions?.briefed : null; if (!m || !table.on) return;
+    const go = () => game.missions.start(m.id), said = { name: m.name, say: m.place ?? '' }; if (m.rival ? plain && !calm() && (plain(said, go), true) : dive(m, said, go)) { e.stopImmediatePropagation(); e.preventDefault(); }
   }, true);
   // ...and from choosing the aircraft after it, or from the debrief ("Fly again": into the ground he has just flown over): the card asks here first
-  const pages = game.menus?.pages, plain = pages?.launch;
-  if (plain) pages.launch = (o = {}, go) => { const m = game.menus?.picking || table.telling ? table.mission : null; if (busy || !(m && m.name === o.name && dive(m, o, go))) plain(o, go); };
+  if (plain) pages.launch = (o = {}, go) => { const m = game.menus?.picking || table.telling ? table.mission : null; if (busy || !(m && !m.rival && m.name === o.name && dive(m, o, go))) plain(o, go); };
   return { dive, get busy() { return busy; } };
 }

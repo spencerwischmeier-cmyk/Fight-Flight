@@ -16,6 +16,8 @@ const go = async (id, how) => {
   check(`${how}: the flight begins (${took.toFixed(0)} ms after the press)`, g().started && n < 60 && g().missions.run?.mission?.id === id | !!g().missions.run, n); await run(12); check(`${how}: and nothing of the table is left`, !g().table.on && !g().table.marks && !/holo|dive/.test(doc.body.className) && $('go-card').hidden, doc.body.className); phase = ''; await run(40); check(`${how}: the light is gone`, $('dive').hidden && !g().table.launch.busy);
   g().end(); g().missions.leave?.(); await run(60); };
 await go('salt-road', 'brief'); await go('cold-morning', 'pick');
+// a duel keeps the menus' card, with the two aircraft on it
+g().missions.brief('rival-magpie', true); await run(60, () => g().table.on); press($('br-launch')); check('a duel has its card, and no fall', !$('go-card').hidden && !doc.body.classList.contains('dive')); await run(200, () => g().started); check('and begins behind it', g().started && !!g().missions.run?.mission?.rival); await run(80); check('and the card goes', $('go-card').hidden); g().end(); g().missions.leave?.(); await run(60);
 // once more, from the debrief with the flight told again on the table
 g().missions.start('cold-morning'); await run(500, () => g().table.log.n > 30); g().missions.run._end?.(true, 'won'); await run(300, () => !$('mission-debrief').hidden); if ($('mission-debrief').hidden) { g().end(); await run(60); } await run(200, () => g().table.telling && g().table.ground.ready); await run(60);
 check('the debrief tells the flight', g().table.telling, `${$('mission-debrief').hidden}`); phase = 'again'; g().menus.pages.launch({ name: 'Cold Morning', say: '' }, () => $('db-again').click());      // (as menu-pages.js asks, which catches the press first in a browser)
