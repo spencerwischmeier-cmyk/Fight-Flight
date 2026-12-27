@@ -1,4 +1,5 @@
-// A moment of its own for four more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
+// A moment of its own for five more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
+//   First     Last Light: Ember Two and Three are on his wings as it begins, out of fuel, and leave him the evening
 //   Thorn     Long Shadows: before their leader fights, he comes up beside Ember One with his guns cold, to see who it is
 //   Rail      Cold Morning: a big missile is raised on the slope; burn it on its rail, or chase it, or let Harrow have it
 //   Powder    Salt Road: the second convoy has an ammunition ship in the middle of it, and it goes up a few seconds after it is sunk
@@ -21,6 +22,34 @@ export class Moment {
   update() {} kill() {} driven() {} down() {} send() { return 0; } ships() { return 0; } has() { return false; } owns() { return false; } mark() { return false; } rows() { return []; }
   keep() { return { state: this.state }; }
   release() {}
+}
+
+// ---------------------------------------------------------------- Last Light
+// The first thing anybody sees of the campaign: two of ours, one off each wing, in the last of the sun. Seven seconds, a word, and first one and then the other rolls
+// away and climbs for home on his burner. They fire at nothing and nothing is counted.
+export const FIRST = { slots: [[-33, -2, 45], [37, 2, 36]], stay: 7.4, apart: 0.7, away: 9 };
+export class First extends Moment {
+  constructor(...a) { super(...a); this.ours = []; this.fly = (f, dt) => this._fly(f, dt); }
+  _place(i, out) { const F = this.C.flight, S = FIRST.slots[i]; return out.copy(this.C.player.pos).addScaledVector(F.right, S[0]).addScaledVector(F.up, S[1]).addScaledVector(F.forward, S[2]); }
+  update(dt, run) {
+    if (run.over || run.phase > 0 || this.state === 'gone' || !this.C.flight) return;
+    if (!this.state) {
+      this.state = 'with'; this.ours = this.C.spawnFriends?.(2, { bearing: 0, distance: 300, hold: 999, quiet: true }) ?? []; const P = this.C.player;
+      this.ours.forEach((f, i) => { f.num = i; f.pilot = this.fly; f.name = ['Ember Two', 'Ember Three'][i]; this._place(i, f.pos); f.fwd.copy(P.fwd); f.vel.copy(P.vel); f.speed = P.speed || P.vel.length(); f.bank = 0; f.off = new THREE.Vector3(); this.C._pose?.(f); });
+      return;
+    }
+    if (run.phase === 0) { const was = this.t; this.t += dt; if (was < 4.6 && this.t >= 4.6 && this.ours.length) this.tell.say('w1Home', 6, 0, 5); }
+    if (this.t > FIRST.stay + FIRST.away) this.release();
+  }
+  _fly(f, dt) {
+    const C = this.C, P = C.player, F = C.flight, i = f.num, t = this.t - FIRST.stay - i * FIRST.apart; f.dist = f.pos.distanceTo(P.pos); f.state = 'transit'; f.target = null;
+    if (t < 0) {          // in his place: never quite still, and a breath behind whatever Ember One does
+      this._place(i, _a); const s = this.t * 1.1 + i * 2.1; _b.copy(_a).addScaledVector(F.up, Math.sin(s) * 0.8).addScaledVector(F.right, Math.sin(s * 0.63 + 1) * 1.1).sub(f.pos); const l = _b.length();
+      f.vel.copy(P.vel).addScaledVector(_b, Math.min(2.6, 120 / Math.max(l, 1))); f.pos.addScaledVector(f.vel, dt); f.speed = f.vel.length(); f.fwd.lerp(F.forward, 1 - Math.exp(-dt * 7)).normalize(); f.bank += (F.bank * Math.PI / 180 - f.bank) * Math.min(1, dt * 4.5); C._pose?.(f); C._wear(f); return;
+    }
+    const q = i ? 1 : -1; _a.copy(f.fwd).setY(0).normalize(); _b.set(f.pos.x + _a.x * 900 - _a.z * q * 1500, f.pos.y + 620, f.pos.z + _a.z * 900 + _a.x * q * 1500); C._fly(f, _b, (f.turn || 0.5) * 1.3, Math.min(470, f.speed + 140), dt); C._wear(f);
+  }
+  release() { for (const f of this.ours) if (f.alive) { f.pilot = null; f.home = true; f.target = null; } this.ours = []; this.state = 'gone'; }
 }
 
 // ---------------------------------------------------------------- Long Shadows
@@ -193,7 +222,7 @@ export class Straggler extends Moment {
     else {
       if (this.load < 3 && this.t > STRAGGLE.dump + this.load * 0.8) {          // over the side
         this.load++; const c = C.chutes?.send?.({ pos: _a.copy(f.pos).addScaledVector(f.fwd, -14).clone(), vel: f.vel.clone().multiplyScalar(0.8), quat: f.quat.clone(), friend: true, kind: 'load', fall: 0 }, 0); if (c) { c.from = null; c.up.set(0, 1, 0); c.age = 0.6; c.vel.y -= 14; }          // (pushed out over the ramp, not thrown from a seat)
-        if (this.load === 1) { this.tell.toast('His load goes over the side', 'info'); this.tell.say('d8Load', 7, 0.5, 9); }
+        if (this.load === 1) { this.tell.toast('His load goes over the side', 'info'); this.tell.say('d8Load', 5, 0.5, 12); }
       }
       f.lagging = Math.max(0, f.lagging - STRAGGLE.up * dt); f.sinking = Math.max(0, f.sinking - 22 * dt);
     }

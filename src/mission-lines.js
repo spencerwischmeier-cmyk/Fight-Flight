@@ -26,6 +26,7 @@ export const LINES = {
   // ---- Mission 1, Last Light
   m1Brief1: { who: 'awacs', text: 'Ember One, Sundial. Raiders are crossing Sable Reach under the last of the light.' },
   m1Brief2: { who: 'awacs', text: 'Two scout drones lead. Four raiders follow in pairs, then their leader with an escort. Take them in that order.' },
+  w1Home: { who: 'wing', text: 'Two and Three are out of fuel, Ember One. It is all yours. Pretty evening for it.' },
   m1Second: { who: 'awacs', text: 'Second pair, coming in from your right.' },
 
   // ---- Mission 2, Harrow Watch

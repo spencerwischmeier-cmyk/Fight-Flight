@@ -1,6 +1,6 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [thorn|rail|powder|straggler|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|thorn|rail|powder|straggler|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
@@ -42,6 +42,14 @@ function fly(id, dice, each, { limit = 90, high = 2500, mortal = false, from = 1
 }
 const row = (r, what) => (r.extra ?? []).find(x => x[0] === what), only = process.argv[2], do_ = n => !only || only === n;
 
+if (do_('first')) {
+  let off = 0, most = 0, n = 0, seen = 0, gone = 0, shots = 0; const r = fly('last-light', 5, (run, at, j, inp) => {
+    inp.x = at > 2 && at < 5 ? 0.6 : 0; const L = combat.friends.filter(f => f.alive); if (at < 7) { n = Math.max(n, L.length); for (const f of L) { const d = f.pos.distanceTo(flight.pos); off = Math.max(off, d); most = Math.max(most, 1 / d); if (f.pos.clone().sub(flight.pos).dot(flight.forward) > 0) seen++; } } if (combat.missiles.some(m => m.alive && L.includes(m.by))) shots++;
+    if (at > 12) gone = Math.min(...L.map(f => f.pos.distanceTo(flight.pos)), 1e9); if (at > 14) return false;
+  }, { from: 0, limit: 20 });
+  console.log(`     Ember Two and Three: between ${(1 / most).toFixed(0)} and ${off.toFixed(0)} m off for seven seconds, turning with him; ${Math.round(gone)} m off at fourteen`);
+  check('Last Light: two of ours on his wings as it begins, and then the evening is his', n === 2 && 1 / most > 24 && off < 90 && gone > 600 && !shots && said.includes('w1Home') && !(r.extra ?? []).length, JSON.stringify([n, 1 / most, off, gone, shots, said]));
+}
 if (do_('thorn')) {
   for (const [how, x] of [['straight on', 0], ['in a turn', 0.45]]) {
     let least = 1e9, off = 0, came = 0, seen = 0, frames = 0, locked = 0; const r = fly('long-shadows', 5, (run, at, j, inp) => {
