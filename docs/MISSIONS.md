@@ -771,12 +771,14 @@ Heavy Weather). In Needle's Eye the sharp stand-in flies into the wall once a fl
 | Heavy Weather | 6,648 7:23 BAA / 6,952 5:06 AAA / 7,570 8:54 BSS | 8,060 6:43 ASS / 6,966 6:12 BAS / 5,622 10:15 CBB | 5,920 7:00 BAS / 7,115 6:15 BSS / 0/4 won |
 
 The duels (five each, all won; seconds on Normal, sharp / fair / slow): Magpie 65 / 66 / 84 (round 22), Tollgate 53 / 81 / 133 (round 22), Wren 42 / 50 / 78, Lamplighter 41 / 51 / 74, Daybreak 53 / 63 / 104,
-Old Seven 86 / 92 / 163. `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
+Old Seven 86 / 92 / 163 (round 24, in the real storm's clouds: 93 / 107 / 159; before that five to nine minutes, because hunted he went down under the storm's lid, where nothing locks: `style: 'over'` now takes him up). `best` in `RIVALS` is the sharp one's score and so the S; an A may take 40 s longer, a B 90.
 
 ## Testing
 
 - `node tools/missiontest.node.mjs`: the rules and the data, in plain Node (also the campaign summary, the aircraft
   fit, and the strike's targets on the real Stonewake).
+- `node tools/missionleave.node.mjs [mission,mission or all] [again,left,hit,down,won]` (12 s of the processor): every mission and two rivals broken off in the middle of its own
+  moment, five ways, and then a free flight: whatever is left standing is named. A new moment gets a line in its table `MOMENTS`.
 - `node tools/missionflytest.node.mjs [easy|normal|hard] [flights]`: flies every mission from start to finish in
   plain Node (a few seconds) with the real fight, the real jet and the real `missions.js` behind a stand-in page,
   flown by the arsenal test's stand-in pilot. It prints time, kills, targets, bombers through, damage and score for
