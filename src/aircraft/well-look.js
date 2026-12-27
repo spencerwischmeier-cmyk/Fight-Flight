@@ -19,7 +19,7 @@ export const WELL = /* glsl */`
         float plate = step(1.5, id) * step(id, 2.5) * gearBand(v, 0.0, 0.16, pv) * gearBand(w, 0.05, 0.10, pw);
         float words = step(0.45, fract(w * 26.0)) * step(0.35, gearDice(vec3(floor(v * 60.0), floor(w * 26.0), 2.0))) * near;
         c = mix(coat * light, mix(vec3(0.42, 0.40, 0.33), vec3(0.05), words), plate * 0.9);
-        c = mix(c, vec3(0.42, 0.035, 0.02), gearBand(up, 0.985, 0.018, pw));      // (the red edge goes on round the inside)
+        c = mix(c, vec3(0.30, 0.040, 0.028), gearBand(up, 0.985, 0.018, pw) * clamp(0.030 / max(pw, 1e-4), 0.25, 0.85));      // (the red edge goes on round the inside)
         soil = 0.10 + 0.13 * cloud + 0.16 * grease + 0.22 * smoothstep(0.55, 0.95, gearNoise(vec3(pRound * 34.0, up * 2.2, 4.0))) + 0.25 * (1.0 - smoothstep(0.0, 0.16, up)); rough = 0.42;
         c = mix(c, vec3(0.070, 0.054, 0.044), smoothstep(0.25, 1.0, up) * (0.14 + 0.45 * cloud));      // (brake dust and what the tyres throw, thickest at the free edge: LOOK, round 19)
       } else {

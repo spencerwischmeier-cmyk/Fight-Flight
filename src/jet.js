@@ -945,7 +945,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   withRibs(skin);                                            // (bare metal inside the holes: src/aircraft/hurt.js)
   withTub(skin, tub);                                        // (what is seen of the cockpit through the glass: src/aircraft/tub-look.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
-  const dark = withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 })));
+  const dark = some(withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))), 0.65);      // (JETS, round 25: a duct darkens inward by its own paint, and took the shade in corners on top: black from the lip on)
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
@@ -957,7 +957,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
     // under the glass: the canopy's frame, the seat, and a pilot in a pale helmet
     // (round 20: of both sides, for one looks through the glass at the inside of its far half, which was only its two rims, two dotted lines)
     frame: withSeal(own(new THREE.MeshStandardMaterial({ color: 0x121417, metalness: 0, roughness: 0.82, envMapIntensity: 0.6, side: THREE.DoubleSide })), dark.userData.tone),      // (dark and matt, so the glass is the bright thing)
-    seat: some(makeSuit(own), 0.6),      // (the pilot's own program: src/aircraft/seat-show.js says what is what by its `uv`. A material of its own, so that the seat stays when he has left)
+    seat: Object.assign(some(makeSuit(own), 0.6), { emissive: new THREE.Color(0x0b110e) }),      // (the pilot's own program: src/aircraft/seat-show.js says what is what by its `uv`. A material of its own, so that the seat stays when he has left)
     pilot: some(makeSuit(own), 0.6),
     // formation-light strips: pale and dull by day, glowing when the sky is dark (see render)
     lights: veil(new THREE.MeshStandardMaterial({ color: 0x8a9076, metalness: 0, roughness: 0.5, emissive: 0xc8ff9a, emissiveIntensity: 0 })),

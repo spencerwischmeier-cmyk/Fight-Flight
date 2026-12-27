@@ -45,7 +45,7 @@ export function makeSuit(veil) {
           else if (made < 3.0) { diffuseColor.rgb = vec3(0.27, 0.255, 0.195) * (0.85 + 0.25 * worn); mRough = 0.9; }                // webbing
           else if (made < 3.2) { diffuseColor.rgb = along > 0.5 ? vec3(0.32, 0.05, 0.03) : vec3(0.17, 0.175, 0.18); mRough = 0.42; mMetal = along > 0.5 ? 0.0 : 0.6; }      // bare metal, a red cap
           else if (made < 3.4) { diffuseColor.rgb = mix(vec3(0.015), vec3(0.55, 0.36, 0.03), step(0.5, fract(along))); mRough = 0.6; }      // yellow and black
-          else { float line = step(0.35, abs(fract(vMadeAt.y * 90.0) - 0.5) * 2.0) * step(0.2, fract(vMadeAt.z * 160.0 + 3.0 * floor(vMadeAt.y * 90.0))); diffuseColor.rgb = mix(vec3(0.40, 0.39, 0.34), vec3(0.04), 0.8 * near * line); mRough = 0.6; }      // a placard, with its small print
+          else { float line = step(0.35, abs(fract(vMadeAt.y * 90.0) - 0.5) * 2.0) * step(0.2, fract(vMadeAt.z * 160.0 + 3.0 * floor(vMadeAt.y * 90.0))); diffuseColor.rgb = mix(vec3(0.19, 0.185, 0.155), vec3(0.03), 0.8 * near * line); mRough = 0.6; }      // a placard, with its small print
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mRough;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mMetal;');

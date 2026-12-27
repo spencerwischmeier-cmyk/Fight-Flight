@@ -1186,7 +1186,7 @@ export function gearLeg({ top, foot, r, w, wheels = 1, side = 1, tube = 0.07, li
 export function gearDoor({ x0, x1, z0, z1, skinY, edge = 'x1', uv = uvBottom, open = 80 * DEG, thick = 0.022, lift = 0.012, nx = 2, nz = 4, lined = false, sunk = lift > 0 ? 0.004 : 0 }) {
   const grid = [];
   for (let i = 0; i <= nz; i++) { const z = lerp(z0, z1, i / nz), row = []; for (let j = 0; j <= nx; j++) { const x = lerp(x0, x1, j / nx), rim = i === 0 || j === 0 || i === nz || j === nx; row.push([x, skinY(x, z) + (rim ? sunk : -lift), z]); } grid.push(row); }
-  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], () => [0.735, 0.975], lined);      // (pale paint inside and a red rim: patches of the sheet, jet-paint.js)
+  const moving = slab(grid, thick, (px, py, pz) => uv(px, pz), [0, -1, 0], () => [0.795, 0.975], (px, py, pz) => uv(px, pz), lined);      // (pale paint inside; its two centimetres of edge in the coat's own paint: in red they were a row of red dots round every door. The red is in the lining's own shader, a band that fades as it gets thinner than a dot)
   const alongZ = edge === 'x0' || edge === 'x1', far = edge === 'x1' || edge === 'z1';
   const o = alongZ ? [far ? x1 : x0, 0, (z0 + z1) / 2] : [(x0 + x1) / 2, 0, far ? z1 : z0];
   o[1] = skinY(o[0], o[2]) - lift;
