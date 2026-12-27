@@ -24,6 +24,12 @@ bool tubBox(vec3 ro, vec3 inv, vec3 c, vec3 h, inout float t, inout vec3 n) {
   if (near > far || far < 0.0 || max(near, 0.0) >= t) return false;
   t = max(near, 0.0); n = near < 0.0 ? vec3(0.0, 1.0, 0.0) : -sign(inv) * step(t0.yzx, t0.xyz) * step(t0.zxy, t0.xyz); return true;
 }
+// ...and something round: his chest, an arm, a thigh
+bool tubEgg(vec3 ro, vec3 rd, vec3 c, vec3 h, inout float t, inout vec3 n) {
+  vec3 o = (ro - c) / h, d = rd / h; float C = dot(o, o) - 1.0; if (C < 0.0) { if (t <= 0.0) return false; t = 0.0; n = normalize(o / h); return true; }
+  float A = dot(d, d), B = dot(o, d), D = B * B - A * C; if (D < 0.0 || B > 0.0) return false;
+  float s = (-B - sqrt(D)) / A; if (s >= t) return false; t = s; n = normalize((o + d * s) / h); return true;
+}
 // what is seen of the cockpit at a place of the opening: its colour, and how much of the sun and of the sky that fall on the opening get there; w: what shines by itself
 vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   vec3 ro = p - uTubAt.xyz, eye = uTubEye - uTubAt.xyz, L = uTubSun; glow = vec3(0.0);
@@ -42,11 +48,12 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   if (tubBox(ro, inv, vec3(lo + 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n) || tubBox(ro, inv, vec3(hi - 0.07, -0.87, -0.40), vec3(0.10, 0.25, 0.60), t, n)) what = 3;
   if (tubBox(ro, inv, vec3(0.0, -0.66, 0.29), vec3(side, 0.54, 0.15), t, n)) what = 4;
   if (tubBox(ro, inv, vec3(0.0, -0.98, -0.05), vec3(side, 0.14, 0.40), t, n)) what = 4;
-  if (tubBox(ro, inv, vec3(-0.105, -0.76, -0.33), vec3(0.08, 0.075, 0.33), t, n) || tubBox(ro, inv, vec3(0.105, -0.76, -0.33), vec3(0.08, 0.075, 0.33), t, n)) what = 5;
-  if (tubBox(ro, inv, vec3(-0.255, -0.555, -0.28), vec3(0.042, 0.05, 0.25), t, n) || tubBox(ro, inv, vec3(0.255, -0.555, -0.28), vec3(0.042, 0.05, 0.25), t, n)) what = 6;
-  if (tubBox(ro, inv, vec3(0.0, -0.58, -0.02), vec3(0.195, 0.40, 0.125), t, n)) what = 7;
+  if (tubEgg(ro, rd, vec3(-0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n) || tubEgg(ro, rd, vec3(0.112, -0.74, -0.30), vec3(0.088, 0.092, 0.46), t, n)) what = 5;
+  if (tubEgg(ro, rd, vec3(-0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n) || tubEgg(ro, rd, vec3(0.252, -0.555, -0.25), vec3(0.047, 0.052, 0.29), t, n)) what = 6;
+  if (tubEgg(ro, rd, vec3(-0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n) || tubEgg(ro, rd, vec3(0.272, -0.43, -0.01), vec3(0.058, 0.20, 0.064), t, n)) what = 5;
+  if (tubEgg(ro, rd, vec3(0.0, -0.56, 0.0), vec3(0.205, 0.42, 0.145), t, n)) what = 7;
   h = ro + rd * t;
-  vec3 suit = vec3(0.155, 0.165, 0.095) * (0.86 + 0.14 * sin(h.y * 61.0 + h.x * 23.0) * fine);
+  vec3 suit = vec3(0.15, 0.165, 0.105) * (0.86 + 0.14 * sin(h.y * 61.0 + h.x * 23.0) * fine);
   if (what == 0) { c = vec3(0.105, 0.115, 0.115) * (1.0 - 0.45 * smoothstep(0.012, 0.0, abs(h.y + 0.47)) * fine); c *= 1.0 - 0.5 * smoothstep(0.01, 0.0, abs(fract(h.z * 3.1) - 0.5) / 3.1) * fine; }
   else if (what == 1) c = vec3(0.035);
   else if (what == 2) {
@@ -59,7 +66,7 @@ vec3 tubLook(vec3 p, float px, out float sunny, out float open, out vec3 glow) {
   } else if (what == 4) c = h.y > -0.8 ? vec3(0.052, 0.054, 0.05) : vec3(0.085, 0.09, 0.06);
   else if (what == 5) c = suit * (1.0 - 0.5 * smoothstep(0.03, 0.0, abs(h.z + 0.40)));      // (the strap round the thigh)
   else if (what == 6) c = h.z < -0.43 ? vec3(0.05, 0.055, 0.045) : suit;                          // (gloves)
-  else { float strap = smoothstep(0.022, 0.016, abs(abs(h.x) - 0.085)); c = mix(suit, vec3(0.20, 0.19, 0.15), strap); c = mix(c, vec3(0.06, 0.065, 0.05), smoothstep(0.02, 0.03, h.y + 0.62 - 0.5 * abs(h.x)) * (1.0 - strap) * 0.55); }      // (harness over the vest)
+  else { float strap = smoothstep(0.022, 0.016, abs(abs(h.x) - 0.085)); c = mix(suit, vec3(0.34, 0.325, 0.27), strap); c = mix(c, vec3(0.06, 0.065, 0.05), smoothstep(0.02, 0.03, h.y + 0.62 - 0.5 * abs(h.x)) * (1.0 - strap) * 0.55); }      // (harness over the vest)
   // how much of the light that falls on the opening gets down there
   float deep = max(top - h.y, 0.0); open = (0.42 + 0.58 * (0.5 + 0.5 * n.y)) * exp(-1.5 * deep);
   if (L.y > 0.03) { vec3 q = h + L * (deep / L.y); sunny = max(dot(n, L), 0.0) / max(L.y, 0.25) * smoothstep(lo - 0.01, lo + 0.03, q.x) * smoothstep(hi + 0.01, hi - 0.03, q.x) * smoothstep(z0 - 0.02, z0 + 0.03, q.z); if (what != 7 && what != 6 && abs(q.x) < 0.2 && q.z > -0.14 && deep > 0.05) sunny *= 0.1; }
