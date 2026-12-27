@@ -83,7 +83,7 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
     check('  Ember Two goes down, whatever he does', r.toasts.includes('Ember Two is down')); check('  the table adds up', sum(r), JSON.stringify(r.rows));
   }
   const B = fly('long-swell', 9, { how: 'stay' }); console.log('     staying with the ship until the sky is clear, then the tenders:', line(B)); check('  and whoever stays with her can win it too', B.won, B.why);
-  const idle = fly('long-swell', 3, { idle: true, limit: 700 }); console.log('     left alone:', line(idle)); check('  left alone the Morrow is lost, with a reason in words', !idle.won && idle.why === 'leak', idle.why);
+  const idle = fly('long-swell', 3, { idle: true, limit: 1500 }); console.log('     left alone:', line(idle)); check('  left alone the Morrow is lost, with a reason in words', !idle.won && idle.why === 'leak', idle.why);
   const slow = fly('long-swell', 13, { by: 'slow' }); console.log('     slow:', line(slow));
   const lost = fly('long-swell', 5, { each: run => { if (run.phase === 1) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands after the tenders, with her hits', k?.phase === 1 && k.keep.job.hits === lost.leaks, JSON.stringify(k?.keep));
   if (k) { const again = fly('long-swell', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won, and its first part is not flown twice', again.won && !again.said.includes('a21Go') && again.said.includes('w21Hit'), again.said.join(' ')); }

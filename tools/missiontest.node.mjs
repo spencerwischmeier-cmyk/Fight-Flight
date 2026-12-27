@@ -112,7 +112,7 @@ function fly(mission, { every = 8, cap = 8, gun = 0, hitEvery = 0, limit = 1200,
   check('the five skies: dusk, overcast, noon, then ships at noon or under cloud, then night', MISSIONS.map(m => m.sky).slice(0, 3).join(' ') === 'dusk overcast noon' && ['noon', 'overcast'].includes(MISSIONS[3].sky) && MISSIONS[4].sky === 'night');
   for (const m of [...MISSIONS, ...ACT_TWO]) {
     const r = m.ranks;
-    check(`${m.name}: has a name, a place, a sky, a line for the list and a briefing`, !!(m.name && m.place && m.blurb && m.brief?.length && m.expect) && ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist'].includes(m.sky));
+    check(`${m.name}: has a name, a place, a sky, a line for the list and a briefing`, !!(m.name && m.place && m.blurb && m.brief?.length && m.expect) && ['dawn', 'noon', 'dusk', 'overcast', 'night', 'storm', 'mist', 'front', 'rainbow'].includes(m.sky));
     check(`${m.name}: the briefing is two or three of its own lines, Sundial's (or Drover's, in the second act)`, m.brief.length >= 2 && m.brief.length <= 3 && m.brief.every(k => (LINES[k]?.who === 'awacs' || (m.act && ['drover', 'evensong'].includes(LINES[k]?.who))) && LINES[k].text.length > 20), m.brief.join(' '));
     check(`${m.name}: rank scores go S > A > B > 0`, r.S > r.A && r.A > r.B && r.B > 0, JSON.stringify(r));
     check(`${m.name}: every phase has a goal that fits the readout and a known kind of objective`,
