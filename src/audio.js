@@ -28,12 +28,16 @@ const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made lay
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
-  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, catTrack: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2 };
+  hullGroan: 1.6, beamStart: 1.5, skim: 1.15, medal: 1.2, buy: 2.2, gate: 3.2, gateFlat: 3.2, switch: 2.8, rockHit: 1.7, gates: 2.2, bayDoor: 1.5, gustFront: 1.5, wells: 2.2, splashBig: 1.7, iceFall: 1.6, tankDrop: 4.5, heliCrash: 1.7, touchDown: 2.3, gearDown: 1.15, boomFar: 2.8, 'ui-move': 2.4, 'ui-back': 2.8, tannoy: 1.7, tannoyGo: 1.8, tannoyHome: 2, crewShout: 1.3, crewCheer: 1.2, toolDrop: 1.4, truckBy: 1.6, flagRope: 3.2, farJet: 2.6, gullsNear: 1.3, domefall: 1.6, chainDrag: 2.4, catSteam: 2, catTrack: 2, wireBack: 1.1, deckShout: 1.1, shipHorn: 1.2,
+  uiStart: 1.4, uiOpen: 2, uiNext: 1.15, uiLaunch: 2.2, uiStamp: 2.1, tableWake: 1.45, tableOff: 1.25, markFoe: 1.8, markFriend: 0.92, markGoal: 1.6, tableScan: 0.55, tableHit: 0.7 };      // (the last two lines: the menus and the briefing table, through ui())
+// These three are all bass, of which a phone's loudspeaker plays nothing: until there are brighter takes a short bright one goes on top. [which, how much]
+const TOP = { uiStart: ['uiOpen', 0.9], markFoe: ['tableHit', 0.75], markGoal: ['uiNext', 0.6] };
+const MENUS = ['uiOpen', 'uiNext', 'uiLaunch', 'uiStamp'], TABLE = ['tableWake', 'tableOff', 'tableHum', 'tableScan', 'tableHit', 'markFoe', 'markFriend', 'markGoal'];      // made ready while a menu, or a briefing, is up
 const FROM = {};      // seconds of a recording to leave out in front, where the bang is wanted now and the recording takes its time (none at present: the seat was made again)
 const WITH = { fuelBlast: ['boomA', 0.9], bigBoom: ['boomA', 0.8] };      // all of it too low for a phone's loudspeaker to play: a crack goes on top
 const ECHOED = new Set(['burner', 'burnerLight', 'gun', 'sonicBoom']);
 const SLAB = 7.5;                           // metres from one joint of the runway to the next (src/base-ground.js)
-const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8 };      // the recorded loops against each other
+const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8, storm: 2.2, fortress: 2.2, falls: 1, cloud: 1.35, roll: 1, rotor: 3.4, cold: 1.15, cabinAir: 0.6, shudder: 1, tear: 0.8, spray: 0.9, hangar: 0.7, gorge: 0.8, hall: 0.36, table: 0.32 };      // the recorded loops against each other
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
@@ -302,7 +306,7 @@ export class Sound {
       rain: mk('rainLoop'), storm: mk('stormLoop'), fortress: mk('fortressLoop'),      // (the weather, and the great engines of a flying fortress near by)
       falls: mk('waterfall') };                                                        // (falling water near by: silent until it is recorded and the scenery says how near)
     // (asked for in docs/SOUND.md; each joins the desk by itself on the day it is in src/sounds.js, and costs nothing until then)
-    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop' })) if (SFX[name]) this.loops[k] = mk(name);
+    for (const [k, name] of Object.entries({ cabinAir: 'cabinLoop', shudder: 'buffetLoop', tear: 'tearLoop', spray: 'sprayLoop', hangar: 'hangarLoop', gorge: 'gorgeLoop', cloud: 'cloudLoop', roll: 'rollOut', cold: 'coldWind', rotor: 'rotorLoop', hall: 'hallNight', table: 'tableHum' })) if (SFX[name]) this.loops[k] = mk(name);
     for (const k in this.loops) { this.loops[k].trim = LOOP[k]; if (k !== 'outside' && k !== 'burner' && k !== 'inside') this.loops[k].out.connect(k === 'wind' || k === 'cabinAir' || k === 'shudder' ? this.bus.seat : this.bus.engine); }
     // (a helicopter is somewhere: to one side, and dull from far off)
     if (this.loops.rotor && this.ctx.createStereoPanner) { const L = this.loops.rotor; L.out.disconnect(); L.dull = this._filter('lowpass', 9000, 0.5); L.side = this.ctx.createStereoPanner(); L.out.connect(L.dull); L.dull.connect(L.side); L.side.connect(this.bus.engine); }
@@ -507,7 +511,12 @@ export class Sound {
       if (L.tear) this._loop(L.tear, fly * slide * clamp(v * 1.3, 0, 1), 0.95 + 0.1 * slide, t);
       if (L.spray) this._loop(L.spray, fly * (f.low ?? 0) * (this.overSea ? 1 : 0), 1, t);
       if (L.gorge) this._loop(L.gorge, fly * (this.chatter.gorgeT > 0 ? 1 : 0), 1, t);
-      if (L.hangar) this._loop(L.hangar, this.scene === 'hangar' && !s.started && this.level.effects ? 1 : 0, 1, t);
+      // On the ground: the hangar's own noise in the hangar; the quiet hall at evening behind the page where the aircraft is chosen, further off behind the lists and the briefing; the table's hum, only while it is lit.
+      // (All three hang on the engines' fader, so they step back under Sundial as an engine does.)
+      const at = s.started || !this.level.effects ? '' : s.place || (this.scene === 'hangar' ? 'hangar' : ''), quiet = at === 'choose' ? 1 : at === 'table' ? 0.55 : at === 'page' ? 0.7 : 0;
+      if (L.hangar) this._loop(L.hangar, at === 'hangar' || (at === 'choose' && !L.hall) ? 1 : 0, 1, t);
+      if (L.hall) this._loop(L.hall, quiet, 1, t);
+      if (L.table) this._loop(L.table, at === 'table' ? 1 : 0, 1, t);
       // inside a cloud: the scenery's glass is wet there (rain wets it too, and is not a cloud); and the wheels on the runway
       const wet = clamp(W?.wet ?? 0, 0, 1), murk = wet > rain + 0.02 ? wet : 0;
       if (L.cloud) this._loop(L.cloud, out * murk * (0.4 + 0.6 * Math.min(1, v * 1.4)) * (inside ? 0.8 : 1), 0.95 + 0.1 * Math.min(1, v), t);
@@ -681,17 +690,25 @@ export class Sound {
   }
   click() { if (this.ctx) this.beep(1500, 0.03, 0.05, 'sine', 0, 0, this.master); }      // a button press; heard in the pause menu too
 
-  // A menu tick: the ring moving ('ui-move') or going back ('ui-back'). Menus are mostly up while the game is
-  // paused, when play() is silent, so these go straight to the output, as click() does. The plain click stands in
-  // until the effect has been fetched (the title screen, before the first flight).
-  ui(name) {
-    const c = this.ctx, set = SFX[name], buf = set && this.clips.get('sfx', set.files[0]);
+  // A menu tick: the ring moving ('ui-move') or going back ('ui-back'), the menus' and the briefing table's other sounds. Menus are mostly up while the game is
+  // paused, when play() is silent, so these go straight to the output, as click() does. The plain click stands in for a tick
+  // until the effect has been fetched (the title screen, before the first flight); a longer one comes as soon as it is ready, or not at all after a third of a second;
+  // a name with no recording is silent. While somebody speaks they step back (not the ticks, which are his own fingers).
+  ui(name, gain = 1) {
+    const c = this.ctx, set = SFX[name];
     if (!c || !this.level.effects) return;
-    if (!buf) { this.click(); return; }
+    const buf = set && this.clips.get('sfx', set.files[0]), tick = /^ui-/.test(name);
+    if (!buf && tick) { this.click(); return; }
+    if (!set) return;
     this._note('play', name);
-    const src = c.createBufferSource(), g = this._gain(set.gain * (TRIM[name] ?? 1));
-    src.buffer = buf; src.connect(g); g.connect(this.master);
-    src.start();
+    const under = tick || !this.radio.cur?.gain ? 1 : 0.55, g = this._gain(set.gain * (TRIM[name] ?? 1) * gain * under), src = c.createBufferSource(), go = b => { src.buffer = b; src.connect(g); g.connect(this.master); src.start(); };
+    if (buf) go(buf); else { const asked = c.currentTime; this.clips.load('sfx', set.files[0]).then(b => { if (c.currentTime - asked < 0.35) go(b); }).catch(() => { /* it stays silent */ }); }
+    const top = TOP[name]; if (top) this.ui(top[0], top[1] * gain);
+  }
+  // Once a second on the ground: what the page that is up may play.
+  _menusReady(place) {
+    const S = this.clips, want = l => { for (const n of l) { const f = SFX[n]?.files; if (f) for (const x of f) S.warm('sfx', x); } };
+    want(MENUS); if (place === 'table' || this.scene === 'brief') want(TABLE);
   }
 
   // The burner going out: the roar drops through the floor and coughs once or twice. (Made here; a recording called
@@ -1299,7 +1316,7 @@ export class Sound {
     if (this.clock >= this.engineAt) { this.engineAt = this.clock + 0.05; this._engineUpdate(s); }
     this._channel(this.radio); this._channel(this.cockpit); this.filled += ((this.radio.cur ? 1 : 0) - this.filled) * Math.min(1, dt / 15);
     if (s.started && this.clock >= (this.foreseeAt ?? 0)) { this.foreseeAt = this.clock + 1; this._foresee(s); }
-    if (!s.started) { this._duck(false); this.chatter.flying = false; this.air.quiet = 0; this.places.rest(); return; }
+    if (!s.started) { this._duck(false); if ((this.menusT = (this.menusT ?? 0) + 1) % 20 === 1) this._menusReady(s.place); this.chatter.flying = false; this.air.quiet = 0; this.places.rest(); return; }
     if (this.movers.length) this._follow(dt);
     if (this.late.length) this._arrivals();
     if (this.clock >= this.lookAt) { this.lookAt = this.clock + 0.33; this._score(s); }

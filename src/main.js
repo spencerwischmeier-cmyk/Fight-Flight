@@ -677,9 +677,14 @@ let replay = null;                               // replay: the flight just flow
 let killcam = null;                              // replay: a glimpse from the missile's eye (src/killcam.js) end replay
 let landing = null;                              // replay: the landing (src/landing.js) end replay
 let photo = null;                                // photo mode (src/photo.js): the game frozen, the camera the player's own
-const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null };      // what the sound needs to know each frame
+const heard = { flight: null, combat: null, camera, view: '', started: false, input: null, dead: false, film: false, scenery: null, place: '' };      // what the sound needs to know each frame
 const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false, targetHold: false, lookX: 0, lookY: 0, lookActive: false, lookDX: 0, lookDY: 0 };
 const idle = { ...still };
+// A page of the way in that lies over the whole picture (the list of missions, free flight's own: both opaque, src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
+// phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
+const pages = [$('mission-list'), $('free')], missionPage = $('mission');
+let covered = false;
+const underPage = () => !started && ((!!pages[0] && !pages[0].hidden && !!missionPage && !missionPage.hidden) || (!!pages[1] && !pages[1].hidden));
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
@@ -695,7 +700,8 @@ function tick(now) {
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
   if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
-  const down = started && combat.player.dead;
+  const down = started && combat.player.dead, wasCovered = covered; covered = underPage();
+  if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
   if (!paused) {
     if (film.on && film.padPressed()) film.skip();          // (any button of a controller ends the take-off film)
     flight.carry = null;
@@ -705,6 +711,7 @@ function tick(now) {
     else if (down) flight.update(dt, still);               // shot down: the controls go dead until the jet is back
     else if (started) { flight.gust = game.scenery?.gust ?? null; aimer.step(dt, flight, combat.enemies, combat.level.id, input.level); flight.update(dt, input); }
     else if (replay?.step(dt));                            // replay: the recording moves the jet end replay
+    else if (covered || table?.on);                        // (nothing behind a page or the briefing's table moves either: it is found where it was left)
     else if (game.visit?.step(dt)) { if (game.visit.fresh) gov.pause(30); }      // (what stands behind the title: src/hangar-visit.js; the first frames of a new place are long ones)
     else { idle.x = 0.1 * Math.sin(simTime * 0.13); flight.update(dt, idle); }   // drifting along behind the title
     if (flight.shift.lengthSq() > 0) {          // the world wrapped: bring last frame's camera and the fight along
@@ -718,7 +725,7 @@ function tick(now) {
     // (buffet near the stall and in a hard turn is the camera's own business now: it reads flight.buffet)
     if (started && !down && !filming) { scraping(dt); feel(dt); }
     if (rig.mode === 'cockpit') jet.cockpit.update(flight, combat);                          // the panel's screens
-    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0;
+    heard.flight = flight; heard.combat = combat; heard.view = rig.mode; heard.started = started; heard.input = filming ? (film.on ? film : landing).input : started ? input : idle; heard.film = filming; heard.scenery = game.scenery; heard.bay = jet.inputs?.want.bay ?? 0; heard.place = started ? '' : table?.on ? 'table' : covered ? 'page' : game.menus?.picking ? 'choose' : '';
     sound.update(dt, heard);
     simTime += dt;
   }
@@ -740,7 +747,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else hud.clear();
@@ -748,7 +755,7 @@ function tick(now) {
   }
   emit('frame', dt);
   workAhead();
-  watch(took, !still_);
+  watch(took, !still_ && !covered);
   hudClock += dt;
   if (hudClock > 0.1) {
     hudClock = 0; noteMusic();
