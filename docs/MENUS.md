@@ -53,6 +53,29 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - Pictures: `art/pic-<mission>.webp`, `art/pic-sky-<sky>.webp`, 1040 x 520, photographed in the game; `pictureOf(mission)` chooses. A new mission with none of its
   own shows its sky's. tools/menustest.chrome.mjs walks all of it by finger and by controller, at three sizes.
 
+## How the pages move, and what they share (src/menu-pages.js, round 20)
+
+- **A page comes in** from the right going on and from the left going back (`body[data-went]`, set as a `data-back` button is pressed), 200 ms, transform and opacity alone: `pg-in` in
+  index.html, "the pages of the menus". Everything there hangs on elements that have just stopped being `hidden`; a page that a test drives gets no shift. Nothing moves under `prefers-reduced-motion`.
+- **No picture cuts to the next**: `#page-dark`, one flat sheet over the pages, goes from 0.7 to nothing in 170 ms as one of them is shown (never in a flight).
+- **The ring glides**: `#glide`, one element, runs from the last button to the next (only while the ring is out).
+- **`runUp(el, n, { from, ms, wait, say })`** writes a figure that runs up; `settle()` puts them all at their end.
+- **L1 and R1**: `game.menus.pages.turns.set('<panel id>', by => ...)`: the next aircraft, sky, side of the list, half of a briefing over the table. Settings, the pause menu and the hangar read
+  them themselves. Options opens and closes Settings on the main menu. "L1" and "R1" stand at the ends of what they turn while `body.pad`.
+- **The debrief** (`#mission-debrief`): missions.js writes the words; `dress()` puts the mission's picture behind them, runs the figures up, strikes the rank (`.struck`, 1.1 s in; a tap or a press ends it all at
+  once) and says what was won in `#db-won` (`haul()`: what he has now against what he had as it began), in place of the sentence `#db-earned` (kept for a page that a test drives).
+- **Where he flew** (src/menu-path.js, fetched behind the title): the debrief's second side. `Track` keeps a point every 1.5 s of a mission (720 at the most, then every other one goes) and where each enemy
+  fell; `show()` (as the debrief opens) draws the islands (`scenery.heightAt`), then the line across them. "Score / Flight path", or L1 and R1.
+- **The controller, drawn** (How to fly, `.padmap`): its picture is 360 x 240 with the rows of words at y = 20, 60 ... 220; a control that moves needs its line (`.way`) and its row (`--r`) changed together.
+- **Choosing**: `ASKS` says why an aircraft suits a mission and marks the bar it is read from (`data-ask`); `armFor(mission)` marks the special weapon that suits it.
+- **`game.menus.pages.launch({ name, say, pic }, go)`**: `#go-card`, the mission's name over its picture, for a quarter of a second before `go()` and two thirds after it. Used by Launch, Fly now and Fly again.
+- **The pilot's page** (`#pilot`, src/menu-pilot.js, fetched behind the title): "Pilot" on the main menu, or a tap on his name.
+- **The main menu's lines**: `standing()` in src/menus.js, pure: today's sortie, the rival who waits, the aircraft within his credits. `data-tag` on a button is a word at its right, `.ticks` a dash for each mission.
+- **The pause menu and Settings** are one page in two uses (`body.wayin`): the ways on down the left, the three groups over them, one group's rows at the right. A row needs its line in `ROWS` (src/hangar-settings.js).
+  A page that a test drives without `?menus=1` keeps the one sheet with every row on it, which the older tests measure.
+- **Looking at it all**: `tools/menulook.chrome.mjs` photographs every page at three sizes in about a minute and says what does not fit; the game runs on a chip that draws nothing (`tools/blankchip.js`).
+  `tools/menupagestest.node.mjs` is the thinking, without a browser. Sounds asked for by name and not there yet fall back to the click: `uiStart uiOpen uiNext uiLaunch uiStamp`.
+
 ## The title screen and How to fly
 
 - **One big first button** (round 13, `src/hangar-title.js`): `#go-first`, put at the front of the title's row by script, says what comes next for this

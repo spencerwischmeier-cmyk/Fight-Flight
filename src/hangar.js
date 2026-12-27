@@ -1455,7 +1455,7 @@ export function install() {
   // the next tab along, or the one before: the shoulder buttons
   function step(by) {
     const on = ui.tabs.filter(b => !b.hidden), i = on.findIndex(b => b.dataset.hgTab === tab), to = on[(i + by + on.length) % on.length];
-    if (!to || asking || page || sheet || closer || game.hangar?.shop?.isOpen) return;      // (shop: the paint shop, which has the panel to itself)
+    if (!to || picking || asking || page || sheet || closer || game.hangar?.shop?.isOpen) return;      // (shop: the paint shop, which has the panel to itself)
     showTab(to.dataset.hgTab); render(); to.focus({ preventScroll: true });
     game.sound?.ui?.('ui-move');
   }

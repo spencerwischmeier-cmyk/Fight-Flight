@@ -1,0 +1,142 @@
+// What the pages of the menus share: which way a page comes in, the ring that glides from button to button, figures that run
+// up, the shoulder buttons; and the debrief, dressed from what the sortie brought (its words are missions.js's own).
+// menus.js starts it. The styles are in index.html, "the pages of the menus". docs/MENUS.md, "How the pages move".
+import { game, on } from './game.js';
+import { airframeById } from './airframes.js';
+import { OUTLINES } from './hangar-outlines.js';
+
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const later = f => (globalThis.requestAnimationFrame ?? setTimeout)(f);
+export const calm = () => { try { return !!matchMedia('(prefers-reduced-motion:reduce)').matches; } catch { return true; } };
+
+// A figure that runs up to `to`: quick at first, slowing as it arrives. `still`: put it there at once.
+const running = new Map();
+export function runUp(e, to, { from = 0, ms = 800, wait = 0, say = num, still = calm() } = {}) {
+  if (!e) return; running.get(e)?.stop();
+  const put = v => { const t = say(v); if (e.textContent !== t) e.textContent = t; };
+  if (still || !(Math.abs(to - from) > 0)) { put(to); return; }
+  const t0 = performance.now() + wait, job = { over: false, stop() { job.over = true; running.delete(e); }, end() { job.stop(); put(to); } };
+  const step = () => { if (job.over) return; const f = Math.min(1, Math.max(0, (performance.now() - t0) / ms)); if (f >= 1) { job.end(); return; } put(from + (to - from) * (1 - (1 - f) ** 3)); later(step); };
+  running.set(e, job); put(from); later(step);
+}
+export const settle = () => { for (const j of [...running.values()]) j.end(); };
+const figure = t => { const n = Number(String(t).replace(/[−–]/g, '-').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && /\d/.test(t) ? n : null; };
+
+// What a sortie brought: what he has now against what he had as it began. Pure (tools/menupagestest.node.mjs).
+//   { credits, jets: [ids], paints: [ids], medals: [names] } twice; how he landed, if he did; what a paint is called
+export function haul(was, now, landing = null, paintById = () => null) {
+  const fresh = (a = [], b = []) => b.filter(x => !a.includes(x)), out = [], n = (now?.credits ?? 0) - (was?.credits ?? 0);
+  if (n > 0) out.push({ kind: 'credits', head: 'Credits', n });
+  // (several aircraft at once, as an old record may bring, stand on one card, the last of them in the picture)
+  const jets = fresh(was?.jets, now?.jets), names = jets.map(id => airframeById(id)?.short ?? id); if (jets.length) out.push({ kind: 'jet', head: jets.length > 1 ? `${jets.length} new aircraft` : 'New aircraft', id: jets.at(-1), name: jets.length > 2 ? `${names.at(-1)} and ${jets.length - 1} more` : names.join(', ') });
+  for (const id of fresh(was?.paints, now?.paints)) { const p = paintById(id); if (p?.name) out.push({ kind: 'paint', head: 'New paint', id, name: p.name }); }
+  if (landing?.landed && landing.marks?.name) out.push({ kind: 'landing', head: 'Landing', name: landing.marks.name });
+  const medals = now?.medals ?? []; if (medals.length) out.push({ kind: 'medal', head: medals.length > 1 ? `${medals.length} medals` : 'Medal', name: medals.length > 2 ? `${medals.slice(0, 2).join(', ')} and ${medals.length - 2} more` : medals.join(', ') });
+  return out;
+}
+
+export function installPages({ live = true, picture = () => {}, pictureOf = () => null } = {}) {
+  const body = document.body, still = () => !live || calm();
+
+  // ---- which way a page comes in: from the right going on, from the left going back
+  addEventListener('click', e => { const b = e.target?.closest?.('button'); if (b) body.toggleAttribute?.('data-went', b.matches('[data-back],#set-back,#help-back') || (b.id === 'resume' && !game.started)); }, true);
+
+  // (and one picture does not cut to the next: the new page comes up out of the dark, a sixth of a second, one flat sheet whose opacity alone moves)
+  const dark = el('i'); dark.id = 'page-dark'; dark.setAttribute('aria-hidden', 'true'); body.append(dark); let dip = null;
+  if (live && typeof MutationObserver === 'function') {
+    const seen = new MutationObserver(list => { if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return; dip?.cancel(); dip = dark.animate([{ opacity: 0.7 }, { opacity: 0 }], { duration: 170, easing: 'ease-out' }); });
+    for (const id of ['start', 'free', 'pick', 'pilot', 'hangar', 'mission', 'mission-list', 'mission-brief']) { const p = $(id); if (p) seen.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
+  }
+
+  // ---- the ring glides: a second outline runs from where it was to where it is (transform and opacity alone)
+  const glide = el('i'); glide.id = 'glide'; glide.setAttribute('aria-hidden', 'true'); body.append(glide);
+  let was = null, run = null;
+  addEventListener('focusin', e => {
+    const b = e.target, nav = game.nav; if (!nav?.show || !b?.matches?.('button')) { was = null; return; }
+    // (measured once the list it is in has slid it into view)
+    Promise.resolve().then(() => {
+      const r = b.getBoundingClientRect(), old = was; was = { panel: nav.panel, x: r.left, y: r.top, w: r.width, h: r.height };
+      if (!old || old.panel !== nav.panel || !r.width || still() || !glide.animate || Math.hypot(old.x - r.left, old.y - r.top) > 520) return;
+      glide.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+      run?.cancel(); run = glide.animate([{ opacity: 0.95, transform: `translate(${old.x - r.left}px,${old.y - r.top}px) scale(${old.w / r.width},${old.h / r.height})` }, { opacity: 0.8, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.75,.2,1)' });
+    });
+  });
+  addEventListener('pointerdown', () => { was = null; }, { capture: true, passive: true });
+
+  // ---- L1 and R1: a page that has something to turn says what by `turns.set(panel id, fn(+1 or -1))`. (Settings and the hangar read them themselves.) Options opens Settings from the main menu, and closes it.
+  const turns = new Map(); let down = true, seen = null;
+  on('frame', () => {
+    const p = game.nav?.panel; if (!p || game.started || !game.nav.show && !body.classList.contains('pad')) { seen = p; down = true; return; } if (p !== seen) { seen = p; down = true; }
+    const fn = turns.get(p.id), door = p.id === 'start' ? $('settings-open') : p.id === 'menu' ? $('resume') : null; if (!fn && !door) return;
+    let by = 0, opt = false; try { for (const g of navigator.getGamepads?.() ?? []) if (g?.connected) { by = (g.buttons[5]?.pressed ? 1 : 0) - (g.buttons[4]?.pressed ? 1 : 0); opt = !!g.buttons[9]?.pressed; break; } } catch { /* none to be read */ }
+    if (!down && opt && door) door.click(); else if (!down && by && fn) { fn(by); game.sound?.ui?.('uiNext'); } down = !!by || opt;
+  });
+
+  // ---- the pause menu says what is being flown, and what is asked just now
+  const where = $('menu-where'); let task = '', what = null;
+  on('mission:start', m => { what = m?.name ?? null; task = ''; }); on('mission:objective', o => { task = o?.text ?? ''; }); on('begin', o => { if (o?.mode !== 'mission') { what = o?.mode === 'school' ? 'Flight school' : o?.mode === 'proving' ? 'Proving flight' : 'Free flight'; task = ''; } });
+  on('pause', up => { if (up && where) where.textContent = [what, task].filter(Boolean).join(' \u00b7 '); });
+  const menu = $('menu'); if (menu && typeof MutationObserver === 'function') new MutationObserver(() => { if (!menu.hidden && menu.classList.contains('settings') && where) where.textContent = 'Kept on this device'; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
+
+  // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won
+  const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], blow = 0, paintOf;
+  const has = () => { const p = game.progress, o = p?.record?.owned; return { credits: p?.credits ?? 0, jets: [...o?.jets ?? []], paints: [...o?.paints ?? []] }; };
+  on('begin', () => { had = has(); medals = []; last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); });          // (the paints' names are not needed before the title)
+  on('medal', m => { if (m?.name && !medals.includes(m.name)) medals.push(m.name); });
+  on('mission:end', m => { last = m; });
+  function chip(x) {
+    const c = el('div', 'won'); c.dataset.kind = x.kind;
+    if (x.kind === 'jet') c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 50 38" aria-hidden="true"><path d="${OUTLINES[x.id] ?? ''}"/></svg>`);
+    const t = el('span'); t.append(el('i', '', x.head), el('b', '', x.kind === 'credits' ? `+${num(x.n)}` : x.name)); c.append(t); return c;
+  }
+  function dress() {
+    if (!sheet || !last) return;
+    const m = game.missions?.about?.(last.daily ? 'daily' : last.id), quiet = still(), lost = !last.won;
+    sheet.dataset.won = lost ? '0' : '1'; sheet.dataset.rank = lost ? '' : last.rank ?? '';
+    picture($('db-pic'), m ? pictureOf(m) : 'art/pic-sky-dusk.webp');
+    const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
+    if (won) {
+      const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
+      sheet.classList.toggle('dressed', live);          // (what the chips say is not said again in a sentence)
+      // (more than there is room for under the note: the paint goes first, then how he landed, then the medals; the hangar tells of them all)
+      const col = won.parentElement; for (const k of ['paint', 'landing', 'medal']) { if (!(col?.scrollHeight > col?.clientHeight + 2)) break; won.querySelector(`[data-kind="${k}"]`)?.remove(); }
+      const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
+    }
+    [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
+    const total = $('db-total'), sum = $('db-table')?.lastElementChild, n = figure(total?.textContent ?? '');
+    if (n != null) { const o = { wait: 150, ms: 850, still: quiet }; runUp(total, n, { ...o, say: v => `${num(v)} points` }); if (sum && figure(sum.textContent) === n) runUp(sum, n, o); }
+    if (sides) { sides.hidden = !live || !me.path?.any; side(sides.hidden ? 'score' : 'path'); }          // (the flight draws itself while the rank is on its way; the rows of the score are the other side)
+    clearTimeout(blow); sheet.classList.remove('struck'); if (quiet) return;
+    void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
+    blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'uiStamp'); }, 1130);
+  }
+  // its two sides: the score, and where he flew (menu-path.js, which menus.js hands over once it has come)
+  const sides = $('db-tabs'), side = to => { if (!sides) return; for (const b of sides.children) b.setAttribute('aria-pressed', String(b.dataset.db === to)); $('db-table').hidden = to !== 'score'; $('db-path').hidden = to !== 'path'; if (to === 'path') me.path?.show(); };
+  sides?.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b) side(b.dataset.db); });
+
+  // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
+  const card = $('go-card'); let busy = false, pass = false;
+  function launch({ name = '', say = '', pic = null } = {}, go) {
+    if (busy) return; if (!card || still()) { go(); return; }
+    busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none';
+    card.className = 'in'; card.hidden = false; game.sound?.ui?.('uiLaunch');
+    const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
+    setTimeout(() => {
+      const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }
+      const off = on('frame', () => { if (++n < 4 || performance.now() - from < 650) return; off(); away(); }); setTimeout(away, 7000);          // (whatever happens it does not stay; the wait for shaders in the first seconds after the title is six at the most, and sends no 'frame')
+    }, 280);
+  }
+  addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
+  for (const b of [$('db-again'), $('db-from'), $('db-easier')]) b?.addEventListener('click', e => {
+    if (pass || !last || !card || still()) return; e.stopImmediatePropagation(); const m = game.missions?.about?.(last.daily ? 'daily' : last.id);
+    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
+  }, true);
+
+  // (a finger or a button that will not wait: everything is there at once)
+  const hurry = () => { if (sheet && !sheet.hidden && sheet.classList.contains('struck')) { settle(); sheet.classList.remove('struck'); } };
+  $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
+  if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+
+  const me = { turns, runUp, dress, hurry, launch, path: null, turnSide: () => { if (!sides || sides.hidden) return false; hurry(); side($('db-path').hidden ? 'path' : 'score'); return true; } }; return me;
+}
