@@ -46,7 +46,7 @@ for (const id of THESE) {
 }
 { // enemies and friends stand in the player's light; ships and sites, which are not metal, are left as they were
   const { withFar } = await import('../src/effects.js'), { foeMaterial } = await import('../src/foe-look.js');
-  const far = { uDay: { value: new THREE.Vector2(1, 1) } }, once = f => f.split('uniform vec2 uDay;').length === 2 && f.split('*= uDay.').length === 4;
+  const far = { uDay: { value: new THREE.Vector2(1, 1) } }, once = f => f.split('uniform vec2 uDay;').length === 2 && f.split('*= uDay.x').length === 3 && /indirectDiffuse \*= [^;\n]*uDay\.y/.test(f) && /indirectSpecular \*= [^;\n]*uDay\.y/.test(f);      // (the sun whole, by x; the sky's light and its picture by a share of y: round 23, foes and friends keep more of it)
   check('an aircraft takes jet.day', once(compile(withFar(new THREE.MeshStandardMaterial({ metalness: 0.25 }), far), 'standard').fragmentShader));
   check('so does an enemy in its close paint', once(compile(foeMaterial(far, [1, 1, 1]), 'standard').fragmentShader));
   check('a ship does not', !compile(withFar(new THREE.MeshStandardMaterial({ metalness: 0.05 }), far), 'standard').fragmentShader.includes('uDay'));
