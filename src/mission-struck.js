@@ -62,7 +62,7 @@ export class Struck extends Moment {
       this.came = true; this.ours = C.spawnFriends?.(2, { aircraft: 'transport', bearing: -8, distance: 2400, hold: 999, quiet: true }) ?? [];
       this.ours.forEach((f, i) => { f.num = i; f.was = { k: f.k, name: f.name }; f.k = { ...f.k, burner: false, brain: 'bomber' }; f.pilot = this.fly; f.home = true; f.name = ['Drover One', 'Drover Two'][i]; f.tag = f.tagHit = null; f.after = 'none'; f.bank = 0; f.shots = 0; f.shotT = 4.6 + i * 0.4;
         const h = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / h, z = P.fwd.z / h, out = 1500 + i * 150, side = -430 - i * 110; f.pos.set(P.pos.x + x * out - z * side, Math.max(140, P.pos.y - 420), P.pos.z + z * out + x * side); f.fwd.set(x, 0, z); f.speed = 150; f.vel.copy(f.fwd).multiplyScalar(150); C._pose?.(f); });
-      if (this.ours.length) { this.tell.toast('Two of Drover\'s, coming up to fetch you', 'good'); this.tell.say('d10Home', 7, 4.5, 14); }
+      if (this.ours.length) { this.tell.toast('Two of Drover\'s, come to fetch you', 'good'); this.tell.say('d10Home', 7, 4.5, 14); }
     }
     this._pistols(dt);
   }
