@@ -156,7 +156,7 @@ void main() {
   float dist = length(to);
 #ifdef UNDER
   // the shadow: the same picture laid down along the ground, away from the sun. It takes from the ground what the sun gives it there and leaves what the sky gives
-  { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK, vec3(0.3, 0.6, 0.1));
+  { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * (1.65 - 0.65 * smoothstep(0.04, 0.22, uSunDir.y)), vec3(0.3, 0.6, 0.1));
     vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03) return;
     vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
@@ -182,7 +182,7 @@ void main() {
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, own2, own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 0.85 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);

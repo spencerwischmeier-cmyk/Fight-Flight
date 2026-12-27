@@ -104,7 +104,7 @@ export const AROUND_GROUND = `
 `;
 // what the sky does: less of it down in the gullies; and a wet beach mirrors it
 export const AROUND_OPEN = `
-  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15) * mix(dusky(), 1.0, max(baseFar, 1.0 - smoothstep(0.5, 4.0, h))); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
+  open *= clamp(1.0 + 0.42 * hollow * uAround, 0.5, 1.15); sun *= clamp(1.0 + 0.5 * min(hollow + 0.25, 0.0) * uAround, 0.4, 1.0);
 `;
 export const AROUND_WET = `
   if (ditch > 0.0) col = mix(col, mix(vec3(0.02, 0.022, 0.016) * amb, skyLut(normalize(vec3(rd.x, abs(rd.y) + 0.12, rd.z))) * 0.8, 0.04 + 0.90 * pow(1.0 - max(-rd.y, 0.0), 4.0)), ditch * (0.45 + 0.55 * smoothstep(0.42, 0.55, mid)));

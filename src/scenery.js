@@ -23,6 +23,7 @@ import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, T
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
+import { Viaduct, VIADUCT, viaductLamps, rise as overLine } from './viaduct.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
 import { MOMENT, MOMENT_PARS, SNOW_LIGHT } from './moment.js';
@@ -776,11 +777,12 @@ ${WEAR_ROOMS}#else
 #endif
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
   float sun = vShade.x * vShade.z * clamp(1.0 + lift * (1.0 - paved), 0.15, 2.0), up = max(N.y, 0.0);
+  float lowSun = 1.0 - smoothstep(0.04, 0.22, uSunDir.y);      // (asked once: it was worked out four times over at every point)
 #ifdef STRUCT
-  sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), STONE_DUSK * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));      // (as on the land, below)
+  if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), STONE_DUSK * lowSun);      // (as on the land, below)
   vec3 facing = min(skyLut(normalize(vec3(N.x, 0.1, N.z + 1e-4))), vec3(0.4));
 #else
-  float lowSun = 1.0 - smoothstep(0.04, 0.22, uSunDir.y), eased = 1.0 + mix(0.45 * (1.0 - vShade.x * woodShade), 0.55, lowSun);
+  float eased = 1.0 + mix(0.45 * (1.0 - vShade.x * woodShade), 0.55, lowSun);
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
   // (the last red of the sun turned grey stone to brick and hay to rust: an eye that has got used to it sees warm stone)
   if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
@@ -798,6 +800,9 @@ ${WEAR_ROOMS}#else
 #ifdef BASE
   sun *= yard.x * (1.0 + unevenness * 1.4); open *= yard.y * (1.0 + unevenness * 0.35);
 ${AROUND_OPEN}#endif
+#ifndef STRUCT
+  if (lowSun > 0.0) open *= 1.0 + 0.65 * lowSun * smoothstep(0.5, 4.0, h);      // (late, the whole sky is brighter than its few numbers say: a wood in a hill's shadow was black. Round 22 everywhere, before that only round the airfield)
+#endif
 #if defined(TOWN) || (defined(STRUCT) && !defined(CLOSE) && !defined(STONY))
   sun *= townSun; open *= townOpen;
 #endif
@@ -805,7 +810,7 @@ ${AROUND_OPEN}#endif
 ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), indoors);      // (inside a shed what light there is comes in at the door)
 #endif
   // (uFill follows the sea's own brightness, which grows as the camera climbs, so land and water keep in step)
-  vec3 amb = ((uAmbSky * (0.3 + 0.7 * up) + facing * mix(0.46, 0.2, smoothstep(0.04, 0.22, uSunDir.y)) * (1.0 - up)) * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * (0.45 + 0.55 * up)) * uAmbK * open;
+  vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
 #ifdef CLOSE
   amb = mix(amb, vec3(dot(amb, vec3(0.25, 0.60, 0.15))) * mix(vec3(1.0), vec3(1.12, 1.0, 0.82), max(-N.y, 0.0)), max(0.6 * indoors, 0.7 * max(-N.y, 0.0)));      // (under a roof and under eaves the light comes back from the ground, not from the blue)
 #endif
@@ -999,7 +1004,9 @@ ${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
-  vCol = aCol * (uLamps * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
+  // (by day all are out but those that lead whoever lands: the bars before the runway, its green end, the four boxes of the way down)
+  float lit1 = aLamp.z >= 20.0 || aLamp.y < 0.0 ? max(uLamps, 0.62) : uLamps; if (lit1 < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  vCol = aCol * (lit1 * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));
 ${LAMP_FAR}  // a runway's lamps look along it, and dazzle who stands in their way; the four boxes of the way down are white from above their own angle and red from below it (base.js)
@@ -1316,6 +1323,7 @@ export function install() {
   for (const t of villages) lampList.push(...villageLamps(t, (x, z) => heightAt(islands, x, z)));
   const haven = islands.find(s => s.name === HARBOUR.island) ?? null; if (haven) lampList.push(...harbourLamps());      // (the hidden harbour under Cleftmoor: harbour.js)
   if (frost) lampList.push(...northLamps());
+  if (islands.some(s => s.name === VIADUCT.island)) lampList.push(...viaductLamps());
   lampList.push(...gleams(lampList, (x, z) => heightAt(islands, x, z)), ...towns.map(townGlow), ...(field ? [townGlow({ x: spot.x, z: spot.z, height: spot.height, wide: 420 })] : []));      // (their light on the water, and in the air over each place: town-lamps.js)
   // the hills' shadow on each built thing is the shadow on the ground it stands on
   const shadeBuilt = sh => {
@@ -1443,6 +1451,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   });
   for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
   if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
+  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   function shadeThing(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
@@ -1538,7 +1547,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uPlain.value = step - 1; shared.uEase.value = (world.spare ?? 0) / 3; if (time > 1.5) for (const it of items) if (it.fade.value > 0.004 || !(it.lazy || it.isl.kind === 'gorge')) pictures.want(it.isl.name);      // (the far countries' pictures only when they can be seen)
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun;
-    if (lights) lights.visible = lamps.value > 0.001;
+    if (lights) { const F = game.scenery?.base; lights.visible = lamps.value > 0.001 || !!F && Math.hypot(camera.position.x - F.x, camera.position.z - F.z) < 9000; }      // (by day only what leads in to the runway is lit)
     seeTowns(camera); seeField(camera);
     trees?.update(camera, step === 2, world.spare);
     life?.update(camera, step === 2);
@@ -1591,7 +1600,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   // solid ground: the jet skims over land the way it skims over the sea
   const ground = (x, z) => heightAt(islands, x, z);
-  if (!off) flight.ground = ground;
+  if (!off) flight.ground = (x, z) => Math.max(ground(x, z), overLine(x, z));      // (and he is held over the old line's viaduct)
   // the same with a height: a point inside one of the gorge's arches is under its top, as a point inside a hill is (for missiles, rounds and wrecks)
   const homeOf = d => d - 65536 * Math.round(d / 65536);
   const solid = (x, z, y) => {
