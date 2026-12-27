@@ -23,11 +23,11 @@ for (const who of ['cruiser', 'submarine']) {
     truth.push({ t: tape.time, x: F.pos.x - tape.wrap.x, y: F.pos.y, z: F.pos.z - tape.wrap.z, phase: F.phase, st: F.st, left: left(), bank: F.bank, half: F.halves[1].elements.slice(0, 15) });
   }
   check(`${who}: the fight has it hit, broken and going down`, truth.some(q => q.phase === 'falling') && hits > 3, `${hits} hits, ${truth.at(-1).phase} at the end`);
-  game.started = false; const reel = new Reel({ flight, combat: C, tape, heightAt: () => 0, sound: () => {}, onCut: () => {}, onEnd: () => {} }); let broke = null, off = 0, wrong = 0, phases = 0, n = 0, fire = 0, tilt = 0, seen = new Set();
+  game.started = false; const reel = new Reel({ flight, combat: C, tape, heightAt: () => 0, sound: () => {}, onCut: () => {}, onEnd: () => {} }); let broke = null, off = 0, wrong = 0, phases = 0, n = 0, fire = 0, tilt = 0, laid = 0, turns = 0, seen = new Set();
   try {
     check('   and there is something to see again', reel.start() && reel.moments.length > 0, `${reel.moments.length} moments`);
     while (reel.step(dt)) {
-      reel.run(); reel.look(camera, 2); const T = truth[Math.max(0, Math.min(truth.length - 1, Math.round((reel.t - truth[0].t) / dt)))]; n++; seen.add(F.phase === 'armoured' && F.st ? F.st : F.phase);
+      reel.run(); reel.look(camera, 2); const T = truth[Math.max(0, Math.min(truth.length - 1, Math.round((reel.t - truth[0].t) / dt)))]; n++; if (F.up) { let k = -1; for (const e of F.slots) if (e.fort.kind === 'turret') { k++; if (!e.alive || !(e.pos.distanceTo(C.player.pos) < 3000)) continue; turns++; const d = C.player.pos.clone().addScaledVector(C.player.vel, e.pos.distanceTo(C.player.pos) / (e.k.gunSpeed || 900)).sub(e.pos).normalize().applyQuaternion(F.quat.clone().invert()), h = Math.atan2(-d.x * (e.fort.up < 0 ? -1 : 1), -d.z), a = Math.abs(h - F.aim[k][0]) % (2 * Math.PI); if (Math.min(a, 2 * Math.PI - a) < 0.25) laid++; } } seen.add(F.phase === 'armoured' && F.st ? F.st : F.phase);
       if (F.phase !== T.phase) { phases++; continue; } if (F.phase === 'none') continue;
       off = Math.max(off, Math.hypot(F.pos.x - reel.base.x - T.x, F.pos.y - T.y, F.pos.z - reel.base.z - T.z)); if (left() !== T.left) wrong++; tilt = Math.max(tilt, Math.abs(F.bank - T.bank)); if (F.phase === 'falling') for (const p of C.parts) if (p.alive && p.kind === 'fire') { fire++; break; }
       for (let q = 0; q < 12; q++) if (q % 4 < 3) tilt = Math.max(tilt, Math.abs(F.halves[1].elements[q] - T.half[q]));
@@ -36,6 +36,7 @@ for (const who of ['cruiser', 'submarine']) {
   check('   it plays through', !broke && n > 1000, broke ? String(broke.stack).slice(0, 400) : `${n} frames: ${[...seen].join(' ')}`);
   check('   it was where it was, leaned as it leaned, broke when it broke', off < 6 && tilt < 0.08 && phases < 12, `${off.toFixed(1)} m, ${tilt.toFixed(3)}, ${phases} frames out of step`);
   check('   with what it had left, and what was shot away on fire', wrong < 60 && fire > 40, `${wrong} frames wrong, ${fire} of fire going down`);
+  check('   its turrets follow the jet', turns > 100 && laid > turns * 0.6, `${laid} of ${turns}`);
   reel.stop('leave'); reel._wipe(); check('   and when the film is over it is gone', !F.busy && F.slots.every(e => !e.alive) && F.burning.length === 0);
 }
 console.log(`${passed} passed, ${fails} failed`); process.exit(fails ? 1 : 0);

@@ -20,6 +20,20 @@ come the same places hold soft uneven blots without a rim (`blots`; `LAB_WAIT=1`
 `art/boil.webp` (33 KB; 1.4 MB on the card; `python3 tools/bakeboil.py`, `tools/bakeboil.c`) is the face of one great body of smoke, a square that repeats both ways: r, g which way the light leans, b how
 bright (dark in the creases), a how far it stands out. `src/boil-picture.js` fetches it (`BOIL`) and mends its edges (`heal`: the file's packing blurs one grey page into the next, and the seam was a dark line).
 
+## The burst (round 20)
+
+What a missile does to an aircraft is not built of puffs: it was worked out. `tools/bakeburst.c` throws a few litres of burning fuel out into still air, carried on the way the aircraft was going, and solves the air's own law step by step
+(the gas swells as it burns, leaves soot, cools from the outside in, rolls up); `python3 tools/bakeburst.py` packs it: `art/burst.webp` (170 KB, 5.6 MB on the card: r, g which way the light leans, b how bright, a how much it hides) and `art/burst-heat.webp`
+(40 KB, 1.4 MB: how hot), 49 pictures, seven by seven, close together in time at first (`frameAt`). Each is cut just as high and as long as it needs: `BOX`, `LONG` and `MID` in `src/burst-picture.js`, written there by the packer, in metres.
+A bake is one to two minutes of processor at 80 cells (`python3 tools/bakeburst.py`: that is the one in the game); another seed is another burst; `RAW=<file>` packs one that is there. Knobs, as variables: `SWELL` (more: rounder), `OUT` and `GUST` (more torn), `COOL` (black sooner), `DRIFT` (longer).
+
+It is one sprite (`rag` 6 in `Sprites`: `g` is the picture, `r` how brightly it burns, `b` its height in metres, `streak` how much longer than high), so a blast is some 22 puffs where it was 37, and one or two large ones where it was a dozen.
+In `src/combat.js`: `explode` → `_fireball` (`_wayOf` finds which way what stood there was going: so the replay needs to know nothing), drawn by `_drawBurst`; a great one (over 1.25) goes up twice; on the ground it goes up; from 1.9 on two slower ones climb. Seen from under 2 km a small second one goes off beside it, never in the same place, so that no two hits look alike.
+A spurt of fire (`boil`) is the first two seconds of one, small; flak is one begun late (`p.down`). Until the pictures have come (`READY.burst`), and in every test that does not call `putBurst`, blasts are built of lumps (`_lumps`) as before.
+**Water thrown up** (`_geyser`, drawn by `_drawWater`; `waterColumn` and blasts on the sea): ten pictures of half a million falling drops (`tools/bakesplash.py`), in the last ten places of the heat, where the burst has long gone cold (`WATER`): nothing more to load.
+The light a blast throws round it comes from its `glare` puff's size (`src/moment.js`): keep that at 60 a unit, however small it is drawn.
+See it: `node tools/firelab.mjs shots/x.jpg hit ballup close dice great gunned splash motor bomber high`; on the real page, step by step, with the aircraft: `timeout 440 node tools/burstreal.chrome.mjs`. Checks: `tools/bursttest.node.mjs`.
+
 ## One body of smoke (`src/smoke-body.js`, round 18)
 
 What stands over a fire (columns, wrecks, sites, ships) is not puffs but one strip along the way the smoke has gone, turned to the eye, with that face on it. The law of its path is `way(u)` in the vertex shader
@@ -69,14 +83,15 @@ At most 6, one body of smoke each. Where one stands, whatever else burns there m
 
 ## A blast (`explode`, `groundBlast` in `src/combat.js`)
 
-White and yellow for a tenth of a second (`core`), then black and red (`boil`), smoke that thins into rags (`soot`), `finger`s (one puff drawn out from where it began to where it is), sparks, pieces on trails. On land dust, a spurt of earth
+The burst (above); then smoke that stays (`soot` with `puff` 1: it comes up as the burst thins). Built of lumps: white and yellow for a tenth of a second (`core`), then black and red (`boil`), smoke that thins into rags (`soot`), `finger`s (one puff drawn out from where it began to where it is), sparks, pieces on trails. On land dust, a spurt of earth
 (fingers with `down`), pieces that tumble (`clod`); on water a column and foam. From 1.9 on (a depot's last, a ship's, the big bomb) a ball of burning fuel rolls up for four seconds (`boil` with `puff` 1; with `down` it is its stem, drawn out upward). Over 1.15 close to the ground or the sea: the ring.
 
 ## Trails
 
 - `Ribbons` (`src/effects.js`): missiles, flares, wrecks, pieces, hurt aircraft. `run` is how many metres have been laid, so the bulges stay where they were left; seen
   end-on they are drawn longer by powers of two (`much`), or they were pressed flat into feathers. They wander by metres laid, not by the clock (`way`, in `feed`), and the shader winds them from side
-  to side inside their width, thick and thin, and lets them come apart in lengths (`late`, `apart`). Both were wanted: with the clock alone a fast missile's trail was a ruled line.
+  to side inside their width, thick and thin, and lets them come apart in lengths (`late`, `apart`). Both were wanted: with the clock alone a fast missile's trail was a ruled line. `fat` (round 20): how much thicker or thinner each length will grow.
+  A whole enemy above 6,400 m draws a white one of its own (`hurtShows`, `src/hits.js`).
 - `Trail` (`src/jet.js`): the player's own. With `rope` 0.75 or 0.875 it is drawn from the ropes (engine smoke; contrail and spray); with none it is a thread (wingtips).
 
 ## The burner (`src/plume.js`)

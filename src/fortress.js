@@ -431,8 +431,10 @@ export class Fortress {
     // blasts all along it, a great one as it parts; fire and smoke from every wound
     if ((this.popT -= dt) <= 0) {
       this.popT = 0.38 + Math.random() * 0.45;
-      const half = Math.random() < 0.6 ? 0 : 1, at = Math.random() < 0.45 ? [rnd(9), rnd(7), BREAK + (half ? 1 : -1) * Math.random() * 10] : half ? [rnd(9), rnd(8), 30 + Math.random() * 48] : Math.random() < 0.5 ? [rnd(95), 0, 5 + rnd(14)] : [rnd(9), rnd(9), -70 + Math.random() * 90];
-      C.explode(this.world(at, _c, half), 1.2 + Math.random() * 1.6);
+      // (first the fire runs in along the wings to where its back breaks, one side and then the other, quicker and quicker)
+      const run = t < 4 ? t / 4 : 2, end = this.popN = -(this.popN || 1); if (run < 1) this.popT = 0.52 - 0.30 * run;
+      const half = run < 1 || Math.random() < 0.6 ? 0 : 1, at = run < 1 ? [end * (92 - 84 * run) + rnd(4), 0, 5 + rnd(9)] : Math.random() < 0.45 ? [rnd(9), rnd(7), BREAK + (half ? 1 : -1) * Math.random() * 10] : half ? [rnd(9), rnd(8), 30 + Math.random() * 48] : Math.random() < 0.5 ? [rnd(95), 0, 5 + rnd(14)] : [rnd(9), rnd(9), -70 + Math.random() * 90];
+      C.explode(this.world(at, _c, half), run < 1 ? 1.1 + 0.8 * run : 1.2 + Math.random() * 1.6);
     }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(12), rnd(6), BREAK + rnd(8)], _c, 0), 3.2); }
     this._burn(dt);
@@ -440,6 +442,7 @@ export class Fortress {
     if (t < FALL) return;
     this._air();
     for (let i = 0; i < 3; i++) { this.world([rnd(60), 0, rnd(60)], _c, i % 2); _c.y = land + 6; C.explode(_c, 3 + Math.random() * 1.5); }
+    if (land <= 0) for (let i = 0; i < 3; i++) { this.world([rnd(70), 0, rnd(50)], _c, i % 2); _c.y = 3; C._geyser(_c, 2.2 + Math.random()); }
     if (land <= 0) for (let i = 0; i < 26; i++) { this.world([rnd(80), 0, rnd(70)], _c, i % 2); _c.y = 8; C._spawn('puff', _c, rnd(16), 55 + Math.random() * 75, rnd(16), 3.4 + Math.random() * 2.4, 14, 60 + Math.random() * 60); }          // (the sea thrown up where it went in)
     this._over();
   }

@@ -14,6 +14,7 @@
 // own, and an engine (made here: nobody sees it until it flies out). Each corner knows how far it is from where its part tears off (`aTear`, metres; -1 inside
 // the break, -2 a strip of bent skin at its rim): the edge is eaten away along a ragged line, black and bright with torn metal, and glows; inside are frames
 // and dark. Nothing of that shows on a part that is still in its place.
+import { READY as PICTURES } from './burst-picture.js';
 import * as THREE from 'three';
 import { ENEMY_KINDS, buildEnemyShape, enemyAnchors } from './enemy-shapes.js';
 import { friendMaterial, coatOn } from './friend-shape.js';
@@ -616,7 +617,7 @@ export class Ends {
     const C = this.C, k = h.w * (i === RIGHT || i === LEFT ? 0.6 : 0.8), near = p.pos.distanceToSquared(C.player.pos) < 36e6;
     this._gone(p);
     if (land <= 0) {
-      if (near) { this.spray(p.pos, p.vel, k, 5); _c.copy(p.pos).setY(3); for (let n = 0; n < 2; n++) C._spawn('spout', _c, rnd(4), (30 + 18 * n) * Math.sqrt(k), rnd(4), 1.9 + 0.3 * n, 5 * k, (13 - 3 * n) * k); }
+      if (near) { this.spray(p.pos, p.vel, k, 5); _c.copy(p.pos).setY(3); if (PICTURES.burst) C._geyser(_c, 0.26 * k); else for (let n = 0; n < 2; n++) C._spawn('spout', _c, rnd(4), (30 + 18 * n) * Math.sqrt(k), rnd(4), 1.9 + 0.3 * n, 5 * k, (13 - 3 * n) * k); }
       C.scars.add(p.pos, 0, (i === TAIL ? 24 : 13) * h.w, p.fire && i === TAIL ? 0.7 : 0, i === TAIL && p.fire ? 60 : 13);
     } else {
       for (let n = 0; n < (near ? 6 : 3); n++) C._spawn(n < 4 ? 'dust' : 'clod', p.pos, rnd(26) * k, 8 + Math.random() * 22, rnd(26) * k, 1.6 + Math.random() * 1.4, 3 * k, (n < 4 ? 15 : 0.8) * k);

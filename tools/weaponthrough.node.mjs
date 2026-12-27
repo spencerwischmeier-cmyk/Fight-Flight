@@ -4,6 +4,8 @@
 import path from 'node:path';
 const SRC = process.argv[2] ? path.resolve(process.argv[2]) : new URL('../src', import.meta.url).pathname; process.argv[4] = SRC; process.argv[2] = 'kinds';
 const THREE = await import('three'), { setup, step, seed } = await import('./pilotwatch.node.mjs');
+// (LUMPS=1: blasts out of lumps, as they are until the burst's pictures have come)
+if (!process.env.LUMPS) (await import(`file://${SRC}/burst-picture.js`).catch(() => ({ READY: {} }))).READY.burst = true;
 const W = 844, H = 390, F0 = H / 2 / Math.tan(26 * Math.PI / 180), cam = new THREE.PerspectiveCamera(52, W / H, 1, 45000), v = new THREE.Vector3(), clip = (a, b, top) => Math.max(0, Math.min(b, top) - Math.max(a, 0));
 const area = (p, s) => { v.copy(p).applyMatrix4(cam.matrixWorldInverse); if (v.z > -1) return 0; const k = F0 / -v.z, x = W / 2 + v.x * k, y = H / 2 - v.y * k, r = s * k; return clip(x - r, x + r, W) * clip(y - r, y + r, H) / (W * H); };
 for (const kind of ['heavy', 'fighter']) for (const ahead of [250, 500]) {

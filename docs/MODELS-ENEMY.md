@@ -333,6 +333,8 @@ Seventeen parts: six turrets (150 armour: four on top, two underneath), three la
 the core (760). Each is an entry at the end of `combat.enemies` with `e.site`, `e.ship` and `e.fort` (its part in `PARTS`), so locks, boxes, the gun and
 missiles treat it as a ground site; nothing else may use those places. The display boxes only the chosen part and marks the others small;
 the bar along the top is `health`.
+- How it goes (round 20): for four seconds blasts run in along the wings to where its back breaks, side by side and quicker and quicker, then the great one; the cruiser's run from bow and stern to her magazine, and the sea goes up on both sides of her
+  (`_falling` in `src/fortress.js` and `src/cruiser.js`). In the replay the turrets of all three follow the jet by the same sums (`turretsFollow`, `src/great-tape.js`): nothing of it is on the tape.
 - Turrets turn at 86 degrees a second, cannot see through the ship, and only two, three or four (Easy, Normal, Hard) fire tracer at once.
   From above only the top ones reach the jet, from below only those underneath. Flak has one fuse for the whole ship.
 - Launchers ask the fight's own `_ask` (one lock, one budget, announced) and fire through `_launch`. With the radar gone they are half as slow
