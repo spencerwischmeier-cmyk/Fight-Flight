@@ -506,6 +506,9 @@ void main() {
   // (a bush does not end in a ruled line: its foot goes into the grass here deeper, there less, and most at its sides)
   { float k8 = floor(vPic.x * 10.0); if ((k8 == 3.0 || k8 > 5.5) && vSide.y < 0.03 + 0.16 * vSide.x * vSide.x + 0.07 * abs(sin(vSide.x * 17.0 + vSide.z * 31.0)) + 0.05 * abs(sin(vSide.x * 41.0 + vSide.z * 77.0))) discard;
     // (nor a fir: its lowest boughs hang at different heights, higher the further out. The photograph ended in a ruled line, and every fir near by was a paper cone set on the grass)
+    // (an oak's crown is boughs that lean out here and stop short there: the picture's own was an egg on a stick, and a stand of leaf trees a loaf with square ends)
+    if (k8 == 2.0 && vSide.y > 0.26) { vec2 e8 = vec2(vSide.x, (vSide.y - 0.60) * 2.5); float a8 = atan(e8.x, e8.y); if (length(e8) > 0.84 + 0.11 * sin(a8 * 3.0 + vSide.z * 43.0) + 0.09 * sin(a8 * 7.0 + vSide.z * 97.0) + 0.04 * sin(a8 * 19.0)) discard; }
+    if (k8 == 8.0 && vPic.y > 0.5 && vSide.y > 0.97 - 0.42 * pow(abs(vSide.x), 5.0) - 0.13 * abs(sin(vSide.x * 2.9 + vSide.z * 43.0)) - 0.06 * abs(sin(vSide.x * 9.0 + vSide.z * 97.0))) discard;
     if (k8 == 0.0 && vSide.y < 0.012 + 0.085 * vSide.x * vSide.x + 0.050 * abs(sin(vSide.x * 7.0 + vSide.z * 31.0)) + 0.030 * abs(sin(vSide.x * 19.0 + vSide.z * 77.0))) discard; }
   // (tools/baketrees.py writes the square root of a colour whose mean brightness is 0.10)
   vec3 c = t.rgb * t.rgb * 10.0; float bright = dot(c, vec3(0.2126, 0.7152, 0.0722)), l = min(0.12 + 0.30 * bright, 0.95);
