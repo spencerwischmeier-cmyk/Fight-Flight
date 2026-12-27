@@ -9,6 +9,17 @@ import { Combat } from '../src/combat.js';
 import { wantShape } from '../src/aircraft/shapes.js';
 import { gradeFor } from '../src/grade.js';
 import { buildPlume } from '../src/plume.js';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { putSmoke } from '../src/smoke-picture.js';
+import { putBoil } from '../src/boil-picture.js';
+import { putBurst, putHeat } from '../src/burst-picture.js';
+
+// (the pictures of smoke and fire, which a page would load by itself: each file is four grey pages side by side)
+for (const [file, n, give] of [['smoke', 1024, putSmoke], ['boil', 512, putBoil], ['burst', 1024, putBurst], ['burst-heat', 512, putHeat]]) {
+  const p = spawnSync('python3', ['-c', "import sys, numpy as np; from PIL import Image; P = np.asarray(Image.open(sys.argv[1]).convert('L')); N = int(sys.argv[2]); sys.stdout.buffer.write(np.stack([P[:N, :N], P[:N, N:], P[N:, :N], P[N:, N:]], -1).tobytes())", fileURLToPath(new URL(`../art/${file}.webp`, import.meta.url)), String(n)], { maxBuffer: 1 << 24 });
+  if (p.stdout?.length === n * n * 4) give(new Uint8Array(p.stdout)); else console.log('no picture', file, String(p.stderr).slice(0, 200));
+}
 
 // (SHAPES=gw34,cd33: the player's aircraft that friends or aces in the picture fly)
 for (const id of (process.env.SHAPES ?? '').split(',').filter(Boolean)) await wantShape(id);
