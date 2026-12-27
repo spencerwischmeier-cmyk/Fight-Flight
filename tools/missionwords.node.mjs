@@ -31,7 +31,7 @@ Object.assign(game, { carrier, scenery: { islands: isles.map(i => ({ name: i.nam
 combat.toast = x => toasts.push([t, x]); install(); combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G;
 // ---- what is asked of the radio, and what it says
 const calls = [], open = new Map(), run = () => game.missions.run; const say = s.say.bind(s), speak = s._speak.bind(s), cut = s._cut.bind(s);
-s.say = (key, o) => { const ok = say(key, o), mine = !!LINES[key]; if (mine || (ok && process.env.ALL)) { const q = [...s.radio.queue, ...s.cockpit.queue].at(-1), c = { key, mine, asked: t, due: t + (o?.wait ?? 0), part: run()?.phase, ok }; calls.push(c); if (ok && q) open.set(q, c); } return ok; };
+s.say = (key, o) => { const ok = say(key, o), mine = !!LINES[key]; if (mine || (ok && process.env.ALL)) { const q = [...s.radio.queue, ...s.cockpit.queue].findLast(x => x.key === key), c = { key, mine, asked: t, due: t + (o?.wait ?? 0), part: run()?.phase, ok }; calls.push(c); if (ok && q) open.set(q, c); } return ok; };
 s._speak = (ch, item) => { const c = open.get(item); if (c) { c.at = t; c.partAt = run()?.phase; c.cur = ch; ch.mine = c; } else ch.mine = null; speak(ch, item); };
 s._cut = ch => { if (ch.cur && ch.mine) { ch.mine.cutAt = t; ch.mine.left = ch.cur.end - s.clock; } cut(ch); };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), inp = { ...still }, skill = { sharp: { stick: 1, wait: 0 }, fair: { stick: 0.8, wait: 2.5 }, slow: { stick: 0.6, wait: 5 } }[by]; let shot = -99;
