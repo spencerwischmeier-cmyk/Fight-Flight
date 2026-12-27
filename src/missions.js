@@ -448,7 +448,7 @@ function mark() {
     marks.length = 1;
     return other;
   }
-  if (job) return job.mark(marks, markPool, run?.phase ?? 0);
+  if (job && !job.plain) return job.mark(marks, markPool, run?.phase ?? 0);
   if (boat) {      // the submarine: where she is, or where her bubbles are; then home
     const ph3 = run.mission.phases[Math.max(0, run.phase)], k = markPool[0], was = k.name + marks.length;
     if (ph3.to) { k.x = goal.x + ph3.to.x; k.y = 60; k.z = goal.z + ph3.to.z; k.name = ph3.to.name; }
@@ -510,6 +510,7 @@ const drawn = () => (game.jet?.scene ? behind('act2') : null);
 const jobbed = {
   ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
+  convoy: () => drove, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain) => game.sound?.play?.('bigBoom', { pos, gain, ref: 1800 }),
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
 // behind it, and the paleness lifts. (One element the browser fades by itself; nothing is drawn by us.)

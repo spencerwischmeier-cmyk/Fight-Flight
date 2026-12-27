@@ -6,7 +6,7 @@
 // Slow Freight are) and what he does on the water. src/mission-raft.js draws the raft and its dye. No page in it: it runs in Node.
 import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
-import { Hunters, sendAt } from './mission-hunters.js';
+import { Hunters, sendAt, goHome } from './mission-hunters.js';
 import { FlyingBoat } from './mission-drover.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -29,7 +29,7 @@ export const SMALLLIGHT = {
   // from; and Drover's own: the way he runs in (into the wind), his armour, how long he sits there
   rescue: {
     spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
-    run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 420 }, load: 34, clear: 6500,
+    run: [-0.82, -0.57], armour: { easy: 620, normal: 540, hard: 540 }, load: 34, clear: 6500,
   },
   calls: { win: 'a22Win' },
   phases: [
@@ -160,7 +160,7 @@ export class SmallLight {
     if (this.phase !== run.phase) {
       this.phase = run.phase; f.complete = false; f.left = f.far = undefined;
       if (run.phase === 1) { this._call(); if (!this.drover) f.complete = true; }          // (a fight with no friends to send: he is taken aboard unseen)
-      if (run.phase === 2) { if (!this.drover) this._call(true); this.tell.expect?.('v22Courier'); }
+      if (run.phase === 2) { if (!this.drover) this._call(true); this.tell.expect?.('v22Courier'); this._calledOff(); }
     }
     if (!this.mark3 && (this.ask = (this.ask ?? 1) - dt) <= 0) { this.ask = 1; this.mark3 = this.tell.raft?.(this.raft) ?? null; }          // (begun without its briefing: the script may still be on its way)
     if (this.mark3) { this.mark3.place(this.raft, this.t); this.mark3.carry(this.drover); }
@@ -175,8 +175,16 @@ export class SmallLight {
     if (run.phase === 1) { f.left = this.boat.left(); f.complete = this.stage === 'up' || this.stage === 'gone'; }
     else if (run.phase === 2) { const off = Math.hypot(d.pos.x - this.raft.x, d.pos.z - this.raft.z); f.far = Math.max(0, this.R.clear - off); f.complete = this.stage === 'gone' && off > this.R.clear; }
   }
+  // He is off the water, and Evensong talks some of them out of it: of those still after him no more than two stay. (Whoever has kept them down never notices; a slow
+  // pilot had eight round him by then and lost him on Hard three times in five.)
+  _calledOff() {
+    let n = 0; const d = this.drover?.pos; if (!d) return;
+    for (const h of this.hunters.list) if (h.e.alive && ++n > 2) goHome(h.e, h.e.pos.x - d.x || 1, h.e.pos.z - d.z);
+    if (n > 2) this.tell.toast(n > 3 ? 'Some of them turn for home' : 'One of them turns for home', 'good');
+  }
   // Drover is hit, and says so: twice while he is on his floats, once when he is off them
   shot() {
+    const f = this.drover; if (f?.alive && f.hp < f.maxHp / 3) f.hp += 14;          // (what is left of him takes half as much from each hit: he is nursed home, not finished off by the first stray one)
     if (this.stage === 'sat' && this.sat > this.R.load - 5) return;          // (they are about to go: that is the better thing to hear)
     const up = this.stage === 'up' || this.stage === 'gone', key = up ? 'd22Behind' : 'd22Fire', n = this.told ??= { d22Behind: 0, d22Fire: 0 };
     if (n[key] < (up ? 1 : 2) && this.tell.say(key, 4, 0.3, 4, 25)) n[key]++;

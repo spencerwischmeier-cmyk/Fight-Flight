@@ -1,0 +1,199 @@
+// A moment of its own for four more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
+//   Thorn     Long Shadows: before their leader fights, he comes up beside Ember One with his guns cold, to see who it is
+//   Rail      Cold Morning: a big missile is raised on the slope; burn it on its rail, or chase it, or let Harrow have it
+//   Powder    Salt Road: the second convoy has an ammunition ship in the middle of it, and it goes up a few seconds after it is sunk
+//   Straggler Slow Freight: Drover Two loses an engine, drops back alone, and throws his load over the side to get up again
+// Each is a mission's class as src/mission-act2.js describes them (JOBS), beside the mission's ordinary rules. `plain: true`: the marks are the mission's own.
+// No page in it: it runs in Node.
+import * as THREE from 'three';
+import { sendAt } from './mission-hunters.js';
+import { sendWinged, WINGED } from './winged.js';
+import { pointAlong } from './foe-kinds.js';
+
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), rnd = k => (Math.random() * 2 - 1) * k;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+class Moment {
+  constructor(combat, m, goal, tell, was = null) { this.C = combat; this.goal = goal; this.tell = tell; this.plain = true; this.sure = null; this.facts = { at: -1, done: 0, total: 0, complete: false }; this.state = was?.state ?? ''; this.level = combat.level?.id ?? 'normal'; this.t = 0; }
+  // (metres from the goal, in the player's own lap of the world)
+  _at(x, y, z, out) { const P = this.C.player.pos, W = this.tell.wrap; return out.set(P.x + W(this.goal.x + x - P.x), y, P.z + W(this.goal.z + z - P.z)); }
+  update() {} kill() {} driven() {} down() {} send() { return 0; } ships() { return 0; } has() { return false; } owns() { return false; } mark() { return false; } rows() { return []; }
+  keep() { return { state: this.state }; }
+  release() {}
+}
+
+// ---------------------------------------------------------------- Long Shadows
+// He flies the same way as Ember One and lets himself be caught up: seen all the way, ahead and a little to the right, until he sits off the right wing. A nod of
+// the wings, six seconds, and he rolls away, and then the fight begins. Shot at, he goes at once, and there is nothing to be had for it.
+export const SALUTE = { ahead: 1900, side: 330, up: 60, slot: [37, 3, 25], close: 95, hold: 6.5, wait: 30, away: 4.2, points: 700 };
+export class Thorn extends Moment {
+  constructor(...a) { super(...a); this.state = this.state === 'took' ? 'took' : ''; this.e = null; this.fly = (C, e, dt) => this._fly(e, dt); }
+  send(g) {
+    const C = this.C, P = C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, x = P.fwd.x / h, z = P.fwd.z / h, S = SALUTE, calm = !P.dead && C.flight;
+    const e = (calm ? sendAt(C, 1, g.kind, P.pos.x + x * S.ahead - z * S.side, P.pos.y + S.up, P.pos.z + z * S.ahead + x * S.side, x, z, 40) : C.spawn(1, { kind: g.kind, bearing: 0, distance: 8500, hold: 8 }))[0]; if (!e) return 0;
+    if (g.tough) e.hp = e.maxHp = Math.round(e.maxHp * g.tough);
+    this.e = e; this.k = e.k; this.hp = e.hp; this.t = 0; this.held = 0; this.state = calm ? 'come' : 'none'; if (!calm) return 1;
+    e.k = { ...e.k, own: this.fly }; e.speed = 200; e.vel.set(x, 0, z).multiplyScalar(200); return 1;
+  }
+  _off(shot) {          // he has seen enough: over on his back and away, and in a few seconds he is their leader again
+    if (this.state !== 'come' && this.state !== 'beside') return; const took = !shot && this.state === 'beside';
+    this.state = 'away'; this.took = took; this.t = 0; this.spin = 0;
+    if (took) { this.tell.toast(`He has seen enough. Guns are free`, 'good'); this.tell.say('e7Bow', 7, 0.2, 6); } else if (shot) { this.tell.toast('So much for that: he breaks away', 'bad'); this.tell.say('e7Shot', 7, 0.2, 6); }
+  }
+  _fly(e, dt) {
+    const C = this.C, F = C.flight, P = C.player, S = SALUTE; this.t += dt; e.dist = e.pos.distanceTo(P.pos); e.cooldown = Math.max(e.cooldown ?? 0, 2.5); e.state = 'transit';
+    if (this.state === 'away') {
+      const s = this.t; this.spin += dt * (s < 0.9 ? 7 : 0); _a.copy(e.fwd).setY(0).normalize(); _b.set(e.pos.x + _a.x * 1400 - _a.z * 1700, e.pos.y + 520, e.pos.z + _a.z * 1400 + _a.x * 1700);
+      C._fly(e, _b, e.turn * 1.25, Math.min(460, e.speed + 160), dt); if (s < 0.9) pointAlong(e.fwd, this.spin, e.right, e.quat); C._wear(e);
+      if (s > S.away) { e.k = this.k; e.cooldown = 1.5; this.state = this.took ? 'took' : 'shot'; }
+      return;
+    }
+    // the place off the right wing; he closes on it as fast as he has far to go, in the player's own turn: whoever turns hard is waited for, not cut across
+    _a.copy(P.pos).addScaledVector(F.right, S.slot[0]).addScaledVector(F.forward, S.slot[2]).addScaledVector(F.up, S.slot[1]).sub(e.pos);
+    const l = _a.length(), v = Math.min(155, l * 0.62), vx = P.vel.x + _a.x / (l || 1) * v, vy = P.vel.y + _a.y / (l || 1) * v, vz = P.vel.z + _a.z / (l || 1) * v, q = 1 - Math.exp(-dt * (l < 300 ? 5 : 1.8));
+    e.vel.x += (vx - e.vel.x) * q; e.vel.y += (vy - e.vel.y) * q; e.vel.z += (vz - e.vel.z) * q; e.speed = clamp(e.vel.length(), 95, 640); e.vel.setLength(e.speed); e.pos.addScaledVector(e.vel, dt);
+    const low = Math.max(0, C.ground?.(e.pos.x, e.pos.z) ?? 0) + 30; if (e.pos.y < low) e.pos.y = low;
+    const near = clamp(1 - (l - 40) / 420, 0, 1); _b.copy(e.vel).normalize().lerp(F.forward, near).normalize(); e.fwd.lerp(_b, 1 - Math.exp(-dt * 6)).normalize();
+    const nod = this.state === 'beside' && this.held < 1.9 ? Math.sin(this.held * 6.6) * 0.42 * Math.min(1, (1.9 - this.held) * 3) : 0;
+    e.bank += (F.bank * Math.PI / 180 * near - e.bank) * Math.min(1, dt * 5); pointAlong(e.fwd, e.bank + nod, e.right, e.quat); C._wear(e);
+    if (this.state === 'come' && l < S.close) { this.state = 'beside'; this.held = 0; this.tell.say('e7Leader', 7, 0.4, 6); }
+    else if (this.state === 'beside') { if (l < S.close * 3) this.held += dt; if (this.held > S.hold) this._off(false); }
+  }
+  update(dt, run) {
+    const e = this.e; if (!e || run.over) return;
+    if (this.state === 'come' || this.state === 'beside') { if (!e.alive) this.state = 'shot'; else if (e.hp < this.hp - 0.5) this._off(true); else if (this.C.player.dead || (this.state === 'come' && this.t > SALUTE.wait) || this.t > SALUTE.wait + 14) this._off(false); }
+    else if (this.state === 'away' && !e.alive) this.state = this.took ? 'took' : 'shot';
+  }
+  rows() { const s = this.state === 'away' ? (this.took ? 'took' : 'shot') : this.state; return s === 'took' ? [['Let him come beside', 'Yes', SALUTE.points]] : []; }
+  release() { if (this.e?.alive && this.k && this.e.k?.own === this.fly) this.e.k = this.k; this.e = null; }
+}
+
+// ---------------------------------------------------------------- Cold Morning
+// A winged missile (src/winged.js) on a rail: it comes up slowly out of the scrub in its own white breath, and the seconds are counted out loud. A hit on it there
+// takes whatever stands near with it. Once it has gone it flies low over the sea for Harrow, and can be caught for half a minute.
+export const RAIL = { x: 140, z: 620, at: 13, raise: 12, count: { easy: 62, normal: 50, hard: 44 }, armour: 70, blast: 340, burnt: 700, caught: 300, idle: 300, far: 8500 };
+export class Rail extends Moment {
+  constructor(...a) { super(...a); if (this.state === 'up') this.state = ''; this.rail = (C, e, dt) => this._stand(e, dt); this.left = RAIL.count[this.level] ?? RAIL.count.normal; this.told = 99; this.n = 0; }
+  _raise() {
+    const C = this.C, p = this.tell.level?.(this.goal.x + RAIL.x, this.goal.z + RAIL.z) ?? null, x = (p?.x ?? this.goal.x + RAIL.x) - this.goal.x, z = (p?.z ?? this.goal.z + RAIL.z) - this.goal.z;
+    this.spot = [x, Math.max(0, C.ground?.(this.goal.x + x, this.goal.z + z) ?? p?.h ?? 0), z]; this._at(...this.spot, _a);
+    const B = this.tell.base?.(), W = this.tell.wrap, tx = _a.x + W((B?.x ?? this.goal.x + 30000) - _a.x), tz = _a.z + W((B?.z ?? this.goal.z) - _a.z), d = Math.hypot(tx - _a.x, tz - _a.z) || 1;
+    this.hx = (tx - _a.x) / d; this.hz = (tz - _a.z) / d; const e = sendWinged(C, _a, _b.set(this.hx, 0.1, this.hz), { x: tx, z: tz }); if (!e) { this.state = 'none'; return; }
+    this.e = e; this.k = e.k; e.k = { ...e.k, own: this.rail, name: 'Big missile', tag: 'ROCKET' }; e.hp = e.maxHp = RAIL.armour; e.speed = 0; e.vel.set(0, 0, 0); this.state = 'up'; this.t = 0;
+    this.tell.toast('A big missile is being raised on the south slope', 'bad'); this.tell.say('a6Rail', 7, 0.3, 9);
+  }
+  _stand(e, dt) {
+    const C = this.C, k = clamp(this.t / RAIL.raise, 0, 1), up = 0.06 + 1.06 * k * k * (3 - 2 * k), c = Math.cos(up); this._at(...this.spot, _a);
+    e.fwd.set(this.hx * c, Math.sin(up), this.hz * c); e.pos.copy(_a).addScaledVector(e.fwd, 7); e.pos.y += 4; e.vel.set(0, 0, 0); e.speed = 0; e.bank = 0; e.dist = e.pos.distanceTo(C.player.pos); pointAlong(e.fwd, 0, e.right, e.quat);
+    // (its breath: white, rolling off the rail and down the slope; more of it as the time comes. It is what is seen from five kilometres)
+    if ((this.puff = (this.puff ?? 0) - dt) <= 0) {
+      const late = this.left < 9; this.puff = late ? 0.11 : 0.26; _b.copy(_a); _b.y += 5; C._spawn?.('foam', _b, rnd(late ? 16 : 6) + 5, late ? 5 : 9 + Math.random() * 5, rnd(late ? 16 : 6) + 2, 4.5 + Math.random() * 2, late ? 6 : 4, late ? 26 : 19);
+      if (late && (this.beat = !this.beat)) { _b.y += 3; C._spawn?.('flash', _b, 0, 0, 0, 0.16, 3, 9); }
+    }
+  }
+  _go() {
+    const e = this.e, C = this.C; this.state = 'flown'; this.t = 0; e.k = { ...this.k, name: 'Big missile', tag: 'ROCKET' }; e.wing = { t: 0, to: null, y: 0, near: false, puff: 0, left: 1e9 }; e.speed = 26; e.vel.copy(e.fwd).multiplyScalar(26); e.pos.addScaledVector(e.fwd, 14);
+    this._at(...this.spot, _a); _a.y += 5; for (let i = 0; i < 12; i++) { const a = i * 0.524; C._spawn?.('foam', _a, Math.cos(a) * (26 + rnd(8)), 5 + Math.random() * 5, Math.sin(a) * (26 + rnd(8)), 5 + Math.random() * 2, 8, 34); } C._spawn?.('glare', _a, 0, 8, 0, 1.1, 24, 50); this.tell.boom?.(_a, 0.7);
+    this.tell.toast('It is away: catch it', 'bad'); this.tell.say('a6Away', 7, 0.2, 7);
+  }
+  update(dt, run) {
+    if (run.over || run.phase < 1) return; this.t += dt; const e = this.e, C = this.C;
+    if (!this.state) { if (this.t > RAIL.at) this._raise(); return; }
+    if (this.state === 'up') {
+      if (!e.alive) { this._burn(); return; }
+      this.left -= dt; const s = Math.ceil(this.left);
+      if (s !== this.told) { this.told = s; if (s === 30 || s === 15) this.tell.toast(`${s} seconds, and it goes`, 'bad'); if (s <= 8 && s > 0) this.tell.beep(s < 4 ? 880 : 660, 0.05, 0.05); }
+      if (this.left <= 0) this._go();
+    } else if (this.state === 'flown') {
+      if (!e.alive) { this.state = 'caught'; this.tell.say('a6Caught', 6, 0.6, 7); return; }
+      this._at(...this.spot, _a); if (this.t > 12 && Math.hypot(e.pos.x - _a.x, e.pos.z - _a.z) > RAIL.far) { this.state = 'gone'; C.remove(e); this.e = null; this.tell.toast('It is gone, for Harrow', 'info'); this.tell.say('a6Gone', 6, 0.4, 9); }
+    }
+  }
+  // burnt where it stood: a tank full of what it flies on goes up with it, and so does what stands by
+  _burn() {
+    this.state = 'burnt'; const C = this.C; this._at(...this.spot, _a); _a.y += 6; C.groundBlast?.(_a, 3); this.tell.boom?.(_a, 1); let n = 0;
+    for (const o of [...this.tell.targets()]) if (o.alive && Math.hypot(o.pos.x - _a.x, o.pos.z - _a.z) < RAIL.blast) { C._hitEnemy?.(o, 150); if (!o.alive) n++; }
+    this.n = n; this.tell.toast(n ? `Burnt on its rail, and ${n === 1 ? 'one target' : `${n} targets`} with it` : 'Burnt on its rail', 'good'); this.tell.say('a6Burnt', 7, 0.5, 7);
+  }
+  rows() { const S = this.state, R = RAIL; return S === 'burnt' ? [['Big missile', 'Burnt on its rail', R.burnt]] : S === 'caught' ? [['Big missile', 'Caught in the air', R.caught]] : S === 'up' ? [['Big missile', 'Never flew', R.idle]] : S === 'flown' || S === 'gone' ? [['Big missile', 'Got away', 0]] : []; }
+  release() { const e = this.e; if (e?.alive && (e.kind === 'winged' || e.k?.id === WINGED.id)) { e.k = this.k; this.C.remove?.(e); } this.e = null; }
+}
+
+// ---------------------------------------------------------------- Salt Road
+// The cargo ship in the middle of the second convoy rides low. Sunk, it burns for four seconds and then goes up, and takes three quarters of whatever sails within
+// six hundred metres: their warship, and the ship behind. And of him, if he is still there to look.
+export const POWDER = { at: 9, burn: 4.2, reach: 640, far: 950, bite: 0.78, him: 46, points: 250 };
+export class Powder extends Moment {
+  constructor(...a) { super(...a); if (this.state !== 'gone') this.state = ''; this.n = 0; }
+  update(dt, run) {
+    if (run.over || run.phase < 1 || this.state === 'gone') return; const C = this.C; this.t += dt;
+    if (!this.state) {
+      if (this.t < 1) return; const W = C.enemies.find(e => e.alive && e.ship && e.kind === 'escort'); let bd = 1e12; this.e = null;
+      for (const e of C.enemies) if (e.alive && e.ship && e.kind === 'cargo') { const d = W ? e.pos.distanceToSquared(W.pos) : 0; if (d < bd) { bd = d; this.e = e; } }
+      if (!this.e) { if (this.t > 4) this.state = 'gone'; return; }
+      this.state = 'sails'; this.e.k = { ...this.e.k, name: 'Ammunition ship', many: 'ammunition ships', tag: 'AMMO' }; this.place = this.e.pos.clone();
+    }
+    const e = this.e;
+    if (this.state === 'sails') {
+      if (!this.told && this.t > POWDER.at) { this.told = true; this.tell.toast('The middle one carries ammunition', 'info'); this.tell.say('a4Powder', 6, 0, 10); }
+      if (e.alive) { this.place.copy(e.pos); return; }
+      this.state = 'burns'; this.t = 0; this.pop = 0.3; this.tell.toast('The ammunition ship is burning: get away', 'bad'); this.tell.say('a4Clear', 8, 0.1, 3); return;
+    }
+    if (e && e.sink > 0) this.place.copy(e.pos);          // (it goes with the world as it is moved along)
+    if (this.state === 'burns') {
+      if ((this.pop -= dt) <= 0) { this.pop = 0.28 + Math.random() * 0.35; _a.copy(this.place); _a.x += rnd(50); _a.z += rnd(50); _a.y = 16 + Math.random() * 14; C.explode?.(_a, 0.4 + Math.random() * 0.3, 0.3); }
+      if (this.t > POWDER.burn) this._blow();
+    } else if (this.state === 'blown') {          // (what is left of it goes on going off)
+      if (this.more > 0 && (this.pop -= dt) <= 0) { this.more--; this.pop = 0.22 + Math.random() * 0.3; _a.copy(this.place); _a.x += rnd(130); _a.z += rnd(130); _a.y = 8; C.groundBlast?.(_a, 1 + Math.random() * 0.9, true); }
+      if (this.more <= 0) this.state = 'gone';
+    }
+  }
+  _blow() {
+    const C = this.C, p = _b.copy(this.place), P = C.player; p.y = 16; this.state = 'blown'; this.more = 6; this.pop = 0.25;
+    C.groundBlast?.(p, 4.2, true); this.tell.boom?.(p, 1);
+    for (let i = 0; i < 16; i++) { const a = i * 0.3927; C._spawn?.('foam', p, Math.cos(a) * 170, 3, Math.sin(a) * 170, 2.6, 16, 62); }          // (the ring that runs out over the water)
+    for (const o of [...C.enemies]) {
+      if (!o.alive || o.site || o === this.e) continue; const d = Math.hypot(o.pos.x - p.x, o.pos.z - p.z); if (d > (o.ship ? POWDER.reach : 420) || (!o.ship && o.pos.y > 700)) continue;
+      C._hitEnemy?.(o, o.ship ? o.maxHp * POWDER.bite : 90); if (!o.alive) this.n++;
+    }
+    const d = P.pos.distanceTo(p); if (d < POWDER.far) { const D = 100 - P.damage; C._hurt?.(Math.min(D - 1, POWDER.him * (1.15 - d / POWDER.far) * (C.level?.hit ?? 1)), 'flak'); }          // (never the whole of him)
+    if (d > POWDER.far) this.tell.say('a4Boom', 6, 1.6, 8);
+  }
+  rows() { return this.n ? [['Went up with the ammunition', String(this.n), this.n * POWDER.points]] : []; }
+  release() { this.e = null; }
+}
+
+// ---------------------------------------------------------------- Slow Freight
+// Drover Two loses an engine in the second third of the way: he smokes, sinks out of the line and falls a mile behind, where one jet cannot cover him and the
+// others too. After half a minute his load goes over the side under three parachutes, and he climbs back into his place.
+export const STRAGGLE = { at: 9, back: 1750, down: 620, slow: 40, dump: 34, up: 34, hunters: { easy: 1, normal: 2, hard: 2 }, points: 700 };
+export class Straggler extends Moment {
+  constructor(...a) { super(...a); if (this.state === 'out') this.state = ''; this.load = 0; }
+  update(dt, run) {
+    if (run.over || run.phase < 1) return; const D = this.tell.convoy?.(), C = this.C; if (!D) return; this.t += dt;
+    if (!this.state) {
+      if (this.t < STRAGGLE.at || run.phase !== 1) return; const f = this.f = D.ships[1]?.alive && D.ships[1].pilot ? D.ships[1] : D.ships[2]; if (!f?.alive || !f.pilot || D.alive < 2) { this.state = 'none'; return; }
+      this.state = 'out'; this.t = 0; f.lagging = 0; f.sinking = 0; C.explode?.(_a.copy(f.pos).addScaledVector(f.fwd, 2), 0.45, 0.4);
+      this.tell.toast(`${f.name} has lost an engine and drops back`, 'bad'); this.tell.say('d8Engine', 7, 0.3, 9); return;
+    }
+    const f = this.f; if (this.state !== 'out' || !f) return;
+    if (!f.alive || !f.pilot) { this.state = 'lost'; return; }
+    if (!this.sent && this.t > 7) {          // two of theirs who have seen it
+      this.sent = true; const L = D.line, n = STRAGGLE.hunters[this.level] ?? 2, x = f.pos.x - L.ux * 5200 - L.uz * 3600, z = f.pos.z - L.uz * 5200 + L.ux * 3600;
+      for (const e of sendAt(C, n, 'fighter', x, f.pos.y + 700, z, f.pos.x - x, f.pos.z - z, 3, 300)) D.hunt(e, f);
+      this.tell.toast('Two fighters have seen him', 'bad');
+    }
+    if (this.t < STRAGGLE.dump) { f.lagging = Math.min(STRAGGLE.back, (f.lagging ?? 0) + STRAGGLE.slow * 1.5 * dt); f.sinking = STRAGGLE.down * Math.min(1, this.t / 26); }
+    else {
+      if (this.load < 3 && this.t > STRAGGLE.dump + this.load * 0.8) {          // over the side
+        this.load++; C.chutes?.send?.({ pos: _a.copy(f.pos).addScaledVector(f.fwd, -14).clone(), vel: f.vel.clone().multiplyScalar(0.8), quat: f.quat.clone(), friend: true, kind: 'load', fall: 0 }, 0);
+        if (this.load === 1) { this.tell.toast('His load goes over the side', 'info'); this.tell.say('d8Load', 7, 0.5, 9); }
+      }
+      f.lagging = Math.max(0, f.lagging - STRAGGLE.up * dt); f.sinking = Math.max(0, f.sinking - 22 * dt);
+    }
+    // the dead engine: a rope of dark smoke, thinning once he is lighter
+    if ((this.puff = (this.puff ?? 0) - dt) <= 0) { const late = this.t > STRAGGLE.dump + 8; this.puff = late ? 0.5 : 0.16; _a.copy(f.pos).addScaledVector(f.fwd, -4); _a.x -= f.fwd.z * 7; _a.z += f.fwd.x * 7; C._spawn?.('soot', _a, f.vel.x * 0.1, 1, f.vel.z * 0.1, late ? 3 : 5.5, 2.4, late ? 9 : 17); if (!late && (this.beat = !this.beat) && f.dist < 6000) C._spawn?.('flash', _a, f.vel.x, f.vel.y, f.vel.z, 0.14, 2, 5); }
+    if (this.load === 3 && f.lagging < 60) { this.state = 'back'; f.lagging = f.sinking = 0; this.tell.toast(`${f.name} is back in his place`, 'good'); this.tell.say('d8Back', 6, 0.3, 8); }
+  }
+  rows() { return this.state === 'back' || (this.state === 'out' && this.f?.alive) ? [['The one who fell behind', 'Brought back', STRAGGLE.points]] : this.state === 'lost' ? [['The one who fell behind', 'Lost', 0]] : []; }
+  release() { const f = this.f; if (f) f.lagging = f.sinking = 0; this.f = null; }
+}

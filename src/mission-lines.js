@@ -51,6 +51,9 @@ export const LINES = {
   m4Brief2: { who: 'awacs', text: 'Sink the cargo ships before they reach the island. The warships throw flak and missiles, so never fly straight at one.' },
   m4Brief3: { who: 'awacs', text: 'Cinder rockets are the weapon for ships. One full burst from close in sinks a cargo ship.' },
   m4Rockets: { who: 'awacs', text: 'Rockets sink ships fastest. Missiles will do it too, four to a cargo ship.' },
+  a4Powder: { who: 'awacs', text: 'The middle one rides low, and the others keep their distance. That is ammunition. Do not be near it when it goes.' },
+  a4Clear: { who: 'awacs', text: 'It is going! Get clear, get clear!' },
+  a4Boom: { who: 'awacs', text: 'I felt that through the floor. I am four hundred kilometres away.' },
   m4Second: { who: 'awacs', text: 'Second convoy, further round the island, with fighters above it.' },
   m4Leak: { who: 'awacs', text: 'A cargo ship has reached the island.' },
   m4Last: { who: 'awacs', text: 'One more ship through and we have lost this one. Sink them.' },
@@ -71,6 +74,11 @@ export const LINES = {
   m6Brief2: { who: 'awacs', text: 'Go in at first light. Knock out the radar on the summit first, then destroy everything else.' },
   m6Radar: { who: 'awacs', text: 'The radar is down. Their missile sites are slower without it.' },
   m6Fuel: { who: 'awacs', text: 'Hit the fuel tanks. They will take the gun beside them too.' },
+  a6Rail: { who: 'awacs', text: 'Ember One, something is standing up on the south slope, and it is no tent pole. Burn it before it goes.' },
+  a6Burnt: { who: 'awacs', text: 'I saw that from here. So did everybody, I should think.' },
+  a6Away: { who: 'awacs', text: 'It is up! Low over the sea, for Harrow. Catch it if you can.' },
+  a6Caught: { who: 'awacs', text: 'That was Harrow saying thank you. They were under the tables.' },
+  a6Gone: { who: 'awacs', text: 'Harrow got it, at the third try. Leave it to them, and finish your own.' },
   m6Win: { who: 'awacs', text: 'Every target is burning. Stonewake is out of the fight.' },
 
   // ---- Mission 7, Long Shadows (written in round 4: waiting for a recording)
@@ -79,6 +87,9 @@ export const LINES = {
   m7Half: { who: 'awacs', text: 'Three aces down. You are re-armed. Their leader is next.' },
   m7Win: { who: 'awacs', text: 'Thorn flight is finished. It is over, Ember One. Come home.' },
   e7Leader: { who: 'enemy', text: 'Ember One. I have waited a long time for this.' },
+  a7Cold: { who: 'awacs', text: 'That is their leader, on his own, and his guns are cold. I think he wants to look at you. Let him.' },
+  e7Bow: { who: 'enemy', text: 'Good hands. Now, then. Shall we?' },
+  e7Shot: { who: 'enemy', text: 'No manners, then. As you like.' },
   // ---- friends that are seen (written in round 6: waiting for a recording)
   m5Sight: { who: 'awacs', text: 'Relief flight is in sight, Ember One. Hold on a little longer.' },
   m7Alone: { who: 'awacs', text: 'Your wingmen are out of missiles and heading home. The rest are yours, Ember One.' },
@@ -93,6 +104,9 @@ export const LINES = {
   m8Win: { who: 'awacs', text: 'The transports are over Harrow. Every crew aboard owes you one, Ember One.' },
 
   d8Hello: { who: 'drover', text: 'Ember One, Drover One. Three of us, loaded to the doors and not a gun between us. Good to see you.' },
+  d8Engine: { who: 'drover', text: 'Two has lost an engine. He is dropping back, and I cannot wait for him. Ember One, he is yours.' },
+  d8Load: { who: 'drover', text: 'There goes his load. Harrow, those were your tractors. We are sorry about the tractors.' },
+  d8Back: { who: 'drover', text: 'Two is back in the line, and lighter for it. Thank you, Ember One. He says so too.' },
   d8Third: { who: 'drover', text: 'That is a third of the way. Keep them off us, Ember One.' },
   d8Fire: { who: 'drover', text: 'They are shooting at us, Ember One. We could use you over here.' },
   d8Hit: { who: 'drover', text: 'We are hit. Still flying, but I would not like another.' },
