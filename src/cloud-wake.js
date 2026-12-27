@@ -86,7 +86,7 @@ void main() {
     float a = vC.z * m * m * smoothstep(0.34, 0.62, 0.65 * t + 0.35 * n) * (1.0 - 0.5 * cloudInFront(vDist));
     gl_FragColor = vec4(mix(uAmbTop * 2.7 + uSunE * 0.07, cl.rgb / max(thick, 0.05), smoothstep(0.25, 0.85, thick)) * (-vGlow * a), a); return;
   }
-  float t = texture2D(uNoise, vC.xy * vec2(0.17, 0.11) + vec2(vC.w * 5.17, vC.w * 9.43)).r;      // (torn: threads and holes, no smooth edge anywhere)
+  float t = texture2D(uNoise, vC.xy * vec2(0.47, 0.17) + vec2(vC.w * 5.17, vC.w * 9.43)).r;      // (torn: threads and holes, no smooth edge anywhere; three times broader across, thirty metres off they were strokes of a brush)
   float a = vC.z * smoothstep(1.0, 0.15, r + (n - 0.5) * 2.2) * smoothstep(0.38, 0.64, 0.7 * t + 0.3 * n) * (1.0 - smoothstep(0.55, 1.0, r)) * (1.0 - cloudInFront(vDist));
   gl_FragColor = vec4((uAmbTop * 2.7 + uSunE * 0.10) * a, a);
 }`;
@@ -112,9 +112,9 @@ export class CloudWake {
   _rnd() { return this.seed = (this.seed * 9301.7 + 0.2113) % 1; }
   // one more shred off an aircraft at p, going fwd at so many metres a second
   _tear(p, fwd, speed, time) {
-    // (off the wings, not the middle: from behind, the aircraft and what is ahead of it stay in sight)
+    // (off the wings, not the middle, and aft of the tail: from behind, the aircraft and what is ahead of it stay in sight. Four metres back they lay over fins and wings and ate their outline: LOOK saw it)
     const i = this.n = (this.n + 1) % MOST, l = Math.hypot(fwd.x, fwd.z) || 1, side = (this._rnd() < 0.5 ? -1 : 1) * (3.5 + 4.5 * this._rnd()) / l;
-    this.at.setXYZW(i, p.x - fwd.x * 4 - fwd.z * side, p.y - fwd.y * 4 + (this._rnd() - 0.4) * 3, p.z - fwd.z * 4 + fwd.x * side, time);
+    this.at.setXYZW(i, p.x - fwd.x * 11 - fwd.z * side, p.y - fwd.y * 11 + (this._rnd() - 0.4) * 3, p.z - fwd.z * 11 + fwd.x * side, time);
     this.go.setXYZW(i, fwd.x * speed, fwd.y * speed, fwd.z * speed, this._rnd()); this.at.needsUpdate = this.go.needsUpdate = true; this.shed = time;
   }
   // the wisps that stream past the eye: looked for ahead of it, wherever the air there is a cloud's
