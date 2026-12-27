@@ -399,6 +399,16 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Rock before its picture has come** is a small rough one worked out at the start (`roughRock` in around.js). The smooth grey slabs in some pictures were the first seconds of a page.
 - **Hoarfell**: ridges blown bare (`blown`, by `spur`), blue hollows, wind crust from nearer than 6 m a point (`crust`). The seams between two ways of laying the rock are torn by the beds (`strata`) in the gorge and there: they ran down the walls as if ruled.
 
+**Round 20.**
+- **Trees** are grown and drawn in three dimensions on the build machine: `python3 tools/baketrees.py` (half a minute alone, two on a busy machine; `tools/baketrees.c` grows them) writes `art/trees-1.webp` and `shots/trees.png` to look at. Every leaf, needle and bough is a shape in space; the sky it sees is asked of a grid of
+  how densely leaves stand. Four numbers a point: light and dark, how much is there, which way the leaf looks (right, up: `STAND_FRAG` turns it over with the picture where that is drawn the other way about). The ten pictures and their halves are the same as before (0 fir, 1 pine, 2 broadleaf, 3 gorse / boulder, 4 old fir, 5 bent, 6 reeds / sheep,
+  7 bramble / log, 8 stand of firs / mixed, 9 two outcrops), 192 x 384 each (`SHEET` in around.js; 2.9 MB on the chip, 3.9 with its smaller copies, where the painted ones took 0.9). `lay(picture, row, mean, spread)` in main() says how light each is on the whole. The painted ones (`treePictures`) are made only where the file cannot be had: no more
+  0.15 s of painting at the start. **A changed picture needs a new name** (`SHEET`, `ART` in shell.js). `"painted":1` in sceneryview's first view shows the old ones.
+- **Stands** are 1.32 as wide as high: wider than the 26 m to the next, so a wood is a roof and not a row of domes.
+- **Pylons, poles and wires** (`wires` in life.js, kind 15 of the soft mesh): lattice pylons from the power house through the high fields to the airfield (`GRID`), wooden poles along the coast road. Two triangles a bar or a length of wire, turned to the eye, never thinner than a point of the picture but as much fainter. 3,400 triangles, no draw call.
+- **Rooks** (`ROOKS` in life.js) sit in the fields and go up when somebody comes within 800 m.
+- **Daylight in the shelters** (`farIn` in base-wear.js): what the sunlit forecourt throws in.
+
 ## The ground close to (round 11)
 
 `src/ground.js` makes one 256 x 256 texture (`uCover`, about 0.35 MB with its smaller copies, 0.1 to 0.3 s at the start on the busy build machine): r treetops, g tussocks, b rock, a bushes

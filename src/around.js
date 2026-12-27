@@ -484,7 +484,7 @@ void main() {
   float l = t.r; vec2 lie = (t.ba - 0.502) * vec2(vSide.z < 0.5 ? 2.0 : -2.0, 2.0); vec3 n = normalize(vec3(lie, sqrt(max(1.0 - dot(lie, lie), 0.04))));
   float sun = max((dot(n, vSun) + 0.18) / 1.18, 0.0) * (0.22 + 1.55 * l) * mix(0.70, 1.0, smoothstep(0.0, 0.40, vRest.x)) + vRest.y * (0.35 + l) * (1.25 - t.g * 0.5); sun *= 0.60;
   float open = (0.20 + 1.20 * l) * (0.82 + 0.22 * n.y) * mix(0.60, 1.0, smoothstep(0.0, 0.5, vRest.x));
-  vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * sun + vAmb * open) + vAir;
+  vec3 col = vAlb * (0.12 + 2.05 * l) * 0.72 * (vSunE_ * mix(vec3(1.0), vec3(1.14, 1.05, 0.72), step(vAlb.r * 1.1, vAlb.g)) * sun + vAmb * open) + vAir;      // (sunlight comes out of leaves yellower than it went in; not out of rock)
   float above = vRest.w * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y);
   if (above > 0.0) { vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = mix(col, col * cl.a + cl.rgb, above); }
   gl_FragColor = vec4(col, 1.0);
