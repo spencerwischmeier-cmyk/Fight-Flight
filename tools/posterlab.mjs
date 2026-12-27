@@ -30,7 +30,7 @@ export const POSTER = `
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [out = 'shots/poster.png', skies = 'dusk,noon', w = '1100', h = '520'] = process.argv.slice(2), secs = +(process.env.T ?? 16);
   // (one step of the fight as the game makes it, and what is laid down once a drawn frame)
-  const does = `let now = C.now; const inp = { x: 0, y: 0 }, cam = new THREE.PerspectiveCamera(50, 2, 1, 40000); cam.position.set(25600, 470, 38400); cam.lookAt(25610, 520, 37400); cam.updateMatrixWorld(); for (const f of C.friends) f.alive = false; G.flight.pos.set(25600, 470, 38480);
+  const does = `let dice = 7; Math.random = () => (dice = (dice * 1103515245 + 12345) % 2147483648) / 2147483648; let now = C.now; const inp = { x: 0, y: 0 }, cam = new THREE.PerspectiveCamera(50, 2, 1, 40000); cam.position.set(25600, 470, 38400); cam.lookAt(25610, 520, 37400); cam.updateMatrixWorld(); for (const f of C.friends) f.alive = false; G.flight.pos.set(25600, 470, 38480);
     const go = () => { let gen; const NEXT = () => { C.update(1 / 60, inp, now); now += 1 / 60; C.laid = 99; C.prepare(cam); }; ${POSTER.replace('SECS', secs).replace('await NEXT()', 'NEXT()')} globalThis.JETS = J; }; try { go(); } catch (e) { console.log(e.stack); }`;
   const v = skies.split(',').map(sky => ({ ...(process.env.ONLY ? { only: process.env.ONLY.split(',') } : {}), with: './shipsin.mjs', fight: 1, sky, fov: +(process.env.FOV ?? 50), at: [25600, 470, 38400], look: [25610, 520, 37400], photos: 0, worn: 0, does, then: 'C.laid = 99; C.prepare(cam);' + (process.env.THEN ?? '') }));
   process.exit(spawnSync('node', [fileURLToPath(new URL('./sceneryview.mjs', import.meta.url)), out, JSON.stringify(v), w, h, '1'], { stdio: 'inherit' }).status ?? 1);
