@@ -150,7 +150,7 @@ export function installWarning(game, { label, radio }) {
       else if (none) { g.fillStyle = AMBER; label(g, 'NO FLARES', W / 2, low); }
       // (two hooks run in on the words as it runs in on him, and are white and close when a flare never fails and comes back: LATE in combat.js, shave.js)
       if (close && m.target === PLAYER_TARGET) {
-        const k = Math.min(1, Math.max(0, (m.eta - LATE) / (combat.fair.window - LATE))), now = k === 0, x = 82 + 74 * k, h = 9;
+        const k = Math.min(1, Math.max(0, (m.eta - LATE) / (combat.fair.window - LATE))), now = k === 0, x = 82 + 58 * k, h = 9;
         g.beginPath(); for (let s = -1; s < 2; s += 2) { g.moveTo(W / 2 + s * (x - 6), y - h); g.lineTo(W / 2 + s * x, y - h); g.lineTo(W / 2 + s * x, y + h); g.lineTo(W / 2 + s * (x - 6), y + h); }
         g.strokeStyle = EDGE; g.lineWidth = (now ? 3.4 : 1.8) + LINE; g.stroke(); g.strokeStyle = now ? INK : RED; g.lineWidth = now ? 3.4 : 1.8; g.stroke();
       }
