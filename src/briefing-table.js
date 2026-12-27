@@ -123,7 +123,7 @@ export function installTable({ renderer, world, post }) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
-    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 2.4 : 1.9, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
@@ -136,7 +136,7 @@ export function installTable({ renderer, world, post }) {
         if (bang) { const a = (t - goes * 0.97) * loop / 1.1; bang.visible = a > 0 && a < 1 && s > 0; bang.material.uniforms.uAge.value = clamp(a, 0, 1); bang.material.uniforms.uOn.value = bang.visible ? k : 0; }
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
-        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.55 + eye.d * 0.3, 1, 1.5)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
+        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.4 + eye.d * 0.42, 1, 1.8)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
         g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
       if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
     }
