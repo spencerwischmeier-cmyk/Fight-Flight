@@ -79,7 +79,7 @@ void main() {
   if (low) size *= 1.0 - smoothstep(85.0, 125.0, cameraPosition.y - g.r);
   if (size < 0.03 || g.r < (low ? 0.9 : uReef > 0.5 ? 2.7 : 9.0) || g.r > (low ? 900.0 : 620.0)) return;
   vec4 worn = textureLod(uWorn, p * uWornAt + 0.5, 0.0); vec2 lie = (worn.rg - 0.50196) * 2.008; lie *= abs(lie) * 6.0;
-  float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = worn.b < 0.215 ? -0.62 * smoothstep(0.62, 0.05, 10.0 * abs(worn.b - 0.1)) : (worn.b - 0.50196) * 2.0;      // (WORN_LEAN in land-worn.js)
+  float steep = 1.0 - 1.0 / sqrt(1.0 + dot(lie, lie)), spur = worn.b < 0.215 ? -0.62 + (0.62 - 0.45 * smoothstep(0.015, 0.09, steep)) * smoothstep(0.05, 0.62, 10.0 * abs(worn.b - 0.1)) : (worn.b - 0.50196) * 2.0;      // (WORN_LEAN in land-worn.js)
   float bed = abs(worn.b - 0.1); if (bed < 0.009 && g.r > 4.0) return;      // (a burn runs here: LAND_FRAG, burn; and stones lie along it)
   vec2 w = uIsle + p, f = townUV(p);
   if (uGrid.w > 0.5 && onLine(w - vec2(${VIADUCT.x.toFixed(1)}, ${VIADUCT.z.toFixed(1)}), g.r, aCell.z == 1.0 ? 1.0 : 0.0)) return;      // (nor on the old line, or through its viaduct)
@@ -164,7 +164,13 @@ void main() {
 #ifdef UNDER
   // the shadow: the same picture laid down along the ground, away from the sun. It takes from the ground what the sun gives it there and leaves what the sky gives
   { float lum1 = dot(uSunLow, vec3(0.3, 0.6, 0.1)) * uSunK * max(uSunDir.y, 0.0) * 0.3183 * g.g * cloudSun(w) * smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), sky1 = dot((uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * (1.65 - 0.65 * smoothstep(0.04, 0.22, uSunDir.y)), vec3(0.3, 0.6, 0.1));
-    vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist)); if (vDark < 0.03) return;
+    vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist));
+    if (vDark < 0.24) {      // (in the shade: a dark round its foot, SHADE_VERT in around.js)
+      vDark = 0.42 * (1.0 - smoothstep(260.0, 420.0, dist)) * smoothstep(0.0, 1.0, size); if (vDark < 0.02 || low || hedge) return;
+      vec2 q1 = vec2(position.x * 2.0, position.y * 2.0 - 1.0), o1 = q1 * tall * (bush ? broad * 0.5 : wideOf(kind) * (kind == 0.0 ? 0.62 : 0.42));
+      vec3 at1 = vec3(foot.x + o1.x, ground(p + o1).r + 0.25, foot.z + o1.y); gl_Position = projectionMatrix * viewMatrix * vec4(at1, 1.0);
+      vec3 b1 = cameraPosition - at1; float f1 = length(b1); vec4 n1 = projectionMatrix * viewMatrix * vec4(at1 + b1 / f1 * min(1.5 + 0.014 * f1, 0.5 * f1), 1.0); gl_Position.z = n1.z / n1.w * gl_Position.w; vPic = q1 + 10.0; return;
+    }
     vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
@@ -203,7 +209,7 @@ void main() {
 const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
 
 // (the shadow of a rock is round, whatever its picture is cut to)
-const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
+const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 && vPic.x < 5.0 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
 
 // The heights of an island and how much sun each spot gets past the hills, as a texture the trees can ask. `step` 2
 // gives the heights the coarser land of "Smoothest" is drawn at, so no tree floats.
