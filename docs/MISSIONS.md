@@ -111,7 +111,7 @@ in from the sea, up the gorge under the first arch to the fork, left to the yard
 ## The extras are one story (rounds 12 and 13)
 
 `EXTRAS`: the yard that built the Nightwharf (Needle's Eye), the boat that got away from it (Long Arms), the cruiser that is left (Heavy Weather), the station that told them all where to look (Hard Frost). All four open with the
-campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +4 (it has fifteen rows now, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
+campaign's last win; the blurb of each says why it comes now, the list numbers them +1 to +5 (White Water came in round 21; it had fifteen rows before the second act, keeps to the screen and scrolls inside, and fades at its lower edge while there is more: `moreRows`), and the debrief of one leads on to the next. `game.missions.extras` is their list.
 
 ## Long Arms (round 12)
 
@@ -150,6 +150,15 @@ turns to dawn over 45 s. A low run with walls (`low`, `gorge`), as Needle's Eye.
 - A part with no `via` has its own `at` to begin again from after being shot down.
 - The headland hides the station from the way in: it is taken from above, or from the head of the Sound. Stand-ins (in a mix with the station, the pilots and the weapons of round 13): 2:20 to 3:40 for the sharp one, 3:30 to 4:20 the fair, 4:40 to 5:40 the slow.
 - `node tools/missionfrosttest.node.mjs [level] [flights] [show]`. In the browser `missionfrosttest.chrome.mjs [prefix] [lost]` flies the same mission on the real page, film, trap, debrief and all: it takes `requestAnimationFrame` away from the browser, steps the game forty to the second and draws only the frames it takes pictures of, so a busy machine makes it slow but not wrong (`window.__t` there: copy it for other missions). `lost`: only the lost screen with its five buttons, at three sizes.
+
+## White Water (round 21)
+
+`src/mission-white.js`, the fifth extra: four skimmers (FOES' `combat.spawnSkimmer`, `src/skimmer.js`) run for the Morrow out of the evening sun: one; two from two sides; and one that comes for him (`stays`) and at half its armour runs for the ship after all. Run by a class (`White`, in `JOBS`), its parts are `job`s.
+
+- It is a race: at 158 m/s the first is there after 98 s. One that is gone without having been shot down has got through (`leaks: 3`; two on Hard), and the Morrow is hit where it is seen. 60 points for every kilometre from her at which one is stopped.
+- `WAVES`: metres from the ship, degrees from the sun, the share of a skimmer's own armour (0.55 to 0.85: whole ones took the middling stand-in eight hits each and beat him). The guns, not the missiles, are what wear a pilot down: whoever sits within 1,500 m behind one pays for it.
+- Without skimmers in the fight a heavy comes in low in each one's place, so it flies on any branch.
+- Stand-ins (five each): Normal 2:36 / 3:00 / 5:04, all won; Hard 2:38 / 3:05, and the slow one won once in five. Audit: nothing broke a rule.
 
 ## Coming home (round 12)
 

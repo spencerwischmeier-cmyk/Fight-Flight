@@ -188,7 +188,7 @@ export const LINES = {
   // (their keys count from 21, so that each mission's lines are a pack of their own and not one with an extra's: packOf in src/sound-store.js)
   // ---- Mission 11, Long Swell (src/mission-swell.js)
   m15Brief1: { who: 'awacs', text: 'The yard under the falls built four more hulls, Ember One. We took them for ferries. They are not ferries.' },
-  m15Brief2: { who: 'awacs', text: 'They ride on the air under their own wings, five metres off the sea, at five hundred and seventy. And they are running for the Morrow.' },
+  m15Brief2: { who: 'awacs', text: 'They ride on the air under their own wings, five metres up, at five hundred and seventy. And they are running for the Morrow.' },
   m15Brief3: { who: 'awacs', text: 'You cannot lock them from high up. Come down to the water, and meet them head on if you can. Their guns do not reach in front.' },
   m15Go: { who: 'awacs', text: 'There is the first, right in the sun. It looks like weather. It is not weather.' },
   m15Astern: { who: 'awacs', text: 'It is rolling charges off the stern! Do not sit behind it.' },
