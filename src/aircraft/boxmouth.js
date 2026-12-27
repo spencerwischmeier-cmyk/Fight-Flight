@@ -4,7 +4,7 @@
 import * as K from '../airframe-kit.js';
 import { wallUV } from './duct-look.js';
 
-export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3, back = 0.35, deep = 1.6, fit = 0.94, thick = 0.02 }) {
+export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3, back = 0.35, deep = 1.6, fit = 0.94, thick = 0.02, holes = true }) {
   const { centre: [cx, cy], half: [hx, hy], lean = 0, rakeFrom, rake } = box, lipAt = (x, y) => lip + (x - rakeFrom[0]) * rake[0] + (rakeFrom[1] - y) * rake[1];
   const y0 = cy - hy * fit, y1 = cy + hy * fit, vs = [0, 0.09, 0.5, 0.91, 1], round = [0.12, 0.02, 0, 0.02, 0.12], out = z => body.fus(z).w + gap;
   const row = (d, r, off = 0) => vs.map((v, k) => { const y = K.lerp(y0, y1, v); let z = lipAt(out(lip), y) + d + (r ? round[k] * r : 0); const x = out(z) + (y - cy) / hy * lean + off; return [sign * x, y, z]; });
@@ -15,6 +15,13 @@ export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3,
   // the wedge between it and the body, dark from a hand's breadth behind the lip on; its floor and its roof are the cowl's own
   const shut = [0, 1].map(e => vs.map((v, k) => { const y = K.lerp(y0, y1, v), z = lipAt(out(lip), y) + 0.1; return [sign * ((e ? out(z) - thick * 1.6 : cx - hx * (k % 4 ? 0.96 : 0.78)) + (y - cy) / hy * lean), y, z]; }));
   dark.push(K.surface(shut, K.DARK_UV, [0, 0, -1]));
+  // (round 23: bare up close, it was the plainest thing beside the cockpit) where the slow air is drawn off: two staggered rows of slots just inside the lip, and the joint of the ramp's
+  // moving half, all in ink, four millimetres proud. 38 triangles a side.
+  if (holes) {
+    const dot = (v, h, d, w) => K.surface([d, d + w].map(q => [v - h, v + h].map(u => { const y = K.lerp(y0, y1, u), z = lipAt(out(lip), y) + q; return [sign * (out(z) + (y - cy) / hy * lean + 0.004), y, z]; })), K.DARK_UV, [sign, 0, 0]);
+    for (let i = 0; i < 9; i++) dark.push(dot(0.13 + i * 0.09, 0.027, 0.05, 0.017), dot(0.175 + i * 0.08, 0.024, 0.115, 0.017));
+    dark.push(dot(0.5, 0.44, -ahead * 0.42, 0.009));
+  }
   return { skin: [face, edge], dark };
 }
 
