@@ -15,7 +15,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <script type="importmap">{"imports":{"three":"./lib/three-0.187.0/three.module.js"}}</script>
-<script>try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) { const f = `./src/aircraft/${j}.js`; document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: JSON.parse(document.querySelector('[type=importmap]').textContent).imports[f] ?? f })); } } catch (e) { /* it comes a moment later */ }</script>
+<script>try { performance.setResourceTimingBufferSize(2000); } catch (e) { /* the list in the head is kept in any case */ }
+try { const j = JSON.parse(localStorage['sft-pilot'] ?? '{}').selected?.jet; if (/^[a-z]+\d+$/.test(j) && j !== 'sf26' && document.querySelector('[type=importmap]')) { const f = `./src/aircraft/${j}.js`; document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: JSON.parse(document.querySelector('[type=importmap]').textContent).imports[f] ?? f })); } } catch (e) { /* it comes a moment later */ }</script>
 <link rel="preload" as="image" href="art/pic-last-light.webp" fetchpriority="high">
 <!-- preload: every script the title needs, fetched at once. Made by `node tools/preload.mjs`: run it, do not edit -->
 <link rel="modulepreload" href="src/main.js" data-kb="32">
