@@ -30,6 +30,8 @@ export function mouth({ body, y, half, smile, square = 0.62, rake = 0.55, rows, 
     const ca = Math.cos(a), sa = Math.sin(a), ex = Math.sign(ca) * Math.abs(ca) ** square, ey = Math.sign(sa) * Math.abs(sa) ** square;
     let x = ex * hx * g, py = y + ey * hy * (g < 1 ? 1 - (1 - g) * 1.9 : g) + smile * (x / hx) ** 2; const zz = z + slant * (1 - ey) * hy * rake;
     if (inside) return [x, Math.min(py, body.bottomY(zz, x) - 0.015), zz];
+    // (round 23: where the upper lip comes within a hand of the belly it goes up into it, out of sight: the plate is the roof there. It lay a finger under the skin, a bright crescent of scraps)
+    if (sa > 0 && zz < melt[0] + 0.4) { const b = body.bottomY(zz, x); if (Math.abs(x) < body.sec(zz).w - 0.03) { const w = (1 - F.ramp(0.1, 0.2, b - py)) * (1 - F.ramp(0.52, 0.84, Math.abs(x) / hx)); if (w > 0) py = lerp(py, Math.max(py, b + 0.05), w); } }
     const t = F.ramp(melt[0], melt[1], zz);
     if (t) { const s = skinFrom(x, py, zz), k = Math.min(1, (1 - 0.014 / Math.hypot(s[0], s[1] - cy))); x = lerp(x, s[0] * k, t); py = lerp(py, cy + (s[1] - cy) * k, t); }
     return [x, py, zz];
