@@ -29,4 +29,10 @@ const shop = AIRFRAMES.filter(forSale).filter(a => a.price > 0).sort((a, b) => a
   check('every aircraft is best at something', AIRFRAMES.every(a => bestOf(bars(a)).length > 3)); check('a picture for a mission with none of its own', pictureOf({ id: 'none', sky: 'noon' }) === 'art/pic-sky-noon.webp');
   check('a test keeps the short way', wanted(new URLSearchParams(''), true) === false && wanted(new URLSearchParams('menus=1'), true) === true);
 }
+{
+  const { figures, favourite } = await import('../src/menu-pilot.js'), record = { stats: { missileKills: 40, gunKills: 12, time: 3900, sorties: 31 }, medals: { a: 1 }, jets: { sf26: { sorties: 20, kills: 30, time: 2000 }, dl9: { sorties: 11, kills: 22, time: 1900 } }, kinds: {}, used: {} };
+  const f = figures({ record }, { campaign: { cleared: 6, missions: 10 }, rivals: { beaten: 1, all: 6 } });
+  check('the pilot\u2019s six figures', f.length === 6 && f[0][1] === 52 && f[1][2](f[1][1]) === '1 h 5 min' && f[3][3] === 10 && f[5][3] > 10, f.map(x => x.slice(0, 2)));
+  check('and the aircraft he flies most', favourite({ record }).id === 'sf26' && /33 min, 30 shot down/.test(favourite({ record }).words), favourite({ record })); check('none for one who has flown nothing', favourite({ record: { jets: {} } }) === null);
+}
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

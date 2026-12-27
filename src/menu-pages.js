@@ -3,7 +3,6 @@
 // menus.js starts it. The styles are in index.html, "the pages of the menus". docs/MENUS.md, "How the pages move".
 import { game, on } from './game.js';
 import { airframeById } from './airframes.js';
-import { paintById } from './paint.js';
 import { OUTLINES } from './hangar-outlines.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
@@ -25,8 +24,8 @@ export const settle = () => { for (const j of [...running.values()]) j.end(); };
 const figure = t => { const n = Number(String(t).replace(/[−–]/g, '-').replace(/[^\d.-]/g, '')); return Number.isFinite(n) && /\d/.test(t) ? n : null; };
 
 // What a sortie brought: what he has now against what he had as it began. Pure (tools/menupagestest.node.mjs).
-//   { credits, jets: [ids], paints: [ids], medals: [names] } twice; the landing's name and pay, if he landed
-export function haul(was, now, landing = null) {
+//   { credits, jets: [ids], paints: [ids], medals: [names] } twice; how he landed, if he did; what a paint is called
+export function haul(was, now, landing = null, paintById = () => null) {
   const fresh = (a = [], b = []) => b.filter(x => !a.includes(x)), out = [], n = (now?.credits ?? 0) - (was?.credits ?? 0);
   if (n > 0) out.push({ kind: 'credits', head: 'Credits', n });
   for (const id of fresh(was?.jets, now?.jets)) out.push({ kind: 'jet', head: 'New aircraft', id, name: airframeById(id)?.short ?? id });
@@ -73,9 +72,9 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   const menu = $('menu'); if (menu && typeof MutationObserver === 'function') new MutationObserver(() => { if (!menu.hidden && menu.classList.contains('settings') && where) where.textContent = 'Kept on this device'; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
 
   // ---- the debrief: the mission's own picture behind it, the figures run up, the rank struck, and what was won
-  const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], blow = 0;
+  const sheet = $('mission-debrief'), won = $('db-won'); let had = null, last = null, medals = [], blow = 0, paintOf;
   const has = () => { const p = game.progress, o = p?.record?.owned; return { credits: p?.credits ?? 0, jets: [...o?.jets ?? []], paints: [...o?.paints ?? []] }; };
-  on('begin', () => { had = has(); medals = []; last = null; });
+  on('begin', () => { had = has(); medals = []; last = null; if (!paintOf) import('./paint.js').then(m => { paintOf = m.paintById; }); });          // (the paints' names are not needed before the title)
   on('medal', m => { if (m?.name && !medals.includes(m.name)) medals.push(m.name); });
   on('mission:end', m => { last = m; });
   function chip(x) {
@@ -90,7 +89,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     picture($('db-pic'), m ? pictureOf(m) : 'art/pic-sky-dusk.webp');
     const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
     if (won) {
-      const list = haul(had, { ...has(), medals }, game.landing?.result); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !list.length;
+      const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !list.length;
       sheet.classList.add('dressed');          // (what the chips say is not said again in a sentence)
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }

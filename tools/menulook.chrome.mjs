@@ -63,7 +63,9 @@ try {
   await step('jets', () => { $('pk-back').click(); G.missions.leave(); G.ui.start.hidden = false; $('hangar-open').click(); }, '#hangar', 'wp');
   await step('record', () => document.querySelector('[data-hg-tab="record"]')?.click(), '#hangar', 'w');
   await step('loadout', () => document.querySelector('[data-hg-tab="loadout"]')?.click(), '#hangar', 'w');
-  await step('help', () => { $('hg-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); G.ui.start.hidden = false; $('help-open').click(); }, '#help', 'wp');
+  await step('pilot', () => { $('hg-back').click(); behind('none'); G.ui.start.hidden = false; const r = G.progress.record, t = Date.now() / 1000; Object.assign(r.stats, { missileKills: 212, gunKills: 61, time: 25400, sorties: 74 }); r.jets.fs17 = { sorties: 31, kills: 140, time: 12400 };
+    r.log = [['last-light', true, 'S', 9], ['wasp-season', false, null, 4], [null, null, null, 12], ['daily', true, 'A', 7], ['midnight-hold', true, 'B', 11]].map(([id, won, rank, kills], i) => ({ at: t - i * 70000, jet: i % 2 ? 'fs17' : 'sf26', mode: id ? 'mission' : 'free', id, won, rank, kills, time: 200 + i * 31, pay: 100 })); $('pilot-open').click(); }, null, ''); await sleep(900); await step('pilot', null, '#pilot');
+  await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); }, '#help', 'wp');
   await step('settings', () => { $('help-back').click(); $('settings-open').click(); $('row-rumble').hidden = false; document.body.classList.add('pad'); }, '#menu');
   await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', 'ws');
   await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);

@@ -85,6 +85,8 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       const t = p ? `${num(p.credits)} credits` : ''; if (purse.textContent !== t) purse.textContent = t;
     } catch (e) { console.warn('The main menu does not know how he stands:', e?.message ?? e); }
   }
+  // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
+  let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
   duel.addEventListener('click', () => { tick(); M()?.open?.('rivals'); });
   new MutationObserver(words).observe(start, { attributes: true, attributeFilter: ['hidden'] }); on('progress:change', words); words();
 
@@ -229,5 +231,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next && live && H()?.showJet) next.hidden = false;
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; tick(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
-  return { live, front, pick, words, pages, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, get pilot() { return pilot; }, get picking() { return !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

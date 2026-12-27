@@ -85,10 +85,8 @@
 <link rel="modulepreload" href="src/airframe-qm88.js" data-kb="1">
 <link rel="modulepreload" href="src/airframe-hd90.js" data-kb="1">
 <link rel="modulepreload" href="src/gorge.js" data-kb="8">
-<link rel="modulepreload" href="src/paint.js" data-kb="4">
 <link rel="modulepreload" href="src/picture-slices.js" data-kb="1">
 <link rel="modulepreload" href="src/effects.js" data-kb="16">
-<link rel="modulepreload" href="src/rival-paints.js" data-kb="2">
 <link rel="modulepreload" href="src/smoke-picture.js" data-kb="2">
 <link rel="modulepreload" href="src/boil-picture.js" data-kb="1">
 <link rel="modulepreload" href="src/fire-light.js" data-kb="3">
@@ -104,6 +102,7 @@
 <link rel="modulepreload" href="src/jet-tally.js" data-kb="5" fetchpriority="low">
 <link rel="modulepreload" href="src/jet-mount.js" data-kb="12" fetchpriority="low">
 <link rel="modulepreload" href="src/paint-marks.js" data-kb="6" fetchpriority="low">
+<link rel="modulepreload" href="src/paint.js" data-kb="4" fetchpriority="low">
 <link rel="modulepreload" href="src/paint-coats.js" data-kb="11" fetchpriority="low">
 <link rel="modulepreload" href="src/skin-glow.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/jet-paint.js" data-kb="31" fetchpriority="low">
@@ -132,6 +131,7 @@
 <link rel="modulepreload" href="src/foe-shade.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/hurt-spots.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/paint-patterns.js" data-kb="8" fetchpriority="low">
+<link rel="modulepreload" href="src/rival-paints.js" data-kb="2" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/well-look.js" data-kb="3" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/fits.js" data-kb="1" fetchpriority="low">
 <link rel="modulepreload" href="src/aircraft/hook.js" data-kb="3" fetchpriority="low">
@@ -1802,6 +1802,41 @@ body[data-went]{--go:-20px}
 .pad :is(#set-tabs,#br-tabs,#hg-tabs)::before{content:"L1"}
 .pad :is(#set-tabs,#br-tabs,#hg-tabs)::after{content:"R1"}
 .pad #list-flip::after{content:"R1";margin-left:9px}
+
+/* the pilot's page (src/menu-pilot.js): his grade and his figures at the left, the aircraft he flies most and his last flights at the right */
+#pilot{display:grid;grid-template:"head side" auto "figs side" minmax(0,1fr) "feet feet" auto / minmax(0,53fr) minmax(0,47fr);gap:12px 34px}
+#pilot>*{position:relative}
+#pilot .pic{position:absolute}
+#pilot .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,10,16,.88),rgba(7,10,16,.6) 60%,rgba(7,10,16,.66)),linear-gradient(rgba(7,10,16,0) 60%,rgba(7,10,16,.8))}
+#pilot .head{grid-area:head;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;align-items:center}
+#pl-badge{color:var(--amber);line-height:0}
+#pilot h2{font-size:clamp(28px,9.4vh,42px)}
+#pl-rail{display:block;height:4px;margin:7px 0 5px;background:rgba(246,236,218,.22)}
+#pl-bar{display:block;height:100%;background:var(--amber);transform:scaleX(0);transform-origin:0 50%}
+#pilot .say{font-size:12px;line-height:1.3}
+#pl-figs{grid-area:figs;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:8px}
+#pl-figs div{padding:5px 0 7px 12px;border-left:3px solid rgba(246,236,218,.26);background:linear-gradient(90deg,rgba(16,22,32,.8),rgba(16,22,32,.2))}
+#pl-figs b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(28px,9vh,38px);line-height:1.05;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pl-figs small{font-size:.55em;color:rgba(246,236,218,.7)}
+#pl-figs i{display:block;font-style:normal;font-size:11.5px;color:rgba(246,236,218,.8)}
+#pilot .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+#pl-jet{display:flex;align-items:center;gap:18px;padding:8px 16px;border-left:3px solid var(--amber);background:linear-gradient(90deg,rgba(122,82,38,.8),rgba(60,44,27,.4))}
+#pl-jet svg{flex:none;width:92px;height:70px;fill:var(--amber)}
+#pl-jet b{display:block;font-family:var(--display);font-weight:400;font-size:27px;line-height:1.1;letter-spacing:.02em}
+#pl-jet span{font-size:12px;color:rgba(246,236,218,.9)}
+#pl-log p{display:grid;grid-template-columns:46px minmax(0,1fr) auto 48px 40px;gap:9px;padding:0 10px;font-size:12px;line-height:24px;border-bottom:1px solid rgba(246,236,218,.13);background:rgba(10,14,21,.56);white-space:nowrap;font-variant-numeric:tabular-nums}
+#pl-log span{overflow:hidden;text-overflow:ellipsis}
+#pl-log span:is(:first-child,:nth-child(3)){color:rgba(246,236,218,.72)}
+#pl-log span:nth-child(n+4){text-align:right}
+#pl-log [data-good] span:last-child{color:var(--amber);font-weight:600}
+#pl-log .none{display:block}
+#pilot .feet{grid-area:feet}
+#pilot:not([hidden])>:is(.side){animation:pg-in .2s .04s cubic-bezier(.2,.7,.2,1) backwards}
+#pilot>.pic+.head,#pl-figs{animation:pg-in .2s cubic-bezier(.2,.7,.2,1) backwards}
+.quiet{flex-wrap:wrap;justify-content:flex-end}
+.wayin #flown{pointer-events:auto;cursor:pointer}
+@media (max-width:760px) and (orientation:landscape){#pilot{gap:10px 20px}#pl-jet{padding:6px 12px;gap:12px}#pl-jet svg{width:66px;height:50px}#pl-jet b{font-size:22px}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px;gap:7px;font-size:11.5px}#pl-log span:nth-child(3){display:none}}
+@media (orientation:portrait){#pilot{grid-template:"head" auto "figs" auto "side" minmax(0,1fr) "feet" auto / minmax(0,1fr);gap:16px}#pilot .side{justify-content:flex-start}#pl-log p{grid-template-columns:42px minmax(0,1fr) 44px 38px}#pl-log span:nth-child(3){display:none}}
 </style>
 <section id="free" class="way" aria-label="Free flight" hidden>
   <div class="pic" id="fr-pic" aria-hidden="true"></div>
@@ -1818,6 +1853,13 @@ body[data-went]{--go:-20px}
   <div class="nums"><div id="pk-bars"></div><p class="say" id="pk-about"></p><p id="pk-fit"></p></div>
   <div id="pk-side"><p class="sub">Special weapon</p><div id="pk-arms" data-strip></div><p id="pk-arm-say"></p></div>
   <div class="foot"><button class="big" id="pk-back" data-back>Back</button><div class="strip" id="pk-jets" data-strip></div><button class="big main" id="pk-go" data-first>Launch</button></div>
+</section>
+<section id="pilot" class="way" aria-label="Pilot" hidden>
+  <div class="pic" id="pl-pic" aria-hidden="true"></div>
+  <div class="head"><span id="pl-badge"></span><div><p class="sub">Ember One</p><h2 id="pl-grade"></h2><i id="pl-rail"><u id="pl-bar"></u></i><p class="say" id="pl-next"></p></div></div>
+  <div id="pl-figs"></div>
+  <div class="side"><div id="pl-jet"><svg viewBox="0 0 50 38" aria-hidden="true"><path d=""/></svg><div><p class="sub">Flown most</p><b></b><span></span></div></div><div id="pl-log"></div></div>
+  <div class="feet"><button class="big" id="pl-back" data-back>Main menu</button><i></i><button class="big main" id="pl-more" data-first>Medals and logbook</button></div>
 </section>
 <section id="front" aria-label="Fight Flight" hidden>
   <button id="front-go" data-first><span class="mark"><b>Fight</b> <em>Flight</em></span><span class="rule"></span><span class="press"><i class="a">Tap to start</i><i class="b">Press any button</i><i class="c">Loading</i></span><span class="foot">Best with sound on and the phone held sideways</span></button>
