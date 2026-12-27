@@ -1,9 +1,10 @@
-// A moment of its own for five more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
+// A moment of its own for seven more missions of the first act (docs/MISSIONS.md, "Moments"): short, seen, spoken, and never what wins or loses the mission.
 //   First     Last Light: Ember Two and Three are on his wings as it begins, out of fuel, and leave him the evening
 //   Field     Harrow Watch: the field's own guns, and what a bomber that gets through does to it
 //   Thorn     Long Shadows: before their leader fights, he comes up beside Ember One with his guns cold, to see who it is
 //   Rail      Cold Morning: a big missile is raised on the slope; burn it on its rail, or chase it, or let Harrow have it
 //   Powder    Salt Road: the second convoy has an ammunition ship in the middle of it, and it goes up a few seconds after it is sunk
+//   Lamp      Low Tide: a lamp on the water marks the way between the beams
 //   Straggler Slow Freight: Drover Two loses an engine, drops back alone, and throws his load over the side to get up again
 //   Day       the daily sortie, on a day of 'Two of ours'
 // Each is a mission's class as src/mission-act2.js describes them (JOBS), beside the mission's ordinary rules. `plain: true`: the marks are the mission's own.
@@ -227,6 +228,28 @@ export class Powder extends Moment {
   }
   rows() { return this.n ? [['Went up with the ammunition', String(this.n), this.n * POWDER.points]] : []; }
   release() { this.e = null; }
+}
+
+// ---------------------------------------------------------------- Low Tide
+// Between the two platforms out at sea, where the beams leave a gap, somebody of ours has sat in a rubber boat since midnight with a lamp: Drover's second pilot. The lamp
+// is the way through, seen from five kilometres on a grey sea; right over him, low, is worth something. (The boat and its dye are Small Light's, src/mission-raft.js.)
+export const LAMP = { x: 0, z: -8700, seen: 5200, over: 260, high: 135, points: 400 };
+export class Lamp extends Moment {
+  constructor(...a) { super(...a); if (this.state !== 'over') this.state = ''; this.boat = null; this.beat = 0; this.ask = 0; }
+  update(dt, run) {
+    if (run.over || run.phase > 0) { if (this.boat && run.phase > 0) this.release(); return; }
+    const C = this.C, P = C.player, p = this._at(LAMP.x, 0.4, LAMP.z, _a), d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); this.t += dt;
+    if (!this.boat && (this.ask -= dt) <= 0) { this.ask = 1; this.boat = this.tell.raft?.(p) ?? null; } this.boat?.place(p, this.t);
+    // two flashes and a breath; from far off as large as it must be to be seen, a two hundredth of the way to it
+    if ((this.beat -= dt) <= 0) { this.two = !this.two; this.beat = this.two ? 0.32 : 1.25; if (d < 9000) { _b.set(p.x, 2.2, p.z); C._spawn?.('flash', _b, 0, 0, 0, 0.2, 1 + d * 0.0022, 2 + d * 0.0042); } }
+    if (!this.told && d < LAMP.seen) { this.told = true; this.tell.toast('A lamp on the water: fly over it, low', 'info'); this.tell.say('d9Lamp', 5, 0.2, 7); }
+    if (this.state !== 'over' && !P.dead && d < LAMP.over && P.pos.y < LAMP.high) {
+      this.state = 'over'; this.tell.toast('Right over him', 'good'); this.tell.say('d9Over', 5, 1.4, 9);
+      for (let i = 0; i < 9; i++) { const a = i * 0.7; _b.set(p.x + Math.cos(a) * 7, 0.8, p.z + Math.sin(a) * 7); C._spawn?.('foam', _b, P.vel.x * 0.06 + Math.cos(a) * 9, 4, P.vel.z * 0.06 + Math.sin(a) * 9, 1.6, 2, 9); }          // (and he is wet)
+    }
+  }
+  rows() { return this.state === 'over' ? [['Over the lamp', 'Yes', LAMP.points]] : []; }
+  release() { this.boat?.remove?.(); this.boat = null; }
 }
 
 // ---------------------------------------------------------------- Slow Freight

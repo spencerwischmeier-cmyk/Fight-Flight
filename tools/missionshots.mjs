@@ -2,12 +2,14 @@
 // which draws nothing but finds every misspelt name) play the very same thing. A step: { begin: [mission, part to begin from or null, its class's keep, tally, ground targets still standing] },
 // { until: [words of a test, seconds, what it is] }, { js }, { pass: seconds }, { pilot: true or false }, { cam: words, or null for the game's own }, { pic: name, k: frames drawn }, { size: [w, h] }.
 export const ROUND = (o, a, u, s, fov = 40) => `(() => { const p = ${o}.pos, f = ${o}.fwd, h = Math.hypot(f.x, f.z) || 1, x = f.x / h, z = f.z / h; return [[p.x + x * ${a} - z * ${s}, Math.max(p.y + ${u}, 4), p.z + z * ${a} + x * ${s}], [p.x, p.y, p.z], ${fov}]; })()`;
-export const LOOKS = { 'long-swell': 'dawn', 'following-sea': 'front', 'lights-out': 'night', 'midnight-hold': 'night', 'small-light': 'mist', 'white-water': 'dusk', 'wasp-season': 'noon', 'long-shadows': 'dusk', 'cold-morning': 'dawn', 'salt-road': 'noon', 'slow-freight': 'dawn', 'last-light': 'dusk', 'harrow-watch': 'overcast' };
+export const LOOKS = { 'long-swell': 'dawn', 'following-sea': 'front', 'lights-out': 'night', 'midnight-hold': 'night', 'small-light': 'mist', 'white-water': 'dusk', 'wasp-season': 'noon', 'long-shadows': 'dusk', 'cold-morning': 'dawn', 'salt-road': 'noon', 'slow-freight': 'dawn', 'last-light': 'dusk', 'harrow-watch': 'overcast', 'low-tide': 'overcast' };
 const at = (x, y, z, X, Y, Z, fov) => `[[${x}, ${y}, ${z}], [${X}, ${Y}, ${Z}], ${fov}]`;
 export const SHOTS = [
   // the first thing anybody sees of the campaign: two on his wings; and Harrow after a bomber has got through
   { begin: ['last-light', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J?.t > 2.5', 40, 'two of ours on his wings'] }, { pic: '38-wings' },
   { begin: ['harrow-watch', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0', 40, 'the watch begins'] }, { js: 'const B = G.scenery.base, f = G.flight; f.pos.set(B.x, 900, B.z + 3000); C.player.pos.copy(f.pos); J.through({ fwd: { x: 0.8, z: -0.6 } }); J.sticks[0].t = 0.1' }, { pass: 1.6 }, { js: 'window.__q = J._base(C.player.pos.clone())' }, { cam: at('__q.x + 900', '__q.y + 210', '__q.z + 1500', '__q.x', '__q.y + 20', '__q.z', 46) }, { pic: '39-field', k: 4 }, { cam: null },
+  // the lamp on the water in Low Tide, from a mile off and as he comes to it
+  { begin: ['low-tide', null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0', 40, 'the low run begins'] }, { js: 'const f = G.flight, g = G.missions.goal; f.pos.set(g.x, 95, g.z - 10500); C.player.pos.copy(f.pos); window.__q = g' }, { pass: 0.4 }, { cam: at('__q.x + 9', 16, '__q.z - 8745', '__q.x', 1, '__q.z - 8700', 40) }, { pic: '37-lamp', k: 4 }, { cam: at('__q.x + 60', 90, '__q.z - 10200', '__q.x', 1, '__q.z - 8700', 50) }, { pic: '37b-lamp-far', k: 8 }, { cam: null },
   // the salute: from behind him, and past his wing at Ember One
   { begin: ['long-shadows', 1, null] }, { until: ['J?.state === "beside" && J.held > 0.45', 30, 'their leader comes up beside him'] }, { pic: '40-salute' }, { cam: ROUND('J.e', 13, 4, 27, 44) }, { pic: '41-beside' }, { cam: null },
   // the big missile, standing; and on its way

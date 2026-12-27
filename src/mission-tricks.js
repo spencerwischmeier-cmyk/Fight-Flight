@@ -24,6 +24,7 @@ export class Twin extends Moment {
     // the smoke that tells them apart, as long as there are two
     if (this.d && (this.puff = (this.puff ?? 0) - dt) <= 0) { this.puff = 0.12; C._spawn?.('soot', r.pos, r.vel.x * 0.15, 1, r.vel.z * 0.15, 3.2, 1.6, 9); }
   }
+  after(dt, run) { this.update(dt, run); }
   kill(e) { if (e !== this.d) return; this.d = null; this.tell.toast('That was the tin one', 'info'); this.tell.say('rvMagpieTin', 7, 0.4, 6); }
 }
 

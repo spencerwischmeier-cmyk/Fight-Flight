@@ -1,11 +1,11 @@
 // The moments of Long Shadows, Cold Morning, Salt Road and Slow Freight (src/mission-moments.js), and what Magpie and Tollgate have up their sleeves (src/mission-tricks.js), each looked at by itself: the real fight, jet, islands and mission
 // wiring in plain Node, the parts before it cut short. Nobody has to win anything here (tools/missionranks.node.mjs does that): what each does, and what it does not.
-// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|straggler|twin|gate]
+// usage: node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|twin|gate]
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat } from '../src/combat.js';
 import { MISSIONS } from '../src/mission-data.js';
-import { FIELD, SALUTE, RAIL, POWDER, STRAGGLE } from '../src/mission-moments.js';
+import { FIELD, SALUTE, RAIL, POWDER, LAMP, STRAGGLE } from '../src/mission-moments.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { GATE } from '../src/mission-tricks.js';
 import { buildIslands, heightAt, landBetween } from '../src/island-shape.js';
@@ -89,6 +89,10 @@ if (do_('powder')) {
   }); return { r, W: lost[0], C2: lost[1], hurt, ok, tag }; };
   const x = go(250), y = go(1500); console.log(`     the warship lost ${(x.W * 100).toFixed(0)}% of its armour, the ship behind ${(x.C2 * 100).toFixed(0)}%; he, 250 m off, ${x.hurt}, and 1,500 m off ${y.hurt}`);
   check('Salt Road: the ammunition ship takes most of the warship and of the ship behind with it', x.tag === 'AMMO' && x.W > 0.6 && x.C2 > 0.6 && said.includes('a4Clear'), JSON.stringify([x.tag, x.W, x.C2])); check('  whoever is over it is hurt and not killed; a mile off he is not', x.hurt > 20 && x.hurt < 75 && x.ok && y.hurt === 0, `${x.hurt} ${y.hurt}`);
+}
+if (do_('lamp')) {
+  const go = (off, high) => fly('low-tide', 5, (run, at, j, inp) => { if (at > 1 && !run.put) { run.put = true; const g = game.missions.goal; flight.pos.set(g.x + LAMP.x + off, high, g.z + LAMP.z - 2600); combat.player.pos.copy(flight.pos); flight.setAttitude?.(Math.PI, 0, 0); } if (run.put) { const g = game.missions.goal, to = Math.atan2(-(g.x + LAMP.x + off - flight.pos.x), -(g.z + LAMP.z + 4000 - flight.pos.z)), h = Math.atan2(-flight.forward.x, -flight.forward.z), t = Math.atan2(Math.sin(to - h), Math.cos(to - h)); inp.x = Math.max(-1, Math.min(1, -t * 3)); inp.y = Math.max(-1, Math.min(1, (high - flight.pos.y) / 200 - flight.forward.y * 4)); } if (at > 40) return false; }, { from: 0, limit: 45 });
+  const a = go(40, 100), heard = said.includes('d9Lamp') && said.includes('d9Over'), b = go(900, 100), c = go(40, 400); check('Low Tide: right over the lamp, low, is worth something; beside it, or high over it, is not', row(a, 'Over the lamp')?.[2] === LAMP.points && heard && !row(b, 'Over the lamp') && !row(c, 'Over the lamp'), JSON.stringify([a.extra, b.extra, c.extra, heard]));
 }
 if (do_('straggler')) {
   let back = 0, low = 0, prey = 0, up = 0; const r = fly('slow-freight', 5, (run, at, j, inp) => { const D = game.missions.convoy, f = j.f; if (j.load && j.load < 3 && f) { flight.pos.copy(f.pos); flight.pos.y += 300; combat.player.pos.copy(flight.pos); } for (const t of D.ships) if (t?.alive) t.hp = t.maxHp; if (!f) return; const L = D.line, lead = D.ships[0]; back = Math.max(back, (lead.pos.x - f.pos.x) * L.ux + (lead.pos.z - f.pos.z) * L.uz); low = Math.max(low, lead.pos.y - f.pos.y); if (combat.enemies.some(e => e.alive && e.prey === f)) prey++; up = Math.max(up, combat.chutes.up); if (j.state === 'back') return false; }, { limit: 140 });

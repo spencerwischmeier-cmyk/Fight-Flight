@@ -129,6 +129,8 @@ export const LINES = {
   m9Start: { who: 'awacs', text: 'You are off their screens. Keep it that way.' },
   m9Beam: { who: 'awacs', text: 'You are in a radar beam. Get clear before they are sure of you.' },
   m9High: { who: 'awacs', text: 'You are too high, Ember One. Get down.' },
+  d9Lamp: { who: 'drover', text: 'That lamp on the water is my second pilot, Ember One. He drew the short straw. Fly right over him and you are through.' },
+  d9Over: { who: 'drover', text: 'He says thank you for the spray. He says other things as well.' },
   m9Gap: { who: 'awacs', text: 'Two radar platforms ahead, one on each side. Fly between them.' },
   m9Cove: { who: 'awacs', text: 'Kiln Head is in front of you. The fuel is in the cove on the south side.' },
   e9Where: { who: 'enemy', text: 'Something just went by, low on the water. Did anyone see it?' },

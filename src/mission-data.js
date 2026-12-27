@@ -433,13 +433,13 @@ export const MISSIONS = [
 
   // The low run: nothing to fight that cannot be left asleep. Height, the edges of three beams, one strike and away.
   {
-    id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run',
+    id: 'low-tide', name: 'Low Tide', place: 'Kiln Head', sky: 'overcast', kind: 'low run', lamp: true,          // (lamp: a boat with a lamp marks the gap, src/mission-moments.js)
     blurb: 'Under the radar to the fuel in the cove behind Kiln Head, and out again.',
     checkpoints: true,
     brief: ['m9Brief3', 'm9Brief2'],
     expect: 'Over 150 metres every radar sees you. Red rings on your radar show where they see you even down low: go round, or be quick. If one finds you its guns wake and fighters come.',
     suits: { by: 'speed', text: 'Fast does well here: less time in a beam.' },
-    lives: 4, par: 240, ranks: { S: 5850, A: 5000, B: 2500, easy: { S: 4850, A: 4300, B: 2400 }, hard: { S: 7100, A: 6500, B: 3000 } },
+    lives: 4, par: 240, ranks: { S: 6250, A: 5400, B: 2800, easy: { S: 5150, A: 4600, B: 2600 }, hard: { S: 7600, A: 7000, B: 3300 } },
     worth: { radar: 200, gun: 200, missile: 200 },       // (little for shooting up what is better left asleep: the fuel is the job)
     goal: { island: 'Kiln Head', reach: 2600 },
     start: { at: { x: 6500, y: 120, z: -28300, toward: { x: 6000, z: -15600 } } },
