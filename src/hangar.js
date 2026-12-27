@@ -1138,6 +1138,7 @@ export function install() {
   }
   let sized = '';                              // the screen's size when the panel was last measured
   const sizeNow = () => `${innerWidth}x${innerHeight}`;
+  const LENS = 1.22;
   let looked = 0;                              // (how often the page of choosing was asked for its columns before they stood there)
   function measure() {
     if (picking) {      // (between the figures and the weapons, over the strip of aircraft, and as large as that leaves room for: `fill`, its share of the picture's width. LOOK, round 21)
@@ -1210,8 +1211,8 @@ export function install() {
     if (!fix && game.jet?.studio && game.jet.model?.size) {
       const from = cam.position.distanceTo(at) || 1, S = game.jet.model.size;
       if (picking) {      // (choosing: tip to tip as it is seen from here, or fin to belly if that is more; never among its own nose)
-        const c = Math.abs(Math.cos(rig.orbit)), s = Math.abs(Math.sin(rig.orbit)), tall = (S.box ? S.box.max.y - S.box.min.y : 5) * 0.5 + S.length * 0.09;
-        near = 1 - Math.min(27, Math.max(Math.max(S.span * 0.5 * c, S.length * 0.5 * s) / (view.fill * th * cam.aspect), tall / (0.72 * th), S.length * 0.5 + 4)) / from;
+        const c = Math.abs(Math.cos(rig.orbit)), s = Math.abs(Math.sin(rig.orbit)), tall = (S.box ? S.box.max.y - S.box.min.y : 5) * 0.5 + S.length * 0.09, t = th / LENS;
+        near = 1 - Math.min(27, Math.max(Math.max(S.span * 0.5 * c, S.length * 0.5 * s) / (view.fill * t * cam.aspect), tall / (0.72 * t), S.length * 0.5 + 5)) / from;
       } else near = Math.max(clamp(1 - Math.max(S.length, S.span) / 2 / (0.84 * hx) / from, near, 0.3), 1 - 27 / from);
     }
     if (!fix) view.near = Math.abs(near - view.near) < 1e-4 || k < 1 || !dt ? near : view.near + (near - view.near) * ease;
@@ -1257,6 +1258,7 @@ export function install() {
     // the long lens (the rig sets its own angle again on the next frame)
     let half = th;
     if (view.tele > 0) { half = th / (1 + 3.2 * view.tele * view.tele + 0.8 * view.tele); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }
+    else if (picking) { half = th / (1 + (LENS - 1) * k); cam.fov = Math.atan(half) * 360 / Math.PI; cam.updateProjectionMatrix(); }      // (a longer lens from further off: from fifteen metres the nose was too big for the rest)
     // Its middle on the screen is not its middle in metres: what is nearer looks bigger, and from the quarter a tail ran off
     // the edge of a small phone with room to spare at the nose. So the view is centred between its ends as they are seen
     // (nose, tail, tips and tailplane). Not in a fixed look, which has an aim of its own, and less and less as one goes closer.

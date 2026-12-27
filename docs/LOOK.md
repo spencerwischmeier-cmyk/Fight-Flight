@@ -568,7 +568,7 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
 ## The eye, and rain from behind (round 21)
 
 - **The iris closes in 0.4 s and opens in 1.1 s** (it was 0.7 both ways). A blend cannot know which way it goes, so the probe has two dots now, turn about (`probeRT`, `probeWas`): each frame's reads the one before (`uWas`, `uEase`), `_meter` swaps them and tells `shared.uProbe` and the last pass.
-  Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time.
+  Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain.
 
 ## One light, one air, the iris (round 15)
