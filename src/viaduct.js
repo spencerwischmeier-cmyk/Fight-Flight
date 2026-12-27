@@ -20,7 +20,7 @@ export function rise(x, z) {
   return (TOP + 1.3 + 13 - 40) * k * k * (3 - 2 * k);
 }
 
-const STONE = [0.232, 0.214, 0.186], BAND = [0.262, 0.244, 0.214], DARK = [0.150, 0.138, 0.120], BED = [0.118, 0.106, 0.088], IRON = [0.115, 0.075, 0.052], WALL = -30;
+const STONE = [0.232, 0.214, 0.186], BAND = [0.246, 0.228, 0.199], DARK = [0.150, 0.138, 0.120], BED = [0.118, 0.106, 0.088], IRON = [0.115, 0.075, 0.052], WALL = -30;
 export function buildViaduct(b, ground) {
   const own = [], T = townShapes(b, VIADUCT, own), g = (u, v) => ground(VIADUCT.x + u, VIADUCT.z + v), pitch = 2 * HALF * R / BAYS, thick = 3.5, r = (pitch - thick) / 2, crown = TOP - 2.3, spring = crown - r, w = WIDE / 2, N = 10;
   const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], fine = [];
@@ -47,7 +47,7 @@ export function buildViaduct(b, ground) {
       b.face([[-X, -w], [X, -w], [X, w], [-X, w]].map(([x, z]) => [x, G(x, z) + 1.4, z]), [0, 0, 0], 0); for (let q = 0; q < 4; q++) own.push(gx, gz, TOP - foot(m), 8.5);
     }
     // a course that stands out under the parapet, the two parapets with their coping, the bed between them, and what is left of the rails
-    T.box(0, 0, TOP - 0.75, TOP - 0.25, 2 * X, WIDE + 0.7, BAND, 1, 0, null);
+    T.box(0, 0, TOP - 0.75, TOP - 0.25, 2 * X, WIDE + 0.7, BAND, 1);
     for (const e of [-1, 1]) { T.box(0, e * (w - 0.22), TOP - 0.25, TOP + 1.12, 2 * X, 0.48, STONE, 1, 0, null).box(0, e * (w - 0.22), TOP + 1.12, TOP + 1.3, 2 * X, 0.66, BAND, 1); }
     T.solid(0, 0, 0).face([[-X, TOP + 0.1, -w + 0.45], [X, TOP + 0.1, -w + 0.45], [X, TOP + 0.1, w - 0.45], [-X, TOP + 0.1, w - 0.45]], BED, 0, [[0, 0], [2 * X, 0], [2 * X, WIDE], [0, WIDE]], 0, 12.4);
     const from = b.idx.length; for (const e of [-0.72, 0.72]) if (k < 7 || k > 9) T.box(0, e, TOP + 0.1, TOP + 0.27, 2 * X, 0.09, IRON, 1); fine.push(...b.idx.splice(from));
