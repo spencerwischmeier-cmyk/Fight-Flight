@@ -11,7 +11,7 @@ export function boxRamp({ body, sign = 1, box, lip, uv, gap = 0.07, ahead = 0.3,
   const paint = (x, y, z) => uv(x, z), face = K.surface([row(-ahead, 1), row(-ahead * 0.5, 0), row(0, 0), row(back, 0)], paint, [sign, 0, 0]);
   const inner = K.surface([row(-ahead, 1, -thick), row(0, 0, -thick), row(back, 0, -thick)], K.DARK_UV, [-sign, 0, 0]), edge = K.litAs(K.surface([row(-ahead, 1, -thick), row(-ahead, 1)], paint, [0, 0, -1]), face), dark = [inner];
   // (it goes on as the duct's wall: the coat ends, white enamel dies away inwards)
-  dark.push(K.surface([0, 0.35, 0.7, 1].map(f => row(K.lerp(back, deep, f), 0)), wallUV(0.05, 0.6), [sign, 0, 0]));
+  dark.push(K.surface([0, 0.35, 0.7, 1].map(f => row(K.lerp(back, deep, f), 0)), wallUV(0.26, 0.95), [sign, 0, 0]));
   // the wedge between it and the body, dark from a hand's breadth behind the lip on; its floor and its roof are the cowl's own
   const shut = [0, 1].map(e => vs.map(v => { const y = K.lerp(y0, y1, v), z = lipAt(out(lip), y) + 0.1; return [sign * (e ? out(z) - thick * 1.6 + (y - cy) / hy * lean : cx - hx * 0.96), y, z]; }));
   dark.push(K.surface(shut, K.DARK_UV, [0, 0, -1]));

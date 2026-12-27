@@ -10,6 +10,7 @@ import * as K from '../airframe-kit.js';
 import { hatches } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 import { flatScreen, pane } from './panes.js';
+import { wallUV } from './duct-look.js';
 import { boatTail } from './boattail.js';
 import { boxed, lips } from './slot.js';
 
@@ -35,7 +36,8 @@ const KEYS = [
 const NOSE_Z = -6.4, TAIL_Z = 4.8, ENGINE_X = 0.74, ENGINE_Y = -0.02, EXIT = 5.25, FLAT = 0.36, WIDE = 1.12;
 const BODY = K.makeBody(KEYS, (z, x, xh) => {
   const keep = 1 - Math.pow(xh, 5);
-  return 0.33 * ramp(-1.9, 0.3, z) * (1 - ramp(0.6, 4.9, z)) * gauss((Math.abs(x) - 0.85) / 0.6) * keep      // a hump over each engine
+  return 0.33 * ramp(-1.0, 0.7, z) * (1 - ramp(0.8, 4.9, z)) * gauss((Math.abs(x) - 0.85) / 0.6) * keep      // a hump over each engine
+    - 0.2 * ramp(-2.7, -1.5, z) * (1 - ramp(-0.9, 0.5, z)) * gauss((Math.abs(x) - 0.93) / 0.4) * keep           // (round 22) a hollow that leads down into each mouth: the hump began before it and filled it, and it was a hood with no hole
     + 0.14 * ramp(-2.5, -1.1, z) * (1 - ramp(-0.8, 1.6, z)) * gauss(x / 0.45) * keep;                        // the spine behind the canopy
 }, [3.0, 0.6]);
 const { topY, bottomY } = BODY;
@@ -101,12 +103,13 @@ export function* steps({ far = false } = {}) {
     // a raked scoop on top for each engine, half sunk into the hump behind it
     yield;
     const it = K.intake({
-      join: far ? null : { body: BODY, inner: -90, r: 0.16 }, sign: s, centre: [0.88, 0.72], half: [0.48, 0.32], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
-      outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[2.6, 0.3, 0], [1.2, 0.76, 0], [-0.3, 1.0, 0.3], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
+      join: far ? null : { body: BODY, inner: -90, r: 0.16 }, sign: s, centre: [0.9, 0.71], half: [0.5, 0.37], square: 0.42, lean: 0, rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop, n: far ? 6 : 24, probe: far ? 0 : 5,
+      outer: far ? [[-1.3, 1.0, 1], [0.9, 0.6, 0]] : [[3.2, 0.04, 0], [1.4, 0.68, 0], [-0.2, 0.98, 0.3], [-1.0, 1.01, 0.8], [-1.28, 1.0, 1], [-1.35, 0.985, 1], [-1.37, 0.95, 1], [-1.33, 0.9, 1], [-1.15, 0.88, 0.9]],
       duct: far ? [[-1.32, 0.95, 1], [-1.25, 0.03, 1]] : [[-1.15, 0.88, 0.9], [-0.8, 0.84, 0.5], [-0.4, 0.74, 0.2], [0.0, 0.6, 0], [0.1, 0.03, 0]],
     });
     skin.push(it.skin); dark.push(it.inside);
-    if (!far) { const sp = K.splitter({ back: 0.3, deep: 0.45, body: BODY, lip: -1.37, sign: s, centre: [0.88, 0.72], half: [0.48, 0.32], rakeFrom: [0.5, 0.4], rake: [0.45, -0.6], uv: uvTop }); skin.push(...sp.skin); dark.push(...sp.dark); }      // the plate that keeps the mouth off the body, and the slot behind it
+    // (its floor is the body's own back, which goes on down into the dark as the duct's white wall)
+    if (!far) dark.push(K.surface([0.1, 0.35, 0.65, 0.95, 1.3].map(d => Array.from({ length: 9 }, (_, i) => { const x = 0.9 + (0.49 - 0.13 * d) * (i / 4 - 1), z0 = -1.37 + (x - 0.5) * 0.45, y0 = topY(z0, x), z = z0 - (0.4 - y0) * 0.6 + d; return [s * x, Math.min(topY(z, x) + 0.03, 1.035), z]; })), wallUV(0.2, 0.9), [0, 1, 0]));
 
     // a flat exhaust: a round pipe squared into a slot, with the body's skin going on over and under it
     yield;
