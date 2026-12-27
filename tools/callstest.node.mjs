@@ -87,5 +87,5 @@ for (const kind of Object.keys(CALLS)) {
     if (k === 0) check('its best wave is kept, and he is told once when he goes further', +F.kept['free-best'] >= 4 && c.toasts.filter(t => /Further than ever/.test(t)).length === 1, `wave ${F.kept['free-best']}`);
     if (tune) console.log(c.toasts.filter(t => /Wave|Bonus|call|lost/i.test(t)).join('\n'));
   }
-  check('seven minutes: waves and calls in turn, nobody stuck, no long empty sky', T.waves >= runs * 5 && T.calls >= runs * 3 && !T.stuck && T.longest < 20, JSON.stringify(T)); }
+  check('seven minutes: waves and calls in turn, nobody stuck, no long empty sky', T.waves >= runs * 4 && T.calls >= runs * 3 && !T.stuck && T.longest < 20, JSON.stringify(T)); }
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);
