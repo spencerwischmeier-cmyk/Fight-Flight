@@ -66,7 +66,7 @@ const pads = () => page.evaluate(() => {
     special: list[0], swap: list[1], line: document.getElementById('s-sp').getBoundingClientRect().width > 0 };
 });
 
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=smooth`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 await sleep(500);
 await tapEl('#fly');

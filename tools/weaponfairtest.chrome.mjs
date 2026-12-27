@@ -48,7 +48,7 @@ await page.evaluateOnNewDocument(() => {
     }
   };
 });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&sites=0`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=smooth&sites=0`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log('ready', took());
 await page.evaluate(async () => {

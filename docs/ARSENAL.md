@@ -456,6 +456,8 @@ shoots down a sixth more (227 against 192) and gets six waves further in all (47
 shot down a little less often (14 times against 17). That is the "one to the player's three" asked for, so its armour, its fire and how readily
 the enemy goes for it are as round 5 left them. It was never hit hard in those flights (the enemy prefers the
 player): if it should share more of the danger, `_prey` is the place.
+Round 21: he had sunk to one kill in ten (half of those he hit ran for home, and he left them to the player). Now he sees the one he has hit through to the end, fires every 5 to 9 s (6 to 11 before) and
+his missiles turn a fifth harder: 49 kills to the player's 177, one in five; the flight as a whole 226 against 195 alone.
 
 **Orders.** `combat.order('attack' | 'cover' | null)` (also `game.arsenal.order`; `combat.ordered` /
 `game.arsenal.ordered` is the order in force), for every friend in the sky:

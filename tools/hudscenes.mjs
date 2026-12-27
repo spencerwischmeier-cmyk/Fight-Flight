@@ -34,6 +34,15 @@ export const SCENES = {
     s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Destroyed', 'good');
     s.radio('enemy', 'Quartet 16', 'He is on me, I cannot shake him. Somebody get him off my tail!');
   },
+  // free flight: two calls at once, one on either side (src/calls.js); and riding behind a missile (hud.ride): on the way, close, and struck
+  two(s) {
+    const at = (x, z, word) => { const p = s.local(x, 0, z); return { x: p.x, y: 2700, z: p.z, word }; };
+    s.free = true; s.marks = [at(-2300, 5600, 'DUEL'), at(2300, 5600, 'BOMBER')]; s.marks[1].held = 0.7; s.toast('Duel left, bomber right. Turn to one', 'info'); s.radio('awacs', 'Sundial', 'I have two calls, Ember One. Take the one you want.');
+  },
+  chase(s) { s.free = true; const e = put(s, 'fighter', [60, -240, 3600], 12); e.k = { ...e.k, tag: 'COURIER', close: 2500 }; s.after = () => { choose(s, e, 0); s.combat.targetJammed = true; }; s.toast('A courier, running for home. Catch him', 'info'); },
+  ride1(s) { s.free = true; const pos = s.local(60, 40, 1900); s.ride = (cam, t) => s.hud.ride({ pos, dist: 1900, secs: 2.9, left: 0.7, name: 'ACE', word: '', since: 0, tip: 'Let go to come back' }, cam, t); },
+  ride2(s) { s.free = true; const pos = s.local(20, 10, 210); s.ride = (cam, t) => s.hud.ride({ pos, dist: 210, secs: 0.3, left: 0.1, name: '', word: '', since: 0, tip: '' }, cam, t); },
+  ride3(s) { s.free = true; const pos = s.local(20, 10, 210); s.ride = (cam, t) => s.hud.ride({ pos, dist: 0, secs: 0, left: 0, name: '', word: 'DOWN', since: 0.6, tip: '' }, cam, t); },
   // somebody settled behind him, before any lock
   onyou(s) {
     const t = put(s, 'fighter', [500, 200, 2600], 150); put(s, 'fighter', [-260, 90, -800], 0); choose(s, t, 0.4); s.hud._six.t = 1; s.after = () => { s.combat.threat = null; };

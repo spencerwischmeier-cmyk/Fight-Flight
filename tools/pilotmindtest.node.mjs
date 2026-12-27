@@ -12,14 +12,15 @@ const wound = (c, e, share) => { const hurt = e.hp - e.maxHp * share; c._hitEnem
 { // 1. the same jet whole and at each stage: how fast, and how hard it can turn
   const at = [];
   for (const left of [1, 0.6, 0.45, 0.2]) {
-    let v = 0, w = 0, n = 0;
+    let v = 0, n = 0; const w = [];
     for (let k = 0; k < 14; k++) {
       seed(60 + k); const F = setup('normal'), c = F.combat, [e] = c.spawn(1, { distance: 3000, hold: 99 });
       const was = Math.random; if (left < 1) { Math.random = () => 0.99; wound(c, e, left); c.update(dt, F.inp, F.now); Math.random = was; }          // (0.99: he fights on)
       let y = Math.atan2(e.fwd.z, e.fwd.x);
-      fly(F, 25, 'cruise', i => { const z = Math.atan2(e.fwd.z, e.fwd.x), d = Math.atan2(Math.sin(z - y), Math.cos(z - y)); y = z; if (i > 300) { v += e.speed; w += Math.abs(d) / dt; n++; } });
+      fly(F, 25, 'cruise', i => { const z = Math.atan2(e.fwd.z, e.fwd.x), d = Math.atan2(Math.sin(z - y), Math.cos(z - y)); y = z; if (!e.alive) return false; if (i > 300) { v += e.speed; w.push(Math.abs(d) / dt); n++; } });
     }
-    at.push([v / n, w / n * 57.3]);
+    w.sort((a, b) => b - a); w.length = Math.max(1, w.length / 5 | 0);          // (how hard it CAN turn: the hardest fifth of its flying. The mean of all of it goes by what it had to do, and came out either way with other dice)
+    at.push([v / n, w.reduce((a, b) => a + b, 0) / w.length * 57.3]);
   }
   check('the worse it is hurt the slower it flies', at[0][0] > at[2][0] + 8 && at[2][0] > at[3][0] + 6, at.map(a => a[0].toFixed(0)).join(' ') + ' m/s');
   check('and the wider it turns', at[0][1] > at[2][1] * 1.05 && at[2][1] > at[3][1] * 1.1, at.map(a => a[1].toFixed(1)).join(' ') + ' deg/s');

@@ -65,7 +65,7 @@ await page.evaluateOnNewDocument(() => {
     return Math.round(l);
   };
 });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&wingman=1${what === 'orders' ? '&ships=1' : ''}`, { waitUntil: 'load' });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=smooth&wingman=1${what === 'orders' ? '&ships=1' : ''}`, { waitUntil: 'load' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 240000 });
 console.log('ready', took());
 // what the fight and the radio say, kept as a list

@@ -520,6 +520,7 @@ export class Flight {
   }
 }
 
+export const SEAT = { rate: 8, most: 11 };          // the view from the seat in a snap turn: how closely it follows the nose at first (a second), and about how far behind it is at the most (degrees)
 export const CAMERA_MODES = ['chase', 'close', 'cockpit', 'nose', 'orbit'];
 
 // How far back the chase camera sits for an aircraft of this size, against the first jet's: 1 for the first jet
@@ -559,7 +560,7 @@ export class CameraRig {
     this.time = 0;
     this.eye = null;            // where the pilot's eye is in the aircraft on screen (main.js sets it from game.jet.eye); the first jet's when null
     this.driftX = 0; this.driftY = 0;    // how far the jet has slid across the picture, metres (see DRIFT)
-    this.swing = 0; this.swingT = 9; this.swingX = 0;      // the swing as a missile goes by (see pass)
+    this.calm = 0; this.swing = 0; this.swingT = 9; this.swingX = 0;      // the swing as a missile goes by (see pass)
     this.kick = 0; this.kickV = 0;      // degrees the view is wider just now, from a kill (see punch)
     this.surge = 0;             // -1 to 1, eased: thrown forward under braking, pressed back under thrust
     this.headX = 0; this.headY = 0;      // the pilot's head, pressed aside and down by G (metres, in the seat)
@@ -612,7 +613,15 @@ export class CameraRig {
     const full = (1 - 0.3 * smooth(2.5, 9, Math.abs(G))) / Math.sqrt(flight.tune?.mass ?? 1), feel = this.feel;
     // (in a snap turn it hangs back further still, so the jet is seen swinging broadside, and is with it again as the nose comes to rest)
     const lazy = (feel === 1 ? full : 1 - feel * (1 - full)) * (1 - 0.42 * feel * (flight.snap ?? 0));
-    this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
+    // (and from the seat, or the nose, a snap turn is the world going by at 250 degrees a second: that is what makes people ill. A pilot's head gives, a dozen degrees and softly;
+    // more, and there is nothing to see but the panel (looked at in the real page). What helps beyond that is a smaller window on it: main.js darkens the edges by `calm`, for
+    // everybody, whatever the shake is set to, and the seat shakes a third as much)
+    const inside = seat || this.mode === 'nose', sn = inside ? flight.snap ?? 0 : 0;
+    this.calm += ((sn > 0.05 ? 1 : 0) - this.calm) * ease(dt, sn > 0.05 ? 9 : 3.5); if (this.calm < 0.01) this.calm = 0;
+    if (inside && this.calm > 0) {
+      const off = this.q.angleTo(flight.quat) / (SEAT.most * DEG), rate = 26 + (SEAT.rate * (1 + 3 * off * off) - 26) * this.calm;
+      this.q.slerp(flight.quat, ease(dt, Math.min(60, rate)));
+    } else this.q.slerp(flight.quat, ease(dt, seat ? 26 : this.mode === 'nose' ? 14 : 4.6 * lazy));
 
     // where the jet points in the picture as the camera sees it, and so which way it slides
     this._v.set(0, 0, -1).applyQuaternion(flight.quat).applyQuaternion(this._qa.copy(this.q).invert());
@@ -701,7 +710,7 @@ export class CameraRig {
     }
 
     // a touch of buffet at speed, more near the stall and in a very hard turn, and a quick rattle skimming the surface
-    const sh = (0.0018 * boost * this.feel + this.shake + 0.006 * buffet) * (this.mode === 'nose' || seat ? 0.5 : 1);
+    const sh = (0.0018 * boost * this.feel + this.shake + 0.006 * buffet) * (this.mode === 'nose' || seat ? 0.5 * (1 - 0.7 * this.calm) : 1);
     const rattle = 0.0026 * low * (this.mode === 'orbit' ? 0 : 1);
     if (sh > 0 || rattle > 0) {
       const t = this.time * 43, t2 = this.time * 97;

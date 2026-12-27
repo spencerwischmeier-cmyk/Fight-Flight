@@ -21,7 +21,7 @@ try {
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=smooth&nowarm=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 100000 });
   // fly by itself for a while, with no pictures: the same steps main.js takes, one after another
   await page.evaluate(async () => {

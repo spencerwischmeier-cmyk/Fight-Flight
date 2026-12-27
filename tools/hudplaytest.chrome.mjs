@@ -16,7 +16,7 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms));
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 500)); });
 await page.setViewport({ width: 667, height: 375, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&calls=0&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 90000 });
 const tap = async sel => { const r = await (await page.$(sel)).boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
 await tap('#fly'); await page.waitForFunction('window.__game.started', { timeout: 20000 }); await sleep(600);

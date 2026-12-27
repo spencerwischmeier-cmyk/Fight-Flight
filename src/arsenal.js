@@ -4,6 +4,7 @@
 // the flat display, the difficulty row in the pause menu, and what the other parts of the game are told.
 import { buildPlume } from './plume.js';
 import { game, on, emit } from './game.js';
+import { installCalls } from './calls.js';
 import { SPECIALS, KINDS, LEVELS, SHIPS, SITES, LINES, waveMix, upgradeInfo } from './weapon-data.js';
 import { installMarks } from './weapon-marks.js';
 import { installJam } from './jam-show.js';
@@ -45,6 +46,8 @@ export function install() {
     opts.who = l[0]; opts.text = l[1];
     return say(key, opts);
   }
+
+  installCalls();          // (what there is between the waves of free flight: calls.js)
 
   // ---- the land, for the fight: enemy jets, missiles and gun rounds keep out of it, and it blocks a lock
   combat.ground = (x, z, y) => game.scenery?.heightAt?.(x, z, y) ?? 0;      // (with a height, the gorge's arches count too)
@@ -225,6 +228,18 @@ export function install() {
   });
   // the snap turn (flight.js; hurt-show.js sends the news): the air tearing off the wings and the airframe complaining. (A sound of its own, 'snapTurn', is asked for)
   on('snap', () => { if (SFX.snapTurn) fx('snapTurn', null, { gain: 1 }); else { fx('brakeOut', null, { gain: 1.2, rate: 0.72 }); fx('creak', null, { gain: 1, delay: 0.18 }); } });
+  on('cloud:in', k => fx('cloudIn', null, { gain: 0.5 + 0.5 * k }));          // (hurt-show.js looks for it)
+  // riding behind a missile: its motor, close to; the strike is heard by itself, for the ear is where the eye is. And free flight's calls (calls.js): two offered, one taken or met, answered, lost
+  on('ride', () => { if (!fx('burnerLight', 'motorLight', { gain: 0.8, rate: 1.2, dry: true })) fx('launch', null, { gain: 0.5, rate: 0.8 }); });
+  // (a duel has its own music from the moment it is taken up, and the usual comes back when it is over: on a bar, as for a mission's)
+  let own = false; const mood = m => { if (!!m !== own) { own = !!m; game.sound?.setMood?.(m); } };
+  on('begin', () => mood(null)); on('end', () => mood(null));
+  on('call', (kind, how) => {
+    if (kind === 'duel') mood(how === 'met' || (how === 'on' && combat.calls?.on) ? 'duel' : null);
+    if (how === 'two' || how === 'met') fx(how === 'two' ? 'markGoal' : 'markFoe', 'switch', { gain: 0.8, dry: true });
+    else if (how === 'done' || how === 'low') { game.sound?.beep?.(660, 0.09, 0.09, 'sine', 0.35); game.sound?.beep?.(880, 0.09, 0.09, 'sine', 0.46); game.sound?.beep?.(1320, 0.2, 0.1, 'sine', 0.57); }
+    else if (how === 'lost') { game.sound?.beep?.(392, 0.16, 0.09, 'triangle'); game.sound?.beep?.(294, 0.3, 0.09, 'triangle', 0.17); }
+  });
   on('snap:past', e => { if (stranger(e)) radio('eStopped', { pri: 3, every: 45, wait: 0.5, ttl: 2.5 }); });
   on('friend:roll', f => { radio('wRoll', { pri: 2, every: 60, wait: 0.3, ttl: 5 }); fx('flyby', null, { pos: f.pos, gain: 0.7, ref: 200 }); });
   on('snap:seen', () => radio('wSnap', { pri: 1, every: 400, wait: 1.6, ttl: 4 }));
@@ -296,8 +311,10 @@ export function install() {
       // (on the left of the box, clear of the gun ring's own word; one drone in a swarm is named, not all of them)
       // a hill between the jet and its target: no lock, and the box says why (as it does for cloud)
       if (mine && combat.targetLand && !under) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; g.globalAlpha = 0.75; label(g, 'LAND', e.sx, e.sy - s - 9); g.globalAlpha = 1; g.font = SMALL; }
+      // (a courier among the waves: locked only from near: calls.js)
+      if (mine && combat.targetJammed && e.k.close > 0 && !combat.jammer && !under) { g.font = FONT; g.textAlign = 'center'; g.fillStyle = AMBER; label(g, 'GET CLOSER', e.sx, e.sy + 34); g.font = SMALL; }
       // (and a far-off site is not named until it is chosen; nor one a mission marks `plain`: the range's far targets)
-      if (!under && e.k.tag && !e.k.jam && (mine || (e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
+      if (!under && e.k.tag && !e.k.jam && (mine || (!(hud.tight > 0.5) && e.kind !== 'drone' && !e.plain && !(e.site && e.dist > 7000) && (hud.room?.(e.sx - s - 26, e.sy, 46, 11) ?? true)))) { g.textAlign = e.fort ? 'left' : 'right'; g.fillStyle = mine && hud.glass && hud.onPlate?.(e.sx, e.sy) ? '#a8ffc8' : e.kind === 'ace' ? RED : INK; label(g, e.k.tag, e.fort ? e.sx + s + 12 : e.sx - s - 5, e.sy); }          // (a part of a great ship at the right: the ship's other names are at the left, src/marks.js; on the head-up glass everything is its green)
       if (!under && e.maxHp > 150 && e.hp < e.maxHp) {
         const w = 26, f = clamp(e.hp / e.maxHp, 0, 1);
         g.fillStyle = EDGE; g.fillRect(e.sx - w / 2 - 1, e.sy - s - 7, w + 2, 5);

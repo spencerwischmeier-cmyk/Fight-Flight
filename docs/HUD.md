@@ -117,3 +117,12 @@ when lost for six seconds. The practice missile goes through `combat._ask`, so i
 (`src/hangar.js`). Leave: a tap, or on a controller D-pad left twice within three seconds (`padLeave` stands in front of `controls.on.swap`
 while school is on). After the last thing the pilot flies on for 3.4 s, then the flight ends and the last page lies over the title. The control asked for wears the class `teach`. Offered once (store `school`) to somebody who has never flown (`flown`),
 never while a test drives the page; `?school=1` offers it always, `?school=0` never. Pictures: `tools/schoollook.chrome.mjs`.
+
+## Round 21
+
+- **A missile close by (2,100 m) quietens the display**: `hud.tight` goes from 0 to 1 in a tenth of a second and back in half a one. The other boxes and arrows and the friends' rings go faint and lose their
+  words; the chosen target, the warning and its chevron stay. Anybody who writes on the display (`hud` news) should ask `hud.tight > 0.5` first. Canvas calls in the worst frame: 118 to 102.
+- **Riding behind a missile** the display is `hud.ride(r)`: brackets that close on the target, how far, the seconds left with a line that runs out, and at the end DOWN, HIT, SUNK, DESTROYED or MISSED.
+- **Marks with words**: an entry of `hud.marks` may have `word` (kept inside the picture) and `held` (0 to 1: it fills up).
+- Scenes `two`, `ride1`, `ride2`, `ride3` in `tools/hudscenes.mjs`.
+

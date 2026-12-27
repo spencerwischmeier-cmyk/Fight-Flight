@@ -114,6 +114,7 @@ export class Watch {
 
 export async function audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill, stick, fresh, list, tag, seed }) {
   mkdirSync('shots', { recursive: true });
+  if (/free|mood/.test(process.env.FAIR) && !process.env.NOCALLS) (await import('../src/calls.js')).installCalls();          // (as the arsenal does in the game; NOCALLS=1: the waves alone, to compare)
   const file = `shots/fair-${tag}.jsonl`, W = new Watch(combat, flight), t0 = Date.now(); writeFileSync(file, '');
   const upd = combat.update.bind(combat); combat.update = (...a) => { upd(...a); W.step(); };
   const say = (row, secs) => { for (const h of W.hits) appendFileSync(file, JSON.stringify(h) + '\n'); appendFileSync(file, JSON.stringify({ sum: 1, ...row, secs: Math.round(secs), shots: W.shots, sides: W.sides, soon: W.soon }) + '\n'); W.hits.length = 0; W.shots = W.sides = 0; W.soon = []; };
@@ -145,7 +146,7 @@ export async function audit({ game, combat, flight, fly, pilot, inp, levels, fli
 function mood({ game, combat: C, flight, pilot, inp, stick, seed, W, n, level }) {
   seed(211 + n * 37); game.mode = 'free'; game.begin({ mode: 'free' }); C.enabled = true; W.start('free flight'); W.hits.length = 0;
   let now = 0, dull = 0, full = 0, run = 0, runs = [], fired = 0, kills = 0, note = []; const on = C.onEvent;
-  C.onEvent = (e, a, b, c) => { if (e === 'launch' && a.mine) fired++; if (e === 'kill') kills++; if (e === 'wave') note.push(`WAVE ${a} (${b})`); if (/^(down|pair:alone|friend:help|enemy:home|enemy:spite|driven|resupply|sites|convoy|fortress:up|cruiser:up|submarine:up)$/.test(e)) note.push(e); on?.(e, a, b, c); };
+  C.onEvent = (e, a, b, c) => { if (e === 'launch' && a.mine) fired++; if (e === 'kill') kills++; if (e === 'wave') note.push(`WAVE ${a} (${b})`); if (e === 'call') note.push(`CALL ${b} ${a}`); if (/^(down|pair:alone|friend:help|enemy:home|enemy:spite|driven|resupply|sites|convoy|fortress:up|cruiser:up|submarine:up)$/.test(e)) note.push(e); on?.(e, a, b, c); };
   const tot = { dull: 0, full: 0, hit: 0 }, waves = {}, loud = !process.env.BRIEF;
   for (let i = 1; now < 600; i++) {
     pilot(); inp.x *= stick(); inp.y *= stick(); const P = C.player;

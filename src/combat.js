@@ -16,7 +16,7 @@ import { FireLight } from './fire-light.js';
 import { jamStep, hiddenByJam, jammerFlies, gunshipFlies, gunshipFires, facing, boxUp, boxFlies, covers, COVERING } from './big-foes.js';
 import { spawnAce, aceHit, aceStep, aceFlare, aceAnswer, aceDown } from './duels.js';
 import { spawnPair, pairStep, pairFlies, duoDue, duoWave } from './pairs.js';
-import { wounds, runsHome, rams, flies } from './wounded.js';
+import { wounds, runsHome, waits, rams, flies } from './wounded.js';
 import { gunsWide, layFlak, newGunfire } from './gunfire.js';
 import { nearCloud, rockCheck, seaCheck } from './cover.js';
 import { startRoute, follow, den, keepIn, ledges } from './routes.js';
@@ -395,7 +395,7 @@ export class Combat {
   emit(name, a, b, c) { this.onEvent?.(name, a, b, c); }        // for the sound and the notice board: what just happened
 
   setEnabled(v) {
-    this.enabled = v;
+    this.enabled = v; this.calls?.drop();
     this.fortress.clear();          // fortress: end fortress
     this.hideout.clear(); this.cruiser.clear(); this.submarine.clear(); this.station.clear(); this.breakers.clear();          // foes: end foes
     for (const e of this.enemies) this._clear(e);
@@ -540,7 +540,7 @@ export class Combat {
   shift(v) {
     this.fortress.shift(v);          // fortress: (its parts are carried by it) end fortress
     this.cruiser.shift(v); this.submarine.shift(v); this.carrier.shift(v); this.breakers.shift(v);          // foes: end foes
-    for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; }
+    for (const e of this.enemies) if (!e.fort && (e.alive || e.sink > 0 || e.wreck || e.fall > 0)) { e.pos.add(v); e.gx += v.x; e.gz += v.z; if (e.mood === 'wait') { e.homeX += v.x; e.homeZ += v.z; } }
     for (const f of this.friends) if (f.alive || f.fall > 0) f.pos.add(v);
     for (const b of this.bits) if (b.alive) b.pos.add(v);
     for (const b of this.flak) if (b.t > 0) b.pos.add(v);
@@ -569,6 +569,7 @@ export class Combat {
   // end fortress
 
   _flow(dt) {
+    if (this.calls) { this.calls.tidy(dt); if (this.calls.step(dt)) return; }          // (what there is between the waves: calls.js)
     if (this.alive > 0 || this.fortress.busy || this.cruiser.busy || this.submarine.busy) return;          // fortress: no wave while it flies (or the cruiser is afloat). end fortress
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
@@ -587,15 +588,15 @@ export class Combat {
     else if (mix.length === 1) {
       n = mix[0][1];
       const first = n >= 4 ? n >> 1 : n, bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
-      this._spawnWave(first, { bearing });
-      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 9000 });
+      this._spawnWave(first, { bearing, distance: 7300 });          // (round 21: from 8,200 m and 9,000: every wave began with twelve seconds of nobody)
+      if (n > first) this._spawnWave(n - first, { bearing: bearing + side * (55 + Math.random() * 35), distance: 8400 });
     }
     else {
       // a mixed wave: the fighters lead, the guests come in behind and to one side of them
       const bearing = rnd(28), side = Math.random() < 0.5 ? -1 : 1;
       for (let i = 0; i < mix.length; i++) {
         n += mix[i][1];
-        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 8200 + i * 900 });
+        this._spawnWave(mix[i][1], { kind: mix[i][0], bearing: bearing + side * i * 9, distance: 7400 + i * 900 });
       }
     }
     P.ammo = this.up.ammo; P.flares = this.up.flareCount; this._rearm();
@@ -604,7 +605,7 @@ export class Combat {
     const skims = skimmerWave(this, this.wave); n += skims;          // foes: (over open sea, every sixth: it comes instead of the convoy) end foes
     const convoy = !skims && this.convoys && this.wave % CONVOY_EVERY === 2 && this.shipsAlive === 0 && this._convoy().length > 0;
     const helis = this.level.id !== 'hard' && this._escortNear() ? 0 : heliWave(this, this.wave); n += helis;          // foes: (two or three helicopters over land that is near) end foes
-    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${skims ? ' + a skimmer' : ''}${helis ? ' + helicopters' : ''}`, 'info');       // a mixed wave says what is in it
+    this.toast(`Wave ${this.wave}: ${duo || (mix.length === 1 ? n + ' bandits' : waveWords(this.wave))}${convoy ? ' + convoy' : ''}${skims ? ' + a skimmer' : ''}${helis ? ' + helicopters' : ''}${this.calls?.note(this.wave) ?? ''}`, 'info');       // a mixed wave says what is in it
     this.waveAt = this.now; this.touched = false;
     this.emit('wave', this.wave, n);
   }
@@ -798,7 +799,7 @@ export class Combat {
       if (this.help.e === e && this.help.f !== f) d -= 2500;          // (another friend has called for help with this one)
       for (const o of this.friends) if (o !== f && o.alive && o.target === e) d += 2500;
       if (e === this.target) d += 1200;
-      d -= worth(this, e); if (e.mood === 'home') d += 3500;          // (one who runs for home is the player's to finish, or not)
+      d -= worth(this, e); if (e.mood === 'home' && e !== f.target) d += 3500;          // (one who runs for home is the player's to finish, or not; unless he was the friend's own: he sees that one through)
       if (e === f.target) d -= 500;          // (the one on the player's tail first; and he does not change his mind for nothing)
       if (d < bs) { bs = d; best = e; }
     }
@@ -917,9 +918,9 @@ export class Combat {
       // a real missile, when it is placed for one (a little less sure than the player's own)
       if (f.cooldown <= 0 && (surf ? d > 1300 && d < 4200 && cos > Math.cos(25 * DEG) && !(f.runT > 0) && !this.hidden(f.pos, _c.copy(t.pos).setY(t.pos.y + 30))
         : d > 600 && d < 3800 && cos > Math.cos(20 * DEG) && !this.hidden(f.pos, t.pos))) {
-        f.cooldown = (6 + Math.random() * 5) * (f.wound > 1 ? 1.5 : 1);          // (round 7: a little sooner than 7 to 13 s. It is shot at now, breaks away and goes home, and was down to a fifth of the kills)
+        f.cooldown = (5 + Math.random() * 4) * (f.wound > 1 ? 1.5 : 1);          // (round 21: 5 to 9 s, from 6 to 11: he had one kill in ten)
         const m = this._offRail(this._launch(_c.copy(f.pos).addScaledVector(UP, -0.9), f.fwd, f.speed + 40, t, true, true, f), DROP * 0.7);
-        if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.6; }
+        if (m) { m.dmg = MSL.damage * 0.85; m.turn = MSL.turn * 0.72; }
       }
       // and its gun, close in with the nose on: every third round a tracer, as the player's
       f.gunT -= dt;
@@ -1086,7 +1087,7 @@ export class Combat {
       e.timer -= dt; want = 320;
       if (e.timer <= 0) e.state = 'attack';
     } else if (e.mood) {          // (badly hurt, and he has made up his mind: wounded.js)
-      want = e.mood === 'home' ? runsHome(this, e, dt, goal) : rams(this, e, dt, toP, dist, goal);
+      want = e.mood === 'home' ? runsHome(this, e, dt, goal) : e.mood === 'wait' ? waits(this, e, goal) : rams(this, e, dt, toP, dist, goal);
       if (!want) { if (!e.alive) return; goal.copy(P.pos); want = 290; }
     } else if (k.brain === 'jammer') want = jammerFlies(this, e, dt, toP, dist, goal);
     else if (k.brain === 'gunship') { want = gunshipFlies(this, e, dt, goal); gunshipFires(this, e, dt, toP, dist); }
@@ -2097,7 +2098,8 @@ export class Combat {
     // (inside a mission the waves are not running, and the mission has its own words for a clear sky)
     if (left === 0 && this.enabled && !this.submarine.busy) {          // (how long it took, and whether anything touched him: something to beat next time)
       const secs = Math.round(this.now - this.waveAt), long = secs < 60 ? `${secs} s` : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-      this.toast(secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}` : 'Wave cleared', 'good'); this.emit('clear');
+      const own = this.calls?.over();          // (it was a call, not a wave)
+      this.toast(own ?? (secs > 0 && this.wave > 0 ? `Wave ${this.wave} cleared in ${long}${this.touched ? '' : ', untouched'}${this.calls?.cleared(this.wave) ?? ''}` : 'Wave cleared'), 'good'); this.emit('clear');
     } else this.toast(by ? `${by.name}: got one` : 'Destroyed', 'good');
   }
 
@@ -3046,6 +3048,18 @@ export class Combat {
       if (m.bomb) { if (now * 2.5 % 1 < 0.5) S.add(_a.copy(m.pos).addScaledVector(m.dir, -2), Math.max(0.35, from * 0.0026), 30, 9, 2, 0, 0, 0); continue; }
       (m.prox > 0 ? corkscrew(m, _a) : _a.copy(m.pos)).addScaledVector(m.dir, -(this.mslTail[m.shape] ?? 1.7));
       const kick = 1 + 1.6 * Math.min(1, from / 70) * Math.exp((m.litAt - now) * 5);          // (the motor flares as it catches: less for one just under the wing, where it was a white disc)
+      // (round 21: from close by, which is riding behind it, the sprites were two pale balls. There it has the engines' own plume, a tongue of fire five metres long, and one small
+      // hot spot in its throat: one more in a mesh that is there already)
+      if (from < 60 && m.prox <= 0 && this.plume && m.shape !== 'rocket') {
+        const catching = Math.exp((m.litAt - now) * 5), f = this.fireMsl ??= { power: 1, reach: 1, flash: 0, length: 1, seed: 0 };
+        f.reach = Math.min(1, (now - m.litAt) * 6 + 0.2); f.flash = catching * 0.6; f.length = (1.5 + 0.12 * Math.sin(now * 61 + k)) * (this.plumeDay ? 0.85 : 1); f.seed = (k * 0.37) % 1;
+        if (this.plume.add(_m.compose(_a, attitude(m.dir, 0, m.right, _q), _s.setScalar(0.19)), f) !== false) {
+          S.add(_a, 0.2 + 0.25 * catching, 13, 8, 3.6, 0, 0, 0);
+          // (by day a burner is a pale thing, and the plumes are told so; a rocket's fire is not. While one is this near they are all lit as at dusk, and more: the others are specks by then)
+          if (this.plumeDay) { const U = this.plume.mesh.material.uniforms; if (U?.uKind && this.plumeNight) { U.uKind.value.copy(this.plumeNight); U.uGain.value = 1.5; U.uNoon.value = 0; } }
+          continue;
+        }
+      }
       const by = Math.min(1, 0.3 + Math.max(0, from - 9) / 20);          // (from right beside it, riding behind it, a flame and not a white ball; as ever from 23 m on)
       S.add(_a, clamp(from * 0.0022, 0.55, 16) * kick * by, 30 * by, 17 * by, 6 * by, 0, 0, 0);
       if (from < 2500) { const l = (m.shape === 'rocket' ? 1.5 : 3.3) * kick * by * (0.85 + 0.15 * Math.sin(now * 71 + k)); S.add(_a.addScaledVector(m.dir, -l), 0.42 * Math.sqrt(kick) * (0.4 + 0.6 * by), 26 * by, 9.5 * by, 1.8 * by, 0, 0, 0); S.streak(m.dir.x * l, m.dir.y * l, m.dir.z * l); }

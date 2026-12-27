@@ -68,6 +68,42 @@ controls must come together below that speed (or within 0.5 s of falling below i
   Pictures: `node tools/shot.mjs 'q=low' "$(node tools/combatshots.mjs)"`; run `node tools/combatshotstry.node.mjs` first: the same list behind a stand-in page, which finds what would throw before a browser is spent on it.
 - `rig.punch(k)`: a kill of the player's own draws the view in by up to 1.3 degrees and lets it go in a third of a second; two beats in the controller.
 
+- **From the seat (round 21, `SEAT` in `src/flight.js`)**: seen from the cockpit or the nose a snap turn is the world going by at 250 degrees a second. The head gives softly, about seven degrees, the seat shakes
+  a third as much, and the edges of the picture darken while it lasts (`rig.calm`, 0 to 1; main.js hands it to the last pass, which does that for a hard pull already): a smaller window on it is what helps.
+  For everybody, whatever the comfort setting. (A head that stayed 40 degrees behind was tried and photographed: it turned slower, and there was nothing to see but the panel.)
+
+## Everything that is felt and heard (round 21)
+
+Nothing that matters is silent, and nothing is said twice. Hands: `haptics.pulse(strong motor, weak motor, ms)`; a steady rumble is `haptics.update`. Sounds are effects in `src/sounds.js`; `(...)` a voice.
+
+| What | Hands | Heard | Where |
+| --- | --- | --- | --- |
+| afterburner on, held | 0.55 0.4 200, then a low rumble | burnerLight, burnerLoop | main `feel`, audio |
+| through Mach 1 | 1 0.7 260 | sonicBoom | main `feel` |
+| buffet, near the stall, in a hard turn | a shake as strong as it is | buffetLoop, tearLoop, creak, (breath) | haptics, audio |
+| the ground coming up (PULL UP, TERRAIN) | 0.6 0.15 120, every 0.42 s | (altitude, pull up) | hurt-show, audio |
+| **into a cloud**; out of it | 0.3 0.45 170, slower less; 0 0.25 70 | cloudIn, cloudLoop | hurt-show, arsenal, audio |
+| skimming the sea; the belly touches it | a rattle; 0.8 0.6 200 | sprayLoop; skim | haptics; main `knock` |
+| against the gorge's wall | 0.6 to 1, 0.8 220, then 0.45 0.7 100 | scrape | main `scraping` |
+| **snap turn** | 1 0.8 340 | snapTurn | hurt-show, arsenal |
+| ...he runs past; a friend saw it | | (eStopped); (wSnap) | arsenal |
+| **own lock** | 0 0.32 45, once | the lock tone | hurt-show, audio |
+| own missile off the rail; its motor | 0.35 0.5 120 | launch; motorLight | main `knock`, arsenal |
+| **riding behind it** | 0.35 0.5 120, then the motor, more as it nears | burnerLight | hurt-show, killcam, arsenal |
+| **...it strikes** | 1 0.8 420 (260: a hit that did not kill) | the blast from a hundred metres: boomA, boomB, debris | hurt-show, audio |
+| a missile's hit that did not kill | 0.25 0.45 70 | (eHit) | hurt-show |
+| gun firing; a round strikes home | 0.3 0.7 steady; 0.75 0.9 70 | gun; hits | haptics; hurt-show |
+| **kill**; the next one after it | 0.55 0.9 90 and 0.3 0.6 60, more for each in a row | killTick, higher for each in a row | hurt-show, arsenal |
+| a lock on him; a missile sent | 0.1 0.35 90; nothing (the warning is the sound's) | (bLocked), the tone; (bMissile), the alarm | warning, audio |
+| flares | 0.15 0.4 80 | flare | main `knock` |
+| a missile goes by; a jet goes by | up to 0.3 0.6 160; 0.5 0.6 150 | missilePass; flyby | main `passing`; hurt-show |
+| hit; a graze; something blows up near | by how near and how big, 0.9 0.6 220 | hit, masterAlarm; graze; boom | main `knock`, audio |
+| **a friend is lost** | 0.5 0.15 260 | (wDown) | hurt-show |
+| **two calls; one taken** | 0.1 0.3 80 | markGoal, (cTwo); (its own line) | hurt-show, arsenal, calls |
+| **an ace takes up the duel** | 0.45 0.5 140 | markFoe | the same |
+| **a call answered; lost** | 0.15 0.35 80 and 0.3 0.55 110; 0.4 0.1 280 | three notes up; two down | the same |
+| wheels, wire, bolter, catapult | in `src/landing.js` | touchDown, trap, catapult | landing |
+
 ## The numbers an aircraft gives: `fly` in `src/airframes.js`
 
 `flight.setAirframe(fly)` takes them. Every one is a multiplier against the first jet, whose numbers are all 1.
