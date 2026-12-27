@@ -629,6 +629,8 @@ only changes the light on the meshes instead of building them again.
   the storm, `setMood(null)` when they are not.
 - A stroke is two pulses in half a second and never more often than every 4.5 s; its brightness follows the "Shake and
   darkening" setting (`game.rig.feel`), down to under half.
+- The bolt (`_draw`, round 26): 40 pieces of stem that wander at every scale and up to 64 of branches, thin as hairs, that fork again and give out in the air; thinner than a point it is dimmer, not narrower (`BOLT_VERT`).
+  `strikeOn` (the Nightwharf) keeps its own shape.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
   draw calls and 1,572 triangles at most. Its sea takes about seven texture reads a pixel.
 - **Its sea** is the same `ocean()` with a gale's numbers (see "The sea"), when a preset's `sea` has a second number above 0.

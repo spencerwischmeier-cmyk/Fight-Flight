@@ -140,3 +140,14 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 - **A blast's first half second** (`melt` in the fragment shader of `Sprites`): its heat is read coarser, its cracks are left out and its edge is wide, so it is one glaring body. Lump by lump, each with an orange rim, it was popcorn. Gone by the 26th picture (1.1 s), half gone after half a second. Yellower as it cools, too.
 - **Its cold smoke** gets an ever wider edge from the 20th picture on: after some seconds one sees through it, rags first, where it hung as one solid lump until it was gone.
 - **Trails** (`Ribbons`, and the ropes of `Trail` in `jet.js`) thin out toward their sides: one looks through less and less of them there. Solid to the edge they were ropes of wool with a bright line down either side. The player's own missile's trail is a fifth thinner (`_smoke` in `combat.js`, 0.70).
+
+## Round 26: how the fire goes out
+
+- **From 0.4 to 1.6 s** (`deep`, `cool`, `melt` in the fragment shader of `Sprites`): the heat is read a second time, so coarse (level 4 of the picture) that a whole side of the ball is one value. While it burns, that fills what lies between
+  its lumps (one glaring body, no bunch of grapes); as it goes out the fire lives on only where the ball is hot as a whole, in a few large openings, and the soot round those glows a dull red-brown from inside. It was a hundred small coals in black.
+  No dearer: the finer look at the soot's face (`tear`) stops where this begins to count, and past picture 34 there is no fire and no look.
+- **The ball leans in the wind** (vertex shader; `64 x` how far, 0 to 255, is packed over the picture's number in `aCol.g`: `_drawBurst`): its top goes on faster than its foot, from 1.2 s on.
+- **A wreck's flames** (`burns` in `src/ends.js`) are nearly twice as long in a dive, with a third tongue that tears off; its black smoke winds and comes apart from its first tenth of a second on (`late` in `Ribbons`).
+- **A ship's guns** (`_barks` in `src/combat.js`): a tongue of fire at the mouth of the barrel with each round, larger with each flak shell, and smoke that blows off down the wind.
+- `node tools/firelab.mjs shots/x.jpg turn`: a kill going out, noon, dusk and night, as large as it is on a phone at 400 m. On the real page: `DPR=2 W=844 H=390 CROP=420x300 node tools/killreal.chrome.mjs k400 k1500 k900d k400n chase chased bolt fleet`
+  (`ROOT=<a folder with an older copy>`: the same pictures of that; `OUT`: where to).
