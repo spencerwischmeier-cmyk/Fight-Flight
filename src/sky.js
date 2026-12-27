@@ -155,7 +155,7 @@ export const SKIES = {
     el: 9, az: 262, E0: 16, mie: 0.8, ms: 1.5,
     dust: 0.45, dustTo: [1.16, 0.93, 1.04], sat: 1.04, tint: [1.02, 0.99, 1.02], lift: 0, sunTint: [1.03, 0.98, 0.94],
     disc: 340, discSize: [0.0040, 0.0086], stars: 0,
-    trails: 0.5, ice: 0.2, flakes: 0.8, bow: -1.7,      // (a rainbow before the rain: from where a flight starts its foot stands on Harrow)
+    trails: 0.5, ice: 0.2, flakes: 0.8, bow: -1.35,      // (a rainbow before the rain: from where a flight starts its foot stands on Harrow)
     veil: [0.50, 0.72, 0.38, 0.82], veilK: 0.42, veilTint: [1.05, 0.95, 0.95],
     water: [0.007, 0.040, 0.066], glint: 0.6, sea: [1.05, 0], under: [0, 0, 1], damp: 0,
     cloudSun: 1.8, cloudAmb: 0.66, landSun: 1.05, landAmb: 1.05, env: 2.3,
