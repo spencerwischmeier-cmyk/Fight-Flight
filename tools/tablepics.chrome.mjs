@@ -26,6 +26,7 @@ await page.evaluateOnNewDocument(() => {
 });
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1&gov=2`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 320000 }); said('the title');
+await page.waitForFunction('window.__game?.menus?.honours', { timeout: 60000 }).then(() => page.evaluate(() => { const H = window.__game.menus.honours; H.off = true; if (H.up) H.shut(); })).catch(() => {});          // (what was won has a page before the main menu: not here)
 const up = () => page.evaluate(() => ['front', 'start', 'free', 'pick', 'mission', 'hangar'].filter(id => { const e = document.getElementById(id); return !e.hidden && getComputedStyle(e).visibility !== 'hidden'; }).join(' '));
 const tap = async sel => { const h = await page.$(sel); if (!h) throw new Error(`no ${sel}`); await h.evaluate(e => e.scrollIntoView({ block: 'nearest', inline: 'nearest' })); await sleep(120); const b = await h.boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await sleep(350); };
 const text = sel => page.$eval(sel, e => e.textContent.trim());
