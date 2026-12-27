@@ -294,10 +294,10 @@ function orderFirst() {                       // (nothing, or a promise while th
     });
   } catch (e) { console.warn('shaders ahead', e); } finally { renderer.setRenderTarget(null); }
   const F = game.orderedFirst = { of: n, waited: 0, programs: renderer.info.programs?.length ?? 0, ms: 0 }, busy = () => performance.now() - t < 3000 && !lost && renderer.info.programs?.some(p => p.isReady && !p.isReady());
-  // (round 23: and each is drawn once, by itself, as soon as its own shader is built, three a frame while others still are, then five: what an iPhone builds at a first draw, src/warm-bits.js, was all of it in the title's first picture)
+  // (round 23: and each is drawn once, by itself, as soon as its own shader is built, three a frame while others still are, then seven: what an iPhone builds at a first draw, src/warm-bits.js, was all of it in the title's first picture)
   const built = o => [].concat(o.material).every(m => { const p = renderer.properties.get(m).currentProgram; return !p?.isReady || p.isReady(); });
   const some = most => { for (let i = 0; i < firsts.length && most > 0;) if (built(firsts[i])) { bits.alone(firsts.splice(i, 1)[0]); F.drawn = (F.drawn ?? 0) + 1; most--; } else i++; };
-  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 5); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
+  return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it

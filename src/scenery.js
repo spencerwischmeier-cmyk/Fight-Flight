@@ -1676,6 +1676,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     for (const t of towns) { go(() => t.mesh?.moved?.(d)); drain(() => { const q = t.mesh?.dark; q?.shift()?.(); return q?.length > 0; }); }
     for (const f of shadeClose(sh[islands.indexOf(big)], true, d, true)) go(f); drain(() => { close?.yard.shift()?.(); return close?.yard.length > 0; });
     if (to !== sky) go(() => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
+    if (skies[to].stars > 0.3) go(() => world.aurora?._ready?.());      // (the northern lights' shader is ordered now, not in the flight's first frame)
     const whole = !!close?.ready;
     go(() => { laid = to === sky ? null : to; laying = null; laidField = whole; });
   };
