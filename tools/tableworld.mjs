@@ -28,7 +28,7 @@ const el = (tag = 'div') => { const cls = new Set(), kids = []; const e = { tag,
   addEventListener(t, f) { e.heard[t] = f; }, append(...a) { kids.push(...a); for (const k of a) k.parent = e; }, remove() { const i = e.parent?.children.indexOf(e) ?? -1; if (i >= 0) e.parent.children.splice(i, 1); }, setAttribute() {}, getBoundingClientRect: () => e.box ?? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }, closest: () => null, querySelector: () => null, querySelectorAll: () => [],
   get textContent() { return e.textContent_; }, set textContent(t) { e.textContent_ = t; if (t === '') kids.length = 0; }, get offsetWidth() { return Math.round((/word/.test(e.className) ? 7.6 : 6.15) * e.textContent_.length + 15); }, get offsetHeight() { return 16; } }; made.push(e); return e; };
 export const page = { els: new Map(), body: el('body') };
-for (const id of ['mission-brief', 'holo-tags', 'br-cap', 'br-skip', 'br-plan']) page.els.set(id, el());
+for (const id of ['mission-brief', 'holo-tags', 'br-cap', 'br-skip', 'br-plan', 'mission-debrief']) page.els.set(id, el());
 page.body.classList.add('wayin');
 export function standPage(canvasOf) {
   globalThis.document = { getElementById: id => page.els.get(id) ?? null, createElement: t => (t === 'canvas' && canvasOf ? canvasOf() : el(t)), createElementNS: () => canvasOf?.() ?? el(), addEventListener() {}, body: page.body, querySelector: () => null, documentElement: el() };

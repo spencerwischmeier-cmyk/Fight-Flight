@@ -14,6 +14,7 @@ import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
 import { SFX } from './sounds.js';
 import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
+import { FlightLog, reviewOf } from './briefing-review.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
@@ -101,14 +102,14 @@ export function installTable({ renderer, world, post }) {
   function bring(c, still) {
     const m = { c, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
-    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 1.9 : 1.5, dash: c.flown ? 0 : 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.flown ? clamp(age / c.flown, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
-      const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still ? 0 : q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14, reach = ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86, first = q.still ? 0 : c.from ?? 0.02;
+      const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still || q.flown ? 0 : q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14, reach = ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86, first = q.still ? 0 : c.from ?? 0.02;
       if (c.wave && !flights.has(c.wave)) flights.set(c.wave, g);
       add(g, (k, age) => {
-        const s = (clock - born) / (loop || 1), t = loop && !q.swarm ? s % 1 : 0, f = q.round ? (first + s) % 1 : q.swarm ? 0.5 + 0.12 * Math.sin(age * 0.17) : first + (reach - first) * Math.min(1, t / 0.86), show = loop && !q.swarm && !q.round ? (1 - ease((t - 0.84) / 0.07)) * (s < 1 ? 1 : ease(t / 0.06)) : 1;
+        const s = (clock - born) / (loop || 1), t = loop && !q.swarm ? s % 1 : 0, f = q.flown ? age / q.flown : q.round ? (first + s) % 1 : q.swarm ? 0.5 + 0.12 * Math.sin(age * 0.17) : first + (reach - first) * Math.min(1, t / 0.86), show = loop && !q.swarm && !q.round ? (1 - ease((t - 0.84) / 0.07)) * (s < 1 ? 1 : ease(t / 0.06)) : 1;
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
         g.scale.setScalar(1 + 0.6 * (1 - k) * (1 - k)); g.userData.show(k * show); m.k = show; if (m.run) m.run.value = f * show || -1; });
@@ -123,6 +124,8 @@ export function installTable({ renderer, world, post }) {
     if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
       m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
       if (c.name) name(m, c.name, spots); }
+    if (c.fell) { const f = c.fell, p = stand(f.at[0], f.at[1], Math.max(f.h, heightAt(f.at[0], f.at[1]) + 30)), foot = place(f.at[0], f.at[1], heightAt(f.at[0], f.at[1])).y, a = 0.011, X = ribbons([[new V(-a, 0, -a), new V(a, 0, a)], [new V(-a, 0, a), new V(a, 0, -a)], [new V(0, 0, 0), new V(0, foot - p.y, 0)]], col, u, { w: 1.6 }), b = burstOf(0.07, col, u); X.position.copy(p); b.position.copy(p);
+      add(X, k => { X.material.uniforms.uOn.value = k * 0.85; }); add(b, (k, age) => { b.material.uniforms.uAge.value = Math.min(1, age / 1.3); b.material.uniforms.uOn.value = age < 1.3 ? 1 : 0; b.visible = age < 1.3; }); if (f.name) name(m, f.name, [p.clone()]); }
     if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.strike) strike(m, c.strike, col, add);
     marks.push(m); if (!still && (c.units || c.ring || c.sites || c.dome)) chime(m.side === 'foe' ? 'holoFoe' : m.side === 'goal' ? 'holoGoal' : 'holoFriend');
@@ -142,14 +145,18 @@ export function installTable({ renderer, world, post }) {
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = key; u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
-    let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
-    u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]); return p;
+    plan = p; laid = key; lay_(p); return p;
   }
+  function lay_(p) {
+    u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
+    let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
+    u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
+  }
+  const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; };      // (where the eye stands as it opens: low, across the room)
   function open(m) {
     if (!ready_(m)) return false; id = m.id; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, night: 0.25, dawn: 0.2, dusk: 0.25 }[m.sky] ?? 0.15; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    extras(m); u.uGrow.value = 0; clock = 0; if (!seen) chime('holoWake'); begin(m); if (seen) { seen = false; next(0); end(); } eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null;
+    extras(m); u.uGrow.value = 0; clock = 0; if (!seen) chime('holoWake'); begin(m); if (seen) { seen = false; next(0); end(); } stand_();
     return true;
   }
   // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
@@ -200,16 +207,25 @@ export function installTable({ renderer, world, post }) {
   for (const t of ['pointerup', 'pointercancel']) page?.addEventListener(t, e => pts.delete(e.pointerId));
   page?.addEventListener('wheel', e => { hand.zoom = clamp(hand.zoom + e.deltaY * 0.001, -1.1, 0.7); }, { passive: true });
 
+  // ---- the flight just flown, told again (off unless `reviews` is set: the debrief's page has to make room for it first)
+  const log = new FlightLog(); let reviews = /[?&]review=1/.test(globalThis.location?.search ?? ''), telling = null;
+  on('mission:start', m => log.clear(m?.id ?? null));
+  on('frame', dt => { if (game.started && log.id && dt > 0 && !game.paused && !game.replay?.on && !game.combat?.player?.dead) log.look(Math.min(dt, 0.1), game.flight.pos); });
+  on('kill', (left, how, e) => { if (game.started && log.id) log.fell(e?.pos, e?.kind ?? e?.site ?? null, e?.friend ? 'friend' : 'foe'); });
+  on('down', () => { if (game.started && log.id) log.fell(game.flight?.pos, 'me', 'me'); });
+  function review(from = log, goal = null) { const p = reviewOf(from, goal); if (!p) return false; clear(); plan = p; laid = `review ${from.id} ${from.time}`; telling = laid; id = null; lay_(p); u.uCloud.value = 0.12; cloud.position.y = 0.34; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = -36; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_(); return on_ = true; }
   let on_ = false, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
   function ready() {
     const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
-    else if (!yes && on_) { on_ = false; id = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (!shut) clear(); }
-    if (!on_ && !shut && !game.started) ahead();
+    else if (!yes && telling && on_ && reviewing()) return true;
+    else if (!yes && on_) { on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; if (!shut) clear(); }
+    if (!on_ && !shut && !game.started) { if (reviews && reviewing() && log.id && log.n > 8) review(log); else ahead(); }
     return on_ || shut > 0;
   }
+  const deb = D.getElementById('mission-debrief'), reviewing = () => !game.started && !!deb && !deb.hidden && !!deb.offsetParent;
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   function ahead() {
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = MISSIONS.find(m => m.id === k) ?? EXTRAS.find(m => m.id === k) ?? DUELS.find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
@@ -272,5 +288,5 @@ export function installTable({ renderer, world, post }) {
   }
   on('begin', () => { ready(); clear(); });
   try { renderer.setRenderTarget(world.hdr); renderer.compile(scene, cam); renderer.setRenderTarget(null); } catch (e) { console.warn('The table is made ready when it is first asked for:', e?.message ?? e); }
-  return { ready, draw, step, scene, cam, ground, label, aim, again() { seen = true; }, get on() { return on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
+  return { ready, draw, step, scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, get on() { return on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand };
 }

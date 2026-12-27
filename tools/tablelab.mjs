@@ -2,7 +2,7 @@
 // (tools/glrecord.mjs), graded as the game grades it (tools/gradelab.py), with the page's words painted over it where the page has them (Inter for the game's own letters).
 // usage: node tools/tablelab.mjs shots/x.png '[{"id":"cold-morning","t":14},{"id":"harrow-watch","end":1}]' [w] [h] [cols]
 //   SCALE=2 before it: as sharp as a phone's screen (the words are left out then)
-//   t: seconds after it opens; end: 1 all of it up at once, then `t` more; yaw, pitch, zoom: the hand; bare: 1 without the page's words; jet: his aircraft
+//   review: 1 a flight made up, told again (src/briefing-review.js); t: seconds after it opens; end: 1 all of it up at once, then `t` more; yaw, pitch, zoom: the hand; bare: 1 without the page's words; jet: his aircraft
 import * as THREE from 'three'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process';
 import { record, drawnCanvas } from './glrecord.mjs'; import { standScenery, standPage, page, missions, wordsOf, stepsOf } from './tableworld.mjs';
 const [, , outFile, text = '[{}]', W = '844', H = '390', COLS = '2'] = process.argv, views = JSON.parse(text), S = +(process.env.SCALE ?? 1), w = +W * S, h = +H * S, dir = path.resolve('shots/tablelab'); fs.mkdirSync(dir, { recursive: true });
@@ -16,7 +16,11 @@ const table = installTable({ renderer, world, post }), done = [];
 for (const [i, v] of views.entries()) {
   briefed = null; table.ready(); for (let k = 0; k < 30; k++) { if (!table.ready()) break; table.step(0.05); } const m = missions.find(m => m.id === (v.id ?? 'cold-morning')); briefed = m; if (v.jet) game.progress.selected.jet = v.jet;
   page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
-  if (!table.ready()) { console.log(v.id, 'would not open'); continue; }
+  if (v.review) {      // a flight made up: in from the mission's side, round about over the goal, some things falling on the way
+    briefed = null; table.ready(); const L = table.log, g = game.scenery.islands.find(i => i.name === m.goal?.island) ?? { x: 25000, z: 32000 }; L.clear(m.id); let a = 2.4, x = g.x - 11000, z = g.z + 10000, y = 2500; const deb = document.getElementById('mission-debrief'); if (deb) { deb.hidden = false; deb.offsetParent = deb; }
+    for (let k = 0; k < 520; k++) { const to = Math.atan2(g.z - z, g.x - x) + (Math.hypot(g.x - x, g.z - z) < 5200 ? 1.9 : 0.15 * Math.sin(k * 0.13)); a += Math.atan2(Math.sin(to - a), Math.cos(to - a)) * 0.12; x += Math.cos(a) * 115; z += Math.sin(a) * 115; y = Math.max(300, 1900 + 1300 * Math.sin(k * 0.05) * Math.cos(k * 0.023)); L.look(0.5, { x, y, z }); if (k % 61 === 40) L.fell({ x: x + 900 * Math.cos(a), y, z: z + 900 * Math.sin(a) }, ['fighter', 'ace', 'heavy', 'drone'][k % 4]); if (k === 400) L.fell({ x, y, z }, 'me', 'me'); }
+    table.review(L, { x: g.x, z: g.z });
+  } else if (!table.ready()) { console.log(v.id, 'would not open'); continue; }
   let t = v.t ?? 14; const dt = 1 / 30, go = s => { for (let k = 0; k < s / dt; k++) { table.step(dt); if (k % 3 === 0) { table.aim?.(); table.label?.(dt * 3); } } };
   if (v.end) { go(1); table.finish(); } go(t); Object.assign(table.hand, { yaw: v.yaw ?? 0, pitch: v.pitch ?? 0, zoom: v.zoom ?? 0 });
   renderer.info.reset(); table.draw(1e-4); const c = renderer.info.render; renderer.setRenderTarget(hdr); const own = String(i).padStart(2, '0'); R.save(path.join(dir, own), w, h);
