@@ -89,8 +89,8 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     picture($('db-pic'), m ? pictureOf(m) : 'art/pic-sky-dusk.webp');
     const next = $('db-next'), to = next?.dataset.mission ? game.missions?.about?.(next.dataset.mission) : null; if (next) { if (to?.name) next.dataset.say = to.name; else delete next.dataset.say; }
     if (won) {
-      const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !list.length;
-      sheet.classList.add('dressed');          // (what the chips say is not said again in a sentence)
+      const list = haul(had, { ...has(), medals }, game.landing?.result, paintOf); won.textContent = ''; list.forEach((x, i) => { const c = chip(x); c.style.setProperty('--i', i); won.append(c); }); won.hidden = !live || !list.length;
+      sheet.classList.toggle('dressed', live);          // (what the chips say is not said again in a sentence)
       const c = won.querySelector('[data-kind="credits"] b'), n = list.find(x => x.kind === 'credits')?.n; if (c) runUp(c, n, { wait: 500, ms: 900, still: quiet, say: v => `+${num(v)}` });
     }
     [...$('db-table')?.children ?? []].forEach((x, i) => x.style.setProperty('--i', Math.floor(i / 3)));
@@ -100,10 +100,28 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     void sheet.offsetWidth; sheet.classList.add('struck');          // (the rows come one after another, then the rank comes down: the styles keep the time)
     blow = setTimeout(() => { if (!sheet.hidden && sheet.classList.contains('struck')) game.sound?.ui?.(lost ? 'ui-back' : 'ui-stamp'); }, 1130);
   }
+  // ---- between the last press and the flight: the mission's name over its picture while the world is made ready, a second at the most
+  const card = $('go-card'); let busy = false, pass = false;
+  function launch({ name = '', say = '', pic = null } = {}, go) {
+    if (busy) return; if (!card || still()) { go(); return; }
+    busy = true; $('gc-name').textContent = name; $('gc-say').textContent = say; $('gc-pic').style.backgroundImage = pic ? `url(${pic})` : 'none';
+    card.className = 'in'; card.hidden = false; game.sound?.ui?.('ui-launch');
+    const away = () => { if (!busy) return; busy = false; card.className = 'out'; setTimeout(() => { if (!busy) card.hidden = true; }, 400); };
+    setTimeout(() => {
+      const from = performance.now(); let n = 0; try { go(); } catch (e) { console.error('The flight did not begin:', e); }
+      const off = on('frame', () => { if (++n < 4 || performance.now() - from < 650) return; off(); away(); }); setTimeout(away, 5000);          // (whatever happens it does not stay)
+    }, 280);
+  }
+  addEventListener('click', e => { if (busy && !pass) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);          // (Circle must not go back under it)
+  for (const b of [$('db-again'), $('db-from'), $('db-easier')]) b?.addEventListener('click', e => {
+    if (pass || !last || !card || still()) return; e.stopImmediatePropagation(); const m = game.missions?.about?.(last.daily ? 'daily' : last.id);
+    launch({ name: m?.name ?? '', say: m?.place ?? '', pic: pictureOf(m) }, () => { pass = true; try { b.click(); } finally { pass = false; } });
+  }, true);
+
   // (a finger or a button that will not wait: everything is there at once)
   const hurry = () => { if (sheet && !sheet.hidden && sheet.classList.contains('struck')) { settle(); sheet.classList.remove('struck'); } };
   $('mission')?.addEventListener('pointerdown', hurry, { capture: true, passive: true });
   if (sheet && typeof MutationObserver === 'function') new MutationObserver(() => { if (sheet.hidden) { hurry(); return; } try { dress(); } catch (e) { console.warn('The debrief is plain:', e?.message ?? e); } }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 
-  return { turns, runUp, dress, hurry };
+  return { turns, runUp, dress, hurry, launch };
 }

@@ -119,7 +119,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       $('fr-next').focus({ preventScroll: true });
     };
     $('fr-back').addEventListener('click', () => { tick(); free.hidden = true; start.hidden = false; fly.focus({ preventScroll: true }); });
-    $('fr-go').addEventListener('click', () => { set(); free.hidden = true; game.begin?.(); });
+    $('fr-go').addEventListener('click', () => { set(); pages.launch({ name: 'Free flight', say: SKY[sky]?.[0], pic: `art/pic-sky-${sky}.webp` }, () => { free.hidden = true; game.begin?.(); }); });
     $('fr-next').addEventListener('click', () => { tick(); set(); free.hidden = true; pick({ name: 'Free flight', say: SKY[sky]?.[0], launch: 'Take off', go: () => game.begin?.(), back: openFree }); });
     // (the title's own button leads here; main.js hears the same press and would fly: this comes first and keeps it)
     if (live) fly.addEventListener('click', e => { if (free.hidden && !start.hidden) { e.stopImmediatePropagation(); tick(); openFree(); } }, true);
@@ -144,7 +144,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : 'art/pic-sky-noon.webp'); chart($('ml-chart'), m?.at);
   }
   if (show) {
-    const rows = $('mission-rows');
+    const rows = $('mission-rows'), above = () => rows.classList.toggle('less', rows.scrollTop > 6); rows.addEventListener('scroll', above, { passive: true });
     rows.addEventListener('focusin', e => { const b = e.target.closest?.('.m-row'); if (b) tell(b); });
     rows.addEventListener('pointerdown', () => { finger = true; }, true); addEventListener('keydown', () => { finger = false; }, true);
     // a finger's first tap on a row shows it, a second (or "Briefing") opens it; Cross and Enter open it at once
@@ -214,7 +214,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   function shutPick() { if (page) page.hidden = true; job = null; H()?.close?.(true); }
   if (page) {
     $('pk-back').addEventListener('click', () => { tick(); const o = job; shutPick(); o?.back?.(); });
-    $('pk-go').addEventListener('click', () => { const o = job; page.hidden = true; job = null; o?.go?.(); if (!game.started) H()?.close?.(true); });
+    $('pk-go').addEventListener('click', () => { const o = job; if (o) pages.launch({ name: o.name, say: [o.say, airframeById(P().selected.jet)?.name].filter(Boolean).join(' \u00b7 '), pic: o.mission ? pictureOf(o.mission) : `art/pic-sky-${SKY[sky] ? sky : 'dusk'}.webp` }, () => { page.hidden = true; job = null; o.go?.(); if (!game.started) H()?.close?.(true); }); });
   }
   on('begin', () => { if (page) page.hidden = true; if (free) free.hidden = true; job = null; });
 
