@@ -8,6 +8,7 @@
 // right of the middle line, and eight stations under the wing.
 //   the blades, the drums and the tail cone are in pa60-blades.js, the slots and the armour in pa60-parts.js
 import * as THREE from 'three';
+import { backFloor } from './boxmouth.js';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import { scoop, vents, aerial } from './vents.js';
@@ -128,7 +129,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (far) continue;
     const slot = sideSlot({ body: BODY, sign: s }); skin.push(...slot.skin, ...slot.lip); dark.push(...slot.dark);
-    const sp = K.splitter({ body: BODY, lip: EAR.lip, sign: s, centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22], uv: F.uvTop, gap: 0.05, ahead: 0.12 }); skin.push(...sp.skin); dark.push(...sp.dark);
+    dark.push(backFloor({ body: BODY, sign: s, box: { centre: EAR.c, half: EAR.half, rakeFrom: [EAR.c[0], EAR.c[1] + EAR.half[1]], rake: [0.12, 0.22] }, lip: EAR.lip, roof: EAR.c[1] + EAR.half[1] * 0.82, wide: 0.86, taper: 0.14, deep: 1.5 }));      // (round 22: the shoulder itself, going down into the dark)
     for (const x of RAILS) { const st = at(x), y = st.le[1] - st.t * 0.42, z = st.le[2]; skin.push(...K.pylon({ x: s * x, y: y + 0.05, z0: z + 0.35, z1: Math.min(z + 1.6, st.te[2] - 0.12), drop: 0.32, thick: 0.08, rail: 0, uv: F.uvBottom }), ...K.launcher({ x: s * x, y: y - 0.27, w: 0.056, h: 0.066, z0: z + 0.02, z1: Math.min(z + 1.75, st.te[2] + 0.04), n: 8, uv: F.uvBottom })); }
     yield;
     if (fine) { const a = armour({ body: BODY, sign: s, belly: BELLY }); skin.push(...a.skin); dark.push(...a.dark); }
