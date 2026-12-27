@@ -146,6 +146,7 @@ void main() {
   if (outcrop) {
     top = own2 < 0.55 ? 0.0 : 1.0; kind = 9.0; tall = (4.5 + 13.0 * own * r.x) * size; broad = 1.05 + 0.5 * r.y; float iron = textureLod(uNoise, w / 330.0, 0.0).r + 0.6 * (textureLod(uNoise, w / 2900.0, 1.0).r - 0.5);
     tint = mix(vec3(0.062, 0.057, 0.051), vec3(0.116, 0.107, 0.094), clamp(0.5 + 1.5 * (iron - 0.5), 0.0, 1.0)); stand = true;
+    if (uIsle.x > 45000.0 && uIsle.x < 56000.0) tint *= vec3(1.55, 1.14, 0.80);      // (Cleftmoor is sandstone: its loose rock is of the colour of its cliffs)
   }
   if (wall) stand = true;      // (it lies along the slope, as an outcrop does)
   bool bush = kind == 3.0 || kind > 5.5;
@@ -160,7 +161,7 @@ void main() {
     vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
-    vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.02 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
+    vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.014 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
     vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + 0.508 * top); return; }
 #else
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
