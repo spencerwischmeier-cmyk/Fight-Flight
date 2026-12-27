@@ -66,7 +66,7 @@ function toward(p) {
   return { d, ex, ey };
 }
 const under = (reach = [0, 500, 1000, 1500, 2000]) => { const f = flight; let h = 0; for (const s of reach) h = Math.max(h, G(f.pos.x + f.forward.x * s, f.pos.z + f.forward.z * s)); return h; };
-const SKILLS = { sharp: { stick: 1, wait: 0, flare: 1 }, fair: { stick: 0.8, wait: 2.5, flare: 0.75 }, slow: { stick: 0.6, wait: 5, flare: 0.5 } };
+const SKILLS = { sharp: { stick: 1, wait: 0, flare: 1 }, fair: { stick: 0.8, wait: 2.5, flare: 0.75 }, slow: { stick: 0.6, wait: 5, flare: 0.5 }, late: { stick: 0.5, wait: 5, flare: 0.3, react: 0.8 } };          // (late: his hands do what he saw eight tenths of a second ago; only in free flight, WHO=late)
 if (process.env.BY) for (const k in SKILLS) if (k !== process.env.BY) delete SKILLS[k];
 if (process.env.FIRST) for (const k in SKILLS) { if (k !== 'slow') delete SKILLS[k]; else SKILLS[k] = { stick: 0.45, wait: 8, flare: 0.25 }; }       // (FIRST=1: somebody's first hour, alone: half the stick, a missile every eight seconds, one warning in four answered)
 const why = {}; { const h = combat._hurt.bind(combat); combat._hurt = (n, w = 'hit') => { const was = combat.player.damage; h(n, w); if (process.env.PARTS === '2' && w === 'crash') console.log(`       crash ${Math.round(n)} in part ${game.missions.run?.phase + 1}, jet ${Math.round(flight.pos.y)} m, ship ${Math.round(combat.fortress.dist)} m off at ${Math.round(combat.fortress.pos.y)} m, ${combat.fortress.phase}, out ${out}, aim ${aim?.fort?.kind ?? aim?.kind}`); why[w] = (why[w] ?? 0) + combat.player.damage - was; }; }       // what the damage came from
@@ -256,7 +256,7 @@ function fly(m, dice) {
   if (process.env.PARTS) console.log(`     ${r.won ? 'won' : 'lost'} ${s.total} parts begun ${begun.join(' ')} end ${clock(r.time)}, down ${r.losses}, ${r.kills} jets, ${r.parts} parts, by friends ${r.friendParts}, seen ${r.seen}, wrecked ${r.wrecked}, damage ${JSON.stringify(why)}`);
   return { won: r.won, total: s.total, time: r.time, losses: r.losses, damage: r.damage, rank: r.won ? rank(m, s.total, true, false, r.level) : null };
 }
-if (process.env.FAIR) { await (await import('./fairwatch.mjs')).audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill: k => { skill = SKILLS[k]; }, stick: () => skill.stick, fresh: () => { shotAt = -99; off = 0; away = false; aim = null; met.clear(); }, list: [...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS], tag: process.env.TAG ?? 'all', seed }); process.exit(0); }          // (the fairness audit: tools/fairwatch.mjs)
+if (process.env.FAIR) { await (await import('./fairwatch.mjs')).audit({ game, combat, flight, fly, pilot, inp, levels, flights, only, setSkill: k => { skill = SKILLS[k]; }, stick: () => skill.stick, react: () => skill.react ?? 0, fresh: () => { shotAt = -99; off = 0; away = false; aim = null; met.clear(); }, list: [...MISSIONS, ...ACT_TWO, ...EXTRAS, ...DUELS], tag: process.env.TAG ?? 'all', seed }); process.exit(0); }          // (the fairness audit: tools/fairwatch.mjs)
 if (/^daily/.test(only?.[0] ?? '')) {
   // the daily sortie: so many days from 25 December 2026, each skill once a day
   const { dailyFor, dayKey } = await import('../src/mission-daily.js'), days = +(only[0].split(':')[1] ?? 14), first = +(only[0].split(':')[2] ?? 0), got = {};       // (daily:1:3 is one day, the fourth)
