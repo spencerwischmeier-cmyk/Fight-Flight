@@ -7,6 +7,8 @@
 //   s          contrast round the middle: [in the shade, in the light]. Little in the light keeps the sun's disc apart from its glow
 //   sat        colourfulness; shade, light: a tint on the dark and on the bright tones (cool shade, warm sun)
 //   dull       how much of its colour the dark of the picture loses (0 to 1), down from the middle tones. A photograph's shade is never pure: without it the red in deep water, in a night sky and in a shaded flank was nought
+//   foot       how dark the darkest may be, in the curve's own numbers (0.07: some 9 of 255 on the screen): a lens scatters a little of all the light over the whole picture
+//   seat       times the exposure, from the pilot's seat: there hardly any black is taken off, and the light that goes with it here would be too much there
 //   bloom      strength of the glow; from: [starts, full], how bright a thing must be to glow. Too low, and every white
 //              cloud glows and lays a veil over the whole picture
 //   corner     how much light the corners keep; grain: film grain (it also hides steps in smooth skies: not under 0.01)
@@ -28,24 +30,24 @@
 //   under      how much of the light that falls on the sea comes up again to a belly, besides the colour of the water (glitter, foam, the lit air between): BELOW_LIGHT in jet.js
 //   others     the same for enemies and friends, on top of `day`: their paint is mixed lighter than the player's
 const BASE = {
-  exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, dull: 0, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
+  exposure: 0.5, black: 0.045, power: 1, s: [0.9, 0.9], sat: 0.98, dull: 0, foot: 0, seat: 1, shade: [0.95, 0.99, 1.04], light: [1.02, 1, 0.97],
   bloom: 0.082, from: [0.9, 2.6], corner: 0.72, grain: 0.014, sharp: 0.3, day: [1, 1], others: 0.8, snow: [1, 1, 1.06, 0, 0.5], facing: 0.08, low: [1.1, 0.97, 1, 0, 0, 1], air: 6e-5, meter: 0, cloudy: 0, under: 0.09,
 };
 export const GRADES = {
   // (the sun at the horizon: the camera opens until the shaded half of the sea and a hill's dark side can be read, as anybody taking the picture would)
-  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.78, black: 0.034, power: 0.97, s: [0.9, 0.25], sat: 0.98, shade: [0.97, 0.98, 1.03], light: [1.035, 0.993, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3] },
-  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.77, black: 0.034, power: 0.96, s: [1, 0.8], sat: 0.96, shade: [0.97, 0.99, 1.02], light: [1.015, 1.003, 0.98], bloom: 0.064, from: [1.5, 5] },
-  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.43, low: [0.97, 1, 0.8, 0.02], exposure: 0.59, black: 0.058, power: 1.05, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9] },
-  overcast: { under: 0.28, air: 6.5e-5, meter: 0.47, exposure: 0.55, black: 0.066, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1] },
-  night: { cloudy: 0.15, air: 5e-5, meter: 0.09, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.63, grain: 0.022, day: [1.05, 1.1], others: 1 },
+  dusk: { under: 0.16, cloudy: 0.28, day: [1, 1], air: 6.5e-5, meter: 0.14, low: [1.06, 1.01, 0.85, 0.035, 0.35, 1.14], exposure: 0.86, black: 0.048, power: 0.97, s: [0.9, 0.25], sat: 0.98, shade: [0.97, 0.98, 1.03], light: [1.035, 0.993, 0.96], bloom: 0.052, from: [1.2, 4], snow: [1.0, 0.94, 0.94, 0.2, 0.3], corner: 0.77, dull: 0.35, foot: 0.055, seat: 0.92 },
+  dawn: { cloudy: 0.24, day: [1, 0.9], air: 7e-5, meter: 0.18, low: [1.10, 1.02, 1.1, 0.03, 0.2, 1.05], exposure: 0.95, black: 0.068, power: 1.01, s: [1, 1], sat: 0.96, shade: [0.97, 0.99, 1.02], light: [1.015, 1.003, 0.98], bloom: 0.064, from: [1.5, 5], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.83 },
+  noon: { under: 0.10, cloudy: 0.26, air: 3.6e-5, meter: 0.43, low: [0.97, 1, 0.8, 0.02], exposure: 0.72, black: 0.095, power: 1.1, s: [1, 0.95], sat: 0.96, shade: [0.985, 1, 1.01], light: [1.01, 1, 0.985], from: [2, 6], day: [0.61, 0.50], others: 0.8, snow: [0.82, 1.06, 1.16, 0, 0.9], corner: 0.8, dull: 0.35, foot: 0.07, seat: 0.84 },
+  overcast: { under: 0.28, air: 6.5e-5, meter: 0.47, exposure: 0.62, black: 0.085, power: 1.03, s: [1, 0.95], sat: 0.94, grain: 0.017, from: [1.5, 5], day: [1, 0.80], others: 0.7, snow: [1.05, 0.95, 1, 0.1, 1], corner: 0.8, dull: 0.25, foot: 0.07, seat: 0.9 },
+  night: { cloudy: 0.15, air: 5e-5, meter: 0.09, low: [1.12, 0.98, 0.65, 0], exposure: 0.54, black: 0.020, power: 0.97, s: [0.75, 0.4], sat: 0.63, grain: 0.022, day: [1.05, 1.1], others: 1, dull: 0.45, foot: 0.03, corner: 0.76 },
   // Sea mist at dawn: a white floor with the sun on it. Its hollows have to be seen or it is a sheet of paper: contrast in the light,
   // a cool shade against the cream, and a glow that waits for the sun itself
-  mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16 },
+  mist: { air: 7e-5, meter: 0.52, low: [1.1, 0.97, 0.5, 0.02], exposure: 0.50, black: 0.050, power: 1.02, s: [1, 0.95], sat: 0.84, shade: [0.96, 0.985, 1.05], light: [0.99, 1, 1.025], bloom: 0.066, from: [1.8, 6], day: [1, 0.95], others: 0.7, facing: 0.16, dull: 0.25, foot: 0.06, corner: 0.8 },
   // An evening after rain: washed air, so clean darks but an open middle (the sea lay under a mauve veil), and colours a little fuller for the bow
-  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.66, black: 0.055, power: 0.98, s: [0.95, 0.4], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
+  rainbow: { cloudy: 0.28, air: 4.4e-5, meter: 0.19, low: [1.2, 0.95, 0.5, 0.03], exposure: 0.83, black: 0.08, power: 0.98, s: [0.95, 0.85], sat: 0.91, shade: [0.97, 0.99, 1.02], light: [1.03, 1, 0.97], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.82 },
   // A front that stands: gold on one side, slate on the other, and both have to keep their depth
-  front: { cloudy: 0.30, air: 3.8e-5, meter: 0.20, low: [1.14, 0.97, 0.6, 0.02], exposure: 0.60, black: 0.055, power: 1.02, s: [1, 0.5], sat: 0.95, shade: [0.96, 0.99, 1.04], light: [1.03, 1, 0.965], bloom: 0.054, from: [1.6, 5], day: [1, 0.9] },
-  storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.53, black: 0.066, power: 0.92, s: [1, 0.9], sat: 0.80, grain: 0.02, day: [1, 1.08], others: 0.75 },
+  front: { cloudy: 0.30, air: 3.8e-5, meter: 0.20, low: [1.14, 0.97, 0.6, 0.02], exposure: 0.78, black: 0.083, power: 1.06, s: [1, 0.85], sat: 0.95, shade: [0.96, 0.99, 1.04], light: [1.03, 1, 0.965], bloom: 0.054, from: [1.6, 5], day: [1, 0.9], corner: 0.8, dull: 0.35, foot: 0.055, seat: 0.8 },
+  storm: { under: 0.36, air: 9e-5, meter: 0.22, low: [1.12, 0.98, 0.8, 0], exposure: 0.6, black: 0.085, power: 0.92, s: [1, 0.9], sat: 0.74, grain: 0.02, day: [1, 1.08], others: 0.75, corner: 0.78, dull: 0.4, foot: 0.06, seat: 0.9 },
   // the showroom: a dark room with soft lights, so the shade is left open and the lights roll off gently
   // (white balanced for its lamps, as a camera does it: at first the whole hall was brown)
   studio: { exposure: 0.66, black: 0.012, s: [0.6, 0.55], sat: 0.96, shade: [0.96, 0.99, 1.06], light: [0.985, 1, 1.03], corner: 0.68, meter: 0 },
@@ -59,7 +61,7 @@ const seats = new Map();
 export function gradeFor(name, seat = false) {
   const g = GRADES[name] ?? GRADES.dusk;
   if (!seat) return g;
-  if (!seats.has(g)) seats.set(g, { ...g, black: Math.min(g.black, 0.008), s: [g.s[0] * 0.55, g.s[1]], corner: Math.max(g.corner, 0.86) });      // (an eye, not a lens: the corners, where the instruments are, stay lit and sharp)
+  if (!seats.has(g)) seats.set(g, { ...g, exposure: g.exposure * g.seat, black: Math.min(g.black, 0.008), s: [g.s[0] * 0.55, g.s[1]], corner: Math.max(g.corner, 0.86) });      // (an eye, not a lens: the corners, where the instruments are, stay lit and sharp)
   return seats.get(g);
 }
 

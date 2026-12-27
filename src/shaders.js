@@ -964,7 +964,7 @@ in vec2 vLens;           // (from the middle of the picture, in its longer sides
 in vec2 vHeat;           // (from the shaking air's middle, in its widths)
 out vec4 fragColor;
 uniform sampler2D uHdr, uBloom, uNoise;
-uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat, uDull;
+uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner, uSat; uniform vec2 uDull;
 uniform vec4 uCurve;     // the sky's grade (src/grade.js): black, power, contrast in the shade, contrast in the light
 uniform vec3 uShade, uLight;
 uniform vec2 uRes;
@@ -993,7 +993,8 @@ vec3 tonemap(vec3 color) {
   color += mix(uCurve.zzz, uCurve.www, color) * color * (1.0 - color) * (2.0 * color - 1.0);
   float l = dot(color, vec3(0.2126, 0.7152, 0.0722));
   // (and colour thins out toward the dark, as it does on film and in a sensor: with every black taken off all three alike, the sea at noon and the night's sky had no red left in them at all, which no photograph shows. LOOK, round 22)
-  color = (l + mix(uSat * (1.0 - uDull * (1.0 - smoothstep(0.02, 0.50, l))), max(uSat, 1.35), flame) * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
+  color = (l + mix(uSat * (1.0 - uDull.x * (1.0 - smoothstep(0.02, 0.50, l))), max(uSat, 1.35), flame) * (color - l)) * mix(uShade, uLight, smoothstep(0.0, 0.75, l));
+  color = max(color, 0.0); color = sqrt(color * color + uDull.y * uDull.y);      // (and no black is quite black: a lens scatters a little of all the light over the whole picture)
   color = outset * color;
   color = pow(max(vec3(0.0), color), vec3(2.2));
   return clamp(toSrgb * color, 0.0, 1.0);

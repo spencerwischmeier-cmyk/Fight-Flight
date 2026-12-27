@@ -109,7 +109,7 @@ for (const v of views) {
   console.log(`${v.sky ?? 'dusk'}: ${draws.length - 1} draw calls, ${Math.round(tri)} triangles (${draws.filter(d => d.name !== 'backdrop').map(d => d.name).join(', ')})`);
   for (const d of draws) for (const [k, x] of Object.entries(v.set ?? {})) if (d.uniforms[k]) d.uniforms[k] = x === null ? { none: 1 } : [x].flat();      // (null: an empty texture)
   const G = gradeFor(v.sky ?? 'dusk');
-  frames.push({ grade: { uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uDull: [G.dull], uCorner: [G.corner], uSharp: [0], uNoise: texture(world.noise), uBloomStrength: [G.bloom ?? 0], uSun: [0, 0, 0, 0], uSunGlare: [0, 0, 0, 0] }, from: G.from, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
+  frames.push({ grade: { uExposure: [G.exposure], uCurve: [G.black, G.power, G.s[0], G.s[1]], uShade: G.shade, uLight: G.light, uSat: [G.sat], uDull: [G.dull, G.foot], uCorner: [G.corner], uSharp: [0], uNoise: texture(world.noise), uBloomStrength: [G.bloom ?? 0], uSun: [0, 0, 0, 0], uSunGlare: [0, 0, 0, 0] }, from: G.from, draws, view: cam.matrixWorldInverse.toArray(), proj: cam.projectionMatrix.toArray(), cam: cam.position.toArray(), time: t });
 }
 writeFileSync(dir + 'scene.json', JSON.stringify({ w: W, h: H, cols: +cols, out, final: FINAL_FRAG, finalVert: FINAL_VERT, down: BLOOM_DOWN_FRAG, up: BLOOM_UP_FRAG, frames }));
 const r = spawnSync('python3', [fileURLToPath(new URL('./sceneryview.py', import.meta.url)), dir], { stdio: 'inherit' });
