@@ -3,6 +3,7 @@
 // was begun, the part of the mission, who, the words. And what went wrong: a line dropped because it waited too long, one cut short by another,
 // one that began more than four seconds after it was asked for (it may no longer be true), one of the story never heard at all.
 // usage: node tools/missionwords.node.mjs [mission of the second act, or all] [level, normal] [dice, 7] [sharp|fair|slow] [how]      ALL=1: the fight's own calls too
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { bench } from './soundchip.mjs';
 const [want = 'all', level = 'normal', dice = '7', by = 'sharp', how = null] = process.argv.slice(2);
@@ -38,7 +39,9 @@ const toward = p => { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z 
 const P = act2Pilots({ game, combat, flight, inp, toward, skill: () => skill, fire: () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, flares: () => { if (combat.inbound > 0 && combat.player.flares > 0) for (const m of combat.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(flight.pos) < 1100) { combat.flare(); break; } } });
 { let n = +dice; Math.random = () => { n = (n + 0x6D2B79F5) | 0; let q = Math.imul(n ^ (n >>> 15), 1 | n); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
 const m = [...ACT_TWO, ...MISSIONS, ...EXTRAS].find(x => x.id === want); s.setScene('fight'); if (!game.missions.start(m.id)) { console.log('no such mission'); process.exit(1); }
-const cam = new THREE.PerspectiveCamera(), w = { flight, combat, camera: cam, view: 'chase', started: true, input: inp, scenery: {} }, R = run(), fly = P.of(m, how), parts = []; let was = -1, after = 0;
+// (the Nightwharf's own pilot is the ranks' : its words, out of that file)
+function hunter() { const src = readFileSync(new URL('./missionranks.node.mjs', import.meta.url), 'utf8'), a = src.indexOf('function hunter()'), L = 65536, aim = {}; return new Function('combat', 'flight', 'game', 'inp', 'toward', 'v', 'w', 'skill', 'SKILLS', 'fire', 'flares', 'wrap', 'clamp', 'G', `let aim = null, out = false; ${src.slice(a, src.indexOf('// the escort:', a))} return hunter;`)(combat, flight, game, inp, toward, v, new THREE.Vector3(), skill, {}, () => { if (combat.now - shot >= skill.wait) { shot = combat.now; combat.fireMissile(); } }, () => { if (combat.inbound > 0 && combat.player.flares > 0) combat.flare(); }, x => x - L * Math.round(x / L), clamp, G); }
+const cam = new THREE.PerspectiveCamera(), w = { flight, combat, camera: cam, view: 'chase', started: true, input: inp, scenery: {} }, R = run(), fly = m.fort ? hunter() : P.of(m, how), parts = []; let was = -1, after = 0;
 while (t < 1200 && after < 12) {
   if (R.over) after += dt; else fly(); inp.x *= skill.stick; inp.y *= skill.stick;
   flight.update(dt, combat.player.dead ? still : inp); if (flight.shift.lengthSq() > 0) { combat.shift(flight.shift); carrier.pos.add(flight.shift); } if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);

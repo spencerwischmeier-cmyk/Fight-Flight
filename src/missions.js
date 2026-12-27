@@ -1105,7 +1105,8 @@ function finish(r, t) {
   // the music for it, and Sundial's last word: the mission's own if it has one, or "flawless" for a jet without a scratch
   if (game.sound?.sting) game.sound.sting(t.won ? 'win' : 'lose');
   else if (t.won) game.sound?.beep(880, 0.12, 0.16); else game.sound?.beep(220, 0.3, 0.16, 'sawtooth');
-  say(!t.won ? 'mLose' : m.low && !t.seen && m.calls?.ghost ? m.calls.ghost : t.damage < 1 && !t.losses && !m.convoy ? 'mFlawless' : m.calls?.win ?? 'mWin', 9, 0.4, 6);
+  say(!t.won ? 'mLose' : m.low && !t.seen && m.calls?.ghost ? m.calls.ghost : m.calls?.win ?? (t.damage < 1 && !t.losses && !m.convoy ? 'mFlawless' : 'mWin')          // (a mission's own last word before the common one: it is the story's)
+    , 9, 0.4, 6);
   mood(null);
 }
 
@@ -1608,7 +1609,7 @@ export function install() {
   on('friend:down', onFriendDown);
   on('driven', e => { if (run && !run.over) job?.driven?.(e); });
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
-  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (job?.shot) job.shot(); else if (half && c.hit) say(c.hit, 5, 0.3, 5, 25); else if (c.fire) say(c.fire, 4, 0.3, 4, 25); });
+  on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (job?.shot) job.shot(); else if (half && c.hit) say(c.hit, 5, 0.3, 5, 40); else if (c.fire) say(c.fire, 4, 0.3, 4, 45); });
   // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
   on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
   on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });

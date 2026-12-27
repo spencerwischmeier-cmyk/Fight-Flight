@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Moment } from './mission-moments.js';
 import { PARTS, LAMPS } from './fortress-shape.js';
 
-export const STRUCK = { from: 15, near: 3600, wait: 48, glow: 3.4, dark: { easy: 17, normal: 14, hard: 11 }, points: 200, home: 7, slots: [[-64, 7, 150], [-128, 17, 214]] };
+export const STRUCK = { from: 26, near: 3600, wait: 48, glow: 3.4, dark: { easy: 17, normal: 14, hard: 11 }, points: 200, home: 7, slots: [[-64, 7, 150], [-128, 17, 214]] };
 const rnd = k => (Math.random() * 2 - 1) * k, _a = new THREE.Vector3(), _b = new THREE.Vector3();
 // where the blue fire sits: the tips, the mast, the fins, along the front of the wing and the engines' lips, on whatever stands up (the ship's own metres, and which half)
 const TIPS = [[...LAMPS.top, 0], [...LAMPS.left, 0], [...LAMPS.right, 0], [...LAMPS.tail, 1], ...PARTS.filter(p => p.up > 0 && p.kind !== 'core').map(p => [p.at[0], p.at[1] + 3, p.at[2], p.half]),

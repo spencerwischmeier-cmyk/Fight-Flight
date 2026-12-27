@@ -516,7 +516,7 @@ export const MISSIONS = [
           { n: 2, at: 14, kind: 'fighter', bearing: 40, distance: 7000, height: 2500, hold: 8, toast: 'Its escort: two fighters' },
           { n: 1, at: 60, kind: 'ace', bearing: -60, distance: 7500, height: 2700, hold: 7, toast: 'An ace, coming to its defence' },
         ],
-        friends: { n: 1, at: 4, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
+        friends: { n: 1, at: 19, bearing: 28, distance: 320, hold: 3, after: 'sites', most: 2, toast: 'Ember Two is with you', say: 'w10Two',
           gone: { toast: 'Ember Two is out of missiles', say: 'w10Dry' } },
         tips: [{ at: 11, say: 'm10Guns' }, { at: 30, toast: 'Tap a part of it to pick it', pad: 'Triangle picks the next part' }],
         done: { toast: 'Guns down: re-armed' }, rest: 0,
