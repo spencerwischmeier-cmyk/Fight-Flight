@@ -139,7 +139,7 @@ export class DeckClose {
     u.uTurn.value.setFromMatrix4(S.body); u.uSunShip.value.copy(sun).transformDirection(S.inv);
     const rain = clamp(game.scenery?.rain ?? 0, 0, 1); u.uWet.value += clamp((rain > 0.02 ? 0.55 + 0.45 * rain : 0) - u.uWet.value, -dt * 0.02, dt * 0.25); if (S.age < 0.3) u.uWet.value = rain > 0.02 ? 0.55 + 0.45 * rain : 0;
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
-    if (!this.job && (close || !game.started || !(game.ran?.n < 8)) && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
+    if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
     this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) { const e = S.body.elements, r = d < 380 ? 2.6 : 12; this.crew.update(now, this.stage, S.toShip(camera.position, _b), this.fits ? (x, y, z) => seenAt(e[0] * x + e[4] * (y + 1) + e[8] * z + e[12], e[1] * x + e[5] * (y + 1) + e[9] * z + e[13], e[2] * x + e[6] * (y + 1) + e[10] * z + e[14], r, false) >= 0 : null); }          // (from further off a third as often does)
   }

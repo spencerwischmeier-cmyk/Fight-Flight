@@ -1351,7 +1351,7 @@ export function install() {
       else if (soon && !frost.planned) { frost.planned = true; plan(); }
       if (soon) {
         if (!frost.planned && fade > 0.004) { isl.grow?.(); frost.planned = true; plan(); }
-        if (tasks.length && !(game.started && game.ran?.n < 4)) tasks.shift()();      // (not in the flight's first frames: they have enough to do)
+        if (tasks.length) tasks.shift()();
         while (tasks.length && ((fade > 0.004 && ready < 1) || (d < NEARBY && ready < 2))) tasks.shift()();      // (a flight that begins here, or a new sky over it)
       }
       const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
