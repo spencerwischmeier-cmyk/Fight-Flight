@@ -1,19 +1,40 @@
-// How Old Patience is drawn: the Nightwharf's own material (src/fortress-look.js), so no new shader; a hull near and far, the main gun, and guns, plates, cranes and the furnace's two
+// How Old Patience is drawn: the Nightwharf's own material (src/fortress-look.js), so no new shader; a hull near and far, the main gun, the line of her great blow on the ground, and guns, plates, cranes and the furnace's two
 // doors as instanced pieces: eight draw calls near by, some 32,000 triangles; a tenth of that from far off.
 import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { wornMaterial, wear } from './foe-worn.js';
+import { BeamMesh } from './new-weapons.js';
 import { PARTS, CORE, GUN, landshipSteps, buildLandship, buildLandshipPiece } from './landship-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), PLATES = PARTS.filter(p => p.kind === 'plate'), CRANES = PARTS.filter(p => p.kind === 'crane'), PIECES = { house: 4, barrels: 4, plate: 4, crane: 2, gun: 1, door: 2 };
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1);
+// The line her great gun will burn, lying on the salt: a broad band, and along either side of it a thin border, in one draw call. It is the player's own beam laid
+// flat, so there is no new shader to wait for in the middle of a fight; its white core is left out until the gun fires (`core`: how far from the core the inside of a strip begins).
+const SEG = 28, STRIPS = [[-1, false], [1, false], [-1, true], [1, true]];          // [which side of the line, a border]
+class GroundLine {
+  constructor() {
+    const B = new BeamMesh(), g = this.g = new THREE.BufferGeometry(), n = STRIPS.length * (SEG + 1) * 2, index = []; this.arr = new Float32Array(n * 3); this.uv = new Float32Array(n * 2); this.look = B.look; this.mesh = B.mesh; this.mesh.geometry.dispose(); let v = 0;
+    for (let b = 0; b < STRIPS.length; b++) for (let i = 0; i <= SEG; i++) { if (i) index.push(v - 2, v - 1, v, v, v - 1, v + 1); for (let s = 0; s < 2; s++) { this.uv[v * 2] = s; this.uv[v * 2 + 1] = (i / SEG) ** 2; v++; } }
+    g.setAttribute('position', new THREE.BufferAttribute(this.arr, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage)); g.setIndex(index); this.mesh.geometry = g;
+    const m = this.mesh.material; m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; this.mesh.renderOrder = 1;
+  }
+  // from (x, z), the way (dx, dz), `reach` metres of it, `half` to each side; strong and hot 0 to 1, fire: it burns; ground(x, z) its height
+  lay(x, z, dx, dz, reach, half, strong, hot, fire, now, ground, eye) {
+    const a = this.arr, t = this.uv; let v = 0, w = 0; this.mesh.visible = strong > 0.01; if (!this.mesh.visible) return; this.look.value.set(now % 100, strong, hot, reach);
+    for (let b = 0; b < STRIPS.length; b++) for (let i = 0; i <= SEG; i++) {
+      const side = STRIPS[b][0], edge = STRIPS[b][1], u = 150 + reach * (i / SEG) ** 2, px = x + dx * u, pz = z + dz * u, far = Math.hypot(px - eye.x, pz - eye.z), y = ground(px, pz) + 3 + far * 0.0015, wide = Math.min(half * 0.6, Math.max(9, far * 0.011));
+      for (let s = 0; s < 2; s++) { const o = side * (edge ? half + (s * 2 - 1) * wide : s * half); a[v++] = px - dz * o; a[v++] = y; a[v++] = pz + dx * o; t[w] = s ? 1 : edge ? -1 : fire ? 0 : 0.2; w += 2; }
+    }
+    this.g.attributes.position.needsUpdate = this.g.attributes.uv.needsUpdate = true;
+  }
+}
 export class LandshipMeshes {
   constructor(far, many) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.mat = fortressMaterial(far, this.life, this.lights, 0);
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.hull = one(); this.simple = one(); for (const k in PIECES) this[k] = many(speck, PIECES[k]); this.pieces = Object.keys(PIECES).map(k => this[k]);
-    this.worn = wornMaterial(far, far?.uGrit?.value, 0); this.all = [this.hull, this.simple, ...this.pieces]; this.built = false;
+    this.worn = wornMaterial(far, far?.uGrit?.value, 0); this.line = new GroundLine(); this.all = [this.hull, this.simple, ...this.pieces, this.line.mesh]; this.built = false;
   }
   *ahead() {
     if (this.built) return; this.hull.geometry = yield* landshipSteps(); yield; this.simple.geometry = buildLandship(true);

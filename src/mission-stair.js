@@ -50,7 +50,7 @@ export const REDSTAIR = {
       tips: [{ at: 4.5, say: 'q34Blind' }, { at: 12, say: 't34Tea' }],
     },
   ],
-  plan: () => ({ centre: [-1200, -2500], span: 25000, aims: ['The canyon|The arch', 'Cairn Ridge', 'Fort Tamar'], lines: [
+  plan: () => ({ centre: [-2000, 800], span: 26600, aims: ['The canyon|The arch', 'Cairn Ridge', 'Fort Tamar'], lines: [
     [{ t: 0, side: 'goal', dome: { at: p2(RIDGE), r: 5200, name: 'Cairn Ridge' }, look: { at: p2(RIDGE), d: 1.6, yaw: -20, pitch: 30 } }],
     [{ t: 0.05, ...me([p2(S(-13200, 8900)), ...STAIR], 200, {}), draws: 8, look: { at: STAIR[2], d: 2, yaw: 30, pitch: 36 } }, { t: 0.1, note: 'The canyon', at: STAIR[1], h: 700 }, { t: 0.55, side: 'goal', ring: { at: ARCH, r: 500, name: 'The arch' }, look: { at: ARCH, d: 1.1, yaw: 60, pitch: 26 } }],
     [{ t: 0.1, ...me([HEAD, p2(RIDGE), p2(TAMAR)], 900), look: { at: p2(RIDGE), d: 1.8, yaw: -40 } }, { t: 0.5, side: 'goal', ring: { at: p2(TAMAR), r: 1200, name: 'Fort Tamar' } }],

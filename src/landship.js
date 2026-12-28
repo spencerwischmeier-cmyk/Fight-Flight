@@ -47,13 +47,13 @@ export const PATIENCE = {
   name: OLD.name, news: 'patience', parts: PARTS, core: CORE, kinds: KINDS, lines: {}, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 3 }, pay: 1200, reach: 215, muzzle: [46, 5.4],
   say: { found: `${OLD.name}: take her apart`, open: 'Only the furnace is left', falls: 'The salt is breaking under her', down: `${OLD.name} is gone`, bare: 'FURNACE' }, make: (far, many) => new LandshipMeshes(far, many),
 };
-const of = kind => PARTS.map((p, i) => i).filter(i => PARTS[i].kind === kind), PLATES = of('plate'), CRANES = of('crane'), ENGINES = of('engine'), TRAIL = 16, LINE = 34;
+const of = kind => PARTS.map((p, i) => i).filter(i => PARTS[i].kind === kind), PLATES = of('plate'), CRANES = of('crane'), ENGINES = of('engine'), TRAIL = 16;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1);
 
 export class Landship extends Cruiser {
   constructor(combat) {
     const E = combat.enemies; super(combat, combat.jet.far, (s, n) => combat._many(s, n), E.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS), PATIENCE);
-    this.plateT = PLATES.map(() => 0); this.craneNow = CRANES.map(() => [0, 0]); this.lostE = new Set(); this.hpWas = PARTS.map(() => 0); this.gunNow = [0, 0.06, 0]; this.blowing = null; this._blow = { t: 0, fixed: false, h: 0, v: 0, hit: false, from: new THREE.Vector3(), way: new THREE.Vector3() }; this.line = Array.from({ length: LINE }, () => new THREE.Vector3()); this.off();
+    this.plateT = PLATES.map(() => 0); this.craneNow = CRANES.map(() => [0, 0]); this.lostE = new Set(); this.hpWas = PARTS.map(() => 0); this.gunNow = [0, 0.06, 0]; this.blowing = null; this._blow = { t: 0, fixed: false, h: 0, v: 0, hit: false, from: new THREE.Vector3(), way: new THREE.Vector3() }; this.off();
   }
   // Into the cruiser's place, and out of it again
   take() {
@@ -68,7 +68,9 @@ export class Landship extends Cruiser {
     this.look.build(); this.lostE.clear(); Fortress.prototype.send.call(this, { speed: OLD.speed, loop: false, radio: false, ...o, y: 0 }); this.height = 0; this.list = 0; this.sink = 0; this.route.forEach(p => { p.y = 0; }); this.plateT.fill(0); this.craneNow.forEach(c => { c[0] = 0; c[1] = 0; }); this.mend = 0; this.mended = 0;
     this.blowT = OLD.blow.first; this.blowing = null; this.gap = 0; this.burnT = 0; this.doors = 0; this.blows = 0; this.gunNow[0] = 0; this.gunNow[1] = 0.06; this.gunNow[2] = 0; this.step = 0; this.floor0 = null; this.dark = 0;
     for (const i of ENGINES) this.slots[i].alive = false; for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.look.life.value[e.fort.tag] = 0; if (e.fort.kind === 'plate') this.plateT[PLATES.indexOf(i)] = 1; else if (e.fort.kind === 'crane') this.craneNow[CRANES.indexOf(i)][1] = 1; else this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: 0, since: -99 }); if (ENGINES.includes(i)) this.lostE.add(i); }
-    this._bare(true); this._ground(); this._place(); for (let i = 0; i < this.slots.length; i++) { this._ride(this.slots[i]); this.hpWas[i] = this.slots[i].hp; } this.dist = this.pos.distanceTo(this.C.player.pos); if (this.lostE.size === 2) this._last(); this._steps(true); return this;
+    this._bare(true); this._ground(); this._place(); for (let i = 0; i < this.slots.length; i++) { this._ride(this.slots[i]); this.hpWas[i] = this.slots[i].hp; } this.dist = this.pos.distanceTo(this.C.player.pos); if (this.lostE.size === 2) this._last(); this._steps(true);
+    // (her shadow, the lanes of broken salt behind her, a mile of dust, the paler air she stands against: the great land's, `giant` in docs/AREAS.md; without it the dust in `glow` stands in)
+    this.giant?.end?.(); this.giant = game.areas?.up?.giant?.({ long: OLD.long, wide: 110, high: OLD.high, tracks: 96, dust: 1 }) ?? null; return this;
   }
   get lost() { const out = []; this.slots.forEach((e, i) => { if (i === CORE) return; if (ENGINES.includes(i) ? this.lostE.has(i) : !e.alive) out.push(i); }); return out; }
   // an engine is there though its plates hide it: `alive` says only whether it can be hit
@@ -83,7 +85,7 @@ export class Landship extends Cruiser {
   _last() { this.unfold(); this.gap = OLD.blow.vent + 3; this.blowing = null; this.blowT = by(OLD.blow.last, this.C) + 6; }
 
   update(dt) {
-    if (!this.busy) return; const C = this.C; this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)
+    if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)
     Fortress.prototype.update.call(this, dt); if (!this.up) return; this._cranes(dt); this._gun(dt);
     for (let k = 0; k < PLATES.length; k++) if (!this.slots[PLATES[k]].alive && this.plateT[k] < 1) this.plateT[k] = Math.min(1, this.plateT[k] + dt / 3);
     // weak: what strikes her in the gap does more
@@ -150,14 +152,14 @@ export class Landship extends Cruiser {
     this._burn(dt); for (const b of this.burning) if (this.world(b.at, _a, 0).y < g) { this.burning.splice(this.burning.indexOf(b), 1); break; }
     if (t < S) return; this._air(); for (let i = 0; i < 20; i++) { this.world([rnd(50), 0, rnd(180)], _c, 0); _c.y = g + 6; C._spawn('dust', _c, rnd(16), 24 + Math.random() * 34, rnd(16), 5 + Math.random() * 2, 22, 110); } this.floor0 = null; this._over();
   }
-  clear() { super.clear(); this.floor0 = null; this.lostE?.clear?.(); this.blowing = null; this.burnT = 0; this.gap = 0; this.dark = 0; }
+  clear() { super.clear(); this.giant?.end?.(); this.giant = null; this.floor0 = null; this.lostE?.clear?.(); this.blowing = null; this.burnT = 0; this.gap = 0; this.dark = 0; }
   _place() { this.quat.setFromEuler(_e.set(this.pitch, this.heading, this.bank)); this.fwd.set(-Math.sin(this.heading), 0, -Math.cos(this.heading)); this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert(); this.halves[0].copy(this.body); this.halves[1].copy(this.body); }
 
   draw(camera) { if (!this.busy) { this.look.hide(); return; } if (this.up) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.5; this.near = camera.position.distanceTo(this.pos) < OLD.near; this.look.draw(this.halves, { near: this.near, aim: this.aim, gun: this.gunNow, doors: this.doors, plates: this.plateT, cranes: this.craneNow }); }
   glow(S, cam, now) {
     if (!this.busy) return; const C = this.C, up = this.up, d = this.pos.distanceTo(cam), g = this.pos.y, F = this.fwd;
     // a mile of dust behind her: it hangs where she has been, wider and paler the older it is; and two columns of soot out of the chimneys, of one body each (src/smoke-body.js)
-    if (d < 26000) for (let i = 0; i < TRAIL; i++) { const u = (i + 0.5) / TRAIL, back = 150 + 1650 * u, side = Math.sin(i * 2.4) * (24 + 70 * u), size = 34 + 100 * u; _a.set(this.pos.x - F.x * back - F.z * side, g + 14 + 62 * u + 6 * Math.sin(now * 0.2 + i), this.pos.z - F.z * back + F.x * side); if (_a.distanceTo(cam) < size * 1.4) continue; S.floor = g; S.add(_a, size, 0, 0, 0, 0.62 * Math.pow(1 - u, 0.7) * (up ? 1 : 0.6), i + 0.3 + 0.12 * Math.sin(now * 0.05 + i), 3, 0.34 + 0.12 * u); S.floor = 0; }
+    if (d < 26000 && !this.giant) for (let i = 0; i < TRAIL; i++) { const u = (i + 0.5) / TRAIL, back = 150 + 1650 * u, side = Math.sin(i * 2.4) * (24 + 70 * u), size = 34 + 100 * u; _a.set(this.pos.x - F.x * back - F.z * side, g + 14 + 62 * u + 6 * Math.sin(now * 0.2 + i), this.pos.z - F.z * back + F.x * side); if (_a.distanceTo(cam) < size * 1.4) continue; S.floor = g; S.add(_a, size, 0, 0, 0, 0.62 * Math.pow(1 - u, 0.7) * (up ? 1 : 0.6), i + 0.3 + 0.12 * Math.sin(now * 0.05 + i), 3, 0.34 + 0.12 * u); S.floor = 0; }
     if (up) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (let i = 0; i < 2; i++) if (!this.lostE.has(ENGINES[i])) for (const s of [-9.5, 9.5]) { const n = this._n ??= [0, 0, 0]; n[0] = s; n[1] = 93; n[2] = i ? 116 : 44; this.world(n, _a, 0); B.add(S, _a.x, _a.y, _a.z, 0.2 * i + 0.13 * (s > 0 ? 1 : 0), this.age + 60, 1e6, 46, 330, 5, 46, 0.075, 0, 0, 0.9, W.x, W.z, g); } }
     // her lamps, from far off the first of her that is seen; the beacons beat slowly
     if (up && d < 20000) { const z = Math.max(1.2, d * 0.0012), k = 0.55 + 0.45 * Math.sin(now * 1.9); S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0); S.add(this.world(LAMPS.top, _a, 0), z * 2, 11 * k, 2.4 * k, 1 * k, 0, 0, 0); if (d > 1800) for (let i = 0; i < 10; i++) { const n = this._n ??= [0, 0, 0]; n[0] = i % 2 ? 43 : -43; n[1] = 40.4; n[2] = -126 + i * 30; S.add(this.world(n, _a, 0), z * 0.8, 4.4, 3, 1.5, 0, 0, 0); } }
@@ -168,9 +170,12 @@ export class Landship extends Cruiser {
     if (b && up) {
       const B = OLD.blow, q = this.burnT > 0 ? 1 : clamp(b.t / B.gather, 0, 1), fire = this.burnT > 0, hot = fire ? 1 : q * q, x = -Math.sin(b.h), z = -Math.cos(b.h); S.add(b.from, 10 + 34 * hot, 4 + 14 * hot, 2 + 10 * hot, 1.4 + 7 * hot, 0, 0, 0);
       if (!fire) for (let i = 0; i < 7; i++) { const u = 1 - ((now * 0.9 + i / 7) % 1), a = i * 2.4 + now; _a.copy(b.from).addScaledVector(b.way, 20 * u); _a.x += Math.cos(a) * 60 * u; _a.y += Math.sin(a) * 60 * u; _a.z += Math.sin(a * 1.7) * 60 * u; S.add(_a, 1.6 + 2 * q, 9 * q, 5 * q, 3 * q, 0, 0, 0); }
-      const beat = b.fixed ? 0.65 + 0.35 * Math.sin(now * 22) : 0.55; for (let i = 0; i < LINE; i++) { const u = 230 + i * i * 4.6 + i * 22, p = this.line[i]; p.x = b.from.x + x * u; p.z = b.from.z + z * u; p.y = Math.max(0, C.ground?.(p.x, p.z) ?? 0) + 3; const near = p.distanceTo(cam); S.add(p, clamp(near * 0.006, 5, 17) * (fire ? 3 : 1), (fire ? 16 : 9 * q) * beat, (fire ? 9 : 1.6 * q) * beat, (fire ? 5 : 0.7 * q) * beat, 0, 0, 0); }
+      // (the line on the salt, src/landship-look.js: broad at first, its edges close in as the gun makes up its mind and stand still when it does)
+      const beat = b.fixed && !fire ? 0.72 + 0.28 * Math.sin(now * 22) : 1, half = B.wide * (fire ? 1.15 : 1 + 1.4 * (1 - clamp(b.t / B.lay, 0, 1)));
+      this.look.line.lay(b.from.x, b.from.z, x, z, B.reach, half, (fire ? 1 : 0.35 + 0.65 * q) * beat, fire ? 1 : 0, fire, now, this._high ??= (px, pz) => Math.max(0, C.ground?.(px, pz) ?? 0), cam);
       if (fire) for (let i = 0; i < 7; i++) { const u = 90 * Math.pow(2.05, i), l = u * 0.62; _a.copy(b.from).addScaledVector(b.way, u); S.add(_a, 24 + i * 5, 20, 12, 7, 0, 0, 0, 1.2); S.streak(b.way.x * l, b.way.y * l, b.way.z * l); }
     }
+    else this.look.line.mesh.visible = false;
     if (!up) { this.world([0, 46, 80], _a, 0); if (_a.y > this.floor0) S.add(_a, 26 + 4 * Math.sin(now * 19), 11, 3, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); }
   }
 }
