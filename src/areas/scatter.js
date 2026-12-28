@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE } from '../land-worn.js';
-import { MOMENT_PARS } from '../moment.js';
+import { BIG_PARS } from '../moment.js';
 import { HEIGHTS_GLSL } from './heights.js';
 
 // a kind: its shape, its size over its width, its colour (linear), how much of the sun comes through it
@@ -25,7 +25,7 @@ uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: me
 uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
 uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime;
-${CLOUD_SUN}${HEIGHTS_GLSL}${AIR_GLSL}
+${CLOUD_SUN}${HEIGHTS_GLSL}${AIR_GLSL}${BIG_PARS}
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 throwOf(ivec2 c, int k) { return vec3(dice(uvec3(uint(c.x + 32768), uint(c.y + 32768), uint(k))) & 65535u) / 65535.0; }
@@ -51,7 +51,7 @@ void main() {
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.75 * smoothstep(0.10, 0.80, -in1.y)));
   from = foot + right * position.x * wide * 0.62 + up * (position.y * 0.5 + 0.42) * high; vUv = position.xy;
 #endif
-  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5; float open = textureLod(uOpen, uv, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz);
+  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5; float open = textureLod(uOpen, uv, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   vLit = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * (uSunK * sun * 0.3183); vAmb = uAmbSky * (1.5 * mix(0.45, 1.0, open)) + vLit * 0.16 * max(uSunDir.y, 0.0); vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);

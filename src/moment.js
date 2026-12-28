@@ -11,9 +11,34 @@ import * as THREE from 'three';
 export const MOMENT = {
   uMoA: { value: new THREE.Vector4(0, 0, 0, 1) }, uMoAc: { value: new THREE.Vector3() },      // where in the world, and its own size squared; colour times strength
   uMoB: { value: new THREE.Vector4(0, 0, 0, 1) }, uMoBc: { value: new THREE.Vector3() },
+  uBigAt: { value: new THREE.Vector4(0, 0, 0, 0) }, uBigWay: { value: new THREE.Vector4(1, 0, 1, 1) }, uBigUp: { value: 1 },      // the shadow of one great thing (castBig, below)
   uMoK: { value: new THREE.Vector2(0, 0) },                                                   // how much of each the clouds are to show: 0 in clear air
 };
-export const MOMENT_PARS = /* glsl */`
+// The shadow a great thing throws (a boss: docs/BOSSES.md), soft, over land, sea and trees alike: whoever has it says so each frame, and `castBig(null)` when it is gone.
+//   castBig({ x, y, z (its middle, the world's metres), dx, dz (the way it points), long, wide, high (half of each), round (true: a hull or a ring, false: a box), k (how strong, 1) })
+// bigAt(x, y, z, sunDir): the same asked in the script: how much sun gets past it to a place, 1 all of it (his own aircraft, the picture's light)
+export function castBig(o) {
+  const A = MOMENT.uBigAt.value; if (!o) { A.w = 0; return; }
+  const l = Math.hypot(o.dx ?? 1, o.dz ?? 0) || 1; A.set(o.x, o.y, o.z, o.k ?? 1); MOMENT.uBigWay.value.set((o.dx ?? 1) / l, (o.dz ?? 0) / l, o.long, o.wide); MOMENT.uBigUp.value = o.round ? -o.high : o.high;
+}
+export function bigAt(x, y, z, sun) {
+  const A = MOMENT.uBigAt.value, W = MOMENT.uBigWay.value, U = MOMENT.uBigUp.value; if (A.w <= 0) return 1;
+  const px = x - A.x - 65536 * Math.round((x - A.x) / 65536), pz = z - A.z - 65536 * Math.round((z - A.z) / 65536), H = Math.abs(U), q = [px * W.x + pz * W.y, y - A.y, pz * W.x - px * W.y], s = [sun.x * W.x + sun.z * W.y, sun.y, sun.z * W.x - sun.x * W.y], h = [W.z, H, W.w];
+  if (U < 0) { let qs = 0, ss = 0; for (let i = 0; i < 3; i++) { q[i] /= h[i]; s[i] /= h[i]; qs += q[i] * s[i]; ss += s[i] * s[i]; } const t = Math.max(-qs / ss, 0); let m = 0; for (let i = 0; i < 3; i++) m += (q[i] + s[i] * t) ** 2; const e = Math.min(1, Math.max(0, (m - 0.72) / 0.44)); return 1 - A.w * (1 - e * e * (3 - 2 * e)); }
+  let near = 0, far = 1e9; for (let i = 0; i < 3; i++) { const v = Math.abs(s[i]) < 1e-4 ? 1e-4 : s[i], a = (-h[i] - q[i]) / v, b = (h[i] - q[i]) / v; near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b)); }
+  const e = Math.min(1, Math.max(0, (far - near) / (6 + 0.02 * near))); return 1 - A.w * e * e * (3 - 2 * e);
+}
+export const BIG_PARS = /* glsl */`
+uniform vec4 uBigAt, uBigWay; uniform float uBigUp;
+// how much of the sun (x) and of the sky (y) reaches p past the great thing. (Asked only while there is one: uBigAt.w)
+vec2 bigShade(vec3 p, vec3 sunDir) {
+  vec3 d = p - uBigAt.xyz, h = vec3(uBigWay.z, abs(uBigUp), uBigWay.w), q = vec3(d.x * uBigWay.x + d.z * uBigWay.y, d.y, d.z * uBigWay.x - d.x * uBigWay.y), s = vec3(sunDir.x * uBigWay.x + sunDir.z * uBigWay.y, sunDir.y, sunDir.z * uBigWay.x - sunDir.x * uBigWay.y);
+  float under = length(max(abs(q) - h, 0.0)), sky = 1.0 - 0.55 * exp(-under / (0.55 * min(h.y, h.z) + 4.0)), k;
+  if (uBigUp < 0.0) { vec3 a = q / h, b = s / h; a += b * max(-dot(a, b) / dot(b, b), 0.0); k = 1.0 - smoothstep(0.72, 1.16, dot(a, a)); }
+  else { s = mix(s, vec3(1e-4), lessThan(abs(s), vec3(1e-4))); vec3 a = (-h - q) / s, b = (h - q) / s, lo = min(a, b), hi = max(a, b); float near = max(max(lo.x, max(lo.y, lo.z)), 0.0), far = min(hi.x, min(hi.y, hi.z)); k = smoothstep(0.0, 6.0 + 0.02 * near, far - near); }
+  return mix(vec2(1.0), vec2(1.0 - k, sky), uBigAt.w);
+}`;
+export const MOMENT_PARS = BIG_PARS + /* glsl */`
 uniform vec4 uMoA, uMoB;
 uniform vec3 uMoAc, uMoBc;
 // what the two lights lay on ground at p that faces n

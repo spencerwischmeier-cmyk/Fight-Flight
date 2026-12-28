@@ -12,6 +12,7 @@ import { SEA_BED, SEA_VEIL, SURF } from '../shore.js';
 import { MOMENT_PARS } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD } from './heights.js';
 import { SHAPES } from './scatter.js';
+import { TRAIL_PARS, TRAIL_GLSL } from './giant.js';
 export const M = 8, K = 80, BEGIN = 0.68, END = 0.97;      // squares a side of a piece; how many of its own squares away a size of square is used; and between which parts of that way it turns into the next size
 
 export const GREAT_VERT = /* glsl */`
@@ -82,7 +83,7 @@ varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
 varying float vHazeK, vCloud;
 const float uBare = 0.0;
-${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}
+${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
 // a photograph of the ground, light and dark about nought: at its own size, and once more larger and turned
 float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t, at, x, y)[c] - 0.5; }
@@ -165,12 +166,13 @@ ${A.scatter?.length ? `  if (metres < 3.5 && inside > 0.9) {      // (scrub and 
 ${A.scatter.slice(0, 2).map((s, k) => { const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = s.per * 0.30; return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${A.glsl?.ground ?? ''}
-  vec3 sunE = vSunE; float shadow = 1.0;
+${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   { float v = shadeAt.x + 0.030 * (fine - 0.5) + 0.020 * (mid - 0.5); shadow = clamp((v - 0.50196) / max(0.022, 1.2 * fwidth(shadeAt.x)) + 0.5, 0.0, 1.0); shadow = mix(1.0, shadow, inside * uShadeK); }
   float sun = shadow * vCloud * (1.0 - 0.75 * max(specks, 0.0)), up = max(N.y, 0.0), lowSun = uDayK.w; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
   if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
+  if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
   amb = dayShade(amb, sunE, up, open, vCloud);
 #ifdef SHORE

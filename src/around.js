@@ -520,7 +520,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (grove > 0.5 ? 0.485 : bush > 0.5 ? 0.49 : 0.985) + 0.004 + 0.5 * top);
   vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz)));
-  float past = cloudSun(foot.xz), shade = aLook.w / 255.0 * past;
+  float past = cloudSun(foot.xz); if (uBigAt.w > 0.0) past *= bigShade(foot, uSunDir).x; float shade = aLook.w / 255.0 * past;
   vAlb = kind < 5.5 || grove > 0.5 ? leafOf(grove > 0.5 ? 8.0 + 0.5 * top : kind, own, fract(own * 7.3)) : (kind < 6.5 ? mix(vec3(0.040, 0.054, 0.020), vec3(0.092, 0.078, 0.036), own) : mix(vec3(0.050, 0.068, 0.027), vec3(0.100, 0.082, 0.042), own)) * ${LEAF};
   vec3 sunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * dusky();
