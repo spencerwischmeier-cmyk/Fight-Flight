@@ -115,5 +115,5 @@ export class Ice extends NorthJob {
     return this.lay(marks, pool, phase, phase === 1 ? this.slabs.filter(s => !s.down).map(s => [s.at.x, 40, s.at.z, 'Ice']) : []);
   }
   keep() { return { took: this.took, sent: this.sent ?? 0 }; }
-  release() { super.release(); for (const s of this.slabs) if (s.e?.alive) { s.e.alive = false; s.e.wreck = false; } }
+  release() { super.release(); this.C.targetLand = false; for (const s of this.slabs) if (s.e?.alive) { s.e.alive = false; s.e.wreck = false; } }
 }

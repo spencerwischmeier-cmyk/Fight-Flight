@@ -70,6 +70,9 @@ const MOMENTS = {
   'following-sea': [[[2, { leg: 5, kept: 100, all: 100, noticed: 0 }], '', 'J.courier && J.t > 3'], [[3, { leg: 7, kept: 100, all: 100, noticed: 0 }], '', 'J.courier && J.t > 3']],
   'lights-out': [[null, '', '!G.takeoff?.on && M.run.phase === 0 && J.moored'], [1, '', 'J.t > 3'], [2, '', 'J.t > 3']], evensong: [[0, '', 'J.t > 3'], [1, '', 'J.t > 3'], [2, '', 'J.t > 3'], [3, '', 'J.t > 3']],
   'white-water': [[null, '', '!G.takeoff?.on && M.run.phase === 0 && J.list.length && M.run.time > 4']],
+  'white-silence': [[null, 'const q = J.posts.find(x => x.real); if (q && !q.found && !G.takeoff?.on && M.run.phase === 0) { f.pos.set(q.at.x, q.at.y + 120, q.at.z); C.player.pos.copy(f.pos); }', 'J.posts.some(x => x.e)'], [1, '', 'J.pt > 3']],
+  icebreaker: [[null, '', '!G.takeoff?.on && M.run.phase === 0 && J.lead && M.run.time > 4'], [[1, {}], '', 'J.held > 0']], 'candle-bay': [[null, 'if (J.quay && M.run.phase === 0 && !J.h1) { J.h1 = 1; J.quay.hp -= 10; }', '!G.takeoff?.on && J.dark > 0 && M.run.time > 3'], [1, '', 'J.pt > 4']],
+  'under-the-ice': [[1, 'if (J.stood && !J.h1) { J.h1 = 1; C._hitEnemy(J.slabs[0].e, 1e5); }', 'J.slabs[0].down > 0.3'], [2, '', 'J.pt > 4']], 'the-cornice': [[null, 'if (J.stood && !J.h1 && !G.takeoff?.on) { J.h1 = 1; C._hitEnemy(J.lips[1].e, 1e5); }', 'J.lips[1].down > 0.4'], [1, '', 'J.pt > 4']],
   'needles-eye': [[1, '', 'M.run.time > 4']], ironwake: [[1, '', 'M.run.time > 4'], [2, '', 'M.run.time > 4']], 'long-arms': [[1, '', 'M.run.time > 4']], 'hard-frost': [[1, '', 'M.run.time > 4'], [2, '', 'M.run.time > 4']],
   'rival-magpie': [[null, 'const r = J.tell.rival?.(); if (r?.ace && r.alive && !J.h1 && M.run.phase === 0) { J.h1 = 1; r.hp = r.maxHp * 0.3; }', 'J.d && J.state === "two"']], 'rival-tollgate': [[null, '', 'J.state === "stands" && J.t > 3']],
 };
