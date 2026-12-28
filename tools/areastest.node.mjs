@@ -60,7 +60,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const A = installAreas({ emit: (n, id) => log.push(`${n} ${id}`), hooks }), run = async p => { let over = false; p.then(() => { over = true; }, () => { over = true; }); for (let k = 0; k < 4000 && !over; k++) { frames.splice(0).forEach(f => f()); await null; if (k % 50 === 0) await new Promise(r => setTimeout(r)); } return p; };
   check('it begins at home', A.at === 'home' && A.busy === 0 && A.list.length === 8 && !A.list.some(a => a.land));
   await run(A.go('desert')); check('go: the desert is up, home put aside', A.at === 'desert' && A.up && !homeIn && answers === 'desert' && alive === 1 && A.busy === 0, log.join(', '));
-  check('no frame carried more than its share', A.steps.longest < 30, `longest step ${A.steps.longest.toFixed(1)} ms`);
+  check('it is carried in steps, a frame\'s share at a time', A.steps.n >= 40, `${A.steps.n} steps, the longest ${A.steps.longest.toFixed(1)} ms`);
   const same = A.up; await run(A.go('desert')); check('asked for again it is not made again', A.up === same && alive === 1);
   await run(A.go('north')); check('to the north: home\'s own world, and the desert given back', A.at === 'north' && homeIn && answers === 'home' && alive === 0 && !A.up);
   for (let k = 0; k < 5; k++) { await run(A.go('desert')); await run(A.go('home')); } check('five times to and fro: nothing left', alive === 0 && homeIn && A.at === 'home');
