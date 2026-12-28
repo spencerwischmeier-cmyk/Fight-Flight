@@ -30,7 +30,7 @@ export const ISLANDS = [[500, -900, 330, 150, 2.6], [-700, 6150, 300, 120, 0.8],
 export const PLACES = [
   { name: 'Amber Roads', x: -1000, z: 18200, radius: 3000, kind: 'sea', peak: 0 },
   { name: 'The Mouths', x: 4000, z: 13000, radius: 6500, kind: 'delta', peak: 30 },
-  { name: 'Stiltmarket', x: 2350, z: 8250, radius: 800, kind: 'town', peak: 25 },
+  { name: 'Stiltmarket', x: 2700, z: 8780, radius: 800, kind: 'town', peak: 25 },
   { name: 'The Sleeping Pool', x: -600, z: 6200, radius: 1300, kind: 'lake', peak: 30 },
   { name: 'Lantern Island', x: 500, z: -900, radius: 500, kind: 'camp', peak: 80 },
   { name: 'The Long Veil', x: FALLS[0].x, z: FALLS[0].z, radius: 1500, kind: 'falls', peak: 340 },
@@ -40,7 +40,7 @@ export const PLACES = [
   { name: 'The High Green', x: 3000, z: -15500, radius: 4500, kind: 'highland', peak: 620 },
 ];
 // ---- bare places in the forest: [x, z, half as long, half as wide, which way, how much of the grass is mud]
-export const BARE = [[12600, 5200, 780, 45, 1.25, 0.2], [500, -900, 210, 85, 2.6, 0.7], [2350, 8250, 330, 150, 0.6, 0.6], [-9300, 4200, 210, 190, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4]];
+export const BARE = [[12600, 5200, 780, 45, 1.25, 0.2], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 210, 190, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4]];
 // the teeth: [x, z, how wide, how high, squeeze, turn, seed]
 export const TEETH = (() => { let s = 4242; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }, o = PLACES[6], out = [];
   for (let k = 0; out.length < 58 && k < 4000; k++) { const a = r() * 6.2832, q = Math.sqrt(r()) * 3250, x = o.x + Math.cos(a) * q, z = o.z + Math.sin(a) * q, w = 62 + 95 * r() * r() + 20 * r(); if (out.every(p => Math.hypot(p[0] - x, p[1] - z) > p[2] + w + 150)) out.push([x, z, w, 95 + 190 * Math.pow(r(), 1.3), 0.6 + 0.4 * r(), r() * 3.14, r() * 100]); } return out; })();
@@ -74,7 +74,7 @@ export const inland = (x, z) => 15300 + 700 * noise(x / 5200 + 2, 1.7) + 260 * n
 const high = (x, z) => { const e = edgeAt(x) - z; if (e > 200) return 1; if (e < -200) return 0; let w = 82; for (const f of FALLS) { const d = Math.abs(x - f.x) - f.wide / 2; if (d < 260) w = 30 + 52 * smooth(20, 260, d); } return smooth(-w, w, e + 20 * noise(x / 160, z / 160)); };          // 1: up on the tableland
 // the level of the water, and of the ground beside it: down from the wall to the sea, one in two hundred and fifty
 export const levelAt = (x, z, k = high(x, z)) => { const t = clamp((15600 - z) / 26000, 0, 1), low = 0.35 + 100 * Math.pow(t, 1.2); return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
-const bareIn = (x, z) => { let k = 0; for (const [a, b, l, w, t] of BARE) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz > (l + 200) ** 2) continue; const c = Math.cos(t), s = Math.sin(t), u = Math.abs(dx * c + dz * s) - l, v = Math.abs(dz * c - dx * s) - w; k = Math.max(k, 1 - smooth(-10, 34, Math.max(u, v) + 14 * noise(x / 70, z / 70))); } return k; };
+const bareIn = (x, z) => { let k = 0; for (const [a, b, l, w, t] of BARE) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz > (l + 200) ** 2) continue; const c = Math.cos(t), s = Math.sin(t), u = Math.abs(dx * c + dz * s) - l, v = Math.abs(dz * c - dx * s) - w; k = Math.max(k, 1 - smooth(-10, 34, Math.max(u, v) + 34 * noise(x / 170, z / 170) + 14 * noise(x / 60, z / 60))); } return k; };
 const teeth = (x, z) => { const list = near.get(Math.floor(z / SQ) * 1000 + Math.floor(x / SQ)); let up1 = 0, side = 0; if (list) for (const p of list) { const dx = x - p[0], dz = z - p[1], c = Math.cos(p[5]), s = Math.sin(p[5]), r = Math.hypot(dx * c + dz * s, (dz * c - dx * s) / p[4]) - p[2] * (1 + 0.3 * noise(x / 95 + p[6], z / 95)) - 6 * noise(x / 40, z / 40); if (r > 110) continue; const k = smooth(26, -20, r), dome = p[3] * (0.80 + 0.20 * smooth(0, -p[2], r)), foot = 26 * smooth(110, 10, r); const h = Math.max(foot, dome * k); if (h > up1) { up1 = h; side = k * (1 - k) * 4; } } return [up1, side]; };
 const G = { bare: 0, roof: 0, shore: 0, cliff: 0, sea: 0 };                      // (what `height` has found on its way: `ground` asks for the same point)
 // how high the trees stand there: 0 none
@@ -82,13 +82,14 @@ let X0 = NaN, Z0 = NaN, H0 = 0; function solve(x, z) { if (x === X0 && z === Z0)
 function solve1(x, z) {
   const s = G.shore = shoreAt(x, z), c = G.sea = inland(x, z), k = high(x, z); G.cliff = k * (1 - k) * 4; G.bare = 0; G.roof = 0;
   if (c < 0) { G.roof = 0; return Math.max(-70, c * 0.03 - 0.4 - 3 * smooth(-60, -400, c)); }
-  const w = levelAt(x, z, k); if (s > 0) return Math.max(w, 0.35);
-  const away = smooth(-60, -900, s), bank = 2.6 * smooth(0, -9, s) + 3 * smooth(-20, -200, s) + 2.5 * noise(x / 300, z / 300) * smooth(-10, -120, s), b = G.bare = s > -4 ? 0 : bareIn(x, z);
-  let hill = 0; if (away > 0) { const n = noise(x / 2700 + 40, z / 2700) + 0.5 * noise(x / 1150, z / 1150 + 9), m = noise(x / 520 + 5, z / 520); hill = away * smooth(200, 2500, c) * (Math.max(0, n + 0.04) * 260 * (1 + 0.35 * m) + 9 * (m + 0.4)); if (k > 0) hill += k * away * ((0.5 + noise(x / 3100 + 11, z / 3100) + 0.5 * Math.abs(noise(x / 1500, z / 1500 + 5))) * 210 + 40 * m); }
+  const w = levelAt(x, z, k), b = G.bare = s < 90 ? bareIn(x, z) : 0; if (s > 0) return Math.max(w, 0.35);
+  const away = smooth(-60, -900, s), bank = 2.6 * smooth(0, -9, s) + 3 * smooth(-20, -200, s) + 2.5 * noise(x / 300, z / 300) * smooth(-10, -120, s);
+  let hill = 0; if (away > 0 && b < 1) { const n = noise(x / 2700 + 40, z / 2700) + 0.5 * noise(x / 1150, z / 1150 + 9), m = noise(x / 520 + 5, z / 520); hill = away * smooth(200, 2500, c) * (Math.max(0, n + 0.04) * 260 * (1 + 0.35 * m) + 9 * (m + 0.4)); if (k > 0) hill += k * away * ((0.5 + noise(x / 3100 + 11, z / 3100) + 0.5 * Math.abs(noise(x / 1500, z / 1500 + 5))) * 210 + 40 * m); }
   const T = x > 5000 && x < 13400 && z > -7400 && z < 1000 ? teeth(x, z) : null; if (T) { hill = Math.max(hill * mix(0.3, 1, smooth(3000, 4300, Math.hypot(x - 9200, z + 3200))), T[0]); G.cliff = Math.max(G.cliff, T[1]); }
-  const grown = smooth(-3, -17, s) * smooth(18, 70, c) * (1 - b) * (1 - 0.72 * G.cliff); G.roof = grown;
+  { const dx = x + 9300, dz = z - 4200, d = dx * dx + dz * dz; if (d < 490000) hill += (52 - hill * 0.4) * smooth(700, 130, Math.sqrt(d)); }      // (the hill the temple stands on)
+  const grown = smooth(-2, -30, s) * smooth(18, 70, c) * (1 - b) * (1 - 0.72 * G.cliff); G.roof = grown;
   const tall = mix(9, 24, smooth(300, 2600, c)) + 5 * noise(x / 190 + 2, z / 190) + 1.3 * noise(x / 60, z / 60 + 6);          // (mangroves by the sea are low)
-  return Math.min(w + bank, 0.5 + c * 0.06) + hill * (1 - b) + grown * tall;
+  return Math.min(w + bank, 0.5 + c * 0.06) + hill + grown * tall;
 }
 export const height = (x, z) => solve(x, z);
 // ---- its four grounds: the roof of trees, rock, grass, mud and sand

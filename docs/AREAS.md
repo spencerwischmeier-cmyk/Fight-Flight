@@ -120,7 +120,7 @@ A tableland 300 m up in the north, green to its edge, breaks off along z = -1060
 | --- | --- | --- | --- |
 | Amber Roads | -1000, 18200 | 3000 | the sea off the mouths, brown for miles: the Morrow lies here |
 | The Mouths | 4000, 13000 | 6500 | the river's five arms and the crooked ones between them, 200 to 700 m wide, low mangroves: barges by night, ways in and out, dead ends |
-| Stiltmarket | 2350, 8250 | 800 | a town on stilts where the river divides; people who say nothing and see everything |
+| Stiltmarket | 2700, 8780 | 800 | a town on stilts where the river divides; people who say nothing and see everything |
 | The Sleeping Pool | -600, 6200 | 1300 | the river at its widest, 1,280 m, with one long wooded island too many: here lies **the Ferryman** (the boss, 420 m) |
 | Lantern Island | 500, -900 | 500 | the prison camp, on an island in the stream, lamps all night: nothing may fall on it |
 | The Long Veil | -5200, -11000 | 1500 | the great fall: 330 m wide, 200 m high, spray like a cloud; room behind and beside it. Two lesser ones at x = 9600 and x = -14800 |

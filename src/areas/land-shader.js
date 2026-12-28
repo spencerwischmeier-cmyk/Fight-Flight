@@ -83,9 +83,9 @@ const RIVER_GLSL = A => { const R = A.river ?? {}, c = v => `vec3(${v.map(x => N
     vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.80 + 0.42 * silt) * (1.0 + 0.25 * bed9);
     // white water: over a fall it stands in streaks and drops; under it and in rapids it breaks
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {
-      float drop9 = textureLod(uNoise, vec2(q9.y / 19.0, vWorld.y / 61.0 + uTime * 0.42), max(0.0, log2(metres * 128.0 / 40.0))).r, froth = textureLod(uNoise, p / 31.0 - go9 * uTime * 0.0 + vec2(0.0, uTime * 0.03), l1).g + 1.3 * r1.x;
-      foam9 = mix(smoothstep(0.62 - 0.45 * white9, 0.86 - 0.35 * white9, froth), 0.40 + 0.9 * smoothstep(0.30, 0.68, drop9), fallK) * smoothstep(0.0, 0.25, white9);
-      body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0)); }
+      float l9 = max(0.0, log2(metres * 128.0 / 40.0)), drop9 = textureLod(uNoise, vec2(q9.y / 41.0, vWorld.y / 170.0 + uTime * 0.115), l9).r * 0.55 + textureLod(uNoise, vec2(q9.y / 11.0 + 0.3, vWorld.y / 64.0 + uTime * 0.31), l9 + 1.0).g * 0.45, froth = textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.03), l1).g + 1.3 * r1.x;
+      foam9 = mix(smoothstep(0.62 - 0.45 * white9, 0.86 - 0.35 * white9, froth), 0.10 + 1.05 * smoothstep(0.36, 0.66, drop9), fallK) * smoothstep(0.0, 0.25, white9);
+      body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0)); body *= 1.0 - 0.45 * fallK * (1.0 - clamp(foam9, 0.0, 1.0)); }
     alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);
   }
 `; };
@@ -170,7 +170,7 @@ void main() {
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
-  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, wide9 = smoothstep(30.0, 46.0, shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9;
+  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, wide9 = smoothstep(30.0, 46.0, shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
   float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside; river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
@@ -226,7 +226,7 @@ ${L ? /* glsl */`
     float deep5 = c5.b, tone5 = c5.a; vec2 n5 = (c5.rg - 0.498) * 2.0;
     // (every crown a green of its own; whole stretches run to yellow or to blue; here and there one is in flower)
     leafy = ${v3(L.colour)} * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone5) * mix(vec3(0.84, 0.92, 1.04), vec3(1.20, 1.08, 0.90), smoothstep(0.30, 0.70, 0.6 * big + 0.4 * mid)); leafy = mix(leafy, vec3(0.30, 0.17, 0.045), 0.75 * step(0.993, tone5) * step(metres, 6.0));
-    leafy *= 0.16 + 1.18 * deep5;
+    leafy *= 0.14 + 1.03 * deep5;
     leafy *= (0.62 + 0.62 * fine) * (0.70 + 0.52 * mid);
     // (whoever looks low over a forest sees the sides of its trees that are turned to him: the dark ones toward the sun, the light ones away from it)
     float low5 = 1.0 - smoothstep(0.05, 0.70, -rd.y);
