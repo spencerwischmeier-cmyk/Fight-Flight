@@ -20,7 +20,8 @@ try {
   await page.evaluate(sky => {
     const G = window.__game, F = G.takeoff, step = F.step, named = {}; G.jet.scene.traverse(m => { if (m.name) named[m.name] ??= m; }); window.frames = 0;
     F.step = dt => { window.frames++; return step.call(F, window.still ? 0 : 1 / 60); };
-    window.look = () => ({ hold: document.body.classList.contains('holding'), on: F.on, t: +(F.t ?? 0).toFixed(2), shot: F.shot, field: !!named['airfield close to']?.visible, crew: !!named['airfield crew']?.visible, trees: !!named['trees round the airfield']?.visible, held: G.held });
+    window.look = () => ({ hold: document.body.classList.contains('holding'), on: F.on, t: +(F.t ?? 0).toFixed(2), shot: F.shot, field: !!named['airfield close to']?.visible, crew: !!named['airfield crew']?.visible, trees: !!named['trees round the airfield']?.visible, held: G.held, made: window.made });
+    { const f = G.scenery.fieldSoon; window.made = { goes: 0, ms: 0 }; if (f) G.scenery.fieldSoon = ms => { const t = performance.now(), r = f(ms); if (r) { window.made.goes++; window.made.ms = Math.round(window.made.ms + performance.now() - t); } return r; }; }
     if (sky) G.scenery.setHomeSky(sky);
     G.begin({ mode: 'free' }); document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
   }, sky);
