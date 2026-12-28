@@ -272,8 +272,8 @@ export function lightFormat(renderer, store) {
   return is ? small(is === 'cut') : null;
 }
 const LAYERS = 40, THIN = 0.006;
-function askChip(renderer) {
-  const was = renderer.getRenderTarget(), wiped = renderer.autoClear, opt = { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, rt = new THREE.WebGLRenderTarget(4, 4, { ...SMALL_LIGHT, ...opt }), out = new THREE.WebGLRenderTarget(4, 4, opt), got = new Uint8Array(64);
+export function askChip(renderer, kind = SMALL_LIGHT) {
+  const was = renderer.getRenderTarget(), wiped = renderer.autoClear, opt = { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, rt = new THREE.WebGLRenderTarget(4, 4, { ...kind, ...opt }), out = new THREE.WebGLRenderTarget(4, 4, opt), got = new Uint8Array(64);
   // (the left half: a grey of 1, and forty layers of 2 over it, each 0.6 % solid: the last step a small float can tell from 1 is 0.8 %. The right half: three quarters of a step above 1, once)
   const base = new Pass(`precision highp float; out vec4 fragColor; void main() { fragColor = vec4(gl_FragCoord.x < 2.0 ? vec3(1.0) : 1.0 + 0.75 * vec3(0.015625, 0.015625, 0.03125), 1.0); }`);
   const thin = new Pass(`precision highp float; out vec4 fragColor; void main() { float a = gl_FragCoord.x < 2.0 ? ${THIN} : 0.0; fragColor = vec4(vec3(2.0 * a), a); }`, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -284,6 +284,7 @@ function askChip(renderer) {
     const gl = renderer.getContext(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return '';
     read.render(renderer, out); renderer.readRenderTargetPixels(out, 0, 0, 4, 4, got);
   } finally { renderer.setRenderTarget(was); renderer.autoClear = wiped; rt.dispose(); out.dispose(); g.dispose(); for (const p of [base, thin, read]) p.material.dispose(); }
+  askChip.got = [...got.slice(20, 23), ...got.slice(28, 31)];
   const all = 255 * (1 - (1 - THIN) ** LAYERS), arrived = [0, 1, 2].every(i => Math.abs(got[20 + i] - all) < 12), up = got[28] > 64 && got[30] > 128;      // (all of them: 55 of 255; none: 0. A point of the second row: x 1, and x 3)
   return arrived ? (up ? 'near' : 'cut') : '';
 }
