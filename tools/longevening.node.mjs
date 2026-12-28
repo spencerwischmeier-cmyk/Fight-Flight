@@ -1,7 +1,8 @@
 // A long evening with the real game, in plain Node behind a stand-in page (tools/wholepage.mjs): laps of some twenty minutes, each three missions (over the evening all fifteen; one won, one lost, one
 // broken off), a rival, a free flight with its sky changed, photo mode and the pause, its replay, a walk through the hangar, the menus. After each lap, on the title: what the chip and the script hold,
 // listeners, clocks, things in the scene and on the page; then the same ten seconds of free flight at the same place under the same sky: how long a frame is. At the end every list that has gone on growing.
-//   [GAME=<another copy>] [HZ=30] node --expose-gc tools/longevening.node.mjs [laps, 5] [minutes of each flight, 4] [update: a newer version is waiting]
+// Friends and rivals fly any of the player's twenty aircraft, and each kind once met is kept (all of them together: 23 MB on the chip, 18 in the script): KINDS=1 makes them all first, so that what still grows is a leak.
+//   [KINDS=1] [GAME=<another copy>] [HZ=30] node --expose-gc tools/longevening.node.mjs [laps, 5] [minutes of each flight, 4] [update: a newer version is waiting]
 process.env.SCREEN ??= '844x390'; process.env.DPR ??= '3';
 const { openPage, startGame, frame, asked, clock, root } = await import('./wholepage.mjs');
 const N = process.argv.slice(2).filter(a => /^[\d.]+$/.test(a)).map(Number), LAPS = N[0] ?? 5, MIN = N[1] ?? 4, HZ = +(process.env.HZ ?? 30), DT = 1000 / HZ, UPDATE = process.argv.includes('update');
@@ -49,7 +50,8 @@ const pilot = on => { G.controls.poll = on ? () => { fly(); return inp; } : poll
 const flight = async (name, secs) => { where = name; pilot(true); await run(400 * HZ / 60, () => !G.takeoff?.on && !doc.body.classList.contains('holding')); inFlight = true; for (let i = 0; i < secs * HZ && G.started; i++) { t += 1 / HZ; await run(1); if (i % (20 * HZ) === 0) globalThis.__newerSaid?.(); } inFlight = false; };
 const menu = async () => { pilot(false); where = 'menus'; for (let i = 0; i < 6 && (!$('mission').hidden || !$('after')?.hidden); i++) { const b = ['db-menu', 'af-menu', 'end-menu', 'mission-close'].map($).find(b => b && !b.hidden && !b.closest('[hidden]')); if (!b) break; b.click(); await run(40); } if (G.started) G.end(); await run(60); };
 
-const rows = [], kept = []; let S = null;
+if (process.env.KINDS) { const A = await import(root + '/src/ahead.js'); for (const id of JET_IDS) await run(2000, () => G.ahead.want('friend:' + id, () => A.friendAhead(id, c, G.jet), true)); await run(600); }
+const rows = [], kept = [];
 const note = async lap => {
   await menu(); await run(20 * HZ); for (let i = 0; i < 3; i++) { globalThis.gc?.(); await run(5); }
   const h = asked.held(), m = process.memoryUsage(), info = G.renderer.info, e = earsBy();

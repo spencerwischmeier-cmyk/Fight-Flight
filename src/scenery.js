@@ -1227,7 +1227,7 @@ export function install() {
     const F = it.joined, old = F.mesh.geometry;
     const all = (name, Kind, size, unit) => { const a = new Kind(corners * size); let o = 0; for (const g of G) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } return new THREE.BufferAttribute(a, size, unit); };
     F.key = -1;
-    if (F.list && old.attributes.position.count === corners) { old.setAttribute('aShade', all('aShade', Uint8Array, 2, true)); return; }      // (only the light has changed)
+    if (F.list && old.attributes.position.count === corners) { const s = old.attributes.aShade; let o = 0; for (const g of G) { const a = g.attributes.aShade.array; s.array.set(a, o); o += a.length; } s.needsUpdate = true; return; }      // (only the light has changed: written into the list that is there. A new one in its place left the old one on the chip at every change of sky)
     const g = new THREE.BufferGeometry(), Kind = corners > 65535 ? Uint32Array : Uint16Array;
     g.setAttribute('position', all('position', Float32Array, 3)); g.setAttribute('normal', all('normal', Float32Array, 3)); g.setAttribute('aShade', all('aShade', Uint8Array, 2, true));
     if (G[0].attributes.aIce) g.setAttribute('aIce', all('aIce', Uint8Array, 1, true));
