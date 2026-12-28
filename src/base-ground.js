@@ -162,7 +162,7 @@ export const GROUND_MAIN = /* glsl */`
     float hard = 1.0;
     if (run < 1.0) { hard = max(bandK(b.x, 0.0, RUN.x + 24.0 - eat, inW.x) * bandK(b.y, 0.0, RUN.y + 5.0 - eat, inW.y), link); if (taxi > 0.0) hard = max(hard, bandK(b.x, 0.0, TAXI.z, inW.x) * bandK(b.y, TAXI.x, TAXI.y - 0.5 * eat, inW.y)); }
     float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
-    float kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
+    float kept = 1.0; if (ax > 600.0 || abs(b.y + 45.0) > 140.0) kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
     float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lodG + 6.9).g;
     lift *= 1.0 - kept;
     if (run2 < 0.999) {
@@ -318,7 +318,8 @@ export const GROUND_MAIN = /* glsl */`
       }
       // (paint goes first where the stone stands proud, and along every crack)
       float worn = 0.93 * (0.50 + 0.50 * smoothstep(0.30, 0.52, grain)); if (uFine > 0.5) worn = 0.95 * mix(1.0, smoothstep(0.42, 0.80, stone + 1.1 * (grain - 0.44) + 0.7 * ragged), 0.35 + 0.65 * near) * (0.78 + 0.22 * smoothstep(0.3, 0.5, grain));
-      { float lanes7 = run * (0.40 * exp(-(ay - 2.6) * (ay - 2.6) / 1.4) + 0.34 * exp(-ay * ay / 0.10)); worn *= (1.0 - lanes7 * (0.5 + 0.7 * grain)) * (0.80 + 0.20 * smoothstep(0.35, 0.62, patchy)); }      // (thinnest where the wheels go, and in fields)
+      if (run > 0.0) { float lanes7 = run * (0.40 * exp(-(ay - 2.6) * (ay - 2.6) / 1.4) + 0.34 * exp(-ay * ay / 0.10)); worn *= 1.0 - lanes7 * (0.5 + 0.7 * grain); }
+      worn *= 0.80 + 0.20 * smoothstep(0.35, 0.62, patchy);      // (thinnest where the wheels go, and in fields)
       vec3 white = vec3(0.475, 0.470, 0.440) * (uFine > 0.5 ? 0.55 + 0.45 * min(stone, 1.3) : 1.0) * (0.56 + 0.50 * patchy + 0.36 * grain);      // (road paint a few summers old: clean and even it was cut paper)
       if (run > 0.0) {
         // white paint, worn where wheels cross it: edge lines, a dashed centre line, the bars across each end, the aiming blocks, the runway's number
@@ -406,8 +407,10 @@ export const GROUND_MAIN = /* glsl */`
         }
         // round each a collar of newer concrete; and hay from the last cutting blown over the tar
         if (drain) pave = mix(pave, vec3(0.150, 0.143, 0.128) * (0.25 + 0.75 * stone) * (0.6 + 0.8 * grain), 0.55 * far * bandK(ay + 0.12 * ragged, RUN.y + 3.6, 0.30, inW.y) * (1.0 - gully) * bandK(b.x, 0.0, RUN.x, inW.x));
+        if (ay > RUN.y + 1.0) {
         float blown = smoothstep(0.56, 0.74, blades + 0.45 * (patchy - 0.5) + 0.30 * (grain - 0.5)) * smoothstep(RUN.y + 1.0, RUN.y + 5.5, ay) * near * (1.0 - 0.85 * link);
         pave = mix(pave, mix(vec3(0.19, 0.165, 0.075), vec3(0.105, 0.115, 0.045), step(0.5, grain)), 0.45 * blown * (1.0 - apron) * (1.0 - taxi) * (1.0 - smoothstep(0.05, 0.4, W)));
+        }
       }
       // weeds in the joints of the shoulder and in cracks where nobody rolls
       if (grain > 0.62) pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
@@ -506,7 +509,7 @@ export const GROUND_LIGHT = /* glsl */`
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
     if (glare > 0.80) col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
-    col += alb * pool * lampE * 0.55;
+    if (pool > 0.0) col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
       vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * unevenness) * (1.0 - 0.85 * puddle) + ripple * 0.16;
@@ -526,8 +529,10 @@ export const GROUND_LIGHT = /* glsl */`
     }
     // heat over the far end on a warm day: the paving there mirrors the sky, in shreds that come and go
     if (uHot > 0.01 && paved > 0.5) {
+      if (down < 0.0099) {      // (the shiver is two thousandths at the most: further down there is none)
       float shiver = 0.0011 * sin(uTime * 3.1 + vBase.x * 0.21) + 0.0009 * sin(uTime * 4.7 + vBase.y * 0.9 + vBase.x * 0.07);
       col = mix(col, skyLut(normalize(vec3(rd.x, 0.02, rd.z))), uHot * 0.8 * smoothstep(0.0078, 0.0046, down + shiver));
+      }
     }
   }
 `;
