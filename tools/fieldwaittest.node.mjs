@@ -12,7 +12,7 @@ const S = g().scenery, make = S.fieldSoon, T = await import('three').catch(() =>
 const flight = async (name, most, { field = null, short = null, ship = false } = {}) => {
   let goes = 0, asks = 0, threw = 0; S.fieldSoon = ms => { asks++; const r = field ? field(asks) : make?.(ms); if (r) goes++; return r; };
   const own = Object.getOwnPropertyDescriptor(S, 'fieldShort'), was = S.fieldShort; if (short !== null) Object.defineProperty(S, 'fieldShort', { get: () => short, configurable: true });
-  if (ship) g().takeoff.from = 'carrier'; g().held = null; late = 0; watch = true; g().begin({ mode: 'free' }); const waited = holding(); let n = 0;
+  g().takeoff.ship = ship; g().held = null; late = 0; watch = true; g().begin({ mode: 'free' }); const waited = holding(); let n = 0;
   for (; holding() && n < 900; n++) try { await frame(); } catch { threw++; }
   const ms = waited ? g().held?.ms ?? Infinity : 0; for (let k = 0; k < 60; k++) try { await frame(); } catch { threw++; }
   const F = g().takeoff, ok = !holding() && ms <= most && F.t > 0.5 && !late && !!F.plan?.ship === ship; if (!ok) bad++;
