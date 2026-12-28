@@ -539,8 +539,8 @@ export class Life {
     if (q.night && this.lamps.value < 0.5) return false;
     if (q.r > 1e8) return true;                              // (a lighthouse's beam)
     let x = q.x, z = q.z; if (q.goes) { const t = 6.2831853 * (q.at + (this.time.value * q.turns) % 1), C = Math.cos(t), S = Math.sin(t); x += q.ax * C - q.az * q.k * S; z += q.az * C + q.ax * q.k * S; }      // (along() in the shader)
-    let dx = x - c.x, dz = z - c.z; dx -= 65536 * Math.round(dx / 65536); dz -= 65536 * Math.round(dz / 65536); const over = Math.sqrt(dx * dx + dz * dz) - q.r - q.reach; if (over > 0) { q.rest = over > 500 ? 15 : 0; return false; }
-    return seenAt(x, q.y, z, q.r + 180) >= 0;
+    let dx = x - c.x, dz = z - c.z; dx -= 65536 * Math.round(dx / 65536); dz -= 65536 * Math.round(dz / 65536); const away = Math.sqrt(dx * dx + dz * dz), over = away - q.r - q.reach; if (over > 0) { q.rest = over > 500 ? 8 : 0; return false; }
+    return seenAt(x, q.y, z, q.r + 180 + 0.02 * away) >= 0;      // (asked in every other frame: with room for what comes in from the side meanwhile)
   }
   update(camera, smooth) {
     if (this.cold.length) this.stoves();
@@ -549,6 +549,8 @@ export class Life {
     this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000;
     if (!this.solid.visible) return;
     const c = camera.position, was = this.was ??= { x: 1e9, y: 0, z: 0 }, jump = Math.abs(c.x - was.x) + Math.abs(c.y - was.y) + Math.abs(c.z - was.z) > 60; was.x = c.x; was.y = c.y; was.z = c.z;
+    if ((this.turn = !this.turn) && !jump && this.lay === this.lots[1]) { this.solid.visible = this.solid.userData.sight.n > 0; this.soft.visible = this.soft.userData.sight.n > 0; return; }      // (which lots are in the picture, 1,500 questions, is asked in every other frame)
+    this.lay = this.lots[1];
     for (let i = 0; i < 2; i++) { const m = i ? this.soft : this.solid, S = m.userData.sight, L = this.lots[i]; S.start(); for (let k = 0; k < L.length; k++) { const q = L[k]; if (q.rest > 0 && !jump) { q.rest--; continue; } if (this.near(q, c)) S.add(q.from, q.to); } S.end(); }
   }
 }
