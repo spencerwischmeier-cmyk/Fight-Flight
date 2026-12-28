@@ -173,12 +173,12 @@ export const SFX = {
   bossDeath: { gain: 1.0, files: ["bossdeath-1", "bossdeath-2"] },
   airshipLoop: { gain: 0.7, files: ["airshiploop-1"], loop: true },
   tracksLoop: { gain: 0.75, files: ["tracksloop-1"], loop: true },
-  iceFall: { gain: 0.8, files: ["icefall-1"] },
-  glacierFall: { gain: 1.0, files: ["glacierfall-1", "glacierfall-2"] },
   snowFall: { gain: 1.0, files: ["snowfall-1", "snowfall-2"] },
   sandLoop: { gain: 0.7, files: ["sandloop-1"], loop: true },
   flareLoop: { gain: 0.6, files: ["flareloop-1"], loop: true },
   dunesLoop: { gain: 0.5, files: ["dunesloop-1"], loop: true },
+  iceFall: { gain: 0.8, files: ["icefall-1"] },
+  glacierFall: { gain: 1.0, files: ["glacierfall-1", "glacierfall-2"] },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -2039,7 +2039,7 @@ export const VOICE = {
     ["That is the Long Night. They told me she was never finished.", "v25night-1a"],
   ] },
   a25Decks: { who: 'awacs', lines: [
-    ["Six hundred metres of her. The guns hang along her keel. Begin there, and keep moving.", "a25decks-1a"],
+    ["A thousand metres of her. The guns hang along her keel. Begin there, and keep moving.", "a25decks-1a"],
   ] },
   a25Engines: { who: 'awacs', lines: [
     ["Her guns are burning, and she has not even turned her head. The engines, Ember One.", "a25engines-1a"],
@@ -2922,6 +2922,66 @@ export const VOICE = {
   ] },
   lnWing2: { who: 'wing', lines: [
     ["It is getting light. Look at that.", "lnwing2-1a"],
+  ] },
+  a31Go2: { who: 'awacs', lines: [
+    ["Kettle Point again, Ember One. They have moved their guns about. Somebody had to sign for that.", "a31go2-1a"],
+  ] },
+  a31Go3: { who: 'awacs', lines: [
+    ["Good evening, Ember One. The same harbour, the other end of the day. Go and knock.", "a31go3-1a"],
+  ] },
+  a32Go2: { who: 'awacs', lines: [
+    ["The same nine derricks. The guns have changed places, Ember One. The derricks have not.", "a32go2-1a"],
+  ] },
+  a33Go2: { who: 'awacs', lines: [
+    ["They have learned something. They drive with a gap in the middle now. Do not stop at the gap.", "a33go2-1a"],
+  ] },
+  a34Go2: { who: 'awacs', lines: [
+    ["The Red Stair again, and less light in it. They have found a third helicopter.", "a34go2-1a"],
+  ] },
+  a35Go2: { who: 'awacs', lines: [
+    ["They have learned as well, Ember One. Look behind you.", "a35go2-1a"],
+  ] },
+  t36Go2: { who: 'tamarisk', lines: [
+    ["The same road, the same kitchen. I have a feeling about the other side this time.", "t36go2-1a"],
+  ] },
+  a37Go2: { who: 'awacs', lines: [
+    ["He has changed his habits, Ember One. He goes round the other way now.", "a37go2-1a"],
+  ] },
+  a38Go2: { who: 'awacs', lines: [
+    ["The helicopters come from the north this time. The flares are the same. So is the goat.", "a38go2-1a"],
+  ] },
+  a39Go2: { who: 'awacs', lines: [
+    ["Ember One, those are not the lamps of a town. That is her. Guns and cranes first.", "a39go2-1a"],
+  ] },
+  t31Join: { who: 'tamarisk', lines: [
+    ["That is enough watching. Children, see if those guns of ours still work.", "t31join-1a"],
+  ] },
+  v33Second: { who: 'evensong', lines: [
+    ["There is a second column, Ember One. Somebody has told them to put their lamps out.", "v33second-1a"],
+  ] },
+  a33Flash: { who: 'awacs', lines: [
+    ["Lightning in the dust. Look when it flashes!", "a33flash-1a"],
+  ] },
+  q35Chief: { who: 'quartermaster', lines: [
+    ["Then I send the Auditor himself. There is only one of him. I have checked.", "q35chief-1a"],
+  ] },
+  v35Chief: { who: 'evensong', lines: [
+    ["He is counting his own damage out loud. He makes it more than you do.", "v35chief-1a"],
+  ] },
+  a35Win2: { who: 'awacs', lines: [
+    ["Four Auditors, and the man who audits them. I have checked, Ember One. I checked twice.", "a35win2-1a"],
+  ] },
+  t36Stuck: { who: 'tamarisk', lines: [
+    ["The kitchen has sat down in the sand. Nobody eats tonight if we leave it.", "t36stuck-1a"],
+  ] },
+  t39Come: { who: 'tamarisk', lines: [
+    ["Room for three old ones? Keep your head down, dear. We will make them look up.", "t39come-1a"],
+  ] },
+  t39Kettle: { who: 'tamarisk', lines: [
+    ["That was my second best kettle. There was no tea in it.", "t39kettle-1a"],
+  ] },
+  a39Cranes: { who: 'awacs', lines: [
+    ["That plate is back up. The cranes, Ember One. Take the cranes.", "a39cranes-1a"],
   ] },
 };
 
