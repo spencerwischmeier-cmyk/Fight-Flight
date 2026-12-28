@@ -25,7 +25,7 @@
 // them asks there. The last wisps of old smoke and how much of it may lie over itself (combat.js), the shreds of cloud (cloud-wake.js),
 // how many trees and up to what height the near ones (trees.js), how often the passing of time is worked out (sky-hours.js).
 export const LADDER = [
-  { size: 1, cloudScale: 4, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, spare: 0, cost: 1 },
+  { size: 1, cloudScale: 3, steps: 80, lightSteps: 5, lightHold: 0, stride: 1, shadowEvery: 1, spare: 0, cost: 1 },
   { size: 1, cloudScale: 4.5, steps: 80, lightSteps: 5, lightHold: 1, stride: 1, shadowEvery: 2, spare: 1, cost: 0.96 },
   { size: 1, cloudScale: 5, steps: 80, lightSteps: 5, lightHold: 1, stride: 1, shadowEvery: 2, spare: 2, cost: 0.94 },
   { size: 0.91, cloudScale: 5, steps: 72, lightSteps: 5, lightHold: 1, stride: 1.15, shadowEvery: 2, spare: 2, cost: 0.77 },
