@@ -51,9 +51,9 @@ function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye, tone) {
 const SALT = /salt|patience|quartermaster/, WHITE1 = [1, 1, 1], RED1 = [0.56, 0.36, 0.26], toneOf = J => (J._tone ??= SALT.test(J.m?.id ?? '') ? WHITE1 : RED1);
 const sunOf = C => C.jet.atmo?.sunDir ?? C.world?.atmo?.sunDir, done = m => { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
 // (the lorries' shadows are laid first, from 0 on; the men's and the sheds' after them)
-function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG; shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG, 26, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
+function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG * (R.big ?? 1); shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG * (R.big ?? 1), 34, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
 export function layLife(L) {
-  const C = L.C; readyLife(C); const M = C.lifeMesh; if (!M) return; const sun = sunOf(C), P = C.player.pos, day = sun && sun.y > 0.02; let n = M.rides ?? 0; M.man.count = M.shed.count = 0;
+  const C = L.C; _s.set(BIG, BIG, BIG); readyLife(C); const M = C.lifeMesh; if (!M) return; const sun = sunOf(C), P = C.player.pos, day = sun && sun.y > 0.02; let n = M.rides ?? 0; M.man.count = M.shed.count = 0;
   if (L.live) for (const m of L.men) {
     if (!m.on || (m.x - P.x) ** 2 + (m.z - P.z) ** 2 > 4.4e6) continue; const i = M.man.count++, a = M.man.instanceColor.array, bob = m.down > 0 ? 0 : Math.abs(Math.sin(m.t0 * 1.9)) * 0.14; a[i * 3] = a[i * 3 + 1] = a[i * 3 + 2] = m.tone;
     _q.setFromAxisAngle(UP, m.h); if (m.down > 0) _q.multiply(_r.setFromAxisAngle(_x.set(1, 0, 0), -1.5)); else if (m.v > 1) _q.multiply(_r.setFromAxisAngle(_x.set(1, 0, 0), -0.2 + Math.sin(m.t0 * 1.9) * 0.09)); M.man.setMatrixAt(i, _m.compose(_p.set(m.x, m.y + bob + (m.down > 0 ? 0.3 : 0), m.z), _q, _s)); if (day && n < SHADE) shade(M.shade, n++, sun, m.x, m.y, m.z, 0, 1, 0, 0.55 * BIG, (m.down > 0 ? 0.4 : 1.8) * BIG, 14, P, toneOf(L.J));
@@ -62,7 +62,7 @@ export function layLife(L) {
   M.shade.count = n; done(M.man); done(M.shed); done(M.shade);
 }
 export function layRides(R) {
-  const C = R.C; readyRides(C); const M = C.rideMesh; if (!M) return; for (const k of KIND) M[k].count = 0;
+  const C = R.C, K = BIG * (R.big ?? 1); _s.set(K, K, K); readyRides(C); const M = C.rideMesh; if (!M) return; for (const k of KIND) M[k].count = 0;
   for (const r of R.list) { const m = M[r.kind] ?? M.lorry, e = r.e, i = m.count; if (i >= MOST) continue; m.count++; const c = PAINT[r.dead ? 2 : r.paint], a = m.instanceColor.array, hit = C.now < e.hitT ? 2 : 1; a[i * 3] = c[0] * hit; a[i * 3 + 1] = c[1] * hit; a[i * 3 + 2] = c[2] * hit;
     _q.setFromAxisAngle(UP, r.h); _n.set(e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ); _q.premultiply(_r.setFromUnitVectors(UP, _n)); m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base - (r.dead ? 0.8 : 0.1), e.pos.z), _q, _s)); }
   shadeRides(R); for (const k of KIND) { const m = M[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }

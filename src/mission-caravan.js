@@ -59,7 +59,8 @@ const PLAN = [
 const NAMES = ['Tamarisk Lead', 'The aircraft', 'The water', 'The spare parts', 'The kitchen'];
 export class Caravan extends Sand {
   constructor(...a) {
-    super(...a); const B = this.B = this.m.caravan; this.road = new Road(WAY); this.rides = new Rides(this); const L = this.was?.ours ?? NAMES.map((_, i) => [i, 1]), s0 = this.was?.s ?? 420, hp = this.pick(B.hp);
+    super(...a); const B = this.B = this.m.caravan; this.road = new Road(WAY); this.rides = new Rides(this); this.rides.big = 1.35; this.rides.cloud = 1.75;          // (they are what he has to find in all that sand)
+    const L = this.was?.ours ?? NAMES.map((_, i) => [i, 1]), s0 = this.was?.s ?? 420, hp = this.pick(B.hp);
     this.ours = this.rides.ours(L.map(([i]) => ({ name: NAMES[i], road: this.road, s: s0 - i * 70, side: (i % 2 ? 1 : -1) * 5, speed: B.speed, kind: i === 2 ? 'tanker' : 'lorry' })), hp); this.ours.forEach((r, j) => { r.n = L[j][0]; r.e.hp = hp * Math.max(L[j][1], 0.55); r.dust = 1.2; }); this.gone = 0; this.cars = []; this.signs = []; this.helis = []; this.stopped = this.was?.stopped ?? 0; this.early = this.was?.early ?? 0;
   }
   // (those that still drive: one list, filled anew when one is lost)

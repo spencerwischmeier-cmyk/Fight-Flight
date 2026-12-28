@@ -26,7 +26,7 @@ export class Road {
 
 export class Rides {
   // (what a hit does to those round it: `_panic`. A lorry with `steady` keeps to its road whatever happens; `bog(r, s)` sticks one in the sand)
-  constructor(J) { this.J = J; this.C = J.C; this.list = []; this.dustT = 0; }
+  constructor(J) { this.J = J; this.C = J.C; this.list = []; this.dustT = 0; this.big = 1; this.cloud = 1; }          // (big: drawn so many times as large again; cloud: how long and how wide its dust stands)
   // Theirs. what: [{ kind, road, s (metres along it, behind or ahead of its beginning), side, speed, stop (where it stops) }]; each is given a place in the fight. kinds: numbers in place of the usual ones
   theirs(what, more = {}) {
     const C = this.C, spots = what.map(w => { const p = w.road ? w.road.at(w.s ?? 0) : w, q = this.J.here(p.x, p.z); return { kind: w.kind === 'guncar' ? 'gun' : 'fuel', x: q.x, z: q.z, heading: (p.h ?? 0) * 180 / Math.PI, calm: false }; }), put = C.spawnSites?.(spots) ?? [];
@@ -68,15 +68,15 @@ export class Rides {
       if (r.drive) r.drive(r, dt); else if (r.road) r.s += r.now * dt;
       this._place(r, dt);
       // (its dust: long, low and pale, hanging where it went; what gives a column away from kilometres off)
-      if (puff && r.dust > 0 && r.now > 6 && shown < 6 && (Math.random() < 0.5 * r.dust) && e.pos.distanceToSquared(C.player.pos) < 49e6) { shown++; _v.copy(e.pos).addScaledVector(e.fwd, -7); _v.y = e.base + 2.5; C._spawn?.('dust', _v, -e.fwd.x * 3 + 2, 2.6, -e.fwd.z * 3, 4.6, 4, 21); }
+      if (puff && r.dust > 0 && r.now > 6 && shown < 6 && (Math.random() < 0.5 * r.dust) && e.pos.distanceToSquared(C.player.pos) < 49e6) { shown++; _v.copy(e.pos).addScaledVector(e.fwd, -7); _v.y = e.base + 2.5; C._spawn?.('dust', _v, -e.fwd.x * 3 + 2, 2.6, -e.fwd.z * 3, 4.6 * this.cloud, 4, 21 * this.cloud); }
     }
     behind('act3')?.layRides(this);
   }
   // Their lamps, in the dark and in the dust: two sparks at the front of each and a red one behind; from far off one spark, which is how a column is seen at all
   glow(S, cam, now, k = 1) {
     for (const r of this.list) { const e = r.e; if (r.dead || r.out || !r.ours && !r.seen) continue; const d = e.pos.distanceTo(cam); if (d > 9000) continue; const c = Math.cos(r.h), s = Math.sin(r.h), z = Math.max(0.8, d * 0.0021), near = d < 1400;
-      for (const q of near ? BOTH : ONE) { _v.set(e.pos.x - s * 6.9 + c * q, e.base + 2.5, e.pos.z - c * 6.9 - s * q); const face = Math.max(0.25, ((cam.x - _v.x) * -s + (cam.z - _v.z) * -c) / Math.max(1, d)); S.add(_v, z * (near ? 1 : 1.3), 8 * k * face, 6.2 * k * face, 3.4 * k * face, 0, 0, 0); }
-      if (d < 7000) { _v.set(e.pos.x + s * 6.8, e.base + 2.2, e.pos.z + c * 6.8); S.add(_v, z, 7.5 * k, 0.6 * k, 0.25 * k, 0, 0, 0); } }
+      for (const q of near ? BOTH : ONE) { _v.set(e.pos.x + (c * q - s * 6.9) * this.big, e.base + 2.5 * this.big, e.pos.z - (c * 6.9 + s * q) * this.big); const face = Math.max(0.25, ((cam.x - _v.x) * -s + (cam.z - _v.z) * -c) / Math.max(1, d)); S.add(_v, z * (near ? 1 : 1.3), 8 * k * face, 6.2 * k * face, 3.4 * k * face, 0, 0, 0); }
+      if (d < 7000) { _v.set(e.pos.x + s * 6.8 * this.big, e.base + 2.2 * this.big, e.pos.z + c * 6.8 * this.big); S.add(_v, z, 7.5 * k, 0.6 * k, 0.25 * k, 0, 0, 0); } }
     void now;
   }
   left(ours = false) { let n = 0; for (const r of this.list) if (r.ours === ours && !r.dead && !r.out) n++; return n; }
