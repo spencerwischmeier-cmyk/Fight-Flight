@@ -65,7 +65,20 @@ const shoreOf = (k, side, back) => { const p = SOUND[k], [nx, nz] = across(SOUND
 const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; b = i; } }); return b; };
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
+// Thole, a few houses and a church on the shelf under the west wall, and the one road there is: from the cove in the north past the village and down to the plain (what missions drive along it: mission-cornice.js)
+export const THOLE = { name: 'Thole', x: -3215, z: -1740, inland: 0 };
+export const ROAD = [[-3366, -3020], [-3369, -2934], [-3415, -2848], [-3445, -2762], [-3434, -2676], [-3410, -2590], [-3384, -2504], [-3369, -2418], [-3383, -2332], [-3404, -2246], [-3430, -2160], [-3460, -2074], [-3452, -1988], [-3432, -1902], [-3402, -1816], [-3364, -1730], [-3325, -1644], [-3286, -1558], [-3256, -1472], [-3271, -1386], [-3286, -1300], [-3275, -1214], [-3263, -1128], [-3274, -1042], [-3234, -956], [-3223, -870], [-3200, -784], [-3189, -698], [-3164, -612], [-3155, -526], [-3091, -440], [-3071, -354], [-3007, -268], [-2937, -182], [-2888, -96], [-2838, -10], [-2805, 76], [-2758, 162], [-2679, 248], [-2577, 334], [-2464, 420]];
 const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, h: t.height, a: t.along + 40, b: t.across + 40, skirt: t.skirt }; });      // (a cell of the grid more than is built on)
+
+// The hidden harbour's shore (harbour.js), under the wall on the far side, where no chart has one: deep water up to its quay, a strip a hundred metres wide,
+// the wall behind it. The harbour's own numbers: u east, v south of the middle of its bay. (It is laid where the sea was: the worn ground's pictures say "flat" there.)
+export const HAVEN = { x: 6470, z: 300 };
+function haven(u, v, h) {
+  const k = smooth(-1000, -790, v) * (1 - smooth(2140, 2380, v)); if (k <= 0) return h;
+  const d = -1985 - 62 * smooth(600, 1500, v) - u;          // (metres inland of the water's edge)
+  const to = d < 0 ? Math.min(h, Math.max(-40, -1.5 + d * 0.3)) : Math.max(Math.min(h, 3.4 + d * 3.4), 2.6 + Math.min(44, Math.max(0, d - 90) * 0.45));
+  return h + (to - h) * k;
+}
 
 // The height of the ground, and how much of it is ice (northHeight.ice, 0 to 1). `fbm` and `noise` are island-shape.js's own.
 export function northHeight(x, z, s, fbm, noise) {
@@ -107,6 +120,7 @@ export function northHeight(x, z, s, fbm, noise) {
     const dx = x - p.x, dz = z - p.z, u = Math.abs(-dx * p.s + dz * p.c) - p.a, v = Math.abs(dx * p.c + dz * p.s) - p.b, out = Math.hypot(Math.max(u, 0), Math.max(v, 0));
     if (out < p.skirt && ds > -10) h += (p.h - h) * (1 - smooth(0, p.skirt, out));
   }
+  if (x > 3900 && z > -720) h = haven(x - HAVEN.x, z - HAVEN.z, h);
   return h;
 }
 

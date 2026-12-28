@@ -1,4 +1,4 @@
-// "Lights Out", the fourteenth mission: a night raid on the harbour the courier showed the way to, under the east cliff of Cleftmoor. Gunners there can
+// "Lights Out", the fourteenth mission: a night raid on the harbour the courier showed the way to, under the east wall of Hoarfell (Cleftmoor until round 33). Gunners there can
 // hit only what a lamp is on, so there are two ways to fly it: in the dark, slow and dry (a burner is a lamp too), or fast through the beams. The
 // power house on the beach feeds four of the six lamps; two hulls lie on the slip; then somebody has to be fetched off the mole.
 // `Raid` below is what runs it: the lamps (src/searchlight.js, as the hideout and the cruiser have them), the gunners who sleep while he is in the
@@ -12,7 +12,8 @@ import { sleep, wake } from './mission-low.js';
 
 const MOLE = [-1050, 1900], POWER = [-2200, 1920];          // metres from the goal: where Drover sits down, and the power house on the beach
 export const LIGHTSOUT = {
-  id: 'lights-out', name: 'Lights Out', place: 'Under Cleftmoor', sky: 'night', kind: 'night raid', act: 2,
+  id: 'lights-out', name: 'Lights Out', place: 'Under Hoarfell', area: 'north', sky: 'night', kind: 'night raid', act: 2,
+  medal: { id: 'clear-lights-out', name: 'Lights Out', text: 'Put out the lamps and break the two hulls.' },
   blurb: 'Two hulls lie in the hidden harbour. They must never float.',
   checkpoints: true,
   brief: ['a24Brief1', 'v24Brief2', 'a24Brief3'],
@@ -22,13 +23,13 @@ export const LIGHTSOUT = {
   whys: { drover: 'Drover One was shot down' },
   hints: { drover: 'Meet each flight before it reaches Drover One. A lock or a hit turns it on you.', down: 'In a beam, turn hard across it and go low. Without the power house there are only the two ships\' lamps left.' },
   bar: 'Lit',
-  goal: { island: 'Cleftmoor', reach: 500, town: { x: 57000, z: 45600, name: 'The harbour' } },
+  goal: { island: 'Hoarfell', reach: 500, town: { x: 1414, z: 10280, name: 'The harbour' } },
   ship: { x: 5200, z: 13500, toward: { x: 0, z: 1500 }, speed: 6 },
   from: 'carrier', home: 'carrier',
   start: { at: { x: 4850, y: 190, z: 12700, toward: { x: 0, z: 1500 } } },
   raid: {
     // the lamps: where each stands, how high over what is under it, which way it looks at rest (degrees, 0 toward -z, 90 toward -x), and what feeds it: the power house, or a warship (its number)
-    lamps: [{ x: -2150, z: 1990, up: 9, h: -100, by: 'power' }, { x: -1975, z: -610, up: 10, h: -80, by: 'power' }, { x: -2300, z: -1050, up: 9, h: -70, v: -0.16, by: 'power' }, { x: -2130, z: 640, up: 9, h: -95, v: -0.2, by: 'power' }, { ship: 0, up: 34, h: -140 }, { ship: 1, up: 34, h: -40 }],
+    lamps: [{ x: -2150, z: 1990, up: 9, h: -100, by: 'power' }, { x: -1952, z: -610, up: 10, h: -80, by: 'power' }, { x: -2300, z: -1050, up: 9, h: -70, v: -0.16, by: 'power' }, { x: -2130, z: 640, up: 9, h: -95, v: -0.2, by: 'power' }, { ship: 0, up: 34, h: -140 }, { ship: 1, up: 34, h: -40 }],
     warships: [{ x: -150, z: 1150, heading: 80 }, { x: 250, z: -1350, heading: 110 }], hulls: [{ x: -1450, z: -330, heading: 88 }, { x: -1250, z: 120, heading: 95 }],
     mole: MOLE, run: [0.27, -0.963], armour: { easy: 560, normal: 460, hard: 380 }, load: 30, clear: 5500,
   },
