@@ -7,7 +7,7 @@ import { HANDS, STONE } from './ferryman-stone.js';
 
 export const NAME = 'The Ferryman', SCALE = 2.5, DECK = 36, HALF = 200, WIDE = 56, SLEEP = -34;          // SLEEP: how much lower it lies while it is an island (its own units)
 const BLACK = [0.062, 0.064, 0.066], IRON = [0.095, 0.094, 0.090], COAL = [0.022, 0.022, 0.022], RUST = [0.165, 0.070, 0.032], WEED = [0.040, 0.066, 0.024], EARTH = [0.082, 0.054, 0.031], MOSS = [0.050, 0.082, 0.024], BRASS = [0.27, 0.165, 0.055], EMBER = [1, 0.30, 0.055], WARM = [1, 0.60, 0.25], GOLD = [1, 0.74, 0.36], RED = [1, 0.10, 0.05];
-export const STONED = 0.0125, STEEP = 0.0145;          // (a corner's glow so small that nobody sees it tells the shader what it is: hewn stone; earth and what grows in it)
+export const STONED = 0.0125, STEEP = 0.0145, DRY = 0.0165;          // (a corner's glow so small that nobody sees it tells the shader what it is: hewn stone; earth and what grows in it; iron that was never under water)
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const _u = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3();
 const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }, noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z); let a = x - i, b = z - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b) * 2 - 1; };
@@ -48,8 +48,8 @@ const az = z => Math.abs(z);
 export function arch(half, spring, apex, foot, n = 6) { const h = apex - spring, c = (h * h - half * half) / (2 * half), R = half + c, end = Math.atan2(h, c), out = [[-half, foot], [-half, spring]]; for (let i = 1; i < n; i++) { const a = end * i / n; out.push([c - R * Math.cos(a), spring + R * Math.sin(a)]); } out.push([0, apex]); return [...out, ...out.slice(0, -1).reverse().map(([a, b]) => [-a, b])]; }
 function packed(g) { for (const k of ['normal', 'color']) { const a = g.attributes[k].array, n = a.length / 3, b = k === 'normal' ? new Int8Array(n * 4) : new Uint8Array(n * 4), m = k === 'normal' ? 127 : 255; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) b[i * 4 + j] = Math.round(clamp(a[i * 3 + j] * (k === 'color' ? 1 : 1), -1, 1) * m); g.setAttribute(k, new THREE.BufferAttribute(b, 4, true)); } return g; }
 // the builder's few words of its own
-function tools(B) {
-  const on = (glow = 0, tag = 0) => { B.now = [tag, glow]; };
+function tools(B, plain = 0) {
+  const on = (glow = plain, tag = 0) => { B.now = [tag, glow]; };
   // a pane on a wall that looks to side s (+1, -1) at x: a pointed light
   const light = (x, y, z, w, h, s, col, glow, lean = 0) => { on(glow); const p = arch(w / 2, y + h * 0.62, y + h, y, 3).map(([a, b]) => [x + s * 0.12 - s * (b - y) * lean, b, z - s * a]); B.face(p.reverse(), col); on(); };
   const quad = (x, y, z, w, h, s, col, glow = 0) => { on(glow); const X = x + s * 0.1; B.face(s > 0 ? [[X, y, z + w / 2], [X, y, z - w / 2], [X, y + h, z - w / 2], [X, y + h, z + w / 2]] : [[X, y, z - w / 2], [X, y, z + w / 2], [X, y + h, z + w / 2], [X, y + h, z - w / 2]], col); on(); };
@@ -127,7 +127,7 @@ export function* ferrymanSteps(far = false) {
 // ---- what turns, opens or is lifted. 'leaf': half a door, its hinge at 0, lying toward +Z (its outside +X); 'wheel': a paddle wheel, its axle along X; 'arm' and 'shin': the two bones of a long crane, each from 0 along -Z
 // (arm 40, shin 58); 'pipe': one of the organ's, a unit thick and high; 'lid': half the cover of the pit, its hinge at 0, lying toward +X; 'house', 'barrels': a gun; 'lamp': the Charter's lamp, its ring at 0, its middle at -CHAIN
 export function buildFerryPiece(what) {
-  const B = new SandBuild(), { on, light, quad } = tools(B); on(); void quad;
+  const B = new SandBuild(), { on, light, quad } = tools(B, what === 'leaf' || what === 'wheel' ? 0 : DRY); on(); void quad;
   if (what === 'leaf') {
     const F = FRONT, half = arch(F.door - 0.15, F.spring, F.apex - 0.2, F.foot, 6).slice(0, 8).map(([a, b]) => [a + F.door, b]), P = [...half, [F.door - 0.15, F.foot]]; const f = x => P.map(([a, b]) => [x, b, a]);
     B.face(f(0.9).slice().reverse().reverse(), BLACK, 1.1); B.face(f(-0.9).reverse(), BLACK, 0.8); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; B.face([[0.9, b[1], b[0]], [0.9, a[1], a[0]], [-0.9, a[1], a[0]], [-0.9, b[1], b[0]]], IRON, 0.9); }
@@ -159,7 +159,7 @@ export function buildFerryPiece(what) {
 // ---- the stone man himself: his skin as it was hewn (src/ferryman-stone.js), and what the Charter has put on him: a bridge of windows where his face was, hoops of iron, a stair up his back, lamps, the pole in his hand
 const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
 export function buildStoneMan() {
-  const at = bytes(STONE.at, Int16Array), faces = bytes(STONE.faces, Int8Array), by = bytes(STONE.by, Uint16Array), n = at.length / 3, B = new SandBuild(), { on } = tools(B); on();
+  const at = bytes(STONE.at, Int16Array), faces = bytes(STONE.faces, Int8Array), by = bytes(STONE.by, Uint16Array), n = at.length / 3, B = new SandBuild(), { on } = tools(B, DRY); on();
   // the bridge in his hood: five floors of glass set into the dark
   const Z = -8.6; B.box(0, 72, Z + 0.7, 10.5, 17, 1, COAL); for (let j = 0; j < 7; j++) for (let i = -3; i <= 3; i++) { const y = 73.6 + j * 2.0, w = 5.0 - Math.max(0, y - 79) * 0.42; if (Math.abs(i * 1.3) > w || hash(i + 5, j) < 0.16) continue; on(hash(i, j + 3) < 0.7 ? 2.2 : 0.8); B.face([[i * 1.3 + 0.48, y, Z], [i * 1.3 - 0.48, y, Z], [i * 1.3 - 0.48, y + 1.35, Z], [i * 1.3 + 0.48, y + 1.35, Z]], hash(j, i) < 0.8 ? WARM : GOLD); on(); } for (const y of [73, 77.1, 81.1, 85.1]) B.box(0, y, Z - 0.5, 10, 0.3, 1.4, IRON, 0, null, true);
   // hoops and galleries round him, their lamps; the stair up his back; stays
@@ -172,4 +172,13 @@ export function buildStoneMan() {
   for (let i = 0; i < n; i++) { const x = at[i * 3] / 200, y = at[i * 3 + 1] / 200, z = at[i * 3 + 2] / 200, sky = faces[i * 4 + 3] / 127, hood = Math.abs(x) < 6 && y > 72 && y < 90 && z > -9 && z < -4 ? 0.12 : 1, k = (0.10 + 0.90 * Math.pow(sky, 1.25)) * hood; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; for (let q = 0; q < 3; q++) { N[i * 4 + q] = faces[i * 4 + q]; C[i * 4 + q] = 255 * [0.275, 0.262, 0.222][q] * k; } T[i * 2 + 1] = STONED; }
   for (let i = 0; i < m; i++) { for (let q = 0; q < 3; q++) { P[(n + i) * 3 + q] = B.pos[i * 3 + q]; N[(n + i) * 4 + q] = Math.round(B.nor[i * 3 + q] * 127); C[(n + i) * 4 + q] = clamp(B.col[i * 3 + q]) * 255; } const t = B.tag[i]; T[(n + i) * 2] = Array.isArray(t) ? t[0] : 0; T[(n + i) * 2 + 1] = Array.isArray(t) ? t[1] : 0; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('aTag', new THREE.BufferAttribute(T, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g;
+}
+
+// ---- its forest: where each tree stands (its foot), how wide it is, how far it has to slide to the edge, and with whom it goes: 0 as it gets up, 1 to 6 over a gun, 7 whenever it likes
+export function forest() {
+  const out = [], guns = PARTS.filter(p => p.kind === 'turret'); let k = 0;
+  for (let z = -198; z < 199; z += 6.6) for (let x = -56; x <= 56; x += 6.6) { k++; const X = x + 4.4 * (hash(k, 1) - 0.5), Z = z + 4.4 * (hash(k, 2) - 0.5), w = wideAt(Z) * 0.97; if (Math.abs(X) > w || Math.abs(Z) > 200) continue;
+    let y = deckAt(Z) + 1.2; for (const [hz] of HOUSES) { const d = Math.abs(Z - hz); if (d < FRONT.half && Math.abs(X) > 28) y = FRONT.ridge - (FRONT.ridge - FRONT.eaves) * d / FRONT.half + 0.5; }
+    let g = 0; guns.forEach((p, i) => { if (Math.hypot(p.at[0] - X, p.at[2] - Z) < 14) g = i + 1; }); if (!g && hash(k, 3) < 0.10 && Math.abs(X) > 34) g = 7; out.push([X, y, Z, 7.5 + 4.5 * hash(k, 4) ** 2, w - Math.abs(X), g, hash(k, 5)]); }
+  return out;
 }
