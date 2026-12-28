@@ -66,14 +66,14 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     for (let t = 0; t < bitOf.length; t++) { const o = at + slots[slotOf(list[bitOf[t]])]++ * 3; idx[o] = T[t * 3]; idx[o + 1] = T[t * 3 + 1]; idx[o + 2] = T[t * 3 + 2]; }
     return all.map((p, i) => [at + (i ? ends[i * KINDS - 1] : 0) * 3, Array.from({ length: KINDS }, (_, k) => at + ends[i * KINDS + k] * 3)]);
   };
-  const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade); more.push([rough[i], lay(T, bitOf, idx.length)]); }
+  const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = yield* roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade); more.push([rough[i], lay(T, bitOf, idx.length)]); }
   return all.map((p, i) => ({ x: (p.lx + p.hx) / 2, y: (p.ly + p.hy) / 2, z: (p.lz + p.hz) / 2, r: Math.hypot(p.hx - p.lx, p.hy - p.ly, p.hz - p.lz) / 2 + (p.loose ? 1e9 : 0.5), bone: p.bone, from: first[i][0], upto: first[i][1], rough: more.map(([g, L]) => [g, ...L[i]]) }));
 }
 // (all at once; tidying() stops for breath, for whoever makes things a piece a frame)
 export const tidy = (...a) => { const it = tidying(...a); let q = it.next(); while (!q.done) q = it.next(); return q.value; };
 // The triangles from fewer corners: of all that lie in one box of so many metres (the largest of `sizes` that it is stouter than) one stands for the rest (one for each way they look and each colour), and what has no surface left goes.
 // Only what is stout: a rail thinner than the box would be gone altogether. It stays as it is until it is too thin to be seen.
-function roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, shade) {
+function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, shade) {
   let least = 1 / 0, most = 0; for (const c of was) { if (c < least) least = c; if (c > most) most = c; }
   const n = most - least + 1, boxes = new Ids(n), box = new Int32Array(n).fill(-1), best = [], near = [], T = [], bitOf = [];
   const sizeOf = list.map(q => { let k = -1; if (!q.last && !q.loose && !q.wire) while (k + 1 < sizes.length && q.w > 1.2 * sizes[k + 1]) k++; return k; });
@@ -86,12 +86,13 @@ function roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, sha
       if (o === best.length) { best.push(c); near.push(d); } else if (d < near[o]) { best[o] = c; near[o] = d; } box[i] = o;
     }
   }
+  yield;
   // of each box, for each way a surface looks there and each colour, the corner nearest to that one
   // (its colour and its slope to the last shade, which costs nothing, for the faces are as few either way: two slabs of a shelter's vault that lean by some degrees met in one corner, and through a long lens its wall was one pale sheet)
   const kindOf = c => Math.round(nor[c * 3] * 24) + 24 + 49 * (Math.round(nor[c * 3 + 1] * 24) + 24 + 49 * (Math.round(nor[c * 3 + 2] * 24) + 24 + 49 * Math.min(8000, Math.round(tint[c * 4 + 3] * 20 + 200)))), hue = c => Math.round(tint[c * 4] * 1000) + 1024 * (Math.round(tint[c * 4 + 1] * 1000) + 1024 * Math.round(tint[c * 4 + 2] * 1000));
   const kinds = new Ids(n), kind = new Int32Array(n), stand = [], off = [];
   for (let i = 0; i < n; i++) if (box[i] >= 0) { const c = i + least, m = best[box[i]] * 3, o = kinds.of(box[i], kindOf(c), hue(c), shade ? shade(c) : 0), d = (pos[c * 3] - pos[m]) ** 2 + (pos[c * 3 + 1] - pos[m + 1]) ** 2 + (pos[c * 3 + 2] - pos[m + 2]) ** 2; if (o === stand.length) { stand.push(c); off.push(d); } else if (d < off[o]) { stand[o] = c; off[o] = d; } kind[i] = o; }
-  const seen = new Ids(mine.length);
+  yield; const seen = new Ids(mine.length);
   for (let t = 0; t < mine.length; t++) {
     const a = was[t * 3], b = was[t * 3 + 1], c = was[t * 3 + 2]; if (sizeOf[mine[t]] < 0) { T.push(a, b, c); bitOf.push(mine[t]); continue; }
     const A = box[a - least], B = box[b - least], C = box[c - least]; if (A === B || B === C || A === C) continue;

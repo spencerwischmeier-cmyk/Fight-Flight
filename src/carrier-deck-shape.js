@@ -4,9 +4,10 @@
 // steps by a generator so that no one frame carries it. src/carrier-deck-look.js draws it; `aCol` is explained there.
 import * as THREE from 'three';
 import { DECK, PARKED, portAt, starAt, sideAt, runX } from './carrier-shape.js';
-import { buildAircraft, wantShape, shapeHere } from './aircraft/index.js';
+import { buildAhead, buildAircraft, wantShape, shapeHere } from './aircraft/index.js';
 import { helicopter } from './carrier-heli.js';
 import { tidying } from './in-sight.js';
+import { whole } from './in-steps.js';
 
 const Y = DECK.y, GLOSS = 1, GLASS = 2, LIT = 3, TYRE = 4, NET = 5, SHUTTLE = 6, BARE = 7, SKIN = 9, CLOTH = 100, THIN = 200;
 const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.44, 0.285, 0.042], RED = [0.29, 0.030, 0.022], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
@@ -59,9 +60,8 @@ export class Kit {
   *finish() {
     const g = new THREE.BufferGeometry(), n = this.pos.length / 3, N = new Int8Array(n * 4), C = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { if (i % 12000 === 11999) yield; for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(127 * this.nor[i * 3 + k]); C[i * 4 + k] = Math.round(255 * Math.sqrt(Math.min(1, this.col[i * 4 + k]))); } C[i * 4 + 3] = this.col[i * 4 + 3]; }
-    yield; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); yield; g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true));
-    if (!this.more.length) g.setAttribute('aPlan', new THREE.BufferAttribute(short(this.plan), 2, true));          // (where on its aircraft a corner is: 16.4 m to the full scale)
-    if (this.more.length) g.setAttribute('aLimb', new THREE.BufferAttribute(new Float32Array(this.more), 4));
+    yield; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3)); yield; if (this.more.length) g.setAttribute('aLimb', new THREE.BufferAttribute(new Float32Array(this.more), 4)); else { const S = short(this.plan); yield; g.setAttribute('aPlan', new THREE.BufferAttribute(S, 2, true)); } yield; g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(C, 4, true));
+    // (aPlan: where on its aircraft a corner is: 16.4 m to the full scale)
     g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx), 1)); return g;
   }
 }
@@ -82,14 +82,15 @@ export const STAND = {
   lb09: { up: 1.42, fold: 0, nose: -2.8, main: [0.97, 0.99], small: 1, eye: -1.8 },
 };
 // (open: the wings are left spread and marked, for FIT_VERT to turn them about their hinges)
-export function outline(id, fold, hinge = 0.12, open = false) {
+export const outline = (...a) => whole(outlineSteps(...a));
+function* outlineSteps(id, fold, hinge = 0.12, open = false) {
   const M = buildAircraft(id, { far: true }), T = [];          // T: [corner, corner, corner, colour, kind], a corner being [x, y, z, nx, ny, nz]
   const take = (g, name, at) => {
     const P = g.attributes.position, N = g.attributes.normal, I = g.index, n = I ? I.count : P.count, get = i => { const v = I ? I.getX(i) : i; return [P.getX(v) + (at?.x ?? 0), P.getY(v) + (at?.y ?? 0), P.getZ(v) + (at?.z ?? 0), N.getX(v), N.getY(v), N.getZ(v)]; };
     for (let i = 0; i < n; i += 3) T.push([[get(i), get(i + 1), get(i + 2)], PAINT[name] ?? PAINT.skin, name === 'canopy' ? GLASS : name === 'skin' ? SKIN : 0]);
   };
   const pipes = []; { const g = M.parts.nozzles, F = M.anchors.flames ?? []; if (g) { g.computeBoundingBox(); const b = g.boundingBox; for (const f of F) pipes.push([f.x, f.y, b.max.z, F.length > 1 && Math.abs(F[0].x) > 0.05 ? Math.min((b.max.y - b.min.y) / 2, b.max.x - Math.abs(f.x)) : (b.max.y - b.min.y) / 2]); } }
-  for (const [name, g] of Object.entries(M.parts)) if (name !== 'nozzles' && name !== 'bores') take(g, name);          // (the pipes are eight-sided there: rounder ones are put on in aircraft()) for (const m of M.movers) take(m.geo, m.material, m.rest);
+  for (const [name, g] of Object.entries(M.parts)) if (name !== 'nozzles' && name !== 'bores') take(g, name);          // (the pipes are eight-sided there: rounder ones are put on in aircraft()) for (const m of M.movers) take(m.geo, m.material, m.rest); yield;
   // paint laid on by cutting: a darker nose, a squadron's band at the tops of the fins, a paler belly
   const split = (of, col) => { for (let i = T.length - 1; i >= 0; i--) { const [P, c, kind] = T[i]; if (c !== PAINT.skin && c !== PALER) continue; const d = P.map(of); if (d.every(x => x <= 0)) continue; if (d.every(x => x >= 0)) { T[i] = [P, col, kind]; continue; }
     const keep = [], over = []; for (let k = 0; k < 3; k++) { const a = P[k], b = P[(k + 1) % 3], da = d[k], db = d[(k + 1) % 3]; (da > 0 ? over : keep).push(a); if (da * db < 0) { const t = da / (da - db), m = a.map((v, j) => v + (b[j] - v) * t); keep.push(m); over.push(m); } }
@@ -97,9 +98,9 @@ export function outline(id, fold, hinge = 0.12, open = false) {
   for (const q of T) if (q[1] === PAINT.skin && q[0][0][4] + q[0][1][4] + q[0][2][4] < -1.2) q[1] = PALER;
   let nose = 0, top = 0; for (const [P] of T) for (const p of P) { nose = Math.min(nose, p[2]); top = Math.max(top, p[1]); } T.id = id; T.pipes = pipes; for (const q of pipes) { let end = -9; for (const [P, , k] of T) if (k === SKIN) for (const p of P) if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 1.1) end = Math.max(end, p[2]); q.push(Math.max(0.5, q[2] - end + 0.15)); }          // (how long each is: from inside the end of the body)
   const tip = top > 2.4 ? top - 0.52 : 99;
-  split(p => nose * 0.82 - p[2], NOSE); split(p => p[1] - tip, CAP); split(p => (p[1] > 1.4 && p[1] < tip + 0.05 ? Math.min(p[1] - tip + 0.16, 1) : -1), BAND); if (!fold) return T;
+  yield; split(p => nose * 0.82 - p[2], NOSE); yield; split(p => p[1] - tip, CAP); yield; split(p => (p[1] > 1.4 && p[1] < tip + 0.05 ? Math.min(p[1] - tip + 0.16, 1) : -1), BAND); if (!fold) return T;
   // cut every face that crosses the hinge in two, then turn what lies past it up and inward
-  const out = []; out.id = id; out.pipes = pipes; const cut = (tri, side) => { const P = tri, keep = [], over = []; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3], da = a[0] * side - fold, db = b[0] * side - fold; (da > 0 ? over : keep).push(a); if (da * db < 0) { const t = da / (da - db), m = a.map((v, k) => v + (b[k] - v) * t); keep.push(m); over.push(m); } } return [keep, over]; };
+  yield; const out = []; out.id = id; out.pipes = pipes; const cut = (tri, side) => { const P = tri, keep = [], over = []; for (let i = 0; i < 3; i++) { const a = P[i], b = P[(i + 1) % 3], da = a[0] * side - fold, db = b[0] * side - fold; (da > 0 ? over : keep).push(a); if (da * db < 0) { const t = da / (da - db), m = a.map((v, k) => v + (b[k] - v) * t); keep.push(m); over.push(m); } } return [keep, over]; };
   const low = tri => tri[0][1] + tri[1][1] + tri[2][1] < 3.6 && tri.every(p => p[1] < 1.4);          // (the fins stand as they are)
   for (const [tri, col, kind] of T) {
     const side = Math.sign(tri[0][0] + tri[1][0] + tri[2][0]) || 1; if (!low(tri) || !tri.some(p => p[0] * side > fold) || tri.every(p => p[2] > 6.6)) { out.push([tri, col, kind]); continue; }
@@ -113,13 +114,13 @@ export function outline(id, fold, hinge = 0.12, open = false) {
 export function* aircraft(K, T, x, z, turn, dy, i, sq = 0, loose = false) {
   const D = STAND[T.id], U = D.up, small = !!D.small, [mx, mz] = D.main, nz = D.nose, S = SQUADRONS[sq];
   const stand = () => K.at(x, z, -turn * Math.PI / 180, Y + dy); stand(); const tone = 0.90 + 0.20 * (Math.sin(i * 5.1) * 0.5 + 0.5), warm = 1 + 0.03 * Math.sin(i * 3.3);
-  for (const [tri, col, kind, wing] of T) {
-    if (wing) K.at(0, 0, 0, WINGS); else stand();
+  let n = 0; for (const [tri, col, kind, wing] of T) {
+    if (++n % 250 === 0) yield; if (wing) K.at(0, 0, 0, WINGS); else stand();
     const steep = Math.abs(tri[0][3] + tri[1][3] + tri[2][3]) > 1.9, c0 = col === CAP ? S[0] : col === BAND ? S[1] : col;          // (panels are ruled along and across it; on what stands upright, along and up it)
     const o = tri.map(p => { K.on = [steep ? p[1] + 7 : Math.abs(p[0]), p[2]]; return K.corner([p[0], p[1] + U, p[2]], [p[3], p[4], p[5]], kind === SKIN ? [c0[0] * tone * warm, c0[1] * tone, c0[2] * tone / warm] : c0, kind); }); K.idx.push(o[0], o[1], o[2]);
   }
   K.on = null; stand();
-  yield;
+  yield; stand();
   // the pipes: burnt petals round each, and a red cover with its rim and a handle in it
   for (const [px, py, pz, r, long] of T.pipes) K.turn(px, U + py, pz, [[r * 1.02, -long], [r * 1.0, -long * 0.45], [r * 0.90, 0]], [0.062, 0.057, 0.052], BARE, 14, 2).turn(px, U + py, pz, [[r * 0.90, 0], [r * 0.82, -0.01], [r * 0.80, -0.07], [r * 0.5, 0.0], [0, 0.025]], [0.20, 0.018, 0.014], CLOTH + 1, 14, 2);
   const L = [0.46, 0.47, 0.46], G = small ? 0.62 : 1;          // the legs, white, with their doors, links and wheels
@@ -285,9 +286,9 @@ export function* deckSteps(ids = KINDS) {
   for (const [x, z] of [[20.3, -8.5], [18.8, 71], [20.2, 116]]) { K.at(x, z, x + z, Y); for (let k = 0; k < 5; k++) K.box((k % 3) * 0.3 - 0.3, k > 2 ? 0.17 : 0, (k % 2) * 0.26, 0.24, 0.17, 0.6, YELLOW); K.turn(0.9, 0, 0.2, [[0.2, 0], [0.24, 0.35]], LEAD, 0, 8); }
   yield;
   for (let n = 0; n < 400 && !ids.every(shapeHere); n++) yield;          // (their scripts are on the way; if one never comes the first jet's shape stands there)
-  const folded = []; for (const id of ids) { try { folded.push(shapeHere(id) ? outline(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
+  const folded = []; for (const id of ids) { while (shapeHere(id) && !buildAhead(id, false, true)) yield; yield; try { folded.push(shapeHere(id) ? yield* outlineSteps(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
   const first = K.idx.length, cuts = [first];          // (from here on: what is still seen when the rest of it is too small, src/carrier-deck.js, `parked`)
-  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) { yield* aircraft(K, T, x, z, turn, dy, i, sq); cuts.push(K.idx.length); } }
+  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? yield* outlineSteps(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) { yield* aircraft(K, T, x, z, turn, dy, i, sq); cuts.push(K.idx.length); } }
   if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 0, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
   helicopter(K); gulls(K);
   yield;

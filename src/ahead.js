@@ -34,12 +34,12 @@ export class Ahead {
   step(free = false) {
     const j = this.jobs[0];
     if (!j || (!j.now && !free && --this.wait > 0)) return;
-    this.wait = EASY;
+    this.wait = j.key === 'ship' ? 2 : EASY;          // (the ship his next flight begins on: at a step in seven frames she took half a minute behind the title, and whoever was quicker had the rest of her made round him, 10 to 30 ms a frame)
     const t = performance.now();
     let over = false, r;
     // (an aircraft comes in many small steps: as many at a time as fit in 3 ms, or in 7 when he is waiting for it: the hall takes 3 of a frame itself)
     const most = j.now ? 7 : free ? 5 : 3;
-    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && (free || j.key.startsWith('jet:')) && performance.now() - t < most); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
+    try { do { r = j.run.next(); over = r.done; } while (!over && r.value !== WAIT && performance.now() - t < most); } catch (e) { over = true; console.warn('ahead', j.key, e); }      // (whoever needs it builds it, and hears what is wrong with it, as before)
     const took = performance.now() - t; if (took > this.longest) { this.longest = took; this.slow = j.key; }
     if (over) { this.done.add(j.key); const i = this.jobs.indexOf(j); if (i >= 0) this.jobs.splice(i, 1); if (r?.value?.on) this.trim(WHOLE, r.value.on); }
   }
