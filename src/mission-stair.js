@@ -18,7 +18,7 @@ export const REDSTAIR = {
   brief: ['a34Brief1', 't34Brief2', 'v34Brief3'],
   expect: 'Stay below the rim and no radar sees you. Follow the old aircraft: she knows the bends. She turns off at the arch. After that there are two helicopters, and the last bend is the tightest.',
   suits: { by: 'turn', text: 'One that turns well does best between the walls.' },
-  lives: 5, par: 200, ranks: { S: 6550, A: 6000, B: 4800, easy: { S: 5300, A: 4900, B: 3800 }, hard: { S: 8150, A: 7400, B: 5600 } }, worth: { radar: 900, gun: 350, missile: 450 },
+  lives: 5, par: 200, ranks: { S: 6550, A: 6000, B: 4800, easy: { S: 5250, A: 4900, B: 3800 }, hard: { S: 8150, A: 7400, B: 5600 } }, worth: { radar: 900, gun: 350, missile: 450 },
   hints: { down: 'Slow down for the bends: the brake turns you tighter. Keep Tamarisk in the middle of the picture as far as the arch.' },
   goal: { island: 'The Red Stair', reach: 2600 },
   start: { at: { ...S(-13200, 8900), y: 260, toward: S(-9500, 6500) } },
