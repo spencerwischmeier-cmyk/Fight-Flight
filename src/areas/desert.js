@@ -116,8 +116,7 @@ export const AREA = {
   glsl: { pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
   strata: { colours: [[0.30, 0.094, 0.040], [0.335, 0.115, 0.050], [0.26, 0.078, 0.036], [0.37, 0.145, 0.066], [0.31, 0.100, 0.043], [0.285, 0.088, 0.041], [0.43, 0.215, 0.115], [0.325, 0.112, 0.050], [0.235, 0.074, 0.040], [0.345, 0.125, 0.056], [0.30, 0.092, 0.042]], thick: 13, tilt: [-TILT[0], -TILT[1]] },
-  sea: { deep: [0.006, 0.055, 0.075], shallow: [0.10, 0.30, 0.27], foam: 0.7 }, rim: 'land',
-  air: { haze: [0.72, 0.56, 0.41], thick: 1.35, low: 420 }, skies: ['noon', 'dusk', 'dawn', 'night', 'overcast'], sky: SKY, weather: 'dust',
+  rim: 'land', sky: SKY,
   // (what stands about is built with three.js, and this file runs in threads of its own too: so it is fetched when it is wanted)
   things: function* (kit) { let made = null; yield import('./desert-things.js').then(m => { made = m; }); yield* made.build(kit); },
   places: PLACES, over, tall: PILLARS,

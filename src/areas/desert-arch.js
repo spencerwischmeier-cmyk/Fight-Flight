@@ -30,14 +30,14 @@ void main() {
   vec3 col = stone * (sunE * max(dot(N, uSunDir), 0.0) * face * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, vWorld.y) * dist, dist); gl_FragColor = vec4(mix(airColor(skyLow(to.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left), 1.0);
 }`;
-export function buildArch(kit) {
+export function* buildArch(kit) {
   const T = kit.THREE, nx = -ARCH.dz, nz = ARCH.dx, N = 132, R = 44, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [];
-  for (let i = 0; i <= N; i++) { const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.6 + 0.9 * Math.abs(s) / HALF_SPAN;
+  for (let i = 0; i <= N; i++) { if (i % 12 === 11) yield; const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.6 + 0.9 * Math.abs(s) / HALF_SPAN;
     for (let k = 0; k < R; k++) { const t = k / R * 6.28319, c = Math.cos(t), q = Math.sin(t), v = Math.sign(q) * Math.pow(Math.abs(q), 0.58) * tall; let y = mid + v, u = Math.sign(c) * Math.pow(Math.abs(c), 0.5) * o.wide;
       // (beds that stand out and beds worn back, blocks gone from its edges, its foot spreading into the wall)
       u += Math.sign(c) * Math.min(1, Math.abs(c) * 2.5) * rough * (4.2 * Math.sin(y / 5.3 + 2.0 * noise(s / 70, 3)) + 13 * noise(s / 48 + 9, y / 34) + 6 * noise(s / 17, y / 11)); y += rough * (7 * noise(s / 30, u / 26 + 5) + 3 * noise(s / 11, u / 9)); const e = (i * R + k) * 3; P[e] = ARCH.x + nx * s + ARCH.dx * u; P[e + 1] = y; P[e + 2] = ARCH.z + nz * s + ARCH.dz * u; } }
-  for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) { const p = i * R + k, q = i * R + (k + 1) % R; idx.push(p, q, p + R, q, q + R, p + R); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
+  yield; for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) { const p = i * R + k, q = i * R + (k + 1) % R; idx.push(p, q, p + R, q, q + R, p + R); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); yield; g.computeVertexNormals(); yield;
   { const n = g.attributes.normal, v = (N >> 1) * R + (R >> 2); if (n.getY(v) < 0) { for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i]; } }
   const u = kit.land.u, pick = {}; for (const k of ['uNoise', 'uCliff', 'uBeds', 'uSkyLut', 'uBedAt', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uFill', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc']) if (u[k]) pick[k] = u[k];
   const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: pick }))); m.name = 'the arch'; m.frustumCulled = false; kit.add(m, { see: 20000, x: ARCH.x, z: ARCH.z, r: 320 }); return m;
