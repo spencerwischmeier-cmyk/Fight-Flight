@@ -19,8 +19,11 @@ export const LEAST = 0.2;
 // `rough`: the list is made that many times more, each with everything stout drawn from fewer corners, none of them further from its place than so many metres
 // (`idx` grows then, so it has to be a plain list). Gives the places: { x, y, z, r, bone, from, upto: how far the list goes for each class, rough: [[metres, from, upto], ...] }
 // Numbers for foursomes of whole numbers, the same for the same ones: 0, 1, 2 ... in the order they are first asked for
+// (their two lists are given back and used again: three pairs of them for every hut on the airfield kept the tidying of memory busy)
+const spare = [], room = most => { for (let i = 0; i < spare.length; i++) if (spare[i].length >= most) return spare.splice(i, 1)[0]; return new Int32Array(Math.max(most, 4096)); };
 class Ids {
-  constructor(most) { let size = 16; while (size < most * 2) size *= 2; this.slot = new Int32Array(size).fill(-1); this.mask = size - 1; this.keys = new Int32Array(most * 4); this.n = 0; }
+  constructor(most) { let size = 16; while (size < most * 2) size *= 2; this.slot = room(size).fill(-1, 0, size); this.mask = size - 1; this.keys = room(most * 4); this.n = 0; }
+  done() { spare.push(this.slot, this.keys); if (spare.length > 8) spare.length = 8; this.slot = this.keys = null; }
   of(a, b, c, d) {
     let i = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ Math.imul(d, 15485863); i = (i ^ i >>> 15) & this.mask; const K = this.keys;
     for (;;) { const s = this.slot[i]; if (s < 0) { const o = this.n * 4; K[o] = a; K[o + 1] = b; K[o + 2] = c; K[o + 3] = d; this.slot[i] = this.n; return this.n++; } const o = s * 4; if (K[o] === a && K[o + 1] === b && K[o + 2] === c && K[o + 3] === d) return s; i = i + 1 & this.mask; }
@@ -32,8 +35,8 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
   const n = most - least + 1, up = new Int32Array(n), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a > b ? a : b] = a > b ? b : a; };
   for (let i = 0; i < n; i++) up[i] = i;
   // corners at one spot belong together (the sides of a box do not share theirs), so do the three of a triangle
-  let x0 = 1 / 0, y0 = 1 / 0, z0 = 1 / 0; for (let c = least; c <= most; c++) { x0 = Math.min(x0, pos[c * 3]); y0 = Math.min(y0, pos[c * 3 + 1]); z0 = Math.min(z0, pos[c * 3 + 2]); }
-  const spots = new Ids(n), whose = new Int32Array(n); for (let c = least; c <= most; c++) { const i = c * 3, m = spots.n, o = spots.of(Math.round((pos[i] - x0) * 50), Math.round((pos[i + 1] - y0) * 50), Math.round((pos[i + 2] - z0) * 50), bone ? bone(c) : 0); if (o === m) whose[o] = c - least; else join(c - least, whose[o]); }
+  let x0 = 1 / 0, y0 = 1 / 0, z0 = 1 / 0; for (let i = least * 3; i <= most * 3; i += 3) { if (pos[i] < x0) x0 = pos[i]; if (pos[i + 1] < y0) y0 = pos[i + 1]; if (pos[i + 2] < z0) z0 = pos[i + 2]; }
+  const spots = new Ids(n), whose = new Int32Array(n); for (let c = least; c <= most; c++) { const i = c * 3, m = spots.n, o = spots.of(Math.round((pos[i] - x0) * 50), Math.round((pos[i + 1] - y0) * 50), Math.round((pos[i + 2] - z0) * 50), bone ? bone(c) : 0); if (o === m) whose[o] = c - least; else join(c - least, whose[o]); } spots.done();
   yield; for (let i = from; i < to; i += 3) { join(idx[i] - least, idx[i + 1] - least); join(idx[i] - least, idx[i + 2] - least); }
   // each bit: its box, its surface, and which way that looks on the whole (a closed thing looks nowhere, a painted line up)
   const bits = new Int32Array(n).fill(-1), mine = new Int32Array(many), list = [];
@@ -59,11 +62,12 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
   }
   // the list again: place by place (what is seen through last of all), class by class, each in the order it was made
   const all = [...places.values()].sort((a, b) => a.last - b.last); all.forEach((p, i) => { p.no = i; });
-  const slotOf = q => q.place.no * KINDS + (q.last ? 0 : q.kind), was = Array.prototype.slice.call(idx, from, to);
+  const slotOf = q => q.place.no * KINDS + (q.last ? 0 : q.kind), was = new Int32Array(to - from); for (let i = from; i < to; i++) was[i - from] = idx[i];
   const lay = (T, bitOf, at) => {                            // (T: triangles, three corners each; bitOf: the bit each is of; at: where the list goes on)
     const slots = new Int32Array(all.length * KINDS + 1); for (const o of bitOf) slots[slotOf(list[o]) + 1]++; for (let i = 1; i < slots.length; i++) slots[i] += slots[i - 1];
-    const ends = slots.slice(1); if (at === idx.length) for (let i = 0; i < T.length; i++) idx.push(0);      // (made longer first, one after the other: written far beyond its end a list becomes a slow one)
-    for (let t = 0; t < bitOf.length; t++) { const o = at + slots[slotOf(list[bitOf[t]])]++ * 3; idx[o] = T[t * 3]; idx[o + 1] = T[t * 3 + 1]; idx[o + 2] = T[t * 3 + 2]; }
+    const ends = slots.slice(1), out = new Int32Array(T.length);      // (then added one after the other: written far beyond its end a list becomes a slow one)
+    for (let t = 0; t < bitOf.length; t++) { const o = slots[slotOf(list[bitOf[t]])]++ * 3; out[o] = T[t * 3]; out[o + 1] = T[t * 3 + 1]; out[o + 2] = T[t * 3 + 2]; }
+    if (at === idx.length) for (let i = 0; i < out.length; i++) idx.push(out[i]); else for (let i = 0; i < out.length; i++) idx[at + i] = out[i];
     return all.map((p, i) => [at + (i ? ends[i * KINDS - 1] : 0) * 3, Array.from({ length: KINDS }, (_, k) => at + ends[i * KINDS + k] * 3)]);
   };
   const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = yield* roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade); more.push([rough[i], lay(T, bitOf, idx.length)]); }
@@ -98,6 +102,7 @@ function* roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone, sh
     const A = box[a - least], B = box[b - least], C = box[c - least]; if (A === B || B === C || A === C) continue;
     const p = kind[a - least], q = kind[b - least], r = kind[c - least], lo = Math.min(p, q, r), hi = Math.max(p, q, r), had = seen.n; if (seen.of(lo, p + q + r - lo - hi, hi, 0) !== had) continue; T.push(stand[p], stand[q], stand[r]); bitOf.push(mine[t]);
   }
+  boxes.done(); kinds.done(); seen.done();
   return [T, bitOf];
 }
 
