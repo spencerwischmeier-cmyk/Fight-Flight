@@ -37,6 +37,9 @@ export const BOSSES = {
   },
 };
 
+// what is put to the table a ship brings itself, where that says nothing of it (Old Patience: src/landship.js)
+const MORE = { patience: { mid: 44, loop: 'tracksLoop', end: [{ s: 6, still: true, from: [1.45, 0.42, -1.25], look: [0, 0.18, 0.1], fov: 54 }] } };
+
 // What a step is still worth, 1 to 0: the parts it is about, the most hurt first, as many as have to go. (So every hit moves the bar.)
 const _left = [];
 export function stepLeft(F, st) {
@@ -47,7 +50,7 @@ export function stepLeft(F, st) {
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-const GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
+const SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
 const word = (key, who, text, pri = 7, wait = 0.2) => { try { game.sound?.say?.(key, { who, text, pri, wait, ttl: 6, every: 25 }); } catch (e) { /* only words */ } };
@@ -81,7 +84,7 @@ export class Stage {
   }
   // ---------------------------------------------------------------- it is there
   raise(o = {}) {
-    const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = typeof F?.S.stage === 'object' ? F.S.stage : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
+    const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = F?.S.stage && typeof F.S.stage === 'object' ? { ...MORE[this.id], ...F.S.stage } : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; if (F && this.T.loop) F.S.loop ??= this.T.loop; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
     this.lesser = !!this.T.lesser; this.flee = o.film && !this.lesser ? 0 : 99; this.guns = 0; mood(this.T.music ?? 'boss');
     if (o.film && this.films && F && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
     if (C && !this.film && o.film) C.toast(this.name, 'bad'); if (this.lesser && F) play('bossGroan', F.pos, 0.7, 6000, { lag: 0 });
@@ -147,7 +150,7 @@ export class Stage {
     if (!this.on || this.falling) return; this._stop(); this.now = this.steps; this.falling = 1e-3; if (this.film) this._cut();
     this.slowT = 0; this._quiet(6.5); game.haptics?.pulse?.(1, 1, 900); game.rig?.knock?.(0.03); emit('boss', 'fall', this);
   }
-  clear() { this._room(false); if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on && [this.T?.music, 'boss'].includes(game.sound?.mood)) mood(null); this.reset(); }
+  clear() { this._room(false); this.one = null; if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on && [this.T?.music, 'boss'].includes(game.sound?.mood)) mood(null); this.reset(); }
 
   // ---------------------------------------------------------------- its great blow
   // One gun and its line, or every gun of the keel from bow to stern. The sound of its gathering says how long it takes (the take that was picked: 3.6 or 4.6 s).
@@ -267,7 +270,8 @@ export class Stage {
   // ---------------------------------------------------------------- on the display
   hud(hud, camera, now) {
     const g = hud.g, C = game.combat; if (this.omenK > 0.02 && !this.on) this._echo(hud, now);
-    const F = this.F; if (!this.on || !F?.busy || !this.T || F.pos.distanceTo(C.player.pos) > 16000 || this.falling > 3) { this._room(false); return; }
+    if (!this.on) { this._single(hud, now); return; }
+    const F = this.F; if (!F?.busy || !this.T || F.pos.distanceTo(C.player.pos) > 16000 || this.falling > 3) { this._room(false); return; }
     const W = hud.w, H = hud.h, tall = H > W, w = tall ? W - 48 : Math.min(330, W * 0.36), x = (W - w) / 2, y = tall ? 0 : 0; void y; this._room(true); this._bar(hud, x, this.barY(hud), w, now); this._blip(hud, F, now); const b = this.b ?? this._theirs(F); if (b && !C.player.dead) this._mark(hud, camera, now, b);
   }
   // a ship with a great blow of its own (T.blow.own: Old Patience) says what it is doing: F.blowing { t, fixed, from, way } while it gathers, F.burnT over 0 while it burns. A plane, not a line: whoever is over it is in it too
@@ -290,6 +294,14 @@ export class Stage {
       if (live) { g.strokeStyle = 'rgba(255,236,205,0.9)'; g.lineWidth = 1; g.strokeRect(a - 2, y - 2, each + 4, 11); }
     }
     g.restore();
+  }
+  // The gunship and the icebreaker, which are one thing with one armour: their name and a bar of one piece while he has to do with them
+  _single(hud, now) {
+    const C = game.combat, t = C.target; if (t?.alive && SINGLE[t.kind] && !t.friend && t.dist < 7000) { if (this.one !== t) { this.one = t; this.oneShown = 1; this.oneSaid = false; } this.oneT = now; }
+    const e = this.one; if (!e) { this._room(false); return; } const gone = !e.alive || !SINGLE[e.kind]; if (gone || now - this.oneT > 5 || now < this.oneT || e.dist > 9000 || C.player.dead) { if (gone && now - this.oneT < 5) this.oneT = Math.min(this.oneT, now - 4); if (now - this.oneT > 5 || !gone) { this.one = null; this._room(false); return; } }
+    this._room(true); const g = hud.g, W = hud.w, tall = hud.h > W, w = tall ? W - 120 : Math.min(230, W * 0.27), x = (W - w) / 2, y = this.barY(hud), k = gone ? 0 : clamp(e.hp / Math.max(1, e.maxHp)); this.oneShown = Math.max(k, this.oneShown - 0.008); if (!this.oneSaid && k < 0.5 && !gone) { this.oneSaid = true; play('bossGroan', e.pos, 0.55, 2600, { lag: 0 }); }
+    g.save(); g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = "600 12px 'Saira', system-ui, sans-serif"; if ('letterSpacing' in g) g.letterSpacing = '2px'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,8,8,0.6)'; g.strokeText(SINGLE[e.kind] ?? '', x + w / 2, y - 11); g.fillStyle = '#fff6e6'; g.fillText(SINGLE[e.kind] ?? '', x + w / 2, y - 11); if ('letterSpacing' in g) g.letterSpacing = '0px';
+    g.fillStyle = 'rgba(12,9,9,0.62)'; g.fillRect(x - 1.5, y - 1.5, w + 3, 8); if (this.oneShown > k) { g.fillStyle = 'rgba(255,240,215,0.85)'; g.fillRect(x + w * k, y, w * (this.oneShown - k), 5); } if (k > 0) { g.fillStyle = '#ff5c4d'; g.fillRect(x, y, w * k, 5); } g.restore();
   }
   // on the round map: no dot like the others' but a hull, lying as it lies
   _blip(hud, F, now) {
