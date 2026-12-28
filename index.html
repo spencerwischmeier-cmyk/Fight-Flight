@@ -15,54 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Fight Flight">
 <!-- joined: the few files a player's page starts, written by `node tools/preload.mjs join`: run it, do not edit -->
-<script>window.__joined = {"from":"532344432b9a0145","main":"main-6JZXNGER.js","files":[["main-6JZXNGER.js",19,1],
-["chunk-WNBNRTUM.js",201,1],
-["chunk-MY7QZZ4B.js",186,1],
-["chunk-C4WPHRQD.js",1,1],
-["flight-FCG46IFZ.js",1,2],
-["chunk-H6TIQ5LW.js",787,2],
-["chunk-23QLJW7H.js",113,2],
-["menus-L46QM2GC.js",1,2],
-["chunk-JTLQXZHG.js",158,2],
-["medal-art-FQY5QJTN.js",1,0],
-["chunk-OXOTRUTK.js",2,0],
-["hangar-room-BDPJYAMS.js",27,0],
-["hangar-room-light-XD4WCOLR.js",125,0],
-["menu-pilot-ZTH5S2T7.js",2,0],
-["menu-path-BT7WNNUA.js",3,0],
-["menu-after-NWK6NVGL.js",3,0],
-["menu-honours-MBYYY664.js",3,0],
-["open-all-23LVWLTE.js",2,0],
-["vt70-QIKEHI4A.js",5,0],
-["chunk-PZOTAAMA.js",3,0],
-["chunk-2KUS73TQ.js",1,0],
-["vg31-7FYPJ7AS.js",5,0],
-["chunk-DBX6VTZD.js",3,0],
-["chunk-LVVDHLS2.js",2,0],
-["fs17-JD5X764A.js",4,0],
-["bw52-PDVUVIQU.js",4,0],
-["aj8-EHMUBMQD.js",3,0],
-["cj3-U2RRAJFN.js",4,0],
-["tb12-MNATRKT7.js",4,0],
-["dl9-OEDGIJWK.js",4,0],
-["st44-PRYCTD24.js",4,0],
-["lb09-DVQ6MBEK.js",7,0],
-["nf12-UPM6RTRI.js",8,0],
-["cd33-N2LAGJX4.js",9,0],
-["gw34-FOVY3ZM5.js",8,0],
-["bx27-XWE7GSLR.js",8,0],
-["pa60-UJMAJW3M.js",8,0],
-["sj50-KBVA2QW5.js",7,0],
-["sv21-VWPRAMVC.js",9,0],
-["qm88-3IGBPAFP.js",10,0],
-["hd90-T6SCWOMJ.js",10,0],
-["stores-5RQNO7UH.js",2,0],
-["base-yard-jets-EQLHPXZV.js",125,0],
-["great-foes-OFCP6FUO.js",30,0],
-["chunk-RESQ6RRV.js",9,0],
-["mission-show-CPXTCJHL.js",3,0],
-["briefing-table-QYAQG3J3.js",52,0],
-["painter-WTC2J7DJ.js",43,0]],"at":{"medal-art.js":"medal-art-FQY5QJTN.js","hangar-room.js":"hangar-room-BDPJYAMS.js","hangar-room-light.js":"hangar-room-light-XD4WCOLR.js","menu-pilot.js":"menu-pilot-ZTH5S2T7.js","menu-path.js":"menu-path-BT7WNNUA.js","menu-after.js":"menu-after-NWK6NVGL.js","menu-honours.js":"menu-honours-MBYYY664.js","open-all.js":"open-all-23LVWLTE.js","aircraft/vt70.js":"vt70-QIKEHI4A.js","aircraft/vg31.js":"vg31-7FYPJ7AS.js","aircraft/fs17.js":"fs17-JD5X764A.js","aircraft/bw52.js":"bw52-PDVUVIQU.js","aircraft/aj8.js":"aj8-EHMUBMQD.js","aircraft/cj3.js":"cj3-U2RRAJFN.js","aircraft/tb12.js":"tb12-MNATRKT7.js","aircraft/dl9.js":"dl9-OEDGIJWK.js","aircraft/st44.js":"st44-PRYCTD24.js","aircraft/lb09.js":"lb09-DVQ6MBEK.js","aircraft/nf12.js":"nf12-UPM6RTRI.js","aircraft/cd33.js":"cd33-N2LAGJX4.js","aircraft/gw34.js":"gw34-FOVY3ZM5.js","aircraft/bx27.js":"bx27-XWE7GSLR.js","aircraft/pa60.js":"pa60-UJMAJW3M.js","aircraft/sj50.js":"sj50-KBVA2QW5.js","aircraft/sv21.js":"sv21-VWPRAMVC.js","aircraft/qm88.js":"qm88-3IGBPAFP.js","aircraft/hd90.js":"hd90-T6SCWOMJ.js","aircraft/stores.js":"stores-5RQNO7UH.js","base-yard-jets.js":"base-yard-jets-EQLHPXZV.js","great-foes.js":"great-foes-OFCP6FUO.js","mission-show.js":"mission-show-CPXTCJHL.js","briefing-table.js":"briefing-table-QYAQG3J3.js","painter-worker.js":"painter-WTC2J7DJ.js"}};</script>
+<script>window.__joined = null;</script>
 <!-- end of joined -->
 <script>
 /* Which scripts this page starts: the joined files of game/ (above: each [name, KB, 1 the game waits for it before it begins, 2 it comes at once too, 0 when it is wanted]), fetched all at once. Or the
@@ -1394,6 +1347,7 @@ body:not(.flying):has(#start:not([hidden])) #radio{left:auto;right:calc(var(--gr
 .strip{display:flex;gap:8px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;scroll-padding:0 40px}
 .strip::-webkit-scrollbar{display:none}
 .strip>*{flex:none}
+.strip *{touch-action:pan-x}          /* a drag that begins on a tile moves the row: a button by itself lets nothing be dragged, and the tiles fill the row */
 
 /* free flight */
 #free{display:grid;grid-template:"words" 1fr "opts" auto "strip" auto "feet" auto / minmax(0,1fr);gap:10px}

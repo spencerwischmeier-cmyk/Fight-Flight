@@ -228,6 +228,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.
   //   o: { name, say, mission (or none), launch: the last button's word, go(), back() }
   const page = $('pick'); let job = null, tiles = [], arms = [], came = null;
+  const whole = b => b.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });          // (a tile cut off at the edge comes in whole when it is taken, with a piece of the next)
   const NAMES = ['Speed', 'Power', 'Turn', 'Roll', 'Armour', 'Load'];
   function pick(o) {
     if (!page || !H()?.open) { o.go(); return; }
@@ -245,7 +246,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
       const b = el('button', 'pk-jet'), good = job?.mission && M()?.fits?.(job.mission.id, a) === 'good';
       b.dataset.jet = a.id; { const i = el('i'); jetPic(i, a.id); b.append(i); } b.append(el('b', '', a.short), el('span', '', good ? asks?.[1] ?? 'Suits it' : bestOf(H().bars?.(a) ?? bars(a)))); if (good) b.dataset.good = '';
       const take = () => { if (P().selected.jet !== a.id) { P().select('jet', a.id); H().showJet(a.id); refresh(); } };
-      b.addEventListener('click', () => { tick(); take(); }); b.addEventListener('focus', () => { if (game.nav?.show) take(); });
+      b.addEventListener('click', () => { tick(); take(); whole(b); }); b.addEventListener('focus', () => { if (game.nav?.show) take(); });
       jets.append(b); return b;
     });
     const left = AIRFRAMES.length - own.length;
