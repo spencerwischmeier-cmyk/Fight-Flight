@@ -13,7 +13,7 @@ import { MOMENT_PARS } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD } from './heights.js';
 import { SHAPES } from './scatter.js';
 import { TRAIL_PARS, TRAIL_GLSL } from './giant.js';
-export const M = 8, K = 80, BEGIN = 0.68, END = 0.97;      // squares a side of a piece; how many of its own squares away a size of square is used; and between which parts of that way it turns into the next size
+export const M = 8, K = 72, BEGIN = 0.68, END = 0.97;      // squares a side of a piece; how many of its own squares away a size of square is used; and between which parts of that way it turns into the next size
 
 export const GREAT_VERT = /* glsl */`
 precision highp float; precision highp int;

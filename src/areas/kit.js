@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { MID, wrap } from './heights.js';
 import { half, ways } from '../short-numbers.js';
 import { stays } from '../spent.js';
+import { InSight, tidying } from '../in-sight.js';
 export class Kit {
   constructor(land, lend) {
     this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.steps = []; this.scenery = {};
@@ -27,7 +28,7 @@ export class Kit {
     const n = b.pos.length / 3; if (!n) return null; const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4)); if (b.own?.length) g.setAttribute('aHouse', new THREE.BufferAttribute(new Float32Array(b.own), 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, material ?? this.material()), S = g.boundingSphere; m.name = name; m.frustumCulled = false; this.add(m, { see, x: S.center.x - MID, z: S.center.z - MID, r: S.radius }); this.list.at(-1).shade = g; stays(g.attributes.position); return m;      // (where its corners stand is asked again for every sky)
+    const m = new THREE.Mesh(g, material ?? this.material()), S = g.boundingSphere; m.name = name; m.frustumCulled = false; this.add(m, { see, x: S.center.x - MID, z: S.center.z - MID, r: S.radius }); const q = this.list.at(-1); q.shade = g; q.own = !!material; if (b.idx.length > 900) q.raw = { pos: b.pos, nor: b.nor, tint: b.tint, idx: b.idx }; stays(g.attributes.position); return m;      // (where its corners stand is asked again for every sky)
   }
   add(o, { see = 9000, x = o.position?.x ?? 0, z = o.position?.z ?? 0, r = 200 } = {}) { o.visible = false; this.group.add(o); this.list.push({ o, x, z, see, r }); return o; }
   use(t) { this.own.push(t); return t; }
@@ -35,7 +36,15 @@ export class Kit {
   each(f) { this.every.push(f); }
   lamp(x, y, z, colour, { size = 1, blink = 0, phase = 0 } = {}) { this.lampList.push([x + MID, y, z + MID, ...colour, size, blink, phase]); }
   solid(x, z, r, top) { this.solids.push({ x, z, r, top }); }
-  *finish() { yield* this.shading(); if (this.lampList.length && this.lend.lampMesh) { const m = this.lend.lampMesh(this.lampList); this.group.add(m); this.lit = m; } yield; }
+  // Each mesh of a builder is put in order, place by place, stout things before thin ones: of a railway forty kilometres long, or a town, only what is in the picture is drawn, and of what is far off no rail and no wire (src/in-sight.js)
+  *sights() {
+    for (const q of this.list) if (q.own && !q.still) q.raw = null;      // (a material of one's own may move its corners: only if whoever made it says `kit.list.at(-1).still = true`)
+    for (const q of this.list) if (q.raw) {
+      const { pos, nor, tint, idx } = q.raw; q.raw = null; const places = yield* tidying(pos, idx, 0, idx.length, { cell: Math.max(120, Math.min(500, q.r / 8)), nor, tint, clear: c => tint[c * 4 + 3] < -1.25 && tint[c * 4 + 3] > -1.9, glows: c => { const a = tint[c * 4 + 3]; return a > 0.02 && a <= 1 || a >= 4 && a < 6; } });
+      const g = q.shade; yield; g.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); q.sight = new InSight(q.o, places); yield;
+    }
+  }
+  *finish() { yield* this.sights(); yield* this.shading(); if (this.lampList.length && this.lend.lampMesh) { const m = this.lend.lampMesh(this.lampList); this.group.add(m); this.lit = m; } yield; }
   // the hills' shadow on what stands there is the shadow on the ground it stands on
   *shading() {
     for (const q of this.list) if (q.shade) {
@@ -46,7 +55,7 @@ export class Kit {
   }
   see(camera, time) {
     const c = camera.position, dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const e = camera.matrixWorld.elements;
-    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); }
+    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); if (q.o.visible && q.sight) q.sight.see(); }
     if (this.lit) this.lit.visible = this.lamps.value > 0.001;
     for (const f of this.every) f(camera, time, dt);
   }

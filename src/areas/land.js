@@ -2,7 +2,7 @@
 // 640 m at the horizon). The corners take their heights out of a picture (heights.js, landAt), so nothing is built and nothing is sent as he flies but the list of where the squares lie.
 // Two draws: what stands clear of the water, before the sky and the sea (which are then not worked out behind it), and what goes down into the water, after them; and the rim, out to the horizon.
 import * as THREE from 'three';
-import { Heights, MID, RIM_N, wrap } from './heights.js';
+import { Heights, HEIGHTS_GLSL, MID, RIM_N, wrap } from './heights.js';
 import { makeHere, makeAside, shadeRows } from './making.js';
 import { GREAT_VERT, greatFrag, M, K } from './land-shader.js';
 import { SEEN_DEPTH } from '../island-shape.js';
@@ -10,6 +10,7 @@ import { Kit } from './kit.js';
 import { Scatter } from './scatter.js';
 import { inSlices } from '../picture-slices.js';
 import { takeWorn } from './worn.js';
+import { InSight, seenAt } from '../in-sight.js';
 import { Giant, trail } from './giant.js';
 
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
@@ -65,7 +66,7 @@ export class GreatLand {
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
-    this.where = 'shapes'; this._shapes(); yield; yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'shapes'; this._shapes(); yield; this.proved = this._proof(); if (!this.proved) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
@@ -130,15 +131,36 @@ export class GreatLand {
   // Tall rocks that stand by themselves (AREA.tall: [[x, z, how far from there to look for its foot], ...]): from a few kilometres off the land's squares are wider than they are, and each would be drawn as a tent. So each has a
   // stout shape of its own inside the true one, found by walking out from its middle: near by the land hides it, far off it is what is seen. In the land's own shader, a few thousand triangles for all of them
   *_tall() {
-    const list = this.A.tall; if (!list?.length) return; const H = this.H, pos = [], idx = [], SIDES = 14, PARTS = [0.93, 0.72, 0.45, 0.2, 0.06];
+    const list = this.A.tall; if (!list?.length) return; const H = this.H, pos = [], idx = [], places = [], SIDES = 14, PARTS = [0.93, 0.72, 0.45, 0.2, 0.06];
     for (const [cx, cz, far] of list) {
-      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3;
+      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3, begun = idx.length;
       for (let s = 0; s < SIDES; s++) { const a = s / SIDES * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a); let d = 0; for (const q of PARTS) { const y = foot + high * q; while (d < far * 1.2 && H.at(cx + dx * (d + 6), cz + dz * (d + 6)) > y) d += 6; pos.push(cx + dx * d * 0.97, y, cz + dz * d * 0.97); } }
       pos.push(cx, foot + high * 0.96, cz); const mid = pos.length / 3 - 1, n = PARTS.length;
-      for (let s = 0; s < SIDES; s++) { const a = from + s * n, b = from + (s + 1) % SIDES * n; idx.push(mid, b, a); for (let q = 0; q < n - 1; q++) idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } yield;
+      for (let s = 0; s < SIDES; s++) { const a = from + s * n, b = from + (s + 1) % SIDES * n; idx.push(mid, b, a); for (let q = 0; q < n - 1; q++) idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } places.push({ x: cx + MID, y: foot + high / 2, z: cz + MID, r: Math.hypot(far, high / 2), from: begun, upto: new Array(8).fill(idx.length) }); yield;
     }
     if (!idx.length) return; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 0, 10), 4)); g.instanceCount = 1;
-    const m = new THREE.Mesh(g, this.solid.mesh.material); m.name = 'tall rocks'; m.frustumCulled = false; m.renderOrder = 902; m.matrixAutoUpdate = false; this.group.add(m); this.tall = m;
+    const m = new THREE.Mesh(g, this.solid.mesh.material); m.name = 'tall rocks'; m.frustumCulled = false; m.renderOrder = 902; m.matrixAutoUpdate = false; this.group.add(m); this.tall = new InSight(m, places);
+  }
+  // Does this chip give the corners their heights as they were sent? Sixteen places, asked by the shader of a corner and read back, held against the script's own answer (docs/SPEED.md, round 34). One that does not would leave a hole where the land is
+  _proof() {
+    const { renderer } = this.lend, H = this.H, gl = renderer.getContext?.(), N = 16; if (!gl?.readPixels || !renderer.readRenderTargetPixels || typeof document === 'undefined') return true;
+    const rt = new THREE.WebGLRenderTarget(N, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), at = new Float32Array(N * 3), g = new THREE.BufferGeometry(), px = new Uint8Array(N * 4); let wrong = 0;
+    for (let i = 0; i < N; i++) { const p = H.area.places[i % H.area.places.length]; at[i * 3] = Math.round(p.x + (i * 377) % 1900 - 900); at[i * 3 + 1] = Math.round(p.z + (i * 613) % 1700 - 800); at[i * 3 + 2] = i; } g.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    const m = new THREE.ShaderMaterial({ name: 'proof of the land', uniforms: { uHeights: this.u.uHeights, uFar: this.u.uFar, uGrid: this.u.uGrid }, depthTest: false, blending: THREE.NoBlending, vertexShader: `precision highp float; precision highp int; ${HEIGHTS_GLSL} varying float vH; void main() { vH = (landAt(position.xy) - uGrid.y) / (uGrid.x * 65535.0); gl_Position = vec4((position.z + 0.5) / ${N / 2}.0 - 1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; }`, fragmentShader: 'precision highp float; varying float vH; void main() { float v = floor(clamp(vH, 0.0, 1.0) * 65535.0 + 0.5); gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0); }' });
+    const q = new THREE.Points(g, m), s = new THREE.Scene(), was = renderer.getRenderTarget(), wiped = renderer.autoClear; q.frustumCulled = false; s.add(q);
+    try { renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(s, new THREE.Camera()); renderer.readRenderTargetPixels(rt, 0, 0, N, 1, px); for (let i = 0; i < N; i++) if (Math.abs(H.lo + (px[i * 4] * 256 + px[i * 4 + 1]) * H.step - H.at(at[i * 3], at[i * 3 + 1])) > 1.5) wrong++; } catch (e) { console.warn('proof of the land', e); wrong = 0; }
+    renderer.setRenderTarget(was); renderer.autoClear = wiped; rt.dispose(); g.dispose(); m.dispose(); return wrong < 3;
+  }
+  // ...and what is drawn there instead: the land as sixty-four plain meshes, eighty metres to a square, in the same shader, its corners worked out here. Coarse, and no small things on it; but land
+  *_plain() {
+    const H = this.H, n = 8, m = 64, size = 2 * H.half / n, step = size / m, idx = []; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const I = new THREE.BufferAttribute(new Uint16Array(idx), 1), one = new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 0, 10), 4); this.plain = [];
+    for (let k = 0; k < n * n; k++) {
+      const x0 = (k % n) * size - H.half, z0 = Math.floor(k / n) * size - H.half, pos = new Float32Array((m + 1) ** 2 * 3); let o = 0, low = 1e9, high = -1e9;
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) { const x = x0 + i * step, z = z0 + j * step, h = H.at(x, z); pos[o++] = x; pos[o++] = h; pos[o++] = z; if (h < low) low = h; if (h > high) high = h; } if (high < SEEN_DEPTH) continue;
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(I); g.setAttribute('aPiece', one); g.instanceCount = 1; const dry = low > 1.5, q = new THREE.Mesh(g, (dry ? this.solid : this.shore).mesh.material); q.name = 'plain land'; q.frustumCulled = false; q.renderOrder = dry ? 900 : 5; q.matrixAutoUpdate = false; this.group.add(q); this.plain.push({ q, x: x0 + size / 2, z: z0 + size / 2 }); yield;
+    }
+    this.most = 0;
   }
   show(on) { this.group.visible = on; }
   // something enormous that crosses it: its shadow, its ruts, its dust, paler air behind it (giant.js). One at a time: the last one's ruts go as the next comes
@@ -150,7 +172,7 @@ export class GreatLand {
     camera.updateMatrixWorld(); const c = camera.position, H = this.H, u = this.u, ex = wrap(c.x - MID), ez = wrap(c.z - MID), under = H.at(ex, ez), over = Math.max(c.y - Math.max(under, 0), 2);
     // (how high he is counts as distance; but flying out over the edge of a canyon must not change every square at once: it follows him, quickly near the ground)
     const dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const cut = Math.hypot(ex - (this.ex ?? 0), ez - (this.ez ?? 0), c.y - (this.ey ?? 0)) > 500; this.up = still || cut || Math.abs(this.up - over) > 3000 ? over : this.up + (over - this.up) * (1 - Math.exp(-dt * (over < this.up ? 3 : 1.2)));
-    const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 64 : K - 5 * Math.min(3, this.lend.world?.spare ?? 0);      // (never under 63: nearer than that a square would begin to turn into the next size before the last smaller one beside it has: tools/areastest)
+    const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 64 : K - 3 * Math.min(3, this.lend.world?.spare ?? 0);      // (never under 63: nearer than that a square would begin to turn into the next size before the last smaller one beside it has: tools/areastest)
     u.uReach.value = reach; u.uEye.value.set(ex, this.up, ez);
     // the lens's four sides, through the eye
     const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
@@ -160,7 +182,10 @@ export class GreatLand {
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
     for (const L of this.lots ??= [this.solid, this.shore, this.even]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
     this.laid.pieces = this.solid.n + this.shore.n + this.even.n; this.laid.even = this.even.n; this.laid.triangles = (this.solid.n + this.shore.n) * M * M * 2 + this.even.n * M * 4;
-    this.great?.see(ex, ez); this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
+    if (this.plain) for (const p of this.plain) { const x = p.x - ex, z = p.z - ez; p.q.visible = Math.hypot(x, z) < FAR && (Math.hypot(x, z) < 6000 || x * e[8] + z * e[10] < 3700 + c.y); }
+    // (the tall rocks: those in the picture, and not the near ones, which the land's own squares show as they are)
+    if (this.tall) { const T = this.tall; T.start(); for (const p of T.places) { const d = seenAt(p.x, p.y, p.z, p.r); if (d > 900) T.put(p, d); } T.mesh.visible = true; T.end(); }
+    this.great?.see(ex, ez); if (!this.plain) this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
   }
   // one square of size 2 M cells of this level: its four quarters, the nearest first, each drawn at this level or, near enough, gone into
   _visit(level, x, z, size) {
