@@ -76,6 +76,8 @@ export const LINES_THREE = {
   a33Last: a('One more through and the town burns, Ember One.', 'low, serious'),
   a33Stopped: a('That is all of them. The storm can have the rest.'),
   v33Wait: v('Two fighters have been waiting where the dust ends. They were told it was too dangerous to go in.'),
+  v33Second: v('There is a second column, Ember One. Somebody has told them to put their lamps out.'),
+  a33Flash: a('Lightning in the dust. Look when it flashes!', 'quick'),
   a33Win: a('Tamar would like to thank you, Ember One. They are sending a goat. I have said no twice.'),
   // ---- 34: The Red Stair
   a34Brief1: a('The radar on Cairn Ridge has watched every flight we have made. It cannot see into the Red Stair.'),

@@ -1,6 +1,6 @@
 // The third act on the real page: the steps of tools/sandsshots.mjs, each picture shots/a3-*.jpg and all of them on one sheet, shots/a3.jpg (OUT). The page's half is that of
 // tools/missionact2test.chrome.mjs: the game is stepped as fast as the machine can, and only what is looked at is drawn.
-// usage: /home/claude/run/shot.sh 280 env ONLY=21,29 node tools/sandsreal.chrome.mjs [width 640] [height 300]     AREA=0: over the home islands (before there is a desert)
+// usage: /home/claude/run/shot.sh 280 env ONLY=21,29 node tools/sandsreal.chrome.mjs [width 640] [height 300]     AGAIN=1: as they are the second time     AREA=0: over the home islands (before there is a desert)
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -50,9 +50,9 @@ try {
   });
   const until = (js, secs) => page.evaluate((js, s) => window.__t.until(js, s), js, secs), pass = secs => until('false', secs), cam = js => page.evaluate(j => window.__t.cam(j), js), js = code => page.evaluate(c => { const G = window.__game; new Function('G', 'J', 'C', c)(G, G.missions.job, G.combat); }, code);
   const pic = async (name, k = 3) => { await page.evaluate(k => window.__t.draw(k), k); const p = `shots/a3-${name}.jpg`; await page.screenshot({ path: p, type: 'jpeg', quality: 88 }); files.push(p); said(name); };
-  const start = (id, phase, job = null, tally = {}, sites = []) => page.evaluate(async (id, phase, job, tally, sites, sky) => { const G = window.__game; window.__t.pilot(false); window.__t.cam(null); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true;
-    await (await import('./src/behind.js')).wantBehind('act3'); if (G.areas?.go && G.areas.at !== 'desert') { let done = false; G.areas.go('desert').then(() => { done = true; }); for (let i = 0; i < 4000 && !done; i++) { await window.__t.draw(0); await window.__t.until('false', 0.05); } } G.scenery.setSky(sky);
-    G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, SKIES[id]);
+  const start = (id, phase, job = null, tally = {}, sites = []) => page.evaluate(async (id, phase, job, tally, sites, sky, again) => { const G = window.__game; window.__t.pilot(false); window.__t.cam(null); if (G.started) G.end(); for (const s of document.querySelectorAll('#mission .sheet')) s.hidden = true; document.getElementById('mission').hidden = true;
+    { const A = await import('./src/mission-act3.js'), m = A.ACT_THREE.find(x => x.id === id); A.vary(m, again); sky = m.sky; } await (await import('./src/behind.js')).wantBehind('act3'); if (G.areas?.go && G.areas.at !== 'desert') { let done = false; G.areas.go('desert').then(() => { done = true; }); for (let i = 0; i < 4000 && !done; i++) { await window.__t.draw(0); await window.__t.until('false', 0.05); } } G.scenery.setSky(sky);
+    G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, SKIES[id], +(process.env.AGAIN ?? 0));
   let lost = false;
   for (const x of process.env.EYES ? eyes(process.env.EYES) : chosen(process.env.ONLY)) {
     if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); continue; } if (lost && !x.size) continue;
