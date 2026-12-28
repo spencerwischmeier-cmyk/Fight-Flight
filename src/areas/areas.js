@@ -1,0 +1,79 @@
+// Eight countries, one of them up at a time (docs/AREAS.md). This file is `game.areas`: which there are, which is up, how one goes to another; and `areaOf(id)`, the same questions asked of a country without a page
+// (a mission's stand-ins in Node, the table before the country is made). How one is drawn is land.js and what it brings.
+import { Heights, MID, wrap } from './heights.js';
+import { AREA as desert } from './desert.js';
+
+export const AREAS = [
+  { id: 'home', act: 1, name: 'The home islands', line: 'Green islands in a sunset sea.', ready: true },
+  { id: 'north', act: 2, name: 'Hoarfell', line: 'Snow, a fjord, and ice adrift under the northern lights.', ready: true },
+  { id: 'desert', act: 3, name: 'The Cinnabar', line: 'Red canyons, dunes and a salt flat, and oil under all of it.', ready: true, land: desert },
+  { id: 'delta', act: 4, name: 'The Thousand Mouths', line: 'Jungle, brown rivers and warm rain.', ready: false },
+  { id: 'peaks', act: 5, name: 'The Highstair', line: 'Deep valleys, dams, and passes above the clouds.', ready: false },
+  { id: 'fire', act: 6, name: 'Smokeholm', line: 'Volcano islands, black sand and ash.', ready: false },
+  { id: 'city', act: 7, name: 'Halcyon', line: 'A great city on a bay, lit all night.', ready: false },
+  { id: 'charter', act: 8, name: 'The Charterlands', line: 'Factories, railways and wide autumn plains.', ready: false },
+];
+// Hoarfell lies in the far corner of the home islands' own world: one and the same land
+export const worldOf = id => (id === 'north' ? 'home' : id);
+
+// A country asked without a page. x and z are the world's metres, as everywhere in the game (the country's middle is 32768, 32768). null for home and for those that are not made yet
+const known = new Map();
+export function areaOf(id) {
+  const A = AREAS.find(a => a.id === id)?.land; if (!A) return null;
+  let it = known.get(id); if (it) return it;
+  const heights = new Heights(A), raw = (x, z) => heights.at(x - MID, z - MID), over = A.over ? (x, z, y) => A.over(wrap(x - MID), wrap(z - MID), y) : null;
+  // metres of ground over the water, 0 on it. With a height as well: what stands clear of the ground (an arch: the country's `over(x, z, y)`, the height of its top for who is inside its stone, else 0) counts too
+  const heightAt = (x, z, y) => { const h = heights.at(x - MID, z - MID); if (over && y !== undefined && y > h) { const o = over(x, z, y); if (o > h) return o; } return h > 0 ? h : 0; };
+  const TOP = (A.range?.[1] ?? 1848);
+  // is there ground, or stone, in the way of the straight line between two points?
+  const landBetween = (a, b) => {
+    const dx = wrap(b.x - a.x), dy = b.y - a.y, dz = wrap(b.z - a.z), len = Math.hypot(dx, dy, dz); if (Math.min(a.y, b.y) > TOP) return false;
+    const n = Math.min(160, Math.max(2, Math.ceil(len / 45)));
+    for (let i = 1; i < n; i++) { const t = i / n, y = a.y + dy * t; if (y < TOP && heightAt(a.x + dx * t, a.z + dz * t, y) > y) return true; }
+    return false;
+  };
+  // its places, in the form the islands of home have (a mission's goal: { island: 'Ninewells' })
+  const islands = A.places.map(p => { const x = p.x + MID, z = p.z + MID; return { name: p.name, kind: p.kind ?? 'place', x, z, radius: p.radius, n: 0, land: p.land ?? p.radius, peak: p.peak ?? Math.round(heights.at(p.x, p.z)), place: true }; });
+  // an airfield of ours, if there is one: { name, x, z (metres from the middle), heading, length }
+  const B = A.base ?? null, base = B ? { x: B.x + MID, z: B.z + MID, y: B.height ?? heights.at(B.x, B.z), height: B.height ?? heights.at(B.x, B.z), heading: B.heading ?? 0, island: B.name, length: B.length ?? 1200, parts: B.parts ?? [] } : null;
+  known.set(id, it = { id, area: A, heights, raw, heightAt, landBetween, islands, base });
+  return it;
+}
+
+// ---- game.areas. `hooks` is what the scenery lends (scenery.js): { build(it): what draws a country, a thing with making() (a generator, stopping for breath), show(on), gone(); home(on): the home islands in or out;
+// answer(it or null): who answers for the ground; laid(): the light has to be laid on it }
+export function installAreas({ emit, hooks, now = () => performance.now(), each = f => requestAnimationFrame(f) }) {
+  let at = 'home', busy = 0, up = null, turn = 0, going = null;
+  const list = AREAS.map(({ land, ...a }) => a);
+  // the frames between which it is made: so many milliseconds of each (behind a page that covers the world there is time for more)
+  const carry = (it, mine) => new Promise((done, no) => {
+    const go = () => {
+      if (mine !== turn) { done(false); return; }
+      const t = now(); let r;
+      try { do r = it.next(); while (!r.done && !(r.value instanceof Promise) && now() - t < 6); } catch (e) { no(e); return; }
+      if (r.value instanceof Promise && !r.done) { r.value.then(() => each(go), no); return; }
+      if (typeof r.value === 'number') busy = Math.min(0.99, Math.max(busy, r.value));
+      if (r.done) done(true); else each(go);
+    }; go();
+  });
+  const drop = () => { if (!up) return; const u = up; up = null; hooks.answer(null); u.gone(); };
+  const go = id => {
+    const A = AREAS.find(a => a.id === id); if (!A?.ready) return Promise.reject(new Error(`No such country: ${id}`));
+    if (going && going.id === id) return going.done;
+    if (!going && at === id) return Promise.resolve(id);
+    const mine = ++turn; busy = 0.01;
+    const done = (async () => {
+      const world = worldOf(id);
+      if (world === 'home') { drop(); hooks.home(true); }
+      else if (up?.id !== world) {
+        drop(); const it = areaOf(id), land = hooks.build(it); land.id = id;
+        let ok = false; try { ok = await carry(land.making(), mine); } finally { if (!ok) land.gone(); }
+        if (!ok) return going?.done ?? at;                    // (somebody has asked for another country meanwhile)
+        hooks.home(false); up = land; hooks.answer(it); land.show(true);
+      }
+      at = id; busy = 0; if (mine === turn) going = null; emit('area:change', id); return id;
+    })().catch(e => { if (mine === turn) { going = null; busy = 0; if (!up) { hooks.home(true); hooks.answer(null); at = 'home'; } } throw e; });
+    going = { id, done }; return done;
+  };
+  return { list, go, get at() { return at; }, get busy() { return busy; }, get up() { return up; }, get going() { return going?.id ?? null; }, areaOf };
+}

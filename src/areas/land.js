@@ -1,0 +1,169 @@
+// The great land of a country (docs/AREAS.md): drawn from one small square of 8 x 8, laid down some three hundred times a frame round the eye, each time as large as the distance allows (5 m to a square by the eye,
+// 640 m at the horizon). The corners take their heights out of a picture (heights.js, landAt), so nothing is built and nothing is sent as he flies but the list of where the squares lie.
+// Two draws: what stands clear of the water, before the sky and the sea (which are then not worked out behind it), and what goes down into the water, after them; and the rim, out to the horizon.
+import * as THREE from 'three';
+import { Heights, MID, RIM_N, wrap } from './heights.js';
+import { makeHere, makeAside, shadeRows } from './making.js';
+import { GREAT_VERT, greatFrag, M, K } from './land-shader.js';
+import { SEEN_DEPTH } from '../island-shape.js';
+import { Kit } from './kit.js';
+
+const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
+const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
+
+// A picture of the land on the chip, sent row by row. `kind`: what a point is
+const KINDS = {
+  heights: [THREE.RedIntegerFormat, THREE.UnsignedShortType, 1, 'RED_INTEGER', 'UNSIGNED_SHORT'], lean: [THREE.RGFormat, THREE.UnsignedByteType, 2, 'RG', 'UNSIGNED_BYTE'],
+  ground: [THREE.RGBAFormat, THREE.UnsignedShort4444Type, 1, 'RGBA', 'UNSIGNED_SHORT_4_4_4_4'], one: [THREE.RedFormat, THREE.UnsignedByteType, 1, 'RED', 'UNSIGNED_BYTE'],
+};
+function picture(kind, n) {
+  const [format, type] = KINDS[kind], t = new THREE.DataTexture(null, n, n, format, type), whole = kind === 'heights';
+  t.generateMipmaps = !whole; t.minFilter = whole ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.magFilter = whole ? THREE.NearestFilter : THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1;
+  t.source.dataReady = false; t.needsUpdate = true; t.userData.kind = kind; t.name = 'great land: ' + kind; return t;      // (dataReady: three.js makes room for it and sends nothing; the rows go over below)
+}
+function* send(renderer, t, data) {
+  const [, , per, F, T] = KINDS[t.userData.kind], gl = renderer.getContext?.(), n = t.image.width; if (!gl?.texSubImage2D || !renderer.initTexture) return;
+  renderer.initTexture(t); const S = renderer.state, on = renderer.properties.get(t).__webglTexture;
+  for (let y = 0; y < n; y += ROWS) {
+    const rows = Math.min(ROWS, n - y); S.bindTexture(gl.TEXTURE_2D, on); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(y * n * per, (y + rows) * n * per));
+    if (y + rows >= n && t.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D);
+    S.unbindTexture(); yield;
+  }
+}
+
+// The beds of the rock as one line of 512 colours that goes on where it began: some forty of them, thick and thin, soft ones worn back (alpha under a half) and hard ones that stand out. Root of the colour, eight bits each
+function bedPicture(S) {
+  const N = 512, d = new Uint8Array(N * 4), list = []; let n = 12345; const dice = () => { n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x6D2B79F5 | 0; return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
+  for (let left = 1, last = -1; left > 0;) { const thick = Math.min(left, (0.35 + 1.9 * dice() ** 2) / 40); let k; do k = Math.floor(dice() * S.colours.length); while (k === last && S.colours.length > 1); last = k; list.push({ thick, c: S.colours[k], light: 0.82 + 0.36 * dice(), hard: dice() }); left -= thick; }
+  let at = 0, k = 0, upto = list[0].thick; const acc = [0, 0, 0, 0];
+  for (let i = 0; i < N; i++) {
+    acc.fill(0); for (let s = 0; s < 8; s++) { at = (i + (s + 0.5) / 8) / N; while (at > upto && k < list.length - 1) upto += list[++k].thick; const b = list[k], e = (upto - at) / b.thick, lip = b.hard > 0.5 ? 0.5 + 0.5 * b.hard : 0.5 * b.hard + 0.12 * e; acc[0] += b.c[0] * b.light; acc[1] += b.c[1] * b.light; acc[2] += b.c[2] * b.light; acc[3] += lip; }
+    for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.min(255, Math.sqrt(acc[c] / 8) * 255); d[i * 4 + 3] = Math.min(255, acc[3] / 8 * 255);
+  }
+  const t = new THREE.DataTexture(d, N, 1, THREE.RGBAFormat); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
+export class GreatLand {
+  // `it`: areaOf(id). `lend`: what the scenery lends: scene, shared (its uniforms), renderer, world, builtLook, lamps, pictures, sun() (the way to it), builder
+  constructor(it, lend) {
+    this.it = it; this.lend = lend; this.H = it.heights; this.A = it.area; this.made = false; this.dead = false; this.sunWas = null; this.up = 500; this.laid = { pieces: 0, triangles: 0 };
+    this.group = new THREE.Group(); this.group.name = it.area.name; this.group.visible = false; lend.scene.add(this.group);
+    this.kit = new Kit(this, lend);
+  }
+  // Everything, in small steps (areas.js carries it): the numbers beside the game or here, then what is drawn from them
+  *making() {
+    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); let L = null; if (!H.near.length) H.near = new Uint16Array(H.n * H.n);
+    if (!H.whole) {
+      this.aside = makeAside(H, k => { this.far = k; });
+      if (this.aside) { let wrong = null, done = null; this.aside.done.then(l => { done = l; }, e => { wrong = e; }); while (!done && !wrong) { yield Promise.race([this.aside.done.catch(() => {}), new Promise(r => setTimeout(r, 120))]); yield (this.far ?? 0) * 0.7; } L = done; if (wrong) console.warn('The land is made here and not beside:', wrong.message); this.aside = null; }
+      if (!L) L = yield* this._here(); 
+    } else L = yield* this._here();
+    this.madeIn = Math.round(performance.now() - t0); yield 0.7;
+    this.open = L.open; this._bounds(); yield 0.72;
+    const T = this.T = { heights: picture('heights', H.n), far: picture('heights', RIM_N), lean: picture('lean', H.n), ground: picture('ground', H.n), open: picture('one', H.n >> 1), shade: picture('one', H.n) };
+    yield* send(renderer, T.heights, H.near); yield* send(renderer, T.far, H.rim()); yield 0.8; yield* send(renderer, T.lean, L.lean); yield* send(renderer, T.ground, L.ground); yield* send(renderer, T.open, L.open); L = null; yield 0.88;
+    this.edge = new Uint8Array(H.n * H.n); this.edge.fill(255); yield* this._shade(); yield 0.92;
+    this._shapes(); lend.pictures?.want?.('Harrow'); yield 0.94;
+    if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
+    yield* this.kit.finish(); yield 0.98;
+    // (its shaders are built before anybody sees it)
+    if (renderer.compile && lend.camera) { this.group.visible = true; try { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); renderer.compile(this.group, lend.camera, lend.scene); renderer.setRenderTarget(was); } catch (e) { console.warn('the land\'s shaders', e); } this.group.visible = false; }
+    this.made = true; this.tookMs = Math.round(performance.now() - t0);
+  }
+  *_here() { if (this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield r.value * 0.7; } }
+
+  // The lowest and the highest ground in every square of 160 m, and in squares of twice that, and so on: what of the land can be in the picture
+  _bounds() {
+    const G = this.H.near, n = this.H.n; let m = n >> 3; const list = []; let lo = new Uint16Array(m * m).fill(65535), hi = new Uint16Array(m * m);
+    for (let j = 0, o = 0; j < n; j++) { const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
+    list.push({ m, lo, hi });
+    while (m > 4) { const w = m >> 1, a = new Uint16Array(w * w).fill(65535), b = new Uint16Array(w * w); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = (j >> 1) * w + (i >> 1), o = j * m + i; if (lo[o] < a[k]) a[k] = lo[o]; if (hi[o] > b[k]) b[k] = hi[o]; } m = w; lo = a; hi = b; list.push({ m, lo, hi }); }
+    this.bounds = list; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
+    this.rimLow = this.H.lo + a * this.H.step; this.rimHigh = this.H.lo + b * this.H.step;
+  }
+  *_shade() {
+    const d = this.lend.sun(), flat = Math.hypot(d.x, d.z) || 1e-6; this.sunWas = [d.x, d.y, d.z]; this.sky = this.lend.sky?.();
+    yield* shadeRows(this.H, d.x / flat, d.z / flat, Math.max(d.y, 0.002) / flat, this.edge); yield* send(this.lend.renderer, this.T.shade, this.edge); this.kit.shaded();
+  }
+  _shapes() {
+    const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
+    this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uOwn: { value: this.own }, uBeds: { value: this.beds },
+      uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
+      uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...(A.uniforms ?? {}) };
+    const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: shore ? { SHORE: 1 } : {}, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
+    // one square of 8 x 8, its corners in whole numbers, each little square cut the other way than its neighbours (so that no ridge is combed one way)
+    const pos = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) pos.push(i, j, 0);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = j * (M + 1) + i, b = a + 1, c = a + M + 1, d = c + 1; if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); }
+    const P = new THREE.BufferAttribute(new Float32Array(pos), 3), I = new THREE.BufferAttribute(new Uint16Array(idx), 1);
+    const mesh = (name, material, order) => {
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', P); g.setIndex(I); const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aPiece', a); g.instanceCount = 0;
+      const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; this.group.add(m); return { mesh: m, g, a, list: a.array, n: 0 };
+    };
+    this.solid = mesh('great land', look(false), 900); this.shore = mesh('great shore', look(true), 5);      // (the solid one after every solid thing, before the sky and the sea: main.js, solidFirst)
+    // the rim: rings from where the last square ends
+    { const R = [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let r = 0; r < R.length - 1; r++) for (let k = 0; k < q; k++) { const a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }
+      const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ri), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 1, 9), 4)); g.instanceCount = 1;
+      const m = new THREE.Mesh(g, (A.rim === 'sea' ? this.shore : this.solid).mesh.material); m.name = 'great rim'; m.frustumCulled = false; m.renderOrder = A.rim === 'sea' ? 4 : 901; m.matrixAutoUpdate = false; m.visible = A.rim !== 'sea'; this.group.add(m); this.rim = m; }
+  }
+  show(on) { this.group.visible = on; }
+
+  // ---- each frame: which squares lie where
+  update(camera, time, still) {
+    if (!this.made || !this.group.visible) return;
+    camera.updateMatrixWorld(); const c = camera.position, H = this.H, u = this.u, ex = wrap(c.x - MID), ez = wrap(c.z - MID), under = H.at(ex, ez), over = Math.max(c.y - Math.max(under, 0), 2);
+    // (how high he is counts as distance; but flying out over the edge of a canyon must not change every square at once: it follows him, quickly near the ground)
+    const dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; this.up = still || Math.abs(this.up - over) > 3000 ? over : this.up + (over - this.up) * (1 - Math.exp(-dt * (over < this.up ? 3 : 1.2)));
+    const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 52 : K - 8 * Math.min(3, this.lend.world?.spare ?? 0); u.uReach.value = reach; u.uEye.value.set(ex, this.up, ez);
+    // the lens's four sides, through the eye
+    const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
+    for (let k = 0; k < 4; k++) { const s = k & 1 ? -1 : 1, t = k < 2 ? tx : ty, o = k < 2 ? 0 : 4; for (let a = 0; a < 3; a++) S[k * 3 + a] = -s * e[o + a] - t * e[8 + a]; }
+    this.ex = ex; this.ey = c.y; this.ez = ez; this.solid.n = this.shore.n = 0; this.r = reach;
+    const size = 2 * M * CELL * 2 ** TOP, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size), many = Math.ceil(FAR / size);
+    for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
+    for (const L of [this.solid, this.shore]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
+    this.laid.pieces = this.solid.n + this.shore.n; this.laid.triangles = this.laid.pieces * M * M * 2;
+    this.kit.see(camera, time);
+  }
+  // one square of size 2 M cells of this level: its four quarters, the nearest first, each drawn at this level or, near enough, gone into
+  _visit(level, x, z, size) {
+    const h = size / 2, near = ((this.ex > x + h) ? 1 : 0) | ((this.ez > z + h) ? 2 : 0), finer = level > 0 ? this.r * CELL * 2 ** (level - 1) : -1;
+    for (let q = 0; q < 4; q++) {
+      const k = near ^ q, a = x + (k & 1) * h, b = z + (k >> 1) * h, dx = Math.max(a - this.ex, this.ex - a - h, 0), dz = Math.max(b - this.ez, this.ez - b - h, 0), d2 = dx * dx + dz * dz; if (d2 > FAR * FAR) continue;
+      const in1 = this._seen(a, b, h, level); if (in1 === 0) continue;
+      if (level > 0 && d2 + this.up * this.up < finer * finer) this._visit(level - 1, a, b, h); else this._lay(in1, a, b, CELL * 2 ** level, level);
+    }
+  }
+  _lay(kind, x, z, cell, level) { const L = kind === 1 ? this.solid : this.shore; if (L.n >= MOST) return; const o = L.n++ * 4, l = L.list; l[o] = x; l[o + 1] = z; l[o + 2] = cell; l[o + 3] = level; }
+  // 0 not in the picture (or all of it deep water), 1 dry, 2 with water in it
+  _seen(x, z, s, level) {
+    let lo = this.rimLow, hi = this.rimHigh; const H = this.H.half;
+    if (x > -H - 1 && z > -H - 1 && x + s < H + 1 && z + s < H + 1) {
+      const B = this.bounds[Math.max(0, Math.min(this.bounds.length - 1, level - 1 + (s > M * CELL * 2 ** level ? 1 : 0)))], w = 2 * H / B.m, i = Math.min(B.m - 1, Math.floor((x + H + 1) / w)), j = Math.min(B.m - 1, Math.floor((z + H + 1) / w)), o = j * B.m + i, st = this.H.step, l0 = this.H.lo;
+      let a = B.lo[o], b = B.hi[o]; const i2 = Math.min(B.m - 1, Math.floor((x + s + H - 1) / w)), j2 = Math.min(B.m - 1, Math.floor((z + s + H - 1) / w)); if (i2 > i || j2 > j) for (let y = j; y <= j2; y++) for (let v = i; v <= i2; v++) { const p = y * B.m + v; if (B.lo[p] < a) a = B.lo[p]; if (B.hi[p] > b) b = B.hi[p]; }
+      a = l0 + a * st - 4; b = l0 + b * st + 4; if (Math.max(Math.abs(x), Math.abs(z), Math.abs(x + s), Math.abs(z + s)) > H - 700) { if (a < lo) lo = a; if (b > hi) hi = b; } else { lo = a; hi = b; }
+    } else if (x + s > -H && z + s > -H && x < H && z < H) { lo = Math.min(lo, this.H.lo); hi = Math.max(hi, this.H.lo + 65535 * this.H.step); }
+    if (hi < SEEN_DEPTH) return 0;
+    const S = this.sides, x0 = x - this.ex, z0 = z - this.ez, y0 = Math.max(lo, SEEN_DEPTH) - this.ey, y1 = hi - this.ey;
+    for (let k = 0; k < 12; k += 3) if (S[k] * (S[k] > 0 ? x0 + s : x0) + S[k + 1] * (S[k + 1] > 0 ? y1 : y0) + S[k + 2] * (S[k + 2] > 0 ? z0 + s : z0) < 0) return 0;
+    return lo > 1.5 ? 1 : 2;
+  }
+  // The sun stands somewhere else (another sky, a later hour): the hills' shadows over again, a few rows a frame
+  relight(ms = 2) {
+    if (!this.made) return; const d = this.lend.sun(), w = this.sunWas;
+    if (!this.shading) { if (w && d.x * w[0] + d.y * w[1] + d.z * w[2] > 0.999985) return; this.shading = this._shade(); }
+    const t = performance.now(); do if (this.shading.next().done) { this.shading = null; return; } while (performance.now() - t < ms);
+  }
+  // how much sun gets past the hills at a place, 0 to 1, and how much sky it sees (metres from the middle)
+  litAt(x, z) { const { n, cell, half } = this.H, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell); if (!this.edge || i < 0 || j < 0 || i >= n || j >= n) return 1; const e = this.edge[j * n + i]; return Math.min(1, Math.max(0, (e - 124) / 8)); }
+  openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[j * m + i] / 255; }
+
+  // everything it had on the chip and in the script, given back
+  gone() {
+    this.dead = true; this.made = false; this.aside?.stop(); this.kit.gone(); this.lend.scene.remove(this.group);
+    const seen = new Set(); this.group.traverse(o => { if (o.geometry) seen.add(o.geometry); for (const m of [].concat(o.material ?? [])) seen.add(m); }); for (const x of seen) x.dispose();
+    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.group.clear();
+    this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.rim = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
+  }
+}

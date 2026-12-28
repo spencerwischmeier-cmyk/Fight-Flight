@@ -1,0 +1,172 @@
+// The shader of a great land (land.js draws it). Its light, shade, haze and clouds are the same sums as the islands' (LAND_FRAG in scenery.js), so that a country sits in the same air as the sea, the clouds and
+// the aircraft; what lies on it is the country's own: four grounds, beds in its bare rock, and a piece of its own words where it needs them.
+//
+// ---- for a country's own words (`AREA.glsl.ground`, put in after the grounds are mixed and before the light). There is to use:
+//   p (vec2, the world's metres), land (vec2, metres from the country's middle: vLand), h (metres up), steep (0 level to 1 a wall), Ng (the way the ground faces), metres (how much of the ground a point of the picture covers),
+//   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
+//   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), wet
+import { AIR_GLSL } from '../air.js';
+import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
+import { SEA_BED, SEA_VEIL, SURF } from '../shore.js';
+import { MOMENT_PARS } from '../moment.js';
+import { HEIGHTS_GLSL, WORLD } from './heights.js';
+export const M = 8, K = 80, BEGIN = 0.68, END = 0.97;      // squares a side of a piece; how many of its own squares away a size of square is used; and between which parts of that way it turns into the next size
+
+export const GREAT_VERT = /* glsl */`
+precision highp float; precision highp int;
+attribute vec4 aPiece;       // a piece of the land: its corner (metres from the country's middle), metres to a square, and which size of square that is (9: the rim, out to the horizon)
+uniform vec3 uEye;           // the eye, in the same metres; y: how high it counts as standing over the ground (the same for all that is drawn in a frame, or the pieces would not meet)
+uniform float uReach;        // how many of its own squares away a size of square is used
+uniform sampler2D uWeather, uNoise, uSkyLut;
+uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky;
+uniform vec2 uSunAz;
+uniform float uShadeLow, uSunK, uHazeB;
+${CLOUD_SUN}${HEIGHTS_GLSL}
+varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
+varying vec2 vLand, vSlow;
+varying float vHazeK, vCloud;
+${AIR_GLSL}
+vec3 skyLow(vec2 d, float e) {
+  float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989;
+  return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb;
+}
+void main() {
+  vec2 at = position.xy; float h;
+  if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
+    vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
+  } else {
+    // every other corner slides to its neighbour as it goes farther off, and is there before the piece beside it has only every other corner: no crack, and nothing that jumps
+    float cell = aPiece.z; at = aPiece.xy + position.xy * cell;
+    vec2 d = at - uEye.xz; float far = sqrt(dot(d, d) + uEye.y * uEye.y) / (cell * uReach), k = clamp((far - ${BEGIN}) / ${(END - BEGIN).toFixed(2)}, 0.0, 1.0);
+    at -= fract(position.xy * 0.5) * 2.0 * cell * k;
+    h = landAt(at);
+  }
+  vec3 from = vec3(at.x - uEye.x, h - cameraPosition.y, at.y - uEye.z);
+  vLand = at; vWorld = cameraPosition + from;
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);      // (what lies past the lens's reach is drawn at the very end of it: before the sky, behind all else)
+  float dist = length(from);
+  vCloud = cloudSun(vWorld.xz);
+  vSlow = vec2(textureLod(uNoise, vWorld.xz / 2900.0, 1.0).r, textureLod(uNoise, vWorld.xz / 2300.0 + 0.61, 1.0).r);
+  vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
+  vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
+  vHazeK = uHazeB * airShare(cameraPosition.y, h);
+  vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
+  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
+  vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
+}`;
+
+// `A`: the country (its grounds, its strata, its own words)
+export function greatFrag(A) {
+  const G = A.grounds, f = v => { const s = Number(v).toFixed(5); return s; }, names = ['wood', 'grass', 'stone', 'pebbles'], v3 = c => `vec3(${c.map(f).join(', ')})`;
+  // (a country with a picture of its own ground has a quarter of it for each of its four: `own`, or whatever else it calls it. Without one, sand and salt are left plain and gravel is the islands' broken stone)
+  const isRock = g => g.picture === 'rock' || g.picture === 'crag', plain = { gravel: 2, sand: -1, salt: -1 };
+  const look = G.map((g, i) => {
+    const isles = names.indexOf(g.picture), own = isles < 0 && !!A.picture, chan = own ? i : isles >= 0 ? isles : plain[g.picture] ?? -1; if (isRock(g) || chan < 0) return 'vec2(0.0)';
+    // (once at its own size, and once some five times as large and turned: the one takes over from the other as a point outgrows it, and between them no square of the picture is ever seen to come again)
+    return `photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)})`;
+  });
+  const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
+  return /* glsl */`
+precision highp float; precision highp int;
+uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds;
+uniform vec2 uSunAz, uVeilRes;
+uniform vec3 uSunDir, uAmbSky, uFront;
+uniform float uTime, uAmbK, uFill, uHazeB, uCloudLow, uHalf, uPlain, uEase, uShadeK, uRimLand;
+uniform vec4 uDayK, uBedAt;          // (uBedAt: one over the metres that all the beds of the rock take, and how they dip, east and south; how much of them is seen)
+#define DAY_K uDayK.z
+#define SHADE_GREY 0.58
+varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
+varying vec2 vLand, vSlow;
+varying float vHazeK, vCloud;
+const float uBare = 0.0;
+${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}
+float lodM, metres; vec2 goX, goY, p;
+// a photograph of the ground, light and dark about nought: at its own size, and once more larger and turned
+float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t, at, x, y)[c] - 0.5; }
+vec2 photo(sampler2D t, int c, float size) {
+  float px = metres * 512.0 / size, near1 = 1.0 - smoothstep(1.2, 3.5, px), far1 = (1.0 - 0.45 * near1) * (1.0 - smoothstep(6.0, 18.0, px)); vec2 v = vec2(0.0);      // (px: points of the photograph under a point of ours)
+  if (near1 > 0.0) v.x = photo1(t, c, p / size, goX / size, goY / size) * near1;
+  if (far1 > 0.0) { float s = size * 5.3; v.y = photo1(t, c, mat2(0.777, 0.629, -0.629, 0.777) * p / s + 0.31, mat2(0.777, 0.629, -0.629, 0.777) * goX / s, mat2(0.777, 0.629, -0.629, 0.777) * goY / s) * far1; }
+  return v;
+}
+${A.glsl?.pars ?? ''}
+void main() {
+  vec3 toFrag = vWorld - cameraPosition; float dist = length(toFrag); vec3 rd = toFrag / dist;
+  p = vWorld.xz; vec2 land = vLand; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
+  { float wide = max(length(fwidth(p)), 0.02); metres = max(sqrt(abs(goX.x * goY.y - goX.y * goY.x)), 0.26 * wide); } lodM = log2(metres);
+  vec2 q = p + vWorld.y * vec2(0.30, 0.20);
+  float mid = texture2D(uNoise, q / 330.0).r, big = vSlow.x, fine = textureLod(uNoise, q / 41.0, lodM + 2.632268).g;
+  // the lie of the ground, from the picture of it (finer than the squares it is drawn with); past the country's edge from those
+  vec2 uv = land / (2.0 * uHalf) + 0.5; float inside = 1.0 - smoothstep(uHalf - 640.0, uHalf - 64.0, max(abs(land.x), abs(land.y)));
+  vec3 flat1 = normalize(cross(goY3, goX3)); if (flat1.y < 0.0) flat1 = -flat1; vec3 Ng = flat1, vNormal; vec4 how = vec4(0.0, 0.0, 0.0, 0.5); vec2 shadeAt = vec2(1.0);
+  if (inside > 0.0) {
+    vec2 ws = (texture2D(uLean, uv).rg - 0.50196) * 2.00787; ws *= abs(ws) * 6.0; Ng = normalize(mix(flat1, normalize(vec3(-ws.x, 1.0, -ws.y)), inside));
+    // (where one ground gives way to another the line is torn by the size of a tuft and wanders by the size of a house: the picture of them has a point every twenty metres)
+    vec2 stray = vec2(fine - 0.5, mid - 0.5) * vec2(26.0, 30.0) * (1.0 - smoothstep(12.0, 40.0, metres));
+    how = texture2D(uGround, uv + stray / (2.0 * uHalf));
+    shadeAt = vec2(texture2D(uShade, uv).r, texture2D(uOpen, uv).r);
+  }
+  vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
+  float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
+  vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); w = mix(out1, w, inside); }
+  // each ground: its colour, its photograph where there is any of it
+  vec2 d0 = w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = w.w > 0.03 ? ${look[3]} : vec2(0.0);
+  vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
+  // (what stands up in one lies over what lies low in the other: an edge of stones and drifts, not a blur)
+  { vec4 m = w * (1.0 + 1.6 * tone) + 0.9 * w * (1.0 - w) * vec4(fine - 0.5, 0.5 - fine, mid - 0.5, fine - 0.5) * 2.0; float most = max(max(m.x, m.y), max(m.z, m.w)), soft = mix(0.16, 0.6, smoothstep(1.0, 14.0, metres)); w = max(m - most + soft, 0.0); w /= max(dot(w, vec4(1.0)), 1e-4); }
+  vec3 N = Ng, cut = vec3(0.0), alb = vec3(0.0); float gloss = 0.0, wet = 0.0, open = mix(1.0, shadeAt.y, inside), rocky = ${hasRock ? `w[${rock}]` : '0.0'}, face = 0.0, ledge = 0.0;
+${hasRock ? /* glsl */`
+  vec3 stone = ${v3(G[rock].colour)};
+  if (rocky > 0.02) {
+    float far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
+    // beds: bands that follow the height, dip a little with the country and wander
+    float bed = (vWorld.y + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x;
+    vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
+    stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
+    // facets, joints and ledges from the photograph of rock, laid along the face and up it
+    float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); vec4 t; bool level = Ng.y > 0.71 + 0.05 * (mid - 0.5);
+    vec2 falls = 0.41 * vec2(run.y, -run.x); bool seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
+    if (level) { t = rockAt(p - falls * vWorld.y, seam ? oneX : goX3.xz - falls * goX3.y, seam ? oneY : goY3.xz - falls * goY3.y, far, 0.0); cut = vec3(t.x, 0.0, t.y) * 5.0; }
+    else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(dot(p, run), vWorld.y - dot(p, falls)), seam ? oneX : vec2(gx, goX3.y - dot(goX3.xz, falls)), seam ? oneY : vec2(gy, goY3.y - dot(goY3.xz, falls)), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
+    cut *= 1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y); face = t.b; ledge = (beds.a - 0.5) * smoothstep(0.25, 0.6, steep);
+    stone *= clamp(1.0 + 1.5 * t.b, 0.35, 1.7) * (1.0 + 0.55 * ledge) * (0.86 + 0.28 * mid);
+    // (the dark skin that water has drawn down a wall over ten thousand years)
+    float streak = textureGrad(uNoise, vec2(dot(p, run) / 71.0, vWorld.y / 610.0), vec2(metres / 71.0, 0.0), vec2(0.0, metres / 610.0)).r; stone *= 1.0 - 0.42 * smoothstep(0.52, 0.72, streak + 0.12 * (fine - 0.5)) * smoothstep(0.35, 0.7, steep);
+  }` : 'vec3 stone = vec3(0.2);'}
+  alb = ${G.map((g, i) => `w[${i}] * ${hasRock && i === rock ? 'stone' : `(${v3(g.colour)} * clamp(1.0 + ${f((g.strong ?? 1) * 1.7)} * tone[${i}] + ${f((g.patchy ?? 1) * 0.36)} * (mid - 0.5) + ${f((g.patchy ?? 1) * 0.30)} * (big - 0.5), 0.3, 1.8))`}`).join('\n    + ')};
+  // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
+  { float r1 = ${G.map((g, i) => (hasRock && i === rock ? '0.0' : `w[${i}] * tone[${i}] * ${f(g.lean ?? 0.6)}`)).join(' + ')}; N = normalize(Ng + vec3(dFdx(r1), 0.0, 0.0) * 0.0 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.16 * (1.0 - rocky) + cut * rocky); alb *= 1.0 + 0.0 * r1; }
+  alb *= 1.0 + 0.16 * back * (1.0 - rocky);
+${A.glsl?.ground ?? ''}
+  vec3 sunE = vSunE; float shadow = 1.0;
+  { float v = shadeAt.x + 0.030 * (fine - 0.5) + 0.020 * (mid - 0.5); shadow = clamp((v - 0.50196) / max(0.022, 1.2 * fwidth(shadeAt.x)) + 0.5, 0.0, 1.0); shadow = mix(1.0, shadow, inside * uShadeK); }
+  float sun = shadow * vCloud, up = max(N.y, 0.0), lowSun = uDayK.w; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);
+  float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
+  if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
+  open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
+  vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
+  amb = dayShade(amb, sunE, up, open, vCloud);
+#ifdef SHORE
+  float rocky1 = rocky; vec2 bump = vec2(0.0);
+${SEA_BED}#endif
+  vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
+  if (gloss > 0.0) { vec3 r = reflect(rd, N); float g1 = 1.0 - max(-rd.y, 0.0); g1 *= g1; col += gloss * (0.02 + 0.45 * g1 * g1) * max(vSkyA + vSkyB * dot(r.xz, uSunAz), 0.0) * open + gloss * sunE * sun * 0.25 * pow(max(dot(r, uSunDir), 0.0), 60.0); }
+  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
+#ifdef SHORE
+  if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));
+${SEA_VEIL}
+${SURF}  if (vWorld.y < -11.9 || (uRimLand < 0.5 && inside < 0.01 && vWorld.y < 0.0)) alpha = 0.0;
+#else
+  float alpha = 1.0;
+#endif
+  vec3 left1 = vLeft; if (dist < 150.0) left1 = 1.0 - (vHazeK + AIR_BLUE) * dist;
+  col = mix(vAir, col, left1);
+  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
+    float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
+    above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);
+    vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
+  }
+  gl_FragColor = vec4(col, alpha);
+}`;
+}
