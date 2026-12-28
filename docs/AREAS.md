@@ -60,7 +60,7 @@ export const AREA = {
   over(x, z, y),                    // the top of the stone if the point is inside an arch, else 0
   scenery: {...},                   // more to stand on game.scenery while it is up
   things(kit),                      // what stands about: a function, a promise or (best) a generator that stops for breath; built with `kit` (src/areas/kit.js, its head says all), given back whole by itself
-  scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'tree' | 'palm', per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
+  scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'palm' | 'tree' | 'fir' | 'birch' | 'wood' | 'firwood' (stands of trees as one card, to 3 km), per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
 };
 ```
 
@@ -78,6 +78,9 @@ How it is done (round 33), for who changes it:
 - **Something enormous that crosses it** (a boss: docs/BOSSES.md; `src/areas/giant.js`): `const g = game.areas?.up?.giant?.({ long: 360, wide: 110, high: 95, tracks: 96, dust: 1 })` (metres), then each frame `g.move(x, y, z, dx, dz, dt)` (its middle, the way it goes; the world's metres), `g.end()` when it has stopped for good. It throws its shadow, leaves eight lanes of broken ground behind it, draws a mile of dust, and stands before paler air when it is far off. One at a time; two draws; given back with the country.
 - **The shadow alone, anywhere** (over home, the north, the sea, trees): `castBig({ x, y, z, dx, dz, long, wide, high, round, k })` every frame from `src/moment.js` (HALF of each size; `round: true` for a hull in the air), `castBig(null)` when it is gone; `bigAt(x, y, z, sunDir)` says in the script how much sun is left at a place (1: all of it), for his own aircraft and the picture's light.
 - On the chip: heights 8.5 MB, leans 10.7, grounds 10.7, shadows 5.3, open sky 1.3, what grows 2.7: 39 MB. In the script 14 MB.
+- `scatter.js`: the chip throws the dice for every cell of a net round the eye and asks the land's own sum for the height; the script only says which patches of cells are in the picture. Bushes and trees wear the islands' own pictures (art/trees-4.webp), tinted by `colour`; palms are drawn once, there.
+- A country's things: `S.walled(p)` (`game.scenery.walled`): is he down between sheer walls? There the rock holds him off sideways (`flight.rocky`), as in the gorge.
+- Checks: `areastest.node` (heights, rim, shadows, squares that meet, going to and fro), `areasglsltest.node` (every shader of every country compiles: on the page one that does not is silent), `areatest.chrome` (the chip's heights beside the script's, nothing left behind), `areaflight.chrome [mission] [early]` (a player's whole way there and back on the live page; PROFILE=1 says where the time goes).
 - Looking at it: `tools/areareal.chrome.mjs` (from anywhere, any sky), `tools/framecost.chrome.mjs . q=area=desert only=x views='{"x": ["noon", {...}]}'` (what it costs).
 
 ## The desert, laid out (act 3). Metres from the middle; x to the east, z to the south
