@@ -81,6 +81,7 @@ export class TableGround {
     // which stretches of the table have any land at all: most of it is open sea, and need not be asked about
     const S = plan.span / 2; this.isles = lie?.area ? [{ x: 0, z: 0, r: 9 }] : (lie?.islands ?? []).map(s => ({ x: wrap(s.x - plan.centre[0]) / S, z: wrap(s.z - plan.centre[1]) / S, r: (s.radius ?? 6000) / S })); this.job = this.steps();
   }
+  bare() { this.plan = this.job = null; this.ready = false; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = false; }          // (nothing lies there yet)
   height(x, z) { return this.heightAt(this.plan.centre[0] + x * this.plan.span / 2, this.plan.centre[1] + z * this.plan.span / 2); }
 
   // Works for about so many milliseconds; true when all of it is done.
