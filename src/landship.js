@@ -5,7 +5,7 @@ export const OLD = {
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],
-  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 84, engine: 150, core: 390 },
+  armour: { turret: 84, launcher: 95, radar: 150, crane: 92, plate: 70, engine: 125, core: 350 },
   mend: { easy: 46, normal: 36, hard: 28 },          // seconds a crane needs to hang a plate up again
   // the great blow: the main gun gathers light for `gather` seconds, follows him for the first `lay` of them and then stands still; along that line, `wide` to each side, nothing is spared for `burns`
   // seconds. It cannot look further round than `arc` from the bow (radians), nor lower than along her own flank. Then for `gap` seconds her guns are silent, her doors open to let the heat out, and
