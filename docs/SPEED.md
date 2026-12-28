@@ -59,7 +59,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 ## Round 29: what the script holds twice, the painter beside the game, a start that overlaps
 
 - **What the chip has and nobody reads again is let go of by the script** (`src/spent.js`, called from the frame loop only while nobody flies). three.js keeps the numbers of every shape and every picture made of numbers; most were never read again. In real Chrome (`tools/heapreal.chrome.mjs <copy> <copy>`), in flight:
-  heap 48.1 and lists of numbers 151.7 MB before, 37.2 and 88.1 now: **199.8 to 125.3 MB**. In Node (`holding.node.mjs`), after 70 flights: script 85 + 140 before, 77 + 79 now, flat. The chip holds what it held.
+  heap 48.1 and lists of numbers 151.7 MB before, 37.2 and 88.1 now: **199.8 to 125.3 MB**. In Node (`holding.node.mjs`): script 85 + 141 after 9 flights before, 77 + 79 after 76 now, flat. The chip holds what it held.
   Four leftovers went with them: the clouds' tables of the skies made ahead (`leanMap` was missing on that road, 8 MB), the hall's plain lists held by one small function (11 MB), the wood's plan (5), the crew's (2).
   A list asked for after all is fetched back from the chip (`getBufferSubData`: right, but the script waits) and named in `game.spent.fetched`: `holding`, `evening` and `wholegame` fail if there is one. **A new shape that is read or written again later: name its list in `LIVE`, or its thing in `skip` (main.js).** The other jets and his own aircraft are left out whole.
   Same picture dot for dot: `tools/spentreal.chrome.mjs`.
@@ -69,7 +69,7 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
   tested here: then the sheets are the same (0.0001 of 255 at the most on the mean, `tools/paintersame.chrome.mjs vg31,lb09 hard`). WebKit draws both with one code, so an iPhone should say yes; none was at hand. `Painter.sure` says.
 - **The start**: his aircraft was painted (0.4 to 0.8 s) before the scene's shaders were ordered; now they are ordered first and built meanwhile. `BUILD=25 node tools/bootprofile.chrome.mjs <copy> 4 bare` (a chip that takes 25 ms a shader, made up): title after 4,490 ms, now 3,870; where shaders are there at once, the same as before.
   *Tried and thrown out*: painting the first aircraft in the other thread too. On two processors the title came no sooner, and on a slow one it would come later.
-- **Pages** (`tools/pagetrace.chrome.mjs [prof] [only=pick]`, the processor held to a sixth): only openings are over 50 ms there; lists slide without a layout. The hangar and the page of choosing had the page laid out several times in the middle of their opening; two of those are gone (style and layout 145 to 165 ms there, now 100 to 135).
+- **Pages** (`tools/pagetrace.chrome.mjs [prof] [only=pick]`, the processor held to a sixth): only openings are over 50 ms there; lists slide without a layout. The hangar and the page of choosing had the page laid out several times in the middle of their opening; two of those are gone (style and layout of the page of choosing 147 to 167 ms there, now 93 to 135).
 - Left: an aircraft's building steps (5 to 15 ms while the code is cold), the harbour in one step of 22 ms, the first tap's sound (30 ms here, `unlock` in audio.js).
 
 ## Round 24: only mending
