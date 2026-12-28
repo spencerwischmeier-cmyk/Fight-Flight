@@ -87,6 +87,12 @@ const KINDS = () => {
   try { window.__draw(); } finally { R.renderBufferDirect = real; }
   return by;
 };
+// the triangles that were really sent, kind by kind (a mesh drawn in stretches, src/in-sight.js, sends the rest of them after its first draw: so it is counted from one draw to the next)
+const SENT = () => {
+  const R = window.__flight.renderer, real = R.renderBufferDirect, by = {}, I = R.info; let last = null, at = 0; const close = () => { if (last) by[last] = (by[last] ?? 0) + I.render.triangles - at; };
+  R.renderBufferDirect = function (cam, scene, geo, mat, obj, group) { close(); at = I.render.triangles; let p = obj, n = ''; for (let i = 0; p && i < 4 && !n; i++, p = p.parent) n = p.name || ''; last = (mat.isMeshDepthMaterial ? 'shadow ' : '') + (n || obj.type); real.call(this, cam, scene, geo, mat, obj, group); };
+  I.autoReset = false; I.reset(); try { window.__draw(); } finally { R.renderBufferDirect = real; } close(); return by;
+};
 // what the page's own script takes for a drawn frame: the same frames with the chip told to draw nothing (the least of twelve lots of ten); and how
 // much of that is working out where everything in the scene stands
 const SCRIPT = () => {
@@ -116,6 +122,7 @@ for (const [name, [sky, o]] of Object.entries(VIEWS)) {
     // (the picture is read out of the page: a page behind another cannot be photographed)
     if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
     console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures  script ${j.ms.toFixed(2)} ms, ${j.place.toFixed(2)} of it placing ${j.things} things (${j.shown} shown)`);
+    if (ASKED.includes(name)) console.log('       triangles: ' + Object.entries(await page.evaluate(SENT)).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}k`).join(', '));
     if (ASKED.includes(name)) console.log('       ' + Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${v.toFixed(1)} ${k.replace(/\|ShaderMaterial|\|InstancedBufferGeometry|\|BufferGeometry/g, '')}`).join('; '));
   }
 }

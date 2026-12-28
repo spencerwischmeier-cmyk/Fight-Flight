@@ -15,7 +15,7 @@ import { HELI, heliAt } from './carrier-heli.js';
 import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
-import { InSight, lookFrom } from './in-sight.js';
+import { InSight, lookFrom, seenAt } from './in-sight.js';
 
 const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
 const REACH = 1300, PLANES = 2600, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
@@ -123,7 +123,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
+    this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) { const e = S.body.elements, r = d < 380 ? 2.6 : 12; this.crew.update(now, this.stage, S.toShip(camera.position, _b), this.fits ? (x, y, z) => seenAt(e[0] * x + e[4] * (y + 1) + e[8] * z + e[12], e[1] * x + e[5] * (y + 1) + e[9] * z + e[13], e[2] * x + e[6] * (y + 1) + e[10] * z + e[14], r, false) >= 0 : null); }          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {

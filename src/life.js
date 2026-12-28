@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { AIR_GLSL } from './air.js';
 import { FOAM_GLSL, wantFoam } from './foam.js';
+import { InSight, seenAt } from './in-sight.js';
 
 const WIND = [0.92, 0.39];                    // the way the clouds drift, too (world.js)
 // Whoever moves: the middle of its ellipse, one long half axis (x, z), the other half axis' length, where on it at the start (turns), metres a
@@ -489,11 +490,25 @@ export function softArrays({ heightAt = () => 0, roads = [], lighthouses = [], c
 
 // a wisp of smoke from some of a town's houses: their places are kept free here (under the sea) until the town has been planned (Life.stoves)
 export const STOVE = { n: 5, size: 0.95, wind: 2.4 };
+// A list of triangles in lots: what stands together and is seen from as far, one after the other in the list. { from, to: its corners; x, z, r: where; reach: metres, along the ground, from which its shader puts it
+// nowhere; goes: it moves along its path; night: only with the lamps lit }
+const REACH = { 0: 24000, 1: 2700, 2: 14000, 4: 14000, 5: 3400, 6: 1300, 7: 3100, 10: 9000, 11: 11000, 12: 9400, 13: 1e9, 14: 4000, 15: 0 };
+function lotsOf({ aPath: p, aMove: m, aBird: b, aSoft: s }) {
+  const out = []; let q = null;
+  for (let i = 0; i < p.count; i += 3) {
+    const kind = m.getW(i), goes = kind < 3.5 || kind === 10 || kind === 11, x = p.getX(i), z = p.getY(i), dx = p.getZ(i), dz = p.getW(i), far = kind === 0 && b ? 14000 + 10000 * b.getX(i) : kind === 15 ? s.getZ(i) : REACH[kind] ?? 1e9;
+    const long = kind === 5 || kind === 6 || kind === 12 || kind === 14 || kind === 15 ? Math.hypot(dx, dz) : 0, key = goes ? `${kind} ${x} ${z} ${dx} ${dz} ${m.getX(i)} ${m.getY(i)}` : `${kind}`;
+    const wide = goes ? (kind === 10 ? 1700 : kind === 11 ? 1100 : kind === 1 ? 1300 : 900) : 60 + long, up = goes ? (kind === 1 ? b.getY(i) : 0) : kind === 4 || kind === 7 ? b.getY(i) : (m.getX(i) + m.getY(i)) / 2;      // (a boat gives way to the carrier by 560 metres; smoke and a wake trail behind; birds have a ring of their own)
+    if (q && q.key === key && (goes || Math.hypot(x - q.x, z - q.z) < 450 && Math.abs(far - q.reach) < 1200 && Math.abs(up - q.y) < 150)) { q.to = i + 3; q.reach = Math.max(q.reach, far); if (!goes) q.r = Math.max(q.r, Math.hypot(x - q.x, z - q.z) + wide); continue; }
+    out.push(q = { key, from: i, to: i + 3, x, y: up, z, r: kind === 13 ? 1e9 : wide, reach: far, goes, night: kind === 12 || kind === 14 });
+  }
+  return out;
+}
 export class Life {
   constructor({ scene, shared, lamps, heightAt, roads, lighthouses, chimneys, grid = [], towns = [] }) {
     this.cold = [...towns];
     chimneys = [...towns.flatMap(() => Array.from({ length: STOVES }, () => ({ x: 0, z: 0, y: -400, ...STOVE }))), ...chimneys]; this.towns = [...towns];
-    const SIZE = { position: 3, normal: 3 };
+    const SIZE = { position: 3, normal: 3 }; this.lamps = lamps;
     this.ship = { value: new THREE.Vector3() };
     const mesh = (arrays, vert, frag, name, more) => {
       const g = new THREE.BufferGeometry();
@@ -504,6 +519,8 @@ export class Life {
     this.solid = mesh(solidArrays({ heightAt, roads }), SOLID_VERT, SOLID_FRAG, 'boats and birds', { blendDst: THREE.ZeroFactor, side: THREE.DoubleSide });
     this.soft = mesh(softArrays({ heightAt, roads, lighthouses, chimneys, grid }), SOFT_VERT, SOFT_FRAG, 'wakes, smoke and beams', { blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, transparent: true, depthWrite: false });
     { const M = this.soft.geometry.attributes.aMove; this.firstStove = 0; while (this.firstStove < M.count && !(M.getW(this.firstStove) === 11 && this.soft.geometry.attributes.aSoft.getX(this.firstStove) < -300)) this.firstStove++; }
+    // which stretches of the two lists are near enough to be seen at all (in-sight.js): the shaders put the rest nowhere, but only after working each corner out, 16,000 triangles in every frame of a flight
+    this.lots = [this.solid, this.soft].map(m => { m.userData.sight = new InSight(m); return lotsOf(m.geometry.attributes); }); this.time = shared.uTime;
     this.triangles = (this.solid.geometry.attributes.position.count + this.soft.geometry.attributes.position.count) / 3;
   }
   // the first town whose houses are known by now: twelve of their chimneys smoke
@@ -517,10 +534,18 @@ export class Life {
     }
     g.aPath.needsUpdate = g.aSoft.needsUpdate = true;
   }
+  // is anything of a lot near enough, and in the picture?
+  near(q, c, g) {
+    if (q.night && this.lamps.value < 0.5) return false;
+    if (q.r > 1e8) return true;                               // (a lighthouse's beam)
+    let x = q.x, y = q.y, z = q.z; if (q.goes) { const p = g.aPath, m = g.aMove, i = q.from, ax = p.getZ(i), az = p.getW(i), k = m.getX(i) / (Math.hypot(ax, az) || 1), t = 2 * Math.PI * (m.getY(i) + (this.time.value * m.getZ(i)) % 1), C = Math.cos(t), S = Math.sin(t); x = p.getX(i) + ax * C - az * k * S; z = p.getY(i) + az * C + ax * k * S; if (g.aSoft && m.getW(i) === 11) y = Math.max(0, g.aSoft.getX(i)); }      // (along() in the shader)
+    const wrap = d => d - 65536 * Math.round(d / 65536), dx = wrap(x - c.x), dz = wrap(z - c.z); return Math.hypot(dx, dz) - q.r < q.reach && seenAt(x, y, z, q.r + 180) >= 0;
+  }
   update(camera, smooth) {
     if (this.cold.length) this.stoves();
     const C = game.carrier, at = C?.on ? C.pos : null;
     if (at) this.ship.value.set(at.x, at.z, BERTH); else this.ship.value.z = 0;
     this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000;
+    if (this.solid.visible) [this.solid, this.soft].forEach((m, i) => { const S = m.userData.sight; S.start(); for (const q of this.lots[i]) if (this.near(q, camera.position, m.geometry.attributes)) S.add(q.from, q.to); S.end(); });
   }
 }

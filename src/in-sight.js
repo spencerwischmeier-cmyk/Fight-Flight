@@ -120,7 +120,7 @@ const allAtOnce = r => { if (asked !== r) { asked = r; has = r.extensions?.has?.
 export class InSight {
   constructor(mesh, places = []) {
     this.mesh = mesh; this.places = places; this.n = 0; this.at = new Int32Array(64); this.many = new Int32Array(64); this.triangles = 0;
-    mesh.userData.sight = this; mesh.onAfterRender = (renderer, s, c, geometry) => { if (this.n > 1) this._rest(renderer, geometry.index); };
+    mesh.userData.sight = this; mesh.onAfterRender = (renderer, s, c, geometry) => { if (this.n > 1) this._rest(renderer, geometry.index); };      // (a shape without a list of triangles: the stretches are of its corners)
   }
   start() { this.n = 0; this.triangles = 0; }
   put(p, far) { put(this, p, far); }
@@ -148,7 +148,8 @@ export class InSight {
   }
   // the stretches after the first: the shader, the numbers and the pictures are all still set
   _rest(renderer, index) {
-    const gl = renderer.getContext(), often = this.mesh.geometry.isInstancedBufferGeometry ? this.mesh.geometry.instanceCount : 0, four = index.array.BYTES_PER_ELEMENT === 4, type = four ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size = four ? 4 : 2, n = this.n; let sum = 0;
+    const gl = renderer.getContext(); if (!index) { let sum = 0; for (let i = 1; i < this.n; i++) sum += this.many[i]; const all = allAtOnce(renderer); if (all) all.multiDrawArraysWEBGL(gl.TRIANGLES, this.at, 1, this.many, 1, this.n - 1); else for (let i = 1; i < this.n; i++) gl.drawArrays(gl.TRIANGLES, this.at[i], this.many[i]); renderer.info?.update?.(sum, gl.TRIANGLES, 1); return; }
+    const often = this.mesh.geometry.isInstancedBufferGeometry ? this.mesh.geometry.instanceCount : 0, four = index.array.BYTES_PER_ELEMENT === 4, type = four ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size = four ? 4 : 2, n = this.n; let sum = 0;
     const together = allAtOnce(renderer); for (let i = 1; i < n; i++) sum += this.many[i];
     if (often) for (let i = 1; i < n; i++) gl.drawElementsInstanced(gl.TRIANGLES, this.many[i], type, this.at[i] * size, often);
     else if (together) { const b = this.bytes ??= new Int32Array(this.at.length); for (let i = 1; i < n; i++) b[i] = this.at[i] * size; together.multiDrawElementsWEBGL(gl.TRIANGLES, this.many, 1, type, b, 1, n - 1); }
