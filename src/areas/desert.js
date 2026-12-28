@@ -36,6 +36,8 @@ export function ground(x, z, h, slope, out) {
 // ---- what the ground's shader is told beside the four grounds (land-shader.js says what there is to use). The Charter's field: a runway rolled into the salt and drawn with tar, a way to it from every shed
 const f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
 const SAND = [0.405, 0.192, 0.086], GRAVEL = [0.292, 0.142, 0.076], SAGE = [0.135, 0.118, 0.060], SALTY = [0.49, 0.45, 0.39];
+// after the light is laid: the two flares of the oil field throw theirs on the ground round them, and flicker
+export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, high: 66 }];
 const PARS = /* glsl */`
 uniform float uBlown;
 // where the beds of the rock swell and thin out; and in the Organ the foot of every pillar is thin beds, and over that stands one single bed, as thick as a cathedral is high
@@ -95,14 +97,13 @@ const WORDS = /* glsl */`
     // the arch's shadow, thrown along the canyon's floor and up its wall
     { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
     // what has been driven over and spilt on: the oil field, the harbour, the town
-    vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2); }
+    vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2);
+${FLARES.map(q => `      { vec2 q9 = land - vec2(${f1(q.x)}, ${f1(q.z)}); float r9 = length(q9 - vec2(0.927, 0.375) * 14.0) + 30.0 * (mid - 0.5) + 14.0 * (fine - 0.5); alb = mix(alb, vec3(0.030, 0.024, 0.020) * (0.7 + 0.8 * fine), 0.88 * smoothstep(74.0, 20.0, r9)); }`).join('\n')} }      // (burnt black under the flares)
     q2 = abs(land - vec2(-11500.0, -8960.0)) - vec2(560.0, 17.0); if (q2.x < 60.0 && q2.y < 14.0) { float s1 = smoothstep(8.0, -6.0, max(q2.x * 0.5, q2.y + 9.0 * (fine - 0.5) + 6.0 * (mid - 0.5))); alb = mix(alb, vec3(0.40, 0.235, 0.130) * (0.84 + 0.32 * fine), 0.85 * s1); alb *= 1.0 - 0.30 * s1 * smoothstep(0.55, 0.0, abs(abs(land.y + 8960.0) - 2.6)) * (0.5 + 0.5 * mid); }
     q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.40, 0.215, 0.115) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 460.0 * (mid - 0.5) + 180.0 * (fine - 0.5)));
   }
 `;
 
-// after the light is laid: the two flares of the oil field throw theirs on the ground round them, and flicker
-export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, high: 66 }];
 // ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
 const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const LIGHT = /* glsl */`

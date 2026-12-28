@@ -6,6 +6,7 @@ import { Dust } from './dust.js';
 import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
 import { buildRiver } from './desert-river.js';
+import { life } from './desert-life.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
@@ -41,11 +42,11 @@ function* ninewells(kit, T) {
 export const PUMPS = (() => { const r = dice(77), out = []; for (let k = 0; out.length < 34 && k < 900; k++) { const a = r() * TAU, q = 330 + 1750 * Math.sqrt(r()), x = -3000 + Math.cos(a) * q, z = 12500 + Math.sin(a) * q; if (WELLS.every(w => Math.hypot(w[0] - x, w[1] - z) > 150) && out.every(p => Math.hypot(p[0] - x, p[1] - z) > 190)) out.push([x, z, r() * TAU, r()]); } return out; })();
 
 // What moves, moved in the shader: `aHouse.w` 20: a pump's beam (aHouse.x metres from its pivot, .z which pump's time); 21: a car of the train (which one: aHouse.z)
-export const CARS = 15, TRAIN = CARS * 17;
+export const CARS = 15, TRAIN = CARS * 17, LORRIES = 7;
 export function movingLook(mat) {
   mat.vertexShader = mat.vertexShader.replace('} else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz', `} else if (aHouse.w > 20.0 && aHouse.w < 21.0) { wp.y += aHouse.x * 0.34 * sin(uTime * 1.05 + aHouse.z * 6.2832); vHouse.zw = vec2(0.0, 19.4);
-  } else if (aHouse.w > 21.0 && aHouse.w < 22.0) { vec4 car = uTrain[int(aHouse.z + 0.5)]; vec3 own1 = position; vec2 way1 = vec2(cos(car.w), sin(car.w)); vec2 at1 = car.xz + vec2(own1.x * way1.x - own1.z * way1.y, own1.x * way1.y + own1.z * way1.x); wp.xz = at1 + floor((cameraPosition.xz - at1) / 65536.0 + 0.5) * 65536.0; wp.y = car.y + own1.y; vHouse.zw = vec2(0.0, 19.4);
-  } else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz`).replace('void main() {', `uniform vec4 uTrain[${CARS}];\nvoid main() {`);
+  } else if (aHouse.w > 21.0 && aHouse.w < 22.0) { vec4 car = uTrain[int(aHouse.z + 0.5)]; vec3 own1 = position - vec3(32768.0, 0.0, 32768.0); vec2 way1 = vec2(cos(car.w), sin(car.w)); vec2 at1 = car.xz + vec2(own1.x * way1.x - own1.z * way1.y, own1.x * way1.y + own1.z * way1.x); wp.xz = at1 + floor((cameraPosition.xz - at1) / 65536.0 + 0.5) * 65536.0; wp.y = car.y + own1.y; vHouse.zw = vec2(0.0, 19.4);
+  } else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz`).replace('void main() {', `uniform vec4 uTrain[${CARS + LORRIES}];\nvoid main() {`);
   if (!mat.vertexShader.includes('uTrain[int')) console.warn('The desert\'s pumps stand still: the land\'s shader has changed.');
   return mat;
 }
@@ -66,7 +67,7 @@ function* moving(kit, T) {
     for (const e of [-1, 1]) { T.box(e * 5, 0, 0.1, 0.95, 3.2, 2.2, [0.06, 0.055, 0.05]); if (k) T.solid(0, 2.75, 0).face(Array.from({ length: 4 }, (_, i) => [e * 6.7, 2.75 + Math.sin(i * TAU / 4 + 0.785) * 1.4, Math.cos(i * TAU / 4 + 0.785) * 1.4]), [0.06, 0.055, 0.05], 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY); }
     T.pad(); for (let v = o / 4; v < T.own.length / 4; v++) { T.own[v * 4 + 2] = k; T.own[v * 4 + 3] = 21.4; }
   }
-  const mat = kit.moving = movingLook(kit.use(new kit.THREE.ShaderMaterial(kit.lend.builtLook()))), cars = Array.from({ length: CARS }, () => new kit.THREE.Vector4()); mat.uniforms.uTrain = { value: cars };
+  const mat = kit.moving = movingLook(kit.use(new kit.THREE.ShaderMaterial(kit.lend.builtLook()))), cars = kit.cars = Array.from({ length: CARS + LORRIES }, () => new kit.THREE.Vector4()); mat.uniforms.uTrain = { value: cars };
   // (its bounding ball: the field, or the cars that lie about the country's corner would make it as wide as the country)
   const m = T.done('Ninewells, moving', 9000, mat); const q = kit.list.at(-1); q.x = -5600; q.z = 12000; q.r = 5200;
   // the train goes to the harbour and back, slowly, and waits at either end
@@ -126,7 +127,7 @@ function tanker(kit, T, x, z, a, col, seed) {
 
 // Fort Tamar: the square fort with its towers, lanes of mud houses that grew without a plan, the market, the palms round the pool, and the strip with three old aircraft beside it
 export const TAMAR = { x: -11500, z: -9500, fort: [-11620, -9640], pool: [-11330, -9330], strip: [[-12050, -8960], [-10950, -8960]], market: [-11490, -9470] };
-function* tamar(kit, T) {
+function* tamar(kit, T) { HEARTHS.length = 0;
   const h = kit.heightAt, r = dice(515), [fx, fz] = TAMAR.fort, [px, pz] = TAMAR.pool, [mx, mz] = TAMAR.market, W1 = [0.64, 0.375, 0.21], turn = 0.16;
   const tone = () => { const k = 1.05 + 0.5 * r(), w = r(); return [0.55 * k, (0.31 + 0.03 * w) * k, (0.172 + 0.045 * w) * k]; };
   // the fort: walls 9 m high with their walk and teeth, four round towers, a gate, rooms along the inside, a keep
@@ -139,7 +140,7 @@ function* tamar(kit, T) {
   for (let k = 0; k < 8; k++) { yield; let a = k / 8 * TAU + 0.3 * r(), x = mx + Math.cos(a) * 28, z = mz + Math.sin(a) * 28; const lane = [[x, z]]; for (let i = 0; i < 20; i++) { a += (r() - 0.5) * 0.6; x += Math.cos(a) * 12; z += Math.sin(a) * 12; if (Math.max(Math.abs(x - fx), Math.abs(z - fz)) < 58 || Math.hypot(x - px, z - pz) < 60) break; lane.push([x, z]); } lanes.push(lane); if (lane.length > 2) T.at(0, 0, 0).road(lane, 1.1, [0.50, 0.32, 0.19], 0.2 + k * 0.07); }
   const byLane = (x, z) => { let d = 1e9, w = 0; for (const l of lanes) for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, e] = l[i], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2))), q = Math.hypot(x - a - (c - a) * t, z - b - (e - b) * t); if (q < d) { d = q; w = Math.atan2(e - b, c - a); } } return [d, w]; };
   for (let j = -19; j <= 19; j++) { if ((j + 19) % 6 === 5) yield; for (let i = -19; i <= 19; i++) { const x = mx + i * 11.6 + (j & 1) * 5.8 + (r() - 0.5) * 4.4, z = mz + j * 10.6 + (r() - 0.5) * 4.0, R = Math.hypot(x - mx, (z - mz) * 1.12); if (R > 214 || r() > 1.04 - Math.pow(R / 214, 1.7)) continue; const w = 8.2 + 4.2 * r(), d = 7 + 3 * r(); if (!clear(x, z, 5)) continue; const [q, way] = byLane(x, z); if (q < d / 2 + 1.7) continue; homes.push([x, z, 0, (q < 24 ? way : 0.2) + (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.16, w, d]); } }
-  yield; for (let i = 0; i < homes.length; i++) { const [x, z, , a, w, d] = homes[i]; if (i % 8 === 7) yield; const col = tone(), high = r() < 0.27 ? 6 : 3.1 + 0.5 * r(); T.mud(x, z, a, w, d, high, col, 0.02 + r() * 0.96); if (high < 5 && r() < 0.35) T.mud(x + Math.cos(a) * w * 0.2, z + Math.sin(a) * w * 0.2, a, w * 0.5, d * 0.62, 5.6, tone(), 0.02 + r() * 0.96, { shade: false }); if (r() < 0.5) { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + 3 + 3 * r(), D = d / 2 + 3; for (const [p, q, e, f] of [[u, 0, 0.35, 2 * D], [0, D, 2 * u, 0.35]]) { T.put(x + p * c - q * s, z + p * s + q * c, a).box(0, 0, -1, 1.7, e, f, col, 12.4, 0); } } if (i % 6 === 0) kit.lamp(x - Math.sin(-a) * -(d / 2 + 0.6) , h(x, z) + 3, z - Math.cos(a) * (d / 2 + 0.6), WARM, { size: 0.7 }); }
+  yield; for (let i = 0; i < homes.length; i++) { const [x, z, , a, w, d] = homes[i]; if (i % 8 === 7) yield; const col = tone(), high = r() < 0.27 ? 6 : 3.1 + 0.5 * r(); T.mud(x, z, a, w, d, high, col, 0.02 + r() * 0.96); if (i % 7 === 3) (kit.roofs ??= []).push([x, z, a, w, d, high]); if (i % 23 === 9 && HEARTHS.length < 7) HEARTHS.push([x, z]); if (high < 5 && r() < 0.35) T.mud(x + Math.cos(a) * w * 0.2, z + Math.sin(a) * w * 0.2, a, w * 0.5, d * 0.62, 5.6, tone(), 0.02 + r() * 0.96, { shade: false }); if (r() < 0.5) { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + 3 + 3 * r(), D = d / 2 + 3; for (const [p, q, e, f] of [[u, 0, 0.35, 2 * D], [0, D, 2 * u, 0.35]]) { T.put(x + p * c - q * s, z + p * s + q * c, a).box(0, 0, -1, 1.7, e, f, col, 12.4, 0); } } if (i % 6 === 0) kit.lamp(x - Math.sin(-a) * -(d / 2 + 0.6) , h(x, z) + 3, z - Math.cos(a) * (d / 2 + 0.6), WARM, { size: 0.7 }); }
   yield;
   // the market: awnings on poles in rows, and carts and lorries by it
   const CLOTH = [[0.50, 0.12, 0.06], [0.52, 0.36, 0.10], [0.10, 0.20, 0.27], [0.56, 0.50, 0.40], [0.30, 0.30, 0.14], [0.44, 0.22, 0.09]]; for (let k = 0; k < 26; k++) { const u = (k % 7 - 3) * 7.6 + r() * 1.5, v = (Math.floor(k / 7) - 1.5) * 9 + r() * 1.5, w = 4.4 + 1.6 * r(), d = 3.4 + r(), col = CLOTH[Math.floor(r() * 6)]; T.put(mx + u, mz + v, 0.2 + (r() - 0.5) * 0.2).solid(0, -9, 0).face([[-w / 2, 2.3, -d / 2], [w / 2, 2.3, -d / 2], [w / 2, 3.1, d / 2], [-w / 2, 3.1, d / 2]], col, 0, [[0, 0], [w, 0], [w, d], [0, d]], 0, 11.3); for (const [e, f, y] of [[-1, -1, 2.3], [1, -1, 2.3], [1, 1, 3.1], [-1, 1, 3.1]]) T.box(e * w * 0.48, f * d * 0.48, -0.3, y, 0.09, 0.09, [0.20, 0.13, 0.08]); T.box(0, -d * 0.2, 0, 0.9, w * 0.8, 1, [0.25, 0.16, 0.10], 9.3); if (k % 5 === 0) kit.lamp(mx + u, h(mx + u, mz + v) + 2.2, mz + v, WARM, { size: 0.7 }); }
@@ -163,7 +164,8 @@ function oldBird(T, x, z, a, k) {
     T.tube([[4.3, up(4.2) - 0.35, s * 3.3], [-1.6, up(-1) - 0.25, s * 3.3]], 0.62, D, 9); T.box(4.36, s * 3.3, up(4.2) - 2.1, up(4.2) + 1.4, 0.05, 0.2, DARK).box(1.4, s * 3.3, 0.1, 1.15, 1.0, 0.3, [0.02, 0.02, 0.02]).box(1.5, s * 3.3, 0.7, up(1) - 0.6, 0.16, 0.16, STEEL); }
   T.solid(-7.6, 9, 9).face([[-6.0, up(-6) + 0.5, 0], [-7.4, up(-7) + 3.1, 0], [-8.6, up(-8) + 3.1, 0], [-8.7, up(-8.4) + 0.3, 0]], [0.55, 0.20, 0.05], 0, [[0, 0], [1, 2], [2, 2], [3, 0]], 0, STEELY); T.box(2.6, 0, up(2.6) + 0.7, up(2.6) + 1.5, 2.6, 1.0, G, 14.3, 1, P, PLAIN).box(-7.9, 0, 0, up(-7.9), 0.25, 0.25, DARK); T.shadow(x, z, a, 13, 1.7, 2.6); T.shadow(x, z, a + Math.PI / 2, 19, 1.8, 2.2);
 }
-function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a).box(0.4, 0, 0.7, 1.3, 7.6, 2.2, DARK, STEELY).box(3.4, 0, 1.0, 2.9, 1.9, 2.3, [[0.34, 0.28, 0.17], [0.16, 0.20, 0.13], [0.42, 0.16, 0.07]][k % 3], STEELY).box(3.7, 0, 2.0, 2.7, 1.5, 2.34, [0.03, 0.035, 0.04], 14.3, 1, null); if (tank) T.tube([[-3.2, 2.3, 0], [2.2, 2.3, 0]], 1.05, WHITE, 9); else T.box(-0.8, 0, 1.3, 3.0, 5.6, 2.3, [0.30, 0.26, 0.17], 11.3); for (const u of [-2.4, -1.2, 3.2]) for (const v of [-1.05, 1.05]) T.box(u, v, 0, 1.0, 1.0, 0.36, [0.02, 0.02, 0.02]); return T; }
+function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a); return lorryAt(T, k, tank); }
+function lorryAt(T, k, tank) { T.box(0.4, 0, 0.7, 1.3, 7.6, 2.2, DARK, STEELY).box(3.4, 0, 1.0, 2.9, 1.9, 2.3, [[0.34, 0.28, 0.17], [0.16, 0.20, 0.13], [0.42, 0.16, 0.07]][k % 3], STEELY).box(3.7, 0, 2.0, 2.7, 1.5, 2.34, [0.03, 0.035, 0.04], 14.3, 1, null); if (tank) T.tube([[-3.2, 2.3, 0], [2.2, 2.3, 0]], 1.05, WHITE, 9); else T.box(-0.8, 0, 1.3, 3.0, 5.6, 2.3, [0.30, 0.26, 0.17], 11.3); for (const u of [-2.4, -1.2, 3.2]) for (const v of [-1.05, 1.05]) T.box(u, v, 0, 1.0, 1.0, 0.36, [0.02, 0.02, 0.02]); return T; }
 
 // The Charter's field on the salt: the runway itself is drawn on the ground (desert.js, its own words); here its sheds, its tower, its fuel, its quarters, all straight and all alike
 function* field(kit, T) {
@@ -192,6 +194,25 @@ function* station(kit, T) {
   yield; yield* T.doneSoft('Cairn Ridge', 14000);
 }
 
+// Lorries on the two long roads, and what else is small and alive: men at work, goats by the pool, washing on the roofs of Tamar. (The lorries go in the train's shader: uTrain, after its cars)
+const HEARTHS = [];
+function* people(kit, T) {
+  const h = kit.heightAt, r = dice(4711), cars = kit.cars ??= Array.from({ length: CARS + LORRIES }, () => new kit.THREE.Vector4()), CLOTHES = [[0.56, 0.52, 0.45], [0.20, 0.25, 0.33], [0.42, 0.17, 0.08], [0.60, 0.42, 0.14], [0.13, 0.12, 0.11]];
+  const man = (x, z, a, col) => T.put(x, z, a).box(0, 0, 0, 0.85, 0.24, 0.32, [col[0] * 0.6, col[1] * 0.6, col[2] * 0.6]).box(0, 0, 0.85, 1.5, 0.26, 0.46, col).box(0, 0, 1.5, 1.78, 0.22, 0.22, [0.16, 0.09, 0.055]);
+  const some = (n, x, z, far, cols) => { for (let i = 0; i < n; i++) { const a = r() * TAU, q = far * Math.sqrt(r()); man(x + Math.cos(a) * q, z + Math.sin(a) * q, r() * TAU, cols[Math.floor(r() * cols.length)]); } };
+  some(22, TAMAR.market[0], TAMAR.market[1], 30, CLOTHES); some(8, TAMAR.market[0] - 20, TAMAR.market[1] + 46, 22, CLOTHES); some(5, -11690, -9012, 24, CLOTHES); some(6, TAMAR.pool[0] - 40, TAMAR.pool[1] + 18, 9, CLOTHES); yield;
+  const WORK = [[0.55, 0.22, 0.04], [0.16, 0.20, 0.24], [0.55, 0.50, 0.10]]; for (const [x, z] of WELLS) some(3, x, z + 17, 9, WORK); some(9, -2870, 12440, 34, WORK); some(6, -2990, 12572, 16, WORK); some(10, -13080, 13730, 60, WORK); some(6, -13980, 14122, 6, WORK); yield;
+  for (let i = 0; i < 46; i++) { const a = r() * TAU, q = 60 + 46 * r() ** 0.6, x = TAMAR.pool[0] - 70 + Math.cos(a) * q * 0.7, z = TAMAR.pool[1] + 70 + Math.sin(a) * q * 0.5, t = r() * TAU, c = [[0.05, 0.04, 0.035], [0.52, 0.46, 0.38], [0.24, 0.13, 0.07]][Math.floor(r() * 3)]; T.put(x, z, t).box(0, 0, 0.36, 0.82, 0.95, 0.34, c).box(0.58, 0, 0.72, 1.06, 0.36, 0.2, c); for (const e of [-0.36, 0.34]) T.box(e, 0, 0, 0.4, 0.09, 0.26, [c[0] * 0.7, c[1] * 0.7, c[2] * 0.7]); if (i % 12 === 11) yield; }
+  // (lines of washing from corner to corner of the roofs)
+  const CLOTH = [[0.80, 0.78, 0.72], [0.50, 0.10, 0.06], [0.10, 0.24, 0.40], [0.72, 0.50, 0.12], [0.78, 0.74, 0.66]]; for (const [x, z, a, w, d, high] of kit.roofs ?? []) { T.put(x, z, a); const y = high - 0.4, n = 3 + Math.floor(r() * 3), v = (r() - 0.5) * d * 0.5; for (const e of [-1, 1]) T.box(e * w * 0.38, v, y, y + 2.0, 0.08, 0.08, [0.2, 0.14, 0.09]); T.bar([-w * 0.38, y + 1.95, v], [w * 0.38, y + 1.95, v], 0.02, DARK); for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) * w * 0.7 / n, e = w * 0.27 / n, col = CLOTH[Math.floor(r() * 5)], sway = 0.25 * (r() - 0.3); for (const s of [-1, 1]) T.solid(u, y + 1.4, v - s * 9).face([[u - e, y + 1.95, v], [u + e, y + 1.95, v], [u + e, y + 0.8, v + sway], [u - e, y + 0.8, v + sway]], col, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 11.3); } }
+  yield; yield* T.doneSoft('men, goats and washing', 2600); kit.list.at(-1).r = 9000; yield;
+  T = shapes(kit); for (let k = 0; k < LORRIES; k++) { T.pad(); const o = T.own.length; T.at(0, 0, 0); lorryAt(T, k, k === 1 || k === 2); T.pad(); for (let v = o / 4; v < T.own.length / 4; v++) { T.own[v * 4 + 2] = CARS + k; T.own[v * 4 + 3] = 21.4; } }
+  const m = T.done('lorries on the road', 5000, kit.moving), q = kit.list.at(-1); q.x = -5200; q.z = 0; q.r = 15500;
+  const way = pts => { const out = []; let long = 0; pts.forEach((p, i) => { if (i) long += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); out.push([p[0], p[1], long]); }); return out; }, A = way(ROADS[2].pts), B = way([...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1, 4)]);
+  const put = (W, s, turn, out) => { let i = 1; while (i < W.length - 1 && W[i][2] < s) i++; const a = W[i - 1], c = W[i], l = c[2] - a[2], t = (s - a[2]) / l, dx = (c[0] - a[0]) / l * turn, dz = (c[1] - a[1]) / l * turn, x = a[0] + (c[0] - a[0]) * t - dz * 2.4, z = a[1] + (c[1] - a[1]) * t + dx * 2.4; out.set(kit.X(x), h(x, z) + 0.15, kit.Z(z), Math.atan2(dz, dx)); };
+  kit.each((camera, time) => { for (let k = 0; k < LORRIES; k++) { const W = k < 4 ? A : B, long = W[W.length - 1][2] - 8, u = (time * (k < 4 ? 15 : 17) + (k < 4 ? k * 62 + 5200 : (k - 4) * 3900 + 2600)) % (2 * long); put(W, 4 + (u < long ? u : 2 * long - u), u < long ? 1 : -1, cars[CARS + k]); } });
+  void m; yield; life(kit, { cars, first: CARS, lorries: LORRIES, fires: FLARES, hearths: HEARTHS, pool: TAMAR.pool });
+}
 // The flames on the oil field's flares: a sheet of fire a flare, turned to the eye, leaning with the wind; the ground's shader knows of their light (desert.js)
 function flames(kit) {
   const THREE = kit.THREE, g = new THREE.InstancedBufferGeometry(), at = []; for (const f of FLARES) at.push(kit.X(f.x), kit.heightAt(f.x, f.z) + f.high - 1, kit.Z(f.z), f.high * 0.45);
@@ -207,7 +228,7 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
   kit.add(m, { see: 16000, x: -2970, z: 12550, r: 900 }); for (const f of FLARES) kit.lamp(f.x + 8, kit.heightAt(f.x, f.z) + f.high + 15, f.z + 4, [1, 0.42, 0.10], { size: 5 });
 }
 
-export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames };
+export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames, people };
 export function* build(kit) {
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
   for (const f of Object.values(PARTS)) { const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }

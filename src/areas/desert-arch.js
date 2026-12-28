@@ -31,7 +31,7 @@ void main() {
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, vWorld.y) * dist, dist); gl_FragColor = vec4(mix(airColor(skyLow(to.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left), 1.0);
 }`;
 export function* buildArch(kit) {
-  const T = kit.THREE, nx = -ARCH.dz, nz = ARCH.dx, N = 132, R = 44, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [];
+  const T = kit.THREE, nx = -ARCH.dz, nz = ARCH.dx, N = 100, R = 34, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [];
   for (let i = 0; i <= N; i++) { if (i % 12 === 11) yield; const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.6 + 0.9 * Math.abs(s) / HALF_SPAN;
     for (let k = 0; k < R; k++) { const t = k / R * 6.28319, c = Math.cos(t), q = Math.sin(t), v = Math.sign(q) * Math.pow(Math.abs(q), 0.58) * tall; let y = mid + v, u = Math.sign(c) * Math.pow(Math.abs(c), 0.5) * o.wide;
       // (beds that stand out and beds worn back, blocks gone from its edges, its foot spreading into the wall)

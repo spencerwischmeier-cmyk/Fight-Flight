@@ -43,14 +43,18 @@ void main() {
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, vFrom.y + cameraPosition.y) * dist, thinAir(dist, cameraPosition.y)); gl_FragColor = vec4(mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left), alpha);
 }`;
 export function* buildRiver(kit) {
-  const T = kit.THREE, h = kit.heightAt, SIDE = [-64, -44, -28, -15, 0, 15, 28, 44, 64], pos = [], run = [], idx = []; let i = 1, rows = 0;
-  for (let s = 0; s < LONG - 460; s += 26) {
-    while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(s), w = wideAt(s), y = floorOf(s) + 0.8;
-    for (const o of SIDE) { const q = m + o, x = a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * q, z = a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * q; pos.push(x, Math.abs(o) < 20 ? y : Math.max(y, h(x, z) + 0.35), z); run.push(s, o, w); }
-    if (rows++) for (let k = 0; k < 8; k++) { const p = (rows - 1) * 9 + k, q = p - 9; idx.push(q, p, q + 1, q + 1, p, p + 1); } if (rows % 40 === 0) yield;
-  }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aRun', new T.BufferAttribute(new Float32Array(run), 3)); g.setIndex(idx); const u = kit.land.u, pick = {};
+  // (in lengths of two kilometres, one material: what is not in the picture is not drawn)
+  const T = kit.THREE, h = kit.heightAt, SIDE = [-64, -36, -17, 0, 17, 36, 64], W = SIDE.length, u = kit.land.u, pick = {}, LENGTH = 78;
   for (const k of ['uNoise', 'uSkyLut', 'uShade', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uFill', 'uTime', 'uHalf', 'uShadeK', 'uDayK', 'uWeather', 'uDrift', 'uShadeLow', 'uBigAt', 'uBigWay', 'uBigUp']) if (u[k]) pick[k] = u[k];
-  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'the river', vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, depthWrite: false, uniforms: pick, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
-  m.name = 'the river'; m.frustumCulled = false; m.renderOrder = 905; kit.add(m, { see: 9000, x: -1500, z: -500, r: 12500 }); return m;      // (after the land, which is drawn at 900)
+  const look = kit.use(new T.ShaderMaterial({ name: 'the river', vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, depthWrite: false, uniforms: pick, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }));
+  let i = 1; for (let from = 0; from < LONG - 460; from += LENGTH * 26) {
+    const pos = [], run = [], idx = []; let mx = 0, mz = 0; const rows = Math.min(LENGTH, Math.floor((LONG - 460 - from) / 26)); if (rows < 1) break;
+    for (let j = 0; j <= rows; j++) {
+      const s = from + j * 26; while (i > 1 && LINE[i - 1][3] > s) i--; while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(s), w = wideAt(s), y = floorOf(s) + 0.8;
+      for (const o of SIDE) { const q = m + o, x = a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * q, z = a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * q; pos.push(x, Math.abs(o) < 20 ? y : Math.max(y, h(x, z) + 0.35), z); run.push(s, o, w); if (!o) { mx += x / (rows + 1); mz += z / (rows + 1); } }
+      if (j) for (let k = 0; k < W - 1; k++) { const p = j * W + k, q = p - W; idx.push(q, p, q + 1, q + 1, p, p + 1); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aRun', new T.BufferAttribute(new Float32Array(run), 3)); g.setIndex(idx);
+    const m = new T.Mesh(g, look); m.name = 'the river'; m.frustumCulled = false; m.renderOrder = 905; kit.add(m, { see: 8000, x: mx, z: mz, r: 1250 }); yield;      // (after the land, which is drawn at 900)
+  }
 }
