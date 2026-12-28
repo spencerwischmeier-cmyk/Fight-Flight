@@ -256,7 +256,7 @@ ${SEA_BED}#endif
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
   if (gloss > 0.0) { vec3 r = reflect(rd, N); float g1 = 1.0 - max(-rd.y, 0.0); g1 *= g1; col += gloss * (0.02 + 0.45 * g1 * g1) * max(vSkyA + vSkyB * dot(r.xz, uSunAz), 0.0) * open + gloss * sunE * sun * 0.25 * pow(max(dot(r, uSunDir), 0.0), 60.0); }
 ${rivers ? RIVER_LIGHT(A, L) : ''}  if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
-${A.glsl?.light ?? ''}
+${mist ? MIST_GLSL(A) : ''}${A.glsl?.light ?? ''}
 #ifdef SHORE
   if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));
 ${SEA_VEIL}
@@ -264,7 +264,7 @@ ${SURF}  if (vWorld.y < -11.9 || (uRimLand < 0.5 && inside < 0.01 && vWorld.y < 
 #else
   float alpha = 1.0;
 #endif
-${mist ? MIST_GLSL(A) : ''}  vec3 left1 = vLeft; if (dist < 150.0) left1 = 1.0 - (vHazeK + AIR_BLUE) * dist;
+  vec3 left1 = vLeft; if (dist < 150.0) left1 = 1.0 - (vHazeK + AIR_BLUE) * dist;
   col = mix(vAir, col, left1);
   if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));

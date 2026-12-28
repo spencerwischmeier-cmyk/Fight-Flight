@@ -332,6 +332,7 @@ export class Storm {
   // daylight), or go back to sleep.
   // `more`: { night, grey, lamps, wall } of the sky (wall: a front that stands, sky.js: the storm lies on one side of its line for good; (lightning a long way off under the night's; snow over the north under a grey one; the lights of far aircraft).
   set(on, map, low, light, more) {
+    on &&= !!map;      // (over another country no clouds are handed over but by whoever wants its rain: scenery.js, setSky)
     this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
