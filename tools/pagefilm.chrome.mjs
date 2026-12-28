@@ -60,7 +60,8 @@ const STILLS = process.env.STILLS ? JSON.parse(process.env.STILLS) : null;
 for (const s of STILLS ?? []) try {
   await size(s.w ?? W, s.h ?? H);
   await page.evaluate(s => { const G = window.__game, F = document.getElementById('front'); document.documentElement.classList.add('ios', 'standalone'); if (s.sky) G.scenery.setHomeSky?.(s.sky); if (s.page === 'front' && F.hidden) G.menus.front.show(); if (s.page === 'start' && !F.hidden) document.getElementById('front-go').click(); }, s);
-  for (let i = 0; i < 4; i++) { await pass(700, 50); await page.evaluate(() => window.__film.sleep(250)); } if (s.js) { await page.evaluate(js => new Function(js)(), s.js); await pass(600, 50); await page.evaluate(() => window.__film.sleep(300)); } await pass(s.wait ?? 60); const f = `${dir}/${String(files.length).padStart(2, '0')}-${s.name ?? s.page}-${s.sky ?? ''}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(path.basename(f), secs());
+  for (let i = 0; i < 4; i++) { await pass(700, 50); await page.evaluate(() => window.__film.sleep(250)); } if (s.js) { await page.evaluate(js => new Function(js)(), s.js); await pass(600, 50); await page.evaluate(() => window.__film.sleep(300)); } await page.evaluate(async () => { const C = window.__film; for (let i = 0; i < 14; i++) { C.dark = false; await C.step(16.7); } });      // (all drawn: the clouds are made over several pictures)
+  const f = `${dir}/${String(files.length).padStart(2, '0')}-${s.name ?? s.page}-${s.sky ?? ''}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(path.basename(f), secs());
 } catch (e) { console.log('no', JSON.stringify(s), String(e).slice(0, 300)); }
 if (STILLS) cols = +(process.env.COLS ?? 2); else for (const F of FILMS) try {
   const go = !only || only.split(',').includes(F.id), seen = [];
