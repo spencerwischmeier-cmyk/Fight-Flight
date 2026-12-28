@@ -30,20 +30,20 @@ export const OLDPATIENCE = {
       objective: { type: 'job' },
       groups: [{ n: 2, at: 55, kind: 'fighter', bearing: 80, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters, off her deck' }],
       start: { toast: 'That is not a hill', say: 'a39Go' },
-      tips: [{ at: 24, say: 't39Kitchen' }],
+      tips: [{ at: 21, say: 'e39Way' }],
       done: { toast: 'Her guns are silent', say: 'v39Cranes' }, rest: 0,
     },
     {
       goal: 'Her engine houses', plan: 'Tear off her plates, and stop both engines behind them', mood: 'boss', boss: true,
       objective: { type: 'job' }, at: { ...S(5400, 5600), y: 1100, toward: FROM },
       groups: [{ n: 3, at: 25, kind: 'drone', bearing: 0, distance: 6500, height: 1000, hold: 8, toast: 'Drones, off her deck' }, { n: 2, at: 80, kind: 'fighter', bearing: -80, distance: 7000, height: 1800, hold: 9 }],
-      tips: [{ at: 5, toast: 'Both plates of one house, then in' }, { at: 12, say: 'q39Hour' }],
+      tips: [{ at: 5, toast: 'Both plates of one house, then in' }, { at: 12, say: 'q39Hour' }, { at: 25, say: 't39Kitchen' }],
       done: { toast: 'Both engines are out. She goes on', say: 'a39Open' }, rest: 0,
     },
     {
       goal: 'Her furnace', plan: 'Into the furnace, while its doors stand open', mood: 'boss', boss: true,
       objective: { type: 'job' }, at: { ...S(5800, 5900), y: 1100, toward: FROM },
-      tips: [{ at: 1.5, toast: 'She gathers for one more blow' }, { at: 12, toast: 'Between the chimneys, from above' }],
+      tips: [{ at: 1.5, toast: 'She gathers for one more blow' }, { at: 12, toast: 'Between the chimneys, from above' }, { at: 14, say: 'e39Stop' }],
       done: { toast: 'The salt is breaking under her' }, rest: 0,
     },
     {
@@ -77,7 +77,7 @@ export class Patience extends Sand {
     }
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
-    if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
+    if (L.mended !== this.spoken) { this.spoken = L.mended; this.once('t39Again', 6, 0.4, 6); }
     if (L.phase === 'falling') this.short ??= this._left(); this._blow(); const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 100) { f.failed = 'town'; return; } if (left < 1000) this.once('v39Near', 7, 0, 7); }
     if (n === 0) { let gone = 0; for (const i of this.first) if (!L.slots[i].alive) gone++; f.total = 6; f.done = gone; f.complete = this.pt > 0.5 && gone === 6; if (gone >= 1) this.once('v39Tea', 4, 2, 9); }
     else if (n === 1) { f.total = 2; f.done = L.lostE.size; f.complete = f.done === 2 || !L.up; }
