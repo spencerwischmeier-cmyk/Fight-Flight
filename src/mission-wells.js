@@ -112,7 +112,7 @@ export class Wells extends Sand {
       f.total = 6; f.done = this.crews.length - live; f.complete = this.sent >= 3 && live === 0;
     } else {
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1500, { x: 0, z: 0 }, { hold: 7, prey: this.friends.list[i % 3]?.alive ? this.friends.list[i % 3] : this.friends.lead })); this.tell.toast(kind === 'ace' ? 'An ace, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
-      f.total = 5; const left = this.up(this.came); f.done = this.came.length - left; f.complete = !this.flights.length && left === 0;
+      f.total = 5; const left = this.up(this.came); f.done = this.came.length - left; f.complete = !this.flights.length && left === 0; if (f.complete) this.tell.note?.('sands-wells', this.wells.filter(w => w.burns).map(w => w.i).join());          // (what burns stands over the desert for the rest of the act: Sand._smoke)
       if (f.done >= 2) this.once(this.burning ? 't32Tally' : 't32Nine', 6, 1, 9);
     }
   }
