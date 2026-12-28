@@ -76,7 +76,7 @@ export class Ice extends NorthJob {
     this.stood = true;
   }
   _fall(s) {
-    s.down = 0.01; this.fell++; const C = this.C; this.near(s.at); const W = this.see(0)?.falls; if (W) W.calve(s.at.x, s.at.z, 0, 1, 206, 88); else { this._a.copy(s.at).setY(30); this.puff(this._a, 10, 0, 2, 12, 60, 3.2, 14, 52); } this.tell.boom?.(s.at, 1, 'iceFall'); this.tell.boom?.(s.at, 0.6);
+    s.down = 0.01; this.fell++; const C = this.C; this.near(s.at); const W = this.see(0)?.falls; if (W) W.calve(s.at.x, s.at.z, 0, 1, 206, 88); else { this._a.copy(s.at).setY(30); this.puff(this._a, 10, 0, 2, 12, 60, 3.2, 14, 52); } this.tell.boom?.(s.at, 1, 'glacierFall') ?? this.tell.boom?.(s.at, 1, 'iceFall'); this.tell.boom?.(s.at, 0.6);
     if (this.fell !== 2) this.show(this.fell === 1 ? 3.4 : 5, this._eye = s.at.clone().setY(52), s.at, this.fell === 1 ? -150 : -110, this.fell === 1 ? 38 : 50, this.fell === 1 ? 330 : 430);          // (the first and the last: by then he is climbing away over the glacier)
     if (this.fell === 1) this.tell.say('a29One', 6, 0.5, 6); else if (this.fell === 2) this.tell.say('v29Two', 6, 0.5, 6);
     if (this.fell < 3) this.tell.toast(this.fell === 1 ? 'One slab down: two more' : 'Two down: one more', 'good');
