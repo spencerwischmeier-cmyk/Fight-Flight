@@ -389,6 +389,11 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - New checks: `missionleave` (every mission broken off five ways), `tableleavewhole.mjs`, `menuwalk` (every page by controller alone), `foesagaintest`, `jumble`, `waydoubt`, `holding`, `swupdate`.
 - In a check, a browser started by puppeteer is a session of its own: priority given to the shell does not reach it.
 
+## Added in the evening of Dec 27
+
+- **Everything open by a code**: five taps on the game's name on the main menu bring a small box (`src/open-all.js`, fetched at the fourth tap). `game.progress.openAll(true, weaponIds)` gives every aircraft, paint, weapon and upgrade and keeps what was his own beside it (`record.open`); `openAll(false)` puts it back. Missions, extras and rivals ask `game.progress.open` (`listFor` in `src/missions.js`). Medals go by what is truly his. Only the code's fingerprint is in the source: to change the code, change `PRINT`.
+- **The flying's music** is 2 dB louder and no longer muffled when nobody is near (`HEAT`, `STEP`, `ENGINE` in `src/audio.js`).
+
 ## Added in round 27 (Dec 27, half past seven)
 
 - Black coats keep their black: `ink` in a sky's line of `src/grade.js` (0 to 1: how much of the film of sky light a near-black paint is spared).

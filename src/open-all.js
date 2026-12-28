@@ -1,4 +1,4 @@
-// A small box for a code, behind five quick taps on the game's name on the main menu (src/menus.js). The right one opens the whole game: every
+// A small box for a code, behind five taps on the game's name on the main menu (src/menus.js). The right one opens the whole game: every
 // aircraft, paint, special weapon and upgrade, every mission and rival (Progress.openAll); typed again it puts all of it back as it was.
 // Only the code's fingerprint stands here, not the code. Nothing done in the game is touched either way, and no medal is given for it.
 import { game } from './game.js';
@@ -16,7 +16,7 @@ const STYLE = `#open-all{position:fixed;inset:0;z-index:60;display:grid;place-it
 #open-all input{width:100%;height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:0;background:rgba(255,255,255,.06);color:var(--ink);font:500 18px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;text-align:center;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
 #open-all input:focus{border-color:var(--amber)}#open-all p{margin:0;font-size:13px;line-height:1.45;color:var(--ink-dim);min-height:1.45em}#open-all p.good{color:var(--ink)}
 #open-all .no{animation:open-no .3s}@keyframes open-no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-#open-all .btns{display:flex;gap:8px}#open-all .btns button{flex:1;height:46px}`;
+#open-all .btns{display:flex;gap:8px}#open-all .btns button{flex:1;height:46px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12px;letter-spacing:.14em;text-transform:uppercase}#open-all #open-go{border-color:var(--amber);background:rgba(255,180,94,.16)}`;
 
 let box = null, busy = false;
 function build() {
