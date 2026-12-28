@@ -955,7 +955,8 @@ export function normalFromHeight(src, out = null, later = null) {
 export function runSteps(job, ms = 5) {
   const t0 = performance.now();
   while (job.i < job.steps.length) {
-    if (!job.steps[job.i]()) job.i++;
+    const r = job.steps[job.i](); if (r === 'wait') return false;      // (nothing more for this frame: src/painter.js)
+    if (!r) job.i++;
     if (performance.now() - t0 >= ms) break;
   }
   return job.i >= job.steps.length;

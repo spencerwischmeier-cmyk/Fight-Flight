@@ -18,6 +18,7 @@ import { PAINTS } from './paint.js';
 import { coatFor } from './paint-coats.js';
 import { SkinGlow, GLOW_PARS, GLOW } from './skin-glow.js';
 import { SHEET, finishSkin, paintJet, paintCanopy, paintNozzle, runSteps } from './jet-paint.js';
+import { Painter } from './painter.js';
 import { gradeFor, overSnow, overGround } from './grade.js';
 import { Moment } from './moment.js';
 import { GroundShade } from './ground-shade.js';
@@ -1201,7 +1202,7 @@ export class Jet {
     on('launch', m => { const S = this.stores; if (!S.told && m?.mine && S.rails.length) this._rail(S.next++ % S.rails.length, 2); });
     this.tanks = new Tanks(this, game, on);          // (drop tanks from the take-off to the first fight)
     on('respawn', () => this.stores.gone.fill(0));
-    on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); this._thin(1); });      // flying never starts in half-painted sheets
+    on('begin', () => { this.stores.gone.fill(0); this.begun = performance.now(); this.paintNow(); this._thin(1); Painter.rest(); });      // flying never starts in half-painted sheets
   }
 
   // ---- stores. `build(kind)` gives { geo, length, radius } with its origin on the rail and its nose along -Z
@@ -1554,21 +1555,24 @@ export class Jet {
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     };
-    const job = { key, id, steps: [], i: 0, coat: coat ?? sheet(SHEET, true), look: look ?? { orm: sheet(1024, false), normal: sheet(SHEET, false) }, fresh: [] };
-    if (!coat) job.fresh.push(job.coat);
-    if (!look) job.fresh.push(job.look.orm, job.look.normal);
+    // (beside the game where it can be: the sheets then come as numbers and go to the chip in strips, src/painter.js. Only what is missing: another coat of an aircraft that is known is its colours)
     const P = game.params, still = !!(P?.has?.('still') || (P && !P.has && P.still != null));
     // (spread only on the title screen and in the hangar: a change as flying begins, a test flight, is painted at once)
     const now = performance.now();
     const live = !still && this.spread !== false && !game.started && now - (this.begun ?? -1e9) > 1000 && this.drawn > 2 && now - this.lastDraw < 400;
+    const far = live && !coat ? Painter.ask(scheme, this.outlines, !look) : null, make = far ? (n, srgb) => Painter.sheet(n, srgb, this.paint.map.anisotropy) : sheet;
+    const job = { key, id, far, steps: [], i: 0, coat: coat ?? make(SHEET, true), look: look ?? { orm: make(1024, false), normal: make(SHEET, false) }, fresh: [] };
+    if (!coat) job.fresh.push(job.coat);
+    if (!look) job.fresh.push(job.look.orm, job.look.normal);
     // (the roughness and normal sheets depend on the aircraft only, so they are painted once for all its schemes)
-    paintJet(this.renderer, scheme, job.coat.image, this.outlines, look ? null : { o: job.look.orm.image, n: job.look.normal.image }, live ? job.steps : null);
+    if (far) job.steps.push(() => { const how = Painter.look(far); if (how === 'failed') { this._dropJob(); this.paintId = null; this.setPaint(scheme); return 'wait'; } if (how === 'wait') return 'wait'; });
+    else paintJet(this.renderer, scheme, job.coat.image, this.outlines, look ? null : { o: job.look.orm.image, n: job.look.normal.image }, live ? job.steps : null);
     if (!live) return this._done(job);
     // primer in the scheme's own colour until its sheets are ready (or what this aircraft wears now, if it is the same one in other colours)
     const same = look && this.wornBy === id;
     if (!same) this._prime(scheme);
     job.steps.push(() => { this._thin(KEEP - 1, id, same ? before : null); });      // (the oldest make room before the new ones come, not after)
-    for (const t of job.fresh) job.steps.push(() => { this._send(t); });      // then one sheet a frame goes to the graphics card
+    for (const t of job.fresh) job.steps.push(far ? Painter.fill(this.renderer, t, () => { const g = far.got, k = t === job.coat ? 'coat' : t === job.look.orm ? 'orm' : 'normal', b = g[k]; g[k] = null; return b; }) : () => { this._send(t); });      // then one sheet a frame goes to the graphics card
     this.job = job;
     this._wear(same ? before : this.paint.map, look ?? this.paint);
   }
@@ -1614,13 +1618,14 @@ export class Jet {
   _dropJob() {
     const j = this.job;
     if (!j) return;
-    this.job = null;
+    this.job = null; if (j.far) Painter.drop(j.far);
     for (const t of j.fresh) { t.dispose(); if (t.image) t.image.width = t.image.height = 0; }
   }
   // finish at once whatever is still being painted
   paintNow() {
     const j = this.job;
     if (!j) return;
+    if (j.far && !j.far.got) { const s = this.scheme, was = this.spread; this._dropJob(); this.paintId = null; this.spread = false; try { this.setPaint(s); } finally { this.spread = was; } return; }      // (it cannot be waited for: painted here after all)
     while (!runSteps(j, 1e9));
     this.job = null; this._done(j);
   }
