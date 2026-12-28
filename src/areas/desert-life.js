@@ -35,7 +35,8 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime; varying ve
 void main() {
   float k = vHow.z, t = vAt.y, x = vAt.x, size = max(vHow.y * 2.6, 5.0), up = k < 0.5 ? 2.2 : k < 1.5 ? 5.0 : k < 2.5 ? 7.0 : k < 3.5 ? 9.0 : -1.0; vec2 q = vec2(x * vHow.y, vHow.x - uTime * up); if (k > 2.5 && k < 3.5) q = vec2(asin(clamp(x, -1.0, 1.0)) * vHow.y * 0.8 + uTime * 7.0 + vHow.x * 0.7, vHow.x - uTime * up);
   float n = textureLod(uNoise, q / (size * 3.1) + vHow.w * 7.0, 1.5).r, m = textureLod(uNoise, q / (size * 1.1) + vHow.w * 3.0, 1.5).g, e = abs(x) + 1.05 * (n - 0.5) + 0.5 * (m - 0.5), a = smoothstep(0.92, 0.18, e);
-  float ends = k < 0.5 ? smoothstep(0.0, 0.03, t) * (1.0 - t) * 0.50 : k < 1.5 ? smoothstep(0.0, 0.04, t) * pow(1.0 - t, 1.4) * 0.75 : k < 2.5 ? smoothstep(0.0, 0.08, t) * pow(1.0 - t, 0.8) * 0.62 : k < 3.5 ? smoothstep(1.0, 0.35, t) * (0.34 + 0.35 * abs(x) + 0.5 * smoothstep(0.12, 0.0, t)) : smoothstep(0.0, 0.03, t) * pow(1.0 - t, 1.6) * 0.70;
+  float rest = max(1.0 - t, 0.0);      // (a hair under nought at its very end, and the power of that is no number: a black square on the picture)
+  float ends = k < 0.5 ? smoothstep(0.0, 0.03, t) * rest * 0.50 : k < 1.5 ? smoothstep(0.0, 0.04, t) * pow(rest, 1.4) * 0.75 : k < 2.5 ? smoothstep(0.0, 0.08, t) * pow(rest, 0.8) * 0.62 : k < 3.5 ? smoothstep(1.0, 0.35, t) * (0.34 + 0.35 * abs(x) + 0.5 * smoothstep(0.12, 0.0, t)) : smoothstep(0.0, 0.03, t) * pow(rest, 1.6) * 0.70;
   a *= ends * smoothstep(1.0, 0.86, abs(x)); if (a < 0.006) discard; gl_FragColor = vec4(mix(vAirCol, vCol * (0.78 + 0.5 * m), vLeft), a);
 }`;
 // ---- birds: 0 swallows and doves over the pool, 1 gulls, 2 vultures that hang over the canyon, 3 a flock that stands at the salt's edge until something comes that makes the ground shake

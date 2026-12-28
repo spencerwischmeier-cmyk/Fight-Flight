@@ -10,7 +10,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 
 // How much of each of the four grounds lies at a point: sand, rock, gravel, salt. `slope`: metres up for each metre along (0: level)
 const c0 = { side: 0, along: 0 };
-const POOL = [-11330, -9330], byPool = (x, z) => Math.hypot(x - POOL[0], z - POOL[1]), trodden = (x, z) => byPool(x, z) < 210 || Math.hypot(x + 11490, z + 9480) < 270;
+const POOL = [-11330, -9330], byPool = (x, z) => Math.hypot(x - POOL[0], z - POOL[1]), trodden = (x, z) => byPool(x, z) < 210 || Math.hypot(x + 11490, z + 9480) < 270 || Math.hypot(x + 3080, z - 12460) < 330;
 const inRiver = (x, z) => { canyonAt(x, z, c0); return c0.along > 40 && Math.abs(c0.side) < 420 && Math.abs(c0.side - meander(c0.along)) < 44; };
 export function ground(x, z, h, slope, out) {
   let sand = 0, rock = 0, salt = 0;
@@ -117,7 +117,7 @@ ${FLARES.map(q => `      { vec2 q9 = land - vec2(${f1(q.x)}, ${f1(q.z)}); float 
     q2 = land - vec2(-11430.0, -9430.0); r2 = dot(q2, q2); if (r2 < 4.4e5) {
       float n7 = textureLod(uNoise, p / 97.0, max(lodM + 1.4, 0.0)).r, n8 = textureLod(uNoise, p / 23.0, max(lodM + 3.48, 0.0)).g, n9 = textureLod(uNoise, p / 7.3, max(lodM + 5.1, 0.0)).g, r7 = length(land - vec2(-11490.0, -9480.0));
       float town7 = smoothstep(330.0, 150.0, r7 + 190.0 * (n7 - 0.5) + 60.0 * (n8 - 0.5)); alb = mix(alb, vec3(0.262, 0.152, 0.088) * (0.62 + 0.40 * n8 + 0.40 * n9), 0.88 * town7); alb *= 1.0 - 0.34 * smoothstep(0.56, 0.72, n8 * 0.6 + n7 * 0.4) * smoothstep(420.0, 200.0, r7);
-      vec2 e7 = land - vec2(-11330.0, -9330.0); float turn7 = atan(e7.y, e7.x), d7 = (length(e7 / vec2(37.0, 24.0)) - 1.0 - 0.16 * sin(turn7 * 3.0 + 1.0) - 0.09 * sin(turn7 * 5.0)) * 26.0 + 13.0 * (n7 - 0.5) + 7.0 * (n8 - 0.5) + 1.6 * (n9 - 0.5);
+      vec2 e7 = land - vec2(-11330.0, -9330.0); float turn7 = atan(e7.y, e7.x + 0.001), d7 = (length(e7 / vec2(37.0, 24.0)) - 1.0 - 0.16 * sin(turn7 * 3.0 + 1.0) - 0.09 * sin(turn7 * 5.0)) * 26.0 + 13.0 * (n7 - 0.5) + 7.0 * (n8 - 0.5) + 1.6 * (n9 - 0.5);
       float belt7 = smoothstep(150.0, 20.0, d7 + 90.0 * (n7 - 0.5) + 40.0 * (n8 - 0.5)), green7 = smoothstep(0.40, 0.66, n8 * 0.5 + n9 * 0.3 + n7 * 0.2 + 0.30 * smoothstep(60.0, 4.0, d7)); alb = mix(alb, mix(vec3(0.185, 0.115, 0.064), vec3(0.092, 0.098, 0.036) * (0.7 + 0.7 * n9), green7), 0.90 * belt7);
       vec2 g7 = mat2(0.985, -0.174, 0.174, 0.985) * (e7 - vec2(58.0, -52.0)) + 7.0 * (vec2(n8, n7) - 0.5), c7 = floor(g7 / vec2(27.0, 21.0)), i7 = g7 - c7 * vec2(27.0, 21.0); float h7 = fract(sin(dot(c7, vec2(12.99, 78.23))) * 43758.5453);
       if (c7.x > -0.5 && c7.x < 5.5 && c7.y > -0.5 && c7.y < 3.5 && h7 < 0.86) {
