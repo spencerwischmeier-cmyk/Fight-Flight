@@ -7,6 +7,8 @@ export const STEELY = 19.3, PLAIN = 1, PANEL = 15.4, MUD = 12.4;
 
 export function shapes(kit) {
   const b = kit.builder(), T = townShapes(b, { x: kit.X(0), z: kit.Z(0), inland: Math.PI / 2 }), h = kit.heightAt;
+  // (a box with windows has none in its roof)
+  const box1 = T.box; T.box = (x, z, y0, y1, sx, sz, col, w = 1, c = 0, top = col, topW) => box1(x, z, y0, y1, sx, sz, col, w, c, top, topW ?? (w >= 2 && w < 3 ? 12 + (w % 1) : w));
   // set down at (x, z) on the ground, turned by `a`; `up` metres over it, or y itself
   T.put = (x, z, a = 0, up = 0, y = h(x, z)) => T.at(x, z, y + up, Math.cos(a), Math.sin(a));
   // a strut between two points, r thick: two ribbons crossed when it is thin, else a tube of n sides
@@ -25,7 +27,7 @@ export function shapes(kit) {
   };
   // a standing tank: shell, a low cone of a roof with its rail, a stair wound round it, a stain under the hatch
   T.tank = (x, z, r, high, col = WHITE, n = 24) => {
-    T.lathe(x, z, [[-1, r], [high, r]], n, col, STEELY).lathe(x, z, [[high, r + 0.12], [high + 0.35, r + 0.12]], n, [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8], STEELY).lathe(x, z, [[high + 0.3, r], [high + r * 0.10, 0.01]], n, [col[0] * 0.92, col[1] * 0.92, col[2] * 0.92], STEELY);
+    T.lathe(x, z, [[-1, r], [high, r]], n, col, col[0] > 0.6 ? 19.02 : STEELY).lathe(x, z, [[high, r + 0.12], [high + 0.35, r + 0.12]], n, [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8], STEELY).lathe(x, z, [[high + 0.3, r], [high + r * 0.10, 0.01]], n, [col[0] * 0.92, col[1] * 0.92, col[2] * 0.92], STEELY);
     for (let k = 0; k < 7; k++) { const a = 0.6 + k * 0.20, c = a + 0.20, q = r + 0.5; T.bar([x + Math.cos(a) * q, high * k / 7, z + Math.sin(a) * q], [x + Math.cos(c) * q, high * (k + 1) / 7, z + Math.sin(c) * q], 0.34, [0.24, 0.23, 0.21]); }
     return T;
   };
@@ -38,7 +40,7 @@ export function shapes(kit) {
   };
   T.shadow = (x, z, a, w, d, high) => { const c = Math.cos(a), s = Math.sin(a); shadowOf(T, { u: x, v: z, c, s, g: h(x, z) }, w, d, high, h); return T; };
   // a way driven by lorries: two ruts, each as wide as a wheel has made it (the town's paint lets grass grow down the middle of anything broader)
-  T.road = (pts, half, col = [0.40, 0.245, 0.135], seed = 0.5) => { if (half < 1.3) { track(T, pts, half, h, col, seed); return T; } for (const s of [-1, 1]) track(T, pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * s * 1.25, p[1] + (c[0] - a[0]) / l * s * 1.25]; }), 1.15, h, col, seed + s * 0.2); return T; };
+  T.road = (pts, half, col = [0.40, 0.245, 0.135], seed = 0.5) => { if (half < 1.3) { track(T, pts, half, h, col, seed); return T; } for (const s of [-1, 1]) track(T, pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * s * 1.25, p[1] + (c[0] - a[0]) / l * s * 1.25]; }), 1.1, h, col, seed + s * 0.2); return T; };
   T.wire = (a, c) => { wire(T, a, c); return T; };
   // a house of mud: walls that lean in a little, a flat roof behind a parapet, the ends of its beams, a door and small windows (kind 2 paints them, and lights them at night)
   T.mud = (x, z, a, w, d, high, col, seed, { up = 0, shade = true } = {}) => {
@@ -51,7 +53,7 @@ export function shapes(kit) {
   };
   T.palm = (x, z, tall, seed) => {
     const r = dice(1 + seed * 99991 | 0), a = r() * 6.28, lean = tall * (0.05 + 0.16 * r()), bend = t => [Math.cos(a) * lean * t * t, tall * t, Math.sin(a) * lean * t * t]; T.put(x, z, 0, -0.2).tube([bend(0), bend(0.5), bend(1)], 0.24, [0.17, 0.125, 0.085], 4, PLAIN); const c = bend(1), G = [0.060 + 0.03 * r(), 0.088 + 0.02 * r(), 0.030];
-    for (let k = 0; k < 13; k++) { const t = k / 13 * 6.283 * 1.0 + r() * 0.5, l = 2.7 + 1.5 * r(), up = k % 3 === 0 ? 1.5 : k % 3 === 1 ? 0.8 : -0.1, dx = Math.cos(t), dz = Math.sin(t), wx = -dz * 0.42, wz = dx * 0.42, m = [c[0] + dx * l * 0.5, c[1] + up, c[2] + dz * l * 0.5], e = [c[0] + dx * l, c[1] + up - 1.9 - 0.6 * r(), c[2] + dz * l], f = k & 1 ? 1.25 : 0.8, C = [G[0] * f, G[1] * f, G[2] * f];
+    for (let k = 0; k < 19; k++) { const t = k / 19 * 6.283 * 3.0 + r() * 0.5, l = 2.7 + 1.5 * r(), up = 1.7 - 2.1 * k / 19, dx = Math.cos(t), dz = Math.sin(t), wx = -dz * 0.30, wz = dx * 0.30, m = [c[0] + dx * l * 0.5, c[1] + up, c[2] + dz * l * 0.5], e = [c[0] + dx * l, c[1] + up - 1.9 - 0.6 * r(), c[2] + dz * l], f = k & 1 ? 1.25 : 0.8, C = [G[0] * f, G[1] * f, G[2] * f];
       T.solid(c[0], c[1] - 9, c[2]).face([[c[0], c[1], c[2]], [m[0] + wx, m[1] - 0.2, m[2] + wz], [e[0], e[1], e[2]], [m[0], m[1] + 0.12, m[2]]], C, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, PLAIN).face([[c[0], c[1], c[2]], [m[0] - wx, m[1] - 0.2, m[2] - wz], [e[0], e[1], e[2]], [m[0], m[1] + 0.12, m[2]]], [C[0] * 0.8, C[1] * 0.8, C[2] * 0.8], 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, PLAIN); }
     return T;
   };

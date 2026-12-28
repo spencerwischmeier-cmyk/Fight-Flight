@@ -66,7 +66,7 @@ void main() {
   float h = 0.55 * (1.0 - abs(2.0 * a - 1.0) * 1.5) + 0.45 * (1.0 - abs(2.0 * b - 1.0) * 1.5) + 0.22 * (c - 0.5); N = normalize(N + vec3(0.0, 0.5 * (b - 0.5) + 0.45 * (a - 0.5) + 0.36 * (c - 0.5), 0.0) + 0.7 * vec3(uSunDir.x, 0.0, uSunDir.z) * (h - 0.45));
 #endif
   float lit = 0.16 + 0.84 * smoothstep(-0.35, 0.95, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
-  vec3 dust = mix(vec3(0.40, 0.205, 0.095), vec3(0.60, 0.375, 0.20), foot * 0.75 + 0.25 * c);
+  vec3 dust = mix(vec3(0.30, 0.150, 0.070), vec3(0.54, 0.325, 0.170), foot * 0.75 + 0.25 * c);
   vec3 col = dust * (uSunLow * uSunK * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * (0.30 + 0.40 * foot + 0.30 * seam));
   col += dust * uSunLow * uSunK * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(vFrom.y + cameraPosition.y, 0.0)) * dist, dist); col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left);
@@ -89,7 +89,7 @@ void main() { gl_FragColor = vec4(uTint * (1.05 + 0.95 * vTone), vA * (0.22 + 0.
 
 export class Dust {
   constructor(kit, uBlown) {
-    const T = kit.THREE, U = kit.uniforms, L = kit.land.u; this.kit = kit; this.uBlown = uBlown; this.want = null; this.share = 0; this.inside = 0; this.sight = 99999; this.k = 0;
+    const T = kit.THREE, U = kit.uniforms, L = kit.land.u; this.kit = kit; this.uBlown = uBlown; this.want = null; this.share = 0; this.since = 0; this.inside = 0; this.sight = 99999; this.k = 0;
     const alpha = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
     const uniforms = this.u = { uAt: { value: new T.Vector4() }, uLie: { value: new T.Vector4(1, 0, 1300, 0) }, uShare: { value: 0 }, uNoise: U.uNoise, uSkyLut: U.uSkyLut, uSunAz: U.uSunAz, uSunDir: U.uSunDir, uSunLow: U.uSunLow, uAmbSky: U.uAmbSky, uSunK: U.uSunK, uAmbK: U.uAmbK, uHazeB: U.uHazeB, uHeights: L.uHeights, uFar: L.uFar, uGrid: L.uGrid };
     const hang = (g, m, name, order) => { const o = new T.Mesh(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = order; o.visible = false; kit.group.add(o); return o; };
@@ -107,12 +107,13 @@ export class Dust {
     kit.each((camera, time, dt) => this._frame(camera, time, dt)); kit.later(() => this._clear());
   }
   // where it stands, said each frame
-  wall(o) { const a = this.at; if (!this.want) this.share = 0; this.want = a; a.x = o.x; a.z = o.z; const l = Math.hypot(o.dx, o.dz) || 1; a.dx = o.dx / l; a.dz = o.dz / l; a.half = o.half ?? 1500; a.long = o.long ?? 9000; a.high = o.high ?? 1300; this.said = 0; }
+  wall(o) { const a = this.at; const t = game.time ?? 0; if (!this.want || t < this.since) this.since = t < 5 ? t - 9 : t; this.want = a;      // (it stands there already as a flight begins; later it takes two seconds to rise)
+    a.x = o.x; a.z = o.z; const l = Math.hypot(o.dx, o.dz) || 1; a.dx = o.dx / l; a.dz = o.dz / l; a.half = o.half ?? 1500; a.long = o.long ?? 9000; a.high = o.high ?? 1300; this.said = 0; }
   off() { this.want = null; }
   // how deep in it a place is, in metres (under 0: outside), as long as it stands
   deep(x, y, z) { const a = this.at, px = wrap(x - a.x), pz = wrap(z - a.z), u = px * a.dx + pz * a.dz, v = pz * a.dx - px * a.dz; return Math.min(a.half - Math.abs(v), a.long - Math.abs(u), (a.high * 0.98 - (y - Math.max(0, this.kit.heightAt(wrap(x - MID), wrap(z - MID))))) * 1.4); }
   _frame(camera, time, dt) {
-    const c = camera.position, w = this.kit.lend.world, on = !!this.want; this.share = clamp(this.share + dt / (on ? 1.5 : -4), 0, 1); if (on && this.said++ > 200) this.want = null;      // (nobody has said a word for three seconds: the mission is over)
+    const c = camera.position, w = this.kit.lend.world, on = !!this.want; this.share = on ? clamp(((game.time ?? 0) - this.since) / 2, 0, 1) : clamp(this.share - dt / 4, 0, 1); if (on && this.said++ > 200) this.want = null;      // (nobody has said a word for three seconds: the mission is over)
     if (this.share <= 0) { if (this.k) this._clear(); this.wallMesh.visible = this.puffs.visible = false; return; }
     const a = this.at, U = this.u, deep = this.deep(c.x, c.y, c.z); U.uAt.value.set(wrap(a.x - MID), wrap(a.z - MID), a.half, a.long); U.uLie.value.set(a.dx, a.dz, a.high, time % 4000); U.uShare.value = this.share;
     // sight: long breaths and short gusts, by time and by place
@@ -128,6 +129,6 @@ export class Dust {
       G.uOff.value.set((o.x - (c.x % 9000)) % 9000, (o.y - (c.y % 9200)) % 9200, (o.z - (c.z % 9000)) % 9000); G.uGrain.value.set(this.inside, camera.aspect, 0, 0.0017); const h = w.atmo?.ambHorizon; if (h) G.uTint.value.set(h[0] * 1.15, h[1] * 1.12, h[2] * 1.1); }
     this.was.copy(c);
   }
-  _dim(k) { const p = game.post; if (!p) return; p.dim = k; const l = p.grade?.light, v = p.final?.u?.uLight?.value, q = Math.min(1, 2 * (1 - k)); if (l && v) v.set(l[0] * (1 + 0.05 * q), l[1] * (1 - 0.10 * q), l[2] * (1 - 0.30 * q)); }       // (the eye in the brown dusk: post.js, sunAt)
+  _dim(k) { const p = game.post; if (!p) return; p.dim = k; const l = p.grade?.light, v = p.final?.u?.uLight?.value, q = Math.min(1, 2 * (1 - k)); if (l && v) v.set(l[0] * (1 + 0.05 * q), l[1] * (1 - 0.07 * q), l[2] * (1 - 0.17 * q)); }       // (the eye in the brown dusk: post.js, sunAt)
   _clear() { const w = this.kit.lend.world; this.k = this.inside = 0; this.sight = 99999; if (w) { w.sand = 0; w.thinClouds?.(1); this._dim(1); w.setMurk?.(0, 0); } if (this.uBlown) this.uBlown.value = 0; this.grains.visible = this.wallMesh.visible = this.puffs.visible = false; }
 }

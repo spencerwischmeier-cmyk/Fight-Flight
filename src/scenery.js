@@ -1868,6 +1868,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const hold = on => { held = on; if (!on) { jobs.push(...aside.splice(0)); return; } for (const j of jobs.splice(0)) (need(j.sky) ? jobs : aside).push(j); };
   // `mirrors`: what the aircraft reflect under it too (4 MB, and one longer frame): for a sky the weather is sure to turn to in this flight.
   const prepareSky = (name, mirrors) => {
+    if (!mirrors) lastAsked = name;
     if (!skies[name]) return false;
     if (mirrors) turnsTo.add(name);
     if (aside.length) for (const j of aside.splice(0)) (j.sky === name ? jobs : aside).push(j);          // (it is wanted after all)
