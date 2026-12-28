@@ -498,9 +498,9 @@ function lotsOf({ aPath: p, aMove: m, aBird: b, aSoft: s }) {
   for (let i = 0; i < p.count; i += 3) {
     const kind = m.getW(i), goes = kind < 3.5 || kind === 10 || kind === 11, x = p.getX(i), z = p.getY(i), dx = p.getZ(i), dz = p.getW(i), far = kind === 0 && b ? 14000 + 10000 * b.getX(i) : kind === 15 ? s.getZ(i) : REACH[kind] ?? 1e9;
     const long = kind === 5 || kind === 6 || kind === 12 || kind === 14 || kind === 15 ? Math.hypot(dx, dz) : 0, key = goes ? `${kind} ${x} ${z} ${dx} ${dz} ${m.getX(i)} ${m.getY(i)}` : `${kind}`;
-    const wide = goes ? (kind === 10 ? 1700 : kind === 11 ? 1100 : kind === 1 ? 1300 : 900) : 60 + long, up = goes ? (kind === 1 ? b.getY(i) : 0) : kind === 4 || kind === 7 ? b.getY(i) : (m.getX(i) + m.getY(i)) / 2;      // (a boat gives way to the carrier by 560 metres; smoke and a wake trail behind; birds have a ring of their own)
+    const wide = goes ? (kind === 10 ? 1700 : kind === 11 ? 1100 : kind === 1 ? 1300 : 900) : 60 + long, up = goes ? (kind === 1 ? b.getY(i) : kind === 11 ? Math.max(0, s.getX(i)) : 0) : kind === 4 || kind === 7 ? b.getY(i) : (m.getX(i) + m.getY(i)) / 2;      // (a boat gives way to the carrier by 560 metres; smoke and a wake trail behind; birds have a ring of their own)
     if (q && q.key === key && (goes || Math.hypot(x - q.x, z - q.z) < 450 && Math.abs(far - q.reach) < 1200 && Math.abs(up - q.y) < 150)) { q.to = i + 3; q.reach = Math.max(q.reach, far); if (!goes) q.r = Math.max(q.r, Math.hypot(x - q.x, z - q.z) + wide); continue; }
-    out.push(q = { key, from: i, to: i + 3, x, y: up, z, r: kind === 13 ? 1e9 : wide, reach: far, goes, night: kind === 12 || kind === 14 });
+    out.push(q = { key, from: i, to: i + 3, x, y: up, z, r: kind === 13 ? 1e9 : wide, reach: far, goes, night: kind === 12 || kind === 14, rest: 0, ax: dx, az: dz, k: m.getX(i) / (Math.hypot(dx, dz) || 1), at: m.getY(i), turns: m.getZ(i) });
   }
   return out;
 }
@@ -532,20 +532,23 @@ export class Life {
       const h = H[Math.floor((k + 0.37) * H.length / STOVES)], p = spotOf(t, h.u, h.v), y = h.g + h.eaves + (h.gable ? h.w : h.d) / 2 * h.pitch + 1;
       for (let i = 0; i < STOVE.n * 6; i++) { const o = first + k * STOVE.n * 6 + i; g.aPath.setXY(o, p.x, p.z); g.aSoft.setX(o, y); }
     }
-    g.aPath.needsUpdate = g.aSoft.needsUpdate = true;
+    g.aPath.needsUpdate = g.aSoft.needsUpdate = true; this.lots[1] = lotsOf(g);
   }
-  // is anything of a lot near enough, and in the picture?
-  near(q, c, g) {
+  // is anything of a lot near enough, and in the picture? (one that is a good way too far is not asked again for a quarter of a second: nobody comes 500 metres nearer in that)
+  near(q, c) {
     if (q.night && this.lamps.value < 0.5) return false;
-    if (q.r > 1e8) return true;                               // (a lighthouse's beam)
-    let x = q.x, y = q.y, z = q.z; if (q.goes) { const p = g.aPath, m = g.aMove, i = q.from, ax = p.getZ(i), az = p.getW(i), k = m.getX(i) / (Math.hypot(ax, az) || 1), t = 2 * Math.PI * (m.getY(i) + (this.time.value * m.getZ(i)) % 1), C = Math.cos(t), S = Math.sin(t); x = p.getX(i) + ax * C - az * k * S; z = p.getY(i) + az * C + ax * k * S; if (g.aSoft && m.getW(i) === 11) y = Math.max(0, g.aSoft.getX(i)); }      // (along() in the shader)
-    const wrap = d => d - 65536 * Math.round(d / 65536), dx = wrap(x - c.x), dz = wrap(z - c.z); return Math.hypot(dx, dz) - q.r < q.reach && seenAt(x, y, z, q.r + 180) >= 0;
+    if (q.r > 1e8) return true;                              // (a lighthouse's beam)
+    let x = q.x, z = q.z; if (q.goes) { const t = 6.2831853 * (q.at + (this.time.value * q.turns) % 1), C = Math.cos(t), S = Math.sin(t); x += q.ax * C - q.az * q.k * S; z += q.az * C + q.ax * q.k * S; }      // (along() in the shader)
+    let dx = x - c.x, dz = z - c.z; dx -= 65536 * Math.round(dx / 65536); dz -= 65536 * Math.round(dz / 65536); const over = Math.sqrt(dx * dx + dz * dz) - q.r - q.reach; if (over > 0) { q.rest = over > 500 ? 15 : 0; return false; }
+    return seenAt(x, q.y, z, q.r + 180) >= 0;
   }
   update(camera, smooth) {
     if (this.cold.length) this.stoves();
     const C = game.carrier, at = C?.on ? C.pos : null;
     if (at) this.ship.value.set(at.x, at.z, BERTH); else this.ship.value.z = 0;
     this.solid.visible = this.soft.visible = !smooth && camera.position.y < 5000;
-    if (this.solid.visible) [this.solid, this.soft].forEach((m, i) => { const S = m.userData.sight; S.start(); for (const q of this.lots[i]) if (this.near(q, camera.position, m.geometry.attributes)) S.add(q.from, q.to); S.end(); });
+    if (!this.solid.visible) return;
+    const c = camera.position, was = this.was ??= { x: 1e9, y: 0, z: 0 }, jump = Math.abs(c.x - was.x) + Math.abs(c.y - was.y) + Math.abs(c.z - was.z) > 60; was.x = c.x; was.y = c.y; was.z = c.z;
+    for (let i = 0; i < 2; i++) { const m = i ? this.soft : this.solid, S = m.userData.sight, L = this.lots[i]; S.start(); for (let k = 0; k < L.length; k++) { const q = L[k]; if (q.rest > 0 && !jump) { q.rest--; continue; } if (this.near(q, c)) S.add(q.from, q.to); } S.end(); }
   }
 }
