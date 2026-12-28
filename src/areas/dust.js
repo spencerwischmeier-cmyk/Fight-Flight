@@ -147,7 +147,7 @@ export class Dust {
     // (the haze lies thicker the lower the land is: how much of it is between the eye and the ground here, as air.js reckons it, or what is called sight would be half of it by the shore)
     const lo = Math.max(0, this.kit.heightAt(wrap(c.x - MID), wrap(c.z - MID))), dh = Math.max(1, c.y - lo), share = (HAZE_H * (Math.exp(-lo / HAZE_H) - Math.exp(-c.y / HAZE_H)) + LOW * LOW_H * (Math.exp(-lo / LOW_H) - Math.exp(-c.y / LOW_H))) / dh, k = this.inside * 3.0 / this.sight / 1.5e-3 / clamp(share, 0.35, 2.6);
     // the shadow it throws goes over the ground before it: a wall as high as that takes the sun from two kilometres of land
-    this.shades = true; castBig({ x: a.x, y: Math.max(0, this.kit.heightAt(wrap(a.x - MID), wrap(a.z - MID))) + a.high * 0.30, z: a.z, dx: a.dx, dz: a.dz, long: a.long * 0.96, wide: a.half * 0.86, high: a.high * 0.74, round: true, k: 0.70 * this.share });
+    { this.shades = true; const B = this.big ??= { round: true }; B.x = a.x; B.y = Math.max(0, this.kit.heightAt(wrap(a.x - MID), wrap(a.z - MID))) + a.high * 0.30; B.z = a.z; B.dx = a.dx; B.dz = a.dz; B.long = a.long * 0.96; B.wide = a.half * 0.86; B.high = a.high * 0.74; B.k = 0.70 * this.share; castBig(B); }
     // (Storm says each frame how thick falling snow is, and says none here: `sand` is what lies over that)
     this.k = k; w.sand = k; w.setMurk?.(w.murk ?? 0, 0); this._dim(1 - 0.56 * this.inside * smooth(0, 900, deep + 250));
     w.thinClouds?.(1 - 0.985 * smooth(0.25, 0.9, this.inside)); this.wallMesh.visible = this.puffs.visible = this.inside < 0.985; if (this.uBlown) this.uBlown.value = Math.max(0.0, this.inside);
