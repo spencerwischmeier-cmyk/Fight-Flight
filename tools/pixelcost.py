@@ -51,6 +51,16 @@ def draw(d, p, us, V, Pm, fr):
         gl.glDrawElementsInstanced(mode, d['count'], ty, None, d['inst']) if d['inst'] else gl.glDrawElements(mode, d['count'], ty, None)
     elif d['inst']: gl.glDrawArraysInstanced(mode, 0, d['count'], d['inst'])
     else: gl.glDrawArrays(mode, 0, d['count'])
+many = None
+if os.environ.get('HOT'):          # (eight pictures at once, for the statements of one shader)
+    many = gen('glGenFramebuffers'); gl.glBindFramebuffer(0x8D40, many); manyT = []
+    for i in range(8):
+        t = gen('glGenTextures'); gl.glBindTexture(0x0DE1, t); gl.glTexImage2D(0x0DE1, 0, 0x8814, W, H, 0, 0x1908, 0x1406, None); gl.glTexParameteri(0x0DE1, 0x2801, 0x2600); gl.glTexParameteri(0x0DE1, 0x2800, 0x2600); gl.glFramebufferTexture2D(0x8D40, 0x8CE0 + i, 0x0DE1, t, 0); manyT.append(t)
+    gl.glFramebufferRenderbuffer(0x8D40, 0x8D00, 0x8D41, depthRB); gl.glDrawBuffers(8, (U * 8)(*[0x8CE0 + i for i in range(8)])); assert gl.glCheckFramebufferStatus(0x8D40) == 0x8CD5
+def allMany():
+    a = np.empty((H, W, 4), np.float32); r = []; gl.glBindFramebuffer(0x8D40, many)
+    for i in range(8): gl.glReadBuffer(0x8CE0 + i); gl.glReadPixels(0, 0, W, H, 0x1908, 0x1406, a.ctypes.data); r += list(a.reshape(-1, 4).sum(0, dtype=np.float64))
+    gl.glReadBuffer(0x8CE0); return r
 def pixels(f):
     a = np.empty((H, W, 4), np.float32); gl.glBindFramebuffer(0x8D40, f); gl.glReadPixels(0, 0, W, H, 0x1908, 0x1406, a.ctypes.data); return a
 for n, fr in enumerate(S['frames']):
@@ -73,21 +83,41 @@ for n, fr in enumerate(S['frames']):
         like, by = os.environ['HOT'], {}
         for d in fr['draws']:
             if like in (d['name'] or ''): by.setdefault(key(d), []).append(d)
-        for k, ds in sorted(by.items(), key=lambda q: -len(q[1]))[:3]:
+        for k, ds in sorted(by.items(), key=lambda q: -len(q[1]))[:int(os.environ.get('HOT_KINDS', 1))]:
             r = subprocess.run(['node', mine, '--hot'], input=full(ds[0], inst(ds[0])), capture_output=True, text=True); R = json.loads(r.stdout); got = {}
             for o in R['out']:
                 for d in ds:
-                    p, us = cprog(d['vert'], inst(d), d['raw'], (k, tuple(o['only'])), o['text']); gl.glBindFramebuffer(0x8D40, cnt); gl.glClearColor(0., 0., 0., 0.); gl.glClear(0x4000); gl.glEnable(0x0BE2); draw(d, p, us, V, Pm, fr); c = pixels(cnt).reshape(-1, 4).astype(np.float64)
-                    for j, i in enumerate(o['only']): got[i] = got.get(i, 0) + c[:, j].sum(); got[-1, i] = got.get((-1, i), 0) + c[:, 3].sum()
+                    p, us = cprog(d['vert'], inst(d), d['raw'], (k, tuple(o['only'])), o['text']); gl.glBindFramebuffer(0x8D40, many); gl.glClearColor(0., 0., 0., 0.); gl.glClear(0x4000); gl.glEnable(0x0BE2); draw(d, p, us, V, Pm, fr)
+                    c = allMany(); got[-1] = got.get(-1, 0) + c[31]
+                    for j, i in enumerate(o['only']): got[i] = got.get(i, 0) + c[j]
+            pts = got.pop(-1) / max(1, len(R['out']))
             print(f"HOT {ds[0]['name']} in view {n}: its dearest statements, a point it colours (a look counts as 30 sums)")
-            top = sorted((i for i in got if isinstance(i, int)), key=lambda i: -got[i])
-            for i in top[:int(os.environ.get('HOT_SHOW', 34))]: l = R['list'][i]; print(f"HOT {got[i] / max(1, got[-1, i]):7.0f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
+            top = sorted(got, key=lambda i: -got[i])
+            for i in top[:int(os.environ.get('HOT_SHOW', 60))]: l = R['list'][i]; print(f"HOT {got[i] / max(1, pts):7.1f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
     gl.glDisable(0x8037)
     if gl.glGetError(): print('GL error')
+    # (round 29: the finished picture first. Until then the sea, the sky and all that is seen through were missing in what the last pass was counted over: it took them for one black, with no edge and no speck in it)
+    gl.glBindFramebuffer(0x8D40, hdr); gl.glDepthMask(1); gl.glDisable(0x0BE2); gl.glClearColor(0., 0., 0., 1.); gl.glClear(0x4100); gl.glEnable(0x0B71); gl.glDepthFunc(0x0203)
+    for d in fr['draws']:
+        p, us = program(d['vert'], d['frag'], inst(d), d['raw'])
+        if d['blend']: gl.glEnable(0x0BE2); gl.glBlendFuncSeparate(FACT[d['blend'][0]], FACT[d['blend'][1]], 0, 1)
+        else: gl.glDisable(0x0BE2)
+        gl.glDepthMask(1 if d['depthWrite'] else 0); draw(d, p, us, V, Pm, fr)
+    gl.glDepthMask(0); gl.glDisable(0x0BE2)
     a = made['final']
     if not a.get('error'):
         p, us = cprog(S['finalVert'], {}, True, 'final', a['text']); gl.glUseProgram(p); gl.glBindFramebuffer(0x8D40, cnt); gl.glClear(0x4000); gl.glDisable(0x0B71); gl.glDisable(0x0B44)
         setu(us, {'uHdr': hdrT, 'uBloom': {}, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0.1], 'uGrain': [0.02], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
         vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
-        c = pixels(cnt).reshape(-1, 4).astype(np.float64); rows['the last pass'] = {'points': c[:, 3].sum(), 'sums': c[:, 0].sum(), 'looks': c[:, 1].sum(), 'looks3': c[:, 2].sum(), 'worst': float(np.percentile(c[:, 0], 95)), 'draws': 1, 'most': a['most']}
+        c = pixels(cnt).reshape(-1, 4).astype(np.float64)
+        if 'last pass' in 'the ' + os.environ.get('HOT', '-'):
+            R = json.loads(subprocess.run(['node', mine, '--hot'], input=job[-1], capture_output=True, text=True).stdout); got = {}
+            for o in R['out']:
+                p, us = cprog(S['finalVert'], {}, True, ('final', tuple(o['only'])), o['text']); gl.glUseProgram(p); gl.glBindFramebuffer(0x8D40, many); gl.glClearColor(0., 0., 0., 0.); gl.glClear(0x4000); gl.glDisable(0x0B71)
+                setu(us, {'uHdr': hdrT, 'uBloom': {}, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0.1], 'uGrain': [0.02], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
+                loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3); g = allMany()
+                for j, i in enumerate(o['only']): got[i] = g[j]
+            print(f"HOT the last pass in view {n}: its dearest statements, a point (a look counts as 30 sums)")
+            for i in sorted(got, key=lambda i: -got[i])[:int(os.environ.get('HOT_SHOW', 60))]: l = R['list'][i]; print(f"HOT {got[i] / W / H:7.1f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
+        rows['the last pass'] = {'points': c[:, 3].sum(), 'sums': c[:, 0].sum(), 'looks': c[:, 1].sum(), 'looks3': c[:, 2].sum(), 'worst': float(np.percentile(c[:, 0], 95)), 'draws': 1, 'most': a['most']}
     print('PIXELS ' + json.dumps({'n': n, 'all': W * H, 'rows': rows}))

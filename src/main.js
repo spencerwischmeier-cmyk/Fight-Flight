@@ -227,12 +227,17 @@ function stirs() {
   for (const key in n) k += n[key] * (i += 1.37);
   const still = Math.abs(k - shade.sum) < 2e-3; shade.sum = k; return !still;
 }
+// (round 29: at the finest step they were drawn every single frame. While the aircraft has turned by less than half a degree since the last drawing, the sun stands to it as it did and one drawing serves two frames, as at the next steps)
+function steady() {
+  if (shade.every > 1 || shade.n > 1) return false;
+  const a = shade.then.elements, b = shade.now.elements; return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6] + a[8] * b[8] + a[9] * b[9] + a[10] * b[10] > 2.99993;
+}
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
   const seat = rig.mode === 'cockpit' && !photo?.on;
   shade.n++;
-  const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
+  const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every && !steady()) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
   if (due && !(bare && shade.bare)) {
     map.autoUpdate = true; shade.n = 0; shade.seat = seat; shade.bare = bare; shade.model = jet.model; shade.fresh = true;
     shade.then.copy(shade.now);

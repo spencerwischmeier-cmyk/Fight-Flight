@@ -1,6 +1,27 @@
 // Textures the scene is built from. Nothing is downloaded: each one is generated at start-up.
 import * as THREE from 'three';
 
+// Lamps that are out (round 29). three.js works the whole of its shine out for every lamp of the scene at every point of every lit material, whether the lamp burns, reaches there, shines
+// on that side or not: some 250 sums a lamp and a point. The game has two that are nearly always out (the burner's, the cockpit's) and must keep them, or every shader is built again; and half of what is
+// seen is turned from the sun or in its shadow. So it is asked first whether any light falls there: what came of the sum was nought, to the last bit. And what is turned from the sun does not look five
+// times into the picture of the shadows to learn that it lies in its own. Here, for this file runs before any that opens that text.
+const CALL = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', LAMP = 'getPointLightInfo( pointLight, geometryPosition, directLight );', SUN = 'getDirectionalLightInfo( directionalLight, directLight );';
+export function onlyWhatFalls(text) {
+  if (!text?.includes(CALL) || !text.includes(LAMP)) return text;      // (three.js words it otherwise one day: then as it was)
+  const on = c => `${c}.r + ${c}.g + ${c}.b > 0.0`;
+  return `#if defined( STANDARD ) && ! defined( USE_CLEARCOAT )
+	#define LIGHT_FALLS ( ${on('directLight.color')} && dot( geometryNormal, directLight.direction ) > 0.0 )
+#else
+	#define LIGHT_FALLS ( ${on('directLight.color')} )
+#endif
+${text}`.replaceAll(CALL, `if ( LIGHT_FALLS ) { ${CALL} }`).replace(LAMP, `directLight.color = vec3( 0.0 ); directLight.direction = geometryNormal; directLight.visible = false;
+		if ( ${on('pointLight.color')} ) { ${LAMP} }`).replace(SUN, `${SUN}
+		#if defined( STANDARD ) && defined( USE_SHADOWMAP ) && ! defined( USE_CLEARCOAT )
+		if ( receiveShadow && dot( geometryNormal, directLight.direction ) < - 0.02 ) { directLight.visible = false; directLight.color = vec3( 0.0 ); }
+		#endif`);
+}
+if (THREE.ShaderChunk?.lights_fragment_begin) THREE.ShaderChunk.lights_fragment_begin = onlyWhatFalls(THREE.ShaderChunk.lights_fragment_begin);
+
 // Everything that tiles, tiles on this many metres, so the world can wrap without a seam.
 export const WORLD = 65536;
 

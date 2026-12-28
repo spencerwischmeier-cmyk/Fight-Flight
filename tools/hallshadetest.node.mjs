@@ -12,4 +12,6 @@ const still = await drawn(64); check('standing still, its shadow is drawn about 
 const now = g().jet.inputs.now, was = now.flap; let k = 0; for (let i = 0; i < 20; i++) { const u = g().jet.inputs.update; now.flap = i / 20; g().jet.inputs.update = function (...a) { const r = u.apply(this, a); this.now.flap = i / 20; return r; }; await frame(); if (map.autoUpdate) k++; g().jet.inputs.update = u; }
 check('while a flap moves, every frame', k >= 19, `${k} of 20`); now.flap = was;
 g().hangar.close({ snap: true }); await run(30); g().begin({ mode: 'free' }); await run(60); const fly = await drawn(30); check('in the air as the governor asks', fly >= 30 / (g().shade.every || 1) - 2, `${fly} of 30, every ${g().shade.every}`);
+{ const S = g().shade, was = S.every, q = g().flight.quat, turn = q.clone().set(0, 0, Math.sin(0.02), Math.cos(0.02)); S.every = 1; const calm = await drawn(30); let quick = 0; for (let i = 0; i < 30; i++) { q.multiply(turn); quick += await drawn(1); } S.every = was;
+  check('at the finest step one drawing serves two frames in steady flight, and most frames have their own while it rolls', calm >= 13 && calm <= 20 && quick > calm + 4, `${calm} and ${quick} of 30`); }
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
