@@ -102,7 +102,8 @@ try {
 }
 renderer.autoClear = false; firstCorner(renderer.getContext());
 let net = game.net = new WordNet({ store, version: book.version, byHand: params.has('allwords'), note: w => book.note(w) });      // (does this phone's chip take it so? If not, all is said in full from the next start on: src/word-net.js)
-const words = game.words = net.words = net.full ? null : fewWords(renderer, net.lists && !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
+net.before(renderer.getContext()); let words = null; if (!net.full) try { words = fewWords(renderer, net.lists && !params.has('manylists')); } catch (e) { console.warn('the few words', e); net.threw(e, 'start'); }
+game.words = net.words = words; if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -757,7 +758,7 @@ const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic'
 let covered = false;
 // Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
 // same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.
-let slips = 0;
+let slips = 0, misdrawn = 0;
 function slip(e) {
   if (slips++ % 60 === 0) setTimeout(() => { throw e; });
   if (slips === 120 && started) setTimeout(() => fail('This flight has come to a stop. Pause, then Restart or Main menu.'), 50);
@@ -828,7 +829,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else try { draw(); misdrawn = 0; } catch (e) { if (++misdrawn === 3) net?.threw(e); throw e; }      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
@@ -1392,4 +1393,4 @@ function installTestHook() {
   window.__ready = true;
 }
 
-boot().catch(e => { console.error(e); if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)
+boot().catch(e => { console.error(e); if (net?.threw(e, 'start')) return; if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)

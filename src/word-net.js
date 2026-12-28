@@ -6,24 +6,34 @@
 //     it is asked, so nothing is missed in between. Each time makes the script wait for the chip: never in a fight, and once a version has come through whole on this phone, only at the title and after a flight.
 //   - sums whose answer is known (`Proof`), once for each version: every sort of number and forty-eight little pictures through the layer, more than there are slots, and twelve points read back. That finds what is wrong
 //     without an error.
+//     (Wrong once is not believed: it is worked out again, and has to be wrong twice.)
+//   - a start that breaks off, or a picture that cannot be drawn three times running, by something thrown: what Safari lacks and we lean on would end there.
 //   - shaders the chip would not take in their new text. Each has been built again as it was by then (one-list.js) and the picture is right; if it is a good part of them the list is left out from the next start on.
 // What it does: a mark is kept on the phone and the page begins again, once, behind the title. If the same error comes there too, with all said in full, the layer was not to blame and is given back at the start after.
+// Never round in circles: with a mark there is no layer and so no fresh start; where a mark cannot be kept there is none either; and whatever the marks say, there is one in an hour at the most. Never in a flight.
 // `say()` is the word for "How it ran" (how-it-ran.js), a refusal is also in the errors' line (error-book.js). `game.net` is it. Tried with faults put in on purpose: tools/wordnettest.node.mjs, tools/wordnet.chrome.mjs.
 import * as THREE from 'three';
 
-const KEY = 'words', LOST = 0x9242, NO_ROOM = 0x0505;      // (the picture taken away, and no memory left: neither is a matter of words)
-const PLACE = { title: 'title', warm: 'title', hangar: 'hangar', table: 'table', flight: 'flight', after: 'flight' }, AFTER = { title: 0.7, warm: 1.2, hangar: 2.5, table: 2.5 };
+const KEY = 'words', LAST = 'words-again', HOUR = 3600e3, EARLY = [2, 5], LOST = 0x9242, NO_ROOM = 0x0505;      // (the picture taken away, and no memory left: neither is a matter of words)
+const PLACE = { title: 'title', warm: 'title', hangar: 'hangar', table: 'table', flight: 'flight', after: 'flight', start: 'start' }, AFTER = { title: 0.7, warm: 1.2, hangar: 2.5, table: 2.5 };
 
 export class WordNet {
   // store: get(key, otherwise), set(key, words); version: of the game; byHand: ?allwords=1; again(): the page from the beginning; note(words): into the errors' line
-  constructor({ store, version = '', byHand = false, again = () => location.reload(), note = () => {} }) {
-    this.store = store; this.version = version; this.byHand = byHand; this.again = again; this.note = note; this.asked = {}; this.asks = 0; this.found = ''; this.due = false; this.at = ''; this.t = 0; this.proof = null; this.idle = 0; this.words = null;
+  constructor({ store, version = '', byHand = false, again = () => location.reload(), note = () => {}, clock = () => Date.now(), sums = r => new Proof(r) }) {
+    this.store = store; this.version = version; this.byHand = byHand; this.again = again; this.note = note; this.clock = clock; this.sums = sums; this.asked = {}; this.asks = 0; this.found = ''; this.due = false; this.at = ''; this.t = 0; this.proof = null; this.good = this.bad = 0; this.idle = 0; this.words = null;
     let m = null; try { m = JSON.parse(store.get(KEY, 'null')); } catch (e) { /* unreadable: none */ } this.mark = m && m.v === version ? m : { v: version };
     this.pardon = this.mark.full && this.mark.same && !this.mark.last ? this.mark.why : '';      // (it came without the layer too)
     this.full = byHand || (!!this.mark.full && !this.pardon); this.lists = !this.mark.plain;
   }
   keep() { try { const s = JSON.stringify(this.mark); this.store.set(KEY, s); return this.store.get(KEY, '') === s; } catch (e) { return false; } }
-  // the chip refused something: `what` an error's number or 'sums', and where it was seen
+  // (before the layer is put on: what three.js was refused as it looked round is not the layer's doing)
+  before(gl) { for (let i = 0; i < 6 && gl.getError(); i++) ; }
+  // the page from the beginning: true if so. (Once in an hour: if the marks were ever at odds, two versions in turn say, he would see a title that starts for ever)
+  restart() { this.due = false; const t = this.clock(); try { if (Math.abs(t - +this.store.get(LAST, '0')) < HOUR) return false; this.store.set(LAST, String(t)); if (this.store.get(LAST, '') !== String(t)) return false; } catch (e) { return false; } this.again(); return true; }
+  // something was thrown while the picture was made, `where` it was: true if the page begins again at once (only at the start, where there is nothing to be seen yet).
+  // A file that did not come is the net's doing, not the chip's
+  threw(e, where = this.at || 'title') { const m = String(e?.message ?? e); if (/import|fetch|\bload|network|abort/i.test(m)) return false; this.refused(`thrown: ${m.slice(0, 60)}`, PLACE[where] ?? where); return where === 'start' && this.due && this.restart(); }
+  // the chip refused something: `what` an error's number, 'sums' or what was thrown, and where it was seen
   refused(what, where) {
     const why = `${what}, ${where}`; if (!this.found) this.found = why; if (this.byHand || why === this.pardon) return;
     const m = this.mark; if (this.full) { if (!m.same && why === m.why) { m.same = 1; this.keep(); } return; }
@@ -37,18 +47,20 @@ export class WordNet {
     const at = s.flying ? 'flight' : s.table ? 'table' : s.hangar ? 'hangar' : s.warm ? 'warm' : 'title', was = this.at, A = this.asked, sure = this.mark.sure;
     if (at !== was) { this.at = at; this.t = 0; if (was === 'flight') { this.flown = true; A.after = false; } } else if (!s.paused) this.t += dt;
     if (at === 'flight') {
-      if (s.paused) { if (!A.pause) { A.pause = true; this.ask(gl, PLACE.after); } } else { A.pause = false; if (!sure && !this.flown && s.calm) for (const k of [2, 5]) if (this.t > k && this.t < k + 1 && !A[k]) { A[k] = true; this.ask(gl, PLACE.flight); } }
+      if (s.paused) { if (!A.pause) { A.pause = true; this.ask(gl, PLACE.after); } } else { A.pause = false; if (!sure && !this.flown && s.calm) for (const k of EARLY) if (this.t > k && this.t < k + 1 && !A[k]) { A[k] = true; this.ask(gl, PLACE.flight); } }
       return;
     }
     if (this.flown && !A.after && this.t > 0.4) { A.after = true; this.ask(gl, PLACE.after); if (!this.found && !this.full && !sure && this.mark.ok) { this.mark.sure = 1; this.keep(); } }
     else if (!A[at] && this.t > AFTER[at] && !(sure && at !== 'warm')) { A[at] = true; this.ask(gl, PLACE[at]); if (at === 'warm') this.shaders(); }
     else if (at === 'warm' && this.t > 2 && !this.mark.ok && this.proof !== false && !this.byHand) this.prove(renderer);
     // the fresh start: at the title at once, on the menu's first page when nothing has been touched for a while
-    if (this.due) { this.idle = s.front ? this.idle + dt : 0; if (s.title && (s.first ? this.idle > 0.3 : this.idle > 4)) { this.due = false; this.again(); } }
+    if (this.due) { this.idle = s.front ? this.idle + dt : 0; if (s.title && (s.first ? this.idle > 0.3 : this.idle > 4)) this.restart(); }
   }
   shaders() { const l = this.words?.list; if (!l || !(l.back * 4 > l.shaders) || this.mark.plain) return; this.mark.plain = 1; this.keep(); this.note(`the chip refused ${l.back} of ${l.shaders} shaders in their short text: ${l.why}`); }
   prove(renderer) {
-    try { const p = this.proof ??= new Proof(renderer); if (p.step()) return; const wrong = p.wrong; this.proof = false; this.proved = wrong === '' ? 'right' : wrong ?? 'no answer'; if (wrong === '') { this.mark.ok = 1; this.keep(); } else if (wrong) { console.warn('the proof of the words', wrong); this.refused('sums', 'title'); } }
+    try { const p = this.proof ??= this.sums(renderer); if (p.step()) return; const wrong = p.wrong; if (wrong === '') this.good++; else if (wrong) { this.bad++; console.warn('the proof of the words', wrong); }
+      if (wrong !== null && this.good <= this.bad && this.bad < 2) { this.proof = null; return; }      // (wrong once: again, from the beginning. Two of three count)
+      this.proof = false; this.proved = wrong === null ? 'no answer' : this.bad > 1 ? wrong || 'not every time' : 'right'; if (wrong === null) return; if (this.bad < 2) { this.mark.ok = 1; this.keep(); } else this.refused('sums', 'title'); }
     catch (e) { console.warn('the proof of the words', e); this.proof = false; }
   }
   // the word for "How it ran"

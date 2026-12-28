@@ -1,17 +1,18 @@
 // The net under the few words (src/word-net.js), with every fault put in on purpose: the real game in Node on a chip that refuses what it is told to, the page begun again as often as the game asks for it.
 //   node --expose-gc tools/wordnettest.node.mjs            (some two minutes; `quick`: only what needs no game)
-import { WordNet } from '../src/word-net.js';
+import { WordNet } from '../src/word-net.js';      // (two hours lie between one start and the next here, so that what holds back a second fresh start is the marks, not the clock)
 import { inOneList } from '../src/one-list.js';
 let bad = 0; const ok = (n, t, w = '') => { if (!t) bad++; console.log(t ? 'PASS' : 'FAIL', n, w); };
 const shop = () => { const m = new Map(); return { m, get: (k, d) => m.get(k) ?? d, set: (k, v) => m.set(k, v) }; };
 // ---- its judgement, on a chip of straw. `errors`: { place of the run: number }
 const S = o => ({ flying: false, paused: false, calm: true, table: false, hangar: false, warm: false, title: true, first: true, front: true, ...o });
-function visit(store, { version = 'a', errors = {}, full = {}, sums = '', hold = true, plain = null } = {}) {      // one start of the game: title, all drawn once, a flight, the menu again
-  let again = 0; const notes = [], net = new WordNet({ store, version, again: () => again++, note: w => notes.push(w) }); let now = '', asks = []; if (!hold) net.store = { get: () => 'null', set() {} };
+let hours = 5000; function visit(store, { version = 'a', errors = {}, full = {}, sums = '', hold = true, plain = null, thrown = '' } = {}, later = 2) {      // one start of the game: title, all drawn once, a flight, the menu again
+  let again = 0; const notes = [], net = new WordNet({ store, version, again: () => again++, note: w => notes.push(w), clock: () => hours * 3600e3 }); hours += later; let now = '', asks = []; if (!hold) net.store = { get: () => 'null', set() {} };
   const E = net.full ? full : errors, gl = { getError: () => { asks.push(now); const e = E[now] ?? 0; if (Array.isArray(e)) return e.shift() ?? 0; E[now] = 0; return e; } }; if (!net.full) net.words = { list: { back: 0, shaders: 110, why: 'x', ...plain } };
   net.prove = function () { if (this.proof === false) return; this.proof = false; const w = this.full ? '' : sums; if (w) this.refused('sums', 'title'); else { this.mark.ok = 1; this.keep(); } };
   const run = (name, s, o) => { now = name; for (let t = 0; t < s && !again; t += 1 / 60) net.step(1 / 60, gl, S(o)); };
-  run('title', 3, {}); run('warm', 6, { warm: true }); run('hangar', 4, { warm: true, hangar: true, first: false, front: false }); run('flight', 20, { warm: true, flying: true, calm: true, title: false, first: false, front: false }); run('fight', 60, { warm: true, flying: true, calm: false, title: false, first: false, front: false });
+  net.before(gl); asks.length = 0; if (thrown === 'start') { net.threw(new TypeError('x is not a function'), 'start'); if (again) return { net, again, notes, asks, mark: { ...net.mark }, say: net.say() }; }
+  run('title', 3, {}); if (thrown === 'title' && !again) net.threw(new TypeError('x is not a function')); run('warm', 6, { warm: true }); run('hangar', 4, { warm: true, hangar: true, first: false, front: false }); run('flight', 20, { warm: true, flying: true, calm: true, title: false, first: false, front: false }); run('fight', 60, { warm: true, flying: true, calm: false, title: false, first: false, front: false });
   run('after', 2, { warm: true, first: false }); run('menu', 8, { warm: true, first: false }); return { net, again, notes, asks, mark: { ...net.mark }, say: net.say() };
 }
 { const s = shop(), a = visit(s), b = visit(s), c = visit(s, { version: 'b' });
@@ -25,6 +26,12 @@ function visit(store, { version = 'a', errors = {}, full = {}, sums = '', hold =
 { const a = visit(shop(), { errors: { title: 0x9242, warm: 0x0505 } }); ok('no memory, or the picture taken away, is no matter of words', !a.again && !a.mark.full); }
 { const s = shop(), a = visit(s, { sums: 'wrong' }), b = visit(s); ok('a wrong sum without an error does the same', a.again === 1 && b.net.full, b.say); }
 { const s = shop(), a = visit(s, { plain: { back: 5 } }), b = visit(s, { plain: { back: 40 } }), c = visit(s); ok('five shaders refused: nothing more to do', !a.mark.plain && a.say.includes('5 of 110')); ok('forty: from the next start on the numbers go one by one', !b.again && !c.net.lists && !c.net.full, `${b.say} / ${c.say}`); }
+{ const s = shop(), a = visit(s, { errors: { '': 1280 } }); ok('an error from before the layer was put on is not the layer\u2019s', !a.again && !a.mark.full); }
+{ const s = shop(), a = visit(s, { thrown: 'start' }), b = visit(s); ok('a start that breaks off begins again at once, in full', a.again === 1 && b.net.full && !b.again, b.say); const c = visit(s, { thrown: 'start' }), d = visit(s, { thrown: 'start' }); ok('and if it breaks off so too, no circles', !c.again && !d.again && c.mark.same === 1); }
+{ const s = shop(), a = visit(s, { thrown: 'title' }), b = visit(s); ok('a picture that cannot be drawn: the same, from the title', a.again === 1 && b.net.full, b.say); const n = new WordNet({ store: shop(), again: () => { throw 0; } }); ok('a file that did not come is no matter of words', n.threw(new TypeError('Importing a module script failed.'), 'start') === false && !n.mark.full); }
+{ const s = shop(); let n = 0; for (let i = 0; i < 9; i++) n += visit(s, { version: 'ab'[i % 2], errors: { title: 1282 } }, 0.01).again; ok('two versions in turn, each with an error, nine starts in five minutes: one fresh start, not nine', n === 1, n); }
+{ const tried = (...w) => { let i = 0, again = 0, net = new WordNet({ store: shop(), again: () => again++, sums: () => ({ step: () => false, wrong: w[i++] }) }); for (let k = 0; k < 6 && net.proof !== false; k++) net.prove(null); return `${i} ${net.proved} ${net.mark.full ?? 0}${net.mark.ok ?? 0}`; };
+  ok('sums: right at once is enough', tried('') === '1 right 01', tried('')); ok('wrong once, then twice right: right', tried('x', '', '') === '3 right 01', tried('x', '', '')); ok('wrong twice: refused', tried('x', 'x') === '2 x 10', tried('x', 'x')); ok('wrong, right, wrong: refused', tried('x', '', 'x') === '3 x 10', tried('x', '', 'x')); ok('nothing drawn: no answer, no judgement', tried(null) === '1 no answer 00' && tried('x', null) === '2 no answer 00', tried(null)); }
 { const s = shop(); s.set('words', '{"v":"a","fu'); ok('a mark that cannot be read is none', !visit(s).net.full); s.set('words', '7'); ok('nor is a number', !visit(s).net.full); }
 // ---- a text and the room there is for it
 const V = (n, more = '') => `#version 300 es\nuniform mat4 modelViewMatrix;\nuniform vec4 uBig[${n}];\nuniform vec3 uWind;\n${more}void main(){ gl_Position = modelViewMatrix * vec4(uWind, 1.0) + uBig[1]; }`, P = '#version 300 es\nprecision highp float;\nuniform vec3 uSun; uniform float uTime; out vec4 c;\nvoid main(){ c = vec4(uSun, uTime); }';
