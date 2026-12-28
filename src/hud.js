@@ -587,6 +587,7 @@ export class Hud {
       if (p.on && p.y > sill) p.on = false;
       e.sx = p.x; e.sy = p.y; e.on = p.on;
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
+      if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; e.on = false; continue; }          // (before a boss's own body: nothing but what he is aiming at)
       const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
       const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
       if (p.on) {
@@ -652,7 +653,7 @@ export class Hud {
       const p = this._project(f.pos, camera);
       if (!p.on) continue;
       f.on = true; f.sx = p.x; f.sy = p.y;
-      if (!((f.dist ?? f.pos.distanceTo(flight.pos)) > 130)) continue;
+      if (!((f.dist ?? f.pos.distanceTo(flight.pos)) > 130) || this.great?.over?.(f.pos)) continue;
       g.strokeStyle = BLUE; g.fillStyle = BLUE;
       if (this.faint(p.x, p.y, 9, 9)) { g.globalAlpha = 0.35; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke(); g.globalAlpha = 1; this.friendMarks++; continue; }
       g.globalAlpha = 1 - 0.5 * this.tight; g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke(); g.globalAlpha = 1;
@@ -669,6 +670,7 @@ export class Hud {
       g.strokeStyle = AMBER; g.fillStyle = AMBER;
       if (!this.goal && d > 12000) { /* free flight, and a long way off: the radar is enough */ }
       else if (p.on && this.thumbs(p.x, p.y)) { /* under a button: the radar has it */ }
+      else if (this.great?.on && this.great.F?.dist < 4500) { /* close to a boss: the radar has it */ }
       else if (p.on) {
         const q = this.give(p.x, p.y, 30, 35, -8);
         if (q.ok) {
@@ -692,6 +694,7 @@ export class Hud {
       for (let i = 0; i < M.length; i++) {
         const m = M[i], my = m.y ?? 0, mx = flight.pos.x + lap(m.x - flight.pos.x), mz = flight.pos.z + lap(m.z - flight.pos.z);
         const p = this._project(this._f.set(mx, my, mz), camera), far = (Math.hypot(mx - flight.pos.x, my - flight.pos.y, mz - flight.pos.z) / NM).toFixed(1);
+        if (p.on && this.great?.over?.(this._f)) continue;
         if (p.on) {
           const q = this.give(p.x, p.y, 14, 28, 12);
           if (!q.ok) continue;
@@ -714,7 +717,7 @@ export class Hud {
           g.strokeStyle = g.fillStyle = game.firing ? INK : AMBER;
           g.beginPath(); g.arc(p.x, p.y, 9, 0, 7); this._stroke();
           g.beginPath(); g.arc(p.x, p.y, 1.6, 0, 7); g.fill();
-          this._text('GUN', p.x + (tg.on && tg.sx > p.x && p.x > 46 ? -26 : 26), p.y);
+          if (!tg.fort || !this.great?.shows?.(tg.own)) this._text('GUN', p.x + (tg.on && tg.sx > p.x && p.x > 46 ? -26 : 26), p.y);
         }
       }
     }

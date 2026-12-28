@@ -8,7 +8,7 @@ import { SHIPS } from '../src/weapon-data.js';
 import { buildBreaker, buildFloe } from '../src/hideout-breaker.js';
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }; let fails = 0, passed = 0;
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); }, tri = g => g.attributes.position.count / 3;
-{ const g = buildBreaker(), f = buildFloe(); g.computeBoundingBox(); const b = g.boundingBox; check('its shape', tri(g) < 700 && tri(f) <= 20 && [...g.attributes.position.array, ...g.attributes.normal.array, ...f.attributes.normal.array].every(Number.isFinite) && b.max.z - b.min.z > 118 && b.max.z - b.min.z < 126, `${tri(g)} triangles, a floe ${tri(f)}, ${(b.max.z - b.min.z).toFixed(0)} m as modelled`); }
+{ const g = buildBreaker(), f = buildFloe(); g.computeBoundingBox(); const b = g.boundingBox; check('its shape', tri(g) < 900 && tri(f) <= 20 && [...g.attributes.position.array, ...g.attributes.normal.array, ...f.attributes.normal.array].every(Number.isFinite) && b.max.z - b.min.z > 176 && b.max.z - b.min.z < 192, `${tri(g)} triangles, a floe ${tri(f)}, ${(b.max.z - b.min.z).toFixed(0)} m as modelled`); }
 const flight = new Flight({ pitch: 0 }), jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, c = new Combat({ jet, world: { noise: null, cloudAt: () => 0, cloudBetween: () => 0 }, flight }), news = []; let now = 0;
 c.onEvent = (name, a, b) => news.push([name, a, b]); c.setEnabled(false); c.setLevel('normal'); c.reset(); c.player.invuln = 1e9;
 const step = n => { for (let i = 0; i < n; i++) { c.update(dt, still, now); now += dt; } }, B = c.breakers;

@@ -8,8 +8,9 @@ import { SHIPS, SHIP_SCALE } from './weapon-data.js';
 import { part, finish, MAX_SHIPS, hurtRoom } from './ships.js';
 import { madeOf } from './foe-worn.js';
 
+const GROWN = 1.5;          // (half as large again as the ships she leads, round 33: 290 m, a cliff of a ship)
 export const BREAKER = SHIPS.breaker = {
-  ...SHIPS.escort, id: 'breaker', name: 'Icebreaker', many: 'icebreakers', tag: 'ICEBREAKER', armour: 420, score: 500, speed: 7, turn: 1.6 * Math.PI / 180, length: 122 * SHIP_SCALE, beam: 24 * SHIP_SCALE, deck: 11 * SHIP_SCALE,
+  ...SHIPS.escort, id: 'breaker', name: 'Icebreaker', many: 'icebreakers', tag: 'ICEBREAKER', armour: 420, score: 500, speed: 7, turn: 1.6 * Math.PI / 180, length: 122 * SHIP_SCALE * GROWN, beam: 24 * SHIP_SCALE * GROWN, deck: 11 * SHIP_SCALE * GROWN,
   gunRange: 1900, gunEvery: 0.17, gunHit: 2, gunSpread: 0.036, flakRange: 2800, flakEvery: 2.2, flakHit: 6, flakNear: 48, mslMin: 0, mslRange: 0, mslEvery: 0,
 };
 const HULL = [0.045, 0.05, 0.06], RED = [0.42, 0.075, 0.03], OCHRE = [0.58, 0.36, 0.09], PALE = [0.62, 0.62, 0.58], DECK = [0.2, 0.24, 0.2], DARK = [0.05, 0.055, 0.065], STEEL = [0.3, 0.32, 0.34];
@@ -28,6 +29,9 @@ export function buildBreaker() {
   part(o, 3, 6, 3, 7, 13, 25, RED); part(o, 1.4, 1.4, 20, 7, 16.4, 33, RED); part(o, 8, 2.6, 5, -4, 11.6, 27, DARK);
   // its two light guns, on the places the fight fires from
   for (const z of [-42, 57]) { const y = z < 0 ? 14.4 : 11.4; part(o, 4, 2.2, 4.6, 0, y, z, STEEL); part(o, 0.7, 0.7, 6, 0, y + 0.6, z - Math.sign(-z) * 4.4, DARK); }
+  // rows of lit portholes along her sides, and a lamp at each corner of the bridge
+  for (const s of [1, -1]) for (let z = -30; z < 44; z += 8.4) part(o, 0.3, 0.9, 1.1, s * 12.05, 7.4, z, [0.9, 0.62, 0.3]);
+  for (let i = 0; i < o.pos.length; i++) o.pos[i] *= GROWN;
   return finish(o);
 }
 // One floe: a flat plate of six uneven sides, 1 m across, its top a hand above the water
@@ -37,7 +41,7 @@ export function buildFloe() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
 }
 
-const FLOES = 120, STEP = 9, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
+const of0 = {}, FLOES = 120, STEP = 9, _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 export class Breakers {
   constructor(combat) {
     this.C = combat; const F = combat.fleet, one = (n, cast) => { const m = new THREE.InstancedMesh(new THREE.BufferGeometry(), F.skin(0, cast), n); m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return m; };
@@ -46,7 +50,7 @@ export class Breakers {
   get meshes() { return [this.ship, this.floe]; }
   build() { if (this.built) return; this.built = true; const floe = buildFloe();
     // (her side, her deck, her windows; the floes are ice, which nothing wears: src/foe-worn.js)
-    this.ship.geometry = madeOf(buildBreaker(), null, f => (Math.abs(f.n[1]) < 0.7 && f.y0 < 3 && f.z1 - f.z0 + f.x1 - f.x0 > 5 ? 6 : f.n[1] > 0.9 && f.y1 < 15 && f.z1 - f.z0 > 5 ? 7 : f.c[0] < 0.09 && Math.abs(f.n[1]) < 0.6 && f.y1 - f.y0 < 1.8 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0));
+    this.ship.geometry = madeOf(buildBreaker(), null, q => { const f = of0; f.n = q.n; f.c = q.c; for (const k of ['x0', 'x1', 'y0', 'y1', 'z0', 'z1']) f[k] = q[k] / GROWN; return (Math.abs(f.n[1]) < 0.7 && f.y0 < 3 && f.z1 - f.z0 + f.x1 - f.x0 > 5 ? 6 : f.n[1] > 0.9 && f.y1 < 15 && f.z1 - f.z0 > 5 ? 7 : f.c[0] < 0.09 && Math.abs(f.n[1]) < 0.6 && f.y1 - f.y0 < 1.8 && f.x1 - f.x0 + f.z1 - f.z0 > 4 ? 4 : 0); });
     this.floe.geometry = madeOf(floe, new Array(floe.attributes.position.count).fill(8)); this.floe.geometry.userData.nook = false; hurtRoom(this.ship); hurtRoom(this.floe); }
   // Is this the water of the cold north? (within 26 km of the mouth of the Long Sound: a convoy there has an icebreaker for its escort)
   cold(x, z) { const M = game.scenery?.north?.mouth; if (!M) return false; const W = 65536, w = d => d - Math.round(d / W) * W; return Math.hypot(w(x - M.x), w(z - M.z)) < 26000; }

@@ -481,7 +481,9 @@ function jammer(far) {
 
 // Its turrets: where each ball sits, its size, the way it looks at rest (yaw to the right and pitch up, in degrees), and
 // how far it can turn from there and look down and up. (Close up they turn by themselves: src/foe-moving.js.)
-export const GUNSHIP_TURRETS = [
+// (the gunship is 1.6 times these metres in the world, round 33: what is under fire from it should feel a ship over them. The list below is its shape's; GUNSHIP_TURRETS, the one the fight asks, is true)
+export const GUNSHIP_GROWN = 1.6;
+const TURRETS_0 = [
   { at: [2.55, -0.55, -2.4], r: 0.85, yaw: 62, pitch: 4, swing: 78, low: -50, high: 34 }, { at: [-2.55, -0.55, -2.4], r: 0.85, yaw: -62, pitch: 4, swing: 78, low: -50, high: 34 },
   { at: [0, -1.85, -7.0], r: 0.72, yaw: 0, pitch: -8, swing: 105, low: -80, high: 8 }, { at: [0, -2.25, 1.4], r: 0.9, yaw: 180, pitch: -10, swing: 130, low: -85, high: 2 },
 ];
@@ -526,7 +528,7 @@ function gunship(far) {
     }
   }
   const guns = [], G = (at, r, yaw, pitch) => { const g = turret(at, r, yaw, pitch, far, C.armour); parts.push(...g.parts.map(loose)); guns.push(g.muzzle); };
-  for (const t of GUNSHIP_TURRETS) G(t.at, t.r, t.yaw, t.pitch);
+  for (const t of TURRETS_0) G(t.at, t.r, t.yaw, t.pitch);
   const tips = [tipOf(wo, 1, W), tipOf(wo, 1, W, -1)];
   return { parts, scale: 1, anchors: { nozzles, nozzleRadius: 0.5, wingtips: tips.map(t => vec(t)), finTops: [vec([bx, 5.6, 13.6]), vec([-bx, 5.6, 13.6])], turrets: guns } };
 }
@@ -740,7 +742,9 @@ export function buildRotor(blades = 5) {
   return g;
 }
 
-const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship, transport, winged, heli, lifter, skimmer };
+export const GUNSHIP_TURRETS = TURRETS_0.map(t => ({ ...t, at: t.at.map(v => v * GUNSHIP_GROWN), r: t.r * GUNSHIP_GROWN }));
+const grown = (m, k) => { const big = q => (q?.isVector3 ? q.clone().multiplyScalar(k) : Array.isArray(q) ? q.map(big) : typeof q === 'number' ? q * k : q); m.scale *= k; for (const n in m.anchors) if (n !== 'turrets') m.anchors[n] = big(m.anchors[n]); if (m.anchors.turrets) m.anchors.turrets = m.anchors.turrets.map(t => (t?.isVector3 || Array.isArray(t) ? big(t) : typeof t === 'object' ? Object.fromEntries(Object.entries(t).map(([n, v]) => [n, v?.isVector3 && v.length() > 1.001 || n === 'at' || n === 'pos' ? big(v) : v])) : t)); return m; };
+const MAKERS = { fighter: far => fighter(far, false), ace: far => fighter(far, true), heavy, drone, jammer, gunship: far => grown(gunship(far), GUNSHIP_GROWN), transport, winged, heli, lifter, skimmer };
 // (a mesh of each is made at the start and draws nothing until one is sent up; the transport flies for the friends' side)
 export const ENEMY_KINDS = ['fighter', 'ace', 'heavy', 'drone', 'jammer', 'gunship', 'transport', 'winged', 'heli', 'lifter', 'skimmer'];
 export const ENEMY_LIMITS = { fighter: [5200, 300], ace: [5200, 300], heavy: [6000, 400], drone: [2600, 150], jammer: [6000, 450], gunship: [6000, 550], transport: [6000, 550], winged: [2800, 150], heli: [4000, 450], lifter: [4500, 500], skimmer: [8000, 700] };      // triangles: close, far
