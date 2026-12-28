@@ -476,9 +476,9 @@ export function install() {
     const out = [`${num(f.sorties)} ${f.sorties === 1 ? 'sortie' : 'sorties'}`, `${num(f.kills)} ${f.kills === 1 ? 'kill' : 'kills'}`, clock(f.time)];
     let c = null, best = null;
     try {
-      const all = game.missions?.campaign;
-      c = all?.aircraft?.find(x => x.id === a.id) ?? null;
-      if (c && all.missions) out.push(`${c.cleared} of ${all.missions} missions`);
+      const all = game.missions?.listFor?.(a.id), one = game.missions?.campaign;          // (every act's; or the first's, from a missions part that cannot be asked about one aircraft)
+      c = all ? all.filter(x => x.mine).length : one?.aircraft?.find(x => x.id === a.id)?.cleared ?? 0;
+      if (c) out.push(`${c} of ${all?.length ?? one.missions} missions`);
       const times = Object.values(game.missions?.proving?.best?.[a.id] ?? {}).filter(t => t > 0);
       if (times.length) { best = Math.min(...times); out.push(`proving ${best.toFixed(1)} s`); }
     } catch (e) { /* the missions part is not there, or keeps its record another way: leave those out */ }
@@ -494,7 +494,7 @@ export function install() {
   // can be asked about one aircraft (`listFor(id)`); until then, from what it keeps (`by` and the aircraft's id).
   function missionsOf(id) {
     const own = game.missions?.listFor?.(id);
-    if (Array.isArray(own)) return own.map(r => ({ name: r.name, done: !!r.mine, rank: r.mine?.rank ?? null, time: r.mine?.time ?? null }));
+    if (Array.isArray(own)) return own.map(r => ({ act: r.act ?? 1, name: r.name, done: !!r.mine, rank: r.mine?.rank ?? null, time: r.mine?.time ?? null }));
     const rows = game.missions?.campaign?.rows;
     if (!Array.isArray(rows)) return [];
     let saved = null;
@@ -512,7 +512,9 @@ export function install() {
     try {
       const rows = missionsOf(a.id);
       if (rows.length) out.push(['Missions', `${rows.filter(r => r.done).length} of ${rows.length} cleared`, 'head']);
-      for (const r of rows) out.push([r.name, r.done ? [r.rank ? `Rank ${r.rank}` : 'Cleared', r.time > 0 ? clock(r.time) : ''].filter(Boolean).join(' \u00b7 ') : 'Not yet', r.done ? 'row' : 'none']);
+      // (each act under a line of its own; one this aircraft has won nothing in is that line alone: eighty rows of "Not yet" say nothing)
+      const acts = new Set(rows.map(r => r.act)).size > 1; let act = 0;
+      for (const r of rows) { const own = acts ? rows.filter(x => x.act === r.act) : rows, n = own.filter(x => x.done).length; if (acts && r.act !== act) out.push([`Act ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][(act = r.act) - 1]}`, `${n} of ${own.length} cleared`, 'head']); if (acts && !n) continue; out.push([r.name, r.done ? [r.rank ? `Rank ${r.rank}` : 'Cleared', r.time > 0 ? clock(r.time) : ''].filter(Boolean).join(' \u00b7 ') : 'Not yet', r.done ? 'row' : 'none']); }
       // the proving flights: the missions part's own answer for this aircraft when it gives one (round 8:
       // `listFor(id).proving`, a line for each course that can be flown: { name, time, medal }, time and medal null
       // if it has not flown it); from what it keeps otherwise (`proving.courses` and `proving.best`)

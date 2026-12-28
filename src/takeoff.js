@@ -196,7 +196,7 @@ export class Takeoff {
     try {
       const fl = o.flight;
       this.view = '';
-      this.plan = o.ship ? this.deck?.({ ship: o.ship, wheels: o.wheels, stall: fl?.stallSpeed, size: o.size }) : plan({ base: o.base, thrust: fl?.tune?.thrust ?? o.fly?.thrust, mass: fl?.tune?.mass ?? o.fly?.mass, stall: fl?.stallSpeed, wheels: o.wheels, heightAt: o.heightAt });
+      this.plan = o.plan ?? (o.ship ? this.deck?.({ ship: o.ship, wheels: o.wheels, stall: fl?.stallSpeed, size: o.size }) : plan({ base: o.base, thrust: fl?.tune?.thrust ?? o.fly?.thrust, mass: fl?.tune?.mass ?? o.fly?.mass, stall: fl?.stallSpeed, wheels: o.wheels, heightAt: o.heightAt }));
     } catch (e) { this.plan = null; console.error('No take-off:', e); }
     if (!this.plan || !o.flight) return false;
     this._flight = o.flight; this._ground = typeof o.heightAt === 'function' ? o.heightAt : null;
@@ -224,7 +224,7 @@ export class Takeoff {
       if (this.plan.ship) {
         fl.squat = fl.bar = p.squat; fl.fold = p.fold ?? 0; fl.accel = p.accel; fl.hook = 0; fl.buffet = p.phase === 'roll' ? 0.45 : 0;
         if (p.shot !== this.shot) { this.shot = p.shot; this.view = this.plan.view(p.shot); this.onCut?.(p.shot); }
-        this.onStep?.(this, dt);
+        if (!this.plan.act) this.onStep?.(this, dt);
       }
       this.input.boost = p.boost > 0.5 ? 1 : 0;
       if (!this._gearSaid && this.t >= this.plan.gearUp) { this._gearSaid = true; try { this.onGear?.(); } catch (e) { console.error(e); } }

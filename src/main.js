@@ -645,6 +645,7 @@ const showBase = () => mode === 'free' || !!game.missions?.goal?.base;
 function landMaps() {
   const S = game.scenery;
   if (!S?.islands?.length || !S.heightAt) return null;
+  if (S.area) { const m = S.area.chart?.(); return m ? [m] : null; }      // (another country is up: one picture of all of it, src/areas/bring.js)
   return S.islands.map(isl => {
     const n = 28, c = document.createElement('canvas');
     c.width = c.height = n;
@@ -683,8 +684,12 @@ const filmWanted = () => !STILL && TAKEOFF !== '0' && (TAKEOFF === '1' || (takeo
 function setTakeoff(v) { takeoffOn = v !== '0'; film.ship = v === '2'; store.set('takeoff', v); pressed('takeoff', x => x === v); }      // '1' the airfield, '2' the ship, '0' none
 // As a flight begins: the aircraft goes to the runway and the film's camera takes over. With no airfield, no
 // wheels or any error it simply does not start, and the flight begins as it always has.
+let ending = false, titled = false;                                              // (the film that is on is an act's title: the take-off is still to come)
 let endedAt = -1e9;                                              // when the last flight was cleared away (end())
-function startFilm() {
+function startFilm(then = false) {
+  // acts: an act's first mission begins with the act's name over its country (src/act-film.js); the take-off, where there is one, comes after it
+  const title = then || STILL || performance.now() - endedAt < 300 ? null : game.actFilm?.(mode);
+  if (title && film.start({ flight, plan: title, size: jet.model?.size })) { titled = true; viewKept = rig.mode; rig.mode = 'chase'; document.body.classList.add('film'); ui.film.hidden = false; sound.sting('act'); return; }
   // replay: from the ship's catapult when the flight says so (game.takeoff.from, for this flight only) and she is there
   // (a mission taken up again half way begins somewhere else, with her far behind: then it is no start of hers, and no film)
   const from = film.from, ship = from === 'carrier' && game.carrier?.on && (mode === 'free' || flight.pos.distanceTo(game.carrier.pos) < 4000) ? game.carrier : null; film.from = null;
@@ -717,6 +722,7 @@ film.onEnd = why => {
   world.reset = true;
   document.body.classList.remove('film');
   ui.film.hidden = true;
+  if (titled) { titled = false; if (started && !ending) startFilm(true); }
 };
 film.onGear = () => { sound.play?.('gearUp'); };                 // the legs start up: their whine, and two thumps as they come home
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
@@ -754,7 +760,7 @@ const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: fal
 const idle = { ...still };
 // A page of the way in that lies over the whole picture, opaque (the list of missions, free flight's own, the pilot's, the debrief with its picture: src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
 // phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
-const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
+const pages = [['mission-list', 'mission'], ['mission-acts', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
 let covered = false;
 // Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
 // same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.
@@ -946,7 +952,7 @@ function end() {
   if (!started) return;
   if (holding) { holding = null; document.body.classList.remove('holding'); ui.status.hidden = true; }
   photo?.leave(true);
-  film.finish('skip');
+  ending = true; film.finish('skip'); ending = false;
   endedAt = performance.now();
   ran.save();
   store.set('flown', '1');
@@ -1171,7 +1177,7 @@ async function boot() {
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
   on('mission:end', () => { hud.goal = false; hud.marks = null; });
-  on('scenery:ready', () => { hud.land = landMaps(); });
+  on('scenery:ready', () => { hud.land = landMaps(); }); on('area:change', () => { hud.land = landMaps(); world.reset = true; });
   // another aircraft on screen, or another one chosen: the pilot's eye and the engine's voice follow
   on('airframe', fitAircraft);
   on('progress:change', fitAircraft);
@@ -1197,6 +1203,7 @@ async function boot() {
     if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
+  if (params.has('area')) await setUp('country', () => game.areas?.go(params.get('area')));      // (?area=desert: begins there, src/areas/)
   fitAircraft(); showErrors(book); installPhone({ game, sound, surface: $('touch'), pads: document.querySelector('.pads') });
   if (STILL) { installTestHook(); return; }
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)

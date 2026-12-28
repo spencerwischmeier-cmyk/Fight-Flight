@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
-import { MISSIONS } from './mission-data.js';
+import { missionOf } from './acts.js';
 import { EXTRAS } from './mission-needle.js';
-import { DUELS } from './mission-rivals.js';
+import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
 import { SFX } from './sounds.js';
@@ -22,7 +22,7 @@ import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
 // who says a line, as it stands before the words
-const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
+const WHO = { ...SPEAKERS, awacs: 'Sundial', wing: 'Ember Two', drover: 'Drover One' };
 const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 2.3, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {
@@ -90,7 +90,15 @@ export function installTable({ renderer, world, post }) {
   const K = () => 2 / plan.span, place = (x, z, h = 0, o = new V()) => o.set(wrap(x - plan.centre[0]) * K(), h * K() * u.uRise.value, wrap(z - plan.centre[1]) * K());
   const sky = (x, z, h, o) => { const v = place(x, z, h, o); v.y = 0.2 * (1 - Math.exp(-v.y / 0.2)); return v; };      // (what flies: the high ones drawn in, or they would stand over everything)
   const flew = (x, z, h) => { const v = sky(x, z, h), g = heightAt(x, z); v.y = Math.max(v.y, g > 0 ? g * K() * u.uRise.value + 0.006 : 0.004); return v; }, floor_ = (x, z) => Math.max(0, ground.ready ? ground.height(x, z) * K() * u.uRise.value : 0);      // (a height above the sea, as it was flown; and the ground under a place on the table)
-  const heightAt = (x, z) => game.scenery?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
+  // Whose ground lies on the table: a country of its own is asked long before it is made (`areaOf`, src/areas/areas.js: heights, places and an airfield without a page); the home islands and Hoarfell are the scenery's.
+  let areaOf = null, lie = null; import('./areas/areas.js').then(m => { areaOf = m.areaOf; }, () => { /* one world only */ });
+  const lieOf = m => (m?.area ? areaOf?.(m.area) : null) ?? game.scenery;
+  // Its shape may have to be worked out before the first height can be asked (`shape.making`, a second's work in small steps): a little a frame while the list or the page of acts still stands there, else over the bare glass. True: it is there.
+  function shaped(m, ms) {
+    const L = lieOf(m), S = L?.area?.shape; if (!S?.making || S.ready || L.heights?.whole) return true;
+    const end = performance.now() + ms, it = S.making(); do { if (it.next().done) return true; } while (performance.now() < end); return false;
+  }
+  const heightAt = (x, z) => (lie ?? game.scenery)?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
   const stand = (x, z, h) => (h > 400 ? sky(x, z, h) : place(x, z, h > 0 ? h + heightAt(x, z) * 0.9 : 8));      // (a low way goes over the ground it crosses)
 
   // ---- the page's part of it: the words over the table
@@ -193,16 +201,16 @@ export function installTable({ renderer, world, post }) {
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
-  function spotOf(m) { const isle = m.goal && (game.scenery?.islands?.find?.(i => i.name === m.goal.island)), base = game.scenery?.base, s = m.goal?.town ?? (base && (base.island ?? 'Harrow') === m.goal?.island ? base : isle); return s ? { x: s.x, z: s.z } : null; }
+  function spotOf(m) { const L = lieOf(m), isle = m.goal && (L?.islands?.find?.(i => i.name === m.goal.island)), base = L?.base, s = m.goal?.town ?? (base && (base.island ?? 'Harrow') === m.goal?.island ? base : isle); return s ? { x: s.x, z: s.z } : null; }
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = key; lay_(p); return p;
+    plan = p; laid = key; lie = lieOf(m); lay_(p); return p;
   }
   function lay_(p) {
     u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
     let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
-    u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
+    u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, lie ?? game.scenery, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
   }
   const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; opens = 0; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
   // A briefing begins close to what is spoken of first, low before it, and draws slowly back from there as the ground runs out from that place: never over an empty sea. Where the first words are about open water, it is the island nearest to it.
@@ -210,7 +218,7 @@ export function installTable({ renderer, world, post }) {
   function near_() {
     stand_(); const c = plan.lines[0]?.[0]; if (!c) return; const q = c.ring?.at ?? c.dome?.at ?? c.units?.at ?? c.beacon?.at ?? c.storm?.at ?? c.lamps?.[0]?.at ?? c.at ?? c.look?.at ?? O2, S = plan.span / 2, at = new V(), thing = c.units || c.beacon || c.storm; let r = 0, h = 0, x = q[0], z = q[1];
     const about = (X, Z, R) => { let n = 0; r = h = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const y = heightAt(X + i * R / 5, Z + j * R / 5); if (y > 4) { n++; h = Math.max(h, y); r = Math.max(r, Math.hypot(i, j) * R / 5); } } return n; };      // (how far the land goes about a place, and how high)
-    if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of game.scenery?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) { [x, z] = to; about(x, z, S * 0.2); } }
+    if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) { [x, z] = to; about(x, z, S * 0.2); } }
     place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); const top = h * K() * u.uRise.value, wide = r * K(), d = c.storm ? 1.5 : thing ? 0.46 : clamp(Math.max(wide * 2.5, top * 5.8), 0.46, 1.35);
     eye.at.set(at.x, thing ? (c.units?.h > 400 ? sky(x, z, c.units.h).y * 0.8 : 0.012) : top * 0.5, at.z); eye.d = d * free.near; eye.yaw = want.yaw - 16; eye.pitch = 17; u.uFrom.value.set(at.x, at.z); opens = 1;
     const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
@@ -331,6 +339,7 @@ export function installTable({ renderer, world, post }) {
     against = { id: r.id, was: unpack(was), won: r.won }; if (own && r.won && !r.resumed && r.score > (was?.s ?? 0)) { const p = pack(log); if (p) { all[r.id] = { ...p, s: r.score }; try { game.store?.set?.(BEST, JSON.stringify(all)); } catch { /* full: no matter */ } } } });
   const namesIn = to => { if (tags && to?.prepend && tags.parentElement !== to) to.prepend(tags); };      // (the names stand in the page that is up)
   function review(from = log, goal = null) {
+    lie = lieOf(storyOf(from.id) ?? (game.areas?.at ? { area: game.areas.at } : null));
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
@@ -338,10 +347,10 @@ export function installTable({ renderer, world, post }) {
   }
   // (whose flights it tells: every mission's, the rivals' and the day's too; not where the picture has had to be made small, where the flat chart is the finer of the two)
   const tells = () => reviews && log.n > 8 && !!game.scenery?.heightAt && (game.perf?.step ?? 0) < 6 && (log.id === FREE || !!storyOf(log.id));
-  function storyOf(id) { return id === 'daily' ? game.missions?.daily?.mission ?? null : [...MISSIONS, ...second, ...EXTRAS, ...DUELS].find(m => m.id === id) ?? null; }
+  function storyOf(id) { return id === 'daily' ? game.missions?.daily?.mission ?? null : missionOf(id) ?? [...EXTRAS, ...DUELS].find(m => m.id === id) ?? null; }
   const duelOf = id => { const r = DUELS.find(m => m.id === id)?.rival; return r ? { name: r.name, jet: r.aircraft } : null; };
   const goalOf = id => { const m = storyOf(id); return m ? spotOf(m) : null; };
-  let on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
+  let bare = false, on_ = false, gone = 0, seen = false, asked = 0, whose = null, has = false;    // (`seen`: come back to from choosing the aircraft, it is all there at once and not read out again)
   // Left, or launched from, while it is still being read out: the voice stops with it (it went on over the list, line after line).
   function quiet() { const s = game.sound, r = s?.radio, own = k => !!k && words.some(w => w[0] === k); if (!r || telling) return; if (Array.isArray(r.queue)) r.queue = r.queue.filter(q => !own(q.key)); if (own(r.cur?.key)) s._cut?.(r); }
   // Is there a table to show now? (asked every frame by main.js; the first yes for a mission sets it up, and for a moment after the last yes it goes out)
@@ -349,7 +358,8 @@ export function installTable({ renderer, world, post }) {
     if (fall) return true;
     const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
-    if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
+    if (yes && (!on_ || id !== m.id) && !shaped(m, 10)) { if (!bare) { bare = true; shut = 0; clear(); telling = null; id = laid = lie = null; plan = { centre: [0, 0], span: 26000, goal: null, lines: [], aims: [] }; ground.bare(); stand_(); u.uGrow.value = 0; clock = 0; on_ = true; D.body.classList.add('holo'); } return true; }
+    if (yes && (!on_ || id !== m.id)) { bare = false; shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
     else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started || game.menus?.picking ? 0 : SHUTS;      /* (to the choice of the aircraft its picture melts into the hall's, src/menu-pages.js: the ground running in again was a white flash over the page) */ gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
     if (shut > 0 && performance.now() - gone > 900) { shut = 0; clear(); }      // (it went out under a page that hides it: nobody drew the end of it)
@@ -360,10 +370,11 @@ export function installTable({ renderer, world, post }) {
   // while the list stands there, the ground of the mission it shows is laid out, a little a frame
   // (and the shaders are sent to be compiled one a frame, from when the main menu comes up)
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
-  let second = []; import('./mission-act2.js').then(m => { second = m.ACT_TWO ?? []; }).catch(() => { /* no second act here */ });
+  let next_ = null;
   function ahead() {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = D.querySelector('#mission-rows .on'), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid && b.offsetParent) { const m = [...MISSIONS, ...EXTRAS, ...DUELS, ...second].find(m => m.id === k); if (m) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
+    if (next_ && shaped(next_, 4)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.

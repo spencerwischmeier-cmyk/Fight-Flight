@@ -333,6 +333,7 @@ export class World {
   // Falling snow (storm.js): the air closes in to a mile or two, for the sea, the land, the sky, the clouds and the jets alike.
   // `k` 0 to 1, `y` the camera's height (it thins on the way up, as the haze does). Numbers the shaders already read: no work added.
   setMurk(k, y = 0) {
+    if (this.sand > k) k = this.sand;                      // (a sandstorm, areas/dust.js: it lies over whatever snow there is)
     if (!k && !this.murk) return;
     this.murk = k;
     const more = 1.5e-3 * k, here = more * Math.exp(-Math.max(0, y) / 1300), h = this.atmo.ambHorizon;
@@ -340,7 +341,8 @@ export class World {
   }
 
   // How thick the haze of this sky is at sea level (`air` in src/grade.js; jet.js says it each frame): src/air.js.
-  setAir(b) { if (b === this.air) return; this.haze.value += b - this.air; this.air = b; }
+  // (`dusty`: a country's own air, so many times as thick: areas/desert-sky.js)
+  setAir(b) { if (b === this.air || (b *= this.dusty ?? 1) === this.air) return; this.haze.value += b - this.air; this.air = b; }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
   // `near`: how much of it reaches the sea and the shore here (a storm beyond the horizon lights next to none).

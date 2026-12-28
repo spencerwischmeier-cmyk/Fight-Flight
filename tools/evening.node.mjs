@@ -35,14 +35,14 @@ phase = 'a hurry'; await run(+(process.env.HURRY ?? (process.env.BUILD ? 20 : 10
 flight.go = () => g().begin({ mode: 'free' }); await flight('free flight in a hurry'); if (process.env.BUILD) check('it waited for its shaders with the bar moving, and no longer than six seconds', g().held?.frames > 5 && g().held.ms < 6500 && !doc.body.classList.contains('holding') && $('status').hidden, JSON.stringify(g().held)); g().end(); await quietly('title', 200);
 await change(ids[12]); flight.go = () => g().begin({ mode: 'free' }); await flight('free flight in another aircraft'); check('it is the one he chose', g().jet.airframeId === ids[12], g().jet.airframeId); g().end(); await quietly('title 2', 60);
 // a mission, lost
-$('campaign').click(); await run(5); doc.querySelector(`button[data-mission="${ONE}"]`)?.click(); await quietly('briefing', 240);
+$('campaign').click(); await run(5); globalThis.__game.missions.listAt(ONE); await run(3); doc.querySelector(`button[data-mission="${ONE}"]`)?.click(); await quietly('briefing', 240);
 flight.go = () => g().missions.start(ONE); await flight('mission');
 phase = 'being lost'; const report = () => !$('mission-debrief').hidden && !$('mission').hidden; let hits = 0; const lost = await (async () => { for (; hits < 12; hits++) { g().combat.player.invuln = 0; g().combat._hurt(200); if (await run(420, report)) return true; } return false; })();
 check('shot down often enough it is lost, and the report comes', lost, `${hits + 1} times`); await quietly('report', 200);
 const again = $('db-again'); check('the report offers it again', again && !again.hidden, again?.textContent); flight.go = () => again.click(); await flight('the same mission again');
 flight.go = () => { $('restart').click(); }; await flight('and begun again from the pause'); g().end(); await quietly('report 2', 120);
 ($('db-hangar').hidden ? $('db-menu') : $('db-menu')).click(); await run(30); await change(ids[4]);
-$('campaign').click(); await run(5); doc.querySelector(`button[data-mission="${TWO}"]`)?.click(); await quietly('briefing 2', 240);
+$('campaign').click(); await run(5); globalThis.__game.missions.listAt(TWO); await run(3); doc.querySelector(`button[data-mission="${TWO}"]`)?.click(); await quietly('briefing 2', 240);
 flight.go = () => g().missions.start(TWO); await flight('the next mission in a third aircraft'); check('it is the one he chose', g().jet.airframeId === ids[4], g().jet.airframeId); g().end(); await quietly('the end', 120);
 // (the game's own error line says nothing of an evening that went well: the page put aside in a flight and taken up again, no signal any more, the page left)
 { const away = async v => { asked.away = v; doc.dispatchEvent({ type: 'visibilitychange' }); await run(30); }, net = globalThis.fetch; phase = 'put aside'; at = 0; g().begin({ mode: 'free' }); await run(120); await away(true); check('put aside in a flight: it waits', g().paused === true); await away(false); g().setPaused(false); await run(60);

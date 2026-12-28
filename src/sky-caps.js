@@ -159,7 +159,7 @@ export class Caps {
   update(eye, time) {
     const cut = Math.abs(time - this.last) > 0.5, dt = cut ? 0 : Math.max(0, time - this.last); this.last = this.u.uTime.value = time;
     const want = this.world.caps, all = game.scenery?.islands, spare = this.world.spare ?? 0;
-    let best = null, off = FAR; if (all && want && want[0] + want[1] > 0.01) for (const s of all) { const d = Math.hypot(near(s.x - eye.x), near(s.z - eye.z)) - (s.land ?? 0); if ((s.peak ?? 0) > 220 && s.kind !== 'north' && d < off) { off = d; best = s; } }
+    let best = null, off = FAR; if (all && want && want[0] + want[1] > 0.01) for (const s of all) { const d = Math.hypot(near(s.x - eye.x), near(s.z - eye.z)) - (s.land ?? 0); if ((s.peak ?? 0) > 220 && s.kind !== 'north' && !s.place && d < off) { off = d; best = s; } }
     if (best && !this.found.has(best)) this._look(best, cut ? 99 : 4);
     const ready = best && this.found.has(best), same = ready && this.isl === best, shut = this.world.wall ? Math.round(6 * (this.world.wallIn ?? 1)) / 6 : 0;
     if (shut !== this.shut) { this.shut = shut; if (same) this._place(best); }

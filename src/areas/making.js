@@ -1,0 +1,96 @@
+// What a country's land is drawn from, worked out of its plain numbers (docs/AREAS.md): row by row, so that it can be done beside the game (making-worker.js, in as many threads as the phone has to spare) or, where
+// there is none, a few rows a frame. Numbers in, numbers out: no page, no three.js.
+//
+//   lean     how the ground leans, east and south (two bytes a point, as the island's pictures have it: the root of the slope, 6 at most), 20 m apart
+//   ground   how much of each of the country's first three grounds, sixteen steps each (the fourth is what is left), and hollow or back (0 a hollow, 15 the back of a ridge) in the last: two bytes a point
+//   open     how much of the sky the ground there sees, every other point
+//   grows    how thickly each of the first four kinds of small things lies there (AREA.scatter), sixteen steps each, every other point
+//   edge     by how many metres the ground clears the hills' shadow, or lies in it (128: just at its edge; an eighth of a metre a step): `shade`, for one place of the sun
+import { Heights } from './heights.js';
+export const LEAN_MOST = 6, EDGE_STEP = 1 / 8;
+const BESIDE = 26;                            // rows of land wanted on either side of those being worked on (how far `open` looks)
+
+// Rows j0 to j1: heights, leans, grounds, and what is open to the sky. A generator, a stop for breath about every millisecond or two (how much of it is done, 0 to 1). `H`: a Heights whose own list is written into;
+// `give`: the lists to write into, each beginning at row j0 (a worker's band) or null: the whole of them
+export function* makeRows(H, j0, j1, out) {
+  const { n, cell, half, step } = H, A = H.area, G = H.near, from = Math.max(0, j0 - BESIDE), kinds = (A.scatter ?? []).slice(0, 4), to = Math.min(n, j1 + BESIDE), all = (to - from) + (j1 - j0) * 0.8;
+  for (let j = from; j < to; j++) { H.rows(j, j + 1); yield (j - from + 1) / all; }
+  const per = step / (2 * cell), four = [0, 0, 0, 0], ground = A.ground, n2 = n >> 1, K = [2, 5, 11, 24], D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([a, b]) => { const l = Math.hypot(a, b); return [a / l, b / l]; });
+  const reach = K.map(k => step / (k * cell)), dx = K.map(k => D.map(d => Math.round(d[0] * k))), dz = K.map(k => D.map(d => Math.round(d[1] * k)));
+  for (let j = j0; j < j1; j++) {
+    const up = Math.max(j - 1, 0) * n, dn = Math.min(j + 1, n - 1) * n, at = j * n, z = j * cell - half, o0 = (j - j0) * n, wide = Math.min(4, j), a6 = Math.max(j - 4, 0) * n, b6 = Math.min(j + 4, n - 1) * n;
+    for (let i = 0; i < n; i++) {
+      const l = i > 0 ? i - 1 : 0, r = i < n - 1 ? i + 1 : i, here = G[at + i], sx = (G[at + r] - G[at + l]) * per, sz = (G[dn + i] - G[up + i]) * per, o = o0 + i;
+      const c = v => { const s = Math.sqrt((v < 0 ? -v : v) / LEAN_MOST), q = 128 + (v < 0 ? -127 : 127) * (s > 1 ? 1 : s); return q + 0.5; };
+      out.lean[o * 2] = c(sx); out.lean[o * 2 + 1] = c(sz);
+      const slope = Math.sqrt(sx * sx + sz * sz), h = H.lo + here * step;
+      four[0] = four[1] = four[2] = four[3] = 0; ground(i * cell - half, z, h, slope, four);
+      const sum = four[0] + four[1] + four[2] + four[3] || 1, k = 15 / sum;
+      const i6 = i > 3 ? i - 4 : 0, i7 = i < n - 4 ? i + 4 : n - 1, mean = (G[at + i6] + G[at + i7] + G[a6 + i] + G[b6 + i]) / 4, back = 7.5 + (here - mean) * step * 0.42;      // (how far it stands over what lies eighty metres off)
+      out.ground[o] = ((four[0] * k + 0.5) << 12) | ((four[1] * k + 0.5) << 8) | ((four[2] * k + 0.5) << 4) | (back < 0 ? 0 : back > 15 ? 15 : back);
+    }
+    if (!(j & 1)) {
+      const o2 = ((j >> 1) - (j0 >> 1)) * n2, m = n - 1;
+      for (let i = 0; i < n; i += 2) {
+        const h0 = G[at + i]; let sum = 0;
+        for (let d = 0; d < 8; d++) {
+          let most = 0;
+          for (let q = 0; q < 4; q++) { let x = i + dx[q][d], y = j + dz[q][d]; x = x < 0 ? 0 : x > m ? m : x; y = y < from ? from : y >= to ? to - 1 : y; const t = (G[y * n + x] - h0) * reach[q]; if (t > most) most = t; }
+          sum += 1 / (1 + most * most);
+        }
+        out.open[o2 + (i >> 1)] = sum * 31.875;
+        if (kinds.length) {
+          const x = i * cell - half, a = i > 0 ? i - 1 : 0, b = i < m ? i + 1 : i, sx = (G[at + b] - G[at + a]) * per, sz = (G[dn + i] - G[up + i]) * per, slope = Math.sqrt(sx * sx + sz * sz), h = H.lo + h0 * step; let v = 0;
+          for (let q = 0; q < kinds.length; q++) { const w = kinds[q].where(x, z, h, slope); v |= (w > 1 ? 15 : w > 0 ? w * 15 + 0.5 : 0) << (12 - 4 * q); } out.grows[o2 + (i >> 1)] = v;
+        }
+      }
+    }
+    if (!(j & 1)) yield (to - from + (j - j0) * 0.8) / all;
+  }
+}
+export const bandLists = (n, rows) => ({ lean: new Uint8Array(n * rows * 2), ground: new Uint16Array(n * rows), open: new Uint8Array((n >> 1) * (rows >> 1)), grows: new Uint16Array((n >> 1) * (rows >> 1)) });
+
+// The hills' shadows under one sun: x, z the way to it (a unit vector), tan how steeply it stands. A row at a time from the sun's side: every point has the height the shadow reaches there, from the row
+// before it, so it costs the same however long the shadows are. A generator; `edge`: a byte a point.
+export function* shadeRows(H, x, z, tan, edge) {
+  const { n, cell, step } = H, G = H.near, along = Math.abs(z) >= Math.abs(x), main = along ? z : x, side = (along ? x : z) / Math.abs(main), drop = tan * cell * Math.hypot(1, side) / step, one = step / EDGE_STEP, M = n - 1;
+  let was = new Float32Array(n), now = new Float32Array(n); was.fill(-1e9);      // (the height of the shadow over each point of the last row, in the grid's own steps)
+  const a = along ? 1 : n, b = along ? n : 1, first = main > 0 ? n - 1 : 0, way = main > 0 ? -1 : 1, low = (0 - H.lo) / step, put = Math.floor(side), t = side - put;
+  for (let q = 0; q < n; q++) {
+    const row = (first + way * q) * b;
+    for (let i = 0; i < n; i++) {
+      // (upstream: the row before, `side` points along)
+      let u = i + put, v = u + 1; u = u < 0 ? 0 : u > M ? M : u; v = v < 0 ? 0 : v > M ? M : v;
+      const s = was[u] + (was[v] - was[u]) * t - drop, o = row + i * a, h = G[o] > low ? G[o] : low, e = 128 + (h - s) * one; now[i] = s > h ? s : h;
+      edge[o] = e < 0 ? 0 : e > 255 ? 255 : e;
+    }
+    const w = was; was = now; now = w;
+    if (q % 8 === 7) yield q / n;
+  }
+}
+
+// All of it here and now, a few rows a frame (no thread to give it to)
+export function* makeHere(H) {
+  const L = bandLists(H.n, H.n); yield 0.01; yield* H.rimSteps(); yield 0.05;
+  yield* makeRows(H, 0, H.n, L); H.whole = true; return [{ j0: 0, j1: H.n, ...L }];
+}
+
+// ...or in threads of their own. A generator again, that stops with a promise while it waits and ends with the same lists, a band for each thread; null if there are no threads, or one of them failed. `job.stop()` ends them early
+const threads = () => { const c = globalThis.navigator?.hardwareConcurrency ?? 2; return c > 5 ? 3 : 2; };
+export function* makeAside(H, job) {
+  if (typeof Worker === 'undefined' || typeof document === 'undefined') return null;
+  const { n } = H, many = threads(), list = [], bands = [], part = new Array(many).fill(0), J = globalThis.__joined, own = J?.at?.['areas/making-worker.js']; if (J && !own) return null;      // (the joined game has it as one plain script, tools/join.mjs)
+  let wrong = null, tell = () => {}; const stop = job.stop = () => { for (const w of list) w.terminate(); }, fail = m => { wrong ??= new Error(m); stop(); tell(); };
+  for (let k = 0; k < many; k++) {
+    const j0 = Math.round(n * k / many / 2) * 2, j1 = Math.round(n * (k + 1) / many / 2) * 2; let w;
+    try { w = own ? new Worker(new URL(`game/${own}`, document.baseURI)) : new Worker(new URL('src/areas/making-worker.js', document.baseURI), { type: 'module' }); } catch (e) { stop(); return null; }
+    list.push(w); w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the thread did not start'); };
+    w.onmessage = ({ data }) => { if (data.wrong) fail(data.wrong); else if (data.k != null) part[k] = data.k; else { bands.push({ j0, j1, ...data }); w.terminate(); tell(); } };
+    w.postMessage({ id: H.area.id, j0, j1, far: k === 0 }); yield 0.01;
+  }
+  while (bands.length < many && !wrong) { yield Promise.race([new Promise(r => { tell = r; }), new Promise(r => setTimeout(r, 150))]); yield part.reduce((a, b) => a + b, 0) / many; }
+  if (wrong) { console.warn('The land is made here and not beside:', wrong.message); return null; }
+  bands.sort((a, b) => a.j0 - b.j0); const near = new Uint16Array(n * n); yield 0.99;
+  for (const b of bands) { const step = 128 * n; for (let o = 0; o < b.near.length; o += step) { near.set(b.near.subarray(o, o + step), b.j0 * n + o); yield 0.99; } if (b.far) H.far = b.far; b.near = b.far = null; }
+  H.near = near; H.whole = true; return bands;
+}
