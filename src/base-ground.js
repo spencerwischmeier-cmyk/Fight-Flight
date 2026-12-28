@@ -332,8 +332,8 @@ export const GROUND_MAIN = /* glsl */`
         float mark = run * min(max(max(max(edge, old), centre), max(keys, aim)) + runwayName(b, w), 1.0);
         if (mark > 0.01) {
           float scour = textureLod(uNoise, b / 1.3 + 0.37, lodG + 7.7).r, drag = textureLod(uNoise, vec2(b.x / 13.0, b.y / 0.70), lodG + 8.6).g, under = dot(pave, vec3(0.30, 0.55, 0.15));
-          float gone = smoothstep(0.47, 0.62, 0.42 * scour + 0.34 * drag + 0.24 * patchy + 0.22 * (grain - 0.45) + 0.05 * min(ragged, 0.0));
-          pave = mix(pave, white * mix(1.0, clamp(under / 0.215, 0.35, 1.12), 0.62) * (0.80 + 0.32 * drag) * (1.0 - 0.16 * gone), worn * mark * (1.0 - 0.58 * gone));
+          float gone = smoothstep(0.485, 0.60, 0.42 * scour + 0.34 * drag + 0.24 * patchy + 0.22 * (grain - 0.45) + 0.05 * min(ragged, 0.0));
+          pave = mix(pave, white * mix(1.0, clamp(under / 0.215, 0.35, 1.12), 0.62) * (0.84 + 0.30 * drag) * (1.0 - 0.10 * gone), worn * mark * (1.0 - 0.50 * gone));
         }
         b = b0; ay = abs(b.y);
         // (the rubber lies over the paint, and paint still shows through it)
