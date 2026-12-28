@@ -133,7 +133,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
-  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
+  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); if (charted?.[0].offsetParent) chart(...charted); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
   let after = null; if (live) setTimeout(() => import('./menu-after.js').then(m => { after = m.installAfter({ pages, start, runUp, picture, sky: () => sky ?? S()?.homeSky, skyName: k => SKY[k]?.[0] ?? '' }); }).catch(e => console.warn('No page for the end of a free flight:', e?.message ?? e)), 1500);
