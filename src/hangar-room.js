@@ -306,12 +306,12 @@ export class HangarRoom {
       const small = canvas(512, 512); small.getContext('2d').drawImage(sheet, 0, 0, 512, 512);
       const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
       this.has = { light, sheet: small, grain, lit, marks: null };
-      const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
+      const nap = () => new Promise(r => setTimeout(r, 60)), rest = async () => { do await nap(); while (game.started && !game.paused && !this.up); };      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens; and never while he flies: whoever pressed Fly in the first half minute had its men, 7 to 15 ms each, in the first frames of the flight. BEAT, round 31)
       await rest(); const F = this.has.things = furnish(); await rest(); this.has.runs = runsOf(F.pos, F.idx, F.low); await rest(); this.has.marks = paintMarks(768); await crewAhead(rest); await rest(); this._build(); this.has.things = this.has.runs = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
       for (let i = 0, r = this.jet.renderer; i < 80 && !this.up && !game.started && r?.info.programs?.some(p => p.isReady && !p.isReady()); i++) await rest();      // (SMOOTH, round 22: and once they are built each is drawn once, or an iPhone builds its half of all of them in the hall's first frame)
       for (const m of this.group.children) { await rest(); if (this.up || game.started) break; game.bits?.alone(m); }
-      this._ahead(rest); on('begin', () => this._letGo()); on('end', () => setTimeout(() => this._ahead(rest), 4000));      // (nothing of it while he flies; back again some seconds after)
+      this._ahead(nap); on('begin', () => this._letGo()); on('end', () => setTimeout(() => this._ahead(nap), 4000));      // (nothing of it while he flies; back again some seconds after)
       return this;
     })().catch(e => { console.warn('The hall could not be fetched; the plain walls stay:', e?.message ?? e); this.ok = false; return this; });
   }

@@ -237,7 +237,9 @@ export function mapJobs(t, out) {                          // the last two, whic
   for (const s of streetsOf(t)) jobs.push(() => {
     for (let k = 1; k < s.pts.length; k++) {
       const [a, b] = s.pts[k - 1], [c, d] = s.pts[k], du = c - a, dv = d - b, ll = du * du + dv * dv;
-      stamp((a + c) / 2, (b + d) / 2, Math.sqrt(ll) / 2 + s.half + 10, (o, u, v) => { const q = Math.min(1, Math.max(0, ((u - a) * du + (v - b) * dv) / ll)), e = Math.hypot(u - a - du * q, v - b - dv * q) - s.half; if (e < near[o]) near[o] = e; });
+      // (stamp(), written out: nearly all of a town's map is this)
+      const u0 = (a + c) / 2, v0 = (b + d) / 2, r = Math.sqrt(ll) / 2 + s.half + 10, i0 = Math.max(0, Math.floor((u0 - r - M.u) / M.cell)), i1 = Math.min(M.w - 1, Math.ceil((u0 + r - M.u) / M.cell)), j0 = Math.max(0, Math.floor((v0 - r - M.v) / M.cell)), j1 = Math.min(M.h - 1, Math.ceil((v0 + r - M.v) / M.cell));
+      for (let j = j0; j <= j1; j++) for (let i = i0, o = j * M.w + i0, v = M.v + (j + 0.5) * M.cell; i <= i1; i++, o++) { const u = M.u + (i + 0.5) * M.cell, q = Math.min(1, Math.max(0, ((u - a) * du + (v - b) * dv) / ll)), x = u - a - du * q, y = v - b - dv * q, e = Math.sqrt(x * x + y * y) - s.half; if (e < near[o]) near[o] = e; }
     }
   });
   jobs.push(() => { const q = t.plan?.square; if (q) stamp(q.u, q.v, 34, (o, u, v) => { near[o] = Math.min(near[o], Math.max(Math.abs(u - q.u) - q.w / 2 + 1, Math.abs(v - q.v) - q.d / 2 + 1)); }); });

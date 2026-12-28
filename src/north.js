@@ -215,11 +215,12 @@ export function floeTexels(out = null, from = 0, to = 256) {
   out ??= new Uint8Array(N * N * 2);
   for (let j = from; j < to; j++) for (let i = 0; i < N; i++) {
     const x = i / N * cells + 0.10 * Math.sin(j / N * 6.2832 * 9), z = j / N * cells + 0.10 * Math.sin(i / N * 6.2832 * 11), cx = Math.floor(x), cz = Math.floor(z);
-    let a = 9, b = 9, who = 0;
+    let a = 81, b = 81, who = 0;
     for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) {
-      const o = ((cz + v + cells) % cells) * cells + (cx + u + cells) % cells, d = Math.hypot(cx + u + px[o] - x, cz + v + pz[o] - z);
+      const o = ((cz + v + cells) % cells) * cells + (cx + u + cells) % cells, p = cx + u + px[o] - x, q = cz + v + pz[o] - z, d = p * p + q * q;
       if (d < a) { b = a; a = d; who = o; } else if (d < b) b = d;
     }
+    a = Math.sqrt(a); b = Math.sqrt(b);
     const e = clamp((b - a) * 1.15 - 0.10 * pick[who], 0, 1), o = (j * N + i) * 2;
     out[o] = Math.round(255 * e); out[o + 1] = Math.round(255 * pick[who]);
   }

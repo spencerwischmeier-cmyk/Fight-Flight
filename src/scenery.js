@@ -1534,15 +1534,19 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   let hourly = null;      // (the hour's shadows on one thing, half laid: shadePart)
+  // (a loop of its own: a quarter quicker than inside the steps)
+  const shadeRun = (p, a, from, to, { x, z, radius, cell, n: most }, n1, lit, open) => {
+    for (let v = from; v < to; v++) {
+      const i = Math.min(most, Math.max(0, Math.round((p[v * 3] - x + radius) / cell))), j = Math.min(most, Math.max(0, Math.round((p[v * 3 + 2] - z + radius) / cell))), o = j * n1 + i;
+      a[v * 2] = lit[o]; a[v * 2 + 1] = Math.max(open[o], 170);
+    }
+  };
   const shadeThing = (t, sh) => whole(thingSteps(t, sh));
   function* thingSteps(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
     for (const m of t.meshes) {
       const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
-      for (let v = 0, n = s.count; v < n; v++) {
-        const i = Math.min(isl.n, Math.max(0, Math.round((p[v * 3] - isl.x + isl.radius) / isl.cell))), j = Math.min(isl.n, Math.max(0, Math.round((p[v * 3 + 2] - isl.z + isl.radius) / isl.cell)));
-        a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170); if (v % 3000 === 2999) yield;
-      }
+      for (let v = 0, n = s.count; v < n; v += 3000) { shadeRun(p, a, v, Math.min(n, v + 3000), isl, n1, sh[k].lit, sh[k].open); if (v + 3000 <= n) yield; }
       s.needsUpdate = true; yield;
     }
   }
