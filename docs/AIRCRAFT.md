@@ -309,7 +309,7 @@ opening is cut out. Since round 22 his right arm goes with the stick (a grip in 
   against a low sun (`uAgainst`): there it was a string of bright beads.
 - **The black corner of the sheet** (`DARK_UV`) on the skin takes the coat's tone (`uBase`) in a rim thinner than a dot, and six tenths of it where a dot is wider than 35 mm: hinge lines were black dashes. The canopy frame's inside likewise.
 - **One point darker than all eight round it** takes its four sides' mean (`smoothEdges`, FINAL_FRAG): wires, gaps, pins. A line has a neighbour as dark as itself and stays.
-- `tools/edgereal.mjs` with `tools/edgereal-dots.js` counts such points in the real picture and names the piece each belongs to: 117 dark ones on the BX-27 before, about 53 after, most of them the pipes' painted joints.
+- `tools/edgereal.mjs` with `tools/edgereal-dots.txt` counts such points in the real picture and names the piece each belongs to: 117 dark ones on the BX-27 before, about 53 after, most of them the pipes' painted joints.
 - **An open air brake or spoiler** left one flat black patch. Its well (`wellUV(rows)` in duct-look.js, `uv.x` 6 to 6.98) is a flat sheet still, on which a box 14 cm deep is worked out along the eye's line: walls, frames, the jack, the sun
   over its edge. `K.airbrake` and `F.door` give it by themselves. A plate's inner face wears the coat; the AJ-8's split ailerons are primer inside.
 

@@ -1,5 +1,5 @@
 // Like tools/lookreal.mjs (read its head for the shots), and it looks INTO the drawn picture (JETS, round 27). Two things more in a shot:
-//   js "..."      run in the page after the drawing, with G (the game) and THREE; what it returns is printed (tools/edgereal-dots.js: every single point darker or lighter than all eight round it, and whose it is)
+//   js "..."      run in the page after the drawing, with G (the game) and THREE; what it returns is printed (tools/edgereal-dots.txt: every single point darker or lighter than all eight round it, and whose it is)
 //   dump "path"   the picture before the last pass, as it is (path.hdr: half floats, four a point, the lowest row first; path.json: its size and exposure), to try a last pass on without a browser
 //   pre "..."     run before the drawing (an override of G.jet.inputs.target puts brakes, flaps and wheels where one wants them)
 //   run it through shot.sh:  VW=844 VH=390 DPR=2 node tools/edgereal.mjs shots/x.jpg "$(node -e "...")"      (a phone's own sharpness: dots do not show at less)
