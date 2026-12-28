@@ -3,6 +3,7 @@
 // the sea; and the grass round the camera, blade by blade. Two draw calls: one mesh for all the lamps (about 13,000 triangles, in the
 // close field's own material), one for the grass (GRASS below; not on "Smoothest"). base-ground.js has the ground itself.
 import * as THREE from 'three';
+import { half } from './short-numbers.js';
 import { kit } from './base-yard-kit.js';
 import { FIELD, builder, SLOPE_LAMPS, approachBars } from './base.js';
 import { GROUND } from './base-ground.js';
@@ -156,7 +157,7 @@ export class FieldGround {
     const b = builder(), places = []; this.tasks = inPlaces(b, lampJobs(b, field, ground), places, { cell: 120 }); this.sight = new InSight(m, places);
     this.tasks.push(() => {
       const g = m.geometry, n = b.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); g.setDrawRange(0, Infinity);
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = 0; this.ready = true; this.shade(this.lit, this.open);
     });

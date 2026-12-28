@@ -5,6 +5,7 @@
 // into a mesh, colours and lights it to sit in the same sunset as the sea and the jets, and tells the flight model
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
+import { half, ways } from './short-numbers.js';
 import { game, on, emit } from './game.js';
 import { leanMap } from './textures.js';
 import { SEA_BED, SEA_VEIL, SURF } from './shore.js';          // (the water's side of a shore)
@@ -1320,7 +1321,7 @@ export function install() {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
     }, () => {
       const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
-      for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
+      for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
@@ -1418,8 +1419,8 @@ export function install() {
   if (B.idx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(B.nor), 3));
-    g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(B.tint), 4));
+    g.setAttribute('normal', ways(B.nor));
+    g.setAttribute('aTint', half(B.tint, 4));
     g.setAttribute('aShade', builtShade = new THREE.BufferAttribute(new Uint8Array(B.pos.length / 3 * 2), 2, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(B.idx), 1));
     built = new THREE.Mesh(g, new THREE.ShaderMaterial(builtLook()));
@@ -1441,10 +1442,10 @@ export function install() {
       const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
     }, () => {
-      col = new Float32Array(b.tint); pos = new Float32Array(b.pos); close.dim = new Uint8Array(b.dim.length); for (let i = 0; i < b.dim.length; i++) close.dim[i] = b.dim[i] * 255;
+      col = half(b.tint, 4); pos = new Float32Array(b.pos); close.dim = new Uint8Array(b.dim.length); for (let i = 0; i < b.dim.length; i++) close.dim[i] = b.dim[i] * 255;
     }, () => {
       const g = new THREE.BufferGeometry(), n = b.pos.length / 3;
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', col);
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
       m.geometry.dispose(); m.geometry = g; close.sight = new InSight(m, N.places); close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
@@ -1522,7 +1523,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       buildTors(b, isl, tors, kind?.stone ?? TORS.stone, (x, z) => heightAt(islands, x, z));
       if (isl === big) buildWalls(b, towns.filter(t => t.isl === isl).flatMap(t => t.roads), (x, z) => heightAt(islands, x, z), (x, z) => towns.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 430 ** 2) && villages.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 90 ** 2));      // (and dry walls along the coast road)
     }
-    for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     const places = tidy(b.pos, g.index.array, 0, b.idx.length, { cell: 500, nor: b.nor });
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; jet.scene.add(m);

@@ -7,6 +7,7 @@
 // All of it is worked out in about seventy small goes, one a frame (jobs), on the title screen or as somebody comes near.
 // Units: u along the runway, v across it (the hills at -v, the sea at +v and at -u), metres from its middle, as in base.js.
 import * as THREE from 'three';
+import { half, ways } from './short-numbers.js';
 import { buildCrags } from './crags.js';
 import { house, TOWNS } from './town.js';
 import { MOMENT_PARS } from './moment.js';
@@ -646,7 +647,7 @@ export class Around {
       () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); },
       () => {
         const s = this.stones.geometry, n = b.pos.length / 3; s.dispose(); const q = this.stones.geometry = new THREE.BufferGeometry();
-        q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); q.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(b.nor), 3)); q.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
+        q.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); q.setAttribute('normal', ways(b.nor)); q.setAttribute('aTint', half(b.tint, 4));
         q.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); q.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       },
       // (in four parts, a frame each)

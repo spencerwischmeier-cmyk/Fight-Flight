@@ -394,7 +394,7 @@ export class Cockpit {
     add(shapes.frame, solid(0x43474d, 0.5, 0.5));
     const cloth = solid(0x17181c, 1, 0);
     for (const g of shapes.hood) add(g, cloth);
-    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
+    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), false);      // (one flat pane: drawn once. Twice, back and front, three.js looks its shader up afresh both times, in every frame)
     pane.renderOrder = 9;
     this.paneMat = glassPlate(pane.material);
     const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r, g, b); return m; };
