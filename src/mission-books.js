@@ -16,7 +16,7 @@ export const QUARTERMASTER = {
   brief: ['a40Brief1', 'v40Brief2', 'a40Brief4'],
   expect: 'The guns of the field, then his whole reserve in small flights. Halfway they stop being paid: whoever turns for home, let him go. Last he leaves with the books on board. Shoot down his guards and not his aircraft: the gun goes where you point it.',
   suits: { by: 'missiles', text: 'One that carries many missiles does well. It is the longest fight of the act.' },
-  lives: 5, par: 360, ranks: { S: 21800, A: 19800, B: 16500, easy: { S: 17300, A: 15800, B: 13000 }, hard: { S: 26000, A: 22800, B: 18000 } },
+  lives: 5, par: 360, ranks: { S: 21200, A: 19800, B: 16500, easy: { S: 17300, A: 15800, B: 13000 }, hard: { S: 26000, A: 22800, B: 18000 } },
   whys: { books: 'The books burned with him', gone: 'The Quartermaster got away with the books' },
   hints: { books: 'Break off when his aircraft is behind the one you shoot at. Missiles go only where the lock is.', gone: 'The guards first, the ones nearest to him: with nobody left he turns by himself.', down: 'Whoever flies away is no danger. Look for the ones who come.' },
   goal: { island: 'The Saltglass', reach: 4500 },

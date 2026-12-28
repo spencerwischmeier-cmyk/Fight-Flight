@@ -17,7 +17,7 @@ export const OLDPATIENCE = {
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
   expect: 'She is three hundred and sixty metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
-  lives: 4, par: 330, ranks: { S: 14200, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
+  lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
