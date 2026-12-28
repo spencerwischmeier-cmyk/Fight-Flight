@@ -17,10 +17,12 @@ export class SendAhead {
     const im = Array.isArray(t.image) ? t.image[0] : t.image; if (!im || im.complete === false || !((im.width ?? im.videoWidth) > 0)) return false;
     return this.renderer.properties.get(t).__version !== t.version;
   }
-  look() {
-    const seen = new Set(), add = t => { if (t?.isTexture && !seen.has(t)) { seen.add(t); if (this.late(t)) this.list.push(t); } };
-    this.scene.traverse(o => {
-      if (!o.material) return;
+  // (`some`: so many things of the scene a call, in flight: all of it at once was a millisecond or two of one frame, every five seconds)
+  look(some = 1e9) {
+    if (!this.things) { this.things = []; this.i = 0; this.seen = new Set(); this.scene.traverse(o => { if (o.material) this.things.push(o); }); }
+    const seen = this.seen, add = t => { if (t?.isTexture && !seen.has(t)) { seen.add(t); if (this.late(t)) this.list.push(t); } };
+    for (; some > 0 && this.i < this.things.length; some--) {
+      const o = this.things[this.i++];
       if (o.geometry) for (const k in o.geometry.attributes) { const a = o.geometry.attributes[k], b = a.data ?? a; if (this.known.has(b)) continue; this.known.add(b); if (this.warm && b.array?.byteLength > SMALL) this.shapes.push(a); }      // (before the warm-up they are only noted: that draws them all)
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (seen.has(m)) continue; seen.add(m);
@@ -28,7 +30,8 @@ export class SendAhead {
         const U = m.uniforms ?? this.renderer.properties.get(m).uniforms;      // (what onBeforeCompile gave a three.js material is kept there)
         if (U) for (const k in U) { const v = U[k]?.value; if (v?.isTexture) add(v); else if (Array.isArray(v) && v[0]?.isTexture) v.forEach(add); }
       }
-    });
+    }
+    if (this.i >= this.things.length) { this.things = this.seen = null; return false; } return true;
   }
   // Some of the shapes' numbers: as many lists as make AT_ONCE bytes, or one that is longer
   send(most = AT_ONCE) {
@@ -40,7 +43,7 @@ export class SendAhead {
   // `flying`: one picture a frame at the most, or some of a shape, and looked for seldom
   step(flying = false) {
     if (this.shapes.length && flying) { this.send(); return true; }
-    if (!this.list.length) { if (--this.wait > 0) return false; this.wait = flying ? IN_FLIGHT : LOOK; this.look(); if (flying) return this.list.length > 0; }
+    if (!this.list.length) { if (!this.things && --this.wait > 0) return false; this.wait = flying ? IN_FLIGHT : LOOK; this.look(flying ? 24 : 1e9); if (flying) return this.list.length > 0; }
     const t0 = performance.now();
     while (this.list.length) {
       const t = this.list.shift(); if (!this.late(t)) continue;
