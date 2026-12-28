@@ -58,7 +58,7 @@ function parse(html, into) {
 }
 
 // ---- the chip. `chipLog(kind, what, bytes)` is told of every shader linked and every picture and shape sent
-export const asked = { log: () => {}, src: new WeakMap(), of: new WeakMap(), draws: 0, tris: 0, most: [] };
+export const asked = { log: () => {}, src: new WeakMap(), of: new WeakMap(), draws: 0, tris: 0, most: [], own: 0 };      // (own: milliseconds this stand-in itself has spent reading shaders)
 const [W, H] = (process.env.SCREEN ?? '320x160').split('x').map(Number);      // (SCREEN=844x390 DPR=3: an iPhone's, for what the picture's own targets take)
 const E = { VERSION: 0x1F02, SCISSOR_BOX: 0x0C10, VIEWPORT: 0x0BA2 }, names = {}; let n = 1000;
 const BUILD = +(process.env.BUILD ?? 0), built = new WeakMap(); let builder = 0;      // (BUILD=40: a chip that takes so many milliseconds of the page's clock for each shader, one after another; else they are ready at once)
@@ -69,14 +69,17 @@ const special = {
   getProgramParameter: (p, w) => (w === 37297 ? !BUILD || clock.now >= (built.get(p) ?? 0) : w === names.ACTIVE_UNIFORMS ? asked.of.get(p)?.uniforms.length ?? 0 : w === names.ACTIVE_ATTRIBUTES ? 0 : true), getShaderParameter: () => true, getProgramInfoLog: () => '', getShaderInfoLog: () => '', checkFramebufferStatus: () => names.FRAMEBUFFER_COMPLETE, getAttribLocation: () => 0, getUniformBlockIndex: () => 0, isContextLost: () => false, getError: () => 0,
   getActiveUniform: (p, i) => asked.of.get(p)?.uniforms[i], getUniformLocation: (p, name) => ({ name }), clientWaitSync: () => names.ALREADY_SIGNALED, fenceSync: () => ({}), getSyncParameter: () => names.SIGNALED,
   shaderSource: (s, t) => asked.src.set(s, t), attachShader: (p, s) => { const l = asked.of.get(p) ?? { parts: [], uniforms: [] }; l.parts.push(asked.src.get(s) ?? ''); asked.of.set(p, l); },
-  linkProgram: p => { if (BUILD) built.set(p, builder = Math.max(builder, clock.now) + BUILD); const l = asked.of.get(p); if (!l) return; let T = ''; for (const t of l.parts) try { T += preprocess(t).text + '\n'; } catch (e) { T += t; } const seen = new Set();      // (its uniforms as they are left once every #if is settled, so that three.js binds just the pictures it reads)
+  linkProgram: p => { const T0 = real.now(); linkIt(p); asked.own += real.now() - T0; },
+};
+const linkIt = p => { if (BUILD) built.set(p, builder = Math.max(builder, clock.now) + BUILD); const l = asked.of.get(p); if (!l) return; let T = ''; for (const t of l.parts) try { T += preprocess(t).text + '\n'; } catch (e) { T += t; } const seen = new Set();      // (its uniforms as they are left once every #if is settled, so that three.js binds just the pictures it reads)
     for (const m of T.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g)) for (const v of m[2].split(',')) { const q = /^\s*(\w+)\s*(\[)?/.exec(v); if (!q || seen.has(q[1]) || (T.match(new RegExp('\\b' + q[1] + '\\b', 'g'))?.length ?? 0) < 2) continue; seen.add(q[1]); const type = { sampler2D: names.SAMPLER_2D, sampler3D: names.SAMPLER_3D, samplerCube: names.SAMPLER_CUBE, sampler2DShadow: names.SAMPLER_2D_SHADOW }[m[1]]; if (type && q[2]) l.lists = (l.lists ?? 0) + 1; if (type && !q[2]) l.uniforms.push({ name: q[1], type, size: 1 }); }
     l.name = `${/#define SHADER_NAME (\S+)/.exec(l.parts.join(''))?.[1] ?? '?'} [${[...seen].filter(u => /^u[A-Z]/.test(u)).slice(0, 5).join(' ')}]`; asked.most.push([l.uniforms.length + (l.lists ?? 0), l.name, l.uniforms.map(u => u.name).join(' ')]);
-    asked.log('shader', l.name, T.length); },
+    asked.log('shader', l.name, T.length); };
+Object.assign(special, {
   drawElements: (m, n) => { asked.draws++; asked.tris += n / 3; }, drawArrays: (m, f, n) => { asked.draws++; asked.tris += n / 3; }, drawElementsInstanced: (m, n, t, o, k) => { asked.draws++; asked.tris += n * k / 3; }, drawArraysInstanced: (m, f, n, k) => { asked.draws++; asked.tris += n * k / 3; },
   bufferData: (...a) => asked.log('shape', '', a[1]?.byteLength ?? 0, a[1]), bufferSubData: (t, o, d, from, n) => asked.log('part', '', n ? n * d.BYTES_PER_ELEMENT : d?.byteLength ?? 0, d),      // ('part': some of a shape's numbers sent again)
   readPixels: (...a) => { a.find(ArrayBuffer.isView)?.fill?.(128); },
-};
+});
 for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) special[k] = (...a) => { const im = a.find(x => x && typeof x === 'object' && !ArrayBuffer.isView(x)), w = k === 'texSubImage2D' ? 4 : 3, b = bytes(a); if (im || b) asked.log('picture', im ? dims(im) : `${a[w]}x${a[w + 1]}`, b || (im.width ?? 0) * (im.height ?? 0) * 4, a.find(x => ArrayBuffer.isView(x)) ?? im); };
 for (const k of ['SAMPLER_2D', 'SAMPLER_3D', 'SAMPLER_CUBE', 'SAMPLER_2D_SHADOW', 'ACTIVE_UNIFORMS', 'ACTIVE_ATTRIBUTES', 'MAX_TEXTURE_SIZE', 'MAX_CUBE_MAP_TEXTURE_SIZE', 'MAX_RENDERBUFFER_SIZE', 'MAX_SAMPLES', 'FRAMEBUFFER_COMPLETE', 'ALREADY_SIGNALED', 'SIGNALED']) names[k] = ++n;
 // ---- what the chip holds: every picture (with its smaller copies), every buffer and depth buffer that has been made and not given back. `asked.held()` → { MB of pictures, shapes, depth, and what they are }

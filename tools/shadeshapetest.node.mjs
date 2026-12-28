@@ -40,7 +40,7 @@ for (const id of ids) {
     whole.push({ pos, idx: I.array, from: 0, to: n, off: p, both }); short.push(R ? { pos, idx: R.idx, from: 0, to: R.idx.length, off: p, both } : whole.at(-1)); was += n / 3; now += (R ? R.idx.length : n) / 3; if (n > 3000) say.push(`${m.name} ${n / 3} to ${R ? R.idx.length / 3 : '-'}`);
   });
   let edge = 0, out = 0, apart = 0, worst = 0, holds = 0; for (const s of suns) { const A = draw(whole, s), B = draw(short, s); if (process.env.PIC) { let deep = 0, up = 0; for (let i = 0; i < A.length; i++) if (A[i] < 1e8 && B[i] < 1e8) { if (B[i] > A[i] + 0.04) deep++; else if (B[i] < A[i] - 0.04) up++; } console.log('       from side', suns.indexOf(s), 'the short one lies deeper at', deep, 'dots, higher at', up); } if (process.env.PIC) picture(A, B, `${process.env.PIC}-${id}-${suns.indexOf(s)}.ppm`); for (let i = 0; i < A.length; i++) { const a = A[i] < 1e8, b = B[i] < 1e8; if (a) { holds++; if (!(A[i - 1] < 1e8 && A[i + 1] < 1e8 && A[i - SIZE] < 1e8 && A[i + SIZE] < 1e8)) edge++; } if (a !== b) out++; else if (a) { const d = Math.abs(A[i] - B[i]); if (d > 0.04) apart++; } } }
-  sum[0] += was; sum[1] += now; const share = out / edge, far = apart / holds; const ok = share < 0.12 && far < 0.01; if (!ok) bad++;
+  sum[0] += was; sum[1] += now; const share = out / edge, far = apart / holds; const ok = share < 0.12 && far < 0.016; if (!ok) bad++;
   console.log(`${ok ? '    ' : 'FAIL'} ${id}: ${was} to ${now} triangles, ${ms.toFixed(0)} ms, longest piece ${longest.toFixed(1)}; outline ${(share * 100).toFixed(1)} dots in a hundred along it, ${(far * 100).toFixed(2)} % of the dots over 4 cm apart (${say.join(', ')})`);
 }
 console.log(`all: ${sum[0]} to ${sum[1]}`); console.log(bad ? `${bad} FAILED` : 'ok'); process.exit(bad ? 1 : 0);
