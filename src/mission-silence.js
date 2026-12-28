@@ -92,15 +92,16 @@ export class Silence extends NorthJob {
   _posts(dt) {
     const C = this.C, P = C.player; let loud = 0, n = 0;
     for (const q of this.posts) {
+      if (q.real && this.view?.falls) { this.near(q.at); const on = !q.found && (this.t + q.beat) % 9 < 6; q.smoke = clamp((q.smoke ?? 0) + (on ? dt * 0.7 : -dt * 0.5), q.found ? 0 : 0.18, 1); this.view.falls.thread(q.n ??= this.threads = (this.threads ?? -1) + 1, q.at.x, q.at.y + 2, q.at.z, 210, this.flat(q.at) < 9000 ? q.smoke : 0); }          // (one thread of it, that grows thin and thick again as the stove is fed)
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
       if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
       else if (!P.dead && d < this.nearly * (q.shown ? 1.5 : 1) && over < this.lowly * (q.shown ? 1.4 : 1)) this._uncover(q);
       // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
-      if (!q.found && d < 6000 && (q.puffT -= dt) <= 0) {
+      if (!q.found && d < 6000 && (q.puffT -= dt) <= 0 && !(q.real && this.view?.falls)) {
         // (a thread a hundred and ninety metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
         if (q.real) { const on = (this.t + q.beat) % 9 < 5, u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.07; if (on) { this._a.copy(q.at); this._a.y += 4 + 186 * u; this._a.x += 14 * u * u; const p = this.C._spawn?.('soot', this._a, 1.4 * u, 7, 0.8 * u, 4, 6 + 7 * u, 11 + 15 * u); if (p) p.age = 0.75; } }          // (soot that has burnt out: dark against the snow)
-        else if (this.view?.falls) { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.24; this.view.falls.puff(q.at.x + 90 * u, q.at.y + 5 + 12 * u, q.at.z + 45 * u, 34, 2 + 3 * u, 16, 5, 9, 30 + 16 * u, 0.62, 0.16); }
+        else if (this.view?.falls && !q.real) { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.24; this.view.falls.puff(q.at.x + 90 * u, q.at.y + 5 + 12 * u, q.at.z + 45 * u, 34, 2 + 3 * u, 16, 5, 9, 30 + 16 * u, 0.62, 0.16); }
         else { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.09; this._a.copy(q.at); this._a.x += 190 * u; this._a.z += 90 * u; this._a.y += 8 + 30 * u; this.puff(this._a, 1, 26, 2, 12, 5 + 6 * u, 3, 14 + 12 * u, 34 + 26 * u); }
       }
       // (something he can see from where he is gets a mark, whichever it is: what it is he has to see for himself)

@@ -8,7 +8,7 @@ import { FAR_PARS, lights } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { wantBoil } from './boil-picture.js';
 
-export const PUFFS = 96, BLOCKS = 80, WAVES = 3, G = 9.8;
+export const PUFFS = 96, BLOCKS = 80, WAVES = 3, THREADS = 3, G = 9.8;
 const W = 65536, wrap = d => d - W * Math.round(d / W), rnd = (k = 1) => (Math.random() * 2 - 1) * k, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
@@ -19,10 +19,12 @@ export class Falls {
     this.P = Array.from({ length: PUFFS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, r0: 1, r1: 1, drag: 1, fall: 0, thick: 1, seed: 0, floor: 0, lit: 1, want: 1, far: 0 }));
     this.B = Array.from({ length: BLOCKS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, size: 1, sx: 1, sy: 1, sz: 1, a: 0, b: 0, va: 0, vb: 0, wet: 0, still: 0 }));
     this.V = Array.from({ length: WAVES }, () => ({ on: false, x: 0, z: 0, dx: 0, dz: 1, wide: 100, high: 6, t: 0, life: 15 }));
+    this.S = Array.from({ length: THREADS }, () => ({ on: false, x: 0, y: 0, z: 0, high: 190, k: 0, seed: 0 }));          // (threads of smoke: whoever has one says each frame how strong it is, 0 to 1)
     this.jobs = []; this.ask = 0; this.order = this.P.map((_, i) => i);
   }
-  clear() { for (const l of [this.P, this.B, this.V]) for (const p of l) p.on = false; this.jobs.length = 0; this.live = this.blocks = 0; }
-  get busy() { return this.live > 0 || this.blocks > 0 || this.jobs.length > 0 || this.V.some(v => v.on); }
+  thread(i, x, y, z, high, k) { const s = this.S[i]; if (!s) return; s.on = k > 0.01; s.x = x; s.y = y; s.z = z; s.high = high; s.k = k; s.seed = i * 0.37 + 0.11; }
+  clear() { for (const l of [this.P, this.B, this.V, this.S]) for (const p of l) p.on = false; this.jobs.length = 0; this.live = this.blocks = 0; }
+  get busy() { return this.live > 0 || this.blocks > 0 || this.jobs.length > 0 || this.V.some(v => v.on) || this.S.some(s => s.on); }
   // a cloud: from r0 metres across to r1 in its life; `drag`: how soon the air stops it; `fall`: how much of its weight it feels
   puff(x, y, z, vx, vy, vz, life, r0, r1, thick = 1, drag = 0.9, fall = 0) {
     let p = null, old = -1; for (const q of this.P) { if (!q.on) { p = q; break; } const k = q.t / q.life; if (k > old) { old = k; p = q; } }
@@ -164,6 +166,25 @@ uniform vec3 uHaze; varying vec3 vCol, vLeft; varying float vDist;
 ${FAR_PARS}
 void main() { float a = 1.0 - cloudInFront(vDist); if (a < 0.02) discard; gl_FragColor = vec4(mix(uHaze, vCol, vLeft), 1.0); }`;
 
+// The smoke of a stove in still air: a thread that goes straight up two hundred metres, thin at the foot, wide and torn at the top, where the first of the wind bends it. aFoot: where, how high. aHow: how strong, seed
+const THREAD_VERT = /* glsl */`
+attribute vec4 aFoot; attribute vec2 aHow; uniform float uHazeB, uClock; varying vec2 vUv, vK; varying vec3 vLeft; varying float vDist;
+${AIR_GLSL}
+void main() {
+  float u = position.y, w = (1.6 + 15.0 * pow(u, 1.25)); vec3 p = aFoot.xyz + vec3(26.0 * u * u * u + 3.0 * u * sin(u * 9.0 - uClock * 0.7 + aHow.y * 20.0), u * aFoot.w, 11.0 * u * u * u + 3.0 * u * cos(u * 7.0 - uClock * 0.6 + aHow.y * 30.0));
+  vec3 to = cameraPosition - p; vDist = length(to); vec2 f = to.xz / max(length(to.xz), 1.0); w = max(w, vDist * 0.0016); p += vec3(f.y, 0.0, -f.x) * position.x * w; vUv = vec2(position.x, u); vK = aHow; vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+const THREAD_FRAG = /* glsl */`
+uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uClock; varying vec2 vUv, vK; varying vec3 vLeft; varying float vDist;
+${FAR_PARS}
+void main() {
+  float u = vUv.y, wide = 1.6 + 15.0 * pow(u, 1.25); vec4 A = texture2D(uBoil, vec2(vUv.x * 0.10 + vK.y, u * 1.9 - uClock * 0.045 + vK.y * 3.0)), B = texture2D(uBoil, vec2(vUv.x * 0.27 + vK.y * 5.0, u * 5.2 - uClock * 0.11)); float h = A.a * 0.6 + B.a * 0.4;
+  float a = smoothstep(0.0, 0.30 + 0.75 * u, 0.80 - abs(vUv.x) + (h - 0.48) * (0.7 + 1.3 * u)) * pow(1.0 - u, 0.75) * smoothstep(0.0, 0.012, u) * vK.x * 0.88; if (a < 0.01) discard;
+  vec3 col = (uSmokeSun * (0.10 + 0.10 * A.b) + uSmokeSky * (0.10 + 0.13 * A.b)) * (0.8 + 0.9 * u);
+  gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
+}`;
+
 let one = null;
 export function readyFalls() {
   if (one) return one; const scene = game.jet?.scene, far = game.jet?.far; if (!scene?.add || !far) return null;
@@ -174,6 +195,8 @@ export function readyFalls() {
   { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aAt', dyn(PUFFS, 4)); g.setAttribute('aHow', dyn(PUFFS, 4)); g.setAttribute('aSun', dyn(PUFFS, 2)); g.instanceCount = 0; F.puffs = soft('snow in the air', g, VERT, FRAG, 3.4); }
   { const g = new THREE.InstancedBufferGeometry(), P = [], X = [], N = 28, K = 7; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) P.push(i / N * 2 - 1, j / K, 0); for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j; X.push(a, a + 1, a + K + 2, a, a + K + 2, a + K + 1); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); g.setAttribute('aRun', dyn(WAVES, 4)); g.setAttribute('aBig', dyn(WAVES, 4)); g.instanceCount = 0; F.waves = soft('wave from the ice', g, WAVE_VERT, WAVE_FRAG, 3.2); }
+  { const g = new THREE.InstancedBufferGeometry(), P = [], X = [], N = 22; for (let i = 0; i <= N; i++) for (const x of [-1, 1]) P.push(x, (i / N) ** 1.2, 0); for (let i = 0; i < N; i++) { const a = i * 2; X.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+    U.uClock = F.clock = { value: 0 }; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); g.setAttribute('aFoot', dyn(THREADS, 4)); g.setAttribute('aHow', dyn(THREADS, 2)); g.instanceCount = 0; F.threads = soft('smoke of a stove', g, THREAD_VERT, THREAD_FRAG, 3.35); }
   { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.sign(p.getX(i)), y = Math.sign(p.getY(i)), z = Math.sign(p.getZ(i)), h = (a, b) => 0.36 + 0.2 * Math.abs(Math.sin(12.9 * (x * a + y * b + z * 1.7 + 5))); p.setXYZ(i, x * h(1, 2.3), y * h(2.1, 0.7), z * h(0.4, 3.1)); } g.computeVertexNormals();
     const m = F.stones = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ name: 'blocks of ice', uniforms: { ...U, uLit: F.uLit = { value: 1 } }, vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }), BLOCKS); m.name = 'blocks of ice'; m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
   return F;
@@ -216,6 +239,7 @@ export function drawFalls() {
   g.instanceCount = n; F.puffs.visible = n > 0; for (const a of [A, H, L]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = n > 0; }
   const M = F.stones; n = 0; for (const b of F.B) if (b.on) M.setMatrixAt(n++, _m.compose(_p.set(X(b.x), b.y, Z(b.z)), _q.set(Math.sin(b.a) * Math.cos(b.b), Math.sin(b.b) * Math.sin(b.a), Math.sin(b.b) * Math.cos(b.a), Math.cos(b.a) * Math.cos(b.b)).normalize(), _s.set(b.size * b.sx, b.size * b.sy, b.size * b.sz))); M.count = n; M.visible = n > 0; { let l = 0, m = 0; for (const p of P) if (p.on && p.lit >= 0) { l += p.lit; m++; } if (m) F.uLit.value += (l / m - F.uLit.value) * 0.1; } M.instanceMatrix.needsUpdate = n > 0;
   const w = F.waves.geometry, R = w.attributes.aRun, B = w.attributes.aBig; n = 0; for (const v of F.V) if (v.on) { R.setXYZW(n, X(v.x), Z(v.z), v.dx, v.dz); B.setXYZW(n++, v.wide / 2, v.high, v.t, v.t / v.life); } w.instanceCount = n; F.waves.visible = n > 0; if (n) R.needsUpdate = B.needsUpdate = true;
+  { const g = F.threads.geometry, A = g.attributes.aFoot, H = g.attributes.aHow; n = 0; for (const s of F.S) if (s.on) { A.setXYZW(n, X(s.x), s.y, Z(s.z), s.high); H.setXY(n++, s.k, s.seed); } g.instanceCount = n; F.threads.visible = n > 0; F.clock.value = F.t % 4000; if (n) A.needsUpdate = H.needsUpdate = true; }
   return F;
 }
-export function hideFalls() { if (!one) return; one.clear(); one.puffs.visible = one.stones.visible = one.waves.visible = false; }
+export function hideFalls() { if (!one) return; one.clear(); one.threads.visible = false; one.puffs.visible = one.stones.visible = one.waves.visible = false; }

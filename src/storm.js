@@ -333,7 +333,7 @@ export class Storm {
   // `more`: { night, grey, lamps, wall } of the sky (wall: a front that stands, sky.js: the storm lies on one side of its line for good; (lightning a long way off under the night's; snow over the north under a grey one; the lights of far aircraft).
   set(on, map, low, light, more) {
     this.night = !!more?.night; this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
-    this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
+    this.grey = !on && !!more?.grey; this.close = more?.close ?? 1; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
     for (const l of this.late) l.at = -1;
     this.showers = []; this.rained = -9;
     if (map && !on && !this.grey && !this.night) for (const p of rainPlaces(map)) {      // (here and there one, 7 km apart at the least)
@@ -417,7 +417,7 @@ export class Storm {
   // Falling snow closes the air in, to a mile or so in a squall; from above the clouds it is not seen
   _closeIn(c, time, cold) {
     const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
-    this.murk += (to - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
+    this.murk += (to * (this.close ?? 1) - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
     this.world.setMurk?.(this.murk, c.y);
   }
 
