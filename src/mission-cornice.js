@@ -86,6 +86,8 @@ export class Cornice extends NorthJob {
   // It has gone: the front of it runs down the wall in six seconds, and stands at the bottom as a white cloud for as long again.
   _slide(q, dt) {
     const C = this.C, was = q.down; q.down += dt / 6; this.near(q.top); this.near(q.foot); if (was >= 1.9) return; const W = this.see(0)?.falls;
+    if (was < 0.22 && q.down >= 0.22 && this.buried !== 1) { this.eyeOn = q; this._look ??= new THREE.Vector3(); this._look.copy(q.top); this.show(5.2, this._look, q.foot, -640, 120, 430, 58); }          // (the first of them and the last: he is past the edge and climbing by then)
+    if (this.eyeOn === q) { const u = clamp((q.down - 0.1) / 0.95, 0, 1); this._look.lerpVectors(q.top, q.foot, 0.30 + 0.62 * u); }
     const k = Math.min(1, q.down) ** 1.5, x = q.top.x + (q.foot.x - 90 - q.top.x) * k, z = q.top.z + (q.foot.z - q.top.z) * k, y = Math.max(0, C.ground?.(x, z) ?? 0);
     if (W) { if (was < 0.01) W.slide(q.top.x - 30, q.top.z, q.foot.x - 60, q.foot.z, 190, 5.7); } else if ((q.puffT = (q.puffT ?? 0) - dt) <= 0 && this.flat(q.foot) < 9000) { q.puffT = 0.1; const done = q.down > 1; for (let i = done ? 1 : 0; i < 2; i++) { const s = (Math.random() - 0.5) * (170 - 40 * k), b = -30 * Math.random(); this._a.set(x + b, y + 14, z + s); this.puff(this._a, 1, done ? -13 : -30, done ? 6 : 3, 0, 8, done ? 5 : 3.6, 26 + 18 * k, 90 + 50 * k); } }
     if (was < 0.94 && q.down >= 0.94) this._bury(q);
@@ -127,7 +129,7 @@ export class Cornice extends NorthJob {
     const f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
     if (this.begin(run)) { if (now === 0 && !this.stood) this._stand(); if (now >= 1) { this.open = true; for (const q of this.lips) { if (q.e?.alive) { q.e.alive = false; q.e.wreck = false; } if (!q.l.village) q.buried = true; } } }
     if (now < 0 || now > 1) return;
-    for (const q of this.lips) { if (q.e && !q.e.alive && !q.down && now === 0) { q.down = 0.001; q.e.wreck = false; q.e.sink = 0; this._a.copy(q.top).setY(q.top.y + 14); if (!this.see(0)?.falls) this.puff(this._a, 16, -14, 6, 0, 30, 3.6, 10, 40); this.tell.boom?.(q.top, 0.7); } if (q.down) this._slide(q, dt); }
+    for (const q of this.lips) { if (q.e && !q.e.alive && !q.down && now === 0) { q.down = 0.001; q.e.wreck = false; q.e.sink = 0; this._a.copy(q.top).setY(q.top.y + 14); if (!this.see(0)?.falls) this.puff(this._a, 16, -14, 6, 0, 30, 3.6, 10, 40); this.tell.boom?.(q.top, 1, 'snowFall'); this.tell.boom?.(q.top, 0.5); } if (q.down) this._slide(q, dt); }
     this._drive(dt); if (now === 0) this._shell(dt); if (run.over || f.failed) return;
     for (const L of this.lorries) if (L.alive && L.f.hp < SOLID) { L.f.hp = SOLID; this._lose(L); if (run.over) return; }
     for (const h of this.hunters.list) if (!h.prey.alive && this.head) h.prey = this.head.f;

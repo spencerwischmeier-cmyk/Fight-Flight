@@ -27,6 +27,14 @@ export class NorthJob {
     for (const e of C.enemies) if (e.alive && !e.ship && !e.site && e.mood !== 'home' && (e.fwd?.lengthSq?.() ?? 0) > 0 && C.target !== e) { goHome(e, e.pos.x - P.x || 1, e.pos.z - P.z); this.sent = (this.sent ?? 0) + 1; n++; }
     if (n && !this.let) { this.let = true; this.tell.toast(words, 'good'); } return true;
   }
+  // What he has done is to be seen, and he is on his way up and away from it: the picture goes there for a few seconds (the stage's `glimpse`, src/boss.js: any button ends it, nothing hits him meanwhile). The eye stands (dx, dz) metres from
+  // `by`, `up` over the ground there, and looks at `at`, which may be moved while it runs. His aircraft flies on level: over whatever is ahead of him, or it is lifted over it.
+  show(s, at, by, dx, up, dz, fov = 54) {
+    const C = this.C, P = C.player, B = this.tell.boss?.(); if (!B?.glimpse || P.dead) return false; const x = by.x + dx, z = by.z + dz, d = Math.hypot(P.fwd.x, P.fwd.z) || 1; let top = 0;
+    for (let i = 0; i < 9; i++) { const k = i * (P.speed * (s + 2)) / 8 / d; top = Math.max(top, C.ground?.(P.pos.x + P.fwd.x * k, P.pos.z + P.fwd.z * k) ?? 0); }
+    if (!B.glimpse({ s, eye: new THREE.Vector3(x, Math.max(0, C.ground?.(x, z) ?? 0) + up, z), at, fov })) return false;
+    if (P.pos.y < top + 260) this.tell.setOff(P.pos.x, top + 320, P.pos.z, P.fwd.x / d, P.fwd.z / d); return true;
+  }
   gonehome() { return this.sent ? [['Let go home', String(this.sent), this.sent * MERCY]] : []; }
   // snow, steam or spray: `n` puffs at a place, thrown (vx, vy, vz) and apart by `wild`
   puff(p, n, vx, vy, vz, wild, life, s0, s1, kind = 'foam') { const C = this.C; for (let i = 0; i < n; i++) { const r = () => (Math.random() - 0.5) * 2 * wild; _p.set(p.x + r() * 0.6, p.y + Math.abs(r()) * 0.25, p.z + r() * 0.6); C._spawn?.(kind, _p, vx + r(), vy + Math.abs(r()) * 0.4, vz + r(), life * (0.75 + 0.5 * Math.random()), s0, s1 * (0.7 + 0.6 * Math.random())); } }
