@@ -1766,6 +1766,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       for (const q of [n, k]) { atmo.kept.delete(q); asked.delete(q); }
       if (n === sky) { if (game.started) oldSky = true; else { oldSky = !!game.hid; skyDue = !game.hid; } }
     }
+    storm.nightSnow = want?.night?.snows ?? 0;          // (snow by night: how far it closes the air in)
     if (world.aurora) { const q = want?.night; world.aurora.strong = q?.lights ?? 1; world.aurora.red = q?.red ?? 0; }
     if (m?.sky) prepareSky(m.sky); else prepareSky(sky);
   };
@@ -1844,7 +1845,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night' && !skies[name].snows, grey: name === 'overcast' || !!skies[name].snows, close: skies[name].snows === true ? 1 : skies[name].snows || 1, lamps: skies[name].lamps, wall: skies[name].wall });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];

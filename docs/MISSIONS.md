@@ -237,8 +237,7 @@ Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the s
 
 ### Ten hours (round 34): `light`, `hour`
 
-No two of the ten look alike. A mission may lay its own numbers over a sky of home's: `light: { dawn: { el: 1.6, az: 47, tint: ... } }` (the words of `src/sky.js`; also `air`, how thick the haze is, times the sky's own; `snows`, true or how far that snow closes the air in: snow under a sky that has none;
-under `night` also `lights`, how strong the northern lights are, and `red`), and `hour`, what the pages call it ("Before sunrise") in place of the sky's name. `game.scenery.light(m)` puts it on (missions.js, as the briefing opens and again at the start), in steps like any sky;
+No two of the ten look alike. A mission may lay its own numbers over a sky of home's: `light: { dawn: { el: 1.6, az: 47, tint: ... } }` (the words of `src/sky.js`; also `air`, how thick the haze is, times the sky's own; under `night` also `snows`, how far falling snow closes the air in (0 to 1; none said, no snow), `lights`, how strong the northern lights are, and `red`), and `hour`, what the pages call it ("Before sunrise") in place of the sky's name. `game.scenery.light(m)` puts it on (missions.js, as the briefing opens and again at the start), in steps like any sky;
 two seconds after he has left the mission home has its own skies again. The sky keeps its name, so whatever asks for 'dawn' (the grade, the lamps, the clock of `sky-hours.js`) goes on as it did. Not over another country: that has skies of its own.
 
 ### What falls (round 34): `src/north-white.js`
