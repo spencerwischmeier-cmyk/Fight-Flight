@@ -27,7 +27,7 @@ window.__main = true;                            // (the joined files are here a
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs and tools/join.mjs read this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, transportAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
@@ -36,7 +36,7 @@ const rest = Promise.all([
   import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
   import('./replay.js'), import('./killcam.js'), import('./paint-own.js'), import('./landing.js'),
 ]).then(([j, c, h, k, s, a, w, r, p, i, e, q, o, z]) => {
-  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead, bringsWith } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
+  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead, transportAhead, bringsWith } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
   scenery = s.install; arsenal = a.install; ({ openBook, paintFor } = o);
   ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
@@ -727,8 +727,9 @@ function workAhead() {
 // cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.
 function bringAhead(mission) {
   if (NOWARM || !combat || !mission || typeof mission !== 'object') return;
-  const { aircraft, big } = bringsWith(mission);
+  const { aircraft, big, convoy } = bringsWith(mission);
   for (const id of aircraft) ahead.want('friend:' + id, () => friendAhead(id, combat, jet), true);
+  if (convoy) ahead.want('friend:transport', () => transportAhead(combat), true);
   for (const k of big) { const e = combat[k], look = e?.look; if (e && !look?.built) ahead.want(k, () => (e.ahead ? e.ahead() : look.ahead()), true); }
 }
 let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay

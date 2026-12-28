@@ -75,17 +75,23 @@ export function* friendAhead(id, combat, jet) {
   if (!M.job) forgetPlain(id);
 }
 
+// The transports of a convoy, from far off and close to: two shapes and a paint that nothing else wears (18 seconds into Slow Freight an iPhone built it as they were met).
+export function* transportAhead(combat) {
+  combat._friendKind?.('transport'); yield;
+  const M = combat.friendMids; if (M?._begin && M.kinds.transport === undefined) M._begin('transport');
+}
+
 // What a mission is going to bring that takes long to build, told from its plan: { aircraft: [ids of rivals' and friends' own aircraft], big: ['cruiser', 'submarine',
 // 'hideout'] }. (Built as they arrived they cost a frame of 13 to 25 ms of script in the middle of a flight; main.js has them built behind the briefing.)
 export function bringsWith(mission) {
-  const aircraft = new Set(), big = new Set(), seen = new Set();
+  const aircraft = new Set(), big = new Set(), seen = new Set(); let convoy = false;
   const look = (o, d) => {
     if (!o || typeof o !== 'object' || seen.has(o) || d > 8) return;
     seen.add(o);
     if (o.type === 'boat' || o.type === 'salvo') big.add('submarine');
-    if (typeof o.aircraft === 'string' && o.aircraft !== 'transport') aircraft.add(o.aircraft);
+    if (o.aircraft === 'transport') convoy = true; else if (typeof o.aircraft === 'string') aircraft.add(o.aircraft);
     for (const k in o) { if ((k === 'cruiser' || k === 'hideout') && o[k]) big.add(k); look(o[k], d + 1); }
   };
   look(mission, 0);
-  return { aircraft: [...aircraft], big: [...big] };
+  return { aircraft: [...aircraft], big: [...big], ...(convoy ? { convoy } : {}) };
 }

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
-import { deckSteps, deckSheet, wings } from './carrier-deck-shape.js';
+import { deckSteps, deckSheet, kitSpeck, wings } from './carrier-deck-shape.js';
 import { HELI, heliAt } from './carrier-heli.js';
 import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
@@ -29,10 +29,10 @@ export class DeckClose {
     const world = game.world ?? ship.C?.world, atmo = game.atmo ?? ship.C?.jet?.atmo; this.u = deckUniforms(far, world, atmo);          // (made with the fight, before the notice board has the world on it)
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
-    this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
+    this.skin = mesh(deckSheet(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(kitSpeck(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
     this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = this.crew.close.renderOrder = -3;
     // (the parked aircraft, the one under tow and the helicopter are the last of the fittings' faces: a mesh of their own over the same corners, for they are seen from twice as far)
-    this.parked = mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { ...this.u, uFar: { value: PLANES } }, vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide }), 'deck aircraft', -2);
+    this.parked = mesh(this.fit.geometry, new THREE.ShaderMaterial({ uniforms: { ...this.u, uFar: { value: PLANES } }, vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide }), 'deck aircraft', -2);
     this.shown = [this.fit, this.parked, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
     // (a speck in the same steel, never shown: the warm-up of src/main.js draws all that the scene holds once, out of sight, or the paint would be compiled as she comes near)
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.meshes = [...this.shown, mesh(speck, this.steel, 'deck steel', 0)];

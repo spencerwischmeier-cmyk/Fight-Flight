@@ -66,6 +66,12 @@ export class Kit {
   }
 }
 
+// One triangle of no size, laid out as a finished kit is: worn until the kit is made, so that an iPhone's chip has the drawing of it ready behind the title (src/warm-bits.js), whoever hurries
+export function kitSpeck(limbs = false) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(new Uint8Array(12), 4, true));
+  if (limbs) g.setAttribute('aLimb', new THREE.BufferAttribute(new Float32Array(12), 4)); else g.setAttribute('aPlan', new THREE.BufferAttribute(new Int16Array(6), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(3), 1)); return g;
+}
+
 // ---------------------------------------------------------------- an aircraft, parked
 // The friends' far-off shape, cut at the hinge of its wings and folded there; the rest (legs, wheels, stores, a canopy's bow, covers in
 // the intakes, a boarding ladder, chains) is added by hand. Made once into a list and laid down as often as there are aircraft.
