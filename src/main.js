@@ -786,7 +786,7 @@ function tick(now) {
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
-  if (game.boss?.filming) input = game.boss.hands; else if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
+  if (game.boss?.filming) input = game.boss.hands; else if (game.boss?.peace > 0) input = game.boss.eased(input); else if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
   const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on || away();      // (`hid`: nothing of the world is in the picture)
   if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
   if (!paused) try {

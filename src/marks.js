@@ -39,7 +39,7 @@ export function installPartMarks(game, { label }) {
     g.beginPath();
     for (const e of F.slots) {
       if (!e.alive || !e.on) continue;
-      if (great && e !== t && (!great.about(e) || F.dist > 1500)) continue;          // (a boss: only what the step is about, and nothing over it from far off: it is to be looked at)
+      if ((great || F.dist > 5000) && e !== t) continue;          // (a boss: nothing over it but the one part he is aiming at. It is to be looked at)
       const x = e.sx, y = e.sy, k = e.fort.kind;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       if (e === t) continue;
@@ -51,7 +51,7 @@ export function installPartMarks(game, { label }) {
       g.globalAlpha = 0.9; stroke(g, INK, 1.3); g.globalAlpha = 1;
       const over = t?.alive && t.own === F ? t.fort.kind : '';          // (the chosen part has its name already)
       list.length = 0;
-      if (!great || x1 - x0 > 230) for (const k of KINDS) if (named[k] && k !== over) list.push(named[k]);
+      for (const k of KINDS) if (named[k] && k !== over) list.push(named[k]);
       list.sort(byHeight);
       g.font = SMALL; g.fillStyle = INK;
       // (close by, each name beside its part; further off, with the parts crowded together, in a column beside the ship with a
@@ -72,7 +72,7 @@ export function installPartMarks(game, { label }) {
     }
     // (far off she is a dark shape among the clouds: her name over her, and how far)
     const d = F.pos.distanceTo(combat.player.pos);
-    if (d < 2600 || d > 22000) return;
+    if (d < 2600 || d > 22000 || (great && t?.alive && t.own === F)) return;          // (a boss has its name over its bar)
     const p = hud._project(spots[0].copy(F.pos).setY(F.pos.y + (F.S.reach ?? 150) * 0.35), camera);
     if (!p.on || p.y > hud.sill()) return;
     const name = F.tagUp ??= F.S.name.replace(/^The /, '').toUpperCase(), y = p.y - 24;

@@ -25,20 +25,20 @@ const GUARD = ['turret', 'launcher', 'radar'];
 export const BOSSES = {
   nightwharf: {
     name: 'Nightwharf', line: 'Warship of the air. Seven hundred and thirty metres', music: 'boss', half: [367, 136, 286], tips: [[-108, -1, 21], [108, -1, 21], [0, 2, -82], [0, 31, 80], [-34, 31, 76], [34, 31, 76], [0, -16, -50]], says: [['bsStep1', 'enemy', 'My guns! He has taken my guns. Turn her round. Turn her round!']], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, 0, 100], tint: [1.28, 1.38, 1.55],
-    film: [{ s: 3.4, still: true, from: [0.20, -0.34, -1.55], look: [0, 0, 0.1], fov: 62 }, { s: 4.6, his: true, back: 900, up: 34, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 34, fill: 1.0 }],
+    film: [{ s: 3.4, still: true, from: [0.20, -0.34, -1.55], look: [0, 0, 0.1], fov: 62 }, { s: 5.4, his: true, back: 260, fill: 1.02 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.02 }], station: { bow: 70, up: 14, fills: 0.56 },
     end: [{ s: 5.4, still: true, from: [1.25, 0.34, -1.45], look: [0, -0.04, 0], fov: 52 }],
     blow: { kind: 'line', from: [0, -3, -290], every: 40, first: 24, fix: 1.25, wide: 80, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
     name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [119, 163, 527], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
-    film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
+    film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.8, his: true, back: 260, fill: 1.02 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.02 }], station: { bow: 64, up: -30, fills: 0.58 },
     end: [{ s: 6.2, still: true, from: [-1.35, 0.10, -0.95], look: [0, -0.02, -0.12], fov: 54 }],
     blow: { kind: 'side', from: [0, -133, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
 
 // what is put to the table a ship brings itself, where that says nothing of it (Old Patience: src/landship.js)
-const MORE = { patience: { mid: 44, loop: 'tracksLoop', end: [{ s: 6, still: true, from: [1.45, 0.42, -1.25], look: [0, 0.18, 0.1], fov: 54 }] } };
+const MORE = { patience: { station: { bow: 52, up: 130, fills: 0.56 }, mid: 44, loop: 'tracksLoop', end: [{ s: 6, still: true, from: [1.45, 0.42, -1.25], look: [0, 0.18, 0.1], fov: 54 }] } };
 
 // What a step is still worth, 1 to 0: the parts it is about, the most hurt first, as many as have to go. (So every hit moves the bar.)
 const _left = [];
@@ -49,10 +49,10 @@ export function stepLeft(F, st) {
   _left.sort((a, b) => b - a); let gone = 0; const n = Math.min(st.need, _left.length); for (let i = 0; i < n; i++) gone += _left[i]; return n ? clamp(1 - gone / n) : 0;
 }
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
+const _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _h = new THREE.Vector3(), _hq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 // from no further than this is a part of a boss locked: whoever can empty his rails into it from five kilometres never sees how large it is (combat.js, _targeting, reads `lockFrom`)
-const LEASH = 2600;
-const HATCHED = new Set(['fighter', 'ace', 'drone']), SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
+const LEASH = 2600, STATION = { bow: 60, up: 0, fills: 0.56 };
+const HATCHED = new Set(['fighter', 'ace', 'drone']), SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 5, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
 const word = (key, who, text, pri = 7, wait = 0.2) => { try { game.sound?.say?.(key, { who, text, pri, wait, ttl: 6, every: 25 }); } catch (e) { /* only words */ } };
@@ -108,7 +108,7 @@ export class Stage {
     this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov }); this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
   }
   skip() { if (this.film && this.film.t > (this.film.glimpse ? 1 : 2)) this._cut(); }
-  _cut() { if (!this.film) return; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig) game.rig.started = false; if (game.world) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
+  _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
   _card(up) {
     const el = this.el ??= document.getElementById('boss-card'); if (!el?.children?.length) return; el.hidden = !up; el.classList.remove('named'); el.querySelector('u').hidden = true; if (!up || !this.on) return;
     el.querySelector('b').textContent = this.name; el.querySelector('i').textContent = this.o.line ?? this.T.line; el.querySelector('u').hidden = true;
@@ -121,31 +121,53 @@ export class Stage {
   _filmStep(dt) {
     const f = this.film, C = game.combat, P = C.player, fl = game.flight; f.t += dt; P.invuln = Math.max(P.invuln, 0.5);
     if (f.t > (f.glimpse ? 1 : 2) && !f.asks) { f.asks = true; const u = this.el?.querySelector?.('u'); if (u) u.hidden = false; }
-    // (never into a hill, nor into the ship itself, while he looks elsewhere)
-    let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;
-    // (nobody sees it: his aircraft comes round until the thing is ahead of him and a little to one side, so that it is there when the picture is his again)
-    if (!f.glimpse && this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = f.end ? (d < 0 ? 0.6 : -0.6) : d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
-    // (at its end the other way: clear of what is coming down)
-    this.hands.y = y; this.hands.brake = !f.end && this.F && this.F.dist < 2600 ? 1 : 0;
+    let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;          // (never into a hill while he looks elsewhere)
+    if (f.end && this.F && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), d = Math.atan2(Math.sin(to - fl.heading), Math.cos(to - fl.heading)); fl.heading += clamp(d < 0 ? 0.6 : -0.6, -0.42 * dt, 0.42 * dt); fl._sync?.(); }          // (at its end: away from what is coming down)
+    this.hands.y = y; this.hands.brake = 0; if (!f.end) C.gunHeat = Math.max(C.gunHeat ?? 0, 0.2);          // (nor does his gun go off by itself at what he is only shown)
+    if (!f.end && !f.glimpse) this._stand(fl);
     if ((!f.glimpse && !this.F?.busy) || P.dead || f.t >= f.all || (f.t > (f.glimpse ? 1 : 2) && this._pressed())) this._cut();
+  }
+  // Where he will be when the picture is his again: right in front of it, his nose on it, so near that it takes more than half the picture's width (`fills`), off its bow and level with the middle of it. He is held there, beside the ship as it
+  // moves, for as long as the film runs: whoever ends it early is there too. T.station: { bow: degrees off its bow, up: metres over its own middle (`pos`), fills }
+  _stand(fl) {
+    const f = this.film, F = this.F, C = game.combat, P = C.player, S = this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
+    if (!f.spot) {
+      const right = _a.set(Math.cos(F.heading), 0, -Math.sin(F.heading)).dot(_b.subVectors(P.pos, F.pos)) < 0 ? -1 : 1, W = game.world, aspect = W?.width && W?.height ? W.width / W.height : 2; let best = null;
+      for (const side of [right, -right]) {
+        const h = F.heading - side * S.bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up; let lo = 0.35 * this.T.half[2], hi = 9 * this.T.half[2];
+        for (let i = 0; i < 16; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, this.view === 'cockpit') > S.fills) lo = D; else hi = D; }
+        const D = lo; let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); best = { a: -side * S.bow * DEG, D, y }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid) break;
+      }
+      f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
+    }
+    const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (this.T.mid ?? 0) + F.pos.y;
+    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D), -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(165, (fl.stallSpeed ?? 90) * 1.5); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+  }
+  // In the seconds after it, hands off the stick, he does not fly into the thing he was put before: his nose comes up in time. Whoever has the stick in his hand flies himself. (main.js, while `peace` runs)
+  eased(input) {
+    const F = this.F, f = game.flight; if (!F?.busy || !f || Math.hypot(input.x, input.y) > 0.12) return input; let hit = false;
+    for (let t = 0.5; t < 3.6 && !hit; t += 0.35) { _a.copy(f.pos).addScaledVector(f.forward, f.speed * t).addScaledVector(F.vel, -t).applyMatrix4(F.inv); hit = F.S.solid(_a.x, _a.y, _a.z, 30 / (F.S.scale ?? 1)); }
+    if (!hit && !(this.lifts > 0)) return input; this.lifts = hit ? 0.5 : this.lifts - 1 / 60; const o = this.own ??= {}; Object.assign(o, input); o.level = false; o.y = 0.6; return o;
   }
   // where the eye of the film is this moment
   _eye(camera, aspect) {
     if (this.film.glimpse) { const f = this.film; camera.position.copy(f.eye); camera.up.copy(UP); camera.lookAt(f.at3); camera.near = 1; camera.fov = aspect < 1 ? Math.min(84, f.fov * 1.25) : f.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; }
-    const f = this.film, F = this.F, L = this.T.half[2], W = Math.max(this.T.half[0], L); let t = f.t, i = 0; while (i < f.shots.length - 1 && t >= f.shots[i].s) t -= f.shots[i++].s; const s = f.shots[i], k = clamp(t / s.s), cut = i !== f.i;
+    const f = this.film, F = this.F, L = this.T.half[2], W = Math.max(this.T.half[0], L); let t = f.t, i = 0; while (i < f.shots.length - 1 && t >= f.shots[i].s) t -= f.shots[i++].s; const s = f.shots[i], back0 = s.his ? Math.min(s.back, 260) : 0, k = clamp(t / s.s), cut = i !== f.i;
     const c = Math.cos(F.heading), n = Math.sin(F.heading), at = (v, out) => out.set(F.pos.x + (v[0] * c + v[2] * n) * W, F.pos.y + v[1] * W, F.pos.z + (-v[0] * n + v[2] * c) * W);
     if (cut) { f.i = i; if (game.world) game.world.reset = true; if (!f.end && (s.his || f.shots.length === 1)) { this.el?.classList.add('named'); if (f.i) { play('bossGroan', null, 0.6); game.haptics?.pulse?.(0.8, 0.3, 500); } } }
     let fov = s.fov ?? 45;
     if (s.his) {
       // (a long lens: his own aircraft before it, and all of it behind him)
-      const P = game.flight.pos; _d.subVectors(F.pos, P); const d = _d.length() || 1, back = s.back * (1 + 0.16 * k); _d.divideScalar(d); _c.crossVectors(_d, UP).normalize();
+      const P = game.flight.pos; _d.subVectors(F.pos, P); const d = _d.length() || 1, back = back0 * (1 + 0.16 * k); _d.divideScalar(d); _c.crossVectors(_d, UP).normalize();
             const wide = Math.abs(Math.cos(F.heading) * _d.z + Math.sin(F.heading) * _d.x), size = 2 * (L * Math.sqrt(1 - wide * wide) + this.T.half[0] * wide), span = Math.atan(size / 2 / (d + back)) * 2 / (s.fill * (1 - 0.10 * k)); fov = clamp(2 * Math.atan(Math.tan(span / 2) / Math.max(aspect, 0.8)) / DEG, 1.6, 50);
       const low = back * Math.tan(fov * DEG / 2); f.eye.copy(P).addScaledVector(_d, -back).addScaledVector(_c, -low * Math.max(aspect, 0.8) * (0.62 - 0.22 * k)); f.eye.y += low * 0.42 - back * ((this.T.mid ?? 0) + this.T.half[1] * 0.12) / (d + back); _p.copy(f.eye).addScaledVector(_d, d + back); _p.y = F.pos.y + (this.T.mid ?? 0) + this.T.half[1] * 0.12; _p.x = F.pos.x; _p.z = F.pos.z;          // (his aircraft low in the picture and a little to one side, sliding across it)
     } else {
       if (!s.still) { _a.fromArray(s.from); if (s.to) _a.lerp(_b.fromArray(s.to), k * k * (3 - 2 * k)); at([_a.x, _a.y, _a.z], f.eye); } else if (cut) { at(s.from, f.eye); const G = game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0; f.eye.y = Math.max(f.eye.y, Math.max(0, G) + 6); }
       at(s.look ?? [0, 0, 0], _p); if (aspect < 1) fov = Math.min(84, fov * 1.25);
     }
-    camera.position.copy(f.eye); camera.up.copy(UP); camera.lookAt(_p); const sh = 0.0035 * (1 - k) * (s.still ? 1 : 0) * (game.rig?.feel ?? 1); if (sh > 0) { camera.rotation.x += Math.sin(f.t * 61) * sh; camera.rotation.y += Math.sin(f.t * 47 + 1) * sh; }
+    // (the last second and a half of its coming: the long lens runs in and becomes his own view, with no cut between: camera() has just put the camera where that is)
+    const home = f.end ? 0 : smooth(f.all - 1.5, f.all - 0.05, f.t); if (home > 0) { _h.copy(camera.position); _hq.copy(camera.quaternion); f.homeFov = camera.fov; }
+    camera.position.copy(f.eye); camera.up.copy(UP); camera.lookAt(_p); if (home > 0) { camera.position.lerp(_h, home); camera.quaternion.slerp(_hq, home); fov += (f.homeFov - fov) * home; } const sh = 0.0035 * (1 - k) * (s.still ? 1 : 0) * (game.rig?.feel ?? 1); if (sh > 0) { camera.rotation.x += Math.sin(f.t * 61) * sh; camera.rotation.y += Math.sin(f.t * 47 + 1) * sh; }
     camera.near = 1; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
 
@@ -259,6 +281,12 @@ export class Stage {
     }
   }
   // is this part one of those the step is about? (the others are left unmarked: src/marks.js)
+  // Does a point of the world stand before or behind its body, as he sees it now? (One frame, one name: over the ship itself the display draws only what he is aiming at. hud.js, marks.js; the body is taken as an egg in its own half lengths.)
+  over(p) {
+    const F = this.F; if (!this.on || !F?.busy || !this.T || F.dist > 9000 || !this.eyeAt) return false; const h = this.T.half, c = Math.cos(F.heading), n = Math.sin(F.heading), m = (this.T.mid ?? 0) + F.pos.y;
+    const at = (v, o) => { const x = v.x - F.pos.x, z = v.z - F.pos.z; return o.set((x * c - z * n) / h[0], (v.y - m) / h[1], (x * n + z * c) / h[2]); };
+    at(this.eyeAt, _a); at(p, _b).sub(_a); const d2 = _b.lengthSq(); if (d2 < 1e-9) return false; const t = -_a.dot(_b) / d2; return t > 0 && _a.addScaledVector(_b, t).lengthSq() < 1.1;
+  }
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
     this._hatch(dt);
@@ -304,7 +332,7 @@ export class Stage {
     const seat = game.rig?.mode === 'cockpit', far = !this.lesser && this.F.busy && !this.falling && (this.film || this.F.dist < 7000); this.lensK = (this.lensK ?? 0) + clamp((far ? 1 : 0) - (this.lensK ?? 0), -(dt || 0) * 0.6, (dt || 0) * 0.6); if (this.film) this.lensK = 1;
     const k = 1 + (this.lens(camera.aspect, seat) - 1) * smooth(0, 1, this.lensK); if (k > 1.001 && game.rig?.mode !== 'orbit') { if (!seat && game.rig?.mode !== 'nose') { const back = camera.position.distanceTo(game.flight.pos) * (k - 1); camera.position.addScaledVector(_a.set(0, 0, 1).applyQuaternion(camera.quaternion), back); } camera.fov = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) / k) / DEG; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
     if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && !seat) { camera.fov += 3 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
-    const L = this.look ??= new Looks(); L.dt = dt || 0; L.lay(this, camera);
+    (this.eyeAt ??= new THREE.Vector3()).copy(camera.position); const L = this.look ??= new Looks(); L.dt = dt || 0; L.lay(this, camera);
   }
 
   // ---------------------------------------------------------------- on the display
