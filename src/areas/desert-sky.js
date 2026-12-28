@@ -11,8 +11,9 @@ export const SKY = {
     dust: 0.75, dustTo: [1.32, 0.94, 0.74], mie: 1.35, sat: 1.06, tint: [1.05, 0.985, 0.93], sunTint: [1.06, 0.97, 0.88], air: 1.5, caps: NONE, water: [0.012, 0.050, 0.060], trails: 0.8, flakes: 0.8,
     veil: [0.48, 0.72, 0.36, 0.82], veilK: 0.42, veilTint: [1.05, 0.96, 0.92], cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.5, clear: 0.62, whole: 0.92, cover: 0.6, thick: [0.06, 0.10] },
   },
+  // (the sun a hand's breadth over the east, and a pale band of haze all round the horizon: what stands on the salt stands dark against it)
   dawn: {
-    dust: 0.65, dustTo: [1.30, 0.97, 0.84], mie: 1.0, sat: 1.05, air: 1.15, caps: NONE, veilK: 0.30,
+    el: 3.6, az: 82, E0: 15, dust: 0.85, dustTo: [1.30, 1.02, 0.86], mie: 1.5, sat: 1.06, sunTint: [1.12, 0.98, 0.84], air: 1.7, landSun: 1.25, caps: NONE, veilK: 0.30,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3200, dense: 0.4, fill: 0.2, billow: 0.5, clear: 0.66, whole: 0.95, cover: 0.55, thick: [0.05, 0.09] },
   },
   overcast: {

@@ -3,6 +3,7 @@
 import { shapes, dice, RUST, STEEL, WHITE, DUSTY, DARK, YELLOW, RED, CONCRETE, OIL, STEELY, PLAIN, PANEL, MUD } from './desert-kit.js';
 import { WELLS, FIELD, JETTIES, ROADS, RAIL, ARCH, LINE, LONG, TILT, noise, meander, floorOf } from './desert-shape.js';
 import { Dust } from './dust.js';
+import { loom } from './loom.js';
 import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
@@ -200,5 +201,6 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 
 export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
 export function* build(kit) {
-  if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
+  if (kit.land.u) kit.scenery = { ...kit.scenery, loom, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
+  kit.later(() => loom(null));
   for (const f of Object.values(PARTS)) { f(kit, f === buildArch || f === flames ? null : shapes(kit)); yield; } }

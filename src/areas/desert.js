@@ -2,6 +2,7 @@
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { over, HALF_SPAN, TOP } from './desert-arch-shape.js';
 import { SKY } from './desert-sky.js';
+import { LOOM } from './loom.js';
 import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, bareness, hollow, hilly, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
 export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
@@ -35,6 +36,7 @@ const f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v 
 const SAND = [0.385, 0.172, 0.070], GRAVEL = [0.262, 0.112, 0.053], SALTY = [0.49, 0.45, 0.39];
 const PARS = /* glsl */`
 uniform float uBlown;
+uniform vec4 uLoomAt, uLoomIs;      // a great thing that stands in the sun (loom.js says it): its middle and the way it lies; half its length, half its breadth, its height, how much of it there is
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
@@ -65,6 +67,20 @@ const WORDS = /* glsl */`
     }
     // sand that runs over the ground before the wind: snakes of it, in the storm and, thin, over the dunes on any day
     float run1 = max(uBlown, 0.30 * w.x * smoothstep(0.0, 1.0, back + 0.4)) * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
+    // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
+    float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
+      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.15 * white + 0.07 * (1.0 - w.y)));
+      if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
+    }
+    // the long shadow of whatever great thing stands on it: where the way to the sun from here passes through its box
+    if (uLoomIs.w > 0.0 && uSunDir.y > 0.01) {
+      vec2 q5 = land - uLoomAt.xy, b5 = vec2(dot(q5, uLoomAt.zw), dot(q5, vec2(-uLoomAt.w, uLoomAt.z))), s5 = vec2(dot(uSunAz, uLoomAt.zw), dot(uSunAz, vec2(-uLoomAt.w, uLoomAt.z))); s5 += vec2(1e-4) * (step(0.0, s5) * 2.0 - 1.0);
+      vec2 in5 = (-sign(s5) * uLoomIs.xy - b5) / s5, out5 = (sign(s5) * uLoomIs.xy - b5) / s5; float t5 = max(max(in5.x, in5.y), 0.0), u5 = min(out5.x, out5.y), soft5 = 4.0 + 0.014 * t5, tan5 = uSunDir.y / max(length(uSunDir.xz), 1e-3);
+      float dark5 = smoothstep(-soft5, soft5, u5 - t5) * smoothstep(soft5, -soft5, t5 * tan5 - uLoomIs.z * (0.66 + 0.16 * smoothstep(-0.25, 0.25, sin((b5.x + s5.x * t5) / 27.0)) + 0.18 * smoothstep(0.45, 0.70, sin((b5.x + s5.x * t5) / 49.0 + 0.9)))); shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, dark5 * uLoomIs.w)); }
+    // (and of the six sheds at the edge of the salt)
+    { vec2 q7 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])}); if (late1 > 0.0 && q7.y > -140.0 && q7.y < 140.0 && q7.x > -520.0 && q7.x < 3300.0 && uSunDir.y > 0.01) {
+      float k7 = clamp(floor(q7.x / 560.0 + 0.5 + 0.44 * sign(uSunAz.x)), 0.0, 5.0); q7.x -= 560.0 * k7; vec2 s7 = uSunAz + vec2(1e-4) * (step(0.0, uSunAz) * 2.0 - 1.0), i7 = (-sign(s7) * vec2(31.0, 23.0) - q7) / s7, o7 = (sign(s7) * vec2(31.0, 23.0) - q7) / s7; float t7 = max(max(i7.x, i7.y), 0.0);
+      shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, late1 * smoothstep(-3.0, 3.0, min(o7.x, o7.y) - t7) * smoothstep(3.0, -3.0, t7 * uSunDir.y / max(length(uSunDir.xz), 1e-3) - 15.0))); } }
     // the arch's shadow, thrown along the canyon's floor and up its wall
     { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
     // what has been driven over and spilt on: the oil field, the harbour, the town
@@ -93,7 +109,7 @@ export const AREA = {
     { name: 'gravel', colour: GRAVEL, rough: 0.95, picture: 'own', scale: 85, lean: 0.7, strong: 1.15, patchy: 1.5 },
     { name: 'salt', colour: SALTY, rough: 0.6, picture: 'own', scale: 34, lean: 0.6, strong: 0.7, patchy: 0.6 },
   ],
-  uniforms: { uBlown: { value: 0 } },                      // (how hard the sand blows along the ground here: dust.js)
+  uniforms: { uBlown: { value: 0 }, ...LOOM },                      // (how hard the sand blows along the ground here: dust.js)
   rimGround: [0.25, 0.12, 0.63, 0],
   glsl: { pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
