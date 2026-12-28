@@ -28,7 +28,7 @@ const PAINT = {
   winged: { top: [0.035, 0.075, 0.085], bot: [0.42, 0.45, 0.45], radome: [0.03, 0.05, 0.055], trim: [0.50, 0.16, 0.04] },
   heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
   skimmer: { top: [0.10, 0.13, 0.14], bot: [0.40, 0.43, 0.43], radome: [0.055, 0.06, 0.065], trim: [0.105, 0.12, 0.125], keel: [0.235, 0.062, 0.040], lid: [0.50, 0.245, 0.085], armour: [0.12, 0.13, 0.135] },
-  lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
+  lifter: { top: [0.235, 0.20, 0.135], bot: [0.215, 0.20, 0.160], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
 // (far off, and on the pieces of a broken one, the main paint is the middle of its camouflage's two colours: the change from the one shape to the other is not seen)
 for (const k in PAINT) { const L = LOOKS[k], P = PAINT[k]; P.top = [0, 1, 2].map(q => 0.52 * (L.a[q] + L.b[q])); P.top[3] = 1; P.bot = P.bot.map(x => x * 0.82); if (P.glass) P.glass[3] = -1; }

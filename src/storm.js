@@ -86,22 +86,26 @@ uniform vec3 uOff, uRel, uBox;   // how far the box has moved past the rain, and
 uniform vec2 uRes;
 uniform float uTime, uRain, uWet, uSpeed, uSnow, uSeat;
 varying vec3 vAt;                // across, along, and how solid
-varying float vLens;
+varying float vLens; varying vec3 vLit; uniform sampler2D uSkyLut; uniform vec2 uSunAz;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 void main() {
-  vLens = 0.0;
+  vLens = 0.0; vLit = uLight * 2.5;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vAt = vec3(0.0);
   float aspect = uRes.x / uRes.y;
   if (aSeed.w < -1.5) {
     // (round 26) from the seat: water on the canopy, small beads that the air drives up over the glass and draws out into threads, thicker toward the edges; next to none before his eyes, and none on the coaming
     if (uSeat < 0.05) return;
     vLens = 1.0;
-    float life = 0.55 + 0.9 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
-    if (h1(s + 5.0) > uWet * 1.15) return;
-    float a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.34 + 1.05 * sqrt(h1(s + 2.0)), size = 0.0040 + 0.0080 * h1(s + 3.0) * h1(s + 4.0), run = uSpeed * k * k, longer = 1.3 + 13.0 * run * (0.4 + h1(s + 6.0));
-    vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.42 * run) + over * 0.007 * sin(k * 17.0 + s), p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.45 * run);
+    // (round 27: a bead sits and grows, then the wind takes it and it runs back over the glass, thinner and longer the faster it goes. And each is as bright as the sky behind it: before the gap at the horizon they burn)
+    float life = 0.95 + 1.5 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
+    if (h1(s + 5.0) > uWet * 1.4) return;
+    float go = max(k - 0.35 - 0.25 * h1(s + 7.0), 0.0) * 1.9, run = uSpeed * go * go, a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.32 + 1.05 * sqrt(h1(s + 2.0)), size = (0.0046 + 0.0100 * h1(s + 3.0) * h1(s + 4.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.4, k)), longer = 1.15 + 15.0 * run * (0.4 + h1(s + 6.0));
+    vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.55 * run) + over * 0.010 * sin(go * 14.0 + s) * go, p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.50 * min(run, 1.0));
     gl_Position = vec4(c.x + p.x / aspect, c.y + p.y, -0.999, 1.0);
-    vAt = vec3(position.x, position.y, 2.1 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.30, 0.85, r) * smoothstep(-0.30, -0.16, c.y));
+    vec3 rd = normalize(transpose(mat3(viewMatrix)) * vec3(c.x * aspect / projectionMatrix[1][1], c.y / projectionMatrix[1][1], -1.0));
+    float e = asin(clamp(rd.y, 0.012, 1.0)), u = acos(clamp(dot(rd.xz / max(length(rd.xz), 1e-5), uSunAz), -1.0, 1.0)) * 0.31830989;
+    vLit = uLight * 0.9 + textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb * 1.9;
+    vAt = vec3(position.x, position.y, 2.6 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.75, 1.0, k)) * smoothstep(0.28, 0.75, r) * smoothstep(-0.30, -0.16, c.y));
     return;
   }
   if (aSeed.w < 0.0) {
@@ -139,11 +143,11 @@ void main() {
 const RAIN_FRAG = /* glsl */`
 uniform vec3 uLight;
 uniform float uSnow;
-varying vec3 vAt;
+varying vec3 vAt, vLit;
 varying float vLens;
 void main() {
   float a;
-  vec3 c = uLight * 2.5;            // (water catches the light of the whole sky: brighter than what is behind it)
+  vec3 c = vLit;            // (water catches the light of the whole sky: brighter than what is behind it)
   if (vLens > 0.5) {
     float r2 = dot(vAt.xy, vAt.xy);
     if (r2 > 1.0) discard;
@@ -289,7 +293,7 @@ export class Storm {
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: this.u = {
       uOff: { value: this.off }, uRel: { value: this.rel }, uBox: { value: new THREE.Vector3(...BOX) }, uRes: res, uTime: shared.uTime,
-      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light } }));
+      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light, uSkyLut: shared.uSkyLut, uSunAz: shared.uSunAz } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
     g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);

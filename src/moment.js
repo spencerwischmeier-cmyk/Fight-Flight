@@ -70,7 +70,7 @@ export class Moment {
     this.blasts = Array.from({ length: 4 }, () => ({ seed: -1, born: -9, k: 0, pos: new THREE.Vector3() })); this.next = 0;
     this.at = new THREE.Vector3(); this.tint = new THREE.Vector3(); this.size = 1; this.most = 0;      // the strongest thing, seen from the jet
     this.sun = new THREE.Vector3(0, 1, 0); this.light = [0, 0, 0]; this.struck = 0;                   // the light the aircraft stand in: the sun's, or a stroke's
-    this.look = 0; this.inCloud = 0; this.gun = 0; this.heat = 0; this.heatAt = new THREE.Vector3();      // (heat: how far the eye is inside a ball of fire)
+    this.look = 0; this.inCloud = 0; this.gun = 0; this.heat = 0;      // (heat: how far the eye is inside a ball of fire)
   }
   // Is `p` light the strongest there is, for someone at `eye`? (`soft`: how big it is, metres squared)
   _try(p, soft, r, g, b, eye) {
@@ -78,16 +78,16 @@ export class Moment {
     this.most = e; this.at.copy(p); this.tint.set(r, g, b); this.size = soft;
   }
 
-  // Straight through a ball of fire: for the half second the eye is in it the lens is full of its light, orange and hottest where the middle of it lies (Post.sunAt lays it, with the
-  // glare it has for the sun: no work added). What the ball is made of thins out before the eye, and without this the way through was a dark picture. `heat`, 0 to 1
+  // Straight through a ball of fire: for the half second the eye is in it the lens is full of its light, orange, in licks that stream outward (Post.sunAt lays it in the
+  // place of the sun's glare: one look at the noise more, for that half second). What the ball is made of thins out before the eye, and without this the way through was a dark picture. `heat`, 0 to 1
   _into(C, camera, dt, calm) {
     let to = 0;
     for (const s of this.blasts) {
       const t = (C?.now ?? -99) - s.born; if (t < 0.02 || t > 2.6) continue;
-      const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), k = (1 - THREE.MathUtils.smoothstep(d, 0.55 * r, 1.25 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6));
-      if (k > to) { to = k; this.heatAt.copy(s.pos); }
+      const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), e = camera.matrixWorld.elements, ahead = -((s.pos.x - e[12]) * e[8] + (s.pos.y - e[13]) * e[9] + (s.pos.z - e[14]) * e[10]);
+      to = Math.max(to, (1 - THREE.MathUtils.smoothstep(d, 0.75 * r, 1.45 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6)) * THREE.MathUtils.smoothstep(ahead, -0.6 * r, 0.05 * r));      // (gone again as soon as its middle is behind him)
     }
-    to *= calm; this.heat += (to - this.heat) * Math.min(1, dt * (to > this.heat ? 22 : 5)); if (this.heat < 0.004) this.heat = 0;
+    to *= calm; this.heat += (to - this.heat) * Math.min(1, dt * (to > this.heat ? 24 : 11)); if (this.heat < 0.004) this.heat = 0;
   }
 
   // What is burning near the jet, from the fight as it stands (a replay's puppets are the same lists, so it is lit too).

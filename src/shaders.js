@@ -1101,6 +1101,7 @@ vec3 smoothEdges(vec2 uv) {
 // ghosts on the line through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
 vec3 glare(vec2 uv, float wide) {
   vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
+  if (vGlare.a < 0.0) { float l = length(p), t = textureLod(uNoise, p * 0.16 / (0.25 + l) + vec2(0.0, uTime * 0.9), 1.0).g; return vGlare.rgb * (0.0022 + 0.017 * smoothstep(0.12, 0.95, l + 1.5 * (t - 0.5)) * (0.45 + 1.1 * t)); }      // (inside a ball of fire: Moment._into)
   float r = length(p), k = 0.0011 / (r * r + 0.014) + 0.0009 * exp(-1.6 * r) + 0.15 * exp(-r * 46.0);
   if (vGlare.a > 0.01 && r < 0.4) {
     vec2 d = p / max(r, 1e-4); float t = textureLod(uNoise, vec2(0.37, 0.61) + d * 0.031, 0.0).a;
