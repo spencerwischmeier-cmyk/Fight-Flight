@@ -86,7 +86,7 @@ uniform vec3 uOff, uRel, uBox;   // how far the box has moved past the rain, and
 uniform vec2 uRes;
 uniform float uTime, uRain, uWet, uSpeed, uSnow, uSeat;
 varying vec3 vAt;                // across, along, and how solid
-varying float vLens; varying vec3 vLit; uniform sampler2D uSkyLut; uniform vec2 uSunAz;
+varying float vLens; varying vec3 vLit; uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uLight;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 void main() {
   vLens = 0.0; vLit = uLight * 2.5;

@@ -1119,7 +1119,7 @@ void main() {
   if (shake > 0.0) at += (texture(uNoise, warm ? vHeat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : vHeat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * (warm ? vec2(0.55, 1.45) : vec2(1.0)) * shake;
   vec3 c = smoothEdges(at);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
-  if (vGlare.g > 0.0) c += glare(vUv, uRes.x / uRes.y);
+  if (vGlare.g > 0.0) { vec3 l = glare(vUv, uRes.x / uRes.y); c += vGlare.a < 0.0 ? l / (1.0 + 16.0 * c.b) : l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = vInCloud;
   if (inCloud > 0.004) {
