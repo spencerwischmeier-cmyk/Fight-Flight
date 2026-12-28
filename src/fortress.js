@@ -409,6 +409,15 @@ export class Fortress {
     }
     if (this.phase === 'armoured' && gone >= this.opens) this.unfold();
   }
+  // A step of it has fallen (src/boss.js): armour comes off in slabs as large as houses, one after another along it, a blast behind each. S.slab(i, step): where, in its own metres
+  torn(n) {
+    const C = this.C, K = this.scale, at = this.S.slab ?? ((i, k) => [(i % 2 ? 1 : -1) * 14.5, rnd(6), k === 1 ? -72 + i * 7 : 24 - i * 6]), paint = this.S.slabs ?? [0.15, 0.16, 0.17];
+    for (let i = 0; i < 14; i++) {
+      const p = at(i, n), half = p[2] < BREAK ? 0 : 1; this.world(p, _c, half); this.pops.push({ t: 0.03 + i * 0.075, at: p, half, k: (0.7 + Math.random() * 0.7) * Math.sqrt(K) }); let b = null; for (const x of C.bits) if (!x.alive) { b = x; break; } if (!b) continue;
+      _d.set(Math.sign(p[0]) || 1, 0, 0).applyQuaternion(this.quat); const w = 6 + Math.random() * 13; b.alive = true; b.age = -i * 0.05; b.life = 9 + Math.random() * 4; b.seed = Math.random() * 7; b.scale.set(w * 1.5, 5 + Math.random() * 4, w); b.pos.copy(_c).addScaledVector(_d, 5); b.vel.copy(this.vel).multiplyScalar(0.8).addScaledVector(_d, 16 + Math.random() * 26); b.vel.y += 6 + rnd(14);
+      b.quat.copy(this.quat); b.axis.set(rnd(), rnd(), rnd() + 0.01).normalize(); b.rate = 0.7 + Math.random() * 1.5; b.drag = 0.55; b.fire = i % 2 === 0; b.ribbon = i % 3 === 0 ? C.trails.open(5, 1.6, 15, 0.6, 0.25) : -1; const s = 0.7 + Math.random() * 0.5; b.r = paint[0] * s; b.g = paint[1] * s; b.b = paint[2] * s;
+    }
+  }
   // The leaves over its core swing up (by themselves when enough of it is gone, or when a mission says so).
   unfold() {
     if (this.phase !== 'armoured') return;
@@ -487,7 +496,7 @@ export class Fortress {
   }
   // Rows of lamps along its edges with a slow wave of light running down each: from twelve kilometres it is seen, and seen to be one thing
   _rows(S, cam, now, d) {
-    const R = this.S.rows; if (!R) return; const z = Math.max(0.9, d * 0.00115 * lens());
+    const R = this.S.rows; if (!R) return; const z = Math.max(0.9, d * (0.00115 + 0.0013 * clamp((d - 3500) / 6000, 0, 1)) * lens());          // (from far off a whole point of the picture each, or they are lost in it)
     for (let k = 0; k < R.length; k++) {
       const r = R[k], [a, b, n, c, half] = r;
       for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, w = 0.5 + 0.5 * Math.sin(now * 1.5 - u * 6 + k * 1.7), beat = 0.30 + 0.70 * w * w * w; _row[0] = a[0] + (b[0] - a[0]) * u; _row[1] = a[1] + (b[1] - a[1]) * u; _row[2] = a[2] + (b[2] - a[2]) * u; S.add(this.world(_row, _a, half ?? 0), z, c[0] * beat, c[1] * beat, c[2] * beat, 0, 0, 0); }

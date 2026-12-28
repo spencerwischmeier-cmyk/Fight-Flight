@@ -222,7 +222,8 @@ export class Stage {
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
     // walls of tracer between the blows: loud, bright, and wide of him
     if (F.hot && !(F.hush > 0) && !(F.dark > 0) && F.dist < 4200 && (this.wallT -= dt) <= 0) {
-      this.wallT = 0.07 + 0.03 * Math.random(); const g = F.slots[(Math.random() * F.slots.length) | 0]; if (g?.alive && g.fort.kind === 'turret') { _b.copy(C.player.pos).addScaledVector(C.player.vel, g.dist / 900).sub(g.pos).normalize(); if (_b.y * (g.fort.up || 1) > -0.15) { const w = 0.10; _b.x += rnd(w); _b.y += rnd(w); _b.z += rnd(w); _a.subVectors(C.player.pos, g.pos).normalize(); if (_b.normalize().dot(_a) < 0.9994) { const r = C.tracers.fire(_c.copy(g.pos).addScaledVector(_b, 26), _d.copy(_b).multiplyScalar(900).add(F.vel), 3.4); if (r) { r.foe = true; r.dmg = 0; } } } }
+      this.wallT = (0.07 + 0.03 * Math.random()) / (1 + 0.45 * this.now);          // (thicker with every step it has lost)
+      const g = F.slots[(Math.random() * F.slots.length) | 0]; if (g?.alive && g.fort.kind === 'turret') { _b.copy(C.player.pos).addScaledVector(C.player.vel, g.dist / 900).sub(g.pos).normalize(); if (_b.y * (g.fort.up || 1) > -0.15) { const w = 0.10; _b.x += rnd(w); _b.y += rnd(w); _b.z += rnd(w); _a.subVectors(C.player.pos, g.pos).normalize(); if (_b.normalize().dot(_a) < 0.9994) { const r = C.tracers.fire(_c.copy(g.pos).addScaledVector(_b, 26), _d.copy(_b).multiplyScalar(900).add(F.vel), 3.4); if (r) { r.foe = true; r.dmg = 0; } } } }
     }
   }
   // As it falls: silence for a breath, then its own sound from end to end, and the great blast's wave as it gets to him
@@ -260,7 +261,8 @@ export class Stage {
     const T = this.T.blow; if (!T?.own) return null; const w = F.blowing ?? (F.burnT > 0 ? F._blow : null); if (!w?.from || !w.way) return null;
     const b = this.lent ??= { B: { kind: 'line', plane: true, wide: 80, word: 'GET OUT OF ITS LINE' }, t: 0, wait: 5, fixed: false, stage: 'gather', from: null, dir: new THREE.Vector3() }; b.B.wide = T.wide ?? 80; b.wait = T.gather ?? 5; b.t = w.t; b.fixed = w.fixed || F.burnT > 0; b.stage = F.burnT > 0 ? 'fire' : 'gather'; b.from = w.from; b.dir.copy(w.way).setY(0).normalize(); return b;
   }
-  barY(hud) { const top = hud.safeTop ?? 14; return hud.h > hud.w ? top + 128 : top + 24; }
+  // (upright: under the radar, which hangs under the buttons; lying: at the very top)
+  barY(hud) { const S = hud.radar; return hud.h > hud.w ? (S?.r ? S.y + S.r : 176) + 30 : 38; }
   // (the page makes room under it)
   _room(on) { if (this.barOn === on || typeof document === 'undefined') return; this.barOn = on; document.body?.classList.toggle('bossbar', on); }
   _bar(hud, x, y, w, now) {
@@ -285,7 +287,7 @@ export class Stage {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
       if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (110 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
-    const x = W / 2, y = H * (H > W ? 0.30 : 0.29), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
+    const x = W / 2, y = H * (H > W ? 0.355 : 0.29), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }
     if (b.stage === 'gather') { g.fillStyle = 'rgba(12,8,8,0.6)'; g.fillRect(x - w / 2 - 1, y + 13, w + 2, 5); g.fillStyle = hot ? '#ff5c4d' : '#ffb45e'; const k = left / b.wait; g.fillRect(x - w / 2 * k, y + 14, w * k, 3); }
     g.restore();
