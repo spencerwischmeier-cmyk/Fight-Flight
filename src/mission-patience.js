@@ -106,7 +106,7 @@ export class Patience extends Sand {
     if (!this.flee && this.parts > 0) { this.flee = this.t; for (const r of this.beetles) this.life.run(r.e.pos, 1, L.pos); } this.rides.update(dt);
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
-    if (L.mended !== this.spoken) { this.spoken = L.mended; this.once('t39Again', 6, 0.4, 6); }
+    if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
     if (L.phase === 'falling') this.short ??= this._left(); this._blow(); const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 100) { f.failed = 'town'; return; } if (left < 1000) this.once('v39Near', 7, 0, 7); }
     if (n === 0) { let gone = 0; for (const i of this.first) if (!L.slots[i].alive) gone++; f.total = 6; f.done = gone; f.complete = this.pt > 0.5 && gone === 6; if (gone >= 1) this.once('v39Tea', 4, 2, 9); }
     else if (n === 1) { f.total = 2; f.done = L.lostE.size; f.complete = f.done === 2 || !L.up; }

@@ -190,6 +190,7 @@ export const LINES_THREE = {
   v39Cool: v('It has to cool now. Everything on her is open. Now, Ember One, now.', 'quick'),
   v39Tea: v('He has put down his cup. He says that gun cost eleven thousand. He is very white.'),
   w39Plate: w('Something the size of a barn just fell off her.'),
+  a39Cranes: a('That plate is back up. The cranes, Ember One. Take the cranes.'),
   v39Bridge: v('That was the bridge. They are steering with a rope and a boy.'),
   v39Slow: v('One engine. She is slowing down. They are telling him it is the wind.'),
   v39Near: v('She is nearly over the salt. They are turning the great gun toward the town.', 'tight'),
