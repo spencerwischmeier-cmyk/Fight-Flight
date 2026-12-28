@@ -16,6 +16,7 @@ import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 import { keepErrors, showErrors } from './error-book.js';
+import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
 
 window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
@@ -405,6 +406,9 @@ function sortieSaid() {
   return `${started ? '' : 'Last flight: '}${(100 - 100 * sortie.late / sortie.n).toFixed(1).replace(/\.0$/, '')}% on time \u00b7 ${stepName(most)} \u00b7 ${world.width}\u00d7${world.height}${gov.pace > 20 ? ' \u00b7 phone held at 30' : ''}`;
 }
 let rateOn = store.get('rate', '0') === '1' || params.get('rate') === '1';
+const ran = game.ran = new HowItRan({ store, place: () => {
+  const m = game.missions?.current; return { name: m?.name ?? (mode === 'free' ? 'free flight' : mode), t: game.time ?? 0, how: film.on ? 'take-off' : landing?.on ? 'landing' : replay?.on ? 'replay' : combat.player.dead ? 'shot down' : lowDown() ? 'low over land' : '' };
+} }), sayRan = showRan(ran, game, () => rateOn);
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
 function watch(ms, drew) {
   if (!drew) { gov.idle(ms); perf.acc = perf.n = perf.worst = 0; return; }      // (paused: nothing was drawn, so this is the screen's own pace)
@@ -412,6 +416,7 @@ function watch(ms, drew) {
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
   if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
+  if (rateOn && started && ms < 8000) ran.frame(ms, gov.pace, gov.step);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
   const P = game.pace;
@@ -419,7 +424,7 @@ function watch(ms, drew) {
   perf.acc = perf.n = perf.worst = 0;
   if (rateOn) put(ui.fps, `${Math.round(P.fps)} fps · longest ${P.worst} ms · ${P.w}×${P.h} · ${stepName(P.step)}${P.aim < 60 ? ' · aim ' + P.aim : ''}`);
 }
-function setRate(v) { rateOn = v; put($('rate-said'), v ? sortieSaid() : ''); ui.fps.hidden = !v; store.set('rate', v ? '1' : '0'); pressed('rate', x => (x === '1') === v); }
+function setRate(v) { rateOn = v; put($('rate-said'), v ? sortieSaid() : ''); sayRan(started); ui.fps.hidden = !v; store.set('rate', v ? '1' : '0'); pressed('rate', x => (x === '1') === v); }
 
 // A readout is only written when it has changed: writing the same words again still costs the browser a layout.
 const put = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
@@ -850,7 +855,7 @@ function nextSky() {
 let settingsUp = false;
 function setSettings(v) {
   if (started || settingsUp === v) return;
-  settingsUp = v; if (v && rateOn) put($('rate-said'), sortieSaid());
+  settingsUp = v; if (v && rateOn) { put($('rate-said'), sortieSaid()); sayRan(false); }
   ui.menu.classList.toggle('settings', v);
   $('menu-title').textContent = v ? 'Settings' : 'Paused';
   $('resume').textContent = v ? 'Back' : 'Resume';
@@ -862,7 +867,7 @@ function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
   if (!v) photo?.leave(true);                // (resumed from photo mode by the controller's pause button)
   paused = v; gov.pause();
-  if (v && rateOn) put($('rate-said'), sortieSaid());
+  if (v && rateOn) { put($('rate-said'), sortieSaid()); ran.save(); sayRan(true); }
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
@@ -885,7 +890,7 @@ function begin(opts = {}) {
   if (mode === 'free') { hud.goal = false; hud.marks = null; }      // (a mission says what its objective is, sometimes just before it begins)
   hud.terrain = false; ui.help.hidden = true;
   wasBurning = false; fitAircraft();
-  sortie.n = sortie.late = 0; sortie.by.fill(0);
+  sortie.n = sortie.late = 0; sortie.by.fill(0); ran.begin();
   ahead?.trim(1, jet.airframeId);            // (the hangar's other aircraft: 3.5 MB each)
   combat.reset();
   combat.enabled = mode === 'free' && enemiesOn;
@@ -910,6 +915,7 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
+  if (rateOn) ran.save();
   store.set('flown', '1');
   started = false; paused = false; mode = 'free';
   saveEverything();
