@@ -49,9 +49,9 @@ export const ICE = {
     },
     {
       goal: 'Get out over the glacier', plan: 'Then out over the glacier, past whoever comes', mood: 'last',
-      objective: { type: 'destroyAll' },
+      objective: { type: 'job' },
       at: { x: 1330, y: 1500, z: -3600, toward: { x: 1330, z: -6000 } },
-      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: -25, distance: 6500, height: 1900, hold: 7, toast: 'They saw the ice come down' }, { n: 2, at: 16, kind: 'ace', bearing: 40, distance: 7500, height: 2200, hold: 7, toast: 'Two aces, over the snow' }, { n: 3, at: 34, kind: 'fighter', bearing: -140, distance: 7000, height: 1900, hold: 7, toast: 'Three more, up the glacier' }],
+      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: -25, distance: 6500, height: 1900, hold: 7, toast: 'They saw the ice come down' }, { n: 2, at: 14, kind: 'ace', bearing: 40, distance: 7500, height: 2200, hold: 7, toast: 'Two aces, over the snow' }, { n: 2, at: 26, kind: 'drone', bearing: -140, distance: 6500, height: 1900, hold: 6, toast: 'Drones, up the glacier' }],
       start: { say: 'c29Boat' }, tips: [{ at: 9, say: 'v29Ask' }],
       done: { toast: 'Nobody left behind you' }, rest: 3,
     },
@@ -66,7 +66,7 @@ export const ICE = {
 
 export class Ice extends NorthJob {
   constructor(combat, m, goal, tell, was = null) {
-    super(combat, m, goal, tell); this.F = m.front; this.level = levelOf(combat, this.F.time); this.time = this.F.time[this.level]; this.slabs = this.F.slabs.map(([x, z], i) => ({ i, at: this.place(x, z), e: null, down: 0 })); this.fell = 0; this.took = was?.took ?? 0;
+    super(combat, m, goal, tell); this.F = m.front; this.level = levelOf(combat, this.F.time); this.time = this.F.time[this.level]; this.slabs = this.F.slabs.map(([x, z], i) => ({ i, at: this.place(x, z), e: null, down: 0 })); this.fell = 0; this.took = was?.took ?? 0; this.sent = was?.sent ?? 0;
     for (const s of this.slabs) s.at.y = 0;
   }
   // Each slab stands in the fight as something on the surface with no picture: the ice before him is the picture.
@@ -92,13 +92,14 @@ export class Ice extends NorthJob {
     const f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
     if (this.begin(run)) { if (now >= 2) for (const s of this.slabs) if (!s.down) s.down = 1; if (now === 1 && !this.stood) this._stand(); }
     if (now >= 0) this._falling(dt);
+    if (now === 2) { this.letGo(75); let up = 0; for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && e.mood !== 'home' && e.kind !== 'heli' && e.kind !== 'gun') up++; f.left = undefined; f.complete = this.pt > 32 && up === 0; }
     if (now === 1) {
       for (const s of this.slabs) if (s.e && !s.e.alive && !s.down) this._fall(s);
       const left = this.time - this.pt; f.total = 3; f.done = this.fell; f.left = Math.max(0, left); f.complete = this.fell >= 3; if (f.complete) this.took = this.pt; else if (left <= 0) f.failed = 'boat';
       if (left < 40 && !this.late && !f.complete) { this.late = true; this.tell.say('v29Late', 7, 0, 6); this.tell.toast('The boat is moving: forty seconds', 'bad'); }
     }
   }
-  rows() { const q = this.phase > 1 && this.took ? Math.max(0, Math.round((this.time - this.took) * 15)) : 0; return [['The cave was shut', this.took ? `in ${Math.round(this.took)} s` : '-', this.took ? 1500 + q : this.fell * 400]]; }
+  rows() { const q = this.phase > 1 && this.took ? Math.max(0, Math.round((this.time - this.took) * 15)) : 0; return [['The cave was shut', this.took ? `in ${Math.round(this.took)} s` : '-', this.took ? 1500 + q : this.fell * 400], ...this.gonehome()]; }
   // Up the Sound the mark is the next turn of the way, as on a low run; shot down in there, he begins again at the last one, over the water, pointing along it.
   _next() {
     const way = this.m.phases[0].via, P = this.C.player.pos, far = i => { const v = way[i] ?? this.m.phases[0].to; this.place(v.x, v.z, 0, this._b); return Math.hypot(this._b.x - P.x, this._b.z - P.z); };
@@ -112,6 +113,6 @@ export class Ice extends NorthJob {
     if (phase <= 0) { const v = this._next(), was = pool[0].name; pool[0].x = this.goal.x + v.x; pool[0].y = 120; pool[0].z = this.goal.z + v.z; pool[0].name = v.name; const n = marks.length; marks[0] = pool[0]; marks.length = 1; return n !== 1 || was !== v.name; }
     return this.lay(marks, pool, phase, phase === 1 ? this.slabs.filter(s => !s.down).map(s => [s.at.x, 40, s.at.z, 'Ice']) : []);
   }
-  keep() { return { took: this.took }; }
+  keep() { return { took: this.took, sent: this.sent ?? 0 }; }
   release() { super.release(); for (const s of this.slabs) if (s.e?.alive) { s.e.alive = false; s.e.wreck = false; } }
 }

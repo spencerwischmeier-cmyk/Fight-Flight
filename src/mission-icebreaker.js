@@ -55,7 +55,7 @@ export const ICEBREAKER = {
 
 export class Icebreaker extends NorthJob {
   constructor(combat, m, goal, tell, was = null) {
-    super(combat, m, goal, tell); this.I = m.ice; this.level = levelOf(combat, this.I.left); this.five = []; this.lead = null; this.hp = 0; this.stern = was?.stern ?? 0; this.held = 0; this.back = !!was; this.shutT = this.I.shut;
+    super(combat, m, goal, tell); this.I = m.ice; this.level = levelOf(combat, this.I.left); this.five = []; this.lead = null; this.hp = 0; this.stern = was?.stern ?? 0; this.sent = was?.sent ?? 0; this.held = 0; this.back = !!was; this.shutT = this.I.shut;
     combat.breakers?.ready?.();
   }
   // She, and the five in her lane.
@@ -92,6 +92,8 @@ export class Icebreaker extends NorthJob {
       // (hit from behind, it goes in where the plates are thin: as much again)
       if (L.alive && L.hp < this.hp) {
         const P = C.player.pos, dx = P.x - L.pos.x, dz = P.z - L.pos.z, behind = (dx * L.fwd.x + dz * L.fwd.z) / (Math.hypot(dx, dz) || 1) < -0.3, was = this.hp - L.hp;
+        // (and what has been hit again and again gives way: from a minute and a half on her plates are sprung, and every hit goes deeper)
+        if (this.pt > 90) { C._hitEnemy(L, was * Math.min(1.6, (this.pt - 90) / 60), 'missile'); if (!this.sprung) { this.sprung = true; this.tell.toast('Her plates are sprung: every hit goes deeper now', 'good'); } if (!L.alive) { this.hp = 0; return; } }
         if (behind) { this.stern++; C._hitEnemy(L, was, 'missile'); if (this.stern === 1) this.tell.toast('In at the stern: that counts twice', 'good'); } else if (!this.told) { this.told = true; this.tell.toast('Her sides are thick. Come from behind', 'info'); }
       }
       if (L.alive) L.cruise = this.I.speed * (0.4 + 0.6 * L.hp / L.maxHp);          // (hurt, she pushes less: every hit is time won)
@@ -99,11 +101,11 @@ export class Icebreaker extends NorthJob {
       this.hp = L.hp; f.complete = !L.alive; if (!f.complete && f.far <= 0) f.failed = 'through';
       if (L.alive && f.far < 1300 && !this.late) { this.late = true; this.tell.say('a27Late', 7, 0, 6); }
     } else if (now === 1) {
-      this._close(dt); let up = 0; for (const e of C.enemies) if (e.alive && !e.ship && e.mood !== 'home') up++;
+      this._close(dt); this.letGo(60); let up = 0; for (const e of C.enemies) if (e.alive && !e.ship && e.mood !== 'home') up++;
       const afloat = this.five.filter(e => e.alive); f.total = this.five.length; f.done = this.held; f.complete = this.pt > 36 && afloat.every(e => e.fast) && up === 0;
     }
   }
-  rows() { const n = this.five.filter(e => e.alive && e.fast).length || (this.phase > 1 ? this.held : 0); return [['Left in the ice', String(n), n * 400], ['Hits on her stern', String(this.stern), Math.min(this.stern, 8) * 100]]; }
+  rows() { const n = this.five.filter(e => e.alive && e.fast).length || (this.phase > 1 ? this.held : 0); return [['Left in the ice', String(n), n * 400], ['Hits on her stern', String(this.stern), Math.min(this.stern, 8) * 100], ...this.gonehome()]; }
   mark(marks, pool, phase) { const L = this.lead; return this.lay(marks, pool, phase, phase <= 0 && L?.alive ? [[L.pos.x, 40, L.pos.z, 'Icebreaker']] : []); }
-  keep() { return { stern: this.stern }; }
+  keep() { return { stern: this.stern, sent: this.sent ?? 0 }; }
 }

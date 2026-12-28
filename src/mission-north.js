@@ -2,6 +2,7 @@
 // missions.js calls: src/mission-act2.js), a place in the player's own lap of the world, white things in the air. No page in it: it runs in Node.
 import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
+import { goHome, MERCY } from './mission-hunters.js';
 
 export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const levelOf = (C, table) => (table?.[C.level?.id] != null ? C.level.id : 'normal');
@@ -20,6 +21,13 @@ export class NorthJob {
   begin(run) { const f = this.facts; f.at = run.phase; if (this.phase === run.phase) return false; this.phase = run.phase; this.pt = 0; f.complete = false; f.done = f.total = 0; f.left = f.far = f.failed = undefined; return true; }
   // What this mission has of its own to draw (`look` in its data; src/mission-north-look.js): asked for again every so often until it is there, for its script, or the north's ice, may still be on the way.
   see(dt) { if (this.view || (this.askT = (this.askT ?? 0) - dt) > 0) return this.view ?? null; this.askT = 0.5; return this.view = this.tell.north?.(this.m) ?? null; }
+  // The fight at the end of a part is not to be a hunt for the last of them: after so many seconds whoever is left turns for home (it is what Evensong asks of them the whole act through). True once they do
+  letGo(after, words = 'The rest of them turn for home') {
+    if (this.pt < after) return false; const C = this.C, P = C.player.pos; let n = 0;
+    for (const e of C.enemies) if (e.alive && !e.ship && !e.site && e.mood !== 'home' && (e.fwd?.lengthSq?.() ?? 0) > 0 && C.target !== e) { goHome(e, e.pos.x - P.x || 1, e.pos.z - P.z); this.sent = (this.sent ?? 0) + 1; n++; }
+    if (n && !this.let) { this.let = true; this.tell.toast(words, 'good'); } return true;
+  }
+  gonehome() { return this.sent ? [['Let go home', String(this.sent), this.sent * MERCY]] : []; }
   // snow, steam or spray: `n` puffs at a place, thrown (vx, vy, vz) and apart by `wild`
   puff(p, n, vx, vy, vz, wild, life, s0, s1, kind = 'foam') { const C = this.C; for (let i = 0; i < n; i++) { const r = () => (Math.random() - 0.5) * 2 * wild; _p.set(p.x + r() * 0.6, p.y + Math.abs(r()) * 0.25, p.z + r() * 0.6); C._spawn?.(kind, _p, vx + r(), vy + Math.abs(r()) * 0.4, vz + r(), life * (0.75 + 0.5 * Math.random()), s0, s1 * (0.7 + 0.6 * Math.random())); } }
   // marks: `list` of [x, y, z, name]; and the way home while the part has one

@@ -35,7 +35,7 @@ export const CANDLE = {
         { n: 4, at: 50, job: true, kind: 'fighter', from: -12, run: 7000, toast: 'More of them, for the boats' }, { n: 4, at: 78, job: true, kind: 'drone', from: 20, run: 7000, toast: 'Drones again' },
         { n: 4, at: 102, job: true, kind: 'fighter', from: 0, run: 7000, town: true, toast: 'Fighters, for the lamps' }, { n: 3, at: 126, job: true, kind: 'fighter', from: -16, run: 7000 },
       ],
-      start: { toast: 'The lights below are the boats', say: 'a28Go' },
+      start: { toast: 'Ahead: seven small lights. Those are the boats', say: 'a28Go' },
       tips: [{ at: 14, say: 'd28Lamps' }, { at: 40, say: 'v28Why' }, { at: 76, toast: 'A lock or a hit draws them onto you' }],
       done: { toast: 'Six boats have done with the sea', say: 'd28One' }, rest: 1,
     },

@@ -16,7 +16,7 @@ export const SILENCE = {
   brief: ['a26Brief1', 'v26Brief2', 'a26Brief3'],
   expect: 'Look for smoke that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
-  lives: 4, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
+  lives: 6, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
   bar: 'Heard', look: 'snow',
   goal: { island: 'Hoarfell', reach: 2600 },
@@ -26,7 +26,7 @@ export const SILENCE = {
   // where a post may lie (three of the six do; over the others the wind lifts snow); how near and how low he must go over it; how well they hear; the patrols' rounds
   hunt: {
     spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [1360, -1340], [-3520, -460]], posts: 3, near: { easy: 560, normal: 460, hard: 360 }, low: { easy: 430, normal: 360, hard: 280 },
-    ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
+    tells: { easy: [40, 25], normal: [60, 35], hard: [95, 55] }, ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
   },
   calls: { win: 'a26Win' },
   phases: [
@@ -57,7 +57,7 @@ export const SILENCE = {
 export class Silence extends NorthJob {
   constructor(combat, m, goal, tell, was = null) {
     super(combat, m, goal, tell); const H = this.H = m.hunt, L = this.level = levelOf(combat, H.near);
-    this.nearly = H.near[L]; this.lowly = H.low[L]; this.ears = H.ears[L]; this.m1 = 0; this.called = was?.called ?? 0; this.gone = was ? H.posts : 0; this.first = was?.first ?? 0; this.rounds = [];
+    this.nearly = H.near[L]; this.lowly = H.low[L]; this.ears = H.ears[L]; this.m1 = 0; this.called = was?.called ?? 0; this.gone = was ? H.posts : 0; this.first = was?.first ?? 0; this.sent = was?.sent ?? 0; this.rounds = [];
     const list = H.spots.map((q, i) => i); if (!was) for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     // (a post: { at, real, found, e: what stands there once the snow is off }; one that is not real is only the wind)
     this.posts = was ? [] : list.map((i, k) => ({ at: this.place(...H.spots[i], 3), real: k < H.posts, found: false, e: null, done: false, beat: i * 1.9, puffT: 0 }));
@@ -95,7 +95,7 @@ export class Silence extends NorthJob {
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
       if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
-      else if (!P.dead && d < this.nearly && over < this.lowly) this._uncover(q);
+      else if (!P.dead && d < this.nearly * (q.shown ? 1.5 : 1) && over < this.lowly * (q.shown ? 1.4 : 1)) this._uncover(q);
       // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
       if (!q.found && d < 6000 && (q.puffT -= dt) <= 0) {
         // (a thread a hundred and ninety metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
@@ -107,8 +107,9 @@ export class Silence extends NorthJob {
       if (!q.spied && !P.dead && d < 3200 && ((q.at.x - P.pos.x) * P.fwd.x + (q.at.z - P.pos.z) * P.fwd.z) > 0.6 * d && !C.landBetween?.(P.pos, this._b.copy(q.at).setY(q.at.y + 60))) q.spied = true;
       if (q.real && d < this.H.reach && !P.dead) loud = Math.max(loud, 1 - d / this.H.reach);
     }
-    // (whoever has looked for two and a half minutes is told where the rest are)
-    if (this.t > 150 && !this.told) { this.told = true; let k = 0; for (const q of this.posts) if (q.real && !q.found && !q.spied) { q.spied = true; k++; } if (k) this.tell.toast('Evensong: look where I have marked', 'info'); }
+    // (whoever has found nothing for a while is shown the nearest of them by Evensong: the first after `tells[0]` seconds, each further one so long after the last was found)
+    if (n !== this.had) { this.had = n; this.quietT = 0; } this.quietT = (this.quietT ?? 0) + (this.posts.some(q => q.e?.alive) ? 0 : dt); const T = this.H.tells[this.level];
+    if (this.quietT > (n || this.told ? T[1] : T[0])) { let best = null, bd = 1e12; for (const q of this.posts) if (q.real && !q.found && !q.shown) { const d = this.flat(q.at); if (d < bd) { bd = d; best = q; } } this.quietT = 0; if (best) { best.shown = best.spied = true; this.tell.toast(this.told ? 'Evensong has marked another' : 'Evensong has marked one: look there', 'good'); this.told = true; } }
     const noise = clamp((P.speed - 200) / 220, 0, 0.7) + 0.7 * clamp(this.tell.boost?.() ?? 0, 0, 1);
     this.m1 = clamp(this.m1 + (loud > 0 && noise > 0.05 ? loud * noise * this.ears * 2 : -0.05) * dt, 0, 1); this.sure = this.rounds.some(R => !R.awake) ? this.m1 : null;          // (with both patrols on him already it no longer matters what they hear)
     if (this.m1 >= 1) { this.m1 = 0.3; if (this._hear('They heard that: a patrol is coming')) { this.called++; if (this.called === 1) this.tell.say('a26Heard', 6, 0.3, 6); } }
@@ -125,10 +126,14 @@ export class Silence extends NorthJob {
       if (now === 1) { const up = this.rounds.flatMap(R => R.list).filter(e => e.alive).length, a = this.place(2600, -5200), c = this.place(0, -2000); this.last = sendAt(this.C, 1, 'ace', a.x, 1900, a.z, c.x - a.x, c.z - a.z, 7); if (up < 2) this.last.push(...sendAt(this.C, 2, 'fighter', a.x + 700, 1700, a.z - 600, c.x - a.x, c.z - a.z, 7)); }
     }
     this.see(dt); if (now === 0) this._posts(dt);
-    else if (now === 1) { let n = 0; const all = [...new Set([...this.rounds.flatMap(R => R.list), ...(this.last ?? [])])]; for (const e of all) if (e.alive && e.mood !== 'home') n++; f.total = all.length; f.done = all.length - n; f.complete = this.pt > 3 && n === 0; }
+    else if (now === 1) { this.letGo(85); let n = 0; const all = [...new Set([...this.rounds.flatMap(R => R.list), ...(this.last ?? [])])]; for (const e of all) if (e.alive && e.mood !== 'home') n++; f.total = all.length; f.done = all.length - n; f.complete = this.pt > 3 && n === 0; }
   }
-  rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 750)]]; }
-  mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.posts.filter(q => (q.e ? q.e.alive : q.spied && !q.found)).map(q => [q.at.x, q.at.y + 20, q.at.z, q.e ? 'Post' : 'Something']) : []); }
-  keep() { return { called: this.called, first: this.first }; }
+  rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 750)], ...this.gonehome()]; }
+  mark(marks, pool, phase) {
+    if (phase > 0) return this.lay(marks, pool, phase, []); const l = this.posts.filter(q => (q.e ? q.e.alive : q.spied && !q.found)).map(q => [q.at.x, q.at.y + 20, q.at.z, q.e ? 'Post' : q.shown ? 'Smoke' : 'Something']);
+    if (!l.length && !this.near1) { const c = this.place(-700, -1600, 420, this._mid ??= new THREE.Vector3()); if (this.flat(c) < 3600) this.near1 = true; else l.push([c.x, c.y, c.z, 'Search here']); }          // (first of all: which way?)
+    return this.lay(marks, pool, phase, l);
+  }
+  keep() { return { called: this.called, first: this.first, sent: this.sent ?? 0 }; }
   release() { super.release(); for (const R of this.rounds) this._rouse(R, null); this.rounds.length = 0; }
 }
