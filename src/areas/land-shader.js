@@ -160,12 +160,12 @@ ${hasRock ? /* glsl */`
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
   { float r1 = ${G.map((g, i) => (hasRock && i === rock ? '0.0' : `w[${i}] * tone[${i}] * ${f(g.lean ?? 0.6)}`)).join(' + ')}; N = normalize(Ng + vec3(dFdx(r1), 0.0, 0.0) * 0.0 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.16 * (1.0 - rocky) + cut * rocky); alb *= 1.0 + 0.0 * r1; }
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
+${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < 3.5 && inside > 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv) * smoothstep(3.5, 1.5, metres);
-${A.scatter.slice(0, 2).map((s, k) => { const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = s.per * 0.30; return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
+    vec4 g = texture2D(uGrows, uv) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
+${A.scatter.slice(0, 2).map((s, k) => { const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
-${A.glsl?.ground ?? ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   { float v = shadeAt.x + 0.030 * (fine - 0.5) + 0.020 * (mid - 0.5); shadow = clamp((v - 0.50196) / max(0.022, 1.2 * fwidth(shadeAt.x)) + 0.5, 0.0, 1.0); shadow = mix(1.0, shadow, inside * uShadeK); }
   float sun = shadow * vCloud * (1.0 - 0.75 * max(specks, 0.0)), up = max(N.y, 0.0), lowSun = uDayK.w; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);

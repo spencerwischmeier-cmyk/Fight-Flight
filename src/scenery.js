@@ -2049,7 +2049,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const n = list.length, put = o => { const a = new Float32Array(n * 3); list.forEach((l, i) => a.set(l.slice(o, o + 3), i * 3)); return new THREE.BufferAttribute(a, 3); }, g = new THREE.BufferGeometry();
     g.setAttribute('position', put(0)); g.setAttribute('aCol', put(3)); g.setAttribute('aLamp', put(6)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: lights.material.uniforms, vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.name = 'lamps abroad'; m.frustumCulled = false; return m;
   };
-  if (!off) bringAreas({ stand, homeAgain, scene: jet.scene, renderer: world.renderer, camera: game.camera, world, shared, lamps, builtLook, builder, pictures, lampMesh, sun: () => atmo.sunDir, sky: () => sky });
+  if (!off) bringAreas({ stand, homeAgain, leaves: around?.uPics, scene: jet.scene, renderer: world.renderer, camera: game.camera, world, shared, lamps, builtLook, builder, pictures, lampMesh, sun: () => atmo.sunDir, sky: () => sky });
   emit('scenery:ready');
   if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }

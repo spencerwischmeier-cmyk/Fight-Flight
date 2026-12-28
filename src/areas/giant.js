@@ -31,7 +31,7 @@ export const TRAIL_GLSL = /* glsl */`
   } }
 `;
 
-const VERT = /* glsl */`
+export const DUST_VERT = /* glsl */`
 precision highp float; precision highp int;
 attribute vec4 aPuff, aHow;      // where it was thrown up (metres from the country's middle, height over the water), when; how wide at last, how long it lasts, its own throw, 1: the pale air behind it all
 uniform vec3 uEye, uWindOf; uniform float uTime, uHazeB, uSunK, uAmbK; uniform sampler2D uSkyLut; uniform vec3 uSunDir, uSunLow, uAmbSky, uDust; uniform vec2 uSunAz; uniform vec4 uBack;
@@ -54,7 +54,7 @@ void main() {
   vCol = vec4(back > 0.5 ? mix(air, lit, 0.30) * 1.15 : mix(air, lit, left), thick);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
 }`;
-const FRAG = /* glsl */`
+export const DUST_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying vec3 vHow;
 void main() {
   float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.55 : 1.0)), a = 1.0 - smoothstep(0.15, 1.0, r); if (a <= 0.0) discard;
@@ -69,7 +69,7 @@ export class Giant {
     const g = this.g = new THREE.InstancedBufferGeometry(), n = PUFFS + 1; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1));
     this.puff = new THREE.InstancedBufferAttribute(new Float32Array(n * 4).fill(-1e6), 4); this.how = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.how.setXYZW(0, 1, 1, 0, 1); g.setAttribute('aPuff', this.puff); g.setAttribute('aHow', this.how); g.instanceCount = n;
     this.u = { ...u, uWindOf: { value: new THREE.Vector3(0, 0, 0) }, uDust: { value: new THREE.Vector3(...(o.colour ?? [0.74, 0.62, 0.48])) }, uBack: { value: new THREE.Vector4(this.o.long * 5.5, this.o.long * 1.5 + this.o.high * 2, 0, 0) } };
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'dust of a giant', uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'dust of a giant', uniforms: this.u, vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     m.name = 'dust of a giant'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -5; m.visible = false; land.group.add(m); this.every = 78 * 0.98 / PUFFS; this.strong = D;
   }
   // (a cloud a mile long is there from the first moment: `first` lays all of it, as if it had come this way for a minute and a half)
