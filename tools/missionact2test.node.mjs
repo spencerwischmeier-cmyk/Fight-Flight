@@ -74,8 +74,9 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   check('the first act alone is the campaign still (nobody who had finished it has it taken away)', game.missions.campaign.done && game.missions.campaign.missions === MISSIONS.length);
   check('each is marked as of the second act, with checkpoints and a way home', ACT_TWO.every(m => m.act === 2 && m.checkpoints && m.phases.at(-1).mood === 'home' && m.phases.at(-1).to));
 }
+const PART = process.env.PART, part = id => !PART || PART === id;          // (PART=evensong: that mission's checks only)
 // ---- Long Swell
-{
+if (part('long-swell')) {
   const A = []; for (let k = 1; k <= flights; k++) { const r = fly('long-swell', k * 7); A.push(r); console.log('     Long Swell, tenders first, sharp:', line(r)); }
   const r = A.find(x => x.won); check('Long Swell: whoever goes for the tenders can win it', !!r);
   if (r) {
@@ -90,7 +91,7 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   if (k) { const again = fly('long-swell', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won, and its first part is not flown twice', again.won && !again.said.includes('a21Go') && again.said.includes('w21Hit'), again.said.join(' ')); }
 }
 // ---- Small Light
-{
+if (part('small-light')) {
   let up = true; for (let s = -7000; s < 0; s += 10) if (glide(s + 10) > glide(s) + 1e-9 || glide(s) < 4.5) up = false; check('Small Light: the way down to the water only ever goes down, and ends on it', up && glide(-100) < 5.2);
   const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let low = 1e9, sat = 0, still0 = 1e9; const r = fly('small-light', k * 7, { each: () => { const j = game.missions.job, d = j?.drover; if (d?.alive) { low = Math.min(low, d.pos.y); if (j.stage === 'sat') { sat += dt; still0 = Math.min(still0, Math.hypot(d.pos.x - j.raft.x, d.pos.z - j.raft.z)); } } } }); r.low = low; r.sat = sat; r.off = still0; A.push(r); console.log('     Small Light, sharp:', line(r), `; Drover ${low.toFixed(1)} m at the lowest, ${sat.toFixed(0)} s on the water, ${still0.toFixed(0)} m from the raft`); }
   const r = A.find(x => x.won); check('Small Light: found, fetched and home', !!r);
@@ -105,7 +106,7 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   if (k) { const again = fly('small-light', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('a22Go'), again.said.join(' ')); }
 }
 // ---- Following Sea
-{
+if (part('following-sea')) {
   const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let near = 1e9, far = 0; const r = fly('following-sea', k * 7, { each: run => { const j = game.missions.job; if (run.phase >= 1 && run.phase <= 3 && j?.courier) { near = Math.min(near, j.range); far = Math.max(far, j.range); } } }); A.push(r); console.log('     Following Sea, sharp:', line(r), `; between ${Math.round(near)} and ${Math.round(far)} m behind it`); }
   const r = A.find(x => x.won); check('Following Sea: followed all the way, and home', !!r);
   if (r) { const all = ['a23Off', 'a23Rules', 'v23Boy', 'a23Round', 'a23Sound', 'a23Two', 'c23Behind', 'v23Nobody', 'a23Lied', 'v23After', 'a23There', 'a23Polite', 'a23Home']; check('  its story is heard, in all three voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); check('  it gets dark as he goes home', r.skies.includes('dusk over 40')); }
@@ -116,7 +117,7 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
   if (k) { let first = null; const again = fly('following-sea', 6, { from: k, each: (run, now) => { if (now > 3) first ??= game.missions.job.range; } }); console.log('     from the checkpoint:', line(again), `; ${Math.round(first)} m behind it as it begins`); check('  taken up again he is behind it, and it can be won', again.won && first > 900 && first < 3200, String(first)); }
 }
 // ---- Lights Out
-{
+if (part('lights-out')) {
   const A = []; for (let k = 1; k <= Math.max(flights, 3); k++) { let awake = 0, dark = 0; const r = fly('lights-out', k * 7, { each: run => { const j = game.missions.job; if (run.phase === 0 && now0(run)) for (const e of j.warships) if (e.alive) { if (e.k.gunRange > 0) { awake++; if (j.lit <= 0) dark++; } } } }); r.dark = dark; A.push(r); console.log('     Lights Out, sharp:', line(r)); }
   const r = A.find(x => x.won); check('Lights Out: in, the hulls, the mole, and home', !!r);
   if (r) { const all = ['a24Go', 'v24Mind', 'a24Dark', 'a24Hulls', 'v24Found', 'd24In', 'd24Down', 'd24Aboard', 'a24Hello', 'v24Hello', 'c24Lost', 'a24Out', 'a24Home']; check('  its story is heard, in all four voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); }
@@ -128,29 +129,29 @@ if (process.env.ONLY) { const [id, dice, how] = process.env.ONLY.split(':'), r =
 }
 // (before Evensong's part, which installs the missions a second time)
 // ---- the courier's turn back (round 21): low on the water he is not seen, high up he is; and it always ends with him behind it
-{
+if (part('following-sea')) {
   world.cloudBetween = () => 0; const turn = how => { let most = 0, near = 1e9, unseen = null, far = 0, back = 0; fly('following-sea', 7, { how, until: run => run.phase === 4, each: run => { const j = game.missions.job; if (!(j?.back > 0)) return; if (j.back < 4) { most = Math.max(most, j.caught ? 1 : j.m1); near = Math.min(near, j.range); back += dt; } else { unseen = j.unseen; far = Math.max(far, j.range); } } }); return { most, near, unseen, far, back }; };
   const low = turn(null), proud = turn('proud'); check('Following Sea: it turns back over him, low on the water, and sees only weather', low.unseen === true && low.near < 900 && low.back > 14 && low.back < 45 && low.far < 5600, JSON.stringify(low)); check('  who stays high is as good as seen', proud.most > 0.55 && proud.most > low.most + 0.3, JSON.stringify([low, proud]));
 }
 // ---- Midnight Hold: Drover One, on fire; Wasp Season: the wedge, and the drones without their ace
-{
+if (part('midnight-hold')) {
   const how = { down: 0, lost: 0 }; let end = null, told = true; for (let k = 1; k <= 3; k++) { let at = null; const r = fly('midnight-hold', k * 7, { each: () => { const j = game.missions.job; if (j?.state === 'down' && !(j.v > 0) && !at) at = { ...j.f.pos, y: j.f.pos.y, alive: j.f.alive }; } }), row = r.extra?.[0]; if (row) how[/safely/.test(row[1]) ? 'down' : 'lost']++; end ??= at; told &&= r.said.includes('d5Call') && r.said.includes('a5Drover') && (r.said.includes('d5Down') || r.said.includes('a5Lost')); if (!sum(r)) told = false; }
   check('Midnight Hold: Drover comes in from the sea every time, and it is said how it ended', told && how.down + how.lost === 3, JSON.stringify(how)); check('  whoever covers him brings him down on the runway, stopped, and whole', how.down >= 1 && end?.alive && Math.hypot(end.x - 36900, end.z - 27700) < 520 && Math.abs(end.y - 32.6) < 2, JSON.stringify([how, end]));
   let wedge = 0, tight = 0, blind = 0, fired = 0, w = null; for (const k of [7, 8, 9]) { let now1 = 0; w = fly('wasp-season', k, { each: () => { const j = game.missions.job; if (!j) return; if (j.formT > 4) { wedge = Math.max(wedge, j.wedge.filter(e => e.alive).length); tight = Math.max(tight, ...j.wedge.map(e => e.pos.distanceTo(j.ace.pos))); } if (j.blind > 0) { blind = Math.max(blind, now1 += dt); for (const m of combat.missiles) if (m.alive && !m.mine && m.age < dt * 1.5 && j.held.has(m.by)) fired++; } } }); if (blind > 3) break; }          // (his may be the last of the twenty-four: then there is nobody left to be blind)
   check('Wasp Season: five drones come in a wedge behind their ace', w.won && wedge === 5 && tight < 420, `${wedge} ${tight}`); check('  and without him they are blind for a while', blind > 3 && blind < 15.1 && !fired && w.said.includes('a3Blind') && !combat.enemies.some(e => e.alive && e.k?.own && e.kind === 'drone'), `${blind} ${fired}`);
 }
 // ---- Evensong
-{
+if (part('evensong')) {
   const A = []; for (let k = 1; k <= Math.max(flights, 2); k++) { const r = fly('evensong', k * 7); A.push(r); console.log('     Evensong, letting them go:', line(r)); }
-  const r = A.find(x => x.won), home = x => +x.extra[0][1]; check('Evensong: won by letting go whoever goes, the last of them too', !!r && home(r) >= 5 && r.said.includes('v25Gone'), r && String(home(r)));
-  if (r) { const all = ['a25Go', 'w25Two', 'v25Speak', 'a25Look', 'v25Last', 'c25In', 'a25Alone', 'c25Half', 'v25Come', 'c25Go', 'a25Empty', 'w25Home']; check('  its story is heard, in all four voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); check('  it gets light meanwhile', r.skies.includes('dawn over 90')); }
-  const hard = fly('evensong', 9, { how: 'hard' }); console.log('     shooting at everybody:', line(hard)); check('  whoever shoots at the leaving has fewer of them leave, and hears about it', hard.said.includes('a25Scared') && home(hard) < Math.max(...A.map(home)), `${home(hard)} ${A.map(home)}`);
+  const r = A.find(x => x.won), home = x => +x.extra[0][1]; check('Evensong: won by letting go whoever goes, and by bringing down the Long Night', !!r && home(r) >= 4 && r.toasts.includes('The Long Night is down'), r && String(home(r)));
+  if (r) { const all = ['a25Go', 'w25Two', 'v25Speak', 'a25Look', 'v25Last', 'w25Stars', 'a25What', 'v25Night', 'c25In', 'a25Decks', 'c25Half', 'a25Engines', 'v25Come', 'c25No', 'a25Heart', 'a25Fall', 'c25Go', 'v25Heading', 'v25Sea', 'a25Papers', 'a25Empty', 'w25Home']; check('  its story is heard, in all four voices', all.every(k => r.said.includes(k)), all.filter(k => !r.said.includes(k)).join(' ')); check('  the table adds up', sum(r), JSON.stringify(r.rows)); check('  it gets light as she falls', r.skies.includes('dawn over 40')); }
+  const hard = fly('evensong', 9, { how: 'hard' }); console.log('     shooting at everybody:', line(hard)); check('  whoever shoots at the leaving has fewer of them leave, and hears about it', (hard.said.includes('a25Scared') || hard.extra.some(x => x[0] === 'Shot while leaving')) && home(hard) < Math.max(...A.map(home)), `${home(hard)} ${A.map(home)}`);
   check('  who lets them go never frightens them: not by a wingman, nor by a missile already on its way', A.every(x => !x.said.includes('a25Scared')), A.map(x => x.said.filter(k => k === 'a25Scared').length).join(' '));
   kept.set('missions', JSON.stringify({ ...JSON.parse(kept.get('missions')), 'rival-magpie': { cleared: true, time: 50 }, 'rival-wren': { cleared: true, time: 50 } })); install();
-  let came = []; const old = fly('evensong', 7, { each: run => { if (run.phase === 2 && came.length < 4) came = combat.friends.filter(x => x.alive).map(x => x.name); }, until: run => run.phase === 3 }); check('  rivals he has beaten come and fight beside him, and say so', came.includes('Magpie') && came.includes('Wren') && old.said.includes('r25Magpie') && old.said.includes('r25Wren'), came.join());
+  let came = []; const old = fly('evensong', 7, { each: run => { if (run.phase === 3 && came.length < 4) came = combat.friends.filter(x => x.alive).map(x => x.name); }, until: run => run.phase === 4 }); check('  rivals he has beaten come and fight beside him, and say so', came.includes('Magpie') && came.includes('Wren') && old.said.includes('r25Magpie') && old.said.includes('r25Wren'), came.join());
   const slow = fly('evensong', 13, { by: 'slow' }); console.log('     slow:', line(slow));
-  const lost = fly('evensong', 5, { each: run => { if (run.phase === 3) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands before the Commodore', k?.phase === 3, JSON.stringify(k?.keep.job));
-  if (k) { const again = fly('evensong', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('v25Speak'), again.why); }
+  const lost = fly('evensong', 5, { each: run => { if (run.phase === 4) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands once her gun decks burn', k?.phase === 4 && k.keep.job.night?.gone.turret > 0, JSON.stringify(k?.keep.job));
+  if (k) { const again = fly('evensong', 6, { from: k }); console.log('     from the checkpoint:', line(again)); check('  taken up again it can be won', again.won && !again.said.includes('v25Speak') && !again.said.includes('c25In'), again.why); }
 }
 check('nothing is left when a sortie is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 console.log(fails ? `FAILED ${fails}` : 'all passed');

@@ -232,11 +232,14 @@ export function act2Pilots(ctx) {
     if (top > 5 && f.pos.y + f.forward.y * f.speed * 2.4 < top + 130) { toward({ x: f.pos.x + f.forward.x * 700, y: f.pos.y + 900, z: f.pos.z + f.forward.z * 700 }); inp.brake = 0; } else water(110);
     flares();
   };
-  // Evensong: bombers, then whoever stays; who leaves is let go ('hard': he is not, nor is the last of them)
+  // Evensong: bombers, then whoever stays; who leaves is let go ('hard': he is not). Then the Long Night, part by part, as the Nightwharf is flown: in at it, past it, round again
   const last = how => () => {
-    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e)));
-    const e = near(M.bombers, f.pos) ?? near(all, f.pos);
-    if (ph.to) go(M.marks[0] ?? M.goal, 1500); else if (e) dog(e); else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e))), F = J.night?.state === 'up' ? J.night.F : null, kinds = ph.objective.kinds ?? ['core'];
+    const part = F && F.slots.filter(e => e.alive && kinds.includes(e.fort.kind)).sort((a, b) => dist(a.pos) + 1500 * (a !== c.target) - dist(b.pos) - 1500 * (b !== c.target))[0], e = near(M.bombers, f.pos) ?? near(all, f.pos, part ? 2200 : 1e9);
+    if (ph.to) go(M.marks[0] ?? M.goal, 1500); else if (e) dog(e);
+    else if (part) { pick(part); const d = part.pos.distanceTo(f.pos), k = skill().stick; if (s0.out ? d < 3400 : d < 900 / k) s0.out = true; else s0.out = false; if (s0.out) { toward({ x: 2 * f.pos.x - part.pos.x + f.forward.x * 2500, y: part.pos.y - 300, z: 2 * f.pos.z - part.pos.z + f.forward.z * 2500 }); inp.boost = 1; } else { const a = toward(part.pos); inp.boost = d > 3000 ? 1 : 0; inp.gun = d < 1100 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire(); } }
+    else if (J.night?.state === 'falling') go({ x: 2 * f.pos.x - J.night.at.x, z: 2 * f.pos.z - J.night.at.z }, 2600);
+    else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
     if (f.pos.y + f.forward.y * f.speed * 2.6 < (c.ground?.(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700) ?? 0) + 300) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 800, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }
     flares();
   };
