@@ -339,7 +339,7 @@ export const LINES = {
   w25Stars: { who: 'wing', text: 'The stars are going out, One. In a row.' },
   a25What: { who: 'awacs', text: 'Ember One, what am I looking at? It is behind the lights. It is... no. That cannot be one thing.' },
   v25Night: { who: 'evensong', text: 'That is the Long Night. They told me she was never finished.' },
-  a25Decks: { who: 'awacs', text: 'Six hundred metres of her. The guns hang along her keel. Begin there, and keep moving.' },
+  a25Decks: { who: 'awacs', text: 'A thousand metres of her. The guns hang along her keel. Begin there, and keep moving.' },
   a25Engines: { who: 'awacs', text: 'Her guns are burning, and she has not even turned her head. The engines, Ember One.' },
   c25No: { who: 'commodore', text: 'There is no home in that direction, Evensong. There never was. Hold your course.' },
   a25Heart: { who: 'awacs', text: 'Her side is open. I can see her ribs, and a light behind them. That is her heart.' },
