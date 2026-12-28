@@ -231,7 +231,7 @@ function* people(kit, T) {
   const way = pts => { const out = []; let long = 0; pts.forEach((p, i) => { if (i) long += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]); out.push([p[0], p[1], long]); }); return out; }, A = way(ROADS[2].pts), B = way([[-11400, -9510], [-11300, -9590], [-11060, -9790], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1, 4)]);
   const put = (W, s, turn, out) => { let i = 1; while (i < W.length - 1 && W[i][2] < s) i++; const a = W[i - 1], c = W[i], l = c[2] - a[2], t = (s - a[2]) / l, dx = (c[0] - a[0]) / l * turn, dz = (c[1] - a[1]) / l * turn, x = a[0] + (c[0] - a[0]) * t - dz * 2.4, z = a[1] + (c[1] - a[1]) * t + dx * 2.4; out.set(kit.X(x), h(x, z) + 0.15, kit.Z(z), Math.atan2(dz, dx)); };
   kit.each((camera, time) => { for (let k = 0; k < LORRIES; k++) { const W = k < 4 ? A : B, long = W[W.length - 1][2] - 8, u = (time * (k < 4 ? 15 : 17) + (k < 4 ? k * 62 + 5200 : (k - 4) * 1450 + 300)) % (2 * long); put(W, 4 + (u < long ? u : 2 * long - u), u < long ? 1 : -1, cars[CARS + k]); } });
-  void m; yield; life(kit, { cars, first: CARS, lorries: LORRIES, fires: FLARES, hearths: HEARTHS, pool: TAMAR.pool, palms: kit.palms ?? [] });
+  void m; yield; yield* life(kit, { cars, first: CARS, lorries: LORRIES, fires: FLARES, hearths: HEARTHS, pool: TAMAR.pool, palms: kit.palms ?? [] });
 }
 // The flames on the oil field's flares: a sheet of fire a flare, turned to the eye, leaning with the wind; the ground's shader knows of their light (desert.js)
 function flames(kit) {
