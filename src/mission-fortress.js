@@ -14,7 +14,7 @@ import { game } from './game.js';
 const ECHO = 5;              // seconds between two echoes on the radar
 const CLEAR = 6;             // seconds an echo stays good after a flash has shown the ship
 const FLASH = 15000;         // a flash shows it from this far off (metres)
-const UNDER = 330;           // this near its middle over the ground, and below it, is under it (metres)
+const UNDER = 430;           // this near its middle over the ground, and below it, is under it (metres)
 const FALLS = 20;            // seconds the fall takes (src/fortress.js, FALL; a ship may say `falls` for itself)
 
 export class Hunt {

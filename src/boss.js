@@ -24,16 +24,16 @@ const GUARD = ['turret', 'launcher', 'radar'];
 // blow: kind 'line' (one gun, one line, locked `fix` seconds before it fires) or 'side' (every gun of the keel, from bow to stern); from: where on the ship; every: seconds between two.
 export const BOSSES = {
   nightwharf: {
-    name: 'Nightwharf', line: 'Warship of the air. Four hundred and eighty metres', music: 'boss', half: [238, 88, 187], says: [['bsStep1', 'enemy', 'My guns! He has taken my guns. Turn her round. Turn her round!']], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.28, 1.38, 1.55],
+    name: 'Nightwharf', line: 'Warship of the air. Seven hundred and thirty metres', music: 'boss', half: [367, 136, 286], tips: [[-108, -1, 21], [108, -1, 21], [0, 2, -82], [0, 31, 80], [-34, 31, 76], [34, 31, 76], [0, -16, -50]], says: [['bsStep1', 'enemy', 'My guns! He has taken my guns. Turn her round. Turn her round!']], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, 0, 100], tint: [1.28, 1.38, 1.55],
     film: [{ s: 3.4, still: true, from: [0.20, -0.34, -1.55], look: [0, 0, 0.1], fov: 62 }, { s: 4.6, his: true, back: 900, up: 34, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 34, fill: 1.0 }],
     end: [{ s: 5.4, still: true, from: [1.25, 0.34, -1.45], look: [0, -0.04, 0], fov: 52 }],
-    blow: { kind: 'line', from: [0, -2, -190], every: 40, first: 24, fix: 1.25, wide: 62, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
+    blow: { kind: 'line', from: [0, -3, -290], every: 40, first: 24, fix: 1.25, wide: 80, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
-    name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [70, 96, 310], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.4, 2.3, 2.1],
+    name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [105, 144, 465], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
     film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
     end: [{ s: 6.2, still: true, from: [-1.35, 0.10, -0.95], look: [0, -0.02, -0.12], fov: 54 }],
-    blow: { kind: 'side', from: [0, -78, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
+    blow: { kind: 'side', from: [0, -117, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
 
@@ -50,7 +50,7 @@ export function stepLeft(F, st) {
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
-const SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
+const HATCHED = new Set(['fighter', 'ace', 'drone']), SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
 const word = (key, who, text, pri = 7, wait = 0.2) => { try { game.sound?.say?.(key, { who, text, pri, wait, ttl: 6, every: 25 }); } catch (e) { /* only words */ } };
@@ -62,7 +62,7 @@ export class Stage {
   }
   reset() {
     this.on = false; this.id = ''; this.T = null; this.F = null; this.age = 0; this.now = 0; this.film = null; this.peace = 0; this.omenK = 0; this.omenAt = -9; this.told = 0; this.b = null; this.blowIn = 20; this.gap = 0; this.slowT = 9; this.near = 0; this.under = 0; this.falling = 0;
-    this.humT = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.title = ''; this.says = -1; this.spoke = 0;
+    this.humT = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.known = null; this.sent = 0; this.title = ''; this.says = -1; this.spoke = 0;
   }
   get filming() { return !!this.film; }
   get name() { return this.o?.name ?? this.T?.name ?? ''; }
@@ -147,6 +147,21 @@ export class Stage {
     camera.near = 1; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
 
+  // What share of the picture's width it takes for an eye at `eye` that looks as `quat` does: by the ends of it (T.tips, its own metres; else the corners of `half`). tanV: the tangent of half the picture's height
+  share(eye, quat, tanV, aspect) {
+    const F = this.F, tips = this.T.tips, h = this.T.half; if (!F) return 0; _q.copy(quat).invert(); let lo = 9, hi = -9, seen = false;
+    for (let i = 0; i < (tips?.length ?? 8); i++) {
+      if (tips) F.world(tips[i], _a, 0); else _a.set((i & 1 ? 1 : -1) * h[0], (i & 2 ? 1 : -1) * h[1] * 0.8 + (this.T.mid ?? 0), (i & 4 ? 1 : -1) * h[2]).applyQuaternion(F.quat).add(F.pos);
+      _a.sub(eye).applyQuaternion(_q); const z = Math.max(-_a.z, 20), x = _a.x / (z * tanV * aspect), y = _a.y / (z * tanV); if (_a.z < 0) seen = seen || Math.abs(y) < 1.4; lo = Math.min(lo, x); hi = Math.max(hi, x);
+    }
+    return seen ? Math.max(0, Math.min(1, hi) - Math.max(-1, lo)) / 2 : 0;
+  }
+  // the same for his aircraft as it flies: about where the chase camera, or his head, is
+  shareFrom(f, aspect, seat) { const k = this.lens(aspect, seat), v = (seat ? 28 : 26) * DEG, tall = Math.pow(Math.max(1, 1.55 / aspect), 0.82), tan = Math.min(Math.tan(42 * DEG), Math.tan(v) * tall) / k; return this.share(_p.copy(f.pos).addScaledVector(f.forward, seat ? 3 : -32 * k), f.quat, tan, aspect); }
+  // While it is near the lens is longer and the eye as much further back: his own aircraft stays as large in the picture as it was, and what is behind it grows. (From the seat there is no going back: a little longer, no more. Upright the picture
+  // is a narrow one as it is.) 1: as ever
+  lens(aspect, seat) { return seat ? 1.16 : aspect < 1 ? 1.16 : 1.4; }
+
   // ---------------------------------------------------------------- its steps, and its end
   step(n) {
     if (!this.on || n <= this.now) return; this.now = n; if (this.film || !this.F?.up) return;
@@ -182,7 +197,7 @@ export class Stage {
   // where he stands in the fan of a broadside: -1 (first to be swept) to 1; his height over the plane of it, and how much of that is still in it
   _fan(p) {
     const F = this.F, L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), dx = p.x - F.pos.x, dz = p.z - F.pos.z, out = Math.abs(dx * c - dz * s), along = dx * s + dz * c; let lo = -1.2, hi = 1.2;
-    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + this.T.blow.from[1]), room: 110 + 0.15 * out };
+    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + this.T.blow.from[1]), room: 140 + 0.15 * out };
   }
   _hit(share, why) {
     const b = this.b, C = game.combat, P = C.player; if (b.hit || P.dead) return; b.hit = true; const easy = { easy: 0.8, normal: 1, hard: 1.1 }[C.level?.id] ?? 1;
@@ -231,9 +246,20 @@ export class Stage {
     if (!this.film && !P.dead && this.near > 0.02) { game.rig?.knock?.(0.0034 * this.near * this.near); if ((this.humT -= real) <= 0) { this.humT = 0.22; game.haptics?.pulse?.(0.10 + 0.34 * this.near * this.near, 0.05 + 0.1 * this.near, 240); } }
     if (F.up) this._fight(dt); else if (this.falling) this._ends(dt, F);
   }
+  // Its own fighters come out of IT, whoever sent for them and from wherever: so that the fight stays where it is. (hatch: just outside the hangar's mouth, or under the belly.) Looked at five times a second: who is new, and far from him
+  _hatch(dt) {
+    const at = this.T.hatch, C = game.combat, F = this.F, seen = this.known ??= new Set(); if (!at || (this.hatchT = (this.hatchT ?? 0) - dt) > 0) return; this.hatchT = 0.2;
+    for (const e of C.enemies) {
+      if (!e.alive || e.ship || e.fort || e.friend) { if (seen.has(e)) seen.delete(e); continue; } if (seen.has(e)) continue; seen.add(e);
+      if (this.age < 2 || e.hasGoal || e.holdCourse || e.mood || e.route || e.dist < 2500 || F.dist > 9000 || !HATCHED.has(e.kind)) continue;
+      const i = this.sent = (this.sent ?? 0) + 1; F.world(at, _a, 1).add(_b.set(rnd(40), rnd(12), rnd(40))); e.pos.copy(_a); e.fwd.copy(F.fwd).multiplyScalar(at[2] > 80 ? -1 : 0.6); e.fwd.y -= at[1] < -50 ? 0.6 : 0.1; e.fwd.x += (i % 2 ? 0.35 : -0.35) * Math.cos(F.heading); e.fwd.z -= (i % 2 ? 0.35 : -0.35) * Math.sin(F.heading); e.fwd.normalize(); e.vel.copy(e.fwd).multiplyScalar(e.speed); e.dist = e.pos.distanceTo(C.player.pos);
+      C._trailsOff?.(e); C._spawn('smoke', e.pos, F.vel.x * 0.5, 2, F.vel.z * 0.5, 1.6, 12, 40);
+    }
+  }
   // is this part one of those the step is about? (the others are left unmarked: src/marks.js)
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
+    this._hatch(dt);
     const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (n > this.now) this.step(n);
     if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
     if (this.b) { this._blowStep(dt); return; }
@@ -272,7 +298,10 @@ export class Stage {
   camera(camera, dt) {
     if (this.film?.glimpse && !this.on) this._eye(camera, camera.aspect);
     if (!this.on || !this.F?.busy) { if (this.look) for (const m of this.look.all) m.visible = false; return; }
-    if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && game.rig?.mode !== 'cockpit') { camera.fov += 5 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
+    // (the longer lens comes on and goes slowly, over the whole fight and not with every turn)
+    const seat = game.rig?.mode === 'cockpit', far = !this.lesser && this.F.busy && !this.falling && (this.film || this.F.dist < 7000); this.lensK = (this.lensK ?? 0) + clamp((far ? 1 : 0) - (this.lensK ?? 0), -(dt || 0) * 0.6, (dt || 0) * 0.6); if (this.film) this.lensK = 1;
+    const k = 1 + (this.lens(camera.aspect, seat) - 1) * smooth(0, 1, this.lensK); if (k > 1.001 && game.rig?.mode !== 'orbit') { if (!seat && game.rig?.mode !== 'nose') { const back = camera.position.distanceTo(game.flight.pos) * (k - 1); camera.position.addScaledVector(_a.set(0, 0, 1).applyQuaternion(camera.quaternion), back); } camera.fov = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) / k) / DEG; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
+    if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && !seat) { camera.fov += 3 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
     const L = this.look ??= new Looks(); L.dt = dt || 0; L.lay(this, camera);
   }
 
@@ -325,7 +354,7 @@ export class Stage {
       _c.subVectors(_b, camera.position); if (hot && blink) { g.strokeStyle = '#ff5c4d'; g.lineWidth = 2.2; for (const k of [-1, 1]) { _d.crossVectors(b.dir, _c).normalize().multiplyScalar(k * B.wide); g.beginPath(); let pen = false; for (const f of [0.02, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92]) { const p = hud._project(_p.copy(b.from).addScaledVector(b.dir, s * f).add(_d), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); } }
     } else {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
-      if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (110 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
+      if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (140 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
     const x = W / 2, y = H * (H > W ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }

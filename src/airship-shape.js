@@ -1,5 +1,5 @@
-// The Long Night: the Commodore's airship, 620 m from her blunt head to the tips of her fins: a black whale of the air whose ribs show through her skin. This file is her shape and nothing else
-// (src/airship.js flies her and fights her, src/airship-look.js draws her). Nose along -Z, right +X, up +Y, metres, true size.
+// The Long Night: the Commodore's airship, drawn here 620 m from her blunt head to the tips of her fins and flown at SCALE times that (930 m): a black whale of the air whose ribs show through her skin. This file is her shape and nothing else
+// (src/airship.js flies her and fights her, src/airship-look.js draws her). Nose along -Z, right +X, up +Y.
 //
 // Layout: the body, 28 ribs with the skin hollow between them; under it a keel gallery with three gun decks, one behind the other; three engines on arms to each side, each with a slow propeller behind
 // it; a crest of spires along the back that grows into the fins at the tail; a glass bridge under the chin, the one warm light on her, with one man in it. Behind the skin, amidships, her heart.
@@ -8,6 +8,7 @@
 import { panel } from './enemy-shapes.js';
 import { Piece, block, drum, tag, merge, rail, ladder, door, strip, STEEL, DARK, METAL, WARM, COLD } from './fortress-shape.js';
 
+export const SCALE = 1.5, MAN = 1 / SCALE;          // how many times these metres she is in the world (round 34: 930 m); a man's metre in hers
 export const NAME = 'The Long Night', LONG = 620, HALF = 310, RIBS = 28, SKIN = 0.003, HOT = 0.0075;
 const BLACK = [0.030, 0.033, 0.041], INK = [0.022, 0.024, 0.030], IRON = [0.085, 0.092, 0.105], PALE = [0.16, 0.175, 0.20], BONE = [0.10, 0.105, 0.115], FIRE = [1, 0.42, 0.10], ICE = [0.52, 0.80, 1];
 
@@ -78,8 +79,8 @@ export function* airshipSteps(far = false) {
     for (const s of [1, -1]) {
       // eleven guns a side, each in its port with a lamp over it: the broadside
       for (let i = 0; i < 11; i++) { const z = m + (i - 5) * 10, x = s * (DECK.w - 0.6); put(block(x, -80.4, z, 1.2, 4.6, 5.4, IRON, 1)); put(block(x + s * 0.5, -79.6, z, 1.0, 3.0, 3.4, DARK, 1)); put(block(x + s * 5, -78.7, z, 11, 1.15, 1.15, METAL, 1)); put(block(x + s * 10.2, -78.95, z, 1.6, 1.6, 1.6, DARK, 1)); strip(out, s * (DECK.w + 0.25), -74.6, z, 1.3, 0.5, s, ICE, 3.2); }
-      strip(out, s * (DECK.w * 0.92), -69.4, m, DECK.l * 1.8, 1.1, s, COLD, 1.3, 26); const L = []; for (const [x, z] of [[s * DECK.w * 0.98, m - DECK.l + 1], [s * DECK.w * 0.98, m + DECK.l - 1]]) L.push([x, DECK.top - 6.95, z]); rail(out, L, PALE, 1.15, 2.4);
-      for (const z of [-46, -24, 0, 24, 46]) door(out, s * (DECK.w * 0.86), DECK.top - 6.9, m + z, s);
+      strip(out, s * (DECK.w * 0.92), -69.4, m, DECK.l * 1.8, 1.1, s, COLD, 1.3, 26); const L = []; for (const [x, z] of [[s * DECK.w * 0.98, m - DECK.l + 1], [s * DECK.w * 0.98, m + DECK.l - 1]]) L.push([x, DECK.top - 6.95, z]); rail(out, L, PALE, 1.15 * MAN, 2.4 * MAN);
+      for (const z of [-46, -24, 0, 24, 46]) door(out, s * (DECK.w * 0.86), DECK.top - 6.9, m + z, s, MAN);
     }
     for (const e of [1, -1]) { put(block(0, -58, m + e * (DECK.l - 6), 3, -10, 3, PALE, 0.8)); strip(out, 0, -76, m + e * (DECK.l + 0.2), 26, 1.2, 0, ICE, 1.4, 9); }
   }
@@ -91,20 +92,20 @@ export function* airshipSteps(far = false) {
     for (const s of [1, -1]) { strip(out, s * 7.4, by - 0.4, bz, 42, 13, s, [1, 0.70, 0.36], 1.15, 14); for (let i = 0; i <= 14; i++) put(block(s * 8, by - 7, bz - 21 + i * 3, 0.5, 14, 0.36, IRON, 1)); } strip(out, 0, by - 0.4, bz - 22, 14, 13, 0, [1, 0.72, 0.40], 1.7, 5); for (let i = 0; i <= 5; i++) put(block(-7 + i * 2.8, by - 7, bz - 22.6, 0.36, 14, 0.5, IRON, 1));
     for (const h of [-3.4, 0.2, 3.8]) { for (const s of [1, -1]) put(block(s * 8.05, by + h, bz, 0.42, 0.34, 43, IRON, 1)); put(block(0, by + h, bz - 22.7, 16, 0.34, 0.4, IRON, 1)); }          // (four storeys of it)
     put(block(1.2, by - 6.6, bz - 22.5, 0.62, 1.5, 0.3, [0.004, 0.004, 0.005], 0.8)); put(block(1.2, by - 5.1, bz - 22.5, 0.3, 0.34, 0.3, [0.004, 0.004, 0.005], 0.8)); put(block(1.2, by - 6.0, bz - 22.48, 0.9, 0.7, 0.2, [0.004, 0.004, 0.005], 0.7));          // (he is a man's size: 1.9 m)
-    put(block(0, by - 11.2, bz + 2, 6, 2.2, 20, IRON, 0.7)); rail(out, [[-8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz - 23]], PALE, 1.15, 2.2); ladder(out, 8.9, by - 7, by + 8, bz + 18, 1);
+    put(block(0, by - 11.2, bz + 2, 6, 2.2, 20, IRON, 0.7)); rail(out, [[-8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz - 23]], PALE, 1.15 * MAN, 2.2 * MAN); ladder(out, 8.9, by - 7, by + 8, bz + 18, 1, MAN);
   }
   // the engines on their arms
   NACELLES.forEach((n, k) => {
     const p = PARTS.findIndex(q => q.kind === 'engine') + 1 + k, s = Math.sign(n.x), x0 = s * (sideAt(n.z) - 6), L = Math.abs(n.x - x0), ring = far ? 7 : 18, T = [[-NAC.l, 0.55], [-NAC.l + 3, 0.86], [-NAC.l + 9, 1], [NAC.l - 12, 1], [NAC.l - 3, 0.72], [NAC.l, 0.42]], P = new Piece();
     for (let j = 1; j < T.length; j++) for (let i = 0; i < ring; i++) { const q = (j, i) => { const a = i / ring * Math.PI * 2, r = T[j][1] * NAC.r; return [n.x + Math.cos(a) * r, n.y + Math.sin(a) * r, n.z + T[j][0]]; }; P.quad(q(j - 1, i), q(j, i), q(j, i + 1), q(j - 1, i + 1), j === 1 ? METAL : IRON); } put(P, p); put(block(n.x, n.y - NAC.r * 0.5, n.z - NAC.l + 0.2, NAC.r * 0.9, NAC.r, 0.6, DARK, 0.9), p, 0);
     for (const [dy, dz, w] of [[3, 0, 5], [-2.2, -7, 1.6], [-2.2, 7, 1.6]]) put(block((n.x + x0) / 2, n.y + dy - 1, n.z + dz, L, dy > 0 ? 3.2 : 1.6, w, dy > 0 ? IRON : PALE, 1), p);          // (a wide arm, two struts under it)
-    if (far) return; const walk = []; for (const u of [0.1, 0.9]) walk.push([x0 + (n.x - x0) * u, n.y + 5.2, n.z - 2.2]); rail(out, walk, PALE, 1.15, 2.4); for (let u = 0.12; u < 0.95; u += 0.2) put(block(x0 + (n.x - x0) * u, n.y + 1.9, n.z, 0.8, -0.6, 0.8, ICE), p, 2.6);
-    for (const e of [-1, 1]) put(block(n.x + e * (NAC.r - 0.2), n.y - 2, n.z, 0.8, 4, 16, PALE, 0.8), p); door(out, n.x - s * (NAC.r - 0.1), n.y - 1, n.z + 4, -s); ladder(out, n.x, n.y + NAC.r - 0.4, n.y + NAC.r + 5, n.z + 3, 0);
+    if (far) return; const walk = []; for (const u of [0.1, 0.9]) walk.push([x0 + (n.x - x0) * u, n.y + 5.2, n.z - 2.2]); rail(out, walk, PALE, 1.15 * MAN, 2.4 * MAN); for (let u = 0.12; u < 0.95; u += 0.2) put(block(x0 + (n.x - x0) * u, n.y + 1.9, n.z, 0.8, -0.6, 0.8, ICE), p, 2.6);
+    for (const e of [-1, 1]) put(block(n.x + e * (NAC.r - 0.2), n.y - 2, n.z, 0.8, 4, 16, PALE, 0.8), p); door(out, n.x - s * (NAC.r - 0.1), n.y - 1, n.z + 4, -s, MAN); ladder(out, n.x, n.y + NAC.r - 0.4, n.y + NAC.r + 5, n.z + 3, 0, MAN);
   });
   yield;
   // the crest along her back, spire after spire, growing toward the tail; platforms for the guns and the lookout up there
   if (!far) for (let i = 2; i < RIBS - 1; i++) { const z = RIB[i], y = topAt(z), h = 6 + 20 * (i / RIBS) ** 1.6; if (PARTS.some(p => p.up === 1 && p.kind !== 'core' && Math.abs(p.at[2] - z) < 13)) continue; put(block(0, y - 2, z, 2.2, h * 0.6, 5, IRON, 0.5)); spire(out, 0, y + h * 0.4, z + 1, h, 0, 1.3); }
-  for (const p of PARTS) if (p.up === 1 && p.kind !== 'core') { const [x, y, z] = p.at, foot = topAt(z) - 4; put(block(x, foot, z, 20, y - 1.8 - foot - (p.kind === 'radar' ? 5 : 0), 24, IRON, 0.72, INK)); if (!far) { const t = y - 1.8 - (p.kind === 'radar' ? 5 : 0), w = 7.1, l = 8.5; rail(out, [[-w, t, z - l], [w, t, z - l], [w, t, z + l], [-w, t, z + l], [-w, t, z - l]], PALE, 1.15, 2.2); if (p.kind === 'radar') put(block(0, t, z, 1.6, 5, 1.6, STEEL, 0.7)); ladder(out, 9.2, foot + 1, t, z, 1); } }
+  for (const p of PARTS) if (p.up === 1 && p.kind !== 'core') { const [x, y, z] = p.at, foot = topAt(z) - 4; put(block(x, foot, z, 20, y - 1.8 - foot - (p.kind === 'radar' ? 5 : 0), 24, IRON, 0.72, INK)); if (!far) { const t = y - 1.8 - (p.kind === 'radar' ? 5 : 0), w = 7.1, l = 8.5; rail(out, [[-w, t, z - l], [w, t, z - l], [w, t, z + l], [-w, t, z + l], [-w, t, z - l]], PALE, 1.15 * MAN, 2.2 * MAN); if (p.kind === 'radar') put(block(0, t, z, 1.6, 5, 1.6, STEEL, 0.7)); ladder(out, 9.2, foot + 1, t, z, 1, MAN); } }
   // the fins: a tall one above, two wide ones a little raised, one below
   for (const [cant, root, st, both] of [[90, [0, 30], [[0, 176, 300, 5], [34, 216, 304, 3.4], [66, 252, 306, 2.0], [80, 274, 304, 1.0]], 0], [12, [16, 14], [[0, 178, 298, 5], [38, 220, 302, 3.4], [74, 260, 304, 1.6]], 1], [-90, [0, 6], [[0, 206, 296, 4], [22, 236, 300, 2.6], [36, 262, 300, 1.2]], 0]]) for (const mx of both ? [1, -1] : [1]) fin(out, root, cant, st, mx, far);
   yield;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { wornMaterial, wear } from './foe-worn.js';
 import { buildFortressPiece } from './fortress-shape.js';
-import { PARTS, RIBS, airshipSteps, buildAirship, buildBones, buildProp } from './airship-shape.js';
+import { SCALE, PARTS, RIBS, airshipSteps, buildAirship, buildBones, buildProp } from './airship-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => p.kind === 'radar'), ENGINES = PARTS.filter(p => p.kind === 'engine'), GUN = 1.75;
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _gun = new THREE.Vector3(GUN, GUN, GUN), _flat = new THREE.Vector3(GUN, GUN * 0.45, GUN), FLIP = new THREE.Quaternion(0, 0, 1, 0);
@@ -13,7 +13,7 @@ export { GUN }; void RIBS;
 export class AirshipMeshes {
   constructor(far, many) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.skin = { value: new THREE.Vector4(-1e6, 0, 0, 1) }; this.far = far;
-    this.mat = fortressMaterial(far, this.life, this.lights, 0, { scale: 1, marks: false, thin: 0.45, ports: [20.4, -84, -50, 0.34], skin: this.skin });
+    this.mat = fortressMaterial(far, this.life, this.lights, 0, { scale: SCALE, marks: false, thin: 0.45, ports: [20.4, -84, -50, 0.34], skin: this.skin });
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.hull = one(); this.simple = one(); this.bones = one(); this.house = many(speck, TURRETS.length); this.barrels = many(speck, TURRETS.length); this.dish = many(speck, 1); this.prop = many(speck, 6); this.pieces = [this.house, this.barrels, this.dish, this.prop];

@@ -525,7 +525,7 @@ export const MISSIONS = [
         goal: 'Take out its engines', plan: 'Take out three of its six engines',
         objective: { type: 'parts', kinds: ['engine'], count: 3 },
         fort: { drones: 1 },
-        groups: [{ n: 2, at: 45, kind: 'fighter', bearing: 150, distance: 7000, height: 2300, hold: 7, toast: 'Two more fighters, behind you' }],
+        groups: [{ n: 2, at: 45, kind: 'fighter', bearing: 150, distance: 7000, height: 2300, hold: 7, toast: 'Two more fighters, out of its hangar' }],
         start: { say: 'm10Engines' },
         tips: [{ at: 8, toast: 'Come at the engines from below' }],
         done: { toast: 'It cannot hold its height: re-armed', say: 'm10Sink' }, rest: 0,

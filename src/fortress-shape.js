@@ -1,6 +1,6 @@
 // The Nightwharf: an invented warship of the air. This file is its shape and nothing else (src/fortress.js flies it and
-// fights it). Nose along -Z, right wing +X, up +Y. It is drawn here 216 m from wingtip to wingtip and flown at 2.2 times
-// that (SCALE in fortress.js, round 33): 480 m. Whatever is as large as a man or an aircraft is divided by it (MAN).
+// fights it). Nose along -Z, right wing +X, up +Y. It is drawn here 216 m from wingtip to wingtip and flown at SCALE
+// times that (round 34: 3.4, 730 m). Whatever is as large as a man or an aircraft is divided by it (MAN).
 //
 // Layout: a long slab-sided hull with a control tower standing off to the RIGHT of its deck, one broad wing, six
 // separate engines hung well below it with room for a jet to fly between any two, two tall fins joined at the top by
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { Part, hull, rowsOf, panel, tone } from './enemy-shapes.js';
 
 export const NAME = 'Nightwharf';
+export const SCALE = 3.4;          // how many times these metres it is in the world
 export const SPAN = 216, BREAK = 26;
 export const TOP_TRIANGLES = 40000;
 
@@ -180,8 +181,8 @@ function strip(out, x, y, z, l, h, side, col, glow, gaps = 0) {
 // a flat mark painted on the deck
 const mark = (x, z, w, l, col, lift = 0.09) => { const P = new Piece(), y0 = deckAt(z - l / 2) + lift, y1 = deckAt(z + l / 2) + lift; return P.quad([x - w / 2, y1, z + l / 2], [x + w / 2, y1, z + l / 2], [x + w / 2, y0, z - l / 2], [x - w / 2, y0, z - l / 2], col); };
 
-// ---- what tells the eye how large it is (round 33: the ship is flown at 2.2 times these metres, so a man is 0.8 of them): rails, ladders, doors a man goes through with a lamp over each, parked aircraft
-const MAN = 1 / 2.2;
+// ---- what tells the eye how large it is (the ship is flown at SCALE times these metres, so a man's metre is a third of one): rails, ladders, doors a man goes through with a lamp over each, parked aircraft
+const MAN = 1 / SCALE;
 const bothSides = (P, a, b, c, d, col) => { P.quad(a, b, c, d, col); P.quad(d, c, b, a, col); };
 // a handrail along a line of points: posts every two and a half metres, two bars between
 function rail(out, pts, col = STEEL, h = 1.15 * MAN, every = 2.6 * MAN) {
@@ -194,14 +195,14 @@ function rail(out, pts, col = STEEL, h = 1.15 * MAN, every = 2.6 * MAN) {
   out.push(tag(P));
 }
 // a ladder up a wall that faces `side` (+-1: right or left; 0: ahead), from y0 to y1
-function ladder(out, x, y0, y1, z, side) {
-  const P = new Piece(), w = 0.28, on = (u, y) => (side ? [x, y, z + u] : [x + u, y, z]);
-  for (const u of [-w, w]) bothSides(P, on(u - 0.05, y0), on(u + 0.05, y0), on(u + 0.05, y1), on(u - 0.05, y1), STEEL); for (let y = y0 + 0.2; y < y1; y += 0.42) bothSides(P, on(-w, y), on(w, y), on(w, y + 0.08), on(-w, y + 0.08), STEEL);
+function ladder(out, x, y0, y1, z, side, man = MAN) {
+  const P = new Piece(), w = 0.62 * man, on = (u, y) => (side ? [x, y, z + u] : [x + u, y, z]);
+  for (const u of [-w, w]) bothSides(P, on(u - 0.05, y0), on(u + 0.05, y0), on(u + 0.05, y1), on(u - 0.05, y1), STEEL); for (let y = y0 + 0.2; y < y1; y += 0.95 * man) bothSides(P, on(-w, y), on(w, y), on(w, y + 0.08), on(-w, y + 0.08), STEEL);
   out.push(tag(P));
 }
 // a man's door in a wall, dark, and the small lamp over it
-function door(out, x, y, z, side) {
-  const P = new Piece(), L = new Piece(), a = 0.45 * MAN, h = 2.05 * MAN, on = (u, v) => (side ? [x + side * 0.05, y + v, z - side * u] : [x + u, y + v, z - 0.05]); P.quad(on(-a, 0), on(-a, h), on(a, h), on(a, 0), DARK); P.quad(on(a, 0), on(a, h), on(-a, h), on(-a, 0), DARK); bothSides(L, on(-0.16, h + 0.14), on(0.16, h + 0.14), on(0.16, h + 0.3), on(-0.16, h + 0.3), WARM);
+function door(out, x, y, z, side, MAN_ = MAN) {
+  const P = new Piece(), L = new Piece(), a = 0.45 * MAN_, h = 2.05 * MAN_, on = (u, v) => (side ? [x + side * 0.05, y + v, z - side * u] : [x + u, y + v, z - 0.05]); P.quad(on(-a, 0), on(-a, h), on(a, h), on(a, 0), DARK); P.quad(on(a, 0), on(a, h), on(-a, h), on(-a, 0), DARK); bothSides(L, on(-0.35 * MAN_, h + 0.3 * MAN_), on(0.35 * MAN_, h + 0.3 * MAN_), on(0.35 * MAN_, h + 0.66 * MAN_), on(-0.35 * MAN_, h + 0.66 * MAN_), WARM);
   out.push(tag(P), tag(L, 0, 2.6));
 }
 // one of its fighters, chained down on the deck: fourteen metres long

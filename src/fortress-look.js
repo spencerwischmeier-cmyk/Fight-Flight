@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
 import { wornMaterial, wear, FITTINGS } from './foe-worn.js';
-import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
+import { SCALE, PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
 export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itself)
@@ -210,7 +210,7 @@ const FLIP = new THREE.Quaternion(0, 0, 1, 0);          // (a turret under the b
 export class FortressMeshes {
   constructor(far, many) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
-    const mat = fortressMaterial(far, this.life, this.lights, 0, { scale: 2.2, marks: true, thin: 0.5, ports: [15.6, -15.2, 26, 0.5] });
+    const mat = fortressMaterial(far, this.life, this.lights, 0, { scale: SCALE, marks: true, thin: 0.5, ports: [15.6, -15.2, 26, 0.5] });
     const one = (half, simple) => { const m = new THREE.Mesh(buildFortressHull(half, simple), mat); m.frustumCulled = true; m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
     this.near = [one(0, false), one(1, false)]; this.simple = [one(0, true), one(1, true)];
     this.house = many(buildFortressPiece('house'), TURRETS.length); this.barrels = many(buildFortressPiece('barrels'), TURRETS.length);

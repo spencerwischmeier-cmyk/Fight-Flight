@@ -71,7 +71,7 @@ export function hunter(lazy = 0) {
     w.copy(aim.pos).addScaledVector(aim.vel, Math.min(1.2, aim.pos.distanceTo(f.pos) / 1050));
     const a = toward(w), d = a.d;
     if (!aim.fort) { out = false; if (d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1; }
-    else if (d < 450) out = true; else if (d > 2600) out = false;
+    else if (d < 450) out = true; else if (d > +(process.env.BACK ?? 1800)) out = false;          // (he turns back as soon as there is room to: a boss' parts lock from 2,600 m, so further off he can do nothing. BACK=2600: as until round 34)
     if (F.up && F.pos.y < 940 && aim.fort) {       // (under the storm he turns flat, below the cloud, not up into it)
       const go = Math.atan2(-(w.x - f.pos.x), -(w.z - f.pos.z)) + (out ? Math.PI : 0), hd = Math.atan2(-f.forward.x, -f.forward.z), turn = Math.atan2(Math.sin(go - hd), Math.cos(go - hd));
       if (out || Math.abs(turn) > 0.6) { const b = hd + clamp(turn, -0.8, 0.8); toward({ x: f.pos.x - Math.sin(b) * 1500, y: clamp(F.pos.y + 110, 500, 850), z: f.pos.z - Math.cos(b) * 1500 }); }
