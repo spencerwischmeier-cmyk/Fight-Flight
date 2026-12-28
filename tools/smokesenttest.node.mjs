@@ -1,0 +1,9 @@
+// Is the smoke on the chip the smoke that was worked out? The trails (Ribbons in src/effects.js) send only the stretches written this frame; here a second copy is kept, written as three.js would send it, and every corner that is drawn
+// is held against it, through a minute and a half of the worst fight.   node tools/smokesenttest.node.mjs
+process.argv[2] = new URL('../src', import.meta.url).pathname; process.argv[3] = '1';
+const { fight } = await import('../tools/worstfight.node.mjs?only'); const E = await import('../src/effects.js'); const M = new Map(); let checked = 0, bad = 0, frames = 0, hidden = 0;
+const real = E.Ribbons.prototype.rebuild; E.Ribbons.prototype.rebuild = function (...a) {
+  real.apply(this, a); const g = this.mesh.geometry, A = [g.attributes.position, g.attributes.aMisc, g.attributes.aAge]; let m = M.get(this); if (!m) M.set(this, m = A.map(x => x.array.slice())); if (!this.mesh.visible) { hidden++; return; } frames++;
+  A.forEach((x, q) => { if (x.version === (x.v ?? 0)) return; x.v = x.version; const R = x.updateRanges; if (!R.length) m[q].set(x.array); else for (const r of R) m[q].set(x.array.subarray(r.start, r.start + r.count), r.start); R.length = 0; });      // (as three.js sends them)
+  const S = this.sight; if (!S || g.drawRange.count === Infinity) return; for (let i = 0; i < S.n; i++) for (let k = S.at[i]; k < S.at[i] + S.many[i]; k += 1) { const c = g.index.array[k]; checked++; for (let q = 0; q < 3; q++) { const w = A[q].itemSize; for (let j = 0; j < w; j++) if (m[q][c * w + j] !== A[q].array[c * w + j]) { bad++; break; } } } };
+const F = fight(11); for (let i = 0; i < 5400; i++) F.frame(i); console.log(`${frames} frames, ${hidden} out of sight, ${checked} corners drawn, ${bad} of them not as they were last sent`); console.log(bad || !checked ? 'FAILED' : 'all passed'); process.exit(bad || !checked ? 1 : 0);
