@@ -10,6 +10,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 
 // How much of each of the four grounds lies at a point: sand, rock, gravel, salt. `slope`: metres up for each metre along (0: level)
 const c0 = { side: 0, along: 0 };
+const inRiver = (x, z) => { canyonAt(x, z, c0); return c0.along > 40 && Math.abs(c0.side) < 420 && Math.abs(c0.side - meander(c0.along)) < 25; };
 export function ground(x, z, h, slope, out) {
   let sand = 0, rock = 0, salt = 0;
   const dx = x - 11000, dz = z - 7500;
@@ -20,7 +21,7 @@ export function ground(x, z, h, slope, out) {
   const fan = footOf(x, z) * (1 - smooth(0.05, 0.4, bareness(x, z))); if (fan > 0.012) sand = Math.max(sand, smooth(0.012, 0.22, fan + 0.10 * noise(x / 260 + 5, z / 260) + 0.05 * noise(x / 90, z / 90)) * (0.30 + 0.5 * smooth(-0.2, 0.35, noise(x / 420, z / 420 + 31))));
   const ex = x - 13500, ez = z + 9500; if (ex * ex + ez * ez < 6.8e7) sand = Math.max(sand, smooth(0.02, 0.35, duneIn(x, z)));
   if (h < 14) sand = Math.max(sand, smooth(9, 2.5, h));    // the beach
-  canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * (0.36 + 0.5 * smooth(-0.25, 0.3, noise(x / 210, z / 210 + 11) + 0.5 * noise(x / 70, z / 70 + 3))));
+  canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * (0.22 + 0.55 * smooth(-0.25, 0.3, noise(x / 210, z / 210 + 11) + 0.5 * noise(x / 70, z / 70 + 3))));
   const bare = bareness(x, z), hill = hilly(x, z);
   rock = Math.max(smooth(0.62, 1.15, slope + 0.22 * noise(x / 90, z / 90)), bare * smooth(0.3, 0.75, slope), bare * (0.30 + 0.5 * noise(x / 330 + 7, z / 330)));
   const ex2 = ex * ex + ez * ez < 4.6e7 ? duneIn(x, z) : 0; rock *= 1 - smooth(0.1, 0.4, ex2);       // (a dune's steep front is sand)
@@ -50,7 +51,7 @@ const WORDS = /* glsl */`
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
     float loose = w.x + w.z + w.w, up9 = 0.0; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); up9 = up7 * (0.45 + 0.9 * mid) * max(photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0), -0.15); }      // (from high up: the rills of the plain once more, as wide as they are from there)
       float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.7 * up9);
-      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * (d2.x + max(d2.y, -0.13)) + 1.9 * up9 + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
+      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * (d2.x + max(d2.y, -0.13)) + 1.5 * up9 + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * smoothstep(-0.24, -0.36, d2.x) * (1.0 - s1));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
       float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
@@ -139,9 +140,9 @@ export const AREA = {
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
-    { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(75, 22, r) * smooth(11, 17, r) * 0.9; } },      // (green along the river)
-    { kind: 'bush', colour: [0.200, 0.180, 0.100], per: 13, reach: 412, size: [0.8, 2.9], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
-    { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
-    { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
+    { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(78, 26, r) * smooth(17, 25, r) * 0.9; } },      // (green along the river)
+    { kind: 'bush', colour: [0.200, 0.180, 0.100], per: 13, reach: 412, size: [0.8, 2.9], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 || inRiver(x, z) ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
+    { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 || inRiver(x, z) ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
+    { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 || inRiver(x, z) ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],
 };
