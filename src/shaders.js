@@ -1067,7 +1067,14 @@ float lens;                // (how far from the middle of the picture, in its lo
 vec3 smoothEdges(vec2 uv) {
   // (the four corners by the texture's own steps: nothing to work out for them)
   vec4 nw = squashed(textureOffset(uHdr, uv, ivec2(-1, -1)).rgb), ne = squashed(textureOffset(uHdr, uv, ivec2(1, -1)).rgb), sw = squashed(textureOffset(uHdr, uv, ivec2(-1, 1)).rgb), se = squashed(textureOffset(uHdr, uv, ivec2(1, 1)).rgb), m = squash(uv); vec4 all4 = nw + ne + sw + se;
-  float lo = min(min(nw.w, ne.w), min(sw.w, se.w)), hi = max(max(nw.w, ne.w), max(sw.w, se.w)), lmin = min(m.w, lo), lmax = max(m.w, hi);
+  float lo = min(min(nw.w, ne.w), min(sw.w, se.w)), hi = max(max(nw.w, ne.w), max(sw.w, se.w));
+  // (JETS, round 27: one single point darker than all eight round it is never a thing, it is what one dot met of an edge, a gap or a wire thinner than itself: black beads along every rim of an
+  // aircraft. It takes its four sides' mean. A thin line has a neighbour as dark as itself and stays. Four looks more, only where a point is darker than its four corners: hardly one in a hundred)
+  if (m.w < lo - 0.004) {
+    vec4 n = squashed(textureOffset(uHdr, uv, ivec2(0, -1)).rgb), s = squashed(textureOffset(uHdr, uv, ivec2(0, 1)).rgb), w = squashed(textureOffset(uHdr, uv, ivec2(-1, 0)).rgb), e = squashed(textureOffset(uHdr, uv, ivec2(1, 0)).rgb);
+    m = mix(m, 0.25 * (n + s + w + e), smoothstep(0.004, 0.024, min(lo, min(min(n.w, s.w), min(w.w, e.w))) - m.w));
+  }
+  float lmin = min(m.w, lo), lmax = max(m.w, hi);
   // (a little sharper, from the same five looks; less in the light. Nothing is cut off at 1 here: a red or gold light has more than 1 of its
   // own colour in this scale, and cut there it lost nearly all its strength: the low sun, its road on the sea and a burner's heart came out dimmer than their rims.
   // And never more than a quarter darker than it was: a dark point between two glints went to black.

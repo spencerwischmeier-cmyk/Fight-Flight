@@ -414,8 +414,7 @@ function withPetals(m, U) {
     // is, uHot.y how bright the fire in it burns now)
     sh.fragmentShader = sh.fragmentShader.replace('(0.12 * metalnessFactor)', '(0.2 * metalnessFactor)')      // (METAL_LIGHT: the roughest metal there is on an aircraft)
       .replace('#include <common>', '#include <common>\nvarying vec3 vPipe; uniform vec2 uHot; uniform vec3 uMetal;')
-      // (no two plates alike; and soot is matt and no metal, where the bare steel shines)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vViewPosition), 0.85 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));')      // (JETS, round 25: as on the skin, the last dot of a round pipe turned away is lit as the one beside it: a white dotted line down its outline)
+      // (no two plates alike; and soot is matt and no metal, where the bare steel shines. Its last dot, turned away, keeps its normal: round 27, SKIN_NORMAL)
       .replace('#include <map_fragment>', '#include <map_fragment>\n#ifndef USE_MAP\ndiffuseColor.rgb *= vec3(0.80, 0.79, 0.78) + vec3(0.36, 0.38, 0.42) * vPipe.z;\n#endif')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + PIPE_METAL)      // (JETS, round 26: collar, petals and their inner faces: aircraft/pipe-look.js)
       .replace('#include <opaque_fragment>', `if ((vPipe.x > 0.0) == gl_FrontFacing) {
@@ -695,6 +694,10 @@ vec4 skinN = texture2D(normalMap, vNormalMapUv);
 bool skinFin = vNormalMapUv.y > 0.751;
 vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2(28.8, 28.4);      // (y runs along the airflow)
 float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many metres of skin a pixel covers
+float skinThin = smoothstep(0.30, 0.95, length(fwidth(vNormal)));      // (1 where the skin turns away within one dot: a rounded edge from afar)
+// (JETS, round 27: the black inside of a gap, met by one dot in a rim thinner than that dot, takes the coat's tone: black beads along the rear edges. And half of it wherever a dot is wider than any gap, three centimetres: a hinge line was a row of black dashes)
+float skinGap = max(skinThin, 0.6 * smoothstep(0.012, 0.035, max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)))));
+if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, skinGap);
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
@@ -735,8 +738,8 @@ const SKIN_NORMAL = /* glsl */`
   lean += skinFin ? sw.yx : sw;
 ${WORN_LEAN}
   normal = normalize(tbn * vec3(lean * normalScale, sqrt(max(0.05, 1.0 - dot(lean, lean)))));
-  // (JETS, round 25: a rounded edge thinner than a dot is lit as what stands beside it. Of a fin's front edge one dot met the lamp and the next did not: a white dotted line round every dark fin)
-  normal = normalize(mix(normal, normalize(vViewPosition), 0.9 * smoothstep(0.30, 0.95, length(fwidth(vNormal)))));
+  // (JETS, round 27: a rounded edge thinner than a dot keeps its own normal, which is nearly that of the sheet beside it. Round 25 turned it toward the eye: from behind, no sun and no sheen falls on
+  // that, and every aircraft wore a dotted black line round wings, fins and mouths, a dot for each step of the edge. What it was for, one dot of such an edge catching the lamp, is skinThin in FILM)
 ${WORN}
 }`;
 // (`uAgainst`, round 23: how much the camera looks into a low sun or moon past this aircraft, 0 to 1. The side it sees is the dark one: it was as pale as the haze behind it,
@@ -756,6 +759,8 @@ const FILM = /* glsl */`
   reflectedLight.indirectSpecular += radiance * ((1.0 - 0.46 * inkK) * paintK * shadeK * uInk.y * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.08 + 0.50 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
+  // (round 27: a rounded edge thinner than a dot covers a part of that dot, so it gives a part of its light: against a low sun every front edge was a string of bright beads)
+  reflectedLight.directSpecular *= 1.0 - 0.9 * skinThin; reflectedLight.directDiffuse *= 1.0 - (0.15 + 0.65 * uAgainst) * skinThin;
 #endif
 }`;
 const COAT0 = [0.5, 0.2, 0, 0.3];
@@ -770,8 +775,9 @@ function withScorch(m, U, grain = { value: null }, soak = { value: 0 }, worn = n
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHurtAt; attribute vec3 aHome;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHurtAt = position + aHome;');
+    sh.uniforms.uBase = m.userData.tone ??= { value: new THREE.Color(0x7c8186) };      // (the coat's tone, a shade darker, as the strips in the gaps have it: withSlits)
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + HURT_PARS + SKIN_PARS + WORN_PARS + GLOW_PARS)
+      .replace('#include <common>', '#include <common>\nuniform vec3 uBase;\n' + HURT_PARS + SKIN_PARS + WORN_PARS + GLOW_PARS)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + GLOW)
       .replace('#include <map_fragment>', '#include <map_fragment>\n' + SKIN + HURT)
       .replace('#include <normal_fragment_maps>', SKIN_NORMAL)
@@ -964,6 +970,7 @@ function makeMaterials(veil, paint, petals, head = { value: new THREE.Vector3(0,
   withTub(skin, tub);                                        // (what is seen of the cockpit through the glass: src/aircraft/tub-look.js)
   const some = (m, k) => { m.userData.nook = k; return m; };      // (takes only a part of the shade in corners: src/nooks.js)
   const dark = some(withSlits(veil(new THREE.MeshStandardMaterial({ color: 0x0d0e10, metalness: 0.55, roughness: 0.4 }))), 0.65);      // (JETS, round 25: a duct darkens inward by its own paint, and took the shade in corners on top: black from the lip on)
+  skin.userData.tone = dark.userData.tone;
   return {
     skin,
     // blades, probes, visors: dark, but lit like everything else (unlit they read as holes against a bright sky)
@@ -997,7 +1004,7 @@ function withSeal(m, tone) {
     veiled(sh); sh.uniforms.uTone = tone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSeal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeal = uv.y > 1.5 ? uv.x : 0.0;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSeal; uniform vec3 uTone;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }\nelse diffuseColor.rgb = gl_FrontFacing ? mix(diffuseColor.rgb, uTone, 0.72) : diffuseColor.rgb * 1.6;');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }\nelse diffuseColor.rgb = gl_FrontFacing ? mix(diffuseColor.rgb, uTone, 0.72) : mix(diffuseColor.rgb * 1.6, uTone, 0.42 * smoothstep(0.012, 0.035, max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)))));');      // (round 27: its black inside, from the chase camera, was a broken black line round the glass)
   };
   m.customProgramCacheKey = () => 'veil-seal';
   return m;

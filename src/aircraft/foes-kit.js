@@ -11,6 +11,7 @@
 //   bodyStrip, finStrip, mover  a light strip on the body or on a fin; one line to register a moving piece
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
+import { wellUV } from './duct-look.js';
 
 const { lerp, clamp, mix3 } = K;
 const neg = a => [-a[0], -a[1], -a[2]];
@@ -86,7 +87,7 @@ export function allMoving({ at, spans, pivot, far = false, normal = [0, 1, 0], w
 // and b behind the chord fraction frac: the outside is the foil's own skin, the inside a flat dark face along the
 // chord plane. Two of them lie closed as one aileron and open like a clam as an air brake. Built round `origin`.
 export function halfFoil({ at, a, b, frac, normal, side, origin, n = 4 }) {
-  const g = K.halfFoil([a - 0.002, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b + 0.002].map(at), normal, side > 0 ? up : down, frac, side, n, K.DARK_UV);
+  const g = K.halfFoil([a - 0.002, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b + 0.002].map(at), normal, side > 0 ? up : down, frac, side, n, () => [0.795, 0.975]);      // (round 27: its inside in primer, the pale patch in the sheet's corner, not black)
   g.translate(-origin.x, -origin.y, -origin.z);
   return g;
 }
@@ -167,7 +168,7 @@ export function plate(rows, nrm, uvFn, { lift = null, thick = 0.03 } = {}) {
   const R = rows.length - 1, C = rows[0].length - 1, col = (g, c) => g.map(r => r[c]);
   const across = dir(rows[0][0], rows[0][C]), along = dir(rows[0][0], rows[R][0]);
   return [
-    K.surface(out, uvFn, nrm), K.surface(inn, K.DARK_UV, neg(nrm)),
+    K.surface(out, uvFn, nrm), K.surface(inn, uvFn, neg(nrm)),      // (round 27: inside, a plate wears the coat as well. It was black)
     K.surface([out[0], inn[0]], uvFn, neg(along)), K.surface([out[R], inn[R]], uvFn, along),
     K.surface([col(out, 0), col(inn, 0)], uvFn, neg(across)), K.surface([col(out, C), col(inn, C)], uvFn, across),
   ];
@@ -177,7 +178,7 @@ export function door(rows, nrm, uvFn, origin, opts = {}) {
   const g = K.merge(plate(rows, nrm, uvFn, opts));
   g.translate(-origin[0], -origin[1], -origin[2]);
   if (!K.GRADE.plain) g.userData.gaps = [K.rimLine(rows, uvFn)];
-  return { panel: g, well: K.surface((opts.lift ?? null) === null ? rimmed(hemmed(rows), nrm, -0.006, 0.006) : rimmed(rows, nrm, 0.003, 0.006), K.DARK_UV, nrm) };
+  return { panel: g, well: K.surface((opts.lift ?? null) === null ? rimmed(hemmed(rows), nrm, -0.006, 0.006) : rimmed(rows, nrm, 0.003, 0.006), wellUV((opts.lift ?? null) === null ? hemmed(rows) : rows), nrm) };      // (what lies in it: duct-look.js)
 }
 
 // ---- small hard parts

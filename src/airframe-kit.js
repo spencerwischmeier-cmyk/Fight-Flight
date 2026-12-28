@@ -16,7 +16,7 @@
 //   assemble              every piece put together on its hinges, for looking at or as the pattern for drawing
 import * as THREE from 'three';
 import { PIECE, tag, tagTube, tagWheel } from './gear-look.js';
-import { ductUV } from './aircraft/duct-look.js';
+import { ductUV, wellUV } from './aircraft/duct-look.js';
 import { SEAT, seatShow } from './aircraft/seat-show.js';
 
 export const DEG = Math.PI / 180;
@@ -941,7 +941,7 @@ export function airbrake({ x0, x1, z0, z1, skinY, up = 1, thick = 0.035, uv, nx 
   const moving = slab(grid, thick, (x, y, z) => uv(x, z), [0, up, 0]);
   moving.translate(-origin.x, -origin.y, -origin.z);
   if (!GRADE.plain) moving.userData.gaps = [rimLine(line, (x, y, z) => uv(x, z))];
-  return { moving, hinge: { origin, axis: new THREE.Vector3(-up, 0, 0) }, well: surface(well, DARK_UV, [0, up, 0]) };
+  return { moving, hinge: { origin, axis: new THREE.Vector3(-up, 0, 0) }, well: surface(well, wellUV(well), [0, up, 0]) };
 }
 
 // Half of a split trailing edge: the skin on one side of the chord plane (side 1 the upper or outer face, -1 the
