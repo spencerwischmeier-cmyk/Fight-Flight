@@ -17,7 +17,7 @@ export const EVENSONG = {
   brief: ['a25North', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while. What the Commodore has kept for himself, nobody knows.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
-  lives: 5, leaks: 3, ranks: { S: 14800, A: 12500, B: 9500, easy: { S: 12600, A: 10400, B: 8000 }, hard: { S: 20000, A: 15000, B: 11000 } },
+  lives: 5, leaks: 3, ranks: { S: 13800, A: 12200, B: 9000, easy: { S: 13300, A: 11200, B: 8500 }, hard: { S: 17500, A: 14200, B: 11000 } },
   goal: { island: 'Hoarfell', reach: 2600, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
   ship: { x: 1500, z: 9500, toward: { x: -4000, z: 9500 }, speed: 3 }, home: 'carrier',
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },
@@ -52,7 +52,7 @@ export const EVENSONG = {
       goal: 'Take out her gun decks', plan: false, mood: 'boss', boss: true,
       objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 4 },
       start: { say: 'c25In', wait: 1.5 },
-      tips: [{ at: 14, say: 'a25Decks' }, { at: 26, toast: 'Tap a part of her to pick it', pad: 'Triangle picks the next part' }],
+      tips: [{ at: 5, toast: 'The guns under her keel first' }, { at: 23, say: 'a25Decks' }, { at: 34, toast: 'Tap a part of her to pick it', pad: 'Triangle picks the next part' }],
       done: { toast: 'Her gun decks are burning: re-armed', say: 'c25Half' }, rest: 0,
     },
     {
@@ -60,7 +60,7 @@ export const EVENSONG = {
       objective: { type: 'parts', kinds: ['engine'], count: 3 },
       fort: { drones: 2 },
       groups: [{ n: 2, at: 30, kind: 'fighter', bearing: 150, distance: 7000, height: 2600, hold: 7, toast: 'Two who would not go home' }],
-      start: { say: 'a25Engines', wait: 7 },
+      start: { say: 'a25Engines', wait: 9.5 },
       tips: [{ at: 24, toast: 'Come at the engines from behind' }],
       done: { toast: 'She cannot hold her height: re-armed', say: 'v25Come' }, rest: 0,
     },
@@ -80,9 +80,9 @@ export const EVENSONG = {
     },
     {
       goal: 'Back to the Morrow', plan: 'Then back to the Morrow, all of you', mood: 'home',
-      objective: { type: 'reach', within: 6000, least: 30 },
+      objective: { type: 'reach', within: 6000, least: 33 },
       to: { x: 1500, y: 120, z: 9500, name: 'Morrow', ship: true }, at: { x: -5000, y: 1900, z: 3500, toward: { x: 1500, z: 9500 } },
-      start: { say: 'v25Sea' }, tips: [{ at: 8, say: 'a25Papers' }, { at: 17, say: 'a25Empty' }, { at: 26, say: 'w25Home' }],
+      start: { say: 'v25Sea' }, tips: [{ at: 8, say: 'a25Papers' }, { at: 17, say: 'a25Empty' }, { at: 25.5, say: 'w25Home' }],
     },
   ],
 };
@@ -108,8 +108,8 @@ export class Last {
   _wings() { if (this.wings.length) return; this.wings = this._friends(2); this.wings.forEach((f, i) => { f.name = ['Ember Two', 'Ember Three'][i]; f.num = i; }); }
   _old() {
     const beaten = this.tell.beaten?.() ?? [], come = OLD.filter(([id]) => beaten.some(r => r.id === id)).slice(0, 2);
-    come.forEach(([id, line], i) => { const r = beaten.find(x => x.id === id), [f] = this._friends(1, { aircraft: r.aircraft, bearing: i ? 35 : -35, distance: 3200, height: 2600 }); if (!f) return; f.name = r.name; f.num = 2 + i; this.old.push(f); this.tell.say(line, 7, 4 + i * 6, 16); });
-    if (this.old.length) this.tell.toast(this.old.length > 1 ? `${this.old[0].name} and ${this.old[1].name} are with you` : `${this.old[0].name} is with you`, 'good'); else this.tell.say('a25All', 6, 4, 12);
+    come.forEach(([id, line], i) => { const r = beaten.find(x => x.id === id), [f] = this._friends(1, { aircraft: r.aircraft, bearing: i ? 35 : -35, distance: 3200, height: 2600 }); if (!f) return; f.name = r.name; f.num = 2 + i; this.old.push(f); this.tell.say(line, 7, 9.5 + i * 6.5, 24); });
+    if (this.old.length) this.tell.toast(this.old.length > 1 ? `${this.old[0].name} and ${this.old[1].name} are with you` : `${this.old[0].name} is with you`, 'good'); else this.tell.say('a25All', 6, 10, 20);
   }
   // One more flight in from the sea.
   _send() {

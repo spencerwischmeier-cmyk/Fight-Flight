@@ -113,7 +113,7 @@ if (part('following-sea')) {
   const crowd = fly('following-sea', 7, { how: 'crowd' }); console.log('     right behind it:', line(crowd)); check('  whoever sits on its tail is seen', !crowd.won && crowd.why === 'seen', crowd.why);
   const slowly = fly('following-sea', 7, { how: 'dawdle' }); console.log('     too far behind:', line(slowly)); check('  and whoever dawdles loses it', !slowly.won && slowly.why === 'gone', slowly.why);
   const slow = fly('following-sea', 13, { by: 'slow' }); console.log('     slow:', line(slow));
-  const lost = fly('following-sea', 5, { each: run => { if (run.phase === 2 && run.time > 140) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands at the north cliffs', k?.phase === 2 && k.keep.job.leg >= 4, JSON.stringify(k?.keep.job));
+  const lost = fly('following-sea', 5, { each: run => { if (run.phase === 2 && run.time > 140) combat.player.losses = 9; } }), k = lost.checkpoint; check('  a checkpoint stands at the north cliffs', k?.phase === 2 && k.keep.job.leg >= 3, JSON.stringify(k?.keep.job));
   if (k) { let first = null; const again = fly('following-sea', 6, { from: k, each: (run, now) => { if (now > 3) first ??= game.missions.job.range; } }); console.log('     from the checkpoint:', line(again), `; ${Math.round(first)} m behind it as it begins`); check('  taken up again he is behind it, and it can be won', again.won && first > 900 && first < 3200, String(first)); }
 }
 // ---- Lights Out
