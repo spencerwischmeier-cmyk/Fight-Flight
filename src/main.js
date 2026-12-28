@@ -16,6 +16,7 @@ import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 import { shortStep, SHORT } from './shade-shape.js';
+import { shortWalk } from './walk.js';
 import { Spent } from './spent.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
@@ -1022,7 +1023,7 @@ async function boot() {
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
-  jet = new Jet(renderer, world, atmo, chosen('jet'));
+  jet = new Jet(renderer, world, atmo, chosen('jet')); shortWalk(jet.scene); shortWalk(jet.group);      // (src/walk.js: what is hidden is not asked where it is)
   jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   orderPasses(jet.probe, { scene: world.backdrop, camera });
