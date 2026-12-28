@@ -1135,14 +1135,15 @@ vec3 smoothEdges(vec2 uv) {
 vec3 glare(vec2 uv, float wide) {
   vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
   if (vGlare.a < 0.0) { float l = length(p), t = textureLod(uNoise, p * 0.16 / (0.25 + l) + vec2(0.0, uTime * 0.9), 1.0).g; return vGlare.rgb * (0.0022 + 0.017 * smoothstep(0.12, 0.95, l + 1.5 * (t - 0.5)) * (0.45 + 1.1 * t)); }      // (inside a ball of fire: Moment._into)
-  float r = length(p), k = 0.0011 / (r * r + 0.014) + 0.0009 * exp(-1.6 * r) + 0.15 * exp(-r * 46.0);
+  float r2 = dot(p, p), r = sqrt(r2), k = 0.0011 / (r2 + 0.014) + 0.0009 * exp(-1.6 * r); if (r < 0.4) k += 0.15 * exp(-r * 46.0);
   if (vGlare.a > 0.01 && r < 0.4) {
     vec2 d = p / max(r, 1e-4); float t = textureLod(uNoise, vec2(0.37, 0.61) + d * 0.031, 0.0).a;
     float x = dot(d, vec2(0.974, 0.225)), arm = x * (4.0 * x * x - 3.0); arm *= arm; arm *= arm; arm *= arm; arm *= arm; arm *= arm;      // (the cosine of three times the angle)
     k += vGlare.a * (arm * (0.25 + t) + 0.45 * t * t) * 0.30 * exp(-r * (30.0 - 12.0 * t)) * smoothstep(0.0, 0.02, r);
   }
   vec3 g = vec3(k); vec2 a = m + s * 0.42, b = m + s * 0.86;
-  g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.058, 0.010, length(a)) + vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.036, 0.004, length(b));
+  if (dot(a, a) < 0.00337) g += vec3(0.0030, 0.0050, 0.0042) * smoothstep(0.058, 0.010, length(a));      // (each ghost only where it hangs)
+  if (dot(b, b) < 0.0013) g += vec3(0.0052, 0.0030, 0.0016) * smoothstep(0.036, 0.004, length(b));
   return g * vGlare.rgb;
 }
 void main() {
@@ -1152,7 +1153,7 @@ void main() {
   if (shake > 0.0) at += (texture(uNoise, warm ? vHeat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : vHeat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * (warm ? vec2(0.55, 1.45) : vec2(1.0)) * shake;
   vec3 c = smoothEdges(at);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
-  if (vGlare.g > 0.0) { vec3 l = glare(vUv, uRes.x / uRes.y); c += vGlare.a < 0.0 ? l / (1.0 + 16.0 * c.b) : l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
+  if (vGlare.g > 0.0) { vec3 l = glare(vUv, uRes.x / uRes.y); if (vGlare.a < 0.0) l /= 1.0 + 16.0 * c.b; c += l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = vInCloud;
   if (inCloud > 0.004) {
