@@ -15,7 +15,7 @@ export const CARAVAN = {
   brief: ['a36Brief1', 't36Brief2', 'v36Brief3'],
   expect: 'They come from behind the dunes. First you see only dust, standing up over a ridge: go there at once. Gun lorries run beside the caravan and shoot into it, helicopters come low. Losing all five lorries loses it.',
   suits: { by: 'speed', text: 'A fast one does well: it comes first from one side and then from the other.' },
-  lives: 4, ranks: { S: 16500, A: 13800, B: 10000, easy: { S: 13300, A: 11200, B: 8200 }, hard: { S: 20000, A: 15800, B: 10800 } },
+  lives: 4, ranks: { S: 20000, A: 16500, B: 11000, easy: { S: 16300, A: 13500, B: 9500 }, hard: { S: 24000, A: 16000, B: 8000 } },
   whys: { caravan: 'The whole caravan was lost' },
   hints: { caravan: 'Look for dust over a ridge and be there before they are over it. Whoever is nearest the lorries first.', down: 'The gun lorries shoot at you as well: come at them from the side, and low.' },
   goal: { island: 'The Long Dunes', reach: 4000 },

@@ -15,7 +15,7 @@ export const LANDFALL = {
   brief: ['a31Brief1', 'v31Brief2', 'a31Brief3'],
   expect: 'Drones and four fighters over the shore, then nine targets round the harbour. When the old aircraft come, watch the guns: while they fire at Tamarisk they do not fire at you.',
   suits: { by: 'missiles', text: 'One that carries many missiles does well: there is much to hit and little time to turn.' },
-  lives: 4, par: 240, ranks: { S: 15500, A: 13800, B: 11000, easy: { S: 12400, A: 11000, B: 8800 }, hard: { S: 19000, A: 16500, B: 12500 } },
+  lives: 4, par: 240, ranks: { S: 14800, A: 13600, B: 11500, easy: { S: 11900, A: 11000, B: 9200 }, hard: { S: 18700, A: 16000, B: 13000 } },
   hints: { down: 'Wait until the guns turn to Tamarisk, then go in. She is over them for a quarter of a minute at a time.' },
   goal: { island: 'Kettle Point', reach: 2600 },
   ship: { ...SHIP, toward: LAND, speed: 6 }, from: 'carrier', home: 'carrier',

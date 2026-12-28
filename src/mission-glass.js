@@ -14,7 +14,7 @@ export const SALTGLASS = {
   brief: ['a35Brief1', 'v35Brief2', 't35Brief3'],
   expect: 'Low over the salt the heat doubles what flies there. The false one gives no tone and pulls no dust, and it is gone when you come close. High up, over the heat, there is only one of each.',
   suits: { by: 'turn', text: 'One that turns well: these four are the best the Charter has bought.' },
-  lives: 4, par: 210, ranks: { S: 10800, A: 9600, B: 7800, easy: { S: 8900, A: 8000, B: 6500 }, hard: { S: 13500, A: 11800, B: 9000 } },
+  lives: 4, par: 210, ranks: { S: 10300, A: 9700, B: 8200, easy: { S: 8250, A: 7900, B: 6600 }, hard: { S: 12900, A: 11800, B: 9300 } },
   hints: { down: 'Climb over the heat, above 900 metres, and they have to come up to you, one of each.' },
   goal: { island: 'The Saltglass', reach: 4000 },
   start: { at: { ...S(3000, 9000), y: 650, toward: S(11000, 7500) } },

@@ -19,7 +19,7 @@ export const NINEWELLS = {
   brief: ['a32Brief1', 't32Brief2', 'v32Brief3'],
   expect: 'Their guns stand between nine derricks. A missile that goes off beside a derrick sets it on fire. Close to a well, use the gun, or come in along the ring and not across it.',
   suits: { by: 'turn', text: 'One that turns well does best: in between the derricks and out again.' },
-  lives: 4, par: 270, ranks: { S: 16500, A: 14500, B: 11500, easy: { S: 13200, A: 11600, B: 9200 }, hard: { S: 20000, A: 17000, B: 13000 } }, worth: { fuel: 0 },
+  lives: 4, par: 270, ranks: { S: 16400, A: 15200, B: 13000, easy: { S: 13500, A: 12900, B: 10500 }, hard: { S: 18500, A: 16700, B: 14000 } }, worth: { fuel: 0 },
   whys: { wells: 'Too many wells are burning' },
   hints: { wells: 'A missile bursts wide. Beside a derrick use the gun, or wait until the lorry is between two of them.', down: 'Come in low between two derricks: the guns on the far side cannot see you.' },
   goal: { island: 'Ninewells', reach: 2600 },

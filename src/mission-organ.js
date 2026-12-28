@@ -15,7 +15,7 @@ export const THEORGAN = {
   brief: ['a37Brief1', 'v37Brief2', 't37Brief3'],
   expect: 'He flies low between the pillars and goes round and round. Do not follow every turn: cut across, and meet him as he comes out behind a stone. Hit hard enough he throws the bag out. Then cover Tamarisk while she is on the ground.',
   suits: { by: 'turn', text: 'One that turns well, and brakes: there is no straight way anywhere.' },
-  lives: 5, par: 240, ranks: { S: 9800, A: 8600, B: 6500, easy: { S: 7900, A: 6900, B: 5200 }, hard: { S: 12000, A: 10200, B: 7200 } },
+  lives: 5, par: 240, ranks: { S: 11400, A: 9500, B: 6500, easy: { S: 9200, A: 8300, B: 6400 }, hard: { S: 14200, A: 11200, B: 7200 } },
   whys: { gone: 'The courier got away', tamarisk: 'Tamarisk Lead was shot down on the ground' },
   hints: { gone: 'Do not sit behind him. Cut the corner, and be there first: he goes round the same way.', tamarisk: 'Whoever is nearest to her first. A lock on it turns it on you.', down: 'Use the brake among the pillars, and look where the gap is, not where the rock is.' },
   goal: { island: 'The Organ', reach: 3500 },

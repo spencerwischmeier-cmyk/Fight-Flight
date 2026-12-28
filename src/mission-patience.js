@@ -7,7 +7,7 @@ import { Sand, at, foe, me } from './mission-sand.js';
 import { behind } from './behind.js';
 import { wrap } from './mission-logic.js';
 
-const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(11150, 8180), TO = S(7600, 5400);
+const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(11150, 8180), TO = S(7600, 5400), START = S(6600, 8820);
 export const OLDPATIENCE = {
   id: 'old-patience', name: 'Old Patience', place: 'The Saltglass', sky: 'dawn', kind: 'hunt', act: 3, area: 'desert', boss: 'old-patience',
   blurb: 'A town on tracks is walking to Fort Tamar, and nobody can stop it.',
@@ -20,7 +20,7 @@ export const OLDPATIENCE = {
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
-  start: { at: { ...S(4300, 2850), y: 760, toward: FROM } },
+  start: { at: { ...START, y: 300, toward: FROM } },          // (low, and into the sun as it comes up, 82 degrees at this hour: she stands black against the light with her shadow toward him)
   walk: { from: FROM, to: TO, speed: { easy: 5.8, normal: 6.4, hard: 7.2 } },
   calls: { win: 'a39Win' },
   phases: [
@@ -54,12 +54,12 @@ export const OLDPATIENCE = {
   plan: () => ({ centre: [-1700, -1400], span: 16500, aims: ['Old Patience', 'Plates and engines', 'The furnace'], lines: [
     [{ t: 0, ...foe('warship', 1, 'Old Patience', p2(FROM), p2(TO), 0), draws: 8, look: { at: p2(FROM), d: 0.9, yaw: -30, pitch: 24 } }, { t: 0.55, side: 'goal', ring: { at: p2(TO), r: 500, name: 'Where the salt ends' }, look: { at: p2(TO), d: 1.4, yaw: 10 } }],
     [{ t: 0.05, note: 'Guns and cranes', at: [p2(FROM)[0] + 250, p2(FROM)[1] - 250], h: 700, look: { at: p2(FROM), d: 0.8, yaw: 50 } }, { t: 0.4, note: 'Plates and engines', at: [p2(FROM)[0] - 250, p2(FROM)[1] + 300], h: 1100 }, { t: 0.7, note: 'The furnace', at: p2(FROM), h: 1600 }],
-    [{ t: 0.1, ...me([p2(S(4300, 2850)), p2(S(7800, 5000)), p2(FROM)], 900), look: { at: p2(S(8200, 6000)), d: 1.4, yaw: 60 } }],
+    [{ t: 0.1, ...me([p2(START), p2(S(8900, 8000)), p2(FROM)], 900), look: { at: p2(S(8200, 6000)), d: 1.4, yaw: 60 } }],
   ] }),
 };
 
 export class Patience extends Sand {
-  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.said = 0; this.stage = ''; this._send(); }
+  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.short = was?.short; this.said = 0; this.stage = ''; this._send(); }
   // (she comes with the act's other pictures, src/act3-show.js: here since the briefing, or else as soon as it is)
   _send() {
     const Q = behind('act3'), C = this.C, W = this.m.walk, was = this.was; if (!Q) return; const L = this.L = Q.landship(C); L.take(); const from = was?.at ? this.here(was.at[0], was.at[1]) : this.here(W.from.x, W.from.z), to = this.here(W.to.x, W.to.z);
@@ -73,7 +73,7 @@ export class Patience extends Sand {
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
-    this._blow(); const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 100) { f.failed = 'town'; return; } if (left < 1000) this.once('v39Near', 7, 0, 7); }
+    if (L.phase === 'falling') this.short ??= this._left(); this._blow(); const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 100) { f.failed = 'town'; return; } if (left < 1000) this.once('v39Near', 7, 0, 7); }
     if (n === 0) { let gone = 0; for (const i of this.first) if (!L.slots[i].alive) gone++; f.total = 6; f.done = gone; f.complete = this.pt > 0.5 && gone === 6; if (gone >= 1) this.once('v39Tea', 4, 2, 9); }
     else if (n === 1) { f.total = 2; f.done = L.lostE.size; f.complete = f.done === 2 || !L.up; }
     else if (n === 2) { f.total = 0; f.complete = L.phase === 'falling' || !L.busy; }
@@ -93,8 +93,9 @@ export class Patience extends Sand {
     else if (n <= 0) { for (const i of [6, 7]) if (L.slots[i].alive) put(L.slots[i].pos.x, L.slots[i].pos.y + 40, L.slots[i].pos.z, 'Crane'); }
     if (n < 3) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
   }
-  rows() { return [['Parts shot away', String(this.parts), this.pay], ...(this.dodged ? [['Out of the great gun\'s line', String(this.dodged), Math.min(this.dodged, 6) * 200]] : [])]; }
-  keep() { const L = this.L; if (!L) return this.was; return { ...super.keep(), at: [L.pos.x - this.goal.x, L.pos.z - this.goal.z], gone: L.lost, parts: this.parts, pay: this.pay, dodged: this.dodged }; }
+  // (what counts most is how soon she stands: every metre she did not walk; and three great blows let past, no more, or waiting for them would pay)
+  rows() { return [['Parts shot away', String(this.parts), this.pay], ...(this.dodged ? [['Out of the great gun\'s line', String(this.dodged), Math.min(this.dodged, 3) * 200]] : []), ...(this.short ? [['Stopped short of the town', `${(this.short / 1000).toFixed(1)} km`, Math.round(this.short * 0.08) * 10]] : [])]; }
+  keep() { const L = this.L; if (!L) return this.was; return { ...super.keep(), at: [L.pos.x - this.goal.x, L.pos.z - this.goal.z], gone: L.lost, parts: this.parts, pay: this.pay, dodged: this.dodged, short: this.short }; }
   tellTest() { const L = this.L; return L ? `| core ${Math.round(L.slots[14].hp)} doors ${L.doors.toFixed(1)} gap ${L.gap.toFixed(0)} blowT ${L.blowT.toFixed(0)} off ${Math.round(L.dist)}` : ''; }
   release() { this.L?.off(); }
 }

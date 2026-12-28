@@ -5,12 +5,12 @@ export const OLD = {
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],
-  armour: { turret: 105, launcher: 120, radar: 170, crane: 120, plate: 110, engine: 200, core: 360 },
+  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 92, engine: 170, core: 330 },
   mend: { easy: 46, normal: 36, hard: 28 },          // seconds a crane needs to hang a plate up again
   // the great blow: the main gun gathers light for `gather` seconds, follows him for the first `lay` of them and then stands still; along that line, `wide` to each side, nothing is spared for `burns`
   // seconds. It cannot look further round than `arc` from the bow (radians), nor lower than along her own flank. Then for `gap` seconds her guns are silent, her doors open to let the heat out, and
   // what strikes her does `weak` times as much. (With only her furnace left the doors stay open for `vent` seconds; and if he keeps where the gun cannot look, she has to let the heat out all the same)
-  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 80, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.6 },
+  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 80, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.8 },
   sinks: 24, near: 3200,          // seconds she takes to go through the salt; nearer than this to the camera she is drawn in full (m)
 };
 // She is one of the great ships (src/fortress.js has the small guns, the locks and what touches her; src/cruiser.js what a ship on the flat does), and is taken apart from outside inward:
@@ -82,7 +82,7 @@ export class Landship extends Cruiser {
   _forget(e) { const C = this.C; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
   _steps(quiet) { const n = this.lostE.size === 2 ? 2 : OLD.steps[0].parts.some(i => this.slots[i].alive) ? 0 : 1; if (n === this.step) return; this.step = n; if (!quiet) this.C.emit('patience:step', { step: n }); }
   // Both engines are gone: the furnace is all there is, and its doors open while the gun cools (the first time at once)
-  _last() { this.unfold(); this.gap = OLD.blow.vent + 3; this.blowing = null; this.blowT = by(OLD.blow.last, this.C) + 6; }
+  _last() { this.unfold(); for (let i = this.burning.length - 1; i >= 0; i--) if (!ENGINES.some(e => (PARTS[e].nozzle ?? PARTS[e].at) === this.burning[i].at)) this.burning.splice(i, 1); this.gap = OLD.blow.vent + 3; this.blowing = null; this.blowT = by(OLD.blow.last, this.C) + 6; }
 
   update(dt) {
     if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)
@@ -120,6 +120,8 @@ export class Landship extends Cruiser {
     for (let i = 0; i < 2; i++) { const d = 260 + (B.burns - this.burnT) / B.burns * 5200 * Math.random(); _c.set(b.from.x + x * d + rnd(20), 0, b.from.z + z * d + rnd(20)); _c.y = Math.max(0, C.ground?.(_c.x, _c.z) ?? 0) + 4; C._spawn(i ? 'dust' : 'puff', _c, rnd(9), 45 + Math.random() * 40, rnd(9), 3.4, 14, 62); }
     if (this.burnT > 0) return; this.gap = this.phase === 'open' ? B.vent : B.gap; this.blowT = by(this.phase === 'open' ? B.last : B.every, C); C.emit('patience:blow', { stage: 'over', hit: b.hit });
   }
+  // (a ship in the air leaves her smoke behind her; hers stays with her, and hid the very doors he has to hit: a third as much of it)
+  _burn(dt) { const was = this.smokeT; super._burn(dt); if (this.phase !== 'falling' && this.smokeT > was) this.smokeT = Math.max(0.24, this.smokeT * 3); }
   // A plate is down and a crane stands: it swings round, takes a while, and hangs it up again
   _cranes(dt) {
     const C = this.C, every = by(OLD.mend, C); let job = -1, up = 0; for (const i of PLATES) if (job < 0 && !this.slots[i].alive && !this.lostE.has(ENGINES[PARTS[i].house])) job = i; for (const i of CRANES) if (this.slots[i].alive) up++;

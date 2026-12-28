@@ -317,15 +317,21 @@ and turned into metres from the goal by `at('Ninewells')(x, z)`. A mission carri
 | 26 | **Caravan**, the Long Dunes, dusk | Escort | Dust over a ridge nine seconds before what makes it; gun lorries that run beside the caravan |
 | 27 | **The Organ**, dawn | Chase | Cutting corners between forty pillars; then forty seconds over Tamarisk on the ground |
 | 28 | **Tamar by Night**, Fort Tamar, night | Hold-out | Locks only near, or in the light of the town's flares; two sides at once |
-| 29 | **Old Patience**, the Saltglass, dusk | Hunt | A fortress on tracks from outside inward, with cranes that mend it, against its own walking pace |
-| 30 | **The Quartermaster**, the Saltglass, dusk into night | Last battle | He counts his reserve down on the radio; half of it goes home; the one aircraft that must not be shot down |
+| 29 | **The Quartermaster**, the Saltglass, dusk into night | Rival's battle | He counts his reserve down on the radio; half of it goes home; the one aircraft that must not be shot down |
+| 30 | **Old Patience**, the Saltglass, dawn | The act's boss | A town of 360 metres on sixteen tracks, taken apart from outside inward, against its own walking pace |
+
+### Old Patience, the act's boss
+
+Every number of hers is in one table, `OLD`, at the top of `src/landship.js`; where her fifteen parts stand is `PARTS` in `src/landship-shape.js`. Three steps, each a phase with `boss: true`: her four turrets and two cranes; the two engine houses, each behind two armour plates that a standing crane hangs up again; the furnace between the chimneys, behind doors that open while the main gun cools.
+*The great blow:* the main gun gathers light for five seconds. For 2.7 of them it follows him, then it stands still; a band of light with two borders lies on the salt where it will go (`GroundLine` in `src/landship-look.js`), broad at first and closing in. Then everything within 80 m of that line burns, in the air as on the ground, for a second and a half. It cannot look behind her, nor down along her flank. While it cools (13 s) her guns are silent and what strikes her does 1.8 times as much: that is the time to go in.
+He starts 4.6 km to the west of her, low, with the sun coming up behind her. Left alone she is over the salt in eleven minutes and the mission is lost (`town`). Her shadow, tracks and dust are the great land's (`game.areas.up.giant`, docs/AREAS.md); without it she draws a dust of her own. The stage (`game.boss`, docs/BOSSES.md) reads `health`, `step`, `blowing`, `gap`, `doors`, `pos` and `fwd` from `game.combat.landship` and hears 'patience:*'.
 
 ### What they share
 
 - `Sand` (`src/mission-sand.js`): the base of every class: `begin(part)`, `step(dt, part, run)`, `points(put, part)` for the marks, `come(n, kind, x, z, height, to)` sends a flight in from a place, `once(key)` says a line once a mission, `after3(s, fn)`, `home(e, x, z)` lets one go (600 points when he is gone, nothing for one shot on his way), `shoot(from, at)` tracer that is only seen, `valley(points)` the middle of a canyon as it really lies.
 - `src/tamarisk.js`: the three old aircraft: friends in a shape of their own (`src/tamarisk-shape.js`), 150 m/s, 30 to 300 m over the ground, flown along a way or round a place; `fight()` hands them over to the fight's own pilots (nobody asks for that yet).
 - `src/rides.js`: lorries, tank lorries, gun lorries. Theirs are ground targets of the fight (twelve places, wrecks included) with a `k` of their own that are moved along a `Road`, or by `r.drive`; ours are friends in nobody's list, as the Morrow is in Long Swell. A kill of one is told to `update(dt, lost)`: the rules never hear of it, so its points are a row of the class's own.
-- `src/landship.js`: Old Patience. She takes the cruiser's place in the fight (`C.cruiser`) and the cruiser's and the submarine's places for parts while she is there (`take`, `off`), so `src/combat.js` knows nothing of her. An engine is `alive` only while both its plates are off; `lostE` says which are gone.
+- `src/landship.js`: Old Patience. She takes the cruiser's place in the fight (`C.cruiser`) and the cruiser's and the submarine's places for parts while she is there (`take`, `off`), so `src/combat.js` knows nothing of her. An engine is `alive` only while both its plates are off, the furnace only while its doors stand open; `lostE` says which engines are gone.
 - What draws them is `src/act3-show.js`, fetched with the briefing (`behind('act3')`), and made there step by step.
 - *New in the rules:* a low run may set its radars' `beam` (`low.beam: { high, reach }`); `tell.scenery()` for a mission's class.
 - *Asked of the country:* `game.scenery.dust.wall({ x, z, dx, dz, half, long, high })` each frame and `.off()` (Dust Devil): where the storm stands. The rules of what is seen in it are the mission's own.
