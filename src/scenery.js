@@ -1739,7 +1739,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   // A country's own skies over the ones there are (areas/desert-sky.js: { noon: { ... }, ... }): what a sky's name stands for while that country is up; null: home's again. What was worked out for the
   // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
-  const plainSkies = { ...skies }; let overSky = null, oldSky = false; const away = () => !!(game.areas?.up || overSky);
+  const plainSkies = { ...skies }; let overSky = null, oldSky = false, skyDue = false; const away = () => !!(game.areas?.up || overSky);
   const skiesOver = (over = null) => {
     if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
@@ -1793,6 +1793,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     push(to, () => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } }, () => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
   };
   const layAhead = () => {
+    if (skyDue && !game.started && atmo.kept.has(home) && cloudsFor.get(home)) { skyDue = false; setSky(home, true, true); }
     if (oldSky && !change.to && (!game.hid || game.started)) setSky(sky, true, true);
     if (away()) { if (game.areas.up) layAbroad(game.areas.up); else if (!game.hid || game.started) skiesOver(null); return; }      // (its skies are here already and it is still on the way: if he turns back meanwhile, home has its own again)
     const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && b !== sky && skies[b] ? b : sky;
@@ -1983,8 +1984,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     emit('sky:home', name);
     return true;
   };
-  on('end', () => { turnsTo.clear(); setSky(home, hours.begin(), true); freeMirrors(sky); mood(); if (north?.stands === false) north.standIns(true); });
-  on('begin', () => { if (hours.begin()) setSky(sky, true); prepareLate(sky); mood(true); });
+  // (over another country the home sky is one of its own that nobody has asked for yet: got ready in steps, and up when it is there. All at once it was a quarter of a second of every Restart, for a sky that was gone again in the same breath)
+  on('end', () => { turnsTo.clear(); if (away() && home !== sky) { skyDue = true; prepareSky(home); } else setSky(home, hours.begin(), true); freeMirrors(sky); mood(); if (north?.stands === false) north.standIns(true); });
+  on('begin', o => { if (skyDue) { skyDue = false; if (o?.mode !== 'mission') setSky(home); } if (hours.begin()) setSky(sky, true); prepareLate(sky); mood(true); });
 
   // the base on the largest island (missions send bombers at it): where it is, and everything that stands there
   const base = spot ? { x: spot.x, y: spot.height, z: spot.z, height: spot.height, heading: spot.heading, island: big.name,
