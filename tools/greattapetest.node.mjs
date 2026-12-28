@@ -10,10 +10,10 @@ let fails = 0, passed = 0, die = 1; const dt = 1 / 30, still = { x: 0, y: 0, yaw
 const check = (name, ok, extra = '') => { if (ok) passed++; else fails++; console.log(ok ? 'PASS' : 'FAIL', name, extra); };
 Math.random = () => (die = (die * 16807) % 2147483647) / 2147483647;
 const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, shared: { uSunDir: { value: new THREE.Vector3(0, 1, 0) } } }, tape = new Tape(); listen(tape, on, game);
-for (const who of ['cruiser', 'submarine']) {
+for (const who of ['cruiser', 'submarine', 'longnight']) {
   die = 11; const flight = new Flight({ pitch: 0 }), C = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight }); C.onEvent = (n, ...a) => emit(n, ...a); C.setEnabled(false); C.ground = () => 0;
   Object.assign(game, { flight, combat: C, started: true, replay: null }); tape.clear(); flight.pos.set(25600, 900, 38400); C.player.invuln = 1e9;
-  const F = C[who], o = { x: 25900, z: 36200, heading: 60, radio: false, calm: true }; if (who === 'cruiser') C.spawnCruiser(o); else C.spawnSubmarine({ ...o, after: 2, target: { x: 30000, z: 20000 } });
+  if (who === 'longnight') { flight.pos.y = 2500; C.spawnLongNight({ x: 25900, y: 2700, z: 36200, heading: 60, radio: false, calm: true }); } const F = C[who], o = { x: 25900, z: 36200, heading: 60, radio: false, calm: true }; if (who === 'cruiser') C.spawnCruiser(o); else if (who === 'submarine') C.spawnSubmarine({ ...o, after: 2, target: { x: 30000, z: 20000 } });
   const truth = [], left = () => F.slots.filter(e => (F.left ? F.left[e.fortI] : F.look.life.value[e.fort.tag] > 0)).length; let hits = 0, now = 0;
   const steps = 62 / dt; for (let i = 0; i < steps; i++) {
     if (i > 14 / dt && i % 45 === 0 && F.up) { const e = F.slots.find(e => e.alive && e.fort.kind !== 'core') ?? F.slots.find(e => e.alive); if (e) { hits++; C._hitEnemy(e, 1e6, 'missile'); } }

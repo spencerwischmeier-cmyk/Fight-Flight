@@ -117,7 +117,7 @@ export const KINDS = alike({
   //   guns          how far down and how far up its turrets can point, from its own wings (radians)
   //   low           how high over the sea or the land it flies (m); ring: how far out it circles
   gunship: {
-    id: 'gunship', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 420, speed: 0.55, turn: 0.42, size: 2.2, tint: [0.95, 0.62, 0.34], gap: 2,
+    id: 'gunship', name: 'Gunship', many: 'gunships', tag: 'GUNSHIP', armour: 420, speed: 0.55, turn: 0.42, size: 2.9, tint: [0.95, 0.62, 0.34], gap: 2,
     brain: 'gunship', fire: 0, hold: 1, fireRange: 0, fireCone: 0, evade: false, flareAt: 1500, flareEvery: 0.5, spoof: 0.2, score: 400,
     belly: 0.3, back: 1.7, guns: [-24 * DEG, 52 * DEG], low: 520, ring: 1150,
     gunRange: 1900, gunEvery: 0.13, gunHit: 3, gunSpeed: 860, gunSpread: 0.032, flakRange: 3400, flakEvery: 1.5, flakHit: 8, flakNear: 55,

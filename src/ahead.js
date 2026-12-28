@@ -93,6 +93,7 @@ export function bringsWith(mission) {
     seen.add(o);
     if (o.type === 'boat' || o.type === 'salvo') big.add('submarine');
     if (o.aircraft === 'transport') convoy = true; else if (typeof o.aircraft === 'string') aircraft.add(o.aircraft);
+    if (o.night?.route) big.add('longnight');          // (the airship of the second act's last mission)
     for (const k in o) { if ((k === 'cruiser' || k === 'hideout') && o[k]) big.add(k); look(o[k], d + 1); }
   };
   look(mission, 0);

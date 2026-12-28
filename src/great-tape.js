@@ -4,15 +4,16 @@
 import { Quaternion, Vector3 } from 'three';
 import { FF } from './tape.js';
 const _low = new Vector3();
-const all = C => [C.fortress, C.cruiser, C.submarine], PHASES = ['none', 'armoured', 'open', 'falling'], STATES = ['deep', 'rise', 'top', 'dive'], TWO = 2 * Math.PI, wrap = a => a - TWO * Math.round(a / TWO);
+const all = C => [C.longnight?.lent && C.fortress === C.longnight ? C.longnight.lent : C.fortress, C.cruiser, C.submarine, C.longnight], PHASES = ['none', 'armoured', 'open', 'falling'], STATES = ['deep', 'rise', 'top', 'dive'], TWO = 2 * Math.PI, wrap = a => a - TWO * Math.round(a / TWO);
 
-export function greatNow(C, FW, i) { const L = all(C); for (let k = 0; k < 3; k++) if (L[k]?.phase && L[k].phase !== 'none') { FW[i] = k; return L[k]; } FW[i] = 0; return C.fortress; }
+export function greatNow(C, FW, i) { const L = all(C); for (let k = 0; k < 4; k++) if (L[k]?.phase && L[k].phase !== 'none') { FW[i] = k; return L[k]; } FW[i] = 0; return C.fortress; }
 // a part that has not been shot away (once its back is broken nothing on it is `alive`, though most of it is still there)
 export const stands = (F, e) => { const L = F.look?.life?.value; return L && e.fort?.tag != null ? L[e.fort.tag] > 0 : e.alive; };
 // (the submarine: what it is doing, for how long, how wet, and its missiles in their wells: gone, or how far up)
 export function subNow(F, G, o) { G[o] = Math.max(0, STATES.indexOf(F.st)); G[o + 1] = F.stT; G[o + 2] = F.wet; let b = 0; for (let k = 0; k < F.birds.length; k++) b += Math.round(Math.max(-1, Math.min(1, F.birds[k])) * 50 + 50) * 128 ** k; G[o + 3] = b; }
 
 export function noGreat(C, but = null) {
+  if (C.longnight?.lent && C.fortress === C.longnight && but !== C.longnight) C.longnight.off();
   for (const F of all(C)) { if (!F?.burning || F === but) continue; F.phase = 'none'; F.burning.length = 0; if (F.pops) F.pops.length = 0; F.wasOn = -1; for (const e of F.slots) { e.alive = false; e.on = false; } }
 }
 // Its turrets follow the player's jet as they did in the fight (`update` in src/fortress.js: the same sums and the same pace, without the firing). It need not be on the tape: where they point
@@ -29,7 +30,7 @@ export function turretsFollow(F, C, dt, now = false) {
 }
 // i, j: the looks before and after now; u: how far between them; base: which copy of the wrapped world; lens: where it is seen from
 export function greatThen(C, T, i, j, u, dt, base, lens) {
-  const G = T.F, a = i * FF, b = j * FF, phase = G[a + 6], who = T.FW[i], F = phase ? all(C)[who] : null;
+  const G = T.F, a = i * FF, b = j * FF, phase = G[a + 6], who = T.FW[i], F = phase ? all(C)[who] : null; if (F && who === 3) { F.look.build(); F.take(); }          // (the airship stands in the fortress' place while she is on the film)
   for (const X of all(C)) if (X?.burning && X !== F && X.phase !== 'none') { noGreat(C, F); break; }
   if (!F?.burning) return;
   const v = G[b + 6] && T.FW[j] === who ? u : 0, at = k => G[a + k] + (G[b + k] - G[a + k]) * v, on = Math.floor(G[a + 8] + 0.5), sub = who === 2, turn = wrap(G[b + 4] - G[a + 4]) * v;
@@ -47,10 +48,11 @@ export function greatThen(C, T, i, j, u, dt, base, lens) {
   // what was shot away burns on (that which was lost before the film begins has burned for a while)
   if (F.wasOn !== on) { const was = F.wasOn; F.wasOn = on; F.burning.length = 0; for (let s = 0; s < F.slots.length; s++) { const p = F.slots[s].fort; if (!(Math.floor(on / 2 ** s) & 1)) F.burning.push({ at: p.kind === 'engine' ? p.nozzle ?? p.at : p.at, half: p.half, since: was >= 0 && Math.floor(was / 2 ** s) & 1 ? F.age : F.age - 99 }); } }
   if (F.up) turretsFollow(F, C, dt, fresh);
+  F.shows?.(dt);
   if (!(dt > 0)) return;
   if (phase === 3) {
     if (F.look.lights) F.look.lights.value = Math.max(0, 1 - F.fallT / 7);
-    if (who) { F._boil(dt, Math.min(1, F.fallT / 26)); for (let k = F.burning.length - 1; k >= 0; k--) if (F.world(F.burning[k].at, _low, F.burning[k].half).y < 1) F.burning.splice(k, 1); }          // (what is under water is out)
+    if (who === 3) F.fires(dt); else if (who) { F._boil(dt, Math.min(1, F.fallT / 26)); for (let k = F.burning.length - 1; k >= 0; k--) if (F.world(F.burning[k].at, _low, F.burning[k].half).y < 1) F.burning.splice(k, 1); }          // (what is under water is out)
   } else if (sub) { if (F.st === 'deep') F._bubbles(dt); else F._white(dt); }
   if (!sub || F.pos.y > -8) F._burn(dt);
 }

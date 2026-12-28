@@ -1,5 +1,7 @@
 # Enemy aircraft and missile models
 
+**New in round 33: the great ones have grown** (Nightwharf 3.4 times: 730 m; the Ironwake 1.6: 480 m long; the Hollowtide 1.6: 300 m; the gunship 1.6: 54 m; the icebreaker 1.5: 290 m), **the Long Night** (an airship, drawn 620 m long and flown 1.85 times that: 1,150 m) and **the stage they stand on**: `docs/STAGE.md`. Sizes below are the shapes' own metres.
+
 New in round 23, at the very end: **the heavy, the jammer and the gunship with edged bodies**, and **the glint**. New in round 22, before it: **the fighter, the drone and the winged missile built again**. Before it, round 21: **the skimmer**, which lives on the sea.
 
 New in round 12: **the Hollowtide** (a submarine) and its **winged missiles**, **helicopters**, and **searchlights that matter**.

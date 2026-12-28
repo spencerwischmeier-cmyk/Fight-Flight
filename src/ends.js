@@ -25,7 +25,7 @@ import { dimNook } from './enemy-shapes.js';
 export const HULKS = 6, PARTS = 6, NOSE = 0, RIGHT = 1, LEFT = 2, TAIL = 3, FIN = 4, ENGINE = 5;
 export const ENDS = ['', 'dive', 'roll', 'wing', 'parts', 'ball', 'skip'];
 const G0 = 9.81, CLIFF = 18, SEA_LOW = 320;          // below this over the sea it may come down on the water in one piece (m)
-const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 2.4, transport: 4.6, heli: 1.7, lifter: 1.6, skimmer: 3.1 };          // where the body snaps (m behind the middle)
+const CUT = { fighter: 0.8, ace: 0.8, heavy: 3, drone: 0.9, jammer: 3.6, gunship: 3.8, transport: 4.6, heli: 1.7, lifter: 1.6, skimmer: 3.1 };          // where the body snaps (m behind the middle)
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = (dt, r) => 1 - Math.exp(-dt * r);
 const big = e => clamp(e.size, 0.6, 1.8);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);

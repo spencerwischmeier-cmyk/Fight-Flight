@@ -13,16 +13,17 @@ const GUNS = PARTS.filter(p => p.kind === 'turret');
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
 
 export class SubMeshes {
-  constructor(far, many) {
+  constructor(far, many, scale = 1) {
+    this.scale = scale;
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
-    this.mat = fortressMaterial(far, this.life, this.lights, 1);
+    this.mat = fortressMaterial(far, this.life, this.lights, 1, { scale, marks: false, thin: 0.7, ports: [0, 0, 0, 0] });
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.whole = one(); this.fore = one(); this.aft = one(); this.simple = one();
     this.gun = many(speck, 2); this.leaf = many(speck, 6); this.bird = many(speck, 3); this.pieces = [this.gun, this.leaf, this.bird];
     this.worn = wornMaterial(far, far?.uGrit?.value, 1);
     this.shade = veilMesh(buildShade(), 1, far);          // (its real shape from the start: four colours a corner is a shader of its own, built on the title screen)
-     this.wake = shipWake(far, 11.6, 180, -90, 620);
+     this.wake = shipWake(far, 11.6 * scale, 180 * scale, -90 * scale, 620 * scale);
     this.all = [this.whole, this.fore, this.aft, this.simple, ...this.pieces, this.shade, this.wake]; this.built = false;
   }
   *ahead() {
@@ -62,7 +63,7 @@ export class SubMeshes {
   // the dark shape on the water: how plain (0 to 1). (Its strength is in its corners; fainter is done by making it narrower.)
   dark(x, z, heading, k) {
     const m = this.shade; m.visible = k > 0.03; m.count = m.visible ? 1 : 0; if (!m.visible) return;
-    m.setMatrixAt(0, _m.compose(_p.set(x, 0.9, z), _q.setFromEuler(_e.set(0, heading, 0)), _v.set(0.35 + 0.75 * k, 1, 0.75 + 0.3 * k))); m.instanceMatrix.needsUpdate = true;
+    m.setMatrixAt(0, _m.compose(_p.set(x, 0.9, z), _q.setFromEuler(_e.set(0, heading, 0)), _v.set((0.35 + 0.75 * k) * this.scale, 1, (0.75 + 0.3 * k) * this.scale))); m.instanceMatrix.needsUpdate = true;
   }
   // its wake on the water
   foam(x, z, heading, speed) { this.wake.sail(x, z, heading, speed); }

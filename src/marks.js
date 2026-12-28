@@ -33,12 +33,13 @@ export function installPartMarks(game, { label }) {
   const stroke = lineOf;
 
   function ship(hud, F, camera) {
-    const g = hud.g, t = combat.target;
+    const g = hud.g, t = combat.target, great = game.boss?.shows?.(F) ? game.boss : null;
     let any = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const k of KINDS) named[k] = null;
     g.beginPath();
     for (const e of F.slots) {
       if (!e.alive || !e.on) continue;
+      if ((great || F.dist > 5000) && e !== t) continue;          // (a boss: nothing over it but the one part he is aiming at. It is to be looked at)
       const x = e.sx, y = e.sy, k = e.fort.kind;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       if (e === t) continue;
@@ -71,7 +72,7 @@ export function installPartMarks(game, { label }) {
     }
     // (far off she is a dark shape among the clouds: her name over her, and how far)
     const d = F.pos.distanceTo(combat.player.pos);
-    if (d < 2600 || d > 22000) return;
+    if (d < 2600 || d > 22000 || (great && t?.alive && t.own === F)) return;          // (a boss has its name over its bar)
     const p = hud._project(spots[0].copy(F.pos).setY(F.pos.y + (F.S.reach ?? 150) * 0.35), camera);
     if (!p.on || p.y > hud.sill()) return;
     const name = F.tagUp ??= F.S.name.replace(/^The /, '').toUpperCase(), y = p.y - 24;
