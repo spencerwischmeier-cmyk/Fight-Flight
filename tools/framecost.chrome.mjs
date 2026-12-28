@@ -97,10 +97,11 @@ const SENT = () => {
 // much of that is working out where everything in the scene stands
 const SCRIPT = () => {
   const R = window.__flight.renderer, gl = R.getContext(), names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], P = Object.getPrototypeOf(gl), S = window.__jet.scene, o = { ms: 1e9, place: 1e9, things: 0, shown: 0 };
-  for (const n of names) gl[n] = () => {};
+  const many = gl.getExtension('WEBGL_multi_draw') ?? {}, more = ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL'];
+  for (const n of names) gl[n] = () => {}; for (const n of more) many[n] = () => {};
   try {
     for (let k = 0; k < 12; k++) { let a = performance.now(); for (let i = 0; i < 10; i++) window.__draw(); o.ms = Math.min(o.ms, (performance.now() - a) / 10); a = performance.now(); for (let i = 0; i < 10; i++) S.updateMatrixWorld(); o.place = Math.min(o.place, (performance.now() - a) / 10); }
-  } finally { for (const n of names) delete gl[n]; }
+  } finally { for (const n of names) delete gl[n]; for (const n of more) delete many[n]; }
   S.traverse(() => o.things++); S.traverseVisible(() => o.shown++);
   return o;
 };
