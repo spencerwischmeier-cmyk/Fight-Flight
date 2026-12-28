@@ -11,6 +11,8 @@ import * as THREE from 'three';
 const LEAST = 12000, WAIT = 9000, LOOK = 2500;
 const LIVE = new Set(['aShade', 'aLook', 'aSpot', 'aLit']);
 const gone = new WeakMap(), lists = new WeakMap(); let gl = null, last = null, fetched = null;
+export const isGone = a => gone.has(a);      // (it is on the chip and only there: src/send-ahead.js has nothing to send)
+export const isWide = a => (gone.get(a)?.Kind ?? a.array).BYTES_PER_ELEMENT === 4;      // (numbers of four bytes, or of two: asked without fetching them back)
 function back() {
   const g = gone.get(this), a = new g.Kind(g.length); if (fetched.length < 40) fetched.push(new Error(`${g.name} of ${g.whose}`).stack);
   if (gl.isBuffer(g.buffer)) { gl.bindBuffer(gl.COPY_READ_BUFFER, g.buffer); gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, a); gl.bindBuffer(gl.COPY_READ_BUFFER, null); }
