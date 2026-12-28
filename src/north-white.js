@@ -75,7 +75,7 @@ export class Falls {
 function calving(F, j, was, dt) {
   const at = (s, f, y, o) => { o.x = j.x + j.sx * s + j.dx * f; o.z = j.z + j.sz * s + j.dz * f; o.y = y; return o; }, t = j.t, half = j.wide / 2;
   if (was === 0) for (let i = 0; i < 5; i++) { at((i / 4 - 0.5) * j.wide * 0.9, 20, j.high * (0.9 + 0.2 * Math.random()), _a); F.puff(_a.x, _a.y, _a.z, j.dx * 9, 5, j.dz * 9, 2.6 + Math.random(), 5, 22, 0.8, 1.2); }          // (a line of dust along the crack)
-  while (j.n < 30 && t > 0.15 + j.n * 0.09) { j.n++; at(rnd(half * 0.95), 22 + 8 * Math.random(), j.high * (0.35 + 0.6 * Math.random()), _a); F.block(_a.x, _a.y, _a.z, j.dx * (4 + 12 * Math.random()) + j.sx * rnd(4), rnd(3), j.dz * (4 + 12 * Math.random()) + j.sz * rnd(4), 3 + 15 * Math.random() ** 2.2); if (j.n % 5 === 0) F.puff(_a.x, _a.y, _a.z, j.dx * 8, -9, j.dz * 8, 2.4, 7, 26, 0.75, 0.7, 0.35); }
+  while (j.n < 30 && t > 0.15 + j.n * 0.09) { j.n++; at(rnd(half * 0.95), 22 + 8 * Math.random(), j.high * (0.35 + 0.6 * Math.random()), _a); F.block(_a.x, _a.y, _a.z, j.dx * (4 + 12 * Math.random()) + j.sx * rnd(4), rnd(3), j.dz * (4 + 12 * Math.random()) + j.sz * rnd(4), 2.5 + 9.5 * Math.random() ** 2); if (j.n % 5 === 0) F.puff(_a.x, _a.y, _a.z, j.dx * 8, -9, j.dz * 8, 2.4, 7, 26, 0.75, 0.7, 0.35); }
   // the water: a curtain that goes up and falls back, one that rolls out over it, and the wave
   if (!j.hit && t > 1.75) {
     j.hit = 1; for (let i = 0; i < 13; i++) { const s = (i / 12 - 0.5) * 1.02 * j.wide, k = 1 - 0.55 * Math.abs(i / 6 - 1) + 0.25 * rnd(); at(s, 34, 4, _a); F.puff(_a.x + j.dx * 14, _a.y, _a.z + j.dz * 14, j.dx * 11 + j.sx * s * 0.05, 44 + 30 * k, j.dz * 11 + j.sz * s * 0.05, 6.4 + 1.8 * k, 13, 40 + 16 * k, 1, 0.34, 1); }
@@ -158,7 +158,7 @@ uniform float uHazeB, uLit; uniform vec3 uSunDir, uSmokeSun, uSmokeSky; varying 
 ${AIR_GLSL}
 void main() {
   vec4 p = instanceMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(instanceMatrix) * normal); vDist = length(cameraPosition - p.xyz); float sun = max(dot(n, uSunDir), 0.0), up = 0.5 + 0.5 * n.y, grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11));
-  vCol = vec3(0.86, 0.95, 1.0) * (mix(uSmokeSun, vec3(grey), 0.4) * sun * 1.3 * uLit + mix(uSmokeSky, vec3(uSmokeSky.g * 1.05), 0.45) * (0.8 + 1.0 * up)) + vec3(0.02, 0.10, 0.14) * uSmokeSky.g * (1.0 - up);
+  vCol = vec3(0.86, 0.95, 1.0) * (mix(uSmokeSun, vec3(grey), 0.4) * sun * 1.3 * uLit + mix(uSmokeSky, vec3(uSmokeSky.g * 1.05), 0.45) * (0.9 + 1.3 * up) * (1.9 - 0.8 * uLit)) + vec3(0.02, 0.10, 0.14) * uSmokeSky.g * (1.0 - up);
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist); gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 const ICE_FRAG = /* glsl */`
@@ -197,7 +197,7 @@ export function readyFalls() {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); g.setAttribute('aRun', dyn(WAVES, 4)); g.setAttribute('aBig', dyn(WAVES, 4)); g.instanceCount = 0; F.waves = soft('wave from the ice', g, WAVE_VERT, WAVE_FRAG, 3.2); }
   { const g = new THREE.InstancedBufferGeometry(), P = [], X = [], N = 22; for (let i = 0; i <= N; i++) for (const x of [-1, 1]) P.push(x, (i / N) ** 1.2, 0); for (let i = 0; i < N; i++) { const a = i * 2; X.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     U.uClock = F.clock = { value: 0 }; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); g.setAttribute('aFoot', dyn(THREADS, 4)); g.setAttribute('aHow', dyn(THREADS, 2)); g.instanceCount = 0; F.threads = soft('smoke of a stove', g, THREAD_VERT, THREAD_FRAG, 3.35); }
-  { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.sign(p.getX(i)), y = Math.sign(p.getY(i)), z = Math.sign(p.getZ(i)), h = (a, b) => 0.36 + 0.2 * Math.abs(Math.sin(12.9 * (x * a + y * b + z * 1.7 + 5))); p.setXYZ(i, x * h(1, 2.3), y * h(2.1, 0.7), z * h(0.4, 3.1)); } g.computeVertexNormals();
+  { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.sign(p.getX(i)), y = Math.sign(p.getY(i)), z = Math.sign(p.getZ(i)), h = (a, b) => 0.24 + 0.34 * Math.abs(Math.sin(12.9 * (x * a + y * b + z * 1.7 + 5))); p.setXYZ(i, x * h(1, 2.3), y * h(2.1, 0.7), z * h(0.4, 3.1)); } g.computeVertexNormals();
     const m = F.stones = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ name: 'blocks of ice', uniforms: { ...U, uLit: F.uLit = { value: 1 } }, vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }), BLOCKS); m.name = 'blocks of ice'; m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
   return F;
 }
