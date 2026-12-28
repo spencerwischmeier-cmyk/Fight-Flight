@@ -2067,6 +2067,7 @@ body.replay #after{display:none!important}
   <div class="side"><div id="af-path"><canvas id="af-chart" aria-label="Where you flew"></canvas><p id="af-flown"></p></div><div><p class="sub" id="af-near-head">Within reach</p><div id="af-near"></div></div></div>
   <div class="feet"><button class="big" id="af-menu" data-back>Main menu</button><i></i><button class="big" id="af-hangar">Hangar</button><button class="big" id="af-replay" hidden>Watch the replay</button><button class="big main" id="af-again">Fly again</button></div>
 </section>
+<div id="act-card" aria-hidden="true" hidden><span id="at-no"></span><b id="at-name"></b><em id="at-where"></em></div>
 <div id="dive" aria-hidden="true" hidden></div><div id="go-card" aria-hidden="true" hidden><i id="gc-pic"></i><b id="gc-name"></b><span id="gc-say"></span><u></u></div>
 <section id="front" aria-label="Fight Flight" hidden>
   <button id="front-go" data-first><span class="mark"><b>Fight</b> <em>Flight</em></span><span class="rule"></span><span class="press"><i class="a">Tap to start</i><i class="b">Press any button</i><i class="c">Loading</i></span><span class="foot">Best with sound on<span> and the phone held sideways</span></span></button>
@@ -2095,6 +2096,15 @@ body.replay #after{display:none!important}
 @media (orientation:portrait) and (max-width:520px){#help .sheet{gap:7px;padding:9px 16px 8px}.padmap svg{width:min(214px,58vw)}.phone svg{width:min(186px,50vw)!important}}
 </style>
 <style>
+/* ---- the name of an act over its country, as its first mission begins (src/act-film.js): two dark bars, and the words low at the left */
+#act-card{position:fixed;inset:0;z-index:7;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 calc(var(--gr) + 10px) calc(9vh + 22px) calc(var(--gl) + 10px);color:var(--ink);text-shadow:0 2px 22px rgba(5,8,12,.75),0 1px 3px rgba(5,8,12,.6);transition:opacity .3s}
+#act-card[hidden]{display:none}#act-card.gone{opacity:0}
+#act-card::before,#act-card::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#05070b}#act-card::before{top:0}#act-card::after{bottom:0}
+#at-no{font-size:16px;font-weight:600;letter-spacing:.06em}body.film #film-skip{z-index:8}
+#act-card{background:radial-gradient(90vw 80vh at 0 100%,rgba(5,8,12,.62),rgba(5,8,12,0) 70%)}#at-name{font-family:var(--display);font-weight:300;font-size:clamp(48px,19vh,92px);line-height:.98;letter-spacing:.05em}#at-where{font-style:normal;font-size:15px;letter-spacing:.03em;margin-top:4px}#at-where[hidden]{display:none}
+#act-card.go>*{animation:act-word 1s cubic-bezier(.2,.7,.2,1) .7s backwards}#act-card.go>b{animation-delay:.95s}#act-card.go>em{animation-delay:1.3s}
+@keyframes act-word{from{opacity:0;transform:translateY(12px)}}
+@media (orientation:portrait){#at-name{font-size:15.5vw}}
 /* ---- the campaign's eight acts (src/menu-acts.js): eight slices of eight countries from edge to edge, one of them open; upright they lie one over another. The photograph in a slice never changes its size, only how much of it shows */
 #mission:has(#mission-acts:not([hidden])){background:#0a0f16;overflow:hidden;place-items:stretch;grid-template:minmax(0,1fr)/minmax(0,1fr)}
 #mission-acts.sheet{box-sizing:border-box;width:100%;height:100%;max-height:none;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:9px}

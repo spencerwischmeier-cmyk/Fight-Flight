@@ -9,6 +9,7 @@ import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js'
 import { jetPic, SHEET } from './jet-pics.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
+import { installActFilm } from './act-film.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
 import { RIVALS, badgeOf } from './mission-rivals.js';
 import { inWords } from './acts.js';
@@ -309,6 +310,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // five taps on the game's name within six seconds: a box for a code (src/open-all.js)
   { let taps = []; const h1 = start.querySelector('h1'); if (h1) h1.style.pointerEvents = 'auto'; h1?.addEventListener('pointerdown', e => { taps = [...taps.filter(t => e.timeStamp - t < 6000), e.timeStamp]; if (taps.length === 4) import('./open-all.js'); if (taps.length >= 5) { taps = []; import('./open-all.js').then(m => setTimeout(m.ask, 60)); } }); }
 
+  installActFilm({ wanted: () => !globalThis.navigator?.webdriver || game.params?.get?.('act') === '1' });          // (the name of an act over its country, as its first mission begins)
   const acts = installActs({ live });          // (the campaign's page of eight acts: missions.js asks for it as Campaign is pressed)
   return { live, front, pick, words, pages, acts, tellAct, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

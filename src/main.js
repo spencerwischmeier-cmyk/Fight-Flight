@@ -683,8 +683,12 @@ const filmWanted = () => !STILL && TAKEOFF !== '0' && (TAKEOFF === '1' || (takeo
 function setTakeoff(v) { takeoffOn = v !== '0'; film.ship = v === '2'; store.set('takeoff', v); pressed('takeoff', x => x === v); }      // '1' the airfield, '2' the ship, '0' none
 // As a flight begins: the aircraft goes to the runway and the film's camera takes over. With no airfield, no
 // wheels or any error it simply does not start, and the flight begins as it always has.
+let ending = false, titled = false;                                              // (the film that is on is an act's title: the take-off is still to come)
 let endedAt = -1e9;                                              // when the last flight was cleared away (end())
-function startFilm() {
+function startFilm(then = false) {
+  // acts: an act's first mission begins with the act's name over its country (src/act-film.js); the take-off, where there is one, comes after it
+  const title = then || STILL || performance.now() - endedAt < 300 ? null : game.actFilm?.(mode);
+  if (title && film.start({ flight, plan: title, size: jet.model?.size })) { titled = true; viewKept = rig.mode; rig.mode = 'chase'; document.body.classList.add('film'); ui.film.hidden = false; sound.sting('act'); return; }
   // replay: from the ship's catapult when the flight says so (game.takeoff.from, for this flight only) and she is there
   // (a mission taken up again half way begins somewhere else, with her far behind: then it is no start of hers, and no film)
   const from = film.from, ship = from === 'carrier' && game.carrier?.on && (mode === 'free' || flight.pos.distanceTo(game.carrier.pos) < 4000) ? game.carrier : null; film.from = null;
@@ -717,6 +721,7 @@ film.onEnd = why => {
   world.reset = true;
   document.body.classList.remove('film');
   ui.film.hidden = true;
+  if (titled) { titled = false; if (started && !ending) startFilm(true); }
 };
 film.onGear = () => { sound.play?.('gearUp'); };                 // the legs start up: their whine, and two thumps as they come home
 const skipFilm = e => { if (film.on && !e?.repeat) film.skip(); };      // (a key held down since before the film is not a press)
@@ -946,7 +951,7 @@ function end() {
   if (!started) return;
   if (holding) { holding = null; document.body.classList.remove('holding'); ui.status.hidden = true; }
   photo?.leave(true);
-  film.finish('skip');
+  ending = true; film.finish('skip'); ending = false;
   endedAt = performance.now();
   ran.save();
   store.set('flown', '1');
