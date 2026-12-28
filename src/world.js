@@ -125,7 +125,7 @@ export class World {
       uSunE: { value: new THREE.Vector3() }, uSunEHigh: { value: new THREE.Vector3() },
       uAmbSky: { value: new THREE.Vector3() }, uAmbZenith: { value: new THREE.Vector3() },
       uWave: { value: waves }, uNoise: { value: noise }, uWisps: { value: wispMap() }, uClouds: { value: null }, uWeather: { value: this.weather.texture }, uDrift: this.field.uDrift,
-      uTime: { value: 0 }, uCrisp: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
+      uTime: { value: 0 }, uPixelAngle: { value: 0.001 }, uSunDisc: { value: 380 },
       // the rest of what a sky preset sets (applyAtmosphere below); these are the values for 'dusk'
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
@@ -181,7 +181,7 @@ export class World {
     const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
-    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.3 : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
+    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 
   // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything

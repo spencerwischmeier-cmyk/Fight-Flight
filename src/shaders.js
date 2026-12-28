@@ -476,9 +476,8 @@ uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
 uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
-#define HIT_K 1.6
-#define HIT_W 4.0
-#define HIT_D 1.0
+#define HIT_K 2.0
+#define HIT_W 5.0
 #define HIT_A 0.6
 uniform vec4 uRays;                    // the new rays' own picture where it is coarser than this one: one over its size (xy), and how far this frame's rays are moved, as a share of the whole picture (zw). x 0: they lie point on point
 // The last picture, read between its points along a curve that keeps edges as sharp as they were (Catmull-Rom, five reads). Read in straight lines
@@ -505,7 +504,6 @@ void main() {
   vec4 avg = sum / 12.0;
   // how much the neighbours disagree sets how far the remembered picture may differ from this frame
   vec4 dev = sqrt(max(sq / 12.0 - avg * avg, 0.0)) * 2.0 + 0.004;
-  if (uRays.x > 0.0) dev *= HIT_D;
   // where was this bit of cloud on screen last frame?
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
@@ -520,7 +518,7 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 900.0 : 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 560.0 : 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
@@ -935,7 +933,7 @@ vec3 rainbow(vec3 rd) {
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
 // squares. So it is read as a smooth curve through its points instead: four reads for one. (In flight too since round 27: at dusk the lit rims were stairs three points
 // high. Not for the sea from under the clouds: there is nothing between it and the eye but rain and haze, which have no rims)
-uniform float uFeet, uCrisp; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
+uniform float uFeet; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
 vec4 cloudsAt(vec2 uv, bool plain) {
   if (plain) return texture(uClouds, uv);
   // (the curve's weights as they are; where its four looks fall as two short curves near enough to them, three quarters of the way out from the one point: no root, no division)
@@ -943,8 +941,7 @@ vec4 cloudsAt(vec2 uv, bool plain) {
   // (round 28: two opposite ones of the four first. Both quite clear, as in all the open blue: there is no rim here, and two looks and half the sums are saved. What a third would have added is a sixtieth at most, at three points in ten thousand)
   vec4 p = texture(uClouds, b), q = texture(uClouds, a); if (min(p.a, q.a) > 0.9998) return p;
   vec2 lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f));
-  vec4 c = mix(mix(p, texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), q, lo.x), lo.y);
-  c = max(c + uCrisp * (c - 0.5 * (p + q)), 0.0); c.a = min(c.a, 1.0); return c;      // (round 30: a twentieth crisper, by the two looks there are, for what fewer rays a frame leave softer)
+  return mix(mix(p, texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), q, lo.x), lo.y);
 }
 
 void main() {
