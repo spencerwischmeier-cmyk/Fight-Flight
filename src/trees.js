@@ -4,9 +4,12 @@
 // the ground is painted with (COUNTRY_GLSL in town.js) whether a tree stands there, how high the ground is, and lights it there.
 // Beyond the grid the painted woods carry on by themselves.
 //
+// (BEAT, round 30) The places lie tile by tile in the list, some seventy metres a side in the inner ring, and a frame draws only the tiles that are in the picture and have land high enough for
+// a tree under them (`Trees._tiles`): all 9,200 places used to be asked, twice each (the trees, their shadows), behind the lens and over the open sea too, by the longest corner shader there is.
+//
 // Each is a picture of a tree that turns to the camera (two triangles; the pictures are those round the airfield, around.js) and leans back
 // for whoever looks down on it. Two rings, both pushed out ahead of the camera, where they are seen: every tree to about 260 m, and one in
-// nine from there to 930 m, standing up out of the painted crowns. One draw call, about 14,900 triangles (18,500 within 130 m of the ground), and only below 2,600 m.
+// nine from there to 930 m, standing up out of the painted crowns. At the very most 14,900 triangles (18,500 within 130 m of the ground), a third of them in most pictures, and only below 2,600 m.
 import * as THREE from 'three';
 import { COUNTRY_GLSL, SEGS } from './town.js';
 import { STAND_FRAG, SHADE_FRAG, LEAVES } from './around.js';
@@ -14,6 +17,7 @@ import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 import { CLEAR_LINE, VIADUCT } from './viaduct.js';
+import { InSight, SIGHT, seenAt } from './in-sight.js';
 
 const WORLD = 65536;
 const near = d => d - WORLD * Math.round(d / WORLD);
@@ -57,7 +61,9 @@ vec3 skyLut(vec3 d) {
   return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
 ${CLEAR_LINE}vec4 ground(vec2 p) { return texture2D(uGround, ((p + uGrid.x) / uGrid.y + 0.5) / uGrid.z); }
+vec3 corner1;
 void main() {
+  corner1 = position * 0.5;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vPic = vec2(0.0); vSide = vSun = vSunE = vAmb = vAlb = vAir = vec3(0.0); vRest = vec4(0.0);
 #ifdef UNDER
   vDark = 0.0;
@@ -172,30 +178,30 @@ void main() {
     vDark = lum1 / (lum1 + sky1) * (1.0 - smoothstep(620.0, 980.0, dist));
     if (vDark < 0.24) {      // (in the shade: a dark round its foot, SHADE_VERT in around.js)
       vDark = 0.42 * (1.0 - smoothstep(260.0, 420.0, dist)) * smoothstep(0.0, 1.0, size); if (vDark < 0.02 || low || hedge) return;
-      vec2 q1 = vec2(position.x * 2.0, position.y * 2.0 - 1.0), o1 = q1 * tall * (bush ? broad * 0.5 : wideOf(kind) * (kind == 0.0 ? 0.62 : 0.42));
+      vec2 q1 = vec2(corner1.x * 2.0, corner1.y * 2.0 - 1.0), o1 = q1 * tall * (bush ? broad * 0.5 : wideOf(kind) * (kind == 0.0 ? 0.62 : 0.42));
       vec3 at1 = vec3(foot.x + o1.x, ground(p + o1).r + 0.25, foot.z + o1.y); gl_Position = projectionMatrix * viewMatrix * vec4(at1, 1.0);
       vec3 b1 = cameraPosition - at1; float f1 = length(b1); vec4 n1 = projectionMatrix * viewMatrix * vec4(at1 + b1 / f1 * min(1.5 + 0.014 * f1, 0.5 * f1), 1.0); gl_Position.z = n1.z / n1.w * gl_Position.w; vPic = q1 + 10.0; return;
     }
-    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = (grove ? way * deep * (0.95 * position.y - 0.45) : vec2(0.0)) + out1 * position.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * position.x;
+    vec2 way = -normalize(uSunDir.xz + 1e-5), out1 = way * tall * min(sqrt(max(1.0 - uSunDir.y * uSunDir.y, 0.0)) / max(uSunDir.y, 0.05), 3.2), along = (grove ? way * deep * (0.95 * corner1.y - 0.45) : vec2(0.0)) + out1 * corner1.y + (hedge && bush ? run * step2 * 1.2 : vec2(-way.y, way.x) * tall * (bush ? broad : wideOf(kind))) * corner1.x;
     vec3 at = vec3(foot.x + along.x, ground(p + along).r + 0.25, foot.z + along.y); if (abs(at.y - g.r) > 0.9 * length(along) + 1.0) at.y = g.r;      // (every corner on the ground that is there)
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     vec3 back = cameraPosition - at; float far1 = length(back); vec4 near1 = projectionMatrix * viewMatrix * vec4(at + back / far1 * min(1.5 + 0.014 * far1, 0.5 * far1), 1.0); gl_Position.z = near1.z / near1.w * gl_Position.w;      // (the ground that is drawn is not to a hand's breadth the ground asked for: held a little nearer the eye)
-    vPic = vec2((kind + 0.5 + position.x * 0.97) / 10.0, position.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top); return; }
+    vPic = vec2((kind + 0.5 + corner1.x * 0.97) / 10.0, corner1.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top); return; }
 #else
   { vec4 c = projectionMatrix * viewMatrix * vec4(foot, 1.0); if (dist > 90.0 && (c.w < 0.0 || abs(c.x) > 1.06 * c.w + 40.0)) return; }      // (not in the picture: nothing to work out)
   vec3 in1 = to / dist, right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.72 * smoothstep(0.15, 0.85, -in1.y)));
-  float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 && !grove ? 1.25 : 1.0), side = position.x * (own < 0.5 ? 1.0 : -1.0);
+  float wide = tall * (bush ? broad : wideOf(kind)) * (0.88 + 0.24 * r.y) * (aCell.z == 1.0 && !grove ? 1.25 : 1.0), side = corner1.x * (own < 0.5 ? 1.0 : -1.0);
   if (hedge && bush) {      // (a length of hedge or wall lies along its field's edge and reaches to the next; looked along, it turns to the eye and is no wider than it is thick. All of them turned to the eye and of one width, a hedge was a ladder)
     float past1 = dot(right.xz, run), s1 = smoothstep(0.08, 0.40, abs(past1)); wide = mix(wall ? 0.9 : 1.15 * tall, step2 * (1.16 + 0.3 * r.y), s1) * size;
     right = normalize(mix(right, vec3(run.x, 0.0, run.y) * (past1 < 0.0 ? -1.0 : 1.0), s1)); up = normalize(mix(up, vec3(0.0, 1.0, 0.0), wall ? 0.8 : 0.3));
   }
-  float sway = top > 0.5 ? 0.0 : position.y * position.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
-  vec3 wp = foot + right * (position.x * wide + sway) + up * position.y * tall;
-  if (grove) { wide /= 1.0 + 1.9 * max(abs(dot(lie, right.xz)) - 0.25, 0.0); foot.y -= 0.9; vec2 on1 = normalize(in1.xz + 1e-5) * deep * (position.y - 0.5); float to1 = ground(p + on1).r - g.r; if (position.y > 0.5 && to1 < 0.0) { float down1 = min(1.0, -1.6 * to1 / tall); on1 *= 1.0 - 0.8 * down1; to1 *= 1.0 - down1; } wp = foot + right * (position.x * wide + sway) + vec3(on1.x, to1 + position.y * tall, on1.y); }      // (where the hill falls away behind it one sees its first row at its full height: laid down the slope it was a caterpillar)
-  if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * position.x * wide;      // (its foot lies along the slope)
+  float sway = top > 0.5 ? 0.0 : corner1.y * corner1.y * tall * 0.011 * (sin(uTime * 1.3 + p.x * 0.021 + own * 3.0) + 0.5 * sin(uTime * 3.1 + own * 40.0));
+  vec3 wp = foot + right * (corner1.x * wide + sway) + up * corner1.y * tall;
+  if (grove) { wide /= 1.0 + 1.9 * max(abs(dot(lie, right.xz)) - 0.25, 0.0); foot.y -= 0.9; vec2 on1 = normalize(in1.xz + 1e-5) * deep * (corner1.y - 0.5); float to1 = ground(p + on1).r - g.r; if (corner1.y > 0.5 && to1 < 0.0) { float down1 = min(1.0, -1.6 * to1 / tall); on1 *= 1.0 - 0.8 * down1; to1 *= 1.0 - down1; } wp = foot + right * (corner1.x * wide + sway) + vec3(on1.x, to1 + corner1.y * tall, on1.y); }      // (where the hill falls away behind it one sees its first row at its full height: laid down the slope it was a caterpillar)
+  if (stand) wp.y += clamp(dot(lie, right.xz), -0.9, 0.9) * (outcrop ? 0.55 : 1.0) * corner1.x * wide;      // (its foot lies along the slope)
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, position.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top);
-  vSide = vec3(position.x * 2.0, position.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
+  vPic = vec2((kind + 0.5 + side * 0.97) / 10.0, corner1.y * (grove ? 0.485 : bush ? 0.49 - 0.02 * top : 0.985) + 0.004 + (grove ? 0.5 : 0.508) * top);
+  vSide = vec3(corner1.x * 2.0, corner1.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
   float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
@@ -208,7 +214,7 @@ void main() {
   vec3 haze = airLeft(uHazeB * dist * airShare(cameraPosition.y, wp.y), dist);
   vAir = airBefore(airColor(skyLut(normalize(vec3(in1.x, 0.004, in1.z))), uAmbSky, dist, uSunDir.y), dist, g.g) * (1.0 - haze);
   vAlb *= 3.1; vAmb *= haze; vSunE *= haze;
-  vRest = vec4(grove ? 0.30 + 0.70 * position.y : position.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
+  vRest = vec4(grove ? 0.30 + 0.70 * corner1.y : corner1.y, top > 0.5 ? 0.0 : 0.55 * pow(max(dot(in1, uSunDir), 0.0), 6.0), low || sheep ? dist * 60.0 : dist, 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, wp.y));      // (the last: a hill above a sea mist has none of it in front)
 #endif
 }`;
 // (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
@@ -236,6 +242,23 @@ export function groundTexture(isl, lit, step, toHalf = THREE.DataUtils.toHalfFlo
   return t;
 }
 
+const SIDE = [8, 9, 8], TILE = 6;                                       // places along a tile's side in each ring; corners to a place in the list
+const PART = [1, 0.9, 0.8, 0.7, 0.6];                                   // how much of the list may be drawn, `spare` 0 to 3 and "smooth": the same places as when it was one list in a shuffled order
+// Lays the places tile by tile, each tile's in the order they had: { cells, tiles: [{ ring, x, z (its middle, in places), half, from, upto: [how far for each of PART] }] }
+export function treeTiles(wide, close) {
+  const by = new Map(); const put = (c, rank, of) => { const s = SIDE[c[2]], a = Math.floor(c[0] / s), b = Math.floor(c[1] / s), k = `${c[2]} ${a} ${b}`; let t = by.get(k); if (!t) by.set(k, t = { ring: c[2], x: (a + 0.5) * s, z: (b + 0.5) * s, half: s / 2, list: [] }); t.list.push([c, rank / of]); };
+  wide.forEach((c, i) => put(c, i, wide.length)); close.forEach((c, i) => put(c, 0, 1));      // (the close ring is there whole or not at all)
+  const cells = [], tiles = [...by.values()].sort((a, b) => a.ring - b.ring || Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  for (const t of tiles) { t.from = cells.length * TILE; t.upto = PART.map(p => t.from + t.list.filter(([, r]) => r < p - 1e-9).length * TILE); for (const [c] of t.list) cells.push(c); delete t.list; }
+  return { cells, tiles };
+}
+// The lowest and the highest ground of every so many squares of an island's grid
+const BLOCK = 4;
+function highLow(isl) {
+  const n = isl.n, m = Math.ceil((n + 1) / BLOCK), hi = new Float32Array(m * m).fill(-1e4), lo = new Float32Array(m * m).fill(1e4);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const o = Math.floor(j / BLOCK) * m + Math.floor(i / BLOCK), h = isl.h[j * (n + 1) + i]; if (h > hi[o]) hi[o] = h; if (h < lo[o]) lo[o] = h; }
+  return { m, hi, lo };
+}
 export function treeCells(rings = RINGS.slice(0, 2)) {      // every place in the wide rings, in a shuffled order (so fewer can be drawn by drawing fewer of the list)
   const out = [];
   rings.forEach(r => { for (let z = -r.half; z < r.half; z++) for (let x = -r.half; x < r.half; x++) {
@@ -253,12 +276,11 @@ export class Trees {
   // `homes`: [{ isl, shade, uTown, field, lie }] the islands that have woods; `shared` the land's own uniforms; `pics` the pictures of trees, once around.js has painted them
   constructor({ scene, shared, homes, pics }) {
     this.homes = homes; this.step = 0; this.now = null;
-    const g = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const wide = treeCells(), cells = wide.concat(treeCells([RINGS[2]])), a = new Float32Array(cells.length * 3);
-    cells.forEach((c, i) => a.set(c, i * 3));
-    g.setAttribute('aCell', new THREE.InstancedBufferAttribute(a, 3));
-    this.count = wide.length; this.all = cells.length; g.instanceCount = this.count;      // (the close ring at the end of the list: drawn only from low down)
+    // (four corners to a place, of four small whole numbers each: where in the grid and which ring; which corner of the picture, doubled)
+    const { cells, tiles } = treeTiles(treeCells(), treeCells([RINGS[2]])), n = cells.length, at = new Int8Array(n * 16), of = new Int8Array(n * 16), idx = new Uint16Array(n * TILE);
+    cells.forEach((c, i) => { for (let k = 0; k < 4; k++) { const o = (i * 4 + k) * 4; at[o] = k === 1 || k === 2 ? 1 : -1; at[o + 1] = k > 1 ? 2 : 0; of[o] = c[0]; of[o + 1] = c[1]; of[o + 2] = c[2]; } [0, 1, 2, 0, 2, 3].forEach((k, j) => { idx[i * TILE + j] = i * 4 + k; }); });
+    const shape = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('aCell', C); g.setIndex(I); return g; }, P = new THREE.BufferAttribute(at, 4), C = new THREE.BufferAttribute(of, 4), I = new THREE.BufferAttribute(idx, 1), g = shape();
+    this.tiles = tiles;
     this.u = { ...shared, uGround: { value: null }, uGrid: { value: new THREE.Vector4() }, uIsle: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() }, uMid2: { value: new THREE.Vector2() },
       uRoads: { value: Array.from({ length: SEGS }, () => new THREE.Vector4()) }, uRoadK: { value: new Array(SEGS).fill(1) },
       uField: { value: new THREE.Vector4(0, 0, 1, 0) }, uTown: { value: new THREE.Vector4() }, uStood: { value: 0 }, uReef: { value: 0 }, uWorn: { value: null }, uWornAt: { value: 1 }, uPics: pics ?? { value: null } };
@@ -266,11 +288,11 @@ export class Trees {
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.mesh.name = 'trees'; this.mesh.frustumCulled = false; this.mesh.visible = false;
     // their shadows: the same places over again, laid down on the ground before the trees are drawn (one draw call more, and one look at the picture for each point it darkens)
-    const f = new THREE.InstancedBufferGeometry(); f.setAttribute('position', g.attributes.position); f.setAttribute('aCell', g.attributes.aCell); f.setIndex(g.index); f.instanceCount = this.count;
+    const f = shape();
     this.under = new THREE.Mesh(f, new THREE.ShaderMaterial({ defines: { UNDER: 1 }, uniforms: this.u, vertexShader: VERT, fragmentShader: UNDER_FRAG, side: THREE.DoubleSide, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
     this.under.name = 'shadows of the woods'; this.under.frustumCulled = false; this.under.visible = false; this.under.renderOrder = 0.1; this.mesh.renderOrder = 0.2;
-    scene.add(this.mesh, this.under);
+    this.sight = new InSight(this.mesh); this.dark = new InSight(this.under); scene.add(this.mesh, this.under);
   }
   // The light has moved (a new sky) or the land is drawn coarser or finer: the ground textures follow, one at a time.
   refresh(step) { this.step = step; for (const h of this.homes) h.stale = true; }
@@ -290,7 +312,7 @@ export class Trees {
     if (this.under) this.under.visible = this.mesh.visible && !smooth && spare < 2 && c.y < 1500;
     if (!this.mesh.visible) { if (!this.u.uGround.value) this._wear(this.homes[0]); return; }
     if (this.now !== home) this._wear(home);
-    this.u.uEye.value.set(dx, dz); if (this.lie) { this.u.uWorn.value = this.lie.uWorn.value; this.u.uWornAt.value = this.lie.uWornAt.value; }
+    this.cx = c.x; this.cz = c.z; this.u.uEye.value.set(dx, dz); if (this.lie) { this.u.uWorn.value = this.lie.uWorn.value; this.u.uWornAt.value = this.lie.uWornAt.value; }
     const e = camera.matrixWorld.elements, fx = -e[8], fz = -e[10], b = RINGS[1].ahead;      // (looking straight down, the rings sit round the camera)
     // (from the ground of the airfield, where no tree stands within 250 m, the full-grown trees are wanted further out: at its edge)
     let out = 0;
@@ -298,10 +320,25 @@ export class Trees {
     const a = RINGS[0].ahead + 200 * out;
     this.u.uMid.value.set(dx + fx * a, dz + fz * a, dx + fx * b, dz + fz * b);
     // how high over the ground: from low down, and with time to spare for it, the close ring as well
-    const { isl } = home, k = v => Math.min(isl.n, Math.max(0, Math.round((v + isl.radius) / isl.cell))), low = this.all && !smooth && spare === 0 && c.y - Math.max(0, isl.h?.[k(dz) * (isl.n + 1) + k(dx)] ?? 0) < RINGS[2].under;
+    const { isl } = home, k = v => Math.min(isl.n, Math.max(0, Math.round((v + isl.radius) / isl.cell))), low = !smooth && spare === 0 && c.y - Math.max(0, isl.h?.[k(dz) * (isl.n + 1) + k(dx)] ?? 0) < RINGS[2].under;
     if (low) this.u.uMid2.value.set(dx + fx * RINGS[2].ahead, dz + fz * RINGS[2].ahead);
-    this.mesh.geometry.instanceCount = low ? this.all : Math.round(this.count * (smooth ? 0.6 : 1 - 0.1 * spare));
-    if (this.under) this.under.geometry.instanceCount = Math.round(this.count * (1 - 0.1 * spare));
+    this._tiles(home, dx, dz, low, smooth ? 4 : spare);
+  }
+  // Which tiles are in the picture, and have ground a tree may stand on? (`part`: how much of each, PART.) A tile's ball holds whatever stands in it, moved to its hedge, and for the shadows
+  // as far as the lowest sun throws one.
+  _tiles(home, dx, dz, low, part) {
+    const { isl } = home, G = home.high ??= highLow(isl), M = this.u.uMid.value, M2 = this.u.uMid2.value, sun = this.u.uSunDir.value, least = home.reef ? 2.7 : 9, T = this.sight, U = this.dark, cast = 21 * Math.min(Math.sqrt(Math.max(1 - sun.y * sun.y, 0)) / Math.max(sun.y, 0.05), 3.2);
+    const b = isl.cell * BLOCK, k = v => Math.min(G.m - 1, Math.max(0, Math.floor((v + isl.radius) / b))); T.start(); U.start();
+    for (const t of this.tiles) {
+      if (t.ring === 2 && !low) continue;
+      const s = RINGS[t.ring].step, x = (Math.floor((t.ring === 2 ? M2.x : t.ring ? M.z : M.x) / s) + t.x) * s, z = (Math.floor((t.ring === 2 ? M2.y : t.ring ? M.w : M.y) / s) + t.z) * s, r = t.half * s + 1.2 * s, R = r + 2 * isl.cell;
+      let hi = -1e4, lo = 1e4; for (let j = k(z - R), J = k(z + R); j <= J; j++) for (let i = k(x - R), I = k(x + R); i <= I; i++) { const o = j * G.m + i; if (G.hi[o] > hi) hi = G.hi[o]; if (G.lo[o] < lo) lo = G.lo[o]; }
+      if (!SIGHT.all && (hi < (t.ring === 2 ? 0.9 : least) || lo > (t.ring === 2 ? 900 : 620) || Math.max(Math.abs(x), Math.abs(z)) - r > isl.radius)) continue;
+      const Y = (Math.max(lo, 0) + hi) / 2 + 8, up = (hi - Math.max(lo, 0)) / 2 + 18, w = r * 1.4143 + (t.ring === 2 ? 6 : 26);
+      if (seenAt(this.cx + x - dx, Y, this.cz + z - dz, Math.hypot(w, up), false) >= 0) T.add(t.from, t.upto[t.ring === 2 ? 0 : part]);
+      if (t.ring !== 2 && this.under.visible && seenAt(this.cx + x - dx, Y, this.cz + z - dz, Math.hypot(w + cast, up), false) >= 0) U.add(t.from, t.upto[part]);
+    }
+    T.end(); if (this.under.visible) U.end();
   }
   // the trees round the airfield are drawn by around.js: none of these there, and none at all for whoever is well inside that country
   stood(yes, c) {

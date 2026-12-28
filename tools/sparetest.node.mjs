@@ -16,10 +16,16 @@ check('smoke behind the eye does not count against what is ahead', lay([...Array
 const fire = [puff('fire', 0.2), puff('flash', 0.2), puff('spark', 0.2), puff('flare', 0.2), puff('boil', 0.1), puff('ember', 0.3)];
 // (seven of six: a flare is a point and its glow)
 check('fire, flashes, sparks and flares are never touched', JSON.stringify(lay(fire, 3, ahead)) === JSON.stringify(lay(fire, 0, ahead)) && lay(fire, 3, ahead).length === 7);
-const { treeCells, Trees } = await import('../src/trees.js'); const all = treeCells().length;
-const T = Object.assign(Object.create(Trees.prototype), { homes: [{ isl: { x: 0, z: 0, radius: 3000 }, tex: {}, stale: false }], count: all, step: 1, mesh: { visible: false, geometry: {} }, u: { uPics: { value: { image: { width: 1024 } } }, uGround: { value: 1 }, uEye: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector4() } }, _wear(h) { this.now = h; } });
-const cam = y => ({ position: new THREE.Vector3(0, y, 0), matrixWorld: new THREE.Matrix4() }), trees = [0, 1, 2, 3].map(k => { T.update(cam(500), false, k); return T.mesh.geometry.instanceCount; });
-check('trees thin out a tenth at a time', trees[0] === all && trees.every((t, i) => !i || t < trees[i - 1]), JSON.stringify(trees));
+const { treeCells, treeTiles, Trees } = await import('../src/trees.js'), { InSight, SIGHT } = await import('../src/in-sight.js'), all = treeCells().length;
+{ // (all tiles, wherever they lie: SIGHT.all) a tenth fewer at each step, and the very places the shuffled list gave when it was one
+  const n = 40, isl = { x: 0, z: 0, radius: 3000, n, cell: 150, h: new Float32Array((n + 1) ** 2).fill(60) }, wide = treeCells(), { cells, tiles } = treeTiles(wide, []), mesh = () => ({ visible: false, userData: {}, geometry: { setDrawRange() {} } }), m = mesh(), v = () => ({ value: new THREE.Vector4() }), one = x => ({ value: x });
+  const T = Object.assign(Object.create(Trees.prototype), { homes: [{ isl, tex: {}, stale: false }], tiles, step: 1, mesh: m, under: mesh(), u: { uPics: one({ image: { width: 1024 } }), uGround: one(1), uEye: one(new THREE.Vector2()), uIsle: one(new THREE.Vector2()), uTown: v(), uGrid: v(), uMid: v(), uMid2: v(), uReef: one(0), uSunDir: one(new THREE.Vector3(0.6, 0.8, 0)) } });
+  T.homes[0].uTown = new THREE.Vector4(); T.sight = new InSight(m); T.dark = new InSight(T.under); SIGHT.all = true;
+  const cam = y => ({ position: new THREE.Vector3(0, y, 0), matrixWorld: new THREE.Matrix4() }), trees = [0, 1, 2, 3].map(k => { T.update(cam(500), false, k); return T.sight.triangles / 2; });
+  check('trees thin out a tenth at a time', trees[0] === all && trees.every((t, i) => !i || Math.abs(t - all * (1 - 0.1 * i)) <= 1), JSON.stringify(trees));
+  const key = c => c.join(), first = new Set(wide.slice(0, Math.round(all * 0.8)).map(key)); let same = 0, n8 = 0; for (const t of tiles) for (let i = t.from; i < t.upto[2]; i += 6) { n8++; if (first.has(key(cells[i / 6]))) same++; }
+  check('and the same ones as ever', n8 === first.size && same === n8, `${same} of ${n8}`);
+  isl.h.fill(-20); T.homes[0].high = null; SIGHT.all = false; T.update(cam(500), false, 0); check('none are asked for over the sea', T.sight.triangles === 0 && !m.visible, String(T.sight.triangles)); }
 // the photographs on the ground: told to the chip once at each change, never handed over again, and left alone while they are still a grey dot
 const { lookLess } = await import('../src/base-ground.js'), told = [], photo = { isTexture: true, anisotropy: 8, version: 1, image: { width: 1024 } }, dot = { isTexture: true, anisotropy: 1, image: { width: 1 } };
 const chip = { properties: { get: () => ({ __webglTexture: 'photo' }) }, extensions: { get: () => ({ TEXTURE_MAX_ANISOTROPY_EXT: 34046 }) }, getContext: () => ({ TEXTURE_2D: 3553, texParameterf: (a, b, n) => told.push(n) }), state: { bindTexture() {} }, capabilities: { getMaxAnisotropy: () => 16 } };
