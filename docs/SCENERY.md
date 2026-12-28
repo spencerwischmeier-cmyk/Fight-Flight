@@ -11,7 +11,7 @@
 | `mist` | first light on a still sea: mist lies on the water, gold toward the sun, hilltops and cliffs standing clear of it; sun dogs | one thin deck from 25 m to about 240 m, with rifts over a tenth of the sky; it hides whoever flies in it | on |
 | `noon` | a high sun to the right of the start heading, blue sky, deep blue water with glitter and lanes of wind | fair-weather heaps on one flat base at 1,400 m, round-topped, most under 2,500 m with a few towers to 4,000 m where the sky is busiest, in streets 5 km apart, a quarter of the sky; they drift at 9 m/s and their shadows with them | off |
 | `overcast` | flat grey light, no sun to be seen, a dark sea | one low grey deck, 1,400 m to about 2,600 m, heaped on top, with rifts over a seventh of the sky; drifts at 7 m/s | on |
-| `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a grey breaking sea; the horizon stays pale to fly by | deck over nine tenths of the sky, towers over an eighth | nearly full |
+| `storm` | foul weather: a dark deck from 950 m to about 1,700 m, towers standing out of it to 4,000 m, rain, lightning, a dark breaking sea; one bright torn gap at the horizon, toward where the sun is | deck over nine tenths of the sky, towers over an eighth | nearly full |
 | `rainbow` | a high clear evening after rain: a low sun on the right, opposite it a rainbow (42 degrees round, a faint second one outside) | great towers far off, lit pink, none within 15 km of where a flight starts | dim |
 | `front` | a clear gold evening, the sun low on the left; 11 km off, ahead and to the right and over the far half of Harrow, a wall of cloud five kilometres high with rain, lightning and a rough sea under it | the wall and its deck 12.5 km deep across the whole world, from 1,050 m to about 5,800 m; in the clear a few heaps, more toward the sun, high mackerel cloud | on |
 | `night` | a moon low ahead and to the right of the start heading, stars, its path on the water | few (half of dusk's), tall, silver-edged | full |
@@ -257,8 +257,9 @@ Inside a cloud (`within`) the noise is read once more, for dark and light going 
 
 **Round 14: a view that holds still** (`World._still`, 0 to 1 by the camera's speed: all of it below 40 m/s, none above 110: runway, deck, take-off film, the last of a
 landing). Each frame then looks at another of sixteen places in its large pixels and reads the noise 0.9 of a level finer (`uShake`), shadows from towers far off get
-a soft edge (`lightFar`, j), strides are a fifth shorter, and the background reads the clouds' picture as a smooth curve (`cloudsAt`, `uSoft`: four reads for one). In the
-fight all of it is 0 and `cloudsAt` is one read behind one branch. After a cut the first frames count alike (`uFresh`, `uEven`). What is remembered from the last frame is
+a soft edge (`lightFar`, j), strides are a fifth shorter, and the
+background reads the clouds' picture as a smooth curve (`cloudsAt`, `uGrid`: four reads for one; since round 27 in the fight too, or the lit rims at dusk were stairs three points high;
+only the sea seen from under the clouds has the one read). In the fight the rest of it is 0. After a cut the first frames count alike (`uFresh`, `uEven`). What is remembered from the last frame is
 pulled toward the new one as one colour, light and see-through together. Dark lines round clouds came from an empty picture taken for the last one, when the governor's step and the
 picture's size changed before one frame was drawn (`_cloudTargets`). `node tools/skystilltest.node.mjs`; `tools/skysoft.mjs` draws it with `still: 1` and, through the
 game's own blending pass, `blend: 1`. `DUSKY` (shaders.js) is how much the lumps of a torn sky show in the shade.
@@ -654,6 +655,12 @@ only changes the light on the meshes instead of building them again.
 - Its light (round 26): 6.2 at the stroke, half of that a kilometre off, 0.13 for the rest of the bank, and half of what the open sea had: at 9 and 0.3 the whole picture went pale and one did not see where it had struck.
 - The bolt (`_draw`, round 26): 40 pieces of stem that wander at every scale and up to 64 of branches, thin as hairs, that fork again and give out in the air; thinner than a point it is dimmer, not narrower (`BOLT_VERT`).
   `strikeOn` (the Nightwharf) keeps its own shape.
+- **The gap** (round 27; `gap` in `sky.js`, `gapAt` in `atmosphere.js`): the storm was one flat grey. Its air is dark now, but for one long bright gap low down toward where the sun stands, torn along its
+  top, and a small one far round from it. It is laid into the sky's own table, so the haze, the sea, the clouds' far ends and wet metal all have it and a frame pays nothing. The lowest third of a
+  degree of the table is what haze is painted with: it has only `haze` of the gap's light, or hills and scud before the dark sky are white paper, and the sea is pale to one's feet.
+- **A stroke lights one cloud** (round 27): its light falls off by the square of what it did, shows the lumps, and reaches the sea, the land and the jet by nearness (`reach` in `storm.js`, 0.32 in `moment.js`).
+- **Rain's curtains** reach down to the sea and are narrower: shafts with a side to them. Plain before a dark horizon; straight before the gap you see little of them.
+- **On the canopy** (round 27) a bead sits and grows for the first half of its life, then runs back over the glass; its light is the sky's behind it (`vLit`).
 - **From the seat** (`GLASS` in `src/storm.js`, round 26): a hundred beads that the air drives up the canopy and draws out into threads, toward the edges of the picture, none on the coaming; gone when he looks aside or down (`fromSeat`). Paid for with a hundred streaks.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three
   draw calls and 1,572 triangles at most. Its sea takes about seven texture reads a pixel.

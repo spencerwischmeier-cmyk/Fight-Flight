@@ -86,22 +86,26 @@ uniform vec3 uOff, uRel, uBox;   // how far the box has moved past the rain, and
 uniform vec2 uRes;
 uniform float uTime, uRain, uWet, uSpeed, uSnow, uSeat;
 varying vec3 vAt;                // across, along, and how solid
-varying float vLens;
+varying float vLens; varying vec3 vLit; uniform sampler2D uSkyLut; uniform vec2 uSunAz; uniform vec3 uLight;
 float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 void main() {
-  vLens = 0.0;
+  vLens = 0.0; vLit = uLight * 2.5;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vAt = vec3(0.0);
   float aspect = uRes.x / uRes.y;
   if (aSeed.w < -1.5) {
     // (round 26) from the seat: water on the canopy, small beads that the air drives up over the glass and draws out into threads, thicker toward the edges; next to none before his eyes, and none on the coaming
     if (uSeat < 0.05) return;
     vLens = 1.0;
-    float life = 0.55 + 0.9 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
-    if (h1(s + 5.0) > uWet * 1.15) return;
-    float a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.34 + 1.05 * sqrt(h1(s + 2.0)), size = 0.0040 + 0.0080 * h1(s + 3.0) * h1(s + 4.0), run = uSpeed * k * k, longer = 1.3 + 13.0 * run * (0.4 + h1(s + 6.0));
-    vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.42 * run) + over * 0.007 * sin(k * 17.0 + s), p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.45 * run);
+    // (round 27: a bead sits and grows, then the wind takes it and it runs back over the glass, thinner and longer the faster it goes. And each is as bright as the sky behind it: before the gap at the horizon they burn)
+    float life = 0.95 + 1.5 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
+    if (h1(s + 5.0) > uWet * 1.4) return;
+    float go = max(k - 0.35 - 0.25 * h1(s + 7.0), 0.0) * 1.9, run = uSpeed * go * go, a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.32 + 1.05 * sqrt(h1(s + 2.0)), size = (0.0046 + 0.0100 * h1(s + 3.0) * h1(s + 4.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.4, k)), longer = 1.15 + 15.0 * run * (0.4 + h1(s + 6.0));
+    vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.55 * run) + over * 0.010 * sin(go * 14.0 + s) * go, p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.50 * min(run, 1.0));
     gl_Position = vec4(c.x + p.x / aspect, c.y + p.y, -0.999, 1.0);
-    vAt = vec3(position.x, position.y, 2.1 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.55, 1.0, k)) * smoothstep(0.30, 0.85, r) * smoothstep(-0.30, -0.16, c.y));
+    vec3 rd = normalize(transpose(mat3(viewMatrix)) * vec3(c.x * aspect / projectionMatrix[1][1], c.y / projectionMatrix[1][1], -1.0));
+    float e = asin(clamp(rd.y, 0.012, 1.0)), u = acos(clamp(dot(rd.xz / max(length(rd.xz), 1e-5), uSunAz), -1.0, 1.0)) * 0.31830989;
+    vLit = uLight * 0.9 + textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb * 1.9;
+    vAt = vec3(position.x, position.y, 2.6 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.75, 1.0, k)) * smoothstep(0.28, 0.75, r) * smoothstep(-0.30, -0.16, c.y));
     return;
   }
   if (aSeed.w < 0.0) {
@@ -139,11 +143,11 @@ void main() {
 const RAIN_FRAG = /* glsl */`
 uniform vec3 uLight;
 uniform float uSnow;
-varying vec3 vAt;
+varying vec3 vAt, vLit;
 varying float vLens;
 void main() {
   float a;
-  vec3 c = uLight * 2.5;            // (water catches the light of the whole sky: brighter than what is behind it)
+  vec3 c = vLit;            // (water catches the light of the whole sky: brighter than what is behind it)
   if (vLens > 0.5) {
     float r2 = dot(vAt.xy, vAt.xy);
     if (r2 > 1.0) discard;
@@ -178,14 +182,14 @@ void main() {
   float fair = step(3.5, aAt.w), solid = aAt.w - 4.0 * fair, snow = step(1.5, solid), wall = step(aAt.z, 0.0);
   // (far off it hangs before the deck's last miles, a little higher than the deck's foot: the line the deck ends in goes down into it)
   vec3 p = vec3(aAt.x, up * (uLow + 260.0 + 0.035 * d * (1.0 - fair)), aAt.y);
-  p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
+  p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? mix(0.62 + 0.30 * smoothstep(2500.0, 9000.0, d), 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d), step(1.5, aAt.w)) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
   vC = vec4(position.x, up, (solid - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  vSort = vec3(wall * uShut, 1.0 / mix(0.45, mix(0.55, 0.03, wall), min(d / 6000.0, 1.0)), fair); vCol = vec3(0.0);
+  vSort = vec3(wall * uShut, 1.0 / mix(0.45, mix(0.17, 0.03, max(wall, 0.0)), min(d / 5000.0, 1.0)), fair); vCol = vec3(0.0);
   if (vC.z <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   vec3 rd = p - cameraPosition; float dist = max(length(rd), 1.0); rd /= dist;
   // dark against the pale horizon, and into the dark of the cloud it hangs from
-  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
+  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.25, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
   // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
   if (fair > 0.5) vCol = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * up);
   else if (snow > 0.5) { vCol = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; vC.z *= 0.85; }      // (snow is as pale as the sky it comes out of)
@@ -193,7 +197,7 @@ void main() {
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float air = exp(-uHazeB * dist * thick); vSort.z *= air; vCol = mix(vCol, skyLut(normalize(vec3(rd.x, 0.10, rd.z))) * (vec3(0.38, 0.40, 0.44) + 0.26 * (1.0 - uShut)), max(wall, uTurn * (1.0 - fair) * (1.0 - snow)) * up * (1.0 - 0.5 * air));      // (and in the air's own colour with distance: along a storm that comes in out of a blue sky its top was a row of black blots)
-  vC.z *= mix(0.40 + 0.60 * broad, 0.66 + 0.34 * broad, wall) * air;
+  vC.z *= mix(0.62 + 0.38 * broad, 0.66 + 0.34 * broad, wall) * air;      // (round 27: a storm's own reach the sea, but for their last two hundred metres, and are narrower: before the bright gap each is a dark shaft with a side to it and light between. They hung so thin over the water that nobody saw one)
 }`;
 const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex;
@@ -205,7 +209,7 @@ void main() {
   // long soft folds, hardly changing on the way down and drifting slowly; ragged at the sides, thin at the foot
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
-  float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + folds * 0.7 - 0.35);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
+  float side = 1.0 - smoothstep(0.24, 0.90, abs(vC.x) + folds * 0.8 + fine * 0.10 - 0.44);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
   float k = smoothstep(0.30, 0.70, folds * 0.7 + fine * 0.3), foot = min(vC.y * vSort.y, 1.0), a = vC.z * side * mix(0.72 + 0.28 * k, 0.84 + 0.16 * k, vSort.x) * (0.6 + 0.4 * vC.y) * (1.0 - smoothstep(0.58, 1.0, vC.y));
   // (a front's rain is thickest where it leaves the cloud, and hangs from it in dark fingers of every length: its foot was one ruled line over a pale strip)
   a = min(a * (1.0 + 0.7 * vSort.x * smoothstep(0.20, 0.58, vC.y + (folds - 0.5) * 1.1 + (fine - 0.5) * 0.12)), 0.94);
@@ -289,7 +293,7 @@ export class Storm {
     g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     this.drops = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...keep, side: THREE.DoubleSide, vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, uniforms: this.u = {
       uOff: { value: this.off }, uRel: { value: this.rel }, uBox: { value: new THREE.Vector3(...BOX) }, uRes: res, uTime: shared.uTime,
-      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light } }));
+      uRain: { value: 0 }, uWet: { value: 0 }, uSpeed: { value: 0 }, uSnow: { value: 0 }, uSeat: { value: 0 }, uLight: light, uSkyLut: shared.uSkyLut, uSunAz: shared.uSunAz } }));
     this.drops.name = 'rain'; this.drops.renderOrder = 60;
 
     g = quad(16, [-1, -0.6, -0.1, 0.4, 1]); this.at = new THREE.InstancedBufferAttribute(new Float32Array((CURTAINS + WALL) * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage);
@@ -400,8 +404,9 @@ export class Storm {
     if (time > this.next) this._strike(c, time);
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
     const sx = c.x + near(s.x - c.x), sz = c.z + near(s.z - c.z);
-    this.world.setFlash?.(sx, s.y, sz, f);
-    this.flash = f * Math.min(1, 3200 / Math.max(s.distance, 1));
+    const reach = Math.min(1, (1900 / Math.max(s.distance, 1)) ** 1.5);      // (by nearness: a stroke four kilometres off lit sea, jet and land as one right overhead, and the whole picture went pale)
+    this.world.setFlash?.(sx, s.y, sz, f, reach);
+    this.flash = f * reach;
     this.bolt.visible = s.bolt && f > 0.01;
     if (this.bolt.visible) { this.boltAt.set(sx, 0, sz); this.glow.value = 26 * f; }
     for (const l of this.late) if (l.at > 0 && time >= l.at) { l.at = -1; this.thunder?.(l.distance); }

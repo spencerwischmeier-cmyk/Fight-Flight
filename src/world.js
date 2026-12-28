@@ -130,7 +130,7 @@ export class World {
       uWater: { value: new THREE.Vector3(0.010, 0.060, 0.085) }, uVeil: { value: new THREE.Vector4(0.52, 0.74, 0.40, 0.84) },
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector3(0, 0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
-      uSoft: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
+      uGrid: { value: new THREE.Vector4(1, 1, 1, 1) }, uFeet: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
     });
     this.haze = this.cloudPass.u.uHazeB = this.bgPass.u.uHazeB; this.air = this.haze.value; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
     this.seaLight = new SeaLight(this);                    // what the sea's shader is told once a frame, and what stands in it (sea-light.js)
@@ -176,7 +176,7 @@ export class World {
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
     u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
     this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
-    this.bgPass.u.uSoft.value = 0.75 * s;
+    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.08 - 0.025 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
@@ -341,7 +341,7 @@ export class World {
     if (k <= 0 && f.w === 0) return;
     f.set(x, y, z, k);
     k *= near;
-    this.bgPass.u.uAmbSky.value.set(a[0] + 0.17 * k, a[1] + 0.20 * k, a[2] + 0.26 * k);      // (back to the sky's own as k reaches 0)
+    this.bgPass.u.uAmbSky.value.set(a[0] + 0.12 * k, a[1] + 0.15 * k, a[2] + 0.21 * k);      // (back to the sky's own as k reaches 0)
   }
 
   resize(w, h) {
@@ -364,7 +364,7 @@ export class World {
     this.cloudRT = new THREE.WebGLRenderTarget(cw, ch, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
     for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
     this.accum = [target(cw, ch, false), target(cw, ch, false)];
-    this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch);
+    this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch); this.bgPass.u.uGrid.value.set(cw, ch, 1 / cw, 1 / ch);
   }
 
   // ---- the cloud shape again, worked out here instead of on the graphics chip, so the game can ask

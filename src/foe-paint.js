@@ -17,7 +17,7 @@ import * as THREE from 'three';
 export const LOOKS = {
   fighter: { a: [0.070, 0.077, 0.074], b: [0.190, 0.174, 0.132], patch: 7, seat: [0, 0.97, -3.3, 0.64], bow: -4.55, flash: [0.235, 0.062, 0.03], strips: [[0.06, -6.7, -5.5], [0.14, 5.2, 6.7]] },
   ace: { a: [0.060, 0.062, 0.070], b: [0.112, 0.040, 0.035], patch: 9, seat: [0, 0.97, -3.3, 0.64], bow: -4.55, strips: [[0.06, -7.0, -5.8], [0.14, 5.5, 7.0]] },
-  heavy: { a: [0.098, 0.122, 0.158], b: [0.192, 0.222, 0.258], patch: 14, seat: [0.55, 1.36, -17.7, 1.0], bow: -17.3, flash: [0.26, 0.20, 0.055], strips: [[0.3, -14.6, -12.2], [0.55, 12.4, 14.6]] },
+  heavy: { a: [0.052, 0.065, 0.084], b: [0.100, 0.116, 0.136], patch: 14, seat: [0.55, 1.36, -17.7, 1.0], bow: -17.3, flash: [0.26, 0.20, 0.055], strips: [[0.3, -14.6, -12.2], [0.55, 12.4, 14.6]] },
   drone: { a: [0.092, 0.104, 0.120], b: [0.150, 0.162, 0.178], patch: 4.5 },
   jammer: { a: [0.085, 0.115, 0.09], b: [0.15, 0.175, 0.135], patch: 11, seat: [0.45, 1.12, -9.2, 0.86], bow: -8.9, flash: [0.235, 0.20, 0.115], strips: [[0.2, -7.4, -5.9], [0.3, 4.4, 5.9]] },
   gunship: { a: [0.12, 0.105, 0.08], b: [0.225, 0.18, 0.12], patch: 11, seat: [0.6, 1.5, -7.0, 1.1], bow: -6.8, flash: [0.20, 0.05, 0.028], strips: [[0.75, -5.4, -3.6], [0.75, 3.4, 5.0]] },
@@ -25,7 +25,7 @@ export const LOOKS = {
   winged: { a: [0.03, 0.06, 0.068], b: [0.045, 0.085, 0.09], patch: 6 },
   skimmer: { a: [0.058, 0.086, 0.098], b: [0.128, 0.165, 0.172], patch: 12, seat: [0.48, 2.42, -14.5, 2.06], bow: -14.3, flash: [0.34, 0.115, 0.022], strips: [[0.35, -12.4, -10.2], [0.35, 4.6, 6.8]] },
   heli: { a: [0.06, 0.065, 0.045], b: [0.13, 0.12, 0.08], patch: 6, seat: [0, 0.62, -3.5, 0.1], bow: -3.05 },
-  lifter: { a: [0.085, 0.08, 0.055], b: [0.17, 0.145, 0.095], patch: 9, seat: [0.6, 1.05, -6.7, 0.55], bow: -6.5 },
+  lifter: { a: [0.060, 0.058, 0.040], b: [0.120, 0.104, 0.070], patch: 9, seat: [0.6, 1.05, -6.7, 0.55], bow: -6.5 },
 };
 
 export function paintUniforms(kind, noise) {
@@ -109,6 +109,8 @@ export const PAINT_COLOR = /* glsl */`
   col = mix(col, mix(uCamoB.rgb, uCamoA.rgb, smoothstep(0.5 - soft, 0.5 + soft, big.r)) * gloss * clamp(vPaint.g / (0.52 * (uCamoA.g + uCamoB.g)), 0.5, 1.25), up);          // (with the soot and the rubbed edges the shape was made with)
   if (kind > 2.5) col *= 1.0 - uCamoA.x * smoothstep(0.5 - soft, 0.5 + soft, big.r) * plain;      // (two tones of its own colour)
   // plates apart; one in twelve has been changed; hatches in some
+  // (and whole sections apart, three and four metres long, as they came from different sheds and were painted in different years: what is still seen of a bomber at three hundred metres. A pixel's size does not matter to them)
+  { float part = wing ? floor(vSkin.y / 3.1) + 5.0 * step(0.35, vSkin.x) + 17.0 * side : floor(vBody.z / 4.3) + 3.0 * step(0.55, abs(bn.y)) * sign(bn.y), far1 = mote(vec2(part, 3.0 + floor(kind))); col *= 1.0 + (0.26 * far1 - 0.13) * plain; }
   col *= mix(1.0, 0.93 + 0.14 * h1, show); if (h2 > 0.92) col = mix(col, dot(col, vec3(0.4)) * vec3(0.95, 0.93, 0.82), 0.45 * show);
   if (h3 > 0.66) { vec2 b = abs(in2 - vec2(h1 - 0.5, h2 - 0.5) * 0.16) - vec2(0.1 + 0.07 * h1, 0.13 + 0.14 * h2); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0); seams = max(seams, 0.8 * seam(d - 0.02, 0.012, px)); col *= 1.0 - 0.09 * show * step(d, 0.02) * (h2 - 0.3); }
   // the weather: bleached and mottled above, oil drawn aft from the frames, long streaks with the air, soot in the hollows

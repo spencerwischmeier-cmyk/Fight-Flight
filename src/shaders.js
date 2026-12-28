@@ -403,7 +403,7 @@ void main() {
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
       float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += thruE * (through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
-      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 + 0.56 * smoothstep(0.40, 0.86, sd.z));
+      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.17)); L += amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
@@ -412,7 +412,8 @@ void main() {
       if (uFlash.w > 0.0) {                    // a stroke lights the cloud round it from inside, and the rest of the bank a little (round 26: less, and closer round it: the whole picture went pale, sky and sea, and one did not see where it was)
         vec3 q = p - uFlash.xyz;
         float r2 = dot(q, q);
-        L += vec3(0.70, 0.80, 1.0) * uFlash.w * (6.2 / (1.0 + r2 / 1.1e6) + 0.13 * exp(-r2 / 5.0e7)) * (0.35 + 0.65 * exp(-d * 2.5));
+        float in1 = 1.0 / (1.0 + r2 * 9.0e-7);
+        L += vec3(0.66, 0.78, 1.0) * uFlash.w * (8.0 * in1 * in1 + 0.012) * (0.22 + 0.78 * exp(-d * 2.5)) * (0.60 + 0.75 * smoothstep(0.42, 0.90, sd.z));      // (round 27: by the square of that again. The light reached five kilometres, and every cloud in the picture went the same pale grey: one is lit, and the rest stay dark)
       }
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)
@@ -899,22 +900,21 @@ vec3 rainbow(vec3 rd) {
 }
 
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
-// squares. While the view holds still (uSoft over 0) it is read as a smooth curve through its points instead: four reads for one.
-uniform float uSoft;
-vec4 cloudsAt(vec2 uv) {
-  if (uSoft <= 0.0) return texture(uClouds, uv);
-  vec2 size = vec2(textureSize(uClouds, 0)), at = uv * size - 0.5, f = fract(at), base = floor(at) + 0.5;
-  vec2 f2 = f * f, f3 = f2 * f, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0;
-  vec2 lo = w0 + w1, hi = 1.0 - lo, a = (base - 1.0 + w1 / lo), b = base + 1.0 + w3 / hi;
-  // (uSoft between 0 and 1: on the way there, the four reads drawn together to the one point)
-  a = mix(at + 0.5, a, uSoft) / size; b = mix(at + 0.5, b, uSoft) / size;
-  return (texture(uClouds, a) * lo.x + texture(uClouds, vec2(b.x, a.y)) * hi.x) * lo.y + (texture(uClouds, vec2(a.x, b.y)) * lo.x + texture(uClouds, b) * hi.x) * hi.y;
+// squares. So it is read as a smooth curve through its points instead: four reads for one. (In flight too since round 27: at dusk the lit rims were stairs three points
+// high. Not for the sea from under the clouds: there is nothing between it and the eye but rain and haze, which have no rims)
+uniform float uFeet; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
+vec4 cloudsAt(vec2 uv, bool plain) {
+  if (plain) return texture(uClouds, uv);
+  // (the curve's weights as they are; where its four looks fall as two short curves near enough to them, three quarters of the way out from the one point: no root, no division)
+  vec2 at = uv * uGrid.xy - 0.5, f = fract(at), base = at - f + 0.5, lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f)), a = (base - 0.15 + f * (0.55 - 0.15 * f)) * uGrid.zw, b = (base + 0.75 + f * (0.25 + 0.15 * f)) * uGrid.zw;
+  return mix(mix(texture(uClouds, b), texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), texture(uClouds, a), lo.x), lo.y);
 }
 
 void main() {
   vec3 rd = viewRay(vUv);
-  vec4 cl = cloudsAt(vUv);
-  vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);      // (behind solid cloud neither is worked out)
+  vec4 cl = cloudsAt(vUv, rd.y < -0.01 && uCamPos.y < uFeet);
+  // (behind solid cloud neither is worked out; and where less than a twelfth of it shows, only the sky's plain colour that way, the sea as half of the horizon's: the curve above lets a little of it into every cloud's edge)
+  vec3 col = cl.a < 0.002 ? vec3(0.0) : cl.a < 0.08 ? skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   cl.a = min(cl.a, 1.0);
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
@@ -1106,6 +1106,7 @@ vec3 smoothEdges(vec2 uv) {
 // ghosts on the line through the middle. (The canopy's scratches and drops light up in its own glass: makeHood in src/cockpit-look.js.)
 vec3 glare(vec2 uv, float wide) {
   vec2 p = (uv - uSun.xy) * vec2(wide, 1.0), m = (uv - 0.5) * vec2(wide, 1.0), s = (uSun.xy - 0.5) * vec2(wide, 1.0);
+  if (vGlare.a < 0.0) { float l = length(p), t = textureLod(uNoise, p * 0.16 / (0.25 + l) + vec2(0.0, uTime * 0.9), 1.0).g; return vGlare.rgb * (0.0022 + 0.017 * smoothstep(0.12, 0.95, l + 1.5 * (t - 0.5)) * (0.45 + 1.1 * t)); }      // (inside a ball of fire: Moment._into)
   float r = length(p), k = 0.0011 / (r * r + 0.014) + 0.0009 * exp(-1.6 * r) + 0.15 * exp(-r * 46.0);
   if (vGlare.a > 0.01 && r < 0.4) {
     vec2 d = p / max(r, 1e-4); float t = textureLod(uNoise, vec2(0.37, 0.61) + d * 0.031, 0.0).a;
@@ -1123,7 +1124,7 @@ void main() {
   if (shake > 0.0) at += (texture(uNoise, warm ? vHeat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : vHeat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * (warm ? vec2(0.55, 1.45) : vec2(1.0)) * shake;
   vec3 c = smoothEdges(at);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
-  if (vGlare.g > 0.0) c += glare(vUv, uRes.x / uRes.y);
+  if (vGlare.g > 0.0) { vec3 l = glare(vUv, uRes.x / uRes.y); c += vGlare.a < 0.0 ? l / (1.0 + 16.0 * c.b) : l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
   // inside a cloud: mist streaming past, out from the middle of the screen
   float inCloud = vInCloud;
   if (inCloud > 0.004) {

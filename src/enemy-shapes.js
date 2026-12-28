@@ -20,7 +20,7 @@ const PALE = [0.80, 0.80, 0.78];            // bare, worn metal: what a leading 
 const PAINT = {
   fighter: { top: [0.47, 0.44, 0.36], bot: [0.46, 0.46, 0.44], radome: [0.16, 0.16, 0.155], trim: [0.20, 0.195, 0.175] },
   ace: { top: [0.155, 0.056, 0.052], bot: [0.19, 0.19, 0.20], radome: [0.06, 0.06, 0.065], trim: [0.25, 0.060, 0.045] },
-  heavy: { top: [0.25, 0.30, 0.39], bot: [0.50, 0.54, 0.60], radome: [0.16, 0.18, 0.22], trim: [0.20, 0.24, 0.31] },
+  heavy: { top: [0.25, 0.30, 0.39], bot: [0.165, 0.182, 0.205], radome: [0.16, 0.18, 0.22], trim: [0.20, 0.24, 0.31] },          // (round 27: its flank in the noon sun was white paper: a bomber's grey is a middle one)
   drone: { top: [0.60, 0.64, 0.70], bot: [0.40, 0.42, 0.45], radome: [0.085, 0.09, 0.10], trim: [0.15, 0.165, 0.185] },
   jammer: { top: [0.27, 0.33, 0.27], bot: [0.47, 0.51, 0.46], radome: [0.13, 0.14, 0.13], trim: [0.58, 0.55, 0.40], disc: [0.10, 0.11, 0.105] },
   gunship: { top: [0.37, 0.29, 0.20], bot: [0.46, 0.42, 0.35], radome: [0.20, 0.17, 0.13], trim: [0.24, 0.20, 0.15], armour: [0.155, 0.15, 0.145] },
@@ -28,7 +28,7 @@ const PAINT = {
   winged: { top: [0.035, 0.075, 0.085], bot: [0.42, 0.45, 0.45], radome: [0.03, 0.05, 0.055], trim: [0.50, 0.16, 0.04] },
   heli: { top: [0.17, 0.165, 0.115], bot: [0.27, 0.265, 0.21], radome: [0.075, 0.075, 0.07], trim: [0.10, 0.10, 0.085], glass: [0.035, 0.05, 0.055] },
   skimmer: { top: [0.10, 0.13, 0.14], bot: [0.40, 0.43, 0.43], radome: [0.055, 0.06, 0.065], trim: [0.105, 0.12, 0.125], keel: [0.235, 0.062, 0.040], lid: [0.50, 0.245, 0.085], armour: [0.12, 0.13, 0.135] },
-  lifter: { top: [0.235, 0.20, 0.135], bot: [0.33, 0.30, 0.235], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
+  lifter: { top: [0.235, 0.20, 0.135], bot: [0.215, 0.20, 0.160], radome: [0.09, 0.08, 0.065], trim: [0.13, 0.115, 0.09], glass: [0.035, 0.05, 0.055] },
 };
 // (far off, and on the pieces of a broken one, the main paint is the middle of its camouflage's two colours: the change from the one shape to the other is not seen)
 for (const k in PAINT) { const L = LOOKS[k], P = PAINT[k]; P.top = [0, 1, 2].map(q => 0.52 * (L.a[q] + L.b[q])); P.top[3] = 1; P.bot = P.bot.map(x => x * 0.82); if (P.glass) P.glass[3] = -1; }

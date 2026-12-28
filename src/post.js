@@ -63,10 +63,13 @@ export class Post {
 
   // Where the sun stands in the picture, for the glare in the lens (Jet.render says it every frame): `dir` toward it, `e` its light
   // here, `disc` how bright its disc is drawn (src/sky.js; under 100 it is the moon or no sun: no glare).
-  sunAt(camera, dir, e, disc) {
+  sunAt(camera, dir, e, disc, moment) {
     const u = this.final.u, g = u.uSunGlare.value, sun = THREE.MathUtils.clamp((disc - 100) / 100, 0, 1), v = at.copy(dir).transformDirection(camera.matrixWorldInverse); g.set(0, 0, 0, 0);
     const iris = this.open * (1 - (this.grade.facing ?? 0) * sun * THREE.MathUtils.smoothstep(-v.z, 0.45, 0.95));
     if (iris !== this.iris) this.iris = u.uExposure.value = iris;
+    if (moment?.heat > 0) {      // (SKY, round 27: inside a ball of fire, src/moment.js)
+const h = moment.heat * 30 / Math.max(this.iris, 0.2); u.uSun.value.set(0.5, 0.45, 0.01, -1); g.set(h, h * 0.36, h * 0.06, 1e-4); return;
+    }
     if (sun === 0 || v.z > -0.1) return;
     const P = camera.projectionMatrix.elements, x = 0.5 - 0.5 * P[0] * v.x / v.z, y = 0.5 - 0.5 * P[5] * v.y / v.z;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
