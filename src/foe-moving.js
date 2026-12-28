@@ -11,17 +11,18 @@ const GUNS = { gunship: GUNSHIP_TURRETS, skimmer: SKIMMER_TURRETS };          //
 const SLEW = 1.9, OUT = 2.5, REACH = 3800;          // how fast a turret turns (radians a second); its barrels' length for its size; past this from the player it goes for its other prey (m)
 const _q = new THREE.Quaternion(), _i = new THREE.Quaternion(), _t = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4();
 
-// Thin things seen through: a helicopter's rotor, and the submarine's shape under the water (src/submarine-look.js). One material for both.
-let veil = null;
-export function veilMesh(geometry, n, far) {
-  veil ??= withFar(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }), far);
+// Thin things seen through: a helicopter's rotor, and the submarine's shape under the water (src/submarine-look.js). The submarine has a far side, which must be drawn before the near one: three.js draws
+// such a thing twice and looks its shader up afresh both times, every frame. A rotor is one shallow dish without another side behind it: `once` draws it once.
+const veils = [null, null];
+export function veilMesh(geometry, n, far, once = false) {
+  const veil = veils[+once] ??= withFar(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: once }), far);
   const m = new THREE.InstancedMesh(geometry, veil, n); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 2;
   return m;
 }
 
 export class MovingParts {
-  constructor(many, far = {}) { this.rotor = veilMesh(buildRotor(), 24, far); this.turret = many(buildMoving('turret'), 16); this.disc = many(buildMoving('disc'), 4); this.fan = many(buildMoving('fan'), 16); }
+  constructor(many, far = {}) { this.rotor = veilMesh(buildRotor(), 24, far, true); this.turret = many(buildMoving('turret'), 16); this.disc = many(buildMoving('disc'), 4); this.fan = many(buildMoving('fan'), 16); }
   get meshes() { return [this.turret, this.disc, this.fan, this.rotor]; }
   _put(mesh, e, at, turn, scale, shade) {
     if (mesh.count >= mesh.instanceMatrix.count) return;

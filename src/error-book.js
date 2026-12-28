@@ -60,7 +60,7 @@ export class ErrorBook {
   line() {
     const L = this.list; if (!L.length) return '';
     const i = this.turn % L.length, e = L[i], d = new Date(e.t), today = new Date(this.clock()).toDateString() === d.toDateString();
-    return `${L.length} error${L.length > 1 ? 's' : ''}${L.length > 1 && i ? ` (no. ${i + 1})` : ''}: ${today ? '' : `${MONTHS[d.getMonth()]} ${d.getDate()} `}${d.getHours()}:${p2(d.getMinutes())}${e.p ? ', ' + e.p : ''}: ${e.m.slice(0, 90)}${e.w ? ` [${e.w}]` : ''}${e.n > 1 ? ` x${e.n}` : ''}`;
+    return `${L.length} error${L.length > 1 ? 's' : ''}${L.length > 1 && i ? ` (no. ${i + 1})` : ''}: ${today ? '' : `${MONTHS[d.getMonth()]} ${d.getDate()} `}${d.getHours()}:${p2(d.getMinutes())}${e.p ? ', ' + e.p : ''}: ${e.m.slice(0, 64)}${e.w ? ` [${e.w}]` : ''}${e.n > 1 ? ` x${e.n}` : ''}`;
   }
   next() { this.turn++; this.onChange?.(); }
 }

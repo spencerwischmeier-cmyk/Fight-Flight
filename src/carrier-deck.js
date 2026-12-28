@@ -16,6 +16,7 @@ import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
 import { InSight, SIGHT, lookFrom, seenAt } from './in-sight.js';
+import { stays } from './spent.js';
 
 const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
 const REACH = 1300, PLANES = 2600, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
@@ -41,7 +42,7 @@ export class DeckClose {
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
   *steps() {
     if (this.ready || this.plain) return;
-    const g = yield* deckSteps(); if (this.ready) return; yield; g.computeBoundingSphere(); yield; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); p.boundingSphere = g.boundingSphere.clone(); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
+    const g = yield* deckSteps(); if (this.ready) return; yield; g.computeBoundingSphere(); yield; this.fit.geometry = g; stays(g.attributes.position, g.index); { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); p.boundingSphere = g.boundingSphere.clone(); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
     this.skin.geometry = deckSheet(); yield; this.crew.build(); yield; yield* this._bare(); if (this.ready) return; { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
@@ -64,7 +65,7 @@ export class DeckClose {
     }
     // (and without the deck's own plates, which are my skin's at every distance: two sheets a finger apart would flicker from two kilometres off)
     const topless = function* (g, list) { const p = g.attributes.position.array, to = []; for (let i = 0; i < list.length; i += 3) { if (i % 9000 === 8997) yield; const a = p[list[i] * 3 + 1], b = p[list[i + 1] * 3 + 1], c = p[list[i + 2] * 3 + 1]; if (!(Math.min(a, b, c) > Y - 0.02 && Math.max(a, b, c) < Y + 0.1)) to.push(list[i], list[i + 1], list[i + 2]); } const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new list.constructor(to), 1)); b.boundingSphere = g.boundingSphere; return b; };
-    this.whole = g; this.bare = yield* topless(g, new a.constructor(keep)); this.decked = yield* topless(g, a); yield* this._lid(); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = yield* topless(s, s.index.array); }
+    this.whole = g; this.bare = yield* topless(g, new a.constructor(keep)); stays(this.bare.attributes.position, this.bare.index); this.decked = yield* topless(g, a); yield* this._lid(); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = yield* topless(s, s.index.array); }
   }
 
   // Her hull once more, for whoever stands on her deck: the same corners, first all that reaches over the deck, in its order, then her sides in small places, so that what the deck hides is left out (underDeck)

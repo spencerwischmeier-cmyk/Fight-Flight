@@ -337,7 +337,7 @@ export function mountAircraft(model, materials, glow) {
   const home = Object.fromEntries((model.movers ?? []).map(m => [m?.name, m?.rest ?? m?.origin]));
   // (round 20: the pipes' moving pieces too, eyelids and paddles: without their places they took themselves for something two metres down the pipe, and their inner sides were pure black)
   const placed = [materials.skin, materials.nozzles, materials.bores].filter(Boolean);
-  if (materials.skin) group.traverse(m => { if (placed.includes(m.material)) m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(home[m.name]?.toArray?.() ?? 3), 3)); });
+  if (materials.skin) group.traverse(m => { if (!placed.includes(m.material)) return; const to = home[m.name]?.toArray?.() ?? [0, 0, 0], was = m.geometry.attributes.aHome; if (was) { was.array.set(to); was.needsUpdate = true; } else m.geometry.setAttribute('aHome', new THREE.InstancedBufferAttribute(new Float32Array(to), 3)); });      // (a list put in the place of another would leave that one on the chip)
   // a mover on a mover (a flap on a swinging wing) hangs from its parent: its origin is measured from the parent's hinge
   for (const mv of model.movers ?? []) if (mv?.parent && made[mv.parent] && made[mv.name] && mv.parent !== mv.name) made[mv.parent].add(made[mv.name]);
   if (mesh.skin?.geometry.userData.open) movers.skin = mesh.skin;          // (its wheel wells and weapon bay open and shut: poseMovers)
