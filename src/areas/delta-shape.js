@@ -8,7 +8,7 @@ export const SIZE = 40960, HALF = SIZE / 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 
 // ---- the wall of the tableland: how far south it stands at x
-export const edgeAt = x => -10600 + 900 * Math.sin(x / 4300) + 620 * noise(x / 2600 + 5, 3.3) + 150 * noise(x / 640, 9.1);
+export const edgeAt = x => -10600 + 900 * Math.sin(x / 4300) + 620 * noise(x / 2600 + 5, 3.3) + 170 * noise(x / 700, 9.1) + 45 * noise(x / 210, 2.2);
 export const FALLS = [{ x: -5200, wide: 330 }, { x: 9600, wide: 90 }, { x: -14800, wide: 70 }].map(f => ({ ...f, z: edgeAt(f.x) }));
 
 // ---- the rivers: [x, z, half the width], from the source to the sea; `run`: metres a second
@@ -71,7 +71,7 @@ export function shoreAt(x, z) {
 }
 // metres inland of the coast (under 0: the sea)
 export const inland = (x, z) => 15300 + 700 * noise(x / 5200 + 2, 1.7) + 260 * noise(x / 1500, 4.2) + 900 * Math.cos(x / 9000) - z + 60 * noise(x / 420, z / 420);
-const high = (x, z) => smooth(-46, 46, edgeAt(x) - z + 26 * noise(x / 120, z / 120) + 14 * noise(x / 48 + 3, z / 48));          // 1: up on the tableland
+const high = (x, z) => { const e = edgeAt(x) - z; if (e > 200) return 1; if (e < -200) return 0; let w = 82; for (const f of FALLS) { const d = Math.abs(x - f.x) - f.wide / 2; if (d < 260) w = 30 + 52 * smooth(20, 260, d); } return smooth(-w, w, e + 20 * noise(x / 160, z / 160)); };          // 1: up on the tableland
 // the level of the water, and of the ground beside it: down from the wall to the sea, one in two hundred and fifty
 export const levelAt = (x, z, k = high(x, z)) => { const t = clamp((15600 - z) / 26000, 0, 1), low = 0.35 + 100 * Math.pow(t, 1.2); return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
 const bareIn = (x, z) => { let k = 0; for (const [a, b, l, w, t] of BARE) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz > (l + 200) ** 2) continue; const c = Math.cos(t), s = Math.sin(t), u = Math.abs(dx * c + dz * s) - l, v = Math.abs(dz * c - dx * s) - w; k = Math.max(k, 1 - smooth(-10, 34, Math.max(u, v) + 14 * noise(x / 70, z / 70))); } return k; };
@@ -95,7 +95,7 @@ export const height = (x, z) => solve(x, z);
 export function ground(x, z, h, slope, out) {
   solve(x, z); const { shore: s, bare, roof, cliff, sea } = G; if (s > 24 || sea < -200) { out[3] = 1; return out; }
   const rock = cliff > 0.25 ? smooth(0.25, 0.65, cliff + 0.3 * noise(x / 60, z / 60)) : 0, mud = Math.max(smooth(-15, -5, s), smooth(60, 24, sea), bare * 0.5 * smooth(-0.2, 0.4, noise(x / 60, z / 60 + 4)));
-  out[1] = rock; out[0] = roof * (1 - rock); out[3] = mud * (1 - rock) * (1 - out[0]); out[2] = Math.max(0, 1 - out[0] - out[1] - out[3]); return out;
+  out[1] = rock; out[0] = smooth(0.04, 0.40, roof) * (1 - rock); out[3] = mud * (1 - rock) * (1 - out[0]); out[2] = Math.max(0, 1 - out[0] - out[1] - out[3]); return out;
 }
 // ---- water that is not the sea (areas: AREA.water)
 export function water(x, z, o) {
@@ -105,7 +105,7 @@ export function water(x, z, o) {
 }
 // ---- mist (AREA.mist): over the upper river, in the pockets of the tableland, and thick where the great water comes down
 export function mist(x, z, h) {
-  let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-1100, 60, s) * mix(0.62, 0.20, smooth(-6000, 9000, z)) * (1 - k); if (k > 0) m = Math.max(m, k * 0.75 * smooth(70, 0, h - levelAt(x, z, k) - 30));
+  let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-520, 40, s) * mix(0.55, 0.12, smooth(-7000, 6000, z)) * (1 - k); if (k > 0) m = Math.max(m, k * 0.6 * smooth(70, 0, h - levelAt(x, z, k) - 30));
   for (const f of FALLS) { const d = Math.hypot(x - f.x, z - f.z - 160); if (d < 1100) m = Math.max(m, smooth(1100, 120, d) * (0.5 + 0.5 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };

@@ -8,8 +8,8 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,
-  water, river: { colour: [0.150, 0.092, 0.042], foam: [0.66, 0.60, 0.50], trees: 27 },
-  mist, mistHigh: 50,
+  water, river: { colour: [0.150, 0.106, 0.054], foam: [0.66, 0.60, 0.50], trees: 27 },
+  mist, mistHigh: 50, mistBy: { dawn: 1, dusk: 0.6, noon: 0.22, overcast: 0.8, mist: 1, storm: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.052, 0.092, 0.022], picture: 'crowns', scale: 160 },
     { name: 'rock', colour: [0.26, 0.24, 0.20], picture: 'rock', scale: 26 },

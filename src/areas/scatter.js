@@ -101,7 +101,7 @@ void main() {
   vec4 t = texture2D(uPics, vec2((vPic.x + 0.5 + vUv.x * 0.497 * vPic.w) / 4.0, vUv.y * 0.497 + 0.5)); if (t.a < 0.42) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))); float tone = vOwn.z, up1 = dot(n, vTop), tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
   alb = uColour * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone); if (tone > 0.988) alb = vec3(0.30, 0.17, 0.045); alb *= 0.16 + 1.10 * t.b;
-  col = alb * (vLit * (max(dot(n, vSun), 0.0) + 0.10 * max(-vSun.z, 0.0)) * smoothstep(-1.0, 0.1, tall1) + vAmb * (0.55 + 0.45 * up1) * (0.40 + 0.60 * smoothstep(-0.9, 0.5, tall1)));
+  col = alb * (vLit * (max(dot(n, vSun), 0.0) + 0.20 * max(-vSun.z, 0.0)) * smoothstep(-1.0, 0.1, tall1) + vAmb * (0.55 + 0.45 * up1) * (0.40 + 0.60 * smoothstep(-0.9, 0.5, tall1)));
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
@@ -137,7 +137,7 @@ export class Scatter {
     this.land = land; this.kinds = []; const A = land.A, list = (A.scatter ?? []).slice(0, 4), leafy = A.grounds.find(g => g.picture === 'crowns')?.colour, stone = A.grounds.find(g => g.picture === 'rock' || g.picture === 'crag')?.colour ?? [0.2, 0.18, 0.16];
     // (and between those the country speaks of, near the eye, half as many metres apart, the small ones: of every bush there are three little ones, of every stone a handful of cobbles)
     const lay = (s, k, S, per, size, reach0, near) => {
-      const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
+      const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 200 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms ??= palmPicture() } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : crown ? { CROWN: 1, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
