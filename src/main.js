@@ -15,6 +15,7 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { Spent } from './spent.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { firstCorner, installPhone } from './phone.js';
 
@@ -300,6 +301,7 @@ function orderFirst() {                       // (nothing, or a promise while th
   return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
+const spent = game.spent = new Spent(renderer, { scene: () => jet.scene, keep: () => [world.shapeData, world.weather?.texture.image.data, world.noise?.image.data], skip: () => [jet.group, ...combat.jetMeshes ?? []] });      // (what the chip has and nobody reads again is let go of: src/spent.js)
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
@@ -790,7 +792,7 @@ function tick(now) {
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
-    else if (!NOWARM && !lost) { pictures.step(started); if (!started) { warmAgain(); warmTable(); } }      // (what has come since: src/send-ahead.js)
+    else if (!NOWARM && !lost) { pictures.step(started); if (!started) { warmAgain(); warmTable(); if (game.warm) spent.step(); } }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft

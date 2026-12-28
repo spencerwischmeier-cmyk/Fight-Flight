@@ -93,7 +93,7 @@ export function installCrew({ scene, look, field, sun }) {
     g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); const all = n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx);
     if (m === life) { whole = all; C.pick(null); const out = all.slice(); list = C.gather(all, out); g.setIndex(new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage)); } else g.setIndex(new THREE.BufferAttribute(all, 1));
     if (rows) { g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(rows), 2)); g.instanceCount = rows.length / 2; }
-    m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; dress(m);
+    m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; B.ready = null; dress(m);
   };
   const clampUnit = x => Math.min(1, Math.max(-1, x)), pack = B => { const n = B.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(clampUnit(B.nor[i * 3 + k]) * 127); return { nor, tint: new Float32Array(B.tint) }; };
   const dress = m => { const a = m.geometry.attributes.aShade, d = m.userData.dim; if (!d) return; for (let i = 0; i < d.length; i++) { a.array[i * 4] = d[i] > 0.98 ? light[0] * 255 : 0; a.array[i * 4 + 1] = d[i] * light[1] * 255; } a.needsUpdate = true; };
