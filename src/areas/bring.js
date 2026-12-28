@@ -38,7 +38,7 @@ export function bringAreas(lend) {
       return hit;
     };
   };
-  const areas = game.areas = installAreas({ emit, hooks: { build: it => new GreatLand(it, lend), home: on => lend.stand.show(on), answer } });
+  const areas = game.areas = installAreas({ emit, hooks: { build: it => new GreatLand(it, lend), home: on => { lend.stand.show(on); if (on) lend.homeAgain?.(); }, answer } });
   // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
   const always = game.params?.get?.('area') || null, ui = () => game.ui?.status; let read = null;

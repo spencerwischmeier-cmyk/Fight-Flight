@@ -1659,7 +1659,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     lookFrom(camera, world.height); const e = world.sunAtCamera; shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
     shared.uPlain.value = world.qualityName === 'smooth' ? 1 : 0; shared.uEase.value = (world.spare ?? 0) / 3; dayNumbers(shared.uSunDir.value, shared.uDayK.value);
     shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun; world.chill?.(0); falls = 0;
-    change.step(time); hours.step(time, game.started && !change.to && !jet.studio); northernLight(); land.relight(); land.update(camera, time);
+    change.step(time); hours.step(time, game.started && !change.to && !jet.studio); northernLight(); if (!game.hid) land.relight(); land.update(camera, time);
     if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); } else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
 
@@ -1755,6 +1755,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   let shading = 0;
   // (as the weather turns in flight: a piece a frame, where all at once it was a frame of 12 ms)
   const shadeSoon = name => {
+    if (game.areas?.up) { stale = true; return; }
     const sh = shadesOf(name), mine = ++shading, go = f => jobs.push(() => { if (mine === shading) f(); });
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];
     if (items.length) go(() => setDetail(detail));
@@ -1763,7 +1764,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // A mission's sky is laid out behind its briefing, where nothing of the world is seen (game.hid): the shadows on every island, town and house a piece a frame, and what the aircraft mirror under it.
   // All at once, as the picture cut to the flight, they were its longest frame. Back at the menu the sky that is up is laid again, the same way.
   let laid = null, laying = null, laidField = false, owed = 0;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
+  // While another country is up (src/areas/) nothing of all that is laid on the home islands: `stale` says that it is owed them, and they have it as they come back. The country's own shadows are laid behind the briefing the same way
+  let stale = false, readied = null; const halfAsked = new Set(), homeAgain = () => { for (const n of halfAsked) asked.delete(n); halfAsked.clear(); if (!stale) return; stale = false; shading++; laying = null; laid = 'nothing since another country'; owed = 1; }, sunOf = new THREE.Vector3();
+  const layAbroad = L => {
+    const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && skies[b] ? b : sky, S = to === sky ? null : atmo.kept.get(to); if (to !== sky && !S) return;
+    if (!game.started) L.relight?.(game.hid ? 4 : 2, S ? sunOf.set(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el)) : atmo.sunDir);
+    if (to === sky) { readied = null; return; } if (readied === to || change.to || jobs.some(j => j.sky === to)) return; readied = to;
+    push(to, () => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } }, () => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
+  };
   const layAhead = () => {
+    if (game.areas?.up) { layAbroad(game.areas.up); return; }
     const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && b !== sky && skies[b] ? b : sky;
     if (to === sky && !laid && !laying) return;           // (as nearly always)
     if (owed) { if (--owed) return; if (!game.hid && !game.started) { shadeLand(sky); return; } }      // (a flight has just ended under another sky: is the world still to be seen, once its page is up?)
@@ -1786,6 +1796,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     go(() => { laid = to === sky ? null : to; laying = null; laidField = whole; });
   };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
+    if (game.areas?.up) { stale = true; shading++; laid = laying = null; return; }
     const sh = shadesOf(name); shading++; const there = laid === name && !laying; laid = laying = null;
     if (there) { for (const it of items) if (it.lazy) it.plan(); if (laidField !== !!close?.ready) shadeClose(sh[islands.indexOf(big)]); for (const t of towns) t.mesh?.moved?.(); return; }      // (laid behind the briefing: only what has been built since)
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
@@ -1809,7 +1820,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
     shared.uAmbSky.value.set(am[0], am[1], am[2]);
     look.amb = p.landAmb; look.sun = p.landSun;
-    if (later) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
+    if (later && !game.areas?.up) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged(undefined, name));
@@ -1838,6 +1849,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!skies[name]) return false;
     if (mirrors) turnsTo.add(name);
     if (aside.length) for (const j of aside.splice(0)) (j.sky === name ? jobs : aside).push(j);          // (it is wanted after all)
+    if (game.areas?.up) halfAsked.add(name);              // (without the shadows of the home islands: those are asked for once they are back)
     if (asked.has(name)) { if (mirrors) push(name, () => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
     let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
@@ -1847,7 +1859,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       if (r.done) cloudsFor.set(name, r.value === duskClouds ? r.value : leanMap(r.value)); else jobs.unshift(slice);
     };
     push(name, slice);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
+    if (!game.areas?.up) for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
     push(name, ...atmo.pieces(name, skies[name]));
     if (mirrors) push(name, () => mirrorOf(name));
     prepareLate(name);
@@ -1857,7 +1869,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const late = {}, prepareLate = name => {
     const key = keyOf(name); if (!late[name] || asked.has(key)) return;
     asked.add(key);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, ...shadeSteps(key, k, late[name]));
+    if (!game.areas?.up) for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, ...shadeSteps(key, k, late[name]));
     push(name, ...atmo.pieces(key, late[name]));
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
@@ -1913,7 +1925,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!jet.studio) jet.scene.environmentIntensity = p.env;
   };
   const hours = new Hours({ atmo, world, skies, late, light, shade: shadePart, parts: items.length + 1 + bearers.length,
-    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy) });
+    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && (game.areas?.up || !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy)) });
   hours.sky(sky);
   const change = makeSkyChange({ atmo, world, skies, storm, setSky, hour: () => hours.here(), prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
     clouds: cloudsOf, shade: shadeSoon, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
@@ -2016,7 +2028,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const n = list.length, put = o => { const a = new Float32Array(n * 3); list.forEach((l, i) => a.set(l.slice(o, o + 3), i * 3)); return new THREE.BufferAttribute(a, 3); }, g = new THREE.BufferGeometry();
     g.setAttribute('position', put(0)); g.setAttribute('aCol', put(3)); g.setAttribute('aLamp', put(6)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: lights.material.uniforms, vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.name = 'lamps abroad'; m.frustumCulled = false; return m;
   };
-  if (!off) bringAreas({ stand, scene: jet.scene, renderer: world.renderer, camera: game.camera, world, shared, lamps, builtLook, builder, pictures, lampMesh, sun: () => atmo.sunDir, sky: () => sky });
+  if (!off) bringAreas({ stand, homeAgain, scene: jet.scene, renderer: world.renderer, camera: game.camera, world, shared, lamps, builtLook, builder, pictures, lampMesh, sun: () => atmo.sunDir, sky: () => sky });
   emit('scenery:ready');
   if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }

@@ -94,8 +94,8 @@ export class GreatLand {
     this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
     this.rimLow = this.H.lo + a * this.H.step; this.rimHigh = this.H.lo + b * this.H.step;
   }
-  *_shade() {
-    const d = this.lend.sun(), flat = Math.hypot(d.x, d.z) || 1e-6; this.sunWas = [d.x, d.y, d.z]; this.sky = this.lend.sky?.();
+  *_shade(d = this.lend.sun()) {
+    const flat = Math.hypot(d.x, d.z) || 1e-6; this.sunWas = [d.x, d.y, d.z]; 
     yield* shadeRows(this.H, d.x / flat, d.z / flat, Math.max(d.y, 0.002) / flat, this.edge); yield* send(this.lend.renderer, this.T.shade, [{ j0: 0, data: this.edge }]); yield* this.kit.shading();
   }
   _shapes() {
@@ -163,9 +163,10 @@ export class GreatLand {
     return lo > 1.5 ? 1 : 2;
   }
   // The sun stands somewhere else (another sky, a later hour): the hills' shadows over again, a few rows a frame
-  relight(ms = 2) {
-    if (!this.made) return; const d = this.lend.sun(), w = this.sunWas;
-    if (!this.shading) { if (w && d.x * w[0] + d.y * w[1] + d.z * w[2] > 0.999985) return; this.shading = this._shade(); }
+  // (`d`: the way to the sun of a sky that is still to come up, behind a briefing)
+  relight(ms = 2, d = this.lend.sun()) {
+    if (!this.made) return; const w = this.sunWas;
+    if (!this.shading) { if (w && d.x * w[0] + d.y * w[1] + d.z * w[2] > 0.999985) return; this.shading = this._shade(d); }
     const t = performance.now(); do if (this.shading.next().done) { this.shading = null; return; } while (performance.now() - t < ms);
   }
   // how much sun gets past the hills at a place, 0 to 1, and how much sky it sees (metres from the middle)
