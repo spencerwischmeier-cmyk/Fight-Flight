@@ -61,7 +61,7 @@ const FLOOR = 40, CEILING = 9300;
 // land, with land anywhere near (where it is, one and two seconds along its way, and off each wing) and near a
 // ship, the floor is FLOOR as it always was. The floor in force (flight.floor) moves between the two at a walk, so
 // the jet is lifted over a shore before it gets there and is never thrown upward. Above LOW_LOOK nothing is asked.
-export const SEA_FLOOR = 15, LAND_FLOOR = FLOOR;
+export const SEA_FLOOR = 15, LAND_FLOOR = FLOOR, RIVER_FLOOR = 14;
 // Does the cockpit voice say "altitude"? (round 8: by the floor in force.) Over land, under 110 m, as it always
 // was. On a low pass over open water the floor is 15 m and flying level just above it is what the pilot means to
 // do: there it is only said under 41 m and still sinking. `y` and `floor` in metres, `sink` in m/s downward.
@@ -150,6 +150,7 @@ export class Flight {
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
     // what the jet is touching this step, when flight.walls held it off sheer rock (src/scrape.js reads it): the way out of the
     // rock (a unit vector), how straight into it the jet was going (0 along it, 1 head on), and where and which way that was
+    this.wet = null;                             // (x, z): is that a river's water, between its trees? (src/river-run.js; null: there are none)
     this.rocky = false;                          // between the gorge's walls (main.js looks ten times a second)
     this.elbow = 12;                             // the room the jet keeps from a sheer face there, metres (on "Smoothest" too: the rock beside the jet is drawn in full there)
     this.rub = { on: false, x: 0, y: 0, z: 0, into: 0, at: new THREE.Vector3(), way: new THREE.Vector3() };
@@ -188,6 +189,7 @@ export class Flight {
   // says whether a ship is close), SEA_FLOOR over open water. It never jumps, except onto FLOOR over land itself.
   _floorNow(dt, land) {
     if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
+    if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp(RIVER_FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
     if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
     let want = SEA_FLOOR;
     const x = this.pos.x, z = this.pos.z, g = this.ground;
@@ -306,7 +308,7 @@ export class Flight {
   }
 
   update(dt, input) {
-    let sx = input.x, sy = input.y * (this.invert ? -1 : 1);
+    this.dt = dt; let sx = input.x, sy = input.y * (this.invert ? -1 : 1);
     const len = Math.hypot(sx, sy);
     if (len > 1) { sx /= len; sy /= len; }
     const pull = Math.min(1, len), yaw = input.yaw ?? 0, level = !!input.level;
