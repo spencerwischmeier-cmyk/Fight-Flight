@@ -1785,7 +1785,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // All at once, as the picture cut to the flight, they were its longest frame. Back at the menu the sky that is up is laid again, the same way.
   let laid = null, laying = null, laidField = false, owed = 0;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
   // While another country is up (src/areas/) nothing of all that is laid on the home islands: `stale` says that it is owed them, and they have it as they come back. The country's own shadows are laid behind the briefing the same way
-  let stale = false, readied = null; const halfAsked = new Set(), homeAgain = () => { for (const n of halfAsked) asked.delete(n); halfAsked.clear(); if (!stale) return; stale = false; shading++; laying = null; laid = 'nothing since another country'; owed = 1; }, sunOf = new THREE.Vector3();
+  let stale = false, readied = null; const halfAsked = new Set(), homeAgain = () => { for (const n of halfAsked) asked.delete(n); halfAsked.clear(); if (!shadeFor.get(sky)) shadeFor.set(sky, new Array(islands.length).fill(null)); if (!stale) return; stale = false; shading++; laying = null; laid = 'nothing since another country'; owed = 1; }, sunOf = new THREE.Vector3();
   const layAbroad = L => {
     const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && skies[b] ? b : sky, S = to === sky ? null : atmo.kept.get(to); if (to !== sky && !S) return;
     if (!game.started) L.relight?.(game.hid ? 4 : 2, S ? sunOf.set(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el)) : atmo.sunDir);
