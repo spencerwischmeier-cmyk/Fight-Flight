@@ -2052,6 +2052,11 @@ export class Jet {
     const M = this.mirror, soft = this.studio && !!M && this.stage?.wall.visible === false, U = this.twinIn; if (U) U.value.z = 0;
     if (!soft || !U || !M.group.visible || typeof renderer.getClearAlpha !== 'function') { if (!this.studio && this.twinRT) { this.twinRT.dispose(); this.twinRT = null; } return; }
     const w = Math.min(TWIN, Math.max(8, Math.round((world.width ?? 844) / 2))), h = Math.max(8, Math.round(w * (world.height ?? 390) / (world.width || 844)));
+    // (round 30: while the view of it hardly moves, as when it is only looked at and the camera drifts by itself, one picture serves two frames: a third of a point off, in a mirror as soft as concrete. Turned by hand it is drawn every frame)
+    { const R = this.twinRest ??= { off: false, kept: false, model: null, was: new THREE.Matrix4(), now: new THREE.Matrix4() }, now = R.now.copy(this.group.matrix).invert().multiply(camera.matrixWorld), a = now.elements, b = R.was.elements;
+      const near = !R.off && R.model === this.model && this.twinRT?.width === w && this.twinRT.height === h && Math.abs(a[12] - b[12]) + Math.abs(a[13] - b[13]) + Math.abs(a[14] - b[14]) < 0.05 && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[8] - b[8]) + Math.abs(a[9] - b[9]) + Math.abs(a[10] - b[10]) < 0.005;
+      if (near && !R.kept) { R.kept = true; M.group.visible = false; U.value.set(1 / (world.width || 844), 1 / (world.height || 390), 1); return; }
+      R.kept = false; R.model = this.model; R.was.copy(now); }
     if (!this.twinRT) { this.twinRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.twinRT.texture.name = 'twin'; }
     else if (this.twinRT.width !== w || this.twinRT.height !== h) this.twinRT.setSize(w, h);
     const bit = 1 << 9, map = renderer.shadowMap, auto = map.autoUpdate, due = map.needsUpdate, wiped = renderer.autoClear, seen = camera.layers.mask, clear = renderer.getClearColor(this._cc ??= new THREE.Color()), alpha = renderer.getClearAlpha();

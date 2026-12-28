@@ -16,6 +16,7 @@ import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 import { Spent } from './spent.js';
+import { HallOnly } from './hall-only.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -176,17 +177,20 @@ function setSize(w, h) {
   post.resize(w, h);
 }
 
+let hallOnly = null;
 function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
   if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
        // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
-  world.render(camera, simTime, frameNo);
+  const shut = (hallOnly ??= game.hallOnly = new HallOnly(jet.scene, jet, world.backdrop)).shut(camera);      // (in the hangar's hall: only it and the aircraft)
+  world.render(camera, simTime, frameNo, shut);
   combat.prepare(camera);
-  shadows();
+  shadows(); if (shut) hallOnly.hide();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
   else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  if (shut) hallOnly.show();
   // the scene is drawn: how far off each point was is of no more use, and saying so saves a phone writing it out
   const gl = renderer.getContext();
   if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH_ONLY);

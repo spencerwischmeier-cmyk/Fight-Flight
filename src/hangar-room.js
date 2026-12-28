@@ -14,6 +14,7 @@ import { HALL, LAMPS, WINDOWS, shell, furnish, chocks } from './hangar-room-shap
 import { crew, crewAhead } from './hangar-room-folk.js';
 import { OUTLINES } from './hangar-outlines.js';
 import { SUN_GLSL, SUN_ON, SIL, SUN, sunOf, silhouetteSteps, piecesOf } from './hangar-room-sun.js';
+import { Runs, runsOf } from './hall-runs.js';
 
 const WARM = [1.0, 0.87, 0.70];      // the glass of the lamps over the aircraft
 const SHUT = 0.44;                   // how much of the evening is let in on an aircraft still to be won
@@ -306,7 +307,7 @@ export class HangarRoom {
       const raw = atob(data.LIGHT), lit = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) lit[i] = raw.charCodeAt(i);
       this.has = { light, sheet: small, grain, lit, marks: null };
       const rest = () => new Promise(r => setTimeout(r, 60));      // (its shapes and the floor's marks are made here, in pieces, not in the frame the hangar opens)
-      await rest(); this.has.things = furnish(); await rest(); this.has.marks = paintMarks(768); await crewAhead(rest); await rest(); this._build(); this.has.things = null; this.ok = true;
+      await rest(); const F = this.has.things = furnish(); await rest(); this.has.runs = runsOf(F.pos, F.idx, F.low); await rest(); this.has.marks = paintMarks(768); await crewAhead(rest); await rest(); this._build(); this.has.things = this.has.runs = null; this.ok = true;
       for (const m of this.group.children.filter(o => o !== this.chocks)) { await rest(); if (this.up || game.started) break; this._order(m); }
       for (let i = 0, r = this.jet.renderer; i < 80 && !this.up && !game.started && r?.info.programs?.some(p => p.isReady && !p.isReady()); i++) await rest();      // (SMOOTH, round 22: and once they are built each is drawn once, or an iPhone builds its half of all of them in the hall's first frame)
       for (const m of this.group.children) { await rest(); if (this.up || game.started) break; game.bits?.alone(m); }
@@ -357,7 +358,7 @@ export class HangarRoom {
     const F = this.has.things ?? furnish(), { low } = F, count = F.pos.length / 3, t = this._things(F, this.has.lit); if (this.has.lit.length !== count * 3) console.warn('The hall has changed since its light was worked out: run tools/hangarbake.mjs');
     const things = this._mat(THINGS_V, THINGS_F);
     this.mirror = put(this.floorGeo, this._mat(FLOOR_V, FLOOR_MIRROR), 'hall-mirror', -30);
-    const all = put(t, things, 'hall-things', 10), eye = new THREE.Vector3(); all.onBeforeRender = (r, sc, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this.U.uToStage.value); t.setDrawRange(0, eye.y > 8 ? low : Infinity); };      // (seen from above the roof: what hangs under it is left out. `low` by itself: with F in here its lists of plain numbers, 11 MB, were held for good)
+    const all = put(t, things, 'hall-things', 10), eye = new THREE.Vector3(); const runs = this.runs = new Runs(all, this.has.runs ?? runsOf(F.pos, F.idx, low)); all.onBeforeRender = (r, sc, cam) => { eye.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(this.U.uToStage.value); runs.see(cam, eye.y > 8 ? low : Infinity); };      // (seen from above the roof: what hangs under it is left out. `low` by itself: with F in here its lists of plain numbers, 11 MB, were held for good)
     this.chocks = put(new THREE.BufferGeometry(), things, 'hall-chocks', 10); this.walls = put(g, this._mat(SHELL_V, SHELL_F), 'hall-walls', 11);
     const out = new THREE.BufferGeometry(); { const P = [], I = []; for (const s of [-1, 1]) { const z = s * HALL.z, f = z + s * 9, o = P.length / 3; P.push(-120, 0, f, 120, 0, f, 120, 40, f, -120, 40, f, -18, 0, z, 18, 0, z, 120, 0, f, -120, 0, f); for (const t of [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]]) I.push(...(s < 0 ? t : [t[0], t[2], t[1]]).map(i => i + o)); }      // (ahead and behind: a sheet across, and the ground up to the sill)
       out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length), 3)); out.setIndex(I); }

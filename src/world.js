@@ -460,7 +460,8 @@ export class World {
   }
 
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
-  render(camera, time, frame) {
+  // (`shut`: the hangar's hall is round the camera and none of it can be seen: no clouds are worked out, and their picture is begun afresh in the open. src/hall-only.js)
+  render(camera, time, frame, shut = false) {
     const r = this.renderer;
     this.setCamera(camera);
     this._still(time, frame);
@@ -486,8 +487,8 @@ export class World {
     this.seaLight.update();
     this.cloudPass.u.uFrame.value = frame % 64;
 
-    const next = 1 - this.accIdx;
-    if (this.cloudsOn) {
+    const next = shut ? this.accIdx : 1 - this.accIdx;
+    if (shut) { /* the last picture stays */ } else if (this.cloudsOn) {
       const a = this.accumPass.u, cu = this.cloudPass.u;
       cu.uLast.value = (this.old ?? this.accum[this.accIdx]).texture; cu.uShaft.value = this.reset ? 0 : this.shafts;      // (shadows in the haze are read out of the last picture: after a cut there is none)
       drawOver(this.cloudPass, r, this.cloudRT);
@@ -498,8 +499,8 @@ export class World {
       r.setRenderTarget(this.accum[next]);
       r.setClearColor(0x000000, 1); r.clear(true, false, false);
     }
-    this.accIdx = next; this.reset = false;
-    if (this.old) { this.old.dispose(); this.old = null; }
+    this.accIdx = next; this.reset = shut;
+    if (this.old && !shut) { this.old.dispose(); this.old = null; }
     const s = this.shared, p = this.prev;
     p.uPrevPos.value.copy(s.uCamPos.value); p.uPrevRight.value.copy(s.uCamRight.value);
     p.uPrevUp.value.copy(s.uCamUp.value); p.uPrevFwd.value.copy(s.uCamFwd.value);
