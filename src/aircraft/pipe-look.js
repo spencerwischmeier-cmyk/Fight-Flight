@@ -26,10 +26,10 @@ export const PIPE_METAL = /* glsl */`
       float seam = max(clamp((0.011 - ja) / px.x + 0.5, 0.0, 1.0) * min(1.0, 0.022 / px.x), clamp((0.009 - jt) / px.y + 0.5, 0.0, 1.0) * min(1.0, 0.018 / px.y));
       p *= (0.86 + 0.42 * h2) * (0.55 + 0.45 * clamp(lum * 3.4, 0.0, 1.5)) * (1.0 - 0.6 * seam) * (1.0 - 0.30 * smoothstep(0.80, 1.0, t)) * (0.66 + 0.34 * smoothstep(0.14, 0.42, abs(vPipe.x)));      // (where it closes the gap round the petals and looks straight aft it is sooty: lit full from behind it was a white ring; at half of that lb09 had a black tyre)
       // the petals: darker steel, each its own shade, dark in the gap between two and under the hinges
-      float edge = abs(fract(pu * 2.0) - 0.5) * 2.0;
+      float edge = abs(fract(pu * 2.0) - 0.5) * 2.0, ew = px.x * 3.5;      // (ew: how much of edge one dot covers. Round 28: a gap narrower than a dot is a softer, wider line; it was a row of black dashes)
       float way = clamp((pv - 0.447) / 0.553, 0.0, 1.0) + 0.30 * (own - 0.5);
       vec3 q = mix(vec3(lum), diffuseColor.rgb, 0.45) * mix(mix(vec3(0.84, 0.83, 0.81), vec3(0.98, 0.80, 0.56), smoothstep(0.05, 0.45, way) * (0.35 + 0.65 * uMetal.x)), vec3(0.62, 0.68, 0.80), smoothstep(0.45, 0.85, way));
-      q *= (0.68 + 0.52 * own) * (1.0 - 0.80 * smoothstep(0.80, 0.97, edge)) * (0.55 + 0.45 * smoothstep(1.0, 1.25, t));
+      q *= (0.68 + 0.52 * own) * (1.0 - 0.80 * smoothstep(0.80 - 0.5 * ew, 0.97 + 0.5 * ew, edge) * min(1.0, 0.30 / ew)) * (0.55 + 0.45 * smoothstep(1.0, 1.25, t));
       c = mix(q, p, collar) * (1.0 - 0.32 * uMetal.y);
       metalnessFactor *= mix(0.72 * smoothstep(0.008, 0.07, lum), 0.30, collar); roughnessFactor = mix(clamp(0.70 - 1.1 * lum + 0.14 * own, 0.38, 0.78), 0.55 + 0.2 * h, collar);
     }

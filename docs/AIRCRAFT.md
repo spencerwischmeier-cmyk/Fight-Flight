@@ -311,7 +311,10 @@ opening is cut out. Since round 22 his right arm goes with the stick (a grip in 
 - **One point darker than all eight round it** takes its four sides' mean (`smoothEdges`, FINAL_FRAG): wires, gaps, pins. A line has a neighbour as dark as itself and stays.
 - `tools/edgereal.mjs` with `tools/edgereal-dots.txt` counts such points in the real picture and names the piece each belongs to: 117 dark ones on the BX-27 before, about 53 after, most of them the pipes' painted joints.
 - **An open air brake or spoiler** left one flat black patch. Its well (`wellUV(rows)` in duct-look.js, `uv.x` 6 to 6.98) is a flat sheet still, on which a box 14 cm deep is worked out along the eye's line: walls, frames, the jack, the sun
-  over its edge. `K.airbrake` and `F.door` give it by themselves. A plate's inner face wears the coat; the AJ-8's split ailerons are primer inside.
+  over its edge. `K.airbrake` and `F.door` give it by themselves. A plate's inner face wears the coat; so do the AJ-8's split ailerons (the paint of the wing's underside; round 28).
+- **The canopy's hoops** (round 28) were black dashes on the side away from the sun: not the seal, not the nook, not back faces (each tried on the real page), but `frame`'s `envMapIntensity` 0.6: in the shade that was all its light.
+  From where a dot is some 3 cm wide (`frameFar` in `withSeal`) it takes as much of the sky as the coat, and nearly all of the coat's tone. Close by nothing changed.
+- **The gap between two petals** (`ew` in pipe-look.js) is a softer, wider line where it is narrower than a dot. Some dots are left on vg31, bx27 and cd33; whose they are is not known yet. So are faint ones on the hoops of cj3, lb09 and bw52, and a dotted line on the st44's left wing seen from behind in the hall.
 
 ## From behind: bare metal, and what may not be seen there (round 26: `src/aircraft/pipe-look.js`)
 
