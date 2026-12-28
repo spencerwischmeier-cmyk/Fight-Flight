@@ -54,7 +54,7 @@ export function installAreas({ emit, hooks, now = () => performance.now(), each 
     const go = () => {
       if (mine !== turn) { done(false); return; }
       const t = now(); let r;
-      try { let a = t, b; do { r = it.next(); b = now(); if (b - a > steps.longest) { steps.longest = b - a; steps.at = busy; } if (steps.list && b - a > 4) steps.list.push([+(b - a).toFixed(1), +busy.toFixed(3), hooks.where?.() ?? '']); steps.n++; steps.ms += b - a; a = b; } while (!r.done && !(r.value instanceof Promise) && a - t < 5); } catch (e) { no(e); return; }
+      try { let a = t, b; do { r = it.next(); b = now(); if (b - a > steps.longest) { steps.longest = b - a; steps.at = busy; } if (steps.list && b - a > 4) steps.list.push([+(b - a).toFixed(1), +busy.toFixed(3), hooks.where?.() ?? '']); steps.n++; steps.ms += b - a; a = b; } while (!r.done && !(r.value instanceof Promise) && a - t < (hooks.share?.() ?? 5)); } catch (e) { no(e); return; }
       if (r.value instanceof Promise && !r.done) { r.value.then(() => each(go), no); return; }
       if (typeof r.value === 'number') busy = Math.min(0.99, Math.max(busy, r.value));
       if (r.done) done(true); else each(go);
