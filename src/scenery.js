@@ -23,6 +23,7 @@ import { TOWN_MAP_PARS, TOWN_PAINT_PARS, TOWN_PAINT, TOWN_PAINT_2, TOWN_LIGHT, T
 import { TownMesh, noTown } from './town-mesh.js';
 import { VILLAGES, Village, villageLamps, villageSmoke } from './town-villages.js';
 import { HARBOUR, Harbour, harbourLamps, deckAt, chimney } from './harbour.js';
+import { some, whole } from './in-steps.js';
 import { Viaduct, VIADUCT, viaductLamps, stoneTop, rise as overLine } from './viaduct.js';
 import { drivesOf } from './town-plan.js';
 import { Trees } from './trees.js';
@@ -1023,9 +1024,10 @@ function landGeometry(isl, shade, step, part = [0, isl.n, 0, isl.n], skirt = 0) 
 }
 
 // Only the light on it has changed (a new sky): the same mesh with new shadows.
-function reshade(g, shade) {
-  const at = g.userData.from, s = g.attributes.aShade, a = s.array;
-  for (let v = 0; v < at.length; v++) { a[v * 2] = (shade.edge ?? shade.lit)[at[v]]; a[v * 2 + 1] = shade.open[at[v]]; }
+const reshade = (g, shade) => whole(reshadeSteps(g, shade));
+function* reshadeSteps(g, shade) {
+  const at = g.userData.from, s = g.attributes.aShade, a = s.array, edge = shade.edge ?? shade.lit, open = shade.open;
+  for (let v = 0; v < at.length; v++) { a[v * 2] = edge[at[v]]; a[v * 2 + 1] = open[at[v]]; if (v % 8000 === 7999) yield; }
   s.needsUpdate = true;
 }
 
@@ -1525,19 +1527,21 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; jet.scene.add(m);
     return { isl, meshes: [m] };
   });
-  for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
-  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
-  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => shadeThing({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
+  for (const t of villages) { const q = new Village(t, null, townMat, m => thingSteps({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
+  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
+  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
-  function shadeThing(t, sh) {
+  let hourly = null;      // (the hour's shadows on one thing, half laid: shadePart)
+  const shadeThing = (t, sh) => whole(thingSteps(t, sh));
+  function* thingSteps(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
     for (const m of t.meshes) {
       const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
       for (let v = 0, n = s.count; v < n; v++) {
         const i = Math.min(isl.n, Math.max(0, Math.round((p[v * 3] - isl.x + isl.radius) / isl.cell))), j = Math.min(isl.n, Math.max(0, Math.round((p[v * 3 + 2] - isl.z + isl.radius) / isl.cell)));
-        a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170);
+        a[v * 2] = sh[k].lit[j * n1 + i]; a[v * 2 + 1] = Math.max(sh[k].open[j * n1 + i], 170); if (v % 3000 === 2999) yield;
       }
-      s.needsUpdate = true;
+      s.needsUpdate = true; yield;
     }
   }
   const shadeTowns = (sh, only) => { for (const t of only ? [only] : [...towns, ...crags, ...(around ? [around] : [])]) { shadeThing(t, sh); t.mesh?.moved?.(); } };
@@ -1766,6 +1770,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again) => {
+    hourly = null;
     const p = skies[name];
     if (!p) return false;
     if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
@@ -1833,9 +1838,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
-  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); if (isl) C._look(isl, 3); else crags.find(r => r.small && !r.built && r.build)?.build(); };      // (and the villages, one a frame: each was built whole as he came within 15 km of it, 4 to 9 ms of that frame)
+  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); if (isl) C._look(isl, 3); else crags.find(r => r.small && !r.built && r.build)?.work(2); };      // (and the villages, one a frame: each was built whole as he came within 15 km of it, 4 to 9 ms of that frame)
   let idle = 0;
-  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
+  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer); on('ahead', () => melt.ready());
@@ -1857,20 +1862,23 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   // The hills' shadows on one thing (an island, everything built, a town), k of the way to the sky's later hour
   const between = { name: null, sh: [] }, bearers = [...towns, ...crags, ...(around ? [around] : [])];
-  const shadePart = (i, name, k) => {
+  // (`slowly`: a part at a time as the hour turns, a millisecond of it a frame; a part was one frame of 7 to 13 ms the first time round)
+  const turnOn = () => { if (hourly && some(hourly, 0.7)) hourly = null; };
+  const shadePart = (i, name, k, slowly) => { if (hourly) { whole(hourly); hourly = null; } const it = partSteps(i, name, k); if (slowly) hourly = it; else whole(it); };
+  const partSteps = function* (i, name, k) {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
-    if (between.name !== name) { between.name = name; between.sh = a.map(s => s && { lit: s.lit.slice(), open: s.open, edge: s.edge.slice() }); }
+    if (between.name !== name) { const sh = []; for (const s of a) { sh.push(s && { lit: s.lit.slice(), open: s.open, edge: s.edge.slice() }); yield; } between.name = name; between.sh = sh; }
     if (items[i]?.lazy) return;                             // (the north's are made when one comes near, for the hour it is then, and stay: in ten minutes at most 9 points in 100 of it change, dusk's 2)
     if (i < items.length) {
       const it = items[i], m = between.sh[i].lit, p = a[i].lit, q = b[i].lit;
-      for (let v = 0; v < m.length; v++) m[v] = p[v] + (q[v] - p[v]) * k + 0.5;
-      { const e = between.sh[i].edge, p = a[i].edge, q = b[i].edge; for (let v = 0; v < e.length; v++) e[v] = p[v] + (q[v] - p[v]) * k + 0.5; }
+      for (let v = 0; v < m.length; v++) { m[v] = p[v] + (q[v] - p[v]) * k + 0.5; if (v % 8000 === 7999) yield; }
+      { const e = between.sh[i].edge, p = a[i].edge, q = b[i].edge; for (let v = 0; v < e.length; v++) { e[v] = p[v] + (q[v] - p[v]) * k + 0.5; if (v % 8000 === 7999) yield; } }
       it.shade = between.sh[i];
-      if (it.mesh.geometry.attributes.aShade) reshade(it.mesh.geometry, it.shade);
+      if (it.mesh.geometry.attributes.aShade) yield* reshadeSteps(it.mesh.geometry, it.shade);
       if (it.parts?.every(q => q.bare)) it.soft = partTasks(it);      // (the gorge's parts one a frame, when somebody is near: see seeGorge)
       for (const h of trees?.homes ?? []) if (h.isl === it.isl) h.stale = true;
-    } else if (i === items.length) { shadeBuilt(between.sh); shadeClose(between.sh[islands.indexOf(big)], true); }
-    else shadeTowns(between.sh, bearers[i - items.length - 1]);
+    } else if (i === items.length) { shadeBuilt(between.sh); yield; shadeClose(between.sh[islands.indexOf(big)], true); }
+    else { const t = bearers[i - items.length - 1]; yield* thingSteps(t, between.sh); t.mesh?.moved?.(); }
   };
   const light = p => {                                    // the land's light, the lamps and how strongly the aircraft mirror the sky, from a mixed preset
     lamps.value = skyLamps(p.lamps); storm.lamps = p.lamps; storm.tint(atmo.ambSky);

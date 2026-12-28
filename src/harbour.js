@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { builder } from './base.js';
 import { townShapes, boat, cabin, wire, HULLS } from './town-near.js';
+import { inSteps, whole } from './in-steps.js';
+import { hang } from './town-villages.js';
 
 export const HARBOUR = { name: 'Under Cleftmoor', island: 'Cleftmoor', x: 57000, z: 45600, inland: Math.PI / 2 };
 export const SOON = 15000, SEEN = 13000;
@@ -82,17 +84,19 @@ function shed(T, u, v, g, c, s, L, D, bays, eaves, col, seed) {
 }
 function drum(T, x, z, y0, y1, r, col, n = 14) { T.lathe(x, z, [[y0, r], [y1, r], [y1 + 0.02, r], [y1 + r * 0.16, 0]], n, col, 1); }
 
-export function buildHarbour(b, ground) {
+export const buildHarbour = (b, ground) => whole(harbourSteps(b, ground));
+function* harbourSteps(b, ground) {
   const T = townShapes(b, HARBOUR), random = (() => { let n = 9173; return () => (n = (n * 48271) % 2147483647) / 2147483647; })(), g = (u, v) => ground(HARBOUR.x + u, HARBOUR.z + v);
   // ---- the ground that people made. (nothing goes deeper than -0.7: the sea is drawn behind what is built)
   for (const d of DECKS) {
-    T.at(d.u, d.v, 0, d.c, d.s); if (d.mole) continue; const { l, w, top } = d, kind = 1;
+    yield; T.at(d.u, d.v, 0, d.c, d.s); if (d.mole) continue; const { l, w, top } = d, kind = 1;
     const side = pts => { b.solid(0, 0, 0); T.solid(0, 0, 0).face(pts, d.beach || !d.dock ? QUAYSIDE : CONCRETE, WALL, pts.map(p => [p[0] + p[2], p[1]]), 0, kind); };
     for (const e of [-1, 1]) { side([[-l, -0.7, e * w], [l, -0.7, e * w], [l, top, e * w], [-l, top, e * w]]); side([[e * l, -0.7, -w], [e * l, -0.7, w], [e * l, top, w], [e * l, top, -w]]); }
     // (the walls of the docks and the ways out to them have lamps on posts, and each lies in a pool of its own light: brightness from corner to corner)
     if (d.way || d.dock && w < 12) {
       const N = Math.round(l / 5), M = 3, lamps = d.way ? Array.from({ length: Math.ceil(2 * l / 88) }, (_, k) => -l + 12 + 88 * k) : [-137, -57, 73, 143], lit = (x, z) => Math.min(1.25, lamps.reduce((n, q) => n + 1.35 * Math.exp(-((x - q) ** 2 + (z - w * 0.6) ** 2) / 70), 0));
       for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+        if (!j && i % 12 === 11) yield;
         const x0 = -l + 2 * l * i / N, x1 = -l + 2 * l * (i + 1) / N, z0 = -w + 2 * w * j / M, z1 = -w + 2 * w * (j + 1) / M, q = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
         T.solid(0, 0, 0).face(q.map(([x, z]) => [x, top, z]), CONCRETE.map(c => c * 0.8), 0, q.map(([x, z]) => [x + l, z + w]), 0, 1); q.forEach(([x, z], n) => { const g1 = lit(x, z); b.tint[b.tint.length - 13 + 4 * n] = g1 < 0.03 ? 0 : g1; });
       }
@@ -103,49 +107,50 @@ export function buildHarbour(b, ground) {
   const flank = 13, M = MOLE.map(([u, v], k) => { const p = MOLE[Math.max(0, k - 1)], q = MOLE[Math.min(MOLE.length - 1, k + 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]); return { u, v, nu: -(q[1] - p[1]) / L, nv: (q[0] - p[0]) / L }; });
   T.at(0, 0, 0); const P = (m, k, y) => [m.u + m.nu * k, y, m.v + m.nv * k];
   for (let k = 0; k + 1 < M.length; k++) {
-    const a = M[k], q = M[k + 1], L = Math.hypot(q.u - a.u, q.v - a.v), ab = h => [[0, 0], [L, 0], [L, h], [0, h]]; T.solid((a.u + q.u) / 2, -6, (a.v + q.v) / 2);
+    if (k % 6 === 5) yield; const a = M[k], q = M[k + 1], L = Math.hypot(q.u - a.u, q.v - a.v), ab = h => [[0, 0], [L, 0], [L, h], [0, h]]; T.solid((a.u + q.u) / 2, -6, (a.v + q.v) / 2);
     for (const e of [-1, 1]) T.face([P(a, e * flank, -0.7), P(q, e * flank, -0.7), P(q, e * 5, 5.4), P(a, e * 5, 5.4)], RUBBLE, STONES, ab(9), 0, 1);
     T.face([P(a, -5, 5.4), P(q, -5, 5.4), P(q, 5, 5.4), P(a, 5, 5.4)], CONCRETE, 0, ab(10), 0, 12.4).face([P(a, 3.6, 5.4), P(q, 3.6, 5.4), P(q, 3.6, 7.6), P(a, 3.6, 7.6)], CONCRETE, 0, ab(2), 0, 12.5).face([P(a, 3.6, 7.6), P(q, 3.6, 7.6), P(q, 5, 7.6), P(a, 5, 7.6)], CONCRETE, 0, ab(2), 0, 12.5).face([P(a, 5, 5.4), P(q, 5, 5.4), P(q, 5, 7.6), P(a, 5, 7.6)], CONCRETE, 0, ab(2), 0, 12.5);
   }
   const E = M.at(-1); T.at(E.u, E.v, 0).lathe(0, 0, [[-0.7, 15], [5.4, 9]], 14, RUBBLE, 1).lathe(0, 0, [[5.4, 8.6], [6.4, 8.6], [6.45, 0]], 14, CONCRETE, 12.4); T.lathe(0, 0, [[6.4, 2.5], [15.5, 1.7]], 12, WHITE, 1).lathe(0, 0, [[9.2, 2.24], [12.2, 2.0]], 12, REDL, 1).lathe(0, 0, [[15.5, 2.7], [16.1, 2.7], [16.15, 0]], 12, STEEL, 1).lathe(0, 0, [[16.1, 1.2], [18.2, 1.2]], 8, [0.02, 0.026, 0.03], 14.5).lathe(0, 0, [[18.2, 1.6], [19.5, 0]], 10, REDL, 1);
   for (const e of [-1, 1]) T.box(-7.6, e * 1.4, 5.4, 6.5, 0.12, 0.12, STEEL, 1); T.box(-8.4, 3, 0.4, 5.4, 1.4, 1.6, DARK, 1);          // (steps down to the water, on the side the flying boat lies)
   // ---- the docks
-  DOCKS.forEach((d, k) => {
-    goliath(T, d, k ? GREY : [0.34, 0.17, 0.045], k); const Z = IN + THICK / 2;
-    luffer(T, d, k ? 78 : -74, (k ? -1 : 1) * Z, (k ? 1.9 : -1.2), k ? OCHRE : GREY); luffer(T, d, k ? 8 : 112, (k ? 1 : -1) * Z, (k ? -2.2 : 1.7), k ? RUST : OCHRE);
+  for (const [k, d] of DOCKS.entries()) {
+    yield; goliath(T, d, k ? GREY : [0.34, 0.17, 0.045], k); const Z = IN + THICK / 2;
+    yield; luffer(T, d, k ? 78 : -74, (k ? -1 : 1) * Z, (k ? 1.9 : -1.2), k ? OCHRE : GREY); luffer(T, d, k ? 8 : 112, (k ? 1 : -1) * Z, (k ? -2.2 : 1.7), k ? RUST : OCHRE);
     for (const e of [-1, 1]) for (let x = HEAD + 12; x < SEA - 8; x += 17 + random() * 14) {          // what lies about on the walls: sheds, boxes, plates, pipes, bottles of gas
       if (Math.abs(x - d.crane) < 24 || (Math.abs(x - (e < 0 ? (k ? 78 : 112) : (k ? 8 : -74))) < 10)) continue; const m = d.at(x, e * (Z + 1.5)), s = random(); T.at(m.u, m.v, TOP, m.c, m.s);
       if (s < 0.24) T.hall({ w: 9 + random() * 7, d: 6, eaves: 3.2, rise: 1.1, wall: BOXES[Math.floor(random() * 5)], roof: 3, tone: TIN, seed: random(), windows: 2, ends: 9, over: 0.1 });
       else if (s < 0.62) { const n = 1 + Math.floor(random() * 3); for (let q = 0; q < n; q++) T.box(0, -2.6 + q * 2.6, 0, 2.6 * (q === 1 ? 2 : 1), 12.2, 2.44, BOXES[Math.floor(random() * 5)], 15.3); }
       else if (s < 0.82) for (let q = 0; q < 3; q++) T.box(q * 1.1, 0.4 * q, q * 0.4, q * 0.4 + 0.4, 10, 5 - q, q % 2 ? RUST : STEEL, 1); else for (const q of [-1.2, 0, 1.2]) T.box(0, q, 0, 0.9, 11, 0.9, RUST, 1);
     }
+    yield;
     // scaffolds and gangways from the wall to where the hull lies, and the gate's two leaves folded back at the mouth
     for (const e of [-1, 1]) { for (const x of [-112, 96]) { const a = d.at(x, 0); T.at(a.u, a.v, 0, a.c, a.s).box(0, e * (IN - 3.6), 14.6, 15.1, 1.8, 8, STEEL, 1); for (const q of [-0.9, 0.9]) T.box(q, e * (IN - 3.6), 16, 16.12, 0.1, 8, OCHRE, 1); lattice(T, 0, e * (IN + 2.4), TOP, 16, 1.6, 1.6, STEEL, 2, 0.46); } const a = d.at(SEA + 8, e * (IN + 3)); T.at(a.u, a.v, 0, a.c, a.s).box(0, 0, -0.7, 5.6, 18, 2.6, RUST, 12.6); }
     // the way out to it: a line of posts with a cable, pipes along its edge
     const w = DECKS.find(q => q.way && Math.abs(q.s - d.at(0, 0).s) < 1e-6); T.at(w.u, w.v, w.top, w.c, w.s).box(0, 9.6, 0.5, 1.1, 2 * w.l, 0.6, STEEL, 1).box(0, 8.6, 0.5, 0.95, 2 * w.l, 0.45, RUST, 1); let last = null;
     for (let x = -w.l + 12; x < w.l; x += 44) { T.box(x, 11.2, 0, 7.5, 0.24, 0.24, STEEL, 1); if (last !== null) wire(T, [last, 7.3, 11.2], [x, 7.3, 11.2]); last = x; }
-  });
+  }
   // ---- the quay at the foot of the cliff: the plate shop, a store, offices, tanks, a yard of steel, lorries
-  const q = QUAY_TOP;
+  const q = QUAY_TOP; yield;
   shed(T, -1932, -30, q, 0, 1, 168, 46, 2, 17, SHEET, 0.2); shed(T, -1930, 210, q, 0, 1, 92, 40, 2, 11, [0.24, 0.20, 0.16], 0.6); shed(T, -1934, -238, q, 0, 1, 74, 34, 1, 13, [0.25, 0.26, 0.24], 0.4);
   // (the plate shop works at night too: its doors to the sea stand open, and the light falls out of them)
   const lamplit = (x, z, y0, y1, sx, sz) => { T.solid(x, y0, z).face([[x + sx / 2, y0, z - sz / 2], [x + sx / 2, y0, z + sz / 2], [x + sx / 2, y1, z + sz / 2], [x + sx / 2, y1, z - sz / 2]], LIGHT, 1.9, [[0, 0], [sz, 0], [sz, y1 - y0], [0, y1 - y0]], 0, 1); };
   T.at(-1932, -30, q); for (const v of [-58, -14, 30, 66]) { T.box(23.1, v, 0, 13.4, 0.5, 17, STEEL, 1); if (v !== -14) { lamplit(23.4, v, 0.2, 12.4, 0.2, 15); T.box(23.7, v + 5.4, 0, 12.6, 0.3, 4.6, SHEET, 15.4); } }
   T.at(-1930, 210, q); for (const v of [-24, 18]) { T.box(20.1, v, 0, 9, 0.5, 13, STEEL, 1); lamplit(20.4, v, 0.2, 8.2, 0.2, 11); }
-  T.at(-1936, 300, q, 0, 1).hall({ w: 46, d: 13, eaves: 9.4, rise: 3.2, wall: [0.44, 0.42, 0.37], tone: [0.125, 0.126, 0.13], seed: 0.37 }); T.at(-1940, 352, q, 0, 1).hall({ w: 34, d: 12, eaves: 6.2, rise: 3, wall: BRICK, kind: 2, tone: [0.13, 0.13, 0.135], seed: 0.71 });
+  yield; T.at(-1936, 300, q, 0, 1).hall({ w: 46, d: 13, eaves: 9.4, rise: 3.2, wall: [0.44, 0.42, 0.37], tone: [0.125, 0.126, 0.13], seed: 0.37 }); T.at(-1940, 352, q, 0, 1).hall({ w: 34, d: 12, eaves: 6.2, rise: 3, wall: BRICK, kind: 2, tone: [0.13, 0.13, 0.135], seed: 0.71 });
   for (let k = 0; k < 4; k++) { T.at(-1938 + (k % 2) * 22, 412 + (k >> 1) * 24, q); drum(T, 0, 0, 0, 10 + (k % 2) * 3, 8.6, k === 2 ? RUST : [0.42, 0.42, 0.39]); }
   for (let k = 0; k < 16; k++) { const u = -1884 + random() * 8, v = -640 + k * 31 + random() * 8; if (Math.abs(v + 330) < 60 || k % 5 === 4) continue; T.at(u, v, q, Math.cos(random() * 0.2), Math.sin(random() * 0.2)); if (random() < 0.5) for (let j = 0; j < 3; j++) T.box(0, j * 2.7, 0, random() < 0.4 ? 5.2 : 2.6, 6.1, 2.44, BOXES[Math.floor(random() * 5)], 15.3); else T.box(0, 0, 1.1, 3.6, 2.4, 8, BOXES[Math.floor(random() * 5)], 15.4).box(0, 5.4, 0.4, 3, 2.3, 2.2, WHITE, 6.4, 2).box(0, 0.6, 0.4, 1.1, 2, 10, DARK, 1); }
-  for (const v of [-520, -460]) { T.at(-1936, v, q).box(0, 0, 0, 0.5, 40, 36, CONCRETE, 12.4); for (let k = 0; k < 6; k++) T.box(-14 + k * 5.6, 0, 0.5, 1 + random() * 2.4, 3.6, 26, k % 2 ? RUST : STEEL, 1); for (const e of [-19, 19]) lattice(T, e, 0, 0, 13, 1.2, 0.8, OCHRE, 3, 0.3); T.box(0, 0, 13, 14.4, 40, 1.6, OCHRE, 19.4); }
+  yield; for (const v of [-520, -460]) { T.at(-1936, v, q).box(0, 0, 0, 0.5, 40, 36, CONCRETE, 12.4); for (let k = 0; k < 6; k++) T.box(-14 + k * 5.6, 0, 0.5, 1 + random() * 2.4, 3.6, 26, k % 2 ? RUST : STEEL, 1); for (const e of [-19, 19]) lattice(T, e, 0, 0, 13, 1.2, 0.8, OCHRE, 3, 0.3); T.box(0, 0, 13, 14.4, 40, 1.6, OCHRE, 19.4); }
   for (const [u, v, a, k] of [[-1858, 250, 1.5, 0], [-1857, 330, 1.62, 4], [-1858, -150, 1.55, 3], [-1850, 410, 1.2, 1]]) { T.at(u, v, 0, Math.cos(a), Math.sin(a)); const L = 15 + 4 * k; boat(T, L, L * 0.27, 1.9, 1.1, HULLS[k], 0.3 + 0.1 * k); cabin(T, -L * 0.16, 1.4, L * 0.22, L * 0.16, 2.6, 0.4); }
   // ---- the power house: turbine hall with tall windows, boiler house, chimney, wires on their frames, the coal it burns
-  T.at(-2126, 1982, q, 1, 0).hall({ w: 52, d: 19, eaves: 15, rise: 4.6, wall: BRICK, kind: 2, tone: [0.13, 0.13, 0.135], seed: 0.45, windows: 13, ends: 13 }).box(-9, 19, 0, 22, 34, 19, [0.25, 0.23, 0.20], 12.3).box(-9, 19, 22, 23, 35, 20, STEEL, 1).box(17, 17, 0, 9, 13, 15, SHEET, 15.4);
+  yield; T.at(-2126, 1982, q, 1, 0).hall({ w: 52, d: 19, eaves: 15, rise: 4.6, wall: BRICK, kind: 2, tone: [0.13, 0.13, 0.135], seed: 0.45, windows: 13, ends: 13 }).box(-9, 19, 0, 22, 34, 19, [0.25, 0.23, 0.20], 12.3).box(-9, 19, 22, 23, 35, 20, STEEL, 1).box(17, 17, 0, 9, 13, 15, SHEET, 15.4);
   T.lathe(-22, 23, [[0, 3.6], [0.5, 3.4], [46, 2.1], [46.1, 2.4], [48, 2.4], [48.02, 1.7], [44, 1.6]], 14, BRICK, 1);
   for (let k = 0; k < 4; k++) { const x = -20 + k * 13; T.box(x, 42, 0, 4.2, 5, 4, GREY, 1); for (const e of [-1.2, 0, 1.2]) T.box(x + e, 42, 4.2, 6.2, 0.5, 0.5, REDL, 1); lattice(T, x, 52, 0, 11, 1.1, 0.5, STEEL, 3, 0.2); if (k) for (const e of [-1, 1]) wire(T, [x - 13, 10.6, 52 + e], [x, 10.6, 52 + e]); }
-  T.blob(-96, 66, 0.4, 19, 6.5, 13, [0.028, 0.028, 0.03], 1, 0.4).blob(-72, 74, 0, 12, 4.6, 9, [0.03, 0.03, 0.032], 1, 0.7);
+  yield; T.blob(-96, 66, 0.4, 19, 6.5, 13, [0.028, 0.028, 0.03], 1, 0.4).blob(-72, 74, 0, 12, 4.6, 9, [0.03, 0.03, 0.032], 1, 0.7);
   for (const e of [-9.5, 9.5]) lattice(T, -104, 66 + e * 2, 0, 15, 1.2, 1, OCHRE, 3, 0.35); T.box(-104, 66, 15, 16.6, 1.6, 44, OCHRE, 19.4); strut(T, [-70, 2, 60], [-26, 21, 22], 2.6, SHEET);          // (the coal, the bridge that grabs it, the belt up to the boilers)
   drum(T, -112, 24, 0, 11, 8, [0.40, 0.40, 0.37]); drum(T, -92, 24, 0, 11, 8, RUST); T.box(-102, 24, 0, 1.1, 44, 22, CONCRETE, 12.4);
   for (const [x, z, l, w, h] of [[50, 12, 16, 9, 4], [50, 30, 12, 7, 3.4], [40, -36, 20, 10, 5]]) { T.at(-2126 + x, 1982 + z, q, 0, 1).hall({ w: l, d: w, eaves: h, rise: 1.8, wall: x > 45 ? BRICK : TIN, kind: x > 45 ? 2 : 0, roof: 3, tone: [0.2, 0.21, 0.21], seed: (x * 0.137 + z * 0.311 + 9) % 1, windows: x > 45 ? 2 : 15, ends: 9 }); }
-  for (let k = 0; k < 9; k++) T.at(-2250 + k * 9, 2070, q).box(0, 0, 0, 2.6 * (1 + (k * 7) % 3), 6.1, 2.44, BOXES[k % 5], 15.3);
+  yield; for (let k = 0; k < 9; k++) T.at(-2250 + k * 9, 2070, q).box(0, 0, 0, 2.6 * (1 + (k * 7) % 3), 6.1, 2.44, BOXES[k % 5], 15.3);
   for (let k = 0; k < 20; k++) T.at(-2255 + k * 10, 2077, q).box(0, 0, 0, 2.4, 0.16, 0.16, STEEL, 1);
   // ---- a tower for each of the lamps that a mission burns there (src/mission-raid.js: `lamps`)
   for (const [u, v, up] of [[-2150, 1990, 9], [-1975, -610, 10], [-2300, -1050, 9], [-2130, 640, 9]]) { const y = Math.max(g(u, v), deckAt(HARBOUR.x + u, HARBOUR.z + v)); T.at(u, v, y).box(0, 0, up - 1.7, up - 1.3, 4, 4, STEEL, 1); lattice(T, 0, 0, -1, up - 1.5, 2.1, 1.5, STEEL, 2, 0.35); for (const e of [-1, 1]) T.box(e * 1.9, 0, up - 1.3, up - 0.2, 0.1, 3.9, STEEL, 1); }
@@ -169,16 +174,14 @@ export class Harbour {
     const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aHouse', 4], ['aShade', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const m = new THREE.Mesh(g, material); m.name = 'hidden harbour'; m.frustumCulled = false; m.visible = false; this.meshes = [m];
   }
-  build() {
-    const b = builder(), own = buildHarbour(b, this.ground), g = new THREE.BufferGeometry(), m = this.meshes[0];
-    for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
-    g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    m.geometry.dispose(); m.geometry = g; this.built = true; this.coarse = b.coarse; this.all = b.idx.length; this.shade(m); if (this.on === false) this.power(false);
+  *making() {
+    const b = builder(), own = yield* harbourSteps(b, this.ground); yield; yield* hang(this, b, own); if (this.on === false) this.power(false);
   }
   // the light behind its open doors, with its lamps (game.scenery.harbour.power)
   power(on) {
     this.on = on; const a = this.built && this.meshes[0].geometry.attributes.aTint; if (!a) return;
     this.glows ??= a.array.filter((_, i) => i % 4 === 3); this.glows.forEach((q, i) => { if (q > 0 && q < 2) a.array[i * 4 + 3] = on ? q : 0.001; }); a.needsUpdate = true;
   }
-  see(d, ahead) { if (!this.built && d < SOON) this.build(); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 2600 || ahead > -2600); if (this.built) m.geometry.setDrawRange(0, d < 3400 ? this.all : this.coarse); }
+  see(d, ahead) { if (!this.built && d < SOON) d < SEEN ? this.build() : this.work(1); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 2600 || ahead > -2600); if (this.built) m.geometry.setDrawRange(0, d < 3400 ? this.all : this.coarse); }
 }
+inSteps(Harbour);

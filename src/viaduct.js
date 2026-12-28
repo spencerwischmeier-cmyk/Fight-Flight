@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { builder } from './base.js';
 import { townShapes, track, shadowOf } from './town-near.js';
+import { inSteps, whole } from './in-steps.js';
+import { hang } from './town-villages.js';
 
 export const VIADUCT = { name: 'The old line', island: 'Harrow', x: 39230, z: 28570, inland: Math.PI / 2 };          // (u east, v south)
 export const SOON = 12000, SEEN = 10500, FINE = 2200;
@@ -36,12 +38,14 @@ export const CLEAR_LINE = /* glsl */`bool onLine(vec2 p, float g, float stand) {
 `;
 
 const STONE = [0.232, 0.214, 0.186], BAND = [0.246, 0.228, 0.199], DARK = [0.150, 0.138, 0.120], BED = [0.118, 0.106, 0.088], IRON = [0.115, 0.075, 0.052], WALL = -30;
-export function buildViaduct(b, ground) {
+export const buildViaduct = (b, ground) => whole(viaductSteps(b, ground));
+function* viaductSteps(b, ground) {
   const own = [], T = townShapes(b, VIADUCT, own), g = (u, v) => ground(VIADUCT.x + u, VIADUCT.z + v), pitch = 2 * HALF * R / BAYS, thick = 3.5, r = (pitch - thick) / 2, crown = TOP - 2.3, spring = crown - r, w = WIDE / 2, N = 10;
   const rect = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], fine = [];
   const side = (e, z, x0, x1, y0, y1, y2, y3, col = STONE) => T.face([[x0, y0, e * z], [x1, y1, e * z], [x1, y2, e * z], [x0, y3, e * z]], col, WALL, [[x0, y0], [x1, y1], [x1, y2], [x0, y3]], 0, 1);
   const bay = k => spot((k + 0.5 - BAYS / 2) * 2 * HALF / BAYS), pier = k => spot((k - BAYS / 2) * 2 * HALF / BAYS), foot = q => Math.min(g(q.u, q.v), g(q.u - q.s * w, q.v + q.c * w), g(q.u + q.s * w, q.v - q.c * w));
   for (let k = 0; k < BAYS; k++) {
+    if (k) yield;
     const m = bay(k), low = Math.min(foot(pier(k)), foot(pier(k + 1)), foot(m)), open = foot(m) < crown - 5; T.at(m.u, m.v, 0, m.c, m.s);
     const X = pitch / 2 + 0.12;          // (the bays meet at an angle: a hand's breadth over each other)
     if (!open) { T.solid(0, 0, 0); for (const e of [-1, 1]) side(e, w, -X, X, low - 2, low - 2, TOP, TOP); }
@@ -68,6 +72,7 @@ export function buildViaduct(b, ground) {
     const from = b.idx.length; for (const e of [-0.72, 0.72]) if (k < 7 || k > 9) T.box(0, e, TOP + 0.1, TOP + 0.27, 2 * X, 0.09, IRON, 1); fine.push(...b.idx.splice(from));
   }
   for (let k = 0; k <= BAYS; k++) {
+    if (k % 4 === 0) yield;
     const p = pier(k), low = foot(p); if (low > spring - 1) continue; T.at(p.u, p.v, 0, p.c, p.s); const H = spring - low, t0 = thick / 2, t1 = t0 + 0.030 * H, w1 = w + 0.045 * H, broad = k % 6 === 3;          // (every sixth is a stop: broader, and it stands up past the parapet)
     const y0 = low - 1.5, ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; T.solid(0, (y0 + spring) / 2, 0);
     for (let e = 0; e < 4; e++) { const [a, c] = ring[e], [d, f] = ring[(e + 1) % 4], long = e % 2 ? 2 * w1 : 2 * t1; T.face([[a * t1, y0, c * w1], [d * t1, y0, f * w1], [d * t0, spring, f * w], [a * t0, spring, c * w]], STONE, WALL, [[0, y0], [long, y0], [long, spring], [0, spring]], 0, 1); }
@@ -78,9 +83,10 @@ export function buildViaduct(b, ground) {
   // the bed of the line along the hillside, as level as whoever laid it could make it: from each end it feels its way on, a dozen metres at a time
   const paths = b.idx.length;
   for (const e of [-1, 1]) {
+    yield;
     const p = spot(e * HALF); let u = p.u - p.c * 3 * e * 1, v = p.v - p.s * 3 * e, a = Math.atan2(p.s * e, p.c * e); const pts = [[u, v]];
     for (let k = 0; k < 44; k++) { let best = 1e9, turn = 0; for (let q = -5; q <= 5; q++) { const h = a + q * 0.035, d = Math.abs(g(u + 26 * Math.cos(h), v + 26 * Math.sin(h)) - TOP) + Math.abs(q) * 0.25; if (d < best) { best = d; turn = q * 0.035; } } a += turn; u += 12 * Math.cos(a); v += 12 * Math.sin(a); if (g(u, v) < 20 || g(u, v) > 80) break; pts.push([u, v]); }
-    track(T, pts, 2.1, g, BED);
+    yield; track(T, pts, 2.1, g, BED);
   }
   fine.unshift(...b.idx.splice(paths)); b.coarse = b.idx.length; b.idx.push(...fine); T.pad(); return T.own;
 }
@@ -94,11 +100,7 @@ export class Viaduct {
     const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aHouse', 4], ['aShade', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const m = new THREE.Mesh(g, material); m.name = 'viaduct'; m.frustumCulled = false; m.visible = false; this.meshes = [m];
   }
-  build() {
-    const b = builder(), own = buildViaduct(b, this.ground), g = new THREE.BufferGeometry(), m = this.meshes[0];
-    for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
-    g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    m.geometry.dispose(); m.geometry = g; this.built = true; this.coarse = b.coarse; this.all = b.idx.length; this.shade(m);
-  }
-  see(d, ahead) { if (!this.built && d < SOON) this.build(); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 700 || ahead > -500); if (this.built) m.geometry.setDrawRange(0, d < FINE ? this.all : this.coarse); }
+  *making() { const b = builder(), own = yield* viaductSteps(b, this.ground); yield; yield* hang(this, b, own); }
+  see(d, ahead) { if (!this.built && d < SOON) d < SEEN ? this.build() : this.work(1); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 700 || ahead > -500); if (this.built) m.geometry.setDrawRange(0, d < FINE ? this.all : this.coarse); }
 }
+inSteps(Viaduct);
