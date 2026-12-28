@@ -102,7 +102,7 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
 // ---- mist that hangs in the valleys (AREA.mist(x, z, h): how thick, 0 to 1; AREA.mistHigh: metres it stands over the ground): thick to whoever looks along it, thin to who looks down into it, in wisps that drift
 const MIST_GLSL = A => /* glsl */`
   if (lies.b > 0.004) {
-    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK;
+    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.75 * bank9)' : ''};
     float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * 0.0042); float low7 = max(dot(rd, uSunDir), 0.0);
     vec3 lit7 = vAir * 0.92 + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
   }
