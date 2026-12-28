@@ -87,8 +87,8 @@ function crane(B, u, v, y, n = 0) {
 export function buildQuay(B, t, far = false) {
   B.at(t.x, t.z, 0, Math.sin(t.inland), -Math.cos(t.inland));
   const y = t.height, q = QUAY;
-  // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR; it needs to know which way the shore runs)
-  const paved = -(10 + ((t.inland % 6.2832) + 6.2832) % 6.2832), top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
+  // (their tops are slabs with tar between them, rails, a painted edge: TOWN_WEAR)
+  const paved = -12, top = (a, b, c, d, h) => B.face([[a, h, c], [b, h, c], [b, h, d], [a, h, d]], QUAYSIDE, paved);
   for (const [a, b, c, d] of [[-q.half, q.half, q.inner, q.back], [-q.half, q.basin[0], q.front, q.inner], [q.basin[1], q.half, q.front, q.inner]]) { B.box((a + b) / 2, (c + d) / 2, -0.7, y + 0.4, b - a, d - c, QUAYSIDE, -30, false); top(a, b, c, d, y + 0.4); }
   for (const p of PIERS) { B.box(p.u, (p.end + q.inner) / 2, -0.7, y - 0.6, p.half * 2, q.inner - p.end, QUAYSIDE, -30, false); top(p.u - p.half, p.u + p.half, p.end, q.inner + 0.5, y - 0.6); }
   for (const [u0, v0, u1, v1] of [[q.half - 8, q.front + 20, q.half + 40, q.front - 170], [q.half + 40, q.front - 170, q.half - 60, q.front - 290]]) {
@@ -133,7 +133,7 @@ export const TOWN_WEAR = `
     float tide = on.y - 1.7 - 2.6 * (soft - 0.5) - 0.9 * (grit - 0.5); alb = mix(alb, alb * vec3(0.50, 0.49, 0.45), smoothstep(1.5, 0.1, tide)); alb = mix(alb, mix(vec3(0.020, 0.028, 0.013), vec3(0.055, 0.062, 0.022), grit), 0.92 * smoothstep(0.25 + lod, -0.25 - lod, tide));
     glow = 0.0;
   } else if (glow < -9.0) {                                  // a quay or a pier
-    float a = -glow - 10.0; vec2 on = vec2(dot(p, vec2(sin(a), -cos(a))), dot(p, vec2(cos(a), sin(a))));
+    vec2 on = vec2(dot(p, uTownAt.zw), dot(p, vec2(-uTownAt.w, uTownAt.z)));      // (the way the shore runs, exactly: told by the corner's own number, which has two bytes now, a slab forty kilometres from the world's middle came to lie a hundred metres off)
     vec2 slab = on / vec2(9.0, 7.0), id = floor(slab), e = (0.5 - abs(fract(slab) - 0.5)) * vec2(9.0, 7.0);
     float own = fract(sin(dot(mod(id, 997.0), vec2(12.99, 78.23))) * 437.5453), stain = textureLod(uNoise, on / vec2(61.0, 47.0), log2(max(seenT, 0.05) * 5.0)).r, spill = textureLod(uNoise, on / 19.0 + 0.4, log2(max(seenT, 0.05) * 13.0)).g;
     alb *= (0.84 + 0.26 * own) * (0.70 + 0.62 * stain) * (0.80 + 0.40 * spill);
