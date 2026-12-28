@@ -9,7 +9,7 @@ const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1,
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
 
-function ninewells(kit, T) {
+function* ninewells(kit, T) {
   const h = kit.heightAt, r = dice(901);
   WELLS.forEach(([x, z], i) => {
     const a = i * 0.698 + 0.3; T.put(x, z, a);
@@ -21,7 +21,7 @@ function ninewells(kit, T) {
     T.tank(-10, 16, 3.4, 5.5, i % 2 ? RUST : DUSTY, 12).tank(-18.5, 16, 3.4, 5.5, DUSTY, 12); T.shadow(x, z, a, 11, 11, 40);
     const c = Math.cos(a), s = Math.sin(a), y = h(x, z); kit.lamp(x, y + 67, z, BLOOD, { size: 1.6, blink: 1, phase: i * 0.37 }); for (const [u, v, up] of [[5, 5, 13], [-5, -5, 13], [0, 5, 43], [-12, 2, 6]]) kit.lamp(x + u * c - v * s, y + up, z + u * s + v * c, WARM, { size: 1.1 });
     kit.solid?.(x, z, 9, y + 62);
-  });
+  }); yield;
   // the tank farm in the middle, behind banks of earth, and the camp beside it
   [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, i === 3 ? [0.42, 0.30, 0.22] : WHITE, 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); });
   for (const [x, z, w, d] of [[-3030, 12392, 176, 4], [-3030, 12516, 176, 4], [-3118, 12454, 4, 124], [-2942, 12454, 4, 124]]) T.put(x, z).box(0, 0, -1, 1.7, w, d, [0.40, 0.255, 0.155], MUD);
@@ -29,6 +29,7 @@ function ninewells(kit, T) {
   T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WHITE, STEELY);
   // the works: four long vessels lying on saddles, a column, pipes between
   for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WHITE, 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
+  yield;
   // the flares
   for (const f of FLARES) { T.put(f.x, f.z).tube([[0, 0, 0], [0, f.high, 0]], 0.75, RUST, 8).lathe(0, 0, [[f.high - 2, 1.0], [f.high, 1.3]], 8, DARK, STEELY); for (let k = 0; k < 3; k++) { const t = k / 3 * TAU + 0.4; T.wire([0, f.high * 0.8, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); T.wire([0, f.high * 0.45, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); } T.box(0, 0, -1, 1.2, 5, 5, CONCRETE, MUD); f.y = h(f.x, f.z) + f.high; }
   // pipes on low feet from every well to the farm, and the dirt roads that follow them
@@ -48,7 +49,7 @@ export function movingLook(mat) {
   if (!mat.vertexShader.includes('uTrain[int')) console.warn('The desert\'s pumps stand still: the land\'s shader has changed.');
   return mat;
 }
-function moving(kit, T) {
+function* moving(kit, T) {
   const h = kit.heightAt;
   for (const [x, z, a, seed] of PUMPS) {
     T.put(x, z, a).box(1, 0, -0.6, 0.35, 11, 3.2, CONCRETE, MUD); for (const s of [-1, 1]) { T.bar([-1.4, 0.3, s * 1.2], [0, 5.4, s * 0.25], 0.17, STEEL).bar([1.6, 0.3, s * 1.2], [0, 5.4, s * 0.25], 0.17, STEEL); } T.box(4.4, 0, 0.35, 1.9, 2.4, 1.6, [0.10, 0.13, 0.15], STEELY).box(-5.2, 0, -0.4, 1.4, 0.5, 0.5, RUST);
@@ -56,6 +57,7 @@ function moving(kit, T) {
     T.box(-0.4, 0, 5.3, 5.95, 9.6, 0.5, col, STEELY); T.solid(-5, 5, 0); for (const s of [-0.28, 0.28]) T.solid(-5, 5, -s * 9).face([[-5.0, 6.7, s], [-5.9, 5.8, s], [-5.9, 4.6, s], [-5.0, 3.9, s]], col, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY); T.solid(-4, 5, 0).face([[-5.9, 5.8, -0.28], [-5.9, 5.8, 0.28], [-5.9, 4.6, 0.28], [-5.9, 4.6, -0.28]], col, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY); T.box(-5.95, 0, 1.4, 4.7, 0.1, 0.1, DARK).box(3.6, 0.7, 3.2, 5.5, 0.3, 0.25, STEEL).box(3.6, -0.7, 3.2, 5.5, 0.3, 0.25, STEEL).box(3.9, 0, 2.5, 4.4, 1.5, 0.9, col, STEELY);
     T.pad(); const c = Math.cos(a), s = Math.sin(a), P = T.B.pos; for (let v = o / 4; v < T.own.length / 4; v++) { const dx = P[v * 3] - kit.X(x), dz = P[v * 3 + 2] - kit.Z(z); T.own[v * 4] = dx * c + dz * s; T.own[v * 4 + 2] = seed; T.own[v * 4 + 3] = 20.4; }
   }
+  yield;
   // the train: an engine and fourteen tank cars, each about its own middle (the shader sets it down)
   for (let k = 0; k < CARS; k++) {
     T.pad(); const o = T.own.length; T.at(0, 0, 0);
@@ -74,22 +76,22 @@ function moving(kit, T) {
 }
 
 // the pipeline on its feet and the railway beside it, from the oil field to the harbour
-function lines(kit, T) {
+function* lines(kit, T) {
   const h = kit.heightAt, pts = []; for (let i = 1; i < ROADS[2].pts.length; i++) { const a = ROADS[2].pts[i - 1], b = ROADS[2].pts[i], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 90); for (let k = i === 1 ? 0 : 1; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
   const side = (i, o) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [pts[i][0] - (b[1] - a[1]) / l * o, pts[i][1] + (b[0] - a[0]) / l * o]; };
   for (const o of [9, 11.2]) { T.at(0, 0, 0).tube(pts.map((_, i) => { const [x, z] = side(i, o); return [x, h(x, z) + 1.9, z]; }), 0.8, o < 10 ? [0.56, 0.53, 0.46] : [0.38, 0.20, 0.12], 7); }
   for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 2; k++) { const [x0, z0] = side(i, 10.1), [x1, z1] = side(i + 1, 10.1), x = x0 + (x1 - x0) * k / 2, z = z0 + (z1 - z0) * k / 2; T.put(x, z, Math.atan2(z1 - z0, x1 - x0)).box(0, 0, -0.8, 1.25, 0.6, 3.4, [0.44, 0.38, 0.30], MUD); }
-  T.at(0, 0, 0).road(pts, 3.6);
+  yield; T.at(0, 0, 0).road(pts, 3.6); yield;
   // the bed of the railway: a low bank of stones, sleepers for whoever comes near, two rails
   const R = []; for (let i = 1; i < RAIL.length; i++) { const a = RAIL[i - 1], b = RAIL[i], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 70); for (let k = i === 1 ? 0 : 1; k <= n; k++) R.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
   T.at(0, 0, 0); let was = null, long = 0; for (let i = 0; i < R.length; i++) { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, [x, z] = R[i], y = h(x, z), p = (o, up) => [x + nx * o, y + up, z + nz * o], now = [p(-4.6, -0.6), p(-2.1, 0.85), p(2.1, 0.85), p(4.6, -0.6), p(-0.78, 1.05), p(-0.68, 1.05), p(0.68, 1.05), p(0.78, 1.05)]; if (i) long += Math.hypot(x - R[i - 1][0], z - R[i - 1][1]);
     if (was) { T.solid(x, -99, z); for (const [j, k, col, w] of [[0, 1, [0.27, 0.22, 0.18], MUD], [1, 2, [0.20, 0.165, 0.14], 9.4], [2, 3, [0.27, 0.22, 0.18], MUD], [4, 5, [0.30, 0.22, 0.17], PLAIN], [6, 7, [0.30, 0.22, 0.17], PLAIN]]) T.face([was[j], was[k], now[k], now[j]], col, 0, [[was.long, 0], [was.long, 2], [long, 2], [long, 0]], 0, w); } was = now; was.long = long; }
   for (let i = 0; i < R.length; i++) { const [x, z] = R[i]; T.put(x, z + 9).box(0, 0, -0.5, 7.5, 0.22, 0.22, [0.16, 0.11, 0.075]).box(0, 0, 6.6, 6.8, 0.16, 2.2, [0.16, 0.11, 0.075]); if (i) { const [x0, z0] = R[i - 1], y = h(x, z + 9), y0 = h(x0, z0 + 9); T.at(0, 0, 0); for (const o of [-0.9, 0.9]) T.wire([x0, y0 + 6.9, z0 + 9 + o], [x, y + 6.9, z + 9 + o]); } }      // (the telegraph)
-  T.done('pipeline and railway', 7000);
+  yield; T.done('pipeline and railway', 7000); yield;
   T = shapes(kit); for (const k of [0, 1, 3]) { const p = ROADS[k].pts, q = []; for (let i = 1; i < p.length; i++) { const n = Math.round(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) / 60); for (let j = i === 1 ? 0 : 1; j <= n; j++) q.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * j / n, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * j / n]); } T.road(q, 4.6, k === 1 ? [0.52, 0.29, 0.14] : [0.40, 0.25, 0.145]); } T.done('roads', 9000); kit.list.at(-1).r = 14000;
 }
 
-function harbour(kit, T) {
+function* harbour(kit, T) {
   const h = kit.heightAt, G = 7;
   // two jetties on piles, the pipes along them, the arms that reach over a ship, a tanker at each head
   JETTIES.forEach(({ from, to }, j) => {
@@ -100,6 +102,7 @@ function harbour(kit, T) {
     const c = Math.cos(a), s = Math.sin(a), P = (u, v) => [from[0] + u * c - v * s, from[1] + u * s + v * c]; for (let d = 0; d < L + 10; d += 48) { T.box(d, 3.7, y, y + 6, 0.2, 0.2, STEEL); const p = P(d, 3.7); kit.lamp(p[0], y + 6.3, p[1], WARM, { size: 0.9 }); } { const p = P(L - 6, -20); for (const up of [24, 21]) kit.lamp(p[0], y + up, p[1], COLD, { size: 1.8 }); }
     const ship = P(L + 30, j ? -8 : 6); tanker(kit, T, ship[0], ship[1], a + Math.PI / 2 + (j ? Math.PI : 0), j ? [0.06, 0.075, 0.10] : [0.16, 0.05, 0.035], 0.3 + 0.3 * j);
   });
+  yield;
   // the tanks in two rows behind their walls, and the works beside them
   const r = dice(31), tanks = []; for (let k = 0; k < 14; k++) { const u = -13560 + (k % 5) * 82 + (k > 9 ? 40 : 0), v = 13500 + Math.floor(k / 5) * 86, R = k % 4 === 1 ? 24 : 31, H = 15 + 3 * (k % 2); if (Math.hypot(u + 13150, v - 13420) < 70) continue; tanks.push([u, v, R, H]); T.put(u, v, r() * 6).tank(0, 0, R, H, k % 6 === 4 ? [0.46, 0.36, 0.26] : WHITE, 32); T.shadow(u, v, 0.4, R * 1.6, R * 1.6, H); kit.lamp(u + R, h(u, v) + H + 2, v, WARM, { size: 0.8 }); kit.solid?.(u, v, R, h(u, v) + H); }
   for (let k = 0; k < 4; k++) T.put(-13400, 13457 + k * 86).box(0, 0, -1, 1.9, 420, 3, [0.44, 0.30, 0.19], MUD);
@@ -123,27 +126,29 @@ function tanker(kit, T, x, z, a, col, seed) {
 
 // Fort Tamar: the square fort with its towers, lanes of mud houses that grew without a plan, the market, the palms round the pool, and the strip with three old aircraft beside it
 export const TAMAR = { x: -11500, z: -9500, fort: [-11620, -9640], pool: [-11330, -9330], strip: [[-12050, -8960], [-10950, -8960]], market: [-11490, -9470] };
-function tamar(kit, T) {
+function* tamar(kit, T) {
   const h = kit.heightAt, r = dice(515), [fx, fz] = TAMAR.fort, [px, pz] = TAMAR.pool, [mx, mz] = TAMAR.market, W1 = [0.64, 0.375, 0.21], turn = 0.16;
   const tone = () => { const k = 1.05 + 0.5 * r(), w = r(); return [0.55 * k, (0.31 + 0.03 * w) * k, (0.172 + 0.045 * w) * k]; };
   // the fort: walls 9 m high with their walk and teeth, four round towers, a gate, rooms along the inside, a keep
   { const S = 46, y = h(fx, fz), H = 9; T.put(fx, fz, turn); for (const [u, v, w, d] of [[0, -S, 2 * S, 2.4], [0, S, 2 * S, 2.4], [-S, 0, 2.4, 2 * S], [S, 0, 2.4, 2 * S]]) { T.box(u, v, -1.5, H, w, d, W1, 12.3, 0); const n = Math.round(Math.max(w, d) / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; T.box(u + (w > d ? t * w : Math.sign(u) * 0.8), v + (d > w ? t * d : Math.sign(v) * 0.8), H, H + 1.3, w > d ? 1.7 : 0.7, d > w ? 1.7 : 0.7, W1, 12.3, 0); } }
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { T.lathe(i * S, j * S, [[-1.5, 8], [H + 3.6, 6.5]], 18, W1, MUD).lathe(i * S, j * S, [[H + 3.5, 0.01], [H + 3.6, 6.5]].reverse(), 18, [0.40, 0.26, 0.16], MUD); for (let k = 0; k < 9; k++) { const t = k / 9 * TAU; T.box(i * S + Math.cos(t) * 6, j * S + Math.sin(t) * 6, H + 3.6, H + 5, 1.5, 1.5, W1, MUD); } } T.box(0, -S - 1.4, -1, H + 4, 13, 5, W1, 12.4, 0).solid(0, 0, 9).face([[-2.4, -1, -S - 4], [2.4, -1, -S - 4], [2.4, 5, -S - 4], [-2.4, 5, -S - 4]], [0.06, 0.038, 0.025], 0, [[0, 0], [4.8, 0], [4.8, 6], [0, 6]], 0, 9.4);
     const c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => [fx + u * c - v * s, fz + u * s + v * c]; for (const [u, v, w, d, H1] of [[-34, 0, 16, 62, 5], [34, 6, 16, 50, 5], [0, 36, 48, 12, 5.4], [4, 6, 19, 19, 15]]) { const p = at(u, v); T.mud(p[0], p[1], turn, w, d, H1, tone(), 0.61 + 0.2 * r()); } T.shadow(fx, fz, turn, 96, 96, 9); kit.lamp(fx, y + 17.5, fz, WARM, { size: 1.2 }); { const p = at(0, -S - 6); kit.lamp(p[0], y + 6, p[1], WARM, { size: 1.1 }); } kit.solid?.(fx + 4, fz + 6, 12, y + 15); T.put(fx + 6, fz + 8).box(0, 0, 15, 26, 0.16, 0.16, [0.3, 0.28, 0.25]).solid(0, 24, 9).face([[0, 25.8, 0], [4.2, 25.5, 0.6], [4.2, 23.1, 0.6], [0, 23.4, 0]], [0.60, 0.22, 0.05], 0, [[0, 0], [4, 0], [4, 2], [0, 2]], 0, 11.3); }
+  yield;
   // the houses: lanes that wander out from the market, and the ground between them filled, close as teeth at the middle, looser toward the edge, one yard against the next
   const homes = [], lanes = [], clear = (x, z, q) => Math.hypot(x - mx, z - mz) > 30 + q && Math.hypot(x - px, z - pz) > 66 + q && Math.max(Math.abs(x - fx), Math.abs(z - fz)) > 60 + q;
   for (let k = 0; k < 8; k++) { let a = k / 8 * TAU + 0.3 * r(), x = mx + Math.cos(a) * 28, z = mz + Math.sin(a) * 28; const lane = [[x, z]]; for (let i = 0; i < 20; i++) { a += (r() - 0.5) * 0.6; x += Math.cos(a) * 12; z += Math.sin(a) * 12; if (Math.max(Math.abs(x - fx), Math.abs(z - fz)) < 58 || Math.hypot(x - px, z - pz) < 60) break; lane.push([x, z]); } lanes.push(lane); if (lane.length > 2) T.at(0, 0, 0).road(lane, 1.1, [0.50, 0.32, 0.19], 0.2 + k * 0.07); }
   const byLane = (x, z) => { let d = 1e9, w = 0; for (const l of lanes) for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, e] = l[i], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2))), q = Math.hypot(x - a - (c - a) * t, z - b - (e - b) * t); if (q < d) { d = q; w = Math.atan2(e - b, c - a); } } return [d, w]; };
   for (let j = -19; j <= 19; j++) for (let i = -19; i <= 19; i++) { const x = mx + i * 11.6 + (j & 1) * 5.8 + (r() - 0.5) * 4.4, z = mz + j * 10.6 + (r() - 0.5) * 4.0, R = Math.hypot(x - mx, (z - mz) * 1.12); if (R > 214 || r() > 1.04 - Math.pow(R / 214, 1.7)) continue; const w = 8.2 + 4.2 * r(), d = 7 + 3 * r(); if (!clear(x, z, 5)) continue; const [q, way] = byLane(x, z); if (q < d / 2 + 1.7) continue; homes.push([x, z, 0, (q < 24 ? way : 0.2) + (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.16, w, d]); }
-  homes.forEach(([x, z, , a, w, d], i) => { const col = tone(), high = r() < 0.27 ? 6 : 3.1 + 0.5 * r(); T.mud(x, z, a, w, d, high, col, 0.02 + r() * 0.96); if (high < 5 && r() < 0.35) T.mud(x + Math.cos(a) * w * 0.2, z + Math.sin(a) * w * 0.2, a, w * 0.5, d * 0.62, 5.6, tone(), 0.02 + r() * 0.96, { shade: false }); if (r() < 0.5) { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + 3 + 3 * r(), D = d / 2 + 3; for (const [p, q, e, f] of [[u, 0, 0.35, 2 * D], [0, D, 2 * u, 0.35]]) { T.put(x + p * c - q * s, z + p * s + q * c, a).box(0, 0, -1, 1.7, e, f, col, 12.4, 0); } } if (i % 6 === 0) kit.lamp(x - Math.sin(-a) * -(d / 2 + 0.6) , h(x, z) + 3, z - Math.cos(a) * (d / 2 + 0.6), WARM, { size: 0.7 }); });
+  yield; for (let i = 0; i < homes.length; i++) { const [x, z, , a, w, d] = homes[i]; if (i % 16 === 15) yield; const col = tone(), high = r() < 0.27 ? 6 : 3.1 + 0.5 * r(); T.mud(x, z, a, w, d, high, col, 0.02 + r() * 0.96); if (high < 5 && r() < 0.35) T.mud(x + Math.cos(a) * w * 0.2, z + Math.sin(a) * w * 0.2, a, w * 0.5, d * 0.62, 5.6, tone(), 0.02 + r() * 0.96, { shade: false }); if (r() < 0.5) { const c = Math.cos(a), s = Math.sin(a), u = w / 2 + 3 + 3 * r(), D = d / 2 + 3; for (const [p, q, e, f] of [[u, 0, 0.35, 2 * D], [0, D, 2 * u, 0.35]]) { T.put(x + p * c - q * s, z + p * s + q * c, a).box(0, 0, -1, 1.7, e, f, col, 12.4, 0); } } if (i % 6 === 0) kit.lamp(x - Math.sin(-a) * -(d / 2 + 0.6) , h(x, z) + 3, z - Math.cos(a) * (d / 2 + 0.6), WARM, { size: 0.7 }); }
+  yield;
   // the market: awnings on poles in rows, and carts and lorries by it
   const CLOTH = [[0.50, 0.12, 0.06], [0.52, 0.36, 0.10], [0.10, 0.20, 0.27], [0.56, 0.50, 0.40], [0.30, 0.30, 0.14], [0.44, 0.22, 0.09]]; for (let k = 0; k < 26; k++) { const u = (k % 7 - 3) * 7.6 + r() * 1.5, v = (Math.floor(k / 7) - 1.5) * 9 + r() * 1.5, w = 4.4 + 1.6 * r(), d = 3.4 + r(), col = CLOTH[Math.floor(r() * 6)]; T.put(mx + u, mz + v, 0.2 + (r() - 0.5) * 0.2).solid(0, -9, 0).face([[-w / 2, 2.3, -d / 2], [w / 2, 2.3, -d / 2], [w / 2, 3.1, d / 2], [-w / 2, 3.1, d / 2]], col, 0, [[0, 0], [w, 0], [w, d], [0, d]], 0, 11.3); for (const [e, f, y] of [[-1, -1, 2.3], [1, -1, 2.3], [1, 1, 3.1], [-1, 1, 3.1]]) T.box(e * w * 0.48, f * d * 0.48, -0.3, y, 0.09, 0.09, [0.20, 0.13, 0.08]); T.box(0, -d * 0.2, 0, 0.9, w * 0.8, 1, [0.25, 0.16, 0.10], 9.3); if (k % 5 === 0) kit.lamp(mx + u, h(mx + u, mz + v) + 2.2, mz + v, WARM, { size: 0.7 }); }
   for (let k = 0; k < 7; k++) lorry(T, kit, mx - 60 + k * 13 + 4 * r(), mz + 48 + 6 * r(), 0.3 + r() * 0.5, k);
   // the pool in its hollow, reeds and palms round it, gardens behind mud walls
   T.put(px, pz).solid(0, -9, 0); { const n = 22, q = Array.from({ length: n }, (_, k) => { const t = k / n * TAU, e = 1 + 0.12 * Math.sin(t * 3 + 1) + 0.07 * Math.sin(t * 5); return [Math.cos(t) * 34 * e, Math.sin(t) * 22 * e]; }); for (let k = 0; k < n; k++) { const a = q[k], b = q[(k + 1) % n]; T.solid(0, -9, 0).face([[0, 0.25, 0], [a[0], 0.25, a[1]], [b[0], 0.25, b[1]]], [0.015, 0.050, 0.045], 0, [[0, 0], [1, 0], [1, 1]], 1, 14.2).face([[a[0], 0.27, a[1]], [b[0], 0.27, b[1]], [b[0] * 1.12, 0.12, b[1] * 1.16], [a[0] * 1.12, 0.12, a[1] * 1.16]], [0.16, 0.115, 0.065], 0, [[0, 0], [4, 0], [4, 3], [0, 3]], 0, MUD); } }
-  for (let k = 0; k < 84; k++) { const t = r() * TAU, q = 1.25 + 1.15 * r() * r(), x = px + Math.cos(t) * 36 * q, z = pz + Math.sin(t) * 26 * q; T.palm(x, z, 7 + 7 * r(), r()); } for (const [x, z] of [[fx - 20, fz + 70], [fx + 40, fz + 78], [mx + 44, mz - 30], [mx - 40, mz + 26], [mx + 10, mz + 40]]) for (let k = 0; k < 3; k++) T.palm(x + r() * 12, z + r() * 12, 8 + 5 * r(), r());
+  for (let k = 0; k < 84; k++) { if (k % 28 === 27) yield; const t = r() * TAU, q = 1.25 + 1.15 * r() * r(), x = px + Math.cos(t) * 36 * q, z = pz + Math.sin(t) * 26 * q; T.palm(x, z, 7 + 7 * r(), r()); } for (const [x, z] of [[fx - 20, fz + 70], [fx + 40, fz + 78], [mx + 44, mz - 30], [mx - 40, mz + 26], [mx + 10, mz + 40]]) for (let k = 0; k < 3; k++) T.palm(x + r() * 12, z + r() * 12, 8 + 5 * r(), r());
   for (let k = 0; k < 9; k++) { const u = px + 62 + (k % 3) * 27, v = pz - 34 + Math.floor(k / 3) * 25; T.put(u, v).solid(0, -9, 0).face([[-11, 0.2, -10], [11, 0.2, -10], [11, 0.2, 10], [-11, 0.2, 10]], [[0.060, 0.092, 0.030], [0.095, 0.105, 0.035], [0.075, 0.070, 0.035]][k % 3], 0, [[0, 0], [22, 0], [22, 20], [0, 20]], 0, 11.2); T.box(0, -11.5, -0.5, 1.1, 25, 0.4, W1, MUD).box(-12.3, 0, -0.5, 1.1, 0.4, 23, W1, MUD); }
-  T.done('Fort Tamar', 9000);
+  yield; T.done('Fort Tamar', 9000); yield;
   // the strip: rolled earth, oil drums for its edge, a hut, a wind sock, three old aircraft under nets. (Its own mesh: SANDS' own three are drawn in its place while they are flown)
   T = shapes(kit); const [[ax, az], [bx]] = TAMAR.strip; for (let x = ax; x <= bx; x += 100) for (const s of [-19, 19]) { T.put(x, az + s).lathe(0, 0, [[0, 0.42], [1.1, 0.42], [1.15, 0.01]], 7, x % 200 ? [0.6, 0.58, 0.5] : RED); kit.lamp(x, h(x, az) + 1.4, az + s, WARM, { size: 0.55 }); }
   T.mud(-11700, -9045, 0, 12, 7, 3.6, tone(), 0.4).mud(-11660, -9047, 0, 24, 11, 5, tone(), 0.75); T.put(-11620, -9010).box(0, 0, -0.5, 8, 0.14, 0.14, WHITE).tube([[0, 7.8, 0], [2.6, 7.2, 0.9]], 0.36, [0.62, 0.20, 0.05], 6, 11.3); for (let k = 0; k < 3; k++) oldBird(T, -11730 + k * 34, -9000 + (k % 2) * 4, 1.9 + 0.12 * k, k); lorry(T, kit, -11690, -9022, 0.4, 0, true); T.done('the strip at Tamar', 7000);
@@ -161,15 +166,16 @@ function oldBird(T, x, z, a, k) {
 function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a).box(0.4, 0, 0.7, 1.3, 7.6, 2.2, DARK, STEELY).box(3.4, 0, 1.0, 2.9, 1.9, 2.3, [[0.34, 0.28, 0.17], [0.16, 0.20, 0.13], [0.42, 0.16, 0.07]][k % 3], STEELY).box(3.7, 0, 2.0, 2.7, 1.5, 2.34, [0.03, 0.035, 0.04], 14.3, 1, null); if (tank) T.tube([[-3.2, 2.3, 0], [2.2, 2.3, 0]], 1.05, WHITE, 9); else T.box(-0.8, 0, 1.3, 3.0, 5.6, 2.3, [0.30, 0.26, 0.17], 11.3); for (const u of [-2.4, -1.2, 3.2]) for (const v of [-1.05, 1.05]) T.box(u, v, 0, 1.0, 1.0, 0.36, [0.02, 0.02, 0.02]); return T; }
 
 // The Charter's field on the salt: the runway itself is drawn on the ground (desert.js, its own words); here its sheds, its tower, its fuel, its quarters, all straight and all alike
-function field(kit, T) {
+function* field(kit, T) {
   const y = 40, GREY = [0.40, 0.41, 0.40], G2 = [0.30, 0.32, 0.325];
   FIELD.hangars.forEach(([x, z], i) => { T.put(x, z, 0, 0, y); const P = [[-31, 0], [-31, 9], [-22, 14], [-9, 16.5], [9, 16.5], [22, 14], [31, 9], [31, 0]]; for (let k = 0; k < 7; k++) { const a = P[k], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); T.solid(0, 6, 0).face([[a[0], a[1], -23], [b[0], b[1], -23], [b[0], b[1], 23], [a[0], a[1], 23]], k === 0 || k === 6 ? GREY : G2, 0, [[0, 0], [0, l], [46, l], [46, 0]], 0, 15.2 + i * 0.1); } for (const s of [-1, 1]) for (let k = 1; k < 7; k++) T.solid(0, 6, 0).face([[-31, 0, s * 23], [P[k][0], P[k][1], s * 23], [P[k + 1][0], P[k + 1][1], s * 23]], s > 0 && k > 0 ? [0.035, 0.036, 0.04] : GREY, s > 0 ? 0.6 : 0, [[0, 0], [P[k][0] + 31, P[k][1]], [P[k + 1][0] + 31, P[k + 1][1]]], 0, s > 0 ? 1 : 15.3);
     T.box(-27, 24, 0, 12, 8, 1, GREY, PANEL).box(27, 24, 0, 12, 8, 1, GREY, PANEL).box(0, 23.4, 12.4, 14.6, 40, 0.6, i % 2 ? [0.42, 0.07, 0.04] : [0.42, 0.07, 0.04], STEELY); T.shadow(x, z, 0, 62, 46, 15); kit.lamp(x - 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.lamp(x + 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.solid?.(x, z, 30, y + 15); });
+  yield;
   // the tower, the quarters in ranks, the fuel, the radar on its mast
   T.put(11000, 3270, 0, 0, y).box(0, -90, 0, 24, 9, 9, GREY, 2.3, 230090).box(0, -90, 24, 25, 15, 15, G2, PLAIN).box(0, -90, 25, 28.4, 13, 13, [0.02, 0.03, 0.034], 14.6, 1).box(0, -90, 28.4, 29.3, 15, 15, WHITE, PLAIN).box(0, -90, 29.3, 38, 0.3, 0.3, STEEL).box(-18, -86, 0, 7, 27, 15, GREY, 2.5, 70270); T.shadow(11000, 3180, 0, 9, 9, 28); kit.lamp(11000, y + 38.5, 3180, BLOOD, { size: 1.8, blink: 1 });
   for (let k = 0; k < 16; k++) { const x = 9560 + (k % 8) * 42, z = 3010 + Math.floor(k / 8) * 26; T.put(x, z, 0, 0, y).box(0, 0, 0, 3.4, 30, 9, [0.44, 0.42, 0.36], 2 + (k * 0.061) % 1, 30300, [0.52, 0.50, 0.44], 15.3); T.shadow(x, z, 0, 30, 9, 3.4); }
   for (let k = 0; k < 8; k++) { const x = 12180 + (k % 4) * 46, z = 3010 + Math.floor(k / 4) * 48; T.put(x, z, k, 0, y).tank(0, 0, 15, 11, WHITE, 24); T.shadow(x, z, 0.4, 24, 24, 11); if (k % 2) kit.lamp(x, y + 14, z + 15, WARM); } for (const [u, v, w, d] of [[12249, 2984, 200, 2], [12249, 3084, 200, 2], [12150, 3034, 2, 100], [12350, 3034, 2, 100]]) T.put(u, v, 0, 0, y).box(0, 0, -0.5, 1.6, w, d, CONCRETE, MUD);
-  T.put(11700, 3040, 0, 0, y).lattice(0, 0, 0, 22, 6, 4, [0.52, 0.12, 0.07], 0.2, 2).box(0, 0, 22, 23, 6, 6, GREY).box(0, 0, 24, 28, 13, 1, [0.36, 0.36, 0.34], STEELY).box(0, 0, 23, 24, 1, 1, STEEL); kit.lamp(11700, y + 29, 3040, BLOOD, { blink: 1 }); for (let k = 0; k < 10; k++) lorry(T, kit, 11180 + k * 9, 3215, 1.57, 1, k % 3 === 0);
+  yield; T.put(11700, 3040, 0, 0, y).lattice(0, 0, 0, 22, 6, 4, [0.52, 0.12, 0.07], 0.2, 2).box(0, 0, 22, 23, 6, 6, GREY).box(0, 0, 24, 28, 13, 1, [0.36, 0.36, 0.34], STEELY).box(0, 0, 23, 24, 1, 1, STEEL); kit.lamp(11700, y + 29, 3040, BLOOD, { blink: 1 }); for (let k = 0; k < 10; k++) lorry(T, kit, 11180 + k * 9, 3215, 1.57, 1, k % 3 === 0);
   for (let k = 0; k < 12; k++) { const x = 9330 + k * 305, z = 3262; T.put(x, z, 0, 0, y).box(0, 0, 0, 15, 0.3, 0.3, STEEL).box(0, 0.4, 14.6, 15.2, 3, 0.7, WHITE); kit.lamp(x, y + 15, z + 1, COLD, { size: 1.4 }); }
   // the runway's lamps; a fence round it all
   for (let x = 9000; x <= 13000; x += 100) for (const s of [-33, 33]) kit.lamp(x, y + 0.7, 3700 + s, [1, 0.86, 0.6], { size: 0.7 }); for (const x of [8985, 13015]) for (let k = -30; k <= 30; k += 10) kit.lamp(x, y + 0.7, 3700 + k, x < 10000 ? [0.3, 1, 0.4] : BLOOD, { size: 0.8 });
@@ -211,4 +217,5 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
 export function* build(kit) {
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
-  for (const f of Object.values(PARTS)) { f(kit, f === buildArch || f === flames ? null : shapes(kit)); yield; } }
+  for (const f of Object.values(PARTS)) { const it = f(kit, f === buildArch || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
+}

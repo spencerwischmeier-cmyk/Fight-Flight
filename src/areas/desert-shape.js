@@ -150,10 +150,11 @@ function level(n) {
   return { n, dx: SIZE / n, h: new Float32Array(c), fix: new Uint8Array(c), soft: new Float32Array(c), hill: new Float32Array(c), firm: new Float32Array(c), to: new Int32Array(c), order: new Int32Array(c), area: new Float32Array(c), state: new Uint8Array(c), next: new Int32Array(c), head: new Int32Array(BUCKETS), at: 0, bucket: 0, turn: 0 };
 }
 const bucketOf = h => clamp(((h + 60) * 4) | 0, 0, BUCKETS - 1);
-function floodStart(L) {                                   // water finds its way out from the sea, the salt, the river and the rim inward: the lowest square first
-  L.head.fill(-1); L.state.fill(0); L.area.fill(L.dx * L.dx); L.at = 0; L.bucket = 0; L.turn += 977;
-  for (let i = L.n * L.n - 1; i >= 0; i--) if (L.fix[i]) { const b = bucketOf(L.h[i]); L.next[i] = L.head[b]; L.head[b] = i; L.state[i] = 1; L.to[i] = i; }
+function* floodStart(L) {                                  // water finds its way out from the sea, the salt, the river and the rim inward: the lowest square first
+  L.head.fill(-1); L.state.fill(0); yield; L.area.fill(L.dx * L.dx); L.at = 0; L.bucket = 0; L.turn += 977; yield;
+  for (let i = L.n * L.n - 1; i >= 0; i -= 65536) { mouths(L, i, Math.max(0, i - 65535)); if (L.n > 600) yield; }
 }
+function mouths(L, from, till) { const { fix, h, next, head, state, to } = L; for (let i = from; i >= till; i--) if (fix[i]) { const b = bucketOf(h[i]); next[i] = head[b]; head[b] = i; state[i] = 1; to[i] = i; } }
 function floodSome(L, most) {                              // true when every square knows where its water goes
   const { n, h, to, order, state, next, head, turn } = L; let b = L.bucket, k = L.at; const end = k + most;
   while (k < end) {
@@ -241,15 +242,42 @@ export const duneIn = (x, z) => { const dx = x - 13500, dz = z + 9500, r = Math.
 const N3 = 257, C3 = SIZE / (N3 - 1);
 let bendX = null, bendZ = null;
 const wx = (x, z) => (330 * noise(x / 2500 + 21, z / 2500) + 125 * noise(x / 880, z / 880 + 21)) * smooth(HALF, HALF - 1500, Math.max(Math.abs(x), Math.abs(z))), wz = (x, z) => (330 * noise(x / 2500 + 71, z / 2500) + 125 * noise(x / 880, z / 880 + 71)) * smooth(HALF, HALF - 1500, Math.max(Math.abs(x), Math.abs(z)));
-function bend() {
+function* bend() {
   bendX = new Float32Array(N3 * N3); bendZ = new Float32Array(N3 * N3);
-  for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) { const x = i * C3 - HALF, z = j * C3 - HALF; let a = 0, b = 0; for (let k = 0; k < 5; k++) { const p = -wx(x + a, z + b); b = -wz(x + a, z + b); a = p; } bendX[j * N3 + i] = a; bendZ[j * N3 + i] = b; }
+  for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) { const x = i * C3 - HALF, z = j * C3 - HALF; let a = 0, b = 0; for (let k = 0; k < 5; k++) { const p = -wx(x + a, z + b); b = -wz(x + a, z + b); a = p; } bendX[j * N3 + i] = a; bendZ[j * N3 + i] = b; if (i === 0 && j % 32 === 31) yield; }
 }
 
 const bent = (A, x, z) => { const u = clamp((x + HALF) / C3, 0, N3 - 1.001), v = clamp((z + HALF) / C3, 0, N3 - 1.001); return byte2(A, N3, u, v); };
 
+// one row of a grid before the rain: the first form, or what the coarser grid has
+function row(G, up, j, warpX, warpZ) {
+  const n = G.n;
+  for (let i = 0; i < n; i++) {
+    const gx = i * G.dx - HALF, gz = j * G.dx - HALF, c = j * n + i, x = gx + bent(warpX, gx, gz), z = gz + bent(warpZ, gx, gz); let h;
+    if (!up) { h = first(x, z) + 9 * noise(x / 420, z / 420) + 5 * noise(x / 230 + 4, z / 230); G.soft[c] = 0.3 + rockThere * 0.7; G.firm[c] = 1 - 0.5 * firm; G.hill[c] = hillThere * (1 - rockThere); }
+    else {                                             // what the coarser grid has, and a little unevenness for the smaller streams to find
+      const m = up.n, u = i / 2, v = j / 2, i0 = u | 0, j0 = v | 0, i1 = Math.min(m - 1, i0 + 1), j1 = Math.min(m - 1, j0 + 1), a = u - i0, b = v - j0, q = (1 - a) * (1 - b), r = a * (1 - b), s = (1 - a) * b, t = a * b;
+      h = up.h[j0 * m + i0] * q + up.h[j0 * m + i1] * r + up.h[j1 * m + i0] * s + up.h[j1 * m + i1] * t;
+      G.firm[c] = up.firm[Math.round(v - 0.01) * m + Math.round(u - 0.01)]; G.soft[c] = up.soft[j0 * m + i0] * q + up.soft[j0 * m + i1] * r + up.soft[j1 * m + i0] * s + up.soft[j1 * m + i1] * t;
+      const H = G.hill[c] = up.hill[j0 * m + i0] * q + up.hill[j0 * m + i1] * r + up.hill[j1 * m + i0] * s + up.hill[j1 * m + i1] * t, R = G.soft[c] + H;
+      h += (n === 512 ? 5 : 2.6) * (RND[(i * 71 + j * 1031) & 4095] - 0.5) * R + (n === 512 ? 6 * noise(x / 190, z / 190) : 3 * noise(x / 95, z / 95)) * R;
+    }
+    const o2 = clamp(Math.round((z + HALF) / C2), 0, N2 - 1) * N2 + clamp(Math.round((x + HALF) / C2), 0, N2 - 1), cs = side[o2], al = along[o2];
+    let fix = 0;
+    if (i === 0 || j === 0 || i === n - 1 || j === n - 1) fix = 1;
+    else if (h < 0) fix = 1;
+    else if (Math.abs(cs) < (al >= 0 ? table(WIDE, al) * 0.9 : 60 + G.dx * 0.5)) { fix = 1; h = Math.min(h, floorAt(al)); }
+    else if (x > 4500 && z > 1200 && z < 14000 && x < 17500 && saltOut(x, z) < 0) { fix = 1; h = SALT; }
+    else if (x > 6000 && z < -2500 && duneIn(x, z) > 0.55) { fix = 1; }
+    G.h[c] = h; G.fix[c] = fix;
+  }
+}
+
+const keep = (L, from, till) => { for (let c = from; c < till; c++) { rock[c] = Math.round(255 * clamp((L.soft[c] - 0.3) / 0.7, 0, 1)); hills[c] = Math.round(255 * L.hill[c]); flow[c] = clamp(Math.log2(L.area[c] / 1600) * 14, 0, 255); } };
+function broaden(was, from, till) { for (let j = from; j < till; j++) for (let c = j * N + 1, e = c + N - 2; c < e; c++) { const m = (was[c - 1] + was[c + 1] + was[c - N] + was[c + N]) * 0.17 + (was[c - N - 1] + was[c - N + 1] + was[c + N - 1] + was[c + N + 1]) * 0.08; flow[c] = m > was[c] ? m : was[c] * 0.6 + m * 0.4; } }
+
 function* making() {
-  bend(); yield;
+  yield* bend(); yield;
   const warpX = new Float32Array(N3 * N3), warpZ = new Float32Array(N3 * N3); for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) { const x = i * C3 - HALF, z = j * C3 - HALF; warpX[j * N3 + i] = wx(x, z); warpZ[j * N3 + i] = wz(x, z); }
   yield;
   side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2);
@@ -259,30 +287,12 @@ function* making() {
   for (const [n, times, twice, force] of [[256, 14, 2, 0.05], [512, 4, 2, 0.045], [1024, 1, 2, 0.04]]) {
     const G = level(n), up = L; yield;
     for (let j = 0; j < n; j++) {
-      for (let i = 0; i < n; i++) {
-        const gx = i * G.dx - HALF, gz = j * G.dx - HALF, c = j * n + i, x = gx + bent(warpX, gx, gz), z = gz + bent(warpZ, gx, gz); let h;
-        if (!up) { h = first(x, z) + 9 * noise(x / 420, z / 420) + 5 * noise(x / 230 + 4, z / 230); G.soft[c] = 0.3 + rockThere * 0.7; G.firm[c] = 1 - 0.5 * firm; G.hill[c] = hillThere * (1 - rockThere); }
-        else {                                             // what the coarser grid has, and a little unevenness for the smaller streams to find
-          const m = up.n, u = i / 2, v = j / 2, i0 = u | 0, j0 = v | 0, i1 = Math.min(m - 1, i0 + 1), j1 = Math.min(m - 1, j0 + 1), a = u - i0, b = v - j0, q = (1 - a) * (1 - b), r = a * (1 - b), s = (1 - a) * b, t = a * b;
-          h = up.h[j0 * m + i0] * q + up.h[j0 * m + i1] * r + up.h[j1 * m + i0] * s + up.h[j1 * m + i1] * t;
-          G.firm[c] = up.firm[Math.round(v - 0.01) * m + Math.round(u - 0.01)]; G.soft[c] = up.soft[j0 * m + i0] * q + up.soft[j0 * m + i1] * r + up.soft[j1 * m + i0] * s + up.soft[j1 * m + i1] * t;
-          const H = G.hill[c] = up.hill[j0 * m + i0] * q + up.hill[j0 * m + i1] * r + up.hill[j1 * m + i0] * s + up.hill[j1 * m + i1] * t, R = G.soft[c] + H;
-          h += (n === 512 ? 5 : 2.6) * (RND[(i * 71 + j * 1031) & 4095] - 0.5) * R + (n === 512 ? 6 * noise(x / 190, z / 190) : 3 * noise(x / 95, z / 95)) * R;
-        }
-        const o2 = clamp(Math.round((z + HALF) / C2), 0, N2 - 1) * N2 + clamp(Math.round((x + HALF) / C2), 0, N2 - 1), cs = side[o2], al = along[o2];
-        let fix = 0;
-        if (i === 0 || j === 0 || i === n - 1 || j === n - 1) fix = 1;
-        else if (h < 0) fix = 1;
-        else if (Math.abs(cs) < (al >= 0 ? table(WIDE, al) * 0.9 : 60 + G.dx * 0.5)) { fix = 1; h = Math.min(h, floorAt(al)); }
-        else if (x > 4500 && z > 1200 && z < 14000 && x < 17500 && saltOut(x, z) < 0) { fix = 1; h = SALT; }
-        else if (x > 6000 && z < -2500 && duneIn(x, z) > 0.55) { fix = 1; }
-        G.h[c] = h; G.fix[c] = fix;
-      }
-      if (j % (n === 1024 ? 6 : 8) === 7) yield;
+      row(G, up, j, warpX, warpZ);
+      if (j % (n === 1024 ? 8 : 16) === 7) yield;
     }
     if (up) for (let j = 1; j < n - 1; j += 128) { settle(G, j, Math.min(n - 1, j + 128), 0.6, 0.15); yield; }        // (the corners of the coarser squares go)
     for (let t = 0; t < times; t++) {
-      floodStart(G); yield;
+      yield* floodStart(G); yield;
       while (!floodSome(G, 24000)) yield;
       const all = G.at; yield;
       for (let k = all - 1; k > 0; k -= 200000) { gather(G, k, Math.max(0, k - 200000)); yield; }
@@ -293,9 +303,9 @@ function* making() {
   }
   // kept small: the heights, how bare the rock is, the water's way (its area, as a logarithm, in a byte)
   rock = new Uint8Array(N * N); flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
-  for (let c = 0; c < N * N; c++) { rock[c] = Math.round(255 * clamp((L.soft[c] - 0.3) / 0.7, 0, 1)); hills[c] = Math.round(255 * L.hill[c]); flow[c] = clamp(Math.log2(L.area[c] / 1600) * 14, 0, 255); if (c % 100000 === 0) yield; }
+  for (let c = 0; c < N * N; c += 131072) { keep(L, c, c + 131072); yield; }
   // (a stream one square wide is a string of beads between the squares: it is made twice as wide and soft)
-  for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j++) for (let c = j * N + 1, e = c + N - 2; c < e; c++) { const m = (was[c - 1] + was[c + 1] + was[c - N] + was[c + N]) * 0.17 + (was[c - N - 1] + was[c - N + 1] + was[c + N - 1] + was[c + N + 1]) * 0.08; flow[c] = m > was[c] ? m : was[c] * 0.6 + m * 0.4; } yield; }
+  for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j += 256) { broaden(was, j, Math.min(N - 1, j + 256)); yield; } }
   land = L.h; L = null; yield;
   layRoads();
 }
