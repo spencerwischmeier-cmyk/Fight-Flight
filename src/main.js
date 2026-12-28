@@ -424,7 +424,7 @@ function sortieSaid() {
 }
 let rateOn = store.get('rate', '0') === '1' || params.get('rate') === '1';
 const ran = game.ran = new HowItRan({ store, place: () => {
-  const m = game.missions?.current; return { name: m?.name ?? (mode === 'free' ? 'free flight' : mode), t: game.time ?? 0, how: film.on ? 'take-off' : landing?.on ? 'landing' : replay?.on ? 'replay' : combat.player.dead ? 'shot down' : lowDown() ? 'low over land' : '' };
+  const m = game.missions?.current; return { name: m?.name ?? (mode === 'free' ? 'free flight' : mode), how: film.on ? 'take-off' : landing?.on ? 'landing' : replay?.on ? 'replay' : combat.player.dead ? 'shot down' : lowDown() ? 'low over land' : '' };
 } }), sayRan = showRan(ran, game, () => rateOn);
 game.pace = { fps: 0, worst: 0, w: 0, h: 0, step: 0, aim: 60, changes: 0 };
 function watch(ms, drew) {
@@ -433,7 +433,7 @@ function watch(ms, drew) {
   if (jet.job) gov.pause(10);                   // (a set of sheets is being painted, a little a frame, in the hangar: that is not the picture's cost)
   if (governing && gov.frame(ms, started, started && lowDown())) takeStep();
   perf.acc += ms; perf.n++; if (ms > perf.worst) perf.worst = ms;
-  if (rateOn && started && ms < 8000) ran.frame(ms, gov.pace, gov.step);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
+  if (started && ms < 8000) ran.frame(ms, gov.pace, gov.step);      // (how the flight ran, for the line under "Show frame rate": src/how-it-ran.js)
   if (started && ms < 1000) { sortie.n++; sortie.by[gov.step + 1] += ms; if (ms > gov.pace * 1.4) sortie.late++; }
   if (perf.acc < 1000) return;
   const P = game.pace;
@@ -887,7 +887,7 @@ function setPaused(v) {
   if (v && !started) return;                 // there is nothing to pause on the title screen
   if (!v) photo?.leave(true);                // (resumed from photo mode by the controller's pause button)
   paused = v; gov.pause();
-  if (v && rateOn) { put($('rate-said'), sortieSaid()); ran.save(); sayRan(true); }
+  if (v) { ran.save(); if (rateOn) { put($('rate-said'), sortieSaid()); sayRan(true); } }
   ui.menu.hidden = !v;
   sound.setPaused(v);
   if (v) appButtons();
@@ -935,7 +935,7 @@ function end() {
   photo?.leave(true);
   film.finish('skip');
   endedAt = performance.now();
-  if (rateOn) ran.save();
+  ran.save();
   store.set('flown', '1');
   started = false; paused = false; mode = 'free';
   saveEverything();
