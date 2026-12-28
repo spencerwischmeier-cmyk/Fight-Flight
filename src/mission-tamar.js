@@ -57,7 +57,7 @@ export const TAMARNIGHT = {
     ] }; },
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), WATCH = [[-165, -185], [-75, -185], [-165, -95], [-75, -95], [10, 30], [170, 170]];          // (the watch fires: the four towers of the old fort, the market, the pool; metres from the middle of the town)
 export class Tamar extends Sand {
   constructor(...a) { super(...a); this.N = this.m.night; this.flares = []; this.next = 5; this.helis = []; this.coats = new Map(); this.fires = this.was?.fires ?? 0; this.friends = new Tamarisk(this, { n: 1, first: 1, hp: 1200 }); this.shy = (C, e, d) => this._shy(C, e, d); }
   // In the dark: near, or in the light of a flare, or not at all
@@ -83,8 +83,11 @@ export class Tamar extends Sand {
   // the flares as they are seen from ten kilometres; and the watch fires on the corners of the old fort, the town's only lamps, by which he finds it in the dark
   glow(S, cam, now) {
     for (const f of this.flares) { const d = f.p.distanceTo(cam), k = Math.min(1, f.t / 3) * (0.9 + 0.1 * Math.random()); S.add(f.p, Math.max(9, d * 0.0042), 34 * k, 30 * k, 22 * k, 0, 0, 0); S.add(f.p, Math.max(60, d * 0.016), 1.5 * k, 1.2 * k, 0.75 * k, 0, 0, 0); }
-    const T = this.here(0, 0, 0, _w), g = this.g0 ??= this.land(T.x, T.z), x = T.x, z = T.z; if (this.far(T, cam) > 14000) return;
-    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4, b = 0.7 + 0.2 * Math.sin(now * 9 + i * 2.1) + 0.1 * Math.sin(now * 23 + i); _w.set(x + Math.cos(a) * (i % 2 ? 95 : 210), g + 19, z + Math.sin(a) * (i % 2 ? 95 : 210)); const d = _w.distanceTo(cam); S.add(_w, Math.max(3.4, d * 0.0024) * b, 15 * b, 6 * b, 1.3 * b, 0, 0, 0); }
+    const T = this.here(0, 0, 0, _w), x = T.x, z = T.z, g = this.g0 ??= WATCH.map(([a, b]) => this.land(x + a, z + b)), C = this.C; if (this.far(T, cam) > 14000) return;
+    for (let i = 0; i < WATCH.length; i++) {
+      const b = 0.8 + 0.13 * Math.sin(now * 9 + i * 2.1) + 0.07 * Math.sin(now * 23 + i); _w.set(x + WATCH[i][0], g[i] + 13, z + WATCH[i][1]); const d = _w.distanceTo(cam); if (d < 5000) C.scars.fire(S, _w.x, _w.y, _w.z, 1, 0.6, 1, 40 + i, i * 0.17, 1, cam, now, null, 2, 3);
+      S.add(_w, Math.max(17, d * 0.0105) * b, 5 * b, 2 * b, 0.42 * b, 0, 0, 0); S.add(_w, Math.max(6, d * 0.0052) * b, 16 * b, 7 * b, 1.6 * b, 0, 0, 0);
+    }
   }
   begin(n) { this.next = n ? 3 : 7; }
   step(dt, n, run) {
