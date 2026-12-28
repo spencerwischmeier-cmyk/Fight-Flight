@@ -276,7 +276,7 @@ export class MissionRun {
     const max = this.lim.leaks, calls = this.mission.calls ?? {}, one = leakWords(this.mission).one;
     if (max && this.leaks >= max) return this._end(false, 'leak');
     const last = max && this.leaks === max - 1;
-    this.io.notice?.({ kind: 'bad', toast: max ? `${one} got through: ${this.leaks} of ${max}` : `${one} got through`, say: (last && calls.lastLeak) || (Array.isArray(calls.leak) ? calls.leak[(this.leaks - 1) % calls.leak.length] : calls.leak || 'mLeak') });       // (a list is said in turn; null: nothing this time)
+    this.io.notice?.({ kind: 'bad', toast: `${one} ${this.mission.through?.did ?? 'got through'}${max ? `: ${this.leaks} of ${max}` : ''}`, say: (last && calls.lastLeak) || (Array.isArray(calls.leak) ? calls.leak[(this.leaks - 1) % calls.leak.length] : calls.leak || 'mLeak') });       // (a list is said in turn; null: nothing this time)
   }
 
   // The difficulty was changed in the pause menu: the score goes by the easiest level the mission was flown at.

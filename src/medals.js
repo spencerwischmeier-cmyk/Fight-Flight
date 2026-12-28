@@ -4,6 +4,7 @@
 
 import { JET_IDS, AIRFRAMES } from './airframes.js';
 import { MISSIONS } from './mission-data.js';      // (the missions part's, read only: to know what kinds of mission there are)
+import { ACTS, inWords, medalOf, numberOf } from './acts.js';      // (and which missions the acts after the first have)
 import { COURSES, ORDER, isBuilt, courseFor } from './mission-proving.js';      // (the missions part's, read only: which proving courses there are to fly, and whose each is)
 
 const kills = r => r.stats.missileKills + r.stats.gunKills;
@@ -44,7 +45,7 @@ export function provingWords() {
 }
 
 // What finishing the campaign pays, with its medal: half an hour's flying, any one of the first four aircraft outright.
-export const CAMPAIGN_PAY = 6000;
+export const CAMPAIGN_PAY = 6000, ACT_PAY = 3000;          // (and each act after the first: a quarter of an hour's)
 
 // The groups they are shown in (round 12), and how near one is: `so(record)` gives [how many so far, how many it takes] for
 // a medal that is counted; one without it is simply won or not.
@@ -52,7 +53,6 @@ export const GROUPS = [['campaign', 'Campaign'], ['rivals', 'Rivals'], ['weapons
 
 // The missions that open after the campaign, by id and name (src/mission-needle.js has them, but brings the whole north along: the record is read
 // before any of that is wanted. hangarsuitstest holds the two together).
-export const SECOND = [['long-swell', 'Long Swell'], ['small-light', 'Small Light'], ['following-sea', 'Following Sea'], ['lights-out', 'Lights Out'], ['evensong', 'Evensong']];
 export const AFTER = [['needles-eye', 'Needle\'s Eye'], ['long-arms', 'Long Arms'], ['ironwake', 'Heavy Weather'], ['hard-frost', 'Hard Frost'], ['white-water', 'White Water']];
 
 export const MEDALS = [
@@ -93,14 +93,17 @@ export const MEDALS = [
   ...MISSIONS.map((m, i) => ({ id: `clear-${m.id}`, group: 'campaign', name: m.name, mark: roman(i + 1), how: `Clear the mission ${m.name}.`, test: r => cleared(r, m.id) })),
   // (round 15: and for each of those that open after the campaign; Hard Frost brings the Foxglove)
   ...AFTER.map(([id, name], i) => ({ id: `clear-${id}`, group: 'campaign', name, mark: roman(MISSIONS.length + i + 1), how: `Clear the mission ${name}.`, test: r => cleared(r, id) })),
-  // (round 20: the second act's, numbered as the missions are: src/mission-act2.js)
-  ...SECOND.map(([id, name], i) => ({ id: `clear-${id}`, group: 'campaign', name, mark: String(MISSIONS.length + i + 1), how: `Clear the mission ${name}.`, test: r => cleared(r, id) })),
+  // (and for each mission of the acts after the first, numbered as they are, in the mission's own words where it has some: src/acts.js)
+  ...ACTS.slice(1).flatMap(a => a.missions.map(m => ({ ...medalOf(m), group: 'campaign', act: a.act, mark: String(numberOf(m.id)), test: r => cleared(r, m.id) }))),
   // proving flights: gold on one course, and gold on every course there is to fly
   { id: 'proving-gold', group: 'flying', name: 'Gold run', mark: '◎', how: 'Fly a proving flight in gold time.', test: r => Object.values(r.proving ?? {}).includes('gold') },
   { id: 'proving-all', group: 'flying', so: r => [PROVING.filter(c => gold(r, c)).length, PROVING.length], name: 'Proving ground', mark: '◎◎', how: provingWords(), test: r => PROVING.length > 0 && PROVING.every(c => gold(r, c)) },
-  // the campaign's first act (ten of its fifteen missions), cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
+  // the campaign's first act, cleared. It pays (progress.js pays a medal's `pay` once, when it is first held).
   { id: 'campaign', group: 'campaign', so: r => [MISSIONS.filter(m => cleared(r, m.id)).length, MISSIONS.length], name: 'Campaign star', mark: '★', how: `Clear every mission of the first act. Pays ${CAMPAIGN_PAY.toLocaleString('en-US')} credits.`, pay: CAMPAIGN_PAY,
     test: r => MISSIONS.length > 0 && MISSIONS.every(m => cleared(r, m.id)) },
+  // and a star for each act after it
+  ...ACTS.slice(1).filter(a => a.missions.length).map(a => ({ id: `act-${a.act}`, group: 'campaign', act: a.act, so: r => [a.missions.filter(m => cleared(r, m.id)).length, a.missions.length], name: `${a.name.replace(/^The /, '')} star`, mark: `\u2605${a.act}`,
+    how: `Clear every mission of act ${inWords(a.act)}, ${a.name}. Pays ${ACT_PAY.toLocaleString('en-US')} credits.`, pay: ACT_PAY, test: r => a.missions.every(m => cleared(r, m.id)) })),
 ];
 
 export const medalById = id => MEDALS.find(m => m.id === id) ?? null;

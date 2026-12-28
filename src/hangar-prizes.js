@@ -35,7 +35,7 @@ export function howFar(a, record, game = {}) {      // (game: { missions, school
   }
   if (m.id.startsWith('clear-') || SINKS[m.id]) {
     // (one of the extras opens when the whole campaign is cleared: all of that stands before it)
-    const id = SINKS[m.id] ?? m.id.slice(6), row = [...list, ...(game.missions?.extras ?? [])].find(q => q.id === id), at = list.indexOf(row), i = row ? (at < 0 ? list.filter(q => !q.act).length : at) : -1,          // (the second act does not stand before them)
+    const id = SINKS[m.id] ?? m.id.slice(6), row = [...list, ...(game.missions?.extras ?? [])].find(q => q.id === id), at = list.indexOf(row), i = row ? (at < 0 ? list.filter(q => !(q.act > 1)).length : at) : -1,          // (the second act does not stand before them)
       before = i < 0 ? 0 : list.slice(0, i).filter(q => !q.cleared).length, open = !!row?.unlocked;
     // (a mission not open yet: how many stand before it, and the way is to the next of them)
     const left = open || !before ? 'Open to you now' : before === 1 ? 'One mission before it' : `${before} missions before it`;

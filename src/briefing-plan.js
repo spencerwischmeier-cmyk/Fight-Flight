@@ -20,14 +20,14 @@
 // `until: 'x'` goes out as one with `tag: 'x'` comes. `look: { on: 'a' }`: the eye rides with that flight.
 // and any cue may move the eye: look: { at, d: how far off (1 close, 3 all of it), yaw, pitch } in degrees.
 const U = [-0.727, 0.686];                     // from a goal toward the pilot, where a mission says how far `out` he starts (missions.js)
-const out = d => [U[0] * d, U[1] * d];
+export const out = d => [U[0] * d, U[1] * d];
 // A place by its distance from the goal and degrees round from the pilot's way in: a group's `run` and `side`.
 export const placed = (run, side = 0, u = U) => { const a = side * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [(u[0] * c - u[1] * s) * run, (u[0] * s + u[1] * c) * run]; };
-const toward = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], O = [0, 0];
-const foe = (shape, n, name, at, to, h = 2600, more = {}) => ({ side: 'foe', units: { shape, n, name, at, to, h, lead: more.lead, with: more.with }, path: [at, to], h, ...more });
-const me = (path, h = 2400, more = {}) => ({ side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: path[0], to: path[1], h }, path, h, ...more });
-const via = p => (p.via ?? []).map(q => [q.x, q.z]), pt = q => [q.x, q.z];
-const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g => g.sites ?? [])).filter(s => kinds.includes(s.kind)).map(s => [s.kind, s.x, s.z]);
+export const toward = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], O = [0, 0];
+export const foe = (shape, n, name, at, to, h = 2600, more = {}) => ({ side: 'foe', units: { shape, n, name, at, to, h, lead: more.lead, with: more.with }, path: [at, to], h, ...more });
+export const me = (path, h = 2400, more = {}) => ({ side: 'me', units: { shape: 'me', n: 1, name: 'Ember One', at: path[0], to: path[1], h }, path, h, ...more });
+export const via = p => (p.via ?? []).map(q => [q.x, q.z]), pt = q => [q.x, q.z];
+export const sitesOf = (m, kinds) => m.phases.flatMap(p => (p.groups ?? []).flatMap(g => g.sites ?? [])).filter(s => kinds.includes(s.kind)).map(s => [s.kind, s.x, s.z]);
 
 export const PLANS = {
   'last-light': () => ({ world: [25600, 32600], span: 26000, lines: [
@@ -157,8 +157,8 @@ const AIMS = {
   'lights-out': ['The power house|Six lamps', 'Two hulls', 'Drover One', 'Six lamps', 'The Morrow'], evensong: ['Bombers first', 'Some of them will go home', 'Bombers first', 'Ember One', 'Harrow'],
 };
 export const shownOf = m => m.phases.filter(p => p.plan !== false);      // (the objectives the page lists: missions.js)
-function aimsOf(m, lines) {
-  const names = AIMS[m.id] ?? [], every = lines.flat(), called = c => [c.units?.name, c.ring?.name, c.dome?.name, c.sites && c.name, c.note];
+function aimsOf(m, lines, own) {
+  const names = own ?? AIMS[m.id] ?? [], every = lines.flat(), called = c => [c.units?.name, c.ring?.name, c.dome?.name, c.sites && c.name, c.note];
   return shownOf(m).map((_, i) => { const W = (names[i] ?? '').split('|').filter(Boolean); return every.filter(c => [c.o].flat().includes(i) || W.some(w => (/^\d+\.\d+$/.test(w) ? lines[+w.split('.')[0]]?.[+w.split('.')[1]] === c : called(c).includes(w)))); });
 }
 
@@ -192,10 +192,11 @@ function duel(m) {      // two of them, round one another over the place
 // the world's metres; null for a mission that has none (its briefing is then the plain sheet).
 // What is read out for it, line by line, is `linesOf`: a daily sortie's one line, and then the rule of the day.
 export function planOf(mission, goal = null) {
-  const make = PLANS[mission?.id] ?? (mission?.rival ? duel : mission?.daily ? day : null); if (!make) return null;
+  // (a mission may bring its own, `plan`: a page of cues, or a function of the mission that gives one, with `aims` in it if its objectives are to be looked at: the acts after the first do)
+  const own = mission?.plan, make = typeof own === 'function' ? own : own?.lines ? () => own : PLANS[mission?.id] ?? (mission?.rival ? duel : mission?.daily || mission?.phases?.length ? day : null); if (!make) return null;
   const p = make(mission), at = p.world ?? (goal ? [goal.x, goal.z] : null); if (!at) return null;
   const w = q => [at[0] + q[0], at[1] + q[1]], moved = c => ({ ...c, ...(c.at && { at: w(c.at) }), ...(c.path && { path: c.path.map(q => [...w(q), ...q.slice(2)]) }), ...(c.units && { units: { ...c.units, at: w(c.units.at), to: w(c.units.to) } }),
     ...(c.ring && { ring: { ...c.ring, at: w(c.ring.at) } }), ...(c.dome && { dome: { ...c.dome, at: w(c.dome.at) } }), ...(c.sites && { sites: c.sites.map(s => [s[0], at[0] + s[1], at[1] + s[2]]) }), ...(c.storm && { storm: { ...c.storm, at: w(c.storm.at) } }), ...(c.beacon && { beacon: { ...c.beacon, at: w(c.beacon.at) } }), ...(c.lamps && { lamps: c.lamps.map(l => ({ ...l, at: w(l.at) })) }), ...(c.strike && { strike: { ...c.strike, from: w(c.strike.from), at: c.strike.at.map(w) } }), ...(c.look && { look: { ...c.look, at: w(c.look.at) } }) });
-  const lines = p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)); return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines, aims: aimsOf(mission, lines) };
+  const lines = p.lines.map(l => l.map(moved).sort((a, b) => a.t - b.t)); return { centre: w(p.centre ?? O), span: p.span, goal: goal ? at : null, lines, aims: aimsOf(mission, lines, p.aims) };
 }
 export const linesOf = m => (m.daily ? [...m.brief, m.expect].filter(Boolean) : m.brief);

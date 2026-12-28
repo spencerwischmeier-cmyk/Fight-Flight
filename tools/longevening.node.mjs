@@ -66,7 +66,7 @@ await note(0);
 const SKIES = ['noon', 'storm', 'night', 'dawn', 'mist', 'overcast', 'rainbow'];
 for (let lap = 1; lap <= LAPS; lap++) {
   for (let k = 0; k < 3; k++) {
-    const m = mixed[((lap - 1) * 3 + k) % mixed.length]; where = 'the list'; $('campaign').click(); await run(10); doc.querySelector(`button[data-mission="${m.id}"]`)?.click(); await run(4 * HZ); G.missions.start(m.id); await flight(m.id, MIN * 60);
+    const m = mixed[((lap - 1) * 3 + k) % mixed.length]; where = 'the list'; $('campaign').click(); await run(10); G.missions.listAt(m.id); await run(5); doc.querySelector(`button[data-mission="${m.id}"]`)?.click(); await run(4 * HZ); G.missions.start(m.id); await flight(m.id, MIN * 60);
     if (k === 0) { G.missions.run?._end?.(true, 'won'); await run(30 * HZ, () => !$('mission').hidden && !$('mission-debrief').hidden); } else if (k === 1) { for (let i = 0; i < 12 && !(!$('mission').hidden && !$('mission-debrief').hidden) && G.started; i++) { c.player.invuln = 0; c._hurt(200); await run(7 * HZ, () => !$('mission').hidden && !$('mission-debrief').hidden); } } else { G.setPaused(true); await run(HZ); G.setPaused(false); await run(HZ); G.end(); }
     where = 'the report'; await run(4 * HZ); if (k === 0 && G.replay?.can !== false && !$('db-replay')?.hidden) { $('db-replay').click(); await run(25 * HZ); G.replay.stop?.(); await run(HZ); } await menu();
   }

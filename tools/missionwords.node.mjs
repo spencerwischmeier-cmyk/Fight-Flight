@@ -57,5 +57,5 @@ for (const [x, c] of all) {
   if (c.mine && /^[A-Z]/.test(note) && !((note === 'NOT TAKEN' || note === 'DROPPED') && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
   console.log(at(x), ' ', c.key.padEnd(11), (L?.who ?? VOICE[c.key]?.who ?? '').padEnd(9), note.padEnd(note ? 22 : 0), (L?.text ?? '').slice(0, 110));
 }
-const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) : new RegExp(`^[a-z]${MISSIONS.includes(m) ? MISSIONS.indexOf(m) + 1 : 11 + EXTRAS.indexOf(m)}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
+const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === m.brief[0].slice(1, 3) : new RegExp(`^[a-z]${MISSIONS.includes(m) ? MISSIONS.indexOf(m) + 1 : 11 + EXTRAS.indexOf(m)}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
 console.log(`   ${bad.length ? 'wrong: ' + bad.join(', ') : 'every line in its time'}${never.length ? `; not heard: ${never.join(' ')}` : ''}`); process.exit(bad.length ? 1 : 0);

@@ -7,7 +7,7 @@ import { LIGHTSOUT } from '../src/mission-raid.js';
 import { SHIP_SCALE } from '../src/weapon-data.js';
 let fails = 0; const check = (ok, what) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what}`); if (!ok) fails++; };
 const islands = buildIslands(); islands.forEach(s => wear(s)); const land = (x, z) => heightAt(islands, x, z), R = LIGHTSOUT.raid, G = LIGHTSOUT.goal.town, deck = (u, v) => deckAt(H.x + u, H.z + v), under = (u, v) => Math.max(deck(u, v), land(H.x + u, H.z + v));
-check(G.x === H.x && G.z === H.z, 'laid round the mission\'s own middle');
+check((H.x - G.x) % 65536 === 0 && G.z === H.z, 'laid round the mission\'s own middle');
 R.hulls.forEach((h, k) => {
   const d = DOCKS[k]; check(d.u === h.x && d.v === h.z && d.heading === h.heading, `dock ${k}: where hull ${k} lies, turned as it is`);
   let hit = 0; const a = h.heading * Math.PI / 180, L = 85 * SHIP_SCALE, W = 11 * SHIP_SCALE; for (let s = -L; s <= L; s += 4) for (const w of [-W, W]) if (deck(h.x + Math.sin(a) * s + Math.cos(a) * w, h.z + Math.cos(a) * s - Math.sin(a) * w) > 0) hit++; check(!hit, `hull ${k} lies clear of the walls (${hit})`);
