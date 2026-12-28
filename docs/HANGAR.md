@@ -121,6 +121,7 @@ Tests, all plain Node unless they say Chrome:
 ## Round 16: the hall
 
 The showroom is a real hall now: a steel shed 62 by 70 metres round the parked aircraft, its nose to a sliding door left ajar.
+- **What of it is drawn** (round 30): the furniture's list is drawn in runs, only those in the picture (`src/hall-runs.js`; they are worked out anew from whatever `furnish()` gives), and from inside nothing of the world outside (`src/hall-only.js`). Whoever opens a wall, so that the real world is to be seen through it, must take that second one out. After a change: `tools/hallrunstest.node.mjs`, `tools/hallsame.chrome.mjs`.
 - **Shape**: `src/hangar-room-shape.js`, plain numbers (no drawing library): `shell()` the flat pieces (floor, walls, roof, door leaves), `furnish()` everything that stands or
   hangs as one mesh, `chocks()` for the wheels of the aircraft on show. The camera goes round at up to 27 m: **nothing taller than the power cart stands inside 29 m of the middle**.
 - **Light**: followed through the hall beforehand by `node tools/hangarbake.mjs` (gcc; three minutes on a quiet machine, `quick` a sixth of it, `pack` only the last step again). Three lights kept apart: the lamps over the aircraft, the
