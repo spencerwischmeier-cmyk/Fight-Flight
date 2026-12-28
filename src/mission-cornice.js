@@ -113,10 +113,10 @@ export class Cornice extends NorthJob {
   _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The lorries have stopped: they wait for you', 'info'); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
   // The batteries at the road: a shell every so often at whoever is nearest under them.
   _shell(dt) {
-    const C = this.C, W = this.W;
+    const C = this.C, W = this.W, under = this.t > W.sets[this.level] && !(this.halt > 0);          // (nobody shells lorries that stand behind the drifts by the cove)
     for (const q of this.lips) {
       const e = q.gun; if (!e?.alive) continue; if (e.hp < e.maxHp) { e.hp = e.maxHp; if (!(this.coverT > this.t)) { this.coverT = this.t + 10; this.tell.toast('The rock covers them: hit the snow above', 'info'); } }
-      let best = null, bd = W.reach; for (const L of this.lorries) if (L.alive && L.s > -20) { const d = Math.hypot(L.f.pos.x - q.foot.x, L.f.pos.z - q.foot.z); if (d < bd) { bd = d; best = L; } }
+      let best = null, bd = W.reach; for (const L of this.lorries) if (under && L.alive && L.s > -20) { const d = Math.hypot(L.f.pos.x - q.foot.x, L.f.pos.z - q.foot.z); if (d < bd) { bd = d; best = L; } }
       if (!best || (q.fireT -= dt) > 0) continue; q.fireT = W.every[this.level] * (0.8 + 0.4 * Math.random());
       this._a.copy(q.foot).setY(q.foot.y + 8); C._spawn?.('flash', this._a, 0, 0, 0, 0.1, 6, 14);
       if (Math.random() < W.hits[this.level]) this._lose(best); else { this._a.copy(best.f.pos); this._a.x += (Math.random() - 0.5) * 60; this._a.z += 18 + Math.random() * 30; C.groundBlast?.(this._a, 0.4); }

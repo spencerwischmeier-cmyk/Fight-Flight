@@ -85,7 +85,7 @@ export class Silence extends NorthJob {
   _uncover(q) {
     const C = this.C; q.found = true; const W = this.see(0)?.falls; if (W) W.breath(q.at.x, q.at.y, q.at.z, 44); else this.puff(q.at, 24, 0, 11, 0, 24, 3.6, 7, 30);
     if (!q.real) { this.tell.toast('Only the wind. Smoke goes straight up', 'info'); return; }
-    if (!this.first) { this.first = this.t; this.tell.say('a26There', 7, 0.2, 6); }
+    if (!this.first) { this.first = this.t; this.tell.say('a26There', 7, 0.2, 11); }
     const e = C.spawnSites?.([{ kind: 'radar', x: q.at.x, z: q.at.z, calm: true }])?.[0] ?? null; this.tell.toast('There, under the snow: destroy it', 'good');
     if (e) { e.k = this._post ??= { ...e.k, name: 'Listening post', many: 'listening posts', tag: 'POST' }; e.tint = [1.6, 1.65, 1.75]; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * this.H.thin[this.level])); q.e = e;          /* (a hut under a net: whoever has found it has done the work) */ q.cry = 9; } else q.done = true;
   }
@@ -95,7 +95,7 @@ export class Silence extends NorthJob {
       if (q.real && this.view?.falls) { this.near(q.at); const on = !q.found && (this.t + q.beat) % 9 < 6; q.smoke = clamp((q.smoke ?? 0) + (on ? dt * 0.7 : -dt * 0.5), q.found ? 0 : 0.18, 1); this.view.falls.thread(q.n ??= this.threads = (this.threads ?? -1) + 1, q.at.x, q.at.y + 2, q.at.z, 210, this.flat(q.at) < 9000 ? q.smoke : 0); }          // (one thread of it, that grows thin and thick again as the stove is fed)
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
-      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
+      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); const all = this.posts.filter(x => x.done && x.real).length; if (all < this.H.posts) this.tell.say(all === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
       else if (!P.dead && d < this.nearly * (q.shown ? 1.5 : 1) && over < this.lowly * (q.shown ? 1.4 : 1)) this._uncover(q);
       // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
       if (!q.found && d < 6000 && (q.puffT -= dt) <= 0 && !(q.real && this.view?.falls)) {
