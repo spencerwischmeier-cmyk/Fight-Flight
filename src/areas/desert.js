@@ -20,7 +20,7 @@ export function ground(x, z, h, slope, out) {
   const fan = footOf(x, z) * (1 - smooth(0.05, 0.4, bareness(x, z))); if (fan > 0.012) sand = Math.max(sand, smooth(0.012, 0.22, fan + 0.10 * noise(x / 260 + 5, z / 260) + 0.05 * noise(x / 90, z / 90)) * (0.30 + 0.5 * smooth(-0.2, 0.35, noise(x / 420, z / 420 + 31))));
   const ex = x - 13500, ez = z + 9500; if (ex * ex + ez * ez < 6.8e7) sand = Math.max(sand, smooth(0.02, 0.35, duneIn(x, z)));
   if (h < 14) sand = Math.max(sand, smooth(9, 2.5, h));    // the beach
-  canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * 0.8);
+  canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * (0.36 + 0.5 * smooth(-0.25, 0.3, noise(x / 210, z / 210 + 11) + 0.5 * noise(x / 70, z / 70 + 3))));
   const bare = bareness(x, z), hill = hilly(x, z);
   rock = Math.max(smooth(0.62, 1.15, slope + 0.22 * noise(x / 90, z / 90)), bare * smooth(0.3, 0.75, slope), bare * (0.30 + 0.5 * noise(x / 330 + 7, z / 330)));
   const ex2 = ex * ex + ez * ez < 4.6e7 ? duneIn(x, z) : 0; rock *= 1 - smooth(0.1, 0.4, ex2);       // (a dune's steep front is sand)
@@ -34,9 +34,13 @@ export function ground(x, z, h, slope, out) {
 
 // ---- what the ground's shader is told beside the four grounds (land-shader.js says what there is to use). The Charter's field: a runway rolled into the salt and drawn with tar, a way to it from every shed
 const f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
-const SAND = [0.385, 0.172, 0.070], GRAVEL = [0.262, 0.112, 0.053], SALTY = [0.49, 0.45, 0.39];
+const SAND = [0.405, 0.192, 0.086], GRAVEL = [0.292, 0.142, 0.076], SAGE = [0.135, 0.118, 0.060], SALTY = [0.49, 0.45, 0.39];
 const PARS = /* glsl */`
 uniform float uBlown;
+// where the beds of the rock swell and thin out; and in the Organ the foot of every pillar is thin beds, and over that stands one single bed, as thick as a cathedral is high
+float bedsOf(vec2 at, float y, float big, float mid) {
+  float b = 30.0 * (big - 0.5) + 8.0 * (mid - 0.5); vec2 o = at - vec2(4000.0, -14500.0); if (dot(o, o) < 1.7e7) b -= 0.88 * max(y - 292.0 - 150.0 * (big - 0.5) - 60.0 * (mid - 0.5), 0.0); return b;
+}
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
@@ -46,7 +50,14 @@ const WORDS = /* glsl */`
     float loose = w.x + w.z + w.w; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); tone.z += up7 * (0.45 + 0.9 * mid) * photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0); }      // (from high up: the rills of the plain once more, as wide as they are from there)
       float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
       vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
-      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
+      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * smoothstep(-0.24, -0.36, d2.x) * (1.0 - s1));
+      // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
+      float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
+        const mat2 t8 = mat2(0.8, 0.6, -0.6, 0.8); float cot8 = min(length(uSunDir.xz) / max(uSunDir.y, 0.10), 3.2), many = low8 * mix(1.0, 0.34, s1) * (0.45 + 1.1 * smoothstep(0.36, 0.62, 0.5 * mid + 0.5 * fine)), close8 = smoothstep(0.17, 0.05, metres), step8 = max(0.11, metres * 1.25);
+        vec2 p8 = t8 * p / 37.0, x8 = t8 * goX / 37.0, y8 = t8 * goY / 37.0; float h8 = photo1(uOwn, 1, p8, x8, y8), rel8 = h8 - photo1(uOwn, 1, p8 + t8 * uSunAz * step8 / 37.0, x8, y8), top8 = smoothstep(-0.12, 0.02, h8), crack8 = smoothstep(-0.27, -0.36, h8);
+        if (close8 > 0.0) { float s = 7.9, h9 = photo1(uOwn, 1, p / s, goX / s, goY / s); rel8 += close8 * (h9 - photo1(uOwn, 1, (p + uSunAz * max(0.024, metres * 1.25)) / s, goX / s, goY / s)); top8 = max(top8, close8 * smoothstep(-0.10, 0.04, h9)); crack8 = max(crack8, close8 * smoothstep(-0.27, -0.36, h9)); }
+        dry = mix(dry, mix(vec3(0.215, 0.118, 0.074), vec3(0.42, 0.29, 0.20), fract(h8 * 23.0)), 0.55 * min(top8 * many, 1.0)); dry *= clamp(1.0 + 2.1 * cot8 * rel8 * many, 0.32, 1.85) * (1.0 - 0.45 * crack8 * many); }
+ alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
     // (from a few hundred metres up its small net is gone, and a wide one shows: plates as large as fields, ridged at the seams)
     if (white > 0.01) { mat2 t4 = mat2(0.94, 0.342, -0.342, 0.94); float far4 = smoothstep(0.12, 0.7, metres), net4 = photo1(uOwn, 3, t4 * p / 390.0, t4 * goX / 390.0, t4 * goY / 390.0) + 0.8 * photo1(uOwn, 3, p.yx / 1370.0 + 0.3, goX.yx / 1370.0, goY.yx / 1370.0); alb *= 1.0 + white * (0.5 + 1.1 * far4) * net4 * 1.25; alb = mix(alb, alb * vec3(0.93, 0.80, 0.66), white * 0.8 * smoothstep(0.50, 0.68, textureLod(uNoise, p / 1900.0 + 0.2, 1.0).r)); }
     // (the lake: brown and wet round its edge, where what little water there is comes up) paler and greyer sheets of it
@@ -66,6 +77,8 @@ const WORDS = /* glsl */`
       float tyre = smoothstep(16.0, 2.0, abs(abs(q1.y) - 5.0)) * smoothstep(900.0, 1500.0, abs(q1.x)) * in1 * step(abs(q1.y), 30.0);      // (rubber, where they come down)
       alb = mix(alb, vec3(0.40, 0.365, 0.315) * (0.86 + 0.28 * fine), 0.75 * rolled); alb = mix(alb, vec3(0.05, 0.048, 0.046), 0.45 * tyre); alb = mix(alb, vec3(0.028, 0.026, 0.025), 0.9 * min(lines, 1.0));
     }
+    // where somebody has driven, once, and nobody has swept it since: two ruts across the plain, or across the salt
+    if (metres < 1.6 && w.y < 0.5) { vec2 l8 = vec2(dot(land, vec2(0.857, 0.515)), dot(land, vec2(-0.34, 0.94))) + vec2(1300.0, 900.0) * (big - 0.5) + 60.0 * (mid - 0.5); l8 = (fract(l8 / vec2(1730.0, 2390.0)) - 0.5) * vec2(1730.0, 2390.0); float r8 = max(tar(abs(l8.x) - 0.95, 0.24), 0.8 * tar(abs(l8.y) - 0.95, 0.24)) * (1.0 - smoothstep(0.8, 1.6, metres)) * smoothstep(0.30, 0.50, fine + 0.6 * (mid - 0.5) + 0.12) * (1.0 - w.y); alb *= 1.0 - r8 * mix(0.40, 0.22, white); }
     // sand that runs over the ground before the wind: snakes of it, in the storm and, thin, over the dunes on any day
     float run1 = max(uBlown, 0.30 * w.x * smoothstep(0.0, 1.0, back + 0.4)) * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
@@ -91,6 +104,8 @@ export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, h
 // ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
 const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const LIGHT = /* glsl */`
+  // (what the sunlit sand throws back up into the rock: in its shade a red wall glows, it does not go black)
+  if (rocky > 0.02) col += alb * vec3(0.46, 0.215, 0.100) * sunE * (max(uSunDir.y, 0.0) * vCloud * 0.3183 * rocky * (0.5 - 0.5 * N.y) * 0.95);
   if (uLamps > 0.3) {
     vec2 g4 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])} + 52.0); if (abs(g4.y) < 160.0 && g4.x > -300.0 && g4.x < 3100.0) { g4.x -= 560.0 * clamp(floor(g4.x / 560.0 + 0.5), 0.0, 5.0); col += alb * vec3(0.92, 0.95, 1.0) * (uLamps * 0.20 / (1.0 + dot(g4, g4) / 900.0) * smoothstep(-34.0, -22.0, g4.y)); }
 ${POOLS.map(q => `    { vec2 g5 = (land - vec2(${f1(q[0])}, ${f1(q[1])})) / ${f1(q[2])}; float k5 = dot(g5, g5); if (k5 < 6.0) col += alb * mix(vec3(1.0, 0.94, 0.84), vec3(1.0, 0.62, 0.26), ${f1(q[4])}) * (uLamps * ${v2(q[3])} * exp(-k5 * 1.6) * (0.55 + 0.9 * mid)); }`).join('\n')}
@@ -113,10 +128,10 @@ export const AREA = {
   ],
   uniforms: { uBlown: { value: 0 } },                      // (how hard the sand blows along the ground here: dust.js)
   rimGround: [0.25, 0.12, 0.63, 0],
-  glsl: { pars: PARS, ground: WORDS, light: LIGHT },
+  glsl: { beds: 'bedsOf(land, vWorld.y, big, mid)', pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
   strata: { colours: [[0.30, 0.094, 0.040], [0.335, 0.115, 0.050], [0.26, 0.078, 0.036], [0.37, 0.145, 0.066], [0.31, 0.100, 0.043], [0.285, 0.088, 0.041], [0.43, 0.215, 0.115], [0.325, 0.112, 0.050], [0.235, 0.074, 0.040], [0.345, 0.125, 0.056], [0.30, 0.092, 0.042]], thick: 13, tilt: [-TILT[0], -TILT[1]] },
-  rim: 'land', sky: SKY,
+  rim: 'land', sky: SKY, bounce: [0.42, 0.20, 0.095],      // (bounce: the colour of the open ground, which lights whatever stands on it from below)
   // (what stands about is built with three.js, and this file runs in threads of its own too: so it is fetched when it is wanted)
   things: function* (kit) { let made = null; yield import('./desert-things.js').then(m => { made = m; }); yield* made.build(kit); },
   places: PLACES, over, tall: PILLARS,
@@ -124,7 +139,8 @@ export const AREA = {
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
     { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(75, 22, r) * smooth(11, 17, r) * 0.9; } },      // (green along the river)
-    { kind: 'bush', colour: [0.190, 0.165, 0.092], per: 23, reach: 640, size: [0.8, 2.8], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 ? 0 : (0.10 + 0.35 * smooth(-0.1, 0.4, noise(x / 700, z / 700 + 44)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
+    { kind: 'bush', colour: [0.200, 0.180, 0.100], per: 13, reach: 412, size: [0.8, 2.9], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
+    { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
     { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],
 };

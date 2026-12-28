@@ -18,7 +18,7 @@ vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4)
 void main() {
   vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz; lodM = log2(metres);
   float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 330.0).r, big = textureLod(uNoise, p / 2900.0, 1.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 41.0, lodM + 2.63).g;
-  float bed = (vWorld.y + dot(vLand, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x; vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), 0.3 * metres) * uBedAt.x, 0.0), vec2(0.0)); vec3 stone = beds.rgb * beds.rgb;
+  float bed = (vWorld.y + 30.0 * (big - 0.5) + 8.0 * (mid - 0.5) + dot(vLand, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x; vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), 0.3 * metres) * uBedAt.x, 0.0), vec2(0.0)); vec3 stone = beds.rgb * beds.rgb;
   float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
   if (level) { t = rockAt(p, seam ? vec2(metres, 0.0) : goX.xz, seam ? vec2(0.0, metres) : goY.xz, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
   else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }

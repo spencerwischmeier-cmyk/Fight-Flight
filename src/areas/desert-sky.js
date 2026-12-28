@@ -3,7 +3,7 @@
 const NONE = [0, 0], AWAY = [25600, 38400, 0];
 export const SKY = {
   noon: {
-    el: 46, E0: 15, mie: 1.1, ms: 1.6, dust: 0.6, dustTo: [1.22, 1.0, 0.78], sat: 0.96, tint: [1.03, 1.0, 0.95], sunTint: [1.03, 1, 0.94], air: 1.35,
+    el: 46, E0: 15, mie: 1.1, ms: 1.6, dust: 0.34, dustTo: [1.12, 1.0, 0.86], sat: 0.96, tint: [1.03, 1.0, 0.95], sunTint: [1.03, 1, 0.94], air: 1.2,
     veil: [0.60, 0.86, 0.50, 0.92], veilK: 0.22, veilTint: [1.03, 1, 0.95], trails: 0.8, ice: 0.2, water: [0.006, 0.040, 0.052], under: [0, 0, 0], caps: NONE,
     cloudSun: 0.9, cloudAmb: 0.95, cloud: { kind: 'heaps', lift: 1300, dense: 0.9, fill: 0.3, billow: 1, drift: 9, thick: [0.04, 0.26], bare: 0.05 }, landAmb: 1.05,
   },

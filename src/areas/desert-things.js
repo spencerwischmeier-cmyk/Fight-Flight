@@ -1,10 +1,11 @@
 // What stands about in the Cinnabar (desert.js, things): the oil field, the harbour, the pipeline and the railway, the town, the Charter's field on the salt, the station on the ridge, the arch.
 // One mesh a place, all in the islands' own material for built things; what moves (the nodding pumps, the train) is one mesh more, moved by the chip. Metres from the country's middle.
 import { shapes, dice, RUST, STEEL, WHITE, DUSTY, DARK, YELLOW, RED, CONCRETE, OIL, STEELY, PLAIN, PANEL, MUD } from './desert-kit.js';
-import { WELLS, FIELD, JETTIES, ROADS, RAIL, ARCH, LINE, LONG, TILT, noise, meander, floorOf } from './desert-shape.js';
+import { WELLS, FIELD, JETTIES, ROADS, RAIL } from './desert-shape.js';
 import { Dust } from './dust.js';
 import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
+import { buildRiver } from './desert-river.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
@@ -39,12 +40,11 @@ function* ninewells(kit, T) {
 }
 export const PUMPS = (() => { const r = dice(77), out = []; for (let k = 0; out.length < 34 && k < 900; k++) { const a = r() * TAU, q = 330 + 1750 * Math.sqrt(r()), x = -3000 + Math.cos(a) * q, z = 12500 + Math.sin(a) * q; if (WELLS.every(w => Math.hypot(w[0] - x, w[1] - z) > 150) && out.every(p => Math.hypot(p[0] - x, p[1] - z) > 190)) out.push([x, z, r() * TAU, r()]); } return out; })();
 
-// What moves, moved in the shader: `aHouse.w` 20: a pump's beam (aHouse.x metres from its pivot, .z which pump's time); 21: a car of the train (which one: aHouse.z); 22 and 23: the river and its wet banks, drawn a little nearer than they lie, or the coarser squares of the far ground would hide them
+// What moves, moved in the shader: `aHouse.w` 20: a pump's beam (aHouse.x metres from its pivot, .z which pump's time); 21: a car of the train (which one: aHouse.z)
 export const CARS = 15, TRAIN = CARS * 17;
 export function movingLook(mat) {
   mat.vertexShader = mat.vertexShader.replace('} else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz', `} else if (aHouse.w > 20.0 && aHouse.w < 21.0) { wp.y += aHouse.x * 0.34 * sin(uTime * 1.05 + aHouse.z * 6.2832); vHouse.zw = vec2(0.0, 19.4);
   } else if (aHouse.w > 21.0 && aHouse.w < 22.0) { vec4 car = uTrain[int(aHouse.z + 0.5)]; vec3 own1 = position; vec2 way1 = vec2(cos(car.w), sin(car.w)); vec2 at1 = car.xz + vec2(own1.x * way1.x - own1.z * way1.y, own1.x * way1.y + own1.z * way1.x); wp.xz = at1 + floor((cameraPosition.xz - at1) / 65536.0 + 0.5) * 65536.0; wp.y = car.y + own1.y; vHouse.zw = vec2(0.0, 19.4);
-  } else if (aHouse.w > 22.0 && aHouse.w < 24.0) { wp.xyz = mix(wp.xyz, cameraPosition, 0.010); vHouse.zw = aHouse.w < 23.0 ? vec2(1.0, 14.2) : vec2(0.0, 12.4);
   } else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz`).replace('void main() {', `uniform vec4 uTrain[${CARS}];\nvoid main() {`);
   if (!mat.vertexShader.includes('uTrain[int')) console.warn('The desert\'s pumps stand still: the land\'s shader has changed.');
   return mat;
@@ -192,13 +192,6 @@ function* station(kit, T) {
   yield; yield* T.doneSoft('Cairn Ridge', 14000);
 }
 
-// The river: a thread of green water in the canyon's floor, damp ground and growth on both its banks; it is lost in the gravel two kilometres below the mouth
-function* river(kit, T) {
-  const on = (s, o = 0) => { let i = 1; while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(Math.max(0, s)) + o; return [a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * m, a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * m]; };
-  
-  let was = null, nth = 0; T.at(0, 0, 0); for (let s = 40; s < LONG - 500; s += 26) { if (nth++ % 120 === 119) yield; const wide = 9.5 + 4 * Math.sin(s / 230) + 3.5 * Math.sin(s / 71) + 1.5 * Math.sin(s / 31 + 2), y = floorOf(s) + 1.05, now = [-wide - Math.max(0.5, 3 + 7 * Math.sin(s / 47) + 5 * Math.sin(s / 113)), -wide, wide, wide + Math.max(0.5, 3 + 6 * Math.sin(s / 39 + 1) + 6 * Math.sin(s / 141 + 2))].map((o, k) => { const q = on(s, o); return [q[0], k % 3 ? y : y - 0.35, q[1]]; }); if (was) for (const [j, col, c, w] of [[0, [0.205, 0.108, 0.052], 0, 23.3], [1, [0.028, 0.050, 0.030], 1, 22.4], [2, [0.205, 0.108, 0.052], 0, 23.7]]) T.solid(now[1][0], -99, now[1][2]).face([was[j], was[j + 1], now[j + 1], now[j]], col, 0, [[s - 26, 1.5], [s - 26, 9], [s, 9], [s, 1.5]], c, w); was = now; }
-  yield; yield* T.doneSoft('the river', 9000, kit.moving); const q = kit.list.at(-1); q.r = 12500;
-}
 // The flames on the oil field's flares: a sheet of fire a flare, turned to the eye, leaning with the wind; the ground's shader knows of their light (desert.js)
 function flames(kit) {
   const THREE = kit.THREE, g = new THREE.InstancedBufferGeometry(), at = []; for (const f of FLARES) at.push(kit.X(f.x), kit.heightAt(f.x, f.z) + f.high - 1, kit.Z(f.z), f.high * 0.45);
@@ -214,8 +207,8 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
   kit.add(m, { see: 16000, x: -2970, z: 12550, r: 900 }); for (const f of FLARES) kit.lamp(f.x + 8, kit.heightAt(f.x, f.z) + f.high + 15, f.z + 4, [1, 0.42, 0.10], { size: 5 });
 }
 
-export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
+export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames };
 export function* build(kit) {
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
-  for (const f of Object.values(PARTS)) { const it = f(kit, f === buildArch || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
+  for (const f of Object.values(PARTS)) { const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
 }
