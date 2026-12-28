@@ -18,7 +18,8 @@ function loadPictures() {
 }
 export const GALE = { value: 0.62 };                         // how hard the wind blows here, 0 to 1.3 (base-ground.js sets it by the sky; the windsocks show it)
 export const WET = { value: 0 };                             // how wet everything is, 0 to 1 (base-ground.js: wet in half a minute, dry in three)
-export const yardLook = field => ({ ...pictures, uFieldAt: { value: new THREE.Vector4(field.x, field.z, field.ax, field.az) }, uFieldY: { value: field.height }, uGaleHere: GALE, uWetGround: WET });
+export const CREWED = { value: 0 };                          // 1 while the crew, the vehicles and the parked aircraft are drawn: what the floors under a roof hold of their shadows waits for them (round 28)
+export const yardLook = field => ({ ...pictures, uFieldAt: { value: new THREE.Vector4(field.x, field.z, field.ax, field.az) }, uFieldY: { value: field.height }, uGaleHere: GALE, uWetGround: WET, uCrewed: CREWED });
 
 // A soft dark patch under each thing, and with the sun up a streak away from it; they go where the things go.
 export const SHADE_VERT = /* glsl */`
@@ -117,7 +118,7 @@ export function installCrew({ scene, look, field, sun }) {
     shade(lit, open, all = true) { if (all) { light = [lit, open]; meshes.forEach(dress); } const d = sun(), flat = Math.hypot(d.x, d.z) || 1; sunAt.value.set((d.x * field.ax + d.z * field.az) / flat, (d.z * field.ax - d.x * field.az) / flat, lit > 0.3 ? d.y / flat : 0); },
     // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field; `spare`: 0 to 3, what the governor wants given up
     see(on, t, where, thrift, far, camera, spare = 0) {
-      for (const m of meshes) m.visible = on && ready; under.visible = on && ready && !thrift && (spare < 3 || far < 700); puffs.visible = under.visible && far < 700;
+      for (const m of meshes) m.visible = on && ready; CREWED.value = on && ready ? 1 : 0; under.visible = on && ready && !thrift && (spare < 3 || far < 700); puffs.visible = under.visible && far < 700;
       if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
       drawn = t; C.step(t, where); tex.needsUpdate = true;
       // who is near enough to have fingers, and who too far to have a face: the list is written again only when that changes

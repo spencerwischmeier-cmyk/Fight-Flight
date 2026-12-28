@@ -16,7 +16,7 @@ import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
 export const RELIEF = { n: 320, u: -1520, v: -3240, size: 3840 };
 export const SEEN = 3400;                                    // how near the trees and stones are drawn
-const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 17000 }, F1 = v => v.toFixed(1);
+const SHADES = 2600, TREES = { u0: -1500, u1: 1700, v0: -1560, v1: 660, step: 10.5, most: 13000 }, F1 = v => v.toFixed(1);
 // the ditch outside the fence on the side of the sea (`gap`: where the path crosses it), and the path from there down to the beach
 export const DITCH = { v: 157, wave: 2.5, gap: -330 }, PATH = { u: -330, v0: 146, v1: 402 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), step01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -199,7 +199,8 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   });
 
   // ---- what stands: { spots: [x, y, z, tall], looks: [kind, light and dark, width] } by the rules the woods are painted with (COUNTRY_GLSL)
-  const spots = [], looks = [], tilts = [], rnd = mulberry(4711), at = (u, v) => { const i = clamp(Math.floor((u - U0) / cell), 0, n - 1), j = clamp(Math.floor((v - V0) / cell), 0, n - 1); return j * n + i; };
+  const spots = [], looks = [], tilts = [], wild = mulberry(4711), verge = mulberry(91), at = (u, v) => { const i = clamp(Math.floor((u - U0) / cell), 0, n - 1), j = clamp(Math.floor((v - V0) / cell), 0, n - 1); return j * n + i; };
+  let rnd = wild;
   const grain = (x, z, c) => { const N = noiseN, a = (x % 1 + 1) % 1 * N - 0.5, b = (z % 1 + 1) % 1 * N - 0.5, i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j, g = (p, q) => noise[((q + N) % N * N + (p + N) % N) * 4 + c] / 255; return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t; };
   const shade = (u, v, k) => { const x = (u - U0) / cell - 0.5, z = (v - V0) / cell - 0.5, i = Math.floor(x), j = Math.floor(z); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (i + a < 0 || i + a >= n || j + b < 0 || j + b >= n) continue; const o = ((j + b) * n + i + a) * 4 + 3, w = (a ? x - i : 1 - x + i) * (b ? z - j : 1 - z + j); map[o] = Math.min(255, map[o] + 255 * k * w); } };
   const T = TREES, rows = Math.floor((T.v1 - T.v0) / T.step), cols = Math.floor((T.u1 - T.u0) / T.step);
@@ -208,10 +209,21 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const lane = (u, v) => Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560);      // (under whoever comes in to land nothing stands taller than a bush)
   // (the coast road runs through this country too, 1,400 m out: nothing stands in it, nor hangs its boughs over it)
   const lengths = TOWNS.filter(t => t.island === isl.name).flatMap(t => t.roads.flatMap(r => r.slice(1).map((b, i) => [...r[i], b[0] - r[i][0], b[1] - r[i][1]])));
-  const onRoad = p => lengths.some(([x, z, dx, dz]) => { const k = Math.min(1, Math.max(0, ((p.x - x) * dx + (p.z - z) * dz) / (dx * dx + dz * dz))); return (p.x - x - dx * k) ** 2 + (p.z - z - dz * k) ** 2 < 100; });
-  const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3 || onRoad(p)) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, rnd() * 255, 200 + rnd() * 55); tilts.push(0, 0); shade(u, v, k); };
+  const onRoad = (p, r2 = 100) => lengths.some(([x, z, dx, dz]) => { const k = Math.min(1, Math.max(0, ((p.x - x) * dx + (p.z - z) * dz) / (dx * dx + dz * dz))); return (p.x - x - dx * k) ** 2 + (p.z - z - dz * k) ** 2 < r2; });
+  // (round 28: what nobody misses is left out, four in seventeen: far out the low bushes and every other sapling, and behind a crest, for whoever is on the runway, on the way in or climbing out, half of the single trees too. The
+  // patches of wood, the rims in sight and the dark on the ground under what is gone stay, so the picture is the same)
+  const EYES = [[-600, 0, 4], [0, 0, 4], [600, 0, 4], [-1400, 0, 90], [1500, 0, 200], [0, 60, 40]];
+  const behind = (u, v, y) => { const y0 = H[at(0, 0)]; return EYES.every(([a, b, up]) => { for (let k = 2; k < 48; k++) { const t = k / 48; if (H[at(a + (u - a) * t, b + (v - b) * t)] > y0 + up + (y - y0 - up) * t + 1) return true; } return false; }); };
+  const spare1 = (u, v, y, tall, kind) => {
+    const d = Math.hypot(u, v), low = kind === 3 || kind === 7, q = hash(Math.round(u * 10), Math.round(v * 10), 28); if (d < 850 || kind === 6) return false;
+    if (d < 1100) return low ? tall < 2.7 : q < (kind >= 30 ? 0.5 : tall < 7 ? 0.25 : 0);
+    if (behind(u, v, y + tall)) return q < (low ? 0.85 : kind >= 30 ? 0.6 : tall < 7 ? 0.75 : 0.5);
+    return low ? tall < 3.0 : q < (kind >= 30 ? 0.55 : tall < 7 ? 0.45 : 0.1);
+  };
+  const put = (u, v, tall, kind, k) => { const p = L.at(u, v), y = heightAt(p.x, p.z); if (y < 3 || onRoad(p)) return; const a = rnd() * 255, b = 200 + rnd() * 55; shade(u, v, k); if (spare1(u, v, y, tall, kind)) return; spots.push(p.x, y - 0.03 * tall - 0.35, p.z, tall); looks.push(kind, a, b); tilts.push(0, 0); };
   // (round 26: up the hill, where one sees a wood and not its trees, patches of it, thirty trees each, as in trees.js: a tree every ten metres and a bare floor between them was an orchard. `full`: how big a patch; +10: the upper of its two pictures)
-  const patch9 = (u, v, full, top) => { const p = L.at(u, v), y = heightAt(p.x, p.z), g = 12; if (y < 9 || onRoad(p)) return; spots.push(p.x, y - 2.1, p.z, (15 + 6 * rnd()) * full); looks.push((rnd() < 0.5 ? 8 : 10) + (top ? 10 : 0), rnd() * 255, clamp(200 * full, 1, 255)); tilts.push((heightAt(p.x + g, p.z) - heightAt(p.x - g, p.z)) / (2 * g), (heightAt(p.x, p.z + g) - heightAt(p.x, p.z - g)) / (2 * g)); for (const [a, b] of [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]]) shade(u + a, v + b, 0.5); };
+  const patch9 = (u, v, full, top) => { const p = L.at(u, v), y = heightAt(p.x, p.z), g = 12; if (y < 9 || onRoad(p)) return; if (onRoad(p, 529)) { rnd(); rnd(); rnd(); rnd = verge; for (let k = 0; k < 3; k++) put(u + 18 * rnd() - 9, v + 18 * rnd() - 9, 7 + 8 * rnd(), k, 0.42); rnd = wild; return; } spots.push(p.x, y - 2.1, p.z, (15 + 6 * rnd()) * full); looks.push((rnd() < 0.5 ? 8 : 10) + (top ? 10 : 0), rnd() * 255, clamp(200 * full, 1, 255)); tilts.push((heightAt(p.x + g, p.z) - heightAt(p.x - g, p.z)) / (2 * g), (heightAt(p.x, p.z + g) - heightAt(p.x, p.z - g)) / (2 * g)); for (const [a, b] of [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]]) shade(u + a, v + b, 0.5); };
+  // (and no patch within 23 metres of the coast road, being 36 wide: it hung over it. Three trees stand there instead, round 28)
   // (round 27: a patch stands only where the wood goes on all round it. Its foot against bright grass was a cut-out, stepped down every steep slope; so the rim of a wood, some fifteen metres of it, is trees one by one, seen from as far
   // as the patches are, smaller and further apart outward, with saplings and bushes before and between them)
   const woodAt = (u, v) => { const o = at(u, v), y = H[o]; if (y < 9 || y > 620) return 0; const p = L.at(u, v), s = Math.hypot(GU[o], GV[o]), steep = 1 - 1 / Math.sqrt(1 + s * s); return step01(0.505, 0.545, grain(p.x / 1500 + 0.27, p.z / 1500 + 0.27, 0)) * step01(9, 16, y) * (1 - step01(420, 620, y)) * (1 - step01(0.16, 0.27, steep)) * step01(0.85, 1.05, Math.hypot(u / 760, (v + 60) / 330)); };

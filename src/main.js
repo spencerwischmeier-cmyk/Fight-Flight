@@ -315,15 +315,19 @@ function preparing() {                        // the shaders first, then the pic
 // `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
 let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
-  if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers)) return;
-  holding = { t: performance.now(), n: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
+  const warm = game.warm && !ordering && !newcomers; if (STILL || NOORDER || NOWARM || lost || (warm && !game.scenery?.fieldShort)) return;
+  holding = { t: performance.now(), n: 0, ready: warm ? 0 : -1, made: false, again: false, done: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
 }
 function hold() {                             // true while the flight waits
-  const H = holding, t = performance.now(), P = renderer.info.programs; H.n++; let more = !lost && t - H.t < 6000;
-  if (more) do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14);
+  // (the airfield he takes off from is made meanwhile, src/scenery.js, and what it wears is ordered in a second go when it is there. For that he never waits more than three seconds after the shaders were ready, `H.ready`, nor six in all)
+  const H = holding, t = performance.now(), P = renderer.info.programs, end = H.ready < 0 ? 6000 : Math.min(6000, H.ready + 3000); H.n++; let more = false;
+  if (!lost && t - H.t < end) {
+    if (H.ready < 0 || H.again) { do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14); if (!more) { H.again = false; if (H.ready < 0) H.ready = t - H.t; } }
+    if (game.scenery?.fieldSoon?.(12)) more = H.made = true; else if (H.made && !more) { H.made = false; more = H.again = true; }
+  }
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
-    ui.status.style.setProperty('--done', Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)).toFixed(2));
+    ui.status.style.setProperty('--done', (H.done = Math.max(H.done, Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)))).toFixed(2));
     return true;
   }
   ordering = null; allOrdered = newcomers = false; holding = null; document.body.classList.remove('holding'); ui.status.hidden = true;

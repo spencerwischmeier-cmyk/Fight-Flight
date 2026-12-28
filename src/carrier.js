@@ -184,6 +184,8 @@ export class Carrier {
     if (lit) {
       const z = Math.max(0.35, d * 0.0009), D = DECK;
       if (d < 7000) { for (let i = 0; i < 9; i++) { const zz = D.run.z0 - 4 - i * 24; lamp(runX(zz), D.y + 0.3, zz, z, 4.6, 4.4, 3.8); } for (let i = 0; i < 4; i++) lamp(D.run.x0 - 0.6, 17.5 - i * 2.7, 150.6, z, 7, 0.8, 0.4); }
+      // (the two rows of lamps along the landing run: carrier-deck.js draws them within 1,100 m. Beyond that there were none, and at night and in the storm she was four dots on a black sea to whoever looked for her from two kilometres, round 28)
+      const dark = this.close.u.uLights.value; if (d > 1100 && d < 7000 && dark > 0.3) { const k = clamp(2400 / d, 0.4, 1) * (0.75 + 0.25 * dark), y = d * 0.0021; for (let i = 0; i < 10; i++) for (const s of [-1, 1]) { const zz = D.run.z0 - 4 - i * 21.5; lamp(runX(zz) + s * D.half, D.y + 0.3, zz, y, 8.5 * k, 7.8 * k, 6 * k); } }
       const w = z * 1.6; lamp(...LAMPS.right, w, 0.6, 7, 1.6); lamp(...LAMPS.left, w, 8, 0.7, 0.5); lamp(...LAMPS.tail, w, 7, 6.6, 5.6); if (now % 1.6 < 0.8) lamp(...LAMPS.top, w * 1.3, 11, 1, 0.5);
       for (const [x, zz, k] of ESCORTS) {          // (her escorts: masthead, stern, red to port and green to starboard; from near by the lamps of her flight deck and over the hangar's doors)
         lamp(x, 33.6 * k, zz - 11.9 * k, w * 1.2, 7, 6.6, 5.6); lamp(x, 9.2 * k, zz + 65.4 * k, w, 6, 5.6, 4.6); if (now % 2.2 < 0.2) lamp(x, 28.4 * k, zz - 11.9 * k, w, 9, 0.8, 0.4); lamp(x + 7.5 * k, 15.8 * k, zz - 18.4 * k, w, 0.5, 6, 1.4); lamp(x - 7.5 * k, 15.8 * k, zz - 18.4 * k, w, 7, 0.6, 0.4);
