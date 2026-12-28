@@ -233,7 +233,7 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
     const s = sizeOf(), th = Math.tan(camera.fov * DEG / 2), asp = camera.aspect || 1.8; camera.up.set(0, 1, 0); camera.lookAt(f.pos.x, f.pos.y, f.pos.z); q4.copy(camera.quaternion).invert();
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const h of HULL) { v3.set(h[0] * s.span, h[1] * s.length, h[2] * s.length).applyQuaternion(f.quat).add(f.pos).sub(camera.position).applyQuaternion(q4); const z = Math.max(1, -v3.z), x = v3.x / z, y = v3.y / z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     // (half the picture's height a metre out: as the room asks for; a place on the ground or on the deck keeps the lens it has if he fits in with that, for there the place is half of the picture)
-    const fit = Math.max((x1 - x0) / (2 * asp * r.w * 0.94), (y1 - y0) / (2 * r.h * 0.88)), half = clamp(shot?.stands ? Math.max(th, fit) : fit, 0.05, 0.8);
+    const fit = Math.max((x1 - x0) / (2 * asp * r.w * 0.94), (y1 - y0) / (2 * r.h * 0.8)), half = clamp(shot?.stands ? Math.max(th, fit) : fit, 0.05, 0.8);
     to.half = half; to.x = (x0 + x1) / 2 - (r.x - 0.5) * 2 * half * asp; to.y = (y0 + y1) / 2 - (0.5 - r.y) * 2 * half;
     const k = at.key === '' || at.shot !== (shot ?? null) || !(dt > 0) ? 1 : 1 - Math.exp(-dt * 7); at.half += (to.half - at.half) * k; at.x += (to.x - at.x) * k; at.y += (to.y - at.y) * k; at.key = r.key; at.shot = shot ?? null;
     camera.quaternion.multiply(q4.setFromEuler(euler.set(Math.atan(at.y), -Math.atan(at.x), 0, 'YXZ'))); camera.fov = 2 * Math.atan(at.half) / DEG; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
