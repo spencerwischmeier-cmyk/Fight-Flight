@@ -21,7 +21,7 @@ export const AREA = {
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
   places: PLACES, tall: TEETH.map(t => [t[0], t[1], t[2] + 40]),
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
-  things: function* (kit) { let made = null; yield import('./delta-things.js').then(m => { made = m; }); yield* made.build(kit); },
+  things: function* (kit) { let made = null; yield import('./delta-things.js').then(m => { made = m; }); yield* made.build(kit); let cave = null; yield import('./delta-cave-rock.js').then(m => { cave = m; }); yield* cave.buildCave(kit); },          // (the hall behind the Long Veil)
   scatter: [
     { kind: 'crown', per: 12.5, size: [10, 23], reach: 1200, where: (x, z) => { const s = bankAt(x, z); return s > 26 ? 0 : Math.max(roofAt(x, z) * 1.02, s > -22 ? smooth(14, 0, s) : 0); } },
     { kind: 'palm', colour: [0.034, 0.052, 0.015], per: 26, size: [6, 10], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (c > 10 && c < 160 ? 0.7 : 0); } },

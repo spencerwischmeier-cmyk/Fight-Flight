@@ -1,0 +1,136 @@
+// The hall behind the Long Veil, drawn (VEIL): a skin of rock seen from inside only, along the line of delta-cave.js; the dock's black water on its floor; the falling water as it looks from behind; the lamps; the mouth in the cliff as it
+// looks from outside. Its light is its own: every corner of the skin has been told once how much each lamp, the great furnace and the day at both ends give it, and the script only says which lamps still burn (`out`, `red`).
+// Four draws, 11,000 triangles, and none of them unless he is in it or before its door. Built with the country (delta.js, things); game.scenery.cave has what a mission may ask.
+import { ROCK_PARS } from '../land-worn.js';
+import { MOMENT_PARS, castBig } from '../moment.js';
+import { noise } from './desert-shape.js';
+import { MID, wrap } from './heights.js';
+import { caveAt, alongCave, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
+
+const VERT = /* glsl */`
+precision highp float;
+attribute vec4 aLit; attribute vec3 aWay;      // aLit: what the lamps give (rgb, times four) and the day (a); aWay: metres past the water, metres to the right, 1 where it is the floor
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
+void main() { vec2 c = position.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
+// which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
+const LAMPS = /* glsl */`
+uniform float uOut, uRed, uBeat; uniform vec3 uDayIn;
+vec3 lampsAt(vec3 lit, float s) { float on1 = 1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(1.35, 0.20, 0.06) * uBeat, uRed) * on1; }
+vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.085 + uDayIn * day * 0.10 + vec3(0.0016, 0.0019, 0.0022), col, exp(-dist / 1050.0)); }`;
+const FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D uNoise, uCliff; uniform float uEase, uPlain, uGoes;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
+const float uBare = 0.0;
+${LAMPS}${MOMENT_PARS}${ROCK_PARS}
+void main() {
+  vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz;
+  vec3 lit = lampsAt(vLit.rgb, vWay.x), col; float day = vLit.a;
+  if (vWay.z > 0.5 && vWay.x < 905.0) {      // the dock: black water that has the lamps in it, drawn out toward him
+    float far = clamp(log2(metres) + 2.0, 0.0, 6.0); vec2 r = textureLod(uNoise, p / 37.0 + uGoes * vec2(0.03, 0.05), far).rg + textureLod(uNoise, p.yx / 23.0 - uGoes * vec2(0.05, 0.02), far).rg - 1.0;
+    float grazing = 1.0 - abs(rd.y), f = 0.03 + 0.97 * pow(grazing, 5.0), glint = smoothstep(0.10, 0.42, r.x + r.y + 0.15);
+    col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + (lit * (0.10 + 0.42 * glint) + uDayIn * day * (0.22 + 0.5 * glint)) * (0.16 + 0.84 * f);
+  } else {
+    float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
+    float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
+    if (level) { t = rockAt(p * 1.7, seam ? vec2(metres, 0.0) : goX.xz * 1.7, seam ? vec2(0.0, metres) : goY.xz * 1.7, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
+    else { t = rockAt(vec2(dot(p, run), vWorld.y) * 1.7, seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y) * 1.7, seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y) * 1.7, far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
+    // wet, dark limestone: long black streaks where water runs down it, a paler band where the dock's water stood higher, sheen where a lamp grazes it
+    float streak = textureLod(uNoise, vec2(dot(p, run) / 47.0, vWorld.y / 520.0), max(0.0, log2(metres * 4.0))).r, wet = smoothstep(0.46, 0.64, streak + 0.14 * (fine - 0.5)) * (1.0 - abs(Ng.y));
+    vec3 stone = mix(vec3(0.150, 0.138, 0.116), vec3(0.245, 0.224, 0.182), clamp(0.5 + 2.2 * (mid - 0.5), 0.0, 1.0)) * clamp(1.0 + 1.9 * t.b, 0.25, 1.9) * (1.0 - 0.62 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, vWorld.y - ${WATER.toFixed(1)}) * (1.0 - vWay.z));
+    vec3 N = normalize(Ng + cut * 3.6); float lean = clamp(0.72 + 0.62 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
+    float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
+    col = stone * (lit * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lit * 0.20 + uDayIn * day * 0.30) * sheen;
+    if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
+  }
+  gl_FragColor = vec4(murk(col, lit, day, dist), 1.0);
+}`;
+// the falling water from behind: the day comes through it, in threads that run down
+const VEIL_FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D uNoise; uniform float uGoes, uThin; uniform vec3 uDayIn;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
+void main() {
+  float x = vWay.y, y = vWorld.y, m = max(length(fwidth(vWorld)), 0.02), far = clamp(log2(m * 2.0), 0.0, 6.0);
+  float a = textureLod(uNoise, vec2(x / 21.0, y / 160.0 + uGoes * 0.62), far).r, b = textureLod(uNoise, vec2(x / 7.0 + 0.3, y / 74.0 + uGoes * 0.95), far).g, c = textureLod(uNoise, vec2(x / 90.0, y / 400.0 + uGoes * 0.21), 0.0).r;
+  float thick = clamp(0.62 + 1.5 * (a - 0.5) + 0.9 * (b - 0.5) + 1.2 * (c - 0.5), 0.0, 1.0), foot = smoothstep(60.0, 0.0, y - ${WATER.toFixed(1)});
+  vec3 col = uDayIn * (1.55 - 1.05 * thick + 0.5 * foot); gl_FragColor = vec4(col, clamp(mix(0.42 + 0.56 * thick, 1.0, 0.7 * foot) * uThin, 0.0, 1.0));
+}`;
+// the hole in the cliff from outside: dark, torn at its edge, a little of its own light deep in it
+const DOOR_FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uRed, uBeat;
+varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
+void main() {
+  float edge = vLit.a + 0.22 * (texture2D(uNoise, vWorld.xy / 60.0).r - 0.5) + 0.12 * (texture2D(uNoise, vWorld.zy / 17.0).g - 0.5); if (edge > 0.93) discard;
+  float rim = smoothstep(0.62, 0.92, edge); vec3 col = mix(vec3(0.0035, 0.0034, 0.0032) + vec3(0.030, 0.016, 0.006) * (1.0 - smoothstep(0.0, 0.55, edge)) * step(3000.0, uOut), uDayIn * 0.075 * (0.6 + 0.8 * texture2D(uNoise, vWorld.xy / 23.0).r), rim); gl_FragColor = vec4(col, 1.0);
+}`;
+const LAMP_VERT = /* glsl */`
+precision highp float;
+attribute vec4 aLamp; attribute vec4 aHue; uniform float uOut, uRed, uBeat; varying vec3 vHue; varying vec2 vAt;
+void main() { vec2 c = aLamp.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vec3 v = mat3(viewMatrix) * (vec3(c.x, aLamp.y, c.y) - cameraPosition); float d = -v.z, on1 = aHue.a < uOut ? 1.0 : 0.0, size = aLamp.w * (1.0 + 0.0024 * max(d, 0.0)) * on1; v.xy += position.xy * size; v.z += min(3.0, d * 0.2);
+  vAt = position.xy; vHue = mix(aHue.rgb, vec3(1.6, 0.16, 0.05) * uBeat, uRed) * exp(-d / 1500.0); gl_Position = projectionMatrix * vec4(v, 1.0); }`;
+const LAMP_FRAG = /* glsl */`precision mediump float; varying vec3 vHue; varying vec2 vAt; void main() { float r = length(vAt), k = max(0.0, 1.0 - r); gl_FragColor = vec4(vHue * (k * k * 0.30 + 1.5 * smoothstep(0.20, 0.07, r)), 1.0); }`;
+
+// every lamp there is: s, side, metres over the floor, colour, how strong (it lights the rock), how large it is seen
+export const HEART = { s: 930, side: -92, up: 34 };          // the great furnace, straight ahead of whoever comes in: where the nave ends and the bend begins
+export function lampsOf() {
+  const out = [], warm = [1.0, 0.60, 0.26], cool = [0.72, 0.90, 1.0];
+  for (let s = 70; s < 880; s += 62) for (const k of [-1, 1]) out.push([s + (k > 0 ? 24 : 0), k * (halfAt(s) - 9), 21, warm, 2.3, 7]);
+  for (let s = 120; s < 860; s += 122) for (const k of [-1, 1]) out.push([s, k * 74, 97, cool, 2.6, 8]);
+  out.push([HEART.s, HEART.side, HEART.up, [1.0, 0.36, 0.09], 46, 0]);
+  for (let s = 1130, k = 1; s < 3150; s += 118, k = -k) out.push([s, k * (halfAt(s) - 8), 30, warm, 1.9, 6]);
+  return out;
+}
+export const VAULT = 27, FLOOR = 7;
+export function* buildCave(kit) {
+  const T = kit.THREE, lamps = lampsOf().map(([s, side, up, c, k, size]) => { const p = caveAt(s, side); return { s, x: p.x, y: p.floor + up, z: p.z, c, k, size }; }), at = {}, pos = [], way = [], idx = [], S = [];
+  for (let s = -34; s < 200; s += 14) S.push(s); for (let s = 200; s < LONG - 60; s += 24) S.push(s); for (let s = LONG - 60; s <= LONG + 104; s += 14) S.push(s);
+  const N = VAULT + FLOOR;          // round it: up the left wall, over, down the right, and back along the floor
+  for (let i = 0; i < S.length; i++) {
+    const s0 = S[i], h = halfAt(s0), H = highAt(s0), first = s0 < 60, last = s0 > LONG - 60;
+    for (let k = 0; k < N; k++) {
+      const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = h * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }
+      // (at both ends the skin is cut off along the slope of the cliff, just behind its face)
+      const lean = first ? Math.max(s0, -30 + 0.40 * up + 6) : last ? Math.min(s0, LONG + 92 - 0.44 * up) : s0, u = way.length / 3 * 0.618;
+      let out1 = wall ? 9 * noise(lean / 46 + 3, side / 40 + up / 31) + 4 * noise(lean / 15, side / 13 + up / 12) : 0; if (first && s0 < 20 || last && s0 > LONG) out1 *= 0.4; const nx = wall ? side / h : 0, ny = wall && up > H * 0.5 ? 0.8 : 0; void u;
+      const p = caveAt(lean, side + nx * (2 + out1), at), rough = !wall && lean > 905 ? 2.2 * noise(lean / 21, side / 17) : 0; pos.push(p.x, floorAt(lean) + up + ny * out1 + rough - (wall && up < 1 ? 3 : 0), p.z); way.push(lean, side, wall ? 0 : 1);
+    }
+    if (i % 10 === 9) yield;
+  }
+  for (let i = 0; i < S.length - 1; i++) for (let k = 0; k < N - 1; k++) { if (k === VAULT - 1) continue; const a = i * N + k, b = a + 1, c = a + N, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aWay', new T.BufferAttribute(new Float32Array(way), 3)); g.setIndex(idx); yield; g.computeVertexNormals(); yield;
+  { const n = g.attributes.normal, v = 20 * N + (VAULT >> 1); if (n.getY(v) > 0) { for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i]; for (let i = 0; i < idx.length; i += 3) { const q = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = q; } g.setIndex(idx); } }          // (the top of the vault looks down)
+  // the light, once: every lamp on every corner that it sees along the hall
+  const L = new Uint8Array(way.length / 3 * 4), nor = g.attributes.normal.array;
+  for (let v = 0; v < L.length / 4; v++) {
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], s = way[v * 3]; let r = 0.02, q = 0.022, b = 0.026;
+    for (const l of lamps) { if (Math.abs(l.s - s) > (l.k > 20 ? 900 : 260)) continue; const dx = l.x - x, dy = l.y - y, dz = l.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1, c = Math.max(0, (dx * nor[v * 3] + dy * nor[v * 3 + 1] + dz * nor[v * 3 + 2]) / d * 0.8 + 0.2), e = l.k * c * 900 / (d * d + 380); r += l.c[0] * e; q += l.c[1] * e; b += l.c[2] * e; }
+    const day = Math.min(1, Math.exp(-Math.max(0, s) / 165) + 0.10 * Math.exp(-Math.max(0, s) / 420) + Math.exp(-Math.max(0, LONG + 40 - s) / 190) + 0.12 * Math.exp(-Math.max(0, LONG + 40 - s) / 520));
+    const f = e => Math.min(255, Math.round(255 * Math.min(1, e / 4))); L[v * 4] = f(r); L[v * 4 + 1] = f(q); L[v * 4 + 2] = f(b); L[v * 4 + 3] = Math.round(day * 255); if (v % 260 === 259) yield;
+  }
+  g.setAttribute('aLit', new T.BufferAttribute(L, 4, true));
+  const u = kit.land.u, own = { uOut: { value: 9999 }, uRed: { value: 0 }, uBeat: { value: 1 }, uGoes: { value: 0 }, uThin: { value: 1 }, uDayIn: { value: new T.Vector3(1, 1, 1) } }, pick = { ...own }; for (const k of ['uNoise', 'uCliff', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc', 'uBigAt', 'uBigWay', 'uBigUp']) if (u[k]) pick[k] = u[k];
+  const C0 = caveAt(1500), hang = (m, name) => { m.name = name; m.frustumCulled = false; kit.add(m, { see: 9000, x: C0.x, z: C0.z, r: 1800 }); return m; };
+  const rock = hang(new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'cave', vertexShader: VERT, fragmentShader: FRAG, uniforms: pick }))), 'the hall behind the falls'); yield;
+  // the water from behind
+  const flat = (rows, cols, place) => { const P = [], W = [], Li = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const [p, w, a] = place(i / cols, j / rows); P.push(...p); W.push(...w); Li.push(0, 0, 0, Math.round(255 * Math.min(1, Math.max(0, a)))); } for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; I.push(a, b, c, b, d, c); } const f = new T.BufferGeometry(); f.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); f.setAttribute('aWay', new T.BufferAttribute(new Float32Array(W), 3)); f.setAttribute('aLit', new T.BufferAttribute(new Uint8Array(Li), 4, true)); f.setAttribute('normal', new T.BufferAttribute(new Float32Array(P.length).fill(0.577), 3)); f.setIndex(I); return f; };
+  const veil = hang(new T.Mesh(flat(8, 10, (a, b) => { const up = b * 152, side = (a - 0.5) * 340, s = -30 + 0.40 * up + 4, p = caveAt(s, side, at); return [[p.x, WATER - 2 + up, p.z], [s, side, 0], 1]; }), kit.use(new T.ShaderMaterial({ name: 'cave veil', vertexShader: VERT, fragmentShader: VEIL_FRAG, uniforms: pick, transparent: true, depthWrite: false, side: T.DoubleSide }))), 'the falls from behind'); veil.renderOrder = 4;
+  const door = hang(new T.Mesh(flat(10, 14, (a, b) => { const up = -6 + b * 128, side = (a - 0.5) * 210, s = LONG + 112 - 0.44 * up, p = caveAt(s, side, at), H = highAt(LONG), w = halfAt(LONG) + 4, v = Math.max(0, up) / (H + 6), e = up < H * 0.5 ? Math.abs(side) / w : Math.hypot(side / w, (up - H * 0.5) / (H * 0.5 + 6)); void v; return [[p.x, floorAt(LONG) + up, p.z], [s, side, 0], e * 0.93]; }), kit.use(new T.ShaderMaterial({ name: 'cave door', vertexShader: VERT, fragmentShader: DOOR_FRAG, uniforms: pick, side: T.DoubleSide }))), 'the hole in the cliff');
+  // the lamps themselves
+  const seen = lamps.filter(l => l.size), lg = new T.InstancedBufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); lg.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); lg.setAttribute('aLamp', new T.InstancedBufferAttribute(new Float32Array(seen.flatMap(l => [l.x, l.y, l.z, l.size])), 4)); lg.setAttribute('aHue', new T.InstancedBufferAttribute(new Float32Array(seen.flatMap(l => [...l.c, l.s])), 4)); lg.instanceCount = seen.length;
+  const glow = hang(new T.Mesh(lg, kit.use(new T.ShaderMaterial({ name: 'cave lamps', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: pick, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))), 'lamps in the hall'); glow.renderOrder = 5;
+  // Seen only from in it, and its door only from before it. While he is in the hall the mountain's shadow lies on him and on all that is in there
+  let shade = false; const mid = caveAt(700);
+  kit.each((camera, time) => {
+    const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), q = alongCave(x, z, 40), in1 = !!q && q.s > -40 && q.s < LONG + 100 && c.y < floorAt(q.s) + highAt(q.s) + 30, D = uDay(u, own.uDayIn.value);
+    rock.visible = glow.visible = in1; veil.visible = in1 && q.s < 1100; const e = caveAt(LONG + 60, 0, at); door.visible = !in1 && (x - e.x) * e.dx + (z - e.z) * e.dz > 0 && Math.hypot(x - e.x, z - e.z) < 7000;
+    own.uGoes.value = time % 1000; own.uBeat.value = 0.55 + 0.45 * Math.sin(time * 5.2) ** 2; void D;
+    if (cave.inside && cave.s > 30 && cave.s < LONG - 10) { shade = true; castBig({ x: mid.x + MID + 700, y: 330, z: mid.z + MID, dx: 1, dz: 0, long: 1300, wide: 1100, high: 90, k: 0.94 * Math.min(1, (cave.s - 30) / 90, (LONG - 10 - cave.s) / 120) }); } else if (shade) { shade = false; castBig(null); }
+  });
+  kit.later(() => { if (shade) castBig(null); cave.inside = false; });
+  kit.scenery.cave = { at: caveAt, along: (x, z) => alongCave(wrap(x - MID), wrap(z - MID)), get inside() { return cave.inside; }, get s() { return cave.s; }, long: LONG, nave: NAVE, heart: HEART, out(s) { own.uOut.value = s; }, red(k) { own.uRed.value = k; }, thin(k) { own.uThin.value = k; }, meshes: { rock, veil, door, glow } };
+}
+// how bright the day outside is, as it falls in: the low sun and the sky together
+const uDay = (u, out) => { const s = u.uSunLow?.value, a = u.uAmbSky?.value, k = u.uSunK?.value ?? 1, m = u.uAmbK?.value ?? 1; if (!s || !a) return out.set(0.8, 0.85, 0.9); const g = (v, i) => v.isColor ? [v.r, v.g, v.b][i] : v.getComponent(i); return out.set(g(s, 0) * k * 0.16 + g(a, 0) * m * 1.5, g(s, 1) * k * 0.16 + g(a, 1) * m * 1.5, g(s, 2) * k * 0.16 + g(a, 2) * m * 1.5); };
+export const SHADERS = [['cave', VERT, FRAG], ['cave veil', VERT, VEIL_FRAG], ['cave door', VERT, DOOR_FRAG], ['cave lamps', LAMP_VERT, LAMP_FRAG]];
