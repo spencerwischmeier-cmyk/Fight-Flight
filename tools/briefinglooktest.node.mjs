@@ -2,7 +2,7 @@
 // part the page's words leave free, no name lies on another or under the words, none swims about, the eye never jumps nor goes under the ground, and the table opens at once.
 // usage: node tools/briefinglooktest.node.mjs [mission] [say]
 import * as THREE from 'three';
-import { standScenery, standPage, page, missions, wordsOf, stepsOf } from './tableworld.mjs';
+import { standScenery, standPage, page, missions, landOf, wordsOf, stepsOf } from './tableworld.mjs';
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 standPage(); globalThis.innerWidth = 844; globalThis.innerHeight = 390;
 const { game } = await import('../src/game.js'), { installTable } = await import('../src/briefing-table.js'), { project } = await import('../src/briefing-frame.js');
@@ -15,7 +15,7 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
   for (const m of missions.filter(m => !only || m.id === only)) {
     briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05);
     page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
-    briefed = m; const n0 = process.cpuUsage(); table.ready(); const n1 = process.cpuUsage(n0); slow = Math.max(slow, (n1.user + n1.system) / 1000); const bad = new Map(), say_ = (k, t, x) => { const b = bad.get(k) ?? { n: 0, t, x }; b.n++; if (x > b.x) { b.x = x; b.t = t; } bad.set(k, b); };
+    landOf(m); briefed = m; const n0 = process.cpuUsage(); table.ready(); const n1 = process.cpuUsage(n0); slow = Math.max(slow, (n1.user + n1.system) / 1000); const bad = new Map(), say_ = (k, t, x) => { const b = bad.get(k) ?? { n: 0, t, x }; b.n++; if (x > b.x) { b.x = x; b.t = t; } bad.set(k, b); };
     let t = 0, was = null, frames = 0, out = 0, seen = 0, onNames = 0; const last = new Map(), total = wordsOf(m).reduce((s, w) => s + 1.7 + w.length / 14.5, 1.3) + 34;
     for (; t < total; t += dt) {
       const f0 = process.cpuUsage(); table.draw(dt); const f1 = process.cpuUsage(f0), ms = (f1.user + f1.system) / 1000; longest = Math.max(longest, ms); spent += ms; frames++; const F = table.free, S = table.seg, e = table.eye;
