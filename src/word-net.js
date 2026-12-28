@@ -79,7 +79,7 @@ export class Proof {
     const p = this.r.properties.get(this.m).currentProgram; if (p?.isReady && !p.isReady() && ++this.wait < 240) return true;
     if (this.i < N) { for (let n = 0; n < 3; n++) this.draw(this.i++); return true; }
     const out = new Uint8Array(N * 4); this.r.readRenderTargetPixels(this.rt, 0, 0, N, 1, out); this.end();
-    if (!out.some(x => x)) return false; const off = []; for (let i = 0; i < N * 4; i++) if (Math.abs(out[i] - this.want[i]) > 2) off.push(`${i >> 2}${'rgba'[i & 3]} ${out[i]} for ${Math.round(this.want[i])}`); this.wrong = off.length ? off.slice(0, 6).join(', ') : ''; return false;
+    if (out.every(x => x === out[0])) return false; const off = []; for (let i = 0; i < N * 4; i++) if (Math.abs(out[i] - this.want[i]) > 2) off.push(`${i >> 2}${'rgba'[i & 3]} ${out[i]} for ${Math.round(this.want[i])}`); this.wrong = off.length ? off.slice(0, 6).join(', ') : ''; return false;
   }
   draw(i) {
     const U = this.U, k = i * 40, v = NAMES.map((n, j) => { const b = [0, 1, 2, 3].map(c => (c === 3 ? 255 : Math.floor(rnd(k + j * 4 + c) * 256))), t = new THREE.DataTexture(new Uint8Array(b), 1, 1); t.needsUpdate = true; this.pics.push(t); U[n].value = t; return b; });
