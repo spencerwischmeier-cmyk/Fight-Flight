@@ -370,7 +370,7 @@ export function wearHurt(jet, wanted, side = jet?.hurtSide ?? 1) {
   while (!e.made) prepareHurt(jet, 1000);
   for (const m of e.made) {
     if (m.lists[stage] === m.lists[m.stage]) { m.stage = stage; continue; }
-    const I = m.geo.index, l = m.lists[stage]; I.array.set(l); I.array.fill(0, l.length); I.needsUpdate = true;
+    const I = m.geo.index, l = m.lists[stage]; I.array.set(l); I.array.fill(0, l.length); I.needsUpdate = true; m.geo.userData.torn = l !== m.lists[0];      // (its shadow then comes from this list too: src/shade-shape.js)
     if (m.opens[stage]) Object.assign(m.geo.userData.open, m.opens[stage]);
     m.stage = stage;
     apart(jet.movers, m.geo, stage > 0 && l !== m.lists[0]);      // (a torn flap is drawn by itself: src/jet-join.js)

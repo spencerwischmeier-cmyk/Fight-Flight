@@ -15,6 +15,7 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { shortStep, SHORT } from './shade-shape.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -217,7 +218,7 @@ function shadowPicture(size) {
 // kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
 // they were drawn. From the nose, with no aircraft in the picture, they are not drawn at all.
 const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false, sum: NaN };
-game.shade = shade;                           // (for the checks)
+game.shade = shade; shade.short = SHORT;      // (for the checks)
 // (in the hangar it stands still under lamps that stand still: drawn again when something on it stirs, and every eighth frame whatever happens (a hood, other stores). It was a sixth of the triangles
 // of the page where an aircraft is chosen, the dearest of the game, each frame. LOOK, round 22)
 const lampAt = new THREE.Vector3(), lampTurn = new THREE.Quaternion();
@@ -229,6 +230,7 @@ function stirs() {
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
+  shortStep(jet, STILL ? 1e9 : started && !paused ? 0.7 : 2);      // (what throws it: src/shade-shape.js)
   const seat = rig.mode === 'cockpit' && !photo?.on;
   shade.n++;
   const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
