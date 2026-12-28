@@ -112,7 +112,7 @@ export function life(kit, { cars, first, lorries, fires, hearths, pool, palms })
     const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'palms', side: T.DoubleSide, vertexShader: PALM_VERT, fragmentShader: PALM_FRAG, uniforms: { ...pick([...light.slice(0, -1), 'uShade', 'uHalf', 'uDayK']), uPics: { value: p1 } }, blending: T.NoBlending }))); m.name = 'palms of Tamar'; m.frustumCulled = false; kit.add(m, { see: 5000, x: pool[0], z: pool[1], r: 300 }); }
   // (the flock on the salt goes up when the great ship is a mile off, or he comes over low; and is back when nobody has been there for a while) and what is heard where he is
   kit.each((camera, time, dt) => {
-    const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), G = kit.land.great; let near = Math.hypot(x - S[0], z - S[1], c.y - 40) < 420; if (G?.on && G.was && Math.hypot(G.was[0] - S[0], G.was[2] - S[1]) < 2300) near = true;
+    const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), G = kit.land.great; let near = Math.hypot(x - S[0], z - S[1], c.y - 40) < 420; if (G?.on && G.was && Math.hypot(G.was[0] - S[0], G.was[2] - S[1]) < 1900 + kit.land.great.o.long) near = true;
     if (near || flee.value > 0) flee.value += dt; if (flee.value > 150 && !near && Math.hypot(x - S[0], z - S[1]) > 5000) flee.value = 0;
     const low = Math.max(0, 1 - Math.max(0, c.y - h(x, z)) / 420), dx = (x - 13500) / 6200, dz = (z + 9500) / 6200; let f = 0; for (const q of fires) f = Math.max(f, 1 - Math.hypot(x - q.x, z - q.z, c.y - (q.y ?? 100)) / 1100);
     HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0; calm.value = kit.scenery.dust?.share > 0 ? 0 : 1;

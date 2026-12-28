@@ -250,6 +250,8 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 
 export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames, people };
 export function* build(kit) {
-  if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
-  for (const f of Object.values(PARTS)) { const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
+  if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up)
+  // (whoever has a lamp in the town, at the wells or in the harbour lights it when he finds it dark enough: at dusk they come on one by one; the Charter's field goes by a switch)
+  const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);
+  for (const f of Object.values(PARTS)) { now = f; const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
 }
