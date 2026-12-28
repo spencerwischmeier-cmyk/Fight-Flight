@@ -19,6 +19,7 @@ const FILMS = [
   { id: 'back', do: `document.getElementById('pk-back').click()`, at: [0, 33, 100, 150, 200, 300, 400, 900] },
   { id: 'launch', do: `document.getElementById('br-launch').click()`, at: [0, 200, 400, 600, 800, 1000, 1200, 2000] },
 ];
+if (process.env.AT) for (const F of FILMS) if (only.split(',').includes(F.id)) F.at = JSON.parse(process.env.AT);          // (AT='[0,600,660,720]': other moments of the one crossing asked for)
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); });
 await new Promise(r => server.listen(0, r));
