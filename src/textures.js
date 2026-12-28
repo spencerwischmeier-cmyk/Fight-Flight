@@ -264,7 +264,7 @@ export const SMALL_LIGHT = { type: THREE.UnsignedInt101111Type, format: THREE.RG
 export function lightFormat(renderer, store) {
   const said = /[?&]light=(small|cut|full)/.exec(globalThis.location?.search ?? '')?.[1], who = `2 ${globalThis.navigator?.userAgent ?? ''}`, small = cut => ({ ...SMALL_LIGHT, cut });
   if (said) return said === 'full' ? null : small(said === 'cut');
-  if (!SMALL_LIGHT.type || !renderer.extensions?.has('EXT_color_buffer_float')) return null;
+  if (!SMALL_LIGHT.type || !renderer.extensions?.has?.('EXT_color_buffer_float')) return null;
   try { const k = JSON.parse(store?.get('light', '') || 'null'); if (k?.who === who) return k.is ? small(k.is === 'cut') : null; } catch (e) { /* asked again, then */ }      // (a chip answers the same every time: asked once for each version of the browser)
   let is = '';
   try { is = askChip(renderer); } catch (e) { console.warn('light in four bytes', e); }
