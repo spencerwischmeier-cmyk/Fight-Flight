@@ -59,7 +59,7 @@ export const QUARTERMASTER = {
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), HORN = p2(S(10600, 9400)), WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 export class Books extends Sand {
   constructor(...a) { super(...a); this.all = this.pick(this.m.reserve); this.B = this.m.books; this.book = null; this.guards = []; this.friends = new Tamarisk(this, { hp: 1500 }); this.fly = (C, e, dt) => this._carry(e, dt); this.whole = 1; }
   begin(n) {
@@ -101,7 +101,10 @@ export class Books extends Sand {
     if (n === 1) { this._reserve(dt); if (this.spared - this.gone0 >= 2) this.once('a40Quiet', 5, 0.5, 8); return; }
     if (!e?.alive) { f.failed = 'books'; return; } this.whole = Math.max(0, e.hp / e.maxHp); if (e.hp < e.maxHp * 0.55) this.once('q40Careful', 7, 0, 6);
     if (n === 2) { const up = this.up(this.guards); f.total = this.guards.length; f.done = f.total - up; f.complete = this.pt > 2 && up === 0; const O = this.here(0, 0, 0, _w), d = this.far(e.pos, O); if (this.pt > 40) f.far = undefined; if (this.pt > 75) { this.once('v40Going', 7, 0, 6); if (d > this.B.gone) f.failed = 'gone'; } if (f.done >= 2) this.once('q40Two', 5, 0.5, 7); }
-    else { if (this.pt > 11.5) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 19; }
+    else {
+      // (what he has set moving: a horn from the far end of the salt, and smoke that was not there: the next mission)
+      if (this.pt > 7 && !this.horn) { this.horn = true; const p = this.here(...HORN, 0, _w); p.y = this.land(p.x, p.z) + 40; this.C.scars?.columns?.add?.(p, 1.3, 400, this.C.now - 45); this.tell.boom?.(p, 1.3, 'bossHorn'); } if (this.pt > 13.5 && !this.horned) { this.horned = true; this.tell.toast('A horn, far out on the salt', 'info'); this.tell.boom?.(this.here(...HORN, 60, _w), 1.5, 'bossHorn'); }
+      if (this.pt > 11.5) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 19; }
   }
   has(f) { return this.friends.has(f); } shot() {}
   points(put, n) { if (n <= 0) { const p = this.here(0, -3800); put(p.x, 60, p.z, 'His field'); } else if (n >= 2 && this.book?.alive) put(this.book.pos.x, this.book.pos.y + 30, this.book.pos.z, 'The books'); }
