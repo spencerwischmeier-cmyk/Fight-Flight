@@ -74,9 +74,10 @@ const special = {
     l.name = `${/#define SHADER_NAME (\S+)/.exec(l.parts.join(''))?.[1] ?? '?'} [${[...seen].filter(u => /^u[A-Z]/.test(u)).slice(0, 5).join(' ')}]`; asked.most.push([l.uniforms.length + (l.lists ?? 0), l.name, l.uniforms.map(u => u.name).join(' ')]);
     asked.log('shader', l.name, T.length); },
   drawElements: (m, n) => { asked.draws++; asked.tris += n / 3; }, drawArrays: (m, f, n) => { asked.draws++; asked.tris += n / 3; }, drawElementsInstanced: (m, n, t, o, k) => { asked.draws++; asked.tris += n * k / 3; }, drawArraysInstanced: (m, f, n, k) => { asked.draws++; asked.tris += n * k / 3; },
-  bufferData: (...a) => asked.log('shape', '', a[1]?.byteLength ?? 0), readPixels: (...a) => { a.find(ArrayBuffer.isView)?.fill?.(128); },
+  bufferData: (...a) => asked.log('shape', '', a[1]?.byteLength ?? 0, a[1]), bufferSubData: (t, o, d, from, n) => asked.log('part', '', n ? n * d.BYTES_PER_ELEMENT : d?.byteLength ?? 0, d),      // ('part': some of a shape's numbers sent again)
+  readPixels: (...a) => { a.find(ArrayBuffer.isView)?.fill?.(128); },
 };
-for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) special[k] = (...a) => { const im = a.find(x => x && typeof x === 'object' && !ArrayBuffer.isView(x)), w = k === 'texSubImage2D' ? 4 : 3, b = bytes(a); if (im || b) asked.log('picture', im ? dims(im) : `${a[w]}x${a[w + 1]}`, b || (im.width ?? 0) * (im.height ?? 0) * 4); };
+for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) special[k] = (...a) => { const im = a.find(x => x && typeof x === 'object' && !ArrayBuffer.isView(x)), w = k === 'texSubImage2D' ? 4 : 3, b = bytes(a); if (im || b) asked.log('picture', im ? dims(im) : `${a[w]}x${a[w + 1]}`, b || (im.width ?? 0) * (im.height ?? 0) * 4, a.find(x => ArrayBuffer.isView(x)) ?? im); };
 for (const k of ['SAMPLER_2D', 'SAMPLER_3D', 'SAMPLER_CUBE', 'SAMPLER_2D_SHADOW', 'ACTIVE_UNIFORMS', 'ACTIVE_ATTRIBUTES', 'MAX_TEXTURE_SIZE', 'MAX_CUBE_MAP_TEXTURE_SIZE', 'MAX_RENDERBUFFER_SIZE', 'MAX_SAMPLES', 'FRAMEBUFFER_COMPLETE', 'ALREADY_SIGNALED', 'SIGNALED']) names[k] = ++n;
 // ---- what the chip holds: every picture (with its smaller copies), every buffer and depth buffer that has been made and not given back. `asked.held()` → { MB of pictures, shapes, depth, and what they are }
 {

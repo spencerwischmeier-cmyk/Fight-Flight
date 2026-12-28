@@ -7,10 +7,10 @@ const fly = (n, ms = P, pace = P, step = 1) => { for (let i = 0; i < n; i++) { n
 check(R.line() === '' && R.line(true) === '', 'nothing to say before the first flight');
 R.begin(); how = 'take-off'; fly(60); fly(1, 51); how = ''; fly(6000);
 R.say('blast'); fly(1); fly(1, 84); fly(1, 50); fly(3000, P, P, 3); R.say('lightning'); fly(1, 44); fly(600); fly(1, 40); fly(300);
-const said = R.line(true); check(/^This flight: Salt Road, 2:4\d /.test(said) && /(59|60)\.\d a second/.test(said), 'how long and how fast', said);
+const plain = t => t.replaceAll('\u00a0', ' '), said = plain(R.line(true)); check(/^This flight: Salt Road, 2:4\d /.test(said) && /(59|60)\.\d a second/.test(said), 'how long and how fast', said);
 check(/longest 84 ms at 1:41 \(blast\), 51 ms at 0:01 \(take-off\), 44 ms at 2:31 \(lightning\)/.test(said), 'the three worst moments, each once, with what was going on');
 check(/0\.1% late/.test(said) && /picture step 1 to 3/.test(said) && !/held/.test(said), 'the share of late frames, the steps, nothing of 30');
-R.save(); const L = make(); check(L.line() === said.replace('This', 'Last') && L.line(true) === L.line(), 'still there after the page was closed, as the last flight');
+R.save(); const L = make(); check(plain(L.line()) === said.replace('This', 'Last') && L.line(true) === L.line(), 'still there after the page was closed, as the last flight');
 fly(200, 33.3, 33.3); check(/held at 30 for 0:06/.test(R.line(true)), 'held at 30 is told', R.line(true).slice(-40)); check(R.late === 5, 'a frame of 33 ms is on time there');
 { const one = R.top.length; fly(1, 90, 33.3); fly(1, 200, 33.3); check(R.top.length === one && R.top[0].ms === 200, 'one moment with two long frames is told once, by the longer'); }
 R.begin(); fly(100); R.save(); check(make().line() === L.line().replace(L.line(), make().line()) && /Salt Road/.test(make().line()), 'a flight of a second or two does not take the place of a real one');

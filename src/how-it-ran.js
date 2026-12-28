@@ -35,7 +35,7 @@ export class HowItRan {
   save() { if (this.n < 300) return; const { name, n, ms, late, low, high, held } = this; this.old = { name, n, ms: Math.round(ms), late, low, high, held: Math.round(held), top: this.top.map(({ ms, t, why }) => ({ ms, t, why })) }; this.store?.set(KEY, JSON.stringify(this.old)); }
   line(flying = false) {
     const o = flying && this.n >= 300 ? this : this.old; if (!o || !(o.ms > 0)) return '';
-    const pct = 100 * o.late / o.n, step = k => (k < 0 ? 'sharpest' : k), worst = o.top.map(e => `${e.ms} ms at ${clock(e.t)}${e.why ? ` (${e.why})` : ''}`).join(', ');
+    const pct = 100 * o.late / o.n, step = k => (k < 0 ? 'sharpest' : k), worst = o.top.map(e => `${e.ms}\u00a0ms\u00a0at\u00a0${clock(e.t)}${e.why ? ` (${e.why.replaceAll(' ', '\u00a0')})` : ''}`).join(', ');
     return [`${o === this ? 'This flight' : 'Last flight'}: ${o.name ? o.name + ', ' : ''}${clock(o.ms / 1000)}`, `${(o.n * 1000 / o.ms).toFixed(1)} a second`, `${pct > 0 && pct < 0.1 ? 'under 0.1' : pct.toFixed(1).replace(/\.0$/, '')}% late`, worst && `longest ${worst}`,
       `picture step ${o.low === o.high ? step(o.low) : `${step(o.low)} to ${step(o.high)}`}`, o.held > 1000 && `held at 30 for ${clock(o.held / 1000)}`].filter(Boolean).join(' \u00b7 ');
   }
