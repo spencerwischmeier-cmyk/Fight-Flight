@@ -1485,7 +1485,7 @@ function showEnd(n = 1) {
   if (!ui.end || !c?.won) return showList();
   const next = ACTS[n], words = a.closing.filter(k => LINES[k]), first = made(next ?? {}) ? rowsOf().find(x => x.id === next.missions[0].id) : null;
   ui.endWords.textContent = '';
-  { let who = ''; for (const k of words) { const by = speaker(k); if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k].text)); } }
+  { let who = ''; for (const k of words) { const by = speaker(k), p = el('p'); if (by !== who) p.append(el('b', 'who', who = by), ' '); p.append(LINES[k].text); ui.endWords.append(p); } }
   if (ui.endSub) ui.endSub.textContent = `Ember One · act ${inWords(n)} · ${c.done ? `${inWords(c.missions)} missions` : `${c.cleared} of ${c.missions} missions`}`;
   { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = n === ACTS.length ? 'Campaign complete' : c.done ? `Act ${inWords(n)} complete` : `Act ${inWords(n)} is won`; }
   if (ui.end.dataset) ui.end.dataset.act = n;
