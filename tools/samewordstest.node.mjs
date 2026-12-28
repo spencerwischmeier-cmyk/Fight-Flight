@@ -27,10 +27,15 @@ function above(r) {                           // (put on as soon as the game has
   const named = GL.getActiveUniform; GL.getActiveUniform = (p, i) => { const q = named(p, i); if (q && SORTS.has(q.type)) { let m = samplers.get(p); if (!m) samplers.set(p, m = new Map()); m.set(q.name, SORTS.get(q.type)); } return q; };
   // (three.js's slots, as its own record would have had them)
   let slot = 0; over(S, 'activeTexture', s => { slot = s === undefined ? 15 : s - GL.TEXTURE0; }); over(S, 'bindTexture', (type, t, s) => { if (s !== undefined) slot = s - GL.TEXTURE0; (A.t[slot] ??= {})[type] = t ?? 'nothing'; });
+  // what goes up into a picture must go into the one three.js means, whichever slot it lies in; and what is drawn into must not be looked at by the shader in use (the chip refuses such a draw: a loop)
+  const KINDS = ['TEXTURE_2D', 'TEXTURE_3D', 'TEXTURE_CUBE_MAP', 'TEXTURE_2D_ARRAY']; for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'texStorage2D', 'texStorage3D', 'compressedTexSubImage2D', 'copyTexSubImage2D', 'generateMipmap', 'texParameteri', 'texParameterf']) { const was = GL[k]; GL[k] = (...a) => { inThree = [slot, k]; try { return was(...a); } finally { inThree = null; } }; const f = special[k]; special[k] = (...a) => { if (inThree?.[1] === k) { const w = KINDS.find(w => GL[w] === a[0]) ?? 'TEXTURE_CUBE_MAP', want = A.t[inThree[0]]?.[GL[w]], has = B.t[B.unit]?.[GL[w]]; ups++; if (want && want !== 'nothing' && want !== has) wrong('sent into another picture', k); } return f?.(...a); }; }
+  const att = special.framebufferTexture2D; special.framebufferTexture2D = (...a) => { let m = into.get(B.fb); if (!m) into.set(B.fb, m = new Map()); m.set(a[1], a[3]); return att?.(...a); };
   // the check itself stands under every draw
   for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) { const f = special[k]; special[k] = (...a) => { check(r); return f(...a); }; }
 }
+let inThree = null, ups = 0, loops = 0; const into = new Map();
 function check(r) {
+  { const m = into.get(B.fb), of = samplers.get(B.p); if (m && of) for (const [n, w] of of) { const u = B.u.get(B.p)?.get(n)?.[0], t = B.t[u]?.[GL[w]]; loops++; if (t) for (const x of m.values()) if (x === t) wrong('drawn into and looked at', `${asked.of.get(B.p)?.name}: ${n}`); } }
   draws++; const p = B.p; if (A.p !== p) { wrong('another shader', ''); return; } const mine = A.u.get(p), its = B.u.get(p), box = its?.get('uList[0]'), name = asked.of.get(p)?.name ?? '?';
   for (const [n, v] of mine ?? []) {
     const sort = samplers.get(p)?.get(n);
@@ -51,5 +56,5 @@ await scene('storm', () => g().scenery.setSky('storm')); await scene('night', ()
 if (process.argv.includes('all')) { await scene('the ship', () => { g().missions.leave?.(); g().end(); doc.querySelector('[data-takeoff="2"]')?.click?.(); g().begin({ mode: 'free' }); }, N * 2); for (const m of MISSIONS.slice(1)) await scene(m.id, () => { g().missions.leave?.(); g().end(); g().missions.start(m.id); }, N * 2); }
 let lists = 0; for (const [b, o] of A.data) { const q = B.data.get(b); if (!q) continue; lists++; if (o.some((x, i) => x !== q[i])) wrong('a list of corners or places', o.length); }
 const ok = (n, t, w = '') => { console.log(t ? 'PASS' : 'FAIL', n, w); if (!t) process.exitCode = 1; };
-ok('the layer was there', up); ok(`at ${draws} draws the chip knew just what three.js had said (${held} numbers and pictures looked at)`, !bad.size && draws > 5000, [...bad].slice(0, 12).map(x => x.join(': ')).join('\n   ')); ok(`and ${lists} short lists are the same to the last number`, lists > 20); ok(`with fewer words: ${calls[0]} calls above, ${calls[1]} below`, calls[1] < calls[0] * 0.6); ok('nothing thrown', !errors.length, errors.slice(0, 3).join(' | '));
+ok('the layer was there', up); ok(`at ${draws} draws the chip knew just what three.js had said (${held} numbers and pictures looked at)`, !bad.size && draws > 5000, [...bad].slice(0, 12).map(x => x.join(': ')).join('\n   ')); ok(`and ${lists} short lists are the same to the last number`, lists > 20); ok(`${ups} times something was sent into a picture, each time the right one; ${loops} looks, none at what was being drawn`, ups > 500 && loops > 5000); ok(`with fewer words: ${calls[0]} calls above, ${calls[1]} below`, calls[1] < calls[0] * 0.6); ok('nothing thrown', !errors.length, errors.slice(0, 3).join(' | '));
 process.exit(process.exitCode ?? 0);
