@@ -59,15 +59,15 @@ export class GreatLand {
   *making() {
     const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now();
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
-    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); yield* this._bounds(); yield 0.72;
-    const T = this.T = {}, make = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
+    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); this.where = 'bounds'; yield* this._bounds(); yield 0.72;
+    const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
-    yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; yield* this._shade(); yield 0.92;
-    this._shapes(); yield; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
-    if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
-    if (A.picture) yield this._photo(A.picture);
-    yield* this.kit.finish(); yield 0.98;
+    yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
+    this.where = 'shapes'; this._shapes(); yield; this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
+    this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
+    this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
       for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
@@ -89,7 +89,7 @@ export class GreatLand {
   // The lowest and the highest ground in every square of 160 m, and in squares of twice that, and so on: what of the land can be in the picture
   *_bounds() {
     const G = this.H.near, n = this.H.n; let m = n >> 3; const list = []; let lo = new Uint16Array(m * m).fill(65535), hi = new Uint16Array(m * m);
-    for (let j = 0, o = 0; j < n; j++) { if (j % 256 === 255) yield; const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
+    for (let j = 0, o = 0; j < n; j++) { if (j % 96 === 95) yield; const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
     list.push({ m, lo, hi });
     while (m > 4) { const w = m >> 1, a = new Uint16Array(w * w).fill(65535), b = new Uint16Array(w * w); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = (j >> 1) * w + (i >> 1), o = j * m + i; if (lo[o] < a[k]) a[k] = lo[o]; if (hi[o] > b[k]) b[k] = hi[o]; } m = w; lo = a; hi = b; list.push({ m, lo, hi }); }
     this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
