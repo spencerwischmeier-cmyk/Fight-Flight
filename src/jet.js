@@ -898,7 +898,7 @@ const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread, k.rope); t.le
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.6375;
 const _turn = new THREE.Euler(), _nose = new THREE.Vector3();
-export const WAY_LAMP = { dusk: 2.4, dawn: 1.2, rainbow: 1.2, front: 1, night: 2.4, mist: 1.2, overcast: 1, storm: 1.5, noon: 0 };      // (Jet._wayLamp)
+export const WAY_LAMP = { dusk: 2.1, dawn: 1.2, rainbow: 1.2, front: 1, night: 2.2, mist: 1.2, overcast: 1, storm: 1.5, noon: 0 };      // (Jet._wayLamp)
 
 // ---------------------------------------------------------------- stores
 // The missile for a rail until the shape bots' own (src/aircraft/stores.js) has loaded, or if it never does.
