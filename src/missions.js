@@ -19,6 +19,7 @@ import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streak
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { ACT_TWO, JOBS } from './mission-act2.js';
+import { ACT_THREE, JOBS_THREE } from './mission-act3.js';
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
@@ -42,7 +43,7 @@ function daily(fresh = false) {
   return today;
 }
 const diary = () => readDaily(game.store.get(DAILY, ''));
-const byId = id => (id === DAILY ? daily() : MISSIONS.find(m => m.id === id) ?? DUELS.find(m => m.id === id) ?? ACT_TWO.find(m => m.id === id) ?? EXTRAS.find(m => m.id === id));
+const byId = id => (id === DAILY ? daily() : MISSIONS.find(m => m.id === id) ?? DUELS.find(m => m.id === id) ?? ACT_TWO.find(m => m.id === id) ?? ACT_THREE.find(m => m.id === id) ?? EXTRAS.find(m => m.id === id));
 // The row of a mission or a duel as its own list shows it (open or not, best rank, quickest win), or undefined.
 // (a code on the main menu opens all of them: src/open-all.js, Progress.open)
 const openAll = () => !!game.progress?.open, listFor = (missions, saved, jet) => { const list = listOf(missions, saved, jet); if (openAll()) for (const x of list) x.unlocked = true; return list; };
@@ -51,6 +52,7 @@ const rowOf = id => rowsOf().find(x => x.id === id) ?? listFor(DUELS, saved).fin
 const rowsOf = (jet = null) => { const one = listFor(MISSIONS, saved, jet), open = openAll() || !!one.at(-1)?.cleared; return [...one, ...listFor(ACT_TWO, saved, jet).map((x, i) => ({ ...x, number: one.length + i + 1, unlocked: i ? x.unlocked : open, act: 2 }))]; };
 // The extra missions: all of them open once the first act's last has been won.
 const extras = (jet = null) => { const open = openAll() || !!saved[MISSIONS.at(-1).id]?.cleared; return listFor(EXTRAS, saved, jet).map(x => ({ ...x, unlocked: open, extra: true })); };
+Object.assign(JOBS, JOBS_THREE);          // (what runs the third act's: src/mission-act3.js)
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
