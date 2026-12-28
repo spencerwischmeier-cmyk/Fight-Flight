@@ -95,7 +95,10 @@ check(edge === 42, `the runway has ${edge} edge lamps, 50 m apart down both side
     if (Math.abs(u) < FIELD.runL + 1 && Math.abs(v) < 30 && y > 0.6) over++;                   // (nothing an aircraft could meet on the runway, or the camera beside it)
   }
   check(whole && C.dim.length === n && C.tint.length === n * 4 && C.idx.every(i => i < n), `close to it is one mesh too: ${tri} triangles, ${n} corners, made in ${took.length} goes, the longest ${Math.max(...took).toFixed(0)} ms`);
-  check(tri <= 40000, 'and not more than 40,000 triangles');
+  // (the list holds every place twice, the second time drawn from fewer corners for far off: src/in-sight.js; one of the two is drawn)
+  const fine = N.places.reduce((n, p) => n + (p.upto.at(-1) - p.from) / 3, 0), rough = N.places.reduce((n, p) => n + (p.rough[0][2].at(-1) - p.rough[0][1]) / 3, 0);
+  check(fine <= 40000 && rough < fine * 0.9 && fine + rough === tri, `and not more than 40,000 triangles (${fine}, ${rough} from far off) in ${N.places.length} places`);
+  check(N.places.every(p => { for (let i = p.from; i < p.upto.at(-1); i++) { const c = C.idx[i] * 3; if (Math.hypot(C.pos[c] - p.x, C.pos[c + 1] - p.y, C.pos[c + 2] - p.z) > p.r) return false; } for (let i = p.rough[0][1]; i < p.rough[0][2].at(-1); i++) { const c = C.idx[i] * 3; if (Math.hypot(C.pos[c] - p.x, C.pos[c + 1] - p.y, C.pos[c + 2] - p.z) > p.r) return false; } return true; }), 'each place holds all that is drawn for it');
   check(flat < n * 0.01, `its faces have normals (${flat} corners belong to faces of no size)`);
   check(low > -0.1 && tall < 38, `nothing hangs below the ground or reaches the 40 m a jet is held above it (${low.toFixed(1)} to ${tall.toFixed(1)} m)`);
   check(over === 0, 'nothing but lamps stands on the runway or within 8 m of it');

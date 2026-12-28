@@ -22,4 +22,8 @@ for (let i = 0; i < 200; i++) S.step(); check('and none again', S.sent === 3);
 a.needsUpdate = true; const d = pic(); m2.map = d; for (let i = 0; i < 60; i++) S.step(); check('what has changed or come since goes too', S.sent === 5);
 const many = Array.from({ length: 12 }, pic); m1.uniforms.uB.value = many; const real = R.initTexture; let most = 0, now = 0; R.initTexture = t => { now++; real(t); };
 for (let i = 0; i < 400; i++) { now = 0; S.step(true); most = Math.max(most, now); } check('in flight no more than one a frame', most === 1 && S.sent === 17, `${S.sent - 5} sent`);
+// shapes: what came after the warm-up under something hidden goes ahead too, a little a frame, each list once, and nothing is drawn for it
+{ let bytes = 0, draws = 0, lists = 0; const real2 = R.getContext(); S.warm = true; const up = a => { a.onUploadCallback = () => { bytes += a.array.byteLength; lists++; }; return a; }, g = new THREE.BufferGeometry(), hid = new THREE.Group(); hid.visible = false; for (const k of ['position', 'normal', 'color', 'aPart']) g.setAttribute(k, up(new THREE.BufferAttribute(new Float32Array(30000), 3))); const small = up(new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('aTiny', small);
+  hid.add(new THREE.Mesh(g, m2)); scene.add(hid); let high = 0; const was = R.info.render.calls; for (let i = 0; i < 700; i++) { bytes = 0; S.step(true); high = Math.max(high, bytes); draws += R.info.render.calls - was; }
+  check('a shape that came late goes ahead in lengths, each list once', lists === 4 && high === 120000, `${lists} lists, ${high} bytes at the most`); check('and nothing is drawn for it', draws === 0, `${draws}`); }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);

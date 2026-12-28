@@ -7,6 +7,7 @@ import { wantBoil } from './boil-picture.js';
 import { BURST, HEAT, SIDE, PX, N as BURST_N, wantBurst } from './burst-picture.js';
 import { FIRELIGHT, FIRELIGHT_PARS } from './fire-light.js';
 import { COVER, COVER_PARS } from './smoke-cover.js';
+import { InSight } from './in-sight.js';
 
 // Shared by every shader here: is there cloud between the camera and a point this far away?
 export const FAR_PARS = /* glsl */`
@@ -246,14 +247,14 @@ export class Ribbons {
   constructor(count, points, far, noise) {
     this.K = count; this.N = points;
     const nv = count * points * 2;
-    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Float32Array(nv * 4);          // (age, and how the sun stands to it: along the width, toward the eye, and along its length)
+    this.pos = new Float32Array(nv * 3); this.misc = new Float32Array(nv * 4); this.age = new Int16Array(nv * 4);          // (in 32,767ths: age, and how the sun stands to it: along the width, toward the eye, and along its length)
     this.sun = new THREE.Vector3(0.4, 0.8, 0.4);          // (the way to the sun: the fight keeps it up to date)
     // smoke does not hang where it was left: it drifts with the wind (metres a second) and curls as it ages
     this.wind = new THREE.Vector3(5, 1.4, 2.5); this.curl = 3.1;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aMisc', new THREE.BufferAttribute(this.misc, 4).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('aAge', new THREE.BufferAttribute(this.age, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aAge', new THREE.BufferAttribute(this.age, 4, true).setUsage(THREE.DynamicDrawUsage));
     const idx = [];
     for (let k = 0; k < count; k++) for (let i = 0; i < points - 1; i++) { const a = (k * points + i) * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
     g.setIndex(idx);
@@ -353,15 +354,17 @@ export class Ribbons {
     const ex = cam.x, ey = cam.y, ez = cam.z, sx = this.sun.x, sy = this.sun.y, sz = this.sun.z, was = this.eye ??= { x: 1e9, y: 0, z: 0 };
     const jumped = Math.abs(ex - was.x) + Math.abs(ey - was.y) + Math.abs(ez - was.z) > 40 || !(now >= this.clock && now - this.clock < 0.1);
     was.x = ex; was.y = ey; was.z = ez; this.clock = now;
-    let used = 0, top = 0;                      // top: one more than the highest trail touched (only that much is sent to the chip, and drawn)
+    // (what is written is sent, trail by trail, and only the trails in the picture are drawn, each as far as there is smoke: in-sight.js. Up to the highest trail touched, all of it, it was 160 KB a frame for each of the two pools in a fight, of which 23 were new)
+    let used = 0, top = 0; const S = this.sight ??= new InSight(this.mesh), sent = this.sent ??= []; sent.length = 0; S.start();
+    const wrote = (from, to) => { const n = sent.length; if (n && from - sent[n - 1] < 200) sent[n - 1] = to; else sent.push(from, to); }, drawn = (k, far) => { if (far > 1) S.add(k * (N - 1) * 6, (k * (N - 1) + Math.min(far, N) - 1) * 6); };
     for (let k = 0; k < this.K; k++) {
       const r = this.items[k], base = k * N;
-      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; r.wrote = 0; top = k + 1; } continue; }
+      if (!r.used) { if (r.dirty) { this.misc.fill(0, base * 8, (base + N) * 8); this.pos.fill(0, base * 6, (base + N) * 6); r.dirty = false; wrote(base * 2, (base + Math.max(1, r.wrote)) * 2); r.wrote = 0; top = k + 1; } continue; }
       used++; top = k + 1;
       if (r.rest > 0 && r.dirty && !jumped) {
         let out = false;
         if (view !== null && r.wide > 0) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; out = side <= 0 || x * x + y * y + z * z - deep * deep > side * side; }
-        if (out || (!r.open && r.rest < 3)) { r.rest--; continue; }
+        if (out || (!r.open && r.rest < 3)) { r.rest--; if (!out) drawn(k, r.wrote); continue; }
       }
       const sl = r.dx * sx + r.dy * sy + r.dz * sz, P = r.pts, B = r.born, U = r.run, per = 1 / (6 + 9 * r.w1), W = r.way, F = r.fat, len = r.len, last = len > 0 ? len - 1 : 0, life = r.life, w0 = r.w0, w1 = r.w1, puff = r.puff, from = r.from, shade = r.shade, strength = r.strength;
       let any = false, i = 0, near = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, qx = 0, qy = 0, qz = 0;
@@ -404,7 +407,7 @@ export class Ribbons {
         qx = px; qy = py; qz = pz;
         misc[m] = much; misc[m + 1] = alpha; misc[m + 2] = along; misc[m + 3] = shade; misc[m + 4] = much + 1; misc[m + 5] = alpha; misc[m + 6] = along; misc[m + 7] = shade;
         const sa = -(ax * sx + ay * sy + az * sz) / l, sc = (cx * sx + cy * sy + cz * sz) / (cd || 1);
-        ages[m] = ages[m + 4] = age; ages[m + 1] = ages[m + 5] = sa; ages[m + 2] = ages[m + 6] = sc; ages[m + 3] = ages[m + 7] = sl;          // (across runs from the side named first to the other)
+        ages[m] = ages[m + 4] = age * 32767; ages[m + 1] = ages[m + 5] = sa * 32767; ages[m + 2] = ages[m + 6] = sc * 32767; ages[m + 3] = ages[m + 7] = sl * 32767;          // (across runs from the side named first to the other)
         if (!end) continue;
         i++;
         for (let n = i, e = Math.min(N, r.wrote ?? N); n < e; n++) {
@@ -414,7 +417,7 @@ export class Ribbons {
         }
         break;
       }
-      r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
+      wrote(base * 2, (base + Math.max(i, r.wrote)) * 2); drawn(k, i); r.wrote = i; r.rest = near > 1500 ? 2 : near > 500 ? 1 : 0;
       r.mx = (x0 + x1) / 2; r.my = (y0 + y1) / 2; r.mz = (z0 + z1) / 2; r.wide = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2 + w1;
       if (view !== null) { const x = r.mx - ex, y = r.my - ey, z = r.mz - ez, deep = x * view.fx + y * view.fy + z * view.fz, side = deep * view.wide + r.wide * 1.6 + 90; if (side <= 0 || x * x + y * y + z * z - deep * deep > side * side) r.rest = r.open ? 3 : 8; else if (r.open) r.rest = 0; } else if (r.open) r.rest = 0;
       r.dirty = true;
@@ -425,9 +428,14 @@ export class Ribbons {
     const warm = (this.built = (this.built ?? 0) + 1) < 6;
     this.mesh.visible = used > 0 || warm;
     if (!used && !warm) return;
-    const g = this.mesh.geometry, A = g.attributes, nv = top * N * 2;
-    for (const a of [A.position, A.aMisc, A.aAge]) { a.clearUpdateRanges(); if (top) a.addUpdateRange(0, nv * a.itemSize); a.needsUpdate = true; }
-    g.setDrawRange(0, warm ? Infinity : top * (N - 1) * 6);
+    const g = this.mesh.geometry, A = g.attributes;
+    // (three.js forgets the stretches once it has sent them. While the smoke is out of sight they add up, so that none is lost; when there are too many, all of it)
+    if (sent.length || warm) for (let q = 0; q < 3; q++) {
+      const a = q ? q > 1 ? A.aAge : A.aMisc : A.position, w = a.itemSize, R = a.updateRanges, old = R.length > 0, own = (this.ranges ??= [[], [], []])[q];
+      if (R.length > 60) { R.length = 1; R[0] = { start: 0, count: a.array.length }; } else for (let i = 0; i < sent.length; i += 2) { const o = old ? {} : own[i >> 1] ??= { start: 0, count: 0 }; o.start = sent[i] * w; o.count = (sent[i + 1] - sent[i]) * w; R.push(o); }
+      a.needsUpdate = true;
+    }
+    if (warm) { S.start(); g.setDrawRange(0, Infinity); } else S.end();
   }
 }
 

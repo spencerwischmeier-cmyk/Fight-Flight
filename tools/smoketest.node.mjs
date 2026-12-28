@@ -27,7 +27,7 @@ for (let f = 0; f < 1500; f++) {
       const n = (k * 96 + i) * 2 + e, a = A.misc[n * 4 + 1], b = B.misc[n * 4 + 1];
       if (Math.max(a, b) < 0.01) continue;
       V.set(A.pos[n * 3], A.pos[n * 3 + 1], A.pos[n * 3 + 2]); const d = V.distanceTo(cam), off = V.distanceTo(p.set(B.pos[n * 3], B.pos[n * 3 + 1], B.pos[n * 3 + 2]));
-      const px = off / d * view; if (px > most) most = px; alpha = Math.max(alpha, Math.abs(a - b)); sun = Math.max(sun, Math.abs(A.age[n * 3 + 1] - B.age[n * 3 + 1]), Math.abs(A.age[n * 3 + 2] - B.age[n * 3 + 2]));
+      const px = off / d * view; if (px > most) most = px; alpha = Math.max(alpha, Math.abs(a - b)); sun = Math.max(sun, Math.abs(A.age[n * 4 + 1] - B.age[n * 4 + 1]) / 32767, Math.abs(A.age[n * 4 + 2] - B.age[n * 4 + 2]) / 32767);
     }
   }
 }

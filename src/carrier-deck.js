@@ -15,6 +15,7 @@ import { HELI, heliAt } from './carrier-heli.js';
 import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
+import { InSight, lookFrom, seenAt } from './in-sight.js';
 
 const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
 const REACH = 1300, PLANES = 2600, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
@@ -40,7 +41,7 @@ export class DeckClose {
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
   *steps() {
     if (this.ready || this.plain) return;
-    const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); this.parked.geometry = p; } yield;
+    const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
     this.skin.geometry = deckSheet(); this.crew.build(); yield; this._bare(); { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
@@ -82,7 +83,7 @@ export class DeckClose {
     };
     for (const [g, all] of [[this.fit.geometry, true], [this.bare ?? this.ship.hull.geometry, false]]) {
       const P = g.attributes.position?.array, I = g.index?.array; if (!P) continue; const X = (v, h) => (P[v] + kx * h - MASK.x0) * sx, Z = (v, h) => (P[v + 2] + kz * h - MASK.z0) * sz;
-      for (let i = 0; i < I.length; i += 3) {
+      for (let i = 0, most = g.userData.all ?? I.length; i < most; i += 3) {      // (`all`: the rougher faces that follow are the same things again)
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, lo = Math.min(P[a + 1], P[b + 1], P[c + 1]), hi = Math.max(P[a + 1], P[b + 1], P[c + 1]); if (hi < Y + 0.06 || P[a] > 90 || lo > 500 || (!all && lo < Y - 0.5)) continue;
         const ha = Math.max(0, P[a + 1] - Y), hb = Math.max(0, P[b + 1] - Y), hc = Math.max(0, P[c + 1] - Y);
         tri(cast, X(a, ha), Z(a, ha), X(b, hb), Z(b, hb), X(c, hc), Z(c, hc)); if (lo < Y + 3.4) tri(under, X(a, 0), Z(a, 0), X(b, 0), Z(b, 0), X(c, 0), Z(c, 0));
@@ -110,6 +111,7 @@ export class DeckClose {
     if (!this.on) { this.on = true; this.paint = S.hull.material; this._wear(this.steel); if (this.bare) S.hull.geometry = close ? this.bare : this.decked; if (this.simply) S.simple.geometry = this.simply; }
     const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; this.near = close; if (close) S.squad.visible = false;
     for (const m of this.shown) { m.visible = close || m === this.skin || (m === this.parked && d < PLANES + 160); if (m.visible) m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
+    if (this.fits) { lookFrom(camera, game.world?.height ?? 780); if (this.fit.visible) this.fits.seeOn(S.body); if (this.parked.visible) this.planes.seeOn(S.body); }      // (what of it is in the picture: in-sight.js)
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);
@@ -121,7 +123,7 @@ export class DeckClose {
     u.uLights.value = S.lights.value > 0.5 ? clamp((jet?.dark ?? 0.7) * 1.05, 0.15, 1) : 0.12; u.uTime.value = now % 3600;
     if (!this.job && this.maskAt.distanceToSquared(u.uSunShip.value) > 0.0012) { this.maskAt.copy(u.uSunShip.value); this.job = this._shadows(this.maskAt.clone()); }
     if (this.job) { const t0 = clock(); try { while (clock() - t0 < 3) if (this.job.next().done) { this.job = null; break; } } catch (e) { console.error(e); this.job = null; } }
-    this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) this.crew.update(now, this.stage, S.toShip(camera.position, _b));          // (from further off a third as often does)
+    this._moments(now, dt); this._life(now, dt, d); this.beat = (this.beat ?? 0) + 1; if (close) if (d < 380 || this.beat % 3 === 0) { const e = S.body.elements, r = d < 380 ? 2.6 : 12; this.crew.update(now, this.stage, S.toShip(camera.position, _b), this.fits ? (x, y, z) => seenAt(e[0] * x + e[4] * (y + 1) + e[8] * z + e[12], e[1] * x + e[5] * (y + 1) + e[9] * z + e[13], e[2] * x + e[6] * (y + 1) + e[10] * z + e[14], r, false) >= 0 : null); }          // (from further off a third as often does)
   }
   // What the catapult and the wires are doing, read from the film and the landing (nothing here is kept by them for my sake)
   _moments(now, dt) {

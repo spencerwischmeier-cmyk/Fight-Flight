@@ -39,7 +39,7 @@ const VIEWS = {
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
-const ASKED = ['field', 'across', 'final', 'deck'];
+const ASKED = ['field', 'across', 'final', 'deck'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);
@@ -67,9 +67,9 @@ const STAGE = async (sky, o, spare) => {
   if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], 21.4, 38400 + o.ship[1]], hdg: 0 }; }
   F.still({ w: 844, h: 390, ...o });
   if ((o.at || o.ship) && !window['__made' + !!o.ship]) {      // (what stands there is made a piece a frame: many frames with nothing drawn, then the photographs)
-    window['__made' + !!o.ship] = true; for (const n of names) gl[n] = () => {};
-    try { for (let k = 0; k < 700; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; }
-    await new Promise(r => setTimeout(r, 2500)); for (let k = 0; k < 8; k++) window.__draw();
+    window['__made' + !!o.ship] = true;
+    // (twice: the pictures of the trees come by themselves meanwhile, and the trees then come up in a second and a half of frames. Done once, one copy had its woods and the other had none)
+    for (let q = 0; q < 2; q++) { for (const n of names) gl[n] = () => {}; try { for (let k = 0; k < 700 - 400 * q; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; } await new Promise(r => setTimeout(r, 2500)); } for (let k = 0; k < 8; k++) window.__draw();
   }
   window.__draw(); window.__draw(); window.__wait();
   R.info.autoReset = false; R.info.reset(); window.__draw(); window.__wait();
@@ -87,21 +87,28 @@ const KINDS = () => {
   try { window.__draw(); } finally { R.renderBufferDirect = real; }
   return by;
 };
+// the triangles that were really sent, kind by kind (a mesh drawn in stretches, src/in-sight.js, sends the rest of them after its first draw: so it is counted from one draw to the next)
+const SENT = () => {
+  const R = window.__flight.renderer, real = R.renderBufferDirect, by = {}, I = R.info; let last = null, at = 0; const close = () => { if (last) by[last] = (by[last] ?? 0) + I.render.triangles - at; };
+  R.renderBufferDirect = function (cam, scene, geo, mat, obj, group) { close(); at = I.render.triangles; let p = obj, n = ''; for (let i = 0; p && i < 4 && !n; i++, p = p.parent) n = p.name || ''; last = (mat.isMeshDepthMaterial ? 'shadow ' : '') + (n || obj.type); real.call(this, cam, scene, geo, mat, obj, group); };
+  I.autoReset = false; I.reset(); try { window.__draw(); } finally { R.renderBufferDirect = real; } close(); return by;
+};
 // what the page's own script takes for a drawn frame: the same frames with the chip told to draw nothing (the least of twelve lots of ten); and how
 // much of that is working out where everything in the scene stands
 const SCRIPT = () => {
   const R = window.__flight.renderer, gl = R.getContext(), names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], P = Object.getPrototypeOf(gl), S = window.__jet.scene, o = { ms: 1e9, place: 1e9, things: 0, shown: 0 };
-  for (const n of names) gl[n] = () => {};
+  const many = gl.getExtension('WEBGL_multi_draw') ?? {}, more = ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL'];
+  for (const n of names) gl[n] = () => {}; for (const n of more) many[n] = () => {};
   try {
     for (let k = 0; k < 12; k++) { let a = performance.now(); for (let i = 0; i < 10; i++) window.__draw(); o.ms = Math.min(o.ms, (performance.now() - a) / 10); a = performance.now(); for (let i = 0; i < 10; i++) S.updateMatrixWorld(); o.place = Math.min(o.place, (performance.now() - a) / 10); }
-  } finally { for (const n of names) delete gl[n]; }
+  } finally { for (const n of names) delete gl[n]; for (const n of more) delete many[n]; }
   S.traverse(() => o.things++); S.traverseVisible(() => o.shown++);
   return o;
 };
 for (const [name, [sky, o]] of Object.entries(VIEWS)) {
   if (opt.only ? !opt.only.split(',').includes(name) : ASKED.includes(name)) continue;
   const R = all[name] = {};
-  for (const { page, tag, spare } of copies) R[tag] = await page.evaluate(STAGE, sky, o, spare);
+  for (const { page, tag, spare } of copies) { await page.bringToFront(); R[tag] = await page.evaluate(STAGE, sky, o, spare); }      // (a page behind another gets no frames of its own, and its pictures of trees and rock never came)
   // (turn about, and the least of several: other work on the machine only ever makes a time longer)
   for (let round = 0; round < 3; round++) for (const { page, tag, spare } of copies) {
     if (!R[tag]) continue;
@@ -116,6 +123,7 @@ for (const [name, [sky, o]] of Object.entries(VIEWS)) {
     // (the picture is read out of the page: a page behind another cannot be photographed)
     if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
     console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures  script ${j.ms.toFixed(2)} ms, ${j.place.toFixed(2)} of it placing ${j.things} things (${j.shown} shown)`);
+    if (TELL.includes(name)) console.log('       triangles: ' + Object.entries(await page.evaluate(SENT)).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}k`).join(', '));
     if (ASKED.includes(name)) console.log('       ' + Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${v.toFixed(1)} ${k.replace(/\|ShaderMaterial|\|InstancedBufferGeometry|\|BufferGeometry/g, '')}`).join('; '));
   }
 }

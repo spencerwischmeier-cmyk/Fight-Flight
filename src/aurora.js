@@ -98,7 +98,7 @@ export class Aurora {
   _ready() {
     if (this.built) return true;
     if (!this.building) {
-      this.building = true; const r = this.world.renderer, done = () => { this.built = true; };
+      this.building = true; const r = this.world.renderer, done = () => { this.built = true; if (!r.getRenderTarget) return; const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), was = r.getRenderTarget(); try { this.pass.render(r, t); } catch (e) { /* then in the flight's first frame, as before */ } r.setRenderTarget(was); t.dispose(); };      // (drawn once out of sight: what an iPhone builds at a first draw is there before the flight)
       const p = r.compileAsync?.(this.pass.scene, this.pass.camera); if (p?.then) p.then(done, done); else done();
     }
     return this.built;

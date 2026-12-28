@@ -85,7 +85,8 @@ export class Crew {
     return best[NEAR - 1];
   }
   // `stage`: { shot, stand (somebody is on the catapult), jet: [x, z] in the ship's metres, trap (seconds since the wire), free (seconds since it let go), coming (metres off, or Infinity) }
-  update(now, stage, eye = null) {
+  // `seen(x, y, z)`, in the ship's metres: is he in the picture? (his shadow is laid either way: it reaches further than he does)
+  update(now, stage, eye = null, seen = null) {
     const T = stage.shot, on = stage.stand, A = this.near, F = this.rest; A.n = F.n = 0; const m2 = this._reach(eye);
     for (let i = 0; i < this.n; i++) {
       const [, x0, z0, look, what, x1, z1, when] = PEOPLE[i], q = i * 1.7, slow = Math.sin(now * 0.5 + q), nod = Math.sin(now * 1.9 + q);
@@ -121,8 +122,8 @@ export class Crew {
       } else if (what === 'paddles') { const near = stage.coming < 1500; ra = 0.62; rb = 1.95; la = near && i % 2 ? 2.8 : 0.35; lb = near && i % 2 ? 0.1 : 1.3; head = 0.1 * slow; if (stage.trap >= 0 && stage.trap < 6 && stage.jet) yaw = face(...stage.jet); }
       else if (what === 'beckon') { if (stage.trap > 0.5 && stage.trap < 14 && stage.jet) { yaw = face(...stage.jet); const w = Math.sin(now * 3.1); if (stage.free < 0) { la = ra = 2.6; lb = rb = 0.1; } else { la = ra = 1.7; lb = 0.8 + 0.7 * w; rb = 0.8 + 0.7 * w; } } else { la = ra = 0.4; lb = rb = 1.6; } }
       else if (what === 'hook') { const t = stage.trap > 0 ? stage.trap - 3.0 : -1; if (t > 0 && t < 12) { if (!run(x0, z0, x1, z1, t, 2.6)) { if (t < 5.2) { yaw = face(stopX, stopZ); ra = 2.4; rb = 0.5 * Math.sin(now * 8); lean = 0.3; } else run(x1, z1, x0, z0, t - 5.2, 3); } } else down = 1; }
-      const y = Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : what === 'drive' ? 0.30 : 0), c = this.hue[i], O = A.n < NEAR && this.off[i] <= m2 ? A : F, k = O.n++;
-      this.at.setXYZW(i, x, y, z, yaw); this.pose.setXYZW(i, lean, down, head, q);
+      const y = Y + (what === 'paddles' || (x < L && z > 90 && z < 98) ? -0.35 : what === 'drive' ? 0.30 : 0), c = this.hue[i], O = A.n < NEAR && this.off[i] <= m2 ? A : F;
+      this.at.setXYZW(i, x, y, z, yaw); this.pose.setXYZW(i, lean, down, head, q); if (seen && !seen(x, y, z)) continue; const k = O.n++;
       O.at.setXYZW(k, x, y, z, yaw); O.pose.setXYZW(k, lean, down, head, q); O.arms.setXYZW(k, la, lb, ra, rb); O.legs.setXYZ(k, ll, rl, knee); O.tone.setXYZ(k, c[0], c[1], c[2]);
     }
     { const W = stage.tow; this.at.setXYZW(this.n, W.x, Y, W.z, W.yaw); this.pose.setXYZW(this.n, 0, 9, 0, 0); } this.at.needsUpdate = this.pose.needsUpdate = true;

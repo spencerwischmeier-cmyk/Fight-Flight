@@ -19,13 +19,14 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
   await page.evaluateOnNewDocument(fs.readFileSync(path.join(root, 'tools/blankchip.js'), 'utf8'));
-  await page.evaluateOnNewDocument(() => {
+  await page.evaluateOnNewDocument(RAN => {      // (RAN='{"name":"Salt Road",...}': with "Show frame rate" on, and that said of the last flight: src/how-it-ran.js)
     const c = (rank, score, time) => ({ cleared: true, rank, score, time });
     localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': c('S', 5000, 130), 'harrow-watch': c('A', 4000, 190), 'wasp-season': c('B', 6100, 190), 'salt-road': c('A', 6100, 210), 'midnight-hold': c('S', 9100, 240) }));
+    if (RAN) { localStorage.setItem('sft-rate', '1'); localStorage.setItem('sft-ran', RAN); }
     localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
     const go = window.requestAnimationFrame.bind(window); window.__slow = 0; window.requestAnimationFrame = f => go(t => (window.__slow ? setTimeout(() => f(performance.now()), window.__slow) : f(t)));          // (once it is up the game takes a few frames a second: the processor is the photographs')
     window.__pad = null; navigator.getGamepads = () => [window.__pad];
-  });
+  }, process.env.RAN ?? null);
   await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded', timeout: LONG });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: LONG }); said('ready');
   await page.evaluate(() => {
@@ -90,7 +91,7 @@ try {
   await step('help', () => { $('pl-back').click(); behind('center/cover url(art/pic-sky-dusk.webp)'); $('help-open').click(); document.querySelector('[data-help="pad"]').click(); }, '#help');
   await step('touch', () => document.querySelector('[data-help="touch"]').click(), '#help'); await step('keys', () => document.querySelector('[data-help="keys"]').click(), '#help', 'wsb');
   await step('settings', () => { $('help-back').click(); $('settings-open').click(); $('row-rumble').hidden = false; document.body.classList.add('pad'); }, '#menu');
-  await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', 'ws');
+  await step('sound', () => document.querySelector('[data-set-tab="sound"]').click(), '#menu', 'w'); await step('picture', () => document.querySelector('[data-set-tab="picture"]').click(), '#menu', process.env.RAN ? 'wsp' : 'ws');
   await step('pause', () => { document.body.classList.remove('pad'); $('row-rumble').hidden = true; $('resume').click(); G.missions.start('wasp-season'); }, null, ''); await sleep(1500);
   await step('pause', () => { $('takeoff').hidden = true; G.setPaused(true); }, '#menu');
   // a win that brings everything

@@ -11,6 +11,7 @@ import { PLAN, MASTS, strokes } from './base.js';
 import { dressShed, fireStation, shelter, round, betweenSheds, fenceJobs, clutter } from './base-yard.js';
 import { PARKED, STANDING, bulk } from './base-crew.js';
 import { SIZE } from './base-yard-rides.js';
+import { inPlaces } from './in-sight.js';
 
 export const NEAR = 2600;                                    // metres from the middle of the field within which this is drawn
 import { kit, railing, ring, wheels, GLOSS, PANE, SHEET, WINDOWS, CAST, PLATE, CLEAR, CONCRETE, PALE, SHED, ROOFING, DOOR, STEEL, BLACK, GLASS, WHITE, YELLOW, ORANGE, RED, OLIVE, LIT, FLOOR } from './base-yard-kit.js';
@@ -185,7 +186,7 @@ export function nearJobs(B, field, ground, half) {
   for (const [id, u, v, a, , inside] of PARKED) if (!inside) { const [l, w, y, m] = bulk(id), c = Math.cos(a), s = Math.sin(a), at = d => [u + c * (m + d), v + s * (m + d)]; K.cast(...at(0), l * 0.76, 1.1, y + 1.0, 1.1, a).cast(...at(-l * 0.24), l * 0.22, w * 0.75, y + 0.5, y, a).cast(...at(-l * 0.62), l * 0.11, w * 0.25, y + 2.5, y, a); }
   for (const [what, u, v, a, inside] of STANDING) if (!inside) { const [l, w, h] = SIZE[what]; K.cast(u, v, l, w, h, 0.4, a); }
   jobs.push(() => fireStation(K), () => shelter(K, 330, 98, 4), () => shelter(K, 452, 98, 5), () => { shelter(K, 208, 98, 3, true); shelter(K, 86, 98, 2, true); }, () => [86, 208, 330, 452].forEach((u, k) => round(K, u, 98, k)), () => betweenSheds(K), () => clutter(K), ...fenceJobs(K));
-  return { jobs, casts: K.casts };
+  const places = []; return { jobs: inPlaces(B, jobs, places, { rough: [0.3] }), places, casts: K.casts };
 }
 
 // ---- the shadows of all that on the ground: a small map, one texel to 1.25 m, of how much sun and how much sky reach the ground round the

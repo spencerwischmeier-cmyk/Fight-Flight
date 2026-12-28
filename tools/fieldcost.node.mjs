@@ -9,7 +9,7 @@ globalThis.window ??= globalThis; globalThis.location ??= { search: '' };
 const { game, emit } = await import(URLS('game')), { Atmosphere } = await import(URLS('atmosphere')), { World } = await import(URLS('world'));
 const chip = new Proxy({}, { get: (_, k) => (k === 'capabilities' ? { maxTextureSize: 4096, getMaxAnisotropy: () => 1 } : () => null) }), u = value => ({ value });
 const atmo = new Atmosphere({ sunElevationDeg: 1.4, sunAzimuthDeg: 20, mieScale: 1.6 }), world = new World(chip, atmo, { shapeSize: 4 }), scene = new THREE.Scene();
-scene.environment = {}; world.shapeData.fill(200); world.cloudsOn = false; world.resize(320, 180); world.backdrop = { parent: 1 };
+scene.environment = {}; world.shapeData.fill(200); world.cloudsOn = false; world.resize(1688, 780); world.backdrop = { parent: 1 };
 const jet = { scene, studio: false, far: { uCloudTex: u(null), uCloudDist: u(null), uVeilRes: u(new THREE.Vector2(320, 180)) }, skyChanged: () => ({}), group: new THREE.Group() };
 Object.assign(game, { renderer: chip, world, atmo, jet, flight: { pos: new THREE.Vector3(25600, 3000, 38400) }, params: new URLSearchParams(''), started: false, paused: false, mode: 'free', combat: { enemies: [], friends: [] } });
 (await import(URLS('scenery'))).install();
@@ -31,7 +31,7 @@ for (const [name, from, to] of SPOTS) {
   const list = [];
   scene.traverseVisible(o => {
     if (!(o.isMesh || o.isPoints || o.isLine) || !o.layers.test(cam.layers) || (o.frustumCulled && !box.intersectsObject(o))) return;
-    const g = o.geometry, all = g.index?.count ?? g.attributes.position?.count ?? 0, n = Math.max(0, Math.min(all - g.drawRange.start, g.drawRange.count)), times = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (Number.isFinite(g.instanceCount) ? g.instanceCount : 1) : 1;
+    const g = o.geometry, all = g.index?.count ?? g.attributes.position?.count ?? 0, n = o.userData.sight?.n ? o.userData.sight.triangles * 3 : Math.max(0, Math.min(all - g.drawRange.start, g.drawRange.count)), times = o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? (Number.isFinite(g.instanceCount) ? g.instanceCount : 1) : 1;
     let label = o.name; for (let p = o.parent; !label && p; p = p.parent) label = p.name;
     if (n * times > 0) list.push([o.isMesh ? n / 3 * times : 0, `${label || o.type}${times > 1 ? ' x' + times : ''}`]);
   });
