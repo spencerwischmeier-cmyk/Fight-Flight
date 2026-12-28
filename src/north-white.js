@@ -61,10 +61,10 @@ export class Falls {
       if (b.wet) { b.wet += dt; b.y += ((-0.34 * b.size + 0.5 * Math.sin(b.t * 1.3 + b.a)) - b.y) * Math.min(1, dt * 1.6); b.vx *= 1 - dt * 0.8; b.vz *= 1 - dt * 0.8; b.x += b.vx * dt; b.z += b.vz * dt; b.a += b.va * dt * 0.05; if (b.wet > 24) { b.y -= (b.wet - 24) * dt * 6; if (b.wet > 27) b.on = false; } continue; }
       if (b.still > 0) { if ((b.still += dt) > 16) { b.y -= dt * 1.5; if (b.still > 21) b.on = false; } continue; }
       b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.a += b.va * dt; b.b += b.vb * dt;
-      const h = this.ground(b.x, b.z) ?? 0, r = b.size * 0.42;
+      const h = this.ground(b.x, b.z) ?? 0, r = b.size * 0.42; if (b.t > 40) { b.on = false; continue; }
       if (h <= 0.5) { if (b.y < 0) { b.wet = 0.01; if (b.vy < -16 && b.size > 5) this.puff(b.x, 3, b.z, 0, Math.min(26, -b.vy * 0.5), 0, 1.9, b.size * 0.4, b.size * 1.5, 0.9, 0.5, 1); b.vx *= 0.3; b.vz *= 0.3; } }
       else if (b.y < h + r) {          // (on the slope: it leaves it as a ball would, a quarter as fast, and rolls)
-        const e = 6, nx = (this.ground(b.x - e, b.z) - this.ground(b.x + e, b.z)) / (2 * e), nz = (this.ground(b.x, b.z - e) - this.ground(b.x, b.z + e)) / (2 * e), l = Math.hypot(nx, 1, nz), into = (b.vx * nx + b.vy + b.vz * nz) / l; b.y = h + r;
+        const e = 6, nx = (this.ground(b.x - e, b.z) - this.ground(b.x + e, b.z)) / (2 * e), nz = (this.ground(b.x, b.z - e) - this.ground(b.x, b.z + e)) / (2 * e), l = Math.hypot(nx, 1, nz), into = (b.vx * nx + b.vy + b.vz * nz) / l, deep = (h + r - b.y) / (l * l); b.x += nx * deep; b.y += deep; b.z += nz * deep;          // (put back the shortest way: straight up, on a wall, was forty metres of it, and it climbed)
         if (into < 0) { const k = 1.28 * into / l; b.vx -= k * nx; b.vy -= k; b.vz -= k * nz; { const f = l > 1.25 ? 0.996 : 0.93; b.vx *= f; b.vz *= f; } const v = Math.hypot(b.vx, b.vz); b.va = v / Math.max(r, 1) * 0.8; if (v < 3 && Math.abs(b.vy) < 3 && l < 1.18) b.still = 0.01; }
       }
     }

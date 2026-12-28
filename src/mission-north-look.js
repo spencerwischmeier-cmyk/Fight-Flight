@@ -33,8 +33,9 @@ export function slabShape(seed = 1) {
 }
 // The lip of snow on the edge of the wall: 240 m along (z), forty metres thick, hanging out fifty toward -x: it has to be seen from the road, from the sea, and from four kilometres off. `ground(x, z)`: the wall, metres from its own middle, heights over its middle's.
 export function lipShape(ground, seed = 1) {
-  const rnd = dice(seed * 131 + 3), N = 14, rows = [];
-  for (let i = 0; i <= N; i++) { const u = i / N, z = -120 + 240 * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.72 + 0.56 * rnd(), g = x => ground(x, z), top = Math.max(g(2), g(22) - 6); rows.push([[56, g(56) - 2, z], [26, g(26) + 13 * k, z], [2, top + 24 * k, z], [-26 * k * w, top + 25 * k, z], [-47 * k * w, top + 13 * k, z], [-50 * k * w, top - 2 * k, z], [-34 * k * w, top - 13 * k, z], [-6, Math.min(g(-6), g(2)) - 14, z]]); }
+  // (as long as the edge is: where the wall turns a corner the lip ends, or its end hung down the other side like an arm)
+  const rnd = dice(seed * 131 + 3), N = 14, rows = [], at = z => Math.max(ground(2, z), ground(22, z) - 6), level = (z, d) => Math.abs(at(z + d) - at(z)) < 24 && Math.abs(at(z + d) - at(0)) < 150; let from = 0, to = 0; while (from > -120 && level(from, -8)) from -= 8; while (to < 120 && level(to, 8)) to += 8;
+  for (let i = 0; i <= N; i++) { const u = i / N, z = from + (to - from) * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.72 + 0.56 * rnd(), g = x => ground(x, z), top = Math.max(g(2), g(22) - 6); rows.push([[56, g(56) - 2, z], [26, g(26) + 13 * k, z], [2, top + 24 * k, z], [-26 * k * w, top + 25 * k, z], [-47 * k * w, top + 13 * k, z], [-50 * k * w, top - 2 * k, z], [-34 * k * w, top - 13 * k, z], [-6, Math.min(g(-6), g(2)) - 14, z]]); }
   return sheet(rows.map(r => r.reverse()), { ice: 26, open: 250, soft: 0.40 });          // (seen from outside: the other way round it was see-through from every side but from within)
 }
 // What lies at the foot when it has come down: a tongue of broken snow, 260 m across and as long, over the battery and the rock that covered it. Metres from the foot.
