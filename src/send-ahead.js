@@ -3,9 +3,15 @@
 // three.js sends a picture the first time something wearing it is drawn. All that had come by then went in the warm-up's one frame, and what came later (the photographs of the ground, a deck,
 // a sheet painted since) waited until its thing was first in view, in the middle of a flight. Now they are looked for in the scene, hidden things too, and sent behind the title: `step()` once a
 // frame says whether there is more to come. Looking through the scene is a millisecond, so it is done once in LOOK frames.
-const LOOK = 45, IN_FLIGHT = 300;
+//
+// The numbers of the shapes go the same way (round 29). What the scene held at the title has been drawn once (warm-bits.js), but what comes later under something hidden (the pieces an aircraft breaks up into, a kind of
+// enemy, a village built on the way there) was sent whole in the frame it was first seen in: 600 KB as the first wreck came apart. A list of numbers is sent by hanging it on a shape of nothing, whose
+// material is out of sight: three.js then sends it and draws nothing. (Not the lists of triangles: one of those may never have been anything else.)
+import * as THREE from 'three';
+const LOOK = 45, IN_FLIGHT = 300, SMALL = 8192, AT_ONCE = 150000;
 export class SendAhead {
-  constructor(renderer, scene) { this.renderer = renderer; this.scene = scene; this.list = []; this.wait = 0; this.sent = 0; this.longest = 0; }
+  constructor(renderer, scene) {
+    this.shapes = []; this.known = new WeakSet(); this.warm = false; this.shapesSent = 0; this.carrier = null; this.renderer = renderer; this.scene = scene; this.list = []; this.wait = 0; this.sent = 0; this.longest = 0; }
   late(t) {
     if (!t?.isTexture || t.isRenderTargetTexture || t.isDepthTexture || t.isVideoTexture || !(t.version > 0)) return false;
     const im = Array.isArray(t.image) ? t.image[0] : t.image; if (!im || im.complete === false || !((im.width ?? im.videoWidth) > 0)) return false;
@@ -15,6 +21,7 @@ export class SendAhead {
     const seen = new Set(), add = t => { if (t?.isTexture && !seen.has(t)) { seen.add(t); if (this.late(t)) this.list.push(t); } };
     this.scene.traverse(o => {
       if (!o.material) return;
+      if (o.geometry) for (const k in o.geometry.attributes) { const a = o.geometry.attributes[k], b = a.data ?? a; if (this.known.has(b)) continue; this.known.add(b); if (this.warm && b.array?.byteLength > SMALL) this.shapes.push(a); }      // (before the warm-up they are only noted: that draws them all)
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (seen.has(m)) continue; seen.add(m);
         for (const k in m) { const v = m[k]; if (v?.isTexture) add(v); }
@@ -23,8 +30,16 @@ export class SendAhead {
       }
     });
   }
-  // `flying`: one picture a frame at the most, and looked for seldom
+  // Some of the shapes' numbers: as many lists as make AT_ONCE bytes, or one that is longer
+  send(most = AT_ONCE) {
+    if (!this.carrier) { const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); m.frustumCulled = false; this.carrier = { g, scene: new THREE.Scene().add(m), camera: new THREE.Camera(), into: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) }; }
+    const { g, scene, camera, into } = this.carrier, r = this.renderer, was = r.getRenderTarget(), wiped = r.autoClear, on = []; let sum = 0;
+    while (this.shapes.length && (!sum || sum + (this.shapes[0].data ?? this.shapes[0]).array.byteLength <= most)) { const a = this.shapes.shift(), b = a.data ?? a; if (!b.array) continue; sum += b.array.byteLength; g.setAttribute('a' + on.length, a); on.push('a' + on.length); }
+    try { r.autoClear = false; r.setRenderTarget(into); r.render(scene, camera); this.shapesSent += on.length; } catch (e) { console.warn('shape ahead', e); } finally { for (const k of on) g.deleteAttribute(k); r.setRenderTarget(was); r.autoClear = wiped; }
+  }
+  // `flying`: one picture a frame at the most, or some of a shape, and looked for seldom
   step(flying = false) {
+    if (this.shapes.length && flying) { this.send(); return true; }
     if (!this.list.length) { if (--this.wait > 0) return false; this.wait = flying ? IN_FLIGHT : LOOK; this.look(); if (flying) return this.list.length > 0; }
     const t0 = performance.now();
     while (this.list.length) {
@@ -33,6 +48,7 @@ export class SendAhead {
       const now = performance.now(); if (now - t1 > this.longest) this.longest = now - t1;
       if (flying || now - t0 > 3) break;
     }
-    return this.list.length > 0;
+    if (this.shapes.length) this.send(flying ? AT_ONCE : AT_ONCE * 8);
+    return this.list.length > 0 || this.shapes.length > 0;
   }
 }

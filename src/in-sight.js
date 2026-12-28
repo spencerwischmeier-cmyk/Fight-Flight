@@ -36,13 +36,16 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     const ex = pos[b] - pos[a], ey = pos[b + 1] - pos[a + 1], ez = pos[b + 2] - pos[a + 2], fx = pos[c] - pos[a], fy = pos[c + 1] - pos[a + 1], fz = pos[c + 2] - pos[a + 2], X = (ey * fz - ez * fy) / 2, Y = (ez * fx - ex * fz) / 2, Z = (ex * fy - ey * fx) / 2;
     const S = Math.hypot(X, Y, Z); q.s += S; if (nor) { q.nx += nor[a] * S; q.ny += nor[a + 1] * S; q.nz += nor[a + 2] * S; } else { q.nx += X; q.ny += Y; q.nz += Z; }      // (the way it is wound says nothing here: the builders write the normals out)
   }
-  yield; const places = new Map();
+  yield; const places = new Map(); let last = null, lx = 1e9, ly = 0, lz = 0;
   for (const q of list) {
     // (a bar's surface is four times its length times its thickness, a painted line's once)
     const l = Math.max(0.01, Math.hypot(q.hx - q.lx, q.hy - q.ly, q.hz - q.lz)), open = q.s > 0 ? Math.min(1, Math.hypot(q.nx, q.ny, q.nz) / q.s) : 0, w = q.s / l * (0.25 + 0.75 * open) * (q.lit ? 4 : q.wire ? 1.35 : 1);
     q.w = w; q.kind = q.last ? KINDS - 1 : 0; if (!q.last) while (q.kind < KINDS - 1 && w <= THIN[q.kind]) q.kind++;
-    const cx = (q.lx + q.hx) / 2, cz = (q.lz + q.hz) / 2, key = q.loose ? 'loose' : whole ? (q.last ? 'last' : '') : q.last ? `last${q.bone}` : bone ? `b${q.bone}` : `${Math.floor(cx / cell)} ${Math.floor(cz / cell)}`;
-    let p = places.get(key); if (!p) places.set(key, p = { lx: 1 / 0, ly: 1 / 0, lz: 1 / 0, hx: -1 / 0, hy: -1 / 0, hz: -1 / 0, bone: q.bone, last: q.last, loose: q.loose });
+    const cx = (q.lx + q.hx) / 2, cz = (q.lz + q.hz) / 2, key = q.loose ? 'loose' : whole ? (q.last ? 'last' : '') : q.last ? `last${q.bone}` : bone ? `b${q.bone}` : (() => {
+      // (what was made one after the other and stands together stays together, in that order: a painted face a finger before its board is told from it, far off, only by being drawn after it)
+      const cy = (q.ly + q.hy) / 2, near = last !== null && Math.hypot(cx - lx, cy - ly, cz - lz) < Math.max(4, l) && Math.hypot(cx - places.get(last).ax, cz - places.get(last).az) < cell; lx = cx; ly = cy; lz = cz; return last = near ? last : `${Math.floor(cx / cell)} ${Math.floor(cz / cell)}`;
+    })();
+    let p = places.get(key); if (!p) places.set(key, p = { lx: 1 / 0, ly: 1 / 0, lz: 1 / 0, hx: -1 / 0, hy: -1 / 0, hz: -1 / 0, bone: q.bone, last: q.last, loose: q.loose, ax: cx, az: cz });
     p.lx = Math.min(p.lx, q.lx); p.ly = Math.min(p.ly, q.ly); p.lz = Math.min(p.lz, q.lz); p.hx = Math.max(p.hx, q.hx); p.hy = Math.max(p.hy, q.hy); p.hz = Math.max(p.hz, q.hz); q.place = p;
   }
   // the list again: place by place (what is seen through last of all), class by class, each in the order it was made
@@ -86,9 +89,11 @@ function roughly(pos, nor, tint, was, mine, list, sizes, [x0, y0, z0], bone) {
   return [T, bitOf];
 }
 
-// The same for what a builder (base.js) was given since `from`; and for the jobs that fill one, one after the other: gives the same jobs, each followed by one for its order, and fills `places`
+// The same for what a builder (base.js) was given since `from`; and for the jobs that fill one, one after the other: gives the same jobs, and fills `places`
 export const tidyUp = (B, from, more) => { const T = B.tint; return tidy(B.pos, B.idx, from, B.idx.length, { nor: B.nor, tint: T, clear: c => T[c * 4 + 3] < -1.25 && T[c * 4 + 3] > -1.9, glows: c => { const a = T[c * 4 + 3]; return a > 0.02 && a <= 1 || a >= 4 && a < 6; }, bone: B.bone?.some(b => b) ? c => B.bone[c] : undefined, ...more }); };
-export const inPlaces = (B, jobs, places, more) => { let from = 0; return jobs.flatMap(job => [() => { from = B.idx.length; job(); }, () => { if (B.idx.length > from) places.push(...tidyUp(B, from, more)); }]); };
+export const inPlaces = (B, jobs, places, more) => inOrder(B, jobs, from => places.push(...tidyUp(B, from, more)));
+// (as many jobs as there were, and one: what a job made is put in order in the same one if it is little, else at the start of the next)
+export const inOrder = (B, jobs, order) => { let owed = -1; const pay = () => { if (owed >= 0) { const from = owed; owed = -1; order(from); } }; return [...jobs.map(job => () => { pay(); const from = B.idx.length; job(); if (B.idx.length > from) { owed = from; if (B.idx.length - from < 3600) pay(); } }), pay]; };
 
 // The four sides of the picture, once a frame for all of them: planes through the lens, and how many points of the picture a metre is at one metre's distance
 const EYE = { x: 0, y: 0, z: 0, px: 800, n: new Float64Array(15), frame: -1 }, VP = new THREE.Matrix4();

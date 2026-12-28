@@ -10,7 +10,7 @@ import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from
 import { RIDES, SIZE, ROLLS, PAINTS } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-small.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
-import { seenAt, tidyUp } from './in-sight.js';
+import { inOrder, seenAt, tidyUp } from './in-sight.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const ROWS = 512;
@@ -223,7 +223,7 @@ export function makeCrew() {
   jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // (each piece put in order as it is made, but the people: a man is one bit, and there are two or three makes of him)
-  const places = []; let from = 0; const placed = jobs.flatMap(job => [() => { from = B.idx.length; job(); }, () => { if (B.idx.length > from && (!folkFrom || folkEnd)) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); }]);
+  const places = [], placed = inOrder(B, jobs, from => { if (!folkFrom || folkEnd) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); });
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   // its wheels go round as far as it has driven, and the front ones point into the bend
