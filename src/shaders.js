@@ -913,7 +913,8 @@ vec4 cloudsAt(vec2 uv, bool plain) {
 void main() {
   vec3 rd = viewRay(vUv);
   vec4 cl = cloudsAt(vUv, rd.y < -0.01 && uCamPos.y < uFeet);
-  vec3 col = cl.a < 0.002 ? vec3(0.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);      // (behind solid cloud neither is worked out)
+  // (behind solid cloud neither is worked out; and where less than a twelfth of it shows, only the sky's plain colour that way, the sea as half of the horizon's: the curve above lets a little of it into every cloud's edge)
+  vec3 col = cl.a < 0.002 ? vec3(0.0) : cl.a < 0.08 ? skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   cl.a = min(cl.a, 1.0);
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
