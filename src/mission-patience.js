@@ -20,7 +20,7 @@ export const OLDPATIENCE = {
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
   expect: 'She is a thousand metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
-  lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
+  lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11700, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
@@ -87,7 +87,7 @@ export class Patience extends Sand {
     const was = L.looks; this.turnT += dt; const k = this.turnT % 22; L.looks = k < 12;
     if (L.looks && !was) { this.fell = false; if ((this.rounds = (this.rounds ?? 0) + 1) <= 3) this.tell.toast('Her guns look up at Tamarisk: go in', 'good'); }
     if (!L.looks) return; if ((this.gunT = (this.gunT ?? 0) - dt) <= 0) { this.gunT = 0.1; const S = L.slots, e = S[(this.gunN = ((this.gunN ?? 0) + (Math.random() < 0.15 ? 1 : 0)) % 4)]; this._g ??= f.pos.clone(); this._g.copy(e.pos); this._g.y += 14; this.shoot(this._g, f, 0.5 + Math.random() * 0.5, 44); }
-    if (k > 6 && !this.fell) { this.fell = true; let to = null; for (const e of L.slots) if (e.alive && e.fort.kind !== 'launcher' && e.fort.kind !== 'radar' && e.hp > e.maxHp * 0.3 && (!to || e.hp / e.maxHp < to.hp / to.maxHp)) to = e; if (to) { const C = this.C; for (let i = 0; i < 3; i++) this.after3(0.2 * i, () => { this._g.copy(to.pos); this._g.x += (Math.random() - 0.5) * 34; this._g.z += (Math.random() - 0.5) * 34; C.explode?.(this._g, 1.5); }); C._hitEnemy?.(to, Math.min(to.hp - to.maxHp * 0.12, to.maxHp * this.pick({ easy: 0.6, normal: 0.5, hard: 0.35 })) / L.worn, 'missile', f);          // (what falls off her falls to him: they never finish anything)
+    if (k > 6 && !this.fell) { this.fell = true; let to = null; const late = e => this.fight > 200 && e.fort.kind !== 'engine' && e.fort.kind !== 'core'; for (const e of L.slots) if (e.alive && e.fort.kind !== 'launcher' && e.fort.kind !== 'radar' && (e.hp > e.maxHp * 0.3 || late(e)) && (!to || e.hp / e.maxHp < to.hp / to.maxHp)) to = e; if (to) { const C = this.C; for (let i = 0; i < 3; i++) this.after3(0.2 * i, () => { this._g.copy(to.pos); this._g.x += (Math.random() - 0.5) * 34; this._g.z += (Math.random() - 0.5) * 34; C.explode?.(this._g, 1.5); }); C._hitEnemy?.(to, Math.min(late(to) ? 1e9 : to.hp - to.maxHp * 0.12, to.maxHp * this.pick({ easy: 0.6, normal: 0.5, hard: 0.35 })) / L.worn, 'missile', f);          // (what falls off her falls to him; only when it has taken long do they finish a gun or a plate themselves)
       this.once('t39Kettle', 5, 0.6, 7); } }
   }
   _left() { const p = this.L.pos; return Math.hypot(wrap(p.x - this.goal.x - this.to.x), wrap(p.z - this.goal.z - this.to.z)); }

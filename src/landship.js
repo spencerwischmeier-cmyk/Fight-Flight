@@ -125,7 +125,7 @@ export class Landship extends Cruiser {
     const C = this.C, P = C.player, B = OLD.blow, G = this.gunNow; G[2] = Math.max(0, G[2] - dt * 3); if (this.gap > 0) this.gap -= dt;
     if (this.burnT > 0) { this._scorch(dt); return; } const b = this.blowing;
     if (!b) {
-      G[0] += clamp(-G[0], -0.08 * dt, 0.08 * dt); G[1] += clamp(0.06 - G[1], -0.05 * dt, 0.05 * dt); if (this.gap > 0 || !this.hot) return; if (this.dist < B.from) this.blowT -= dt; if (this.phase === 'open' && this.blowT < -7) { this.gap = B.vent; this.blowT = by(B.last, C); C.emit('patience:blow', { stage: 'over', hit: false }); return; } if (this.blowT > 0 || P.dead || P.invuln > 0 || !this._sees(0.92)) return;
+      G[0] += clamp(-G[0], -0.08 * dt, 0.08 * dt); G[1] += clamp(0.06 - G[1], -0.05 * dt, 0.05 * dt); if (this.gap > 0 || !this.hot) return; if (this.dist < B.from) this.blowT -= dt / (this.phase === 'open' ? 1 : 1 + 0.22 * (this.worn - 1)); if (this.phase === 'open' && this.blowT < -7) { this.gap = B.vent; this.blowT = by(B.last, C); C.emit('patience:blow', { stage: 'over', hit: false }); return; } if (this.blowT > 0 || P.dead || P.invuln > 0 || !this._sees(0.92)) return;
       const n = this.blowing = this._blow; n.t = 0; n.fixed = false; n.hit = false; this.blows++; cry('bossCharge', 'beamStart', this.pos, 1.1); cry('bossGroan', 'hullGroan', this.pos, 1); C.emit('patience:blow', { stage: 'gather' }); return;
     }
     b.t += dt; if (!b.fixed) { const [h, v] = this._look(); G[0] += clamp(wrapPi(clamp(h, -B.arc, B.arc) - G[0]), -B.slew * dt * 1.6, B.slew * dt * 1.6); G[1] += clamp(clamp(v, -0.07, 0.62) - G[1], -B.slew * dt, B.slew * dt); if (b.t >= B.lay) { b.fixed = true; C.emit('patience:blow', { stage: 'fixed' }); } }
