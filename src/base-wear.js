@@ -10,7 +10,7 @@
 import { RIDE_PARS, WEAR_RIDE, RIDE_PEEK, RIDE_LOOK_IN } from './base-ride-look.js';
 
 export const WEAR_PARS = /* glsl */`
-uniform float uWetGround;
+uniform float uWetGround, uCrewed;      // (uCrewed: base-crew-mesh.js)
 #ifdef MOVES
 ${RIDE_PARS}#endif
 float cast1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -153,12 +153,12 @@ export const WEAR_FLOOR = /* glsl */`
         vec2 bay = abs(fract(vec2(vField.x - mouth.x, inward) / 5.25) - 0.5) * 5.25; float cut = clamp((0.012 + fw * 0.5 - (2.625 - max(bay.x, bay.y))) / fw, 0.0, 1.0) * min(1.0, 0.024 / fw);
         col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.36 * drip) * (1.0 - 0.5 * cut);
         // the aircraft that stands inside (base-crew.js, PARKED) keeps the light off the floor under it: without this it hung in the air
-        float mid2 = inward - (vField.z > 0.0 ? 15.5 : 20.0), kept2 = vField.z > 0.0 ? step(391.0, vField.x) * exp(-cx * cx / 7.5 - mid2 * mid2 / 36.0) + 0.45 * exp(-cx * cx / 30.0 - (mid2 - 1.5) * (mid2 - 1.5) / 14.0) * step(391.0, vField.x) : step(abs(mouth.x + 120.0), 1.0) * exp(-cx * cx / 14.0 - mid2 * mid2 / 60.0); col *= 1.0 - 0.52 * min(kept2, 1.0);
+        float mid2 = inward - (vField.z > 0.0 ? 15.5 : 20.0), kept2 = vField.z > 0.0 ? step(391.0, vField.x) * exp(-cx * cx / 7.5 - mid2 * mid2 / 36.0) + 0.45 * exp(-cx * cx / 30.0 - (mid2 - 1.5) * (mid2 - 1.5) / 14.0) * step(391.0, vField.x) : step(abs(mouth.x + 120.0), 1.0) * exp(-cx * cx / 14.0 - mid2 * mid2 / 60.0); col *= 1.0 - 0.52 * uCrewed * min(kept2, 1.0);
         // (what stands there keeps the light off the floor round its foot, and the strip lights lie in the polish as long soft streaks: evenly lit it all hung a hand over the floor, round 27)
         if (vField.z > 0.0) {
           vec2 q2 = vec2(vField.x - mouth.x, inward), a2 = max(abs(q2 - vec2(8.5, 18.0)) - vec2(0.36, 0.17), 0.0), b2 = max(abs(q2 - vec2(-8.6, 13.0)) - vec2(0.36, 0.17), 0.0), d2 = q2 - vec2(-8.8, 11.0), e2 = max(abs(q2 - vec2(1.4, 10.6)) - vec2(0.55, 1.25), 0.0);
           float near2 = max(exp(-dot(a2, a2) / 0.05), exp(-dot(b2, b2) / 0.05)), wide2 = max(exp(-dot(a2, a2) / 0.55), exp(-dot(b2, b2) / 0.55)), car = vField.x < 391.0 ? exp(-dot(e2, e2) / 0.22) : 0.0;
-          col *= (1.0 - 0.62 * near2) * (1.0 - 0.34 * wide2) * (1.0 - 0.45 * exp(-dot(d2, d2) / 0.22)) * (1.0 - 0.74 * car) * (0.80 + 0.26 * exp(-(cx - 4.5) * (cx - 4.5) / 9.0));
+          col *= (1.0 - 0.62 * near2) * (1.0 - 0.34 * wide2) * (1.0 - 0.45 * exp(-dot(d2, d2) / 0.22)) * (1.0 - 0.74 * uCrewed * car) * (0.80 + 0.26 * exp(-(cx - 4.5) * (cx - 4.5) / 9.0));
           vec2 up2 = q2 + vec2(r.x, r.z * outward) * (6.0 / max(r.y, 0.05)); float far2 = 6.0 / max(r.y, 0.05), soft2 = 0.10 + 0.045 * far2, side2 = (abs(up2.x) - 4.5) / soft2, z2 = abs(mod(up2.y - 2.0, 8.0) - 4.0), on2 = step(2.0, up2.y) * step(up2.y, 26.0) * smoothstep(1.3 + 2.5 * soft2, 1.3 - soft2, z2);
           col += vec3(0.93, 1.0, 0.95) * (exp(-side2 * side2) * on2 * min(1.0, 0.22 / soft2) * (0.04 + 0.60 * pow(1.0 - r.y, 5.0)) * (0.55 + 0.75 * smoothstep(0.35, 0.65, wear2)) * (0.6 + 0.8 * spots2) * 1.5);
         }

@@ -930,9 +930,12 @@ ${SURF}  // haze: thick near the sea, thin up high
   // cloud: seen from above the cloud base, all the cloud on this line of sight is in front of the land;
   // seen from below it, none is
   // (and a summit that stands up into a low cloud goes into it)
-  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
+  // (and in the storm, whose deck hangs at 950 m, the rain on the way to an island far off: the sea and the sky beside it are dark with it, and Hoarfell lay on the horizon as a pale plate, round 28)
+  float rain1 = uCloudLow > 700.0 && uCloudLow < 1000.0 ? smoothstep(9000.0, 24000.0, dist) : 0.0;
+  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0 || rain1 > 0.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
     above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);      // (a hilltop stands clear out of a mist that lies on the sea)
+    above = max(above, rain1);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
   }
   gl_FragColor = vec4(col, alpha * uFade);
@@ -1442,7 +1445,11 @@ export function install() {
   const makeSome = most => {
     const t0 = performance.now();
     do { const f = (!close.ready ? close.tasks : close.yard.length ? close.yard : close.crew.tasks.length && (behind('parked') || lost('parked')) ? close.crew.tasks : around.tasks).shift(); if (!f) return; f(); } while (performance.now() - t0 < most);      // (the crew once the parked aircraft's numbers are here: src/behind.js)
+    return true;
   };
+  // Fly was pressed before the airfield was made (a cold start, main.js: hold): what is left of it is made while the flight waits, or in the film's first second the runway lay there without its people and in its
+  // second the woods came up out of the ground. True while there is more; nothing for a start from the ship
+  const fieldSoon = most => { const F = game.takeoff; if (!close || !F?.on || F.plan?.ship) return false; const more = !!makeSome(most); if (around?.ready && !around.share && world.qualityName !== 'smooth') around.share = 1; return more; };
   const seeField = camera => {
     if (!close) return;
     const c = camera.position, x = wrap(spot.x - c.x), z = wrap(spot.z - c.z), d = Math.hypot(x, z);
@@ -1925,6 +1932,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
     trees, life,
+    fieldSoon,
     finishTowns: near => { for (const t of towns) t.mesh.finish(near); for (let k = 0; k < 400 && trees?.wanting; k++) trees.wanting(); },      // (all of them at once, for pictures and tests)
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands

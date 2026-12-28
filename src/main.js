@@ -321,6 +321,7 @@ function holdOn() {
 function hold() {                             // true while the flight waits
   const H = holding, t = performance.now(), P = renderer.info.programs; H.n++; let more = !lost && t - H.t < 6000;
   if (more) do more = preparing(); while (more && ordering && ordering.i < ordering.list.length && performance.now() - t < 14);
+  if (!lost && t - H.t < 6000 && game.scenery?.fieldSoon?.(more ? 8 : 14)) more = true;      // (and the airfield he takes off from: src/scenery.js)
   if (more) {
     let ready = 0; for (const p of P) if (!p.isReady || p.isReady()) ready++;
     ui.status.style.setProperty('--done', Math.min(0.96, 0.4 * (ordering ? ordering.i / Math.max(1, ordering.list.length) : 1) + 0.6 * ready / Math.max(1, P.length)).toFixed(2));
