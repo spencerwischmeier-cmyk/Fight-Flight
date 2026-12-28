@@ -91,5 +91,5 @@ export class Tamar extends Sand {
   through(e) { for (let i = 0; i < 3; i++) this.after3(0.4 + i * 0.35, () => this.hit(e.pos)); this.fires -= 2; }
   points(put) { const p = this.here(0, 0, 0, _w); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Fort Tamar'); for (const f of this.flares) put(f.p.x, f.p.y, f.p.z, 'Flare'); }
   keep() { return { ...super.keep(), fires: this.fires }; }
-  release() { this.friends.release(); this.flares.length = 0; }
+  release() { super.release(); this.friends.release(); this.flares.length = 0; }
 }

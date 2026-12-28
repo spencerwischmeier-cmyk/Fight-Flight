@@ -104,5 +104,5 @@ export class Stair extends Sand {
   has(f) { return this.friends.has(f); } shot() {}
   rows() { return this.under ? [['Under the arch', 'Yes', 600]] : []; }
   keep() { return { ...super.keep(), under: this.under }; }
-  release() { this.friends.release(); }
+  release() { super.release(); this.friends.release(); }
 }

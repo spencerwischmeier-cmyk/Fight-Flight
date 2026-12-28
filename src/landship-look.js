@@ -30,7 +30,7 @@ class GroundLine {
 }
 export class LandshipMeshes {
   constructor(far, many) {
-    this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.mat = fortressMaterial(far, this.life, this.lights, 0);
+    this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.mat = fortressMaterial(far, this.life, this.lights, 0, { scale: 1, marks: 1, thin: 0.4 });
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.hull = one(); this.simple = one(); for (const k in PIECES) this[k] = many(speck, PIECES[k]); this.pieces = Object.keys(PIECES).map(k => this[k]);

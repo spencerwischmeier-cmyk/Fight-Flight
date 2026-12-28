@@ -1,5 +1,5 @@
 // How the lorries of the third act are drawn (src/rides.js says where they are): one instanced shape a kind, a few hundred triangles, made the first time one is on its way.
-// In Node nothing is drawn: there is no scene.
+// In Node nothing is drawn: there is no scene. What else is small and stands on that ground (src/sand-life.js) is drawn here as well.
 import * as THREE from 'three';
 import { SandBuild } from './sand-build.js';
 
@@ -26,11 +26,43 @@ const KIND = ['lorry', 'tanker', 'guncar'], BIG = 1.6, MOST = 16;          // (B
 const PAINT = [[1, 1, 1], [1.35, 0.98, 0.72], [0.12, 0.11, 0.1]];          // theirs, ours (a red-brown wash), and burnt out
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new THREE.Vector3(BIG, BIG, BIG), _p = new THREE.Vector3(), _n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const drawn = C => !!C.world?.shared;          // (a real picture to draw in: the stand-ins in Node have none)
-export function readyRides(C) { if (C.rideMesh || !drawn(C)) return; C.rideMesh = {}; for (const k of KIND) { const m = C.rideMesh[k] = C._many(buildRide(k), MOST); C.jet.scene.add(m); } }
+export function readyRides(C) { if (C.rideMesh || !drawn(C)) return; C.rideMesh = {}; for (const k of KIND) { const m = C.rideMesh[k] = C._many(buildRide(k), MOST); C.jet.scene.add(m); } readyLife(C); }
+// ---- men, sheds, and the shadows of all of them on the ground (src/sand-life.js). A shadow is a flat dark shape laid on the sand, as sharp as the sun of a desert makes it: no light of its own and no new shader
+export function buildMan() {
+  const B = new SandBuild(), COAT = [0.24, 0.2, 0.14], LEGS = [0.1, 0.09, 0.075], SKIN = [0.22, 0.13, 0.08];
+  for (const s of [-1, 1]) B.box(s * 0.13, 0, s * 0.16, 0.19, 0.86, 0.22, LEGS); B.box(0, 0.8, 0, 0.5, 0.68, 0.3, COAT, 0.04); for (const s of [-1, 1]) B.box(s * 0.33, 0.86, s * -0.12, 0.14, 0.58, 0.16, COAT); B.box(0, 1.5, 0, 0.24, 0.3, 0.26, SKIN, 0.03, LEGS); return B.geometry();
+}
+// A field hangar of tin on ribs, 42 m wide and 64 long: an arch, two ends with their doors, a lamp over each
+export function buildShed() {
+  const B = new SandBuild(), TIN = [0.3, 0.28, 0.25], OLD = [0.23, 0.13, 0.08], DARK = [0.05, 0.05, 0.05], n = 9, P = k => { const a = Math.PI * k / n; return [Math.cos(a) * 21, Math.sin(a) * 17]; }, L = [-32, -16, 0, 16, 32]; B.dirt = 0.5;
+  for (let j = 0; j < 4; j++) for (let k = 0; k < n; k++) { const [x0, y0] = P(k), [x1, y1] = P(k + 1); B.face([[x0, y0, L[j + 1]], [x0, y0, L[j]], [x1, y1, L[j]], [x1, y1, L[j + 1]]], (j * 3 + k * 5) % 7 === 0 ? OLD : TIN, 0.82 + 0.1 * ((j + k) % 3)); }
+  for (const s of [-1, 1]) { const E = Array.from({ length: n + 1 }, (_, k) => { const [x, y] = P(k); return [x, y, s * 31.8]; }); B.face(s > 0 ? E : E.reverse(), TIN, 0.75); B.box(0, 0, s * 31.9, 22, 10.5, 0.6, DARK); B.box(0, 11.2, s * 32.2, 1.6, 0.7, 0.5, LAMP); } return B.geometry();
+}
+const SHADE = 72, DUSK = [0.055, 0.04, 0.032];
+function buildShade() { const B = new SandBuild(); B.face([[-0.5, 0, 0], [-0.44, 0, 1], [0.44, 0, 1], [0.5, 0, 0]], DUSK, 1); return B.geometry(); }          // (its foot at 0, a metre wide, a metre long, away from the sun along +Z)
+export function readyLife(C) { if (C.lifeMesh || !drawn(C)) return; C.lifeMesh = { man: C._many(buildMan(), 40), shed: C._many(buildShed(), 10), shade: C._many(buildShade(), SHADE) }; for (const k in C.lifeMesh) C.jet.scene.add(C.lifeMesh[k]); }
+const _d = new THREE.Vector3(), _x = new THREE.Vector3(), _k = new THREE.Vector3(), _w = new THREE.Matrix4();
+// a shadow on ground that leans as (nx, ny, nz) does: of something `high` metres high and `wide` across, whose foot is at (x, y, z). i: which of them
+function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye) {
+  const flat = Math.hypot(sun.x, sun.z) || 1, long = Math.min(most, high * flat / Math.max(sun.y, 0.04)); _n.set(nx, ny, nz); _d.set(-sun.x / flat, 0, -sun.z / flat); _d.addScaledVector(_n, -_d.dot(_n)).normalize(); _x.crossVectors(_n, _d); const up = 0.16 + Math.hypot(x - eye.x, y - eye.y, z - eye.z) * 0.0007;
+  _w.makeBasis(_x, _n, _d).scale(_k.set(wide, 1, long)).setPosition(x + nx * up, y + ny * up, z + nz * up); m.setMatrixAt(i, _w); const a = m.instanceColor.array; a[i * 3] = a[i * 3 + 1] = a[i * 3 + 2] = 1;
+}
+const sunOf = C => C.jet.atmo?.sunDir ?? C.world?.atmo?.sunDir, done = m => { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
+// (the lorries' shadows are laid first, from 0 on; the men's and the sheds' after them)
+function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG; shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG, 26, P); } M.rides = n; M.shade.count = n; done(M.shade); }
+export function layLife(L) {
+  const C = L.C; readyLife(C); const M = C.lifeMesh; if (!M) return; const sun = sunOf(C), P = C.player.pos, day = sun && sun.y > 0.02; let n = M.rides ?? 0; M.man.count = M.shed.count = 0;
+  if (L.live) for (const m of L.men) {
+    if (!m.on || (m.x - P.x) ** 2 + (m.z - P.z) ** 2 > 4.4e6) continue; const i = M.man.count++, a = M.man.instanceColor.array, bob = m.down > 0 ? 0 : Math.abs(Math.sin(m.t0 * 1.9)) * 0.14; a[i * 3] = a[i * 3 + 1] = a[i * 3 + 2] = m.tone;
+    _q.setFromAxisAngle(UP, m.h); if (m.down > 0) _q.multiply(_r.setFromAxisAngle(_x.set(1, 0, 0), -1.5)); else if (m.v > 1) _q.multiply(_r.setFromAxisAngle(_x.set(1, 0, 0), -0.2 + Math.sin(m.t0 * 1.9) * 0.09)); M.man.setMatrixAt(i, _m.compose(_p.set(m.x, m.y + bob + (m.down > 0 ? 0.3 : 0), m.z), _q, _s)); if (day && n < SHADE) shade(M.shade, n++, sun, m.x, m.y, m.z, 0, 1, 0, 0.55 * BIG, (m.down > 0 ? 0.4 : 1.8) * BIG, 14, P);
+  }
+  for (const s of L.sheds) { if (M.shed.count >= 10) break; const i = M.shed.count++, a = M.shed.instanceColor.array, f = 1 - s.flat; a[i * 3] = a[i * 3 + 1] = a[i * 3 + 2] = s.tone * (0.55 + 0.45 * f); _q.setFromAxisAngle(UP, s.h); if (s.flat) _q.multiply(_r.setFromAxisAngle(_x.set(1, 0, 0), 0.05 * s.flat)); M.shed.setMatrixAt(i, _m.compose(_p.set(s.x, s.y - 0.2, s.z), _q, _k.set(s.k * (1 + 0.14 * s.flat), s.k * (0.09 + 0.91 * f * f), s.k))); if (day && n < SHADE && f > 0.1) shade(M.shade, n++, sun, s.x, s.y, s.z, 0, 1, 0, 58 * s.k, 15 * f * s.k, 90, P); }
+  M.shade.count = n; done(M.man); done(M.shed); done(M.shade);
+}
 export function layRides(R) {
   const C = R.C; readyRides(C); const M = C.rideMesh; if (!M) return; for (const k of KIND) M[k].count = 0;
   for (const r of R.list) { const m = M[r.kind] ?? M.lorry, e = r.e, i = m.count; if (i >= MOST) continue; m.count++; const c = PAINT[r.dead ? 2 : r.paint], a = m.instanceColor.array, hit = C.now < e.hitT ? 2 : 1; a[i * 3] = c[0] * hit; a[i * 3 + 1] = c[1] * hit; a[i * 3 + 2] = c[2] * hit;
     _q.setFromAxisAngle(UP, r.h); _n.set(e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ); _q.premultiply(_r.setFromUnitVectors(UP, _n)); m.setMatrixAt(i, _m.compose(_p.set(e.pos.x, e.base - (r.dead ? 0.8 : 0.1), e.pos.z), _q, _s)); }
-  for (const k of KIND) { const m = M[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  shadeRides(R); for (const k of KIND) { const m = M[k]; m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
-export function hideRides(R) { const M = R.C.rideMesh; if (M) for (const k of KIND) { M[k].count = 0; M[k].visible = false; } }
+export function hideRides(R) { const M = R.C.rideMesh, L = R.C.lifeMesh; if (M) for (const k of KIND) { M[k].count = 0; M[k].visible = false; } if (L) { L.rides = 0; L.shade.count = 0; L.shade.visible = false; } }

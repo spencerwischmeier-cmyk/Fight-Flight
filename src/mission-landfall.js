@@ -100,5 +100,5 @@ export class Landfall extends Sand {
   has(f) { return this.friends.has(f); } shot() {}
   rows() { return this.hits ? [['While they looked up', String(this.hits), this.hits * 200]] : []; }
   keep() { return { ...super.keep(), hits: this.hits }; }
-  release() { this._look(false); this.friends.release(); }
+  release() { super.release(); this._look(false); this.friends.release(); }
 }

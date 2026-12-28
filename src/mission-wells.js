@@ -91,7 +91,7 @@ export class Wells extends Sand {
   // Two lorries at a time, each for a well that still stands: along the ring's outside to the last, then in
   _crew() {
     const free = this.wells.filter(w => !w.burns && !this.crews.some(r => !r.dead && r.well === w)); if (!free.length) return; const two = [];
-    for (let k = 0; k < 2 && free.length; k++) { const w = free.splice((Math.random() * free.length) | 0, 1)[0], u = Math.hypot(w.x, w.z), out = 3.4, x = w.x * out, z = w.z * out; two.push({ kind: 'lorry', road: new Road([[x, z], [w.x * (1 + 26 / u), w.z * (1 + 26 / u)]]), speed: this.pick({ easy: 21, normal: 24, hard: 28 }), stop: RING * (out - 1) - 26, well: w }); }
+    for (let k = 0; k < 2 && free.length; k++) { const w = free.splice((Math.random() * free.length) | 0, 1)[0], u = Math.hypot(w.x, w.z), out = 3.4, x = w.x * out, z = w.z * out; two.push({ kind: 'lorry', road: new Road([[x, z], [w.x * (1 + 26 / u), w.z * (1 + 26 / u)]]), speed: this.pick({ easy: 21, normal: 24, hard: 28 }), stop: RING * (out - 1) - 26, well: w, steady: true }); }
     this.rides.theirs(two).forEach((r, i) => { r.well = two[i].well; r.lit = 0; this.crews.push(r); }); this.sent++;
   }
   begin(n) {
@@ -125,6 +125,6 @@ export class Wells extends Sand {
     else { const L = this.friends.lead; if (L) put(L.pos.x, L.pos.y, L.pos.z, 'Tamarisk'); }
   }
   keep() { return { ...super.keep(), burnt: this.wells.filter(w => w.burns).map(w => w.i), stopped: this.stopped }; }
-  release() { this.rides.release(); this.friends.release(); }
+  release() { super.release(); this.rides.release(); this.friends.release(); }
 }
 void START; void clamp; void _w;

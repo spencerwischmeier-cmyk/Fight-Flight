@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
 import { Hunters, sendAt, goHome, MERCY, shotLeaving } from './mission-hunters.js';
 import { POINTS } from './mission-logic.js';
+import { Life } from './sand-life.js';
 
 // Metres from the middle of the country, x to the east and z to the south (docs/AREAS.md, "The desert, laid out")
 export const DESERT = {
@@ -32,6 +33,14 @@ export class Sand {
     this.t = 0; this.pt = 0; this.phase = -1; this.sure = null; this.heard = new Set(was?.heard ?? []); this.hunters = new Hunters(combat);
     this.leaving = new Set(); this.spared = was?.spared ?? 0; this.unkind = was?.unkind ?? 0; this.shame = was?.shame ?? 0; this.timers = [];
   }
+  // what lives on the ground: men who run, fuel that burns along a line (src/sand-life.js); made when it is first wanted
+  get life() { return this._life ??= new Life(this); }
+  // A gun or a tank of the mission's goes up: whoever stood by it runs, and out of a tank it burns along the ground to whatever stands next to it
+  _posts() {
+    const S = this._seen ??= new Set(), P = this.C.player.pos;
+    for (const e of this.C.enemies) { if (!e.site || e.friend || e.k?.id === 'lorry' || e.k?.id === 'tanker' || e.k?.id === 'guncar') continue; if (e.alive) S.add(e); else if (S.delete(e) && e.pos.distanceToSquared(P) < 3.6e7) { this.life.run(e.pos, e.kind === 'radar' ? 3 : 5); if (e.kind === 'fuel') this._spill(e); } }
+  }
+  _spill(e) { let to = null, bd = 260; for (const q of this.C.enemies) if (q !== e && q.site && q.alive) { const d = this.far(q.pos, e.pos); if (d < bd) { bd = d; to = q; } } const a = Math.random() * 6.283, x = to ? to.pos.x : e.pos.x + Math.cos(a) * 95, z = to ? to.pos.z : e.pos.z + Math.sin(a) * 95, n = 6, pts = []; for (let i = 0; i <= n; i++) { const u = i / n, w = Math.sin(u * 9 + a) * 7 * Math.sin(u * Math.PI); pts.push([e.pos.x + (x - e.pos.x) * u - (z - e.pos.z) / bd * w, e.pos.z + (z - e.pos.z) * u + (x - e.pos.x) / bd * w]); } this.life.line(pts, 15); }
   pick(o) { return o[this.level] ?? o.normal; }          // (a number for each level)
   // metres from the goal, in the player's own lap of the world
   here(x, z, y = 0, out = new THREE.Vector3()) { const P = this.C.player.pos; return out.set(P.x + wrap(this.goal.x + x - P.x), y, P.z + wrap(this.goal.z + z - P.z)); }
@@ -71,7 +80,7 @@ export class Sand {
     if (run.phase < 0 || run.over) return;
     if (!this.C.player.dead) this.pt += dt;
     for (let i = this.timers.length - 1; i >= 0; i--) if ((this.timers[i].t -= dt) <= 0) this.timers.splice(i, 1)[0].fn();
-    this.step(dt, run.phase, run); this.hunters.update(dt);
+    this.step(dt, run.phase, run); this.hunters.update(dt); if ((this._postT = (this._postT ?? 0) - dt) <= 0) { this._postT = 0.2; this._posts(); } this._life?.update(dt);
   }
   begin() {} step() {}
   // points(put, phase): what is worth pointing at now: put(x, y, z, name) with places in the world
@@ -88,5 +97,5 @@ export class Sand {
   mercy() { return [...(this.spared || this.unkind ? [['Let go home', String(this.spared), this.spared * MERCY]] : []), ...shotLeaving(this)]; }
   rows() { return this.mercy(); }
   keep() { return { heard: [...this.heard], spared: this.spared, unkind: this.unkind, shame: this.shame }; }
-  release() {}
+  release() { this._life?.release(); }
 }

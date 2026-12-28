@@ -72,5 +72,5 @@ export class Glass extends Sand {
   points(put) { const p = this.here(0, 0); if (this.phase < 0) put(p.x, 60, p.z, 'The Saltglass'); }
   rows() { return [['Shot at the heat', this.fooled ? String(this.fooled) : 'Never', Math.max(0, 1000 - 250 * this.fooled)]]; }
   keep() { return { ...super.keep(), fooled: this.fooled }; }
-  release() { this._clear(); }
+  release() { super.release(); this._clear(); }
 }

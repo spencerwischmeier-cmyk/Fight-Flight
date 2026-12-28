@@ -111,5 +111,5 @@ export class Organ extends Sand {
   points(put, n) { if (n <= 0) { const e = this.e; if (e?.alive && e.pos.distanceTo(this.C.player.pos) > 1500) put(e.pos.x, e.pos.y, e.pos.z, 'The courier'); else { const p = this.here(0, 0); if (!e?.alive) put(p.x, 200, p.z, 'The Organ'); } } else if (n === 1) { const p = this.here(this.spot.x, this.spot.z); put(p.x, this.land(p.x, p.z) + 20, p.z, this.stage === 'sat' ? 'Tamarisk Lead' : 'The bag'); } }
   rows() { const L = this.friends.list[0]; return [...(this.gave ? [['The courier', 'Let go', 800]] : []), ...(this.phase >= 1 && L ? [['Tamarisk Lead', `${Math.round(Math.max(0, L.hp / L.maxHp) * 100)}% whole`, Math.round(Math.max(0, L.hp / L.maxHp) * 1500)]] : []), ...this.mercy().filter(r => r[0] !== 'Let go home')]; }
   keep() { const b = this.bag; return { ...super.keep(), gave: this.gave }; void b; }
-  release() { if (this.e?.alive && this.e.k?.own === this.fly) this.C.remove?.(this.e); this.friends.release(); }
+  release() { super.release(); if (this.e?.alive && this.e.k?.own === this.fly) this.C.remove?.(this.e); this.friends.release(); }
 }

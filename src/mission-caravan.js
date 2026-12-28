@@ -93,5 +93,5 @@ export class Caravan extends Sand {
   points(put) { for (const w of this.signs) { this.here(w.gx, w.gz, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 40, _w.z, 'Dust'); } const L = this.left[0]; if (L) put(L.e.pos.x, L.e.base + 14, L.e.pos.z, 'The lorries'); }
   rows() { const L = this.left; return [['Lorries across', `${L.length} of 5`, L.length * 1000], ['Gun lorries stopped', String(this.stopped), this.stopped * 300], ...(this.early ? [['Behind their ridge still', String(this.early), this.early * 150]] : [])]; }
   keep() { const L = this.left, lead = L[0]; return { ...super.keep(), ours: L.map(r => [r.n, clamp(r.e.hp / r.e.maxHp, 0, 1)]), s: lead ? lead.s + lead.n * 70 : 0, stopped: this.stopped, early: this.early }; }
-  release() { this.rides.release(); }
+  release() { super.release(); this.rides.release(); }
 }

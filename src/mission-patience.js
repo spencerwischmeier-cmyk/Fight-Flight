@@ -8,20 +8,20 @@ import { behind } from './behind.js';
 import { game } from './game.js';
 import { wrap } from './mission-logic.js';
 
-const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(11150, 8180), TO = S(7600, 5400), START = S(4750, 9070), SEEN = 9;          // (SEEN: seconds until he knows what that hill is: src/boss.js, omen and raise)
+const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(10600, 9400), TO = S(7600, 5400), START = S(4300, 12470), SEEN = 9;          // (SEEN: seconds until he knows what that hill is: src/boss.js, omen and raise)
 export const OLDPATIENCE = {
   id: 'old-patience', name: 'Old Patience', place: 'The Saltglass', sky: 'dawn', kind: 'hunt', act: 3, area: 'desert', boss: 'old-patience',
   blurb: 'A town on tracks is walking to Fort Tamar, and nobody can stop it.',
   medal: { name: 'Old Patience', text: 'Stop the land-ship before she is over the salt.' },
   checkpoints: true,
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
-  expect: 'She is three hundred and sixty metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
+  expect: 'She is nearly six hundred metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
   lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
-  start: { at: { ...START, y: 300, toward: FROM } },          // (low, and into the sun as it comes up, 82 degrees at this hour: she stands black against the light with her shadow toward him)
+  start: { at: { ...START, y: 300, toward: FROM } },          // (low, with the sun coming up a little to the right of her, 82 degrees at this hour: she stands black against the light, her whole side to him, going left)
   walk: { from: FROM, to: TO, speed: { easy: 5.8, normal: 6.4, hard: 7.2 } },
   calls: { win: 'a39Win' },
   phases: [
@@ -94,7 +94,7 @@ export class Patience extends Sand {
   }
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
   points(put, n) {
-    const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 2600; if (!near) put(L.pos.x, L.pos.y + 110, L.pos.z, 'Old Patience');
+    const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 3400; if (!near) put(L.pos.x, L.pos.y + 175, L.pos.z, 'Old Patience');
     else if (n <= 0) { for (const i of [6, 7]) if (L.slots[i].alive) put(L.slots[i].pos.x, L.slots[i].pos.y + 40, L.slots[i].pos.z, 'Crane'); }
     if (n < 3) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
   }
@@ -102,5 +102,5 @@ export class Patience extends Sand {
   rows() { return [['Parts shot away', String(this.parts), this.pay], ...(this.dodged ? [['Out of the great gun\'s line', String(this.dodged), Math.min(this.dodged, 3) * 200]] : []), ...(this.short ? [['Stopped short of the town', `${(this.short / 1000).toFixed(1)} km`, Math.round(this.short * 0.08) * 10]] : [])]; }
   keep() { const L = this.L; if (!L) return this.was; return { ...super.keep(), at: [L.pos.x - this.goal.x, L.pos.z - this.goal.z], gone: L.lost, parts: this.parts, pay: this.pay, dodged: this.dodged, short: this.short }; }
   tellTest() { const L = this.L; return L ? `| core ${Math.round(L.slots[14].hp)} doors ${L.doors.toFixed(1)} gap ${L.gap.toFixed(0)} blowT ${L.blowT.toFixed(0)} off ${Math.round(L.dist)}` : ''; }
-  release() { this.L?.off(); }
+  release() { super.release(); this.L?.off(); }
 }

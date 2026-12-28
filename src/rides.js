@@ -25,6 +25,7 @@ export class Road {
 }
 
 export class Rides {
+  // (what a hit does to those round it: `_panic`. A lorry with `steady` keeps to its road whatever happens; `bog(r, s)` sticks one in the sand)
   constructor(J) { this.J = J; this.C = J.C; this.list = []; this.dustT = 0; }
   // Theirs. what: [{ kind, road, s (metres along it, behind or ahead of its beginning), side, speed, stop (where it stops) }]; each is given a place in the fight. kinds: numbers in place of the usual ones
   theirs(what, more = {}) {
@@ -36,25 +37,34 @@ export class Rides {
     return what.map(w => { const p = w.road ? w.road.at(w.s ?? 0) : w; this.J.here(p.x, p.z, 0, _v);
       return this._add({ friend: true, ship: false, name: w.name ?? 'Lorry', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp, maxHp: hp, hitT: 0, flared: 1, kills: 0, size: 1, target: null, k: { spoof }, pos: _v.clone(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), heading: p.h ?? 0, base: 0, tiltX: 0, tiltZ: 0 }, w, true); });
   }
-  _add(e, w, ours) { const r = { e, kind: w.kind ?? 'lorry', ours, road: w.road ?? null, s: w.s ?? 0, side: w.side ?? 0, speed: w.speed ?? 20, now: w.speed ?? 20, stop: w.stop ?? Infinity, x: w.x ?? 0, z: w.z ?? 0, h: w.road ? w.road.at(w.s ?? 0).h : w.h ?? 0, was: true, out: false, seen: true, name: w.name ?? '', paint: w.paint ?? (ours ? 1 : 0), dust: 1 }; this.list.push(r); this._place(r, 0); return r; }
+  _add(e, w, ours) { const r = { e, kind: w.kind ?? 'lorry', ours, road: w.road ?? null, s: w.s ?? 0, side: w.side ?? 0, speed: w.speed ?? 20, now: w.speed ?? 20, stop: w.stop ?? Infinity, side0: w.side ?? 0, sideTo: w.side ?? 0, scare: 0, halt: false, stuck: 0, slew: 0, steady: !!w.steady, x: w.x ?? 0, z: w.z ?? 0, h: w.road ? w.road.at(w.s ?? 0).h : w.h ?? 0, was: true, out: false, seen: true, name: w.name ?? '', paint: w.paint ?? (ours ? 1 : 0), dust: 1 }; this.list.push(r); this._place(r, 0); return r; }
   // where it is: on the ground, nose and side to the slope
   _place(r, dt) {
     const J = this.J, C = this.C, e = r.e; let x = r.x, z = r.z, h = r.h;
-    if (r.road) { const p = r.road.at(r.s, this._p ??= {}); h = p.h; x = p.x + Math.cos(h) * r.side; z = p.z - Math.sin(h) * r.side; r.x = x; r.z = z; }
+    if (r.road) { const p = r.road.at(r.s, this._p ??= {}); h = p.h; if (dt) { const to = r.scare > 0 ? r.sideTo : r.side0, v = Math.min(11, r.now * 0.55); r.slew += (Math.max(-v, Math.min(v, (to - r.side) * 0.8)) - r.slew) * Math.min(1, dt * 2.5); r.side += r.slew * dt; } x = p.x + Math.cos(h) * r.side; z = p.z - Math.sin(h) * r.side; r.x = x; r.z = z; if (Math.abs(r.slew) > 0.3) h -= Math.atan2(r.slew, Math.max(8, r.now)); }
     r.h = dt ? wrapPi(r.h + Math.max(-1.4 * dt, Math.min(1.4 * dt, wrapPi(h - r.h)))) : h;
     J.here(x, z, 0, _v); const G = C.ground, c0 = J.land(_v.x, _v.z);
     if (G && (r.ours || C.player.pos.distanceToSquared(_v) < 25e6)) { const q = 6, sx = Math.max(-0.4, Math.min(0.4, (G(_v.x + q, _v.z) - G(_v.x - q, _v.z)) / (2 * q))), sz = Math.max(-0.4, Math.min(0.4, (G(_v.x, _v.z + q) - G(_v.x, _v.z - q)) / (2 * q))), l = Math.hypot(sx, 1, sz), u = Math.min(1, dt * 3 || 1); e.tiltX += (-sx / l - e.tiltX) * u; e.tiltZ += (-sz / l - e.tiltZ) * u; }
     e.base = c0; e.pos.set(_v.x, c0 + (r.ours ? 3 : e.k.aim ?? 3), _v.z); e.heading = r.h; e.fwd.set(-Math.sin(r.h), 0, -Math.cos(r.h)); e.vel.copy(e.fwd).multiplyScalar(r.now);
   }
+  // One of them is hit. Those who can still run get out of it; out of a tank lorry the fuel burns back along the way it came, under whoever drives behind it; and those near it in the column
+  // leave the road on both sides, some of them stop and are left standing, and after a while they find the road again
+  _panic(r) {
+    const J = this.J, e = r.e; if (!J.life) return; J.life.run(e.pos, r.kind === 'tanker' ? 2 : 4);
+    if (r.kind === 'tanker') { const pts = [], w = J.C.player.pos; for (let i = 0; i <= 6; i++) { let x = r.x + Math.sin(r.h) * i * 17, z = r.z + Math.cos(r.h) * i * 17; if (r.road) { const p = r.road.at(Math.max(0, r.s - i * 17), this._p ??= {}); x = p.x + Math.cos(p.h) * r.side * (1 - i / 9); z = p.z - Math.sin(p.h) * r.side * (1 - i / 9); } const q = J.here(x, z, 0, _v); pts.push([q.x, q.z]); } void w; J.life.line(pts, 14, r.ours ? null : (x, z) => { for (const q of this.list) if (!q.ours && !q.dead && q !== r && q.e.alive && Math.hypot(q.e.pos.x - x, q.e.pos.z - z) < 13) this.C._kill?.(q.e, 'site'); }); }
+    if (r.ours) return; for (const q of this.list) { if (q === r || q.ours || q.dead || q.out || !q.road || q.steady || q.scare > 0 || Math.abs(q.s - r.s) > 330) continue; const near = Math.abs(q.s - r.s) < 120; q.scare = 7 + Math.random() * 6; q.sideTo = q.side0 + (q.side0 < 0 ? -1 : 1) * (26 + Math.random() * 44); q.halt = Math.random() < (near ? 0.5 : 0.2); if (q.halt) J.life.run(q.e.pos, 3, e.pos); }
+  }
+  bog(r, s) { r.stuck = s; this.J.life?.run(r.e.pos, 3, r.e.pos, 5); }
   // Once a frame. lost(r): told once for each that is gone
   update(dt, lost) {
     const C = this.C; let shown = 0; const puff = (this.dustT -= dt) <= 0; if (puff) this.dustT = 0.16;
     for (const r of this.list) {
       const e = r.e, up = r.ours ? e.alive : !r.dead;
-      if (!r.dead && (r.ours ? e.hp <= 0 : r.seen && !e.alive)) { r.dead = true; e.alive = false; r.now = 0; if (r.ours) { C.groundBlast?.(e.pos, 1.1); r.burn = 18; } lost?.(r); }
+      if (!r.dead && (r.ours ? e.hp <= 0 : r.seen && !e.alive)) { r.dead = true; e.alive = false; r.now = 0; if (r.ours) { C.groundBlast?.(e.pos, 1.1); r.burn = 18; } this._panic(r); lost?.(r); }
       if (r.dead) { if (r.burn > 0 && (r.burn -= dt) > 0 && puff && r.e.pos.distanceToSquared(C.player.pos) < 64e6) { _v.copy(e.pos).setY(e.base + 3); C._spawn?.(Math.random() < 0.35 ? 'fire' : 'soot', _v, 2, 9, 1, 3.4, 4, 17); } continue; }
       if (!up) continue;
-      const go = r.s < r.stop ? r.speed : 0; r.now += Math.max(-9 * dt, Math.min(5 * dt, go - r.now));
+      if (r.scare > 0) r.scare -= dt; if (r.stuck > 0) { r.stuck -= dt; if (puff && e.pos.distanceToSquared(C.player.pos) < 49e6) { _v.copy(e.pos).addScaledVector(e.fwd, -5); _v.y = e.base + 1; C._spawn?.('dust', _v, -e.fwd.x * 13, 9, -e.fwd.z * 13, 2.2, 3, 13); } }
+      const go = r.stuck > 0 || r.scare > 0 && r.halt ? 0 : r.scare > 0 ? r.speed * 0.8 : r.s < r.stop ? r.speed : 0; r.now += Math.max(-9 * dt, Math.min(5 * dt, go - r.now));
       if (r.drive) r.drive(r, dt); else if (r.road) r.s += r.now * dt;
       this._place(r, dt);
       // (its dust: long, low and pale, hanging where it went; what gives a column away from kilometres off)

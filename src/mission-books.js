@@ -107,5 +107,5 @@ export class Books extends Sand {
   points(put, n) { if (n <= 0) { const p = this.here(0, -3800); put(p.x, 60, p.z, 'His field'); } else if (n >= 2 && this.book?.alive) put(this.book.pos.x, this.book.pos.y + 30, this.book.pos.z, 'The books'); }
   rows() { return [...this.mercy(), ...(this.phase >= 2 ? [['The books', `${Math.round(this.whole * 100)}% whole`, Math.round(this.whole * 1500)]] : [])]; }
   keep() { return { ...super.keep(), whole: this.whole }; }
-  release() { if (this.book?.alive) this.C.remove?.(this.book); this.friends.release(); }
+  release() { super.release(); if (this.book?.alive) this.C.remove?.(this.book); this.friends.release(); }
 }

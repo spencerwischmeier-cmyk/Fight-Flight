@@ -94,6 +94,6 @@ export class Devil extends Sand {
   points(put, n) { if (n < 2 && this.has0) put(this.heardAt.x, this.land(this.heardAt.x, this.heardAt.z) + 20, this.heardAt.z, 'Heard here'); }
   rows() { return [['Lorries stopped', `${this.stopped} of ${MANY}`, this.stopped * 450], ...(this.guns ? [['Gun lorries', String(this.guns), this.guns * 300]] : [])]; }
   keep() { const left = this.cars.filter(r => !r.dead && !r.out); return { ...super.keep(), stopped: this.stopped, guns: this.guns, left: left.map(r => r.n), s: left.length ? left[0].s + left[0].n * GAP : 0 }; }
-  release() { this.tell.scenery?.()?.dust?.off?.(); this.rides.release(); }
+  release() { super.release(); this.tell.scenery?.()?.dust?.off?.(); this.rides.release(); }
 }
 void _w;
