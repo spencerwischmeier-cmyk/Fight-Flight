@@ -4,6 +4,17 @@
 // src/mission-act3.js puts them among the game's other lines (LINES in src/mission-lines.js). Write a line as it should be spoken: short, dry, nothing but the words.
 const a = (text, how = 'calm, dry') => ({ who: 'awacs', text, how }), v = (text, how = 'tired, kind, dry') => ({ who: 'evensong', text, how }), t = (text, how = 'old, amused, unhurried') => ({ who: 'tamarisk', text, how }), q = (text, how = 'polite, exact, cold') => ({ who: 'quartermaster', text, how }), w = (text, how = 'easy, a little breathless') => ({ who: 'wing', text, how }), c = (text, how = 'young, frightened, polite') => ({ who: 'courier', text, how }), e = (text, how = 'a pilot, tired') => ({ who: 'enemy', text, how });
 export const LINES_THREE = {
+  // ---- said in place of the first words when a mission is flown again after it was won (src/sand-again.js)
+  a31Go2: a('Kettle Point again, Ember One. They have moved their guns about. Somebody had to sign for that.'),
+  a31Go3: a('Good evening, Ember One. The same harbour, the other end of the day. Go and knock.'),
+  a32Go2: a('The same nine derricks. The guns have changed places, Ember One. The derricks have not.'),
+  a33Go2: a('They have learned something. Two columns in there now, one behind the other.'),
+  a34Go2: a('The Red Stair again, and less light in it. They have found a third helicopter.'),
+  a35Go2: a('They have learned as well, Ember One. Look behind you.'),
+  t36Go2: t('The same road, the same kitchen. I have a feeling about the other side this time.'),
+  a37Go2: a('He has changed his habits, Ember One. He goes round the other way now.'),
+  a38Go2: a('The helicopters come from the north this time. The flares are the same. So is the goat.'),
+  a39Go2: a('Ember One, those are not the lamps of a town. That is her. Guns and cranes first.', 'awed, low'),
   // ---- 31: Landfall
   a31Brief1: a('The Charter pays for its fleets with oil, Ember One, and the oil goes out at Kettle Point.'),
   v31Brief2: v('Nine guns round one harbour. They have never been shot at before. They will be keen.'),
@@ -22,6 +33,7 @@ export const LINES_THREE = {
   t31Stay: t('We will stay and watch. My aircraft is older than you are, dear. She does not like to be hurried.'),
   q31Six: q('That is eleven. I had allowed for four.', 'displeased, very polite'),
   a31Shore: a('That is the shore. Well flown, Ember One. And you, whoever you are.'),
+  t31Join: t('That is enough watching. Children, see if those guns of ours still work.', 'cheerful'),
   t31Name: t('Tamarisk Lead. They are our wells they are selling, you see. We would like them back.', 'plain, no joke in it'),
   a31Home: a('She says there is tea at Fort Tamar. I have put it in the log.'),
   a31Win: a('We have a harbour, and three friends with one good engine between them. Sleep, Ember One.'),
@@ -96,9 +108,11 @@ export const LINES_THREE = {
   v35One: v('That one was real. He says so himself, from his parachute.'),
   v35Two: v('Two of the four. The other two have stopped being amused.'),
   q35Two: q('Auditors Three and Four. The account is open. Kindly close it.'),
+  q35Chief: q('Then I send the Auditor himself. There is only one of him. I have checked.', 'polite, no longer calm'),
+  v35Chief: v('He is counting his own damage out loud. He makes it more than you do.'),
   t35Up: t('Six of them now? Dear me. Do not count, dear. Look at the ground under them.'),
   q35One: q('Three. That was three. I had insured only two.', 'the first crack in it'),
-  a35Win: a('Four real ones. I have checked, Ember One. I checked twice.'),
+  a35Win2: a('Four Auditors, and the man who audits them. I have checked, Ember One. I checked twice.'),
   // ---- 36: Caravan
   a36Brief1: a('Five lorries are going over the Long Dunes tonight, for water and spare parts. They would like company.'),
   t36Brief2: t('I am in the first one. My aircraft is in the second. She does not travel well as a passenger.'),

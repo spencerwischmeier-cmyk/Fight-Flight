@@ -69,7 +69,7 @@ export class Books extends Sand {
   }
   // Two or three at a time off the runway, from whichever end is further from him
   _flight() {
-    const C = this.C, n = Math.min(this.all - this.sent, this.sent % 5 === 2 ? 3 : 2), P = C.player.pos, a = this.here(RUN[0].x, RUN[0].z), b = this.here(RUN[1].x, RUN[1].z), end = this.far(a) > this.far(b) ? 0 : 1, r = RUN[end], q = RUN[1 - end], kind = this.sent > this.all - 4 ? 'ace' : this.sent % 4 === 3 ? 'drone' : 'fighter';
+    const C = this.C, n = Math.min(this.all - this.sent, this.sent % 5 === 2 ? 3 : 2), P = C.player.pos, a = this.here(RUN[0].x, RUN[0].z), b = this.here(RUN[1].x, RUN[1].z), end = this.far(a) > this.far(b) ? 0 : 1, r = RUN[end], q = RUN[1 - end], kind = (this.m.again ? this.sent < 3 : this.sent > this.all - 4) ? 'ace' : this.sent % 4 === 3 ? 'drone' : 'fighter';          // (flown again: his best first)
     const list = this.come(kind === 'ace' ? 1 : n, kind, r.x, r.z, 45, q, { hold: 8, gap: 36 }); if (!list.length) return false; this.sent += list.length; for (const e of list) { _v.copy(e.pos); _v.y = this.land(_v.x, _v.z) + 3; for (let i = 0; i < 4; i++) C._spawn?.('dust', _v, -e.fwd.x * 14 + (Math.random() - 0.5) * 9, 6, -e.fwd.z * 14, 3.5, 6, 34); } void P; return true;
   }
   _reserve(dt) {

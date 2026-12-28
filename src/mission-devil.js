@@ -59,7 +59,8 @@ export class Devil extends Sand {
   constructor(...a) {
     super(...a); this.S = this.m.storm; this.road = new Road(WAY); this.rides = new Rides(this); this.grit = 0; this.sure = 0; this.mid = new THREE.Vector3(); this.see = this.pick(this.S.see); this.ear = 3; this.heardAt = new THREE.Vector3(); this.has0 = false; this.choked = 0; this.stopped = this.was?.stopped ?? 0; this.guns = this.was?.guns ?? 0; this.glimpse = 0;
     const k = this.was?.left ?? COLUMN.map((_, i) => i), s0 = this.was?.s ?? 1500, v = this.pick(this.S.speed); this.lead = s0;
-    this.cars = this.rides.theirs(k.map(i => ({ kind: COLUMN[i], road: this.road, s: s0 - i * GAP, side: (i % 2 ? 1 : -1) * 7, speed: v, n: i })), { guncar: { gunRange: 1100, flakRange: 1100, gunEvery: 0.18 } }); this.cars.forEach((r, j) => { r.n = k[j]; r.dust = 0; this._hide(r, true); }); this._middle();
+    const gap = this.gap = i => i * GAP + (this.m.again && i > 4 ? 620 : 0);          // (flown again: two halves, with a hole between them)
+    this.cars = this.rides.theirs(k.map(i => ({ kind: COLUMN[i], road: this.road, s: s0 - gap(i), side: (i % 2 ? 1 : -1) * 7, speed: v, n: i })), { guncar: { gunRange: 1100, flakRange: 1100, gunEvery: 0.18 } }); this.cars.forEach((r, j) => { r.n = k[j]; r.dust = 0; this._hide(r, true); }); this._middle();
   }
   // where the storm is: round the middle of what still drives
   _middle() { let n = 0, s = 0; for (const r of this.cars) if (!r.dead && !r.out) { s += r.s; n++; } if (n) this.at = s / n; const p = this.road.at(clamp(this.at ?? 0, 0, this.road.length), this._r ??= {}); this.here(p.x, p.z, 0, this.mid); this.h = this.h == null ? p.h : this.h + clamp(p.h - this.h, -0.01, 0.01); return this.mid; }
@@ -70,7 +71,7 @@ export class Devil extends Sand {
   _ears(dt) {
     let near = null, nd = 1e9; for (const r of this.cars) if (!r.dead && !r.out) { const d = this.far(r.e.pos); if (d < nd) { nd = d; near = r; } }
     if (!near) return nd; if (this.C.player.dead) return nd; let seen = false; for (const r of this.cars) if (r.seen && !r.dead) seen = true; if (seen) { this.ear = Math.max(this.ear, 4); this.heardAt.copy(near.e.pos); return nd; }
-    if ((this.ear -= dt) > 0) return nd; this.ear = 8; this.heardAt.copy(near.e.pos); this.has0 = true;
+    if ((this.ear -= dt) > 0) return nd; this.ear = this.pt > 90 ? 5 : 8; this.heardAt.copy(near.e.pos); this.has0 = true;
     const F = this.C.player.fwd, x = near.e.pos.x - this.C.player.pos.x, z = near.e.pos.z - this.C.player.pos.z, a = Math.atan2(x * -F.z + z * F.x, x * F.x + z * F.z) / Math.PI * 180, w = Math.abs(a) < 18 ? 'straight ahead' : Math.abs(a) > 140 ? 'behind you' : `to your ${a > 0 ? 'right' : 'left'}`;
     this.tell.toast(`Heard: ${say(nd)} m, ${w}`, 'info'); return nd;
   }
@@ -83,7 +84,8 @@ export class Devil extends Sand {
     if (this.grit >= 1 && !P.dead && (this.choked -= dt) <= 0) { this.choked = 1.1; C._hurt?.(8, 'dust'); }
     if (n > 1) { for (const r of this.cars) this._hide(r, false); this.rides.update(dt); return; }
     // what he can see of them: the dust opens and shuts
-    const see = this.see * (0.86 + 0.2 * Math.sin(this.glimpse * 0.33) + 0.1 * Math.sin(this.glimpse * 0.91)); let live = 0;
+    // (the longer he is at it the thinner the storm grows, so that nobody has to look for them for ten minutes)
+    const see = this.see * (1 + clamp((this.pt - 100) / 200, 0, 0.7)) * (0.86 + 0.2 * Math.sin(this.glimpse * 0.33) + 0.1 * Math.sin(this.glimpse * 0.91)); let live = 0;
     for (const r of this.cars) { if (r.dead || r.out) continue; if (r.kind !== 'guncar') live++; const d = r.e.pos.distanceTo(P.pos); this._hide(r, P.dead || d > see * (r.seen ? 1.12 : 1)); if (r.seen && !r.lamps && this.C._spawn && Math.random() < dt * 6) { _v.copy(r.e.pos).addScaledVector(r.e.fwd, 6).setY(r.e.base + 3); C._spawn('flash', _v, 0, 0, 0, 0.35, 1.4, 1.8); } }
     this.rides.update(dt, r => { if (r.kind !== 'guncar') { this.stopped++; if (r.kind === 'tanker' && !this.spilt) { this.spilt = true; this.tell.toast('Its fuel burns back down the column', 'good'); } if (this.stopped === 1) this.once('t33One', 5, 0.8, 14); else if (this.stopped === 4) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 14); } });
     const d = this._ears(dt);
@@ -98,7 +100,7 @@ export class Devil extends Sand {
   }
   points(put, n) { if (n < 2 && this.has0) put(this.heardAt.x, this.land(this.heardAt.x, this.heardAt.z) + 20, this.heardAt.z, 'Heard here'); }
   rows() { return [['Lorries stopped', `${this.stopped} of ${MANY}`, this.stopped * 450], ...(this.guns ? [['Gun lorries', String(this.guns), this.guns * 300]] : [])]; }
-  keep() { const left = this.cars.filter(r => !r.dead && !r.out); return { ...super.keep(), stopped: this.stopped, guns: this.guns, left: left.map(r => r.n), s: left.length ? left[0].s + left[0].n * GAP : 0 }; }
+  keep() { const left = this.cars.filter(r => !r.dead && !r.out); return { ...super.keep(), stopped: this.stopped, guns: this.guns, left: left.map(r => r.n), s: left.length ? left[0].s + this.gap(left[0].n) : 0 }; }
   release() { super.release(); this.tell.scenery?.()?.dust?.off?.(); this.rides.release(); }
 }
 void _w;

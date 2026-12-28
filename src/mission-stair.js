@@ -77,7 +77,7 @@ export class Stair extends Sand {
     if (n === 2) { const q = this.friends = new Tamarisk(this, { n: 3, hp: 900 }); q.call(TAMAR.x + 900, TAMAR.z + 400, 240, TAMAR); q.round(TAMAR.x, TAMAR.z, 900, 220); }
   }
   send() { // two helicopters past the arch, up and down between two bends
-    const path = [this.archS + 2600, this.archS + 3600, this.archS + 4600, this.archS + 3600].map(s => { const p = this._at(s, [0, 0]), q = this.here(p[0], p[1]); return { x: q.x, z: q.z }; }); return this.C.spawnHelis?.({ n: 2, x: path[0].x, z: path[0].z, path, high: 110, hold: 5 })?.length ?? 2;
+    const more = this.m.again ? -1100 : 0, path = [this.archS + 2600 + more, this.archS + 3600, this.archS + 4600, this.archS + 3600].map(s => { const p = this._at(s, [0, 0]), q = this.here(p[0], p[1]); return { x: q.x, z: q.z }; }); return this.C.spawnHelis?.({ n: this.m.again ? 3 : 2, x: path[0].x, z: path[0].z, path, high: 110, hold: 5 })?.length ?? 2;
   }
   // She flies the line itself: round every bend, on her wingtip, so far ahead of him; if he is late she waits, if he is quick she is flat out
   _show(f, dt) {

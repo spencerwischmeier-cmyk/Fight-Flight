@@ -15,7 +15,7 @@ export const CARAVAN = {
   brief: ['a36Brief1', 't36Brief2', 'v36Brief3'],
   expect: 'They come from behind the dunes. First you see only dust, standing up over a ridge: go there at once. Gun lorries run beside the caravan and shoot into it, helicopters come low. Losing all five lorries loses it.',
   suits: { by: 'speed', text: 'A fast one does well: it comes first from one side and then from the other.' },
-  lives: 4, ranks: { S: 20000, A: 16500, B: 11000, easy: { S: 16300, A: 13500, B: 9500 }, hard: { S: 24000, A: 16000, B: 8000 } },
+  lives: 4, ranks: { S: 19700, A: 16500, B: 11000, easy: { S: 16300, A: 13500, B: 9500 }, hard: { S: 24000, A: 16000, B: 8000 } },
   whys: { caravan: 'The whole caravan was lost' },
   hints: { caravan: 'Look for dust over a ridge and be there before they are over it. Whoever is nearest the lorries first.', down: 'The gun lorries shoot at you as well: come at them from the side, and low.' },
   goal: { island: 'The Long Dunes', reach: 4000 },
@@ -66,7 +66,10 @@ export class Caravan extends Sand {
   get left() { if (!this._l || this._ln !== this.gone) { this._ln = this.gone; (this._l ??= []).length = 0; for (const r of this.ours) if (!r.dead) this._l.push(r); } return this._l; }
   // the middle of the caravan, and which way it goes
   _mid() { const L = this.left; let s = 0; for (const r of L) s += r.s; s = L.length ? s / L.length : 0; const p = this.road.at(s, this._r ??= {}); this.mids = s; this.mh = p.h; return this.here(p.x, p.z, 0, _v); }
-  begin(n) { this.todo = PLAN[n].map(x => ({ ...x })); }
+  begin(n) {
+    this.todo = PLAN[n].map(x => ({ ...x })); if (!this.m.again) return;          // (flown again: from the other side, and what came in lorries comes on rotors first)
+    const T = this.todo.filter(x => x.what === 'cars' || x.what === 'helis'), was = T.map(x => [x.what, x.n, x.run]); for (const x of this.todo) x.side = -x.side; T.forEach((x, i) => { [x.what, x.n, x.run] = was[(i + this.m.again) % T.length]; });
+  }
   _sign(x) { const M = this._mid(), a = this.mh - x.side * Math.PI / 180, lead = this.B.speed * AWAY; const w = { ...x, t: AWAY, x: M.x - Math.sin(a) * x.run - Math.sin(this.mh) * lead - this.C.player.pos.x, z: M.z - Math.cos(a) * x.run - Math.cos(this.mh) * lead - this.C.player.pos.z }; const P = this.C.player.pos; w.gx = P.x + w.x - this.goal.x; w.gz = P.z + w.z - this.goal.z; this.signs.push(w); this.tell.toast(x.what === 'helis' ? 'Dust over a ridge: helicopters' : 'Dust behind a ridge', 'bad'); this.tell.beep?.(520, 0.12, 0.08); if (!this.once('t36Dust', 6, 0, 5)) this.once(x.side > 0 ? 'w36Right' : 'v36Left', 5, 0, 5); }
   _come(w) {
     if (w.what === 'cars') { const list = this.rides.theirs(Array.from({ length: w.n }, (_, i) => ({ kind: 'guncar', x: w.gx + i * 26, z: w.gz + i * 34, h: 0, speed: 44 })), { guncar: { armour: 60, gunRange: 1300, flakRange: 0, gunEvery: 0.2 } }); list.forEach((r, i) => { r.drive = (q, dt) => this._hunt(q, dt); r.lane = 70 + 34 * i; r.hand = w.side > 0 ? 1 : -1; r.dust = 1.3; r.back = -60 - 90 * i; this.cars.push(r); }); }

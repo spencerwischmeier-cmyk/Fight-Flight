@@ -57,7 +57,7 @@ export class Organ extends Sand {
   begin(n) {
     const C = this.C, K = this.K;
     if (n === 0) {
-      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, shy: (C, x, d) => this._shy(C, x, d), evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.6 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
+      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; if (this.m.again) this.hand = -1; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, shy: (C, x, d) => this._shy(C, x, d), evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.6 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
     } else if (n === 1) {
       const b = this.bag ?? this.here(200, 200); this.spot = { x: b.x - this.goal.x, z: b.z - this.goal.z }; this._flat(this.spot); this.friends.call(this.spot.x - 2600, this.spot.z + 1700, 260, this.spot); this.sat = 0; this.stage = 'in'; for (const f of this.friends.list) f.pilot = (x, dt) => this._land(x, dt); this.flights = [[2, 'fighter', 5600, -3200, 8], [3, 'drone', -5200, 2600, 26], [2, 'fighter', -1800, -6400, 44]]; this.came = [];
     }
