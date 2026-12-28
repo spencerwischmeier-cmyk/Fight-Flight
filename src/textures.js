@@ -253,6 +253,47 @@ export class Pass {
   }
 }
 
+// ---- light in half the bytes. The picture the whole scene is drawn into takes eight bytes a point (half floats, and an alpha nobody reads); red, green and blue as small floats take four (R11F_G11F_B10F). A phone's
+// chip writes that picture out once a frame and reads it twice (the glow's first step, the last pass): some 30 of the 53 MB a frame carries at 1688x780 (tools/passes.node.mjs), and half of them for nothing.
+// But six bits of fraction for red and green and five for blue are steps of one to three in a hundred, and a sky or thin smoke would show them. So two things:
+// - at the end of the scene, in the same pass, all of it is shaken by half a step (World.finish): in the mean every shade stays what it was, and what is left is finer than the film's grain;
+// - that only helps where the chip blends finer than it keeps: most phones' chips work on a small tile of the picture in memory of their own, with more bits, and round once, as the tile is put away. One that rounds at every
+//   layer would lose thin smoke altogether. So the chip is asked, once: forty layers are laid over each other, each thinner than half a step. Only where all of them arrive is the small picture used.
+// null (eight bytes, as ever), or { type, format, cut }: cut, whether it rounds down and not to the nearest. ?light=small or full: whatever the chip says.
+export const SMALL_LIGHT = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat };
+export function lightFormat(renderer, store) {
+  const said = /[?&]light=(small|cut|full)/.exec(globalThis.location?.search ?? '')?.[1], who = `2 ${globalThis.navigator?.userAgent ?? ''}`, small = cut => ({ ...SMALL_LIGHT, cut });
+  if (said) return said === 'full' ? null : small(said === 'cut');
+  if (!SMALL_LIGHT.type || !renderer.extensions?.has('EXT_color_buffer_float')) return null;
+  try { const k = JSON.parse(store?.get('light', '') || 'null'); if (k?.who === who) return k.is ? small(k.is === 'cut') : null; } catch (e) { /* asked again, then */ }      // (a chip answers the same every time: asked once for each version of the browser)
+  let is = '';
+  try { is = askChip(renderer); } catch (e) { console.warn('light in four bytes', e); }
+  try { store?.set('light', JSON.stringify({ who, is })); } catch (e) { /* full: asked again next time */ }
+  return is ? small(is === 'cut') : null;
+}
+const LAYERS = 40, THIN = 0.006;
+function askChip(renderer) {
+  const was = renderer.getRenderTarget(), wiped = renderer.autoClear, opt = { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, rt = new THREE.WebGLRenderTarget(4, 4, { ...SMALL_LIGHT, ...opt }), out = new THREE.WebGLRenderTarget(4, 4, opt), got = new Uint8Array(64);
+  // (the left half: a grey of 1, and forty layers of 2 over it, each 0.6 % solid: the last step a small float can tell from 1 is 0.8 %. The right half: three quarters of a step above 1, once)
+  const base = new Pass(`precision highp float; out vec4 fragColor; void main() { fragColor = vec4(gl_FragCoord.x < 2.0 ? vec3(1.0) : 1.0 + 0.75 * vec3(0.015625, 0.015625, 0.03125), 1.0); }`);
+  const thin = new Pass(`precision highp float; out vec4 fragColor; void main() { float a = gl_FragCoord.x < 2.0 ? ${THIN} : 0.0; fragColor = vec4(vec3(2.0 * a), a); }`, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const read = new Pass(`precision highp float; uniform sampler2D uSeen; out vec4 fragColor; void main() { vec3 c = texelFetch(uSeen, ivec2(gl_FragCoord.xy), 0).rgb - 1.0; fragColor = vec4(gl_FragCoord.x < 2.0 ? c : c * 32.0, 1.0); }`, { uSeen: { value: rt.texture } });
+  const g = new THREE.BufferGeometry(), one = [-1, -1, 0, 3, -1, 0, -1, 3, 0]; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Array.from({ length: LAYERS }, () => one).flat()), 3)); thin.mesh.geometry = g;
+  try {
+    renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.clear(true, false, false); base.render(renderer, rt); thin.render(renderer, rt);
+    const gl = renderer.getContext(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return '';
+    read.render(renderer, out); renderer.readRenderTargetPixels(out, 0, 0, 4, 4, got);
+  } finally { renderer.setRenderTarget(was); renderer.autoClear = wiped; rt.dispose(); out.dispose(); g.dispose(); for (const p of [base, thin, read]) p.material.dispose(); }
+  const all = 255 * (1 - (1 - THIN) ** LAYERS), arrived = [0, 1, 2].every(i => Math.abs(got[20 + i] - all) < 12), up = got[28] > 64 && got[30] > 128;      // (all of them: 55 of 255; none: 0. A point of the second row: x 1, and x 3)
+  return arrived ? (up ? 'near' : 'cut') : '';
+}
+// ...and the shake itself: laid over the finished scene, each point times one and a little, another little every frame, for red, green and blue each its own
+export function shakePass(cut) {
+  return new Pass(`precision highp float; uniform float uTurn; out vec4 fragColor;
+void main() { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTurn, vec2(0.06711056, 0.00583715)))); fragColor = vec4(1.0 + (fract(n + vec3(0.0, 0.333, 0.667)) - ${cut ? '0.0' : '0.5'}) * vec3(0.0115, 0.0115, 0.0230), 1.0); }`, { uTurn: { value: 0 } },
+  { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+}
+
 // Cloud-shaped 3D noise, drawn a slice at a time and read back into a volume texture.
 export function makeNoise3D(renderer, size, kind) {
   const pass = new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } });

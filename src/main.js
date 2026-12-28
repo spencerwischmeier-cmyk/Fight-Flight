@@ -1013,7 +1013,7 @@ async function boot() {
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
   step('Growing the clouds…', 0.2);
   await nextFrame();
-  world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
+  world = new World(renderer, atmo, { quality, store, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise, table: params.get('table') !== '0' });

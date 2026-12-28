@@ -1,7 +1,7 @@
 // The scenery: sky, sea and clouds, drawn as a few full-screen passes.
 import { lendTables } from './textures.js';
 import * as THREE from 'three';
-import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
+import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D, lightFormat, shakePass } from './textures.js';
 import { MOMENT } from './moment.js';
 import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACK_VERT, BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
@@ -34,8 +34,8 @@ export function drawOver(pass, renderer, target) {
 }
 
 // a picture to draw into, in the bright range the scene needs
-function target(w, h, depth) {
-  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: depth });
+function target(w, h, depth, small) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { type: small?.type ?? THREE.HalfFloatType, format: small?.format ?? THREE.RGBAFormat, depthBuffer: depth });
   rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
   rt.texture.generateMipmaps = false;
   return rt;
@@ -89,6 +89,9 @@ export class World {
     const detail = makeNoise3D(renderer, 32, 1);
     this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
     this._n = [0, 0, 0, 0];
+
+    this.light = lightFormat(renderer, opts.store);        // the scene's own picture in half the bytes, where the chip is good for it (textures.js); null: as ever
+    this.shake = this.light ? shakePass(this.light.cut) : null;
 
     // uniforms every pass shares
     this.shared = {
@@ -349,7 +352,7 @@ export class World {
   resize(w, h) {
     this.width = w; this.height = h;
     this.hdr?.dispose();
-    this.hdr = target(w, h, true);
+    this.hdr = target(w, h, true, this.light);
     this._cloudTargets();
   }
 
@@ -461,6 +464,12 @@ export class World {
     const n = this.aurora, was = n.light, a = this.atmo.ambSky, k = 0.55 * this.cloudAmb;
     n.update(this.shared.uCamPos.value, time, Math.min(1, this.bgPass.u.uStars.value / 0.9));
     if (n.light || was) this.cloudPass.u.uAmbTop.value.set(a[0] * this.cloudAmb + LIGHT[0] * GLOW * k * n.light, a[1] * this.cloudAmb + LIGHT[1] * GLOW * k * n.light, a[2] * this.cloudAmb + LIGHT[2] * GLOW * k * n.light);
+  }
+
+  // The scene is drawn, and its picture is still the one drawn into: if that keeps light in four bytes a point, it is shaken by half a step before it is put away (textures.js, lightFormat)
+  finish() {
+    if (!this.shake) return;
+    this.shake.u.uTurn.value = 5.588238 * (this.turns = ((this.turns ?? 0) + 1) % 64); this.renderer.render(this.shake.scene, this.shake.camera);
   }
 
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.

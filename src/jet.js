@@ -2044,6 +2044,7 @@ export class Jet {
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);
     try { renderer.render(this.scene, camera); } finally { renderer.autoClear = false; }
+    world.finish?.();
   }
   // Round 25: in the hangar's hall its reflection is a small picture of its own, which the concrete then shows soft and drawn out toward whoever looks (hangar-room.js, `twinIn`).
   // Drawn at full size straight through the floor, as it still is over the plain walls that stand in for the hall, it was sharp in every point: bright scraps of missiles, legs and rivets under
