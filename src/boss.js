@@ -26,11 +26,13 @@ export const BOSSES = {
   nightwharf: {
     name: 'Nightwharf', line: 'Warship of the air. Four hundred and eighty metres', music: 'boss', half: [238, 88, 187], says: [['bsStep1', 'enemy', 'My guns! He has taken my guns. Turn her round. Turn her round!']], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.28, 1.38, 1.55],
     film: [{ s: 3.4, still: true, from: [0.20, -0.34, -1.55], look: [0, 0, 0.1], fov: 62 }, { s: 4.6, his: true, back: 900, up: 34, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 34, fill: 1.0 }],
+    end: [{ s: 5.4, still: true, from: [1.25, 0.34, -1.45], look: [0, -0.04, 0], fov: 52 }],
     blow: { kind: 'line', from: [0, -2, -190], every: 40, first: 24, fix: 1.25, wide: 62, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
     name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [70, 96, 310], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.4, 2.3, 2.1],
     film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
+    end: [{ s: 6.2, still: true, from: [-1.35, 0.10, -0.95], look: [0, -0.02, -0.12], fov: 54 }],
     blow: { kind: 'side', from: [0, -78, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
@@ -88,11 +90,11 @@ export class Stage {
   _known() { try { return game.store?.get('boss-' + this.id, '0') === '1'; } catch (e) { return false; } }
   _ship(id) { const C = game.combat; let any = null; if (C) for (let i = 0; i < GREAT.length; i++) { const F = C[GREAT[i]]; if (!F?.busy || !F.S?.stage) continue; if (!id || F.S.stage === id || F.S.id === id) return F; any ??= F; } return any; }
 
-  _begin(shots) {
-    if (!shots?.length) return; const C = game.combat; this.film = { shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
+  _begin(shots, end = false) {
+    if (!shots?.length) return; const C = game.combat; this.film = { end, shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
     for (const m of C.missiles) if (m.alive) C._end(m); C.threat = null; for (const b of C.flak) b.t = 0; game.killcam?.end?.('boss'); this.view = game.rig.mode; game.rig.mode = 'chase';          // (from the seat the panel would stand before every shot)
    
-    document.body.classList.add('bossfilm'); this._card(true); game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
+    document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
   }
   skip() { if (this.film && this.film.t > 2) this._cut(); }
   _cut() { if (!this.film) return; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig) game.rig.started = false; if (game.world) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
@@ -111,15 +113,16 @@ export class Stage {
     // (never into a hill, nor into the ship itself, while he looks elsewhere)
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;
     // (nobody sees it: his aircraft comes round until the thing is ahead of him and a little to one side, so that it is there when the picture is his again)
-    if (this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
-    this.hands.y = y; this.hands.brake = this.F && this.F.dist < 2600 ? 1 : 0;
+    if (this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = f.end ? (d < 0 ? 0.6 : -0.6) : d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
+    // (at its end the other way: clear of what is coming down)
+    this.hands.y = y; this.hands.brake = !f.end && this.F && this.F.dist < 2600 ? 1 : 0;
     if (!this.F?.busy || P.dead || f.t >= f.all || (f.t > 2 && this._pressed())) this._cut();
   }
   // where the eye of the film is this moment
   _eye(camera, aspect) {
     const f = this.film, F = this.F, L = this.T.half[2], W = Math.max(this.T.half[0], L); let t = f.t, i = 0; while (i < f.shots.length - 1 && t >= f.shots[i].s) t -= f.shots[i++].s; const s = f.shots[i], k = clamp(t / s.s), cut = i !== f.i;
     const c = Math.cos(F.heading), n = Math.sin(F.heading), at = (v, out) => out.set(F.pos.x + (v[0] * c + v[2] * n) * W, F.pos.y + v[1] * W, F.pos.z + (-v[0] * n + v[2] * c) * W);
-    if (cut) { f.i = i; if (game.world) game.world.reset = true; if (s.his || f.shots.length === 1) { this.el?.classList.add('named'); if (f.i) { play('bossGroan', null, 0.6); game.haptics?.pulse?.(0.8, 0.3, 500); } } }
+    if (cut) { f.i = i; if (game.world) game.world.reset = true; if (!f.end && (s.his || f.shots.length === 1)) { this.el?.classList.add('named'); if (f.i) { play('bossGroan', null, 0.6); game.haptics?.pulse?.(0.8, 0.3, 500); } } }
     let fov = s.fov ?? 45;
     if (s.his) {
       // (a long lens: his own aircraft before it, and all of it behind him)
@@ -236,7 +239,10 @@ export class Stage {
   }
   // As it falls: silence for a breath, then its own sound from end to end, and the great blast's wave as it gets to him
   _ends(dt, F) {
-    const was = this.falling; this.falling += dt; if (was < 1.1 && this.falling >= 1.1) play('bossDeath', F.pos, 1, 12000, { lag: 0 });
+    const was = this.falling; this.falling += dt; const P = game.combat.player;
+    // (whoever has struck the heart is past it a second later, and what he has done would happen behind his back: for some seconds it is seen from beside it. Any button gives him his aircraft back)
+    if (was < 0.55 && this.falling >= 0.55 && this.films && this.T.end && !P.dead && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.T.end, true);
+    if (was < 1.1 && this.falling >= 1.1) play('bossDeath', F.pos, 1, 12000, { lag: 0 });
     const boom = F.boomAt ?? 4; if (was < boom && this.falling >= boom) this.wave = 0;
     if (this.wave >= 0) { const f = game.flight, before = this.wave; this.wave += dt * 1100; if (before < F.dist && this.wave >= F.dist) { this.wave = -1; const k = clamp(1.5 - F.dist / 5000, 0.15, 1); game.rig?.hit?.(0.075 * k); game.haptics?.pulse?.(1, 1, 900); if (f && !game.combat.player.dead) { f.bank += (Math.random() < 0.5 ? -1 : 1) * 0.5 * k; f.pitch = clamp(f.pitch + 0.09 * k, -1.2, 1.2); } play('strikeNear', null, 0.6 * k); } }
   }

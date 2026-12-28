@@ -447,7 +447,7 @@ export class Fortress {
     this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed);
     const y = this.pos.y; this.pos.addScaledVector(this.vel, dt); this.pos.y = this.fallY + (land - 20 * this.scale - this.fallY) * k * k; this.vel.y = dt > 0 ? (this.pos.y - y) / dt : 0;
     this._place();
-    this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
+    this.look.lights.value = Math.max(0, (Math.random() < 0.6 ? 1 : 0.05) * (1 - t / 3.2)) * (this.lit ?? 1);
     // blasts all along it, a great one as it parts; fire and smoke from every wound
     if ((this.popT -= dt) <= 0) {
       this.popT = 0.38 + Math.random() * 0.45;
