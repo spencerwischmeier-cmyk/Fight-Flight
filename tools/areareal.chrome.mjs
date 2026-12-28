@@ -1,7 +1,7 @@
 // A country on the real page (src/areas/), from anywhere: through shot.sh
 //   /home/claude/run/shot.sh 280 env VW=844 VH=390 DPR=1 AREA=desert node tools/areareal.chrome.mjs shots/x.jpg '[{shot}, ...]' [columns]
 // a shot: name, sky "noon", at [x, metres over the GROUND there (or, with `sea` 1, over the water), z, heading, pitch, bank] (x, z metres from the country's middle), cam "nose" (chase, cockpit), fov, js "..." (run before it, G the game),
-//   frames 14 (for the clouds to settle). Prints for each what was drawn, and at the end how long the country took to make. ASK='js expression' prints it at the end (G the game; may be a promise).
+//   frames 14 (for the clouds to settle), o {...} (more for the staged picture: installTestHook in src/main.js: enemies, ui, advance). Prints for each what was drawn, and at the end how long the country took to make. ASK='js expression' prints it at the end (G the game; may be a promise).
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -31,7 +31,7 @@ try {
       if (S.sky !== s.sky) S.setSky(s.sky); for (let i = 0; i < 400 && G.areas?.up; i++) { G.areas.up.relight(1e4); if (!G.areas.up.shading) break; }
       if (s.js) await new Function('G', `return (async () => { ${s.js} })()`)(G);
       if (G.areas?.up) G.areas.up.time = undefined, G.areas.up.up = g + y > 0 ? y : 500;
-      const r = F.still({ w: W, h: H, pos: [X, g + y, Z], hdg, pitch, bank, cam: s.cam, frames: s.frames, t: s.t ?? 20, exp: s.exp }), i = F.renderer.info.render, L = G.areas?.up;
+      const r = F.still({ w: W, h: H, pos: [X, g + y, Z], hdg, pitch, bank, cam: s.cam, frames: s.frames, t: s.t ?? 20, exp: s.exp, ...(s.o ?? {}) }), i = F.renderer.info.render, L = G.areas?.up;
       return { ms: Math.round(r.ms), ground: Math.round(g), calls: i.calls, tris: i.triangles, laid: L?.laid };
     }, s, W, H);
     const f = `/tmp/area-${files.length}-${s.name.replace(/\W+/g, '-')}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(s.name, secs(), 's', JSON.stringify(said));
