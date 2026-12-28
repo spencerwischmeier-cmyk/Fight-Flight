@@ -122,7 +122,8 @@ export class HideoutMeshes {
   }
   *ahead(half, deck) {
     if (this.built) return;
-    this.dock.geometry = buildDock(); yield; this.dockFar.geometry = buildDock(true); this.gate.geometry = buildGate(); this.nest.geometry = buildNest(); this.nestFar.geometry = buildNest(true); yield;
+    this.dock.geometry = buildDock(); yield; this.dockFar.geometry = buildDock(true); this.gate.geometry = buildGate(); { const g = this.gate.geometry; g.attributes.aTag ?? g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); }      // (laid out as the others are, or an iPhone builds its drawing afresh as it is first seen: src/warm-bits.js)
+    this.nest.geometry = buildNest(); this.nestFar.geometry = buildNest(true); yield;
     this.bridge.geometry = buildBridge(half, deck); this.bridgeFar.geometry = buildBridge(half, deck, true);
     this.built = true;
   }

@@ -56,7 +56,7 @@ export class Hours {
     this.sunAt = s;
     const table = s - this.tabled >= 5 + 4 * (this.o.world?.spare ?? 0) || k - this.k > 0.003; if (table) this.tabled = s;
     this._put(k, table);
-    if (s - this.shadedAt >= 2) { this.shadedAt = s; this.part = (this.part + 1) % this.o.parts; this.o.shade(this.part, this.name, k); }
+    if (s - this.shadedAt >= 2) { this.shadedAt = s; this.part = (this.part + 1) % this.o.parts; this.o.shade(this.part, this.name, k, true); }
   }
   _put(k, table) {
     const { atmo, world, skies, late } = this.o, a = skies[this.name], b = late[this.name], A = atmo.kept.get(this.name), B = atmo.kept.get(keyOf(this.name)), look = mixLook(a, b, k, this.look);

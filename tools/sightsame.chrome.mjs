@@ -1,6 +1,6 @@
 // Is anything missed that src/in-sight.js leaves out? The same staged moment drawn twice in one page, as it is and with everything drawn (SIGHT.all), from many places round the airfield and the ship, under several skies: how far the
 // two pictures differ, view by view, beside how far two pictures of the same thing do. The worst are kept side by side, with the difference.
-//   (through run/shot.sh) [DPR=2] [W=844 H=390] node tools/sightsame.chrome.mjs <folder for pictures> [group,group: way, field, ship, long] [sky,sky: noon] [seconds, 270]
+//   (through run/shot.sh) [DPR=2] [W=844 H=390] node tools/sightsame.chrome.mjs <folder for pictures> [group,group: way, field, ship, long, woods] [sky,sky: noon] [seconds, 270]
 import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
@@ -14,6 +14,8 @@ const VIEWS = {
   way: [[-3200, 40, 190, 1], [-2300, 0, 140, 0], [-1700, -60, 100, 4], [-1200, 0, 75, 0], [-800, 20, 52, -2], [-560, 0, 34, 0]].map(at => ({ at, speed: 75 })),
   field: [[-430, 0, 2.4, 0], [-200, 0, 2.4, -25], [40, 0, 2.4, -60], [200, -10, 2.4, -100], [330, 30, 2.4, 160], [120, -260, 120, 140], [-600, -300, 200, 60], [400, 500, 260, -150], [-30, -95, 2.4, 20]].map(at => ({ at, speed: 0 })),
   long: [[-900, 0, 60, 0], [-430, 0, 2.4, -14], [330, 30, 2.4, -150]].map(at => ({ at, speed: 0, fov: 11 })),
+  // (over: along and across the runway, metres above the ground there: the woods' own trees, src/trees.js)
+  woods: [[2600, 300, 60, 0], [2600, 300, 60, 120], [3200, 1900, 90, -70], [-2400, 2400, 150, 40], [4200, -900, 45, 200], [1500, 3200, 300, 150], [-1200, 4300, 110, -20], [5200, 1200, 700, 90]].map(over => ({ over, speed: 200, gear: 0 })),
   ship: [[-6, 110, 21.4], [-6, 60, 21.4], [-4, 420, 45], [-10, 900, 80], [-10, 1250, 100], [-300, 40, 60, 90], [260, -200, 90, -130]].map(ship => ({ ship, speed: 0 })),
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 280000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
@@ -24,6 +26,7 @@ const LOOK = async (sky, o, w, h) => {
   const F = window.__flight, R = F.renderer, gl = R.getContext(), S = F.game.scenery, { SIGHT } = window.__sight ??= await import('/src/in-sight.js'), names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], D = 180 / Math.PI, B = S.base, C = F.game.carrier;
   if (window.__sky !== sky) { S.setSky(sky); window.__sky = sky; }
   if (o.at) { const [u, v, up, off] = o.at, c = Math.cos(B.heading), s = Math.sin(B.heading); o = { ...o, pos: [B.x + c * u - s * v, B.height + up, B.z + s * u + c * v], hdg: Math.atan2(-c, -s) * D - off }; }
+  if (o.over) { const [u, v, up, off] = o.over, c = Math.cos(B.heading), s = Math.sin(B.heading), x = B.x + c * u - s * v, z = B.z + s * u + c * v; o = { ...o, pos: [x, Math.max(0, S.heightAt(x, z)) + up, z], hdg: Math.atan2(-c, -s) * D - off }; }
   if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], o.ship[2], 38400 + o.ship[1]], hdg: o.ship[3] ?? 0 }; }
   F.still({ w, h, cam: 'chase', gear: 1, ...o }); const cam = F.game.camera; if (o.fov) { cam.fov = o.fov; cam.updateProjectionMatrix(); }
   const made = 'made' + !!o.ship; if (!window[made]) { window[made] = true; for (let q = 0; q < 2; q++) { for (const n of names) gl[n] = () => {}; try { for (let k = 0; k < 700 - 400 * q; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; } await new Promise(r => setTimeout(r, 2500)); } for (let k = 0; k < 6; k++) window.__draw(); }
@@ -36,7 +39,7 @@ const LOOK = async (sky, o, w, h) => {
 let bad = 0; const rows = [];
 for (const sky of skies.split(',')) for (const G of groups.split(',')) for (const o of VIEWS[G]) {
   if (Date.now() - t0 > +secs * 1000) { console.log('(out of time)'); break; }
-  const r = await page.evaluate(LOOK, sky, o, W, H), name = `${sky} ${G} ${(o.at ?? o.ship).join(' ')}`; if (r.d.worst > r.e.worst + 4 || r.d.mean > r.e.mean + 0.2) bad++;      // (the sea, the clouds and the grass move from one drawing to the next)
+  const r = await page.evaluate(LOOK, sky, o, W, H), name = `${sky} ${G} ${(o.at ?? o.ship ?? o.over).join(' ')}`; if (r.d.worst > r.e.worst + 4 || r.d.mean > r.e.mean + 0.2) bad++;      // (the sea, the clouds and the grass move from one drawing to the next)
   console.log(`${name.padEnd(34)} ${(r.all / 1000).toFixed(0).padStart(4)}k triangles, now ${(r.on / 1000).toFixed(0).padStart(4)}k   mean ${r.d.mean.toFixed(3)} (twice the same ${r.e.mean.toFixed(3)})   worst block ${r.d.worst.toFixed(1).padStart(5)} (${r.e.worst.toFixed(1)}) at ${r.d.x}, ${r.d.y}   ${r.d.over} points over 12`); rows.push([r.d.worst - r.e.worst, name, r.crop]);
 }
 rows.sort((a, b) => b[0] - a[0]); for (const [i, [w, name, crop]] of rows.slice(0, 6).entries()) { fs.writeFileSync(path.join(out, `worst-${i}.jpg`), Buffer.from(crop, 'base64')); console.log(`worst-${i}.jpg: ${name}, ${w.toFixed(1)} more than twice the same (left as it is now, right with everything drawn, twice as large)`); }

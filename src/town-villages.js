@@ -7,6 +7,7 @@ import { builder } from './base.js';
 import { TOWNS, roadSegments, spotOf } from './town.js';
 import { random } from './town-plan.js';
 import { townShapes, oneHouse, shadowOf, tree, boat, cabin, track, wander, yardWall, HULLS } from './town-near.js';
+import { inSteps, whole } from './in-steps.js';
 
 export const VILLAGES = [
   { name: 'Cleft Landing', island: 'Cleftmoor', x: 50420, z: 49050, seed: 31, houses: 11 },
@@ -69,13 +70,15 @@ export function planVillage(t, over) {
 export function villageLamps(t, over) { const P = planVillage(t, over); return P.lamps.map(([u, v, h], k) => { const p = spotOf(t, u, v); return [p.x, h, p.z, 1, 0.64 + 0.05 * (k % 3), 0.30 + 0.06 * (k % 3), 1.9, 0, 0]; }); }
 export const villageSmoke = (t, over) => planVillage(t, over).houses.filter((h, k) => k % 3 === 1).map(h => { const p = spotOf(t, h.u + h.c * (h.w / 2 - 0.5), h.v + h.s * (h.w / 2 - 0.5)); return { x: p.x, z: p.z, y: h.g + h.eaves + h.d / 2 * h.pitch + 1.2 }; });
 
-export function buildVillage(b, t) {
+export const buildVillage = (b, t) => whole(villageSteps(b, t));
+function* villageSteps(b, t) {
   const T = townShapes(b, t), P = t.plan, g = t.ground;
-  for (const h of P.houses) { oneHouse(T, h, false); T.at(h.u, h.v, h.g, h.c, h.s); shadowOf(T, h, h.w, h.d, h.eaves + h.d / 4 * h.pitch, g); }
-  for (const q of P.sheds) { T.at(q.u, q.v, q.g, q.c, q.s).hall({ w: q.w, d: q.d, eaves: 2.3, rise: 1.5, wall: q.seed < 0.4 ? [0.27, 0.075, 0.045] : TIMBER, kind: 3, tone: [0.20, 0.16, 0.14], roof: 3, seed: q.seed, windows: 9, ends: 9 }); shadowOf(T, q, q.w, q.d, 3, g); }
+  let n = 0; for (const h of P.houses) { if (++n % 5 === 0) yield; oneHouse(T, h, false); T.at(h.u, h.v, h.g, h.c, h.s); shadowOf(T, h, h.w, h.d, h.eaves + h.d / 4 * h.pitch, g); }
+  yield; for (const q of P.sheds) { T.at(q.u, q.v, q.g, q.c, q.s).hall({ w: q.w, d: q.d, eaves: 2.3, rise: 1.5, wall: q.seed < 0.4 ? [0.27, 0.075, 0.045] : TIMBER, kind: 3, tone: [0.20, 0.16, 0.14], roof: 3, seed: q.seed, windows: 9, ends: 9 }); shadowOf(T, q, q.w, q.d, 3, g); }
   for (const q of P.trees) tree(T, q, g(q[0], q[1]));
-  for (const q of P.paths) if (q.pts.length > 1) track(T, q.pts, q.half, g);
-  for (const q of P.walls) yardWall(T, q, g);
+  yield; n = 0; for (const q of P.paths) if (q.pts.length > 1) { track(T, q.pts, q.half, g); if (++n % 6 === 0) yield; }
+  yield; n = 0; for (const q of P.walls) { yardWall(T, q, g); if (++n % 12 === 0) yield; }
+  yield;
   if (P.jetty) {
     const { u, a, b: end } = P.jetty, L = a - end;
     T.at(u, (a + end) / 2, 0).box(0, 0, 1.5, 1.8, 2.6, L, PLANK, 9.2); T.at(u, end + 2.5, 0).box(0, 0, 1.5, 1.8, 7.5, 5, PLANK, 9.5);
@@ -94,11 +97,14 @@ export class Village {
     const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aHouse', 4], ['aShade', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const m = new THREE.Mesh(g, material); m.name = t.name; m.frustumCulled = false; m.visible = false; this.meshes = [m];
   }
-  build() {
-    const b = builder(), own = buildVillage(b, this.t), g = new THREE.BufferGeometry(), m = this.meshes[0];
-    for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
-    g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    m.geometry.dispose(); m.geometry = g; this.built = true; this.shade(m);
-  }
-  see(d, ahead) { if (!this.built && d < (this.t.light ? LIGHT_SEEN : SOON)) this.build(); this.meshes[0].visible = !!this.built && d < (this.t.light ? LIGHT_SEEN : SEEN) && (d < 600 || ahead > -300); }
+  *making() { const b = builder(), own = yield* villageSteps(b, this.t); yield; yield* hang(this, b, own); }
+  see(d, ahead) { if (!this.built && d < (this.t.light ? LIGHT_SEEN + 2000 : SOON)) d < (this.t.light ? LIGHT_SEEN : SEEN) ? this.build() : this.work(1); this.meshes[0].visible = !!this.built && d < (this.t.light ? LIGHT_SEEN : SEEN) && (d < 600 || ahead > -300); }
+}
+inSteps(Village);
+// What a small place's builder made, hung on its mesh (villages, the harbour, the viaduct), a list at a time, and shaded by the hills
+export function* hang(q, b, own) {
+  const g = new THREE.BufferGeometry(), m = q.meshes[0];
+  for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); yield; }
+  g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
+  const it = q.shade({ geometry: g }); if (it?.next) yield* it; q.coarse = b.coarse; q.all = b.idx.length; m.geometry.dispose(); m.geometry = g; q.built = true;
 }

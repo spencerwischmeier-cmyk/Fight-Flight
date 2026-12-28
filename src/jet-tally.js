@@ -45,14 +45,19 @@ const PITCH = 0.17;                                        // from one sign to t
 // Walks from the canopy's lower edge out and down over the skin at `n` places along the cockpit, and lays a net there.
 // Gives { geo, long } (`long`: metres along the body), or null where a shape has no room for it.
 const strips = new WeakMap();
-export function stripFor(model) {
-  if (!strips.has(model)) { let s = null; try { s = makeStrip(model); } catch (e) { console.warn('No room for the kill marks:', e?.message ?? e); } strips.set(model, s); }
-  return strips.get(model);
+export function stripFor(model) { stripWork(model, 1e9); return strips.get(model); }
+// A little of it, `ms` thousandths of a second: true once it is known. (It was 40 ms in one go, in the frame in which the first flight with a kill was won.)
+const underWay = new WeakMap();
+export function stripWork(model, ms) {
+  if (strips.has(model)) return true;
+  let it = underWay.get(model); if (!it) underWay.set(model, it = makeStrip(model));
+  try { const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < ms); if (!r.done) return false; strips.set(model, r.value); } catch (e) { console.warn('No room for the kill marks:', e?.message ?? e); strips.set(model, null); }
+  underWay.delete(model); return true;
 }
-function makeStrip(model) {
+function* makeStrip(model) {
   const glass = model?.parts?.canopy, skin = model?.parts?.skin;
   if (!glass?.attributes?.position || !skin?.attributes?.position) return null;
-  const each = (g, fn) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i + 2 < n; i += 3) fn(p, ix ? ix.getX(i) : i, ix ? ix.getX(i + 1) : i + 1, ix ? ix.getX(i + 2) : i + 2); };
+  const each = function* (g, fn) { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i + 2 < n; i += 3) { fn(p, ix ? ix.getX(i) : i, ix ? ix.getX(i + 1) : i + 1, ix ? ix.getX(i + 2) : i + 2); if (i % 1800 === 1797) yield; } };
   glass.computeBoundingBox(); const B = glass.boundingBox, z0 = B.min.z, z1 = B.max.z;
   const own = model.paint?.tally;            // (a shape may name a place of its own: { from, to, at(z) => [x, y] on the skin, left }: the HD-90, whose panes are too short)
   let from = own?.from ?? z0 + (z1 - z0) * 0.22, to = own?.to ?? z0 + (z1 - z0) * 0.92;
@@ -60,8 +65,8 @@ function makeStrip(model) {
   const num = sidePlan(model), nk = model.paint?.k ?? 1; if (num) { const a = (num.z - num.d) / nk - 0.05, b = (num.z + num.d) / nk + 0.05; if (a < to && b > from) { if (from + to > a + b) from = b; else to = a; } }
   const N = 26, M = 7, wide = GAP + HIGH * ROWS, net = [], pitch = (to - from) / N;
   // what a cut across the shape at each of the N + 1 places gives, on the left side: a list of short lines [x, y] to [x, y]
-  const cuts = g => { const out = Array.from({ length: N + 1 }, () => []), t = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    each(g, (p, ...n) => {
+  const cuts = function* (g) { const out = Array.from({ length: N + 1 }, () => []), t = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    yield* each(g, (p, ...n) => {
       const za = p.getZ(n[0]), zb = p.getZ(n[1]), zc = p.getZ(n[2]), i0 = Math.max(0, Math.ceil((Math.min(za, zb, zc) - from) / pitch)), i1 = Math.min(N, Math.floor((Math.max(za, zb, zc) - from) / pitch));
       if (i0 > i1) return;
       n.forEach((v, k) => { t[k][0] = p.getX(v); t[k][1] = p.getY(v); t[k][2] = p.getZ(v); });
@@ -71,12 +76,12 @@ function makeStrip(model) {
         if (q.length === 2) out[i].push(q); }
     });
     return out; };
-  const G = cuts(glass), S = cuts(skin);
+  const G = yield* cuts(glass), S = yield* cuts(skin);
   const nearest = (segs, x, y) => { let best = null, d = 1e9;
     for (const [a, b] of segs) { const ux = b[0] - a[0], uy = b[1] - a[1], l = ux * ux + uy * uy, t = l > 1e-12 ? Math.min(1, Math.max(0, ((x - a[0]) * ux + (y - a[1]) * uy) / l)) : 0, px = a[0] + ux * t, py = a[1] + uy * t, e = (px - x) ** 2 + (py - y) ** 2; if (e < d) { d = e; best = [px, py]; } }
     return best && [best, Math.sqrt(d)]; };
   for (let i = 0; i <= N; i++) {
-    const z = from + pitch * i, g = G[i].flat(), segs = S[i];
+    yield; const z = from + pitch * i, g = G[i].flat(), segs = S[i];
     if (!(own || g.length) || !segs.length) return null;
     const edge = own ? own.at(z) : g.reduce((a, b) => (b[0] < a[0] - 1e-6 ? b : a)), row = [];
     let at = nearest(segs, edge[0], edge[1])[0], dir = [-0.75, -0.66], gone = 0;
@@ -142,11 +147,13 @@ export class Tally {
     this.mesh.name = 'tally'; this.mesh.visible = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true;
   }
   // On the title and in the hangar, every frame: does nothing unless the record, the aircraft or the paint has changed.
-  refresh(record, model, scheme) {
+  // (`ms`: how long it may think in this frame about where on this aircraft they go; the marks are there once it knows)
+  refresh(record, model, scheme, ms = 1e9) {
     const key = tallyKey(record);
     if (key === this.key && model === this.model && scheme === this.scheme) return false;
+    const signs = tallyOf(record); if (signs.length && !stripWork(model, ms)) { if (model !== this.model) this.shown = 0; return false; }
     this.key = key; this.model = model; this.scheme = scheme;
-    const signs = tallyOf(record), strip = signs.length ? stripFor(model) : null;
+    const strip = signs.length ? stripFor(model) : null;
     this.shown = strip ? signs.length : 0;
     if (!strip) { this.mesh.visible = false; return true; }
     this.mesh.geometry = strip.geo;

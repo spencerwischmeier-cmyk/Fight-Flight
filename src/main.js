@@ -15,6 +15,8 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { shortStep, SHORT } from './shade-shape.js';
+import { shortWalk } from './walk.js';
 import { Spent } from './spent.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
@@ -25,7 +27,7 @@ window.__main = true;                            // (the joined files are here a
 // Everything else. It is asked for at the same moment as the scripts above (index.html lists them all, these after those), but the
 // game does not wait for it to begin: the sky and the clouds are made while it comes, and boot() waits for it where the
 // first of it is needed. (tools/preload.mjs and tools/join.mjs read this list: keep each one as plain as these.)
-let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
+let makePhoto, makeReplay, makeKillCam, makeLanding, Controls, Jet, Combat, MSL, EMSL, PLAYER_TARGET, Hud, between, rockSoon, friendAhead, transportAhead, bringsWith, openBook, paintFor, scenery, arsenal, missions, hangar, installMenus;
 let ahead = null;                                // work done a step a frame while nobody is flying (src/ahead.js)
 let rock = null;                                 // what touching the gorge's walls costs (src/scrape.js)
 let aimer = null;                                // the touch of help with the gun close up (src/aim.js)
@@ -34,7 +36,7 @@ const rest = Promise.all([
   import('./ahead.js'), import('./scrape.js'), import('./photo.js'), import('./aim.js'),
   import('./replay.js'), import('./killcam.js'), import('./paint-own.js'), import('./landing.js'),
 ]).then(([j, c, h, k, s, a, w, r, p, i, e, q, o, z]) => {
-  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead, bringsWith } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
+  ({ Jet } = j); ({ Combat, MSL, EMSL, PLAYER_TARGET } = c); ({ Hud } = h); ({ Controls } = k); ({ friendAhead, transportAhead, bringsWith } = w); ({ between, rockSoon } = r); ({ makePhoto } = p); ({ makeReplay } = e); ({ makeKillCam } = q); ({ makeLanding } = z);
   scenery = s.install; arsenal = a.install; ({ openBook, paintFor } = o);
   ahead = new w.Ahead(); rock = new r.Scrape(); aimer = new i.Aim();
   if (!STILL) game.ahead = ahead;                  // (the test rig has no frames of its own: there everything is built when it is asked for)
@@ -218,7 +220,7 @@ function shadowPicture(size) {
 // kept shadows ride with it: where a point falls in them is worked out from where that point of the aircraft was when
 // they were drawn. From the nose, with no aircraft in the picture, they are not drawn at all.
 const shade = { every: 1, n: 0, was: new THREE.Matrix4(), then: new THREE.Matrix4(), now: new THREE.Matrix4(), bare: false, sum: NaN };
-game.shade = shade;                           // (for the checks)
+game.shade = shade; shade.short = SHORT;      // (for the checks)
 // (in the hangar it stands still under lamps that stand still: drawn again when something on it stirs, and every eighth frame whatever happens (a hood, other stores). It was a sixth of the triangles
 // of the page where an aircraft is chosen, the dearest of the game, each frame. LOOK, round 22)
 const lampAt = new THREE.Vector3(), lampTurn = new THREE.Quaternion();
@@ -235,6 +237,7 @@ function steady() {
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
+  shortStep(jet, STILL ? 1e9 : started && !paused ? 0.7 : 2);      // (what throws it: src/shade-shape.js)
   const seat = rig.mode === 'cockpit' && !photo?.on;
   shade.n++;
   const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every && !steady()) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
@@ -724,8 +727,9 @@ function workAhead() {
 // cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.
 function bringAhead(mission) {
   if (NOWARM || !combat || !mission || typeof mission !== 'object') return;
-  const { aircraft, big } = bringsWith(mission);
+  const { aircraft, big, convoy } = bringsWith(mission);
   for (const id of aircraft) ahead.want('friend:' + id, () => friendAhead(id, combat, jet), true);
+  if (convoy) ahead.want('friend:transport', () => transportAhead(combat), true);
   for (const k of big) { const e = combat[k], look = e?.look; if (e && !look?.built) ahead.want(k, () => (e.ahead ? e.ahead() : look.ahead()), true); }
 }
 let replay = null;                               // replay: the flight just flown, seen again (src/replay.js) end replay
@@ -1020,7 +1024,7 @@ async function boot() {
   await nextFrame();
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
-  jet = new Jet(renderer, world, atmo, chosen('jet'));
+  jet = new Jet(renderer, world, atmo, chosen('jet')); shortWalk(jet.scene); shortWalk(jet.group);      // (src/walk.js: what is hidden is not asked where it is)
   jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   orderPasses(jet.probe, { scene: world.backdrop, camera });

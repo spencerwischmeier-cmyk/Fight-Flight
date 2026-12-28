@@ -286,9 +286,13 @@ export class FriendMids {
   work(ms = 1.5) {
     const J = this.job; if (!J) return;
     try {
+      if (J.shape) {      // (its shape is there: what throws shade on it, then its mesh, a frame each)
+        if (!J.casters) { J.casters = castersOfCraft(J.model.paint, J.shape); J.span = spanOf(J.model, J.shape); return; }
+        const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(J.shape, mark, tip, J.model.anchors.head ?? J.model.anchors.eye, J.casters, J.span); this.job = null; return;
+      }
       if (!J.run) { J.model = buildAircraft(J.id, { plain: true }); J.run = middle(J.model); return; }
       const until = performance.now() + ms;
-      do { const r = J.run.next(); if (r.done) { const { mark, tip } = marksOf(J.model); this.kinds[J.id].mesh = this._mesh(r.value, mark, tip, J.model.anchors.head ?? J.model.anchors.eye, castersOfCraft(J.model.paint, r.value), spanOf(J.model, r.value)); this.job = null; return; } } while (performance.now() < until);
+      do { const r = J.run.next(); if (r.done) { J.shape = r.value; return; } } while (performance.now() < until);
     } catch (err) {
       this.kinds[J.id] = null; this.job = null;          // (it keeps its far-off shape)
     }

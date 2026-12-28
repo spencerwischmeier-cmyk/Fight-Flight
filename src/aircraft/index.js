@@ -204,12 +204,12 @@ export function buildAircraft(id, opts = {}) {
 }
 // The same work one stage a call (src/ahead.js calls it once a frame): true once the aircraft is built and kept. An
 // aircraft asked for with buildAircraft while it is half done is finished there and then.
-export function buildAhead(id, plain = false) {
-  const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id + (plain ? ':plain' : '');
+export function buildAhead(id, plain = false, far = false) {
+  const entry = airframeById(id) ?? airframeById(FIRST_JET), key = entry.id + (far ? ':far' : '') + (plain ? ':plain' : '');
   used.set(key, ++uses);
   if (built.has(key)) return true;
   if (!shapeHere(entry.id)) { wantShape(entry.id); return false; }
-  if (!half.has(key)) half.set(key, stages(entry, false, false, plain));
+  if (!half.has(key)) half.set(key, stages(entry, far, false, plain));
   let r; try { r = half.get(key).next(); } catch (e) { half.delete(key); throw e; }
   if (!r.done) return false;
   half.delete(key); built.set(key, r.value);

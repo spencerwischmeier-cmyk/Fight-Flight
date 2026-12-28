@@ -4,7 +4,7 @@
 // fired, negative before) and of the wire (`stage.trap`, `stage.free`), so nothing has to be kept or put back.
 import * as THREE from 'three';
 import { DECK, portAt, runX } from './carrier-shape.js';
-import { Kit } from './carrier-deck-shape.js';
+import { Kit, kitSpeck } from './carrier-deck-shape.js';
 
 const Y = DECK.y, DEG = Math.PI / 180, CLOTHES = 250;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -72,7 +72,8 @@ export class Crew {
       o.at = attr('iAt', 4); o.pose = attr('iPose', 4); o.arms = attr('iArms', 4); o.legs = attr('iLegs', 3); o.tone = attr('iTone', 3);
       o.mesh = new THREE.Mesh(g, material); o.mesh.name = name; o.mesh.frustumCulled = false; o.mesh.visible = false; o.mesh.matrixAutoUpdate = o.mesh.matrixWorldAutoUpdate = false; return o;
     };
-    this.near = set(NEAR, 'deck crew near'); this.rest = set(n, 'deck crew'); this.mesh = this.rest.mesh; this.close = this.near.mesh; this.g = this.rest.g;
+    this.near = set(NEAR, 'deck crew near'); this.rest = set(n, 'deck crew'); for (const o of [this.near, this.rest]) { const s = kitSpeck(true); for (const k in s.attributes) o.g.setAttribute(k, s.attributes[k]); o.g.setIndex(s.index); }      // (until build())
+    this.mesh = this.rest.mesh; this.close = this.near.mesh; this.g = this.rest.g;
     this.hue = PEOPLE.map(([who], i) => { const c = JERSEY[who], k = 0.74 + 0.3 * ((i * 0.618) % 1), grey = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2], old = 0.12 + 0.26 * ((i * 0.377) % 1); return c.map(x => (x + (grey * 1.1 - x) * old) * k); });          // (washed and bleached by the sun: no two alike)
     const s = new THREE.InstancedBufferGeometry(), attr = (k, w, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); s.setAttribute(k, a); return a; }; s.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 0, 1, -1, 0, 1]), 3)); s.setIndex([0, 1, 2, 0, 2, 3]); this.at = attr('iAt', 4, n + 1); this.pose = attr('iPose', 4, n + 1); s.instanceCount = n + 1;          // (one more: what is under tow)
     this.shade = new THREE.Mesh(s, shade); this.shade.name = 'crew shadows'; this.shade.frustumCulled = false; this.shade.visible = false; this.shade.renderOrder = -0.5; this.shade.matrixAutoUpdate = this.shade.matrixWorldAutoUpdate = false;

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
-import { deckSteps, deckSheet, wings } from './carrier-deck-shape.js';
+import { deckSteps, deckSheet, kitSpeck, wings } from './carrier-deck-shape.js';
 import { HELI, heliAt } from './carrier-heli.js';
 import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
@@ -29,10 +29,10 @@ export class DeckClose {
     const world = game.world ?? ship.C?.world, atmo = game.atmo ?? ship.C?.jet?.atmo; this.u = deckUniforms(far, world, atmo);          // (made with the fight, before the notice board has the world on it)
     const mat = (v, f, defines = {}) => new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: v, fragmentShader: f, defines });
     const mesh = (g, m, name, order) => { const o = new THREE.Mesh(g, m); o.name = name; o.visible = false; o.frustumCulled = false; o.renderOrder = order; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
-    this.skin = mesh(new THREE.BufferGeometry(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(new THREE.BufferGeometry(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
+    this.skin = mesh(deckSheet(), mat(SKIN_VERT, SKIN_FRAG), 'deck skin', -1); this.fit = mesh(kitSpeck(), mat(FIT_VERT, FIT_FRAG), 'deck fittings', -2); this.fit.material.side = THREE.DoubleSide;
     this.crew = new Crew(mat(FIT_VERT, FIT_FRAG, { CREW: 1 }), Object.assign(mat(SHADE_VERT, SHADE_FRAG), { transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.crew.mesh.renderOrder = this.crew.close.renderOrder = -3;
     // (the parked aircraft, the one under tow and the helicopter are the last of the fittings' faces: a mesh of their own over the same corners, for they are seen from twice as far)
-    this.parked = mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { ...this.u, uFar: { value: PLANES } }, vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide }), 'deck aircraft', -2);
+    this.parked = mesh(this.fit.geometry, new THREE.ShaderMaterial({ uniforms: { ...this.u, uFar: { value: PLANES } }, vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide }), 'deck aircraft', -2);
     this.shown = [this.fit, this.parked, this.crew.close, this.crew.mesh, this.skin, this.crew.shade]; this.steel = mat(HULL_VERT, HULL_FRAG);          // (steel: what the ship's own hull wears meanwhile)
     // (a speck in the same steel, never shown: the warm-up of src/main.js draws all that the scene holds once, out of sight, or the paint would be compiled as she comes near)
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); this.meshes = [...this.shown, mesh(speck, this.steel, 'deck steel', 0)];
@@ -42,7 +42,7 @@ export class DeckClose {
   *steps() {
     if (this.ready || this.plain) return;
     const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
-    this.skin.geometry = deckSheet(); this.crew.build(); yield; this._bare(); { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
+    this.skin.geometry = deckSheet(); yield; this.crew.build(); yield; yield* this._bare(); if (this.ready) return; { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.
   photo() {
@@ -51,9 +51,10 @@ export class DeckClose {
   }
   // The ship's own hull without the plain things on its deck (block people, tractors, crane, trolleys, painted number): mine stand there
   // instead. The same corners, another list of faces; whatever FOES puts on the deck goes the same way: anything over the plates and clear of the island.
-  _bare() {
+  *_bare() {
     const g = this.ship.hull.geometry, I = g?.index, P = g?.attributes.position; if (!I) return; const keep = [], a = I.array, p = P.array, col = g.attributes.color.array, end = g.userData?.plain ?? a.length;          // (what he marks as plain comes last: mine is finer)
     for (let i = 0; i < end; i += 3) {
+      if (i % 3000 === 2997) yield;
       let lo = 99, hi = -99, x = 0, z = 0, out = -99, near = 99; for (let k = 0; k < 3; k++) { const v = a[i + k] * 3; near = Math.min(near, p[v]); lo = Math.min(lo, p[v + 1]); hi = Math.max(hi, p[v + 1]); x += p[v] / 3; z += p[v + 2] / 3; out = Math.max(out, p[v]); }
       const over = hi > Y + 0.04 && lo > Y - 0.02 && hi < 25.4 && out < 21.55 && x > portAt(z) + 1.2 && !(Math.abs(x - DECK.ball.x) < 6 && Math.abs(z - DECK.ball.z) < 2.2);
       const raft = hi < Y - 1.6 && lo > Y - 2.7 && (x > starAt(z) + 1.15 || x < portAt(z) - 1.15) && col[a[i] * 3] > 0.45;          // (mine are drums)
@@ -62,8 +63,8 @@ export class DeckClose {
       if (!over && !raft && !pane && !beam) keep.push(a[i], a[i + 1], a[i + 2]);
     }
     // (and without the deck's own plates, which are my skin's at every distance: two sheets a finger apart would flicker from two kilometres off)
-    const topless = (g, list) => { const p = g.attributes.position.array, to = []; for (let i = 0; i < list.length; i += 3) { const y = [0, 1, 2].map(k => p[list[i + k] * 3 + 1]); if (!(Math.min(...y) > Y - 0.02 && Math.max(...y) < Y + 0.1)) to.push(list[i], list[i + 1], list[i + 2]); } const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new list.constructor(to), 1)); b.boundingSphere = g.boundingSphere; return b; };
-    this.whole = g; this.bare = topless(g, new a.constructor(keep)); this.decked = topless(g, a); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = topless(s, s.index.array); }
+    const topless = function* (g, list) { const p = g.attributes.position.array, to = []; for (let i = 0; i < list.length; i += 3) { if (i % 9000 === 8997) yield; const a = p[list[i] * 3 + 1], b = p[list[i + 1] * 3 + 1], c = p[list[i + 2] * 3 + 1]; if (!(Math.min(a, b, c) > Y - 0.02 && Math.max(a, b, c) < Y + 0.1)) to.push(list[i], list[i + 1], list[i + 2]); } const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new list.constructor(to), 1)); b.boundingSphere = g.boundingSphere; return b; };
+    this.whole = g; this.bare = yield* topless(g, new a.constructor(keep)); this.decked = yield* topless(g, a); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = yield* topless(s, s.index.array); }
   }
 
   // ---------------------------------------------------------------- the shadows
