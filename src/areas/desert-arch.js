@@ -18,7 +18,7 @@ vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4)
 void main() {
   vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz; lodM = log2(metres);
   float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 330.0).r, big = textureLod(uNoise, p / 2900.0, 1.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 41.0, lodM + 2.63).g;
-  float bed = (vWorld.y + dot(vLand, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x; vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), 0.3 * metres) * uBedAt.x, 0.0), vec2(0.0)); vec3 stone = beds.rgb * beds.rgb;
+  float bed = (vWorld.y + 30.0 * (big - 0.5) + 8.0 * (mid - 0.5) + dot(vLand, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x; vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), 0.3 * metres) * uBedAt.x, 0.0), vec2(0.0)); vec3 stone = beds.rgb * beds.rgb;
   float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
   if (level) { t = rockAt(p, seam ? vec2(metres, 0.0) : goX.xz, seam ? vec2(0.0, metres) : goY.xz, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
   else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
@@ -30,15 +30,16 @@ void main() {
   vec3 col = stone * (sunE * max(dot(N, uSunDir), 0.0) * face * 0.3183 + amb); if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, vWorld.y) * dist, dist); gl_FragColor = vec4(mix(airColor(skyLow(to.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left), 1.0);
 }`;
-export function buildArch(kit) {
-  const T = kit.THREE, nx = -ARCH.dz, nz = ARCH.dx, N = 132, R = 44, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [];
-  for (let i = 0; i <= N; i++) { const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.6 + 0.9 * Math.abs(s) / HALF_SPAN;
+export function* buildArch(kit) {
+  const T = kit.THREE, nx = -ARCH.dz, nz = ARCH.dx, N = 100, R = 34, o = { top: 0, low: 0, wide: 0 }, P = new Float32Array((N + 1) * R * 3), idx = [];
+  for (let i = 0; i <= N; i++) { if (i % 12 === 11) yield; const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2, rough = 0.6 + 0.9 * Math.abs(s) / HALF_SPAN;
     for (let k = 0; k < R; k++) { const t = k / R * 6.28319, c = Math.cos(t), q = Math.sin(t), v = Math.sign(q) * Math.pow(Math.abs(q), 0.58) * tall; let y = mid + v, u = Math.sign(c) * Math.pow(Math.abs(c), 0.5) * o.wide;
       // (beds that stand out and beds worn back, blocks gone from its edges, its foot spreading into the wall)
       u += Math.sign(c) * Math.min(1, Math.abs(c) * 2.5) * rough * (4.2 * Math.sin(y / 5.3 + 2.0 * noise(s / 70, 3)) + 13 * noise(s / 48 + 9, y / 34) + 6 * noise(s / 17, y / 11)); y += rough * (7 * noise(s / 30, u / 26 + 5) + 3 * noise(s / 11, u / 9)); const e = (i * R + k) * 3; P[e] = ARCH.x + nx * s + ARCH.dx * u; P[e + 1] = y; P[e + 2] = ARCH.z + nz * s + ARCH.dz * u; } }
-  for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) { const p = i * R + k, q = i * R + (k + 1) % R; idx.push(p, q, p + R, q, q + R, p + R); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals();
+  yield; for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) { const p = i * R + k, q = i * R + (k + 1) % R; idx.push(p, q, p + R, q, q + R, p + R); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); yield; g.computeVertexNormals(); yield;
   { const n = g.attributes.normal, v = (N >> 1) * R + (R >> 2); if (n.getY(v) < 0) { for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i]; } }
   const u = kit.land.u, pick = {}; for (const k of ['uNoise', 'uCliff', 'uBeds', 'uSkyLut', 'uBedAt', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uFill', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc']) if (u[k]) pick[k] = u[k];
-  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: pick }))); m.name = 'the arch'; m.frustumCulled = false; kit.add(m, { see: 20000, x: ARCH.x, z: ARCH.z, r: 320 }); return m;
+  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: pick }))); m.name = 'the arch'; m.frustumCulled = false; kit.add(m, { see: 7500, x: ARCH.x, z: ARCH.z, r: 320 }); return m;
 }
+export const SHADERS = [['the arch', VERT, FRAG]];      // (for tools/desertglsl.node.mjs)

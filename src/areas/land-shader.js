@@ -4,6 +4,7 @@
 // ---- for a country's own words (`AREA.glsl.ground`, put in after the grounds are mixed and before the light). There is to use:
 //   p (vec2, the world's metres), land (vec2, metres from the country's middle: vLand), h (metres up), steep (0 level to 1 a wall), Ng (the way the ground faces), metres (how much of the ground a point of the picture covers),
 //   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
+// `AREA.glsl.beds`: metres to be added to the height as the beds of the rock read it (land, vWorld, big, mid, fine are there): where they swell, thin out or bend.
 //   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
@@ -188,7 +189,7 @@ ${hasRock ? /* glsl */`
   if (rocky > 0.02) {
     float far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
     // beds: bands that follow the height, dip a little with the country and wander
-    float bed = (vWorld.y + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x;
+    float bed = (vWorld.y${A.glsl?.beds ? ` + ${A.glsl.beds}` : ''} + dot(land, uBedAt.yz) + 13.0 * (big - 0.5) + 5.0 * (mid - 0.5) + 1.6 * (fine - 0.5)) * uBedAt.x;
     vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
     stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
     // facets, joints and ledges from the photograph of rock, laid along the face and up it

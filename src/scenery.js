@@ -1082,7 +1082,8 @@ ${LAMP_SOFT}  vec4 mv = viewMatrix * vec4(p, 1.0);
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float far = clamp(1800.0 / dist, 0.16, 1.0) * exp(-uHazeB * dist * thick) * (1.0 - smoothstep(27000.0, 31500.0, dist));
   // (by day all are out but those that lead whoever lands: the bars before the runway, its green end, the four boxes of the way down)
-  float lit1 = aLamp.z >= 20.0 || aLamp.y < 0.0 ? max(uLamps, 0.62) : uLamps; if (lit1 < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  float lit1 = aLamp.z >= 20.0 || aLamp.y < 0.0 ? max(uLamps, 0.62) : uLamps; if (aLamp.y == 0.0 && aLamp.z > 0.0 && aLamp.z < 1.0) lit1 *= smoothstep(0.0, 0.05, uLamps - 0.42 - 0.42 * aLamp.z);      // (lamps that people light, one after the other as it gets dark: kit.lamp with a phase and no blink)
+  if (lit1 < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   vCol = aCol * (lit1 * on * far * (0.6 + 0.4 * min(aLamp.x / 3.0, 3.0)));
   // (some have been wiped this week and some have not: dimmer, and yellower with it)
   vCol *= mix(vec3(0.50, 0.44, 0.33), vec3(1.1), smoothstep(0.0, 0.75, n));

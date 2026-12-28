@@ -131,6 +131,8 @@ export const ART = ['jets-2', 'apron', 'boil', 'corrugated', 'crag', 'deck', 'de
 // (and the pictures of the eight acts: photographed by tools/actfilm.chrome.mjs, painted by tools/actpaint.py for the countries still to come)
 ART.push(...Object.values(WORN));      // (each country's worn land: src/areas/worn.js)
 ART.push(...['home', 'north', 'desert', 'delta', 'peaks', 'fire', 'city', 'charter'].map(k => `art/pic-act-${k}.webp`), ...['home', 'north', 'desert'].map(k => `art/pic2-act-${k}.webp`));
+// (and those of act three's ten missions: tools/desertpics.py)
+ART.push(...['landfall', 'ninewells', 'dust-devil', 'red-stair', 'salt-and-glass', 'caravan', 'the-organ', 'tamar-by-night', 'the-quartermaster', 'old-patience'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 
 // The sounds kept for offline play, a lot at a time and never while somebody is flying: first what any flight needs, then the rest of the lines,
 // and of the music only the tracks that have been heard (all of it is forty megabytes; sw.js plays another of its kind in place of one not kept).
