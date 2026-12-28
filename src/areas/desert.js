@@ -41,6 +41,8 @@ export const AREA = {
   strata: { colours: [[0.36, 0.10, 0.042], [0.60, 0.36, 0.21], [0.42, 0.135, 0.058], [0.24, 0.068, 0.036], [0.52, 0.22, 0.10], [0.70, 0.49, 0.32], [0.39, 0.115, 0.05], [0.30, 0.10, 0.06]], thick: 27, tilt: [-TILT[0], -TILT[1]] },
   sea: { deep: [0.006, 0.055, 0.075], shallow: [0.10, 0.30, 0.27], foam: 0.7 }, rim: 'land',
   air: { haze: [0.72, 0.56, 0.41], thick: 1.35, low: 420 }, skies: ['noon', 'dusk', 'dawn', 'night', 'overcast'], weather: 'dust',
+  // (what stands about is built with three.js, and this file runs in threads of its own too: so it is fetched when it is wanted)
+  things: function* (kit) { let made = null; yield import('./desert-things.js').then(m => { made = m; }); yield* made.build(kit); },
   places: PLACES, over,
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
