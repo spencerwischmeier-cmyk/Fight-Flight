@@ -37,6 +37,15 @@ const INSTALL = async () => {
   };
   window.__way = k => { way = k; w.shake = k === 'near' ? shake.near : k === 'cut' || k === 'coarse' ? shake.cut : null; w.turns = 0; const light = k === 'coarse' ? T.SMALL_LIGHT : null; if (light !== w.light) { w.light = light; const a = w.width, b = w.height; w.resize(a, b); } };
 };
+// (a point that is no number, 0 / 0 or the power of something under nought, is a black or white dot on a phone: where, and which thing draws it. Things are left out by halves until one remains)
+const SEEK = () => {
+  const F = window.__flight ?? { ...window.__game, renderer: window.__game.jet.renderer, game: window.__game }, R = F.renderer, gl = R.getContext(), P = F.post, real = P.render, hdr = F.world.hdr, W = hdr.width, H = hdr.height; let odd = [];
+  const look = () => { odd = []; P.render = () => { R.setRenderTarget(hdr); const d = new Float32Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, d); for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i]) && i % 4 < 3) { const p = i >> 2; if (odd.at(-1)?.[2] !== p) odd.push([p % W, H - 1 - Math.floor(p / W), p]); } }; try { F.game.draw(); } finally { P.render = real; } return odd.length; };
+  const n = look(); if (!n) return 'gone again'; const at = odd.slice(0, 6).map(q => q.slice(0, 2).join(',')), things = []; F.game.jet.scene.traverseVisible(m => { if ((m.isMesh || m.isPoints || m.isLine || m.isSprite) && m.material) things.push(m); });
+  const word = m => { const up = []; for (let p = m; p && up.length < 4; p = p.parent) if (p.name) up.push(p.name); return `${up.join(' < ')} (${[].concat(m.material).map(x => x.name || x.type).join()}, ${m.geometry?.name ?? ''} ${m.geometry?.attributes.position?.count} corners)`; }, hide = (l, on) => { for (const m of l) for (const x of [].concat(m.material)) x.visible = !on; };
+  let part = things; while (part.length > 1) { const a = part.slice(0, part.length >> 1), b = part.slice(part.length >> 1); hide(a, true); const k = look(); hide(a, false); part = k < n ? a : b; }
+  hide(part, true); const k = look(); hide(part, false); return `${n} points: ${at.join(' ')}; without ${word(part[0])}: ${k}`;
+};
 const ALL = ['settle', 'full', ...WAYS, 'again'];
 if (names.length) {
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&light=full`, { waitUntil: 'load' }); await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 }); await page.evaluate(INSTALL); console.log('up', ((Date.now() - t0) / 1000).toFixed(0), 's');
@@ -52,7 +61,7 @@ if (names.length) {
         for (let i = 0; i < 18; i++) F.game.draw(); return 'data:'; }
       window.__read = way === 'full'; for (let i = 0; i < 2; i++) F.game.draw(); return document.querySelector('#view').toDataURL('image/png'); }, way, ...VIEWS[n], W, H).catch(e => String(e));
     if (way === 'settle') continue; if (!got.startsWith('data:')) { console.log(n, way, got.slice(0, 300)); continue; } fs.writeFileSync(`${out}/${n}-${way}.png`, Buffer.from(got.split(',')[1], 'base64'));
-    if (way === 'full') console.log(n.padEnd(10), await page.evaluate(() => window.__held), ((Date.now() - t0) / 1000).toFixed(0), 's');
+    if (way === 'full') { const held = await page.evaluate(() => window.__held); console.log(n.padEnd(10), held, ((Date.now() - t0) / 1000).toFixed(0), 's'); if (!/no number 0$/.test(held)) console.log('   ', await page.evaluate(SEEK).catch(e => String(e))); }
   }
 }
 if (pages.length) {      // (the real page: its frames are held back while one of its moments is drawn all the ways)

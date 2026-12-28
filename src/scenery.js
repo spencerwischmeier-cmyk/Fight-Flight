@@ -354,7 +354,7 @@ void main() {
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
 #ifdef STRUCT
-  vec3 Ng = normalize(vNormal);
+  vec3 Ng = normalize(vNormal + vec3(0.0, 1e-5, 0.0));      // (a sliver of a shape can have a normal of nothing, and the unit vector of nothing is no number: a black square of 4 by 4 points beside a parked aircraft, round 32)
 #else
 ${WORN_LEAN}#endif
 #ifdef BASE
@@ -892,7 +892,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
 #ifdef CLOSE
 ${WEAR_LOOK_IN}  if (gloss > 0.0) {                                         // glass and polished paint: the sky, and the sun in it
     vec3 r = reflect(rd, dot(Ng, rd) > 0.0 ? -Ng : Ng);
-    float f = gloss * (0.09 + 0.91 * pow(1.0 - abs(dot(Ng, rd)), 5.0)) * mix(0.25, 1.0, vShade.y);
+    float f = gloss * (0.09 + 0.91 * pow(max(1.0 - abs(dot(Ng, rd)), 0.0), 5.0)) * mix(0.25, 1.0, vShade.y);
     col = mix(col, mix(vec3(0.05) * amb + 0.04 * sunE * max(uSunDir.y, 0.0), skyLut(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * ${WEAR_HILL}, smoothstep(-0.02, 0.10, r.y)), f) + f * sunE * sun * 0.6 * pow(max(dot(r, uSunDir), 0.0), 160.0);
   }
 #endif
