@@ -69,7 +69,7 @@ export function lorryShape() {
 // The inside of the cave, painted: 640 m across and 46 high, seen from the water. Blue where the day comes through the ice at its roof and its sides, black behind; and along the quay in there a row of lamps, with their light on the wall and in the water before them.
 export function caveShape() {
   const P = painted(), rnd = dice(4711), NX = 80, NY = 9, LAMPS = [-262, -214, -128, -96, -30, 38, 62, 131, 204, 236, 288].map(x => [x + 10 * (rnd() - 0.5), 13 + 9 * rnd(), 0.35 + 0.8 * rnd() ** 1.5]), rib = Array.from({ length: NX + 1 }, () => rnd());
-  const at = (i, j) => [-320 + 640 * i / NX, -3 + 49 * j / NY, 0], hue = ([x, y], i) => {
+  const at = (i, j) => { const x = -320 + 640 * i / NX, mid = 1 - Math.min(1, (x / 160) ** 2); return [x, -3 + (49 - 10 * mid) * j / NY, -12 * mid]; }, hue = ([x, y], i) => {
     const up = Math.max(0, (y - 26) / 20), side = Math.max(0, 1 - (320 - Math.abs(x)) / 70), blue = (0.10 + 0.9 * rib[i]) * (up * up * 0.85 + side * 0.16) + 0.018; let r = 0.045 * blue, g = 0.20 * blue, b = 0.30 * blue;
     for (const [lx, ly, k] of LAMPS) { const d = Math.hypot(x - lx, (y - ly) * 0.9), w = k * (0.42 * Math.exp(-d * d / 110) + 0.055 * Math.exp(-d / 20)) + (y < 6 ? 0.22 * k * Math.exp(-Math.abs(x - lx) / 5) : 0); r += w; g += 0.55 * w; b += 0.19 * w; } return [r, g, b]; };
   const tri = P.each; for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [at(a, b), hue(at(a, b), a)]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }

@@ -42,7 +42,7 @@ export class Falls {
   // Snow comes down a wall from (x0, z0) to (x1, z1), `wide` metres of it, in `secs` seconds, and runs out over the level at its foot.
   slide(x0, z0, x1, z1, wide, secs) { const d = Math.hypot(x1 - x0, z1 - z0) || 1; this.jobs.push({ t: 0, x: x0, z: z0, dx: (x1 - x0) / d, dz: (z1 - z0) / d, sx: -(z1 - z0) / d, sz: (x1 - x0) / d, long: d, wide, secs, n: 0, m: 0, step: sliding }); }
   // The snow is blown off something that lay under it
-  breath(x, y, z, r) { for (let i = 0; i < 11; i++) { const a = i * 2.4, k = 0.4 + 0.6 * Math.random(); this.puff(x + Math.cos(a) * r * 0.4 * k, y + 3, z + Math.sin(a) * r * 0.4 * k, Math.cos(a) * 13 * k, 5 + 7 * Math.random(), Math.sin(a) * 13 * k, 3.6 + 2.4 * Math.random(), r * 0.32, r * (0.9 + 0.7 * Math.random()), 0.95, 0.9, 0.1); } for (let i = 0; i < 9; i++) this.block(x + rnd(r * 0.5), y + 5, z + rnd(r * 0.5), rnd(9), 6 + 8 * Math.random(), rnd(9), 0.9 + 1.3 * Math.random()); }
+  breath(x, y, z, r) { for (let i = 0; i < 11; i++) { const a = i * 2.4, k = 0.4 + 0.6 * Math.random(); this.puff(x + Math.cos(a) * r * 0.4 * k, y + 3, z + Math.sin(a) * r * 0.4 * k, Math.cos(a) * 20 * k, 5 + 14 * Math.random(), Math.sin(a) * 20 * k, 3.6 + 2.4 * Math.random(), r * 0.32, r * (0.7 + 0.9 * Math.random()), 0.6 + 0.35 * Math.random(), 0.8, 0.06); } for (let i = 0; i < 9; i++) this.block(x + rnd(r * 0.5), y + 5, z + rnd(r * 0.5), rnd(9), 6 + 8 * Math.random(), rnd(9), 0.9 + 1.3 * Math.random()); }
 
   // dt: the fight's own time. sunny(p): 0 to 1, how much sun there is at a place (asked for one cloud at a time)
   step(dt, sunny = null) {
