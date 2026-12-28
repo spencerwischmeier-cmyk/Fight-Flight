@@ -12,7 +12,7 @@ const FIRST = 0x84c0;                         // gl.TEXTURE0
 
 export function fewWords(renderer, lists = true) {
   const gl = renderer.getContext(), S = renderer.state; if (!S?.bindTexture || !gl.getUniformLocation) return null;
-  const N = Math.min(32, gl.getParameter?.(0x8b4d) || 32), said = { slots: N, given: 0, moved: 0 };      // (MAX_COMBINED_TEXTURE_IMAGE_UNITS: 32 or more by the standard)
+  const N = Math.min(32, gl.getParameter?.(0x8b4d) || 32), said = { slots: N, given: 0, moved: 0, spared: 0 };      // (MAX_COMBINED_TEXTURE_IMAGE_UNITS: 32 or more by the standard)
   if (lists) said.list = oneList(gl, S);      // (first: what follows lies over it)
   const own = f => gl[f].bind(gl), put = { active: own('activeTexture'), bind: own('bindTexture'), one: own('uniform1i'), many: own('uniform1iv') };
 
@@ -62,12 +62,37 @@ export function fewWords(renderer, lists = true) {
   S.unbindTexture = () => {};                 // (what is not looked for by the shader in use may stay: only that would be a loop)
   const drop = own('deleteTexture'); gl.deleteTexture = t => { for (let i = turns.length; i-- > 0;) if (turns[i].includes(t)) turns.splice(i, 1); const p = known.get(t); if (p) { known.delete(t); if (p.k >= 0) slots[p.k] = null; p.k = -1; for (let i = 0; i < asThree.length; i++) if (asThree[i] === p) asThree[i] = undefined; } drop(t); };
 
+  // ---- switches. After every pass three.js sets the depth's two back to on, and the next pass sets them off again. A switch counts only when something is drawn or wiped, so it is said then, if it is not as it was;
+  // and the edges of a cut-out picture only while there is one
+  const caps = new Map(), flick = (id, want) => { let c = caps.get(id); if (!c) caps.set(id, c = { id, said: null, want }); c.want = want; if (c.said !== want) moved = true; }, throwIt = own('enable'), putIt = own('disable'), mask = own('depthMask'), cut = own('scissor'); let moved = false, deep = null, deepNow = null, edges = null;
+  const settle = () => { moved = false; for (const c of caps.values()) if (c.said !== c.want) { c.said = c.want; if (c.want) throwIt(c.id); else putIt(c.id); } if (deep !== deepNow) mask(deepNow = deep); if (edges && caps.get(0x0c11)?.want) { cut(...edges); edges = null; } };      // (0x0c11: SCISSOR_TEST)
+  gl.enable = id => flick(id, true); gl.disable = id => flick(id, false); gl.depthMask = v => { deep = v; if (v !== deepNow) moved = true; }; gl.scissor = (...a) => { edges = a; moved = true; };
+  const wear = S.setMaterial; S.setMaterial = (m, turned) => { wear(m, turned); if (moved) settle(); };
+  const wipe = own('clear'); gl.clear = bits => { const cutting = caps.get(0x0c11); if (moved && (bits & 0x100 || cutting?.want || cutting?.said)) settle(); wipe(bits); };
+  for (const f of ['clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'blitFramebuffer']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { if (moved) settle(); return g(...a); }; }
+
+  // ---- lists of corners and places that are sent again as they were (a foe's colour, a missile that hangs still): what was sent of a short list is kept beside it, and held against what comes
+  const kept = new WeakMap(), hold = own('bindBuffer'), send = own('bufferSubData'); let inHand = null, held = null;
+  const grip = () => { if (held !== inHand) hold(0x8892, held = inHand); };      // (ARRAY_BUFFER: taken in hand only when something is done with it)
+  gl.bindBuffer = (w, b) => { if (w === 0x8892) inHand = b; else hold(w, b); };
+  for (const f of ['bufferData', 'vertexAttribPointer', 'vertexAttribIPointer', 'getBufferSubData', 'getBufferParameter']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { grip(); if (f === 'bufferData' && a[0] === 0x8892 && inHand) kept.delete(inHand); return g(...a); }; }
+  { const g = own('deleteBuffer'); gl.deleteBuffer = b => { if (inHand === b) inHand = null; if (held === b) held = null; g(b); }; }
+  gl.bufferSubData = (w, to, a, from, n) => {
+    if (w !== 0x8892) { if (from === undefined) send(w, to, a); else send(w, to, a, from, n); return; }
+    if (a.length <= 4096 && a.BYTES_PER_ELEMENT && inHand) {
+      from ??= 0; n = n || a.length - from; let k = kept.get(inHand); if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) kept.set(inHand, k = { a: new a.constructor(a.length), n: 0 });
+      if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n) { let i = from; while (i < end && o[i] === a[i]) i++; if (i === end) { said.spared++; return; } } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
+      grip(); if (n === a.length) send(w, to, a); else send(w, to, a, from, n); return;
+    }
+    grip(); if (from === undefined) send(w, to, a); else send(w, to, a, from, n);
+  };
+
   // ---- the same numbers to the same place
   const round = Math.fround, told = new WeakMap();
   const fresh = (l, v) => { if (l.at !== undefined) return true; const o = told.get(l); if (o && o.length === v.length) { let i = 0; while (i < v.length && o[i] === round(v[i])) i++; if (i === v.length) return false; o.set(v); } else told.set(l, new Float32Array(v)); return true; };
   for (const f of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) { const g = own(f); gl[f] = (l, v) => { if (l && fresh(l, v)) g(l, v); }; }
   for (const f of ['uniformMatrix3fv', 'uniformMatrix4fv']) { const g = own(f); gl[f] = (l, t, v) => { if (l && fresh(l, v)) g(l, t, v); }; }
-  said.turn = () => { frame++; if (frame % 64 === 1 || !turns.length) { turns.length = 0; for (const g of said.inTurns?.() ?? []) { const l = g.map(t => renderer.properties.get(t).__webglTexture); if (l.every(Boolean)) turns.push(l); } } };      // (once a frame)
+  said.turn = () => { frame++; if (frame % 64 === 1 || !turns.length) { turns.length = 0; for (const g of said.inTurns?.() ?? []) { const l = g.map(t => renderer.properties.get(t).__webglTexture); if (!l.every(Boolean)) continue; turns.push(l); let one = false; for (const t of l) { const p = known.get(t); if (p?.k >= 0) { if (one) { slots[p.k] = null; p.k = -1; } one = true; } } } } };      // (once a frame)
   said.held = () => [...known.values()].filter(recent).length;      // (how many pictures the last frames had: for the checks)
   return said;
 }

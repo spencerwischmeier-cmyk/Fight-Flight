@@ -7,7 +7,7 @@
 const LONG = { float: 1, vec2: 2, vec3: 3, vec4: 4, mat3: 12, mat4: 16 }, SORT = { float: 0x1406, vec2: 0x8b50, vec3: 0x8b51, vec4: 0x8b52, mat3: 0x8b5b, mat4: 0x8b5c }, SWIZZLE = ['x', 'xy', 'xyz', 'xyzw'];
 const THING = ['modelViewMatrix', 'modelMatrix', 'normalMatrix'], EYE = ['viewMatrix', 'projectionMatrix', 'cameraPosition'], LAMPS = ['directionalLights', 'pointLights'], SHADE = 'directionalShadowMatrix';      // (three.js's own names; ours begin with a small u and a capital)
 const NAMES = `u[A-Z]\\w*|${[...THING, ...EYE, ...LAMPS, SHADE].join('|')}`;
-const SAID = /\buniform\s+(?:(highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g, WORD = new RegExp(`(\\.\\s*|\\b(?:float|vec[234]|mat[234]|int|bool|ivec[234]|uint|sampler\\w+)\\s+|#\\s*define\\s+)?\\b(${NAMES})\\b`, 'g'), OURS = new RegExp(`^(?:${NAMES})$`);
+const SAID = /\buniform\s+(?:(highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g, WORD = new RegExp(`\\b(?:${NAMES})\\b`, 'g'), OTHER = /(?:\.\s*|\b(?:float|vec[234]|mat[234]|int|bool|ivec[234]|uint|sampler\w+)\s+|#\s*define\s+)$/, OURS = new RegExp(`^(?:${NAMES})$`);
 const bare = t => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ');
 
 // a function may call what it is handed by the same name (three.js: `in mat4 viewMatrix`): there it gets another
@@ -20,8 +20,8 @@ function rename(t, name) {
 // two texts (corners, points) -> { v, f, spots: [{ name, type, at, long }], fours } with their numbers in one list, or null when there is nothing to gain or something here we do not know
 export function inOneList(v, f) {
   if (!/^\s*#version 300 es/.test(v) || !/^\s*#version 300 es/.test(f)) return null; const text = [bare(v), bare(f)];
-  for (const t of text) if (!/\bprecision\s+highp\s+float\b/.test(t) || /\bprecision\s+(mediump|lowp)\s+float\b/.test(t)) return null;
-  for (let i = 0; i < 2; i++) for (const n of ['viewMatrix']) if (new RegExp(`\\bmat4\\s+${n}\\s*[,)]`).test(text[i])) text[i] = rename(text[i], n);
+  for (const t of text) if (/\bprecision\s+(mediump|lowp)\s+float\b/.test(t)) return null;
+  for (let i = 0; i < 2; i++) for (const n of ['viewMatrix', 'modelMatrix']) if (new RegExp(`\\bmat4\\s+${n}\\s*[,)]`).test(text[i])) text[i] = rename(text[i], n);
   // what is said in the two, by name
   const all = new Map(), no = new Set();
   for (const t of text) for (const [, fine, type, list] of t.matchAll(SAID)) for (const one of list.split(',')) {
@@ -29,7 +29,7 @@ export function inOneList(v, f) {
     const lamp = LAMPS.includes(name); if (fine === 'mediump' || fine === 'lowp' || (lamp ? !/^\d+$/.test(n ?? '') || +n > 4 : !LONG[type] || (n !== undefined && !(name === SHADE && n === '1')))) { no.add(name); continue; }
     const was = all.get(name); if (was && (was.type !== type || was.n !== n)) no.add(name); else all.set(name, { name, type, n, uses: 0 });
   }
-  for (const t of text) for (const [, before, name] of t.replace(SAID, ' ').matchAll(WORD)) { if (before) no.add(name); const u = all.get(name); if (u) u.uses++; }
+  for (const t of text) { const rest = t.replace(SAID, ' '); for (const m of rest.matchAll(WORD)) { const u = all.get(m[0]); if (!u) continue; u.uses++; if (OTHER.test(rest.slice(Math.max(0, m.index - 16), m.index))) no.add(m[0]); } }
   const names = [...all.values()].filter(u => u.uses && !no.has(u.name)); if (names.length < 2) return null;
   // where each lies: what the thing drawn brings first (only that far goes over when nothing else changed), then the eye, then the rest; single numbers fill the holes behind the threes
   const spots = [], holes = []; let fours = 0; const rows = n => { const at = fours * 4; fours += n; return at; };
@@ -44,7 +44,7 @@ export function inOneList(v, f) {
   }
   const out = text.map(t => {
     let any = false; const s = t.replace(SAID, (whole, fine, type, list) => { const left = [], gone = []; for (const one of list.split(',')) { const w = how.get(/\w+/.exec(one)?.[0]); if (w) gone.push(`#define ${/\w+/.exec(one)[0]} ${w}`); else left.push(one.trim()); } if (!gone.length) return whole; any = true; return `${left.length ? `uniform ${fine ? fine + ' ' : ''}${type} ${left.join(',')};` : ''}\n${gone.join('\n')}\n`; });
-    return any ? s.replace(/\bprecision\s+highp\s+float\s*;/, m => `${m}\nuniform highp vec4 uList[${fours}];\n`) : s;
+    if (!any) return s; const list = `\nuniform highp vec4 uList[${fours}];\n`, k = /\bprecision\s+highp\s+float\s*;/.exec(s); if (k) return s.slice(0, k.index + k[0].length) + list + s.slice(k.index + k[0].length); return s.replace(/^\s*#version[^\n]*\n(?:\s*#extension[^\n]*\n)*/, m => m + list);      // (a text of corners need not say how fine it reckons)
   });
   return { v: out[0], f: out[1], spots, fours };
 }
