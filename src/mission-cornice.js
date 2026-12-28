@@ -18,7 +18,7 @@ export const CORNICE = {
   brief: ['a30Brief1', 'v30Brief2', 'a30Brief3'],
   expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them does not hold: hit it, and it buries what is under it. One lip hangs over the village. Leave that one.',
   suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
-  lives: 4, par: 250, leaks: 5, ranks: { S: 11600, A: 10300, B: 7400, easy: { S: 9600, A: 8700, B: 6800 }, hard: { S: 14400, A: 12300, B: 7500 } },
+  lives: 4, par: 250, leaks: 5, ranks: { S: 12000, A: 10000, B: 7400, easy: { S: 9700, A: 9300, B: 8000 }, hard: { S: 14400, A: 11500, B: 6800 } },
   look: 'wall',
   through: { one: 'A lorry', did: 'is lost', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
   whys: { village: 'The snow came down on the village' },
@@ -30,7 +30,7 @@ export const CORNICE = {
   // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how far it is to the plain, how often a battery fires at them and how often it hits
   wall: {
     lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3205, -1700], name: 'Thole', village: true }],
-    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, halt: 14, sets: { easy: 58, normal: 48, hard: 46 }, reach: 620, every: { easy: 13, normal: 10, hard: 9 }, hits: { easy: 0.35, normal: 0.45, hard: 0.5 }, armour: { easy: 115, normal: 115, hard: 92 },
+    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, halt: 14, sets: { easy: 46, normal: 30, hard: 22 }, reach: 620, every: { easy: 13, normal: 8, hard: 7 }, hits: { easy: 0.35, normal: 0.55, hard: 0.6 }, armour: { easy: 115, normal: 115, hard: 92 },
   },
   calls: { leak: ['d30Lorry', null, 'a30Lost', null], win: 'a30Win' },
   phases: [
