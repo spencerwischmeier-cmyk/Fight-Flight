@@ -16,7 +16,7 @@ export const DUSTDEVIL = {
   expect: 'In the dust you see a thousand metres at best, and so do they. Look for lamps. The bar shows how much dust the engine has swallowed: when it is nearly full, climb out into clean air and come in again.',
   suits: { by: 'turn', text: 'One that turns well does best: what you see, you see late.' },
   lives: 4, leaks: 4, par: 270, ranks: { S: 10600, A: 10000, B: 8400, easy: { S: 8500, A: 8000, B: 6400 }, hard: { S: 12800, A: 11500, B: 9300 } },
-  through: { one: 'A lorry', many: 'lorries', row: 'Lorries through', why: 'Too many lorries reached Fort Tamar' },
+  through: { one: 'A lorry', many: 'lorries', row: 'Got through', why: 'Too many lorries reached Fort Tamar' },
   hints: { leak: 'Come in along the column and not across it: one pass can stop two or three.', down: 'When the dust bar is nearly full, climb. Above the storm the engine is clean again in eight seconds.' },
   bar: 'Dust', barOnly: true,
   goal: { island: 'Cairn Ridge', reach: 2600 },
@@ -27,7 +27,7 @@ export const DUSTDEVIL = {
     {
       goal: 'Find the column', plan: 'Find the column in the storm', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'The storm: they are inside it', say: 'a33Go' },
+      start: { toast: 'They are inside the storm', say: 'a33Go' },
       tips: [{ at: 7, say: 'v33Ear' }, { at: 15, toast: 'Go in low, and look for lamps' }],
       done: { toast: 'Lamps! There they are', say: 'a33Lamps' }, rest: 0,
     },

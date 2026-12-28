@@ -17,7 +17,7 @@ export const TAMARNIGHT = {
   expect: 'In the dark nothing locks on from far off. The town sends up flares: go to the light, and what hangs in it can be locked from any distance. They come from two sides at once. The helicopters are slower, the bombers hit harder.',
   suits: { by: 'missiles', text: 'One that carries many missiles does best: the light does not last long.' },
   lives: 4, leaks: 5, ranks: { S: 16500, A: 15000, B: 12000, easy: { S: 13500, A: 12700, B: 9400 }, hard: { S: 19400, A: 16800, B: 13500 } },
-  through: { one: 'An attacker', many: 'attackers', row: 'Hits on the town', why: 'Fort Tamar was hit too often' },
+  through: { one: 'An attacker', many: 'attackers', row: 'Town hit', why: 'Fort Tamar was hit too often' },
   hints: { leak: 'Go where the flare is. The bombers first when they are nearer than the helicopters.', down: 'Stay out of the light yourself: over it, or beside it.' },
   goal: { island: 'Fort Tamar', reach: 1500 },
   start: { at: { ...F(-13600, -8600), y: 1100, toward: F(-9000, -10200) } },
