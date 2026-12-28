@@ -1,5 +1,6 @@
-// The Nightwharf: an invented warship of the air, 216 m from wingtip to wingtip. This file is its shape and nothing
-// else (src/fortress.js flies it and fights it). Nose along -Z, right wing +X, up +Y, metres, true size.
+// The Nightwharf: an invented warship of the air. This file is its shape and nothing else (src/fortress.js flies it and
+// fights it). Nose along -Z, right wing +X, up +Y. It is drawn here 216 m from wingtip to wingtip and flown at SCALE
+// times that (round 34: 3.4, 730 m). Whatever is as large as a man or an aircraft is divided by it (MAN).
 //
 // Layout: a long slab-sided hull with a control tower standing off to the RIGHT of its deck, one broad wing, six
 // separate engines hung well below it with room for a jet to fly between any two, two tall fins joined at the top by
@@ -11,8 +12,9 @@ import * as THREE from 'three';
 import { Part, hull, rowsOf, panel, tone } from './enemy-shapes.js';
 
 export const NAME = 'Nightwharf';
+export const SCALE = 3.4;          // how many times these metres it is in the world
 export const SPAN = 216, BREAK = 26;
-export const TOP_TRIANGLES = 25000;
+export const TOP_TRIANGLES = 40000;
 
 const TOP = [0.165, 0.182, 0.196], BOT = [0.275, 0.290, 0.300], DECK = [0.110, 0.115, 0.120], STEEL = [0.30, 0.31, 0.32];
 const RUST = [0.40, 0.105, 0.035], CREAM = [0.62, 0.58, 0.46], DARK = [0.018, 0.018, 0.022], METAL = [0.13, 0.12, 0.11];
@@ -179,6 +181,56 @@ function strip(out, x, y, z, l, h, side, col, glow, gaps = 0) {
 // a flat mark painted on the deck
 const mark = (x, z, w, l, col, lift = 0.09) => { const P = new Piece(), y0 = deckAt(z - l / 2) + lift, y1 = deckAt(z + l / 2) + lift; return P.quad([x - w / 2, y1, z + l / 2], [x + w / 2, y1, z + l / 2], [x + w / 2, y0, z - l / 2], [x - w / 2, y0, z - l / 2], col); };
 
+// ---- what tells the eye how large it is (the ship is flown at SCALE times these metres, so a man's metre is a third of one): rails, ladders, doors a man goes through with a lamp over each, parked aircraft
+const MAN = 1 / SCALE;
+const bothSides = (P, a, b, c, d, col) => { P.quad(a, b, c, d, col); P.quad(d, c, b, a, col); };
+// a handrail along a line of points: posts every two and a half metres, two bars between
+function rail(out, pts, col = STEEL, h = 1.15 * MAN, every = 2.6 * MAN) {
+  const P = new Piece(), t = 0.05; let left = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay, az] = pts[i - 1], [bx, by, bz] = pts[i], l = Math.hypot(bx - ax, by - ay, bz - az); if (l < 1e-3) continue; const dx = (bx - ax) / l * t * 0.7, dz = (bz - az) / l * t * 0.7;
+    for (const y of [h, h * 0.55]) bothSides(P, [ax, ay + y - t * 0.5, az], [bx, by + y - t * 0.5, bz], [bx, by + y + t * 0.5, bz], [ax, ay + y + t * 0.5, az], col);
+    for (let s = left; s < l; s += every) { const x = ax + (bx - ax) * s / l, y = ay + (by - ay) * s / l, z = az + (bz - az) * s / l; bothSides(P, [x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx, y + h, z + dz], [x - dx, y + h, z - dz], col); left = s + every - l; }
+  }
+  out.push(tag(P));
+}
+// a ladder up a wall that faces `side` (+-1: right or left; 0: ahead), from y0 to y1
+function ladder(out, x, y0, y1, z, side, man = MAN) {
+  const P = new Piece(), w = 0.62 * man, on = (u, y) => (side ? [x, y, z + u] : [x + u, y, z]);
+  for (const u of [-w, w]) bothSides(P, on(u - 0.05, y0), on(u + 0.05, y0), on(u + 0.05, y1), on(u - 0.05, y1), STEEL); for (let y = y0 + 0.2; y < y1; y += 0.95 * man) bothSides(P, on(-w, y), on(w, y), on(w, y + 0.08), on(-w, y + 0.08), STEEL);
+  out.push(tag(P));
+}
+// a man's door in a wall, dark, and the small lamp over it
+function door(out, x, y, z, side, MAN_ = MAN) {
+  const P = new Piece(), L = new Piece(), a = 0.45 * MAN_, h = 2.05 * MAN_, on = (u, v) => (side ? [x + side * 0.05, y + v, z - side * u] : [x + u, y + v, z - 0.05]); P.quad(on(-a, 0), on(-a, h), on(a, h), on(a, 0), DARK); P.quad(on(a, 0), on(a, h), on(-a, h), on(-a, 0), DARK); bothSides(L, on(-0.35 * MAN_, h + 0.3 * MAN_), on(0.35 * MAN_, h + 0.3 * MAN_), on(0.35 * MAN_, h + 0.66 * MAN_), on(-0.35 * MAN_, h + 0.66 * MAN_), WARM);
+  out.push(tag(P), tag(L, 0, 2.6));
+}
+// one of its fighters, chained down on the deck: fourteen metres long
+function parked(out, x, y, z, turn = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = (u, v, w) => [x + (u * c + w * s) * MAN, y + v * MAN, z + (-u * s + w * c) * MAN], P = new Piece(), G = [0.12, 0.125, 0.13], H = [0.17, 0.175, 0.18];
+  const body = [[-7, 0.25, 1.7, 1.5], [-3, 0.8, 2.5, 1.2], [1, 1.1, 2.4, 1.1], [6.4, 0.95, 2.2, 1.2]];
+  for (let i = 1; i < body.length; i++) { const [z0, w0, t0, b0] = body[i - 1], [z1, w1, t1, b1] = body[i]; P.quad(at(-w0 * 0.5, t0, z0), at(-w1 * 0.5, t1, z1), at(w1 * 0.5, t1, z1), at(w0 * 0.5, t0, z0), H); for (const k of [-1, 1]) bothSides(P, at(k * w0, b0, z0), at(k * w1, b1, z1), at(k * w1 * 0.5, t1, z1), at(k * w0 * 0.5, t0, z0), G); }
+  for (const k of [-1, 1]) { bothSides(P, at(k * 0.9, 1.6, -2), at(k * 5, 1.55, 4), at(k * 5, 1.55, 5.4), at(k * 0.9, 1.6, 5), H); bothSides(P, at(k * 1.0, 2.0, 3.2), at(k * 1.7, 4.4, 5.8), at(k * 1.7, 4.4, 7), at(k * 1.0, 2.0, 6.4), G); }
+  out.push(tag(P));
+}
+const deckY = (z, x) => { const q = secAt(z); return q[4] + q[2] * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(x) / q[1]), q[5])), 1 / q[5]); };
+function humanSize(out, half) {
+  for (const s of [1, -1]) {
+    const L = []; for (let z = half ? BREAK : -72; z <= (half ? 78 : BREAK); z += 7) { const x = s * Math.min(11.6, secAt(z)[1] - 2.2); L.push([x, deckY(z, x), z]); } rail(out, L);
+    if (half) continue;
+    // along the galleries on its flanks, and the walk down the back of each wing
+    rail(out, [[s * 15.1, 0.8, -61], [s * 15.1, 0.8, -31]]);
+    const W = []; for (let x = 16; x <= 100; x += 7) { const w = wingAt(x); W.push([s * x, w.y + w.thick * 0.42, w.lead + (w.trail - w.lead) * 0.42]); } rail(out, W); rail(out, W.map(p => [p[0], p[1] - 0.05, p[2] + 1.4]));
+    for (let z = -56; z < 22; z += 13) { const y = -3.0; door(out, s * (sideAt(z, y + 0.5) + 0.02), y, z, s); } ladder(out, s * 14.15, -8, 3.4, -20, s); ladder(out, s * 14.15, -8, 3.4, 14, s);
+  }
+  if (half) { for (const s of [1, -1]) { ladder(out, s * 12.4, -4, 7, 60, s); door(out, s * (sideAt(66, -1) + 0.02), -1.4, 66, s); } return; }
+  // round each step of the tower, its doors and ladders
+  for (const [x0, x1, z0, z1, y] of [[2.1, 10.9, -29.4, 1.4, 16], [2.6, 10.4, -22.4, -2.6, 22], [2.0, 11.0, -19, -7.1, 25.7]]) rail(out, [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]]);
+  for (const z of [-26, -18, -9, -1]) { door(out, 11.24, 8.6, z, 1); door(out, 1.76, 8.6, z, -1); } for (const z of [-20, -13, -6]) { door(out, 10.66, 16.1, z, 1); door(out, 2.34, 16.1, z, -1); } ladder(out, 1.7, 8, 16, -23, -1); ladder(out, 11.3, 8, 16, -4, 1); ladder(out, 2.2, 16, 22, -8, -1);
+  // its own fighters down the left of the deck, and by the bow
+  for (let i = 0; i < 7; i++) { const z = -58 + i * 6.4; if (Math.abs(z + 14) > 4) parked(out, -8.2, deckY(z, -8.2) + 0.02, z, -0.9); } for (const x of [3.2, 8.2]) parked(out, x, deckY(-60, x), -61.5 + x * 0.2, 0.7);
+}
+
 // A missile launcher: a raised deck house with eight cells, a red cover on each
 function launcher(part, far) {
   const [x, y, z] = part.at, out = [];
@@ -281,6 +333,7 @@ export function buildFortressHull(half = 0, far = false) {
       for (let z = 57; z < 80; z += 4.5) put(block(0, 5.7, z, 7, -0.25, 0.9, WARM), 0, 2.8);
     }
   }
+  if (!far) humanSize(out, half);
   for (const p of PARTS) if (p.kind === 'launcher' && p.half === half) put(launcher(p, far), p.tag);
   // (where the back breaks: red-hot when it is torn open, shut away inside the ship until then)
   const r = secAt(BREAK), P = new Piece(), s = half ? -1 : 1, z = BREAK + s * 0.02, k = 0.86;
@@ -303,4 +356,4 @@ export function buildFortressPiece(what) {
   const g = merge(o); g.deleteAttribute('aTag');
   return g;
 }
-export { Piece, block, drum, tag, merge, STEEL, RUST, CREAM, DARK, METAL, WARM, COLD, EMBER, DECK };
+export { Piece, block, drum, tag, merge, rail, ladder, door, parked, strip, STEEL, RUST, CREAM, DARK, METAL, WARM, COLD, EMBER, DECK };

@@ -11,7 +11,7 @@ import { wornMaterial, madeOf, openUp } from './foe-worn.js';
 export const MAX_SHIPS = 6;
 // Each kind's wake: half her breadth and her length at the water, where her stem is (z), how far astern it is drawn (m, as drawn)
 export const WAKES = {
-  escort: [7 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [10.4 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [8.6 * SHIP_SCALE, 116 * SHIP_SCALE, -58 * SHIP_SCALE, 420],
+  escort: [7 * SHIP_SCALE, 126 * SHIP_SCALE, -62 * SHIP_SCALE, 680], cargo: [10.4 * SHIP_SCALE, 166 * SHIP_SCALE, -82 * SHIP_SCALE, 640], breaker: [12.9 * SHIP_SCALE, 174 * SHIP_SCALE, -87 * SHIP_SCALE, 520],
   skimmer: [9.5, 40, -19, 900],          // (no ship: what src/skimmer.js tears up as it goes over)
 };
 

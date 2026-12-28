@@ -17,18 +17,19 @@ import { sendWinged, wingedLeft, WINGED } from './winged.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = t => t * t * (3 - 2 * t);
 export const SUB_PARTS = PARTS.length, SUB_WAVE = 7;          // free flight sends it as this wave, and every fourteenth after
-const DRAWN = 2600, SINKS = 20, WORLD = 65536;                 // nearer than this to the camera it is drawn in full (m); seconds it takes to go down; the world repeats
-const DEEP = -34, RISE = 7, DIVE = 8, RUN = 58;                // how far under it lies (m); seconds to come up, and to go under; its fastest under water (m/s: it has somewhere to be)
+export const SCALE = 1.6;          // how many times its shape's metres it is in the world (round 33: 300 m)
+const DRAWN = 2600 * SCALE, SINKS = 20, WORLD = 65536;                 // nearer than this to the camera it is drawn in full (m); seconds it takes to go down; the world repeats
+const DEEP = -34 * SCALE, RISE = 7, DIVE = 8, RUN = 58;                // how far under it lies (m); seconds to come up, and to go under; its fastest under water (m/s: it has somewhere to be)
 const OPENS_AT = 2.5, SWING = 3, EVERY = 4.6, STAYS = 15;      // once up: seconds until the doors start to open, how long they take, between missiles, and how long they stand open after the last
 const EACH = { easy: 2, normal: 3, hard: 4 };                  // missiles in a salvo
 const hear = (name, pos, gain = 1, ref = 2200) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* a missing effect is only silence */ } };
 
 const part = (k, id, o) => ({ ...FORT[k], id: 'sub-' + id, ...o });
 export const KINDS = {
-  turret: part('turret', 'gun', { name: 'Deck gun', many: 'deck guns', tag: 'GUN', armour: 120, radius: 9, blast: 1.4, worth: 1, gunRange: 1700, gunEvery: 0.16, flakRange: 3600, flakEvery: 3.4 }),
-  radar: part('radar', 'tower', { name: 'Tower', many: 'towers', tag: 'TOWER', armour: 230, score: 300, radius: 12, blast: 2, worth: 2 }),
-  engine: part('engine', 'stern', { name: 'Stern', many: 'sterns', tag: 'STERN', armour: 230, score: 300, radius: 13, blast: 2.6, worth: 2 }),
-  door: part('radar', 'door', { name: 'Missile well', many: 'missile wells', tag: 'WELL', armour: 170, score: 350, radius: 10, blast: 3, worth: 3 }),
+  turret: part('turret', 'gun', { name: 'Deck gun', many: 'deck guns', tag: 'GUN', armour: 120, radius: 13, blast: 1.4, worth: 1, gunRange: 1700, gunEvery: 0.16, flakRange: 3600, flakEvery: 3.4 }),
+  radar: part('radar', 'tower', { name: 'Tower', many: 'towers', tag: 'TOWER', armour: 230, score: 300, radius: 17, blast: 2, worth: 2 }),
+  engine: part('engine', 'stern', { name: 'Stern', many: 'sterns', tag: 'STERN', armour: 230, score: 300, radius: 19, blast: 2.6, worth: 2 }),
+  door: part('radar', 'door', { name: 'Missile well', many: 'missile wells', tag: 'WELL', armour: 170, score: 350, radius: 14, blast: 3, worth: 3 }),
 };
 export const SUB_LINES = {
   sbArrive: ['awacs', 'Something very big is moving under the water. Watch for a dark shape.'],
@@ -48,9 +49,10 @@ export const SUB_LINES = {
 const LINES = Object.fromEntries(Object.entries(SUB_LINES).map(([k, v]) => ['fw' + k.slice(2), v]));          // (the fortress' code asks for its lines by its own keys)
 
 export const HOLLOWTIDE = {
-  name: SUBMARINE, news: 'sub', parts: PARTS, core: -1, kinds: KINDS, lines: LINES, solid, opens: 8, guns: { easy: 1, normal: 2, hard: 2 }, pay: 600, reach: 120, muzzle: [10, 0.95],
+  scale: SCALE, stage: { lesser: true, name: SUBMARINE, music: 'boss', half: [19, 26, 150], tint: [1, 1.05, 1.1], steps: [{ kinds: ['door'], need: 2 }, { kinds: ['turret', 'radar', 'engine'], need: 2 }] },
+  name: SUBMARINE, news: 'sub', parts: PARTS, core: -1, kinds: KINDS, lines: LINES, solid, opens: 8, guns: { easy: 1, normal: 2, hard: 2 }, pay: 600, reach: 120 * SCALE, muzzle: [10 * SCALE, 0.95 * SCALE],
   say: { found: `${SUBMARINE}: something under the water`, falls: `${SUBMARINE}'s back is broken`, down: `${SUBMARINE} is sunk`, under: 'UNDER WATER' },
-  make: (far, many) => new SubMeshes(far, many),
+  make: (far, many) => new SubMeshes(far, many, SCALE),
 };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4(), _n = new THREE.Matrix4();
@@ -63,7 +65,7 @@ export class Submarine extends Cruiser {
   }
   _say(key, wait, pri) { const l = this.S.lines[key]; if (!l || this.silent) return; try { game.sound?.say?.('sb' + key.slice(2), { who: l[0], text: l[1], pri: pri ?? 5, wait: wait ?? 0.5, ttl: 7, every: 45 }); } catch (e) { /* only words */ } }
   // On the surface, and what can be hit can be hit; under: there, and not to be seen but for its shape
-  get up() { return this.phase === 'armoured' && (this.st === 'top' || (this.st !== 'deep' && this.pos.y > -7)); }
+  get up() { return this.phase === 'armoured' && (this.st === 'top' || (this.st !== 'deep' && this.pos.y > -7 * SCALE)); }
   get under() { return this.phase === 'armoured' && !this.up; }
   // For the radar: about where it will come up, null while it is up or not there. k grows from 0 to 1 over its last twenty seconds
   // under, and the guess closes in with it (900 m out at first): { x, z, k }, the same object every time
@@ -144,7 +146,7 @@ export class Submarine extends Cruiser {
       if (this.stT > 0 || (this.pos.distanceToSquared(_a.set(this.goal.x, this.pos.y, this.goal.z)) > 300 * 300 && this.stT > -14)) return;
       this._go('rise'); this.upN++; this.birds.fill(0); this.said1 = false; hear('hullGroan', this.pos);
     } else if (this.st === 'rise') {
-      if (!this.said1 && this.pos.y > -14) { this.said1 = true; hear('shipSink', this.pos, 0.9); C.emit('sub:up', this); C.toast(`${SUBMARINE} is coming up`, 'bad'); if (this.upN === 1) { this._say('fwUp', 0.3, 6); this._say('fwOut', 5); } }
+      if (!this.said1 && this.pos.y > -14 * SCALE) { this.said1 = true; hear('shipSink', this.pos, 0.9); C.emit('sub:up', this); C.toast(`${SUBMARINE} is coming up`, 'bad'); if (this.upN === 1) { this._say('fwUp', 0.3, 6); this._say('fwOut', 5); } }
       if (this.stT >= RISE) { this._go('top'); this.load = this.salvos > 0 ? this.each : 0; this.nextT = 2.4; this.shots = 0; this.next = 0; this.lastAt = 0; if (this.salvos <= 0) this._say('fwSpent', 1, 6); }
     } else if (this.st === 'top') {
       const wants = this.stT > OPENS_AT && this.count('door') > 0; this.open = clamp(this.open + (wants ? dt : -dt) / SWING, 0, 1);
@@ -181,7 +183,7 @@ export class Submarine extends Cruiser {
     if (this.st !== 'deep') { Fortress.prototype.update.call(this, dt); this._white(dt); return; }
     this.age += dt; this.dist = this.pos.distanceTo(this.C.player.pos); this.mark = null; this._fly(dt); this._place(); this._bubbles(dt);
   }
-  _fight(dt) { if (this.st === 'top' || (this.st === 'rise' && this.pos.y > -3)) super._fight(dt); }
+  _fight(dt) { if (this.st === 'top' || (this.st === 'rise' && this.pos.y > -3 * SCALE)) super._fight(dt); }
 
   _fly(dt) {
     const t = clamp(this.stT / (this.st === 'rise' ? RISE : DIVE), 0, 1);
@@ -203,9 +205,9 @@ export class Submarine extends Cruiser {
   _white(dt) {
     const C = this.C; if (this.dist > 9000 || (this.foamT -= dt) > 0) return;
     const moving = this.st !== 'top', y = this.pos.y; this.foamT = moving ? 0.045 : 0.16;
-    if (moving && y > -30) for (let k = 0; k < 2; k++) {
+    if (moving && y > -30 * SCALE) for (let k = 0; k < 2; k++) {
       const z = this.st === 'rise' ? clamp(-88 + this.stT / RISE * 190 * Math.random(), -90, 90) : rnd(92), s = Math.random() < 0.5 ? -1 : 1; this.world([s * (6 + Math.random() * 8), 0, z], _c, 0); _c.y = 2.4;
-      C._spawn(k ? 'foam' : 'spout', _c, s * Math.cos(this.heading) * 5 + rnd(3), 8 + Math.random() * 11, -s * Math.sin(this.heading) * 5 + rnd(3), 1.4 + Math.random() * 1.1, 5, 17 + Math.random() * 10);
+      C._spawn(k ? 'foam' : 'spout', _c, s * Math.cos(this.heading) * 5 + rnd(3), 8 + Math.random() * 11, -s * Math.sin(this.heading) * 5 + rnd(3), 1.4 + Math.random() * 1.1, 5 * SCALE, (17 + Math.random() * 10) * SCALE);
     } else if (this.wet > 0.72 && !moving) {          // (it runs off in sheets)
       const s = Math.random() < 0.5 ? -1 : 1; this.world([s * 9.5, 5 + Math.random() * 3, rnd(66)], _c, 0); C._spawn('foam', _c, s * Math.cos(this.heading) * 4, -5, -s * Math.sin(this.heading) * 4, 0.9, 1.6, 7);
     } else if (this.speed > 2) { this.world([rnd(4), 0, -92], _c, 0); _c.y = 2.4; C._spawn('foam', _c, rnd(3), 5, rnd(3), 1.1, 3, 11); }
@@ -235,7 +237,7 @@ export class Submarine extends Cruiser {
 
   _place() {
     this.quat.setFromEuler(_e.set(this.pitch, this.heading, this.bank)); this.fwd.set(-Math.sin(this.heading), 0, -Math.cos(this.heading));
-    this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert();
+    this.body.compose(this.pos, this.quat, this.size); this.inv.copy(this.body).invert();
     if (this.phase !== 'falling') { this.halves[0].copy(this.body); this.halves[1].copy(this.body); return; }
     // broken in two: both ends rise as the middle fills, then the halves slide apart and under, the stern last
     const t = this.fallT, u = clamp((t - 3) / (SINKS - 5), 0, 1), sag = 0.12 * smooth(clamp(t / 3, 0, 1));
@@ -247,7 +249,7 @@ export class Submarine extends Cruiser {
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, k = clamp(t / SINKS, 0, 1);
     this.speed *= Math.exp(-dt * 0.3); this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt);
-    this.pos.y += ((-2 - 34 * k * k * k) - this.pos.y) * Math.min(1, dt * 0.8); this.pitch *= 1 - Math.min(1, dt); this._place();
+    this.pos.y += ((-2 - 34 * k * k * k) * SCALE - this.pos.y) * Math.min(1, dt * 0.8); this.pitch *= 1 - Math.min(1, dt); this._place();
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 6)) * (this.lit ?? 1);
     if ((this.popT -= dt) <= 0 && k < 0.7) { this.popT = 0.4 + Math.random() * 0.6; this.world([rnd(6), 6 + Math.random() * 6, rnd(k < 0.3 ? 14 : 70)], _c); if (_c.y > 1) C.explode(_c, 1.1 + Math.random() * 1.5); }
     if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos); for (let i = 0; i < 3; i++) C.explode(this.world([rnd(6), 8, rnd(10)], _c, 0), 3); }
@@ -263,15 +265,15 @@ export class Submarine extends Cruiser {
     if (!this.busy) { this.look.hide(); return; }
     const fall = this.phase === 'falling', y = this.pos.y; if (!fall) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.35;
     this.near = camera.position.distanceTo(this.pos) < DRAWN; const S = this.pic ??= { near: true, broken: false, sunk: false, aim: this.aim, open: 0, birds: this.birds, wet: 1 };
-    S.near = this.near; S.broken = fall; S.sunk = !fall && y < -26; S.open = this.open; S.wet = this.wet; this.look.draw(this.halves, S);
+    S.near = this.near; S.broken = fall; S.sunk = !fall && y < -26 * SCALE; S.open = this.open; S.wet = this.wet; this.look.draw(this.halves, S);
     // (plainest just before it breaks the surface; in the last seconds under, it grows out of the deep)
-    const k = fall || this.dist > 9000 ? 0 : this.st === 'top' ? 0 : this.st === 'deep' ? 0.55 + 0.35 * clamp(1 - this.stT / 6, 0, 1) : clamp((-2 - y) / 14, 0, 1); this.look.dark(this.pos.x, this.pos.z, this.heading, k);
-    this.look.foam(this.pos.x, this.pos.z, this.heading, fall || y < -16 ? 0 : this.speed);
+    const k = fall || this.dist > 9000 ? 0 : this.st === 'top' ? 0 : this.st === 'deep' ? 0.55 + 0.35 * clamp(1 - this.stT / 6, 0, 1) : clamp((-2 - y) / (14 * SCALE), 0, 1); this.look.dark(this.pos.x, this.pos.z, this.heading, k);
+    this.look.foam(this.pos.x, this.pos.z, this.heading, fall || y < -16 * SCALE ? 0 : this.speed);
   }
   glow(S, cam, now) {
     if (!this.busy || this.under) return;
     const d = this.pos.distanceTo(cam);
-    if (this.phase === 'falling') { this.world([0, 4, 0], _a, 0); if (_a.y > -4) S.add(_a.setY(Math.max(_a.y, 4)), 11 + 2 * Math.sin(now * 19), 11, 3, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
+    if (this.phase === 'falling') { this.world([0, 4, 0], _a, 0); if (_a.y > -4) S.add(_a.setY(Math.max(_a.y, 4)), 17 + 2 * Math.sin(now * 19), 11, 3, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
     // the glow out of its open wells, and from far off a spark for each
     if (this.open > 0.3) for (let i = 0; i < WELLS.length; i++) if (this.left[DOOR0 + i]) S.add(this.world([0, WELL.top - 0.5, WELLS[i]], _a, 1), Math.max(4.5, d * 0.0016), 5 * this.open, 2 * this.open, 0.5 * this.open, 0, 0, 0);
     if (this.lit > 0.5 && d < 12000) { const z = Math.max(0.8, d * 0.001); S.add(this.world(LAMPS.right, _a, 0), z, 0.5, 6, 1.4, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 7, 0.6, 0.4, 0, 0, 0); if ((now * 0.7) % 1 < 0.15) S.add(this.world(LAMPS.top, _a, 0), z * 1.6, 13, 6, 1.5, 0, 0, 0); }

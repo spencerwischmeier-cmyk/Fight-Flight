@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { withFar } from './effects.js';
 import { PAINT_NORMAL } from './foe-paint.js';
 import { wornMaterial, wear, FITTINGS } from './foe-worn.js';
-import { PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
+import { SCALE, PARTS, CORE, BREAK, buildFortressHull, buildFortressPiece } from './fortress-shape.js';
 import { DECK as FLAT } from './carrier-shape.js';
 
 export const PART_SLOTS = PARTS.length + 1;          // (slot 0 is the ship itself)
@@ -98,12 +98,15 @@ export const SHIP_SIDE = `
 // life.wounds: where it was hit (its own metres, how wide): burnt into the plating there (see `wound`).
 export const WOUNDS = 6;
 export const noWounds = () => ({ value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) });
-export function fortressMaterial(far, life, lights, atSea = 0) {
+// grow: { scale: how many times its shape's metres it is flown at (plates, seams, runs and windows are laid out in true metres), marks: the Nightwharf's own stripes, ports: [as far out as |x|, from y, to y,
+// how many of them burn]: rows of small windows, each a metre wide, worked out here: no triangles; thin: how much of the haze and the cloud before it is let count (a boss is seen through half of both);
+// skin: { value: Vector4 } for the airship's cloth (what glows 0.003): burnt away forward of x (metres), lit from inside y, torn open before her heart z, w: how strongly her seams breathe }
+export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
   const wounds = atSea < 2 ? life.wounds ??= noWounds() : noWounds();          // (the carrier keeps none)
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds;
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds; sh.uniforms.uGrow = { value: new THREE.Vector4(grow?.scale ?? 1, grow ? +!!grow.marks : 1, grow?.thin ?? 1, grow?.shine ?? 0) }; sh.uniforms.uSkin = grow?.skin ?? { value: new THREE.Vector4(-1e6, 0, 0, 0) }; sh.uniforms.uPorts = { value: new THREE.Vector4(...(grow?.ports ?? [0, 0, 0, 0])) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -111,10 +114,10 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uGrow, uPorts, uSkin; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
-          vec2 on = vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy;
+          vec2 on = (vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy) * uGrow.x;
           // (each row of plates starts somewhere else and no two rows alike, or it reads as brickwork)
           float row = floor(on.y / 3.4);
           vec2 cell = vec2(on.x / 7.2 + fract(sin(row * 12.99) * 437.58), on.y / 3.4);
@@ -126,9 +129,9 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
           // dirt drawn back along the sides, and paint: a cream band round each wing, warning stripes about the core's pit
           float run = fract(sin(floor(vShip.y * 1.9) * 17.3 + floor(vShip.z / 17.0) * 5.1) * 913.7);
           if (vFace.x > 0.6) diffuseColor.rgb *= 1.0 - 0.16 * run * show;
-          float ax = abs(vShip.x), wing = step(84.0, ax) * step(ax, 88.5) * step(0.5, vFace.y) * step(-6.0, vShip.y) * step(2.0, vShip.z) * (1.0 - uSea);
+          float ax = abs(vShip.x), wing = step(84.0, ax) * step(ax, 88.5) * step(0.5, vFace.y) * step(-6.0, vShip.y) * step(2.0, vShip.z) * (1.0 - uSea) * uGrow.y;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.55, 0.43), wing);
-          float pit = length(vShip.xz - vec2(0.0, 12.0)), ring = step(7.7, pit) * step(pit, 9.7) * step(0.8, vFace.y) * step(7.0, vShip.y) * step(vShip.y, 9.6) * (1.0 - uSea);
+          float pit = length(vShip.xz - vec2(0.0, 12.0)), ring = step(7.7, pit) * step(pit, 9.7) * step(0.8, vFace.y) * step(7.0, vShip.y) * step(vShip.y, 9.6) * (1.0 - uSea) * uGrow.y;
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.62, 0.36, 0.04), step(0.5, fract((vShip.x + vShip.z) * 0.42))), ring);
           if (uSea > 0.5) {
             // red below the load line, a black band over it, rust run down from the scuppers; planks on what is painted as wood
@@ -146,7 +149,7 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             // what years at sea and in the air have done (round 16; read from the game's own noise): plates faded each its own way, rust or oil run down
             // from every ledge, stained decks, the plating dished between its frames. (Not on the carrier: she has her own, above.)
             vec4 a = texture2D(uGrit, on * 0.019 + 0.3), b = texture2D(uGrit, on * 0.11 + 0.6), d = texture2D(uGrit, vec2(on.x * 0.052, on.y * 0.0055 + 0.1)), e = texture2D(uGrit, vec2(on.x * 0.23, on.y * 0.014));
-            float wall = step(vFace.y, 0.6), pm = max(length(dFdx(vShip)), length(dFdy(vShip))), run2 = smoothstep(0.50, 0.70, d.g * 0.6 + e.r * 0.45); vec3 ran = mix(vec3(0.045, 0.036, 0.028), vec3(0.135, 0.058, 0.027), uSea);
+            float wall = step(vFace.y, 0.6), pm = max(length(dFdx(vShip)), length(dFdy(vShip))) * uGrow.x, run2 = smoothstep(0.50, 0.70, d.g * 0.6 + e.r * 0.45); vec3 ran = mix(vec3(0.045, 0.036, 0.028), vec3(0.135, 0.058, 0.027), uSea);
             diffuseColor.rgb *= 0.72 + 0.50 * a.r; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.12, 1.06, 0.94), smoothstep(0.45, 0.6, b.g));
             diffuseColor.rgb = mix(diffuseColor.rgb, ran * (0.7 + 0.6 * e.g), wall * run2 * mix(0.42, 0.62, uSea));
             float spill = smoothstep(0.54, 0.68, a.g * 0.5 + b.r * 0.5) * (1.0 - wall); diffuseColor.rgb = mix(diffuseColor.rgb, ran, 0.42 * spill); weather = wall * run2 * 0.2 - 0.25 * spill - 0.2 * (a.g - 0.5);
@@ -162,18 +165,39 @@ export function fortressMaterial(far, life, lights, atSea = 0) {
             if (wall > 0.5 && pm < 0.45 && vShip.y > (uSea > 0.5 ? 14.8 : 9.6) && (uSea > 0.5 || (vShip.z < 40.0 && abs(vShip.x) < 14.0))) {          // (what hangs on the walls of a warship: runs of pipe, ladders, louvres, lockers, each with its bit of shade: round 19)
               vec2 fit = fittings(on, vFace.z * 5.0, 4.6, pm) * (1.0 - smoothstep(0.2, 0.45, pm)); diffuseColor.rgb *= 1.0 + 0.30 * fit.x - 0.62 * fit.y * (1.0 - fit.x); weather -= 0.1 * fit.x;
             }
+            if (uPorts.w > 0.0 && wall > 0.5 && vTag.y < 0.01 && abs(vShip.x) < uPorts.x && vShip.y > uPorts.y && vShip.y < uPorts.z && !(uGrow.y > 0.5 && vShip.z > 40.0 && vShip.y > 8.6) && vTag.x > 0.5) {          // (its people's windows, a metre wide on decks 3.4 m apart: some decks, some rooms of them; further off the light of so many)
+              float dk = on.y / 3.4, some = step(0.40, fract(sin(floor(dk) * 7.31 + floor(on.x / 47.0) * 3.71) * 437.58)); vec2 w2 = vec2(on.x / 2.7, dk), i2 = floor(w2), q2 = abs(fract(w2) - 0.5) * vec2(2.7, 3.4);
+              float room = fract(sin(dot(i2, vec2(12.99, 78.23))) * 43758.5), burns = step(1.0 - uPorts.w, room), pane = clamp(0.5 - max(q2.x - 0.52, q2.y - 0.46) / (pm + 0.03), 0.0, 1.0), wide2 = smoothstep(0.5, 1.8, pm), on2 = mix(pane * burns, 0.17 * uPorts.w, wide2) * some;
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), pane * some * (1.0 - wide2)); deckGlow += mix(vec3(1.0, 0.60, 0.26), vec3(0.62, 0.84, 1.0), step(0.86, fract(room * 7.7))) * on2 * (0.7 + 1.5 * fract(room * 13.1)) * uLights * 1.5;
+            }
+            if (vTag.y > 0.001 && vTag.y < 0.005) {          // (the airship's skin: black cloth drawn over ribs 21.85 m apart; src/airship-shape.js)
+              vec4 c1 = texture2D(uGrit, vShip.zy * vec2(0.0043, 0.011) + 0.2), c2 = texture2D(uGrit, vShip.zy * 0.031 + 0.7), c3 = texture2D(uGrit, vec2(vShip.z * 0.09, vShip.y * 0.006)); float rib = abs(fract((vShip.z + 296.0) / 21.852 + 0.5) - 0.5) * 21.852, near2 = clamp(1.2 - pm * 0.5, 0.0, 1.0);
+              diffuseColor.rgb = vColor.rgb * (0.62 + 0.75 * c1.r) * (1.0 + 0.35 * (c3.r - 0.5)) * (1.0 - 0.45 * near2 * smoothstep(0.35, 0.05, abs(rib - 1.3))); weather = -0.16 + 0.3 * (c2.r - 0.5); swells = 0.0;
+              float heart = length(vec2((vShip.z + 62.0) / 62.0, (vShip.y - 2.0) / 30.0)) + (c2.r - 0.5) * 0.9 + (c1.g - 0.5) * 0.5, hole = uSkin.z * 1.12, left = vShip.z + (c1.r - 0.5) * 70.0 + (c2.g - 0.5) * 34.0 - uSkin.x;
+              if (left < 0.0 || (uSkin.z > 0.01 && heart < hole)) discard;
+              float ember = exp(-left / 7.0) + (uSkin.z > 0.01 ? exp(-(heart - hole) * 9.0) : 0.0), beat = 0.6 + 0.4 * c2.b;
+              // (from inside: the cloth lit between the ribs, the ribs themselves dark across it, gas burning blue along them)
+              float lit3 = uSkin.y * smoothstep(1.0, 6.5, rib) * (0.25 + 0.9 * c1.g) * (0.35 + 0.65 * exp(-abs(vShip.z + 62.0) / 130.0));
+              deckGlow += vec3(1.0, 0.34, 0.06) * (ember * 5.0 * beat + lit3 * 0.62) + vec3(0.10, 0.42, 1.0) * uSkin.y * exp(-rib * rib * 1.6) * (0.5 + 0.9 * c3.g) * 0.9 + vec3(0.022, 0.056, 0.066) * uSkin.w * exp(-rib * rib * 0.10) * uLights;
+            }
+            if (vTag.y > 0.005 && vTag.y < 0.01) {          // (her ribs: red-hot where the fire has just been, cooling behind it, breathing with what still burns)
+              float gone = uSkin.x - vShip.z, h1 = texture2D(uGrit, vShip.zy * 0.017 + 0.4).g, hot = gone > 0.0 ? 0.16 + 1.3 * exp(-gone / 170.0) : 0.35 * uSkin.y * exp(-abs(vShip.z + 62.0) / 60.0);
+              diffuseColor.rgb *= 0.35; deckGlow += vec3(1.0, 0.27, 0.045) * hot * (0.35 + 1.3 * h1) * 1.5;
+            }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.014, 0.013), soot * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.165, 0.145), lip * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), hole); weather = mix(weather, 0.3, soot); deckGlow += vec3(0.9, 0.19, 0.02) * hole * smoothstep(0.56, 0.72, g.r) * 0.5; } }
             swells = clamp(1.5 - pm * 1.6, 0.0, 1.0) * 0.035 * wall * cos(on.x * 2.3) * (0.5 + 0.5 * cos(on.y * 1.85)) * (0.4 + 0.6 * plate);
+            if (vTag.y > 0.001 && vTag.y < 0.01) swells = 0.0;          // (cloth is not dished as plates are)
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + weather, 0.25, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (uSea < 1.5) ' + PAINT_NORMAL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * (uSea > 1.5 ? uLights : uLights * uLights) * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
-      .replace('#include <dithering_fragment>', 'if (uSea > 0.5 && vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += vColor.rgb * vTag.y * (uSea > 1.5 ? uLights : uLights * uLights) * clamp(vTag.x, 0.0, 1.0) + vec3(0.5, 0.3, 0.14) * max(vTag.x - 1.0, 0.0) + deckGlow;\n        // (the airship under the lights of the north: green along her back and her edges, or from above she is a hole in a dark sea)\n        if (uSea < 0.5 && vTag.y > 0.001 && vTag.y < 0.005) { float back = max(dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0), edge = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.020, 0.070, 0.060) * (0.45 * back * back + 1.6 * edge * edge * edge * (0.25 + back)) * uSkin.w; }\n        // (at sea what faces down is lit from the water: without it the flare under a deck is a black band)\n        if (uSea > 0.5) totalEmissiveRadiance += diffuseColor.rgb * uHaze * 0.3 * max(0.1 - dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);')
+      .replace('airLeft(uHazeB * dist', 'airLeft(uHazeB * uGrow.z * dist').replace(', cloudInFront(dist));', ', cloudInFront(dist) * mix(1.0, uGrow.z, smoothstep(700.0, 2600.0, dist)));')
+      .replace('#include <dithering_fragment>', 'if (vFarWorld.y < 0.0) discard;\n#include <dithering_fragment>');
   };
   mat.customProgramCacheKey = () => 'far-fortress';
   return mat;
@@ -186,7 +210,7 @@ const FLIP = new THREE.Quaternion(0, 0, 1, 0);          // (a turret under the b
 export class FortressMeshes {
   constructor(far, many) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
-    const mat = fortressMaterial(far, this.life, this.lights);
+    const mat = fortressMaterial(far, this.life, this.lights, 0, { scale: SCALE, marks: true, thin: 0.5, ports: [15.6, -15.2, 26, 0.5] });
     const one = (half, simple) => { const m = new THREE.Mesh(buildFortressHull(half, simple), mat); m.frustumCulled = true; m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
     this.near = [one(0, false), one(1, false)]; this.simple = [one(0, true), one(1, true)];
     this.house = many(buildFortressPiece('house'), TURRETS.length); this.barrels = many(buildFortressPiece('barrels'), TURRETS.length);

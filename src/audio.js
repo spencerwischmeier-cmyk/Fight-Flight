@@ -484,7 +484,7 @@ export class Sound {
     const parked = s.started && (f.wheels > 0.3 || this.rolling > 0) && f.speed < 4 && spool < 0.2;
     this.idle += ((parked ? 0.42 : 1) - this.idle) * (parked ? 0.03 : 0.2);
     // (and the music with it, as far as the engine goes down: against each other they stay as they are)
-    if (!!parked !== this.sunk < 1) { this.sunk = parked ? 0.5 : 1; this._fade(this.step, 0.8); }
+    if (!this.quiet && !!parked !== this.sunk < 1) { this.sunk = parked ? 0.5 : 1; this._fade(this.step, 0.8); }
     const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle * far0.loud;    // quieter behind the title
     // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
     // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.
@@ -544,7 +544,8 @@ export class Sound {
       // The weather: rain drumming (loudest on the canopy, from the seat), and the storm's wind, swelling with its
       // gusts. And a flying fortress: felt from nine kilometres off, everything up close. (Shot down, the rain goes on.)
       const out = s.started && this.level.effects ? 1 : 0, W = s.scenery, rain = clamp(W?.rain ?? 0, 0, 1), gust = clamp(W?.gust?.k ?? 0, 0, 1);
-      const fort = s.combat?.fortress, far = fort && fort.dist > 0 ? clamp(1 - fort.dist / 9000, 0, 1) : 0;
+      // (a great ship with engines of another sort says which loop is hers, `S.loop`: the airship's propellers, the land-ship's tracks)
+      const fort = s.combat?.cruiser?.S?.loop && s.combat.cruiser.dist < 2e4 ? s.combat.cruiser : s.combat?.fortress, far = fort && fort.dist > 0 ? clamp(1 - fort.dist / 9000, 0, 1) : 0, sort = fort?.S?.loop ?? 'fortressLoop'; if (L.fortress.name !== sort && far > 0) L.fortress.name = sort;
       this._loop(L.rain, out * rain * (inside ? 1 : nose ? 0.8 : 0.6), 0.98 + 0.05 * Math.min(1, v), t);
       this._loop(L.storm, out * Math.max(0.35 * rain, gust) * (gust > 0 ? 0.35 + 0.65 * gust : 1) * (inside ? 0.6 : 0.85), 0.95 + 0.09 * gust, t);
       this._loop(L.fortress, out * far * far * (inside ? 0.8 : 1), 0.97 + 0.05 * far, t);
@@ -966,7 +967,8 @@ export class Sound {
 
   // The mood of a flight, for whoever would rather not touch the scene: 'boss' (an enormous enemy), 'storm' (bad weather),
   // 'low' (under the radar), or null for the usual fight music. It counts only while flying; whoever sets it sets it back.
-  setMood(mood) { mood = mood || null; if (mood === (this.mood ?? null)) return; this.mood = mood; this._music(); }
+  setMood(mood) { mood = mood || null; if (mood === 'boss') mood = game.boss?.music ?? mood;          // (a boss may have a piece of its own: src/boss.js. 'hush': none at all, for the breath in which it falls)
+    if (mood === (this.mood ?? null)) return; this.mood = mood; this._music(); }
 
   _cue(deck, kind, next = false) {
     const want = kind === 'fight' ? this._loud() : this._calm();
@@ -1214,7 +1216,8 @@ export class Sound {
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
     if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
     if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');
-    if (cb.fortress?.dist < 2e4) { want('fortressLoop', 'bigBoom', 'strikeNear', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
+    if (game.boss?.on || game.boss?.omenK > 0) want('bossHorn', 'bossGroan', 'bossCharge', 'bossBlast', 'bossTear', 'bossDeath');
+    if (cb.fortress?.dist < 2e4) { want(cb.fortress.S?.loop ?? 'fortressLoop', 'bigBoom', 'strikeNear', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
     if (cb.cruiser?.dist < 2e4) { want('bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('cr'); }
     if (cb.hideout?.on) { want('gates', 'hullGroan', 'bigBoom'); this._expect('uq'); }
     if (this.chatter.gorgeT > 0) want('gorgeLoop', 'scrape', 'rockHit');
