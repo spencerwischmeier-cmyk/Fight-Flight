@@ -12,7 +12,7 @@ import { sandPilots } from './sandspilots.mjs';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null, addEventListener() {}, append(...x) { this.children.push(...x); }, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
 const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
-const { game, emit, on } = await import('../src/game.js'), { install } = await import('../src/missions.js');
+const { game, emit, on } = await import('../src/game.js'), { install } = await import('../src/missions.js'); await (await import('../src/acts.js')).more;
 const dt = 1 / 60, LEVELS = ['easy', 'normal', 'hard'], level = LEVELS.includes(process.argv[2]) ? process.argv[2] : 'normal', flights = +(process.argv[3] ?? 2), which = process.argv[4] ?? 'all', show = process.argv.includes('show');
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -73,7 +73,7 @@ for (const m of list) {
   check(`  won by who can fly (${won} of ${2 * flights}), and by the slow one ${slowWon} of ${flights}`, won >= 2 * flights - Math.max(1, flights / 2) && (level === 'hard' || slowWon >= flights / 2));
   check('  nor is any notice of its class too long', !wide.size, [...wide].join(' | '));
   const idle = fly(m.id, 3, { idle: true, limit: 700 }); console.log('     left alone:', line(idle)); check('  nobody wins it by looking on', !idle.won, clock(idle.time));
-  const pack = 31 + ACT_THREE.indexOf(m), mute = Object.keys(LINES_THREE).filter(k => +k.slice(1, 3) === pack && !/Brief|End/.test(k) && !all.has(k)); if (mute.length) console.log('     not heard in these flights:', mute.join(' '));
+  const pack = +m.brief[0].slice(1, 3), mute = Object.keys(LINES_THREE).filter(k => +k.slice(1, 3) === pack && !/Brief|End/.test(k) && !all.has(k)); if (mute.length) console.log('     not heard in these flights:', mute.join(' '));
   check('  nothing of it is left when it is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 }
 check('no errors on the way', !errors.length, errors[0]);

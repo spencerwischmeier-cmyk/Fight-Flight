@@ -1,4 +1,4 @@
-// "The Quartermaster", the thirtieth and last over the desert: the field on the Saltglass, from the last of the light into the night. First its guns. Then everything he has
+// "The Quartermaster", the twenty-ninth: the field on the Saltglass, from the last of the light into the night. First its guns. Then everything he has
 // counted he spends: his reserve, flight after flight off the salt, and he says each time how many are left; when it is half gone he stops their pay, and Evensong reads them the
 // order, and one after another they turn for home. At the end he offers a bargain on the radio and leaves, in the one aircraft that must not be shot down: it carries the books.
 // So his guards go, and not he; and when nobody is left to sign for him, three old aircraft come up beside him and show him the way to Fort Tamar.
