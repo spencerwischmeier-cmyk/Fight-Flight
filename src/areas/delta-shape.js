@@ -87,7 +87,7 @@ function solve1(x, z) {
   let hill = 0; if (away > 0) { const n = noise(x / 2700 + 40, z / 2700) + 0.5 * noise(x / 1150, z / 1150 + 9), m = noise(x / 520 + 5, z / 520); hill = away * smooth(200, 2500, c) * (Math.max(0, n + 0.04) * 260 * (1 + 0.35 * m) + 9 * (m + 0.4)); if (k > 0) hill += k * away * ((0.5 + noise(x / 3100 + 11, z / 3100) + 0.5 * Math.abs(noise(x / 1500, z / 1500 + 5))) * 210 + 40 * m); }
   const T = x > 5000 && x < 13400 && z > -7400 && z < 1000 ? teeth(x, z) : null; if (T) { hill = Math.max(hill * mix(0.3, 1, smooth(3000, 4300, Math.hypot(x - 9200, z + 3200))), T[0]); G.cliff = Math.max(G.cliff, T[1]); }
   const grown = smooth(-3, -17, s) * smooth(18, 70, c) * (1 - b) * (1 - 0.72 * G.cliff); G.roof = grown;
-  const tall = mix(9, 24, smooth(300, 2600, c)) + 5.5 * noise(x / 150 + 2, z / 150) + 3.5 * noise(x / 52, z / 52 + 6);          // (mangroves by the sea are low)
+  const tall = mix(9, 24, smooth(300, 2600, c)) + 5 * noise(x / 190 + 2, z / 190) + 1.3 * noise(x / 60, z / 60 + 6);          // (mangroves by the sea are low)
   return Math.min(w + bank, 0.5 + c * 0.06) + hill * (1 - b) + grown * tall;
 }
 export const height = (x, z) => solve(x, z);

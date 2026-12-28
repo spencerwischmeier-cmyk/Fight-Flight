@@ -3,7 +3,7 @@
 import { game, emit, on } from '../game.js';
 import { installAreas, worldOf, AREAS } from './areas.js';
 import { GreatLand } from './land.js';
-import { MID } from './heights.js';
+import { MID, wrap } from './heights.js';
 import { keepOut } from '../gorge.js';
 
 // The country as the radar and the big map show it: one small picture of all of it, lit from the north-west, clear where there is water
@@ -26,7 +26,7 @@ export function bringAreas(lend) {
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (!it) return;
     it.chart ??= () => chartOf(it); const A = it.area, all = { x: MID, z: MID, radius: it.heights.half }, low = (x, z) => it.heightAt(x, z);
-    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
+    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, wet: land?.wetAt ? (x, z) => land.wetAt(wrap(x - MID), wrap(z - MID)) : it.wet, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
       falls: 0, lighthouses: [], harbour: null, towns: [], gorge: it.gorge ?? null, north: null, area: it, ...(A.scenery ?? {}), ...(land?.kit.scenery ?? {}) };      // (kit.scenery: what its things have to say to the missions, game.scenery.dust and the like)
     for (const n in mine) if (!names.includes(n)) extra.push(n);
     for (const n in mine) Object.defineProperty(S, n, { value: mine[n], writable: true, enumerable: true, configurable: true });

@@ -232,6 +232,8 @@ export class GreatLand {
   }
   // how much sun gets past the hills at a place, 0 to 1, and how much sky it sees (metres from the middle)
   litAt(x, z) { const { n, cell, half } = this.H, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell); if (!this.edge || i < 0 || j < 0 || i >= n || j >= n) return 1; const e = this.edge[j * n + i]; return Math.min(1, Math.max(0, (e - 124) / 8)); }
+  // is there water at a place: the sea, or a river that lies higher (as far as the picture of shores tells: some metres)
+  wetAt(x, z) { const { half, cell, n } = this.H; if (this.H.at(x, z) <= 0) return true; if (this.four < 4 || !this.A.water || !this.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); return i >= 0 && j >= 0 && i < m && j < m && this.open[(j * m + i) * 4 + 1] > 128; }
   openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[(j * m + i) * this.four] / 255; }
 
   // everything it had on the chip and in the script, given back
