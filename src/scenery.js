@@ -1751,14 +1751,15 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (owed) { if (--owed) return; if (!game.hid && !game.started) { shadeLand(sky); return; } }      // (a flight has just ended under another sky: is the world still to be seen, once its page is up?)
     if (game.started) { shadeLand(sky); return; }         // (off into another sky than the one that was read about: at once)
     if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
-    const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
+    const sh = shadesOf(to), mine = ++shading, step = detail, owing = [], go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
     items.forEach((it, k) => { if (!it.lazy) go(() => { const n = triangles; it.shade = sh[k]; detailOne(it, step); triangles = n; }); });
     if (frost && !frost.isl.grow) for (const f of shadeSteps(to, items.indexOf(frost))) go(f);      // (the north lies within reach of nearly every start: its shadows were sixteen pieces, the dearest thing in each of the flight's first sixteen frames)
     go(() => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } });      // (where rain falls under it and how high its clouds stand: half of the press on Launch)
-    go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t));
+    go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t)); owing.push(() => trees?.fresh?.(), capsLook);      // (the trees' ground pictures under that sky, and where cloud hangs on the hills: drained below)
     // (what lies on the ground beside houses, sheds and parked aircraft asks where the sun stands: where it will. Those lists are worked through here, for nobody draws the world now)
     const S = atmo.kept.get(to), d = to === sky || !S ? atmo.sunDir : new THREE.Vector3(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el));
     const drain = more => { const f = () => { if (mine === shading && more()) jobs.unshift(f); }; jobs.push(f); };
+    for (const f of owing) drain(f);
     for (const t of towns) { go(() => t.mesh?.moved?.(d)); drain(() => { const q = t.mesh?.dark; q?.shift()?.(); return q?.length > 0; }); }
     for (const f of shadeClose(sh[islands.indexOf(big)], true, d, true)) go(f); drain(() => { close?.yard.shift()?.(); return close?.yard.length > 0; });
     if (to !== sky) go(() => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
@@ -1843,7 +1844,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
-  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
+  const bare = () => { const C = storm.caps; return C?._look && C.found && (game.scenery?.islands ?? islands).find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); }, capsLook = () => { const isl = bare(); if (isl) storm.caps._look(isl, 4); return !!isl; };
+  const capsAhead = () => { const C = storm.caps, isl = bare(); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
   let idle = 0;
   on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
