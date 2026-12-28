@@ -53,6 +53,13 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in round 32 (the last speed round)
+
+- `src/word-net.js` (`game.net`): a net under the few words. If a phone refuses them the game notices, begins again once at the title and says all in full on that phone, for that version. "How it ran" says which.
+- "How it ran" is counted always and shown while Show frame rate is on: frames a second, late share, longest hitches with their place, the picture's steps, held to 30; "For the makers": screen, `light 4 / light 8`, `short words / all words`, the painter, the title's time, the chip.
+- `renewed(t)` in `src/textures.js` in place of `needsUpdate = true` in flight: a picture is sent between passes, never in the middle of one.
+- **`src/spent.js` had let go of lists that are written again later** (rounds 29 to 31: the track and the worn grass round the enemy's sites were missing once the title had stood for ten seconds). `tools/spentwritten.node.mjs` belongs to the tests of every round.
+
 ## Added in round 31 (the third speed round)
 
 - `src/few-words.js`, `src/one-list.js`: between three.js and the chip; about 400 calls of WebGL a frame in place of 1,050. `?allwords=1` leaves them out. A shader's own uniforms are named as ever (a small u, a capital).
