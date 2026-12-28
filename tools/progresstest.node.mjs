@@ -273,7 +273,8 @@ function rig(saved = null) {
   const hour = PACE.perMinute * 60, toBuy = SHOP.filter(a => a.price > 0 && !a.prize), jets = toBuy.reduce((a, j) => a + j.price, 0);
   // (round 6: everything that is paid once in a pilot's life is taken off: the first win of each mission, the first
   // sortie in each aircraft, the campaign's medal)
-  const once = oncePay(MISSIONS.length);
+  // (the acts after the first are left out here: what they pay comes on top, for whoever has them)
+  const stars = MEDALS.filter(m => /^act-/.test(m.id)).reduce((n, m) => n + m.pay, 0), once = oncePay(MISSIONS.length) - stars;
   const campaignPay = MEDALS.find(m => m.id === 'campaign').pay;
   check('what is paid once is counted whole: first wins, first flights, the campaign star and the grades', once === GRADE_PAY + MISSIONS.length * PAY.firstWin + AIRFRAMES.length * PAY.firstFlight + campaignPay && once >= hour * 0.5 && once <= hour * 2.2,
     `${once} credits: ${MISSIONS.length * PAY.firstWin} of first wins, ${AIRFRAMES.length * PAY.firstFlight} of first flights, ${campaignPay} for the campaign, ${GRADE_PAY} for the grades; ${(once / hour * 60).toFixed(0)} minutes of flying`);
@@ -431,7 +432,7 @@ function rig(saved = null) {
   const done = JSON.parse(c.saved); delete done.medals.campaign; done.credits = 10;
   const vet = rig(JSON.stringify(done));
   check('a pilot who had already finished the campaign is given the medal and the pay on loading', vet.p.medals.campaign === 1 && vet.p.credits === 10 + CAMPAIGN_PAY && !vet.medals().includes('campaign'));
-  check('the campaign pays enough to matter and not enough to buy the hangar', CAMPAIGN_PAY >= SHOP[1].price && CAMPAIGN_PAY <= SHOP.filter(a => !a.prize).at(-1).price && MEDALS.filter(x => x.pay > 0).length === 1);
+  check('the campaign pays enough to matter and not enough to buy the hangar', CAMPAIGN_PAY >= SHOP[1].price && CAMPAIGN_PAY <= SHOP.filter(a => !a.prize).at(-1).price && MEDALS.every(x => !(x.pay > 0) || x.id === 'campaign' || /^act-\d$/.test(x.id) && x.pay <= CAMPAIGN_PAY));
   // one aircraft against another, in words
   const A = id => airframeById(id);
   check('the trade says nothing of an aircraft against itself, and something of every other', AIRFRAMES.every(a => trade(a, a) === '' && AIRFRAMES.every(b => a === b || (trade(a, b).length > 4 && trade(a, b).length <= 60 && trade(a, b).split(', ').length <= 3))), AIRFRAMES.map(a => trade(a, AIRFRAMES[0])).join(' | '));

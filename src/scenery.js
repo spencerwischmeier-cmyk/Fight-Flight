@@ -1343,7 +1343,7 @@ export function install() {
       tasks = [() => {
         const sh = shadeFor.get(sky), p = skies[sky], old = hours.k < 0.1, el = old || !late[sky] ? p.el : p.el + (late[sky].el - p.el) * hours.k, az = p.az * Math.PI / 180, tan = Math.tan(el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
         tasks.unshift(...(sh[k] && old ? [] : Array.from({ length: 16 }, (_, q) => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 16, q < 15 ? q * 16 + 16 : 1e9, into); if (q === 15 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
-      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); shadeBergs(); },
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); for (const q of crags) if (q.isl === isl) shadeThing(q, sh); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
@@ -1368,6 +1368,8 @@ export function install() {
     };
     north = publishNorth();
     // the domes and the great mast of Farwatch, and its lamp: taken away while a fight has its own standing there
+    // (NORTH: the lamps of Candle Bay out, and lit again: mission 16)
+    north.lamps = on => { if (!lights) return; const a = lights.geometry.attributes.aCol, T = north.town; lampList.forEach((l, i) => { if (Math.hypot(l[0] - T.x, l[2] - T.z) < 520) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; };
     north.standIns = on => {
       north.stands = on;
       if (frost.huts) frost.huts.meshes[0].geometry.setDrawRange(0, on ? frost.huts.all : frost.huts.fixed);
@@ -1548,6 +1550,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const shadeThing = (t, sh) => whole(thingSteps(t, sh));
   function* thingSteps(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
+    if (!sh[k]) { if (!t.unlit) for (const m of t.meshes) { const s = m.geometry.attributes.aShade; s.array.fill(235); s.needsUpdate = true; } t.unlit = true; return; }          // (NORTH: the harbour stands on Hoarfell now, whose shadows are not made until somebody comes near: they are laid then, in frost's plan)
     for (const m of t.meshes) {
       const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
       for (let v = 0, n = s.count; v < n; v += 3000) { shadeRun(p, a, v, Math.min(n, v + 3000), isl, n1, sh[k].lit, sh[k].open); if (v + 3000 <= n) yield; }
@@ -1733,6 +1736,20 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!m && duskClouds) cloudsFor.set(name, m = leanMap(makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })));      // (its tables of cover and height are let go: textures.js)
     return m;
   };
+  // A country's own skies over the ones there are (areas/desert-sky.js: { noon: { ... }, ... }): what a sky's name stands for while that country is up; null: home's again. What was worked out for the
+  // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
+  const plainSkies = { ...skies }; let overSky = null;
+  const skiesOver = (over = null) => {
+    if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
+    for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
+      const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
+      const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
+      const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
+      atmo.kept.delete(n); shadeFor.delete(n); asked.delete(n);
+    }
+    if (!skies[sky]) sky = 'noon'; setSky(sky, true, true);
+  };
+  on('area:change', () => skiesOver(game.areas?.up?.A?.sky ?? null));
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)
   const shadesOf = (name, only, p = skies[name]) => {
     let sh = shadeFor.get(name);
@@ -1803,7 +1820,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];
@@ -1812,7 +1829,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (name === sky && !again) return true;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
-    world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
+    world.dusty = p.air ?? 1; world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
     if (world.setClouds) world.setClouds(cloudsOf(name), p.cloud);    // and the clouds themselves
     lamps.value = skyLamps(p.lamps);
     // the land: its light, and the shadows the hills throw with the sun where it now stands

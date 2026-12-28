@@ -1,0 +1,133 @@
+// The sandstorm of the Cinnabar: a wall more than a kilometre high that one sees coming from twenty kilometres off, and brown dusk inside it, where sight opens and shuts between some 300 and 900 metres.
+// Whoever flies the mission says each frame where it stands: game.scenery.dust.wall({ x, z, dx, dz, half, long, high }) (world metres; the way it lies, half its breadth and length); off() when it is over;
+// `inside` (0 to 1) and `sight` (metres) are for whoever wants to know. Outside it costs one mesh of 5,000 triangles; inside, the haze that every shader has already is thickened (as for falling snow,
+// World.setMurk), and some two hundred grains fly past in one draw. No pass of its own, nothing made in flight.
+import { game } from '../game.js';
+import { AIR_GLSL } from '../air.js';
+import { HEIGHTS_GLSL, WORLD, MID } from './heights.js';
+const wrap = d => d - WORLD * Math.round(d / WORLD), clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const ROUND = 176, ROWS = [0, 0.04, 0.1, 0.18, 0.27, 0.37, 0.48, 0.59, 0.7, 0.8, 0.88, 0.94, 0.975, 1], PUFFS = 150, GRAINS = 230;
+
+// Where the skin of it is: `t` round it, `row` from the ground (0) over its brow to the line along its top (1). Its ends run low; it bulges, leans over its own foot and rolls
+const SKIN = /* glsl */`
+uniform vec4 uAt;            // the middle (metres from the country's middle), half its breadth, half its length
+uniform vec4 uLie;           // the way it lies, its height, the time
+uniform sampler2D uNoise;
+${HEIGHTS_GLSL}
+vec2 gPaint;
+float n1(vec2 p) { return textureLod(uNoise, p, 1.0).r; }
+vec3 skin(float t, float row) {
+  float c = cos(t), s = sin(t), f = clamp(row, 0.0, 1.0) * 1.5707963, cf = max(cos(f), 0.0), in1 = pow(cf, 0.55);
+  float a = sign(c) * pow(abs(c), 0.42) * uAt.w * (0.80 + 0.20 * pow(cf, 0.4)), b = sign(s) * pow(abs(s), 0.50) * uAt.z * in1, along = a + b * 0.6, taper = 1.0 - 0.66 * smoothstep(0.45, 1.0, abs(a) / uAt.w);
+  float tall = uLie.z * taper * (0.74 + 0.55 * n1(vec2(along / 5200.0 + 0.3, uLie.w * 0.004)) + 0.34 * (n1(vec2(along / 1700.0, uLie.w * 0.008 + 0.5)) - 0.4)), up = pow(sin(f), 0.80);
+  float bulge = in1 * (190.0 * sin(up * 2.7) - 40.0 + 560.0 * (n1(vec2(along / 2300.0, up * 0.42 - uLie.w * 0.0065)) - 0.5) + 330.0 * (n1(vec2(along / 900.0 + 0.7, up * 1.1 - uLie.w * 0.013)) - 0.5) * (0.35 + up) + 240.0 * smoothstep(0.14, 0.0, row));
+  vec2 q = vec2(a, b) + normalize(vec2(c * 0.5, s)) * bulge, p = uAt.xy + uLie.xy * q.x + vec2(-uLie.y, uLie.x) * q.y; gPaint = vec2(along, uLie.z * up + (1.0 - in1) * uAt.z * 0.8);
+  return vec3(p.x, tall * up, p.y);
+}
+vec3 fromEye(vec3 p) { vec2 far = p.xz + ${MID}.0 - cameraPosition.xz; far -= ${WORLD}.0 * floor(far / ${WORLD}.0 + 0.5); return vec3(far.x, p.y - cameraPosition.y, far.y); }
+`;
+const WALL_VERT = /* glsl */`
+precision highp float; precision highp int;
+${SKIN}
+varying vec3 vFrom, vN; varying vec2 vPaint; varying float vRow;
+#ifdef PUFFS
+attribute vec4 aPuff; varying vec2 vAt; varying float vSeed;
+#endif
+void main() {
+#ifdef PUFFS
+  // heads of dust standing out of the skin: each a round of its own turned to the eye, creeping up the wall and gone at its brow
+  float life = fract(aPuff.w * 7.0 + uLie.w * 0.0035), row = aPuff.y * 0.35 + life * 0.62; vec3 p = skin(aPuff.x, row); vPaint = gPaint + position.xy * 300.0; float size = aPuff.z * (0.55 + 0.9 * row); p.y += max(landAt(p.xz), 0.0);
+  vFrom = fromEye(p); vec3 rd = normalize(vFrom), right = normalize(vec3(-rd.z, 0.0, rd.x)), top = cross(right, rd); vN = right; vAt = position.xy; vSeed = aPuff.w; vRow = row + 0.25 * position.y; vFrom += (right * position.x * 1.25 + top * position.y) * size - rd * size * 0.35;
+#else
+  float t = position.x, row = position.y, d = row > 0.9 ? -0.05 : 0.05; vec3 p = skin(t, row); vPaint = gPaint; vec3 pa = skin(t + 0.028, row), pb = skin(t, row + d);
+  vN = normalize(cross(pb - p, pa - p) * sign(d)); if (vN.y < 0.0) vN.y *= 0.3; vN = normalize(mix(vN, vec3(0.0, 1.0, 0.0), smoothstep(0.62, 0.92, row))); vRow = row; p.y += max(landAt(p.xz), 0.0) - 90.0 * step(row, 0.01); vFrom = fromEye(p);
+#endif
+  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vFrom, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
+}`;
+const WALL_FRAG = /* glsl */`
+precision highp float;
+uniform sampler2D uNoise, uSkyLut; uniform vec2 uSunAz; uniform vec3 uSunDir, uSunLow, uAmbSky; uniform float uSunK, uAmbK, uHazeB, uShare; uniform vec4 uLie;
+varying vec3 vFrom, vN; varying vec2 vPaint; varying float vRow;
+#ifdef PUFFS
+varying vec2 vAt; varying float vSeed;
+#endif
+${AIR_GLSL}
+vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
+void main() {
+  float dist = length(vFrom), alpha = uShare; vec3 rd = vFrom / dist, N; vec2 q = vPaint + vec2(0.0, -uLie.w * 9.0); float px = max(length(fwidth(vPaint)), 1.0);
+#ifdef PUFFS
+  alpha *= smoothstep(60.0, 560.0, dist); float r = length(vAt), n = textureLod(uNoise, vAt * 0.31 + vSeed * 9.0, 1.0).r, m = textureLod(uNoise, vAt * 0.83 + vSeed * 5.0, 1.0).g; r += 0.62 * (n - 0.5) + 0.34 * (m - 0.5); if (r > 0.98) discard;
+  vec3 top = cross(vN, rd); N = normalize(vN * vAt.x + top * (vAt.y + 0.7 * (n - 0.5)) - rd * sqrt(max(1.0 - min(r * r, 1.0), 0.02))); float h = 0.36 + 0.6 * (1.0 - r) + 0.5 * (m - 0.5), c = m;
+  alpha *= smoothstep(0.96, 0.42, r) * smoothstep(0.0, 0.16, vRow) * smoothstep(1.06, 0.86, vRow) * 0.92;
+#else
+  // heads upon heads of dust, rolling up and over: the same noise at three sizes, dark in the seams between
+  N = normalize(vN); if (dot(N, rd) > 0.15) discard; alpha *= smoothstep(0.0, 0.07, vRow) * smoothstep(12.0, 130.0, dist);
+  float a = textureLod(uNoise, q / vec2(1700.0, 1250.0), log2(px * 0.09)).r, b = textureLod(uNoise, (q + 260.0 * a) / vec2(640.0, 470.0) + 0.37, log2(px * 0.25)).r, c = textureLod(uNoise, (q + 120.0 * b) / vec2(210.0, 150.0) + 0.71, log2(px * 0.8)).g;
+  float h = 0.55 * (1.0 - abs(2.0 * a - 1.0) * 1.5) + 0.45 * (1.0 - abs(2.0 * b - 1.0) * 1.5) + 0.22 * (c - 0.5); N = normalize(N + vec3(0.0, 0.5 * (b - 0.5) + 0.45 * (a - 0.5) + 0.36 * (c - 0.5), 0.0) + 0.7 * vec3(uSunDir.x, 0.0, uSunDir.z) * (h - 0.45));
+#endif
+  float lit = 0.16 + 0.84 * smoothstep(-0.35, 0.95, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
+  vec3 dust = mix(vec3(0.40, 0.205, 0.095), vec3(0.60, 0.375, 0.20), foot * 0.75 + 0.25 * c);
+  vec3 col = dust * (uSunLow * uSunK * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * (0.30 + 0.40 * foot + 0.30 * seam));
+  col += dust * uSunLow * uSunK * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
+  vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(vFrom.y + cameraPosition.y, 0.0)) * dist, dist); col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left);
+  col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, 30000.0, uSunDir.y) * 0.9, col, 0.25 + 0.75 * smoothstep(150.0, 1500.0, dist));      // (close to, one is in it already)
+  gl_FragColor = vec4(col, alpha);
+}`;
+const GRAIN_VERT = /* glsl */`
+precision highp float;
+attribute vec4 aSeed; uniform vec3 uOff, uRel; uniform vec4 uGrain; varying float vA, vX, vTone;      // uGrain: how much of it there is, aspect, the time, how tall a point is
+void main() {
+  vec3 box = vec3(90.0, 46.0, 90.0), p = (fract(aSeed.xyz + uOff / box) - 0.5) * box; vec3 run = uRel * (0.014 + 0.010 * aSeed.w);
+  vec4 a = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0), b = projectionMatrix * vec4(mat3(viewMatrix) * (p + run), 1.0);
+  vX = position.x; vTone = aSeed.w; float d = length(p); vA = uGrain.x * smoothstep(5.0, 14.0, d) * smoothstep(45.0, 24.0, d);
+  if (a.w < 1.0 || b.w < 1.0 || aSeed.w > uGrain.x * 1.2) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  vec2 s = (b.xy / b.w - a.xy / a.w) * vec2(uGrain.y, 1.0); s = vec2(-s.y, s.x) / max(length(s), 1e-4); vec4 q = position.y < 0.0 ? a : b; float w = max((0.05 + 0.10 * aSeed.w * aSeed.w) * projectionMatrix[1][1] / q.w, uGrain.w); q.xy += s * vec2(1.0 / uGrain.y, 1.0) * position.x * w * q.w; gl_Position = q;
+}`;
+const GRAIN_FRAG = /* glsl */`
+precision highp float; uniform vec3 uTint; varying float vA, vX, vTone;
+void main() { gl_FragColor = vec4(uTint * (1.05 + 0.95 * vTone), vA * (0.22 + 0.34 * vTone) * (1.0 - vX * vX)); }`;
+
+export class Dust {
+  constructor(kit, uBlown) {
+    const T = kit.THREE, U = kit.uniforms, L = kit.land.u; this.kit = kit; this.uBlown = uBlown; this.want = null; this.share = 0; this.inside = 0; this.sight = 99999; this.k = 0;
+    const alpha = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
+    const uniforms = this.u = { uAt: { value: new T.Vector4() }, uLie: { value: new T.Vector4(1, 0, 1300, 0) }, uShare: { value: 0 }, uNoise: U.uNoise, uSkyLut: U.uSkyLut, uSunAz: U.uSunAz, uSunDir: U.uSunDir, uSunLow: U.uSunLow, uAmbSky: U.uAmbSky, uSunK: U.uSunK, uAmbK: U.uAmbK, uHazeB: U.uHazeB, uHeights: L.uHeights, uFar: L.uFar, uGrid: L.uGrid };
+    const hang = (g, m, name, order) => { const o = new T.Mesh(g, m); o.name = name; o.frustumCulled = false; o.renderOrder = order; o.visible = false; kit.group.add(o); return o; };
+    // the wall: a skin of so many columns round and rows up and over
+    { const at = [], idx = [], g = new T.BufferGeometry(); for (const r of ROWS) for (let i = 0; i <= ROUND; i++) { const u = i / ROUND * 4 - 1, side = u < 1 ? 1 : -1, e = Math.sin((side > 0 ? u : 2 - u) * Math.PI / 2); at.push(i === ROUND ? -Math.PI : side * Math.acos(Math.sign(e) * Math.pow(Math.abs(e), 1 / 0.42)), r, 0); }      // (evenly along it, closer at the ends where it turns)
+      for (let j = 0; j + 1 < ROWS.length; j++) for (let i = 0; i < ROUND; i++) { const a = j * (ROUND + 1) + i, b = a + ROUND + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+      g.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); g.setIndex(idx); this.wallMesh = hang(g, new T.ShaderMaterial({ ...alpha, depthWrite: true, side: T.DoubleSide, vertexShader: WALL_VERT, fragmentShader: WALL_FRAG, uniforms }), 'the wall of dust', 58); }
+    // the heads that stand out of it and tear its edge: along its two long sides mostly
+    { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); const s = new Float32Array(PUFFS * 4), d = k => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
+      for (let i = 0; i < PUFFS; i++) { const x = (i + d(i)) / PUFFS * 4 - 1, side = x < 1 ? 1 : -1, e = Math.max(-0.97, Math.min(0.97, side > 0 ? x : x - 2)), c = Math.sign(e) * Math.pow(Math.abs(e), 1 / 0.42); s[i * 4] = side * Math.acos(c); s[i * 4 + 1] = d(i + 500); s[i * 4 + 2] = 230 + 260 * d(i + 900); s[i * 4 + 3] = d(i + 1300); }
+      g.setAttribute('aPuff', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = PUFFS; this.puffs = hang(g, new T.ShaderMaterial({ ...alpha, side: T.DoubleSide, defines: { PUFFS: 1 }, vertexShader: WALL_VERT, fragmentShader: WALL_FRAG, uniforms }), 'heads of dust', 59); }
+    { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); const s = new Float32Array(GRAINS * 4); let n = 9; for (let i = 0; i < s.length; i++) { n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x6D2B79F5 | 0; s[i] = ((n ^ (n >>> 13)) >>> 0) / 4294967296; } g.setAttribute('aSeed', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = GRAINS;
+      const m = this.grains = new T.Mesh(g, new T.ShaderMaterial({ ...alpha, side: T.DoubleSide, vertexShader: GRAIN_VERT, fragmentShader: GRAIN_FRAG, uniforms: this.g = { uOff: { value: new T.Vector3() }, uRel: { value: new T.Vector3() }, uGrain: { value: new T.Vector4(0, 2, 0, 0.0018) }, uTint: { value: new T.Vector3(0.5, 0.34, 0.2) } } })); m.name = 'grains'; m.frustumCulled = false; m.renderOrder = 61; m.visible = false; kit.group.add(m); }
+    this.was = new T.Vector3(); this.rel = new T.Vector3(); this.off1 = new T.Vector3(); this.at = { x: 0, z: 0, dx: 1, dz: 0, half: 1500, long: 9000, high: 1300 };
+    kit.each((camera, time, dt) => this._frame(camera, time, dt)); kit.later(() => this._clear());
+  }
+  // where it stands, said each frame
+  wall(o) { const a = this.at; if (!this.want) this.share = 0; this.want = a; a.x = o.x; a.z = o.z; const l = Math.hypot(o.dx, o.dz) || 1; a.dx = o.dx / l; a.dz = o.dz / l; a.half = o.half ?? 1500; a.long = o.long ?? 9000; a.high = o.high ?? 1300; this.said = 0; }
+  off() { this.want = null; }
+  // how deep in it a place is, in metres (under 0: outside), as long as it stands
+  deep(x, y, z) { const a = this.at, px = wrap(x - a.x), pz = wrap(z - a.z), u = px * a.dx + pz * a.dz, v = pz * a.dx - px * a.dz; return Math.min(a.half - Math.abs(v), a.long - Math.abs(u), (a.high * 0.98 - (y - Math.max(0, this.kit.heightAt(wrap(x - MID), wrap(z - MID))))) * 1.4); }
+  _frame(camera, time, dt) {
+    const c = camera.position, w = this.kit.lend.world, on = !!this.want; this.share = clamp(this.share + dt / (on ? 1.5 : -4), 0, 1); if (on && this.said++ > 200) this.want = null;      // (nobody has said a word for three seconds: the mission is over)
+    if (this.share <= 0) { if (this.k) this._clear(); this.wallMesh.visible = this.puffs.visible = false; return; }
+    const a = this.at, U = this.u, deep = this.deep(c.x, c.y, c.z); U.uAt.value.set(wrap(a.x - MID), wrap(a.z - MID), a.half, a.long); U.uLie.value.set(a.dx, a.dz, a.high, time % 4000); U.uShare.value = this.share;
+    // sight: long breaths and short gusts, by time and by place
+    const p = time * 0.21 + (c.x + c.z * 0.7) / 1900, q = time * 0.53 - (c.x * 0.6 - c.z) / 760, open = clamp(0.5 + 0.34 * Math.sin(p) + 0.26 * Math.sin(q) * Math.sin(p * 0.37 + 1), 0, 1);
+    const jump = Math.hypot(c.x - this.was.x, c.z - this.was.z) > 900 || dt <= 0, to = smooth(-160, 330, deep) * this.share; this.inside += (to - this.inside) * (jump ? 1 : Math.min(1, dt * 4)); if (this.inside < 0.002) this.inside = 0;
+    this.sight = 300 + 640 * open * open + 5200 * Math.pow(1 - this.inside, 3); const k = this.inside * 3.0 / this.sight / 1.5e-3;
+    // (Storm says each frame how thick falling snow is, and says none here: `sand` is what lies over that)
+    this.k = k; w.sand = k; w.setMurk?.(w.murk ?? 0, 0); this._dim(1 - 0.56 * this.inside * smooth(0, 900, deep + 250));
+    w.thinClouds?.(1 - 0.985 * smooth(0.25, 0.9, this.inside)); this.wallMesh.visible = this.puffs.visible = this.inside < 0.985; if (this.uBlown) this.uBlown.value = Math.max(0.0, this.inside);
+    // the grains: carried by a gale along the wall, met by who flies at three hundred metres a second
+    const G = this.g; this.grains.visible = this.inside > 0.04; if (this.grains.visible) {
+      const wx = a.dx * 24 + a.dz * 9, wz = a.dz * 24 - a.dx * 9; if (dt > 0 && !jump) { this.rel.set(wx - (c.x - this.was.x) / dt, 1.5 - (c.y - this.was.y) / dt, wz - (c.z - this.was.z) / dt); G.uRel.value.lerp(this.rel, Math.min(1, dt * 8)); } const o = this.off1; o.x = (o.x + wx * dt) % 9000; o.y = (o.y + 1.5 * dt) % 9200; o.z = (o.z + wz * dt) % 9000;
+      G.uOff.value.set((o.x - (c.x % 9000)) % 9000, (o.y - (c.y % 9200)) % 9200, (o.z - (c.z % 9000)) % 9000); G.uGrain.value.set(this.inside, camera.aspect, 0, 0.0017); const h = w.atmo?.ambHorizon; if (h) G.uTint.value.set(h[0] * 1.15, h[1] * 1.12, h[2] * 1.1); }
+    this.was.copy(c);
+  }
+  _dim(k) { const p = game.post; if (!p) return; p.dim = k; const l = p.grade?.light, v = p.final?.u?.uLight?.value, q = Math.min(1, 2 * (1 - k)); if (l && v) v.set(l[0] * (1 + 0.05 * q), l[1] * (1 - 0.10 * q), l[2] * (1 - 0.30 * q)); }       // (the eye in the brown dusk: post.js, sunAt)
+  _clear() { const w = this.kit.lend.world; this.k = this.inside = 0; this.sight = 99999; if (w) { w.sand = 0; w.thinClouds?.(1); this._dim(1); w.setMurk?.(0, 0); } if (this.uBlown) this.uBlown.value = 0; this.grains.visible = this.wallMesh.visible = this.puffs.visible = false; }
+}

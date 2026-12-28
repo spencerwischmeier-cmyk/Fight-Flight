@@ -14,11 +14,11 @@ await run(3000, () => doc.body.classList.contains('ready')); await run(900, () =
 await run(900, () => g().table);
 // ---- the music of each page
 const S = () => g().sound, piece = (what, want) => check(`${what}: ${want}`, S()._calm() === want, `${S().scene}, ${S()._calm()}`);
-piece('the title', 'title'); $('front-go').click(); await run(60); piece('the main menu', 'menu'); $('campaign').click(); await run(10); piece('the list of missions', 'menu');
+piece('the title', 'title'); $('front-go').click(); await run(60); piece('the main menu', 'menu'); $('campaign').click(); await run(10); piece('the eight acts', 'menu'); g().missions.listAt('last-light'); await run(10); piece('the list of missions', 'menu');
 { const lv = () => $('ml-level').lastChild.textContent, was = lv(); $('ml-level').click(); await run(2); const then = lv() + g().combat.level.id; $('ml-level').click(); $('ml-level').click(); await run(2); check('how hard it is stands by the mission, and a press changes it', was === 'Normal' && then === 'Hardhard' && lv() === 'Normal', [was, then, lv()]); }
-const row = doc.querySelector('button[data-mission="last-light"]'); row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); } piece('a briefing', 'brief'); $('br-next').click(); await run(30); check('then the aircraft', !$('pick').hidden); piece('choosing for it', 'brief');
+const row = doc.querySelector('#mission-rows button[data-mission="last-light"]'); row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); } piece('a briefing', 'brief'); $('br-next').click(); await run(30); check('then the aircraft', !$('pick').hidden); piece('choosing for it', 'brief');
 g().progress.record.owned.jets.push('fs17'); $('pk-back').click(); await run(5); $('br-next').click(); await run(20); doc.querySelector('#pk-jets button[data-jet="fs17"]').click(); await run(5); check('beside another aircraft the bars are marked with his own', /your Ashwing/.test(text('pk-kind')) && !$('pk-bars').children[0].children[1].children[1].hidden, text('pk-kind')); doc.querySelector('#pk-jets button[data-jet="sf26"]').click(); await run(5); check('and not beside itself', !/your/.test(text('pk-kind')));
-$('pk-back').click(); await run(10); piece('back at the briefing', 'brief'); $('br-back').click(); await run(10); piece('back at the list', 'menu'); $('mission-close').click(); await run(20); piece('back at the main menu', 'menu');
+$('pk-back').click(); await run(10); piece('back at the briefing', 'brief'); $('br-back').click(); await run(10); piece('back at the list', 'menu'); $('mission-close').click(); await run(20); $('ac-back').click(); await run(20); piece('back at the main menu', 'menu');
 $('hangar-open').click(); await run(30); piece('the hangar', 'hangar'); $('hg-back').click(); await run(30); piece('and back from it', 'menu');
 // ---- the end of a free flight
 const fly = async (secs, fight) => {

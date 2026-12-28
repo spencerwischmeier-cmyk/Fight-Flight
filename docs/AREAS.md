@@ -106,8 +106,8 @@ A road goes from Fort Tamar round the ridge to the Saltglass, and the pipeline's
 26 **Caravan** (dusk): Tamar's lorries go out over the Long Dunes for water and spare parts. Forty minutes of nothing in four: watch the ridges, they come from behind them.
 27 **The Organ** (dawn): a chase between the pillars: the Quartermaster's courier knows the way, he does not.
 28 **Tamar by Night** (night): the town is to be punished. No lamps but the fires; flares from below show him what comes. A hold-out from two sides at once.
-29 **Old Patience** (dusk): the Charter's land-ship: a fortress on tracks as long as a street, crossing the Saltglass toward the town at a walking pace. Its armour, its guns, its two engines, its cranes: from outside inward, against its own clock.
-30 **The Quartermaster** (dusk into night): the field on the Saltglass. Everything he has counted, he now spends. At the end he offers a bargain on the radio, and leaves in the one aircraft that must not be shot down: it carries the books.
+29 **The Quartermaster** (dusk into night): the field on the Saltglass. Everything he has counted, he now spends. At the end he offers a bargain on the radio, and leaves in the one aircraft that must not be shot down: it carries the books. What he leaves behind, he has set moving.
+30 **Old Patience** (dawn): **the act's boss** (docs/BOSSES.md): the Charter's land-ship, 360 m long and 95 m high, crossing the Saltglass toward Fort Tamar at a walking pace, crushing what it left from. Its guns, its engines, its cranes: from outside inward, against its own clock.
 
 ## The five new ones of the north (act 2)
 
