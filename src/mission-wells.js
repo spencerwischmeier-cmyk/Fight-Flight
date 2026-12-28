@@ -23,7 +23,7 @@ export const NINEWELLS = {
   whys: { wells: 'Too many wells are burning' },
   hints: { wells: 'A missile bursts wide. Beside a derrick use the gun, or wait until the lorry is between two of them.', down: 'Come in low between two derricks: the guns on the far side cannot see you.' },
   goal: { island: 'Ninewells', reach: 2600 },
-  start: { at: { x: -9600, y: 700, z: 1500, toward: { x: 0, z: 0 } } },
+  start: { at: { x: -6900, y: 330, z: 1500, toward: { x: 0, z: 0 } } },
   wells: { burn: { easy: 7, normal: 6, hard: 5 }, each: 350, near: 80, fire: 11 },
   calls: { win: 'a32Win' },
   phases: [
@@ -80,18 +80,24 @@ export class Wells extends Sand {
     for (let i = 0; i < M.length; i++) { const m = M[i], a = this.air[i]; if (!a) break; if (m.alive && m.mine) { a.on = true; a.p.copy(m.pos); } else if (a.on) { a.on = false; if (!m.alive) this._blast(a.p, this.B.near, 100); } }
     for (const t of C.tracers?.items ?? []) { if (!t.alive || t.foe || t.by || t.pos.y - this.wells[0].pos.y > 60) continue; for (const w of this.wells) if (!w.burns && Math.abs(t.pos.x - w.pos.x) < 9 && Math.abs(t.pos.z - w.pos.z) < 9) { this._hurt(w, 7); break; } }
   }
+  // Before he fires at one that stands under a derrick: a word, while there is time for the gun
+  _warn(dt) { const C = this.C, e = C.target; if ((this.warnT = (this.warnT ?? 0) - dt) > 0 || !e?.site || !C.locked || C.player.dead) return; for (const w of this.wells) if (!w.burns && Math.hypot(w.pos.x - e.pos.x, w.pos.z - e.pos.z) < this.B.near + 12) { this.warnT = 14; this.tell.toast('A derrick beside it: use the gun', 'bad'); return; } }
   // A well alight: a tall flame at its head and a column that stands over the field for the rest of the mission (src/columns.js, src/scars.js)
   _fires(dt) {
-    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.05, 0.26 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
+    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.045, 0.1 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
     for (const w of this.wells) if (w.burns && k-- === 0) {
-      if (!w.smoke) { w.smoke = true; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 16, 1, 900); C.scars?.columns?.add?.(_v, 0.85, 900); }
-      if (this.far(w.pos) > 9000) return; _v.copy(w.pos).setY(w.pos.y + 4 + Math.random() * 20); C._spawn?.('fire', _v, 1.5, 30, 1, 0.75, 4, 12); return;
+      if (!w.smoke) { w.smoke = true; w.since = C.now; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 16, 0.7, 900); }
+      if (this.far(w.pos) > 9000) return; _v.copy(w.pos).setY(w.pos.y + 3 + Math.random() * 26); C._spawn?.('fire', _v, 2.5, 46 + Math.random() * 16, 1.5, 1.05, 8, 30); if (Math.random() < 0.12) { _v.y = w.pos.y + 24; C._spawn?.('glare', _v, 0, 20, 0, 0.5, 50, 80); } return;
     }
+  }
+  glow(S, cam, now) {
+    const C = this.C, W = C.ribbons?.wind, p = this._f ??= new THREE.Vector3(); if (!W) return;
+    for (const w of this.wells) if (w.burns && w.since != null) { const up = Math.min(1, (now - w.since) / 3); p.copy(w.pos); p.y += 10; C.scars.place(S, p, 4.6 * up, 3.4, 1, w.i * 0.137 + 0.05, now - w.since + 34, 1e6, 70, 980, 24, 190, W.x, W.z, w.pos.y, cam, now); const d = p.distanceTo(cam), b = 0.85 + 0.15 * Math.sin(now * 13 + w.i * 2); p.y += 26; S.add(p, Math.max(26, d * 0.006) * up, 9 * b, 3.4 * b, 0.7 * b, 0, 0, 0); }
   }
   // Two lorries at a time, each for a well that still stands: along the ring's outside to the last, then in
   _crew() {
     const free = this.wells.filter(w => !w.burns && !this.crews.some(r => !r.dead && r.well === w)); if (!free.length) return; const two = [];
-    for (let k = 0; k < 2 && free.length; k++) { const w = free.splice((Math.random() * free.length) | 0, 1)[0], u = Math.hypot(w.x, w.z), out = 3.4, x = w.x * out, z = w.z * out; two.push({ kind: 'lorry', road: new Road([[x, z], [w.x * (1 + 26 / u), w.z * (1 + 26 / u)]]), speed: this.pick({ easy: 21, normal: 24, hard: 28 }), stop: RING * (out - 1) - 26, well: w }); }
+    for (let k = 0; k < 2 && free.length; k++) { const w = free.splice((Math.random() * free.length) | 0, 1)[0], u = Math.hypot(w.x, w.z), out = 3.4, x = w.x * out, z = w.z * out; two.push({ kind: 'lorry', road: new Road([[x, z], [w.x * (1 + 26 / u), w.z * (1 + 26 / u)]]), speed: this.pick({ easy: 21, normal: 24, hard: 28 }), stop: RING * (out - 1) - 26, well: w, steady: true }); }
     this.rides.theirs(two).forEach((r, i) => { r.well = two[i].well; r.lit = 0; this.crews.push(r); }); this.sent++;
   }
   begin(n) {
@@ -103,7 +109,7 @@ export class Wells extends Sand {
     void f;
   }
   step(dt, n) {
-    const f = this.facts; for (const w of this.wells) this._place(w); this._watch(); this._fires(dt); if (f.failed) return;
+    const f = this.facts; for (const w of this.wells) this._place(w); this._watch(); this._fires(dt); if (f.failed) return; this._warn(dt);
     this.rides.update(dt, r => { if (r.well) { this.stopped++; if (this.stopped === 2) this.once('v32Count', 5, 0.5, 6); } });
     if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 7; if (this.pt > 0.5) { f.done = 7 - T.length; f.complete = T.length === 0; } if (f.done >= 3) this.once('q32Loss', 5, 1, 8); }
     else if (n === 1) {
@@ -125,6 +131,6 @@ export class Wells extends Sand {
     else { const L = this.friends.lead; if (L) put(L.pos.x, L.pos.y, L.pos.z, 'Tamarisk'); }
   }
   keep() { return { ...super.keep(), burnt: this.wells.filter(w => w.burns).map(w => w.i), stopped: this.stopped }; }
-  release() { this.rides.release(); this.friends.release(); }
+  release() { super.release(); this.rides.release(); this.friends.release(); }
 }
 void START; void clamp; void _w;

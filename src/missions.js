@@ -19,7 +19,7 @@ import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streak
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
-import { JOBS_THREE } from './mission-act3.js';
+import { JOBS_THREE, vary } from './mission-act3.js';
 import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { areaOf, worldOf } from './areas/areas.js';
 import { behind, wantBehind, lost } from './behind.js';
@@ -1177,7 +1177,7 @@ function restart() {
 function skyAt(m, back) { let s = m?.sky; if (back) for (let i = 0; i < back.phase; i++) s = m.phases[i]?.turn?.[0] ?? s; return s; }       // (a mission whose weather had turned by the checkpoint)
 function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
-  if (!it || !it.unlocked || game.started) return false;
+  if (!it || !it.unlocked || game.started) return false; if (!back && byId(id)?.act === 3) vary(byId(id));
   const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true;
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
@@ -1351,6 +1351,7 @@ function week(key) {
 function showBrief(id, again = false) {
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
   if (!m || !it?.unlocked) return;
+  if (m.act === 3) vary(m);          // (won before: another hour, other places; src/sand-again.js)
   briefed = m;
   const d = m.daily ? dayOf(diary(), m.daily.key) : null, running = d ? streakOn(diary(), m.daily.key) : 0;
   ui.brSub.textContent = `${d ? `Daily sortie · ${dayWords(m.daily.key)}` : m.extra ? 'Extra mission' : `${m.rival ? 'Rival' : 'Mission'} ${it.number}`} · ${m.place}${bossOf(m.id) ? ` · Boss: ${bossOf(m.id)}` : KINDS[m.kind] ? ' · ' + KINDS[m.kind] : ''}`;
@@ -1371,7 +1372,7 @@ function showBrief(id, again = false) {
   const lim = limits(m, levelNow());
   const times = lim.lives === 1 ? 'once' : lim.lives === 2 ? 'twice' : `${lim.lives} times`;
   const few = leakWords(m);
-  ui.brLimits.textContent = `${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
+  ui.brLimits.textContent = `${m.asks && m.ranks ? `On ${LEVELS[lim.level].name} an S takes ${num(Math.ceil(ranksAt(m, lim.level).S))} points: ${m.asks}.` : `${LEVELS[lim.level].name}.`} ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
   // ships want rockets: say whether the player has them (they are bought in the hangar), and what to do without
   if (ui.brTip) {
     const tips = hasShips(m) && !m.cruiser;          // (the Ironwake's escorts need not be sunk: no word about sinking ships)
