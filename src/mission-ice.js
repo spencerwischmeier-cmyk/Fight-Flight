@@ -3,7 +3,7 @@
 // the mouth of the cave; with the third the ice comes down and the boat stays where it is. `Ice` runs it: the slabs are things on the surface that the fight can lock
 // (sites with no picture of their own; what is seen of them is src/mission-north-look.js). No page in it: it runs in Node.
 import * as THREE from 'three';
-import { NorthJob, levelOf } from './mission-north.js';
+import { NorthJob, clamp, levelOf } from './mission-north.js';
 
 export const ICE = {
   id: 'under-the-ice', name: 'Under the Ice', place: 'The Long Sound', area: 'north', sky: 'dawn', kind: 'strike', act: 2,
@@ -14,6 +14,7 @@ export const ICE = {
   expect: 'Up the fjord between the walls, then the ice front at its head. Three slabs of ice stand over the cave: hit them and they fall. Pull up over the glacier in time.',
   suits: { by: 'turn', text: 'One that turns well does best: there is little room at the head of the Sound.' },
   lives: 5, par: 260, ranks: { S: 11000, A: 9000, B: 6500 },
+  look: 'front',
   whys: { boat: 'The boat got out from under the ice' },
   hints: { boat: 'Do not wait for the guns. The slabs first: each takes two or three missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },
   goal: { island: 'Hoarfell', reach: 2600 },
@@ -64,7 +65,7 @@ export const ICE = {
 export class Ice extends NorthJob {
   constructor(combat, m, goal, tell, was = null) {
     super(combat, m, goal, tell); this.F = m.front; this.level = levelOf(combat, this.F.time); this.time = this.F.time[this.level]; this.slabs = this.F.slabs.map(([x, z], i) => ({ i, at: this.place(x, z), e: null, down: 0 })); this.fell = 0; this.took = was?.took ?? 0;
-    for (const s of this.slabs) s.at.y = 0; this.view = tell.ice?.(this.F) ?? null;
+    for (const s of this.slabs) s.at.y = 0;
   }
   // Each slab stands in the fight as something on the surface with no picture: the ice before him is the picture.
   _stand() {
@@ -83,7 +84,7 @@ export class Ice extends NorthJob {
       if (was < 0.55 && s.down >= 0.55) { this._a.copy(s.at).setY(2); this._a.z += 30; this.puff(this._a, 26, 0, 22, 10, 34, 3.4, 9, 40, 'spout'); }          // (it goes into the water)
       else if (Math.random() < dt * 14) { this._a.copy(s.at).setY(6 + 40 * (1 - s.down)); this.puff(this._a, 1, 0, 6, 8, 20, 3, 8, 30); }
     }
-    this.view?.lay(this.slabs, this.t);
+    if (this.phase < 3) this.see(dt)?.lay(this.slabs, this.phase === 1 ? clamp(1 - (this.time - this.pt) / 45, 0, 1) : 0);          // (her bow comes out in the last of the time)
   }
   update(dt, run) {
     const f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
@@ -110,5 +111,5 @@ export class Ice extends NorthJob {
     return this.lay(marks, pool, phase, phase === 1 ? this.slabs.filter(s => !s.down).map(s => [s.at.x, 40, s.at.z, 'Ice']) : []);
   }
   keep() { return { took: this.took }; }
-  release() { this.view?.remove?.(); for (const s of this.slabs) if (s.e?.alive) { s.e.alive = false; s.e.wreck = false; } }
+  release() { super.release(); for (const s of this.slabs) if (s.e?.alive) { s.e.alive = false; s.e.wreck = false; } }
 }

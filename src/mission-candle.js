@@ -16,6 +16,7 @@ export const CANDLE = {
   expect: 'The boats come up the Sound with a light each. Flights come for them from the sea, and for the lamps on the quay: with the lamps out the boats stop. A lock or a hit draws them onto you.',
   suits: { by: 'turn', text: 'One that turns well does best: it is close work between the walls of the Sound.' },
   lives: 5, par: 300, leaks: 4, ranks: { S: 12500, A: 10500, B: 7500 },
+  look: 'boats',
   through: { one: 'A boat', many: 'boats', row: 'Boats lost', why: 'Too many of the boats were lost' },
   hints: { leak: 'Meet each flight out over the icebergs, before it reaches the boats. A lock or a hit turns it on you.' },
   goal: { island: 'Hoarfell', reach: 500, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
@@ -65,7 +66,7 @@ export class Candle extends NorthJob {
     super(combat, m, goal, tell); const B = this.B = m.boats, L = this.level = levelOf(combat, B.takes); this.hunters = new Hunters(combat); this.dark = 0; this.darks = was?.darks ?? 0; this.home = was?.home ?? 0; this.lost = was?.lost ?? 0; this._w = [0, 0, 0, 0];
     const mark = (name, spoof) => ({ friend: true, ship: false, name, alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 2, target: null, k: { spoof }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1) });
     this.boats = B.left.map((left, i) => ({ i, left, hits: 0, state: was && i < B.left.length - 1 ? 'gone' : 'out', lampT: i * 0.13, f: mark('A boat', B.spoof[L]) })); this.last = this.boats[this.boats.length - 1]; if (was) this.last.left = 2600;
-    this.quay = mark('The quay', 0.25); this.place(-20, -20, 6, this.quay.pos); this.view = tell.boats?.(this.boats.length) ?? null; this._sail(0);
+    this.quay = mark('The quay', 0.25); this.place(-20, -20, 6, this.quay.pos); this._sail(0);
   }
   get out() { return this.boats.filter(b => b.state === 'out'); }
   _sail(dt) {
@@ -106,7 +107,7 @@ export class Candle extends NorthJob {
     // (whose boat is in, or gone, looks for the next)
     for (const h of this.hunters.list) if (!h.prey.alive) { const up = this.out; if (up.length) h.prey = up[up.length - 1].f; }
     this.hunters.update(dt);
-    this.view?.lay(this.boats, this.t);
+    this.see(dt)?.lay(this.boats, this.t);
     if (now === 0) { let left = 0; for (const b of this.boats) if (b !== this.last && b.state === 'out') left++; f.total = this.boats.length - 1; f.done = f.total - left; f.complete = this.pt > 3 && left === 0; }
     else if (now === 1) { f.left = this.last.state === 'out' ? Math.max(0, 24 - this.pt) + this.last.left / (this.B.speed * 1.5) : 0; f.complete = this.last.state === 'in'; }
   }
@@ -114,5 +115,5 @@ export class Candle extends NorthJob {
   mark(marks, pool, phase) { const L = this.last; return this.lay(marks, pool, phase, phase <= 0 ? [[this.quay.pos.x, 30, this.quay.pos.z, 'Candle Bay']] : L.state === 'out' ? [[L.f.pos.x, 25, L.f.pos.z, 'The last boat']] : []); }
   has(f) { return false; }
   keep() { return { home: this.home, lost: this.lost, darks: this.darks }; }
-  release() { this.tell.lamps?.(true); this.view?.remove?.(); this.quay.alive = false; for (const b of this.boats) b.f.alive = false; for (const e of this.C.enemies) if (e.prey && (e.prey === this.quay || this.boats.some(b => b.f === e.prey))) e.prey = null; }
+  release() { this.tell.lamps?.(true); super.release(); this.quay.alive = false; for (const b of this.boats) b.f.alive = false; for (const e of this.C.enemies) if (e.prey && (e.prey === this.quay || this.boats.some(b => b.f === e.prey))) e.prey = null; }
 }

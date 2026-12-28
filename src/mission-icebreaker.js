@@ -15,6 +15,7 @@ export const ICEBREAKER = {
   expect: 'Only the icebreaker matters: with her gone the ice closes round the others. Her bow is thick, her stern is not. The five behind her have the guns.',
   suits: { by: 'missiles', text: 'One that carries a lot does well: she takes a great deal of stopping.' },
   lives: 4, par: 240, ranks: { S: 11000, A: 9000, B: 6500 },
+  look: 'pack',
   whys: { through: 'The icebreaker reached open water' },
   hints: { through: 'Leave the five alone. Come at her from behind: a hit on her stern counts twice.', down: 'Come in low along the ice from the side, and turn away over her and not over the five.' },
   goal: { island: 'Hoarfell', reach: 2600 },
@@ -76,6 +77,8 @@ export class Icebreaker extends NorthJob {
     const C = this.C, f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
     if (this.begin(run)) { if (now === 1 && this.back && !this.five.length) this.ships(); if (now >= 1) for (const e of this.five) if (e.alive && !e.fast) { e.lead = null; e.cruise = 0; } if (now === 2) for (const e of this.five) if (e.alive && !e.fast) { e.fast = true; sleep(e); this.held++; } }
     const L = this.lead;
+    // (the ice before her, the lane behind her: it is as long as the five need, and closes from its far end when nobody opens it)
+    if (this.five.length && now < 3) { const [ux, uz] = this.I.way, all = this.I.gap * 6.4, on = this.sailed ?? 0; this.wide = (this.wide ?? all) - (now >= 1 ? dt * 62 : 0); const h = L?.pos ? { x: L.pos.x, z: L.pos.z } : this.place(this.I.at.x + ux * 1600, this.I.at.z + uz * 1600, 0, this._b); if (L && !L.alive) { h.x = this.end?.x ?? h.x; h.z = this.end?.z ?? h.z; } else this.end = h; this._f ??= { x: ux, z: uz }; this.see(dt)?.lay(this.I.at.x + ux * 1800, this.I.at.z + uz * 1800, h, this._f, Math.max(0, this.wide)); }
     if (now === 0) {
       if (!L) return; this.sailed += L.alive ? L.speed * dt : 0; f.far = Math.max(0, this.I.left[this.level] - this.sailed);
       // (hit from behind, it goes in where the plates are thin: as much again)

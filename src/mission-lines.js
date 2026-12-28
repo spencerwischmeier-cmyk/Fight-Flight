@@ -227,7 +227,7 @@ export const LINES = {
   m15Done: { who: 'awacs', text: 'That is all four. Look at that. The sea is putting itself back.' },
   m15Home: { who: 'awacs', text: 'Come up out of the spray, Ember One, and come home. The Morrow says you will want a towel.' },
   m15Win: { who: 'awacs', text: 'Nothing left on that slip, and nothing left off it. I think that is the yard done. I have said that before.' },
-  a21Fleet: { who: 'awacs', text: 'We all went home, Ember One. Nobody told the rest of their fleet. It went north into the ice, and now it is steering for the Morrow.' },
+  a21Fleet: { who: 'awacs', text: 'We all went home. Nobody told the rest of their fleet. It went north into the ice, and now it is steering for the Morrow.' },
   a21Brief2: { who: 'awacs', text: 'Three tenders send up their aircraft, a flight at a time, for as long as they float. The Morrow can take a few hits. Not many.' },
   a21Brief3: { who: 'awacs', text: 'Stay and meet the flights, or go and sink the tenders. I cannot choose that for you.' },
   a21Go: { who: 'awacs', text: 'You are off the deck. Their first flight is half way here already. The tenders are sixteen kilometres behind it.' },

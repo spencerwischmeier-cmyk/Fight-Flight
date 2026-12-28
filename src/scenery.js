@@ -1364,6 +1364,8 @@ export function install() {
     };
     north = publishNorth();
     // the domes and the great mast of Farwatch, and its lamp: taken away while a fight has its own standing there
+    // (NORTH: the lamps of Candle Bay out, and lit again: mission 16)
+    north.lamps = on => { if (!lights) return; const a = lights.geometry.attributes.aCol, T = north.town; lampList.forEach((l, i) => { if (Math.hypot(l[0] - T.x, l[2] - T.z) < 520) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; };
     north.standIns = on => {
       north.stands = on;
       if (frost.huts) frost.huts.meshes[0].geometry.setDrawRange(0, on ? frost.huts.all : frost.huts.fixed);

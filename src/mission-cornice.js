@@ -16,6 +16,7 @@ export const CORNICE = {
   expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them does not hold: hit it, and it buries what is under it. One lip hangs over the village. Leave that one.',
   suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
   lives: 4, par: 250, leaks: 5, ranks: { S: 11500, A: 9500, B: 7000 },
+  look: 'wall',
   through: { one: 'A lorry', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
   whys: { village: 'The snow came down on the village' },
   hints: { leak: 'The battery nearest the lorries first: the northern one, then south along the wall.', village: 'The lip over Thole cannot be locked. Look at what lies under a lip before you use the gun on it.' },
@@ -70,7 +71,7 @@ export class Cornice extends NorthJob {
     this.lips = W.lips.map((l, i) => ({ i, l, top: this.place(...l.top, 0), foot: this.place(...l.foot, 0), e: null, gun: null, down: 0, fireT: 2 + i * 1.7 }));
     const n = was?.lorries ?? W.lorries, s0 = was?.s ?? 0;
     this.lorries = Array.from({ length: n }, (_, i) => ({ i, s: s0 - i * W.gap, alive: true, f: { friend: true, ship: false, name: 'A lorry', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 1.4, target: null, k: { spoof: 0.55 }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1) } }));
-    this.lost = W.lorries - n; this.view = tell.road?.(this.lorries.length) ?? null; this._drive(0);
+    this.lost = W.lorries - n; this._drive(0);
   }
   _stand() {
     this.stood = true; const C = this.C, W = this.W;
@@ -102,7 +103,7 @@ export class Cornice extends NorthJob {
       const w = along(W.road, Math.max(0, L.s), this._w), p = this.place(w[0], w[1], 1.5, L.f.pos), back = Math.min(0, L.s); p.x += w[2] * back; p.z += w[3] * back; if (back) p.y = Math.max(0, this.C.ground?.(p.x, p.z) ?? 0) + 1.5;
       L.f.fwd.set(w[2], 0, w[3]); L.f.vel.copy(L.f.fwd).multiplyScalar(L.v);
     }
-    this.head = lead; this.view?.lay(this.lorries, this.t);
+    this.head = lead; this.see(dt)?.lay(this.lorries, this.lips);
   }
   _lose(L) { L.alive = L.f.alive = false; this.lost++; const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
   // The batteries at the road: a shell every so often at whoever is nearest under them.
@@ -134,5 +135,5 @@ export class Cornice extends NorthJob {
   rows() { const n = this.lorries.filter(L => L.alive).length; return [['Lorries through', `${n} of ${this.W.lorries}`, n * 350], ['Batteries buried', String(this.buried), this.buried * 600]]; }
   mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.lips.filter(q => !q.down && (q.l.village || q.gun?.alive)).map(q => (q.l.village ? [q.foot.x, q.foot.y + 30, q.foot.z, 'Thole'] : [q.top.x, q.top.y + 20, q.top.z, 'Snow'])) : this.head ? [[this.head.f.pos.x, this.head.f.pos.y + 20, this.head.f.pos.z, 'Lorries']] : []); }
   keep() { return { lorries: this.lorries.filter(L => L.alive).length, s: Math.max(0, this.head?.s ?? 0) }; }
-  release() { this.view?.remove?.(); for (const q of this.lips) for (const e of [q.e, q.gun]) if (e?.alive) { e.alive = false; e.wreck = false; } for (const L of this.lorries) L.f.alive = false; for (const e of this.C.enemies) if (e.prey && this.lorries.some(L => L.f === e.prey)) e.prey = null; }
+  release() { super.release(); for (const q of this.lips) for (const e of [q.e, q.gun]) if (e?.alive) { e.alive = false; e.wreck = false; } for (const L of this.lorries) L.f.alive = false; for (const e of this.C.enemies) if (e.prey && this.lorries.some(L => L.f === e.prey)) e.prey = null; }
 }

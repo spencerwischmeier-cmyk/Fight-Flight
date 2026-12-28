@@ -18,6 +18,8 @@ export class NorthJob {
   near(p) { const P = this.C.player.pos; p.x = P.x + wrap(p.x - P.x); p.z = P.z + wrap(p.z - P.z); return p; }
   flat(p) { const P = this.C.player.pos; return Math.hypot(p.x - P.x, p.z - P.z); }
   begin(run) { const f = this.facts; f.at = run.phase; if (this.phase === run.phase) return false; this.phase = run.phase; this.pt = 0; f.complete = false; f.done = f.total = 0; f.left = f.far = f.failed = undefined; return true; }
+  // What this mission has of its own to draw (`look` in its data; src/mission-north-look.js): asked for again every so often until it is there, for its script, or the north's ice, may still be on the way.
+  see(dt) { if (this.view || (this.askT = (this.askT ?? 0) - dt) > 0) return this.view ?? null; this.askT = 0.5; return this.view = this.tell.north?.(this.m) ?? null; }
   // snow, steam or spray: `n` puffs at a place, thrown (vx, vy, vz) and apart by `wild`
   puff(p, n, vx, vy, vz, wild, life, s0, s1, kind = 'foam') { const C = this.C; for (let i = 0; i < n; i++) { const r = () => (Math.random() - 0.5) * 2 * wild; _p.set(p.x + r() * 0.6, p.y + Math.abs(r()) * 0.25, p.z + r() * 0.6); C._spawn?.(kind, _p, vx + r(), vy + Math.abs(r()) * 0.4, vz + r(), life * (0.75 + 0.5 * Math.random()), s0, s1 * (0.7 + 0.6 * Math.random())); } }
   // marks: `list` of [x, y, z, name]; and the way home while the part has one
@@ -27,5 +29,5 @@ export class NorthJob {
     for (const [x, y, z, name] of list) { const k = pool[n]; if (!k) break; if (k.name !== name) same = false; k.x = x; k.y = y; k.z = z; k.name = name; marks[n++] = k; }
     marks.length = n; return was !== n || !same;
   }
-  kill() {} driven() {} down() {} owns() { return false; } rows() { return []; } keep() { return {}; } release() {}
+  kill() {} driven() {} down() {} owns() { return false; } rows() { return []; } keep() { return {}; } release() { this.view?.remove?.(); this.view = null; }
 }

@@ -510,7 +510,7 @@ const boated = {
 const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
-  ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
+  ship: () => (ship && game.carrier?.pos ? game.carrier : null), north: m => drawn()?.putNorth?.(m) ?? null, lamps: on => game.scenery?.north?.lamps?.(on), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
   narrow: () => globalThis.innerWidth < globalThis.innerHeight, bolt: (x, y, z) => game.scenery?.storm?.strikeOn?.(x, y, z), convoy: () => drove, rival: () => rival, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain, name = 'bigBoom') => game.sound?.play?.(name, { pos, gain, ref: 1800 }),
 };
@@ -1364,6 +1364,7 @@ function showBrief(id, again = false) {
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead(), true); if (S?.ahead) game.ahead.want('station', () => S.ahead(), true); }
+  if (m.look && game.ahead) { wantBehind('act2'); game.ahead.want('north look', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; behind('act2')?.readyNorth(m); }); }
   if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
