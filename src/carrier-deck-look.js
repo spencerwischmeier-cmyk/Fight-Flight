@@ -71,7 +71,7 @@ void main() {
   float fresh = step(0.60, h1) * (0.35 + 0.65 * hash(cell + 5.9)) * smoothstep(-0.06 - px, 0.10 + px, -boxd(inCell - (vec2(h2, h3) - 0.5) * vec2(5.0, 6.0), vec2(0.9 + 2.0 * h2, 1.2 + 4.2 * h3 * h3)) + 0.24 * (mid - 0.5));
   float lane = hash(vec2(floor(p.x / 0.92), floor(p.y / 23.0)));
   // worn: along the run, up to the catapult, and where aircraft are pushed about
-  float trod = clamp(inRun * (0.45 + 0.55 * exp(-pow((u - 84.0) / 46.0, 2.0))) + 0.6 * exp(-pow((p.x - 9.0) / 5.0, 2.0)) * step(p.y, -18.0) + 0.35 * smoothstep(0.42, 0.62, broad), 0.0, 1.0) * (1.0 - 0.8 * fresh);
+  float trod = clamp(inRun * (0.45 + 0.55 * exp(-(u - 84.0) * (u - 84.0) / 2116.0)) + 0.6 * exp(-(p.x - 9.0) * (p.x - 9.0) / 25.0) * step(p.y, -18.0) + 0.35 * smoothstep(0.42, 0.62, broad), 0.0, 1.0) * (1.0 - 0.8 * fresh);
   float scuff = 0.0, tooth = 0.0;
   if (uHas > 0.0) {
     // (from the photograph the grain only, at its true size: the picture less its own blur. Its scrapes run along x and are laid along the way
@@ -107,19 +107,21 @@ void main() {
   worn *= 1.0 - 0.55 * scuff; worn *= 0.45 + 0.55 * smoothstep(0.36, 0.56, 0.45 * nC.r + 0.35 * nB.b + 0.2 * nA.r + 0.10); float grime = (0.62 + 0.5 * mid) * (0.72 + 0.5 * nC.a) * (1.0 + 0.5 * tooth) * (1.0 - 0.35 * spill);
   // (laid by hand along a string: their edges wander by a finger or two, and where wheels turn or the coat has lifted there is little left of them)
   float wob = 0.10 * (nC.g - 0.5) + 0.12 * (nB.r - 0.5), gone = smoothstep(0.50, 0.66, nB.b * 0.5 + nA.a * 0.3 + nC.b * 0.2);
+  if (onRun > 0.0) {
   white = max(white, BAR(av - 12.6 + wob, 0.42, wv) * onRun);
   white = max(white, BAR(v + wob, 0.42, wv) * onRun * step(0.42, fract(u / 15.0)));
   white = max(white, BAR(av - 4.6 + wob, 0.23, wv) * onRun);
   white = max(white, clamp((3.6 - abs(u - 9.0)) / wu + 0.5, 0.0, 1.0) * step(av, 11.4) * step(1.0, av) * BAR(fract(v / 1.9) * 1.9 - 0.95, 0.52, wv));
   float foul = v + wob - 16.2 - 0.09 * max(0.0, 40.0 - u), foulOn = onRun * clamp((196.0 - u) / wu, 0.0, 1.0), check = step(0.5, fract(u / 6.0));
   white = max(white, BAR(foul, 0.36, wv) * foulOn * check); red = max(red, BAR(foul, 0.36, wv) * foulOn * (1.0 - check));
+  }
   // yellow lines to steer by: from the run to the catapult's foot, along the island, and a bar where the nose wheel stands
   { float tx = 9.0 + 9.0 * smoothstep(-22.0, 34.0, p.y), on = step(-41.0, p.y) * step(p.y, 58.0); yellow = max(yellow, BAR((p.x - tx) * 0.98, 0.10, wx) * on * step(0.12, fract(p.y / 7.0))); yellow = max(yellow, BAR(p.x - 20.4, 0.16, wx) * step(p.y, 58.0) * step(-34.0, p.y)); }
-  yellow = max(yellow, BAR(p.y + 49.3, 0.09, wz) * BAR(p.x - 9.0, 1.5, wx));
+  if (abs(p.y + 49.3) < 0.2 + wz) yellow = max(yellow, BAR(p.y + 49.3, 0.09, wz) * BAR(p.x - 9.0, 1.5, wx));
   float cz = clamp((-40.0 - p.y) / wz, 0.0, 1.0) * clamp((p.y + 147.0) / wz, 0.0, 1.0), c1 = p.x - ${f(DECK.cat.x)}, c2 = p.x + 8.0, cc = min(abs(c1), abs(c2));
-  white = max(white, cz * BAR(cc - 1.55 + 0.4 * wob, 0.10, wx));
+  if (cz > 0.0) white = max(white, cz * BAR(cc - 1.55 + 0.4 * wob, 0.10, wx));
   // where nobody may stand while it fires: a red and white line each side
-  { float g = BAR(abs(c1) - 7.0 + 0.6 * wob, 0.12, wx) * step(-113.0, p.y) * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
+  if (p.y < -47.0) { float g = BAR(abs(c1) - 7.0 + 0.6 * wob, 0.12, wx) * step(-113.0, p.y) * step(p.y, -48.0), k = step(0.5, fract(p.y / 3.0)); white = max(white, g * k); red = max(red, g * (1.0 - k)); }
   // numbered spots: a ring and a bar
   if (p.x > 15.6 - px && p.x < 20.5 + px && (p.y > -38.0 - px && p.y < -6.0 + px || p.y > 101.0 - px && p.y < 131.0 + px)) for (int i = 0; i < 6; i++) { vec2 c = i < 3 ? vec2(19.6, -37.0 + 15.0 * float(i)) : vec2(16.5, 102.0 + 14.0 * float(i - 3)); float r = length(p - c); white = max(white, BAR(r - 0.62, 0.07, px) + BAR(p.x - c.x, 0.06, wx) * step(abs(p.y - c.y), 0.34)); }
   // the ship's number, big, between the catapults at the bow, to be read on the way in
@@ -132,9 +134,9 @@ void main() {
   { vec2 hc = floor(p / vec2(8.3, 13.7)); float hh = hash(hc + 4.4); if (hh >= 0.62) { vec2 q = p - (hc + 0.25 + 0.5 * vec2(hash(hc + 1.0), hash(hc + 2.0))) * vec2(8.3, 13.7); float b = boxd(q, hh > 0.86 ? vec2(0.55, 0.8) : vec2(0.34)), has = step(0.62, hh) * (1.0 - inRun * step(av, 11.0)) * (1.0 - smoothstep(5.0, 1.0, abs(c1)) * step(p.y, -18.0));
     base = mix(base, vec3(0.085, 0.09, 0.095) * (0.8 + 0.5 * fine), has * clamp(-b / px, 0.0, 1.0) * 0.75); base *= 1.0 - 0.85 * has * BAR(b, 0.02, px); vec2 bolt = abs(abs(q) - (hh > 0.86 ? vec2(0.48, 0.73) : vec2(0.27))); base *= 1.0 - 0.6 * has * (1.0 - smoothstep(0.02, 0.03 + px, length(bolt))) * clamp(1.0 - px * 9.0, 0.0, 1.0); } }
   // the paint goes on, thin and chipped, and the rubber over it
-  base = mix(base, vec3(0.42, 0.42, 0.395) * grime * (1.0 - 0.25 * trod * smoothstep(0.4, 0.6, broad)), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
-  base = mix(base, vec3(0.50, 0.29, 0.025) * grime, clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
-  base = mix(base, vec3(0.25, 0.026, 0.018) * grime, clamp(red, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
+  if (white > 0.0) base = mix(base, vec3(0.42, 0.42, 0.395) * grime * (1.0 - 0.25 * trod * smoothstep(0.4, 0.6, broad)), clamp(white, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
+  if (yellow > 0.0) base = mix(base, vec3(0.50, 0.29, 0.025) * grime, clamp(yellow, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
+  if (red > 0.0) base = mix(base, vec3(0.25, 0.026, 0.018) * grime, clamp(red, 0.0, 1.0) * (0.22 + 0.72 * worn) * (1.0 - 0.62 * gone));
   base *= 1.0 - 0.80 * rub; float rough = 0.80 - 0.18 * rub - 0.35 * shine;
   // ---- the catapults: steel plates down the track, grease worked into the coat beside them, the slot; heat has browned what lies behind
   float track = 0.0;
@@ -162,7 +164,7 @@ void main() {
       float bowl = 1.0 - smoothstep(0.070, 0.070 + px, r), bar = bowl * (1.0 - smoothstep(0.010, 0.010 + px, min(cr.x, cr.y))), rim = BAR(r - 0.084, 0.013, px), weep = exp(-abs(q.x + 0.05 * (hash(id) - 0.5)) * 16.0) * smoothstep(0.7, 0.1, q.y) * step(0.0, q.y) * step(0.55, hash(id + 0.5));
       base = mix(base, vec3(0.15, 0.062, 0.022), 0.45 * weep * keep); base = mix(base, vec3(0.012), bowl * keep); base = mix(base, vec3(0.075, 0.066, 0.058), bar * keep); base = mix(base, vec3(0.115, 0.108, 0.10), rim * 0.6 * keep); } }
   // ---- the edge: a gutter, its rust, and the painted coaming
-  float e = min(vEdge.x, vEdge.y); base *= 1.0 - 0.45 * smoothstep(1.1, 0.25, e); base = mix(base, vec3(0.11, 0.05, 0.024), 0.5 * smoothstep(0.9, 0.2, e) * smoothstep(0.45, 0.6, nB.b)); base = mix(base, vec3(0.17, 0.18, 0.185), BAR(e - 0.1, 0.1, px) * 0.8);
+  float e = min(vEdge.x, vEdge.y); if (e < 1.2 + px) { base *= 1.0 - 0.45 * smoothstep(1.1, 0.25, e); base = mix(base, vec3(0.11, 0.05, 0.024), 0.5 * smoothstep(0.9, 0.2, e) * smoothstep(0.45, 0.6, nB.b)); base = mix(base, vec3(0.17, 0.18, 0.185), BAR(e - 0.1, 0.1, px) * 0.8); }
   base = mix(base, vec3(0.003), lift);
   // ---- water: a film everywhere, standing in the low places
   float pool = uWet * smoothstep(0.50, 0.60, 0.55 * nA.g + 0.3 * mid + 0.15 * nA.b + 0.10 * uWet), film = uWet * (0.55 + 0.45 * mid);
@@ -182,7 +184,7 @@ void main() {
     }
   }
   // the wings that open and fold (the sheet of shadows holds what stands still): each a tapered plate on its hinge, asked for along the way to the sun
-  { vec2 o = p - uWingAt.xz; if (dot(o, o) < 1200.0 && uSunShip.y > 0.03) {
+  if (uSunShip.y > 0.03) { vec2 o = p - uWingAt.xz; float far9 = uHinge.x + 7.0 + (abs(uHinge.y) + 4.0) * length(uSunShip.xz) / uSunShip.y; if (dot(o, o) < min(1200.0, far9 * far9)) {
     float c = cos(uWingAt.w), s = sin(uWingAt.w), a = uTow.w + 0.1, ca = cos(a), sa = sin(a); vec2 q = vec2(o.x * c - o.y * s, o.x * s + o.y * c), S = vec2(uSunShip.x * c - uSunShip.z * s, uSunShip.x * s + uSunShip.z * c) / uSunShip.y;
     for (float i = -1.0; i < 2.0; i += 2.0) { float at = (i * uHinge.x - q.x - S.x * uHinge.y) / (S.x * sa - i * ca + 1e-4), h = uHinge.y + at * sa, z = q.y + S.y * h, d = max(max(-at, at - 3.45), max(0.66 * at - 0.55 - z, z - 3.12)); sun *= 1.0 - clamp(0.5 - d / (0.06 + 0.03 * max(h, 0.0) * length(S)), 0.0, 1.0); }
   } }
@@ -195,9 +197,11 @@ void main() {
   }
   vec3 col = base * (uSunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + 1.5 * uAmb * open) + sky * fr * open * (1.0 - 0.42 * rough) * (1.0 - 0.42 * pool) + uSunE * sun * glint(N, V, max(rough, 0.07)) * mix(0.5, 1.0, uWet);
   // lamps: what they light, themselves let into the deck, and their long reflections when it is wet
-  vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp * 3.2 + lamp * fr * (0.05 + 0.12 * uWet);
+  if (uLights > 0.3 || uFire > 0.0) { vec3 lamp = lamplight(vec3(p.x, ${f(DECK.y)}, p.y), N); col += base * lamp * 3.2 + lamp * fr * (0.05 + 0.12 * uWet); }
+  if (uLights > 0.0 && onRun > 0.0) {
   float bulbs = BAR(length(vec2(v, mod(u + 6.0, 12.0) - 6.0)), 0.13, max(wu, wv)) + BAR(length(vec2(av - 12.6, mod(u, 12.0) - 6.0)), 0.11, max(wu, wv)), halo = exp(-length(vec2(av - 12.6, mod(u, 12.0) - 6.0)) * 1.6) + exp(-length(vec2(v, mod(u + 6.0, 12.0) - 6.0)) * 1.6);
   col += uLights * onRun * (vec3(3.4, 3.1, 2.4) * bulbs + base * vec3(1.5, 1.3, 1.0) * halo);
+  }
   gl_FragColor = vec4(hazed(col), 1.0);
 }`;
 
