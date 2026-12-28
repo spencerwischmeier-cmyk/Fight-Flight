@@ -95,6 +95,7 @@ export function northLamps(ground) {
   const y = TOWN.height, s = STATION.height;
   for (let u = -110; u <= 110; u += 44) put(TOWN, u, -24, y + 7, AMBER, 3);
   for (let r = 0; r < 4; r++) for (let u = -150 + r * 26; u < 160 - r * 26; u += 58) put(TOWN, u, 50 + r * 38, y + 7 + r * 1.5, r % 2 ? WARM : AMBER, 2.2);
+  for (const [u, v, h, size] of [[-12, -90, 11, 9], [12, -26, 13, 8], [-118, -26, 10, 7], [118, -26, 10, 7], [0, 59, 44, 7]]) put(TOWN, u, v, y + h, AMBER, size);          // (the great lamps the boats steer by: on the pier, along the quay, in the church's tower)
   put(TOWN, -70, -90, y + 3, GREEN, 4.5, 3, 0.1); put(TOWN, 45, -90, y + 3, RED1, 4.5, 3, 0.6);
   put(STATION, 10, 150, s + 63, RED1, 4, 2, 0); out[out.length - 1].standIn = true; put(STATION, 62, 142, s + 31, RED1, 3, 2, 0.3); put(STATION, -72, 148, s + 25, RED1, 3, 2, 0.6);
   for (const [u, v] of [[-70, 34], [-8, 30], [58, 36], [-34, 64], [26, 68], [100, 40]]) put(STATION, u, v, s + 9, COOL, 2.6);
