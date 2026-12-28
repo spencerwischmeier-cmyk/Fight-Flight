@@ -453,6 +453,7 @@ export class Cockpit {
   setSeat(seat, eye) {
     // take down the last one (the tub and the dial faces are kept by whoever made them; the rest was made here)
     for (const m of [...this.own.children]) { this.own.remove(m); m.traverse?.(o => { const g = o.geometry; if (g && !o.userData.kept && g !== this.seat?.tub && g !== NEEDLE && g !== NEEDLE_SHORT) g.dispose(); }); }
+    if (this.seat?.tub && this.seat.tub !== seat?.tub) this.seat.tub.dispose?.();      // (its numbers stay with whoever made it; the chip's copy, some 700 KB an aircraft, goes: sat in again it is sent again)
     this.needles.length = 0; this.stick = this.throttle = null;
     this.seat = seat ?? null;
     this.fresh = true;
