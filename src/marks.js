@@ -39,7 +39,7 @@ export function installPartMarks(game, { label }) {
     g.beginPath();
     for (const e of F.slots) {
       if (!e.alive || !e.on) continue;
-      if (great && e !== t && (!great.about(e) || F.dist > 3000)) continue;          // (a boss: only what the step is about, and nothing over it from far off: it is to be looked at)
+      if (great && e !== t && (!great.about(e) || F.dist > 1500)) continue;          // (a boss: only what the step is about, and nothing over it from far off: it is to be looked at)
       const x = e.sx, y = e.sy, k = e.fort.kind;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       if (e === t) continue;

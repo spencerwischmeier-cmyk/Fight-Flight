@@ -13,6 +13,7 @@ import { game, on, emit } from './game.js';
 import * as MOMENT from './moment.js';
 import { AIR_GLSL } from './air.js';
 import { FAR_PARS } from './effects.js';
+import { buildEnemyShape } from './enemy-shapes.js';
 
 const DEG = Math.PI / 180, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, rnd = (k = 1) => (Math.random() * 2 - 1) * k;
 const GUARD = ['turret', 'launcher', 'radar'];
@@ -23,14 +24,14 @@ const GUARD = ['turret', 'launcher', 'radar'];
 // blow: kind 'line' (one gun, one line, locked `fix` seconds before it fires) or 'side' (every gun of the keel, from bow to stern); from: where on the ship; every: seconds between two.
 export const BOSSES = {
   nightwharf: {
-    name: 'Nightwharf', line: 'Warship of the air. Four hundred and eighty metres', music: 'boss', half: [238, 88, 187], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.02, 1.10, 1.24],
+    name: 'Nightwharf', line: 'Warship of the air. Four hundred and eighty metres', music: 'boss', half: [238, 88, 187], says: [['bsStep1', 'enemy', 'My guns! He has taken my guns. Turn her round. Turn her round!']], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.28, 1.38, 1.55],
     film: [{ s: 3.4, still: true, from: [0.20, -0.34, -1.55], look: [0, 0, 0.1], fov: 62 }, { s: 4.6, his: true, back: 900, up: 34, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 34, fill: 1.0 }],
-    blow: { kind: 'line', from: [0, -2, -190], every: 40, first: 24, fix: 1.25, wide: 62, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
+    blow: { kind: 'line', from: [0, -2, -190], every: 40, first: 24, fix: 1.25, wide: 62, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
     name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [70, 96, 310], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.4, 2.3, 2.1],
     film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
-    blow: { kind: 'side', from: [0, -78, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
+    blow: { kind: 'side', from: [0, -78, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
 
@@ -43,8 +44,8 @@ export function stepLeft(F, st) {
   _left.sort((a, b) => b - a); let gone = 0; const n = Math.min(st.need, _left.length); for (let i = 0; i < n; i++) gone += _left[i]; return n ? clamp(1 - gone / n) : 0;
 }
 
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-const LAST = ['turret', 0], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
+const GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
 const word = (key, who, text, pri = 7, wait = 0.2) => { try { game.sound?.say?.(key, { who, text, pri, wait, ttl: 6, every: 25 }); } catch (e) { /* only words */ } };
@@ -56,7 +57,7 @@ export class Stage {
   }
   reset() {
     this.on = false; this.id = ''; this.T = null; this.F = null; this.age = 0; this.now = 0; this.film = null; this.peace = 0; this.omenK = 0; this.omenAt = -9; this.told = 0; this.b = null; this.blowIn = 20; this.gap = 0; this.slowT = 9; this.near = 0; this.under = 0; this.falling = 0;
-    this.humT = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0;
+    this.humT = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.title = ''; this.says = -1; this.spoke = 0;
   }
   get filming() { return !!this.film; }
   get name() { return this.o?.name ?? this.T?.name ?? ''; }
@@ -79,13 +80,13 @@ export class Stage {
   // ---------------------------------------------------------------- it is there
   raise(o = {}) {
     const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = typeof F?.S.stage === 'object' ? F.S.stage : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
-    this.lesser = !!this.T.lesser; mood(this.T.music ?? 'boss');
+    this.lesser = !!this.T.lesser; this.flee = o.film && !this.lesser ? 0 : 99; this.guns = 0; mood(this.T.music ?? 'boss');
     if (o.film && this.films && F && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
     if (C && !this.film && o.film) C.toast(this.name, 'bad'); if (this.lesser && F) play('bossGroan', F.pos, 0.7, 6000, { lag: 0 });
     this.seen.add(this.id); try { game.store?.set('boss-' + this.id, '1'); } catch (e) { /* not kept */ } emit('boss', 'raise', this); return this;
   }
   _known() { try { return game.store?.get('boss-' + this.id, '0') === '1'; } catch (e) { return false; } }
-  _ship(id) { const C = game.combat; for (const F of [C?.longnight, C?.fortress, C?.landship, C?.cruiser, C?.submarine]) if (F?.busy && F.S?.stage && (!id || F.S.stage === id || id === F.S.id)) return F; for (const F of [C?.longnight, C?.fortress, C?.landship, C?.cruiser, C?.submarine]) if (F?.busy && F.S?.stage) return F; return null; }
+  _ship(id) { const C = game.combat; let any = null; if (C) for (let i = 0; i < GREAT.length; i++) { const F = C[GREAT[i]]; if (!F?.busy || !F.S?.stage) continue; if (!id || F.S.stage === id || F.S.id === id) return F; any ??= F; } return any; }
 
   _begin(shots) {
     if (!shots?.length) return; const C = game.combat; this.film = { shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
@@ -135,7 +136,7 @@ export class Stage {
   // ---------------------------------------------------------------- its steps, and its end
   step(n) {
     if (!this.on || n <= this.now) return; this.now = n; if (this.film || !this.F?.up) return;
-    this.slowT = 0; this.fresh = game.combat?.now ?? 0; const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
+    this.slowT = 0; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
     F.torn?.(n); this.blowIn = Math.max(this.blowIn, 14); this._stop(); emit('boss', 'step', this);
   }
   fall() {
@@ -194,7 +195,7 @@ export class Stage {
       }
     }
   }
-  _over() { const b = this.b, F = this.F; this.b = null; this.gap = GAP; F.hush = GAP; F.lampsOut = false; this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(b.B.after, 'good'); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
+  _over() { const b = this.b, F = this.F; this.b = null; this.gap = GAP; F.hush = GAP; F.lampsOut = false; this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
@@ -247,7 +248,7 @@ export class Stage {
 
   // ---------------------------------------------------------------- what is drawn of it in the world
   camera(camera, dt) {
-    if (!this.on || !this.F?.busy) { if (this.look) this.look.air.visible = this.look.rays.visible = false; return; }
+    if (!this.on || !this.F?.busy) { if (this.look) for (const m of this.look.all) m.visible = false; return; }
     if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && game.rig?.mode !== 'cockpit') { camera.fov += 5 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
     const L = this.look ??= new Looks(); L.dt = dt || 0; L.lay(this, camera);
   }
@@ -256,7 +257,7 @@ export class Stage {
   hud(hud, camera, now) {
     const g = hud.g, C = game.combat; if (this.omenK > 0.02 && !this.on) this._echo(hud, now);
     const F = this.F; if (!this.on || !F?.busy || !this.T || F.pos.distanceTo(C.player.pos) > 16000 || this.falling > 3) { this._room(false); return; }
-    const W = hud.w, H = hud.h, tall = H > W, w = tall ? W - 48 : Math.min(330, W * 0.36), x = (W - w) / 2, y = tall ? 0 : 0; void y; this._room(true); this._bar(hud, x, this.barY(hud), w, now); const b = this.b ?? this._theirs(F); if (b && !C.player.dead) this._mark(hud, camera, now, b);
+    const W = hud.w, H = hud.h, tall = H > W, w = tall ? W - 48 : Math.min(330, W * 0.36), x = (W - w) / 2, y = tall ? 0 : 0; void y; this._room(true); this._bar(hud, x, this.barY(hud), w, now); this._blip(hud, F, now); const b = this.b ?? this._theirs(F); if (b && !C.player.dead) this._mark(hud, camera, now, b);
   }
   // a ship with a great blow of its own (T.blow.own: Old Patience) says what it is doing: F.blowing { t, fixed, from, way } while it gathers, F.burnT over 0 while it burns. A plane, not a line: whoever is over it is in it too
   _theirs(F) {
@@ -269,7 +270,7 @@ export class Stage {
   _room(on) { if (this.barOn === on || typeof document === 'undefined') return; this.barOn = on; document.body?.classList.toggle('bossbar', on); }
   _bar(hud, x, y, w, now) {
     const g = hud.g, F = this.F, S = this.T.steps, gap = 4, each = (w - gap * (S.length - 1)) / S.length, flash = now - this.fresh < 1.2 && Math.sin(now * 26) > 0, name = this.title ??= ''; g.save(); g.textBaseline = 'middle'; g.textAlign = 'center';
-    const words = (F.under ? `${this.name}  ${F.S.say.under}` : F.phase === 'falling' ? this.name : F.phase === 'open' && F.S.say.bare ? F.S.say.bare : this.name).toUpperCase(); void name;
+    const how = F.under ? 1 : F.phase === 'open' && F.S.say.bare ? 2 : 0; if (this.says !== how || !name) { this.says = how; this.title = (how === 1 ? `${this.name}  ${F.S.say.under}` : how === 2 ? F.S.say.bare : this.name).toUpperCase(); } const words = this.title;
     g.font = "600 13px 'Saira', system-ui, sans-serif"; if ('letterSpacing' in g) g.letterSpacing = '2.5px'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,8,8,0.6)'; g.strokeText(words, x + w / 2, y - 11); g.fillStyle = '#fff6e6'; g.fillText(words, x + w / 2, y - 11); if ('letterSpacing' in g) g.letterSpacing = '0px';
     for (let i = 0; i < S.length; i++) {
       const a = x + i * (each + gap), k = F.up ? stepLeft(F, S[i]) : 0; this.shown[i] = Math.max(k, (this.shown[i] ?? 1) - 0.006); const live = i === this.now;
@@ -278,6 +279,11 @@ export class Stage {
       if (live) { g.strokeStyle = 'rgba(255,236,205,0.9)'; g.lineWidth = 1; g.strokeRect(a - 2, y - 2, each + 4, 11); }
     }
     g.restore();
+  }
+  // on the round map: no dot like the others' but a hull, lying as it lies
+  _blip(hud, F, now) {
+    const R = hud._R; if (!R || !hud.radar?.r || hud.mapUp || hud.view === 'cockpit' || F.under) return; const p = hud._place(F.pos), g = hud.g, x = F.fwd.x * -R.fz + F.fwd.z * R.fx, y = -(F.fwd.x * R.fx + F.fwd.z * R.fz), h = this.T.half, L = Math.max(8, Math.max(h[2], h[0]) / R.range * R.rr), W = Math.max(3.4, Math.min(h[2], h[0]) / R.range * R.rr);
+    g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(y, x)); g.globalAlpha = p.rim ? 0.75 : 0.95; g.beginPath(); g.moveTo(L, 0); g.lineTo(L * 0.5, W); g.lineTo(-L * 0.8, W * 0.8); g.lineTo(-L, 0); g.lineTo(-L * 0.8, -W * 0.8); g.lineTo(L * 0.5, -W); g.closePath(); g.lineWidth = 2.6; g.strokeStyle = 'rgba(12,9,9,0.7)'; g.stroke(); g.fillStyle = '#ff5c4d'; g.fill(); const k = (now * 0.6) % 1; g.globalAlpha = 0.6 * (1 - k); g.lineWidth = 1.2; g.strokeStyle = '#ff5c4d'; g.beginPath(); g.arc(0, 0, L * (0.8 + 1.3 * k), 0, 6.3); g.stroke(); g.restore();
   }
   // what is about to be fired, drawn where it will be: a lane down its line, or the slice of the sky the broadside will fill; what to do, and how long there is
   _mark(hud, camera, now, b) {
@@ -303,7 +309,7 @@ export class Stage {
 }
 
 // ---------------------------------------------------------------- paler air behind it, and the light of its blow: two draws
-const RAYS = 40, WHITE = [1, 1, 1], LAMP = [0.85, 0.95, 1.1];
+const GNATS = 8, _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), RAYS = 40, WHITE = [1, 1, 1], LAMP = [0.85, 0.95, 1.1], NONE = [0, 0, 0];
 class Looks {
   constructor() {
     const far = game.jet?.far ?? {}, quad = new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3), ix = new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1), own = { uCloudTex: { value: null }, uCloudDist: { value: null }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uHaze: { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: { value: 0 }, ...far };
@@ -316,13 +322,19 @@ class Looks {
     // aFrom: where it begins, how wide; aWay: the way it goes times how long it is, how bright; aTone: its colour, and 1 for a searchlight, which opens and thins out along its way
     this.rays = new THREE.Mesh(r, new THREE.ShaderMaterial({ name: 'light of a boss', uniforms: { ...own }, transparent: true, side: THREE.DoubleSide, depthWrite: false, vertexShader: `attribute vec4 aFrom, aWay, aTone; varying vec2 vUv; varying float vBright, vDist; varying vec4 vTone; void main() { float k = position.y * 0.5 + 0.5; vec3 p = aFrom.xyz + aWay.xyz * k, eye = normalize(p - cameraPosition), side = normalize(cross(aWay.xyz, eye) + vec3(1e-5)); vDist = length(p - cameraPosition); vTone = aTone; p += side * position.x * max(aFrom.w * mix(1.0, 0.06 + 0.94 * k, aTone.w), vDist * 0.0011); vUv = vec2(position.x, k); vBright = aWay.w; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `precision highp float; varying vec2 vUv; varying float vBright, vDist; varying vec4 vTone;\n${FAR_PARS}\nvoid main() { float r = abs(vUv.x), core = exp(-r * r * 60.0), halo = pow(1.0 - r, 3.0) * 0.28, ends = smoothstep(0.0, 0.01, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y)); vec3 bolt = mix(vTone.rgb, vec3(1.0), core * 0.75) * core * 3.0 + vTone.rgb * halo, cone = vTone.rgb * pow(1.0 - r * r, 2.0) * (1.0 - vUv.y) * (1.0 - vUv.y) * (1.0 + 3.0 * exp(-vUv.y * 22.0)) * smoothstep(0.0, 0.012, vUv.y) * smoothstep(20.0, 260.0, vDist); gl_FragColor = vec4(mix(bolt, cone, vTone.w) * vBright * mix(ends, 1.0, vTone.w) * (1.0 - 0.6 * cloudInFront(vDist)), 1.0); }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
-    this.rays.name = 'light of a boss'; this.rays.renderOrder = 6; this.all = [this.air, this.rays]; for (const m of this.all) { m.frustumCulled = false; m.visible = false; game.jet.scene.add(m); } this.rays.count = 0;
+    this.rays.name = 'light of a boss'; this.rays.renderOrder = 6; // (its fighters beside it as it comes, like gnats beside a bull; they are off as the fight begins)
+    this.gnats = game.combat._many(buildEnemyShape('fighter', true), GNATS); this.gnats.name = 'gnats'; this.all = [this.air, this.rays, this.gnats]; for (const m of this.all) { m.frustumCulled = false; m.visible = false; game.jet.scene.add(m); } this.rays.count = 0;
   }
   ray(i, p, d, long, wide, bright, c = WHITE, cone = 0) { if (i >= RAYS) return; this.a.setXYZW(i, p.x, p.y, p.z, wide); this.d.setXYZW(i, d.x * long, d.y * long, d.z * long, bright); this.c.setXYZW(i, c[0], c[1], c[2], cone); }
   lay(St, camera) {
     const F = St.F, T = St.T, h = T.half, cam = camera.position, d = F.pos.distanceTo(cam), u = this.u, hz = u.uHaze.value, big = Math.max(h[0], h[2]), m = this.air;
     // behind it, whichever way one looks, and wider than it: from some two kilometres on (nearer it is the sky itself that is behind it)
-    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser && !F.giant; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? [0, 0, 0]; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k * (St.film ? 0.55 : 1); }
+    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser && !F.giant; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? NONE; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k * (St.film ? 0.45 : 1); }
+    const G = this.gnats; G.count = 0; if (St.flee < 6 && F.up) {
+      if (!St.film && (F.hot || F.dist < 3000 || St.age > 20)) St.flee += this.dt; const k = St.flee, away = 90 * k + 55 * k * k, c = Math.cos(F.heading), s = Math.sin(F.heading), C = game.combat;
+      for (let i = 0; i < GNATS; i++) { const e = i % 2 ? 1 : -1, r = i >> 1, x = e * (h[0] * 0.55 + 70 + 34 * r + away * 0.45), y = h[1] * 0.25 + 9 * r + 5 * Math.sin(St.age * 0.9 + i * 1.7) + away * 0.35, z = -h[2] * 0.80 + 46 * r + 6 * Math.sin(St.age * 0.7 + i) - away; _a.set(F.pos.x + x * c + z * s, F.pos.y + y, F.pos.z - x * s + z * c); _e.set(0.1 * Math.min(1, k), F.heading - e * 0.35 * Math.min(1, k), -e * (0.05 * Math.sin(St.age + i) + 0.9 * Math.min(1, k)), 'YXZ'); G.setMatrixAt(G.count++, _m.compose(_a, _q.setFromEuler(_e), _one)); G.instanceColor?.array.fill(0.8, i * 3, i * 3 + 3); }
+      G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true; void C;
+    } G.visible = G.count > 0;
     let n = 0; const b = St.b, R = this.rays;
     // its searchlights: they sweep the sky and the sea under it, slowly, each its own way; two of them look for him when he is near
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {
