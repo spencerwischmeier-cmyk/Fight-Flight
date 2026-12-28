@@ -30,7 +30,8 @@ const see = {
 };
 function drew(tris) {
   const p = begun(); p.draws++; p.tris += tris; p.blended ||= blend; const u = asked.of.get(prog), name = u?.name ?? '?'; p.names.set(name, (p.names.get(name) ?? 0) + 1);
-  for (const [n, k] of units.get(prog) ?? []) { const o = boundTex[G.TEXTURE0 + k]; if (o && targets.has(o) && u?.uniforms.some(q => q.name === n && /SAMPLER/.test(Object.keys(kinds).find(x => kinds[x] === q.type) ?? 'SAMPLER'))) p.reads.set(o, n); }
+  const frag = u?.parts?.find(t => /gl_FragCoord|out (highp )?vec4|gl_FragColor/.test(t) && !/gl_Position/.test(t)) ?? '';      // (what only the corners ask for is a few looks, not a reading)
+  for (const [n, k] of units.get(prog) ?? []) { if (frag && !frag.includes(n)) continue; const o = boundTex[G.TEXTURE0 + k]; if (o && targets.has(o) && u?.uniforms.some(q => q.name === n && /SAMPLER/.test(Object.keys(kinds).find(x => kinds[x] === q.type) ?? 'SAMPLER'))) p.reads.set(o, n); }
 }
 const kinds = {};
 see.drawArrays = (m, f, n) => drew(n / 3); see.drawElements = (m, n) => drew(n / 3); see.drawArraysInstanced = (m, f, n, k) => drew(n * k / 3); see.drawElementsInstanced = (m, n, t, o, k) => drew(n * k / 3);
