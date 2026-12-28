@@ -27,21 +27,21 @@ const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib|art)\//.test(url.
 // A joined file, and whether what came is one, to its last word (not a page saying "not found", nor half a file): only then is it kept.
 const joined = url => mine(url) && /^game\/[\w.-]+-[A-Z0-9]{8}\.js$/.test(url.slice(here.length));
 async function keepJoined(cache, url, res) {
-  const text = await res.text();
-  if (!/javascript/.test(res.headers.get('Content-Type') ?? '') || !text.trimEnd().endsWith('/*whole*/')) return false;
-  await cache.put(url, new Response(text, { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
+  const all = await res.arrayBuffer(), end = String.fromCharCode(...new Uint8Array(all, Math.max(0, all.byteLength - 40)));      // (as bytes: five megabytes were made into words and back)
+  if (!/javascript/.test(res.headers.get('Content-Type') ?? '') || !end.trimEnd().endsWith('/*whole*/')) return false;
+  await cache.put(url, new Response(all, { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
   return true;
 }
 // the joined files a page names (index.html has the list, in the head)
 const named = html => [...(/window\.__joined = \{[\s\S]*?\};<\/script>/.exec(html)?.[0] ?? '').matchAll(/\["([\w.-]+-[A-Z0-9]{8}\.js)",/g)].map(m => new URL('game/' + m[1], here).href);
 
-async function keep(url) {
+async function keep(url, priority = 'auto') {
   if (url === here || (mine(url) && /^(src\/|sw\.js|index\.html)/.test(url.slice(here.length)))) return;                    // (the page: settled below)
   const cache = rarelyChanges(url) ? await caches.open(KEPT) : await codeCache();
   if (await cache.match(url)) return;
   let res;
   // (force-cache: the browser's own copy will do. The page has only just fetched its scripts, and they were sent twice)
-  try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache' } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
+  try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache', priority } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
   catch (e) { if (mine(url)) throw e; res = await fetch(url, { mode: 'no-cors', credentials: 'omit' }); }      // a style sheet from another site
   if (joined(url)) { if (!res.ok || !await keepJoined(cache, url, res)) throw new Error('not here: ' + url); }
   else if (res.ok || res.type === 'opaque') await cache.put(url, res);
@@ -74,7 +74,8 @@ const settle = () => (settling ??= (async () => {
   const html = await next.text(), files = named(html);
   if (!files.length) return false;                 // (not the game's page, or one that starts the sources)
   if (html !== was) {
-    for (const u of files) await keep(u);          // (throws if one does not come: then the one before stays, whole, and this is tried again at the next start)
+    let i = 0; const some = async () => { while (i < files.length) await keep(files[i++], 'low'); };      // (six at a time: one after another the forty-five of an update took as many times there and back)
+    await Promise.all([some(), some(), some(), some(), some(), some()]);          // (throws if one does not come: then the one before stays, whole, and this is tried again at the next start)
     await cache.put(here, new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
     const stay = new Set([...files, ...named(was)]);
     for (const r of await cache.keys()) if (joined(r.url) && !stay.has(r.url)) await cache.delete(r);

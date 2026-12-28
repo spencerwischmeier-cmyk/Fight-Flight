@@ -29,15 +29,15 @@ let bad = 0; const nothing = fs.readFileSync(path.join(here, 'tools/blankchip.js
 const open = async (ctx, offline) => {      // one start: how long until something is seen, the setting up, the title, its buttons
   const page = await ctx.newPage(); page.on('pageerror', e => { bad++; console.log('[pageerror]', String(e).slice(0, 300)); }); await page.setViewport({ width: 844, height: 390 }); if (offline) await page.setOfflineMode(true);
   await page.evaluateOnNewDocument(nothing); await page.evaluateOnNewDocument(() => {
-    let n = 0; try { n = +sessionStorage.n || 0; sessionStorage.n = n + 1; } catch (e) { /* none */ } const T = window.__T = { again: n };
+    let n = 0; try { n = +sessionStorage.n || 0; sessionStorage.n = n + 1; } catch (e) { /* none */ } window.__patience = 20000;      /* (this machine is slower than any phone: how long the page may still begin again with an update) */ const T = window.__T = { again: n }; navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'newer') T.newer = Date.now(); });
     const see = () => { const t = Date.now(), b = document.body, f = document.getElementById('first'); if (b && !T.page) T.page = t; if (/sky/i.test(document.getElementById('status')?.textContent ?? '') && !T.begun) T.begun = t; if (b && T.begun && (!f || f.classList.contains('gone')) && !T.title) T.title = t; if (b?.classList.contains('ready') && !T.ready) { T.ready = t; T.main = window.__joined?.main; return; } setTimeout(see, 15); }; see();
   });
   log = []; free = 0; met = false; T0 = performance.now(); const t0 = Date.now(); await page.goto(at, { waitUntil: [], timeout: 60000 }).catch(() => {});
   let T = null; for (const end = performance.now() + 60000; performance.now() < end;) { T = await Promise.race([page.evaluate(() => window.__T).catch(() => null), sleep(5000).then(() => null)]); if (T?.ready) break; await sleep(120); }
-  for (const k of ['page', 'begun', 'title', 'ready']) if (T?.[k]) T[k] -= t0;
+  for (const k of ['page', 'begun', 'title', 'ready', 'newer']) if (T?.[k]) T[k] -= t0;
   return { page, T, log: log.slice() };
 };
-const tell = (name, { T, log }) => { const until = log.filter(q => q.at < (T?.title ?? 1e9)); console.log(`${name.padEnd(34)} page ${T?.page} · setting up ${T?.begun} · title ${T?.title} · buttons ${T?.ready} ms${T?.again ? ' · began again ' + T.again : ''} · ${T?.main} · asked before the title: ${until.length}, ${(until.reduce((a, q) => a + q.n, 0) / 1024).toFixed(0)} KB, unanswered ${until.filter(q => q.done == null).length}`);
+const tell = (name, { T, log }) => { const until = log.filter(q => q.at < (T?.title ?? 1e9)); console.log(`${name.padEnd(34)} page ${T?.page} · setting up ${T?.begun} · title ${T?.title} · buttons ${T?.ready} ms${T?.newer ? ` · heard of the newer one at ${T.newer}` : ''}${T?.again ? ' · began again ' + T.again : ''} · ${T?.main} · asked before the title: ${until.length}, ${(until.reduce((a, q) => a + q.n, 0) / 1024).toFixed(0)} KB, unanswered ${until.filter(q => q.done == null).length}`);
   if (list) for (const q of log) console.log(`      ${String(Math.round(q.at)).padStart(6)} ${q.done == null ? '     -' : String(Math.round(q.done)).padStart(6)} ${(q.n / 1024).toFixed(0).padStart(5)} KB  ${q.url}`); if (!T?.ready) bad++; };
 const keep = async ({ page }) => page.evaluate(async () => { for (let i = 0; i < 300; i++) { for (const n of await caches.keys()) if (/code-3/.test(n) && (await (await caches.open(n)).keys()).filter(r => /\/game\//.test(r.url)).length >= window.__joined.files.length && await (await caches.open(n)).match(location.origin + '/')) return true; await new Promise(r => setTimeout(r, 200)); } return false; });
 const want = n => !only || only.includes(n);
@@ -47,7 +47,7 @@ if (['kept', 'dead', 'gone'].some(want)) {
   for (const [n, l, off] of [['kept', POOR], ['dead', { dead: true }], ['gone', GOOD, true], ['kept', POOR], ['dead', { dead: true }]]) if (want(n)) { line = l; const o = await open(c, off); tell({ kept: 'all kept, poor line', dead: 'all kept, a line that never answers', gone: 'all kept, no line' }[n], o); await o.page.close(); }
   await c.close();
 }
-if (B && want('update')) for (const [n, l] of [['good', GOOD], ['poor', POOR]]) {
+if (B && want('update')) for (const [n, l] of [['good', GOOD], ['poor', POOR]].filter(q => !process.env.LINE || q[0] === process.env.LINE)) {
   const c = await browser.createBrowserContext(); root = A; line = GOOD; let o = await open(c); if (!await keep(o)) { bad++; console.log('not kept'); } await o.page.close();
   root = B; line = l; o = await open(c); tell(`an update, ${n} line`, o); await keep(o); await sleep(l === POOR ? 14000 : 2500); await o.page.close(); o = await open(c); tell('      the start after it', o); await c.close();
 }

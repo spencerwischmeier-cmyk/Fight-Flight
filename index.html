@@ -40,7 +40,7 @@ try { performance.setResourceTimingBufferSize(2000); } catch (e) { /* the lists 
   // This page came from the phone, without waiting for anybody (sw.js). Is there a newer one? If all of it is here before the title stands, begin again with it, once; a moment later it is left for the next start.
   const W = navigator.serviceWorker; if (!W?.controller) return;
   W.addEventListener('message', e => {
-    const f = document.getElementById('first'); if (e.data?.type !== 'newer' || performance.now() > 2500 || (document.body && (!f || f.classList.contains('gone') || document.body.matches('.ready,.tapped')))) return;
+    const f = document.getElementById('first'); if (e.data?.type !== 'newer' || performance.now() > (window.__patience ?? 4000) || (document.body && (!f || f.classList.contains('gone') || document.body.matches('.ready,.tapped')))) return;
     try { if (Date.now() - (+sessionStorage['sft-newer'] || 0) < 60000) return; sessionStorage['sft-newer'] = Date.now(); } catch (e) { return; }
     location.replace(location.href);
   });
