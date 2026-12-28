@@ -38,7 +38,7 @@ const LAND = SHEET + `uniform vec3 uSoilA,uSoilB;uniform float uWide;uniform vec
   lit=mix(lit,max(lit-.20,0.)*1.36,uWide);          // (a country is land from rim to rim: its level ground lies darker, or the whole table would glow)
   vec3 c=vec3(.0035,.020,.027)+vec3(.075,.31,.355)*pow(lit,1.7)*(.45+.75*k)+vec3(.004,.045,.066)*fill;c*=.22+1.15*open*open;c+=vec3(.05,.21,.25)*fr*(.3+.7*open);
   float raw=0.;if(uGrow<.96){float full=smoothstep(0.,.10,clamp((uGrow-.26)/.68,0.,1.)*1.22-k-.06*ns(vW.xz*26.));raw=1.-full;c=c*full+raw*(vec3(.0016,.0065,.0085)+vec3(.034,.150,.175)*max(line(vW.x*52.,.35),line(vW.z*52.,.35))*(.25+.75*open))+vec3(.12,.52,.60)*exp(-pow((full-.5)*4.6,2.))*(.45+.9*step(.80,h21(floor(vW.xz*420.))));}
-  float s5=uPeak>900.?50.:20.,dry=smoothstep(2.,5.,h),mi=dry*thin(h/s5,.0),ma=dry*thin(h/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit+1.6*raw)+vec3(.11,.44,.50)*ma*(.45+.55*lit+1.1*raw);
+  float s5=uPeak>900.?50.:20.,dry=smoothstep(2.,5.,h),hl=h+uWide*6.,mi=dry*thin(hl/s5,.0),ma=dry*thin(hl/(s5*5.),.1);c+=vec3(.045,.20,.23)*mi*(.35+.65*lit+1.6*raw)+vec3(.11,.44,.50)*ma*(.45+.55*lit+1.1*raw);
   c+=vec3(.25,1.05,1.22)*(1.-smoothstep(.4,1.8,abs(k4.a)/max(fwidth(k4.a),1e-4)));
   vec2 cell=vW.xz*260.,ci=floor(cell);float gr=h21(ci),tw=step(.965,gr)*(1.-smoothstep(.12,.34,length(fract(cell)-.5)))*(.5+.5*sin(uT*(1.+gr*3.)+gr*900.));c+=vec3(.10,.42,.48)*tw*(.3+k);
   float s,t=sheet(vW.xz,s);c+=c*t*1.6+vec3(.01,.06,.07)*t+vec3(.35,1.35,1.55)*(1.-smoothstep(.5,2.,abs(s)/max(fwidth(s),1e-5)));

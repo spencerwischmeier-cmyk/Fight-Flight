@@ -9,7 +9,7 @@ import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
 import { missionOf } from './acts.js';
 import { EXTRAS } from './mission-needle.js';
-import { DUELS } from './mission-rivals.js';
+import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
 import { SFX } from './sounds.js';
@@ -22,7 +22,7 @@ import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
 
 // who says a line, as it stands before the words
-const WHO = { awacs: 'Sundial', drover: 'Drover One', evensong: 'Evensong', courier: 'The courier', commodore: 'The commodore' };
+const WHO = { ...SPEAKERS, awacs: 'Sundial', wing: 'Ember Two', drover: 'Drover One' };
 const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 2.3, SHUTS = 0.34;
 
 export function installTable({ renderer, world, post }) {

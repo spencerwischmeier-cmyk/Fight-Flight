@@ -21,7 +21,7 @@ import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
 import { ACTS, actOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { behind, wantBehind, lost } from './behind.js';
-import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
+import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
 import { TAIL } from './weapon-data.js';
 import { paintById } from './paint.js';
@@ -53,6 +53,7 @@ let kept = [];
 const KEPT = 'campaign-kept', rowsOf = (jet = null) => rowsBy(saved, { jet, all: openAll(), kept });
 // The extra missions: all of them open once the first act's last has been won.
 const extras = (jet = null) => { const open = openAll() || !!saved[MISSIONS.at(-1).id]?.cleared; return listFor(EXTRAS, saved, jet).map(x => ({ ...x, unlocked: open, extra: true })); };
+const speaker = k => (who => (who === 'drover' ? 'Drover One' : who === 'wing' ? 'Ember Two' : SPEAKERS[who] ?? 'Sundial'))(LINES[k]?.who);          // (who says a line, by name)
 const num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -1349,7 +1350,7 @@ function showBrief(id, again = false) {
     face.append(el('p', '', `Flies the ${a?.name ?? 'same aircraft as you'}.`), el('p', 'dim', it.cleared ? `Beaten in ${clock(it.time)}.` : `Beat ${m.name} for ${num(m.rival.prize)} credits and the paint.`));
     ui.brWords.append(face);
   }
-  { let who = ''; for (const k of m.brief) { const by = { drover: 'Drover One', evensong: 'Evensong' }[LINES[k]?.who] ?? 'Sundial'; if (by !== who) ui.brWords.append(el('p', 'sub', who = by)); ui.brWords.append(el('p', '', LINES[k]?.text ?? k)); } }          // (whoever speaks is named: in the second act it is not always Sundial)
+  { let who = ''; for (const k of m.brief) { const by = speaker(k); if (by !== who) ui.brWords.append(el('p', 'sub', who = by)); ui.brWords.append(el('p', '', LINES[k]?.text ?? k)); } }          // (whoever speaks is named: in the second act it is not always Sundial)
   ui.brPlan.textContent = '';
   ui.brPlan.append(...m.phases.filter(p => p.plan !== false).map(p => el('li', '', p.plan ?? p.goal)));
   if (d) ui.brWords.append(el('p', 'sub', TWISTS[m.daily.twist].tag), el('p', '', m.expect), week(m.daily.key));
@@ -1472,7 +1473,7 @@ function showEnd(n = 1) {
   if (!ui.end || !c?.won) return showList();
   const next = ACTS[n], words = a.closing.filter(k => LINES[k]), first = made(next ?? {}) ? rowsOf().find(x => x.id === next.missions[0].id) : null;
   ui.endWords.textContent = '';
-  { let who = ''; for (const k of words) { const by = LINES[k].who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k].text)); } }
+  { let who = ''; for (const k of words) { const by = speaker(k); if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k].text)); } }
   if (ui.endSub) ui.endSub.textContent = `Ember One · act ${inWords(n)} · ${c.done ? `${inWords(c.missions)} missions` : `${c.cleared} of ${c.missions} missions`}`;
   { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = n === ACTS.length ? 'Campaign complete' : c.done ? `Act ${inWords(n)} complete` : `Act ${inWords(n)} is won`; }
   if (ui.end.dataset) ui.end.dataset.act = n;
