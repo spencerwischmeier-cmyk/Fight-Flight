@@ -56,6 +56,22 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 32 (WEIGHT): "How it ran" in plain words, a list let go of too early, a long evening
+
+- **A list that `src/spent.js` lets go of must never be written again** (its version goes up, but what goes to the chip is the old list fetched back, not the one it was written into). The track, the worn grass and the shade round every enemy's site
+  were **missing in flight** since round 29 whenever the title had been open for some ten seconds: the ground's three lists were empty when they first went up, looked like things sent once, and went. They say `DynamicDrawUsage` now. Nobody had seen it, because the photographers start with `nowarm=1`
+  and at once: `IDLE=60000 node tools/foereal.chrome.mjs gun:0,radar:0` waits on the title first, as a player does. The deck's shadows (at every other sky, from the ship) had two lists fetched back from the chip: `stays(list, ...)` keeps them (6 MB of the script's).
+  **`tools/spentwritten.node.mjs`** (a minute): a long title, both take-offs, three skies, five missions with briefings, the hangar; names every list let go of that is written or read afterwards. Before: 7. Now: none of 264. It belongs to the tests of every round.
+- **"How it ran"** (`src/how-it-ran.js`; Settings and the pause menu, Picture, under Show frame rate): "Last flight: Salt Road, 6:12 · 59.6 frames a second · 0.4% of them late" / "Longest hitches: 84 ms at 3:34 (blast), ... · picture 1 to 3 steps simpler · held to 30 by the phone for 1:20" /
+  "For the makers: 2059×951 · light 4 · short words · painter beside · title in 2.9 s · Apple GPU". How to read the last: the picture's size; bytes a point (4 or 8: `world.light`); how the chip is spoken to (`game.net.say()`, or short/all words); whether the painter works beside the game; from opening to the title; the chip.
+  *Hitch*: longer than 1.4 of the pace, three moments told, each once, with what went before it on the notice board (`WHY`). Times count from the flight's own first frame. Counted always, so whoever turns the row on after a flight finds that flight there. A moment the phone's own things lay over the game (over 0.4 s after a `blur`)
+  is neither time nor hitch; put aside, nothing is counted. `tools/ranflight.node.mjs` flies it with hitches put in at known moments (a mission, free flights, broken off, put aside five minutes, held at 30, begun again); `tools/ranlook.chrome.mjs` photographs and measures it at 390x844, 844x390, 375x667, 667x375 over white and black with the longest
+  words that can come: all on the glass, nothing cut or covered, clear of notch and home bar. Upright with an error on show the small word under the heading makes room; on a 667 wide screen the makers' line is left out.
+- **A long evening** (`tools/longevening.node.mjs [laps] [minutes] [update]`; three missions a lap till all fifteen are flown, rivals, free flight, photo mode, replays, hangar; `KINDS=1` makes all twenty aircraft for the other side first): LONGEVENING
+  Two lists had stayed on the chip at every briefing (the far land's shadow, where a piece of skin is): written into the ones that are there.
+- **A flight's first frames** (`missionstart`, `WAYS=1` for the other cuts): FIRSTFRAMES *Tried and let go:* the deck's shadows and the north's pieces moved out of the first frame: they only made the second and third longer. Some 15 to 25 ms of each are the stand-in page's own (`plates.js look`).
+- **A helicopter's rotor is drawn once** (`veilMesh(..., once)`): one draw and two look-ups of a shader less a frame while one is on show; as far from the old as two pictures of the old from each other (`tools/rotorsame.chrome.mjs`: mean 0.7 and 0.7 of 255, moving sea). The submarine under water has a far side and keeps its two draws.
+
 ## Round 31 (WEIGHT): what the page lays over the picture, garbage, bytes a corner, first frames
 
 - **The page over the picture** (`tools/layers.chrome.mjs [copy] [only=touch,pad] [list] [long]`: every place of the game on a chip that draws nothing: which boxes make a layer of their own in Safari's sense, which of them nobody sees, the layers Chrome made, what is written into the page, what the display's canvas is asked). In flight
