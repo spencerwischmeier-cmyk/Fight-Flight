@@ -3,7 +3,6 @@
 import { shapes, dice, RUST, STEEL, WHITE, DUSTY, DARK, YELLOW, RED, CONCRETE, OIL, STEELY, PLAIN, PANEL, MUD } from './desert-kit.js';
 import { WELLS, FIELD, JETTIES, ROADS, RAIL, ARCH, LINE, LONG, TILT, noise, meander, floorOf } from './desert-shape.js';
 import { Dust } from './dust.js';
-import { loom } from './loom.js';
 import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
@@ -147,15 +146,25 @@ function tamar(kit, T) {
   T.done('Fort Tamar', 9000);
   // the strip: rolled earth, oil drums for its edge, a hut, a wind sock, three old aircraft under nets. (Its own mesh: SANDS' own three are drawn in its place while they are flown)
   T = shapes(kit); const [[ax, az], [bx]] = TAMAR.strip; for (let x = ax; x <= bx; x += 100) for (const s of [-19, 19]) { T.put(x, az + s).lathe(0, 0, [[0, 0.42], [1.1, 0.42], [1.15, 0.01]], 7, x % 200 ? [0.6, 0.58, 0.5] : RED); kit.lamp(x, h(x, az) + 1.4, az + s, WARM, { size: 0.55 }); }
-  T.mud(-11700, -9045, 0, 12, 7, 3.6, tone(), 0.4).mud(-11660, -9047, 0, 24, 11, 5, tone(), 0.75); T.put(-11620, -9010).box(0, 0, -0.5, 8, 0.14, 0.14, WHITE).tube([[0, 7.8, 0], [2.6, 7.2, 0.9]], 0.36, [0.62, 0.20, 0.05], 6, 11.3); T.done('the strip at Tamar', 7000);
+  T.mud(-11700, -9045, 0, 12, 7, 3.6, tone(), 0.4).mud(-11660, -9047, 0, 24, 11, 5, tone(), 0.75); T.put(-11620, -9010).box(0, 0, -0.5, 8, 0.14, 0.14, WHITE).tube([[0, 7.8, 0], [2.6, 7.2, 0.9]], 0.36, [0.62, 0.20, 0.05], 6, 11.3); for (let k = 0; k < 3; k++) oldBird(T, -11730 + k * 34, -9000 + (k % 2) * 4, 1.9 + 0.12 * k, k); lorry(T, kit, -11690, -9022, 0.4, 0, true); T.done('the strip at Tamar', 7000);
+}
+// an old aircraft at rest: two propellers, a glass nose, sand-coloured paint gone thin, its tail in Tamarisk's orange; sitting on its tail wheel
+function oldBird(T, x, z, a, k) {
+  const P = [[0.40, 0.31, 0.20], [0.34, 0.29, 0.20], [0.44, 0.35, 0.24]][k % 3], D = P.map(v => v * 0.72), G = [0.03, 0.035, 0.04], up = u => 2.2 + 0.105 * u; T.put(x, z, a);
+  const B = [[-8.4, 0.25], [-6.5, 0.6], [-2.5, 0.98], [2.5, 1.08], [5.2, 0.95], [6.8, 0.55], [7.3, 0.12]];
+  for (let i = 1; i < B.length; i++) { const p = B[i - 1], q = B[i]; T.tube([[p[0], up(p[0]), 0], [q[0], up(q[0]), 0]], (p[1] + q[1]) / 2, i === B.length - 1 ? G : P, 10); }
+  const slab = (pts, t, col) => { const lo = pts.map(p => [p[0], p[1] - t, p[2]]); T.solid(pts[0][0], pts[0][1] - 9, pts[0][2]).face(pts, col, 0, pts.map(p => [p[0], p[2]]), 0, STEELY); T.solid(pts[0][0], pts[0][1] + 9, pts[0][2]).face(lo, D, 0, pts.map(p => [p[0], p[2]]), 0, STEELY); T.solid((pts[0][0] + pts[3][0]) / 2, pts[0][1], (pts[0][2] + pts[1][2]) / 2).face([pts[0], pts[1], lo[1], lo[0]], P, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY).face([pts[3], pts[2], lo[2], lo[3]], D, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY); };
+  for (const s of [-1, 1]) { slab([[2.6, up(1.4) - 0.5, 0], [1.5, up(1) + 0.15, s * 10.6], [-0.2, up(0) + 0.1, s * 10.6], [-1.3, up(0) - 0.55, 0]], 0.26, P); slab([[-6.4, up(-6.4) + 0.5, 0], [-7.0, up(-6.6) + 0.55, s * 3.9], [-8.1, up(-7.4) + 0.5, s * 3.9], [-8.4, up(-8) + 0.45, 0]], 0.12, P);
+    T.tube([[4.3, up(4.2) - 0.35, s * 3.3], [-1.6, up(-1) - 0.25, s * 3.3]], 0.62, D, 9); T.box(4.36, s * 3.3, up(4.2) - 2.1, up(4.2) + 1.4, 0.05, 0.2, DARK).box(1.4, s * 3.3, 0.1, 1.15, 1.0, 0.3, [0.02, 0.02, 0.02]).box(1.5, s * 3.3, 0.7, up(1) - 0.6, 0.16, 0.16, STEEL); }
+  T.solid(-7.6, 9, 9).face([[-6.0, up(-6) + 0.5, 0], [-7.4, up(-7) + 3.1, 0], [-8.6, up(-8) + 3.1, 0], [-8.7, up(-8.4) + 0.3, 0]], [0.55, 0.20, 0.05], 0, [[0, 0], [1, 2], [2, 2], [3, 0]], 0, STEELY); T.box(2.6, 0, up(2.6) + 0.7, up(2.6) + 1.5, 2.6, 1.0, G, 14.3, 1, P, PLAIN).box(-7.9, 0, 0, up(-7.9), 0.25, 0.25, DARK); T.shadow(x, z, a, 13, 1.7, 2.6); T.shadow(x, z, a + Math.PI / 2, 19, 1.8, 2.2);
 }
 function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a).box(0.4, 0, 0.7, 1.3, 7.6, 2.2, DARK, STEELY).box(3.4, 0, 1.0, 2.9, 1.9, 2.3, [[0.34, 0.28, 0.17], [0.16, 0.20, 0.13], [0.42, 0.16, 0.07]][k % 3], STEELY).box(3.7, 0, 2.0, 2.7, 1.5, 2.34, [0.03, 0.035, 0.04], 14.3, 1, null); if (tank) T.tube([[-3.2, 2.3, 0], [2.2, 2.3, 0]], 1.05, WHITE, 9); else T.box(-0.8, 0, 1.3, 3.0, 5.6, 2.3, [0.30, 0.26, 0.17], 11.3); for (const u of [-2.4, -1.2, 3.2]) for (const v of [-1.05, 1.05]) T.box(u, v, 0, 1.0, 1.0, 0.36, [0.02, 0.02, 0.02]); return T; }
 
 // The Charter's field on the salt: the runway itself is drawn on the ground (desert.js, its own words); here its sheds, its tower, its fuel, its quarters, all straight and all alike
 function field(kit, T) {
   const y = 40, GREY = [0.40, 0.41, 0.40], G2 = [0.30, 0.32, 0.325];
-  FIELD.hangars.forEach(([x, z], i) => { T.put(x, z, 0, 0, y); const P = [[-31, 0], [-31, 9], [-22, 14], [-9, 16.5], [9, 16.5], [22, 14], [31, 9], [31, 0]]; for (let k = 0; k < 7; k++) { const a = P[k], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); T.solid(0, 6, 0).face([[a[0], a[1], -23], [b[0], b[1], -23], [b[0], b[1], 23], [a[0], a[1], 23]], k === 0 || k === 6 ? GREY : G2, 0, [[0, 0], [0, l], [46, l], [46, 0]], 0, 15.2 + i * 0.1); } for (const s of [-1, 1]) for (let k = 1; k < 7; k++) T.solid(0, 6, 0).face([[-31, 0, s * 23], [P[k][0], P[k][1], s * 23], [P[k + 1][0], P[k + 1][1], s * 23]], s > 0 && k > 0 ? [0.035, 0.036, 0.04] : GREY, 0, [[0, 0], [P[k][0] + 31, P[k][1]], [P[k + 1][0] + 31, P[k + 1][1]]], 0, s > 0 ? 1 : 15.3);
-    T.box(-27, 24, 0, 12, 8, 1, GREY, PANEL).box(27, 24, 0, 12, 8, 1, GREY, PANEL).box(0, 23.4, 12.4, 14.6, 40, 0.6, i % 2 ? [0.42, 0.07, 0.04] : [0.42, 0.07, 0.04], STEELY); T.box(0, 60, -0.4, 0.12, 74, 74, [0.33, 0.32, 0.30], MUD); T.shadow(x, z, 0, 62, 46, 15); kit.lamp(x - 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.lamp(x + 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.solid?.(x, z, 30, y + 15); });
+  FIELD.hangars.forEach(([x, z], i) => { T.put(x, z, 0, 0, y); const P = [[-31, 0], [-31, 9], [-22, 14], [-9, 16.5], [9, 16.5], [22, 14], [31, 9], [31, 0]]; for (let k = 0; k < 7; k++) { const a = P[k], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); T.solid(0, 6, 0).face([[a[0], a[1], -23], [b[0], b[1], -23], [b[0], b[1], 23], [a[0], a[1], 23]], k === 0 || k === 6 ? GREY : G2, 0, [[0, 0], [0, l], [46, l], [46, 0]], 0, 15.2 + i * 0.1); } for (const s of [-1, 1]) for (let k = 1; k < 7; k++) T.solid(0, 6, 0).face([[-31, 0, s * 23], [P[k][0], P[k][1], s * 23], [P[k + 1][0], P[k + 1][1], s * 23]], s > 0 && k > 0 ? [0.035, 0.036, 0.04] : GREY, s > 0 ? 0.6 : 0, [[0, 0], [P[k][0] + 31, P[k][1]], [P[k + 1][0] + 31, P[k + 1][1]]], 0, s > 0 ? 1 : 15.3);
+    T.box(-27, 24, 0, 12, 8, 1, GREY, PANEL).box(27, 24, 0, 12, 8, 1, GREY, PANEL).box(0, 23.4, 12.4, 14.6, 40, 0.6, i % 2 ? [0.42, 0.07, 0.04] : [0.42, 0.07, 0.04], STEELY); T.shadow(x, z, 0, 62, 46, 15); kit.lamp(x - 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.lamp(x + 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.solid?.(x, z, 30, y + 15); });
   // the tower, the quarters in ranks, the fuel, the radar on its mast
   T.put(11000, 3270, 0, 0, y).box(0, -90, 0, 24, 9, 9, GREY, 2.3, 230090).box(0, -90, 24, 25, 15, 15, G2, PLAIN).box(0, -90, 25, 28.4, 13, 13, [0.02, 0.03, 0.034], 14.6, 1).box(0, -90, 28.4, 29.3, 15, 15, WHITE, PLAIN).box(0, -90, 29.3, 38, 0.3, 0.3, STEEL).box(-18, -86, 0, 7, 27, 15, GREY, 2.5, 70270); T.shadow(11000, 3180, 0, 9, 9, 28); kit.lamp(11000, y + 38.5, 3180, BLOOD, { size: 1.8, blink: 1 });
   for (let k = 0; k < 16; k++) { const x = 9560 + (k % 8) * 42, z = 3010 + Math.floor(k / 8) * 26; T.put(x, z, 0, 0, y).box(0, 0, 0, 3.4, 30, 9, [0.44, 0.42, 0.36], 2 + (k * 0.061) % 1, 30300, [0.52, 0.50, 0.44], 15.3); T.shadow(x, z, 0, 30, 9, 3.4); }
@@ -201,6 +210,5 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 
 export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
 export function* build(kit) {
-  if (kit.land.u) kit.scenery = { ...kit.scenery, loom, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
-  kit.later(() => loom(null));
+  if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
   for (const f of Object.values(PARTS)) { f(kit, f === buildArch || f === flames ? null : shapes(kit)); yield; } }
