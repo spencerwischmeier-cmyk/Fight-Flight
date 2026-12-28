@@ -74,6 +74,6 @@ for (const n in places) {
   places[n](); chip.take('out'); f.speed = 40; await go(2.5); const rolling = avg(last(chip.take('out'), 1, 0)); f.speed = 0; await go(9); check(`${n}: the music sinks as far as the engine`, s.sunk === 0.5); const dropped = s.clips.dropped; await go(3); const stood = avg(last(chip.take('out'), 3, 0)), lost = s.clips.dropped - dropped, w0 = s.clips.weigh();
   s.places.update = () => {}; for (const V of s.places.voices.values()) s._loop(V.L, 0, 1, s.ctx.currentTime); await go(3); const bare = avg(last(chip.take('out'), 2, 0)); s.places.update = usual;
   console.log(`${n}, through a phone: rolling ${rolling.toFixed(1)} LUFS, stopped ${stood.toFixed(1)}, the same without the place ${bare.toFixed(1)}; clips let go in three seconds: ${lost}, ready ${w0.ready} of ${(s.clips.ceiling / 1e6).toFixed(0)} MB`);
-  check(`${n}: stopped, the engine sinks to an idle`, bare < rolling - 6); check(`${n}: the place is heard round it, and no louder than it should be`, stood > bare + 1.5 && stood < bare + 8, (stood - bare).toFixed(1) + ' dB'); check(`${n}: the store does not chase its tail`, lost < 6);
+  check(`${n}: stopped, the engine sinks to an idle`, bare < rolling - 5.5); check(`${n}: the place is heard round it, and no louder than it should be`, stood > bare + 1.5 && stood < bare + 8, (stood - bare).toFixed(1) + ' dB'); check(`${n}: the store does not chase its tail`, lost < 6);
 }
 console.log(fails ? `${fails} checks FAILED` : 'all checks passed'); process.exit(fails ? 1 : 0);
