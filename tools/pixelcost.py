@@ -96,6 +96,14 @@ for n, fr in enumerate(S['frames']):
             for i in top[:int(os.environ.get('HOT_SHOW', 60))]: l = R['list'][i]; print(f"HOT {got[i] / max(1, pts):7.1f}  of {l['sums']:4.0f} sums {l['looks']} looks  {l['in']}: {l['text']}")
     gl.glDisable(0x8037)
     if gl.glGetError(): print('GL error')
+    # (round 29: the finished picture first. Until then the sea, the sky and all that is seen through were missing in what the last pass was counted over: it took them for one black, with no edge and no speck in it)
+    gl.glBindFramebuffer(0x8D40, hdr); gl.glDepthMask(1); gl.glDisable(0x0BE2); gl.glClearColor(0., 0., 0., 1.); gl.glClear(0x4100); gl.glEnable(0x0B71); gl.glDepthFunc(0x0203)
+    for d in fr['draws']:
+        p, us = program(d['vert'], d['frag'], inst(d), d['raw'])
+        if d['blend']: gl.glEnable(0x0BE2); gl.glBlendFuncSeparate(FACT[d['blend'][0]], FACT[d['blend'][1]], 0, 1)
+        else: gl.glDisable(0x0BE2)
+        gl.glDepthMask(1 if d['depthWrite'] else 0); draw(d, p, us, V, Pm, fr)
+    gl.glDepthMask(0); gl.glDisable(0x0BE2)
     a = made['final']
     if not a.get('error'):
         p, us = cprog(S['finalVert'], {}, True, 'final', a['text']); gl.glUseProgram(p); gl.glBindFramebuffer(0x8D40, cnt); gl.glClear(0x4000); gl.glDisable(0x0B71); gl.glDisable(0x0B44)
