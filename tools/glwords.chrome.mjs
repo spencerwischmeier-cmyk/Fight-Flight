@@ -1,4 +1,4 @@
-// glwords.chrome.mjs <folder> [<folder> ...] [only=air,seat,fight,field,deck,hall] [top=30] [full] [trace=<file's beginning>: one frame's calls, written out in order] [q=allwords: as three.js says it]
+// glwords.chrome.mjs <folder> [<folder> ...] [only=air,seat,fight,field,deck,hall] [top=30] [full] [time] [trace=<file's beginning>: one frame's calls, written out in order] [q=allwords: as three.js says it]
 //
 // How many words a frame says to the chip. In Safari on an iPhone every call of WebGL is written down and carried to another process, whatever is in it: this counts them, call by call and by what was being drawn,
 // and how many said nothing new (the same number to the same place, the same picture in the same slot, a thing switched on that was on). The real page with its own clock (a sixtieth of a second a frame, so both
@@ -8,18 +8,19 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^\w+=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), folders = process.argv.slice(2).filter(a => !/=/.test(a) && a !== 'full'), FULL = process.argv.includes('full');
+const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^\w+=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), folders = process.argv.slice(2).filter(a => !/=/.test(a) && a !== 'full' && a !== 'time'), FULL = process.argv.includes('full'), TIME = process.argv.includes('time');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }, TOP = +(opt.top ?? 30), ONLY = (opt.only ?? 'air,seat,fight,field,deck,hall').split(',');
 const serve = root => new Promise(done => { const s = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(q.url.split('?')[0])] ?? 'application/octet-stream' }); r.end(e ? undefined : d); })).listen(0, () => done(s)); });
 // in the page, before anything of its own: a clock of ours, frames when we say so, the names of the numbers in the shaders
-const EARLY = () => {
+const EARLY = time => {
+  if (time) { for (const [k, v] of [['hidden', false], ['visibilityState', 'visible']]) Object.defineProperty(document, k, { get: () => v }); for (const e of ['visibilitychange', 'blur', 'pagehide']) for (const w of [window, document]) w.addEventListener(e, x => x.stopImmediatePropagation(), true); }      // (a page behind another goes on)
   let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const real = performance.now.bind(performance), C = window.__clock = { now: 0, began: 0, on: false, frames: [], real }, raf = window.requestAnimationFrame.bind(window);
   performance.now = () => (C.on ? C.now + (C.began ? Math.min(real() - C.began, 50) : 0) : real()); window.requestAnimationFrame = f => { if (!C.on) return raf(f); C.frames.push(f); return 1e9 + C.frames.length; };
   C.take = () => { C.now = real(); C.on = true; const wait = setInterval(() => {}, 1e6); }; C.step = n => { for (let i = 0; i < n; i++) { C.now += 1000 / 60; C.began = real(); for (const f of C.frames.splice(0)) f(C.now); C.began = 0; } };
   const P = WebGL2RenderingContext.prototype, names = window.__names = new WeakMap(), was = P.getUniformLocation; P.getUniformLocation = function (p, n) { const l = was.call(this, p, n); if (l) names.set(l, n); return l; };
   // (every call of the chip goes by here, below whatever the game itself lays over the context: src/few-words.js)
-  const M = window.__meter = { on: null, hush: false }, wrap = P2 => { for (const k of Object.getOwnPropertyNames(P2)) { let d = Object.getOwnPropertyDescriptor(P2, k); if (typeof d.value !== 'function' || k === 'constructor') continue; const f = d.value, draws = /^draw(El|Arr|Range)|multiDraw/.test(k); P2[k] = function (...a) { M.on?.(k, a); return draws && M.hush ? undefined : f.apply(this, a); }; } }; wrap(P);
+  const M = window.__meter = { on: null, hush: false }, wrap = P2 => { for (const k of Object.getOwnPropertyNames(P2)) { let d = Object.getOwnPropertyDescriptor(P2, k); if (typeof d.value !== 'function' || k === 'constructor') continue; const f = d.value, draws = /^draw(El|Arr|Range)|multiDraw/.test(k); if (time && !draws) continue; P2[k] = function (...a) { M.on?.(k, a); return draws && M.hush ? undefined : f.apply(this, a); }; } }; wrap(P);
   const ext = P.getExtension, had = new WeakSet(); P.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw') { const p = Object.getPrototypeOf(e); if (!had.has(p)) { had.add(p); wrap(p); } } return e; };
 };
 const COUNT = (n, trace) => {      // n frames, counted
@@ -56,13 +57,15 @@ const VIEWS = {
   deck: async p => { await js(p, () => { window.__game.end?.(); }); await go(p, 240); await js(p, () => { const b = document.querySelector('[data-takeoff="2"]'); if (b) b.click(); window.__game.begin({ mode: 'free' }); }); await go(p, 200); return 60; },
   hall: async p => { await js(p, async () => { const G = window.__game; G.end?.(); document.querySelector('[data-takeoff="1"]')?.click(); await G.hangar.works.fetchHall(); }); await go(p, 240); await js(p, () => window.__game.menus.pick({ name: 'Cold morning', say: 'x', launch: 'Launch', go() {}, back() {} })); await go(p, 300); return 48; },
 };
+const pages = [];
 for (const folder of folders) {
   const root = path.resolve(folder), tag = path.basename(root), server = await serve(root), page = await browser.newPage(); all[tag] = {};
-  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(EARLY); page.on('console', m => { if (/one list|THREE|shader/i.test(m.text()) && said++ < 6) console.log(tag, m.type(), m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(EARLY, TIME); page.on('console', m => { if (/one list|THREE|shader/i.test(m.text()) && said++ < 6) console.log(tag, m.type(), m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
   await page.setRequestInterception(true); page.on('request', r => (/^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort()));
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&gov=0${opt.q ? '&' + opt.q : ''}`, { waitUntil: 'load' }); await page.bringToFront(); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 200000, polling: 200 });
   await js(page, () => window.__clock.take()); await new Promise(r => setTimeout(r, 600)); console.log(tag, 'ready', secs());
   for (let i = 0; i < 24; i++) { await go(page, 120); if (await js(page, () => window.__game.warm && window.__game.skiesAsked && !window.__game.ahead?.jobs?.length)) break; } await go(page, 240); console.log(tag, 'all made', secs(), await js(page, () => { const w = window.__game.words; return w ? JSON.stringify({ slots: w.slots, pictures: w.held(), list: w.list }) : 'as three.js says it'; }));
+  if (TIME) { pages.push({ page, tag, server }); continue; }
   for (const [v, stage] of Object.entries(VIEWS)) {
     if (!ONLY.includes(v) && !(v === 'air' && ONLY.some(x => /seat|fight/.test(x)))) continue;
     try { const n = await stage(page), r = all[tag][v] = { ...await js(page, COUNT, n, !!opt.trace), n }, q = {}; for (const w of Object.values(r.of)) for (const [k, x] of Object.entries(w.k)) q[k] = (q[k] ?? 0) + x / n;
@@ -76,5 +79,12 @@ for (const folder of folders) {
       } } catch (e) { console.log(v, tag, 'FAIL', String(e).slice(0, 400)); }
   }
   await page.close(); server.close();
+}
+// `time`: what the page's own script takes for a frame with the chip told to draw nothing, the copies turn about (lots of thirty frames; the least lot, and the middle one)
+if (TIME) for (const [v, stage] of Object.entries(VIEWS)) {
+  if (!ONLY.includes(v) && !(v === 'air' && ONLY.some(x => /seat|fight/.test(x)))) continue; const got = {};
+  for (const { page } of pages) { await page.bringToFront(); await stage(page); }
+  for (let r = 0; r < 7; r++) for (const { page, tag } of pages) { await page.bringToFront(); (got[tag] ??= []).push(...await page.evaluate(() => { const C = window.__clock, M = window.__meter, o = []; M.hush = true; try { for (let k = 0; k < 4; k++) { const a = C.real(); C.step(30); o.push((C.real() - a) / 30); } } finally { M.hush = false; } return o; })); }
+  console.log(v.padEnd(5), Object.entries(got).map(([t, l]) => { l.sort((a, b) => a - b); return `${t}: ${l[0].toFixed(2)} ms at least, ${l[l.length >> 1].toFixed(2)} in the middle`; }).join('; '), `(${secs()})`);
 }
 await browser.close(); process.exit(0);

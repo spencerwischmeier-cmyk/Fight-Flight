@@ -66,10 +66,10 @@ export function oneList(gl, state) {
   };
   // three.js asks what the finished shader looks for: the list's names are given beside the chip's own
   gl.getProgramParameter = (p, w) => {
-    const b = w === 0x8b86 ? boxes.get(p) : null; if (!b) return ask(p, w);      // (ACTIVE_UNIFORMS)
+    const b = w === gl.ACTIVE_UNIFORMS ? boxes.get(p) : null; if (!b) return ask(p, w);
     if (b.n < 0) {
-      if (ask(p, 0x8b82) === false) {         // (LINK_STATUS: this chip will not have it so)
-        console.warn('one list: a shader is built as it was', gl.getProgramInfoLog?.(p)); boxes.delete(p); list.back++; const l = [0x8b31, 0x8b30].map(k => gl.createShader(k)); for (const s of gl.getAttachedShaders?.(p) ?? []) gl.detachShader(p, s); build(l, ...b.was); l.forEach(s => join(p, s)); link(p); l.forEach(s => gl.deleteShader(s)); return ask(p, w);
+      if (ask(p, gl.LINK_STATUS) === false) {         // (this chip will not have it so)
+        console.warn('one list: a shader is built as it was', gl.getProgramInfoLog?.(p)); boxes.delete(p); list.back++; const l = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map(k => gl.createShader(k)); for (const s of gl.getAttachedShaders?.(p) ?? []) gl.detachShader(p, s); build(l, ...b.was); l.forEach(s => join(p, s)); link(p); l.forEach(s => gl.deleteShader(s)); return ask(p, w);
       }
       b.n = ask(p, w); b.l = place(p, 'uList[0]'); b.was = null;
     }
