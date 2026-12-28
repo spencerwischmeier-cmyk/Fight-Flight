@@ -9,6 +9,7 @@ import { SEEN_DEPTH } from '../island-shape.js';
 import { Kit } from './kit.js';
 import { Scatter } from './scatter.js';
 import { inSlices } from '../picture-slices.js';
+import { takeWorn } from './worn.js';
 import { Giant, trail } from './giant.js';
 
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
@@ -57,7 +58,7 @@ export class GreatLand {
   }
   // Everything, in small steps (areas.js carries it): the numbers beside the game or here, then what is drawn from them
   *making() {
-    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now();
+    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; }      // (on its way while the numbers are made)
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
     this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); this.where = 'bounds'; yield* this._bounds(); yield 0.72;
     const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
@@ -74,15 +75,15 @@ export class GreatLand {
     this.made = true; this.tookMs = Math.round(performance.now() - t0);
   }
   *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
-  *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); if (this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
+  *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); const file = yield* takeWorn(this.H, document.baseURI); if (!file && this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
 
   // the photographs of its own ground: four greys, two by two (art/soil-2.webp is packed the same way). A country whose picture does not come is drawn without
   _photo(file) {
     if (typeof Image === 'undefined') return Promise.resolve();
     return new Promise(done => {
-      const im = new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; im.onerror = fin;
-      im.onload = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); this.own.dispose(); this.own = this.u.uOwn.value = t; } fin(); }, fin); };
-      im.src = file;
+      const im = this.early ?? new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; this.early = null; im.onerror = fin;
+      const here = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); this.own.dispose(); this.own = this.u.uOwn.value = t; } fin(); }, fin); };
+      if (im.complete && im.naturalWidth) here(); else { im.onload = here; if (!im.src) im.src = file; }
     });
   }
 

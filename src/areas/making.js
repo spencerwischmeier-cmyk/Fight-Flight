@@ -16,19 +16,27 @@ export function* makeRows(H, j0, j1, out) {
   const { n, cell, half, step } = H, A = H.area, G = H.near, from = Math.max(0, j0 - BESIDE), kinds = (A.scatter ?? []).slice(0, 4), to = Math.min(n, j1 + BESIDE), all = (to - from) + (j1 - j0) * 0.8;
   for (let j = from; j < to; j++) { H.rows(j, j + 1); yield (j - from + 1) / all; }
   const per = step / (2 * cell), four = [0, 0, 0, 0], ground = A.ground, n2 = n >> 1, K = [2, 5, 11, 24], D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([a, b]) => { const l = Math.hypot(a, b); return [a / l, b / l]; });
+  // (the root of every lean there can be, asked eight million times: a list)
+  const mostD = Math.ceil(LEAN_MOST / per) + 1, ROOT = new Uint8Array(mostD * 2 + 1); for (let i = -mostD; i <= mostD; i++) ROOT[i + mostD] = 128.5 + (i < 0 ? -127 : 127) * Math.min(1, Math.sqrt(Math.abs(i) * per / LEAN_MOST));
+  const lean = d => ROOT[(d < -mostD ? -mostD : d > mostD ? mostD : d) + mostD];
   const reach = K.map(k => step / (k * cell)), dx = K.map(k => D.map(d => Math.round(d[0] * k))), dz = K.map(k => D.map(d => Math.round(d[1] * k)));
-  for (let j = j0; j < j1; j++) {
-    const up = Math.max(j - 1, 0) * n, dn = Math.min(j + 1, n - 1) * n, at = j * n, z = j * cell - half, o0 = (j - j0) * n, wide = Math.min(4, j), a6 = Math.max(j - 4, 0) * n, b6 = Math.min(j + 4, n - 1) * n;
-    for (let i = 0; i < n; i++) {
-      const l = i > 0 ? i - 1 : 0, r = i < n - 1 ? i + 1 : i, here = G[at + i], sx = (G[at + r] - G[at + l]) * per, sz = (G[dn + i] - G[up + i]) * per, o = o0 + i;
-      const c = v => { const s = Math.sqrt((v < 0 ? -v : v) / LEAN_MOST), q = 128 + (v < 0 ? -127 : 127) * (s > 1 ? 1 : s); return q + 0.5; };
-      out.lean[o * 2] = c(sx); out.lean[o * 2 + 1] = c(sz);
-      const slope = Math.sqrt(sx * sx + sz * sz), h = H.lo + here * step;
-      four[0] = four[1] = four[2] = four[3] = 0; ground(i * cell - half, z, h, slope, four);
-      const sum = four[0] + four[1] + four[2] + four[3] || 1, k = 15 / sum;
-      const i6 = i > 3 ? i - 4 : 0, i7 = i < n - 4 ? i + 4 : n - 1, mean = (G[at + i6] + G[at + i7] + G[a6 + i] + G[b6 + i]) / 4, back = 7.5 + (here - mean) * step * 0.42;      // (how far it stands over what lies eighty metres off)
-      out.ground[o] = ((four[0] * k + 0.5) << 12) | ((four[1] * k + 0.5) << 8) | ((four[2] * k + 0.5) << 4) | (back < 0 ? 0 : back > 15 ? 15 : back);
+  // the grounds of a point. The country says so for every other one, east and south; one between two that are all but the same, and not steep, is as they are (the country's own words for a ground are the dearest thing here)
+  const asked = (x, z, h, slope) => { four[0] = four[1] = four[2] = four[3] = 0; ground(x, z, h, slope, four); const k = 15 / (four[0] + four[1] + four[2] + four[3] || 1); return ((four[0] * k + 0.5) << 12) | ((four[1] * k + 0.5) << 8) | ((four[2] * k + 0.5) << 4); };
+  const alike = (a, b) => { if ((a ^ b) < 16) return true; let d = (a >> 12) - (b >> 12); if (d > 1 || d < -1) return false; d = ((a >> 8) & 15) - ((b >> 8) & 15); if (d > 1 || d < -1) return false; d = ((a >> 4) & 15) - ((b >> 4) & 15); return d < 2 && d > -2; };
+  const row = (j, odd) => {                              // (odd: the row over it and the one under it are done)
+    const up = Math.max(j - 1, 0) * n, dn = Math.min(j + 1, n - 1) * n, at = j * n, z = j * cell - half, o0 = (j - j0) * n, a6 = Math.max(j - 4, 0) * n, b6 = Math.min(j + 4, n - 1) * n, Q = out.ground, T = out.lean;
+    for (let turn = 0; turn < (odd ? 1 : 2); turn++) for (let i = turn; i < n; i += odd ? 1 : 2) {
+      const l = i > 0 ? i - 1 : 0, r = i < n - 1 ? i + 1 : i, here = G[at + i], ex = G[at + r] - G[at + l], ez = G[dn + i] - G[up + i], o = o0 + i, slope = Math.sqrt(ex * ex + ez * ez) * per; T[o * 2] = lean(ex); T[o * 2 + 1] = lean(ez);
+      const a = odd ? Q[o - n] : turn && i < n - 1 ? Q[o - 1] : 0, b = odd ? Q[o + n] : turn && i < n - 1 ? Q[o + 1] : 0xfff0;
+      const g = slope < 0.3 && alike(a, b) ? ((i ^ j) & 2 ? a : b) & 0xfff0 : asked(i * cell - half, z, H.lo + here * step, slope);
+      const i6 = i > 3 ? i - 4 : 0, i7 = i < n - 4 ? i + 4 : n - 1, back = 7.5 + (here - (G[at + i6] + G[at + i7] + G[a6 + i] + G[b6 + i]) / 4) * step * 0.42;      // (how far it stands over what lies eighty metres off)
+      Q[o] = g | (back < 0 ? 0 : back > 15 ? 15 : back);
     }
+  };
+  row(j0, false);
+  for (let j = j0; j < j1; j++) {
+    const up = Math.max(j - 1, 0) * n, dn = Math.min(j + 1, n - 1) * n, at = j * n, z = j * cell - half;
+    if (!(j & 1)) { if (j + 2 < j1) row(j + 2, false); if (j + 1 < j1) row(j + 1, j + 2 < j1); }
     if (!(j & 1)) {
       const o2 = ((j >> 1) - (j0 >> 1)) * n2, m = n - 1;
       for (let i = 0; i < n; i += 2) {
@@ -86,7 +94,7 @@ export function* makeAside(H, job) {
     try { w = own ? new Worker(new URL(`game/${own}`, document.baseURI)) : new Worker(new URL('src/areas/making-worker.js', document.baseURI), { type: 'module' }); } catch (e) { stop(); return null; }
     list.push(w); w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the thread did not start'); };
     w.onmessage = ({ data }) => { if (data.wrong) fail(data.wrong); else if (data.k != null) part[k] = data.k; else { bands.push({ j0, j1, ...data }); w.terminate(); tell(); } };
-    w.postMessage({ id: H.area.id, j0, j1, far: k === 0 }); yield 0.01;
+    w.postMessage({ id: H.area.id, j0, j1, far: k === 0, base: document.baseURI }); yield 0.01;
   }
   while (bands.length < many && !wrong) { yield Promise.race([new Promise(r => { tell = r; }), new Promise(r => setTimeout(r, 150))]); yield part.reduce((a, b) => a + b, 0) / many; }
   if (wrong) { console.warn('The land is made here and not beside:', wrong.message); return null; }

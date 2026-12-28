@@ -1,6 +1,9 @@
 // The countries without a page (src/areas/): the heights, the rim, the bands the threads make, the hills' shadows, and going from one to another.   node tools/areastest.node.mjs
 import { AREAS, areaOf, installAreas, worldOf } from '../src/areas/areas.js';
 import { Heights, MID, WORLD, curve } from '../src/areas/heights.js';
+import fs from 'fs';
+import { takeWorn } from '../src/areas/worn.js';
+import { WORN } from '../src/areas/worn-files.js';
 import { makeRows, bandLists, shadeRows, EDGE_STEP } from '../src/areas/making.js';
 let fails = 0; const check = (name, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, more); };
 let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, spot = (r = 20000) => (dice() * 2 - 1) * r;
@@ -17,8 +20,16 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const whole = new Heights(A), L = bandLists(n, n); for (const _ of makeRows(whole, 0, n, L)); whole.whole = true; whole.rim();
   check(say('the whole grid says what the single questions said'), pts.every(([x, z], i) => Math.abs(whole.at(x, z) - lazy[i]) < 1e-9));
   { const j0 = 700, j1 = 964, B = new Heights(A), b = bandLists(n, j1 - j0); for (const _ of makeRows(B, j0, j1, b)); const same = (a, w, from) => { for (let i = 0; i < a.length; i++) if (a[i] !== w[from + i]) return false; return true; };
-    check(say('a band made by itself is the same as in the whole'), same(b.lean, L.lean, j0 * n * 2) && same(b.ground, L.ground, j0 * n) && same(b.open, L.open, (j0 >> 1) * (n >> 1)) && same(b.grows, L.grows, (j0 >> 1) * (n >> 1))); }
+    check(say('a band made by itself is the same as in the whole'), same(b.lean, L.lean, j0 * n * 2) && same(b.ground.subarray(0, (j1 - j0 - 1) * n), L.ground, j0 * n) &&      // (its last row has no neighbour to lean on: the country is asked for all of it)
+      same(b.open, L.open, (j0 >> 1) * (n >> 1)) && same(b.grows, L.grows, (j0 >> 1) * (n >> 1))); }
   { const G = whole.near, bad = []; for (let k = 0; k < 4000; k++) { const i = 2 + Math.floor(dice() * (n - 5)), j = 2 + Math.floor(dice() * (n - 5)), o = j * n + i, c = [G[o], G[o + 1], G[o + n], G[o + n + 1]], h = (whole.at((i + dice()) * A.cell - whole.half, (j + dice()) * A.cell - whole.half) - whole.lo) / whole.step; if (Math.max(Math.abs((i + 1) * A.cell - whole.half), Math.abs((j + 1) * A.cell - whole.half)) < whole.half - 700 && (h < Math.min(...c) - 0.01 || h > Math.max(...c) + 0.01)) bad.push(h); } check(say('between four points it never swings past them'), !bad.length, String(bad.length)); }
+  // out of the file (tools/wornland.mjs) as worked out here
+  if (WORN[A.id]) {
+    const was = globalThis.fetch; globalThis.fetch = async u => new Response(fs.readFileSync(new URL(`../${String(u).split('/').slice(-2).join('/')}`, import.meta.url))); const fresh = (A.shape?.lists?.() ?? []).map(q => q.a), F = new Heights(A); A.shape?.gone(); let k = 0, worst = 0, got = false; const it = takeWorn(F, 'http://x/');
+    for (;;) { const t = performance.now(), r = it.next(); worst = Math.max(worst, performance.now() - t); k++; if (r.done) { got = r.value; break; } if (r.value) await r.value; } globalThis.fetch = was; const now = (A.shape?.lists?.() ?? []).map(q => q.a);
+    check(say('its worn land comes out of the file as it is worked out here (if not: node tools/wornland.mjs)'), got && (A.shape?.ready ?? true) && fresh.every((a, i) => a.every((v, o) => v === now[i][o])) && F.far.every((v, i) => v === whole.far[i]), `${k} steps, the longest ${worst.toFixed(1)} ms`);
+    check(say('and has the same heights'), pts.every(([x, z], i) => Math.abs(F.at(x, z) - lazy[i]) < 1e-9));
+  }
   // the rim: no step where the country ends, none where the world begins again
   let most = 0, seam = 0; for (let k = 0; k < 60; k++) { const a = spot(); for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let was = null; for (let d = whole.half - 1500; d < whole.half + 1500; d += 5) { const h = whole.at(x ? x * d : a, z ? z * d : a); if (was !== null) most = Math.max(most, Math.abs(h - was)); was = h; } seam = Math.max(seam, Math.abs(whole.at(x ? MID - 0.5 : a, z ? MID - 0.5 : a) - whole.at(x ? MID + 0.5 : a, z ? MID + 0.5 : a))); } }
   check(say('no wall at its edge'), most < 12, `steepest 5 m: ${most.toFixed(1)} m`); check(say('and no step where the world begins again'), seam < 1.5, `${seam.toFixed(2)} m`);
