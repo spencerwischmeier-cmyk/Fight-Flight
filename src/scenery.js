@@ -1738,7 +1738,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   // A country's own skies over the ones there are (areas/desert-sky.js: { noon: { ... }, ... }): what a sky's name stands for while that country is up; null: home's again. What was worked out for the
   // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
-  const plainSkies = { ...skies }; let overSky = null, stale = false, lastAsked = null;
+  const plainSkies = { ...skies }; let overSky = null, owedSky = false, lastAsked = null;
   const skiesOver = (over = null) => {
     if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
@@ -1749,9 +1749,9 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
     if (!skies[sky]) sky = 'noon';
     // (behind a briefing its own sky is worked out in steps and laid as the flight begins; anywhere else at once)
-    if (over && lastAsked && skies[lastAsked]) { stale = true; prepareSky(lastAsked); } else setSky(sky, true, true);
+    if (over && lastAsked && skies[lastAsked]) { owedSky = true; prepareSky(lastAsked); } else setSky(sky, true, true);
   };
-  on('begin', () => { if (stale) setSky(sky, true); });
+  on('begin', () => { if (owedSky) setSky(sky, true); });
   on('area:change', () => skiesOver(game.areas?.up?.A?.sky ?? null));
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)
   const shadesOf = (name, only, p = skies[name]) => {
@@ -1829,8 +1829,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const p = skies[name];
     if (!p) return false;
     if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
-    if (name === sky && !again && !stale) return true;
-    stale = false;
+    if (name === sky && !again && !owedSky) return true;
+    owedSky = false;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
     world.dusty = p.air ?? 1; world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
