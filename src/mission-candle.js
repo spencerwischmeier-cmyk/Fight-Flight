@@ -15,7 +15,7 @@ export const CANDLE = {
   brief: ['a28Brief1', 'd28Brief2', 'a28Brief3'],
   expect: 'The boats come up the Sound with a light each. Flights come for them from the sea, and for the lamps on the quay: with the lamps out the boats stop. A lock or a hit draws them onto you.',
   suits: { by: 'turn', text: 'One that turns well does best: it is close work between the walls of the Sound.' },
-  lives: 5, par: 300, leaks: 4, ranks: { S: 12500, A: 10500, B: 7500 },
+  lives: 5, par: 300, leaks: 4, ranks: { S: 15000, A: 13000, B: 9500, easy: { S: 13500, A: 12000, B: 9000 }, hard: { S: 17500, A: 14500, B: 10500 } },
   look: 'boats', whys: { last: 'The last boat was lost' },
   through: { one: 'A boat', did: 'is lost', many: 'boats', row: 'Boats lost', why: 'Too many of the boats were lost' },
   hints: { last: 'Stay near her, and meet each flight out over the icebergs. A lock or a hit turns it on you.', leak: 'Meet each flight out over the icebergs, before it reaches the boats. A lock or a hit turns it on you.' },
@@ -24,7 +24,7 @@ export const CANDLE = {
   from: 'carrier', home: 'carrier',
   start: { at: { x: -9000, y: 190, z: 4750, toward: { x: -2000, z: 800 } } },
   // the way in, metres from the town; how far each boat still has to go as it begins, and how fast; how often one can be hit; how long the town is dark after a hit on the quay
-  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.2 }, more: { easy: -1, normal: 0, hard: 1 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.4 }, dark: 13, last: 9 },
+  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.3 }, more: { easy: -1, normal: 0, hard: 0 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.44 }, dark: 13, last: 9 },
   calls: { leak: ['d28Lost', null, 'd28Lost2', null], win: 'a28Win' },
   phases: [
     {

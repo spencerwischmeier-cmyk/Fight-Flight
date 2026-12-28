@@ -14,7 +14,7 @@ export const SILENCE = {
   brief: ['a26Brief1', 'v26Brief2', 'a26Brief3'],
   expect: 'Look for smoke that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
-  lives: 4, par: 270, ranks: { S: 11000, A: 9000, B: 6500 },
+  lives: 4, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
   bar: 'Heard',
   goal: { island: 'Hoarfell', reach: 2600 },

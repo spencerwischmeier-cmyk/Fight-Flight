@@ -37,7 +37,7 @@ Object.assign(game, {
   begin(opts) { game.started = true; combat.reset(); combat.enabled = false; emit('begin', opts); }, end() { if (!game.started) return; game.started = false; combat.reset(); emit('end'); },
 });
 combat.toast = t => toasts.push(t); install();
-combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; on('mission:end', r => ended.push(r));
+combat.ground = G; combat.landBetween = (a, b) => landBetween(isles, a, b); flight.ground = G; on('mission:end', r => ended.push(r)); if (show) on('crash', (v, what) => console.log(`  CRASH ${what} at ${Math.round(flight.pos.x)} ${Math.round(flight.pos.y)} ${Math.round(flight.pos.z)}, ground ${Math.round(G(flight.pos.x, flight.pos.z))}`));
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), v = new THREE.Vector3(), inp = { ...still };
 function toward(p) { const f = flight; v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; }

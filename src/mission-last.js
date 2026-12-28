@@ -24,7 +24,7 @@ export const EVENSONG = {
   last: { sends: [['fighter', 3], ['drone', 3], ['fighter', 2], ['ace', 1], ['fighter', 3], ['fighter', 2]], every: 9, most: 8, first: 10, omen: 24, guard: { easy: 1, normal: 2, hard: 3 } },
   // the Long Night: where she comes from and how high, where she turns (metres from the town, over open sea), how low she comes, how much of the usual armour each kind of part has
   boss: { id: 'longnight', name: 'The Long Night', line: 'The Commodore is aboard', music: 'boss' },
-  night: { name: 'The Long Night', x: -8600, z: 7600, high: 4300, y: 2700, deep: 1500, dive: 34, speed: 62, seen: 1e9, soft: { turret: 0.6, launcher: 0.6, radar: 0.7, engine: 0.5, core: 0.6 }, route: [{ x: -5600, z: 4900 }, { x: -4300, z: 7600 }, { x: -6800, z: 9600 }, { x: -8800, z: 6900 }] },
+  night: { name: 'The Long Night', x: -8600, z: 7600, high: 4300, y: 2700, deep: 1500, dive: 34, speed: 62, seen: 1e9, soft: { turret: 0.55, launcher: 0.5, radar: 0.6, engine: 0.45, core: 0.5 }, route: [{ x: -5600, z: 4900 }, { x: -4300, z: 7600 }, { x: -6800, z: 9600 }, { x: -8800, z: 6900 }] },
   calls: { leak: 'mLeak', win: 'a25Deck' },
   phases: [
     {
@@ -50,14 +50,14 @@ export const EVENSONG = {
     },
     {
       goal: 'Take out her gun decks', plan: false, mood: 'boss', boss: true,
-      objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 5 },
+      objective: { type: 'parts', kinds: ['turret', 'launcher', 'radar'], count: 4 },
       start: { say: 'c25In', wait: 1.5 },
       tips: [{ at: 14, say: 'a25Decks' }, { at: 26, toast: 'Tap a part of her to pick it', pad: 'Triangle picks the next part' }],
       done: { toast: 'Her gun decks are burning: re-armed', say: 'c25Half' }, rest: 0,
     },
     {
       goal: 'Take out her engines', plan: false, mood: 'boss', boss: true,
-      objective: { type: 'parts', kinds: ['engine'], count: 4 },
+      objective: { type: 'parts', kinds: ['engine'], count: 3 },
       fort: { drones: 2 },
       groups: [{ n: 2, at: 30, kind: 'fighter', bearing: 150, distance: 7000, height: 2600, hold: 7, toast: 'Two who would not go home' }],
       start: { say: 'a25Engines', wait: 7 },
