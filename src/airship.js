@@ -36,7 +36,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class LongNight extends Fortress {
   constructor(combat, far, many) {
     const slots = combat.enemies.slice(-PARTS.length), was = slots.map(e => ({ fort: e.fort, own: e.own, fortI: e.fortI, box: e.box, plain: e.plain })); super(combat, far, many, slots, LONGNIGHT); slots.forEach((e, i) => Object.assign(e, was[i]));
-    this.was = was; this.props = PARTS.filter(p => p.kind === 'engine').map((_, i) => i * 1.1); this.heat = 0; this.torn2 = 0; this.front = -1e6;
+    this.was = was; this.shown = true; this.props = PARTS.filter(p => p.kind === 'engine').map((_, i) => i * 1.1); this.heat = 0; this.torn2 = 0; this.front = -1e6;
   }
   *ahead() { yield* this.look.ahead(); }
   // Into the Nightwharf's place, and out of it again

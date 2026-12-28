@@ -108,6 +108,8 @@ export class Stage {
     if (f.t > 2 && !f.asks) { f.asks = true; const u = this.el?.querySelector?.('u'); if (u) u.hidden = false; }
     // (never into a hill, nor into the ship itself, while he looks elsewhere)
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;
+    // (nobody sees it: his aircraft comes round until the thing is ahead of him and a little to one side, so that it is there when the picture is his again)
+    if (this.F && this.F.dist > 1400 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = d + side; fl.heading += clamp(w, -0.42 * dt, 0.42 * dt); }
     this.hands.y = y; this.hands.brake = this.F && this.F.dist < 2600 ? 1 : 0;
     if (!this.F?.busy || P.dead || f.t >= f.all || (f.t > 2 && this._pressed())) this._cut();
   }
@@ -145,7 +147,7 @@ export class Stage {
   // ---------------------------------------------------------------- its great blow
   // One gun and its line, or every gun of the keel from bow to stern. The sound of its gathering says how long it takes (the take that was picked: 3.6 or 4.6 s).
   blow(o = {}) {
-    const F = this.F, B = { ...this.T.blow, ...o }; if (this.b || !F?.up || this.film) return false;
+    if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...o }; if (this.b || !F?.up || this.film) return false;
     const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
     F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play('bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
     game.combat.toast(B.toast, 'bad'); if (B.say) word(...B.say); this._aimBlow(0); emit('boss', 'blow', this); return true;
@@ -344,6 +346,7 @@ export const stage = game.boss ??= new Stage();
 on('tick', dt => stage.tick(dt));
 on('camera', (camera, dt) => stage.camera(camera, dt));
 on('hud', (hud, camera, now) => stage.hud(hud, camera, now));
+on('ahead', () => { if (!stage.look && game.jet?.scene) stage.look = new Looks(); });          // (its two shaders behind the title, not in the first frame of a boss)
 on('end', () => { stage.clear(); });
 on('mission:start', () => { stage.clear(); });
 if (typeof document !== 'undefined') for (const e of ['pointerdown', 'keydown']) globalThis.addEventListener?.(e, () => stage.skip(), { passive: true });

@@ -13,5 +13,5 @@ export function bringGreat(C, far, many, cruiserSlots, subSlots) {
   C.hideout = new Hideout(C, far); C.cruiser = new Cruiser(C, far, many, cruiserSlots); C.submarine = new Submarine(C, far, many, subSlots);
   C.station = new Station(C, far, many); C.breakers = new Breakers(C);
   C.longnight = new LongNight(C, far, many); C.spawnLongNight = o => C.longnight.send(o);          // (the airship: she borrows the Nightwharf's place and its parts, and is built when she is first wanted)
-  return [...C.hideout.meshes, ...C.cruiser.meshes, ...C.submarine.meshes, ...C.station.meshes, ...C.breakers.meshes];
+  return [...C.hideout.meshes, ...C.cruiser.meshes, ...C.submarine.meshes, ...C.station.meshes, ...C.breakers.meshes, ...C.longnight.meshes];
 }
