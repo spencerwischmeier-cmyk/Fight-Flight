@@ -1372,7 +1372,7 @@ function showBrief(id, again = false) {
   const lim = limits(m, levelNow());
   const times = lim.lives === 1 ? 'once' : lim.lives === 2 ? 'twice' : `${lim.lives} times`;
   const few = leakWords(m);
-  ui.brLimits.textContent = `${m.asks && m.ranks ? `An S takes ${num(Math.ceil(ranksAt(m, lim.level).S))} points: ${m.asks}. ` : ''}${LEVELS[lim.level].name}. ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
+  ui.brLimits.textContent = `${m.asks && m.ranks ? `On ${LEVELS[lim.level].name} an S takes ${num(Math.ceil(ranksAt(m, lim.level).S))} points: ${m.asks}.` : `${LEVELS[lim.level].name}.`} ${lim.time ? `Time limit ${clock(lim.time)}. ` : ''}${lim.leaks ? `Lost if ${lim.leaks === 1 ? few.one.toLowerCase() + ' gets' : lim.leaks + ' ' + few.many + ' get'} through. ` : ''}${m.convoy ? 'Lost if every transport goes down. ' : ''}You can be shot down ${times}; once more and the ${m.rival ? 'duel' : 'mission'} is lost.`;
   // ships want rockets: say whether the player has them (they are bought in the hangar), and what to do without
   if (ui.brTip) {
     const tips = hasShips(m) && !m.cruiser;          // (the Ironwake's escorts need not be sunk: no word about sinking ships)
