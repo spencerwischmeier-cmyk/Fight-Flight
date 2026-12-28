@@ -115,7 +115,7 @@ export class World {
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
     this.accumPass = new Pass(CLOUD_ACCUM_FRAG, {
       ...this.shared, ...this.prev,
-      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 },
+      uCurr: { value: null }, uDist: { value: null }, uHist: { value: null }, uTexel: { value: new THREE.Vector2() }, uRays: { value: new THREE.Vector4() }, uReset: { value: 1 }, uFresh: { value: 0.1 }, uEven: { value: 0.5 },
     });
     this.accum = []; this.accIdx = 0; this.reset = true;
     this.still = 0; this.seen = 0;                         // how much the view holds still, 0 to 1, and how many frames the clouds' picture has in it (_still)
@@ -156,7 +156,7 @@ export class World {
     this.q = q; this.spare = q.spare ?? 0; this.bgPass.u.uFine.value = 1 - (q.spare ?? (q.cloudScale > 3 ? 2 : 0)) / 3;                 // (the small things of others: LADDER in governor.js)
     this._march(k, q.steps);
     this.cloudPass.u.uLightN.value.set(q.lightSteps, q.lightHold ?? 0);
-    if (this.width && was?.cloudScale !== q.cloudScale) this._cloudTargets();
+    if (this.width && (was?.cloudScale !== q.cloudScale || was?.cloudRays !== q.cloudRays)) this._cloudTargets();
   }
 
   _march(k, steps) { this.cloudPass.u.uMarch.value.set(0.022 * k, 24 * (1 + (k - 1) * 0.45), 900 * (1 + (k - 1) * 0.6), steps); }
@@ -175,11 +175,13 @@ export class World {
     if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
     u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
+    // (round 30: rays coarser than the picture they are gathered in fall elsewhere every frame, in flight too: CLOUD_ACCUM_FRAG)
+    const a = this.accumPass.u, wide = this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
     this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
     const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
-    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), 0.08 - 0.025 * s); this.accumPass.u.uEven.value = Math.max(0.5 - 0.25 * s, 1 / (this.seen + 1));
+    this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 
   // The sky and the sea as one more thing in the game's one scene (main.js puts it there), drawn behind everything
@@ -355,13 +357,15 @@ export class World {
   // more, as the memory the new ones are blended into: without it every change of size showed as a flash of grain.
   _cloudTargets() {
     const cw = Math.max(8, Math.round(this.width / this.q.cloudScale)), ch = Math.max(8, Math.round(this.height / this.q.cloudScale));
-    if (this.cloudRT && this.cloudRT.width === cw && this.cloudRT.height === ch) return;
+    const coarse = this.q.cloudRays > this.q.cloudScale, rw = coarse ? Math.max(8, Math.round(this.width / this.q.cloudRays)) : cw, rh = coarse ? Math.max(8, Math.round(this.height / this.q.cloudRays)) : ch;      // (the rays of one frame, where they are fewer than the points they are gathered in)
+    this.cloudRays = coarse ? { x: 1 / rw, y: 1 / rh } : null;
+    if (this.cloudRT && this.cloudRT.width === rw && this.cloudRT.height === rh && this.accum[0]?.width === cw && this.accum[0].height === ch) return;
     this.cloudRT?.dispose();
     // (changed twice before a frame is drawn, the finished one is the first: the second is still empty, and as a memory it left dark
     // lines round every cloud for a dozen frames)
     if (this.accum.length) { if (this.old) this.accum[this.accIdx].dispose(); else this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
     // the cloud pass writes colour and distance side by side
-    this.cloudRT = new THREE.WebGLRenderTarget(cw, ch, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+    this.cloudRT = new THREE.WebGLRenderTarget(rw, rh, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
     for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
     this.accum = [target(cw, ch, false), target(cw, ch, false)];
     this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch); this.bgPass.u.uGrid.value.set(cw, ch, 1 / cw, 1 / ch);

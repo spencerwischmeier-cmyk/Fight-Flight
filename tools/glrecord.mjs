@@ -18,6 +18,17 @@ export function drawnCanvas() {
   c.svg = () => `<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="0 0 ${c.width} ${c.height}">${g ? g.out.join('') : ''}</svg>`;
   return c;
 }
+// (COUNT=1, round 30: every shader of a lit thing puts out what it cost instead of its colour, x sums, y looks, z looks in 3D or round the sky, w 1; what is see-through puts out nothing. The
+// lit ones are told by three.js's own word in them; whatever makes shadows and reflections draws as ever. COUNT=<words of a shader>: only those that have them, the rest count as nought)
+const COUNT = process.env.COUNT ?? '';
+function told(f) {
+  if (!/#define STANDARD/.test(f)) return f;
+  const none = f.replace(/\bvoid main\(\) \{/, 'void main_() {') + '\nvoid main() { pc_fragColor = vec4(0.0, 0.0, 0.0, 1.0); }\n', glass = f.includes('vGlassAt') && f.includes('gMirror');
+  if (glass) return f.replace(/\bvoid main\(\) \{/, 'void main_() {') + '\nvoid main() { pc_fragColor = vec4(0.0); }\n';
+  if (COUNT !== '1' && !f.includes(COUNT)) return none;
+  const r = spawnSync('node', [path.join(here, 'pixelcost.mjs'), '--write'], { input: JSON.stringify([f]), encoding: 'utf8', maxBuffer: 1 << 26 }), g = JSON.parse(r.stdout)[0];
+  if (g.error) { console.log('not counted:', g.error); return none; } return g.text;
+}
 export function record(folder) {
   fs.mkdirSync(folder, { recursive: true });
   const ops = [], bits = []; let at = 0, id = 1;
@@ -34,7 +45,7 @@ export function record(folder) {
     getExtension: k => (['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear'].includes(k) ? {} : k === 'EXT_texture_filter_anisotropic' ? { TEXTURE_MAX_ANISOTROPY_EXT: 34046, MAX_TEXTURE_MAX_ANISOTROPY_EXT: 34047 } : null),
     getParameter: k => (k === K.VERSION ? 'WebGL 2.0' : k === K.SHADING_LANGUAGE_VERSION ? 'WebGL GLSL ES 3.00' : k === K.SCISSOR_BOX || k === K.VIEWPORT ? [0, 0, 64, 64] : k === 34047 ? 8 : k === K.MAX_TEXTURE_IMAGE_UNITS ? 16 : k === K.MAX_COMBINED_TEXTURE_IMAGE_UNITS || k === K.MAX_VERTEX_TEXTURE_IMAGE_UNITS ? 32 : k === K.MAX_SAMPLES ? 4 : 4096),
     createShader: t => ({ t }), shaderSource: (s, text) => { s.text = text; }, compileShader() {}, getShaderParameter: () => true, getShaderInfoLog: () => '', getProgramInfoLog: () => '', deleteShader() {},
-    createProgram: () => ({ id: id++, s: [], binds: [] }), attachShader: (p, s) => { p[s.t === K.VERTEX_SHADER ? 'v' : 'f'] = s.text; }, bindAttribLocation: (p, i, n) => { p.binds.push([i, n]); }, linkProgram: p => { p.f = p.f.replace(/#define GGX_SAMPLES \d+/, '#define GGX_SAMPLES 24'); out('program', p.id, p.v, p.f, p.binds); },
+    createProgram: () => ({ id: id++, s: [], binds: [] }), attachShader: (p, s) => { p[s.t === K.VERTEX_SHADER ? 'v' : 'f'] = s.text; }, bindAttribLocation: (p, i, n) => { p.binds.push([i, n]); }, linkProgram: p => { p.f = p.f.replace(/#define GGX_SAMPLES \d+/, '#define GGX_SAMPLES 24'); out('program', p.id, p.v, COUNT ? told(p.f) : p.f, p.binds); },
     getProgramParameter: (p, k) => (k === K.ACTIVE_UNIFORMS ? look(p).uniforms.length : k === K.ACTIVE_ATTRIBUTES ? look(p).attribs.length : true), getActiveUniform: (p, i) => look(p).uniforms[i], getActiveAttrib: (p, i) => look(p).attribs[i], getAttribLocation: (p, n) => look(p).attribs.find(a => a.name === n)?.at ?? -1,
     getUniformLocation: (p, n) => ({ n }), getUniformBlockIndex: () => 0, useProgram: p => out('useProgram', H(p)), deleteProgram() {}, checkFramebufferStatus: () => K.FRAMEBUFFER_COMPLETE,
     createTexture: make('Texture'), createBuffer: make('Buffer'), createFramebuffer: make('Framebuffer'), createRenderbuffer: make('Renderbuffer'), createVertexArray: make('VertexArray'),

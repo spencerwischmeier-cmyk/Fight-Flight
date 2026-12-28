@@ -115,11 +115,11 @@ const NOOK = /* glsl */`
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
-  float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float od = 0.0;
-  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet)
-  vec4 w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
-  if (uVeilOn > 0.5 && w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
+  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet. None at all below the foot of every cloud, over the land and the sea, and in the hall: round 30)
+  vec4 w = vec4(0.0); if (uVeilOn > 0.5 && max(cameraPosition.y, vVeilWorld.y) > CLOUD_BASE + LOOK.x) w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
+  float jv = w.r > 0.004 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.0;
+  if (w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
   if (od > 0.0) {
     float tv = exp(-od / 3.0 * length(toFrag) * SIGMA);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
@@ -697,8 +697,8 @@ vec2 skinAt = skinFin ? vNormalMapUv.yx * vec2(13.5, 23.2) : vNormalMapUv * vec2
 float skinPx = max(length(dFdx(skinAt)), length(dFdy(skinAt)));      // how many metres of skin a pixel covers
 float skinThin = smoothstep(0.30, 0.95, length(fwidth(vNormal)));      // (1 where the skin turns away within one dot: a rounded edge from afar)
 // (JETS, round 27: the black inside of a gap, met by one dot in a rim thinner than that dot, takes the coat's tone: black beads along the rear edges. And half of it wherever a dot is wider than any gap, three centimetres: a hinge line was a row of black dashes)
-float skinGap = max(skinThin, 0.6 * smoothstep(0.012, 0.035, max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)))));
-if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, skinGap);
+vec3 skinGoX = dFdx(vViewPosition), skinGoY = dFdy(vViewPosition);
+if (min(vNormalMapUv.x, vNormalMapUv.y) > 0.97) diffuseColor.rgb = mix(diffuseColor.rgb, uBase, max(skinThin, 0.6 * smoothstep(0.012, 0.035, max(length(skinGoX), length(skinGoY)))));
 float skinBare = max(skinN.b * 2.0 - 1.01, 0.0), skinGrime = max(1.0 - skinN.b * 2.0, 0.0);
 vec4 skinSheen = texture2D(uGrain, skinAt * vec2(0.21, 0.05));
 float skinNear = 1.0 - smoothstep(0.006, 0.0125, skinPx), skinBrush = 0.0, skinGrain = 0.0;
@@ -759,7 +759,7 @@ const FILM = /* glsl */`
   reflectedLight.indirectSpecular *= 1.0 - inkK * (0.62 - 0.36 * s4); reflectedLight.directSpecular *= 1.0 - 0.4 * inkK;
   reflectedLight.indirectSpecular += radiance * ((1.0 - 0.46 * inkK) * paintK * shadeK * uInk.y * mix((0.02 + 0.40 * s4 * slantK) * lineK, 0.10 * max(0.2, 1.0 - 3.2 * diffuseColor.g) + 0.20 * s4, mattK));
 #if NUM_DIR_LIGHTS > 0
-  reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.08 + 0.50 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
+  if (directLight.color.r + directLight.color.g + directLight.color.b > 0.0) reflectedLight.directSpecular += directLight.color * (uDay.x * (0.5 + 0.5 * uVeilOn) * (1.0 - 0.85 * mattK * paintK) * (0.08 + 0.50 * skinSheen.r) * exp2(-720.0 * (1.0 - dot(normal, normalize(directLight.direction + geometryViewDir)))));
   // (round 27: a rounded edge thinner than a dot covers a part of that dot, so it gives a part of its light: against a low sun every front edge was a string of bright beads)
   reflectedLight.directSpecular *= 1.0 - 0.9 * skinThin; reflectedLight.directDiffuse *= 1.0 - (0.15 + 0.65 * uAgainst) * skinThin;
 #endif

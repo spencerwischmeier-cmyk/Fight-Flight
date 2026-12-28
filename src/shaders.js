@@ -476,11 +476,15 @@ uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
 uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
+#define HIT_K 2.0
+#define HIT_W 5.0
+#define HIT_A 0.6
+uniform vec4 uRays;                    // the new rays' own picture where it is coarser than this one: one over its size (xy), and how far this frame's rays are moved, as a share of the whole picture (zw). x 0: they lie point on point
 // The last picture, read between its points along a curve that keeps edges as sharp as they were (Catmull-Rom, five reads). Read in straight lines
 // it lost a little at every turn of the camera, frame upon frame, and in flight every cloud was as soft as wool however finely it was drawn.
 vec4 remembered(vec2 uv) {
   vec2 at = uv / uTexel - 0.5, f = fract(at), base = floor(at) + 0.5;
-  vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (1.5 * f - 2.5), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (0.5 * f - 0.5), w12 = w1 + w2;
+  float A = uRays.x > 0.0 ? HIT_A : 0.5; vec2 w0 = f * (-A + f * (2.0 * A - A * f)), w1 = 1.0 + f * f * ((2.0 - A) * f - (3.0 - A)), w2 = f * (A + f * ((3.0 - 2.0 * A) - (2.0 - A) * f)), w3 = f * f * (A * f - A), w12 = w1 + w2;
   vec2 a = (base - 1.0) * uTexel, m = (base + w2 / w12) * uTexel, b = (base + 2.0) * uTexel;
   vec4 s = texture(uHist, m) * (w12.x * w12.y) + texture(uHist, vec2(a.x, m.y)) * (w0.x * w12.y) + texture(uHist, vec2(b.x, m.y)) * (w3.x * w12.y)
          + texture(uHist, vec2(m.x, a.y)) * (w12.x * w0.y) + texture(uHist, vec2(m.x, b.y)) * (w12.x * w3.y);
@@ -488,9 +492,13 @@ vec4 remembered(vec2 uv) {
 }
 void main() {
   // (the middle counts four times and its four neighbours twice; the corners paid for the sharper memory below)
-  vec4 c = texture(uCurr, vUv), sum = c * 4.0, sq = c * c * 4.0;
+  // (round 30: one ray for sixteen points of the picture, and this memory of them one for nine. Each frame's rays fall elsewhere between its points, and count for each point by how near to it they fell:
+  // within a dozen frames every point has had rays of its own, and what is kept is as fine as if each had been given one every time)
+  vec2 mid1 = vUv, step1 = uTexel; float hit = 1.0;
+  if (uRays.x > 0.0) { vec2 g1 = (vUv - uRays.zw) / uRays.xy, n1 = floor(g1) + 0.5, d1 = (g1 - n1) * uRays.xy / uTexel; mid1 = n1 * uRays.xy; step1 = uRays.xy; hit = HIT_K * exp(-HIT_W * dot(d1, d1)); }
+  vec4 c = texture(uCurr, mid1), sum = c * 4.0, sq = c * c * 4.0;
   for (int i = 0; i < 4; i++) {
-    vec4 t = texture(uCurr, vUv + (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0)) * uTexel);
+    vec4 t = texture(uCurr, mid1 + (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.0) : vec2(0.0, float(i) * 2.0 - 5.0)) * step1);
     sum += t * 2.0; sq += t * t * 2.0;
   }
   vec4 avg = sum / 12.0;
@@ -500,19 +508,19 @@ void main() {
   vec2 n = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uCamFwd + n.x * uCamRight + n.y * uCamUp);
   // (the nearest of five: along a rim close by, one look meets the cloud and the next goes past it. Each by its own distance was fetched from another place in the last picture, and the rim was sand)
-  float off1 = texture(uDist, vUv).r;
-  for (int i = 0; i < 4; i++) off1 = min(off1, texture(uDist, vUv + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * uTexel).r);
+  float off1 = texture(uDist, mid1).r;
+  for (int i = 0; i < 4; i++) off1 = min(off1, texture(uDist, mid1 + (vec2(i & 1, i >> 1) * 2.0 - 1.0) * step1).r);
   vec3 v = uCamPos + rd * off1 - uPrevPos;
   float f = dot(v, uPrevFwd);
   vec2 q = vec2(dot(v, uPrevRight) / dot(uPrevRight, uPrevRight), dot(v, uPrevUp) / dot(uPrevUp, uPrevUp)) / max(f, 1e-3) * 0.5 + 0.5;
   float ok = step(1e-3, f) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0) * (1.0 - uReset);
   // (in a turn the picture comes in at one side: how many frames ago this bit did, by how fast it goes. Until it has been seen a few times each new look counts for more)
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
-  float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh, young), even = max(uEven, young);
+  float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(100.0, 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 560.0 : 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
-    vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, vUv + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * uTexel);
+    vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
   }
   // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)

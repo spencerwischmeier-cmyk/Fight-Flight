@@ -21,6 +21,13 @@ ${text}`.replaceAll(CALL, `if ( LIGHT_FALLS ) { ${CALL} }`).replace(LAMP, `direc
 		#endif`);
 }
 if (THREE.ShaderChunk?.lights_fragment_begin) THREE.ShaderChunk.lights_fragment_begin = onlyWhatFalls(THREE.ShaderChunk.lights_fragment_begin);
+// (round 30) And the way in which a point looks at its surroundings was drawn out to a length of one three times over, at every point of every lit thing: a picture that lies all round is asked for a way, and
+// does not care how long it is. The same picture for sixty sums a point less.
+export function anyLength(text) {
+  const n = 'vec3 worldNormal = transformNormalByInverseViewMatrix( normal, viewMatrix );', r = /reflectVec = normalize\( (mix\( reflectVec, normal, pow4\( roughness \) \)) \);\s*reflectVec = transformDirectionByInverseViewMatrix\( reflectVec, viewMatrix \);/;
+  return text?.includes(n) && r.test(text) ? text.replace(n, 'vec3 worldNormal = normal * mat3( viewMatrix );').replace(r, 'reflectVec = $1 * mat3( viewMatrix );') : text;
+}
+if (THREE.ShaderChunk?.envmap_physical_pars_fragment) THREE.ShaderChunk.envmap_physical_pars_fragment = anyLength(THREE.ShaderChunk.envmap_physical_pars_fragment);
 
 // Everything that tiles, tiles on this many metres, so the world can wrap without a seam.
 export const WORLD = 65536;
