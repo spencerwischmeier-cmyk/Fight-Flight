@@ -83,7 +83,7 @@ const RIVER_GLSL = A => { const R = A.river ?? {}, c = v => `vec3(${v.map(x => N
     vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.80 + 0.42 * silt) * (1.0 + 0.25 * bed9);
     // white water: over a fall it stands in streaks and drops; under it and in rapids it breaks
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {
-      float l9 = max(0.0, log2(metres * 128.0 / 40.0)), drop9 = textureLod(uNoise, vec2(q9.y / 41.0, vWorld.y / 170.0 + uTime * 0.115), l9).r * 0.55 + textureLod(uNoise, vec2(q9.y / 11.0 + 0.3, vWorld.y / 64.0 + uTime * 0.31), l9 + 1.0).g * 0.45, froth = textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.03), l1).g + 1.3 * r1.x;
+      float l9 = max(0.0, log2(metres * 128.0 / 40.0)), drop9 = textureLod(uNoise, vec2(q9.y / 41.0, vWorld.y / 170.0 + uTime * 0.115), l9).r * 0.55 + textureLod(uNoise, vec2(q9.y / 11.0 + 0.3, vWorld.y / 64.0 + uTime * 0.31), l9 + 1.0).g * 0.45, froth = 0.55 * textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.03), l1).g + 0.45 * textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 103.0, max(0.0, l1 - 1.7)).r + 1.1 * r1.x;
       foam9 = mix(smoothstep(0.62 - 0.45 * white9, 0.86 - 0.35 * white9, froth), 0.10 + 1.05 * smoothstep(0.36, 0.66, drop9), fallK) * smoothstep(0.0, 0.25, white9);
       body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0)); body *= 1.0 - 0.45 * fallK * (1.0 - clamp(foam9, 0.0, 1.0)); }
     alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);

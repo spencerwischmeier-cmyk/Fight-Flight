@@ -8,7 +8,7 @@ import { carpet, heads } from './crowns.js';
 import { GREAT_VERT, greatFrag, M, K } from './land-shader.js';
 import { SEEN_DEPTH } from '../island-shape.js';
 import { Kit } from './kit.js';
-import { Scatter } from './scatter.js';
+import { Scatter, palmPicture } from './scatter.js';
 import { inSlices } from '../picture-slices.js';
 import { takeWorn } from './worn.js';
 import { InSight, seenAt } from '../in-sight.js';
@@ -69,7 +69,7 @@ export class GreatLand {
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', four > 1 ? 'four' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) { const im = (d, w, h, wrap) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = wrap ? 4 : 1; t.needsUpdate = true; return t; }; T.crowns = im(yield* carpet(), 512, 512, true); yield; T.heads = im(yield* heads(), 1024, 256, false); yield; }
-    this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) this.palms = yield* palmPicture(); yield; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
