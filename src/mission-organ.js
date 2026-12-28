@@ -57,22 +57,26 @@ export class Organ extends Sand {
   begin(n) {
     const C = this.C, K = this.K;
     if (n === 0) {
-      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.55 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
+      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, shy: (C, x, d) => this._shy(C, x, d), evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.6 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
     } else if (n === 1) {
       const b = this.bag ?? this.here(200, 200); this.spot = { x: b.x - this.goal.x, z: b.z - this.goal.z }; this._flat(this.spot); this.friends.call(this.spot.x - 2600, this.spot.z + 1700, 260, this.spot); this.sat = 0; this.stage = 'in'; for (const f of this.friends.list) f.pilot = (x, dt) => this._land(x, dt); this.flights = [[2, 'fighter', 5600, -3200, 8], [3, 'drone', -5200, 2600, 26], [2, 'fighter', -1800, -6400, 44]]; this.came = [];
     }
   }
+  // Among the stones there is little to lock on to from far off: near, or not at all
+  _shy(C, e, d) { if (d < 600) return 0.6; if (d < 1300) return 0.35; if (C.target === e && d < 3500 && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 20; this.tell.toast('Lost among the stones: get closer to lock him', 'info'); } return 0; }
   // the most level spot near there, for whoever has to come down on it
   _flat(p) { let best = null, bd = 1e9; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 40 * Math.sqrt(i), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, q = this.here(x, z, 0, _v), h = this.land(q.x, q.z); let s = 0; for (const [dx, dz] of [[90, 0], [-90, 0], [0, 90], [0, -90]]) s = Math.max(s, Math.abs(this.land(q.x + dx, q.z + dz) - h)); if (s + r * 0.01 < bd) { bd = s + r * 0.01; best = [x, z]; } } if (best) { p.x = best[0]; p.z = best[1]; } }
   // Between the stones: he looks along nine ways and takes the lowest that goes about where he wants to: round the middle, now wide, now close
   _run(e, dt) {
     const C = this.C, P = C.player, K = this.K, O = this.here(0, 0, 0, _w), a = Math.atan2(e.pos.z - O.z, e.pos.x - O.x) + 0.6 * this.hand, r = K.ring * (0.95 + 0.42 * Math.sin(this.t * 0.17)), gone = this.leaves; e.dist = e.pos.distanceTo(P.pos);
     if ((e.lookT = (e.lookT ?? 0) - dt) <= 0) {
-      e.lookT = 0.12; const want = gone ? Math.atan2(-this.out.x, -this.out.z) : Math.atan2(-(O.x + Math.cos(a) * r - e.pos.x), -(O.z + Math.sin(a) * r - e.pos.z)), room = gone && this.pt > 0 && !this.bagged ? 0 : 0; void room; let best = 0, bc = 1e9, floor = this.land(e.pos.x, e.pos.z);
-      for (const q of TURNS) { const h = e.h + q; let top = 0; for (const s of LOOK) { const g = this.land(e.pos.x - Math.sin(h) * s, e.pos.z - Math.cos(h) * s); top = Math.max(top, (g - floor) * (s < 600 ? 1 : 0.6)); } const c = Math.max(0, top - 25) * 0.05 + Math.abs(turned(want - h)) * 1.4 + Math.abs(q) * 0.5; if (c < bc) { bc = c; best = q; } }
+      e.lookT = 0.12; const near = !P.dead && e.dist < 1500 && !gone; if (near && (this.swap = (this.swap ?? 8) - 0.12) <= 0) { this.swap = 6 + Math.random() * 6; this.hand = -this.hand; }          // (with somebody close behind him he does not go round one way for long)
+      const want = gone ? Math.atan2(-this.out.x, -this.out.z) : Math.atan2(-(O.x + Math.cos(a) * r - e.pos.x), -(O.z + Math.sin(a) * r - e.pos.z)) + (near ? 0.75 * Math.sin(this.t * 1.35) : 0); let best = 0, bc = 1e9; const floor = this.land(e.pos.x, e.pos.z);
+      for (const q of TURNS) { const h = e.h + q, sx = -Math.sin(h), sz = -Math.cos(h); let top = 0; for (const s of LOOK) { const g = this.land(e.pos.x + sx * s, e.pos.z + sz * s); top = Math.max(top, (g - floor) * (s < 600 ? 1 : 0.6)); } let hug = 0; if (near) for (const o of [130, -130]) if (this.land(e.pos.x + sx * 330 - sz * o, e.pos.z + sz * 330 + sx * o) - floor > 70) hug = 0.85;          // (close round a stone rather than wide of it: what is behind it cannot be locked)
+        const c = Math.max(0, top - 25) * 0.05 + Math.abs(turned(want - h)) * 1.4 + Math.abs(q) * 0.35 - hug; if (c < bc) { bc = c; best = q; } }
       e.turnTo = e.h + best; let top = 0; for (const s of [0, 160, 340]) top = Math.max(top, this.land(e.pos.x - Math.sin(e.h) * s, e.pos.z - Math.cos(e.h) * s)); e.floor2 = top;
     }
-    const d = turned((e.turnTo ?? e.h) - e.h), rate = clamp(d * 2.6, -0.95, 0.95); e.h += rate * dt; const v = K.speed * (gone ? 1.18 : 1) * (e.hp < e.maxHp * 0.6 ? 0.92 : 1), y = (e.floor2 ?? 0) + (gone ? 260 : K.high + 25 * Math.sin(this.t * 0.6)), climb = clamp((y - e.pos.y) * 1.1, -70, 95);
+    const d = turned((e.turnTo ?? e.h) - e.h), rate = clamp(d * 3.2, -1.05, 1.05); e.h += rate * dt; const v = K.speed * (gone ? 1.18 : 1) * (e.hp < e.maxHp * 0.6 ? 0.92 : 1), y = (e.floor2 ?? 0) + (gone ? 260 : K.high + 25 * Math.sin(this.t * 0.6)), climb = clamp((y - e.pos.y) * 1.1, -70, 95);
     e.fwd.set(-Math.sin(e.h), climb / v, -Math.cos(e.h)).normalize(); e.speed = v; e.vel.copy(e.fwd).multiplyScalar(v); e.pos.addScaledVector(e.vel, dt); e.bank += (clamp(-rate * 1.45, -1.35, 1.35) - e.bank) * Math.min(1, dt * 4); C._pose?.(e); C._wear?.(e);
     // (a flare for a missile that has come close; he has only so many)
     e.flareT = (e.flareT ?? 0) - dt; if (e.flareT <= 0) for (const m of C.missiles) if (m.alive && m.target === e && m.pos.distanceToSquared(e.pos) < 1.2e6) { e.flareT = 2.2; C._flares?.(e.pos, e.vel, 1); break; }
@@ -102,6 +106,7 @@ export class Organ extends Sand {
     } else { const up = this.jets(this._j ??= []).length, more = (run.st?.pending ?? []).reduce((s, g) => s + g.n, 0); this.most = Math.max(this.most ?? 0, up + more); f.total = this.most; f.done = this.most - up - more; f.complete = this.pt > 3 && !up && !more; }
   }
   _drop(e) { const C = this.C; for (let i = 0; i < 5; i++) { _v.copy(e.pos); C._spawn?.('glint', _v, (Math.random() - 0.5) * 30, 6, (Math.random() - 0.5) * 30, 1.6, 0.8, 0.8); } }
+  tellTest() { const e = this.e; return e ? `courier ${Math.round(e.hp)} at ${Math.round(e.pos.distanceTo(this.C.player.pos))} m, ${Math.round(e.pos.y - this.land(e.pos.x, e.pos.z))} up` : ''; }
   has(f) { return this.friends.has(f); } shot() { this.once('t37Hit', 6, 0.2, 5); }
   points(put, n) { if (n <= 0) { const e = this.e; if (e?.alive && e.pos.distanceTo(this.C.player.pos) > 1500) put(e.pos.x, e.pos.y, e.pos.z, 'The courier'); else { const p = this.here(0, 0); if (!e?.alive) put(p.x, 200, p.z, 'The Organ'); } } else if (n === 1) { const p = this.here(this.spot.x, this.spot.z); put(p.x, this.land(p.x, p.z) + 20, p.z, this.stage === 'sat' ? 'Tamarisk Lead' : 'The bag'); } }
   rows() { const L = this.friends.list[0]; return [...(this.gave ? [['The courier', 'Let go', 800]] : []), ...(this.phase >= 1 && L ? [['Tamarisk Lead', `${Math.round(Math.max(0, L.hp / L.maxHp) * 100)}% whole`, Math.round(Math.max(0, L.hp / L.maxHp) * 1500)]] : []), ...this.mercy().filter(r => r[0] !== 'Let go home')]; }

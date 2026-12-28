@@ -12,7 +12,7 @@ function rough(x, z) {
   const u = Math.hypot(x - 13500, z + 9500); if (u < 6000) h += 90 * smooth((6000 - u) / 1500) * Math.pow(Math.abs(Math.sin((x * 0.8 + z * 0.35) / 420)), 1.6);
   const w = Math.hypot(x - 11000, z - 7500); if (w < 5600) h += (40 - h) * smooth((5600 - w) / 600); return h;
 }
-const real = await import('../src/areas/desert.js').then(m => m, () => null);
+const real = await import(process.env.DESERT ?? '../src/areas/desert.js').then(m => m, () => null);          // (DESERT: a path to one that is not here yet)
 export const PLACES = [['Dustwater Roads', -17500, 16500, 3500], ['Kettle Point', -13500, 13800, 1500], ['Ninewells', -3000, 12500, 2200], ['The Red Stair', -1500, -500, 9000], ['Fort Tamar', -11500, -9500, 1500], ['The Organ', 4000, -14500, 3500], ['The Long Dunes', 13500, -9500, 6000], ['The Saltglass', 11000, 7500, 5000], ['Cairn Ridge', -2000, -9500, 3000]];
 export const height = real?.AREA?.height ?? rough, isReal = !!real?.AREA, MID = 32768, W = 65536;
 export const G = (x, z) => height(x - MID - W * Math.round((x - MID) / W), z - MID - W * Math.round((z - MID) / W));
