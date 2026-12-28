@@ -3,7 +3,10 @@
 // all her numbers): the guns and the cranes that hang her armour up again; the plates before her two engine houses, and the engines; the furnace, whose doors open only while her main gun
 // cools. The clock is her own: where the salt ends she has the town under that gun. Every engine lost makes her slower, so whoever hurts her buys time.
 // `Patience` runs it. No page in it: it runs in Node.
-import { Sand, at, foe, me } from './mission-sand.js';
+import { Sand, at, foe, me, clamp } from './mission-sand.js';
+import { Rides } from './rides.js';
+import { Tamarisk } from './tamarisk.js';
+import { OLD } from './landship.js';
 import { behind } from './behind.js';
 import { game } from './game.js';
 import { wrap } from './mission-logic.js';
@@ -60,11 +63,32 @@ export const OLDPATIENCE = {
 };
 
 export class Patience extends Sand {
-  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.short = was?.short; this.said = 0; this.stage = ''; this.shown = false; this._send(); }
+  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.short = was?.short; this.said = 0; this.stage = ''; this.shown = false; this.fight = was?.fight ?? 0; this.rides = new Rides(this); this.friends = new Tamarisk(this, { hp: 2400 }); this.beetles = []; this._send(); }
   // (she comes with the act's other pictures, src/act3-show.js: here since the briefing, or else as soon as it is)
   _send() {
     const Q = behind('act3'), C = this.C, W = this.m.walk, was = this.was; if (!Q) return; const L = this.L = Q.landship(C); L.take(); const from = was?.at ? this.here(was.at[0], was.at[1]) : this.here(W.from.x, W.from.z), to = this.here(W.to.x, W.to.z);
-    L.send({ x: from.x, z: from.z, heading: Math.atan2(-(to.x - from.x), -(to.z - from.z)) * 180 / Math.PI, route: [{ x: to.x, z: to.z }], speed: this.pick(W.speed), gone: was?.gone ?? [], calm: !was }); this.spoken = L.mended; this.stood = L.slots.map((e, i) => this._up(i)); this.first = [0, 1, 2, 3, 6, 7];
+    L.send({ x: from.x, z: from.z, heading: Math.atan2(-(to.x - from.x), -(to.z - from.z)) * 180 / Math.PI, route: [{ x: to.x, z: to.z }], speed: this.pick(W.speed), gone: was?.gone ?? [], calm: !was }); this.spoken = L.mended; this.stood = L.slots.map((e, i) => this._up(i)); this.first = [0, 1, 2, 3, 6, 7]; if (!was) this._yard();
+  }
+  // What she leaves behind her and what runs beside her, for the eye to measure her by: the sheds of her own yard, which stand in her way, and her lorries
+  _yard() {
+    const L = this.L, h = L.heading, K = OLD.scale, F = [-Math.sin(h), -Math.cos(h)], R = [Math.cos(h), -Math.sin(h)], put = (s, x, k = 1) => this.life.shed(L.pos.x + F[0] * s + R[0] * x, L.pos.z + F[1] * s + R[1] * x, h, k);
+    for (let i = 0; i < 4; i++) for (const x of [-37, 37]) put(190 * K + 74 + i * 88, x); put(260, 172); put(120, -178);
+    const G = this.goal; this.beetles = this.rides.ours([[-120, 92], [-40, -96], [60, 88], [150, -90], [205, 40], [230, -34]].map(([a, b], i) => ({ x: L.pos.x - G.x + F[0] * a * K + R[0] * b * K, z: L.pos.z - G.z + F[1] * a * K + R[1] * b * K, h, kind: i % 3 === 1 ? 'guncar' : 'lorry', paint: 0, speed: L.speed })), 1e6); this.beetles.forEach((r, i) => { const [a, b] = [[-120, 92], [-40, -96], [60, 88], [150, -90], [205, 40], [230, -34]][i]; r.a = -a * K; r.b = b * K; r.dust = 0.8; r.drive = (q, dt) => this._beside(q, dt, i); });
+  }
+  _beside(r, dt, i) {
+    const L = this.L, t = this.t; if (this.flee) { r.now += (24 - r.now) * Math.min(1, dt); r.speed = 24; const h = L.heading - Math.sign(r.b) * (1.1 + 0.2 * (i % 3)); r.h += Math.atan2(Math.sin(h - r.h), Math.cos(h - r.h)) * Math.min(1, dt * 1.2); r.x -= Math.sin(r.h) * r.now * dt; r.z -= Math.cos(r.h) * r.now * dt; if (this.t - this.flee > 60) r.out = true; return; }
+    const a = r.a + 16 * Math.sin(t * 0.17 + i * 2), b = r.b + 9 * Math.sin(t * 0.23 + i), s = Math.sin(L.heading), c = Math.cos(L.heading), G = this.goal; r.now = r.speed = Math.max(8, L.speed); r.x = wrap(L.pos.x - G.x) - s * a + c * b; r.z = wrap(L.pos.z - G.z) - c * a - s * b; r.h = L.heading - 0.12 * Math.cos(t * 0.23 + i);
+  }
+  // Tamarisk: when he has been at it for a while, or stands before the engines, three old aircraft come and fly round and round her with every lamp on. While her guns look up at them he has
+  // peace, and each time they let something fall
+  _old(dt) {
+    const L = this.L, T = this.friends; if (!T.list.length) { if (!L.up || this.fight < (this.L.step > 0 ? 95 : 150)) return; const a = L.heading + 2.2, p = [L.pos.x - this.goal.x - Math.sin(a) * 3600, L.pos.z - this.goal.z - Math.cos(a) * 3600]; T.call(p[0], p[1], 340, { x: L.pos.x - this.goal.x, z: L.pos.z - this.goal.z }); this.turnT = 0; this.tell.toast('Three old aircraft, from Fort Tamar', 'good'); this.once('t39Come', 7, 0.3, 9); return; }
+    const x = wrap(L.pos.x - this.goal.x), z = wrap(L.pos.z - this.goal.z); if (!T.ring) T.round(x, z, 560, 330); T.ring.x = x; T.ring.z = z; const f = T.lead, near = f && L.up && this.far(f.pos, L.pos) < 1250; if (!near) { L.looks = false; return; }
+    const was = L.looks; this.turnT += dt; const k = this.turnT % 25; L.looks = k < 12;
+    if (L.looks && !was) { this.fell = false; if ((this.rounds = (this.rounds ?? 0) + 1) <= 3) this.tell.toast('Her guns look up at Tamarisk: go in', 'good'); }
+    if (!L.looks) return; if ((this.gunT = (this.gunT ?? 0) - dt) <= 0) { this.gunT = 0.1; const S = L.slots, e = S[(this.gunN = ((this.gunN ?? 0) + (Math.random() < 0.15 ? 1 : 0)) % 4)]; this._g ??= f.pos.clone(); this._g.copy(e.pos); this._g.y += 14; this.shoot(this._g, f, 0.5 + Math.random() * 0.5, 44); }
+    if (k > 6 && !this.fell) { this.fell = true; let to = null; for (const e of L.slots) if (e.alive && e.fort.kind !== 'launcher' && e.fort.kind !== 'radar' && e.hp > e.maxHp * 0.3 && (!to || e.hp / e.maxHp < to.hp / to.maxHp)) to = e; if (to) { const C = this.C; for (let i = 0; i < 3; i++) this.after3(0.2 * i, () => { this._g.copy(to.pos); this._g.x += (Math.random() - 0.5) * 34; this._g.z += (Math.random() - 0.5) * 34; C.explode?.(this._g, 1.5); }); C._hitEnemy?.(to, Math.min(to.hp - to.maxHp * 0.12, to.maxHp * this.pick({ easy: 0.45, normal: 0.35, hard: 0.25 })) / L.worn, 'missile', f);          // (what falls off her falls to him: they never finish anything)
+      this.once('t39Kettle', 5, 0.6, 7); } }
   }
   _left() { const p = this.L.pos; return Math.hypot(wrap(p.x - this.goal.x - this.to.x), wrap(p.z - this.goal.z - this.to.z)); }
   // does part i still stand? (an engine behind its plates and a furnace behind its doors do, though they cannot be hit)
@@ -75,6 +99,11 @@ export class Patience extends Sand {
     if (!this.shown) {
       if (n > 0 || this.was) { this.shown = true; L.show(false); } else if (this.pt < SEEN) { if (!L.veiled) L.veil(true); game.boss?.omen?.(this.pt / SEEN); f.total = 6; f.done = 0; f.complete = false; f.left = this._left() / Math.max(1.5, L.speed); return; } else { this.shown = true; L.show(true); }
     }
+    // the longer he is at it the more she feels what strikes her (nobody is told: it is only that nobody should be at her for ten minutes)
+    if (L.up) { this.fight += dt; L.worn = 1 + clamp((this.fight - this.pick({ easy: 120, normal: 150, hard: 190 })) / 120, 0, 1.5); } this._old(dt);
+    // her yard under her, and her lorries: they run as soon as something of her falls
+    if (this._life?.sheds.length) { const s = Math.sin(L.heading), c = Math.cos(L.heading); for (const q of this._life.sheds) if (!q.fell && Math.abs((q.x - L.pos.x) * c - (q.z - L.pos.z) * s) < 90 && -(q.x - L.pos.x) * s - (q.z - L.pos.z) * c < 190 * OLD.scale + 18) { this.life.crush(q); this.life.run(q, 5, L.pos, 40); this.tell.boom?.(q, 0.6); } }
+    if (!this.flee && this.parts > 0) { this.flee = this.t; for (const r of this.beetles) this.life.run(r.e.pos, 1, L.pos); } this.rides.update(dt);
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; this.once('t39Again', 6, 0.4, 6); }
@@ -95,12 +124,12 @@ export class Patience extends Sand {
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
   points(put, n) {
     const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 3400; if (!near) put(L.pos.x, L.pos.y + 175, L.pos.z, 'Old Patience');
-    else if (n <= 0) { for (const i of [6, 7]) if (L.slots[i].alive) put(L.slots[i].pos.x, L.slots[i].pos.y + 40, L.slots[i].pos.z, 'Crane'); }
-    if (n < 3) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
+    if (n < 3 && this._left() < 2200) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
   }
   // (what counts most is how soon she stands: every metre she did not walk; and three great blows let past, no more, or waiting for them would pay)
   rows() { return [['Parts shot away', String(this.parts), this.pay], ...(this.dodged ? [['Out of the great gun\'s line', String(this.dodged), Math.min(this.dodged, 3) * 200]] : []), ...(this.short ? [['Stopped short of the town', `${(this.short / 1000).toFixed(1)} km`, Math.round(this.short * 0.08) * 10]] : [])]; }
-  keep() { const L = this.L; if (!L) return this.was; return { ...super.keep(), at: [L.pos.x - this.goal.x, L.pos.z - this.goal.z], gone: L.lost, parts: this.parts, pay: this.pay, dodged: this.dodged, short: this.short }; }
+  has(f) { return this.friends.has(f); } shot() {}
+  keep() { const L = this.L; if (!L) return this.was; return { ...super.keep(), at: [L.pos.x - this.goal.x, L.pos.z - this.goal.z], gone: L.lost, parts: this.parts, pay: this.pay, dodged: this.dodged, short: this.short, fight: this.fight }; }
   tellTest() { const L = this.L; return L ? `| core ${Math.round(L.slots[14].hp)} doors ${L.doors.toFixed(1)} gap ${L.gap.toFixed(0)} blowT ${L.blowT.toFixed(0)} off ${Math.round(L.dist)}` : ''; }
-  release() { super.release(); this.L?.off(); }
+  release() { super.release(); this.rides.release(); this.friends.release(); if (this.L) { this.L.looks = false; this.L.off(); } }
 }

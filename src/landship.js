@@ -73,10 +73,10 @@ export class Landship extends Cruiser {
   }
   // Into the cruiser's place, and out of it again
   take() {
-    const C = this.C; if (C.cruiser === this) return; this.lent = C.cruiser; C.cruiser?.clear?.(); C.submarine?.clear?.(); this.slots.forEach((e, i) => { e.fort = this.S.parts[i]; e.own = this; e.fortI = i; }); C.cruiser = this;
+    const C = this.C; if (C.cruiser === this) return; this.lent = C.cruiser; C.cruiser?.clear?.(); C.submarine?.clear?.(); this.slots.forEach((e, i) => { e.fort = this.S.parts[i]; e.own = this; e.fortI = i; e.box = 0; }); C.cruiser = this;          // (no small square on any part of her: what can be hit carries a light, see `glow`)
     if (!this.shown && C.jet?.scene) { this.shown = true; C.jet.scene.add(...this.meshes); }
   }
-  off() { const C = this.C; if (C.cruiser === this) { this.clear(); this.look.hide(); C.cruiser = this.lent; } for (const x of [C.cruiser, C.submarine]) if (x?.S && x !== this) x.slots.forEach((e, i) => { e.fort = x.S.parts[i]; e.own = x; e.fortI = i; }); }
+  off() { const C = this.C; if (C.cruiser === this) { this.clear(); this.look.hide(); C.cruiser = this.lent; } for (const x of [C.cruiser, C.submarine]) if (x?.S && x !== this) x.slots.forEach((e, i) => { e.fort = x.S.parts[i]; e.own = x; e.fortI = i; e.box = 2600 * (x.scale ?? 1); }); }
   _say() {}
   // Onto the stage: the film of her coming (or none, from a checkpoint), her name, the wide bar. Without a stage nothing happens
   show(film) { this.veil(false); this.S.stage = STAGE; game.boss?.raise?.({ id: 'patience', F: this, film }); }
@@ -91,7 +91,7 @@ export class Landship extends Cruiser {
   // o: x, z, heading (degrees), route, speed (m/s); gone: the numbers of parts that are gone already (a checkpoint)
   send(o = {}) {
     this.S.stage = null; this.look.build(); this.lostE.clear(); Fortress.prototype.send.call(this, { speed: OLD.speed, loop: false, radio: false, ...o, y: 0 }); this.height = 0; this.list = 0; this.sink = 0; this.route.forEach(p => { p.y = 0; }); this.plateT.fill(0); this.craneNow.forEach(c => { c[0] = 0; c[1] = 0; }); this.mend = 0; this.mended = 0;
-    this.blowT = OLD.blow.first; this.blowing = null; this.gap = 0; this.burnT = 0; this.doors = 0; this.blows = 0; this.gunNow[0] = 0; this.gunNow[1] = 0.06; this.gunNow[2] = 0; this.step = 0; this.floor0 = null; this.dark = 0;
+    this.blowT = OLD.blow.first; this.blowing = null; this.gap = 0; this.burnT = 0; this.doors = 0; this.blows = 0; this.gunNow[0] = 0; this.gunNow[1] = 0.06; this.gunNow[2] = 0; this.step = 0; this.floor0 = null; this.dark = 0; this.looks = false; this.worn = 1;          // (worn: what strikes her does so many times as much: src/mission-patience.js, the longer it takes him)
     for (const i of ENGINES) this.slots[i].alive = false; for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.look.life.value[e.fort.tag] = 0; if (e.fort.kind === 'plate') this.plateT[PLATES.indexOf(i)] = 1; else if (e.fort.kind === 'crane') this.craneNow[CRANES.indexOf(i)][1] = 1; else this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: 0, since: -99 }); if (ENGINES.includes(i)) this.lostE.add(i); }
     this._bare(true); this._ground(); this._place(); for (let i = 0; i < this.slots.length; i++) { this._ride(this.slots[i]); this.hpWas[i] = this.slots[i].hp; } this.dist = this.pos.distanceTo(this.C.player.pos); if (this.lostE.size === 2) this._last(); this._steps(true);
     // (her shadow, the lanes of broken salt behind her, a mile of dust, the paler air she stands against: the great land's, `giant` in docs/AREAS.md; without it the dust in `glow` stands in)
@@ -111,11 +111,11 @@ export class Landship extends Cruiser {
 
   update(dt) { this._back(); this._go(dt); if (this.veiled && this.up) this._away(); }
   _go(dt) {
-    if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)
+    if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = (this.gap > 0 || this.looks) && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it. looks: they have somebody else to shoot at)
     Fortress.prototype.update.call(this, dt); if (!this.up) return; this._cranes(dt); this._gun(dt);
     for (let k = 0; k < PLATES.length; k++) if (!this.slots[PLATES[k]].alive && this.plateT[k] < 1) this.plateT[k] = Math.min(1, this.plateT[k] + dt / 3);
     // weak: what strikes her in the gap does more
-    for (let i = 0; i < this.slots.length; i++) { const e = this.slots[i]; if (!e.alive) continue; if (this.gap > 0 && e.hp < this.hpWas[i]) { e.hp -= (this.hpWas[i] - e.hp) * (OLD.blow.weak - 1); if (e.hp <= 0) { C._kill(e, 'missile'); continue; } } this.hpWas[i] = e.hp; }
+    for (let i = 0; i < this.slots.length; i++) { const e = this.slots[i]; if (!e.alive) continue; const more = (this.gap > 0 ? OLD.blow.weak : 1) * this.worn; if (more > 1 && e.hp < this.hpWas[i]) { e.hp -= (this.hpWas[i] - e.hp) * (more - 1); if (e.hp <= 0) { C._kill(e, 'missile'); continue; } } this.hpWas[i] = e.hp; }
     // the furnace's doors, and what can be hit through them
     const open = this.gap > 0; this.doors += clamp((open ? 1 : 0) - this.doors, -0.8 * dt, 0.7 * dt); if (this.phase === 'open') { const e = this.slots[CORE], can = this.doors > 0.3 || (e.alive && this._chased(e)); if (e.alive !== can) { e.alive = can; if (can) { this._ride(e); this.hpWas[CORE] = e.hp; if (!C.picked || !C.target) { C.target = e; C.lock = 0; C.locked = false; } } else this._forget(e); } } this._steps();
   }
@@ -191,6 +191,8 @@ export class Landship extends Cruiser {
     if (up) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (let i = 0; i < 2; i++) if (!this.lostE.has(ENGINES[i])) for (const s of [-9.5, 9.5]) { const n = this._n ??= [0, 0, 0]; n[0] = s; n[1] = 93; n[2] = i ? 116 : 44; this.world(n, _a, 0); B.add(S, _a.x, _a.y, _a.z, 0.2 * i + 0.13 * (s > 0 ? 1 : 0), this.age + 90, 1e6, 74 * K, 1250, 6 * K, 120 * K, 0.06, 0, 0, 0.95, W.x, W.z, g); } }
     // her lamps, from far off the first of her that is seen; the beacons beat slowly
     if (up && d < 20000) { const z = Math.max(1.2, d * 0.0012), k = 0.55 + 0.45 * Math.sin(now * 1.9); S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0); S.add(this.world(LAMPS.top, _a, 0), z * 2, 11 * k, 2.4 * k, 1 * k, 0, 0, 0); if (d > 1800) for (let i = 0; i < 10; i++) { const n = this._n ??= [0, 0, 0]; n[0] = i % 2 ? 43 : -43; n[1] = 40.4; n[2] = -126 + i * 30; S.add(this.world(n, _a, 0), z * 0.8, 4.4, 3, 1.5, 0, 0, 0); } }
+    // what can be hit now carries a light of its own, red and slow; when she is weak it is white and quick. (The parts of the step he is at, no others: her shape says the rest)
+    if (up && !this.veiled && d < 16000) for (let i = 0; i < this.slots.length; i++) { const e = this.slots[i], k = PARTS[i].kind; if (!e.alive || i === CORE || !(this.step === 0 ? OLD.steps[0].parts.includes(i) : k === 'plate' || k === 'engine')) continue; const n = this._n ??= [0, 0, 0], p = PARTS[i].at; n[0] = p[0] + (k === 'plate' ? PARTS[i].side * 5 : 0); n[1] = p[1] + (k === 'crane' ? 37 : k === 'plate' ? 9 : 10); n[2] = p[2]; const weak = this.gap > 0, b = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(now * (weak ? 9 : 3.4) - i * 0.5), 2); S.add(this.world(n, _a, 0), Math.max(5.5, d * 0.0034) * (0.8 + 0.3 * b), 15 * b, (weak ? 11 : 2.6) * b, (weak ? 5 : 0.7) * b, 0, 0, 0); }
     // the furnace, when its doors stand open
     if (up && this.phase === 'open' && this.doors > 0.1) { const c = PARTS[CORE], k = (0.75 + 0.25 * Math.sin(now * 6)) * this.doors; this.world([0, c.at[1] + 2, c.at[2]], _a, 0); S.add(_a, Math.max((18 * k + 4) * K, d * 0.004), 13 * k, 4.8 * k, 1.3 * k, 0, 0, 0); }
     // the great gun: light that gathers in its mouth, sparks drawn into it, and on the ground the line it will burn; then the line

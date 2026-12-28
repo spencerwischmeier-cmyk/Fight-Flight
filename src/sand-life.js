@@ -20,7 +20,7 @@ export class Life {
   // A shed on the ground (the world's metres, which way it lies): 42 m by 64, 17 m to the ridge
   shed(x, z, h, k = 1) { this.sheds.push({ x, z, y: this.J.land(x, z), h, k, flat: 0, lean: 0, fell: false, tone: 0.8 + Math.random() * 0.35 }); }
   // One goes flat: tin, dust, and whoever was in it
-  crush(s) { if (s.fell) return; s.fell = true; const C = this.C; for (let i = 0; i < 9; i++) { _v.set(s.x + rnd(34), s.y + 5, s.z + rnd(34)); C._spawn?.('dust', _v, rnd(9), 9 + Math.random() * 7, rnd(9), 5, 16, 74); } _v.set(s.x, s.y + 7, s.z); C.explode?.(_v, 1.6); }
+  crush(s) { if (s.fell) return; s.fell = true; const C = this.C; for (let i = 0; i < 7; i++) { _v.set(s.x + rnd(34), s.y + 3, s.z + rnd(34)); C._spawn?.('dust', _v, rnd(12), 3 + Math.random() * 4, rnd(12), 4.4, 9, 48); } for (let i = 0; i < 3; i++) { _v.set(s.x + rnd(16), s.y + 9, s.z + rnd(16)); C._spawn?.('flash', _v, 0, 0, 0, 0.12, 3, 7); } }
   update(dt) {
     this.T += dt; const C = this.C, J = this.J;
     if (this.live) for (const m of this.men) {

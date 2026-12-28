@@ -179,6 +179,8 @@ export const LINES_THREE = {
   a39Open: a('Both engines are out, and she is still walking. The furnace, Ember One, when its doors open.', 'disbelieving'),
   q39Engines: q('Stopped? She cannot be stopped. It says so on the drawing.', 'the first raised voice'),
   t39Salt: t('The salt is only a yard thick there. We never told them. Nobody asked.', 'very quiet'),
+  t39Come: t('Room for three old ones? Keep your head down, dear. We will make them look up.', 'cheerful, over an old engine'),
+  t39Kettle: t('That was my second best kettle. It was full of petrol.', 'satisfied'),
   a39Win: a('She has gone through, Ember One. They all got off. My notes say, one frying pan saved.'),
   // ---- 40: The Quartermaster
   a40Brief1: a('This is the field on the Saltglass, Ember One. Everything he still has is standing on it.'),
