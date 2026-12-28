@@ -76,11 +76,11 @@ export class DeckClose {
       let q = under.get(key); if (!q) under.set(key, q = { list: [], box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }); q.list.push(I[i], I[i + 1], I[i + 2]); for (const v of [A, B, C]) for (let k = 0; k < 3; k++) { q.box[k] = Math.min(q.box[k], p[v + k]); q.box[k + 3] = Math.max(q.box[k + 3], p[v + k]); }
     }
     const all = new I.constructor(I.length); all.set(over); let at = over.length; const sides = []; for (const q of under.values()) { all.set(q.list, at); sides.push({ box: q.box, from: at, to: at += q.list.length }); }
-    const g = new THREE.BufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); g.setIndex(new THREE.BufferAttribute(all, 1)); this.lid = g; this.lidOver = over.length; this.sides = sides; this.steels = new InSight(this.ship.hull);
+    const g = new THREE.BufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); g.setIndex(new THREE.BufferAttribute(all, 1)); this.lid = g; this.lidOver = over.length; this.sides = sides;
   }
   // `eye` in the ship's metres: her hull as it is seen from there, or null: the whole of it
   lidded(eye) {
-    if (!this.lid) return null; const S = this.steels, hidden = SIGHT.all ? null : underDeck(eye); S.start(); if (!hidden) return null;
+    if (!this.lid) return null; const S = this.steels ??= new InSight(this.ship.hull), hidden = SIGHT.all ? null : underDeck(eye); S.start(); if (!hidden) return null;
     S.add(0, this.lidOver); for (const q of this.sides) if (!hidden(q.box)) S.add(q.from, q.to); this.lid.setDrawRange(S.at[0], S.many[0]); return this.lid;
   }
 
