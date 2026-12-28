@@ -1,6 +1,6 @@
 // What each point of the real page's picture costs: the game itself, in the browser, with counting written into every shader that draws into the main picture (tools/glslcount.mjs), so with everything in
 // it that tools/pixelcost.mjs has not: the player's aircraft, the cockpit, a real fight's smoke and fire. Two loads of the page a copy: the first gathers the shaders, the second runs them counting.
-//   /home/claude/run/shot.sh 290 node tools/countreal.chrome.mjs <folder> [<folder> ...] [only=seat,noon,fight,behind,down] [q=<address words>]
+//   /home/claude/run/shot.sh 290 node tools/countreal.chrome.mjs <folder> [<folder> ...] [only=seat,noon,fight,burst,after,behind,down] [q=<address words>]
 //   ... <folder> only=behind hot=skin [n=60]      where in that kind's shader it goes: its statements by what they cost over all the points it covers (a look counted as 30 sums)
 // For each view: what is solid, by kind (share of the picture, sums and looks a point it covers: only what is seen counts, as on a phone's chip); and what is seen through (smoke, fire, glass): how many
 // times it is painted over a point, and its sums and looks spread over the whole picture. The clouds, the glow and the last pass are not in it.
@@ -13,6 +13,7 @@ const VIEWS = {
   noon: ['noon', { cam: 'chase', pos: [25600, 1500, 38400] }], behind: ['noon', { cam: 'orbit', orbit: 2.4, dist: 14, height: 5, pos: [25600, 1500, 38400] }],
   low: ['noon', { cam: 'orbit', orbit: 2.4, dist: 14, height: 5, pos: [25600, 300, 38400] }],
   fight: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 420, frames: 1, pilot: 'noflare', incoming: [300, 60, 1500, -1], explode: [40, 20, 260], explodeAt: 400, boostIn: 1 }],
+  burst: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], advance: true, skip: 100, frames: 1, explode: [6, 3, 45], explodeAt: 80 }], after: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 500, frames: 1, pilot: 'noflare', explode: [6, 3, 220], explodeAt: 380 }],      // (a burst right ahead, a third of a second old; and what is left of one after two)
 };
 const want = (opt.only ?? 'seat,down,duskseat,behind,fight').split(',').filter(k => VIEWS[k]);
 const lists = {};
@@ -38,6 +39,7 @@ async function load(root, port, twins) {
 const STAGE = (sky, o, count, hot = null) => {
   const F = window.__flight, R = F.renderer, gl = R.getContext(), S = F.game.scenery, real = R.renderBufferDirect; if (window.__sky !== sky) { S.setSky(sky); window.__sky = sky; }
   const label = (mat, obj) => { let p = obj, n = ''; for (let i = 0; p && i < 4 && !n; i++, p = p.parent) n = p.name || ''; return (mat.name || n || mat.type) + (mat.isMeshStandardMaterial && !mat.name && !n ? ' ' + (mat.userData.near ? 'cockpit' : 'lit') : ''); };
+  { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; }      // (the same dice for every copy: a burst lies otherwise each time)
   F.still({ w: 844, h: 390, ...o }); window.__draw(); const got = [], thin = m => m.transparent === true || (m.blending !== 1 && m.blending !== 0), main = () => { const t = R.getRenderTarget(); return t && t.width === 844 && t.height === 390 && !t.texture.name; };
   if (!count) {
     R.renderBufferDirect = function (cam, sc, geo, mat, obj, g) { real.call(this, cam, sc, geo, mat, obj, g); if (!main() || mat.isMeshDepthMaterial) return; const p = R.properties.get(mat).currentProgram, t = p?.fragmentShader?.__text; if (t) got.push([label(mat, obj), thin(mat) ? 1 : 0, t]); };
