@@ -18,17 +18,17 @@ export const CORNICE = {
   suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
   lives: 4, par: 250, leaks: 5, ranks: { S: 11500, A: 9500, B: 7000 },
   look: 'wall',
-  through: { one: 'A lorry', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
+  through: { one: 'A lorry', did: 'is lost', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
   whys: { village: 'The snow came down on the village' },
   hints: { leak: 'The battery nearest the lorries first: the northern one, then south along the wall.', village: 'The lip over Thole cannot be locked. Look at what lies under a lip before you use the gun on it.' },
   goal: { island: 'Hoarfell', reach: 2600 },
   ship: { x: -13000, z: -1500, toward: { x: -13000, z: -9000 }, speed: 6 },
   from: 'carrier', home: 'carrier',
   start: { at: { x: -12900, y: 190, z: -2300, toward: { x: -12600, z: -9000 } } },
-  // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how often a battery fires at them and how often it hits
+  // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how far it is to the plain, how often a battery fires at them and how often it hits
   wall: {
-    lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3150, -1700], name: 'Thole', village: true }],
-    road: ROAD, lorries: 8, gap: 60, speed: 12, sets: 34, reach: 720, every: { easy: 9.5, normal: 7.5, hard: 6 }, hits: { easy: 0.4, normal: 0.5, hard: 0.6 }, armour: 170,
+    lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3240, -1700], name: 'Thole', village: true }],
+    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, sets: 34, reach: 720, every: { easy: 9.5, normal: 7.5, hard: 6 }, hits: { easy: 0.4, normal: 0.5, hard: 0.6 }, armour: 170,
   },
   calls: { leak: ['d30Lorry', null, 'a30Lost', null], win: 'a30Win' },
   phases: [
@@ -43,7 +43,7 @@ export const CORNICE = {
       goal: 'See the lorries through', plan: 'Then keep their aircraft off the lorries', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -5200, y: 1200, z: -1500, toward: { x: -3300, z: -1500 } },
-      groups: [{ n: 2, at: 3, job: true, kind: 'fighter', from: [-6500, -9000], toast: 'Two fighters, for the lorries' }, { n: 3, at: 26, job: true, kind: 'drone', from: [-10500, 1500], toast: 'Drones, low from the sea' }, { n: 1, at: 40, kind: 'ace', bearing: 150, distance: 7500, height: 1900, hold: 7, toast: 'An ace, over the wall' }],
+      groups: [{ n: 3, at: 3, job: true, kind: 'fighter', from: [-6500, -9000], toast: 'Two fighters, for the lorries' }, { n: 4, at: 28, job: true, kind: 'drone', from: [-10500, 1500], toast: 'Drones, low from the sea' }, { n: 2, at: 62, job: true, kind: 'fighter', from: [-9500, -6500], toast: 'Two more, for the lorries' }, { n: 1, at: 40, kind: 'ace', bearing: 150, distance: 7500, height: 1900, hold: 7, toast: 'An ace, over the wall' }],
       tips: [{ at: 8, say: 'v30Told' }],
       done: { toast: 'The lorries are through', say: 'd30Through' }, rest: 3,
     },
@@ -68,7 +68,7 @@ function covered(C, e, dist) { if (C.target === e && dist < 5000 && C.now > (C.c
 
 export class Cornice extends NorthJob {
   constructor(combat, m, goal, tell, was = null) {
-    super(combat, m, goal, tell); const W = this.W = m.wall; this.level = levelOf(combat, W.every); this.hunters = new Hunters(combat); this.open = !!was; this._w = [0, 0, 0, 0]; this.whole = lengthOf(W.road);
+    super(combat, m, goal, tell); const W = this.W = m.wall; this.level = levelOf(combat, W.every); this.hunters = new Hunters(combat); this.open = !!was; this._w = [0, 0, 0, 0]; this.whole = W.out;
     this.lips = W.lips.map((l, i) => ({ i, l, top: this.place(...l.top, 0), foot: this.place(...l.foot, 0), e: null, gun: null, down: 0, fireT: 2 + i * 1.7 }));
     const n = was?.lorries ?? W.lorries, s0 = was?.s ?? 0;
     this.lorries = Array.from({ length: n }, (_, i) => ({ i, s: s0 - i * W.gap, alive: true, f: { friend: true, ship: false, name: 'A lorry', alive: true, dead: false, home: false, pilot: true, invuln: 0, hp: SOLID, maxHp: SOLID, hitT: 0, flared: 1, kills: 0, size: 1.4, target: null, k: { spoof: 0.55 }, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, 1) } }));

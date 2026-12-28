@@ -16,12 +16,12 @@ export const ICE = {
   lives: 5, par: 260, ranks: { S: 11000, A: 9000, B: 6500 },
   look: 'front',
   whys: { boat: 'The boat got out from under the ice' },
-  hints: { boat: 'Do not wait for the guns. The slabs first: each takes two or three missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },
+  hints: { boat: 'Do not wait for the guns. The slabs first: each takes two missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },
   goal: { island: 'Hoarfell', reach: 2600 },
   ship: { x: -9000, z: 7500, toward: { x: -3635, z: 2997 }, speed: 6 }, home: 'carrier',
   start: { at: { x: -7300, y: 420, z: 6050, toward: { x: -4600, z: 3700 } } },
   // the three slabs (metres from the goal, on the edge of the water under the ice front), how much each takes; how long until the boat is out
-  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 230, time: { easy: 190, normal: 150, hard: 135 } },
+  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 175, time: { easy: 260, normal: 210, hard: 165 } },
   calls: { win: 'a29Win' },
   phases: [
     {

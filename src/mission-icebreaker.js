@@ -23,7 +23,7 @@ export const ICEBREAKER = {
   from: 'carrier', home: 'carrier',
   start: { at: { x: -5120, y: 190, z: -25250, toward: { x: -4000, z: -14500 } } },
   // the column: where she is as it begins and the way she goes (metres from the goal), how far the ice still goes on before her; her armour, over a common icebreaker's
-  ice: { at: { x: -6200, z: -14800 }, way: [0.985, -0.17], speed: 13, gap: 430, five: ['cargo', 'escort', 'cargo', 'escort', 'cargo'], left: { easy: 5200, normal: 4400, hard: 3900 }, armour: { easy: 3, normal: 3.6, hard: 3.8 }, calm: { easy: 1.7, normal: 1.9, hard: 2.2 }, shut: 8 },
+  ice: { at: { x: -6200, z: -14800 }, way: [0.985, -0.17], speed: 13, gap: 430, five: ['cargo', 'escort', 'cargo', 'escort', 'cargo'], left: { easy: 5600, normal: 5000, hard: 4300 }, armour: { easy: 1.7, normal: 2, hard: 3 }, calm: { easy: 1.7, normal: 1.9, hard: 2.2 }, shut: 8 },
   calls: { win: 'a27Win' },
   phases: [
     {
@@ -86,6 +86,7 @@ export class Icebreaker extends NorthJob {
         const P = C.player.pos, dx = P.x - L.pos.x, dz = P.z - L.pos.z, behind = (dx * L.fwd.x + dz * L.fwd.z) / (Math.hypot(dx, dz) || 1) < -0.3, was = this.hp - L.hp;
         if (behind) { this.stern++; C._hitEnemy(L, was, 'missile'); if (this.stern === 1) this.tell.toast('In at the stern: that counts twice', 'good'); } else if (!this.told) { this.told = true; this.tell.toast('Her sides are thick. Come from behind', 'info'); }
       }
+      if (L.alive) L.cruise = this.I.speed * (0.4 + 0.6 * L.hp / L.maxHp);          // (hurt, she pushes less: every hit is time won)
       this.hp = L.hp; f.complete = !L.alive; if (!f.complete && f.far <= 0) f.failed = 'through';
       if (L.alive && f.far < 1300 && !this.late) { this.late = true; this.tell.say('a27Late', 7, 0, 6); }
     } else if (now === 1) {

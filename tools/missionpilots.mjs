@@ -136,7 +136,7 @@ export function act2Pilots(ctx) {
       if (e) dog(e); else if (run.phase === 1) go(J.goal, 1500); else if (q && !(skill().stick < 0.7 && f.pos.y > 1500)) ship(q.e, true);
       else {
         let best = null, bd = 1e9; for (const x of J.posts ?? []) if (!x.found) { const d = dist(x.at) - (x.real && dist(x.at) < 4000 ? 3000 : 0); if (d < bd) { bd = d; best = x; } }
-        if (best) { const d = dist(best.at), a = toward({ x: best.at.x, y: best.at.y + (d < 1500 ? 170 : 420), z: best.at.z }); inp.boost = d > 4200 && Math.abs(a.ex) < 0.3 ? 1 : 0; if (d < 3000 && f.speed > 230) inp.brake = 1; if (d < 1000 && Math.abs(a.ex) > 1) { toward({ x: f.pos.x + f.forward.x * 2000, y: best.at.y + 420, z: f.pos.z + f.forward.z * 2000 }); inp.brake = 0; } }
+        if (best) { const d = dist(best.at), a = toward({ x: best.at.x, y: best.at.y + (d < 1500 ? 170 : 420), z: best.at.z }); inp.boost = d > 4200 && Math.abs(a.ex) < 0.3 ? 1 : 0; if (d < 3000 && f.speed > 230) inp.brake = 1; if (s0.out ? d < 2200 / skill().stick : d < 1000 && Math.abs(a.ex) > 1) s0.out = true; else s0.out = false; if (s0.out) { toward({ x: f.pos.x + f.forward.x * 2000, y: best.at.y + 420, z: f.pos.z + f.forward.z * 2000 }); inp.brake = 0; } }
       }
     }
     hills(run.phase <= 0 ? 90 : 150); flares();

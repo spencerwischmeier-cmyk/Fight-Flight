@@ -23,7 +23,7 @@ export const SILENCE = {
   start: { at: { x: -8400, y: 190, z: -5980, toward: { x: -2000, z: -2600 } } },
   // where a post may lie (three of the six do; over the others the wind lifts snow); how near and how low he must go over it; how well they hear; the patrols' rounds
   hunt: {
-    spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [160, -940], [2240, 340]], posts: 3, near: { easy: 480, normal: 400, hard: 340 }, low: { easy: 380, normal: 320, hard: 270 },
+    spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [1360, -1340], [-3520, -460]], posts: 3, near: { easy: 560, normal: 460, hard: 360 }, low: { easy: 430, normal: 360, hard: 280 },
     ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
   },
   calls: { win: 'a26Win' },
@@ -104,12 +104,15 @@ export class Silence extends NorthJob {
       if (!q.spied && !P.dead && d < 3200 && ((q.at.x - P.pos.x) * P.fwd.x + (q.at.z - P.pos.z) * P.fwd.z) > 0.6 * d && !C.landBetween?.(P.pos, this._b.copy(q.at).setY(q.at.y + 60))) q.spied = true;
       if (q.real && d < this.H.reach && !P.dead) loud = Math.max(loud, 1 - d / this.H.reach);
     }
+    // (whoever has looked for two and a half minutes is told where the rest are)
+    if (this.t > 150 && !this.told) { this.told = true; let k = 0; for (const q of this.posts) if (q.real && !q.found && !q.spied) { q.spied = true; k++; } if (k) this.tell.toast('Evensong: look where I have marked', 'info'); }
     const noise = clamp((P.speed - 200) / 220, 0, 0.7) + 0.7 * clamp(this.tell.boost?.() ?? 0, 0, 1);
-    this.m1 = clamp(this.m1 + (loud > 0 && noise > 0.05 ? loud * noise * this.ears * 2 : -0.05) * dt, 0, 1); this.sure = this.m1;
-    if (this.m1 >= 1) { this.m1 = 0.3; this.called++; this._hear('They heard that: a patrol is coming'); if (this.called === 1) this.tell.say('a26Heard', 6, 0.3, 6); }
+    this.m1 = clamp(this.m1 + (loud > 0 && noise > 0.05 ? loud * noise * this.ears * 2 : -0.05) * dt, 0, 1); this.sure = this.rounds.some(R => !R.awake) ? this.m1 : null;          // (with both patrols on him already it no longer matters what they hear)
+    if (this.m1 >= 1) { this.m1 = 0.3; if (this._hear('They heard that: a patrol is coming')) { this.called++; if (this.called === 1) this.tell.say('a26Heard', 6, 0.3, 6); } }
     this.facts.total = this.H.posts; this.facts.done = n; this.facts.complete = n >= this.H.posts;
   }
-  _hear(words) { let best = null, bd = 1e12; for (const R of this.rounds) if (!R.awake && R.list.some(e => e.alive)) { const d = this.flat(R.c); if (d < bd) { bd = d; best = R; } } if (best) { this._rouse(best, words); this.tell.beep(196, 0.4, 0.14, 'sawtooth'); } }
+  // (true: somebody was there to be called)
+  _hear(words) { let best = null, bd = 1e12; for (const R of this.rounds) if (!R.awake && R.list.some(e => e.alive)) { const d = this.flat(R.c); if (d < bd) { bd = d; best = R; } } if (best) { this._rouse(best, words); this.tell.beep(196, 0.4, 0.14, 'sawtooth'); } return !!best; }
 
   update(dt, run) {
     const f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
@@ -121,7 +124,7 @@ export class Silence extends NorthJob {
     if (now === 0) this._posts(dt);
     else if (now === 1) { let n = 0; const all = [...new Set([...this.rounds.flatMap(R => R.list), ...(this.last ?? [])])]; for (const e of all) if (e.alive && e.mood !== 'home') n++; f.total = all.length; f.done = all.length - n; f.complete = this.pt > 3 && n === 0; }
   }
-  rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 500)]]; }
+  rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 750)]]; }
   mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.posts.filter(q => (q.e ? q.e.alive : q.spied && !q.found)).map(q => [q.at.x, q.at.y + 20, q.at.z, q.e ? 'Post' : 'Something']) : []); }
   keep() { return { called: this.called, first: this.first }; }
   release() { for (const R of this.rounds) this._rouse(R, null); this.rounds.length = 0; }
