@@ -112,9 +112,9 @@ All within 2 dB of the Ashwing in the chase view. Seven sound nodes more that ar
 
 | State | When | What is heard |
 |---|---|---|
-| `fight` | an enemy within 5.2 km (until all are past 7), a missile in the air, the gun | the piece as it was made: exactly as loud against the engine as before round 13 |
+| `fight` | an enemy within 5.2 km (until all are past 7), a missile in the air, the gun | the piece as it was made, 2 dB up (3 against the engine) since Dec 27 |
 | `lift` | the last of a wave of three or more; the last minute of a mission against the clock | 1 dB louder, 2.5 dB more over 2.5 kHz |
-| `rest` | a wave is down and the piece is young (under 45 s), or nobody near for 14 s | the same piece further off: about 5 dB down on a phone, its top gone. A minute at most, then as it was |
+| `rest` | a wave is down and the piece is young (under 45 s), or nobody near for 14 s | the same piece a little further off: about 2 dB down on a phone, its very top gone (until Dec 27 it was cut at 1600 Hz, and a phone's loudspeaker played next to nothing of it). A minute at most, then as it was |
 | `still` | a wave is down and the piece has been heard for 45 s | it ends over two bars; wind and engine alone; the next wave (or 16 s) brings the next piece from its own quiet beginning, which builds up while they are on their way |
 
 - **On the bar.** `src/music-map.js` has for each piece: how long a bar is, where its first begins, from where it has got going, where its last full bar ends. All pieces keep one tempo (no drift found in any), so `_barIn` is one division.
@@ -187,7 +187,7 @@ touch-down, and its news 'landing:wheels' starts the roll, until `flight.gear` i
 | A missile strikes the jet | -12.5 | -7.5 | |
 | Three blasts at once at 350 m / one at 700 m | -16 / -26 | -7.5 / -17 | could not be heard over the burner |
 | Own missile leaving, gun | -12 / -18 | -11 / -12 | the gun was under the engine |
-| Music by itself (Loud) | -15.4 | -15.4 | the owner had it raised in round 9: do not lower it |
+| Music by itself (Loud) | -15.4 | -11.3 | the owner had it raised in round 9 and, for the flying alone, again on Dec 27 (`HEAT` 1.28; it steps back less for words and warnings, `STEP`; the engines 1 dB down): do not lower it |
 | Burner as it lights / after 5 s | -12, all of it made noise | -15.5 / -16, mostly the recordings | a steady roar need not stay loud |
 | Cruise, chase / cockpit | -23 / -23 | -22 / -22 | |
 | Whole fight | -10.0 LUFS, peak 0.0 dB | -11.7 LUFS, peak -0.6 dB | nothing reaches the top |
