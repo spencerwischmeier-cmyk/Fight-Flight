@@ -34,5 +34,5 @@ export class RiverRun {
 // On the page: the jet's own floor, walls and `scenery.walled` with the rivers in them. Taken back by whoever sets them anew (bring.js, answer)
 export function layRiver(it, flight, S) {
   if (!it?.area?.water || !it.area.river) return null; const R = new RiverRun(it), walls = flight.walls, walled = S.walled;
-  flight.wet = (x, z) => R.wet(x, z); flight.walls = f => R.hold(f) ?? walls?.(f) ?? false; S.walled = p => R.walled(p) || !!walled?.(p); return R;
+  flight.wet = (x, z) => R.wet(x, z); flight.walls = f => { const h = R.hold(f); if (f.rub) f.rub.soft = h !== null; return h ?? walls?.(f) ?? false; }; S.walled = p => R.walled(p) || !!walled?.(p); return R;
 }
