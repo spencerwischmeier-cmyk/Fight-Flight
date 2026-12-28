@@ -104,7 +104,7 @@ const MIST_GLSL = A => /* glsl */`
   if (lies.b > 0.004) {
     float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK;
     float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * 0.0042); float low7 = max(dot(rd, uSunDir), 0.0);
-    col = mix(col, (uAmbSky * 1.7 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * 0.42 + vSunE * vCloud * mix(0.35, 1.0, shadow) * (0.085 + 0.20 * low7 * low7 * low7), clamp(k7, 0.0, 0.96));
+    vec3 lit7 = vAir * 0.92 + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
   }
 `;
 
@@ -170,7 +170,7 @@ void main() {
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
-  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, wide9 = smoothstep(16.0, 44.0, shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9;
+  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, wide9 = smoothstep(30.0, 46.0, shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9;
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
   float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside; river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
@@ -218,16 +218,18 @@ ${L ? /* glsl */`
   // the roof of trees: crown beside crown, each lit for itself, dark between them; once at its own size and once larger and turned, taking turns by the hectare, so that no piece of it is seen to come again
   vec3 leafy = vec3(0.0); float roof = w[${leaf}];
   if (roof > 0.02) {
-    const vec2 up5 = vec2(0.83, -0.56); vec2 p5 = p + vWorld.y * up5, x5 = goX + goX3.y * up5, y5 = goY + goY3.y * up5; const float s5 = ${f(L.scale ?? 160)}; const mat2 t5 = mat2(0.81, 0.586, -0.586, 0.81) / 1.37;
+    // (from above; a wall of trees from its side, or the picture would run down it in streaks)
+    vec2 p5 = p, x5 = goX, y5 = goY; if (flat1.y < 0.84) { bool east5 = abs(flat1.x) > abs(flat1.z); float d5 = 0.35, h5 = 1.1; p5 = east5 ? vec2(p.y, vWorld.y * h5 + p.x * d5) : vec2(p.x, vWorld.y * h5 + p.y * d5); x5 = east5 ? vec2(goX.y, goX3.y * h5 + goX.x * d5) : vec2(goX.x, goX3.y * h5 + goX.y * d5); y5 = east5 ? vec2(goY.y, goY3.y * h5 + goY.x * d5) : vec2(goY.x, goY3.y * h5 + goY.y * d5); }
+    const float s5 = ${f(L.scale ?? 160)}; const mat2 t5 = mat2(0.81, 0.586, -0.586, 0.81) / 1.37;
     float pick5 = smoothstep(0.46, 0.54, vSlow.y + 0.35 * (mid - 0.5)); vec4 c5 = vec4(0.0);
     if (pick5 < 1.0) c5 = textureGrad(uCrowns, p5 / s5, x5 / s5, y5 / s5) * (1.0 - pick5); if (pick5 > 0.0) { vec4 d5 = textureGrad(uCrowns, t5 * p5 / s5, t5 * x5 / s5, t5 * y5 / s5); d5.rg = (d5.rg - 0.5) * mat2(0.81, 0.586, -0.586, 0.81) + 0.5; c5 += d5 * pick5; }
     float deep5 = c5.b, tone5 = c5.a; vec2 n5 = (c5.rg - 0.498) * 2.0;
     // (every crown a green of its own; whole stretches run to yellow or to blue; here and there one is in flower)
     leafy = ${v3(L.colour)} * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone5) * mix(vec3(0.84, 0.92, 1.04), vec3(1.20, 1.08, 0.90), smoothstep(0.30, 0.70, 0.6 * big + 0.4 * mid)); leafy = mix(leafy, vec3(0.30, 0.17, 0.045), 0.75 * step(0.985, tone5) * step(metres, 6.0));
     leafy *= 0.16 + 1.18 * deep5;
-    // (whoever looks low over a forest toward the sun sees the dark side of every tree in it, and with the sun behind him the light one)
     leafy *= (0.62 + 0.62 * fine) * (0.70 + 0.52 * mid);
-    { float low5 = 1.0 - smoothstep(0.05, 0.75, -rd.y), to5 = dot(normalize(rd.xz), uSunAz); leafy *= 1.0 + low5 * (to5 > 0.0 ? -0.46 : -0.12) * abs(to5) * smoothstep(1.0, 0.5, uSunDir.y); } N = Ng; cut += vec3(n5.x, 0.0, n5.y) * 1.05 * (1.0 - 0.5 * steep); open *= mix(1.0, 0.45 + 0.70 * deep5, roof);
+    // (whoever looks low over a forest sees the sides of its trees that are turned to him: the dark ones toward the sun, the light ones away from it)
+    float low5 = 1.0 - smoothstep(0.05, 0.70, -rd.y);
   }` : ''}
   alb = ${G.map((g, i) => `w[${i}] * ${i === leaf ? 'leafy' : hasRock && i === rock ? 'stone' : `(${v3(g.colour)} * clamp(1.0 + ${f((g.strong ?? 1) * 1.7)} * tone[${i}] + ${f((g.patchy ?? 1) * 0.36)} * (mid - 0.5) + ${f((g.patchy ?? 1) * 0.30)} * (big - 0.5), 0.3, 1.8))`}`).join('\n    + ')};
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)

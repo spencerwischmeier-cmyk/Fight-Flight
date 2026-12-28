@@ -28,7 +28,7 @@ const HEAD = /* glsl */`
 #endif
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: metres to a cell. uTiles: the first cells, east and south, of the patches of 6 by 6 that are in the picture, two to each)
-uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
+uniform float uMistK; uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
 uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime, uAmbK, uFill; uniform vec4 uDayK;
 #define DAY_K uDayK.z
@@ -82,6 +82,10 @@ void main() {
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
   vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
+#ifdef MISTY
+  // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
+  { float lies = textureLod(uOpen, uv, 0.0).b, wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(45.0 / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * 0.0030); }
+#endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const BODY_FRAG = /* glsl */`
@@ -99,7 +103,7 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   vec4 t = texture2D(uPics, vec2((vPic.x + 0.5 + vUv.x * 0.497 * vPic.w) / 4.0, vUv.y * 0.497 + 0.5)); if (t.a < 0.42) discard;
-  vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))); float tone = vOwn.z, up1 = dot(n, vTop), tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
+  vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))) + vTop * 0.45); float tone = vOwn.z, up1 = dot(n, vTop), tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
   alb = uColour * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone); if (tone > 0.988) alb = vec3(0.30, 0.17, 0.045); alb *= 0.16 + 1.10 * t.b;
   col = alb * (vLit * (max(dot(n, vSun), 0.0) + 0.20 * max(-vSun.z, 0.0)) * smoothstep(-1.0, 0.1, tall1) + vAmb * (0.55 + 0.45 * up1) * (0.40 + 0.60 * smoothstep(-0.9, 0.5, tall1)));
 #else
@@ -140,7 +144,7 @@ export class Scatter {
       const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 200 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms ??= palmPicture() } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
-      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : crown ? { CROWN: 1, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
+      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: 1 } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: 1, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, tiles: tiles.value, per, reach, near, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
