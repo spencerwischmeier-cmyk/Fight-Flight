@@ -99,13 +99,14 @@ export const SHIP_SIDE = `
 export const WOUNDS = 6;
 export const noWounds = () => ({ value: Array.from({ length: WOUNDS }, () => new THREE.Vector4()) });
 // grow: { scale: how many times its shape's metres it is flown at (plates, seams, runs and windows are laid out in true metres), marks: the Nightwharf's own stripes, ports: [as far out as |x|, from y, to y,
-// how many of them burn]: rows of small windows, each a metre wide, worked out here: no triangles; thin: how much of the haze and the cloud before it is let count (a boss is seen through half of both) }
+// how many of them burn]: rows of small windows, each a metre wide, worked out here: no triangles; thin: how much of the haze and the cloud before it is let count (a boss is seen through half of both);
+// skin: { value: Vector4 } for the airship's cloth (what glows 0.003): burnt away forward of x (metres), lit from inside y, torn open before her heart z, w: how strongly her seams breathe }
 export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
   const wounds = atSea < 2 ? life.wounds ??= noWounds() : noWounds();          // (the carrier keeps none)
   const mat = withFar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.22 }), far), first = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
     first(sh);
-    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds; sh.uniforms.uGrow = { value: new THREE.Vector4(grow?.scale ?? 1, grow ? +!!grow.marks : 1, grow?.thin ?? 1, grow?.shine ?? 0) }; sh.uniforms.uPorts = { value: new THREE.Vector4(...(grow?.ports ?? [0, 0, 0, 0])) };
+    sh.uniforms.uLife = life; sh.uniforms.uLights = lights; sh.uniforms.uSea = { value: atSea }; sh.uniforms.uWound = wounds; sh.uniforms.uGrow = { value: new THREE.Vector4(grow?.scale ?? 1, grow ? +!!grow.marks : 1, grow?.thin ?? 1, grow?.shine ?? 0) }; sh.uniforms.uSkin = grow?.skin ?? { value: new THREE.Vector4(-1e6, 0, 0, 0) }; sh.uniforms.uPorts = { value: new THREE.Vector4(...(grow?.ports ?? [0, 0, 0, 0])) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 aTag; uniform float uLife[${PART_SLOTS}]; varying vec2 vTag; varying vec3 vShip; varying vec3 vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -113,7 +114,7 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
         vTag = vec2(life, aTag.y); vShip = position; vFace = abs(normal);
         if (life < 0.5) transformed += 0.75 * vec3(sin(position.z * 1.7 + position.y), sin(position.x * 2.3 + position.z * 0.9) - 0.5, sin(position.y * 3.1 + position.x));`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uGrow, uPorts; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vTag; varying vec3 vShip; varying vec3 vFace; uniform float uLights, uSea; uniform vec4 uGrow, uPorts, uSkin; uniform vec4 uWound[${WOUNDS}]; uniform sampler2D uGrit; float swells = 0.0, weather = 0.0; vec3 deckGlow = vec3(0.0);\n${FITTINGS}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 on = (vFace.y > 0.6 ? vShip.xz : vFace.x > vFace.z ? vShip.zy : vShip.xy) * uGrow.x;
@@ -168,6 +169,16 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
               float dk = on.y / 3.4, some = step(0.40, fract(sin(floor(dk) * 7.31 + floor(on.x / 47.0) * 3.71) * 437.58)); vec2 w2 = vec2(on.x / 2.7, dk), i2 = floor(w2), q2 = abs(fract(w2) - 0.5) * vec2(2.7, 3.4);
               float room = fract(sin(dot(i2, vec2(12.99, 78.23))) * 43758.5), burns = step(1.0 - uPorts.w, room), pane = clamp(0.5 - max(q2.x - 0.52, q2.y - 0.46) / (pm + 0.03), 0.0, 1.0), wide2 = smoothstep(0.5, 1.8, pm), on2 = mix(pane * burns, 0.10 * uPorts.w, wide2) * some;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), pane * some * (1.0 - wide2)); deckGlow += mix(vec3(1.0, 0.60, 0.26), vec3(0.62, 0.84, 1.0), step(0.86, fract(room * 7.7))) * on2 * (0.7 + 1.5 * fract(room * 13.1)) * uLights * 1.5;
+            }
+            if (vTag.y > 0.001 && vTag.y < 0.005) {          // (the airship's skin: black cloth drawn over ribs 21.85 m apart; src/airship-shape.js)
+              vec4 c1 = texture2D(uGrit, vShip.zy * vec2(0.0043, 0.011) + 0.2), c2 = texture2D(uGrit, vShip.zy * 0.031 + 0.7), c3 = texture2D(uGrit, vec2(vShip.z * 0.09, vShip.y * 0.006)); float rib = abs(fract((vShip.z + 296.0) / 21.852 + 0.5) - 0.5) * 21.852, near2 = clamp(1.2 - pm * 0.5, 0.0, 1.0);
+              diffuseColor.rgb = vColor.rgb * (0.62 + 0.75 * c1.r) * (1.0 + 0.35 * (c3.r - 0.5)) * (1.0 - 0.45 * near2 * smoothstep(0.35, 0.05, abs(rib - 1.3))); weather = -0.16 + 0.3 * (c2.r - 0.5); swells = 0.0;
+              float heart = length(vec2((vShip.z + 62.0) / 62.0, (vShip.y - 2.0) / 30.0)) + (c2.r - 0.5) * 0.9 + (c1.g - 0.5) * 0.5, hole = uSkin.z * 1.12, left = vShip.z + (c1.r - 0.5) * 70.0 + (c2.g - 0.5) * 34.0 - uSkin.x;
+              if (left < 0.0 || (uSkin.z > 0.01 && heart < hole)) discard;
+              float ember = exp(-left / 7.0) + (uSkin.z > 0.01 ? exp(-(heart - hole) * 9.0) : 0.0), beat = 0.6 + 0.4 * c2.b;
+              // (from inside: the cloth lit between the ribs, the ribs themselves dark across it, gas burning blue along them)
+              float lit3 = uSkin.y * smoothstep(1.0, 6.5, rib) * (0.25 + 0.9 * c1.g) * (0.35 + 0.65 * exp(-abs(vShip.z + 62.0) / 130.0));
+              deckGlow += vec3(1.0, 0.34, 0.06) * (ember * 5.0 * beat + lit3 * 0.62) + vec3(0.10, 0.42, 1.0) * uSkin.y * exp(-rib * rib * 1.6) * (0.5 + 0.9 * c3.g) * 0.9 + vec3(0.030, 0.075, 0.085) * uSkin.w * exp(-rib * rib * 0.10) * uLights;
             }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;

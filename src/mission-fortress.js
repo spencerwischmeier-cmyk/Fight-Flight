@@ -15,7 +15,7 @@ const ECHO = 5;              // seconds between two echoes on the radar
 const CLEAR = 6;             // seconds an echo stays good after a flash has shown the ship
 const FLASH = 15000;         // a flash shows it from this far off (metres)
 const UNDER = 330;           // this near its middle over the ground, and below it, is under it (metres)
-const FALLS = 20;            // seconds the fall takes (src/fortress.js, FALL)
+const FALLS = 20;            // seconds the fall takes (src/fortress.js, FALL; a ship may say `falls` for itself)
 
 export class Hunt {
   // tell: { found(), echo(sharp), fell() }, all optional
@@ -93,7 +93,7 @@ export class Hunt {
       if (F.phase === 'falling') { this.state = 'falling'; this.warned = this.under = false; }
       else if (!F.busy) this.state = 'down';               // (cleared away by something else: nothing is left to wait for)
     } else if (this.state === 'falling') {
-      f.left = Math.max(0, FALLS - (F.fallT ?? 0));
+      const FALLS = F.S.falls ?? 20; f.left = Math.max(0, FALLS - (F.fallT ?? 0));
       const over = Math.hypot(F.pos.x - P.pos.x, F.pos.z - P.pos.z), d = F.pos.y - P.pos.y;
       // under it (or in the sea it throws up): once in a while, and never the whole of a jet, and not in the first seconds, so there is a way out
       this.under = !P.dead && d > -20 && over < 700;

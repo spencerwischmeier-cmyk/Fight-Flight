@@ -80,7 +80,7 @@ export class Stage {
   raise(o = {}) {
     const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = typeof F?.S.stage === 'object' ? F.S.stage : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
     this.lesser = !!this.T.lesser; mood(this.T.music ?? 'boss');
-    if (o.film && this.films && F && typeof document !== 'undefined' && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
+    if (o.film && this.films && F && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
     if (C && !this.film && o.film) C.toast(this.name, 'bad');
     this.seen.add(this.id); try { game.store?.set('boss-' + this.id, '1'); } catch (e) { /* not kept */ } emit('boss', 'raise', this); return this;
   }
