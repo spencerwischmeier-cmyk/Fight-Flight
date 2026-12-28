@@ -94,10 +94,8 @@ export class Landfall extends Sand {
     if (over && (this.shot = (this.shot ?? 0) - dt) <= 0) { this.shot = 0.09; const G = (this.tell.targets?.() ?? []).filter(e => e.alive && e.kind === 'gun'), e = G[(this.turn = ((this.turn ?? 0) + (Math.random() < 0.12 ? 1 : 0))) % (G.length || 1)]; if (e && C.tracers?.fire) this._round(e, L); }
   }
   _round(e, L) {
-    const C = this.C, v = this._v ??= L.vel.clone(), p = this._q ??= L.pos.clone(), l = Math.max(200, L.pos.distanceTo(e.pos)), late = 0.5 + Math.random() * 0.5; p.copy(e.pos); p.y += 6;
-    v.copy(L.pos).addScaledVector(L.vel, l / 880 - late).sub(p); v.x += (Math.random() - 0.5) * 40; v.y += (Math.random() - 0.5) * 40; v.z += (Math.random() - 0.5) * 40; v.normalize().multiplyScalar(880);
-    const r = C.tracers.fire(p, v, Math.min(3, l / 880 + 0.6)); if (r) { r.by = this.by ??= { friend: true, name: 'Tamarisk', kills: 0, alive: true }; r.foe = false; r.dmg = 0; r.dim = Math.random() < 0.5; }
-    if (Math.random() < 0.06) { p.copy(L.pos).addScaledVector(L.vel, -late); p.y += (Math.random() - 0.3) * 60; C._spawn?.('flash', p, 0, 0, 0, 0.1, 5, 12); C._spawn?.('soot', p, 2, 0, 2, 5, 6, 22); }
+    const C = this.C, p = this._q ??= L.pos.clone(); p.copy(e.pos); p.y += 6; this.shoot(p, L, 0.5 + Math.random() * 0.5, 40);
+    if (Math.random() < 0.06) { p.copy(L.pos).addScaledVector(L.vel, -0.8); p.y += (Math.random() - 0.3) * 60; C._spawn?.('flash', p, 0, 0, 0, 0.1, 5, 12); C._spawn?.('soot', p, 2, 0, 2, 5, 6, 22); }
   }
   has(f) { return this.friends.has(f); } shot() {}
   rows() { return this.hits ? [['While they looked up', String(this.hits), this.hits * 200]] : []; }

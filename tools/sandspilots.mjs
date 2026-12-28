@@ -32,5 +32,28 @@ export function sandPilots(ctx) {
       else plain(run.phase === 2 ? 1e9 : 2600);
     },
   };
-  return { near, reset() { Object.assign(s0, { out: false, side: 1, t: 0 }); }, of: (m, how = null) => () => { calm(); const run = M().run, ph = run.mission.phases[Math.max(0, run.phase)]; if (ph.to && ph.objective.type === 'reach' && !run.mission.low) home(ph); else (by[m.id] ?? by.landfall)(how); flares(); }, tools: { calm, pick, near, G, hills, dog, go, strafe, jets, home, plain, s0, clamp }, by };
+  // Dust Devil: to where they were last heard, low; out over the top when the engine is choking; at whatever has lamps
+  by['dust-devil'] = how => {
+    const J = M().job, run = M().run; if (run.phase === 2) { plain(1e9); return; } if (J.grit > (how === 'greedy' ? 2 : 0.75)) s0.air = true; else if (J.grit < 0.15) s0.air = false;
+    const r = near(J.cars.filter(r => r.seen && !r.dead && r.kind === 'lorry').map(r => r.e), P) ?? near(J.cars.filter(r => r.seen && !r.dead).map(r => r.e), P), a = J.has0 ? J.heardAt : J.mid;
+    if (s0.air) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 1900); hills(); } else if (r) { strafe(r, { close: 260 }); s0.out = s0.out && r.pos.distanceTo(P) < 900; }
+    else { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < 500) s0.t = 5; if ((s0.t -= 1 / 60) > 0) go({ x: P.x + f.forward.x * 2500, z: P.z + f.forward.z * 2500 }, G(P.x, P.z) + 280); else go(a, G(P.x, P.z) + 280); inp.boost = 0; hills(130); }
+  };
+  // The Red Stair: along the marks between the walls; the ridge; and away
+  by['red-stair'] = how => {
+    const run = M().run, J = M().job, k = M().marks[0];
+    if (run.phase === 0) {
+      const s = J.mine0 ?? 0, q = J._at(s + 330 + 0.5 * f.speed, [0, 0]), p = J.here(q[0], q[1]); let top = 0; for (const u of [0, 200, 420, 640]) { const z = J._at(s + u, [0, 0]), h = J.here(z[0], z[1]); top = Math.max(top, G(h.x, h.z)); }
+      const a = toward({ x: p.x, y: how === 'high' ? 900 : top + 120, z: p.z }); if (s < 1) { const m0 = J._at(0, [0, 0]), h = J.here(m0[0], m0[1]); if (Math.hypot(h.x - P.x, h.z - P.z) > 900) toward({ x: h.x, y: G(P.x, P.z) + 160, z: h.z }); } inp.brake = Math.abs(a.ex) > 0.25 || f.speed > 262 ? 1 : 0; const e = near(jets(), P, 2000); if (e) { pick(e); if (c.locked) fire(); inp.gun = true; }
+    } else if (run.phase === 1) { const e = near(M().targets.filter(x => x.alive && x.kind === 'radar'), k ?? P, 1500); if (e) strafe(e); else { go(k ?? P, 900); hills(); } }
+    else if (k) { go(k, 700); hills(); }
+  };
+  // Salt and Glass: whichever of them pulls dust; 'fool': the nearest box, whatever it is
+  by['salt-and-glass'] = how => { const J = M().job, e = how === 'fool' ? near(c.enemies.filter(e => e.alive && !e.site && !e.ship), P) : near(J.real, P); if (e) dog(e); else go(M().goal, 1200); hills(120); };
+  // Caravan: whatever is nearest the lorries: dust first, then wheels and rotors, then wings
+  by.caravan = how => {
+    const J = M().job, L = J.left[0]?.e.pos; if (!L) return; const cars = J.cars.filter(r => !r.dead).map(r => r.e), H = J.helis.map(h => h.e).filter(e => e.alive), all = jets(), hunt = near([...cars, ...H], L, 3500), w = how === 'blind' ? null : J.signs[0];
+    if (hunt) { if (H.includes(hunt)) { dog(hunt); hills(60); } else strafe(hunt, { close: 280 }); } else if (w) { const p = J.here(w.gx, w.gz); const a = go(p, G(p.x, p.z) + 420); if (a.d < 1500) inp.boost = 0; hills(); } else { const e = near(all, L, 9000) ?? near(all, P); if (e) { dog(e); hills(); } else { const t = J.t * 0.12; go({ x: L.x + Math.cos(t) * 1500, z: L.z + Math.sin(t) * 1500 }, G(L.x, L.z) + 600); hills(); } }
+  };
+  return { near, reset() { Object.assign(s0, { out: false, side: 1, t: 0, air: false }); }, of: (m, how = null) => () => { calm(); const run = M().run, ph = run.mission.phases[Math.max(0, run.phase)]; if (ph.to && ph.objective.type === 'reach' && !run.mission.low) home(ph); else (by[m.id] ?? by.landfall)(how); flares(); }, tools: { calm, pick, near, G, hills, dog, go, strafe, jets, home, plain, s0, clamp }, by };
 }

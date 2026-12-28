@@ -46,6 +46,19 @@ export class Sand {
     for (const e of list) { if (tough) e.hp = e.maxHp = Math.round(e.maxHp * tough); if (prey) this.hunters.add(e, prey); }
     return list;
   }
+  // A round of somebody's at somebody else, to be seen and not to hit: from `from` at M, so far behind it (seconds) and so wide (m)
+  shoot(from, M, late = 0, wide = 14) {
+    const C = this.C; if (!C.tracers?.fire) return; const l = Math.max(150, M.pos.distanceTo(from)); _p.copy(M.pos).addScaledVector(M.vel, l / 880 - late).sub(from); _p.x += rnd(wide); _p.y += rnd(wide * 0.6); _p.z += rnd(wide); _p.normalize().multiplyScalar(880); _q.copy(from);
+    const r = C.tracers.fire(_q, _p, Math.min(3, l / 880 + 0.25)); if (r) { r.by = this.nobody ??= { friend: true, name: '', kills: 0, alive: true }; r.foe = false; r.dmg = 0; r.dim = Math.random() < 0.6; }
+  }
+  // The middle of the lowest ground across a line of points (metres from the goal): a canyon is followed as it lies, not as the map says. Gives points every `step` metres
+  valley(pts, step = 160, wide = 460) {
+    const out = []; for (let i = 1; i < pts.length; i++) { const [ax, az] = pts[i - 1], dx = pts[i][0] - ax, dz = pts[i][1] - az, l = Math.hypot(dx, dz), n = Math.round(l / step); for (let k = i === 1 ? 0 : 1; k <= n; k++) out.push([ax + dx * k / n, az + dz * k / n]); }
+    if (!this.C.ground) return out; const H = (x, z) => this.C.ground(this.goal.x + x, this.goal.z + z);
+    const mid = out.map(([x, z], i) => { const a = out[Math.max(0, i - 2)], b = out[Math.min(out.length - 1, i + 2)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, hs = []; let best = 0; for (let o = -wide; o <= wide; o += 46) hs.push([o, H(x + nx * o, z + nz * o)]); for (let j = 0; j < hs.length; j++) if (hs[j][1] < hs[best][1]) best = j; let lo = best, hi = best; const top = hs[best][1] + 70; while (lo > 0 && hs[lo - 1][1] < top) lo--; while (hi < hs.length - 1 && hs[hi + 1][1] < top) hi++; const o = (hs[lo][0] + hs[hi][0]) / 2; return [x + nx * o, z + nz * o]; });
+    for (let r = 0; r < 3; r++) for (let i = 1; i < mid.length - 1; i++) { mid[i][0] = (mid[i - 1][0] + 2 * mid[i][0] + mid[i + 1][0]) / 4; mid[i][1] = (mid[i - 1][1] + 2 * mid[i][1] + mid[i + 1][1]) / 4; }
+    return mid;
+  }
   home(e, x, z) { this.leaving.add(e); goHome(e, x, z); }
   jets(out = []) { out.length = 0; for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && !this.leaving.has(e)) out.push(e); return out; }
   up(list) { let n = 0; for (const e of list) if (e.alive) n++; return n; }
