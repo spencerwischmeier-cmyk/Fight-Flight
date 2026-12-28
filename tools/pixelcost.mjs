@@ -58,6 +58,7 @@ if (arg.dear) {
 
 // where the player looks: over the islands in a fight, an island in one look at noon, low over a town and its fields, on the runway, low over the sea
 const BLAST = "C.ground = null; for (const e of C.enemies) e.alive = false; for (const p of C.parts) p.alive = false; C.explode(new THREE.Vector3(25600, 1500, 38400), 1.05);", AFTER = "C.laid = 99; for (let i = 0; i < 48; i++) { C.now += 1 / 60; C._particles(1 / 60); } C.prepare(cam);";
+const BATTLE = "const V = (x, y, z) => cam.position.clone().set(25600 + x, 1500 + y, 38700 + z); C.laid = 99; const M = [0, 1, 2, 3, 4].map(i => { const r = C._smoke({ shape: i % 2 ? 'long' : 'standard' }, i % 2 === 0); return { r, p: V(-160 + 80 * i, -30 + 14 * i, -40 - 30 * i), d: V(0, 0, 0).set(0.3 - 0.16 * i, 0.10 - 0.04 * i, -1).normalize() }; }); for (let i = 0; i < 100; i++) { if (i === 5) C.explode(V(-60, 20, -420), 1); if (i === 30) C.explode(V(150, 60, -700), 1.2); if (i === 55) C.explode(V(70, -35, -260), 1); if (i === 82) C.explode(V(-28, 6, -150), 1); if (i === 40) C._flares(V(20, 10, -60), V(0, 0, 0).set(0, 0, -200), 6); C.now += 1 / 60; for (const m of M) { m.p.addScaledVector(m.d, 7); C.ribbons.feed(m.r, m.p, C.now, 0.05, 2); } C._particles(1 / 60); } C.prepare(cam);";
 const VIEWS = {
   fight: { sky: 'dusk', at: [25600, 900, 38400], heading: 20, pitch: -8 },
   noon: { sky: 'noon', at: [30500, 1300, 33500], heading: 48, pitch: -10 },
@@ -68,6 +69,8 @@ const VIEWS = {
   // a kill seen from 300 m, the fire at its widest; and from 90 m, the most a burst can fill (round 21)
   burst: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   burstnear: { sky: 'noon', at: [25600, 1500, 38500], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
+  // a big fight's worst moment (round 30): four hit within a second and a half, 150 to 700 m ahead, six flares falling through it, five missiles' smoke across it
+  battle: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: "C.ground = null; for (const e of C.enemies) e.alive = false; for (const p of C.parts) p.alive = false;", then: BATTLE },
   storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
   // on the ship: from behind who stands on the catapult, and the whole deck on the way in (round 29; tools/deckview.mjs draws them)
   deck: { viewer: 'deckview.mjs', sky: 'noon', at: [3, 24, -10], look: [9, 20, -60], fov: 50, stand: 1 },
