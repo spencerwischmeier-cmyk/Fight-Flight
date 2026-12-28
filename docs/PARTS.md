@@ -53,6 +53,15 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in round 29 (the first of the speed rounds: nothing new to see, by design)
+
+- `src/in-sight.js`: great still meshes say which stretches of their list of triangles are drawn (a third fewer at the airfield). `src/spent.js`: the script lets go of numbers that are on the chip; never read `attribute.array` of
+  a scene shape after its making (`isGone`, `isWide`; `LIVE` for what is written again). `src/send-ahead.js` sends shapes as well as pictures.
+- `src/painter.js`, `painter-worker.js`, `painter-card.js`, `painter-words.js`: an aircraft painted beside the game, in the joined game only and only where a test card comes out alike.
+- `src/how-it-ran.js`: "How it ran", one line about the last flight under Show frame rate (Settings, pause menu).
+- The shaders: `docs/SPEED.md`, "what each point of the picture costs". Lamps that are out are no longer summed (`onlyWhatFalls` in `src/textures.js`).
+- The base of the whole night is the git tag `speed-start`.
+
 ## Added in round 2 (each part's own guide has the details)
 
 - Scenery (`docs/SCENERY.md`): `game.scenery.setSky(name)`, with `skies` = dusk, dawn, noon, overcast, night, and
