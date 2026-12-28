@@ -516,11 +516,19 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **The town by night** (`dark1`, TOWN_LIGHT): roofs and walls dark, windows twice as bright.
 - Cost: `woodland`, `drift1` and `woodShade` are asked only where they can be other than nought; that paid for all of it.
 
+**Round 28 (mending).**
+- **13,000 trees and bushes round the airfield, not 17,000** (`TREES.most`, `spare1` and `behind` in `aroundPlan`): beyond 850 m the low bushes and some saplings are left out, and behind a crest (for six eyes on the runway, on the way in, climbing out) half of the single trees too. Every patch of wood stays, and the dark
+  on the ground under what is gone, so the hills look the same. No patch within 23 m of the coast road.
+- **A cold start** (Fly pressed as the title comes up): the airfield popped up a tenth of a second into the first film, its people after one, its woods after two. `scenery.fieldSoon(ms)` makes them while the flight waits (`hold` in main.js, three seconds at most by itself). `node tools/coldfilm.chrome.mjs` says when each was there.
+- **The tug's shadow** and those of aircraft under a roof wait for the crew (`uCrewed`, base-crew-mesh.js).
+- **Islands far off in the storm** have the rain before them that the sea and the sky beside them have (`rain1` in LAND_FRAG: the clouds' picture from 9 to 24 km): Hoarfell was a pale plate on the horizon.
+- **The deck by night**: the two rows of lamps along the landing run are drawn to 7 km (carrier.js), not only within 1,100 m.
+
 **Round 27.**
 - **A wood has a rim.** Its patches (pictures 8 and 10) stand only where the wood goes on all round them; the last fifteen metres are single trees, saplings and bushes, further apart outward (`least`, `most`, `up1`, `deep1` in `aroundPlan`;
   picture 11, a loose strip with ground between its trees, for the grid of trees.js: `loose`). A closed patch at the edge is a cut-out against bright grass, whatever its foot is painted like. No patch within 20 m of the track.
 - The patches themselves (`clump` in tools/bakestands.py) have a front that runs in and out, young trees and bushes along it. `python3 tools/baketrees.py --stands=art/trees-4.webp art/trees-5.webp` makes only those anew (seconds; the rest is taken from the old sheet).
-- 17,000 trees and bushes at most round the airfield (12,800 before), a third fewer patches.
+- 17,000 trees and bushes at most round the airfield (12,800 before; 13,000 since round 28), a third fewer patches.
 - **Runway paint** (`mark`, `scour`, `drag`, `gone` in base-ground.js): worn in fields, dragged along the runway, and what lies under it (tar, stains, tyre marks) shows through.
 - **The shelters' floor** (WEAR_FLOOR): shadows of the chests, the drum and the tug written out by hand (`a2`, `b2`, `d2`, `e2`: move them with `chest` in base-yard.js and `STANDING`), the strip lights as soft streaks in the polish.
 - **Roofs by quarters** (`roofOf` in town-plan.js, with dice of its own so that no house moves).
