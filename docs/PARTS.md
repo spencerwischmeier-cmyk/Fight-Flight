@@ -53,6 +53,14 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in round 31 (the third speed round)
+
+- `src/few-words.js`, `src/one-list.js`: between three.js and the chip; about 400 calls of WebGL a frame in place of 1,050. `?allwords=1` leaves them out. A shader's own uniforms are named as ever (a small u, a capital).
+- The main picture in four bytes a point where the chip passes a test (`src/post.js`, `src/world.js`: `world.light`); `?light=full` is the old way. After a cut the clouds have a ray for every point for fourteen frames.
+- `src/short-numbers.js`: tints in two bytes a number, directions of stone and wood in one. The joined files bring the shaders without their comments (`tools/bareglsl.mjs`): never mend a shader by looking for a comment.
+- **What lies over the picture is `hidden` or `visibility`, never only `opacity: 0`**: every such box is laid over the game again by the phone in every frame.
+- Tools: `passes`, `glwords`, `samewordstest`, `firstframe`, `layers`, `garbage`, `shapeweight`, `shapeleak`, `placesame`. `holds.node.mjs` belongs to the tests of every round.
+
 ## Added in round 30 (the second speed round)
 
 - `src/shade-shape.js` (the aircraft's shadow from a short list of triangles), `src/walk.js` (what is hidden is not asked where it is), `src/in-steps.js` (long making in steps of a millisecond), the woods' trees by tiles (`src/trees.js`).
