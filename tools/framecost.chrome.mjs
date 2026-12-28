@@ -36,10 +36,12 @@ const VIEWS = {
   across: ['noon', { cam: 'chase', at: [60, -20, 4, -70], gear: 1, speed: 0 }],
   final: ['noon', { cam: 'chase', at: [-900, 0, 60, 0], gear: 1, speed: 75 }],
   deck: ['noon', { cam: 'chase', ship: [-6, 110], gear: 1, speed: 0 }],
+  // (the sun in the picture: its veil, its star and its ghosts; low, high, near an edge and from the seat. Only when asked for)
+  sunlow: ['dusk', { cam: 'chase', pos: [25600, 900, 38400], sun: 0.1 }], sunhigh: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], sun: 0.3 }], sunseat: ['dusk', { cam: 'cockpit', pos: [25600, 1500, 38400], sun: 0.12 }], sunrim: ['dawn', { cam: 'chase', pos: [25600, 600, 38400], sun: 0.55 }],
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
-const ASKED = ['field', 'across', 'final', 'deck'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
+const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);
@@ -65,6 +67,7 @@ const STAGE = async (sky, o, spare) => {
   if (o.ship && !C) return null;
   if (o.at) { const [u, v, up, off] = o.at, c = Math.cos(B.heading), s = Math.sin(B.heading); o = { ...o, pos: [B.x + c * u - s * v, B.height + up, B.z + s * u + c * v], hdg: Math.atan2(-c, -s) * D - off }; }
   if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], 21.4, 38400 + o.ship[1]], hdg: 0 }; }
+  if (o.sun !== undefined) { const d = F.atmo.sunDir; o = { ...o, hdg: Math.atan2(d.x, -d.z) * D + o.sun * 40, pitch: Math.asin(d.y) * D * 0.8 }; }      // (toward the sun, and that much to the right of it)
   F.still({ w: 844, h: 390, ...o });
   if ((o.at || o.ship) && !window['__made' + !!o.ship]) {      // (what stands there is made a piece a frame: many frames with nothing drawn, then the photographs)
     window['__made' + !!o.ship] = true;
