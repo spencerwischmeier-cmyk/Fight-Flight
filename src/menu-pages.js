@@ -140,10 +140,12 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     return c;
   }
   // what was won has the room under the note: when that is short the cards are cut smaller, then the paint goes, then how he landed, then the medals (the hangar tells of them all)
+  // (upright the rows of the score stand under it, and slide when they are short of room: they are counted too, whichever side is up, and all but the aircraft makes way for them)
   function fit() {
-    if (!won || !sheet || sheet.hidden) return; const col = won.parentElement, over = () => col.scrollHeight > col.clientHeight + 2;
+    if (!won || !sheet || sheet.hidden) return; const col = won.parentElement, rows = $('db-table'), path = $('db-path'), slides = rows && path && getComputedStyle(rows).overflowY === 'auto';
+    const cut = () => { if (!slides) return false; const a = rows.hidden, b = path.hidden; rows.hidden = false; path.hidden = true; const o = rows.scrollHeight > rows.clientHeight + 2; rows.hidden = a; path.hidden = b; return o; }, over = k => col.scrollHeight > col.clientHeight + 2 || k !== 'jet' && cut();
     sheet.classList.remove('tight'); for (const c of won.children) c.hidden = false; if (!over()) return;
-    sheet.classList.add('tight'); if (!won.hidden) for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over()) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
+    sheet.classList.add('tight'); if (!won.hidden) for (const k of ['paint', 'landing', 'medal', 'jet']) { if (!over(k)) return; const c = won.querySelector(`[data-kind="${k}"]`); if (c) c.hidden = true; }
   }
   addEventListener('resize', fit);
   // the ranks as four steps under the points, and how much more the next one takes in place of what an S does

@@ -5,10 +5,10 @@
 import { game, on } from './game.js';
 import { calm } from './menu-pages.js';
 import { skyOf, paintSky, headingOf } from './briefing-sky.js';
-const DOWN = 750, UP = 420;      // (milliseconds: the fall, and the light going out again)
+const DOWN = 750, UP = 280;      // (milliseconds: the fall, and the light going out again)
 // How much of that sky stands round the table instead of the room (it is drawn there by the room itself: uSkyK), and then how much of the picture lies over all of it, `t` of the way down.
 const soft = (a, b, t) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const veil = t => [soft(0.32, 0.66, t), soft(0.62, 0.97, t)];
+export const veil = t => [soft(0.32, 0.66, t), soft(0.68, 1, t)];
 export const W = 40, H = 23, DEG = Math.PI / 180;
 // The eye that picture is seen with: `h` the heading, `p` how far it looks up, th: half its height at one metre.
 export function looks(h, p, wide, y = 300, out = {}) {
@@ -42,12 +42,12 @@ export function installDive(table) {
     $('gc-name').textContent = words.name ?? ''; $('gc-say').textContent = words.say ?? ''; card.className = 'in dive'; card.hidden = false; body.classList.add('dive');
     game.sound?.ui?.('uiLaunch'); setTimeout(() => game.sound?.ui?.('tableDive', 0.9), 130); if (body.classList.contains('pad')) game.haptics?.pulse?.(0.45, 0.27, 130);
     light.getAnimations?.().forEach(x => x.cancel()); stop(); light.hidden = false; const P = screen(); if (!P.I?.data) S = null;
-    if (S) { light.style.background = 'none'; light.style.opacity = 1; view = looks(h, -4.5 * DEG, innerWidth / innerHeight); rows = 0; runs.push(P.c.animate([0, 0.62, 0.7, 0.78, 0.86, 0.93, 1].map(t => ({ offset: t, opacity: veil(t)[1] })), { duration: DOWN, fill: 'forwards' })); }
+    if (S) { light.style.background = 'none'; light.style.opacity = 1; view = looks(h, -4.5 * DEG, innerWidth / innerHeight); rows = 0; runs.push(P.c.animate([0, 0.68, 0.76, 0.84, 0.92, 0.97, 1].map(t => ({ offset: t, opacity: veil(t)[1] })), { duration: DOWN, fill: 'forwards' })); }
     else { light.style.background = `radial-gradient(circle at 50% 52%,#fff,${LIGHT[m.sky] ?? '#edf4f6'} 62%)`; light.animate([{ opacity: 0 }, { opacity: 0, offset: 0.42, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1 }], { duration: DOWN, fill: 'forwards' }); }
-    const away = () => { if (!busy) return; busy = false; light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UP, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'forwards' }); setTimeout(() => { if (busy) return; light.hidden = true; stop(); light.getAnimations?.().forEach(x => x.cancel()); light.style.opacity = 0; S = view = null; }, UP + 30); };
+    const away = () => { if (!busy) return; busy = false; light.animate([{ opacity: 1 }, { opacity: 0 }], { duration: UP, easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'forwards' }); setTimeout(() => { if (busy) return; light.hidden = true; stop(); light.getAnimations?.().forEach(x => x.cancel()); light.style.opacity = 0; S = view = null; }, UP + 30); };
     setTimeout(() => {
       card.hidden = true; card.className = ''; const from = performance.now(); let n = 0; table.landed(); try { go(); } catch (e) { console.error('The flight did not begin:', e); } body.classList.remove('dive');
-      const off = on('frame', () => { follow(); if (++n < 4 || performance.now() - from < 160) return; off?.(); away(); }); setTimeout(away, 7000);          // (whatever happens the light does not stay)
+      const off = on('frame', () => { follow(); if (++n < 3 || performance.now() - from < 40) return; off?.(); away(); }); setTimeout(away, 7000);          // (whatever happens the light does not stay)
     }, DOWN + 20);
     return true;
   }

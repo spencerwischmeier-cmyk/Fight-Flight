@@ -1,7 +1,7 @@
 // From page to page, filmed on the real page (round 27): the page's own clock (performance.now, requestAnimationFrame, timers, every animation and transition of the styles) is taken over, so that a frame that
 // takes this machine a second still shows what a phone shows 1/60 s later. One row of pictures for each crossing.
 //   /home/claude/run/shot.sh 290 node tools/pagefilm.chrome.mjs shots/film.jpg [front,hangar,brief,pick,launch]      env VW, VH (852, 393), DPR (1), SKY (dusk), FRESH=1 (an aircraft just won waits in the hangar), VISIT=1 (what stands behind the title as he sees it, src/hangar-visit.js: a test has the plain drift)
-// or stills of the title and the main menu, each {"page":"front"|"start","sky":"dusk","w":852,"h":393}:   STILLS='[...]' node tools/pagefilm.chrome.mjs shots/stills.jpg      (COLS: how many side by side)
+// or stills of the title and the main menu, each {"page":"front"|"start","sky":"dusk","w":852,"h":393,"jet":"hd90"}:   STILLS='[...]' node tools/pagefilm.chrome.mjs shots/stills.jpg      (COLS: how many side by side)
 // what is looked for: one motion, nothing flashes (a picture far darker or lighter than those round it is named), nothing jumps.
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -19,6 +19,7 @@ const FILMS = [
   { id: 'back', do: `document.getElementById('pk-back').click()`, at: [0, 33, 100, 150, 200, 300, 400, 900] },
   { id: 'launch', do: `document.getElementById('br-launch').click()`, at: [0, 200, 400, 600, 800, 1000, 1200, 2000] },
 ];
+if (process.env.AT) for (const F of FILMS) if (only.split(',').includes(F.id)) F.at = JSON.parse(process.env.AT);          // (AT='[0,600,660,720]': other moments of the one crossing asked for)
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(d); }); });
 await new Promise(r => server.listen(0, r));
@@ -59,9 +60,10 @@ const size = async (w, h) => { await cdp.send('Emulation.setSafeAreaInsetsOverri
 const STILLS = process.env.STILLS ? JSON.parse(process.env.STILLS) : null;
 for (const s of STILLS ?? []) try {
   await size(s.w ?? W, s.h ?? H);
-  await page.evaluate(s => { const G = window.__game, F = document.getElementById('front'); document.documentElement.classList.add('ios', 'standalone'); if (s.sky) G.scenery.setHomeSky?.(s.sky); if (s.visit) G.visit?.show(...s.visit); if (s.page === 'front' && F.hidden) G.menus.front.show(); if (s.page === 'start' && !F.hidden) document.getElementById('front-go').click(); }, s);
+  await page.evaluate(s => { const G = window.__game, F = document.getElementById('front'); document.documentElement.classList.add('ios', 'standalone'); if (s.sky) G.scenery.setHomeSky?.(s.sky); if (s.jet) G.jet.setAirframe(s.jet); if (s.visit) G.visit?.show(...s.visit); if (s.page === 'front' && F.hidden) G.menus.front.show(); if (s.page === 'start' && !F.hidden) document.getElementById('front-go').click(); }, s);
+  if (s.jet) await page.evaluate(async id => { for (let i = 0; i < 100 && window.__game.jet.airframeId !== id; i++) await window.__film.sleep(100); }, s.jet);
   for (let i = 0; i < 24; i++) { await pass(600, 50); await page.evaluate(() => window.__film.sleep(120)); if (i > 2 && (!process.env.VISIT || await page.evaluate(() => window.__game.visit?.phase === 'show'))) break; } if (process.env.VISIT) await pass(1500, 50); if (s.js) { await page.evaluate(js => new Function(js)(), s.js); await pass(600, 50); await page.evaluate(() => window.__film.sleep(300)); } await page.evaluate(async () => { const C = window.__film; for (let i = 0; i < 14; i++) { C.dark = false; await C.step(16.7); } });      // (all drawn: the clouds are made over several pictures)
-  const f = `${dir}/${String(files.length).padStart(2, '0')}-${s.name ?? s.page}-${s.sky ?? ''}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(path.basename(f), secs());
+  const f = `${dir}/${String(files.length).padStart(2, '0')}-${s.name ?? s.jet ?? s.page}-${s.sky ?? ''}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(path.basename(f), secs());
 } catch (e) { console.log('no', JSON.stringify(s), String(e).slice(0, 300)); }
 if (STILLS) cols = +(process.env.COLS ?? 2); else for (const F of FILMS) try {
   const go = !only || only.split(',').includes(F.id), seen = [];

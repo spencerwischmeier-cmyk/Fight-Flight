@@ -43,7 +43,7 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 - **`#start`** the main menu: `.go` is one column down the left (`data-say` on a button is its second line, written by `words()`), `.quiet` the
   three small ones at the foot. The cards after a flight, toasts and Sundial's words stand to the right of the column.
 - **`#mission-list`** rows at the left, and in `#ml-show` the one in the ring or under the finger: its picture (`#ml-pic`), place, best, prize,
-  how hard it is (`#ml-level`, a press for the next: it presses the row in Settings), a rival's badge before his name (his aircraft is in his photograph) and `#ml-chart`. A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
+  how hard it is (`#ml-level`, a press for the next: it presses the row in Settings), a rival's badge before his name (his aircraft is in his photograph) and `#ml-chart` (beside the line with the place's name, never over the aircraft: round 28). A finger's first tap shows a mission, the second (or Briefing) opens it; Cross opens it at once. `game.missions.about(id)` has the words.
 - **`#free`** a sky by its picture, enemies (off, or how hard: `data-fr-foes`) and where from in one line over the skies; "Fly now", or on to the aircraft. It presses the same settings as the pause menu.
 - **`#pick`** over the hangar's hall (`game.hangar.open({ pick: true })`: the hall and the aircraft, none of the hangar's own panel): his aircraft along
   the foot, the special weapons at the right, how it flies at the left. `game.menus.pick({ name, say, mission, launch, go, back })`.
@@ -260,3 +260,5 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 
 **`data-strip`** (round 15, `src/padnav.js`) on a row of which one is chosen (`aria-pressed="true"`): coming into it from outside, the ring lands on that one, whatever lies
 nearest. The hangar's groups and its strip of aircraft use it; any row of tabs may.
+
+**The first start of all, and a phone turned** (round 28): `/home/claude/run/shot.sh 280 node tools/firststart.chrome.mjs shots/first.jpg` opens every page as a new pilot, turns the phone twice on each and in flight, and says what moved or left the glass; two sheets of pictures beside it (`-side`, `-up`). Photographs of the main menu with another aircraft need `VISIT=1` with `STILLS` in tools/pagefilm.chrome.mjs: without it the plain drift is photographed, which no player sees, and there the rows lie over the aircraft.

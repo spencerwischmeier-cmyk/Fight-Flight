@@ -15,7 +15,7 @@ const KEPT = 'freeBest', FIGURES = { kills: ['Shot down', num], run: ['In a row'
 // The four figures of a flight: [what, its name, the number, how it is written, the words under it, is it a new best]. `now`, `was`: { kills, run, waves, time, far, high, fast }.
 // With nobody to fight, how far, how high and how fast stand there instead. Pure (tools/menupagestest.node.mjs).
 export function tally(now, was = {}, fought = true) {
-  return (fought ? ['kills', 'run', 'waves', 'time'] : ['time', 'far', 'high', 'fast']).map(k => { const n = now[k] ?? 0, b = was[k] ?? 0, [name, say] = FIGURES[k], best = b > 0 && Math.floor(n) > Math.floor(b); return [k, name, n, say, best ? 'Your best yet' : b > 0 && n > 0 && Math.floor(n) === Math.floor(b) ? 'As good as your best' : b > 0 ? `Best ${say(b)}` : '', best]; });
+  return (fought ? ['kills', 'run', 'waves', 'time'] : ['time', 'far', 'high', 'fast']).map(k => { const n = now[k] ?? 0, b = was[k] ?? 0, [name, say] = FIGURES[k], best = b > 0 && Math.floor(n) > Math.floor(b); return [k, name, n, say, best ? 'Your best yet' : b > 0 && n > 0 && Math.floor(n) === Math.floor(b) ? 'Equals your best' : b > 0 ? `Best ${say(b)}` : '', best]; });
 }
 // What stands over the credits: what the bonus of calls and waves was worth in them (half as much again after a landing), or that it was lost. Pure.
 export const payWords = ({ pot = 0, lost = 0, landed = false, first = false } = {}) => (pot > 0 ? `Credits, bonus ${num(pot * (landed ? PAID.landed : 1))}${landed ? ', landed' : ''}` : lost > 0 ? `Credits, bonus ${num(lost)} lost` : first ? 'Credits, first flight bonus' : 'Credits');
