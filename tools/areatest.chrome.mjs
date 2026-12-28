@@ -11,7 +11,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
 try {
   const page = await browser.newPage(), errors = []; await page.setViewport({ width: 640, height: 296, deviceScaleFactor: 1 });
   page.on('pageerror', e => errors.push(String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 600)); });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&q=best`, { waitUntil: 'load' }); await page.waitForFunction('window.__ready === true', { timeout: 120000, polling: 300 });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&q=best&rough=1`, { waitUntil: 'load' }); await page.waitForFunction('window.__ready === true', { timeout: 120000, polling: 300 });
   const first = await page.evaluate(async id => { const F = window.__flight, A = F.game.areas; window.__say = () => { const I = F.renderer.info.memory; return [I.geometries, I.textures]; }; window.__look = (x, y, z) => F.still({ w: 640, h: 296, pos: [x, y, z], hdg: -60, frames: 2 }); window.__look(33800, 330, 29500); const t = performance.now(); await A.go(id); return { ms: Math.round(performance.now() - t), steps: A.steps, asides: A.up.madeIn }; }, id);
   console.log(`     made in ${first.ms} ms (${first.asides} of it numbers), ${first.steps.n} steps, ${Math.round(first.steps.ms)} ms of the page's own time, the longest ${first.steps.longest.toFixed(1)} ms at ${first.steps.at.toFixed(2)}`);
   check('it came', await page.evaluate(id => window.__flight.game.areas.at === id, id));
