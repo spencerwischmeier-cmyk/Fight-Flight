@@ -35,7 +35,7 @@ One country is up at a time. Going to another happens behind a page that covers 
 `game.areas` (**LAND's**: `src/areas/areas.js`, `bring.js`):
 - `list`: the eight, `{ id, act, name, line (one sentence), ready }`; `at`: the id of the one that is up; `go(id)`: a promise, done when it can be flown over (refused for one that is not `ready`); `busy`: 0 to 1 while on the way; `going`: which one, or null; `up`: the land that is up (land.js), null over home; `steps`: how the last one was made (`longest`: its longest single step, ms). News: `area:change` (id).
 - `want(id)`: null if it is up, else a promise, with "Getting ready" on the screen meanwhile (`start` in missions.js asks it). **Nobody else need ask**: a country is sent for as a briefing opens (`mission.area`), waited for if Launch is pressed sooner, kept back at the menu, and a flight that is no mission goes home first (unless `begin({ area })`, or `?area=desert` in the address).
-- While a country other than home is up, `game.scenery` answers for it: `heightAt(x, z[, y])`, `landBetween(a, b)`, `islands` (its places, in the old form: `{ name, kind, x, z, radius, land, peak, place: true }`, so a mission's `goal: { island: 'Ninewells' }` works), `base` (null, or an airfield of ours in the old form), `area` (the country: `areaOf(id)`), and whatever its things put into `kit.scenery` (`game.scenery.dust`). `gorge`, `north`, `towns`, `harbour`, `lighthouses` are empty there. Home's meshes are out of the picture and out of the walk; sheer rock holds him off sideways as in the gorge.
+- While a country other than home is up, `game.scenery` answers for it: `heightAt(x, z[, y])`, `onWater(x, z)` (sea or river there; not there at home), `landBetween(a, b)`, `islands` (its places, in the old form: `{ name, kind, x, z, radius, land, peak, place: true }`, so a mission's `goal: { island: 'Ninewells' }` works), `base` (null, or an airfield of ours in the old form), `area` (the country: `areaOf(id)`), and whatever its things put into `kit.scenery` (`game.scenery.dust`). `gorge`, `north`, `towns`, `harbour`, `lighthouses` are empty there. Home's meshes are out of the picture and out of the walk; sheer rock holds him off sideways as in the gorge.
 - **Without a page** (Node, the table, charts): `areaOf('desert')` from `src/areas/areas.js`: `{ id, area (its AREA), heights, heightAt, landBetween, islands, base }`, the same functions the game uses. x and z are the WORLD's metres; `heights.at(x, z)` takes metres from the middle and goes under 0. (The first height asked wears the desert for a second; on the page ask after `area:change`, or be ready for that.)
 - A mission says where it is with `area: 'desert'`. None said: home.
 
@@ -47,21 +47,27 @@ export const AREA = {
   size: 40960, cell: 20,            // metres square of land that is made (its middle is world 32768, 32768), and between two heights of its grid: 2048 x 2048
   range: [-80, 1000],               // the lowest and the highest there is (two bytes a height: a sixty-five-thousandth of that is the finest step). None said: -200 to 1,848
   height(x, z),                     // metres over the water, x and z in metres from the country's middle; the same answer every time; under 0: water. No page, no three.js. Called four million times as it is made: be quick (at most 1.2 us)
-  shape: { making() },              // (if it has to work something out before the first height: a generator, for where there are no threads)
+  shape: { ready, making(), build(), gone(), lists(empty), take(lists) },      // (only if it has to work something out before the first height. making: a generator, stopping for breath; build: all of it now; gone: given back.
+                                    //  lists and take, if that takes longer than a tenth of a second: `node tools/wornland.mjs <id>` works it out once and writes it into art/land-<id>-*.bin, and nobody wears the land again: src/areas/worn.js says how. Run it after every change to what `making` or `far` does; areastest says when it was forgotten)
   ground(x, z, h, slope, out),      // out[0..3]: how much of each of its four grounds (0 to 1), e.g. sand, rock, gravel, salt. slope: metres up for each metre along
   grounds: [{ colour: [r, g, b] (linear), picture: 'own', scale, strong, patchy, lean }, ...four],      // `picture`: 'own' (its quarter of `picture` below), 'rock' (the photograph of rock, the strata in it), or of the islands' own 'wood' 'grass' 'stone' 'pebbles'; scale: metres one picture is across; strong, patchy: how much of its light and dark, and of the broad patches, is laid on (1)
+  // `picture: 'crowns'` is a closed forest: crown beside crown to the horizon (src/areas/crowns.js; scale 160). The country puts the trees into its height (20 to 30 m more where they stand, none in clearings): what he sees is what he hits, and rivers run between walls of them. With it: scatter kind 'crown'
   picture: 'art/desert-ground.webp',      // four greys two by two, as art/soil-2.webp has them, one for each ground
   strata: null | { colours: [...], thick, tilt: [east, south] },      // bands in bare rock: metres of one on the whole, metres they rise for each metre
   glsl: { pars, ground, light },    // its own words in the land's shader (what there is to use: the head of src/areas/land-shader.js): what makes it unlike the other seven
   sky: { noon: {...}, ... },        // what a sky's name stands for while it is up (src/areas/desert-sky.js)
-  sea: null | {...}, rim: 'sea' | 'land',      // what is past its edge: open water, or ground going on to the horizon. LAND makes it from the lie of the land at the edge; `far(x, z)` if you want your own (the same again after 65,536 m); `rimGround`: its four grounds there
+  water(x, z, out),                 // rivers and lakes that lie higher than the sea (not said: none). Metres to the nearest shore, over 0 in the water, under 0 on land; out.east, out.south: which way it runs, metres a second; out.white: 0 to 1, rapids and the foot of falls.
+                                    //  In them height() is the water's surface. The land's own squares carry them: no draw, no flicker on the banks, there to the horizon. Where the surface is steep it is a fall, and drawn as one
+  river: { colour, foam, trees },   // its water (linear), its white water, how high what stands on its banks is (it lies in the water upside down)
+  mist(x, z, h), mistHigh, mistBy,  // mist that hangs in valleys: how thick, 0 to 1; metres it stands (45); how much of it under each sky ({ dawn: 1, noon: 0.1, ... })
+  rim: 'sea' | 'land',      // what is past its edge: open water, or ground going on to the horizon. LAND makes it from the lie of the land at the edge; `far(x, z)` if you want your own (the same again after 65,536 m); `rimGround`: its four grounds there
   places: [{ name, x, z, radius, kind, peak }],      // what missions, the map and the table know by name (say the peak: else it has to be asked of the land at once)
   base: { name, x, z, heading, length },      // an airfield of ours, if there is one
   over(x, z, y),                    // the top of the stone if the point is inside an arch, else 0
   tall: [[x, z, r], ...],           // rocks that stand by themselves, sheer and narrower than 300 m (r: how far from the middle to look for the foot): each keeps its shape from ten kilometres off, where the land's own squares would make a tent of it
   scenery: {...},                   // more to stand on game.scenery while it is up
   things(kit),                      // what stands about: a function, a promise or (best) a generator that stops for breath; built with `kit` (src/areas/kit.js, its head says all), given back whole by itself
-  scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'palm' | 'tree' | 'fir' | 'birch' | 'wood' | 'firwood' (stands of trees as one card, to 3 km), per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
+  scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'palm' | 'tree' | 'fir' | 'birch' | 'crown' (a head of the closed forest, per 12.5, size [11, 19], reach 1200) | 'wood' | 'firwood' (stands of trees as one card, to 3 km), per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
 };
 ```
 
@@ -69,13 +75,16 @@ What it may import: **nothing that brings three.js** with `import ... from` (the
 
 The world of a country is 65,536 m square and repeats as home's does. Where `x, z` are "metres from the middle", the world's own are 32768 more.
 
-**The great land** (`src/areas/land.js`, `land-shader.js`): one set of rings round the eye that take their heights out of a picture (a "clipmap"): the same few triangles wherever he is, no pieces popping, finest within a kilometre. Budget for ground, scatter and things together: **no dearer than flying low over Harrow is today** (`tools/framecost.chrome.mjs`, view `field`; calls, triangles, sums a point), 40 MB on the chip at most, made in under four seconds on this machine behind the briefing, no step over 5 ms.
+**The great land** (`src/areas/land.js`, `land-shader.js`): one set of rings round the eye that take their heights out of a picture (a "clipmap"): the same few triangles wherever he is, no pieces popping, finest within a kilometre. Where the ground is even a piece is drawn with a quarter of the triangles (`uneven`, `_isEven`): the plain costs 36,000 where it was 66,000. What is built with `kit.mesh` is drawn place by place, only what is in the picture (`sights` in kit.js; a mesh with a material of its own only if it says `kit.list.at(-1).still = true`). Budget for ground, scatter and things together: **no dearer than flying low over Harrow is today** (`tools/framecost.chrome.mjs`, view `field`; calls, triangles, sums a point), 40 MB on the chip at most, made in under four seconds on this machine behind the briefing, no step over 5 ms.
 What is seen and what is hit are the same ground to half a metre.
 
 How it is done (round 33), for who changes it:
 - `heights.js`: one grid of two-byte numbers, sent to the chip as it is; between its points the same curve in JavaScript (`curve`, `Heights.at`) and in the shader (`landAt`), one that never swings past the points (a cliff keeps its lip, a salt flat stays flat). `tools/areatest.chrome.mjs` lays 9,000 points of both over each other: 4 mm apart.
+- `worn.js`, `worn-files.js`: what takes long and never changes, out of a file (the desert: 1.29 MB). The threads and the briefing's table read it; a browser that cannot, or a line too slow, and it is worked out as before.
+- While he waits with Launch pressed (`areas.hurry`) the making has 26 ms of a frame, else 7, and nothing else is made ahead.
+- The first country of a page is asked whether the chip gives the corners their heights (`_proof` in land.js, sixteen places read back, beside all the rest); if not, the land is a plain mesh of 80 m squares (`_plain`): coarse, but no hole.
 - `making.js`: heights, leans, grounds, open sky, what grows: in two or three threads (`making-worker.js`; in the joined game `area-worker-*.js`, tools/join.mjs), or here in rows where there are none. Then sent in strips of a quarter of a megabyte. The hills' shadows for one sun: a sweep of 50 ms, in rows (`shadeRows`), done again when the sun has moved a third of a degree and ahead, behind a briefing, for the mission's sky.
-- `land.js`: a square of 8 x 8 laid some 600 times a frame, 5 m to a square by the eye and twice that each time the distance doubles (`K` = 80 squares away), each turning into the next size before it gets there, so that no crack and no jump is seen (`tools/areastest.node.mjs` holds every side against its neighbour's). Whatever is not in the picture is not laid. Two draws, and the rim.
+- `land.js`: a square of 8 x 8 laid some 600 times a frame, 5 m to a square by the eye and twice that each time the distance doubles (`K` = 72 squares away; never under 63), each turning into the next size before it gets there, so that no crack and no jump is seen (`tools/areastest.node.mjs` holds every side against its neighbour's). Whatever is not in the picture is not laid. Two draws, and the rim.
 - **Something enormous that crosses it** (a boss: docs/BOSSES.md; `src/areas/giant.js`): `const g = game.areas?.up?.giant?.({ long: 360, wide: 110, high: 95, tracks: 96, dust: 1 })` (metres), then each frame `g.move(x, y, z, dx, dz, dt)` (its middle, the way it goes; the world's metres), `g.end()` when it has stopped for good. It throws its shadow, leaves eight lanes of broken ground behind it, draws a mile of dust, and stands before paler air when it is far off. One at a time; two draws; given back with the country.
 - **The shadow alone, anywhere** (over home, the north, the sea, trees): `castBig({ x, y, z, dx, dz, long, wide, high, round, k })` every frame from `src/moment.js` (HALF of each size; `round: true` for a hull in the air), `castBig(null)` when it is gone; `bigAt(x, y, z, sunDir)` says in the script how much sun is left at a place (1: all of it), for his own aircraft and the picture's light.
 - On the chip: heights 8.5 MB, leans 10.7, grounds 10.7, shadows 5.3, open sky 1.3, what grows 2.7: 39 MB. In the script 14 MB.
@@ -101,6 +110,27 @@ The coast runs along the south-west corner; the rest is land to every horizon (`
 | Cairn Ridge | -2000, -9500 | 3000 | bare hills to 900 m with a radar station on top |
 
 A road goes from Fort Tamar round the ridge to the Saltglass, and the pipeline's track from Ninewells to Kettle Point.
+
+## The delta, laid out (act 4). Metres from the middle; x to the east, z to the south
+
+A first rough form stands in `src/areas/delta*.js` (LAND, round 34) and is seen with `?area=delta`; `ready` is false: no page leads there. It is there to be bettered: the map below holds, the numbers are in `delta-shape.js`.
+A tableland 300 m up in the north, green to its edge, breaks off along z = -10600 in a wall 200 m high; everything south of it is one closed forest, 100 m up at the foot of the wall and level with the sea at the shore (z = 15300), cut by brown rivers. Sea in the south, land to every other horizon.
+
+| Place (`name`) | x, z | Radius | What it is, and what for |
+| --- | --- | --- | --- |
+| Amber Roads | -1000, 18200 | 3000 | the sea off the mouths, brown for miles: the Morrow lies here |
+| The Mouths | 4000, 13000 | 6500 | the river's five arms and the crooked ones between them, 200 to 700 m wide, low mangroves: barges by night, ways in and out, dead ends |
+| Stiltmarket | 2350, 8250 | 800 | a town on stilts where the river divides; people who say nothing and see everything |
+| The Sleeping Pool | -600, 6200 | 1300 | the river at its widest, 1,280 m, with one long wooded island too many: here lies **the Ferryman** (the boss, 420 m) |
+| Lantern Island | 500, -900 | 500 | the prison camp, on an island in the stream, lamps all night: nothing may fall on it |
+| The Long Veil | -5200, -11000 | 1500 | the great fall: 330 m wide, 200 m high, spray like a cloud; room behind and beside it. Two lesser ones at x = 9600 and x = -14800 |
+| The Teeth | 9200, -3200 | 3300 | fifty-eight limestone teeth, 95 to 283 m high, trees on their heads, a stream between them: to hunt and be hunted in |
+| Hundred Steps | -9300, 4200 | 1100 | a stepped temple over the trees: the one landmark of the west |
+| Cutgrass | 12600, 5200 | 1200 | the Charter's strip under nets, 1,560 m, seen only from low down or by its lamps |
+| The High Green | 3000, -15500 | 4500 | the tableland: hills to 790 m, cold mist in its hollows, where nobody goes |
+
+The low run: from the Mouths up the Amber by the Sleeping Pool, Lantern Island and the two bends to the Long Veil, 38 km between walls of trees 25 m high, the river 300 m wide at its narrowest and 1,280 in the Sleeping Pool. Its own flying: under the edge of the trees nobody sees him, over it everybody does.
+The Black Water comes down in the west (dark, 150 m wide), the Little Amber in the east.
 
 ## The ten of the desert (act 3): the lead's plan; a mission bot may better it, but each must be unlike the others
 

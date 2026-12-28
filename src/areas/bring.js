@@ -26,9 +26,9 @@ export function bringAreas(lend) {
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (!it) return;
     it.chart ??= () => chartOf(it); const A = it.area, all = { x: MID, z: MID, radius: it.heights.half }, low = (x, z) => it.heightAt(x, z);
-    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, wet: land?.wetAt ? (x, z) => land.wetAt(wrap(x - MID), wrap(z - MID)) : it.wet, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
+    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, onWater: land?.wetAt ? (x, z) => land.wetAt(wrap(x - MID), wrap(z - MID)) : it.onWater, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
       falls: 0, lighthouses: [], harbour: null, towns: [], gorge: it.gorge ?? null, north: null, area: it, ...(A.scenery ?? {}), ...(land?.kit.scenery ?? {}) };      // (kit.scenery: what its things have to say to the missions, game.scenery.dust and the like)
-    for (const n in mine) if (!names.includes(n)) extra.push(n);
+    for (const n in mine) if (!names.includes(n)) { if (n in S) { console.error(`${A.name}: game.scenery.${n} is something else already`); delete mine[n]; continue; } extra.push(n); }      // (a new name for a thing that is known by it, `wet`, once made every aircraft black)
     for (const n in mine) Object.defineProperty(S, n, { value: mine[n], writable: true, enumerable: true, configurable: true });
     flight.ground = low;
     // sheer rock holds him off sideways, as the walls of the gorge do (gorge.js)

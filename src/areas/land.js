@@ -63,7 +63,7 @@ export class GreatLand {
   *making() {
     const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; }      // (on its way while the numbers are made)
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
-    const four = this.four = fourIn(A); this.open = new Uint8Array((H.n >> 1) ** 2 * four); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1) * four); this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
+    const four = this.four = fourIn(A); this.open = new Uint8Array((H.n >> 1) ** 2 * four); yield 0.7; for (const b of L) { this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1) * four); yield 0.7; } this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
     const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', four > 1 ? 'four' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
@@ -102,7 +102,7 @@ export class GreatLand {
       for (let j = 0; j < w; j++) { for (let i = 0; i < w; i++) { const at = (u, v) => G[Math.min(last, (j * 8 + v) * step) * n + Math.min(last, (i * 8 + u) * step)], A = at(0, 0), B = at(8, 0), C = at(0, 8), D = at(8, 8); let most = 0; for (let v = 0; v < 9; v++) { const t = v / 8, p = A + (C - A) * t, q = (B + (D - B) * t - p) / 8; for (let u = 0; u < 9; u++) { const d = Math.abs(at(u, v) - p - q * u); if (d > most) most = d; } } off[j * w + i] = most; } if (j % 16 === 15) yield; }
       m = w; list.push({ m, lo: a, hi: b, off });
     }
-    this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
+    this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) { if (j % 128 === 127) yield; for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; } }
     this.rimLow = this.H.lo + a * this.H.step; this.rimHigh = this.H.lo + b * this.H.step;
   }
   *_shade(d = this.lend.sun()) {
