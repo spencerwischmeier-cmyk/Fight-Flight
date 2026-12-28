@@ -5,7 +5,7 @@
 // objective readout while flying, and the wiring into the fight.
 import { game, on, emit } from './game.js';
 import { MISSIONS, KINDS } from './mission-data.js';
-import { LINES, CLOSING, CLOSING2 } from './mission-lines.js';
+import { LINES } from './mission-lines.js';
 import { MissionRun, LEVELS, SHIP, limits, leakWords, hasShips, hasSites, placeBy, levelSpot, wrap, WORLD, score, rank, ranksAt, clock, km, readSaved, mergeBest, listFor as listOf, campaign as sumUp, fit } from './mission-logic.js';
 
 import { COURSES, ORDER, CourseRun, courseFor, fliesFor, built, isBuilt, asks, total, aims, medalFor, nextMedal, forLevel, keyFor, readProving, mergeProving } from './mission-proving.js';
@@ -18,7 +18,8 @@ import { PAIR, pairLine, beat } from './mission-hardfrost.js';
 import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streakOn, payFor, weekOf } from './mission-daily.js';
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
-import { ACT_TWO, JOBS } from './mission-act2.js';
+import { JOBS } from './mission-act2.js';
+import { ACTS, actOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
@@ -42,16 +43,16 @@ function daily(fresh = false) {
   return today;
 }
 const diary = () => readDaily(game.store.get(DAILY, ''));
-const byId = id => (id === DAILY ? daily() : MISSIONS.find(m => m.id === id) ?? DUELS.find(m => m.id === id) ?? ACT_TWO.find(m => m.id === id) ?? EXTRAS.find(m => m.id === id));
+const byId = id => (id === DAILY ? daily() : missionOf(id) ?? DUELS.find(m => m.id === id) ?? EXTRAS.find(m => m.id === id));
 // The row of a mission or a duel as its own list shows it (open or not, best rank, quickest win), or undefined.
 // (a code on the main menu opens all of them: src/open-all.js, Progress.open)
 const openAll = () => !!game.progress?.open, listFor = (missions, saved, jet) => { const list = listOf(missions, saved, jet); if (openAll()) for (const x of list) x.unlocked = true; return list; };
 const rowOf = id => rowsOf().find(x => x.id === id) ?? listFor(DUELS, saved).find(x => x.id === id) ?? extras().find(x => x.id === id);
-// The campaign's rows, both acts: the second is opened by the last win of the first, and its numbers go on from there.
-const rowsOf = (jet = null) => { const one = listFor(MISSIONS, saved, jet), open = openAll() || !!one.at(-1)?.cleared; return [...one, ...listFor(ACT_TWO, saved, jet).map((x, i) => ({ ...x, number: one.length + i + 1, unlocked: i ? x.unlocked : open, act: 2 }))]; };
+// The campaign's rows, every act that is made, in order: src/acts.js says what opens what. (`kept`: what somebody had open before the north's five new missions came in between)
+let kept = [];
+const KEPT = 'campaign-kept', rowsOf = (jet = null) => rowsBy(saved, { jet, all: openAll(), kept });
 // The extra missions: all of them open once the first act's last has been won.
 const extras = (jet = null) => { const open = openAll() || !!saved[MISSIONS.at(-1).id]?.cleared; return listFor(EXTRAS, saved, jet).map(x => ({ ...x, unlocked: open, extra: true })); };
-const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -887,7 +888,7 @@ function showProve(kind, done = null) {
 // `own`: the id of the course that is the aircraft's own, and `aircraft`: its id. Given an id or an aircraft.
 function rowsFor(id) {
   const a = id && typeof id === 'object' ? id : airframeById(id) ?? null, jet = a?.id ?? (typeof id === 'string' ? id : null);
-  const rows = listFor(MISSIONS, saved, jet), best = (jet && readProving(game.store.get(PROVE, ''))[jet]) || {}, own = a ? courseFor(a) : null;
+  const rows = rowsOf(jet), best = (jet && readProving(game.store.get(PROVE, ''))[jet]) || {}, own = a ? courseFor(a) : null;
   rows.aircraft = jet; rows.own = own;
   rows.proving = ORDER.filter(isBuilt).map(k => { const c = COURSES[k], t = best[k] > 0 ? best[k] : null; return { id: k, name: c.name, own: k === own, time: t, medal: t != null ? medalFor(c, t) : null, gold: c.medals.gold, silver: c.medals.silver, bronze: c.medals.bronze }; });
   return rows;
@@ -1078,11 +1079,11 @@ function finish(r, t) {
     craft: flown?.id ? { id: flown.id, name: flown.short ?? flown.name ?? flown.id } : null };      // (craft: whose own record this flight goes on)
   if (day && t.why !== 'quit') { game.store.set(DAILY, JSON.stringify(day.rec)); result.fresh = { score: day.better, cleared: day.first }; result.day = { key: m.daily.key, first: day.first, streak: streakOn(day.rec, m.daily.key), bonus: 0 }; }
   if (t.won && !day) {
-    const was = sumUp(MISSIONS, saved).done;
+    const own = actOf(m.id)?.missions, was = own && sumUp(own, saved).done;
     saved = mergeBest(saved, m.id, result);
     result.fresh = saved.fresh;
     game.store.set(SAVE, JSON.stringify(saved));
-    result.finale = !was && sumUp(MISSIONS, saved).done;       // this win was the one that finished the campaign
+    result.finale = !!own && !was && sumUp(own, saved).done;       // this win was the one that finished its act (whichever mission it was)
   }
   marks.length = 0;
   const had = game.progress?.credits, own = game.progress?.record?.owned, jets = [...own?.jets ?? []], paints = [...own?.paints ?? []];
@@ -1095,7 +1096,7 @@ function finish(r, t) {
   if (t.won) prizePaint(m.id);
   // what the win has put in the hangar (an aircraft or a paint that is earned, not bought: whoever hands it out), for the debrief
   if (own) { const now = game.progress.record.owned; result.gained = [...now.jets.filter(x => !jets.includes(x)).map(x => airframeById(x)?.name), ...now.paints.filter(x => !paints.includes(x)).map(x => { const n = paintById(x)?.name; return n && `the ${n} paint`; })].filter(Boolean); }
-  if (result.finale) { const c = sumUp(MISSIONS, saved); emit('campaign:done', { missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
+  if (result.finale) { const a = actOf(m.id), c = sumUp(a.missions, saved); emit(a.act === 1 ? 'campaign:done' : 'act:done', { act: a.act, missions: c.missions, score: c.score, time: c.time, rank: c.rank }); }
   if (card > 0) nameDown();
   if (t.why === 'quit') return;
   ui.banner.firstChild.textContent = m.rival ? (t.won ? `${m.name} is down` : `${m.name} wins`) : t.won ? 'Mission accomplished' : 'Mission failed';
@@ -1185,6 +1186,7 @@ function open(view, focus) {
   ui.panel.hidden = false;
   ui.list.hidden = view !== 'list'; ui.brief.hidden = view !== 'brief'; ui.debrief.hidden = view !== 'debrief';
   if (ui.end) ui.end.hidden = view !== 'end';
+  if (ui.acts) ui.acts.hidden = view !== 'acts';
   if (ui.prove) ui.prove.hidden = view !== 'prove';
   ui.panel.scrollTop = 0;
   focus?.focus({ preventScroll: true });
@@ -1206,13 +1208,22 @@ function close() {
 function hush() { const q = game.sound?.radio?.queue; if (Array.isArray(q)) q.length = 0; }
 
 function openCampaign(to) {
-  side = to === 'rivals' ? 'rivals' : 'missions';
+  side = to === 'rivals' ? 'rivals' : 'missions'; came = null;
   if (game.started) game.end();
+  if (side === 'missions' && showActs()) return;
   showList();
 }
+// The campaign opens on its eight acts (src/menu-acts.js, `#mission-acts`), and from there on the missions of one of them. False where there is no such page: then the list has them all.
+function showActs(at = null) {
+  const A = game.menus?.acts; if (!A || !ui.acts) return false;
+  from = null; side = 'missions'; part = null; open('acts', A.show(at)); return true;
+}
+// The missions of one act (its number), or the extras.
+function showAct(n, back = null) { side = 'missions'; part = n === 'extras' ? 'extras' : made(+n) ? +n : null; showList(back); }
+const partOf = id => (EXTRAS.some(x => x.id === id) ? 'extras' : actOf(id)?.act ?? null);
 
 // The list has two sides: the missions, and the rivals (with the proving flights). One button turns it over.
-let side = 'missions';
+let side = 'missions', part = null, came = null;          // (`part`: the act the list shows, or 'extras'; null: all of it on one list, as a page that a test drives has it. `came`: the rivals were asked for from the page of acts)
 function turnList(to = side === 'missions' ? 'rivals' : 'missions') { side = to; showList(); }
 function rivalRows(flown) {
   const list = listFor(DUELS, saved, flown?.id ?? null);
@@ -1233,11 +1244,12 @@ function rivalRows(flown) {
 function moreRows() { ui.rows.classList.toggle('more', ui.rows.scrollTop + ui.rows.clientHeight < ui.rows.scrollHeight - 6); }
 function showList(back = null) {          // (`back`: the briefing just left, whose row the ring goes to)
   from = null;
-  const rivals = side === 'rivals' && !!ui.flip;
-  const flown = game.progress?.airframe, list = rowsOf(flown?.id ?? null);
+  const rivals = side === 'rivals' && !!ui.flip, paged = !!(game.menus?.acts && ui.acts);
+  if (!paged) part = null; else if (!rivals) { if (back) part = partOf(back) ?? part; part ??= nextOf(rowsOf())?.act ?? 1; }
+  const flown = game.progress?.airframe, whole = rowsOf(flown?.id ?? null), list = part && !rivals ? whole.filter(x => x.act === part) : whole, more = part && part !== 'extras' ? [] : extras(flown?.id ?? null);
   ui.rows.textContent = ''; let over = '';
   const duels = rivals ? rivalRows(flown) : null;
-  if (!rivals) {       // the daily sortie stands first: today's rule, and today's best or that it is new
+  if (!rivals && !part) {       // the daily sortie stands first (on the page of acts it has a button of its own): today's rule, and today's best or that it is new
     const m = daily(true), rec = diary(), d = dayOf(rec, m.daily.key), n = streakOn(rec, m.daily.key), b = el('button', 'm-row day'), words = el('span'), best = el('span', 'best');
     b.dataset.daily = '1';
     b.setAttribute('aria-label', `Daily sortie, ${m.name}: ${TWISTS[m.daily.twist].tag}, ${m.place}. ${d.won ? `Best today ${num(d.best)}` : 'Not won yet today'}${n ? `, ${n} ${n === 1 ? 'day' : 'days'} running` : ''}`);
@@ -1247,14 +1259,14 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
     b.append(el('span', 'no', String(+m.daily.key.slice(-2))), words, best);
     ui.rows.append(b);
   }
-  if (!rivals) for (const it of [...list, ...extras(flown?.id ?? null)]) {
-    // (a word over each part of the list: the two acts, and the extras)
-    const part = it.extra ? 'Extras' : it.act ? 'Act two' : 'Act one'; if (part !== over) { over = part; ui.rows.append(el('p', 'm-act', part)); }
+  if (!rivals) for (const it of [...list, ...more]) {
+    // (a word over each part of the list, where it has more than one: the acts, and the extras)
+    const head = it.extra ? 'Extras' : `Act ${inWords(it.act)}`; if (!part && head !== over) { over = head; ui.rows.append(el('p', 'm-act', head)); }
     const b = el('button', 'm-row');
     b.dataset[it.extra ? 'extra' : 'mission'] = it.id; b.disabled = !it.unlocked;          // (an extra is not one of the campaign's, so nothing that counts missions counts it)
     b.setAttribute('aria-label', `${it.extra ? 'Extra mission' : `Mission ${it.number}`}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
     const words = el('span');
-    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : it.extra ? 'An extra: finish the first act to open it.' : it.act && it.number === MISSIONS.length + 1 ? 'The second act: finish the first to open it.' : `Clear mission ${it.number - 1} to open this one.`));
+    words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : lockWords(it, whole)));
     const best = el('span', 'best');
     // a mission that has been cleared shows the best rank of the aircraft being flown, with its quickest win under
     // it, and the best in any aircraft beside that when another has done better (or this one has not flown it)
@@ -1282,20 +1294,28 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
     ui.rows.append(b);
   }
   // a campaign that has been seen through says so, and its closing screen can be read again
-  const c = sumUp(MISSIONS, saved);
+  const act = part && part !== 'extras' ? ACTS[part - 1] : null, c = act ? standingOf(saved, whole)[part - 1] : sumUp(MISSIONS, saved);
   // (and whose ranks these are: each aircraft has a campaign of its own)
-  const mineN = list.filter(x => x.mine && !x.act).length, head = flown?.id ? `${c.done ? 'Complete · ' : ''}${flown.short ?? flown.name ?? 'This aircraft'}: ${mineN} of ${c.missions} cleared` : c.done ? `Complete · ${c.missions} missions cleared` : '';
-  const sub = rivals ? `One against one · ${duels.filter(x => x.cleared).length} of ${duels.length} beaten` : head;
+  const mineN = list.filter(x => x.mine && x.act === (act?.act ?? 1)).length, head = flown?.id ? `${c.done ? 'Complete · ' : ''}${flown.short ?? flown.name ?? 'This aircraft'}: ${mineN} of ${c.missions} cleared` : c.done ? `Complete · ${c.missions} missions cleared` : '';
+  const sub = rivals ? `One against one · ${duels.filter(x => x.cleared).length} of ${duels.length} beaten` : part === 'extras' ? `${more.filter(x => x.cleared).length} of ${more.length} cleared` : head;
   if (ui.listSub) { ui.listSub.hidden = !sub; ui.listSub.textContent = sub; }
-  if (ui.toEnd) ui.toEnd.hidden = !c.done || rivals;
-  if (ui.listName) ui.listName.textContent = rivals ? 'Rivals' : 'Campaign';
-  if (ui.flip) ui.flip.textContent = rivals ? 'Missions' : 'Rivals';
+  if (ui.toEnd) { ui.toEnd.hidden = !(act ? c.won : c.done) || rivals || part === 'extras'; ui.toEnd.textContent = act ? 'Act report' : 'Campaign report'; ui.toEnd.dataset.act = act?.act ?? ''; }
+  if (ui.listName) ui.listName.textContent = rivals ? 'Rivals' : part === 'extras' ? 'Extras' : act?.name ?? 'Campaign';
+  if (ui.list?.dataset) ui.list.dataset.part = rivals ? 'rivals' : part ?? '';
+  if (ui.flip) { ui.flip.textContent = rivals ? 'Missions' : 'Rivals'; ui.flip.hidden = paged && !rivals; }
+  if (ui.close) ui.close.textContent = paged && (!rivals || came) ? 'Campaign' : 'Main menu';
   // the focus starts on the first mission not yet cleared; when every one is, on the daily sortie until it is won
-  const todo = back && [...list, ...extras(), ...(duels ?? [])].some(x => x.id === back) ? back : rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : list.find(x => x.unlocked && !x.cleared)?.id ?? (dayOf(diary(), daily().daily.key).won ? list[0].id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? b.dataset.extra ?? DAILY) === todo) ?? ui.rows.firstElementChild;
+  const todo = back && [...list, ...more, ...(duels ?? [])].some(x => x.id === back) ? back : rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : nextOf(part === 'extras' ? more : list)?.id ?? (part || dayOf(diary(), daily().daily.key).won ? (list[0] ?? more[0]).id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? b.dataset.extra ?? DAILY) === todo) ?? ui.rows.firstElementChild;
   open('list', first);
   ui.rows.scrollTop = 0; first?.scrollIntoView?.({ block: 'nearest' }); moreRows();
 }
 
+// Why a mission is not open yet, and what opens it.
+function lockWords(it, all) {
+  if (it.extra) return 'An extra: finish the first act to open it.';
+  const i = all.findIndex(x => x.id === it.id), was = all[i - 1];
+  return !was || was.act !== it.act ? `The ${nth(it.act)} act: finish the ${nth(it.act - 1)} to open it.` : `Clear mission ${was.number} to open this one.`;
+}
 // One mission in few words, for the page beside the list: { id, name, place, sky, kind, blurb, rank, time, beaten, at: where on the chart }.
 function about(id) {
   const m = id === DAILY ? daily().mission ?? daily() : byId(id); if (!m?.name) return null;
@@ -1371,9 +1391,9 @@ function showBrief(id, again = false) {
 }
 
 function showDebrief() {
-  const r = result, m = byId(r.id), duel = r.rival, list = m.extra && !duel ? extras() : duel ? listFor(DUELS, saved) : rowsOf(), i = list.findIndex(x => x.id === r.id), next = i < 0 ? null : list[i + 1];
+  const r = result, m = byId(r.id), duel = r.rival, list = m.extra && !duel ? extras() : duel ? listFor(DUELS, saved) : rowsOf(), i = list.findIndex(x => x.id === r.id), act = actOf(r.id), after = i < 0 ? [] : list.slice(i + 1), next = (r.fresh?.cleared && after.find(x => x.unlocked && !x.cleared)) || after[0] || null;          // (won for the first time: the next still to be won, over what is behind him already)
   const day = r.day ?? null;
-  ui.dbSub.textContent = `${day ? 'Daily sortie' : m.extra ? 'Extra mission' : `${duel ? 'Rival' : 'Mission'} ${i + 1}`} · ${m.name}${r.jet ? ' · ' + r.jet : ''}`;       // (and the aircraft it was flown in)
+  ui.dbSub.textContent = `${day ? 'Daily sortie' : m.extra ? 'Extra mission' : `${duel ? 'Rival' : 'Mission'} ${duel ? i + 1 : numberOf(r.id)}`} · ${m.name}${r.jet ? ' · ' + r.jet : ''}`;       // (and the aircraft it was flown in)
   ui.dbTitle.textContent = duel ? (r.won ? `${m.name} is down` : `${m.name} wins`) : r.won ? 'Mission accomplished' : 'Mission failed';
   ui.dbTitle.classList.toggle('lost', !r.won);
   ui.dbRank.classList.toggle('lost', !r.won);
@@ -1385,7 +1405,7 @@ function showDebrief() {
     ? (r.fresh?.score && old?.cleared ? `New best${day ? ' for today' : ''}. It was ${num(old.score)}.` : old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : day ? `${day.streak} ${day.streak === 1 ? 'day' : 'days'} running.` : 'First time cleared.')
     : (old?.cleared ? `Your best: ${old.rank}, ${num(old.score)} points.` : '');
   ui.dbNote.textContent = r.won
-    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale ? `The first act is over, and ${ACT_TWO[0].name} opens the second.${extras()[0].unlocked && !extras()[0].cleared ? ` ${['Four', 'Five', 'Six'][EXTRAS.length - 4] ?? EXTRAS.length} extras have opened too, ${EXTRAS[0].name} first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : m.act && !next && r.fresh?.cleared ? 'The second act is over. The sky is quiet, and this time everybody knows it.' : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
+    ? (day ? (day.first ? 'A new sortie at midnight: win that one too and it pays more.' : r.rank === 'S' ? 'The best rank there is. A new sortie at midnight.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`) : r.finale || (act && r.id === lastOf(act) && r.fresh?.cleared) ? `${overWords(act)}${act.act === 1 && extras()[0].unlocked && !extras()[0].cleared ? ` ${['Four', 'Five', 'Six'][EXTRAS.length - 4] ?? EXTRAS.length} extras have opened too, ${EXTRAS[0].name} first.` : ''}` : r.resumed && !r.fresh?.cleared ? 'Flown from a checkpoint: an S takes the whole mission in one go.' : r.fresh?.cleared && next ? `${next.name} is ${m.extra ? 'next' : 'now open'}.` : r.rank === 'S' ? 'Nothing left to prove here.' : `An S takes ${num(Math.ceil(ranksAt(m, r.level).S))} points.`)
     : m.hints?.[r.why] ? m.hints[r.why]
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
@@ -1417,12 +1437,10 @@ function showDebrief() {
   ui.dbTable.append(el('span', 'sum', 'Score'), el('span', 'sum', ''), el('span', 'sum', num(r.score)));
   // credits in hand: the hangar is one press away
   if (ui.toHangar) ui.toHangar.hidden = !(r.pay > 0 && game.hangar?.open);
-  // after the last mission there is no next one: the same button leads to the campaign's closing screen
-  // (so does the win that finished the campaign, whichever mission it was)
-  const ended = !day && !duel && !m.extra && !m.act && (!next || r.finale || (next.act && next.cleared && i === MISSIONS.length - 1)) && sumUp(MISSIONS, saved).done;          // (the first act's last win leads on to the second, once its own report has been seen)
-  const over2 = !!m.act && !next && sumUp(ACT_TWO, saved).done;          // (and the second act has a report of its own)
-  ui.next.hidden = !(ended || over2 || (next && next.unlocked));
-  ui.next.dataset.act = over2 ? '2' : ''; ui.next.textContent = ended || over2 ? 'Campaign report' : duel ? 'Next rival' : 'Next mission';
+  // an act's last win leads to the act's own page (so does the win that finished it, whichever mission that was), and the page leads on to the next act
+  const ended = !!act && saved[lastOf(act)]?.cleared && (r.finale || (r.id === lastOf(act) && (r.fresh?.cleared || !next || next.cleared)));
+  ui.next.hidden = !(ended || (next && next.unlocked));
+  ui.next.dataset.act = ended ? act.act : ''; ui.next.textContent = ended ? (act.act === ACTS.length ? 'Campaign report' : 'Act report') : duel ? 'Next rival' : 'Next mission';
   ui.next.dataset.mission = ended ? '' : next?.id ?? '';
   // lost, with a part of it already behind him: he may take it up again from there, or begin again from the start
   const back = !r.won && r.checkpoint ? r.checkpoint : null;
@@ -1443,29 +1461,35 @@ function showDebrief() {
   open('debrief', main);
 }
 
-// The closing screen: every mission's best rank and quickest time, the totals, and Sundial's last words.
-// (`act` 2: the second's, once it is won: its own words and its own five)
-function showEnd(act = 1) {
-  const two = act === 2 && sumUp(ACT_TWO, saved).done, c = sumUp(two ? ACT_TWO : MISSIONS, saved), whole = sumUp(ACT_TWO, saved).done, words = two ? CLOSING2 : whole ? CLOSING : CLOSING.slice(0, 1);          // (Sundial's goodbye is not said while five missions are still to come)
-  if (!ui.end || !c.done) return showList();
+// What is said as an act's last mission is won: what is over, and what opens. (One who has gone past missions that came in later is told how many of them are left.)
+function overWords(a) {
+  const next = ACTS[a.act], left = sumUp(a.missions, saved), n = left.missions - left.cleared, on = made(next ?? {}) ? `, and ${next.missions[0].name} opens the ${nth(next.act)}` : '';
+  return n ? `The last of the ${nth(a.act)} act is won${on}. ${n === 1 ? 'One mission' : `${inWords(n)[0].toUpperCase()}${inWords(n).slice(1)} missions`} of it ${n === 1 ? 'is' : 'are'} still to fly.` : `The ${nth(a.act)} act is over${on}.`;
+}
+// The page at the end of an act: every mission's best rank and quickest time, the totals, the act's last words, and what comes next. For an act whose last mission is won.
+function showEnd(n = 1) {
+  const a = ACTS[n - 1], c = a && standingOf(saved, rowsOf())[n - 1];
+  if (!ui.end || !c?.won) return showList();
+  const next = ACTS[n], words = a.closing.filter(k => LINES[k]), first = made(next ?? {}) ? rowsOf().find(x => x.id === next.missions[0].id) : null;
   ui.endWords.textContent = '';
-  { let who = ''; for (const k of words) { const by = LINES[k]?.who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k]?.text ?? '')); } }
-  if (ui.endSub) ui.endSub.textContent = `Ember One · act ${two ? 'two' : 'one'} · ${NUMBERS[c.missions] ?? c.missions} missions`;
-  { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = two ? 'Campaign complete' : 'Act one complete'; }          // (fifteen missions are the campaign: ten of them are its first act)
-  // (with both acts won, each has its page, and one button turns from the one to the other; before that the first act's leads on to the next mission)
-  const on = whole ? null : listFor(ACT_TWO, saved).find(x => !x.cleared), lead = !!(on && ui.endAct);
-  if (ui.endAct) { ui.endAct.hidden = !(whole || on); ui.endAct.textContent = on ? 'Next mission' : two ? 'Act one' : 'Act two'; ui.endAct.dataset.act = two ? 1 : 2; ui.endAct.dataset.mission = on?.id ?? ''; if (on) ui.endAct.dataset.say = on.name; else delete ui.endAct.dataset.say; ui.endAct.classList.toggle('main', lead); ui.endMenu?.classList.toggle('main', !lead); }
+  { let who = ''; for (const k of words) { const by = LINES[k].who === 'evensong' ? 'Evensong' : 'Sundial'; if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k].text)); } }
+  if (ui.endSub) ui.endSub.textContent = `Ember One · act ${inWords(n)} · ${c.done ? `${inWords(c.missions)} missions` : `${c.cleared} of ${c.missions} missions`}`;
+  { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = n === ACTS.length ? 'Campaign complete' : c.done ? `Act ${inWords(n)} complete` : `Act ${inWords(n)} is won`; }
+  if (ui.end.dataset) ui.end.dataset.act = n;
+  // (what comes next: the first mission of the next act still to be won, or what he left behind in this one)
+  const on = c.next ?? (first && !first.cleared ? first : first && rowsOf().find(x => x.act === next.act && x.unlocked && !x.cleared)) ?? null, lead = !!(on && ui.endAct);
+  if (ui.endAct) { ui.endAct.hidden = !on; ui.endAct.textContent = on && on.act !== n ? `Act ${inWords(on.act)}` : 'Next mission'; ui.endAct.dataset.mission = on?.id ?? ''; if (on) ui.endAct.dataset.say = on.name; else delete ui.endAct.dataset.say; ui.endAct.classList.toggle('main', lead); ui.endMenu?.classList.toggle('main', !lead); }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
   ui.endBest.textContent = `Ranks: ${letters}. Quickest times add up to ${clock(c.time)}.`;
-  ui.endNote.textContent = c.rank === 'S' ? (whole ? 'An S on every mission. There is nothing left to prove.' : 'An S on every mission so far.')
+  ui.endNote.textContent = !c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
     : 'The overall rank is your lowest. Fly any mission again to raise it.';
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';
   for (const r of c.rows) {
-    ui.endTable.append(el('span', 'no', String(r.number + (two ? MISSIONS.length : 0))), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', num(r.score)));
+    ui.endTable.append(el('span', 'no', String(r.number)), el('span', '', r.name), el('b', '', r.rank ?? '-'), el('span', '', r.time ? clock(r.time) : '-'), el('span', '', r.cleared ? num(r.score) : '-'));
   }
   // which aircraft have a whole campaign of their own behind them
   if (ui.endJets) {
@@ -1506,6 +1530,7 @@ function backFromHangar() {
 // Called once by main.js when the game has been built, before the title screen shows.
 export function install() {
   saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
+  { const was = game.store.get(KEPT, ''); if (was) try { kept = JSON.parse(was); } catch { kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
   ui = {
     objective: $('objective'), goal: $('ob-goal'), count: $('ob-count'), clock: $('ob-clock'), clockLabel: $('ob-clock-label'), score: $('ob-score'),
@@ -1517,14 +1542,17 @@ export function install() {
     restart: $('restart'), enemiesRow: document.querySelector('#menu [data-enemies]')?.closest('.row') ?? null,
     brJet: $('br-jet'), brSuits: $('br-suits'), change: $('br-change'), listSub: $('list-sub'), toEnd: $('list-end'), listName: $('list-name'), flip: $('list-flip'),
     end: $('mission-end'), endWords: $('end-words'), endLetter: $('end-letter'), endTotal: $('end-total'), endBest: $('end-best'), endNote: $('end-note'),
-    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), endAct: $('end-act'), from: $('db-from'),
+    endTable: $('end-table'), endMenu: $('end-menu'), endJets: $('end-jets'), endHard: $('end-hard'), endSub: $('end-sub'), endAct: $('end-act'), from: $('db-from'), acts: $('mission-acts'), close: $('mission-close'),
     veil: $('m-veil'), low: $('ob-low'), lowHigh: $('ob-high'), lowWord: $('ob-beam-word'), lowBar: $('ob-beam'), lowFill: $('ob-beam-fill'),
     prove: $('mission-prove'), pvSub: $('pv-sub'), pvName: $('pv-name'), pvResult: $('pv-result'), pvTime: $('pv-time'), pvMedal: $('pv-medal'), pvBest: $('pv-best'),
     pvWords: $('pv-words'), pvNote: $('pv-note'), pvTable: $('pv-table'), pvPicks: $('pv-picks'), pvBack: $('pv-back'), pvFly: $('pv-fly'),
   };
 
   game.missions = {
-    get list() { return rowsOf(game.progress?.airframe?.id ?? null); },       // both acts (`act: 2` on the second's; `mine`: the best of the aircraft being flown)
+    get list() { return rowsOf(game.progress?.airframe?.id ?? null); },       // every act that is made, in order (`act`, `number`; `mine`: the best of the aircraft being flown)
+    get acts() { return standingOf(saved, rowsOf(game.progress?.airframe?.id ?? null)); },       // how each of the eight stands (src/acts.js)
+    get next() { return nextOf(rowsOf()); },       // the first mission still to be won
+    showActs, showAct, showEnd, get part() { return ui.list && !ui.list.hidden && !ui.panel.hidden && side === 'missions' ? part : null; },
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
@@ -1539,7 +1567,7 @@ export function install() {
     get boat() { return boat; },          // the submarine as the mission knows her (src/mission-longarms.js: facts), or null
     get watch() { return watch; }, get dishes() { return dishes; }, get awake() { return awake; },       // a low run: how sure the radars are, the radars, the posts awake
     get friends() { return mates; },       // the friendly aircraft this mission has sent in
-    get campaign() { const two = rowsOf().filter(x => x.act); return { ...sumUp(MISSIONS, saved), two: { missions: two.length, cleared: two.filter(x => x.cleared).length, next: two.find(x => x.unlocked && !x.cleared)?.name ?? null } }; },       // the first act's: { done, cleared, missions, score, time, ranks, rank, rows }; and `two`: how the second stands
+    get campaign() { const rows = rowsOf(); return { ...sumUp(MISSIONS, saved), all: { missions: rows.length, cleared: rows.filter(x => x.cleared).length, next: nextOf(rows)?.name ?? null }, now: (a => (a ? { act: a.act, name: a.name, cleared: a.cleared, missions: a.missions } : null))(standingOf(saved, rows)[(nextOf(rows)?.act ?? 0) - 1]) }; },       // the first act's: { done, cleared, missions, score, time, ranks, rank, rows }; `all`: how the whole story stands, over every act there is; and `now`: the act his next mission is in, or null
     get extras() { return extras(game.progress?.airframe?.id ?? null); },       // the extras after the campaign, in the order of their story (src/mission-needle.js)
     get daily() { const m = daily(!run), rec = diary(); return { mission: m, key: m.daily.key, today: dayOf(rec, m.daily.key), streak: streakOn(rec, m.daily.key), longest: rec.longest ?? 0, days: rec.days ?? 0 }; },      // the daily sortie (src/mission-daily.js)
     // the rivals (src/mission-rivals.js): their list as the page shows it, how many are beaten, and the one being fought (the fight's own enemy)
@@ -1575,9 +1603,10 @@ export function install() {
     else if (ui.pvFly.dataset.done) showProve(carded); else { side = 'rivals'; showList(); }
   });
   ui.pvFly?.addEventListener('click', () => prove(carded, true));
-  $('mission-close').addEventListener('click', close);
+  // (from an act's missions back to the acts, and from the rivals to where he came from)
+  $('mission-close').addEventListener('click', () => { if (game.menus?.acts && (side !== 'rivals' || came) && showActs(part)) return; close(); });
   // (a briefing opened straight from the title, by "Next: ...", goes back there: hangar.js toMissions)
-  $('br-back').addEventListener('click', () => { hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio); if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; showList(briefed?.id); });
+  $('br-back').addEventListener('click', () => { hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio); if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; if (briefed?.daily && showActs('daily')) return; showList(briefed?.id); });
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });
   $('db-menu').addEventListener('click', close);
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
@@ -1585,13 +1614,13 @@ export function install() {
   ui.from?.addEventListener('click', () => { if (result?.checkpoint) start(result.id, result.checkpoint); });
   ui.next.addEventListener('click', () => { if (ui.next.dataset.mission) showBrief(ui.next.dataset.mission); else showEnd(+ui.next.dataset.act || 1); });
   ui.change?.addEventListener('click', changeAircraft);
-  ui.toEnd?.addEventListener('click', () => showEnd(2));          // (the second act's, once there is one to read)
-  ui.flip?.addEventListener('click', () => { hush(); turnList(); ui.flip.focus?.({ preventScroll: true }); });
+  ui.toEnd?.addEventListener('click', () => showEnd(+ui.toEnd.dataset.act || 1));
+  ui.flip?.addEventListener('click', () => { hush(); if (side === 'rivals' && showActs()) return; turnList(); ui.flip.focus?.({ preventScroll: true }); });
   ui.endMenu?.addEventListener('click', close);
   // "Fly it again on Hard": the level is set (and kept, as when it is set in the menu) and the list of missions opens
-  ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); showList(); });
-  ui.endAct?.addEventListener('click', () => { hush(); if (ui.endAct.dataset.mission) showBrief(ui.endAct.dataset.mission); else showEnd(+ui.endAct.dataset.act); });
-  $('end-list')?.addEventListener('click', () => { hush(); showList(); });        // (the closing words still waiting are dropped)
+  ui.endHard?.addEventListener('click', () => { hush(); game.arsenal?.setLevel?.('hard'); if (game.menus?.acts) showAct(+ui.end.dataset?.act || 1); else showList(); });
+  ui.endAct?.addEventListener('click', () => { hush(); if (ui.endAct.dataset.mission) showBrief(ui.endAct.dataset.mission); });
+  $('end-list')?.addEventListener('click', () => { hush(); const n = +ui.end.dataset?.act || null; if (!showActs(n)) showList(); });        // (the closing words still waiting are dropped)
   const hg = $('hangar');
   if (hg && typeof MutationObserver === 'function' && hg.nodeType === 1) new MutationObserver(backFromHangar).observe(hg, { attributes: true, attributeFilter: ['hidden'] });
   on('frame', backFromHangar);

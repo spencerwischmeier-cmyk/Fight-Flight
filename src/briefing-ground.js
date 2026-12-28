@@ -72,13 +72,14 @@ export class TableGround {
   }
 
   // A mission's place: { centre, span }; gx, gz: where on the table (-1 to 1) the points stand closest. Then work(ms) until `ready`.
-  begin(plan, heightAt, goal) {
-    this.plan = plan; this.heightAt = heightAt; this.ready = false; this.k = 2 / plan.span; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = false;
+  // (`lie`: whose ground it is, with its places and its airfield: the scenery, or a country asked before it is made, `areaOf` in src/areas/areas.js, which has `area` and land to every side)
+  begin(plan, heightAt, lie, goal) {
+    this.plan = plan; this.lie = lie; this.heightAt = heightAt; this.ready = false; this.k = 2 / plan.span; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = false;
     const net = (k, g) => { const s = k < 0 ? -1 : 1, a = Math.abs(k), room = s < 0 ? 1 + g : 1 - g; return g + s * room * (0.42 * a + 0.58 * a * a * a); }, gx = clamp(goal[0], -0.8, 0.8), gz = clamp(goal[1], -0.8, 0.8);
     // (one point in the middle of the picture lies on the goal whatever its side: the net runs from -1 to 1 either way of it)
     const R = 1.014; for (let i = 0; i < SIDE; i++) { const t = i / (SIDE - 1) * 2 - 1; this.xs[i] = net(t, gx / R) * R; this.zs[i] = net(t, gz / R) * R; }
     // which stretches of the table have any land at all: most of it is open sea, and need not be asked about
-    const S = plan.span / 2; this.isles = (game.scenery?.islands ?? []).map(s => ({ x: wrap(s.x - plan.centre[0]) / S, z: wrap(s.z - plan.centre[1]) / S, r: (s.radius ?? 6000) / S })); this.job = this.steps();
+    const S = plan.span / 2; this.isles = lie?.area ? [{ x: 0, z: 0, r: 9 }] : (lie?.islands ?? []).map(s => ({ x: wrap(s.x - plan.centre[0]) / S, z: wrap(s.z - plan.centre[1]) / S, r: (s.radius ?? 6000) / S })); this.job = this.steps();
   }
   height(x, z) { return this.heightAt(this.plan.centre[0] + x * this.plan.span / 2, this.plan.centre[1] + z * this.plan.span / 2); }
 
@@ -142,15 +143,18 @@ export class TableGround {
   }
   built() {                                       // the runway and its taxiway, the streets and roads, a lamp where a house stands
     const c = this.plan.centre, k = this.k, up = this.u.uRise.value, L = [], lamp = [], put = (x, z, y) => { const X = wrap(x - c[0]) * k, Z = wrap(z - c[1]) * k; return X * X + Z * Z > 1 ? null : new THREE.Vector3(X, (y ?? this.heightAt(x, z)) * k * up + 0.0012, Z); };
-    const way = (pts, w = 1) => { const p = pts.map(q => put(q[0], q[1], q[2])); if (p.every(Boolean)) L.push([p, w]); }, b = game.scenery?.base;
+    const way = (pts, w = 1) => { const p = pts.map(q => put(q[0], q[1], q[2])); if (p.every(Boolean)) L.push([p, w]); }, b = this.lie?.base, land = this.lie?.area ?? null;
     if (b) { const ax = Math.cos(b.heading), az = Math.sin(b.heading), at = (u, v) => [b.x + ax * u - az * v, b.z + az * u + ax * v, b.height + 2], F = FIELD;
       way([at(-F.runL, -F.runW * 1.3), at(F.runL, -F.runW * 1.3), at(F.runL, F.runW * 1.3), at(-F.runL, F.runW * 1.3), at(-F.runL, -F.runW * 1.3)], 1.25); way([at(-F.taxiL, F.taxiV), at(F.taxiL, F.taxiV)], 0.7); for (const u of F.links) way([at(u, F.taxiV), at(u, -F.runW)], 0.7);
       const [au, av, aw, ah] = F.apron; way([at(au - aw, av - ah), at(au + aw, av - ah), at(au + aw, av + ah), at(au - aw, av + ah), at(au - aw, av - ah)], 0.6); for (const p of b.parts ?? []) if (p.kind !== 'runway') { const q = put(p.x, p.z); if (q) { q.y += 0.002; lamp.push(q); } } for (let u = -F.runL; u <= F.runL; u += 125) for (const s of [-1, 1]) { const q = put(...at(u, s * F.runW * 1.3)); if (q) lamp.push(q); } }
-    for (const t of TOWNS) { const m = put(t.x, t.z); if (!m) continue; const f = frameOf(t), h = 14, at = (u, v) => [t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v, null];
+    // (a country says itself what lines cross it, roads, a railway, a pipeline, and where people live)
+    for (const w of land?.ways ?? []) { const p = w.line.map(q => put(q[0] + WORLD / 2, q[1] + WORLD / 2)); for (let i = 0, from = 0; i <= p.length; i++) if (i === p.length || !p[i]) { if (i - from > 1) L.push([p.slice(from, i), w.kind === 'rail' ? 0.9 : 0.6]); from = i + 1; } }
+    if (land) for (const t of land.places ?? []) if (/town|village|port|harbour|field|camp|city/.test(t.kind ?? '')) for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.min(700, (t.radius ?? 900) * 0.4) * Math.sqrt((i + 1) / 46), q = put(t.x + WORLD / 2 + Math.cos(a) * r, t.z + WORLD / 2 + Math.sin(a) * r); if (q && this.heightAt(t.x + WORLD / 2 + Math.cos(a) * r, t.z + WORLD / 2 + Math.sin(a) * r) > 0.5) lamp.push(q); }
+    if (!land) for (const t of TOWNS) { const m = put(t.x, t.z); if (!m) continue; const f = frameOf(t), h = 14, at = (u, v) => [t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v, null];
       for (const s of streetsOf(t)) { const p = s.pts.filter((q, i) => i % 3 === 0 || i === s.pts.length - 1).map(q => at(q[0], q[1])); for (const q of p) q[2] = undefined; way(p, s.rank < 2 || s.rank === 20 ? 0.8 : 0.45); if (s.rank !== 20) for (let i = 2; i < s.pts.length; i += 4) { const q = put(...at(s.pts[i][0] + (i % 8 ? 9 : -9), s.pts[i][1] + 5).slice(0, 2)); if (q) lamp.push(q); } }
       for (const r of [...t.roads, ...(t.lanes ?? [])]) { const p = []; for (let i = 1; i < r.length; i++) for (let e = 0; e < 4; e++) p.push([r[i - 1][0] + (r[i][0] - r[i - 1][0]) * e / 4, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * e / 4]); p.push(r[r.length - 1]); way(p, 0.7); } }
-    for (const v of VILLAGES) for (let i = 0; i < Math.max(3, v.houses * 2); i++) { const a = i * 2.4, r = 24 + 17 * Math.sqrt(i) * 1.6, q = put(v.x + Math.cos(a) * r, v.z + Math.sin(a) * r); if (q && this.heightAt(v.x + Math.cos(a) * r, v.z + Math.sin(a) * r) > 0.5) lamp.push(q); }
-    for (const l of game.scenery?.lighthouses ?? []) { const q = put(l.x, l.z); if (q) { q.y += 0.006; lamp.push(q, q); } }
+    if (!land) for (const v of VILLAGES) for (let i = 0; i < Math.max(3, v.houses * 2); i++) { const a = i * 2.4, r = 24 + 17 * Math.sqrt(i) * 1.6, q = put(v.x + Math.cos(a) * r, v.z + Math.sin(a) * r); if (q && this.heightAt(v.x + Math.cos(a) * r, v.z + Math.sin(a) * r) > 0.5) lamp.push(q); }
+    for (const l of land ? [] : game.scenery?.lighthouses ?? []) { const q = put(l.x, l.z); if (q) { q.y += 0.006; lamp.push(q, q); } }
     let n = 0; for (const [p] of L) n += p.length; const P = new Float32Array(n * 6), A = new Float32Array(n * 6), B = new Float32Array(n * 6), E = new Float32Array(n * 4), I = []; let v = 0;
     for (const [p, w] of L) for (let i = 0; i < p.length; i++) { const a = p[Math.max(0, i - 1)], e = p[Math.min(p.length - 1, i + 1)]; for (let s = 0; s < 2; s++, v++) { p[i].toArray(P, v * 3); a.toArray(A, v * 3); e.toArray(B, v * 3); E[v * 2] = s ? 1 : -1; E[v * 2 + 1] = w; } if (i) I.push(v - 4, v - 3, v - 2, v - 2, v - 3, v - 1); }
     this.lines.geometry.dispose(); const g = this.lines.geometry = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('pa', new THREE.BufferAttribute(A, 3)); g.setAttribute('pb', new THREE.BufferAttribute(B, 3)); g.setAttribute('e', new THREE.BufferAttribute(E, 2)); g.setIndex(I); this.lines.visible = n > 0;

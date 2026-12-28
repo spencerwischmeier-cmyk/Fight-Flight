@@ -11,6 +11,7 @@ import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
 import { RIVALS, badgeOf } from './mission-rivals.js';
+import { ACTS, actOf, inWords } from './acts.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -42,10 +43,10 @@ export const bestOf = list => { const best = list.reduce((a, b) => (b[1] > a[1] 
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
 export function standing({ campaign = null, rivals = null, daily = false, credits = 0, shop = [], own = 0, all = 0, fresh = 0 } = {}) {
-  const c = campaign, two = c?.two?.missions ? c.two : null, n = (c?.cleared ?? 0) + (two?.cleared ?? 0), of = (c?.missions ?? 0) + (two?.missions ?? 0), near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared), over = of > 0 && n === of;
+  const c = campaign, n = (c?.all ?? c)?.cleared ?? 0, of = (c?.all ?? c)?.missions ?? 0, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], act = c?.now ?? null, foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared), over = of > 0 && n === of;
   return {
-    // (both acts are one count: fifteen missions. One who has flown none is told what there is, not that he has none of it)
-    campaign: { say: !c ? 'The missions' : !n ? `${of} missions, one story` : `${over ? 'Complete' : `${n} of ${of} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : over ? '. Fly it again for rank' : ''}`, done: n, all: of },
+    // (every act there is, is one count. One who has flown none is told what there is, not that he has none of it)
+    campaign: { say: !c ? 'The missions' : !n ? `${of} missions, one story` : `${over ? 'Complete' : act ? `Act ${inWords(act.act)}: ${act.cleared} of ${act.missions}${daily ? '' : ' cleared'}` : `${n} of ${of} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : over ? '. Fly it again for rank' : ''}`, done: over || !act ? n : act.cleared, all: over || !act ? Math.min(of, 20) : act.missions },          // (the dashes are the act's he is in: eighty would be a hedge)
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : !rivals.beaten && !n ? `${rivals.all} aces, one against one` : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
     hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `You can buy the ${near.short}` : next && (credits || n) ? `${num(next.price - credits)} credits more for the ${next.short}` : own > 1 ? `${own} of ${all} aircraft, paint, weapons` : `${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 && (credits || n) ? Math.max(0, credits) / next.price : null },
   };
