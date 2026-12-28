@@ -180,7 +180,7 @@ export class GreatLand {
   gone() {
     this.dead = true; this.made = false; this.great?.gone(); this.great = null; this.job?.stop?.(); this.kit.gone(); this.lend.scene.remove(this.group);
     const seen = new Set(); this.group.traverse(o => { if (o.geometry) seen.add(o.geometry); for (const m of [].concat(o.material ?? [])) seen.add(m); }); for (const x of seen) x.dispose();
-    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.group.clear();
+    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.scatter?.gone(); this.group.clear();
     this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.rim = this.scatter = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
   }
 }
