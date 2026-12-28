@@ -571,6 +571,12 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain. (Much gentler since round 23, below.)
 
+## The lamp behind the title and the main menu (round 28)
+There he is seen large, mostly from the side the sun is not on, and was a black cut-out. `Jet._wayLamp` lends the one point light (as `src/moment.js` does) to a lamp 60 m off on the camera's
+side, only while `body.wayin` is set, no flight has begun and no replay runs; the burner has it back on the next frame. `WAY_LAMP`: how strong, by the sky (mist needs 9, the picture is exposed for
+the haze there; noon needs none). It fades out as the sun comes round to the side we see. Costs nothing: no light, shader or picture more. To see it: `STILLS='[{"page":"start","visit":[5,1]}]' VISIT=1
+node tools/pagefilm.chrome.mjs shots/x.jpg` (`visit`: which place of `VISITS` in src/hangar-visit.js, and which shot).
+
 ## Black that is black, the one still to be won, gold in the pipe (round 27)
 
 - **`ink`** (a coat's own number, 0 to 1, or by its ground colour: `inkOf`, jet-paint.js; and one for each sky in `grade.js`): how black a dark coat is let be. Round 26's film, the lift of near-black paint and the surroundings in the polish had made black a pale grey-blue. On points
