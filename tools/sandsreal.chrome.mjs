@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
-import { chosen, SKIES } from './sandsshots.mjs';
+import { chosen, eyes, SKIES } from './sandsshots.mjs';
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now(), W = +(process.argv[2] ?? 640), H = +(process.argv[3] ?? 300), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -54,7 +54,7 @@ try {
     await (await import('./src/behind.js')).wantBehind('act3'); if (G.areas?.go && G.areas.at !== 'desert') { let done = false; G.areas.go('desert').then(() => { done = true; }); for (let i = 0; i < 4000 && !done; i++) { await window.__t.draw(0); await window.__t.until('false', 0.05); } } G.scenery.setSky(sky);
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, SKIES[id]);
   let lost = false;
-  for (const x of chosen(process.env.ONLY)) {
+  for (const x of process.env.EYES ? eyes(process.env.EYES) : chosen(process.env.ONLY)) {
     if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); continue; } if (lost && !x.size) continue;
     if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   }
