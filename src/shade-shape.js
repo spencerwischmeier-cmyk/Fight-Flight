@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 
 export const EPS = 0.007;                      // metres a surface may move
+const SEAT = 0.003;                            // (and in the seat, where the frame is an arm's length off)
 const LEAST = 240;                             // triangles: below this it is not worth a list
 
 // The list idx over corners pos (three numbers each), with fewer triangles. `kind(corner)`: corners of different kinds never become one (pieces that turn by themselves).
@@ -129,13 +130,13 @@ function lay(renderer, object, camera, shadowCamera, geometry) {
 function back(renderer, object, camera, shadowCamera, geometry) { if (was.on) { geometry.index = was.index; geometry.drawRange.count = was.count; was.on = false; } }
 
 // Makes the lists for these meshes, a little at a time. (Shapes are shared by whoever wears them, and so are the lists.)
-function* shortShadows(meshes) {
+function* shortShadows(meshes, close) {
   for (const mesh of meshes) {
     const g = mesh.geometry, I = g?.index, U = g?.userData, A = g?.attributes?.position, n = I ? I.count : A?.count ?? 0; if (n < LEAST * 3 || mesh.isInstancedMesh || A.isInterleavedBufferAttribute) continue;
     if (!lists.has(g)) {
       if (U.torn || U.gone?.size) continue;
       const of = [...new Set([U.open?.gear, U.open?.bay, U.wicks].filter(x => x > 0 && x < n))].sort((a, b) => a - b), M = g.attributes.aMove, move = M && !M.isInstancedBufferAttribute ? M.array : null;
-      const { idx, ends } = yield* fewer(A.array, I ? I.array : Uint32Array.from({ length: n }, (_, i) => i), { ends: of, kind: move && (c => move[c]) });
+      const { idx, ends } = yield* fewer(A.array, I ? I.array : Uint32Array.from({ length: n }, (_, i) => i), { eps: close.has(mesh) ? SEAT : EPS, ends: of, kind: move && (c => move[c]) });
       lists.set(g, idx.length < n * 0.8 ? { index: new THREE.BufferAttribute((A.count > 65535 ? Uint32Array : Uint16Array).from(idx), 1), ends, of } : null);
       yield;
     }
@@ -147,8 +148,8 @@ let body = null, seat = null, inside = -1, job = null;
 export function shortStep(jet, ms) {
   const C = jet.cockpit;
   if (jet.body !== body || (C?.seat ?? null) !== seat || (C?.own?.children.length ?? 0) !== inside) {
-    body = jet.body; seat = C?.seat ?? null; inside = C?.own?.children.length ?? 0; const list = [];
-    for (const from of [body?.group, C?.group]) from?.traverse(m => { if (m.isMesh && m.castShadow) list.push(m); }); job = shortShadows(list);
+    body = jet.body; seat = C?.seat ?? null; inside = C?.own?.children.length ?? 0; const list = [], close = new Set();
+    for (const from of [body?.group, C?.group]) from?.traverse(m => { if (m.isMesh && m.castShadow) { list.push(m); if (from !== body?.group) close.add(m); } }); job = shortShadows(list, close);
   }
   if (!job) return true;
   const t = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t < ms);
