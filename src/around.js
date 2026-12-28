@@ -178,8 +178,8 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   for (let i = 3; i < map.length; i += 4) map[i] = 0;
   const node = (i, j) => { i = clamp(i, 1, isl.n - 1); j = clamp(j, 1, isl.n - 1); const o = j * n1 + i; return [h[o], (h[o + 1] - h[o - 1]) / (2 * isl.cell), (h[o + n1] - h[o - n1]) / (2 * isl.cell)]; };
   const jobs = [];
-  for (let from = 0; from < n; from += 10) jobs.push(() => {
-    for (let j = from; j < Math.min(n, from + 10); j++) for (let i = 0; i < n; i++) {
+  for (let from = 0; from < n; from += 5) jobs.push(() => {      // (five rows a go: ten were 10 to 13 ms of one frame of the menu)
+    for (let j = from; j < Math.min(n, from + 5); j++) for (let i = 0; i < n; i++) {
       const u = U0 + (i + 0.5) * cell, v = V0 + (j + 0.5) * cell, p = L.at(u, v), x = (p.x - isl.x + isl.radius) / isl.cell, z = (p.z - isl.z + isl.radius) / isl.cell, a = Math.floor(x), b = Math.floor(z), tx = x - a, tz = z - b, o = j * n + i;
       const q = [node(a, b), node(a + 1, b), node(a, b + 1), node(a + 1, b + 1)], mix = k => (q[0][k] * (1 - tx) + q[1][k] * tx) * (1 - tz) + (q[2][k] * (1 - tx) + q[3][k] * tx) * tz;
       const y = mix(0), gx = mix(1), gz = mix(2), gu = gx * L.ax + gz * L.az, gv = gz * L.ax - gx * L.az, s = Math.hypot(gu, gv);
