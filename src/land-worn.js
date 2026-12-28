@@ -109,7 +109,11 @@ float cloudSun(vec2 at) {
 // from below, the more the steeper it is (up: how much it faces the sky; past: how much sun reaches the country round it). None of it with a low sun.
 export const DAY_SHADE = /* glsl */`
 vec3 dayShade(vec3 amb, vec3 sunE, float up, float open, float past) {
+#ifdef DAY_K
+  float day = DAY_K;      // (who has it from the script)
+#else
   float day = smoothstep(0.08, 0.34, uSunDir.y);
+#endif
   amb = mix(amb, dot(amb, vec3(0.25, 0.60, 0.15)) * vec3(1.03, 1.0, 0.94), SHADE_GREY * day);
   return amb + vec3(0.120, 0.106, 0.076) * sunE * (day * uSunDir.y * 0.3183 * (0.16 + 0.75 * (1.0 - up)) * (0.35 + 0.65 * past) * open);
 }

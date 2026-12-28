@@ -16,7 +16,7 @@ export const SEA_BED = /* glsl */`#ifndef STRUCT
     bed = mix(bed, vec3(0.075, 0.17, 0.155) * (0.5 + mid), uBare);
     float clear = smoothstep(0.15, 1.0, depth) * smoothstep(6.0, 2.0, depth) * (1.0 - smoothstep(0.35, 1.4, metres));
     if (clear > 0.0) {
-      float a = textureLod(uNoise, p / 19.0 + vec2(0.021, 0.013) * uTime + 0.12 * (fine - 0.5), max(log2(metres * 13.5), 0.0)).b, b = textureLod(uNoise, p.yx / 23.7 - vec2(0.017, 0.022) * uTime, max(log2(metres * 10.8), 0.0)).b;
+      float a = textureLod(uNoise, p / 19.0 + vec2(0.021, 0.013) * uTime + 0.12 * (fine - 0.5), max((lodM + 3.754888), 0.0)).b, b = textureLod(uNoise, p.yx / 23.7 - vec2(0.017, 0.022) * uTime, max((lodM + 3.432959), 0.0)).b;
       bed *= 1.0 + clear * (0.9 * pow(1.0 - min(a + b, 1.0), 3.0) - 0.16);
     }
     alb = mix(alb, bed, 0.88 * smoothstep(0.0, 1.2, depth));
@@ -50,7 +50,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     // which wave this is, counted from the beach out (they crowd together as it grows shallow), and by how much that changes in a metre of sea (g)
     float roll = 0.09 + 1.25 * sqrt(max(-vWorld.y, 0.0) + 0.15) + uTime * 0.09 + (big - 0.5) * 3.6 + (mid - 0.5) * 1.7 + (fine - 0.5) * 0.10;
     vec2 rl = vec2(dFdx(roll), dFdy(roll)); float area = goX3.x * goY3.z - goX3.z * goY3.x, g = clamp(length(vec2(rl.x * goY3.z - rl.y * goX3.z, rl.y * goX3.x - rl.x * goY3.x)) / max(abs(area), 1e-6), 0.005, 0.25), step1 = abs(rl.x) + abs(rl.y);
-    vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), log2(metres * 11.1)); float torn = mix(bits.r, 0.55 * fine + 0.45 * mid, smoothstep(0.25, 0.8, metres)), broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
+    vec4 bits = textureLod(uNoise, p / 23.0 + vec2(uTime * 0.02, 0.0), (lodM + 3.472488)); float torn = mix(bits.r, 0.55 * fine + 0.45 * mid, smoothstep(0.25, 0.8, metres)), broken = (0.4 + 0.6 * smoothstep(0.3, 0.6, torn)) * mix(0.8 * smoothstep(0.44, 0.62, torn * 0.5 + mid * 0.5), 1.0, smoothstep(0.002, 0.02, steep));      // (over a flat shelf it is lace, not a sheet)
     broken *= mix(1.0, 0.18 + 0.95 * smoothstep(0.40, 0.60, 0.5 * mid + 0.3 * fine + 0.2 * torn + 0.06 * sin(uTime * 0.55 + mid * 50.0)), smoothstep(0.10, 0.30, steep));          // (against a cliff it comes and goes along the rock: no ruled white line)
     foam = (1.0 - smoothstep(wide * 0.4, wide, abs(h + 0.25 * mix(0.3, 1.0, shelf) + wash))) * broken;
     // breakers: a line of white some two metres thick that rises where the water is about four metres deep and rolls up the beach, one every eleven seconds or so; dark in
@@ -59,7 +59,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     float gale = 0.32 + 0.68 * clamp(uFront.z + dot(vWorld.xz - cameraPosition.xz, uFront.xy), 0.0, 1.0);
     if (depth > 0.0 && depth < 6.0 + 4.0 * gale) {
       float set = floor(roll), f = fract(roll) - 0.09, back = f / g + 7.0 * (fine - 0.5) + 3.0 * (torn - 0.5), soft = max(0.4, 0.6 * step1 / g);          // (metres behind the crest; under 0: the face of the wave, ahead of it)
-      float zone = smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth), here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), log2(metres * 0.42)).g + 0.05 + 0.13 * gale + 0.9 * (mid - 0.5) + 0.25 * (fine - 0.5)) * zone, seen = 1.0 - smoothstep(0.20, 0.60, step1);
+      float zone = smoothstep(5.2 + 4.3 * gale, 2.4 + 2.6 * gale, depth), here = smoothstep(0.42, 0.60, textureLod(uNoise, p / 610.0 + set * vec2(0.37, 0.61), (lodM - 1.251539)).g + 0.05 + 0.13 * gale + 0.9 * (mid - 0.5) + 0.25 * (fine - 0.5)) * zone, seen = 1.0 - smoothstep(0.20, 0.60, step1);
       float thick = (0.5 + 5.0 * smoothstep(0.30, 0.70, fine) * here) * (0.65 + 0.9 * gale), crest = smoothstep(-soft, soft, back) * (1.0 - smoothstep(0.7 * thick, 1.5 * thick + soft, back)) * min(1.0, 1.6 * thick / soft) * (0.55 + 0.9 * torn);
       float net = (0.46 + 0.32 * gale) * exp(-max(back, 0.0) / (15.0 + 20.0 * gale)) * smoothstep(-soft, soft, back) * (0.35 + 1.3 * torn) + 0.10 * smoothstep(0.50, 0.66, mid + 0.4 * (torn - 0.5));
       foam = max(foam, here * mix(0.12 + 0.14 * gale, clamp(max(crest, net), 0.0, 1.0), seen));
@@ -67,7 +67,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     }
     // seen from close by it is a net: threads of foam round holes of dark water, closing up where it is thick
     if (foam > 0.02 && metres < 1.6) {
-      float web = 1.0 - min(1.15 * textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max(log2(metres * 26.4), 0.0)).b + 0.65 * bits.b, 1.0), much = min(foam, 1.0), rim = 0.20 + 0.15 * smoothstep(0.2, 1.4, metres);      // (round 24: a soft rim, and thin foam lets the green through: with a sharp one it was paper torn up)
+      float web = 1.0 - min(1.15 * textureLod(uNoise, p.yx / 9.7 + 0.05 * bits.rg, max((lodM + 4.722466), 0.0)).b + 0.65 * bits.b, 1.0), much = min(foam, 1.0), rim = 0.20 + 0.15 * smoothstep(0.2, 1.4, metres);      // (round 24: a soft rim, and thin foam lets the green through: with a sharp one it was paper torn up)
       foam = mix(foam, smoothstep(0.96 - much - rim, 0.96 - much + rim, web) * (0.38 + 0.62 * much) * min(0.60 + 0.65 * web, 1.0), 1.0 - smoothstep(0.5, 1.6, metres)); heap = 0.80 + 0.34 * web;
     }
     foam *= mix(1.0, 0.35, smoothstep(1.0, 12.0, px));

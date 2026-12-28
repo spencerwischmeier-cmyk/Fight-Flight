@@ -37,7 +37,7 @@ float valley(float dist, float h) { if (uSunDir.y > 0.30 || dist < 1200.0 || bas
 ${AIR}${DUSKY}`;
 // the ground leans by the relief as well
 export const AROUND_LEAN = `
-  baseFar = smoothstep(1900.0, 3000.0, length(vBase));
+  float baseR = length(vBase); baseFar = smoothstep(1900.0, 3000.0, baseR);
   vec4 relief = vec4(0.5, 0.5, 0.5, 0.0);
   bool inField = abs(vBase.x) < 600.0 && abs(vBase.y + 45.0) < 140.0;      // (levelled ground: the map says "flat" all over it, so it is not asked; ground that has base-ground.js's own colours)
   if (uAround > 0.0 && inField) relief.rgb = vec3(0.50196);
@@ -79,7 +79,7 @@ export const AROUND_GROUND = `
     // blades and pebbles, from low down
     if (metres < 0.3 && max(abs(vBase.x) - 600.0, abs(vBase.y + 45.0) - 140.0) > 0.0) {      // (inside the fence base-ground.js paints over all of it)
       vec2 c2 = vec2(cu.y, -cu.x) * 8.7;
-      float l2 = log2(metres * 1.9 * 8.7), grit = textureLod(uCover, c2, l2).g - textureLod(uCover, c2 + sunward * 0.9, l2).g, seen2 = (1.0 - smoothstep(0.10, 0.30, metres)) * uAround;
+      float l2 = (lodM + 4.047015), grit = textureLod(uCover, c2, l2).g - textureLod(uCover, c2 + sunward * 0.9, l2).g, seen2 = (1.0 - smoothstep(0.10, 0.30, metres)) * uAround;
       alb *= 1.0 + 1.1 * (textureLod(uCover, c2 * 3.1 + 0.3, l2 + 1.6).g - 0.469) * seen2; lift += 1.1 * grit * seen2 * (1.0 - rocky);
     }
     // the track: two ruts of gravel with grass between them, a trodden verge

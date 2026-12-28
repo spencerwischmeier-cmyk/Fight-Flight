@@ -522,6 +522,8 @@ void main() {
   fragColor = ok > 0.5 ? mix(h, mix(c, avg, even), fresh) : avg;      // (half of what comes in is already evened out over its neighbours: a lone bright pixel stood out as a grain of salt. Less of it while the view holds still)
 }`;
 
+// (the sky and sea: the way the eye looks at each corner, straight across the picture between them, and as far off as there is)
+export const BACK_VERT = 'in vec3 position; out vec2 vUv; out vec3 vRay; uniform highp vec3 uCamRight, uCamUp, uCamFwd; void main() { vUv = position.xy * 0.5 + 0.5; vRay = uCamFwd + position.x * uCamRight + position.y * uCamUp; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 export const BACKGROUND_FRAG = COMMON + /* glsl */`
 in vec2 vUv;
 in vec3 vRay;      // (vRay: the way the eye looks there, not one long: straight across the picture, so its corners say it)

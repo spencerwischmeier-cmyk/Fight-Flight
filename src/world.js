@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
 import { MOMENT } from './moment.js';
 import { SeaLight, seaUniforms } from './sea-light.js';
-import { BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
+import { BACK_VERT, BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
 import { MixedMap, TALL, Standing } from './sky-front.js';
 import { Aurora, LIGHT, GLOW } from './aurora.js';
 import { DUSK_CLOUD, DUSK_CAPS } from './sky.js';
@@ -27,8 +27,6 @@ const MARCH_DEFINES = { STEPS: 'int(uMarch.w)', LIGHT_STEPS: 'int(uLightN.x)', L
 // A full-screen pass whose target is wiped first. A phone's chip works on small tiles of the picture in fast memory
 // of its own: unless told that the old picture is not wanted it copies all of it in from main memory before drawing
 // over every bit of it. A wipe is free there, and next to nothing on other chips.
-// (the sky and sea: the way the eye looks at each corner, straight across the picture between them, and as far off as there is)
-const BACK_VERT = 'in vec3 position; out vec2 vUv; out vec3 vRay; uniform highp vec3 uCamRight, uCamUp, uCamFwd; void main() { vUv = position.xy * 0.5 + 0.5; vRay = uCamFwd + position.x * uCamRight + position.y * uCamUp; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 export function drawOver(pass, renderer, target) {
   renderer.setRenderTarget(target);
   renderer.clear(true, false, false);

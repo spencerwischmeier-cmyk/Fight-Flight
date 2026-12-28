@@ -25,7 +25,7 @@ const FIGURES = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'a
 const STROKE = { a: [0, 1, 1, 0], g: [0, 0, 1, 0], d: [0, -1, 1, 0], b: [1, 0.5, 0, 1], c: [1, -0.5, 0, 1], f: [-1, 0.5, 0, 1], e: [-1, -0.5, 0, 1] };
 export const strokes = n => [...FIGURES[n]].map(s => STROKE[s]);
 const nameGLSL = name => [...name].flatMap((n, k) => strokes(n).map(([s, q, lies]) =>
-  `band(up, ${(q * 8.2).toFixed(1)}, ${lies ? '0.8' : '4.1'}, w.x) * band(s, ${((k ? 4 : -4) + s * 2).toFixed(1)}, ${lies ? '2.7' : '0.7'}, w.y)`)).join(' + ');
+  `bandK(up, ${(q * 8.2).toFixed(1)}, ${lies ? '0.8' : '4.1'}, inW.x) * bandK(s, ${((k ? 4 : -4) + s * 2).toFixed(1)}, ${lies ? '2.7' : '0.7'}, inW.y)`)).join(' + ');
 
 // The same numbers as GLSL constants, for the land's shader.
 export const FIELD_GLSL = `
@@ -33,11 +33,12 @@ const vec2 RUN = vec2(${FIELD.runL.toFixed(1)}, ${FIELD.runW.toFixed(1)});
 const vec3 TAXI = vec3(${FIELD.taxiV.toFixed(1)}, ${FIELD.taxiW.toFixed(1)}, ${FIELD.taxiL.toFixed(1)});
 const vec3 LINKS = vec3(${FIELD.links.map(v => v.toFixed(1)).join(', ')});
 const vec4 APRON = vec4(${FIELD.apron.map(v => v.toFixed(1)).join(', ')});
-float band(float x, float c, float hw, float w);
+float bandK(float x, float c, float hw, float k);
 // the runway's number at each end, 18 m tall, painted to be read by whoever comes in over that end: how much of a pixel is paint
 float runwayName(vec2 b, vec2 w) {
   float up = RUN.x - 65.0 - abs(b.x), s = b.x < 0.0 ? b.y : -b.y, c = 0.0;
   if (abs(up) > 12.0 + w.x || abs(s) > 9.0 + w.y) return 0.0;
+  vec2 inW = 1.0 / w;
   if (b.x < 0.0) c = ${nameGLSL(FIELD.names[0])};
   else c = ${nameGLSL(FIELD.names[1])};
   return min(c, 1.0);
