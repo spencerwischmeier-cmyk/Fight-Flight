@@ -20,7 +20,7 @@ export const OLDPATIENCE = {
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
   expect: 'She is a thousand metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
-  lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11700, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
+  lives: 4, par: 330, ranks: { S: 13500, A: 12400, B: 9600, easy: { S: 11700, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
@@ -104,6 +104,8 @@ export class Patience extends Sand {
     // her yard under her, and her lorries: they run as soon as something of her falls
     if (this._life?.sheds.length) { const s = Math.sin(L.heading), c = Math.cos(L.heading); for (const q of this._life.sheds) if (!q.fell && Math.abs((q.x - L.pos.x) * c - (q.z - L.pos.z) * s) < 45 * OLD.scale && -(q.x - L.pos.x) * s - (q.z - L.pos.z) * c < 190 * OLD.scale + 18) { this.life.crush(q); this.life.run(q, 5, L.pos, 40); this.tell.boom?.(q, 0.6); } }
     if (!this.flee && this.parts > 0) { this.flee = this.t; for (const r of this.beetles) this.life.run(r.e.pos, 1, L.pos); } this.rides.update(dt);
+    // (as the film lets go of him she fills half his picture: for five seconds she cannot shoot him and he cannot fly into her)
+    if (this.filmed && !game.boss?.filming) { this.filmed = false; const P = this.C.player; P.invuln = Math.max(P.invuln, 5); } else if (game.boss?.filming && L.up) this.filmed = true;
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }

@@ -50,7 +50,8 @@ export const KINDS = {
 // ground), and that her great blow is her own. It is hers only from `show` on: until then the world may change before she is seen (`omen`).
 const hurt = (L, list) => { let have = 0, all = 0; for (const i of list) { const e = L.slots[i]; all += e.maxHp; if (L._stands(i)) have += PARTS[i].kind === 'engine' && !e.alive ? e.maxHp : Math.max(0, e.hp); } return all ? have / all : 0; };
 const STAGE = {
-  name: OLD.name, line: OLD.line, music: 'patience', half: [55 * K, OLD.high, OLD.long / 2], mid: 44 * K, loop: 'tracksLoop', shape: 'box', tint: [1.9, 1.45, 1.05], blow: { own: true, first: OLD.blow.first, every: OLD.blow.every.normal },
+  name: OLD.name, line: OLD.line, music: 'patience', half: [55 * K, OLD.high, OLD.long / 2], mid: 44 * K, loop: 'tracksLoop', station: { bow: 52, up: 165, fills: 0.48 }, shape: 'box',          // (station: where the film gives him his aircraft back: near enough to be afraid, far enough to turn)
+  tint: [1.9, 1.45, 1.05], blow: { own: true, first: OLD.blow.first, every: OLD.blow.every.normal },
   steps: [{ left: L => hurt(L, OLD.steps[0].parts) }, { left: L => L.lostE.size === 2 ? 0 : hurt(L, ENGINES) * 0.6 + hurt(L, PLATES) * 0.4 }, { left: L => L.up ? L.phase === 'open' ? Math.max(0.01, L.slots[CORE].hp / L.slots[CORE].maxHp) : 1 : 0 }],
   film: [{ s: 3.6, from: [0.44, 0.035, -1.55], to: [0.41, 0.05, -1.18], look: [0, 0.30, -0.35], fov: 62 }, { s: 2.6, from: [0.50, 0.30, 0.30], to: [0.50, 0.34, -0.25], look: [0, 0.24, -0.45], fov: 58 }, { s: 3.4, his: true, back: 900, up: 34, fill: 0.86 }],
   short: [{ s: 3, his: true, back: 900, up: 34, fill: 0.86 }],
