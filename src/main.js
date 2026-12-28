@@ -1025,7 +1025,7 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet'));
-  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
+  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize); renderer.initRenderTarget?.(jet.sun.shadow.map);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by. Put on the chip at once: the first thing drawn that throws no shadow found none there, and the chip refused the draw, GL_INVALID_OPERATION: round 30)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   orderPasses(jet.probe, { scene: world.backdrop, camera });
   renderer.setOpaqueSort(solidFirst);
