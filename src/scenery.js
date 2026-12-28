@@ -1746,6 +1746,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
     const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
     items.forEach((it, k) => { if (!it.lazy) go(() => { const n = triangles; it.shade = sh[k]; detailOne(it, step); triangles = n; }); });
+    if (frost && !frost.isl.grow) for (const f of shadeSteps(to, items.indexOf(frost))) go(f);      // (the north lies within reach of nearly every start: its shadows were sixteen pieces, the dearest thing in each of the flight's first sixteen frames)
     go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t));
     // (what lies on the ground beside houses, sheds and parked aircraft asks where the sun stands: where it will. Those lists are worked through here, for nobody draws the world now)
     const S = atmo.kept.get(to), d = to === sky || !S ? atmo.sunDir : new THREE.Vector3(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el));
