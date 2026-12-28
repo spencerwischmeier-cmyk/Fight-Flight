@@ -10,12 +10,12 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { DECK, portAt, starAt } from './carrier-shape.js';
 import { MASK, SKIN_VERT, SKIN_FRAG, FIT_VERT, FIT_FRAG, SHADE_VERT, SHADE_FRAG, deckUniforms } from './carrier-deck-look.js';
-import { deckSteps, deckSheet, kitSpeck, wings } from './carrier-deck-shape.js';
+import { deckSteps, deckSheet, kitSpeck, underDeck, wings } from './carrier-deck-shape.js';
 import { HELI, heliAt } from './carrier-heli.js';
 import { Crew, PEOPLE } from './carrier-crew.js';
 import { lookLess } from './base-ground.js';
 import { HULL_VERT, HULL_FRAG } from './carrier-deck-hull.js';
-import { InSight, lookFrom, seenAt } from './in-sight.js';
+import { InSight, SIGHT, lookFrom, seenAt } from './in-sight.js';
 
 const WANDS = PEOPLE.map((p, i) => (['director', 'beckon'].includes(p[4]) || (p[4] === 'tow' && p[0] === 'yellow') ? i : -1)).filter(i => i >= 0);
 const REACH = 1300, PLANES = 2600, Y = DECK.y, C = DECK.cat, SW = 512, SL = 2048, FINE = 768;          // (SW x SL: the sheet of shadows, 16 by 15 cm a dot, 2 bytes each; FINE: how large the photograph is kept)
@@ -64,7 +64,24 @@ export class DeckClose {
     }
     // (and without the deck's own plates, which are my skin's at every distance: two sheets a finger apart would flicker from two kilometres off)
     const topless = function* (g, list) { const p = g.attributes.position.array, to = []; for (let i = 0; i < list.length; i += 3) { if (i % 9000 === 8997) yield; const a = p[list[i] * 3 + 1], b = p[list[i + 1] * 3 + 1], c = p[list[i + 2] * 3 + 1]; if (!(Math.min(a, b, c) > Y - 0.02 && Math.max(a, b, c) < Y + 0.1)) to.push(list[i], list[i + 1], list[i + 2]); } const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(new THREE.BufferAttribute(new list.constructor(to), 1)); b.boundingSphere = g.boundingSphere; return b; };
-    this.whole = g; this.bare = yield* topless(g, new a.constructor(keep)); this.decked = yield* topless(g, a); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = yield* topless(s, s.index.array); }
+    this.whole = g; this.bare = yield* topless(g, new a.constructor(keep)); this.decked = yield* topless(g, a); yield* this._lid(); const s = this.ship.simple?.geometry; if (s?.index) { this.simple = s; this.simply = yield* topless(s, s.index.array); }
+  }
+
+  // Her hull once more, for whoever stands on her deck: the same corners, first all that reaches over the deck, in its order, then her sides in small places, so that what the deck hides is left out (underDeck)
+  *_lid() {
+    const b = this.bare, p = b.attributes.position.array, I = b.index.array, over = [], under = new Map();
+    for (let i = 0; i < I.length; i += 3) {
+      if (i % 6000 === 5997) yield; const A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3, hi = Math.max(p[A + 1], p[B + 1], p[C + 1]); if (hi > Y - 0.03) { over.push(I[i], I[i + 1], I[i + 2]); continue; }
+      const deep = Y - hi, key = `${deep < 0.5 ? 0 : deep < 1 ? 1 : deep < 2 ? 2 : deep < 6 ? 3 : 4} ${Math.floor((p[A] + p[B] + p[C]) / 36)} ${Math.floor((p[A + 2] + p[B + 2] + p[C + 2]) / 36)}`;
+      let q = under.get(key); if (!q) under.set(key, q = { list: [], box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9] }); q.list.push(I[i], I[i + 1], I[i + 2]); for (const v of [A, B, C]) for (let k = 0; k < 3; k++) { q.box[k] = Math.min(q.box[k], p[v + k]); q.box[k + 3] = Math.max(q.box[k + 3], p[v + k]); }
+    }
+    const all = new I.constructor(I.length); all.set(over); let at = over.length; const sides = []; for (const q of under.values()) { all.set(q.list, at); sides.push({ box: q.box, from: at, to: at += q.list.length }); }
+    const g = new THREE.BufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); g.setIndex(new THREE.BufferAttribute(all, 1)); this.lid = g; this.lidOver = over.length; this.sides = sides;
+  }
+  // `eye` in the ship's metres: her hull as it is seen from there, or null: the whole of it
+  lidded(eye) {
+    if (!this.lid) return null; const S = this.steels ??= new InSight(this.ship.hull), hidden = SIGHT.all ? null : underDeck(eye); S.start(); if (!hidden) return null;
+    S.add(0, this.lidOver); for (const q of this.sides) if (!hidden(q.box)) S.add(q.from, q.to); this.lid.setDrawRange(S.at[0], S.many[0]); return this.lid;
   }
 
   // ---------------------------------------------------------------- the shadows
@@ -112,7 +129,7 @@ export class DeckClose {
     if (!this.on) { this.on = true; this.paint = S.hull.material; this._wear(this.steel); if (this.bare) S.hull.geometry = close ? this.bare : this.decked; if (this.simply) S.simple.geometry = this.simply; }
     const dt = clamp(now - this.then, 0, 0.1), u = this.u; this.then = now; this.near = close; if (close) S.squad.visible = false;
     for (const m of this.shown) { m.visible = close || m === this.skin || (m === this.parked && d < PLANES + 160); if (m.visible) m.matrixWorld.copy(S.body); m.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, S.body); }
-    if (this.fits) { lookFrom(camera, game.world?.height ?? 780); if (this.fit.visible) this.fits.seeOn(S.body); if (this.parked.visible) this.planes.seeOn(S.body); }      // (what of it is in the picture: in-sight.js)
+    if (this.fits) { lookFrom(camera, game.world?.height ?? 780); if (this.fit.visible) this.fits.seeOn(S.body, underDeck(S.toShip(camera.position, _b))); if (this.parked.visible) this.planes.seeOn(S.body); }      // (what of it is in the picture: in-sight.js)
     // ---- the light there is
     const jet = game.jet, world = game.world, atmo = jet?.atmo ?? game.atmo, amb = atmo?.ambSky, sun = u.uSunDir.value;
     if (jet?.sun && !jet.studio) u.uSunE.value.set(jet.sun.color.r, jet.sun.color.g, jet.sun.color.b).multiplyScalar(jet.sun.intensity ?? 1);

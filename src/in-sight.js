@@ -29,7 +29,7 @@ class Ids {
     for (;;) { const s = this.slot[i]; if (s < 0) { const o = this.n * 4; K[o] = a; K[o + 1] = b; K[o + 2] = c; K[o + 3] = d; this.slot[i] = this.n; return this.n++; } const o = s * 4; if (K[o] === a && K[o + 1] === b && K[o + 2] === c && K[o + 3] === d) return s; i = i + 1 & this.mask; }
   }
 }
-export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bone, whole = false, loose, thin, tint, shade, rough = [] } = {}) {
+export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bone, whole = false, loose, thin, tint, shade, rough = [], floor = -1 / 0 } = {}) {
   const many = (to - from) / 3; if (many < 1) return [];
   let least = 1 / 0, most = -1; for (let i = from; i < to; i++) { const c = idx[i]; if (c < least) least = c; if (c > most) most = c; }
   const n = most - least + 1, up = new Int32Array(n), find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, join = (a, b) => { a = find(a); b = find(b); if (a !== b) up[a > b ? a : b] = a > b ? b : a; };
@@ -48,14 +48,15 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     const ex = pos[b] - pos[a], ey = pos[b + 1] - pos[a + 1], ez = pos[b + 2] - pos[a + 2], fx = pos[c] - pos[a], fy = pos[c + 1] - pos[a + 1], fz = pos[c + 2] - pos[a + 2], X = (ey * fz - ez * fy) / 2, Y = (ez * fx - ex * fz) / 2, Z = (ex * fy - ey * fx) / 2;
     const S = Math.sqrt(X * X + Y * Y + Z * Z); q.s += S; if (nor) { q.nx += nor[a] * S; q.ny += nor[a + 1] * S; q.nz += nor[a + 2] * S; } else { q.nx += X; q.ny += Y; q.nz += Z; }      // (the way it is wound says nothing here: the builders write the normals out)
   }
-  yield; const places = new Map(); let last = null, lx = 1e9, ly = 0, lz = 0;
+  yield; const places = new Map(); let last = null, lx = 1e9, ly = 0, lz = 0, other = [null, 1e9, 0, 0], low = false;      // (`floor`: what lies wholly under that height has places of its own, each with its box: a deck may hide them, carrier-deck.js)
   for (const q of list) {
     // (a bar's surface is four times its length times its thickness, a painted line's once)
     const l = Math.max(0.01, Math.hypot(q.hx - q.lx, q.hy - q.ly, q.hz - q.lz)), open = q.s > 0 ? Math.min(1, Math.hypot(q.nx, q.ny, q.nz) / q.s) : 0, w = q.s / l * (0.25 + 0.75 * open) * (q.lit ? 4 : q.wire ? 1.35 : 1);
     q.w = w; q.kind = q.last ? KINDS - 1 : 0; if (!q.last) while (q.kind < KINDS - 1 && w <= THIN[q.kind]) q.kind++;
-    const cx = (q.lx + q.hx) / 2, cz = (q.lz + q.hz) / 2, key = q.loose ? 'loose' : whole ? (q.last ? 'last' : '') : q.last ? `last${q.bone}` : bone ? `b${q.bone}` : (() => {
+    if (q.hy < floor !== low) { low = !low; const was = other; other = [last, lx, ly, lz]; [last, lx, ly, lz] = was; }
+    const deep = floor - q.hy, under = low && !q.loose && !q.last ? `u${deep < 0.5 ? 0 : deep < 1 ? 1 : deep < 2 ? 2 : 3} ` : '', side = under ? cell / 3 : cell, cx = (q.lx + q.hx) / 2, cz = (q.lz + q.hz) / 2, key = q.loose ? 'loose' : whole ? (q.last ? 'last' : '') : q.last ? `last${q.bone}` : bone ? `b${q.bone}` : (() => {
       // (what was made one after the other and stands together stays together, in that order: a painted face a finger before its board is told from it, far off, only by being drawn after it)
-      const cy = (q.ly + q.hy) / 2, near = last !== null && Math.hypot(cx - lx, cy - ly, cz - lz) < Math.max(4, l) && Math.hypot(cx - places.get(last).ax, cz - places.get(last).az) < cell; lx = cx; ly = cy; lz = cz; return last = near ? last : `${Math.floor(cx / cell)} ${Math.floor(cz / cell)}`;
+      const cy = (q.ly + q.hy) / 2, near = last !== null && Math.hypot(cx - lx, cy - ly, cz - lz) < Math.max(4, l) && Math.hypot(cx - places.get(last).ax, cz - places.get(last).az) < side && (!under || last.startsWith(under)); lx = cx; ly = cy; lz = cz; return last = near ? last : `${under}${Math.floor(cx / side)} ${Math.floor(cz / side)}`;
     })();
     let p = places.get(key); if (!p) places.set(key, p = { lx: 1 / 0, ly: 1 / 0, lz: 1 / 0, hx: -1 / 0, hy: -1 / 0, hz: -1 / 0, bone: q.bone, last: q.last, loose: q.loose, ax: cx, az: cz });
     p.lx = Math.min(p.lx, q.lx); p.ly = Math.min(p.ly, q.ly); p.lz = Math.min(p.lz, q.lz); p.hx = Math.max(p.hx, q.hx); p.hy = Math.max(p.hy, q.hy); p.hz = Math.max(p.hz, q.hz); q.place = p;
@@ -71,7 +72,7 @@ export function* tidying(pos, idx, from, to, { cell = 60, nor, clear, glows, bon
     return all.map((p, i) => [at + (i ? ends[i * KINDS - 1] : 0) * 3, Array.from({ length: KINDS }, (_, k) => at + ends[i * KINDS + k] * 3)]);
   };
   const first = lay(was, mine, from), more = []; for (let i = 0; i < rough.length; i++) { yield; const [T, bitOf] = yield* roughly(pos, nor, tint, was, mine, list, rough.slice(0, i + 1), [x0, y0, z0], bone, shade); more.push([rough[i], lay(T, bitOf, idx.length)]); }
-  return all.map((p, i) => ({ x: (p.lx + p.hx) / 2, y: (p.ly + p.hy) / 2, z: (p.lz + p.hz) / 2, r: Math.hypot(p.hx - p.lx, p.hy - p.ly, p.hz - p.lz) / 2 + (p.loose ? 1e9 : 0.5), bone: p.bone, from: first[i][0], upto: first[i][1], rough: more.map(([g, L]) => [g, ...L[i]]) }));
+  return all.map((p, i) => ({ x: (p.lx + p.hx) / 2, y: (p.ly + p.hy) / 2, z: (p.lz + p.hz) / 2, r: Math.hypot(p.hx - p.lx, p.hy - p.ly, p.hz - p.lz) / 2 + (p.loose ? 1e9 : 0.5), bone: p.bone, ...(p.hy < floor ? { box: [p.lx, p.ly, p.lz, p.hx, p.hy, p.hz] } : {}), from: first[i][0], upto: first[i][1], rough: more.map(([g, L]) => [g, ...L[i]]) }));
 }
 // (all at once; tidying() stops for breath, for whoever makes things a piece a frame)
 export const tidy = (...a) => { const it = tidying(...a); let q = it.next(); while (!q.done) q = it.next(); return q.value; };
@@ -157,10 +158,10 @@ export class InSight {
   end() { const g = this.mesh.geometry; g.setDrawRange(this.n ? this.at[0] : 0, this.n ? this.many[0] : 0); if (!this.n) this.mesh.visible = false; }
   // each frame, after lookFrom(): a still mesh whose places are where the world is
   see(all = false) { this.start(); for (const p of this.places) { if (all) { this.add(p.from, p.upto[KINDS - 1]); continue; } const d = seenAt(p.x, p.y, p.z, p.r); if (d >= 0) put(this, p, d); } this.end(); }
-  // the same for what stands on something that moves as one (the ship): M, where that is
-  seeOn(M) {
+  // the same for what stands on something that moves as one (the ship): M, where that is; `hidden(box)`: is all of that behind something?
+  seeOn(M, hidden = null) {
     const e = M.elements; this.start();
-    for (const p of this.places) { const d = p.r > 1e8 ? 0 : seenAt(e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12], e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13], e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14], p.r, false); if (d >= 0) put(this, p, d); }
+    for (const p of this.places) { if (hidden !== null && p.box !== undefined && !SIGHT.all && hidden(p.box)) continue; const d = p.r > 1e8 ? 0 : seenAt(e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12], e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13], e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14], p.r, false); if (d >= 0) put(this, p, d); }
     this.end();
   }
   // the same for things that stand on rows of a table T (base-crew.js, twelve numbers a row), in a frame F of their own: { x, y, z, ax, az }

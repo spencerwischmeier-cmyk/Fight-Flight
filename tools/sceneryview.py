@@ -114,13 +114,13 @@ OVER = '#version 300 es\nprecision highp float; in vec3 position; out vec2 vUv; 
 sizes, w, h = [], W, H
 for i in range(6): w, h = max(2, int(w / 2 + .5)), max(2, int(h / 2 + .5)); sizes.append((w, h))
 downs, ups = [target(*z, False, 0x881A, 0x140B) for z in sizes], [target(*z, False, 0x881A, 0x140B) for z in sizes[:5]]
-def over(to, size, frag, vals):
-    gl.glBindFramebuffer(0x8D40, to); gl.glViewport(0, 0, *size); p, us = program(OVER[16:], frag, {}, True); gl.glUseProgram(p); setu(us, vals)
+def over(to, size, frag, vals, vert=None):
+    gl.glBindFramebuffer(0x8D40, to); gl.glViewport(0, 0, *size); p, us = program(vert or OVER[16:], frag, {}, True); gl.glUseProgram(p); setu(us, vals)
     vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
-def glow(lo_hi):
+def glow(lo_hi, g):
     src, (sw, sh) = hdrT, (W, H)
     for i in range(6): over(downs[i][0], sizes[i], S['down'], {'uTex': src, 'uTexel': [1 / sw, 1 / sh], 'uFrom': lo_hi, 'uFirst': [int(i == 0)]}); src, (sw, sh) = downs[i][1], sizes[i]
-    for i in range(4, 0, -1): over(ups[i][0], sizes[i], S['up'], {'uTex': src, 'uAdd': downs[i][1], 'uTexel': [1 / sw, 1 / sh]}); src, (sw, sh) = ups[i][1], sizes[i]
+    for i in range(4, 0, -1): over(ups[i][0], sizes[i], S['up'], {'uTex': src, 'uAdd': downs[i][1], 'uTexel': [1 / sw, 1 / sh], **({'uVeilK': [1 / max(g['uBloomStrength'][0], 1e-3) if i == 1 else 0], 'uHdr': hdrT, 'uRes': [W, H], 'uSun': g['uSun'], 'uSunGlare': g['uSunGlare']} if S.get('upVert') else {})}, S.get('upVert')); src, (sw, sh) = ups[i][1], sizes[i]      # (round 31: the last of them has the sun's wide veil)
     return src
 pics = []
 for fr in S['frames']:
@@ -149,7 +149,7 @@ for fr in S['frames']:
         else: gl.glDrawArrays(mode, 0, d['count'])
     gl.glFinish(); ms = (time.process_time() - t0) * 1000
     gl.glBindFramebuffer(0x8D40, out); gl.glDisable(0x0B71); gl.glDisable(0x0BE2); gl.glDisable(0x0B44)
-    bloomT = glow(fr['from'])
+    bloomT = glow(fr['from'], {'uBloomStrength': [0], 'uSun': [0, 0, 1, 0], 'uSunGlare': [0, 0, 0, 0], **fr['grade']})
     if fr.get('dump'):
         os.makedirs(os.path.dirname(fr['dump']), exist_ok=True); a = np.empty((H, W, 4), np.float16); gl.glBindFramebuffer(0x8D40, hdr); gl.glReadPixels(0, 0, W, H, 0x1908, 0x140B, a.ctypes.data); a.tofile(fr['dump'] + '.hdr'); json.dump({'w': W, 'h': H, 'sky': fr['sky'], 'grade': {k: x for k, x in fr['grade'].items() if k != 'uNoise'}}, open(fr['dump'] + '.json', 'w'))
     gl.glBindFramebuffer(0x8D40, out); gl.glViewport(0, 0, OW, OH)

@@ -4,7 +4,7 @@ import { Pass } from './textures.js';
 import { drawOver } from './world.js';
 import { gradeFor } from './grade.js';
 import { cutTable, ToneTable } from './tone-table.js';
-import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, FINAL_VERT } from './shaders.js';
+import { BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, BLOOM_UP_VERT, FINAL_FRAG, FINAL_VERT } from './shaders.js';
 
 const LEVELS = 6;
 // The glow is put together again only as far as a quarter of the screen's size, not half: side by side nobody can tell, and it
@@ -29,7 +29,6 @@ export class Post {
   constructor(renderer, opts = {}) {
     this.renderer = renderer;
     this.down = new Pass(BLOOM_DOWN_FRAG, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 }, uFrom: { value: new THREE.Vector2(0.9, 2.6) } });
-    this.up = new Pass(BLOOM_UP_FRAG, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() } });
     const cut = opts.table === false ? null : cutTable(FINAL_FRAG);      // (the tone curve and the grade from a table: src/tone-table.js)
     this.final = new Pass(cut?.frag ?? FINAL_FRAG, {
       uHdr: { value: null }, uBloom: { value: null }, uProbe: { value: opts.probe ?? null }, uNoise: { value: opts.noise ?? null },
@@ -40,6 +39,8 @@ export class Post {
       uRes: { value: new THREE.Vector2() }, uHeat: { value: new THREE.Vector4(0, 0, 1, 0) }, uHeatWay: { value: new THREE.Vector3(0, 1, 1) },
       uSun: { value: new THREE.Vector4(0, 0, 0.01, 0) }, uSunGlare: { value: new THREE.Vector4() },      // (the sun in the picture: Post.sunAt)
     }, { vertexShader: FINAL_VERT });
+    const { uHdr, uRes, uSun, uSunGlare } = this.final.u;      // (the glow's last picture has the sun's wide veil in it, and asks for the sun as the last pass does)
+    this.up = new Pass(BLOOM_UP_FRAG, { uTex: { value: null }, uAdd: { value: null }, uTexel: { value: new THREE.Vector2() }, uVeilK: { value: 0 }, uHdr, uRes, uSun, uSunGlare }, { vertexShader: BLOOM_UP_VERT });
     this.table = cut ? new ToneTable(cut, this.final.u) : null;
     this.downRT = []; this.upRT = [];
     this.format = smallFormat(renderer);
@@ -104,15 +105,15 @@ const h = moment.heat * 30 / Math.max(this.iris, 0.2); u.uSun.value.set(0.5, 0.4
       drawOver(d, r, this.downRT[i]);
       src = this.downRT[i]; sw = src.width; sh = src.height;
     }
+    const f = this.final.u; f.uHdr.value = hdr.texture;
     let low = this.downRT[LEVELS - 1];
     for (let i = LEVELS - 2; i >= FINEST; i--) {
       u.u.uTex.value = low.texture; u.u.uTexel.value.set(1 / low.width, 1 / low.height);
-      u.u.uAdd.value = this.downRT[i].texture;
+      u.u.uAdd.value = this.downRT[i].texture; u.u.uVeilK.value = i === FINEST ? 1 / Math.max(f.uBloomStrength.value, 1e-3) : 0;
       drawOver(u, r, this.upRT[i]);
       low = this.upRT[i];
     }
-    const f = this.final.u;
-    f.uHdr.value = hdr.texture; f.uBloom.value = this.upRT[FINEST].texture; f.uTime.value = time;
+    f.uBloom.value = this.upRT[FINEST].texture; f.uTime.value = time;
     this.table?.fresh(r);
     this.final.render(r, null);
   }

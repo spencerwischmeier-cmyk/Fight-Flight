@@ -16,7 +16,7 @@ const VIEWS = {
   long: [[-900, 0, 60, 0], [-430, 0, 2.4, -14], [330, 30, 2.4, -150]].map(at => ({ at, speed: 0, fov: 11 })),
   // (over: along and across the runway, metres above the ground there: the woods' own trees, src/trees.js)
   woods: [[2600, 300, 60, 0], [2600, 300, 60, 120], [3200, 1900, 90, -70], [-2400, 2400, 150, 40], [4200, -900, 45, 200], [1500, 3200, 300, 150], [-1200, 4300, 110, -20], [5200, 1200, 700, 90]].map(over => ({ over, speed: 200, gear: 0 })),
-  ship: [[-6, 110, 21.4], [-6, 60, 21.4], [-4, 420, 45], [-10, 900, 80], [-10, 1250, 100], [-300, 40, 60, 90], [260, -200, 90, -130]].map(ship => ({ ship, speed: 0 })),
+  ship: [[-6, 110, 21.4], [-6, 60, 21.4], [8, -90, 26, 170], [-12, 40, 25, -70], [14, 20, 30, 80], [-8, 170, 34, 0], [-4, 420, 45], [-10, 900, 80], [-10, 1250, 100], [-300, 40, 60, 90], [260, -200, 90, -130]].map(ship => ({ ship, speed: 0 })),
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 280000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR }); page.on('pageerror', e => console.log('page error', String(e).slice(0, 300)));

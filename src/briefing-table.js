@@ -438,7 +438,7 @@ export function installTable({ renderer, world, post }) {
   function draw(dt) {
     owed += dt; const rests = over && !shut && !pick && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
     if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
-    const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.autoClear = was;
+    const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.autoClear = false; world.finish?.(); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
   }
   // The names stand beside what they name, each on the end of a thin line: where, src/briefing-frame.js says a few times a second; in between they go with what they name.

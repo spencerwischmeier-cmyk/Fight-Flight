@@ -158,11 +158,13 @@ export const AROUND_STONE = `
 // lean on the larger, which makes them join up like the branches of a tree.
 const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const SCALES = [[210, 17], [104, 8.5], [52, 4.4]], cut = [0, 0, 0];
-function gully(x, y, gx, gy, k) {                            // height -1 to 1 and its slope at a place, for cells one unit across
-  const l = Math.hypot(gx, gy) || 1, dx = -gy / l * 6.2832, dy = gx / l * 6.2832, i0 = Math.floor(x), j0 = Math.floor(y), fx = x - i0, fy = y - j0;
-  let a = 0, b = 0, w = 0;
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const px = fx - i - hash(i0 + i, j0 + j, k), py = fy - j - hash(i0 + i, j0 + j, k + 7), q = 1 - (px * px + py * py) * 0.55;
+// (where in each cell its wave stands: asked nine times over by every square, so the ones a piece of ground needs are laid out first)
+const standsIn = (x0, x1, y0, y1, k) => { const a = Math.floor(x0) - 1, b = Math.floor(y0) - 1, w = Math.floor(x1) + 2 - a, h = Math.floor(y1) + 2 - b, at = new Float64Array(w * h * 2); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 2; at[o] = hash(a + i, b + j, k); at[o + 1] = hash(a + i, b + j, k + 7); } return { a, b, w, at }; };
+function gully(x, y, gx, gy, C) {                            // height -1 to 1 and its slope at a place, for cells one unit across
+  const l = Math.sqrt(gx * gx + gy * gy) || 1, dx = -gy / l * 6.2832, dy = gx / l * 6.2832, i0 = Math.floor(x), j0 = Math.floor(y), fx = x - i0, fy = y - j0;
+  let a = 0, b = 0, w = 0; const at = C.at, wide = C.w * 2;
+  for (let j = -1; j <= 1; j++) for (let i = -1, o = (j0 + j - C.b) * wide + (i0 - 1 - C.a) * 2; i <= 1; i++, o += 2) {
+    const px = fx - i - at[o], py = fy - j - at[o + 1], q = 1 - (px * px + py * py) * 0.55;
     if (q <= 0) continue;
     const t = q * q * q, m = px * dx + py * dy; a += Math.cos(m) * t; b -= Math.sin(m) * t; w += t;
   }
@@ -177,18 +179,20 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const { n, u: U0, v: V0, size } = RELIEF, cell = size / n, H = new Float32Array(n * n), GU = new Float32Array(n * n), GV = new Float32Array(n * n), D = new Float32Array(n * n);
   const n1 = isl.n + 1, h = isl.h, map = new Uint8Array(n * n * 4).fill(128);
   for (let i = 3; i < map.length; i += 4) map[i] = 0;
-  const node = (i, j) => { i = clamp(i, 1, isl.n - 1); j = clamp(j, 1, isl.n - 1); const o = j * n1 + i; return [h[o], (h[o + 1] - h[o - 1]) / (2 * isl.cell), (h[o + n1] - h[o - n1]) / (2 * isl.cell)]; };
-  const jobs = [];
+  const last = isl.n - 1, wide = 2 * isl.cell, inside = i => (i < 1 ? 1 : i > last ? last : i);
+  const jobs = [], cells = SCALES.map(([len], k) => standsIn(U0 / len + 40, (U0 + size) / len + 40, V0 / len + 90, (V0 + size) / len + 90, k * 13 + 1));
   for (let from = 0; from < n; from += 5) jobs.push(() => {      // (five rows a go: ten were 10 to 13 ms of one frame of the menu)
     for (let j = from; j < Math.min(n, from + 5); j++) for (let i = 0; i < n; i++) {
       const u = U0 + (i + 0.5) * cell, v = V0 + (j + 0.5) * cell, p = L.at(u, v), x = (p.x - isl.x + isl.radius) / isl.cell, z = (p.z - isl.z + isl.radius) / isl.cell, a = Math.floor(x), b = Math.floor(z), tx = x - a, tz = z - b, o = j * n + i;
-      const q = [node(a, b), node(a + 1, b), node(a, b + 1), node(a + 1, b + 1)], mix = k => (q[0][k] * (1 - tx) + q[1][k] * tx) * (1 - tz) + (q[2][k] * (1 - tx) + q[3][k] * tx) * tz;
-      const y = mix(0), gx = mix(1), gz = mix(2), gu = gx * L.ax + gz * L.az, gv = gz * L.ax - gx * L.az, s = Math.hypot(gu, gv);
+      // (height and slope between the four corners of its square, with no small lists made: a hundred thousand squares)
+      const a0 = inside(a), a1 = inside(a + 1), b0 = inside(b) * n1, b1 = inside(b + 1) * n1, p0 = b0 + a0, p1 = b0 + a1, p2 = b1 + a0, p3 = b1 + a1, sx = 1 - tx, sz = 1 - tz;
+      const y = (h[p0] * sx + h[p1] * tx) * sz + (h[p2] * sx + h[p3] * tx) * tz, gx = ((h[p0 + 1] - h[p0 - 1]) / wide * sx + (h[p1 + 1] - h[p1 - 1]) / wide * tx) * sz + ((h[p2 + 1] - h[p2 - 1]) / wide * sx + (h[p3 + 1] - h[p3 - 1]) / wide * tx) * tz;
+      const gz = ((h[p0 + n1] - h[p0 - n1]) / wide * sx + (h[p1 + n1] - h[p1 - n1]) / wide * tx) * sz + ((h[p2 + n1] - h[p2 - n1]) / wide * sx + (h[p3 + n1] - h[p3 - n1]) / wide * tx) * tz, gu = gx * L.ax + gz * L.az, gv = gz * L.ax - gx * L.az, s = Math.sqrt(gu * gu + gv * gv);
       H[o] = y; GU[o] = gu; GV[o] = gv;
       const edge = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / 26), m = (1 - 0.6 * step01(420, 900, y)) * step01(0.10, 0.42, s) * step01(5, 30, y) * edge * edge * (3 - 2 * edge);
       if (m <= 0) continue;
       let su = gu, sv = gv, d = 0;
-      SCALES.forEach(([len, high], k) => { gully(u / len + 40, v / len + 90, su, sv, k * 13 + 1); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; });
+      for (let k = 0; k < SCALES.length; k++) { const len = SCALES[k][0], high = SCALES[k][1]; gully(u / len + 40, v / len + 90, su, sv, cells[k]); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; }
       D[o] = d * m;
     }
   });
@@ -206,8 +210,8 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const grain = (x, z, c) => { const N = noiseN, a = (x % 1 + 1) % 1 * N - 0.5, b = (z % 1 + 1) % 1 * N - 0.5, i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j, g = (p, q) => noise[((q + N) % N * N + (p + N) % N) * 4 + c] / 255; return (g(i, j) * (1 - s) + g(i + 1, j) * s) * (1 - t) + (g(i, j + 1) * (1 - s) + g(i + 1, j + 1) * s) * t; };
   const shade = (u, v, k) => { const x = (u - U0) / cell - 0.5, z = (v - V0) / cell - 0.5, i = Math.floor(x), j = Math.floor(z); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { if (i + a < 0 || i + a >= n || j + b < 0 || j + b >= n) continue; const o = ((j + b) * n + i + a) * 4 + 3, w = (a ? x - i : 1 - x + i) * (b ? z - j : 1 - z + j); map[o] = Math.min(255, map[o] + 255 * k * w); } };
   const T = TREES, rows = Math.floor((T.v1 - T.v0) / T.step), cols = Math.floor((T.u1 - T.u0) / T.step);
-  const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - 84 + 8 * Math.sin(u / 93 + 0.6) + 7 * Math.sin(v / 58 + 1.3); };
-  const clear = (u, v) => CROFTS.every(c => Math.hypot(u - c[0], v - c[1]) > 26);
+  const track = (u, v) => { const a = Math.abs(u) - 660, b = Math.abs(v + 42) - 162; const x = a > 0 ? a : 0, y = b > 0 ? b : 0; return Math.sqrt(x * x + y * y) + Math.min(Math.max(a, b), 0) - 84 + 8 * Math.sin(u / 93 + 0.6) + 7 * Math.sin(v / 58 + 1.3); };
+  const clear = (u, v) => CROFTS.every(c => { const x = u - c[0], y = v - c[1]; return x * x + y * y > 676; });
   const lane = (u, v) => Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560);      // (under whoever comes in to land nothing stands taller than a bush)
   // (the coast road runs through this country too, 1,400 m out: nothing stands in it, nor hangs its boughs over it)
   const lengths = TOWNS.filter(t => t.island === isl.name).flatMap(t => t.roads.flatMap(r => r.slice(1).map((b, i) => [...r[i], b[0] - r[i][0], b[1] - r[i][1]])));

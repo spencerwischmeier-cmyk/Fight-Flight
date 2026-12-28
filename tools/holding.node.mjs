@@ -12,7 +12,7 @@ T3.EventDispatcher.prototype.addEventListener = function (k, f) { if (k === 'dis
 asked.mem.tex.set = (o, x) => { const t = whose, i = t?.image; x.who = t ? (t.name || t.texture?.name || (i?.src ?? i?.currentSrc ?? '').split('/').slice(-2).join('/') || `${t.type ?? t.constructor.name}, ${t.isRenderTarget ? 'drawn into' : i?.data ? 'numbers' : i?.tagName ?? 'nothing yet'}`) : '?'; return chipSet(o, x); };
 await startGame(); const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return true; } return false; };
 const check = (t, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', t, more); };
-await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(200);
+await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(200); await run(1500, () => g().hangar?.works?.room?.ok); await run(120);      // (the hangar's hall whole too: it is not made while somebody flies, and came in the middle of the missions compared here)
 const ears = () => { let n = 0; for (const l of globalThis._on.values()) n += l.length; for (const l of doc._on.values()) n += l.length; for (const e of doc.all()) for (const l of e._on?.values?.() ?? []) n += l.length; return n; };
 const rows = []; let before = {};
 const count = async what => { globalThis.gc?.(); await new Promise(r => setImmediate(r)); globalThis.gc?.(); const h = asked.held(), m = process.memoryUsage(), by = {}; for (const x of asked.mem.tex.values()) { const o = by[x.s] ??= [0, 0]; o[0]++; o[1] += x.b / 1048576; }

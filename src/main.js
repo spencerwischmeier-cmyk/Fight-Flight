@@ -19,6 +19,7 @@ import { shortStep, SHORT } from './shade-shape.js';
 import { shortWalk } from './walk.js';
 import { Spent } from './spent.js';
 import { HallOnly } from './hall-only.js';
+import { fewWords } from './few-words.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -98,7 +99,7 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false; firstCorner(renderer.getContext());
+renderer.autoClear = false; firstCorner(renderer.getContext()); const words = game.words = params.has('allwords') ? null : fewWords(renderer, !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -187,7 +188,7 @@ function draw() {
   if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
        // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
   const shut = (hallOnly ??= game.hallOnly = new HallOnly(jet.scene, jet, world.backdrop)).shut(camera);      // (in the hangar's hall: only it and the aircraft)
-  world.render(camera, simTime, frameNo);
+  words?.turn(); world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   shadows(); if (shut) hallOnly.hide();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
@@ -214,8 +215,10 @@ function solidFirst(a, b) {
 // one of four bytes a point that the chip clears and writes out with every shadow: this is of one byte (1 MB, not 4). The rest is as three.js makes it.
 function shadowPicture(size) {
   const rt = new THREE.WebGLRenderTarget(size.x, size.y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
+  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedShortType);      // (round 31: 16 bits, not 24 in four bytes: steps of 1.2 mm over the 76 m it looks at, where 46 mm of slack are given anyway. 2 MB less to put away with each)
   d.name = 'sun.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  // (...and nobody draws into the picture beside it: told so once, the chip neither wipes it nor puts it away. three.js says which pictures are drawn into only when that changes)
+  const gl = renderer.getContext(); if (gl.drawBuffers) { renderer.setRenderTarget(rt); gl.drawBuffers([gl.NONE]); renderer.setRenderTarget(null); }
   return rt;
 }
 
@@ -1019,7 +1022,7 @@ async function boot() {
   atmo = new Atmosphere({ sunElevationDeg: num('sunel', 1.4), sunAzimuthDeg: num('sunaz', 20), mieScale: num('mie', 1.6), msStrength: num('ms', 1.5) });
   step('Growing the clouds…', 0.2);
   await nextFrame();
-  world = new World(renderer, atmo, { quality, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
+  world = new World(renderer, atmo, { quality, store, shapeSize: num('shape', 128), clouds: params.get('clouds') !== '0' });
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise, table: params.get('table') !== '0' });

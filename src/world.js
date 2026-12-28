@@ -1,7 +1,7 @@
 // The scenery: sky, sea and clouds, drawn as a few full-screen passes.
 import { lendTables } from './textures.js';
 import * as THREE from 'three';
-import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D } from './textures.js';
+import { Pass, makeWeather, makeWaves, makeNoise2D, makeNoise3D, lightFormat, shakePass } from './textures.js';
 import { MOMENT } from './moment.js';
 import { SeaLight, seaUniforms } from './sea-light.js';
 import { BACK_VERT, BACKGROUND_FRAG, CLOUDS_FRAG, CLOUD_ACCUM_FRAG, HEAVE } from './shaders.js';
@@ -34,8 +34,8 @@ export function drawOver(pass, renderer, target) {
 }
 
 // a picture to draw into, in the bright range the scene needs
-function target(w, h, depth) {
-  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: depth });
+function target(w, h, depth, small) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { type: small?.type ?? THREE.HalfFloatType, format: small?.format ?? THREE.RGBAFormat, depthBuffer: depth });
   rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
   rt.texture.generateMipmaps = false;
   return rt;
@@ -45,6 +45,7 @@ function target(w, h, depth) {
 const spread = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; };
 const SHAKE = Array.from({ length: 16 }, (_, i) => [spread(i + 1, 2), spread(i + 1, 3)]);
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
+const FIRST = 14;      // the frames after a cut that have a ray for every point of the clouds' picture: until a new one weighs no more than it does ever after (uFresh, _still)
 // how much higher than its sky's level a cloud hangs here (heave() in shaders.js, in the same words)
 export const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE * (2.8 + Math.sin(x * 7 + z * 3) + Math.sin(x * -4 + z * 11) + 0.8 * Math.sin(x * 24 - z * 17)); };
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
@@ -89,6 +90,9 @@ export class World {
     const detail = makeNoise3D(renderer, 32, 1);
     this.shapeData = shape.image.data; this.shapeN = shape.image.width;     // kept for cloudAt() below
     this._n = [0, 0, 0, 0];
+
+    this.light = lightFormat(renderer, opts.store);        // the scene's own picture in half the bytes, where the chip is good for it (textures.js); null: as ever
+    this.shake = this.light ? shakePass(this.light.cut) : null;
 
     // uniforms every pass shares
     this.shared = {
@@ -175,12 +179,14 @@ export class World {
     if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
     u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
-    // (round 30: rays coarser than the picture they are gathered in fall elsewhere every frame, in flight too: CLOUD_ACCUM_FRAG)
-    const a = this.accumPass.u, wide = this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
-    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
-    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
+    // (round 30: rays coarser than the picture they are gathered in fall elsewhere every frame, in flight too: CLOUD_ACCUM_FRAG. Round 31: but not while there is no old picture to carry on: the first
+    // frames after a cut have a ray for every point, in a picture of their own that is held ready, or their clouds' edges stood in steps)
+    this.cloudRT = this.fineRT && this.seen < FIRST ? this.fineRT : this.rayRT;
+    const a = this.accumPass.u, wide = this.cloudRT === this.fineRT ? null : this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
+    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
+    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 
@@ -349,7 +355,7 @@ export class World {
   resize(w, h) {
     this.width = w; this.height = h;
     this.hdr?.dispose();
-    this.hdr = target(w, h, true);
+    this.hdr = target(w, h, true, this.light);
     this._cloudTargets();
   }
 
@@ -359,14 +365,20 @@ export class World {
     const cw = Math.max(8, Math.round(this.width / this.q.cloudScale)), ch = Math.max(8, Math.round(this.height / this.q.cloudScale));
     const coarse = this.q.cloudRays > this.q.cloudScale, rw = coarse ? Math.max(8, Math.round(this.width / this.q.cloudRays)) : cw, rh = coarse ? Math.max(8, Math.round(this.height / this.q.cloudRays)) : ch;      // (the rays of one frame, where they are fewer than the points they are gathered in)
     this.cloudRays = coarse ? { x: 1 / rw, y: 1 / rh } : null;
-    if (this.cloudRT && this.cloudRT.width === rw && this.cloudRT.height === rh && this.accum[0]?.width === cw && this.accum[0].height === ch) return;
-    this.cloudRT?.dispose();
+    if (this.rayRT && this.rayRT.width === rw && this.rayRT.height === rh && this.accum[0]?.width === cw && this.accum[0].height === ch) return;
+    this.rayRT?.dispose(); this.fineRT?.dispose();
     // (changed twice before a frame is drawn, the finished one is the first: the second is still empty, and as a memory it left dark
     // lines round every cloud for a dozen frames)
     if (this.accum.length) { if (this.old) this.accum[this.accIdx].dispose(); else this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
     // the cloud pass writes colour and distance side by side
-    this.cloudRT = new THREE.WebGLRenderTarget(rw, rh, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
-    for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+    const rays = (w, h) => {
+      const rt = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+      for (const t of rt.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+      if (this.renderer.extensions?.has?.('EXT_color_buffer_float')) rt.textures[1].format = THREE.RedFormat;      // (how far off: one number, two bytes, not eight)
+      return rt;
+    };
+    this.cloudRT = this.rayRT = rays(rw, rh);
+    this.fineRT = coarse ? rays(cw, ch) : null; if (this.fineRT) this.renderer.initRenderTarget?.(this.fineRT);      // (for the first frames after a cut: _still. Made here, on the chip too, so that no cut has to)
     this.accum = [target(cw, ch, false), target(cw, ch, false)];
     this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch); this.bgPass.u.uGrid.value.set(cw, ch, 1 / cw, 1 / ch);
   }
@@ -405,6 +417,14 @@ export class World {
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;
     const eaten = 0.42 * (0.30 + 0.75 * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
+  }
+
+  // Can there be any cloud at all within r metres of a place, up to 95 m to the side of where the map has it (leant() in shaders.js)? Asked of the map alone: no is certain, yes is not. For the mist on the aircraft (Jet._mist)
+  cloudNear(x, y, z, r) {
+    const low = 1400 + this.field.uCloudLook.value.x, gone = this.field.uDrift.value, w = this.weather, N = w.N, M = N - 1, d = w.texture.image.data; if (y + r < low) return false;
+    const up = Math.max(y - low, 0), qx = x - 0.295 * up - gone.x, qz = z - 0.123 * up - gone.y, wide = r + 125 + 0.3 * r, x1 = Math.floor((qx + wide) / 128 + 0.5), z1 = Math.floor((qz + wide) / 128 + 0.5);
+    for (let j = Math.floor((qz - wide) / 128 - 0.5); j <= z1; j++) for (let i = Math.floor((qx - wide) / 128 - 0.5); i <= x1; i++) { const k = ((j & M) * N + (i & M)) * 4; if (d[k] > 1 && y - r < low + Math.max(d[k + 1] / 255, 0.04) * 5000 + 600) return true; }
+    return false;
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
@@ -461,6 +481,12 @@ export class World {
     const n = this.aurora, was = n.light, a = this.atmo.ambSky, k = 0.55 * this.cloudAmb;
     n.update(this.shared.uCamPos.value, time, Math.min(1, this.bgPass.u.uStars.value / 0.9));
     if (n.light || was) this.cloudPass.u.uAmbTop.value.set(a[0] * this.cloudAmb + LIGHT[0] * GLOW * k * n.light, a[1] * this.cloudAmb + LIGHT[1] * GLOW * k * n.light, a[2] * this.cloudAmb + LIGHT[2] * GLOW * k * n.light);
+  }
+
+  // The scene is drawn, and its picture is still the one drawn into: if that keeps light in four bytes a point, it is shaken by half a step before it is put away (textures.js, lightFormat)
+  finish() {
+    if (!this.shake) return;
+    this.shake.u.uTurn.value = 5.588238 * (this.turns = ((this.turns ?? 0) + 1) % 64); this.renderer.render(this.shake.scene, this.shake.camera);
   }
 
   // Draws sky, sea and clouds into this.hdr. Whatever comes next (the jet) draws on top of it.
