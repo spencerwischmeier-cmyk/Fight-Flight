@@ -259,7 +259,7 @@ Inside a cloud (`within`) the noise is read once more, for dark and light going 
 landing). Each frame then looks at another of sixteen places in its large pixels and reads the noise 0.9 of a level finer (`uShake`), shadows from towers far off get
 a soft edge (`lightFar`, j), strides are a fifth shorter, and the
 background reads the clouds' picture as a smooth curve (`cloudsAt`, `uGrid`: four reads for one; since round 27 in the fight too, or the lit rims at dusk were stairs three points high;
-only the sea seen from under the clouds has the one read). In the fight the rest of it is 0. After a cut the first frames count alike (`uFresh`, `uEven`). What is remembered from the last frame is
+only the sea seen from under the clouds has the one read; round 28: two reads and half the sums where two opposite ones of the four are quite clear, all the open blue). In the fight the rest of it is 0. After a cut the first frames count alike (`uFresh`, `uEven`). What is remembered from the last frame is
 pulled toward the new one as one colour, light and see-through together. Dark lines round clouds came from an empty picture taken for the last one, when the governor's step and the
 picture's size changed before one frame was drawn (`_cloudTargets`). `node tools/skystilltest.node.mjs`; `tools/skysoft.mjs` draws it with `still: 1` and, through the
 game's own blending pass, `blend: 1`. `DUSKY` (shaders.js) is how much the lumps of a torn sky show in the shade.
@@ -666,8 +666,12 @@ only changes the light on the meshes instead of building them again.
 - **The gap** (round 27; `gap` in `sky.js`, `gapAt` in `atmosphere.js`): the storm was one flat grey. Its air is dark now, but for one long bright gap low down toward where the sun stands, torn along its
   top, and a small one far round from it. It is laid into the sky's own table, so the haze, the sea, the clouds' far ends and wet metal all have it and a frame pays nothing. The lowest third of a
   degree of the table is what haze is painted with: it has only `haze` of the gap's light, or hills and scud before the dark sky are white paper, and the sea is pale to one's feet.
+- **From above its deck** (round 28): the storm's fights (Nightwharf, Old Seven) are at 2,200 to 2,700 m, over the deck and among the towers, and nobody had looked there. A cloud's haze is the sky's colour behind it, so the
+  gap's light lay across every tower as a ruled bright band; over the deck the haze goes over slowly from the horizon's to that of the sky above the gap (end of the clouds' march in `shaders.js`), and the towers stand dark
+  before the light. The sea in the deck's holes is darker (`main` of the background). Its glow is that of an overcast (`bloom`, `from` in `grade.js`) and enemies' paint gives back a third more (`others`).
+  Look there first after any change to the storm: `DPR=2 W=844 H=390 /home/claude/run/shot.sh 290 node tools/killreal.chrome.mjs fight4` (two pictures over the deck, two under it); `turnin`, `turnout`: one sky turning into the next.
 - **A stroke lights one cloud** (round 27): its light falls off by the square of what it did, shows the lumps, and reaches the sea, the land and the jet by nearness (`reach` in `storm.js`, 0.32 in `moment.js`).
-- **Rain's curtains** reach down to the sea and are narrower: shafts with a side to them. Plain before a dark horizon; straight before the gap you see little of them.
+- **Rain's curtains** reach down to the sea and are narrower: shafts with a side to them. (Round 28: a storm's own hang a little askew, spread toward the foot, end softly at their sides (`x2`) and unevenly at the foot, and have the haze's colour, not the gap's: with the gap's they were a pale sheet with a ruled foot on the sea, at a quarter of it black blocks. `killreal shafts` shows three places.) Plain before a dark horizon; straight before the gap you see little of them.
 - **On the canopy** (round 27) a bead sits and grows for the first half of its life, then runs back over the glass; its light is the sky's behind it (`vLit`).
 - **From the seat** (`GLASS` in `src/storm.js`, round 26): a hundred beads that the air drives up the canopy and draws out into threads, toward the edges of the picture, none on the coaming; gone when he looks aside or down (`fromSeat`). Paid for with a hundred streaks.
 - Cost while it is on: 700 streaks, 26 drops on the lens (none in the middle of the picture), 14 curtains, a bolt: three

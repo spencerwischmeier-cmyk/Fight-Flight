@@ -451,7 +451,11 @@ void main() {
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
   if (mu > 0.55) S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.04 + 0.15 * smoothstep(0.80, 1.0, mu)) * smoothstep(0.55, 1.0, mu) * exp(-dist / 11000.0));
   vec3 fog = wsum > 1e-5 ? 1.0 - fsum / wsum * exp(-AIR_BLUE * thinAir(dist, ro.y)) : vec3(0.0);      // (and the blue of the air itself: src/air.js)
-  S = mix(S, skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z))) * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
+  vec3 inAir = skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z)));
+  // (round 28: over a storm's deck, where its fights are, the towers stand before the bright gap (gapAt in atmosphere.js) and not in it: they took its light as if it were haze, down to the horizon and not a hair below, a ruled bright line across every
+  // tower. There the haze goes over from the horizon's to that of the sky above the gap, slowly, from the deck's far tops to the towers' heads)
+  if (uUnder.x > 0.0 && ro.y > low) inAir = mix(inAir, mix(hazeColor(rd), skyLut(normalize(vec3(rd.x, max(rd.y * 0.85, 0.12), rd.z))), smoothstep(-0.16, 0.12, rd.y)), uUnder.x * smoothstep(low, low + 600.0, ro.y));
+  S = mix(S, inAir * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
   // (the rays of a low sun lie in miles of air: before a cloud close by, or inside one, there is none of it. Laid over all alike they ended at the horizon in a ruled line across the grey)
   if (uShaft > 0.0 && uUnder.x + uUnder.y <= 0.0) air = mix(vec4(0.0, 0.0, 0.0, 1.0), air, 1.0 - (1.0 - T) * (1.0 - smoothstep(500.0, 7000.0, dist)));
   fragColor = vec4(air.rgb + S * air.a, T * air.a);
@@ -906,8 +910,11 @@ uniform float uFeet; uniform vec4 uGrid;      // (uFeet: how high the lowest clo
 vec4 cloudsAt(vec2 uv, bool plain) {
   if (plain) return texture(uClouds, uv);
   // (the curve's weights as they are; where its four looks fall as two short curves near enough to them, three quarters of the way out from the one point: no root, no division)
-  vec2 at = uv * uGrid.xy - 0.5, f = fract(at), base = at - f + 0.5, lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f)), a = (base - 0.15 + f * (0.55 - 0.15 * f)) * uGrid.zw, b = (base + 0.75 + f * (0.25 + 0.15 * f)) * uGrid.zw;
-  return mix(mix(texture(uClouds, b), texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), texture(uClouds, a), lo.x), lo.y);
+  vec2 at = uv * uGrid.xy - 0.5, f = fract(at), base = at - f + 0.5, a = (base - 0.15 + f * (0.55 - 0.15 * f)) * uGrid.zw, b = (base + 0.75 + f * (0.25 + 0.15 * f)) * uGrid.zw;
+  // (round 28: two opposite ones of the four first. Both quite clear, as in all the open blue: there is no rim here, and two looks and half the sums are saved. What a third would have added is a sixtieth at most, at three points in ten thousand)
+  vec4 p = texture(uClouds, b), q = texture(uClouds, a); if (min(p.a, q.a) > 0.9998) return p;
+  vec2 lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f));
+  return mix(mix(p, texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), q, lo.x), lo.y);
 }
 
 void main() {
@@ -915,6 +922,8 @@ void main() {
   vec4 cl = cloudsAt(vUv, rd.y < -0.01 && uCamPos.y < uFeet);
   // (behind solid cloud neither is worked out; and where less than a twelfth of it shows, only the sky's plain colour that way, the sea as half of the horizon's: the curve above lets a little of it into every cloud's edge)
   vec3 col = cl.a < 0.002 ? vec3(0.0) : cl.a < 0.08 ? skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);
+  // (round 28: over a storm's deck the sea in its holes lies in the deck's own shade. It was the palest thing down there: sheets of light grey with cut edges)
+  if (uVeilLook.r < 0.7 && rd.y < 0.0 && uCamPos.y > uFeet) col *= 1.0 - 0.42 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
   cl.a = min(cl.a, 1.0);
   float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
