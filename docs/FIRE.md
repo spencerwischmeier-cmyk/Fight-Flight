@@ -154,3 +154,11 @@ real shaders by the machine's graphics library. No browser, no queue, seconds a 
 - **Fires are laid furthest first** (`fires` in `_drawParts`): as they lay in the pool, the spurts of a wreck that had flown on beyond its own ball were painted over the middle of it: from astern, which is where he kills from, every kill was a ring round a black hole.
 - **Embers** (`ember`): a hot line along the way it flies. They were little flames that stood upright: a dozen candles in front of the smoke.
 - **`killreal` draws the last six frames before every picture** (`warm`). It drew two, and what is built up from frame to frame was not there yet: clouds of squares and crosses, black specks on the jet, the jet black beside a cloud. That was never the game's fault.
+
+## Round 27: straight through it
+
+- What a ball is made of thins out before the eye (it would paint the picture over seventeen times), so the way through was dark smoke and then nothing. For that half second `Moment._into` (`src/moment.js`) says how far
+  the eye is in it (`heat`), and `Post.sunAt` lays orange licks streaming outward in the place of the sun's glare (`uSun.w` under 0: `glare` in `shaders.js`), on what is dark only: over a clear blue sky it was a pink veil.
+  A glow in the middle of the picture, the first try, was a second sun.
+- `killreal`: the governor stands still now (`GOV=0`). It saw a slow machine and drew the pictures at four fifths, their clouds at a fifth of that: every picture of clouds before this round is coarser than his.
+  New scenes: `rims`, `rimsn` (20 frames drawn, then a slow turn), `stormy`, `wet`, `rain`, `through`, `great`. `ROOT=<another copy>` for the pictures before.

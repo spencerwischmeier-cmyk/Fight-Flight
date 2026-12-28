@@ -694,3 +694,6 @@ See it: `node tools/foeeye.mjs shots/x.png 'skimmer:rear,skimmer:front' 1.35`; `
 - Checks: `node tools/foeglinttest.node.mjs` (glint, sparks, flak). Pictures: `node tools/foeeye.mjs shots/x.png 'heavy:rear@dusk,...' 1.3`; `GUN=1` walks a burst of the gun over it, `BURN=0.7` lights the burner, `DOES` and `THEN` are lines of JavaScript before and after it is laid out (`FOE` is the aircraft).
 
 **Round 26**: with its burner lit an enemy's pipe glows by day too (`day` in `PAINT_COLOR`, `src/foe-paint.js`: orange-yellow at the bottom, red on the petals round it), and the bare metal outside is warmer: straw and blue. `BURN=0.8 node tools/foeeye.mjs shots/x.png 'fighter,ace,winged' 0.9` shows it.
+
+**Round 27**: the bomber's and the transport helicopter's paint is two stops darker (`LOOKS`, `PAINT`): in the noon sun their flanks were white paper. And whole sections of a skin, three to four metres long, are
+a shade apart (`part` in `foe-paint.js`): what is still seen of plates at three hundred metres.
