@@ -1,4 +1,4 @@
-// glwords.chrome.mjs <folder> [<folder> ...] [only=air,seat,fight,field,deck,hall] [top=30] [full] [time] [trace=<file's beginning>: one frame's calls, written out in order] [q=allwords: as three.js says it]
+// glwords.chrome.mjs <folder> [<folder>, or '<folder>?allwords' ...] [only=air,seat,fight,field,deck,hall] [top=30] [full] [time] [prof: and by function] [trace=<file's beginning>: one frame's calls, written out in order] [q=allwords: as three.js says it]
 //
 // How many words a frame says to the chip. In Safari on an iPhone every call of WebGL is written down and carried to another process, whatever is in it: this counts them, call by call and by what was being drawn,
 // and how many said nothing new (the same number to the same place, the same picture in the same slot, a thing switched on that was on). The real page with its own clock (a sixtieth of a second a frame, so both
@@ -8,7 +8,7 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^\w+=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), folders = process.argv.slice(2).filter(a => !/=/.test(a) && a !== 'full' && a !== 'time'), FULL = process.argv.includes('full'), TIME = process.argv.includes('time');
+const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^\w+=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)])), folders = process.argv.slice(2).filter(a => !/=/.test(a) && a !== 'full' && a !== 'time' && a !== 'prof'), FULL = process.argv.includes('full'), TIME = process.argv.includes('time') || process.argv.includes('prof'), PROF = process.argv.includes('prof');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' }, TOP = +(opt.top ?? 30), ONLY = (opt.only ?? 'air,seat,fight,field,deck,hall').split(',');
 const serve = root => new Promise(done => { const s = http.createServer((q, r) => fs.readFile(path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': mime[path.extname(q.url.split('?')[0])] ?? 'application/octet-stream' }); r.end(e ? undefined : d); })).listen(0, () => done(s)); });
 // in the page, before anything of its own: a clock of ours, frames when we say so, the names of the numbers in the shaders
@@ -59,10 +59,10 @@ const VIEWS = {
 };
 const pages = [];
 for (const folder of folders) {
-  const root = path.resolve(folder), tag = path.basename(root), server = await serve(root), page = await browser.newPage(); all[tag] = {};
+  const [dir, asks] = folder.split('?'), root = path.resolve(dir), tag = path.basename(root) + (asks ? ' ' + asks : ''), server = await serve(root), page = await browser.newPage(); all[tag] = {};
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(EARLY, TIME); page.on('console', m => { if (/one list|THREE|shader|INVALID|GL_/i.test(m.text()) && said++ < 6) console.log(tag, m.type(), m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
   await page.setRequestInterception(true); page.on('request', r => (/^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort()));
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&gov=0${opt.q ? '&' + opt.q : ''}`, { waitUntil: 'load' }); await page.bringToFront(); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 200000, polling: 200 });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&gov=0${opt.q ? '&' + opt.q : ''}${asks ? '&' + asks : ''}`, { waitUntil: 'load' }); await page.bringToFront(); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 200000, polling: 200 });
   await js(page, () => window.__clock.take()); await new Promise(r => setTimeout(r, 600)); console.log(tag, 'ready', secs());
   for (let i = 0; i < 24; i++) { await go(page, 120); if (await js(page, () => window.__game.warm && window.__game.skiesAsked && !window.__game.ahead?.jobs?.length)) break; } await go(page, 240); console.log(tag, 'all made', secs(), await js(page, () => { const w = window.__game.words; return w ? JSON.stringify({ slots: w.slots, pictures: w.held(), list: w.list }) : 'as three.js says it'; }));
   if (TIME) { pages.push({ page, tag, server }); continue; }
@@ -86,5 +86,10 @@ if (TIME) for (const [v, stage] of Object.entries(VIEWS)) {
   for (const { page } of pages) { await page.bringToFront(); await stage(page); }
   for (let r = 0; r < 7; r++) for (const { page, tag } of pages) { await page.bringToFront(); (got[tag] ??= []).push(...await page.evaluate(() => { const C = window.__clock, M = window.__meter, o = []; M.hush = true; try { for (let k = 0; k < 4; k++) { const a = C.real(); C.step(30); o.push((C.real() - a) / 30); } } finally { M.hush = false; } return o; })); }
   console.log(v.padEnd(5), Object.entries(got).map(([t, l]) => { l.sort((a, b) => a - b); return `${t}: ${l[0].toFixed(2)} ms at least, ${l[l.length >> 1].toFixed(2)} in the middle`; }).join('; '), `(${secs()})`);
+  if (PROF) for (const { page, tag } of pages) {
+    await page.bringToFront(); const c = await page.createCDPSession(); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 150 }); await c.send('Profiler.start'); await page.evaluate(() => { const M = window.__meter; M.hush = true; try { window.__clock.step(400); } finally { M.hush = false; } });
+    const { profile: q } = await c.send('Profiler.stop'), by = new Map(q.nodes.map(n => [n.id, n])), self = new Map(); q.samples.forEach((id, i) => { const n = by.get(id).callFrame, k = `${n.functionName || '(nameless)'} ${n.url.split('/').pop().split('?')[0]}:${n.lineNumber + 1}`; self.set(k, (self.get(k) ?? 0) + (q.timeDeltas[i + 1] ?? 0) / 1000); });
+    console.log(`  ${tag}, us a frame: ` + [...self].sort((a, b) => b[1] - a[1]).slice(0, TOP).map(([k, v]) => `${k} ${(v / 400 * 1000).toFixed(0)}`).join(', ')); await c.detach();
+  }
 }
 await browser.close(); process.exit(0);

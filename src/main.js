@@ -22,6 +22,7 @@ import { HallOnly } from './hall-only.js';
 import { fewWords } from './few-words.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
+import { WordNet } from './word-net.js';
 import { firstCorner, installPhone } from './phone.js';
 
 window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
@@ -99,7 +100,10 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false; firstCorner(renderer.getContext()); const words = game.words = params.has('allwords') ? null : fewWords(renderer, !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
+renderer.autoClear = false; firstCorner(renderer.getContext());
+let net = game.net = new WordNet({ store, version: book.version, byHand: params.has('allwords'), note: w => book.note(w) });      // (does this phone's chip take it so? If not, all is said in full from the next start on: src/word-net.js)
+net.before(renderer.getContext()); let words = null; if (!net.full) try { words = fewWords(renderer, net.lists && !params.has('manylists')); } catch (e) { console.warn('the few words', e); net.threw(e, 'start'); }
+game.words = net.words = words; if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -150,7 +154,7 @@ const nav = new PadNav({
   moved: () => uiTick('ui-move'),
 });
 // The ring's own two soft ticks (heard in the pause menu too: see sound.ui).
-function uiTick(name) { sound.ui(name); }
+function uiTick(name) { sound.ui(name); touchedAt = last; }
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -754,7 +758,7 @@ const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic'
 let covered = false;
 // Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
 // same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.
-let slips = 0;
+let slips = 0, misdrawn = 0;
 function slip(e) {
   if (slips++ % 60 === 0) setTimeout(() => { throw e; });
   if (slips === 120 && started) setTimeout(() => fail('This flight has come to a stop. Pause, then Restart or Main menu.'), 50);
@@ -771,6 +775,7 @@ function tick(now) {
   if (PERF) longest(now);
   if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
+  if (!STILL && net) try { netStep(took); } catch (e) { net = null; console.warn('the net', e); }
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
@@ -824,7 +829,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else draw();      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else try { draw(); misdrawn = 0; } catch (e) { if (++misdrawn === 3) net?.threw(e); throw e; }      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
@@ -897,6 +902,14 @@ function setPaused(v) {
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   if (v) { pauseDraws = 2; keeping.next(); } else ui.help.hidden = true;
   emit('pause', v);
+}
+// The net under the few words (src/word-net.js) asks the chip now and then whether it has refused anything: at the beginning of a frame, when the last one is most likely done with.
+const netSees = { flying: false, paused: false, calm: false, table: false, hangar: false, warm: false, title: false, first: false, front: false }; let touchedAt = 0;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { touchedAt = last; }, { capture: true, passive: true });
+function netStep(ms) {
+  const s = netSees, b = document.body.classList; s.flying = started; s.paused = paused; s.calm = film.on || combat.alive === 0; s.table = !!table?.on; s.hangar = away(); s.warm = !!game.warm && !newcomers;
+  if (net.due) { s.title = !started && allHere && !ui.start.hidden; s.first = b.contains('fronted'); s.front = !covered && !s.table && !s.hangar && !settingsUp && ui.help.hidden && !replay?.on && !game.menus?.picking && last - touchedAt > 3000; }
+  net.step(Math.min(ms, 100) / 1000, renderer.getContext(), s, renderer);
 }
 // Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
 // starts something else, a mission say, and looks after the enemies itself.
@@ -1380,4 +1393,4 @@ function installTestHook() {
   window.__ready = true;
 }
 
-boot().catch(e => { console.error(e); if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)
+boot().catch(e => { console.error(e); if (net?.threw(e, 'start')) return; if (!window.__joined) fail('Could not start: ' + (e?.message || e)); else window.__sources(e).then(going => { if (!going) fail('Could not start: ' + (e?.message || e)); }); });      // (the joined files may be at fault: then it starts again from the sources, once)

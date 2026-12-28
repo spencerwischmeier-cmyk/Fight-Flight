@@ -13,7 +13,7 @@ export function fewWords(renderer, lists = true) {
   const gl = renderer.getContext(), S = renderer.state; if (!S?.bindTexture || !gl.getUniformLocation) return null;
   const N = Math.min(32, gl.getParameter?.(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) || 32), said = { renderer, slots: N, given: 0, moved: 0, spared: 0 };      // (32 or more by the standard)
   const FIRST = gl.TEXTURE0, CUT = gl.SCISSOR_TEST, CORNERS = gl.ARRAY_BUFFER;
-  if (lists) said.list = oneList(gl, S);      // (first: what follows lies over it)
+  if (lists) { said.list = oneList(gl, S); if (renderer.debug) renderer.debug.checkShaderErrors = false; }      // (first: what follows lies over it)
   const own = f => gl[f].bind(gl), put = { active: own('activeTexture'), bind: own('bindTexture'), one: own('uniform1i'), many: own('uniform1iv') };
 
   // ---- which picture lies in which slot. A picture: { t, type, k: its slot or -1, home: the slot it had last, want: how many shaders look for it, last, frame: when it was asked for }
@@ -84,7 +84,7 @@ export function fewWords(renderer, lists = true) {
   const wipe = own('clear'); gl.clear = bits => { const cutting = caps.get(CUT); if (moved && (bits & gl.DEPTH_BUFFER_BIT || cutting?.want || cutting?.said)) settle(); wipe(bits); };
   for (const f of ['clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'blitFramebuffer']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { if (moved) settle(); return g(...a); }; }
 
-  // ---- lists of corners and places that are sent again as they were (a foe's colour, a missile that hangs still): what was sent of a short list is kept beside it, and held against what comes
+  // ---- lists of corners and places that are sent again as they were (a foe's colour, a missile that hangs still): what was sent of a short list is kept beside it, and held against what comes (one that is another every time is looked at once in sixty)
   const hold = own('bindBuffer'), send = own('bufferSubData'); let inHand = null, held = null;
   const grip = () => { if (held !== inHand) hold(CORNERS, held = inHand); };      // (taken in hand only when something is done with it)
   gl.bindBuffer = (w, b) => { if (w === CORNERS) inHand = b; else hold(w, b); };
@@ -94,8 +94,8 @@ export function fewWords(renderer, lists = true) {
   gl.bufferSubData = (w, to, a, from, n) => {
     if (w !== CORNERS) { if (from === undefined) send(w, to, a); else send(w, to, a, from, n); return; }
     if (a.length <= 4096 && a.BYTES_PER_ELEMENT && inHand) {
-      from ??= 0; n = n || a.length - from; let k = inHand._sent; if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) k = inHand._sent = { a: new a.constructor(a.length), n: 0 };
-      if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n && (a instanceof Float32Array ? sameFloats(o, a, from, end) : same(o, a, from, end))) { said.spared++; return; } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
+      from ??= 0; n = n || a.length - from; let k = inHand._sent; if (k !== undefined && k.rest > 0) { k.rest--; k.n = 0; grip(); if (n === a.length) send(w, to, a); else send(w, to, a, from, n); return; } if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) k = inHand._sent = { a: new a.constructor(a.length), n: 0, other: 0, rest: 0 };
+      if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n && (a instanceof Float32Array ? sameFloats(o, a, from, end) : same(o, a, from, end))) { said.spared++; k.other = 0; return; } if (++k.other > 5) { k.other = 3; k.rest = 60; } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
       grip(); if (n === a.length) send(w, to, a); else send(w, to, a, from, n); return;
     }
     grip(); if (from === undefined) send(w, to, a); else send(w, to, a, from, n);
