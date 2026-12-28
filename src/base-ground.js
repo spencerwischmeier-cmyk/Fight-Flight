@@ -104,6 +104,7 @@ uniform vec3 uSunHere;
 uniform vec4 uJetAt, uJetWay, uTouch;
 // how much of a pixel w metres wide, centred on x, falls inside the stripe c - hw to c + hw
 float band(float x, float c, float hw, float w) { float k = 1.0 / w; return clamp(min((hw - abs(x - c)) * k + 0.5, 2.0 * hw * k), 0.0, 1.0); }      // (asked two dozen times a point: the pixel's own width, its overlap and the stripe's width, the least of the three)
+float bandK(float x, float c, float hw, float k) { return clamp(min((hw - abs(x - c)) * k + 0.5, 2.0 * hw * k), 0.0, 1.0); }      // (the same for who has one over the width already: inW)
 float sqr1(float x) { return x * x; }      // (pow() of something under 0 is not a number on some phones)
 float dice(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec2 gX = vec2(0.0), gY = vec2(0.0);      // how far the field's metres move from one pixel to the next
@@ -142,25 +143,26 @@ export const GROUND_MAIN = /* glsl */`
   gX = dFdx(vBase); gY = dFdy(vBase);
   float sheen = 0.0, pool = 0.0, water = 0.0, puddle = 0.0, unevenness = 0.0, blade = 0.0, polish = 0.0; vec2 ripple = vec2(0.0);
   if (abs(vBase.x) < 760.0 && abs(vBase.y + 50.0) < 260.0) {
-    vec2 b = vBase, w = baseW;
+    vec2 b = vBase, w = baseW, inW = 1.0 / w;
     float ax = abs(b.x), ay = abs(b.y), lod = 0.5 * log2(w.x * w.y), W = max(w.x, w.y), near = uFine * (1.0 - smoothstep(0.35, 1.6, min(w.x, w.y) * 3.0));
     float lodW = log2(W), lodG = mix(lod, lodW, 0.6), grain = textureLod(uNoise, b / 9.0, lodG + 4.8).g, patchy = textureLod(uNoise, b / 67.0 + 0.3, lod + 1.9).r;      // (lodG: between the pixel's middle size and its long side, so that nothing crawls at a low angle)
     float ragged = near > 0.001 ? near * (textureLod(uNoise, b / 2.7, lodW + 6.6).g - 0.5) : 0.0;      // (what makes an edge uneven is asked by the pixel's LONG side: by the short one a joint seen along its length turns into a saw)
     float even = smoothstep(0.55, 1.0, max(min(w.x, w.y), W / 8.0));      // (1: so far off that a photograph three metres wide is one even grey, so it is not asked: four looks less for most of the field)
     vec2 toSun2 = uSunHere.xy * max(0.012, min(W, 0.05));        // a step nearer the sun: what stands up there is lit, what lies behind it is not
-    float run = band(b.x, 0.0, RUN.x, w.x) * band(b.y, 0.0, RUN.y, w.y);
-    float taxi = band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y, w.y);
-    float link = min(band(b.x, LINKS.x, 8.0, w.x) + band(b.x, LINKS.y, 8.0, w.x) + band(b.x, LINKS.z, 8.0, w.x), 1.0)
-               * band(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, w.y);
-    float apron = band(b.x, APRON.x, APRON.z, w.x) * band(b.y, APRON.y, APRON.w, w.y);
+    float run = bandK(b.x, 0.0, RUN.x, inW.x) * bandK(b.y, 0.0, RUN.y, inW.y);
+    // (each strip is asked across the field first, and along it only where it lies: from the runway there is no taxiway to ask about. Round 29)
+    float taxi = bandK(b.y, TAXI.x, TAXI.y, inW.y); if (taxi > 0.0) taxi *= bandK(b.x, 0.0, TAXI.z, inW.x);
+    float link = bandK(b.y, 0.5 * (TAXI.x - RUN.y), 0.5 * (-RUN.y - TAXI.x) + 1.0, inW.y); if (link > 0.0) link *= min(bandK(b.x, LINKS.x, 8.0, inW.x) + bandK(b.x, LINKS.y, 8.0, inW.x) + bandK(b.x, LINKS.z, 8.0, inW.x), 1.0);
+    float apron = bandK(b.y, APRON.y, APRON.w, inW.y); if (apron > 0.0) apron *= bandK(b.x, APRON.x, APRON.z, inW.x);
     // the way from the runway to each of the four shelters across it (base-near.js: u 86, 208, 330, 452; their mouths at v 84), poured in the same slabs
     float shelter = 100.0, fore = 0.0;
-    if (b.y > 20.0 && b.y < 90.0 && b.x > 25.0 && b.x < 513.0) { shelter = mod(b.x - 25.0, 122.0) - 61.0; fore = band(shelter, 0.0, mix(8.0, 11.0, clamp((b.y - 74.0) / 10.0, 0.0, 1.0)), w.x) * band(b.y, 53.2, 31.2, w.y); apron = max(apron, fore); }
+    if (b.y > 20.0 && b.y < 90.0 && b.x > 25.0 && b.x < 513.0) { shelter = mod(b.x - 25.0, 122.0) - 61.0; fore = bandK(shelter, 0.0, mix(8.0, 11.0, clamp((b.y - 74.0) / 10.0, 0.0, 1.0)), inW.x) * bandK(b.y, 53.2, 31.2, inW.y); apron = max(apron, fore); }
     // (the runway has a tarred shoulder outside its lamps. Its edge has crumbled, a hand's breadth here and a foot there)
     float eat = (0.9 * ragged + near * 1.1 * smoothstep(0.52, 0.70, grain) * (1.0 - smoothstep(0.15, 0.9, W))) * (0.15 + 1.5 * smoothstep(0.36, 0.66, patchy));      // (whole for a stretch, then eaten: the same bite over and over looked like lace)
-    float hard = max(band(b.x, 0.0, RUN.x + 24.0 - eat, w.x) * band(b.y, 0.0, RUN.y + 5.0 - eat, w.y), max(band(b.x, 0.0, TAXI.z, w.x) * band(b.y, TAXI.x, TAXI.y - 0.5 * eat, w.y), link));
+    float hard = 1.0;
+    if (run < 1.0) { hard = max(bandK(b.x, 0.0, RUN.x + 24.0 - eat, inW.x) * bandK(b.y, 0.0, RUN.y + 5.0 - eat, inW.y), link); if (taxi > 0.0) hard = max(hard, bandK(b.x, 0.0, TAXI.z, inW.x) * bandK(b.y, TAXI.x, TAXI.y - 0.5 * eat, inW.y)); }
     float run2 = max(hard, apron), slabs = max(run, apron * (1.0 - hard)); paved = max(paved, run2);
-    float kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
+    float kept = 1.0; if (ax > 600.0 || abs(b.y + 45.0) > 140.0) kept = (1.0 - smoothstep(600.0, 740.0, ax)) * (1.0 - smoothstep(140.0, 215.0, abs(b.y + 45.0)));
     float blades = textureLod(uNoise, b / vec2(2.3, 1.7), lodG + 6.9).g;
     lift *= 1.0 - kept;
     if (run2 < 0.999) {
@@ -177,7 +179,7 @@ export const GROUND_MAIN = /* glsl */`
       turf *= mix(vec3(0.76, 0.90, 0.80), vec3(1.24, 1.10, 0.98), smoothstep(0.34, 0.66, 0.5 + (kin + 0.3 * (kin2 - 0.5) - 0.5) * drift8));
       turf = mix(turf, vec3(0.046, 0.070, 0.030), 0.62 * drift8 * smoothstep(0.55, 0.68, kin2 + 0.5 * (0.5 - kin) - 0.12 * straw));
       if (mown < 1.0) turf = mix(turf, vec3(0.142, 0.106, 0.060), 0.42 * (1.0 - mown) * smoothstep(0.52, 0.68, kin2 + 0.6 * (kin - 0.5)));
-      { float way3 = ay - 33.4 - 1.1 * (patchy - 0.5), beat = max(band(abs(way3), 0.92, 0.17 + 0.2 * abs(ragged), w.y), 0.5 * band(abs(ay - 71.0 + 1.8 * (patchy - 0.5)), 1.1, 0.22, w.y)) * step(ax, 548.0) * smoothstep(0.30, 0.55, grain + 0.25 * (kin2 - 0.5));
+      { float way3 = ay - 33.4 - 1.1 * (patchy - 0.5), beat = max(bandK(abs(way3), 0.92, 0.17 + 0.2 * abs(ragged), inW.y), 0.5 * bandK(abs(ay - 71.0 + 1.8 * (patchy - 0.5)), 1.1, 0.22, inW.y)) * step(ax, 548.0) * smoothstep(0.30, 0.55, grain + 0.25 * (kin2 - 0.5));
         turf = mix(turf, vec3(0.128, 0.116, 0.066) * (0.6 + 0.5 * blades), 0.62 * beat); }
       // along the paving it is burnt by hot breath and thin on the rubble; and the mower goes to and fro in swaths a cab wide, that lie away from one and then toward
       float brink = max(0.0, min(min(max(ay - RUN.y - 5.0, ax - RUN.x - 24.0), max(abs(b.y - TAXI.x) - TAXI.y, ax - TAXI.z)), max(abs(b.y - APRON.y) - APRON.w, abs(b.x - APRON.x) - APRON.z)));
@@ -215,12 +217,13 @@ export const GROUND_MAIN = /* glsl */`
         if (rut7 > 0.0) { rut7 *= 0.45 + 0.75 * smoothstep(0.30, 0.55, blades); turf = mix(turf, vec3(0.118, 0.096, 0.066) * (0.45 + 0.4 * tile) * (1.0 - 0.35 * uWetGround), 0.85 * min(rut7, 1.0)); wetHollow = max(wetHollow, 0.8 * rut7 * uWetGround * smoothstep(0.45, 0.6, grain)); }
       }
       // a track round the field, two ruts with grass between; the coast road, that crosses before its sea end; and a ditch along the mown strip
-      vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = band(b.x, -630.0, 3.1 + 0.5 * ragged, w.x), dirt = band(b.x, -630.0, 4.3 + 1.2 * ragged, w.x);
-      float rut = band(abs(way1), 0.85, 0.42 + 0.5 * ragged, w.x + w.y) + 0.45 * band(way1, 0.0, 1.9, w.x + w.y) * smoothstep(0.35, 0.6, grain), dip = b.y - 93.0 + 1.2 * (patchy - 0.5), ditch = exp(-dip * dip / 1.3) * step(ax, 575.0);
-      turf = mix(turf, vec3(0.165, 0.142, 0.108) * (0.35 + 0.35 * tile) * (0.7 + 0.6 * blades), clamp(max(rut, dirt), 0.0, 0.9));
-      turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); unevenness += 0.55 * near * ditch * sign(dip) * uSunHere.y;
+      vec2 rd2 = abs(b + vec2(0.0, 58.5)) - vec2(555.0, 118.5); float way1 = length(max(rd2, 0.0)) + min(max(rd2.x, rd2.y), 0.0) - 45.0 + 0.35 * ragged, road = 0.0, dirt = 0.0, rut = 0.0, dip = b.y - 93.0 + 1.2 * (patchy - 0.5);
+      if (abs(b.x + 630.0) < 6.0 + w.x) { road = bandK(b.x, -630.0, 3.1 + 0.5 * ragged, inW.x); dirt = bandK(b.x, -630.0, 4.3 + 1.2 * ragged, inW.x); }
+      if (abs(way1) < 2.0 + w.x + w.y) rut = band(abs(way1), 0.85, 0.42 + 0.5 * ragged, w.x + w.y) + 0.45 * band(way1, 0.0, 1.9, w.x + w.y) * smoothstep(0.35, 0.6, grain);
+      if (rut + dirt > 0.0) turf = mix(turf, vec3(0.165, 0.142, 0.108) * (0.35 + 0.35 * tile) * (0.7 + 0.6 * blades), clamp(max(rut, dirt), 0.0, 0.9));
+      if (abs(dip) < 4.6 && ax < 575.0) { float ditch = exp(-dip * dip / 1.3); turf *= 1.0 - 0.62 * ditch * (1.0 - smoothstep(1.0, 6.0, W)); unevenness += 0.55 * near * ditch * sign(dip) * uSunHere.y; }
       if (road > 0.0) {
-        float line = band(b.x, -630.0, 0.07, w.x) * band(mod(b.y, 9.0), 4.5, 1.5, w.y), stop = band(abs(b.y), 34.0, 0.25, w.y) * step(0.0, (b.x + 630.0) * b.y);
+        float line = bandK(b.x, -630.0, 0.07, inW.x) * bandK(mod(b.y, 9.0), 4.5, 1.5, inW.y), stop = bandK(abs(b.y), 34.0, 0.25, inW.y) * step(0.0, (b.x + 630.0) * b.y);
         turf = mix(turf, mix(vec3(0.062, 0.060, 0.057) * (0.4 + 0.6 * mix(1.0, tile, 0.4)) * (0.8 + 0.4 * grain), vec3(0.5, 0.5, 0.48), 0.8 * max(line, stop)), road);
       }
       float bareGround = clamp(max(max(max(rut, dirt), road), rut7), 0.0, 1.0);
@@ -240,7 +243,7 @@ export const GROUND_MAIN = /* glsl */`
       vec2 cell = vec2(7.5, 5.5), id = floor(b / cell), at = b - id * cell;
       float die = dice(id), day = dice(vec2(floor((id.x + floor(dice(vec2(id.y, 3.0)) * 6.0)) / 5.0), id.y + 40.0)), tone = mix(mix(day, die, 0.28), 0.5, smoothstep(3.0, 9.0, W)),      // (poured in lanes, five slabs or so a day: each its own colour looked like a chessboard)
         creep = 0.012 + near * (0.012 * smoothstep(0.40, 0.75, grain) + 0.014 * ragged);      // (a finger wide or two: at a hand and more it bulged like a snake through the low film)
-      creep = max(creep, 0.006); float joint = max(band(min(at.x, cell.x - at.x), 0.0, creep, w.x), band(min(at.y, cell.y - at.y), 0.0, creep, w.y));
+      creep = max(creep, 0.006); float joint = max(bandK(min(at.x, cell.x - at.x), 0.0, creep, inW.x), bandK(min(at.y, cell.y - at.y), 0.0, creep, inW.y));
       vec3 pave = mix(vec3(0.098, 0.095, 0.089), mix(vec3(0.208, 0.200, 0.183), vec3(0.190, 0.185, 0.174), run), slabs);
       float stone = 1.0, bold = 1.0;
       if (uFine > 0.5) {
@@ -311,21 +314,25 @@ export const GROUND_MAIN = /* glsl */`
         vec2 dc = b / 0.9, di = floor(dc); float dh = dice(di + 3.7), line9 = apron > 0.5 ? exp(-sqr1(b.y + 88.0) / 5.0) : 0.0, along9 = max(max(run * exp(-b.y * b.y / 9.0) * (0.22 + 0.36 * smoothstep(380.0, 430.0, ax)), taxi * exp(-sqr1(b.y - TAXI.x) / 3.0)), (1.0 - fore) * apron * (0.34 * line9 + 0.10 * smoothstep(0.50, 0.66, patchy)));
         if (dh > 1.0 - 0.30 * along9) { float d8 = fract(dh * 53.0), dr = 0.05 + 0.17 * d8 * d8; vec2 dp = (fract(dc) - 0.5 - 0.6 * (vec2(fract(dh * 77.0), fract(dh * 131.0)) - 0.5)) * vec2(1.0, 0.65 + 0.9 * fract(dh * 19.0)); float dl = length(dp) + 0.22 * (blades - 0.5) + 0.10 * (grain - 0.5); pave *= 1.0 - (0.20 + 0.36 * fract(dh * 37.0)) * (1.0 - smoothstep(0.35 * dr, 1.25 * dr + W, dl)) * min(1.0, 3.0 * dr / W); }
         // (and the way everybody takes along the apron: two tracks and a darker lane between them)
-        if (line9 > 0.01) { float t9 = abs(b.y + 88.0 + 0.5 * (patchy - 0.5)); pave *= 1.0 - (1.0 - fore) * (0.15 * line9 + 0.30 * band(abs(t9 - 1.95), 0.0, 0.17, w.y) * smoothstep(0.32, 0.58, blades * 0.45 + patchy * 0.55)); }
+        if (line9 > 0.01) { float t9 = abs(b.y + 88.0 + 0.5 * (patchy - 0.5)); pave *= 1.0 - (1.0 - fore) * (0.15 * line9 + 0.30 * bandK(abs(t9 - 1.95), 0.0, 0.17, inW.y) * smoothstep(0.32, 0.58, blades * 0.45 + patchy * 0.55)); }
       }
       // (paint goes first where the stone stands proud, and along every crack)
       float worn = 0.93 * (0.50 + 0.50 * smoothstep(0.30, 0.52, grain)); if (uFine > 0.5) worn = 0.95 * mix(1.0, smoothstep(0.42, 0.80, stone + 1.1 * (grain - 0.44) + 0.7 * ragged), 0.35 + 0.65 * near) * (0.78 + 0.22 * smoothstep(0.3, 0.5, grain));
-      { float lanes7 = run * (0.40 * exp(-(ay - 2.6) * (ay - 2.6) / 1.4) + 0.34 * exp(-ay * ay / 0.10)); worn *= (1.0 - lanes7 * (0.5 + 0.7 * grain)) * (0.80 + 0.20 * smoothstep(0.35, 0.62, patchy)); }      // (thinnest where the wheels go, and in fields)
+      if (run > 0.0) { float lanes7 = run * (0.40 * exp(-(ay - 2.6) * (ay - 2.6) / 1.4) + 0.34 * exp(-ay * ay / 0.10)); worn *= 1.0 - lanes7 * (0.5 + 0.7 * grain); }
+      worn *= 0.80 + 0.20 * smoothstep(0.35, 0.62, patchy);      // (thinnest where the wheels go, and in fields)
       vec3 white = vec3(0.475, 0.470, 0.440) * (uFine > 0.5 ? 0.55 + 0.45 * min(stone, 1.3) : 1.0) * (0.56 + 0.50 * patchy + 0.36 * grain);      // (road paint a few summers old: clean and even it was cut paper)
       if (run > 0.0) {
         // white paint, worn where wheels cross it: edge lines, a dashed centre line, the bars across each end, the aiming blocks, the runway's number
         // (its edge was never sharp: brushed along a string over grooves, and it chalks)
         vec2 b0 = b; b += ragged * vec2(0.10, 0.07); ay = abs(b.y);
-        float edge = band(ay, RUN.y - 2.6, 0.45, w.y) * band(b.x, 0.0, RUN.x - 4.0, w.x);
-        float dash = mix(band(mod(b.x, 50.0), 25.0, 15.0, w.x), 0.6, smoothstep(12.0, 25.0, w.x));
-        float centre = band(b.y, 0.0, 0.45, w.y) * dash * band(b.x, 0.0, RUN.x - 84.0, w.x);
-        float keys = mix(band(mod(b.y, 4.4), 2.2, 1.1, w.y), 0.5, smoothstep(1.1, 2.2, w.y)) * band(ax, RUN.x - 30.0, 16.0, w.x) * band(b.y, 0.0, RUN.y - 4.4, w.y);
-        float aim = band(ax, RUN.x - 170.0, 22.0, w.x) * band(ay, 8.0, 3.2, w.y) + (band(ax, RUN.x - 100.0, 11.0, w.x) + band(ax, RUN.x - 250.0, 11.0, w.x)) * (band(ay, 7.0, 0.9, w.y) + band(ay, 10.0, 0.9, w.y));
+        float edge = bandK(ay, RUN.y - 2.6, 0.45, inW.y) * bandK(b.x, 0.0, RUN.x - 4.0, inW.x);
+        float dash = mix(bandK(mod(b.x, 50.0), 25.0, 15.0, inW.x), 0.6, smoothstep(12.0, 25.0, w.x));
+        float centre = bandK(b.y, 0.0, 0.45, inW.y) * dash * bandK(b.x, 0.0, RUN.x - 84.0, inW.x);
+        float keys = 0.0, aim = 0.0;
+        if (ax > RUN.x - 262.0 - w.x) {      // (both only toward the ends)
+        keys = mix(bandK(mod(b.y, 4.4), 2.2, 1.1, inW.y), 0.5, smoothstep(1.1, 2.2, w.y)) * bandK(ax, RUN.x - 30.0, 16.0, inW.x) * bandK(b.y, 0.0, RUN.y - 4.4, inW.y);
+        aim = bandK(ax, RUN.x - 170.0, 22.0, inW.x) * bandK(ay, 8.0, 3.2, inW.y) + (bandK(ax, RUN.x - 100.0, 11.0, inW.x) + bandK(ax, RUN.x - 250.0, 11.0, inW.x)) * (bandK(ay, 7.0, 0.9, inW.y) + bandK(ay, 10.0, 0.9, inW.y));
+        }
         // (last time's line shows beside this one, and chalk has washed off both)
         float old = 0.30 * band(ay, RUN.y - 2.36, 0.40, w.y + 0.12) * near;
         // (what is painted takes the ground's own stains, tar and tyre marks through it; it has gone in fields as broad as a hand or a man, and been dragged thin along the runway. All one white with a wavy edge it was cut paper, round 27)
@@ -340,22 +347,24 @@ export const GROUND_MAIN = /* glsl */`
         float black = clamp(rub * (0.10 + 0.80 * smoothstep(0.32, 0.70, smear) + 0.72 * smoothstep(0.42, 0.64, thin)) * (0.75 + 0.5 * grain), 0.0, 0.84);      // (streaks on streaks, never one black band)
         pave = mix(pave, vec3(0.024, 0.024, 0.026) * (0.7 + 0.3 * stone), run * black); polish = run * black;      // (and rubber takes a shine)
         if (uTouch.w > 0.0 && W < 0.8) {                     // the two black marks that he has just made himself
-          float on6 = (b.x - uTouch.x) * uTouch.z, scuff = smoothstep(-0.3, 0.7, on6) * exp(-max(on6, 0.0) / 15.0) * band(abs(abs(b.y - uTouch.y) - uTouch.w), 0.0, 0.14, w.y); pave = mix(pave, vec3(0.018), run * scuff * (0.62 + 0.30 * smoothstep(0.35, 0.6, blades)));
+          float on6 = (b.x - uTouch.x) * uTouch.z, scuff = smoothstep(-0.3, 0.7, on6) * exp(-max(on6, 0.0) / 15.0) * bandK(abs(abs(b.y - uTouch.y) - uTouch.w), 0.0, 0.14, inW.y); pave = mix(pave, vec3(0.018), run * scuff * (0.62 + 0.30 * smoothstep(0.35, 0.6, blades)));
         }
       }
       if (run < 1.0 && ax > RUN.x && ay < RUN.y) {
         // before the runway begins, on the tar: yellow arrows that say this is not to be landed on, half gone
-        float arrow = mix(band(mod(ax - RUN.x + 0.9 * ay, 15.0), 7.5, 0.45, w.x + 0.9 * w.y), 0.06, smoothstep(4.0, 9.0, w.x)) * band(ax, RUN.x + 12.5, 10.5, w.x) * band(ay, 0.0, RUN.y - 1.5, w.y);
+        float arrow = mix(band(mod(ax - RUN.x + 0.9 * ay, 15.0), 7.5, 0.45, w.x + 0.9 * w.y), 0.06, smoothstep(4.0, 9.0, w.x)) * bandK(ax, RUN.x + 12.5, 10.5, inW.x) * bandK(ay, 0.0, RUN.y - 1.5, inW.y);
         pave = mix(pave, vec3(0.42, 0.29, 0.045), 0.62 * worn * arrow * (1.0 - run));
       }
       if (run < 1.0) {
         // yellow paint: the taxiway's line and its edges, the lines that lead to each place on the apron, the red line nobody taxies past
         vec2 b7 = b; b += ragged * vec2(0.07, 0.07);
-        float yellow = taxi * (band(b.y, TAXI.x, 0.15, w.y) + band(abs(b.y - TAXI.x), TAXI.y - 1.0, 0.12, w.y)) + link * (1.0 - run) * (band(b.x, LINKS.x, 0.15, w.x) + band(b.x, LINKS.y, 0.15, w.x) + band(b.x, LINKS.z, 0.15, w.x));
+        float yellow = 0.0, linked = link * (1.0 - run);
+        if (taxi > 0.0) yellow = taxi * (bandK(b.y, TAXI.x, 0.15, inW.y) + bandK(abs(b.y - TAXI.x), TAXI.y - 1.0, 0.12, inW.y));
+        if (linked > 0.0) { yellow += linked * (bandK(b.x, LINKS.x, 0.15, inW.x) + bandK(b.x, LINKS.y, 0.15, inW.x) + bandK(b.x, LINKS.z, 0.15, inW.x));
         // (and before the runway, across each link, the four lines where one waits to be let on: two whole, two broken)
-        yellow += link * (1.0 - run) * (band(abs(b.y + 33.2), 0.45, 0.15, w.y) + band(abs(b.y + 31.4), 0.45, 0.15, w.y) * mix(band(mod(b.x, 1.8), 0.9, 0.45, w.x), 0.5, smoothstep(0.5, 1.2, w.x)));
-        yellow += apron * (band(b.y, -88.0, 0.15, w.y) + band(mod(b.x, 26.0), 13.0, 0.15, w.x) * band(b.y, -104.0, 16.0, w.y) * step(13.0, b.x) * step(b.x, 143.0) + band(mod(b.x + 160.0, 80.0), 40.0, 0.15, w.x) * band(b.y, -120.0, 32.0, w.y) * step(b.x, 0.0));
-        yellow += fore * band(shelter, 0.0, 0.12, w.x) * step(25.0, b.y);
+        yellow += linked * (bandK(abs(b.y + 33.2), 0.45, 0.15, inW.y) + bandK(abs(b.y + 31.4), 0.45, 0.15, inW.y) * mix(bandK(mod(b.x, 1.8), 0.9, 0.45, inW.x), 0.5, smoothstep(0.5, 1.2, w.x))); }
+        if (apron > 0.0) yellow += apron * (bandK(b.y, -88.0, 0.15, inW.y) + bandK(mod(b.x, 26.0), 13.0, 0.15, inW.x) * bandK(b.y, -104.0, 16.0, inW.y) * step(13.0, b.x) * step(b.x, 143.0) + bandK(mod(b.x + 160.0, 80.0), 40.0, 0.15, inW.x) * bandK(b.y, -120.0, 32.0, inW.y) * step(b.x, 0.0));
+        if (fore > 0.0) yellow += fore * bandK(shelter, 0.0, 0.12, inW.x) * step(25.0, b.y);
         b = b7;
         float thin7 = yellow <= 0.0 && apron <= 0.0 ? 0.0 : worn * (0.50 + 0.50 * smoothstep(0.36, 0.58, blades * 0.55 + patchy * 0.45)) * (1.0 - 0.55 * smoothstep(0.62, 0.72, grain));      // (yellow and red are painted once in ten years)
         if (uFine > 0.5 && apron > 0.5 && b.x > 14.0 && b.x < 144.0 && b.y > -118.0 && b.y < -86.0) {
@@ -364,15 +373,15 @@ export const GROUND_MAIN = /* glsl */`
           float drawn = 0.8 * band(way4, 1.95, 0.17, w.x + 0.5 * w.y) + 0.6 * band(way4, 0.0, 0.20, w.x + 0.5 * w.y);
           pave *= 1.0 - 0.42 * drawn * smoothstep(0.34, 0.62, blades * 0.4 + patchy * 0.6) * (q3.y < 0.0 ? 0.45 : 1.0);
         }
-        pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.88 * thin7 * min(yellow, 1.0));
-        pave = mix(pave, vec3(0.215, 0.022, 0.017) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * thin7 * apron * band(b.y + 0.12 * ragged, -141.0, 0.17, w.y) * step(b.x, 150.0));
+        if (yellow > 0.0) pave = mix(pave, vec3(0.50, 0.33, 0.028), 0.88 * thin7 * min(yellow, 1.0));
+        if (apron > 0.0) pave = mix(pave, vec3(0.215, 0.022, 0.017) * (0.55 + 0.45 * min(stone, 1.3)), 0.92 * thin7 * apron * bandK(b.y + 0.12 * ragged, -141.0, 0.17, inW.y) * step(b.x, 150.0));
       }
       if (uFine > 0.5 && W < 0.45 && apron > 0.5 && b.x > 0.0 && b.x < 156.0 && abs(b.y + 97.0) < 1.6) {
         // the number of each stand, yellow on a black plate, to be read by who turns in from the taxiway
         vec2 q = vec2(mod(b.x, 26.0) - 15.4, -97.0 - b.y); int m = int[7](0, 6, 91, 79, 102, 109, 125)[int(b.x / 26.0) + 1];
-        float plate = band(q.x, 0.0, 1.0, w.x) * band(q.y, 0.0, 1.35, w.y), up3 = band(q.x, 0.45, 0.13, w.x), dn = band(q.x, -0.45, 0.13, w.x), hi = band(q.y, 0.45, 0.5, w.y), lo2 = band(q.y, -0.45, 0.5, w.y), flat3 = band(q.x, 0.0, 0.55, w.x), dig = 0.0;
-        if ((m & 1) != 0) dig += flat3 * band(q.y, 0.9, 0.13, w.y); if ((m & 2) != 0) dig += up3 * hi; if ((m & 4) != 0) dig += up3 * lo2; if ((m & 8) != 0) dig += flat3 * band(q.y, -0.9, 0.13, w.y);
-        if ((m & 16) != 0) dig += dn * lo2; if ((m & 32) != 0) dig += dn * hi; if ((m & 64) != 0) dig += flat3 * band(q.y, 0.0, 0.13, w.y);
+        float plate = bandK(q.x, 0.0, 1.0, inW.x) * bandK(q.y, 0.0, 1.35, inW.y), up3 = bandK(q.x, 0.45, 0.13, inW.x), dn = bandK(q.x, -0.45, 0.13, inW.x), hi = bandK(q.y, 0.45, 0.5, inW.y), lo2 = bandK(q.y, -0.45, 0.5, inW.y), flat3 = bandK(q.x, 0.0, 0.55, inW.x), dig = 0.0;
+        if ((m & 1) != 0) dig += flat3 * bandK(q.y, 0.9, 0.13, inW.y); if ((m & 2) != 0) dig += up3 * hi; if ((m & 4) != 0) dig += up3 * lo2; if ((m & 8) != 0) dig += flat3 * bandK(q.y, -0.9, 0.13, inW.y);
+        if ((m & 16) != 0) dig += dn * lo2; if ((m & 32) != 0) dig += dn * hi; if ((m & 64) != 0) dig += flat3 * bandK(q.y, 0.0, 0.13, inW.y);
         pave = mix(pave, mix(vec3(0.035), vec3(0.50, 0.33, 0.028), min(dig, 1.0)) * (0.55 + 0.45 * stone), 0.9 * worn * plate);
       }
       if (uFine > 0.5 && W < 0.30 && apron > 0.5 && b.y < -108.0 && b.x > -210.0) {
@@ -386,16 +395,22 @@ export const GROUND_MAIN = /* glsl */`
       }
       if (uFine > 0.5 && W < 0.45) {
         // iron let into it: a slotted drain along the shoulder, gratings end to end; round covers down the taxiway's side, square ones where aircraft are fuelled
-        float gully = band(ay, RUN.y + 3.6, 0.16, w.y) * band(b.x, 0.0, RUN.x, w.x), slots = mix(band(mod(b.x, 0.12), 0.06, 0.022, w.x), 0.37, smoothstep(0.04, 0.10, w.x)) * band(ay, RUN.y + 3.6, 0.11, w.y);
-        vec2 lid = vec2(mod(b.x + 37.0, 75.0) - 37.5, b.y - TAXI.x - 5.2), pit = abs(vec2(mod(b.x, 26.0) - 7.0, b.y + 113.0)); float round2 = length(lid), sq = max(pit.x, pit.y);
-        float iron = taxi * (1.0 - smoothstep(0.36 - W, 0.36 + W, round2)) + apron * step(0.0, b.x) * step(b.x, 150.0) * (1.0 - smoothstep(0.45 - W, 0.45 + W, sq)), gap = taxi * band(round2, 0.38, 0.022, W) + apron * step(0.0, b.x) * step(b.x, 150.0) * band(sq, 0.47, 0.022, W);
-        float far = 1.0 - smoothstep(0.12, 0.45, W); gully *= far; iron *= far; gap *= far;
-        float stud = 0.75 + 0.5 * step(0.5, fract((b.x + b.y) * 9.0)) * (1.0 - smoothstep(0.02, 0.05, W));
-        pave = mix(pave, vec3(0.115, 0.098, 0.082) * stud * (0.6 + 0.8 * grain), min(iron + gully, 1.0) * 0.9); pave *= 1.0 - 0.88 * min(gap + slots * gully, 1.0);
+        float gully = 0.0, slots = 0.0, iron = 0.0, gap = 0.0, far = 1.0 - smoothstep(0.12, 0.45, W); bool drain = abs(ay - RUN.y - 3.6) < 0.7;      // (its collar is the widest of it)
+        if (drain) { gully = far * bandK(ay, RUN.y + 3.6, 0.16, inW.y) * bandK(b.x, 0.0, RUN.x, inW.x); slots = mix(bandK(mod(b.x, 0.12), 0.06, 0.022, inW.x), 0.37, smoothstep(0.04, 0.10, w.x)) * bandK(ay, RUN.y + 3.6, 0.11, inW.y); }
+        if (taxi + apron > 0.0) {
+          vec2 lid = vec2(mod(b.x + 37.0, 75.0) - 37.5, b.y - TAXI.x - 5.2), pit = abs(vec2(mod(b.x, 26.0) - 7.0, b.y + 113.0)); float round2 = length(lid), sq = max(pit.x, pit.y);
+          if (min(round2, sq) < 1.0) { float stand7 = apron * step(0.0, b.x) * step(b.x, 150.0); iron = far * (taxi * (1.0 - smoothstep(0.36 - W, 0.36 + W, round2)) + stand7 * (1.0 - smoothstep(0.45 - W, 0.45 + W, sq))); gap = far * (taxi * band(round2, 0.38, 0.022, W) + stand7 * band(sq, 0.47, 0.022, W)); }
+        }
+        if (gully + iron + gap > 0.0) {
+          float stud = 0.75 + 0.5 * step(0.5, fract((b.x + b.y) * 9.0)) * (1.0 - smoothstep(0.02, 0.05, W));
+          pave = mix(pave, vec3(0.115, 0.098, 0.082) * stud * (0.6 + 0.8 * grain), min(iron + gully, 1.0) * 0.9); pave *= 1.0 - 0.88 * min(gap + slots * gully, 1.0);
+        }
         // round each a collar of newer concrete; and hay from the last cutting blown over the tar
-        pave = mix(pave, vec3(0.150, 0.143, 0.128) * (0.25 + 0.75 * stone) * (0.6 + 0.8 * grain), 0.55 * far * band(ay + 0.12 * ragged, RUN.y + 3.6, 0.30, w.y) * (1.0 - gully) * band(b.x, 0.0, RUN.x, w.x));
+        if (drain) pave = mix(pave, vec3(0.150, 0.143, 0.128) * (0.25 + 0.75 * stone) * (0.6 + 0.8 * grain), 0.55 * far * bandK(ay + 0.12 * ragged, RUN.y + 3.6, 0.30, inW.y) * (1.0 - gully) * bandK(b.x, 0.0, RUN.x, inW.x));
+        if (ay > RUN.y + 1.0) {
         float blown = smoothstep(0.56, 0.74, blades + 0.45 * (patchy - 0.5) + 0.30 * (grain - 0.5)) * smoothstep(RUN.y + 1.0, RUN.y + 5.5, ay) * near * (1.0 - 0.85 * link);
         pave = mix(pave, mix(vec3(0.19, 0.165, 0.075), vec3(0.105, 0.115, 0.045), step(0.5, grain)), 0.45 * blown * (1.0 - apron) * (1.0 - taxi) * (1.0 - smoothstep(0.05, 0.4, W)));
+        }
       }
       // weeds in the joints of the shoulder and in cracks where nobody rolls
       if (grain > 0.62) pave = mix(pave, vec3(0.060, 0.078, 0.026), 0.7 * near * smoothstep(0.62, 0.72, grain) * max(joint * slabs * smoothstep(12.0, 21.0, ay), (1.0 - slabs) * smoothstep(0.55, 0.30, stone) * 0.8));
@@ -455,15 +470,15 @@ export const GROUND_MAIN = /* glsl */`
   }
   // (round 22) under the lamps that lead in: a strip that is mown, a way beside them for who looks after the lamps, a slab under each bar with trodden earth round it, and a drain that crosses
   if (vBase.x < -522.0 && vBase.x > -960.0 && abs(vBase.y) < 64.0) {
-    vec2 b = vBase, w = baseW; float W = max(w.x, w.y), lW = log2(W), n9 = textureLod(uNoise, b / 41.0 + 0.4, lW + 2.7).r, g9 = textureLod(uNoise, b / 7.0, lW + 5.2).g, dry9 = (1.0 - sandy) * smoothstep(1.6, 4.0, h) * (1.0 - rocky);
+    vec2 b = vBase, w = baseW, inW = 1.0 / w; float W = max(w.x, w.y), lW = log2(W), n9 = textureLod(uNoise, b / 41.0 + 0.4, lW + 2.7).r, g9 = textureLod(uNoise, b / 7.0, lW + 5.2).g, dry9 = (1.0 - sandy) * smoothstep(1.6, 4.0, h) * (1.0 - rocky);
     float strip9 = dry9 * (1.0 - smoothstep(-2.5 - 0.5 * W, 2.5 + 0.5 * W, abs(b.y) - 39.0 + 7.0 * (n9 - 0.5))) * smoothstep(-944.0, -920.0, b.x) * step(5.0, abs(b.x + 630.0));
     if (strip9 > 0.003) {
       float lay = (b.y + 1.2 * (n9 - 0.5)) / 3.7, lw = w.y / 3.7, side = clamp((abs(fract(lay * 0.5) - 0.5) - 0.25) / max(lw * 0.5, 0.03) + 0.5, 0.0, 1.0);
       alb = mix(alb, mix(vec3(0.112, 0.118, 0.050), vec3(0.168, 0.146, 0.074), smoothstep(0.38, 0.62, n9 + 0.35 * (g9 - 0.5))) * (0.62 + 0.76 * g9) * (1.0 + (1.0 - smoothstep(0.35, 0.9, lw)) * 0.30 * (side - 0.5)), 0.66 * strip9);
       vec2 bar9 = vec2(abs(mod(b.x + 530.0, 60.0) - 30.0), b.y); float wide9 = abs(b.x + 800.0) < 30.0 ? 14.4 : 6.0, near9 = length(vec2(bar9.x, max(abs(b.y) - wide9, 0.0)));
-      float way9 = b.y - 9.6 - 0.8 * sin(b.x / 23.0) - 1.6 * (n9 - 0.5), ruts9 = band(abs(way9), 0.85, 0.24 + 0.18 * g9, w.y) * smoothstep(0.25, 0.50, g9 + 0.3 * n9), foot9 = exp(-near9 / 2.2) * step(-945.0, b.x);
-      alb = mix(alb, vec3(0.205, 0.180, 0.136) * (0.55 + 0.8 * g9), strip9 * min(0.80 * ruts9 + 0.25 * band(way9, 0.0, 2.2, w.y) + 0.75 * smoothstep(0.18, 0.65, foot9 + 0.35 * (g9 - 0.5)), 0.9));
-      alb = mix(alb, vec3(0.245, 0.236, 0.212) * (0.62 + 0.7 * g9), strip9 * 0.92 * band(bar9.x, 0.0, 0.95, w.x) * band(b.y, 0.0, wide9, w.y));
+      float way9 = b.y - 9.6 - 0.8 * sin(b.x / 23.0) - 1.6 * (n9 - 0.5), ruts9 = bandK(abs(way9), 0.85, 0.24 + 0.18 * g9, inW.y) * smoothstep(0.25, 0.50, g9 + 0.3 * n9), foot9 = exp(-near9 / 2.2) * step(-945.0, b.x);
+      alb = mix(alb, vec3(0.205, 0.180, 0.136) * (0.55 + 0.8 * g9), strip9 * min(0.80 * ruts9 + 0.25 * bandK(way9, 0.0, 2.2, inW.y) + 0.75 * smoothstep(0.18, 0.65, foot9 + 0.35 * (g9 - 0.5)), 0.9));
+      alb = mix(alb, vec3(0.245, 0.236, 0.212) * (0.62 + 0.7 * g9), strip9 * 0.92 * bandK(bar9.x, 0.0, 0.95, inW.x) * bandK(b.y, 0.0, wide9, inW.y));
       float cut9 = abs(b.x + 712.0 - 0.33 * b.y + 3.0 * sin(b.y / 17.0)); alb = mix(alb, vec3(0.036, 0.046, 0.020), dry9 * 0.8 * (1.0 - smoothstep(0.5, 1.6 + W, cut9)) * min(1.0, 2.0 / W));
     }
   }
@@ -494,7 +509,7 @@ export const GROUND_LIGHT = /* glsl */`
     // the low sun in the polish that wheels have given it
     vec3 mirror = vec3(rd.x, -rd.y, rd.z); float glare = max(dot(mirror, uSunDir), 0.0);
     if (glare > 0.80) col += sunE * sun * paved * (0.010 + 0.16 * graze6) * (1.0 + 1.6 * polish) * pow(glare, 24.0) * clamp(1.0 + 3.0 * unevenness, 0.2, 2.5) * (1.0 - water) * 0.5;
-    col += alb * pool * lampE * 0.55;
+    if (pool > 0.0) col += alb * pool * lampE * 0.55;
     if (water > 0.0) {
       // wet: the sky upside down, sharp in a puddle and torn by the grain elsewhere; dark where the hill and the trees stand in it
       vec2 way2 = uBaseAt.zw; vec2 slope = (bump * 0.05 + 0.10 * unevenness) * (1.0 - 0.85 * puddle) + ripple * 0.16;
@@ -514,8 +529,10 @@ export const GROUND_LIGHT = /* glsl */`
     }
     // heat over the far end on a warm day: the paving there mirrors the sky, in shreds that come and go
     if (uHot > 0.01 && paved > 0.5) {
+      if (down < 0.0099) {      // (the shiver is two thousandths at the most: further down there is none)
       float shiver = 0.0011 * sin(uTime * 3.1 + vBase.x * 0.21) + 0.0009 * sin(uTime * 4.7 + vBase.y * 0.9 + vBase.x * 0.07);
       col = mix(col, skyLut(normalize(vec3(rd.x, 0.02, rd.z))), uHot * 0.8 * smoothstep(0.0078, 0.0046, down + shiver));
+      }
     }
   }
 `;

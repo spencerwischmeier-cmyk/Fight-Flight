@@ -16,6 +16,7 @@ import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
 import { shortStep, SHORT } from './shade-shape.js';
+import { Spent } from './spent.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -227,13 +228,18 @@ function stirs() {
   for (const key in n) k += n[key] * (i += 1.37);
   const still = Math.abs(k - shade.sum) < 2e-3; shade.sum = k; return !still;
 }
+// (round 29: at the finest step they were drawn every single frame. While the aircraft has turned by less than half a degree since the last drawing, the sun stands to it as it did and one drawing serves two frames, as at the next steps)
+function steady() {
+  if (shade.every > 1 || shade.n > 1) return false;
+  const a = shade.then.elements, b = shade.now.elements; return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6] + a[8] * b[8] + a[9] * b[9] + a[10] * b[10] > 2.99993;
+}
 function shadows() {
   const S = jet.sun.shadow, g = jet.group, map = renderer.shadowMap, bare = rig.mode === 'nose' && !photo?.on;
   g.updateMatrix(); shade.now.copy(g.matrix);
   shortStep(jet, STILL ? 1e9 : started && !paused ? 0.7 : 2);      // (what throws it: src/shade-shape.js)
   const seat = rig.mode === 'cockpit' && !photo?.on;
   shade.n++;
-  const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
+  const due = (jet.studio ? stirs() || shade.n >= 8 : shade.n >= shade.every && !steady()) || STILL || photo?.on || !S.map || seat !== shade.seat || bare !== shade.bare || jet.model !== shade.model;
   if (due && !(bare && shade.bare)) {
     map.autoUpdate = true; shade.n = 0; shade.seat = seat; shade.bare = bare; shade.model = jet.model; shade.fresh = true;
     shade.then.copy(shade.now);
@@ -303,6 +309,7 @@ function orderFirst() {                       // (nothing, or a promise while th
   return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
+const spent = game.spent = new Spent(renderer, { scene: () => jet.scene, keep: () => [world.shapeData, world.weather?.texture.image.data, world.noise?.image.data], skip: () => [jet.group, ...combat.jetMeshes ?? []] });      // (what the chip has and nobody reads again is let go of: src/spent.js)
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
@@ -797,7 +804,7 @@ function tick(now) {
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
-    else if (!NOWARM && !lost) { pictures.warm = true; pictures.step(started); if (!started) { warmAgain(); warmTable(); } }      // (what has come since: src/send-ahead.js)
+    else if (!NOWARM && !lost) { pictures.warm = true; pictures.step(started); if (!started) { warmAgain(); warmTable(); if (game.warm) spent.step(); } }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
@@ -1151,9 +1158,8 @@ async function boot() {
   hud.land ??= landMaps();
   if (!STILL) {
     // the title, at once, with the pilot's own aircraft on it; the missions and the hangar are set up behind it
-    try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); }
     fitAircraft();
-    await showTitle();
+    await showTitle(() => { try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); } });
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
@@ -1186,7 +1192,7 @@ async function boot() {
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
 // `body.ready`) its buttons are pale, and a press on one is kept and carried out when they are.
 let allHere = false, early = null;
-async function showTitle() {
+async function showTitle(paint) {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
   if (wanted(params)) { $('front').hidden = false; document.body.classList.add('fronted'); }      // (the title over the main menu, until the first tap: src/menus.js)
@@ -1199,7 +1205,8 @@ async function showTitle() {
   flight.update(0.016, idle);
   jet.update(0.016, flight);
   rig.update(0.016, flight, idle, world.width / world.height);
-  const building = orderFirst(); if (building) await building;
+  // (his aircraft is painted while the browser builds the shaders that have just been ordered, beside the game: painted first, as until round 29, those had to wait for the paint and the title for both)
+  const building = orderFirst(); renderer.getContext().flush(); paint?.(); if (building) await building;
   draw();
   { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;

@@ -441,7 +441,7 @@ export function install() {
   });
   // (which group is marked: the one of the aircraft on show while its picture is in the strip, and once the strip has been slid away from it the group that stands in the middle)
   function kindShown() {
-    let kind = kindOf(airframeById(lookJet) ?? AIRFRAMES[0]); const x = ui.jets?.scrollLeft, w = ui.jets?.clientWidth;
+    let kind = kindOf(airframeById(lookJet) ?? AIRFRAMES[0]); const x = byHand ? ui.jets?.scrollLeft : 0, w = byHand ? ui.jets?.clientWidth : 0;      // (asked only when it counts: asking has the page laid out there and then)
     if (byHand && w > 0 && x >= 0) {
       const seen = t => t.offsetLeft + t.offsetWidth * 0.6 > x && t.offsetLeft + t.offsetWidth * 0.4 < x + w, mine = jetTiles.find(t => t.dataset.jet === lookJet);
       if (mine?.offsetWidth && !seen(mine)) { const t = jetTiles.reduce((a, b) => (Math.abs(b.offsetLeft + b.offsetWidth / 2 - x - w / 2) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - x - w / 2) ? b : a)), a = airframeById(t.dataset.jet); if (a) kind = kindOf(a); }
@@ -1166,7 +1166,7 @@ export function install() {
   function measure() {
     if (picking && game.menus?.honours?.up) { const wide = innerWidth > innerHeight; sized = sizeNow(); view.cx = wide ? 0.62 : 0.5; view.cy = wide ? 0.46 : 0.34; view.fill = wide ? 0.56 : 0.92; return; }      // (one just won, on its own page: words at the left and nothing at the right, src/menu-honours.js)
     if (picking) {      // (between the figures and the weapons, over the strip of aircraft, and as large as that leaves room for: `fill`, its share of the picture's width. LOOK, round 21)
-      const wide = innerWidth > innerHeight, W = innerWidth || 1, box = q => document.querySelector?.(q)?.getBoundingClientRect?.(), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
+      const wide = innerWidth > innerHeight, W = innerWidth || 1, up = document.querySelector?.('#pick')?.hidden !== true, box = q => (up ? document.querySelector?.(q)?.getBoundingClientRect?.() : null), l = box('#pick .nums'), a = box('#pk-side'), seen = l?.width > 0 && a?.width > 0, x0 = seen ? l.right : Math.min(280, W * 0.32), x1 = seen ? a.left : W - Math.min(220, W * 0.27);
       sized = sizeNow(); if (!seen && wide && looked++ < 6) setTimeout(() => { if (isOpen && picking) measure(); }, 150); view.cx = wide ? clamp((x0 + x1) / 2 / W, 0.45, 0.6) : 0.5; view.cy = wide ? 0.42 : 0.3; view.fill = wide ? clamp(0.88 * (x1 - x0) / W, 0.40, 0.56) : 0.92; return; }
     if (closer && ui.panel.hidden) return;      // (away: there is nothing to measure; when it comes back it is looked at again if the phone was turned meanwhile)
     const r = ui.panel.getBoundingClientRect(), W = innerWidth || 1, H = innerHeight || 1; sized = sizeNow(); roomFor();
@@ -1389,7 +1389,7 @@ export function install() {
     if (opts.snap) slide(1);
     const first = tab === 'jets' ? jetTiles.find(b => b.dataset.jet === lookJet) : tab === 'paint' ? swatches.find(b => b.dataset.paint === look) : tab === 'upgrades' ? upTiles.find(b => b.dataset.up === lookUp)
       : tab === 'loadout' ? wpTiles.find(b => b.dataset.wp === lookWp) : null;
-    (first ?? ui.back).focus({ preventScroll: true });
+    if (!picking) (first ?? ui.back).focus({ preventScroll: true });      // (the page of choosing has its own to give it to)
   }
   let picking = false, sway = 0, then = null;            // (`then`: where Back leads, when it is not the title)
   // `quiet` is for when flying starts: the title screen is not coming back

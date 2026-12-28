@@ -5,6 +5,7 @@
 //
 // tidy()  puts a piece of a list in that order, once, as it is made;     InSight  hangs on the mesh and is asked each frame.
 import * as THREE from 'three';
+import { isWide } from './spent.js';
 
 // how thin a bit is, metres: a rail of 5 cm goes with the second class. The last class is never too thin to see
 export const THIN = [0.6, 0.35, 0.2, 0.13, 0.08, 0.05, 0.03];
@@ -166,7 +167,7 @@ export class InSight {
   // the stretches after the first: the shader, the numbers and the pictures are all still set
   _rest(renderer, index) {
     const gl = renderer.getContext(); if (!index) { let sum = 0; for (let i = 1; i < this.n; i++) sum += this.many[i]; const all = allAtOnce(renderer); if (all) all.multiDrawArraysWEBGL(gl.TRIANGLES, this.at, 1, this.many, 1, this.n - 1); else for (let i = 1; i < this.n; i++) gl.drawArrays(gl.TRIANGLES, this.at[i], this.many[i]); renderer.info?.update?.(sum, gl.TRIANGLES, 1); return; }
-    const often = this.mesh.geometry.isInstancedBufferGeometry ? this.mesh.geometry.instanceCount : 0, four = index.array.BYTES_PER_ELEMENT === 4, type = four ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size = four ? 4 : 2, n = this.n; let sum = 0;
+    const often = this.mesh.geometry.isInstancedBufferGeometry ? this.mesh.geometry.instanceCount : 0, four = isWide(index), type = four ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size = four ? 4 : 2, n = this.n; let sum = 0;
     const together = allAtOnce(renderer); for (let i = 1; i < n; i++) sum += this.many[i];
     if (often) for (let i = 1; i < n; i++) gl.drawElementsInstanced(gl.TRIANGLES, this.many[i], type, this.at[i] * size, often);
     else if (together) { const b = this.bytes ??= new Int32Array(this.at.length); for (let i = 1; i < n; i++) b[i] = this.at[i] * size; together.multiDrawElementsWEBGL(gl.TRIANGLES, this.many, 1, type, b, 1, n - 1); }

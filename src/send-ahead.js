@@ -8,6 +8,7 @@
 // enemy, a village built on the way there) was sent whole in the frame it was first seen in: 600 KB as the first wreck came apart. A list of numbers is sent by hanging it on a shape of nothing, whose
 // material is out of sight: three.js then sends it and draws nothing. (Not the lists of triangles: one of those may never have been anything else.)
 import * as THREE from 'three';
+import { isGone } from './spent.js';
 const LOOK = 45, IN_FLIGHT = 300, SMALL = 8192, AT_ONCE = 150000;
 export class SendAhead {
   constructor(renderer, scene) {
@@ -23,7 +24,7 @@ export class SendAhead {
     const seen = this.seen, add = t => { if (t?.isTexture && !seen.has(t)) { seen.add(t); if (this.late(t)) this.list.push(t); } };
     for (; some > 0 && this.i < this.things.length; some--) {
       const o = this.things[this.i++];
-      if (o.geometry) for (const k in o.geometry.attributes) { const a = o.geometry.attributes[k], b = a.data ?? a; if (this.known.has(b)) continue; this.known.add(b); if (this.warm && b.array?.byteLength > SMALL) this.shapes.push(a); }      // (before the warm-up they are only noted: that draws them all)
+      if (o.geometry) for (const k in o.geometry.attributes) { const a = o.geometry.attributes[k], b = a.data ?? a; if (this.known.has(b)) continue; this.known.add(b); if (this.warm && !isGone(b) && b.array?.byteLength > SMALL) this.shapes.push(a); }      // (before the warm-up they are only noted: that draws them all)
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (seen.has(m)) continue; seen.add(m);
         for (const k in m) { const v = m[k]; if (v?.isTexture) add(v); }
@@ -37,7 +38,7 @@ export class SendAhead {
   send(most = AT_ONCE) {
     if (!this.carrier) { const g = new THREE.BufferGeometry(), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); m.frustumCulled = false; this.carrier = { g, scene: new THREE.Scene().add(m), camera: new THREE.Camera(), into: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) }; }
     const { g, scene, camera, into } = this.carrier, r = this.renderer, was = r.getRenderTarget(), wiped = r.autoClear, on = []; let sum = 0;
-    while (this.shapes.length && (!sum || sum + (this.shapes[0].data ?? this.shapes[0]).array.byteLength <= most)) { const a = this.shapes.shift(), b = a.data ?? a; if (!b.array) continue; sum += b.array.byteLength; g.setAttribute('a' + on.length, a); on.push('a' + on.length); }
+    while (this.shapes.length) { if (isGone(this.shapes[0])) { this.shapes.shift(); continue; } if (sum && sum + (this.shapes[0].data ?? this.shapes[0]).array.byteLength > most) break; const a = this.shapes.shift(), b = a.data ?? a; if (!b.array) continue; sum += b.array.byteLength; g.setAttribute('a' + on.length, a); on.push('a' + on.length); }
     try { r.autoClear = false; r.setRenderTarget(into); r.render(scene, camera); this.shapesSent += on.length; } catch (e) { console.warn('shape ahead', e); } finally { for (const k of on) g.deleteAttribute(k); r.setRenderTarget(was); r.autoClear = wiped; }
   }
   // `flying`: one picture a frame at the most, or some of a shape, and looked for seldom

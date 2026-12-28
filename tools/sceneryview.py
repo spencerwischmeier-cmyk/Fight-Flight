@@ -105,7 +105,7 @@ def target(w, h, depth, inner, typ):
     if depth: r = gen('glGenRenderbuffers'); gl.glBindRenderbuffer(0x8D41, r); gl.glRenderbufferStorage(0x8D41, 0x8CAC, w, h); gl.glFramebufferRenderbuffer(0x8D40, 0x8D00, 0x8D41, r)
     assert gl.glCheckFramebufferStatus(0x8D40) == 0x8CD5, 'no picture to draw into'
     return f, t
-hdr, hdrT = target(W, H, True, 0x881A, 0x140B); out, outT = target(W, H, False, 0x8058, 0x1401)
+hdr, hdrT = target(W, H, True, 0x881A, 0x140B); OW, OH = map(int, os.environ['LAST'].split('x')) if os.environ.get('LAST') else (W, H); out, outT = target(OW, OH, False, 0x8058, 0x1401)      # (LAST=1688x780: the last pass at a size of its own, as on a phone that has gone down a step)
 FACT = {208: 0x0306, 200: 0, 201: 1, 204: 0x0302, 205: 0x0303}
 gl.glEnable(0x8642) if False else None
 tri = np.array([-1, -1, 0, 3, -1, 0, -1, 3, 0], np.float32); triB = gen('glGenBuffers'); gl.glBindBuffer(0x8892, triB); gl.glBufferData(0x8892, tri.nbytes, tri.ctypes.data, 0x88E4)
@@ -152,12 +152,12 @@ for fr in S['frames']:
     bloomT = glow(fr['from'])
     if fr.get('dump'):
         os.makedirs(os.path.dirname(fr['dump']), exist_ok=True); a = np.empty((H, W, 4), np.float16); gl.glBindFramebuffer(0x8D40, hdr); gl.glReadPixels(0, 0, W, H, 0x1908, 0x140B, a.ctypes.data); a.tofile(fr['dump'] + '.hdr'); json.dump({'w': W, 'h': H, 'sky': fr['sky'], 'grade': {k: x for k, x in fr['grade'].items() if k != 'uNoise'}}, open(fr['dump'] + '.json', 'w'))
-    gl.glBindFramebuffer(0x8D40, out); gl.glViewport(0, 0, W, H)
+    gl.glBindFramebuffer(0x8D40, out); gl.glViewport(0, 0, OW, OH)
     p, us = program(S['finalVert'], S['final'], {}, True); gl.glUseProgram(p)
     setu(us, {'uHdr': hdrT, 'uBloom': bloomT, 'uProbe': {}, 'uNoise': {}, 'uExposure': [0.5], 'uTime': [fr['time']], 'uTone': [0], 'uBloomStrength': [0], 'uGrain': [0], 'uStrain': [0], 'uRes': [W, H], 'uHeat': [0, 0, 1, 0], **fr['grade']})
     vao = gen('glGenVertexArrays'); gl.glBindVertexArray(vao); gl.glBindBuffer(0x8892, triB); loc = gl.glGetAttribLocation(p, b'position'); gl.glEnableVertexAttribArray(loc); gl.glVertexAttribPointer(loc, 3, 0x1406, 0, 0, 0); gl.glDrawArrays(4, 0, 3)
-    a = np.empty((H, W, 4), np.uint8); gl.glReadPixels(0, 0, W, H, 0x1908, 0x1401, a.ctypes.data); pics.append(a[::-1, :, :3].copy()); print(f'{ms:.0f} ms', 'GL error' if gl.glGetError() else '', end='  ', flush=True)
+    a = np.empty((OH, OW, 4), np.uint8); gl.glReadPixels(0, 0, OW, OH, 0x1908, 0x1401, a.ctypes.data); pics.append(a[::-1, :, :3].copy()); print(f'{ms:.0f} ms', 'GL error' if gl.glGetError() else '', end='  ', flush=True)
 print()
-cols = min(S['cols'], len(pics)); rows = -(-len(pics) // cols); sheet = np.zeros((rows * (H + 4) - 4, cols * (W + 4) - 4, 3), np.uint8)
+W, H = OW, OH; cols = min(S['cols'], len(pics)); rows = -(-len(pics) // cols); sheet = np.zeros((rows * (H + 4) - 4, cols * (W + 4) - 4, 3), np.uint8)
 for i, a in enumerate(pics): y, x = i // cols * (H + 4), i % cols * (W + 4); sheet[y:y + H, x:x + W] = a
 Image.fromarray(sheet).save(S['out'])

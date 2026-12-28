@@ -184,12 +184,16 @@ uniform vec4 uTown;          // the middle of the waterfront in the island's own
 vec2 townUV(vec2 p) { vec2 d = p - uTown.xy; return vec2(dot(d, uTown.zw), dot(d, vec2(-uTown.w, uTown.z))); }
 // how far this spot belongs to the farms round the town (0 to 1)
 float farmland(vec2 f, float h, float steep) {
-  return (1.0 - smoothstep(950.0, 1500.0, length((f - vec2(0.0, 380.0)) * vec2(0.8, 1.0)))) * (1.0 - smoothstep(0.045, 0.10, steep)) * smoothstep(7.0, 11.0, h) * (1.0 - smoothstep(150.0, 210.0, h));
+  vec2 q = (f - vec2(0.0, 380.0)) * vec2(0.8, 1.0); float far2 = dot(q, q); if (far2 > 2250000.0) return 0.0;      // (each only where it is neither all nor nothing: most of the fields lie well inside)
+  float k = 1.0 - smoothstep(0.045, 0.10, steep); if (far2 > 902500.0) k *= 1.0 - smoothstep(950.0, 1500.0, sqrt(far2));
+  if (h < 11.0) k *= smoothstep(7.0, 11.0, h); else if (h > 150.0) k *= 1.0 - smoothstep(150.0, 210.0, h);
+  return k;
 }
-float inTown(vec2 f) { vec2 d = abs(f - vec2(-10.0, 146.0)) - vec2(262.0 - 0.30 * max(f.y - 170.0, 0.0) + 20.0 * sin(f.y * 0.043), 148.0 + 20.0 * sin(f.x * 0.027 + 1.0)); return 1.0 - smoothstep(-6.0, 22.0, max(d.x, d.y)); }      // (it frays: narrower up the hill, and in and out between the fields)
+float inTown(vec2 f) { if (abs(f.x + 10.0) > 304.0 || abs(f.y - 146.0) > 190.0) return 0.0; vec2 d = abs(f - vec2(-10.0, 146.0)) - vec2(262.0 - 0.30 * max(f.y - 170.0, 0.0) + 20.0 * sin(f.y * 0.043), 148.0 + 20.0 * sin(f.x * 0.027 + 1.0)); return 1.0 - smoothstep(-6.0, 22.0, max(d.x, d.y)); }      // (it frays: narrower up the hill, and in and out between the fields)
 // and to the woods: n is the tiling noise read at WOOD_AT(p) in world metres
 #define WOOD_AT(p) ((p) / 1500.0 + 0.27)
 float woodland(float n, float h, float steep, float farm, float town) {
+  if (n <= 0.505) return 0.0;
   return smoothstep(0.505, 0.545, n) * smoothstep(9.0, 16.0, h) * (1.0 - smoothstep(420.0, 620.0, h)) * (1.0 - smoothstep(0.16, 0.27, steep)) * (1.0 - farm) * (1.0 - town);
 }
 `;
