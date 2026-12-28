@@ -29,7 +29,7 @@ export function fewWords(renderer, lists = true) {
     return k < 0 ? 0 : k;
   };
   const lay = (type, t) => {                  // -> the picture, in a slot
-    let p = known.get(t); if (!p) known.set(t, p = { t, type, k: -1, home: -1, want: 0, last: 0, frame: -9 });
+    let p = t._few; if (!p) known.set(t, t._few = p = { t, type, k: -1, home: -1, want: 0, last: 0, frame: -9 });
     if (p.k < 0) { const k = giveWay(p), o = slots[k]; if (o) { o.k = -1; said.moved++; } slots[k] = p; p.k = p.home = k; to(k); put.bind(type, t); said.given++; }
     p.last = ++tick; p.frame = frame; return p;
   };
@@ -52,7 +52,16 @@ export function fewWords(renderer, lists = true) {
   gl.uniform1i = (l, v) => { const q = l && look.get(l); if (q) { q.k ??= [-1]; seat(q, 0, v); } else put.one(l, v); };
   gl.uniform1iv = (l, v) => { const q = l && look.get(l); if (!q) { put.many(l, v); return; } if (!q.list) { q.list = true; q.k = new Int32Array(v.length).fill(-1); } for (let i = 0; i < v.length; i++) seat(q, i, v[i]); };
   const use = S.useProgram; S.useProgram = p => { since = tick; shader = p ? shaders.get(p) ?? null : null; const o = use(p); return o; };
+  // (asked for some hundred and thirty times a frame, and nearly always all is as it was: that road first)
   S.bindTexture = (type, t, slot) => {
+    const p = t ? t._few : undefined;
+    if (p !== undefined && p.k >= 0 && slot !== undefined) {
+      const i = slot - FIRST, w = shader === null ? undefined : shader[i]; p.last = ++tick; p.frame = frame; now = i; asThree[i] = p;
+      if (w === undefined) return; if (w.length === 1) { const { q, i: j } = w[0]; if (q.of[j] === p && q.k[j] === p.k) return; }
+    }
+    tell(type, t, slot);
+  };
+  const tell = (type, t, slot) => {
     t = t || (slot !== undefined && shader?.[slot - FIRST]?.[0]?.q.shade ? noShade() : nothing(type)); const p = lay(type, t), k = p.k;
     if (slot === undefined) { asThree[now] = p; to(k); return; }      // (to be written into, in whichever is in hand)
     const i = slot - FIRST; now = i; asThree[i] = p;
@@ -63,7 +72,7 @@ export function fewWords(renderer, lists = true) {
   };
   S.activeTexture = slot => { now = slot === undefined ? 15 : slot - FIRST; const p = asThree[now]; if (p) to(lay(p.type, p.t).k); };
   S.unbindTexture = () => {};                 // (what is not looked for by the shader in use may stay: only that would be a loop)
-  const drop = own('deleteTexture'); gl.deleteTexture = t => { for (let i = turns.length; i-- > 0;) if (turns[i].includes(t)) turns.splice(i, 1); const p = known.get(t); if (p) { known.delete(t); if (p.k >= 0) slots[p.k] = null; p.k = -1; for (let i = 0; i < asThree.length; i++) if (asThree[i] === p) asThree[i] = undefined; } drop(t); };
+  const drop = own('deleteTexture'); gl.deleteTexture = t => { for (let i = turns.length; i-- > 0;) if (turns[i].includes(t)) turns.splice(i, 1); const p = known.get(t); if (p) { known.delete(t); t._few = undefined; if (p.k >= 0) slots[p.k] = null; p.k = -1; for (let i = 0; i < asThree.length; i++) if (asThree[i] === p) asThree[i] = undefined; } drop(t); };
 
   // ---- switches. After every pass three.js sets the depth's two back to on, and the next pass sets them off again. A switch counts only when something is drawn or wiped, so it is said then, if it is not as it was;
   // and the edges of a cut-out picture only while there is one
@@ -75,15 +84,15 @@ export function fewWords(renderer, lists = true) {
   for (const f of ['clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'blitFramebuffer']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { if (moved) settle(); return g(...a); }; }
 
   // ---- lists of corners and places that are sent again as they were (a foe's colour, a missile that hangs still): what was sent of a short list is kept beside it, and held against what comes
-  const kept = new WeakMap(), hold = own('bindBuffer'), send = own('bufferSubData'); let inHand = null, held = null;
+  const hold = own('bindBuffer'), send = own('bufferSubData'); let inHand = null, held = null;
   const grip = () => { if (held !== inHand) hold(CORNERS, held = inHand); };      // (taken in hand only when something is done with it)
   gl.bindBuffer = (w, b) => { if (w === CORNERS) inHand = b; else hold(w, b); };
-  for (const f of ['bufferData', 'vertexAttribPointer', 'vertexAttribIPointer', 'getBufferSubData', 'getBufferParameter']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { grip(); if (f === 'bufferData' && a[0] === CORNERS && inHand) kept.delete(inHand); return g(...a); }; }
+  for (const f of ['bufferData', 'vertexAttribPointer', 'vertexAttribIPointer', 'getBufferSubData', 'getBufferParameter']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { grip(); if (f === 'bufferData' && a[0] === CORNERS && inHand) inHand._sent = undefined; return g(...a); }; }
   { const g = own('deleteBuffer'); gl.deleteBuffer = b => { if (inHand === b) inHand = null; if (held === b) held = null; g(b); }; }
   gl.bufferSubData = (w, to, a, from, n) => {
     if (w !== CORNERS) { if (from === undefined) send(w, to, a); else send(w, to, a, from, n); return; }
     if (a.length <= 4096 && a.BYTES_PER_ELEMENT && inHand) {
-      from ??= 0; n = n || a.length - from; let k = kept.get(inHand); if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) kept.set(inHand, k = { a: new a.constructor(a.length), n: 0 });
+      from ??= 0; n = n || a.length - from; let k = inHand._sent; if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) k = inHand._sent = { a: new a.constructor(a.length), n: 0 };
       if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n) { let i = from; while (i < end && o[i] === a[i]) i++; if (i === end) { said.spared++; return; } } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
       grip(); if (n === a.length) send(w, to, a); else send(w, to, a, from, n); return;
     }
@@ -91,8 +100,8 @@ export function fewWords(renderer, lists = true) {
   };
 
   // ---- the same numbers to the same place
-  const round = Math.fround, told = new WeakMap();
-  const fresh = (l, v) => { if (l.at !== undefined) return true; const o = told.get(l); if (o && o.length === v.length) { let i = 0; while (i < v.length && o[i] === round(v[i])) i++; if (i === v.length) return false; o.set(v); } else told.set(l, new Float32Array(v)); return true; };
+  const round = Math.fround;
+  const fresh = (l, v) => { if (l.at !== undefined) return true; const o = l._said; if (o !== undefined && o.length === v.length) { let i = 0; while (i < v.length && o[i] === round(v[i])) i++; if (i === v.length) return false; o.set(v); } else l._said = new Float32Array(v); return true; };
   for (const f of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv']) { const g = own(f); gl[f] = (l, v) => { if (l && fresh(l, v)) g(l, v); }; }
   for (const f of ['uniformMatrix3fv', 'uniformMatrix4fv']) { const g = own(f); gl[f] = (l, t, v) => { if (l && fresh(l, v)) g(l, t, v); }; }
   said.turn = () => { frame++; if (frame % 64 === 1 || !turns.length) { turns.length = 0; for (const g of said.inTurns?.() ?? []) { const l = g.map(t => renderer.properties.get(t).__webglTexture); if (!l.every(Boolean)) continue; turns.push(l); let one = false; for (const t of l) { const p = known.get(t); if (p?.k >= 0) { if (one) { slots[p.k] = null; p.k = -1; } one = true; } } } } };      // (once a frame)
