@@ -80,9 +80,13 @@ export class Wells extends Sand {
     for (let i = 0; i < M.length; i++) { const m = M[i], a = this.air[i]; if (!a) break; if (m.alive && m.mine) { a.on = true; a.p.copy(m.pos); } else if (a.on) { a.on = false; if (!m.alive) this._blast(a.p, this.B.near, 100); } }
     for (const t of C.tracers?.items ?? []) { if (!t.alive || t.foe || t.by || t.pos.y - this.wells[0].pos.y > 60) continue; for (const w of this.wells) if (!w.burns && Math.abs(t.pos.x - w.pos.x) < 9 && Math.abs(t.pos.z - w.pos.z) < 9) { this._hurt(w, 7); break; } }
   }
+  // A well alight: a tall flame at its head and a column that stands over the field for the rest of the mission (src/columns.js, src/scars.js)
   _fires(dt) {
-    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.07, 0.34 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
-    for (const w of this.wells) if (w.burns && k-- === 0) { if (this.far(w.pos) > 14000) return; _v.copy(w.pos).setY(w.pos.y + 6 + Math.random() * 14); if (this.nth % 3) C._spawn?.('fire', _v, 1, 26, 1, 0.8, 5, 13); else C._spawn?.('soot', _v.setY(w.pos.y + 34), 4, 17, 2, 9, 9, 46); return; }
+    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.05, 0.26 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
+    for (const w of this.wells) if (w.burns && k-- === 0) {
+      if (!w.smoke) { w.smoke = true; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 16, 1, 900); C.scars?.columns?.add?.(_v, 0.85, 900); }
+      if (this.far(w.pos) > 9000) return; _v.copy(w.pos).setY(w.pos.y + 4 + Math.random() * 20); C._spawn?.('fire', _v, 1.5, 30, 1, 0.75, 4, 12); return;
+    }
   }
   // Two lorries at a time, each for a well that still stands: along the ring's outside to the last, then in
   _crew() {

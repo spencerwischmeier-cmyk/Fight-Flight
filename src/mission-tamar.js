@@ -75,6 +75,8 @@ export class Tamar extends Sand {
   }
   _burn(dt) {
     const C = this.C; for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.p.y -= 9 * dt; f.p.x += 3 * dt; if ((f.t -= dt) <= 0) { this.flares.splice(i, 1); continue; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 15 + 5 * Math.random(); C._spawn?.('glare', f.p, 0, -8, 0, 0.13, s, s); if (Math.random() < 0.4) C._spawn?.('smoke', f.p, 2, 6, 1, 3.2, 3, 13); }
+    // (it lights the sand under it, and whatever flies there, as a blast does: src/moment.js, the last of its four places, lent for as long as one burns)
+    const S = C.jet?.moment?.blasts?.[3]; if (S) { let near = null, bd = 6000; for (const f of this.flares) { const d = f.p.distanceTo(C.player.pos); if (d < bd) { bd = d; near = f; } } if (near) { S.seed = -7; S.born = C.now; S.k = 3.4 * Math.min(1, near.t / 3) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
     // and the houses that burn
     if (this.fires && (this.puff = (this.puff ?? 0) - dt) <= 0) { this.puff = 0.3 / Math.min(4, this.fires); const n = Math.min(5, this.fires), i = (this.nth = ((this.nth ?? 0) + 1) % n), a = i * 2.4 + 0.7; this.here(Math.cos(a) * (180 + 90 * i), Math.sin(a) * (180 + 90 * i), 0, _w); if (this.far(_w) < 11000) { _w.y = this.land(_w.x, _w.z) + 6; C._spawn?.(Math.random() < 0.6 ? 'fire' : 'soot', _w, 2, 12, 1, Math.random() < 0.6 ? 0.8 : 6, 5, 18); } }
   }
