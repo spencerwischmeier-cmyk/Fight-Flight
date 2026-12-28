@@ -40,7 +40,7 @@ export function shapes(kit) {
   };
   T.shadow = (x, z, a, w, d, high) => { const c = Math.cos(a), s = Math.sin(a); shadowOf(T, { u: x, v: z, c, s, g: h(x, z) }, w, d, high, h); return T; };
   // a way driven by lorries: two ruts, each as wide as a wheel has made it (the town's paint lets grass grow down the middle of anything broader)
-  T.road = (pts, half, col = [0.40, 0.245, 0.135], seed = 0.5) => { if (half < 1.3) { track(T, pts, half, h, col, seed); return T; } for (const s of [-1, 1]) track(T, pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * s * 1.25, p[1] + (c[0] - a[0]) / l * s * 1.25]; }), 1.15, h, col, seed + s * 0.2); return T; };
+  T.road = (pts, half, col = [0.40, 0.245, 0.135], seed = 0.5) => { if (half < 1.3) { track(T, pts, half, h, col, seed); return T; } for (const s of [-1, 1]) track(T, pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * s * 1.25, p[1] + (c[0] - a[0]) / l * s * 1.25]; }), 1.1, h, col, seed + s * 0.2); return T; };
   T.wire = (a, c) => { wire(T, a, c); return T; };
   // a house of mud: walls that lean in a little, a flat roof behind a parapet, the ends of its beams, a door and small windows (kind 2 paints them, and lights them at night)
   T.mud = (x, z, a, w, d, high, col, seed, { up = 0, shade = true } = {}) => {
