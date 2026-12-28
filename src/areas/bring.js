@@ -34,7 +34,7 @@ export function bringAreas(lend) {
     flight.ground = low;
     // sheer rock holds him off sideways, as the walls of the gorge do (gorge.js)
     flight.walls = f => {
-      const hit = keepOut(f, all, low, 40, false);
+      const held = A.hold ? A.hold(f, MID, MID, wrap) : false, hit = held || keepOut(f, all, low, 40, false);      // (a hall in a mountain has walls and a vault of its own)
       if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
       return hit;
     };

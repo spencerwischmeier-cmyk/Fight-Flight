@@ -2,6 +2,7 @@
 // leads there yet (areas.js: `ready` false). docs/AREAS.md has its map. Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt } from './delta-shape.js';
 import { SKY } from './delta-sky.js';
+import { under, hold } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -16,6 +17,7 @@ export const AREA = {
     { name: 'grass', colour: [0.105, 0.135, 0.040], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
+  under, hold,
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
   places: PLACES, tall: TEETH.map(t => [t[0], t[1], t[2] + 40]),
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
