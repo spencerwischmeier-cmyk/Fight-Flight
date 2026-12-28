@@ -79,11 +79,11 @@ export function* makeHere(H) {
 const threads = () => { const c = globalThis.navigator?.hardwareConcurrency ?? 2; return c > 5 ? 3 : 2; };
 export function* makeAside(H, job) {
   if (typeof Worker === 'undefined' || typeof document === 'undefined') return null;
-  const { n } = H, many = threads(), list = [], bands = [], part = new Array(many).fill(0), own = globalThis.__joined?.files?.map(f => f[0]).find(f => /area-worker/.test(f)); if (globalThis.__joined && !own) return null;
+  const { n } = H, many = threads(), list = [], bands = [], part = new Array(many).fill(0), J = globalThis.__joined, own = J?.at?.['areas/making-worker.js']; if (J && !own) return null;      // (the joined game has it as one plain script, tools/join.mjs)
   let wrong = null, tell = () => {}; const stop = job.stop = () => { for (const w of list) w.terminate(); }, fail = m => { wrong ??= new Error(m); stop(); tell(); };
   for (let k = 0; k < many; k++) {
     const j0 = Math.round(n * k / many / 2) * 2, j1 = Math.round(n * (k + 1) / many / 2) * 2; let w;
-    try { w = own ? new Worker(new URL(`game/${own}`, document.baseURI)) : new Worker(new URL('./making-worker.js', import.meta.url), { type: 'module' }); } catch (e) { stop(); return null; }
+    try { w = own ? new Worker(new URL(`game/${own}`, document.baseURI)) : new Worker(new URL('src/areas/making-worker.js', document.baseURI), { type: 'module' }); } catch (e) { stop(); return null; }
     list.push(w); w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the thread did not start'); };
     w.onmessage = ({ data }) => { if (data.wrong) fail(data.wrong); else if (data.k != null) part[k] = data.k; else { bands.push({ j0, j1, ...data }); w.terminate(); tell(); } };
     w.postMessage({ id: H.area.id, j0, j1, far: k === 0 }); yield 0.01;
