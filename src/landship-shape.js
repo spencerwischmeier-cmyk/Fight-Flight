@@ -1,10 +1,10 @@
-// Old Patience, the Charter's land-ship: a town on sixteen tracks, 360 metres long in this file and two and a half times that in the world (GROWN), put together over forty years out of whatever came by rail. This file is its shape and nothing
+// Old Patience, the Charter's land-ship: a town on sixteen tracks, 360 metres long in this file and nearly three times that in the world (GROWN), put together over forty years out of whatever came by rail. This file is its shape and nothing
 // else (src/landship.js drives it and fights it, and has all its numbers; src/landship-look.js draws it). Bow along -Z, +X to starboard, the ground at 0, metres, true size.
 // The eye reads its size off what is made for people: rails a metre high, ladders, doors, two streets of sheds with lamps along them, washing. All of that is as small as it is.
 import { SandBuild } from './sand-build.js';
 import * as THREE from 'three';
 
-export const GROWN = 2.5, MAN = 0.56;          // (round 34: how many times the metres of this file she is in the world, 900 m long and as high as a hill; and how much smaller, for that, everything is drawn that is made for people: they did not grow)
+export const GROWN = 2.8, MAN = 0.5;          // (round 34: how many times the metres of this file she is in the world, a kilometre long and as high as a hill; and how much smaller, for that, everything is drawn that is made for people: they did not grow)
 export const LANDSHIP = 'Old Patience', LONG = 360, HIGH = 95, DECK = 36, WIDE = 43;
 const HULL = [0.205, 0.118, 0.08], SAND = [0.32, 0.255, 0.17], PALE = [0.42, 0.36, 0.26], LEAD = [0.1, 0.095, 0.09], SOOT = [0.032, 0.03, 0.028], IRON = [0.145, 0.13, 0.115], RUST = [0.265, 0.11, 0.05], WOOD = [0.23, 0.165, 0.1], WARM = [1, 0.62, 0.27], EMBER = [1, 0.27, 0.05], WHITE = [0.55, 0.52, 0.45], BLUE = [0.16, 0.23, 0.27], GREEN = [0.15, 0.19, 0.12];
 // What stands on the deck, from its foot up: [x, foot, z, width, height, length, colour, how much its top is drawn in (m)]. What is drawn is what is solid.
