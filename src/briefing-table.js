@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
 import { missionOf } from './acts.js';
+import { areaOf } from './areas/areas.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
@@ -91,8 +92,8 @@ export function installTable({ renderer, world, post }) {
   const sky = (x, z, h, o) => { const v = place(x, z, h, o); v.y = 0.2 * (1 - Math.exp(-v.y / 0.2)); return v; };      // (what flies: the high ones drawn in, or they would stand over everything)
   const flew = (x, z, h) => { const v = sky(x, z, h), g = heightAt(x, z); v.y = Math.max(v.y, g > 0 ? g * K() * u.uRise.value + 0.006 : 0.004); return v; }, floor_ = (x, z) => Math.max(0, ground.ready ? ground.height(x, z) * K() * u.uRise.value : 0);      // (a height above the sea, as it was flown; and the ground under a place on the table)
   // Whose ground lies on the table: a country of its own is asked long before it is made (`areaOf`, src/areas/areas.js: heights, places and an airfield without a page); the home islands and Hoarfell are the scenery's.
-  let areaOf = null, lie = null; import('./areas/areas.js').then(m => { areaOf = m.areaOf; }, () => { /* one world only */ });
-  const lieOf = m => (m?.area ? areaOf?.(m.area) : null) ?? game.scenery;
+  let lie = null;
+  const lieOf = m => (m?.area ? areaOf(m.area) : null) ?? game.scenery;
   // Its shape may have to be worked out before the first height can be asked (`shape.making`, a second's work in small steps): a little a frame while the list or the page of acts still stands there, else over the bare glass. True: it is there.
   function shaped(m, ms) {
     const L = lieOf(m), S = L?.area?.shape; if (!S?.making || S.ready || L.heights?.whole) return true;

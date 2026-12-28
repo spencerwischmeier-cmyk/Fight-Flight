@@ -2,7 +2,7 @@
 // the campaign, and who wins the tenth mission and the fifteenth. At each step: which page is up (one, never two), where the ring stands, which button is amber. No browser; half a minute by itself.
 // usage: node tools/menuwalk.node.mjs [new | five | nine | fourteen | all] [say]          (say: print every step)
 import { openPage, frame, root } from './wholepage.mjs';
-const who = process.argv[2] ?? 'five', loud = process.argv.includes('say'), { MISSIONS } = await import(root + '/src/mission-data.js'), { ACTS, story, more } = await import(root + '/src/acts.js'); await more; const { ACT_TWO } = await import(root + '/src/mission-act2.js'), ALL = story();
+const who = process.argv[2] ?? 'five', loud = process.argv.includes('say'), { MISSIONS } = await import(root + '/src/mission-data.js'), { ACTS, story } = await import(root + '/src/acts.js'); const { ACT_TWO } = await import(root + '/src/mission-act2.js'), ALL = story();
 const N = { new: 0, five: 5, nine: 9, fourteen: MISSIONS.length + ACT_TWO.length - 1, all: ALL.length }[who], won = Object.fromEntries(ALL.slice(0, N).map(m => [m.id, { cleared: true, rank: 'A', score: 6000, time: 190 }]));
 const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', N ? { 'sft-flown': '1', 'sft-school': 'done', 'sft-missions': JSON.stringify(won) } : {});
 const eyes = []; globalThis.MutationObserver = globalThis.window.MutationObserver = class { constructor(f) { this.f = f; } observe(e, o = {}) { if (o.attributes) eyes.push({ f: this.f, e, was: e.hidden }); } disconnect() {} };

@@ -1,12 +1,12 @@
 // The campaign's eight acts, in plain Node: which there are, how their missions are numbered, what opens what, and that nobody who had something open loses it.
 // usage: node tools/actstest.node.mjs
-import { ACTS, actOf, keptOpen, lastOf, made, missionOf, more, nextOf, numberOf, PER_ACT, rowsOf, standingOf, story } from '../src/acts.js';
+import { ACTS, actOf, keptOpen, lastOf, made, missionOf, nextOf, numberOf, PER_ACT, rowsOf, standingOf, story } from '../src/acts.js';
 import { AREAS } from './areasnamed.mjs';
 import { LINES } from '../src/mission-lines.js';
 import { MEDALS } from '../src/medals.js';
 import { planOf, shownOf } from '../src/briefing-plan.js';
 import { wordsOf } from '../src/menu-acts.js';
-await more; let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(more)); };
+let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : JSON.stringify(more)); };
 const all = story(), won = (...ids) => Object.fromEntries(ids.map(id => [id, { cleared: true, rank: 'A', score: 5000, time: 200 }])), open = s => rowsOf(s).filter(x => x.unlocked).map(x => x.id), ids = n => ACTS[n - 1].missions.map(m => m.id);
 check('eight acts, in eight countries, numbered', ACTS.length === 8 && ACTS.every((a, i) => a.act === i + 1 && a.name && a.country && a.line.length < 110) && new Set(ACTS.map(a => a.id)).size === 8);
 if (AREAS) check('the countries are those of src/areas/areas.js', ACTS.every((a, i) => AREAS[i].id === a.id && AREAS[i].act === a.act && AREAS[i].name === a.country), ACTS.map((a, i) => [a.country, AREAS[i]?.name]));

@@ -2,7 +2,6 @@
 // every place in it a number and on the table, every cue in its line's time, the eye told where to look. No page. usage: node tools/briefingtest.node.mjs
 import { planOf, linesOf, shownOf, PLANS } from '../src/briefing-plan.js';
 import * as acts from '../src/acts.js';
-await acts.more;
 import { EXTRAS } from '../src/mission-needle.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { dailyFor, dayKey } from '../src/mission-daily.js';
