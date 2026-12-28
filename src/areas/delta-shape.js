@@ -107,6 +107,6 @@ export function water(x, z, o) {
 // ---- mist (AREA.mist): over the upper river, in the pockets of the tableland, and thick where the great water comes down
 export function mist(x, z, h) {
   let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-520, 40, s) * mix(0.55, 0.12, smooth(-7000, 6000, z)) * (1 - k); if (k > 0) m = Math.max(m, k * 0.6 * smooth(70, 0, h - levelAt(x, z, k) - 30));
-  for (const f of FALLS) { const d = Math.hypot(x - f.x, z - f.z - 160); if (d < 1100) m = Math.max(m, smooth(1100, 120, d) * (0.5 + 0.5 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
+  for (const f of FALLS) { const d = Math.hypot(x - f.x, z - f.z - 160); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
