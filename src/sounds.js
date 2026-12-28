@@ -156,9 +156,9 @@ export const SFX = {
   uiWon: { gain: 0.55, files: ["uiwon-1"] },
   snapTurn: { gain: 0.9, files: ["snapturn-1"] },
   cloudIn: { gain: 0.5, files: ["cloudin-1"] },
-  uiStart: { gain: 0.6, files: ["uistart-b1"] },
-  markFoe: { gain: 0.4, files: ["markfoe-b1"] },
-  markGoal: { gain: 0.45, files: ["markgoal-b1"] },
+  uiStart: { gain: 0.6, files: ["uistart-1"] },
+  markFoe: { gain: 0.4, files: ["markfoe-1"] },
+  markGoal: { gain: 0.45, files: ["markgoal-1"] },
   mineDrop: { gain: 0.8, files: ["minedrop-1"] },
   skimmerBy: { gain: 0.9, files: ["skimmerby-1"] },
   rideLoop: { gain: 0.6, files: ["rideloop-1"], loop: true },
@@ -166,6 +166,14 @@ export const SFX = {
   nearMiss: { gain: 0.95, files: ["nearmiss-1"] },
   tableDive: { gain: 0.45, files: ["tabledive-1"] },
   strikeNear: { gain: 1.0, files: ["strikenear-1"] },
+  bossHorn: { gain: 0.95, files: ["bosshorn-1", "bosshorn-2"] },
+  bossGroan: { gain: 0.85, files: ["bossgroan-1", "bossgroan-2"] },
+  bossCharge: { gain: 0.9, files: ["bosscharge-1", "bosscharge-2"] },
+  bossBlast: { gain: 1.0, files: ["bossblast-1", "bossblast-2"] },
+  bossTear: { gain: 0.95, files: ["bosstear-1", "bosstear-2"] },
+  bossDeath: { gain: 1.0, files: ["bossdeath-1", "bossdeath-2"] },
+  airshipLoop: { gain: 0.7, files: ["airshiploop-1"], loop: true },
+  tracksLoop: { gain: 0.75, files: ["tracksloop-1"], loop: true },
 };
 
 // who is speaking, as shown beside the words on screen
@@ -1994,4 +2002,4 @@ export const VOICE = {
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
 // screen and the flying; hangar is the hangar and the briefing; debrief follows a mission; sting holds the two
 // short pieces played once when a mission is won or lost.
-export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-crosswind", 0.6], ["fight-ironwing", 0.56], ["fight-redline", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "debrief": [["debrief-afterglow", 1.12]], "duel": [["duel-crossfire", 0.55]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9], ["home-landfall", 0.63]], "low": [["low-undertow", 1.07]], "north": [["north-longsound", 0.55]], "storm": [["storm-thunderhead", 0.58]], "last": [["last-evensong", 0.58]], "dawn": [["dawn-longswell", 0.63]], "mist": [["mist-smalllight", 0.69]], "menu": [["menu-harrow", 0.65]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
+export const MUSIC = {"title": [["title-sundown", 0.61]], "fight": [["fight-afterburner", 0.55], ["fight-bandits", 0.65], ["fight-crosswind", 0.6], ["fight-ironwing", 0.56], ["fight-redline", 0.56], ["fight-vanguard", 0.52]], "boss": [["boss-leviathan", 0.53]], "brief": [["brief-coldlight", 1.1]], "dawn": [["dawn-longswell", 0.63]], "debrief": [["debrief-afterglow", 1.12]], "desert": [["desert-cinnabar", 0.6]], "duel": [["duel-crossfire", 0.55]], "hangar": [["hangar-standby", 0.68]], "home": [["home-firstlight", 0.9], ["home-landfall", 0.63]], "last": [["last-evensong", 0.58]], "longnight": [["longnight-vesperbell", 0.64]], "low": [["low-undertow", 1.07]], "menu": [["menu-harrow", 0.65]], "mist": [["mist-smalllight", 0.69]], "north": [["north-longsound", 0.55]], "patience": [["patience-saltgrinder", 0.55]], "storm": [["storm-thunderhead", 0.58]], "sting": {"lose": ["sting-lose", 0.92], "takeoff": ["sting-takeoff", 0.79], "win": ["sting-win", 0.98]}};
