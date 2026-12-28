@@ -669,6 +669,7 @@ export class Around {
         p.dispose(); p.setAttribute('aSpot', new THREE.InstancedBufferAttribute(s1, 4)); p.setAttribute('aLook', new THREE.InstancedBufferAttribute(l1, 4)); p.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(lean), 2)); p.instanceCount = at.length;
         this.shaded = at; this.spared = 0;
         this.ready = true; this.tasks = []; this.onReady?.();
+        for (const l of [b.pos, b.nor, b.tint, b.idx, at, lean]) if (l !== this.shaded) l.length = 0; for (const key in plan) plan[key] = null; order = null;      // (all of it is on the chip or copied: five megabytes that `leaves` above would hold for good)
       }];
   }
   // the pictures of trees: the file, asked for at once; painted here, a piece a frame, where there is no page or the file does not come. Returns what is to be done now

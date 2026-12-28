@@ -48,5 +48,5 @@ flight.go = () => g().missions.start(TWO); await flight('the next mission in a t
 { const away = async v => { asked.away = v; doc.dispatchEvent({ type: 'visibilitychange' }); await run(30); }, net = globalThis.fetch; phase = 'put aside'; at = 0; g().begin({ mode: 'free' }); await run(120); await away(true); check('put aside in a flight: it waits', g().paused === true); await away(false); g().setPaused(false); await run(60);
   globalThis.fetch = async () => { throw new TypeError('Load failed'); }; await run(120); g().end(); await run(120); g().missions.start(ONE); await run(240); g().end(); await run(120); globalThis.dispatchEvent({ type: 'pagehide' }); globalThis.fetch = net;
   check('the error line is silent after a clean evening', g().errors.list.length === 0 && !g().errors.line(), g().errors.line()); }
-check('nothing went wrong on the way', !errors.length, errors.slice(0, 3).join(' | '));
+check('no numbers had to be fetched back from the chip (src/spent.js)', !g().spent?.fetched.length, (g().spent?.fetched ?? []).slice(0, 6).map(f => f.split('\n').slice(0, 5).map(l => l.trim().slice(-80)).join(' < ')).join(' | ')); check('nothing went wrong on the way', !errors.length, errors.slice(0, 3).join(' | '));
 console.log(bad ? `${bad} checks FAILED` : 'all checks passed'); process.exit(bad ? 1 : 0);

@@ -15,6 +15,7 @@ import { Governor, Beat, Pacer, SHARPER, rung } from './governor.js';
 import { WarmBits, shapeless } from './warm-bits.js';
 import { wantBehind } from './behind.js';
 import { SendAhead } from './send-ahead.js';
+import { Spent } from './spent.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -301,6 +302,7 @@ function orderFirst() {                       // (nothing, or a promise while th
   return NOWARM && !busy() ? null : (async () => { do { F.waited++; if (!NOWARM && !lost) some(busy() ? 3 : 7); await nextFrame(); } while (busy() || !NOWARM && !lost && firsts.length && performance.now() - t < 3300); F.ms = Math.round(performance.now() - t); })();
 }
 const NOWARM = params.has('nowarm');
+const spent = game.spent = new Spent(renderer, { scene: () => jet.scene, keep: () => [world.shapeData, world.weather?.texture.image.data, world.noise?.image.data], skip: () => [jet.group, ...combat.jetMeshes ?? []] });      // (what the chip has and nobody reads again is let go of: src/spent.js)
 const pictures = game.pictures = new SendAhead(renderer, { traverse: f => jet.scene?.traverse(f) });      // the pictures go to the chip a few a frame, before that one heavy frame and after it
 let allOrdered = false;
 function preparing() {                        // the shaders first, then the pictures (which ones, some shaders only say once they are built): true while there is something of either
@@ -795,7 +797,7 @@ function tick(now) {
   let t2 = t1, t3 = t1;
   if (!still_) {
     if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
-    else if (!NOWARM && !lost) { pictures.warm = true; pictures.step(started); if (!started) { warmAgain(); warmTable(); } }      // (what has come since: src/send-ahead.js)
+    else if (!NOWARM && !lost) { pictures.warm = true; pictures.step(started); if (!started) { warmAgain(); warmTable(); if (game.warm) spent.step(); } }      // (what has come since: src/send-ahead.js)
     skiesAhead();
     if (PERF) renderer.info.reset();
     if (photo?.on) photo.frame(dt);           // the player's own camera, round a frozen aircraft
@@ -1149,9 +1151,8 @@ async function boot() {
   hud.land ??= landMaps();
   if (!STILL) {
     // the title, at once, with the pilot's own aircraft on it; the missions and the hangar are set up behind it
-    try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); }
     fitAircraft();
-    await showTitle();
+    await showTitle(() => { try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); } });
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
@@ -1184,7 +1185,7 @@ async function boot() {
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
 // `body.ready`) its buttons are pale, and a press on one is kept and carried out when they are.
 let allHere = false, early = null;
-async function showTitle() {
+async function showTitle(paint) {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
   if (wanted(params)) { $('front').hidden = false; document.body.classList.add('fronted'); }      // (the title over the main menu, until the first tap: src/menus.js)
@@ -1197,7 +1198,8 @@ async function showTitle() {
   flight.update(0.016, idle);
   jet.update(0.016, flight);
   rig.update(0.016, flight, idle, world.width / world.height);
-  const building = orderFirst(); if (building) await building;
+  // (his aircraft is painted while the browser builds the shaders that have just been ordered, beside the game: painted first, as until round 29, those had to wait for the paint and the title for both)
+  const building = orderFirst(); renderer.getContext().flush(); paint?.(); if (building) await building;
   draw();
   { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;

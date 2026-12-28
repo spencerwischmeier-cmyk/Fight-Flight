@@ -36,6 +36,14 @@ function esbuild() {
 }
 const closure = from => { const seen = [...from]; for (let i = 0; i < seen.length; i++) for (const m of read(seen[i]).matchAll(FROM)) { const f = beside(seen[i], m[1] ?? m[2]); if (!seen.includes(f)) seen.push(f); } return seen; };
 
+// The painter beside the game (src/painter-worker.js) runs in a thread of its own, where neither this page's files nor its import map can be had: one plain script with everything in it, and in place of three.js the
+// little of it that is asked for as those files are read (the painting itself uses none)
+export async function painter({ maps = false } = {}) {
+  const bare = { name: 'bare', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: 'three', namespace: 'bare' })); b.onLoad({ filter: /./, namespace: 'bare' }, () => ({ contents: 'export class Vector3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } }' })); } };
+  const r = await esbuild().build({ entryPoints: { painter: 'src/painter-worker.js' }, bundle: true, minify: !maps, format: 'iife', target: 'safari16', charset: 'utf8', legalComments: 'none', footer: { js: END }, write: false, plugins: [bare], logLevel: 'error', absWorkingDir: root, outdir: path.join(root, 'game'), entryNames: '[name]-[hash]' });
+  return { name: path.basename(r.outputFiles[0].path), text: r.outputFiles[0].text };
+}
+
 export async function join({ one = false, out = dir, maps = false } = {}) {
   const main = read('src/main.js'), GROUPS = ['flight', 'menus'], lists = [...main.matchAll(/Promise\.all\(\[\s*((?:import\('\.\/[^']+'\),?\s*)+)\]\)/g)].map(m => [...m[1].matchAll(DYN)].map(q => 'src/' + q[1].slice(2)));
   if (lists.length !== 2) throw new Error('src/main.js asks for its scripts in another way than tools/join.mjs knows');
@@ -75,8 +83,9 @@ export async function join({ one = false, out = dir, maps = false } = {}) {
   const door = src => [...info].find(([, o]) => o.entryPoint === src)?.[0], begin = door('src/main.js');
   const reach = (n, into = []) => { if (into.includes(n)) return into; into.push(n); for (const i of info.get(n).imports) if (i.kind === 'import-statement') reach(name(i.path), into); return into; };
   const first = reach(begin), soon = one ? [] : [door('group:flight'), door('group:menus')].flatMap(n => reach(n)), rest = [...new Set(one ? [] : later.flatMap(f => reach(door(f))))];
+  const P = await painter(); text.set(P.name, P.text); rest.push(P.name); info.set(P.name, { imports: [] });
   const kb = n => Math.max(1, Math.round(zlib.gzipSync(text.get(n)).length / 1024)), use = [...new Set([...first, ...soon, ...rest])];
-  const J = { from: madeFrom(), main: begin, files: use.map(n => [n, kb(n), first.includes(n) ? 1 : soon.includes(n) ? 2 : 0]), at: Object.fromEntries(one ? [] : later.map(f => [f.slice(4), door(f)])) };
+  const J = { from: madeFrom(), main: begin, files: use.map(n => [n, kb(n), first.includes(n) ? 1 : soon.includes(n) ? 2 : 0]), at: Object.fromEntries([...(one ? [] : later.map(f => [f.slice(4), door(f)])), ['painter-worker.js', P.name]]) };
   for (const n of use) if (!text.get(n).trimEnd().endsWith(END) || !/^[\w.-]+-[A-Z0-9]{8}\.js$/.test(n)) throw new Error('not whole, or an unexpected name: ' + n);
   return { J, text: new Map(use.map(n => [n, text.get(n)])), info, ...(maps ? { maps: new Map(use.map(n => [n, text.get(n + '.map')])) } : {}) };
 }

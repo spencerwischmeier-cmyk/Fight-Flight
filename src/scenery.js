@@ -1780,7 +1780,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const slice = () => {
       if (cloudsFor.get(name) || !duskClouds) return;
       const r = (slices ??= cloudSteps(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })).next();
-      if (r.done) cloudsFor.set(name, r.value); else jobs.unshift(slice);
+      if (r.done) cloudsFor.set(name, r.value === duskClouds ? r.value : leanMap(r.value)); else jobs.unshift(slice);
     };
     push(name, slice);
     for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
