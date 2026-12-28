@@ -20,7 +20,8 @@ import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
 import { JOBS_THREE } from './mission-act3.js';
-import { ACTS, actOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
+import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
+import { areaOf, worldOf } from './areas/areas.js';
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
 import { Watch, BEAM, sleep, wake } from './mission-low.js';
@@ -1272,6 +1273,8 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
     b.setAttribute('aria-label', `${it.extra ? 'Extra mission' : `Mission ${it.number}`}, ${it.name}, ${!it.unlocked ? 'locked' : it.rank ? `best rank ${it.rank}${it.time ? ', best time ' + clock(it.time) : ''}` : 'not flown yet'}`);
     const words = el('span');
     words.append(el('span', 'name', it.name), el('span', 'line', it.unlocked ? it.blurb : lockWords(it, whole)));
+    // (an act's last mission says what waits in it)
+    const boss = bossOf(it.id); if (boss) { b.classList.add('boss'); words.append(el('span', 'waits', boss.replace(/^The /, '') === it.name ? 'Boss' : `Boss: ${boss}`)); }
     const best = el('span', 'best');
     // a mission that has been cleared shows the best rank of the aircraft being flown, with its quickest win under
     // it, and the best in any aircraft beside that when another has done better (or this one has not flown it)
@@ -1320,13 +1323,16 @@ function lockWords(it, all) {
   const was = it.extra ? all.findLast(x => x.act === 1) : all[all.findIndex(x => x.id === it.id) - 1];
   return !was ? 'Not open yet.' : it.extra || was.act !== it.act ? `Win ${was.name} to open ${it.extra ? 'it' : `act ${inWords(it.act)}`}.` : `Clear mission ${was.number} to open this one.`;
 }
+// The places of the country a mission is in: a country's own (asked before it is made), or the home islands', kept from when they were up.
+let homeIsles = null;
+function islesOf(m) { if (worldOf(game.areas?.at ?? 'home') === 'home') homeIsles = game.scenery?.islands ?? homeIsles; return areaOf(m.area)?.islands ?? homeIsles ?? []; }
 // One mission in few words, for the page beside the list: { id, name, place, sky, kind, blurb, rank, time, beaten, at: where on the chart }.
 function about(id) {
   const m = id === DAILY ? daily().mission ?? daily() : byId(id); if (!m?.name) return null;
-  const it = id === DAILY ? null : rowOf(id), isles = game.scenery?.islands ?? [], isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
+  const it = id === DAILY ? null : rowOf(id), isles = islesOf(m), isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
   // (in the world's metres: the place it is about, or the ship that is; `start` and the like are counted from there, and put the pin in the wrong sea)
   const g = m.goal?.town ?? isle, off = m.fort ?? m.cruiser ?? m.boat, lap = v => ((v % WORLD) + WORLD) % WORLD, at = g ? { x: lap(g.x + (off?.x ?? 0)), z: lap(g.z + (off?.z ?? 0)) } : null;
-  return { id: m.id, act: it?.act ?? null, number: it?.number ?? null, area: m.area ?? 'home', name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
+  return { id: m.id, act: it?.act ?? null, number: it?.number ?? null, area: m.area ?? 'home', name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : bossOf(m.id) ? `Boss: ${bossOf(m.id)}` : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
     rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at, takes: level => (m.rival || !m.ranks ? null : ranksAt(m, level)) };      // (takes(level): what each rank takes)
 }
 
@@ -1345,7 +1351,7 @@ function showBrief(id, again = false) {
   if (!m || !it?.unlocked) return;
   briefed = m;
   const d = m.daily ? dayOf(diary(), m.daily.key) : null, running = d ? streakOn(diary(), m.daily.key) : 0;
-  ui.brSub.textContent = `${d ? `Daily sortie · ${dayWords(m.daily.key)}` : m.extra ? 'Extra mission' : `${m.rival ? 'Rival' : 'Mission'} ${it.number}`} · ${m.place}${KINDS[m.kind] ? ' · ' + KINDS[m.kind] : ''}`;
+  ui.brSub.textContent = `${d ? `Daily sortie · ${dayWords(m.daily.key)}` : m.extra ? 'Extra mission' : `${m.rival ? 'Rival' : 'Mission'} ${it.number}`} · ${m.place}${bossOf(m.id) ? ` · Boss: ${bossOf(m.id)}` : KINDS[m.kind] ? ' · ' + KINDS[m.kind] : ''}`;
   ui.brName.textContent = m.name;
   ui.brWords.textContent = '';
   if (m.rival) {       // a rival: the badge, who flies what, and what the clock says
@@ -1479,19 +1485,20 @@ function showEnd(n = 1) {
   if (!ui.end || !c?.won) return showList();
   const next = ACTS[n], words = a.closing.filter(k => LINES[k]), first = made(next ?? {}) ? rowsOf().find(x => x.id === next.missions[0].id) : null;
   ui.endWords.textContent = '';
-  { let who = ''; for (const k of words) { const by = speaker(k); if (by !== who) ui.endWords.append(el('p', 'sub', who = by)); ui.endWords.append(el('p', '', LINES[k].text)); } }
+  { let who = ''; for (const k of words) { const by = speaker(k), p = el('p'); if (by !== who) p.append(el('b', 'who', who = by), ' '); p.append(LINES[k].text); ui.endWords.append(p); } }
   if (ui.endSub) ui.endSub.textContent = `Ember One · act ${inWords(n)} · ${c.done ? `${inWords(c.missions)} missions` : `${c.cleared} of ${c.missions} missions`}`;
   { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = n === ACTS.length ? 'Campaign complete' : c.done ? `Act ${inWords(n)} complete` : `Act ${inWords(n)} is won`; }
   if (ui.end.dataset) ui.end.dataset.act = n;
+  { const p = game.menus?.actPic?.(a.id); if (p) document.body.style.setProperty('--pic-end', `url(${p})`); }          // (the country it was fought over)
   // (what comes next: the first mission of the next act still to be won, or what he left behind in this one)
   const on = c.next ?? (first && !first.cleared ? first : first && rowsOf().find(x => x.act === next.act && x.unlocked && !x.cleared)) ?? null, lead = !!(on && ui.endAct);
   if (ui.endAct) { ui.endAct.hidden = !on; ui.endAct.textContent = on && on.act !== n ? `Act ${inWords(on.act)}` : 'Next mission'; ui.endAct.dataset.mission = on?.id ?? ''; if (on) ui.endAct.dataset.say = on.name; else delete ui.endAct.dataset.say; ui.endAct.classList.toggle('main', lead); ui.endMenu?.classList.toggle('main', !lead); }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
-  ui.endBest.textContent = `Ranks: ${letters}. Quickest times add up to ${clock(c.time)}.`;
-  ui.endNote.textContent = !c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
-    : 'The overall rank is your lowest. Fly any mission again to raise it.';
+  ui.endBest.textContent = `${letters} · ${c.time < 3600 ? clock(c.time) : `${Math.floor(c.time / 3600)} h ${Math.floor(c.time / 60) % 60} min`} in all`;
+  ui.endNote.textContent = (a.missions.length === PER_ACT ? `${a.boss} is down. ` : '') + (!c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
+    : 'The overall rank is your lowest.');
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';

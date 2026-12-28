@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
 import { missionOf } from './acts.js';
+import { areaOf, worldOf } from './areas/areas.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
@@ -91,12 +92,15 @@ export function installTable({ renderer, world, post }) {
   const sky = (x, z, h, o) => { const v = place(x, z, h, o); v.y = 0.2 * (1 - Math.exp(-v.y / 0.2)); return v; };      // (what flies: the high ones drawn in, or they would stand over everything)
   const flew = (x, z, h) => { const v = sky(x, z, h), g = heightAt(x, z); v.y = Math.max(v.y, g > 0 ? g * K() * u.uRise.value + 0.006 : 0.004); return v; }, floor_ = (x, z) => Math.max(0, ground.ready ? ground.height(x, z) * K() * u.uRise.value : 0);      // (a height above the sea, as it was flown; and the ground under a place on the table)
   // Whose ground lies on the table: a country of its own is asked long before it is made (`areaOf`, src/areas/areas.js: heights, places and an airfield without a page); the home islands and Hoarfell are the scenery's.
-  let areaOf = null, lie = null; import('./areas/areas.js').then(m => { areaOf = m.areaOf; }, () => { /* one world only */ });
-  const lieOf = m => (m?.area ? areaOf?.(m.area) : null) ?? game.scenery;
+  let lie = null;
+  const lieOf = m => (m?.area ? areaOf(m.area) : null) ?? game.scenery;
   // Its shape may have to be worked out before the first height can be asked (`shape.making`, a second's work in small steps): a little a frame while the list or the page of acts still stands there, else over the bare glass. True: it is there.
   function shaped(m, ms) {
-    const L = lieOf(m), S = L?.area?.shape; if (!S?.making || S.ready || L.heights?.whole) return true;
-    const end = performance.now() + ms, it = S.making(); do { if (it.next().done) return true; } while (performance.now() < end); return false;
+    // (one over the home islands, asked for while another country is up: that one goes first. At once as a briefing opens; from the list nothing is laid out until then)
+    const L = lieOf(m), S = L?.area?.shape; if (!areaOf(m?.area) && worldOf(game.areas?.at ?? 'home') !== 'home') { if (ms > 8) game.areas.go(m?.area ?? 'home').catch(() => {}); return worldOf(game.areas.at) === 'home'; }
+    const G = L?.heights; if (!G || G.far && (!S?.making || S.ready || G.whole)) return true;
+    // (and the wide country round it, which the table reaches into: a fifth of a second)
+    const end = performance.now() + ms; do { if (S?.making && !S.ready && !G.whole) S.making().next(); else { L.round ??= G.rimSteps(); if (G.far || L.round.next().done) { L.round = null; return true; } } } while (performance.now() < end); return false;
   }
   const heightAt = (x, z) => (lie ?? game.scenery)?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
   const stand = (x, z, h) => (h > 400 ? sky(x, z, h) : place(x, z, h > 0 ? h + heightAt(x, z) * 0.9 : 8));      // (a low way goes over the ground it crosses)
@@ -358,7 +362,7 @@ export function installTable({ renderer, world, post }) {
     if (fall) return true;
     const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
-    if (yes && (!on_ || id !== m.id) && !shaped(m, 10)) { if (!bare) { bare = true; shut = 0; clear(); telling = null; id = laid = lie = null; plan = { centre: [0, 0], span: 26000, goal: null, lines: [], aims: [] }; ground.bare(); stand_(); u.uGrow.value = 0; clock = 0; on_ = true; D.body.classList.add('holo'); } return true; }
+    if (yes && (!on_ || id !== m.id) && !shaped(m, 14)) { if (!bare) { bare = true; shut = 0; clear(); telling = null; id = laid = lie = null; plan = { centre: [0, 0], span: 26000, goal: null, lines: [], aims: [] }; ground.bare(); stand_(); u.uGrow.value = 0; clock = 0; on_ = true; D.body.classList.add('holo'); } return true; }
     if (yes && (!on_ || id !== m.id)) { bare = false; shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
     else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started || game.menus?.picking ? 0 : SHUTS;      /* (to the choice of the aircraft its picture melts into the hall's, src/menu-pages.js: the ground running in again was a white flash over the page) */ gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
@@ -374,7 +378,7 @@ export function installTable({ renderer, world, post }) {
   function ahead() {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
-    if (next_ && shaped(next_, 4)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
+    if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
@@ -472,7 +476,7 @@ export function installTable({ renderer, world, post }) {
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
   on('begin', () => { ready(); clear(); });
-  const api = { ready, draw, step, measure, get laying() { return on_ && !shut && clock < 1.5 && !ground.ready; },      // (its ground is being laid out: main.js leaves the frame to it)
-     scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
+  const api = { ready, draw, step, measure, get laying() { return on_ && !shut && (bare || clock < 1.5 && !ground.ready); },      // (its ground is being laid out: main.js leaves the frame to it)
+     scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }

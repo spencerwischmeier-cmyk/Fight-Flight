@@ -2,7 +2,6 @@
 // every place in it a number and on the table, every cue in its line's time, the eye told where to look. No page. usage: node tools/briefingtest.node.mjs
 import { planOf, linesOf, shownOf, PLANS } from '../src/briefing-plan.js';
 import * as acts from '../src/acts.js';
-await acts.more;
 import { EXTRAS } from '../src/mission-needle.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { dailyFor, dayKey } from '../src/mission-daily.js';
@@ -13,6 +12,7 @@ const all = [...acts.story(), ...EXTRAS], drawn = [...DUELS, ...days];
 check('every campaign mission and every extra has a plan', all.every(m => m.plan ?? PLANS[m.id]), all.filter(m => !(m.plan ?? PLANS[m.id])).map(m => m.id).join());
 check('and no plan is for a mission that is not there', Object.keys(PLANS).every(k => all.some(m => m.id === k) || k === 'white-water'));
 check('a mission nobody knows has none', planOf({ id: 'nobody', phases: [] }, { x: 0, z: 0 }) === null);
+let dull = 0;
 for (const m of [...all, ...drawn]) {
   const p = planOf(m, m.goal ? { x: 30000, z: 30000 } : null), bad = [];
   if (!p) { check(m.id, false, 'no plan'); continue; }
@@ -34,7 +34,7 @@ for (const m of [...all, ...drawn]) {
   const list = shownOf(m); if (p.aims?.length !== list.length) bad.push('not an aim an objective'); else p.aims.forEach((a, i) => { if (!a.length) bad.push(`nothing on the table for "${list[i].plan ?? list[i].goal}"`); });
   if (!p.lines[0].some(c => c.look)) bad.push('nothing to look at first');
   if (!p.lines.flat().some(c => c.side === 'me')) bad.push('he is not on it himself');
-  if (!days.includes(m) || bad.length) check(`${m.id}: all of it on the table and in its time`, !bad.length, bad.slice(0, 4).join('; '));
+  if (days.includes(m) && bad.length) dull++; if (!days.includes(m) || bad.length) check(`${m.id}: all of it on the table and in its time`, !bad.length, bad.slice(0, 4).join('; '));
 }
-check('sixty days of the daily sortie', !fails);
+check('sixty days of the daily sortie', !dull, dull);
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

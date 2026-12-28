@@ -4,7 +4,8 @@
 // The aircraft itself goes with the eye, behind it and out of the picture, so that the land is drawn as fine as where one flies; in the last picture it comes over us and away.
 import * as THREE from 'three';
 import { game, on } from './game.js';
-import { ACTS, actOf, inWords } from './acts.js';
+import { actOf, inWords } from './acts.js';
+import { ARCH, CANYON } from './areas/desert.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // A point on a smooth way through all of `pts` ([x, y, z] each), k from 0 to 1. Pure.
@@ -31,6 +32,15 @@ const FILMS = {
       { secs: 3, fov: 38, way: [[m.x - ux * 5200 + uz * 900, 60, m.z - uz * 5200 - ux * 900], [m.x - ux * 4500 + uz * 700, 70, m.z - uz * 4500 - ux * 700]], see: [[m.x + ux * 1500, 420, m.z + uz * 1500], [m.x + ux * 1700, 430, m.z + uz * 1700]] },
       { secs: 3, fov: 56, way: [up(Math.round(e * 0.40), 70), up(Math.round(e * 0.46), 62), up(Math.round(e * 0.52), 58)], see: [up(Math.round(e * 0.62), 120), up(Math.round(e * 0.68), 130), up(Math.round(e * 0.74), 140)] },
       { secs: 3.4, fov: 48, by: 1, way: [up(Math.round(e * 0.84), 80), up(Math.round(e * 0.87), 96)], see: [up(e, 210), [q(e).x + (q(e).x - q(e - 4).x) * 3, 420, q(e).z + (q(e).z - q(e - 4).z) * 3]] },
+    ];
+  },
+  // over the dunes with the sun low, up the canyon to its arch, and among the pillars of the Organ
+  desert() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768], L = CANYON.line; let n = 0, best = 1e9; L.forEach((p, i) => { const d = (p[0] - ARCH.x) ** 2 + (p[1] - ARCH.z) ** 2; if (d < best) { best = d; n = i; } }); const run = (back, up) => { const p = L[Math.max(0, n - back)]; return w(p[0], p[4] + up, p[1]); };
+    return [
+      { secs: 2.9, fov: 44, way: [w(9900, 255, -6900), w(10700, 250, -7300)], see: [w(14500, 170, -9500), w(15300, 165, -9900)] },
+      { secs: 3.1, fov: 54, way: [run(34, 120), run(28, 112), run(22, 108), run(17, 104)], see: [run(16, 130), run(9, 130), run(2, 135), run(-3, 140)] },
+      { secs: 3.4, fov: 46, by: 1, way: [w(7600, 330, -11700), w(7200, 335, -12200)], see: [w(4200, 330, -14700), w(3900, 350, -14900)] },
     ];
   },
 };

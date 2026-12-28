@@ -11,10 +11,10 @@ import { dailyFor } from '../src/mission-daily.js';
 import { linesOf } from '../src/briefing-plan.js';
 import { LINES } from '../src/mission-lines.js';
 const DAYS = [20, 21, 23, 24, 29].map(d => ({ ...dailyFor(`2026-12-${d}`, ['fighter', 'ace', 'drone', 'heavy', 'bomber', 'gunship', 'jammer', 'heli']), id: `daily-${d}` }));
-await acts.more; const lands = await import('../src/areas/areas.js').then(m => m, () => null);
+const lands = await import('../src/areas/areas.js').then(m => m, () => null);
 export const missions = [...acts.story(), ...EXTRAS, ...DUELS, ...DAYS];
 // (a country of its own: its shape is worked out at once here, not a little a frame; null for the home islands and Hoarfell)
-export const landOf = m => { const L = m?.area ? lands?.areaOf?.(m.area) ?? null : null; L?.area.shape?.build?.(); return L; };
+export const landOf = m => { const L = m?.area ? lands?.areaOf?.(m.area) ?? null : null; L?.area.shape?.build?.(); L?.heights.rim(); return L; };
 export function standScenery() {
   const islands = buildIslands(), big = islands.reduce((a, b) => (b.kind !== 'north' && (!a || b.size > a.size) ? b : a), null), spot = findBase(big), field = layoutBase(spot);
   for (const [fu, fv, fl, fw] of FIELD.flat) { const mid = field.at(fu, fv); levelPad(big, mid.x - big.x, mid.z - big.z, spot.heading, spot.height, fl, fw, FIELD.skirt); }

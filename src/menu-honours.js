@@ -23,8 +23,9 @@ export function honoursOf({ news = [], medals = [] } = {}) {
 }
 
 // What a medal is for, said of one who has it: "Shoot down 10 enemy jets." is "Shot down 10 enemy jets". Pure.
-const PAST = { Shoot: 'Shot', Clear: 'Cleared', Sink: 'Sank', Finish: 'Finished', Win: 'Won', Fly: 'Flew', Land: 'Landed', Buy: 'Bought', Own: 'Owned' };
-export const done = how => (how.split(/[.:]/)[0] ?? '').replace(/^\w+/, w => PAST[w] ?? w);
+const PAST = { Shoot: 'Shot', Clear: 'Cleared', Sink: 'Sank', Finish: 'Finished', Win: 'Won', Fly: 'Flew', Land: 'Landed', Buy: 'Bought', Own: 'Owned',
+  Find: 'Found', Follow: 'Followed', Stop: 'Stopped', Hold: 'Held', Put: 'Put', Bring: 'Brought', Talk: 'Talked', Silence: 'Silenced', Take: 'Took', Catch: 'Caught', Keep: 'Kept', Break: 'Broke', Beat: 'Beat', Chase: 'Chased', Leave: 'Left', Open: 'Opened', Guard: 'Guarded', Destroy: 'Destroyed', Escort: 'Escorted', Get: 'Got', See: 'Saw' };
+export const done = how => { const t = (how.split(/[.:]/)[0] ?? '').replace(/^\w+/, w => PAST[w] ?? w); return t.length > 59 ? t.replace(/,[^,]*$/, '') : t; };          // (a long one without its last half sentence: it is one line)
 const low = t => t.charAt(0).toLowerCase() + t.slice(1);
 
 export function installHonours({ start, picture = () => {}, behind = () => null, launch = null, still = () => false } = {}) {

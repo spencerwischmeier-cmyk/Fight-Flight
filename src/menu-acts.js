@@ -2,7 +2,7 @@
 // What there is to say comes from missions.js (`game.missions.acts`: src/acts.js); this draws it, and opens the slice in the ring, under the finger, or that a finger is drawn across to.
 // `Continue` is where the ring starts: he is as near to his next mission as he was when the campaign was one list.
 import { game, on } from './game.js';
-import { ACTS, inWords, lastOf, missionOf } from './acts.js';
+import { ACTS, bossOf, inWords, lastOf, missionOf } from './acts.js';
 import { hasPic, picOf } from './menu-pics.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
@@ -47,7 +47,7 @@ export function installActs({ live = true, launch = null } = {}) {
       const b = slices[i], w = wordsOf(a); if (b.dataset.state !== w.state) b.dataset.state = w.state; b.how.textContent = w.line; b.press.textContent = w.press;
       b.setAttribute('aria-label', `Act ${inWords(a.act)}, ${a.name}, ${a.country}. ${w.line}. ${a.line}`);
       if (b.ticks.children.length !== a.missions) { b.ticks.textContent = ''; for (let k = 0; k < a.missions; k++) b.ticks.append(el('i')); }
-      a.rows.forEach((r, k) => { b.ticks.children[k].className = r.cleared ? 'c' : a.next?.id === r.id ? 'n' : ''; });
+      a.rows.forEach((r, k) => { b.ticks.children[k].className = `${r.cleared ? 'c' : a.next?.id === r.id ? 'n' : ''}${bossOf(r.id) ? ' boss' : ''}`.trim(); });
     });
     const next = M()?.next ?? null, all = list.reduce((n, a) => n + a.missions, 0), got = list.reduce((n, a) => n + a.cleared, 0), d = M()?.daily, x = M()?.extras ?? [], fresh = x.filter(q => q.unlocked && !q.cleared).length;
     $('ac-sub').textContent = got ? `${got} of ${all} missions cleared` : `${all} missions so far, one story`;

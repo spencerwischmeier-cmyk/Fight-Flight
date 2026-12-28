@@ -7,6 +7,7 @@
 // shows: a page of cues, or a function that gives one, as in src/briefing-plan.js).
 import { MISSIONS } from './mission-data.js';
 import { ACT_TWO } from './mission-act2.js';
+import { ACT_THREE, CLOSING3 } from './mission-act3.js';
 import { listFor, campaign as sumUp } from './mission-logic.js';
 import { CLOSING, CLOSING2 } from './mission-lines.js';
 
@@ -15,21 +16,17 @@ const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 export const inWords = n => WORDS[n] ?? String(n);
 export const nth = n => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n] ?? `${n}th`;
 
-//   act: its number; id: the country's (game.areas); name: the act's; country: where it is; line: one sentence of what it is about; missions: in their order; closing: the lines said on its last page
+//   act: its number; id: the country's (game.areas); name: the act's; country: where it is; boss: what waits in its last mission (docs/BOSSES.md); line: one sentence of what it is about; missions: in their order; closing: the lines said on its last page
 export const ACTS = [
-  { act: 1, id: 'home', name: 'Last Light', country: 'The home islands', line: 'Their fleet comes for the islands, and we are what stands between.', missions: MISSIONS, closing: CLOSING.slice(0, 1) },
-  { act: 2, id: 'north', name: 'The Long Cold', country: 'Hoarfell', line: 'Nobody told the rest of their fleet that it is over. It has gone north, into the ice.', missions: ACT_TWO, closing: CLOSING2 },
-  { act: 3, id: 'desert', name: 'The Cinnabar', country: 'The Cinnabar', line: 'The fuel for all of it comes out of this desert, and the people who live here want their wells back.', missions: [], closing: [] },
-  { act: 4, id: 'delta', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: [], closing: [] },
-  { act: 5, id: 'peaks', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: [], closing: [] },
-  { act: 6, id: 'fire', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: [], closing: [] },
-  { act: 7, id: 'city', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: [], closing: [] },
-  { act: 8, id: 'charter', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: [], closing: [] },
+  { act: 1, id: 'home', boss: 'The Nightwharf', name: 'Last Light', country: 'The home islands', line: 'Their fleet comes for the islands, and we are what stands between.', missions: MISSIONS, closing: CLOSING.slice(0, 1) },
+  { act: 2, id: 'north', boss: 'The Long Night', name: 'The Long Cold', country: 'Hoarfell', line: 'Nobody told the rest of their fleet that it is over. It has gone north, into the ice.', missions: ACT_TWO, closing: CLOSING2 },
+  { act: 3, id: 'desert', boss: 'Old Patience', name: 'The Cinnabar', country: 'The Cinnabar', line: 'The fuel for all of it comes out of this desert, and the people who live here want their wells back.', missions: ACT_THREE, closing: CLOSING3 },
+  { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: [], closing: [] },
+  { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: [], closing: [] },
+  { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: [], closing: [] },
+  { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: [], closing: [] },
+  { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: [], closing: [] },
 ];
-// (the third act comes in when its file is there. The lead: once it is, this becomes a plain import above)
-export const more = import('./mission-act3.js').then(m => { fill(3, m.ACT_THREE, m.CLOSING3); }, () => { /* in the making */ });
-function fill(n, missions, closing) { const a = ACTS[n - 1]; if (Array.isArray(missions) && !a.missions.length) { a.missions = missions; if (closing) a.closing = closing; index.clear(); } }
-
 const index = new Map();          // a mission's id: [its act, its place in it]
 function find(id) { if (!index.size) for (const a of ACTS) a.missions.forEach((m, i) => index.set(m.id, [a, i])); return index.get(id) ?? null; }
 export const actOf = id => find(id)?.[0] ?? null;                                  // the act a mission is in, or null (the extras, the rivals and the daily sortie are in none)
@@ -37,7 +34,10 @@ export const numberOf = id => { const f = find(id); return f ? (f[0].act - 1) * 
 export const missionOf = id => { const f = find(id); return f ? f[0].missions[f[1]] : null; };
 export const made = a => (typeof a === 'number' ? ACTS[a - 1] : a)?.missions.length > 0;
 export const story = () => ACTS.flatMap(a => a.missions);                          // every mission of the campaign there is so far, in order
-export const lastOf = a => a?.missions.at(-1)?.id === undefined ? null : a.missions.at(-1).id;
+export const lastOf = a => a?.missions.at(-1)?.id ?? null;
+
+// What waits in a mission, by name, or '': an act's boss, in its last.
+export const bossOf = id => { const a = actOf(id); return a && a.missions.length === PER_ACT && lastOf(a) === id ? a.boss : ''; };
 
 // ---- what opens what. An act opens when the last mission of the one before it is won; inside an act one mission opens the next. What has been cleared stays open whatever stands before it now,
 // and `kept` are the missions somebody had open before the acts were set in this order (keptOpen, below): nobody loses anything.
