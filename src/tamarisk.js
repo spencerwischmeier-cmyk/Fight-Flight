@@ -1,16 +1,13 @@
 // Tamarisk: the three old aircraft of the people who live in the desert, and how a mission of the third act has them in the sky (docs/MISSIONS.md, "Act three").
-// They are the fight's own friends (combat.spawnFriends), in a shape of their own (src/tamarisk-shape.js), and mostly they fly themselves: they are slow, they know
+// They are the fight's own friends (combat.spawnFriends), in a shape of their own (src/tamarisk-shape.js, fetched with the briefing), and mostly they fly themselves: they are slow, they know
 // every stone, and they do not do what anybody expects. `Tamarisk` sends them, flies them along a way or round a place, and hands them over to the fight when they are to shoot.
 // No page in it: it runs in Node.
 import * as THREE from 'three';
-import { buildTamarisk, tamariskAnchors } from './tamarisk-shape.js';
+import { behind } from './behind.js';
 
 export const TAMARISK = ['Tamarisk Lead', 'Tamarisk Two', 'Tamarisk Three'], SLOW = 150;          // (their speed, m/s: everybody else's is twice that)
-// Their shape is put among the fight's kinds of friends before it is asked for one. (combat._friendKind finds it there.)
-export function readyTamarisk(C) {
-  if (C.friendMesh.tamarisk) return C.friendMesh.tamarisk; const A = tamariskAnchors(), mesh = C._many(buildTamarisk(), 6);
-  C.jetMeshes.push(mesh); C.jet.scene.add(mesh); const F = C.friendMesh.tamarisk = { id: 'tamarisk', mesh, triangles: mesh.geometry.attributes.position.count / 3, anchors: A }; if (C.friendMids) C.friendMids.kinds.tamarisk = null; C.ends?.expect?.(F); return F;
-}
+// (their shape comes with the act's other pictures: src/act3-show.js. Until it is here they fly as transports)
+const shape = C => (C.friendMesh.tamarisk || behind('act3')?.readyTamarisk(C) ? 'tamarisk' : 'transport');
 
 const _g = new THREE.Vector3();
 export class Tamarisk {
@@ -21,8 +18,8 @@ export class Tamarisk {
   has(f) { return this.list.includes(f); }
   // In from a place (metres from the goal, h over the land there), pointing at another
   call(x, z, h, to = { x: 0, z: 0 }) {
-    const C = this.C, J = this.J; readyTamarisk(C);
-    this.list = C.spawnFriends?.(this.n, { aircraft: 'tamarisk', bearing: 0, distance: 3000, hold: 5, quiet: true }) ?? [];
+    const C = this.C, J = this.J;
+    this.list = C.spawnFriends?.(this.n, { aircraft: shape(C), bearing: 0, distance: 3000, hold: 5, quiet: true }) ?? [];
     this.list.forEach((f, i) => {
       const k = i + this.first; f.num = i; f.name = TAMARISK[k]; f.tag = f.tagHit = null; f.hp = f.maxHp = this.hp; f.pilot = this.fly; f.off ??= new THREE.Vector3(); f.speed = this.speed;
       const p = J.here(x, z), dx = J.here(to.x, to.z).x - p.x, dz = J.here(to.x, to.z).z - p.z, l = Math.hypot(dx, dz) || 1, s = i === 0 ? 0 : i === 1 ? -1 : 1;

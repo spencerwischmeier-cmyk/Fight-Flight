@@ -76,7 +76,7 @@ export class Sand {
   mark(marks, pool, phase) {
     let n = 0, news = false; const was = marks.length;
     const to = this.m.phases[Math.max(0, phase)]?.to, put = (x, y, z, name) => { if (n >= pool.length) return; const k = pool[n]; if (k.name !== name) news = true; k.x = x; k.y = y; k.z = z; k.name = name; marks[n++] = k; };
-    if (to) { const S = to.ship ? this.tell.ship()?.pos : null; put(S ? S.x : this.goal.x + to.x, to.y ?? 60, S ? S.z : this.goal.z + to.z, to.name); } else this.points(put, phase);
+    if (to) { const S = to.ship ? this.tell.ship()?.pos : null; put(S ? S.x : this.goal.x + to.x, to.y ?? 60, S ? S.z : this.goal.z + to.z, to.name); } else this.points(put, this.phase);          // (its own idea of the part: as one gives way to the next it has not begun the new one yet)
     marks.length = n; return news || was !== n;
   }
   points() {}

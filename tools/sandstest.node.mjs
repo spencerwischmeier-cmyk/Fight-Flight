@@ -38,7 +38,7 @@ function fly(id, dice, { by = 'sharp', how = null, from = null, idle = false, li
   const m = ACT_THREE.find(x => x.id === id); combat.setLevel(lv); seed(dice); said.length = toasts.length = 0; shot = -99; skill = SKILLS[by]; Object.assign(inp, still); pilots.reset(); game.begin({ mode: 'mission', mission: id, from });
   const c = combat, f = flight, run = game.missions.run, fn = pilots.of(m, how), parts = [], why = {}; let now = 0, was = -1, died = 0;
   while (!run.over && now < limit) {
-    if (idle) { c.player.invuln = 60; Object.assign(inp, still); inp.level = true; if (G(f.pos.x + f.forward.x * 1500, f.pos.z + f.forward.z * 1500) + 300 > f.pos.y) inp.y = 0.5; } else { fn(); inp.x *= skill.stick; inp.y *= skill.stick; }
+    if (idle) { c.player.invuln = 60; Object.assign(inp, still); const g = game.missions.goal, a = Math.atan2(f.pos.z - g.z, f.pos.x - g.x) + 0.4; toward({ x: g.x + Math.cos(a) * 5500, y: 2600, z: g.z + Math.sin(a) * 5500 }); } else { fn(); inp.x *= skill.stick; inp.y *= skill.stick; }
     f.update(dt, c.player.dead ? still : inp); if (f.shift.lengthSq() > 0) { c.shift(f.shift); carrier.pos.add(f.shift); } if (carrier.on) carrier.pos.addScaledVector(carrier.vel, dt);
     c.update(dt, inp, now); now += dt; if (run.phase !== was) { was = run.phase; parts.push(Math.round(now)); }
     if (c.player.losses > died) { died = c.player.losses; parts.push(`(down ${Math.round(now)})`); }

@@ -1,11 +1,11 @@
 // What drives in the third act: lorries, tank lorries and lorries with a gun on them, theirs and ours (docs/MISSIONS.md, "Act three").
 // Theirs are the fight's own ground targets (combat.spawnSites) with numbers of their own and a place that moves: boxes, locks, missiles and the gun find them with no code of
 // their own. Ours are friends in nobody's list, as the Morrow is in Long Swell: whoever hunts them has one as `e.prey`. A road is a line of points; each goes along it
-// at its own distance behind the first, with dust behind it, nose to the slope. Drawn by src/rides-shape.js: one draw call a kind, and none of it here.
+// at its own distance behind the first, with dust behind it, nose to the slope. Drawn by src/rides-shape.js (fetched with the briefing: src/act3-show.js): one draw call a kind, and none of it here.
 // No page in it: it runs in Node.
 import * as THREE from 'three';
 import { SITES } from './weapon-data.js';
-import { layRides, hideRides } from './rides-shape.js';
+import { behind } from './behind.js';
 
 const none = SITES.fuel, gun = SITES.gun;
 export const RIDES = {
@@ -60,8 +60,8 @@ export class Rides {
       // (its dust: long, low and pale, hanging where it went; what gives a column away from kilometres off)
       if (puff && r.dust > 0 && r.now > 6 && shown < 6 && (Math.random() < 0.5 * r.dust) && e.pos.distanceToSquared(C.player.pos) < 49e6) { shown++; _v.copy(e.pos).addScaledVector(e.fwd, -7); _v.y = e.base + 2.5; C._spawn?.('dust', _v, -e.fwd.x * 3 + 2, 2.6, -e.fwd.z * 3, 4.6, 4, 21); }
     }
-    layRides(this);
+    behind('act3')?.layRides(this);
   }
   left(ours = false) { let n = 0; for (const r of this.list) if (r.ours === ours && !r.dead && !r.out) n++; return n; }
-  release() { for (const r of this.list) { if (!r.ours) this.C.remove?.(r.e); else r.e.alive = false; } for (const e of this.C.enemies) if (e.prey && !e.prey.alive) e.prey = null; this.list.length = 0; hideRides(this); }
+  release() { for (const r of this.list) { if (!r.ours) this.C.remove?.(r.e); else r.e.alive = false; } for (const e of this.C.enemies) if (e.prey && !e.prey.alive) e.prey = null; this.list.length = 0; behind('act3')?.hideRides(this); }
 }

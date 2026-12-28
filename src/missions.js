@@ -1366,6 +1366,7 @@ function showBrief(id, again = false) {
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead(), true); if (S?.ahead) game.ahead.want('station', () => S.ahead(), true); }
   if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
+  if (m.act === 3 && game.ahead) { wantBehind('act3'); game.ahead.want('act3-' + m.id, function* () { while (!behind('act3') && !lost('act3')) yield 'wait'; const s = behind('act3'); if (s) yield* s.readyAct3(game.combat, m); }); }          // (src/act3-show.js)
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
