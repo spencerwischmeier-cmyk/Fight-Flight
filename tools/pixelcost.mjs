@@ -70,7 +70,7 @@ const VIEWS = {
   burst: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   burstnear: { sky: 'noon', at: [25600, 1500, 38500], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   // a big fight's worst moment (round 30): four hit within a second and a half, 150 to 700 m ahead, six flares falling through it, five missiles' smoke across it
-  battle: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: "C.ground = null; for (const e of C.enemies) e.alive = false; for (const p of C.parts) p.alive = false;", then: BATTLE },
+  battle: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: "let q9 = 7; Math.random = () => (q9 = (q9 * 16807) % 2147483647) / 2147483647; C.ground = null; for (const e of C.enemies) e.alive = false; for (const p of C.parts) p.alive = false;", then: BATTLE },
   storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
   // on the ship: from behind who stands on the catapult, and the whole deck on the way in (round 29; tools/deckview.mjs draws them)
   deck: { viewer: 'deckview.mjs', sky: 'noon', at: [3, 24, -10], look: [9, 20, -60], fov: 50, stand: 1 },
