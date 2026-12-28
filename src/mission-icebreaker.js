@@ -71,7 +71,13 @@ export class Icebreaker extends NorthJob {
   _close(dt) {
     if ((this.shutT -= dt) > 0) return; const e = [...this.five].reverse().find(x => x.alive && !x.fast); if (!e) return;
     this.shutT = this.I.shut; e.fast = true; e.lead = null; e.cruise = e.speed = 0; sleep(e); this.held++; this.tell.toast(this.held === 1 ? 'The last of them is fast in the ice' : `${this.held} of them are fast in the ice`, 'good');
-    this._a.copy(e.pos).setY(3); this.puff(this._a, 12, 0, 5, 0, 40, 2.6, 6, 22);
+    const W = this.view?.falls; if (W) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1, a = (Math.random() - 0.5) * 150, x = e.pos.x + e.fwd.x * a - e.fwd.z * s * 13, z = e.pos.z + e.fwd.z * a + e.fwd.x * s * 13; W.block(x, 2, z, -e.fwd.z * s * 3, 7 + 5 * Math.random(), e.fwd.x * s * 3, 3 + 5 * Math.random()); if (i < 6) W.puff(x, 4, z, -e.fwd.z * s * 5, 4, e.fwd.x * s * 5, 4, 7, 24, 0.75, 0.7); }
+    else { this._a.copy(e.pos).setY(3); this.puff(this._a, 12, 0, 5, 0, 40, 2.6, 6, 22); }
+  }
+  // The ice goes to pieces at her bow: slabs of it stand up on either side and fall back into the lane, and a white breath goes up as she rides on to the next
+  _bow(dt, L) {
+    const W = this.view?.falls; if (!W || (this.bowT = (this.bowT ?? 0) - dt) > 0 || L.dist > 5000) return; this.bowT = 0.42; const s = Math.random() < 0.5 ? -1 : 1, x = L.pos.x + L.fwd.x * 62, z = L.pos.z + L.fwd.z * 62, sx = -L.fwd.z * s, sz = L.fwd.x * s;
+    for (let i = 0; i < 2; i++) W.block(x + sx * 9, 2.5, z + sz * 9, sx * (4 + 5 * Math.random()) + L.vel.x, 5 + 5 * Math.random(), sz * (4 + 5 * Math.random()) + L.vel.z, 3 + 5 * Math.random()); W.puff(x + sx * 6, 4, z + sz * 6, sx * 6, 5, sz * 6, 3.2, 5, 17, 0.8, 0.8);
   }
   update(dt, run) {
     const C = this.C, f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
@@ -87,6 +93,7 @@ export class Icebreaker extends NorthJob {
         if (behind) { this.stern++; C._hitEnemy(L, was, 'missile'); if (this.stern === 1) this.tell.toast('In at the stern: that counts twice', 'good'); } else if (!this.told) { this.told = true; this.tell.toast('Her sides are thick. Come from behind', 'info'); }
       }
       if (L.alive) L.cruise = this.I.speed * (0.4 + 0.6 * L.hp / L.maxHp);          // (hurt, she pushes less: every hit is time won)
+      if (L.alive) this._bow(dt, L);
       this.hp = L.hp; f.complete = !L.alive; if (!f.complete && f.far <= 0) f.failed = 'through';
       if (L.alive && f.far < 1300 && !this.late) { this.late = true; this.tell.say('a27Late', 7, 0, 6); }
     } else if (now === 1) {

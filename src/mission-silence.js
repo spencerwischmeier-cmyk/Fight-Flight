@@ -16,7 +16,7 @@ export const SILENCE = {
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
   lives: 4, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
-  bar: 'Heard',
+  bar: 'Heard', look: 'snow',
   goal: { island: 'Hoarfell', reach: 2600 },
   ship: { x: -9200, z: -6400, toward: { x: -2000, z: -2600 }, speed: 6 },
   from: 'carrier', home: 'carrier',
@@ -81,7 +81,7 @@ export class Silence extends NorthJob {
   }
   // The snow comes off: a great white breath, and there it stands.
   _uncover(q) {
-    const C = this.C; q.found = true; this.puff(q.at, 24, 0, 11, 0, 24, 3.6, 7, 30);
+    const C = this.C; q.found = true; const W = this.see(0)?.falls; if (W) W.breath(q.at.x, q.at.y, q.at.z, 44); else this.puff(q.at, 24, 0, 11, 0, 24, 3.6, 7, 30);
     if (!q.real) { this.tell.toast('Only the wind. Smoke goes straight up', 'info'); return; }
     if (!this.first) { this.first = this.t; this.tell.say('a26There', 7, 0.2, 6); }
     const e = C.spawnSites?.([{ kind: 'radar', x: q.at.x, z: q.at.z, calm: true }])?.[0] ?? null; this.tell.toast('There, under the snow: destroy it', 'good');
@@ -98,6 +98,7 @@ export class Silence extends NorthJob {
       if (!q.found && d < 6000 && (q.puffT -= dt) <= 0) {
         // (a thread a hundred and ninety metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
         if (q.real) { const on = (this.t + q.beat) % 9 < 5, u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.07; if (on) { this._a.copy(q.at); this._a.y += 4 + 186 * u; this._a.x += 14 * u * u; const p = this.C._spawn?.('soot', this._a, 1.4 * u, 7, 0.8 * u, 4, 6 + 7 * u, 11 + 15 * u); if (p) p.age = 0.75; } }          // (soot that has burnt out: dark against the snow)
+        else if (this.view?.falls) { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.24; this.view.falls.puff(q.at.x + 90 * u, q.at.y + 5 + 12 * u, q.at.z + 45 * u, 34, 2 + 3 * u, 16, 5, 9, 30 + 16 * u, 0.62, 0.16); }
         else { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.09; this._a.copy(q.at); this._a.x += 190 * u; this._a.z += 90 * u; this._a.y += 8 + 30 * u; this.puff(this._a, 1, 26, 2, 12, 5 + 6 * u, 3, 14 + 12 * u, 34 + 26 * u); }
       }
       // (something he can see from where he is gets a mark, whichever it is: what it is he has to see for himself)
@@ -121,11 +122,11 @@ export class Silence extends NorthJob {
       if (now >= 1) { this.sure = null; for (const R of this.rounds) this._rouse(R, null); }
       if (now === 1) { const up = this.rounds.flatMap(R => R.list).filter(e => e.alive).length, a = this.place(2600, -5200), c = this.place(0, -2000); this.last = sendAt(this.C, 1, 'ace', a.x, 1900, a.z, c.x - a.x, c.z - a.z, 7); if (up < 2) this.last.push(...sendAt(this.C, 2, 'fighter', a.x + 700, 1700, a.z - 600, c.x - a.x, c.z - a.z, 7)); }
     }
-    if (now === 0) this._posts(dt);
+    this.see(dt); if (now === 0) this._posts(dt);
     else if (now === 1) { let n = 0; const all = [...new Set([...this.rounds.flatMap(R => R.list), ...(this.last ?? [])])]; for (const e of all) if (e.alive && e.mood !== 'home') n++; f.total = all.length; f.done = all.length - n; f.complete = this.pt > 3 && n === 0; }
   }
   rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 750)]]; }
   mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.posts.filter(q => (q.e ? q.e.alive : q.spied && !q.found)).map(q => [q.at.x, q.at.y + 20, q.at.z, q.e ? 'Post' : 'Something']) : []); }
   keep() { return { called: this.called, first: this.first }; }
-  release() { for (const R of this.rounds) this._rouse(R, null); this.rounds.length = 0; }
+  release() { super.release(); for (const R of this.rounds) this._rouse(R, null); this.rounds.length = 0; }
 }
