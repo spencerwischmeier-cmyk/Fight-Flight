@@ -27,18 +27,22 @@ void main() {
   vec3 to = vWorld - cameraPosition, goX = dFdx(vWorld), goY = dFdy(vWorld); float dist = length(to), metres = max(length(fwidth(vWorld)) * 0.7, 0.02); vec3 rd = to / dist, Ng = normalize(vNormal1); vec2 p = vWorld.xz;
   vec3 lit = lampsAt(vLit.rgb, vWay.x), col; float day = vLit.a;
   if (vWay.z > 0.5 && vWay.x < 905.0) {      // the dock: black water that has the lamps in it, drawn out toward him
-    float far = clamp(log2(metres) + 2.0, 0.0, 6.0); vec2 r = textureLod(uNoise, p / 37.0 + uGoes * vec2(0.03, 0.05), far).rg + textureLod(uNoise, p.yx / 23.0 - uGoes * vec2(0.05, 0.02), far).rg - 1.0;
-    float grazing = 1.0 - abs(rd.y), f = 0.03 + 0.97 * pow(grazing, 5.0), glint = smoothstep(0.10, 0.42, r.x + r.y + 0.15);
-    col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + (lit * (0.10 + 0.42 * glint) + uDayIn * day * (0.22 + 0.5 * glint)) * (0.16 + 0.84 * f);
+    // (what a point of it mirrors is worked out: which wall the look goes on to, how high up it, and how near one of the lamps there)
+    float far = clamp(log2(metres) + 2.6, 0.0, 6.0); vec2 r = textureLod(uNoise, p / 31.0 + uGoes * vec2(0.03, 0.05), far).rg + textureLod(uNoise, p.yx / 13.0 - uGoes * vec2(0.07, 0.03), far).rg - 1.0;
+    float side = vWay.y, s = vWay.x, f = 0.03 + 0.97 * pow(1.0 - abs(rd.y), 4.0); vec3 d = reflect(rd, normalize(vec3(r.x * 0.16, 1.0, r.y * 0.16))); d.y = abs(d.y) + 0.004;
+    float half1 = 168.0, t = min(((d.x > 0.0 ? half1 : -half1) - side) / (abs(d.x) < 1e-3 ? 1e-3 : d.x), 1400.0), up1 = d.y * t, s1 = s - d.z * t, near1 = pow(0.5 + 0.5 * cos((s1 - (d.x > 0.0 ? 94.0 : 70.0)) * 0.101342), 6.0), k = exp(-abs(up1 - 21.0) / 15.0);
+    vec3 seen = lampsAt(vec3(1.0, 0.60, 0.26) * (0.035 * exp(-up1 / 70.0) + 0.42 * k * near1) + vec3(0.72, 0.90, 1.0) * 0.012, s1); seen = mix(seen, uDayIn * 0.75, smoothstep(40.0, -20.0, s1)) * (0.6 + 0.4 * smoothstep(160.0, 60.0, up1));
+    vec3 h1 = normalize(vec3(-92.0 - side, 40.0, s - 930.0)); seen += lampsAt(vec3(1.0, 0.36, 0.09), 930.0) * pow(max(dot(d, h1), 0.0), 60.0) * 0.9;
+    col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + seen * f;
   } else {
     float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
     float turn1 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.4 * (mid - 0.5)); vec2 run = vec2(-sin(turn1 * 0.7853982), cos(turn1 * 0.7853982)); bool level = abs(Ng.y) > 0.74, seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec4 t; vec3 cut; float far = log2(metres);
-    if (level) { t = rockAt(p * 1.7, seam ? vec2(metres, 0.0) : goX.xz * 1.7, seam ? vec2(0.0, metres) : goY.xz * 1.7, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
-    else { t = rockAt(vec2(dot(p, run), vWorld.y) * 1.7, seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y) * 1.7, seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y) * 1.7, far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
+    if (level) { t = rockAt(p, seam ? vec2(metres, 0.0) : goX.xz, seam ? vec2(0.0, metres) : goY.xz, far, 0.0); cut = vec3(t.x, 0.0, t.y); }
+    else { t = rockAt(vec2(dot(p, run), vWorld.y), seam ? vec2(metres, 0.0) : vec2(dot(goX.xz, run), goX.y), seam ? vec2(0.0, metres) : vec2(dot(goY.xz, run), goY.y), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x); }
     // wet, dark limestone: long black streaks where water runs down it, a paler band where the dock's water stood higher, sheen where a lamp grazes it
     float streak = textureLod(uNoise, vec2(dot(p, run) / 47.0, vWorld.y / 520.0), max(0.0, log2(metres * 4.0))).r, wet = smoothstep(0.46, 0.64, streak + 0.14 * (fine - 0.5)) * (1.0 - abs(Ng.y));
-    vec3 stone = mix(vec3(0.150, 0.138, 0.116), vec3(0.245, 0.224, 0.182), clamp(0.5 + 2.2 * (mid - 0.5), 0.0, 1.0)) * clamp(1.0 + 1.9 * t.b, 0.25, 1.9) * (1.0 - 0.62 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, vWorld.y - ${WATER.toFixed(1)}) * (1.0 - vWay.z));
-    vec3 N = normalize(Ng + cut * 3.6); float lean = clamp(0.72 + 0.62 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
+    vec3 stone = mix(vec3(0.150, 0.138, 0.116), vec3(0.245, 0.224, 0.182), clamp(0.5 + 2.2 * (mid - 0.5), 0.0, 1.0)) * clamp(1.0 + 1.35 * t.b, 0.35, 1.7) * (1.0 - 0.62 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, vWorld.y - ${WATER.toFixed(1)}) * (1.0 - vWay.z));
+    vec3 N = normalize(Ng + cut * 2.8); float lean = clamp(0.72 + 0.62 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
     col = stone * (lit * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lit * 0.20 + uDayIn * day * 0.30) * sheen;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
@@ -93,7 +97,7 @@ export function* buildCave(kit) {
       const wall = k < VAULT; let side, up; if (wall) { const t = k / (VAULT - 1), a = t < 0.2 ? 0 : t > 0.8 ? 1 : (t - 0.2) / 0.6, c = Math.cos(Math.PI * a); side = -c * h; up = t < 0.2 ? H * 0.52 * t / 0.2 : t > 0.8 ? H * 0.52 * (1 - t) / 0.2 : H * (0.52 + 0.48 * Math.sin(Math.PI * a)); } else { side = h * (1 - 2 * (k - VAULT) / (FLOOR - 1)); up = 0; }
       // (at both ends the skin is cut off along the slope of the cliff, just behind its face)
       const lean = first ? Math.max(s0, -30 + 0.40 * up + 6) : last ? Math.min(s0, LONG + 92 - 0.44 * up) : s0, u = way.length / 3 * 0.618;
-      let out1 = wall ? 9 * noise(lean / 46 + 3, side / 40 + up / 31) + 4 * noise(lean / 15, side / 13 + up / 12) : 0; if (first && s0 < 20 || last && s0 > LONG) out1 *= 0.4; const nx = wall ? side / h : 0, ny = wall && up > H * 0.5 ? 0.8 : 0; void u;
+      let out1 = wall ? 13 * noise(lean / 64 + 3, side / 52 + up / 38) + 6 * noise(lean / 27, side / 21 + up / 17) : 0; if (first && s0 < 20 || last && s0 > LONG) out1 *= 0.4; const nx = wall ? side / h : 0, ny = wall && up > H * 0.5 ? 0.8 : 0; void u;
       const p = caveAt(lean, side + nx * (2 + out1), at), rough = !wall && lean > 905 ? 2.2 * noise(lean / 21, side / 17) : 0; pos.push(p.x, floorAt(lean) + up + ny * out1 + rough - (wall && up < 1 ? 3 : 0), p.z); way.push(lean, side, wall ? 0 : 1);
     }
     if (i % 10 === 9) yield;
@@ -107,7 +111,7 @@ export function* buildCave(kit) {
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], s = way[v * 3]; let r = 0.02, q = 0.022, b = 0.026;
     for (const l of lamps) { if (Math.abs(l.s - s) > (l.k > 20 ? 900 : 260)) continue; const dx = l.x - x, dy = l.y - y, dz = l.z - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1, c = Math.max(0, (dx * nor[v * 3] + dy * nor[v * 3 + 1] + dz * nor[v * 3 + 2]) / d * 0.8 + 0.2), e = l.k * c * 900 / (d * d + 380); r += l.c[0] * e; q += l.c[1] * e; b += l.c[2] * e; }
     const day = Math.min(1, Math.exp(-Math.max(0, s) / 165) + 0.10 * Math.exp(-Math.max(0, s) / 420) + Math.exp(-Math.max(0, LONG + 40 - s) / 190) + 0.12 * Math.exp(-Math.max(0, LONG + 40 - s) / 520));
-    const f = e => Math.min(255, Math.round(255 * Math.min(1, e / 4))); L[v * 4] = f(r); L[v * 4 + 1] = f(q); L[v * 4 + 2] = f(b); L[v * 4 + 3] = Math.round(day * 255); if (v % 260 === 259) yield;
+    const most = Math.max(4, r, q, b), f = e => Math.round(255 * e / most); L[v * 4] = f(r); L[v * 4 + 1] = f(q); L[v * 4 + 2] = f(b); L[v * 4 + 3] = Math.round(day * 255); if (v % 260 === 259) yield;
   }
   g.setAttribute('aLit', new T.BufferAttribute(L, 4, true));
   const u = kit.land.u, own = { uOut: { value: 9999 }, uRed: { value: 0 }, uBeat: { value: 1 }, uGoes: { value: 0 }, uThin: { value: 1 }, uDayIn: { value: new T.Vector3(1, 1, 1) } }, pick = { ...own }; for (const k of ['uNoise', 'uCliff', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc', 'uBigAt', 'uBigWay', 'uBigUp']) if (u[k]) pick[k] = u[k];

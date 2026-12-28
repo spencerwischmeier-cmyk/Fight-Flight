@@ -9,9 +9,9 @@ const EX = CX - R * Math.cos(TURN), EZ = CZ - R * Math.sin(TURN), S2 = NAVE + BE
 export const LONG = 3360, OUT = LONG + 260;                      // the edge of the hole, and how far out before it he is still held
 export const WATER = 100;                                 // the dock's water
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export const halfAt = s => (s < 0 ? 158 : 150 - 62 * smooth(820, 1500, s) - 6 * smooth(2500, 3300, s));          // half as wide as it is
+export const halfAt = s => (s < 0 ? 158 : 150 + 30 * smooth(40, 260, s) - 92 * smooth(760, 1500, s) - 6 * smooth(2500, 3300, s));          // half as wide as it is
 export const floorAt = s => WATER + 3 * smooth(800, 900, s) + 46 * smooth(1700, 3250, s);
-export const highAt = s => 143 - 45 * smooth(900, 1700, s) + 6 * smooth(3000, 3360, s);                 // from the floor to the top of the vault
+export const highAt = s => 138 + 28 * smooth(60, 240, s) - 68 * smooth(850, 1600, s) + 6 * smooth(3000, 3360, s);                 // from the floor to the top of the vault
 export const roofAt = (s, side) => { const h = highAt(s), u = Math.min(1, Math.abs(side) / halfAt(s)); return floorAt(s) + h * (0.52 + 0.48 * Math.sqrt(1 - u * u)); };
 // a place in it
 export function caveAt(s, side = 0, out = {}) {
@@ -60,3 +60,5 @@ export function hold(f, ox, oz, wrap) {
   const top = roofAt(s, Math.max(-h, Math.min(h, side))) - TOP; if (P.y > top) { P.y = top; hit = true; if (F.y > -0.02 && f._turnBody) { f._turnBody(-0.02 - Math.min(0.05, F.y * 0.1), 0, 0); f._read?.(); } }
   return hit;
 }
+// Round its door in the cliff nothing grows: what stands on the land's face there would hang in the air for whoever looks out (delta.js, scatter)
+export const atDoor = (x, z) => x > -3850 && x < -3540 && z > -11480 && z < -11150;
