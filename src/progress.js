@@ -2,7 +2,7 @@
 //
 // Pure logic with no page in it, so it runs in plain Node (tools/progresstest.node.mjs). hangar.js gives it the
 // device's storage, the game's clock and the notice board, and passes on the news from the fight and the missions.
-import { FREE_PAINTS, DEFAULT_PAINT, paintById } from './paint.js';
+import { FREE_PAINTS, DEFAULT_PAINT, PAINTS, RIVAL_PAINTS, paintById } from './paint.js';
 import { MEDALS } from './medals.js';
 import { UPGRADES, MAX_LEVEL, upgradePrice } from './upgrades.js';
 import { AIRFRAMES, FIRST_JET, airframeById, fighting } from './airframes.js';
@@ -77,8 +77,15 @@ export function fresh() {
     fresh: {},                                  // (round 15) aircraft won and not yet looked at, by id: see read
     kinds: {}, used: {},                        // kills by what was shot down ('fighter', 'escort', ...) and by what did it ('gun', 'missile', a special's id)
     when: {},                                   // by medal id: the second it was earned (since 1970). One earned before this was kept is not in it
+    open: null,                                 // null, or while everything stands open (a code: src/open-all.js) what was his own before: { jets, paints, weapons, upgrades }
     log: [],                                    // the last ten flights, newest first: { at, jet, mode, id, won, rank, kills, time, pay, lost, landed }
   };
+}
+
+// Every aircraft, every paint, every upgrade at its top, and the special weapons named: his, for as long as `open` is set.
+function everything(r, weapons = []) {
+  r.owned.jets = AIRFRAMES.map(a => a.id); r.owned.paints = [...new Set([...PAINTS, ...RIVAL_PAINTS].map(p => p.id).concat(r.owned.paints))];
+  r.owned.weapons = [...new Set([...r.owned.weapons, ...weapons.filter(weaponId)])]; for (const u of UPGRADES) r.upgrades[u.id] = MAX_LEVEL;
 }
 
 // Read a saved record. Anything missing or damaged is put back to a safe value, and a save that cannot be read
@@ -135,6 +142,12 @@ export function read(text) {
   r.kinds = tally(d.kinds); r.used = tally(d.used);
   if (plainObject(d.when)) for (const m of MEDALS) if (r.medals[m.id] && count(d.when[m.id])) r.when[m.id] = Math.floor(d.when[m.id]);
   if (Array.isArray(d.log)) r.log = d.log.slice(0, KEPT).map(flight).filter(Boolean);
+  // (everything open, by a code: what was his own before is kept beside it, read with the same care)
+  if (plainObject(d.open)) {
+    const list = (v, ok) => [...new Set(Array.isArray(v) ? v.slice(0, 80).filter(id => typeof id === 'string' && ok(id)) : [])], u = plainObject(d.open.upgrades) ? d.open.upgrades : {};
+    r.open = { jets: [...new Set([JET, ...list(d.open.jets, airframeById)])], paints: [...new Set([...FREE_PAINTS, ...list(d.open.paints, paintById)])], weapons: list(d.open.weapons, weaponId), upgrades: Object.fromEntries(UPGRADES.map(x => [x.id, Math.min(MAX_LEVEL, Math.floor(count(u[x.id])))])) };
+    everything(r);
+  }
   // (round 15: aircraft won and not yet looked at: 1, he has not even been told; 2, told, but it still stands in the hangar with "New" on it)
   if (plainObject(d.fresh)) for (const id of r.owned.jets) if (d.fresh[id] === 1 || d.fresh[id] === 2) r.fresh[id] = d.fresh[id];
   return r;
@@ -283,6 +296,7 @@ export class Progress {
   }
   // Hand over something that costs nothing (the first special weapon). Says whether it is owned afterwards.
   give(kind, id) {
+    const own = this.record.open; if (own && kind === 'paint' && paintById(id) && !own.paints.includes(id)) { own.paints.push(id); this._store(); } if (own && kind === 'weapon' && weaponId(id) && !own.weapons.includes(id)) own.weapons.push(id);      // (won while everything stands open: his own all the same)
     if (kind === 'paint' && paintById(id)) { if (!this.owns(kind, id)) { this.record.owned.paints.push(id); this._changed(); } return true; }      // (a scheme that is won)
     if (kind !== 'weapon' || !weaponId(id)) return false;
     if (!this.owns(kind, id)) { this.record.owned.weapons.push(id); this._changed(); }
@@ -437,6 +451,25 @@ export class Progress {
     this._changed();
   }
 
+  // ---- everything open
+  // A code typed on the main menu (src/open-all.js) opens the whole game: every aircraft, paint, special weapon and upgrade here, every mission and
+  // rival in missions.js, which asks `open`. Nothing he has done is touched, and no medal is given for it (see _award). `false` puts it all back as it was.
+  get open() { return !!this.record.open; }
+  openAll(on = true, weapons = []) {
+    const r = this.record, was = r.open;
+    if (!!on === !!was) return this.open;
+    if (on) {
+      r.open = { jets: [...r.owned.jets], paints: [...r.owned.paints], weapons: [...r.owned.weapons], upgrades: { ...r.upgrades } };
+      this.trial = null; everything(r, weapons);
+    } else {
+      r.open = null; r.owned = { jets: [...was.jets], paints: [...was.paints], weapons: [...was.weapons] }; Object.assign(r.upgrades, was.upgrades);
+      const S = r.selected; if (!r.owned.jets.includes(S.jet)) S.jet = JET; if (!r.owned.paints.includes(S.paint)) S.paint = DEFAULT_PAINT; if (S.weapon && !r.owned.weapons.includes(S.weapon)) S.weapon = r.owned.weapons[0] ?? null;
+      for (const id in r.fresh) if (!r.owned.jets.includes(id)) delete r.fresh[id];
+    }
+    this._changed();
+    return this.open;
+  }
+
   // ---- inside
   // Add the flying time since the last look. A sortie counts once it has lasted ten seconds, so a false start
   // from the title screen is not one.
@@ -466,8 +499,9 @@ export class Progress {
   }
   // (a medal may pay: `pay` credits the moment it is first held, and to an older save that already deserves it)
   _award(quiet = false) {
+    const own = this.record.open, as = own ? { ...this.record, owned: own, upgrades: own.upgrades } : this.record;      // (while everything stands open by a code, medals go by what is truly his)
     for (const m of MEDALS) {
-      if (this.record.medals[m.id] || !m.test(this.record)) continue;
+      if (this.record.medals[m.id] || !m.test(as)) continue;
       this.record.medals[m.id] = 1;
       if (!quiet) this.record.when[m.id] = this._date();
       if (m.pay > 0) { this.record.credits += m.pay; this.record.stats.earned += m.pay; this.lastPay = { n: m.pay, why: 'medal' }; }
