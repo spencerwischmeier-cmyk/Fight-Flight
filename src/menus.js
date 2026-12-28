@@ -37,7 +37,8 @@ export function armFor(m) {
 }
 // "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, said for a stranger and of both acts (`list`: game.missions.list): each aircraft has ranks of its own.
 export const brief = (t, list = null) => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+): (\d+) of (\d+) cleared$/, (_, who, n, all) => `With the ${who}: ${list?.length ? list.filter(m => m.mine).length : n} of ${list?.length || all}`);
-export const bestOf = list => BEST[list.reduce((a, b) => (b[1] > a[1] ? b : a))[0]] ?? '';
+// (all six the same, as the first aircraft of all has them: nothing stands out, and it said "Fast", the first of the six)
+export const bestOf = list => { const best = list.reduce((a, b) => (b[1] > a[1] ? b : a)), least = Math.min(...list.map(b => b[1])); return best[1] - least < 0.02 * Math.max(1e-6, best[1]) ? 'Even-handed' : BEST[best[0]] ?? ''; };
 // The one line under each way of the main menu, the marks at its right (`done` of `all`) or the word there (`tag`): what is new there, before how he stands. Pure.
 //   campaign, rivals: game.missions'; daily: is today's sortie still to be won; credits; shop: what is for sale and not his, cheapest first; own of all; fresh: aircraft won and not yet seen
 export function standing({ campaign = null, rivals = null, daily = false, credits = 0, shop = [], own = 0, all = 0, fresh = 0 } = {}) {
