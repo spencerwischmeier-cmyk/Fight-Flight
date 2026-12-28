@@ -69,6 +69,9 @@ const VIEWS = {
   burst: { sky: 'noon', at: [25600, 1500, 38700], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   burstnear: { sky: 'noon', at: [25600, 1500, 38500], heading: 0, with: './shipsin.mjs', fight: 1, photos: 0, worn: 0, does: BLAST, then: AFTER },
   storm: { sky: 'storm', at: [25600, 400, 38400], heading: 20, pitch: -8 },
+  // on the ship: from behind who stands on the catapult, and the whole deck on the way in (round 29; tools/deckview.mjs draws them)
+  deck: { viewer: 'deckview.mjs', sky: 'noon', at: [3, 24, -10], look: [9, 20, -60], fov: 50, stand: 1 },
+  trap: { viewer: 'deckview.mjs', sky: 'noon', at: [0, 60, 170], look: [0, 19, 60], fov: 45 },
 };
 const RUNG = LADDER[+(process.env.RUNG ?? 2)];      // (the step of src/governor.js a phone starts at; RUNG=0 to 8 for another)
 const CLOUDS = { 'clouds, among them': { sky: 'dusk', pos: [25600, 1500, 38400], hdg: 20, inside: 0.3, frames: 2, q: RUNG }, 'clouds, from below': { sky: 'noon', pos: [25600, 500, 38400], hdg: 20, pitch: 6, frames: 2, q: RUNG } };
@@ -86,7 +89,7 @@ async function count(root) {
   const names = want.filter(n => VIEWS[n]), views = names.map(n => ({ ...VIEWS[n] }));
   // (each view in a run of its own: what one leaves behind, the time and the field built, would change the next)
   for (const [i, v] of views.entries()) {
-    const r = spawnSync('node', [path.join(root, 'tools/sceneryview.mjs'), path.join(tmp, 'x.png'), JSON.stringify([v])], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 });
+    const r = spawnSync('node', [path.join(root, 'tools', v.viewer ?? 'sceneryview.mjs'), path.join(tmp, 'x.png'), JSON.stringify([v])], { encoding: 'utf8', env, cwd: root, maxBuffer: 1 << 26 });
     const got = r.stdout.split('\n').filter(l => l.startsWith('PIXELS ')).map(l => JSON.parse(l.slice(7)))[0];
     if (!got) { console.log(`(${names[i]} not counted)`, (r.stdout + r.stderr).slice(-1500)); continue; }
     for (const l of r.stdout.split('\n')) if (l.startsWith('HOT ')) console.log(l.slice(4).replace('view 0', names[i]));
