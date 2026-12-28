@@ -22,7 +22,7 @@ function hook(r) {
     const mix = mat.blending === THREE.NoBlending || mat.blending === THREE.NormalBlending && !mat.transparent ? 'none' : `${mat.blending}${mat.premultipliedAlpha ? 'p' : ''}${mat.blending === THREE.CustomBlending ? [mat.blendSrc, mat.blendDst, mat.blendEquation, mat.blendSrcAlpha, mat.blendDstAlpha, mat.blendEquationAlpha].join() : ''}`;
     const into = rt ? `${rt.textures.map(t => `${t.format}/${t.type}/${t.internalFormat ?? ''}`).join('+')} s${rt.samples} d${rt.depthBuffer ? rt.depthTexture ? 't' + rt.depthTexture.type : 1 : 0}` : 'screen';
     const key = `${p.id}|${n.sort().join()}|${mix}|${mat.colorWrite}|${mat.alphaToCoverage}|${o.isPoints ? 'p' : o.isLine ? 'l' : 't'}|${into}`;
-    if (seen.has(key)) return; const what = `${mat.name || mat.type}${mat.id} on ${o.name || o.parent?.name || o.type} (${p.name}) mix ${mix}, into ${into}`; seen.set(key, what);
+    if (seen.has(key)) return; const what = `${mat.name || mat.type}${mat.id} on ${o.name || o.parent?.name || o.type}${o.name || o.parent?.name ? '' : ` (${o.geometry.type} of ${(o.geometry.attributes.position?.count ?? 0)}, ${Object.keys(o.geometry.attributes).join(' ')}; reads ${[...(asked.src.get(p.fragmentShader) ?? '').matchAll(/uniform\s+\S+\s+(u[A-Z]\w*)/g)].slice(0, 7).map(m => m[1]).join(' ')})`} (${p.name}) mix ${mix}, into ${into}`; seen.set(key, what);
     if (early.has(p.id) && !rt?.depthBuffer) return;
     const w = by.get(phase) ?? by.set(phase, []).get(phase); w.push([at, what]);
   };

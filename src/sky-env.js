@@ -24,9 +24,11 @@ export class EnvMelt {
   constructor(renderer) { this.renderer = renderer; this.rt = this.pass = null; this.n = 0; }
   _pass() { return this.pass ??= new Pass(FRAG, { uA: { value: null }, uB: { value: null }, uK: { value: 0 }, uLod: { value: 0 }, uFace: { value: 0 } }); }
   // Its shader ordered behind the title: it was built at the first turn of the weather, a stop in the middle of a mission. (SMOOTH, round 20)
+  // (and drawn once, into sixteen points, when it is asked for again and has been built: what an iPhone makes at a first draw was still left for the turn of the weather. Round 29)
   ready() {
-    if (this.pass || !this.renderer?.compile) return; const p = this._pass(), r = this.renderer, was = r.getRenderTarget?.() ?? null, t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-    try { r.setRenderTarget(t); r.compile(p.scene, p.camera); } catch (e) { console.warn('the melting sky ahead', e); } finally { r.setRenderTarget(was); t.dispose(); }
+    if (this.drawn || !this.renderer?.compile) return; const first = !this.pass, p = this._pass(), r = this.renderer, was = r.getRenderTarget?.() ?? null; if (!first && r.info?.programs?.some(q => q.isReady && !q.isReady())) return;
+    const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+    try { r.setRenderTarget(t); if (first) r.compile(p.scene, p.camera); else { this.drawn = true; p.render(r, t); } } catch (e) { console.warn('the melting sky ahead', e); } finally { r.setRenderTarget(was); t.dispose(); }
   }
   // `a` to `b`, both as PMREMGenerator makes them. False (and the caller swaps them as before) if they are of some other kind
   begin(a, b) {
