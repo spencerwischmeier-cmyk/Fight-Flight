@@ -68,7 +68,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class Landship extends Cruiser {
   constructor(combat) {
     const E = combat.enemies; super(combat, combat.jet.far, (s, n) => combat._many(s, n), E.slice(-FORT_PARTS - CRUISER_PARTS - SUB_PARTS, -FORT_PARTS), PATIENCE);
-    this.plateT = PLATES.map(() => 0); this.craneNow = CRANES.map(() => [0, 0]); this.lostE = new Set(); this.hpWas = PARTS.map(() => 0); this.gunNow = [0, 0.06, 0]; this.blowing = null; this._blow = { t: 0, fixed: false, h: 0, v: 0, hit: false, from: new THREE.Vector3(), way: new THREE.Vector3() }; this.off();
+    this.plateT = PLATES.map(() => 0); this.craneNow = CRANES.map(() => [0, 0]); this.lostE = new Set(); this.kept = []; this.veiled = false; this.hpWas = PARTS.map(() => 0); this.gunNow = [0, 0.06, 0]; this.blowing = null; this._blow = { t: 0, fixed: false, h: 0, v: 0, hit: false, from: new THREE.Vector3(), way: new THREE.Vector3() }; this.off();
   }
   // Into the cruiser's place, and out of it again
   take() {
@@ -78,7 +78,11 @@ export class Landship extends Cruiser {
   off() { const C = this.C; if (C.cruiser === this) { this.clear(); this.look.hide(); C.cruiser = this.lent; } for (const x of [C.cruiser, C.submarine]) if (x?.S && x !== this) x.slots.forEach((e, i) => { e.fort = x.S.parts[i]; e.own = x; e.fortI = i; }); }
   _say() {}
   // Onto the stage: the film of her coming (or none, from a checkpoint), her name, the wide bar. Without a stage nothing happens
-  show(film) { this.S.stage = STAGE; game.boss?.raise?.({ id: 'patience', F: this, film }); }
+  show(film) { this.veil(false); this.S.stage = STAGE; game.boss?.raise?.({ id: 'patience', F: this, film }); }
+  // Not known for what she is yet: no mark on her, no lock, and no name on the display; she is a hill that has lamps on it. (Outside her own step her parts say they are not alive: the display and the locks ask that)
+  veil(on) { this._back(); this.veiled = on; this.S.name = on ? 'Unknown' : OLD.name; this.tagUp = null; if (on) this._away(); }
+  _away() { for (const e of this.slots) if (e.alive) { e.alive = false; this.kept.push(e); this._forget(e); } }
+  _back() { for (const e of this.kept) e.alive = true; this.kept.length = 0; }
   _stands(i) { const e = this.slots[i], k = PARTS[i].kind; return e.alive || k === 'engine' && !this.lostE.has(i); }
   // a step has fallen: she bursts from bow to stern
   torn() { for (let i = 0; i < TEAR.length; i++) this.pops.push({ t: 0.05 + 0.16 * i, at: TEAR[i], half: 0, k: 1.7 }); }
@@ -92,11 +96,11 @@ export class Landship extends Cruiser {
     // (her shadow, the lanes of broken salt behind her, a mile of dust, the paler air she stands against: the great land's, `giant` in docs/AREAS.md; without it the dust in `glow` stands in)
     this.giant?.end?.(); this.giant = game.areas?.up?.giant?.({ long: OLD.long, wide: 110, high: OLD.high, tracks: 96, dust: 1 }) ?? null; return this;
   }
-  get lost() { const out = []; this.slots.forEach((e, i) => { if (i === CORE) return; if (ENGINES.includes(i) ? this.lostE.has(i) : !e.alive) out.push(i); }); return out; }
+  get lost() { const out = []; if (this.veiled) return out; this.slots.forEach((e, i) => { if (i === CORE) return; if (ENGINES.includes(i) ? this.lostE.has(i) : !e.alive) out.push(i); }); return out; }
   // an engine is there though its plates hide it: `alive` says only whether it can be hit
   count(kind) { if (kind === 'engine') return 2 - (this.lostE?.size ?? 0); return super.count(kind); }
   covered(house) { let n = 0; for (const i of PLATES) if (this.slots[i].alive && PARTS[i].house === house) n++; return n; }
-  get health() { if (!this.up) return 0; let have = 0, all = 0; for (let i = 0; i < this.slots.length; i++) { const e = this.slots[i], k = PARTS[i].kind; all += e.maxHp; have += k === 'core' ? Math.max(0, e.hp) : k === 'engine' ? (this.lostE.has(i) ? 0 : e.alive ? Math.max(0, e.hp) : e.maxHp) : e.alive ? Math.max(0, e.hp) : 0; } return have / all; }
+  get health() { if (!this.up) return 0; if (this.veiled) return 1; let have = 0, all = 0; for (let i = 0; i < this.slots.length; i++) { const e = this.slots[i], k = PARTS[i].kind; all += e.maxHp; have += k === 'core' ? Math.max(0, e.hp) : k === 'engine' ? (this.lostE.has(i) ? 0 : e.alive ? Math.max(0, e.hp) : e.maxHp) : e.alive ? Math.max(0, e.hp) : 0; } return have / all; }
   // which engines lie open now
   _bare(quiet) { for (const i of ENGINES) { const e = this.slots[i], open = !this.lostE.has(i) && this.covered(PARTS[i].house) === 0; if (open === e.alive) continue; e.alive = open; this.hpWas[i] = e.hp; if (!open) this._forget(e); if (open && !quiet) { this.C.toast('An engine house lies open', 'good'); this.C.emit('patience:bare', { house: PARTS[i].house }); } } }
   _forget(e) { const C = this.C; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
@@ -104,7 +108,8 @@ export class Landship extends Cruiser {
   // Both engines are gone: the furnace is all there is, and its doors open while the gun cools: so the first thing she does is to fire once more, at him, with all she has left
   _last() { this.unfold(); for (let i = this.burning.length - 1; i >= 0; i--) if (!ENGINES.some(e => (PARTS[e].nozzle ?? PARTS[e].at) === this.burning[i].at)) this.burning.splice(i, 1); this.gap = 0; this.blowing = null; this.blowT = OLD.blow.rage; }
 
-  update(dt) {
+  update(dt) { this._back(); this._go(dt); if (this.veiled && this.up) this._away(); }
+  _go(dt) {
     if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)
     Fortress.prototype.update.call(this, dt); if (!this.up) return; this._cranes(dt); this._gun(dt);
     for (let k = 0; k < PLATES.length; k++) if (!this.slots[PLATES[k]].alive && this.plateT[k] < 1) this.plateT[k] = Math.min(1, this.plateT[k] + dt / 3);
@@ -174,7 +179,7 @@ export class Landship extends Cruiser {
     this._burn(dt); for (const b of this.burning) if (this.world(b.at, _a, 0).y < g) { this.burning.splice(this.burning.indexOf(b), 1); break; }
     if (t < S) return; this._air(); for (let i = 0; i < 20; i++) { this.world([rnd(50), 0, rnd(180)], _c, 0); _c.y = g + 6; C._spawn('dust', _c, rnd(16), 24 + Math.random() * 34, rnd(16), 5 + Math.random() * 2, 22, 110); } this.floor0 = null; this._over();
   }
-  clear() { super.clear(); this.giant?.end?.(); this.giant = null; this.floor0 = null; this.lostE?.clear?.(); this.blowing = null; this.burnT = 0; this.gap = 0; this.dark = 0; }
+  clear() { this.kept.length = 0; this.veiled = false; this.S.name = OLD.name; this.tagUp = null; super.clear(); this.giant?.end?.(); this.giant = null; this.floor0 = null; this.lostE?.clear?.(); this.blowing = null; this.burnT = 0; this.gap = 0; this.dark = 0; }
   _place() { this.quat.setFromEuler(_e.set(this.pitch, this.heading, this.bank)); this.fwd.set(-Math.sin(this.heading), 0, -Math.cos(this.heading)); this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert(); this.halves[0].copy(this.body); this.halves[1].copy(this.body); }
 
   draw(camera) { if (!this.busy) { this.look.hide(); return; } if (this.up) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.5; this.near = camera.position.distanceTo(this.pos) < OLD.near; this.look.draw(this.halves, { near: this.near, aim: this.aim, gun: this.gunNow, doors: this.doors, plates: this.plateT, cranes: this.craneNow }); }

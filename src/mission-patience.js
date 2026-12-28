@@ -72,7 +72,9 @@ export class Patience extends Sand {
   step(dt, n) {
     if (!this.L) { this._send(); if (!this.L) return; } const f = this.facts, L = this.L;
     // the horn, the radar that shows something too large; then the film of her, and her name
-    if (!this.shown) { if (n > 0 || this.was) { this.shown = true; L.show(false); } else if (this.pt < SEEN) game.boss?.omen?.(this.pt / SEEN); else { this.shown = true; L.show(true); } }
+    if (!this.shown) {
+      if (n > 0 || this.was) { this.shown = true; L.show(false); } else if (this.pt < SEEN) { if (!L.veiled) L.veil(true); game.boss?.omen?.(this.pt / SEEN); f.total = 6; f.done = 0; f.complete = false; f.left = this._left() / Math.max(1.5, L.speed); return; } else { this.shown = true; L.show(true); }
+    }
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
@@ -92,7 +94,7 @@ export class Patience extends Sand {
   }
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
   points(put, n) {
-    const L = this.L; if (!L?.busy) return; const near = L.pos.distanceTo(this.C.player.pos) < 2600; if (!near) put(L.pos.x, L.pos.y + 110, L.pos.z, 'Old Patience');
+    const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 2600; if (!near) put(L.pos.x, L.pos.y + 110, L.pos.z, 'Old Patience');
     else if (n <= 0) { for (const i of [6, 7]) if (L.slots[i].alive) put(L.slots[i].pos.x, L.slots[i].pos.y + 40, L.slots[i].pos.z, 'Crane'); }
     if (n < 3) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
   }
