@@ -282,7 +282,7 @@ export class Stage {
   // (upright: under the radar, which hangs under the buttons; lying: at the very top)
   barY(hud) { const S = hud.radar; return hud.h > hud.w ? (S?.r ? S.y + S.r : 176) + 30 : 38; }
   // (the page makes room under it)
-  _room(on) { if (this.barOn === on || typeof document === 'undefined') return; this.barOn = on; document.body?.classList.toggle('bossbar', on); }
+  _room(on) { if (this.barOn === on || typeof document === 'undefined') return; this.barOn = on; document.body?.classList?.toggle?.('bossbar', on); }
   _bar(hud, x, y, w, now) {
     const g = hud.g, F = this.F, S = this.T.steps, gap = 4, each = (w - gap * (S.length - 1)) / S.length, flash = now - this.fresh < 1.2 && Math.sin(now * 26) > 0, name = this.title ??= ''; g.save(); g.textBaseline = 'middle'; g.textAlign = 'center';
     const how = F.under ? 1 : F.phase === 'open' && F.S.say.bare ? 2 : 0; if (this.says !== how || !name) { this.says = how; this.title = (how === 1 ? `${this.name}  ${F.S.say.under}` : how === 2 ? F.S.say.bare : this.name).toUpperCase(); } const words = this.title;

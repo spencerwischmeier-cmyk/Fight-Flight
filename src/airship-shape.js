@@ -89,6 +89,7 @@ export function* airshipSteps(far = false) {
   if (far) { for (const s of [1, -1]) strip(out, s * 8.6, by, bz, 42, 11, s, WARM, 1.5); strip(out, 0, by, bz - 23.4, 15, 11, 0, WARM, 1.9); }
   else {
     for (const s of [1, -1]) { strip(out, s * 7.4, by - 0.4, bz, 42, 13, s, [1, 0.70, 0.36], 1.15, 14); for (let i = 0; i <= 14; i++) put(block(s * 8, by - 7, bz - 21 + i * 3, 0.5, 14, 0.36, IRON, 1)); } strip(out, 0, by - 0.4, bz - 22, 14, 13, 0, [1, 0.72, 0.40], 1.7, 5); for (let i = 0; i <= 5; i++) put(block(-7 + i * 2.8, by - 7, bz - 22.6, 0.36, 14, 0.5, IRON, 1));
+    for (const h of [-3.4, 0.2, 3.8]) { for (const s of [1, -1]) put(block(s * 8.05, by + h, bz, 0.42, 0.34, 43, IRON, 1)); put(block(0, by + h, bz - 22.7, 16, 0.34, 0.4, IRON, 1)); }          // (four storeys of it)
     put(block(1.2, by - 6.6, bz - 22.5, 0.62, 1.5, 0.3, [0.004, 0.004, 0.005], 0.8)); put(block(1.2, by - 5.1, bz - 22.5, 0.3, 0.34, 0.3, [0.004, 0.004, 0.005], 0.8)); put(block(1.2, by - 6.0, bz - 22.48, 0.9, 0.7, 0.2, [0.004, 0.004, 0.005], 0.7));          // (he is a man's size: 1.9 m)
     put(block(0, by - 11.2, bz + 2, 6, 2.2, 20, IRON, 0.7)); rail(out, [[-8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz - 23], [8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz + 23], [-8.4, by + 9.4, bz - 23]], PALE, 1.15, 2.2); ladder(out, 8.9, by - 7, by + 8, bz + 18, 1);
   }

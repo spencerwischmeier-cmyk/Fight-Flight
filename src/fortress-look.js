@@ -165,7 +165,7 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
             if (wall > 0.5 && pm < 0.45 && vShip.y > (uSea > 0.5 ? 14.8 : 9.6) && (uSea > 0.5 || (vShip.z < 40.0 && abs(vShip.x) < 14.0))) {          // (what hangs on the walls of a warship: runs of pipe, ladders, louvres, lockers, each with its bit of shade: round 19)
               vec2 fit = fittings(on, vFace.z * 5.0, 4.6, pm) * (1.0 - smoothstep(0.2, 0.45, pm)); diffuseColor.rgb *= 1.0 + 0.30 * fit.x - 0.62 * fit.y * (1.0 - fit.x); weather -= 0.1 * fit.x;
             }
-            if (uPorts.w > 0.0 && wall > 0.5 && vTag.y < 0.01 && abs(vShip.x) < uPorts.x && vShip.y > uPorts.y && vShip.y < uPorts.z && vTag.x > 0.5) {          // (its people's windows, a metre wide on decks 3.4 m apart: some decks, some rooms of them; further off the light of so many)
+            if (uPorts.w > 0.0 && wall > 0.5 && vTag.y < 0.01 && abs(vShip.x) < uPorts.x && vShip.y > uPorts.y && vShip.y < uPorts.z && !(uGrow.y > 0.5 && vShip.z > 40.0 && vShip.y > 8.6) && vTag.x > 0.5) {          // (its people's windows, a metre wide on decks 3.4 m apart: some decks, some rooms of them; further off the light of so many)
               float dk = on.y / 3.4, some = step(0.40, fract(sin(floor(dk) * 7.31 + floor(on.x / 47.0) * 3.71) * 437.58)); vec2 w2 = vec2(on.x / 2.7, dk), i2 = floor(w2), q2 = abs(fract(w2) - 0.5) * vec2(2.7, 3.4);
               float room = fract(sin(dot(i2, vec2(12.99, 78.23))) * 43758.5), burns = step(1.0 - uPorts.w, room), pane = clamp(0.5 - max(q2.x - 0.52, q2.y - 0.46) / (pm + 0.03), 0.0, 1.0), wide2 = smoothstep(0.5, 1.8, pm), on2 = mix(pane * burns, 0.10 * uPorts.w, wide2) * some;
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), pane * some * (1.0 - wide2)); deckGlow += mix(vec3(1.0, 0.60, 0.26), vec3(0.62, 0.84, 1.0), step(0.86, fract(room * 7.7))) * on2 * (0.7 + 1.5 * fract(room * 13.1)) * uLights * 1.5;
@@ -178,7 +178,7 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
               float ember = exp(-left / 7.0) + (uSkin.z > 0.01 ? exp(-(heart - hole) * 9.0) : 0.0), beat = 0.6 + 0.4 * c2.b;
               // (from inside: the cloth lit between the ribs, the ribs themselves dark across it, gas burning blue along them)
               float lit3 = uSkin.y * smoothstep(1.0, 6.5, rib) * (0.25 + 0.9 * c1.g) * (0.35 + 0.65 * exp(-abs(vShip.z + 62.0) / 130.0));
-              deckGlow += vec3(1.0, 0.34, 0.06) * (ember * 5.0 * beat + lit3 * 0.62) + vec3(0.10, 0.42, 1.0) * uSkin.y * exp(-rib * rib * 1.6) * (0.5 + 0.9 * c3.g) * 0.9 + vec3(0.030, 0.075, 0.085) * uSkin.w * exp(-rib * rib * 0.10) * uLights;
+              deckGlow += vec3(1.0, 0.34, 0.06) * (ember * 5.0 * beat + lit3 * 0.62) + vec3(0.10, 0.42, 1.0) * uSkin.y * exp(-rib * rib * 1.6) * (0.5 + 0.9 * c3.g) * 0.9 + vec3(0.022, 0.056, 0.066) * uSkin.w * exp(-rib * rib * 0.10) * uLights;
             }
             if (vTag.y > 0.005 && vTag.y < 0.01) {          // (her ribs: red-hot where the fire has just been, cooling behind it, breathing with what still burns)
               float gone = uSkin.x - vShip.z, h1 = texture2D(uGrit, vShip.zy * 0.017 + 0.4).g, hot = gone > 0.0 ? 0.16 + 1.3 * exp(-gone / 170.0) : 0.35 * uSkin.y * exp(-abs(vShip.z + 62.0) / 60.0);
@@ -189,6 +189,7 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.014, 0.013), soot * 0.92); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.165, 0.145), lip * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), hole); weather = mix(weather, 0.3, soot); deckGlow += vec3(0.9, 0.19, 0.02) * hole * smoothstep(0.56, 0.72, g.r) * 0.5; } }
             swells = clamp(1.5 - pm * 1.6, 0.0, 1.0) * 0.035 * wall * cos(on.x * 2.3) * (0.5 + 0.5 * cos(on.y * 1.85)) * (0.4 + 0.6 * plate);
+            if (vTag.y > 0.001 && vTag.y < 0.01) swells = 0.0;          // (cloth is not dished as plates are)
           }
           diffuseColor.rgb *= vTag.x < 0.999 ? mix(0.1, 1.0, vTag.x) : 1.0;
         }`)
