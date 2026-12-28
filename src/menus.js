@@ -298,7 +298,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
   // five quick taps on the game's name: a box for a code (src/open-all.js)
-  { let n = 0, at = 0; start.querySelector('h1')?.addEventListener('pointerdown', () => { const t = performance.now(); n = t - at < 600 ? n + 1 : 1; at = t; if (n === 4) import('./open-all.js'); if (n >= 5) { n = 0; import('./open-all.js').then(m => setTimeout(m.ask, 60)); } }); }
+  { let n = 0, at = 0; const h1 = start.querySelector('h1'); if (h1) h1.style.pointerEvents = 'auto'; h1?.addEventListener('pointerdown', () => { const t = performance.now(); n = t - at < 600 ? n + 1 : 1; at = t; if (n === 4) import('./open-all.js'); if (n >= 5) { n = 0; import('./open-all.js').then(m => setTimeout(m.ask, 60)); } }); }
 
   return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }
