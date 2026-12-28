@@ -1498,7 +1498,7 @@ function showEnd(n = 1) {
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
   ui.endBest.textContent = `${letters} · ${c.time < 3600 ? clock(c.time) : `${Math.floor(c.time / 3600)} h ${Math.floor(c.time / 60) % 60} min`} in all`;
   ui.endNote.textContent = (a.missions.length === PER_ACT ? `${a.boss} is down. ` : '') + (!c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
-    : 'The overall rank is your lowest: fly any of them again to raise it.');
+    : 'The overall rank is your lowest.');
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';
