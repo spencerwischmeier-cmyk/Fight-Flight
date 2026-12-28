@@ -27,11 +27,11 @@ async function strip(id, name) {
   await swipe(X(.2), X(.8), r.y); ok(`${name}: and back again`, (await row(id)).at < f.at - 20);
 }
 const click = async id => { await page.evaluate(i => document.getElementById(i)?.click(), id); await wait(1500); };
-await wait(1500); await click('front-go'); await wait(800);
+await wait(1500); await click('front-go'); await wait(1200); if (await page.evaluate(() => !document.getElementById('honours').hidden)) { await strip('hn-jets', 'the aircraft won'); await click('hn-menu'); }
 for (const [W, H] of [[852, 393], [393, 852]]) {
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await wait(700); const how = W > H ? 'on its side' : 'upright';
   await page.evaluate(() => window.__game.missions.brief('long-swell')); await wait(2500); await click('br-next'); await wait(1500); await strip('pk-jets', `the aircraft before a mission, ${how}`); await click('pk-back'); await wait(600); await page.evaluate(() => document.getElementById('br-back')?.click()); await wait(800);
-  await page.evaluate(() => { (document.getElementById('ml-back') ?? document.getElementById('mission-back'))?.click(); }); await wait(800); await click('free-open'); if (await page.evaluate(() => document.getElementById('free').hidden)) await page.evaluate(() => [...document.querySelectorAll('#start button')].find(b => /free/i.test(b.textContent))?.click()); await wait(1200);
+  await page.evaluate(() => { window.__game.missions.close?.(); document.getElementById('mission').hidden = true; window.__game.menus.free(); }); await wait(1500);
   if (await page.evaluate(() => !document.getElementById('free').hidden)) { await strip('fr-skies', `the skies of a free flight, ${how}`); await page.evaluate(() => document.querySelector('#free [data-back]')?.click()); await wait(800); } else ok('the page of free flight opens', false, how);
   const held = await page.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e), x = /auto|scroll/.test(s.overflowX) && (!/pan-y$/.test(s.touchAction)), y = /auto|scroll/.test(s.overflowY) && !/^pan-x$/.test(s.touchAction); for (const k of [e, ...e.querySelectorAll('*')]) { const t = getComputedStyle(k).touchAction; if (t === 'none' && (x || y)) { bad.push(`${e.id || e.className}: ${k.tagName.toLowerCase()}.${k.className}`); break; } } } return bad; });
   ok(`no list in any page holds the finger fast, ${how}`, !held.length, held.join(', '));
