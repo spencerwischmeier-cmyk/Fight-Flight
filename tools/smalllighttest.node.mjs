@@ -1,7 +1,7 @@
 // Round 31: light in four bytes a point only where the chip is good for it, asked once and remembered (lightFormat, src/textures.js); the clouds' two pictures of rays (World._still); and
 // whether "no cloud can be there" (World.cloudNear, for the mist on the aircraft) is ever said where there is one.   usage: node tools/smalllighttest.node.mjs
 import * as THREE from 'three';
-import { lightFormat, SMALL_LIGHT } from '../src/textures.js';
+import { lightFormat, shakePass, SMALL_LIGHT } from '../src/textures.js';
 import { Atmosphere } from '../src/atmosphere.js';
 import { World } from '../src/world.js';
 import { SKIES, duskFrom } from '../src/sky.js';
@@ -33,6 +33,12 @@ let n = 0; const go = () => { cam.position.z -= 4; W.render(cam, 10 + ++n / 60, 
 const first = Array.from({ length: 20 }, go), wide = first.filter(w => w === W.accum[0].width).length; check('after a cut a ray for every point, then one for sixteen of the picture', wide === 14 && first[13] === 563 && first[14] === 422, first.join(' '));
 const fine = W.fineRT; W.reset = true; go(); check('...at every cut, and nothing is made for it', W.cloudRT === fine);
 check('how far off a cloud is takes two bytes where the chip can draw that', W.cloudRT.textures.length === 2);
+
+// ---- a phone turned in the middle, the governor's steps, photo mode: whatever size the picture is made in next, it is of the same kind, and it is shaken only if it is the small one
+{ const r = new Proxy({ drawn: 0 }, { get: (t, k) => (k === 'drawn' ? t.drawn : k === 'render' ? () => { t.drawn++; } : () => null), set: (t, k, v) => ((t[k] = v), true) }), V = new World(r, atmo, {}); const sizes = [[1688, 780], [780, 1688], [1350, 624], [1012, 468], [2532, 1170], [64, 64], [1688, 780]];
+  const all = () => sizes.every(([w, h]) => { const old = V.hdr; let gone = !old; old?.addEventListener('dispose', () => { gone = true; }); V.resize(w, h); const t = V.hdr; return gone && t.width === w && t.height === h && t.depthBuffer && t.texture.type === (V.light?.type ?? THREE.HalfFloatType) && t.texture.format === (V.light?.format ?? THREE.RGBAFormat) && !t.texture.generateMipmaps; });
+  check('eight bytes at every size, and the old picture let go of', all()); const n0 = r.drawn; V.finish(); check('...and nothing is shaken', r.drawn === n0);
+  V.light = { ...SMALL_LIGHT, cut: false }; V.shake = shakePass(false); check('four bytes at every size too', all()); V.finish(); check('...and shaken once', r.drawn === n0 + 1); }
 
 // ---- the mist on the aircraft
 const noise = { data: W.noise.image.data, N: W.noise.image.width };
