@@ -1,7 +1,7 @@
 // What stands behind the title (src/hangar-visit.js), in the real world: the real scenery, sky and flight behind stand-ins for the graphics chip, every
 // visit's every picture with four aircraft: is there one, does the camera keep out of the ground, is the aircraft in the picture and between the name and the
 // buttons, does it fly clear of the land, where is the sun; and everything given back as a flight begins.
-// usage: node tools/hangarvisittest.node.mjs [say]      (about twenty seconds)
+// usage: node tools/hangarvisittest.node.mjs [say]      (about twenty seconds; ALL=1: all twenty aircraft behind the title and the main menu)
 import * as THREE from 'three';
 globalThis.window ??= globalThis; globalThis.location ??= { search: '' };
 const { game, emit } = await import('../src/game.js'), { Atmosphere } = await import('../src/atmosphere.js'), { World } = await import('../src/world.js'), { Flight } = await import('../src/flight.js');
@@ -58,7 +58,7 @@ emit('sky:home', 'noon'); V.step(0.02); check('another sky chosen in Settings: t
   const el = id => ({ get hidden() { return page !== id; }, classList: { contains: () => false } }), D0 = globalThis.document; globalThis.document.getElementById = id => (id === 'front' || id === 'start' ? el(id) : null); globalThis.document.querySelector = q => (box[q] ? { getBoundingClientRect: () => box[q] } : null);
   for (const [W, Hh, boxes] of [[852, 393, { '#front .mark': R(170, 228, 682, 305), '#start .go': R(59, 71, 374, 352), '#start .quiet': R(420, 328, 793, 372), '#flown': R(640, 20, 793, 122) }], [393, 852, { '#front .mark': R(30, 484, 363, 708), '#start .go': R(16, 476, 377, 766), '#start .quiet': R(40, 774, 350, 818), '#flown': R(90, 150, 300, 243) }]]) {
     globalThis.innerWidth = W; globalThis.innerHeight = Hh; box = boxes; const eye = new THREE.PerspectiveCamera(50, W / Hh, 1, 80000);
-    for (const id of ['sf26', 'lb09', 'qm88', 'bw52']) { jet.model = buildAircraft(id); for (page of ['front', 'start']) for (let v = 0; v < VISITS.length; v++) for (let q = 0; q < VISITS[v].shots.length; q++) {
+    for (const id of process.env.ALL ? (await import('../src/airframes.js')).AIRFRAMES.map(a => a.id) : ['sf26', 'lb09', 'qm88', 'bw52']) { await wantShape(id); jet.model = buildAircraft(id); for (page of ['front', 'start']) for (let v = 0; v < VISITS.length; v++) for (let q = 0; q < VISITS[v].shots.length; q++) {
       V.show(v, q); V.step(0.001); const free = page === 'front' ? [0, 0, W, box['#front .mark'].top] : W > Hh ? [374, 0, W, 328] : [0, 243, W, 476]; let out = 0, big = 0;
       for (let t = 0; t < 33; t += 1) { V.step(t ? 1 : 0.02); emit('camera', eye, 0.5); if (V.now?.s !== VISITS[v].shots[q]) break; let x0 = 9e9, x1 = -9e9;
         for (const [x, z] of [[-1, 0.34], [1, 0.34], [0, -1], [0, 1]]) { p.set(x * jet.model.size.span / 2, 0, z * jet.model.size.length / 2).applyQuaternion(flight.quat).add(flight.pos).project(eye); const X = (p.x + 1) / 2 * W, Y = (1 - p.y) / 2 * Hh; x0 = Math.min(x0, X); x1 = Math.max(x1, X); out = Math.max(out, free[0] - X, X - free[2], free[1] - Y, Y - free[3]); }
