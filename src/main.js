@@ -1145,9 +1145,8 @@ async function boot() {
   hud.land ??= landMaps();
   if (!STILL) {
     // the title, at once, with the pilot's own aircraft on it; the missions and the hangar are set up behind it
-    try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); }
     fitAircraft();
-    await showTitle();
+    await showTitle(() => { try { openBook(store); jet.setPaint(paintFor(chosen('paint'), jet.airframeId)); } catch (e) { console.warn('the paint waits for the hangar', e); } });
     await nextFrame(); await nextFrame();
   }
   await late.catch(e => console.error('The missions and the hangar did not come:', e));      // (then there is free flight, and nothing else)
@@ -1180,7 +1179,7 @@ async function boot() {
 // The title screen goes up: the first picture, and the frames begin. Until the last two parts are set up (`allHere`, and
 // `body.ready`) its buttons are pale, and a press on one is kept and carried out when they are.
 let allHere = false, early = null;
-async function showTitle() {
+async function showTitle(paint) {
   ui.start.addEventListener('click', e => { if (allHere) return; e.stopPropagation(); e.preventDefault(); const b = e.target.closest?.('button'); if (b) early = b; }, true);
   ui.start.classList.add('soon');
   if (wanted(params)) { $('front').hidden = false; document.body.classList.add('fronted'); }      // (the title over the main menu, until the first tap: src/menus.js)
@@ -1193,7 +1192,8 @@ async function showTitle() {
   flight.update(0.016, idle);
   jet.update(0.016, flight);
   rig.update(0.016, flight, idle, world.width / world.height);
-  const building = orderFirst(); if (building) await building;
+  // (his aircraft is painted while the browser builds the shaders that have just been ordered, beside the game: painted first, as until round 29, those had to wait for the paint and the title for both)
+  const building = orderFirst(); renderer.getContext().flush(); paint?.(); if (building) await building;
   draw();
   { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;
