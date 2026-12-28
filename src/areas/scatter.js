@@ -1,5 +1,5 @@
-// Small things by the thousand on a great land: bushes, stones, palms, tufts (AREA.scatter: { kind, per, where, size, colour?, reach? }). The chip lays them itself: a square of so many by so many cells goes along with the eye, each cell
-// throws the same dice every time (where in it, how large, whether at all: the picture `grows` says how thickly they lie there), and asks the land's own sum how high the ground is. The script sets one pair of numbers a frame:
+// Small things by the thousand on a great land: bushes, stones, palms, tufts (AREA.scatter: { kind, per, where, size, colour?, reach? }). The chip lays them itself: round the eye lies a net of cells, and each cell
+// throws the same dice every time (where in it, how large, whether at all: the picture `grows` says how thickly they lie there), and asks the land's own sum how high the ground is. The script says which patches of cells are in the picture:
 // nothing is written, nothing is sent, and nothing is made while he flies. Each kind is two draws: the things, and the dark they throw on the ground. Out to `reach` metres they grow out of the ground; farther off the land's own
 // shader has them as specks (land-shader.js, SPECKS).
 import * as THREE from 'three';
@@ -17,9 +17,11 @@ export const SHAPES = {
   tree: { form: 'puff', high: 1.15, colour: [0.034, 0.056, 0.016], thin: 0.4, reach: 1500 },
 };
 
-const HEAD = /* glsl */`
+const TILES = 120, SIDE = 6;                 // patches in the picture at most; cells a side of one
+const HEAD = `#define TILES ${TILES}
+` + /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D;
-uniform vec3 uEye; uniform vec4 uCells;      // (uCells: the first cell, east and south; metres to a cell; cells a side)
+uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: metres to a cell. uTiles: the first cells, east and south, of the patches of 6 by 6 that are in the picture, two to each)
 uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
 uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime;
@@ -29,7 +31,7 @@ uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v
 vec3 throwOf(ivec2 c, int k) { return vec3(dice(uvec3(uint(c.x + 32768), uint(c.y + 32768), uint(k))) & 65535u) / 65535.0; }
 // whether anything stands in this cell; where, how wide, and three more throws
 bool stands(out vec2 at, out float wide, out vec3 own) {
-  int n = int(uCells.w); ivec2 c = ivec2(uCells.xy) + ivec2(gl_InstanceID % n, gl_InstanceID / n); int dice1 = (int(uWhich) + (uSize.z > 0.5 ? 4 : 0)) * 2; vec3 a = throwOf(c, dice1); own = throwOf(c, dice1 + 1);
+  int patch1 = gl_InstanceID / 36, in1 = gl_InstanceID % 36; vec4 two = uTiles[patch1 / 2]; ivec2 c = ivec2((patch1 & 1) == 0 ? two.xy : two.zw) + ivec2(in1 % 6, in1 / 6); int dice1 = (int(uWhich) + (uSize.z > 0.5 ? 4 : 0)) * 2; vec3 a = throwOf(c, dice1); own = throwOf(c, dice1 + 1);
   at = (vec2(c) + 0.08 + 0.84 * a.xy) * uCells.z; if (max(abs(at.x), abs(at.y)) > uHalf - 700.0) return false;
   vec2 d = at - uEye.xz; float far = length(vec3(d, uEye.y)); if (far > uReachOut || dot(d, vec2(-viewMatrix[0][2], -viewMatrix[2][2])) < -30.0 - abs(uEye.y)) return false;
   vec4 g = textureLod(uGrows, at / (2.0 * uHalf) + 0.5, 0.0); if (a.z >= g[int(uWhich)]) return false;
@@ -92,12 +94,12 @@ export class Scatter {
     this.land = land; this.kinds = []; const A = land.A, list = (A.scatter ?? []).slice(0, 4), stone = A.grounds.find(g => g.picture === 'rock' || g.picture === 'crag')?.colour ?? [0.2, 0.18, 0.16];
     // (and between those the country speaks of, near the eye, half as many metres apart, the small ones: of every bush there are three little ones, of every stone a handful of cobbles)
     const lay = (s, k, S, per, size, reach0, near) => {
-      const colour = s.colour ?? S.colour ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(72, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
-      const cells = { value: new THREE.Vector4(0, 0, per, n) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uThin: { value: S.thin } };
+      const colour = s.colour ?? S.colour ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
+      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: TILES / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uThin: { value: S.thin } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
-      const body = this._mesh(stony ? stoneShape() : card(), n * n, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
-      const dark = this._mesh(card(), n * n, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
-      this.kinds.push({ body, dark, cells: cells.value, per, n, reach, near });
+      const body = this._mesh(stony ? stoneShape() : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
+      const dark = this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
+      this.kinds.push({ body, dark, tiles: tiles.value, per, reach, near, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
@@ -107,8 +109,13 @@ export class Scatter {
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   see(ex, ez, up, thrift) {
     for (const k of this.kinds) {
-      const on = up < k.reach * (thrift ? 0.5 : 0.92); k.body.visible = on && !(thrift && k.near); k.dark.visible = on && !thrift; if (!on) continue;
-      k.cells.x = Math.floor(ex / k.per) - (k.n >> 1); k.cells.y = Math.floor(ez / k.per) - (k.n >> 1);
+      let n = 0; const s = k.per * SIDE, far = k.reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
+      // (the patches of cells that lie in the picture, the nearest rings first)
+      if (up < k.reach * (thrift ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < TILES; r++) for (let j = -r; j <= r && n < TILES; j++) for (let i = -r; i <= r && n < TILES; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
+        const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > k.reach * k.reach || !this.land._seen(x, z, s, k.level)) continue;
+        const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
+      }
+      k.body.visible = n > 0; k.dark.visible = n > 0 && !thrift; k.body.geometry.instanceCount = k.dark.geometry.instanceCount = n * SIDE * SIDE;
     }
   }
 }
