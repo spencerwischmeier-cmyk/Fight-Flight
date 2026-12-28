@@ -48,7 +48,7 @@ export const PLACES = [
   { name: 'The High Green', x: 3000, z: -15500, radius: 4500, kind: 'highland', peak: 620 },
 ];
 // ---- bare places in the forest: [x, z, half as long, half as wide, which way, how much of the grass is mud, what it is (none: grass; 1: burnt; 2: rice under water)]
-export const BARE = [[12600, 5200, 780, 45, 1.25, 0.2], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 210, 190, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
+export const BARE = [[12600, 5200, 830, 46, 1.25, 0.2], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 210, 190, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
 const bareNear = new Map(), BQ = 512, sown = b => { const R = Math.hypot(b[2], b[3]) + 70; for (let j = Math.floor((b[1] - R) / BQ); j <= (b[1] + R) / BQ; j++) for (let i = Math.floor((b[0] - R) / BQ); i <= (b[0] + R) / BQ; i++) { const k = j * 1000 + i; if (!bareNear.has(k)) bareNear.set(k, []); bareNear.get(k).push(b); } };
 // the teeth: [x, z, how wide, how high, squeeze, turn, seed]
 export const TEETH = (() => { let s = 4242; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }, o = PLACES[6], out = [];
@@ -72,7 +72,7 @@ function* lay() {
   const s = new Float32Array(N * N).fill(-3000), a = new Float32Array(N * N), b = new Float32Array(N * N);
   for (const { points: P, run } of [...COURSES, ...LOOPS.map(l => ({ points: through(l, 160), run: 0.15 })), ...STREAMS.map(l => ({ points: wandered(l), run: 0.9 }))]) for (let i = 1; i < P.length; i++) {
     if (i % 24 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1, R = (p[2] < 50 ? 1000 : 1500) + Math.max(p[2], q[2]), i0 = clamp(Math.floor((Math.min(p[0], q[0]) - R + H1) / C), 0, N - 1), i1 = clamp(Math.ceil((Math.max(p[0], q[0]) + R + H1) / C), 0, N - 1), j0 = clamp(Math.floor((Math.min(p[1], q[1]) - R + H1) / C), 0, N - 1), j1 = clamp(Math.ceil((Math.max(p[1], q[1]) + R + H1) / C), 0, N - 1);
-    for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * C - H1 - p[0], z = j * C - H1 - p[1], t = clamp((x * dx + z * dz) / (l * l), 0, 1), d = mix(p[2], q[2], t) - Math.hypot(x - dx * t, z - dz * t), o = j * N + k; if (d > s[o]) { s[o] = d; a[o] = dx / l * run; b[o] = dz / l * run; } }
+    for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * C - H1 - p[0], z = j * C - H1 - p[1], t = clamp((x * dx + z * dz) / (l * l), 0, 1), e = x - dx * t, f = z - dz * t, d = p[2] + (q[2] - p[2]) * t - Math.sqrt(e * e + f * f), o = j * N + k; if (d > s[o]) { s[o] = d; a[o] = dx / l * run; b[o] = dz / l * run; } }
   }
   yield; runX = a; runZ = b; shore = s;
 }
