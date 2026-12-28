@@ -26,7 +26,7 @@ export const SILENCE = {
   // where a post may lie (three of the six do; over the others the wind lifts snow); how near and how low he must go over it; how well they hear; the patrols' rounds
   hunt: {
     spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [1360, -1340], [-3520, -460]], posts: 3, near: { easy: 560, normal: 460, hard: 360 }, low: { easy: 430, normal: 360, hard: 280 },
-    tells: { easy: [40, 25], normal: [60, 35], hard: [95, 55] }, ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
+    thin: { easy: 0.35, normal: 0.42, hard: 0.6 }, tells: { easy: [40, 25], normal: [60, 35], hard: [95, 55] }, ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
   },
   calls: { win: 'a26Win' },
   phases: [
@@ -87,7 +87,7 @@ export class Silence extends NorthJob {
     if (!q.real) { this.tell.toast('Only the wind. Smoke goes straight up', 'info'); return; }
     if (!this.first) { this.first = this.t; this.tell.say('a26There', 7, 0.2, 6); }
     const e = C.spawnSites?.([{ kind: 'radar', x: q.at.x, z: q.at.z, calm: true }])?.[0] ?? null; this.tell.toast('There, under the snow: destroy it', 'good');
-    if (e) { e.k = this._post ??= { ...e.k, name: 'Listening post', many: 'listening posts', tag: 'POST' }; e.tint = [1.6, 1.65, 1.75]; q.e = e; q.cry = 9; } else q.done = true;
+    if (e) { e.k = this._post ??= { ...e.k, name: 'Listening post', many: 'listening posts', tag: 'POST' }; e.tint = [1.6, 1.65, 1.75]; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * this.H.thin[this.level])); q.e = e;          /* (a hut under a net: whoever has found it has done the work) */ q.cry = 9; } else q.done = true;
   }
   _posts(dt) {
     const C = this.C, P = C.player; let loud = 0, n = 0;
