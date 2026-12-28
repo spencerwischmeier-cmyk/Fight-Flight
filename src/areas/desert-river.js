@@ -28,11 +28,11 @@ void main() {
   float shadow = mix(1.0, clamp((texture2D(uShade, vLand / (2.0 * uHalf) + 0.5).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0), uShadeK) * vCloudy; if (uBigAt.w > 0.0) shadow *= bigShade(vFrom + cameraPosition, uSunDir).x;
   vec3 sunE = uSunLow * uSunK, amb = (uAmbSky * 2.2 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK * (0.62 + 0.5 * uDayK.w); sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * uDayK.w); vec3 light = sunE * (max(uSunDir.y, 0.0) * shadow * 0.3183) + amb;
   // the banks: mud as dark as chocolate at the water, drying to pale silt and cobbles, and what drinks from it: a green that thickens and gives out
-  float stony = n2(vLand, 5.1, px), green = smoothstep(0.50, 0.68, k * 0.55 + b * 0.45 + 0.35 * (stony - 0.5)) * smoothstep(1.5, 5.0, e) * smoothstep(27.0, 9.0, e);
-  vec3 bank = mix(vec3(0.120, 0.066, 0.036), vec3(0.415, 0.245, 0.140), smoothstep(0.2, 3.2, e + 2.0 * (b - 0.5))) * (0.70 + 0.62 * stony); bank = mix(bank, mix(vec3(0.052, 0.066, 0.020), vec3(0.150, 0.150, 0.050), stony) * (0.6 + 0.9 * c), 0.90 * green);
+  float stony = n2(vLand, 5.1, px), green = smoothstep(0.36, 0.56, k * 0.55 + b * 0.45 + 0.35 * (stony - 0.5)) * smoothstep(1.6, 4.6, e + 2.0 * (b - 0.5)) * smoothstep(24.0, 9.0, e + 14.0 * (k - 0.5));
+  vec3 bank = mix(vec3(0.225, 0.130, 0.072), vec3(0.420, 0.250, 0.142), smoothstep(0.4, 5.0, e + 3.0 * (b - 0.5))) * (0.80 + 0.40 * stony); bank = mix(bank, mix(vec3(0.072, 0.084, 0.026), vec3(0.185, 0.175, 0.066), stony) * (0.7 + 0.6 * c), 0.86 * green);
   vec3 col = bank * light;
   if (wet > 0.0) {
-    float deep = max(-e, 0.0); vec3 bed = mix(bank * 0.7, mix(vec3(0.060, 0.078, 0.046), vec3(0.030, 0.058, 0.044), a), smoothstep(0.0, 5.5, deep));
+    float deep = max(-e, 0.0); vec3 bed = mix(bank * 0.85, mix(vec3(0.060, 0.078, 0.046), vec3(0.030, 0.058, 0.044), a), smoothstep(0.0, 5.5, deep));
     vec2 flow1 = vec2(s * 0.55 - uTime * 0.9, o); float near1 = smoothstep(1.6, 0.25, px); vec2 r1 = (vec2(n1(flow1, 4.7, px), n2(flow1 + 3.0, 4.1, px)) - 0.5) * 0.16 * near1 + (vec2(n1(flow1, 23.0, px), n2(flow1, 27.0, px)) - 0.5) * 0.05;
     vec3 N = normalize(vec3(r1.x, 1.0, r1.y)), r = reflect(rd, N); r.y = abs(r.y); float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(-rd, N), 0.0, 1.0), 5.0), over1 = smoothstep(0.03, 0.34, r.y + 0.12 * (a - 0.5));
     vec3 wall1 = vec3(0.33, 0.125, 0.056) * (sunE * 0.10 * (0.5 + 0.5 * dot(r.xz, -uSunAz)) + amb), sky1 = skyLow(r.xz, asin(min(r.y, 1.0)));

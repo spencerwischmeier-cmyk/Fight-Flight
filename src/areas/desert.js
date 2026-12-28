@@ -10,7 +10,8 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 
 // How much of each of the four grounds lies at a point: sand, rock, gravel, salt. `slope`: metres up for each metre along (0: level)
 const c0 = { side: 0, along: 0 };
-const inRiver = (x, z) => { canyonAt(x, z, c0); return c0.along > 40 && Math.abs(c0.side) < 420 && Math.abs(c0.side - meander(c0.along)) < 25; };
+const POOL = [-11330, -9330], byPool = (x, z) => Math.hypot(x - POOL[0], z - POOL[1]), trodden = (x, z) => byPool(x, z) < 210 || Math.hypot(x + 11490, z + 9480) < 270;
+const inRiver = (x, z) => { canyonAt(x, z, c0); return c0.along > 40 && Math.abs(c0.side) < 420 && Math.abs(c0.side - meander(c0.along)) < 44; };
 export function ground(x, z, h, slope, out) {
   let sand = 0, rock = 0, salt = 0;
   const dx = x - 11000, dz = z - 7500;
@@ -97,10 +98,23 @@ const WORDS = /* glsl */`
     // the arch's shadow, thrown along the canyon's floor and up its wall
     { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
     // what has been driven over and spilt on: the oil field, the harbour, the town
-    vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2);
+    vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { { float n6 = textureLod(uNoise, p / 61.0, max(lodM + 2.07, 0.0)).g, n5 = textureLod(uNoise, p / 211.0, max(lodM + 0.28, 0.0)).r, yard6 = smoothstep(420.0, 130.0, r2 + 330.0 * (n5 - 0.5) + 90.0 * (n6 - 0.5)); alb = mix(alb, vec3(0.205, 0.122, 0.072) * (0.60 + 0.80 * n6), 0.82 * yard6); alb = mix(alb, vec3(0.045, 0.034, 0.026), 0.70 * smoothstep(0.60, 0.70, n6 * 0.55 + n5 * 0.45) * smoothstep(620.0, 200.0, r2)); } float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2);
 ${FLARES.map(q => `      { vec2 q9 = land - vec2(${f1(q.x)}, ${f1(q.z)}); float r9 = length(q9 - vec2(0.927, 0.375) * 14.0) + 30.0 * (mid - 0.5) + 14.0 * (fine - 0.5); alb = mix(alb, vec3(0.030, 0.024, 0.020) * (0.7 + 0.8 * fine), 0.88 * smoothstep(74.0, 20.0, r9)); }`).join('\n')} }      // (burnt black under the flares)
     q2 = abs(land - vec2(-11500.0, -8960.0)) - vec2(560.0, 17.0); if (q2.x < 60.0 && q2.y < 14.0) { float s1 = smoothstep(8.0, -6.0, max(q2.x * 0.5, q2.y + 9.0 * (fine - 0.5) + 6.0 * (mid - 0.5))); alb = mix(alb, vec3(0.40, 0.235, 0.130) * (0.84 + 0.32 * fine), 0.85 * s1); alb *= 1.0 - 0.30 * s1 * smoothstep(0.55, 0.0, abs(abs(land.y + 8960.0) - 2.6)) * (0.5 + 0.5 * mid); }
-    q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.40, 0.215, 0.115) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 460.0 * (mid - 0.5) + 180.0 * (fine - 0.5)));
+    // Fort Tamar: earth trodden dark between the houses and out along the ways, a belt that is green where the pool's water gets to, the gardens in their crooked squares, and the pool
+    q2 = land - vec2(-11430.0, -9430.0); r2 = dot(q2, q2); if (r2 < 4.4e5) {
+      float n7 = textureLod(uNoise, p / 97.0, max(lodM + 1.4, 0.0)).r, n8 = textureLod(uNoise, p / 23.0, max(lodM + 3.48, 0.0)).g, n9 = textureLod(uNoise, p / 7.3, max(lodM + 5.1, 0.0)).g, r7 = length(land - vec2(-11490.0, -9480.0));
+      float town7 = smoothstep(330.0, 150.0, r7 + 190.0 * (n7 - 0.5) + 60.0 * (n8 - 0.5)); alb = mix(alb, vec3(0.262, 0.152, 0.088) * (0.62 + 0.40 * n8 + 0.40 * n9), 0.88 * town7); alb *= 1.0 - 0.34 * smoothstep(0.56, 0.72, n8 * 0.6 + n7 * 0.4) * smoothstep(420.0, 200.0, r7);
+      vec2 e7 = land - vec2(-11330.0, -9330.0); float turn7 = atan(e7.y, e7.x), d7 = (length(e7 / vec2(37.0, 24.0)) - 1.0 - 0.16 * sin(turn7 * 3.0 + 1.0) - 0.09 * sin(turn7 * 5.0)) * 26.0 + 13.0 * (n7 - 0.5) + 7.0 * (n8 - 0.5) + 1.6 * (n9 - 0.5);
+      float belt7 = smoothstep(150.0, 20.0, d7 + 90.0 * (n7 - 0.5) + 40.0 * (n8 - 0.5)), green7 = smoothstep(0.40, 0.66, n8 * 0.5 + n9 * 0.3 + n7 * 0.2 + 0.30 * smoothstep(60.0, 4.0, d7)); alb = mix(alb, mix(vec3(0.185, 0.115, 0.064), vec3(0.092, 0.098, 0.036) * (0.7 + 0.7 * n9), green7), 0.90 * belt7);
+      vec2 g7 = mat2(0.985, -0.174, 0.174, 0.985) * (e7 - vec2(58.0, -52.0)) + 7.0 * (vec2(n8, n7) - 0.5), c7 = floor(g7 / vec2(27.0, 21.0)), i7 = g7 - c7 * vec2(27.0, 21.0); float h7 = fract(sin(dot(c7, vec2(12.99, 78.23))) * 43758.5453);
+      if (c7.x > -0.5 && c7.x < 5.5 && c7.y > -0.5 && c7.y < 3.5 && h7 < 0.86) {
+        float rim7 = min(min(i7.x, 27.0 - i7.x), min(i7.y, 21.0 - i7.y)) + 1.2 * (n9 - 0.5), row7 = mix(0.5 + 0.5 * sin((h7 < 0.45 ? i7.x : i7.y) * 3.3), 0.5, smoothstep(0.35, 0.95, metres)), grown7 = h7 < 0.22 ? 0.07 : h7 < 0.46 ? 0.42 : 0.86;
+        vec3 crop7 = mix(vec3(0.158, 0.094, 0.052) * (0.75 + 0.5 * n9), mix(vec3(0.066, 0.086, 0.026), vec3(0.150, 0.138, 0.050), fract(h7 * 7.0)) * (0.7 + 0.6 * n9), grown7 * (0.45 + 0.55 * row7) * smoothstep(0.24, 0.48, n8 + 0.12)); alb = mix(alb, crop7, 0.94 * smoothstep(0.9, 2.4, rim7)); alb = mix(alb, vec3(0.060, 0.062, 0.028), 0.65 * smoothstep(1.5, 0.3, rim7) * smoothstep(0.40, 0.55, n7)); }      // (and a ditch along each, green at its edges)
+      { float to7 = abs(e7.y + 0.32 * e7.x + 9.0 * (n7 - 0.5) + 4.0); if (e7.x > 20.0 && e7.x < 215.0) alb = mix(alb, vec3(0.040, 0.046, 0.026), 0.8 * smoothstep(1.5 + metres, 0.5, to7)); }
+      float dark7 = smoothstep(62.0, 12.0, d7) * smoothstep(0.44, 0.60, n8 * 0.55 + n9 * 0.45); alb *= 1.0 - 0.45 * dark7 * step(0.0, d7);      // (under the palms)
+      if (d7 < 9.0) { float wet7 = 1.0 - smoothstep(-max(0.3, metres * 0.7), max(0.3, metres * 0.7), d7); alb = mix(alb, vec3(0.062, 0.043, 0.026) * (0.7 + 0.6 * n9), smoothstep(6.0, 0.8, d7) * 0.92); alb = mix(alb, mix(vec3(0.052, 0.050, 0.020), vec3(0.010, 0.026, 0.020), smoothstep(-0.5, -9.0, d7)), wet7); gloss = mix(max(gloss, 0.35 * smoothstep(4.0, 0.5, d7)), 1.7, wet7); N = normalize(mix(N, vec3(0.03 * (n9 - 0.5), 1.0, 0.03 * (n8 - 0.5)), wet7)); }
+    }
   }
 `;
 
@@ -141,9 +155,9 @@ export const AREA = {
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
-    { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(78, 26, r) * smooth(17, 25, r) * 0.9; } },      // (green along the river)
-    { kind: 'bush', colour: [0.200, 0.180, 0.100], per: 13, reach: 412, size: [0.8, 2.9], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 || inRiver(x, z) ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
-    { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 || inRiver(x, z) ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
-    { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 || inRiver(x, z) ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
+    { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { const q = byPool(x, z); if (q < 330) return 0.55 * smooth(250, 150, q) * smooth(48, 80, q) * smooth(-0.35, 0.2, noise(x / 130, z / 130 + 8)); canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(105, 55, r) * smooth(34, 50, r) * 0.95; } },      // (green along the river)
+    { kind: 'bush', colour: [0.200, 0.180, 0.100], per: 13, reach: 412, size: [0.8, 2.9], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 || inRiver(x, z) || trodden(x, z) ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
+    { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 || inRiver(x, z) || trodden(x, z) ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
+    { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 || inRiver(x, z) || trodden(x, z) ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],
 };
