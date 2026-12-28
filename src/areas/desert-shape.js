@@ -32,10 +32,10 @@ export const PLACES = [
   { name: 'Ninewells', x: -3000, z: 12500, radius: 2200, kind: 'field', peak: 130 },
   { name: 'The Red Stair', x: -1500, z: -500, radius: 9000, kind: 'canyon', peak: 640 },
   { name: 'Fort Tamar', x: -11500, z: -9500, radius: 1500, kind: 'town', peak: 150 },
-  { name: 'The Organ', x: 4000, z: -14500, radius: 3500, kind: 'pillars', peak: 640 },
+  { name: 'The Organ', x: 4000, z: -14500, radius: 3500, kind: 'rocks', peak: 640 },
   { name: 'The Long Dunes', x: 13500, z: -9500, radius: 6000, kind: 'dunes', peak: 340 },
   { name: 'The Saltglass', x: 11000, z: 7500, radius: 5000, kind: 'salt', peak: 60 },
-  { name: 'Cairn Ridge', x: -2000, z: -9500, radius: 3000, kind: 'hills', peak: 900 },
+  { name: 'Cairn Ridge', x: -2000, z: -9500, radius: 3000, kind: 'ridge', peak: 900 },
 ];
 
 // ---- the canyon's line: [x, z, half its width at the floor], through the points of the plan; between them it swings, never tighter than a jet at 500 knots can turn
@@ -76,6 +76,7 @@ export const FIELD = { x: 11000, z: 3700, from: [9000, 3700], to: [13000, 3700],
 export const PATIENCE = [[14500, 10800], [7600, 5400]];
 export const JETTIES = [{ from: [-13820, 14010], to: [-14400, 14420] }, { from: [-13350, 14560], to: [-13960, 15070] }];
 export const ROADS = [
+  // (what lorries, tracks and the train go on: every one is level from side to side, 1 in 9 at the steepest)
   { name: 'ridge', pts: [[-2200, -13900], [-5200, -13400], [-8000, -11600], [-10800, -10000]] },
   { name: 'dunes', pts: [[9000, -12400], [11500, -10600], [14000, -9700], [17600, -7000]] },
   { name: 'pipe', pts: [[-3700, 12700], [-6500, 12300], [-9600, 12500], [-12200, 12900], [-13200, 13300]] },
@@ -84,6 +85,9 @@ export const ROADS = [
 
 // Levelled ground: [x, z, radius that is level, metres to the land about it, height (null: what is there)]
 export const PADS = [[-2000, -9500, 60, 520, 896], [-11500, -9500, 900, 700, 118], [-3000, 12500, 1500, 900, null], [-13350, 13750, 520, 420, 7]];
+
+// the railway from the oil field to the harbour, some way north of the pipeline: long straights, one bend of a kilometre
+export const RAIL = [[-2400, 11300], [-5200, 11000], [-8600, 11100], [-11000, 11900], [-12500, 12800], [-13150, 13420]];
 
 // ---- the first form, before the rain
 const KP = PLACES[1];
@@ -401,6 +405,6 @@ const cubicLow = (x, z) => 66 + (x + 3000) * 0.0012 - (z - 12500) * 0.0016 + 1.2
 export const water = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(flow, N, u, v) / 255; };
 export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(rock, N, u, v) / 255; };
 // how far the ground lies under the ground round it (metres; under 0: a crest): sand gathers there
-export const hollow = (x, z) => { if (!ways) Shape.build(); const i = clamp((x + bent(bendX, x, z) + HALF) / CELL | 0, 3, N - 5), j = clamp((z + bent(bendZ, x, z) + HALF) / CELL | 0, 3, N - 5), c = j * N + i; return (land[c - 3] + land[c + 3] + land[c - 3 * N] + land[c + 3 * N]) * 0.25 - land[c]; };
+export const hollow = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 4, N - 6), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 4, N - 6), i = u | 0, j = v | 0, a = u - i, b = v - j, c = j * N + i, d = o => (land[o - 3] + land[o + 3] + land[o - 3 * N] + land[o + 3 * N]) * 0.25 - land[o]; return (d(c) * (1 - a) + d(c + 1) * a) * (1 - b) + (d(c + N) * (1 - a) + d(c + N + 1) * a) * b; };
 export const canyonAt = (x, z, out) => { if (!ways) Shape.build(); const u = clamp((x + HALF) / C2, 0, N2 - 2), v = clamp((z + HALF) / C2, 0, N2 - 2); out.side = byte2(side, N2, u, v); out.along = byte2(along, N2, u, v); return out; };
 export const LOOK = { get land() { return land; }, get flow() { return flow; }, get rock() { return rock; } };       // (for the painter)

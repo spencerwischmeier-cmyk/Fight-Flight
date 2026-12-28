@@ -1,7 +1,8 @@
 // The Cinnabar, the country of act 3 (docs/AREAS.md has its map and the contract for a country). Its shape is desert-shape.js, its things desert-things.js, its storm dust.js.
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
-import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, LINE, LONG, ARCH, water, bareness, hollow, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
-export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, ARCH, SALT, canyonAt, wayAt, water };
+import { over } from './desert-arch-shape.js';
+import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, water, bareness, hollow, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
+export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -40,7 +41,9 @@ export const AREA = {
   strata: { colours: [[0.36, 0.10, 0.042], [0.60, 0.36, 0.21], [0.42, 0.135, 0.058], [0.24, 0.068, 0.036], [0.52, 0.22, 0.10], [0.70, 0.49, 0.32], [0.39, 0.115, 0.05], [0.30, 0.10, 0.06]], thick: 27, tilt: [-TILT[0], -TILT[1]] },
   sea: { deep: [0.006, 0.055, 0.075], shallow: [0.10, 0.30, 0.27], foam: 0.7 }, rim: 'land',
   air: { haze: [0.72, 0.56, 0.41], thick: 1.35, low: 420 }, skies: ['noon', 'dusk', 'dawn', 'night', 'overcast'], weather: 'dust',
-  places: PLACES,
+  places: PLACES, over,
+  // the lines that cross it, for the charts and the briefing's table
+  ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
     { kind: 'bush', per: 26, size: [0.7, 1.9], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 60 || duneIn(x, z) > 0.3 ? 0 : 0.12 + 0.8 * smooth(0.22, 0.5, water(x, z)) },
     { kind: 'stone', per: 30, size: [0.4, 3.2], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
