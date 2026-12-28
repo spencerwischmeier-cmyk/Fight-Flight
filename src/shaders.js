@@ -20,8 +20,7 @@ uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 vec3 skyLut(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0));
   float v = sqrt(e * 0.63661977);
-  vec2 h = d.xz / max(length(d.xz), 1e-5);
-  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  float u = acos(clamp(dot(d.xz, uSunAz) * inversesqrt(max(dot(d.xz, d.xz), 1e-10)), -1.0, 1.0)) * 0.31830989;
   return texture(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
 // (the same for who has its two numbers already: how high, and the cosine of the way round from the sun)
@@ -697,7 +696,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
-    float specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
+    float specks = 0.0; if (lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
@@ -773,11 +772,14 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // where it leaves past the edge; and not where the water is no mirror, close under the eye)
   float ahead = dot(R, uCamFwd);
   if (Fs > 0.10 && ahead > 0.1 && g < 1.0) {      // (under a storm all of it is one grey)
+    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead;
+    if (max(abs(at.x), abs(at.y)) < 1.0 + 0.6 * sd) {          // (from high up, or close under the eye, it mostly looks past the edge)
     float own = dice(floor(cell) + 17.0) - 0.5;          // (each small patch looks its own way, as far as the water is rough)
-    vec2 at = vec2(dot(R, uCamR), dot(R, uCamU)) / ahead + sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17), two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
+    at += sd * vec2(1.1 * own, 0.35 * fract(own * 37.0) - 0.17); vec2 two = sd * vec2(-1.1 * own - 0.35, 0.95), rim = clamp((1.0 - abs(at)) * 3.6, 0.0, 1.0);
     float edge = rim.x * rim.y * min(4.4 * Fs - 0.44, 0.52);
     if (edge > 0.0) { vec4 c = 0.5 * (textureLod(uClouds, at * 0.5 + 0.5, 0.0) + textureLod(uClouds, min(at + two, 0.97) * 0.5 + 0.5, 0.0));          // (two looks, one higher: a rough patch mirrors a stretch of sky, not one point of it, and with one look the clouds lay in the water as scraps)
       skyR = mix(skyR, skyR * c.a + c.rgb, edge); }
+    }
   }
   // ...and so is what stands in the sea: dark, drawn down towards the eye, its edge as soft as the water is rough
   if (stands > 0.0) skyR = mix(skyR, uStandCol, 0.9 * smoothstep(-0.03 - 0.8 * sd, 0.03 + 0.8 * sd, stands * length(R.xz) - R.y));

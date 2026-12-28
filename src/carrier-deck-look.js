@@ -16,8 +16,8 @@ uniform sampler2D uSkyLut, uNoise, uMask; uniform vec3 uSunDir, uSunE, uAmb, uHa
 varying vec3 vShip, vW;
 ${FAR_PARS}
 vec3 skyLut(vec3 d) {
-  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977); vec2 h = d.xz / max(length(d.xz), 1e-5);
-  float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
+  float e = asin(clamp(d.y, 0.0, 1.0)), v = sqrt(e * 0.63661977);
+  float u = acos(clamp(dot(d.xz, uSunAz) * inversesqrt(max(dot(d.xz, d.xz), 1e-10)), -1.0, 1.0)) * 0.31830989;
   return texture2D(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
