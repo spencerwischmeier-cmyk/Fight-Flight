@@ -313,5 +313,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
 
   installActFilm({ wanted: () => !globalThis.navigator?.webdriver || game.params?.get?.('act') === '1' });          // (the name of an act over its country, as its first mission begins)
   const acts = installActs({ live });          // (the campaign's page of eight acts: missions.js asks for it as Campaign is pressed)
-  return { live, front, pick, words, pages, acts, tellAct, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, acts, tellAct, actPic: id => actPic(id, false), get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

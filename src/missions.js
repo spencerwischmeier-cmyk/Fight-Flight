@@ -1489,15 +1489,16 @@ function showEnd(n = 1) {
   if (ui.endSub) ui.endSub.textContent = `Ember One · act ${inWords(n)} · ${c.done ? `${inWords(c.missions)} missions` : `${c.cleared} of ${c.missions} missions`}`;
   { const h = ui.end.querySelector?.('h2'); if (h) h.textContent = n === ACTS.length ? 'Campaign complete' : c.done ? `Act ${inWords(n)} complete` : `Act ${inWords(n)} is won`; }
   if (ui.end.dataset) ui.end.dataset.act = n;
+  { const p = game.menus?.actPic?.(a.id); if (p) document.body.style.setProperty('--pic-end', `url(${p})`); }          // (the country it was fought over)
   // (what comes next: the first mission of the next act still to be won, or what he left behind in this one)
   const on = c.next ?? (first && !first.cleared ? first : first && rowsOf().find(x => x.act === next.act && x.unlocked && !x.cleared)) ?? null, lead = !!(on && ui.endAct);
   if (ui.endAct) { ui.endAct.hidden = !on; ui.endAct.textContent = on && on.act !== n ? `Act ${inWords(on.act)}` : 'Next mission'; ui.endAct.dataset.mission = on?.id ?? ''; if (on) ui.endAct.dataset.say = on.name; else delete ui.endAct.dataset.say; ui.endAct.classList.toggle('main', lead); ui.endMenu?.classList.toggle('main', !lead); }
   ui.endLetter.textContent = c.rank ?? '';
   ui.endTotal.textContent = `${num(c.score)} points`;
   const letters = ['S', 'A', 'B', 'C'].filter(k => c.ranks[k]).map(k => `${c.ranks[k]} ${k}`).join(', ');
-  ui.endBest.textContent = `Ranks: ${letters}. Quickest times add up to ${clock(c.time)}.`;
+  ui.endBest.textContent = `${letters} · ${c.time < 3600 ? clock(c.time) : `${Math.floor(c.time / 3600)} h ${Math.floor(c.time / 60) % 60} min`} in all`;
   ui.endNote.textContent = (a.missions.length === PER_ACT ? `${a.boss} is down. ` : '') + (!c.done ? `${c.missions - c.cleared} of its missions ${c.missions - c.cleared === 1 ? 'is' : 'are'} still to fly.` : c.rank === 'S' ? 'An S on every mission. There is nothing left to prove here.'
-    : 'The overall rank is your lowest. Fly any mission again to raise it.');
+    : 'The overall rank is your lowest: fly any of them again to raise it.');
   // (round 7) a campaign won on Normal is offered again on Hard, where the arsenal lets the level be set
   if (ui.endHard) ui.endHard.hidden = !(c.level === 'normal' && game.arsenal?.setLevel);
   ui.endTable.textContent = '';

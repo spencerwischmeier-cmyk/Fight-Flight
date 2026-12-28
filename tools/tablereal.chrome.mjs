@@ -17,7 +17,7 @@ const files = [], t0 = Date.now(), sheet = () => files.length && spawnSync('mont
 process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, isMobile: true, hasTouch: true });
 page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
-const ids = ['last-light', 'harrow-watch', 'wasp-season', 'salt-road', 'midnight-hold', 'cold-morning', 'long-shadows', 'slow-freight', 'low-tide', 'nightwharf', 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong', 'rival-magpie', 'rival-tollgate', 'rival-wren', 'rival-lamplighter', 'rival-daybreak'];
+const ids = [...(await import('../src/acts.js')).story(), ...(await import('../src/mission-rivals.js')).DUELS].map(m => m.id);
 await page.evaluateOnNewDocument(l => { localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(l.map(id => [id, { cleared: true, rank: 'A', score: 6000, time: 200 }])))); localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1'); }, ids);
 if (H > W || W === 852) { const c = await page.createCDPSession(); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: H > W ? { top: 59, bottom: 34 } : { left: 59, right: 59, bottom: 21 } }); await page.evaluateOnNewDocument(() => addEventListener('DOMContentLoaded', () => setInterval(() => document.documentElement.classList.add('ios', 'standalone'), 200))); }      // (upright, and 852 x 393 on its side: his phone, the game installed)
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1&nowarm=1${process.env.Q ?? ''}`, { waitUntil: 'domcontentloaded' });
