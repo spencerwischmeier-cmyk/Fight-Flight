@@ -587,7 +587,7 @@ export class Hud {
       if (p.on && p.y > sill) p.on = false;
       e.sx = p.x; e.sy = p.y; e.on = p.on;
       if (e.fort && !isT) { e.on = p.on && dist < e.box; continue; }          // (a part of the Nightwharf: src/fortress.js marks it, more quietly)
-      if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; continue; }          // (before a boss's own body: nothing but what he is aiming at)
+      if (p.on && !isT && this.great?.over?.(e.pos)) { seen++; e.on = false; continue; }          // (before a boss's own body: nothing but what he is aiming at)
       const onGlass = this.glass && isT && this.onPlate(p.x, p.y);          // (the glass has its own box for the chosen one: _aim)
       const col = locked ? RED : isT ? AMBER : INK, veiled = isT && game.targetHidden;
       if (p.on) {

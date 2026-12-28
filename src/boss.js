@@ -30,7 +30,7 @@ export const BOSSES = {
     blow: { kind: 'line', from: [0, -3, -290], every: 40, first: 24, fix: 1.25, wide: 80, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
-    name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [130, 177, 573], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
+    name: 'The Long Night', line: 'The Commodore is aboard. Eleven hundred metres', music: 'longnight', half: [130, 177, 573], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
     film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.8, his: true, back: 260, fill: 1.02 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.02 }], station: { bow: 66, up: -30, fills: 0.55 },
     end: [{ s: 6.2, still: true, from: [-1.35, 0.10, -0.95], look: [0, -0.02, -0.12], fov: 54 }],
     blow: { kind: 'side', from: [0, -145, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
@@ -110,10 +110,10 @@ export class Stage {
   skip() { if (this.film && this.film.t > (this.film.glimpse ? 1 : 2)) this._cut(); }
   _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); if (!was.end && !was.glimpse) this._aim(); }
   // (and what he is aiming at is a part of it, the one nearest his nose of those the step is about: not a fighter somewhere behind him)
-  _aim() { const C = game.combat, f = game.flight; if (!this.F?.busy || C.target?.own === this.F) return; let best = null, most = -2; for (const e of this.F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward); if (c > most) { most = c; best = e; } } if (best) { C.target = best; C.lock = 0; C.locked = false; } }
+  _aim() { const C = game.combat, f = game.flight; if (!this.F?.busy || C.target?.own === this.F) return; let best = null, most = -2; for (const e of this.F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward); if (c > most) { most = c; best = e; } } if (best) { C.target = best; C.lock = 0; C.locked = false; C.picked = true; } }
   _card(up) {
     const el = this.el ??= document.getElementById('boss-card'); if (!el?.children?.length) return; el.hidden = !up; el.classList.remove('named'); el.querySelector('u').hidden = true; if (!up || !this.on) return;
-    el.querySelector('b').textContent = this.name; el.querySelector('i').textContent = this.o.line ?? this.T.line; el.querySelector('u').hidden = true;
+    el.querySelector('b').textContent = this.name; el.querySelector('i').textContent = this.T.line ?? this.o.line; el.querySelector('u').hidden = true;
   }
   // any button of the pad, a key or a touch, once whatever was down as it began has been let go
   _pressed() {
