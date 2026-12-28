@@ -1,7 +1,7 @@
 import { mulberry32 } from './textures.js';
 // What the painter beside the game (src/painter.js) is told of an aircraft (its outlines on the sheet, src/aircraft/sheet.js) has two functions in it, and functions cannot be handed over: how wide the body is at a place along it (`fus`) goes as a list
-// of 8,193 widths, true to a thousandth of a millimetre between them, and marks of an aircraft's own (`strokes`, the HD-90's) as what they ask of the canvas, written down. The worker makes functions of them again.
-const FROM = -40, LONG = 80, MANY = 8192;
+// of widths a centimetre apart, and marks of an aircraft's own (`strokes`, the HD-90's) as what they ask of the canvas, written down. The worker makes functions of them again.
+const FROM = -14, LONG = 28, MANY = 2800;
 const wide = f => { const l = new Float64Array(MANY + 1); for (let i = 0; i <= MANY; i++) { let w; try { w = f(FROM + LONG * i / MANY)?.w; } catch { w = 0; } l[i] = w; } return l; };
 // (a line is [which thing, word, what was said with it] or, for something set, [which thing, word, null, to what]; thing 0 is the canvas, thing n what line n - 1 gave back: a gradient)
 const WHO = Symbol('who');
