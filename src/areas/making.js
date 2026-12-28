@@ -4,11 +4,13 @@
 //   lean     how the ground leans, east and south (two bytes a point, as the island's pictures have it: the root of the slope, 6 at most), 20 m apart
 //   ground   how much of each of the country's first three grounds, sixteen steps each (the fourth is what is left), and hollow or back (0 a hollow, 15 the back of a ridge) in the last: two bytes a point
 //   open     how much of the sky the ground there sees, every other point
+//            A country with rivers or mist (`water`, `mist`) has four bytes there: the sky, metres to the nearest shore (128: on it, over that: in the water), mist, white water; and in the lean of what is water, which way it runs
 //   grows    how thickly each of the first four kinds of small things lies there (AREA.scatter), sixteen steps each, every other point
 //   low, high, uneven      of every square of eight by eight steps (160 m): the lowest and the highest height in it, and by how much it is not even (from the sheet its four corners span; in the grid's own steps)
 //   edge     by how many metres the ground clears the hills' shadow, or lies in it (128: just at its edge; an eighth of a metre a step): `shade`, for one place of the sun
 import { Heights } from './heights.js';
-export const LEAN_MOST = 6, EDGE_STEP = 1 / 8;
+export const LEAN_MOST = 6, EDGE_STEP = 1 / 8, FLOW = 0.06;      // (FLOW: a metre a second of running water is told as so steep a lean)
+export const fourIn = A => (A.water || A.mist ? 4 : 1);
 const BESIDE = 26;                            // rows of land wanted on either side of those being worked on (how far `open` looks)
 
 // Rows j0 to j1 (whole eights): heights, leans, grounds, and what is open to the sky. A generator, a stop for breath about every millisecond or two (how much of it is done, 0 to 1). `H`: a Heights whose own list is written into;
@@ -34,6 +36,7 @@ export function* makeRows(H, j0, j1, out) {
       Q[o] = g | (back < 0 ? 0 : back > 15 ? 15 : back);
     }
   };
+  const per4 = fourIn(A), water = A.water, mist = A.mist, W = { east: 0, south: 0, white: 0 };
   row(j0, false);
   for (let j = j0; j < j1; j++) {
     const up = Math.max(j - 1, 0) * n, dn = Math.min(j + 1, n - 1) * n, at = j * n, z = j * cell - half;
@@ -47,7 +50,12 @@ export function* makeRows(H, j0, j1, out) {
           for (let q = 0; q < 4; q++) { let x = i + dx[q][d], y = j + dz[q][d]; x = x < 0 ? 0 : x > m ? m : x; y = y < from ? from : y >= to ? to - 1 : y; const t = (G[y * n + x] - h0) * reach[q]; if (t > most) most = t; }
           sum += 1 / (1 + most * most);
         }
-        out.open[o2 + (i >> 1)] = sum * 31.875;
+        const p = (o2 + (i >> 1)) * per4; out.open[p] = sum * 31.875;
+        if (per4 > 1) {
+          const x = i * cell - half; let deep = -127; if (water) { W.white = W.east = W.south = 0; deep = water(x, z, W); }
+          out.open[p + 1] = 128 + (deep < -127 ? -127 : deep > 127 ? 127 : deep); out.open[p + 2] = mist ? 255 * mist(x, z, H.lo + h0 * step) : 0; out.open[p + 3] = 255 * (W.white > 1 ? 1 : W.white);
+          if (deep > 14) { const e = lean(Math.round(W.east * FLOW / per)), s = lean(Math.round(W.south * FLOW / per)); for (let v = 0; v < 2 && j + v < j1; v++) for (let u = 0; u < 2; u++) { const q = ((j + v - j0) * n + i + u) * 2; out.lean[q] = e; out.lean[q + 1] = s; } }
+        }
         if (kinds.length) {
           const x = i * cell - half, a = i > 0 ? i - 1 : 0, b = i < m ? i + 1 : i, sx = (G[at + b] - G[at + a]) * per, sz = (G[dn + i] - G[up + i]) * per, slope = Math.sqrt(sx * sx + sz * sz), h = H.lo + h0 * step; let v = 0;
           for (let q = 0; q < kinds.length; q++) { const w = kinds[q].where(x, z, h, slope); v |= (w > 1 ? 15 : w > 0 ? w * 15 + 0.5 : 0) << (12 - 4 * q); } out.grows[o2 + (i >> 1)] = v;
@@ -65,7 +73,7 @@ export function* makeRows(H, j0, j1, out) {
     if (!(j & 1)) yield (to - from + (j - j0) * 0.8) / all;
   }
 }
-export const bandLists = (n, rows) => ({ lean: new Uint8Array(n * rows * 2), ground: new Uint16Array(n * rows), open: new Uint8Array((n >> 1) * (rows >> 1)), grows: new Uint16Array((n >> 1) * (rows >> 1)), ...Object.fromEntries(['low', 'high', 'uneven'].map(k => [k, new Uint16Array((n >> 3) * (rows >> 3))])) });
+export const bandLists = (n, rows, four = 1) => ({ lean: new Uint8Array(n * rows * 2), ground: new Uint16Array(n * rows), open: new Uint8Array((n >> 1) * (rows >> 1) * four), grows: new Uint16Array((n >> 1) * (rows >> 1)), ...Object.fromEntries(['low', 'high', 'uneven'].map(k => [k, new Uint16Array((n >> 3) * (rows >> 3))])) });
 
 // The hills' shadows under one sun: x, z the way to it (a unit vector), tan how steeply it stands. A row at a time from the sun's side: every point has the height the shadow reaches there, from the row
 // before it, so it costs the same however long the shadows are. A generator; `edge`: a byte a point.
@@ -88,7 +96,7 @@ export function* shadeRows(H, x, z, tan, edge) {
 
 // All of it here and now, a few rows a frame (no thread to give it to)
 export function* makeHere(H) {
-  const L = bandLists(H.n, H.n); yield 0.01; yield* H.rimSteps(); yield 0.05;
+  const L = bandLists(H.n, H.n, fourIn(H.area)); yield 0.01; yield* H.rimSteps(); yield 0.05;
   yield* makeRows(H, 0, H.n, L); H.whole = true; return [{ j0: 0, j1: H.n, ...L }];
 }
 

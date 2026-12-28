@@ -3,7 +3,8 @@
 // Two draws: what stands clear of the water, before the sky and the sea (which are then not worked out behind it), and what goes down into the water, after them; and the rim, out to the horizon.
 import * as THREE from 'three';
 import { Heights, HEIGHTS_GLSL, MID, RIM_N, wrap } from './heights.js';
-import { makeHere, makeAside, shadeRows } from './making.js';
+import { makeHere, makeAside, shadeRows, fourIn } from './making.js';
+import { carpet, heads } from './crowns.js';
 import { GREAT_VERT, greatFrag, M, K } from './land-shader.js';
 import { SEEN_DEPTH } from '../island-shape.js';
 import { Kit } from './kit.js';
@@ -13,13 +14,14 @@ import { takeWorn } from './worn.js';
 import { InSight, seenAt } from '../in-sight.js';
 import { Giant, trail } from './giant.js';
 
+let proved = null;                                       // (whether this chip gives the corners their heights: _proof)
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
 const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
 
 // A picture of the land on the chip, sent row by row. `kind`: what a point is
 const KINDS = {
   heights: [THREE.RedIntegerFormat, THREE.UnsignedShortType, 1, 'RED_INTEGER', 'UNSIGNED_SHORT'], lean: [THREE.RGFormat, THREE.UnsignedByteType, 2, 'RG', 'UNSIGNED_BYTE'],
-  ground: [THREE.RGBAFormat, THREE.UnsignedShort4444Type, 1, 'RGBA', 'UNSIGNED_SHORT_4_4_4_4'], one: [THREE.RedFormat, THREE.UnsignedByteType, 1, 'RED', 'UNSIGNED_BYTE'],
+  ground: [THREE.RGBAFormat, THREE.UnsignedShort4444Type, 1, 'RGBA', 'UNSIGNED_SHORT_4_4_4_4'], one: [THREE.RedFormat, THREE.UnsignedByteType, 1, 'RED', 'UNSIGNED_BYTE'], four: [THREE.RGBAFormat, THREE.UnsignedByteType, 4, 'RGBA', 'UNSIGNED_BYTE'],
 };
 function picture(kind, n) {
   const [format, type] = KINDS[kind], t = new THREE.DataTexture(null, n, n, format, type), whole = kind === 'heights';
@@ -61,18 +63,20 @@ export class GreatLand {
   *making() {
     const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; }      // (on its way while the numbers are made)
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
-    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
+    const four = this.four = fourIn(A); this.open = new Uint8Array((H.n >> 1) ** 2 * four); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1) * four); this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
     const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
-    yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
+    yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', four > 1 ? 'four' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
-    this.where = 'shapes'; this._shapes(); yield; this.proved = this._proof(); if (!this.proved) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) { const im = (d, w, h, wrap) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = wrap ? 4 : 1; t.needsUpdate = true; return t; }; T.crowns = im(yield* carpet(), 512, 512, true); yield; T.heads = im(yield* heads(), 1024, 256, false); yield; }
+    this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
       for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
+    { let ok = true; yield proof.then(v => { ok = v; }); if (!ok) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } }
     this.made = true; this.tookMs = Math.round(performance.now() - t0);
   }
   *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
@@ -108,7 +112,7 @@ export class GreatLand {
   _shapes() {
     const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
-    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uBeds: { value: this.beds },
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds },
       uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
       uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...trail(), ...(A.uniforms ?? {}) };
     const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: shore ? { SHORE: 1 } : {}, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
@@ -142,14 +146,18 @@ export class GreatLand {
     const m = new THREE.Mesh(g, this.solid.mesh.material); m.name = 'tall rocks'; m.frustumCulled = false; m.renderOrder = 902; m.matrixAutoUpdate = false; this.group.add(m); this.tall = new InSight(m, places);
   }
   // Does this chip give the corners their heights as they were sent? Sixteen places, asked by the shader of a corner and read back, held against the script's own answer (docs/SPEED.md, round 34). One that does not would leave a hole where the land is
-  _proof() {
-    const { renderer } = this.lend, H = this.H, gl = renderer.getContext?.(), N = 16; if (!gl?.readPixels || !renderer.readRenderTargetPixels || typeof document === 'undefined') return true;
+  // (once for a page, beside all the rest: nothing waits for the chip here)
+  async _proof() {
+    const { renderer } = this.lend, H = this.H, gl = renderer.getContext?.(), N = 16; if (!gl?.readPixels || !renderer.readRenderTargetPixelsAsync || !renderer.compileAsync || typeof document === 'undefined') return true;
     const rt = new THREE.WebGLRenderTarget(N, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), at = new Float32Array(N * 3), g = new THREE.BufferGeometry(), px = new Uint8Array(N * 4); let wrong = 0;
     for (let i = 0; i < N; i++) { const p = H.area.places[i % H.area.places.length]; at[i * 3] = Math.round(p.x + (i * 377) % 1900 - 900); at[i * 3 + 1] = Math.round(p.z + (i * 613) % 1700 - 800); at[i * 3 + 2] = i; } g.setAttribute('position', new THREE.BufferAttribute(at, 3));
     const m = new THREE.ShaderMaterial({ name: 'proof of the land', uniforms: { uHeights: this.u.uHeights, uFar: this.u.uFar, uGrid: this.u.uGrid }, depthTest: false, blending: THREE.NoBlending, vertexShader: `precision highp float; precision highp int; ${HEIGHTS_GLSL} varying float vH; void main() { vH = (landAt(position.xy) - uGrid.y) / (uGrid.x * 65535.0); gl_Position = vec4((position.z + 0.5) / ${N / 2}.0 - 1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; }`, fragmentShader: 'precision highp float; varying float vH; void main() { float v = floor(clamp(vH, 0.0, 1.0) * 65535.0 + 0.5); gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0); }' });
-    const q = new THREE.Points(g, m), s = new THREE.Scene(), was = renderer.getRenderTarget(), wiped = renderer.autoClear; q.frustumCulled = false; s.add(q);
-    try { renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(s, new THREE.Camera()); renderer.readRenderTargetPixels(rt, 0, 0, N, 1, px); for (let i = 0; i < N; i++) if (Math.abs(H.lo + (px[i * 4] * 256 + px[i * 4 + 1]) * H.step - H.at(at[i * 3], at[i * 3 + 1])) > 1.5) wrong++; } catch (e) { console.warn('proof of the land', e); wrong = 0; }
-    renderer.setRenderTarget(was); renderer.autoClear = wiped; rt.dispose(); g.dispose(); m.dispose(); return wrong < 3;
+    const q = new THREE.Points(g, m), s = new THREE.Scene(); let was = null, wiped = true; q.frustumCulled = false; s.add(q);
+    const eye = new THREE.Camera(); try {
+      await renderer.compileAsync(s, eye); was = renderer.getRenderTarget(); wiped = renderer.autoClear; renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(s, eye); renderer.setRenderTarget(was); renderer.autoClear = wiped; const mine = Array.from({ length: N }, (_, i) => H.at(at[i * 3], at[i * 3 + 1])), lo = H.lo, step = H.step;
+      await renderer.readRenderTargetPixelsAsync(rt, 0, 0, N, 1, px); for (let i = 0; i < N; i++) if (Math.abs(lo + (px[i * 4] * 256 + px[i * 4 + 1]) * step - mine[i]) > 1.5) wrong++;
+    } catch (e) { console.warn('proof of the land', e); wrong = 0; renderer.setRenderTarget(was); renderer.autoClear = wiped; }
+    rt.dispose(); g.dispose(); m.dispose(); return wrong < 3;
   }
   // ...and what is drawn there instead: the land as sixty-four plain meshes, eighty metres to a square, in the same shader, its corners worked out here. Coarse, and no small things on it; but land
   *_plain() {
@@ -224,7 +232,7 @@ export class GreatLand {
   }
   // how much sun gets past the hills at a place, 0 to 1, and how much sky it sees (metres from the middle)
   litAt(x, z) { const { n, cell, half } = this.H, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell); if (!this.edge || i < 0 || j < 0 || i >= n || j >= n) return 1; const e = this.edge[j * n + i]; return Math.min(1, Math.max(0, (e - 124) / 8)); }
-  openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[j * m + i] / 255; }
+  openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[(j * m + i) * this.four] / 255; }
 
   // everything it had on the chip and in the script, given back
   gone() {

@@ -2,12 +2,14 @@
 // (a mission's stand-ins in Node, the table before the country is made). How one is drawn is land.js and what it brings.
 import { Heights, MID, wrap } from './heights.js';
 import { AREA as desert } from './desert.js';
+import { AREA as delta } from './delta.js';
 
+// (`ready`: a player can be sent there; one with `land` that is not ready yet is seen with ?area=<id> only)
 export const AREAS = [
   { id: 'home', act: 1, name: 'The home islands', line: 'Green islands in a sunset sea.', ready: true },
   { id: 'north', act: 2, name: 'Hoarfell', line: 'Snow, a fjord, and ice adrift under the northern lights.', ready: true },
   { id: 'desert', act: 3, name: 'The Cinnabar', line: 'Red canyons, dunes and a salt flat, and oil under all of it.', ready: true, land: desert },
-  { id: 'delta', act: 4, name: 'The Thousand Mouths', line: 'Jungle, brown rivers and warm rain.', ready: false },
+  { id: 'delta', act: 4, name: 'The Thousand Mouths', line: 'Jungle, brown rivers and warm rain.', ready: false, land: delta },
   { id: 'peaks', act: 5, name: 'The Highstair', line: 'Deep valleys, dams, and passes above the clouds.', ready: false },
   { id: 'fire', act: 6, name: 'Smokeholm', line: 'Volcano islands, black sand and ash.', ready: false },
   { id: 'city', act: 7, name: 'Halcyon', line: 'A great city on a bay, lit all night.', ready: false },
@@ -62,7 +64,7 @@ export function installAreas({ emit, hooks, now = () => performance.now(), each 
   });
   const drop = () => { if (!up) return; const u = up; up = null; hooks.answer(null); u.gone(); };
   const go = id => {
-    const A = AREAS.find(a => a.id === id); if (!A?.ready) return Promise.reject(new Error(`No such country: ${id}`));
+    const A = AREAS.find(a => a.id === id); if (!A?.ready && !(A?.land && hooks.rough?.(id))) return Promise.reject(new Error(`No such country: ${id}`));
     if (going && going.id === id) return going.done;
     if (!going && at === id) return Promise.resolve(id);
     const mine = ++turn; busy = 0.01; steps.n = steps.ms = steps.longest = steps.at = 0;

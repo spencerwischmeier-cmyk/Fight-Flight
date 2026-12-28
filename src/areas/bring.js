@@ -38,11 +38,12 @@ export function bringAreas(lend) {
       return hit;
     };
   };
-  const areas = game.areas = installAreas({ emit, hooks: { where: () => making?.where ?? '', share: () => (hurry ? 26 : 7),      // (milliseconds of a frame: he reads a briefing over it, or he has pressed Launch and waits)
+  const always = game.params?.get?.('area') || null;
+  const areas = game.areas = installAreas({ emit, hooks: { rough: id => id === always, where: () => making?.where ?? '', share: () => (hurry ? 26 : 7),      // (milliseconds of a frame: he reads a briefing over it, or he has pressed Launch and waits)
     build: it => (making = new GreatLand(it, lend)), home: on => { lend.stand.show(on); if (on) lend.homeAgain?.(); }, answer } });
   // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
-  const always = game.params?.get?.('area') || null, ui = () => game.ui?.status; let read = null;
+  const ui = () => game.ui?.status; let read = null;
   Object.defineProperty(areas, 'hurry', { get: () => hurry });
   areas.want = id => {
     const to = AREAS.find(a => a.id === (id ?? 'home'))?.ready ? id ?? 'home' : 'home'; if (!areas.going && (areas.at === to || worldOf(areas.at) === worldOf(to))) { if (areas.at !== to) areas.go(to); return null; }
