@@ -32,21 +32,22 @@ export function ground(x, z, h, slope, out) {
 
 // ---- what the ground's shader is told beside the four grounds (land-shader.js says what there is to use). The Charter's field: a runway rolled into the salt and drawn with tar, a way to it from every shed
 const f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
-const SAND = [0.385, 0.172, 0.070], GRAVEL = [0.262, 0.112, 0.053], SALTY = [0.44, 0.40, 0.345];
+const SAND = [0.385, 0.172, 0.070], GRAVEL = [0.262, 0.112, 0.053], SALTY = [0.49, 0.45, 0.39];
 const PARS = /* glsl */`
 uniform float uBlown;
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
   {
-    float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, damp = smoothstep(0.02, 0.30, lake) * smoothstep(1.0, 0.72, lake);
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
-    float loose = w.x + w.z; if (loose > 0.02) { float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
-      alb = w.y * stone + w.w * ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6) + loose * mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1); }
-    // the lake: paler and greyer sheets of it, brown and wet round the edge, where what little water there is comes up
-    alb = mix(alb, alb * vec3(0.90, 0.86, 0.80), w.w * smoothstep(0.42, 0.62, big + 0.35 * (mid - 0.5))); alb = mix(alb, vec3(0.185, 0.118, 0.070) * (0.8 + 0.5 * mid), 0.62 * damp); gloss = max(gloss, 0.22 * damp);
+    float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
+    float loose = w.x + w.z + w.w; if (loose > 0.02) { float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
+      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
+      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
+    // (the lake: brown and wet round its edge, where what little water there is comes up) paler and greyer sheets of it
+    alb = mix(alb, alb * vec3(0.90, 0.86, 0.80), white * smoothstep(0.42, 0.62, big + 0.35 * (mid - 0.5))); 
     // stones that have lain ten thousand years in the sun go dark; where water has run between them they are pale and red
-    float dark1 = smoothstep(0.50, 0.70, mid * 0.45 + big * 0.55 + 0.10 * (fine - 0.5)) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.5 * dark1); alb *= 1.0 - 0.22 * dark1;
+    float dark1 = smoothstep(0.50, 0.70, mid * 0.45 + big * 0.55 + 0.10 * (fine - 0.5)) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.6 * dark1); alb *= 1.0 - 0.30 * dark1;
     // sand is palest on the backs of the dunes and red in their lee
     alb *= mix(vec3(1.0), back > 0.0 ? vec3(1.10, 1.12, 1.16) : vec3(0.90, 0.84, 0.78), w.x * min(abs(back) * 1.4, 1.0));
     vec2 q1 = land - vec2(${f1(FIELD.x)}, ${f1(FIELD.z)});
@@ -103,8 +104,8 @@ export const AREA = {
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
-    { kind: 'bush', per: 13, size: [1.2, 3.4], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(75, 22, r) * smooth(11, 17, r) * 0.9; } },      // (green along the river)
-    { kind: 'bush', per: 26, size: [0.7, 1.9], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 60 || duneIn(x, z) > 0.3 ? 0 : 0.12 + 0.8 * smooth(0.22, 0.5, water(x, z)) },
-    { kind: 'stone', per: 30, size: [0.4, 3.2], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
+    { kind: 'bush', per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(75, 22, r) * smooth(11, 17, r) * 0.9; } },      // (green along the river)
+    { kind: 'bush', per: 23, reach: 640, size: [0.8, 2.8], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 ? 0 : (0.10 + 0.35 * smooth(-0.1, 0.4, noise(x / 700, z / 700 + 44)) + 0.7 * smooth(0.20, 0.45, water(x, z))) },
+    { kind: 'stone', per: 42, reach: 520, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],
 };

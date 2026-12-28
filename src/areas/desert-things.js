@@ -178,7 +178,7 @@ function station(kit, T) {
 
 // The river: a thread of green water in the canyon's floor, damp ground and growth on both its banks; it is lost in the gravel two kilometres below the mouth
 function river(kit, T) {
-  const on = (s, o = 0) => { let i = 1; while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(Math.max(0, s)) + o; return [a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * -m, a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * -m]; };
+  const on = (s, o = 0) => { let i = 1; while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(Math.max(0, s)) + o; return [a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * m, a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * m]; };
   
   let was = null; T.at(0, 0, 0); for (let s = 40; s < LONG - 500; s += 26) { const wide = 10 + 3.5 * Math.sin(s / 230) + 2.5 * Math.sin(s / 71), y = floorOf(s) + 1.05, now = [-wide - 7 - 3 * Math.sin(s / 47), -wide, wide, wide + 7 + 3 * Math.sin(s / 39 + 1)].map((o, k) => { const q = on(s, o); return [q[0], k % 3 ? y : y - 0.35, q[1]]; }); if (was) for (const [j, col, c, w] of [[0, [0.150, 0.092, 0.048], 0, 23.3], [1, [0.028, 0.050, 0.030], 1, 22.4], [2, [0.150, 0.092, 0.048], 0, 23.7]]) T.solid(now[1][0], -99, now[1][2]).face([was[j], was[j + 1], now[j + 1], now[j]], col, 0, [[s - 26, 1.5], [s - 26, 9], [s, 9], [s, 1.5]], c, w); was = now; }
   T.done('the river', 9000, kit.moving); const q = kit.list.at(-1); q.r = 12500;
@@ -200,5 +200,5 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 
 export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
 export function* build(kit) {
-  const area = kit.land.A; if (kit.land.u) { const dust = new Dust(kit, area.uniforms?.uBlown); area.scenery = { ...area.scenery, dust }; kit.later(() => { delete area.scenery.dust; }); } yield;
+  if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up) yield;
   for (const f of Object.values(PARTS)) { f(kit, f === buildArch || f === flames ? null : shapes(kit)); yield; } }
