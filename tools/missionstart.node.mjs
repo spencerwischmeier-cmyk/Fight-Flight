@@ -11,7 +11,7 @@ await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () 
 const S = new Session(); S.connect(); await S.post('Profiler.enable'); await S.post('Profiler.setSamplingInterval', { interval: 200 });
 const now = () => Number(process.hrtime.bigint() / 1000n), nm = x => `${x.callFrame.functionName || '(top)'} ${x.callFrame.url.split('/').pop()}:${x.callFrame.lineNumber + 1}`;
 for (const id of IDS) {
-  doc.getElementById('campaign').click(); await run(5); const row = doc.querySelector(`button[data-mission="${id}"]`); if (!row) g().missions.brief(id); else { row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); } }      // (a duel, an extra: not on the campaign's list)
+  doc.getElementById('campaign').click(); await run(5); g().missions.listAt(id); await run(3); const row = doc.querySelector(`button[data-mission="${id}"]`); if (!row) g().missions.brief(id); else { row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); } }      // (a duel, an extra: not on the campaign's list)
   const from = g().scenery.sky; const told = async (F, most) => {      // the longest frames of a stretch, and the functions in them
     const { profile: P } = await S.post('Profiler.stop'), at = new Map(P.nodes.map(x => [x.id, x])), up = new Map(); for (const x of P.nodes) for (const k of x.children ?? []) up.set(k, x.id);
     const top = F.map((f, i) => [f[2], i]).sort((a, b) => b[0] - a[0]).slice(0, 5), into = new Map(top.map(([, i]) => [i, {}])); let t = P.startTime, k = 0;

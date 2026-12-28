@@ -23,7 +23,7 @@ const runs = g().warm.runs; begin('free flight'); g().begin({ mode: 'free' }); a
 }
 for (const id of WHICH) {
   if (!MISSIONS.some(m => m.id === id)) { console.log('no such mission', id, MISSIONS.map(m => m.id).join(' ')); continue; }
-  begin('briefing ' + id); doc.getElementById('campaign').click(); await run(5); (doc.querySelector(`button[data-mission="${id}"]`) ?? doc.getElementById('campaign')).click(); await run(600);
+  begin('briefing ' + id); doc.getElementById('campaign').click(); await run(5); globalThis.__game.missions.listAt(id); await run(3); (doc.querySelector(`button[data-mission="${id}"]`) ?? doc.getElementById('campaign')).click(); await run(600);
   begin('mission ' + id); g().missions.start(id); await fly(id);
 }
 for (const p of [...new Set(list.map(l => l.phase))]) {
