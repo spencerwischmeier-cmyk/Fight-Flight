@@ -52,7 +52,7 @@ export class WordNet {
     }
     if (this.flown && !A.after && this.t > 0.4) { A.after = true; this.ask(gl, PLACE.after); if (!this.found && !this.full && !sure && this.mark.ok) { this.mark.sure = 1; this.keep(); } }
     else if (!A[at] && this.t > AFTER[at] && !(sure && at !== 'warm')) { A[at] = true; this.ask(gl, PLACE[at]); if (at === 'warm') this.shaders(); }
-    else if (at === 'warm' && this.t > 2 && !this.mark.ok && this.proof !== false && !this.byHand) this.prove(renderer);
+    else if (at === 'warm' && this.t > 2 && this.proof !== false && !this.byHand && (this.full ? !this.mark.same && /^sums/.test(this.mark.why) : !this.mark.ok)) this.prove(renderer);      // (with all said in full only when it was the sums that were wrong: are they so without the layer too?)
     // the fresh start: at the title at once, on the menu's first page when nothing has been touched for a while
     if (this.due) { this.idle = s.front ? this.idle + dt : 0; if (s.title && (s.first ? this.idle > 0.3 : this.idle > 4)) this.restart(); }
   }
@@ -60,7 +60,7 @@ export class WordNet {
   prove(renderer) {
     try { const p = this.proof ??= this.sums(renderer); if (p.step()) return; const wrong = p.wrong; if (wrong === '') this.good++; else if (wrong) { this.bad++; console.warn('the proof of the words', wrong); }
       if (wrong !== null && this.good <= this.bad && this.bad < 2) { this.proof = null; return; }      // (wrong once: again, from the beginning. Two of three count)
-      this.proof = false; this.proved = wrong === null ? 'no answer' : this.bad > 1 ? wrong || 'not every time' : 'right'; if (wrong === null) return; if (this.bad < 2) { this.mark.ok = 1; this.keep(); } else this.refused('sums', 'title'); }
+      this.proof = false; this.proved = wrong === null ? 'no answer' : this.bad > 1 ? wrong || 'not every time' : 'right'; if (wrong === null) return; if (this.bad > 1) this.refused('sums', 'title'); else if (!this.full) { this.mark.ok = 1; this.keep(); } }      // (ok: right with the layer)
     catch (e) { console.warn('the proof of the words', e); this.proof = false; }
   }
   // the word for "How it ran"
