@@ -1669,7 +1669,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
   // warm-up behind the title has built its shaders before anyone flies into it
-  const storm = new Storm({ scene: jet.scene, world, heightAt: (x, z) => heightAt(islands, x, z), shared,
+  const storm = new Storm({ scene: jet.scene, world, heightAt: (x, z) => (game.areas?.up ? game.scenery.heightAt(x, z) : heightAt(islands, x, z)), shared,
     tell: s => emit('lightning', s), thunder: distance => {
       // a stroke within 4 km cracks, one further off only rolls; either is quieter the further it has come
       if (distance < 4000) game.sound?.play?.('thunderNear', { gain: 1.15 - distance / 6500 });
@@ -1825,7 +1825,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky && name !== 'storm' ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky && name !== 'storm' ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];
