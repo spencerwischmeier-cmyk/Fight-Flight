@@ -56,6 +56,22 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 29: what the script holds twice, the painter beside the game, a start that overlaps
+
+- **What the chip has and nobody reads again is let go of by the script** (`src/spent.js`, called from the frame loop only while nobody flies). three.js keeps the numbers of every shape and every picture made of numbers; most were never read again. In real Chrome (`tools/heapreal.chrome.mjs <copy> <copy>`), in flight:
+  heap 48.1 and lists of numbers 151.7 MB before, 37.2 and 88.1 now: **199.8 to 125.3 MB**. In Node (`holding.node.mjs`), after 70 flights: script 85 + 140 before, 77 + 79 now, flat. The chip holds what it held.
+  Four leftovers went with them: the clouds' tables of the skies made ahead (`leanMap` was missing on that road, 8 MB), the hall's plain lists held by one small function (11 MB), the wood's plan (5), the crew's (2).
+  A list asked for after all is fetched back from the chip (`getBufferSubData`: right, but the script waits) and named in `game.spent.fetched`: `holding`, `evening` and `wholegame` fail if there is one. **A new shape that is read or written again later: name its list in `LIVE`, or its thing in `skip` (main.js).** The other jets and his own aircraft are left out whole.
+  Same picture dot for dot: `tools/spentreal.chrome.mjs`.
+- **The painter beside the game** (`src/painter.js`, `painter-worker.js`; made as a file of its own by `tools/join.mjs`, so only in the joined game). Changing the aircraft in the hangar, all twenty (`tools/changetime.chrome.mjs shots/joined joined hard`, turn about with round 28): script on the way 1,130 to 1,260 ms before, 605 to 640 now;
+  the longest frame 229 to 243, now 51; frames over 12 ms 32 to 37, now 12 to 14; painted after 1.3 s, as before (two processors here, all busy). The sheets come as numbers and go up in strips of a megabyte, four a frame.
+  **It is used only where it draws as the page does** (`painter-card.js`: both draw a card first). Chrome's other threads cut a clip hard, which put a row of teeth on the VG-31's nose; the byte count said "0.012 on the mean", only the photograph showed it. So **Chrome paints in the page as ever**, and `hard` (clips cut hard in the page too) is how the way is
+  tested here: then the sheets are the same (0.0001 of 255 at the most on the mean, `tools/paintersame.chrome.mjs vg31,lb09 hard`). WebKit draws both with one code, so an iPhone should say yes; none was at hand. `Painter.sure` says.
+- **The start**: his aircraft was painted (0.4 to 0.8 s) before the scene's shaders were ordered; now they are ordered first and built meanwhile. `BUILD=25 node tools/bootprofile.chrome.mjs <copy> 4 bare` (a chip that takes 25 ms a shader, made up): title after 4,490 ms, now 3,870; where shaders are there at once, the same as before.
+  *Tried and thrown out*: painting the first aircraft in the other thread too. On two processors the title came no sooner, and on a slow one it would come later.
+- **Pages** (`tools/pagetrace.chrome.mjs [prof] [only=pick]`, the processor held to a sixth): only openings are over 50 ms there; lists slide without a layout. The hangar and the page of choosing had the page laid out several times in the middle of their opening; two of those are gone (style and layout 145 to 165 ms there, now 100 to 135).
+- Left: an aircraft's building steps (5 to 15 ms while the code is cold), the harbour in one step of 22 ms, the first tap's sound (30 ms here, `unlock` in audio.js).
+
 ## Round 24: only mending
 
 - **The error line stays silent where nothing is wrong** (`src/error-book.js`): the graphics taken from a page put aside, or in the first five seconds after he came back to it, are not written down, nor what comes of it (every shader "fails" then); "ended without a word" is told only when the page begins again within 45 seconds
