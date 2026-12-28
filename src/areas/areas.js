@@ -32,11 +32,14 @@ export function areaOf(id) {
     for (let i = 1; i < n; i++) { const t = i / n, y = a.y + dy * t; if (y < TOP && heightAt(a.x + dx * t, a.z + dz * t, y) > y) return true; }
     return false;
   };
+  // is he down between sheer walls (p: { x, y, z })? Rock over his head by twenty-five metres and more within four hundred to one side, and to the other: there it holds him off sideways and does not lift him over its rim (main.js, flight.rocky)
+  const WAYS = Array.from({ length: 4 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), over1 = (p, x, z) => { for (let d = 60; d <= 420; d += 90) if (heights.at(p.x - MID + x * d, p.z - MID + z * d) > p.y + 25) return true; return false; };
+  const walled = p => { if (p.y - heights.at(p.x - MID, p.z - MID) > 320) return false; for (const [x, z] of WAYS) if (over1(p, x, z) && over1(p, -x, -z)) return true; return false; };
   // its places, in the form the islands of home have (a mission's goal: { island: 'Ninewells' })
   const islands = A.places.map(p => { const x = p.x + MID, z = p.z + MID; return { name: p.name, kind: p.kind ?? 'place', x, z, radius: p.radius, n: 0, land: p.land ?? p.radius, peak: p.peak ?? Math.round(heights.at(p.x, p.z)), place: true }; });
   // an airfield of ours, if there is one: { name, x, z (metres from the middle), heading, length }
   const B = A.base ?? null, base = B ? { x: B.x + MID, z: B.z + MID, y: B.height ?? heights.at(B.x, B.z), height: B.height ?? heights.at(B.x, B.z), heading: B.heading ?? 0, island: B.name, length: B.length ?? 1200, parts: B.parts ?? [] } : null;
-  known.set(id, it = { id, area: A, heights, raw, heightAt, landBetween, islands, base });
+  known.set(id, it = { id, area: A, heights, raw, heightAt, landBetween, walled, islands, base });
   return it;
 }
 
