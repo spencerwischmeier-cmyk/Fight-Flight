@@ -109,7 +109,7 @@ export class Stage {
     // (never into a hill, nor into the ship itself, while he looks elsewhere)
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;
     // (nobody sees it: his aircraft comes round until the thing is ahead of him and a little to one side, so that it is there when the picture is his again)
-    if (this.F && this.F.dist > 1400 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = d + side; fl.heading += clamp(w, -0.42 * dt, 0.42 * dt); }
+    if (this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
     this.hands.y = y; this.hands.brake = this.F && this.F.dist < 2600 ? 1 : 0;
     if (!this.F?.busy || P.dead || f.t >= f.all || (f.t > 2 && this._pressed())) this._cut();
   }

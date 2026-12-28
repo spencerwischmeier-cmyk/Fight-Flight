@@ -25,7 +25,7 @@ export const LONGNIGHT_LINES = {
   fwCapt1: ['commodore', 'So small, and so late. Put out his light.'], fwCapt2: ['commodore', 'Hold her up. Hold her up!'], fwCapt3: ['commodore', 'Then let it be bright.'], fwWing: ['wing', 'It just keeps coming out of the sky.'], fwWing2: ['wing', 'It is getting light. Look at that.'],
 };
 export const LONGNIGHT = {
-  name: NAME, news: 'longnight', stage: 'longnight', scale: 1, parts: PARTS, core: CORE, kinds: KINDS, lines: LONGNIGHT_LINES, solid, opens: 11, guns: { easy: 2, normal: 3, hard: 4 }, pay: 1200, reach: 330, muzzle: [13 * GUN, 1.25 * GUN], falls: FALLS,
+  name: NAME, news: 'longnight', loop: 'airshipLoop', stage: 'longnight', scale: 1, parts: PARTS, core: CORE, kinds: KINDS, lines: LONGNIGHT_LINES, solid, opens: 11, guns: { easy: 2, normal: 3, hard: 4 }, pay: 1200, reach: 330, muzzle: [13 * GUN, 1.25 * GUN], falls: FALLS,
   say: { found: `${NAME}: take her apart`, open: 'Her skin is open: hit the fire inside', falls: 'She is burning from end to end', down: `${NAME} is down`, bare: 'HER HEART IS OPEN' }, make: (far, many) => new AirshipMeshes(far, many),
   slabs: [0.055, 0.06, 0.07], slab: (i, n) => (n === 1 ? [(i % 2 ? 1 : -1) * 20, -74 + rnd(6), -205 + i * 30] : [(i % 2 ? 1 : -1) * (sideAt(-180 + i * 28) + 2), rnd(24), -180 + i * 28]),
   rows: [...[1, -1].flatMap(s => [[[s * 40, 40, -262], [s * 52, 44, 60], 9, [3.0, 6.4, 8.6]], [[s * 60, -22, -210], [s * 40, -12, 180], 9, [3.0, 6.4, 8.6]]]), [[0, topAt(-250) + 6, -250], [0, 112, 296], 6, [9, 1.6, 1.0]]],
