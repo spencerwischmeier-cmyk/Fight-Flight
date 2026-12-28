@@ -39,18 +39,21 @@ export function fewWords(renderer, lists = true) {
     return t;
   };
 
+  // (and for a shadow not drawn yet, one that hides nothing. three.js gives it a plain black point there, and the chip refuses such a draw: one of those made ahead at the start)
+  let clear = null; const noShade = () => { if (clear) return clear; clear = gl.createTexture(); const T = gl.TEXTURE_2D; to(lay(T, clear).k); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(T, a, b); gl.texImage2D(T, 0, gl.DEPTH_COMPONENT16, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, new Uint16Array([65535])); return clear; };
+
   // ---- which shader looks for what, where. Its samplers are learnt as three.js asks for their names
   const shaders = new WeakMap(), look = new WeakMap(); let last = null, shader = null;
   const named = own('getActiveUniform'), place = own('getUniformLocation');
   gl.getActiveUniform = (p, i) => (last = named(p, i));
-  gl.getUniformLocation = (p, name) => { const l = place(p, name); if (l && last && last.name === name && KIND[last.type]) { let s = shaders.get(p); if (!s) shaders.set(p, s = []); look.set(l, { s, l, k: null, at: [], of: [], list: false }); } return l; };
+  gl.getUniformLocation = (p, name) => { const l = place(p, name); if (l && last && last.name === name && KIND[last.type]) { let s = shaders.get(p); if (!s) shaders.set(p, s = []); look.set(l, { s, l, k: null, at: [], of: [], list: false, shade: last.type === 0x8b62 }); } return l; };
   // (three.js says "slot v": which slot that is here follows with the picture. More than one may look in the same, as the standard has it, so a slot has a list)
   const seat = (q, i, v) => { const was = q.at[i], a = was === undefined ? null : q.s[was]; if (a) { const n = a.findIndex(w => w.q === q && w.i === i); if (n >= 0) a.splice(n, 1); } q.at[i] = v; (q.s[v] ??= []).push({ q, i }); };
   gl.uniform1i = (l, v) => { const q = l && look.get(l); if (q) { q.k ??= [-1]; seat(q, 0, v); } else put.one(l, v); };
   gl.uniform1iv = (l, v) => { const q = l && look.get(l); if (!q) { put.many(l, v); return; } if (!q.list) { q.list = true; q.k = new Int32Array(v.length).fill(-1); } for (let i = 0; i < v.length; i++) seat(q, i, v[i]); };
   const use = S.useProgram; S.useProgram = p => { since = tick; shader = p ? shaders.get(p) ?? null : null; const o = use(p); return o; };
   S.bindTexture = (type, t, slot) => {
-    t = t || nothing(type); const p = lay(type, t), k = p.k;
+    t = t || (slot !== undefined && shader?.[slot - FIRST]?.[0]?.q.shade ? noShade() : nothing(type)); const p = lay(type, t), k = p.k;
     if (slot === undefined) { asThree[now] = p; to(k); return; }      // (to be written into, in whichever is in hand)
     const i = slot - FIRST; now = i; asThree[i] = p;
     const w = shader?.[i]; if (w) for (let n = 0; n < w.length; n++) {

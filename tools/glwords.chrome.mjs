@@ -60,7 +60,7 @@ const VIEWS = {
 const pages = [];
 for (const folder of folders) {
   const root = path.resolve(folder), tag = path.basename(root), server = await serve(root), page = await browser.newPage(); all[tag] = {};
-  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(EARLY, TIME); page.on('console', m => { if (/one list|THREE|shader/i.test(m.text()) && said++ < 6) console.log(tag, m.type(), m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(EARLY, TIME); page.on('console', m => { if (/one list|THREE|shader|INVALID|GL_/i.test(m.text()) && said++ < 6) console.log(tag, m.type(), m.text().slice(0, 1500)); }); page.on('pageerror', e => console.log(tag, 'page error', String(e).slice(0, 300)));
   await page.setRequestInterception(true); page.on('request', r => (/^(http:\/\/localhost|data:|blob:)/.test(r.url()) ? r.continue() : r.abort()));
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&gov=0${opt.q ? '&' + opt.q : ''}`, { waitUntil: 'load' }); await page.bringToFront(); await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 200000, polling: 200 });
   await js(page, () => window.__clock.take()); await new Promise(r => setTimeout(r, 600)); console.log(tag, 'ready', secs());
