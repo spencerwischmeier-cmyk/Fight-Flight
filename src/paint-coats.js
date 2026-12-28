@@ -121,7 +121,7 @@ export const COATS = {
   hd90: {
     about: 'Near black, burnt to violet where it meets the air.', swatch: ['#35363d', '#574a63', '#7c6350'], base: '#3f4048', under: '#393a42', surround: '#111215', ...deep, ink: 1, rough: 0.95, metal: 1.05, shine: 1.05, other: [0.6, 0.35], brush: 0.7,
     marks: inks('128,120,128', '120,114,122', 0.7), touch: false,
-    layers: [{ kind: 'panels', m: 0.9, cols: ['#4a4c54', '#34353d', '#504954'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '108,70,84', 0.5], [0.46, 0.5, '78,62,116', 0.5], [0.9, 0.7, '54,62,104', 0.34]] }, { kind: 'fade', col: '#5a5356', a: 0.22, seed: 29 }],
+    layers: [{ kind: 'panels', m: 0.9, cols: ['#4a4c54', '#34353d', '#504954'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '104,74,80', 0.42], [0.46, 0.5, '70,61,94', 0.40], [0.9, 0.7, '52,58,84', 0.30]] }, { kind: 'fade', col: '#5a5356', a: 0.22, seed: 29 }],
   },
 };
 
