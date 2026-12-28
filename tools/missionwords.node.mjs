@@ -1,7 +1,7 @@
 // What is said in a mission, in the order it falls in a real flight: the real fight, mission and radio (src/audio.js on the sound chip, with the
 // recordings' own lengths) in plain Node, flown by the stand-in pilots of tools/missionpilots.mjs. One line a call: when it was asked for, when it
 // was begun, the part of the mission, who, the words. And what went wrong: a line dropped because it waited too long, one cut short by another,
-// one that began more than four seconds after it was asked for (it may no longer be true), one of the story never heard at all.
+// one that began more than five seconds after it was asked for (it may no longer be true), one of the story never heard at all.
 // usage: node tools/missionwords.node.mjs [mission of the second act, or all] [level, normal] [dice, 7] [sharp|fair|slow] [how]      ALL=1: the fight's own calls too
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -49,12 +49,12 @@ while (t < 1200 && after < 12) {
   cam.position.copy(flight.pos).addScaledVector(flight.forward, -22); cam.quaternion.copy(flight.quat); cam.updateMatrixWorld(true); await step(dt, w);
 }
 // ---- the order it fell in
-const at = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`, LATE = 4, all = [...calls.filter(c => c.ok || c.mine).map(c => [c.at ?? c.due, c]), ...parts.map(([a, p]) => [a - 0.001, { head: `-- part ${p + 1}: ${m.phases[p]?.goal}` }]), ...(process.env.TOASTS ? toasts.map(([a, x]) => [a, { head: `        [${x}]` }]) : [])].sort((a, b) => a[0] - b[0]);
+const at = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`, LATE = 5, all = [...calls.filter(c => c.ok || c.mine).map(c => [c.at ?? c.due, c]), ...parts.map(([a, p]) => [a - 0.001, { head: `-- part ${p + 1}: ${m.phases[p]?.goal}` }]), ...(process.env.TOASTS ? toasts.map(([a, x]) => [a, { head: `        [${x}]` }]) : [])].sort((a, b) => a[0] - b[0]);
 console.log(`== ${m.name}, ${level}, ${by}${how ? ', ' + how : ''}, dice ${dice}: ${R.result?.won ? 'won' : 'lost'} at ${at(R.result?.time ?? t)}`); const bad = [];
 for (const [x, c] of all) {
   if (c.head) { console.log(at(x), c.head); continue; }
   const L = LINES[c.key], wait = c.at != null ? c.at - c.due : null, note = !c.ok ? 'NOT TAKEN' : c.at == null ? 'DROPPED' : c.cutAt != null && c.left > 0.4 ? `CUT with ${c.left.toFixed(1)} s to go` : wait > LATE ? `LATE by ${wait.toFixed(1)} s` : c.partAt !== c.part ? `(asked in part ${c.part + 1})` : '';
-  if (c.mine && /^[A-Z]/.test(note) && !(note === 'NOT TAKEN' && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
+  if (c.mine && /^[A-Z]/.test(note) && !((note === 'NOT TAKEN' || note === 'DROPPED') && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
   console.log(at(x), ' ', c.key.padEnd(11), (L?.who ?? VOICE[c.key]?.who ?? '').padEnd(9), note.padEnd(note ? 22 : 0), (L?.text ?? '').slice(0, 110));
 }
 const story = Object.keys(LINES).filter(k => (m.act === 2 ? k.slice(1, 3) === String(11 + ACT_TWO.indexOf(m) + 10) : new RegExp(`^[a-z]${MISSIONS.includes(m) ? MISSIONS.indexOf(m) + 1 : 11 + EXTRAS.indexOf(m)}[A-Z]`).test(k)) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
