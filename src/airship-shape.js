@@ -1,4 +1,4 @@
-// The Long Night: the Commodore's airship, drawn here 620 m from her blunt head to the tips of her fins and flown at SCALE times that (930 m): a black whale of the air whose ribs show through her skin. This file is her shape and nothing else
+// The Long Night: the Commodore's airship, drawn here 620 m from her blunt head to the tips of her fins and flown at SCALE times that (1,050 m): a black whale of the air whose ribs show through her skin. This file is her shape and nothing else
 // (src/airship.js flies her and fights her, src/airship-look.js draws her). Nose along -Z, right +X, up +Y.
 //
 // Layout: the body, 28 ribs with the skin hollow between them; under it a keel gallery with three gun decks, one behind the other; three engines on arms to each side, each with a slow propeller behind
@@ -8,7 +8,7 @@
 import { panel } from './enemy-shapes.js';
 import { Piece, block, drum, tag, merge, rail, ladder, door, strip, STEEL, DARK, METAL, WARM, COLD } from './fortress-shape.js';
 
-export const SCALE = 1.5, MAN = 1 / SCALE;          // how many times these metres she is in the world (round 34: 930 m); a man's metre in hers
+export const SCALE = 1.7, MAN = 1 / SCALE;          // how many times these metres she is in the world (round 34: a kilometre and a little); a man's metre in hers
 export const NAME = 'The Long Night', LONG = 620, HALF = 310, RIBS = 28, SKIN = 0.003, HOT = 0.0075;
 const BLACK = [0.030, 0.033, 0.041], INK = [0.022, 0.024, 0.030], IRON = [0.085, 0.092, 0.105], PALE = [0.16, 0.175, 0.20], BONE = [0.10, 0.105, 0.115], FIRE = [1, 0.42, 0.10], ICE = [0.52, 0.80, 1];
 

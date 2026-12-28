@@ -1,4 +1,4 @@
-// The Long Night in the fight: the Commodore's airship, 930 m, the boss of the second act (docs/BOSSES.md). She is one of the great ships (src/fortress.js has the guns, the locks and what touches her),
+// The Long Night in the fight: the Commodore's airship, a kilometre long, the boss of the second act (docs/BOSSES.md). She is one of the great ships (src/fortress.js has the guns, the locks and what touches her),
 // taken apart in three steps: her gun decks, her engines (each that goes turns her a little and lowers her), and her heart: then the skin tears open before it, her ribs are lit from inside and gas burns
 // blue along them. When the heart goes, fire runs along her from bow to stern until only the skeleton hangs there, burning, and lets itself down on to the sea; and there it lies.
 // Her great blow, a broadside of the whole keel, is the stage's (src/boss.js, 'side').
@@ -16,8 +16,8 @@ const hear = (name, pos, gain = 1, ref = 3000) => { try { game.sound?.play?.(nam
 export const FALLS = 30;          // seconds from her heart going to her lying on the sea
 const part = (k, id, o) => ({ ...BIG[k], id: 'longnight-' + id, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { name: 'Gun deck', many: 'gun decks', tag: 'GUNS', armour: 165, radius: 24 }), launcher: part('launcher', 'launcher', { armour: 180, radius: 26 }), radar: part('radar', 'radar', { name: 'Lookout', many: 'lookouts', tag: 'LOOKOUT', armour: 120, radius: 24 }),
-  engine: part('engine', 'engine', { armour: 250, radius: 30 }), core: part('core', 'heart', { name: 'Heart', many: 'hearts', tag: 'HEART', armour: 800, radius: 104, blast: 7 }),
+  turret: part('turret', 'turret', { name: 'Gun deck', many: 'gun decks', tag: 'GUNS', armour: 165, radius: 27 }), launcher: part('launcher', 'launcher', { armour: 180, radius: 29 }), radar: part('radar', 'radar', { name: 'Lookout', many: 'lookouts', tag: 'LOOKOUT', armour: 120, radius: 27 }),
+  engine: part('engine', 'engine', { armour: 250, radius: 34 }), core: part('core', 'heart', { name: 'Heart', many: 'hearts', tag: 'HEART', armour: 800, radius: 118, blast: 7 }),
 };
 export const LONGNIGHT_LINES = {
   fwArrive: ['awacs', 'That is no cloud. Those are lamps. The whole of that is one ship.'], fwHow: ['awacs', 'Her guns hang under her keel. Take those first.'], fwUnder: ['awacs', 'She is blind on top and close under the keel. Use it.'], fwRadar: ['awacs', 'Her lookout is gone. She is feeling for you now.'],

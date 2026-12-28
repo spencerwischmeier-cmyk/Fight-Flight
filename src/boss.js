@@ -30,10 +30,10 @@ export const BOSSES = {
     blow: { kind: 'line', from: [0, -3, -290], every: 40, first: 24, fix: 1.25, wide: 80, cone: 78, colour: [1.0, 0.55, 0.22], word: 'GET OUT OF ITS LINE', toast: 'Its great gun is gathering light', hits: ['bsHit', 'enemy', 'There. Did you feel that? That is what we built her for.'], misses: ['bsMiss', 'enemy', 'Missed? Nothing misses with that gun. Load it again!'], say: ['bsLine', 'awacs', 'That gun under its bow is charging. Get out of its line!'], after: 'It has to cool: go in now' },
   },
   longnight: {
-    name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [105, 144, 465], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
+    name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [119, 163, 527], tips: [[0, 6, -310], [0, 20, 310], [-92, 34, 290], [92, 34, 290], [0, 110, 290], [0, -84, -205], [0, -84, 190], [-66, 0, -80], [66, 0, -80]], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], hatch: [0, -96, 62], tint: [1.4, 2.3, 2.1],
     film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
     end: [{ s: 6.2, still: true, from: [-1.35, 0.10, -0.95], look: [0, -0.02, -0.12], fov: 54 }],
-    blow: { kind: 'side', from: [0, -117, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
+    blow: { kind: 'side', from: [0, -133, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', hits: ['bsHit2', 'commodore', 'So that is all you weigh.'], misses: ['bsMiss2', 'commodore', 'Quicker than they told me. Load the other side.'], say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
 
@@ -50,6 +50,8 @@ export function stepLeft(F, st) {
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0);
+// from no further than this is a part of a boss locked: whoever can empty his rails into it from five kilometres never sees how large it is (combat.js, _targeting, reads `lockFrom`)
+const LEASH = 2600;
 const HATCHED = new Set(['fighter', 'ace', 'drone']), SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 2.2, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
@@ -85,7 +87,7 @@ export class Stage {
   // ---------------------------------------------------------------- it is there
   raise(o = {}) {
     const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = F?.S.stage && typeof F.S.stage === 'object' ? { ...MORE[this.id], ...F.S.stage } : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; if (F && this.T.loop) F.S.loop ??= this.T.loop; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
-    this.lesser = !!this.T.lesser; this.flee = o.film && !this.lesser ? 0 : 99; this.guns = 0; mood(this.T.music ?? 'boss');
+    this.lesser = !!this.T.lesser; if (F && !this.lesser) for (const e of F.slots) if (e.k) e.k.lockFrom = this.T.leash ?? LEASH; this.flee = o.film && !this.lesser ? 0 : 99; this.guns = 0; mood(this.T.music ?? 'boss');
     if (o.film && this.films && F && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
     if (C && !this.film && o.film) C.toast(this.name, 'bad'); if (this.lesser && F) play('bossGroan', F.pos, 0.7, 6000, { lag: 0 });
     this.seen.add(this.id); try { game.store?.set('boss-' + this.id, '1'); } catch (e) { /* not kept */ } emit('boss', 'raise', this); return this;
@@ -197,7 +199,7 @@ export class Stage {
   // where he stands in the fan of a broadside: -1 (first to be swept) to 1; his height over the plane of it, and how much of that is still in it
   _fan(p) {
     const F = this.F, L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), dx = p.x - F.pos.x, dz = p.z - F.pos.z, out = Math.abs(dx * c - dz * s), along = dx * s + dz * c; let lo = -1.2, hi = 1.2;
-    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + this.T.blow.from[1]), room: 140 + 0.15 * out };
+    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + this.T.blow.from[1]), room: 150 + 0.15 * out };
   }
   _hit(share, why) {
     const b = this.b, C = game.combat, P = C.player; if (b.hit || P.dead) return; b.hit = true; const easy = { easy: 0.8, normal: 1, hard: 1.1 }[C.level?.id] ?? 1;
@@ -354,7 +356,7 @@ export class Stage {
       _c.subVectors(_b, camera.position); if (hot && blink) { g.strokeStyle = '#ff5c4d'; g.lineWidth = 2.2; for (const k of [-1, 1]) { _d.crossVectors(b.dir, _c).normalize().multiplyScalar(k * B.wide); g.beginPath(); let pen = false; for (const f of [0.02, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92]) { const p = hud._project(_p.copy(b.from).addScaledVector(b.dir, s * f).add(_d), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); } }
     } else {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
-      if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (140 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
+      if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (150 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
     const x = W / 2, y = H * (H > W ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }

@@ -69,9 +69,7 @@ export const FORTRESS_LINES = {
 // scale: how many times its shape's own metres it is in the world (round 34: 3.4, 730 m from tip to tip; every length in its shape file, and everything the shape is asked, stays in the shape's metres);
 // stage: which boss it is to src/boss.js. grown: its parts' numbers for a ship so much larger (radius, blast, reach); the cruiser and the others take FORT as it is.
 export { SCALE };
-// (LEASH: from no further than this is a part of a boss locked: whoever could empty his rails into it from five kilometres never saw how large it is. combat.js, _targeting)
-export const LEASH = 2600;
-const grown = (K, k) => Object.fromEntries(Object.entries(K).map(([n, q]) => [n, { ...q, radius: q.radius * k * 0.9, blast: q.blast * 1.45, gunRange: q.gunRange * 1.3, flakRange: q.flakRange * 1.35, flakNear: q.flakNear * 1.15, mslRange: q.mslRange * 1.2, mslMin: q.mslMin * 1.15, lockFrom: LEASH }]));
+const grown = (K, k) => Object.fromEntries(Object.entries(K).map(([n, q]) => [n, { ...q, radius: q.radius * k * 0.9, blast: q.blast * 1.45, gunRange: q.gunRange * 1.3, flakRange: q.flakRange * 1.35, flakNear: q.flakNear * 1.15, mslRange: q.mslRange * 1.2, mslMin: q.mslMin * 1.15 }]));
 export const BIG = grown(FORT, SCALE);
 export const NIGHTWHARF = { name: NAME, news: 'fortress', scale: SCALE, stage: 'nightwharf', parts: PARTS, core: CORE, kinds: BIG, lines: FORTRESS_LINES, solid, opens: OPENS, guns: GUNS, pay: PAY, reach: 140 * SCALE, muzzle: [13 * SCALE, 1.25 * SCALE],
   say: { found: `${NAME}: take it apart`, open: 'The core is open: hit it from above', falls: `${NAME} is breaking up`, down: `${NAME} is down`, bare: 'CORE OPEN' }, make: (far, many) => new FortressMeshes(far, many),
