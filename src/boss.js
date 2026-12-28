@@ -39,7 +39,7 @@ const _left = [];
 export function stepLeft(F, st) {
   if (st.left) return clamp(st.left(F));
   if (st.heart) { const e = F.slots[F.S.core]; return F.phase === 'falling' || F.phase === 'none' ? 0 : F.phase === 'open' && e?.maxHp ? clamp(Math.max(0, e.hp) / e.maxHp) : 1; }
-  _left.length = 0; for (const e of F.slots) if (st.kinds.includes(e.fort.kind)) _left.push(e.alive && e.maxHp ? 1 - clamp(e.hp / e.maxHp) : F.look?.life?.value?.[e.fort.tag] > 0 && !e.alive && F.phase === 'none' ? 0 : e.alive ? 0 : 1);
+  _left.length = 0; for (const e of F.slots) if (st.kinds.includes(e.fort.kind)) { const there = Array.isArray(F.left) ? F.left[e.fortI] : e.alive; _left.push(there ? (e.maxHp ? 1 - clamp(e.hp / e.maxHp) : 0) : 1); }          // (the submarine's stand though they are shut: F.left)
   _left.sort((a, b) => b - a); let gone = 0; const n = Math.min(st.need, _left.length); for (let i = 0; i < n; i++) gone += _left[i]; return n ? clamp(1 - gone / n) : 0;
 }
 
@@ -81,7 +81,7 @@ export class Stage {
     const C = game.combat, F = o.F ?? this._ship(o.id); this.reset(); this.o = o; this.id = o.id ?? F?.S.stage ?? ''; this.T = typeof F?.S.stage === 'object' ? F.S.stage : BOSSES[this.id] ?? BOSSES[F?.S.stage] ?? BOSSES.nightwharf; this.F = F; this.on = true; this.blowIn = this.T.blow?.first ?? 20; this.age = 0;
     this.lesser = !!this.T.lesser; mood(this.T.music ?? 'boss');
     if (o.film && this.films && F && globalThis.document?.body?.classList && game.rig && game.started !== false && !game.replay?.on) this._begin(this.seen.has(this.id) || this.T.short && this._known() ? this.T.short ?? this.T.film : this.T.film);
-    if (C && !this.film && o.film) C.toast(this.name, 'bad');
+    if (C && !this.film && o.film) C.toast(this.name, 'bad'); if (this.lesser && F) play('bossGroan', F.pos, 0.7, 6000, { lag: 0 });
     this.seen.add(this.id); try { game.store?.set('boss-' + this.id, '1'); } catch (e) { /* not kept */ } emit('boss', 'raise', this); return this;
   }
   _known() { try { return game.store?.get('boss-' + this.id, '0') === '1'; } catch (e) { return false; } }
@@ -121,7 +121,7 @@ export class Stage {
       // (a long lens: his own aircraft before it, and all of it behind him)
       const P = game.flight.pos; _d.subVectors(F.pos, P); const d = _d.length() || 1, back = s.back * (1 + 0.16 * k); _d.divideScalar(d); _c.crossVectors(_d, UP).normalize();
             const wide = Math.abs(Math.cos(F.heading) * _d.z + Math.sin(F.heading) * _d.x), size = 2 * (L * Math.sqrt(1 - wide * wide) + this.T.half[0] * wide), span = Math.atan(size / 2 / (d + back)) * 2 / (s.fill * (1 - 0.10 * k)); fov = clamp(2 * Math.atan(Math.tan(span / 2) / Math.max(aspect, 0.8)) / DEG, 1.6, 50);
-      const low = back * Math.tan(fov * DEG / 2); f.eye.copy(P).addScaledVector(_d, -back).addScaledVector(_c, -low * Math.max(aspect, 0.8) * (0.62 - 0.22 * k)); f.eye.y += low * 0.42; _p.copy(f.eye).addScaledVector(_d, d + back); _p.y = F.pos.y + this.T.half[1] * 0.12; _p.x = F.pos.x; _p.z = F.pos.z;          // (his aircraft low in the picture and a little to one side, sliding across it)
+      const low = back * Math.tan(fov * DEG / 2); f.eye.copy(P).addScaledVector(_d, -back).addScaledVector(_c, -low * Math.max(aspect, 0.8) * (0.62 - 0.22 * k)); f.eye.y += low * 0.42; _p.copy(f.eye).addScaledVector(_d, d + back); _p.y = F.pos.y + (this.T.mid ?? 0) + this.T.half[1] * 0.12; _p.x = F.pos.x; _p.z = F.pos.z;          // (his aircraft low in the picture and a little to one side, sliding across it)
     } else {
       if (!s.still) { _a.fromArray(s.from); if (s.to) _a.lerp(_b.fromArray(s.to), k * k * (3 - 2 * k)); at([_a.x, _a.y, _a.z], f.eye); } else if (cut) { at(s.from, f.eye); const G = game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0; f.eye.y = Math.max(f.eye.y, Math.max(0, G) + 6); }
       at(s.look ?? [0, 0, 0], _p); if (aspect < 1) fov = Math.min(84, fov * 1.25);
@@ -140,7 +140,7 @@ export class Stage {
     if (!this.on || this.falling) return; this._stop(); this.now = this.steps; this.falling = 1e-3; if (this.film) this._cut();
     this.slowT = 0; this._quiet(6.5); game.haptics?.pulse?.(1, 1, 900); game.rig?.knock?.(0.03); emit('boss', 'fall', this);
   }
-  clear() { this._room(false); if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on || this.omenK) mood(null); this.reset(); }
+  clear() { this._room(false); if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on && [this.T?.music, 'boss'].includes(game.sound?.mood)) mood(null); this.reset(); }
 
   // ---------------------------------------------------------------- its great blow
   // One gun and its line, or every gun of the keel from bow to stern. The sound of its gathering says how long it takes (the take that was picked: 3.6 or 4.6 s).
@@ -238,7 +238,7 @@ export class Stage {
   // the light: sinks as something stands between him and the sky (Post.sunAt multiplies by it)
   _dim(k) { const p = game.post; if (!p) return; this.dimK = (this.dimK ?? 1) + (k - (this.dimK ?? 1)) * 0.08; if (Math.abs(this.dimK - 1) < 0.004 && k === 1) { if (this.dimmed) { p.dim = 1; this.dimmed = false; } this.dimK = 1; return; } this.dimmed = true; p.dim = this.dimK; }
   _shade(F) {
-    if (!MOMENT.castBig) return; if (!F || F.ownShade) { if (this.shaded) { MOMENT.castBig(null); this.shaded = false; } return; } this.shaded = true; const h = this.T.half, o = this.cast ??= { x: 0, y: 0, z: 0, dx: 0, dz: 0, long: 0, wide: 0, high: 0, round: true, k: 1 };
+    if (!MOMENT.castBig) return; if (!F || F.ownShade || F.giant) { if (this.shaded) { MOMENT.castBig(null); this.shaded = false; } return; } this.shaded = true; const h = this.T.half, o = this.cast ??= { x: 0, y: 0, z: 0, dx: 0, dz: 0, long: 0, wide: 0, high: 0, round: true, k: 1 };
     o.x = F.pos.x; o.y = F.pos.y; o.z = F.pos.z; o.dx = F.fwd.x; o.dz = F.fwd.z; o.long = h[2]; o.wide = h[0]; o.high = h[1]; o.round = this.T.shape !== 'box'; MOMENT.castBig(o);
   }
 
@@ -253,7 +253,12 @@ export class Stage {
   hud(hud, camera, now) {
     const g = hud.g, C = game.combat; if (this.omenK > 0.02 && !this.on) this._echo(hud, now);
     const F = this.F; if (!this.on || !F?.busy || !this.T || F.pos.distanceTo(C.player.pos) > 16000 || this.falling > 3) { this._room(false); return; }
-    const W = hud.w, H = hud.h, tall = H > W, w = tall ? W - 48 : Math.min(330, W * 0.36), x = (W - w) / 2, y = tall ? 0 : 0; void y; this._room(true); this._bar(hud, x, this.barY(hud), w, now); if (this.b && !C.player.dead) this._mark(hud, camera, now);
+    const W = hud.w, H = hud.h, tall = H > W, w = tall ? W - 48 : Math.min(330, W * 0.36), x = (W - w) / 2, y = tall ? 0 : 0; void y; this._room(true); this._bar(hud, x, this.barY(hud), w, now); const b = this.b ?? this._theirs(F); if (b && !C.player.dead) this._mark(hud, camera, now, b);
+  }
+  // a ship with a great blow of its own (T.blow.own: Old Patience) says what it is doing: F.blowing { t, fixed, from, way } while it gathers, F.burnT over 0 while it burns. A plane, not a line: whoever is over it is in it too
+  _theirs(F) {
+    const T = this.T.blow; if (!T?.own) return null; const w = F.blowing ?? (F.burnT > 0 ? F._blow : null); if (!w?.from || !w.way) return null;
+    const b = this.lent ??= { B: { kind: 'line', plane: true, wide: 80, word: 'GET OUT OF ITS LINE' }, t: 0, wait: 5, fixed: false, stage: 'gather', from: null, dir: new THREE.Vector3() }; b.B.wide = T.wide ?? 80; b.wait = T.gather ?? 5; b.t = w.t; b.fixed = w.fixed || F.burnT > 0; b.stage = F.burnT > 0 ? 'fire' : 'gather'; b.from = w.from; b.dir.copy(w.way).setY(0).normalize(); return b;
   }
   barY(hud) { const top = hud.safeTop ?? 14; return hud.h > hud.w ? top + 128 : top + 24; }
   // (the page makes room under it)
@@ -271,10 +276,10 @@ export class Stage {
     g.restore();
   }
   // what is about to be fired, drawn where it will be: a lane down its line, or the slice of the sky the broadside will fill; what to do, and how long there is
-  _mark(hud, camera, now) {
-    const b = this.b, g = hud.g, B = b.B, F = this.F, W = hud.w, H = hud.h, left = b.stage === 'gather' ? Math.max(0, b.wait - b.t) : 0, hot = b.fixed || b.stage === 'fire', blink = Math.sin(now * (hot ? 34 : 14)) > -0.3; g.save(); g.lineJoin = 'round'; let inIt = false;
+  _mark(hud, camera, now, b) {
+    const g = hud.g, B = b.B, F = this.F, W = hud.w, H = hud.h, left = b.stage === 'gather' ? Math.max(0, b.wait - b.t) : 0, hot = b.fixed || b.stage === 'fire', blink = Math.sin(now * (hot ? 34 : 14)) > -0.3; g.save(); g.lineJoin = 'round'; let inIt = false;
     if (B.kind === 'line') {
-      const P = game.combat.player.pos; _a.subVectors(P, b.from); const s = Math.max(0, _a.dot(b.dir)); _b.copy(b.from).addScaledVector(b.dir, s); inIt = _b.distanceTo(P) < B.wide + 0.006 * s && s > 0;
+      const P = game.combat.player.pos; _a.subVectors(P, b.from); const s = Math.max(0, _a.dot(b.dir)); _b.copy(b.from).addScaledVector(b.dir, s); if (B.plane) _b.y = P.y; inIt = _b.distanceTo(P) < B.wide + 0.006 * s && s > 0;
       _c.subVectors(_b, camera.position); if (hot && blink) { g.strokeStyle = '#ff5c4d'; g.lineWidth = 2.2; for (const k of [-1, 1]) { _d.crossVectors(b.dir, _c).normalize().multiplyScalar(k * B.wide); g.beginPath(); let pen = false; for (const f of [0.02, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92]) { const p = hud._project(_p.copy(b.from).addScaledVector(b.dir, s * f).add(_d), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); } }
     } else {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
@@ -313,7 +318,7 @@ class Looks {
   lay(St, camera) {
     const F = St.F, T = St.T, h = T.half, cam = camera.position, d = F.pos.distanceTo(cam), u = this.u, hz = u.uHaze.value, big = Math.max(h[0], h[2]), m = this.air;
     // behind it, whichever way one looks, and wider than it: from some two kilometres on (nearer it is the sky itself that is behind it)
-    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? [0, 0, 0]; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k * (St.film ? 0.55 : 1); }
+    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser && !F.giant; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? [0, 0, 0]; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k * (St.film ? 0.55 : 1); }
     let n = 0; const b = St.b, R = this.rays;
     // its searchlights: they sweep the sky and the sea under it, slowly, each its own way; two of them look for him when he is near
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {

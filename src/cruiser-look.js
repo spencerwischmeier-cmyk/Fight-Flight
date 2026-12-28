@@ -12,16 +12,16 @@ const TURRETS = PARTS.filter(p => p.kind === 'turret'), RADAR = PARTS.find(p => 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1), _v = new THREE.Vector3();
 
 export class CruiserMeshes {
-  constructor(far, many) {
+  constructor(far, many, scale = 1) {
     this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 };
-    this.mat = fortressMaterial(far, this.life, this.lights, 1);
+    this.mat = fortressMaterial(far, this.life, this.lights, 1, { scale, marks: false, thin: 0.6, ports: [30, 5.2, 30, 0.4] });
     // (the shapes are built when it is first wanted: ahead())
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = mat => { const m = new THREE.Mesh(speck, mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; };
     this.hull = one(this.mat); this.simple = one(this.mat);
     this.house = many(speck, 3); this.barrels = many(speck, 3); this.dish = many(speck, 1); this.leaf = many(speck, 2); this.pieces = [this.house, this.barrels, this.dish, this.leaf];
     this.worn = wornMaterial(far, far?.uGrit?.value, 1);
-    this.wake = shipWake(far, 19.2, 299, -148, 1300);
+    this.wake = shipWake(far, 19.2 * scale, 299 * scale, -148 * scale, 1300 * scale);
     this.beams = beamMesh(far, 2);
     this.all = [this.hull, this.simple, ...this.pieces, this.beams, this.wake]; this.built = false;
   }

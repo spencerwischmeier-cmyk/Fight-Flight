@@ -484,7 +484,7 @@ export class Sound {
     const parked = s.started && (f.wheels > 0.3 || this.rolling > 0) && f.speed < 4 && spool < 0.2;
     this.idle += ((parked ? 0.42 : 1) - this.idle) * (parked ? 0.03 : 0.2);
     // (and the music with it, as far as the engine goes down: against each other they stay as they are)
-    if (!!parked !== this.sunk < 1) { this.sunk = parked ? 0.5 : 1; this._fade(this.step, 0.8); }
+    if (!this.quiet && !!parked !== this.sunk < 1) { this.sunk = parked ? 0.5 : 1; this._fade(this.step, 0.8); }
     const on = (s.dead ? 0 : s.started ? 1 : 0.45) * this.idle * far0.loud;    // quieter behind the title
     // The recordings carry the engine; the made layers under them are what moves: they open with the throttle, tear
     // with the air. After Mach 1 the engine's noise is left behind, and what remains is air.

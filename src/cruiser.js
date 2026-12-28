@@ -14,18 +14,20 @@ import { CruiserMeshes } from './cruiser-look.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const CRUISER_PARTS = PARTS.length, WAVE = 13;          // free flight sends it as this wave, and every thirteenth after
-const NEAR = 2600, SINKS = 24, CRUISE = 15, TURN = 0.9 * DEG;    // nearer than this to the camera it is drawn in full (m); seconds it takes to go under; its speed (m/s); how fast it turns (radians a second)
+export const SCALE = 1.6;          // how many times its shape's metres it is in the world (round 33: 480 m from stem to stern)
+const GUARD = ['turret', 'launcher', 'radar'];
+const NEAR = 2600 * SCALE, SINKS = 24, CRUISE = 15, TURN = 0.9 * DEG;    // nearer than this to the camera it is drawn in full (m); seconds it takes to go under; its speed (m/s); how fast it turns (radians a second)
 const hear = (name, pos, gain = 1, ref = 2200) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* a missing effect is only silence */ } };
 
 // Its parts' numbers: the Nightwharf's, changed where a warship at sea is different (heavier turrets, thicker flak, and
 // launchers that see further over the water)
 const part = (k, id, o) => ({ ...FORT[k], id: 'cruiser-' + id, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { armour: 170, score: 220, radius: 11, blast: 1.9, gunRange: 1800, gunEvery: 0.17, flakRange: 4200, flakEvery: 2.9 }),
-  launcher: part('launcher', 'launcher', { armour: 150, radius: 11, mslMin: 1600, mslRange: 6500, mslEvery: 16 }),
-  radar: part('radar', 'radar', { armour: 90, radius: 9 }),
-  engine: part('engine', 'engine', { name: 'Engine room', many: 'engine rooms', armour: 260, score: 350, radius: 13, blast: 2.8, worth: 2 }),
-  core: part('core', 'magazine', { name: 'Magazine', many: 'magazines', tag: 'MAGAZINE', armour: 420, score: 1200, radius: 12, blast: 4 }),
+  turret: part('turret', 'turret', { armour: 170, score: 220, radius: 16, blast: 2.4, gunRange: 1950, gunEvery: 0.17, flakRange: 4200, flakEvery: 2.9 }),
+  launcher: part('launcher', 'launcher', { armour: 150, radius: 16, mslMin: 1600, mslRange: 6500, mslEvery: 16 }),
+  radar: part('radar', 'radar', { armour: 90, radius: 14 }),
+  engine: part('engine', 'engine', { name: 'Engine room', many: 'engine rooms', armour: 260, score: 350, radius: 20, blast: 3.4, worth: 2 }),
+  core: part('core', 'magazine', { name: 'Magazine', many: 'magazines', tag: 'MAGAZINE', armour: 420, score: 1200, radius: 18, blast: 5 }),
 };
 export const CRUISER_LINES = {
   crArrive: ['awacs', 'Big contact on the water. That is the Ironwake, and she has seen you.'],
@@ -42,9 +44,12 @@ export const CRUISER_LINES = {
 const LINES = Object.fromEntries(Object.entries(CRUISER_LINES).map(([k, v]) => ['fw' + k.slice(2), v]));          // (the fortress' code asks for its own lines by its own keys)
 
 export const IRONWAKE = {
-  name: CRUISER, news: 'cruiser', parts: PARTS, core: CORE, kinds: KINDS, lines: LINES, solid, opens: 5, guns: { easy: 1, normal: 2, hard: 3 }, pay: 700, reach: 175, muzzle: [27, 3.3],
+  // (stage: a lesser great one of src/boss.js: no card and no film, but its name, the wide bar, a groan)
+  scale: SCALE, stage: { lesser: true, name: CRUISER, music: 'boss', half: [31, 45, 240], tint: [1, 1.05, 1.1], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 1 }, { heart: true }] },
+  rows: [[[-13, 12, -120], [-13, 12, 120], 8, [6, 5, 3.4]], [[13, 12, -120], [13, 12, 120], 8, [6, 5, 3.4]]],
+  name: CRUISER, news: 'cruiser', parts: PARTS, core: CORE, kinds: KINDS, lines: LINES, solid, opens: 5, guns: { easy: 1, normal: 2, hard: 3 }, pay: 700, reach: 175 * SCALE, muzzle: [27 * SCALE, 3.3 * SCALE],
   say: { found: `${CRUISER}: take her apart`, open: 'Her magazine is open: hit it from above', falls: `${CRUISER} is going down`, down: `${CRUISER} is sunk`, bare: 'MAGAZINE OPEN' },
-  make: (far, many) => new CruiserMeshes(far, many),
+  make: (far, many) => new CruiserMeshes(far, many, SCALE),
 };
 
 const _a = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _one = new THREE.Vector3(1, 1, 1), _low = new THREE.Vector3();
@@ -108,18 +113,18 @@ export class Cruiser extends Fortress {
     this.list += ((this.burning.length * 0.55 * DEG) * (this.leans ??= Math.random() < 0.5 ? -1 : 1) - this.list) * Math.min(1, dt * 0.2);
     this.bank = this.list - rate / TURN * 1.6 * DEG + Math.sin(this.age * 0.52) * 0.7 * DEG; this.pitch = Math.sin(this.age * 0.37) * 0.3 * DEG;
     this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed);
-    this.pos.addScaledVector(this.vel, dt); this.pos.y = Math.sin(this.age * 0.41) * 0.35 - this.burning.length * 0.12;
+    this.pos.addScaledVector(this.vel, dt); this.pos.y = (Math.sin(this.age * 0.41) * 0.35 - this.burning.length * 0.12) * this.scale;
   }
   _place() {
     this.quat.setFromEuler(_e.set(this.pitch, this.heading, this.bank)); this.fwd.set(-Math.sin(this.heading), 0, -Math.cos(this.heading));
-    this.body.compose(this.pos, this.quat, _one); this.inv.copy(this.body).invert(); this.halves[0].copy(this.body); this.halves[1].copy(this.body);
+    this.body.compose(this.pos, this.quat, this.size); this.inv.copy(this.body).invert(); this.halves[0].copy(this.body); this.halves[1].copy(this.body);
   }
   // Going under: it rolls to the side it leaned to, its bow goes down and its stern stands out of the water, then slides after it
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, k = clamp(t / SINKS, 0, 1), side = this.leans ?? 1;
     this.speed *= Math.exp(-dt * 0.22);
     this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt);
-    this.bank = this.list + side * (0.3 * Math.min(1, t / 8) + 0.7 * k * k); this.pitch = -0.34 * k * k * (1 + k * 0.6); this.pos.y = -3 * Math.min(1, t / 6) - 112 * Math.pow(k, 4);
+    this.bank = this.list + side * (0.3 * Math.min(1, t / 8) + 0.7 * k * k); this.pitch = -0.34 * k * k * (1 + k * 0.6); this.pos.y = (-3 * Math.min(1, t / 6) - 112 * Math.pow(k, 4)) * this.scale;
     this._place();
     this.look.lights.value = Math.max(0, (Math.random() < 0.7 ? 1 : 0.1) * (1 - t / 7)) * (this.lit ?? 1);
     // (first the fire runs along her from both ends to the magazine, a blast at a time, quicker and quicker; then the magazine; after that whatever is left, here and there, less and less)
@@ -137,7 +142,7 @@ export class Cruiser extends Fortress {
     this._over(); this.leans = null; this.list = 0;
   }
   // the sea boils where the hull goes in
-  _boil(dt, k) { if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.12; this.world([rnd(18), 4, rnd(140)], _c); _c.y = 3; this.C._spawn('puff', _c, rnd(5), 7 + 9 * k, rnd(5), 1.8 + Math.random(), 8, 26 + 14 * k); } }
+  _boil(dt, k) { if ((this.boilT = (this.boilT ?? 0) - dt) <= 0) { this.boilT = 0.12; this.world([rnd(18), 4, rnd(140)], _c); _c.y = 3; this.C._spawn('puff', _c, rnd(5), 7 + 9 * k, rnd(5), 1.8 + Math.random(), 8 * this.scale, (26 + 14 * k) * this.scale); } }
   draw(camera) {
     if (!this.busy) { this.look.hide(); return; }
     if (this.up) this.look.lights.value = this.lit = (this.C.lights ?? true) ? 1 : 0.2;
@@ -151,11 +156,11 @@ export class Cruiser extends Fortress {
     const up = this.up, d = this.pos.distanceTo(cam);
     // (its funnels' heat and haze: a little smoke while the engine room lives)
     if (up && d < 9000 && this.count('engine') && (now - (this.sootT ?? -1) > 0.35 || now < this.sootT)) { this.sootT = now; this.world([rnd(7), 48, 34], _a, 0); this.C._spawn('smoke', _a, this.vel.x * 0.4 + rnd(2), 7, this.vel.z * 0.4 + rnd(2), 3.4, 6, 30); }
-    if (this.phase === 'open') { const c = PARTS[CORE], k = 0.75 + 0.25 * Math.sin(now * 6); this.world([0, c.at[1] + 1, c.at[2]], _a, 0); S.add(_a, Math.max(8 * k + 3, d * 0.003), 12 * k, 4.4 * k, 1.2 * k, 0, 0, 0); }
+    if (this.phase === 'open') { const c = PARTS[CORE], k = 0.75 + 0.25 * Math.sin(now * 6); this.world([0, c.at[1] + 1, c.at[2]], _a, 0); S.add(_a, Math.max((8 * k + 3) * this.scale, d * 0.003), 12 * k, 4.4 * k, 1.2 * k, 0, 0, 0); }
     if (!up) { this.world([0, 18, PARTS[CORE].at[2]], _a, 0); if (_a.y > 0) S.add(_a, 13 + 2 * Math.sin(now * 19), 11, 3, 0.4, 0.4, Math.floor(now * 13), 1, 0.16); return; }
     if (this.lamps.burning && d < 6000) for (let i = 0; i < SEARCH.length; i++) { const L = this.lamps.lamps[i]; if (L.out) continue; _c.subVectors(cam, this.lampAt[i]); const face = clamp((-Math.sin(L.h) * _c.x - Math.cos(L.h) * _c.z) / Math.max(d, 1), 0, 1) ** 6; S.add(this.lampAt[i], 1.8 + 4 * face, 2.6 + 8 * face, 2.4 + 7.4 * face, 2 + 6 * face, 0, 0, 0); }
     if (this.lit > 0.5 && d < 14000) {
-      const z = Math.max(1, d * 0.0011);
+      this._rows(S, cam, now, d); const z = Math.max(1, d * 0.0011);
       S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0); S.add(this.world(LAMPS.top, _a, 0), z * 1.4, 9, 8.4, 7, 0, 0, 0); S.add(this.world(LAMPS.tail, _a, 0), z, 7, 6.6, 5.6, 0, 0, 0);
     }
   }
