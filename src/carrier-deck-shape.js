@@ -299,15 +299,28 @@ export function* deckSteps(ids = KINDS) {
   helicopter(K); gulls(K);
   yield;
   // the list of faces put in order, place by place (in-sight.js), a few thousand at a time; what goes about stays one lot, always drawn. A rail or a wire is thickened by the shader until it is a fifth of a point thin
-  const all = K.idx.length, going = c => K.pos[c * 3 + 1] > 500 || K.col[c * 4 + 3] === 6, sight = { nor: K.nor, tint: K.col, cell: 36, loose: going, glows: c => K.col[c * 4 + 3] === LIT, thin: c => K.col[c * 4 + 3] > 200 && K.col[c * 4 + 3] < 250, rough: [0.12] }, fit = [], planes = [];
+  const all = K.idx.length, going = c => K.pos[c * 3 + 1] > 500 || K.col[c * 4 + 3] === 6, sight = { nor: K.nor, tint: K.col, cell: 36, loose: going, glows: c => K.col[c * 4 + 3] === LIT, thin: c => K.col[c * 4 + 3] > 200 && K.col[c * 4 + 3] < 250, rough: [0.12], floor: Y - 0.03 }, fit = [], planes = [];
   for (let a = 0; a < first; a += 6000) { fit.push(...yield* tidying(K.pos, K.idx, a, Math.min(first, a + 6000), sight)); yield; }
   for (let i = 0; i < cuts.length; i++) { planes.push(...yield* tidying(K.pos, K.idx, cuts[i], cuts[i + 1] ?? all, { ...sight, whole: true })); yield; }
   const g = yield* K.finish(); g.userData.planes = first; g.userData.sight = { fit, planes }; g.userData.all = all; return g;
 }
 
+const Z = [-150, -146.5, -140, -104, -66, -59.5, -40, -8, 44, 61.99, 62.05, 84, 84.05, 116, 140, 150], EDGES = Z.map(z => [portAt(z), starAt(z)]);
+// Whoever stands on the deck, or is low over it, sees nothing of what is under it: her sides, the walks and nets under the edge, half of all that is drawn of her. `eye` in the ship's own metres; gives a question to
+// ask of a box that lies under the deck: does every line from the eye to it go through the sheet? (null: the eye is not over her, or so low that the lens itself cuts the deck.) The sheet is not convex: so the lot of
+// them must lie in the straight piece that is narrowest where they pass
+const EYE = { x: 0, y: 0, z: 0 };
+const under = b => {
+  let x0 = 1 / 0, x1 = -1 / 0, z0 = 1 / 0, z1 = -1 / 0; const h = EYE.y - Y - 0.02;
+  for (let k = 0; k < 8; k++) { const t = h / (EYE.y - b[k & 1 ? 4 : 1]), x = EYE.x + (b[k & 2 ? 3 : 0] - EYE.x) * t, z = EYE.z + (b[k & 4 ? 5 : 2] - EYE.z) * t; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  x0 -= 0.25; x1 += 0.25; z0 -= 0.25; z1 += 0.25; if (z0 < Z[0] || z1 > Z[Z.length - 1]) return false;
+  for (let i = 0; i + 1 < Z.length; i++) if (Z[i + 1] >= z0 && Z[i] <= z1) if (x0 < Math.max(EDGES[i][0], EDGES[i + 1][0]) || x1 > Math.min(EDGES[i][1], EDGES[i + 1][1])) return false;
+  return true;
+};
+export const underDeck = eye => { if (!(eye.y > Y + 2) || eye.y > Y + 400) return null; EYE.x = eye.x; EYE.y = eye.y; EYE.z = eye.z; return under; };
 // the deck itself, as one sheet a finger's breadth over the ship's own: `aEdge` is how far a point is from the port and starboard edge
 export function deckSheet() {
-  const Z = [-150, -146.5, -140, -104, -66, -59.5, -40, -8, 44, 61.99, 62.05, 84, 84.05, 116, 140, 150], pos = [], edge = [], idx = [];
+  const pos = [], edge = [], idx = [];
   Z.forEach((z, i) => { const p = portAt(z), s = starAt(z); pos.push(p, Y + 0.02, z, s, Y + 0.02, z); edge.push(0, s - p, s - p, 0); if (i) { const o = (i - 1) * 2; idx.push(o + 2, o + 3, o + 1, o + 2, o + 1, o); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(edge), 2)); g.setIndex(idx); return g;
 }
