@@ -18,6 +18,7 @@ import { SendAhead } from './send-ahead.js';
 import { shortStep, SHORT } from './shade-shape.js';
 import { shortWalk } from './walk.js';
 import { Spent } from './spent.js';
+import { fewWords } from './few-words.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -97,7 +98,7 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false; firstCorner(renderer.getContext());
+renderer.autoClear = false; firstCorner(renderer.getContext()); const words = game.words = params.has('allwords') ? null : fewWords(renderer, !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -184,7 +185,7 @@ function draw() {
   const strain = post.final.u.uStrain;
   if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
        // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
-  world.render(camera, simTime, frameNo);
+  words?.turn(); world.render(camera, simTime, frameNo);
   combat.prepare(camera);
   shadows();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
