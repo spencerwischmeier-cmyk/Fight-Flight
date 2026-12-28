@@ -109,6 +109,8 @@ export const PAINT_COLOR = /* glsl */`
   col = mix(col, mix(uCamoB.rgb, uCamoA.rgb, smoothstep(0.5 - soft, 0.5 + soft, big.r)) * gloss * clamp(vPaint.g / (0.52 * (uCamoA.g + uCamoB.g)), 0.5, 1.25), up);          // (with the soot and the rubbed edges the shape was made with)
   if (kind > 2.5) col *= 1.0 - uCamoA.x * smoothstep(0.5 - soft, 0.5 + soft, big.r) * plain;      // (two tones of its own colour)
   // plates apart; one in twelve has been changed; hatches in some
+  // (and whole sections apart, three and four metres long, as they came from different sheds and were painted in different years: what is still seen of a bomber at three hundred metres. A pixel's size does not matter to them)
+  { float part = wing ? floor(vSkin.y / 3.1) + 5.0 * step(0.35, vSkin.x) + 17.0 * side : floor(vBody.z / 4.3) + 3.0 * step(0.55, abs(bn.y)) * sign(bn.y), far1 = mote(vec2(part, 3.0 + floor(kind))); col *= 1.0 + (0.26 * far1 - 0.13) * plain; }
   col *= mix(1.0, 0.93 + 0.14 * h1, show); if (h2 > 0.92) col = mix(col, dot(col, vec3(0.4)) * vec3(0.95, 0.93, 0.82), 0.45 * show);
   if (h3 > 0.66) { vec2 b = abs(in2 - vec2(h1 - 0.5, h2 - 0.5) * 0.16) - vec2(0.1 + 0.07 * h1, 0.13 + 0.14 * h2); float d = length(max(b, 0.0)) + min(max(b.x, b.y), 0.0); seams = max(seams, 0.8 * seam(d - 0.02, 0.012, px)); col *= 1.0 - 0.09 * show * step(d, 0.02) * (h2 - 0.3); }
   // the weather: bleached and mottled above, oil drawn aft from the frames, long streaks with the air, soot in the hollows

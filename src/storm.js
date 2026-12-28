@@ -178,14 +178,14 @@ void main() {
   float fair = step(3.5, aAt.w), solid = aAt.w - 4.0 * fair, snow = step(1.5, solid), wall = step(aAt.z, 0.0);
   // (far off it hangs before the deck's last miles, a little higher than the deck's foot: the line the deck ends in goes down into it)
   vec3 p = vec3(aAt.x, up * (uLow + 260.0 + 0.035 * d * (1.0 - fair)), aAt.y);
-  p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
+  p.xz += side * position.x * abs(aAt.z) * (aAt.z > 0.0 ? mix(0.62 + 0.30 * smoothstep(2500.0, 9000.0, d), 1.0 + 0.6 * smoothstep(2500.0, 9000.0, d), step(1.5, aAt.w)) : 1.0) + vec2(0.91, 0.41) * (up - 1.0) * uLow * -0.35;      // the wind carries the rain along as it falls
   vC = vec4(position.x, up, (solid - 2.0 * snow) * (aAt.z < 0.0 ? smoothstep(250.0, 1000.0, d) : smoothstep(700.0, 2600.0, d)) * (1.0 - smoothstep(${(SEEN * 0.7).toFixed(1)}, ${SEEN.toFixed(1)}, d)), fract(aAt.x * 0.00137));
-  vSort = vec3(wall * uShut, 1.0 / mix(0.45, mix(0.55, 0.03, wall), min(d / 6000.0, 1.0)), fair); vCol = vec3(0.0);
+  vSort = vec3(wall * uShut, 1.0 / mix(0.45, mix(0.17, 0.03, max(wall, 0.0)), min(d / 5000.0, 1.0)), fair); vCol = vec3(0.0);
   if (vC.z <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   vec3 rd = p - cameraPosition; float dist = max(length(rd), 1.0); rd /= dist;
   // dark against the pale horizon, and into the dark of the cloud it hangs from
-  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.36, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
+  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.25, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
   // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
   if (fair > 0.5) vCol = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * up);
   else if (snow > 0.5) { vCol = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; vC.z *= 0.85; }      // (snow is as pale as the sky it comes out of)
@@ -193,7 +193,7 @@ void main() {
   float h0 = cameraPosition.y, h1 = max(p.y, 0.0), dh = h0 - h1;
   float thick = abs(dh) > 1.0 ? 1300.0 * (exp(-h1 / 1300.0) - exp(-h0 / 1300.0)) / dh : exp(-h0 / 1300.0);
   float air = exp(-uHazeB * dist * thick); vSort.z *= air; vCol = mix(vCol, skyLut(normalize(vec3(rd.x, 0.10, rd.z))) * (vec3(0.38, 0.40, 0.44) + 0.26 * (1.0 - uShut)), max(wall, uTurn * (1.0 - fair) * (1.0 - snow)) * up * (1.0 - 0.5 * air));      // (and in the air's own colour with distance: along a storm that comes in out of a blue sky its top was a row of black blots)
-  vC.z *= mix(0.40 + 0.60 * broad, 0.66 + 0.34 * broad, wall) * air;
+  vC.z *= mix(0.62 + 0.38 * broad, 0.66 + 0.34 * broad, wall) * air;      // (round 27: a storm's own reach the sea, but for their last two hundred metres, and are narrower: before the bright gap each is a dark shaft with a side to it and light between. They hung so thin over the water that nobody saw one)
 }`;
 const CURTAIN_FRAG = /* glsl */`
 uniform sampler2D uNoise, uCloudTex;
@@ -205,7 +205,7 @@ void main() {
   // long soft folds, hardly changing on the way down and drifting slowly; ragged at the sides, thin at the foot
   float folds = texture2D(uNoise, vec2(vC.x * 0.55 + vC.w * 7.0 + vC.y * 0.05, vC.y * 0.10 + uTime * 0.012 + vC.w)).r;
   float fine = texture2D(uNoise, vec2(vC.x * 2.6 + vC.w * 3.0 + vC.y * 0.12, vC.y * 0.16 + uTime * 0.05)).g;
-  float side = 1.0 - smoothstep(0.10, 1.0, abs(vC.x) + folds * 0.7 - 0.35);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
+  float side = 1.0 - smoothstep(0.24, 0.90, abs(vC.x) + folds * 0.8 + fine * 0.10 - 0.44);      // (from afar rain is a smear, not a comb: broad folds, hardly a thread in them, and no side one could draw a line along)
   float k = smoothstep(0.30, 0.70, folds * 0.7 + fine * 0.3), foot = min(vC.y * vSort.y, 1.0), a = vC.z * side * mix(0.72 + 0.28 * k, 0.84 + 0.16 * k, vSort.x) * (0.6 + 0.4 * vC.y) * (1.0 - smoothstep(0.58, 1.0, vC.y));
   // (a front's rain is thickest where it leaves the cloud, and hangs from it in dark fingers of every length: its foot was one ruled line over a pale strip)
   a = min(a * (1.0 + 0.7 * vSort.x * smoothstep(0.20, 0.58, vC.y + (folds - 0.5) * 1.1 + (fine - 0.5) * 0.12)), 0.94);

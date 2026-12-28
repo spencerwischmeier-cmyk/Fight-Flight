@@ -47,7 +47,7 @@ function opticalDepth(r, mu, n, out) {
 // Under a storm: the air below its deck is dark with rain, all but one long gap low down toward where the sun is, torn along its top, and a small one far round from it. It is
 // laid into the sky's own table, so that the haze on the sea, on the land and before the clouds, the mirror of the water and the light on wet metal all have it, and no
 // frame pays for it. (`gap` in sky.js: dark, light: what is left of the pale even grey there was; over: high up; haze: how much of the gap's light the haze has; top: degrees, how high the gap stands; wide: degrees from the sun, where it narrows and ends)
-const DARK = [0.84, 0.97, 1.14], PALE = [1.07, 1.02, 0.90];
+const DARK = [0.88, 0.975, 1.09], PALE = [1.07, 1.02, 0.90];
 export function gapAt(g, a, e, out) {
   const w = 0.50 * Math.sin(a * 0.21 + 1.3) + 0.30 * Math.sin(a * 0.53 + 0.4) + 0.20 * Math.sin(a * 1.17 + 2.2);
   const open = Math.max(1 - smooth(g.wide[0], g.wide[1], a), 0.45 * smooth(112, 134, a) * (1 - smooth(140, 164, a))), top = g.top * (1 + 0.55 * w) * (0.25 + 0.75 * open);

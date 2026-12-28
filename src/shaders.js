@@ -403,7 +403,7 @@ void main() {
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
       float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += thruE * (through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
-      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 + 0.56 * smoothstep(0.40, 0.86, sd.z));
+      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.17)); L += amb;
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
@@ -413,7 +413,7 @@ void main() {
         vec3 q = p - uFlash.xyz;
         float r2 = dot(q, q);
         float in1 = 1.0 / (1.0 + r2 * 9.0e-7);
-        L += vec3(0.66, 0.78, 1.0) * uFlash.w * (7.5 * in1 * in1 + 0.012) * (0.22 + 0.78 * exp(-d * 2.5));      // (round 27: by the square of that again. The light reached five kilometres, and every cloud in the picture went the same pale grey: one is lit, and the rest stay dark)
+        L += vec3(0.66, 0.78, 1.0) * uFlash.w * (8.0 * in1 * in1 + 0.012) * (0.22 + 0.78 * exp(-d * 2.5)) * (0.60 + 0.75 * smoothstep(0.42, 0.90, sd.z));      // (round 27: by the square of that again. The light reached five kilometres, and every cloud in the picture went the same pale grey: one is lit, and the rest stay dark)
       }
       if (uMoK.x + uMoK.y > 0.0) L += momentCloud(p);
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)

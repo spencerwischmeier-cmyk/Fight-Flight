@@ -70,12 +70,24 @@ export class Moment {
     this.blasts = Array.from({ length: 4 }, () => ({ seed: -1, born: -9, k: 0, pos: new THREE.Vector3() })); this.next = 0;
     this.at = new THREE.Vector3(); this.tint = new THREE.Vector3(); this.size = 1; this.most = 0;      // the strongest thing, seen from the jet
     this.sun = new THREE.Vector3(0, 1, 0); this.light = [0, 0, 0]; this.struck = 0;                   // the light the aircraft stand in: the sun's, or a stroke's
-    this.look = 0; this.inCloud = 0; this.gun = 0;
+    this.look = 0; this.inCloud = 0; this.gun = 0; this.heat = 0; this.heatAt = new THREE.Vector3();      // (heat: how far the eye is inside a ball of fire)
   }
   // Is `p` light the strongest there is, for someone at `eye`? (`soft`: how big it is, metres squared)
   _try(p, soft, r, g, b, eye) {
     const e = r / (p.distanceToSquared(eye) + soft + 30); if (e <= this.most) return;
     this.most = e; this.at.copy(p); this.tint.set(r, g, b); this.size = soft;
+  }
+
+  // Straight through a ball of fire: for the half second the eye is in it the lens is full of its light, orange and hottest where the middle of it lies (Post.sunAt lays it, with the
+  // glare it has for the sun: no work added). What the ball is made of thins out before the eye, and without this the way through was a dark picture. `heat`, 0 to 1
+  _into(C, camera, dt, calm) {
+    let to = 0;
+    for (const s of this.blasts) {
+      const t = (C?.now ?? -99) - s.born; if (t < 0.02 || t > 2.6) continue;
+      const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), k = (1 - THREE.MathUtils.smoothstep(d, 0.55 * r, 1.25 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6));
+      if (k > to) { to = k; this.heatAt.copy(s.pos); }
+    }
+    to *= calm; this.heat += (to - this.heat) * Math.min(1, dt * (to > this.heat ? 22 : 5)); if (this.heat < 0.004) this.heat = 0;
   }
 
   // What is burning near the jet, from the fight as it stands (a replay's puppets are the same lists, so it is lit too).
@@ -108,8 +120,9 @@ export class Moment {
     const pos = jet.group.position, U = MOMENT, calm = 0.4 + 0.6 * feel, burn = jet.burn;
     const sun = world.sunAtCamera; this.struck = 0;
     this.sun.copy(jet.atmo.sunDir); this.light[0] = sun[0]; this.light[1] = sun[1]; this.light[2] = sun[2];
-    if (studio) { U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.gun = 0; this.lent = false; return; }
+    if (studio) { this.heat = 0; U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.gun = 0; this.lent = false; return; }
     this.gather(combat, pos);
+    this._into(combat, camera, dt, calm);
     // the gun: a warm flutter on the nose and the canopy's frame while it fires. Not a strobe: it never goes dark between rounds
     const firing = combat && combat.now < (combat.flashT ?? 0);
     this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
@@ -153,7 +166,7 @@ export class Moment {
       // (and on the bottom of a cloud that hangs over it: asked for twice a second, for the clouds pay for it at every step)
       if ((this.roof = (this.roof ?? 0) - 1) < 0) { this.roof = 30; this.over = dark > 0.3 && r > 1000 ? this._cloudy(world, _v.set(p.x, p.y + 520, p.z), 330) : 0; }
       U.uMoK.value.y = this.over > 0 ? 0.55 : 0; }
-    else if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 1 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
+    else if (bolt * 1e-7 > wide) { U.uMoB.value.set(F.x, F.y, F.z, 4e4); B.set(0.74, 0.84, 1).multiplyScalar(bolt * (F.w > 0 ? 0.32 : 0)); U.uMoK.value.y = 0; }      // (the clouds have the stroke already: uFlash)
     else if (wide > 0.002) {
       U.uMoB.value.set(at.x, at.y, at.z, this.size); B.copy(this.tint).multiplyScalar(calm * (0.22 + 0.78 * dark));          // (FOES, round 21: by day the sea is bright itself: a white road under every blast at noon was not to be believed)
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
