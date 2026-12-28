@@ -39,7 +39,7 @@ function build() {
   for (const type of ['keydown', 'keyup', 'keypress']) input.addEventListener(type, e => { e.stopPropagation(); if (type === 'keydown' && e.key === 'Enter') { e.preventDefault(); enter(); } if (type === 'keydown' && e.key === 'Escape') shut(); });
   input.addEventListener('input', () => tell(''));
   go.addEventListener('click', enter); box.querySelector('#open-back').addEventListener('click', shut);
-  box.addEventListener('click', e => { if (e.target === box) shut(); });
+  // (a tap beside it does not shut it: whoever taps the name a sixth time would never see it)
   box.tell = tell; box.field = input;
 }
 function shut() { if (!box || box.hidden) return; box.field.blur(); box.hidden = true; game.sound?.click?.(); }
