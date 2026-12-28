@@ -41,6 +41,7 @@ import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, st
 import { FieldGround } from './base-lamps.js';
 import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_VAULT, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
+import { InSight, lookFrom, seenAt, tidy } from './in-sight.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
@@ -1182,7 +1183,7 @@ export function install() {
   };
   const partTasks = it => it.parts.flatMap(q => [() => remake(it, q, 'fine', 1, q.at, 140), it.home ? () => remake(it, q, 'bare', detail === 2 ? 4 : 2, q.at, 140) : () => { remake(it, q, 'rough', 2, q.at, 140); remake(it, q, 'bare', 3, q.at, 140); }]).concat(() => joinFar(it));
   // The far parts (`bare`) are one mesh, so one draw call for up to twenty-five of them: their corners stand one after the other in `it.joined`,
-  // and the list of triangles is written again when a part joins or leaves them, which is once in several seconds of flight (30 KB at most).
+  // and each frame says which stretches of the one list of triangles are drawn, the nearest first (in-sight.js): nothing is written or sent again for it.
   const joinFar = it => {
     const G = it.parts.map(q => q.bare), sum = (n, f) => n + f, corners = G.map(g => g.attributes.position.count).reduce(sum, 0), triples = G.map(g => g.index.count).reduce(sum, 0);
     const F = it.joined, old = F.mesh.geometry;
@@ -1192,8 +1193,8 @@ export function install() {
     const g = new THREE.BufferGeometry(), Kind = corners > 65535 ? Uint32Array : Uint16Array;
     g.setAttribute('position', all('position', Float32Array, 3)); g.setAttribute('normal', all('normal', Float32Array, 3)); g.setAttribute('aShade', all('aShade', Uint8Array, 2, true));
     if (G[0].attributes.aIce) g.setAttribute('aIce', all('aIce', Uint8Array, 1, true));
-    let o = 0; F.list = G.map(a => { const from = o, to = Kind.from(a.index.array, v => v + from); o += a.attributes.position.count; return to; });
-    g.setIndex(new THREE.BufferAttribute(new Kind(triples), 1).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
+    const list = new Kind(triples); let o = 0, i = 0; F.list = G.map(a => { const from = o, start = i, S = a.boundingSphere ?? (a.computeBoundingSphere(), a.boundingSphere); list.set(Kind.from(a.index.array, v => v + from), i); o += a.attributes.position.count; i += a.index.count; return { x: S.center.x, y: S.center.y, z: S.center.z, r: S.radius, from: start, to: i }; });
+    g.setIndex(new THREE.BufferAttribute(list, 1)); g.setDrawRange(0, 0); F.sight ??= new InSight(F.mesh);
     old.dispose(); F.mesh.geometry = g;
   };
   const showParts = (it, c, near, full, half) => {
@@ -1209,12 +1210,9 @@ export function install() {
       bit <<= 1;
     }
     F.mesh.visible = key !== 0; F.mesh.position.copy(p);
-    if (!key || key === F.key) return;
-    F.key = key;
-    const g = F.mesh.geometry, to = g.index.array; let n = 0;
-    const near2 = it.parts.map((q, k) => [k, Math.hypot(c.dx + q.x, c.dz + q.z)]).sort((a, b) => a[1] - b[1]);
-    for (const [k] of near2) if (key & (1 << k)) { to.set(F.list[k], n); n += F.list[k].length; }
-    g.index.clearUpdateRanges(); g.index.addUpdateRange(0, n); g.index.needsUpdate = true; g.setDrawRange(0, n);
+    if (!key) return;
+    if (key !== F.key) { F.key = key; F.order = it.parts.map((q, k) => [k, Math.hypot(c.dx + q.x, c.dz + q.z)]).filter(q => key & (1 << q[0])).sort((a, b) => a[1] - b[1]).map(q => F.list[q[0]]); }
+    F.sight.start(); for (const q of F.order) if (seenAt(p.x + q.x, p.y + q.y, p.z + q.z, q.r) >= 0) F.sight.add(q.from, q.to); F.sight.end();      // (only those in the picture)
   };
 
   // ---- the worn mountain (land-worn.js): its grid is as fine as the gorge's. The parts beside the camera are drawn from every point, all the rest as one
@@ -1412,7 +1410,7 @@ export function install() {
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
-      m.geometry.dispose(); m.geometry = g; close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
+      m.geometry.dispose(); m.geometry = g; close.sight = new InSight(m, N.places); close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
     });
   }
   // the hills' shadow on it is the shadow on the middle of the buildings; and its own shadows on the ground, a few things a frame
@@ -1466,6 +1464,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
     close.ground.update(camera, x, z, near, world.qualityName === 'smooth', sky, world.spare);
     close.mesh.visible = near && (d < 900 || x * look3.x - c.y * look3.y + z * look3.z + 700 > 0);
+    if (close.mesh.visible) close.sight.see();              // (what of it is in the picture: in-sight.js)
     const thrift = world.qualityName === 'smooth', f = game.flight?.pos, px = f ? wrap(f.x - spot.x) : 0, pz = f ? wrap(f.z - spot.z) : 0;
     HERE.u = px * field.ax + pz * field.az; HERE.v = pz * field.ax - px * field.az; HERE.y = f ? f.y - spot.height : 1e4;
     close.crew.see(close.mesh.visible && d < (thrift ? 700 : 1700), shared.uTime.value, HERE, thrift, d, camera, world.spare);
@@ -1488,7 +1487,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
     for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-    const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.frustumCulled = false; m.visible = false; jet.scene.add(m);
+    const places = tidy(b.pos, g.index.array, 0, b.idx.length, { cell: 500, nor: b.nor });
+    const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; jet.scene.add(m);
     return { isl, meshes: [m] };
   });
   for (const t of villages) { const q = new Village(t, null, townMat, m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
@@ -1521,7 +1521,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     for (const r of crags) {
       if (r.small) { const x = wrap(r.t.x - c.x), z = wrap(r.t.z - c.z); r.see(Math.hypot(x, c.y, z), x * look3.x - c.y * look3.y + z * look3.z); continue; }
       const x = wrap(r.isl.x - c.x), z = wrap(r.isl.z - c.z), d = Math.hypot(x, z), R = r.isl.radius;
-      r.meshes[0].visible = world.qualityName !== 'smooth' && c.y < 3500 && d < R + 4000 && (d < R || x * look3.x + z * look3.z + R > 0);
+      r.meshes[0].visible = world.qualityName !== 'smooth' && c.y < 3500 && d < R + 4000 && (d < R || x * look3.x + z * look3.z + R > 0); if (r.meshes[0].visible) r.meshes[0].userData.sight?.see();
     }
   };
   // the trees of the woods on the same islands (trees.js)
@@ -1578,7 +1578,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   world.onRender = (camera, time) => {
     const step = world.qualityName === 'smooth' ? 2 : 1;
     if (step !== detail) setDetail(step);
-    const cx = camera.position.x, cz = camera.position.z;
+    const cx = camera.position.x, cz = camera.position.z; lookFrom(camera, world.height);
     for (let k = 0; k < items.length; k++) {
       const it = items[k], c = nearestCopy(it.isl, cx, cz, copy);
       it.mesh.visible = c.fade > 0.004;

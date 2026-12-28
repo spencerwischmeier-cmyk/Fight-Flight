@@ -10,6 +10,7 @@ import { kit, GLOSS, PANE, CLEAR, STEEL, BLACK, GLASS, WHITE, YELLOW, RED } from
 import { RIDES, SIZE, ROLLS, PAINTS } from './base-yard-rides.js';
 import { MADE, JETS } from './base-yard-small.js';
 import { bent, folk, pipe } from './base-crew-folk.js';
+import { seenAt, tidyUp } from './in-sight.js';
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const ROWS = 512;
@@ -173,10 +174,10 @@ export function makeCrew() {
   // each man is made two or three times over (base-crew-folk.js): `kinds` says where each make of him begins and ends in the list; see pick()
   const putPerson = (trade, pose, k, inside, close) => {
     const row = next, kinds = []; next += JOINTS;
-    for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; K.bone = row; K.inside = 1; });
+    for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; if (!fine) kinds.far = tidyUp(B, from, { rough: [0.1, 0.2], whole: true })[0]; K.bone = row; K.inside = 1; });
     return { row, kinds, kind: 1, d: 0, seen: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
   };
-  let folkAt = 0, folkEnd = 0; jobs.push(() => { folkAt = B.idx.length; });      // (vehicles come first in the list, people after: far off only the first are drawn)
+  let folkFrom = false, folkEnd = 0; jobs.push(() => { folkFrom = true; });      // (vehicles come first in the list, people after)
   PEOPLE.forEach(([trade, u, v, a, pose, k, inside], i) => { const p = { ...putPerson(trade, pose, k, inside, NEAR_LENS.has(i)), u, v, a, pose, k, look: 0, tw: 0, th: 0, inside }; Object.assign(p.s, { u, v, h: a }); people.push(p); });
   WALKING.forEach(([trade, speed, from, corners], i) => people.push({ ...putPerson(trade, 'walk', 30 + i), speed, from, path: pathOf(corners, 1.5), pose: 'walk', k: 30 + i, look: 0, tw: 0, th: 0 }));
   jobs.push(() => { folkEnd = B.idx.length; });
@@ -221,6 +222,8 @@ export function makeCrew() {
   const lidOf = q => hang(T, q.row + 1, q.row, q.hu, q.hy, 0, 0, q.open ? 0.5 : 0, 0), jetAt = (q, u, y, v, a, roll = 0) => { stand(T, q.row, u, y, v, a, 0, roll); lidOf(q); if (!q.taxi) T.copyWithin((q.row + 2) * 12, q.row * 12, q.row * 12 + 12); if (q.s) { const m = q.mid - 0.4; Object.assign(q.s[0], { u: u + Math.cos(a) * m, v: v + Math.sin(a) * m, h: a }); Object.assign(q.s[1], { u: u + Math.cos(a) * (m - 1.8), v: v + Math.sin(a) * (m - 1.8), h: a }); } };
   jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
+  // (each piece put in order as it is made, but the people: a man is one bit, and there are two or three makes of him)
+  const places = [], placed = jobs.map(job => () => { const from = B.idx.length; job(); if (B.idx.length > from && (!folkFrom || folkEnd)) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); });
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   // its wheels go round as far as it has driven, and the front ones point into the bend
@@ -253,7 +256,13 @@ export function makeCrew() {
     for (const p of rank) { const slack = p.kind === 2 ? 1.12 : 1, far = p.kind === 0 ? 0.92 : 1, k = p.kinds[2] && p.d < 24 * slack && fine < 3 ? 2 : p.d < 95 * far ? 1 : 0; if (k === 2) fine++; if (k !== p.kind) { p.kind = k; changed = true; } }
     return changed;
   };
-  // the list of corners for what was picked, from the whole list `all` into `out`; gives { count, folk: where the people begin }
-  const gather = (all, out) => { let n = folkAt; const add = (a, b) => { out.set(all.subarray(a, b), n); n += b - a; }; out.set(all.subarray(0, folkAt)); for (const p of people) add(...p.kinds[p.kind]); add(folkEnd, all.length); return { count: n, folk: folkAt }; };
-  return { jobs, pick, gather, people, life: B, jets, T, step, shadows, rows: next };
+  // what is drawn of them: the stretches of the list for what is in the picture (in-sight.js), each man as he was picked. `F`: the field's frame; `folk`: false where a man is smaller than a dot
+  const wheres = () => { const first = places.findIndex(p => p.from >= folkEnd); return first < 0 ? places.length : first; };
+  let after = -1;
+  const show = (S, F, folk) => {
+    if (after < 0) after = wheres(); S.start(); S.seeRows(T, F, 0, after);
+    if (folk) { for (const p of people) { const u = p.s.u, v = p.s.v, d = seenAt(F.x + F.ax * u - F.az * v, F.y + 1, F.z + F.az * u + F.ax * v, 1.7); if (d < 0) continue; if (p.kind) S.add(...p.kinds[p.kind]); else S.put(p.kinds.far, d); } S.seeRows(T, F, after); }
+    S.end();
+  };
+  return { jobs: placed, places, pick, show, people, life: B, jets, T, step, shadows, rows: next };
 }

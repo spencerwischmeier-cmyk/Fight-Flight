@@ -11,6 +11,7 @@ import { buildCrags } from './crags.js';
 import { house, TOWNS } from './town.js';
 import { MOMENT_PARS } from './moment.js';
 import { AIR_GLSL } from './air.js';
+import { InSight, inPlaces } from './in-sight.js';
 import { inSlices, colourStrip } from './picture-slices.js';
 import { CLOUD_SUN, DAY_SHADE, LEAF } from './land-worn.js';
 
@@ -638,10 +639,10 @@ export class Around {
     this.stones = new THREE.Mesh(new THREE.BufferGeometry(), material); this.stones.name = 'walls and stones';
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) this.stones.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     for (const m of [this.stand, this.under, this.stones]) { m.frustumCulled = false; m.visible = false; scene.add(m); }
-    this.meshes = [this.stones];                             // (for shadeThing in scenery.js, as a town has them)
+    const places = []; this.sight = new InSight(this.stones, places); this.meshes = [this.stones];                             // (for shadeThing in scenery.js, as a town has them)
     let n = 0, k = 0, order = null, spot = null, look = null; const at = [], lean = [];
     this.leaves = (d, w = SHEET.w, h = SHEET.h) => { const old = this.uPics.value; this.uPics.value = tex(d, w, h, THREE.RGBAFormat); this.leafy = true; old.dispose(); };
-    this.tasks = [...plan.jobs, ...this._trees(), ...aroundStones(b, isl, layout, heightAt), () => this._photo(tex),
+    this.tasks = [...plan.jobs, ...this._trees(), ...inPlaces(b, aroundStones(b, isl, layout, heightAt), places, { cell: 250 }), () => this._photo(tex),
       () => { this.u.uRelief.value.dispose(); this.u.uRelief.value = tex(plan.map, RELIEF.n, RELIEF.n, THREE.RGBAFormat); },
       () => {
         const s = this.stones.geometry, n = b.pos.length / 3; s.dispose(); const q = this.stones.geometry = new THREE.BufferGeometry();
@@ -697,7 +698,7 @@ export class Around {
     }
     const on = this.ready && !smooth; this.share = on ? Math.min(1, this.share + dt / 1.5) : 0; this.u.uAround.value = this.share;
     const k = on ? 1 - step01(700, 1050, c.y) : 0, seen = k > 0.02 && d < SEEN && (d < 1900 || x * look.x + z * look.z + 1900 > 0);
-    this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600;
+    this.uFade.value = k * this.share; this.stand.visible = seen; this.under.visible = seen && d < 1900 && c.y < 450; this.stones.visible = seen && d < 2600; if (this.stones.visible) this.sight.see();
     return k > 0.5 && this.share > 0.5 && d < SEEN;
   }
 }

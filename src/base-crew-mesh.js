@@ -2,6 +2,7 @@
 // soft shadows under all of them (one mesh): four draw calls. Also the photographs of steel and concrete on the airfield's walls (art/).
 import * as THREE from 'three';
 import { makeCrew, ROWS } from './base-crew.js';
+import { InSight, seenAt, tidyUp } from './in-sight.js';
 
 // The photographs, made half as big as they come (512 x 512: four megabytes for the three with their smaller copies). Until they are there, or if they never
 // come, one pixel of their average colour stands in, and the shader's own streaks and ribs are still there.
@@ -78,7 +79,7 @@ void main() {
 
 export function installCrew({ scene, look, field, sun }) {
   const C = makeCrew(), tex = new THREE.DataTexture(C.T, 3, ROWS, THREE.RGBAFormat, THREE.FloatType), own = yardLook(field), meshes = []; tex.needsUpdate = true;
-  let ready = false, light = [1, 1], drawn = -1, whole = null, list = null; const eye = { u: 0, y: 0, v: 0, zoom: 1 };
+  let ready = false, light = [1, 1], drawn = -1; const F = { x: field.x, y: field.height, z: field.z, ax: field.ax, az: field.az }; const eye = { u: 0, y: 0, v: 0, zoom: 1 };
   const mesh = (name, defines, many) => {
     const base = look(), m = new THREE.Mesh(many ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...base, uniforms: { ...base.uniforms, ...own, uBones: { value: tex } }, defines: { STRUCT: 1, CLOSE: 1, MOVES: 1, ...defines } }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2], ['aBone', 1]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
@@ -88,10 +89,11 @@ export function installCrew({ scene, look, field, sun }) {
   const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)])); for (const m of Object.values(jets)) m.renderOrder = 0.6;      // (after the ground and the sheds: their canopies are clear)
   // the corners into the graphics chip's lists: 32 bytes each
   const fill = (m, B, rows) => {
+    if (rows) m.userData.sight = new InSight(m, tidyUp(B, 0, { rough: [0.2, 0.45], whole: rows.length > 2 }));
     const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); const all = n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx);
-    if (m === life) { whole = all; C.pick(null); const out = all.slice(); list = C.gather(all, out); g.setIndex(new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage)); } else g.setIndex(new THREE.BufferAttribute(all, 1));
+    if (m === life) { C.pick(null); m.userData.sight = new InSight(m, C.places); } g.setIndex(new THREE.BufferAttribute(all, 1));
     if (rows) { g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(rows), 2)); g.instanceCount = rows.length / 2; }
     m.geometry.dispose(); m.geometry = g; m.userData.dim = Float32Array.from(B.dim); B.pos.length = B.nor.length = B.tint.length = B.idx.length = B.dim.length = B.bone.length = 0; dress(m);
   };
@@ -119,13 +121,24 @@ export function installCrew({ scene, look, field, sun }) {
     // one frame. `where`: { u, y, v } of the player's aircraft; `thrift`: "Smoothest"; `far`: metres from the camera to the middle of the field; `spare`: 0 to 3, what the governor wants given up
     see(on, t, where, thrift, far, camera, spare = 0) {
       for (const m of meshes) m.visible = on && ready; CREWED.value = on && ready ? 1 : 0; under.visible = on && ready && !thrift && (spare < 3 || far < 700); puffs.visible = under.visible && far < 700;
-      if (!on || !ready || (thrift && t - drawn < 0.045 && t > drawn)) return;
-      drawn = t; C.step(t, where); tex.needsUpdate = true;
-      // who is near enough to have fingers, and who too far to have a face: the list is written again only when that changes
-      if (camera) { const wrap = d => d - 65536 * Math.round(d / 65536), x = wrap(camera.position.x - field.x), z = wrap(camera.position.z - field.z); eye.u = x * field.ax + z * field.az; eye.v = z * field.ax - x * field.az; eye.y = camera.position.y - field.height; eye.zoom = Math.max(1, camera.projectionMatrix.elements[5] / 2.05) * (thrift ? 0.5 : 1); }
-      if (camera && C.pick(eye)) { const a = life.geometry.index; list = C.gather(whole, a.array); a.clearUpdateRanges(); a.addUpdateRange(list.folk, list.count - list.folk); a.needsUpdate = true; }
-      life.geometry.setDrawRange(0, far > 1000 - 100 * spare ? list.folk : list.count);      // (a man is smaller than a dot from there)
-      C.shadows.forEach((s, i) => { const o = i * 4; at[o] = s.u; at[o + 1] = s.v; at[o + 2] = s.h; at[o + 3] = s.k; }); atA.needsUpdate = true;
+      if (!on || !ready) return;
+      if (!(thrift && t - drawn < 0.045 && t > drawn)) step(t, where, thrift, camera);
+      C.show(life.userData.sight, F, far <= 1000 - 100 * spare);      // (a man is smaller than a dot from there)
+      for (const id in jets) parked(jets[id], C.jets[id].rows);
     },
   };
+  // the parked aircraft in the picture: of one mesh for several kinds the stretches of those, of one shape drawn often the rows of those, and as much of the shape as the nearest shows
+  function parked(m, rows) {
+    const S = m.userData.sight, g = m.geometry, T = C.T; S.start(); if (rows.length <= 2) { S.seeRows(T, F); S.end(); return; }
+    const a = g.attributes.aFrom; let n = 0, near = 1 / 0, other = false;
+    for (let i = 0; i < rows.length; i += 2) { const o = rows[i] * 12, u = T[o + 3], v = T[o + 11], d = seenAt(F.x + F.ax * u - F.az * v, F.y + T[o + 7] + 2, F.z + F.az * u + F.ax * v, 12); if (d < 0) continue; near = Math.min(near, d); if (a.array[n * 2] !== rows[i]) { a.array[n * 2] = rows[i]; a.array[n * 2 + 1] = rows[i + 1]; other = true; } n++; }
+    g.instanceCount = n; if (other) a.needsUpdate = true; if (n) for (const p of S.places) S.put(p, near); S.end();
+  }
+  function step(t, where, thrift, camera) {
+      drawn = t; C.step(t, where); tex.needsUpdate = true;
+      // who is near enough to have fingers, and who too far to have a face
+      if (camera) { const wrap = d => d - 65536 * Math.round(d / 65536), x = wrap(camera.position.x - field.x), z = wrap(camera.position.z - field.z); eye.u = x * field.ax + z * field.az; eye.v = z * field.ax - x * field.az; eye.y = camera.position.y - field.height; eye.zoom = Math.max(1, camera.projectionMatrix.elements[5] / 2.05) * (thrift ? 0.5 : 1); }
+      if (camera) C.pick(eye);
+      C.shadows.forEach((s, i) => { const o = i * 4; at[o] = s.u; at[o + 1] = s.v; at[o + 2] = s.h; at[o + 3] = s.k; }); atA.needsUpdate = true;
+  }
 }

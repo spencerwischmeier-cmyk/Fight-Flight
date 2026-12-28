@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { kit } from './base-yard-kit.js';
 import { FIELD, builder, SLOPE_LAMPS, approachBars } from './base.js';
 import { GROUND } from './base-ground.js';
+import { InSight, inPlaces } from './in-sight.js';
 
 const IRON = [0.30, 0.31, 0.32], YELLOW = [0.62, 0.42, 0.03], ORANGE = [0.55, 0.15, 0.025], COLLAR = [0.200, 0.192, 0.172], DARK = [0.03, 0.03, 0.034], LENS = [0.9, 0.85, 0.75], GLOSS = -0.35, PANE = -1;
 
@@ -134,24 +135,25 @@ void main() {
 const GRASS_FRAG = /* glsl */`varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }`;
 
 const LOOK = new THREE.Vector3();
-function grassShape() {
-  const g = new THREE.InstancedBufferGeometry(), blade = [], idx = [], n = GRASS.blades;
+// one shape for each box: over the paving, where nothing grows, the nearer two are not drawn at all (a start from the middle of the runway had 2,000 tufts in them that all came to nothing)
+function grassShapes() {
+  const blade = [], idx = [], n = GRASS.blades;
   for (let b = 0; b < n; b++) { const o = b * 5, a = b / n; blade.push(a, 0, -1, a, 0, 1, a, 0.6, -1, a, 0.6, 1, a, 1, 0); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
-  const count = GRASS.boxes.reduce((s, b) => s + b[1], 0), t = new Float32Array(count * 4); let i = 0, seed = 7;
+  const count = GRASS.boxes.reduce((s, b) => s + b[1], 0), t = GRASS.boxes.map(b => new Float32Array(b[1] * 4)), at = t.map(() => 0); let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  // (the boxes mixed evenly through the list: drawing only the first half of it thins them all alike, see update())
-  for (let j = 0; j < count; j++) for (const [size, k] of GRASS.boxes) if (Math.floor((j + 1) * k / count) > Math.floor(j * k / count)) { t[i] = rnd(); t[i + 1] = rnd(); t[i + 2] = size; t[i + 3] = rnd(); i += 4; }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 5 * 3), 3));      // (unused; three wants one)
-  g.setAttribute('aBlade', new THREE.BufferAttribute(new Float32Array(blade), 3)); g.setAttribute('aTuft', new THREE.InstancedBufferAttribute(t, 4)); g.setIndex(idx); g.instanceCount = count;
-  return g;
+  for (let j = 0; j < count; j++) GRASS.boxes.forEach(([size, k], b) => { if (Math.floor((j + 1) * k / count) > Math.floor(j * k / count)) { const i = at[b]; t[b][i] = rnd(); t[b][i + 1] = rnd(); t[b][i + 2] = size; t[b][i + 3] = rnd(); at[b] += 4; } });
+  const position = new THREE.BufferAttribute(new Float32Array(n * 5 * 3), 3), aBlade = new THREE.BufferAttribute(new Float32Array(blade), 3), index = new THREE.BufferAttribute(new Uint16Array(idx), 1);      // (position: unused; three wants one)
+  return t.map((a, b) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', position); g.setAttribute('aBlade', aBlade); g.setAttribute('aTuft', new THREE.InstancedBufferAttribute(a, 4)); g.setIndex(index); g.instanceCount = GRASS.boxes[b][1]; return g; });
 }
+// how far it is from (u, v) to the nearest grass there can be, metres, at the least: some of the terms of `hem` in the shader above, none of which changes faster than one walks
+const toGrass = (u, v) => { const x = Math.abs(u), off = Math.max(Math.abs(v) - 27, x - 524), taxi = Math.max(Math.abs(v + 62) - 8, x - 470), apron = Math.max(Math.abs(u + 30) - 222, v + 68, -152 - v); return -Math.min(off, taxi, apron); };
 
 // Both of them, as scenery.js uses them: `tasks` (a piece a frame), shade(lit, open), update(camera, near, smooth).
 export class FieldGround {
   constructor({ scene, field, ground, material, shared }) {
     this.field = field; this.lit = 1; this.open = 1;
     const m = this.lamps = new THREE.Mesh(new THREE.BufferGeometry(), material); m.name = 'field lamps'; m.frustumCulled = false; m.visible = false; m.geometry.setDrawRange(0, 0); scene.add(m);
-    const b = builder(); this.tasks = lampJobs(b, field, ground);
+    const b = builder(), places = []; this.tasks = inPlaces(b, lampJobs(b, field, ground), places, { cell: 120 }); this.sight = new InSight(m, places);
     this.tasks.push(() => {
       const g = m.geometry, n = b.pos.length / 3, nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(b.tint), 4));
@@ -160,8 +162,9 @@ export class FieldGround {
     });
     this.u = { uCam: { value: new THREE.Vector3() }, uAim: { value: new THREE.Vector4() }, uOpen: { value: new THREE.Vector2(1, 1) }, uPix: { value: 0.002 }, uGale: { value: 0.6 }, ...Object.fromEntries(['uSunDir', 'uSunLow', 'uAmbSky', 'uTime', 'uSunK', 'uAmbK', 'uFill', 'uWeather', 'uDrift', 'uShadeLow', 'uLamps'].map(k => [k, shared[k]])),
       uSunHere: GROUND.uSunHere, uJetAt: GROUND.uJetAt, uJetWay: GROUND.uJetWay, uWetGround: GROUND.uWetGround };
-    this.grass = new THREE.Mesh(grassShape(), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
-    this.grass.name = 'grass'; this.tufts = this.grass.geometry.instanceCount; this.grass.frustumCulled = false; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
+    const straw = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: GRASS_VERT, fragmentShader: GRASS_FRAG, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    this.grass = new THREE.Group(); this.tufts = grassShapes().map((g, i) => { const m = new THREE.Mesh(g, straw); m.name = `grass ${GRASS.boxes[i][0]}`; m.frustumCulled = false; this.grass.add(m); return m; });
+    this.grass.name = 'grass'; this.grass.visible = false; this.grass.rotation.y = -field.heading; scene.add(this.grass);
   }
   shade(lit, open) {
     this.lit = lit; this.open = open; this.u.uOpen.value.set(lit, 0.5 + 0.5 * open);
@@ -169,15 +172,15 @@ export class FieldGround {
     for (let i = 0; i < a.count; i++) { a.array[i * 2] = lit * 255; a.array[i * 2 + 1] = open * 255; } a.needsUpdate = true;
   }
   update(camera, x, z, near, smooth, sky, spare = 0) {       // (x, z: from the camera to the middle of the field; spare, 0 to 3: what the governor wants given up)
-    this.lamps.visible = near && !!this.ready;
+    this.lamps.visible = near && !!this.ready; if (this.lamps.visible) this.sight.see();
     const c = camera.position, F = this.field, u = -x * F.ax - z * F.az, v = -z * F.ax + x * F.az, up = c.y - F.height;
     this.grass.visible = !smooth && near && up < 11 && Math.abs(u) < 720 && Math.abs(v) < 245;
     if (!this.grass.visible) return;
-    this.grass.geometry.instanceCount = Math.round(this.tufts * (1 - 0.22 * spare));
     this.grass.position.set(c.x + x, F.height, c.z + z); this.u.uCam.value.set(u, up, v);
     // the boxes lie before the lens, not round it: from where the picture's lower edge meets the ground (six metres on through a long lens at a man's knee)
     camera.getWorldDirection(LOOK); const l = Math.hypot(LOOK.x, LOOK.z), low = Math.asin(-LOOK.y) + camera.fov * Math.PI / 360, foot = l < 0.3 ? 0 : Math.min(45, up / Math.tan(Math.max(0.02, low))) * Math.min(1, l * 1.2), k = l < 0.3 ? 0 : 0.36 * l;
     const du = (LOOK.x * F.ax + LOOK.z * F.az) / (l || 1), dv = (LOOK.z * F.ax - LOOK.x * F.az) / (l || 1); this.u.uAim.value.set(du * Math.max(0, foot), dv * Math.max(0, foot), du * k, dv * k);
+    this.tufts.forEach((m, i) => { const [box, n] = GRASS.boxes[i], A = this.u.uAim.value; m.visible = toGrass(u + A.x + A.z * box, v + A.y + A.w * box) < box / 2; m.geometry.instanceCount = Math.round(n * (1 - 0.22 * spare)); });
     this.u.uPix.value = 2 * Math.tan(camera.fov * Math.PI / 360) / 780; this.u.uGale.value = sky === 'storm' ? 1.5 : sky === 'mist' || sky === 'dawn' ? 0.35 : 0.7;
   }
 }
