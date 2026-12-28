@@ -57,8 +57,8 @@ uniform sampler2D uCloudTex, uProbe;
 uniform vec2 uVeilRes;
 uniform float uVeilOn;      // 0 in the showroom: no weather indoors
 uniform vec4 uMurk;         // falling snow: its colour, and how much light a metre of it takes
-float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
-` + CLOUD_FIELD;
+uniform sampler2D uMist; uniform float uMistOn; uniform vec3 uMistAt;      // cloud between the eye and the aircraft (the probe's second dot): how thick it lies on the way to its middle, and how that changes over each metre away from there; whether there can be any (Jet._mist); and where the middle is
+`;
 // A cloud between the jet and the sun dims the sun, and only the sun: said where three.js reads that light, or the burner, a
 // blast and a missile's motor (all by the one point light, src/moment.js) would go dark under every cloud as well.
 const SUN_AT = 'getDirectionalLightInfo( directionalLight, directLight );';
@@ -115,13 +115,11 @@ const NOOK = /* glsl */`
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
-  float od = 0.0;
-  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet. None at all below the foot of every cloud, over the land and the sea, and in the hall: round 30)
-  vec4 w = vec4(0.0); if (uVeilOn > 0.5 && max(cameraPosition.y, vVeilWorld.y) > CLOUD_BASE + LOOK.x) w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
-  float jv = w.r > 0.004 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.0;
-  if (w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
+  // (round 31: how thick, the probe says once for the whole aircraft. Three looks into the clouds for every point of its skin were a third of what that point cost, and grainy)
+  vec4 mist = vec4(0.0); if (uMistOn > 0.5) mist = texture2D(uMist, vec2(0.5));
+  float od = clamp(mist.w + dot(mist.xyz, vVeilWorld - uMistAt), 0.0, 2.0 * mist.w);
   if (od > 0.0) {
-    float tv = exp(-od / 3.0 * length(toFrag) * SIGMA);
+    float tv = exp(-od * length(toFrag) * 0.05);      // (0.05: SIGMA in shaders.js)
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
     gl_FragColor.rgb = mix(cl.rgb / max(1.0 - cl.a, 0.25), gl_FragColor.rgb, tv);
   }
@@ -181,7 +179,10 @@ precision highp sampler2D;
 precision highp sampler3D;
 #define saturate(x) clamp(x, 0.0, 1.0)
 in vec2 vUv;
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 fragMist;      // (for VEIL_MAIN)
+uniform mat3 uReach;        // the aircraft's right, up and tail, each as long as it reaches that way
+uniform float uMistOn;
 uniform vec3 uSunDir, uCamPos, uJetPos;
 uniform float uStruck;      // 1 while a stroke of lightning stands in for the sun: no cloud is in its way
 uniform float uHill;        // 1 while a hill stands between the jet and the sun (Jet._hill)
@@ -190,7 +191,15 @@ uniform float uMeter, uOpen; // ...how bright this sky's pictures are as a rule 
 uniform sampler2D uWas; uniform vec2 uEase;      // the dot of the frame before, and how much of the way the iris goes in one frame: closing, and opening
 float remap(float x, float a, float b, float c, float d) { return c + (x - a) / (b - a) * (d - c); }
 ` + CLOUD_FIELD + /* glsl */`
+float thick(vec3 p) { vec4 w = weatherAt(leant(p)); return w.r > 0.004 ? cloudDensity(p, w, 0.0, true) : 0.0; }
 void main() {
+  // the mist between the eye and the aircraft: how thick it is on the whole on the way to its middle, and at its two tips, back and belly, nose and tail: whatever lies to one side has half of the difference on its own way there
+  fragMist = vec4(0.0);
+  if (uMistOn > 0.5) {
+    float mean = 0.0, most = 0.0; for (int i = 0; i < 8; i++) mean += 0.125 * thick(mix(uCamPos, uJetPos, (float(i) + 0.5) / 8.0));
+    for (int i = 0; i < 3; i++) { vec3 r = uReach[i]; float half1 = 0.125 * (thick(uJetPos + r) + thick(uJetPos + 0.5 * r) - thick(uJetPos - r) - thick(uJetPos - 0.5 * r)) * 1.3333; fragMist.xyz += r * (half1 / dot(r, r)); most = max(most, abs(half1)); }
+    fragMist.w = max(mean, most);
+  }
   // how much sun reaches the jet, and how thick the air is at the camera
   float od = 0.0, s = 40.0, t = 0.0;
   for (int i = 0; i < 9; i++) {
@@ -1083,12 +1092,12 @@ export class Jet {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
-    const dot = () => { const t = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType }); t.texture.minFilter = t.texture.magFilter = THREE.NearestFilter; return t; };      // (one dot; half floats, or the iris could not move by less than a step that is seen)
+    const dot = () => { const t = new THREE.WebGLRenderTarget(1, 1, { count: 2, depthBuffer: false, type: THREE.HalfFloatType }); for (const x of t.textures) x.minFilter = x.magFilter = THREE.NearestFilter; return t; };      // (one dot; half floats, or the iris could not move by less than a step that is seen)
     this.probeRT = dot(); this.probeWas = dot();       // (two of them, turn about: each frame's reads the one before, _meter)
-    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, uWas: { value: null }, uEase: { value: new THREE.Vector2(1, 1) }, ...world.field });
+    this.probe = new Pass(PROBE_FRAG, { uSunDir: world.shared.uSunDir, uCamPos: world.shared.uCamPos, uJetPos: { value: new THREE.Vector3() }, uReach: { value: new THREE.Matrix3() }, uMistOn: { value: 0 }, uHill: { value: 0 }, uStruck: { value: 0 }, uSeen: { value: null }, uMeter: { value: 0 }, uOpen: { value: 1 }, uWas: { value: null }, uEase: { value: new THREE.Vector2(1, 1) }, ...world.field });
     this.moment = new Moment(); this.burnNow = 0;      // what else throws light: blasts, motors, lightning (src/moment.js)
     this.hill = 0; this.hillIn = 0;
-    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
+    this.shared = { uCloudTex: { value: null }, uProbe: { value: this.probeRT.texture }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uVeilOn: { value: 1 }, uGround: { value: new THREE.Vector3() }, uAloft: { value: new THREE.Vector3() }, uDeck: { value: new THREE.Vector3() }, uMist: { value: this.probeRT.textures[1] }, uMistOn: { value: 0 }, uMistAt: { value: new THREE.Vector3() }, ...(this.nooks = new Nooks()).uniforms, ...world.field };
     this.clearSky = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1); this.clearSky.needsUpdate = true;      // "nothing between the jet and the light", for the showroom
     // for everything further away than the player's own jet: enemies, missiles, smoke
     this.far = {
@@ -1785,6 +1794,14 @@ export class Jet {
     this.bend.x += (lim(side) * 0.0095 - this.bend.x) * e; this.bend.y += (lim(up) * 0.0095 - this.bend.y) * e;
   }
 
+  // The mist between the eye and the aircraft, for VEIL_MAIN: whether there can be any (hardly ever, but among clouds: then nobody asks), and which way the aircraft reaches: the probe looks there
+  _mist(world, camera, pos, studio) {
+    const c = camera.matrixWorld.elements, R = this.group.matrixWorld.elements, S = this.model.size, x = c[12], y = c[13], z = c[14], span = 0.4 * (S?.span ?? 13), long = S?.box ? 0.4 * (S.box.max.z - S.box.min.z) : 7;
+    const on = !studio && world.cloudsOn !== false && !!world.cloudNear?.((x + pos.x) / 2, Math.max(y, pos.y), (z + pos.z) / 2, 25 + 0.5 * Math.hypot(x - pos.x, y - pos.y, z - pos.z)) ? 1 : 0;
+    this.probe.u.uMistOn.value = this.shared.uMistOn.value = on; if (!on) return;
+    this.probe.u.uReach.value.set(R[0] * span, R[4] * 3, R[8] * long, R[1] * span, R[5] * 3, R[9] * long, R[2] * span, R[6] * 3, R[10] * long); this.shared.uMistAt.value.copy(pos);
+  }
+
   // The camera's iris follows what is in the picture, in about a second and a half (the probe measures and eases it: PROBE_FRAG). From the
   // seat the dark cockpit fills half of the picture and is not what the eye is set by. The first time it is put there at once.
   _meter(world, studio, inside) {
@@ -1913,9 +1930,10 @@ export class Jet {
     }
     // (a hill in the way of the sun: the jet in its shadow is lit by the sky alone, as the land and the water beside it are. Asked four times a second)
     // (or, with the sun low, by what glows over the ridge as well: _ridge, above)
+    this._mist(world, camera, pos, studio);
     this.probe.u.uJetPos.value.copy(pos); this.probe.u.uStruck.value = M.struck > 0 ? 1 : 0;
     this._meter(world, studio, inside);
-    this.probe.render(renderer, this.probeRT);
+    this.probe.render(renderer, this.probeRT); this.shared.uMist.value = this.probeRT.textures?.[1] ?? null;
     this.smoke.mesh.visible = !studio && this.smokeT > 0;
     if (this.smoke.mesh.visible) {
       this.smoke.sun.copy(sunDir); this.smoke.rebuild(camera.position);

@@ -419,6 +419,14 @@ export class World {
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 
+  // Can there be any cloud at all within r metres of a place, up to 95 m to the side of where the map has it (leant() in shaders.js)? Asked of the map alone: no is certain, yes is not. For the mist on the aircraft (Jet._mist)
+  cloudNear(x, y, z, r) {
+    const low = 1400 + this.field.uCloudLook.value.x, gone = this.field.uDrift.value, w = this.weather, N = w.N, M = N - 1, d = w.texture.image.data; if (y + r < low) return false;
+    const up = Math.max(y - low, 0), qx = x - 0.295 * up - gone.x, qz = z - 0.123 * up - gone.y, wide = r + 125 + 0.3 * r, x1 = Math.floor((qx + wide) / 128 + 0.5), z1 = Math.floor((qz + wide) / 128 + 0.5);
+    for (let j = Math.floor((qz - wide) / 128 - 0.5); j <= z1; j++) for (let i = Math.floor((qx - wide) / 128 - 0.5); i <= x1; i++) { const k = ((j & M) * N + (i & M)) * 4; if (d[k] > 1 && y - r < low + Math.max(d[k + 1] / 255, 0.04) * 5000 + 600) return true; }
+    return false;
+  }
+
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
   _shape(u, v, w) {
     const N = this.shapeN, M = N - 1, d = this.shapeData, out = this._n;
