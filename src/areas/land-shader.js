@@ -226,7 +226,7 @@ ${L ? /* glsl */`
     float deep5 = c5.b, tone5 = c5.a; vec2 n5 = (c5.rg - 0.498) * 2.0;
     // (every crown a green of its own; whole stretches run to yellow or to blue; here and there one is in flower)
     leafy = ${v3(L.colour)} * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone5) * mix(vec3(0.84, 0.92, 1.04), vec3(1.20, 1.08, 0.90), smoothstep(0.30, 0.70, 0.6 * big + 0.4 * mid)); leafy = mix(leafy, vec3(0.30, 0.17, 0.045), 0.75 * step(0.993, tone5) * step(metres, 6.0));
-    leafy *= 0.14 + 1.03 * deep5;
+    leafy *= 0.07 + 0.70 * deep5;
     leafy *= (0.62 + 0.62 * fine) * (0.70 + 0.52 * mid);
     // (whoever looks low over a forest sees the sides of its trees that are turned to him: the dark ones toward the sun, the light ones away from it)
     float low5 = 1.0 - smoothstep(0.05, 0.70, -rd.y);
