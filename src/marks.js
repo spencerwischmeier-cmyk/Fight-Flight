@@ -33,12 +33,13 @@ export function installPartMarks(game, { label }) {
   const stroke = lineOf;
 
   function ship(hud, F, camera) {
-    const g = hud.g, t = combat.target;
+    const g = hud.g, t = combat.target, great = game.boss?.shows?.(F) ? game.boss : null;
     let any = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (const k of KINDS) named[k] = null;
     g.beginPath();
     for (const e of F.slots) {
       if (!e.alive || !e.on) continue;
+      if (great && e !== t && (!great.about(e) || F.dist > 3000)) continue;          // (a boss: only what the step is about, and nothing over it from far off: it is to be looked at)
       const x = e.sx, y = e.sy, k = e.fort.kind;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       if (e === t) continue;
@@ -50,7 +51,7 @@ export function installPartMarks(game, { label }) {
       g.globalAlpha = 0.9; stroke(g, INK, 1.3); g.globalAlpha = 1;
       const over = t?.alive && t.own === F ? t.fort.kind : '';          // (the chosen part has its name already)
       list.length = 0;
-      for (const k of KINDS) if (named[k] && k !== over) list.push(named[k]);
+      if (!great || x1 - x0 > 230) for (const k of KINDS) if (named[k] && k !== over) list.push(named[k]);
       list.sort(byHeight);
       g.font = SMALL; g.fillStyle = INK;
       // (close by, each name beside its part; further off, with the parts crowded together, in a column beside the ship with a

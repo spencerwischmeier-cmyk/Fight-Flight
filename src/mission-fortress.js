@@ -9,11 +9,12 @@
 //   soft         a share of the usual armour for a kind of part ({ engine, core })
 //   seen         how near the jet has to come for the ship to be found
 import { wrap } from './mission-logic.js';
+import { game } from './game.js';
 
 const ECHO = 5;              // seconds between two echoes on the radar
 const CLEAR = 6;             // seconds an echo stays good after a flash has shown the ship
 const FLASH = 15000;         // a flash shows it from this far off (metres)
-const UNDER = 170;           // this near its middle over the ground, and below it, is under it (metres)
+const UNDER = 330;           // this near its middle over the ground, and below it, is under it (metres)
 const FALLS = 20;            // seconds the fall takes (src/fortress.js, FALL)
 
 export class Hunt {
@@ -45,7 +46,7 @@ export class Hunt {
   // Found: the real ship, coming up out of the cloud where its echo was.
   _find() {
     this._send(this.x, this.z, 1760);          // (its tower just clear of the cloud, and rising)
-    this.at.name = 'Nightwharf';
+    this.at.name = 'Nightwharf'; game.boss?.raise?.({ id: 'nightwharf', F: this.F, film: true });
     this.tell.found?.();
   }
 
@@ -86,7 +87,8 @@ export class Hunt {
         this.tell.echo?.(false);
       }
       f.echo = Math.hypot(wrap(this.at.x - P.pos.x), wrap(this.at.z - P.pos.z));
-      if (d < (this.sharp > 0 ? this.spec.seen * 1.35 : this.spec.seen) && !P.dead) this._find();
+      const near = this.sharp > 0 ? this.spec.seen * 1.35 : this.spec.seen; if (d < near + 4200 && !P.dead) game.boss?.omen?.((near + 4200 - d) / 4200);          // (the world changes before it is seen)
+      if (d < near && !P.dead) this._find();
     } else if (this.state === 'up') {
       if (F.phase === 'falling') { this.state = 'falling'; this.warned = this.under = false; }
       else if (!F.busy) this.state = 'down';               // (cleared away by something else: nothing is left to wait for)
@@ -97,7 +99,7 @@ export class Hunt {
       this.under = !P.dead && d > -20 && over < 700;
       if (this.under && !this.warned) { this.warned = true; this.tell.under?.(); }
       this.hurtT -= dt;
-      if (this.hurtT <= 0 && f.left < FALLS - 3.5 && !P.dead && !(P.invuln > 0) && ((over < UNDER && d > -30 && d < 90) || (f.left < 0.4 && over < 420 && P.pos.y < 420))) { this.hurtT = 4; this.C._hurt?.(60, 'crash'); }
+      if (this.hurtT <= 0 && f.left < FALLS - 3.5 && !P.dead && !(P.invuln > 0) && ((over < UNDER && d > -60 && d < 160) || (f.left < 0.4 && over < 420 && P.pos.y < 420))) { this.hurtT = 4; this.C._hurt?.(60, 'crash'); }
       if (!F.busy) { this.state = 'down'; this.tell.fell?.(); }
     }
     if (F.drones) { if (F.droneT > this.droneT && this.C.alive && --this.pairs <= 0) F.drones = false; this.droneT = F.droneT; }       // (a pair has gone: the fight's own clock for them jumps back)

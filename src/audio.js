@@ -966,7 +966,8 @@ export class Sound {
 
   // The mood of a flight, for whoever would rather not touch the scene: 'boss' (an enormous enemy), 'storm' (bad weather),
   // 'low' (under the radar), or null for the usual fight music. It counts only while flying; whoever sets it sets it back.
-  setMood(mood) { mood = mood || null; if (mood === (this.mood ?? null)) return; this.mood = mood; this._music(); }
+  setMood(mood) { mood = mood || null; if (mood === 'boss') mood = game.boss?.music ?? mood;          // (a boss may have a piece of its own: src/boss.js. 'hush': none at all, for the breath in which it falls)
+    if (mood === (this.mood ?? null)) return; this.mood = mood; this._music(); }
 
   _cue(deck, kind, next = false) {
     const want = kind === 'fight' ? this._loud() : this._calm();

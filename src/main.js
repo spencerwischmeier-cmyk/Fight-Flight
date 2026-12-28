@@ -775,7 +775,7 @@ function tick(now) {
   if (document.hidden || lost) { last = now; return; }
   if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
-  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.shave?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
+  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
   last = now;
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
@@ -786,7 +786,7 @@ function tick(now) {
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
   else if (nav.held) input.gun = false;           // (Cross, still down from pressing a menu button, is not the gun)
-  if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
+  if (game.boss?.filming) input = game.boss.hands; else if (killcam?.on) input = killcam.hands;         // replay: (the jet flies itself level while the picture is elsewhere) end replay
   const down = started && combat.player.dead, wasCovered = covered; covered = underPage(); game.hid = covered || !!table?.on || away();      // (`hid`: nothing of the world is in the picture)
   if (wasCovered && !covered) world.reset = true;            // (seen again: the cloud picture starts afresh)
   if (!paused) try {
@@ -838,7 +838,7 @@ function tick(now) {
     if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else try { draw(); misdrawn = 0; } catch (e) { if (++misdrawn === 3) net?.threw(e); throw e; }      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
-    if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
+    if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on && !game.boss?.filming) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
     if (PERF) t3 = performance.now();
   }
   emit('frame', dt);
