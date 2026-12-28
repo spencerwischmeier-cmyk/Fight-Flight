@@ -2,6 +2,7 @@
 // debrief the islands from above, the line drawing itself across them, and the marks coming up as it reaches them. menus.js fetches this behind the title.
 import { game, on } from './game.js';
 import { WORLD } from './island-shape.js';
+import { areaOf } from './areas/areas.js';
 
 const num = n => Math.round(n).toLocaleString('en-US'), MANY = 720, EVERY = 1.5;
 // One flight's track. Pure but for what it is told (tools/menupagestest.node.mjs).
@@ -46,8 +47,8 @@ export function* relief(out, W, H, up, m, step = 150) {
   } }
 }
 // A picture of the ground made behind whatever moves, some four milliseconds a frame; `done(canvas)` when it is there. Returns what calls it off.
-function chartOf(W, H, x, z, m, step, done) {
-  const up = game.scenery?.heightAt; if (!up || !(W > 0 && H > 0)) return () => {};
+function chartOf(W, H, x, z, m, step, done, up = game.scenery?.heightAt) {
+  if (!up || !(W > 0 && H > 0)) return () => {};
   const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d'), im = k.createImageData(W, H), job = relief(im.data, W, H, (i, j) => up(x + (i + 0.5) * m, z + (j + 0.5) * m), m, step); let off = false;
   const go = () => { if (off) return; const t0 = performance.now(); do if (job.next().done) { k.putImageData(im, 0, 0); done(c); return; } while (performance.now() - t0 < 4); requestAnimationFrame(go); }; go();
   return () => { off = true; };
@@ -91,7 +92,14 @@ export function installPath({ still = () => true } = {}) {
   // (once the page has settled into its new shape: its cards may find other room, and the picture with them)
   let turned = 0; globalThis.addEventListener?.('resize', () => { clearTimeout(turned); turned = setTimeout(() => { if (cv?.offsetParent && !sheet.hidden && !document.body.classList.contains('holo')) { go++; draw(1); } }, 90); });
   // the whole world, small, for the list of missions: made once, behind the menu; `then` is told when it is there
+  // (`id`: of a country of its own instead, from edge to edge, asked of its plain numbers before it is made: its shape first, a little a frame)
+  const lands = new Map();
+  function country(id, then) {
+    let it = lands.get(id); if (it) { it.tell = then ?? it.tell; return it.map; } const L = areaOf(id); if (!L) return null; lands.set(id, it = { map: null, tell: then }); const A = L.area, S = A.shape;
+    const draw_ = () => chartOf(256, 256, WORLD / 2 - A.size / 2, WORLD / 2 - A.size / 2, A.size / 256, 200, c => { it.map = c; it.tell?.(); }, L.heightAt);
+    const go = () => { if (S?.making && !S.ready && !L.heights.whole) { const t0 = performance.now(), job = S.making(); do if (job.next().done) { requestAnimationFrame(draw_); return; } while (performance.now() - t0 < 4); requestAnimationFrame(go); } else draw_(); }; go(); return null;
+  }
   let world = null, asked = false, tell = null;
-  function whole(then) { if (world) return world; tell = then ?? tell; if (!asked) { asked = true; chartOf(256, 256, 0, 0, WORLD / 256, 400, c => { world = c; tell?.(); }); } return null; }
+  function whole(then, id = null) { if (id && areaOf(id)) return country(id, then); if (world) return world; tell = then ?? tell; if (!asked) { asked = true; chartOf(256, 256, 0, 0, WORLD / 256, 400, c => { world = c; tell?.(); }); } return null; }
   return { track, show, whole, get any() { return track.n > 8; } };
 }

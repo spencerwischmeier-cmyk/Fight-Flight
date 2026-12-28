@@ -63,8 +63,9 @@ if (who === 'nine' || who === 'fourteen') {
   is(`${ALL[N].name} is won`, 'mission-debrief', main() && /^Act report/.test(text(ring())), [text(ring()), amber()]); console.log('     ', text($('db-sub')), '|', text($('db-title')), '|', text($('db-note')));
   await push(CROSS, 120); is('Cross, the report', 'mission-end', main(), [text(ring()), amber()]); const h = text($('mission-end').querySelector('h2')); console.log('     ', text($('end-sub')), '|', h, '|', text($('end-words')), '|', text($('end-note')), '|', $('end-table').children.length / 5, 'rows');
   check('   it says which end this is', h === (ten ? 'Act one complete' : 'Act two complete') && (ten ? /act one . ten missions/ : /act two . \w+ missions/).test(text($('end-sub'))), [h, text($('end-sub'))]);
-  await push(CROSS, 120); if (ten) { is('Cross, the next mission', 'mission-brief', text($('br-name')) === ACT_TWO[0].name, text($('br-name'))); await push(CIRCLE); is('   Circle', 'mission-list'); await push(CIRCLE); is('   Circle, the acts', 'mission-acts'); await push(CIRCLE, 60); }
-  if (/honours/.test(at('   to the main menu'))) await push(CIRCLE, 60); is('the main menu', menu); const line = text($('go-first')); check('   its first button', ten ? line.startsWith(`Next: ${ACT_TWO[0].name}`) : /^(Daily|Duel)/.test(line), line); console.log('     ', line, '|', $('campaign').dataset.say);
+  const on = ACTS[ten ? 1 : 2].missions[0];
+  await push(CROSS, 120); is('Cross, the next mission', 'mission-brief', text($('br-name')) === on.name, text($('br-name'))); await push(CIRCLE); is('   Circle', 'mission-list'); await push(CIRCLE); is('   Circle, the acts', 'mission-acts'); await push(CIRCLE, 60);
+  if (/honours/.test(at('   to the main menu'))) await push(CIRCLE, 60); is('the main menu', menu); const line = text($('go-first')); check('   its first button', line.startsWith(`Next: ${on.name}`), line); console.log('     ', line, '|', $('campaign').dataset.say);
   // (the page can be read again from the list)
   $('campaign').click(); await run(10); g().missions.showAct(ten ? 1 : 2); await run(10); $('list-end').click(); await run(60); is('Act report on the act\u2019s list', 'mission-end', text($('mission-end').querySelector('h2')) === h, text($('mission-end').querySelector('h2')));
   await push(CIRCLE); is('   Circle', 'mission-acts');

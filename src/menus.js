@@ -7,6 +7,7 @@
 import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
 import { jetPic, SHEET } from './jet-pics.js';
+import { areaOf } from './areas/areas.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { installActFilm } from './act-film.js';
@@ -203,7 +204,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
-    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
+    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at, m?.area);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
   const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
@@ -225,12 +226,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // The islands from above, small, with a mark where this one is flown.
   let charted = null;
-  function chart(cv, spot) {
-    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot];
-    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); });
+  function chart(cv, spot, area = null) {          // (a mission in a country of its own: that country, from edge to edge)
+    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot, area]; const land = areaOf(area)?.area ?? null;
+    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); }, land ? area : null);
     c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 2;
     if (map) c.drawImage(map, 0, 0); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, n); c.moveTo(0, i * 64); c.lineTo(n, i * 64); c.stroke(); }
-    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
+    if (spot) { const at = v => (land ? (v - WORLD / 2) / land.size + 0.5 : ((v % WORLD) + WORLD) % WORLD / WORLD) * n, x = at(spot.x), y = at(spot.z); c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
   }
 
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.

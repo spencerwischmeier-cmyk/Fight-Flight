@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
 import { missionOf } from './acts.js';
-import { areaOf } from './areas/areas.js';
+import { areaOf, worldOf } from './areas/areas.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
@@ -96,7 +96,9 @@ export function installTable({ renderer, world, post }) {
   const lieOf = m => (m?.area ? areaOf(m.area) : null) ?? game.scenery;
   // Its shape may have to be worked out before the first height can be asked (`shape.making`, a second's work in small steps): a little a frame while the list or the page of acts still stands there, else over the bare glass. True: it is there.
   function shaped(m, ms) {
-    const L = lieOf(m), S = L?.area?.shape; if (!S?.making || S.ready || L.heights?.whole) return true;
+    // (one over the home islands, asked for while another country is up: that one goes first. At once as a briefing opens; from the list nothing is laid out until then)
+    const L = lieOf(m), S = L?.area?.shape; if (!areaOf(m?.area) && worldOf(game.areas?.at ?? 'home') !== 'home') { if (ms > 8) game.areas.go(m?.area ?? 'home').catch(() => {}); return worldOf(game.areas.at) === 'home'; }
+    if (!S?.making || S.ready || L.heights?.whole) return true;
     const end = performance.now() + ms, it = S.making(); do { if (it.next().done) return true; } while (performance.now() < end); return false;
   }
   const heightAt = (x, z) => (lie ?? game.scenery)?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
