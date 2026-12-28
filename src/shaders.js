@@ -476,8 +476,8 @@ uniform vec2 uTexel;
 uniform vec3 uCamPos, uCamRight, uCamUp, uCamFwd;
 uniform vec3 uPrevPos, uPrevRight, uPrevUp, uPrevFwd;
 uniform float uReset, uFresh, uEven;   // uFresh: how much of this frame goes into the picture; uEven: how much of that is the neighbours'
-#define HIT_K 2.0
-#define HIT_W 5.0
+#define HIT_K 1.6
+#define HIT_W 4.0
 #define HIT_D 1.0
 #define HIT_A 0.6
 uniform vec4 uRays;                    // the new rays' own picture where it is coarser than this one: one over its size (xy), and how far this frame's rays are moved, as a share of the whole picture (zw). x 0: they lie point on point
@@ -935,7 +935,7 @@ vec3 rainbow(vec3 rd) {
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
 // squares. So it is read as a smooth curve through its points instead: four reads for one. (In flight too since round 27: at dusk the lit rims were stairs three points
 // high. Not for the sea from under the clouds: there is nothing between it and the eye but rain and haze, which have no rims)
-uniform float uFeet; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
+uniform float uFeet, uCrisp; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
 vec4 cloudsAt(vec2 uv, bool plain) {
   if (plain) return texture(uClouds, uv);
   // (the curve's weights as they are; where its four looks fall as two short curves near enough to them, three quarters of the way out from the one point: no root, no division)
@@ -943,7 +943,8 @@ vec4 cloudsAt(vec2 uv, bool plain) {
   // (round 28: two opposite ones of the four first. Both quite clear, as in all the open blue: there is no rim here, and two looks and half the sums are saved. What a third would have added is a sixtieth at most, at three points in ten thousand)
   vec4 p = texture(uClouds, b), q = texture(uClouds, a); if (min(p.a, q.a) > 0.9998) return p;
   vec2 lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f));
-  return mix(mix(p, texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), q, lo.x), lo.y);
+  vec4 c = mix(mix(p, texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), q, lo.x), lo.y);
+  c = max(c + uCrisp * (c - 0.5 * (p + q)), 0.0); c.a = min(c.a, 1.0); return c;      // (round 30: a twentieth crisper, by the two looks there are, for what fewer rays a frame leave softer)
 }
 
 void main() {

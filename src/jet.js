@@ -115,11 +115,11 @@ const NOOK = /* glsl */`
 const VEIL_MAIN = /* glsl */`
 { // mist between the camera and this bit of the jet
   vec3 toFrag = vVeilWorld - cameraPosition;
-  float jv = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float od = 0.0;
-  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet)
-  vec4 w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
-  if (uVeilOn > 0.5 && w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
+  // (the weather map's dots are a hundred metres and more apart: one look at it does for the whole way from the camera to the jet. None at all below the foot of every cloud, over the land and the sea, and in the hall: round 30)
+  vec4 w = vec4(0.0); if (uVeilOn > 0.5 && max(cameraPosition.y, vVeilWorld.y) > CLOUD_BASE + LOOK.x) w = weatherAt(leant(mix(cameraPosition, vVeilWorld, 0.5)));
+  float jv = w.r > 0.004 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) : 0.0;
+  if (w.r > 0.004) for (int i = 0; i < 3; i++) od += cloudDensity(cameraPosition + toFrag * ((float(i) + jv) / 3.0), w, 0.0, true);
   if (od > 0.0) {
     float tv = exp(-od / 3.0 * length(toFrag) * SIGMA);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes);
