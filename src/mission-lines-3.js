@@ -105,6 +105,7 @@ export const LINES_THREE = {
   v36Brief3: v('He knows. Whatever he sends will wait behind the ridges. Sand cannot hide its own dust.'),
   a36Go: a('Five lamps in a row, Ember One. Keep it at five.'),
   t36Drive: t('I have not driven one of these for years. Which one is the brake? No, do not tell me.'),
+  t36Stuck: t('The kitchen has sat down in the sand. Nobody eats tonight if we leave it.', 'driving, annoyed'),
   t36Dust: t('Dust! Behind the ridge! That is not ours, we are over here!', 'quick, for once'),
   w36Right: w('Something behind the dunes, right of the lorries.'),
   v36Left: v('Engines on the left of them. They have just been told to go.'),

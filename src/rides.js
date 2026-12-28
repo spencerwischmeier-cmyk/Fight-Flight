@@ -72,6 +72,13 @@ export class Rides {
     }
     behind('act3')?.layRides(this);
   }
+  // Their lamps, in the dark and in the dust: two sparks at the front of each and a red one behind; from far off one spark, which is how a column is seen at all
+  glow(S, cam, now, k = 1) {
+    for (const r of this.list) { const e = r.e; if (r.dead || r.out || !r.ours && !r.seen) continue; const d = e.pos.distanceTo(cam); if (d > 9000) continue; const c = Math.cos(r.h), s = Math.sin(r.h), z = Math.max(0.8, d * 0.0017), near = d < 1400;
+      for (const q of near ? [-1, 1] : [0]) { _v.set(e.pos.x - s * 6.9 + c * q, e.base + 2.5, e.pos.z - c * 6.9 - s * q); const face = Math.max(0.25, ((cam.x - _v.x) * -s + (cam.z - _v.z) * -c) / Math.max(1, d)); S.add(_v, z * (near ? 1 : 1.3), 8 * k * face, 6.2 * k * face, 3.4 * k * face, 0, 0, 0); }
+      if (d < 4000) { _v.set(e.pos.x + s * 6.8, e.base + 2.2, e.pos.z + c * 6.8); S.add(_v, z * 0.7, 3.2 * k, 0.25 * k, 0.12 * k, 0, 0, 0); } }
+    void now;
+  }
   left(ours = false) { let n = 0; for (const r of this.list) if (r.ours === ours && !r.dead && !r.out) n++; return n; }
   release() { for (const r of this.list) { if (!r.ours) this.C.remove?.(r.e); else r.e.alive = false; } for (const e of this.C.enemies) if (e.prey && !e.prey.alive) e.prey = null; this.list.length = 0; behind('act3')?.hideRides(this); }
 }

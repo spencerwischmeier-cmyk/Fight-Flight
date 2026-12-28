@@ -19,7 +19,7 @@ export const CARAVAN = {
   whys: { caravan: 'The whole caravan was lost' },
   hints: { caravan: 'Look for dust over a ridge and be there before they are over it. Whoever is nearest the lorries first.', down: 'The gun lorries shoot at you as well: come at them from the side, and low.' },
   goal: { island: 'The Long Dunes', reach: 4000 },
-  start: { at: { ...D(7000, -13700), y: 650, toward: D(11500, -10600) } },
+  start: { at: { ...D(6908, -13907), y: 340, toward: D(9620, -12420) } },          // (low behind them and a little to the left: the five, their lamps and their dust lie before him in the last light)
   caravan: { speed: 31, hp: { easy: 190, normal: 150, hard: 120 }, bite: { easy: 3, normal: 4, hard: 5 } },
   calls: { win: 'a36Win' },
   phases: [
@@ -70,7 +70,7 @@ export class Caravan extends Sand {
   _sign(x) { const M = this._mid(), a = this.mh - x.side * Math.PI / 180, lead = this.B.speed * AWAY; const w = { ...x, t: AWAY, x: M.x - Math.sin(a) * x.run - Math.sin(this.mh) * lead - this.C.player.pos.x, z: M.z - Math.cos(a) * x.run - Math.cos(this.mh) * lead - this.C.player.pos.z }; const P = this.C.player.pos; w.gx = P.x + w.x - this.goal.x; w.gz = P.z + w.z - this.goal.z; this.signs.push(w); this.tell.toast(x.what === 'helis' ? 'Dust over a ridge: helicopters' : 'Dust behind a ridge', 'bad'); this.tell.beep?.(520, 0.12, 0.08); if (!this.once('t36Dust', 6, 0, 5)) this.once(x.side > 0 ? 'w36Right' : 'v36Left', 5, 0, 5); }
   _come(w) {
     if (w.what === 'cars') { const list = this.rides.theirs(Array.from({ length: w.n }, (_, i) => ({ kind: 'guncar', x: w.gx + i * 26, z: w.gz + i * 34, h: 0, speed: 44 })), { guncar: { armour: 60, gunRange: 1300, flakRange: 0, gunEvery: 0.2 } }); list.forEach((r, i) => { r.drive = (q, dt) => this._hunt(q, dt); r.lane = 70 + 34 * i; r.hand = w.side > 0 ? 1 : -1; r.dust = 1.3; r.back = -60 - 90 * i; this.cars.push(r); }); }
-    else { const p = this.here(w.gx, w.gz, 0, _w), L = this.left, to = L[(Math.random() * L.length) | 0]?.e; const list = this.C.spawnHelis?.({ n: w.n, x: p.x, z: p.z, around: to, hold: 5, high: 48 }) ?? []; for (const e of list) this.helis.push({ e, bite: 2 }); }
+    else { const p = this.here(w.gx, w.gz, 0, _w), L = this.left, to = (this.bogged?.stuck > 0 && !this.bogged.dead ? this.bogged : L[(Math.random() * L.length) | 0])?.e; const list = this.C.spawnHelis?.({ n: w.n, x: p.x, z: p.z, around: to, hold: 5, high: 48 }) ?? []; for (const e of list) this.helis.push({ e, bite: 2 }); }
   }
   // A gun lorry: over the sand to its place beside the caravan, and along with it, firing into it
   _hunt(r, dt) {
@@ -88,8 +88,12 @@ export class Caravan extends Sand {
     this.rides.update(dt, this.lost ??= r => { if (r.ours) { this.gone++; const k = this.left.length; this.tell.toast(`${r.name === 'The aircraft' ? 'Her aircraft' : r.name === 'Tamarisk Lead' ? 'The first lorry' : 'A lorry'} is lost: ${k} left`, 'bad'); this.tell.say(r.n === 0 ? 't36Walk' : r.n === 1 ? 't36Plane' : k > 1 ? 'a36Lost' : 'a36OneLeft', 7, 0.3, 7); } else if (!r.told) { r.told = true; this.stopped++; const d = Math.min(...this.left.map(q => q.e.pos.distanceTo(r.e.pos)), 1e9); if (d > 900) this.early++; if (this.stopped === 3) this.once('q36Cars', 5, 0.8, 7); } });
     const L = this.left; this._mid(); f.done = L.length; f.total = this.ours.length ? 5 : 0; if (!L.length) { f.failed = 'caravan'; return; }
     f.complete = this.mids >= this.road.length * PARTS[n] - 60 && !this.signs.length; if (n === 2 && this.mids > this.road.length - 700) { for (const r of this.ours) r.stop = this.road.length - 40 - r.n * 45; f.complete = this.mids > this.road.length - 420; }
+    // the last of them sticks in the sand: the others drive on, and for a quarter of a minute he has two places to be in
+    if (n === 1 && this.pt > 38 && !this.bogged && L.length > 1) { this.bogged = L.at(-1); this.rides.bog(this.bogged, 17); this.tell.toast(`${this.bogged.name === 'The kitchen' ? 'The kitchen is' : 'The last one is'} stuck: stay with it`, 'bad'); this.tell.beep?.(420, 0.2, 0.1); this.once('t36Stuck', 7, 0.3, 6); }
+    if (this.bogged && !this.bogged.dead && this.bogged.stuck <= 0 && L[0]) { const want = L[0].s - (this.bogged.n - L[0].n) * 70, behindBy = want - this.bogged.s; this.bogged.speed = behindBy > 30 ? this.B.speed * 1.4 : this.B.speed; if (!this.freed) { this.freed = true; this.tell.toast('Out of the sand, and after them', 'good'); } }
     if (n === 1 && this.pt > 30) this.once('t36Kettle', 4, 0, 6); if (n === 2 && this.mids > this.road.length - 2200) this.once('t36Smell', 6, 0, 7);
   }
+  glow(S, cam, now) { this.rides.glow(S, cam, now); }
   points(put) { for (const w of this.signs) { this.here(w.gx, w.gz, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 40, _w.z, 'Dust'); } const L = this.left[0]; if (L) put(L.e.pos.x, L.e.base + 14, L.e.pos.z, 'The lorries'); }
   rows() { const L = this.left; return [['Lorries across', `${L.length} of 5`, L.length * 1000], ['Gun lorries stopped', String(this.stopped), this.stopped * 300], ...(this.early ? [['Behind their ridge still', String(this.early), this.early * 150]] : [])]; }
   keep() { const L = this.left, lead = L[0]; return { ...super.keep(), ours: L.map(r => [r.n, clamp(r.e.hp / r.e.maxHp, 0, 1)]), s: lead ? lead.s + lead.n * 70 : 0, stopped: this.stopped, early: this.early }; }

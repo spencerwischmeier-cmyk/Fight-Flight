@@ -75,7 +75,7 @@ export class Sand {
   // The wells that were lost at Ninewells burn on: columns on the horizon of every mission after it
   _smoke() { this.smoked = true; if (this.m.id === 'ninewells' || this.m.id === 'landfall') return; const [x, z] = DESERT.Ninewells; for (const i of String(this.tell.noted?.('sands-wells') || '').split(',').filter(Boolean).slice(0, 3)) { const a = +i * 40 * DEG, p = this.here(x - DESERT[this.m.goal.island][0] + 900 * Math.sin(a), z - DESERT[this.m.goal.island][1] - 900 * Math.cos(a)); p.y = this.land(p.x, p.z) + 2; this.C.scars?.columns?.add?.(p, 0.85, 1500, this.C.now - 200); } }
   update(dt, run) {
-    this.t += dt; if (!this.smoked && this.t > 1) this._smoke(); const f = this.facts; f.at = run.phase;
+    this.t += dt; this._shine ??= (S, cam, now) => this.glow(S, cam, now); if (this.C.scars && this.C.scars.also !== this._shine) this.C.scars.also = this._shine; if (!this.smoked && this.t > 1) this._smoke(); const f = this.facts; f.at = run.phase;
     if (run.phase !== this.phase) { this.phase = run.phase; this.pt = 0; this.timers.length = 0; f.complete = false; f.left = f.far = undefined; f.done = f.total = 0; if (run.phase >= 0) this.begin(run.phase, run); }
     if (run.phase < 0 || run.over) return;
     if (!this.C.player.dead) this.pt += dt;
@@ -83,6 +83,8 @@ export class Sand {
     this.step(dt, run.phase, run); this.hunters.update(dt); if ((this._postT = (this._postT ?? 0) - dt) <= 0) { this._postT = 0.2; this._posts(); } this._life?.update(dt);
   }
   begin() {} step() {}
+  // what of it burns or shines, a frame at a time, with the fight's own fires and lamps (S: the sprites; cam: the eye; src/scars.js, `also`)
+  glow() {}
   // points(put, phase): what is worth pointing at now: put(x, y, z, name) with places in the world
   mark(marks, pool, phase) {
     let n = 0, news = false; const was = marks.length;
@@ -97,5 +99,5 @@ export class Sand {
   mercy() { return [...(this.spared || this.unkind ? [['Let go home', String(this.spared), this.spared * MERCY]] : []), ...shotLeaving(this)]; }
   rows() { return this.mercy(); }
   keep() { return { heard: [...this.heard], spared: this.spared, unkind: this.unkind, shame: this.shame }; }
-  release() { this._life?.release(); }
+  release() { this._life?.release(); if (this._shine && this.C.scars?.also === this._shine) this.C.scars.also = null; }
 }

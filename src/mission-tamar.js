@@ -70,15 +70,21 @@ export class Tamar extends Sand {
   _flare() {
     // over whoever is nearest the town, on their own side of it
     let to = null, bd = 9000; const T = this.here(0, 0, 0, _v); for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site) { const d = this.far(e.pos, T) * (e.kind === 'heavy' ? 0.85 : 1); if (d < bd && !this.lit(e.pos)) { bd = d; to = e; } } if (!to) return false;
-    const l = this.far(to.pos, T) || 1, r = Math.min(l * 0.8, 3000), x = T.x + (to.pos.x - T.x) / l * r, z = T.z + (to.pos.z - T.z) / l * r; this.flares.push({ p: new THREE.Vector3(x, this.land(x, z) + Math.min(900, Math.max(420, to.pos.y - this.land(to.pos.x, to.pos.z) + 160)), z), t: this.N.burns, k: 0 });
+    const l = this.far(to.pos, T) || 1, r = Math.min(l * 0.8, 3000), x = T.x + (to.pos.x - T.x) / l * r, z = T.z + (to.pos.z - T.z) / l * r; this.flares.push({ p: new THREE.Vector3(x, this.land(x, z) + Math.min(640, Math.max(360, to.pos.y - this.land(to.pos.x, to.pos.z) + 160)), z), t: this.N.burns, k: 0 });
     const F0 = this.C.player.fwd, P = this.C.player.pos, a = Math.atan2((x - P.x) * -F0.z + (z - P.z) * F0.x, (x - P.x) * F0.x + (z - P.z) * F0.z) * 180 / Math.PI; this.tell.toast(`A flare ${Math.abs(a) < 25 ? 'ahead' : Math.abs(a) > 145 ? 'behind you' : a > 0 ? 'on your right' : 'on your left'}`, 'good'); this.tell.beep?.(700, 0.1, 0.05); return true;
   }
   _burn(dt) {
-    const C = this.C; for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.p.y -= 9 * dt; f.p.x += 3 * dt; if ((f.t -= dt) <= 0) { this.flares.splice(i, 1); continue; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 13 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.4) C._spawn?.('smoke', f.p, 2, 6, 1, 3.2, 3, 13); }
+    const C = this.C; for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.p.y -= 9 * dt; f.p.x += 3 * dt; if ((f.t -= dt) <= 0) { this.flares.splice(i, 1); continue; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = Math.max(17, this.far(f.p) * 0.0052) * (0.9 + 0.25 * Math.random()); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.4) C._spawn?.('smoke', f.p, 2, 6, 1, 3.2, 3, 13); }
     // (it lights the sand under it, and whatever flies there, as a blast does: src/moment.js, the last of its four places, lent for as long as one burns)
-    const S = C.jet?.moment?.blasts?.[3]; if (S) { let near = null, bd = 6000; for (const f of this.flares) { const d = f.p.distanceTo(C.player.pos); if (d < bd) { bd = d; near = f; } } if (near) { S.seed = -7; S.born = C.now; S.k = 9.5 * Math.min(1, near.t / 3) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
+    const S = C.jet?.moment?.blasts?.[3]; if (S) { let near = null, bd = 9000; for (const f of this.flares) { const d = f.p.distanceTo(C.player.pos); if (d < bd) { bd = d; near = f; } } if (near) { S.seed = -7; S.born = C.now; S.k = 12 * Math.min(1, near.t / 3) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
     // and the houses that burn
     if (this.fires && (this.puff = (this.puff ?? 0) - dt) <= 0) { this.puff = 0.3 / Math.min(4, this.fires); const n = Math.min(5, this.fires), i = (this.nth = ((this.nth ?? 0) + 1) % n), a = i * 2.4 + 0.7; this.here(Math.cos(a) * (180 + 90 * i), Math.sin(a) * (180 + 90 * i), 0, _w); if (this.far(_w) < 11000) { _w.y = this.land(_w.x, _w.z) + 6; C._spawn?.(Math.random() < 0.6 ? 'fire' : 'soot', _w, 2, 12, 1, Math.random() < 0.6 ? 0.8 : 6, 5, 18); } }
+  }
+  // the flares as they are seen from ten kilometres; and the watch fires on the corners of the old fort, the town's only lamps, by which he finds it in the dark
+  glow(S, cam, now) {
+    for (const f of this.flares) { const d = f.p.distanceTo(cam), k = Math.min(1, f.t / 3) * (0.9 + 0.1 * Math.random()); S.add(f.p, Math.max(9, d * 0.0042), 34 * k, 30 * k, 22 * k, 0, 0, 0); S.add(f.p, Math.max(60, d * 0.016), 1.5 * k, 1.2 * k, 0.75 * k, 0, 0, 0); }
+    const T = this.here(0, 0, 0, _w), g = this.g0 ??= this.land(T.x, T.z), x = T.x, z = T.z; if (this.far(T, cam) > 14000) return;
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4, b = 0.7 + 0.2 * Math.sin(now * 9 + i * 2.1) + 0.1 * Math.sin(now * 23 + i); _w.set(x + Math.cos(a) * (i % 2 ? 95 : 210), g + 19, z + Math.sin(a) * (i % 2 ? 95 : 210)); const d = _w.distanceTo(cam); S.add(_w, Math.max(3.4, d * 0.0024) * b, 15 * b, 6 * b, 1.3 * b, 0, 0, 0); }
   }
   begin(n) { this.next = n ? 3 : 7; }
   step(dt, n, run) {

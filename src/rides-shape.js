@@ -39,16 +39,16 @@ export function buildShed() {
   for (let j = 0; j < 4; j++) for (let k = 0; k < n; k++) { const [x0, y0] = P(k), [x1, y1] = P(k + 1); B.face([[x0, y0, L[j + 1]], [x0, y0, L[j]], [x1, y1, L[j]], [x1, y1, L[j + 1]]], (j * 5 + k * 3) % 17 === 0 ? OLD : TIN, 0.94 + 0.03 * ((j * 2 + k) % 3), [N(k), N(k), N(k + 1), N(k + 1)]); }
   for (const s of [-1, 1]) { const E = Array.from({ length: n + 1 }, (_, k) => { const [x, y] = P(k); return [x, y, s * 31.8]; }); B.face(s > 0 ? E : E.reverse(), TIN, 0.75); B.box(0, 0, s * 31.9, 22, 10.5, 0.6, DARK); B.box(0, 11.2, s * 32.2, 1.6, 0.7, 0.5, LAMP); } return B.geometry();
 }
-const SHADE = 72, DUSK = [0.19, 0.185, 0.2];          // (on the salt; on red sand a third of that: `tone`)
-function buildShade() { const B = new SandBuild(); B.face([[-0.5, 0, 0], [-0.44, 0, 1], [0.44, 0, 1], [0.5, 0, 0]], DUSK, 1); return B.geometry(); }          // (its foot at 0, a metre wide, a metre long, away from the sun along +Z)
+const SHADE = 72, DUSK = [0.5, 0.5, 0.52];          // (what lies in shadow is the ground itself with no sun on it: so it looks down, where no sun comes from, and has the ground's own colour: `tone`)
+function buildShade() { const B = new SandBuild(); B.face([[-0.5, 0, 0], [-0.45, 0, 0.8], [-0.3, 0, 1], [0.34, 0, 1], [0.45, 0, 0.74], [0.5, 0, 0]], DUSK, 1, [0, -1, 0]); return B.geometry(); }          // (its foot at 0, a metre wide, a metre long, away from the sun along +Z)
 export function readyLife(C) { if (C.lifeMesh || !drawn(C)) return; C.lifeMesh = { man: C._many(buildMan(), 40), shed: C._many(buildShed(), 10), shade: C._many(buildShade(), SHADE) }; for (const k in C.lifeMesh) C.jet.scene.add(C.lifeMesh[k]); }
 const _d = new THREE.Vector3(), _x = new THREE.Vector3(), _k = new THREE.Vector3(), _w = new THREE.Matrix4();
 // a shadow on ground that leans as (nx, ny, nz) does: of something `high` metres high and `wide` across, whose foot is at (x, y, z). i: which of them
 function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye, tone) {
   const flat = Math.hypot(sun.x, sun.z) || 1, long = Math.min(most, high * flat / Math.max(sun.y, 0.04)); _n.set(nx, ny, nz); _d.set(-sun.x / flat, 0, -sun.z / flat); _d.addScaledVector(_n, -_d.dot(_n)).normalize(); _x.crossVectors(_n, _d); const up = 0.16 + Math.hypot(x - eye.x, y - eye.y, z - eye.z) * 0.0007;
-  _w.makeBasis(_x, _n, _d).scale(_k.set(wide, 1, long)).setPosition(x + nx * up, y + ny * up, z + nz * up); m.setMatrixAt(i, _w); const a = m.instanceColor.array; a[i * 3] = tone; a[i * 3 + 1] = tone * (tone > 0.6 ? 1 : 0.8); a[i * 3 + 2] = tone * (tone > 0.6 ? 1.05 : 0.66);
+  _w.makeBasis(_x, _n, _d).scale(_k.set(wide, 1, long)).setPosition(x + nx * up, y + ny * up, z + nz * up); m.setMatrixAt(i, _w); const a = m.instanceColor.array; a[i * 3] = tone[0]; a[i * 3 + 1] = tone[1]; a[i * 3 + 2] = tone[2];
 }
-const SALT = /salt|patience|quartermaster/, toneOf = J => (J._tone ??= SALT.test(J.m?.id ?? '') ? 1.05 : 0.3);
+const SALT = /salt|patience|quartermaster/, WHITE1 = [1, 1, 1], RED1 = [0.56, 0.36, 0.26], toneOf = J => (J._tone ??= SALT.test(J.m?.id ?? '') ? WHITE1 : RED1);
 const sunOf = C => C.jet.atmo?.sunDir ?? C.world?.atmo?.sunDir, done = m => { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
 // (the lorries' shadows are laid first, from 0 on; the men's and the sheds' after them)
 function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG; shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG, 26, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }

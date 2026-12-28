@@ -122,6 +122,7 @@ export class Patience extends Sand {
     else if (s === '' && was === 'gap' && L.up) this.tell.toast('Her guns are awake again', 'info');
   }
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
+  glow(S, cam, now) { this.rides.glow(S, cam, now, 0.7); }
   points(put, n) {
     const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 3400; if (!near) put(L.pos.x, L.pos.y + 175, L.pos.z, 'Old Patience');
     if (n < 3 && this._left() < 2200) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }

@@ -86,9 +86,13 @@ export class Wells extends Sand {
   _fires(dt) {
     if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.045, 0.1 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
     for (const w of this.wells) if (w.burns && k-- === 0) {
-      if (!w.smoke) { w.smoke = true; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 30, 1, 900); C.scars?.columns?.add?.(_v, 1.25, 900, C.now - 22); }
+      if (!w.smoke) { w.smoke = true; w.since = C.now; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 16, 0.7, 900); }
       if (this.far(w.pos) > 9000) return; _v.copy(w.pos).setY(w.pos.y + 3 + Math.random() * 26); C._spawn?.('fire', _v, 2.5, 46 + Math.random() * 16, 1.5, 1.05, 8, 30); if (Math.random() < 0.12) { _v.y = w.pos.y + 24; C._spawn?.('glare', _v, 0, 20, 0, 0.5, 50, 80); } return;
     }
+  }
+  glow(S, cam, now) {
+    const C = this.C, W = C.ribbons?.wind, p = this._f ??= new THREE.Vector3(); if (!W) return;
+    for (const w of this.wells) if (w.burns && w.since != null) { const up = Math.min(1, (now - w.since) / 3); p.copy(w.pos); p.y += 10; C.scars.place(S, p, 4.6 * up, 3.4, 1, w.i * 0.137 + 0.05, now - w.since + 34, 1e6, 70, 980, 24, 190, W.x, W.z, w.pos.y, cam, now); const d = p.distanceTo(cam), b = 0.85 + 0.15 * Math.sin(now * 13 + w.i * 2); p.y += 26; S.add(p, Math.max(26, d * 0.006) * up, 9 * b, 3.4 * b, 0.7 * b, 0, 0, 0); }
   }
   // Two lorries at a time, each for a well that still stands: along the ring's outside to the last, then in
   _crew() {
