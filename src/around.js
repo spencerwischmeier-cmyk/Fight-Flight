@@ -59,7 +59,7 @@ export const AROUND_GROUND = `
   if (uAround > 0.0 && !onField) {
     // (only round the airfield, and never on what is tilled, round 25: it lay over all of Harrow, heather in brown blots with a hard edge on the corn and its scree a second time over the island's own, a
     // white and black camouflage on every slope. No picture made without a browser showed it, for there uAround is nought: "set":{"uAround":1} in sceneryview)
-    float mine1 = uAround * (1.0 - baseFar), open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0));
+    float mine1 = uAround * (1.0 - baseFar), open1 = 0.0; if (mine1 > 0.0) open1 = (1.0 - rocky) * (1.0 - sandy) * (1.0 - wood) * mine1 * (1.0 - clamp(1.6 * kept1, 0.0, 1.0));
     if (open1 > 0.01) {
     float wetHere = smoothstep(0.05, -0.55, hollow), dry = smoothstep(0.10, 0.60, hollow);
     alb = mix(alb, alb * vec3(0.52, 0.66, 0.55), 0.8 * wetHere * open1);
@@ -105,7 +105,7 @@ export const AROUND_GROUND = `
       float way = abs(vBase.x - ${F1(PATH.u)} - 11.0 * sin((vBase.y - 157.0) / 34.0) - 4.0 * sin((vBase.y - 157.0) / 13.0)) + 0.9 * tuft, trod = (1.0 - smoothstep(0.55, 1.05 + metre, way)) * min(1.0, 1.7 / metre) * smoothstep(144.0, 150.0, vBase.y) * (1.0 - 0.9 * sandy) * uAround;
       alb = mix(alb, vec3(0.265, 0.225, 0.160) * (0.72 + 0.56 * fine) * (1.0 + 0.9 * tuft), 0.9 * trod); lift *= 1.0 - trod;
     }
-    alb *= 1.0 - 0.42 * relief.a * (1.0 - wood) * uAround;      // (in under the trees)
+    if (relief.a > 0.0) alb *= 1.0 - 0.42 * relief.a * (1.0 - wood) * uAround;      // (in under the trees)
   }
 `;
 // what the sky does: less of it down in the gullies; and a wet beach mirrors it

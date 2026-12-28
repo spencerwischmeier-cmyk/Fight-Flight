@@ -84,12 +84,12 @@ uniform sampler2D uWorn, uSoil;           // (uSoil: four photographs in one, li
 uniform float uWornK, uWornAt, uPlain, uEase;     // (uPlain 1 on "Smoothest": the small look-ups are left out; uEase, a third at a time, how much of them the governor wants spared)
 varying vec2 vIsle;                        // the island's own metres`;
 export const WORN_LEAN = /* glsl */`
-  vec4 worn = vec4(0.50196, 0.50196, 0.50196, 1.0);
+  vec4 worn = vec4(0.50196, 0.50196, 0.50196, 1.0); vec3 Ng;
   if (uWornK > 0.0) {
     worn = texture2D(uWorn, vIsle * uWornAt + 0.5, -0.6);
     vec2 ws = (worn.rg - 0.50196) * 2.008; ws *= abs(ws) * 6.0;
     Ng = normalize(vec3(-ws.x, 1.0, -ws.y));
-  }
+  } else Ng = normalize(vNormal);
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
   // (under 0.2 b is no lie of the land but the 40 m to either side of a burn's line. Taken for a hollow it was a band 80 m wide, straight, dark and green across the fields:
   // wet along the water, and away from it in tongues and patches as far as the ground lets it creep)

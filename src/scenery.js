@@ -81,11 +81,18 @@ varying vec2 vBase;          // metres along and across the runway
 #endif
 #ifdef TOWN
 varying vec2 vHome;          // the island's own metres
+varying vec2 vTown;          // and the harbour town's: townUV
+uniform vec4 uTown;
 varying float vRoad;         // how far the nearest road is from this corner (never more than it is): away from them no pixel asks (SMOOTH)
 uniform vec4 uRoads[${SEGS}], uRoadIn;
 uniform float uRoadK[${SEGS}];
 #endif
+#ifdef STRUCT
 varying float vHazeK;        // (how thick the haze is on the way here, a metre: it hangs on the height alone and changes slowly, so the corners say it. SMOOTH)
+#else
+varying vec3 vLeft, vSunE;   // (how much of its own light the land here keeps on its way to the eye, and how strong the sun is at this height: the ground's corners are near enough together to say both. Round 29)
+uniform vec3 uSunLow, uSunHigh; uniform float uSunK;
+#endif
 uniform float uHazeB;
 ${AIR_GLSL}#ifndef STRUCT
 varying vec2 vIsle;          // the same, for every island
@@ -161,7 +168,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
   vBase = vec2(dot(fromMid, uBaseAt.zw), dot(fromMid, vec2(-uBaseAt.w, uBaseAt.z)));
 #endif
 #ifdef TOWN
-  vHome = position.xz;
+  vHome = position.xz; { vec2 d = vHome - uTown.xy; vTown = vec2(dot(d, uTown.zw), dot(d, vec2(-uTown.w, uTown.z))); }
   { vec2 o = max(max(uRoadIn.xy - vHome, vHome - uRoadIn.zw), 0.0); vRoad = length(o);
     if (vRoad == 0.0) { vRoad = 1e9; for (int i = 0; i < ${SEGS}; i++) { vec2 ab = uRoads[i].zw, q = vHome - uRoads[i].xy, d = q - ab * clamp(dot(q, ab) * uRoadK[i], 0.0, 1.0); vRoad = min(vRoad, dot(d, d)); } vRoad = sqrt(vRoad); } }
 #endif
@@ -188,7 +195,12 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #else
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 #endif
+#ifdef STRUCT
   vHazeK = uHazeB * airShare(cameraPosition.y, wp.y);
+#else
+  float dist = length(wp.xyz - cameraPosition); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, wp.y) * dist, thinAir(dist, cameraPosition.y));
+  vSunE = mix(uSunLow, uSunHigh, clamp(wp.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
+#endif
 }`;
 
 export const LAND_FRAG = /* glsl */`
@@ -264,7 +276,7 @@ ${ROCK_PARS}#endif
 // (and it runs up the gullies and leaves the backs of the ridges bare)
 #define RAGGED (0.045 * (cover.r - 0.42) + 0.10 * (mid - 0.5) + 0.05 * (fine - 0.5) - 0.030 * spur)
 #ifdef TOWN
-varying vec2 vHome;
+varying vec2 vHome, vTown;
 varying float vRoad;
 uniform float uRoadNear;             // (36 m, and as far as a point can lie from the corners of its triangle)
 uniform vec4 uRoads[${SEGS}];         // lengths of road, end to end, in the island's own metres: where one begins, and how it runs
@@ -290,7 +302,11 @@ ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 
 uniform vec3 uFront;       // the gale, as the sea has it (shore.js: the surf)
 uniform float uHazeB;      // the sea's haze, so shore and water fade together
+#ifdef STRUCT
 varying float vHazeK;
+#else
+varying vec3 vLeft, vSunE;
+#endif
 ${AIR_GLSL}
 uniform float uCloudLow;                            // the bottom of this sky's clouds, in metres
 
@@ -337,12 +353,12 @@ void main() {
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
+#ifdef STRUCT
   vec3 Ng = normalize(vNormal);
-#ifndef STRUCT
+#else
 ${WORN_LEAN}#endif
 #ifdef BASE
 ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
-  float local = 0.0; if (baseR < 2100.0) local = uAround * (1.0 - smoothstep(1300.0, 2100.0, baseR));      // (the airfield's own country has colours of its own, around.js)
 #endif
 #ifdef STRUCT
   hillSun(0.0);
@@ -356,8 +372,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
   // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
   // edges of the grid do not show (but not on a cliff, where it would climb the rock)
-  float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2);
-  float stir = 1.6; if (abs(vWorld.y) < 9.0 && lean < 0.65) stir += 15.0 * lean * (1.0 - smoothstep(0.25, 0.65, lean)) * (1.0 - smoothstep(3.0, 9.0, abs(vWorld.y)));
+  float stir = 1.6; if (abs(vWorld.y) < 9.0) { float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2); if (lean < 0.65) stir += 15.0 * lean * (1.0 - smoothstep(0.25, 0.65, lean)) * (1.0 - smoothstep(3.0, 9.0, abs(vWorld.y))); }
   float h = vWorld.y + (mid - 0.5) * stir;
 #ifdef STRUCT
   vec2 bump = vec2(fine, mid) - 0.5;
@@ -377,7 +392,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   // large, where a pixel has outgrown them
   vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
   if (steep < 0.55 && !onField && metres < 3.2) {
-    float small1 = 1.0 - smoothstep(0.35, 0.65, metres), large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
+    float small1 = 0.0, large1 = 0.0; if (metres < 0.65) small1 = 1.0 - smoothstep(0.35, 0.65, metres); else large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.321928)) - 0.5) * large1;
     tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
@@ -462,8 +477,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
     // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
-    float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.024, hilly);
-    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.35 * hilly) * smoothstep(0.34, 0.56, mid + 0.5 * (fine - 0.5)) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h));
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) { float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.024, hilly); green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.35 * hilly) * smoothstep(0.34, 0.56, mid + 0.5 * (fine - 0.5)) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h)); }
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
@@ -557,7 +571,7 @@ ${SEA_BED}#endif
   float metre = max(max(homeW.x, homeW.y), 0.05), timber = 0.0, kept1 = 0.0;      // (kept1: how far farms, town and airfield have it here, for the woods' shadow below)
   if (h > 9.0 && h < 620.0 && steep < 0.27 && !onField) timber = texture2D(uNoise, WOOD_AT(p)).r;      // (no wood stands anywhere else)
   if (!onField) {
-    vec2 uv5 = townUV(vHome), f = uv5 + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
+    vec2 uv5 = vTown, f = uv5 + (vec2(big, mid) - 0.5) * vec2(190.0, 40.0) + (vec2(mid, heathN) - 0.5) * vec2(46.0, 60.0);
     float farm = h > 7.0 && h < 210.0 && steep < 0.10 ? farmland(f, h, steep) : 0.0, town = inTown(uv5), busy = town;
 #ifdef BASE
     if (abs(vBase.x) < 800.0 && abs(vBase.y + 60.0) < 350.0) busy = max(busy, 1.0 - smoothstep(0.85, 1.05, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0))));      // (and nothing grows on the airfield)
@@ -582,12 +596,16 @@ ${SEA_BED}#endif
         float ruts = max(1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, rut), 1.0 - smoothstep(w1, w1 + 0.25 + 0.3 * metre, edge2));
         crop *= 1.0 - 0.30 * ruts * min(1.0, 0.55 / metre + 0.12) * (1.0 - smoothstep(2.5, 5.0, metre)) * smoothstep(5.0, 7.0, min(e.x, e.y) + 1.5);
       }
-      float hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
+      float hedge = 0.0, up1 = 0.0;
+      if (min(e.x, e.y) < 10.0 + 1.4 * metre) {      // (only near its rim: nothing of all this reaches further in)
+      hedge = (1.0 - smoothstep(2.0, 2.0 + 1.2 * metre + 1.0, min(e.x, e.y) + 7.0 * tuft + 3.0 * (fine - 0.5))) * min(1.0, 5.0 / metre) * step(0.18, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));      // (trees and bushes in a row, thick here and thin there, with gaps)
       // (up the hill, over some twenty metres, the fields have dry walls instead: narrow, straighter, grey, dark along the foot of the side away from the light)
-      float up1 = smoothstep(19.0, 25.0, h), edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
+      up1 = smoothstep(19.0, 25.0, h); float edge1 = min(e.x, e.y) + 0.8 * (fine - 0.5), wall1 = up1 * step(0.10, fract(k * 91.3 + 0.13 * floor((f.x + f.y) / 60.0)));
+      if (wall1 > 0.0) {
       crop = mix(crop, vec3(0.074, 0.088, 0.034) * (0.7 + 0.6 * fine), 0.75 * wall1 * (1.0 - smoothstep(1.2, 3.2 + metre, edge1 + 3.0 * tuft)) * min(1.0, 3.4 / metre));      // (nettles and long grass the plough does not reach)
       crop = mix(crop, vec3(0.036, 0.046, 0.020), 0.6 * wall1 * (1.0 - smoothstep(0.7, 1.5 + metre, edge1)) * min(1.0, 2.0 / metre));
       crop = mix(crop, vec3(0.158, 0.150, 0.128) * (0.35 + 1.3 * soil.b), 0.90 * wall1 * (1.0 - smoothstep(0.40, 0.60 + 0.8 * metre, edge1)) * min(1.0, 0.95 / metre));
+      } }
       // a track to the farms along every third row of fields or so, beside its hedge: two pale ruts with grass between them, worn wide in soft places
       if (metre < 9.0 && fract(sin(id.y * 91.7) * 4375.5) > 0.64) {
         float off9 = abs(fr.y * 104.0 - 6.4 + 1.6 * (mid - 0.5) + 0.7 * (fine - 0.5)), wide9 = 1.30 + 0.5 * smoothstep(0.55, 0.70, mid);
@@ -682,7 +700,7 @@ ${TOWN_GROUND}
     float thread = mix(0.95, 1.0, smoothstep(30.0, 450.0, h)) * (0.35 + 0.8 * mid + 0.9 * smoothstep(0.42, 0.62, fine)),      // (a pool here, a trickle between stones there)
       core = (1.0 - smoothstep(thread, thread + 0.3 + 0.5 * metres, off1)) * min(1.0, 2.2 * thread / metres) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(3.5, 7.0, h) * (1.0 - smoothstep(4.0, 9.0, metres)) * (1.0 - paved);      // (it sinks into the sand)
 #ifdef TOWN
-    core *= (1.0 - inTown(townUV(vHome))) * (1.0 - 0.97 * smoothstep(0.10, 0.32, kept1));      // (through a field it runs in a ditch under its rushes: broken black threads over the corn were cracks in a painting)
+    core *= (1.0 - inTown(vTown)) * (1.0 - 0.97 * smoothstep(0.10, 0.32, kept1));      // (through a field it runs in a ditch under its rushes: broken black threads over the corn were cracks in a painting)
 #endif
 #ifdef BASE
     core *= smoothstep(0.90, 1.10, length((vBase + vec2(0.0, 60.0)) / vec2(760.0, 330.0)));
@@ -813,7 +831,11 @@ ${WEAR_ROOMS}#else
 #ifdef CLOSE
   N = normalize(N + ribs * vec3(-Ng.z, 0.0, Ng.x));
 #endif
+#ifdef STRUCT
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(vWorld.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
+#else
+  vec3 sunE = vSunE;
+#endif
   float sun = vShade.x * vShade.z * clamp(1.0 + lift * (1.0 - paved), 0.15, 2.0), up = max(N.y, 0.0);
   float lowSun = uDayK.w;
 #ifdef STRUCT
@@ -827,7 +849,7 @@ ${WEAR_ROOMS}#else
 #endif
   float open = mix(0.5, 1.0, vShade.y);
 #ifndef STRUCT
-  open = min(open, mix(1.0, 0.46 + 0.54 * worn.a, uWornK)); sun *= woodShade * mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);      // (a face turned from the sun shades its own facets;
+  open = min(open, mix(1.0, 0.46 + 0.54 * worn.a, uWornK)); sun *= woodShade; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);      // (a face turned from the sun shades its own facets;
   // of the two that say how much sky there is the lesser counts, not the one times the other, or a ravine is black at noon)
   // (the eye gets used to the dark: with a low sun the shaded land is given back some of what the sky sheds on it, as round the airfield, around.js)
 #ifdef BASE
@@ -927,7 +949,12 @@ ${SURF}  // haze: thick near the sea, thin up high
 #ifdef BASE
   air = airBefore(air, dist, vShade.x);
 #endif
-  col = mix(air, col, airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y))
+#ifdef STRUCT
+  vec3 left1 = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
+#else
+  vec3 left1 = vLeft;
+#endif
+  col = mix(air, col, left1
 #ifdef BASE
     * (1.0 - valley(dist, vWorld.y))
 #endif
