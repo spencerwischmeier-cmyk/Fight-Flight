@@ -44,12 +44,14 @@ const WORDS = /* glsl */`
     float loose = w.x + w.z + w.w; if (loose > 0.02) { float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
       vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
+    // (from a few hundred metres up its small net is gone, and a wide one shows: plates as large as fields, ridged at the seams)
+    if (white > 0.01) { mat2 t4 = mat2(0.94, 0.342, -0.342, 0.94); float far4 = smoothstep(0.12, 0.7, metres), net4 = photo1(uOwn, 3, t4 * p / 390.0, t4 * goX / 390.0, t4 * goY / 390.0) + 0.8 * photo1(uOwn, 3, p.yx / 1370.0 + 0.3, goX.yx / 1370.0, goY.yx / 1370.0); alb *= 1.0 + white * (0.5 + 1.1 * far4) * net4 * 1.25; alb = mix(alb, alb * vec3(0.93, 0.80, 0.66), white * 0.8 * smoothstep(0.50, 0.68, textureLod(uNoise, p / 1900.0 + 0.2, 1.0).r)); }
     // (the lake: brown and wet round its edge, where what little water there is comes up) paler and greyer sheets of it
     alb = mix(alb, alb * vec3(0.90, 0.86, 0.80), white * smoothstep(0.42, 0.62, big + 0.35 * (mid - 0.5))); 
     // stones that have lain ten thousand years in the sun go dark; where water has run between them they are pale and red
     float dark1 = smoothstep(0.50, 0.70, mid * 0.45 + big * 0.55 + 0.10 * (fine - 0.5)) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.6 * dark1); alb *= 1.0 - 0.30 * dark1;
     // sand is palest on the backs of the dunes and red in their lee
-    alb *= mix(vec3(1.0), back > 0.0 ? vec3(1.10, 1.12, 1.16) : vec3(0.90, 0.84, 0.78), w.x * min(abs(back) * 1.4, 1.0));
+    alb *= mix(vec3(1.0), back > 0.0 ? vec3(1.10, 1.12, 1.16) : vec3(0.90, 0.84, 0.78), w.x * min(abs(back) * 1.4, 1.0)); alb *= mix(vec3(1.0), vec3(0.74, 0.66, 0.60), w.x * smoothstep(0.045, 0.13, steep));      // (and their steep fronts, where it slides, darker than their backs)
     vec2 q1 = land - vec2(${f1(FIELD.x)}, ${f1(FIELD.z)});
     if (abs(q1.x) < 2300.0 && q1.y > -760.0 && q1.y < 120.0) {
       float lines = 0.0, rolled = 0.0, in1 = clamp((2000.0 - abs(q1.x)) / max(metres, 0.05), 0.0, 1.0);
@@ -68,7 +70,7 @@ const WORDS = /* glsl */`
     // what has been driven over and spilt on: the oil field, the harbour, the town
     vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2); }
     q2 = abs(land - vec2(-11500.0, -8960.0)) - vec2(560.0, 17.0); if (q2.x < 60.0 && q2.y < 14.0) { float s1 = smoothstep(8.0, -6.0, max(q2.x * 0.5, q2.y + 9.0 * (fine - 0.5) + 6.0 * (mid - 0.5))); alb = mix(alb, vec3(0.40, 0.235, 0.130) * (0.84 + 0.32 * fine), 0.85 * s1); alb *= 1.0 - 0.30 * s1 * smoothstep(0.55, 0.0, abs(abs(land.y + 8960.0) - 2.6)) * (0.5 + 0.5 * mid); }
-    q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.40, 0.215, 0.115) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 160.0 * (mid - 0.5)));
+    q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.40, 0.215, 0.115) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 460.0 * (mid - 0.5) + 180.0 * (fine - 0.5)));
   }
 `;
 

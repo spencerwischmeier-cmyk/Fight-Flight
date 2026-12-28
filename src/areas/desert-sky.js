@@ -19,7 +19,7 @@ export const SKY = {
     sat: 0.42, tint: [0.82, 0.73, 0.60], lift: 1.5, sunTint: [0.16, 0.135, 0.10], veilTint: [0.90, 0.80, 0.66], caps: NONE, air: 1.5, under: [0, 0.8, 0], damp: 0.7,
     cloud: { kind: 'deck', lift: 1100, dense: 0.9, fill: 0.34, ragged: 0.03, billow: 0.7, drift: 7, clear: 0.18, whole: 0.55, cover: 0.96, thick: [0.08, 0.18] },
   },
-  night: { mie: 0.55, stars: 1.25, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
+  night: { landAmb: 2.8, mie: 0.55, stars: 1.25, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
   // the hour of the storm: the sun a white coin behind high dust, the horizon the colour of a lion (dust.js brings the wall)
   dust: {
     el: 33, az: 65, E0: 16, mie: 2.2, ms: 1.7, dust: 1, dustTo: [1.42, 0.96, 0.52], sat: 1.08, tint: [1.0, 0.82, 0.58], lift: 0.25, sunTint: [0.72, 0.60, 0.42], air: 2.1, disc: 160, discSize: [0.0040, 0.0100], stars: 0,
