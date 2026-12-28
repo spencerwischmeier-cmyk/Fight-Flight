@@ -13,7 +13,7 @@ vec3 lightOf(vec3 from, float round1) { float toSun = max(dot(normalize(from), u
 // ---- threads: 0 the smoke of a cooking fire, 1 steam, 2 the black that rolls off a flare, 3 a dust devil (it wanders, and stands on whatever ground it comes to), 4 what a lorry throws up behind it (x: which lorry)
 const AIRS_VERT = cars => /* glsl */`
 precision highp float; precision highp int;
-attribute vec4 aAt, aHow; uniform vec4 uTrain[${cars}]; varying vec3 vCol, vAirCol, vLeft; varying vec4 vHow; varying vec2 vAt;      // aAt: where (the world's metres), what; aHow: how long, how wide at the foot and at the end, its own throw
+attribute vec4 aAt, aHow; uniform float uCalm; uniform vec4 uTrain[${cars}]; varying vec3 vCol, vAirCol, vLeft; varying vec4 vHow; varying vec2 vAt;      // aAt: where (the world's metres), what; aHow: how long, how wide at the foot and at the end, its own throw
 ${LIT}${HEIGHTS_GLSL}
 vec3 on(float t) {      // the line it goes along, from the eye
   float own = aHow.w * 6.2832, k = aAt.w; vec3 p;
@@ -23,7 +23,8 @@ vec3 on(float t) {      // the line it goes along, from the eye
   p.xz = nearest(p.xz); return p - cameraPosition;
 }
 void main() {
-  float t = position.y, k = aAt.w; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); if (dist > (k > 1.5 && k < 3.5 ? 26000.0 : 9000.0)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  float t = position.y, k = aAt.w; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); if (dist > (k > 1.5 && k < 3.5 ? 26000.0 : 9000.0) || (k > 2.5 && k < 3.5 && uCalm < 0.5)) {      // (no dust devils round a storm)
+    gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float wide = mix(aHow.y, aHow.z, pow(t, k > 2.5 && k < 3.5 ? 1.4 : 0.7)); vec3 side = cross(normalize(b - a), a / dist); side /= max(length(side), 0.15); vec3 p = a + side * position.x * wide; if (k > 2.5 && k < 3.5) p += side * position.x * aHow.y * 2.2 * smoothstep(0.10, 0.0, t);
   vec3 own = k < 0.5 ? vec3(0.42, 0.42, 0.44) : k < 1.5 ? vec3(0.80, 0.80, 0.80) : k < 2.5 ? vec3(0.036, 0.030, 0.027) : vec3(0.56, 0.355, 0.205);
   vCol = own * lightOf(a, 0.20); vAirCol = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y + cameraPosition.y, 0.0)) * dist, dist);
@@ -94,9 +95,9 @@ export function life(kit, { cars, first, lorries, fires, hearths, pool, palms })
   hearths.forEach(([x, z], i) => put(x, h(x, z) + 3.5, z, 0, 62 + 11 * (i % 4), 0.35, 4.6, i * 0.37 % 1)); for (const [x, z, y, l] of [[-2952, 12556, 28, 46], [-2944, 12556, 20, 34], [-2988, 12544, 6, 30], [-3060, 12470, 14, 24], [-13128, 13756, 11, 34]]) put(x, h(x, z) + y, z, 1, l, 0.6, 6.5, x * 0.013 % 1 + 1);
   fires.forEach((f, i) => put(f.x + f.high * 0.18, h(f.x, f.z) + f.high * 1.42, f.z + f.high * 0.07, 2, 620, 4, 64, 0.2 + 0.5 * i));
   [[-7600, 9300, 330, 9], [2600, 13800, 420, 12], [6200, -8600, 380, 10], [-14600, -6200, 300, 8], [8200, 10900, 460, 13], [15800, 1200, 400, 11], [-10500, 1500, 340, 9]].forEach(([x, z, l, w], i) => put(x, 0, z, 3, l, w * 0.6, w * 4.6, i * 0.171 % 1)); for (let i = 0; i < lorries; i++) put(first + i, 0, 0, 4, 190, 1.2, 9, i * 0.31 % 1);
-  const pick = names => Object.fromEntries(names.map(k => [k, U[k] ?? L[k]]).filter(e => e[1])), light = ['uSkyLut', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uTime', 'uNoise'];
+  const calm = { value: 1 }, pick = names => Object.fromEntries(names.map(k => [k, U[k] ?? L[k]]).filter(e => e[1])), light = ['uSkyLut', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uTime', 'uNoise'];
   { const g = new T.InstancedBufferGeometry(), N = 12, pos = [], idx = []; for (let j = 0; j <= N; j++) pos.push(-1, j / N, 0, 1, j / N, 0); for (let j = 0; j < N; j++) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 2, j * 2 + 1, j * 2 + 3); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHow', new T.InstancedBufferAttribute(new Float32Array(how), 4)); g.instanceCount = at.length / 4;
-    const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'smoke and dust', transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: AIRS_VERT(cars.length), fragmentShader: AIRS_FRAG, uniforms: { ...pick([...light, 'uHeights', 'uFar', 'uGrid']), uTrain: { value: cars } }, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
+    const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'smoke and dust', transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: AIRS_VERT(cars.length), fragmentShader: AIRS_FRAG, uniforms: { ...pick([...light, 'uHeights', 'uFar', 'uGrid']), uTrain: { value: cars }, uCalm: calm }, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
     m.name = 'smoke and dust'; m.frustumCulled = false; m.renderOrder = 39; kit.add(m, { see: 20000, x: 0, z: 0, r: 20000 }); }
   const b1 = [], b2 = [], flock = (n, x, y, z, kind, wide, half, speed) => { for (let i = 0; i < n; i++) { b1.push(kit.X(x), y, kit.Z(z), kind); b2.push(wide, (i + 0.5) / n, half, speed); } }, J = JETTIES;
   flock(38, pool[0], h(pool[0], pool[1]) + 34, pool[1], 0, 62, 0.40, 13); flock(9, -11600, h(-11600, -9600) + 70, -9600, 0, 110, 0.45, 12); flock(20, J[0].to[0] + 30, 24, J[0].to[1], 1, 95, 0.72, 11); flock(16, J[1].to[0], 30, J[1].to[1] + 40, 1, 120, 0.72, 11); flock(8, -13500, h(-13500, 13900) + 30, 13900, 1, 140, 0.72, 10);
@@ -114,7 +115,7 @@ export function life(kit, { cars, first, lorries, fires, hearths, pool, palms })
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), G = kit.land.great; let near = Math.hypot(x - S[0], z - S[1], c.y - 40) < 420; if (G?.on && G.was && Math.hypot(G.was[0] - S[0], G.was[2] - S[1]) < 2300) near = true;
     if (near || flee.value > 0) flee.value += dt; if (flee.value > 150 && !near && Math.hypot(x - S[0], z - S[1]) > 5000) flee.value = 0;
     const low = Math.max(0, 1 - Math.max(0, c.y - h(x, z)) / 420), dx = (x - 13500) / 6200, dz = (z + 9500) / 6200; let f = 0; for (const q of fires) f = Math.max(f, 1 - Math.hypot(x - q.x, z - q.z, c.y - (q.y ?? 100)) / 1100);
-    HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0;
+    HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0; calm.value = kit.scenery.dust?.share > 0 ? 0 : 1;
   }); kit.scenery.heard = HEARD; kit.later(() => { HEARD.sand = HEARD.flares = HEARD.dunes = 0; });
 }
 export const SHADERS = [['smoke and dust', AIRS_VERT(22), AIRS_FRAG], ['birds', BIRDS_VERT, BIRDS_FRAG], ['palms of Tamar', PALM_VERT, PALM_FRAG]];      // (for tools/desertglsl.node.mjs)

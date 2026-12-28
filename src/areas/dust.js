@@ -7,7 +7,7 @@ import { AIR_GLSL, HAZE_H, LOW, LOW_H } from '../air.js';
 import { castBig } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD, MID } from './heights.js';
 const wrap = d => d - WORLD * Math.round(d / WORLD), clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const ROUND = 176, ROWS = [0, 0.04, 0.1, 0.18, 0.27, 0.37, 0.48, 0.59, 0.7, 0.8, 0.88, 0.94, 0.975, 1], PUFFS = 150, GRAINS = 230, VEILS = 14;
+const ROUND = 176, ROWS = [0, 0.04, 0.1, 0.18, 0.27, 0.37, 0.48, 0.59, 0.7, 0.8, 0.88, 0.94, 0.975, 1], PUFFS = 150, GRAINS = 230, VEILS = 24;
 
 // Where the skin of it is: `t` round it, `row` from the ground (0) over its brow to the line along its top (1). Its ends run low; it bulges, leans over its own foot and rolls
 const SKIN = /* glsl */`
@@ -63,7 +63,7 @@ void main() {
 #else
   // heads upon heads of dust, rolling up and over: the same noise at three sizes, dark in the seams between
   N = normalize(vN); if (dot(N, rd) > 0.15) discard; alpha *= smoothstep(0.0, 0.022, vRow) * smoothstep(12.0, 130.0, dist);
-  float a = textureLod(uNoise, q / vec2(1700.0, 1250.0), log2(px * 0.09)).r, b = textureLod(uNoise, (q + 260.0 * a) / vec2(640.0, 470.0) + 0.37, log2(px * 0.25)).r, c = textureLod(uNoise, (q + 120.0 * b) / vec2(210.0, 150.0) + 0.71, log2(px * 0.8)).g;
+  float a = textureLod(uNoise, q / vec2(1700.0, 1250.0), log2(px * 0.09)).r, b = textureLod(uNoise, (q + 260.0 * a) / vec2(640.0, 470.0) + 0.37, log2(px * 0.25)).r, c = textureLod(uNoise, (q + 120.0 * b) / vec2(210.0, 150.0) + 0.71, log2(px * 0.8)).g; c = mix(c, 0.5 + 0.8 * (b - 0.5), 0.72 * smoothstep(2200.0, 500.0, dist));      // (from close to its finest curls would be blown up to fur)
   float h = 0.55 * (1.0 - abs(2.0 * a - 1.0) * 1.5) + 0.45 * (1.0 - abs(2.0 * b - 1.0) * 1.5) + 0.22 * (c - 0.5); N = normalize(N + vec3(0.0, 0.5 * (b - 0.5) + 0.45 * (a - 0.5) + 0.36 * (c - 0.5), 0.0) + 0.7 * vec3(uSunDir.x, 0.0, uSunDir.z) * (h - 0.45));
 #endif
   float lit = 0.16 + 0.84 * smoothstep(-0.35, 0.95, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
@@ -106,7 +106,7 @@ const VEIL_FRAG = /* glsl */`
 precision highp float; uniform vec4 uGrain; uniform sampler2D uNoise; varying vec2 vUv; varying vec4 vHow; varying float vOver; varying vec3 vAir;
 void main() {
   float n = textureLod(uNoise, vUv * vec2(0.23, 0.17) + vHow.z * 7.0 + vec2(uGrain.z * 0.012, 0.0), 1.5).r, m = textureLod(uNoise, vUv * vec2(0.61, 0.43) + vHow.z * 3.0 + vec2(uGrain.z * 0.03, 0.0), 1.0).g, r = length(vUv) + 0.9 * (n - 0.5) + 0.4 * (m - 0.5), a = smoothstep(0.95, 0.15, r) * smoothstep(1.0, 0.8, abs(vUv.x)) * smoothstep(1.0, 0.8, abs(vUv.y)) * vHow.y * smoothstep(0.05, 1.0, vOver); if (a < 0.01) discard;
-  gl_FragColor = vec4(vAir * (0.50 + 0.62 * vHow.x + 0.45 * (m - 0.35) + 0.24 * vHow.w), a * 0.66);
+  gl_FragColor = vec4(vAir * (0.50 + 0.62 * vHow.x + 0.45 * (m - 0.35) + 0.24 * vHow.w), a * 0.58);
 }`;
 
 export class Dust {
