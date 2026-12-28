@@ -76,7 +76,7 @@ export class GreatLand {
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
       for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
-    { let ok = true; yield proof.then(v => { ok = v; }); if (!ok) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } }
+    { let ok = true; yield proof.then(v => { ok = v; }); this.proved = ok; if (!ok) { console.warn('This chip does not read the heights: the land is a plain mesh'); yield* this._plain(); } }
     this.made = true; this.tookMs = Math.round(performance.now() - t0);
   }
   *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
@@ -149,6 +149,8 @@ export class GreatLand {
   // (once for a page, beside all the rest: nothing waits for the chip here)
   async _proof() {
     const { renderer } = this.lend, H = this.H, gl = renderer.getContext?.(), N = 16; if (!gl?.readPixels || !renderer.readRenderTargetPixelsAsync || !renderer.compileAsync || typeof document === 'undefined') return true;
+    // (a browser that cannot say when a shader is built would stand still for it, a second here: it is not asked, unless the page's address says `proof`: tools/areatest)
+    if (!renderer.extensions?.has?.('KHR_parallel_shader_compile') && !/[?&]proof/.test(globalThis.location?.search ?? '')) return true; if (/[?&]proof=wrong/.test(globalThis.location?.search ?? '')) return false;      // (proof=wrong: to see the plain mesh)
     const rt = new THREE.WebGLRenderTarget(N, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), at = new Float32Array(N * 3), g = new THREE.BufferGeometry(), px = new Uint8Array(N * 4); let wrong = 0;
     for (let i = 0; i < N; i++) { const p = H.area.places[i % H.area.places.length]; at[i * 3] = Math.round(p.x + (i * 377) % 1900 - 900); at[i * 3 + 1] = Math.round(p.z + (i * 613) % 1700 - 800); at[i * 3 + 2] = i; } g.setAttribute('position', new THREE.BufferAttribute(at, 3));
     const m = new THREE.ShaderMaterial({ name: 'proof of the land', uniforms: { uHeights: this.u.uHeights, uFar: this.u.uFar, uGrid: this.u.uGrid }, depthTest: false, blending: THREE.NoBlending, vertexShader: `precision highp float; precision highp int; ${HEIGHTS_GLSL} varying float vH; void main() { vH = (landAt(position.xy) - uGrid.y) / (uGrid.x * 65535.0); gl_Position = vec4((position.z + 0.5) / ${N / 2}.0 - 1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; }`, fragmentShader: 'precision highp float; varying float vH; void main() { float v = floor(clamp(vH, 0.0, 1.0) * 65535.0 + 0.5); gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0); }' });
@@ -157,7 +159,7 @@ export class GreatLand {
       await renderer.compileAsync(s, eye); was = renderer.getRenderTarget(); wiped = renderer.autoClear; renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(s, eye); renderer.setRenderTarget(was); renderer.autoClear = wiped; const mine = Array.from({ length: N }, (_, i) => H.at(at[i * 3], at[i * 3 + 1])), lo = H.lo, step = H.step;
       await renderer.readRenderTargetPixelsAsync(rt, 0, 0, N, 1, px); for (let i = 0; i < N; i++) if (Math.abs(lo + (px[i * 4] * 256 + px[i * 4 + 1]) * step - mine[i]) > 1.5) wrong++;
     } catch (e) { console.warn('proof of the land', e); wrong = 0; renderer.setRenderTarget(was); renderer.autoClear = wiped; }
-    rt.dispose(); g.dispose(); m.dispose(); return wrong < 3;
+    rt.dispose(); g.dispose(); m.dispose(); this.asked = N - wrong; return wrong < 3;
   }
   // ...and what is drawn there instead: the land as sixty-four plain meshes, eighty metres to a square, in the same shader, its corners worked out here. Coarse, and no small things on it; but land
   *_plain() {

@@ -21,11 +21,11 @@ export function chartOf(it, land = null, n = 384) {
 export function bringAreas(lend) {
   const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area', 'walled'];
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
-  const ground = flight.ground, walls = flight.walls; let scraped = -9, making = null, hurry = false; const extra = [];
+  const ground = flight.ground, walls = flight.walls; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
   const answer = (it, land) => {
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
-    flight.ground = ground; flight.walls = walls; if (!it) return;
+    flight.ground = ground; flight.walls = walls; if (charted) charted.chart = null; charted = it; if (!it) return;
     it.chart = () => chartOf(it, land); const A = it.area, all = { x: MID, z: MID, radius: it.heights.half }, low = (x, z) => it.heightAt(x, z);
     const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, onWater: land?.wetAt ? (x, z) => land.wetAt(wrap(x - MID), wrap(z - MID)) : it.onWater, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
       falls: 0, lighthouses: [], harbour: null, towns: [], gorge: it.gorge ?? null, north: null, area: it, ...(A.scenery ?? {}), ...(land?.kit.scenery ?? {}) };      // (kit.scenery: what its things have to say to the missions, game.scenery.dust and the like)
