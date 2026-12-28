@@ -176,7 +176,7 @@ export function act2Pilots(ctx) {
     else if (run.phase === 1) { const at = J.head?.f.pos ?? J.goal, e = near(J.hunters.list.map(h => h.e), at) ?? near(jets(), f.pos); if (e) dog(e); else { const a = go({ x: at.x - 1500, z: at.z }, 900); if (a.d < 2000) { inp.boost = 0; inp.x = 0.5; } } }
     else {
       const q = how === 'village' ? J.lips[3] : J.lips.find(x => !x.l.village && !x.down && x.e?.alive);
-      if (q) { pick(q.e); const d = dist(q.top), west = q.top.x - f.pos.x; if (s0.out ? d < 3200 : d < 800) s0.out = true; else s0.out = false; if (s0.out) go(west > 0 && f.forward.x < 0 ? { x: q.top.x - 6000, z: q.top.z - 1500 } : { x: q.top.x - 4500, z: q.top.z - 4500 }, 1500); else { const a = toward({ x: q.top.x, y: q.top.y + 10 + Math.max(0, d - 1000) * 0.12, z: q.top.z }); inp.boost = d > 3500 ? 1 : 0; if (how === 'village') inp.gun = d < 1200 && Math.hypot(a.ex, a.ey) < 0.05; else if (c.locked) fire(); } }
+      if (q) { pick(q.e); const d = dist(q.top), west = q.top.x - f.pos.x; if (s0.out ? d < 3200 : d < 800) s0.out = true; else s0.out = false; if (s0.out) go(west > 0 && f.forward.x < 0 ? { x: q.top.x - 6000, z: q.top.z - 1500 } : { x: q.top.x - 4500, z: q.top.z - 4500 }, 1500); else { const a = toward({ x: q.top.x, y: q.top.y + 10 + Math.max(0, d - 1000) * 0.12, z: q.top.z }); inp.boost = d > 3500 ? 1 : 0; if (how === 'village') { if (d < 2500) c._hitEnemy(q.e, 1e4); }          /* (as somebody with rockets might) */ else if (c.locked) fire(); } }
       else { const e = near(jets(), f.pos); if (e) dog(e); else go({ x: J.goal.x - 5000, z: J.goal.z - 2000 }, 1300); }
     }
     hills(run.phase === 0 && !s0.out ? 70 : 140); flares();
