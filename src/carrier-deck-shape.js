@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { DECK, PARKED, portAt, starAt, sideAt, runX } from './carrier-shape.js';
 import { buildAircraft, wantShape, shapeHere } from './aircraft/index.js';
 import { helicopter } from './carrier-heli.js';
+import { tidying } from './in-sight.js';
 
 const Y = DECK.y, GLOSS = 1, GLASS = 2, LIT = 3, TYRE = 4, NET = 5, SHUTTLE = 6, BARE = 7, SKIN = 9, CLOTH = 100, THIN = 200;
 const GREY = [0.215, 0.235, 0.25], PALE = [0.29, 0.31, 0.32], LEAD = [0.105, 0.112, 0.12], DARK = [0.035, 0.037, 0.04], WHITE = [0.55, 0.55, 0.52], YELLOW = [0.44, 0.285, 0.042], RED = [0.29, 0.030, 0.022], BLACK = [0.014, 0.014, 0.015], STEEL = [0.30, 0.30, 0.30], ORANGE = [0.6, 0.17, 0.02], OLIVE = [0.13, 0.15, 0.075], RUBBER = [0.018, 0.018, 0.019], WARM = [1, 0.62, 0.28], PANE = [0.02, 0.03, 0.034];
@@ -285,12 +286,16 @@ export function* deckSteps(ids = KINDS) {
   yield;
   for (let n = 0; n < 400 && !ids.every(shapeHere); n++) yield;          // (their scripts are on the way; if one never comes the first jet's shape stands there)
   const folded = []; for (const id of ids) { try { folded.push(shapeHere(id) ? outline(id, STAND[id].fold, STAND[id].hinge) : null); } catch (e) { console.error(e); folded.push(null); } yield; }
-  const first = K.idx.length;          // (from here on: what is still seen when the rest of it is too small, src/carrier-deck.js, `parked`)
-  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) yield* aircraft(K, T, x, z, turn, dy, i, sq); }
+  const first = K.idx.length, cuts = [first];          // (from here on: what is still seen when the rest of it is too small, src/carrier-deck.js, `parked`)
+  for (let i = 0; i < HERE.length; i++) { const [x, z, turn, dy] = HERE[i], [k, sq] = WHO[i % WHO.length], T = i === OPENS && shapeHere(ids[k]) ? outline(ids[k], STAND[ids[k]].fold, STAND[ids[k]].hinge, true) : folded[k] ?? folded[0]; if (T) { yield* aircraft(K, T, x, z, turn, dy, i, sq); cuts.push(K.idx.length); } }
   if (folded[0]) { yield* aircraft(K, folded[0], 0, 0, 0, TOWED, 0, 1, true); tug(K, 0, -11.75, 0, 1, TOWED); }
   helicopter(K); gulls(K);
   yield;
-  const g = yield* K.finish(); g.userData.planes = first; return g;
+  // the list of faces put in order, place by place (in-sight.js), a few thousand at a time; what goes about stays one lot, always drawn. A rail or a wire is thickened by the shader until it is a fifth of a point thin
+  const all = K.idx.length, going = c => K.pos[c * 3 + 1] > 500 || K.col[c * 4 + 3] === 6, sight = { nor: K.nor, tint: K.col, cell: 36, loose: going, glows: c => K.col[c * 4 + 3] === LIT, thin: c => K.col[c * 4 + 3] > 200 && K.col[c * 4 + 3] < 250, rough: [0.08, 0.2] }, fit = [], planes = [];
+  for (let a = 0; a < first; a += 6000) { fit.push(...yield* tidying(K.pos, K.idx, a, Math.min(first, a + 6000), sight)); yield; }
+  for (let i = 0; i < cuts.length; i++) { planes.push(...yield* tidying(K.pos, K.idx, cuts[i], cuts[i + 1] ?? all, { ...sight, whole: true })); yield; }
+  const g = yield* K.finish(); g.userData.planes = first; g.userData.sight = { fit, planes }; g.userData.all = all; return g;
 }
 
 // the deck itself, as one sheet a finger's breadth over the ship's own: `aEdge` is how far a point is from the port and starboard edge

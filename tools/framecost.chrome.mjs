@@ -67,9 +67,9 @@ const STAGE = async (sky, o, spare) => {
   if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], 21.4, 38400 + o.ship[1]], hdg: 0 }; }
   F.still({ w: 844, h: 390, ...o });
   if ((o.at || o.ship) && !window['__made' + !!o.ship]) {      // (what stands there is made a piece a frame: many frames with nothing drawn, then the photographs)
-    window['__made' + !!o.ship] = true; for (const n of names) gl[n] = () => {};
-    try { for (let k = 0; k < 700; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; }
-    await new Promise(r => setTimeout(r, 2500)); for (let k = 0; k < 8; k++) window.__draw();
+    window['__made' + !!o.ship] = true;
+    // (twice: the pictures of the trees come by themselves meanwhile, and the trees then come up in a second and a half of frames. Done once, one copy had its woods and the other had none)
+    for (let q = 0; q < 2; q++) { for (const n of names) gl[n] = () => {}; try { for (let k = 0; k < 700 - 400 * q; k++) window.__draw(); } finally { for (const n of names) delete gl[n]; } await new Promise(r => setTimeout(r, 2500)); } for (let k = 0; k < 8; k++) window.__draw();
   }
   window.__draw(); window.__draw(); window.__wait();
   R.info.autoReset = false; R.info.reset(); window.__draw(); window.__wait();
@@ -101,7 +101,7 @@ const SCRIPT = () => {
 for (const [name, [sky, o]] of Object.entries(VIEWS)) {
   if (opt.only ? !opt.only.split(',').includes(name) : ASKED.includes(name)) continue;
   const R = all[name] = {};
-  for (const { page, tag, spare } of copies) R[tag] = await page.evaluate(STAGE, sky, o, spare);
+  for (const { page, tag, spare } of copies) { await page.bringToFront(); R[tag] = await page.evaluate(STAGE, sky, o, spare); }      // (a page behind another gets no frames of its own, and its pictures of trees and rock never came)
   // (turn about, and the least of several: other work on the machine only ever makes a time longer)
   for (let round = 0; round < 3; round++) for (const { page, tag, spare } of copies) {
     if (!R[tag]) continue;

@@ -223,7 +223,7 @@ export function makeCrew() {
   jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // (each piece put in order as it is made, but the people: a man is one bit, and there are two or three makes of him)
-  const places = [], placed = jobs.map(job => () => { const from = B.idx.length; job(); if (B.idx.length > from && (!folkFrom || folkEnd)) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); });
+  const places = []; let from = 0; const placed = jobs.flatMap(job => [() => { from = B.idx.length; job(); }, () => { if (B.idx.length > from && (!folkFrom || folkEnd)) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); }]);
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   // its wheels go round as far as it has driven, and the front ones point into the bend
