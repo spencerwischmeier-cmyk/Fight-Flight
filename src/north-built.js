@@ -2,7 +2,7 @@
 // mouth of the Sound, and Farwatch, a station of domes, masts and huts on legs on a shelf that looks across at the glacier.
 // Plain lists of numbers for the towns' own material (scenery.js), 1 draw call for all of it. Nothing here can be hit.
 import { frameOf } from './town.js';
-import { NORTH, TOWN, STATION, STATION_PADS } from './north.js';
+import { NORTH, TOWN, STATION, STATION_PADS, THOLE, ROAD } from './north.js';
 import { townShapes, oneHouse, boat, cabin, track, wander, wire, shadowOf, HULLS } from './town-near.js';
 
 const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], BLUE = [0.10, 0.20, 0.30], TARRED = [0.10, 0.075, 0.055], ORANGE = [0.52, 0.17, 0.03], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
@@ -29,6 +29,15 @@ export function buildNorth(B, ground) {
     for (let k = 0; k < 15; k++) { const u = -110 + k * 15.5 + rnd() * 5, v = -21 + rnd() * 15; T.at(u, v, y + 0.35, 0.9, 0.43); if (k % 3) for (let i = 0; i < 3; i++) T.box(i * 1.3, 0, 0, 0.4 * (1 + Math.floor(rnd() * 4)), 1.1, 0.8, pick([[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.13, 0.10, 0.07]]), 15.4); else T.blob(0, 0.3, 0, 1.6, 0.6, 1.1, [0.30, 0.12, 0.03], 7.4, rnd()); }
     back();
     for (const [u, v] of [[118, 26], [138, 30]]) B.drum(u, v, y - 3, y + 10, 8, 8, 20, GREY).drum(u, v, y + 10, y + 11.6, 8.1, 0, 20, SNOW);
+  }
+  // ---- Thole: eleven houses along the road under the west wall, a church with its bell, stacks of wood, and the road itself, trodden grey through the snow
+  {
+    const t = placeOf(THOLE), f = frameOf(t), rnd = mulberry(1907), on = (u, v) => Math.max(3, ground(t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v)), T = townShapes(B, t, B.own); B.at(t.x, t.z, 0, f.ax, f.az);
+    const boards = (u, v, w, d, eaves, wall, turn, more) => oneHouse(T, { u, v, c: Math.cos(turn), s: Math.sin(turn), g: on(u, v), w, d, eaves, pitch: 0.95, wall, kind: 3, roof: 4, tone: SNOW, seed: 0.02 + 0.96 * ((u * 0.0371 + v * 0.0173 + 9) % 1), gable: false, dormers: 0, chimneys: 1, alone: true, ...more }, false);
+    for (const [k, u, v] of [[0, -92, -74], [1, -58, -98], [2, -30, -60], [3, 4, -92], [4, 34, -66], [5, 66, -90], [6, 98, -62], [7, -70, -34], [8, 60, -30], [9, 104, -20], [10, -112, -24]]) boards(u, v, 10 + 3 * rnd(), 7.5 + rnd(), k % 3 ? 3.4 : 5.4, [RED, WHITE, YELLOW, RED, TARRED][k % 5].map(x => x * (0.8 + 0.35 * rnd())), (rnd() - 0.5) * 0.5, { dormers: k % 3 ? 1 : 0 });
+    { const g = on(8, -14); T.at(8, -14, g).hall({ w: 9, d: 20, eaves: 6, rise: 6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.41, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); B.at(t.x, t.z, 0, f.ax, f.az).box(8, -27, g - 3, g + 14, 5, 5, WHITE, 0.1).drum(8, -27, g + 14, g + 26, 3.8, 0, 4, TARRED); }
+    // (the road, by the island's own metres)
+    T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.20, 0.215, 0.24]); R.pad?.();
   }
   // ---- Farwatch: huts of insulated steel on legs, so that the snow blows through under them, and long drifts in the lee of whatever stands on the ground
   {

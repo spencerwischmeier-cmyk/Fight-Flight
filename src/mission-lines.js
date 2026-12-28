@@ -276,7 +276,7 @@ export const LINES = {
   a23Off: { who: 'awacs', text: 'There it is, low on the water, going west. One small white light. Get in behind it, gently.' },
   a23Rules: { who: 'awacs', text: 'When its wings rock, it is looking round. Be in the cloud, or down on the water, or somewhere else.' },
   v23Boy: { who: 'evensong', text: 'The pilot is nineteen. There is only one thing he is good at, and you are watching it.' },
-  a23Round: { who: 'awacs', text: 'It is going all the way round Hoarfell, close in under the cliffs. In this weather nobody would have looked.' },
+  a23Round: { who: 'awacs', text: 'Out of the storm, and all the way round Hoarfell, close in under the cliffs. Nobody would have looked for it there.' },
   a23Two: { who: 'awacs', text: 'Two fighters are joining up with it. Stay well back, touch nothing, and let them get bored.' },
   c23Behind: { who: 'courier', text: 'Evensong, this is Courier. Is there somebody behind me?' },
   v23Nobody: { who: 'evensong', text: 'There is nobody behind you. Keep your eyes on the water.' },
@@ -345,10 +345,10 @@ export const LINES = {
 
   // ---- Act two's five of round 33, all at Hoarfell (packs 26 to 30). Mission 13, White Silence
   a26Brief1: { who: 'awacs', text: 'Somebody up on the glacier hears every flight we make. Three listening posts, Ember One, under nets and a good deal of snow.' },
-  v26Brief2: { who: 'evensong', text: 'They sit in the dark and listen, and they must not light a stove. They all light a stove. Look for the steam.' },
+  v26Brief2: { who: 'evensong', text: 'They sit in the dark and listen, and they must not light a stove. They all light a stove. Look for the smoke.' },
   a26Brief3: { who: 'awacs', text: 'Until those three are deaf, no one follows anyone anywhere. Go and find them. Fly quietly.' },
   a26Go: { who: 'awacs', text: 'There is nothing on my screen up there, and there never was. This one is for your eyes, Ember One.' },
-  v26Breath: { who: 'evensong', text: 'Steam goes straight up. Snow goes with the wind. It took me a winter to see the difference.' },
+  v26Breath: { who: 'evensong', text: 'Smoke goes straight up. Snow goes with the wind. It took me a winter to see the difference.' },
   a26There: { who: 'awacs', text: 'The snow has come off it! There it is. Come round, and put it out.' },
   a26Heard: { who: 'awacs', text: 'They heard that, Ember One. So did I. A patrol is turning your way.' },
   a26One: { who: 'awacs', text: 'One of them has gone quiet. Two more.' },

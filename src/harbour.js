@@ -10,7 +10,7 @@ import { townShapes, boat, cabin, wire, HULLS } from './town-near.js';
 import { inSteps, whole } from './in-steps.js';
 import { hang } from './town-villages.js';
 
-export const HARBOUR = { name: 'Under Hoarfell', island: 'Hoarfell', x: 1414, z: 10280, inland: Math.PI / 2 };
+export const HARBOUR = { name: 'Under Hoarfell', island: 'Hoarfell', x: 66950, z: 10280,          /* (past the world's seam, so that it is beside its island: everybody who asks how far off it is goes round) */ inland: Math.PI / 2 };
 export const SOON = 15000, SEEN = 13000;
 const RAD = Math.PI / 180, PAVED = -(10 + Math.PI / 2), WALL = -30, STONES = -50;
 // A dock: where its hull lies and the way its head looks (src/mission-raid.js: `hulls`), and how far along it the crane stands (metres toward the sea).
@@ -154,7 +154,7 @@ function* harbourSteps(b, ground) {
   yield; for (let k = 0; k < 9; k++) T.at(-2250 + k * 9, 2070, q).box(0, 0, 0, 2.6 * (1 + (k * 7) % 3), 6.1, 2.44, BOXES[k % 5], 15.3);
   for (let k = 0; k < 20; k++) T.at(-2255 + k * 10, 2077, q).box(0, 0, 0, 2.4, 0.16, 0.16, STEEL, 1);
   // ---- a tower for each of the lamps that a mission burns there (src/mission-raid.js: `lamps`)
-  for (const [u, v, up] of [[-2150, 1990, 9], [-1975, -610, 10], [-2300, -1050, 9], [-2130, 640, 9]]) { const y = Math.max(g(u, v), deckAt(HARBOUR.x + u, HARBOUR.z + v)); T.at(u, v, y).box(0, 0, up - 1.7, up - 1.3, 4, 4, STEEL, 1); lattice(T, 0, 0, -1, up - 1.5, 2.1, 1.5, STEEL, 2, 0.35); for (const e of [-1, 1]) T.box(e * 1.9, 0, up - 1.3, up - 0.2, 0.1, 3.9, STEEL, 1); }
+  for (const [u, v, up] of [[-2150, 1990, 9], [-1952, -610, 10], [-2300, -1050, 9], [-2130, 640, 9]]) { const y = Math.max(g(u, v), deckAt(HARBOUR.x + u, HARBOUR.z + v)); T.at(u, v, y).box(0, 0, up - 1.7, up - 1.3, 4, 4, STEEL, 1); lattice(T, 0, 0, -1, up - 1.5, 2.1, 1.5, STEEL, 2, 0.35); for (const e of [-1, 1]) T.box(e * 1.9, 0, up - 1.3, up - 0.2, 0.1, 3.9, STEEL, 1); }
   b.coarse = b.idx.length; b.idx.push(...(T.fine ?? [])); T.pad(); return T.own;
 }
 // Its lamps, in base.js's form: few and weak, for they do not want to be found. The mole's light flashes.

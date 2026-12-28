@@ -65,6 +65,9 @@ const shoreOf = (k, side, back) => { const p = SOUND[k], [nx, nz] = across(SOUND
 const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; b = i; } }); return b; };
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
+// Thole, a few houses and a church on the shelf under the west wall, and the one road there is: from the cove in the north past the village and down to the plain (what missions drive along it: mission-cornice.js)
+export const THOLE = { name: 'Thole', x: -3150, z: -1740, inland: 0 };
+export const ROAD = [[-3330, -3110], [-3420, -2700], [-3400, -2300], [-3370, -1950], [-3290, -1700], [-3260, -1300], [-2960, -700], [-2560, -150], [-2380, 420]];
 const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, h: t.height, a: t.along + 40, b: t.across + 40, skirt: t.skirt }; });      // (a cell of the grid more than is built on)
 
 // The hidden harbour's shore (harbour.js), under the wall on the far side, where no chart has one: deep water up to its quay, a strip a hundred metres wide,

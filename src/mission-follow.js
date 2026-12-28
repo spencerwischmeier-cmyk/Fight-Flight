@@ -25,7 +25,7 @@ const LOOK = 5;          // seconds it goes on looking round
 const DOUBT = 13, HEED = 3.5, UNSEEN = 600;          // seconds into the last leg at which it is said to turn back for a look; seconds from the word to the turn; points for letting it go over him unseen
 
 export const FOLLOWING = {
-  id: 'following-sea', name: 'Following Sea', place: 'Round Hoarfell', area: 'north', sky: 'storm', kind: 'chase', act: 2,
+  id: 'following-sea', name: 'Following Sea', place: 'Round Hoarfell', area: 'north', sky: 'front', kind: 'chase', act: 2,
   medal: { id: 'clear-following-sea', name: 'Following Sea', text: 'Follow the courier to where it lands.' },
   blurb: 'A courier is flying into the storm. Follow it to where it lands, unseen.',
   checkpoints: true,
@@ -81,7 +81,7 @@ export const FOLLOWING = {
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 15 }, mood: 'home',
-      to: { ...SHIP, y: 120, name: 'Morrow', ship: true }, turn: ['overcast', 30],
+      to: { ...SHIP, y: 120, name: 'Morrow', ship: true }, turn: ['dusk', 40],
       at: { x: 9000, y: 1300, z: 3000, toward: SHIP },
       tips: [{ at: 3, say: 'a23Home' }],
     },

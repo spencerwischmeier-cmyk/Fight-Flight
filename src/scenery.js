@@ -1339,7 +1339,7 @@ export function install() {
       tasks = [() => {
         const sh = shadeFor.get(sky), p = skies[sky], old = hours.k < 0.1, el = old || !late[sky] ? p.el : p.el + (late[sky].el - p.el) * hours.k, az = p.az * Math.PI / 180, tan = Math.tan(el * Math.PI / 180), n = (isl.n + 1) ** 2, into = { lit: new Uint8Array(n), open: new Uint8Array(n) };
         tasks.unshift(...(sh[k] && old ? [] : Array.from({ length: 16 }, (_, q) => () => { shadeIsland(isl, Math.sin(az), -Math.cos(az), tan, q * 16, q < 15 ? q * 16 + 16 : 1e9, into); if (q === 15 && old) sh[k] = into; })), () => { frost.shade = sh[k] && old ? sh[k] : into; });      // (the sun may have moved since this sky went up, sky-hours.js: then with the sun where it is)
-      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); shadeBergs(); },
+      }, () => { remake(frost, frost, 'mid', 3 * (detail || 1)); remake(frost, frost, 'far', 6); ready = 1; }, ...extras.map(f => () => { if (!f.done) { f.done = true; f(); } }), () => { const sh = [...shadeFor.get(sky)]; sh[k] = frost.shade; shadeThing(frost.huts, sh); for (const q of crags) if (q.isl === isl) shadeThing(q, sh); shadeBergs(); },
         ...partTasks(frost), () => { ready = 2; }];
     };
     frost.plan = () => { if (frost.planned) plan(); };
@@ -1546,6 +1546,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const shadeThing = (t, sh) => whole(thingSteps(t, sh));
   function* thingSteps(t, sh) {
     const isl = t.isl, k = islands.indexOf(isl), n1 = isl.n + 1;
+    if (!sh[k]) { if (!t.unlit) for (const m of t.meshes) { const s = m.geometry.attributes.aShade; s.array.fill(235); s.needsUpdate = true; } t.unlit = true; return; }          // (NORTH: the harbour stands on Hoarfell now, whose shadows are not made until somebody comes near: they are laid then, in frost's plan)
     for (const m of t.meshes) {
       const p = m.geometry.attributes.position.array, s = m.geometry.attributes.aShade, a = s.array;
       for (let v = 0, n = s.count; v < n; v += 3000) { shadeRun(p, a, v, Math.min(n, v + 3000), isl, n1, sh[k].lit, sh[k].open); if (v + 3000 <= n) yield; }

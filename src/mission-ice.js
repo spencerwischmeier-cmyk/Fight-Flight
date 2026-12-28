@@ -70,19 +70,19 @@ export class Ice extends NorthJob {
   // Each slab stands in the fight as something on the surface with no picture: the ice before him is the picture.
   _stand() {
     const list = this.C.spawnSites?.(this.slabs.map(s => ({ kind: 'fuel', x: s.at.x, z: s.at.z, calm: true }))) ?? [];
-    list.forEach((e, i) => { e.kind = 'ice'; e.k = this._ice ??= { ...e.k, id: 'ice', name: 'Ice', many: 'slabs', tag: 'ICE', armour: this.F.armour, burn: 0, chain: 0, blast: 0.1, radius: 46, aim: 34, score: 0 }; e.hp = e.maxHp = Math.round(this.F.armour * (this.C.level?.armour ?? 1)); e.base = 0; e.pos.y = 34; this.slabs[i].e = e; });
+    list.forEach((e, i) => { e.kind = 'ice'; e.k = this._ice ??= { ...e.k, id: 'ice', name: 'Ice', many: 'slabs', tag: 'ICE', armour: this.F.armour, burn: 0, chain: 0, blast: 0, radius: 46, aim: 34, score: 0 }; e.hp = e.maxHp = Math.round(this.F.armour * (this.C.level?.armour ?? 1)); e.base = 0; e.pos.y = 34; this.slabs[i].e = e; });
     this.stood = true;
   }
   _fall(s) {
-    s.down = 0.01; this.fell++; const C = this.C; this._a.copy(s.at).setY(30); this.puff(this._a, 18, 0, 4, 12, 22, 3.2, 8, 34); this.tell.boom?.(s.at, 1);
+    s.down = 0.01; this.fell++; const C = this.C; this._a.copy(s.at).setY(30); this.puff(this._a, 10, 0, 2, 12, 60, 3.2, 14, 52, 'spout'); this.tell.boom?.(s.at, 1);
     if (this.fell === 1) this.tell.say('a29One', 6, 0.5, 6); else if (this.fell === 2) this.tell.say('v29Two', 6, 0.5, 6);
     if (this.fell < 3) this.tell.toast(this.fell === 1 ? 'One slab down: two more' : 'Two down: one more', 'good');
   }
   _falling(dt) {
     for (const s of this.slabs) {
       if (!(s.down > 0) || s.down >= 1) continue; const was = s.down; s.down = Math.min(1, s.down + dt / 3.4); this.near(s.at);
-      if (was < 0.55 && s.down >= 0.55) { this._a.copy(s.at).setY(2); this._a.z += 30; this.puff(this._a, 26, 0, 22, 10, 34, 3.4, 9, 40, 'spout'); }          // (it goes into the water)
-      else if (Math.random() < dt * 14) { this._a.copy(s.at).setY(6 + 40 * (1 - s.down)); this.puff(this._a, 1, 0, 6, 8, 20, 3, 8, 30); }
+      if (was < 0.55 && s.down >= 0.55) { this._a.copy(s.at).setY(2); for (let i = -3; i <= 3; i++) { this._a.set(s.at.x + i * 32, 3, s.at.z + 44); this.puff(this._a, 4, i * 3, 30 - 4 * Math.abs(i), 13, 16, 3.6, 14, 62, 'spout'); } }          // (it goes into the water)
+      else if (Math.random() < dt * 16) { this._a.copy(s.at).setY(6 + 50 * (1 - s.down)); this._a.x += (Math.random() - 0.5) * 190; this._a.z += 34; this.puff(this._a, 1, 0, 6, 8, 8, 3, 14, 46, 'spout'); }
     }
     if (this.phase < 3) this.see(dt)?.lay(this.slabs, this.phase === 1 ? clamp(1 - (this.time - this.pt) / 45, 0, 1) : 0);          // (her bow comes out in the last of the time)
   }

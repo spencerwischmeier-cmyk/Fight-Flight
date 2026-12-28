@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { NorthJob, clamp, levelOf } from './mission-north.js';
 import { Hunters, sendAt } from './mission-hunters.js';
+import { ROAD } from './north.js';
 
 const SOLID = 1e6;
 export const CORNICE = {
@@ -26,8 +27,8 @@ export const CORNICE = {
   start: { at: { x: -12900, y: 190, z: -2300, toward: { x: -12600, z: -9000 } } },
   // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how often a battery fires at them and how often it hits
   wall: {
-    lips: [{ top: [-2610, -2800], foot: [-3190, -2800], name: 'The north battery' }, { top: [-2560, -2420], foot: [-2965, -2420], name: 'The middle battery' }, { top: [-2540, -2050], foot: [-2870, -2060], name: 'The south battery' }, { top: [-2490, -1760], foot: [-3120, -1740], name: 'Thole', village: true }],
-    road: [[-3330, -3110], [-3420, -2700], [-3400, -2300], [-3370, -1950], [-3290, -1700], [-3260, -1300], [-2960, -700], [-2560, -150], [-2380, 420]], lorries: 8, gap: 60, speed: 12, sets: 34, reach: 720, every: { easy: 9.5, normal: 7.5, hard: 6 }, hits: { easy: 0.4, normal: 0.5, hard: 0.6 }, armour: 170,
+    lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3150, -1700], name: 'Thole', village: true }],
+    road: ROAD, lorries: 8, gap: 60, speed: 12, sets: 34, reach: 720, every: { easy: 9.5, normal: 7.5, hard: 6 }, hits: { easy: 0.4, normal: 0.5, hard: 0.6 }, armour: 170,
   },
   calls: { leak: ['d30Lorry', null, 'a30Lost', null], win: 'a30Win' },
   phases: [
@@ -78,13 +79,13 @@ export class Cornice extends NorthJob {
     const G = C.spawnSites?.(this.lips.filter(q => !q.l.village).map(q => ({ kind: 'gun', x: q.foot.x, z: q.foot.z, heading: 90 }))) ?? []; let i = 0;
     for (const q of this.lips) if (!q.l.village) { const e = q.gun = G[i++] ?? null; if (e) { e.k = this._gun ??= { ...e.k, name: 'Battery', many: 'batteries', tag: 'UNDER ROCK', shy: covered, gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.7, burn: 0, blast: 0.1 }; e.hp = e.maxHp = SOLID; } }
     const S = C.spawnSites?.(this.lips.map(q => ({ kind: 'fuel', x: q.top.x, z: q.top.z, calm: true }))) ?? [];
-    S.forEach((e, k) => { const q = this.lips[k], v = q.l.village; e.kind = 'snow'; e.k = this[v ? '_kept' : '_snow'] ??= { ...e.k, id: 'snow', name: v ? 'Snow over Thole' : 'Snow', many: 'lips of snow', tag: v ? 'THOLE BELOW' : 'SNOW', burn: 0, chain: 0, blast: 0.1, radius: 40, aim: 10, score: 0, ...(v && { shy: never }) }; e.hp = e.maxHp = Math.round(W.armour * (v ? 2 : 1) * (C.level?.armour ?? 1)); q.e = e; });
+    S.forEach((e, k) => { const q = this.lips[k], v = q.l.village; e.kind = 'snow'; e.k = this[v ? '_kept' : '_snow'] ??= { ...e.k, id: 'snow', name: v ? 'Snow over Thole' : 'Snow', many: 'lips of snow', tag: v ? 'THOLE BELOW' : 'SNOW', burn: 0, chain: 0, blast: 0, radius: 40, aim: 10, score: 0, ...(v && { shy: never }) }; e.hp = e.maxHp = Math.round(W.armour * (v ? 2 : 1) * (C.level?.armour ?? 1)); q.e = e; });
   }
   // It has gone: the front of it runs down the wall in six seconds, and stands at the bottom as a white cloud for as long again.
   _slide(q, dt) {
     const C = this.C, was = q.down; q.down += dt / 6; this.near(q.top); this.near(q.foot); if (was >= 1.9) return;
     const k = Math.min(1, q.down) ** 1.5, x = q.top.x + (q.foot.x - 90 - q.top.x) * k, z = q.top.z + (q.foot.z - q.top.z) * k, y = Math.max(0, C.ground?.(x, z) ?? 0);
-    if ((q.puffT = (q.puffT ?? 0) - dt) <= 0 && this.flat(q.foot) < 9000) { q.puffT = 0.11; this._a.set(x, y + 10, z); const done = q.down > 1; this.puff(this._a, done ? 1 : 3, done ? -14 : -26, done ? 5 : 2, 0, done ? 60 : 26 + 30 * k, done ? 6 : 4.6, 12 + 16 * k, 44 + 46 * k); }
+    if ((q.puffT = (q.puffT ?? 0) - dt) <= 0 && this.flat(q.foot) < 9000) { q.puffT = 0.1; const done = q.down > 1; for (let i = done ? 1 : 0; i < 2; i++) { const s = (Math.random() - 0.5) * (170 - 40 * k), b = -30 * Math.random(); this._a.set(x + b, y + 14, z + s); this.puff(this._a, 1, done ? -13 : -30, done ? 6 : 3, 0, 8, done ? 5 : 3.6, 26 + 18 * k, 90 + 50 * k); } }
     if (was < 0.94 && q.down >= 0.94) this._bury(q);
   }
   _bury(q) {

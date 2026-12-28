@@ -30,7 +30,7 @@ export const NORTH_PLANS = {
   'white-silence': m => { const H = m.hunt, S = H.spots, [A, B] = H.rounds, round = (R, name) => ({ side: 'foe', units: { shape: 'fighter', n: 2, name, at: [R[0] - R[2], R[1]], to: [R[0], R[1] + R[2]], h: 1700, round: 1 }, path: ring(R[2], [R[0], R[1]]), h: 1700 });
     return { centre: [-2600, -2400], span: 19000, aims: ['Somewhere under the snow|Low, and slowly', 'Two patrols', 'The Morrow'], lines: [
       [{ t: 0, note: 'Hoarfell', at: [2600, 2400], h: 1700, look: { at: [-400, -1200], d: 1.9, yaw: -40, pitch: 32 } }, { t: 0.35, side: 'goal', ring: { at: [-600, -1900], r: 3400, name: 'Somewhere under the snow' }, look: { at: [-600, -1900], d: 1.3, yaw: -10, pitch: 40 } }],
-      [...S.slice(0, 3).map((q, i) => ({ t: 0.05 + i * 0.18, side: 'goal', beacon: { at: q, r: 480, name: i ? '' : 'Steam' }, ...(i ? {} : { look: { at: [-300, -1900], d: 1.05, yaw: 25, pitch: 36 } }) })), ...S.slice(0, 3).map((q, i) => ({ t: 0.6 + i * 0.05, side: 'foe', dome: { at: q, r: 1900, name: i ? '' : 'What they hear', beam: false } }))],
+      [...S.slice(0, 3).map((q, i) => ({ t: 0.05 + i * 0.18, side: 'goal', beacon: { at: q, r: 480, name: i ? '' : 'Smoke' }, ...(i ? {} : { look: { at: [-300, -1900], d: 1.05, yaw: 25, pitch: 36 } }) })), ...S.slice(0, 3).map((q, i) => ({ t: 0.6 + i * 0.05, side: 'foe', dome: { at: q, r: 1900, name: i ? '' : 'What they hear', beam: false } }))],
       [{ t: 0.03, ...round(A, 'Two patrols'), look: { at: [-900, -1700], d: 1.7, yaw: 40, pitch: 34 } }, { t: 0.1, ...round(B, '') }, { t: 0.4, ...ship(m) }, { t: 0.45, ...me([[-8400, -5980], [-5200, -3600], S[3], [-900, -1700]], 800, { note: 'Low, and slowly', at: [-5200, -3600] }), look: { at: [-3800, -3200], d: 2, yaw: 10, pitch: 34 } }],
     ] }; },
   // One line round the whole country, spooling out as the courier flies it, and him behind it as far back as he can bear.
@@ -42,8 +42,8 @@ export const NORTH_PLANS = {
     ] }; },
   // Six in a line, and only the first one counts.
   icebreaker: m => { const I = m.ice, A = pt(I.at), [ux, uz] = I.way, on = s => [A[0] + ux * s, A[1] + uz * s], from = on(-I.gap * 3.5), end = on(I.left.normal), S = pt(m.ship);
-    return { centre: [-3600, -11500], span: 24000, aims: ['Icebreaker|Her stern is thin', 'The five in her lane', 'The Morrow'], lines: [
-      [{ t: 0, note: 'Hoarfell', at: [0, -2500], h: 1700, look: { at: [-2500, -6500], d: 1.8, yaw: -160, pitch: 28 } }, { t: 0.3, side: 'foe', units: { shape: 'cargo', n: 5, name: 'The five in her lane', at: from, to: A, h: 0, gap: I.gap }, path: [from, A], h: 0, look: { at: on(-900), d: 1, yaw: 200, pitch: 27 } }],
+    return { centre: [-3600, -16500], span: 28000, aims: ['Icebreaker|Her stern is thin', 'The five in her lane', 'The Morrow'], lines: [
+      [{ t: 0, note: 'Hoarfell', at: [0, -2500], h: 1700, look: { at: [-2500, -11500], d: 2.1, yaw: -160, pitch: 28 } }, { t: 0.3, side: 'foe', units: { shape: 'cargo', n: 5, name: 'The five in her lane', at: from, to: A, h: 0, gap: I.gap }, path: [from, A], h: 0, look: { at: on(-900), d: 1, yaw: 200, pitch: 27 } }],
       [{ t: 0.02, o: 0, side: 'goal', units: { shape: 'warship', n: 1, name: 'Icebreaker', at: A, to: end, h: 0 }, path: [A, end], h: 0, look: { at: A, d: 0.8, yaw: 215, pitch: 24 } }, { t: 0.42, side: 'foe', ring: { at: end, r: 700, name: 'Open water' }, look: { at: on(1800), d: 1.2, yaw: 190 } }, { t: 0.7, side: 'goal', strike: { from: on(-3200), h: 900, at: [A] } }],
       [{ t: 0.04, ...ship(m), look: { at: toward(S, A, 0.5), d: 2.2, yaw: 175 } }, { t: 0.2, ...me([S, toward(S, on(-4200), 0.7), on(-3000), A], 700, { note: 'Her stern is thin', at: on(-3000) }) }, { t: 0.62, side: 'goal', ring: { at: on(-1200), r: 1700, name: 'The ice closes' }, look: { at: on(-900), d: 1.2, yaw: 205, pitch: 34 } }],
     ] }; },

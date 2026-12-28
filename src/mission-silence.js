@@ -1,6 +1,6 @@
 // "White Silence", the thirteenth mission: somewhere on the glacier and the plateau beside it three listening posts of theirs sit under nets and snow and hear
-// everything that flies. Nothing marks them. What gives them away is their own breath (a thread of steam, straight up, a few seconds at a time; what the
-// wind lifts off a ridge goes sideways and is only snow) and what the snow does: whoever goes over one low blows it off the nets. They hear him as he looks
+// everything that flies. Nothing marks them. What gives them away is their stove (a dark thread of smoke, straight up, a few seconds at a time; what the
+// wind lifts off a ridge goes sideways, is white, and is only snow) and what the snow does: whoever goes over one low blows it off the nets. They hear him as he looks
 // for them, and each time they are sure they call one of the two patrols that go round up there. `Silence` is all of it. No page in it: it runs in Node.
 import * as THREE from 'three';
 import { NorthJob, clamp, levelOf } from './mission-north.js';
@@ -9,10 +9,10 @@ import { sendAt } from './mission-hunters.js';
 export const SILENCE = {
   id: 'white-silence', name: 'White Silence', place: 'The glacier', area: 'north', sky: 'overcast', kind: 'hunt', act: 2,
   medal: { id: 'clear-white-silence', name: 'White Silence', text: 'Find and destroy the three listening posts under the snow.' },
-  blurb: 'Three listening posts are hidden under the snow. Find them by their steam.',
+  blurb: 'Three listening posts are hidden under the snow. Find them by their smoke.',
   checkpoints: true,
   brief: ['a26Brief1', 'v26Brief2', 'a26Brief3'],
-  expect: 'Look for steam that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
+  expect: 'Look for smoke that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
   lives: 4, par: 270, ranks: { S: 11000, A: 9000, B: 6500 },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
@@ -31,7 +31,7 @@ export const SILENCE = {
     {
       goal: 'Find the listening posts', plan: 'Find the three posts under the snow, and destroy them', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'Look for steam going straight up', say: 'a26Go' },
+      start: { toast: 'Look for smoke going straight up', say: 'a26Go' },
       tips: [{ at: 14, say: 'v26Breath' }, { at: 24, toast: 'Go low over it: the snow comes off' }, { at: 70, toast: 'No burner near them: they hear it' }],
       done: { toast: 'That was the last of the three', say: 'a26Quiet' }, rest: 3,
     },
@@ -82,7 +82,7 @@ export class Silence extends NorthJob {
   // The snow comes off: a great white breath, and there it stands.
   _uncover(q) {
     const C = this.C; q.found = true; this.puff(q.at, 24, 0, 11, 0, 24, 3.6, 7, 30);
-    if (!q.real) { this.tell.toast('Only the wind. Look for steam that stands', 'info'); return; }
+    if (!q.real) { this.tell.toast('Only the wind. Smoke goes straight up', 'info'); return; }
     if (!this.first) { this.first = this.t; this.tell.say('a26There', 7, 0.2, 6); }
     const e = C.spawnSites?.([{ kind: 'radar', x: q.at.x, z: q.at.z, calm: true }])?.[0] ?? null; this.tell.toast('There, under the snow: destroy it', 'good');
     if (e) { e.k = this._post ??= { ...e.k, name: 'Listening post', many: 'listening posts', tag: 'POST' }; e.tint = [1.6, 1.65, 1.75]; q.e = e; q.cry = 9; } else q.done = true;
@@ -94,11 +94,14 @@ export class Silence extends NorthJob {
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
       if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 0.4, 6); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
       else if (!P.dead && d < this.nearly && over < this.lowly) this._uncover(q);
-      // its breath, four seconds in nine; and the wind over the other places, which goes sideways
+      // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
       if (!q.found && d < 9000 && (q.puffT -= dt) <= 0) {
-        if (q.real) { const on = (this.t + q.beat) % 9 < 4.6; q.puffT = on ? 0.3 : 0.15; if (on) this.puff(q.at, 1, 1.2, 13, 0.6, 1, 6.5, 3, 20, 'smoke'); }
-        else { q.puffT = 0.34; this.puff(q.at, 1, 19, 1.5, 9, 5, 3.4, 6, 26); }
+        // (a thread a hundred and sixty metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
+        if (q.real) { const on = (this.t + q.beat) % 9 < 5, u = Math.random(); q.puffT = 0.1; if (on) { this._a.copy(q.at); this._a.y += 4 + 156 * u; this._a.x += 14 * u * u; const p = this.C._spawn?.('soot', this._a, 1.4 * u, 7, 0.8 * u, 5.5, 5 + 11 * u, 12 + 20 * u); if (p) p.puff = 1; } }          // (soot that has burnt out: dark against the snow)
+        else { const u = Math.random(); q.puffT = 0.13; this._a.copy(q.at); this._a.x += 190 * u; this._a.z += 90 * u; this._a.y += 5 + 16 * u; this.puff(this._a, 1, 24, 1, 11, 4 + 5 * u, 2.4, 6 + 9 * u, 16 + 20 * u); }
       }
+      // (something he can see from where he is gets a mark, whichever it is: what it is he has to see for himself)
+      if (!q.spied && !P.dead && d < 3200 && ((q.at.x - P.pos.x) * P.fwd.x + (q.at.z - P.pos.z) * P.fwd.z) > 0.6 * d && !C.landBetween?.(P.pos, this._b.copy(q.at).setY(q.at.y + 60))) q.spied = true;
       if (q.real && d < this.H.reach && !P.dead) loud = Math.max(loud, 1 - d / this.H.reach);
     }
     const noise = clamp((P.speed - 200) / 220, 0, 0.7) + 0.7 * clamp(this.tell.boost?.() ?? 0, 0, 1);
@@ -119,7 +122,7 @@ export class Silence extends NorthJob {
     else if (now === 1) { let n = 0; const all = [...new Set([...this.rounds.flatMap(R => R.list), ...(this.last ?? [])])]; for (const e of all) if (e.alive && e.mood !== 'home') n++; f.total = all.length; f.done = all.length - n; f.complete = this.pt > 3 && n === 0; }
   }
   rows() { return [['Listening posts', `${this.phase >= 1 || this.gone ? this.H.posts : this.facts.done} of ${this.H.posts}`, (this.phase >= 1 || this.gone ? this.H.posts : this.facts.done) * 700], ['They heard you', this.called ? `${this.called} ${this.called === 1 ? 'time' : 'times'}` : 'Never', Math.max(0, 1500 - this.called * 500)]]; }
-  mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.posts.filter(q => q.e?.alive).map(q => [q.at.x, q.at.y + 20, q.at.z, 'Post']) : []); }
+  mark(marks, pool, phase) { return this.lay(marks, pool, phase, phase <= 0 ? this.posts.filter(q => (q.e ? q.e.alive : q.spied && !q.found)).map(q => [q.at.x, q.at.y + 20, q.at.z, q.e ? 'Post' : 'Something']) : []); }
   keep() { return { called: this.called, first: this.first }; }
   release() { for (const R of this.rounds) this._rouse(R, null); this.rounds.length = 0; }
 }

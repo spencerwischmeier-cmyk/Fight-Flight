@@ -146,7 +146,7 @@ export function act2Pilots(ctx) {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], L = J.lead, e = near(jets(), f.pos, run.phase === 0 ? 2400 : 1e9);
     if (ph.to) go(M.marks[0] ?? J.goal, 900); else if (e) dog(e);
     else if (run.phase === 0 && L?.alive) { const s = (f.pos.x - L.pos.x) * L.fwd.x + (f.pos.z - L.pos.z) * L.fwd.z; if (how !== 'front' && s > -500 && !s0.out) { go({ x: L.pos.x - L.fwd.x * 3400 + L.fwd.z * 900, z: L.pos.z - L.fwd.z * 3400 - L.fwd.x * 900 }, 1000); } else ship(L); }
-    else go({ x: J.goal.x - 4000, z: J.goal.z - 9500 }, 1400);
+    else go({ x: J.goal.x - 4000, z: J.goal.z - 15800 }, 1400);
     water(); flares();
   };
   // Candle Bay: whoever is nearest to the boats, or to him; else round and round over the way they come

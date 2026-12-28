@@ -19,11 +19,11 @@ export const ICEBREAKER = {
   whys: { through: 'The icebreaker reached open water' },
   hints: { through: 'Leave the five alone. Come at her from behind: a hit on her stern counts twice.', down: 'Come in low along the ice from the side, and turn away over her and not over the five.' },
   goal: { island: 'Hoarfell', reach: 2600 },
-  ship: { x: -5200, z: -19500, toward: { x: -4000, z: -8000 }, speed: 6 },
+  ship: { x: -5200, z: -26000, toward: { x: -4000, z: -14500 }, speed: 6 },
   from: 'carrier', home: 'carrier',
-  start: { at: { x: -5120, y: 190, z: -18750, toward: { x: -4000, z: -8000 } } },
+  start: { at: { x: -5120, y: 190, z: -25250, toward: { x: -4000, z: -14500 } } },
   // the column: where she is as it begins and the way she goes (metres from the goal), how far the ice still goes on before her; her armour, over a common icebreaker's
-  ice: { at: { x: -6200, z: -8300 }, way: [0.985, -0.17], speed: 13, gap: 430, five: ['cargo', 'escort', 'cargo', 'escort', 'cargo'], left: { easy: 5200, normal: 4400, hard: 3900 }, armour: { easy: 3, normal: 3.6, hard: 3.8 }, calm: { easy: 1.7, normal: 1.9, hard: 2.2 }, shut: 8 },
+  ice: { at: { x: -6200, z: -14800 }, way: [0.985, -0.17], speed: 13, gap: 430, five: ['cargo', 'escort', 'cargo', 'escort', 'cargo'], left: { easy: 5200, normal: 4400, hard: 3900 }, armour: { easy: 3, normal: 3.6, hard: 3.8 }, calm: { easy: 1.7, normal: 1.9, hard: 2.2 }, shut: 8 },
   calls: { win: 'a27Win' },
   phases: [
     {
@@ -37,7 +37,7 @@ export const ICEBREAKER = {
     {
       goal: 'Hold while the ice closes', plan: 'Hold on while the ice closes round the rest', mood: 'boss',
       objective: { type: 'job' },
-      at: { x: -4600, y: 1300, z: -12500, toward: { x: -4000, z: -8000 } },
+      at: { x: -4600, y: 1300, z: -19000, toward: { x: -4000, z: -14500 } },
       groups: [{ n: 2, at: 4, kind: 'fighter', bearing: 25, distance: 6500, height: 1700, hold: 6, toast: 'Fighters, too late to help her' }, { n: 2, at: 20, kind: 'fighter', bearing: -110, distance: 7000, height: 1500, hold: 6 }, { n: 1, at: 34, kind: 'ace', bearing: 150, distance: 7500, height: 2000, hold: 6, toast: 'An ace, behind you' }],
       tips: [{ at: 9, say: 'e27Walk' }],
       done: { toast: 'All five are fast in the ice', say: 'v27Tea' }, rest: 3,
@@ -45,7 +45,7 @@ export const ICEBREAKER = {
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 13 }, mood: 'home',
-      to: { x: -5200, y: 120, z: -19500, name: 'Morrow', ship: true }, at: { x: -4500, y: 1300, z: -11500, toward: { x: -5200, z: -19500 } },
+      to: { x: -5200, y: 120, z: -26000, name: 'Morrow', ship: true }, at: { x: -4500, y: 1300, z: -18000, toward: { x: -5200, z: -26000 } },
       tips: [{ at: 5, say: 'a27Home' }],
     },
   ],
@@ -78,7 +78,7 @@ export class Icebreaker extends NorthJob {
     if (this.begin(run)) { if (now === 1 && this.back && !this.five.length) this.ships(); if (now >= 1) for (const e of this.five) if (e.alive && !e.fast) { e.lead = null; e.cruise = 0; } if (now === 2) for (const e of this.five) if (e.alive && !e.fast) { e.fast = true; sleep(e); this.held++; } }
     const L = this.lead;
     // (the ice before her, the lane behind her: it is as long as the five need, and closes from its far end when nobody opens it)
-    if (this.five.length && now < 3) { const [ux, uz] = this.I.way, all = this.I.gap * 6.4, on = this.sailed ?? 0; this.wide = (this.wide ?? all) - (now >= 1 ? dt * 62 : 0); const h = L?.pos ? { x: L.pos.x, z: L.pos.z } : this.place(this.I.at.x + ux * 1600, this.I.at.z + uz * 1600, 0, this._b); if (L && !L.alive) { h.x = this.end?.x ?? h.x; h.z = this.end?.z ?? h.z; } else this.end = h; this._f ??= { x: ux, z: uz }; this.see(dt)?.lay(this.I.at.x + ux * 1800, this.I.at.z + uz * 1800, h, this._f, Math.max(0, this.wide)); }
+    if (this.five.length && now < 3) { const [ux, uz] = this.I.way, all = this.I.gap * 6.4, on = this.sailed ?? 0; this.wide = (this.wide ?? all) - (now >= 1 ? dt * 62 : 0); const h = this.end ??= this.place(this.I.at.x + ux * 1600, this.I.at.z + uz * 1600); if (L?.alive) h.copy(L.pos); else this.near(h); this._f ??= { x: ux, z: uz }; this.see(dt)?.lay(this.I.at.x + ux * 1800, this.I.at.z + uz * 1800, h, this._f, Math.max(0, this.wide)); }
     if (now === 0) {
       if (!L) return; this.sailed += L.alive ? L.speed * dt : 0; f.far = Math.max(0, this.I.left[this.level] - this.sailed);
       // (hit from behind, it goes in where the plates are thin: as much again)

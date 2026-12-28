@@ -22,13 +22,13 @@ const geometry = (...parts) => {
   const g = new THREE.BufferGeometry(), all = k => parts.flatMap(p => p[k]);
   g.setAttribute('position', new THREE.Float32BufferAttribute(all('pos'), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(all('nor'), 3)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(all('shade')), 2, true)); g.setAttribute('aIce', new THREE.BufferAttribute(new Uint8Array(all('cold')), 1, true)); return g;
 };
-// One slab of the front: 206 m wide, its foot 24 to 30 m over the water, its top ragged at 84 to 100, leaning out. x along, z toward the water (+), from its own middle.
+// One slab of the front: 206 m wide, its foot 30 to 38 m over the water, its top ragged at 82 to 98, leaning out, split from top to bottom every twenty metres or so. x along, z toward the water (+), from its own middle.
 export function slabShape(seed = 1) {
-  const rnd = dice(seed * 77 + 5), N = 9, top = [], rows = [], HALF = 103; for (let i = 0; i <= N; i++) top.push(84 + 16 * rnd());
+  const rnd = dice(seed * 77 + 5), N = 15, top = [], rows = [], HALF = 103; let step = 0; for (let i = 0; i <= N; i++) { if (rnd() < 0.55) step = 16 * rnd(); top.push(82 + step); }
   // (round the block as one goes along it: under it from the back, up the front in four steps, over the top to the back)
-  for (let i = 0; i <= N; i++) { const x = -HALF + 2 * HALF * i / N, e = i === 0 || i === N ? 8 : 0, h = top[i], foot = 24 + 6 * rnd(), j = () => (rnd() - 0.5) * 11; rows.push([[x, foot + 5, -34], [x, foot, 16 - e + j() * 0.5], [x + j() * 0.6, foot + 0.30 * (h - foot), 27 - e + j()], [x + j() * 0.6, foot + 0.64 * (h - foot), 33 - e + j()], [x, h, 30 - e + j()], [x, h + 5 + 4 * rnd(), 2 + j()], [x, h - 6, -34]]); }
+  for (let i = 0; i <= N; i++) { const x = -HALF + 2 * HALF * i / N, e = i === 0 || i === N ? 8 : 0, h = top[i], foot = 30 + 8 * rnd(), deep = i % 2 ? -7 - 7 * rnd() : 3 * rnd(), j = () => (rnd() - 0.5) * 6 + deep; rows.push([[x, foot + 5, -34], [x, foot, 16 - e + j() * 0.5], [x + j() * 0.6, foot + 0.30 * (h - foot), 27 - e + j()], [x + j() * 0.6, foot + 0.64 * (h - foot), 33 - e + j()], [x, h, 30 - e + j()], [x, h + 5 + 4 * rnd(), 2 + j()], [x, h - 6, -34]]); }
   const end = (r, flip) => { const c = [r[0][0], 55, 0], f = r.map(p => [...p]), out = []; for (let k = 0; k < f.length; k++) out.push(flip ? [f[(k + 1) % f.length], f[k], c, c] : [f[k], f[(k + 1) % f.length], c, c]); return out.map(l => sheet([[l[0], l[1]], [l[2], l[3]]])); };
-  return [sheet(rows), ...end(rows[0], false), ...end(rows[N], true)];
+  return [sheet(rows, { lit: 105, open: 205 }), ...end(rows[0], false), ...end(rows[N], true)];
 }
 // The lip of snow on the edge of the wall: 190 m along (z), hanging out toward -x. `ground(x, z)`: the wall, metres from its own middle, heights over its middle's.
 export function lipShape(ground, seed = 1) {
@@ -36,9 +36,9 @@ export function lipShape(ground, seed = 1) {
   for (let i = 0; i <= N; i++) { const u = i / N, z = -95 + 190 * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.75 + 0.5 * rnd(), g = x => ground(x, z); rows.push([[46, g(46) - 2, z], [22, g(22) + 7 * k, z], [2, Math.max(g(2), g(22) - 6) + 13 * k, z], [-15 * k * w, Math.max(g(2), g(22) - 6) + 13 * k, z], [-27 * k * w, Math.max(g(2), g(22) - 6) + 6 * k, z], [-24 * k * w, Math.max(g(2), g(22) - 6) - 3 * k, z], [-6, Math.min(g(-6), g(2)) - 6, z]]); }
   return sheet(rows, { ice: 0, open: 255, soft: 0.45 });
 }
-// The rock over a battery: a roof 74 m long and 34 deep, standing out of the wall over its head
+// The rock over a battery: an outcrop 84 m long that stands out of the snow, hollow on the side of the road, with the guns in under its lip
 export function roofShape(seed = 1) {
-  const rnd = dice(seed * 57 + 9), N = 7, rows = []; for (let i = 0; i <= N; i++) { const z = -37 + 74 * i / N, k = Math.sin(Math.PI * (0.08 + 0.84 * i / N)) ** 0.5, j = () => (rnd() - 0.5) * 6; rows.push([[30, 34 + j(), z], [4, 31 + j() * 0.5, z], [-19 * k + j() * 0.5, 25 + j() * 0.4, z], [-22 * k + j() * 0.5, 17 + j() * 0.3, z], [-4, 14 + j() * 0.2, z], [30, 10, z]]); }
+  const rnd = dice(seed * 57 + 9), N = 9, rows = []; for (let i = 0; i <= N; i++) { const z = -42 + 84 * i / N, k = Math.sin(Math.PI * i / N) ** 0.45, j = () => (rnd() - 0.5) * 7 * k, y = h => -8 + (h + 8) * k; rows.push([[86, -10, z], [66 + j(), y(20) + j(), z], [36 + j(), y(37) + j(), z], [6 + j(), y(33) + j(), z], [-19 * k + j(), y(27) + j() * 0.6, z], [-24 * k + j() * 0.5, y(18) + j() * 0.3, z], [-3, y(15), z], [20, y(13), z], [24, -8, z]]); }
   return sheet(rows, { ice: 0, open: 150, lit: 235 });
 }
 
@@ -77,7 +77,7 @@ let ice = null, boats = null, wall = null, pack = null;
 // The front of ice: three slabs, what is black behind them, and the bow that comes out of it. It is laid by `slabs[i].down` (0 it stands, 1 it lies in the water).
 export function readyFront(F) {
   if (ice || !scene()?.add || !landOf()) return ice; const mat = landOf(), dark = new THREE.MeshBasicMaterial({ color: 0x03070b });
-  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(new THREE.PlaneGeometry(560, 40).translate(0, 14, -20), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
+  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(new THREE.PlaneGeometry(640, 58).translate(0, 26, 62), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
 }
 export function putFront(F) {
   if (!readyFront(F)) return null; const [px, pz] = F.pen, all = [...ice.slabs, ice.cave, ice.boat]; for (const m of all) m.visible = true;
