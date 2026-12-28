@@ -21,10 +21,14 @@ const me = import.meta.filename, here = import.meta.dirname;
 // a whole fragment shader, made to put out what it cost: sums, looks, looks in 3D pictures, and 1
 // (`only`: three statements' numbers. Then it puts out what each of the three cost, a look counted as 30 sums, instead of the three kinds)
 function countingShader(text, only = null) {
-  const { heads, text: t } = preprocess(text), r = counted(t, { cost: (s, l, d, i) => (only ? (only.includes(i) ? `_c[${only.indexOf(i)}] += ${s + 30 * (l + d)}.0;` : '') : `_c += vec3(${s}.0, ${l}.0, ${d}.0);`) });
+  const { heads, text: t } = preprocess(text), r = counted(t, { cost: (s, l, d, i) => (only ? (only.includes(i) ? `_k[${only.indexOf(i)}] += ${s + 30 * (l + d)}.0;` : '') : `_c += vec3(${s}.0, ${l}.0, ${d}.0);`) });
   let s = r.text, outName = null;
   s = s.replace(/^(layout[^;{]*?)?\bout ((?:highp|mediump|lowp) )?(vec4|vec3|float) (\w+) ;$/gm, (l, lay, _, ty, name) => { if (/location = [1-9]/.test(lay ?? '')) return `${ty} ${name} ;`; outName = name; return `${ty} ${name} ;`; });
   s = s.replace(/\bvoid main \( (?:void )?\)/, 'void _main()');
+  if (only) {          // (thirty-one statements at a time, in eight pictures; the thirty-second number is 1)
+    const outs = Array.from({ length: 8 }, (_, i) => `layout(location = ${i}) out highp vec4 _o${i};`).join(' ');
+    return { text: `${heads.join('\n')}\n${s.search(/^precision/m) >= 0 ? '' : 'precision highp float; precision highp int; precision highp sampler3D;\n'}precision highp float;\n${outs}\nhighp float _k[32];\n${s}\nvoid main() { for (int i = 0; i < 32; i++) _k[i] = 0.0; _main(); _k[31] = 1.0; ${Array.from({ length: 8 }, (_, i) => `_o${i} = vec4(_k[${i * 4}], _k[${i * 4 + 1}], _k[${i * 4 + 2}], _k[${i * 4 + 3}]);`).join(' ')} }\n`, most: r.most, unknown: r.unknown, list: r.list };
+  }
   const early = s.search(/^precision/m) >= 0 ? '' : 'precision highp float; precision highp int; precision highp sampler3D;\n', at = heads.join('\n') + '\n';
   return { text: `${at}${early}precision highp float;\nlayout(location = 0) out highp vec4 _out; highp vec3 _c;\n${s}\nvoid main() { _c = vec3(0.0); _main(); _out = vec4(_c, 1.0); }\n`, most: r.most, unknown: r.unknown, list: r.list };
 }
@@ -33,9 +37,9 @@ if (process.argv[2] === '--write') {
   fs.writeSync(1, JSON.stringify(all)); process.exit(0);
 }
 
-if (process.argv[2] === '--hot') {          // every statement of one shader, three at a time
-  const t = fs.readFileSync(0, 'utf8'), { list } = countingShader(t), order = list.map((l, i) => [l.sums + 30 * l.looks, i]).sort((a, b) => b[0] - a[0]).slice(0, +(process.env.HOT_N ?? 90)).map(x => x[1]), out = [];
-  for (let i = 0; i < order.length; i += 3) out.push({ only: order.slice(i, i + 3), text: countingShader(t, order.slice(i, i + 3)).text });
+if (process.argv[2] === '--hot') {          // every statement of one shader, thirty-one at a time (round 29: it was three, and took minutes and gigabytes)
+  const t0 = fs.readFileSync(0, 'utf8'), t = (/smoothEdges/.test(t0) && !process.env.SUMS ? cutTable(t0)?.frag : null) ?? t0, { list } = countingShader(t), order = list.map((l, i) => [l.sums + 30 * l.looks, i]).sort((a, b) => b[0] - a[0]).slice(0, +(process.env.HOT_N ?? 900)).map(x => x[1]), out = [];
+  for (let i = 0; i < order.length; i += 31) out.push({ only: order.slice(i, i + 31), text: countingShader(t, order.slice(i, i + 31)).text });
   fs.writeSync(1, JSON.stringify({ list: list.map(l => ({ in: l.in, sums: l.sums, looks: l.looks, text: l.text.slice(0, 230) })), out })); process.exit(0);
 }
 const arg = {}; const files = [];

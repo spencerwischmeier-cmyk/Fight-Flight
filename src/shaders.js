@@ -24,6 +24,8 @@ vec3 skyLut(vec3 d) {
   float u = acos(clamp(dot(h, uSunAz), -1.0, 1.0)) * 0.31830989;
   return texture(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, v * (63.0 / 64.0) + 0.5 / 64.0)).rgb;
 }
+// (the same for who has its two numbers already: how high, and the cosine of the way round from the sun)
+vec3 skyAt(float up, float round) { return texture(uSkyLut, vec2(acos(clamp(round, -1.0, 1.0)) * (0.31830989 * 127.0 / 128.0) + 0.5 / 128.0, sqrt(asin(clamp(up, 0.0, 1.0)) * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0)).rgb; }
 vec3 hazeColor(vec3 rd) {
   return skyLut(normalize(vec3(rd.x, 0.0, rd.z) + vec3(0.0, 0.004, 0.0)));
 }
@@ -522,6 +524,7 @@ void main() {
 
 export const BACKGROUND_FRAG = COMMON + /* glsl */`
 in vec2 vUv;
+in vec3 vRay;      // (vRay: the way the eye looks there, not one long: straight across the picture, so its corners say it)
 out vec4 fragColor;
 uniform vec3 uSunE;            // sunlight at the camera's height
 uniform vec3 uSunEHigh;        // sunlight far above, for the cirrus
@@ -589,13 +592,15 @@ const float TALL = 0.0428;           // a square's height from 0 to 1 of b, in s
 vec2 turned(vec2 p, vec2 k) { return vec2(dot(p, k), dot(p, vec2(-k.y, k.x))) * INV_SEA; }      // texture coordinates turned to lie along k
 vec2 slopeAlong(vec2 s, vec2 d) { return s.x * d + s.y * vec2(-d.y, d.x); }
 // (seen slantwise a pixel's patch of sea is long and narrow: across and along are its two sides, in metres, and the texture is averaged over just that)
-vec4 waves(vec2 P, vec2 k, float drift, vec2 across, vec2 along) { return textureGrad(uWave, turned(P, k) - vec2(drift * uTime, 0.0), turned(across, k), turned(along, k)); }
+// (at: P in squares of the world, P * INV_SEA. lie: the two sides of that patch on this size's texture, laid(): one is the other turned by a right angle, and longer)
+vec4 laid(vec2 look, vec2 k, vec2 sides) { vec2 r = vec2(dot(look, k), dot(look, vec2(-k.y, k.x))); return vec4(vec2(-r.y, r.x) * sides.x, r * sides.y); }
+vec4 waves(vec2 at, vec2 k, float drift, vec4 lie) { return textureGrad(uWave, vec2(dot(at, k) - drift * uTime, dot(at, vec2(-k.y, k.x))), lie.xy, lie.zw); }
 uniform float uFine;                 // 1 for all of it, down to 0 as the governor asks for savings (world.setCost)
 float dice(vec2 c) { vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 // what is the same at every point of it is worked out once a frame (sea-light.js), with the picture of what stands in the sea
 uniform vec3 uSeaA, uSeaB, uSeaLeaf, uFoamA, uFoamB, uCamR, uCamU, uStandCol;
 uniform vec4 uSeaK;                  // how late in the day (1: the sun on the horizon), haze a metre, the sun's steepness, the slant a patch is looked up at
-uniform vec2 uShade;
+uniform vec2 uShade, uSeaM;            // (uSeaM: whether there is any gale in this sky at all, and how much of the blue air's metres count from up here)
 uniform sampler2D uStand;
 uniform float uStandK;
 
@@ -603,13 +608,13 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
   vec2 look = rd.xz * inversesqrt(max(dot(rd.xz, rd.xz), 1e-8)), P = ro.xz + rd.xz * t;
   float px = uPixelAngle * t, lng = px / max(low, 0.003), sht = max(px, lng * uSeaK.w), mid = sqrt(sht * lng), far = log2(max(mid, 1e-3));      // a pixel's patch: its long side, its short one (as far as the texture unit follows it), and between
-  vec2 across = vec2(-look.y, look.x) * (0.8 * sht), along = look * (0.8 * lng);
+  vec2 sides = vec2(sht, lng) * (0.8 * INV_SEA), W = P * INV_SEA;
 
   // the broad pattern: it pushes the smaller ones about, gathers the swell into sets, and says where the wind is: long lanes down it,
   // ruffled (darker, more glitter, more foam) beside slicks that mirror the pale low sky
-  float g = smoothstep(0.0, 1.0, uFront.z + dot(rd.xz * min(t, 2.0e5), uFront.xy));            // how much of this patch is gale
-  vec4 lane = textureLod(uNoise, vec2(dot(P, vec2(7.0, 3.0)), dot(P, vec2(-14.0, 33.0))) * INV_SEA - uTime * 4.5e-4, max(far - 2.8, 0.0));
-  vec4 wd = textureLod(uWave, P.yx * (8.0 * INV_SEA) + uTime * vec2(0.0011, 0.0007), 4.0);
+  float g = 0.0; bool gusty = uSeaM.x > 0.0; if (gusty) g = smoothstep(0.0, 1.0, uFront.z + dot(rd.xz * min(t, 2.0e5), uFront.xy));            // how much of this patch is gale (none anywhere under most skies: then nothing is asked about it)
+  vec4 lane = textureLod(uNoise, vec2(dot(W, vec2(7.0, 3.0)), dot(W, vec2(-14.0, 33.0))) - uTime * 4.5e-4, max(far - 2.8, 0.0));
+  vec4 wd = textureLod(uWave, W.yx * 8.0 + uTime * vec2(0.0011, 0.0007), 4.0);
   vec2 push = (wd.xy - 0.5) * 560.0;
   float wind = clamp(dot(vec3(lane.rg, wd.z) - 0.5, vec3(4.0, 1.6, 0.8)), -1.0, 1.0) * (1.0 - 0.6 * g);
   wind += clamp(2.1 - 0.5 * far, 0.0, 0.9) * wind * (1.0 - abs(wind));          // (a gust's edge can be seen: cat's paws, and lanes with a side to them; from very high they are soft again)
@@ -617,7 +622,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // (kept: the share of its slope the texture still has in its smaller copies, measured), so the sun's road is as bright and as wide where waves
   // are seen as where they are not. (A square only a few dozen pixels wide reads as cloth: each fades before that, and is then not looked up)
   vec3 lod = max(far + vec3(4.5406, 1.8605, -0.8297), 0.0), away = clamp((vec3(5.0, 5.3, 6.4) - lod) * vec3(0.40, 0.40, 0.3125), 0.0, 1.0);
-  vec3 steep = mix(vec3(0.36, 0.30, 0.085), vec3(0.50, 0.52, 0.27), g) * vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
+  vec3 steep = vec3(0.36, 0.30, 0.085); if (gusty) steep = mix(steep, vec3(0.50, 0.52, 0.27), g);
+  steep *= vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
   // sheltered water: behind a breakwater or inside a reef the waves are small and none break, and over a floor of sand it is pale
   float calm = 0.0, floorK = 0.0;
   if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { float rim = saturate(11.0 - 10.0 * r); calm = uCalm.w * rim * (1.0 - smoothstep(0.55, 1.10, r + 0.7 * (lane.r - 0.5) + 0.12 * wind)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * rim * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
@@ -634,16 +640,16 @@ vec3 ocean(vec3 ro, vec3 rd) {
     steep.x *= 1.0 - 0.5 * squall + 0.4 * gust; var *= 1.0 + 0.8 * squall + 0.5 * gust;
   }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
-  vec4 wc = waves(P + push, KC, 0.017, across, along);
+  vec4 wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides));
   if (lod.z > 2.5) {                            // (from high up two of them cross, or one would see the squares)
-    vec4 w2 = waves(P - push.yx, K2, 0.019, across, along);
+    vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
     float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
-  float swell = wc.z - 0.5, bare = mix(0.73 - 0.24 * wind, 0.33 - 0.06 * wind, g) - 0.65 * swell - 0.30 * (uSea - 1.0) + 0.8 * calm;      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
+  float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.33 - 0.06 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
-  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL), mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
+  float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
     // (and near by the wind's waves themselves, by one look more), which is what makes a crest cover the trough behind it as one flies over
@@ -652,22 +658,25 @@ vec3 ocean(vec3 ro, vec3 rd) {
     // them take turns along the lanes of wind, which drift at half their speed; only where one gives way to the other are both looked up
     float turn = smoothstep(0.46, 0.54, lane.g + 0.25 * (lane.r - 0.5));
     if (turn >= 1.0) B += vec2(4711.0, 1903.0);
-    wb = waves(B, KB, 0.036, across, along);
-    if (lod.y < 1.0 && uFine > 0.9 && g < 0.9) wb = waves(B + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along);
+    vec4 lieB = laid(look, KB, sides); vec2 rise = up * (TILE.y * steep.y);
+    wb = waves(B * INV_SEA, KB, 0.036, lieB);
+    if (lod.y < 1.0 && uFine > 0.9 && g < 0.9) wb = waves((B + rise * (wb.z - 0.5)) * INV_SEA, KB, 0.036, lieB);
     if (turn > 0.0 && turn < 1.0) {
-      vec4 w2 = waves(B + vec2(4711.0, 1903.0) + up * ((wb.z - 0.5) * TILE.y * steep.y), KB, 0.036, across, along); float two = min(turn, 1.0 - turn);
+      vec4 w2 = waves((B + vec2(4711.0, 1903.0) + rise * (wb.z - 0.5)) * INV_SEA, KB, 0.036, lieB); float two = min(turn, 1.0 - turn);
       wb.xyz = 0.5 + mix(wb.xyz - 0.5, w2.xyz - 0.5, turn) * (1.0 + two * (1.2 - 0.74 * two)); wb.w = max(wb.w * (1.0 - turn), w2.w * turn);
     }
-    Q += up * ((wb.z - 0.5) * TILE.y * steep.y) + (wb.xy - 0.5) * 1.6;                // (and the water itself goes to and fro as they pass: the ripples on it are bunched and let go)
-    if (lod.x < 5.0) wf = waves(Q, KF, 0.085, across, along);
+    Q += rise * (wb.z - 0.5) + (wb.xy - 0.5) * 1.6;                // (and the water itself goes to and fro as they pass: the ripples on it are bunched and let go)
+    if (lod.x < 5.0) wf = waves(Q * INV_SEA, KF, 0.085, laid(look, KF, sides));
     slope += steep.y * slopeAlong(wb.xy * 2.0 - 1.0, DB) + steep.x * slopeAlong(wf.xy * 2.0 - 1.0, DF);
     hgt += dot(vec2(wf.z, wb.z) - 0.5, steep.xy * (vec2(0.6, 1.0) * TILE.xy * TALL));
 
     // foam: where the texture says waves broke, and round and behind it what the last ones left, thin
     float bits = (wf.z - 0.5) * (1.0 - 0.8 * smoothstep(1.5, 4.0, lod.x));          // (less of it where its square of 22 m is small in the picture: the foam would fall in rows)
     float fresh = smoothstep(bare + 0.03, bare + 0.34 - 0.08 * g, wb.a + 0.30 * bits);
-    foam = max(fresh * mix(0.30 + 0.70 * fresh, 1.0, g), 0.22 * (1.0 - g) * smoothstep(bare - 0.22, bare + 0.06, wb.a + 0.45 * bits));
-    if (g > 0.0) {                              // a gale draws old foam out into long threads down the wind
+    float old = 0.22 * smoothstep(bare - 0.22, bare + 0.06, wb.a + 0.45 * bits);
+    if (g <= 0.0) foam = max(fresh * (0.30 + 0.70 * fresh), old);
+    else {
+      foam = max(fresh * mix(0.30 + 0.70 * fresh, 1.0, g), (1.0 - g) * old);                              // a gale draws old foam out into long threads down the wind
       foam = mix(foam, foam * (0.35 + 0.65 * smoothstep(0.42, 0.66, wb.z + 0.5 * swell)), g) + 0.5 * g * (1.0 - smoothstep(1.5, 4.0, lod.x)) * smoothstep(0.50, 0.95, wf.a + 1.1 * (wb.z - 0.5));          // (it breaks on the high ones, not evenly all over)
       float thread = textureLod(uNoise, vec2(dot(P, vec2(236.0, 101.0)), dot(P, vec2(-770.0, 1796.0)) + 5200.0 * (wb.y - 0.5) + 2600.0 * (wf.y - 0.5)) * INV_SEA, max(far + 2.93, 0.0)).g; thread += (0.5 - thread) * 0.75 * smoothstep(-1.8, 0.6, far);          // (its square is 34 m across the wind: not where many lie side by side)
       foam = max(foam, g * 0.60 * smoothstep(0.50, 0.85, thread + 0.9 * (wb.a - 0.15) + 0.35 * swell + 0.5 * (lane.r - 0.5) + 0.12 * bits));
@@ -683,6 +692,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
+    float mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
     float specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
@@ -700,7 +710,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float wisp = dot(textureLod(uNoise, vec2(w.x / 82.0 - uTime * 0.23, w.y / 11.0), max(far + 3.2, 0.0)).rg, vec2(0.45, 0.55));
     drift = g * smoothstep(0.46, 0.80, wisp + 0.35 * (wb.a - 0.2) + 0.25 * (wb.z - 0.5) + 0.12 * swell + 0.10 * gust) * (1.0 - smoothstep(-1.5, 1.5, far));
   }
-  hgt /= 0.5 + g;                                                                            // about -1 to 1: where in its wave this bit of water is
+  if (gusty) hgt /= 0.5 + g; else hgt += hgt;                                                                            // about -1 to 1: where in its wave this bit of water is
 
   // a face turned away from the eye is hidden behind its own crest: what is seen is only what leans this way
   float lean = dot(slope, look) + low, least = 0.03 + 0.09 * g, over = lean - least, seen = least + 0.5 * (over + sqrt(over * over + 0.006 + 0.02 * g + 0.25 * low * low));
@@ -710,8 +720,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   // is the sun reaching this patch of water, or is a cloud in the way? (no sun gets through a storm: that look is saved)
   float sunVis = 0.3;
   if (g < 1.0) {
-    vec2 w = texture(uWeather, (P + uShade) * INV_SEA).rg;
-    sunVis = mix(1.0 - smoothstep(0.05, 0.55, w.r) * min(0.65 + 1.2 * w.g, 0.90), 0.3, g);
+    vec2 w = texture(uWeather, W + uShade * INV_SEA).rg;
+    sunVis = 1.0 - smoothstep(0.05, 0.55, w.r) * min(0.65 + 1.2 * w.g, 0.90); if (gusty) sunVis = mix(sunVis, 0.3, g);
   }
 
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
@@ -751,8 +761,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float sd = sqrt(var);
   vec3 R = reflect(rd, Ns);
   R.y = sqrt(R.y * R.y + 0.0012) + sd * 0.8;
-  R = normalize(R);
-  vec3 skyR = skyLut(R);
+  float flat1 = dot(R.xz, R.xz); R *= inversesqrt(flat1 + R.y * R.y);
+  vec3 skyR = skyAt(R.y, dot(R.xz, uSunAz) * inversesqrt(max(dot(R.xz, R.xz), 1e-10)));
   if (uNorthK > 0.0) skyR += 2.0 * northern(R, 2.0 + 22.0 * sd);      // (twice what it should be: a dark sea shows it, and it is half the beauty)
   float Fs = 0.02 + 0.98 * pow(1.0 - min(NV, 1.0), 5.0 * exp(-2.69 * sd)) / (1.0 + 22.7 * var * sqrt(sd));
   // the clouds are mirrored too: the same picture of them that hangs in the sky, looked up where the mirrored ray leaves the view (nothing
@@ -795,7 +805,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 air = airColor(rimSky, uAmbSky, t, L.y); float mu = dot(rd, L);
   // the haze below the horizon glows round a low sun as the sky above it does (from high up that glow was half a dome on a ruled line), unless a cloud hides the sun
   if (mu > 0.96) air += uSunE * (nearSun(mu) * textureLod(uClouds, vec2(dot(L, uCamR), dot(L, uCamU)) / max(dot(L, uCamFwd), 0.1) * 0.5 + 0.5, 0.0).a);
-  return mix(air, col, airLeft(uSeaK.y * t, thinAir(t, ro.y)));      // (src/air.js)
+  return mix(air, col, airLeft(uSeaK.y * t, uSeaM.y * t));      // (src/air.js; uSeaM.y is its thinAir for a metre, from the eye's height)
 }
 
 // The line a far aircraft draws on the high sky, seen at p (metres from the camera on the plane it flies in). Sharp and white
@@ -881,13 +891,15 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
   c += uSunE * nearSun(mu);
 
   // the sun itself
+  if (mu > 0.99) {                               // (its disc is a degree or two wide)
   float ang = length(cross(rd, uSunDir));
-  float disc = (1.0 - smoothstep(uDisc.x, uDisc.y, ang)) * step(0.0, mu);
+  float disc = 1.0 - smoothstep(uDisc.x, uDisc.y, ang);
   if (uStars > 0.0 && disc > 0.0) {            // the moon has its darker seas
     vec2 at = vec2(dot(rd.xz, vec2(-uSunAz.y, uSunAz.x)), rd.y - uSunDir.y) / uDisc.y;
     disc *= 0.50 + 0.62 * smoothstep(0.34, 0.60, texture(uNoise, at * 0.11 + vec2(0.31, 0.62)).r);
   }
   c += uSunE * uSunDisc * disc * smoothstep(0.05, 0.35, through);          // (a cloud that lets a hundredth through showed the sun as a hard white crumb on its grey: it is four hundred times as bright as the sky. What thick cloud lets through is spread out, no disc)
+  }
   if (uMurk.w > 0.0) c = mix(hazeColor(rd), c, exp(-uMurk.w * HAZE_H / max(rd.y, 0.004)));      // (behind falling snow)
   return c;
 }
@@ -918,17 +930,22 @@ vec4 cloudsAt(vec2 uv, bool plain) {
 }
 
 void main() {
-  vec3 rd = viewRay(vUv);
+  vec3 rd = normalize(vRay);
   vec4 cl = cloudsAt(vUv, rd.y < -0.01 && uCamPos.y < uFeet);
   // (behind solid cloud neither is worked out; and where less than a twelfth of it shows, only the sky's plain colour that way, the sea as half of the horizon's: the curve above lets a little of it into every cloud's edge)
-  vec3 col = cl.a < 0.002 ? vec3(0.0) : cl.a < 0.08 ? skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0) : rd.y < 0.0 ? ocean(uCamPos, rd) : sky(rd, cl.a);
+  vec3 col = vec3(0.0);
+  if (cl.a >= 0.08) { if (rd.y < 0.0) col = ocean(uCamPos, rd); else col = sky(rd, cl.a); }
+  else if (cl.a >= 0.002) col = skyLut(rd) * (rd.y < 0.0 ? 0.5 : 1.0);
   // (round 28: over a storm's deck the sea in its holes lies in the deck's own shade. It was the palest thing down there: sheets of light grey with cut edges)
-  if (uVeilLook.r < 0.7 && rd.y < 0.0 && uCamPos.y > uFeet) col *= 1.0 - 0.42 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
+  if (rd.y < 0.0 && uVeilLook.r < 0.7 && uCamPos.y > uFeet) col *= 1.0 - 0.42 * smoothstep(0.70, 0.50, uVeilLook.r) * smoothstep(uFeet, uFeet + 700.0, uCamPos.y) * smoothstep(-0.03, -0.18, rd.y);
   // (the clouds' picture is a third of the size of this one: a firm-edged cloud's rim is drawn in again, so it ends cleanly against the blue)
+  // (only the rim itself: thin veils, and the shafts of light, stay as they are. rim is how much further than halfway a point is on its side; where nothing hangs at all there is nothing to do)
   cl.a = min(cl.a, 1.0);
-  float rim = mix(cl.a, smoothstep(0.10, 0.90, cl.a), uDrift.z * 4.0 * cl.a * (1.0 - cl.a));      // (only the rim itself: thin veils, and the shafts of light, stay as they are)
-  cl = vec4(cl.rgb * (1.0 - rim) / max(1.0 - cl.a, 0.004), rim);
-  col = col * cl.a + cl.rgb;
+  if (cl.a < 0.9999) {
+    float left = 1.0 - cl.a, rim = uDrift.z * 4.0 * cl.a * (smoothstep(0.10, 0.90, cl.a) - cl.a);
+    cl = vec4(cl.rgb * ((1.0 - rim) * min(left * 250.0, 1.0)), cl.a + rim * left);
+    col = col * cl.a + cl.rgb;
+  }
   // (under 0: before a front's wall. There it stands before the dark foot of the cloud and in the rain under it, not before the sunlit heads, nor from miles off anywhere but low: the heads stand behind and over the rain. And in the rain, which is drawn over it, twice as strong)
   if (uBow > 0.0) col += rainbow(rd); else if (uBow < 0.0 && uCamPos.y < 2000.0) { float under = smoothstep(0.20, 0.03, rd.y); col += rainbow(rd) * max((1.0 - cl.a) * exp(-2.4 * dot(cl.rgb, vec3(0.333))) * smoothstep(-3.2, -1.2, uFront.z), under * (0.40 + 0.60 * exp(-1.2 * dot(cl.rgb, vec3(0.333))))) * (1.0 + 1.3 * under * cl.a) * smoothstep(2000.0, 1100.0, uCamPos.y); }      // (from the height of the clouds its foot was a scrap of colours on a sunlit head)
   fragColor = vec4(col, 1.0);

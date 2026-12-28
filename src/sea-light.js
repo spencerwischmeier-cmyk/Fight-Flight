@@ -37,6 +37,7 @@ export function seaUniforms() {
     uRain: { value: rainMap() }, uRainAt: { value: new THREE.Vector4() },             // where the storm's curtains stand on the sea (rainOn)
     uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
+    uSeaM: { value: new THREE.Vector2(0, 1) },      // whether there is a gale anywhere in this sky, and thinAir (src/air.js) for a metre
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
     uFoam: wantFoam(),                                            // the picture of foam (foam.js)
     uShade: { value: new THREE.Vector2() },                       // from a place on the sea to the cloud that shades it, on the map of clouds
@@ -63,6 +64,7 @@ export class SeaLight {
   // Once a frame, after the camera and the sunlight are known.
   update() {
     const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
+    { const f = u.uFront.value; u.uSeaM.value.set(f.z > 0 || f.x !== 0 || f.y !== 0 ? 1 : 0, 1 / (1 + 7e-5 * eye.y)); }
     const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.max(0, Math.min(1, u.uFront.value.z)), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)

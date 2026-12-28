@@ -27,6 +27,8 @@ const MARCH_DEFINES = { STEPS: 'int(uMarch.w)', LIGHT_STEPS: 'int(uLightN.x)', L
 // A full-screen pass whose target is wiped first. A phone's chip works on small tiles of the picture in fast memory
 // of its own: unless told that the old picture is not wanted it copies all of it in from main memory before drawing
 // over every bit of it. A wipe is free there, and next to nothing on other chips.
+// (the sky and sea: the way the eye looks at each corner, straight across the picture between them, and as far off as there is)
+const BACK_VERT = 'in vec3 position; out vec2 vUv; out vec3 vRay; uniform highp vec3 uCamRight, uCamUp, uCamFwd; void main() { vUv = position.xy * 0.5 + 0.5; vRay = uCamFwd + position.x * uCamRight + position.y * uCamUp; gl_Position = vec4(position.xy, 1.0, 1.0); }';
 export function drawOver(pass, renderer, target) {
   renderer.setRenderTarget(target);
   renderer.clear(true, false, false);
@@ -131,7 +133,7 @@ export class World {
       uVeilLook: { value: new THREE.Vector4(1, 1, 1, 0.30) }, uDisc: { value: new THREE.Vector2(0.0040, 0.0086) }, uStars: { value: 0 }, uGlint: { value: 1 }, uBow: { value: 0 },
       uTrailA: { value: new THREE.Vector4(0, 0, 1, 0) }, uTrailB: { value: new THREE.Vector4(0, 0, 0, 1) }, uHigh: { value: new THREE.Vector3(0, 0, 0) }, uSea: { value: 1 }, uCloudLow: { value: 1400 }, uFront: { value: new THREE.Vector3(0, 0, 0) },
       uGrid: { value: new THREE.Vector4(1, 1, 1, 1) }, uFeet: { value: 0 }, uFine: { value: 1 }, uNorth: { value: null }, uNorthK: { value: 0 }, uHazeB: { value: 4.6e-5 }, uMurk: this.field.uMurk,
-    });
+    }, { vertexShader: BACK_VERT });
     this.haze = this.cloudPass.u.uHazeB = this.bgPass.u.uHazeB; this.air = this.haze.value; this.murk = 0;        // how thick the air is at sea level, for whatever has a haze of its own too (the land, trees, lamps)
     this.seaLight = new SeaLight(this);                    // what the sea's shader is told once a frame, and what stands in it (sea-light.js)
     this.aurora = new Aurora(this);                        // the northern lights: asleep but for a clear night near the north
@@ -189,7 +191,7 @@ export class World {
   makeBackdrop() {
     const m = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3, fragmentShader: BACKGROUND_FRAG, uniforms: this.bgPass.material.uniforms,
-      vertexShader: 'in vec3 position; out vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      vertexShader: BACK_VERT,
       depthTest: true, depthWrite: false, depthFunc: THREE.LessEqualDepth,
     });
     const mesh = new THREE.Mesh(this.bgPass.mesh.geometry, m);
