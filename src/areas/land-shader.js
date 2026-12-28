@@ -35,7 +35,8 @@ vec3 skyLow(vec2 d, float e) {
 }
 void main() {
   vec2 at = position.xy; float h;
-  if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
+  if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
+  else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
     vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
   } else {
     // every other corner slides to its neighbour as it goes farther off, and is there before the piece beside it has only every other corner: no crack, and nothing that jumps
@@ -118,7 +119,7 @@ void main() {
   }
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
-  vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); w = mix(out1, w, inside); }
+  vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
   // each ground: its colour, its photograph where there is any of it
   vec2 d0 = w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
@@ -141,12 +142,12 @@ ${hasRock ? /* glsl */`
     cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
     // hard beds stand out and soft ones are worn back: a lip that catches the light, the dark under it, crumbs on the shelf. Asked of the beds themselves, a step up and a step down
-    if (px9 < 7.0) {
+    if (px9 < 7.0 && uPlain < 0.5) {
       float reach9 = max(1.3, 0.9 * px9), fade9 = wall1 * (1.0 - smoothstep(3.0, 7.0, px9)), wide9 = max(px9, 0.9) * uBedAt.x;
       float over9 = textureGrad(uBeds, vec2(bed + reach9 * uBedAt.x, 0.5), vec2(wide9, 0.0), vec2(0.0)).a, under9 = textureGrad(uBeds, vec2(bed - reach9 * uBedAt.x, 0.5), vec2(wide9, 0.0), vec2(0.0)).a, lip = under9 - over9; if (lip < 0.0) lip *= 0.12 + 0.70 * smoothstep(0.34, 0.66, 0.6 * mid + 0.4 * fine + 0.35 * t.b);      // (no overhang runs on unbroken from end to end of a wall)  // (over 0: a shelf, the rock above it lies further back; under 0: an overhang)
       cut += vec3(0.0, 1.5 * lip, 0.0) * fade9; stone *= 1.0 + fade9 * (0.42 * max(lip, 0.0) - 0.80 * max(-lip, 0.0)); open *= 1.0 - 0.45 * fade9 * max(-lip, 0.0);
       // thin leaves in every bed, and the joints that part it into blocks
-      if (px9 < 1.6) {
+      if (px9 < 1.6 && uEase < 0.6) {
         float near9 = wall1 * (1.0 - smoothstep(0.6, 1.6, px9)), along = dot(p, run); vec2 at9 = vec2(along / 31.0 + 0.7 * beds.a, vWorld.y / 47.0), dx9 = vec2(px9 / 31.0, 0.0), dy9 = vec2(0.0, px9 / 47.0);
         float leaf = textureGrad(uBeds, vec2(bed * 13.0 + 0.02 * mid, 0.5), vec2(px9 * uBedAt.x * 13.0, 0.0), vec2(0.0)).a - 0.5, joint = textureGrad(uNoise, at9, dx9, dy9).b;
         stone *= 1.0 + near9 * (0.34 * leaf - 0.55 * smoothstep(0.17, 0.02, joint) * smoothstep(0.30, 0.60, fine + 0.25 * beds.a)); cut.y += 0.35 * leaf * near9;
@@ -162,7 +163,7 @@ ${hasRock ? /* glsl */`
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
 ${A.glsl?.ground ?? ''}
   float specks = 0.0;
-${A.scatter?.length ? `  if (metres < 3.5 && inside > 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
+${A.scatter?.length ? `  if (metres < 3.5 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
     vec4 g = texture2D(uGrows, uv) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
 ${A.scatter.slice(0, 2).map((s, k) => { const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}

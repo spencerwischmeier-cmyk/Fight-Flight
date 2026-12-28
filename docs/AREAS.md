@@ -58,6 +58,7 @@ export const AREA = {
   places: [{ name, x, z, radius, kind, peak }],      // what missions, the map and the table know by name (say the peak: else it has to be asked of the land at once)
   base: { name, x, z, heading, length },      // an airfield of ours, if there is one
   over(x, z, y),                    // the top of the stone if the point is inside an arch, else 0
+  tall: [[x, z, r], ...],           // rocks that stand by themselves, sheer and narrower than 300 m (r: how far from the middle to look for the foot): each keeps its shape from ten kilometres off, where the land's own squares would make a tent of it
   scenery: {...},                   // more to stand on game.scenery while it is up
   things(kit),                      // what stands about: a function, a promise or (best) a generator that stops for breath; built with `kit` (src/areas/kit.js, its head says all), given back whole by itself
   scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'palm' | 'tree' | 'fir' | 'birch' | 'wood' | 'firwood' (stands of trees as one card, to 3 km), per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)

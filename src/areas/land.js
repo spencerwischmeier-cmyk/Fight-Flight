@@ -64,7 +64,7 @@ export class GreatLand {
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
-    this.where = 'shapes'; this._shapes(); yield; this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'shapes'; this._shapes(); yield; yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
@@ -119,6 +119,19 @@ export class GreatLand {
     { const R = [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let r = 0; r < R.length - 1; r++) for (let k = 0; k < q; k++) { const a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ri), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 1, 9), 4)); g.instanceCount = 1;
       const m = new THREE.Mesh(g, (A.rim === 'sea' ? this.shore : this.solid).mesh.material); m.name = 'great rim'; m.frustumCulled = false; m.renderOrder = A.rim === 'sea' ? 4 : 901; m.matrixAutoUpdate = false; m.visible = A.rim !== 'sea'; this.group.add(m); this.rim = m; }
+  }
+  // Tall rocks that stand by themselves (AREA.tall: [[x, z, how far from there to look for its foot], ...]): from a few kilometres off the land's squares are wider than they are, and each would be drawn as a tent. So each has a
+  // stout shape of its own inside the true one, found by walking out from its middle: near by the land hides it, far off it is what is seen. In the land's own shader, a few thousand triangles for all of them
+  *_tall() {
+    const list = this.A.tall; if (!list?.length) return; const H = this.H, pos = [], idx = [], SIDES = 14, PARTS = [0.93, 0.72, 0.45, 0.2, 0.06];
+    for (const [cx, cz, far] of list) {
+      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3;
+      for (let s = 0; s < SIDES; s++) { const a = s / SIDES * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a); let d = 0; for (const q of PARTS) { const y = foot + high * q; while (d < far * 1.2 && H.at(cx + dx * (d + 6), cz + dz * (d + 6)) > y) d += 6; pos.push(cx + dx * d * 0.97, y, cz + dz * d * 0.97); } }
+      pos.push(cx, foot + high * 0.96, cz); const mid = pos.length / 3 - 1, n = PARTS.length;
+      for (let s = 0; s < SIDES; s++) { const a = from + s * n, b = from + (s + 1) % SIDES * n; idx.push(mid, b, a); for (let q = 0; q < n - 1; q++) idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } yield;
+    }
+    if (!idx.length) return; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 0, 10), 4)); g.instanceCount = 1;
+    const m = new THREE.Mesh(g, this.solid.mesh.material); m.name = 'tall rocks'; m.frustumCulled = false; m.renderOrder = 899; m.matrixAutoUpdate = false; this.group.add(m); this.tall = m;
   }
   show(on) { this.group.visible = on; }
   // something enormous that crosses it: its shadow, its ruts, its dust, paler air behind it (giant.js). One at a time: the last one's ruts go as the next comes
