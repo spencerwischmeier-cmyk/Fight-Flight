@@ -2,6 +2,7 @@
 // It is a file by itself, everything it needs in it (tools/join.mjs makes it, with a stand-in for three.js, of which the painter uses nothing here).
 import { SHEET, paintJet } from './jet-paint.js';
 import { heard } from './painter-words.js';
+import { card } from './painter-card.js';
 globalThis.document ??= { createElement: () => new OffscreenCanvas(1, 1) };      // (a canvas is all the painter asks a page for)
 let want = 0;                                 // the last one asked for: what was asked before it is dropped half way
 const canvas = n => { const c = new OffscreenCanvas(n, n); c.getContext('2d', { willReadFrequently: true }); return c; };
@@ -13,3 +14,4 @@ async function paint({ id, scheme, outlines, look }) {
   const a = { id, coat: taken(coat), orm: look && taken(o), normal: look && taken(n) }; postMessage(a, [a.coat, a.orm, a.normal].filter(Boolean));
 }
 onmessage = ({ data }) => { want = data.id; if (data.scheme) paint(data).catch(e => postMessage({ id: data.id, wrong: String(e?.message ?? e) })); };
+postMessage({ card: card(new OffscreenCanvas(1, 1)) });      // (before all else: does this thread draw as the page does?)

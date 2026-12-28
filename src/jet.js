@@ -1272,7 +1272,7 @@ export class Jet {
     // (a showroom that cannot be built is left out: the hangar still opens, on the aircraft as it flies)
     if (on) { try { this._stage(); } catch (e) { console.warn('The showroom could not be built:', e?.message ?? e); } if (!this.stage) return; }
     this.studio = on;
-    if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); } this.shut = !on && !!this.job;      // (the hangar is shut: only what is worn is kept)
+    if (on) Painter.wake(); if (!on) { this.floorY = null; this.tilt = 0; if (!this.job) this._thin(1); } this.shut = !on && !!this.job;      // (the hangar is shut: only what is worn is kept)
     this.stage.group.visible = on;
     // the studio's reflections in place of the sky's (the sky's, and how strong the scenery wants them, are kept)
     if (on) { this.skyEnv = this.scene.environment; this.skyShine = this.scene.environmentIntensity; }
