@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SKY_NAMES } from '../src/sky.js';
 import { GRADES, gradeFor, overSnow, overGround } from '../src/grade.js';
-import { FINAL_FRAG, FINAL_VERT, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG } from '../src/shaders.js';
+import { FINAL_FRAG, FINAL_VERT, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, BLOOM_UP_VERT } from '../src/shaders.js';
 import { Post } from '../src/post.js';
 let failed = 0; const check = (what, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${extra ? ' (' + extra + ')' : ''}`); };
 for (const k of [...SKY_NAMES, 'studio', 'hall']) {
@@ -24,7 +24,7 @@ check('an unknown sky gets a grade', gradeFor('nothing') === GRADES.dusk);
 const target = []; const renderer = { extensions: { has: () => false }, setRenderTarget: t => target.push(t), render() {}, autoClear: false, getContext: () => ({}), clear() {} };
 const post = new Post(renderer, { exposure: 0.5, tone: 0, bloom: 0.075, grain: 0.028 });
 const asks = src => [...src.matchAll(/uniform\s+\w+\s+([^;]+);/g)].flatMap(m => m[1].split(',').map(v => v.trim()));
-for (const [name, pass, src] of [['last pass', post.final, FINAL_VERT + FINAL_FRAG], ['glow down', post.down, BLOOM_DOWN_FRAG], ['glow up', post.up, BLOOM_UP_FRAG]]) { const missing = asks(src).filter(u => !pass.u[u]); check(`${name}: is handed all it asks for`, !missing.length, missing.join(' ')); }
+for (const [name, pass, src] of [['last pass', post.final, FINAL_VERT + FINAL_FRAG], ['glow down', post.down, BLOOM_DOWN_FRAG], ['glow up', post.up, BLOOM_UP_VERT + BLOOM_UP_FRAG]]) { const missing = asks(src).filter(u => !pass.u[u]); check(`${name}: is handed all it asks for`, !missing.length, missing.join(' ')); }
 for (const k of ['dusk', 'dawn']) { const g = GRADES[k], o = overGround(g, 1); check(`${k} on the ground: opened up, no hole in the shade, and the shade bluer`, o.exposure > g.exposure * 1.04 && o.exposure < 1.05 && o.black < g.black * 1.15 && o.black < 0.08 && o.shade[2] > g.shade[2] && o.shade[2] < 1.25 && overGround(g, 1) === o && overGround(g, 0) === g); }
 post.look('noon'); const u = post.final.u; check('the grade follows the sky', u.uExposure.value === GRADES.noon.exposure && u.uCurve.value.x === GRADES.noon.black && post.down.u.uFrom.value.x === GRADES.noon.from[0]);
 post.look('noon', true); check('...and the seat', u.uCurve.value.x === gradeFor('noon', true).black);

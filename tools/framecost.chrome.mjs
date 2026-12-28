@@ -36,10 +36,15 @@ const VIEWS = {
   across: ['noon', { cam: 'chase', at: [60, -20, 4, -70], gear: 1, speed: 0 }],
   final: ['noon', { cam: 'chase', at: [-900, 0, 60, 0], gear: 1, speed: 75 }],
   deck: ['noon', { cam: 'chase', ship: [-6, 110], gear: 1, speed: 0 }],
+  // (the sun in the picture: its veil, its star and its ghosts; low, high, near an edge and from the seat. Only when asked for)
+  sunlow: ['dusk', { cam: 'chase', pos: [25600, 900, 38400], sun: 0.1 }], sunhigh: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], sun: 0.3 }], sunseat: ['dusk', { cam: 'cockpit', pos: [25600, 1500, 38400], sun: 0.12 }], sunrim: ['dawn', { cam: 'chase', pos: [25600, 600, 38400], sun: 0.55 }],
+  // (the high sky: the two lines, the ring round the sun, the stars, the flakes. Only when asked for)
+  upnoon: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 51, pitch: 26 }], upnight: ['night', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 20, pitch: 28 }], updawn: ['dawn', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 200, pitch: 24 }], ring: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], sun: 0.5 }],
+  town: ['night', { cam: 'chase', pos: [30500, 500, 33500], hdg: 48, pitch: -8 }],
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
-const ASKED = ['field', 'across', 'final', 'deck'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
+const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim', 'upnoon', 'upnight', 'updawn', 'ring', 'town'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);
@@ -65,6 +70,7 @@ const STAGE = async (sky, o, spare) => {
   if (o.ship && !C) return null;
   if (o.at) { const [u, v, up, off] = o.at, c = Math.cos(B.heading), s = Math.sin(B.heading); o = { ...o, pos: [B.x + c * u - s * v, B.height + up, B.z + s * u + c * v], hdg: Math.atan2(-c, -s) * D - off }; }
   if (o.ship) { C.place({ x: 25600, z: 38400, heading: 0, speed: 0 }); o = { ...o, pos: [25600 + o.ship[0], 21.4, 38400 + o.ship[1]], hdg: 0 }; }
+  if (o.sun !== undefined) { const d = F.atmo.sunDir; o = { ...o, hdg: Math.atan2(d.x, -d.z) * D + o.sun * 40, pitch: Math.asin(d.y) * D * 0.8 }; }      // (toward the sun, and that much to the right of it)
   F.still({ w: 844, h: 390, ...o });
   if ((o.at || o.ship) && !window['__made' + !!o.ship]) {      // (what stands there is made a piece a frame: many frames with nothing drawn, then the photographs)
     window['__made' + !!o.ship] = true;
@@ -121,7 +127,7 @@ for (const [name, [sky, o]] of Object.entries(VIEWS)) {
     if (opt.spare) await page.evaluate(k => { window.__flight.world.spare = k; window.__draw(); }, spare);
     const r = R[tag]; r.ms.sort((a, b) => a - b); const j = await page.evaluate(SCRIPT);
     // (the picture is read out of the page: a page behind another cannot be photographed)
-    if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
+    if (opt.out) { fs.mkdirSync(opt.out, { recursive: true }); fs.writeFileSync(path.join(opt.out, `${tag}-${name}.png`), Buffer.from((await page.evaluate(() => { window.__flight.world.reset = true; window.__draw(); return document.querySelector('#view').toDataURL('image/png'); })).split(',')[1], 'base64')); }
     console.log(`${name.padEnd(6)} ${tag.padEnd(8)} least ${r.ms[0].toFixed(0)} ms, a quarter under ${r.ms[3].toFixed(0)}  sum of kinds ${Object.values(r.by).reduce((a, b) => a + b, 0).toFixed(0)}  ${r.calls} calls  ${(r.tris / 1000).toFixed(1)}k triangles  ${r.programs} shaders  ${r.textures} pictures  script ${j.ms.toFixed(2)} ms, ${j.place.toFixed(2)} of it placing ${j.things} things (${j.shown} shown)`);
     if (TELL.includes(name)) console.log('       triangles: ' + Object.entries(await page.evaluate(SENT)).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}k`).join(', '));
     if (ASKED.includes(name)) console.log('       ' + Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${v.toFixed(1)} ${k.replace(/\|ShaderMaterial|\|InstancedBufferGeometry|\|BufferGeometry/g, '')}`).join('; '));
