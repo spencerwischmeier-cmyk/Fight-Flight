@@ -174,7 +174,7 @@ export function makeCrew() {
   // each man is made two or three times over (base-crew-folk.js): `kinds` says where each make of him begins and ends in the list; see pick()
   const putPerson = (trade, pose, k, inside, close) => {
     const row = next, kinds = []; next += JOINTS;
-    for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; if (!fine) kinds.far = tidyUp(B, from, { rough: [0.1, 0.2], whole: true })[0]; K.bone = row; K.inside = 1; });
+    for (let fine = close ? 2 : 1; fine >= 0; fine--) jobs.push(() => { K.inside = inside ? 0.16 : 1; K.bone = row; const from = B.idx.length; folk(K, trade, { fine, k, pose, wands: pose === 'wands' || pose === 'signal', hands: HANDS[pose] }); kinds[fine] = [from, B.idx.length]; if (!fine) kinds.far = tidyUp(B, from, { whole: true })[0]; K.bone = row; K.inside = 1; });
     return { row, kinds, kind: 1, d: 0, seen: 0, s: cast(0.2, 0.24, 1.75, inside ? 0.7 : 0.9) };
   };
   let folkFrom = false, folkEnd = 0; jobs.push(() => { folkFrom = true; });      // (vehicles come first in the list, people after)
@@ -223,7 +223,7 @@ export function makeCrew() {
   jobs.push(() => { stand(T, hose, 0, 0, 0, 0); for (const J of Object.values(jets)) for (const q of J.list) if (!q.taxi) jetAt(q, q.u, 0, q.v, q.a); });
   if (next > ROWS) throw new Error('too many bones: ' + next);
   // (each piece put in order as it is made, but the people: a man is one bit, and there are two or three makes of him)
-  const places = [], placed = inOrder(B, jobs, from => { if (!folkFrom || folkEnd) places.push(...tidyUp(B, from, { rough: [0.2, 0.45] })); });
+  const places = [], placed = inOrder(B, jobs, from => { if (!folkFrom || folkEnd) places.push(...tidyUp(B, from, { rough: [0.3] })); });
   // one frame: `t` seconds, `jet` = { u, y, v, near } the player's aircraft in the field's metres
   let wasU = 0, wasT = 0, rolls = 0;                           // (how fast the player's aircraft goes along the runway, metres a second)
   // its wheels go round as far as it has driven, and the front ones point into the bend

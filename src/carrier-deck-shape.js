@@ -292,7 +292,7 @@ export function* deckSteps(ids = KINDS) {
   helicopter(K); gulls(K);
   yield;
   // the list of faces put in order, place by place (in-sight.js), a few thousand at a time; what goes about stays one lot, always drawn. A rail or a wire is thickened by the shader until it is a fifth of a point thin
-  const all = K.idx.length, going = c => K.pos[c * 3 + 1] > 500 || K.col[c * 4 + 3] === 6, sight = { nor: K.nor, tint: K.col, cell: 36, loose: going, glows: c => K.col[c * 4 + 3] === LIT, thin: c => K.col[c * 4 + 3] > 200 && K.col[c * 4 + 3] < 250, rough: [0.08, 0.2] }, fit = [], planes = [];
+  const all = K.idx.length, going = c => K.pos[c * 3 + 1] > 500 || K.col[c * 4 + 3] === 6, sight = { nor: K.nor, tint: K.col, cell: 36, loose: going, glows: c => K.col[c * 4 + 3] === LIT, thin: c => K.col[c * 4 + 3] > 200 && K.col[c * 4 + 3] < 250, rough: [0.12] }, fit = [], planes = [];
   for (let a = 0; a < first; a += 6000) { fit.push(...yield* tidying(K.pos, K.idx, a, Math.min(first, a + 6000), sight)); yield; }
   for (let i = 0; i < cuts.length; i++) { planes.push(...yield* tidying(K.pos, K.idx, cuts[i], cuts[i + 1] ?? all, { ...sight, whole: true })); yield; }
   const g = yield* K.finish(); g.userData.planes = first; g.userData.sight = { fit, planes }; g.userData.all = all; return g;

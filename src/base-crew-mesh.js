@@ -89,7 +89,7 @@ export function installCrew({ scene, look, field, sun }) {
   const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)])); for (const m of Object.values(jets)) m.renderOrder = 0.6;      // (after the ground and the sheds: their canopies are clear)
   // the corners into the graphics chip's lists: 32 bytes each
   const fill = (m, B, rows) => {
-    if (rows) m.userData.sight = new InSight(m, tidyUp(B, 0, { rough: [0.2, 0.45], whole: rows.length > 2 }));
+    if (rows) m.userData.sight = new InSight(m, tidyUp(B, 0, { rough: [0.3], whole: rows.length > 2 }));
     const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(sh, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(new Uint16Array(B.bone), 1)); const all = n > 65535 ? new Uint32Array(B.idx) : new Uint16Array(B.idx);
