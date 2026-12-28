@@ -16,7 +16,7 @@ export const TAMARNIGHT = {
   brief: ['a38Brief1', 't38Brief2', 'v38Brief3'],
   expect: 'In the dark nothing locks on from far off. The town sends up flares: go to the light, and what hangs in it can be locked from any distance. They come from two sides at once. The helicopters are slower, the bombers hit harder.',
   suits: { by: 'missiles', text: 'One that carries many missiles does best: the light does not last long.' },
-  lives: 4, leaks: 5, ranks: { S: 16900, A: 15300, B: 12000, easy: { S: 13500, A: 12700, B: 9400 }, hard: { S: 19400, A: 16800, B: 13500 } },
+  lives: 4, leaks: 5, ranks: { S: 16500, A: 15000, B: 12000, easy: { S: 13500, A: 12700, B: 9400 }, hard: { S: 19400, A: 16800, B: 13500 } },
   through: { one: 'An attacker', many: 'attackers', row: 'Hits on the town', why: 'Fort Tamar was hit too often' },
   hints: { leak: 'Go where the flare is. The bombers first when they are nearer than the helicopters.', down: 'Stay out of the light yourself: over it, or beside it.' },
   goal: { island: 'Fort Tamar', reach: 1500 },
@@ -93,6 +93,8 @@ export class Tamar extends Sand {
   step(dt, n, run) {
     const f = this.facts, C = this.C; this._dress(); this._burn(dt); if ((this.next -= dt) <= 0) this.next = this._flare() ? this.pick(this.N.every) : 2;
     const T = this.here(0, 0, 0, _w); let up = 0; for (const h of this.helis) if (h.e.alive) { up++; const d = this.far(h.e.pos, T); if (d < 650 && (h.over += dt) > this.N.town) { h.over = 2; this.hit(h.e.pos); this.tell.leaked(); if (run.over) return; } if (d < 900 && Math.random() < dt * 0.8) { _v.set(T.x + (Math.random() - 0.5) * 500, 0, T.z + (Math.random() - 0.5) * 500); _v.y = this.land(_v.x, _v.z) + 3; C.groundBlast?.(_v, 0.5); } }
+    // (a last helicopter that he cannot get at, out of missiles in the dark: after two minutes and a half the wall has had enough of it as well)
+    if (up && this.pt > 150) { const by = this.wall ??= { friend: true, name: 'The wall', kills: 0, alive: true }; if (!this.wallSaid) { this.wallSaid = true; this.tell.toast('The town shoots back as well', 'good'); } for (const h of this.helis) if (h.e.alive) { if (Math.random() < dt * 9) { _v.set(T.x + (Math.random() - 0.5) * 240, 0, T.z + (Math.random() - 0.5) * 240); _v.y = this.land(_v.x, _v.z) + 9; this.shoot(_v, h.e, 0.02, 22); } C._hitEnemy?.(h.e, 2.2 * dt, 'gun', by); } }
     let heavies = 0, all = 0; for (const e of C.enemies) if (e.alive && !e.ship && !e.site) { all++; if (e.kind === 'heavy') heavies++; }
     const Q = run.st?.pending, P = Q?.length ?? 0; let n0 = 0, wait = 0; for (const g of run.mission.phases[n].groups) n0 += g.n; if (Q) for (const g of Q) wait += g.n ?? 0; f.total = n0; f.done = Math.max(0, n0 - all - wait); f.complete = this.pt > 3 && P === 0 && heavies === 0 && up === 0 && all === 0; if (f.done >= 2) this.once('w38Light', 4, 0.5, 6);
   }
