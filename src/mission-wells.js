@@ -19,7 +19,7 @@ export const NINEWELLS = {
   brief: ['a32Brief1', 't32Brief2', 'v32Brief3'],
   expect: 'Their guns stand between nine derricks. A missile that goes off beside a derrick sets it on fire. Close to a well, use the gun, or come in along the ring and not across it.',
   suits: { by: 'turn', text: 'One that turns well does best: in between the derricks and out again.' },
-  lives: 4, par: 270, ranks: { S: 16500, A: 14500, B: 11500, easy: { S: 13200, A: 11600, B: 9200 }, hard: { S: 20000, A: 17000, B: 13000 } }, worth: { fuel: 0 },
+  lives: 4, par: 270, ranks: { S: 16400, A: 15200, B: 13000, easy: { S: 13500, A: 12900, B: 10500 }, hard: { S: 18500, A: 16700, B: 14000 } }, worth: { fuel: 0 },
   whys: { wells: 'Too many wells are burning' },
   hints: { wells: 'A missile bursts wide. Beside a derrick use the gun, or wait until the lorry is between two of them.', down: 'Come in low between two derricks: the guns on the far side cannot see you.' },
   goal: { island: 'Ninewells', reach: 2600 },
@@ -28,13 +28,13 @@ export const NINEWELLS = {
   calls: { win: 'a32Win' },
   phases: [
     {
-      goal: 'Guns and radar, not the wells', plan: 'Take out the guns and the radar, and leave the wells standing',
+      goal: 'The guns, not the wells', plan: 'Take out the guns and the radar, and leave the wells standing',
       objective: { type: 'job' },
       groups: [
         { sites: [{ kind: 'gun', ...spot(20, 900) }, { kind: 'gun', ...spot(100, 900) }, { kind: 'gun', ...spot(180, 900) }, { kind: 'gun', ...spot(260, 900) }, { kind: 'missile', ...spot(140, 880) }, { kind: 'missile', ...spot(300, 880) }, { kind: 'radar', x: 0, z: 0 }] },
         { n: 2, at: 26, kind: 'fighter', bearing: 40, distance: 7500, height: 1800, hold: 8, toast: 'Two fighters, high' },
       ],
-      start: { toast: 'Nine derricks. Leave all nine standing', say: 'a32Go' },
+      start: { toast: 'Nine derricks: leave them standing', say: 'a32Go' },
       tips: [{ at: 8, toast: 'Near a derrick, use the gun' }, { at: 14, say: 't32Mine' }],
       done: { toast: 'The guns are out', say: 'v32Off' }, rest: 6,
     },
@@ -80,9 +80,13 @@ export class Wells extends Sand {
     for (let i = 0; i < M.length; i++) { const m = M[i], a = this.air[i]; if (!a) break; if (m.alive && m.mine) { a.on = true; a.p.copy(m.pos); } else if (a.on) { a.on = false; if (!m.alive) this._blast(a.p, this.B.near, 100); } }
     for (const t of C.tracers?.items ?? []) { if (!t.alive || t.foe || t.by || t.pos.y - this.wells[0].pos.y > 60) continue; for (const w of this.wells) if (!w.burns && Math.abs(t.pos.x - w.pos.x) < 9 && Math.abs(t.pos.z - w.pos.z) < 9) { this._hurt(w, 7); break; } }
   }
+  // A well alight: a tall flame at its head and a column that stands over the field for the rest of the mission (src/columns.js, src/scars.js)
   _fires(dt) {
-    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.07, 0.34 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
-    for (const w of this.wells) if (w.burns && k-- === 0) { if (this.far(w.pos) > 14000) return; _v.copy(w.pos).setY(w.pos.y + 6 + Math.random() * 14); if (this.nth % 3) C._spawn?.('fire', _v, 1, 26, 1, 0.8, 5, 13); else C._spawn?.('soot', _v.setY(w.pos.y + 34), 4, 17, 2, 9, 9, 46); return; }
+    if ((this.puff = (this.puff ?? 0) - dt) > 0) return; const n = this.burning; if (!n) return; this.puff = Math.max(0.05, 0.26 / n); let k = (this.nth = (this.nth ?? 0) + 1) % n; const C = this.C;
+    for (const w of this.wells) if (w.burns && k-- === 0) {
+      if (!w.smoke) { w.smoke = true; _v.copy(w.pos).setY(w.pos.y + 2); C.scars?.add?.(_v, w.pos.y, 16, 1, 900); C.scars?.columns?.add?.(_v, 0.85, 900); }
+      if (this.far(w.pos) > 9000) return; _v.copy(w.pos).setY(w.pos.y + 4 + Math.random() * 20); C._spawn?.('fire', _v, 1.5, 30, 1, 0.75, 4, 12); return;
+    }
   }
   // Two lorries at a time, each for a well that still stands: along the ring's outside to the last, then in
   _crew() {
@@ -103,12 +107,12 @@ export class Wells extends Sand {
     this.rides.update(dt, r => { if (r.well) { this.stopped++; if (this.stopped === 2) this.once('v32Count', 5, 0.5, 6); } });
     if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 7; if (this.pt > 0.5) { f.done = 7 - T.length; f.complete = T.length === 0; } if (f.done >= 3) this.once('q32Loss', 5, 1, 8); }
     else if (n === 1) {
-      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, from the other side', 'bad'); }
-      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them now', 'bad'); } }
+      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, another side', 'bad'); }
+      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them', 'bad'); } }
       f.total = 6; f.done = this.crews.length - live; f.complete = this.sent >= 3 && live === 0;
     } else {
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1500, { x: 0, z: 0 }, { hold: 7, prey: this.friends.list[i % 3]?.alive ? this.friends.list[i % 3] : this.friends.lead })); this.tell.toast(kind === 'ace' ? 'An ace, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
-      f.total = 5; const left = this.up(this.came); f.done = this.came.length - left; f.complete = !this.flights.length && left === 0;
+      f.total = 5; const left = this.up(this.came); f.done = this.came.length - left; f.complete = !this.flights.length && left === 0; if (f.complete) this.tell.note?.('sands-wells', this.wells.filter(w => w.burns).map(w => w.i).join());          // (what burns stands over the desert for the rest of the act: Sand._smoke)
       if (f.done >= 2) this.once(this.burning ? 't32Tally' : 't32Nine', 6, 1, 9);
     }
   }

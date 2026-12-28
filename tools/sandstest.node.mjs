@@ -1,5 +1,5 @@
 // The third act (src/mission-act3.js) flown in plain Node: the real fight, jet and mission wiring behind a stand-in page, over the desert's own heights (tools/sandsland.mjs), by
-// the pilots of tools/sandspilots.mjs.   usage: node tools/sandstest.node.mjs [level] [flights] [mission,mission or all] [show]    BY=slow HOW=careless DICE=7 for one flight told in full
+// the pilots of tools/sandspilots.mjs. `points`: broken off in every part, and from every checkpoint.   usage: node tools/sandstest.node.mjs [level] [flights] [mission,mission or all] [show]    BY=slow HOW=careless DICE=7 for one flight told in full
 import * as THREE from 'three';
 import { Flight } from '../src/flight.js';
 import { Combat, PLAYER_TARGET } from '../src/combat.js';
@@ -11,8 +11,8 @@ import { G, between, islands, isReal } from './sandsland.mjs';
 import { sandPilots } from './sandspilots.mjs';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null, addEventListener() {}, append(...x) { this.children.push(...x); }, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
-const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
-const { game, emit, on } = await import('../src/game.js'), { install } = await import('../src/missions.js');
+const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el(), body: el() };
+const { game, emit, on } = await import('../src/game.js'), { install } = await import('../src/missions.js'); await (await import('../src/acts.js')).more;
 const dt = 1 / 60, LEVELS = ['easy', 'normal', 'hard'], level = LEVELS.includes(process.argv[2]) ? process.argv[2] : 'normal', flights = +(process.argv[3] ?? 2), which = process.argv[4] ?? 'all', show = process.argv.includes('show');
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };
 function seed(n) { Math.random = () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -52,15 +52,28 @@ const line = r => `${r.won ? 'won ' + r.rank : 'LOST: ' + r.why} ${r.total} ${cl
 const list = which === 'all' ? ACT_THREE : ACT_THREE.filter(m => which.split(',').includes(m.id));
 console.log(isReal ? 'over the real desert' : 'over a stand-in for the desert');
 if (process.env.DICE) { for (const m of list) { const r = fly(m.id, +process.env.DICE, { by: process.env.BY ?? 'sharp', how: process.env.HOW ?? null, idle: process.env.HOW === 'idle' }); console.log(m.name, line(r)); console.log(r.toasts.map(([t, w]) => `${Math.round(t)} ${w}`).join(' / ')); console.log(r.said.map(([t, k]) => `${Math.round(t)} ${k}`).join(' ')); console.log(r.rows.map(x => x.join(' ')).join(' | ')); } process.exit(0); }
+// `points`: broken off in the middle of every part, and taken up again from every checkpoint
+if (process.argv.includes('points')) {
+  const clean = () => !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on && !combat.enemies.some(e => e.ghost || e.alive) && combat.cruiser?.constructor.name === 'Cruiser' && combat.cruiser.slots.every((e, i) => e.own === combat.cruiser && e.fort === combat.cruiser.S.parts[i]) && combat.submarine.slots.every(e => e.own === combat.submarine);
+  for (const m of list) for (let k = 0; k < m.phases.length; k++) {
+    let n = 0; const lost = fly(m.id, 5 + k, { each: run => { if (run.phase === k && (run.st?.time ?? 0) > 6 && ++n > 0) combat.player.losses = 9; } }), c = lost.checkpoint; check(`${m.name}: broken off in part ${k + 1}, nothing of it is left`, clean() && lost.why === 'down', `${lost.why} ${game.missions.job} ${combat.cruiser?.constructor.name} ${combat.enemies.filter(e => e.alive || e.ghost).map(e => e.kind)}`);
+    if (!k) { check('  and there is no checkpoint yet', !c); continue; } if (c?.phase !== k) { check(`  a checkpoint stands at part ${k + 1}`, false, JSON.stringify(c?.phase)); continue; }
+    JSON.stringify(c); const again = fly(m.id, 6 + k, { from: c }); console.log(`     from part ${k + 1}: ${line(again)}`); check('  taken up again it can be won, and its first words are not said twice', again.won && !again.said.some(([, w]) => w === m.phases[0].start?.say), again.why);
+  }
+  check('no errors on the way', !errors.length, errors[0]); console.log(fails ? `FAILED ${fails}` : 'all passed'); process.exit(fails ? 1 : 0);
+}
 for (const m of list) {
   check(`${m.name}: its data is whole`, m.act === 3 && m.area === 'desert' && islands.some(i => i.name === m.goal.island) && m.medal?.name && m.medal.text && typeof m.plan === 'function' && JOBS_THREE[m.id] && m.checkpoints && m.ranks.hard, m.id);
   const keys = JSON.stringify(m).match(/"[avtqwxdcek]\d\d[A-Z]\w*"/g) ?? [], lost = [...new Set(keys.map(k => k.slice(1, -1)))].filter(k => !LINES[k]); check('  every line it speaks is written', !lost.length, lost.join(' '));
   const p = m.plan(m); check('  its plan has a page for every line of the briefing, and an aim for every objective', p.lines.length === m.brief.length && p.aims.length === m.phases.filter(x => x.plan !== false).length, `${p.lines.length} ${m.brief.length} ${p.aims.length}`);
+  const long = [], say = (w, n) => { if (w && w.length > n) long.push(`${w} (${w.length})`); }; for (const q of m.phases) { say(q.goal, 26); say(q.start?.toast, 36); say(q.done?.toast, 36); for (const t of q.tips ?? []) say(t.toast, 36); for (const g of q.groups ?? []) say(g.toast, 36); } say(m.suits.text, 100);
+  check('  its words fit: goals 26 letters, notices 36, three lines of briefing', !long.length && m.brief.length >= 2 && m.brief.length <= 3 && !/must|only|locked|cannot/i.test(m.suits.text), long.join(' | ') + ` ${m.brief.length}`); const wide = new Set();
   const all = new Set(); let won = 0, slowWon = 0;
-  for (const by of ['sharp', 'fair', 'slow']) for (let k = 1; k <= flights; k++) { const r = fly(m.id, k * 7, { by }); if (r.won && by !== 'slow') won++; if (r.won && by === 'slow') slowWon++; for (const [, s] of r.said) all.add(s); console.log(`     ${by}: ${line(r)}`); if (r.won && Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) > 2) check('  the table adds up', false, JSON.stringify(r.rows)); }
+  for (const by of ['sharp', 'fair', 'slow']) for (let k = 1; k <= flights; k++) { const r = fly(m.id, k * 7, { by }); if (r.won && by !== 'slow') won++; if (r.won && by === 'slow') slowWon++; for (const [, s] of r.said) all.add(s); for (const [, t] of r.toasts) if (t.length > 36 && !/you are down|^Hit from|^Low over/.test(t)) wide.add(`${t} (${t.length})`); console.log(`     ${by}: ${line(r)}`); if (r.won && Math.abs(r.rows.reduce((n, x) => n + x[2], 0) - r.total) > 2) check('  the table adds up', false, JSON.stringify(r.rows)); }
   check(`  won by who can fly (${won} of ${2 * flights}), and by the slow one ${slowWon} of ${flights}`, won >= 2 * flights - Math.max(1, flights / 2) && (level === 'hard' || slowWon >= flights / 2));
+  check('  nor is any notice of its class too long', !wide.size, [...wide].join(' | '));
   const idle = fly(m.id, 3, { idle: true, limit: 700 }); console.log('     left alone:', line(idle)); check('  nobody wins it by looking on', !idle.won, clock(idle.time));
-  const pack = 31 + ACT_THREE.indexOf(m), mute = Object.keys(LINES_THREE).filter(k => +k.slice(1, 3) === pack && !/Brief|End/.test(k) && !all.has(k)); if (mute.length) console.log('     not heard in these flights:', mute.join(' '));
+  const pack = +m.brief[0].slice(1, 3), mute = Object.keys(LINES_THREE).filter(k => +k.slice(1, 3) === pack && !/Brief|End/.test(k) && !all.has(k)); if (mute.length) console.log('     not heard in these flights:', mute.join(' '));
   check('  nothing of it is left when it is over', !game.missions.job && !combat.friends.some(f => f.pilot) && !carrier.on);
 }
 check('no errors on the way', !errors.length, errors[0]);

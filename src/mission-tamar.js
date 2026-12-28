@@ -16,7 +16,7 @@ export const TAMARNIGHT = {
   brief: ['a38Brief1', 't38Brief2', 'v38Brief3'],
   expect: 'In the dark nothing locks on from far off. The town sends up flares: go to the light, and what hangs in it can be locked from any distance. They come from two sides at once. The helicopters are slower, the bombers hit harder.',
   suits: { by: 'missiles', text: 'One that carries many missiles does best: the light does not last long.' },
-  lives: 4, leaks: 5, ranks: { S: 16800, A: 14800, B: 11000, easy: { S: 13500, A: 12000, B: 9000 }, hard: { S: 20500, A: 17500, B: 12500 } },
+  lives: 4, leaks: 5, ranks: { S: 16900, A: 15300, B: 12000, easy: { S: 13500, A: 12700, B: 9400 }, hard: { S: 19400, A: 16800, B: 13500 } },
   through: { one: 'An attacker', many: 'attackers', row: 'Hits on the town', why: 'Fort Tamar was hit too often' },
   hints: { leak: 'Go where the flare is. The bombers first when they are nearer than the helicopters.', down: 'Stay out of the light yourself: over it, or beside it.' },
   goal: { island: 'Fort Tamar', reach: 1500 },
@@ -29,7 +29,7 @@ export const TAMARNIGHT = {
       objective: { type: 'job' },
       groups: [heavy(2, 1, 11500, 175), { n: 2, at: 12, job: true, kind: 'heli', from: [2200, 5200], toast: 'Helicopters, low, from the south' }, { n: 2, at: 34, kind: 'fighter', bearing: 60, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters' }],
       start: { toast: 'Bombers from the east, in the dark', say: 'a38Go' },
-      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What hangs in the light can be locked' }],
+      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What is in the light can be locked' }],
       done: { toast: 'The first of them are gone', say: 'v38First' }, rest: 5,
     },
     {
@@ -61,7 +61,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Tamar extends Sand {
   constructor(...a) { super(...a); this.N = this.m.night; this.flares = []; this.next = 5; this.helis = []; this.coats = new Map(); this.fires = this.was?.fires ?? 0; this.friends = new Tamarisk(this, { n: 1, first: 1, hp: 1200 }); this.shy = (C, e, d) => this._shy(C, e, d); }
   // In the dark: near, or in the light of a flare, or not at all
-  _shy(C, e, d) { if (d < this.N.dark || this.lit(e.pos)) return 1; if (C.target === e && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 18; this.tell.toast('Too dark to lock from here: closer, or in the light', 'info'); } return 0; }
+  _shy(C, e, d) { if (d < this.N.dark || this.lit(e.pos)) return 1; if (C.target === e && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 18; this.tell.toast('Too dark: closer, or in the light', 'info'); } return 0; }
   lit(p) { for (const f of this.flares) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.N.light) return true; return false; }
   _dress() { for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && e.k.shy !== this.shy) { let k = this.coats.get(e.k); if (!k) this.coats.set(e.k, k = { ...e.k, shy: this.shy }); e.k = k; } }
   send(g) { // helicopters, over the sand to the roofs
@@ -74,7 +74,9 @@ export class Tamar extends Sand {
     const F0 = this.C.player.fwd, P = this.C.player.pos, a = Math.atan2((x - P.x) * -F0.z + (z - P.z) * F0.x, (x - P.x) * F0.x + (z - P.z) * F0.z) * 180 / Math.PI; this.tell.toast(`A flare ${Math.abs(a) < 25 ? 'ahead' : Math.abs(a) > 145 ? 'behind you' : a > 0 ? 'on your right' : 'on your left'}`, 'good'); this.tell.beep?.(700, 0.1, 0.05); return true;
   }
   _burn(dt) {
-    const C = this.C; for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.p.y -= 9 * dt; f.p.x += 3 * dt; if ((f.t -= dt) <= 0) { this.flares.splice(i, 1); continue; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 15 + 5 * Math.random(); C._spawn?.('glare', f.p, 0, -8, 0, 0.13, s, s); if (Math.random() < 0.4) C._spawn?.('smoke', f.p, 2, 6, 1, 3.2, 3, 13); }
+    const C = this.C; for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.p.y -= 9 * dt; f.p.x += 3 * dt; if ((f.t -= dt) <= 0) { this.flares.splice(i, 1); continue; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 13 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.4) C._spawn?.('smoke', f.p, 2, 6, 1, 3.2, 3, 13); }
+    // (it lights the sand under it, and whatever flies there, as a blast does: src/moment.js, the last of its four places, lent for as long as one burns)
+    const S = C.jet?.moment?.blasts?.[3]; if (S) { let near = null, bd = 6000; for (const f of this.flares) { const d = f.p.distanceTo(C.player.pos); if (d < bd) { bd = d; near = f; } } if (near) { S.seed = -7; S.born = C.now; S.k = 9.5 * Math.min(1, near.t / 3) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
     // and the houses that burn
     if (this.fires && (this.puff = (this.puff ?? 0) - dt) <= 0) { this.puff = 0.3 / Math.min(4, this.fires); const n = Math.min(5, this.fires), i = (this.nth = ((this.nth ?? 0) + 1) % n), a = i * 2.4 + 0.7; this.here(Math.cos(a) * (180 + 90 * i), Math.sin(a) * (180 + 90 * i), 0, _w); if (this.far(_w) < 11000) { _w.y = this.land(_w.x, _w.z) + 6; C._spawn?.(Math.random() < 0.6 ? 'fire' : 'soot', _w, 2, 12, 1, Math.random() < 0.6 ? 0.8 : 6, 5, 18); } }
   }

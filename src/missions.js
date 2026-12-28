@@ -924,7 +924,8 @@ function onBegin(opts) {
   if (ui.leakLabel) ui.leakLabel.textContent = drove ? 'Transports' : leakWords(m).row;
   if (drove) showWards();
   if (ui.low) ui.low.hidden = !watch && !m.cruiser && !m.bar;
-  if (ui.lowWord) ui.lowWord.textContent = `· ${m.bar ?? 'Radar'}`;
+  if (ui.lowWord) ui.lowWord.textContent = `${m.barOnly ? '' : '· '}${m.bar ?? 'Radar'}`;
+  if (ui.low?.firstChild && ui.lowHigh) { ui.low.firstChild.data = m.barOnly ? '' : 'Height '; ui.lowHigh.hidden = !!m.barOnly; }          // (how high he is does not matter to every bar: the row lay across the notices)
   if (run.lim.leaks) showLeaks();
   ui.clockLabel.textContent = m.daily?.twist === 'fuel' ? 'Fuel left' : run.lim.time ? 'Time left' : 'Time';
   ui.objective.classList.remove('late'); shown.late = false;
