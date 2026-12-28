@@ -85,7 +85,7 @@ export class Moment {
     for (const s of this.blasts) {
       const t = (C?.now ?? -99) - s.born; if (t < 0.02 || t > 2.6) continue;
       const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), ahead = -((s.pos.x - e[12]) * e[8] + (s.pos.y - e[13]) * e[9] + (s.pos.z - e[14]) * e[10]);
-      to = Math.max(to, (1 - THREE.MathUtils.smoothstep(d, 0.75 * r, 1.45 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6)) * THREE.MathUtils.smoothstep(ahead, -0.6 * r, 0.05 * r));      // (gone again as soon as its middle is behind him)
+      to = Math.max(to, (1 - THREE.MathUtils.smoothstep(d, 0.75 * r, 1.45 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6)) * THREE.MathUtils.smoothstep(ahead, 0, 0.6 * r));      // (gone again where its middle is: past that the air is clear, and his cockpit stood in it painted orange)
     }
     to *= calm; this.heat += (to - this.heat) * Math.min(1, dt * (to > this.heat ? 24 : 18)); if (this.heat < 0.004) this.heat = 0;
   }
