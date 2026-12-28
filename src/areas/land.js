@@ -50,7 +50,7 @@ function bedPicture(S) {
 export class GreatLand {
   // `it`: areaOf(id). `lend`: what the scenery lends: scene, shared (its uniforms), renderer, world, builtLook, lamps, pictures, sun() (the way to it), builder
   constructor(it, lend) {
-    this.it = it; this.lend = lend; this.H = it.heights; this.A = it.area; this.made = false; this.dead = false; this.sunWas = null; this.up = 500; this.laid = { pieces: 0, triangles: 0 };
+    this.it = it; this.lend = lend; this.H = it.heights; this.A = it.area; this.made = false; this.dead = false; this.sunWas = null; this.up = 500; this.most = MOST; this.laid = { pieces: 0, triangles: 0 };
     this.group = new THREE.Group(); this.group.name = it.area.name; this.group.visible = false; lend.scene.add(this.group);
     this.kit = new Kit(this, lend);
   }
@@ -127,7 +127,8 @@ export class GreatLand {
     camera.updateMatrixWorld(); const c = camera.position, H = this.H, u = this.u, ex = wrap(c.x - MID), ez = wrap(c.z - MID), under = H.at(ex, ez), over = Math.max(c.y - Math.max(under, 0), 2);
     // (how high he is counts as distance; but flying out over the edge of a canyon must not change every square at once: it follows him, quickly near the ground)
     const dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; this.up = still || Math.abs(this.up - over) > 3000 ? over : this.up + (over - this.up) * (1 - Math.exp(-dt * (over < this.up ? 3 : 1.2)));
-    const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 52 : K - 8 * Math.min(3, this.lend.world?.spare ?? 0); u.uReach.value = reach; u.uEye.value.set(ex, this.up, ez);
+    const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 64 : K - 5 * Math.min(3, this.lend.world?.spare ?? 0);      // (never under 63: nearer than that a square would begin to turn into the next size before the last smaller one beside it has: tools/areastest)
+    u.uReach.value = reach; u.uEye.value.set(ex, this.up, ez);
     // the lens's four sides, through the eye
     const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
     for (let k = 0; k < 4; k++) { const s = k & 1 ? -1 : 1, t = k < 2 ? tx : ty, o = k < 2 ? 0 : 4; for (let a = 0; a < 3; a++) S[k * 3 + a] = -s * e[o + a] - t * e[8 + a]; }
@@ -147,7 +148,7 @@ export class GreatLand {
       if (level > 0 && d2 + this.up * this.up < finer * finer) this._visit(level - 1, a, b, h); else this._lay(in1, a, b, CELL * 2 ** level, level);
     }
   }
-  _lay(kind, x, z, cell, level) { const L = kind === 1 ? this.solid : this.shore; if (L.n >= MOST) return; const o = L.n++ * 4, l = L.list; l[o] = x; l[o + 1] = z; l[o + 2] = cell; l[o + 3] = level; }
+  _lay(kind, x, z, cell, level) { const L = kind === 1 ? this.solid : this.shore; if (L.n >= this.most) return; const o = L.n++ * 4, l = L.list; l[o] = x; l[o + 1] = z; l[o + 2] = cell; l[o + 3] = level; }
   // 0 not in the picture (or all of it deep water), 1 dry, 2 with water in it
   _seen(x, z, s, level) {
     let lo = this.rimLow, hi = this.rimHigh; const H = this.H.half;

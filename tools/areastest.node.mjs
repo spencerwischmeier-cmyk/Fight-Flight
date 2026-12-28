@@ -7,7 +7,7 @@ let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 21474836
 
 check('eight countries, one an act', AREAS.length === 8 && AREAS.every((a, i) => a.act === i + 1 && a.id && a.name && a.line));
 check('home is asked elsewhere, and what is not made yet is null', areaOf('home') === null && areaOf('delta') === null && worldOf('north') === 'home');
-for (const A of AREAS.filter(a => a.land).map(a => a.land)) {
+for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.land)) {
   const say = w => `${A.id}: ${w}`, it = areaOf(A.id), H = it.heights, n = H.n;
   // asked one by one (as a mission's stand-ins do), before anything is made
   const pts = Array.from({ length: 3000 }, () => [spot(), spot()]), t0 = performance.now(), lazy = pts.map(([x, z]) => H.at(x, z)); console.log(`     ${A.id}: 3,000 heights out of the blue ${Math.round(performance.now() - t0)} ms`);
@@ -32,6 +32,26 @@ for (const A of AREAS.filter(a => a.land).map(a => a.land)) {
   check(say('its places are islands in the old form'), it.islands.length > 0 && it.islands.every(s => s.name && s.radius > 0 && s.land > 0 && Number.isFinite(s.peak) && s.x > 0 && s.x < WORLD));
   { const h = A.places.find(p => (p.peak ?? 0) > 200) ?? A.places[0], x = h.x + MID, z = h.z + MID, top = it.heightAt(x, z); check(say('a hill stands in the way, and nothing does high over it'), !it.landBetween({ x: x - 9000, y: 1900, z }, { x: x + 9000, y: 1900, z }) && (top < 60 || it.landBetween({ x: x - 9000, y: top * 0.4, z }, { x: x + 9000, y: top * 0.4, z }))); }
   if (A.over && A.id === 'desert') { const { ARCH } = await import('../src/areas/desert.js'); let hit = false; for (let y = ARCH.floor; y < ARCH.floor + 500; y += 4) if (it.heightAt(ARCH.x + MID, ARCH.z + MID, y) > y) hit = true; check(say('its arch counts for whoever flies inside its stone, and not for who asks from the ground'), hit && it.heightAt(ARCH.x + MID, ARCH.z + MID) < ARCH.floor + 30); }
+}
+// ---- the squares it is drawn from: every one meets its neighbours, wherever the eye is (the sums of the vertex shader over again)
+{
+  const { GreatLand } = await import('../src/areas/land.js'), { M, K, BEGIN, END } = await import('../src/areas/land-shader.js'), H = areaOf('desert').heights, G = Object.create(GreatLand.prototype), heap = () => ({ n: 0, list: new Float32Array(6000 * 4) }); let cracks = 0, sides = 0, most = 0, gaps = 0;
+  Object.assign(G, { H, rimLow: 0, rimHigh: 200, bounds: [128, 64, 32, 16, 8, 4].map(m => ({ m, lo: new Uint16Array(m * m).fill(6000), hi: new Uint16Array(m * m).fill(9000) })), sides: new Float32Array(12), made: true, most: 6000, group: { visible: true }, u: { uReach: {}, uEye: { value: { set() {} } } }, lend: { world: {} }, scatter: { see() {} }, kit: { see() {} }, laid: {} });
+  for (let k = 0; k < 24; k++) {
+    G.solid = { ...heap(), g: {}, mesh: {}, a: { clearUpdateRanges() {}, addUpdateRange() {} } }; G.shore = { ...G.solid, ...heap() }; const ex = spot(26000), ez = spot(26000), up = k % 3 ? 20 + dice() * 400 : dice() * 9000; G.ex = ex; G.ez = ez; G.ey = 300; G.up = up; G.r = k % 4 === 3 ? 64 : K; G.lay = null;
+    const size = 2 * M * 5 * 128, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size); for (let r = 0; r <= 5; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) G._visit(7, (i0 + i) * size, (j0 + j) * size, size);
+    const L = G.solid.n > G.shore.n ? G.solid : G.shore, all = []; most = Math.max(most, G.solid.n + G.shore.n); for (const l of [G.solid, G.shore]) for (let i = 0; i < l.n; i++) all.push([l.list[i * 4], l.list[i * 4 + 1], l.list[i * 4 + 2]]);
+    const at = new Map(); for (const p of all) at.set(p.join(), p); const slide = (x, z, i, j, c) => { const d = Math.sqrt((x + i * c - ex) ** 2 + (z + j * c - ez) ** 2 + up * up) / (c * G.r), q = Math.min(1, Math.max(0, (d - BEGIN) / (END - BEGIN))); return [x + (i - (i & 1) * q) * c, z + (j - (j & 1) * q) * c]; };
+    let area = 0; for (const [x, z, c] of all) {
+      area += (M * c) ** 2;
+      for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {      // the coarser one next door, if there is one: does every corner of this side stand on one of its corners?
+        const s = M * c, X = Math.floor((x + (dx > 0 ? s : dx < 0 ? -1 : 0)) / (2 * s)) * 2 * s, Z = Math.floor((z + (dz > 0 ? s : dz < 0 ? -1 : 0)) / (2 * s)) * 2 * s, n = at.get([X, Z, 2 * c].join()); if (!n) continue; sides++;
+        const theirs = new Set(); for (let q = 0; q <= M; q++) for (const w of [0, M]) theirs.add(slide(X, Z, dx ? w : q, dx ? q : w, 2 * c).join()); for (let q = 0; q <= M; q++) { const p = slide(x, z, dx > 0 ? M : dx < 0 ? 0 : q, dz > 0 ? M : dz < 0 ? 0 : q, c); if (!theirs.has(p.join())) cracks++; }
+      }
+    }
+    const seen = new Set(); for (const [x, z, c] of all) { const s = M * c; for (const [X, Z] of [[x + s, z], [x - s, z], [x, z + s], [x, z - s]]) { if (Math.hypot(X + s / 2 - ex, Z + s / 2 - ez) > 40000) continue; const twice = [Math.floor(X / 2 / s) * 2 * s, Math.floor(Z / 2 / s) * 2 * s, 2 * c].join(), half = [X < x ? X + s / 2 : X, Z < z ? Z + s / 2 : Z, c / 2].join(); if (!at.has([X, Z, c].join()) && !at.has(twice) && !at.has(half)) seen.add(X + ' ' + Z); } } gaps += seen.size;
+  }
+  check('every square meets the larger one beside it, corner on corner', sides > 500 && cracks === 0, `${cracks} corners off, ${sides} sides, ${most} squares at most (all round)`); check('and there is no hole, nor a square beside one four times its size', gaps === 0, String(gaps));
 }
 // ---- going and coming, with a stand-in for what draws
 {
