@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { topY, canopyAt, canopyPoint, WELL, wellHalf, CANOPY_Z, EYE } from './jet-shape.js';
 import { game } from './game.js';
 import { cockpitFor } from './aircraft/index.js';
+import { renewed } from './textures.js';
 import { seatLook, seatSurface, behindGlass, glassPlate, makeHood, placeScreens } from './cockpit-look.js';
 
 const DEG = Math.PI / 180;
@@ -594,8 +595,8 @@ export class Cockpit {
     // a single staged frame never reached, and another aircraft's last picture stood on it until then)
     const first = this.fresh; this.fresh = false; if (first) this.settle = true;
     this.look.uTilt.value.set(Math.cos(flight.bank), Math.sin(flight.bank), flight.pitch / DEG);
-    if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); scope.tex.needsUpdate = true; }
-    if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat, this.wide); status.tex.needsUpdate = true; }
+    if (live[0] && (first || this.tick % 6 === 0)) { drawScope(scope.g, flight, combat); renewed(scope.tex); }
+    if (live[2] && (first || this.tick % 12 === 3)) { drawStatus(status.g, flight, combat, this.wide); renewed(status.tex); }
     if (this.seat) this._hands(flight);
     this.tick++;
   }

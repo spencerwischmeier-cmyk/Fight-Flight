@@ -253,16 +253,24 @@ export class Pass {
   }
 }
 
+// ---- pictures whose numbers change in flight: the crew's joints at the airfield (every frame), the seat's screens, the skyline in the sea, the rain on it. three.js sends such a picture when a shader first asks for
+// it, and that is in the middle of the big one: a phone's chip, which draws the big picture tile by tile in memory of its own, then has to put it away half done, with its depth, and fetch it all back: some 30 MB
+// at 1688x780 for a few KB of news. So they are sent between two passes: `renewed` says that one has changed, `sendRenewed` sends them (Jet.render, before the scene). tools/passes.node.mjs counts what is left.
+const news = [];
+export function renewed(t) { t.needsUpdate = true; if (!news.includes(t)) news.push(t); }
+export function sendRenewed(renderer) { for (let i = 0; i < news.length; i++) try { renderer.initTexture?.(news[i]); } catch (e) { /* with the first draw that asks for it, then, as before */ } news.length = 0; }
+
 // ---- light in half the bytes. The picture the whole scene is drawn into takes eight bytes a point (half floats, and an alpha nobody reads); red, green and blue as small floats take four (R11F_G11F_B10F). A phone's
 // chip writes that picture out once a frame and reads it twice (the glow's first step, the last pass): some 30 of the 53 MB a frame carries at 1688x780 (tools/passes.node.mjs), and half of them for nothing.
 // But six bits of fraction for red and green and five for blue are steps of one to three in a hundred, and a sky or thin smoke would show them. So two things:
 // - at the end of the scene, in the same pass, all of it is shaken by half a step (World.finish): in the mean every shade stays what it was, and what is left is finer than the film's grain;
 // - that only helps where the chip blends finer than it keeps: most phones' chips work on a small tile of the picture in memory of their own, with more bits, and round once, as the tile is put away. One that rounds at every
-//   layer would lose thin smoke altogether. So the chip is asked, once: forty layers are laid over each other, each thinner than half a step. Only where all of them arrive is the small picture used.
+//   layer would lose thin smoke altogether. So the chip is asked, once: forty layers are laid over each other, each thinner than half a step, light ones and dark ones, in the small picture and in the large one. Only where
+//   the small one holds what the large one does, to the one step it is kept in, is it used; any doubt is a no (round 32).
 // null (eight bytes, as ever), or { type, format, cut }: cut, whether it rounds down and not to the nearest. ?light=small or full: whatever the chip says.
 export const SMALL_LIGHT = { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat };
 export function lightFormat(renderer, store) {
-  const said = /[?&]light=(small|cut|full)/.exec(globalThis.location?.search ?? '')?.[1], who = `2 ${globalThis.navigator?.userAgent ?? ''}`, small = cut => ({ ...SMALL_LIGHT, cut });
+  const said = /[?&]light=(small|cut|full)/.exec(globalThis.location?.search ?? '')?.[1], who = `3 ${globalThis.navigator?.userAgent ?? ''}`, small = cut => ({ ...SMALL_LIGHT, cut });
   if (said) return said === 'full' ? null : small(said === 'cut');
   if (!SMALL_LIGHT.type || !renderer.extensions?.has?.('EXT_color_buffer_float')) return null;
   try { const k = JSON.parse(store?.get('light', '') || 'null'); if (k?.who === who) return k.is ? small(k.is === 'cut') : null; } catch (e) { /* asked again, then */ }      // (a chip answers the same every time: asked once for each version of the browser)
@@ -273,20 +281,30 @@ export function lightFormat(renderer, store) {
 }
 const LAYERS = 40, THIN = 0.006;
 export function askChip(renderer, kind = SMALL_LIGHT) {
-  const was = renderer.getRenderTarget(), wiped = renderer.autoClear, opt = { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, rt = new THREE.WebGLRenderTarget(4, 4, { ...kind, ...opt }), out = new THREE.WebGLRenderTarget(4, 4, opt), got = new Uint8Array(64);
-  // (the left half: a grey of 1, and forty layers of 2 over it, each 0.6 % solid: the last step a small float can tell from 1 is 0.8 %. The right half: three quarters of a step above 1, once)
-  const base = new Pass(`precision highp float; out vec4 fragColor; void main() { fragColor = vec4(gl_FragCoord.x < 2.0 ? vec3(1.0) : 1.0 + 0.75 * vec3(0.015625, 0.015625, 0.03125), 1.0); }`);
-  const thin = new Pass(`precision highp float; out vec4 fragColor; void main() { float a = gl_FragCoord.x < 2.0 ? ${THIN} : 0.0; fragColor = vec4(vec3(2.0 * a), a); }`, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
-  const read = new Pass(`precision highp float; uniform sampler2D uSeen; out vec4 fragColor; void main() { vec3 c = texelFetch(uSeen, ivec2(gl_FragCoord.xy), 0).rgb - 1.0; fragColor = vec4(gl_FragCoord.x < 2.0 ? c : c * 32.0, 1.0); }`, { uSeen: { value: rt.texture } });
+  const was = renderer.getRenderTarget(), wiped = renderer.autoClear, opt = { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }, got = new Uint8Array(32);
+  const rt = new THREE.WebGLRenderTarget(4, 1, { ...opt, ...kind, depthBuffer: true }), large = new THREE.WebGLRenderTarget(4, 1, { ...opt, type: THREE.HalfFloatType, format: THREE.RGBAFormat }), out = new THREE.WebGLRenderTarget(8, 1, opt);      // (with its depth, as the scene's own)
+  // (four points. The first: a grey of 1, and forty layers of 2 over it, each 0.6 % solid: the last step a small float can tell from 1 is 0.8 %. The second: the same with layers of black. The third: three quarters of a step above 1, once)
+  const base = new Pass(`precision highp float; out vec4 fragColor; void main() { fragColor = vec4(gl_FragCoord.x > 2.0 ? 1.0 + 0.75 * vec3(0.015625, 0.015625, 0.03125) : vec3(1.0), 1.0); }`);
+  const thin = new Pass(`precision highp float; out vec4 fragColor; void main() { float a = gl_FragCoord.x < 2.0 ? ${THIN} : 0.0; fragColor = vec4(vec3(gl_FragCoord.x < 1.0 ? 2.0 * a : 0.0), a); }`, {}, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const read = new Pass(`precision highp float; uniform sampler2D uSmall, uLarge; out vec4 fragColor; void main() { int x = int(gl_FragCoord.x), i = x & 3; vec3 c = (x < 4 ? texelFetch(uSmall, ivec2(i, 0), 0) : texelFetch(uLarge, ivec2(i, 0), 0)).rgb - 1.0; fragColor = vec4(i == 0 ? c * 4.0 : i == 1 ? c * -4.0 : c * 32.0, 1.0); }`, { uSmall: { value: rt.texture }, uLarge: { value: large.texture } });
   const g = new THREE.BufferGeometry(), one = [-1, -1, 0, 3, -1, 0, -1, 3, 0]; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Array.from({ length: LAYERS }, () => one).flat()), 3)); thin.mesh.geometry = g;
   try {
-    renderer.autoClear = false; renderer.setRenderTarget(rt); renderer.clear(true, false, false); base.render(renderer, rt); thin.render(renderer, rt);
-    const gl = renderer.getContext(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return '';
-    read.render(renderer, out); renderer.readRenderTargetPixels(out, 0, 0, 4, 4, got);
-  } finally { renderer.setRenderTarget(was); renderer.autoClear = wiped; rt.dispose(); out.dispose(); g.dispose(); for (const p of [base, thin, read]) p.material.dispose(); }
-  askChip.got = [...got.slice(20, 23), ...got.slice(28, 31)];
-  const all = 255 * (1 - (1 - THIN) ** LAYERS), arrived = [0, 1, 2].every(i => Math.abs(got[20 + i] - all) < 12), up = got[28] > 64 && got[30] > 128;      // (all of them: 55 of 255; none: 0. A point of the second row: x 1, and x 3)
-  return arrived ? (up ? 'near' : 'cut') : '';
+    renderer.autoClear = false; const gl = renderer.getContext();
+    for (const t of [rt, large]) { renderer.setRenderTarget(t); renderer.clear(true, true, false); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return ''; base.render(renderer, t); thin.render(renderer, t); }
+    read.render(renderer, out); renderer.readRenderTargetPixels(out, 0, 0, 8, 1, got);
+  } finally { renderer.setRenderTarget(was); renderer.autoClear = wiped; for (const t of [rt, large, out]) t.dispose(); g.dispose(); for (const p of [base, thin, read]) p.material.dispose(); }
+  return chipSays(askChip.got = Array.from(got));
+}
+// What its eight points mean (four of the small picture, four of the large): 'near' or 'cut' (it rounds to the nearest, or down), or '' (no). All that was laid on is 218 of 255 lighter in the first and as much darker in the second; a
+// step of the small picture is 16 there, and 8 below 1, for blue twice that.
+export function chipSays(p) {
+  const at = (x, c) => p[x * 4 + c], all = 255 * 4 * (1 - (1 - THIN) ** LAYERS), up = [0, 1, 2].map(c => at(2, c) / (c === 2 ? 255 : 127.5)), near = up.every(v => v > 0.9 && v < 1.1), cut = up.every(v => v < 0.1);
+  if (!near && !cut) return '';
+  for (let c = 0; c < 3; c++) for (let x = 0; x < 2; x++) {
+    const step = (x ? 8 : 16) * (c === 2 ? 2 : 1), off = (at(x, c) - at(4 + x, c)) * (x ? -1 : 1);      // (off: how much brighter the small one is)
+    if (Math.abs(at(4 + x, c) - all) > 60 || off > (near ? step / 2 : 0) + 3 || off < -(near ? step / 2 : step) - 3) return '';
+  }
+  return near ? 'near' : 'cut';
 }
 // ...and the shake itself: laid over the finished scene, each point times one and a little, another little every frame, for red, green and blue each its own
 export function shakePass(cut) {

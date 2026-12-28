@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { half } from './short-numbers.js';
 import { makeCrew, ROWS } from './base-crew.js';
+import { renewed } from './textures.js';
 import { InSight, seenAt, tidyUp } from './in-sight.js';
 
 // The photographs, made half as big as they come (512 x 512: four megabytes for the three with their smaller copies). Until they are there, or if they never
@@ -136,7 +137,7 @@ export function installCrew({ scene, look, field, sun }) {
     g.instanceCount = n; if (other) a.needsUpdate = true; if (n) for (const p of S.places) S.put(p, near); S.end();
   }
   function step(t, where, thrift, camera) {
-      drawn = t; C.step(t, where); tex.needsUpdate = true;
+      drawn = t; C.step(t, where); renewed(tex);
       // who is near enough to have fingers, and who too far to have a face
       if (camera) { const wrap = d => d - 65536 * Math.round(d / 65536), x = wrap(camera.position.x - field.x), z = wrap(camera.position.z - field.z); eye.u = x * field.ax + z * field.az; eye.v = z * field.ax - x * field.az; eye.y = camera.position.y - field.height; eye.zoom = Math.max(1, camera.projectionMatrix.elements[5] / 2.05) * (thrift ? 0.5 : 1); }
       if (camera) C.pick(eye);

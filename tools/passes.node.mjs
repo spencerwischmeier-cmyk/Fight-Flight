@@ -1,10 +1,11 @@
 // Every pass of a frame in the order it is drawn, and what a phone's chip carries for it: what it is drawn into (size, kind, bytes), whether the old picture is fetched first (it is, unless the pass
 // begins with a clear or it has been thrown away), whether it is put away at the end (it is, unless thrown away), and which of the frame's own pictures it reads. The real game in plain Node
 // (tools/wholepage.mjs), an iPhone's picture; no browser, no queue. Reckoned from how such chips work, measured on none.
+// Round 32: and what is sent to the chip (pictures, lists) while a pass is going on: a phone's chip has to put that pass away half done and fetch it again for it. MANY=300 for more frames, SHORT=1 for the sums alone.
 //   SCREEN=844x390 DPR=2 [GAME=<another copy>] node tools/passes.node.mjs [frames after the flight began, 400] [mission] [list: every pass, not only the sums]
 process.env.SCREEN ??= '844x390'; process.env.DPR ??= '2';
 const { openPage, startGame, frame, asked } = await import('./wholepage.mjs');
-const N = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 400), WHICH = process.argv.slice(2).find(a => /-/.test(a)), LIST = process.argv.includes('list'), MANY = 8;
+const N = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 400), WHICH = process.argv.slice(2).find(a => /-/.test(a)), LIST = process.argv.includes('list'), MANY = +(process.env.MANY ?? 8);
 const missions = [...(await import('../src/mission-data.js')).MISSIONS, ...(await import('../src/mission-act2.js')).ACT_TWO ?? []];
 const { doc } = openPage('http://localhost/index.html?nosw=1&gov=0' + (process.env.ASK ?? ''), { 'sft-missions': JSON.stringify(Object.fromEntries(missions.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
 const err = console.error; console.error = () => {}; console.warn = () => {};
@@ -26,6 +27,8 @@ const see = {
   useProgram(p) { prog = p; }, activeTexture(u) { unit = u; }, bindTexture(t, o) { boundTex[unit] = o; },
   uniform1i(l, v) { if (prog && l?.name) (units.get(prog) ?? units.set(prog, new Map()).get(prog)).set(l.name, v); },
   uniform1iv(l, v) { if (prog && l?.name) (units.get(prog) ?? units.set(prog, new Map()).get(prog)).set(l.name, v[0]); },
+  // (what is sent to the chip while a pass is going on: a phone's may have to put the picture away half made and fetch it again for it)
+  texImage2D(...a) { sent('texImage2D', a); }, texSubImage2D(...a) { sent('texSubImage2D', a); }, texSubImage3D(...a) { sent('texSubImage3D', a); }, bufferData(...a) { sent('bufferData', a); }, bufferSubData(...a) { sent('bufferSubData', a); }, generateMipmap(...a) { sent('generateMipmap', a); }, copyTexSubImage2D(...a) { sent('copyTexSubImage2D', a); },
   enable(k) { if (k === G.BLEND) blend = true; }, disable(k) { if (k === G.BLEND) blend = false; },
 };
 function drew(tris) {
@@ -33,6 +36,8 @@ function drew(tris) {
   const frag = u?.parts?.find(t => /gl_FragCoord|out (highp )?vec4|gl_FragColor/.test(t) && !/gl_Position/.test(t)) ?? '';      // (what only the corners ask for is a few looks, not a reading)
   for (const [n, k] of units.get(prog) ?? []) { if (frag && !frag.includes(n)) continue; const o = boundTex[G.TEXTURE0 + k]; if (o && targets.has(o) && u?.uniforms.some(q => q.name === n && /SAMPLER/.test(Object.keys(kinds).find(x => kinds[x] === q.type) ?? 'SAMPLER'))) p.reads.set(o, n); }
 }
+const midway = new Map(), sent = (what, a) => {      // (by the name the shader has for that picture)
+  if (!cur?.draws || !passes) return; const n = /tex|Mip/i.test(what) ? [...units.get(prog) ?? []].find(([, k]) => G.TEXTURE0 + k === unit)?.[0] ?? '?' : 'buffer', k = `${what} ${n} ${n === 'buffer' ? '' : size(boundTex[unit])} into ${cur.into.map(i => i[3]).join(' + ') || 'the screen'}`; midway.set(k, (midway.get(k) ?? 0) + 1); };
 const kinds = {};
 see.drawArrays = (m, f, n) => drew(n / 3); see.drawElements = (m, n) => drew(n / 3); see.drawArraysInstanced = (m, f, n, k) => drew(n * k / 3); see.drawElementsInstanced = (m, n, t, o, k) => drew(n * k / 3);
 const P = HTMLCanvasElement.prototype, real = P.getContext;
@@ -54,6 +59,7 @@ for (let f = 0; f < MANY; f++) {      // (some frames running: shadows come ever
   }
   if (LIST || f === 0) told.push(['', f]);
 }
-console.log(told.map(t => t[0].slice(0, 420)).join('\n'));
+if (!process.env.SHORT) console.log(told.map(t => t[0].slice(0, 420)).join('\n'));
 console.log(`a frame, the mean of ${MANY}: fetched ${mb(all.fetched / MANY)} MB, put away ${mb(all.put / MANY)}, read (each picture once a pass) ${mb(all.read / MANY)}, all ${mb((all.fetched + all.put + all.read) / MANY)}`);
+console.log(`sent to the chip in the middle of a pass, in ${MANY} frames: ${[...midway].map(([k, n]) => `${n} x ${k}`).join('; ') || 'nothing'}`);
 process.exit(0);
