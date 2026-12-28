@@ -35,7 +35,7 @@ export function slabShape(seed = 1) {
 export function lipShape(ground, seed = 1) {
   const rnd = dice(seed * 131 + 3), N = 14, rows = [];
   for (let i = 0; i <= N; i++) { const u = i / N, z = -120 + 240 * u, k = Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.06 - 0.03))) ** 0.6, w = 0.72 + 0.56 * rnd(), g = x => ground(x, z), top = Math.max(g(2), g(22) - 6); rows.push([[56, g(56) - 2, z], [26, g(26) + 13 * k, z], [2, top + 24 * k, z], [-26 * k * w, top + 25 * k, z], [-47 * k * w, top + 13 * k, z], [-50 * k * w, top - 2 * k, z], [-34 * k * w, top - 13 * k, z], [-6, Math.min(g(-6), g(2)) - 14, z]]); }
-  return sheet(rows, { ice: 26, open: 250, soft: 0.40 });
+  return sheet(rows.map(r => r.reverse()), { ice: 26, open: 250, soft: 0.40 });          // (seen from outside: the other way round it was see-through from every side but from within)
 }
 // What lies at the foot when it has come down: a tongue of broken snow, 260 m across and as long, over the battery and the rock that covered it. Metres from the foot.
 export function moundShape(ground, seed = 1) {
@@ -45,7 +45,7 @@ export function moundShape(ground, seed = 1) {
 // The rock over a battery: an outcrop 84 m long that stands out of the snow, hollow on the side of the road, with the guns in under its lip
 export function roofShape(seed = 1) {
   const rnd = dice(seed * 57 + 9), N = 9, rows = []; for (let i = 0; i <= N; i++) { const z = -42 + 84 * i / N, k = Math.sin(Math.PI * i / N) ** 0.45, j = () => (rnd() - 0.5) * 7 * k, y = h => -8 + (h + 8) * k; rows.push([[86, -10, z], [66 + j(), y(20) + j(), z], [36 + j(), y(37) + j(), z], [6 + j(), y(33) + j(), z], [-19 * k + j(), y(27) + j() * 0.6, z], [-24 * k + j() * 0.5, y(18) + j() * 0.3, z], [-3, y(15), z], [20, y(13), z], [24, -8, z]]); }
-  return sheet(rows, { ice: 0, open: 150, lit: 235 });
+  return sheet(rows.map(r => r.reverse()), { ice: 0, open: 150, lit: 235 });
 }
 
 // ---- plain painted things: boats, lorries, the bow of the boat in the ice. Colours in their corners.
@@ -70,7 +70,7 @@ export function lorryShape() {
 export function caveShape() {
   const P = painted(), rnd = dice(4711), NX = 80, NY = 9, LAMPS = [-262, -214, -128, -96, -30, 38, 62, 131, 204, 236, 288].map(x => [x + 10 * (rnd() - 0.5), 13 + 9 * rnd(), 0.35 + 0.8 * rnd() ** 1.5]), rib = Array.from({ length: NX + 1 }, () => rnd());
   const at = (i, j) => [-320 + 640 * i / NX, -3 + 49 * j / NY, 0], hue = ([x, y], i) => {
-    const up = Math.max(0, (y - 26) / 20), side = Math.max(0, 1 - (320 - Math.abs(x)) / 70), blue = (0.10 + 0.9 * rib[i]) * (up * up * 0.85 + side * 0.5) + 0.018; let r = 0.045 * blue, g = 0.20 * blue, b = 0.30 * blue;
+    const up = Math.max(0, (y - 26) / 20), side = Math.max(0, 1 - (320 - Math.abs(x)) / 70), blue = (0.10 + 0.9 * rib[i]) * (up * up * 0.85 + side * 0.16) + 0.018; let r = 0.045 * blue, g = 0.20 * blue, b = 0.30 * blue;
     for (const [lx, ly, k] of LAMPS) { const d = Math.hypot(x - lx, (y - ly) * 0.9), w = k * (0.42 * Math.exp(-d * d / 110) + 0.055 * Math.exp(-d / 20)) + (y < 6 ? 0.22 * k * Math.exp(-Math.abs(x - lx) / 5) : 0); r += w; g += 0.55 * w; b += 0.19 * w; } return [r, g, b]; };
   const tri = P.each; for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [at(a, b), hue(at(a, b), a)]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
   for (const [x, y, k] of LAMPS) P.box(x - 1.3, x + 1.3, y - 0.9, y + 0.9, 0.6, 1.4, [5 * k + 2, 3 * k + 1.2, 1.2 * k + 0.4]); return P.done();

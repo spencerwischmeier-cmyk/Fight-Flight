@@ -8,7 +8,7 @@ import { NorthJob, clamp, levelOf } from './mission-north.js';
 export const ICE = {
   id: 'under-the-ice', name: 'Under the Ice', place: 'The Long Sound', area: 'north', sky: 'dawn', kind: 'strike', act: 2,
   // its own hour: an hour before the sun is over the glacier. The whole Sound lies in blue, there is one band of rose behind the ice, and the lamps in the cave are the only warm thing in it
-  light: { dawn: { el: 1.6, az: 47, E0: 10, sat: 1.12, tint: [0.84, 0.98, 1.24], dust: 0.45, dustTo: [1.24, 0.86, 1.02], landAmb: 1.35, caps: [0.3, 0.9], ice: 0, veilK: 0.30, veilTint: [1.10, 0.90, 1.0], lamps: 0.9, cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.42, fill: 0.2, billow: 0.5, clear: 0.58, whole: 0.90, cover: 0.65, thick: [0.06, 0.10] } } }, hour: 'Before sunrise',
+  light: { dawn: { el: 1.6, az: 47, E0: 10, glint: 0.10, sat: 1.12, tint: [0.84, 0.98, 1.24], dust: 0.45, dustTo: [1.24, 0.86, 1.02], landAmb: 1.6, caps: [0.3, 0.9], ice: 0, veilK: 0.30, veilTint: [1.10, 0.90, 1.0], lamps: 0.9, cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.42, fill: 0.2, billow: 0.5, clear: 0.58, whole: 0.90, cover: 0.65, thick: [0.06, 0.10] } } }, hour: 'Before sunrise',
   medal: { id: 'clear-under-the-ice', name: 'Under the Ice', text: 'Bring the front of the glacier down over the boat pen.' },
   blurb: 'Their last boat hides in a cave behind the ice front. Bring the ice down on it.',
   checkpoints: true,

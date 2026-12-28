@@ -1850,7 +1850,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const p = skies[name];
     if (!p) return false;
     if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
-    if (name === sky && !again && !oldSky) return true; oldSky = false;
+    if (name === sky && !again && !oldSky && !skyDue) return true; oldSky = false; if (name === home) skyDue = false;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
     world.dusty = p.air ?? 1; world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
