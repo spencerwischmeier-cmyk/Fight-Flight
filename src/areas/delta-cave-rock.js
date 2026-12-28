@@ -5,7 +5,9 @@ import { ROCK_PARS } from '../land-worn.js';
 import { MOMENT_PARS, castBig } from '../moment.js';
 import { noise } from './desert-shape.js';
 import { MID, wrap } from './heights.js';
-import { caveAt, alongCave, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
+import { stays } from '../spent.js';
+import { game } from '../game.js';
+import { IN, caveAt, alongCave, halfAt, floorAt, highAt, cave, LONG, NAVE, WATER } from './delta-cave.js';
 
 const VERT = /* glsl */`
 precision highp float;
@@ -14,8 +16,8 @@ varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() { vec2 c = position.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vWorld = vec3(c.x, position.y, c.y); vNormal1 = normal; vLit = aLit; vWay = aWay; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (vWorld - cameraPosition), 1.0); }`;
 // which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
 const LAMPS = /* glsl */`
-uniform float uOut, uRed, uBeat; uniform vec3 uDayIn;
-vec3 lampsAt(vec3 lit, float s) { float on1 = 1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(1.35, 0.20, 0.06) * uBeat, uRed) * on1; }
+uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
+vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.60, 0.115, 0.045) * uBeat, uRed) * on1; }
 vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.085 + uDayIn * day * 0.10 + vec3(0.0016, 0.0019, 0.0022), col, exp(-dist / 1050.0)); }`;
 const FRAG = /* glsl */`
 precision highp float;
@@ -63,18 +65,30 @@ void main() {
 // the hole in the cliff from outside: dark, torn at its edge, a little of its own light deep in it
 const DOOR_FRAG = /* glsl */`
 precision highp float;
-uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uRed, uBeat;
+uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uShut;
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() {
   float edge = vLit.a + 0.22 * (texture2D(uNoise, vWorld.xy / 60.0).r - 0.5) + 0.12 * (texture2D(uNoise, vWorld.zy / 17.0).g - 0.5); if (edge > 0.93) discard;
-  float rim = smoothstep(0.62, 0.92, edge); vec3 col = mix(vec3(0.0035, 0.0034, 0.0032) + vec3(0.030, 0.016, 0.006) * (1.0 - smoothstep(0.0, 0.55, edge)) * step(3000.0, uOut), uDayIn * 0.075 * (0.6 + 0.8 * texture2D(uNoise, vWorld.xy / 23.0).r), rim); gl_FragColor = vec4(col, 1.0);
+  float rim = smoothstep(0.62, 0.92, edge); vec3 col = mix(vec3(0.0035, 0.0034, 0.0032) + vec3(0.030, 0.016, 0.006) * (1.0 - smoothstep(0.0, 0.55, edge)) * step(3000.0, uOut), uDayIn * 0.075 * (0.6 + 0.8 * texture2D(uNoise, vWorld.xy / 23.0).r), rim);
+  if (uShut > 0.0) {      // (it has fallen in: broken stone up to two thirds of it, black over that)
+    float a1 = texture2D(uNoise, vWorld.xy / 118.0 + 0.2).r, b1 = texture2D(uNoise, vec2(vWorld.x * 0.8 + vWorld.y * 0.6, vWorld.y * 0.8 - vWorld.x * 0.6) / 29.0).g, heap = 0.62 * a1 + 0.38 * b1;
+    col = mix(col, uDayIn * vec3(0.110, 0.104, 0.092) * (0.25 + 1.5 * smoothstep(0.36, 0.66, heap)), uShut * smoothstep(0.80, 0.62, vWay.z + 0.9 * (a1 - 0.5))); }
+  gl_FragColor = vec4(col, 1.0);
 }`;
 const LAMP_VERT = /* glsl */`
 precision highp float;
-attribute vec4 aLamp; attribute vec4 aHue; uniform float uOut, uRed, uBeat; varying vec3 vHue; varying vec2 vAt;
-void main() { vec2 c = aLamp.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vec3 v = mat3(viewMatrix) * (vec3(c.x, aLamp.y, c.y) - cameraPosition); float d = -v.z, on1 = aHue.a < uOut ? 1.0 : 0.0, size = aLamp.w * (1.0 + 0.0024 * max(d, 0.0)) * on1; v.xy += position.xy * size; v.z += min(3.0, d * 0.2);
-  vAt = position.xy; vHue = mix(aHue.rgb, vec3(1.6, 0.16, 0.05) * uBeat, uRed) * exp(-d / 1500.0); gl_Position = projectionMatrix * vec4(v, 1.0); }`;
+attribute vec4 aLamp; attribute vec4 aHue; uniform float uOut, uFrom, uRed, uBeat; varying vec3 vHue; varying vec2 vAt;
+void main() { vec2 c = aLamp.xz + 32768.0; c += floor((cameraPosition.xz - c) / 65536.0 + 0.5) * 65536.0; vec3 v = mat3(viewMatrix) * (vec3(c.x, aLamp.y, c.y) - cameraPosition); float d = -v.z, on1 = aHue.a < uOut && aHue.a > uFrom ? 1.0 : 0.0, size = aLamp.w * (1.0 + 0.0024 * max(d, 0.0)) * on1; v.xy += position.xy * size; v.z += min(3.0, d * 0.2);
+  vAt = position.xy; vHue = mix(aHue.rgb, vec3(1.5, 0.20, 0.07) * uBeat, uRed) * exp(-d / 1500.0); gl_Position = projectionMatrix * vec4(v, 1.0); }`;
 const LAMP_FRAG = /* glsl */`precision mediump float; varying vec3 vHue; varying vec2 vAt; void main() { float r = length(vAt), k = max(0.0, 1.0 - r); gl_FragColor = vec4(vHue * (k * k * 0.30 + 1.5 * smoothstep(0.20, 0.07, r)), 1.0); }`;
+
+// what comes down when the mountain does: boulders, each let go once (aDrop: where it hangs; aHow: metres across, when, which way it turns, the floor there); the chip lets them fall
+const ROCK_VERT = /* glsl */`
+precision highp float;
+attribute vec4 aDrop, aHow; uniform float uFallT; varying vec3 vN; varying float vDust, vLight;
+void main() { float t = max(uFallT - aHow.y, 0.0), y = max(aDrop.y - 16.0 * t * t, aHow.w + aHow.x * 0.3), down = step(y, aHow.w + aHow.x * 0.31), gone = aHow.x <= 0.0 || t > 9.0 ? 0.0 : 1.0, a = t * (1.0 - down) * aHow.z + aHow.z; vec3 v = position; float c = cos(a), s = sin(a); v.yz = mat2(c, s, -s, c) * v.yz; vec3 n = normal; n.yz = mat2(c, s, -s, c) * n.yz; v.xy = mat2(c, -s, s, c) * v.xy; n.xy = mat2(c, -s, s, c) * n.xy;
+  vec2 q = aDrop.xz + 32768.0; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, y, q.y) + v * aHow.x * gone; vN = n; vLight = aDrop.w; vDust = length(w - cameraPosition); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (w - cameraPosition), 1.0); }`;
+const ROCK_FRAG = /* glsl */`precision highp float; uniform float uBeat, uRed; uniform vec3 uDayIn; varying vec3 vN; varying float vDust, vLight; void main() { vec3 n = normalize(vN), lamp = mix(vec3(0.34, 0.24, 0.14), vec3(0.42, 0.07, 0.025) * uBeat, uRed); gl_FragColor = vec4(mix(vec3(0.004), (lamp * (0.5 - 0.5 * n.y + 0.25) + uDayIn * vLight * (0.4 + 0.4 * n.y)) * 0.42, exp(-vDust / 900.0)), 1.0); }`;
 
 // every lamp there is: s, side, metres over the floor, colour, how strong (it lights the rock), how large it is seen
 export const HEART = { s: 930, side: -92, up: 34 };          // the great furnace, straight ahead of whoever comes in: where the nave ends and the bend begins
@@ -114,27 +128,32 @@ export function* buildCave(kit) {
     const most = Math.max(4, r, q, b), f = e => Math.round(255 * e / most); L[v * 4] = f(r); L[v * 4 + 1] = f(q); L[v * 4 + 2] = f(b); L[v * 4 + 3] = Math.round(day * 255); if (v % 260 === 259) yield;
   }
   g.setAttribute('aLit', new T.BufferAttribute(L, 4, true));
-  const u = kit.land.u, own = { uOut: { value: 9999 }, uRed: { value: 0 }, uBeat: { value: 1 }, uGoes: { value: 0 }, uThin: { value: 1 }, uDayIn: { value: new T.Vector3(1, 1, 1) } }, pick = { ...own }; for (const k of ['uNoise', 'uCliff', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc', 'uBigAt', 'uBigWay', 'uBigUp']) if (u[k]) pick[k] = u[k];
+  const u = kit.land.u, own = { uOut: { value: 9999 }, uFrom: { value: -1e4 }, uShut: { value: 0 }, uFallT: { value: 0 }, uRed: { value: 0 }, uBeat: { value: 1 }, uGoes: { value: 0 }, uThin: { value: 1 }, uDayIn: { value: new T.Vector3(1, 1, 1) } }, pick = { ...own }; for (const k of ['uNoise', 'uCliff', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc', 'uBigAt', 'uBigWay', 'uBigUp']) if (u[k]) pick[k] = u[k];
   const C0 = caveAt(1500), hang = (m, name) => { m.name = name; m.frustumCulled = false; kit.add(m, { see: 9000, x: C0.x, z: C0.z, r: 1800 }); return m; };
   const rock = hang(new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'cave', vertexShader: VERT, fragmentShader: FRAG, uniforms: pick }))), 'the hall behind the falls'); yield;
   // the water from behind
   const flat = (rows, cols, place) => { const P = [], W = [], Li = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const [p, w, a] = place(i / cols, j / rows); P.push(...p); W.push(...w); Li.push(0, 0, 0, Math.round(255 * Math.min(1, Math.max(0, a)))); } for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; I.push(a, b, c, b, d, c); } const f = new T.BufferGeometry(); f.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); f.setAttribute('aWay', new T.BufferAttribute(new Float32Array(W), 3)); f.setAttribute('aLit', new T.BufferAttribute(new Uint8Array(Li), 4, true)); f.setAttribute('normal', new T.BufferAttribute(new Float32Array(P.length).fill(0.577), 3)); f.setIndex(I); return f; };
   const veil = hang(new T.Mesh(flat(8, 10, (a, b) => { const up = b * 152, side = (a - 0.5) * 340, s = -30 + 0.40 * up + 4, p = caveAt(s, side, at); return [[p.x, WATER - 2 + up, p.z], [s, side, 0], 1]; }), kit.use(new T.ShaderMaterial({ name: 'cave veil', vertexShader: VERT, fragmentShader: VEIL_FRAG, uniforms: pick, transparent: true, depthWrite: false, side: T.DoubleSide }))), 'the falls from behind'); veil.renderOrder = 4;
-  const door = hang(new T.Mesh(flat(10, 14, (a, b) => { const up = -6 + b * 128, side = (a - 0.5) * 210, s = LONG + 112 - 0.44 * up, p = caveAt(s, side, at), H = highAt(LONG), w = halfAt(LONG) + 4, v = Math.max(0, up) / (H + 6), e = up < H * 0.5 ? Math.abs(side) / w : Math.hypot(side / w, (up - H * 0.5) / (H * 0.5 + 6)); void v; return [[p.x, floorAt(LONG) + up, p.z], [s, side, 0], e * 0.93]; }), kit.use(new T.ShaderMaterial({ name: 'cave door', vertexShader: VERT, fragmentShader: DOOR_FRAG, uniforms: pick, side: T.DoubleSide }))), 'the hole in the cliff');
+  const door = hang(new T.Mesh(flat(10, 14, (a, b) => { const up = -6 + b * 128, side = (a - 0.5) * 210, s = LONG + 112 - 0.44 * up, p = caveAt(s, side, at), H = highAt(LONG), w = halfAt(LONG) + 4, v = Math.max(0, up) / (H + 6), e = up < H * 0.5 ? Math.abs(side) / w : Math.hypot(side / w, (up - H * 0.5) / (H * 0.5 + 6)); void v; return [[p.x, floorAt(LONG) + up, p.z], [s, side, b], e * 0.93]; }), kit.use(new T.ShaderMaterial({ name: 'cave door', vertexShader: VERT, fragmentShader: DOOR_FRAG, uniforms: pick, side: T.DoubleSide }))), 'the hole in the cliff');
   // the lamps themselves
   const seen = lamps.filter(l => l.size), lg = new T.InstancedBufferGeometry(); lg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); lg.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); lg.setAttribute('aLamp', new T.InstancedBufferAttribute(new Float32Array(seen.flatMap(l => [l.x, l.y, l.z, l.size])), 4)); lg.setAttribute('aHue', new T.InstancedBufferAttribute(new Float32Array(seen.flatMap(l => [...l.c, l.s])), 4)); lg.instanceCount = seen.length;
   const glow = hang(new T.Mesh(lg, kit.use(new T.ShaderMaterial({ name: 'cave lamps', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: pick, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))), 'lamps in the hall'); glow.renderOrder = 5;
+  const BOULDERS = 48, bg = new T.InstancedBufferGeometry(); { const ico = new T.IcosahedronGeometry(0.5, 1), P = ico.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + 0.55 * noise(x * 3.1 + 5, z * 3.1 + y * 2.3); P.setXYZ(i, x * k, y * k * 0.8, z * k); } ico.computeVertexNormals(); bg.setAttribute('position', P); bg.setAttribute('normal', ico.attributes.normal); }
+  const drops = new T.InstancedBufferAttribute(new Float32Array(BOULDERS * 4), 4), hows = new T.InstancedBufferAttribute(new Float32Array(BOULDERS * 4), 4); bg.setAttribute('aDrop', drops); bg.setAttribute('aHow', hows); bg.instanceCount = BOULDERS; let nth = 0, lastDrop = -99; stays(drops); stays(hows);
+  const stones = hang(new T.Mesh(bg, kit.use(new T.ShaderMaterial({ name: 'cave stones', vertexShader: ROCK_VERT, fragmentShader: ROCK_FRAG, uniforms: pick }))), 'stones that come down');
   // Seen only from in it, and its door only from before it. While he is in the hall the mountain's shadow lies on him and on all that is in there
-  let shade = false; const mid = caveAt(700);
+  let shade = false, clock = 0; const mid = caveAt(700);
   kit.each((camera, time) => {
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), q = alongCave(x, z, 40), in1 = !!q && q.s > -40 && q.s < LONG + 100 && c.y < floorAt(q.s) + highAt(q.s) + 30, D = uDay(u, own.uDayIn.value);
-    rock.visible = glow.visible = in1; veil.visible = in1 && q.s < 1100; const e = caveAt(LONG + 60, 0, at); door.visible = !in1 && (x - e.x) * e.dx + (z - e.z) * e.dz > 0 && Math.hypot(x - e.x, z - e.z) < 7000;
-    own.uGoes.value = time % 1000; own.uBeat.value = 0.55 + 0.45 * Math.sin(time * 5.2) ** 2; void D;
+    rock.visible = glow.visible = in1; clock = own.uFallT.value = time % 5000; stones.visible = in1 && clock - lastDrop < 10 && clock >= lastDrop; veil.visible = in1 && q.s < 1100; const e = caveAt(LONG + 60, 0, at); door.visible = !in1 && (x - e.x) * e.dx + (z - e.z) * e.dz > 0 && Math.hypot(x - e.x, z - e.z) < 7000;
+    own.uGoes.value = time % 1000; if (game.scenery && Math.abs(x - IN[0]) < 6000) { const d = Math.hypot(x - IN[0], c.y - 130, z - IN[1]); game.scenery.falls = Math.max(0, 1 - d / 3200) ** 2 * (in1 ? 0.75 : 1); }          // (how loud it is: src/audio.js)
+    own.uBeat.value = 0.55 + 0.45 * Math.sin(time * 5.2) ** 2; void D;
     if (cave.inside && cave.s > 30 && cave.s < LONG - 10) { shade = true; castBig({ x: mid.x + MID + 700, y: 330, z: mid.z + MID, dx: 1, dz: 0, long: 1300, wide: 1100, high: 90, k: 0.94 * Math.min(1, (cave.s - 30) / 90, (LONG - 10 - cave.s) / 120) }); } else if (shade) { shade = false; castBig(null); }
   });
   kit.later(() => { if (shade) castBig(null); cave.inside = false; });
-  kit.scenery.cave = { at: caveAt, along: (x, z) => alongCave(wrap(x - MID), wrap(z - MID)), get inside() { return cave.inside; }, get s() { return cave.s; }, long: LONG, nave: NAVE, heart: HEART, out(s) { own.uOut.value = s; }, red(k) { own.uRed.value = k; }, thin(k) { own.uThin.value = k; }, meshes: { rock, veil, door, glow } };
+  kit.scenery.cave = { at: caveAt, along: (x, z) => alongCave(wrap(x - MID), wrap(z - MID)), get inside() { return cave.inside; }, get s() { return cave.s; }, long: LONG, nave: NAVE, heart: HEART, out(s) { own.uOut.value = s; }, from(s) { own.uFrom.value = s; }, red(k) { own.uRed.value = k; }, shut() { own.uShut.value = 1; }, whole() { own.uShut.value = 0; own.uFrom.value = -1e4; own.uOut.value = 9999; own.uRed.value = 0; hows.array.fill(0); hows.needsUpdate = true; },
+    drop(s, side, size) { const p = caveAt(s, side, at), i = nth = (nth + 1) % BOULDERS; drops.setXYZW(i, p.x, p.roof - 2, p.z, Math.exp(-(LONG - s) / 260)); hows.setXYZW(i, size, clock, 1 + 2.4 * Math.random(), p.floor); drops.needsUpdate = hows.needsUpdate = true; lastDrop = clock; }, thin(k) { own.uThin.value = k; }, meshes: { rock, veil, door, glow } };
 }
 // how bright the day outside is, as it falls in: the low sun and the sky together
 const uDay = (u, out) => { const s = u.uSunLow?.value, a = u.uAmbSky?.value, k = u.uSunK?.value ?? 1, m = u.uAmbK?.value ?? 1; if (!s || !a) return out.set(0.8, 0.85, 0.9); const g = (v, i) => v.isColor ? [v.r, v.g, v.b][i] : v.getComponent(i); return out.set(g(s, 0) * k * 0.16 + g(a, 0) * m * 1.5, g(s, 1) * k * 0.16 + g(a, 1) * m * 1.5, g(s, 2) * k * 0.16 + g(a, 2) * m * 1.5); };
-export const SHADERS = [['cave', VERT, FRAG], ['cave veil', VERT, VEIL_FRAG], ['cave door', VERT, DOOR_FRAG], ['cave lamps', LAMP_VERT, LAMP_FRAG]];
+export const SHADERS = [['cave', VERT, FRAG], ['cave veil', VERT, VEIL_FRAG], ['cave door', VERT, DOOR_FRAG], ['cave lamps', LAMP_VERT, LAMP_FRAG], ['cave stones', ROCK_VERT, ROCK_FRAG]];
