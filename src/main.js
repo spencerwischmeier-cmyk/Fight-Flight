@@ -1026,7 +1026,7 @@ async function boot() {
   const clear = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);     // "full sun, clear air", until the jet says otherwise
   clear.needsUpdate = true;
   post = new Post(renderer, { exposure: num('exp', 0.5), tone: num('tone', 0), bloom: num('bloom', 0.075), grain: num('grain', 0.028), probe: clear, noise: world.noise, table: params.get('table') !== '0' });
-  orderPasses(world.cloudPass, world.accumPass, post.down, post.up, post.final, post.table?.pass);
+  orderPasses(world.cloudPass, world.accumPass, world.shake, post.down, post.up, post.final, post.table?.pass);
   step('Rolling out the jets…', 0.45);
   await rest;                    // (the other scripts: on any but a slow connection they have long been here)
   await shapeSoon;

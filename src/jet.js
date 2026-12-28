@@ -1,6 +1,6 @@
 // The jet: paint, materials, afterburners, wingtip trails, and how cloud and sunlight fall on it.
 import * as THREE from 'three';
-import { Pass, makeNoise2D } from './textures.js';
+import { Pass, makeNoise2D, sendRenewed } from './textures.js';
 import { CLOUD_FIELD } from './shaders.js';
 import { EYE } from './jet-shape.js';
 import { Cockpit } from './cockpit.js';
@@ -2058,6 +2058,7 @@ export class Jet {
     (this.glory ??= new Glory(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.ridge < 0.01);      // its shadow on the cloud below it, and the rings round that
     (this.trace ??= new Trace(this)).update(camera, world, this.atmo.sunDir, visible && !studio && this.hill < 0.5);      // ...and on open land and sea
     this._twin(renderer, world, camera);
+    sendRenewed(renderer);      // (pictures that have changed go to the chip now, not in the middle of the scene: textures.js)
     renderer.setRenderTarget(world.hdr);
     // (with the sky and sea in the scene the picture is wiped by the renderer itself, after the shadows: see World.makeBackdrop)
     if (world.backdrop?.parent) renderer.autoClear = true; else renderer.clear(false, true, false);

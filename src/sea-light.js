@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { HAZE_H, LOW, LOW_H, airNumbers } from './air.js';
 import { wantFoam } from './foam.js';
+import { renewed } from './textures.js';
 import { SeaWash } from './sea-wash.js';
 import { WHITE, SUN, foamLight } from './carrier-wake.js';
 
@@ -109,7 +110,7 @@ export class SeaLight {
           if (v > d[o]) d[o] = v; }
       }
     }
-    u.uRain.value.needsUpdate = true;
+    renewed(u.uRain.value);
   }
 
   shelter(u, eye, A, E, up, dusk) {
@@ -194,7 +195,7 @@ export class SeaLight {
       for (let b = -3; b <= 3; b++) { const o = ((i + b) & (BINS - 1)) * 4 + k, v = N[o] * (4 - Math.abs(b)); h += v; far += v * N[o + 1]; }
       const o = i * 4 + k; d[o] = half(h / 16); d[o + 1] = half(h > 0 ? far / h : 3e4); if (h > 0) any = 1;
     }
-    if (any || this.any) u.uStand.value.needsUpdate = true;
+    if (any || this.any) renewed(u.uStand.value);
     this.any = !!any; u.uStandK.value = any;
   }
 
