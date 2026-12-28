@@ -8,7 +8,7 @@ for (const [kind, words] of [['pair', 'a pair and a friend over the Long Sound']
   check(`${words}: none in the rock`, T.inside === 0 && T.steps > 5000, `${T.steps} steps, the nearest ${T.low.toFixed(0)} m over it`);
   check(`${words}: nor thrown up over it`, T.worst < 20 && T.pops < T.steps * 0.02, `${T.pops} lifts, the worst ${T.worst.toFixed(0)} m`);
 }
-const H = hunters(5);
+const H = hunters(6);
 check('three hunters fly the Sound and keep off its walls', H.on === 3 && H.after > 60 && H.least > 12, `${H.after.toFixed(0)} jet-seconds, ${H.least.toFixed(0)} m at the least`);
 const W = wrecks(5);
 check('a jet shot down there stops on the rock, not in it', W.n > 0 && W.deep === 0, `${W.n} came down`);

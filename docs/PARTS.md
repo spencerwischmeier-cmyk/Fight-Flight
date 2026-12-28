@@ -53,6 +53,14 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in round 30 (the second speed round)
+
+- `src/shade-shape.js` (the aircraft's shadow from a short list of triangles), `src/walk.js` (what is hidden is not asked where it is), `src/in-steps.js` (long making in steps of a millisecond), the woods' trees by tiles (`src/trees.js`).
+- `cloudRays` in the governor's `LADDER`: the rays of one frame lie further apart than the points they are gathered in.
+- `src/hall-only.js`, `src/hall-runs.js`: the hall draws only what can be seen from inside it.
+- `sw.js`: **the page comes from the phone at once and the newest is asked for beside it**. On a good line the game begins again with the new one by itself before the title; on a poor one it is there at the next start.
+- Tools: `hitchtime`, `shadesame`, `countreal`, `cloudfilm`, `poorline`, `glerror`, `hallcount`. Seeded fights in the checks change their throws whenever anything new is made in the page (three.js draws its names from the same dice).
+
 ## Added in round 29 (the first of the speed rounds: nothing new to see, by design)
 
 - `src/in-sight.js`: great still meshes say which stretches of their list of triangles are drawn (a third fewer at the airfield). `src/spent.js`: the script lets go of numbers that are on the chip; never read `attribute.array` of
