@@ -5,6 +5,7 @@ import { installAreas, worldOf, AREAS } from './areas.js';
 import { GreatLand } from './land.js';
 import { MID, wrap } from './heights.js';
 import { keepOut } from '../gorge.js';
+import { layRiver } from '../river-run.js';
 
 // The country as the radar and the big map show it: one small picture of all of it, lit from the north-west, clear where there is water
 export function chartOf(it, land = null, n = 384) {
@@ -23,6 +24,7 @@ export function bringAreas(lend) {
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
   const ground = flight.ground, walls = flight.walls; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
   const answer = (it, land) => {
+    flight.wet = null;
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (charted) charted.chart = null; charted = it; if (!it) return;
@@ -38,6 +40,7 @@ export function bringAreas(lend) {
       if (hit && game.started && !game.combat?.player?.dead) { const now = performance.now() / 1000; if (now - scraped > 0.55) { scraped = now; game.combat?.emit?.('skim', Math.round(f.speed * 0.1), 'land'); } }
       return hit;
     };
+    layRiver(it, flight, S);          // (and between the trees of its rivers they do: lower than on land, held off by the leaves. src/river-run.js)
   };
   const always = game.params?.get?.('area') || null;
   const areas = game.areas = installAreas({ emit, hooks: { rough: id => id === always || !!game.params?.has?.('rough'), where: () => making?.where ?? '', share: () => (hurry ? 26 : 7),      // (milliseconds of a frame: he reads a briefing over it, or he has pressed Launch and waits)
@@ -46,15 +49,16 @@ export function bringAreas(lend) {
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
   const ui = () => game.ui?.status; let read = null;
   Object.defineProperty(areas, 'hurry', { get: () => hurry });
+  const there = id => { const a = AREAS.find(x => x.id === id); return !!a && (a.ready || !!(a.land && game.params?.has?.('rough'))); };      // (a country in the making is a mission's too, for who asks for it: ?rough in the address)
   areas.want = id => {
-    const to = AREAS.find(a => a.id === (id ?? 'home'))?.ready ? id ?? 'home' : 'home'; if (!areas.going && (areas.at === to || worldOf(areas.at) === worldOf(to))) { if (areas.at !== to) areas.go(to); return null; }
+    const to = there(id ?? 'home') ? id ?? 'home' : 'home'; if (!areas.going && (areas.at === to || worldOf(areas.at) === worldOf(to))) { if (areas.at !== to) areas.go(to); return null; }
     const done = areas.go(to), say = ui(); hurry = true; const calm = () => { hurry = false; }; done.then(calm, calm); if (!say || worldOf(to) === 'home') return worldOf(to) === 'home' ? null : done;
     document.body.classList.add('holding'); say.textContent = 'Getting ready'; say.hidden = false; const tell = () => { if (!areas.busy) return; say.style.setProperty('--done', areas.busy.toFixed(2)); requestAnimationFrame(tell); }; tell();
     const end = () => { if (!game.started) { document.body.classList.remove('holding'); say.hidden = true; } }; done.then(end, end); return done;
   };
   on('frame', () => {
     if (game.started) { read = null; return; }
-    const m = game.missions?.briefed ?? null; if (m === read) return; read = m; if (m && worldOf(areas.going ?? areas.at) !== worldOf(m.area ?? 'home') && AREAS.find(a => a.id === (m.area ?? 'home'))?.ready) areas.go(m.area ?? 'home').catch(e => console.warn('The country did not come:', e));
+    const m = game.missions?.briefed ?? null; if (m === read) return; read = m; if (m && worldOf(areas.going ?? areas.at) !== worldOf(m.area ?? 'home') && there(m.area ?? 'home')) areas.go(m.area ?? 'home').catch(e => console.warn('The country did not come:', e));
   });
   on('begin', o => { if (o?.mode === 'mission') return; const to = o?.area ?? always ?? 'home'; if (worldOf(areas.going ?? areas.at) !== worldOf(to) && worldOf(to) === 'home') areas.go('home'); });
   return areas;

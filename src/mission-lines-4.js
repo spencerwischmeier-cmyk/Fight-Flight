@@ -1,0 +1,59 @@
+// The radio of the fourth act, over the Thousand Mouths: key, who says it, the exact words, and how. Packs 41 to 50, one a mission, in their order (mission 31 is pack 41, mission 40 is pack 50: the number
+// in the key is the pack its recordings are fetched in). a: Sundial; v: Evensong, who reads the Charter's radio for us and says what they mean; s: Stilt, a market woman of the Stiltmarket, thirty, quick,
+// sells everything, says nothing for free, on an old boat radio; h: the Harbourmaster, the Charter's man on the river: soft, tired, courteous, never raises his voice, afraid of what lies in the Sleeping Pool;
+// l: Lacquer, their flight of four aces, who hunt low and speak little; i: Whistler, Ember Three's old flight leader, three years on Lantern Island; d: Drover; w: Ember Two; x: Ember Three; e: one of theirs.
+// src/mission-act4.js puts them among the game's other lines. Write a line as it should be spoken: short, dry, nothing but the words.
+// (41 to 45 are MOUTHS', 46 to 50 VEIL's: each writes in his own half.)
+const a = (text, how = 'calm, dry') => ({ who: 'awacs', text, how }), v = (text, how = 'tired, kind, dry') => ({ who: 'evensong', text, how }), s = (text, how = 'quick, sly, selling something') => ({ who: 'stilt', text, how }), h = (text, how = 'soft, tired, courteous') => ({ who: 'harbourmaster', text, how }),
+  l = (text, how = 'low, few words, sure of himself') => ({ who: 'lacquer', text, how }), i = (text, how = 'hoarse, wry, long out of patience') => ({ who: 'whistler', text, how }), d = (text, how = 'broad, unhurried, kind') => ({ who: 'drover', text, how }), w = (text, how = 'easy, a little breathless') => ({ who: 'wing', text, how }), x = (text, how = 'serious, careful') => ({ who: 'wing3', text, how }), e = (text, how = 'a boatman, frightened') => ({ who: 'enemy', text, how });
+export const LINES_FOUR = {
+  // ======================================================================== MOUTHS
+  // ---- 41: Brown Water
+  a41Brief1: a('This is the Thousand Mouths, Ember One. Five arms of brown water, and forest up to the edge of it.'),
+  v41Brief2: v('Thirteen boats go down to the sea this morning. They carry no flag. Some of them carry fish.'),
+  a41Win: a('That will do for a first morning. We have made some enemies, and a great many fishermen.'),
+  // ---- 42: Under the Edge
+  a42Brief1: a('There is a place up this river that is on no map of ours. We want a picture of it.'),
+  s42Brief2: s('You want to go up the Amber? Go under the trees. Whoever goes over them is seen from here to the falls. That advice was free. The next is not.'),
+  a42Win: a('Three pictures, and nobody knows you were there. That is how it is done.'),
+  // ---- 43: Cutgrass
+  a43Brief1: a('The Charter has an airstrip down there that nobody can find. We have flown over it eleven times.'),
+  v43Brief2: v('It opens its nets when one of theirs comes home. So let one of theirs show you the way.'),
+  a43Win: a('Cutgrass is on the map now, Ember One. In red.'),
+  // ---- 44: The Teeth
+  a44Brief1: a('Four aces, Ember One. They call themselves Lacquer, and they live among the stones they call the Teeth.'),
+  v44Brief2: v('They wait behind a rock with a cold engine, and come out when you have gone by. It is not brave. It works.'),
+  a44Win: a('Four out of four. The Teeth are only rocks again.'),
+  // ---- 45: Sea Fire
+  a45Brief1: a('No moon tonight, and no lamps on the water. Their barges go down to the sea like that.'),
+  s45Brief2: s('But the water is warm, and warm water burns when you stir it. Every child here knows that. Now you do.'),
+  a45Win: a('Go home, Ember One. There are forty people on the Morrow tonight who were cargo this morning.'),
+  // ======================================================================== VEIL (first words for the stubs: yours to change)
+  // ---- 46: Stiltmarket
+  a46Brief1: a('The Stiltmarket has talked to us, Ember One. The Charter has heard that it has.'),
+  s46Brief2: s('They are coming to burn it. We are going out by the bridges. All of us, all ways at once.'),
+  a46Win: a('The market is standing, most of it. They say they open tomorrow.'),
+  // ---- 47: Lantern Island
+  a47Brief1: a('Lantern Island. Towers, lamps and guns. And in the huts, our own people.'),
+  x47Brief2: x('Whistler is in there. He taught me to fly. Nothing falls on those huts.'),
+  a47Win: a('All of them are out. Every last one, and one aircraft we did not come with.'),
+  // ---- 48: The Long Veil
+  a48Brief1: a('What the barges carry is made somewhere. There is a warm wind out of the great fall.'),
+  i48Brief2: i('There is a hall behind that water. I have carried crates into it. The way in is straight through.'),
+  a48Win: a('That was a mountain, Ember One. You went in at the front and out at the side.'),
+  // ---- 49: Firebreak
+  a49Brief1: a('They are burning the forest to burn what is in it. The wind is toward Hundred Steps.'),
+  d49Brief2: d('Eight hundred people on those stairs, and three flying boats with buckets. Keep them off us, would you?'),
+  a49Win: a('The fire is out at the foot of the steps. Drover says he has been wetter, but not often.'),
+  // ---- 50: The Ferryman
+  a50Brief1: a('One island in the Sleeping Pool was never on the map, Ember One.'),
+  h50Brief2: h('I asked them to let it lie. I want that written down somewhere. I did ask.'),
+  a50Win: a('It is over. The river is going round it. It will do that for a long time.'),
+};
+// The last page of the act, and the words over the debrief of its last mission (VEIL's to better)
+Object.assign(LINES_FOUR, {
+  a50End1: a('The Thousand Mouths are open, and nobody has to pay to go down them.'),
+  a50End2: a('Rest a while, Ember One. The next road goes up.'),
+});
+export const CLOSING_FOUR = ['a50End1', 'a50End2'];
+void w; void e; void l;

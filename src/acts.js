@@ -21,12 +21,15 @@ export const ACTS = [
   { act: 1, id: 'home', boss: 'The Nightwharf', name: 'Last Light', country: 'The home islands', line: 'Their fleet comes for the islands, and we are what stands between.', missions: MISSIONS, closing: CLOSING.slice(0, 1) },
   { act: 2, id: 'north', boss: 'The Long Night', name: 'The Long Cold', country: 'Hoarfell', line: 'Nobody told the rest of their fleet that it is over. It has gone north, into the ice.', missions: ACT_TWO, closing: CLOSING2 },
   { act: 3, id: 'desert', boss: 'Old Patience', name: 'The Cinnabar', country: 'The Cinnabar', line: 'The fuel for all of it comes out of this desert, and the people who live here want their wells back.', missions: ACT_THREE, closing: CLOSING3 },
-  { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: [], closing: [] },
+  { act: 4, id: 'delta', boss: 'The Ferryman', name: 'The Thousand Mouths', country: 'The Thousand Mouths', line: 'Airstrips under the trees, barges by night, and a camp far up the river.', missions: [], closing: [], ready: false },
   { act: 5, id: 'peaks', boss: 'The Stairkeeper', name: 'The Highstair', country: 'The Highstair', line: 'One road, one railway, and the dams that light the factories. Thin air, and no room to turn.', missions: [], closing: [] },
   { act: 6, id: 'fire', boss: 'The Bellows', name: 'Smokeholm', country: 'Smokeholm', line: 'What the factories were making stands among the volcanoes, nearly finished.', missions: [], closing: [] },
   { act: 7, id: 'city', boss: 'The Crown', name: 'Halcyon', country: 'Halcyon', line: 'A city of four million who never signed anything. We come to keep it standing.', missions: [], closing: [] },
   { act: 8, id: 'charter', boss: 'The Countinghouse', name: 'The Charterlands', country: 'The Charterlands', line: 'Their own country. Most of the people in it are tired of this as well.', missions: [], closing: [] },
 ];
+// An act in the making (`ready: false`) has no missions for anybody, and nothing of it is fetched: only `rough(4)` brings it (?rough in the address, and the tests), and then it is there like any other.
+const MAKING = { 4: () => import('./mission-act4.js').then(m => [m.ACT_FOUR, m.CLOSING4]) };
+export async function rough(n = 4) { const a = ACTS[n - 1], [missions, closing] = await MAKING[n](); if (!a.missions.length) { a.missions.push(...missions); a.closing.push(...closing); index.clear(); } return a; }
 const index = new Map();          // a mission's id: [its act, its place in it]
 function find(id) { if (!index.size) for (const a of ACTS) a.missions.forEach((m, i) => index.set(m.id, [a, i])); return index.get(id) ?? null; }
 export const actOf = id => find(id)?.[0] ?? null;                                  // the act a mission is in, or null (the extras, the rivals and the daily sortie are in none)

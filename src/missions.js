@@ -20,7 +20,7 @@ import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
 import { JOBS_THREE } from './mission-act3.js';
-import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
+import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rough, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { areaOf, worldOf } from './areas/areas.js';
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
@@ -590,17 +590,18 @@ function radarLine(y, sure, above, live) {
 // The rings on the round radar at the foot of the display: how close each radar that is still asleep can see a jet
 // flying low. (Laid out as src/arsenal.js does it for friends; nothing is drawn from the cockpit, which has its own.)
 function drawBeams(hud) {
-  if (!watch || !run || run.over || hud.view === 'cockpit' || hud.mapUp) return;
+  const E = watch ? null : job?.eyes; if ((!watch && (!E || E.off)) || !run || run.over || hud.view === 'cockpit' || hud.mapUp) return;          // (eyes: who looks out over the trees in the fourth act, src/unseen.js)
   const g = hud.g, w = hud.w, h = hud.h, fl = game.flight;
   const rr = Math.min(42, h * 0.11), tall = h > w, rx = tall ? w - rr - 18 : w / 2, ry = tall ? 92 + rr : h - rr - 16;
   const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading), reach = hud.radar?.range ?? 9000, s = rr / reach;
   let any = false;
-  for (const r of dishes) {
-    if (!r.live || Math.hypot(r.x, r.z) > reach + (watch?.b.reach ?? BEAM.reach)) continue;
+  for (const r of E?.eyes ?? dishes) {
+    if (E) { r.live = r.on; r.x1 = r.wx - fl.pos.x; r.z1 = r.wz - fl.pos.z; } const rx1 = E ? r.x1 : r.x, rz1 = E ? r.z1 : r.z, sees = E ? r.reach : watch?.b.reach ?? BEAM.reach;
+    if (!r.live || Math.hypot(rx1, rz1) > reach + sees) continue;
     if (!any) { any = true; g.save(); g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.clip(); }
-    const x = rx + (r.x * -fz + r.z * fx) * s, y = ry - (r.x * fx + r.z * fz) * s;
-    g.beginPath(); g.arc(x, y, (watch?.b.reach ?? BEAM.reach) * s, 0, 7);
-    g.fillStyle = watch.in === r ? 'rgba(255,92,70,.5)' : 'rgba(255,92,70,.2)'; g.fill();
+    const x = rx + (rx1 * -fz + rz1 * fx) * s, y = ry - (rx1 * fx + rz1 * fz) * s;
+    g.beginPath(); g.arc(x, y, sees * s, 0, 7);
+    g.fillStyle = (E ? E.by : watch.in) === r ? 'rgba(255,92,70,.5)' : 'rgba(255,92,70,.2)'; g.fill();
     g.strokeStyle = 'rgba(255,120,90,.9)'; g.lineWidth = 1; g.stroke();
   }
   if (any) g.restore();
@@ -917,7 +918,7 @@ function onBegin(opts) {
   run = new MissionRun(m, io, levelNow(), back);
   if (drove && !back) run.wards = drove.total;
   if (back) { say('mAgain', 6, 0.5, 6); for (const p of back.keep?.awake ?? []) awake.add(p); chased = back.keep?.chased ?? 0; if (back.keep?.yard) io.sites({ hideout: m.phases[0].groups[0].hideout, soft: m.phases[0].groups[0].soft, sites: back.keep.sites.map(t => ({ ...t, with: true })) }); else if (back.keep?.post) io.sites(m.phases[0].groups.find(g => g.station)); else if (back.keep?.sites?.length) io.sites({ sites: back.keep.sites }); }
-  shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = null;
+  shown.goal = shown.count = shown.clock = shown.score = shown.leaks = null; shown.sec = shown.kills = -1; shown.high = shown.above = shown.live = shown.beam = shown.word = null;
   if (m.daily) { spare = null; lent = m.daily.rule === 'guns' ? game.combat.special?.id ?? null : null; }
   put('goal', ui.goal, 'Stand by'); put('count', ui.count, '');
   ui.leakBox.hidden = !run.lim.leaks && !drove; ui.leakBox.classList.remove('late');
@@ -985,7 +986,7 @@ function onTick(dt) {
   if (watch && !run.over) lowTick(dt);
   if (run?.mission.cruiser && !run.over) stalkTick();
   if (!run) return;
-  if (run.mission.bar && !run.over && job) radarLine(game.flight.agl ?? game.flight.pos.y, job.sure ?? 0, false, job.sure != null);
+  if (run.mission.bar && !run.over && job) { radarLine(game.flight.agl ?? game.flight.pos.y, job.sure ?? 0, !!job.high, job.sure != null); if (job.word != null && job.word !== shown.word) { shown.word = job.word; ui.lowWord.textContent = job.word; } }          // (word: the class's own beside the bar: "Under the trees", src/unseen.js)
   if (run.mission.rival) rivalTick(dt);
   // the ships move: keep their marks where they are, and say so again now and then for anyone who took a copy
   if ((cargo.length || targets.length || marks.length || hunt || boat || job) && (mark() || tellT > 2)) tell();
@@ -1548,6 +1549,7 @@ export function install() {
   saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
   { const was = game.store.get(KEPT, ''); if (was) try { kept = JSON.parse(was); } catch { kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
+  if (game.params?.has?.('rough')) rough(4).catch(e => console.warn('The act in the making did not come:', e));          // (?rough in the address: src/acts.js)
   ui = {
     objective: $('objective'), goal: $('ob-goal'), count: $('ob-count'), clock: $('ob-clock'), clockLabel: $('ob-clock-label'), score: $('ob-score'),
     banner: $('mission-banner'), panel: $('mission'), list: $('mission-list'), brief: $('mission-brief'), debrief: $('mission-debrief'), rows: $('mission-rows'),
