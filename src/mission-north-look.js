@@ -123,9 +123,7 @@ export function packShape() {
 export function readyPack() {
   if (pack) return pack; const like = scene()?.getObjectByName?.('drift ice')?.material; if (!like) return null; const S = packShape(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setIndex(S.idx);
   const mat = like.clone(); mat.uniforms = { ...like.uniforms, uFade: { value: 1 }, uLane: { value: new THREE.Vector4(0, 0, 1, 0) }, uShut: { value: new THREE.Vector2(9000, 0) } };
-  mat.fragmentShader = like.fragmentShader.replace('uniform float uFade,', 'uniform vec4 uLane; uniform vec2 uShut;\nuniform float uFade,').replace(/want = clamp\(vCover([^;]*);/, `want = clamp(vCover$1;
-  { vec2 q = p - uLane.xy; float along = dot(q, uLane.zw), side = abs(q.x * uLane.w - q.y * uLane.z) + 26.0 * (patches - 0.5);
-    float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }`);
+  mat.defines = { ...like.defines, LANE: 1 };
   pack = own(g, mat, 'pack ice'); pack.renderOrder = -0.36; pack.frustumCulled = false; return pack;
 }
 export function putPack() {

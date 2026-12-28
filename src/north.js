@@ -254,6 +254,10 @@ uniform sampler2D uSkyLut, uNoise, uCloudTex, uFloes;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uSunLow, uAmbSky;
 uniform float uFade, uFill, uAmbK, uSunK, uCloudLow, uHazeB;
+#ifdef LANE
+uniform vec4 uLane;
+uniform vec2 uShut;
+#endif
 ${AIR_GLSL}varying vec3 vWorld;
 varying float vCover;
 // one size of plate: how much of the pixel it covers (x) and how near its edge (y)
@@ -267,6 +271,11 @@ void main() {
   float dist = length(to), metres = max(length(fwidth(vWorld.xz)), 0.02);
   vec2 p = vWorld.xz;
   float patches = texture2D(uNoise, p / 1450.0).r, want = clamp(vCover * (0.22 + 1.45 * smoothstep(0.34, 0.62, patches)), 0.0, 0.93);
+#ifdef LANE
+  // (the pack of "Icebreaker": one lane through it, from her stern back as far as uShut.x: src/mission-north-look.js)
+  { vec2 q = p - uLane.xy; float along = dot(q, uLane.zw), side = abs(q.x * uLane.w - q.y * uLane.z) + 26.0 * (patches - 0.5);
+    float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }
+#endif
   // (the plates' edges run together from afar: only how much of the water they cover is left)
   vec2 big = plates(p / 520.0, want, metres, 520.0), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0);
   float far = smoothstep(9.0, 42.0, metres), a = mix(max(big.x, small.x * 0.9), want * 0.72, far), rim = mix(max(big.y * big.x, small.y * small.x), 0.7, far);
