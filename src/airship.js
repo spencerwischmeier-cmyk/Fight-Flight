@@ -25,10 +25,10 @@ export const LONGNIGHT_LINES = {
   fwCapt1: ['commodore', 'So small, and so late. Put out his light.'], fwCapt2: ['commodore', 'Hold her up. Hold her up!'], fwCapt3: ['commodore', 'Then let it be bright.'], fwWing: ['wing', 'It just keeps coming out of the sky.'], fwWing2: ['wing', 'It is getting light. Look at that.'],
 };
 export const LONGNIGHT = {
-  name: NAME, news: 'longnight', loop: 'airshipLoop', stage: 'longnight', scale: SCALE, parts: PARTS, core: CORE, kinds: KINDS, lines: LONGNIGHT_LINES, solid, opens: 11, guns: { easy: 2, normal: 3, hard: 4 }, pay: 1200, reach: 330 * SCALE, muzzle: [13 * GUN * SCALE, 1.25 * GUN * SCALE], falls: FALLS,
+  name: NAME, news: 'longnight', loop: 'airshipLoop', stage: 'longnight', scale: SCALE, lamps: 3, parts: PARTS, core: CORE, kinds: KINDS, lines: LONGNIGHT_LINES, solid, opens: 11, guns: { easy: 2, normal: 3, hard: 4 }, pay: 1200, reach: 330 * SCALE, muzzle: [13 * GUN * SCALE, 1.25 * GUN * SCALE], falls: FALLS,
   say: { found: `${NAME}: take her apart`, open: 'Her skin is open: hit the fire inside', falls: 'She is burning from end to end', down: `${NAME} is down`, bare: 'HER HEART IS OPEN' }, make: (far, many) => new AirshipMeshes(far, many),
   slabs: [0.055, 0.06, 0.07], slab: (i, n) => (n === 1 ? [(i % 2 ? 1 : -1) * 20, -74 + rnd(6), -205 + i * 30] : [(i % 2 ? 1 : -1) * (sideAt(-180 + i * 28) + 2), rnd(24), -180 + i * 28]),
-  rows: [...[1, -1].flatMap(s => [[[s * 40, 40, -262], [s * 52, 44, 60], 9, [3.0, 6.4, 8.6]], [[s * 60, -22, -210], [s * 40, -12, 180], 9, [3.0, 6.4, 8.6]]]), [[0, topAt(-250) + 6, -250], [0, 112, 296], 6, [9, 1.6, 1.0]]],
+  rows: [...[1, -1].flatMap(s => [[[s * 40, 40, -262], [s * 52, 44, 60], 9, [3.0, 6.4, 8.6]], [[s * 60, -22, -210], [s * 40, -12, 180], 9, [3.0, 6.4, 8.6]], [[s * 21, -67, -207], [s * 21, -67, 191], 11, [8.4, 4.4, 1.5]]]), [[0, topAt(-250) + 6, -250], [0, 112, 296], 6, [9, 1.6, 1.0]]],
   beams: [[0, -86, DECKS[0] - 50], [0, -86, DECKS[2] + 50], [0, -86, DECKS[1]], [0, topAt(-170) + 12, -186], [0, topAt(60) + 12, 74]],
 };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -114,7 +114,7 @@ export class LongNight extends Fortress {
     for (let i = this.burning.length - 1, n = 0; i >= 0 && n < 6 && this.up; i--) { const b = this.burning[i], W = this.C.ribbons.wind, t = this.age - b.since, hot = t < 14 ? 1 : 0.6; n++; this.C.scars.place(S, this.world(b.at, _a), 3.4 * SCALE, 0, hot, (b.at[0] * 0.013 + b.at[2] * 0.007 + 9) % 1, t, 1e6, 15 * SCALE, 60, 11 * SCALE, (hot === 1 ? 74 : 56) * SCALE, W.x - this.vel.x * 0.7, W.z - this.vel.z * 0.7, -1e4, cam, now, 0.65 * this.top); }
     if (this.up) for (const e of this.slots) if (e.fort.kind === 'engine') { this.world(e.fort.nozzle, _a); if (e.alive) S.add(_a, Math.max(4.5 * SCALE, d * 0.0012), 1.4, 3.2, 4.4, 0, 0, 0); else S.add(_a, (13 + 2 * Math.sin(now * 23 + e.fortI * 2)) * SCALE, 9, 2.4, 0.3, 0.35, Math.floor(now * 15) + e.fortI, 1, 0.16); }
     if (this.phase === 'open' || (this.phase === 'falling' && this.fallT < 4)) { const k = 0.75 + 0.25 * Math.sin(now * 5.2); for (const s of [1, -1]) { this.world([s * 40, HEART[1], HEART[2]], _a); S.add(_a, Math.max(46 * k * SCALE, d * 0.004), 5.5 * k, 1.9 * k, 0.4 * k, 0, 0, 0); } }
-    if (this.up && this.lit > 0.3) { this._rows(S, cam, now, d); this.world(BRIDGE, _a); S.add(_a, Math.max(10, d * 0.0016), 3.4 * this.lit, 2.0 * this.lit, 0.8 * this.lit, 0, 0, 0); if ((now * 0.55) % 1 < 0.1) for (const k of ['left', 'right', 'tail']) { S.add(this.world(LAMPS[k], _a), Math.max(3, d * 0.0018), 13, 2.2, 1.4, 0, 0, 0); } }
+    if (this.up && this.lit > 0.3) { this._rows(S, cam, now, d); this._wanted(S, cam, now, d); this.world(BRIDGE, _a); S.add(_a, Math.max(10, d * 0.0016), 3.4 * this.lit, 2.0 * this.lit, 0.8 * this.lit, 0, 0, 0); if ((now * 0.55) % 1 < 0.1) for (const k of ['left', 'right', 'tail']) { S.add(this.world(LAMPS[k], _a), Math.max(3, d * 0.0018), 13, 2.2, 1.4, 0, 0, 0); } }
   }
 }
 void RIBS; void DEG;

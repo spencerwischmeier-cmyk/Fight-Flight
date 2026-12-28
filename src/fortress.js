@@ -496,12 +496,17 @@ export class Fortress {
   }
   // Rows of lamps along its edges with a slow wave of light running down each: from twelve kilometres it is seen, and seen to be one thing
   _rows(S, cam, now, d) {
-    const R = this.S.rows; if (!R) return; const z = Math.max(0.9, d * (0.00115 + 0.0013 * clamp((d - 3500) / 6000, 0, 1)) * lens());          // (from far off a whole point of the picture each, or they are lost in it)
+    const R = this.S.rows; if (!R) return; const z = Math.max(0.9, d * (0.00115 + 0.0013 * clamp((d - 3500) / 6000, 0, 1)) * lens()) * (this.S.lamps ?? 1);          // (from far off a whole point of the picture each, or they are lost in it. S.lamps: a dark ship's are larger)
     const red = game.boss?.F === this && game.boss.now > 1;          // (two of its steps gone: alarm, every lamp of the rows red and quick)
     for (let k = 0; k < R.length; k++) {
       const r = R[k], a = r[0], b = r[1], n = r[2], c = red ? RED_ALERT : r[3], half = r[4];
-      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, w = 0.5 + 0.5 * Math.sin(now * (red ? 5 : 1.5) - u * 6 + k * 1.7), beat = 0.30 + 0.70 * w * w * w; _row[0] = a[0] + (b[0] - a[0]) * u; _row[1] = a[1] + (b[1] - a[1]) * u; _row[2] = a[2] + (b[2] - a[2]) * u; S.add(this.world(_row, _a, half ?? 0), z, c[0] * beat, c[1] * beat, c[2] * beat, 0, 0, 0); }
+      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, w = 0.5 + 0.5 * Math.sin(now * (red ? 5 : 1.5) - u * 6 + k * 1.7), low = this.S.lamps ? 0.55 : 0.30, beat = low + (1 - low) * w * w * w; _row[0] = a[0] + (b[0] - a[0]) * u; _row[1] = a[1] + (b[1] - a[1]) * u; _row[2] = a[2] + (b[2] - a[2]) * u; S.add(this.world(_row, _a, half ?? 0), z, c[0] * beat, c[1] * beat, c[2] * beat, 0, 0, 0); }
     }
+  }
+  // A slow red lamp on every part that can be hit now, while the stage is its own (Old Patience has hers in src/landship.js): where to go is seen on the ship itself, not only on the display
+  _wanted(S, cam, now, d) {
+    const B = game.boss; if (!B?.shows?.(this) || B.lesser || d > 9000) return; const k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 2.6)), T = B.T?.steps?.[B.now]; if (!T || T.heart || !T.kinds) return;
+    for (const e of this.slots) if (e.alive && T.kinds.includes(e.fort.kind)) { _b.subVectors(cam, e.pos).normalize(); S.add(_a.copy(e.pos).addScaledVector(_b, 20 * this.scale), Math.max(4, d * 0.0046 * lens()), 15 * k, 1.5 * k, 0.8 * k, 0, 0, 0); }
   }
   // Its lights: a burner at each engine still running, the core's glow, lamps on its tips (S: the fight's sprites)
   glow(S, cam, now) {
@@ -538,7 +543,7 @@ export class Fortress {
     if (!up) { for (const h of [0, 1]) { this.world([0, 0, BREAK + (h ? 2 : -2)], _a, h); S.add(_a, (15 + 2 * Math.sin(now * 19 + h * 3)) * this.scale, 11, 3, 0.4, 0.4, Math.floor(now * 13) + h, 1, 0.16); } return; }
     if (this.phase === 'open') { const c = this.slots[CORE], k = 0.75 + 0.25 * Math.sin(now * 6); this.world([0, c.fort.at[1] + 0.6, c.fort.at[2]], _a, 0); S.add(_a, Math.max((9 * k + 3) * this.scale, d * 0.003), 12 * k, 4.4 * k, 1.2 * k, 0, 0, 0); }
     if (this.lit > 0.5 && d < 14000 + 6000 * (this.scale - 1)) {
-      this._rows?.(S, cam, now, d);
+      this._rows?.(S, cam, now, d); this._wanted(S, cam, now, d);
       const z = Math.max(1.1, d * 0.0012 * lens());
       S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0);
       if ((now * 0.8) % 1 < 0.12) { S.add(this.world(LAMPS.top, _a, 0), z * 1.7, 14, 3, 2, 0, 0, 0); S.add(this.world(LAMPS.tail, _a, 1), z * 1.7, 14, 3, 2, 0, 0, 0); }
