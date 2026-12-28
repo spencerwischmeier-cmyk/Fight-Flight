@@ -56,6 +56,16 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 34 (LAND): the countries of `src/areas/`
+
+- **The coming of a country.** Every thread, and the briefing's table on the page's own, wore the desert for itself (1.8 s of processor time each). That is a file now (`src/areas/worn.js`, `art/land-desert-*.bin`, 1.29 MB, made by `tools/wornland.mjs`), taken in 0.2 s and in a hundred steps; the grounds are asked of the country at every other point only and of the rest where neighbours differ, the leans come out of a list.
+  Processor time for all the numbers of the desert: 9.5 s, now 3.6. On the real page beside four other bots (load 7 to 9): 5.7 s, now 3.2 to 3.8; the page's own share 0.4 s in 700 steps. With Launch pressed the making has 26 ms of a frame (else 7) and the title's warm-up waits (`game.areas.hurry`).
+- **Triangles.** A piece of land that is even to a seven-hundredth of its distance is drawn with 32 triangles for 128, its rim as fine as ever (no crack); the finest squares reach 72 of their own lengths for 80; what is built with `kit.mesh`, and the tall rocks, are drawn place by place (`InSight`). `framecost`, eight enemies in the picture, thousands: canyon 208 to 166, plain 183 to 120, Ninewells 138, the Organ 162 to 114, Kettle Point 136, Tamar 129, the salt 123, the canyon's head 156. The airfield at home: 175.
+- **A closed forest** (`crowns.js`, scatter kind `crown`) is the land itself, 25 m higher, painted; its heads stand out of it to 1,200 m, 8,600 at most, one draw of 17,000 triangles, laid by the chip. Rivers, falls and valley mist are in the land's own shader: no draw at all. The delta's dearest view: 161,000 triangles, 64 calls, 221 ms in software where the airfield takes 277.
+- **The shaders** (`pixelcost file=`), every branch taken: the desert 4,547 sums and 41 looks, the delta 3,795 and 41, the home islands' 4,430 and 32. Thirteen pictures at most to a point (sixteen allowed), three to a corner. `Q=area=desert node tools/metalwise.node.mjs` goes over a country as an iPhone's chip would: nothing of ours is turned round, sent anew or too long.
+- **What nobody has seen on a phone**: a corner that reads its height out of a picture of sixteen-bit whole numbers. Every WebGL 2 chip must be able to; the game asks once a page (`_proof` in land.js: sixteen heights read back beside the making, nothing waits for it) and draws plain meshes of 80 m squares if the answer is wrong.
+- **A name on `game.scenery` can be taken already.** `wet` was, a number for the jet's shine; a function put there by a country made every aircraft black, and no test saw it. `bring.js` now refuses such a name and says so.
+
 ## Round 32 (WEIGHT): "How it ran" in plain words, a list let go of too early, a long evening
 
 - **A list that `src/spent.js` lets go of must never be written again** (its version goes up, but what goes to the chip is the old list fetched back, not the one it was written into). The track, the worn grass and the shade round every enemy's site
