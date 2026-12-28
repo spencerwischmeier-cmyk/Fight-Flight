@@ -157,11 +157,13 @@ export const AROUND_STONE = `
 // lean on the larger, which makes them join up like the branches of a tree.
 const hash = (i, j, k) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const SCALES = [[210, 17], [104, 8.5], [52, 4.4]], cut = [0, 0, 0];
-function gully(x, y, gx, gy, k) {                            // height -1 to 1 and its slope at a place, for cells one unit across
+// (where in each cell its wave stands: asked nine times over by every square, so the ones a piece of ground needs are laid out first)
+const standsIn = (x0, x1, y0, y1, k) => { const a = Math.floor(x0) - 1, b = Math.floor(y0) - 1, w = Math.floor(x1) + 2 - a, h = Math.floor(y1) + 2 - b, at = new Float64Array(w * h * 2); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 2; at[o] = hash(a + i, b + j, k); at[o + 1] = hash(a + i, b + j, k + 7); } return { a, b, w, at }; };
+function gully(x, y, gx, gy, C) {                            // height -1 to 1 and its slope at a place, for cells one unit across
   const l = Math.sqrt(gx * gx + gy * gy) || 1, dx = -gy / l * 6.2832, dy = gx / l * 6.2832, i0 = Math.floor(x), j0 = Math.floor(y), fx = x - i0, fy = y - j0;
-  let a = 0, b = 0, w = 0;
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const px = fx - i - hash(i0 + i, j0 + j, k), py = fy - j - hash(i0 + i, j0 + j, k + 7), q = 1 - (px * px + py * py) * 0.55;
+  let a = 0, b = 0, w = 0; const at = C.at, wide = C.w * 2;
+  for (let j = -1; j <= 1; j++) for (let i = -1, o = (j0 + j - C.b) * wide + (i0 - 1 - C.a) * 2; i <= 1; i++, o += 2) {
+    const px = fx - i - at[o], py = fy - j - at[o + 1], q = 1 - (px * px + py * py) * 0.55;
     if (q <= 0) continue;
     const t = q * q * q, m = px * dx + py * dy; a += Math.cos(m) * t; b -= Math.sin(m) * t; w += t;
   }
@@ -177,7 +179,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
   const n1 = isl.n + 1, h = isl.h, map = new Uint8Array(n * n * 4).fill(128);
   for (let i = 3; i < map.length; i += 4) map[i] = 0;
   const last = isl.n - 1, wide = 2 * isl.cell, inside = i => (i < 1 ? 1 : i > last ? last : i);
-  const jobs = [];
+  const jobs = [], cells = SCALES.map(([len], k) => standsIn(U0 / len + 40, (U0 + size) / len + 40, V0 / len + 90, (V0 + size) / len + 90, k * 13 + 1));
   for (let from = 0; from < n; from += 5) jobs.push(() => {      // (five rows a go: ten were 10 to 13 ms of one frame of the menu)
     for (let j = from; j < Math.min(n, from + 5); j++) for (let i = 0; i < n; i++) {
       const u = U0 + (i + 0.5) * cell, v = V0 + (j + 0.5) * cell, p = L.at(u, v), x = (p.x - isl.x + isl.radius) / isl.cell, z = (p.z - isl.z + isl.radius) / isl.cell, a = Math.floor(x), b = Math.floor(z), tx = x - a, tz = z - b, o = j * n + i;
@@ -189,7 +191,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
       const edge = Math.min(1, Math.min(i, j, n - 1 - i, n - 1 - j) / 26), m = (1 - 0.6 * step01(420, 900, y)) * step01(0.10, 0.42, s) * step01(5, 30, y) * edge * edge * (3 - 2 * edge);
       if (m <= 0) continue;
       let su = gu, sv = gv, d = 0;
-      for (let k = 0; k < SCALES.length; k++) { const len = SCALES[k][0], high = SCALES[k][1]; gully(u / len + 40, v / len + 90, su, sv, k * 13 + 1); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; }
+      for (let k = 0; k < SCALES.length; k++) { const len = SCALES[k][0], high = SCALES[k][1]; gully(u / len + 40, v / len + 90, su, sv, cells[k]); d += cut[0] * high; su += cut[1] * high / len * 0.8; sv += cut[2] * high / len * 0.8; }
       D[o] = d * m;
     }
   });
