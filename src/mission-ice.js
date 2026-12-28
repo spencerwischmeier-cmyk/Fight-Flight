@@ -21,7 +21,7 @@ export const ICE = {
   ship: { x: -9000, z: 7500, toward: { x: -3635, z: 2997 }, speed: 6 }, home: 'carrier',
   start: { at: { x: -7300, y: 420, z: 6050, toward: { x: -4600, z: 3700 } } },
   // the three slabs (metres from the goal, on the edge of the water under the ice front), how much each takes; how long until the boat is out
-  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 175, time: { easy: 260, normal: 210, hard: 165 } },
+  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 115, time: { easy: 260, normal: 220, hard: 165 } },
   calls: { win: 'a29Win' },
   phases: [
     {
@@ -30,9 +30,9 @@ export const ICE = {
       to: { x: 2160, y: 90, z: -1200, name: 'The ice front' },
       via: [{ x: -4400, z: 3480, name: 'The Sound', near: 700 }, { x: -2050, z: 2420, name: 'The Sound', near: 500 }, { x: -600, z: 1350, name: 'The Sound', near: 500 }, { x: 900, z: -200, name: 'The Sound', near: 500 }],
       groups: [
-        { sites: [{ kind: 'gun', x: 1210, z: -1333, exact: true }, { kind: 'gun', x: 1843, z: -74, exact: true }, { kind: 'missile', x: 664, z: -964, exact: true }] },
+        { sites: [{ kind: 'gun', x: 1210, z: -1333, exact: true }, { kind: 'gun', x: 1843, z: -74, exact: true }, { kind: 'gun', x: 664, z: -964, exact: true }] },
         { n: 2, helis: { n: 2, high: 85, hold: 8, path: [32, 40, 48, 56, 48, 40] }, kind: 'heli', at: 5, toast: 'Helicopters over the water' },
-        { n: 2, at: 14, kind: 'fighter', bearing: 170, distance: 6500, height: 900, hold: 7, toast: 'Two fighters, behind you' },
+        { n: 1, at: 14, kind: 'fighter', bearing: 170, distance: 6500, height: 900, hold: 9, toast: 'A fighter, behind you' },
       ],
       start: { toast: 'Follow the water to the ice', say: 'a29Go' },
       tips: [{ at: 12, say: 'v29Boat' }],

@@ -36,7 +36,7 @@ for (const [x, z] of of('white-silence').hunt.spots) { const h = H(x, z); let st
 // ---- The Cornice: every lip hangs high over what is to be buried, at the edge; the road is a road; the village lies under its own
 {
   const m = of('the-cornice'), L = m.wall.lips; for (const l of L) { const t = H(...l.top), f = H(...l.foot), d = Math.hypot(l.top[0] - l.foot[0], l.top[1] - l.foot[1]); check(`The Cornice: ${l.name}: the snow lies ${Math.round(t - f)} m over it, ${Math.round(d)} m back`, t - f > 420 && d < 800); }
-  let steep = 0, wet = 0; for (let s = 0; s < lengthOf(ROAD) - 20; s += 20) { const a = along(ROAD, s), b = along(ROAD, s + 20), h = H(a[0], a[1]); steep = Math.max(steep, Math.abs(H(b[0], b[1]) - h) / 20); if (h < 3) wet++; } check(`  a road a lorry can drive (1 in ${(1 / steep).toFixed(1)} at the steepest)`, wet === 0 && steep < 0.6, `${wet} ${steep}`);
+  let steep = 0, wet = 0; for (let s = 0; s < lengthOf(ROAD) - 20; s += 20) { const a = along(ROAD, s), b = along(ROAD, s + 20), h = H(a[0], a[1]); steep = Math.max(steep, Math.abs(H(b[0], b[1]) - h) / 20); if (h < 3) wet++; } check(`  a road a lorry can drive (1 in ${(1 / steep).toFixed(1)} at the steepest)`, wet === 0 && steep < 0.55, `${wet} ${steep}`);
   check('  the village is where its snow would fall', Math.hypot(THOLE.x - L[3].foot[0], THOLE.z - L[3].foot[1]) < 80);
 }
 // ---- Under the Ice: the slabs stand in the water before the front, not in it

@@ -24,7 +24,7 @@ export const CANDLE = {
   from: 'carrier', home: 'carrier',
   start: { at: { x: -9000, y: 190, z: 4750, toward: { x: -2000, z: 800 } } },
   // the way in, metres from the town; how far each boat still has to go as it begins, and how fast; how often one can be hit; how long the town is dark after a hit on the quay
-  boats: { way: [[-5600, 3900], [-3900, 2050], [-2550, 780], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.2 }, more: { easy: -1, normal: 0, hard: 1 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.4 }, dark: 13, last: 9 },
+  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.2 }, more: { easy: -1, normal: 0, hard: 1 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.4 }, dark: 13, last: 9 },
   calls: { leak: ['d28Lost', null, 'd28Lost2', null], win: 'a28Win' },
   phases: [
     {

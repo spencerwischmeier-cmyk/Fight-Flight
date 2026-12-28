@@ -162,12 +162,12 @@ export function act2Pilots(ctx) {
     else if (ph.to) go(M.marks[0] ?? J.goal, 1700);
     else if (run.phase === 1) {
       const s = J.slabs.find(x => !x.down && x.e), d = s ? dist(s.at) : 0; if (s) {
-        pick(s.e); const south = f.pos.z - s.at.z; if (s0.out ? d < 2300 / skill().stick : (d < 620 || south < 250)) s0.out = true; else s0.out = false;
+        pick(s.e); const south = f.pos.z - s.at.z; if (s0.out ? d < 2300 / skill().stick : (d < 620 / skill().stick || south < 250)) s0.out = true; else s0.out = false;
         if (s0.out) go(south < 900 ? { x: J.goal.x + 1100, z: J.goal.z - 3400 } : { x: J.goal.x + 300, z: J.goal.z + 1500 }, 1100); else { toward({ x: s.at.x, y: 40 + Math.max(0, d - 900) * 0.28, z: s.at.z }); if (f.speed > 270) inp.brake = 1; if (c.locked) fire(); }
         if (s0.out && south < 250 && d > 1800) { go({ x: J.goal.x - 900, z: J.goal.z + 1600 }, 1500); }
       }
     } else { const e = near(jets(), f.pos); if (e) dog(e); else go(J.goal, 1700); }
-    hills(s0.out || run.phase !== 1 ? 130 : 40); flares();
+    hills(s0.out || run.phase !== 1 ? 130 : 40 / skill().stick); flares();
   };
   // The Cornice: at the snow over the northernmost gun that still shoots, from the sea side; 'village': at the wrong one, with the gun
   const cornice = how => () => {

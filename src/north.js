@@ -66,8 +66,8 @@ const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const 
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
 // Thole, a few houses and a church on the shelf under the west wall, and the one road there is: from the cove in the north past the village and down to the plain (what missions drive along it: mission-cornice.js)
-export const THOLE = { name: 'Thole', x: -3250, z: -1740, inland: 0 };
-export const ROAD = [[-3300, -3020], [-3335, -2800], [-3335, -2600], [-3300, -2400], [-3350, -2200], [-3420, -2000], [-3400, -1800], [-3350, -1550], [-3330, -1300], [-3290, -1000], [-3190, -620], [-2990, -210], [-2800, 60], [-2420, 420]];
+export const THOLE = { name: 'Thole', x: -3215, z: -1740, inland: 0 };
+export const ROAD = [[-3366, -3020], [-3369, -2934], [-3415, -2848], [-3445, -2762], [-3434, -2676], [-3410, -2590], [-3384, -2504], [-3369, -2418], [-3383, -2332], [-3404, -2246], [-3430, -2160], [-3460, -2074], [-3452, -1988], [-3432, -1902], [-3402, -1816], [-3364, -1730], [-3325, -1644], [-3286, -1558], [-3256, -1472], [-3271, -1386], [-3286, -1300], [-3275, -1214], [-3263, -1128], [-3274, -1042], [-3234, -956], [-3223, -870], [-3200, -784], [-3189, -698], [-3164, -612], [-3155, -526], [-3091, -440], [-3071, -354], [-3007, -268], [-2937, -182], [-2888, -96], [-2838, -10], [-2805, 76], [-2758, 162], [-2679, 248], [-2577, 334], [-2464, 420]];
 const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, h: t.height, a: t.along + 40, b: t.across + 40, skirt: t.skirt }; });      // (a cell of the grid more than is built on)
 
 // The hidden harbour's shore (harbour.js), under the wall on the far side, where no chart has one: deep water up to its quay, a strip a hundred metres wide,

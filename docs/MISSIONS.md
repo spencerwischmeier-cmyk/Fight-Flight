@@ -17,6 +17,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-longarms.js` | Long Arms, the second extra: the submarine's winged missiles, then the boat (`Boat`). |
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
 | `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js`, `mission-show.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
+| `mission-silence.js`, `mission-icebreaker.js`, `mission-candle.js`, `mission-ice.js`, `mission-cornice.js`; `mission-north.js`, `mission-north-look.js`, `mission-north-plans.js` | The five of round 33 in the second act; what they share, what they draw, and what the briefing's table shows for all ten. |
 | `mission-limp.js`, `mission-wasps.js` | A moment of their own for two missions of the first act (Midnight Hold, Wasp Season): "Moments" below. |
 | `mission-moments.js` | The same for Last Light, Harrow Watch, Low Tide, Long Shadows, Cold Morning, Salt Road, Slow Freight and a day of the daily sortie (round 22), and `Moment`, what they have in common. |
 | `mission-struck.js` | The same for Nightwharf: the ship struck by lightning, and who comes to fetch him home (round 23). |
@@ -211,29 +212,47 @@ Round 22, all seven in `src/mission-moments.js` (with round 21's two and round 2
   *The way home*: 7 s into the last part Drover One and Two come up to his left wing, rock their wings and throw flares; from 10 s every signal pistol on Harrow goes off, seen from fifteen kilometres. The part lasts at least 32 s for it (was 22).
   Pictures without a browser: `node tools/sceneryview.mjs shots/struck.png "$(node tools/struckin.mjs)" 640 300 2`; `node tools/firelab.mjs shots/x.jpg strike belly lamp`.
 
-## Act two (round 20)
+## Act two (rounds 20 and 33): The Long Cold
 
-Five missions after the Nightwharf, 11 to 15. **All five are built** (round 20: written and flown by the stand-ins in one night; 13 to 15 have had less polish than 11 and 12). They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself
-(its report, its star, the hangar's counts and the extras' opening all go by it), so nobody who had finished it has it taken away. `game.missions.list` has both (`act: 2`, numbers going on from ten); Nightwharf's win opens the eleventh.
+Ten missions after the Nightwharf, 11 to 20, **all at Hoarfell** since round 33 (`docs/AREAS.md`): the five of round 20 moved there with their sums and their ids, and five new ones between them. They are `ACT_TWO` in `src/mission-act2.js`, not `MISSIONS`: the first act is a campaign by itself.
+Each has `area: 'north'`, its own `medal` and its own `plan` for the briefing's table (`src/mission-north-plans.js`; the form of `PLANS` in `src/briefing-plan.js`, with its `aims` in it). Line keys count by pack, not by number: the five of round 20 are packs 21 to 25, the five of round 33 are 26 to 30.
 
-**The story.** The Nightwharf is down and everybody has gone home, but nobody told their fleet. It comes out at dawn for the Morrow. Over it all speaks a new voice: *Evensong*, their controller, who does for them what Sundial does
-for us: tired, dry, kind, and with nowhere left to send anybody. Evensong's word through the whole act is "turn for home, I will find you one". Whoever will not turn follows *the Commodore*, who has no ship left worth the name and means to be found by nobody
-until it is finished. Sundial, who has listened to Evensong for two years, begins to answer. Ember Two is shot down in 11 and fetched in 12; 13 and 14 are flown on what Evensong tells us; in 15 both controllers talk the same sky quiet.
-Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the score says so ("Let go home").
+**The story.** Nobody told their fleet that the Nightwharf is down. It has gone north into the ice at Hoarfell round *the Commodore*. Over it all speaks *Evensong*, their controller, who does for them what Sundial does for us: tired, dry, kind, and with nowhere left to send anybody. Her word through the whole act is "turn for home, I will find you one".
+Ember Two is shot down in 11 and fetched in 12; in 12 to 16 she helps from her own desk, in secret; in 17 she is fetched, with a suitcase and a cat; in 18 and 19 she tells from Sundial's desk what she knows; in 20 both talk the same sky quiet. One by one the Commodore loses his ears (13), his supplies (15), his harbour (17), his last boat (18), his last guns (19).
+Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the score says so.
 
-| | Name, place, sky | Kind | What is new in it |
+| | Name, place, sky | Kind | The one thing no other mission has |
 | --- | --- | --- | --- |
-| 11 | **Long Swell**, south of Gull Rocks, dawn | Sea battle | Two places to be at once: the Morrow under attack, the tenders that send the attack sixteen kilometres off. Where he flies is his to choose |
-| 12 | **Small Light**, Gull Rocks, mist, then dusk | Rescue | Finding by ear; then guarding somebody who cannot move |
-| 13 | **Following Sea**, Kiln Head to Cleftmoor, storm | Chase | Somebody who must be followed and not shot, nor know it |
-| 14 | **Lights Out**, the anchorage under Cleftmoor's east cliff, night | Night raid | Searchlights: what no beam is on cannot be fired at |
-| 15 | **Evensong**, the open sea, night into full morning | Last battle | Everything, and friends; most of it is won by people going home |
+| 11 | **Long Swell**, nine km off the Long Sound, dawn | Sea battle | Two places to be at once: the Morrow, and the tenders sixteen km north along the white coast |
+| 12 | **Small Light**, among the icebergs, mist, then dusk | Rescue | Finding by ear; then guarding somebody who cannot move |
+| 13 | **White Silence**, the glacier and the plateau, snow | Hunt | Things nobody marks: smoke that stands, snow that blows off as he goes over low |
+| 14 | **Following Sea**, from Kiln Head round Hoarfell and up the Long Sound, out of a storm into the evening | Chase | Somebody who must be followed and not shot, nor know it |
+| 15 | **Icebreaker**, the pack ice north of the country, overcast | Sea battle | One ship of six counts; the ice does the rest |
+| 16 | **Candle Bay**, the town in the Sound, night with northern lights | Defence | Seven small lights on the water; with the town's lamps out they stop |
+| 17 | **Lights Out**, the harbour under the east wall, night | Night raid | Searchlights: what no beam is on cannot be fired at |
+| 18 | **Under the Ice**, up the Sound to the ice front, dawn | Strike | The ice is the weapon |
+| 19 | **The Cornice**, the west wall and the road under it, noon | Strike | Targets nothing can hit, and what hangs over them; one piece must be left |
+| 20 | **Evensong**, the open sea off Candle Bay, night into morning | Last battle | Everything, and friends; most of it is won by people going home |
 
 ### What runs them (`JOBS`)
 
 A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in `src/mission-act2.js` (its comment lists what missions.js calls). It says how its part is going in `facts` (`at`: the part it speaks of, or the rules would take the last one's "complete" for the next). A group with `job: true` is the class's to send in.
 `game.missions.job` is the one flying. Also new for any mission: `whys` (words for its own ways of losing), `hints` (the debrief's advice for each), `bar` (the word beside the bar on the readout; `job.sure` fills it in the first part), a list for `calls.leak` (said in turn, null: nothing), rows of its own on the debrief (`rows()`).
 `src/mission-hunters.js`: enemy flights that are after somebody else until the player takes them on, and `goHome(e, x, z)`, which sends an enemy home as a badly hurt one goes (the news `'driven'` when he has left).
+
+### The five of round 33: what they share (`src/mission-north.js`, `src/mission-north-look.js`)
+
+- `NorthJob`: the bones of a class (`place(u, v)` a place in the player's own lap of the world, `puff`, `lay` for marks, `begin(run)` true as a part begins, `see(dt)` what it has to draw). `look: 'front' | 'boats' | 'wall' | 'pack'` in a mission's data says which drawing of `mission-north-look.js` it wants: made as the briefing is read (`readyNorth`), put into the picture by `tell.north(m)`, taken away by `release()`.
+  Ice, rock and snow are drawn in the land's own material (taken from the mesh called `icebergs`): lit and coloured as what they stand on. The pack ice is the drift ice's shader with a lane cut in it (`uLane`, `uShut`).
+- *Targets without a picture*: the slabs of ice and the lips of snow are ground targets whose `kind` ('ice', 'snow') has no mesh in `src/sites.js`; what is seen of them is the drawing. `k.shy` returning 0 is what cannot be locked: the guns under the rock, the snow over the village.
+- *Things theirs go for that are no aircraft* (boats, lorries, the quay): friends in nobody's list, as the Morrow is in Long Swell (`hp` a million, put back after every hit: what counts is that there was one). They need a real friend in the sky, or enemies look for nobody but him (Candle Bay has Ember Two for it; in The Cornice the hunters are kept on them by `Hunters` alone).
+- `again()` on a class: its own place to begin from after he was shot down (Following Sea and Under the Ice: over the water of the Sound, pointing along it).
+- **White Silence** (`mission-silence.js`): three of six `spots` hold a post, the rest only wind, other ones each time. Within `near` metres and under `low` over the ground the snow comes off, and only then is there anything to lock. What he can see from where he is gets a mark ('Something'), true or not. `ears`: how fast the bar fills with speed and burner within `reach`; full, one of the two patrols (`rounds`) is called; they also come if they see him within `eyes`. After 150 s the rest are marked for him.
+- **Icebreaker** (`mission-icebreaker.js`): her armour is `armour` times a common icebreaker's; hit from behind (30 degrees and more abaft the beam) it counts twice; hurt, she is slower, so every hit is time won. `left` metres to open water, then it is lost. Sunk, the lane closes from its far end and the five are held one by one (`shut` seconds each) and stop firing.
+- **Candle Bay** (`mission-candle.js`): `boats.left`: how far each still has to go. Flights with `town: true` go for the quay: a hit puts the lamps out for `dark` seconds (`game.scenery.north.lamps(on)`), and boats that see none stop. Two hits lose a boat, three the last. `wing`: how much of the time Ember Two may fire.
+- **Under the Ice** (`mission-ice.js`): the marks go up the Sound turn by turn; three slabs at the front, `time` seconds until the boat is out (her bow shows in the last forty-five).
+- **The Cornice** (`mission-cornice.js`): `lips` (where the snow hangs, what lies under it), `ROAD` and `THOLE` are in `src/north.js`, the village and the road in `src/north-built.js`. The snow takes six seconds to come down. Snow on the village loses the mission; it cannot be locked, so nobody does it with a missile.
+- `node tools/missionnorthtest.node.mjs [land]`: do the places fit the land (lanes among the icebergs, level snow, the road's slope, water under the boats), are the shapes cheap, do the five keep their rules. `LIST=./northshots.mjs PICK=the-cornice,candle-bay node tools/missionact2test.chrome.mjs 844 390 shots`: pictures of each mission's best moment.
 
 ### Long Swell (`src/mission-swell.js`)
 
@@ -251,20 +270,20 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - `src/mission-raft.js`: the raft and the green dye on the water, two draw calls, made as the mission begins.
 ### Following Sea (`src/mission-follow.js`)
 
-- *The courier* is a friend flown along `WAY` (world metres and heights: from the sea off Kiln Head past Lantern Atoll, between the Tines, round the north of Harrow, down to the east cliff of Cleftmoor; 67 km, a little over four minutes). A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
+- *The courier* is a friend flown along `LINE` (metres from the middle of Hoarfell; `WAY` the same in the world's: from the sea off Kiln Head to the north cliffs of Hoarfell, down its west coast, round the icebergs, up the Long Sound, over the pass at its head and down to the harbour under the east wall; 59 km, some four minutes). From `WALLS` on it keeps to the middle and swings less. A friend, so nothing locks on to it and the gun that fires itself leaves it alone; `home: true`, so no enemy goes for it.
 - *What it knows* (`m1`, the bar): it looks round for five seconds every `looks` seconds, wings rocking, `warn` seconds after the notice. Seen then costs by how near he is and how high (`high`: low on the water he is a third as easy to see); in cloud or behind land (`combat.hidden`), or over 3,600 m off, nothing. Nearer than 800 m it knows all the time; firing anything within 6 km adds 0.45. Full: it saw something (-700, `chances` of them).
 - *Lost* for 16 s over 5,600 m: gone. The two fighters who join it fly by `e.k.own` and are fighters again (`_alarm`) the moment it or they see him, or he touches one.
 - *It turns back for a look* (round 21, `_doubt`; `back` 0 to 4): thirteen seconds into the last leg Sundial says so, 3.5 s later it turns right round in five, comes back over the place two kilometres behind it with its light on, passes, and turns round again. It looks ahead of itself then, hard, whoever is under 90 m over the sea is part of it.
   Its other looks, "too close" and "losing it" rest until it has settled. 600 points for having been taken for weather. The stand-in `'proud'` stays high and is as good as seen.
-- *Under the front* (round 21's sky, looked at in round 22): its line lies right for the story. The first two legs are clear evening, the wall stands across the way just before the Tines, and from there to the anchorage it is rain, thinner for a while north-east of Harrow. So "flying into the storm" is what is seen; in the clear there is no cloud to hide in, only the water and the distance.
+- *Under the front* (round 21's sky, looked at in round 22): its line lies right for the story at Hoarfell too (the wall stands twelve kilometres north-east of the country). It flies into the storm half a minute after the start, is in rain and cloud for the first leg, and comes out of it before the north cliffs into a clear evening: from there on there is no cloud to hide in, only the water and the distance.
 - It may notice him twice on Hard, as on Normal (round 23; it was once, and the fair stand-in lost there every time, at the moment it turns back to look).
 - Points: the share of the time spent 800 to 2,200 m behind (30 a percent; half of that out to 3,200 m) and 1,500 for never having been noticed.
 ### Lights Out (`src/mission-raid.js`)
 
-- *Under Cleftmoor's east cliff* there is an inlet between two cliffs (330 and 450 m) and a beach south of it: the hulls lie before the inlet, the power house (a `fuel` site with a name of its own) on the beach at metres (-2200, 1920) from the goal, two warships at anchor outside. Following Sea ends over the same place (`ANCHORAGE` there).
+- *Under Hoarfell's east wall* (`HAVEN` in `src/north.js`: under Cleftmoor until round 33) a strip of shore a hundred metres wide lies under four to six hundred metres of rock, with a beach south of it: the hulls lie before the strip, the power house (a `fuel` site with a name of its own) on the beach at metres (-2200, 1920) from the goal, two warships at anchor outside. Following Sea ends over the same place (`ANCHORAGE` there).
 - *The lamps* are `Searchlights` with longer reach and ears: each sweeps, leans toward where he can be heard (`loud`: speed, and the burner most of all), and stays with him once he has crossed it, as fast as it can turn (0.52 rad/s). Everything that shoots sleeps (`sleep`, `wake` of the low runs) until three seconds before the light last left him.
   With the power house gone, four of the six are out; the warships carry the other two. A lamp can be shot out with the gun. *Nothing can be locked in the dark from more than 2,200 m* (`shy`): that is what brings him in under them.
-- *The harbour itself* is LAND's (`src/harbour.js`: docks round the two hulls, cranes, quay, mole), laid round the numbers in `LIGHTSOUT.raid`: move one and tell them. `game.scenery.harbour.power(false)` as the power house falls.
+- *The harbour itself* (`src/harbour.js`: docks round the two hulls, cranes, quay, mole), laid round the numbers in `LIGHTSOUT.raid`: move one and tell them. `game.scenery.harbour.power(false)` as the power house falls.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
 ### Evensong (`src/mission-last.js`)
@@ -620,8 +639,8 @@ next `'frame'`) the same briefing is put back with the aircraft now chosen. Open
 ## Adding a mission
 
 Add an object to `MISSIONS` in `mission-data.js`. It is locked until the one before it has been cleared. (One for the second act goes into `ACT_TWO` in
-`mission-act2.js`, with the class that runs it in `JOBS`, its medal in `SECOND` in `src/medals.js`, its plan at the end of `PLANS` in `src/briefing-plan.js`,
-and line keys that count from 21: a letter for who speaks, the number, a word: `a21Go`. The number is the pack its recordings are fetched in.) Say its
+`mission-act2.js`, with the class that runs it in `JOBS`, its `medal` and its `plan` on the mission itself (`src/mission-north-plans.js`),
+and line keys with a number of their own: a letter for who speaks, the number, a word: `a21Go`. The number is the pack its recordings are fetched in.) Say its
 `kind` (`'dogfight'`, `'defence'`, `'strike'`, `'hold-out'`, `'escort'`, `'low run'` or `'hunt'`: `KINDS`), and add its medal (`clear-<id>`) in
 `src/medals.js`: the briefing shows it beside the place, and
 the hangar's medals (`missionKind` in `src/medals.js`, the "All trades" medal) read it rather than guess from the

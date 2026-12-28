@@ -27,8 +27,8 @@ export const CORNICE = {
   start: { at: { x: -12900, y: 190, z: -2300, toward: { x: -12600, z: -9000 } } },
   // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how far it is to the plain, how often a battery fires at them and how often it hits
   wall: {
-    lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3240, -1700], name: 'Thole', village: true }],
-    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, sets: 34, reach: 720, every: { easy: 9.5, normal: 7.5, hard: 6 }, hits: { easy: 0.4, normal: 0.5, hard: 0.6 }, armour: 170,
+    lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3205, -1700], name: 'Thole', village: true }],
+    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, sets: { easy: 58, normal: 48, hard: 34 }, reach: 620, every: { easy: 13, normal: 10, hard: 7 }, hits: { easy: 0.35, normal: 0.45, hard: 0.6 }, armour: 115,
   },
   calls: { leak: ['d30Lorry', null, 'a30Lost', null], win: 'a30Win' },
   phases: [
@@ -36,7 +36,7 @@ export const CORNICE = {
       goal: 'Bring down the snow', plan: 'Bring the snow down on the three batteries', mood: 'last',
       objective: { type: 'job' },
       start: { toast: 'The snow on the edge, not the guns', say: 'a30Go' },
-      tips: [{ at: 11, say: 'v30Rock' }, { at: 22, toast: 'One lip hangs over the village' }, { at: 36, say: 'd30Off' }],
+      tips: [{ at: 11, say: 'v30Rock' }, { at: 22, toast: 'One lip hangs over the village' }, { at: 46, say: 'd30Off' }],
       done: { toast: 'The road is open', say: 'd30Open' }, rest: 2,
     },
     {
@@ -96,7 +96,7 @@ export class Cornice extends NorthJob {
   }
   get buried() { let n = 0; for (const q of this.lips) if (q.buried) n++; return n; }
   _drive(dt) {
-    const W = this.W, go = (this.phase >= 1 || this.t > W.sets) && !(this.phase > 1); let lead = null;
+    const W = this.W, go = (this.phase >= 1 || this.t > W.sets[this.level]) && !(this.phase > 1); let lead = null;
     for (const L of this.lorries) {
       if (!L.alive) continue;
       // (they keep their distance; and stop short of a battery that is still shooting only when Easy says so: they are cold, and in a hurry)
