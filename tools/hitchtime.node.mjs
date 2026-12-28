@@ -3,14 +3,15 @@
 //   echo -19 > /proc/self/autogroup; [GAME=<another copy>] node tools/hitchtime.node.mjs [runs, 3] [flight,flight | all | missions] [top, 25]
 // Flights: free, field (its landing), ship (take-off, landing), sky, seat (views, pause), replay, rivals, and any mission by its name (its first minute, then everything shot down so that its parts change).
 import { spawnSync } from 'node:child_process';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 const A = process.argv.slice(2), child = A.includes('child'), PROF = process.env.PROF === '1';
 const { openPage, startGame, frame, asked, root } = await import('./wholepage.mjs');
 const { MISSIONS } = await import(root + '/src/mission-data.js'), OWN = ['free', 'field', 'ship', 'sky', 'seat', 'replay', 'rivals'], word = A.find(a => /^[a-z]/.test(a) && a !== 'child') ?? 'free';
 const names = word === 'all' ? [...OWN, ...MISSIONS.map(m => m.id)] : word === 'missions' ? MISSIONS.map(m => m.id) : word.split(','), N = A.filter(a => /^\d+$/.test(a)).map(Number), RUNS = N[0] ?? 3, TOP = N[1] ?? 25;
 if (!child) {
-  const all = []; let sum = 0;
+  const all = [], OUT = `/tmp/hitchtime-${process.pid}.json`; let sum = 0;
   for (const name of names) {
-    let best = null, said = null; const go = prof => { const o = spawnSync(process.execPath, ['--expose-gc', process.argv[1], name, 'child'], { encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, PROF: prof ? '1' : '' } }), l = o.stdout?.split('\n').find(l => l.startsWith('{"ms')); if (!l) { console.log(name, 'gave no answer', (o.stdout + o.stderr).slice(-600)); return null; } return JSON.parse(l); };
+    let best = null, said = null; const go = prof => { const o = spawnSync(process.execPath, ['--expose-gc', process.argv[1], name, 'child'], { encoding: 'utf8', maxBuffer: 1e9, env: { ...process.env, PROF: prof ? '1' : '', OUT } }); try { const j = JSON.parse(readFileSync(OUT, 'utf8')); rmSync(OUT); return j; } catch (e) { console.log(name, 'gave no answer', String(e).slice(0, 200), (o.stdout + o.stderr).slice(-600)); return null; } };
     for (let r = 0; r < RUNS; r++) { const j = go(false); if (!j) break; best ? j.ms.forEach((m, i) => { if (m < best[i]) best[i] = m; }) : best = j.ms; said = j.said; if (j.errors.length && !r) console.log(name, 'errors:', j.errors.slice(0, 2).join(' | ')); } if (!best) continue;
     const P = go(true), mid = best.slice().sort((a, b) => a - b), over = k => best.filter(m => m > k).length; sum += best.length;
     console.log(`${name}: ${best.length} frames, the middle one ${mid[mid.length >> 1].toFixed(1)} ms, one in a hundred over ${mid[Math.floor(mid.length * 0.99)].toFixed(1)}; ${over(8)} over 8, ${over(12)} over 12, ${over(16)} over 16, the longest ${mid.at(-1).toFixed(1)}`);
@@ -49,4 +50,4 @@ if (S) {
   let t = P.startTime, k = 0; const into = F.map(() => new Map()); P.samples.forEach((id, i) => { t += P.timeDeltas[i] ?? 0; while (k < F.length && F[k].b < t) k++; if (k >= F.length || F[k].a > t || F[k].ms < 4) return; const us = P.timeDeltas[i + 1] ?? 0, seen = new Set(); let first = true; for (let n = id; n; n = up.get(n)) { const w = nm(node.get(n)); if (seen.has(w)) continue; seen.add(w); const q = into[k].get(w) ?? [0, 0]; q[0] += us; if (first) q[1] += us; first = false; into[k].set(w, q); } });
   what = into.map(M => [...M].filter(([w]) => !/wholepage|hitchtime|^\((root|program|idle|anon)|^tick main|\(top\) :|glslcount/.test(w)).sort((a, b) => b[1][0] - a[1][0]).slice(0, 9).map(([w, [a, s]]) => `${w} ${(a / 1000).toFixed(1)}${s > 700 ? '*' : ''}`).join(', '));
 }
-console.log(JSON.stringify({ ms: F.map(f => +Math.max(0, f.ms).toFixed(2)), said: F.map(f => f.say), what, errors: [...new Set(errors)] })); process.exit(0);
+writeFileSync(process.env.OUT, JSON.stringify({ ms: F.map(f => +Math.max(0, f.ms).toFixed(2)), said: F.map(f => f.say), what, errors: [...new Set(errors)] })); process.exit(0);
