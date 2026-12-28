@@ -643,8 +643,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
     steep.x *= 1.0 - 0.5 * squall + 0.4 * gust; var *= 1.0 + 0.8 * squall + 0.5 * gust;
   }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
-  vec4 wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides));
-  if (lod.z > 2.5) {                            // (from high up two of them cross, or one would see the squares)
+  vec4 wc = vec4(0.5, 0.5, 0.5, 0.0);          // (toward the horizon even the swell is finer than a point, and no look tells anything of it)
+  if (lod.z < 6.4) wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides));
+  if (lod.z > 2.5 && lod.z < 6.4) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
     float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
@@ -963,19 +964,16 @@ out vec4 fragColor;
 uniform sampler2D uTex;
 uniform vec2 uTexel, uFrom;
 uniform float uFirst;
-vec3 pick(vec2 uv) {
-  vec3 c = texture(uTex, uv).rgb;
-  if (uFirst > 0.5) {
-    c = min(c, vec3(160.0));
-    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    c *= smoothstep(uFrom.x, uFrom.y, l);         // only what is brighter than the scene's whites blooms (src/grade.js)
-  }
-  return c;
-}
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 void main() {
-  vec3 a = pick(vUv), b = pick(vUv + uTexel * vec2(-1.0, -1.0)), c = pick(vUv + uTexel * vec2(1.0, -1.0));
-  vec3 d = pick(vUv + uTexel * vec2(-1.0, 1.0)), e = pick(vUv + uTexel * vec2(1.0, 1.0));
+  vec3 a = texture(uTex, vUv).rgb, b = texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb, c = texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb;
+  vec3 d = texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb, e = texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb;
   if (uFirst > 0.5) {
+    const vec3 most = vec3(160.0); a = min(a, most); b = min(b, most); c = min(c, most); d = min(d, most); e = min(e, most);
+    float la = dot(a, LUMA), lb = dot(b, LUMA), lc = dot(c, LUMA), ld = dot(d, LUMA), le = dot(e, LUMA);
+    // (nearly all of a picture is darker than that: then there is nothing to weigh. Round 29)
+    if (max(max(la, lb), max(max(lc, ld), le)) <= uFrom.x) { fragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+    a *= smoothstep(uFrom.x, uFrom.y, la); b *= smoothstep(uFrom.x, uFrom.y, lb); c *= smoothstep(uFrom.x, uFrom.y, lc); d *= smoothstep(uFrom.x, uFrom.y, ld); e *= smoothstep(uFrom.x, uFrom.y, le);         // only what is brighter than the scene's whites blooms (src/grade.js)
     // weight down single very bright pixels so the sun and glints do not flicker
     float wa = 1.0 / (1.0 + dot(a, vec3(0.3))), wb = 1.0 / (1.0 + dot(b, vec3(0.3))), wc = 1.0 / (1.0 + dot(c, vec3(0.3)));
     float wd = 1.0 / (1.0 + dot(d, vec3(0.3))), we = 1.0 / (1.0 + dot(e, vec3(0.3)));
