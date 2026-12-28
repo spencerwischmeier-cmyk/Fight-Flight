@@ -740,6 +740,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     vec2 w = texture(uWeather, W + uShade * INV_SEA).rg;
     sunVis = 1.0 - smoothstep(0.05, 0.55, w.r) * min(0.65 + 1.2 * w.g, 0.90); if (gusty) sunVis = mix(sunVis, 0.3, g);
   }
+  float bigSky = 1.0; if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vec3(P.x, 0.0, P.y), uSunDir); sunVis *= big1.x; bigSky = 0.45 + 0.35 * big1.x + 0.20 * big1.y; }      // (the shadow of a boss: castBig in moment.js. The water under it mirrors its belly, not the sky)
 
   // what stands in the sea that way (an island, a ship): how steeply it stands over this bit of water. x, y: height and distance of what is nearest, z, w: of the tallest
   float stands = 0.0, wide = clamp(dot(look, uSunAz), -1.0, 1.0), bearing = acos(wide) * 0.31830989;
@@ -826,6 +827,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 air = airOf(rimSky, uAirLit, t); float mu = dot(rd, L);
   // the haze below the horizon glows round a low sun as the sky above it does (from high up that glow was half a dome on a ruled line), unless a cloud hides the sun
   if (mu > 0.96) air += uSunE * (nearSun(mu) * textureLod(uClouds, vec2(dot(L, uCamR), dot(L, uCamU)) / max(dot(L, uCamFwd), 0.1) * 0.5 + 0.5, 0.0).a);
+  col *= bigSky;
   return mix(air, col, airLeft(uSeaK.y * t, uSeaM.y * t));      // (src/air.js; uSeaM.y is its thinAir for a metre, from the eye's height)
 }
 

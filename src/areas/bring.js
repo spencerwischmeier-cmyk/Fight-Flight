@@ -18,15 +18,15 @@ export function chartOf(it, n = 384) {
 }
 
 export function bringAreas(lend) {
-  const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area'];
+  const S = game.scenery, flight = game.flight, home = {}, names = ['islands', 'heightAt', 'landBetween', 'base', 'stoneAt', 'archNear', 'falls', 'lighthouses', 'harbour', 'towns', 'gorge', 'north', 'dust', 'area', 'walled'];
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
-  const ground = flight.ground, walls = flight.walls; let scraped = -9; const extra = [];
+  const ground = flight.ground, walls = flight.walls; let scraped = -9, making = null; const extra = [];
   const answer = (it, land) => {
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (!it) return;
     it.chart ??= () => chartOf(it); const A = it.area, all = { x: MID, z: MID, radius: it.heights.half }, low = (x, z) => it.heightAt(x, z);
-    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
+    const mine = { islands: it.islands, heightAt: it.heightAt, landBetween: it.landBetween, walled: it.walled, base: it.base, stoneAt: (x, y, z) => { const g = it.heightAt(x, z); return y > g && it.heightAt(x, z, y) > y; }, archNear: A.archNear ? (x, z) => A.archNear(x - MID, z - MID) : () => 0,
       falls: 0, lighthouses: [], harbour: null, towns: [], gorge: it.gorge ?? null, north: null, area: it, ...(A.scenery ?? {}), ...(land?.kit.scenery ?? {}) };      // (kit.scenery: what its things have to say to the missions, game.scenery.dust and the like)
     for (const n in mine) if (!names.includes(n)) extra.push(n);
     for (const n in mine) Object.defineProperty(S, n, { value: mine[n], writable: true, enumerable: true, configurable: true });
@@ -38,7 +38,7 @@ export function bringAreas(lend) {
       return hit;
     };
   };
-  const areas = game.areas = installAreas({ emit, hooks: { build: it => new GreatLand(it, lend), home: on => { lend.stand.show(on); if (on) lend.homeAgain?.(); }, answer } });
+  const areas = game.areas = installAreas({ emit, hooks: { where: () => making?.where ?? '', build: it => (making = new GreatLand(it, lend)), home: on => { lend.stand.show(on); if (on) lend.homeAgain?.(); }, answer } });
   // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
   const always = game.params?.get?.('area') || null, ui = () => game.ui?.status; let read = null;

@@ -9,6 +9,7 @@ import { SEEN_DEPTH } from '../island-shape.js';
 import { Kit } from './kit.js';
 import { Scatter } from './scatter.js';
 import { inSlices } from '../picture-slices.js';
+import { Giant, trail } from './giant.js';
 
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
 const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
@@ -58,15 +59,15 @@ export class GreatLand {
   *making() {
     const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now();
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
-    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); yield* this._bounds(); yield 0.72;
-    const T = this.T = {}, make = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
+    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); this.where = 'bounds'; yield* this._bounds(); yield 0.72;
+    const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
-    yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; yield* this._shade(); yield 0.92;
-    this._shapes(); yield; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
-    if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
-    if (A.picture) yield this._photo(A.picture);
-    yield* this.kit.finish(); yield 0.98;
+    yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
+    this.where = 'shapes'; this._shapes(); yield; yield* this._tall(); this.where = 'scatter'; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
+    this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
+    this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
       for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
@@ -88,7 +89,7 @@ export class GreatLand {
   // The lowest and the highest ground in every square of 160 m, and in squares of twice that, and so on: what of the land can be in the picture
   *_bounds() {
     const G = this.H.near, n = this.H.n; let m = n >> 3; const list = []; let lo = new Uint16Array(m * m).fill(65535), hi = new Uint16Array(m * m);
-    for (let j = 0, o = 0; j < n; j++) { if (j % 256 === 255) yield; const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
+    for (let j = 0, o = 0; j < n; j++) { if (j % 96 === 95) yield; const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
     list.push({ m, lo, hi });
     while (m > 4) { const w = m >> 1, a = new Uint16Array(w * w).fill(65535), b = new Uint16Array(w * w); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = (j >> 1) * w + (i >> 1), o = j * m + i; if (lo[o] < a[k]) a[k] = lo[o]; if (hi[o] > b[k]) b[k] = hi[o]; } m = w; lo = a; hi = b; list.push({ m, lo, hi }); }
     this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
@@ -103,7 +104,7 @@ export class GreatLand {
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
     const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uBeds: { value: this.beds },
       uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
-      uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...(A.uniforms ?? {}) };
+      uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...trail(), ...(A.uniforms ?? {}) };
     const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: shore ? { SHORE: 1 } : {}, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
     // one square of 8 x 8, its corners in whole numbers, each little square cut the other way than its neighbours (so that no ridge is combed one way)
     const pos = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) pos.push(i, j, 0);
@@ -119,14 +120,29 @@ export class GreatLand {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ri), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 1, 9), 4)); g.instanceCount = 1;
       const m = new THREE.Mesh(g, (A.rim === 'sea' ? this.shore : this.solid).mesh.material); m.name = 'great rim'; m.frustumCulled = false; m.renderOrder = A.rim === 'sea' ? 4 : 901; m.matrixAutoUpdate = false; m.visible = A.rim !== 'sea'; this.group.add(m); this.rim = m; }
   }
+  // Tall rocks that stand by themselves (AREA.tall: [[x, z, how far from there to look for its foot], ...]): from a few kilometres off the land's squares are wider than they are, and each would be drawn as a tent. So each has a
+  // stout shape of its own inside the true one, found by walking out from its middle: near by the land hides it, far off it is what is seen. In the land's own shader, a few thousand triangles for all of them
+  *_tall() {
+    const list = this.A.tall; if (!list?.length) return; const H = this.H, pos = [], idx = [], SIDES = 14, PARTS = [0.93, 0.72, 0.45, 0.2, 0.06];
+    for (const [cx, cz, far] of list) {
+      const top = H.at(cx, cz); let foot = 1e9; for (let k = 0; k < 8; k++) foot = Math.min(foot, H.at(cx + Math.cos(k * 0.785) * far * 1.15, cz + Math.sin(k * 0.785) * far * 1.15)); const high = top - foot; if (!(high > 30)) continue; const from = pos.length / 3;
+      for (let s = 0; s < SIDES; s++) { const a = s / SIDES * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a); let d = 0; for (const q of PARTS) { const y = foot + high * q; while (d < far * 1.2 && H.at(cx + dx * (d + 6), cz + dz * (d + 6)) > y) d += 6; pos.push(cx + dx * d * 0.97, y, cz + dz * d * 0.97); } }
+      pos.push(cx, foot + high * 0.96, cz); const mid = pos.length / 3 - 1, n = PARTS.length;
+      for (let s = 0; s < SIDES; s++) { const a = from + s * n, b = from + (s + 1) % SIDES * n; idx.push(mid, b, a); for (let q = 0; q < n - 1; q++) idx.push(a + q, b + q, a + q + 1, b + q, b + q + 1, a + q + 1); } yield;
+    }
+    if (!idx.length) return; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 0, 10), 4)); g.instanceCount = 1;
+    const m = new THREE.Mesh(g, this.solid.mesh.material); m.name = 'tall rocks'; m.frustumCulled = false; m.renderOrder = 902; m.matrixAutoUpdate = false; this.group.add(m); this.tall = m;
+  }
   show(on) { this.group.visible = on; }
+  // something enormous that crosses it: its shadow, its ruts, its dust, paler air behind it (giant.js). One at a time: the last one's ruts go as the next comes
+  giant(o) { this.great?.gone(); return this.great = new Giant(this, o); }
 
   // ---- each frame: which squares lie where
   update(camera, time, still) {
     if (!this.made || !this.group.visible) return;
     camera.updateMatrixWorld(); const c = camera.position, H = this.H, u = this.u, ex = wrap(c.x - MID), ez = wrap(c.z - MID), under = H.at(ex, ez), over = Math.max(c.y - Math.max(under, 0), 2);
     // (how high he is counts as distance; but flying out over the edge of a canyon must not change every square at once: it follows him, quickly near the ground)
-    const dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; this.up = still || Math.abs(this.up - over) > 3000 ? over : this.up + (over - this.up) * (1 - Math.exp(-dt * (over < this.up ? 3 : 1.2)));
+    const dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const cut = Math.hypot(ex - (this.ex ?? 0), ez - (this.ez ?? 0), c.y - (this.ey ?? 0)) > 500; this.up = still || cut || Math.abs(this.up - over) > 3000 ? over : this.up + (over - this.up) * (1 - Math.exp(-dt * (over < this.up ? 3 : 1.2)));
     const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 64 : K - 5 * Math.min(3, this.lend.world?.spare ?? 0);      // (never under 63: nearer than that a square would begin to turn into the next size before the last smaller one beside it has: tools/areastest)
     u.uReach.value = reach; u.uEye.value.set(ex, this.up, ez);
     // the lens's four sides, through the eye
@@ -137,7 +153,7 @@ export class GreatLand {
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
     for (const L of [this.solid, this.shore]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
     this.laid.pieces = this.solid.n + this.shore.n; this.laid.triangles = this.laid.pieces * M * M * 2;
-    this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
+    this.great?.see(ex, ez); this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
   }
   // one square of size 2 M cells of this level: its four quarters, the nearest first, each drawn at this level or, near enough, gone into
   _visit(level, x, z, size) {
@@ -175,9 +191,9 @@ export class GreatLand {
 
   // everything it had on the chip and in the script, given back
   gone() {
-    this.dead = true; this.made = false; this.job?.stop?.(); this.kit.gone(); this.lend.scene.remove(this.group);
+    this.dead = true; this.made = false; this.great?.gone(); this.great = null; this.job?.stop?.(); this.kit.gone(); this.lend.scene.remove(this.group);
     const seen = new Set(); this.group.traverse(o => { if (o.geometry) seen.add(o.geometry); for (const m of [].concat(o.material ?? [])) seen.add(m); }); for (const x of seen) x.dispose();
-    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.group.clear();
+    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.scatter?.gone(); this.group.clear();
     this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.rim = this.scatter = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
   }
 }

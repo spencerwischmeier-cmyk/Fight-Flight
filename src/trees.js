@@ -204,7 +204,7 @@ void main() {
   vSide = vec3(corner1.x * 2.0, corner1.y, own); vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   // light, as the land under it is lit (LAND_FRAG in scenery.js)
   // (a tree on a slope turned from the sun stands in the shadow of those above it: only its top comes out)
-  float past = cloudSun(w), turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
+  float past = cloudSun(w); if (uBigAt.w > 0.0) past *= bigShade(wp, uSunDir).x; float turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, fract(own2 * 5.3), own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
   vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
