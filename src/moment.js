@@ -122,7 +122,7 @@ export class Moment {
     this.sun.copy(jet.atmo.sunDir); this.light[0] = sun[0]; this.light[1] = sun[1]; this.light[2] = sun[2];
     if (studio) { this.heat = 0; U.uMoAc.value.set(0, 0, 0); U.uMoBc.value.set(0, 0, 0); U.uMoK.value.set(0, 0); this.gun = 0; this.lent = false; return; }
     this.gather(combat, pos);
-    this._into(combat, camera, dt, calm);
+    this._into(combat, camera, dt, inside ? 0.3 * calm : calm);      // (from the seat a third of it: all of his cockpit is dark, and takes it)
     // the gun: a warm flutter on the nose and the canopy's frame while it fires. Not a strobe: it never goes dark between rounds
     const firing = combat && combat.now < (combat.flashT ?? 0);
     this.gun = firing ? 1 : Math.max(0, this.gun - dt * 9);
