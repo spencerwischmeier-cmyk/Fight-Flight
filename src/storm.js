@@ -188,8 +188,8 @@ void main() {
   if (vC.z <= 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (one that cannot be seen is not drawn: near by it would cover the whole picture for nothing)
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   vec3 rd = p - cameraPosition; float dist = max(length(rd), 1.0); rd /= dist;
-  // dark against the pale horizon, and into the dark of the cloud it hangs from
-  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.25, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
+  // dark against the pale horizon, and into the dark of the cloud it hangs from (round 28: 0.40 of the sky's light. At a quarter one five kilometres off was a black block that hung before the haze)
+  vCol = mix(skyLut(normalize(vec3(rd.x, 0.02, rd.z))) * mix(0.40, 0.38, wall) * mix(vec3(1.0), vec3(0.36, 0.47, 0.62), uShut), uLight * 0.24, smoothstep(0.0, 0.7, up));
   // (under a fair sky a shower is a grey veil, half seen through, hanging from one cloud and thinning out on its way down)
   if (fair > 0.5) vCol = mix(skyLut(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z))) * 0.50, uLight * 0.36, 0.45 * up);
   else if (snow > 0.5) { vCol = skyLut(normalize(vec3(rd.x, 0.05, rd.z))) * 1.06; vC.z *= 0.85; }      // (snow is as pale as the sky it comes out of)
