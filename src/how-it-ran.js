@@ -10,7 +10,7 @@ const WHY = {
   launch: 'missile away', special: 'special weapon', hit: 'a hit', kill: 'blast', 'friend:kill': 'blast', splash: 'splash', crash: 'crash', bomb: 'bomb', beam: 'beam', wave: 'new enemies', enemyFlare: 'their flares', respawn: 'new aircraft', friends: 'friends arrive',
   lightning: 'lightning', 'sky:change': 'change of sky', ships: 'ships', ride: 'missile camera', 'ride:end': 'missile camera', 'mission:start': 'mission begins', 'mission:end': 'mission ends', 'mission:objective': 'new objective', 'landing:begin': 'landing', 'landing:touch': 'touchdown', 'landing:wire': 'the wire', begin: 'start',
 };
-const NEAR = 330, APART = 3000, MOST = 3;
+const NEAR = 330, APART = 3000, MOST = 3, LEFT = 'left';
 
 export class HowItRan {
   // store: get(key, otherwise), set(key, words); now: ms; place(): { name, how }: which flight, and what kind of moment ("take-off", "landing", "low over land")
@@ -24,6 +24,7 @@ export class HowItRan {
   say(what) { this.why = what; this.at = this.now(); }
   // a frame of flying took so many ms; pace: ms between frames that count as on time; step: the governor's
   frame(ms, pace, step) {
+    if (ms > 400 && this.why === LEFT && this.now() - this.at < NEAR + ms) return;      // (the phone's own things lay over the game for a moment, which stops it without hiding it: neither flown nor late)
     if (this.n++ === 90) this.name = this.place()?.name ?? ''; this.ms += ms; if (step < this.low) this.low = step; if (step > this.high) this.high = step; if (pace > 20) this.held += ms;
     if (ms <= pace * 1.4) return; this.late++;
     const T = this.top, least = T.length < MOST ? 0 : T[T.length - 1].ms; if (ms <= least) return;
@@ -62,7 +63,7 @@ export function phoneWords(game, { store = game.store, perf = globalThis.perform
 // The lines on their place under the row "Show frame rate"; they are there only while there is something to say.
 export function showRan(ran, game, isOn, doc = globalThis.document) {
   for (const [name, why] of Object.entries(WHY)) on(name, () => ran.say(why));
-  for (const k of ['blur', 'focus']) globalThis.addEventListener?.(k, () => ran.say('the app was left'));      // (the phone's own things pulled over the game for a moment, which stops it without hiding it: no hitch of ours)
+  for (const k of ['blur', 'focus']) globalThis.addEventListener?.(k, () => ran.say(LEFT));
   let el = null;
   return flying => {
     const lines = isOn() ? [...ran.parts(flying), phoneWords(game)] : [], is = lines.some(Boolean); if (!is && !el) return;
