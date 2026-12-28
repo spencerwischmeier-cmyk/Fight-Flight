@@ -152,7 +152,7 @@ function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a).box(0.4, 0, 0.
 
 // The Charter's field on the salt: the runway itself is drawn on the ground (desert.js, its own words); here its sheds, its tower, its fuel, its quarters, all straight and all alike
 function field(kit, T) {
-  const y = 40, GREY = [0.56, 0.55, 0.51], G2 = [0.47, 0.465, 0.44];
+  const y = 40, GREY = [0.40, 0.41, 0.40], G2 = [0.30, 0.32, 0.325];
   FIELD.hangars.forEach(([x, z], i) => { T.put(x, z, 0, 0, y); const P = [[-31, 0], [-31, 9], [-22, 14], [-9, 16.5], [9, 16.5], [22, 14], [31, 9], [31, 0]]; for (let k = 0; k < 7; k++) { const a = P[k], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); T.solid(0, 6, 0).face([[a[0], a[1], -23], [b[0], b[1], -23], [b[0], b[1], 23], [a[0], a[1], 23]], k === 0 || k === 6 ? GREY : G2, 0, [[0, 0], [0, l], [46, l], [46, 0]], 0, 15.2 + i * 0.1); } for (const s of [-1, 1]) for (let k = 1; k < 7; k++) T.solid(0, 6, 0).face([[-31, 0, s * 23], [P[k][0], P[k][1], s * 23], [P[k + 1][0], P[k + 1][1], s * 23]], s > 0 && k > 0 ? [0.035, 0.036, 0.04] : GREY, 0, [[0, 0], [P[k][0] + 31, P[k][1]], [P[k + 1][0] + 31, P[k + 1][1]]], 0, s > 0 ? 1 : 15.3);
     T.box(-27, 24, 0, 12, 8, 1, GREY, PANEL).box(27, 24, 0, 12, 8, 1, GREY, PANEL).box(0, 23.4, 12.4, 14.6, 40, 0.6, i % 2 ? [0.42, 0.07, 0.04] : [0.42, 0.07, 0.04], STEELY); T.box(0, 60, -0.4, 0.12, 74, 74, [0.33, 0.32, 0.30], MUD); T.shadow(x, z, 0, 62, 46, 15); kit.lamp(x - 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.lamp(x + 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.solid?.(x, z, 30, y + 15); });
   // the tower, the quarters in ranks, the fuel, the radar on its mast
