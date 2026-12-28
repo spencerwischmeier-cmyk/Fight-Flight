@@ -49,7 +49,7 @@ for (const s of shots) {
   if (s.eval) await page.evaluate(s.eval);          // a line of JavaScript to run in the page first, e.g. to change a setting
   const r = await page.evaluate(o => window.__flight.still(o), s);
   const opt = { path: s.out, type: s.out.endsWith('.jpg') ? 'jpeg' : 'png', ...(s.out.endsWith('.jpg') ? { quality: 90 } : {}) };
-  if (s.ui) { await new Promise(r => setTimeout(r, 650)); await page.screenshot(opt); } else await (await page.$('#view')).screenshot(opt);      // with the display on top, or the picture alone
+  if (s.ui) { await new Promise(r => setTimeout(r, +(process.env.WAIT ?? 650))); await page.screenshot(opt); } else await (await page.$('#view')).screenshot(opt);      // with the display on top, or the picture alone
   console.log('shot', s.out, JSON.stringify({ ...r, ms: Math.round(r.ms) }));
 }
 if (process.argv[4]) console.log('eval:', JSON.stringify(await page.evaluate(process.argv[4])));

@@ -441,12 +441,14 @@ function watch(ms, drew) {
 function setRate(v) { rateOn = v; put($('rate-said'), v ? sortieSaid() : ''); sayRan(started); ui.fps.hidden = !v; store.set('rate', v ? '1' : '0'); pressed('rate', x => (x === '1') === v); }
 
 // A readout is only written when it has changed: writing the same words again still costs the browser a layout.
-const put = (el, v) => { v = String(v); if (el.textContent !== v) el.textContent = v; };
+// (Into the word that stands there, not a new one in its place: a new one is a change of the page's build, which every `:has` in its styles is asked about again.)
+const put = (el, v) => { v = String(v); const t = el.firstChild; if (t?.nodeType === 3 && !t.nextSibling) { if (t.data !== v) t.data = v; } else if (el.textContent !== v) el.textContent = v; };
+const thousands = n => (Math.abs(n) < 1000 ? String(n) : `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 1000)},${String(Math.abs(n) % 1000).padStart(3, '0')}`);      // (as toLocaleString('en-US') writes it, which makes itself a whole new writer of numbers every time in Safari)
 const railShown = ['', ''];
 function readouts() {
   const P = combat.player;
   put(ui.spd, Math.round(flight.speed * 1.944));
-  put(ui.alt, (Math.round(flight.pos.y * 3.281 / 10) * 10).toLocaleString('en-US'));
+  put(ui.alt, thousands(Math.round(flight.pos.y * 3.281 / 10) * 10));
   put(ui.hdg, String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0'));
   // Mach under the speed and G under the height: small, and amber while the pull is hard enough to tell on the pilot
   if (ui.mach) put(ui.mach, 'M ' + flight.mach.toFixed(2));

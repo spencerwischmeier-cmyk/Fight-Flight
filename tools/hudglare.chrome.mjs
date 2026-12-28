@@ -23,7 +23,7 @@ page.on('pageerror', e => console.log('[pageerror]', String(e).slice(0, 300)));
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 });
 await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&q=low`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForFunction('window.__ready === true', { timeout: 100000 });
-await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{opacity:1!important}.hud,.tools,.pads,.steer{transition:none!important}' });
+await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{opacity:1!important;visibility:visible!important}.hud,.tools,.pads,.steer{transition:none!important}' });
 console.log('ready', Date.now() - t0, 'ms');
 const files = [];
 for (const name of want) {
