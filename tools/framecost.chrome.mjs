@@ -38,10 +38,13 @@ const VIEWS = {
   deck: ['noon', { cam: 'chase', ship: [-6, 110], gear: 1, speed: 0 }],
   // (the sun in the picture: its veil, its star and its ghosts; low, high, near an edge and from the seat. Only when asked for)
   sunlow: ['dusk', { cam: 'chase', pos: [25600, 900, 38400], sun: 0.1 }], sunhigh: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], sun: 0.3 }], sunseat: ['dusk', { cam: 'cockpit', pos: [25600, 1500, 38400], sun: 0.12 }], sunrim: ['dawn', { cam: 'chase', pos: [25600, 600, 38400], sun: 0.55 }],
+  // (the high sky: the two lines, the ring round the sun, the stars, the flakes. Only when asked for)
+  upnoon: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 51, pitch: 26 }], upnight: ['night', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 20, pitch: 28 }], updawn: ['dawn', { cam: 'chase', pos: [25600, 1500, 38400], hdg: 200, pitch: 24 }], ring: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], sun: 0.5 }],
+  town: ['night', { cam: 'chase', pos: [30500, 500, 33500], hdg: 48, pitch: -8 }],
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
-const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
+const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim', 'upnoon', 'upnight', 'updawn', 'ring', 'town'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);

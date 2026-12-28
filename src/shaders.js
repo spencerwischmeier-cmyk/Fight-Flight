@@ -578,8 +578,9 @@ float stars(vec3 rd) {
   else if (a.x >= a.z) { uv = rd.zy / a.x; face = rd.x > 0.0 ? 1.0 : 2.0; }
   else { uv = rd.xy / a.z; face = rd.z > 0.0 ? 3.0 : 4.0; }
   vec2 g = uv * 46.0, id = floor(g);
-  vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9))) + face * 17.0) * 43758.5453);
+  vec3 h; h.z = fract(sin(dot(id, vec2(419.2, 371.9)) + face * 17.0) * 43758.5453);      // (whether there is one first, and where only then)
   if (h.z < 0.72) return 0.0;
+  h.xy = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3))) + face * 17.0) * 43758.5453);
   vec2 su = (id + 0.2 + 0.6 * h.xy) / 46.0;
   float ang = length(normalize(vec3(uv, 1.0)) - normalize(vec3(su, 1.0)));
   // (most are faint and only a few bright: sizes and brightness from one number, so the sky is not sown with equal beads)
@@ -589,7 +590,11 @@ float stars(vec3 rd) {
 
 // the glow close around the sun, in the sky and in the haze over the sea's last miles (behind a storm's sheet no spot, only a paler place)
 // (further than sixty degrees off it is a thousandth of the sky's own light: it ends there, by a hair less everywhere, and half the sky is not asked)
-float nearSun(float mu) { return mu < 0.5 ? 0.0 : uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) - 4.15e-5 : 0.006 * hgPhase(mu, 0.93) - 7.14e-5; }
+// (and the narrow one of the two, a sixtieth of the wide one eighteen degrees off, is asked only within those)
+float nearSun(float mu) {
+  if (mu < 0.5) return 0.0; if (uSunDisc <= 0.5) return 0.006 * hgPhase(mu, 0.93) - 7.14e-5;
+  float k = 0.010 * hgPhase(mu, 0.975) - 4.15e-5; if (mu > 0.95) k += 0.0012 * hgPhase(mu, 0.9965) - 2.12e-5; return k;
+}
 
 // ---- the sea (docs/SCENERY.md, "The sea"). One square of real wind waves (ocean-waves.js: r, g slope along and across the wind, b height, a foam)
 // is laid at three sizes: ripples and chop in squares of 22 m, the wind's waves in squares of 141 m, the swell in squares of 910 m. A breeze and a gale
@@ -830,6 +835,7 @@ float trail(vec2 p, vec4 a, vec2 px, float worn) {
   vec2 d = p - a.xy;
   float back = -dot(d, a.zw), off = dot(d, vec2(-a.w, a.z));
   if (back < 0.0 || back > 24000.0) return 0.0;
+  if (abs(off) > 890.0 + px.x + px.y) return 0.0;      // (round 31: no more than 537 m to either side, or one dot of the eye, and bent by 350 at the most: all the rest of the sky paid for two thin lines)
   float age = back / 24000.0; off = abs(off + (worn - 0.5) * 1400.0 * age * age);      // (the wind up there bends it as it ages)
   float n = dot(vec2(-a.w, a.z), p) / max(length(p), 1.0), foot = length(vec2(px.x * sqrt(max(1.0 - n * n, 0.0)), px.y * n));
   float wide = 20.0 + 380.0 * age * age + 210.0 * age * (worn - 0.35), w = max(wide, foot);
@@ -843,7 +849,9 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
   if (uStars > 0.0) {
     // stars, fewer to be seen close to the moon, and a faint band of those too far to tell apart
     float milk = 1.0 - smoothstep(0.0, 0.34, abs(dot(rd, vec3(0.62, 0.46, -0.636))));
-    c += vec3(0.86, 0.93, 1.0) * uStars * (stars(rd) * (1.0 - smoothstep(0.90, 0.995, mu)) + milk * milk * 0.020 * smoothstep(0.05, 0.4, rd.y) * smoothstep(0.25, 0.75, texture(uNoise, rd.xz * 0.9 + 0.2).r));
+    float lights = stars(rd); if (lights > 0.0) lights *= 1.0 - smoothstep(0.90, 0.995, mu);
+    if (milk > 0.0) lights += milk * milk * 0.020 * smoothstep(0.05, 0.4, rd.y) * smoothstep(0.25, 0.75, texture(uNoise, rd.xz * 0.9 + 0.2).r);
+    if (lights > 0.0) c += vec3(0.86, 0.93, 1.0) * (uStars * lights);
   }
 
   if (uNorthK > 0.0) c += northern(rd, 0.0);
@@ -880,21 +888,24 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
       m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.4) * 1.12 + there * there * (0.08 + 0.06 * hairs), m, thick);
     }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it)
-    if (uHigh.z > 0.0 && sheet > 0.0) {
+    float flakes = uHigh.z > 0.0 && sheet > 0.0 ? uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a) : 0.0;      // (none in a thick sheet)
+    if (flakes > 0.0) {
       vec4 k = texture(uNoise, wide / 7000.0);
       vec2 row = 0.5 + 0.5 * sin(vec2(wide.x / 185.0 + region.g * 50.0 + k.r * 13.0, wide.y / 270.0 + region.r * 40.0 + k.b * 11.0));
-      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.72 + 0.17 * row.x + 0.15 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a));      // (no flakes in a thick sheet)
+      m = mix(m, sheet * (0.12 + 0.76 * smoothstep(0.34, 0.80, k.g * 0.72 + 0.17 * row.x + 0.15 * row.y) * (0.55 + 0.45 * smoothstep(0.38, 0.62, body))), flakes);
     }
+    float line = 0.0; if (uHigh.x > 0.0) {
+      vec2 q2 = rd.xz * tc, px = uPixelAngle * tc * vec2(1.3, 1.3 / max(rd.y, 0.04));
+      line = max(trail(q2, uTrailA, px, fine), trail(q2, uTrailB, px, wisps)); if (line > 0.0) line *= uHigh.x * smoothstep(0.03, 0.12, rd.y);
+    }
+    if (m > 0.0 || line > 0.0) {      // (in the gaps there is nothing to light)
     float fade = smoothstep(0.012, 0.10, rd.y) * exp(-tc / 110000.0);
     vec3 lit = (uSunEHigh * (hgPhase(mu, 0.6) * 1.1 + 0.022) + uAmbZenith * 0.8) * uVeilLook.rgb; if (uVeilLook.a > 0.9) lit *= 1.0 + 1.3 * (body - 0.5) + 0.7 * (patches - 0.5) + 0.35 * (strand - 0.5);      // (a sheet that covers all has thick and thin places too)
     c = mix(c, lit, min(m * uVeilLook.a, 1.0) * fade);
-    if (uHigh.x > 0.0) {
-      vec2 q2 = rd.xz * tc, px = uPixelAngle * tc * vec2(1.3, 1.3 / max(rd.y, 0.04));
-      float line = max(trail(q2, uTrailA, px, fine), trail(q2, uTrailB, px, wisps));
-      c = mix(c, lit * 1.1, line * uHigh.x * smoothstep(0.03, 0.12, rd.y));
+    if (line > 0.0) c = mix(c, lit * 1.1, line);
     }
     // ice in the high sheet: a ring 22 degrees round the sun, and a bright spot on it to either side, level with the sun
-    if (uHigh.y > 0.0 && mu > 0.86) {
+    if (uHigh.y > 0.0 && mu > 0.8910 && mu < 0.9361) {      // (between 27 degrees and 20.6: nothing of it lies further out or in)
       float a = acos(min(mu, 1.0)) * 57.29578, ice = uHigh.y * (0.25 + 0.75 * smoothstep(0.35, 0.65, patches));
       vec3 x = (vec3(21.7, 22.1, 22.5) - a) / 0.65, ring = mix(exp(-x * x), vec3(0.55), smoothstep(22.0, 23.0, a)) * (1.0 - smoothstep(22.6, 27.0, a)) * smoothstep(20.6, 21.6, a);
       float level = exp(-(rd.y - uSunDir.y) * (rd.y - uSunDir.y) * 1100.0);
