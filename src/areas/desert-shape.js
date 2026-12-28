@@ -373,9 +373,11 @@ function pillars(x, z, h) {
   for (let i = 0; i < list.length; i++) {
     const p = list[i], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz > (p[2] + 40) * (p[2] + 40)) continue;
     const c = Math.cos(p[6]), s = Math.sin(p[6]), u = dx * c + dz * s, v = (dz * c - dx * s) / p[5], r = Math.sqrt(u * u + v * v), rad = p[4];
-    const e = r - rad * (1 + 0.38 * noise(x / 120 + p[7], z / 120)) - 7 * noise(x / 52, z / 52 + p[7]);       // metres outside its wall
+    // its wall: in and out by buttresses and alcoves, and fluted all the way round, as sandstone parts along its joints
+    const e = r - rad * (1 + 0.38 * noise(x / 120 + p[7], z / 120)) - 7 * noise(x / 52, z / 52 + p[7]) + 9 * Math.abs(noise(x / 47 + p[7], z / 47 + 5)) - 2;       // metres outside it
     const wide = rad * 0.45 + 34, foot = clamp((wide - e) / wide, 0, 1), skirt = foot * (0.45 + 0.55 * foot) * Math.min(wide * 0.95, p[3] * 0.42);         // what has fallen from it leans against it
-    const k = clamp(-e / 27 + 0.35, 0, 1), top = p[3] * (0.95 + 0.07 * noise(x / 110 + 3, z / 110)) - 14 * smooth(-10, -40, -e - 30) , body = k <= 0 ? 0 : skirt + (top - skirt) * Math.min(1, 1.12 * k);
+    // (every third has a shoulder: a lower storey on one side, where the rest has come down; and no top is a table: broken steps, and a cap that stands back)
+    const k = clamp(-e / 23 + 0.35, 0, 1), own = p[7] * 7.13 % 1, side = own < 0.38 ? smooth(-0.15, 0.30, (u * Math.cos(own * 40) + v * Math.sin(own * 40)) / rad + 0.35 * noise(x / 60, z / 60 + own)) : 0, step = noise(x / 74 + p[7], z / 74), top = p[3] * (0.95 + 0.05 * noise(x / 110 + 3, z / 110) + 0.05 * smooth(0.02, 0.10, step) - 0.36 * side) - 12 * smooth(-10, -40, -e - 30), body = k <= 0 ? 0 : skirt + (top - skirt) * Math.min(1, 1.12 * k);
     up = Math.max(up, skirt, body);
   }
   return h + up;

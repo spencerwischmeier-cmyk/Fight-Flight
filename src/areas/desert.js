@@ -44,12 +44,13 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
+  if (rocky > 0.02) { alb *= mix(1.0, clamp(1.0 + 0.70 * face, 0.5, 1.5) / clamp(1.0 + 1.35 * face, 0.35, 1.7), rocky); N = normalize(mix(N, Ng, 0.38 * rocky)); }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
-    float loose = w.x + w.z + w.w; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); tone.z += up7 * (0.45 + 0.9 * mid) * photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0); }      // (from high up: the rills of the plain once more, as wide as they are from there)
-      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
-      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
+    float loose = w.x + w.z + w.w, up9 = 0.0; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); up9 = up7 * (0.45 + 0.9 * mid) * max(photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0), -0.15); }      // (from high up: the rills of the plain once more, as wide as they are from there)
+      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.7 * up9);
+      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * (d2.x + max(d2.y, -0.13)) + 1.9 * up9 + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * smoothstep(-0.24, -0.36, d2.x) * (1.0 - s1));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
       float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
@@ -105,7 +106,7 @@ export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, h
 const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const LIGHT = /* glsl */`
   // (what the sunlit sand throws back up into the rock: in its shade a red wall glows, it does not go black)
-  if (rocky > 0.02) col += alb * vec3(0.46, 0.215, 0.100) * sunE * (max(uSunDir.y, 0.0) * vCloud * 0.3183 * rocky * (0.5 - 0.5 * N.y) * 0.95);
+  if (rocky > 0.02) { float low9 = 0.5 - 0.5 * N.y; if (low9 > 0.02) col += alb * vec3(0.44, 0.225, 0.115) * sunE * (max(uSunDir.y, 0.0) * vCloud * 0.3183 * low9 * 0.72); }
   if (uLamps > 0.3) {
     vec2 g4 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])} + 52.0); if (abs(g4.y) < 160.0 && g4.x > -300.0 && g4.x < 3100.0) { g4.x -= 560.0 * clamp(floor(g4.x / 560.0 + 0.5), 0.0, 5.0); col += alb * vec3(0.92, 0.95, 1.0) * (uLamps * 0.20 / (1.0 + dot(g4, g4) / 900.0) * smoothstep(-34.0, -22.0, g4.y)); }
 ${POOLS.map(q => `    { vec2 g5 = (land - vec2(${f1(q[0])}, ${f1(q[1])})) / ${f1(q[2])}; float k5 = dot(g5, g5); if (k5 < 6.0) col += alb * mix(vec3(1.0, 0.94, 0.84), vec3(1.0, 0.62, 0.26), ${f1(q[4])}) * (uLamps * ${v2(q[3])} * exp(-k5 * 1.6) * (0.55 + 0.9 * mid)); }`).join('\n')}

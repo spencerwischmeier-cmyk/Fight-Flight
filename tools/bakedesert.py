@@ -47,11 +47,16 @@ for it in range(70):
     for _ in range(60): A = 1 + np.bincount(rcv[ok], (A * 0.9985)[ok], N * N)
     h = h - np.minimum(0.030 * np.sqrt(A.reshape(N, N)) * np.maximum(s, 0.02), np.maximum(s, 0.02) * 0.45); h = h + 0.10 * (soft(h, 1.0) - h) + (0.12 * (np.roll(h, 1, 0) + np.roll(h, -1, 0) + np.roll(h, 1, 1) + np.roll(h, -1, 1) - 4 * h) * (s <= 0)); h -= h.mean()
 flow = np.log2(A.reshape(N, N)); chan = np.clip((soft(flow, 0.75) - 3.6) / 5.0, 0, 1); lit = (np.roll(h, 1, 1) - np.roll(h, -1, 1)) + 0.6 * (np.roll(h, 1, 0) - np.roll(h, -1, 0)); lit = lit / lit.std()
-stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); wash = soft(chan, 1.6); plain = 2.2 * chan ** 1.1 + 3.0 * wash + 0.22 * np.tanh(soft(lit, 0.8)) + 0.22 * stones + 0.55 * np.tanh(1.3 * cloud(1.5, 3, 70)) + 0.13 * cloud(0.6, 30)
+stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); wash = soft(chan, 1.6)
+# (and the dry beds that rain runs in once a year: threads that part and meet again, all going one way, pale with silt)
+def drawn(lo, hi): Q = np.hypot(FX, FY * 2.8); Q1 = np.maximum(Q, 1); v = np.real(np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * Q1 ** -2.1 * (Q >= lo) * (Q <= hi))); return v / v.std()
+bed = np.zeros((N, N)); on = cloud(1.6, 1, 6)
+for lo, wide, much in ((2, 2.6, 1.0), (4, 1.7, 0.8), (7, 1.1, 0.6)): v = drawn(lo, 40); g = np.hypot(np.roll(v, 1, 0) - np.roll(v, -1, 0), np.roll(v, 1, 1) - np.roll(v, -1, 1)) / 2 + 0.012; bed = np.maximum(bed, much * np.exp(-(v / g / (wide * (0.6 + 0.5 * np.clip(on, -1, 1.5) + 0.35))) ** 2) * np.clip(0.55 + 0.7 * on, 0, 1)); on = cloud(1.5, 2, 9)
+wash = np.maximum(wash, 0.5 * bed); plain = 1.6 * chan ** 1.1 + 2.0 * wash + 2.1 * bed + 0.20 * np.tanh(soft(lit, 0.8)) + 0.22 * stones + 0.42 * np.tanh(1.3 * cloud(1.5, 3, 70)) + 0.13 * cloud(0.6, 30)
 # (the bushes: one every four metres or so, thicker along the rills, none of them round)
 bush = np.zeros((N, N)); Y, X = np.mgrid[0:N, 0:N]; want = np.argwhere((wash > 0.10) & (chan < 0.5)); spots = np.concatenate([want[rng.integers(0, len(want), 330)], rng.integers(0, N, (330, 2))])
 for a, b in spots: r = 0.9 + 1.9 * rng.random() ** 1.6; y, x = np.mgrid[-6:7, -6:7]; an = np.arctan2(y, x); ph = rng.random(2) * 6.28; bush[(a + y) % N, (b + x) % N] = np.maximum(bush[(a + y) % N, (b + x) % N], np.clip(r * (1 + 0.22 * np.cos(2 * an + ph[0]) + 0.18 * np.cos(5 * an + ph[1])) + 0.6 - np.hypot(y, x), 0, 1))
-plain = even(plain, 4); plain = plain / plain.std() * 0.8; plain = np.clip(0.5 + plain * 0.105, 0.24, 0.98) * (1 - bush) + bush * 0.07
+plain = even(plain, 4); plain = plain / plain.std() * 0.8; plain = np.clip(0.5 + plain * 0.125, 0.25, 0.98) * (1 - bush) + bush * 0.07
 
 # salt: plates with raised rims, some of them darker with damp
 gap, who = net(170, 1.2); tone = rng.standard_normal(170)[who]; rim = np.exp(-(gap / 1.7) ** 2) - 0.75 * np.exp(-((gap - 5.0) / 2.6) ** 2); gap2, _ = net(700, 0.8); salt = 1.1 * rim + 0.22 * np.exp(-(gap2 / 1.3) ** 2) + 0.22 * tone + 0.35 * cloud(0.9, 6); salt = out(even(salt, 3), 0.085)
