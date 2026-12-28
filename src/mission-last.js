@@ -1,4 +1,4 @@
-// "Evensong", the fifteenth and last mission of the second act: everything the Commodore has left comes for Harrow before it is light. The bombers are
+// "Evensong", the fifteenth and last mission of the second act: everything the Commodore has left comes for Candle Bay (Harrow until round 33) before it is light. The bombers are
 // stopped; then Evensong, from Sundial's own desk, asks the pilots she has talked to every night for years to go home, and one after another they do,
 // the sooner the fewer of the leaving are shot at. The Commodore's own guard never listened to her: for those come friends, among them whoever
 // of the rivals he has beaten. Then the Commodore, one against one, who is told the same thing last of all. `Last` is what runs it; no page in it.
@@ -8,20 +8,22 @@ import { goHome, sendAt, MERCY, shotLeaving } from './mission-hunters.js';
 
 const HIS = 1500, WAY = [-0.727, 0.686];          // points for the last of them, if he gets home; the way they come from, and go back to
 export const EVENSONG = {
-  id: 'evensong', name: 'Evensong', place: 'Over Harrow', sky: 'night', kind: 'last battle', act: 2,
-  blurb: 'Everything the Commodore has left is coming for Harrow before it is light.',
+  id: 'evensong', name: 'Evensong', place: 'Off Candle Bay', area: 'north', sky: 'night', kind: 'last battle', act: 2,
+  medal: { id: 'clear-evensong', name: 'Evensong', text: 'Talk the sky quiet over Candle Bay.' },
+  blurb: 'Everything the Commodore has left is coming for Candle Bay before it is light.',
   checkpoints: true,
-  brief: ['a25Brief1', 'v25Brief2', 'a25Brief3'],
+  brief: ['a25North', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
   lives: 5, leaks: 3, ranks: { S: 14800, A: 12500, B: 9500, easy: { S: 12600, A: 10400, B: 8000 }, hard: { S: 20000, A: 15000, B: 11000 } },
-  goal: { island: 'Harrow', reach: 2600 },
+  goal: { island: 'Hoarfell', reach: 2600, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
+  ship: { x: -7300, z: 6700, toward: { x: -14000, z: 13000 }, speed: 6 }, home: 'carrier',
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },
   last: { sends: [['fighter', 3], ['fighter', 2], ['drone', 3], ['fighter', 3], ['ace', 1], ['fighter', 3], ['fighter', 2]], every: 11, most: 8, first: 13, guard: { easy: 3, normal: 4, hard: 4 }, armour: { easy: 520, normal: 640, hard: 760 }, turns: 0.24 },
-  calls: { leak: 'mLeak', win: 'a25Win' },
+  calls: { leak: 'mLeak', win: 'a25Deck' },
   phases: [
     {
-      goal: 'Stop the bombers', plan: 'Stop four bombers before they reach Harrow', mood: 'last',
+      goal: 'Stop the bombers', plan: 'Stop four bombers before they reach Candle Bay', mood: 'last',
       objective: { type: 'protect' },
       groups: [{ n: 2, kind: 'heavy', loose: true, guns: 0.8, run: 17500, side: -10, height: 2700 }, { n: 2, kind: 'fighter', run: 16500, side: -6, height: 3000, hold: 12 }, { n: 2, at: 16, kind: 'heavy', loose: true, guns: 0.8, run: 18500, side: 22, height: 2700, toast: 'Two more bombers, further left' }],
       start: { toast: 'Four bombers, in from the sea', say: 'a25Go' },
@@ -51,7 +53,7 @@ export const EVENSONG = {
     {
       goal: 'Go home', plan: 'Go home, all of you', mood: 'home',
       objective: { type: 'reach', within: 5200, least: 26 },
-      to: { x: 0, z: 0, name: 'Harrow' }, at: { x: -9000, y: 1900, z: 8500, toward: { x: 0, z: 0 } },
+      to: { x: -7300, y: 120, z: 6700, name: 'Morrow', ship: true }, at: { x: 500, y: 1900, z: 9000, toward: { x: -7300, z: 6700 } },
       start: { say: 'a25Empty' }, tips: [{ at: 12, say: 'w25Home' }],
     },
   ],
@@ -129,7 +131,10 @@ export class Last {
   owns() { return false; }
   down() {}
   rows() { return [['Let go home', String(this.spared + (this.his === 'home' ? 1 : 0)), this.spared * MERCY + (this.his === 'home' ? HIS : 0)], ...shotLeaving(this)]; }
-  mark(marks) { const was = marks.length; marks.length = 0; return was > 0; }
+  mark(marks, pool, phase) {
+    const was = marks.length, to = this.m.phases[phase]?.to; marks.length = 0; if (!to && phase > 0) return was > 0;
+    const S = to && this.tell.ship()?.pos, k = pool[0], w = to ? to.name : this.goal.name, old = k.name; k.x = to ? S?.x ?? this.goal.x + to.x : this.goal.x; k.y = 60; k.z = to ? S?.z ?? this.goal.z + to.z : this.goal.z; k.name = w; marks[0] = k; return was !== 1 || old !== w;          // (what the bombers are after, and the way home)
+  }
   keep() { return { spared: this.spared, unkind: this.unkind, shame: this.shame, his: this.his }; }
   release() { for (const f of [...this.wings, ...this.old]) f.pilot = null; this.wings = []; this.old = []; this.leaving.clear(); }
 }

@@ -645,6 +645,7 @@ const showBase = () => mode === 'free' || !!game.missions?.goal?.base;
 function landMaps() {
   const S = game.scenery;
   if (!S?.islands?.length || !S.heightAt) return null;
+  if (S.area) { const m = S.area.chart?.(); return m ? [m] : null; }      // (another country is up: one picture of all of it, src/areas/bring.js)
   return S.islands.map(isl => {
     const n = 28, c = document.createElement('canvas');
     c.width = c.height = n;
@@ -1176,7 +1177,7 @@ async function boot() {
   // (`at` is a list of places the objective is about, { x, y, z } each: the display marks them)
   on('mission:objective', o => { hud.goal = !!(o && o.text); hud.marks = o && Array.isArray(o.at) && o.at.length ? o.at : null; });
   on('mission:end', () => { hud.goal = false; hud.marks = null; });
-  on('scenery:ready', () => { hud.land = landMaps(); });
+  on('scenery:ready', () => { hud.land = landMaps(); }); on('area:change', () => { hud.land = landMaps(); world.reset = true; });
   // another aircraft on screen, or another one chosen: the pilot's eye and the engine's voice follow
   on('airframe', fitAircraft);
   on('progress:change', fitAircraft);
@@ -1202,6 +1203,7 @@ async function boot() {
     if (!mine.has(k) && typeof fn === 'function') controls.on[k] = (a, b) => { if (!paused && !nav.busy) fn(a, b); };
   }
 
+  if (params.has('area')) await setUp('country', () => game.areas?.go(params.get('area')));      // (?area=desert: begins there, src/areas/)
   fitAircraft(); showErrors(book); installPhone({ game, sound, surface: $('touch'), pads: document.querySelector('.pads') });
   if (STILL) { installTestHook(); return; }
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)

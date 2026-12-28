@@ -11,8 +11,8 @@ import puppeteer from 'puppeteer-core';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q|plane|spare)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
-const folders = process.argv.slice(2).filter(a => !/^(out|only|q|plane|spare)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
+const opt = Object.fromEntries(process.argv.slice(2).filter(a => /^(out|only|q|plane|spare|views)=/.test(a)).map(a => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+const folders = process.argv.slice(2).filter(a => !/^(out|only|q|plane|spare|views)=/.test(a) && a !== 'lean'), lean = process.argv.includes('lean');
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const HOOK = "window.__draw = draw; window.__small = typeof shadowPicture === 'function' ? shadowPicture : null; window.__jet = jet; window.__ready = true;";
 const serve = root => new Promise(done => {
@@ -43,8 +43,10 @@ const VIEWS = {
   town: ['night', { cam: 'chase', pos: [30500, 500, 33500], hdg: 48, pitch: -8 }],
   surfaces: ['noon', { cam: 'orbit', orbit: 2.6, dist: 14, height: -6, x: 1, y: 1, yaw: 1, brake: 1, gear: 1, damage: 80 }],      // (from below, every moving surface over, wheels down, and torn: is the picture the same?)
 };
+// (views='{"canyon": ["noon", {"cam": "chase", "pos": [x, y, z], "hdg": -60}]}': places of one's own; with q=area=desert those of another country, src/areas/)
+if (opt.views) for (const [k, v] of Object.entries(JSON.parse(opt.views))) VIEWS[k] = v;
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 });
-const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim', 'upnoon', 'upnight', 'updawn', 'ring', 'town'], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
+const ASKED = ['field', 'across', 'final', 'deck', 'sunlow', 'sunhigh', 'sunseat', 'sunrim', 'upnoon', 'upnight', 'updawn', 'ring', 'town', ...Object.keys(JSON.parse(opt.views ?? '{}'))], TELL = [...ASKED, 'noon', 'fight', 'storm', 'dusk', 'seat'];
 const all = {}, t0 = Date.now(), copies = [];
 for (const folder of folders) {
   const root = path.resolve(folder), server = await serve(root), page = await browser.newPage(), tag = path.basename(root);

@@ -19,6 +19,7 @@ import { dailyFor, dayKey, dayWords, TWISTS, readDaily, recordDay, dayOf, streak
 import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
+import { JOBS_THREE } from './mission-act3.js';
 import { ACTS, actOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
@@ -54,6 +55,7 @@ const KEPT = 'campaign-kept', rowsOf = (jet = null) => rowsBy(saved, { jet, all:
 // The extra missions: all of them open once the first act's last has been won.
 const extras = (jet = null) => { const open = openAll() || !!saved[MISSIONS.at(-1).id]?.cleared; return listFor(EXTRAS, saved, jet).map(x => ({ ...x, unlocked: open, extra: true })); };
 const speaker = k => (who => (who === 'drover' ? 'Drover One' : who === 'wing' ? 'Ember Two' : SPEAKERS[who] ?? 'Sundial'))(LINES[k]?.who);          // (who says a line, by name)
+Object.assign(JOBS, JOBS_THREE);          // (what runs the third act's: src/mission-act3.js)
 const num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
@@ -512,8 +514,8 @@ const boated = {
 const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
-  ship: () => (ship && game.carrier?.pos ? game.carrier : null), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
-  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
+  ship: () => (ship && game.carrier?.pos ? game.carrier : null), north: m => drawn()?.putNorth?.(m) ?? null, lamps: on => game.scenery?.north?.lamps?.(on), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
+  toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, scenery: () => game.scenery, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
   narrow: () => globalThis.innerWidth < globalThis.innerHeight, bolt: (x, y, z) => game.scenery?.storm?.strikeOn?.(x, y, z), convoy: () => drove, rival: () => rival, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain, name = 'bigBoom') => game.sound?.play?.(name, { pos, gain, ref: 1800 }),
 };
 // The storm breaks: the page goes pale for a moment, as when a jet comes out of cloud into the sun, the sky is changed
@@ -568,7 +570,7 @@ function lowTick(dt) {
     const ch = run.mission.low.chase;
     if (ch && chased < (ch.most ?? 2)) { io.spawn({ ...ch, bearing: ch.bearings[chased % ch.bearings.length] }); chased++; }
   } else if (watch.in && watch.m > 0.08) {
-    if (beamT <= 0) { beamT = 9; game.toast?.(watch.above ? `Radar has you: get under ${BEAM.high} m` : 'In a radar beam: get out of the ring', 'bad'); say(watch.above ? calls.high : calls.beam, 5, 0.3, 4); nearly = true; }
+    if (beamT <= 0) { beamT = 9; game.toast?.(watch.above ? `Radar has you: get under ${watch.b.high} m` : 'In a radar beam: get out of the ring', 'bad'); say(watch.above ? calls.high : calls.beam, 5, 0.3, 4); nearly = true; }
     if (Math.floor(watch.m * 5) > Math.floor(was * 5)) game.sound?.beep?.(520 + 420 * watch.m, 0.06, 0.1);        // (it rises as they make up their minds)
     if (watch.m > 0.45) nearly = true;
   } else if (nearly && !watch.in && watch.m < 0.3) { nearly = false; if (was > 0 && !awake.size) say(calls.missed, 4, 0.5, 5); }        // (that was close: an enemy wonders what went by)
@@ -592,10 +594,10 @@ function drawBeams(hud) {
   const fx = -Math.sin(fl.heading), fz = -Math.cos(fl.heading), reach = hud.radar?.range ?? 9000, s = rr / reach;
   let any = false;
   for (const r of dishes) {
-    if (!r.live || Math.hypot(r.x, r.z) > reach + BEAM.reach) continue;
+    if (!r.live || Math.hypot(r.x, r.z) > reach + (watch?.b.reach ?? BEAM.reach)) continue;
     if (!any) { any = true; g.save(); g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.clip(); }
     const x = rx + (r.x * -fz + r.z * fx) * s, y = ry - (r.x * fx + r.z * fz) * s;
-    g.beginPath(); g.arc(x, y, BEAM.reach * s, 0, 7);
+    g.beginPath(); g.arc(x, y, (watch?.b.reach ?? BEAM.reach) * s, 0, 7);
     g.fillStyle = watch.in === r ? 'rgba(255,92,70,.5)' : 'rgba(255,92,70,.2)'; g.fill();
     g.strokeStyle = 'rgba(255,120,90,.9)'; g.lineWidth = 1; g.stroke();
   }
@@ -620,7 +622,7 @@ function place(m, back = null) {
     ship = !!game.carrier?.place; game.carrier?.place?.({ x: goal.x + S.x, z: goal.z + S.z, heading: Math.atan2(-(S.toward.x - S.x), -(S.toward.z - S.z)), speed: S.speed });
     if (ship && game.takeoff) game.takeoff.from = m.from ?? null;
   }
-  if (m.low) { watch = new Watch(clearLine, levelNow()); watch.rest = 3; }
+  if (m.low) { watch = new Watch(clearLine, levelNow(), m.low.beam); watch.rest = 3; }
   // the transports set out from the start of their line (or from where they had got to), and the player beside them
   if (m.convoy && f) {
     const was = back?.keep?.convoy ?? null, L = new Line(m.convoy, goal, was?.along ?? 0), p = L.place(0, -2300, spot);       // (well behind and a little above, so all three are in front of him as it begins)
@@ -1045,7 +1047,8 @@ function onRespawn() {
   // (a low run is taken up again low, over the sea, with nobody looking for ten seconds: put back at two and a half
   // thousand metres, every radar for miles would have the jet before the player could do a thing about it)
   const way = run.mission.gorge ? run.mission.phases[Math.max(0, run.phase)] : null;
-  if (way && !way.via) {       // (a part with no marks along it has a place of its own to begin again from)
+  if (job?.again?.()) game.combat.player.pos.copy?.(game.flight.pos);          // (NORTH: a mission's class may have a place of its own to begin again from)
+  else if (way && !way.via) {       // (a part with no marks along it has a place of its own to begin again from)
     if (way.at) { setOff(goal.x + way.at.x, way.at.y, goal.z + way.at.z, way.at.toward.x - way.at.x, way.at.toward.z - way.at.z); game.combat.player.pos.copy?.(game.flight.pos); }
     watch.rest = 8; watch.m = 0;
   } else if (way) {       // (in a gorge: over the water at the last mark passed, pointing at the next)
@@ -1172,6 +1175,7 @@ function skyAt(m, back) { let s = m?.sky; if (back) for (let i = 0; i < back.pha
 function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
   if (!it || !it.unlocked || game.started) return false;
+  const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true;
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
   game.scenery?.setSky?.(skyAt(byId(id), back));      // each mission has its own time of day (when the scenery can do it)
@@ -1383,7 +1387,9 @@ function showBrief(id, again = false) {
   for (const p of m.phases) if (p.turn) game.scenery?.prepareSky?.(p.turn[0], true);          // (and any it will turn to)
   // the ship he starts from and the station are built now, a step a frame, not in the first moment of the flight
   if (m.ship && game.ahead) { const S = game.combat?.station; if (game.carrier?.ahead) game.ahead.want('ship', () => game.carrier.ahead(), true); if (S?.ahead) game.ahead.want('station', () => S.ahead(), true); }
+  if (m.look && game.ahead) { wantBehind('act2'); game.ahead.want('north look', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; behind('act2')?.readyNorth(m); }); }
   if ((m.rescue || m.raid || m.lamp) && game.ahead) { wantBehind('act2'); game.ahead.want(m.raid ? 'lamps' : 'raft', function* () { while (!behind('act2') && !lost('act2')) yield 'wait'; const s = behind('act2'); s?.readyRaft(); yield; if (m.raid) s?.readyLamps(m.raid.lamps.length); }); }
+  if (m.act === 3 && game.ahead) { wantBehind('act3'); game.ahead.want('act3-' + m.id, function* () { while (!behind('act3') && !lost('act3')) yield 'wait'; const s = behind('act3'); if (s) yield* s.readyAct3(game.combat, m); }); }          // (src/act3-show.js)
   game.sound?.expect?.(m);                    // (this mission's radio lines are fetched now)
   // Sundial reads the briefing out, once its lines have been recorded (until then the words above are all there is)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (and stops reading the one before, seen in a browser: it went on over the next)
@@ -1410,7 +1416,7 @@ function showDebrief() {
     : m.hints?.[r.why] ? m.hints[r.why]
     : m.daily?.twist === 'fuel' && r.why === 'time' ? 'Boost straight from one group to the next, and fire as soon as the box turns red.'
     : r.why === 'convoy' ? 'Meet each flight before it reaches the transports. A lock or a hit turns it on you and off them.'
-      : m.low ? `Stay under ${BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`
+      : m.low ? `Stay under ${m.low.beam?.high ?? BEAM.high} m, and out of the red rings on the radar. Land between you and a radar hides you.`
       : m.cruiser ? 'Her radar first: without it her gunners shoot wide, and no more fighters come. Turn all the time you are near her.'
       : m.boat && r.why === 'leak' ? 'The missile nearest the town first. Turn in behind it: it is slower than you, and it never turns.'
       : r.why === 'time' ? 'Boost between groups, and fire as soon as the box turns red.'
