@@ -515,7 +515,8 @@ const boated = {
 const drawn = () => (game.jet?.scene ? behind('act2') : null);
 // And what a mission of the second act may do (src/mission-act2.js).
 const jobbed = {
-  ship: () => (ship && game.carrier?.pos ? game.carrier : null), north: m => drawn()?.putNorth?.(m) ?? null, lamps: on => game.scenery?.north?.lamps?.(on), raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
+  ship: () => (ship && game.carrier?.pos ? game.carrier : null), north: m => drawn()?.putNorth?.(m) ?? null, lamps: on => game.scenery?.north?.lamps?.(on), boss: () => game.boss, hunted, hunt: h => { hunt = h; },          // (hunt: a great ship of the class's own, counted as the Nightwharf is: src/mission-longnight.js)
+  raft: (at, bare) => drawn()?.putRaft(at, bare) ?? null, beams: n => drawn()?.putLamps(n) ?? null, targets: () => targets, boost: () => game.flight?.boost ?? 0, beaten: () => RIVALS.filter(r => saved[r.id]?.cleared), leaked: () => leaked(), setOff: (...a) => setOff(...a), say: (...a) => say(...a),
   toast: (t, k) => game.toast?.(t, k), beep: (hz, s, g, shape) => game.sound?.beep?.(hz, s, g, shape), harbour: () => game.scenery?.harbour, base: () => game.scenery?.base, scenery: () => game.scenery, wrap, noLeaks: () => { ui.leakBox.hidden = true; },
   narrow: () => globalThis.innerWidth < globalThis.innerHeight, bolt: (x, y, z) => game.scenery?.storm?.strikeOn?.(x, y, z), convoy: () => drove, rival: () => rival, level: (x, z) => (game.scenery?.heightAt ? levelSpot(game.scenery.heightAt, x, z, 420, {}) : null), boom: (pos, gain, name = 'bigBoom') => game.sound?.play?.(name, { pos, gain, ref: 1800 }),
 };
@@ -1659,8 +1660,10 @@ export function install() {
   // a transport under fire: its captain says so, once in a while; and when it has lost half of what it can take
   on('friend:hit', f => { if (!run || run.over || !(drove?.has(f) || job?.has?.(f)) || !f.alive || f.hp <= 0) return; const c = run.mission.calls ?? {}, half = f.hp < f.maxHp * 0.5; if (job?.shot) job.shot(); else if (half && c.hit) say(c.hit, 5, 0.3, 5, 40); else if (c.fire) say(c.fire, 4, 0.3, 4, 45); });
   // the flying fortress loses a part, or its core and with it the fight (counted then: nothing it does after matters)
-  on('fortress:part', p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
-  on('fortress:phase', p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });
+  for (const ship of ['fortress', 'longnight']) {
+  on(`${ship}:part`, p => { if (!run || run.over || !hunt) return; hunt.part(p.kind); run.part(FORT[p.kind]?.score ?? 0, p.by); });
+  on(`${ship}:phase`, p => { if (!run || run.over || !hunt || p.phase !== 'falling') return; hunt.part('core'); run.part(FORT.core.score, p.fortress?.by ?? null); });
+  }
   // the same for the Ironwake
   on('cruiser:part', p => { if (!run || run.over || !run.mission.cruiser) return; hunt.part(p.kind); run.part(game.combat.cruiser.S.kinds[p.kind]?.score ?? 0, p.by); });
   on('cruiser:phase', p => { if (!run || run.over || !run.mission.cruiser || p.phase !== 'falling') return; run.part(game.combat.cruiser.S.kinds.core.score, p.fortress?.by ?? null); });

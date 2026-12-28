@@ -481,7 +481,7 @@ export function score(mission, t) {
   if (low) rows.splice(1, 0, ['Seen by radar', t.seen ? `${t.seen} ${t.seen === 1 ? 'time' : 'times'}` : t.unseen ? 'Never' : 'No', seen + unseen]);
   if (t.friendParts) rows.splice(1, 0, ['Parts shot away by friends', String(t.friendParts), 0]);
   if (t.spared) rows.splice(1, 0, ['Jets never called in', String(t.spared), t.sparePoints]);
-  if (mission.fort || mission.cruiser || mission.boat) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
+  if (mission.fort || mission.cruiser || mission.boat || mission.night) rows.splice(1, 0, ['Parts shot away', String(t.parts ?? 0), t.partPoints ?? 0]);
   if (t.extra?.length) rows.splice(1, 0, ...t.extra);
   if (mission.leaks) rows.push([leakWords(mission).row, String(t.leaks ?? 0), leaks]);
   if (t.won && sub > raw) rows.push(['Won all the same', 'Yes', sub - raw]);

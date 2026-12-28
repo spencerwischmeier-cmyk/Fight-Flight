@@ -13,15 +13,15 @@ export const ICE = {
   brief: ['a29Brief1', 'v29Brief2', 'a29Brief3'],
   expect: 'Up the fjord between the walls, then the ice front at its head. Three slabs of ice stand over the cave: hit them and they fall. Pull up over the glacier in time.',
   suits: { by: 'turn', text: 'One that turns well does best: there is little room at the head of the Sound.' },
-  lives: 5, par: 260, ranks: { S: 11000, A: 9000, B: 6500 },
+  lives: 5, par: 260, ranks: { S: 10600, A: 8500, B: 5000, easy: { S: 10000, A: 8300, B: 6500 }, hard: { S: 13200, A: 8500, B: 5000 } },
   look: 'front',
   whys: { boat: 'The boat got out from under the ice' },
-  hints: { boat: 'Do not wait for the guns. The slabs first: each takes two missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },
+  hints: { boat: 'Do not wait for the guns. The slabs first: each takes three missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },
   goal: { island: 'Hoarfell', reach: 2600 },
-  ship: { x: -9000, z: 7500, toward: { x: -3635, z: 2997 }, speed: 6 }, home: 'carrier',
-  start: { at: { x: -7300, y: 420, z: 6050, toward: { x: -4600, z: 3700 } } },
+  ship: { x: -9000, z: 7500, toward: { x: -3635, z: 2997 }, speed: 6 }, from: 'carrier', home: 'carrier',
+  start: { at: { x: -8300, y: 190, z: 6910, toward: { x: -4400, z: 3480 } } },
   // the three slabs (metres from the goal, on the edge of the water under the ice front), how much each takes; how long until the boat is out
-  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 115, time: { easy: 260, normal: 220, hard: 165 } },
+  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 175, time: { easy: 260, normal: 225, hard: 180 } },
   calls: { win: 'a29Win' },
   phases: [
     {
@@ -49,7 +49,7 @@ export const ICE = {
       goal: 'Get out over the glacier', plan: 'Then out over the glacier, past whoever comes', mood: 'last',
       objective: { type: 'destroyAll' },
       at: { x: 1330, y: 1500, z: -3600, toward: { x: 1330, z: -6000 } },
-      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: -25, distance: 6500, height: 1900, hold: 7, toast: 'They saw the ice come down' }, { n: 2, at: 16, kind: 'ace', bearing: 40, distance: 7500, height: 2200, hold: 7, toast: 'Two aces, over the snow' }],
+      groups: [{ n: 2, at: 1, kind: 'fighter', bearing: -25, distance: 6500, height: 1900, hold: 7, toast: 'They saw the ice come down' }, { n: 2, at: 16, kind: 'ace', bearing: 40, distance: 7500, height: 2200, hold: 7, toast: 'Two aces, over the snow' }, { n: 3, at: 34, kind: 'fighter', bearing: -140, distance: 7000, height: 1900, hold: 7, toast: 'Three more, up the glacier' }],
       start: { say: 'c29Boat' }, tips: [{ at: 9, say: 'v29Ask' }],
       done: { toast: 'Nobody left behind you' }, rest: 3,
     },
@@ -74,15 +74,15 @@ export class Ice extends NorthJob {
     this.stood = true;
   }
   _fall(s) {
-    s.down = 0.01; this.fell++; const C = this.C; this._a.copy(s.at).setY(30); this.puff(this._a, 10, 0, 2, 12, 60, 3.2, 14, 52, 'spout'); this.tell.boom?.(s.at, 1);
+    s.down = 0.01; this.fell++; const C = this.C; this._a.copy(s.at).setY(30); this.puff(this._a, 10, 0, 2, 12, 60, 3.2, 14, 52); this.tell.boom?.(s.at, 1);
     if (this.fell === 1) this.tell.say('a29One', 6, 0.5, 6); else if (this.fell === 2) this.tell.say('v29Two', 6, 0.5, 6);
     if (this.fell < 3) this.tell.toast(this.fell === 1 ? 'One slab down: two more' : 'Two down: one more', 'good');
   }
   _falling(dt) {
     for (const s of this.slabs) {
       if (!(s.down > 0) || s.down >= 1) continue; const was = s.down; s.down = Math.min(1, s.down + dt / 3.4); this.near(s.at);
-      if (was < 0.55 && s.down >= 0.55) { this._a.copy(s.at).setY(2); for (let i = -3; i <= 3; i++) { this._a.set(s.at.x + i * 32, 3, s.at.z + 44); this.puff(this._a, 4, i * 3, 30 - 4 * Math.abs(i), 13, 16, 3.6, 14, 62, 'spout'); } }          // (it goes into the water)
-      else if (Math.random() < dt * 16) { this._a.copy(s.at).setY(6 + 50 * (1 - s.down)); this._a.x += (Math.random() - 0.5) * 190; this._a.z += 34; this.puff(this._a, 1, 0, 6, 8, 8, 3, 14, 46, 'spout'); }
+      if (was < 0.55 && s.down >= 0.55) { this._a.copy(s.at).setY(2); for (let i = -3; i <= 3; i++) { this._a.set(s.at.x + i * 32, 3, s.at.z + 44); this.puff(this._a, 5, i * 3, 26 - 4 * Math.abs(i), 13, 18, 4, 22, 84); } }          // (it goes into the water)
+      else if (Math.random() < dt * 16) { this._a.copy(s.at).setY(6 + 50 * (1 - s.down)); this._a.x += (Math.random() - 0.5) * 190; this._a.z += 34; this.puff(this._a, 1, 0, 6, 8, 8, 3, 14, 46); }
     }
     if (this.phase < 3) this.see(dt)?.lay(this.slabs, this.phase === 1 ? clamp(1 - (this.time - this.pt) / 45, 0, 1) : 0);          // (her bow comes out in the last of the time)
   }

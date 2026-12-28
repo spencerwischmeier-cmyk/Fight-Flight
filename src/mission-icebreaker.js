@@ -14,7 +14,7 @@ export const ICEBREAKER = {
   brief: ['a27Brief1', 'a27Brief2', 'v27Brief3'],
   expect: 'Only the icebreaker matters: with her gone the ice closes round the others. Her bow is thick, her stern is not. The five behind her have the guns.',
   suits: { by: 'missiles', text: 'One that carries a lot does well: she takes a great deal of stopping.' },
-  lives: 4, par: 240, ranks: { S: 11000, A: 9000, B: 6500 },
+  lives: 4, par: 240, ranks: { S: 10800, A: 9800, B: 7000, easy: { S: 8800, A: 8100, B: 6500 }, hard: { S: 13500, A: 11000, B: 8000 } },
   look: 'pack',
   whys: { through: 'The icebreaker reached open water' },
   hints: { through: 'Leave the five alone. Come at her from behind: a hit on her stern counts twice.', down: 'Come in low along the ice from the side, and turn away over her and not over the five.' },

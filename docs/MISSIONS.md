@@ -287,19 +287,23 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The harbour itself* (`src/harbour.js`: docks round the two hulls, cranes, quay, mole), laid round the numbers in `LIGHTSOUT.raid`: move one and tell them. `game.scenery.harbour.power(false)` as the power house falls.
 - *Drover* sits at the mole for 30 s (`src/mission-drover.js`, which Small Light flies too). Evensong comes out with him, and the cat. Points: 2,000 less 60 for every second in the light.
 - `src/mission-lamps.js` draws the beams: one draw call, 168 triangles.
-### Evensong (`src/mission-last.js`)
+### Evensong (`src/mission-last.js`, `src/mission-longnight.js`), and the boss of the act
 
 - *The bombers* are the ordinary rules (`protect`, three through lose it). Then sixteen to twenty of theirs come in flights (`sends`), and every few seconds Evensong talks one round (`_turn`: the furthest from him, not the one he has a lock on; 7.5 s apart, 0.6 s less for each who has gone).
-  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. It is worth nothing either (`shotLeaving`), and one who gets home is worth 600 (round 21: before, whoever shot at everybody scored 5,000 more than whoever let them go). The part is over when nobody is left who has not gone, been sent, or fallen.
-- *The guard*: three or four aces who do not listen. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
-- *The Commodore* is a named ace (`spawnAce`); the friends go round five kilometres off (`_aside`). At 24% of his armour Evensong tells him to turn for home, and he does: to let him go is worth 1,500, to shoot him an ace's points, and the mission is won either way.
+  A leaving jet shot down by him (not by a wingman) keeps everybody else for 18 s. It is worth nothing either (`shotLeaving`), and one who gets home is worth 600. The part is over when nobody is left who has not gone, been sent, or fallen.
+- *The omen* (part three, `last.omen` seconds): the sky is empty, the stars go out in a row, something hums. The class calls `game.boss?.omen?.(k)` each frame, k from 0 to 1; what is made of it is the stage's (`docs/BOSSES.md`).
+- *The Long Night* (round 33; until then the Commodore came in an aircraft of his own): his airship, the boss. `LongNight` is a `Hunt` (`mission-fortress.js`) that is never hidden: she comes down from `night.high` to `night.y` and turns over open sea five to eight km off the town (`night.route`). Her parts are counted by the rules' own objectives: gun decks (`parts`: turret, launcher, radar), engines, the heart (`core`), her fall (`clear`).
+  `combat.longnight` and `combat.spawnLongNight` where the fight has her, the Nightwharf in her place where it has not. `night.soft` is each kind of part's share of the usual armour. A checkpoint at every step: `keep().night` is the Hunt's own.
+  The missions' side takes a ship that a class brings itself by `tell.hunt(h)`; the briefing says nothing of her (`plan: false`), only "whatever the Commodore has left".
+- *The guard*: one to three aces come with her. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
+- Evensong tries to talk him down to the last; when she falls he asks for a heading and takes her clear of the town. It is night with northern lights until then, and dawn 40 s later. The chest of papers in the last part is what the third act begins with.
 - The act has a closing screen of its own (`showEnd(2)`, `CLOSING2`), from the last debrief and from "Campaign report" on the list.
 - `node tools/missionmomenttest.node.mjs [first|field|thorn|rail|powder|lamp|straggler|wedge|struck|twin|gate]` (round 22, twenty seconds): each moment and each rival's trick by itself.
 - `tools/missionshots.mjs` is a list of pictures as steps; `node tools/missionshots.node.mjs [picture number]` plays it on the real page in plain Node (does every moment come, does every camera look at something), and `missionact2test.chrome.mjs 640 300 shots` takes them (`FROM=48`: from that picture on).
 - `node tools/missionwords.node.mjs [mission|all] [level] [dice] [sharp|fair|slow]` (round 21): what the radio says in a mission, as it falls in a real flight, with the real radio and the recordings' lengths; names every line dropped, cut short, or begun over four seconds late. `TOASTS=1`: the notices too. A notice may have a `wait` and a `ttl` for its line.
 - `node tools/missionact2test.chrome.mjs 640 300 moments`: pictures of round 21's moments only.
 - `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
-- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
+- `node tools/missionact2test.node.mjs [level] [flights] [show]` flies the five of round 20, both ways, alone, slow, and from checkpoints (`PART=evensong`: one mission's checks); `ONLY=small-light:7` one flight of any of the ten (`BY=slow`). `tools/missionranks.node.mjs` knows them too.
 
 ## Act three (round 33)
 
