@@ -24,7 +24,7 @@ export const CANDLE = {
   from: 'carrier', home: 'carrier',
   start: { at: { x: -9000, y: 190, z: 4750, toward: { x: -2000, z: 800 } } },
   // the way in, metres from the town; how far each boat still has to go as it begins, and how fast; how often one can be hit; how long the town is dark after a hit on the quay
-  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.3 }, more: { easy: -1, normal: 0, hard: 0 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.5 }, dark: 13, last: 9 },
+  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.4 }, more: { easy: -1, normal: 0, hard: 0 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.58 }, tough: { easy: 2, normal: 1, hard: 2 }, dark: 13, last: 9 },
   calls: { leak: ['d28Lost', null, 'd28Lost2', null], win: 'a28Win' },
   phases: [
     {
@@ -94,7 +94,7 @@ export class Candle extends NorthJob {
     }
     for (const b of this.boats) {
       if (b.state !== 'out' || b.f.hp >= SOLID) continue; b.f.hp = SOLID; b.hits++; b.v *= 0.3; this._a.copy(b.f.pos).setY(2); C.groundBlast?.(this._a, 0.6, true);
-      if (b.hits >= this.B.takes[this.level] + (b === this.last ? 1 : 0)) { b.state = 'lost'; b.f.alive = false; this.lost++; this.tell.toast('A boat is gone', 'bad'); this.tell.leaked(); if (b === this.last) this.facts.failed = 'last'; } else this.tell.toast('A boat is hit, and still afloat', 'bad');
+      if (b.hits >= this.B.takes[this.level] + (b === this.last ? this.B.tough[this.level] : 0)) { b.state = 'lost'; b.f.alive = false; this.lost++; this.tell.toast('A boat is gone', 'bad'); this.tell.leaked(); if (b === this.last) this.facts.failed = 'last'; } else this.tell.toast('A boat is hit, and still afloat', 'bad');
     }
   }
   update(dt, run) {

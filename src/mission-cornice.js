@@ -30,7 +30,7 @@ export const CORNICE = {
   // the lips on the edge of the wall and what lies under each (metres from the goal); the road; the lorries: how many, how fast, when they set out, how far it is to the plain, how often a battery fires at them and how often it hits
   wall: {
     lips: [{ top: [-2600, -2700], foot: [-3270, -2570], name: 'The north battery' }, { top: [-2540, -2360], foot: [-3110, -2270], name: 'The middle battery' }, { top: [-2540, -2040], foot: [-3110, -2000], name: 'The south battery' }, { top: [-2490, -1720], foot: [-3205, -1700], name: 'Thole', village: true }],
-    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, sets: { easy: 58, normal: 48, hard: 34 }, reach: 620, every: { easy: 13, normal: 10, hard: 7 }, hits: { easy: 0.35, normal: 0.45, hard: 0.6 }, armour: 115,
+    road: ROAD, lorries: 8, out: 2800, gap: 60, speed: 12, halt: 14, sets: { easy: 58, normal: 48, hard: 46 }, reach: 620, every: { easy: 13, normal: 10, hard: 9 }, hits: { easy: 0.35, normal: 0.45, hard: 0.5 }, armour: { easy: 115, normal: 115, hard: 92 },
   },
   calls: { leak: ['d30Lorry', null, 'a30Lost', null], win: 'a30Win' },
   phases: [
@@ -81,7 +81,7 @@ export class Cornice extends NorthJob {
     const G = C.spawnSites?.(this.lips.filter(q => !q.l.village).map(q => ({ kind: 'gun', x: q.foot.x, z: q.foot.z, heading: 90 }))) ?? []; let i = 0;
     for (const q of this.lips) if (!q.l.village) { const e = q.gun = G[i++] ?? null; if (e) { e.k = this._gun ??= { ...e.k, name: 'Battery', many: 'batteries', tag: 'UNDER ROCK', shy: covered, gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.7, burn: 0, blast: 0.1 }; e.hp = e.maxHp = SOLID; } }
     const S = C.spawnSites?.(this.lips.map(q => ({ kind: 'fuel', x: q.top.x, z: q.top.z, calm: true }))) ?? [];
-    S.forEach((e, k) => { const q = this.lips[k], v = q.l.village; e.kind = 'snow'; e.k = this[v ? '_kept' : '_snow'] ??= { ...e.k, id: 'snow', name: v ? 'Snow over Thole' : 'Snow', many: 'lips of snow', tag: v ? 'THOLE BELOW' : 'SNOW', burn: 0, chain: 0, blast: 0, radius: 40, aim: 10, score: 0, ...(v && { shy: never }) }; e.hp = e.maxHp = Math.round(W.armour * (v ? 2 : 1) * (C.level?.armour ?? 1)); q.e = e; });
+    S.forEach((e, k) => { const q = this.lips[k], v = q.l.village; e.kind = 'snow'; e.k = this[v ? '_kept' : '_snow'] ??= { ...e.k, id: 'snow', name: v ? 'Snow over Thole' : 'Snow', many: 'lips of snow', tag: v ? 'THOLE BELOW' : 'SNOW', burn: 0, chain: 0, blast: 0, radius: 40, aim: 10, score: 0, ...(v && { shy: never }) }; e.hp = e.maxHp = Math.round(W.armour[this.level] * (v ? 2 : 1) * (C.level?.armour ?? 1)); q.e = e; });
   }
   // It has gone: the front of it runs down the wall in six seconds, and stands at the bottom as a white cloud for as long again.
   _slide(q, dt) {
@@ -100,17 +100,17 @@ export class Cornice extends NorthJob {
   }
   get buried() { let n = 0; for (const q of this.lips) if (q.buried) n++; return n; }
   _drive(dt) {
-    const W = this.W, go = (this.phase >= 1 || this.t > W.sets[this.level]) && !(this.phase > 1); let lead = null;
+    this.halt = (this.halt ?? 0) - dt; const W = this.W, go = (this.phase >= 1 || this.t > W.sets[this.level]) && !(this.phase > 1); let lead = null;
     for (const L of this.lorries) {
       if (!L.alive) continue;
       // (they keep their distance; and stop short of a battery that is still shooting only when Easy says so: they are cold, and in a hurry)
-      const v = go ? W.speed * (this.open ? 1.5 : 1) : 0; L.v = (L.v ?? 0) + (v - (L.v ?? 0)) * Math.min(1, dt * 0.8); L.s += L.v * dt; lead ??= L;
+      const v = go && !(this.halt > 0) ? W.speed * (this.open ? 1.5 : 1) : 0; L.v = (L.v ?? 0) + (v - (L.v ?? 0)) * Math.min(1, dt * 0.8); L.s += L.v * dt; lead ??= L;
       const w = along(W.road, Math.max(0, L.s), this._w), p = this.place(w[0], w[1], 1.5, L.f.pos), back = Math.min(0, L.s); p.x += w[2] * back; p.z += w[3] * back; if (back) p.y = Math.max(0, this.C.ground?.(p.x, p.z) ?? 0) + 1.5;
       L.f.fwd.set(w[2], 0, w[3]); L.f.vel.copy(L.f.fwd).multiplyScalar(L.v);
     }
     this.head = lead; this.see(dt)?.lay(this.lorries, this.lips);
   }
-  _lose(L) { L.alive = L.f.alive = false; this.lost++; const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
+  _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The lorries have stopped: they wait for you', 'info'); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
   // The batteries at the road: a shell every so often at whoever is nearest under them.
   _shell(dt) {
     const C = this.C, W = this.W;
