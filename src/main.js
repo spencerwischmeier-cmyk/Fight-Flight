@@ -825,6 +825,7 @@ function tick(now) {
   const t1 = PERF ? performance.now() : 0;
   let t2 = t1, t3 = t1;
   if (!still_) {
+    if (game.areas?.hurry) { /* he has pressed Launch and waits for a country: nothing else is made meanwhile (src/areas/bring.js) */ } else
     if (warmSoon > 0 && (started || !away())) { if ((warmSoon > 1 || started || !preparing()) && --warmSoon === 0) warmUp(); }      // (drawn over by the true frame below, in this same turn: never seen)
     else if (!NOWARM && !lost) { pictures.warm = true; pictures.step(started); if (!started) { warmAgain(); warmTable(); if (game.warm) spent.step(); } }      // (what has come since: src/send-ahead.js)
     skiesAhead();

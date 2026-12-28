@@ -10,6 +10,6 @@ onmessage = async ({ data: { id, j0, j1, far, base } }) => {
     if (far) H.rim();
     for (const k of makeRows(H, j0, j1, L)) if (performance.now() - t > 60) { t = performance.now(); postMessage({ k }); }
     const near = H.near.slice(j0 * H.n, j1 * H.n);
-    postMessage({ near, ...L, far: far ? H.far : null }, [near.buffer, L.lean.buffer, L.ground.buffer, L.open.buffer, L.grows.buffer]);
+    postMessage({ near, ...L, far: far ? H.far : null }, [near.buffer, L.lean.buffer, L.ground.buffer, L.open.buffer, L.grows.buffer, L.low.buffer, L.high.buffer, L.uneven.buffer]);
   } catch (e) { postMessage({ wrong: String(e?.message ?? e) }); }
 };

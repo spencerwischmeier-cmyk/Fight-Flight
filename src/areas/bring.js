@@ -43,6 +43,7 @@ export function bringAreas(lend) {
   // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
   // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
   const always = game.params?.get?.('area') || null, ui = () => game.ui?.status; let read = null;
+  Object.defineProperty(areas, 'hurry', { get: () => hurry });
   areas.want = id => {
     const to = AREAS.find(a => a.id === (id ?? 'home'))?.ready ? id ?? 'home' : 'home'; if (!areas.going && (areas.at === to || worldOf(areas.at) === worldOf(to))) { if (areas.at !== to) areas.go(to); return null; }
     const done = areas.go(to), say = ui(); hurry = true; const calm = () => { hurry = false; }; done.then(calm, calm); if (!say || worldOf(to) === 'home') return worldOf(to) === 'home' ? null : done;

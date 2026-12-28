@@ -5,12 +5,13 @@
 //   ground   how much of each of the country's first three grounds, sixteen steps each (the fourth is what is left), and hollow or back (0 a hollow, 15 the back of a ridge) in the last: two bytes a point
 //   open     how much of the sky the ground there sees, every other point
 //   grows    how thickly each of the first four kinds of small things lies there (AREA.scatter), sixteen steps each, every other point
+//   low, high, uneven      of every square of eight by eight steps (160 m): the lowest and the highest height in it, and by how much it is not even (from the sheet its four corners span; in the grid's own steps)
 //   edge     by how many metres the ground clears the hills' shadow, or lies in it (128: just at its edge; an eighth of a metre a step): `shade`, for one place of the sun
 import { Heights } from './heights.js';
 export const LEAN_MOST = 6, EDGE_STEP = 1 / 8;
 const BESIDE = 26;                            // rows of land wanted on either side of those being worked on (how far `open` looks)
 
-// Rows j0 to j1: heights, leans, grounds, and what is open to the sky. A generator, a stop for breath about every millisecond or two (how much of it is done, 0 to 1). `H`: a Heights whose own list is written into;
+// Rows j0 to j1 (whole eights): heights, leans, grounds, and what is open to the sky. A generator, a stop for breath about every millisecond or two (how much of it is done, 0 to 1). `H`: a Heights whose own list is written into;
 // `give`: the lists to write into, each beginning at row j0 (a worker's band) or null: the whole of them
 export function* makeRows(H, j0, j1, out) {
   const { n, cell, half, step } = H, A = H.area, G = H.near, from = Math.max(0, j0 - BESIDE), kinds = (A.scatter ?? []).slice(0, 4), to = Math.min(n, j1 + BESIDE), all = (to - from) + (j1 - j0) * 0.8;
@@ -53,10 +54,18 @@ export function* makeRows(H, j0, j1, out) {
         }
       }
     }
+    if (!(j & 7)) {
+      const o3 = ((j - j0) >> 3) * (n >> 3), last = n - 1;
+      for (let i = 0; i < n; i += 8) {
+        const e = i + 8 > last ? last : i + 8, f = j + 8 > last ? last : j + 8, A0 = G[at + i], B0 = G[at + e], C0 = G[f * n + i], D0 = G[f * n + e]; let lo = 65535, hi = 0, off = 0;
+        for (let v = 0; v < 9; v++) { const r = Math.min(j + v, last) * n, t = v / 8, a = A0 + (C0 - A0) * t, b = (B0 + (D0 - B0) * t - a) / 8; for (let u = 0; u < 9; u++) { const h = G[r + (i + u > last ? last : i + u)]; if (h < lo) lo = h; if (h > hi) hi = h; const d = h - a - b * u; if (d > off) off = d; else if (-d > off) off = -d; } }
+        out.low[o3 + (i >> 3)] = lo; out.high[o3 + (i >> 3)] = hi; out.uneven[o3 + (i >> 3)] = off;
+      }
+    }
     if (!(j & 1)) yield (to - from + (j - j0) * 0.8) / all;
   }
 }
-export const bandLists = (n, rows) => ({ lean: new Uint8Array(n * rows * 2), ground: new Uint16Array(n * rows), open: new Uint8Array((n >> 1) * (rows >> 1)), grows: new Uint16Array((n >> 1) * (rows >> 1)) });
+export const bandLists = (n, rows) => ({ lean: new Uint8Array(n * rows * 2), ground: new Uint16Array(n * rows), open: new Uint8Array((n >> 1) * (rows >> 1)), grows: new Uint16Array((n >> 1) * (rows >> 1)), ...Object.fromEntries(['low', 'high', 'uneven'].map(k => [k, new Uint16Array((n >> 3) * (rows >> 3))])) });
 
 // The hills' shadows under one sun: x, z the way to it (a unit vector), tan how steeply it stands. A row at a time from the sun's side: every point has the height the shadow reaches there, from the row
 // before it, so it costs the same however long the shadows are. A generator; `edge`: a byte a point.
@@ -90,7 +99,7 @@ export function* makeAside(H, job) {
   const { n } = H, many = threads(), list = [], bands = [], part = new Array(many).fill(0), J = globalThis.__joined, own = J?.at?.['areas/making-worker.js']; if (J && !own) return null;      // (the joined game has it as one plain script, tools/join.mjs)
   let wrong = null, tell = () => {}; const stop = job.stop = () => { for (const w of list) w.terminate(); }, fail = m => { wrong ??= new Error(m); stop(); tell(); };
   for (let k = 0; k < many; k++) {
-    const j0 = Math.round(n * k / many / 2) * 2, j1 = Math.round(n * (k + 1) / many / 2) * 2; let w;
+    const j0 = Math.round(n * k / many / 8) * 8, j1 = Math.round(n * (k + 1) / many / 8) * 8; let w;
     try { w = own ? new Worker(new URL(`game/${own}`, document.baseURI)) : new Worker(new URL('src/areas/making-worker.js', document.baseURI), { type: 'module' }); } catch (e) { stop(); return null; }
     list.push(w); w.onerror = e => { e.preventDefault?.(); fail(e.message || 'the thread did not start'); };
     w.onmessage = ({ data }) => { if (data.wrong) fail(data.wrong); else if (data.k != null) part[k] = data.k; else { bands.push({ j0, j1, ...data }); w.terminate(); tell(); } };

@@ -19,10 +19,12 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   // in bands, as the threads make them
   const whole = new Heights(A), L = bandLists(n, n); for (const _ of makeRows(whole, 0, n, L)); whole.whole = true; whole.rim();
   check(say('the whole grid says what the single questions said'), pts.every(([x, z], i) => Math.abs(whole.at(x, z) - lazy[i]) < 1e-9));
-  { const j0 = 700, j1 = 964, B = new Heights(A), b = bandLists(n, j1 - j0); for (const _ of makeRows(B, j0, j1, b)); const same = (a, w, from) => { for (let i = 0; i < a.length; i++) if (a[i] !== w[from + i]) return false; return true; };
+  { const j0 = 704, j1 = 960, B = new Heights(A), b = bandLists(n, j1 - j0); for (const _ of makeRows(B, j0, j1, b)); const same = (a, w, from) => { for (let i = 0; i < a.length; i++) if (a[i] !== w[from + i]) return false; return true; };
     check(say('a band made by itself is the same as in the whole'), same(b.lean, L.lean, j0 * n * 2) && same(b.ground.subarray(0, (j1 - j0 - 1) * n), L.ground, j0 * n) &&      // (its last row has no neighbour to lean on: the country is asked for all of it)
-      same(b.open, L.open, (j0 >> 1) * (n >> 1)) && same(b.grows, L.grows, (j0 >> 1) * (n >> 1))); }
+      same(b.open, L.open, (j0 >> 1) * (n >> 1)) && same(b.grows, L.grows, (j0 >> 1) * (n >> 1)) && same(b.uneven, L.uneven, (j0 >> 3) * (n >> 3)) && same(b.high, L.high, (j0 >> 3) * (n >> 3))); }
   { const G = whole.near, bad = []; for (let k = 0; k < 4000; k++) { const i = 2 + Math.floor(dice() * (n - 5)), j = 2 + Math.floor(dice() * (n - 5)), o = j * n + i, c = [G[o], G[o + 1], G[o + n], G[o + n + 1]], h = (whole.at((i + dice()) * A.cell - whole.half, (j + dice()) * A.cell - whole.half) - whole.lo) / whole.step; if (Math.max(Math.abs((i + 1) * A.cell - whole.half), Math.abs((j + 1) * A.cell - whole.half)) < whole.half - 700 && (h < Math.min(...c) - 0.01 || h > Math.max(...c) + 0.01)) bad.push(h); } check(say('between four points it never swings past them'), !bad.length, String(bad.length)); }
+  // how uneven a square of 160 m is: every height in it lies no farther from the sheet between its corners
+  { const m = n >> 3; let wrong = 0, tight = 0; for (let k = 0; k < 400; k++) { const i = Math.floor(dice() * (m - 1)), j = Math.floor(dice() * (m - 1)), u = dice(), v = dice(), at = (a, b) => whole.at((i + a) * 8 * A.cell - whole.half, (j + b) * 8 * A.cell - whole.half), d = Math.abs(at(u, v) - (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) - (at(0, 1) * (1 - u) + at(1, 1) * u) * v), said = L.uneven[j * m + i] * whole.step; if (d > said + 2) wrong++; if (said < 1) tight++; } check(say('it knows how uneven each square is'), wrong < 5 && tight > 0, `${wrong} of 400 wrong, ${tight} all but flat`); }
   // out of the file (tools/wornland.mjs) as worked out here
   if (WORN[A.id]) {
     const was = globalThis.fetch; globalThis.fetch = async u => new Response(fs.readFileSync(new URL(`../${String(u).split('/').slice(-2).join('/')}`, import.meta.url))); const fresh = (A.shape?.lists?.() ?? []).map(q => q.a), F = new Heights(A); A.shape?.gone(); let k = 0, worst = 0, got = false; const it = takeWorn(F, 'http://x/');
@@ -48,12 +50,12 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
 }
 // ---- the squares it is drawn from: every one meets its neighbours, wherever the eye is (the sums of the vertex shader over again)
 {
-  const { GreatLand } = await import('../src/areas/land.js'), { M, K, BEGIN, END } = await import('../src/areas/land-shader.js'), H = areaOf('desert').heights, G = Object.create(GreatLand.prototype), heap = () => ({ n: 0, list: new Float32Array(6000 * 4) }); let cracks = 0, sides = 0, most = 0, gaps = 0;
-  Object.assign(G, { H, rimLow: 0, rimHigh: 200, bounds: [128, 64, 32, 16, 8, 4].map(m => ({ m, lo: new Uint16Array(m * m).fill(6000), hi: new Uint16Array(m * m).fill(9000) })), sides: new Float32Array(12), made: true, most: 6000, group: { visible: true }, u: { uReach: {}, uEye: { value: { set() {} } } }, lend: { world: {} }, scatter: { see() {} }, kit: { see() {} }, laid: {} });
+  const { GreatLand } = await import('../src/areas/land.js'), { M, K, BEGIN, END } = await import('../src/areas/land-shader.js'), H = areaOf('desert').heights, G = Object.create(GreatLand.prototype), heap = () => ({ n: 0, list: new Float32Array(6000 * 4) }); let evens = 0, cracks = 0, sides = 0, most = 0, gaps = 0;
+  Object.assign(G, { H, rimLow: 0, rimHigh: 200, bounds: [128, 64, 32, 16, 8, 4].map(m => ({ m, lo: new Uint16Array(m * m).fill(6000), hi: new Uint16Array(m * m).fill(9000), off: Uint16Array.from({ length: m * m }, () => (dice() < 0.5 ? 0 : 60000)) })), sides: new Float32Array(12), made: true, most: 6000, group: { visible: true }, u: { uReach: {}, uEye: { value: { set() {} } } }, lend: { world: {} }, scatter: { see() {} }, kit: { see() {} }, laid: {} });
   for (let k = 0; k < 24; k++) {
-    G.solid = { ...heap(), g: {}, mesh: {}, a: { clearUpdateRanges() {}, addUpdateRange() {} } }; G.shore = { ...G.solid, ...heap() }; const ex = spot(26000), ez = spot(26000), up = k % 3 ? 20 + dice() * 400 : dice() * 9000; G.ex = ex; G.ez = ez; G.ey = 300; G.up = up; G.r = k % 4 === 3 ? 64 : K; G.lay = null;
+    G.solid = { ...heap(), g: {}, mesh: {}, a: { clearUpdateRanges() {}, addUpdateRange() {} } }; G.shore = { ...G.solid, ...heap() }; G.even = { ...G.solid, ...heap() }; const ex = spot(26000), ez = spot(26000), up = k % 3 ? 20 + dice() * 400 : dice() * 9000; G.ex = ex; G.ez = ez; G.ey = 300; G.up = up; G.r = k % 4 === 3 ? 64 : K; G.lay = null;
     const size = 2 * M * 5 * 128, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size); for (let r = 0; r <= 5; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) G._visit(7, (i0 + i) * size, (j0 + j) * size, size);
-    const L = G.solid.n > G.shore.n ? G.solid : G.shore, all = []; most = Math.max(most, G.solid.n + G.shore.n); for (const l of [G.solid, G.shore]) for (let i = 0; i < l.n; i++) all.push([l.list[i * 4], l.list[i * 4 + 1], l.list[i * 4 + 2]]);
+    const L = G.solid.n > G.shore.n ? G.solid : G.shore, all = []; most = Math.max(most, G.solid.n + G.shore.n + G.even.n); evens += G.even.n; for (const l of [G.solid, G.shore, G.even]) for (let i = 0; i < l.n; i++) all.push([l.list[i * 4], l.list[i * 4 + 1], l.list[i * 4 + 2]]);
     const at = new Map(); for (const p of all) at.set(p.join(), p); const slide = (x, z, i, j, c) => { const d = Math.sqrt((x + i * c - ex) ** 2 + (z + j * c - ez) ** 2 + up * up) / (c * G.r), q = Math.min(1, Math.max(0, (d - BEGIN) / (END - BEGIN))); return [x + (i - (i & 1) * q) * c, z + (j - (j & 1) * q) * c]; };
     let area = 0; for (const [x, z, c] of all) {
       area += (M * c) ** 2;
@@ -64,7 +66,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
     }
     const seen = new Set(); for (const [x, z, c] of all) { const s = M * c; for (const [X, Z] of [[x + s, z], [x - s, z], [x, z + s], [x, z - s]]) { if (Math.hypot(X + s / 2 - ex, Z + s / 2 - ez) > 40000) continue; const twice = [Math.floor(X / 2 / s) * 2 * s, Math.floor(Z / 2 / s) * 2 * s, 2 * c].join(), half = [X < x ? X + s / 2 : X, Z < z ? Z + s / 2 : Z, c / 2].join(); if (!at.has([X, Z, c].join()) && !at.has(twice) && !at.has(half)) seen.add(X + ' ' + Z); } } gaps += seen.size;
   }
-  check('every square meets the larger one beside it, corner on corner', sides > 500 && cracks === 0, `${cracks} corners off, ${sides} sides, ${most} squares at most (all round)`); check('and there is no hole, nor a square beside one four times its size', gaps === 0, String(gaps));
+  check('every square meets the larger one beside it, corner on corner', sides > 500 && cracks === 0, `${cracks} corners off, ${sides} sides, ${most} squares at most (all round)`); check('some of them are even ones, with a quarter of the triangles', evens > 1000, String(evens)); check('and there is no hole, nor a square beside one four times its size', gaps === 0, String(gaps));
 }
 // ---- going and coming, with a stand-in for what draws
 {
