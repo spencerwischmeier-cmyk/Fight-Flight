@@ -29,7 +29,7 @@ export const BOSSES = {
   },
   longnight: {
     name: 'The Long Night', line: 'The Commodore is aboard', music: 'longnight', half: [70, 96, 310], steps: [{ kinds: GUARD, need: 4 }, { kinds: ['engine'], need: 3 }, { heart: true }], tint: [1.4, 2.3, 2.1],
-    film: [{ s: 4.0, still: true, from: [-0.34, -0.20, -1.12], look: [0, -0.05, 0.1], fov: 60 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
+    film: [{ s: 4.0, still: true, from: [-0.66, -0.34, -1.02], look: [-0.06, -0.06, 0.06], fov: 62 }, { s: 5.0, his: true, back: 900, up: 30, fill: 1.0 }], short: [{ s: 3, his: true, back: 900, up: 30, fill: 1.0 }],
     blow: { kind: 'side', from: [0, -78, 0], every: 42, first: 26, colour: [0.55, 0.85, 1.0], word: 'CLIMB, OR DIVE UNDER HER', toast: 'Her lamps have gone out: a broadside', say: ['bsSide', 'awacs', 'All her lamps are out. That is a broadside. Climb, or get right under her!'], after: 'They are loading: go in now' },
   },
 };
@@ -184,7 +184,9 @@ export class Stage {
         b.u = -1.05 + 2.1 * b.t / 4; const q = this._fan(P.pos); b.q = q; if (Math.abs(q.u) < 1 && Math.abs(q.u - b.u) < 0.09 && Math.abs(q.high) < q.room && q.out > 120 && q.out < 5600) this._hit(68);
         if ((b.popT = (b.popT ?? 0) - dt) <= 0) {          // (the bursts of it walk past him, where the sweep is)
           b.popT = 0.06; const L = this.T.half[2] * 0.9, u = b.u + rnd(0.05), r = clamp(q.out + rnd(700), 300, 5200), s = Math.sin(F.heading), c = Math.cos(F.heading), z = u * L + r * Math.tan(u * 0.95); _a.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + rnd(60 + 0.12 * r), F.pos.z - s * b.side * r + c * z);
-          C._spawn('flash', _a, 0, 0, 0, 0.12, 14, 40); C._spawn('smoke', _a, rnd(5), 3, rnd(5), 2.6, 12, 46); if (Math.random() < 0.3) play('flakBurst', _a, 0.8, 900);
+          C._spawn('flash', _a, 0, 0, 0, 0.14, 30, 90); C._spawn('fire', _a, rnd(9), 2, rnd(9), 0.55, 14, 44); C._spawn('smoke', _a, rnd(5), 3, rnd(5), 3.4, 18, 74); if (Math.random() < 0.35) play('flak', _a, 1, 900);
+          // (and at the keel the mouths themselves, fire and smoke rolling out from under her)
+          _c.set(F.pos.x + c * b.side * 24 + s * u * L, F.pos.y + B.from[1], F.pos.z - s * b.side * 24 + c * u * L); _d.set(c * b.side, 0, -s * b.side).multiplyScalar(90).add(F.vel); C._spawn('glare', _c, _d.x, 0, _d.z, 0.22, 40, 90); C._spawn('fire', _c, _d.x, rnd(8), _d.z, 0.5, 16, 52); C._spawn('smoke', _c, _d.x * 0.5, 2, _d.z * 0.5, 3.2, 20, 80);
         }
         if (b.t > 4.2) this._over();
       }
@@ -220,7 +222,7 @@ export class Stage {
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
     // walls of tracer between the blows: loud, bright, and wide of him
     if (F.hot && !(F.hush > 0) && !(F.dark > 0) && F.dist < 4200 && (this.wallT -= dt) <= 0) {
-      this.wallT = 0.07 + 0.03 * Math.random(); const g = F.slots[(Math.random() * F.slots.length) | 0]; if (g?.alive && g.fort.kind === 'turret') { _b.copy(C.player.pos).addScaledVector(C.player.vel, g.dist / 900).sub(g.pos).normalize(); if (_b.y * (g.fort.up || 1) > -0.15) { const w = 0.10; _b.x += rnd(w); _b.y += rnd(w); _b.z += rnd(w); _a.subVectors(C.player.pos, g.pos).normalize(); if (_b.normalize().dot(_a) < 0.9994) C.tracers.fire(_c.copy(g.pos).addScaledVector(_b, 26), _d.copy(_b).multiplyScalar(900).add(F.vel), 3.4); } }
+      this.wallT = 0.07 + 0.03 * Math.random(); const g = F.slots[(Math.random() * F.slots.length) | 0]; if (g?.alive && g.fort.kind === 'turret') { _b.copy(C.player.pos).addScaledVector(C.player.vel, g.dist / 900).sub(g.pos).normalize(); if (_b.y * (g.fort.up || 1) > -0.15) { const w = 0.10; _b.x += rnd(w); _b.y += rnd(w); _b.z += rnd(w); _a.subVectors(C.player.pos, g.pos).normalize(); if (_b.normalize().dot(_a) < 0.9994) { const r = C.tracers.fire(_c.copy(g.pos).addScaledVector(_b, 26), _d.copy(_b).multiplyScalar(900).add(F.vel), 3.4); if (r) { r.foe = true; r.dmg = 0; } } } }
     }
   }
   // As it falls: silence for a breath, then its own sound from end to end, and the great blast's wave as it gets to him
@@ -258,7 +260,7 @@ export class Stage {
   _room(on) { if (this.barOn === on || typeof document === 'undefined') return; this.barOn = on; document.body?.classList.toggle('bossbar', on); }
   _bar(hud, x, y, w, now) {
     const g = hud.g, F = this.F, S = this.T.steps, gap = 4, each = (w - gap * (S.length - 1)) / S.length, flash = now - this.fresh < 1.2 && Math.sin(now * 26) > 0, name = this.title ??= ''; g.save(); g.textBaseline = 'middle'; g.textAlign = 'center';
-    const words = (F.under ? `${this.name}  ${F.S.say.under}` : F.phase === 'falling' ? this.name : F.phase === 'open' && F.S.say.bare ? `${this.name}  ·  ${F.S.say.bare}` : this.name).toUpperCase(); void name;
+    const words = (F.under ? `${this.name}  ${F.S.say.under}` : F.phase === 'falling' ? this.name : F.phase === 'open' && F.S.say.bare ? F.S.say.bare : this.name).toUpperCase(); void name;
     g.font = "600 13px 'Saira', system-ui, sans-serif"; if ('letterSpacing' in g) g.letterSpacing = '2.5px'; g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,8,8,0.6)'; g.strokeText(words, x + w / 2, y - 11); g.fillStyle = '#fff6e6'; g.fillText(words, x + w / 2, y - 11); if ('letterSpacing' in g) g.letterSpacing = '0px';
     for (let i = 0; i < S.length; i++) {
       const a = x + i * (each + gap), k = F.up ? stepLeft(F, S[i]) : 0; this.shown[i] = Math.max(k, (this.shown[i] ?? 1) - 0.006); const live = i === this.now;
@@ -311,7 +313,7 @@ class Looks {
   lay(St, camera) {
     const F = St.F, T = St.T, h = T.half, cam = camera.position, d = F.pos.distanceTo(cam), u = this.u, hz = u.uHaze.value, big = Math.max(h[0], h[2]), m = this.air;
     // behind it, whichever way one looks, and wider than it: from some two kilometres on (nearer it is the sky itself that is behind it)
-    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? [0, 0, 0]; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k; }
+    const k = smooth(1400, 5000, d) * (F.phase === 'falling' ? 0.5 : 1); m.visible = k > 0.01 && !T.lesser; if (m.visible) { _a.subVectors(F.pos, cam).normalize(); m.position.copy(F.pos).addScaledVector(_a, big * 1.2); u.uSize.value.set(big * 3.1 + 0.05 * d, h[1] * 4.2 + big * 0.5 + 0.03 * d); const t = T.tint, storm = game.scenery?.sky === 'storm'; if (storm && (this.boltT = (this.boltT ?? 5) - (this.dt ?? 0.016)) <= 0) { this.boltT = 7 + Math.random() * 7; this.flash = 1; game.sound?.play?.('thunderFar', { gain: 0.6 }); } this.flash = Math.max(0, (this.flash ?? 0) - (this.dt ?? 0.016) * 1.5); const fl = this.flash > 0 ? this.flash * this.flash * (0.55 + 0.45 * Math.sin(this.flash * 41)) : 0, r = hz.x ?? hz.r ?? 0.5, g = hz.y ?? hz.g ?? 0.5, b = hz.z ?? hz.b ?? 0.5, l = T.glow ?? [0, 0, 0]; u.uTint.value.set((r * t[0] + l[0]) * (1 + 2.6 * fl), (g * t[1] + l[1]) * (1 + 2.8 * fl), (b * t[2] + l[2]) * (1 + 3.2 * fl)); u.uThick.value = (T.thick ?? 0.62) * k * (St.film ? 0.55 : 1); }
     let n = 0; const b = St.b, R = this.rays;
     // its searchlights: they sweep the sky and the sea under it, slowly, each its own way; two of them look for him when he is near
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {
@@ -324,7 +326,7 @@ class Looks {
       if (b.B.kind === 'line') { const q = b.t / b.wait, flick = 0.8 + 0.2 * Math.sin(b.t * 71); if (b.stage === 'gather') { this.ray(n++, b.from, b.dir, 9000, 4 + 5 * q, (0.10 + 0.5 * q * q) * (b.fixed ? 2.2 : 1) * flick, col); } else { const e = Math.max(0, 1 - b.t / 1.3); this.ray(n++, b.from, b.dir, 16000, 120 * (0.35 + 0.65 * e), 5.5 * e * e * flick, col); this.ray(n++, b.from, b.dir, 16000, 420 * e + 5, 0.9 * e * e, col); } }
       else if (b.stage === 'fire') {
         const L = h[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading); for (let i = 0; i < 30; i++) {          // (each shell a streak that leaves the keel as the sweep comes by)
-          const u0 = -1 + 2 * (i + 0.5) / 30, t = b.t - (u0 + 1.05) / 2.1 * 4; if (t < 0 || t > 1.9) continue; const w = u0 * 0.95, e = ((i * 7919) % 13 / 13 - 0.5) * 0.16; _b.set(c * b.side * Math.cos(w) + s * Math.sin(w), e, -s * b.side * Math.cos(w) + c * Math.sin(w)).normalize(); F.pos.y; _a.set(F.pos.x + s * u0 * L, F.pos.y + b.B.from[1], F.pos.z + c * u0 * L).addScaledVector(_b, 60 + t * 2600); this.ray(n++, _a, _b, 340, 9 + 5 * t, 3.4 * (1 - t / 1.9), col); }
+          const u0 = -1 + 2 * (i + 0.5) / 30, t = b.t - (u0 + 1.05) / 2.1 * 4; if (t < 0 || t > 2.6) continue; const w = u0 * 0.95, e = ((i * 7919) % 13 / 13 - 0.5) * 0.16; _b.set(c * b.side * Math.cos(w) + s * Math.sin(w), e, -s * b.side * Math.cos(w) + c * Math.sin(w)).normalize(); F.pos.y; _a.set(F.pos.x + s * u0 * L, F.pos.y + b.B.from[1], F.pos.z + c * u0 * L).addScaledVector(_b, 40 + t * 1500); this.ray(n++, _a, _b, 420, 16 + 7 * t, 5.5 * (1 - t / 2.6) ** 1.4, col); }
       }
     }
     R.count = n; R.visible = n > 0; R.geometry.instanceCount = n; if (n) this.a.needsUpdate = this.d.needsUpdate = this.c.needsUpdate = true;

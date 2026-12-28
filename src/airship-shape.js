@@ -4,11 +4,11 @@
 // Layout: the body, 28 ribs with the skin hollow between them; under it a keel gallery with three gun decks, one behind the other; three engines on arms to each side, each with a slow propeller behind
 // it; a crest of spires along the back that grows into the fins at the tail; a glass bridge under the chin, the one warm light on her, with one man in it. Behind the skin, amidships, her heart.
 //
-// Corners carry `aTag` as the Nightwharf's do (src/fortress-shape.js), and she is drawn with the same shader. Skin has the glow 0.003: too little to be seen, enough for the shader to know it by.
+// Corners carry `aTag` as the Nightwharf's do (src/fortress-shape.js), and she is drawn with the same shader. Skin has the glow 0.003, the bare ribs 0.0075: too little to be seen, enough for the shader to know them by.
 import { panel } from './enemy-shapes.js';
 import { Piece, block, drum, tag, merge, rail, ladder, door, strip, STEEL, DARK, METAL, WARM, COLD } from './fortress-shape.js';
 
-export const NAME = 'The Long Night', LONG = 620, HALF = 310, RIBS = 28, SKIN = 0.003;
+export const NAME = 'The Long Night', LONG = 620, HALF = 310, RIBS = 28, SKIN = 0.003, HOT = 0.0075;
 const BLACK = [0.030, 0.033, 0.041], INK = [0.022, 0.024, 0.030], IRON = [0.085, 0.092, 0.105], PALE = [0.16, 0.175, 0.20], BONE = [0.10, 0.105, 0.115], FIRE = [1, 0.42, 0.10], ICE = [0.52, 0.80, 1];
 
 // ---------------------------------------------------------------- where everything is
@@ -57,6 +57,7 @@ function skin(far) {
   const P = new Piece(), rows = [], N = far ? 14 : 44, zs = [-310, -304]; for (let i = 0; i < RIBS; i++) { zs.push(RIB[i]); if (!far && i < RIBS - 1) zs.push((RIB[i] + RIB[i + 1]) / 2); } zs.push(310); const Z = far ? zs.filter((_, i) => i % 3 === 0 || i > zs.length - 2) : zs;
   Z.forEach(z => { const rib = RIB.includes(z), row = []; for (let k = 0; k <= N; k++) { const q = far ? 1 : (rib ? 1 : z < -300 ? 1 : 0.972) * (k % 2 ? 0.990 : 1); const [x, y] = on(z, k / N * Math.PI * 2, q); row.push(P.p.length / 3); P.p.push(x, y, z); const c = rib && !far ? PALE.map((v, i) => v * 0.32 + BLACK[i] * 0.5) : BLACK; P.c.push(...c); } rows.push(row); });
   for (let j = 1; j < rows.length; j++) for (let k = 0; k < N; k++) { const a = rows[j - 1][k], b = rows[j - 1][k + 1], c = rows[j][k + 1], d = rows[j][k]; P.i.push(a, c, d, a, b, c); }
+  for (const [row, z] of [[rows[0], -311], [rows[rows.length - 1], 311]]) { const c = P.p.length / 3; P.p.push(0, sec(z, 4), z); P.c.push(...BLACK); for (let k = 0; k < N; k++) z < 0 ? P.i.push(c, row[k + 1], row[k]) : P.i.push(c, row[k], row[k + 1]); }
   return tag(P, 0, SKIN);
 }
 // a fin with ribs, and spires along its edge like a cathedral's roof: stations as panel()'s, at `cant` degrees
@@ -123,7 +124,7 @@ export function buildBones() {
   for (let i = 0; i < RIBS; i++) for (let k = 0; k < n; k++) bar(on(RIB[i], k / n * Math.PI * 2, 0.985), on(RIB[i], (k + 1) / n * Math.PI * 2, 0.985), i % 4 === 0 ? t * 1.5 : t);
   for (let k = 0; k < 14; k++) { const a = (k + 0.5) / 14 * Math.PI * 2; for (let i = 1; i < RIBS; i++) bar(on(RIB[i - 1], a, 0.975), on(RIB[i], a, 0.975), 0.6); }
   for (let i = 0; i < RIBS; i += 4) for (let k = 0; k < 6; k++) bar(on(RIB[i], k / 6 * Math.PI, 0.97), on(RIB[i], k / 6 * Math.PI + Math.PI, 0.97), 0.28);
-  out.push(tag(P)); return merge(out);
+  out.push(tag(P, 0, HOT)); return merge(out);
 }
 // one propeller: four broad blades on a hub, turned round its own Z
 export function buildProp() {

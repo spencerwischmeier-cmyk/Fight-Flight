@@ -45,7 +45,7 @@ export class LongNight extends Fortress {
   }
   off() { const C = this.C; if (C.fortress !== this) return; this.look.hide(); C.fortress = this.lent; this.slots.forEach((e, i) => Object.assign(e, this.was[i])); }
   send(o = {}) {
-    this.look.build(); this.take(); this.sending = true; this.heat = 0; this.torn2 = 0; this.front = -1e6; this.look.skin.value.set(-1e6, 0, 0, 1); super.send({ speed: 62, dive: 12, ...o, y: o.y ?? Math.max(2600, this.C.player.pos.y + 300) }); this.sending = false; this.boomAt = 1.6; return this;
+    this.look.build(); this.take(); this.sending = true; this.heat = 0; this.torn2 = 0; this.front = -1e6; this.look.skin.value.set(-1e6, 0, 0, 1); super.send({ speed: 62, dive: 12, ...o, y: o.y ?? Math.max(2600, this.C.player.pos.y + 300) }); this.sending = false; this.boomAt = 1.6; this.bangT = 0; return this;
   }
   clear() { super.clear(); if (!this.sending) this.off(); }
   _break(how, by) { super._break(how, by); this.front = -HALF - 60; this.nextBoom = 1.6; }
@@ -67,29 +67,39 @@ export class LongNight extends Fortress {
   unfold() { if (this.phase !== 'armoured') return; super.unfold(); hear('bossTear', this.pos, 1, 6000); for (const s of [1, -1]) for (let i = 0; i < 5; i++) this.pops.push({ t: 0.1 + i * 0.22 + Math.random() * 0.1, at: [s * sideAt(HEART[2]), rnd(24), HEART[2] + rnd(50)], half: 0, k: 1.2 + Math.random() }); }
 
   update(dt) {
-    super.update(dt); const run = this.phase === 'none' ? 0 : 1; if (!run) return; this.PROPS(dt);
-    const S = this.look.skin.value; if (this.phase === 'open') { this.torn2 = Math.min(1, this.torn2 + dt / 1.8); this.heat += (1 - this.heat) * Math.min(1, dt * 0.7); }
-    const beat = 0.75 + 0.25 * Math.sin(this.age * (this.phase === 'open' ? 5.2 : 1.1)); S.x = this.front; S.y = this.heat * beat; S.z = ease(clamp(this.torn2)); S.w = this.up ? 0.55 + 0.45 * Math.sin(this.age * 0.7) : 0;
+    super.update(dt); if (this.phase !== 'none') this.shows(dt);
   }
-  PROPS(dt) { let i = 0; for (const e of this.slots) if (e.fort.kind === 'engine') { const spin = e.alive ? 2.3 * (0.5 + 0.5 * this.speed / Math.max(this.top, 1)) : this.up ? 0.25 : 0.12; this.props[i] = (this.props[i] + spin * dt * (e.fort.at[0] < 0 ? -1 : 1)) % (Math.PI * 2); i++; } }
+  // Her skin, her propellers and the light in her, from how she stands. (The replay asks for the same: src/great-tape.js)
+  shows(dt) {
+    const S = this.look.skin.value, open = this.phase === 'open'; if (open) { this.torn2 = Math.min(1, this.torn2 + dt / 1.8); this.heat += (1 - this.heat) * Math.min(1, dt * 0.7); } else if (this.phase === 'armoured') this.heat = this.torn2 = 0;
+    this.front = this.phase === 'falling' ? -HALF - 60 + (2 * HALF + 130) * this._run() : -1e6; if (this.phase === 'falling') { this.heat = Math.max(0, 1 - this._run() * 0.7); this.torn2 = 1; }
+    const beat = 0.75 + 0.25 * Math.sin(this.age * (open ? 5.2 : 1.1)); S.x = this.front; S.y = this.heat * beat; S.z = ease(clamp(this.torn2)); S.w = this.up ? 0.55 + 0.45 * Math.sin(this.age * 0.7) : 0; this._spin(dt);
+  }
+  _run() { return clamp((this.fallT - 1.2) / 11.5); }          // (how far along her the fire has got: 0 to 1)
+  _spin(dt) { let i = 0; for (const e of this.slots) if (e.fort.kind === 'engine') { const spin = e.alive ? 2.3 * (0.5 + 0.5 * this.speed / Math.max(this.top, 1)) : this.up ? 0.25 : 0.12; this.props[i] = (this.props[i] + spin * dt * (e.fort.at[0] < 0 ? -1 : 1)) % (Math.PI * 2); i++; } }
 
   // Her end: the fire goes along her, bow to stern, in twelve seconds; what is left sinks slowly, bow a little down, and lies on the water
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, land = Math.max(0, C.ground?.(this.pos.x, this.pos.z) ?? 0), k = clamp((t - 2) / (FALLS - 2)), low = land + 30, was = this.pos.y; this.speed *= Math.exp(-dt * 0.11);
     this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt); const u = k * k * (1.9 - 0.9 * k); this.pos.y = this.fallY + (low - this.fallY) * u; this.vel.y = dt > 0 ? (this.pos.y - was) / dt : 0;
     this.pitch += (-0.13 * Math.sin(Math.PI * clamp(k * 1.05)) - this.pitch) * Math.min(1, dt * 0.35); this.bank += (this.rollTo * 0.10 * k - this.bank) * Math.min(1, dt * 0.3); this._place(); this.look.lights.value = 0; this.lit = 0;
-    const run = clamp((t - 1.2) / 11.5); this.front = -HALF - 60 + (2 * HALF + 130) * run; this.heat = Math.max(0, 1 - run * 0.7); this.torn2 = 1;
+    this.fires(dt); if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos, 1, 6000); for (let i = 0; i < 4; i++) C.explode(this.world([rnd(30), rnd(16), HEART[2] + rnd(50)], _c), 5 + Math.random() * 2); }
+    if (t >= (this.bangT ?? 0)) { const run = this._run(); this.bangT = t + (run < 1 ? 0.75 - 0.35 * run : 1.6 + Math.random() * 1.4); const z = run < 1 ? clamp(this.front + 45, -300, 290) : -280 + Math.random() * 540; this.world([rnd(24), rnd(24), z], _c); if (_c.y > land + 10) C.explode(_c, run < 1 ? 2.2 + 1.6 * Math.random() : 1.2 + Math.random()); }
+    this._burn(dt); if (t < FALLS) return;
+    this._lies(land);
+  }
+  fires(dt) {
+    const C = this.C, run = this._run(), k = clamp((this.fallT - 2) / (FALLS - 2)), front = -HALF - 60 + (2 * HALF + 130) * run;
     // fire all round the ring where the skin is going, and behind it on the bare ribs, less and less
     if (run > 0 && (this.popT -= dt) <= 0) {
-      this.popT = 0.045; const z = run < 1 ? this.front + 40 + rnd(16) : -HALF + 40 + Math.random() * 540, a = Math.random() * Math.PI * 2, w = sideAt(clamp(z, -300, 300)), h = (topAt(clamp(z, -300, 300)) - footAt(clamp(z, -300, 300))) / 2; this.world([Math.cos(a) * w * 0.95, Math.sin(a) * h * 0.95, clamp(z, -306, 306)], _c);
-      const life = 1.1 + Math.random() * 0.9, fade = run < 1 ? 1 : 1 - 0.6 * k; if (Math.random() < fade) C._spawn('fire', _c, this.vel.x * 0.6 + rnd(9), this.vel.y * 0.5 + 16 + Math.random() * 16, this.vel.z * 0.6 + rnd(9), life, 16, 52 + 26 * Math.random()); if (Math.random() < 0.42) C._spawn('smoke', _c, this.vel.x * 0.4 + rnd(8), 22 + Math.random() * 16, this.vel.z * 0.4 + rnd(8), 5.5, 24, 95);
+      this.popT = 0.026; const z = run < 1 ? front + 40 + rnd(16) : -HALF + 40 + Math.random() * 540, a = Math.random() * Math.PI * 2, w = sideAt(clamp(z, -300, 300)), h = (topAt(clamp(z, -300, 300)) - footAt(clamp(z, -300, 300))) / 2; this.world([Math.cos(a) * w * 0.95, Math.sin(a) * h * 0.95, clamp(z, -306, 306)], _c);
+      const life = 1.1 + Math.random() * 0.9, fade = run < 1 ? 1 : 1 - 0.6 * k; if (Math.random() < fade) C._spawn('fire', _c, this.vel.x * 0.6 + rnd(9), this.vel.y * 0.5 + 16 + Math.random() * 16, this.vel.z * 0.6 + rnd(9), life, 22, 74 + 40 * Math.random()); if (Math.random() < 0.42) C._spawn('smoke', _c, this.vel.x * 0.4 + rnd(8), 22 + Math.random() * 16, this.vel.z * 0.4 + rnd(8), 5.5, 24, 95);
     }
-    if (t >= (this.bangT ?? 0)) { this.bangT = t + (run < 1 ? 0.75 - 0.35 * run : 1.6 + Math.random() * 1.4); const z = run < 1 ? clamp(this.front + 45, -300, 290) : -280 + Math.random() * 540; this.world([rnd(24), rnd(24), z], _c); if (_c.y > land + 10) C.explode(_c, run < 1 ? 2.2 + 1.6 * Math.random() : 1.2 + Math.random()); }
-    if (t >= this.nextBoom) { this.nextBoom = 1e9; this._air(); hear('bigBoom', this.pos, 1, 6000); for (let i = 0; i < 4; i++) C.explode(this.world([rnd(30), rnd(16), HEART[2] + rnd(50)], _c), 5 + Math.random() * 2); }
-    this._burn(dt); if (t < FALLS) return;
-    // she lies on the sea: it goes up along the whole of her
-    this._air(); for (let i = 0; i < 5; i++) { this.world([rnd(40), 0, -240 + i * 120], _c); _c.y = 3; if (land <= 0) C._geyser(_c, 2.6 + Math.random()); } for (let i = 0; i < 22; i++) { this.world([rnd(60), 0, rnd(300)], _c); _c.y = land + 8; C._spawn('puff', _c, rnd(14), 40 + Math.random() * 50, rnd(14), 3.6 + Math.random() * 2, 24, 120 + Math.random() * 70); }
-    this.front = 1e6; this.heat = 0; this.hulk = true; for (const z of [-190, 40, 200]) C.scars?.add?.(this.world([0, 0, z], _c), land, 60, 1, 900); this.look.skin.value.set(1e6, 0, 1, 0); this._over();
+  }
+  // she lies on the sea: it goes up along the whole of her
+  _lies(land) {
+    const C = this.C; this._air(); for (let i = 0; i < 5; i++) { this.world([rnd(40), 0, -240 + i * 120], _c); _c.y = 3; if (land <= 0) C._geyser(_c, 2.6 + Math.random()); } for (let i = 0; i < 22; i++) { this.world([rnd(60), 0, rnd(300)], _c); _c.y = land + 8; C._spawn('puff', _c, rnd(14), 40 + Math.random() * 50, rnd(14), 3.6 + Math.random() * 2, 24, 120 + Math.random() * 70); }
+    this.front = 1e6; this.heat = 0; this.hulk = true; for (const z of [-190, 40, 200]) C.scars?.add?.(this.world([0, 0, z], _c), land, 60, 1, 900); this.look.skin.value.set(520, 0, 1, 0); this._over();
   }
   // (the heart is gone when she burns: the class' own glow of it, and of six jets, is left out here)
   draw(camera) {

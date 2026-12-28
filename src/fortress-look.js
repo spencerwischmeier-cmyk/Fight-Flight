@@ -180,6 +180,10 @@ export function fortressMaterial(far, life, lights, atSea = 0, grow = null) {
               float lit3 = uSkin.y * smoothstep(1.0, 6.5, rib) * (0.25 + 0.9 * c1.g) * (0.35 + 0.65 * exp(-abs(vShip.z + 62.0) / 130.0));
               deckGlow += vec3(1.0, 0.34, 0.06) * (ember * 5.0 * beat + lit3 * 0.62) + vec3(0.10, 0.42, 1.0) * uSkin.y * exp(-rib * rib * 1.6) * (0.5 + 0.9 * c3.g) * 0.9 + vec3(0.030, 0.075, 0.085) * uSkin.w * exp(-rib * rib * 0.10) * uLights;
             }
+            if (vTag.y > 0.005 && vTag.y < 0.01) {          // (her ribs: red-hot where the fire has just been, cooling behind it, breathing with what still burns)
+              float gone = uSkin.x - vShip.z, h1 = texture2D(uGrit, vShip.zy * 0.017 + 0.4).g, hot = gone > 0.0 ? 0.16 + 1.3 * exp(-gone / 170.0) : 0.35 * uSkin.y * exp(-abs(vShip.z + 62.0) / 60.0);
+              diffuseColor.rgb *= 0.35; deckGlow += vec3(1.0, 0.27, 0.045) * hot * (0.35 + 1.3 * h1) * 1.5;
+            }
             // where it was hit: the plating holed and torn outward, black round that, the soot drawn up a ship's side or back along an aircraft's
             if (uWound[0].w > 0.0) { vec4 g = texture2D(uGrit, on * 0.27 + 0.4); for (int i = 0; i < ${WOUNDS}; i++) { float w = uWound[i].w; if (w <= 0.0) break;
               vec3 q = (vShip - uWound[i].xyz) / w; vec3 s = uSea > 0.5 ? vec3(q.x, q.y > 0.0 ? q.y * 0.45 : q.y, q.z) : vec3(q.xy, q.z > 0.0 ? q.z * 0.32 : q.z); float rag = (b.r - 0.5) * 1.5 + (g.g - 0.5) * 1.1, soot = 1.0 - smoothstep(0.7, 2.3, length(s) + rag * 0.7 + (e.g - 0.5) * 1.2), d = length(q) + rag, hole = 1.0 - smoothstep(0.62, 0.70 + pm, d), lip = (1.0 - smoothstep(0.75, 1.05 + pm, d)) * (1.0 - hole);
