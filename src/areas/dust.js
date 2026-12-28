@@ -88,7 +88,7 @@ void main() {
 }`;
 const GRAIN_FRAG = /* glsl */`
 precision highp float; uniform vec3 uTint; varying float vA, vX, vTone;
-void main() { gl_FragColor = vec4(uTint * (1.05 + 0.95 * vTone), vA * (0.22 + 0.34 * vTone) * (1.0 - vX * vX)); }`;
+void main() { float dark = step(fract(vTone * 7.0), 0.5); gl_FragColor = vec4(uTint * mix(1.25 + 0.95 * vTone, 0.42, dark), vA * (0.34 + 0.34 * vTone) * mix(1.0, 0.65, dark) * (1.0 - vX * vX)); }`;
 
 // Inside: great rags of thicker and thinner dust that come out of the brown and go by, a box of nine hundred metres round the eye that he never leaves
 const VEIL_VERT = /* glsl */`

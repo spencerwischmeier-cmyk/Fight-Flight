@@ -193,7 +193,8 @@ ${SURF}  if (vWorld.y < -11.9 || (uRimLand < 0.5 && inside < 0.01 && vWorld.y < 
 #else
   float alpha = 1.0;
 #endif
-  vec3 left1 = vLeft; if (dist < 150.0) left1 = 1.0 - (vHazeK + AIR_BLUE) * dist;
+  vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
+ 
   col = mix(vAir, col, left1);
   if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
