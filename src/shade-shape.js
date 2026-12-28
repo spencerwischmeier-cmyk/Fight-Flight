@@ -132,7 +132,7 @@ function back(renderer, object, camera, shadowCamera, geometry) { if (was.on) { 
 // Makes the lists for these meshes, a little at a time. (Shapes are shared by whoever wears them, and so are the lists.)
 function* shortShadows(meshes, close) {
   for (const mesh of meshes) {
-    const g = mesh.geometry, I = g?.index, U = g?.userData, A = g?.attributes?.position, n = I ? I.count : A?.count ?? 0; if (n < LEAST * 3 || mesh.isInstancedMesh || A.isInterleavedBufferAttribute) continue;
+    const g = mesh.geometry, I = g?.index, U = g?.userData, A = g?.attributes?.position, n = I ? I.count : A?.count ?? 0; if (n < LEAST * 3 || A.isInterleavedBufferAttribute) continue;
     if (!lists.has(g)) {
       if (U.torn || U.gone?.size) continue;
       const of = [...new Set([U.open?.gear, U.open?.bay, U.wicks].filter(x => x > 0 && x < n))].sort((a, b) => a - b), M = g.attributes.aMove, move = M && !M.isInstancedBufferAttribute ? M.array : null;
@@ -144,12 +144,13 @@ function* shortShadows(meshes, close) {
   }
 }
 // Once a frame: is there another aircraft, or another seat, than the lists were last made for? Then theirs, for so many milliseconds a frame.
-let body = null, seat = null, inside = -1, job = null;
+let body = null, seat = null, inside = -1, hung = null, job = null;
 export function shortStep(jet, ms) {
   const C = jet.cockpit;
-  if (jet.body !== body || (C?.seat ?? null) !== seat || (C?.own?.children.length ?? 0) !== inside) {
-    body = jet.body; seat = C?.seat ?? null; inside = C?.own?.children.length ?? 0; const list = [], close = new Set();
-    for (const from of [body?.group, C?.group]) from?.traverse(m => { if (m.isMesh && m.castShadow) { list.push(m); if (from !== body?.group) close.add(m); } }); job = shortShadows(list, close);
+  if (jet.body !== body || (C?.seat ?? null) !== seat || (C?.own?.children.length ?? 0) !== inside || (jet.stores?.build ?? null) !== hung) {
+    body = jet.body; hung = jet.stores?.build ?? null; seat = C?.seat ?? null; inside = C?.own?.children.length ?? 0; const list = [], close = new Set();
+    for (const from of [body?.group, C?.group]) from?.traverse(m => { if (m.isMesh && m.castShadow) { list.push(m); if (from !== body?.group) close.add(m); } }); for (const k in jet.stores?.mesh) if (jet.stores.mesh[k].castShadow) list.push(jet.stores.mesh[k]);      // (what hangs on the rails: many of one shape)
+    job = shortShadows(list, close);
   }
   if (!job) return true;
   const t = performance.now(); let r; do r = job.next(); while (!r.done && performance.now() - t < ms);
