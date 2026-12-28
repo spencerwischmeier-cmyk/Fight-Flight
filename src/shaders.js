@@ -1120,11 +1120,12 @@ const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 vec3 lumaE;                // (LUMA times the exposure, once a point)
 vec4 squashed(vec3 c) { float l = dot(c, lumaE), w = 1.0 / (1.0 + l); return vec4(c * w, l * w); }
 vec4 squash(vec2 uv) { return squashed(texture(uHdr, uv).rgb); }
+float bright(vec3 c) { float l = dot(c, lumaE); return l / (1.0 + l); }      // (the brightness alone)
 float lens;                // (how far from the middle of the picture, in its longer sides, times itself)
 vec3 smoothEdges(vec2 uv) {
   // (the four corners by the texture's own steps: nothing to work out for them)
-  vec4 nw = squashed(textureOffset(uHdr, uv, ivec2(-1, -1)).rgb), ne = squashed(textureOffset(uHdr, uv, ivec2(1, -1)).rgb), sw = squashed(textureOffset(uHdr, uv, ivec2(-1, 1)).rgb), se = squashed(textureOffset(uHdr, uv, ivec2(1, 1)).rgb), m = squash(uv); vec4 all4 = nw + ne + sw + se;
-  float lo = min(min(nw.w, ne.w), min(sw.w, se.w)), hi = max(max(nw.w, ne.w), max(sw.w, se.w));
+  float nw = bright(textureOffset(uHdr, uv, ivec2(-1, -1)).rgb), ne = bright(textureOffset(uHdr, uv, ivec2(1, -1)).rgb), sw = bright(textureOffset(uHdr, uv, ivec2(-1, 1)).rgb), se = bright(textureOffset(uHdr, uv, ivec2(1, 1)).rgb), all4 = nw + ne + sw + se; vec4 m = squash(uv);
+  float lo = min(min(nw, ne), min(sw, se)), hi = max(max(nw, ne), max(sw, se));
   // (JETS, round 27: one single point darker than all eight round it is never a thing, it is what one dot met of an edge, a gap or a wire thinner than itself: black beads along every rim of an
   // aircraft. It takes its four sides' mean. A thin line has a neighbour as dark as itself and stays. Four looks more, only where a point is darker than its four corners: hardly one in a hundred)
   if (m.w < lo - 0.004) {
@@ -1137,20 +1138,20 @@ vec3 smoothEdges(vec2 uv) {
   // And never more than a quarter darker than it was: a dark point between two glints went to black.
   // And never beyond what stands round it: no specks in lamps, no seams like a row of stitches, no salt on the sea. A point lighter or darker than all its neighbours comes half
   // of the way back to them, as no lens is as sharp as one point; and as every lens is best in its middle, the corners are a little soft.
-  // All of it is worked out on the brightness alone, one number, and then the colour goes that far away from its neighbours' mean, or toward it)
-  float d = m.w - 0.25 * all4.w, y = max(m.w + uSharp * (1.0 - m.w) * d, 0.75 * m.w); y = 0.5 * (clamp(y, lmin, lmax) + clamp(y, lo, hi)) - m.w;
-  float k = y / (abs(d) < 1e-5 ? 1e-5 : d), soft = 1.5 * (1.0 - uCorner) * clamp(4.6 * lens - 0.36, 0.0, 1.0); k -= soft * (1.0 + k);
-  vec3 outc = max(m.rgb + k * (m.rgb - 0.25 * all4.rgb), 0.0);
+  // All of it is worked out on the brightness alone, one number, and then the colour is made that much brighter or darker (round 31: it went away from its neighbours' colour before, for which all four of them were wanted in colour))
+  float d = m.w - 0.25 * all4, y = max(m.w + uSharp * (1.0 - m.w) * d, 0.75 * m.w); y = 0.5 * (clamp(y, lmin, lmax) + clamp(y, lo, hi)) - m.w;
+  y -= 1.5 * (1.0 - uCorner) * clamp(4.6 * lens - 0.36, 0.0, 1.0) * (d + y);
+  vec3 outc = m.rgb * max(1.0 + y / max(m.w, 1e-5), 0.0);
   if (lmax - lmin > max(0.03, lmax * 0.12)) {
-    float d1 = nw.w - se.w, d2 = ne.w - sw.w; vec2 dir = vec2(-d1 - d2, d1 - d2); vec2 far = abs(dir);
+    float d1 = nw - se, d2 = ne - sw; vec2 dir = vec2(-d1 - d2, d1 - d2); vec2 far = abs(dir);
     // (only what is an edge: there the four corners differ by sides. Where they differ anyhow it is the grain of rock, grass or leaves, and smoothed along a direction that
     // changes from point to point all of that was combed into fur, eight points long)
     float clean = 0.5 * (far.x + far.y) / (lmax - lmin), edge = smoothstep(0.68, 0.92, clean);      // (1 for a clean edge, level, upright or slanting; 0.7 for grain, more or less: that is left alone, and spared the four looks)
     if (edge > 0.0) {
       // (round 18: and a long way along it only where the corners are of two kinds, this side and that. Grain has every shade between, and often enough looks like an edge: drawn eight points
       // long there, rock, trees and gravel were brush strokes)
-      vec4 k4 = (vec4(nw.w, ne.w, sw.w, se.w) - lmin) / (lmax - lmin); float far8 = 1.2 + 6.8 * clamp((clean - 0.875) * 12.5, 0.0, 1.0) * clamp(1.80 - 8.0 * dot(k4, 1.0 - k4), 0.0, 1.0);
-      dir = clamp(dir / (min(far.x, far.y) + max(all4.w * 0.03125, 0.0078125)), vec2(-far8), vec2(far8)) / uRes;
+      vec4 k4 = (vec4(nw, ne, sw, se) - lmin) / (lmax - lmin); float far8 = 1.2 + 6.8 * clamp((clean - 0.875) * 12.5, 0.0, 1.0) * clamp(1.80 - 8.0 * dot(k4, 1.0 - k4), 0.0, 1.0);
+      dir = clamp(dir / (min(far.x, far.y) + max(all4 * 0.03125, 0.0078125)), vec2(-far8), vec2(far8)) / uRes;
       vec4 a = 0.5 * (squash(uv - dir * (1.0 / 6.0)) + squash(uv + dir * (1.0 / 6.0)));
       vec4 b = a * 0.5 + 0.25 * (squash(uv - dir * 0.5) + squash(uv + dir * 0.5));
       outc = mix(outc, (b.w < lmin || b.w > lmax) ? a.rgb : b.rgb, edge);
