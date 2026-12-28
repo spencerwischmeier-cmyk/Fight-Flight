@@ -103,7 +103,7 @@ export function oneList(gl, state) {
       : n === 3 ? (l, x, y, z) => { if (l !== null && l.b !== undefined) { const b = l.b, k = l.at; set(b, k, x); set(b, k + 1, y); set(b, k + 2, z); } else f(l, x, y, z); } : (l, x, y, z, w) => { if (l !== null && l.b !== undefined) { const b = l.b, k = l.at; set(b, k, x); set(b, k + 1, y); set(b, k + 2, z); set(b, k + 3, w); } else f(l, x, y, z, w); };
     gl[`uniform${n}fv`] = (l, v) => { if (l !== null && l.b !== undefined) for (let i = 0; i < v.length; i++) set(l.b, l.at + i, v[i]); else fv(l, v); };
   }
-  for (const n of [3, 4]) { const f = own(`uniformMatrix${n}fv`); gl[`uniformMatrix${n}fv`] = (l, t, v) => { if (l !== null && l.b !== undefined) { const b = l.b, k = l.at; if (l.three) for (let i = 0; i < 9; i++) set(b, k + i + ((i / 3) | 0), v[i]); else for (let i = 0; i < 16; i++) set(b, k + i, v[i]); } else f(l, t, v); }; }
+  for (const n of [3, 4]) { const f = own(`uniformMatrix${n}fv`); gl[`uniformMatrix${n}fv`] = (l, t, v) => { if (l !== null && l.b !== undefined) { const b = l.b, k = l.at; if (l.three) for (let i = 0; i < 9; i++) set(b, k + i + ((i / 3) | 0), v[i]); else { const d = b.data; let last = -1; for (let i = 0; i < 16; i++) { const x = round(v[i]); if (d[k + i] !== x) { d[k + i] = x; last = i; } } if (last >= 0 && k + last > b.hi) b.hi = k + last; } } else f(l, t, v); }; }
   const use = state.useProgram, wear = state.setMaterial;
   state.useProgram = p => { box = p ? boxes.get(p) ?? null : null; return use(p); };
   state.setMaterial = (m, turned) => { if (box && box.hi >= 0) { put(box.l, box.data, 0, ((box.hi >> 2) + 1) * 4); box.hi = -1; list.sent++; } wear(m, turned); };      // (three.js comes by here just before every draw, when all is said)

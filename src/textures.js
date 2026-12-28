@@ -295,18 +295,17 @@ void main() { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uTurn, ve
   { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 }
 
-// Cloud-shaped 3D noise, drawn a slice at a time and read back into a volume texture.
+// Cloud-shaped 3D noise, drawn a slice at a time and read back into a volume texture. (Sixteen slices or more stand over each other in one picture, in the order the volume has them, and are read in one go: until round 32 each
+// was read by itself, and each reading makes the script stand still until the chip has caught up, a hundred and sixty times before the title)
 export function makeNoise3D(renderer, size, kind) {
-  const pass = new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } });
-  const rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
+  const pass = new Pass(NOISE3D_FRAG, { uZ: { value: 0 }, uKind: { value: kind } }), high = Math.min(size, Math.max(1, Math.floor(2048 / size))), bytes = size * size * 4;
+  const rt = new THREE.WebGLRenderTarget(size, size * high, { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
   rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
-  const data = new Uint8Array(size * size * size * 4);
-  const slice = new Uint8Array(size * size * 4);
-  for (let z = 0; z < size; z++) {
-    pass.u.uZ.value = (z + 0.5) / size;
-    pass.render(renderer, rt);
-    renderer.readRenderTargetPixels(rt, 0, 0, size, size, slice);
-    data.set(slice, z * size * size * 4);
+  const data = new Uint8Array(size * bytes);
+  for (let z = 0; z < size; z += high) {
+    const n = Math.min(high, size - z);
+    for (let k = 0; k < n; k++) { pass.u.uZ.value = (z + k + 0.5) / size; rt.viewport.set(0, k * size, size, size); pass.render(renderer, rt); }
+    renderer.readRenderTargetPixels(rt, 0, 0, size, size * n, data.subarray(z * bytes, (z + n) * bytes));
   }
   renderer.setRenderTarget(null);
   rt.dispose(); pass.material.dispose();
