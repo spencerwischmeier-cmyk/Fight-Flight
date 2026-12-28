@@ -11,7 +11,7 @@ import { stage } from './foedies.mjs';
 fs.mkdirSync('shots', { recursive: true });
 // (a wreck comes last: its fire goes on lighting whatever is staged in the same place after it)
 const ALL = 'fly-jammer:0:side,fly-heli:0:front,fly-lifter:0:front,cruiser:0,submarine:0,fortress:0,gun:0,hulk-Mortar:0.5:wing,hulk-Gannet:0.6,fly-fighter:0.6:side@dusk,fly-heavy:0.5:side@dusk,submarine:0:bow@dusk,cruiser:4:sinks12@dusk,hulk-Pike:0.8@dusk,hulk-fighter:0.8@dusk';
-const [list = ALL, quality = 'best', w = '640', h = '300'] = process.argv.slice(2), root = path.resolve(import.meta.dirname, '..'), t0 = Date.now(), at = () => `${Math.round((Date.now() - t0) / 1000)} s`;
+const [list = ALL, quality = 'best', w = '640', h = '300'] = process.argv.slice(2), root = path.resolve(process.env.GAME ?? path.resolve(import.meta.dirname, '..')), t0 = Date.now(), at = () => `${Math.round((Date.now() - t0) / 1000)} s`;
 const views = list.split(',').map(s => ({ name: s, ...stage(s, true) })).sort((a, b) => (a.sky === 'dusk') - (b.sky === 'dusk'));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => { const f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); fs.readFile(f, (err, data) => { if (err) { res.writeHead(404); res.end('nf'); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(data); }); });
@@ -23,8 +23,9 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: +w, height: +h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); });
   page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${quality}&nowarm=1&takeoff=0`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${quality}${process.env.IDLE ? '' : '&nowarm=1'}&takeoff=0`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 140000 }); await page.waitForFunction('window.__game.combat.cruiser?.look', { timeout: 40000 }).catch(() => console.log('no cruiser, no submarine')); console.log('ready', at());
+  if (process.env.IDLE) await new Promise(r => setTimeout(r, +process.env.IDLE));      // (IDLE=25000: so long on the title first, while src/spent.js lets go of what is on the chip; GAME=<another copy>)
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(async sky => {
     const G = window.__game, R = G.rig, M = G.camera, C = G.combat, up = R.update.bind(R), THREE = await import('three'); window.__eye = null;

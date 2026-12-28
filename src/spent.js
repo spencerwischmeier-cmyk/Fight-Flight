@@ -11,6 +11,7 @@ import * as THREE from 'three';
 const LEAST = 12000, WAIT = 9000, LOOK = 2500;
 const LIVE = new Set(['aShade', 'aLook', 'aSpot', 'aLit']);
 const gone = new WeakMap(), lists = new WeakMap(); let gl = null, last = null, fetched = null;
+const kept = new WeakSet(); export const stays = (...l) => { for (const a of l) if (a) kept.add(a); };      // (lists that are read again, whatever they are called and in however many shapes: the ship's deck works its shadows out of its own)
 export const isGone = a => gone.has(a);      // (it is on the chip and only there: src/send-ahead.js has nothing to send)
 export const isWide = a => (gone.get(a)?.Kind ?? a.array).BYTES_PER_ELEMENT === 4;      // (numbers of four bytes, or of two: asked without fetching them back)
 function back() {
@@ -46,7 +47,7 @@ export class Spent {
   shape(g, o, old) {
     if (!g.attributes.position || g.attributes.aSea || g.userData.nook) return;      // (a ship's wake is laid out afresh for another ship; `nook`: the dark in its corners is still to be worked out)
     const one = (a, name) => {
-      const x = a && lists.get(a); if (!x || x.live || LIVE.has(name) || a.version !== x.version || gone.has(a) || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) return;      // (one number for each of many: those are written again as things come and go)
+      const x = a && lists.get(a); if (!x || x.live || kept.has(a) || LIVE.has(name) || a.version !== x.version || gone.has(a) || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) return;      // (one number for each of many: those are written again as things come and go)
       const n = a.array; if (!(n?.byteLength >= LEAST) || !old(a)) return;
       gone.set(a, { buffer: x.buffer, Kind: n.constructor, length: n.length, name, whose: o.name }); Object.defineProperty(a, 'array', { get: back, set: put, enumerable: true, configurable: true }); this.freed += n.byteLength; this.lists++;
     };

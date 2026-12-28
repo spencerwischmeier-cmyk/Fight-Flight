@@ -84,7 +84,7 @@ export class SiteGround {
       for (let i = 0; i < ROAD - 1; i++) for (let j = 0; j < 2; j++) { const a = r + i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
       for (let v = 0; v < V; v++) this.A[(o + v) * 4 + 3] = s;
     }
-    g.setAttribute('position', new THREE.BufferAttribute(this.P, 3)); g.setAttribute('aAt', new THREE.BufferAttribute(this.A, 4)); g.setAttribute('aLean', new THREE.BufferAttribute(this.L, 2)); g.setIndex(idx);
+    for (const [k, a, w] of [['position', this.P, 3], ['aAt', this.A, 4], ['aLean', this.L, 2]]) g.setAttribute(k, new THREE.BufferAttribute(a, w).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);      // (written again for every new site: said so, or src/spent.js lets go of them behind the title, and what is laid here later never reaches the chip)
     const drums = []; for (const k of KINDS) for (let i = 0; i < DRUMS; i++) { const d = shade[k][0][i]; drums.push(d ? new THREE.Vector4(d[0] * scale, d[1] * scale, d[2] * scale, d[3] * scale) : new THREE.Vector4()); }
     this.U = { uAt: u(Array.from({ length: MAX_SITES }, () => new THREE.Vector4(0, 0, 0, -1))), uTurn: u(Array.from({ length: MAX_SITES }, () => new THREE.Vector4(1, 0, 0, 0))), uSunAt: u(new Array(MAX_SITES).fill(1)), uDrum: u(drums), ...(far?.uFarMap ? { uFarMap: far.uFarMap, uFarDrift: far.uFarDrift, uFarLow: far.uFarLow } : null), uPad: u(KINDS.map(k => new THREE.Vector2(...PADS[k]))),
       uGrit: u(noise), uSunDir: far?.uSunTo ?? u(new THREE.Vector3(0, 1, 0)), uSunLow: u(new THREE.Vector3(1, 1, 1)), uAmbSky: u(new THREE.Vector3(0.2, 0.25, 0.3)), uAmbK: u(1), uSunK: u(1), uFillIn: u(0.13),
