@@ -12,8 +12,12 @@ const bare = t => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ');
 
 // a function may call what it is handed by the same name (three.js: `in mat4 viewMatrix`): there it gets another
 function rename(t, name) {
-  const at = new RegExp(`[(,]\\s*(?:const\\s+)?(?:in\\s+)?(?:highp\\s+)?(?:float|vec[234]|mat[34])\\s+${name}\\b`, 'g');
-  for (let m; (m = at.exec(t));) { let i = t.indexOf(')', m.index), n = 0; while (/\s/.test(t[++i])) ; if (t[i] !== '{') return t; do { if (t[i] === '{') n++; else if (t[i] === '}') n--; i++; } while (n && i < t.length); t = t.slice(0, m.index) + t.slice(m.index, i).replace(new RegExp(`(^|[^.\\w])${name}\\b`, 'g'), `$1${name}_`) + t.slice(i); }
+  const word = `mat4 ${name}`; let at = 0;
+  while ((at = t.indexOf(word, at)) >= 0) {
+    const from = at, before = t.slice(Math.max(0, at - 24), at); at += word.length; if (/\w/.test(t[at] ?? ' ') || !/[(,]\s*(?:const\s+)?(?:in\s+)?(?:highp\s+)?$/.test(before)) continue;      // (only what stands among what a function is handed)
+    let i = t.indexOf(')', at), n = 0; while (/\s/.test(t[++i])) ; if (t[i] !== '{') return t; do { if (t[i] === '{') n++; else if (t[i] === '}') n--; i++; } while (n && i < t.length);
+    const was = t.slice(from, i), now = was.replace(new RegExp(`(^|[^.\\w])${name}\\b`, 'g'), `$1${name}_`); t = t.slice(0, from) + now + t.slice(i); at = from + now.length;
+  }
   return t;
 }
 
@@ -21,7 +25,7 @@ function rename(t, name) {
 export function inOneList(v, f) {
   if (!/^\s*#version 300 es/.test(v) || !/^\s*#version 300 es/.test(f)) return null; const text = [bare(v), bare(f)];
   for (const t of text) if (/\bprecision\s+(mediump|lowp)\s+float\b/.test(t)) return null;
-  for (let i = 0; i < 2; i++) for (const n of ['viewMatrix', 'modelMatrix']) if (new RegExp(`\\bmat4\\s+${n}\\s*[,)]`).test(text[i])) text[i] = rename(text[i], n);
+  for (let i = 0; i < 2; i++) for (const n of ['viewMatrix', 'modelMatrix']) text[i] = rename(text[i], n);
   // what is said in the two, by name
   const all = new Map(), no = new Set();
   for (const t of text) for (const [, fine, type, list] of t.matchAll(SAID)) for (const one of list.split(',')) {
