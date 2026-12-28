@@ -53,7 +53,7 @@ export const DUSTDEVIL = {
 };
 void pal;
 
-const COLUMN = ['guncar', 'lorry', 'lorry', 'lorry', 'guncar', 'lorry', 'lorry', 'lorry', 'guncar'], GAP = 90, _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const COLUMN = ['guncar', 'lorry', 'lorry', 'lorry', 'lorry', 'guncar', 'lorry', 'lorry', 'lorry', 'lorry', 'guncar'], MANY = 8, GAP = 90, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const say = m => `${Math.round(m / 100) * 100}`.replace(/\B(?=(\d{3})+$)/, ',');
 export class Devil extends Sand {
   constructor(...a) {
@@ -85,14 +85,14 @@ export class Devil extends Sand {
     // what he can see of them: the dust opens and shuts
     const see = this.see * (0.86 + 0.2 * Math.sin(this.glimpse * 0.33) + 0.1 * Math.sin(this.glimpse * 0.91)); let live = 0;
     for (const r of this.cars) { if (r.dead || r.out) continue; if (r.kind === 'lorry') live++; const d = r.e.pos.distanceTo(P.pos); this._hide(r, P.dead || d > see * (r.seen ? 1.12 : 1)); if (r.seen && !r.lamps && this.C._spawn && Math.random() < dt * 6) { _v.copy(r.e.pos).addScaledVector(r.e.fwd, 6).setY(r.e.base + 3); C._spawn('flash', _v, 0, 0, 0, 0.35, 1.4, 1.8); } }
-    this.rides.update(dt, r => { if (r.kind === 'lorry') { this.stopped++; if (this.stopped === 1) this.once('t33One', 5, 0.8, 6); else if (this.stopped === 3) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 5); } });
+    this.rides.update(dt, r => { if (r.kind === 'lorry') { this.stopped++; if (this.stopped === 1) this.once('t33One', 5, 0.8, 14); else if (this.stopped === 4) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 14); } });
     const d = this._ears(dt);
     for (const r of this.cars) if (!r.dead && !r.out && r.s >= this.road.length - 60) { r.out = true; this._hide(r, true); r.s = this.road.length; r.speed = 0; if (r.kind === 'lorry') { this.tell.leaked(); if (this.facts.failed) return; } }
     if (n === 0) { f.far = Math.max(0, d - see); f.complete = this.cars.some(r => r.seen); }
-    else { f.total = 6; f.done = this.stopped; f.complete = live === 0; }
+    else { f.total = MANY; f.done = this.stopped; f.complete = live === 0; }
   }
   points(put, n) { if (n < 2 && this.has0) put(this.heardAt.x, this.land(this.heardAt.x, this.heardAt.z) + 20, this.heardAt.z, 'Heard here'); }
-  rows() { return [['Lorries stopped', `${this.stopped} of 6`, this.stopped * 500], ...(this.guns ? [['Gun lorries', String(this.guns), this.guns * 300]] : [])]; }
+  rows() { return [['Lorries stopped', `${this.stopped} of ${MANY}`, this.stopped * 450], ...(this.guns ? [['Gun lorries', String(this.guns), this.guns * 300]] : [])]; }
   keep() { const left = this.cars.filter(r => !r.dead && !r.out); return { ...super.keep(), stopped: this.stopped, guns: this.guns, left: left.map(r => r.n), s: left.length ? left[0].s + left[0].n * GAP : 0 }; }
   release() { this.tell.scenery?.()?.dust?.off?.(); this.rides.release(); }
 }

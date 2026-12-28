@@ -53,7 +53,7 @@ export const LINES_THREE = {
   v33Brief2: v('They think nobody can see them. Nobody can. But they talk, and I can hear.'),
   t33Brief3: t('Do not stay in it long, dear. It gets into everything. I found some in my tea in the spring.'),
   a33Go: a('That brown wall is your road. Fort Tamar is at the other end of it. They must not get there.'),
-  v33Ear: v('I have them. Nine engines, one of them unhappy. I will tell you where, as often as I can.'),
+  v33Ear: v('I have them. Eleven engines, one of them unhappy. I will tell you where, as often as I can.'),
   a33Lamps: a('Lamps! Stop the lorries. The guns are only there to spoil your morning.', 'quick'),
   a33Choke: a('Your engine is choking! Out of the dust, up, now!', 'sharp'),
   q33Storm: q('Weather is not a cost I recognise. Drive on.'),

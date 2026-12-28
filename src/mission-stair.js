@@ -38,15 +38,16 @@ export const REDSTAIR = {
       done: { toast: 'That is the head of it. Now left, over the top', say: 'a34Head' }, rest: 0,
     },
     {
-      goal: 'Blind Cairn Ridge', plan: 'Knock out the radar on Cairn Ridge', mood: 'boss',
+      goal: 'Blind Cairn Ridge', plan: 'Knock out the radar on Cairn Ridge', mood: 'boss', wake: true,
       objective: { type: 'job' }, to: { x: RIDGE.x, z: RIDGE.z, y: 900, name: 'Cairn Ridge' }, at: { x: HEAD[0] + 1500, y: 900, z: HEAD[1] - 900, toward: RIDGE },
+      groups: [{ n: 2, at: 4, kind: 'fighter', bearing: -60, distance: 7000, height: 2300, hold: 9 }],
       tips: [{ at: 3, toast: 'It stands on the top: over the last hill, and down on it' }],
       done: { toast: 'Cairn Ridge is blind', say: 'a34Blind' }, rest: 0,
     },
     {
       goal: 'Out to Fort Tamar', plan: 'Get out over Fort Tamar', mood: 'boss', wake: true,
-      objective: { type: 'reach', within: 2200, least: 6 }, to: { x: TAMAR.x, z: TAMAR.z, y: 120, name: 'Fort Tamar' }, at: { x: RIDGE.x - 900, y: 1500, z: RIDGE.z, toward: TAMAR },
-      tips: [{ at: 1.5, say: 'q34Blind' }, { at: 14, say: 't34Tea' }],
+      objective: { type: 'reach', within: 2200, least: 23 }, to: { x: TAMAR.x, z: TAMAR.z, y: 120, name: 'Fort Tamar' }, at: { x: RIDGE.x - 900, y: 1500, z: RIDGE.z, toward: TAMAR },
+      tips: [{ at: 4.5, say: 'q34Blind' }, { at: 12, say: 't34Tea' }],
     },
   ],
   plan: () => ({ centre: [-1200, -2500], span: 25000, aims: ['The canyon|The arch', 'Cairn Ridge', 'Fort Tamar'], lines: [
@@ -94,7 +95,7 @@ export class Stair extends Sand {
       if (s > a - 5200) this.once('t34Bottle', 6, 0, 7); if (s > a - 2300) this.once('t34Arch', 6, 0, 7);
       if (this.s > a + 150 && !this.gone) { this.gone = 0.01; this.once('t34Alone', 6, 1, 9); }
       if (was < a && s >= a && !this.under && this.off < 260) { const h = P.pos.y - this.land(P.pos.x, P.pos.z); if (h < 170) { this.under = true; this.tell.toast('Under the arch', 'good'); this.once('w34Arch', 5, 0.4, 5); } }
-      if (s > a + 1500) this.once('v34Heli', 6, 0, 7); void run;
+      if (s > a + 1900) this.once('v34Heli', 6, 0, 12); void run;
     } else if (n === 1) {
       const T = this.tell.targets?.() ?? [], R = this.here(RIDGE.x, RIDGE.z, 0, _v); let left = 0; for (const e of T) if (e.alive && e.kind === 'radar' && Math.hypot(e.pos.x - R.x, e.pos.z - R.z) < 1500) { left++; if (!this.hard) { this.hard = true; e.hp = e.maxHp = e.maxHp * 1.6; } }
       f.total = 1; f.done = 1 - Math.min(1, left); f.far = left ? Math.max(0, this.far(R) - 400) : 0; f.complete = this.pt > 0.5 && left === 0; if (this.pt > 4) this.once('v34See', 5, 0, 7);

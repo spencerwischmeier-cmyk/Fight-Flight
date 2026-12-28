@@ -36,13 +36,13 @@ export const NINEWELLS = {
       ],
       start: { toast: 'Nine derricks. Leave all nine standing', say: 'a32Go' },
       tips: [{ at: 8, toast: 'Near a derrick, use the gun' }, { at: 14, say: 't32Mine' }],
-      done: { toast: 'The guns are out', say: 'v32Off' }, rest: 0,
+      done: { toast: 'The guns are out', say: 'v32Off' }, rest: 6,
     },
     {
       goal: 'Stop the lorries', plan: 'Stop the lorries that come to burn the wells', mood: 'boss',
       objective: { type: 'job' }, at: { x: -5200, y: 900, z: 800, toward: { x: 0, z: 0 } },
       start: { toast: 'Lorries, with charges, for the wells', say: 'q32Burn' },
-      tips: [{ at: 7, say: 'a32Lorries' }],
+      tips: [{ at: 6.5, say: 'a32Lorries' }],
       done: { say: 'a32Stopped' }, rest: 4,
     },
     {
@@ -92,7 +92,7 @@ export class Wells extends Sand {
   }
   begin(n) {
     const f = this.facts;
-    if (n === 1) { this.next = 1; this.crews.length = 0; this.sent = 0; }
+    if (n === 1) { this.next = 0.5; this.crews.length = 0; this.sent = 0; }
     if (n === 2) {
       const p = W(-8000, 6200); this.friends.call(p.x, p.z, 260, { x: 0, z: 0 }); this.friends.round(0, 0, 1000, 230); this.flights = [[2, 'fighter', 6200, -3500, 5], [2, 'fighter', -3200, 6900, 24], [1, 'ace', 7000, 2200, 46]]; this.came = []; this.once('v32Hunt', 6, 6, 10);
     }

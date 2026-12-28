@@ -48,7 +48,7 @@ export class Glass extends Sand {
   constructor(...a) { super(...a); this.H = this.m.heat; this.real = []; this.ghosts = []; this.fooled = this.was?.fooled ?? 0; this.ace = null; this.fly = (C, e, dt) => this._drift(e, dt); }
   begin(n) {
     this._clear(); const from = n ? [[1500, -6200], [-2600, 5600]] : [[5600, -2400], [5200, 2300]];
-    from.forEach(([x, z], i) => { const e = this.come(1, 'ace', x, z, 420, { x: 0, z: 0 }, { hold: 8 + 3 * i, tough: n && i ? 1.35 : 1 })[0]; if (!e) return; e.k = this[`_k${n * 2 + i}`] ??= { ...e.k, name: `Auditor ${['One', 'Two', 'Three', 'Four'][n * 2 + i]}`, tag: 'AUDITOR' }; e.low = 110; this.real.push(e); for (let g = 0; g <= n; g++) this._double(e, g ? -1 : 1, g); });
+    from.forEach(([x, z], i) => { const e = this.come(1, 'ace', x, z, 420, { x: 0, z: 0 }, { hold: 8 + 3 * i, tough: n ? 2 : 1.7 })[0]; if (!e) return; e.k = this[`_k${n * 2 + i}`] ??= { ...e.k, name: `Auditor ${['One', 'Two', 'Three', 'Four'][n * 2 + i]}`, tag: 'AUDITOR' }; e.low = 110; this.real.push(e); for (let g = 0; g <= n; g++) this._double(e, g ? -1 : 1, g); });
   }
   // A double: an enemy to the eye and to the display, and nothing to anything else
   _double(of, side, i) { const e = this.C.spawn(1, { kind: 'ace', bearing: 0, distance: 9000, hold: 999 })[0]; if (!e) return; e.ghost = true; e.score = 0; e.k = this._ghost ??= { ...KINDS.ace, name: 'Auditor', tag: 'AUDITOR', own: this.fly, shy: (C, g) => this._deaf(C, g), evade: false, flareAt: 0, spoof: 0, fire: 0, burner: false }; e.hp = e.maxHp = 1e6; this.ghosts.push({ e, of, side, i, gone: 0, k: 0, seed: Math.random() * 9 }); }

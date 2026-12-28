@@ -49,9 +49,9 @@ export const LANDFALL = {
     },
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow', mood: 'home',
-      objective: { type: 'reach', within: 5000, least: 14 }, at: { ...K(-14500, 14500), y: 1400, toward: SHIP },
+      objective: { type: 'reach', within: 5000, least: 19 }, at: { ...K(-14500, 14500), y: 1400, toward: SHIP },
       to: { ...SHIP, y: 120, name: 'Morrow', ship: true },
-      tips: [{ at: 4, say: 't31Name' }, { at: 12, say: 'a31Home' }],
+      tips: [{ at: 4, say: 't31Name' }, { at: 11, say: 'a31Home' }],
     },
   ],
   plan: m => {
@@ -83,7 +83,7 @@ export class Landfall extends Sand {
   // Whose turn it is to be shot at: theirs, while the first of them is over the harbour
   _look(on) {
     if (on === this.drawn) return; this.drawn = on; const T = this.tell.targets?.() ?? [], lead = this.friends.lead; for (const e of T) if (e.alive && e.k.gunRange + e.k.mslRange > 0 || e.k.awake) (on ? sleep : wake)(e);
-    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They are all firing at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 3) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they are looking for you again', 'info');
+    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They are all firing at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they are looking for you again', 'info');
   }
   step(dt, n, run) {
     if (n !== 1) return; const L = this.friends.lead, C = this.C;

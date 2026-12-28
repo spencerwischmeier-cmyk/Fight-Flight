@@ -19,8 +19,8 @@ export const THEORGAN = {
   whys: { gone: 'The courier got away', tamarisk: 'Tamarisk Lead was shot down on the ground' },
   hints: { gone: 'Do not sit behind him. Cut the corner, and be there first: he goes round the same way.', tamarisk: 'Whoever is nearest to her first. A lock on it turns it on you.', down: 'Use the brake among the pillars, and look where the gap is, not where the rock is.' },
   goal: { island: 'The Organ', reach: 3500 },
-  start: { at: { ...G(-600, -14900), y: 520, toward: G(4000, -14500) } },
-  courier: { stays: { easy: 270, normal: 225, hard: 180 }, armour: { easy: 300, normal: 380, hard: 460 }, speed: 238, ring: 1500, high: 95, gives: 0.34, sits: 42, hp: { easy: 720, normal: 560, hard: 440 } },
+  start: { at: { ...G(-1700, -14950), y: 560, toward: G(4000, -14500) } },
+  courier: { stays: { easy: 270, normal: 225, hard: 180 }, armour: { easy: 480, normal: 620, hard: 760 }, speed: 238, ring: 1500, high: 95, gives: 0.34, sits: 42, hp: { easy: 720, normal: 560, hard: 440 } },
   calls: { win: 'a37Win' },
   phases: [
     {
@@ -28,19 +28,20 @@ export const THEORGAN = {
       objective: { type: 'job' },
       groups: [{ n: 2, at: 20, kind: 'fighter', bearing: 60, distance: 6500, height: 1900, hold: 9, toast: 'His two guards, over the pillars' }],
       start: { toast: 'There he goes, between the pillars', say: 'a37Go' },
-      tips: [{ at: 9, say: 't37Left' }, { at: 25, toast: 'Do not follow him round: cut across' }],
-      done: { toast: 'He has thrown out the bag. Let him go', say: 'v37Bag' }, rest: 0,
+      tips: [{ at: 8, say: 't37Left' }, { at: 25, toast: 'Do not follow him round: cut across' }],
+      done: { toast: 'He has thrown out the bag. Let him go', say: 'v37Bag', wait: 2.6 }, rest: 8,
     },
     {
       goal: 'Cover Tamarisk', plan: 'Cover Tamarisk while she fetches the bag', mood: null,
       objective: { type: 'job' }, at: { ...G(1200, -13800), y: 900, toward: G(4000, -14500) },
       start: { toast: 'Tamarisk Lead is going down for the bag', say: 't37Down' },
-      done: { toast: 'She is up, with the bag', say: 't37Up' }, rest: 0,
+      done: { toast: 'She is up, with the bag', say: 't37Up' }, rest: 1,
     },
     {
       goal: 'Clear the sky', plan: 'Clear the sky for her way home',
-      objective: { type: 'destroyAll' }, at: { ...G(1500, -13500), y: 1300, toward: G(4000, -14500) },
-      groups: [{ n: 1, at: 1, kind: 'ace', bearing: 30, distance: 7000, height: 2200, hold: 7, toast: 'One more, and he is good' }],
+      objective: { type: 'job' }, at: { ...G(1500, -13500), y: 1300, toward: G(4000, -14500) },
+      groups: [{ n: 1, at: 1, kind: 'ace', bearing: 30, distance: 7000, height: 2200, hold: 7, toast: 'One more, and he is good' }, { n: 2, at: 14, kind: 'fighter', bearing: -70, distance: 7000, height: 1700, hold: 8 }],
+      done: { toast: 'She is on her way home' },
     },
   ],
   plan: () => ({ centre: [0, 100], span: 13000, aims: ['The courier', 'The bag', 'The bag'], lines: [
@@ -56,7 +57,7 @@ export class Organ extends Sand {
   begin(n) {
     const C = this.C, K = this.K;
     if (n === 0) {
-      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.42 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
+      const p = G(2600, -14100), e = this.e = this.come(1, 'ace', p.x, p.z, 160, { x: 0, z: 1400 }, { hold: 999 })[0]; if (!e) return; e.k = this._k ??= { ...e.k, name: 'The courier', tag: 'COURIER', own: this.fly, evade: false, flareAt: 1100, flareEvery: 1.1, spoof: 0.55 }; e.hp = e.maxHp = this.pick(K.armour); e.h = Math.atan2(-e.fwd.x, -e.fwd.z); this.a0 = null;
     } else if (n === 1) {
       const b = this.bag ?? this.here(200, 200); this.spot = { x: b.x - this.goal.x, z: b.z - this.goal.z }; this._flat(this.spot); this.friends.call(this.spot.x - 2600, this.spot.z + 1700, 260, this.spot); this.sat = 0; this.stage = 'in'; for (const f of this.friends.list) f.pilot = (x, dt) => this._land(x, dt); this.flights = [[2, 'fighter', 5600, -3200, 8], [3, 'drone', -5200, 2600, 26], [2, 'fighter', -1800, -6400, 44]]; this.came = [];
     }
@@ -87,10 +88,10 @@ export class Organ extends Sand {
     } else if (this.stage === 'sat') { this.v = Math.max(0, this.v - 20 * dt); f.pos.addScaledVector(f.fwd.setY(0).normalize(), this.v * dt); f.pos.y = this.land(f.pos.x, f.pos.z) + 2.4; f.vel.copy(f.fwd).multiplyScalar(this.v); f.speed = this.v; f.bank *= 0.9; C._pose?.(f); this.sat += dt; if (this.sat > this.K.sits) { this.stage = 'up'; } }
     else { this.friends.round(0, 0, 1700, 420); }
   }
-  step(dt, n) {
+  step(dt, n, run) {
     const f = this.facts, e = this.e;
     if (n === 0) {
-      if (!e?.alive) { if (e && !this.bagged) { this.bagged = true; this.bag = e.pos.clone(); this.shot0 = true; } f.complete = this.pt > 1; return; }
+      if (this.bagged) { f.complete = true; return; } if (!e?.alive) { if (e && !this.bagged) { this.bagged = true; this.bag = e.pos.clone(); this.shot0 = true; } f.complete = this.pt > 1; return; }
       const left = this.pick(this.K.stays) - this.pt; f.left = Math.max(0, left); if (left < 45) this.once('v37Soon', 6, 0, 7); if (e.hp < e.maxHp * 0.7) this.once('q37Bill', 5, 0.4, 7);
       if (e.hp <= e.maxHp * this.K.gives) { this.gave = true; this.bagged = true; this.bag = e.pos.clone(); this.tell.toast('The courier: enough! Take it!', 'good'); this.once('c37Take', 7, 0, 5); this._drop(e); this.leaves = true; const O = this.here(0, 0, 0, _w); this.out = { x: e.pos.x - O.x || 1, z: e.pos.z - O.z || 1 }; this.home(e, this.out.x, this.out.z); e.k = { ...e.k, own: null }; f.complete = true; return; }
       if (left <= 0 && !this.leaves) { this.leaves = true; this.out = { x: 0.6, z: 0.8 }; this.tell.toast('He is leaving the pillars', 'bad'); } if (this.leaves && e.pos.distanceTo(this.C.player.pos) > 5200 || left < -40) f.failed = 'gone';
@@ -98,7 +99,7 @@ export class Organ extends Sand {
       const L = this.friends.list[0]; if (!L?.alive) { f.failed = 'tamarisk'; return; }
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1300, this.spot, { hold: 6, prey: L })); this.tell.toast(kind === 'drone' ? 'Drones, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
       if (this.stage === 'in') f.left = undefined; else f.left = Math.max(0, this.K.sits - this.sat); if (this.sat > 20) this.once('t37Knot', 5, 0, 7); f.complete = this.stage === 'gone' || this.stage === 'up' && this.v > 90;
-    }
+    } else { const up = this.jets(this._j ??= []).length, more = (run.st?.pending ?? []).reduce((s, g) => s + g.n, 0); this.most = Math.max(this.most ?? 0, up + more); f.total = this.most; f.done = this.most - up - more; f.complete = this.pt > 3 && !up && !more; }
   }
   _drop(e) { const C = this.C; for (let i = 0; i < 5; i++) { _v.copy(e.pos); C._spawn?.('glint', _v, (Math.random() - 0.5) * 30, 6, (Math.random() - 0.5) * 30, 1.6, 0.8, 0.8); } }
   has(f) { return this.friends.has(f); } shot() { this.once('t37Hit', 6, 0.2, 5); }

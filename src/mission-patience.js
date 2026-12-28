@@ -20,7 +20,7 @@ export const OLDPATIENCE = {
   hints: { town: 'The cranes first: while one stands, every plate comes back. And both plates of the same engine house, not one of each.', down: 'Low along her side the fewest guns can reach you. Go away from her bow, never across it.' },
   goal: { island: 'The Saltglass', reach: 4000 },
   start: { at: { ...S(4300, 9800), y: 900, toward: FROM } },
-  walk: { from: FROM, to: TO, speed: { easy: 6.2, normal: 7, hard: 7.8 } },
+  walk: { from: FROM, to: TO, speed: { easy: 5.8, normal: 6.5, hard: 7.4 } },
   calls: { win: 'a39Win' },
   phases: [
     {
@@ -70,7 +70,7 @@ export class Patience extends Sand {
   step(dt, n) {
     if (!this.L) { this._send(); if (!this.L) return; } const f = this.facts, L = this.L;
     // what he has shot away, as it goes
-    L.slots.forEach((e, i) => { const up = e.alive || L.slots[i].fort.kind === 'engine' && !L.lostE.has(i) && L.up || L.slots[i].fort.kind === 'core' && L.phase !== 'falling' && L.phase !== 'none'; if (this.stood[i] && !up && L.busy) { if (L.phase !== 'falling' || L.slots[i].fort.kind === 'core') { this.parts++; this.pay += e.k.score; } this._gone(L.slots[i].fort.kind); } this.stood[i] = up; });
+    L.slots.forEach((e, i) => { const up = e.alive || L.slots[i].fort.kind === 'engine' && !L.lostE.has(i) && L.up || L.slots[i].fort.kind === 'core' && L.phase !== 'falling' && L.phase !== 'none'; if (this.stood[i] && !up && L.busy) { if (L.phase !== 'falling' || L.slots[i].fort.kind === 'core') { this.parts++; this.pay += e.k.score; } if (L.phase !== 'falling') this._gone(L.slots[i].fort.kind); } this.stood[i] = up; });
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
     const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 90) { f.failed = 'town'; return; } if (left < 900) this.once('v39Near', 7, 0, 7); }
     if (n === 0) { f.total = 2; f.done = this.cranes.filter(i => !L.slots[i].alive).length; f.complete = this.pt > 0.5 && f.done === 2; }

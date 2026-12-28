@@ -22,10 +22,10 @@ export const KINDS = {
   turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 150, score: 220, radius: 10, blast: 1.7, gunRange: 1700, gunEvery: 0.18, flakRange: 3800, flakEvery: 3.2 }),
   launcher: part('launcher', 'launcher', { armour: 130, radius: 10, mslMin: 1500, mslRange: 6000, mslEvery: 17 }),
   radar: part('radar', 'bridge', { name: 'Bridge', many: 'bridges', tag: 'BRIDGE', armour: 170, score: 350, radius: 11, blast: 1.8 }),
-  crane: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 105, score: 300, radius: 11, blast: 1.2 }),
+  crane: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 140, score: 300, radius: 11, blast: 1.2 }),
   plate: part('radar', 'plate', { name: 'Armour plate', many: 'plates', tag: 'PLATE', armour: 150, score: 150, radius: 13, blast: 1.1 }),
   engine: part('engine', 'engine', { name: 'Engine house', many: 'engine houses', tag: 'ENGINE', armour: 260, score: 500, radius: 12, blast: 2.8 }),
-  core: part('core', 'furnace', { name: 'Furnace', many: 'furnaces', tag: 'FURNACE', armour: 430, score: 1500, radius: 12, blast: 4 }),
+  core: part('core', 'furnace', { name: 'Furnace', many: 'furnaces', tag: 'FURNACE', armour: 520, score: 1500, radius: 12, blast: 4 }),
 };
 export const PATIENCE = {
   name: LANDSHIP, news: 'patience', parts: PARTS, core: CORE, kinds: KINDS, lines: {}, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 3 }, pay: 800, reach: 115, muzzle: [22, 2.6],

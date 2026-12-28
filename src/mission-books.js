@@ -21,7 +21,7 @@ export const QUARTERMASTER = {
   hints: { books: 'Break off when his aircraft is behind the one you shoot at. Missiles go only where the lock is.', gone: 'The guards first, the ones nearest to him: with nobody left he turns by himself.', down: 'Whoever flies away is no danger. Look for the ones who come.' },
   goal: { island: 'The Saltglass', reach: 4500 },
   start: { at: { ...S(3600, 8200), y: 800, toward: S(10800, 3600) } },
-  reserve: { easy: 12, normal: 14, hard: 17 }, books: { hp: { easy: 260, normal: 200, hard: 150 }, speed: 165, gone: 17000 },
+  reserve: { easy: 12, normal: 14, hard: 17 }, books: { hp: { easy: 260, normal: 200, hard: 150 }, speed: 165, gone: 19000 },
   calls: { win: 'a40Win' },
   phases: [
     {
@@ -43,13 +43,13 @@ export const QUARTERMASTER = {
       goal: 'His guards, not him', plan: 'His guards, and not him: he carries the books', mood: 'boss',
       objective: { type: 'job' }, at: { ...S(8000, 6000), y: 1200, toward: S(12000, 3700) },
       start: { toast: 'He is taking off. The books are on board', say: 'q40Offer' },
-      tips: [{ at: 9, say: 'v40Books' }, { at: 16, toast: 'Do not shoot down the one marked BOOKS' }],
+      tips: [{ at: 14.5, say: 'v40Books' }, { at: 11, toast: 'Do not shoot down the one marked BOOKS' }],
       done: { toast: 'Nobody is left to sign for him', say: 't40Good' }, rest: 0,
     },
     {
       goal: 'See him down', plan: false, mood: 'home',
       objective: { type: 'job' },
-      tips: [{ at: 1, say: 'q40Form' }],
+      tips: [{ at: 7.5, say: 'q40Form' }],
     },
   ],
   plan: m => ({ centre: [-600, -2200], span: 18000, aims: ['Guns', 'His reserve', 'The books|His guards'], lines: [
@@ -76,9 +76,9 @@ export class Books extends Sand {
   _reserve(dt) {
     const f = this.facts, up = this.jets(this._j ??= []), left = this.all - this.sent, busy = this.level === 'easy' ? 3 : this.level === 'hard' ? 5 : 4;
     if (left > 0 && (this.next -= dt) <= 0) { if (up.length < busy && this._flight()) { this.next = 11; const n = this.all - this.sent; if (n !== this.told) { this.told = n; this.tell.toast(n ? `The Quartermaster: ${WORDS[n] ?? n} left` : 'The Quartermaster: that was the last', 'info'); } if (this.sent >= 5) this.once('q40Nine', 5, 0, 7); } else this.next = 1.5; }
-    if (!this.unpaid && this.sent >= this.all * 0.6) { this.unpaid = true; this.once('q40Pay', 7, 0, 8); this.after3(7, () => this.once('v40Speak', 7, 0, 9)); }
+    if (!this.unpaid && this.sent >= this.all * 0.5) { this.unpaid = true; this.once('q40Pay', 7, 0, 8); this.after3(7, () => this.once('v40Speak', 7, 0, 9)); }
     // she reads them the order: the one who is furthest from him, and has nobody's lock on him, thinks it over and goes
-    if (this.unpaid && this.pt > 20 && (this.word -= dt) <= 0) { this.word = Math.max(4.5, 8 - 0.6 * (this.spared + this.leaving.size)); let to = null, bd = 1400; for (const e of up) if (e !== this.C.target && e.k.brain === 'dogfight' && e.dist > bd) { bd = e.dist; to = e; } if (to) { const P = this.C.player.pos; this.home(to, to.pos.x - P.x, to.pos.z - P.z); this.tell.toast('One of them has turned for home: let him go', 'good'); this.once('e40Go', 5, 0.3, 5); } }
+    if (this.unpaid && this.pt > 20 && (this.word -= dt) <= 0) { this.word = Math.max(4.5, 8 - 0.6 * (this.spared + this.leaving.size)); let to = null, bd = 1400; for (const e of up) if (e !== this.C.target && e.k.brain === 'dogfight' && e.dist > bd) { bd = e.dist; to = e; } if (to) { const P = this.C.player.pos; this.home(to, to.pos.x - P.x, to.pos.z - P.z); this.tell.toast('One of them has turned for home: let him go', 'good'); this.once('e40Go', 6, 7, 16); } }
     f.total = this.all; f.done = clamp(this.sent - up.length, 0, this.all); f.complete = this.sent >= this.all && up.length === 0;
   }
   // The aircraft with the books: it takes off, goes round once while he talks, and then makes for the east
@@ -87,7 +87,7 @@ export class Books extends Sand {
     if (this.phase === 2) { const list = [...this.come(2, 'ace', p.x + 800, p.z - 700, 500, q, { hold: 9, gap: 260 }), ...this.come(2, 'fighter', p.x - 900, p.z + 500, 400, q, { hold: 10 })]; this.guards = list; }
   }
   _carry(e, dt) {
-    const C = this.C, P = C.player; e.dist = e.pos.distanceTo(P.pos); const O = this.here(0, -1500, 0, _w), home = this.turnHim, away = this.pt > 55 && this.phase === 2; let h;
+    const C = this.C, P = C.player; e.dist = e.pos.distanceTo(P.pos); const O = this.here(0, -1500, 0, _w), home = this.turnHim, away = this.pt > 75 && this.phase === 2; let h;
     if (home) { const T = this.here(...p2(S(-11500, -9500)), 0, _w); h = Math.atan2(-(T.x - e.pos.x), -(T.z - e.pos.z)); } else if (away) h = Math.atan2(-1, 0.25); else { const a = Math.atan2(e.pos.z - O.z, e.pos.x - O.x) + 0.5; h = Math.atan2(-(O.x + Math.cos(a) * 3300 - e.pos.x), -(O.z + Math.sin(a) * 3300 - e.pos.z)); }
     const t = clamp(turned(h - e.h) * 0.8, -0.16, 0.16); e.h += t * dt; const v = e.speed = Math.min(this.B.speed, e.speed + 9 * dt), y = this.land(e.pos.x, e.pos.z) + (home ? 620 : 700), c = clamp((y - e.pos.y) * 0.3, -14, 16); e.fwd.set(-Math.sin(e.h), c / v, -Math.cos(e.h)).normalize(); e.vel.copy(e.fwd).multiplyScalar(v); e.pos.addScaledVector(e.vel, dt); e.bank += (-t * 2.4 - e.bank) * Math.min(1, dt * 2); C._pose?.(e); C._wear?.(e);
   }
@@ -98,11 +98,11 @@ export class Books extends Sand {
   }
   step(dt, n) {
     const f = this.facts, e = this.book;
-    if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 8; if (this.pt > 0.5) { f.done = 8 - T.length; f.complete = !T.length; } if (f.done >= 4) this.once('t40Late', 5, 0, 8); return; }
+    if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 8; if (this.pt > 0.5) { f.done = 8 - T.length; f.complete = !T.length; } if (f.done >= 4) this.once('t40Late', 6, 0, 9); return; }
     if (n === 1) { this._reserve(dt); if (this.spared - this.gone0 >= 2) this.once('a40Quiet', 5, 0.5, 8); return; }
     if (!e?.alive) { f.failed = 'books'; return; } this.whole = Math.max(0, e.hp / e.maxHp); if (e.hp < e.maxHp * 0.55) this.once('q40Careful', 7, 0, 6);
-    if (n === 2) { const up = this.up(this.guards); f.total = this.guards.length; f.done = f.total - up; f.complete = this.pt > 2 && up === 0; const O = this.here(0, 0, 0, _w), d = this.far(e.pos, O); if (this.pt > 40) f.far = undefined; if (this.pt > 55) { this.once('v40Going', 7, 0, 6); if (d > this.B.gone) f.failed = 'gone'; } if (f.done >= 2) this.once('q40Two', 5, 0.5, 7); }
-    else { if (this.pt > 9) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 17; }
+    if (n === 2) { const up = this.up(this.guards); f.total = this.guards.length; f.done = f.total - up; f.complete = this.pt > 2 && up === 0; const O = this.here(0, 0, 0, _w), d = this.far(e.pos, O); if (this.pt > 40) f.far = undefined; if (this.pt > 75) { this.once('v40Going', 7, 0, 6); if (d > this.B.gone) f.failed = 'gone'; } if (f.done >= 2) this.once('q40Two', 5, 0.5, 7); }
+    else { if (this.pt > 11.5) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 19; }
   }
   has(f) { return this.friends.has(f); } shot() {}
   points(put, n) { if (n <= 0) { const p = this.here(0, -3800); put(p.x, 60, p.z, 'His field'); } else if (n >= 2 && this.book?.alive) put(this.book.pos.x, this.book.pos.y + 30, this.book.pos.z, 'The books'); }
