@@ -44,13 +44,14 @@ export function areaOf(id) {
 // answer(it or null): who answers for the ground; laid(): the light has to be laid on it }
 export function installAreas({ emit, hooks, now = () => performance.now(), each = f => requestAnimationFrame(f) }) {
   let at = 'home', busy = 0, up = null, turn = 0, going = null;
+  const steps = { n: 0, ms: 0, longest: 0, at: 0 };         // (how the last country was made: the longest single step, and how far along it was)
   const list = AREAS.map(({ land, ...a }) => a);
   // the frames between which it is made: so many milliseconds of each (behind a page that covers the world there is time for more)
   const carry = (it, mine) => new Promise((done, no) => {
     const go = () => {
       if (mine !== turn) { done(false); return; }
       const t = now(); let r;
-      try { do r = it.next(); while (!r.done && !(r.value instanceof Promise) && now() - t < 6); } catch (e) { no(e); return; }
+      try { let a = t, b; do { r = it.next(); b = now(); if (b - a > steps.longest) { steps.longest = b - a; steps.at = busy; } steps.n++; steps.ms += b - a; a = b; } while (!r.done && !(r.value instanceof Promise) && a - t < 5); } catch (e) { no(e); return; }
       if (r.value instanceof Promise && !r.done) { r.value.then(() => each(go), no); return; }
       if (typeof r.value === 'number') busy = Math.min(0.99, Math.max(busy, r.value));
       if (r.done) done(true); else each(go);
@@ -61,7 +62,7 @@ export function installAreas({ emit, hooks, now = () => performance.now(), each 
     const A = AREAS.find(a => a.id === id); if (!A?.ready) return Promise.reject(new Error(`No such country: ${id}`));
     if (going && going.id === id) return going.done;
     if (!going && at === id) return Promise.resolve(id);
-    const mine = ++turn; busy = 0.01;
+    const mine = ++turn; busy = 0.01; steps.n = steps.ms = steps.longest = steps.at = 0;
     const done = (async () => {
       const world = worldOf(id);
       if (world === 'home') { drop(); hooks.home(true); }
@@ -69,11 +70,11 @@ export function installAreas({ emit, hooks, now = () => performance.now(), each 
         drop(); const it = areaOf(id), land = hooks.build(it); land.id = id;
         let ok = false; try { ok = await carry(land.making(), mine); } finally { if (!ok) land.gone(); }
         if (!ok) return going?.done ?? at;                    // (somebody has asked for another country meanwhile)
-        hooks.home(false); up = land; hooks.answer(it); land.show(true);
+        hooks.home(false); up = land; hooks.answer(it, land); land.show(true);
       }
       at = id; busy = 0; if (mine === turn) going = null; emit('area:change', id); return id;
     })().catch(e => { if (mine === turn) { going = null; busy = 0; if (!up) { hooks.home(true); hooks.answer(null); at = 'home'; } } throw e; });
     going = { id, done }; return done;
   };
-  return { list, go, get at() { return at; }, get busy() { return busy; }, get up() { return up; }, get going() { return going?.id ?? null; }, areaOf };
+  return { list, go, get at() { return at; }, get busy() { return busy; }, get up() { return up; }, get going() { return going?.id ?? null; }, steps, areaOf };
 }

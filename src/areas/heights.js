@@ -69,8 +69,9 @@ export class Heights {
   }
   // the world round it. Within a kilometre of the edge the country's own heights; past it the lie of the land at the edge goes on and grows even (as a skin stretched from edge to edge of the world would lie), with low
   // hills on it, unless the country says itself what is out there (`far(x, z)`, the same for x and x + 65,536)
-  rim() {
-    if (this.far) return this.far;
+  rim() { if (!this.far) for (const _ of this.rimSteps()); return this.far; }
+  *rimSteps() {
+    if (this.far) return;
     const f = this.area.height, out = this.area.far, H = this.half, N = 128, C = WORLD / N, g = new Float32Array(N * N), fixed = new Uint8Array(N * N);
     if (!out) {
       let sum = 0, many = 0;
@@ -80,11 +81,11 @@ export class Heights {
         const v = (f(x, z) + f(x + 170, z + 90) + f(x - 90, z + 170) + f(x - 120, z - 140)) / 4; g[j * N + i] = clamp(v, -60, 320); sum += g[j * N + i]; many++;
       }
       const mean = sum / Math.max(1, many); for (let o = 0; o < N * N; o++) if (!fixed[o]) g[o] = mean;
-      const M = N - 1; for (let r = 0; r < 160; r++) for (let j = 0; j < N; j++) for (let i = (j + r) & 1; i < N; i += 2) { const o = j * N + i; if (!fixed[o]) g[o] += 1.72 * ((g[j * N + ((i + 1) & M)] + g[j * N + ((i - 1) & M)] + g[((j + 1) & M) * N + i] + g[((j - 1) & M) * N + i]) / 4 - g[o]); }
+      yield; const M = N - 1; for (let r = 0; r < 160; r++) { if (r % 8 === 7) yield; for (let j = 0; j < N; j++) for (let i = (j + r) & 1; i < N; i += 2) { const o = j * N + i; if (!fixed[o]) g[o] += 1.72 * ((g[j * N + ((i + 1) & M)] + g[j * N + ((i - 1) & M)] + g[((j + 1) & M) * N + i] + g[((j - 1) & M) * N + i]) / 4 - g[o]); } }
     }
     const lie = (x, z) => { const u = (x + MID) / C, v = (z + MID) / C, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = N - 1, q = (p, r) => g[(r & M) * N + (p & M)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
     const far = new Uint16Array(RIM_N * RIM_N), inside = this.code(0);
-    for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) {
+    for (let j = 0; j < RIM_N; j++) { if (j % 4 === 3) yield; for (let i = 0; i < RIM_N; i++) {
       const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID, side = Math.max(Math.abs(x), Math.abs(z)); let h;
       if (side < H - 1400) { far[j * RIM_N + i] = inside; continue; }      // (nobody asks there)
       if (side <= H) h = f(x, z);
@@ -95,8 +96,8 @@ export class Heights {
         if (k < 1) h = f(clamp(x, -H, H), clamp(z, -H, H)) * (1 - k) + h * k;
       }
       far[j * RIM_N + i] = this.code(h);
-    }
-    return this.far = far;
+    } }
+    this.far = far;
   }
   // metres over the water at x, z (metres from the country's middle): under 0 it is the bottom
   at(x, z) {

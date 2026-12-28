@@ -4,12 +4,14 @@
 // ---- for a country's own words (`AREA.glsl.ground`, put in after the grounds are mixed and before the light). There is to use:
 //   p (vec2, the world's metres), land (vec2, metres from the country's middle: vLand), h (metres up), steep (0 level to 1 a wall), Ng (the way the ground faces), metres (how much of the ground a point of the picture covers),
 //   w (vec4, how much of each of the four grounds), back (-1 in a hollow, 1 on the back of a ridge), open (0 to 1, how much sky it sees), mid, big, fine (noise 330 m, 2,900 m and 41 m across, about 0.5), dist, rd (metres from the eye, the way there)
-//   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), wet
+//   and to change: alb (its colour), N (the way it faces, with its small relief), gloss (0 to 1: how much it shines), rocky, open
+// `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
 import { SEA_BED, SEA_VEIL, SURF } from '../shore.js';
 import { MOMENT_PARS } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD } from './heights.js';
+import { SHAPES } from './scatter.js';
 export const M = 8, K = 80, BEGIN = 0.68, END = 0.97;      // squares a side of a piece; how many of its own squares away a size of square is used; and between which parts of that way it turns into the next size
 
 export const GREAT_VERT = /* glsl */`
@@ -69,10 +71,10 @@ export function greatFrag(A) {
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
   return /* glsl */`
 precision highp float; precision highp int;
-uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds;
+uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds, uGrows;
 uniform vec2 uSunAz, uVeilRes;
 uniform vec3 uSunDir, uAmbSky, uFront;
-uniform float uTime, uAmbK, uFill, uHazeB, uCloudLow, uHalf, uPlain, uEase, uShadeK, uRimLand;
+uniform float uTime, uAmbK, uFill, uHazeB, uCloudLow, uHalf, uPlain, uEase, uShadeK, uRimLand, uLamps;
 uniform vec4 uDayK, uBedAt;          // (uBedAt: one over the metres that all the beds of the rock take, and how they dip, east and south; how much of them is seen)
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
@@ -89,6 +91,12 @@ vec2 photo(sampler2D t, int c, float size) {
   if (near1 > 0.0) v.x = photo1(t, c, p / size, goX / size, goY / size) * near1;
   if (far1 > 0.0) { float s = size * 5.3; v.y = photo1(t, c, mat2(0.777, 0.629, -0.629, 0.777) * p / s + 0.31, mat2(0.777, 0.629, -0.629, 0.777) * goX / s, mat2(0.777, 0.629, -0.629, 0.777) * goY / s) * far1; }
   return v;
+}
+// one of the small things that grow or lie there, from above: how much of a point it covers, and how much its shadow does (many: in how many cells of size metres one stands; r: how wide)
+vec2 speck(vec2 at, float size, float r, float many) {
+  vec2 c = floor(at / size), f = at - c * size; vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453); if (h.z > many) return vec2(0.0);
+  r *= 0.6 + 0.8 * fract(h.z * 91.7); vec2 d = f - size * (0.25 + 0.5 * h.xy); float soft = max(0.75 * metres, 0.25 * r), small = min(1.0, r * r / (0.4 * metres * metres)), run = min(1.2 * length(uSunDir.xz) / max(uSunDir.y, 0.2), 3.0) * r;
+  vec2 way = -uSunAz, e = d - way * clamp(dot(d, way), 0.0, run); return small * vec2(1.0 - smoothstep(r - soft, r + soft, length(d)), 1.0 - smoothstep(r - soft, r + soft, length(e)));
 }
 ${A.glsl?.pars ?? ''}
 void main() {
@@ -138,10 +146,15 @@ ${hasRock ? /* glsl */`
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
   { float r1 = ${G.map((g, i) => (hasRock && i === rock ? '0.0' : `w[${i}] * tone[${i}] * ${f(g.lean ?? 0.6)}`)).join(' + ')}; N = normalize(Ng + vec3(dFdx(r1), 0.0, 0.0) * 0.0 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.16 * (1.0 - rocky) + cut * rocky); alb *= 1.0 + 0.0 * r1; }
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
+  float specks = 0.0;
+${A.scatter?.length ? `  if (metres < 3.5 && inside > 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
+    vec4 g = texture2D(uGrows, uv) * smoothstep(3.5, 1.5, metres);
+${A.scatter.slice(0, 2).map((s, k) => { const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = s.per * 0.30; return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
+  }` : ''}
 ${A.glsl?.ground ?? ''}
   vec3 sunE = vSunE; float shadow = 1.0;
   { float v = shadeAt.x + 0.030 * (fine - 0.5) + 0.020 * (mid - 0.5); shadow = clamp((v - 0.50196) / max(0.022, 1.2 * fwidth(shadeAt.x)) + 0.5, 0.0, 1.0); shadow = mix(1.0, shadow, inside * uShadeK); }
-  float sun = shadow * vCloud, up = max(N.y, 0.0), lowSun = uDayK.w; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);
+  float sun = shadow * vCloud * (1.0 - 0.75 * max(specks, 0.0)), up = max(N.y, 0.0), lowSun = uDayK.w; if (rocky > 0.0) sun *= mix(1.0, smoothstep(-0.12, 0.24, dot(Ng, uSunDir)), rocky);
   float round1 = dot(N.xz, uSunAz) / max(length(N.xz), 1e-3); vec3 facing = max(vSkyA + round1 * (vSkyB + round1 * vSkyC), 0.0);
   if (lowSun > 0.0) sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), (0.55 + 0.10 * rocky) * lowSun);
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
@@ -153,6 +166,7 @@ ${SEA_BED}#endif
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
   if (gloss > 0.0) { vec3 r = reflect(rd, N); float g1 = 1.0 - max(-rd.y, 0.0); g1 *= g1; col += gloss * (0.02 + 0.45 * g1 * g1) * max(vSkyA + vSkyB * dot(r.xz, uSunAz), 0.0) * open + gloss * sunE * sun * 0.25 * pow(max(dot(r, uSunDir), 0.0), 60.0); }
   if (uMoAc.x + uMoBc.x > 0.0) col += alb * momentLand(vWorld, N) * 0.3183;
+${A.glsl?.light ?? ''}
 #ifdef SHORE
   if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));
 ${SEA_VEIL}

@@ -19,7 +19,7 @@ process.on('SIGTERM', () => { sheet(); browser.close(); process.exit(1); });
 try {
   const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: +(E.DPR ?? 1) });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e.stack ?? e).slice(0, 600)); });
-  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { errors++; console.log('[console error]', t.slice(0, 1500)); } else if (m.type() === 'warn' && !/GPU stall|swiftshader|AudioContext|preloaded using/i.test(t)) console.log('[warn]', t.slice(0, 1200)); });
+  page.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/404|Failed to load/.test(t)) { errors++; console.log('[console error]', t.slice(0, 1500)); if (/SyntaxError|does not provide an export/.test(t)) { browser.close(); process.exit(1); } } else if (m.type() === 'warn' && !/GPU stall|swiftshader|AudioContext|preloaded using/i.test(t)) console.log('[warn]', t.slice(0, 1200)); });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&q=${E.Q ?? 'best'}&area=${E.AREA ?? 'desert'}${E.MORE ?? ''}`, { waitUntil: 'load' });
   await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 300 }); console.log('ready', secs(), 's', await page.evaluate(() => { const L = window.__flight.game.areas?.up; return L ? { tookMs: L.tookMs, madeIn: L.madeIn } : 'home'; }));
   await page.evaluate(async () => { const G = window.__flight.game; G.scenery.pictures?.want?.('Harrow'); G.scenery.around?._photo?.(); await new Promise(r => setTimeout(r, 2500)); });      // (the photographs of ground and rock)

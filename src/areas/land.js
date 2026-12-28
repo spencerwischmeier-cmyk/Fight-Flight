@@ -7,6 +7,8 @@ import { makeHere, makeAside, shadeRows } from './making.js';
 import { GREAT_VERT, greatFrag, M, K } from './land-shader.js';
 import { SEEN_DEPTH } from '../island-shape.js';
 import { Kit } from './kit.js';
+import { Scatter } from './scatter.js';
+import { inSlices } from '../picture-slices.js';
 
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
 const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
@@ -21,12 +23,13 @@ function picture(kind, n) {
   t.generateMipmaps = !whole; t.minFilter = whole ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.magFilter = whole ? THREE.NearestFilter : THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1;
   t.source.dataReady = false; t.needsUpdate = true; t.userData.kind = kind; t.name = 'great land: ' + kind; return t;      // (dataReady: three.js makes room for it and sends nothing; the rows go over below)
 }
-function* send(renderer, t, data) {
+// (`bands`: [{ j0: its first row, data }], one below the other)
+function* send(renderer, t, bands) {
   const [, , per, F, T] = KINDS[t.userData.kind], gl = renderer.getContext?.(), n = t.image.width; if (!gl?.texSubImage2D || !renderer.initTexture) return;
   renderer.initTexture(t); const S = renderer.state, on = renderer.properties.get(t).__webglTexture;
-  for (let y = 0; y < n; y += ROWS) {
-    const rows = Math.min(ROWS, n - y); S.bindTexture(gl.TEXTURE_2D, on); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(y * n * per, (y + rows) * n * per));
+  for (const { j0, data } of bands) for (let at = 0, end = data.length / (n * per); at < end; at += ROWS) {
+    const y = j0 + at, rows = Math.min(ROWS, end - at); S.bindTexture(gl.TEXTURE_2D, on); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(at * n * per, (at + rows) * n * per));
     if (y + rows >= n && t.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D);
     S.unbindTexture(); yield;
   }
@@ -53,44 +56,53 @@ export class GreatLand {
   }
   // Everything, in small steps (areas.js carries it): the numbers beside the game or here, then what is drawn from them
   *making() {
-    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); let L = null; if (!H.near.length) H.near = new Uint16Array(H.n * H.n);
-    if (!H.whole) {
-      this.aside = makeAside(H, k => { this.far = k; });
-      if (this.aside) { let wrong = null, done = null; this.aside.done.then(l => { done = l; }, e => { wrong = e; }); while (!done && !wrong) { yield Promise.race([this.aside.done.catch(() => {}), new Promise(r => setTimeout(r, 120))]); yield (this.far ?? 0) * 0.7; } L = done; if (wrong) console.warn('The land is made here and not beside:', wrong.message); this.aside = null; }
-      if (!L) L = yield* this._here(); 
-    } else L = yield* this._here();
-    this.madeIn = Math.round(performance.now() - t0); yield 0.7;
-    this.open = L.open; this._bounds(); yield 0.72;
-    const T = this.T = { heights: picture('heights', H.n), far: picture('heights', RIM_N), lean: picture('lean', H.n), ground: picture('ground', H.n), open: picture('one', H.n >> 1), shade: picture('one', H.n) };
-    yield* send(renderer, T.heights, H.near); yield* send(renderer, T.far, H.rim()); yield 0.8; yield* send(renderer, T.lean, L.lean); yield* send(renderer, T.ground, L.ground); yield* send(renderer, T.open, L.open); L = null; yield 0.88;
-    this.edge = new Uint8Array(H.n * H.n); this.edge.fill(255); yield* this._shade(); yield 0.92;
-    this._shapes(); lend.pictures?.want?.('Harrow'); yield 0.94;
+    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now();
+    let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
+    this.open = new Uint8Array((H.n >> 1) ** 2); for (const b of L) this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1)); yield* this._bounds(); yield 0.72;
+    const T = this.T = {}, make = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
+    yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
+    yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
+    yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; yield* this._shade(); yield 0.92;
+    this._shapes(); yield; this.scatter = new Scatter(this); lend.pictures?.want?.('Harrow'); yield 0.94;
     if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
+    if (A.picture) yield this._photo(A.picture);
     yield* this.kit.finish(); yield 0.98;
-    // (its shaders are built before anybody sees it)
-    if (renderer.compile && lend.camera) { this.group.visible = true; try { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); renderer.compile(this.group, lend.camera, lend.scene); renderer.setRenderTarget(was); } catch (e) { console.warn('the land\'s shaders', e); } this.group.visible = false; }
+    // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
+    if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
+      for (const o of list) { const was = renderer.getRenderTarget(); if (lend.world?.hdr) renderer.setRenderTarget(lend.world.hdr); try { renderer.compile(o, lend.camera, lend.scene); } catch (e) { console.warn('a shader of the land', e); } renderer.setRenderTarget(was); yield 0.98; } }
     this.made = true; this.tookMs = Math.round(performance.now() - t0);
   }
-  *_here() { if (this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield r.value * 0.7; } }
+  *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
+  *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); if (this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
+
+  // the photographs of its own ground: four greys, two by two (art/soil-2.webp is packed the same way). A country whose picture does not come is drawn without
+  _photo(file) {
+    if (typeof Image === 'undefined') return Promise.resolve();
+    return new Promise(done => {
+      const im = new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; im.onerror = fin;
+      im.onload = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); this.own.dispose(); this.own = this.u.uOwn.value = t; } fin(); }, fin); };
+      im.src = file;
+    });
+  }
 
   // The lowest and the highest ground in every square of 160 m, and in squares of twice that, and so on: what of the land can be in the picture
-  _bounds() {
+  *_bounds() {
     const G = this.H.near, n = this.H.n; let m = n >> 3; const list = []; let lo = new Uint16Array(m * m).fill(65535), hi = new Uint16Array(m * m);
-    for (let j = 0, o = 0; j < n; j++) { const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
+    for (let j = 0, o = 0; j < n; j++) { if (j % 256 === 255) yield; const r = (j >> 3) * m; for (let i = 0; i < n; i++, o++) { const v = G[o], k = r + (i >> 3); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
     list.push({ m, lo, hi });
     while (m > 4) { const w = m >> 1, a = new Uint16Array(w * w).fill(65535), b = new Uint16Array(w * w); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = (j >> 1) * w + (i >> 1), o = j * m + i; if (lo[o] < a[k]) a[k] = lo[o]; if (hi[o] > b[k]) b[k] = hi[o]; } m = w; lo = a; hi = b; list.push({ m, lo, hi }); }
-    this.bounds = list; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
+    this.bounds = list; yield; const F = this.H.rim(); let a = 65535, b = 0; for (let j = 0; j < RIM_N; j++) for (let i = 0; i < RIM_N; i++) { const x = i * 128 - MID, z = j * 128 - MID; if (Math.max(Math.abs(x), Math.abs(z)) < this.H.half - 700) continue; const v = F[j * RIM_N + i]; if (v < a) a = v; if (v > b) b = v; }
     this.rimLow = this.H.lo + a * this.H.step; this.rimHigh = this.H.lo + b * this.H.step;
   }
   *_shade() {
     const d = this.lend.sun(), flat = Math.hypot(d.x, d.z) || 1e-6; this.sunWas = [d.x, d.y, d.z]; this.sky = this.lend.sky?.();
-    yield* shadeRows(this.H, d.x / flat, d.z / flat, Math.max(d.y, 0.002) / flat, this.edge); yield* send(this.lend.renderer, this.T.shade, this.edge); this.kit.shaded();
+    yield* shadeRows(this.H, d.x / flat, d.z / flat, Math.max(d.y, 0.002) / flat, this.edge); yield* send(this.lend.renderer, this.T.shade, [{ j0: 0, data: this.edge }]); yield* this.kit.shading();
   }
   _shapes() {
     const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
-    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uOwn: { value: this.own }, uBeds: { value: this.beds },
-      uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uBeds: { value: this.beds },
+      uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
       uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...(A.uniforms ?? {}) };
     const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: shore ? { SHORE: 1 } : {}, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
     // one square of 8 x 8, its corners in whole numbers, each little square cut the other way than its neighbours (so that no ridge is combed one way)
@@ -124,7 +136,7 @@ export class GreatLand {
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
     for (const L of [this.solid, this.shore]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
     this.laid.pieces = this.solid.n + this.shore.n; this.laid.triangles = this.laid.pieces * M * M * 2;
-    this.kit.see(camera, time);
+    this.scatter.see(ex, ez, over, smooth); this.kit.see(camera, time);
   }
   // one square of size 2 M cells of this level: its four quarters, the nearest first, each drawn at this level or, near enough, gone into
   _visit(level, x, z, size) {
@@ -161,9 +173,9 @@ export class GreatLand {
 
   // everything it had on the chip and in the script, given back
   gone() {
-    this.dead = true; this.made = false; this.aside?.stop(); this.kit.gone(); this.lend.scene.remove(this.group);
+    this.dead = true; this.made = false; this.job?.stop?.(); this.kit.gone(); this.lend.scene.remove(this.group);
     const seen = new Set(); this.group.traverse(o => { if (o.geometry) seen.add(o.geometry); for (const m of [].concat(o.material ?? [])) seen.add(m); }); for (const x of seen) x.dispose();
     for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.group.clear();
-    this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.rim = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
+    this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.rim = this.scatter = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
   }
 }
