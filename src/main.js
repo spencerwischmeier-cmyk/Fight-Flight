@@ -18,6 +18,7 @@ import { SendAhead } from './send-ahead.js';
 import { shortStep, SHORT } from './shade-shape.js';
 import { shortWalk } from './walk.js';
 import { Spent } from './spent.js';
+import { HallOnly } from './hall-only.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
 import { firstCorner, installPhone } from './phone.js';
@@ -178,17 +179,20 @@ function setSize(w, h) {
   post.resize(w, h);
 }
 
+let hallOnly = null;
 function draw() {
   // a long hard pull tells on the pilot: the edges of the picture darken and the colour drains (the last pass does
   // it, with one number; nothing extra is drawn). Clear on the title screen and for a jet that has been shot down.
   const strain = post.final.u.uStrain;
   if (strain) strain.value = (started || STILL) && !combat.player.dead && !photo?.on ? Math.max(flight.strain * rig.feel * greying, 0.62 * rig.calm) : 0;          // (calm: a snap turn from the seat, src/flight.js: a smaller window on a world that goes by too fast to look at)
        // (less of it, or none, by the "Shake and darkening" setting; none with "Darkening under G" off)
+  const shut = (hallOnly ??= game.hallOnly = new HallOnly(jet.scene, jet, world.backdrop)).shut(camera);      // (in the hangar's hall: only it and the aircraft)
   world.render(camera, simTime, frameNo);
   combat.prepare(camera);
-  shadows();
+  shadows(); if (shut) hallOnly.hide();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
   else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  if (shut) hallOnly.show();
   // the scene is drawn: how far off each point was is of no more use, and saying so saves a phone writing it out
   const gl = renderer.getContext();
   if (gl.invalidateFramebuffer) gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH_ONLY);
@@ -721,7 +725,7 @@ function workAhead() {
     for (const b of combat.borrowed ?? []) ahead.want('friend:' + b, () => friendAhead(b, combat, jet));      // (foes: what a pair of the other side may fly in free flight)
     if (sound.scene === 'brief') ahead.want('friend:bw52', () => friendAhead('bw52', combat, jet));
   }
-  ahead.step(covered || !!table?.on);
+  if (!table?.laying) ahead.step(covered || !!table?.on);      // (while a briefing's own ground is being laid, a third of a second, it has the frame's time to itself: the two together were 12 ms of each)
 }
 // As a mission is briefed (the sound is told of it then, to fetch its lines) what it brings is built behind the words, a step a frame: a rival's own aircraft, the
 // cruiser, the submarine, the mountain base. As they arrived they took 13 to 25 ms of a frame of the flight.
@@ -1025,7 +1029,7 @@ async function boot() {
   flight = new Flight();
   flight.crowded = (x, z) => crowded(combat?.enemies, x, z) || crowded(combat?.friends, x, z);
   jet = new Jet(renderer, world, atmo, chosen('jet')); shortWalk(jet.scene); shortWalk(jet.group);      // (src/walk.js: what is hidden is not asked where it is)
-  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by)
+  jet.sun.shadow.map = shadowPicture(jet.sun.shadow.mapSize); renderer.initRenderTarget?.(jet.sun.shadow.map);      // (compared in round 13: the same picture, to within what two drawings of one picture differ by. Put on the chip at once: the first thing drawn that throws no shadow found none there, and the chip refused the draw, GL_INVALID_OPERATION: round 30)
   jet.scene.add(world.makeBackdrop());          // the sky and the sea, drawn with the scene and behind it (src/world.js)
   orderPasses(jet.probe, { scene: world.backdrop, camera });
   renderer.setOpaqueSort(solidFirst);
@@ -1213,7 +1217,7 @@ async function showTitle(paint) {
   { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;
   ui.start.hidden = false;
-  sound.setScene('title'); sound.first();
+  sound.setScene('title'); sound.first(); game.upAfter = performance.now();
   window.__game = game;         // for poking at from the console
   last = performance.now();
   requestAnimationFrame(tick);

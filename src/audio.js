@@ -137,6 +137,10 @@ export function outsideLoopFor(a, more) {
   return earlyJet(a, more) ? 'engineOldOutLoop' : a?.engines === 1 ? 'engineSmallOutLoop' : 'engineOutLoop';
 }
 
+// Two and a half seconds of hiss, the stuff of the engine, the wind and the wheels: 120,000 numbers, made while the title stands and not in the first tap (round 30)
+let HISS = null;
+const hiss = n => { if (!(HISS?.length >= n)) { HISS = new Float32Array(n); for (let i = 0; i < n; i++) HISS[i] = Math.random() * 2 - 1; } return HISS; };
+
 // A soft-clipping curve for a WaveShaper: more drive, more grit.
 function drive(k) {
   const n = 1024, c = new Float32Array(n), norm = Math.tanh(k);
@@ -211,7 +215,8 @@ export class Sound {
   _note(kind, name) { if (this.trace) this.trace.push(`${kind}:${name}`); }
 
   // Before the first tap: the bytes of what that tap and the next one play (some 25 KB), so that they are heard with it and not after a hundred others have come.
-  first() { for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.fetch('sfx', f).catch(() => { /* later, then */ }); }
+  first() { setTimeout(() => { if (!this.ctx) hiss(120000); }, 1500); for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.fetch('sfx', f).catch(() => { /* later, then */ }); }
+  _soon(f) { setTimeout(f, 40); }      // (tools/soundchip.mjs, whose clock is stepped by hand, does it at once)
   // Browsers only let sound start from a tap, a click or a key press. Call this from inside one.
   unlock() {
     if (this.state === 'none') return;
@@ -233,7 +238,7 @@ export class Sound {
     this._primeDecks();
     this.state = 'loading';
     for (const n of TAP) for (const f of SFX[n]?.files ?? []) this.clips.warm('sfx', f);
-    this._load();
+    this._soon(() => this._load());      // (asked for once the picture that the tap led to is drawn: the asking alone was a third of the tap, 6 to 30 ms here)
     this._music();
   }
 
@@ -284,8 +289,8 @@ export class Sound {
     this.bus.engine.connect(this.cabin); crush.connect(this.cabin); this.bus.seat.connect(this.effects);
     this.bus.tone.connect(toneCut); this.from?.connect(this.bus.tone);
     this.bus.voice.connect(this.master); this.bus.music.connect(this.master);
-    const n = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const n = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, n, c.sampleRate);
+    buf.getChannelData(0).set(hiss(n).subarray(0, n)); HISS = null;
     this.noise = buf;
     this._engine();
     this._loops();

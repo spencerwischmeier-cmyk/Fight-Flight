@@ -1,7 +1,9 @@
 // Fight Flight's service worker: keeps a copy of the game on the device, so it opens quickly and plays with no signal.
 //
-// The page itself is fetched fresh whenever there is a connection (so an update shows up straight away) and comes from the
-// saved copy when there is none, or when three and a half seconds have brought nothing. Its scripts are a few joined files
+// The page itself comes from the saved copy at once (round 30: it used to wait for the network, up to three and a half seconds of a
+// black picture on a poor line), and the newest one is asked for beside it. If that is another one, its files are fetched right away; the page
+// asks for word of it ('newer?', index.html) and begins again with it if it was all here before the title stood, else it is there at the
+// next start. With nothing saved yet the network is waited for. Its scripts are a few joined files
 // (game/, tools/join.mjs) whose names say what is in them: one that is saved is the right one for ever and is handed out at once,
 // and an update fetches only what has another name. A page is saved as the one to play with no signal only once every file it names is here
 // too, so half of one version and half of another is never kept. Sound, icons, fonts and pictures change rarely, so those come from the saved copy first too.
@@ -25,21 +27,21 @@ const rarelyChanges = url => !mine(url) || /\/(audio|icons|lib|art)\//.test(url.
 // A joined file, and whether what came is one, to its last word (not a page saying "not found", nor half a file): only then is it kept.
 const joined = url => mine(url) && /^game\/[\w.-]+-[A-Z0-9]{8}\.js$/.test(url.slice(here.length));
 async function keepJoined(cache, url, res) {
-  const text = await res.text();
-  if (!/javascript/.test(res.headers.get('Content-Type') ?? '') || !text.trimEnd().endsWith('/*whole*/')) return false;
-  await cache.put(url, new Response(text, { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
+  const all = await res.arrayBuffer(), end = String.fromCharCode(...new Uint8Array(all, Math.max(0, all.byteLength - 40)));      // (as bytes: five megabytes were made into words and back)
+  if (!/javascript/.test(res.headers.get('Content-Type') ?? '') || !end.trimEnd().endsWith('/*whole*/')) return false;
+  await cache.put(url, new Response(all, { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
   return true;
 }
 // the joined files a page names (index.html has the list, in the head)
 const named = html => [...(/window\.__joined = \{[\s\S]*?\};<\/script>/.exec(html)?.[0] ?? '').matchAll(/\["([\w.-]+-[A-Z0-9]{8}\.js)",/g)].map(m => new URL('game/' + m[1], here).href);
 
-async function keep(url) {
+async function keep(url, priority = 'auto') {
   if (url === here || (mine(url) && /^(src\/|sw\.js|index\.html)/.test(url.slice(here.length)))) return;                    // (the page: settled below)
   const cache = rarelyChanges(url) ? await caches.open(KEPT) : await codeCache();
   if (await cache.match(url)) return;
   let res;
   // (force-cache: the browser's own copy will do. The page has only just fetched its scripts, and they were sent twice)
-  try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache' } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
+  try { res = await fetch(url, mine(url) ? { mode: 'same-origin', credentials: 'same-origin', cache: 'force-cache', priority } : { mode: 'cors', credentials: 'omit', cache: 'force-cache' }); }
   catch (e) { if (mine(url)) throw e; res = await fetch(url, { mode: 'no-cors', credentials: 'omit' }); }      // a style sheet from another site
   if (joined(url)) { if (!res.ok || !await keepJoined(cache, url, res)) throw new Error('not here: ' + url); }
   else if (res.ok || res.type === 'opaque') await cache.put(url, res);
@@ -47,6 +49,7 @@ async function keep(url) {
 
 // The page lists everything it uses once it is up; fetch and keep whatever is not saved yet.
 self.addEventListener('message', e => {
+  if (e.data?.type === 'newer?') { const c = coming; e.waitUntil((async () => { if (c && await c) e.source?.postMessage({ type: 'newer' }); })()); return; }
   if (e.data?.type !== 'keep') return;
   e.waitUntil((async () => {
     let kept = 0, failed = 0;
@@ -71,7 +74,8 @@ const settle = () => (settling ??= (async () => {
   const html = await next.text(), files = named(html);
   if (!files.length) return false;                 // (not the game's page, or one that starts the sources)
   if (html !== was) {
-    for (const u of files) await keep(u);          // (throws if one does not come: then the one before stays, whole, and this is tried again at the next start)
+    let i = 0; const some = async () => { while (i < files.length) await keep(files[i++], 'low'); };      // (six at a time: one after another the forty-five of an update took as many times there and back)
+    await Promise.all([some(), some(), some(), some(), some(), some()]);          // (throws if one does not come: then the one before stays, whole, and this is tried again at the next start)
     await cache.put(here, new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
     const stay = new Set([...files, ...named(was)]);
     for (const r of await cache.keys()) if (joined(r.url) && !stay.has(r.url)) await cache.delete(r);
@@ -80,6 +84,13 @@ const settle = () => (settling ??= (async () => {
   for (const name of BEFORE) await caches.delete(name);
   return true;
 })().finally(() => { settling = null; }));
+
+// Has the network another page than the one that was just handed out? Then all of it is fetched now, and whoever asks is told once it is the saved one. (`coming`: the answer for the page handed out last, or null)
+let coming = null;
+async function fresher(cache) {
+  const next = await cache.match(NEXT), saved = next && await cache.match(here); if (!saved) return false;
+  return await next.text() !== await saved.text() && await settle();
+}
 
 // A script or page of round 20 or before, with no signal and no whole new game here yet (`old`: such a page was the last one handed out)
 let old = null;
@@ -145,10 +156,12 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' && (own === '' || own === 'index.html')) {
     e.respondWith((async () => {
       const cache = await codeCache();
-      const asked = fetch(req).then(res => { if (res.ok) e.waitUntil(cache.put(NEXT, res.clone()).catch(() => {})); return res; });
-      e.waitUntil(asked.then(() => {}, () => {}));                // (one that comes too late to be shown is kept for the next start)
-      const saved = async () => await cache.match(here) ?? (old = await before(here));      // (null if there is none)
-      old = null;
+      // (the newest page is asked for in any case, and kept for the next start if it comes too late for this one)
+      const asked = fetch(req), put = asked.then(res => (res.ok ? cache.put(NEXT, res.clone()) : null)); e.waitUntil(put.then(() => {}, () => {}));
+      const s = await cache.match(here); old = null;
+      if (s) { coming = put.then(() => fresher(cache)).catch(() => false); e.waitUntil(coming); return s; }
+      coming = null;
+      const saved = async () => (old = await before(here));      // (a whole game of round 20, null if there is none)
       try { const res = await Promise.race([asked, later(3500).then(async () => await saved() ?? asked)]); return res.ok ? res : await saved() ?? res; }
       catch (err) { const s = await saved(); if (s) return s; throw err; }
     })());

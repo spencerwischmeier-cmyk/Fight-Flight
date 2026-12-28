@@ -1,5 +1,5 @@
 // "How it ran" (src/how-it-ran.js): what is counted, which moments are told, and what the line says.
-import { HowItRan } from '../src/how-it-ran.js';
+import { HowItRan, phoneWords } from '../src/how-it-ran.js';
 let bad = 0; const check = (ok, what, more = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${what} ${more}`); if (!ok) bad++; };
 const kept = {}, store = { get: (k, d) => kept[k] ?? d, set: (k, v) => { kept[k] = v; } }; let now = 1000, how = '';
 const make = () => new HowItRan({ store, now: () => now, place: () => ({ name: 'Salt Road', t: (now - 1000) / 1000, how }) }), R = make(), P = 1000 / 60;
@@ -16,4 +16,7 @@ fly(200, 33.3, 33.3); check(/held at 30 for 0:06/.test(R.line(true)), 'held at 3
 R.begin(); fly(100); R.save(); check(make().line() === L.line().replace(L.line(), make().line()) && /Salt Road/.test(make().line()), 'a flight of a second or two does not take the place of a real one');
 { kept.ran = '{"n":'; check(make().line() === '', 'what cannot be read is let go'); kept.ran = 'null'; }
 { R.begin(); const t = performance.now(); for (let i = 0; i < 1e6; i++) R.frame(P, P, 1); const each = (performance.now() - t) / 1e3; check(each < 1, 'it costs next to nothing', `${each.toFixed(3)} millionths of a second a frame`); }
+{ const gl = { RENDERER: 1, getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 2 }), getParameter: k => (k === 2 ? 'Apple GPU' : 'WebKit WebGL') }, game = { upAfter: 2934, renderer: { getContext: () => gl }, painter: { sure: null } }, say = perf => plain(phoneWords(game, { store, perf }));
+  check(say({}) === 'title after 2.9 s · Apple GPU', 'the phone\'s own words: the start and the chip', say({})); game.painter.sure = false; check(/paint in the page/.test(say({})), 'the painter in the page'); game.painter.sure = true; check(/paint beside/.test(say({})), 'the painter beside the game');
+  game.painter = null; check(say({ memory: { usedJSHeapSize: 100 * 1048576 } }) === 'title after 2.9 s · paint beside · script 100 MB · Apple GPU', 'remembered from visit to visit, and the script where the browser says how much'); game.renderer.getContext = () => { throw new Error('gone'); }; check(!/Apple/.test(say({})), 'no chip, no name'); }
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

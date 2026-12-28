@@ -15,7 +15,7 @@ import { makeSkyChange } from './sky-change.js';
 import { EnvMelt } from './sky-env.js';
 import { Hours, lateOf, keyOf } from './sky-hours.js';
 import { makeSkyClouds, cloudSteps } from './sky-clouds.js';
-import { Storm } from './storm.js';
+import { Storm, rainPlaces } from './storm.js';
 import { LIGHT, GLOW } from './aurora.js';
 import { TOWNS, PAD, SEGS, STACK, dredge, COUNTRY_GLSL, TOWN_WEAR, frameOf, spotOf, roadSegments } from './town.js';
 import { LAMP_SOFT, LAMP_FAR, LAMP_SOFT_FRAG, gleams, townGlow, townLamps } from './town-lamps.js';
@@ -42,6 +42,7 @@ import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, st
 import { FieldGround } from './base-lamps.js';
 import { WEAR_PARS, WEAR, WEAR_PEEK, WEAR_ROOMS, WEAR_LOOK_IN, WEAR_INSIDE, WEAR_VAULT, WEAR_FLOOR, WEAR_TOWER, WEAR_OPEN, WEAR_CLOTH, WEAR_HILL, WEAR_STRIPS, WEAR_SOCK, WEAR_SOCK_PARS } from './base-wear.js';
 import { NEAR as FIELD_NEAR, YARD, nearJobs, yardShadow } from './base-near.js';
+import { ceilingOf } from './world.js';
 import { InSight, lookFrom, seenAt, tidy } from './in-sight.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
@@ -1751,6 +1752,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
     const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
     items.forEach((it, k) => { if (!it.lazy) go(() => { const n = triangles; it.shade = sh[k]; detailOne(it, step); triangles = n; }); });
+    if (frost && !frost.isl.grow) for (const f of shadeSteps(to, items.indexOf(frost))) go(f);      // (the north lies within reach of nearly every start: its shadows were sixteen pieces, the dearest thing in each of the flight's first sixteen frames)
+    go(() => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } });      // (where rain falls under it and how high its clouds stand: half of the press on Launch)
     go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t));
     // (what lies on the ground beside houses, sheds and parked aircraft asks where the sun stands: where it will. Those lists are worked through here, for nobody draws the world now)
     const S = atmo.kept.get(to), d = to === sky || !S ? atmo.sunDir : new THREE.Vector3(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el));

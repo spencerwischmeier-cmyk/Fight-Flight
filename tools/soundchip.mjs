@@ -293,7 +293,7 @@ export async function bench({ store = {}, seed = 7, ...opts } = {}) {
   globalThis.fetch = async u => { const f = path.join(ROOT, String(u)); if (!existsSync(f)) return { ok: false }; const b = readFileSync(f); return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; };
   const { Sound } = await import('../src/audio.js');
   const keep = { ...store }, s = new Sound({ store: { get: (k, d) => keep[k] ?? d, set: (k, v) => { keep[k] = v; } } });
-  s.unlock(); const chip = Chip.last; chip.desk = false;      // (what was made up to here is the mixing desk, and stays)
+  s._soon = f => f(); s.unlock(); const chip = Chip.last; chip.desk = false;      // (what was made up to here is the mixing desk, and stays)
   const breathe = () => new Promise(res => realImmediate(res));
   while (s.state !== 'ready') await breathe();
   // one step of `dt`: the game's update, then that much sound

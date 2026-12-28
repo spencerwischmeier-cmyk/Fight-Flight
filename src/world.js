@@ -50,7 +50,7 @@ export const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE 
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
 // cloud may have, and a ray that passes over all of them then costs nothing.
 const sideOf = l => ({ cloudLift: l.lift ?? 0, cloudDense: l.dense ?? 1, cloudFill: l.fill ?? 0, cloudRag: l.ragged ?? 0, tall: 0 });      // (one layer's numbers, by the names World has them under: cloudAt)
-function ceilingOf(map) {
+export function ceilingOf(map) {
   if (map.ceiling) return map.ceiling;
   const d = map.data ?? map.texture.image.data;      // (cover and height, 0 to 255, side by side: the picture's own copy)
   let t = 0.04 * 255; for (let i = 0; i < d.length; i += 4) if (d[i] > 0 && d[i + 1] > t) t = d[i + 1];
