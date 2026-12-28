@@ -571,11 +571,25 @@ See it without a browser: `node tools/farsootview.mjs shots/x.png '[["fighter",0
   Whoever keeps `jet.probeRT.texture` for longer than a frame is wrong every other frame: ask `jet.shared.uProbe.value`, or `probeRT` each time. Check: `tools/eyetest.node.mjs`.
 - **Rain from the chase camera** (`WORN_LEAN` in `jet-worn.js`, where a pixel covers more than 14 mm of skin): the threads are too thin to be seen there, so the water goes back in sheets a hand to an arm wide that tilt the skin a little: the sky slides about in it. One look, and only in rain. (Much gentler since round 23, below.)
 
+## Black that is black, the one still to be won, gold in the pipe (round 27)
+
+- **`ink`** (a coat's own number, 0 to 1, or by its ground colour: `inkOf`, jet-paint.js; and one for each sky in `grade.js`): how black a dark coat is let be. Round 26's film, the lift of near-black paint and the surroundings in the polish had made black a pale grey-blue. On points
+  darker than `pale` 0.07 (none from 0.20 on) a black coat now takes half of the film, a third of the lift, four tenths of the picture in the polish (more where it is seen slantwise: the sheen) and six tenths of the sun's shine. Noon 1, storm 0.7, dawn 0.5, dusk 0.2, and by night -0.5: there it is lifted MORE.
+  A dark METAL (`metal` over 0.8: HD-90, SJ-50's blackened parts) never goes under 0.4: it was white by moonlight. Slate and camouflage have 0 and are as they were. Real page, noon, from behind, back and wing: QM-88 in Night watch 69 and 43 of 255 (100 and 71), HD-90 92 and 54 (138 and 95), SV-21 115 and 59 (139 and 98).
+  `ink` is said in the coats of SV-21, HD-90, SJ-50; SV-21's tiles are a shade darker too, HD-90's violet quieter (no haze lies over it any more).
+- **`uInk`** holds four numbers worked out once a frame in `Jet.render`: x how black, y what the film, z what the polish, w what the colour gives back (they were sums at every point). So the skin costs what it did: 7,379 sums (7,378).
+- **An aircraft still to be won** (`dim`, hangar-works.js): the one lamp stands on the side of whoever looks, some fifty degrees round, and models the flank he sees; the big light, faint, draws the other edge; the floor behind it is lit. In the PICTURE of the dark hall that its paint mirrors the long lamps glow a little
+  (`_look`, 0.16): thin lines of light along back and edges. Its paint (`DARK`, hangar-prizes.js) is a satin near-black. Both lamps stood on the far side before: a black shape.
+- **The burning pipe**: gold deep in, plate by plate, violet at the lip (`withPetals`), the rings that hold the flame stand out in it (`makeGlow`), and the gas inside the pipe is thin (`within`, plume.js), or it hides them. It was one lilac-white lamp.
+- **Seams**: the hair lies in every seam now, not only where dirt does (`skinSeam`).
+- **In motion**, looked at on the real page: eight frames of a roll at noon (HD-90) and at dusk (sf26), four of a hard turn at noon and dusk (QM-88), 16 and 13 degrees apart: the light goes over the skin evenly, nothing jumps.
+- `tools/lookreal.mjs` learned `hold` (held at its `put`, bank and all), `level` (the eye stays while the aircraft rolls), `burn` 0 (dry power), `set` (JavaScript before the picture).
+
 ## A film over the paint, joints of its own, fire by day (round 26)
 
 - **`FILM`** (`jet.js`, only on the skin, straight after `BELOW_LIGHT`): what paint gives back whatever its colour, and three.js leaves out. A matt coat is chalk: a tenth of the surroundings' light in its polish on a dark colour (a fifth
   of that on a pale one), more where it is seen slantwise. A satin one has a clear skin with the horizon in it as a line (`lineK`: pale sky over dark sea), so something runs over it in a roll. And a small sharp line of sun (`exp2(-720 ...)`), little on
-  matt. `shadeK` keeps the first two to the SHADE: laid over sunlit paint as well they washed every pattern pale (real page, first try); indoors only four tenths of it, for the pale floor made black and gold a dusty grey. Noon, slate #3b4043 away from the sun: 50, 66, 80 (26, 36, 47); night blue-black 33, 44, 56 (12, 17, 23); in full sun nearly as before.
+  matt. (Round 27: black coats take half of it, see above.) `shadeK` keeps the first two to the SHADE: laid over sunlit paint as well they washed every pattern pale (real page, first try); indoors only four tenths of it, for the pale floor made black and gold a dusty grey. Noon, slate #3b4043 away from the sun: 50, 66, 80 (26, 36, 47); night blue-black 33, 44, 56 (12, 17, 23); in full sun nearly as before.
   Try numbers without a browser: `PAINT=59,64,67,1.65,0.22 node tools/paintmeter.mjs noon air` (colour, rough, metal; `FLAT`, `GRAZE`, `LIFT`, `SHEEN=0`).
 - **It is paid for**: `viaJ` and `viaUp` (where the eye's line goes on to after the skin) are worked out once for `BELOW_LIGHT`, `FILM` and `NOOK`. Every branch taken, the skin is 7,378 sums (7,421), a pipe 2,307 (2,391), looks the same
   (`node tools/pixelcost.mjs file=shots/jetglsl/skin.frag` after `tools/jetglsltest.node.mjs`).

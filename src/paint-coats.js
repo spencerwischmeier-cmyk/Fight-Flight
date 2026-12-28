@@ -104,14 +104,14 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#758083', big: 2.8, long: 1.5, cut: 0.5, soft: 0.05, seed: 34 }, { kind: 'patches', col: '#3f4840', big: 2.3, long: 1.3, cut: 0.6, soft: 0.05, seed: 18, a: 0.9 }, { kind: 'fade', col: '#7f8370', a: 0.28, seed: 23 }, { kind: 'dust', col: '#7c745e', a: 0.2, seed: 8, on: 'top fin bottom' }, { kind: 'panels', m: 1, cols: ['#667363', '#525e51'], n: 7, seed: 13, a: 0.7 }],
   },
   sj50: {
-    about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#41464c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', rough: 0.6, metal: 1.5, shine: 1.08, other: [0.46, 0.1], brush: 0.9,
+    about: 'Polished alloy, blackened along the back and wherever it cuts the air.', swatch: ['#a9adb0', '#41464c', '#7d8389'], base: '#a0a4a7', under: '#989da1', surround: '#1c1f22', line: 'rgba(30,33,38,0.6)', light: 'rgba(255,255,255,0.10)', dark: 'rgba(20,24,30,0.06)', darker: 'rgba(20,23,28,0.74)', ink: 1, rough: 0.6, metal: 1.5, shine: 0.94, other: [0.46, 0.1], brush: 0.9,
     marks: inks('36,40,48', '36,40,48', 0.84), touch: false,
     layers: [{ kind: 'sheets', m: 0.6, a: 0.5, seed: 11, on: 'top bottom fin' }, { kind: 'back', m: 1, col: '#3b4046', w: 0.42, soft: 0.13 }, { kind: 'lead', m: 1, col: '#3b4046', w: 0.3, on: 'top bottom fin' }, { kind: 'tips', m: 1, col: '#3b4046', w: 0.26, on: 'fin' }],
   },
   sv21: {
-    about: 'Charcoal tiles, sooted by its own breath.', swatch: ['#505459', '#36393d', '#6c7074'], base: '#505459', under: '#4a4d53', surround: '#141517', ...deep, rough: 1.36, metal: 0.2, shine: 0.76, other: [0.4, 0.12], dirt: { oil: 0.16 },
+    about: 'Charcoal tiles, sooted by its own breath.', swatch: ['#464a4f', '#2e3135', '#5c6064'], base: '#464a4f', under: '#43464b', surround: '#141517', ...deep, ink: 1, rough: 1.36, metal: 0.2, shine: 0.76, other: [0.4, 0.12], dirt: { oil: 0.16 },
     marks: inks('136,142,148', '122,128,134', 0.7), touch: false,
-    layers: [{ kind: 'fade', col: '#787571', a: 0.4, seed: 16 }, { kind: 'panels', m: 1, cols: ['#5c6166', '#42464a', '#6c6a65'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', m: 0.45, col: '#313437', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#313136', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
+    layers: [{ kind: 'fade', col: '#6a6864', a: 0.3, seed: 16 }, { kind: 'panels', m: 1, cols: ['#50555a', '#393d41', '#5c5a56'], n: 18, seed: 26, a: 0.85, on: 'top bottom' }, { kind: 'edges', m: 0.45, col: '#292c2f', w: 0.34, on: 'top bottom' }, { kind: 'patches', col: '#2a2a2f', big: 1.6, long: 2.6, cut: 0.6, soft: 0.1, seed: 44, a: 0.7, on: 'top' }],
   },
   qm88: {
     about: 'Sand and burnt earth over a pale sky.', swatch: ['#a8967a', '#6f5a48', '#9fb0b8'], base: '#a8967a', under: '#9fb0b8', surround: '#2a2620', ...soft, rough: 1.7, metal: 0.18, shine: 0.6, other: [0.46, 0.1], dirt: { salt: 0.18 },
@@ -119,9 +119,9 @@ export const COATS = {
     layers: [{ kind: 'patches', col: '#664f3d', big: 3.2, long: 1.25, cut: 0.51, soft: 0.02, seed: 15 }, { kind: 'fade', col: '#c5b698', a: 0.32, seed: 25 }, { kind: 'dust', col: '#cbbb98', a: 0.26, seed: 12 }, { kind: 'belly', m: 0.5, col: '#9fb0b8', at: 0.86, gap: 2, aft: false }, { kind: 'panels', m: 1, cols: ['#a08a68', '#8b7256'], n: 8, seed: 19, a: 0.65 }],
   },
   hd90: {
-    about: 'Near black, burnt to violet where it meets the air.', swatch: ['#35363d', '#574a63', '#7c6350'], base: '#3f4048', under: '#393a42', surround: '#111215', ...deep, rough: 0.95, metal: 1.05, shine: 1.05, other: [0.6, 0.35], brush: 0.7,
+    about: 'Near black, burnt to violet where it meets the air.', swatch: ['#35363d', '#574a63', '#7c6350'], base: '#3f4048', under: '#393a42', surround: '#111215', ...deep, ink: 1, rough: 0.95, metal: 1.05, shine: 1.05, other: [0.6, 0.35], brush: 0.7,
     marks: inks('128,120,128', '120,114,122', 0.7), touch: false,
-    layers: [{ kind: 'panels', m: 0.9, cols: ['#4a4c54', '#34353d', '#504954'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '108,70,84', 0.5], [0.46, 0.5, '78,62,116', 0.5], [0.9, 0.7, '54,62,104', 0.34]] }, { kind: 'fade', col: '#645c5e', a: 0.3, seed: 29 }],
+    layers: [{ kind: 'panels', m: 0.9, cols: ['#4a4c54', '#34353d', '#504954'], n: 14, seed: 37, a: 0.8, on: 'top bottom' }, { kind: 'burn', on: 'top bottom fin', bands: [[0, 0.2, '128,104,76', 0.55], [0.18, 0.32, '104,74,80', 0.42], [0.46, 0.5, '70,61,94', 0.40], [0.9, 0.7, '52,58,84', 0.30]] }, { kind: 'fade', col: '#5a5356', a: 0.22, seed: 29 }],
   },
 };
 

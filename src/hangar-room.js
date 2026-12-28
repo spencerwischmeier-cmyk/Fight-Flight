@@ -410,11 +410,12 @@ export class HangarRoom {
   // the lamps from out (0) to full (1); `open`: how much of the evening the gate lets in (an aircraft still to be won stands with it all but shut out)
   lampsAt(inner, open = this.open) { this.inner = inner; this.open = open; const U = this.U; U.uInner.value.set(...WARM).multiplyScalar(2.5 * inner); if (this.gate) U.uWarm.value.set(...this.gate).multiplyScalar(open); if (this.sun) U.uSunIn.value.set(...this.sun.light).multiplyScalar(open); }
   // the hall seen all round from where the aircraft stands: once with the lamps lit, once with them out, kept while the hangar is open
+  // (round 27: for the dark one the long lamps are left glowing in the PICTURE only: thin lines of light along back, wings and fins, as in a photograph of a car nobody may see yet)
   _look(dark) {
     const j = this.jet, U = this.U, key = dark ? 'dark' : 'lit'; let e = this.env[key];
     if (!e) {
       const size = dark ? 128 : 256, cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), eye = new THREE.CubeCamera(0.3, 200, cube), scene = new THREE.Scene(), home = this.group.parent, r = j.renderer, was = [this.inner, this.open], rt = r.getRenderTarget(), auto = r.autoClear;
-      this.lampsAt(dark ? 0 : 1, dark ? SHUT : 1); U.uRoom.value = this.black ??= (() => { const f = new Uint8Array([6, 6, 7, 255]), t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const d = new THREE.DataTexture(f, 1, 1); d.needsUpdate = true; return d; })); t.needsUpdate = true; return t; })();
+      this.lampsAt(dark ? 0.16 : 1, dark ? SHUT : 1); U.uRoom.value = this.black ??= (() => { const f = new Uint8Array([6, 6, 7, 255]), t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const d = new THREE.DataTexture(f, 1, 1); d.needsUpdate = true; return d; })); t.needsUpdate = true; return t; })();
       const keep = U.uToStage.value.clone(), glass = U.uLampGlass.value; U.uToStage.value.identity(); U.uLampGlass.value = 26; this.dust.visible = this.mirror.visible = this.beams.visible = false; const blend = this.floor.material.blending; this.floor.material.blending = THREE.NoBlending; this.floor.renderOrder = -10;
       scene.add(this.group); eye.position.set(0, 1.3, 0);      // (so low that no lamp lies across an edge of the round picture)
        scene.add(eye); r.autoClear = true;
@@ -461,7 +462,7 @@ export class HangarRoom {
       if (w > 4.5 && !this.dark) { this.lampsAt(1, 1); this.when = 9; }
     }
     const see = this.inner > 0.3 ? 'lit' : 'dark'; if (this.sees !== see) this._look(see === 'dark');
-    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = 0.20 + 1.30 * this.inner + 0.12 * w.x + 0.05 * s.x; g[1] = 0.19 + 1.17 * this.inner + 0.12 * w.y + 0.05 * s.y; g[2] = 0.19 + 1.01 * this.inner + 0.12 * w.z + 0.05 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
+    { const g = j.floorGlow ??= [0, 0, 0], w = U.uWarm.value, s = U.uSunIn.value; g[0] = (this.dark ? 0.34 : 0.20) + 1.30 * this.inner + 0.12 * w.x + 0.05 * s.x; g[1] = (this.dark ? 0.31 : 0.19) + 1.17 * this.inner + 0.12 * w.y + 0.05 * s.y; g[2] = (this.dark ? 0.28 : 0.19) + 1.01 * this.inner + 0.12 * w.z + 0.05 * s.z; }      // (the pools of light under the lamps, as its belly sees them: with a dark floor it was a black cut-out from below)
     j.stage.group.updateWorldMatrix(true, false); U.uToStage.value.copy(j.stage.group.matrixWorld).invert();
     return true;
   }
