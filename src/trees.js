@@ -143,7 +143,9 @@ void main() {
       else { kind = 3.0; top = 1.0; tall = 0.5 + 1.6 * own2 * own2; broad = 1.12; tint = vec3(0.066, 0.058, 0.047); }
     } else if (own < 0.10 + 0.30 * high + 0.5 * smoothstep(0.10, 0.20, steep) + 0.6 * smoothstep(0.035, 0.015, bed)) {      // boulders, more of them the higher and the steeper
       if (r.z > 0.42) return; kind = 3.0; top = 1.0; tall = 0.6 + 3.0 * own2 * own2 * own2; broad = 0.95 + 0.4 * r.x; tint = mix(vec3(0.050, 0.044, 0.035), vec3(0.082, 0.073, 0.058), own2);
-    } else if (wood > 0.4) { if (r.z > 0.5) return; kind = 7.0; tall = 0.6 + 0.6 * own2; tint = vec3(0.034, 0.050, 0.016); }      // ferns and brambles
+    } else if (wood > 0.4) {      // ferns and brambles, and what comes up between the trees: bushes, young firs (low through a wood there were trunks on a bare floor)
+      if (r.z > 0.66) return; if (own2 > 0.70) { kind = own2 > 0.88 ? 0.0 : 3.0; tall = kind == 0.0 ? 2.0 + 2.8 * own : 1.2 + 1.6 * own; } else { kind = 7.0; tall = 0.7 + 0.9 * own2; broad = 1.8; tint = vec3(0.034, 0.050, 0.016); }
+    }
     else if (patch1 > 0.50) { if (r.z > 0.80) return; kind = 6.0; tall = 0.65 + 0.75 * own2; broad = 1.35; tint = mix(vec3(0.044, 0.041, 0.018), vec3(0.032, 0.039, 0.014), smoothstep(0.35, 0.85, own)); }      // tussocks
     else { if (r.z > 0.42) return; kind = own2 > 0.93 ? 3.0 : 7.0; tall = kind == 3.0 ? 1.4 + own : 0.45 + 0.55 * own2; broad = 1.6; tint = kind == 3.0 ? tint : vec3(0.050, 0.037, 0.028); }      // heather, and a gorse bush
     tall *= size;
