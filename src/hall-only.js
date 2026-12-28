@@ -1,7 +1,7 @@
-// From inside the hangar's hall nothing of the world outside is in the picture: its walls are shut, and what shows in the gate is the hall's own (hall-outside, hangar-room.js). Until round 30 the clouds were marched
-// there all the same, the dearest pass of the game, and the islands, their boats and the cloud on their hills drawn first and then the walls over them. While the eye is inside only the hall and the aircraft are drawn.
+// From inside the hangar's hall nothing of the world outside is in the picture: its walls are shut, and what shows in the gate is the hall's own (hall-outside, hangar-room.js). Until round 30 the islands, their boats and the
+// cloud on their hills were drawn there all the same, first, and then the walls over them (the clouds themselves have long been off: hangar-works.js). While the eye is inside only the hall and the aircraft are drawn.
 // (From above, where the aircraft is looked down on, one sees in over the walls, and past them the sea: there all of it is drawn, as it was.)
-// (main.js asks `shut()` before a frame, and hides and shows round the scene's own drawing. The sky's picture is begun afresh as he comes out, as after any cut. tools/hallsame.chrome.mjs lays both over each other.)
+// (main.js asks `shut()` before a frame, and hides and shows round the scene's own drawing.  tools/hallsame.chrome.mjs lays both over each other.)
 import { Matrix4, Vector3 } from 'three';
 const IN = [30, 10.6, 34];      // the eye is inside: metres from the middle of the floor, under the eaves (HALL in hangar-room-shape.js: 31, 11, 35)
 export class HallOnly {

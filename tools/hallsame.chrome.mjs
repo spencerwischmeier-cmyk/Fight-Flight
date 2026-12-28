@@ -28,11 +28,10 @@ for (const one of places) {
     for (let i = 0; i < 10; i++) { G.rig.orbit = s.orbit; H.view.tilt = s.tilt; H.view.zoom = s.zoom; await window.__turn(1); } window.__still(); await window.__turn(2);
     const all = on => { for (const k in window.__switches) window.__switches[k](on); }, shot = () => { const t = performance.now(); G.draw(); const a = window.__read(); return [a, performance.now() - t]; };
     all(false); shot(); const [a] = shot(), [b] = shot(); all(true); shot(); const [c] = shot(); const T = [[], []]; for (let i = 0; i < 6; i++) for (const on of [0, 1]) { all(!!on); shot(); T[on].push(shot()[1]); }
-    const gl = G.renderer.getContext(), px = new Uint8Array(4), done = () => { G.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, clouds = [1e9, 1e9]; for (let i = 0; i < 8; i++) for (const on of [0, 1]) { done(); const t = performance.now(); G.world.render(G.camera, G.time, i, !!on); done(); clouds[on] = Math.min(clouds[on], performance.now() - t); }
-    return { hall: G.hallOnly.shut(G.camera), eye: G.hallOnly.eye.toArray().map(v => +v.toFixed(1)).join(' '), up: !!G.hangar.works.room?.up, itself: window.__diff(a, b), saved: window.__diff(a, c), ms: T.map(l => Math.round(Math.min(...l))), clouds: clouds.map(v => +v.toFixed(1)) };
+    return { hall: G.hallOnly.shut(G.camera), eye: G.hallOnly.eye.toArray().map(v => +v.toFixed(1)).join(' '), up: !!G.hangar.works.room?.up, itself: window.__diff(a, b), saved: window.__diff(a, c), ms: T.map(l => Math.round(Math.min(...l))) };
   }, s).catch(e => ({ fail: String(e).slice(0, 300) }));
   if (r.fail || !r.up || r.saved.worst > r.itself.worst + 3) bad++;
-  console.log(`${`${s.jet} ${s.sky} orbit ${s.orbit} tilt ${s.tilt} zoom ${s.zoom} ${s.vw}x${s.vh}`.padEnd(56)}`, r.fail ?? `${r.hall ? 'only the hall' : 'all of it'}, eye ${r.eye} · with itself ${JSON.stringify(r.itself)} · with the savings ${JSON.stringify(r.saved)} · ms a frame before ${r.ms[0]}, now ${r.ms[1]}; the sky's own passes ${r.clouds.join(', now ')}`);
+  console.log(`${`${s.jet} ${s.sky} orbit ${s.orbit} tilt ${s.tilt} zoom ${s.zoom} ${s.vw}x${s.vh}`.padEnd(56)}`, r.fail ?? `${r.hall ? 'only the hall' : 'all of it'}, eye ${r.eye} · with itself ${JSON.stringify(r.itself)} · with the savings ${JSON.stringify(r.saved)} · ms a frame before ${r.ms[0]}, now ${r.ms[1]}`);
   if (k++ === 0 || s.tilt > 0.5) await page.screenshot({ path: out.replace('.png', `-${k}.png`) });
 }
 console.log(bad ? `${bad} BAD` : 'the same'); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
