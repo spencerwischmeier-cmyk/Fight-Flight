@@ -1,0 +1,21 @@
+// The shaders with their comments out (tools/bareglsl.mjs) are the shaders: the whole game played twice in Node (tools/wholepage.mjs), from the sources and from a copy with every script's shader text bared; title, a flight, a mission,
+// the briefing table, the hangar. Every text handed to the chip, its comments and spaces taken out by another hand, has its twin; and how much less text it is.
+//   node tools/bareglsltest.node.mjs
+import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { bareGlsl } from './bareglsl.mjs';
+const root = path.resolve(import.meta.dirname, '..'), at = path.join(root, 'shots/bare'), norm = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ').trim();
+if (process.argv[2] === 'play') {
+  const { openPage, startGame, frame, asked } = await import('./wholepage.mjs'), seen = new Set(), set = asked.src.set.bind(asked.src); let sent = 0; asked.src.set = (s, t) => { sent += t.length; seen.add(t); return set(s, t); }; console.warn = () => {};
+  const { MISSIONS } = await import(path.join(process.env.GAME, 'src/mission-data.js')), { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))), 'sft-school': 'done' });
+  await startGame(); const g = () => globalThis.__game, run = async (n, f) => { for (let i = 0; i < n; i++) { await frame(); if (f?.()) return; } };
+  await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(900); doc.getElementById('front-go').click(); await run(30); g().missions.brief('slow-freight'); await run(400); g().missions.start('slow-freight'); await run(60); g().takeoff?.skip?.(); await run(400); g().rig.mode = 'cockpit'; await run(200); g().end(); await run(200);
+  doc.getElementById('hangar-open')?.click(); await run(300); fs.writeFileSync(process.argv[3], JSON.stringify({ sent, all: [...seen] })); process.exit(0);
+}
+fs.rmSync(at, { recursive: true, force: true }); fs.mkdirSync(at + '/src', { recursive: true }); let was = 0, now = 0, fails = 0; const check = (ok, t) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${t}`); if (!ok) fails++; };
+for (const f of fs.readdirSync(path.join(root, 'src'), { recursive: true })) { const p = path.join(root, 'src', f), q = path.join(at, 'src', f); if (fs.statSync(p).isDirectory()) { fs.mkdirSync(q, { recursive: true }); continue; } if (!f.endsWith('.js')) { fs.copyFileSync(p, q); continue; } fs.mkdirSync(path.dirname(q), { recursive: true }); const s = fs.readFileSync(p, 'utf8'), b = bareGlsl(s, f); was += s.length; now += b.length; if (s.split('\n').length !== b.split('\n').length) check(false, `${f}: as many lines as before`); fs.writeFileSync(q, b); }
+for (const f of fs.readdirSync(root)) if (!['src', 'shots', '.git'].includes(f)) try { fs.symlinkSync(path.join(root, f), path.join(at, f)); } catch { /* there */ }
+check(now < was, `${((was - now) / 1024).toFixed(0)} KB of shader comments out of ${(was / 1024).toFixed(0)} KB of scripts`);
+const play = (game, out) => { const r = spawnSync('node', [path.join(root, 'tools/bareglsltest.node.mjs'), 'play', out], { env: { ...process.env, GAME: game }, encoding: 'utf8', timeout: 200000 }); if (!fs.existsSync(out)) { console.log(r.stdout.slice(-600), r.stderr.slice(-900)); process.exit(1); } return JSON.parse(fs.readFileSync(out, 'utf8')); };
+fs.rmSync(at + '/a.json', { force: true }); const a = play(root, at + '/a.json'), b = play(at, at + '/b.json'), A = new Set(a.all.map(norm)), B = new Set(b.all.map(norm)), lost = [...A].filter(t => !B.has(t)), more = [...B].filter(t => !A.has(t));
+check(A.size > 100 && !lost.length && !more.length, `${A.size} shader texts, every one with its twin (${lost.length} without one, ${more.length} new)`); if (lost[0] && more[0]) { let i = 0; while (lost[0][i] === more[0][i]) i++; console.log('  ', lost[0].slice(Math.max(0, i - 90), i + 90), '\n   and', more[0].slice(Math.max(0, i - 90), i + 90)); }
+check(b.sent < a.sent, `text handed to the chip: ${(a.sent / 1024).toFixed(0)} KB, now ${(b.sent / 1024).toFixed(0)}`);
+console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

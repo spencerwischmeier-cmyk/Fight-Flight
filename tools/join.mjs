@@ -17,6 +17,7 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { bareGlsl } from './bareglsl.mjs';
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'game'), END = '/*whole*/';
 const read = f => fs.readFileSync(path.join(root, f), 'utf8'), exists = f => fs.existsSync(path.join(root, f));
 const three = 'lib/three-0.187.0/three.module.js', LONG = ['src/land-worn-data.js'];
@@ -25,7 +26,7 @@ const beside = (f, s) => path.posix.join(path.posix.dirname(f), s);
 
 // What the joined files are made from: the sources, the library, this tool. tools/loadlisttest.node.mjs works it out again.
 export function madeFrom() {
-  const h = crypto.createHash('sha256'), all = [...fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(f => 'src/' + f.replaceAll('\\', '/')).filter(f => f.endsWith('.js') && f !== 'src/sources.js').sort(), three, 'lib/three-0.187.0/three.core.js', 'tools/join.mjs'];
+  const h = crypto.createHash('sha256'), all = [...fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(f => 'src/' + f.replaceAll('\\', '/')).filter(f => f.endsWith('.js') && f !== 'src/sources.js').sort(), three, 'lib/three-0.187.0/three.core.js', 'tools/join.mjs', 'tools/bareglsl.mjs'];
   for (const f of all) h.update(f + '\0' + read(f) + '\0');
   return h.digest('hex').slice(0, 16);
 }
@@ -66,7 +67,7 @@ export async function join({ one = false, out = dir, maps = false } = {}) {
       return { resolveDir: root, contents: leans(n) + mark(n) + named.map(f => `import * as ${of(f)} from '${path.join(root, f)}';\n`).join('') + (named.length ? `export { ${named.map(of).join(', ')} };\n` : '') + (n === 'core' ? '' : `export const all = [${(i === 0 ? list.slice(0, -1) : list).map(of).join(', ')}];`) };
     });
     b.onLoad({ filter: /\/src\/.*\.js$/ }, a => {
-      const f = path.relative(root, a.path); let s = read(f), k = 0;
+      const f = path.relative(root, a.path); let s = bareGlsl(read(f), f), k = 0;      // (its shaders without their comments: tools/bareglsl.mjs)
       // (from game/ a file finds its pictures only as one that lies in src/ itself does: '../art/...')
       for (const m of s.matchAll(/new URL\(\s*[`'"]([^`'"]*)[`'"]\s*,\s*import\.meta\.url/g)) if (!m[1].startsWith('../art/') || f.split('/').length !== 2) throw new Error(`${f}: ${m[0]} would not be found from game/: ask for it as '../art/...' from a script in src/ itself, or as 'art/...' from the page`);
       if (f === 'src/main.js') s = s.replace(/Promise\.all\(\[\s*(?:import\('\.\/[^']+'\),?\s*)+\]\)/g, was => `import('group:${GROUPS[k++]}').then(m => m.all)` + '\n'.repeat(was.split('\n').length - 1));      // (as many lines as before: tools/where.mjs counts them)

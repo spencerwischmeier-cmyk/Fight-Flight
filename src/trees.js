@@ -218,7 +218,7 @@ void main() {
 #endif
 }`;
 // (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
-const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && vPic.x < 1.0 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
+const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  { float k8 = floor(', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && vPic.x < 1.0 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  { float k8 = floor(');
 
 // (the shadow of a rock is round, whatever its picture is cut to)
 const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 && vPic.x < 1.0 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
