@@ -8,7 +8,7 @@ export const LINES_THREE = {
   a31Go2: a('Kettle Point again, Ember One. They have moved their guns about. Somebody had to sign for that.'),
   a31Go3: a('Good evening, Ember One. The same harbour, the other end of the day. Go and knock.'),
   a32Go2: a('The same nine derricks. The guns have changed places, Ember One. The derricks have not.'),
-  a33Go2: a('They have learned something. Two columns in there now, one behind the other.'),
+  a33Go2: a('They have learned something. They drive with a gap in the middle now. Do not stop at the gap.'),
   a34Go2: a('The Red Stair again, and less light in it. They have found a third helicopter.'),
   a35Go2: a('They have learned as well, Ember One. Look behind you.'),
   t36Go2: t('The same road, the same kitchen. I have a feeling about the other side this time.'),
@@ -197,7 +197,7 @@ export const LINES_THREE = {
   q39Engines: q('Stopped? She cannot be stopped. It says so on the drawing.', 'the first raised voice'),
   t39Salt: t('The salt is only a yard thick there. We never told them. Nobody asked.', 'very quiet'),
   t39Come: t('Room for three old ones? Keep your head down, dear. We will make them look up.', 'cheerful, over an old engine'),
-  t39Kettle: t('That was my second best kettle. It was full of petrol.', 'satisfied'),
+  t39Kettle: t('That was my second best kettle. There was no tea in it.', 'satisfied'),
   a39Win: a('She has gone through, Ember One. They all got off. My notes say, one frying pan saved.'),
   // ---- 40: The Quartermaster
   a40Brief1: a('This is the field on the Saltglass, Ember One. Everything he still has is standing on it.'),

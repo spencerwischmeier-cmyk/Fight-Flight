@@ -11,7 +11,7 @@ on('mission:end', r => { if (!r?.won || !AGAIN[r.id]) return; const w = won(); w
 export const AGAIN = {
   landfall: [{ sky: 'overcast', swap: 2, go: 'a31Go2' }, { sky: 'dusk', swap: 5, go: 'a31Go3' }],
   ninewells: [{ sky: 'dusk', spin: 40, swap: 1, go: 'a32Go2' }, { sky: 'dawn', spin: 80, swap: 3, go: 'a32Go2' }],
-  'dust-devil': [{ go: 'a33Go2', start: 'The storm: two columns this time' }],          // (two halves, a mile apart)
+  'dust-devil': [{ go: 'a33Go2', start: 'The storm: they are inside it' }],          // (two halves, a mile apart)
   'red-stair': [{ sky: 'dusk', go: 'a34Go2', phase: (p, i) => (i ? p : { ...p, groups: p.groups.map(g => (g.job ? { ...g, n: 3 } : g)) }) }],          // (a third helicopter, further down the canyon, and less light)
   'salt-and-glass': [{ go: 'a35Go2' }],          // (from behind him, and the doubles further off)
   caravan: [{ go: 't36Go2' }, { sky: 'dawn', go: 't36Go2' }],          // (from the other side, helicopters first)
