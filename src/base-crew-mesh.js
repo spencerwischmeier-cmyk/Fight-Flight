@@ -88,7 +88,7 @@ export function installCrew({ scene, look, field, sun }) {
     m.name = name; m.frustumCulled = false; m.visible = false; scene.add(m); meshes.push(m); return m;
   };
   const life = mesh('airfield crew', {}), jets = Object.fromEntries(Object.keys(C.jets).map(id => [id, mesh('parked ' + id, { MANY: 1 }, true)])); for (const m of Object.values(jets)) m.renderOrder = 0.6;      // (after the ground and the sheds: their canopies are clear)
-  // the corners into the graphics chip's lists: 24 bytes each
+  // the corners into the graphics chip's lists: 30 bytes each
   const fill = (m, B, rows) => {
     if (rows) m.userData.sight = new InSight(m, tidyUp(B, 0, { rough: [0.3], whole: rows.length > 2 }));
     const g = rows ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(), n = B.pos.length / 3, { nor, tint } = B.ready ?? pack(B), sh = new Uint8Array(n * 4);
