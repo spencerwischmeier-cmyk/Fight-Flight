@@ -32,7 +32,7 @@ export const SCENES = {
     s.friend?.([-520, 140, 1500]);
     choose(s, t, 1); missile(s, [-900, 200, -1100]);
     s.goal('Clear the sky over the relay', '4 of 9'); s.toast('Destroyed', 'good');
-    s.radio('enemy', 'Quartet 16', 'He is on me, I cannot shake him. Somebody get him off my tail!');
+    s.radio('enemy', 'Enemy pilot', 'He is on me, I cannot shake him. Somebody get him off my tail!');
   },
   // free flight: two calls at once, one on either side (src/calls.js); and riding behind a missile (hud.ride): on the way, close, and struck
   two(s) {

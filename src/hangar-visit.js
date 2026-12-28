@@ -9,6 +9,7 @@
 //
 // main.js asks two things: `step(dt)` in place of the drift (true: the aircraft was moved here), and `leave(opts)` as a
 // flight begins: everything goes back, and free flight starts where and under the sky it would have started without this.
+import { Euler, Quaternion, Vector3 } from 'three';
 import { game, on } from './game.js';
 import { keep, giveBack, stance, lensFor } from './takeoff.js';
 import { berth, launch } from './deck.js';
@@ -215,9 +216,32 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
     return true;
   }
 
+  // Where the aircraft stands in the picture of the title and of the main menu (round 27: the title's words lay right across it, and the menu's rows over its nose): whole, in the room the words leave free, and as
+  // large as that room lets it be. The room is read from the page when the page or the screen changes; from the one page to the other the camera goes there in half a second.
+  const room = { x: 0.5, y: 0.5, w: 0.9, h: 0.6, key: '' }, to = { x: 0, y: 0, half: 0 }, at = { x: 0, y: 0, half: 0, key: '' }, D = globalThis.document, HULL = [[0, 0, -0.5], [0, 0, 0.5], [-0.5, 0, 0.17], [0.5, 0, 0.17], [-0.28, 0, 0.5], [0.28, 0, 0.5], [0, 0.16, 0.36], [0.16, 0.16, 0.42], [-0.16, 0.16, 0.42]];
+  let looks = 0; const boxOf = q => { const r = D?.querySelector?.(q)?.getBoundingClientRect?.(); return r && r.height > 0 ? r : null; };
+  function roomOf() {
+    const front = D?.getElementById?.('front'), start = D?.getElementById?.('start'), page = front && !front.hidden && !front.classList?.contains?.('leaving') ? 'front' : start && !start.hidden ? 'start' : null; if (!page || !D.body?.classList?.contains?.('wayin')) return null;
+    const W = globalThis.innerWidth || 1, H = globalThis.innerHeight || 1, key = `${page} ${W} ${H}`; if (key === room.key && ++looks % 40) return room;          // (now and then all the same: a row more, or the letters that have come)
+    const wide = W > H, name = boxOf(page === 'front' ? '#front .mark' : '#start .go'), side = page === 'start' ? boxOf('#start .quiet') : null; if (!name) return null;
+    const x0 = page === 'start' && wide ? name.right + 10 : W * (wide ? 0.08 : 0.03), x1 = page === 'start' && wide ? W - 8 : W - x0, y0 = page === 'front' ? H * (wide ? 0.03 : 0.12) : Math.min(H * 0.42, (boxOf('#flown')?.bottom ?? H * 0.2) + (wide ? 2 : 10)), y1 = page === 'start' && wide ? (side?.top ?? H * 0.86) - 6 : name.top - (wide ? 9 : 18);
+    if (!(x1 - x0 > 60 && y1 - y0 > 40)) return null; room.x = (x0 + x1) / 2 / W; room.y = (y0 + y1) / 2 / H; room.w = (x1 - x0) / W; room.h = (y1 - y0) / H; room.key = key; return room;
+  }
+  const v3 = new Vector3(), q4 = new Quaternion(), euler = new Euler();
+  function seat(camera, dt, shot) {
+    const f = F(), r = f?.pos && camera.quaternion?.multiply && !game.started && !game.hangar?.isOpen ? roomOf() : null; if (!r) { at.key = ''; return; }
+    const s = sizeOf(), th = Math.tan(camera.fov * DEG / 2), asp = camera.aspect || 1.8; camera.up.set(0, 1, 0); camera.lookAt(f.pos.x, f.pos.y, f.pos.z); q4.copy(camera.quaternion).invert();
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const h of HULL) { v3.set(h[0] * s.span, h[1] * s.length, h[2] * s.length).applyQuaternion(f.quat).add(f.pos).sub(camera.position).applyQuaternion(q4); const z = Math.max(1, -v3.z), x = v3.x / z, y = v3.y / z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // (half the picture's height a metre out: as the room asks for; a place on the ground or on the deck keeps the lens it has if he fits in with that, for there the place is half of the picture)
+    const fit = Math.max((x1 - x0) / (2 * asp * r.w * 0.94), (y1 - y0) / (2 * r.h * 0.8)), half = clamp(shot?.stands ? Math.max(th, fit) : fit, 0.05, 0.8);
+    to.half = half; to.x = (x0 + x1) / 2 - (r.x - 0.5) * 2 * half * asp; to.y = (y0 + y1) / 2 - (0.5 - r.y) * 2 * half;
+    const k = at.key === '' || at.shot !== (shot ?? null) || !(dt > 0) ? 1 : 1 - Math.exp(-dt * 7); at.half += (to.half - at.half) * k; at.x += (to.x - at.x) * k; at.y += (to.y - at.y) * k; at.key = r.key; at.shot = shot ?? null;
+    camera.quaternion.multiply(q4.setFromEuler(euler.set(Math.atan(at.y), -Math.atan(at.x), 0, 'YXZ'))); camera.fov = 2 * Math.atan(at.half) / DEG; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  }
+
   // the camera, set down after the game's own has been placed (`'camera'` news)
-  on('camera', camera => {
-    if (!moved || !now || game.started) { if (veil && !veil.hidden) veil.hidden = true; return; }      // (a replay seen from the title, say: the picture is not this one's)
+  on('camera', (camera, dt) => {
+    if (!moved || !now || game.started) { if (veil && !veil.hidden) veil.hidden = true; if (!game.started && game.rig?.mode === 'orbit') seat(camera, dt, null); return; }      // (a replay seen from the title, say: the picture is not this one's)
     moved = false;
     const f = F(), p = now, s = p.s, k = clamp(t / SHOW, 0, 1), big = p.big ??= Math.max(sizeOf().span, sizeOf().length), aspect = Math.max(0.3, camera.aspect || 1.8);
     let d;
@@ -233,6 +257,7 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
     const fov = clamp(lensFor(big, d, s.part, Math.min(aspect, 2.2)), 9, 74);
     camera.rotateX(-0.085 * fov * DEG);         // (the name stands over it and the buttons under it: he is a little above the middle)
     camera.near = p.stands ? 0.3 : 1; camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    seat(camera, dt, p);
   });
 
   // another sky chosen in Settings while the title is up: the visit that has it, from its first picture

@@ -351,7 +351,7 @@ export function installTable({ renderer, world, post }) {
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
     if (yes && (!on_ || id !== m.id)) { shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
-    else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started ? 0 : SHUTS; gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
+    else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started || game.menus?.picking ? 0 : SHUTS;      /* (to the choice of the aircraft its picture melts into the hall's, src/menu-pages.js: the ground running in again was a white flash over the page) */ gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
     if (shut > 0 && performance.now() - gone > 900) { shut = 0; clear(); }      // (it went out under a page that hides it: nobody drew the end of it)
     if (!on_ && !shut && !game.started) { if (reviewing() && tells()) { try { review(log, goalOf(log.id)); } catch (e) { console.error('The flight could not be told:', e); reviews = false; on_ = false; telling = null; clear(); D.body.classList.remove('holo'); } } else ahead(); }
     return on_ || shut > 0;
