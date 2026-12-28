@@ -1,8 +1,8 @@
 // The Cinnabar, the country of act 3 (docs/AREAS.md has its map and the contract for a country). Its shape is desert-shape.js, its things desert-things.js, its storm dust.js.
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
-import { over } from './desert-arch-shape.js';
+import { over, HALF_SPAN, TOP } from './desert-arch-shape.js';
 import { SKY } from './desert-sky.js';
-import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, water, bareness, hollow, hilly, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
+import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, bareness, hollow, hilly, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
 export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
 
@@ -31,13 +31,18 @@ export function ground(x, z, h, slope, out) {
 }
 
 // ---- what the ground's shader is told beside the four grounds (land-shader.js says what there is to use). The Charter's field: a runway rolled into the salt and drawn with tar, a way to it from every shed
+const f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
+const SAND = [0.385, 0.172, 0.070], GRAVEL = [0.262, 0.112, 0.053], SALTY = [0.44, 0.40, 0.345];
 const PARS = /* glsl */`
+uniform float uBlown;
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
-const f1 = v => v.toFixed(1);
 const WORDS = /* glsl */`
   {
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, damp = smoothstep(0.02, 0.30, lake) * smoothstep(1.0, 0.72, lake);
+    // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
+    float loose = w.x + w.z; if (loose > 0.02) { float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
+      alb = w.y * stone + w.w * ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6) + loose * mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1); }
     // the lake: paler and greyer sheets of it, brown and wet round the edge, where what little water there is comes up
     alb = mix(alb, alb * vec3(0.90, 0.86, 0.80), w.w * smoothstep(0.42, 0.62, big + 0.35 * (mid - 0.5))); alb = mix(alb, vec3(0.185, 0.118, 0.070) * (0.8 + 0.5 * mid), 0.62 * damp); gloss = max(gloss, 0.22 * damp);
     // stones that have lain ten thousand years in the sun go dark; where water has run between them they are pale and red
@@ -55,11 +60,24 @@ const WORDS = /* glsl */`
       float tyre = smoothstep(16.0, 2.0, abs(abs(q1.y) - 5.0)) * smoothstep(900.0, 1500.0, abs(q1.x)) * in1 * step(abs(q1.y), 30.0);      // (rubber, where they come down)
       alb = mix(alb, vec3(0.40, 0.365, 0.315) * (0.86 + 0.28 * fine), 0.75 * rolled); alb = mix(alb, vec3(0.05, 0.048, 0.046), 0.45 * tyre); alb = mix(alb, vec3(0.028, 0.026, 0.025), 0.9 * min(lines, 1.0));
     }
+    // sand that runs over the ground before the wind: snakes of it, in the storm and, thin, over the dunes on any day
+    float run1 = max(uBlown, 0.30 * w.x * smoothstep(0.0, 1.0, back + 0.4)) * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
+    // the arch's shadow, thrown along the canyon's floor and up its wall
+    { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
     // what has been driven over and spilt on: the oil field, the harbour, the town
     vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) { float worn1 = smoothstep(1700.0, 500.0, r2) * smoothstep(0.42, 0.62, mid + 0.25 * (fine - 0.5)); alb = mix(alb, vec3(0.30, 0.175, 0.098), 0.45 * worn1); alb *= 1.0 - 0.45 * smoothstep(0.60, 0.72, textureLod(uNoise, p / 137.0, lodM + 0.9).g) * smoothstep(1500.0, 700.0, r2); }
     q2 = abs(land - vec2(-11500.0, -8960.0)) - vec2(560.0, 17.0); if (q2.x < 60.0 && q2.y < 14.0) { float s1 = smoothstep(8.0, -6.0, max(q2.x * 0.5, q2.y + 9.0 * (fine - 0.5) + 6.0 * (mid - 0.5))); alb = mix(alb, vec3(0.40, 0.235, 0.130) * (0.84 + 0.32 * fine), 0.85 * s1); alb *= 1.0 - 0.30 * s1 * smoothstep(0.55, 0.0, abs(abs(land.y + 8960.0) - 2.6)) * (0.5 + 0.5 * mid); }
-    q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.44, 0.265, 0.150) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 160.0 * (mid - 0.5)));
+    q2 = land - vec2(-11500.0, -9450.0); r2 = length(q2); if (r2 < 620.0) alb = mix(alb, vec3(0.40, 0.215, 0.115) * (0.86 + 0.28 * mid), 0.7 * smoothstep(600.0, 260.0, r2 + 160.0 * (mid - 0.5)));
   }
+`;
+
+// after the light is laid: the two flares of the oil field throw theirs on the ground round them, and flicker
+export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, high: 66 }];
+const LIGHT = /* glsl */`
+  if (uLamps > 0.3) { vec2 g3 = land - vec2(-2970.0, 12550.0); if (dot(g3, g3) < 4.0e6) {
+${FLARES.map((q, i) => `
+    { vec3 d3 = vec3(${f1(q.x)}, ${f1(66 + q.high + 14)}, ${f1(q.z)}) - vec3(land.x, h, land.y); float l3 = dot(d3, d3); col += alb * vec3(1.0, 0.40, 0.10) * (uLamps * 0.42 * (0.86 + 0.10 * sin(uTime * 7.3 + ${i}.0) + 0.06 * sin(uTime * 17.0)) * 9000.0 / (l3 + 9000.0) * max(dot(N, d3) / sqrt(l3), 0.0)); }`).join('')}
+  } }
 `;
 
 export const AREA = {
@@ -67,13 +85,14 @@ export const AREA = {
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
   picture: 'art/desert-ground.webp',                       // (tools/bakedesert.py)
   grounds: [
-    { name: 'sand', colour: [0.47, 0.225, 0.092], rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
+    { name: 'sand', colour: SAND, rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
     { name: 'rock', colour: [0.34, 0.115, 0.05], rough: 0.85, picture: 'rock', scale: 26, lean: 1 },
-    { name: 'gravel', colour: [0.255, 0.122, 0.062], rough: 0.95, picture: 'own', scale: 85, lean: 0.7, strong: 1.15, patchy: 1.5 },
-    { name: 'salt', colour: [0.55, 0.51, 0.445], rough: 0.6, picture: 'own', scale: 34, lean: 0.6, strong: 0.7, patchy: 0.6 },
+    { name: 'gravel', colour: GRAVEL, rough: 0.95, picture: 'own', scale: 85, lean: 0.7, strong: 1.15, patchy: 1.5 },
+    { name: 'salt', colour: SALTY, rough: 0.6, picture: 'own', scale: 34, lean: 0.6, strong: 0.7, patchy: 0.6 },
   ],
+  uniforms: { uBlown: { value: 0 } },                      // (how hard the sand blows along the ground here: dust.js)
   rimGround: [0.25, 0.12, 0.63, 0],
-  glsl: { pars: PARS, ground: WORDS },
+  glsl: { pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
   strata: { colours: [[0.30, 0.094, 0.040], [0.335, 0.115, 0.050], [0.26, 0.078, 0.036], [0.37, 0.145, 0.066], [0.31, 0.100, 0.043], [0.285, 0.088, 0.041], [0.43, 0.215, 0.115], [0.325, 0.112, 0.050], [0.235, 0.074, 0.040], [0.345, 0.125, 0.056], [0.30, 0.092, 0.042]], thick: 13, tilt: [-TILT[0], -TILT[1]] },
   sea: { deep: [0.006, 0.055, 0.075], shallow: [0.10, 0.30, 0.27], foam: 0.7 }, rim: 'land',
@@ -84,6 +103,7 @@ export const AREA = {
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
+    { kind: 'bush', per: 13, size: [1.2, 3.4], where: (x, z, h, slope) => { canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(75, 22, r) * smooth(11, 17, r) * 0.9; } },      // (green along the river)
     { kind: 'bush', per: 26, size: [0.7, 1.9], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 60 || duneIn(x, z) > 0.3 ? 0 : 0.12 + 0.8 * smooth(0.22, 0.5, water(x, z)) },
     { kind: 'stone', per: 30, size: [0.4, 3.2], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],

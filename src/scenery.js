@@ -1723,7 +1723,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
   const plainSkies = { ...skies }; let overSky = null;
   const skiesOver = (over = null) => {
-    if (over === overSky) return; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
+    if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
       const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
       const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
@@ -1792,7 +1792,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (items.length) setDetail(detail);
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
-  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
+  const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, overSky ? null : cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], overSky ? {} : { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
   const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];

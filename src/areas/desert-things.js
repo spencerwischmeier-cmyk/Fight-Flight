@@ -1,11 +1,12 @@
 // What stands about in the Cinnabar (desert.js, things): the oil field, the harbour, the pipeline and the railway, the town, the Charter's field on the salt, the station on the ridge, the arch.
 // One mesh a place, all in the islands' own material for built things; what moves (the nodding pumps, the train) is one mesh more, moved by the chip. Metres from the country's middle.
 import { shapes, dice, RUST, STEEL, WHITE, DUSTY, DARK, YELLOW, RED, CONCRETE, OIL, STEELY, PLAIN, PANEL, MUD } from './desert-kit.js';
-import { WELLS, FIELD, JETTIES, ROADS, RAIL, ARCH, LINE, TILT, noise } from './desert-shape.js';
-import { bar, HALF_SPAN } from './desert-arch-shape.js';
+import { WELLS, FIELD, JETTIES, ROADS, RAIL, ARCH, LINE, LONG, TILT, noise, meander, floorOf } from './desert-shape.js';
+import { Dust } from './dust.js';
+import { FLARES } from './desert.js';
+import { buildArch } from './desert-arch.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
-export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, high: 66 }];
 export const DOME = { x: -1962, z: -9528 };
 
 function ninewells(kit, T) {
@@ -37,11 +38,12 @@ function ninewells(kit, T) {
 }
 export const PUMPS = (() => { const r = dice(77), out = []; for (let k = 0; out.length < 34 && k < 900; k++) { const a = r() * TAU, q = 330 + 1750 * Math.sqrt(r()), x = -3000 + Math.cos(a) * q, z = 12500 + Math.sin(a) * q; if (WELLS.every(w => Math.hypot(w[0] - x, w[1] - z) > 150) && out.every(p => Math.hypot(p[0] - x, p[1] - z) > 190)) out.push([x, z, r() * TAU, r()]); } return out; })();
 
-// What moves, moved in the shader: `aHouse.w` 20: a pump's beam (aHouse.x metres from its pivot, .z which pump's time); 21: a car of the train (which one: aHouse.z)
+// What moves, moved in the shader: `aHouse.w` 20: a pump's beam (aHouse.x metres from its pivot, .z which pump's time); 21: a car of the train (which one: aHouse.z); 22 and 23: the river and its wet banks, drawn a little nearer than they lie, or the coarser squares of the far ground would hide them
 export const CARS = 15, TRAIN = CARS * 17;
 export function movingLook(mat) {
   mat.vertexShader = mat.vertexShader.replace('} else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz', `} else if (aHouse.w > 20.0 && aHouse.w < 21.0) { wp.y += aHouse.x * 0.34 * sin(uTime * 1.05 + aHouse.z * 6.2832); vHouse.zw = vec2(0.0, 19.4);
   } else if (aHouse.w > 21.0 && aHouse.w < 22.0) { vec4 car = uTrain[int(aHouse.z + 0.5)]; vec3 own1 = position; vec2 way1 = vec2(cos(car.w), sin(car.w)); vec2 at1 = car.xz + vec2(own1.x * way1.x - own1.z * way1.y, own1.x * way1.y + own1.z * way1.x); wp.xz = at1 + floor((cameraPosition.xz - at1) / 65536.0 + 0.5) * 65536.0; wp.y = car.y + own1.y; vHouse.zw = vec2(0.0, 19.4);
+  } else if (aHouse.w > 22.0 && aHouse.w < 24.0) { wp.xyz = mix(wp.xyz, cameraPosition, 0.010); vHouse.zw = aHouse.w < 23.0 ? vec2(1.0, 14.2) : vec2(0.0, 12.4);
   } else if (aHouse.w > 17.0 && aHouse.w < 18.0) wp.xyz`).replace('void main() {', `uniform vec4 uTrain[${CARS}];\nvoid main() {`);
   if (!mat.vertexShader.includes('uTrain[int')) console.warn('The desert\'s pumps stand still: the land\'s shader has changed.');
   return mat;
@@ -62,7 +64,7 @@ function moving(kit, T) {
     for (const e of [-1, 1]) { T.box(e * 5, 0, 0.1, 0.95, 3.2, 2.2, [0.06, 0.055, 0.05]); if (k) T.solid(0, 2.75, 0).face(Array.from({ length: 4 }, (_, i) => [e * 6.7, 2.75 + Math.sin(i * TAU / 4 + 0.785) * 1.4, Math.cos(i * TAU / 4 + 0.785) * 1.4]), [0.06, 0.055, 0.05], 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, STEELY); }
     T.pad(); for (let v = o / 4; v < T.own.length / 4; v++) { T.own[v * 4 + 2] = k; T.own[v * 4 + 3] = 21.4; }
   }
-  const mat = movingLook(kit.use(new kit.THREE.ShaderMaterial(kit.lend.builtLook()))), cars = Array.from({ length: CARS }, () => new kit.THREE.Vector4()); mat.uniforms.uTrain = { value: cars };
+  const mat = kit.moving = movingLook(kit.use(new kit.THREE.ShaderMaterial(kit.lend.builtLook()))), cars = Array.from({ length: CARS }, () => new kit.THREE.Vector4()); mat.uniforms.uTrain = { value: cars };
   // (its bounding ball: the field, or the cars that lie about the country's corner would make it as wide as the country)
   const m = T.done('Ninewells, moving', 9000, mat); const q = kit.list.at(-1); q.x = -5600; q.z = 12000; q.r = 5200;
   // the train goes to the harbour and back, slowly, and waits at either end
@@ -75,8 +77,8 @@ function moving(kit, T) {
 function lines(kit, T) {
   const h = kit.heightAt, pts = []; for (let i = 1; i < ROADS[2].pts.length; i++) { const a = ROADS[2].pts[i - 1], b = ROADS[2].pts[i], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 90); for (let k = i === 1 ? 0 : 1; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
   const side = (i, o) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [pts[i][0] - (b[1] - a[1]) / l * o, pts[i][1] + (b[0] - a[0]) / l * o]; };
-  for (const o of [9, 11.2]) { T.at(0, 0, 0).tube(pts.map((_, i) => { const [x, z] = side(i, o); return [x, h(x, z) + 1.9, z]; }), 0.62, o < 10 ? [0.42, 0.39, 0.33] : [0.30, 0.16, 0.10], 6); }
-  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 4; k++) { const [x0, z0] = side(i, 10.1), [x1, z1] = side(i + 1, 10.1), x = x0 + (x1 - x0) * k / 4, z = z0 + (z1 - z0) * k / 4; T.put(x, z, Math.atan2(z1 - z0, x1 - x0)).box(0, 0, -0.8, 1.35, 0.5, 4.2, [0.34, 0.31, 0.26], MUD); }
+  for (const o of [9, 11.2]) { T.at(0, 0, 0).tube(pts.map((_, i) => { const [x, z] = side(i, o); return [x, h(x, z) + 1.9, z]; }), 0.8, o < 10 ? [0.56, 0.53, 0.46] : [0.38, 0.20, 0.12], 7); }
+  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 2; k++) { const [x0, z0] = side(i, 10.1), [x1, z1] = side(i + 1, 10.1), x = x0 + (x1 - x0) * k / 2, z = z0 + (z1 - z0) * k / 2; T.put(x, z, Math.atan2(z1 - z0, x1 - x0)).box(0, 0, -0.8, 1.25, 0.6, 3.4, [0.44, 0.38, 0.30], MUD); }
   T.at(0, 0, 0).road(pts, 3.6);
   // the bed of the railway: a low bank of stones, sleepers for whoever comes near, two rails
   const R = []; for (let i = 1; i < RAIL.length; i++) { const a = RAIL[i - 1], b = RAIL[i], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 70); for (let k = i === 1 ? 0 : 1; k <= n; k++) R.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
@@ -122,8 +124,8 @@ function tanker(kit, T, x, z, a, col, seed) {
 // Fort Tamar: the square fort with its towers, lanes of mud houses that grew without a plan, the market, the palms round the pool, and the strip with three old aircraft beside it
 export const TAMAR = { x: -11500, z: -9500, fort: [-11620, -9640], pool: [-11330, -9330], strip: [[-12050, -8960], [-10950, -8960]], market: [-11490, -9470] };
 function tamar(kit, T) {
-  const h = kit.heightAt, r = dice(515), [fx, fz] = TAMAR.fort, [px, pz] = TAMAR.pool, [mx, mz] = TAMAR.market, W1 = [0.62, 0.40, 0.245], turn = 0.16;
-  const tone = () => { const k = 1.05 + 0.5 * r(), w = r(); return [0.52 * k, (0.33 + 0.03 * w) * k, (0.20 + 0.05 * w) * k]; };
+  const h = kit.heightAt, r = dice(515), [fx, fz] = TAMAR.fort, [px, pz] = TAMAR.pool, [mx, mz] = TAMAR.market, W1 = [0.64, 0.375, 0.21], turn = 0.16;
+  const tone = () => { const k = 1.05 + 0.5 * r(), w = r(); return [0.55 * k, (0.31 + 0.03 * w) * k, (0.172 + 0.045 * w) * k]; };
   // the fort: walls 9 m high with their walk and teeth, four round towers, a gate, rooms along the inside, a keep
   { const S = 46, y = h(fx, fz), H = 9; T.put(fx, fz, turn); for (const [u, v, w, d] of [[0, -S, 2 * S, 2.4], [0, S, 2 * S, 2.4], [-S, 0, 2.4, 2 * S], [S, 0, 2.4, 2 * S]]) { T.box(u, v, -1.5, H, w, d, W1, 12.3, 0); const n = Math.round(Math.max(w, d) / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; T.box(u + (w > d ? t * w : Math.sign(u) * 0.8), v + (d > w ? t * d : Math.sign(v) * 0.8), H, H + 1.3, w > d ? 1.7 : 0.7, d > w ? 1.7 : 0.7, W1, 12.3, 0); } }
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { T.lathe(i * S, j * S, [[-1.5, 8], [H + 3.6, 6.5]], 18, W1, MUD).lathe(i * S, j * S, [[H + 3.5, 0.01], [H + 3.6, 6.5]].reverse(), 18, [0.40, 0.26, 0.16], MUD); for (let k = 0; k < 9; k++) { const t = k / 9 * TAU; T.box(i * S + Math.cos(t) * 6, j * S + Math.sin(t) * 6, H + 3.6, H + 5, 1.5, 1.5, W1, MUD); } } T.box(0, -S - 1.4, -1, H + 4, 13, 5, W1, 12.4, 0).solid(0, 0, 9).face([[-2.4, -1, -S - 4], [2.4, -1, -S - 4], [2.4, 5, -S - 4], [-2.4, 5, -S - 4]], [0.06, 0.038, 0.025], 0, [[0, 0], [4.8, 0], [4.8, 6], [0, 6]], 0, 9.4);
@@ -150,7 +152,7 @@ function lorry(T, kit, x, z, a, k, tank = false) { T.put(x, z, a).box(0.4, 0, 0.
 
 // The Charter's field on the salt: the runway itself is drawn on the ground (desert.js, its own words); here its sheds, its tower, its fuel, its quarters, all straight and all alike
 function field(kit, T) {
-  const y = 40, GREY = [0.40, 0.40, 0.38], G2 = [0.30, 0.31, 0.31];
+  const y = 40, GREY = [0.56, 0.55, 0.51], G2 = [0.47, 0.465, 0.44];
   FIELD.hangars.forEach(([x, z], i) => { T.put(x, z, 0, 0, y); const P = [[-31, 0], [-31, 9], [-22, 14], [-9, 16.5], [9, 16.5], [22, 14], [31, 9], [31, 0]]; for (let k = 0; k < 7; k++) { const a = P[k], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); T.solid(0, 6, 0).face([[a[0], a[1], -23], [b[0], b[1], -23], [b[0], b[1], 23], [a[0], a[1], 23]], k === 0 || k === 6 ? GREY : G2, 0, [[0, 0], [0, l], [46, l], [46, 0]], 0, 15.2 + i * 0.1); } for (const s of [-1, 1]) for (let k = 1; k < 7; k++) T.solid(0, 6, 0).face([[-31, 0, s * 23], [P[k][0], P[k][1], s * 23], [P[k + 1][0], P[k + 1][1], s * 23]], s > 0 && k > 0 ? [0.035, 0.036, 0.04] : GREY, 0, [[0, 0], [P[k][0] + 31, P[k][1]], [P[k + 1][0] + 31, P[k + 1][1]]], 0, s > 0 ? 1 : 15.3);
     T.box(-27, 24, 0, 12, 8, 1, GREY, PANEL).box(27, 24, 0, 12, 8, 1, GREY, PANEL).box(0, 23.4, 12.4, 14.6, 40, 0.6, i % 2 ? [0.42, 0.07, 0.04] : [0.42, 0.07, 0.04], STEELY); T.box(0, 60, -0.4, 0.12, 74, 74, [0.33, 0.32, 0.30], MUD); T.shadow(x, z, 0, 62, 46, 15); kit.lamp(x - 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.lamp(x + 20, y + 13, z + 25, COLD, { size: 1.5 }); kit.solid?.(x, z, 30, y + 15); });
   // the tower, the quarters in ranks, the fuel, the radar on its mast
@@ -174,17 +176,29 @@ function station(kit, T) {
   T.done('Cairn Ridge', 14000);
 }
 
-// The arch: the bar of desert-arch-shape.js as a skin of rings, in the beds of the walls it springs from
-export const BEDS = [[0.36, 0.10, 0.042], [0.60, 0.36, 0.21], [0.42, 0.135, 0.058], [0.24, 0.068, 0.036], [0.52, 0.22, 0.10], [0.70, 0.49, 0.32], [0.39, 0.115, 0.05], [0.30, 0.10, 0.06]];
-function arch(kit) {
-  const b = kit.builder(), own = b.own = [], nx = -ARCH.dz, nz = ARCH.dx, N = 92, R = 40, o = { top: 0, low: 0, wide: 0 }, P = [];
-  for (let i = 0; i <= N; i++) { const s = (i / N * 2 - 1) * HALF_SPAN; bar(s, o); const mid = (o.top + o.low) / 2, tall = (o.top - o.low) / 2;
-    for (let k = 0; k < R; k++) { const t = k / R * TAU, c = Math.cos(t), q = Math.sin(t), v = Math.sign(q) * Math.pow(Math.abs(q), 0.62) * tall, y = mid + v; let u = Math.sign(c) * Math.pow(Math.abs(c), 0.55) * o.wide; const ledge = 3.0 * Math.sin(y / 4.1 + 1.3 * noise(s / 60, y / 40)) + 5 * noise(s / 34 + 9, y / 15) + 3 * noise(s / 11, y / 7 + u); u += Math.sign(c) * ledge * Math.min(1, Math.abs(c) * 3); P.push([ARCH.x + nx * s + ARCH.dx * u, y + 1.6 * noise(s / 13, u / 13), ARCH.z + nz * s + ARCH.dz * u]); } }
-  const M = N * R, nor = new Float32Array((M + R) * 3); const idx = []; for (let i = 0; i < N; i++) for (let k = 0; k < R; k++) { const p = i * R + k, q = i * R + (k + 1) % R; idx.push(p, p + R, q, q, p + R, q + R); }
-  for (let i = 0; i < idx.length; i += 3) { const [A, B, C] = [P[idx[i]], P[idx[i + 1]], P[idx[i + 2]]], a = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], c = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]]; for (const v of [idx[i], idx[i + 1], idx[i + 2]]) for (let m = 0; m < 3; m++) nor[v * 3 + m] += n[m]; }
-  { let turn = 0; for (let k = 0; k < R; k++) { const v = (N >> 1) * R + k, y = P[v][1] - (ARCH.floor + 235); turn += nor[v * 3 + 1] * y; } const f = turn < 0 ? -1 : 1; for (let v = 0; v < P.length; v++) { const l = f / (Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1); b.pos.push(kit.X(P[v][0]), P[v][1], kit.Z(P[v][2])); b.nor.push(nor[v * 3] * l, nor[v * 3 + 1] * l, nor[v * 3 + 2] * l); const y = P[v][1], bed = (y + P[v][0] * TILT[0] + P[v][2] * TILT[1]) / 11 + 0.8 * noise(P[v][0] / 90, P[v][2] / 90) + 60, i = Math.floor(bed), t = Math.min(1, (bed - i) * 5), A = BEDS[(i * 5 + (i >> 2)) & 7], B = BEDS[((i - 1) * 5 + ((i - 1) >> 2)) & 7], k = 0.86 + 0.3 * noise(P[v][0] / 9, y / 5); for (let m = 0; m < 3; m++) b.tint.push((B[m] + (A[m] - B[m]) * t) * k * (0.92 + 0.08)); b.tint.push(0); own.push((P[v][0] + P[v][2]) * 0.7, y, 0, 12.3); } if (f < 0) for (let i = 0; i < idx.length; i += 3) { const s = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = s; } }
-  for (const i of idx) b.idx.push(i); kit.mesh(b, { name: 'the arch', see: 16000 });
+// The river: a thread of green water in the canyon's floor, damp ground and growth on both its banks; it is lost in the gravel two kilometres below the mouth
+function river(kit, T) {
+  const on = (s, o = 0) => { let i = 1; while (i < LINE.length - 1 && LINE[i][3] < s) i++; const a = LINE[i - 1], b = LINE[i], t = (s - a[3]) / (b[3] - a[3]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = meander(Math.max(0, s)) + o; return [a[0] + (b[0] - a[0]) * t + (b[1] - a[1]) / l * -m, a[1] + (b[1] - a[1]) * t - (b[0] - a[0]) / l * -m]; };
+  
+  let was = null; T.at(0, 0, 0); for (let s = 40; s < LONG - 500; s += 26) { const wide = 10 + 3.5 * Math.sin(s / 230) + 2.5 * Math.sin(s / 71), y = floorOf(s) + 1.05, now = [-wide - 7 - 3 * Math.sin(s / 47), -wide, wide, wide + 7 + 3 * Math.sin(s / 39 + 1)].map((o, k) => { const q = on(s, o); return [q[0], k % 3 ? y : y - 0.35, q[1]]; }); if (was) for (const [j, col, c, w] of [[0, [0.150, 0.092, 0.048], 0, 23.3], [1, [0.028, 0.050, 0.030], 1, 22.4], [2, [0.150, 0.092, 0.048], 0, 23.7]]) T.solid(now[1][0], -99, now[1][2]).face([was[j], was[j + 1], now[j + 1], now[j]], col, 0, [[s - 26, 1.5], [s - 26, 9], [s, 9], [s, 1.5]], c, w); was = now; }
+  T.done('the river', 9000, kit.moving); const q = kit.list.at(-1); q.r = 12500;
+}
+// The flames on the oil field's flares: a sheet of fire a flare, turned to the eye, leaning with the wind; the ground's shader knows of their light (desert.js)
+function flames(kit) {
+  const THREE = kit.THREE, g = new THREE.InstancedBufferGeometry(), at = []; for (const f of FLARES) at.push(kit.X(f.x), kit.heightAt(f.x, f.z) + f.high - 1, kit.Z(f.z), f.high * 0.45);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.instanceCount = FLARES.length;
+  const m = new THREE.Mesh(g, kit.use(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uTime: kit.uniforms.uTime, uNoise: kit.uniforms.uNoise, uHazeB: kit.uniforms.uHazeB },
+    vertexShader: `attribute vec4 aAt; uniform float uTime; varying vec3 vAt; varying float vFar;
+void main() { vec2 c = aAt.xz + floor((cameraPosition.xz - aAt.xz) / 65536.0 + 0.5) * 65536.0; vec3 d = vec3(c.x - cameraPosition.x, 0.0, c.y - cameraPosition.z); vec3 r = normalize(vec3(-d.z, 0.0, d.x)); vFar = length(d); vAt = vec3(position.xy, aAt.w);
+  float t = position.y; vec3 p = vec3(c.x, aAt.y, c.y) + r * position.x * aAt.w * 0.42 + vec3(0.927, 0.0, 0.375) * (t * t * aAt.w * (0.55 + 0.12 * sin(uTime * 1.7 + aAt.x))) + vec3(0.0, t * aAt.w, 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `precision highp float; uniform sampler2D uNoise; uniform float uTime, uHazeB; varying vec3 vAt; varying float vFar;
+void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.34 - uTime * 0.62); float n = textureLod(uNoise, q, 2.0).r * 0.62 + textureLod(uNoise, q * vec2(2.7, 2.2) + vec2(0.3, -uTime * 0.5), 2.0).g * 0.38;
+  float wide = mix(0.16, 0.62, smoothstep(0.0, 0.45, y)) * (1.0 - smoothstep(0.45, 1.05, y) * 0.75), x = abs(vAt.x + (n - 0.5) * 1.3 * y) / wide, f = smoothstep(1.0, 0.15, x + (n - 0.42) * 2.6 * smoothstep(0.1, 1.0, y)) * smoothstep(1.0, 0.55, y + 0.5 * (n - 0.5)) * smoothstep(0.0, 0.05, y);
+  vec3 c = mix(vec3(1.0, 0.20, 0.025), vec3(1.0, 0.66, 0.22), smoothstep(0.25, 0.95, f)); float left = exp(-uHazeB * vFar); gl_FragColor = vec4(c * f * 5.5 * left, f * 0.75); }` }))); m.name = 'flames'; m.frustumCulled = false; m.renderOrder = 40;
+  kit.add(m, { see: 16000, x: -2970, z: 12550, r: 900 }); for (const f of FLARES) kit.lamp(f.x + 8, kit.heightAt(f.x, f.z) + f.high + 15, f.z + 4, [1, 0.42, 0.10], { size: 5 });
 }
 
-export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch };
-export function* build(kit) { for (const f of Object.values(PARTS)) { f(kit, f === arch ? null : shapes(kit)); yield; } }
+export const PARTS = { ninewells, moving, lines, harbour, tamar, field, station, arch: buildArch, river, flames };
+export function* build(kit) {
+  const area = kit.land.A; if (kit.land.u) { const dust = new Dust(kit, area.uniforms?.uBlown); area.scenery = { ...area.scenery, dust }; kit.later(() => { delete area.scenery.dust; }); } yield;
+  for (const f of Object.values(PARTS)) { f(kit, f === buildArch || f === flames ? null : shapes(kit)); yield; } }

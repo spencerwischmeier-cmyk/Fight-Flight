@@ -1,7 +1,7 @@
 // What the Cinnabar's things are put together from: the towns' own shapes (town-near.js: every face with its metres and its kind, painted by the town's paint) set down in metres from the country's
 // middle, and what a town has not: struts, pipes, tanks, lattice towers, mud houses, palms. `kit` is the land's (kit.js); each place fills one shapes() and hangs it up as one mesh.
 import { townShapes, shadowOf, track, wire } from '../town-near.js';
-export const RUST = [0.27, 0.12, 0.062], STEEL = [0.30, 0.30, 0.285], WHITE = [0.82, 0.80, 0.73], DUSTY = [0.50, 0.42, 0.32], DARK = [0.045, 0.042, 0.04], YELLOW = [0.50, 0.33, 0.05], RED = [0.36, 0.05, 0.03], CONCRETE = [0.42, 0.37, 0.30], OIL = [0.012, 0.011, 0.010];
+export const RUST = [0.27, 0.12, 0.062], STEEL = [0.30, 0.30, 0.285], WHITE = [0.82, 0.80, 0.73], DUSTY = [0.50, 0.42, 0.32], DARK = [0.045, 0.042, 0.04], YELLOW = [0.43, 0.27, 0.06], RED = [0.36, 0.05, 0.03], CONCRETE = [0.42, 0.37, 0.30], OIL = [0.012, 0.011, 0.010];
 export const dice = s => () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6D2B79F5 | 0; return ((s ^ (s >>> 13)) >>> 0) / 4294967296; };
 export const STEELY = 19.3, PLAIN = 1, PANEL = 15.4, MUD = 12.4;
 

@@ -226,6 +226,9 @@ const table = (T, s) => { const t = clamp(s / 60, 0, T.length - 2), i = t | 0; r
 const floorAt = s => s >= 0 ? table(FLOOR, s) : 27 * (1 + s / RIVERLONG) - 1.5 * smooth(0, -600, s);
 
 const toLine = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+// where the river runs between the walls: metres to the side of the canyon's line, `s` metres along it
+export const meander = s => table(WIDE, s) * (0.52 * Math.sin(s / 410) * Math.sin(s / 1370 + 0.6) + 0.22 * Math.sin(s / 173 + 2));
+export const floorOf = s => table(FLOOR, s);
 export const saltOut = (x, z) => {                         // metres outside the salt's edge; the runway and the way of Old Patience lie well inside it
   const dx = x - 11000, dz = z - 7500, r = Math.sqrt(dx * dx * 0.94 + dz * dz * 1.06); if (r > 7000) return r - 4800;
   const n = 620 * noise(x / 2600 + 60, z / 2600) + 210 * noise(x / 800, z / 800 + 60), a = r - 4800 + n; if (a < -900) return a;
@@ -385,7 +388,8 @@ export function height(x, z) {
     const cs = byte2(side, N2, u2, v2), al = byte2(along, N2, u2, v2);
     if (al > 0) {
       const f = table(FLOOR, al), wide = table(WIDE, al), bite = 1 + noise(x / 640 + 11, z / 640) * 1.1 + 0.5 * noise(x / 190, z / 190 + 21), gate = smooth(620, 150, Math.abs(al - ARCH.s)), e = Math.abs(cs) - wide - 40 * Math.max(0, bite) * (1 - gate), foot = 60 - 30 * gate;
-      const bed = f + 2.5 + 2.5 * noise(x / 160, z / 160) + smooth(-wide * 0.55, 0, e) * 9;
+      let bed = f + 2.5 + 2.5 * noise(x / 160, z / 160) + smooth(-wide * 0.55, 0, e) * 9;
+      if (e < 20) { const r = Math.abs(cs - meander(al)); if (r < 62) bed += (f + 0.4 - bed) * smooth(62, 20, r); }      // (the river's own level: a flat strip for it to lie in)
       const wall = e < 0 ? bed : e < foot ? bed + 38 * (e / foot) * (0.5 + 0.5 * e / foot) : bed + 38 + (e - foot) * (2.65 + 2.6 * gate) + Math.max(0, e - 190) * 3;
       if (wall < h) h = wall;
       else if (e < 0 && h < bed) h = bed;

@@ -6,7 +6,7 @@ const nx = -ARCH.dz, nz = ARCH.dx;
 const lump = (s, k) => Math.sin(s / 41 + k) * 0.6 + Math.sin(s / 17.3 + k * 2.1) * 0.4;
 export function bar(s, out) {                              // its top, its underside and half its breadth there
   const t = Math.min(1, Math.abs(s) / HALF_SPAN);
-  out.top = TOP + 26 * t * t + 5 * lump(s, 1); out.low = TOP - 46 - 178 * Math.pow(t, 2.7) - 5 * lump(s, 4); out.wide = 27 + 34 * t * t + 4 * lump(s, 2); return out;
+  out.top = TOP + 30 * t * t + 9 * lump(s, 1) + 5 * Math.sin(s / 90 + 1); out.low = TOP - 40 - 186 * Math.pow(t, 2.3) - 7 * lump(s, 4); out.wide = 24 + 46 * t * t + 5 * lump(s, 2); return out;
 }
 const b = { top: 0, low: 0, wide: 0 };
 export function over(x, z, y) {                            // the top of the stone, for whoever is inside it; else 0
