@@ -1,0 +1,14 @@
+// dark or light single points in the drawn picture, and which part of the aircraft each belongs to
+const W = G.world, r = G.renderer, w = W.hdr.width, h = W.hdr.height, a = new Uint16Array(w * h * 4); r.readRenderTargetPixels(W.hdr, 0, 0, w, h, a);
+const E = G.post.final.u.uExposure.value, H = THREE.DataUtils.fromHalfFloat, L = new Float32Array(w * h);
+for (let i = 0; i < w * h; i++) { const l = E * (0.2126 * H(a[i * 4]) + 0.7152 * H(a[i * 4 + 1]) + 0.0722 * H(a[i * 4 + 2])); L[i] = l / (1 + l); }
+const B = G.jet.model.size?.box, v = new THREE.Vector3(); let x0 = w, y0 = h, x1 = 0, y1 = 0;
+for (let i = 0; i < 8; i++) { v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).applyMatrix4(G.jet.group.matrixWorld).project(G.camera); const x = (v.x * 0.5 + 0.5) * w, y = (v.y * 0.5 + 0.5) * h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+x0 = Math.max(2, x0 | 0); y0 = Math.max(2, y0 | 0); x1 = Math.min(w - 3, x1 | 0); y1 = Math.min(h - 3, y1 | 0);
+const dots = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const m = L[y * w + x]; let lo = 9, hi = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) { const l = L[(y + j) * w + x + i]; lo = Math.min(lo, l); hi = Math.max(hi, l); } const k = m < lo ? lo - m : m > hi ? hi - m : 0; if (Math.abs(k) > 0.03) dots.push([x, y, +m.toFixed(3), +lo.toFixed(3), +hi.toFixed(3)]); }
+const ray = new THREE.Raycaster(), objs = []; G.jet.group.traverseVisible(o => { if (o.isMesh && o.layers.test(G.camera.layers)) objs.push(o); }); ray.camera = G.camera; ray.firstHitOnly = false;
+const by = {}; const some = dots.length > 90 ? dots.filter((_, i) => i % Math.ceil(dots.length / 90) === 0) : dots, list = [];
+for (const d of some) { ray.setFromCamera(new THREE.Vector2((d[0] + 0.5) / w * 2 - 1, (d[1] + 0.5) / h * 2 - 1), G.camera); let hits = []; try { hits = ray.intersectObjects(objs, false).filter(h => h.object.visible && !h.object.material.transparent); } catch (e) { return String(e); } const f = hits[0], n = f?.face ? f.face.normal.clone().transformDirection(f.object.matrixWorld).dot(ray.ray.direction) : 0, k = f ? (f.object.name || f.object.parent?.name || '?') + '/' + (f.object.material.name || Object.keys(G.jet.mats ?? G.jet.materials ?? {}).find(q => (G.jet.mats ?? G.jet.materials)[q] === f.object.material) || f.object.material.type) : 'miss';
+  const kk = (d[2] < d[3] ? 'dark ' : 'light ') + k; (by[kk] ??= [0, 0]); by[kk][0]++; by[kk][1] += -n; list.push([d[0], d[1], d[2], d[3], d[4], k, +(-n).toFixed(2)]); }
+for (const k in by) by[k][1] = +(by[k][1] / by[k][0]).toFixed(2);
+return { w, h, box: [x0, y0, x1, y1], n: dots.length, dark: dots.filter(d => d[2] < d[3]).length, by, list: list.filter(q => q[5] !== 'miss' && q[5] !== 'nozzles/nozzles').slice(0, 26) };

@@ -296,12 +296,22 @@ opening is cut out. Since round 22 his right arm goes with the stick (a grip in 
   material. Nothing at 0.985 (the windscreens' struts) changed: that is "simply dark". A wingman (`GRADE.plain`) has three boxes.
 - **`underSkin`** leaves out of the pilot and the seat what lies under the skin's opening: 100 to 180 triangles an aircraft, which paid for the seat. So neither is closed any more; `tools/facing.mjs` asks instead that what is
   seen shows its front.
-- **A rounded edge thinner than a dot** (a fin's or a wing's front edge, the bend of a lip) is lit as what faces the camera beside it: one line at the end of `SKIN_NORMAL` in jet.js, by how far the normal turns within a dot.
-  It was the white dotted line round every dark fin in the hangar. What is left of dots along a wing's front edge is paint: the chips of `jet-paint.js`.
+- **A rounded edge thinner than a dot** (a fin's or a wing's front edge, the bend of a lip): round 25 lit it as what faces the camera. That was wrong, and is gone: see "The dotted black edges" below.
 - **A wheel door's own edge** (22 mm) wears the coat, not red: red it was a row of dots. The red band is in the lining's shader and fades as it gets thin.
 - **Wheels**: the rim is a true circle worked out in `gear-look.js` (the shape has twelve sides). Two sizes of grain in the dirt: with one, legs and hubs had the spots of a cow.
 - **The dark pieces take 0.65 of the shade in corners** (`some(dark, 0.65)`): a duct darkens inward by its own paint, and with both it was black from the lip on.
 - From the seat the wheels, their wells and the catapult's bar are not drawn (`this.belly` in jet.js, by layer): on ten aircraft they stood in the footwell.
+
+## The dotted black edges, and what lies under an open brake (round 27)
+
+- **The dotted black edges** of every aircraft in the air were made by our own shader, not by the smoothing: a rim whose normal turns within one dot was turned toward the eye (round 25). From behind, neither sun nor sheen falls on that,
+  so each step of an edge had one black dot. A rim keeps its own normal now, which is nearly that of the sheet beside it. `skinThin` (1 where the skin turns away within a dot) takes the glint and a part of the sun off it, most
+  against a low sun (`uAgainst`): there it was a string of bright beads.
+- **The black corner of the sheet** (`DARK_UV`) on the skin takes the coat's tone (`uBase`) in a rim thinner than a dot, and six tenths of it where a dot is wider than 35 mm: hinge lines were black dashes. The canopy frame's inside likewise.
+- **One point darker than all eight round it** takes its four sides' mean (`smoothEdges`, FINAL_FRAG): wires, gaps, pins. A line has a neighbour as dark as itself and stays.
+- `tools/edgereal.mjs` with `tools/edgereal-dots.js` counts such points in the real picture and names the piece each belongs to: 117 dark ones on the BX-27 before, about 53 after, most of them the pipes' painted joints.
+- **An open air brake or spoiler** left one flat black patch. Its well (`wellUV(rows)` in duct-look.js, `uv.x` 6 to 6.98) is a flat sheet still, on which a box 14 cm deep is worked out along the eye's line: walls, frames, the jack, the sun
+  over its edge. `K.airbrake` and `F.door` give it by themselves. A plate's inner face wears the coat; the AJ-8's split ailerons are primer inside.
 
 ## From behind: bare metal, and what may not be seen there (round 26: `src/aircraft/pipe-look.js`)
 
