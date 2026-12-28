@@ -897,7 +897,8 @@ const wakeTrail = k => { const t = new Trail(48, k.thin, k.spread, k.rope); t.le
 // How strongly the studio's lights reflect (an odd number on purpose: render() tells by it whether the scenery
 // has put a sky's own strength back while the showroom is open).
 const STUDIO_ENV = 1.6375;
-const _turn = new THREE.Euler();
+const _turn = new THREE.Euler(), _nose = new THREE.Vector3();
+export const WAY_LAMP = { dusk: 2.4, dawn: 1.2, rainbow: 1.2, front: 1, night: 2.4, mist: 1.2, overcast: 1, storm: 1.5, noon: 0 };      // (Jet._wayLamp)
 
 // ---------------------------------------------------------------- stores
 // The missile for a rail until the shape bots' own (src/aircraft/stores.js) has loaded, or if it never does.
@@ -1826,6 +1827,18 @@ export class Jet {
     M.sun.set(S.x / flat, S.y + (0.40 - S.y) * k, S.z / flat).normalize();
   }
 
+  // Behind the title and the main menu he is seen large and from close by, and mostly from the side the sun is not on: at dawn and by night that was a black cut-out (round 28). So there, and only
+  // there, a lamp stands on the camera's side, over its shoulder and a little ahead of him, as a photographer's does from the other aircraft: the one point light all his materials take already
+  // (src/moment.js), so it costs nothing. In the colour of the sky it stands in for, and the less of it the more of the side we see is in the sun. WAY_LAMP: how strong, by the sky.
+  _wayLamp(M, camera) {
+    if (game.started || game.replay?.on || !globalThis.document?.body?.classList?.contains?.('wayin')) return;
+    const pos = this.group.position, q = this.group.quaternion, d = this._v.copy(camera.position).sub(pos).normalize(), a = this.atmo.ambSky, top = Math.max(a[0], a[1], a[2], 1e-5);
+    const side = _nose.set(1, 0, 0).applyQuaternion(q), sunny = side.dot(this.atmo.sunDir) * Math.sign(side.dot(d) || 1);      // (how squarely the sun stands on the flank we see; under 0: behind it)
+    const k = (WAY_LAMP[game.scenery?.sky] ?? 0) * (1 - THREE.MathUtils.smoothstep(sunny, 0.05, 0.5)), B = this.burn; if (k <= 0) return;
+    d.y += 0.3; d.addScaledVector(_nose.set(0, 0, -1).applyQuaternion(q), 0.35).normalize();
+    B.color.setRGB(0.55 + 0.45 * a[0] / top, 0.55 + 0.45 * a[1] / top, 0.55 + 0.45 * a[2] / top); B.intensity = k * 3600; B.distance = 0; B.decay = 2; B.position.copy(pos).addScaledVector(d, 60); M.lent = true;      // (lent: the burner has it back as soon as a flight begins)
+  }
+
   // The cold north (game.scenery.north): how near the camera is, for the grade (0 from 15 km out, 1 from 7; less from high up, where
   // it is a white patch in a blue picture), and how white it is under the jet. Asked four times a second.
   _snow(north, pos, eye) {
@@ -1844,7 +1857,7 @@ export class Jet {
     // (the light the aircraft stand in this instant, and where it comes from: the sun's, or for a blink a stroke of lightning's)
     const now = performance.now(), M = this.moment;
     M.update({ jet: this, world, combat: game.combat, camera, burnAt: this._f.copy(this.burnAt).applyQuaternion(this.group.quaternion).add(pos), fire: this.burnNow, inside, dt: Math.min(0.1, (now - this.lastDraw) / 1000), feel: game.rig?.feel ?? 1, studio });
-    this._ridge(M, studio);
+    this._ridge(M, studio); if (!studio && !inside) this._wayLamp(M, camera);
     const e = M.light, sunDir = M.sun;
     // a set of sheets still being painted gets a few thousandths of a second of this frame
     if (this.paintId === null && !this.job) this.setPaint(this.scheme ?? { id: 'grey', plain: true });
