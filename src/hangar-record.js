@@ -97,9 +97,11 @@ export function makeRecord({ progress }) {
   };
   let art = null;                              // the medals drawn (src/medal-art.js, fetched the first time the tab is seen)
   let laid = '';                               // which lines are in the list, in order: put there again only when that changes
+  let fromTop = false;
   function render() {
     const r = progress.record;
     if (!ui.groups || !ui.list) return;
+    if (fromTop) { fromTop = false; ui.list.scrollTop = 0; }
     if (!art) { art = () => null; import('./medal-art.js').then(m => { art = m.medalArt; render(); }).catch(() => { /* the plain badges, then */ }); }
     const here = listed(r), there = m => here.includes(m);
     for (const b of tabs) {
@@ -157,5 +159,5 @@ export function makeRecord({ progress }) {
     ui.log.replaceChildren(row(['Day', 'Flight', 'Aircraft', 'Kills', 'Time', 'Rank'], 'head'),
       ...(rows.length ? rows.map(x => row([x.day, x.what, x.jet, x.kills, x.time, x.how], x.good ? 'good' : x.how === 'Lost' ? 'lost' : 'row')) : [row(['', 'Your next flight is the first line here.', '', '', '', ''], 'row')]));
   }
-  return { render, write, show, get group() { return group; }, reset() { group = 'newest'; if (ui.list) ui.list.scrollTop = 0; } };
+  return { render, write, show, get group() { return group; }, reset() { group = 'newest'; fromTop = true; } };      // (moved to its top when it is next shown: asked for here it had the whole page laid out in the middle of the hangar's opening)
 }
