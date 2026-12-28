@@ -78,7 +78,7 @@ export const NIGHTWHARF = { name: NAME, news: 'fortress', scale: SCALE, stage: '
   beams: [[0, -17, -46], [0, -17, 24], [-55, -3, -4], [55, -3, -4]] };
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _l = new THREE.Vector3();
-const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _row = [0, 0, 0];
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _row = [0, 0, 0], RED_ALERT = [11, 1.5, 0.7];
 
 const _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _wm = new THREE.Matrix4();
 export class Fortress {
@@ -497,9 +497,10 @@ export class Fortress {
   // Rows of lamps along its edges with a slow wave of light running down each: from twelve kilometres it is seen, and seen to be one thing
   _rows(S, cam, now, d) {
     const R = this.S.rows; if (!R) return; const z = Math.max(0.9, d * (0.00115 + 0.0013 * clamp((d - 3500) / 6000, 0, 1)) * lens());          // (from far off a whole point of the picture each, or they are lost in it)
+    const red = game.boss?.F === this && game.boss.now > 1;          // (two of its steps gone: alarm, every lamp of the rows red and quick)
     for (let k = 0; k < R.length; k++) {
-      const r = R[k], [a, b, n, c, half] = r;
-      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, w = 0.5 + 0.5 * Math.sin(now * 1.5 - u * 6 + k * 1.7), beat = 0.30 + 0.70 * w * w * w; _row[0] = a[0] + (b[0] - a[0]) * u; _row[1] = a[1] + (b[1] - a[1]) * u; _row[2] = a[2] + (b[2] - a[2]) * u; S.add(this.world(_row, _a, half ?? 0), z, c[0] * beat, c[1] * beat, c[2] * beat, 0, 0, 0); }
+      const r = R[k], a = r[0], b = r[1], n = r[2], c = red ? RED_ALERT : r[3], half = r[4];
+      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0, w = 0.5 + 0.5 * Math.sin(now * (red ? 5 : 1.5) - u * 6 + k * 1.7), beat = 0.30 + 0.70 * w * w * w; _row[0] = a[0] + (b[0] - a[0]) * u; _row[1] = a[1] + (b[1] - a[1]) * u; _row[2] = a[2] + (b[2] - a[2]) * u; S.add(this.world(_row, _a, half ?? 0), z, c[0] * beat, c[1] * beat, c[2] * beat, 0, 0, 0); }
     }
   }
   // Its lights: a burner at each engine still running, the core's glow, lamps on its tips (S: the fight's sprites)

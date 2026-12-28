@@ -90,11 +90,12 @@ export class Stage {
 
   _begin(shots) {
     if (!shots?.length) return; const C = game.combat; this.film = { shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
-    for (const m of C.missiles) if (m.alive) C._end(m); C.threat = null; for (const b of C.flak) b.t = 0; game.killcam?.end?.('boss');
+    for (const m of C.missiles) if (m.alive) C._end(m); C.threat = null; for (const b of C.flak) b.t = 0; game.killcam?.end?.('boss'); this.view = game.rig.mode; game.rig.mode = 'chase';          // (from the seat the panel would stand before every shot)
+   
     document.body.classList.add('bossfilm'); this._card(true); game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
   }
   skip() { if (this.film && this.film.t > 2) this._cut(); }
-  _cut() { if (!this.film) return; this.film = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig) game.rig.started = false; if (game.world) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
+  _cut() { if (!this.film) return; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig) game.rig.started = false; if (game.world) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
   _card(up) {
     const el = this.el ??= document.getElementById('boss-card'); if (!el?.children?.length) return; el.hidden = !up; if (!up) { el.classList.remove('named'); return; }
     el.querySelector('b').textContent = this.name; el.querySelector('i').textContent = this.o.line ?? this.T.line; el.querySelector('u').hidden = true;
@@ -223,6 +224,10 @@ export class Stage {
     if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
     if (this.b) { this._blowStep(dt); return; }
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
+    // flak all about him, black and loud and never quite where he is: the nearer she thinks she has him the more of it
+    if (F.hot && !(F.hush > 0) && !(F.dark > 0) && F.dist < 3600 && F.dist > 350 && !C.player.dead && !this.lesser && F.count('turret') > 0 && (this.puffT = (this.puffT ?? 0) - dt) <= 0) {
+      this.puffT = (0.26 + 0.2 * Math.random()) / (1 + 0.3 * this.now); const P = C.player; _a.set(rnd(), rnd(), rnd()).normalize().multiplyScalar(130 + 190 * Math.random()).addScaledVector(P.vel, 0.9).add(P.pos); if (_a.y > 40) { C._spawn('flash', _a, 0, 0, 0, 0.09, 9, 26); C._spawn('smoke', _a, rnd(3), 2, rnd(3), 2.4, 6, 30); if (Math.random() < 0.45) play('flak', _a, 0.55, 500, { lag: 0 }); }
+    }
     // walls of tracer between the blows: loud, bright, and wide of him
     if (F.hot && !(F.hush > 0) && !(F.dark > 0) && F.dist < 4200 && (this.wallT -= dt) <= 0) {
       this.wallT = (0.07 + 0.03 * Math.random()) / (1 + 0.45 * this.now);          // (thicker with every step it has lost)
@@ -295,7 +300,7 @@ export class Stage {
       const P = game.combat.player.pos, q = this._fan(P); inIt = Math.abs(q.u) < 1 && Math.abs(q.high) < q.room && q.out > 120; const L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), r = Math.max(q.out * 0.55, 160);
       if (blink) for (const k of [-1, 1]) { g.beginPath(); let pen = false; for (let i = 0; i <= 14; i++) { const u = -1 + i / 7, z = u * L + r * Math.tan(u * 0.95), p = hud._project(_p.set(F.pos.x + c * b.side * r + s * z, F.pos.y + B.from[1] + k * (110 + 0.15 * r), F.pos.z - s * b.side * r + c * z), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.strokeStyle = 'rgba(12,8,8,0.5)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#ff5c4d'; g.lineWidth = 1.8; g.stroke(); }
     }
-    const x = W / 2, y = H * (H > W ? 0.355 : 0.29), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
+    const x = W / 2, y = H * (H > W ? 0.355 : 0.32), w = 150; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 17px 'Saira', system-ui, sans-serif"; const words = inIt ? B.word : b.stage === 'fire' ? 'STAY CLEAR' : 'CLEAR OF IT: STAY THERE'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.65)';
     if (!inIt || blink) { g.strokeText(words, x, y); g.fillStyle = inIt ? '#ff5c4d' : '#ffd9a0'; g.fillText(words, x, y); }
     if (b.stage === 'gather') { g.fillStyle = 'rgba(12,8,8,0.6)'; g.fillRect(x - w / 2 - 1, y + 13, w + 2, 5); g.fillStyle = hot ? '#ff5c4d' : '#ffb45e'; const k = left / b.wait; g.fillRect(x - w / 2 * k, y + 14, w * k, 3); }
     g.restore();
@@ -309,7 +314,7 @@ export class Stage {
 }
 
 // ---------------------------------------------------------------- paler air behind it, and the light of its blow: two draws
-const GNATS = 8, _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), RAYS = 40, WHITE = [1, 1, 1], LAMP = [0.85, 0.95, 1.1], NONE = [0, 0, 0];
+const GNATS = 8, _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), RAYS = 40, WHITE = [1, 1, 1], LAMP = [0.85, 0.95, 1.1], NONE = [0, 0, 0], ALARM = [1.5, 0.42, 0.26];          // (with two of its steps gone every light on it is red)
 class Looks {
   constructor() {
     const far = game.jet?.far ?? {}, quad = new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3), ix = new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1), own = { uCloudTex: { value: null }, uCloudDist: { value: null }, uVeilRes: { value: new THREE.Vector2(1, 1) }, uHaze: { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: { value: 0 }, ...far };
@@ -340,7 +345,7 @@ class Looks {
     const B = F.S.beams, now = St.age; if (B && F.up && F.lit > 0.3 && d < 16000) for (let i = 0; i < B.length; i++) {
       const q = B[i], P = game.combat.player.pos, h = F.heading + (i % 2 ? 1 : -1) * (0.9 + 0.8 * Math.sin(now * 0.19 + i * 1.9)), v = -0.30 + 0.26 * Math.sin(now * 0.23 + i * 2.7); F.world(q, _a, 0); _b.set(-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v));
       if (i < 2 && F.dist < 5200 && F.hot) { _c.subVectors(P, _a).normalize(); _c.x += 0.09 * Math.sin(now * 0.9 + i); _c.y += 0.07 * Math.sin(now * 0.7 + i * 2); _b.lerp(_c.normalize(), 0.92).normalize(); }
-      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit, T.lamp ?? LAMP, 1);
+      const face = Math.max(0, _c.subVectors(cam, _a).normalize().dot(_b)); this.ray(n++, _a, _b, T.beam ?? 2400, 88, (0.13 + 0.42 * face ** 24) * F.lit, St.now > 1 ? ALARM : T.lamp ?? LAMP, 1);
     }
     if (b) {
       const col = b.B.colour;
@@ -361,4 +366,5 @@ on('hud', (hud, camera, now) => stage.hud(hud, camera, now));
 on('ahead', () => { if (!stage.look && game.jet?.scene) stage.look = new Looks(); });          // (its two shaders behind the title, not in the first frame of a boss)
 on('end', () => { stage.clear(); });
 on('mission:start', () => { stage.clear(); });
+on('pause', on => { const el = stage.el; if (stage.film && el) el.hidden = !!on; });
 if (typeof document !== 'undefined') for (const e of ['pointerdown', 'keydown']) globalThis.addEventListener?.(e, () => stage.skip(), { passive: true });
