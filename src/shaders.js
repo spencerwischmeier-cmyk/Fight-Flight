@@ -451,7 +451,10 @@ void main() {
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
   if (mu > 0.55) S += uSunE * low3b * (max(open, 0.0) * T * (1.0 - T) * 4.0 * (1.0 - within) * (0.04 + 0.15 * smoothstep(0.80, 1.0, mu)) * smoothstep(0.55, 1.0, mu) * exp(-dist / 11000.0));
   vec3 fog = wsum > 1e-5 ? 1.0 - fsum / wsum * exp(-AIR_BLUE * thinAir(dist, ro.y)) : vec3(0.0);      // (and the blue of the air itself: src/air.js)
-  S = mix(S, skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z))) * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
+  vec3 inAir = skyLut(normalize(vec3(rd.x, max(rd.y, 0.0) * 0.85 + 0.004, rd.z)));
+  // (round 28: over a storm's deck, where its fights are, the towers stand before the bright gap (gapAt in atmosphere.js) and not in it: they took its light as if it were haze, down to the horizon and not a hair below, a ruled bright line across every tower)
+  if (uUnder.x > 0.0 && ro.y > low) inAir = mix(inAir, min(inAir, hazeColor(rd) * 1.15), uUnder.x * smoothstep(low, low + 600.0, ro.y));
+  S = mix(S, inAir * ((1.0 - T) * (1.0 - 0.45 * toward * smoothstep(0.30, 0.06, uSunDir.y) * exp(-dist / 15000.0))), fog);      // (toward a low sun the air before a cloud lies in the cloud's own shadow: it stands dark, with a burning rim. And the haze is the sky's own colour behind the cloud: with the horizon's, the far ones shone brighter than the sky they stood before)
   // (the rays of a low sun lie in miles of air: before a cloud close by, or inside one, there is none of it. Laid over all alike they ended at the horizon in a ruled line across the grey)
   if (uShaft > 0.0 && uUnder.x + uUnder.y <= 0.0) air = mix(vec4(0.0, 0.0, 0.0, 1.0), air, 1.0 - (1.0 - T) * (1.0 - smoothstep(500.0, 7000.0, dist)));
   fragColor = vec4(air.rgb + S * air.a, T * air.a);
