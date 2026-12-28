@@ -1,7 +1,7 @@
 // How the last flight ran, a few lines made for a screenshot: how long it was, frames a second, how many came late, its three worst moments with what was going on, how far the picture was
 // made cheaper, and whether the phone held it at 30; under them, smaller, what only we want to know of the phone (phoneWords). Shown under the row "Show frame rate" (Settings and the pause menu, Picture)
 // while that is on. Counted always (fifty billionths of a second a frame), so that he who turns it on after a flight finds that flight there. Nothing leaves the phone.
-// "Last flight: Salt Road, 6:12 · 59.6 frames a second · 0.4% late" / "longest 84 ms at 3:34 (blast), 51 ms at 0:02 (take-off), 44 ms at 5:01 (lightning) · picture 1 to 3 steps down"
+// "Last flight: Salt Road, 6:12 · 59.6 frames a second · 0.4% of them late" / "Longest hitches: 84 ms at 3:34 (blast), 51 ms at 0:02 (take-off), 44 ms at 5:01 (lightning) · picture 1 to 3 steps simpler" / "For the makers: ..."
 import { on } from './game.js';
 
 const KEY = 'ran', p2 = n => String(n).padStart(2, '0'), clock = t => `${Math.floor(t / 60)}:${p2(Math.floor(t % 60))}`;
@@ -38,14 +38,14 @@ export class HowItRan {
   // its two lines: the flight and how fast it ran; its worst moments and what was done against them
   parts(flying = false) {
     const o = flying && this.n >= 300 ? this : this.old; if (!o || !(o.ms > 0)) return [];
-    const pct = 100 * o.late / o.n, worst = o.top.map(e => `${e.ms}\u00a0ms\u00a0at\u00a0${clock(e.t)}${e.why ? ` (${e.why.replaceAll(' ', '\u00a0')})` : ''}`).join(', ');
-    return [[`${o === this ? 'This flight' : 'Last flight'}: ${o.name ? o.name + ', ' : ''}${clock(o.ms / 1000)}`, `${(o.n * 1000 / o.ms).toFixed(1)}\u00a0frames a\u00a0second`, `${pct > 0 && pct < 0.1 ? 'under 0.1' : pct.toFixed(1).replace(/\.0$/, '')}%\u00a0late`],
-      [worst && `longest ${worst}`, `picture ${stepsSaid(o.low, o.high)}`, o.held > 1000 && `held at\u00a030 for\u00a0${clock(o.held / 1000)}`]].map(l => l.filter(Boolean).join(' \u00b7 '));
+    const pct = 100 * o.late / o.n, worst = o.top.map(e => `${e.ms}\u00a0ms\u00a0at\u00a0${clock(e.t)}${e.why ? ` (${e.why.replaceAll(' ', '\u00a0').replaceAll('-', '\u2060-\u2060')})` : ''}`).join(', ');
+    return [[`${o === this ? 'This flight' : 'Last flight'}: ${o.name ? o.name + ', ' : ''}${clock(o.ms / 1000)}`, `${(o.n * 1000 / o.ms).toFixed(1)}\u00a0frames a\u00a0second`, `${pct > 0 && pct < 0.1 ? 'under 0.1' : pct.toFixed(1).replace(/\.0$/, '')}%\u00a0of\u00a0them\u00a0late`],
+      [worst && `Longest hitch${o.top.length > 1 ? 'es' : ''}: ${worst}`, `${worst ? 'picture' : 'Picture'} ${stepsSaid(o.low, o.high)}`, o.held > 1000 && `held to\u00a030 by the phone for\u00a0${clock(o.held / 1000)}`]].map(l => l.filter(Boolean).join(' \u00b7 '));
   }
   line(flying = false) { return this.parts(flying).join(' \u00b7 '); }
 }
 // The governor's steps in words: -1 is sharper than it need be, 0 as it should be, 1 to 8 a little cheaper each (src/governor.js)
-const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') : 'sharp to sharpest') : `${a === b ? '' : a < 0 ? 'sharpest to ' : a === 0 ? 'sharp to ' : `${a} to `}${b}\u00a0step${b > 1 ? 's' : ''} down`);
+const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') : 'sharp to sharpest') : `${a === b ? '' : a < 0 ? 'sharpest to ' : a === 0 ? 'sharp to ' : `${a} to `}${b}\u00a0step${b > 1 ? 's' : ''} simpler`);
 
 // Under them, smaller, what only we want to know of the phone: how large the picture is, how long the title took to come, whether the painter works beside the game (src/painter.js: known once the hangar has been open, and remembered),
 // how many bytes the chip gives a point of the picture (world.light: textures.js), whether it is spoken to in few words (src/few-words.js), how much the script holds where the browser says so (Safari does not), and
@@ -53,11 +53,11 @@ const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') 
 export function phoneWords(game, { store = game.store, perf = globalThis.performance, painter = game.painter } = {}) {
   const out = [], w = game.world; if (w) { if (w.width > 0) out.push(`${w.width}\u00d7${w.height}`); out.push(`light\u00a0${w.light ? 4 : 8}`); }
   if (game.net?.say) out.push(game.net.say()); else if ('words' in game) out.push(game.words && !game.words.off ? 'short words' : 'all words');
-  if (painter && painter.sure !== null) store?.set?.('ran-paint', painter.sure ? '1' : '0'); const how = store?.get?.('ran-paint', ''); if (how) out.push(how === '1' ? 'paint beside' : 'paint in the page');
-  if (game.upAfter > 0) out.push(`title after ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
-  const held = perf?.memory?.usedJSHeapSize; if (held > 0) out.push(`script ${Math.round(held / 1048576)}\u00a0MB`);
+  if (painter && painter.sure !== null) store?.set?.('ran-paint', painter.sure ? '1' : '0'); const how = store?.get?.('ran-paint', ''); if (how) out.push(how === '1' ? 'painter beside' : 'painter in the page');
+  if (game.upAfter > 0) out.push(`title in ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
+  const held = perf?.memory?.usedJSHeapSize; if (held > 0) out.push(`memory ${Math.round(held / 1048576)}\u00a0MB`);
   try { const gl = game.renderer?.getContext?.(), x = gl?.getExtension?.('WEBGL_debug_renderer_info'), name = gl?.getParameter?.(x?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER); if (typeof name === 'string' && name) out.push(name.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60)); } catch (e) { /* it has no name */ }
-  return out.join(' \u00b7 ');
+  return out.length ? `For the makers: ${out.join(' \u00b7 ')}` : '';
 }
 
 // The lines on their place under the row "Show frame rate"; they are there only while there is something to say.
