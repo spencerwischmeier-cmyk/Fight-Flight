@@ -113,6 +113,10 @@ export const classAt = far => { const w = far * LEAST / EYE.px; let k = KINDS - 
 export const OFF = 0.8;                                      // (a corner may stand so many points of the picture from its place)
 const put = (S, p, far) => { let from = p.from, upto = p.upto; if (p.rough) { const g = far * OFF / EYE.px; for (const L of p.rough) if (L[0] <= g) { from = L[1]; upto = L[2]; } } S.add(from, upto[classAt(far)]); };
 
+// (one call for all the stretches, where the browser has it: Safari since 15)
+let asked = null, has = null;
+const allAtOnce = r => { if (asked !== r) { asked = r; has = r.extensions?.has?.('WEBGL_multi_draw') ? r.extensions.get('WEBGL_multi_draw') : null; if (typeof has?.multiDrawElementsWEBGL !== 'function') has = null; } return has; };
+
 export class InSight {
   constructor(mesh, places = []) {
     this.mesh = mesh; this.places = places; this.n = 0; this.at = new Int32Array(64); this.many = new Int32Array(64); this.triangles = 0;
@@ -145,7 +149,7 @@ export class InSight {
   // the stretches after the first: the shader, the numbers and the pictures are all still set
   _rest(renderer, index) {
     const gl = renderer.getContext(), often = this.mesh.geometry.isInstancedBufferGeometry ? this.mesh.geometry.instanceCount : 0, four = index.array.BYTES_PER_ELEMENT === 4, type = four ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, size = four ? 4 : 2, n = this.n; let sum = 0;
-    const together = renderer.extensions?.get?.('WEBGL_multi_draw'); for (let i = 1; i < n; i++) sum += this.many[i];
+    const together = allAtOnce(renderer); for (let i = 1; i < n; i++) sum += this.many[i];
     if (often) for (let i = 1; i < n; i++) gl.drawElementsInstanced(gl.TRIANGLES, this.many[i], type, this.at[i] * size, often);
     else if (together) { const b = this.bytes ??= new Int32Array(this.at.length); for (let i = 1; i < n; i++) b[i] = this.at[i] * size; together.multiDrawElementsWEBGL(gl.TRIANGLES, this.many, 1, type, b, 1, n - 1); }
     else for (let i = 1; i < n; i++) gl.drawElements(gl.TRIANGLES, this.many[i], type, this.at[i] * size);
