@@ -754,7 +754,7 @@ const still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: fal
 const idle = { ...still };
 // A page of the way in that lies over the whole picture, opaque (the list of missions, free flight's own, the pilot's, the debrief with its picture: src/menus.js). Until round 20 the world was drawn behind them sixty times a second for nobody, and a
 // phone in the hand grew warm over a list. Nothing moves and nothing is drawn while one is up; what is being got ready (skies, shaders, shapes) goes on, and has the chip to itself.
-const pages = [['mission-list', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
+const pages = [['mission-list', 'mission'], ['mission-acts', 'mission'], ...(document.querySelector('#db-pic') ? [['mission-debrief', 'mission'], ['mission-end', 'mission'], ['mission-prove', 'mission']] : []), ['free'], ['pilot'], ['after'], ['hn-pic', 'honours']].map(p => p.map($)).filter(p => p.every(Boolean));      // (each with what it stands in; a new opaque page belongs here)
 let covered = false;
 // Something in the moving of things went wrong. It used to end the frame there and then, before anything was drawn: had it come again in the next, the picture stood still for good. Now the frame is drawn all the
 // same (he flies on, and can pause and leave); the error goes its usual way (the line on the screen, the error book), once a second; and if two seconds long nothing has gone right he is told what to do.

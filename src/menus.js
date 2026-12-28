@@ -11,7 +11,8 @@ import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { hasPic, picOf, skyPic } from './menu-pics.js';
 import { RIVALS, badgeOf } from './mission-rivals.js';
-import { ACTS, actOf, inWords } from './acts.js';
+import { inWords } from './acts.js';
+import { actPic, installActs, wordsOf } from './menu-acts.js';
 
 const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString('en-US');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -24,7 +25,7 @@ export const SKY = {
 };
 const LIKE = { 'rival-magpie': 'wasp-season', 'rival-wren': 'needles-eye' };
 // Which picture (art/pic-*.webp, src/menu-pics.js) stands for a mission: its own, one of the same place, or its sky. (`small`: for a button)
-export const pictureOf = (m, small = false) => (!m ? null : hasPic(m.id) ? picOf(m.id, small) : LIKE[m.id] ? picOf(LIKE[m.id], small) : skyPic(m.sky, small));
+export const pictureOf = (m, small = false) => (!m ? null : hasPic(m.id) ? picOf(m.id, small) : LIKE[m.id] ? picOf(LIKE[m.id], small) : (m.area && m.area !== 'home' ? actPic(m.area, small) : null) ?? skyPic(m.sky, small));          // (over another country never the home islands' sea)
 
 // What a mission leans on (its `suits.by`): the bar it is read from, what to say of an aircraft that has it and of one that has not.
 const ASKS = { armour: ['Armour', 'Suits it: tough', 'It can take the hits this one gives.', 'Its armour is thin for this one.'], turn: ['Turn', 'Suits it: agile', 'It turns the way this one asks.', 'It turns too wide for this one.'],
@@ -36,7 +37,7 @@ export function armFor(m) {
   if (!all && !m?.rival || m?.boat) return null;
   return n.ships || n.sites || m.cruiser ? 'millstone' : m.rival || (n.ace ?? 0) * 2 >= all ? 'noonfire' : m.fortress || (n.heavy ?? 0) + (n.gunship ?? 0) * 2 >= 4 ? 'cinder' : 'quartet';
 }
-// "Complete · SF-26 Ashwing: 10 of 10 cleared", as the list of missions has it, said for a stranger and of both acts (`list`: game.missions.list): each aircraft has ranks of its own.
+// "Complete · SF-26 Ashwing: 10 of 10 cleared", as an act's list of missions has it, said for a stranger: each aircraft has ranks of its own. (`list`: of all of those instead)
 export const brief = (t, list = null) => t.replace(/^(?:Complete · )?(?:[A-Z]+-\d+ )?(.+): (\d+) of (\d+) cleared$/, (_, who, n, all) => `With the ${who}: ${list?.length ? list.filter(m => m.mine).length : n} of ${list?.length || all}`);
 // (all six the same, as the first aircraft of all has them: nothing stands out, and it said "Fast", the first of the six)
 export const bestOf = list => { const best = list.reduce((a, b) => (b[1] > a[1] ? b : a)), least = Math.min(...list.map(b => b[1])); return best[1] - least < 0.02 * Math.max(1e-6, best[1]) ? 'Even-handed' : BEST[best[0]] ?? ''; };
@@ -187,8 +188,13 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // ---- beside the list of missions: the one in the ring, or under the finger: its picture, where it is, what is asked, what it wins
   const show = $('ml-show'); let at = null, finger = false;
   const idOf = b => b?.dataset.mission ?? b?.dataset.extra ?? (b?.dataset.daily ? 'daily' : b?.dataset.prove ? 'prove' : null);
+  // (an act that is not open yet has no mission to show: what it is about, and what opens it)
+  function tellAct(a) {
+    at = null; for (const x of $('mission-rows').children) x.classList.remove('on'); $('ml-sub').textContent = a.act ? `Act ${inWords(a.act)}${a.country !== a.name ? ` \u00b7 ${a.country}` : ''}` : 'Beside the story'; $('ml-name').textContent = a.name; $('ml-say').textContent = a.line; $('ml-best').textContent = a.act ? wordsOf(a).line : `Win ${a.last} to open them`; $('ml-win').textContent = '';
+    show.classList.add('shut'); picture($('ml-pic'), actPic(a.id, false) ?? skyPic('dusk'));
+  }
   function tell(b) {
-    const id = idOf(b); if (!show || !id || !b) return;
+    const id = idOf(b); if (!show || !id || !b) return; show.classList.remove('shut');
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
     $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
@@ -199,10 +205,10 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
-  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent, M()?.list); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
+  const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
   // (the list of missions keeps the menu's music: the briefing's begins with the briefing)
   const lists = $('mission-list'), panel = $('mission');
-  if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if (!lists.hidden && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel]) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
+  if (lists && live && typeof MutationObserver === 'function') { const o = new MutationObserver(() => { if ((!lists.hidden || $('mission-acts')?.hidden === false) && !panel.hidden && !game.started) game.sound?.setScene?.('title'); }); for (const p of [lists, panel, $('mission-acts')].filter(Boolean)) o.observe(p, { attributes: true, attributeFilter: ['hidden'] }); }
   if (show) {
     const rows = $('mission-rows'), above = () => rows.classList.toggle('less', rows.scrollTop > 6); rows.addEventListener('scroll', above, { passive: true });
     rows.addEventListener('focusin', e => { const b = e.target.closest?.('.m-row'); if (b) tell(b); });
@@ -285,7 +291,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   const along = (list, by) => { const on = list.filter(b => !b.disabled && !b.hidden), i = on.findIndex(b => b.getAttribute('aria-pressed') === 'true'), b = on[(i + by + on.length) % on.length]; b?.click(); b?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' }); };
   pages.turns.set('pick', by => along(tiles, by)); if (free) pages.turns.set('free', by => along([...$('fr-skies').children], by));
   pages.turns.set('honours', by => { if (!$('hn-jets')?.hidden) along([...$('hn-jets').children], by); });
-  pages.turns.set('mission', by => { if (!$('mission-list').hidden) $('list-flip')?.click(); else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
+  pages.turns.set('mission', by => { if (acts && !$('mission-acts').hidden) acts.turn(by); else if (!$('mission-list').hidden) { const n = M()?.part, on = (M()?.acts ?? []).filter(a => a.made).map(a => a.act); if (typeof n === 'number' && on.length) M().showAct(on[(on.indexOf(n) + by + on.length) % on.length]); else if (!$('list-flip').hidden) $('list-flip').click(); } else if (!$('mission-debrief').hidden) pages.turnSide(); else if (!sheet.hidden && document.body.classList.contains('holo')) along([...tabs.children], by); });
 
   // over the table a briefing's facts are in two parts: what is to be done, and what is known
   const tabs = $('br-tabs'), sheet = $('mission-brief');
@@ -303,5 +309,6 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // five taps on the game's name within six seconds: a box for a code (src/open-all.js)
   { let taps = []; const h1 = start.querySelector('h1'); if (h1) h1.style.pointerEvents = 'auto'; h1?.addEventListener('pointerdown', e => { taps = [...taps.filter(t => e.timeStamp - t < 6000), e.timeStamp]; if (taps.length === 4) import('./open-all.js'); if (taps.length >= 5) { taps = []; import('./open-all.js').then(m => setTimeout(m.ask, 60)); } }); }
 
-  return { live, front, pick, words, pages, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  const acts = installActs({ live });          // (the campaign's page of eight acts: missions.js asks for it as Campaign is pressed)
+  return { live, front, pick, words, pages, acts, tellAct, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

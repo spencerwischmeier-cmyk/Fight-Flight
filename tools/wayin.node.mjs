@@ -22,7 +22,7 @@ go('title, once settled'); await run(1500, () => g().skiesAsked && !g().ahead?.j
 if (process.env.PROF) globalThis.__prof?.();
 go('main menu'); $('front-go').click(); await run(240); check('one tap leads to the main menu', $('front').hidden);
 const mission = async (id, first) => {
-  if (first) go('the list of missions'); $('campaign').click(); await run(first ? 120 : 4); const row = doc.querySelector(`button[data-mission="${id}"]`);
+  if (first) go('the list of missions'); $('campaign').click(); await run(first ? 120 : 4); globalThis.__game.missions.listAt(id); await run(first ? 60 : 3); const row = doc.querySelector(`button[data-mission="${id}"]`);
   if (first) go(`${first} briefing (${id})`); row?.click(); await run(3); if (!g().missions.briefed) { row?.click(); await run(2); }
   const ok = !!g().table?.on; await run(first ? 1500 : 60); if (!first) { g().table?.finish(); await run(20); } return ok;
 };

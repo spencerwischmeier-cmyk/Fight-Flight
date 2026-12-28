@@ -1216,14 +1216,14 @@ function openCampaign(to) {
 // The campaign opens on its eight acts (src/menu-acts.js, `#mission-acts`), and from there on the missions of one of them. False where there is no such page: then the list has them all.
 function showActs(at = null) {
   const A = game.menus?.acts; if (!A || !ui.acts) return false;
-  from = null; side = 'missions'; part = null; open('acts', A.show(at)); return true;
+  from = null; side = 'missions'; part = null; last = 'acts'; open('acts', A.show(at)); return true;
 }
 // The missions of one act (its number), or the extras.
 function showAct(n, back = null) { side = 'missions'; part = n === 'extras' ? 'extras' : made(+n) ? +n : null; showList(back); }
 const partOf = id => (EXTRAS.some(x => x.id === id) ? 'extras' : actOf(id)?.act ?? null);
 
 // The list has two sides: the missions, and the rivals (with the proving flights). One button turns it over.
-let side = 'missions', part = null, came = null;          // (`part`: the act the list shows, or 'extras'; null: all of it on one list, as a page that a test drives has it. `came`: the rivals were asked for from the page of acts)
+let side = 'missions', part = null, came = null, last = 'list';          // (`part`: the act the list shows, or 'extras'; null: all of it on one list, as a page that a test drives has it. `came`: the rivals were asked for from the page of acts; `last`: which of the two he was on last, where Back from a briefing leads)
 function turnList(to = side === 'missions' ? 'rivals' : 'missions') { side = to; showList(); }
 function rivalRows(flown) {
   const list = listFor(DUELS, saved, flown?.id ?? null);
@@ -1243,7 +1243,7 @@ function rivalRows(flown) {
 // The list fades out at its lower edge while there are rows below it.
 function moreRows() { ui.rows.classList.toggle('more', ui.rows.scrollTop + ui.rows.clientHeight < ui.rows.scrollHeight - 6); }
 function showList(back = null) {          // (`back`: the briefing just left, whose row the ring goes to)
-  from = null;
+  from = null; last = 'list';
   const rivals = side === 'rivals' && !!ui.flip, paged = !!(game.menus?.acts && ui.acts);
   if (!paged) part = null; else if (!rivals) { if (back) part = partOf(back) ?? part; part ??= nextOf(rowsOf())?.act ?? 1; }
   const flown = game.progress?.airframe, whole = rowsOf(flown?.id ?? null), list = part && !rivals ? whole.filter(x => x.act === part) : whole, more = part && part !== 'extras' ? [] : extras(flown?.id ?? null);
@@ -1302,19 +1302,18 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
   if (ui.toEnd) { ui.toEnd.hidden = !(act ? c.won : c.done) || rivals || part === 'extras'; ui.toEnd.textContent = act ? 'Act report' : 'Campaign report'; ui.toEnd.dataset.act = act?.act ?? ''; }
   if (ui.listName) ui.listName.textContent = rivals ? 'Rivals' : part === 'extras' ? 'Extras' : act?.name ?? 'Campaign';
   if (ui.list?.dataset) ui.list.dataset.part = rivals ? 'rivals' : part ?? '';
-  if (ui.flip) { ui.flip.textContent = rivals ? 'Missions' : 'Rivals'; ui.flip.hidden = paged && !rivals; }
+  if (ui.flip) { ui.flip.textContent = !rivals ? 'Rivals' : paged ? 'Campaign' : 'Missions'; ui.flip.hidden = paged && (!rivals || !!came); }
   if (ui.close) ui.close.textContent = paged && (!rivals || came) ? 'Campaign' : 'Main menu';
   // the focus starts on the first mission not yet cleared; when every one is, on the daily sortie until it is won
   const todo = back && [...list, ...more, ...(duels ?? [])].some(x => x.id === back) ? back : rivals ? (duels.findLast(x => x.unlocked) ?? duels[0]).id : nextOf(part === 'extras' ? more : list)?.id ?? (part || dayOf(diary(), daily().daily.key).won ? (list[0] ?? more[0]).id : DAILY), first = [...ui.rows.children].find(b => (b.dataset.mission ?? b.dataset.extra ?? DAILY) === todo) ?? ui.rows.firstElementChild;
-  open('list', first);
+  open('list', first?.disabled ? ui.close : first); if ((act || part === 'extras') && first?.disabled) game.menus?.tellAct?.(act ? c : { act: 0, id: null, name: 'Extras', country: '', line: `${inWords(more.length)[0].toUpperCase()}${inWords(more.length).slice(1)} missions beside the story, harder than most of it.`, made: true, missions: more.length, last: ACTS[0].missions.at(-1).name });          // (an act not open yet: nothing in it to press, but what it is about)
   ui.rows.scrollTop = 0; first?.scrollIntoView?.({ block: 'nearest' }); moreRows();
 }
 
 // Why a mission is not open yet, and what opens it.
 function lockWords(it, all) {
-  if (it.extra) return 'An extra: finish the first act to open it.';
-  const i = all.findIndex(x => x.id === it.id), was = all[i - 1];
-  return !was || was.act !== it.act ? `The ${nth(it.act)} act: finish the ${nth(it.act - 1)} to open it.` : `Clear mission ${was.number} to open this one.`;
+  const was = it.extra ? all.findLast(x => x.act === 1) : all[all.findIndex(x => x.id === it.id) - 1];
+  return !was ? 'Not open yet.' : it.extra || was.act !== it.act ? `Win ${was.name} to open ${it.extra ? 'it' : `act ${inWords(it.act)}`}.` : `Clear mission ${was.number} to open this one.`;
 }
 // One mission in few words, for the page beside the list: { id, name, place, sky, kind, blurb, rank, time, beaten, at: where on the chart }.
 function about(id) {
@@ -1322,7 +1321,7 @@ function about(id) {
   const it = id === DAILY ? null : rowOf(id), isles = game.scenery?.islands ?? [], isle = isles.find(i => i.name === (m.goal?.island ?? m.place)) ?? isles.find(i => m.place?.startsWith(i.name));
   // (in the world's metres: the place it is about, or the ship that is; `start` and the like are counted from there, and put the pin in the wrong sea)
   const g = m.goal?.town ?? isle, off = m.fort ?? m.cruiser ?? m.boat, lap = v => ((v % WORLD) + WORLD) % WORLD, at = g ? { x: lap(g.x + (off?.x ?? 0)), z: lap(g.z + (off?.z ?? 0)) } : null;
-  return { id: m.id, name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
+  return { id: m.id, act: it?.act ?? null, number: it?.number ?? null, area: m.area ?? 'home', name: id === DAILY ? 'Daily sortie' : m.name, place: m.place, sky: m.sky, kind: m.rival ? 'Duel' : KINDS[m.kind] ?? m.kind, blurb: m.daily ? m.expect : m.rival ? `${m.rival.who[0]} Flies the ${airframeById(m.rival.aircraft)?.name ?? 'same aircraft as you'}.` : m.blurb,
     rank: m.rival ? null : it?.rank ?? null, time: it?.time ? clock(it.time) : null, beaten: m.rival && it?.cleared ? clock(it.time) : null, at, takes: level => (m.rival || !m.ranks ? null : ranksAt(m, level)) };      // (takes(level): what each rank takes)
 }
 
@@ -1391,6 +1390,7 @@ function showBrief(id, again = false) {
 }
 
 function showDebrief() {
+  last = 'list';
   const r = result, m = byId(r.id), duel = r.rival, list = m.extra && !duel ? extras() : duel ? listFor(DUELS, saved) : rowsOf(), i = list.findIndex(x => x.id === r.id), act = actOf(r.id), after = i < 0 ? [] : list.slice(i + 1), next = (r.fresh?.cleared && after.find(x => x.unlocked && !x.cleared)) || after[0] || null;          // (won for the first time: the next still to be won, over what is behind him already)
   const day = r.day ?? null;
   ui.dbSub.textContent = `${day ? 'Daily sortie' : m.extra ? 'Extra mission' : `${duel ? 'Rival' : 'Mission'} ${duel ? i + 1 : numberOf(r.id)}`} · ${m.name}${r.jet ? ' · ' + r.jet : ''}`;       // (and the aircraft it was flown in)
@@ -1552,7 +1552,8 @@ export function install() {
     get list() { return rowsOf(game.progress?.airframe?.id ?? null); },       // every act that is made, in order (`act`, `number`; `mine`: the best of the aircraft being flown)
     get acts() { return standingOf(saved, rowsOf(game.progress?.airframe?.id ?? null)); },       // how each of the eight stands (src/acts.js)
     get next() { return nextOf(rowsOf()); },       // the first mission still to be won
-    showActs, showAct, showEnd, get part() { return ui.list && !ui.list.hidden && !ui.panel.hidden && side === 'missions' ? part : null; },
+    listAt(id) { side = byId(id)?.rival ? 'rivals' : 'missions'; if (!game.started) showList(id); },          // the list with that mission's row in the ring
+    showActs, showAct, showEnd, shut: close, showRivals() { side = 'rivals'; came = 'acts'; showList(); }, get part() { return ui.list && !ui.list.hidden && !ui.panel.hidden && side === 'missions' ? part : null; },
     get current() { return run ? run.mission : null; },
     get run() { return run; },             // the flight in progress (score so far, phase): for tests and other parts
     get goal() { return goal; },           // what this mission's bombers are making for ({ x, z, reach }), or null
@@ -1606,7 +1607,7 @@ export function install() {
   // (from an act's missions back to the acts, and from the rivals to where he came from)
   $('mission-close').addEventListener('click', () => { if (game.menus?.acts && (side !== 'rivals' || came) && showActs(part)) return; close(); });
   // (a briefing opened straight from the title, by "Next: ...", goes back there: hangar.js toMissions)
-  $('br-back').addEventListener('click', () => { hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio); if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; if (briefed?.daily && showActs('daily')) return; showList(briefed?.id); });
+  $('br-back').addEventListener('click', () => { hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio); if (game.missions?.direct) { game.missions.direct = false; close(); return; } side = briefed?.rival ? 'rivals' : 'missions'; if ((briefed?.daily || (last === 'acts' && !briefed?.rival)) && showActs(briefed?.daily ? 'daily' : null)) return; showList(briefed?.id); });
   ui.launch.addEventListener('click', () => { if (briefed) start(briefed.id); });
   $('db-menu').addEventListener('click', close);
   ui.again.addEventListener('click', () => { if (result) start(result.id); });
