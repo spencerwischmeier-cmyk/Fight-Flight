@@ -266,6 +266,6 @@ export function shadowJobs(out, casts, sun) {
       out[o] = Math.min(out[o], 255 * (1 - above * under * Math.min(1, (t1 - t0) / 0.9)));
     }
   };
-  for (let k = 0; k < casts.length; k += 24) jobs.push(() => { for (let q = k; q < Math.min(k + 24, casts.length); q++) one(casts[q]); });
+  for (let k = 0; k < casts.length; k += 2) jobs.push(() => { for (let q = k; q < Math.min(k + 2, casts.length); q++) one(casts[q]); });      // (24 at a time were 12 ms and more of one frame, eight still so with a low sun)
   return jobs;
 }

@@ -1742,10 +1742,11 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   // A mission's sky is laid out behind its briefing, where nothing of the world is seen (game.hid): the shadows on every island, town and house a piece a frame, and what the aircraft mirror under it.
   // All at once, as the picture cut to the flight, they were its longest frame. Back at the menu the sky that is up is laid again, the same way.
-  let laid = null, laying = null, laidField = false;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
+  let laid = null, laying = null, laidField = false, owed = 0;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
   const layAhead = () => {
     const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && b !== sky && skies[b] ? b : sky;
     if (to === sky && !laid && !laying) return;           // (as nearly always)
+    if (owed) { if (--owed) return; if (!game.hid && !game.started) { shadeLand(sky); return; } }      // (a flight has just ended under another sky: is the world still to be seen, once its page is up?)
     if (game.started) { shadeLand(sky); return; }         // (off into another sky than the one that was read about: at once)
     if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
     const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
@@ -1769,7 +1770,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shadeBuilt(sh); shadeTowns(sh); shadeClose(sh[islands.indexOf(big)]);
   };
   const lowOf = name => 1400 + (skies[name].cloud?.lift ?? 0), wake = name => storm.set(name === 'storm' || !!skies[name].wall, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { night: name === 'night', grey: name === 'overcast', lamps: skies[name].lamps, wall: skies[name].wall });
-  const setSky = (name, again) => {
+  const setSky = (name, again, later) => {      // (`later`: the shadows on the land can follow a piece a frame, if a page lies over the world by the next one: layAhead)
     hourly = null;
     const p = skies[name];
     if (!p) return false;
@@ -1785,7 +1786,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
     shared.uAmbSky.value.set(am[0], am[1], am[2]);
     look.amb = p.landAmb; look.sun = p.landSun;
-    shadeLand(name);
+    if (later) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged(undefined, name));
@@ -1925,7 +1926,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     emit('sky:home', name);
     return true;
   };
-  on('end', () => { turnsTo.clear(); setSky(home, hours.begin()); freeMirrors(sky); mood(); if (north?.stands === false) north.standIns(true); });
+  on('end', () => { turnsTo.clear(); setSky(home, hours.begin(), true); freeMirrors(sky); mood(); if (north?.stands === false) north.standIns(true); });
   on('begin', () => { if (hours.begin()) setSky(sky, true); prepareLate(sky); mood(true); });
 
   // the base on the largest island (missions send bombers at it): where it is, and everything that stands there

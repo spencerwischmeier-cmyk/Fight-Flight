@@ -9,6 +9,7 @@
 // `now` it goes first and is given a step every frame, else a step every EASY frames (behind an opaque page as many as fit).
 import { buildAhead, buildAircraft, cockpitAhead, forgetPlain, shapeHere, trimBuilt, wantShape } from './aircraft/index.js';
 import { mountAircraft, mountSteps } from './jet-mount.js';
+import { stripWork } from './jet-tally.js';
 
 const EASY = 7;
 const WHOLE = 6;              // how many aircraft are kept built while one looks along them in the hangar (one in flight: main.js)
@@ -55,6 +56,8 @@ export function* aircraftAhead(id, jet) {
     yield* mountSteps(buildAircraft(id), jet.mats);
     mountAircraft(buildAircraft(id), jet.mats, jet.glow);
   }
+  yield;
+  while (!stripWork(buildAircraft(id), 1.5)) yield;          // (where his kill marks go on it)
   yield;
   yield* cockpitAhead(id);
   return { on: jet?.airframeId };

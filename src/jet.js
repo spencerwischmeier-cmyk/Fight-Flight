@@ -1873,7 +1873,7 @@ export class Jet {
     const perMetre = (world.height ?? 390) / (2 * Math.tan((camera.fov ?? 60) * Math.PI / 360) * Math.max(1, camera.position.distanceTo(pos) - 5));
     if (this.body?.wicks) showWicks(this.body.wicks, 0.022 * perMetre);
     // (the kill marks: made again on the title or in the hangar only, and drawn only where they can be read)
-    if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme);
+    if (studio || !game.started) this.tally.refresh(game.progress?.record, this.model, this.scheme, game.params?.has?.('still') ? 1e9 : 2);
     this.tally.near(perMetre, inside);
     if (this.job && runSteps(this.job, 7)) { const j = this.job; this.job = null; this._done(j); }
     // (the shade where its parts meet: worked out in slices after a change of aircraft, all at once for a still; and where it lies now)
