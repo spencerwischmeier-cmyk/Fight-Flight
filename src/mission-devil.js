@@ -53,7 +53,7 @@ export const DUSTDEVIL = {
 };
 void pal;
 
-const COLUMN = ['guncar', 'lorry', 'lorry', 'lorry', 'lorry', 'guncar', 'lorry', 'lorry', 'lorry', 'lorry', 'guncar'], MANY = 8, GAP = 90, _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const COLUMN = ['guncar', 'lorry', 'lorry', 'tanker', 'lorry', 'guncar', 'lorry', 'tanker', 'lorry', 'lorry', 'guncar'], MANY = 8, GAP = 90, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const say = m => `${Math.round(m / 100) * 100}`.replace(/\B(?=(\d{3})+$)/, ',');
 export class Devil extends Sand {
   constructor(...a) {
@@ -84,10 +84,12 @@ export class Devil extends Sand {
     if (n > 1) { for (const r of this.cars) this._hide(r, false); this.rides.update(dt); return; }
     // what he can see of them: the dust opens and shuts
     const see = this.see * (0.86 + 0.2 * Math.sin(this.glimpse * 0.33) + 0.1 * Math.sin(this.glimpse * 0.91)); let live = 0;
-    for (const r of this.cars) { if (r.dead || r.out) continue; if (r.kind === 'lorry') live++; const d = r.e.pos.distanceTo(P.pos); this._hide(r, P.dead || d > see * (r.seen ? 1.12 : 1)); if (r.seen && !r.lamps && this.C._spawn && Math.random() < dt * 6) { _v.copy(r.e.pos).addScaledVector(r.e.fwd, 6).setY(r.e.base + 3); C._spawn('flash', _v, 0, 0, 0, 0.35, 1.4, 1.8); } }
-    this.rides.update(dt, r => { if (r.kind === 'lorry') { this.stopped++; if (this.stopped === 1) this.once('t33One', 5, 0.8, 14); else if (this.stopped === 4) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 14); } });
+    for (const r of this.cars) { if (r.dead || r.out) continue; if (r.kind !== 'guncar') live++; const d = r.e.pos.distanceTo(P.pos); this._hide(r, P.dead || d > see * (r.seen ? 1.12 : 1)); if (r.seen && !r.lamps && this.C._spawn && Math.random() < dt * 6) { _v.copy(r.e.pos).addScaledVector(r.e.fwd, 6).setY(r.e.base + 3); C._spawn('flash', _v, 0, 0, 0, 0.35, 1.4, 1.8); }
+      // (and further off than he can see a lorry its lamps are a warm smear in the dust, low over the ground: what he looks for)
+      else if (!r.seen && !P.dead && k > 0.3 && d < 2700 && C._spawn && Math.random() < dt * 5) { _v.copy(r.e.pos).addScaledVector(r.e.fwd, 7).setY(r.e.base + 5); C._spawn('flash', _v, 0, 0, 0, 0.5, 9, 13); } }
+    this.rides.update(dt, r => { if (r.kind !== 'guncar') { this.stopped++; if (r.kind === 'tanker' && !this.spilt) { this.spilt = true; this.tell.toast('Its fuel burns back down the column', 'good'); } if (this.stopped === 1) this.once('t33One', 5, 0.8, 14); else if (this.stopped === 4) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 14); } });
     const d = this._ears(dt);
-    for (const r of this.cars) if (!r.dead && !r.out && r.s >= this.road.length - 60) { r.out = true; this._hide(r, true); r.s = this.road.length; r.speed = 0; if (r.kind === 'lorry') { this.tell.leaked(); if (this.facts.failed) return; } }
+    for (const r of this.cars) if (!r.dead && !r.out && r.s >= this.road.length - 60) { r.out = true; this._hide(r, true); r.s = this.road.length; r.speed = 0; if (r.kind !== 'guncar') { this.tell.leaked(); if (this.facts.failed) return; } }
     if (n === 0) { f.far = Math.max(0, d - see); f.complete = false; for (const r of this.cars) if (r.seen) f.complete = true; }
     else { f.total = MANY; f.done = this.stopped; f.complete = live === 0; }
   }

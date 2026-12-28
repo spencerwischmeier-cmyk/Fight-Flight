@@ -35,7 +35,7 @@ export function sandPilots(ctx) {
   // Dust Devil: to where they were last heard, low; out over the top when the engine is choking; at whatever has lamps
   by['dust-devil'] = how => {
     const J = M().job, run = M().run; if (run.phase === 2) { plain(1e9); return; } if (J.grit > (how === 'greedy' ? 2 : 0.75)) s0.air = true; else if (J.grit < 0.15) s0.air = false;
-    const r = near(J.cars.filter(r => r.seen && !r.dead && r.kind === 'lorry').map(r => r.e), P) ?? near(J.cars.filter(r => r.seen && !r.dead).map(r => r.e), P), a = J.has0 ? J.heardAt : J.mid;
+    const r = near(J.cars.filter(r => r.seen && !r.dead && r.kind !== 'guncar').map(r => r.e), P) ?? near(J.cars.filter(r => r.seen && !r.dead).map(r => r.e), P), a = J.has0 ? J.heardAt : J.mid;
     if (s0.air) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 1900); hills(); } else if (r) { strafe(r, { close: 260 }); s0.out = s0.out && r.pos.distanceTo(P) < 900; }
     else { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < 500) s0.t = 5; if ((s0.t -= 1 / 60) > 0) go({ x: P.x + f.forward.x * 2500, z: P.z + f.forward.z * 2500 }, G(P.x, P.z) + 280); else go(a, G(P.x, P.z) + 280); inp.boost = 0; hills(130); }
   };
