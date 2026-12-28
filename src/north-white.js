@@ -127,27 +127,27 @@ void main() {
   float z = sqrt(max(1.0 - r * r, 0.0)); vec3 n = vec3(vUv * 0.85, z);
   // (snow in the air passes the light on from grain to grain: its dark side is half as bright as the other, not a tenth, and it glows with the sun behind it)
   float sun = max(0.40 + 0.60 * dot(n, vSun) + 0.75 * dot(lean, vSun.xy), 0.05) * (0.55 + 0.75 * m) + pow(max(-vSun.z, 0.0), 3.0) * (1.0 - a) * 0.7, sky = (0.62 + 0.30 * dot(n, vUp) + 0.35 * dot(lean, vUp.xy)) * (0.5 + 0.8 * m);
-  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.3 * vLit + mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.40 * vLit) * sky * (3.3 - 1.2 * vLit);
+  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.3 * vLit + mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.25 + 0.15 * vLit) * sky * (4.5 - 2.4 * vLit);
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 // The wave: a strip that runs out from the front of the ice, further round the longer it runs. aRun: from (x, z), toward (x, z). aBig: half its length, its height, its age in seconds and of its life
 const WAVE_VERT = /* glsl */`
-attribute vec4 aRun, aBig; uniform float uHazeB; varying vec2 vUv; varying vec3 vLeft, vTo; varying float vDist, vOld, vTall;
+attribute vec4 aRun, aBig; uniform float uHazeB; varying vec2 vUv; varying vec3 vLeft, vTo; varying float vDist, vOld, vTall, vEnd;
 ${AIR_GLSL}
 void main() {
-  float t = aBig.z, R = 24.0 * t, a = position.x * 1.25, c = cos(a), s = sin(a); vec2 d = aRun.zw, e = vec2(-d.y, d.x), at = aRun.xy + e * position.x * aBig.x + (d * c + e * s) * (R + (position.y - 0.5) * (20.0 + 1.3 * t));
-  float k = position.y, high = aBig.y * smoothstep(0.0, 1.2, t) * exp(-0.09 * t) * (1.0 - 0.35 * position.x * position.x), y = high * (k < 0.62 ? smoothstep(0.0, 0.62, k) : 1.0 - smoothstep(0.62, 1.0, k));
-  vec3 p = vec3(at.x, y + 0.6, at.y); vUv = vec2(position.x * (aBig.x + R), k); vOld = aBig.w; vTall = high; vTo = cameraPosition - p; vDist = length(vTo); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist);
+  float t = aBig.z, R = 24.0 * t, a = position.x * 1.25, c = cos(a), s = sin(a); vec2 d = aRun.zw, e = vec2(-d.y, d.x), at = aRun.xy + e * position.x * aBig.x + (d * c + e * s) * (R + (position.y - 0.5) * (44.0 + 3.0 * t) + 5.0 * sin(a * 9.0 + aRun.x) + 3.0 * sin(a * 23.0));
+  float k = position.y, high = aBig.y * smoothstep(0.0, 1.2, t) * exp(-0.09 * t) * (1.0 - 0.55 * position.x * position.x) * (0.72 + 0.28 * sin(a * 13.0 + aRun.x * 0.1)), y = high * (k < 0.62 ? smoothstep(0.0, 0.62, k) : 1.0 - smoothstep(0.62, 1.0, k));
+  vec3 p = vec3(at.x, y + 0.6, at.y); vUv = vec2(position.x * (aBig.x + R), k); vOld = aBig.w; vTall = high; vEnd = 1.0 - abs(position.x); vTo = cameraPosition - p; vDist = length(vTo); vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const WAVE_FRAG = /* glsl */`
-uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec2 vUv; varying vec3 vLeft, vTo; varying float vDist, vOld, vTall;
+uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; varying vec2 vUv; varying vec3 vLeft, vTo; varying float vDist, vOld, vTall, vEnd;
 ${FAR_PARS}
 void main() {
   vec4 A = texture2D(uBoil, vec2(vUv.x * 0.011, vUv.y * 0.55)), B = texture2D(uBoil, vec2(vUv.x * 0.037, vUv.y * 1.1 + 0.4)); float n = A.a * 0.6 + B.a * 0.4, k = vUv.y;
   // white where it breaks, along the crest, and in rags down its back; the face of it is water, green where the light comes through
-  float crest = smoothstep(0.30, 0.62, k) * (1.0 - smoothstep(0.66, 0.86, k)), back = (1.0 - smoothstep(0.1, 0.62, k)) * smoothstep(0.02, 0.22, k), white = clamp(crest * (0.35 + 1.4 * n) + back * smoothstep(0.40, 0.62, n) * 0.9, 0.0, 1.0) * (1.0 - 0.6 * vOld);
-  float a = max(white, 0.88 * smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.80, 1.0, k))) * (1.0 - smoothstep(0.55, 1.0, vOld)); if (a < 0.01) discard;
+  float crest = smoothstep(0.30, 0.62, k) * (1.0 - smoothstep(0.66, 0.86, k)), back = (1.0 - smoothstep(0.1, 0.62, k)) * smoothstep(0.02, 0.22, k), white = clamp(crest * smoothstep(0.34, 0.60, n + 0.10 * B.b) + back * smoothstep(0.44, 0.60, n) * 0.8, 0.0, 1.0) * (1.0 - 0.7 * vOld);
+  float a = max(white * 0.92, 0.42 * smoothstep(0.0, 0.40, k) * (1.0 - smoothstep(0.62, 1.0, k))) * (1.0 - smoothstep(0.50, 1.0, vOld)) * smoothstep(0.0, 1.0, vEnd * 3.0); if (a < 0.01) discard;
   vec3 snow = (uSmokeSun * 0.35 + uSmokeSky * 3.0) * (0.6 + 0.6 * n), sea = uSmokeSky * vec3(0.09, 0.22, 0.26) + uSmokeSun * vec3(0.01, 0.04, 0.045);
   gl_FragColor = vec4(mix(uHaze, mix(sea, snow, white), vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
