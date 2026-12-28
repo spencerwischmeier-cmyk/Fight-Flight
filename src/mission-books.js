@@ -13,7 +13,7 @@ export const QUARTERMASTER = {
   blurb: 'He has counted everything. Now he spends it.',
   medal: { name: 'The Quartermaster', text: 'Take the Saltglass, and the books with it.' },
   checkpoints: true,
-  brief: ['a40Brief1', 'v40Brief2', 't40Brief3', 'a40Brief4'],
+  brief: ['a40Brief1', 'v40Brief2', 'a40Brief4'],
   expect: 'The guns of the field, then his whole reserve in small flights. Halfway they stop being paid: whoever turns for home, let him go. Last he leaves with the books on board. Shoot down his guards and not his aircraft: the gun goes where you point it.',
   suits: { by: 'missiles', text: 'One that carries many missiles does well. It is the longest fight of the act.' },
   lives: 5, par: 360, ranks: { S: 21000, A: 18500, B: 15000, easy: { S: 16500, A: 14500, B: 11800 }, hard: { S: 27000, A: 23000, B: 17500 } },
@@ -29,8 +29,8 @@ export const QUARTERMASTER = {
       objective: { type: 'job' },
       groups: [{ sites: [{ kind: 'gun', ...S(9500, 4150) }, { kind: 'gun', ...S(12500, 4150) }, { kind: 'gun', ...S(11000, 2950) }, { kind: 'missile', ...S(10200, 4600) }, { kind: 'missile', ...S(12900, 3300) }, { kind: 'radar', ...S(11000, 4500) }, { kind: 'fuel', ...S(9900, 3000) }, { kind: 'fuel', ...S(9990, 3000), beside: true }] }],
       friends: { n: 2, at: 6, bearing: 150, distance: 500, hold: 6, most: 2, toast: 'Ember Two and Three are with you', say: 'w40Two' },
-      start: { toast: 'The field, and nine things on it that shoot', say: 'a40Go' },
-      tips: [{ at: 12, say: 'q40Welcome' }],
+      start: { toast: 'The field, and what guards it', say: 'a40Go' },
+      tips: [{ at: 12, say: 'q40Welcome' }, { at: 26, say: 't40Shirts' }],
       done: { toast: 'The field has no guns', say: 'q40Spend' }, rest: 3,
     },
     {
@@ -42,8 +42,8 @@ export const QUARTERMASTER = {
     {
       goal: 'His guards, not him', plan: 'His guards, and not him: he carries the books', mood: 'boss',
       objective: { type: 'job' }, at: { ...S(8000, 6000), y: 1200, toward: S(12000, 3700) },
-      start: { toast: 'He is taking off. The books are on board', say: 'q40Offer' },
-      tips: [{ at: 14.5, say: 'v40Books' }, { at: 11, toast: 'Do not shoot down the one marked BOOKS' }],
+      start: { toast: 'He takes off, with the books', say: 'q40Offer' },
+      tips: [{ at: 14.5, say: 'v40Books' }, { at: 11, toast: 'Spare the one marked BOOKS' }],
       done: { toast: 'Nobody is left to sign for him', say: 't40Good' }, rest: 0,
     },
     {
@@ -55,7 +55,6 @@ export const QUARTERMASTER = {
   plan: m => ({ centre: [-600, -2200], span: 18000, aims: ['Guns', 'His reserve', 'The books|His guards'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, -3900], r: 2100, name: 'His field' }, look: { at: [0, -3800], d: 1.2, yaw: -25 } }, { t: 0.5, side: 'foe', sites: sites(m, ['gun', 'missile', 'radar']), name: 'Guns' }],
     [{ t: 0.05, ...foe('fighter', 3, 'His reserve', p2(RUN[0]), [-3500, -900], 1300), look: { at: [-1500, -2500], d: 1.7, yaw: 30 } }, { t: 0.2, ...foe('fighter', 3, '', p2(RUN[1]), [2800, 900], 1500) }],
-    [{ t: 0.05, ...pal('fighter', 3, 'Tamarisk', [-7000, -3000], [-900, -3500], 600), look: { at: [-3000, -3000], d: 1.7, yaw: -30 } }],
     [{ t: 0.05, ...foe('transport', 1, 'The books', p2(RUN[0]), [5200, -5200], 700, {}), look: { at: [1500, -4200], d: 1.4, yaw: 50 } }, { t: 0.3, ...foe('ace', 2, 'His guards', [600, -4600], [4800, -5600], 1100) }, { t: 0.6, ...me([p2(S(3600, 8200)), [-2500, -1500], [2500, -4300]], 1200) }],
   ] }),
 };
@@ -78,7 +77,7 @@ export class Books extends Sand {
     if (left > 0 && (this.next -= dt) <= 0) { if (up.length < busy && this._flight()) { this.next = 11; const n = this.all - this.sent; if (n !== this.told) { this.told = n; this.tell.toast(n ? `The Quartermaster: ${WORDS[n] ?? n} left` : 'The Quartermaster: that was the last', 'info'); } if (this.sent >= 5) this.once('q40Nine', 5, 0, 7); } else this.next = 1.5; }
     if (!this.unpaid && this.sent >= this.all * 0.5) { this.unpaid = true; this.once('q40Pay', 7, 0, 8); this.after3(7, () => this.once('v40Speak', 7, 0, 9)); }
     // she reads them the order: the one who is furthest from him, and has nobody's lock on him, thinks it over and goes
-    if (this.unpaid && this.pt > 20 && (this.word -= dt) <= 0) { this.word = Math.max(4.5, 8 - 0.6 * (this.spared + this.leaving.size)); let to = null, bd = 1400; for (const e of up) if (e !== this.C.target && e.k.brain === 'dogfight' && e.dist > bd) { bd = e.dist; to = e; } if (to) { const P = this.C.player.pos; this.home(to, to.pos.x - P.x, to.pos.z - P.z); this.tell.toast('One of them has turned for home: let him go', 'good'); this.once('e40Go', 6, 7, 16); } }
+    if (this.unpaid && this.pt > 20 && (this.word -= dt) <= 0) { this.word = Math.max(4.5, 8 - 0.6 * (this.spared + this.leaving.size)); let to = null, bd = 1400; for (const e of up) if (e !== this.C.target && e.k.brain === 'dogfight' && e.dist > bd) { bd = e.dist; to = e; } if (to) { const P = this.C.player.pos; this.home(to, to.pos.x - P.x, to.pos.z - P.z); this.tell.toast('One turns for home: let him go', 'good'); this.once('e40Go', 6, 7, 16); } }
     f.total = this.all; f.done = clamp(this.sent - up.length, 0, this.all); f.complete = this.sent >= this.all && up.length === 0;
   }
   // The aircraft with the books: it takes off, goes round once while he talks, and then makes for the east

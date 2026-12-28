@@ -177,7 +177,7 @@ export const LINES_THREE = {
   // ---- 40: The Quartermaster
   a40Brief1: a('This is the field on the Saltglass, Ember One. Everything he still has is standing on it.'),
   v40Brief2: v('I have read the bag. Most of his pilots have not been paid since spring. They do not know that yet.'),
-  t40Brief3: t('We are coming too. All three. We have put on clean shirts.'),
+  t40Shirts: t('We are coming too. All three. We have put on clean shirts.'),
   a40Brief4: a('He will try to leave with the books. We want the books. So he may leave, but not far.'),
   a40Go: a('The guns first. Then let him spend.'),
   w40Two: w('Two and Three, on your wing. It is flat out here. I keep looking for the catch.'),

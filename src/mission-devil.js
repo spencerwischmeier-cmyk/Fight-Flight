@@ -27,21 +27,21 @@ export const DUSTDEVIL = {
     {
       goal: 'Find the column', plan: 'Find the column in the storm', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'The storm is ahead: they are inside it', say: 'a33Go' },
+      start: { toast: 'The storm: they are inside it', say: 'a33Go' },
       tips: [{ at: 7, say: 'v33Ear' }, { at: 15, toast: 'Go in low, and look for lamps' }],
       done: { toast: 'Lamps! There they are', say: 'a33Lamps' }, rest: 0,
     },
     {
       goal: 'Stop the lorries', plan: 'Stop the lorries before they reach Fort Tamar', mood: 'boss',
       objective: { type: 'job' }, at: { ...R(-12200, -14200), y: 1500, toward: R(-5200, -13400) },
-      tips: [{ at: 5, toast: 'Bar nearly full: climb out into clean air' }, { at: 22, say: 'q33Storm' }],
+      tips: [{ at: 5, toast: 'Bar nearly full: climb out of it' }, { at: 22, say: 'q33Storm' }],
       done: { toast: 'The column has stopped', say: 'a33Stopped' }, rest: 2,
     },
     {
       goal: 'Clear the sky', plan: 'Meet whoever waits outside the dust', mood: null,
       objective: { type: 'destroyAll' }, at: { ...R(-10500, -13600), y: 1900, toward: R(-4000, -9500) },
       groups: [{ n: 2, at: 1, kind: 'fighter', bearing: 35, distance: 6500, height: 2200, hold: 8 }, { n: 1, at: 9, kind: 'ace', bearing: -50, distance: 7000, height: 2600, hold: 8, toast: 'And an ace' }],
-      start: { toast: 'They did not dare come in. They waited', say: 'v33Wait' },
+      start: { toast: 'These did not dare come in', say: 'v33Wait' },
       done: { toast: 'The sky is clear' },
     },
   ],
@@ -72,14 +72,14 @@ export class Devil extends Sand {
     if (!near) return nd; if (this.C.player.dead) return nd; let seen = false; for (const r of this.cars) if (r.seen && !r.dead) seen = true; if (seen) { this.ear = Math.max(this.ear, 4); this.heardAt.copy(near.e.pos); return nd; }
     if ((this.ear -= dt) > 0) return nd; this.ear = 8; this.heardAt.copy(near.e.pos); this.has0 = true;
     const F = this.C.player.fwd, x = near.e.pos.x - this.C.player.pos.x, z = near.e.pos.z - this.C.player.pos.z, a = Math.atan2(x * -F.z + z * F.x, x * F.x + z * F.z) / Math.PI * 180, w = Math.abs(a) < 18 ? 'straight ahead' : Math.abs(a) > 140 ? 'behind you' : `to your ${a > 0 ? 'right' : 'left'}`;
-    this.tell.toast(`Evensong hears them: ${say(nd)} m, ${w}`, 'info'); return nd;
+    this.tell.toast(`Heard: ${say(nd)} m, ${w}`, 'info'); return nd;
   }
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; this._middle(); this.glimpse += dt;
     const k = n > 1 ? 0 : P.dead ? 0 : this.inside(P.pos), H = this.tell.scenery?.()?.dust; if (n < 2) H?.wall?.({ x: this.mid.x, z: this.mid.z, dx: -Math.sin(this.h), dz: -Math.cos(this.h), half: this.S.half, long: this.S.long, high: this.S.high }); else if (!this.passed) { this.passed = true; H?.off?.(); }
     // the engine: dust in, dust out
     this.grit = clamp(this.grit + (k > 0.15 ? dt / this.pick(this.S.choke) * k : -dt / 8), 0, 1); this.sure = n > 1 ? null : this.grit;
-    if (this.grit > 0.78 && !this.warned) { this.warned = true; this.tell.toast('The engine is choking: climb out of the dust', 'bad'); this.tell.beep?.(300, 0.3, 0.12, 'sawtooth'); if (!this.once('a33Choke', 7, 0, 5)) this.tell.say('a33Choke', 7, 0, 4, 60); } else if (this.grit < 0.3) this.warned = false;
+    if (this.grit > 0.78 && !this.warned) { this.warned = true; this.tell.toast('The engine is choking: climb out', 'bad'); this.tell.beep?.(300, 0.3, 0.12, 'sawtooth'); if (!this.once('a33Choke', 7, 0, 5)) this.tell.say('a33Choke', 7, 0, 4, 60); } else if (this.grit < 0.3) this.warned = false;
     if (this.grit >= 1 && !P.dead && (this.choked -= dt) <= 0) { this.choked = 1.1; C._hurt?.(8, 'dust'); }
     if (n > 1) { for (const r of this.cars) this._hide(r, false); this.rides.update(dt); return; }
     // what he can see of them: the dust opens and shuts

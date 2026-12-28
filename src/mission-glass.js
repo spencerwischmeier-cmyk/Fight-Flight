@@ -24,7 +24,7 @@ export const SALTGLASS = {
     {
       goal: 'Beat the first two', plan: 'Beat the first two Auditors', mood: null,
       objective: { type: 'job' },
-      start: { toast: 'Four marks. Two of them are only heat', say: 'a35Go' },
+      start: { toast: 'Four marks: two of them are heat', say: 'a35Go' },
       tips: [{ at: 7, say: 'v35Tone' }, { at: 19, toast: 'No dust under it, no tone: only heat' }],
       done: { toast: 'Two of the four are down', say: 'v35Two' }, rest: 4,
     },

@@ -29,7 +29,7 @@ export const TAMARNIGHT = {
       objective: { type: 'job' },
       groups: [heavy(2, 1, 11500, 175), { n: 2, at: 12, job: true, kind: 'heli', from: [2200, 5200], toast: 'Helicopters, low, from the south' }, { n: 2, at: 34, kind: 'fighter', bearing: 60, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters' }],
       start: { toast: 'Bombers from the east, in the dark', say: 'a38Go' },
-      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What hangs in the light can be locked' }],
+      tips: [{ at: 6, say: 't38Flare' }, { at: 15, toast: 'What is in the light can be locked' }],
       done: { toast: 'The first of them are gone', say: 'v38First' }, rest: 5,
     },
     {
@@ -61,7 +61,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Tamar extends Sand {
   constructor(...a) { super(...a); this.N = this.m.night; this.flares = []; this.next = 5; this.helis = []; this.coats = new Map(); this.fires = this.was?.fires ?? 0; this.friends = new Tamarisk(this, { n: 1, first: 1, hp: 1200 }); this.shy = (C, e, d) => this._shy(C, e, d); }
   // In the dark: near, or in the light of a flare, or not at all
-  _shy(C, e, d) { if (d < this.N.dark || this.lit(e.pos)) return 1; if (C.target === e && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 18; this.tell.toast('Too dark to lock from here: closer, or in the light', 'info'); } return 0; }
+  _shy(C, e, d) { if (d < this.N.dark || this.lit(e.pos)) return 1; if (C.target === e && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 18; this.tell.toast('Too dark: closer, or in the light', 'info'); } return 0; }
   lit(p) { for (const f of this.flares) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.N.light) return true; return false; }
   _dress() { for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && e.k.shy !== this.shy) { let k = this.coats.get(e.k); if (!k) this.coats.set(e.k, k = { ...e.k, shy: this.shy }); e.k = k; } }
   send(g) { // helicopters, over the sand to the roofs

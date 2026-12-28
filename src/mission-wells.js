@@ -28,13 +28,13 @@ export const NINEWELLS = {
   calls: { win: 'a32Win' },
   phases: [
     {
-      goal: 'Guns and radar, not the wells', plan: 'Take out the guns and the radar, and leave the wells standing',
+      goal: 'The guns, not the wells', plan: 'Take out the guns and the radar, and leave the wells standing',
       objective: { type: 'job' },
       groups: [
         { sites: [{ kind: 'gun', ...spot(20, 900) }, { kind: 'gun', ...spot(100, 900) }, { kind: 'gun', ...spot(180, 900) }, { kind: 'gun', ...spot(260, 900) }, { kind: 'missile', ...spot(140, 880) }, { kind: 'missile', ...spot(300, 880) }, { kind: 'radar', x: 0, z: 0 }] },
         { n: 2, at: 26, kind: 'fighter', bearing: 40, distance: 7500, height: 1800, hold: 8, toast: 'Two fighters, high' },
       ],
-      start: { toast: 'Nine derricks. Leave all nine standing', say: 'a32Go' },
+      start: { toast: 'Nine derricks: leave them standing', say: 'a32Go' },
       tips: [{ at: 8, toast: 'Near a derrick, use the gun' }, { at: 14, say: 't32Mine' }],
       done: { toast: 'The guns are out', say: 'v32Off' }, rest: 6,
     },
@@ -107,8 +107,8 @@ export class Wells extends Sand {
     this.rides.update(dt, r => { if (r.well) { this.stopped++; if (this.stopped === 2) this.once('v32Count', 5, 0.5, 6); } });
     if (n === 0) { const T = this.tell.targets?.() ?? []; f.total = 7; if (this.pt > 0.5) { f.done = 7 - T.length; f.complete = T.length === 0; } if (f.done >= 3) this.once('q32Loss', 5, 1, 8); }
     else if (n === 1) {
-      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, from the other side', 'bad'); }
-      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them now', 'bad'); } }
+      if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, another side', 'bad'); }
+      let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them', 'bad'); } }
       f.total = 6; f.done = this.crews.length - live; f.complete = this.sent >= 3 && live === 0;
     } else {
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1500, { x: 0, z: 0 }, { hold: 7, prey: this.friends.list[i % 3]?.alive ? this.friends.list[i % 3] : this.friends.lead })); this.tell.toast(kind === 'ace' ? 'An ace, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }

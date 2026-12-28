@@ -23,7 +23,7 @@ export const LANDFALL = {
   calls: { win: 'a31Win' },
   phases: [
     {
-      goal: 'Clear the sky over the shore', plan: 'Clear the sky over the shore', mood: 'dawn',
+      goal: 'Clear the sky', plan: 'Clear the sky over the shore', mood: 'dawn',
       objective: { type: 'destroyAll' },
       groups: [{ n: 3, kind: 'drone', run: 2600, side: 12, height: 900, hold: 9 }, { n: 2, at: 15, kind: 'fighter', run: 5200, side: 150, height: 2000, hold: 8, toast: 'Two fighters, from inland' }, { n: 2, at: 36, kind: 'fighter', run: 6000, side: -140, height: 2300, hold: 8, toast: 'Two more, on the right', say: 'v31Two' }],
       start: { toast: 'Drones over the harbour', say: 'a31Go' },
@@ -36,7 +36,7 @@ export const LANDFALL = {
       groups: [
         { sites: [{ kind: 'gun', ...K(-14300, 14100) }, { kind: 'gun', ...K(-13500, 14900) }, { kind: 'gun', ...K(-14500, 13000) }, { kind: 'gun', ...K(-12500, 14500) }, { kind: 'missile', ...K(-12600, 13500) }, { kind: 'missile', ...K(-13900, 12500) }, { kind: 'radar', ...K(-12700, 12500) }, { kind: 'fuel', ...K(-13300, 13400) }, { kind: 'fuel', ...K(-13210, 13400), beside: true }] },
       ],
-      tips: [{ at: 6, toast: 'The radar helps their missile sites: take it early' }],
+      tips: [{ at: 6, toast: 'The radar early: it helps the rest' }],
       done: { toast: 'Kettle Point has stopped shooting', say: 'a31Guns' }, rest: 3,
     },
     {
@@ -83,7 +83,7 @@ export class Landfall extends Sand {
   // Whose turn it is to be shot at: theirs, while the first of them is over the harbour
   _look(on) {
     if (on === this.drawn) return; this.drawn = on; const T = this.tell.targets?.() ?? [], lead = this.friends.lead; for (const e of T) if (e.alive && e.k.gunRange + e.k.mslRange > 0 || e.k.awake) (on ? sleep : wake)(e);
-    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They are all firing at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they are looking for you again', 'info');
+    if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They fire at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they look for you again', 'info');
   }
   step(dt, n, run) {
     if (n !== 1) return; const L = this.friends.lead, C = this.C;

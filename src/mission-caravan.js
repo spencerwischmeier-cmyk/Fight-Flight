@@ -33,7 +33,7 @@ export const CARAVAN = {
     {
       goal: 'Cover the lorries', plan: 'Cover them through the high dunes', mood: 'boss',
       objective: { type: 'job' }, at: { ...D(10500, -12500), y: 900, toward: D(13500, -9900) },
-      start: { toast: 'The high dunes: they will come from both sides', say: 'v36Both' },
+      start: { toast: 'The high dunes: watch both sides', say: 'v36Both' },
       rest: 0,
     },
     {
@@ -85,7 +85,7 @@ export class Caravan extends Sand {
     for (let i = this.signs.length - 1; i >= 0; i--) { const w = this.signs[i]; if ((this.dustT = (this.dustT ?? 0) - dt) <= 0) { this.dustT = 0.13; this.here(w.gx + rnd(60), w.gz + rnd(60), 0, _w); _w.y = this.land(_w.x, _w.z) + 12; C._spawn?.('dust', _w, 2, 11, 1, 4.8, 9, 44); } if ((w.t -= dt) <= 0) { this.signs.splice(i, 1); this._come(w); } }
     // the helicopters' rockets, at whichever lorry they are over
     for (const h of this.helis) if (h.e.alive && (h.bite -= dt) <= 0) { h.bite = 1.5; let to = null, bd = 1000; for (const r of this.left) { const d = r.e.pos.distanceTo(h.e.pos); if (d < bd) { bd = d; to = r; } } if (to) { to.e.hp -= this.pick(this.B.bite) * 2.4; this.shoot(h.e.pos, to.e, 0, 12); _w.copy(to.e.pos); _w.x += rnd(16); _w.z += rnd(16); C.groundBlast?.(_w, 0.35); } }
-    this.rides.update(dt, this.lost ??= r => { if (r.ours) { this.gone++; const k = this.left.length; this.tell.toast(`${r.name === 'The aircraft' ? 'The lorry with her aircraft' : r.name === 'Tamarisk Lead' ? 'The first lorry' : 'A lorry'} is lost: ${k} left`, 'bad'); this.tell.say(r.n === 0 ? 't36Walk' : r.n === 1 ? 't36Plane' : k > 1 ? 'a36Lost' : 'a36OneLeft', 7, 0.3, 7); } else if (!r.told) { r.told = true; this.stopped++; const d = Math.min(...this.left.map(q => q.e.pos.distanceTo(r.e.pos)), 1e9); if (d > 900) this.early++; if (this.stopped === 3) this.once('q36Cars', 5, 0.8, 7); } });
+    this.rides.update(dt, this.lost ??= r => { if (r.ours) { this.gone++; const k = this.left.length; this.tell.toast(`${r.name === 'The aircraft' ? 'Her aircraft' : r.name === 'Tamarisk Lead' ? 'The first lorry' : 'A lorry'} is lost: ${k} left`, 'bad'); this.tell.say(r.n === 0 ? 't36Walk' : r.n === 1 ? 't36Plane' : k > 1 ? 'a36Lost' : 'a36OneLeft', 7, 0.3, 7); } else if (!r.told) { r.told = true; this.stopped++; const d = Math.min(...this.left.map(q => q.e.pos.distanceTo(r.e.pos)), 1e9); if (d > 900) this.early++; if (this.stopped === 3) this.once('q36Cars', 5, 0.8, 7); } });
     const L = this.left; this._mid(); f.done = L.length; f.total = this.ours.length ? 5 : 0; if (!L.length) { f.failed = 'caravan'; return; }
     f.complete = this.mids >= this.road.length * PARTS[n] - 60 && !this.signs.length; if (n === 2 && this.mids > this.road.length - 700) { for (const r of this.ours) r.stop = this.road.length - 40 - r.n * 45; f.complete = this.mids > this.road.length - 420; }
     if (n === 1 && this.pt > 30) this.once('t36Kettle', 4, 0, 6); if (n === 2 && this.mids > this.road.length - 2200) this.once('t36Smell', 6, 0, 7);

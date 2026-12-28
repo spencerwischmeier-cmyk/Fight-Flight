@@ -33,15 +33,15 @@ export const REDSTAIR = {
         { sites: [{ kind: 'radar', ...S(-7317, 5336), post: 'mouth' }, { kind: 'gun', ...S(-8700, 4150), post: 'mouth' }, { kind: 'radar', ...S(-1410, 227), post: 'bend' }, { kind: 'missile', ...S(-2990, -827), post: 'bend' }, { kind: 'radar', ...S(3973, -3848), post: 'head' }, { kind: 'gun', ...S(2427, -4952), post: 'head' }, { kind: 'radar', ...RIDGE, post: 'cairn' }, { kind: 'gun', ...S(-1450, -8950), post: 'cairn' }, { kind: 'gun', ...S(-2650, -9950), post: 'cairn' }, { kind: 'missile', ...S(-2250, -8500), post: 'cairn' }] },
         { n: 2, at: 40, job: true, kind: 'heli' },
       ],
-      start: { toast: 'The canyon is ahead: go in below the rim', say: 'a34Go' },
+      start: { toast: 'The canyon: go in below the rim', say: 'a34Go' },
       tips: [{ at: 6, say: 't34Follow' }],
-      done: { toast: 'That is the head of it. Now left, over the top', say: 'a34Head' }, rest: 0,
+      done: { toast: 'The head of it. Left, over the top', say: 'a34Head' }, rest: 0,
     },
     {
       goal: 'Blind Cairn Ridge', plan: 'Knock out the radar on Cairn Ridge', mood: 'boss', wake: true,
       objective: { type: 'job' }, to: { x: RIDGE.x, z: RIDGE.z, y: 900, name: 'Cairn Ridge' }, at: { x: HEAD[0] + 1500, y: 900, z: HEAD[1] - 900, toward: RIDGE },
       groups: [{ n: 2, at: 4, kind: 'fighter', bearing: -60, distance: 7000, height: 2300, hold: 9 }],
-      tips: [{ at: 3, toast: 'It stands on the top: over the last hill, and down on it' }],
+      tips: [{ at: 3, toast: 'On the top: come down on it' }],
       done: { toast: 'Cairn Ridge is blind', say: 'a34Blind' }, rest: 0,
     },
     {
