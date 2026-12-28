@@ -98,8 +98,9 @@ export function installTable({ renderer, world, post }) {
   function shaped(m, ms) {
     // (one over the home islands, asked for while another country is up: that one goes first. At once as a briefing opens; from the list nothing is laid out until then)
     const L = lieOf(m), S = L?.area?.shape; if (!areaOf(m?.area) && worldOf(game.areas?.at ?? 'home') !== 'home') { if (ms > 8) game.areas.go(m?.area ?? 'home').catch(() => {}); return worldOf(game.areas.at) === 'home'; }
-    if (!S?.making || S.ready || L.heights?.whole) return true;
-    const end = performance.now() + ms, it = S.making(); do { if (it.next().done) return true; } while (performance.now() < end); return false;
+    const G = L?.heights; if (!G || G.far && (!S?.making || S.ready || G.whole)) return true;
+    // (and the wide country round it, which the table reaches into: a fifth of a second)
+    const end = performance.now() + ms; do { if (S?.making && !S.ready && !G.whole) S.making().next(); else { L.round ??= G.rimSteps(); if (G.far || L.round.next().done) { L.round = null; return true; } } } while (performance.now() < end); return false;
   }
   const heightAt = (x, z) => (lie ?? game.scenery)?.heightAt?.(((x % 65536) + 65536) % 65536, ((z % 65536) + 65536) % 65536) ?? 0;
   const stand = (x, z, h) => (h > 400 ? sky(x, z, h) : place(x, z, h > 0 ? h + heightAt(x, z) * 0.9 : 8));      // (a low way goes over the ground it crosses)
