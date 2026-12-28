@@ -93,6 +93,17 @@ How it is done (round 33), for who changes it:
 - Checks: `areastest.node` (heights, rim, shadows, squares that meet, going to and fro), `areasglsltest.node` (every shader of every country compiles: on the page one that does not is silent), `areatest.chrome` (the chip's heights beside the script's, nothing left behind), `areaflight.chrome [mission] [early]` (a player's whole way there and back on the live page; PROFILE=1 says where the time goes).
 - Looking at it: `tools/areareal.chrome.mjs` (from anywhere, any sky), `tools/framecost.chrome.mjs . q=area=desert only=x views='{"x": ["noon", {...}]}'` (what it costs).
 
+### To begin a country (half an hour to the first picture)
+
+1. `src/areas/<id>-shape.js`: `height(x, z)` and what it needs, plain numbers (delta-shape.js is the shortest to read; `noise` is in desert-shape.js). Remember the last point asked: `ground`, `water`, `mist` and every `where` ask for the same one.
+2. `src/areas/<id>.js`: its `AREA`, as above; one line in `AREAS` (areas.js) with `land:` and `ready: false`. `node tools/preload.mjs` (the list of scripts).
+3. `node tools/areastest.node.mjs` and `node tools/areasglsltest.node.mjs` try every country that has a `land`.
+4. `?area=<id>` shows it, ready or not. `shot.sh 280 env AREA=<id> VW=844 VH=390 node tools/areareal.chrome.mjs shots/x.jpg '[{"name": "a", "cam": "chase", "sky": "noon", "at": [x, metres up, z, heading]}, ...]' 2`: the heading turns to the LEFT (90 is west). A sheet takes forty seconds.
+5. `shot.sh 280 node tools/areatest.chrome.mjs <id>`: the chip's heights against the script's, four trips there and back, nothing left behind. `framecost` with `q=area=<id>`: no view over 175,000 triangles or dearer than `field`.
+6. When it is finished: `ready: true`.
+
+What goes wrong: a name put on `game.scenery` that is taken (the page says so in the console); a wall narrower than 80 m on a slant (its lip becomes a saw from two kilometres off: the grid has a point every 20 m, the far squares are 40 to 160); mist over a dark forest (a tenth of it is grey already: `mistBy`).
+
 ## The desert, laid out (act 3). Metres from the middle; x to the east, z to the south
 
 The coast runs along the south-west corner; the rest is land to every horizon (`rim: 'land'` in the north and east, sea in the south-west).
