@@ -231,7 +231,7 @@ export function aroundPlan(isl, L, heightAt, noise, noiseN) {
         if (near1 > 0.3) {
           const q = rnd(), a = u + (rnd() - 0.5) * T.step, b = v + (rnd() - 0.5) * T.step;
           if (r < (wood > 0.4 ? 0.86 : 0.25) * near1) { const kind = r2 < 0.36 ? 0 : r2 < 0.58 ? 4 : r2 < 0.70 ? 1 : r2 < 0.97 ? 2 : 5; put(u, v, (kind === 2 || kind === 5 ? 7 + 6 * rnd() : 8 + 9 * rnd()) * (wood > 0.4 ? 0.70 + 0.35 * rnd() : 0.42 + 0.36 * rnd()), kind, 0.42); }
-          if (q < (wood > 0.4 ? 0.34 : 0.30)) put(a, b, q < 0.09 ? 4 + 3 * rnd() : 1.5 + 2.3 * rnd(), q < 0.09 ? 0 : q < 0.24 ? 3 : 7, 0.18);
+          if (q < (wood > 0.4 ? 0.28 : 0.24) && !lane(a, b)) put(a, b, q < 0.09 ? 4 + 3 * rnd() : 1.5 + 2.3 * rnd(), q < 0.09 ? 0 : q < 0.24 ? 3 : 7, 0.18);
           continue;
         }
       }
