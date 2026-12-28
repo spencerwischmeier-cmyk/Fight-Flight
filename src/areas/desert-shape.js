@@ -135,7 +135,7 @@ function first(x, z) {
     const l = LONE[i], dx = x - l[0], dz = z - l[1], far = l[2] * 1.7; if (dx > far || dx < -far || dz > far || dz < -far) continue;
     const r = Math.sqrt(dx * dx + dz * dz) / l[2];
     if (l[4]) { const k = smooth(1.45, 0, r + 0.45 * noise(x / 1500 + i, z / 1500)); h += l[3] * k * (0.8 + 1.2 * Math.abs(noise(x / 900, z / 900 + i)) + 0.5 * noise(x / 380, z / 380 + i)); hillThere = Math.max(hillThere, smooth(0, 0.25, k)); }
-    else { const t = smooth(1.25, 0.75, r + 0.5 * noise(x / 500 + i, z / 500)); h += l[3] * t; if (t > rockThere) rockThere = t; }
+    else { const t = smooth(1.12, 0.80, r + 0.5 * noise(x / 500 + i, z / 500)); h += l[3] * 1.12 * t; if (t > rockThere) rockThere = t; firm = Math.max(firm, 1.84 * smooth(0, 0.3, t)); }      // (small as they are they would be gone with the first rain: what still stands is the hardest there is)
   }
   // Cairn Ridge: hills, longer than wide
   { const dx = x + 2000, dz = z + 9500, r = Math.sqrt(dx * dx * 0.72 + dz * dz * 1.5) / 3300; if (r < 1.5) { const k = smooth(1.35, 0, r + 0.3 * noise(x / 1700, z / 1700 + 3)); h += 760 * k * (0.86 + (0.7 * Math.abs(noise(x / 1000 + 5, z / 1000)) + 0.35 * noise(x / 400, z / 400)) * smooth(0, 0.35, r)); hillThere = Math.max(hillThere, smooth(0, 0.2, k)); } }
@@ -404,8 +404,9 @@ export function height(x, z) {
       let bed = f + 2.5 + 2.5 * noise(x / 160, z / 160) + smooth(-wide * 0.55, 0, e) * 9;
       if (e < 20) { const r = Math.abs(cs - meander(al)); if (r < 62) bed += (f + 0.4 - bed) * smooth(62, 20, r); }      // (the river's own level: a flat strip for it to lie in)
       const wall = e < 0 ? bed : e < foot ? bed + 38 * (e / foot) * (0.5 + 0.5 * e / foot) : bed + 38 + (e - foot) * (2.65 + 2.6 * gate) + Math.max(0, e - 190) * 3;
-      if (wall < h) h = wall;
-      else if (e < 0 && h < bed) h = bed;
+      const in1 = al > 400 ? 1 : smooth(0, 400, al);          // (from the mouth on, not all at once)
+      if (wall < h) h += (wall - h) * in1;
+      else if (e < 0 && h < bed) h += (bed - h) * in1;
       low = f + 34;
     }
   }

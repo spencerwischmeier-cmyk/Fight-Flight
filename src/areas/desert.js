@@ -17,7 +17,7 @@ export function ground(x, z, h, slope, out) {
   const u = x * 0.927 + z * 0.375, v = z * 0.927 - x * 0.375, patch = noise(u / 2100 + 3, v / 620 + 90) + 0.55 * noise(u / 640, v / 170 + 12) + 0.3 * noise(u / 200, v / 60);      // sheets of sand, drawn out by the wind, thin at every edge
   sand = Math.max(smooth(0.02, 0.95, patch) * 0.62, smooth(0.30, 0.62, water(x, z) + 0.05 * noise(x / 110, z / 110)) * 0.9, smooth(0.8, 4, hollow(x, z)) * 0.8);
   // fans of sand and rubble at the feet of the tables: tongues of it, long as the slope is long, thinning out over the plain
-  const fan = footOf(x, z); if (fan > 0.012) sand = Math.max(sand, smooth(0.012, 0.22, fan + 0.10 * noise(x / 260 + 5, z / 260) + 0.05 * noise(x / 90, z / 90)) * (0.30 + 0.5 * smooth(-0.2, 0.35, noise(x / 420, z / 420 + 31))));
+  const fan = footOf(x, z) * (1 - smooth(0.05, 0.4, bareness(x, z))); if (fan > 0.012) sand = Math.max(sand, smooth(0.012, 0.22, fan + 0.10 * noise(x / 260 + 5, z / 260) + 0.05 * noise(x / 90, z / 90)) * (0.30 + 0.5 * smooth(-0.2, 0.35, noise(x / 420, z / 420 + 31))));
   const ex = x - 13500, ez = z + 9500; if (ex * ex + ez * ez < 6.8e7) sand = Math.max(sand, smooth(0.02, 0.35, duneIn(x, z)));
   if (h < 14) sand = Math.max(sand, smooth(9, 2.5, h));    // the beach
   canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * 0.8);
@@ -43,7 +43,8 @@ const WORDS = /* glsl */`
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
-    float loose = w.x + w.z + w.w; if (loose > 0.02) { float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
+    float loose = w.x + w.z + w.w; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); tone.z += up7 * (0.45 + 0.9 * mid) * photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0); }      // (from high up: the rills of the plain once more, as wide as they are from there)
+      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * tone.z);
       vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * tone.z + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
     // (from a few hundred metres up its small net is gone, and a wide one shows: plates as large as fields, ridged at the seams)
