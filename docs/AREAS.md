@@ -32,33 +32,51 @@ Names that stay: the player is "Ember One"; wing: Ember Two, Ember Three; contro
 
 One country is up at a time. Going to another happens behind a page that covers the world (the briefing), in small steps (`src/in-steps.js`); the one that is left gives back all its memory. Harrow and Hoarfell are one world as ever (`home`; `north` is the same world with the start in its far corner): nothing of theirs is rebuilt.
 
-`game.areas` (**LAND's**: `src/areas/areas.js`):
-- `list`: the eight, `{ id, act, name, line (one sentence), ready }`; `at`: the id of the one that is up; `go(id)`: a promise, done when it can be flown over; `busy`: 0 to 1 while on the way. News: `area:change` (id).
-- While a country other than home is up, `game.scenery` answers for it: `heightAt(x, z)`, `landBetween(a, b)`, `islands` (its places, in the old form: `{ name, kind, x, z, radius, land, peak }`, so a mission's `goal: { island: 'Ninewells' }` works), `base` (null, or an airfield of ours in the old form). Home's meshes are out of the picture and out of the walk.
+`game.areas` (**LAND's**: `src/areas/areas.js`, `bring.js`):
+- `list`: the eight, `{ id, act, name, line (one sentence), ready }`; `at`: the id of the one that is up; `go(id)`: a promise, done when it can be flown over (refused for one that is not `ready`); `busy`: 0 to 1 while on the way; `going`: which one, or null; `up`: the land that is up (land.js), null over home; `steps`: how the last one was made (`longest`: its longest single step, ms). News: `area:change` (id).
+- `want(id)`: null if it is up, else a promise, with "Getting ready" on the screen meanwhile (`start` in missions.js asks it). **Nobody else need ask**: a country is sent for as a briefing opens (`mission.area`), waited for if Launch is pressed sooner, kept back at the menu, and a flight that is no mission goes home first (unless `begin({ area })`, or `?area=desert` in the address).
+- While a country other than home is up, `game.scenery` answers for it: `heightAt(x, z[, y])`, `landBetween(a, b)`, `islands` (its places, in the old form: `{ name, kind, x, z, radius, land, peak, place: true }`, so a mission's `goal: { island: 'Ninewells' }` works), `base` (null, or an airfield of ours in the old form), `area` (the country: `areaOf(id)`), and whatever its things put into `kit.scenery` (`game.scenery.dust`). `gorge`, `north`, `towns`, `harbour`, `lighthouses` are empty there. Home's meshes are out of the picture and out of the walk; sheer rock holds him off sideways as in the gorge.
+- **Without a page** (Node, the table, charts): `areaOf('desert')` from `src/areas/areas.js`: `{ id, area (its AREA), heights, heightAt, landBetween, islands, base }`, the same functions the game uses. x and z are the WORLD's metres; `heights.at(x, z)` takes metres from the middle and goes under 0. (The first height asked wears the desert for a second; on the page ask after `area:change`, or be ready for that.)
 - A mission says where it is with `area: 'desert'`. None said: home.
 
-One country is one file of plain numbers that runs in Node, `src/areas/<id>.js`, and as many files beside it as its things need (`desert-*.js`). It exports `AREA`:
+One country is one file of plain numbers that runs in Node, `src/areas/<id>.js`, and as many files beside it as its things need (`<id>-*.js`). It is put into `AREAS` in `areas.js` (one line) and exports `AREA`:
 
 ```js
 export const AREA = {
   id: 'desert', name: 'The Cinnabar',
   size: 40960, cell: 20,            // metres square of land that is made (its middle is world 32768, 32768), and between two heights of its grid: 2048 x 2048
+  range: [-80, 1000],               // the lowest and the highest there is (two bytes a height: a sixty-five-thousandth of that is the finest step). None said: -200 to 1,848
   height(x, z),                     // metres over the water, x and z in metres from the country's middle; the same answer every time; under 0: water. No page, no three.js. Called four million times as it is made: be quick (at most 1.2 us)
-  ground(x, z, h, slope, out),      // out[0..3]: how much of each of its four grounds (0 to 1), e.g. sand, rock, salt, scrub
-  grounds: [{ colour: [r, g, b] (linear), rough, picture: 'sand', scale, lean }, ...four],      // `picture`: one of the photographs the land's shader knows
-  strata: null | { colours: [...], thick, tilt },      // bands in bare rock
-  sea: { deep, shallow, foam } | null (home's), rim: 'sea' | 'land',      // what is past its edge: open water, or the same ground going on to the horizon, low and far
-  air: { haze: [r, g, b], thick, low } , skies: ['noon', 'dusk', ...], weather: null | 'dust',      // its own haze and light over the skies there are
-  places: [{ name, x, z, radius, kind, peak }],      // what missions, the map and the table know by name
-  things(kit),                      // what stands about: built with three.js, given back whole by kit.gone()
-  scatter: [{ kind, per: metres, where(x, z, h, slope) => 0..1, size: [a, b] }],      // small things by the thousand: LAND lays them near the eye
+  shape: { making() },              // (if it has to work something out before the first height: a generator, for where there are no threads)
+  ground(x, z, h, slope, out),      // out[0..3]: how much of each of its four grounds (0 to 1), e.g. sand, rock, gravel, salt. slope: metres up for each metre along
+  grounds: [{ colour: [r, g, b] (linear), picture: 'own', scale, strong, patchy, lean }, ...four],      // `picture`: 'own' (its quarter of `picture` below), 'rock' (the photograph of rock, the strata in it), or of the islands' own 'wood' 'grass' 'stone' 'pebbles'; scale: metres one picture is across; strong, patchy: how much of its light and dark, and of the broad patches, is laid on (1)
+  picture: 'art/desert-ground.webp',      // four greys two by two, as art/soil-2.webp has them, one for each ground
+  strata: null | { colours: [...], thick, tilt: [east, south] },      // bands in bare rock: metres of one on the whole, metres they rise for each metre
+  glsl: { pars, ground, light },    // its own words in the land's shader (what there is to use: the head of src/areas/land-shader.js): what makes it unlike the other seven
+  sky: { noon: {...}, ... },        // what a sky's name stands for while it is up (src/areas/desert-sky.js)
+  sea: null | {...}, rim: 'sea' | 'land',      // what is past its edge: open water, or ground going on to the horizon. LAND makes it from the lie of the land at the edge; `far(x, z)` if you want your own (the same again after 65,536 m); `rimGround`: its four grounds there
+  places: [{ name, x, z, radius, kind, peak }],      // what missions, the map and the table know by name (say the peak: else it has to be asked of the land at once)
+  base: { name, x, z, heading, length },      // an airfield of ours, if there is one
+  over(x, z, y),                    // the top of the stone if the point is inside an arch, else 0
+  scenery: {...},                   // more to stand on game.scenery while it is up
+  things(kit),                      // what stands about: a function, a promise or (best) a generator that stops for breath; built with `kit` (src/areas/kit.js, its head says all), given back whole by itself
+  scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'tree' | 'palm', per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
 };
 ```
+
+What it may import: **nothing that brings three.js** with `import ... from` (the file runs in a thread of its own as the heights are made: `src/areas/making-worker.js`): what builds things is fetched inside `things` with `import('./desert-things.js')`, and `kit.THREE` is there.
 
 The world of a country is 65,536 m square and repeats as home's does. Where `x, z` are "metres from the middle", the world's own are 32768 more.
 
 **The great land** (`src/areas/land.js`, `land-shader.js`): one set of rings round the eye that take their heights out of a picture (a "clipmap"): the same few triangles wherever he is, no pieces popping, finest within a kilometre. Budget for ground, scatter and things together: **no dearer than flying low over Harrow is today** (`tools/framecost.chrome.mjs`, view `field`; calls, triangles, sums a point), 40 MB on the chip at most, made in under four seconds on this machine behind the briefing, no step over 5 ms.
 What is seen and what is hit are the same ground to half a metre.
+
+How it is done (round 33), for who changes it:
+- `heights.js`: one grid of two-byte numbers, sent to the chip as it is; between its points the same curve in JavaScript (`curve`, `Heights.at`) and in the shader (`landAt`), one that never swings past the points (a cliff keeps its lip, a salt flat stays flat). `tools/areatest.chrome.mjs` lays 9,000 points of both over each other: 4 mm apart.
+- `making.js`: heights, leans, grounds, open sky, what grows: in two or three threads (`making-worker.js`; in the joined game `area-worker-*.js`, tools/join.mjs), or here in rows where there are none. Then sent in strips of a quarter of a megabyte. The hills' shadows for one sun: a sweep of 50 ms, in rows (`shadeRows`), done again when the sun has moved a third of a degree and ahead, behind a briefing, for the mission's sky.
+- `land.js`: a square of 8 x 8 laid some 600 times a frame, 5 m to a square by the eye and twice that each time the distance doubles (`K` = 80 squares away), each turning into the next size before it gets there, so that no crack and no jump is seen (`tools/areastest.node.mjs` holds every side against its neighbour's). Whatever is not in the picture is not laid. Two draws, and the rim.
+- On the chip: heights 8.5 MB, leans 10.7, grounds 10.7, shadows 5.3, open sky 1.3, what grows 2.7: 39 MB. In the script 14 MB.
+- Looking at it: `tools/areareal.chrome.mjs` (from anywhere, any sky), `tools/framecost.chrome.mjs . q=area=desert only=x views='{"x": ["noon", {...}]}'` (what it costs).
 
 ## The desert, laid out (act 3). Metres from the middle; x to the east, z to the south
 

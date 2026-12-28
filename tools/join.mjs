@@ -45,6 +45,13 @@ export async function painter({ maps = false } = {}) {
   return { name: path.basename(r.outputFiles[0].path), text: r.outputFiles[0].text };
 }
 
+// The threads that work out the heights of another country (src/areas/making-worker.js): the countries' plain numbers in one script. What they fetch to draw with (`import(...)`, their things) stays out of it.
+export async function areaWorker({ maps = false } = {}) {
+  const plain = { name: 'plain', setup(b) { b.onLoad({ filter: /\/src\/areas\/.*\.js$/ }, a => ({ contents: fs.readFileSync(a.path, 'utf8').replace(DYN, 'Promise.reject(new Error("not here"))'), loader: 'js', resolveDir: path.dirname(a.path) })); } };
+  const r = await esbuild().build({ entryPoints: { 'area-worker': 'src/areas/making-worker.js' }, bundle: true, minify: !maps, format: 'iife', target: 'safari16', charset: 'utf8', legalComments: 'none', footer: { js: END }, write: false, plugins: [plain], logLevel: 'error', absWorkingDir: root, outdir: path.join(root, 'game'), entryNames: '[name]-[hash]' });
+  return { name: path.basename(r.outputFiles[0].path), text: r.outputFiles[0].text };
+}
+
 export async function join({ one = false, out = dir, maps = false } = {}) {
   const main = read('src/main.js'), GROUPS = ['flight', 'menus'], lists = [...main.matchAll(/Promise\.all\(\[\s*((?:import\('\.\/[^']+'\),?\s*)+)\]\)/g)].map(m => [...m[1].matchAll(DYN)].map(q => 'src/' + q[1].slice(2)));
   if (lists.length !== 2) throw new Error('src/main.js asks for its scripts in another way than tools/join.mjs knows');
@@ -85,8 +92,9 @@ export async function join({ one = false, out = dir, maps = false } = {}) {
   const reach = (n, into = []) => { if (into.includes(n)) return into; into.push(n); for (const i of info.get(n).imports) if (i.kind === 'import-statement') reach(name(i.path), into); return into; };
   const first = reach(begin), soon = one ? [] : [door('group:flight'), door('group:menus')].flatMap(n => reach(n)), rest = [...new Set(one ? [] : later.flatMap(f => reach(door(f))))];
   const P = await painter(); text.set(P.name, P.text); rest.push(P.name); info.set(P.name, { imports: [] });
+  const W = await areaWorker(); text.set(W.name, W.text); rest.push(W.name); info.set(W.name, { imports: [] });
   const kb = n => Math.max(1, Math.round(zlib.gzipSync(text.get(n)).length / 1024)), use = [...new Set([...first, ...soon, ...rest])];
-  const J = { from: madeFrom(), main: begin, files: use.map(n => [n, kb(n), first.includes(n) ? 1 : soon.includes(n) ? 2 : 0]), at: Object.fromEntries([...(one ? [] : later.map(f => [f.slice(4), door(f)])), ['painter-worker.js', P.name]]) };
+  const J = { from: madeFrom(), main: begin, files: use.map(n => [n, kb(n), first.includes(n) ? 1 : soon.includes(n) ? 2 : 0]), at: Object.fromEntries([...(one ? [] : later.map(f => [f.slice(4), door(f)])), ['painter-worker.js', P.name], ['areas/making-worker.js', W.name]]) };
   for (const n of use) if (!text.get(n).trimEnd().endsWith(END) || !/^[\w.-]+-[A-Z0-9]{8}\.js$/.test(n)) throw new Error('not whole, or an unexpected name: ' + n);
   return { J, text: new Map(use.map(n => [n, text.get(n)])), info, ...(maps ? { maps: new Map(use.map(n => [n, text.get(n + '.map')])) } : {}) };
 }

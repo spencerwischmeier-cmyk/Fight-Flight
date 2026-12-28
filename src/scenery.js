@@ -48,6 +48,7 @@ import { InSight, lookFrom, seenAt, tidy } from './in-sight.js';
 import { Around, AROUND_PARS, AROUND_LEAN, AROUND_GROUND, AROUND_OPEN, AROUND_WET, AROUND_STONE } from './around.js';
 import { installCrew, yardLook } from './base-crew-mesh.js';
 import { FIELD, layoutBase, builder, buildField, buildLighthouse, fieldLamps, lighthouseLamps } from './base.js';
+import { bringAreas } from './areas/bring.js';
 
 export const LAND_VERT = /* glsl */`
 attribute vec2 aShade;       // sunlight that gets past the hills, and how open the spot is to the sky (worked out once)
@@ -1126,6 +1127,9 @@ export function install() {
 
   // the airfield: on the most level low strip of the largest island, with the ground levelled under it before
   // anything is shaded or drawn, so the mesh, the shadows and heightAt() all know the same ground
+  // (everything of the home islands goes into the scene by way of `stand`: while another country is up, src/areas/areas.js, all of it is out of the picture and out of the walk, and what is made meanwhile waits)
+  const stand = { list: [], in: true, add(...m) { for (const o of m) { this.list.push(o); if (this.in) jet.scene.add(o); } return this; }, remove(...m) { for (const o of m) { const i = this.list.indexOf(o); if (i >= 0) this.list.splice(i, 1); jet.scene.remove(o); } return this; },
+    show(on) { if (on === this.in) return; this.in = on; if (on) for (const o of this.list) jet.scene.add(o); else for (const o of this.list) jet.scene.remove(o); } };
   const big = islands.reduce((a, b) => (b.kind !== 'north' && (!a || b.size > a.size) ? b : a), null);
   const lighthouses = islands.filter(s => HEADLANDS[s.kind]).map(s => ({ isl: s, at: findHeadland(s, HEADLANDS[s.kind]) })).filter(l => l.at);
   const spot = big && findBase(big);
@@ -1176,7 +1180,7 @@ export function install() {
       uRoadIn: { value: new THREE.Vector4(Math.min(...segs.flatMap(s => [s[0], s[2]])) - isl.x - 40, Math.min(...segs.flatMap(s => [s[1], s[3]])) - isl.z - 40, Math.max(...segs.flatMap(s => [s[0], s[2]])) - isl.x + 40, Math.max(...segs.flatMap(s => [s[1], s[3]])) - isl.z + 40) } };
   };
   // the country round the airfield (around.js): gullies in the hills, every tree, walls and stones
-  const around = field ? new Around({ scene: jet.scene, isl: big, layout: field, heightAt: (x, z) => heightAt(islands, x, z), noise: world.noise, shared, builder }) : null;
+  const around = field ? new Around({ scene: stand, isl: big, layout: field, heightAt: (x, z) => heightAt(islands, x, z), noise: world.noise, shared, builder }) : null;
   const pictures = new LandPictures();
   if (around) shared.uCliff = around.u.uCliff; else { const t = new THREE.DataTexture(Uint8Array.of(128, 128, 128, 0), 1, 1); t.needsUpdate = true; shared.uCliff = { value: t }; }      // (the photograph of rock is every island's now)
   shared.uSoil = pictures.soil; pictures.also = () => around?._photo();
@@ -1196,7 +1200,7 @@ export function install() {
     });
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.name = isl.name;
-    jet.scene.add(mesh);
+    stand.add(mesh);
     return { isl, shade: shades[k], mesh, fade };
   });
 
@@ -1207,11 +1211,11 @@ export function install() {
   const SPLIT = 5, BESIDE = 260;
   const splitUp = (it, name, blank) => {
     const isl = it.isl, S = isl.n / SPLIT, far = new THREE.Mesh(blank(), it.mesh.material);
-    far.name = name + ' far parts'; far.visible = far.frustumCulled = false; far.renderOrder = -0.1; jet.scene.add(far);
+    far.name = name + ' far parts'; far.visible = far.frustumCulled = false; far.renderOrder = -0.1; stand.add(far);
     it.parts = []; it.joined = { mesh: far, key: -1, list: null };
     for (let q = 0; q < SPLIT * SPLIT; q++) {
       const i = (q % SPLIT) * S, j = Math.floor(q / SPLIT) * S, m = new THREE.Mesh(blank(), it.mesh.material);
-      m.name = name + ' ' + q; m.visible = false; m.renderOrder = -0.2; jet.scene.add(m);      // (what is near is drawn first, and hides the rest before it costs anything)
+      m.name = name + ' ' + q; m.visible = false; m.renderOrder = -0.2; stand.add(m);      // (what is near is drawn first, and hides the rest before it costs anything)
       it.parts.push({ mesh: m, at: [i, i + S, j, j + S], x: (i + S / 2) * isl.cell - isl.radius, z: (j + S / 2) * isl.cell - isl.radius, half: S / 2 * isl.cell, fine: null, rough: null, bare: null });
     }
   };
@@ -1272,7 +1276,7 @@ export function install() {
   let gorge = null, air = null;
   if (cleft) {
     const isl = cleft.isl, here = (x, z) => heightAt(islands, isl.x + x, isl.z + z);
-    const solidMesh = name => { const m = new THREE.Mesh(new THREE.BufferGeometry(), cleft.mesh.material); m.name = name; m.visible = false; jet.scene.add(m); return m; };
+    const solidMesh = name => { const m = new THREE.Mesh(new THREE.BufferGeometry(), cleft.mesh.material); m.name = name; m.visible = false; stand.add(m); return m; };
     splitUp(cleft, 'gorge', () => new THREE.BufferGeometry());
     const A = archMesh(), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(A.pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.nor, 3));
@@ -1282,7 +1286,7 @@ export function install() {
     w.setAttribute('position', new THREE.BufferAttribute(new Float32Array(W.pos), 3)); w.setAttribute('air', new THREE.BufferAttribute(new Float32Array(W.air), 4)); w.setIndex(W.idx); w.computeBoundingSphere();
     air = new THREE.Mesh(w, new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: cleft.fade }, vertexShader: AIR_VERT, fragmentShader: AIR_FRAG, side: THREE.DoubleSide, transparent: true, depthWrite: false,
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
-    air.name = 'falls and mist'; air.visible = false; jet.scene.add(air);
+    air.name = 'falls and mist'; air.visible = false; stand.add(air);
     gorge = publish(isl, (x, z) => heightAt(islands, x, z), W.falls);
   }
   const seeGorge = (c, fade) => {
@@ -1304,7 +1308,7 @@ export function install() {
     const isl = frost.isl, mat = frost.mesh.material, k = items.indexOf(frost), extras = [];
     // (one speck of each kind, so that the warm-up behind the title builds the shaders)
     const speck = (size, extra) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); if (!extra) { g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(6), 2, true)); g.setAttribute('aIce', new THREE.BufferAttribute(new Uint8Array(3), 1, true)); } return g; };
-    const thing = (name, material, geometry) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = false; jet.scene.add(m); return m; };
+    const thing = (name, material, geometry) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = false; stand.add(m); return m; };
     frost.mesh.geometry = speck(); frost.lazy = true; splitUp(frost, 'north', () => speck());
     const bergs = thing('icebergs', aloft(mat), speck()), floes = { value: null };
     const drift = thing('drift ice', new THREE.ShaderMaterial({ uniforms: { ...shared, uFade: frost.fade, uFloes: floes }, vertexShader: FLOE_VERT, fragmentShader: FLOE_FRAG, transparent: true, depthWrite: false,
@@ -1323,7 +1327,7 @@ export function install() {
       const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
       for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
+      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; stand.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
     // (a berg, or a tower of the ice front, is in the shadow that lies on the water where it stands)
     const shadeBergs = () => {
@@ -1425,7 +1429,7 @@ export function install() {
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(B.idx), 1));
     built = new THREE.Mesh(g, new THREE.ShaderMaterial(builtLook()));
     built.name = 'built'; built.frustumCulled = false;      // (placed in the shader, a copy of the world at a time)
-    jet.scene.add(built);
+    stand.add(built);
     shadeBuilt(shades);
   }
   // the airfield from close to (base-near.js), in place of its plain shapes: made a piece a frame on the title screen, or when somebody
@@ -1433,10 +1437,10 @@ export function install() {
   if (field) {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ ...builtLook(), uniforms: { ...builtLook().uniforms, ...yardLook(field) }, defines: { STRUCT: 1, CLOSE: 1 }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     for (const [k, n] of [['position', 3], ['normal', 3], ['aTint', 4], ['aShade', 2]]) m.geometry.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));      // (a speck, so that the warm-up builds the shader)
-    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; jet.scene.add(m);
+    m.name = 'airfield close to'; m.frustumCulled = false; m.visible = false; m.renderOrder = 0.5; stand.add(m);
     const b = builder(), N = nearJobs(b, field, (x, z) => heightAt(islands, x, z), FIELD.runL);
-    close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: jet.scene, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
-    close.ground = new FieldGround({ scene: jet.scene, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared: { ...shared, uLamps: lamps } }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
+    close = { mesh: m, dim: null, tasks: N.jobs, casts: N.casts, yard: [], ready: false, crew: installCrew({ scene: stand, look: builtLook, field, sun: () => atmo.sunDir }) };      // (crew: people, vehicles, parked aircraft: base-crew.js)
+    close.ground = new FieldGround({ scene: stand, field, ground: (x, z) => heightAt(islands, x, z), material: m.material, shared: { ...shared, uLamps: lamps } }); close.tasks.push(...close.ground.tasks);      // (its lamps and its grass: base-lamps.js)
     let nor, col, pos;                                        // (into the graphics chip's lists, in three parts)
     close.tasks.push(() => {
       const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)
@@ -1512,7 +1516,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // one of the two is drawn (neither when the town is behind the camera or lost in the haze)
   const townMat = new THREE.ShaderMaterial(builtLook());
   if (around) { around.stones.material = new THREE.ShaderMaterial({ ...builtLook(), defines: { STRUCT: 1, STONY: 1 } }); around.onReady = () => { const sh = items.map(i => i.shade); around.shade(sh[islands.indexOf(big)].lit); shadeThing(around, sh); }; }
-  for (const t of towns) { t.mesh = new TownMesh({ t, scene: jet.scene, look: builtLook, sun: () => atmo.sunDir, shade: m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade)) }); t.map.value = t.mesh.tex; }
+  for (const t of towns) { t.mesh = new TownMesh({ t, scene: stand, look: builtLook, sun: () => atmo.sunDir, shade: m => shadeThing({ isl: t.isl, meshes: [m] }, items.map(i => i.shade)) }); t.map.value = t.mesh.tex; }
   // the rocks at the foot of the cliffs (crags.js): one mesh an island in the same material, drawn from within 5 km of its shore
   const crags = islands.filter(s => CRAGS[s.kind] || s === big).map(isl => {
     const b = builder(), g = new THREE.BufferGeometry(), kind = CRAGS[isl.kind];
@@ -1526,12 +1530,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     const places = tidy(b.pos, g.index.array, 0, b.idx.length, { cell: 500, nor: b.nor });
-    const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; jet.scene.add(m);
+    const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; stand.add(m);
     return { isl, meshes: [m] };
   });
-  for (const t of villages) { const q = new Village(t, null, townMat, m => thingSteps({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
-  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl: haven, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); }
-  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl, meshes: [m] }, items.map(i => i.shade))); jet.scene.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
+  for (const t of villages) { const q = new Village(t, null, townMat, m => thingSteps({ isl: t.isl, meshes: [m] }, items.map(i => i.shade))); stand.add(q.meshes[0]); crags.push(q); }      // (shaded with the rocks, whenever the light changes)
+  if (haven) { const q = new Harbour(haven, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl: haven, meshes: [m] }, items.map(i => i.shade))); stand.add(q.meshes[0]); crags.push(q); }
+  { const isl = islands.find(q => q.name === VIADUCT.island); if (isl) { const q = new Viaduct(isl, (x, z) => heightAt(islands, x, z), townMat, m => thingSteps({ isl, meshes: [m] }, items.map(i => i.shade))); stand.add(q.meshes[0]); crags.push(q); } }      // (the old line over the cove: viaduct.js)
   // the hills' shadow on every wall of a town, from the shadow on the ground it stands on
   let hourly = null;      // (the hour's shadows on one thing, half laid: shadePart)
   // (a loop of its own: a quarter quicker than inside the steps)
@@ -1569,7 +1573,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     }
   };
   // the trees of the woods on the same islands (trees.js)
-  const trees = towns.length ? new Trees({ scene: jet.scene, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value, roads: countryOf(t.isl),
+  const trees = towns.length ? new Trees({ scene: stand, shared, pics: around?.uPics, homes: towns.map(t => ({ isl: t.isl, lie: pictures.of.get(t.isl.name)?.u, uTown: countryOf(t.isl).uTown.value, roads: countryOf(t.isl),
     shade: () => items.find(it => it.isl === t.isl).shade, fine: !!t.isl.worn, field: field && t.isl === big ? new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) : null }))
     .concat(cleft ? [{ isl: cleft.isl, lie: pictures.of.get(cleft.isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => cleft.shade, field: null, fine: true }] : [])
     .concat(islands.filter(s => s.name === 'Kiln Head' && s.worn).map(isl => ({ isl, lie: pictures.of.get(isl.name)?.u, uTown: new THREE.Vector4(9e5, 9e5, 1, 0), shade: () => items.find(it => it.isl === isl).shade, field: null, fine: true })))
@@ -1592,11 +1596,11 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     }));
     lights.name = 'lamps'; lights.frustumCulled = false;
-    jet.scene.add(lights);
+    stand.add(lights);
   }
 
   // boats, birds, whales, smoke, cars and beams (life.js)
-  const life = off ? null : new Life({ scene: jet.scene, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.flatMap(t => t.roads),
+  const life = off ? null : new Life({ scene: stand, shared, lamps, heightAt: (x, z) => heightAt(islands, x, z), roads: towns.flatMap(t => [...t.roads, ...drivesOf(t)]), grid: towns.flatMap(t => t.roads),
     lighthouses: lampList.length ? lighthouses.map((l, k) => { const [x, y, z] = lighthouseLamps(l.at, k)[0]; return { x, y, z }; }) : [],
     chimneys: towns.map(t => { const p = spotOf(t, STACK.u + 6, STACK.v); return { x: p.x, z: p.z, y: t.height + STACK.high, size: 6 }; }).concat(villages.flatMap(t => villageSmoke(t, (x, z) => heightAt(islands, x, z)).map(p => ({ ...p, ...STOVE })))).concat(haven ? [chimney()] : []), towns });
 
@@ -1620,6 +1624,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // Just before each frame is drawn: put every island at its copy nearest the camera. (The jet's hop across the
   // world's seam moves the camera a whole world along, and this moves the islands with it in the same frame.)
   world.onRender = (camera, time) => {
+    if (game.areas?.up) { abroad(game.areas.up, camera, time); return; }      // (another country lies there: src/areas/)
     const step = world.qualityName === 'smooth' ? 2 : 1;
     if (step !== detail) setDetail(step);
     const cx = camera.position.x, cz = camera.position.z; lookFrom(camera, world.height);
@@ -1647,6 +1652,15 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     northernLight();
     if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); }      // (it does not rain in the hangar's showroom)
     else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
+  };
+
+  // ...and the same while another country is up (src/areas/): the light, the sky's changes and the weather are the same; the land is its own
+  const abroad = (land, camera, time) => {
+    lookFrom(camera, world.height); const e = world.sunAtCamera; shared.uFill.value = 0.065 * (0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]);
+    shared.uPlain.value = world.qualityName === 'smooth' ? 1 : 0; shared.uEase.value = (world.spare ?? 0) / 3; dayNumbers(shared.uSunDir.value, shared.uDayK.value);
+    shared.uTime.value = time; shared.uAmbK.value = look.amb; shared.uSunK.value = look.sun; world.chill?.(0); falls = 0;
+    change.step(time); hours.step(time, game.started && !change.to && !jet.studio); northernLight(); if (!game.hid) land.relight(); land.update(camera, time);
+    if (jet.studio) { if (storm.on || storm.wet || storm.shreds?.mesh.visible) storm.rest(); } else if (storm.on) weather(camera, time); else { storm.strength = 0.45 + 0.55 * (game.rig?.feel ?? 1); storm.update(camera, time); }
   };
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
@@ -1755,6 +1769,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   let shading = 0;
   // (as the weather turns in flight: a piece a frame, where all at once it was a frame of 12 ms)
   const shadeSoon = name => {
+    if (game.areas?.up) { stale = true; return; }
     const sh = shadesOf(name), mine = ++shading, go = f => jobs.push(() => { if (mine === shading) f(); });
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];
     if (items.length) go(() => setDetail(detail));
@@ -1763,7 +1778,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // A mission's sky is laid out behind its briefing, where nothing of the world is seen (game.hid): the shadows on every island, town and house a piece a frame, and what the aircraft mirror under it.
   // All at once, as the picture cut to the flight, they were its longest frame. Back at the menu the sky that is up is laid again, the same way.
   let laid = null, laying = null, laidField = false, owed = 0;                         // the sky whose shadows lie on the land in place of those of the sky that is up; whose are being laid
+  // While another country is up (src/areas/) nothing of all that is laid on the home islands: `stale` says that it is owed them, and they have it as they come back. The country's own shadows are laid behind the briefing the same way
+  let stale = false, readied = null; const halfAsked = new Set(), homeAgain = () => { for (const n of halfAsked) asked.delete(n); halfAsked.clear(); if (!stale) return; stale = false; shading++; laying = null; laid = 'nothing since another country'; owed = 1; }, sunOf = new THREE.Vector3();
+  const layAbroad = L => {
+    const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && skies[b] ? b : sky, S = to === sky ? null : atmo.kept.get(to); if (to !== sky && !S) return;
+    if (!game.started) L.relight?.(game.hid ? 4 : 2, S ? sunOf.set(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el)) : atmo.sunDir);
+    if (to === sky) { readied = null; return; } if (readied === to || change.to || jobs.some(j => j.sky === to)) return; readied = to;
+    push(to, () => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } }, () => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
+  };
   const layAhead = () => {
+    if (game.areas?.up) { layAbroad(game.areas.up); return; }
     const b = (game.missions?.briefed ?? game.menus?.picking)?.sky, to = !game.started && game.hid && b && b !== sky && skies[b] ? b : sky;
     if (to === sky && !laid && !laying) return;           // (as nearly always)
     if (owed) { if (--owed) return; if (!game.hid && !game.started) { shadeLand(sky); return; } }      // (a flight has just ended under another sky: is the world still to be seen, once its page is up?)
@@ -1786,6 +1810,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     go(() => { laid = to === sky ? null : to; laying = null; laidField = whole; });
   };
   const shadeLand = name => {                             // the shadows the hills throw with the sun where that sky has it
+    if (game.areas?.up) { stale = true; shading++; laid = laying = null; return; }
     const sh = shadesOf(name); shading++; const there = laid === name && !laying; laid = laying = null;
     if (there) { for (const it of items) if (it.lazy) it.plan(); if (laidField !== !!close?.ready) shadeClose(sh[islands.indexOf(big)]); for (const t of towns) t.mesh?.moved?.(); return; }      // (laid behind the briefing: only what has been built since)
     for (let k = 0; k < items.length; k++) if (!items[k].lazy) items[k].shade = sh[k];      // (the north sees to its own: its plan)
@@ -1809,7 +1834,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     shared.uSunLow.value.set(lo[0], lo[1], lo[2]); shared.uSunHigh.value.set(hi[0], hi[1], hi[2]);
     shared.uAmbSky.value.set(am[0], am[1], am[2]);
     look.amb = p.landAmb; look.sun = p.landSun;
-    if (later) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
+    if (later && !game.areas?.up) { laid = laid && laid !== name ? laid : `${sky} as it was`; laying = null; owed = 2; shading++; } else shadeLand(name);
     // the jets: what their paint and canopies reflect
     let env = envFor.get(name);
     if (!env && jet.skyChanged) envFor.set(name, env = jet.skyChanged(undefined, name));
@@ -1838,6 +1863,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!skies[name]) return false;
     if (mirrors) turnsTo.add(name);
     if (aside.length) for (const j of aside.splice(0)) (j.sky === name ? jobs : aside).push(j);          // (it is wanted after all)
+    if (game.areas?.up) halfAsked.add(name);              // (without the shadows of the home islands: those are asked for once they are back)
     if (asked.has(name)) { if (mirrors) push(name, () => mirrorOf(name)); prepareLate(name); return true; }
     asked.add(name);
     let slices = null;                                    // (its clouds, a slice a frame: in one go they were a tenth of a second)
@@ -1847,7 +1873,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       if (r.done) cloudsFor.set(name, r.value === duskClouds ? r.value : leanMap(r.value)); else jobs.unshift(slice);
     };
     push(name, slice);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
+    if (!game.areas?.up) for (let k = 0; k < islands.length; k++) if (!items[k].lazy || northNear < COMING) push(name, ...shadeSteps(name, k));
     push(name, ...atmo.pieces(name, skies[name]));
     if (mirrors) push(name, () => mirrorOf(name));
     prepareLate(name);
@@ -1857,12 +1883,12 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const late = {}, prepareLate = name => {
     const key = keyOf(name); if (!late[name] || asked.has(key)) return;
     asked.add(key);
-    for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, ...shadeSteps(key, k, late[name]));
+    if (!game.areas?.up) for (let k = 0; k < islands.length; k++) if (!items[k].lazy) push(name, ...shadeSteps(key, k, late[name]));
     push(name, ...atmo.pieces(key, late[name]));
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
-  const bare = () => { const C = storm.caps; return C?._look && C.found && (game.scenery?.islands ?? islands).find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); }, capsLook = () => { const isl = bare(); if (isl) storm.caps._look(isl, 4); return !!isl; };
+  const bare = () => { const C = storm.caps; return C?._look && C.found && (game.scenery?.islands ?? islands).find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !s.place && !C.found.has(s)); }, capsLook = () => { const isl = bare(); if (isl) storm.caps._look(isl, 4); return !!isl; };
   const capsAhead = () => { const C = storm.caps, isl = bare(); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
   let idle = 0;
   on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
@@ -1889,7 +1915,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const between = { name: null, sh: [] }, bearers = [...towns, ...crags, ...(around ? [around] : [])];
   // (`slowly`: a part at a time as the hour turns, a millisecond of it a frame; a part was one frame of 7 to 13 ms the first time round)
   const turnOn = () => { if (hourly && some(hourly, 0.7)) hourly = null; };
-  const shadePart = (i, name, k, slowly) => { if (hourly) { whole(hourly); hourly = null; } const it = partSteps(i, name, k); if (slowly) hourly = it; else whole(it); };
+  const shadePart = (i, name, k, slowly) => { if (game.areas?.up) return; if (hourly) { whole(hourly); hourly = null; } const it = partSteps(i, name, k); if (slowly) hourly = it; else whole(it); };
   const partSteps = function* (i, name, k) {
     const a = shadesOf(name), b = shadesOf(keyOf(name), null, late[name]);
     if (between.name !== name) { const sh = []; for (const s of a) { sh.push(s && { lit: s.lit.slice(), open: s.open, edge: s.edge.slice() }); yield; } between.name = name; between.sh = sh; }
@@ -1913,7 +1939,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!jet.studio) jet.scene.environmentIntensity = p.env;
   };
   const hours = new Hours({ atmo, world, skies, late, light, shade: shadePart, parts: items.length + 1 + bearers.length,
-    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy) });
+    ready: name => !!late[name] && atmo.kept.has(keyOf(name)) && (game.areas?.up || !!shadeFor.get(keyOf(name))?.every((s, k) => s || items[k]?.lazy)) });
   hours.sky(sky);
   const change = makeSkyChange({ atmo, world, skies, storm, setSky, hour: () => hours.here(), prepareSky: name => prepareSky(name, true), now: () => sky, busy: () => jobs.length > 0,
     clouds: cloudsOf, shade: shadeSoon, weather: wake, turned: name => { hours.spent.delete(name); if (sky !== name) { sky = name; mood(); emit('sky:change', name); } },
@@ -2012,6 +2038,11 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     buildMs: Math.round(performance.now() - t0),
   };
   installPlaces();                                         // the name of a place as one gets there
+  const lampMesh = list => {                                // lamps of a country's own, in the same points as home's
+    const n = list.length, put = o => { const a = new Float32Array(n * 3); list.forEach((l, i) => a.set(l.slice(o, o + 3), i * 3)); return new THREE.BufferAttribute(a, 3); }, g = new THREE.BufferGeometry();
+    g.setAttribute('position', put(0)); g.setAttribute('aCol', put(3)); g.setAttribute('aLamp', put(6)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: lights.material.uniforms, vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.name = 'lamps abroad'; m.frustumCulled = false; return m;
+  };
+  if (!off) bringAreas({ stand, homeAgain, scene: jet.scene, renderer: world.renderer, camera: game.camera, world, shared, lamps, builtLook, builder, pictures, lampMesh, sun: () => atmo.sunDir, sky: () => sky });
   emit('scenery:ready');
   if (home !== 'dusk') setSky(home);                      // ?sky=night in the page address, for looking at one
 }
