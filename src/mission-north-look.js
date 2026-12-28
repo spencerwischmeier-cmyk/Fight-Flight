@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { withFar } from './effects.js';
 import { NORTH } from './north.js';
-import { readyFalls, drawFalls, hideFalls } from './north-white.js';
+import { readyFalls, drawFalls, hideFalls, makeLamps } from './north-white.js';
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Vector3(1, 1, 1), W = 65536, wrap = d => d - W * Math.round(d / W);
 function dice(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -68,10 +68,10 @@ export function lorryShape() {
 }
 // The inside of the cave, painted: 640 m across and 46 high, seen from the water. Blue where the day comes through the ice at its roof and its sides, black behind; and along the quay in there a row of lamps, with their light on the wall and in the water before them.
 export function caveShape() {
-  const P = painted(), rnd = dice(4711), NX = 80, NY = 9, LAMPS = [-268, -205, -150, -92, -38, 14, 70, 118, 176, 231, 280].map(x => [x + 14 * (rnd() - 0.5), 17 + 5 * rnd(), 0.6 + 0.8 * rnd()]), rib = Array.from({ length: NX + 1 }, () => rnd());
+  const P = painted(), rnd = dice(4711), NX = 80, NY = 9, LAMPS = [-262, -214, -128, -96, -30, 38, 62, 131, 204, 236, 288].map(x => [x + 10 * (rnd() - 0.5), 13 + 9 * rnd(), 0.35 + 0.8 * rnd() ** 1.5]), rib = Array.from({ length: NX + 1 }, () => rnd());
   const at = (i, j) => [-320 + 640 * i / NX, -3 + 49 * j / NY, 0], hue = ([x, y], i) => {
     const up = Math.max(0, (y - 26) / 20), side = Math.max(0, 1 - (320 - Math.abs(x)) / 70), blue = (0.10 + 0.9 * rib[i]) * (up * up * 0.85 + side * 0.5) + 0.018; let r = 0.045 * blue, g = 0.20 * blue, b = 0.30 * blue;
-    for (const [lx, ly, k] of LAMPS) { const d = Math.hypot(x - lx, (y - ly) * 0.9), w = k * (0.42 * Math.exp(-d * d / 190) + 0.10 * Math.exp(-d / 26)) + (y < 6 ? 0.22 * k * Math.exp(-Math.abs(x - lx) / 5) : 0); r += w; g += 0.55 * w; b += 0.19 * w; } return [r, g, b]; };
+    for (const [lx, ly, k] of LAMPS) { const d = Math.hypot(x - lx, (y - ly) * 0.9), w = k * (0.42 * Math.exp(-d * d / 110) + 0.055 * Math.exp(-d / 20)) + (y < 6 ? 0.22 * k * Math.exp(-Math.abs(x - lx) / 5) : 0); r += w; g += 0.55 * w; b += 0.19 * w; } return [r, g, b]; };
   const tri = P.each; for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [at(a, b), hue(at(a, b), a)]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); }
   for (const [x, y, k] of LAMPS) P.box(x - 1.3, x + 1.3, y - 0.9, y + 0.9, 0.6, 1.4, [5 * k + 2, 3 * k + 1.2, 1.2 * k + 0.4]); return P.done();
 }
@@ -106,10 +106,11 @@ export function putFront(F) {
   };
 }
 
-export function readyBoats(n) { if (boats || !scene()?.add) return boats; const m = boats = new THREE.InstancedMesh(boatShape(), paint(), n); m.name = 'boats of Candle Bay'; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); return m; }
+export function readyBoats(n) { if (boats || !scene()?.add) return boats; const m = boats = new THREE.InstancedMesh(boatShape(), paint(), n); m.name = 'boats of Candle Bay'; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene().add(m); m.lamps = makeLamps(n); return m; }
 export function putBoats(n) {
   if (!readyBoats(n)) return null; boats.visible = true;
-  return { lay(list, t) { boats.count = 0; for (const b of list) if (b.state === 'out') { const f = b.f, a = b.i * 1.7; boats.setMatrixAt(boats.count++, _m.compose(_p.set(f.pos.x, 0.3 + 0.35 * Math.sin(t * 1.3 + a), f.pos.z), _q.setFromEuler(_e.set(0.045 * Math.sin(t * 1.1 + a), Math.atan2(-f.fwd.x, -f.fwd.z), 0.09 * Math.sin(t * 0.9 + a * 2))), _s.set(1.35, 1.35, 1.35))); } boats.instanceMatrix.needsUpdate = true; }, remove() { boats.visible = false; } };
+  return { lay(list, t) { boats.count = 0; for (const b of list) if (b.state === 'out') { const f = b.f, a = b.i * 1.7; boats.setMatrixAt(boats.count++, _m.compose(_p.set(f.pos.x, 0.3 + 0.35 * Math.sin(t * 1.3 + a), f.pos.z), _q.setFromEuler(_e.set(0.045 * Math.sin(t * 1.1 + a), Math.atan2(-f.fwd.x, -f.fwd.z), 0.09 * Math.sin(t * 0.9 + a * 2))), _s.set(1.35, 1.35, 1.35))); } boats.instanceMatrix.needsUpdate = true;
+    let k = 0; for (const b of list) if (b.state === 'out') boats.lamps.lay(k++, b.f.pos.x, 9.5, b.f.pos.z, 0.85 + 0.15 * Math.sin(t * 2.1 + b.i * 1.9)); boats.lamps.end(k); }, remove() { boats.visible = boats.lamps.visible = false; } };
 }
 
 // The west wall: the lips of snow, the rock over the batteries, the lorries on the road

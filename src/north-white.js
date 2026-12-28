@@ -4,7 +4,7 @@
 // -cornice, -silence, -icebreaker); all of it goes by the fight's own clock, so it stands still in a pause. The sums are plain and run in Node (tools/missionnorthtest.node.mjs); nothing is made anew in flight.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { FAR_PARS, lights, withFar } from './effects.js';
+import { FAR_PARS, lights } from './effects.js';
 import { AIR_GLSL } from './air.js';
 import { wantBoil } from './boil-picture.js';
 
@@ -76,8 +76,8 @@ function calving(F, j, was, dt) {
   while (j.n < 30 && t > 0.15 + j.n * 0.09) { j.n++; at(rnd(half * 0.95), 22 + 8 * Math.random(), j.high * (0.35 + 0.6 * Math.random()), _a); F.block(_a.x, _a.y, _a.z, j.dx * (4 + 12 * Math.random()) + j.sx * rnd(4), rnd(3), j.dz * (4 + 12 * Math.random()) + j.sz * rnd(4), 3 + 15 * Math.random() ** 2.2); if (j.n % 5 === 0) F.puff(_a.x, _a.y, _a.z, j.dx * 8, -9, j.dz * 8, 2.4, 7, 26, 0.75, 0.7, 0.35); }
   // the water: a curtain that goes up and falls back, one that rolls out over it, and the wave
   if (!j.hit && t > 1.75) {
-    j.hit = 1; for (let i = 0; i < 13; i++) { const s = (i / 12 - 0.5) * 1.02 * j.wide, k = 1 - 0.55 * Math.abs(i / 6 - 1) + 0.25 * rnd(); at(s, 34, 4, _a); F.puff(_a.x, _a.y, _a.z, j.dx * 9 + j.sx * s * 0.05, 30 + 24 * k, j.dz * 9 + j.sz * s * 0.05, 5 + 1.6 * k, 9, 25 + 11 * k, 1, 0.42, 1); }
-    for (let i = 0; i < 9; i++) { const s = (i / 8 - 0.5) * 1.15 * j.wide; at(s, 48, 6, _a); F.puff(_a.x, _a.y, _a.z, j.dx * 30 + j.sx * s * 0.16, 5, j.dz * 30 + j.sz * s * 0.16, 8 + 3 * Math.random(), 13, 48 + 16 * Math.random(), 0.9, 0.42); }
+    j.hit = 1; for (let i = 0; i < 13; i++) { const s = (i / 12 - 0.5) * 1.02 * j.wide, k = 1 - 0.55 * Math.abs(i / 6 - 1) + 0.25 * rnd(); at(s, 34, 4, _a); F.puff(_a.x, _a.y, _a.z, j.dx * 9 + j.sx * s * 0.05, 44 + 30 * k, j.dz * 9 + j.sz * s * 0.05, 6.4 + 1.8 * k, 13, 40 + 16 * k, 1, 0.34, 1); }
+    for (let i = 0; i < 9; i++) { const s = (i / 8 - 0.5) * 1.15 * j.wide; at(s, 48, 6, _a); F.puff(_a.x, _a.y, _a.z, j.dx * 30 + j.sx * s * 0.16, 5, j.dz * 30 + j.sz * s * 0.16, 9 + 3 * Math.random(), 16, 58 + 18 * Math.random(), 1, 0.40); }
     for (let i = 0; i < 12; i++) { at(rnd(half), 36, 4, _a); F.block(_a.x, _a.y, _a.z, j.dx * (6 + 18 * Math.random()) + j.sx * rnd(9), 13 + 17 * Math.random(), j.dz * (6 + 18 * Math.random()) + j.sz * rnd(9), 1.5 + 4 * Math.random()); }
     at(0, 40, 0, _a); F.wave(_a.x, _a.z, j.dx, j.dz, j.wide, 8.5);
   }
@@ -88,12 +88,12 @@ function sliding(F, j, was, dt) {
   const t = j.t, k = clamp(t / j.secs) ** 1.5, half = j.wide / 2;
   if (was === 0) for (let i = 0; i < 26; i++) { const s = rnd(half * 0.8), x = j.x + j.sx * s - j.dx * 10, z = j.z + j.sz * s - j.dz * 10; F.block(x, (F.ground(x, z) ?? 0) + 14 + 12 * Math.random(), z, j.dx * (10 + 15 * Math.random()), 2, j.dz * (10 + 15 * Math.random()), 4 + 11 * Math.random() ** 2); }
   // (the front of it: a new head every so often, thrown on down the wall and left behind by the next; the higher parts hang back along the rock)
-  while (t < j.secs && j.n * 0.17 < t) { j.n++; const s = rnd(half * (0.75 + 0.35 * k)), x = j.x + j.dx * j.long * k + j.sx * s, z = j.z + j.dz * j.long * k + j.sz * s, y = Math.max(0, F.ground(x, z) ?? 0), v = 26 + 40 * k; F.puff(x, y + 14 + 16 * k, z, j.dx * v * 0.75, -v * 0.55 * (1 - k * k), j.dz * v * 0.75, 5 + 4 * k, 15 + 14 * k, 48 + 42 * k + 14 * Math.random(), 1, 0.7); }
+  while (t < j.secs && j.n * 0.125 < t) { j.n++; const s = rnd(half * (0.75 + 0.35 * k)), x = j.x + j.dx * j.long * k + j.sx * s, z = j.z + j.dz * j.long * k + j.sz * s, y = Math.max(0, F.ground(x, z) ?? 0), v = 26 + 40 * k; F.puff(x, y + 14 + 16 * k, z, j.dx * v * 0.75, -v * 0.55 * (1 - k * k), j.dz * v * 0.75, 5 + 4 * k, 22 + 16 * k, 58 + 52 * k + 16 * Math.random(), 1, 0.7); }
   // at the foot it spreads, rolls out over the level, and stands there
   if (!j.m && t >= j.secs * 0.97) {
     j.m = 1; const x = j.x + j.dx * j.long, z = j.z + j.dz * j.long, y = Math.max(0, F.ground(x, z) ?? 0);
-    for (let i = 0; i < 15; i++) { const a = (i / 14 - 0.5) * 2.5, c = Math.cos(a), s = Math.sin(a), v = (34 + 20 * Math.random()) * (0.55 + 0.45 * c); F.puff(x + j.sx * s * half * 0.8, y + 16, z + j.sz * s * half * 0.8, (j.dx * c + j.sx * s) * v, 7 + 8 * Math.random(), (j.dz * c + j.sz * s) * v, 12 + 6 * Math.random(), 26, 78 + 34 * Math.random(), 1, 0.36); }
-    for (let i = 0; i < 6; i++) F.puff(x + rnd(half) + j.dx * 50 * i / 5, y + 40 + 30 * Math.random(), z + rnd(half) + j.dz * 50 * i / 5, j.dx * 12, 5, j.dz * 12, 26 + 8 * Math.random(), 60, 130 + 40 * Math.random(), 0.42, 0.3);
+    for (let i = 0; i < 15; i++) { const a = (i / 14 - 0.5) * 2.5, c = Math.cos(a), s = Math.sin(a), v = (44 + 26 * Math.random()) * (0.5 + 0.5 * c); F.puff(x + j.sx * s * half * 0.8, y + 16, z + j.sz * s * half * 0.8, (j.dx * c + j.sx * s) * v, 7 + 8 * Math.random(), (j.dz * c + j.sz * s) * v, 13 + 7 * Math.random(), 34, 100 + 42 * Math.random(), 1, 0.34); }
+    for (let i = 0; i < 6; i++) F.puff(x + rnd(half) + j.dx * 50 * i / 5, y + 40 + 30 * Math.random(), z + rnd(half) + j.dz * 50 * i / 5, j.dx * 12, 5, j.dz * 12, 28 + 8 * Math.random(), 75, 165 + 45 * Math.random(), 0.42, 0.3);
   }
   return j.m > 0;
 }
@@ -124,7 +124,7 @@ void main() {
   float z = sqrt(max(1.0 - r * r, 0.0)); vec3 n = vec3(vUv * 0.85, z);
   // (snow in the air passes the light on from grain to grain: its dark side is half as bright as the other, not a tenth, and it glows with the sun behind it)
   float sun = max(0.40 + 0.60 * dot(n, vSun) + 0.75 * dot(lean, vSun.xy), 0.05) * (0.55 + 0.75 * m) + pow(max(-vSun.z, 0.0), 3.0) * (1.0 - a) * 0.7, sky = (0.62 + 0.30 * dot(n, vUp) + 0.35 * dot(lean, vUp.xy)) * (0.5 + 0.8 * m);
-  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.25 * vLit + uSmokeSky * sky * 1.55;
+  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.25 * vLit + uSmokeSky * sky * 2.05;
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 // The wave: a strip that runs out from the front of the ice, further round the longer it runs. aRun: from (x, z), toward (x, z). aBig: half its length, its height, its age in seconds and of its life
@@ -145,9 +145,23 @@ void main() {
   // white where it breaks, along the crest, and in rags down its back; the face of it is water, green where the light comes through
   float crest = smoothstep(0.30, 0.62, k) * (1.0 - smoothstep(0.66, 0.86, k)), back = (1.0 - smoothstep(0.1, 0.62, k)) * smoothstep(0.02, 0.22, k), white = clamp(crest * (0.35 + 1.4 * n) + back * smoothstep(0.40, 0.62, n) * 0.9, 0.0, 1.0) * (1.0 - 0.6 * vOld);
   float a = max(white, 0.80 * smoothstep(0.0, 0.25, k) * (1.0 - smoothstep(0.80, 1.0, k))) * (1.0 - smoothstep(0.55, 1.0, vOld)); if (a < 0.01) discard;
-  vec3 snow = (uSmokeSun * 0.45 + uSmokeSky * 1.0) * (0.6 + 0.6 * n), sea = uSmokeSky * vec3(0.20, 0.36, 0.40) + uSmokeSun * vec3(0.02, 0.07, 0.07);
+  vec3 snow = (uSmokeSun * 0.35 + uSmokeSky * 2.0) * (0.6 + 0.6 * n), sea = uSmokeSky * vec3(0.09, 0.22, 0.26) + uSmokeSun * vec3(0.01, 0.04, 0.045);
   gl_FragColor = vec4(mix(uHaze, mix(sea, snow, white), vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
+
+// The blocks: ice, white where the sun is on it and blue where it is not
+const ICE_VERT = /* glsl */`
+uniform float uHazeB, uLit; uniform vec3 uSunDir, uSmokeSun, uSmokeSky; varying vec3 vCol, vLeft; varying float vDist;
+${AIR_GLSL}
+void main() {
+  vec4 p = instanceMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(instanceMatrix) * normal); vDist = length(cameraPosition - p.xyz); float sun = max(dot(n, uSunDir), 0.0), up = 0.5 + 0.5 * n.y, grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11));
+  vCol = vec3(0.86, 0.95, 1.0) * (mix(uSmokeSun, vec3(grey), 0.4) * sun * 1.3 * uLit + uSmokeSky * (0.75 + 0.95 * up)) + vec3(0.02, 0.10, 0.14) * uSmokeSky.g * (1.0 - up);
+  vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist); gl_Position = projectionMatrix * viewMatrix * p;
+}`;
+const ICE_FRAG = /* glsl */`
+uniform vec3 uHaze; varying vec3 vCol, vLeft; varying float vDist;
+${FAR_PARS}
+void main() { float a = 1.0 - cloudInFront(vDist); if (a < 0.02) discard; gl_FragColor = vec4(mix(uHaze, vCol, vLeft), 1.0); }`;
 
 let one = null;
 export function readyFalls() {
@@ -160,11 +174,36 @@ export function readyFalls() {
   { const g = new THREE.InstancedBufferGeometry(), P = [], X = [], N = 28, K = 7; for (let i = 0; i <= N; i++) for (let j = 0; j <= K; j++) P.push(i / N * 2 - 1, j / K, 0); for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const a = i * (K + 1) + j; X.push(a, a + 1, a + K + 2, a, a + K + 2, a + K + 1); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setIndex(X); g.setAttribute('aRun', dyn(WAVES, 4)); g.setAttribute('aBig', dyn(WAVES, 4)); g.instanceCount = 0; F.waves = soft('wave from the ice', g, WAVE_VERT, WAVE_FRAG, 0.2); }
   { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = Math.sign(p.getX(i)), y = Math.sign(p.getY(i)), z = Math.sign(p.getZ(i)), h = (a, b) => 0.36 + 0.2 * Math.abs(Math.sin(12.9 * (x * a + y * b + z * 1.7 + 5))); p.setXYZ(i, x * h(1, 2.3), y * h(2.1, 0.7), z * h(0.4, 3.1)); } g.computeVertexNormals();
-    const m = F.stones = new THREE.InstancedMesh(g, withFar(new THREE.MeshStandardMaterial({ color: 0xbfd9e6, roughness: 0.55, metalness: 0 }), far), BLOCKS); m.name = 'blocks of ice'; m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
+    const m = F.stones = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ name: 'blocks of ice', uniforms: { ...U, uLit: F.uLit = { value: 1 } }, vertexShader: ICE_VERT, fragmentShader: ICE_FRAG }), BLOCKS); m.name = 'blocks of ice'; m.count = 0; m.frustumCulled = false; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
   return F;
 }
 // is there sun up there, or does the mountain have it?
 const sunny = p => { const S = game.scenery, s = game.jet?.far?.uSunDir?.value; if (!S?.landBetween || !s || s.y < 0.02) return 1; _a.set(p.x, p.y + p.r0, p.z); _b.set(p.x + s.x * 3200, _a.y + s.y * 3200, p.z + s.z * 3200); return S.landBetween(_a, _b) ? 0.10 : 1; };
+// Lamps on the water, for whoever is looked for by them (the boats of Candle Bay): a warm point that never grows smaller than the eye can hold, a soft ring of light round it, and its long shine on the sea toward whoever looks. Two cards each, one draw.
+const LAMP_VERT = /* glsl */`
+attribute vec4 aAt; attribute vec2 aHow; uniform float uHazeB; varying vec2 vUv; varying vec3 vK; varying float vDist, vWay;
+${AIR_GLSL}
+void main() {
+  vec3 to = cameraPosition - aAt.xyz; vDist = length(to); vec2 flat1 = to.xz / max(length(to.xz), 1.0); vec3 side = vec3(flat1.y, 0.0, -flat1.x); float s = max(5.0, vDist * 0.0125); vWay = aHow.x; vUv = position.xy; vec3 p;
+  if (aHow.x < 0.5) p = aAt.xyz + side * position.x * s + vec3(0.0, position.y * s, 0.0);
+  else { float len = clamp(vDist * 0.16, 14.0, 260.0); p = vec3(aAt.x, 0.9, aAt.z) + vec3(flat1.x, 0.0, flat1.y) * (position.y * 0.5 + 0.5) * len + side * position.x * s * 0.42; }
+  vK = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist) * aHow.y; vec4 c = projectionMatrix * viewMatrix * vec4(p, 1.0); gl_Position = c;
+}`;
+const LAMP_FRAG = /* glsl */`
+varying vec2 vUv; varying vec3 vK; varying float vDist, vWay;
+${FAR_PARS}
+void main() {
+  float r = length(vUv), k; if (vWay < 0.5) k = 7.0 * exp(-r * r * 150.0) + 0.42 * exp(-r * r * 11.0) * (1.0 - smoothstep(0.7, 1.0, r)); else { float y = vUv.y * 0.5 + 0.5; k = 0.40 * exp(-vUv.x * vUv.x * 5.0) * (1.0 - smoothstep(0.80, 1.0, abs(vUv.x))) * pow(1.0 - y, 1.4) * smoothstep(0.0, 0.05, y) * (0.65 + 0.35 * sin(y * 64.0) * sin(y * 23.0 + 1.0)); }
+  gl_FragColor = vec4(vec3(1.0, 0.60, 0.24) * k * vK * (1.0 - cloudInFront(vDist)), 0.0);
+}`;
+export function makeLamps(n) {
+  const far = game.jet.far, g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(n * 8), 4).setUsage(THREE.DynamicDrawUsage), how = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 2).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aAt', at); g.setAttribute('aHow', how); g.instanceCount = 0;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'lamps on the water', uniforms: { ...far, ...lights(far) }, vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+  m.name = 'lamps on the water'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 0.4;
+  m.lay = (i, x, y, z, k) => { at.setXYZW(i * 2, x, y, z, 1); at.setXYZW(i * 2 + 1, x, y, z, 1); how.setXY(i * 2, 0, k); how.setXY(i * 2 + 1, 1, k); };
+  m.end = c => { g.instanceCount = c * 2; m.visible = c > 0; at.needsUpdate = how.needsUpdate = c > 0; }; game.jet.scene.add(m); return m;
+}
 let was = 0;
 export function drawFalls() {
   const F = one, C = game.combat; if (!F || !C) return null; const now = C.now ?? 0, dt = Math.min(0.05, now - was); was = now; const on = F.busy; if (!on && !F.shown) return F; F.step(dt, sunny); F.shown = on;
@@ -174,7 +213,7 @@ export function drawFalls() {
   const g = F.puffs.geometry, A = g.attributes.aAt, H = g.attributes.aHow, L = g.attributes.aSun;
   for (const i of O) { const p = P[i]; if (!p.on) break; const k = p.t / p.life; A.setXYZW(n, X(p.x), p.y, Z(p.z), p.r0 + (p.r1 - p.r0) * (1 - (1 - k) ** 2.4)); H.setXYZW(n, p.seed, p.thick * clamp(p.t * 5) * (1 - k) ** 0.8, k, p.floor); L.setXY(n++, Math.max(p.lit, 0), 0); }
   g.instanceCount = n; F.puffs.visible = n > 0; for (const a of [A, H, L]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = n > 0; }
-  const M = F.stones; n = 0; for (const b of F.B) if (b.on) M.setMatrixAt(n++, _m.compose(_p.set(X(b.x), b.y, Z(b.z)), _q.set(Math.sin(b.a) * Math.cos(b.b), Math.sin(b.b) * Math.sin(b.a), Math.sin(b.b) * Math.cos(b.a), Math.cos(b.a) * Math.cos(b.b)).normalize(), _s.set(b.size * b.sx, b.size * b.sy, b.size * b.sz))); M.count = n; M.visible = n > 0; M.instanceMatrix.needsUpdate = n > 0;
+  const M = F.stones; n = 0; for (const b of F.B) if (b.on) M.setMatrixAt(n++, _m.compose(_p.set(X(b.x), b.y, Z(b.z)), _q.set(Math.sin(b.a) * Math.cos(b.b), Math.sin(b.b) * Math.sin(b.a), Math.sin(b.b) * Math.cos(b.a), Math.cos(b.a) * Math.cos(b.b)).normalize(), _s.set(b.size * b.sx, b.size * b.sy, b.size * b.sz))); M.count = n; M.visible = n > 0; { let l = 0, m = 0; for (const p of P) if (p.on && p.lit >= 0) { l += p.lit; m++; } if (m) F.uLit.value += (l / m - F.uLit.value) * 0.1; } M.instanceMatrix.needsUpdate = n > 0;
   const w = F.waves.geometry, R = w.attributes.aRun, B = w.attributes.aBig; n = 0; for (const v of F.V) if (v.on) { R.setXYZW(n, X(v.x), Z(v.z), v.dx, v.dz); B.setXYZW(n++, v.wide / 2, v.high, v.t, v.t / v.life); } w.instanceCount = n; F.waves.visible = n > 0; if (n) R.needsUpdate = B.needsUpdate = true;
   return F;
 }

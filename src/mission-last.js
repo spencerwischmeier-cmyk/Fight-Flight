@@ -11,6 +11,8 @@ import { LongNight } from './mission-longnight.js';
 const WAY = [-0.727, 0.686];          // the way they come from, and go back to
 export const EVENSONG = {
   id: 'evensong', name: 'Evensong', place: 'Off Candle Bay', area: 'north', sky: 'night', kind: 'last battle', act: 2,
+  // its own hour: the great red northern lights, once in ten years, and the moon low and large over the sea they come in from
+  light: { night: { lights: 1.35, red: 1, el: 8.5, az: 227, E0: 1.7, disc: 9, discSize: [0.0235, 0.0252], tint: [1.75, 1.92, 2.5], stars: 1.0, veilK: 0.12 } }, hour: 'Red northern lights',
   medal: { id: 'clear-evensong', name: 'Evensong', text: 'Bring down the Long Night over Candle Bay.' },
   blurb: 'Everything the Commodore has left is coming for Candle Bay before it is light.',
   checkpoints: true,

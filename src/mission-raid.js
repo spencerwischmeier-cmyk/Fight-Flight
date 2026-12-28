@@ -13,6 +13,8 @@ import { sleep, wake } from './mission-low.js';
 const MOLE = [-1050, 1900], POWER = [-2200, 1920];          // metres from the goal: where Drover sits down, and the power house on the beach
 export const LIGHTSOUT = {
   id: 'lights-out', name: 'Lights Out', place: 'Under Hoarfell', area: 'north', sky: 'night', kind: 'night raid', act: 2,
+  // its own hour: a night with no moon, no stars and no northern lights: cloud over all of it, snow coming down through the beams
+  light: { night: { stars: 0, lights: 0, snows: true, disc: 0, veilK: 0.9, veilTint: [0.9, 0.95, 1.05], landAmb: 3.0, cloudAmb: 1.0, cloudSun: 0.7, tint: [1.45, 1.9, 2.7], caps: [0.6, 0.3], cloud: { kind: 'deck', lift: 250, dense: 1, fill: 0.34, ragged: 0.045, billow: 1, drift: 7, clear: 0.15, whole: 0.45, cover: 0.97, thick: [0.08, 0.20] } } }, hour: 'Night, snow',
   medal: { id: 'clear-lights-out', name: 'Lights Out', text: 'Put out the lamps and break the two hulls.' },
   blurb: 'Two hulls lie in the hidden harbour. They must never float.',
   checkpoints: true,

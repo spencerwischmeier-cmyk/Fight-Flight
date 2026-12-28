@@ -36,7 +36,7 @@ in vec2 vUv;
 out vec4 fragColor;
 uniform sampler2D uNoise;
 uniform vec3 uEye;             // the camera, in km from the middle of the north; y its height
-uniform float uTime;
+uniform float uTime, uRed;
 const float K = 0.0958738;     // one wave round the world, a km: every curtain meets itself
 const float LOW = 11.5, TALL = 25.0;
 
@@ -79,6 +79,7 @@ void main() {
         float live = 0.5 + 0.5 * sin(K * 4.0 * x + 0.017 * uTime + 2.0 * n + 1.6 * sin(K * 3.0 * x - 0.011 * uTime)), r = smoothstep(0.34, 0.70, ray.r * 0.55 + ray.g * 0.45);
         float tall = mix(2.2, 6.4, r) * (0.6 + 0.6 * live), foot = smoothstep(0.0, 1.5, u + 0.35), here = (0.26 + 0.84 * live) * (0.75 + 0.25 * cos(K * x));
         vec3 col = vec3(0.10, 1.0, 0.36) * exp(-u / tall) + vec3(0.62, 0.20, 1.0) * 0.40 * (1.0 - exp(-u / 4.5)) * exp(-u / (2.1 * tall)) + vec3(0.95, 0.25, 0.65) * 0.35 * live * exp(-u * u * 1.4);
+        col = mix(col, col * vec3(1.0, 0.55, 0.9), uRed) + uRed * vec3(1.0, 0.07, 0.16) * 1.15 * (1.0 - exp(-u / 2.6)) * exp(-u / (3.4 * tall));
         c = c * (0.30 + 1.25 * r); c = c / (1.0 + 0.09 * c);
         sum += col * foot * here * seen * (c + 0.16 * g / (1.0 + 0.1 * g)) * (n < 0.5 ? 1.15 : 0.85);
       }
@@ -92,7 +93,7 @@ void main() {
 export class Aurora {
   constructor(world) {
     this.world = world; this.at = { x: 0, z: 0, k: 0 }; this.rt = null; this.n = 0; this.k = 0; this.light = 0; this.building = false; this.built = false;
-    this.pass = new Pass(AURORA_FRAG, { uNoise: { value: world.noise }, uEye: { value: new THREE.Vector3() }, uTime: { value: 0 } });
+    this.pass = new Pass(AURORA_FRAG, { uNoise: { value: world.noise }, uEye: { value: new THREE.Vector3() }, uTime: { value: 0 }, uRed: { value: 0 } }); this.strong = 1; this.red = 0;          // (how strong they are tonight, and how red: a great aurora is, high up; a mission says: `light` in its data, src/scenery.js)
   }
   // The shader is built aside, by the driver's own helpers where it has them, the first time a night is seen: no long frame
   _ready() {
@@ -106,7 +107,7 @@ export class Aurora {
   // Once a drawn frame, before the sky. `night`: how much of a night this sky is, 0 to 1 (its stars say)
   update(eye, time, night) {
     if (this.away) night = 0;                              // (another country is up: they stand over the cold north alone)
-    const a = stand(eye.x, eye.z, this.at), u = this.world.bgPass.u, k = a.k * night;
+    const a = stand(eye.x, eye.z, this.at), u = this.world.bgPass.u, k = a.k * night * this.strong;
     if (k <= 0.004 || !this._ready()) {
       if (this.k) { this.k = this.light = 0; u.uNorthK.value = 0; }
       if (night <= 0 && this.rt) { this.rt.dispose(); this.rt = null; u.uNorth.value = null; }
@@ -118,12 +119,12 @@ export class Aurora {
       t.texture.name = 'northern lights'; u.uNorth.value = t.texture; from = 0; many = SLICES;
     } else if (!this.k) { from = 0; many = SLICES; }
     const p = this.pass.u, rt = this.rt, h = MAP_H / SLICES;
-    p.uEye.value.set(a.x, Math.min(6, eye.y / 1000), a.z); p.uTime.value = time;
+    p.uEye.value.set(a.x, Math.min(6, eye.y / 1000), a.z); p.uTime.value = time; p.uRed.value = this.red;
     rt.scissorTest = true; rt.scissor.set(0, from * h, MAP_W, many * h);
     rt.texture.generateMipmaps = from + many === SLICES;                // (its smaller copies, for the sea's mirror, once a round)
     this.pass.render(this.world.renderer, rt);
     this.n = from + many;
-    this.k = k; this.light = lightAt(a.k, time) * night;
+    this.k = k; this.light = lightAt(a.k, time) * night * Math.min(1, this.strong) * (1 - 0.6 * this.red);
     u.uNorthK.value = k * 0.17;
   }
 }

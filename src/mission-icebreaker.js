@@ -7,7 +7,9 @@ import { sendAt } from './mission-hunters.js';
 import { sleep } from './mission-low.js';
 
 export const ICEBREAKER = {
-  id: 'icebreaker', name: 'Icebreaker', place: 'The north ice', area: 'north', sky: 'overcast', kind: 'sea battle', act: 2,
+  id: 'icebreaker', name: 'Icebreaker', place: 'The north ice', area: 'north', sky: 'dusk', kind: 'sea battle', act: 2,
+  // its own hour: noon in midwinter, the sun a red coin on the edge of the ice, and the ships black before it
+  light: { dusk: { el: 3.4, az: 206, E0: 15, dust: 0.55, dustTo: [1.22, 0.90, 1.04], sat: 1.08, tint: [1.03, 0.98, 1.02], sunTint: [1.06, 0.92, 0.86], caps: [0, 0], ice: 1, veilK: 0.34, veilTint: [1.08, 0.92, 0.92], landAmb: 1.2, cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.42, fill: 0.2, billow: 0.5, clear: 0.60, whole: 0.92, cover: 0.6, thick: [0.06, 0.10] } } }, hour: 'Midwinter sun',
   medal: { id: 'clear-icebreaker', name: 'Icebreaker', text: 'Stop the ship that opens the ice for the other five.' },
   blurb: 'One ship opens the ice for five others. Stop her, and the ice does the rest.',
   checkpoints: true,

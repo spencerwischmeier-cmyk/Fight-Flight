@@ -10,6 +10,8 @@ import { ROAD } from './north.js';
 const SOLID = 1e6;
 export const CORNICE = {
   id: 'the-cornice', name: 'The Cornice', place: 'Thole', area: 'north', sky: 'noon', kind: 'strike', act: 2,
+  // its own hour: a clear winter noon, the low sun full on the wall, ice in the high air (a ring round the sun)
+  light: { noon: { el: 23, az: 238, E0: 16, ice: 1, air: 0.75, veilK: 0.30, sunTint: [1.04, 1.0, 0.94] } }, hour: 'Clear winter noon',
   medal: { id: 'clear-the-cornice', name: 'The Cornice', text: 'Bring the snow down on the three batteries.' },
   blurb: 'Guns under the rock command the only road. The snow above them is the way to reach them.',
   checkpoints: true,
