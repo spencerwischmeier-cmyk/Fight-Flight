@@ -11,6 +11,7 @@ const foes = [[-300, 40, 900, 10], [250, 90, 1200, 170], [-60, -40, 1500, 90], [
 const VIEWS = {
   seat: ['noon', { cam: 'cockpit', pos: [25600, 1500, 38400] }], down: ['noon', { cam: 'cockpit', pos: [25600, 1500, 38400], lookYaw: 30, lookPitch: -28 }], duskseat: ['dusk', { cam: 'cockpit', pos: [25600, 1500, 38400], hdg: 60 }],
   noon: ['noon', { cam: 'chase', pos: [25600, 1500, 38400] }], behind: ['noon', { cam: 'orbit', orbit: 2.4, dist: 14, height: 5, pos: [25600, 1500, 38400] }],
+  low: ['noon', { cam: 'orbit', orbit: 2.4, dist: 14, height: 5, pos: [25600, 300, 38400] }],
   fight: ['noon', { cam: 'chase', pos: [25600, 1500, 38400], enemies: foes, advance: true, skip: 420, frames: 1, pilot: 'noflare', incoming: [300, 60, 1500, -1], explode: [40, 20, 260], explodeAt: 400, boostIn: 1 }],
 };
 const want = (opt.only ?? 'seat,down,duskseat,behind,fight').split(',').filter(k => VIEWS[k]);
