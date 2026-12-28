@@ -3,15 +3,19 @@
 //   W=1266 H=585 /home/claude/run/shot.sh 290 node tools/cloudfilm.chrome.mjs <copy A, or - for its pictures of the last time> <copy B> [out folder] [views]
 import puppeteer from 'puppeteer-core'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process';
 const [a, b, out = 'shots/film', only = ''] = process.argv.slice(2), W = +(process.env.W ?? 1266), H = +(process.env.H ?? 585), N = +(process.env.N ?? 28); fs.mkdirSync(out, { recursive: true });
-const VIEWS = { noon: ['noon', { pos: [25600, 1450, 38400], pitch: 9 }], above: ['noon', { pos: [25600, 3400, 38400], pitch: -5, hdg: 60, x: 0.25 }], dusk: ['dusk', { pos: [25600, 2300, 38400], pitch: 4, hdg: -20 }], turn: ['dusk', { pos: [25600, 2300, 38400], pitch: 4, hdg: 100, x: 0.6, y: 0.5 }], storm: ['storm', { pos: [25600, 1900, 38400], pitch: 5, hdg: 60 }] };
+const VIEWS = { noon: ['noon', { pos: [25600, 1450, 38400], pitch: 9 }], above: ['noon', { pos: [25600, 3400, 38400], pitch: -5, hdg: 60, x: 0.25 }], dusk: ['dusk', { pos: [25600, 2300, 38400], pitch: 4, hdg: -20 }], turn: ['dusk', { pos: [25600, 2300, 38400], pitch: 4, hdg: 100, x: 0.6, y: 0.5 }], storm: ['storm', { pos: [25600, 1900, 38400], pitch: 5, hdg: 60 }],
+  // (a view that holds still, as on the runway: N=60, and only by name)
+  heldnoon: ['noon', { advance: false, pos: [25600, 25, 38400], pitch: 14, gear: 1, dt: 0 }], helddusk: ['dusk', { advance: false, pos: [25600, 25, 38400], pitch: 14, hdg: 60, gear: 1, dt: 0 }],
+  // (from the seat, for the cockpit's own light: Q='&clouds=0' N=2, and only by name)
+  seatnight: ['night', { cam: 'cockpit', pos: [25600, 900, 38400], hdg: 40, lookPitch: -18 }], seatdusk: ['dusk', { cam: 'cockpit', pos: [25600, 900, 38400], hdg: 110, lookYaw: 35, lookPitch: -25 }], seatleft: ['noon', { cam: 'cockpit', pos: [25600, 900, 38400], hdg: 200, bank: 25, lookYaw: -50, lookPitch: -30 }], seatstorm: ['storm', { cam: 'cockpit', pos: [25600, 900, 38400], hdg: 60, lookPitch: -12 }] };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.css': 'text/css' };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'], protocolTimeout: 240000 }), t0 = Date.now();
-const names = Object.keys(VIEWS).filter(n => !only || only.split(',').includes(n)), pages = [];
+const names = Object.keys(VIEWS).filter(n => (only ? only.split(',').includes(n) : !/^(seat|held)/.test(n))), pages = [];
 for (const [i, folder] of [a, b].entries()) {
   if (folder === '-') { pages.push(null); continue; }      // (the pictures of A that are there already)
   const root = path.resolve(folder), server = http.createServer((q, res) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); res.end(d); }); }); await new Promise(r => server.listen(0, r));
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1 }); await page.evaluateOnNewDocument(() => { let s = 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; }); page.on('pageerror', e => console.log('page error', String(e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) console.log('[console]', m.text().slice(0, 400)); });
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&shapes=1`, { waitUntil: 'load' }); await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 }); pages.push(page);
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&still=1&gov=0&shapes=1${process.env.Q ?? ''}`, { waitUntil: 'load' }); await page.waitForFunction('window.__ready === true', { timeout: 200000, polling: 200 }); pages.push(page);
 }
 for (const n of names) for (const [i, page] of pages.entries()) {
   if (!page) continue;
