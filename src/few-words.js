@@ -46,9 +46,9 @@ export function fewWords(renderer, lists = true) {
   const shaders = new WeakMap(), look = new WeakMap(); let last = null, shader = null;
   const named = own('getActiveUniform'), place = own('getUniformLocation');
   gl.getActiveUniform = (p, i) => (last = named(p, i));
-  gl.getUniformLocation = (p, name) => { const l = place(p, name); if (l && last && last.name === name && KIND[last.type]) { let s = shaders.get(p); if (!s) shaders.set(p, s = []); look.set(l, { s, l, k: null, at: [], of: [], list: false, shade: last.type === 0x8b62 }); } return l; };
+  gl.getUniformLocation = (p, name) => { const l = place(p, name); if (l && last && last.name === name && KIND[last.type]) { let s = shaders.get(p); if (!s) { shaders.set(p, s = []); s.told = new Array(32).fill(null); s.where = new Int32Array(32).fill(-1); } look.set(l, { s, l, k: null, at: [], of: [], list: false, shade: last.type === 0x8b62 }); } return l; };
   // (three.js says "slot v": which slot that is here follows with the picture. More than one may look in the same, as the standard has it, so a slot has a list)
-  const seat = (q, i, v) => { const was = q.at[i], a = was === undefined ? null : q.s[was]; if (a) { const n = a.findIndex(w => w.q === q && w.i === i); if (n >= 0) a.splice(n, 1); } q.at[i] = v; (q.s[v] ??= []).push({ q, i }); };
+  const seat = (q, i, v) => { const was = q.at[i], a = was === undefined ? null : q.s[was]; if (a) { const n = a.findIndex(w => w.q === q && w.i === i); if (n >= 0) a.splice(n, 1); q.s.told[was] = null; } q.at[i] = v; q.s.told[v] = null; (q.s[v] ??= []).push({ q, i }); };
   gl.uniform1i = (l, v) => { const q = l && look.get(l); if (q) { q.k ??= [-1]; seat(q, 0, v); } else put.one(l, v); };
   gl.uniform1iv = (l, v) => { const q = l && look.get(l); if (!q) { put.many(l, v); return; } if (!q.list) { q.list = true; q.k = new Int32Array(v.length).fill(-1); } for (let i = 0; i < v.length; i++) seat(q, i, v[i]); };
   const use = S.useProgram; S.useProgram = p => { since = tick; shader = p ? shaders.get(p) ?? null : null; const o = use(p); return o; };
@@ -56,8 +56,8 @@ export function fewWords(renderer, lists = true) {
   S.bindTexture = (type, t, slot) => {
     const p = t ? t._few : undefined;
     if (p !== undefined && p.k >= 0 && slot !== undefined) {
-      const i = slot - FIRST, w = shader === null ? undefined : shader[i]; p.last = ++tick; p.frame = frame; now = i; asThree[i] = p;
-      if (w === undefined) return; if (w.length === 1) { const { q, i: j } = w[0]; if (q.of[j] === p && q.k[j] === p.k) return; }
+      const i = slot - FIRST; p.last = ++tick; p.frame = frame; now = i; asThree[i] = p;
+      if (shader === null || (shader.told[i] === p && shader.where[i] === p.k)) return;
     }
     tell(type, t, slot);
   };
@@ -69,6 +69,7 @@ export function fewWords(renderer, lists = true) {
       const { q, i: j } = w[n]; if (q.of[j] !== p) { if (q.of[j]) q.of[j].want--; q.of[j] = p; p.want++; }
       if (q.k[j] !== k) { q.k[j] = k; if (q.list) put.many(q.l, q.k); else put.one(q.l, k); }
     }
+    if (shader) { shader.told[i] = p; shader.where[i] = k; }      // (what the short road asks)
   };
   S.activeTexture = slot => { now = slot === undefined ? 15 : slot - FIRST; const p = asThree[now]; if (p) to(lay(p.type, p.t).k); };
   S.unbindTexture = () => {};                 // (what is not looked for by the shader in use may stay: only that would be a loop)
@@ -89,11 +90,12 @@ export function fewWords(renderer, lists = true) {
   gl.bindBuffer = (w, b) => { if (w === CORNERS) inHand = b; else hold(w, b); };
   for (const f of ['bufferData', 'vertexAttribPointer', 'vertexAttribIPointer', 'getBufferSubData', 'getBufferParameter']) if (typeof gl[f] === 'function') { const g = own(f); gl[f] = (...a) => { grip(); if (f === 'bufferData' && a[0] === CORNERS && inHand) inHand._sent = undefined; return g(...a); }; }
   { const g = own('deleteBuffer'); gl.deleteBuffer = b => { if (inHand === b) inHand = null; if (held === b) held = null; g(b); }; }
+  const same = (o, a, i, end) => { while (i < end && o[i] === a[i]) i++; return i === end; }, sameFloats = (o, a, i, end) => { while (i < end && o[i] === a[i]) i++; return i === end; };      // (twice the same: each sees one sort of list only, and is quicker for it)
   gl.bufferSubData = (w, to, a, from, n) => {
     if (w !== CORNERS) { if (from === undefined) send(w, to, a); else send(w, to, a, from, n); return; }
     if (a.length <= 4096 && a.BYTES_PER_ELEMENT && inHand) {
       from ??= 0; n = n || a.length - from; let k = inHand._sent; if (!k || k.a.length !== a.length || k.a.constructor !== a.constructor) k = inHand._sent = { a: new a.constructor(a.length), n: 0 };
-      if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n) { let i = from; while (i < end && o[i] === a[i]) i++; if (i === end) { said.spared++; return; } } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
+      if (to === from * a.BYTES_PER_ELEMENT) { const o = k.a, end = from + n; if (end <= k.n && (a instanceof Float32Array ? sameFloats(o, a, from, end) : same(o, a, from, end))) { said.spared++; return; } if (from <= k.n) { for (let i = from; i < end; i++) o[i] = a[i]; if (end > k.n) k.n = end; } } else k.n = 0;
       grip(); if (n === a.length) send(w, to, a); else send(w, to, a, from, n); return;
     }
     grip(); if (from === undefined) send(w, to, a); else send(w, to, a, from, n);
