@@ -128,7 +128,7 @@ export class Sprites {
           if ((r > 1.0 && vCell.z < 4.5) || vSeen < 0.01) discard;
           if (vCell.z < 0.5) { gl_FragColor = vec4(vCol.rgb * (vHow.x > 1.25 && vHow.x < 1.35 ? exp(-vUv.x * vUv.x * 5.0) * (1.0 - r * r) * (0.10 + 0.90 * smoothstep(-0.9, 0.7, vUv.y)) : vHow.x > 1.5 ? exp(-r * 5.0) * (1.0 - r) * (1.0 - r) * 1.6 : exp(-r * r * 5.0) * (1.0 - r * r)) * (vHow.x > 1.2 ? uFireK * uFireK : 1.0) * vLeft, 0.0) * (1.0 - cloudInFront(vHow.y)) * vSeen; return; }
           vec2 n = texture2D(uNoise, vUv * 0.21 + vec2(vHow.z, vHow.z * 1.7)).rg * 2.2 - 0.6;          // (nearly all of the noise lies between a third and two thirds)
-          vec2 q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0, melt = 0.0, deep = 0.0, cool = 0.0;
+          vec2 qx = dFdx(vQ), qy = dFdy(vQ), q = vQ * 0.97 + (n - 0.5) * 0.07; vec4 t; float heat = 0.0, melt = 0.0, deep = 0.0, cool = 0.0;
           if (vCell.z > 4.5) {          // the burst: two of its pictures, one going over into the next
             vec2 p = clamp((vQ + (n - 0.5) * 0.035) * vec2(0.5, -0.5) + 0.5, 0.0, 1.0) * ${(PX - 2).toFixed(1)} + 1.0, gx = dFdx(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)}, gy = dFdy(vQ) * ${((PX - 2) / 2 / BURST_N).toFixed(6)};
             vec2 A = (vec2(mod(vCell.x, ${SIDE.toFixed(1)}), floor(vCell.x / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)}, B = (vec2(mod(vCell.x + 1.0, ${SIDE.toFixed(1)}), floor((vCell.x + 1.0) / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)} + p) / ${BURST_N.toFixed(1)};
@@ -138,7 +138,8 @@ export class Sprites {
             if (vCell.x > 34.5) { heat = 0.0; cool = 1.0; } else if (vCol.r > 0.0) { deep = textureLod(uHeat, A, 4.0).r; cool = smoothstep(14.5, 25.0, vCell.x + vCell.y); heat = mix(heat, max(heat, deep * 1.05), min(1.0, melt * 1.25)) * mix(1.0, 1.12 * smoothstep(0.10 + 0.08 * cool, 0.44 + 0.06 * cool, deep + (n.x - 0.5) * 0.16), cool); }
             if (t.a + deep * melt < 0.004) discard;          // (round it there is a good deal of nothing: no more sums for that)
           } else t = texture2D(uPuffs, (vCell.xy + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25);
-          vec2 qx = dFdx(vQ), qy = dFdy(vQ); float fine = vCell.z > 4.5 ? 1.0 - smoothstep(0.012, 0.050, length(qx) + length(qy)) : vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
+          if (t.a < 0.004 && vCell.z < 4.5 && (vCell.z > 1.5 || vCol.a >= 0.82 && vCell.w >= -0.29)) discard;          // (round 30: from a tenth to a half of a lump's picture is nothing at all, and nothing came of it, after a hundred and fifty sums and a look at the face it has close by)
+          float fine = vCell.z > 4.5 ? 1.0 - smoothstep(0.012, 0.050, length(qx) + length(qy)) : vCell.z > 2.5 ? 0.0 : 1.0 - smoothstep(0.006, 0.014, length(qx) + length(qy));
           float a, m = t.b; vec3 col = vec3(0.0), glow = vec3(0.0), fireK = vec3(1.0, 0.45 + 0.55 * uFireK, uFireK * uFireK) * uFireK * mix(0.62, 1.0, smoothstep(0.48, 0.85, uFireK));          // (held back most in what would make it cream: with the eye wide open orange went to white)
           if (vCell.z > 2.5 && vCell.z < 3.5) {          // a flame: white-hot low in the middle, red where it is thin
             float lick = texture2D(uNoise, vec2(vUv.x * 0.85, vUv.y * 0.30) + vHow.z * vec2(2.3, 5.1)).g * 2.2 - 0.6, T = clamp(m * 1.20 - 0.14 + (n.x - 0.5) * 0.35 + (lick - 0.5) * 0.65 - 0.16 * vUv.y - 0.25 * vUv.x * vUv.x, 0.0, 1.25) * smoothstep(0.02, 0.5, t.a);          // (torn into licks along its length, hottest low in its middle: one even orange it was a sock)
@@ -146,7 +147,7 @@ export class Sprites {
           } else {
             // the less there is of it, the more of it is holes: it goes in rags, and not all at once like a slide
             // (and it goes soft: what is left of a rolling lump has become an old one)
-            float gone = max(1.0 - vCol.a, -vCell.w * 0.62), dust = max(vCell.w, 0.0); if (vCell.z < 1.5 && gone > 0.18) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.9 * smoothstep(0.18, 0.62, gone)); m = t.b; }
+            float gone = max(1.0 - vCol.a, -vCell.w * 0.62), dust = max(vCell.w, 0.0); if (vCell.z < 1.5 && gone > 0.18) { t = mix(t, texture2D(uPuffs, (vCell.xy + vec2(0.0, 1.0) + vec2(q.x, -q.y) * 0.5 + 0.5) * 0.25), 0.9 * smoothstep(0.18, 0.62, gone)); m = t.b; if (t.a < 0.004) discard; }
             // (close by a lump of 256 points is a blur: there it has the face of the great columns, bulges of a metre or two)
             if (fine > 0.0) { float k = vCell.z > 4.5 ? 0.021 * vCol.b : 0.62; if (vCell.z > 4.5) fine *= 0.62; vec4 B = textureGrad(uBoil, vec2(q.x, -q.y) * k + (vCell.z > 4.5 ? 0.0 : vCell.x * 0.31) + vHow.z, qx * k, qy * k); heat = clamp(heat + (0.44 - B.b) * 0.55 * fine * min(1.0, heat * 3.0), 0.0, 1.0);
               // (a young fire is torn too: a finer look at the same face lays soot and brighter cracks over what was one smooth bright bag)
