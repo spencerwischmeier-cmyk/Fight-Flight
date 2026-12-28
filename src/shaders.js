@@ -902,15 +902,12 @@ vec3 rainbow(vec3 rd) {
 // The clouds' picture is three or four times coarser than this one, and stretched in straight lines every rim is a row of little
 // squares. So it is read as a smooth curve through its points instead: four reads for one. (In flight too since round 27: at dusk the lit rims were stairs three points
 // high. Not for the sea from under the clouds: there is nothing between it and the eye but rain and haze, which have no rims)
-uniform float uSoft, uFeet;      // (uFeet: how high the lowest clouds hang)
+uniform float uFeet; uniform vec4 uGrid;      // (uFeet: how high the lowest clouds hang; uGrid: the size of their picture in points, and one over it)
 vec4 cloudsAt(vec2 uv, bool plain) {
   if (plain) return texture(uClouds, uv);
-  vec2 size = vec2(textureSize(uClouds, 0)), at = uv * size - 0.5, f = fract(at), base = floor(at) + 0.5;
-  vec2 f2 = f * f, f3 = f2 * f, w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0;
-  vec2 lo = w0 + w1, hi = 1.0 - lo, a = (base - 1.0 + w1 / lo), b = base + 1.0 + w3 / hi;
-  // (uSoft between 0 and 1: on the way there, the four reads drawn together to the one point)
-  a = mix(at + 0.5, a, uSoft) / size; b = mix(at + 0.5, b, uSoft) / size;
-  return (texture(uClouds, a) * lo.x + texture(uClouds, vec2(b.x, a.y)) * hi.x) * lo.y + (texture(uClouds, vec2(a.x, b.y)) * lo.x + texture(uClouds, b) * hi.x) * hi.y;
+  // (the curve's weights as they are; where its four looks fall as two short curves near enough to them, three quarters of the way out from the one point: no root, no division)
+  vec2 at = uv * uGrid.xy - 0.5, f = fract(at), base = at - f + 0.5, lo = 0.83333 - f * (0.5 + f * (0.5 - 0.33333 * f)), a = (base - 0.15 + f * (0.55 - 0.15 * f)) * uGrid.zw, b = (base + 0.75 + f * (0.25 + 0.15 * f)) * uGrid.zw;
+  return mix(mix(texture(uClouds, b), texture(uClouds, vec2(a.x, b.y)), lo.x), mix(texture(uClouds, vec2(b.x, a.y)), texture(uClouds, a), lo.x), lo.y);
 }
 
 void main() {
