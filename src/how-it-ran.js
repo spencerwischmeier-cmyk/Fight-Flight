@@ -51,7 +51,7 @@ const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') 
 // what the chip is called.
 export function phoneWords(game, { store = game.store, perf = globalThis.performance, painter = game.painter } = {}) {
   const out = [], w = game.world; if (w) { if (w.width > 0) out.push(`${w.width}\u00d7${w.height}`); out.push(`light\u00a0${w.light ? 4 : 8}`); }
-  if ('words' in game) out.push(game.words && !game.words.off ? 'short words' : 'all words');
+  if (game.net?.say) out.push(game.net.say()); else if ('words' in game) out.push(game.words && !game.words.off ? 'short words' : 'all words');
   if (painter && painter.sure !== null) store?.set?.('ran-paint', painter.sure ? '1' : '0'); const how = store?.get?.('ran-paint', ''); if (how) out.push(how === '1' ? 'paint beside' : 'paint in the page');
   if (game.upAfter > 0) out.push(`title after ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
   const held = perf?.memory?.usedJSHeapSize; if (held > 0) out.push(`script ${Math.round(held / 1048576)}\u00a0MB`);
