@@ -58,7 +58,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
   // Where the world's own picture changes under the pages (the sky, the hall, the briefing's table) it melts from the one into the other (round 27; it went from an evening sky to a dark hall in one frame, and from
   // the table to the hall by way of a white flash): what stands there as the button is pressed, the picture on the canvas or the page's photograph, is laid over the new one, under every word, and is gone in a
   // third of a second. One more picture drawn at the press, at half its size, and nothing after. A press that leads nowhere melts a picture into itself.
-  const MELTS = '#hangar-open,#hg-back,#ml-open,#mission-rows button.on,#br-next,#pk-back,#fr-next,#af-hangar,#hn-hangar,#hn-menu,#br-back'; let over = null, melting = null;
+  const MELTS = '#hangar-open,#hg-back,#ml-open,#mission-rows button.on,#br-next,#pk-back,#fr-next,#af-hangar,#hn-hangar,#hn-menu'; let over = null, melting = null;
   function melt() {
     const view = $('view'); if (!live || calm() || game.started || !view || !body.animate) return;
     if (!over) { over = el('div'); over.id = 'melt'; over.setAttribute('aria-hidden', 'true'); over.append(el('canvas'), el('i'), el('i')); view.after(over); }

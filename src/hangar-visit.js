@@ -224,7 +224,7 @@ export function installVisit({ up = () => false, veil = null, place = null } = {
     const front = D?.getElementById?.('front'), start = D?.getElementById?.('start'), page = front && !front.hidden && !front.classList?.contains?.('leaving') ? 'front' : start && !start.hidden ? 'start' : null; if (!page || !D.body?.classList?.contains?.('wayin')) return null;
     const W = globalThis.innerWidth || 1, H = globalThis.innerHeight || 1, key = `${page} ${W} ${H}`; if (key === room.key && ++looks % 40) return room;          // (now and then all the same: a row more, or the letters that have come)
     const wide = W > H, name = boxOf(page === 'front' ? '#front .mark' : '#start .go'), side = page === 'start' ? boxOf('#start .quiet') : null; if (!name) return null;
-    const x0 = page === 'start' && wide ? name.right + 10 : W * (wide ? 0.08 : 0.03), x1 = page === 'start' && wide ? W - 8 : W - x0, y0 = page === 'front' ? H * (wide ? 0.03 : 0.12) : H * (wide ? 0.22 : 0.19), y1 = page === 'start' && wide ? (side?.top ?? H * 0.86) - 6 : name.top - (wide ? 4 : 18);
+    const x0 = page === 'start' && wide ? name.right + 10 : W * (wide ? 0.08 : 0.03), x1 = page === 'start' && wide ? W - 8 : W - x0, y0 = page === 'front' ? H * (wide ? 0.03 : 0.12) : Math.min(H * 0.42, (boxOf('#flown')?.bottom ?? H * 0.2) + (wide ? 2 : 10)), y1 = page === 'start' && wide ? (side?.top ?? H * 0.86) - 6 : name.top - (wide ? 9 : 18);
     if (!(x1 - x0 > 60 && y1 - y0 > 40)) return null; room.x = (x0 + x1) / 2 / W; room.y = (y0 + y1) / 2 / H; room.w = (x1 - x0) / W; room.h = (y1 - y0) / H; room.key = key; return room;
   }
   const v3 = new Vector3(), q4 = new Quaternion(), euler = new Euler();
