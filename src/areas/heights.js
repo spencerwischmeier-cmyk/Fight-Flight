@@ -78,7 +78,7 @@ export class Heights {
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const x = i * C - MID, z = j * C - MID; if (Math.max(Math.abs(x), Math.abs(z)) > H - 1) continue;
         fixed[j * N + i] = 1; if (Math.max(Math.abs(x), Math.abs(z)) < H - 1600) continue;
-        const v = (f(x, z) + f(x + 170, z + 90) + f(x - 90, z + 170) + f(x - 120, z - 140)) / 4; g[j * N + i] = clamp(v, -60, 320); sum += g[j * N + i]; many++;
+        const v = (f(x, z) + f(x + 170, z + 90) + f(x - 90, z + 170) + f(x - 120, z - 140)) / 4; g[j * N + i] = v < 0 ? Math.max(v, -40) * 12 : Math.min(v, 320); sum += g[j * N + i]; many++;
       }
       const mean = sum / Math.max(1, many); for (let o = 0; o < N * N; o++) if (!fixed[o]) g[o] = mean;
       yield; const M = N - 1; for (let r = 0; r < 160; r++) { if (r % 8 === 7) yield; for (let j = 0; j < N; j++) for (let i = (j + r) & 1; i < N; i += 2) { const o = j * N + i; if (!fixed[o]) g[o] += 1.72 * ((g[j * N + ((i + 1) & M)] + g[j * N + ((i - 1) & M)] + g[((j + 1) & M) * N + i] + g[((j - 1) & M) * N + i]) / 4 - g[o]); } }
@@ -86,13 +86,13 @@ export class Heights {
     const lie = (x, z) => { const u = (x + MID) / C, v = (z + MID) / C, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, M = N - 1, q = (p, r) => g[(r & M) * N + (p & M)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
     const far = new Uint16Array(RIM_N * RIM_N), inside = this.code(0);
     for (let j = 0; j < RIM_N; j++) { if (j % 4 === 3) yield; for (let i = 0; i < RIM_N; i++) {
-      const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID, side = Math.max(Math.abs(x), Math.abs(z)); let h;
+      const x = i * RIM_CELL - MID, z = j * RIM_CELL - MID, side = Math.max(Math.abs(x), Math.abs(z)); let h;      // (g: water counts twelve times as deep as it is, so that open sea at the edge goes on as open sea and is not a bay)
       if (side < H - 1400) { far[j * RIM_N + i] = inside; continue; }      // (nobody asks there)
       if (side <= H) h = f(x, z);
       else if (out) h = out(x, z);
       else {
         const e = side - H, k = smooth(0, 2600, e), l = lie(x, z), high = clamp(l, 0, 260), n1 = round(x, z, 14, 1), n2 = round(x, z, 37, 2), n3 = round(x, z, 96, 3), flat = smooth(0.42, 0.62, n1 * 0.55 + n2 * 0.45);
-        h = l + smooth(8, 60, l) * (0.35 + 0.65 * smooth(0, 6000, e)) * ((n1 - 0.5) * (60 + high * 0.5) + flat * (30 + high * 0.55) + (n2 - 0.5) * 34 + (n3 - 0.5) * 26);
+        h = (l < 0 ? Math.max(l * 0.4, -70) : l) + smooth(8, 60, l) * (0.35 + 0.65 * smooth(0, 6000, e)) * ((n1 - 0.5) * (60 + high * 0.5) + flat * (30 + high * 0.55) + (n2 - 0.5) * 34 + (n3 - 0.5) * 26);
         if (k < 1) h = f(clamp(x, -H, H), clamp(z, -H, H)) * (1 - k) + h * k;
       }
       far[j * RIM_N + i] = this.code(h);

@@ -1,7 +1,7 @@
 // Where the countries meet the rest of the game: what the scenery lends them, who answers for the ground while one is up (`game.scenery` keeps its name and everything on it; what a country knows better it says itself), and what is
 // drawn each frame in place of the home islands. Called once by scenery.js.
-import { game, emit } from '../game.js';
-import { installAreas } from './areas.js';
+import { game, emit, on } from '../game.js';
+import { installAreas, worldOf, AREAS } from './areas.js';
 import { GreatLand } from './land.js';
 import { MID } from './heights.js';
 import { keepOut } from '../gorge.js';
@@ -39,5 +39,19 @@ export function bringAreas(lend) {
     };
   };
   const areas = game.areas = installAreas({ emit, hooks: { build: it => new GreatLand(it, lend), home: on => lend.stand.show(on), answer } });
+  // ---- when. A mission says where it is (`area`, none said: home). It is asked for as its briefing opens, and whoever presses Launch before it is there waits for the rest of it (missions.js, start: `areas.want`). A flight that is no
+  // mission is over the home islands, unless it says otherwise (begin({ area })) or the page was started with ?area=; back at the menu the country stays, for the next mission is most likely there too.
+  const always = game.params?.get?.('area') || null, ui = () => game.ui?.status; let read = null;
+  areas.want = id => {
+    const to = AREAS.find(a => a.id === (id ?? 'home'))?.ready ? id ?? 'home' : 'home'; if (!areas.going && (areas.at === to || worldOf(areas.at) === worldOf(to))) { if (areas.at !== to) areas.go(to); return null; }
+    const done = areas.go(to), say = ui(); if (!say || worldOf(to) === 'home') return worldOf(to) === 'home' ? null : done;
+    document.body.classList.add('holding'); say.textContent = 'Getting ready'; say.hidden = false; const tell = () => { if (!areas.busy) return; say.style.setProperty('--done', areas.busy.toFixed(2)); requestAnimationFrame(tell); }; tell();
+    const end = () => { if (!game.started) { document.body.classList.remove('holding'); say.hidden = true; } }; done.then(end, end); return done;
+  };
+  on('frame', () => {
+    if (game.started) { read = null; return; }
+    const m = game.missions?.briefed ?? null; if (m === read) return; read = m; if (m && worldOf(areas.going ?? areas.at) !== worldOf(m.area ?? 'home') && AREAS.find(a => a.id === (m.area ?? 'home'))?.ready) areas.go(m.area ?? 'home').catch(e => console.warn('The country did not come:', e));
+  });
+  on('begin', o => { if (o?.mode === 'mission') return; const to = o?.area ?? always ?? 'home'; if (worldOf(areas.going ?? areas.at) !== worldOf(to) && worldOf(to) === 'home') areas.go('home'); });
   return areas;
 }
