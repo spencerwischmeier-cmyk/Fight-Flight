@@ -63,7 +63,7 @@ export const ARCH = (() => { let k = 0, best = 1e9; LINE.forEach((p, i) => { con
 export const PILLARS = (() => {
   const out = [], o = PLACES[5]; let s = 77; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   for (let k = 0; out.length < 40 && k < 60000; k++) {
-    const a = r() * 6.2832, big = out.length < 8, q = big ? 900 + 2100 * r() : Math.sqrt(r()) * 3250, x = o.x + Math.cos(a) * q, z = o.z + Math.sin(a) * q * 0.94, rad = big ? 140 + 110 * r() : 44 + 60 * r() * r() + 18 * r(), tall = big ? 190 + 190 * r() : 90 + 270 * r(), foot = rad * 1.45 + 34;
+    const a = r() * 6.2832, big = out.length < 8, q = big ? 900 + 2200 * r() : Math.sqrt(r()) * 3420, x = o.x + Math.cos(a) * q, z = o.z + Math.sin(a) * q * 0.94, rad = big ? 165 + 95 * r() : 68 + 46 * r() * r() + 12 * r(), tall = big ? 200 + 180 * r() : 110 + 250 * r(), foot = rad * 1.45 + 34;
     if (Math.hypot(x - o.x, z - o.z) < 260 + foot) continue;
     if (out.every(p => Math.hypot(p[0] - x, p[1] - z) > p[2] + foot + 262)) out.push([x, z, foot, tall, rad, 0.66 + 0.32 * r(), r() * 3.14, r() * 100]);
   }
@@ -84,7 +84,7 @@ export const ROADS = [
 ];
 
 // Levelled ground: [x, z, radius that is level, metres to the land about it, height (null: what is there)]
-export const PADS = [[-2000, -9500, 60, 520, 896], [-11500, -9500, 900, 700, 118], [-3000, 12500, 1500, 900, null], [-13350, 13750, 520, 420, 7]];
+export const PADS = [[-2000, -9500, 70, 900, 896], [-11500, -9500, 900, 700, 118], [-3000, 12500, 1500, 900, null], [-13350, 13750, 520, 420, 7]];
 
 // the railway from the oil field to the harbour, some way north of the pipeline: long straights, one bend of a kilometre
 export const RAIL = [[-2400, 11300], [-5200, 11000], [-8600, 11100], [-11000, 11900], [-12500, 12800], [-13150, 13420]];
@@ -138,7 +138,7 @@ function first(x, z) {
     else { const t = smooth(1.25, 0.75, r + 0.5 * noise(x / 500 + i, z / 500)); h += l[3] * t; if (t > rockThere) rockThere = t; }
   }
   // Cairn Ridge: hills, longer than wide
-  { const dx = x + 2000, dz = z + 9500, r = Math.sqrt(dx * dx * 0.72 + dz * dz * 1.5) / 3300; if (r < 1.5) { const k = smooth(1.35, 0, r + 0.3 * noise(x / 1700, z / 1700 + 3)); h += 640 * k * (0.86 + (0.7 * Math.abs(noise(x / 1000 + 5, z / 1000)) + 0.35 * noise(x / 400, z / 400)) * smooth(0, 0.35, r)); hillThere = Math.max(hillThere, smooth(0, 0.2, k)); } }
+  { const dx = x + 2000, dz = z + 9500, r = Math.sqrt(dx * dx * 0.72 + dz * dz * 1.5) / 3300; if (r < 1.5) { const k = smooth(1.35, 0, r + 0.3 * noise(x / 1700, z / 1700 + 3)); h += 760 * k * (0.86 + (0.7 * Math.abs(noise(x / 1000 + 5, z / 1000)) + 0.35 * noise(x / 400, z / 400)) * smooth(0, 0.35, r)); hillThere = Math.max(hillThere, smooth(0, 0.2, k)); } }
   return h;
 }
 
@@ -208,13 +208,13 @@ function stepped(h, off) { const t = clamp(h + off + 100, 0, 1200), i = t | 0; r
 const N = 1024, CELL = SIZE / N, N2 = 512, C2 = SIZE / N2;
 let land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null;
 const FAR = 9999;
-function lineInto(pts, reach, sideA, alongA) {             // lays a line's measures into the 80 m grid
+function lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l;
     const x0 = clamp(Math.floor((Math.min(a[0], b[0]) - reach + HALF) / C2), 0, N2 - 1), x1 = clamp(Math.ceil((Math.max(a[0], b[0]) + reach + HALF) / C2), 0, N2 - 1), z0 = clamp(Math.floor((Math.min(a[1], b[1]) - reach + HALF) / C2), 0, N2 - 1), z1 = clamp(Math.ceil((Math.max(a[1], b[1]) + reach + HALF) / C2), 0, N2 - 1);
     for (let j = z0; j <= z1; j++) for (let k = x0; k <= x1; k++) {
       const px = k * C2 - HALF - a[0], pz = j * C2 - HALF - a[1], t = px * ux + pz * uz, tc = clamp(t, 0, l), ex = px - ux * tc, ez = pz - uz * tc, d = Math.sqrt(ex * ex + ez * ez), c = j * N2 + k;
-      if (d < Math.abs(sideA[c])) { sideA[c] = (px * uz - pz * ux > 0 ? d : -d); alongA[c] = mix(a[3], b[3], tc / l); }
+      if (d < Math.abs(sideA[c])) { sideA[c] = (px * uz - pz * ux > 0 ? d : -d) * way; alongA[c] = mix(a[3], b[3], tc / l); }
     }
   }
 }
@@ -250,7 +250,8 @@ function* making() {
   const warpX = new Float32Array(N3 * N3), warpZ = new Float32Array(N3 * N3); for (let j = 0; j < N3; j++) for (let i = 0; i < N3; i++) { const x = i * C3 - HALF, z = j * C3 - HALF; warpX[j * N3 + i] = wx(x, z); warpZ[j * N3 + i] = wz(x, z); }
   yield;
   side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2);
-  lineInto(LINE, 1500, side, along); yield; lineInto(RIVER, 900, side, along); yield;
+  lineInto(LINE, 1500, side, along); yield; lineInto(RIVER, 900, side, along, -1);      // (it runs the other way: its left is the canyon's right)
+  yield;
   let L = null;
   for (const [n, times, twice, force] of [[256, 14, 2, 0.05], [512, 4, 2, 0.045], [1024, 1, 2, 0.04]]) {
     const G = level(n), up = L; yield;
@@ -290,6 +291,8 @@ function* making() {
   // kept small: the heights, how bare the rock is, the water's way (its area, as a logarithm, in a byte)
   rock = new Uint8Array(N * N); flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
   for (let c = 0; c < N * N; c++) { rock[c] = Math.round(255 * clamp((L.soft[c] - 0.3) / 0.7, 0, 1)); hills[c] = Math.round(255 * L.hill[c]); flow[c] = clamp(Math.log2(L.area[c] / 1600) * 14, 0, 255); if (c % 100000 === 0) yield; }
+  // (a stream one square wide is a string of beads between the squares: it is made twice as wide and soft)
+  for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j++) for (let c = j * N + 1, e = c + N - 2; c < e; c++) { const m = (was[c - 1] + was[c + 1] + was[c - N] + was[c + N]) * 0.17 + (was[c - N - 1] + was[c - N + 1] + was[c + N - 1] + was[c + N + 1]) * 0.08; flow[c] = m > was[c] ? m : was[c] * 0.6 + m * 0.4; } yield; }
   land = L.h; L = null; yield;
   layRoads();
 }
@@ -355,8 +358,8 @@ function pillars(x, z, h) {
     const p = list[i], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz > (p[2] + 40) * (p[2] + 40)) continue;
     const c = Math.cos(p[6]), s = Math.sin(p[6]), u = dx * c + dz * s, v = (dz * c - dx * s) / p[5], r = Math.sqrt(u * u + v * v), rad = p[4];
     const e = r - rad * (1 + 0.38 * noise(x / 120 + p[7], z / 120)) - 7 * noise(x / 52, z / 52 + p[7]);       // metres outside its wall
-    const wide = rad * 0.45 + 34, foot = clamp((wide - e) / wide, 0, 1), skirt = foot * foot * Math.min(wide * 0.62, p[3] * 0.3);         // what has fallen from it leans against it
-    const k = clamp(-e / 44 + 0.45, 0, 1), top = p[3] * (0.97 + 0.05 * noise(x / 90 + 3, z / 90)), body = k <= 0 ? 0 : k < 0.7 ? skirt + (top * 0.84 - skirt) * smooth(0, 1, k / 0.7) : mix(top * 0.84, top, smooth(0, 1, (k - 0.7) / 0.3));
+    const wide = rad * 0.45 + 34, foot = clamp((wide - e) / wide, 0, 1), skirt = foot * (0.45 + 0.55 * foot) * Math.min(wide * 0.95, p[3] * 0.42);         // what has fallen from it leans against it
+    const k = clamp(-e / 27 + 0.35, 0, 1), top = p[3] * (0.95 + 0.07 * noise(x / 110 + 3, z / 110)) - 14 * smooth(-10, -40, -e - 30) , body = k <= 0 ? 0 : skirt + (top - skirt) * Math.min(1, 1.12 * k);
     up = Math.max(up, skirt, body);
   }
   return h + up;
@@ -406,5 +409,6 @@ export const water = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + 
 export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(rock, N, u, v) / 255; };
 // how far the ground lies under the ground round it (metres; under 0: a crest): sand gathers there
 export const hollow = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 4, N - 6), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 4, N - 6), i = u | 0, j = v | 0, a = u - i, b = v - j, c = j * N + i, d = o => (land[o - 3] + land[o + 3] + land[o - 3 * N] + land[o + 3 * N]) * 0.25 - land[o]; return (d(c) * (1 - a) + d(c + 1) * a) * (1 - b) + (d(c + N) * (1 - a) + d(c + N + 1) * a) * b; };
+export const hilly = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(hills, N, u, v) / 255; };
 export const canyonAt = (x, z, out) => { if (!ways) Shape.build(); const u = clamp((x + HALF) / C2, 0, N2 - 2), v = clamp((z + HALF) / C2, 0, N2 - 2); out.side = byte2(side, N2, u, v); out.along = byte2(along, N2, u, v); return out; };
 export const LOOK = { get land() { return land; }, get flow() { return flow; }, get rock() { return rock; } };       // (for the painter)

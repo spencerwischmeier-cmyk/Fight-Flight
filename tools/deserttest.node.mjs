@@ -1,9 +1,9 @@
 // The Cinnabar's shape (src/areas/desert.js): the canyon flown from mouth to head at 500 knots, the salt, the field, the pillars, the dunes, the roads, the shore, and what a height costs.   node tools/deserttest.node.mjs
 import { AREA, CANYON, ARCH, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, height, Shape } from '../src/areas/desert.js';
 let bad = 0; const ok = (what, yes, say = '') => { if (!yes) bad++; console.log(`${yes ? 'ok  ' : 'FAIL'} ${what}${say === '' ? '' : ': ' + say}`); };
-const f0 = v => v.toFixed(0), t0 = performance.now();
+const f0 = v => v.toFixed(0), cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }, t0 = cpu();      // (the processor's time, not the clock's: five of us share it)
 let steps = 0, worst = 0; { const it = Shape.making(); let r, t = performance.now(); do { r = it.next(); const n = performance.now(); if (steps > 12) worst = Math.max(worst, n - t); t = n; steps++; } while (!r.done); }
-const made = performance.now() - t0; ok('made in steps', Shape.ready && made < 2600, `${f0(made)} ms in ${steps} steps, the longest ${worst.toFixed(1)} ms`);
+const made = cpu() - t0; ok('made in steps', Shape.ready && made < 2600, `${f0(made)} ms in ${steps} steps, the longest ${worst.toFixed(1)} ms`);
 
 // the canyon: along its line, how wide the floor is, how high the walls stand (the highest within 700 m to either side), and whether a jet 60 m up with 40 m to either side goes through
 const L = CANYON.line; let narrow = 1e9, broad = 0, lowW = 1e9, highW = 0, tight = 1e9, hit = 0, rows = [];
@@ -45,6 +45,6 @@ ok('jetties from the shore into deep water', JETTIES.every(j => height(...j.from
 ok('open sea at Dustwater Roads', height(-17500, 16500) < -30); ok('Cairn Ridge', Math.abs(height(-2000, -9500) - 896) < 8, f0(height(-2000, -9500)));
 for (const p of AREA.places) { const h = height(p.x, p.z); console.log(`   ${p.name.padEnd(16)} ${f0(h)} m`); }
 const o = [0, 0, 0, 0], sum = (x, z) => { AREA.ground(x, z, height(x, z), 0.1, o); return o[0] + o[1] + o[2] + o[3]; }; let whole = true; for (let i = 0; i < 4000; i++) { const s = sum((i * 7919) % 40000 - 20000, (i * 104729) % 40000 - 20000); if (!(Math.abs(s - 1) < 0.001)) whole = false; } ok('its grounds make one', whole);
-{ const t = performance.now(); let s = 0; for (let j = 0; j < 500; j++) for (let i = 0; i < 2048; i++) s += height(i * 20 - 20480, j * 80 - 20480); const ns = (performance.now() - t) * 1e6 / 1024000; ok('a height costs little', ns < 1200, `${f0(ns)} ns`); }
+{ const t = cpu(); let s = 0; for (let j = 0; j < 500; j++) for (let i = 0; i < 2048; i++) s += height(i * 20 - 20480, j * 80 - 20480); const ns = (cpu() - t) * 1e6 / 1024000; ok('a height costs little', ns < 1200, `${f0(ns)} ns`); }
 { const a = height(1234.5, -2345.6); Shape.gone(); ok('the same after it has been given back', height(1234.5, -2345.6) === a); }
 console.log(bad ? `${bad} FAILED` : 'all good'); process.exit(bad ? 1 : 0);

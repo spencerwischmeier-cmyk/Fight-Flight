@@ -1,7 +1,7 @@
 // What the Cinnabar's things are put together from: the towns' own shapes (town-near.js: every face with its metres and its kind, painted by the town's paint) set down in metres from the country's
 // middle, and what a town has not: struts, pipes, tanks, lattice towers, mud houses, palms. `kit` is the land's (kit.js); each place fills one shapes() and hangs it up as one mesh.
 import { townShapes, shadowOf, track, wire } from '../town-near.js';
-export const RUST = [0.20, 0.085, 0.045], STEEL = [0.20, 0.20, 0.195], WHITE = [0.66, 0.64, 0.58], DUSTY = [0.50, 0.42, 0.32], DARK = [0.045, 0.042, 0.04], YELLOW = [0.50, 0.33, 0.05], RED = [0.36, 0.05, 0.03], CONCRETE = [0.42, 0.37, 0.30], OIL = [0.012, 0.011, 0.010];
+export const RUST = [0.27, 0.12, 0.062], STEEL = [0.30, 0.30, 0.285], WHITE = [0.82, 0.80, 0.73], DUSTY = [0.50, 0.42, 0.32], DARK = [0.045, 0.042, 0.04], YELLOW = [0.50, 0.33, 0.05], RED = [0.36, 0.05, 0.03], CONCRETE = [0.42, 0.37, 0.30], OIL = [0.012, 0.011, 0.010];
 export const dice = s => () => { s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6D2B79F5 | 0; return ((s ^ (s >>> 13)) >>> 0) / 4294967296; };
 export const STEELY = 19.3, PLAIN = 1, PANEL = 15.4, MUD = 12.4;
 
@@ -37,7 +37,8 @@ export function shapes(kit) {
     if (legs) for (let k = 0; k < 4; k++) T.bar(at(k, 0), at(k, 1), legs, col); return T;
   };
   T.shadow = (x, z, a, w, d, high) => { const c = Math.cos(a), s = Math.sin(a); shadowOf(T, { u: x, v: z, c, s, g: h(x, z) }, w, d, high, h); return T; };
-  T.road = (pts, half, col = [0.36, 0.235, 0.14], seed = 0.5) => { track(T, pts, half, h, col, seed); return T; };
+  // a way driven by lorries: two ruts, each as wide as a wheel has made it (the town's paint lets grass grow down the middle of anything broader)
+  T.road = (pts, half, col = [0.40, 0.245, 0.135], seed = 0.5) => { if (half < 1.3) { track(T, pts, half, h, col, seed); return T; } for (const s of [-1, 1]) track(T, pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * s * 1.25, p[1] + (c[0] - a[0]) / l * s * 1.25]; }), 1.15, h, col, seed + s * 0.2); return T; };
   T.wire = (a, c) => { wire(T, a, c); return T; };
   // a house of mud: walls that lean in a little, a flat roof behind a parapet, the ends of its beams, a door and small windows (kind 2 paints them, and lights them at night)
   T.mud = (x, z, a, w, d, high, col, seed, { up = 0, shade = true } = {}) => {

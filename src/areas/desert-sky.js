@@ -1,0 +1,29 @@
+// The Cinnabar's own skies, laid over the ones there are (src/sky.js says what each number does) while the country is up: hardly a cloud, and those high; a pale hot horizon at noon, the long red light of
+// dusk through dust, bitter clear nights, an overcast that is brown with sand. `air`: how thick the haze lies, times the sky's own. No cloud clings to a hill here (caps: the hills it would cling to are home's).
+const NONE = [0, 0], AWAY = [25600, 38400, 0];
+export const SKY = {
+  noon: {
+    el: 50, E0: 17, mie: 1.25, ms: 1.6, dust: 0.75, dustTo: [1.24, 1.01, 0.76], sat: 0.96, tint: [1.03, 1.0, 0.95], sunTint: [1.03, 1, 0.94], air: 1.35,
+    veil: [0.60, 0.86, 0.50, 0.92], veilK: 0.22, veilTint: [1.03, 1, 0.95], trails: 0.8, ice: 0.2, water: [0.006, 0.040, 0.052], under: [0, 0, 0], caps: NONE,
+    cloud: { kind: 'few', lift: 1500, dense: 0.8, fill: 0.2, billow: 1, from: 0.62, to: 0.95, family: 0.4, open: AWAY }, landAmb: 1.05,
+  },
+  dusk: {
+    dust: 0.75, dustTo: [1.32, 0.94, 0.74], mie: 1.35, sat: 1.06, tint: [1.05, 0.985, 0.93], sunTint: [1.06, 0.97, 0.88], air: 1.5, caps: NONE, water: [0.012, 0.050, 0.060], trails: 0.8, flakes: 0.8,
+    veil: [0.48, 0.72, 0.36, 0.82], veilK: 0.42, veilTint: [1.05, 0.96, 0.92], cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.5, clear: 0.62, whole: 0.92, cover: 0.6, thick: [0.06, 0.10] },
+  },
+  dawn: {
+    dust: 0.65, dustTo: [1.30, 0.97, 0.84], mie: 1.0, sat: 1.05, air: 1.15, caps: NONE, veilK: 0.30,
+    cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3200, dense: 0.4, fill: 0.2, billow: 0.5, clear: 0.66, whole: 0.95, cover: 0.55, thick: [0.05, 0.09] },
+  },
+  overcast: {
+    sat: 0.42, tint: [0.82, 0.73, 0.60], lift: 1.5, sunTint: [0.16, 0.135, 0.10], veilTint: [0.90, 0.80, 0.66], caps: NONE, air: 1.5, under: [0, 0.8, 0], damp: 0.7,
+    cloud: { kind: 'deck', lift: 1100, dense: 0.9, fill: 0.34, ragged: 0.03, billow: 0.7, drift: 7, clear: 0.18, whole: 0.55, cover: 0.96, thick: [0.08, 0.18] },
+  },
+  night: { mie: 0.55, stars: 1.25, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
+  // the hour of the storm: the sun a white coin behind high dust, the horizon the colour of a lion (dust.js brings the wall)
+  dust: {
+    el: 33, az: 65, E0: 16, mie: 2.2, ms: 1.7, dust: 1, dustTo: [1.36, 0.98, 0.60], sat: 0.95, tint: [1.0, 0.84, 0.62], lift: 0.25, sunTint: [0.72, 0.60, 0.42], air: 2.1, disc: 160, discSize: [0.0040, 0.0100], stars: 0,
+    trails: 0.3, ice: 0, veil: [0.30, 0.60, 0.20, 0.70], veilK: 0.55, veilTint: [1.08, 0.94, 0.72], water: [0.020, 0.050, 0.050], glint: 0.4, sea: [1.2, 0.3], under: [0, 0, 0], damp: 1, cloudSun: 0.8, cloudAmb: 0.9, landSun: 1, landAmb: 1.15, env: 2.0, caps: NONE,
+    cloud: { kind: 'few', lift: 2400, dense: 0.6, fill: 0.2, billow: 0.9, from: 0.85, to: 0.99, family: 0.3, open: AWAY }, lamps: 0.55,
+  },
+};

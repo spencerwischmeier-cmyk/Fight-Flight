@@ -1719,6 +1719,20 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (!m && duskClouds) cloudsFor.set(name, m = leanMap(makeSkyClouds(skies[name].cloud, duskClouds, { data: world.noise.image.data, N: world.noise.image.width })));      // (its tables of cover and height are let go: textures.js)
     return m;
   };
+  // A country's own skies over the ones there are (areas/desert-sky.js: { noon: { ... }, ... }): what a sky's name stands for while that country is up; null: home's again. What was worked out for the
+  // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
+  const plainSkies = { ...skies }; let overSky = null;
+  const skiesOver = (over = null) => {
+    if (over === overSky) return; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
+    for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
+      const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
+      const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
+      const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
+      atmo.kept.delete(n); shadeFor.delete(n); asked.delete(n);
+    }
+    if (!skies[sky]) sky = 'noon'; setSky(sky, true, true);
+  };
+  on('area:change', () => skiesOver(game.areas?.up?.A?.sky ?? null));
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)
   const shadesOf = (name, only, p = skies[name]) => {
     let sh = shadeFor.get(name);
@@ -1787,7 +1801,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (name === sky && !again) return true;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
-    world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
+    world.dusty = p.air ?? 1; world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
     if (world.setClouds) world.setClouds(cloudsOf(name), p.cloud);    // and the clouds themselves
     lamps.value = skyLamps(p.lamps);
     // the land: its light, and the shadows the hills throw with the sun where it now stands

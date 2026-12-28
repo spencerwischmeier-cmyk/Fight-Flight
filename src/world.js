@@ -340,7 +340,8 @@ export class World {
   }
 
   // How thick the haze of this sky is at sea level (`air` in src/grade.js; jet.js says it each frame): src/air.js.
-  setAir(b) { if (b === this.air) return; this.haze.value += b - this.air; this.air = b; }
+  // (`dusty`: a country's own air, so many times as thick: areas/desert-sky.js)
+  setAir(b) { if (b === this.air || (b *= this.dusty ?? 1) === this.air) return; this.haze.value += b - this.air; this.air = b; }
 
   // Lightning (storm.js): lights the clouds round a point from inside, and the open sea and shore from above.
   // `near`: how much of it reaches the sea and the shore here (a storm beyond the horizon lights next to none).
