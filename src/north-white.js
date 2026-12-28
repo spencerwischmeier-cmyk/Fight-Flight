@@ -171,17 +171,18 @@ const THREAD_VERT = /* glsl */`
 attribute vec4 aFoot; attribute vec2 aHow; uniform float uHazeB, uClock; varying vec2 vUv, vK; varying vec3 vLeft; varying float vDist;
 ${AIR_GLSL}
 void main() {
-  float u = position.y, w = (1.6 + 15.0 * pow(u, 1.25)); vec3 p = aFoot.xyz + vec3(26.0 * u * u * u + 3.0 * u * sin(u * 9.0 - uClock * 0.7 + aHow.y * 20.0), u * aFoot.w, 11.0 * u * u * u + 3.0 * u * cos(u * 7.0 - uClock * 0.6 + aHow.y * 30.0));
-  vec3 to = cameraPosition - p; vDist = length(to); vec2 f = to.xz / max(length(to.xz), 1.0); w = max(w, vDist * 0.0016); p += vec3(f.y, 0.0, -f.x) * position.x * w; vUv = vec2(position.x, u); vK = aHow; vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist);
+  float u = position.y, w = (2.2 + 24.0 * pow(u, 1.25)); vec3 p = aFoot.xyz + vec3(26.0 * u * u * u + 3.0 * u * sin(u * 9.0 - uClock * 0.7 + aHow.y * 20.0), u * aFoot.w, 11.0 * u * u * u + 3.0 * u * cos(u * 7.0 - uClock * 0.6 + aHow.y * 30.0));
+  vec3 to = cameraPosition - p; vDist = length(to); vec2 f = to.xz / max(length(to.xz), 1.0); w = max(w, vDist * 0.0070 * (0.55 + 0.9 * u));          // (it is what he is up there to find: never thinner than the eye can hold, and darker than the snow in the air would leave it)
+  p += vec3(f.y, 0.0, -f.x) * position.x * w; vUv = vec2(position.x, u); vK = aHow; vLeft = vec3(max(exp(-1.5e-4 * vDist), uHazeB * 0.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const THREAD_FRAG = /* glsl */`
 uniform sampler2D uBoil; uniform vec3 uSmokeSun, uSmokeSky, uHaze; uniform float uClock; varying vec2 vUv, vK; varying vec3 vLeft; varying float vDist;
 ${FAR_PARS}
 void main() {
-  float u = vUv.y, wide = 1.6 + 15.0 * pow(u, 1.25); vec4 A = texture2D(uBoil, vec2(vUv.x * 0.10 + vK.y, u * 1.9 - uClock * 0.045 + vK.y * 3.0)), B = texture2D(uBoil, vec2(vUv.x * 0.27 + vK.y * 5.0, u * 5.2 - uClock * 0.11)); float h = A.a * 0.6 + B.a * 0.4;
-  float a = smoothstep(0.0, 0.30 + 0.75 * u, 0.80 - abs(vUv.x) + (h - 0.48) * (0.7 + 1.3 * u)) * pow(1.0 - u, 0.75) * smoothstep(0.0, 0.012, u) * vK.x * 0.88; if (a < 0.01) discard;
-  vec3 col = (uSmokeSun * (0.10 + 0.10 * A.b) + uSmokeSky * (0.10 + 0.13 * A.b)) * (0.8 + 0.9 * u);
+  float u = vUv.y; vec4 A = texture2D(uBoil, vec2(vUv.x * 0.10 + vK.y, u * 1.9 - uClock * 0.045 + vK.y * 3.0)), B = texture2D(uBoil, vec2(vUv.x * 0.27 + vK.y * 5.0, u * 5.2 - uClock * 0.11)); float h = A.a * 0.6 + B.a * 0.4;
+  float a = smoothstep(0.0, 0.22 + 0.45 * u, 0.86 - abs(vUv.x) + (h - 0.48) * (0.7 + 1.3 * u)) * pow(1.0 - u, 0.6) * smoothstep(0.0, 0.012, u) * min(vK.x * 1.1, 0.97); a *= 1.0 - 0.5 * smoothstep(4000.0, 8000.0, vDist); if (a < 0.01) discard;
+  vec3 col = (uSmokeSun * (0.05 + 0.07 * A.b) + uSmokeSky * (0.05 + 0.09 * A.b)) * (0.8 + 0.9 * u);
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 

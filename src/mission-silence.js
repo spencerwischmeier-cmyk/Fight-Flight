@@ -92,7 +92,7 @@ export class Silence extends NorthJob {
   _posts(dt) {
     const C = this.C, P = C.player; let loud = 0, n = 0;
     for (const q of this.posts) {
-      if (q.real && this.view?.falls) { this.near(q.at); const on = !q.found && (this.t + q.beat) % 9 < 6; q.smoke = clamp((q.smoke ?? 0) + (on ? dt * 0.7 : -dt * 0.5), q.found ? 0 : 0.18, 1); this.view.falls.thread(q.n ??= this.threads = (this.threads ?? -1) + 1, q.at.x, q.at.y + 2, q.at.z, 210, this.flat(q.at) < 9000 ? q.smoke : 0); }          // (one thread of it, that grows thin and thick again as the stove is fed)
+      if (q.real && this.view?.falls) { this.near(q.at); const on = !q.found && (this.t + q.beat) % 9 < 6; q.smoke = clamp((q.smoke ?? 0) + (on ? dt * 0.7 : -dt * 0.5), q.found ? 0 : 0.35, 1); this.view.falls.thread(q.n ??= this.threads = (this.threads ?? -1) + 1, q.at.x, q.at.y + 2, q.at.z, 330, this.flat(q.at) < 9000 ? q.smoke : 0); }          // (one thread of it, that grows thin and thick again as the stove is fed)
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
       if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); const all = this.posts.filter(x => x.done && x.real).length; if (all < this.H.posts) this.tell.say(all === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
