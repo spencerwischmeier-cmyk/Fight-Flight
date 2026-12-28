@@ -45,6 +45,7 @@ function target(w, h, depth, small) {
 const spread = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; };
 const SHAKE = Array.from({ length: 16 }, (_, i) => [spread(i + 1, 2), spread(i + 1, 3)]);
 const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };      // (a smooth step)
+const FIRST = 14;      // the frames after a cut that have a ray for every point of the clouds' picture: until a new one weighs no more than it does ever after (uFresh, _still)
 // how much higher than its sky's level a cloud hangs here (heave() in shaders.js, in the same words)
 export const heave = (x, z) => { x *= 9.58738e-5; z *= 9.58738e-5; return HEAVE * (2.8 + Math.sin(x * 7 + z * 3) + Math.sin(x * -4 + z * 11) + 0.8 * Math.sin(x * 24 - z * 17)); };
 // How high above its lowest the tallest cloud of a weather map stands, in metres. Most skies fill a small part of the 5,000 m a
@@ -178,12 +179,14 @@ export class World {
     if (this.still < 0.02) this.still = 0; else if (this.still > 0.98) this.still = 1;
     const s = this.still, u = this.cloudPass.u, t = this.accumPass.u.uTexel.value, i = frame % 16, k = this.q.stride ?? 1;
     u.uShake.value.set(SHAKE[i][0] * t.x * s, SHAKE[i][1] * t.y * s, 0.9 * s);
-    // (round 30: rays coarser than the picture they are gathered in fall elsewhere every frame, in flight too: CLOUD_ACCUM_FRAG)
-    const a = this.accumPass.u, wide = this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
-    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
-    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     // (after a cut the first frames count for more, so that the picture is clean within a tenth of a second or two)
     this.seen = this.reset ? 0 : this.seen + 1;
+    // (round 30: rays coarser than the picture they are gathered in fall elsewhere every frame, in flight too: CLOUD_ACCUM_FRAG. Round 31: but not while there is no old picture to carry on: the first
+    // frames after a cut have a ray for every point, in a picture of their own that is held ready, or their clouds' edges stood in steps)
+    this.cloudRT = this.fineRT && this.seen < FIRST ? this.fineRT : this.rayRT;
+    const a = this.accumPass.u, wide = this.cloudRT === this.fineRT ? null : this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
+    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
+    const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
 
@@ -362,14 +365,19 @@ export class World {
     const cw = Math.max(8, Math.round(this.width / this.q.cloudScale)), ch = Math.max(8, Math.round(this.height / this.q.cloudScale));
     const coarse = this.q.cloudRays > this.q.cloudScale, rw = coarse ? Math.max(8, Math.round(this.width / this.q.cloudRays)) : cw, rh = coarse ? Math.max(8, Math.round(this.height / this.q.cloudRays)) : ch;      // (the rays of one frame, where they are fewer than the points they are gathered in)
     this.cloudRays = coarse ? { x: 1 / rw, y: 1 / rh } : null;
-    if (this.cloudRT && this.cloudRT.width === rw && this.cloudRT.height === rh && this.accum[0]?.width === cw && this.accum[0].height === ch) return;
-    this.cloudRT?.dispose();
+    if (this.rayRT && this.rayRT.width === rw && this.rayRT.height === rh && this.accum[0]?.width === cw && this.accum[0].height === ch) return;
+    this.rayRT?.dispose(); this.fineRT?.dispose();
     // (changed twice before a frame is drawn, the finished one is the first: the second is still empty, and as a memory it left dark
     // lines round every cloud for a dozen frames)
     if (this.accum.length) { if (this.old) this.accum[this.accIdx].dispose(); else this.old = this.accum[this.accIdx]; this.accum[1 - this.accIdx].dispose(); }
     // the cloud pass writes colour and distance side by side
-    this.cloudRT = new THREE.WebGLRenderTarget(rw, rh, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
-    for (const t of this.cloudRT.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+    const rays = (w, h) => {
+      const rt = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
+      for (const t of rt.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+      return rt;
+    };
+    this.cloudRT = this.rayRT = rays(rw, rh);
+    this.fineRT = coarse ? rays(cw, ch) : null; if (this.fineRT) this.renderer.initRenderTarget?.(this.fineRT);      // (for the first frames after a cut: _still. Made here, on the chip too, so that no cut has to)
     this.accum = [target(cw, ch, false), target(cw, ch, false)];
     this.accumPass.u.uTexel.value.set(1 / cw, 1 / ch); this.bgPass.u.uGrid.value.set(cw, ch, 1 / cw, 1 / ch);
   }
