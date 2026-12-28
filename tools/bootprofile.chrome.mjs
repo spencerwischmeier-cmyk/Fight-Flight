@@ -1,11 +1,11 @@
 // bootprofile.chrome.mjs [copy of the game] [joined] [starts, 3] [bare: only the times] [JET=tb12 in front]: from the page's first script to the title and its buttons: when each step of setting up began, and what the script did meanwhile (a function with all it calls). Nothing waits for a
 // network here (tools/loadscripts.chrome.mjs does that), nothing is drawn by the chip, so this is the processor's share alone.
-// BUILD=25: a chip whose maker takes 25 ms for every shader, one after another, beside the page (a phone's does; this machine has them kept from the last start).
+// Q=allwords=1: more words for the address line. BUILD=25: a chip whose maker takes 25 ms for every shader, one after another, beside the page (a phone's does; this machine has them kept from the last start).
 import puppeteer from 'puppeteer-core'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const A = process.argv.slice(2), root = path.resolve(A.find(a => fs.existsSync(a + '/index.html')) ?? path.join(import.meta.dirname, '..')), mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream', 'cache-control': /game\//.test(f) ? 'max-age=9999' : 'no-cache' }); r.end(d); }); }); await new Promise(r => server.listen(0, r));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage', '--mute-audio'], protocolTimeout: 280000 });
-const JET = process.env.JET, url = `http://localhost:${server.address().port}/index.html?nosw=1&gov=0${A.includes('joined') ? '&joined=1' : ''}`;
+const JET = process.env.JET, url = `http://localhost:${server.address().port}/index.html?nosw=1&gov=0${A.includes('joined') ? '&joined=1' : ''}${process.env.Q ? '&' + process.env.Q : ''}`;
 const N = +(A.find(a => /^\d$/.test(a)) ?? 3);
 for (let turn = 1; turn <= N; turn++) {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); page.on('pageerror', e => console.log('page error', String(e).slice(0, 300)));

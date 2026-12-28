@@ -101,7 +101,7 @@ try {
   throw e;
 }
 renderer.autoClear = false; firstCorner(renderer.getContext());
-const net = game.net = new WordNet({ store, version: book.version, byHand: params.has('allwords'), note: w => book.note(w) });      // (does this phone's chip take it so? If not, all is said in full from the next start on: src/word-net.js)
+let net = game.net = new WordNet({ store, version: book.version, byHand: params.has('allwords'), note: w => book.note(w) });      // (does this phone's chip take it so? If not, all is said in full from the next start on: src/word-net.js)
 const words = game.words = net.words = net.full ? null : fewWords(renderer, net.lists && !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
@@ -774,7 +774,7 @@ function tick(now) {
   if (PERF) longest(now);
   if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
-  if (!STILL) netStep(took);
+  if (!STILL && net) try { netStep(took); } catch (e) { net = null; console.warn('the net', e); }
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
