@@ -110,7 +110,7 @@ export class Cornice extends NorthJob {
     }
     this.head = lead; this.see(dt)?.lay(this.lorries, this.lips);
   }
-  _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The lorries have stopped: they wait for you', 'info'); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
+  _lose(L) { L.alive = L.f.alive = false; this.lost++; if (!(this.halt > 0) && this.phase === 0) { this.halt = this.W.halt; this.tell.toast('The lorries have stopped: they wait for you', 'info'); if (this.lost === 2) this.tell.say('d30Wait', 5, 0.8, 9); }          /* (whoever has seen the one before him go up does not drive on at once) */ const C = this.C; this._a.copy(L.f.pos); C.groundBlast?.(this._a, 0.7); C.scars?.add?.(this._a, 0, 20, 0.6, 14); this.tell.leaked(); }
   // The batteries at the road: a shell every so often at whoever is nearest under them.
   _shell(dt) {
     const C = this.C, W = this.W, under = this.t > W.sets[this.level] && !(this.halt > 0);          // (nobody shells lorries that stand behind the drifts by the cove)

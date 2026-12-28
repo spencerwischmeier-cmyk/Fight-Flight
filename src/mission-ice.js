@@ -93,7 +93,7 @@ export class Ice extends NorthJob {
     const f = this.facts, now = run.phase; this.t += dt; this.pt += dt;
     if (this.begin(run)) { if (now >= 2) for (const s of this.slabs) if (!s.down) s.down = 1; if (now === 1 && !this.stood) this._stand(); }
     if (now >= 0) this._falling(dt);
-    if (now === 2) { this.letGo(75); let up = 0; for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && e.mood !== 'home' && e.kind !== 'heli' && e.kind !== 'gun') up++; f.left = undefined; f.complete = this.pt > 32 && up === 0; }
+    if (now === 2) { if (this.letGo(75) && !this.saidHome && this.sent) { this.saidHome = true; this.tell.say('a29Home2', 5, 0.8, 8); } let up = 0; for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && e.mood !== 'home' && e.kind !== 'heli' && e.kind !== 'gun') up++; f.left = undefined; f.complete = this.pt > 32 && up === 0; }
     if (now === 1) {
       for (const s of this.slabs) if (s.e && !s.e.alive && !s.down) this._fall(s);
       const left = this.time - this.pt; f.total = 3; f.done = this.fell; f.left = Math.max(0, left); f.complete = this.fell >= 3; if (f.complete) this.took = this.pt; else if (left <= 0) f.failed = 'boat';

@@ -158,7 +158,7 @@ export class Last {
   _wear(dt, o) {
     const from = this.level === 'hard' ? 110 : 75, F = this.night?.F; if (this.wait < from || !F?.slots) return; const kinds = o.kinds ?? ['core']; let any = false;
     for (const e of F.slots) if (e.alive && kinds.includes(e.fort.kind) && e.hp > e.maxHp * 0.14) { e.hp = Math.max(e.maxHp * 0.14, e.hp - e.maxHp * 0.011 * dt); any = true; }
-    if (any && this.wore !== this.phase) { this.wore = this.phase; this.tell.toast('Ember Two and Three are on her too', 'good'); }
+    if (any && this.wore !== this.phase) { this.wore = this.phase; this.tell.toast('Ember Two and Three are on her too', 'good'); if (!this.helpSaid) { this.helpSaid = true; this.tell.say('w25Help', 5, 0.5, 9); } }
   }
   // somebody who was leaving has got away
   driven(e) { if (!this.leaving.delete(e)) return; this.spared++; }

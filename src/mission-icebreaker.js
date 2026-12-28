@@ -93,7 +93,7 @@ export class Icebreaker extends NorthJob {
       if (L.alive && L.hp < this.hp) {
         const P = C.player.pos, dx = P.x - L.pos.x, dz = P.z - L.pos.z, behind = (dx * L.fwd.x + dz * L.fwd.z) / (Math.hypot(dx, dz) || 1) < -0.3, was = this.hp - L.hp;
         // (and what has been hit again and again gives way: from a minute and a half on her plates are sprung, and every hit goes deeper)
-        if (this.pt > 90) { C._hitEnemy(L, was * Math.min(1.6, (this.pt - 90) / 60), 'missile'); if (!this.sprung) { this.sprung = true; this.tell.toast('Her plates are sprung: every hit goes deeper now', 'good'); } if (!L.alive) { this.hp = 0; return; } }
+        if (this.pt > 90) { C._hitEnemy(L, was * Math.min(1.6, (this.pt - 90) / 60), 'missile'); if (!this.sprung) { this.sprung = true; this.tell.toast('Her plates are sprung: every hit goes deeper now', 'good'); this.tell.say('a27Sprung', 6, 0.6, 8); } if (!L.alive) { this.hp = 0; return; } }
         if (behind) { this.stern++; C._hitEnemy(L, was, 'missile'); if (this.stern === 1) this.tell.toast('In at the stern: that counts twice', 'good'); } else if (!this.told) { this.told = true; this.tell.toast('Her sides are thick. Come from behind', 'info'); }
       }
       if (L.alive) L.cruise = this.I.speed * (0.4 + 0.6 * L.hp / L.maxHp);          // (hurt, she pushes less: every hit is time won)
