@@ -14,7 +14,7 @@ await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=b
 await page.evaluate(async () => {
   const G = window.__game; await G.hangar.works.fetchHall(); const go = window.requestAnimationFrame.bind(window), wait = []; window.__turn = n => new Promise(r => { const f = () => (n-- > 0 ? go(f) : r()); f(); });
   // SWITCHES: a saving, and how it is put off and on
-  window.__switches = { world: on => { G.hallOnly.off = !on; }, runs: on => { G.hangar.works.room.runs.off = !on; }, mirror: on => { if (G.jet.twinRest) G.jet.twinRest.off = !on; } };
+  window.__switches = { world: on => { G.hallOnly.off = !on; }, runs: on => { G.hangar.works.room.runs.off = !on; } };
   window.requestAnimationFrame = f => (window.__stop ? (wait.push(f), 0) : go(f)); window.__still = () => { window.__stop = true; }; window.__on = () => { window.__stop = false; for (const f of wait.splice(0)) go(f); };
   window.__read = () => { const c = G.canvas, gl = G.renderer.getContext(), a = new Uint8Array(c.width * c.height * 4); G.renderer.setRenderTarget(null); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
   window.__diff = (a, b) => { let s = 0, m = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); s += d; if (d > m) m = d; if (d > 2) n++; } return { mean: +(s / (a.length / 4)).toFixed(4), worst: m, over2: n }; };
@@ -28,12 +28,11 @@ for (const one of places) {
     for (let i = 0; i < 10; i++) { G.rig.orbit = s.orbit; H.view.tilt = s.tilt; H.view.zoom = s.zoom; await window.__turn(1); } window.__still(); await window.__turn(2);
     const all = on => { for (const k in window.__switches) window.__switches[k](on); }, shot = () => { const t = performance.now(); G.draw(); const a = window.__read(); return [a, performance.now() - t]; };
     all(false); shot(); const [a] = shot(), [b] = shot(); all(true); shot(); const [c] = shot(); const T = [[], []]; for (let i = 0; i < 6; i++) for (const on of [0, 1]) { all(!!on); shot(); T[on].push(shot()[1]); }
-    // the mirror's picture kept for one more frame: the camera goes round as it does by itself, and what was drawn afresh is laid beside what was kept
-    let drift = null; if (G.jet.twinRest) { const c = G.camera, at = G.flight.pos, a = 0.0008, go = () => { c.position.sub(at).applyAxisAngle({ x: 0, y: 1, z: 0 }, a).add(at); c.rotateOnWorldAxis(c.up.clone().set(0, 1, 0), a); c.updateMatrixWorld(); }; all(true); const R = G.jet.twinRest; R.off = true; shot(); R.off = false; R.kept = false; go(); const [k] = shot(); drift = { kept: R.kept }; R.off = true; const [f] = shot(); Object.assign(drift, window.__diff(k, f)); }
-    return { hall: G.hallOnly.shut(G.camera), eye: G.hallOnly.eye.toArray().map(v => +v.toFixed(1)).join(' '), up: !!G.hangar.works.room?.up, itself: window.__diff(a, b), saved: window.__diff(a, c), drift, ms: T.map(l => Math.round(Math.min(...l))) };
+    const gl = G.renderer.getContext(), px = new Uint8Array(4), done = () => { G.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }, clouds = [1e9, 1e9]; for (let i = 0; i < 8; i++) for (const on of [0, 1]) { done(); const t = performance.now(); G.world.render(G.camera, G.time, i, !!on); done(); clouds[on] = Math.min(clouds[on], performance.now() - t); }
+    return { hall: G.hallOnly.shut(G.camera), eye: G.hallOnly.eye.toArray().map(v => +v.toFixed(1)).join(' '), up: !!G.hangar.works.room?.up, itself: window.__diff(a, b), saved: window.__diff(a, c), ms: T.map(l => Math.round(Math.min(...l))), clouds: clouds.map(v => +v.toFixed(1)) };
   }, s).catch(e => ({ fail: String(e).slice(0, 300) }));
   if (r.fail || !r.up || r.saved.worst > r.itself.worst + 3) bad++;
-  console.log(`${`${s.jet} ${s.sky} orbit ${s.orbit} tilt ${s.tilt} zoom ${s.zoom} ${s.vw}x${s.vh}`.padEnd(56)}`, r.fail ?? `${r.hall ? 'only the hall' : 'all of it'}, eye ${r.eye} · with itself ${JSON.stringify(r.itself)} · with the savings ${JSON.stringify(r.saved)} · mirror kept ${JSON.stringify(r.drift)} · ms before ${r.ms[0]}, now ${r.ms[1]}`);
+  console.log(`${`${s.jet} ${s.sky} orbit ${s.orbit} tilt ${s.tilt} zoom ${s.zoom} ${s.vw}x${s.vh}`.padEnd(56)}`, r.fail ?? `${r.hall ? 'only the hall' : 'all of it'}, eye ${r.eye} · with itself ${JSON.stringify(r.itself)} · with the savings ${JSON.stringify(r.saved)} · ms a frame before ${r.ms[0]}, now ${r.ms[1]}; the sky's own passes ${r.clouds.join(', now ')}`);
   if (k++ === 0 || s.tilt > 0.5) await page.screenshot({ path: out.replace('.png', `-${k}.png`) });
 }
 console.log(bad ? `${bad} BAD` : 'the same'); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
