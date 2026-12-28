@@ -1738,14 +1738,16 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   // A country's own skies over the ones there are (areas/desert-sky.js: { noon: { ... }, ... }): what a sky's name stands for while that country is up; null: home's again. What was worked out for the
   // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
-  const plainSkies = { ...skies }; let overSky = null, owedSky = false, lastAsked = null;
+  const plainSkies = { ...skies }; let overSky = null, owedSky = false, lastAsked = null; const homeShades = new Map();
   const skiesOver = (over = null) => {
     if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
       const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
       const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
       const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
-      atmo.kept.delete(n); shadeFor.delete(n); asked.delete(n);
+      atmo.kept.delete(n); asked.delete(n);
+      // (the shadows on the home islands belong to home's sun: what was worked out before he left is there again when he comes back, what came to be meanwhile is not)
+      if (o) { if (!were[n]) homeShades.set(n, shadeFor.get(n)); } else { const h = homeShades.get(n); homeShades.delete(n); if (h || n === sky) shadeFor.set(n, h ?? new Array(islands.length).fill(null)); else shadeFor.delete(n); }
     }
     if (!skies[sky]) sky = 'noon';
     // (behind a briefing its own sky is worked out in steps and laid as the flight begins; anywhere else at once)

@@ -2,7 +2,7 @@
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { over, HALF_SPAN, TOP } from './desert-arch-shape.js';
 import { SKY } from './desert-sky.js';
-import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, bareness, hollow, hilly, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
+import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, bareness, hollow, hilly, footOf, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
 export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
 
@@ -16,6 +16,8 @@ export function ground(x, z, h, slope, out) {
   if (dx * dx + dz * dz < 4.6e7) { const o = saltOut(x, z) + 90 * noise(x / 170, z / 170); salt = smooth(60, -190, o); if (salt >= 1) { out[0] = out[1] = out[2] = 0; out[3] = 1; return out; } }
   const u = x * 0.927 + z * 0.375, v = z * 0.927 - x * 0.375, patch = noise(u / 2100 + 3, v / 620 + 90) + 0.55 * noise(u / 640, v / 170 + 12) + 0.3 * noise(u / 200, v / 60);      // sheets of sand, drawn out by the wind, thin at every edge
   sand = Math.max(smooth(0.02, 0.95, patch) * 0.62, smooth(0.30, 0.62, water(x, z) + 0.05 * noise(x / 110, z / 110)) * 0.9, smooth(0.8, 4, hollow(x, z)) * 0.8);
+  // fans of sand and rubble at the feet of the tables: tongues of it, long as the slope is long, thinning out over the plain
+  const fan = footOf(x, z); if (fan > 0.012) sand = Math.max(sand, smooth(0.012, 0.22, fan + 0.10 * noise(x / 260 + 5, z / 260) + 0.05 * noise(x / 90, z / 90)) * (0.30 + 0.5 * smooth(-0.2, 0.35, noise(x / 420, z / 420 + 31))));
   const ex = x - 13500, ez = z + 9500; if (ex * ex + ez * ez < 6.8e7) sand = Math.max(sand, smooth(0.02, 0.35, duneIn(x, z)));
   if (h < 14) sand = Math.max(sand, smooth(9, 2.5, h));    // the beach
   canyonAt(x, z, c0); if (Math.abs(c0.side) < 420 && c0.along > -4000) sand = Math.max(sand, smooth(420, 160, Math.abs(c0.side)) * 0.8);
@@ -117,7 +119,7 @@ export const AREA = {
   air: { haze: [0.72, 0.56, 0.41], thick: 1.35, low: 420 }, skies: ['noon', 'dusk', 'dawn', 'night', 'overcast'], sky: SKY, weather: 'dust',
   // (what stands about is built with three.js, and this file runs in threads of its own too: so it is fetched when it is wanted)
   things: function* (kit) { let made = null; yield import('./desert-things.js').then(m => { made = m; }); yield* made.build(kit); },
-  places: PLACES, over,
+  places: PLACES, over, tall: PILLARS,
   // the lines that cross it, for the charts and the briefing's table
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [

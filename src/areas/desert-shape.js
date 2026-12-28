@@ -207,7 +207,7 @@ function stepped(h, off) { const t = clamp(h + off + 100, 0, 1200), i = t | 0; r
 
 // ---- what is kept: the worn heights at 40 m, where rock is bare, how much water has passed, and the canyon's own measure (metres to the side of its line, metres along it)
 const N = 1024, CELL = SIZE / N, N2 = 512, C2 = SIZE / N2;
-let land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null;
+let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null;
 const FAR = 9999;
 function lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
   for (let i = 1; i < pts.length; i++) {
@@ -288,7 +288,7 @@ function* making() {
     const G = level(n), up = L; yield;
     for (let j = 0; j < n; j++) {
       row(G, up, j, warpX, warpZ);
-      if (j % (n === 1024 ? 8 : 16) === 7) yield;
+      if (j % (n === 256 ? 4 : 8) === 3) yield;
     }
     if (up) for (let j = 1; j < n - 1; j += 128) { settle(G, j, Math.min(n - 1, j + 128), 0.6, 0.15); yield; }        // (the corners of the coarser squares go)
     for (let t = 0; t < times; t++) {
@@ -306,6 +306,9 @@ function* making() {
   for (let c = 0; c < N * N; c += 131072) { keep(L, c, c + 131072); yield; }
   // (a stream one square wide is a string of beads between the squares: it is made twice as wide and soft)
   for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j += 256) { broaden(was, j, Math.min(N - 1, j + 256)); yield; } }
+  // (how near the foot of bare rock a place lies: 160 m squares, spread by a few passes of its neighbours')
+  { let a = new Float32Array(N3 * N3), b = new Float32Array(N3 * N3); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { let s = 0; for (let k = 0; k < 16; k++) s += rock[(j * 4 + (k >> 2)) * N + i * 4 + (k & 3)]; a[j * N3 + i] = s / 4080; } yield;
+    for (let r = 0; r < 26; r++) { for (let j = 1; j < 256; j++) for (let c = j * N3 + 1, e = c + 255; c < e; c++) b[c] = (a[c] * 2 + a[c - 1] + a[c + 1] + a[c - N3] + a[c + N3]) / 6; const t = a; a = b; b = t; if (r & 1) yield; } foot = a; }
   land = L.h; L = null; yield;
   layRoads();
 }
@@ -338,7 +341,7 @@ export const Shape = {                                     // (LAND carries it i
   get ready() { return !!ways; },
   making: () => ways ? [][Symbol.iterator]() : (work ??= making()),
   build() { if (!ways) { whole(work ??= making()); work = null; } },
-  gone() { land = rock = hills = bendX = bendZ = flow = side = along = ways = work = null; },        // everything given back; it is made again when asked for
+  gone() { foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = work = null; },        // everything given back; it is made again when asked for
 };
 
 const byte2 = (A, n, u, v) => { const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
@@ -420,6 +423,8 @@ const cubicLow = (x, z) => 66 + (x + 3000) * 0.0012 - (z - 12500) * 0.0016 + 1.2
 
 // How much water has passed here, 0 (none) to about 1 (the great streams); how bare the rock is, 0 to 1; metres to the side of the canyon's line and along it (9999: not near)
 export const water = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(flow, N, u, v) / 255; };
+// how near the foot of the tables a place on the plain lies, 0 to about 0.5 at their feet: what falls and is washed from them lies there in fans
+export const footOf = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / C3 - 0.4, 0, N3 - 1.001), v = clamp((z + bent(bendZ, x, z) + HALF) / C3 - 0.4, 0, N3 - 1.001); return byte2(foot, N3, u, v); };
 export const bareness = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 0, N - 2), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 0, N - 2); return byte2(rock, N, u, v) / 255; };
 // how far the ground lies under the ground round it (metres; under 0: a crest): sand gathers there
 export const hollow = (x, z) => { if (!ways) Shape.build(); const u = clamp((x + bent(bendX, x, z) + HALF) / CELL, 4, N - 6), v = clamp((z + bent(bendZ, x, z) + HALF) / CELL, 4, N - 6), i = u | 0, j = v | 0, a = u - i, b = v - j, c = j * N + i, d = o => (land[o - 3] + land[o + 3] + land[o - 3 * N] + land[o + 3 * N]) * 0.25 - land[o]; return (d(c) * (1 - a) + d(c + 1) * a) * (1 - b) + (d(c + N) * (1 - a) + d(c + N + 1) * a) * b; };
