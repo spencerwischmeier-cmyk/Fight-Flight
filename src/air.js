@@ -36,7 +36,17 @@ vec3 airColor(vec3 horizon, vec3 ambSky, float dist, float sunY) {
   vec3 cool = min(horizon, mix(ambSky, vec3(dot(ambSky, vec3(0.2126, 0.7152, 0.0722))), 0.78) * 2.2);
   return mix(cool, horizon, max(smoothstep(500.0, 25000.0, dist), smoothstep(0.06, 0.24, sunY)));
 }
+// (the same for who has from the script what does not change over the picture: airNumbers. lit.rgb is what the near air is lit with, lit.a how much of a day it is: 1, and all of it is the horizon's)
+vec3 airOf(vec3 horizon, vec4 lit, float dist) {
+  if (lit.a >= 1.0) return horizon;
+  return mix(min(horizon, lit.rgb), horizon, max(smoothstep(500.0, 25000.0, dist), lit.a));
+}
 `;
+
+export function airNumbers(amb, sunY, out) {
+  const l = 0.2126 * amb.x + 0.7152 * amb.y + 0.0722 * amb.z, t = Math.min(1, Math.max(0, (sunY - 0.06) / 0.18)), c = v => (v + (l - v) * 0.78) * 2.2;
+  return out.set(c(amb.x), c(amb.y), c(amb.z), sunY >= 0.24 ? 1 : t * t * (3 - 2 * t));
+}
 
 // The same in plain numbers, for tests and for anybody who has to ask without a shader.
 export function airLeft(b, dist, h0, h1, out = [0, 0, 0]) {

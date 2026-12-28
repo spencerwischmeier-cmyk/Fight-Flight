@@ -581,7 +581,8 @@ float stars(vec3 rd) {
 }
 
 // the glow close around the sun, in the sky and in the haze over the sea's last miles (behind a storm's sheet no spot, only a paler place)
-float nearSun(float mu) { return uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) : 0.006 * hgPhase(mu, 0.93); }
+// (further than sixty degrees off it is a thousandth of the sky's own light: it ends there, by a hair less everywhere, and half the sky is not asked)
+float nearSun(float mu) { return mu < 0.5 ? 0.0 : uSunDisc > 0.5 ? 0.010 * hgPhase(mu, 0.975) + 0.0012 * hgPhase(mu, 0.9965) - 4.15e-5 : 0.006 * hgPhase(mu, 0.93) - 7.14e-5; }
 
 // ---- the sea (docs/SCENERY.md, "The sea"). One square of real wind waves (ocean-waves.js: r, g slope along and across the wind, b height, a foam)
 // is laid at three sizes: ripples and chop in squares of 22 m, the wind's waves in squares of 141 m, the swell in squares of 910 m. A breeze and a gale
@@ -602,7 +603,7 @@ float dice(vec2 c) { vec3 p = fract(c.xyx * 0.1031); p += dot(p, p.yzx + 33.33);
 // what is the same at every point of it is worked out once a frame (sea-light.js), with the picture of what stands in the sea
 uniform vec3 uSeaA, uSeaB, uSeaLeaf, uFoamA, uFoamB, uCamR, uCamU, uStandCol;
 uniform vec4 uSeaK;                  // how late in the day (1: the sun on the horizon), haze a metre, the sun's steepness, the slant a patch is looked up at
-uniform vec2 uShade, uSeaM;            // (uSeaM: whether there is any gale in this sky at all, and how much of the blue air's metres count from up here)
+uniform vec4 uAirLit; uniform vec2 uShade, uSeaM;            // (uSeaM: whether there is any gale in this sky at all, and how much of the blue air's metres count from up here)
 uniform sampler2D uStand;
 uniform float uStandK;
 
@@ -628,7 +629,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   steep *= vec3(1.0 + 0.38 * wind, (0.62 + 0.76 * lane.g) * (1.0 + 0.2 * wind), 0.35 + 1.3 * wd.z) * uSea;
   // sheltered water: behind a breakwater or inside a reef the waves are small and none break, and over a floor of sand it is pale
   float calm = 0.0, floorK = 0.0;
-  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = length(q) * uCalm.z; if (r < 1.1) { float rim = saturate(11.0 - 10.0 * r); calm = uCalm.w * rim * (1.0 - smoothstep(0.55, 1.10, r + 0.7 * (lane.r - 0.5) + 0.12 * wind)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * rim * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
+  if (uCalm.w > 0.0) { vec2 q = P - uCalm.xy; q.y *= uBed.w; float r = dot(q, q) * uCalm.z * uCalm.z; if (r < 1.21) { r = sqrt(r); float rim = saturate(11.0 - 10.0 * r); calm = uCalm.w * rim * (1.0 - smoothstep(0.55, 1.10, r + 0.7 * (lane.r - 0.5) + 0.12 * wind)); steep *= 1.0 - calm; floorK = min(uCalm.w * 1.82, 1.0) * rim * (1.0 - smoothstep(0.90, 1.08, r + 0.35 * (wd.x - 0.5))); } }
   steep.z += (0.075 - 0.03 * g) * uSea * clamp(lod.y * 0.4167 - 1.0833, 0.0, 1.0);          // (far off the biggest square carries the wind's waves too: it holds waves of 8 m and up)
   vec3 kept = (1.0 - smoothstep(0.5, 8.0, lod)) * away;
   float var = (0.0020 - 0.0012 * calm + 0.0012 * g) * (1.0 + 0.5 * wind) * uSea * uSea + dot(steep * steep * 0.0605, 1.0 - kept * kept);
@@ -782,7 +783,8 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.30, 0.62, 0.10) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
-  body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
+  if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
+  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - 1.3 * dot(tilt, uSunAz), 0.55, 1.6);
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
     float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
@@ -804,7 +806,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // haze thickens toward the horizon (the colour of the horizon that way: the sky's own table, on the row four thousandths up)
   vec3 rimSky = texture(uSkyLut, vec2(bearing * 0.9921875 + 0.00390625, 0.05749)).rgb;
-  vec3 air = airColor(rimSky, uAmbSky, t, L.y); float mu = dot(rd, L);
+  vec3 air = airOf(rimSky, uAirLit, t); float mu = dot(rd, L);
   // the haze below the horizon glows round a low sun as the sky above it does (from high up that glow was half a dome on a ruled line), unless a cloud hides the sun
   if (mu > 0.96) air += uSunE * (nearSun(mu) * textureLod(uClouds, vec2(dot(L, uCamR), dot(L, uCamU)) / max(dot(L, uCamFwd), 0.1) * 0.5 + 0.5, 0.0).a);
   return mix(air, col, airLeft(uSeaK.y * t, uSeaM.y * t));      // (src/air.js; uSeaM.y is its thinAir for a metre, from the eye's height)
@@ -890,7 +892,7 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
   }
 
   // glow close around the sun
-  c += uSunE * nearSun(mu);
+  if (mu > 0.5) c += uSunE * nearSun(mu);
 
   // the sun itself
   if (mu > 0.99) {                               // (its disc is a degree or two wide)

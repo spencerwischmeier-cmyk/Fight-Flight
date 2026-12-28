@@ -91,7 +91,7 @@ uniform float uRoadK[${SEGS}];
 varying float vHazeK;        // (how thick the haze is on the way here, a metre: it hangs on the height alone and changes slowly, so the corners say it. SMOOTH)
 #else
 varying vec3 vLeft, vSunE;   // (how much of its own light the land here keeps on its way to the eye, and how strong the sun is at this height: the ground's corners are near enough together to say both. Round 29)
-uniform vec3 uSunLow, uSunHigh; uniform float uSunK;
+uniform vec3 uSunLow, uSunHigh, uAmbSky; uniform float uSunK;
 #endif
 uniform float uHazeB;
 ${AIR_GLSL}#ifndef STRUCT
@@ -175,7 +175,6 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #ifndef STRUCT
   vIsle = position.xz;
   vSlow = vec2(textureLod(uNoise, wp.xz / 2900.0, 1.0).r, textureLod(uNoise, wp.xz / 2300.0 + 0.61, 1.0).r);
-  vAir = skyLow(wp.xz - cameraPosition.xz, 0.004);
   vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
 #endif
@@ -199,6 +198,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
   vHazeK = uHazeB * airShare(cameraPosition.y, wp.y);
 #else
   float dist = length(wp.xyz - cameraPosition); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, wp.y) * dist, thinAir(dist, cameraPosition.y));
+  vAir = airColor(skyLow(wp.xz - cameraPosition.xz, 0.004), uAmbSky, dist, uSunDir.y);
   vSunE = mix(uSunLow, uSunHigh, clamp(wp.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
 #endif
 }`;
@@ -944,7 +944,7 @@ ${SURF}  // haze: thick near the sea, thin up high
 #ifdef STRUCT
   vec3 air = airColor(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), uAmbSky, dist, uSunDir.y);
 #else
-  vec3 air = airColor(vAir, uAmbSky, dist, uSunDir.y);
+  vec3 air = vAir;
 #endif
 #ifdef BASE
   air = airBefore(air, dist, vShade.x);
