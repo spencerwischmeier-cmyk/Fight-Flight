@@ -22,6 +22,7 @@ import { HallOnly } from './hall-only.js';
 import { fewWords } from './few-words.js';
 import { keepErrors, showErrors } from './error-book.js';
 import { HowItRan, showRan } from './how-it-ran.js';
+import { WordNet } from './word-net.js';
 import { firstCorner, installPhone } from './phone.js';
 
 window.__main = true;                            // (the joined files are here and can be read: index.html would go to the sources otherwise)
@@ -99,7 +100,9 @@ try {
   fail('This needs WebGL 2 graphics, which this browser did not provide.');
   throw e;
 }
-renderer.autoClear = false; firstCorner(renderer.getContext()); const words = game.words = params.has('allwords') ? null : fewWords(renderer, !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
+renderer.autoClear = false; firstCorner(renderer.getContext());
+const net = game.net = new WordNet({ store, version: book.version, byHand: params.has('allwords'), note: w => book.note(w) });      // (does this phone's chip take it so? If not, all is said in full from the next start on: src/word-net.js)
+const words = game.words = net.words = net.full ? null : fewWords(renderer, net.lists && !params.has('manylists')); if (words) words.inTurns = () => [...(world?.accum?.length ? [world.accum.map(t => t.texture)] : []), ...(jet?.probeWas ? [[jet.probeRT.texture, jet.probeWas.texture]] : [])];      // (nothing said twice to the chip: src/few-words.js)
 if (PERF) renderer.info.autoReset = false;      // count a whole frame's drawing, not just its last pass
 renderer.toneMapping = THREE.NoToneMapping;
 if (!renderer.extensions.has('EXT_color_buffer_half_float') && !renderer.extensions.has('EXT_color_buffer_float')) {
@@ -150,7 +153,7 @@ const nav = new PadNav({
   moved: () => uiTick('ui-move'),
 });
 // The ring's own two soft ticks (heard in the pause menu too: see sound.ui).
-function uiTick(name) { sound.ui(name); }
+function uiTick(name) { sound.ui(name); touchedAt = last; }
 
 function resize() {
   const cssW = canvas.clientWidth || innerWidth, cssH = canvas.clientHeight || innerHeight;
@@ -771,6 +774,7 @@ function tick(now) {
   if (PERF) longest(now);
   if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
+  if (!STILL) netStep(took);
   nav.update(dt);                                 // the menus get the controller first...
   let input = controls.poll(dt);
   if (nav.panel) input = still;                   // ...and while one is up the jet gets no orders from it
@@ -897,6 +901,14 @@ function setPaused(v) {
   if (v) { nav.forget(ui.menu); $('resume').focus({ preventScroll: true }); }      // the ring starts on Resume every time
   if (v) { pauseDraws = 2; keeping.next(); } else ui.help.hidden = true;
   emit('pause', v);
+}
+// The net under the few words (src/word-net.js) asks the chip now and then whether it has refused anything: at the beginning of a frame, when the last one is most likely done with.
+const netSees = { flying: false, paused: false, calm: false, table: false, hangar: false, warm: false, title: false, first: false, front: false }; let touchedAt = 0;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { touchedAt = last; }, { capture: true, passive: true });
+function netStep(ms) {
+  const s = netSees, b = document.body.classList; s.flying = started; s.paused = paused; s.calm = film.on || combat.alive === 0; s.table = !!table?.on; s.hangar = away(); s.warm = !!game.warm && !newcomers;
+  if (net.due) { s.title = !started && allHere && !ui.start.hidden; s.first = b.contains('fronted'); s.front = !covered && !s.table && !s.hangar && !settingsUp && ui.help.hidden && !replay?.on && !game.menus?.picking && last - touchedAt > 3000; }
+  net.step(Math.min(ms, 100) / 1000, renderer.getContext(), s, renderer);
 }
 // Leave the title screen and fly. opts.mode is 'free' (waves of enemy jets, for ever) unless a part of the game
 // starts something else, a mission say, and looks after the enemies itself.

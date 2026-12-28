@@ -13,7 +13,7 @@ export function fewWords(renderer, lists = true) {
   const gl = renderer.getContext(), S = renderer.state; if (!S?.bindTexture || !gl.getUniformLocation) return null;
   const N = Math.min(32, gl.getParameter?.(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) || 32), said = { renderer, slots: N, given: 0, moved: 0, spared: 0 };      // (32 or more by the standard)
   const FIRST = gl.TEXTURE0, CUT = gl.SCISSOR_TEST, CORNERS = gl.ARRAY_BUFFER;
-  if (lists) said.list = oneList(gl, S);      // (first: what follows lies over it)
+  if (lists) { said.list = oneList(gl, S); if (renderer.debug) renderer.debug.checkShaderErrors = false; }      // (first: what follows lies over it)
   const own = f => gl[f].bind(gl), put = { active: own('activeTexture'), bind: own('bindTexture'), one: own('uniform1i'), many: own('uniform1iv') };
 
   // ---- which picture lies in which slot. A picture: { t, type, k: its slot or -1, home: the slot it had last, want: how many shaders look for it, last, frame: when it was asked for }

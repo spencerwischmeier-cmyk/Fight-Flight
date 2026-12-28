@@ -2,17 +2,18 @@
 // carried to another process. Here a shader keeps them in ONE list of fours: as its text goes to the chip, `uniform vec3 uWind;` becomes `#define uWind uList[7].xyz`, and three.js, which knows nothing of it, goes on
 // saying each number by its name: it is written into our copy of the list, and the list goes over in one call before the draw, if anything in it changed. The chip works out the very same sums. (Round 31; count: tools/glwords.chrome.mjs)
 //
+// Two things this does not look for, as no shader of ours does them and looking costs a start 20 ms (tools/wordnettest.node.mjs looks at them all): `#ifdef uWind`, which would be there of a sudden, and a name `uList` of one's own.
 // Left as they are: whole numbers, yes and no, pictures, lists that are looked up by a counted place (they would be laid out afresh at every look), and any name that means something else as well in the same text.
 // If a chip will not take the text so written, the shader is built again as it was (`list.back` counts them): nothing is lost but the calls.
 const LONG = { float: 1, vec2: 2, vec3: 3, vec4: 4, mat3: 12, mat4: 16 }, SORT = { float: 0x1406, vec2: 0x8b50, vec3: 0x8b51, vec4: 0x8b52, mat3: 0x8b5b, mat4: 0x8b5c }, SWIZZLE = ['x', 'xy', 'xyz', 'xyzw'];
 const THING = ['modelViewMatrix', 'modelMatrix', 'normalMatrix'], EYE = ['viewMatrix', 'projectionMatrix', 'cameraPosition'], LAMPS = ['directionalLights', 'pointLights'], SHADE = 'directionalShadowMatrix';      // (three.js's own names; ours begin with a small u and a capital)
 const NAMES = `u[A-Z]\\w*|${[...THING, ...EYE, ...LAMPS, SHADE].join('|')}`;
 const SAID = /\buniform\s+(?:(highp|mediump|lowp)\s+)?(\w+)\s+([^;]+);/g, WORD = new RegExp(`\\b(?:${NAMES})\\b`, 'g'), OTHER = /(?:\.\s*|\b(?:float|vec[234]|mat[234]|int|bool|ivec[234]|uint|sampler\w+)\s+|#\s*define\s+)$/, OURS = new RegExp(`^(?:${NAMES})$`);
-const bare = t => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' '), ASKED = /^\s*#\s*(?:if|elif|undef)/, WIDE = { mat2: 2, mat3: 3, mat4: 4 };
+const bare = t => t.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' '), WIDE = { mat2: 2, mat3: 3, mat4: 4 };
 
 // a function may call what it is handed by the same name (three.js: `in mat4 viewMatrix`): there it gets another
 function rename(t, name) {
-  const word = `mat4 ${name}`; let at = t.indexOf(word); if (at < 0 || t.indexOf(word, at + 1) < 0 && /uniform\s+$/.test(t.slice(Math.max(0, at - 16), at))) return t; at = 0;      // (said once, as what the shader is told: nothing to do)
+  const word = `mat4 ${name}`; let at = 0;
   while ((at = t.indexOf(word, at)) >= 0) {
     const from = at, before = t.slice(Math.max(0, at - 24), at); at += word.length; if (/\w/.test(t[at] ?? ' ') || !/[(,]\s*(?:const\s+)?(?:in\s+)?(?:highp\s+)?$/.test(before)) continue;      // (only what stands among what a function is handed)
     let i = t.indexOf(')', at), n = 0; while (/\s/.test(t[++i])) ; if (t[i] !== '{') return t; do { if (t[i] === '{') n++; else if (t[i] === '}') n--; i++; } while (n && i < t.length);
@@ -33,7 +34,7 @@ function left(t, all, how) {
 // `most`: how many fours a chip takes in the corners' half and in the points' (iPhones say 1,024; the standard promises only 256 and 224): what would not fit stays as it was
 export function inOneList(v, f, most = null) {
   if (!/^\s*#version 300 es/.test(v) || !/^\s*#version 300 es/.test(f)) return null; const text = [bare(v), bare(f)];
-  for (const t of text) if (/\bprecision\s+(mediump|lowp)\s+float\b/.test(t) || t.includes('uList')) return null;
+  for (const t of text) if (/\bprecision\s+(mediump|lowp)\s+float\b/.test(t)) return null;
   for (let i = 0; i < 2; i++) for (const n of ['viewMatrix', 'modelMatrix']) text[i] = rename(text[i], n);
   // what is said in the two, by name
   const all = new Map(), no = new Set();
@@ -42,7 +43,7 @@ export function inOneList(v, f, most = null) {
     const lamp = LAMPS.includes(name); if (fine === 'mediump' || fine === 'lowp' || (lamp ? !/^\d+$/.test(n ?? '') || +n > 4 : !LONG[type] || (n !== undefined && !(name === SHADE && n === '1')))) { no.add(name); continue; }
     const was = all.get(name); if (was && (was.type !== type || was.n !== n)) no.add(name); else all.set(name, { name, type, n, uses: 0 });
   }
-  for (const t of text) { const rest = t.replace(SAID, ' '); for (const m of rest.matchAll(WORD)) { const u = all.get(m[0]); if (!u) continue; u.uses++; if (OTHER.test(rest.slice(Math.max(0, m.index - 16), m.index)) || ASKED.test(rest.slice(rest.lastIndexOf('\n', m.index) + 1, m.index))) no.add(m[0]); } }
+  for (const t of text) { const rest = t.replace(SAID, ' '); for (const m of rest.matchAll(WORD)) { const u = all.get(m[0]); if (!u) continue; u.uses++; if (OTHER.test(rest.slice(Math.max(0, m.index - 16), m.index))) no.add(m[0]); } }
   const names = [...all.values()].filter(u => u.uses && !no.has(u.name)); if (names.length < 2) return null;
   // where each lies: what the thing drawn brings first (only that far goes over when nothing else changed), then the eye, then the rest; single numbers fill the holes behind the threes
   const spots = [], holes = []; let fours = 0; const rows = n => { const at = fours * 4; fours += n; return at; };
@@ -65,7 +66,7 @@ export function inOneList(v, f, most = null) {
 
 // put between three.js and the chip: `gl` is the context, `state` the renderer's own record of it, `one` the plain calls
 export function oneList(gl, state) {
-  const own = f => gl[f].bind(gl), list = { shaders: 0, back: 0, sent: 0 }, texts = new WeakMap(), parts = new WeakMap(), boxes = new WeakMap(), round = Math.fround, most = [[0x8dfb, 256], [0x8dfd, 224]].map(([w, least]) => Math.max(least, gl.getParameter?.(w) || 0)); let box = null;
+  const own = f => gl[f].bind(gl), list = { shaders: 0, back: 0, lost: 0, sent: 0, why: '' }, texts = new WeakMap(), parts = new WeakMap(), boxes = new WeakMap(), round = Math.fround, most = [[0x8dfb, 256], [0x8dfd, 224]].map(([w, least]) => Math.max(least, gl.getParameter?.(w) || 0)); let box = null;
   const say = own('shaderSource'), make = own('compileShader'), join = own('attachShader'), link = own('linkProgram'), ask = own('getProgramParameter'), named = own('getActiveUniform'), place = own('getUniformLocation'), put = own('uniform4fv');
   // (a text waits until both are known: which numbers share the list is settled for the two together)
   gl.shaderSource = (s, t) => { texts.set(s, { t, made: false }); };
@@ -78,16 +79,19 @@ export function oneList(gl, state) {
     if (q) { build(l, q.v, q.f); const b = { data: new Float32Array(q.fours * 4), hi: -1, l: null, spots: q.spots, by: new Map(q.spots.map(s => [s.name, s])), n: -1, was: [t[0].t, t[1].t] }; boxes.set(p, b); list.shaders++; } else build(l, t[0].t, t[1].t);
     t.forEach(w => { w.made = true; w.t = null; }); parts.delete(p); link(p);      // (the text is let go of: a hundred shaders' are six megabytes)
   };
-  // three.js asks what the finished shader looks for: the list's names are given beside the chip's own. It asks once, before anything is drawn with it, so here is where it is seen whether the chip took the text
+  // three.js asks what the finished shader looks for: the list's names are given beside the chip's own. It asks once, before anything is drawn with it, so this is where it is seen whether the chip took the text.
+  // (Its own look at that is turned off in few-words.js: three reports and an answer for every shader, each of which makes the script wait for the chip, a hundred and ten times at a start)
+  const refused = p => ask(p, gl.LINK_STATUS) === false && !gl.isContextLost?.(), report = p => String(gl.getProgramInfoLog?.(p) ?? '').trim().slice(0, 300);
   gl.getProgramParameter = (p, w) => {
-    const all = w === gl.ACTIVE_UNIFORMS; if (!all && w !== gl.LINK_STATUS) return ask(p, w); const b = boxes.get(p);
-    if (b && b.n < 0) {
-      if (ask(p, gl.LINK_STATUS) === false && !gl.isContextLost?.()) {         // (this chip will not have it so)
-        console.warn('one list: a shader is built as it was', list.why = String(gl.getProgramInfoLog?.(p) ?? '').trim().slice(0, 200)); boxes.delete(p); list.back++; const l = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map(k => gl.createShader(k)); for (const s of gl.getAttachedShaders?.(p) ?? []) gl.detachShader(p, s); build(l, ...b.was); l.forEach(s => join(p, s)); link(p); l.forEach(s => gl.deleteShader(s)); return ask(p, w);
+    if (w !== gl.ACTIVE_UNIFORMS) return ask(p, w); const b = boxes.get(p); if (b && b.n >= 0) return b.n + b.spots.length;
+    if (refused(p)) {
+      const why = report(p) || (gl.getAttachedShaders?.(p) ?? []).map(s => gl.getShaderInfoLog(s) ?? '').join(' ').trim().slice(0, 300);
+      if (b) {         // (this chip will not have it so)
+        console.warn('one list: a shader is built as it was', list.why = why); boxes.delete(p); list.back++; const l = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map(k => gl.createShader(k)); for (const s of gl.getAttachedShaders?.(p) ?? []) gl.detachShader(p, s); build(l, ...b.was); l.forEach(s => join(p, s)); link(p); l.forEach(s => gl.deleteShader(s));
       }
-      b.n = ask(p, gl.ACTIVE_UNIFORMS); b.l = place(p, 'uList[0]'); b.was = null; if (!all) return true;
-    }
-    return b && all ? b.n + b.spots.length : ask(p, w);
+      if (!b || refused(p)) { list.lost++; console.error('THREE.WebGLProgram: Shader Error', b ? report(p) : why); }
+    } else if (b) { b.n = ask(p, w); b.l = place(p, 'uList[0]'); b.was = null; return b.n + b.spots.length; }
+    return ask(p, w);
   };
   gl.getActiveUniform = (p, i) => { const b = boxes.get(p); if (!b || i < b.n) return named(p, i); const s = b.spots[i - b.n]; return { name: s.name, type: SORT[s.type], size: 1 }; };
   gl.getUniformLocation = (p, name) => { const b = boxes.get(p), s = b?.by.get(name); return s ? new Spot(b, s.at, s.type === 'mat3') : place(p, name); };
