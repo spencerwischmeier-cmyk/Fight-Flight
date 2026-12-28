@@ -8,7 +8,7 @@ import { Rides, Road } from './rides.js';
 
 const R = at('Cairn Ridge'), p2 = q => [q.x, q.z], WAY = [[-2200, -13900], [-5200, -13400], [-8000, -11600], [-10800, -10000]].map(q => p2(R(...q)));
 export const DUSTDEVIL = {
-  id: 'dust-devil', name: 'Dust Devil', place: 'North of Cairn Ridge', sky: 'overcast', weather: 'dust', kind: 'chase', act: 3, area: 'desert',
+  id: 'dust-devil', name: 'Dust Devil', place: 'North of Cairn Ridge', sky: 'dust', weather: 'dust', kind: 'chase', act: 3, area: 'desert',
   blurb: 'A column drives for Fort Tamar, inside the storm.',
   medal: { name: 'Dust Devil', text: 'Stop the column in the sandstorm.' },
   checkpoints: true,
@@ -69,7 +69,7 @@ export class Devil extends Sand {
   _hide(r, on) { if (on === !r.seen) return; r.seen = !on; r.e.alive = !on; if (on) { const C = this.C; r.e.on = false; if (C.target === r.e) { C.target = null; C.lock = 0; C.locked = false; } } }
   _ears(dt) {
     let near = null, nd = 1e9; for (const r of this.cars) if (!r.dead && !r.out) { const d = this.far(r.e.pos); if (d < nd) { nd = d; near = r; } }
-    if (!near) return nd; if (this.C.player.dead) return nd; const seen = this.cars.some(r => r.seen && !r.dead); if (seen) { this.ear = Math.max(this.ear, 4); this.heardAt.copy(near.e.pos); return nd; }
+    if (!near) return nd; if (this.C.player.dead) return nd; let seen = false; for (const r of this.cars) if (r.seen && !r.dead) seen = true; if (seen) { this.ear = Math.max(this.ear, 4); this.heardAt.copy(near.e.pos); return nd; }
     if ((this.ear -= dt) > 0) return nd; this.ear = 8; this.heardAt.copy(near.e.pos); this.has0 = true;
     const F = this.C.player.fwd, x = near.e.pos.x - this.C.player.pos.x, z = near.e.pos.z - this.C.player.pos.z, a = Math.atan2(x * -F.z + z * F.x, x * F.x + z * F.z) / Math.PI * 180, w = Math.abs(a) < 18 ? 'straight ahead' : Math.abs(a) > 140 ? 'behind you' : `to your ${a > 0 ? 'right' : 'left'}`;
     this.tell.toast(`Evensong hears them: ${say(nd)} m, ${w}`, 'info'); return nd;
@@ -88,7 +88,7 @@ export class Devil extends Sand {
     this.rides.update(dt, r => { if (r.kind === 'lorry') { this.stopped++; if (this.stopped === 1) this.once('t33One', 5, 0.8, 14); else if (this.stopped === 4) { this.once('v33Half', 6, 0.6, 8); for (const c of this.cars) c.speed *= 1.18; } } else { this.guns++; this.once('w33Gun', 4, 0.5, 14); } });
     const d = this._ears(dt);
     for (const r of this.cars) if (!r.dead && !r.out && r.s >= this.road.length - 60) { r.out = true; this._hide(r, true); r.s = this.road.length; r.speed = 0; if (r.kind === 'lorry') { this.tell.leaked(); if (this.facts.failed) return; } }
-    if (n === 0) { f.far = Math.max(0, d - see); f.complete = this.cars.some(r => r.seen); }
+    if (n === 0) { f.far = Math.max(0, d - see); f.complete = false; for (const r of this.cars) if (r.seen) f.complete = true; }
     else { f.total = MANY; f.done = this.stopped; f.complete = live === 0; }
   }
   points(put, n) { if (n < 2 && this.has0) put(this.heardAt.x, this.land(this.heardAt.x, this.heardAt.z) + 20, this.heardAt.z, 'Heard here'); }

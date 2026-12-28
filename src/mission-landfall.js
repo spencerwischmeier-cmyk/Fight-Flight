@@ -69,16 +69,16 @@ export class Landfall extends Sand {
   constructor(...a) { super(...a); this.plain = true; this.friends = new Tamarisk(this, { hp: 1500 }); this.drawn = null; this.hits = this.was?.hits ?? 0; this.passes = 0; this.wreckedWas = 0; }
   begin(n, run) {
     this.wreckedWas = run.wrecked;
-    if (n === 1) this.after3(this.was ? 4 : 15, () => this._come());
+    if (n === 1) this.after3(this.was ? 3 : 7, () => this._come());
     if (n === 2) { this._look(false); if (!this.friends.list.length) this._come(true); this.friends.round(-600, 300, 1500, 420); }
     if (n === 3) this.friends.round(0, 0, 1100, 260);
   }
   // Three old aircraft out of the inland dawn, straight over the guns
   _come(quiet = false) {
-    const p = K(-7600, 8600), q = K(-13700, 13900); this.friends.call(p.x, p.z, 190, q); if (quiet) return;
+    const p = K(-9700, 10400), q = K(-13700, 13900); this.friends.call(p.x, p.z, 190, q); if (quiet) return;
     // (in over the jetties, out over the water, round, and in again from another side)
     this.friends.along([[...[K(-13700, 13900)].map(v => v.x), 150, K(-13700, 13900).z], [-2600, 150, 1500], [-2100, 160, -2000], [250, 140, 100], [2300, 170, 1400], [600, 160, 2500], [-150, 140, -100], [1700, 170, -2300]]);
-    this.tell.toast('Three aircraft, low, from inland', 'info'); this.once('a31Who', 7, 0.3, 9); this.once('t31Hello', 7, 5, 14);
+    this.tell.toast('Three aircraft, low, from inland', 'info'); this.once('a31Who', 7, 0.3, 9); this.once('t31Hello', 7, 5, 16);
   }
   // Whose turn it is to be shot at: theirs, while the first of them is over the harbour
   _look(on) {
@@ -88,7 +88,7 @@ export class Landfall extends Sand {
   step(dt, n, run) {
     if (n !== 1) return; const L = this.friends.lead, C = this.C;
     if (run.wrecked > this.wreckedWas) { if (this.drawn) this.hits += run.wrecked - this.wreckedWas; this.wreckedWas = run.wrecked; }
-    if (!L) return; const mid = this.here(0, 0), d = this.far(L.pos, mid), over = d < OVER + (this.drawn ? 250 : 0) && L.pos.y - this.land(L.pos.x, L.pos.z) < 500;
+    if (!L) return; const mid = this.here(0, 0, 0, this.mid ??= L.pos.clone()), d = this.far(L.pos, mid), over = d < OVER + (this.drawn ? 250 : 0) && L.pos.y - this.land(L.pos.x, L.pos.z) < 500;
     this._look(over);
     // (what they fire at her: tracer from whichever gun is next, behind her, always a little behind her)
     if (over && (this.shot = (this.shot ?? 0) - dt) <= 0) { this.shot = 0.09; const G = (this.tell.targets?.() ?? []).filter(e => e.alive && e.kind === 'gun'), e = G[(this.turn = ((this.turn ?? 0) + (Math.random() < 0.12 ? 1 : 0))) % (G.length || 1)]; if (e && C.tracers?.fire) this._round(e, L); }

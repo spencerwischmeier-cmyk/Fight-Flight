@@ -70,10 +70,10 @@ export class Patience extends Sand {
   step(dt, n) {
     if (!this.L) { this._send(); if (!this.L) return; } const f = this.facts, L = this.L;
     // what he has shot away, as it goes
-    L.slots.forEach((e, i) => { const up = e.alive || L.slots[i].fort.kind === 'engine' && !L.lostE.has(i) && L.up || L.slots[i].fort.kind === 'core' && L.phase !== 'falling' && L.phase !== 'none'; if (this.stood[i] && !up && L.busy) { if (L.phase !== 'falling' || L.slots[i].fort.kind === 'core') { this.parts++; this.pay += e.k.score; } if (L.phase !== 'falling') this._gone(L.slots[i].fort.kind); } this.stood[i] = up; });
+    for (let i = 0; i < L.slots.length; i++) { const e = L.slots[i], up = e.alive || L.slots[i].fort.kind === 'engine' && !L.lostE.has(i) && L.up || L.slots[i].fort.kind === 'core' && L.phase !== 'falling' && L.phase !== 'none'; if (this.stood[i] && !up && L.busy) { if (L.phase !== 'falling' || L.slots[i].fort.kind === 'core') { this.parts++; this.pay += e.k.score; } if (L.phase !== 'falling') this._gone(L.slots[i].fort.kind); } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
     const left = this._left(), pace = Math.max(1.5, L.speed); if (n < 3 && L.up) { f.left = left / pace; if (left < 90) { f.failed = 'town'; return; } if (left < 900) this.once('v39Near', 7, 0, 7); }
-    if (n === 0) { f.total = 2; f.done = this.cranes.filter(i => !L.slots[i].alive).length; f.complete = this.pt > 0.5 && f.done === 2; }
+    if (n === 0) { f.total = 2; f.done = 0; for (const i of this.cranes) if (!L.slots[i].alive) f.done++; f.complete = this.pt > 0.5 && f.done === 2; }
     else if (n === 1) { f.total = 2; f.done = L.lostE.size; f.complete = f.done === 2 || !L.up; }
     else if (n === 2) { f.total = 0; f.complete = L.phase === 'falling' || !L.busy; }
     else { f.left = undefined; f.complete = this.pt > 15 || !L.busy; }

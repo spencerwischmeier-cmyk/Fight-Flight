@@ -13,7 +13,7 @@ export const SHOTS = [
   // Salt and Glass: one and his double, low over the salt
   { begin: ['salt-and-glass', null] }, { until: flying }, { until: ['J?.ghosts.some(g => g.e.alive && g.e.dist < 2600)', 40, 'a double'] }, { js: 'window.__q = J.ghosts.find(g => g.e.alive).of' }, { cam: ROUND('__q', -520, 60, 120, 46) }, { pic: '25-two' }, { cam: null }, { pic: '25-his' },
   // Caravan: five lorries over the dunes; dust behind a ridge; gun lorries beside them
-  { begin: ['caravan', null] }, { until: flying }, { pass: 3 }, { cam: ROUND('J.ours[1].e', 90, 30, 80, 46) }, { pic: '26-five' }, { cam: null }, { pic: '26-his' }, { until: ['J?.cars.length && J.cars[0].now > 20 && Math.hypot(J.cars[0].x - J.ours[0].x, J.cars[0].z - J.ours[0].z) < 330', 60, 'gun lorries beside them'] }, { cam: ROUND('J.cars[0].e', 60, 16, 44, 48) }, { pic: '26-guns' }, { cam: null },
+  { begin: ['caravan', null] }, { until: flying }, { pass: 3 }, { cam: ROUND('J.ours[1].e', 90, 30, 80, 46) }, { pic: '26-five' }, { cam: null }, { pic: '26-his' }, { until: ['J?.cars.length && J.cars[0].now > 20 && Math.hypot(J.cars[0].x - J.ours[0].x, J.cars[0].z - J.ours[0].z) < 330', 120, 'gun lorries beside them'] }, { cam: ROUND('J.cars[0].e', 60, 16, 44, 48) }, { pic: '26-guns' }, { cam: null },
   // The Organ: the courier between the stones; Tamarisk on the ground
   { begin: ['the-organ', null] }, { until: flying }, { pilot: true }, { pass: 9 }, { pic: '27-his' }, { cam: ROUND('J.e', -130, 22, 40, 50) }, { pic: '27-courier' }, { pilot: false }, { cam: null }, { begin: ['the-organ', 1] }, { until: ['J?.stage === "sat"', 60, 'she is down'] }, { pass: 2 }, { cam: ROUND('J.friends.list[0]', 26, 5, 20, 46) }, { pic: '27-down' }, { cam: null },
   // Tamar by Night: a flare over the bombers

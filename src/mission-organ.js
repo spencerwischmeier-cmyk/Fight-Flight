@@ -103,7 +103,7 @@ export class Organ extends Sand {
       const L = this.friends.list[0]; if (!L?.alive) { f.failed = 'tamarisk'; return; }
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1300, this.spot, { hold: 6, prey: L })); this.tell.toast(kind === 'drone' ? 'Drones, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
       if (this.stage === 'in') f.left = undefined; else f.left = Math.max(0, this.K.sits - this.sat); if (this.sat > 20) this.once('t37Knot', 5, 0, 7); f.complete = this.stage === 'gone' || this.stage === 'up' && this.v > 90;
-    } else { const up = this.jets(this._j ??= []).length, more = (run.st?.pending ?? []).reduce((s, g) => s + g.n, 0); this.most = Math.max(this.most ?? 0, up + more); f.total = this.most; f.done = this.most - up - more; f.complete = this.pt > 3 && !up && !more; }
+    } else { const up = this.jets(this._j ??= []).length; let more = 0; if (run.st) for (const g of run.st.pending) more += g.n; this.most = Math.max(this.most ?? 0, up + more); f.total = this.most; f.done = this.most - up - more; f.complete = this.pt > 3 && !up && !more; }
   }
   _drop(e) { const C = this.C; for (let i = 0; i < 5; i++) { _v.copy(e.pos); C._spawn?.('glint', _v, (Math.random() - 0.5) * 30, 6, (Math.random() - 0.5) * 30, 1.6, 0.8, 0.8); } }
   tellTest() { const e = this.e; return e ? `courier ${Math.round(e.hp)} at ${Math.round(e.pos.distanceTo(this.C.player.pos))} m, ${Math.round(e.pos.y - this.land(e.pos.x, e.pos.z))} up` : ''; }

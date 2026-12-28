@@ -105,7 +105,7 @@ export class Wells extends Sand {
     else if (n === 1) {
       if (this.sent < 3 && (this.next -= dt) <= 0) { this._crew(); this.next = 21; if (this.sent === 2) this.tell.toast('Two more lorries, from the other side', 'bad'); }
       let live = 0; for (const r of this.crews) { if (r.dead || r.done) continue; live++; if (r.s >= r.stop - 4 && (r.lit += dt) > this.B.fire) { r.done = true; r.out = true; this._hurt(r.well, 200, 'crew'); r.stop = Infinity; r.speed = 0; this.C._kill?.(r.e, 'site', { kills: 0, name: 'The charge' }); } else if (r.lit > 0 && !r.told) { r.told = true; this.tell.toast('They are laying a charge: stop them now', 'bad'); } }
-      f.total = 6; f.done = this.crews.filter(r => r.dead || r.done).length; f.complete = this.sent >= 3 && live === 0;
+      f.total = 6; f.done = this.crews.length - live; f.complete = this.sent >= 3 && live === 0;
     } else {
       for (let i = this.flights.length - 1; i >= 0; i--) if (this.pt > this.flights[i][4]) { const [c, kind, x, z] = this.flights.splice(i, 1)[0]; this.came.push(...this.come(c, kind, x, z, 1500, { x: 0, z: 0 }, { hold: 7, prey: this.friends.list[i % 3]?.alive ? this.friends.list[i % 3] : this.friends.lead })); this.tell.toast(kind === 'ace' ? 'An ace, for Tamarisk' : 'Two fighters, for Tamarisk', 'bad'); }
       f.total = 5; const left = this.up(this.came); f.done = this.came.length - left; f.complete = !this.flights.length && left === 0;
