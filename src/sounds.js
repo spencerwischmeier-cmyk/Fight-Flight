@@ -2983,6 +2983,21 @@ export const VOICE = {
   a39Cranes: { who: 'awacs', lines: [
     ["That plate is back up. The cranes, Ember One. Take the cranes.", "a39cranes-1a"],
   ] },
+  v26Mark: { who: 'evensong', lines: [
+    ["I know that stove, Ember One. I have put a mark on it for you.", "v26mark-1a"],
+  ] },
+  a27Sprung: { who: 'awacs', lines: [
+    ["Her plates are going, Ember One. Everything you put into her now goes deep.", "a27sprung-1a"],
+  ] },
+  w25Help: { who: 'wing', lines: [
+    ["She is too big for one. Three and I are coming in with you.", "w25help-1a"],
+  ] },
+  d30Wait: { who: 'drover', lines: [
+    ["The lorries have stopped. They will not come out until those guns are quiet.", "d30wait-1a"],
+  ] },
+  a29Home2: { who: 'awacs', lines: [
+    ["They are turning round, Ember One. There is nothing left for them to guard.", "a29home2-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
