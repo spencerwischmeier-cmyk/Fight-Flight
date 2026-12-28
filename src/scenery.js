@@ -87,9 +87,8 @@ varying float vRoad;         // how far the nearest road is from this corner (ne
 uniform vec4 uRoads[${SEGS}], uRoadIn;
 uniform float uRoadK[${SEGS}];
 #endif
-#ifdef STRUCT
 varying float vHazeK;        // (how thick the haze is on the way here, a metre: it hangs on the height alone and changes slowly, so the corners say it. SMOOTH)
-#else
+#ifndef STRUCT
 varying vec3 vLeft, vSunE;   // (how much of its own light the land here keeps on its way to the eye, and how strong the sun is at this height: the ground's corners are near enough together to say both. Round 29)
 uniform vec3 uSunLow, uSunHigh, uAmbSky; uniform float uSunK;
 #endif
@@ -194,10 +193,9 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #else
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 #endif
-#ifdef STRUCT
   vHazeK = uHazeB * airShare(cameraPosition.y, wp.y);
-#else
-  float dist = length(wp.xyz - cameraPosition); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, wp.y) * dist, thinAir(dist, cameraPosition.y));
+#ifndef STRUCT
+  float dist = length(wp.xyz - cameraPosition); vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
   vAir = airColor(skyLow(wp.xz - cameraPosition.xz, 0.004), uAmbSky, dist, uSunDir.y);
   vSunE = mix(uSunLow, uSunHigh, clamp(wp.y / 1400.0, 0.0, 1.0)) * uSunK;        // summits catch more of it
 #endif
@@ -302,9 +300,8 @@ ${COUNTRY_GLSL.replace(/uniform vec4 uTown;[^\n]*\n/, '')}
 
 uniform vec3 uFront;       // the gale, as the sea has it (shore.js: the surf)
 uniform float uHazeB;      // the sea's haze, so shore and water fade together
-#ifdef STRUCT
 varying float vHazeK;
-#else
+#ifndef STRUCT
 varying vec3 vLeft, vSunE;
 #endif
 ${AIR_GLSL}
@@ -951,7 +948,7 @@ ${SURF}  // haze: thick near the sea, thin up high
 #ifdef STRUCT
   vec3 left1 = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
 #else
-  vec3 left1 = vLeft;
+  vec3 left1 = vLeft; if (dist < 150.0) left1 = 1.0 - (vHazeK + AIR_BLUE) * dist;      // (close to, where one triangle reaches from his feet to thirty metres off: the sum itself, which is a straight line there)
 #endif
   col = mix(air, col, left1
 #ifdef BASE
