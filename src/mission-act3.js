@@ -8,8 +8,12 @@ import { DUSTDEVIL, Devil } from './mission-devil.js';
 import { REDSTAIR, Stair } from './mission-stair.js';
 import { SALTGLASS, Glass } from './mission-glass.js';
 import { CARAVAN, Caravan } from './mission-caravan.js';
+import { THEORGAN, Organ } from './mission-organ.js';
+import { TAMARNIGHT, Tamar } from './mission-tamar.js';
+import { OLDPATIENCE, Patience } from './mission-patience.js';
+import { QUARTERMASTER, Books } from './mission-books.js';
 
 Object.assign(LINES, LINES_THREE);
-export const ACT_THREE = [LANDFALL, NINEWELLS, DUSTDEVIL, REDSTAIR, SALTGLASS, CARAVAN];
-export const JOBS_THREE = { landfall: Landfall, ninewells: Wells, 'dust-devil': Devil, 'red-stair': Stair, 'salt-and-glass': Glass, caravan: Caravan };
+export const ACT_THREE = [LANDFALL, NINEWELLS, DUSTDEVIL, REDSTAIR, SALTGLASS, CARAVAN, THEORGAN, TAMARNIGHT, OLDPATIENCE, QUARTERMASTER];
+export const JOBS_THREE = { landfall: Landfall, ninewells: Wells, 'dust-devil': Devil, 'red-stair': Stair, 'salt-and-glass': Glass, caravan: Caravan, 'the-organ': Organ, 'tamar-by-night': Tamar, 'old-patience': Patience, 'the-quartermaster': Books };
 export const CLOSING3 = CLOSING_THREE;          // what is said on the page at the end of the act

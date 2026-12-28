@@ -55,5 +55,23 @@ export function sandPilots(ctx) {
     const J = M().job, L = J.left[0]?.e.pos; if (!L) return; const cars = J.cars.filter(r => !r.dead).map(r => r.e), H = J.helis.map(h => h.e).filter(e => e.alive), all = jets(), hunt = near([...cars, ...H], L, 3500), w = how === 'blind' ? null : J.signs[0];
     if (hunt) { if (H.includes(hunt)) { dog(hunt); hills(60); } else strafe(hunt, { close: 280 }); } else if (w) { const p = J.here(w.gx, w.gz); const a = go(p, G(p.x, p.z) + 420); if (a.d < 1500) inp.boost = 0; hills(); } else { const e = near(all, L, 9000) ?? near(all, P); if (e) { dog(e); hills(); } else { const t = J.t * 0.12; go({ x: L.x + Math.cos(t) * 1500, z: L.z + Math.sin(t) * 1500 }, G(L.x, L.z) + 600); hills(); } }
   };
+  // The Organ: across the ring at where the courier will be; then whoever is nearest Tamarisk
+  by['the-organ'] = how => {
+    const J = M().job, run = M().run, e = J.e; if (run.phase === 0 && e?.alive && !J.leaves) { pick(e); const d = e.pos.distanceTo(P), t = Math.min(4, d / 420), a = toward({ x: e.pos.x + (d > 900 ? e.vel.x * t : 0), y: Math.max(e.pos.y + 25, G(e.pos.x, e.pos.z) + 90), z: e.pos.z + (d > 900 ? e.vel.z * t : 0) }); inp.boost = d > 2000 && Math.abs(a.ex) < 0.4 ? 1 : 0; if (d < 1100 && (Math.abs(a.ex) > 0.5 || f.speed > e.speed + 30)) inp.brake = 1; inp.gun = d < 950 && Math.hypot(a.ex, a.ey) < 0.06; if (c.locked) fire(); hills(70, d - 200); return; }
+    if (run.phase === 1) { const L = J.friends.list[0]; const x = L && (near(J.came.filter(e => e.alive), L.pos, 9000) ?? near(jets(), P)); if (x && how !== 'lazy') { dog(x); hills(); } else { go(L?.pos ?? M().goal, 900); if (L && P.distanceTo(L.pos) < 2500) { inp.boost = 0; inp.x = 0.5; } hills(); } return; }
+    const x = near(jets(), P); if (x) { dog(x); hills(); } else { go(M().goal, 1200); hills(); }
+  };
+  // Tamar by Night: whatever hangs in the light and is nearest the town; or else whoever is nearest the town
+  by['tamar-by-night'] = () => { const J = M().job, T = J.here(0, 0), all = jets(), lit = all.filter(e => J.lit(e.pos)), heavy = all.filter(e => e.kind === 'heavy'), e = near(lit.filter(e => e.kind === 'heavy'), T) ?? near(heavy, T, 9000) ?? near(lit, T, 9000) ?? near(all.filter(e => e.kind === 'heli'), T, 7000) ?? near(all, P); if (e) { dog(e); hills(e.kind === 'heli' ? 60 : 140); } else { go(T, 1100); if (Math.hypot(T.x - P.x, T.z - P.z) < 2500) { inp.boost = 0; inp.x = 0.5; } hills(); } };
+  // Old Patience: the cranes, then two plates of one house and the engine in it, then the other, then the furnace; 'plates': the plates first, cranes or no
+  by['old-patience'] = how => {
+    const J = M().job, L = J.L, S = L.slots, up = k => S.filter(e => e.alive && e.fort.kind === k), jet = near(jets(), P, 2200); if (jet) { dog(jet); hills(); return; } if (!L.up) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, 1500); hills(); return; }
+    const house = L.lostE.size ? (L.lostE.has(12) ? 1 : 0) : 0, plate = up('plate').filter(e => e.fort.house === house), side = e => (P.x - L.pos.x) * Math.cos(L.heading) - (P.z - L.pos.z) * Math.sin(L.heading) > 0 === e.fort.side > 0; const e = (L.phase === 'open' ? S[14] : null) ?? (how !== 'plates' ? near(up('crane'), P) : null) ?? near(up('engine'), P) ?? near(plate.filter(side), P) ?? near(plate, P) ?? near(up('turret'), P); if (e) strafe(e, { close: 430 }); else { go(L.pos, 900); hills(); }
+  };
+  // The Quartermaster: the guns; whoever is not on his way home; the guards nearest him, and no gun while his aircraft is near the line
+  by['the-quartermaster'] = how => {
+    const J = M().job, run = M().run; if (run.phase <= 0) { plain(2500); return; } const B = J.book, all = jets().filter(e => e !== B), e = run.phase === 2 && how !== 'books' ? near(J.guards.filter(e => e.alive), P) : how === 'books' && B?.alive ? B : near(all, P);
+    if (e) { dog(e); if (B?.alive && e !== B) { const d = B.pos.distanceTo(P), dx = B.pos.x - P.x, dy = B.pos.y - P.y, dz = B.pos.z - P.z; if ((dx * f.forward.x + dy * f.forward.y + dz * f.forward.z) / d > 0.985) inp.gun = false; } hills(); } else { go(B?.alive ? B.pos : { x: M().goal.x, z: M().goal.z - 3800 }, 1000); hills(); }
+  };
   return { near, reset() { Object.assign(s0, { out: false, side: 1, t: 0, air: false }); }, of: (m, how = null) => () => { calm(); const run = M().run, ph = run.mission.phases[Math.max(0, run.phase)]; if (ph.to && ph.objective.type === 'reach' && !run.mission.low) home(ph); else (by[m.id] ?? by.landfall)(how); flares(); }, tools: { calm, pick, near, G, hills, dog, go, strafe, jets, home, plain, s0, clamp }, by };
 }
