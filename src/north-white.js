@@ -89,7 +89,7 @@ function calving(F, j, was, dt) {
 }
 function sliding(F, j, was, dt) {
   const t = j.t, k = clamp(t / j.secs) ** 1.5, half = j.wide / 2;
-  if (was === 0) for (let i = 0; i < 26; i++) { const s = rnd(half * 0.8), x = j.x + j.sx * s - j.dx * 10, z = j.z + j.sz * s - j.dz * 10; F.block(x, (F.ground(x, z) ?? 0) + 14 + 12 * Math.random(), z, j.dx * (10 + 15 * Math.random()), 2, j.dz * (10 + 15 * Math.random()), 4 + 11 * Math.random() ** 2); }
+  if (was === 0) for (let i = 0; i < 26; i++) { const s = rnd(half * 0.8), f = 14 + 30 * Math.random(), x = j.x + j.sx * s + j.dx * f, z = j.z + j.sz * s + j.dz * f; F.block(x, (F.ground(j.x, j.z) ?? 0) + 4 + 14 * Math.random(), z, j.dx * (16 + 15 * Math.random()), 1, j.dz * (16 + 15 * Math.random()), 4 + 11 * Math.random() ** 2); }
   // (the front of it: a new head every so often, thrown on down the wall and left behind by the next; the higher parts hang back along the rock)
   while (t < j.secs && j.n * 0.11 < t) { j.n++; const s = rnd(half * (0.75 + 0.35 * k)), x = j.x + j.dx * j.long * k + j.sx * s, z = j.z + j.dz * j.long * k + j.sz * s, y = Math.max(0, F.ground(x, z) ?? 0), v = 26 + 40 * k; F.puff(x, y + 14 + 16 * k, z, j.dx * v * 0.75, -v * 0.55 * (1 - k * k), j.dz * v * 0.75, 6.5 + 3.5 * k, 34 + 12 * k, 84 + 40 * k + 18 * Math.random(), 1, 0.7); }
   // at the foot it spreads, rolls out over the level, and stands there
@@ -158,7 +158,7 @@ uniform float uHazeB, uLit; uniform vec3 uSunDir, uSmokeSun, uSmokeSky; varying 
 ${AIR_GLSL}
 void main() {
   vec4 p = instanceMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(instanceMatrix) * normal); vDist = length(cameraPosition - p.xyz); float sun = max(dot(n, uSunDir), 0.0), up = 0.5 + 0.5 * n.y, grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11));
-  vCol = vec3(0.86, 0.95, 1.0) * (mix(uSmokeSun, vec3(grey), 0.4) * sun * 1.3 * uLit + uSmokeSky * (0.75 + 0.95 * up)) + vec3(0.02, 0.10, 0.14) * uSmokeSky.g * (1.0 - up);
+  vCol = vec3(0.86, 0.95, 1.0) * (mix(uSmokeSun, vec3(grey), 0.4) * sun * 1.3 * uLit + mix(uSmokeSky, vec3(uSmokeSky.g * 1.05), 0.45) * (0.8 + 1.0 * up)) + vec3(0.02, 0.10, 0.14) * uSmokeSky.g * (1.0 - up);
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist); gl_Position = projectionMatrix * viewMatrix * p;
 }`;
 const ICE_FRAG = /* glsl */`

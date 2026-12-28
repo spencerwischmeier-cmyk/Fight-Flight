@@ -23,7 +23,7 @@ export const ICE = {
   ship: { x: -9000, z: 7500, toward: { x: -3635, z: 2997 }, speed: 6 }, from: 'carrier', home: 'carrier',
   start: { at: { x: -8300, y: 190, z: 6910, toward: { x: -4400, z: 3480 } } },
   // the three slabs (metres from the goal, on the edge of the water under the ice front), how much each takes; how long until the boat is out
-  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 175, time: { easy: 260, normal: 225, hard: 180 } },
+  front: { slabs: [[1945, -1510], [2160, -1545], [2375, -1505]], pen: [2160, -1590], armour: 175, time: { easy: 260, normal: 230, hard: 200 } },
   calls: { win: 'a29Win' },
   phases: [
     {
