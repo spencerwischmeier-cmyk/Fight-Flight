@@ -27,21 +27,38 @@ def snag(high, rnd):          # a dead trunk with what is left of its boughs
     a = np.asarray(im).astype(np.float32) / 255; return np.dstack([np.full((h, w), 0.125), np.full((h, w), 0.112), np.full((h, w), 0.094), a]).astype(np.float32)
 def small(q, w, h):
     p = np.dstack([q[..., :3] * q[..., 3:], q[..., 3]]); return np.stack([np.asarray(Image.fromarray(p[..., k]).resize((w, h), Image.BOX if w * 2 < q.shape[1] else Image.BILINEAR)) for k in range(4)], -1)
-def clump(leaf, seed, size=192):
-    """(the colour times how much is there, how much is there), row 0 at the TOP, `size` points a side: 27 m of wood across, its foot at the bottom"""
-    rnd = np.random.default_rng(seed); W = int((WIDE + 9.0) * PX); top = 15.5; H = int((DEEP * S20 + top * C20) * PX); out = np.zeros((H, W, 4), np.float32); spots = []
-    n = 52 if leaf else 68; gap = 3.5 if leaf else 2.8
+def clump(leaf, seed, size=192, loose=False):
+    """(the colour times how much is there, how much is there), row 0 at the TOP, `size` points a side: 27 m of wood across, its foot at the bottom.
+    Round 27: nothing about it is straight any more. Its front runs in and out, lowest in the middle, young trees and bushes stand along it and a few a little way before it; `loose`: the rim of a wood, a shallow
+    strip of single trees, saplings and bushes with ground between them"""
+    rnd = np.random.default_rng(seed); W = int((WIDE + 9.0) * PX); top = 15.5; DEEP = 12.0 if loose else 22.0; H = int((DEEP * S20 + top * C20) * PX); out = np.zeros((H, W, 4), np.float32); spots = []
+    n = (15 if leaf else 19) if loose else 52 if leaf else 70; gap = (3.6 if leaf else 2.9) if loose else 3.5 if leaf else 2.8
+    waves = [(rnd.uniform(0.5, 1), rnd.uniform(0, 6.28)) for _ in range(3)]
+    front = lambda x: -0.96 + (0.10 if loose else 0.30) * (1 + sum(a * np.sin(f * x + b) for f, (a, b) in zip((2.7, 6.1, 11.0), waves)) / 1.6) + 0.55 * abs(x) ** 3          # (where the wood begins, at x -1 to 1 along it: -1 is nearest to the eye)
+    thin = lambda x: 0.30 + 0.70 * (0.5 + 0.5 * np.sin(4.1 * x + seed)) * (1 - 0.5 * abs(x))
     for _ in range(9000):          # where they stand: an oval with a torn rim, none too close to another
         if len(spots) >= n: break
         x, z = rnd.uniform(-1, 1), rnd.uniform(-1, 1); a = np.arctan2(z, x)
         if (abs(x) ** 3 + abs(z) ** 3) ** (1 / 3) > 0.93 + 0.08 * np.sin(3 * a + seed) + 0.08 * np.sin(5 * a + 2 * seed): continue          # (an oval left the corners bare, and a wood made of them was islands)
+        if z < front(x) or (loose and rnd.uniform() > thin(x)): continue
         x *= WIDE / 2; z *= DEEP / 2
         if all((x - p) ** 2 + (z - q) ** 2 * 1.2 > gap * gap for p, q in spots): spots.append((x, z))
-    spots.sort(key=lambda s: -s[1]); kinds = [('tree-oak', 0.92, 9.0, 13.5), ('tree-birch', 0.62, 9.0, 14.5), ('tree-fir', 0.50, 10.0, 15.5), ('tree-pine', 0.66, 9.0, 13.5)]; dead = {int(rnd.integers(len(spots) // 5, len(spots) // 2))}
-    for i, (x, z) in enumerate(spots):
+    # (and what grows before it and among it: bushes)
+    low = []
+    for _ in range(4000):
+        if len(low) >= (20 if loose else 22): break
+        x = rnd.uniform(-1.04, 1.04); z = front(x) + (rnd.uniform(-0.25, 1.6) if loose else rnd.exponential(0.16) - 0.20)
+        if -1.02 < z < 1 and all((x * WIDE / 2 - p) ** 2 + (z * DEEP / 2 - q) ** 2 > (2.2 if loose else 1.2) for p, q, *_ in low): low.append((x * WIDE / 2, z * DEEP / 2, 1))
+    spots = [(x, z, 0) for x, z in spots] + low
+    spots.sort(key=lambda s: -s[1]); kinds = [('tree-oak', 0.92, 9.0, 13.5), ('tree-birch', 0.62, 9.0, 14.5), ('tree-fir', 0.50, 10.0, 15.5), ('tree-pine', 0.66, 9.0, 13.5)]; dead = {[i for i, q in enumerate(spots) if not q[2]][len(spots) // 5 if not loose else 2]}
+    for i, (x, z, bush) in enumerate(spots):
         roll = rnd.uniform(); k = (0 if roll < 0.56 else 1 if roll < 0.86 else 2 if roll < 0.94 else 3) if leaf else (2 if roll < 0.74 else 3 if roll < 0.86 else 1 if roll < 0.95 else 0); name, broad, lo, hi = kinds[k]
-        rim = np.hypot(x / WIDE * 2, z / DEEP * 2); high = rnd.uniform(lo, hi) * (1.0 - 0.26 * max(rim - 0.45, 0)) * (0.62 if rnd.uniform() < 0.16 else 1)
-        if i in dead: q = snag(high * 0.95, rnd)
+        edge = min(1, max(0, (z / DEEP * 2 - front(x / WIDE * 2)) / 0.45), max(0, (1 - abs(x) / WIDE * 2) / 0.35)); high = rnd.uniform(lo, hi) * (0.92 if z > 0 else 1) * (0.52 + 0.48 * edge if not loose else rnd.choice([1.0, 0.8, 0.5, 0.36], p=[0.40, 0.28, 0.18, 0.14])) * (0.62 if rnd.uniform() < 0.14 else 1)
+        if bush:          # (gorse without its flowers, broad and dark, sunk into the grass)
+            leafy = rnd.uniform() < 0.45; src, asp = tree('tree-oak' if leafy else 'bush-gorse'); src = src[:int(src.shape[0] * 0.80)] if leafy else src; high = rnd.uniform(1.0, 3.9) * rnd.uniform(0.6, 1); w, h = int(high * rnd.uniform(1.3, 2.1) * PX), int(high * PX); q = small(src[int(src.shape[0] * 0.05):, ::-1] if rnd.uniform() < 0.5 else src[int(src.shape[0] * 0.05):], w, h); q[..., :3] /= np.maximum(q[..., 3:], 1e-3)
+            l = (q[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]; q[..., :3] = np.minimum(l, 0.22) * np.array([0.84, 1.00, 0.40]) * (1 + rnd.uniform(-0.12, 0.12) * np.array([1, 0, 0.5])) * rnd.uniform(0.50, 0.95); up = np.linspace(1, 0, h)[:, None]; across = np.linspace(-1, 1, w)[None]
+            q[..., :3] *= (0.55 + 0.60 * np.clip(up / 0.7, 0, 1))[..., None]; q[..., 3] *= np.clip((1.0 - (across ** 2 + np.clip(0.35 - up, 0, 1) ** 2 * 6) + 0.22 * np.sin(across * 13 + seed + i) * np.sin(up * 9 + i)) * 9, 0, 1)
+        elif i in dead: q = snag(high * 0.95, rnd)
         else:
             src, asp = tree(name); src = bitten(src, rnd) if k == 0 else src; w, h = int(high * broad * rnd.uniform(0.92, 1.22) * PX), int(high * C20 * PX); q = src[:, ::-1] if rnd.uniform() < 0.5 else src; q = small(q, w, h); q[..., :3] /= np.maximum(q[..., 3:], 1e-3)
             tint = np.array([[0.96, 1.02, 0.80], [1.20, 1.14, 0.86], [0.86, 0.98, 0.88], [0.90, 0.94, 0.86]][k]) * rnd.uniform(0.80, 1.22) * (1 + rnd.uniform(-0.09, 0.09, 3) * [1, 0.3, 1])
@@ -57,8 +74,8 @@ def clump(leaf, seed, size=192):
         paste(out, q, x0, y0, lambda D, Q: np.dstack([D[..., :3] * (1 - Q[..., 3:]) + Q[..., :3] * Q[..., 3:], D[..., 3] + Q[..., 3] * (1 - D[..., 3])]))
     s = np.stack([np.asarray(Image.fromarray(out[..., k]).resize((size - 6, size - 4), Image.BOX)) for k in range(4)], -1); full = np.zeros((size, size, 4), np.float32); full[4:, 3:-3] = s; return full
 if __name__ == '__main__':
-    sheet = Image.new('RGB', (4 * 390, 390), (96, 104, 60))
-    for i, (leaf, seed) in enumerate([(False, 3), (True, 4), (False, 11), (True, 12)]):
-        q = clump(leaf, seed); a = q[..., 3:]; print(leaf, seed, 'covers', round(float((a > 0.5).mean()), 2)); c = np.power(np.clip(q[..., :3] * 1.6 + np.power(np.array([96, 104, 60]) / 255, 2.2) * (1 - a), 0, 1), 1 / 2.2)
+    sheet = Image.new('RGB', (6 * 390, 390), (96, 104, 60))
+    for i, (leaf, seed, loose) in enumerate([(False, 3, 0), (True, 4, 0), (False, 11, 0), (True, 12, 0), (False, 21, 1), (True, 22, 1)]):
+        q = clump(leaf, seed, loose=loose); a = q[..., 3:]; print(leaf, seed, 'covers', round(float((a > 0.5).mean()), 2)); c = np.power(np.clip(q[..., :3] * 1.6 + np.power(np.array([96, 104, 60]) / 255, 2.2) * (1 - a), 0, 1), 1 / 2.2)
         sheet.paste(Image.fromarray(np.uint8(c * 255)).resize((384, 384), Image.LANCZOS), (i * 390 + 3, 3))
     sheet.save(os.path.join(os.path.dirname(here), 'shots/stands.png'))

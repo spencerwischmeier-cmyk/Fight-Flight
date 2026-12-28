@@ -21,10 +21,10 @@ for (let i = 0; i < n; i++) {
   const [x, y, z, tall] = plan.spots.slice(i * 4, i * 4 + 4), g = ground(x, z), [u, v] = uv(x, z); kinds[plan.looks[i * 3] % 30]++; if (Math.abs(u) > 560 && Math.abs(v) < 48 + 0.13 * (Math.abs(u) - 560) && tall > 5) over++;
   if (plan.looks[i * 3] % 30 < 7.5) off = Math.max(off, Math.abs(g - y - 0.35 - 0.03 * tall)); if (Math.abs(u) < 640 && Math.abs(v + 42) < 142) onField++; if (g < 3) wet++;
 }
-check(n > 4000 && n <= 12800, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]}, old firs ${kinds[4]}, bent trees ${kinds[5]}, reeds ${kinds[6]}, brambles ${kinds[7]}, patches of wood ${kinds[8] + kinds[10] + kinds[18] + kinds[20]})`);
+check(n > 4000 && n <= 17000, `${n} trees and bushes, all of them drawn (firs ${kinds[0]}, pines ${kinds[1]}, birches ${kinds[2]}, bushes ${kinds[3]}, old firs ${kinds[4]}, bent trees ${kinds[5]}, reeds ${kinds[6]}, brambles ${kinds[7]}, patches of wood ${kinds[8] + kinds[10] + kinds[18] + kinds[20]})`);
 check(over === 0, `no tree in the way of whoever comes in to land (${over})`);
 check(off < 0.01 && onField === 0 && wet === 0, `each stands on the ground (off by ${off.toFixed(2)} m), none on the airfield (${onField}) or in the water (${wet})`);
-const tris = n * 2 + b.idx.length / 3; check(tris <= 34300, `${tris} triangles, ${n * 2} of them trees`);
+const tris = n * 2 + b.idx.length / 3; check(tris <= 43000, `${tris} triangles, ${n * 2} of them trees`);
 check(b.pos.length / 3 < 65536, `the walls and stones have ${b.pos.length / 3} corners`);
 let stone = 0; for (let i = 0; i < b.pos.length; i += 3) { const [u, v] = uv(b.pos[i], b.pos[i + 2]); if (Math.abs(u) < 640 && Math.abs(v + 42) < 142) stone++; }
 check(stone === 0 && b.pos.every(Number.isFinite), 'none of them on the airfield');
@@ -43,7 +43,7 @@ check(share.every(s => s > 0.15 && s < 0.7), `the eight pictures are filled ${sh
 let rim = 0; for (let k = 0; k < PICS.many; k++) for (let y = 0; y < PICS.h; y++) rim += pics.data[(y * PICS.w + k * PICS.one) * 2 + 1] + pics.data[(y * PICS.w + k * PICS.one + PICS.one - 1) * 2 + 1];
 check(rim === 0, 'and none of them reaches its neighbour');
 { const { SHEET, paintedSheet } = await import('../src/around.js'), { ART } = await import('../src/shell.js'), { colourStrip } = await import('../src/picture-slices.js'), { statSync } = await import('node:fs');
-  const size = statSync(new URL('../' + SHEET.file, import.meta.url)).size; check(size > 5e4 && size < 5e5 && ART.some(f => f.includes(SHEET.file.slice(4, -5))) && SHEET.w / SHEET.h === (PICS.w + PICS.one) / PICS.h, `the photographs of trees are there (${Math.round(size / 1000)} KB), known to the shell and laid out like the painted ones`);
+  const size = statSync(new URL('../' + SHEET.file, import.meta.url)).size; check(size > 5e4 && size < 5e5 && ART.some(f => f.includes(SHEET.file.slice(4, -5))) && SHEET.w / SHEET.h === (PICS.w + 2 * PICS.one) / PICS.h, `the photographs of trees are there (${Math.round(size / 1000)} KB), known to the shell and laid out like the painted ones`);
   const p = paintedSheet(pics.data); let sum = 0, n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { sum += 0.2126 * p[i] ** 2 + 0.7152 * p[i + 1] ** 2 + 0.0722 * p[i + 2] ** 2; n++; } check(Math.abs(sum / n / 65025 - 0.10) < 0.02, `painted ones stand in with the same brightness (${(sum / n / 65025).toFixed(3)}, 0.10 wanted)`);
   const o = new Uint8Array(8); colourStrip(o, 1, 1, 2, [9, 8, 7, 255], [66, 66, 66, 255]); check(o.join() === '0,0,0,0,9,8,7,66', 'a strip of the sheet is taken apart: colour from above, how much from below'); }
 

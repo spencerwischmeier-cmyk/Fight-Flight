@@ -142,6 +142,10 @@ export function* planSteps(t, ground) {
 
   yield;
   const roll = (S, k) => S[k][0] + rnd() * S[k][1];
+  // (round 27: a quarter was built in the same years with roofs from the same quarry or the same kiln: slate prevails here, red tile there, and each has its few tones. Every house with dice of its own, a town from 400 m was
+  // confetti. Dice apart from the plan's, so that not a house moves)
+  const dice2 = random(t.seed * 431 + 7), unit = x => Math.max(0, Math.min(1, x)), roofOf = (S, u, v) => { const a = dice2(), b = dice2(), roof = a < unit(S.slate + 0.62 * Math.sin(u / 58 + t.seed * 1.7) * Math.cos(v / 49 + t.seed) + 0.20 * Math.sin((u - v) / 31 + 2)) ? (dice2() < 0.88 ? 0 : 2) : 1, list = ROOFS[roof], k = 0.80 + 0.34 * dice2();
+    return [roof, list[Math.floor(unit(0.5 + 0.42 * Math.sin(u / 83 + v / 67 + t.seed) + (b - 0.5) * 0.45) * (list.length - 0.01))].map(x => x * k)]; };
   for (const s of streets) {
     yield;
     if (s.rank === 20 && s !== streets.find(q => q.rank === 20)) continue;
@@ -168,6 +172,7 @@ export function* planSteps(t, ground) {
         const hip = !gable && !row && rnd() < S.hip && w > deep * 0.8;
         const H = { u, v, c, s: sn, g: Math.min(g, ground(u + 4, v), ground(u - 4, v), ground(u, v + 4), ground(u, v - 4)) + 0.15, w, d: deep, eaves: (half1 ? 3.0 : floors * 2.75 + 0.4) + (same ? 0.3 : rnd() * 0.7), pitch: style.pitch * (same ? 1 : 0.90 + rnd() * 0.2), wall: wall.map(x => x * dim), kind: stone ? 1 : brick ? 2 : 0, roof, tone: tone.map(x => x * old), seed: 0.02 + rnd() * 0.96, floors, gable, hip,
           shop: rnd() < S.shop * (s.rank === 1 && Math.hypot(u + 12, v - 90) > 130 ? 0.15 : 1), dormers: row || hip ? 0 : half1 ? (rnd() < 0.7 ? 1 + Math.floor(rnd() * 2.2) : 0) : rnd() < 0.24 ? 1 + Math.floor(rnd() * w / 6) : 0, chimneys: row ? 1 : rnd() < 0.12 ? 0 : rnd() < 0.66 ? 1 : 2, rank: s.rank, alone: s.sort === 'v' || s.sort === 'e' };
+        { const r2 = same || !style.over || dice2() < 0.55 ? style.over ??= roofOf(S, u, v) : roofOf(S, u, v); H.roof = r2[0]; H.tone = r2[1]; }
         if (row) { H.seed = Math.floor(style.stack * 100) / 100 + 0.0039 * (run.length + 1); const q = run[run.length - 1]; if (q) { q.shut = (q.shut ?? 0) | (side > 0 ? 2 : 1); H.shut = side > 0 ? 1 : 2; } run.push(H); }      // (shut: which of its ends stands against a neighbour's)
         P.houses.push(H);
         // what is behind it: a wing, a yard with its walls, a shed, washing, a tree
