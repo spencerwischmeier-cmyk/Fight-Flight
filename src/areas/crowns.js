@@ -14,8 +14,8 @@ function tuft(h, id, W, H, wrap, px, x, z, y, r, who) {
   }
 }
 // ...and what is read off it: how it faces, and how deep it lies under what stands round it
-function* read(h, W, H, wrap, px, out, alpha) {
-  const near = new Float32Array(W * H), r = Math.round(1.5 / px), at = (i, j) => { if (wrap) { i = ((i % W) + W) % W; j = ((j % H) + H) % H; } else { i = i < 0 ? 0 : i >= W ? W - 1 : i; j = j < 0 ? 0 : j >= H ? H - 1 : j; } return h[j * W + i]; }, floor = v => (v < -4 ? -4 : v);
+function* read(h, W, H, wrap, px, out, alpha, low = -4) {
+  const near = new Float32Array(W * H), r = Math.round(1.5 / px), at = (i, j) => { if (wrap) { i = ((i % W) + W) % W; j = ((j % H) + H) % H; } else { i = i < 0 ? 0 : i >= W ? W - 1 : i; j = j < 0 ? 0 : j >= H ? H - 1 : j; } return h[j * W + i]; }, floor = v => (v < low ? low : v);      // (low: how deep it counts to be where nothing stands. Round a single crown not deep, or its rim would shine)
   { const t = new Float32Array(W * H), n = 2 * r + 1; for (let j = 0; j < H; j++) { let s = 0; for (let i = -r; i <= r; i++) s += floor(at(i, j)); for (let i = 0; i < W; i++) { t[j * W + i] = s / n; s += floor(at(i + r + 1, j)) - floor(at(i - r, j)); } if (j % 64 === 63) yield; }
     const g = (i, j) => t[(wrap ? ((j % H) + H) % H : j < 0 ? 0 : j >= H ? H - 1 : j) * W + i]; for (let i = 0; i < W; i++) { let s = 0; for (let j = -r; j <= r; j++) s += g(i, j); for (let j = 0; j < H; j++) { near[j * W + i] = s / n; s += g(i, j + r + 1) - g(i, j - r); } if (i % 64 === 63) yield; } }
   for (let j = 0; j < H; j++) { for (let i = 0; i < W; i++) {
@@ -41,7 +41,7 @@ export function* heads(N = 256, many = 4) {
     // (some great boughs, each a heap of tufts; small ones hang out all round the rim, so that it ends in leaves and not in a ring)
     for (const [u, v, R] of lobes) { for (let q = 0; q < 90; q++) { const b = r() * 6.2832, e = Math.sqrt(r()), x = u + Math.cos(b) * e * R, z = v + Math.sin(b) * e * R * 0.9, f = Math.hypot(x, z); if (f < 6.2) tuft(h, id, N, N, false, px, 7 + x, 7 + z, 5.5 - f * f * 0.085 - e * e * 1.1 - 0.6 * r(), 0.30 + 0.38 * r(), 1); } yield; }
     for (let q = 0; q < 900; q++) { const [u, v, R] = lobes[q % lobes.length], b = r() * 6.2832, e = R * (0.85 + 0.35 * r()), x = u + Math.cos(b) * e, z = v + Math.sin(b) * e * 0.9, f = Math.hypot(x, z); if (f < 6.6) tuft(h, id, N, N, false, px, 7 + x, 7 + z, 3.6 - f * f * 0.07 - r(), 0.10 + 0.17 * r(), 1); } yield; grain(h, r, 0.22); yield;
-    yield* read(h, N, N, false, px, one, o => (h[o] > -100 ? 255 : 0));
+    yield* read(h, N, N, false, px, one, o => (h[o] > -100 ? 255 : 0), 2.6);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = (j * N + i) * 4, p = (j * W + k * N + i) * 4; out[p] = one[o]; out[p + 1] = one[o + 1]; out[p + 2] = one[o + 3] ? one[o + 2] : 110; out[p + 3] = one[o + 3]; } yield;
   }
   return out;

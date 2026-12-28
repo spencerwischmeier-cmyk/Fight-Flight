@@ -8,7 +8,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,
-  water, river: { colour: [0.150, 0.106, 0.054], foam: [0.52, 0.48, 0.41], trees: 27 },
+  water, river: { colour: [0.112, 0.077, 0.038], foam: [0.52, 0.48, 0.41], trees: 27 },
   mist, mistHigh: 50, mistBy: { dawn: 1, dusk: 0.6, noon: 0.10, overcast: 0.7, mist: 1, storm: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.046, 0.083, 0.022], picture: 'crowns', scale: 160 },
@@ -21,7 +21,7 @@ export const AREA = {
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
   things: function* (kit) { let made = null; yield import('./delta-things.js').then(m => { made = m; }); yield* made.build(kit); },
   scatter: [
-    { kind: 'crown', per: 12.5, size: [11, 19], reach: 1200, where: (x, z) => { const s = bankAt(x, z); return s > 26 ? 0 : Math.max(roofAt(x, z) * 1.02, s > -22 ? smooth(26, 10, s) : 0); } },
+    { kind: 'crown', per: 12.5, size: [10, 23], reach: 1200, where: (x, z) => { const s = bankAt(x, z); return s > 26 ? 0 : Math.max(roofAt(x, z) * 1.02, s > -22 ? smooth(26, 10, s) : 0); } },
     { kind: 'palm', per: 26, size: [6, 10], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (c > 10 && c < 160 ? 0.7 : 0); } },
     { kind: 'tuft', per: 8, colour: [0.15, 0.19, 0.055], size: [2.2, 5], reach: 420, where: (x, z) => { const s = bankAt(x, z); return s > -1 || s < -900 ? 0 : 0.95 * smooth(-22, -8, s) + 0.5 * (1 - roofAt(x, z)) * smooth(-900, -30, s); } },
   ],

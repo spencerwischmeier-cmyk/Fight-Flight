@@ -104,7 +104,7 @@ void main() {
 #elif defined(CROWN)
   vec4 t = texture2D(uPics, vec2((vPic.x + 0.5 + vUv.x * 0.497 * vPic.w) / 4.0, vUv.y * 0.497 + 0.5)); if (t.a < 0.42) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.0))) + vTop * 0.45); float tone = vOwn.z, up1 = dot(n, vTop), tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
-  alb = uColour * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone); if (tone > 0.988) alb = vec3(0.30, 0.17, 0.045); alb *= 0.16 + 1.10 * t.b;
+  alb = uColour * mix(vec3(0.72, 0.84, 0.86), vec3(1.42, 1.18, 0.88), tone); if (tone > 0.994) alb = mix(vec3(0.34, 0.20, 0.05), vec3(0.30, 0.13, 0.15), step(0.5, vOwn.y)); alb *= 0.16 + 1.10 * t.b;
   col = alb * (vLit * (max(dot(n, vSun), 0.0) + 0.20 * max(-vSun.z, 0.0)) * smoothstep(-1.0, 0.1, tall1) + vAmb * (0.55 + 0.45 * up1) * (0.40 + 0.60 * smoothstep(-0.9, 0.5, tall1)));
 #else
   float l; vec3 c = vec3(1.0);
