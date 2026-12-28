@@ -18,7 +18,7 @@ export const CORNICE = {
   brief: ['a30Brief1', 'v30Brief2', 'a30Brief3'],
   expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them does not hold: hit it, and it buries what is under it. One lip hangs over the village. Leave that one.',
   suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
-  lives: 4, par: 250, leaks: 5, ranks: { S: 11500, A: 9800, B: 6500, easy: { S: 9600, A: 7900, B: 6000 }, hard: { S: 12600, A: 9800, B: 7000 } },
+  lives: 4, par: 250, leaks: 5, ranks: { S: 11600, A: 10300, B: 7400, easy: { S: 9600, A: 8700, B: 6800 }, hard: { S: 14400, A: 12300, B: 7500 } },
   look: 'wall',
   through: { one: 'A lorry', did: 'is lost', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
   whys: { village: 'The snow came down on the village' },

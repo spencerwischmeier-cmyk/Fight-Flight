@@ -15,7 +15,7 @@ export const ICE = {
   brief: ['a29Brief1', 'v29Brief2', 'a29Brief3'],
   expect: 'Up the fjord between the walls, then the ice front at its head. Three slabs of ice stand over the cave: hit them and they fall. Pull up over the glacier in time.',
   suits: { by: 'turn', text: 'One that turns well does best: there is little room at the head of the Sound.' },
-  lives: 5, par: 260, ranks: { S: 10600, A: 8500, B: 5000, easy: { S: 10000, A: 8300, B: 6500 }, hard: { S: 13200, A: 8500, B: 5000 } },
+  lives: 5, par: 260, ranks: { S: 11800, A: 8600, B: 5300, easy: { S: 10800, A: 9300, B: 7000 }, hard: { S: 13400, A: 8900, B: 4800 } },
   look: 'front',
   whys: { boat: 'The boat got out from under the ice' },
   hints: { boat: 'Do not wait for the guns. The slabs first: each takes three missiles.', down: 'Come at the ice along the water, fire, and climb early: the glacier goes up behind it.' },

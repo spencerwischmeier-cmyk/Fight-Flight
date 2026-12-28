@@ -19,7 +19,7 @@ export const EVENSONG = {
   brief: ['a25North', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while. What the Commodore has kept for himself, nobody knows.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
-  lives: 5, leaks: 3, ranks: { S: 13800, A: 12200, B: 9000, easy: { S: 13300, A: 11200, B: 8500 }, hard: { S: 17500, A: 14200, B: 11000 } },
+  lives: 5, leaks: 3, ranks: { S: 13500, A: 11300, B: 8000, easy: { S: 12500, A: 10300, B: 7500 }, hard: { S: 17000, A: 13700, B: 8500 } },
   goal: { island: 'Hoarfell', reach: 2600, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
   ship: { x: 1500, z: 9500, toward: { x: -4000, z: 9500 }, speed: 3 }, home: 'carrier',
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },

@@ -15,7 +15,7 @@ export const CANDLE = {
   brief: ['a28Brief1', 'd28Brief2', 'a28Brief3'],
   expect: 'The boats come up the Sound with a light each. Flights come for them from the sea, and for the lamps on the quay: with the lamps out the boats stop. A lock or a hit draws them onto you.',
   suits: { by: 'turn', text: 'One that turns well does best: it is close work between the walls of the Sound.' },
-  lives: 5, par: 300, leaks: 4, ranks: { S: 15800, A: 13500, B: 9500, easy: { S: 13500, A: 12000, B: 9500 }, hard: { S: 17800, A: 14800, B: 11000 } },
+  lives: 5, par: 300, leaks: 4, ranks: { S: 15600, A: 13400, B: 9500, easy: { S: 13900, A: 12200, B: 9500 }, hard: { S: 19500, A: 15500, B: 11500 } },
   look: 'boats', whys: { last: 'The last boat was lost' },
   through: { one: 'A boat', did: 'is lost', many: 'boats', row: 'Boats lost', why: 'Too many of the boats were lost' },
   hints: { last: 'Stay near her, and meet each flight out over the icebergs. A lock or a hit turns it on you.', leak: 'Meet each flight out over the icebergs, before it reaches the boats. A lock or a hit turns it on you.' },
@@ -24,7 +24,7 @@ export const CANDLE = {
   from: 'carrier', home: 'carrier',
   start: { at: { x: -9000, y: 190, z: 4750, toward: { x: -2000, z: 800 } } },
   // the way in, metres from the town; how far each boat still has to go as it begins, and how fast; how often one can be hit; how long the town is dark after a hit on the quay
-  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.35, hard: 0.4 }, more: { easy: -1, normal: 0, hard: 0 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.5, hard: 0.58 }, tough: { easy: 3, normal: 2, hard: 2 }, dark: 13, last: 9 },
+  boats: { way: [[-5600, 3900], [-3900, 1700], [-2500, 600], [-900, 0], [-60, -130]], left: [800, 1350, 1900, 2450, 3000, 3550, 5700], speed: 20, wing: { easy: 0.6, normal: 0.45, hard: 0.42 }, more: { easy: -1, normal: 0, hard: 0 }, takes: { easy: 3, normal: 2, hard: 2 }, spoof: { easy: 0.6, normal: 0.6, hard: 0.6 }, tough: { easy: 3, normal: 2, hard: 2 }, dark: 13, last: 9 },
   calls: { leak: ['d28Lost', null, 'd28Lost2', null], win: 'a28Win' },
   phases: [
     {
@@ -35,7 +35,7 @@ export const CANDLE = {
         { n: 4, at: 50, job: true, kind: 'fighter', from: -12, run: 7000, toast: 'More of them, for the boats' }, { n: 4, at: 78, job: true, kind: 'drone', from: 20, run: 7000, toast: 'Drones again' },
         { n: 4, at: 102, job: true, kind: 'fighter', from: 0, run: 7000, town: true, toast: 'Fighters, for the lamps' }, { n: 3, at: 126, job: true, kind: 'fighter', from: -16, run: 7000 },
       ],
-      start: { toast: 'Ahead: seven small lights. Those are the boats', say: 'a28Go' },
+      start: { toast: 'The lights ahead are the boats', say: 'a28Go' },
       tips: [{ at: 14, say: 'd28Lamps' }, { at: 40, say: 'v28Why' }, { at: 76, toast: 'A lock or a hit draws them onto you' }],
       done: { toast: 'Six boats have done with the sea', say: 'd28One' }, rest: 1,
     },

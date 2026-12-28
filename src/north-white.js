@@ -95,7 +95,7 @@ function sliding(F, j, was, dt) {
   // at the foot it spreads, rolls out over the level, and stands there
   if (!j.m && t >= j.secs * 0.97) {
     j.m = 1; const x = j.x + j.dx * j.long, z = j.z + j.dz * j.long, y = Math.max(0, F.ground(x, z) ?? 0);
-    for (let i = 0; i < 15; i++) { const a = (i / 14 - 0.5) * 2.5, c = Math.cos(a), s = Math.sin(a), v = (44 + 26 * Math.random()) * (0.5 + 0.5 * c); F.puff(x + j.sx * s * half * 0.8, y + 16, z + j.sz * s * half * 0.8, (j.dx * c + j.sx * s) * v, 7 + 8 * Math.random(), (j.dz * c + j.sz * s) * v, 13 + 7 * Math.random(), 34, 100 + 42 * Math.random(), 1, 0.34); }
+    for (let i = 0; i < 15; i++) { const a = (i / 14 - 0.5) * 2.5, c = Math.cos(a), s = Math.sin(a), v = (58 + 34 * Math.random()) * (0.5 + 0.5 * c); F.puff(x + j.sx * s * half * 0.8, y + 16, z + j.sz * s * half * 0.8, (j.dx * c + j.sx * s) * v, 12 + 14 * Math.random(), (j.dz * c + j.sz * s) * v, 14 + 7 * Math.random(), 40, 128 + 50 * Math.random(), 1, 0.33); }
     for (let i = 0; i < 6; i++) F.puff(x + rnd(half) + j.dx * 50 * i / 5, y + 40 + 30 * Math.random(), z + rnd(half) + j.dz * 50 * i / 5, j.dx * 12, 5, j.dz * 12, 28 + 8 * Math.random(), 75, 165 + 45 * Math.random(), 0.42, 0.3);
   }
   return j.m > 0;
@@ -127,7 +127,7 @@ void main() {
   float z = sqrt(max(1.0 - r * r, 0.0)); vec3 n = vec3(vUv * 0.85, z);
   // (snow in the air passes the light on from grain to grain: its dark side is half as bright as the other, not a tenth, and it glows with the sun behind it)
   float sun = max(0.40 + 0.60 * dot(n, vSun) + 0.75 * dot(lean, vSun.xy), 0.05) * (0.55 + 0.75 * m) + pow(max(-vSun.z, 0.0), 3.0) * (1.0 - a) * 0.7, sky = (0.62 + 0.30 * dot(n, vUp) + 0.35 * dot(lean, vUp.xy)) * (0.5 + 0.8 * m);
-  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.25 * vLit + uSmokeSky * sky * (3.3 - 1.2 * vLit);
+  float grey = dot(uSmokeSun, vec3(0.30, 0.59, 0.11)); vec3 col = mix(uSmokeSun, vec3(grey), 0.45) * sun * 1.3 * vLit + mix(uSmokeSky, vec3(dot(uSmokeSky, vec3(0.25, 0.60, 0.15))), 0.40 * vLit) * sky * (3.3 - 1.2 * vLit);
   gl_FragColor = vec4(mix(uHaze, col, vLeft) * a, a) * (1.0 - cloudInFront(vDist));
 }`;
 // The wave: a strip that runs out from the front of the ice, further round the longer it runs. aRun: from (x, z), toward (x, z). aBig: half its length, its height, its age in seconds and of its life

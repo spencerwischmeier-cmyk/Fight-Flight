@@ -16,7 +16,7 @@ export const SILENCE = {
   brief: ['a26Brief1', 'v26Brief2', 'a26Brief3'],
   expect: 'Look for smoke that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
-  lives: 6, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
+  lives: 6, par: 270, ranks: { S: 8600, A: 7000, B: 4200, easy: { S: 7900, A: 6900, B: 5000 }, hard: { S: 11000, A: 8800, B: 4800 } },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
   bar: 'Heard', look: 'snow',
   goal: { island: 'Hoarfell', reach: 2600 },
@@ -25,8 +25,8 @@ export const SILENCE = {
   start: { at: { x: -8400, y: 190, z: -5980, toward: { x: -2000, z: -2600 } } },
   // where a post may lie (three of the six do; over the others the wind lifts snow); how near and how low he must go over it; how well they hear; the patrols' rounds
   hunt: {
-    spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [1360, -1340], [-3520, -460]], posts: 3, near: { easy: 560, normal: 460, hard: 360 }, low: { easy: 430, normal: 360, hard: 280 },
-    thin: { easy: 0.35, normal: 0.42, hard: 0.6 }, tells: { easy: [40, 25], normal: [60, 35], hard: [95, 55] }, ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
+    spots: [[2000, -2380], [80, -2540], [-2800, -1020], [-3440, -2460], [1360, -1340], [-3520, -460]], posts: 3, near: { easy: 560, normal: 460, hard: 410 }, low: { easy: 430, normal: 360, hard: 280 },
+    thin: { easy: 0.35, normal: 0.42, hard: 0.5 }, tells: { easy: [40, 25], normal: [60, 35], hard: [95, 55] }, ears: { easy: 0.10, normal: 0.14, hard: 0.18 }, reach: 3600, rounds: [[1300, -1900, 2300], [-2700, -1500, 2300]], eyes: 1500,
   },
   calls: { win: 'a26Win' },
   phases: [
