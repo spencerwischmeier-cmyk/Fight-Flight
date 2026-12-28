@@ -154,6 +154,14 @@ export const WEAR_FLOOR = /* glsl */`
         col *= (0.93 + 0.15 * wear2) * (0.95 + 0.11 * spots2) * (1.0 - 0.30 * ways) * (1.0 - 0.36 * drip) * (1.0 - 0.5 * cut);
         // the aircraft that stands inside (base-crew.js, PARKED) keeps the light off the floor under it: without this it hung in the air
         float mid2 = inward - (vField.z > 0.0 ? 15.5 : 20.0), kept2 = vField.z > 0.0 ? step(391.0, vField.x) * exp(-cx * cx / 7.5 - mid2 * mid2 / 36.0) + 0.45 * exp(-cx * cx / 30.0 - (mid2 - 1.5) * (mid2 - 1.5) / 14.0) * step(391.0, vField.x) : step(abs(mouth.x + 120.0), 1.0) * exp(-cx * cx / 14.0 - mid2 * mid2 / 60.0); col *= 1.0 - 0.52 * min(kept2, 1.0);
+        // (what stands there keeps the light off the floor round its foot, and the strip lights lie in the polish as long soft streaks: evenly lit it all hung a hand over the floor, round 27)
+        if (vField.z > 0.0) {
+          vec2 q2 = vec2(vField.x - mouth.x, inward), a2 = max(abs(q2 - vec2(8.5, 18.0)) - vec2(0.36, 0.17), 0.0), b2 = max(abs(q2 - vec2(-8.6, 13.0)) - vec2(0.36, 0.17), 0.0), d2 = q2 - vec2(-8.8, 11.0), e2 = max(abs(q2 - vec2(1.4, 10.6)) - vec2(0.55, 1.25), 0.0);
+          float near2 = max(exp(-dot(a2, a2) / 0.05), exp(-dot(b2, b2) / 0.05)), wide2 = max(exp(-dot(a2, a2) / 0.55), exp(-dot(b2, b2) / 0.55)), car = vField.x < 391.0 ? exp(-dot(e2, e2) / 0.22) : 0.0;
+          col *= (1.0 - 0.62 * near2) * (1.0 - 0.34 * wide2) * (1.0 - 0.45 * exp(-dot(d2, d2) / 0.22)) * (1.0 - 0.74 * car) * (0.80 + 0.26 * exp(-(cx - 4.5) * (cx - 4.5) / 9.0));
+          vec2 up2 = q2 + vec2(r.x, r.z * outward) * (6.0 / max(r.y, 0.05)); float far2 = 6.0 / max(r.y, 0.05), soft2 = 0.10 + 0.045 * far2, side2 = (abs(up2.x) - 4.5) / soft2, z2 = abs(mod(up2.y - 2.0, 8.0) - 4.0), on2 = step(2.0, up2.y) * step(up2.y, 26.0) * smoothstep(1.3 + 2.5 * soft2, 1.3 - soft2, z2);
+          col += vec3(0.93, 1.0, 0.95) * (exp(-side2 * side2) * on2 * min(1.0, 0.22 / soft2) * (0.04 + 0.60 * pow(1.0 - r.y, 5.0)) * (0.55 + 0.75 * smoothstep(0.35, 0.65, wear2)) * (0.6 + 0.8 * spots2) * 1.5);
+        }
         vec3 out2 = skyLut(normalize(vec3(uFieldAt.z * r.x - uFieldAt.w * r.z, r.y + 0.06, uFieldAt.w * r.x + uFieldAt.z * r.z))); out2 = mix(out2, vec3(dot(out2, vec3(0.25, 0.60, 0.15))), 0.85);
         col += into * (0.70 + 0.28 * smoothstep(0.30, 0.62, wear2) + 0.35 * ways) * (0.78 + 0.40 * spots2) * (0.018 + 0.42 * pow(1.0 - r.y, 5.0)) * mix(out2, vec3(0.10, 0.105, 0.085) * (0.1 + uSunK), smoothstep(0.16, 0.05, r.y));
       }

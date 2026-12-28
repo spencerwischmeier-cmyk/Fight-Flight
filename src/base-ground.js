@@ -328,7 +328,13 @@ export const GROUND_MAIN = /* glsl */`
         float aim = band(ax, RUN.x - 170.0, 22.0, w.x) * band(ay, 8.0, 3.2, w.y) + (band(ax, RUN.x - 100.0, 11.0, w.x) + band(ax, RUN.x - 250.0, 11.0, w.x)) * (band(ay, 7.0, 0.9, w.y) + band(ay, 10.0, 0.9, w.y));
         // (last time's line shows beside this one, and chalk has washed off both)
         float old = 0.30 * band(ay, RUN.y - 2.36, 0.40, w.y + 0.12) * near;
-        pave = mix(pave, white, worn * run * min(max(max(max(edge, old), centre), max(keys, aim)) + runwayName(b, w), 1.0));
+        // (what is painted takes the ground's own stains, tar and tyre marks through it; it has gone in fields as broad as a hand or a man, and been dragged thin along the runway. All one white with a wavy edge it was cut paper, round 27)
+        float mark = run * min(max(max(max(edge, old), centre), max(keys, aim)) + runwayName(b, w), 1.0);
+        if (mark > 0.01) {
+          float scour = textureLod(uNoise, b / 1.3 + 0.37, lodG + 7.7).r, drag = textureLod(uNoise, vec2(b.x / 13.0, b.y / 0.70), lodG + 8.6).g, under = dot(pave, vec3(0.30, 0.55, 0.15));
+          float gone = smoothstep(0.47, 0.62, 0.42 * scour + 0.34 * drag + 0.24 * patchy + 0.22 * (grain - 0.45) + 0.05 * min(ragged, 0.0));
+          pave = mix(pave, white * mix(1.0, clamp(under / 0.215, 0.35, 1.12), 0.62) * (0.80 + 0.32 * drag) * (1.0 - 0.16 * gone), worn * mark * (1.0 - 0.58 * gone));
+        }
         b = b0; ay = abs(b.y);
         // (the rubber lies over the paint, and paint still shows through it)
         float black = clamp(rub * (0.10 + 0.80 * smoothstep(0.32, 0.70, smear) + 0.72 * smoothstep(0.42, 0.64, thin)) * (0.75 + 0.5 * grain), 0.0, 0.84);      // (streaks on streaks, never one black band)
