@@ -5,12 +5,12 @@ export const OLD = {
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],
-  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 92, engine: 170, core: 330 },
+  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 92, engine: 165, core: 390 },
   mend: { easy: 46, normal: 36, hard: 28 },          // seconds a crane needs to hang a plate up again
   // the great blow: the main gun gathers light for `gather` seconds, follows him for the first `lay` of them and then stands still; along that line, `wide` to each side, nothing is spared for `burns`
   // seconds. It cannot look further round than `arc` from the bow (radians), nor lower than along her own flank. Then for `gap` seconds her guns are silent, her doors open to let the heat out, and
-  // what strikes her does `weak` times as much. (With only her furnace left the doors stay open for `vent` seconds; and if he keeps where the gun cannot look, she has to let the heat out all the same)
-  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 80, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.8 },
+  // what strikes her does `weak` times as much. (With only her furnace left she gathers again after `rage` seconds, and then the doors stay open for `vent`; and if he keeps where the gun cannot look, she has to let the heat out all the same)
+  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 80, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.8, rage: 5 },
   sinks: 24, near: 3200,          // seconds she takes to go through the salt; nearer than this to the camera she is drawn in full (m)
 };
 // She is one of the great ships (src/fortress.js has the small guns, the locks and what touches her; src/cruiser.js what a ship on the flat does), and is taken apart from outside inward:
@@ -81,8 +81,8 @@ export class Landship extends Cruiser {
   _bare(quiet) { for (const i of ENGINES) { const e = this.slots[i], open = !this.lostE.has(i) && this.covered(PARTS[i].house) === 0; if (open === e.alive) continue; e.alive = open; this.hpWas[i] = e.hp; if (!open) this._forget(e); if (open && !quiet) { this.C.toast('An engine house lies open', 'good'); this.C.emit('patience:bare', { house: PARTS[i].house }); } } }
   _forget(e) { const C = this.C; if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } }
   _steps(quiet) { const n = this.lostE.size === 2 ? 2 : OLD.steps[0].parts.some(i => this.slots[i].alive) ? 0 : 1; if (n === this.step) return; this.step = n; if (!quiet) this.C.emit('patience:step', { step: n }); }
-  // Both engines are gone: the furnace is all there is, and its doors open while the gun cools (the first time at once)
-  _last() { this.unfold(); for (let i = this.burning.length - 1; i >= 0; i--) if (!ENGINES.some(e => (PARTS[e].nozzle ?? PARTS[e].at) === this.burning[i].at)) this.burning.splice(i, 1); this.gap = OLD.blow.vent + 3; this.blowing = null; this.blowT = by(OLD.blow.last, this.C) + 6; }
+  // Both engines are gone: the furnace is all there is, and its doors open while the gun cools: so the first thing she does is to fire once more, at him, with all she has left
+  _last() { this.unfold(); for (let i = this.burning.length - 1; i >= 0; i--) if (!ENGINES.some(e => (PARTS[e].nozzle ?? PARTS[e].at) === this.burning[i].at)) this.burning.splice(i, 1); this.gap = 0; this.blowing = null; this.blowT = OLD.blow.rage; }
 
   update(dt) {
     if (!this.busy) return; const C = this.C; this.giant?.move?.(this.pos.x, this.pos.y, this.pos.z, this.fwd.x, this.fwd.z, dt); this.dark = this.gap > 0 && this.up ? 1 : 0;          // (while the gun cools her others are silent: Fortress asks for it)

@@ -42,7 +42,7 @@ export const OLDPATIENCE = {
     {
       goal: 'Her furnace', plan: 'Into the furnace, while its doors stand open', mood: 'boss', boss: true,
       objective: { type: 'job' }, at: { ...S(5800, 5900), y: 1100, toward: FROM },
-      tips: [{ at: 1, toast: 'Between the chimneys, from above' }],
+      tips: [{ at: 1.5, toast: 'She gathers for one more blow' }, { at: 12, toast: 'Between the chimneys, from above' }],
       done: { toast: 'The salt is breaking under her' }, rest: 0,
     },
     {
@@ -84,7 +84,7 @@ export class Patience extends Sand {
     const L = this.L, b = L.blowing, s = !L.up ? '' : b ? (b.fixed ? 'fixed' : 'gather') : L.burnT > 0 ? 'fire' : L.gap > 0 ? 'gap' : ''; if (s === this.stage) return; const was = this.stage; this.stage = s;
     if (s === 'gather') { this.tell.toast('Her main gun: out of its line!', 'bad'); this.tell.beep?.(160, 0.9, 0.2, 'sawtooth'); if (!this.once('a39Gun', 8, 0, 4) && ++this.said % 2) this.tell.say('a39Gun2', 7, 0, 3, 40); }
     else if (s === 'fixed') this.tell.beep?.(210, 0.35, 0.2, 'sawtooth');
-    else if (s === 'gap' && was === 'fire') { const hit = L._blow.hit; if (!hit) this.dodged++; this.tell.toast(hit ? 'It cools now: strike back' : 'It cools: strike now', 'good'); if (hit) this.once('a39Burn', 7, 0.4, 5); else this.once('v39Cool', 7, 0.3, 6); }
+    else if (s === 'gap' && was === 'fire') { const hit = L._blow.hit; if (!hit) this.dodged++; this.tell.toast(hit ? 'It cools now: strike back' : 'It cools: strike now', 'good'); if (hit) this.once('a39Burn', 7, 0.4, 5); else this.once('v39Cool', 7, 0.3, 3); }
     else if (s === '' && was === 'gap' && L.up) this.tell.toast('Her guns are awake again', 'info');
   }
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
