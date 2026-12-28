@@ -1,4 +1,4 @@
-// The hidden harbour under the east cliff of Cleftmoor (missions 13 and 14): a quay along the foot of the cliff, two building docks that reach out into
+// The hidden harbour under the east wall of Hoarfell (missions 14 and 17; until round 33 it lay under Cleftmoor; its shore is `haven` in north.js): a quay along the foot of the cliff, two building docks that reach out into
 // the bay with a crane astride each, the power house on the beach, and a mole with a light at its head. One mesh in the towns' own material and shapes
 // (town-near.js), made when somebody comes within SOON metres and drawn within SEEN, as a village is.
 // Everything is laid out in metres from the middle of the bay (T.x, T.z): u east, v south, the same numbers the missions use. The decks are also solid
@@ -10,7 +10,7 @@ import { townShapes, boat, cabin, wire, HULLS } from './town-near.js';
 import { inSteps, whole } from './in-steps.js';
 import { hang } from './town-villages.js';
 
-export const HARBOUR = { name: 'Under Cleftmoor', island: 'Cleftmoor', x: 57000, z: 45600, inland: Math.PI / 2 };
+export const HARBOUR = { name: 'Under Hoarfell', island: 'Hoarfell', x: 1414, z: 10280, inland: Math.PI / 2 };
 export const SOON = 15000, SEEN = 13000;
 const RAD = Math.PI / 180, PAVED = -(10 + Math.PI / 2), WALL = -30, STONES = -50;
 // A dock: where its hull lies and the way its head looks (src/mission-raid.js: `hulls`), and how far along it the crane stands (metres toward the sea).

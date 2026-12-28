@@ -121,6 +121,66 @@ export function act2Pilots(ctx) {
     if (s0.out) go({ x: f.pos.x + f.forward.x * 3000, z: f.pos.z + f.forward.z * 3000 }, 1100); else { toward({ x: e.pos.x, y: Math.max(e.pos.y, Math.min(1100, d * 0.3)), z: e.pos.z }); inp.boost = d > 3500 ? 1 : 0; if (c.locked) fire(); }
   }
   const jets = () => c.enemies.filter(e => e.alive && !e.ship && !e.site && e.mood !== 'home');
+  // (over whatever stands ahead of him: the mountains of Hoarfell)
+  const hills = (over = 130) => {
+    let top = 0; const h = Math.hypot(f.forward.x, f.forward.z) || 1; for (const t of [0, 0.8, 1.6, 2.6, 3.8]) top = Math.max(top, c.ground?.(f.pos.x + f.forward.x / h * f.speed * t, f.pos.z + f.forward.z / h * f.speed * t) ?? 0);
+    if (top > 5 && f.pos.y + f.forward.y * f.speed * 2.4 < top + over) { toward({ x: f.pos.x + f.forward.x * 700, y: f.pos.y + 900, z: f.pos.z + f.forward.z * 700 }); inp.brake = 0; return true; } water(110); return false;
+  };
+  const dist = p => Math.hypot(p.x - f.pos.x, p.z - f.pos.z);
+  // White Silence: from place to place, straight to any steam he can see from where he is; low over it, round, and at what stands there
+  const silence = () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], up = jets().filter(e => !e.beatOf);
+    if (ph.to) go(M.marks[0] ?? J.goal, 1500);
+    else {
+      const e = near(up, f.pos, run.phase === 1 ? 1e9 : 3500), q = J.posts?.find(x => x.e?.alive);
+      if (e) dog(e); else if (run.phase === 1) go(J.goal, 1500); else if (q && !(skill().stick < 0.7 && f.pos.y > 1500)) ship(q.e, true);
+      else {
+        let best = null, bd = 1e9; for (const x of J.posts ?? []) if (!x.found) { const d = dist(x.at) - (x.real && dist(x.at) < 4000 ? 3000 : 0); if (d < bd) { bd = d; best = x; } }
+        if (best) { const d = dist(best.at), a = toward({ x: best.at.x, y: best.at.y + (d < 1500 ? 170 : 420), z: best.at.z }); inp.boost = d > 4200 && Math.abs(a.ex) < 0.3 ? 1 : 0; if (d < 3000 && f.speed > 230) inp.brake = 1; if (d < 1000 && Math.abs(a.ex) > 1) { toward({ x: f.pos.x + f.forward.x * 2000, y: best.at.y + 420, z: f.pos.z + f.forward.z * 2000 }); inp.brake = 0; } }
+      }
+    }
+    hills(run.phase <= 0 ? 90 : 150); flares();
+  };
+  // Icebreaker: round to behind her, and in over the five ('front': straight at her)
+  const breaker = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], L = J.lead, e = near(jets(), f.pos, run.phase === 0 ? 2400 : 1e9);
+    if (ph.to) go(M.marks[0] ?? J.goal, 900); else if (e) dog(e);
+    else if (run.phase === 0 && L?.alive) { const s = (f.pos.x - L.pos.x) * L.fwd.x + (f.pos.z - L.pos.z) * L.fwd.z; if (how !== 'front' && s > -500 && !s0.out) { go({ x: L.pos.x - L.fwd.x * 3400 + L.fwd.z * 900, z: L.pos.z - L.fwd.z * 3400 - L.fwd.x * 900 }, 1000); } else ship(L); }
+    else go({ x: J.goal.x - 4000, z: J.goal.z - 9500 }, 1400);
+    water(); flares();
+  };
+  // Candle Bay: whoever is nearest to the boats, or to him; else round and round over the way they come
+  const candle = () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], up = J.out ?? [], at = up.length ? up[up.length - 1].f.pos : J.goal;
+    if (ph.to) go(M.marks[0] ?? J.goal, 1300); else { const e = near(J.hunters.list.map(h => h.e).filter(x => x.mood !== 'home'), at, 12000) ?? near(jets(), f.pos); if (e) dog(e); else { const a = go({ x: J.goal.x - 5200, z: J.goal.z + 3600 }, 800); if (a.d < 2500) { inp.boost = 0; inp.x = 0.5; } } }
+    hills(110); flares();
+  };
+  // Under the Ice: along the marks, then at the slabs one by one, in along the water and away up over the glacier
+  const ice = () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)];
+    if (run.phase <= 0) { const k = M.marks[0] ?? J.goal, a = toward({ x: k.x, y: 300, z: k.z }); inp.boost = Math.abs(a.ex) < 0.2 && f.speed < 300 ? 0.6 : 0; if (Math.abs(a.ex) > 0.5) inp.brake = 1; }
+    else if (ph.to) go(M.marks[0] ?? J.goal, 1700);
+    else if (run.phase === 1) {
+      const s = J.slabs.find(x => !x.down && x.e), d = s ? dist(s.at) : 0; if (s) {
+        pick(s.e); const south = f.pos.z - s.at.z; if (s0.out ? d < 2300 / skill().stick : (d < 620 || south < 250)) s0.out = true; else s0.out = false;
+        if (s0.out) go(south < 900 ? { x: J.goal.x + 1100, z: J.goal.z - 3400 } : { x: J.goal.x + 300, z: J.goal.z + 1500 }, 1100); else { toward({ x: s.at.x, y: 40 + Math.max(0, d - 900) * 0.28, z: s.at.z }); if (f.speed > 270) inp.brake = 1; if (c.locked) fire(); }
+        if (s0.out && south < 250 && d > 1800) { go({ x: J.goal.x - 900, z: J.goal.z + 1600 }, 1500); }
+      }
+    } else { const e = near(jets(), f.pos); if (e) dog(e); else go(J.goal, 1700); }
+    hills(s0.out || run.phase !== 1 ? 130 : 40); flares();
+  };
+  // The Cornice: at the snow over the northernmost gun that still shoots, from the sea side; 'village': at the wrong one, with the gun
+  const cornice = how => () => {
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)];
+    if (ph.to) go(M.marks[0] ?? J.goal, 1300);
+    else if (run.phase === 1) { const at = J.head?.f.pos ?? J.goal, e = near(J.hunters.list.map(h => h.e), at) ?? near(jets(), f.pos); if (e) dog(e); else { const a = go({ x: at.x - 1500, z: at.z }, 900); if (a.d < 2000) { inp.boost = 0; inp.x = 0.5; } } }
+    else {
+      const q = how === 'village' ? J.lips[3] : J.lips.find(x => !x.l.village && !x.down && x.e?.alive);
+      if (q) { pick(q.e); const d = dist(q.top), west = q.top.x - f.pos.x; if (s0.out ? d < 3200 : d < 800) s0.out = true; else s0.out = false; if (s0.out) go(west > 0 && f.forward.x < 0 ? { x: q.top.x - 6000, z: q.top.z - 1500 } : { x: q.top.x - 4500, z: q.top.z - 4500 }, 1500); else { const a = toward({ x: q.top.x, y: q.top.y + 10 + Math.max(0, d - 1000) * 0.12, z: q.top.z }); inp.boost = d > 3500 ? 1 : 0; if (how === 'village') inp.gun = d < 1200 && Math.hypot(a.ex, a.ey) < 0.05; else if (c.locked) fire(); } }
+      else { const e = near(jets(), f.pos); if (e) dog(e); else go({ x: J.goal.x - 5000, z: J.goal.z - 2000 }, 1300); }
+    }
+    hills(run.phase === 0 && !s0.out ? 70 : 140); flares();
+  };
   const swell = how => () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)];
     if (ph.to) { const D = J.deck.pos; go(D, 900); }
@@ -158,7 +218,8 @@ export function act2Pilots(ctx) {
       if (y === 78) toward({ x: f.pos.x - Math.sin(h) * 800, y: Math.max(y, f.pos.y - 330), z: f.pos.z - Math.cos(h) * 800 }); else toward({ x: f.pos.x - Math.sin(h) * 2500, y, z: f.pos.z - Math.cos(h) * 2500 });
       const v = r > want + 300 ? 1 : r < want - 300 ? -1 : 0; inp.boost = v > 0 ? 0.8 : 0; inp.brake = v < 0 || f.speed > 285 && r < want + 100 ? 1 : 0;
     }
-    water(J.back > 0 && J.back < 4 ? 48 : J.told || J.look > 0 ? 70 : 110); flares();
+    if (k && J.leg > 8 && run.phase <= 3) hills(140); else if (run.phase > 3) hills(130); else water(J.back > 0 && J.back < 4 ? 48 : J.told || J.look > 0 ? 70 : 110);
+    flares();
   };
   const raid = how => () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], T = M.targets.filter(e => e.alive);
@@ -175,7 +236,7 @@ export function act2Pilots(ctx) {
   const last = how => () => {
     calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e)));
     const e = near(M.bombers, f.pos) ?? near(all, f.pos);
-    if (ph.to) go(M.goal, 1300); else if (e) dog(e); else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
+    if (ph.to) go(M.marks[0] ?? M.goal, 1500); else if (e) dog(e); else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
     if (f.pos.y + f.forward.y * f.speed * 2.6 < (c.ground?.(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700) ?? 0) + 300) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 800, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }
     flares();
   };
@@ -195,5 +256,5 @@ export function act2Pilots(ctx) {
     }
     water(60); flares();
   };
-  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : m.id === 'white-water' ? white : m.act === 2 ? light(how) : plain) };
+  return { reset() { Object.assign(s0, { out: false, best: 0, dir: 1, was: 0, wait: 0 }); }, of: (m, how = null) => (m.id === 'long-swell' ? swell(how) : m.id === 'following-sea' ? follow(how) : m.id === 'lights-out' ? raid(how) : m.id === 'evensong' ? last(how) : m.id === 'white-water' ? white : m.id === 'white-silence' ? silence : m.id === 'icebreaker' ? breaker(how) : m.id === 'candle-bay' ? candle : m.id === 'under-the-ice' ? ice : m.id === 'the-cornice' ? cornice(how) : m.act === 2 ? light(how) : plain) };
 }

@@ -1,0 +1,31 @@
+// What the five new missions of the second act share (mission-silence, -icebreaker, -candle, -ice, -cornice): the bones of a class that runs one (what
+// missions.js calls: src/mission-act2.js), a place in the player's own lap of the world, white things in the air. No page in it: it runs in Node.
+import * as THREE from 'three';
+import { wrap } from './mission-logic.js';
+
+export const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+export const levelOf = (C, table) => (table?.[C.level?.id] != null ? C.level.id : 'normal');
+const _p = new THREE.Vector3();
+export class NorthJob {
+  constructor(combat, m, goal, tell) {
+    this.C = combat; this.m = m; this.goal = goal; this.tell = tell; this.t = 0; this.pt = 0; this.phase = -1; this.sure = null;
+    this.facts = { at: -1, done: 0, total: 0, complete: false, left: undefined, far: undefined, failed: undefined };
+    this._a = new THREE.Vector3(); this._b = new THREE.Vector3();
+  }
+  // a place so many metres from the goal, in the player's own lap of the world, and the ground (or the water) there
+  place(u, v, up = 0, out = new THREE.Vector3()) { const P = this.C.player.pos; out.x = P.x + wrap(this.goal.x + u - P.x); out.z = P.z + wrap(this.goal.z + v - P.z); out.y = Math.max(0, this.C.ground?.(out.x, out.z) ?? 0) + up; return out; }
+  // (what stands for minutes is kept near him as the world goes round)
+  near(p) { const P = this.C.player.pos; p.x = P.x + wrap(p.x - P.x); p.z = P.z + wrap(p.z - P.z); return p; }
+  flat(p) { const P = this.C.player.pos; return Math.hypot(p.x - P.x, p.z - P.z); }
+  begin(run) { const f = this.facts; f.at = run.phase; if (this.phase === run.phase) return false; this.phase = run.phase; this.pt = 0; f.complete = false; f.done = f.total = 0; f.left = f.far = f.failed = undefined; return true; }
+  // snow, steam or spray: `n` puffs at a place, thrown (vx, vy, vz) and apart by `wild`
+  puff(p, n, vx, vy, vz, wild, life, s0, s1, kind = 'foam') { const C = this.C; for (let i = 0; i < n; i++) { const r = () => (Math.random() - 0.5) * 2 * wild; _p.set(p.x + r() * 0.6, p.y + Math.abs(r()) * 0.25, p.z + r() * 0.6); C._spawn?.(kind, _p, vx + r(), vy + Math.abs(r()) * 0.4, vz + r(), life * (0.75 + 0.5 * Math.random()), s0, s1 * (0.7 + 0.6 * Math.random())); } }
+  // marks: `list` of [x, y, z, name]; and the way home while the part has one
+  lay(marks, pool, phase, list) {
+    const to = this.m.phases[phase]?.to; let was = marks.length, same = true, n = 0;
+    if (to?.name) { const S = to.ship && this.tell.ship()?.pos; list = [[S ? S.x : this.goal.x + to.x, 60, S ? S.z : this.goal.z + to.z, to.name]]; }
+    for (const [x, y, z, name] of list) { const k = pool[n]; if (!k) break; if (k.name !== name) same = false; k.x = x; k.y = y; k.z = z; k.name = name; marks[n++] = k; }
+    marks.length = n; return was !== n || !same;
+  }
+  kill() {} driven() {} down() {} owns() { return false; } rows() { return []; } keep() { return {}; } release() {}
+}

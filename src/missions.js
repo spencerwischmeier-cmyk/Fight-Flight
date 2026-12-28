@@ -1043,7 +1043,8 @@ function onRespawn() {
   // (a low run is taken up again low, over the sea, with nobody looking for ten seconds: put back at two and a half
   // thousand metres, every radar for miles would have the jet before the player could do a thing about it)
   const way = run.mission.gorge ? run.mission.phases[Math.max(0, run.phase)] : null;
-  if (way && !way.via) {       // (a part with no marks along it has a place of its own to begin again from)
+  if (job?.again?.()) game.combat.player.pos.copy?.(game.flight.pos);          // (NORTH: a mission's class may have a place of its own to begin again from)
+  else if (way && !way.via) {       // (a part with no marks along it has a place of its own to begin again from)
     if (way.at) { setOff(goal.x + way.at.x, way.at.y, goal.z + way.at.z, way.at.toward.x - way.at.x, way.at.toward.z - way.at.z); game.combat.player.pos.copy?.(game.flight.pos); }
     watch.rest = 8; watch.m = 0;
   } else if (way) {       // (in a gorge: over the water at the last mark passed, pointing at the next)

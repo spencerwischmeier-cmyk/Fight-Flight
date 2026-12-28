@@ -1,6 +1,6 @@
 // "Following Sea", the thirteenth mission: a chase in a storm after somebody who must not be shot, nor lost, nor know it. A courier leaves the sea
-// off Kiln Head with the Commodore's orders and flies the long way round, between the stacks of the Tines and right past Harrow's own front door, to a
-// place nobody on our side has ever seen. Whoever follows keeps his distance, and every half minute, when it looks round, is in cloud, or
+// off Kiln Head with the Commodore's orders and flies the long way round: under the north cliffs of Hoarfell, down its west coast, up the Long Sound past the windows of
+// Candle Bay and over the pass at its head, to a place on the far side that nobody of ours has ever seen. Whoever follows keeps his distance, and every half minute, when it looks round, is in cloud, or
 // low on the water, or far enough back. Then he is seen after all, by everybody, and may stop being polite.
 // The courier is a friend of the fight's own, flown from here (nothing can lock on to it, and his gun does not fire at it by itself).
 // `Follow` is all of it: the way it goes, what it knows, the two who join it for a while. No page in it: it runs in Node.
@@ -8,19 +8,25 @@ import * as THREE from 'three';
 import { wrap } from './mission-logic.js';
 import { goHome, sendAt } from './mission-hunters.js';
 import { sleep, wake } from './mission-low.js';
+import { NORTH, HAVEN } from './north.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-// The way it goes, in the world's metres, and how high: [x, z, height]. `turn`: which part of the mission begins as it passes each (or nothing).
-export const WAY = [[21500, 45500, 620], [23500, 33500, 520], [28800, 24800, 300], [31000, 23560, 170], [36000, 20500, 480], [44500, 23500, 1250], [52500, 33000, 700], [57500, 41500, 420], [57200, 45600, 160]];
+// The way it goes, metres from the middle of Hoarfell, and how high: [x, z, height]
+const LINE = [[24000, -22500, 620], [10500, -11500, 520], [3500, -6500, 300], [-1500, -5600, 170], [-7000, -4200, 300], [-8000, 0, 700], [-7400, 3300, 480], [-6000, 4900, 300],          // (the sea, the north cliffs, the west coast, round the icebergs)
+  [-4200, 3350, 240], [-2050, 2420, 215], [-560, 1290, 205], [900, -190, 230], [2150, -960, 420], [3500, -950, 780], [4900, -650, 430], [HAVEN.x + 200, HAVEN.z, 160]];          // (up the Long Sound, over the pass at its head, and down to the harbour on the other side)
+// the same in the world's metres
+export const WAY = LINE.map(([x, z, y]) => [NORTH.x + x, NORTH.z + z, y]);
+const PASSED = [0, 3, 6], WALLS = 8, LAST = WAY.length - 1;          // the point it makes for as the second and the third part end; from this one on there are walls beside it
 // What lies at the end of it: ships at anchor under the cliff, where no chart has any
-const ANCHORAGE = [['cargo', 56300, 44700, 20], ['cargo', 56250, 45600, -15], ['escort', 56750, 46500, 70], ['escort', 57300, 44100, 110]];
-const HARROW = { x: 36200, z: 28400 }, at = i => ({ x: WAY[i][0] - HARROW.x, z: WAY[i][1] - HARROW.z });
+const ANCHORAGE = [['cargo', -700, -900, 20], ['cargo', -750, 0, -15], ['escort', -250, 900, 70], ['escort', 300, -1500, 110]].map(([k, u, v, h]) => [k, NORTH.x + HAVEN.x + u, NORTH.z + HAVEN.z + v, h]);
+const at = i => ({ x: LINE[i][0], z: LINE[i][1] }), SHIP = { x: 9500, z: 13500 };
 const NEAR = 800, WELL = 2200, FAR = 3200, GONE = 5600, LOOKS = 3600;          // metres: nearer than this is crowding it; staying with it well, and only just; out of touch; and how far it can see behind it
 const LOOK = 5;          // seconds it goes on looking round
 const DOUBT = 13, HEED = 3.5, UNSEEN = 600;          // seconds into the last leg at which it is said to turn back for a look; seconds from the word to the turn; points for letting it go over him unseen
 
 export const FOLLOWING = {
-  id: 'following-sea', name: 'Following Sea', place: 'Round Harrow', sky: 'front', kind: 'chase', act: 2,
+  id: 'following-sea', name: 'Following Sea', place: 'Round Hoarfell', area: 'north', sky: 'storm', kind: 'chase', act: 2,
+  medal: { id: 'clear-following-sea', name: 'Following Sea', text: 'Follow the courier to where it lands.' },
   blurb: 'A courier is flying into the storm. Follow it to where it lands, unseen.',
   checkpoints: true,
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
@@ -30,32 +36,33 @@ export const FOLLOWING = {
   whys: { gone: 'The courier got away in the storm', seen: 'The courier knew it was being followed' },
   hints: { gone: 'The figure beside the goal is how far off it is. Boost while it flies straight, and fall back again before it looks round.', seen: 'Fall back a little when the notice comes, or get into the cloud: what it cannot see it forgets again.' },
   way: WAY, bar: 'It suspects',
-  goal: { island: 'Harrow', reach: 2600, town: { x: HARROW.x, z: HARROW.z, name: 'Harrow' } },
-  start: { at: { x: at(0).x - 2600, y: 900, z: at(0).z + 6000, toward: at(0) } },
+  goal: { island: 'Hoarfell', reach: 2600 },
+  ship: { ...SHIP, toward: { x: 9500, z: 0 }, speed: 6 }, home: 'carrier',
+  start: { at: { x: at(0).x + 6290, y: 900, z: at(0).z - 1770, toward: at(0) } },
   follow: { speed: 268, looks: { easy: 30, normal: 25, hard: 21 }, warn: { easy: 3.4, normal: 2.6, hard: 1.8 }, chances: { easy: 3, normal: 2, hard: 3 }, keen: { easy: 0.7, normal: 1, hard: 1.3 } },
-  calls: { win: 'a23Win' },
+  calls: { win: 'a23Found' },
   phases: [
     {
       goal: 'Come up behind it', plan: 'Get behind the courier, 800 m off',
       objective: { type: 'job' }, mood: 'low',
-      start: { toast: 'The courier is ahead, going north', say: 'a23Go' },
+      start: { toast: 'The courier is ahead, going west', say: 'a23Off' },
       tips: [{ at: 9, say: 'a23Rules' }],
       done: { toast: 'Behind it. Now stay there' }, rest: 0,
     },
     {
-      goal: 'Stay behind it', plan: 'Follow it through the Tines', mood: 'low',
+      goal: 'Stay behind it', plan: 'Follow it to the north coast', mood: 'low',
       objective: { type: 'job' },
       tips: [{ at: 4, toast: 'Wings rocking: it looks round' }, { at: 24, say: 'v23Boy' }],
-      done: { say: 'a23Door' }, rest: 0,
+      done: { say: 'a23Round' }, rest: 0,
     },
     {
-      goal: 'Stay behind it', plan: 'Follow it round Harrow: let two fighters pass', mood: 'low',
+      goal: 'Stay behind it', plan: 'Follow it round Hoarfell: let two fighters pass', mood: 'low',
       objective: { type: 'job' },
       tips: [{ at: 21, say: 'c23Behind' }, { at: 27, say: 'v23Nobody' }],
       done: { say: 'a23Lied' }, rest: 0,
     },
     {
-      goal: 'See where it lands', plan: 'See where it lands', mood: 'low',
+      goal: 'See where it lands', plan: 'Up the Long Sound, and see where it lands', mood: 'low',
       objective: { type: 'job' },
       tips: [{ at: 5, say: 'v23After' }],
       done: { toast: 'Ships at anchor, under the cliff', say: 'a23There' }, rest: 9,          // (nobody shoots until she has said what she sees)
@@ -63,7 +70,7 @@ export const FOLLOWING = {
     {
       goal: 'Get out of there', plan: 'Beat whoever comes after you', mood: 'boss',
       objective: { type: 'destroyAll' },
-      at: { x: WAY[8][0] - HARROW.x - 1500, y: 900, z: WAY[8][1] - HARROW.z - 4500, toward: at(8) },
+      at: { x: at(LAST).x + 1500, y: 900, z: at(LAST).z - 4500, toward: at(LAST) },
       groups: [
         { n: 2, at: 1, kind: 'fighter', bearing: 20, distance: 6000, height: 900, hold: 7 }, { n: 2, at: 26, kind: 'fighter', bearing: -110, distance: 7000, height: 1500, hold: 6, toast: 'Two more, from the left' },
         { n: 1, at: 52, kind: 'ace', bearing: 160, distance: 7500, height: 2000, hold: 6, toast: 'An ace, behind you' },
@@ -72,15 +79,15 @@ export const FOLLOWING = {
       done: { toast: 'Nobody left behind you' }, rest: 4,
     },
     {
-      goal: 'Fly home', plan: 'Fly home to Harrow',
-      objective: { type: 'reach', within: 17500, least: 15 }, mood: 'home',
-      to: { x: 0, z: 0, name: 'Harrow' }, turn: ['overcast', 30],
-      at: { x: at(7).x - 2500, y: 1300, z: at(7).z, toward: { x: 0, z: 0 } },
+      goal: 'Back to the Morrow', plan: 'Back to the Morrow',
+      objective: { type: 'reach', within: 6000, least: 15 }, mood: 'home',
+      to: { ...SHIP, y: 120, name: 'Morrow', ship: true }, turn: ['overcast', 30],
+      at: { x: 9000, y: 1300, z: 3000, toward: SHIP },
       tips: [{ at: 3, say: 'a23Home' }],
     },
   ],
 };
-const FROM = [0, 1, 4, 6];          // the point of its way each part begins at, when it is taken up again
+const FROM = [0, 1, 3, 6];          // the point of its way each part begins at, when it is taken up again
 
 export class Follow {
   constructor(combat, m, goal, tell, was = null) {
@@ -108,9 +115,9 @@ export class Follow {
     const C = this.C, a = this._place(this.leg), S = this.S; f.dist = f.pos.distanceTo(C.player.pos); f.state = 'transit'; f.low = 110;
     const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz) || 1;
     if (this.back === 2 || this.back === 3) return this._doubt(f, a.y, dx / d, dz / d, dt);
-    if (d < 900 && this.leg < WAY.length - 1) { this.leg++; }
+    const walls = this.leg >= WALLS; if (d < (walls ? 520 : 900) && this.leg < LAST) { this.leg++; if (this.leg === WALLS + 1) this.tell.say('a23Sound', 5, 0.5, 8); }
     // straight on, wandering a little; and when it looks round it swings from side to side, wings well over
-    const t = this.look > 0 ? Math.sin((LOOK - this.look) * 2.1) * 1500 : Math.sin(this.t * 0.31) * 160, ahead = Math.min(d, 2400);
+    const t = this.look > 0 ? Math.sin((LOOK - this.look) * 2.1) * (walls ? 260 : 1500) : Math.sin(this.t * 0.31) * (walls ? 40 : 160), ahead = Math.min(d, walls ? 1100 : 2400);
     this._to.set(f.pos.x + dx / d * ahead - dz / d * t, a.y, f.pos.z + dz / d * ahead + dx / d * t);
     C._fly(f, this._to, f.turn, S.speed + (this.look > 0 ? -25 : 18 * Math.sin(this.t * 0.13)), dt);
     // its one white light, at the tail
@@ -185,7 +192,7 @@ export class Follow {
     if (this.lost > 16 || (run.phase === 0 && this.t > 75)) { f.failed = 'gone'; return; }
     // the two leave again after a while
     if (this.pair.length && this.t - this.joined > 40) { for (const e of this.pair) if (e.alive) { e.k = e.kWas ?? e.k; e.kWas = null; goHome(e, -c.fwd.z, c.fwd.x); } this.pair.length = 0; this.tell.toast('The two are leaving', 'good'); }
-    f.complete = run.phase === 0 ? r < 2900 : run.phase === 1 ? this.leg >= 5 : run.phase === 2 ? this.leg >= 7 && !this.pair.length : this.leg >= WAY.length - 1 && Math.hypot(c.pos.x - this._place(WAY.length - 1).x, c.pos.z - this._place(WAY.length - 1).z) < 1500;
+    f.complete = run.phase === 0 ? r < 2900 : run.phase === 1 ? this.leg >= PASSED[1] : run.phase === 2 ? this.leg >= PASSED[2] && !this.pair.length : this.leg >= LAST && Math.hypot(c.pos.x - this._place(LAST).x, c.pos.z - this._place(LAST).z) < 1500;
   }
   _harbour() {
     const C = this.C, P = C.player.pos, list = C.spawnShips?.(ANCHORAGE.map(([kind, x, z, heading]) => ({ kind, x: P.x + wrap(x - P.x), z: P.z + wrap(z - P.z), heading, speed: 0, calm: true }))) ?? [];
@@ -196,12 +203,17 @@ export class Follow {
   // down behind the cliff, and out of the fight
   _land() { this._alarm(); const f = this.courier; if (f) { this._back(f); this.C.removeFriend?.(f); } this.courier = null; this.gone = true; }
   _back(f) { f.pilot = null; f.home = false; f.name = this._was.name; f.tag = f.tagHit = null; }
+  // (shot down, or into a wall of the Sound: put back two kilometres behind it, over the way it came)
+  again() {
+    const f = this.courier; if (!f || this.leg < WALLS || this.phase > 3) return false; const a = this._place(this.leg - 1), x = a.x, z = a.z, d = Math.hypot(f.pos.x - x, f.pos.z - z) || 1, b = this._place(this.leg - 2);
+    const h = Math.max(f.pos.y, 260) + 120; if (d > 1500) this.tell.setOff(x, h, z, f.pos.x - x, f.pos.z - z); else this.tell.setOff(b.x, h, b.z, x - b.x, z - b.z); this.lost = 0; return true;
+  }
   kill() {} driven() {}
   owns() { return false; }
   rows() { const pct = this.all > 0 ? Math.round(this.kept / this.all * 100) : 0; return [['Stayed with it', `${pct}%`, pct * 30], ['It saw something', this.noticed ? `${this.noticed} ${this.noticed === 1 ? 'time' : 'times'}` : 'Never', this.noticed ? -this.noticed * 700 : this.all > 0 ? 1500 : 0], ...(this.back > 3 ? [['It turned back to look', this.unseen ? 'Saw only weather' : 'Saw you', this.unseen ? UNSEEN : 0]] : [])]; }
   mark(marks, pool, phase) {
     const to = this.m.phases[phase]?.to, k = pool[0], was = k.name + marks.length; if (phase === 4) { marks.length = 0; return was !== k.name + 0; }
-    k.x = to ? this.goal.x + to.x : this.at.x; k.y = to ? 60 : this.at.y; k.z = to ? this.goal.z + to.z : this.at.z; k.name = to ? to.name : 'Courier'; marks[0] = k; marks.length = 1;
+    const S = to && this.tell.ship()?.pos; k.x = to ? S?.x ?? this.goal.x + to.x : this.at.x; k.y = to ? 60 : this.at.y; k.z = to ? S?.z ?? this.goal.z + to.z : this.at.z; k.name = to ? to.name : 'Courier'; marks[0] = k; marks.length = 1;
     return was !== k.name + marks.length;
   }
   keep() { return { leg: this.phase >= 4 ? WAY.length : Math.max(this.leg, (FROM[this.phase] ?? 0) + 1), kept: this.kept, all: this.all, noticed: Math.max(0, this.noticed - 1), landed: this.phase >= 4 }; }

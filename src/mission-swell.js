@@ -1,4 +1,4 @@
-// "Long Swell", the eleventh mission and the first of the second act: a sea battle at dawn. Their fleet has come out for the Morrow
+// "Long Swell", the eleventh mission and the first of the second act: a sea battle at dawn, off Hoarfell (off Gull Rocks until round 33). Their fleet has come out for the Morrow
 // (`game.carrier`). Three tenders, sixteen kilometres off, send up flights off catapults for as long as they float, and every flight makes for
 // her: he can stay and meet them, or go for the tenders and leave the Morrow to Ember Two and Three. With all three gone the rest are
 // told to go home, and go (whoever is let go counts for something); three who will not listen come for Ember Two. Then the deck again.
@@ -11,22 +11,23 @@ import { Hunters, goHome, sendAt, MERCY, shotLeaving } from './mission-hunters.j
 const SOLID = 1e6;                // the Morrow's own armour, put back after every hit: what counts is how many there were
 
 export const SWELL = {
-  id: 'long-swell', name: 'Long Swell', place: 'South of Gull Rocks', sky: 'dawn', kind: 'sea battle', act: 2,
+  id: 'long-swell', name: 'Long Swell', place: 'Off the Long Sound', area: 'north', sky: 'dawn', kind: 'sea battle', act: 2,
+  medal: { id: 'clear-long-swell', name: 'Long Swell', text: 'Sink the three tenders, and keep the Morrow afloat.' },
   blurb: 'Their fleet is after our carrier. Sink the three ships that launch its jets.',
   checkpoints: true,
-  brief: ['a21Brief1', 'a21Brief2', 'a21Brief3'],
+  brief: ['a21Fleet', 'a21Brief2', 'a21Brief3'],
   expect: 'Flights leave the three tenders one after another, and every one makes for the Morrow. Stay and meet them, or go and sink the tenders: Ember Two and Three hold what they can.',
   suits: { by: 'speed', text: 'A fast one does well: it is a long way to the tenders, and back.' },
   lives: 5, par: 330, leaks: 6, ranks: { S: 13200, A: 11300, B: 6300, easy: { S: 10800, A: 9200, B: 5800 }, hard: { S: 16500, A: 12500, B: 7500 } },
   through: { one: 'A missile', many: 'missiles', row: 'Hits on the Morrow', why: 'The Morrow was hit too often' },
   hints: { leak: 'With each tender gone the flights come more slowly. A lock or a hit turns an attacker on you, and off the Morrow.' },
-  goal: { island: 'Gull Rocks', reach: 500, town: { x: 30000, z: 62500, name: 'Morrow' } },
-  ship: { x: 0, z: 0, toward: { x: -15000, z: 600 }, speed: 7 },
+  goal: { island: 'Hoarfell', reach: 500, town: { x: 50980, z: 17980, name: 'Morrow' } },          // (nine kilometres off the mouth of the Long Sound; the tenders to the north of her, with the white coast on his right all the way there)
+  ship: { x: 0, z: 0, toward: { x: -600, z: -15000 }, speed: 7 },
   from: 'carrier', home: 'carrier',
-  start: { at: { x: -900, y: 190, z: 36, toward: { x: -15000, z: 600 } } },          // (just off her bow)
+  start: { at: { x: -36, y: 190, z: -900, toward: { x: -600, z: -15000 } } },          // (just off her bow)
   // the tenders and the warships with them, metres from the goal; how often one of them sends a flight up, and what is in it
   battle: {
-    tenders: [{ x: -16200, z: -2300 }, { x: -15300, z: 700 }, { x: -16400, z: 3500 }], warships: [{ x: -14400, z: -900 }, { x: -14600, z: 2300 }], speed: 11,
+    tenders: [{ x: 2300, z: -16200 }, { x: -700, z: -15300 }, { x: -3500, z: -16400 }], warships: [{ x: 900, z: -14400 }, { x: -2300, z: -14600 }], speed: 11,
     calm: { easy: 1.6, normal: 2, hard: 2.6 },          // (how much more seldom than others the warships fire: on Hard nine in ten of the missiles that struck a slow pilot were theirs)
     first: 3, every: { easy: 45, normal: 36, hard: 38 }, most: 9, all: { easy: 8, normal: 10, hard: 11 }, decoys: { easy: 0.5, normal: 0.42, hard: 0.47 }, wings: { easy: 1, normal: 0.85, hard: 0.85 },          // (all: how many flights they have in them; decoys: the share of missiles her own put off, before she is hit; wings: how often Ember Two and Three may fire, 1 as any friend does: they are to hold the flights up, not to stop them)
     alone: { after: 100, over: 130, decoys: 0.4 },          // (whoever does nothing for her: after so many seconds, growing over so many more, her decoys are worth this share of what they were; and by then her two wingmen have nothing left to fire)
@@ -48,7 +49,7 @@ export const SWELL = {
     {
       goal: 'Shoot down the three', plan: 'Beat whoever does not go home', mood: 'boss',
       objective: { type: 'job' },
-      at: { x: -3500, y: 1300, z: 900, toward: { x: -15000, z: 600 } },
+      at: { x: -900, y: 1300, z: -3500, toward: { x: -600, z: -15000 } },
       start: { toast: 'Three are not going home', say: 'a21Three' },
       tips: [{ at: 24, toast: 'Aces break a lock: fire at once' }],
       done: { toast: 'Only the sea is left', say: 'a21Quiet' }, rest: 4,
@@ -56,7 +57,7 @@ export const SWELL = {
     {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 13 }, mood: 'home',
-      at: { x: -9500, y: 1300, z: 900, toward: { x: 0, z: 0 } },
+      at: { x: -900, y: 1300, z: -9500, toward: { x: 0, z: 0 } },
       to: { x: 0, y: 120, z: 0, name: 'Morrow', ship: true },
       tips: [{ at: 7, say: 'a21Home' }],
     },
@@ -208,7 +209,7 @@ export class Swell {
     for (const e of this.three) { e.prey = null; e.preyT = 0; }
     if (!two?.alive) return;
     two.pilot = null; this.C._hitFriend?.(two, 1e5);
-    this.tell.say('w21Hit', 8, 0.4, 8); this.tell.say('a21Chute', 7, 9, 14);
+    this.tell.say('w21Hit', 8, 0.4, 8); this.tell.say('a21Down', 7, 9, 14);
     const three = this.wings[1]; if (three?.alive) { three.pilot = null; three.target = null; }          // (Ember Three fights on, on his own)
   }
   // The tenders are gone: Evensong tells whoever is left to go home, and they do.

@@ -67,6 +67,16 @@ export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
 const PADS = [TOWN, STATION].map(t => { const c = Math.cos(t.inland), s = Math.sin(t.inland); return { x: t.x + c * t.mid, z: t.z + s * t.mid, c, s, h: t.height, a: t.along + 40, b: t.across + 40, skirt: t.skirt }; });      // (a cell of the grid more than is built on)
 
+// The hidden harbour's shore (harbour.js), under the wall on the far side, where no chart has one: deep water up to its quay, a strip a hundred metres wide,
+// the wall behind it. The harbour's own numbers: u east, v south of the middle of its bay. (It is laid where the sea was: the worn ground's pictures say "flat" there.)
+export const HAVEN = { x: 6470, z: 300 };
+function haven(u, v, h) {
+  const k = smooth(-1000, -790, v) * (1 - smooth(2140, 2380, v)); if (k <= 0) return h;
+  const d = -1985 - 62 * smooth(600, 1500, v) - u;          // (metres inland of the water's edge)
+  const to = d < 0 ? Math.min(h, Math.max(-40, -1.5 + d * 0.3)) : Math.max(Math.min(h, 3.4 + d * 3.4), 2.6 + Math.min(44, Math.max(0, d - 90) * 0.45));
+  return h + (to - h) * k;
+}
+
 // The height of the ground, and how much of it is ice (northHeight.ice, 0 to 1). `fbm` and `noise` are island-shape.js's own.
 export function northHeight(x, z, s, fbm, noise) {
   northHeight.ice = 0;
@@ -107,6 +117,7 @@ export function northHeight(x, z, s, fbm, noise) {
     const dx = x - p.x, dz = z - p.z, u = Math.abs(-dx * p.s + dz * p.c) - p.a, v = Math.abs(dx * p.c + dz * p.s) - p.b, out = Math.hypot(Math.max(u, 0), Math.max(v, 0));
     if (out < p.skirt && ds > -10) h += (p.h - h) * (1 - smooth(0, p.skirt, out));
   }
+  if (x > 3900 && z > -720) h = haven(x - HAVEN.x, z - HAVEN.z, h);
   return h;
 }
 
