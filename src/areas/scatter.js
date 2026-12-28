@@ -29,7 +29,7 @@ uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime, uAmbK, uFill; uniform vec4 uDayK;
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
-uniform vec3 uBounce;      // (the colour of the open ground, AREA.bounce: in the sun it lights what stands on it from below)
+uniform vec3 uBounce;      // (the colour of the open ground, if the country says it among its `uniforms`: in the sun it lights what stands on it from below)
 ${CLOUD_SUN}${DAY_SHADE}${HEIGHTS_GLSL}${AIR_GLSL}${BIG_PARS}
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
@@ -123,7 +123,7 @@ export class Scatter {
     // (and between those the country speaks of, near the eye, half as many metres apart, the small ones: of every bush there are three little ones, of every stone a handful of cobbles)
     const lay = (s, k, S, per, size, reach0, near) => {
       const colour = s.colour ?? S.colour ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
-      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: TILES / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uBounce: { value: new THREE.Vector3(...(A.bounce ?? [0, 0, 0])) }, uPics: S.form === 'palm' ? { value: this.palms ??= palmPicture() } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
+      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: TILES / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: S.form === 'palm' ? { value: this.palms ??= palmPicture() } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape() : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: stony ? { STONE: 1 } : S.form === 'palm' ? { PALM: 1 } : {}, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
