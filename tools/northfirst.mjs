@@ -1,0 +1,3 @@
+// The first minute of each of the ten as he sees it: four seconds in, twelve, and thirty. LIST=./northfirst.mjs node tools/missionact2test.chrome.mjs 844 390 shots
+export { LOOKS } from './northshots.mjs';
+export const SHOTS = ["long-swell", "small-light", "white-silence", "following-sea", "icebreaker", "candle-bay", "lights-out", "under-the-ice", "the-cornice", "evensong"].flatMap(id => [{ begin: [id, null] }, { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J', 40, 'it begins'] }, { cam: null }, { pilot: true }, { pass: 4 }, { pic: `F-${id}-4`, k: 3 }, { pass: 8 }, { pic: `F-${id}-12`, k: 3 }, { pass: 18 }, { pic: `F-${id}-30`, k: 3 }]);

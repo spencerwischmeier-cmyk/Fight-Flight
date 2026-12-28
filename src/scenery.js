@@ -1726,7 +1726,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   // ---- skies. 'dusk' is the sky everything was built under a moment ago, kept exactly; the others are worked
   // out the first time they are asked for (a fraction of a second) and kept, so going back to one is instant.
-  const skies = { dusk: duskFrom(atmo), ...SKIES };
+  const skies = { dusk: duskFrom(atmo), ...SKIES }, duskFirst = skies.dusk.cloud;
   const shadeFor = new Map([['dusk', shades]]), envFor = new Map([['dusk', jet.scene.environment]]);
   atmo.keep('dusk');
   lamps.value = skyLamps(skies.dusk.lamps);
@@ -1742,7 +1742,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   // old ones is let go, and the sky that is up is laid anew. Behind the briefing: it is a fifth of a second
   const plainSkies = { ...skies }; let overSky = null, oldSky = false, skyDue = false; const away = () => !!(game.areas?.up || overSky);
   const skiesOver = (over = null) => {
-    if (over === overSky) return; if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
+    if (over === overSky) return; if (over) tintSkies(null); if (world.aurora) world.aurora.away = !!over; const were = overSky ?? {}; overSky = over; if (change.to) change.stop();
     for (const n of new Set([...Object.keys(were), ...Object.keys(over ?? {})])) {
       const p = plainSkies[n], o = over?.[n]; if (o) skies[n] = { ...(p ?? plainSkies.noon), ...o }; else if (p) skies[n] = p; else delete skies[n];
       const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (n === 'dusk' && !o) cloudsFor.set('dusk', duskClouds);
@@ -1753,6 +1753,25 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     // (behind a briefing nobody sees the sky that is up: the one he will fly under is got ready in steps, and the other laid only if he goes back. All of it at once was a third of a second of the briefing, and as much again as he pressed Launch)
     const b = !game.started && game.hid ? game.missions?.briefed?.sky : null; if (b && skies[b]) { oldSky = true; prepareSky(b); } else setSky(sky, true, true);
   };
+  // A mission's own light over home's skies (`light` in its data, { dawn: { el: 2, ... }, ... }: the ten of the north are ten different hours): what such a sky's name stands for while that mission is read about and flown.
+  // Worked out behind the briefing, in steps, as any sky is; and home's own again a while after he has left it (not at once: Restart comes in the same breath)
+  let tinted = null, tintEnds = 0; const place = p => `${p?.el} ${p?.az}`;
+  const tintSkies = m => {
+    const want = away() ? null : m?.light ?? null; tintEnds = 0; if (want === tinted) return; const were = tinted ?? {}; tinted = want; if (change.to) change.stop();
+    for (const n of new Set([...Object.keys(were), ...Object.keys(want ?? {})])) {
+      const p = plainSkies[n], old = skies[n], now = skies[n] = want?.[n] ? { ...p, ...want[n] } : p, l = lateOf(n, now), k = keyOf(n); if (l) late[n] = l;
+      if (old.cloud !== now.cloud) { const c = cloudsFor.get(n); cloudsFor.delete(n); if (c && c !== duskClouds) setTimeout(() => c.texture?.dispose?.(), 200); if (now.cloud === duskFirst) cloudsFor.set(n, duskClouds); }
+      const e = envFor.get(n); envFor.delete(n); if (e?.userData?.free) setTimeout(() => { if (e !== jet.scene.environment && e !== jet.skyEnv && e !== jet.studioEnv) e.userData.free(); }, 200);
+      if (place(old) !== place(now)) { shadeFor.delete(n); shadeFor.delete(k); if (between.name === n) between.name = null; if (laid === n) laid = 'nothing since another hour'; }
+      for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].sky === n) jobs.splice(i, 1);      // (steps toward what it stood for a moment ago)
+      for (const q of [n, k]) { atmo.kept.delete(q); asked.delete(q); }
+      if (n === sky) { if (game.started) oldSky = true; else { oldSky = !!game.hid; skyDue = !game.hid; } }
+    }
+    storm.nightSnow = want?.night?.snows ?? 0;          // (snow by night: how far it closes the air in)
+    if (world.aurora) { const q = want?.night; world.aurora.strong = q?.lights ?? 1; world.aurora.red = q?.red ?? 0; }
+    if (m?.sky) prepareSky(m.sky); else prepareSky(sky);
+  };
+  on('end', () => { if (tinted) tintEnds = 150; });
   on('area:change', () => skiesOver(game.areas?.up?.A?.sky ?? null)); on('area:going', A => { if (game.hid && !game.started) skiesOver(A?.sky ?? null); });      // (sent for behind a briefing: its skies first, so that the one of the mission is there when it is)
   // the hills' shadows under a sky, an island at a time (so they can be worked out ahead, a little each frame)
   const shadesOf = (name, only, p = skies[name]) => {
@@ -1794,6 +1813,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     push(to, () => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } }, () => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
   };
   const layAhead = () => {
+    if (tinted && !game.started) { const b = game.missions?.briefed; if (b?.light === tinted) tintEnds = 0; else if (!tintEnds) tintEnds = 60; else if (--tintEnds === 0) tintSkies(null); }
     if (skyDue && !game.started && atmo.kept.has(home) && cloudsFor.get(home)) { skyDue = false; setSky(home, true, true); }
     if (oldSky && !change.to && (!game.hid || game.started)) setSky(sky, true, true);
     if (away()) { if (game.areas.up) layAbroad(game.areas.up); else if (!game.hid || game.started) skiesOver(null); return; }      // (its skies are here already and it is still on the way: if he turns back meanwhile, home has its own again)
@@ -1832,7 +1852,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     const p = skies[name];
     if (!p) return false;
     if (change.to) { change.stop(); again = true; }       // (a slow change under way is dropped)
-    if (name === sky && !again && !oldSky) return true; oldSky = false;
+    if (name === sky && !again && !oldSky && !skyDue) return true; oldSky = false; if (name === home) skyDue = false;
     const t = performance.now();
     atmo.use(name, p);                                    // the sky's colours, the sun or moon, the ambient light
     world.dusty = p.air ?? 1; world.applyAtmosphere(p);                             // sea, clouds, the disc, stars, the high cloud sheet
@@ -2013,6 +2033,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     change,                                               // (sky-change.js itself, for the tests and staged pictures)
     get front() { return change.front; },                 // the line the new weather comes in along (sky-front.js), or null
     get sky() { return sky; },
+    light: tintSkies,                                     // (a mission, or null): the hour it is flown in, where it has one of its own (`light`)
     setHomeSky,                                           // the sky for free flight and the title screen; kept on the device
     get homeSky() { return home; },
     prepareSky,                                           // work a sky out ahead (when a briefing opens), a little each frame

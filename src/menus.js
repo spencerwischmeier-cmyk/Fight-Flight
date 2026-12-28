@@ -199,7 +199,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     const id = idOf(b); if (!show || !id || !b) return; show.classList.remove('shut');
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
     const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
-    $('ml-sub').textContent = m ? [m.place, SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
+    $('ml-sub').textContent = m ? [m.place, m.hour ?? SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
     $('ml-name').textContent = m?.name ?? 'Proving flights'; const foe = foeOf(id); if (foe) $('ml-name').insertAdjacentHTML('afterbegin', foe.badge);          // (his badge before his name: his aircraft is in the photograph)
     $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
@@ -306,7 +306,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   // from a briefing: "Select aircraft"
   const next = $('br-next');
   if (next && live && H()?.showJet) next.hidden = false;
-  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
+  if (next) next.addEventListener('click', () => { const m = M()?.briefed; if (!m) return; opens(); M().leave(); pick({ name: m.name, say: [m.place, m.hour ?? SKY[m.sky]?.[0]].filter(Boolean).join(' · '), mission: m, go: () => M().start(m.id), back: () => { game.table?.again(); M().brief(m.id, true); } }); });
 
   // five taps on the game's name within six seconds: a box for a code (src/open-all.js)
   { let taps = []; const h1 = start.querySelector('h1'); if (h1) h1.style.pointerEvents = 'auto'; h1?.addEventListener('pointerdown', e => { taps = [...taps.filter(t => e.timeStamp - t < 6000), e.timeStamp]; if (taps.length === 4) import('./open-all.js'); if (taps.length >= 5) { taps = []; import('./open-all.js').then(m => setTimeout(m.ask, 60)); } }); }

@@ -1,0 +1,14 @@
+// numbers off the real page for what falls (throwaway)
+export { LOOKS } from './northshots.mjs';
+const on = { until: ['!G.takeoff.on && G.missions.run?.phase === 0 && J', 40, 'it begins'] };
+const say = js => ({ js: `console.error('DBG ' + JSON.stringify(${js}))` });
+export const SHOTS = [
+  { begin: ['the-cornice', null] }, on, { until: ['J.view', 20, 'the wall is dressed'] }, { js: 'const f = G.flight, g = G.missions.goal; f.pos.set(g.x - 6400, 700, g.z - 2300); f.heading = 1.57; C.player.pos.copy(f.pos); C.player.invuln = 999; G.world.reset = true' }, { pass: 0.5 },
+  { js: 'C._hitEnemy(J.lips[1].e, 1e5)' }, { pass: 3 }, { cam: `[[J.lips[1].foot.x - 700, 330, J.lips[1].foot.z + 420], [J.lips[1].foot.x + 150, 480, J.lips[1].foot.z], 60]` }, { pic: 'D1', k: 3 },
+  say('{ sun: G.jet.far.uFarSun?.value, ss: G.jet.far.uSmokeSun.value, sk: G.jet.far.uSmokeSky.value, lit: J.view.falls.P.filter(p => p.on).map(p => +p.lit.toFixed(2)).slice(0, 20) }'), { pass: 3.4 }, { pic: 'D2', k: 3 }, { pass: 4 }, { pic: 'D3', k: 3 },
+  { begin: ['under-the-ice', 1, { took: 0 }] }, { until: ['J?.stood && J.view', 20, 'the slabs stand'] }, { cam: `[[J.slabs[1].at.x - 260, 70, J.slabs[1].at.z + 520], [J.slabs[1].at.x, 50, J.slabs[1].at.z], 60]` }, { js: 'C._hitEnemy(J.slabs[1].e, 1e5)' }, { pass: 1.2 }, { pic: 'D4', k: 3 }, { pass: 1.6 }, { pic: 'D5', k: 3 }, { pass: 1.6 }, { pic: 'D6', k: 3 }, { pass: 3.5 }, { pic: 'D7', k: 3 },
+  say('{ lit: J.view.falls.P.filter(p => p.on).map(p => +p.lit.toFixed(2)).slice(0, 12), wv: J.view.falls.waves.visible, wc: J.view.falls.waves.geometry.instanceCount, V: J.view.falls.V[0], run: [...J.view.falls.waves.geometry.attributes.aRun.array], big: [...J.view.falls.waves.geometry.attributes.aBig.array], prog: G.renderer.info.programs.filter(p => /wave|lamps on|snow in|blocks/.test(p.name)).map(p => [p.name, G.renderer.getContext().getProgramParameter(p.program, 0x8b82), G.renderer.getContext().getProgramInfoLog(p.program)]) }'),
+  { begin: ['candle-bay', null] }, on, { pass: 1 }, { cam: `[[J.boats[1].f.pos.x - 250, 60, J.boats[1].f.pos.z + 260], [J.boats[1].f.pos.x, 10, J.boats[1].f.pos.z], 52]` }, { pic: 'D8', k: 4 }, { cam: `[[J.boats[1].f.pos.x - 2600, 460, J.boats[1].f.pos.z + 2000], [J.boats[1].f.pos.x, 10, J.boats[1].f.pos.z], 46]` }, { pic: 'D9', k: 4 },
+  { begin: ['icebreaker', null] }, on, { until: ['J.view && J.lead', 20, 'the ice lies'] }, { pass: 2 }, { cam: `[[J.lead.pos.x + 260, 120, J.lead.pos.z - 700], [J.lead.pos.x - 100, 60, J.lead.pos.z], 56]` }, { pic: 'D10', k: 4 }, { cam: `[[J.lead.pos.x + 1300, 420, J.lead.pos.z - 3400], [J.lead.pos.x - 300, 60, J.lead.pos.z], 50]` }, { pic: 'D11', k: 3 },
+  { begin: ['lights-out', null] }, on, { until: ['J.moored', 10, 'the hulls lie there'] }, { pass: 1 }, { cam: `[[J.goal.x + 700, 260, J.goal.z + 1100], [J.goal.x - 1700, 150, J.goal.z + 100], 56]` }, { pic: 'D12', k: 5 },
+];

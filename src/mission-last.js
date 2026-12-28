@@ -11,13 +11,15 @@ import { LongNight } from './mission-longnight.js';
 const WAY = [-0.727, 0.686];          // the way they come from, and go back to
 export const EVENSONG = {
   id: 'evensong', name: 'Evensong', place: 'Off Candle Bay', area: 'north', sky: 'night', kind: 'last battle', act: 2,
+  // its own hour: the great red northern lights, once in ten years, and the moon low and large over the sea they come in from
+  light: { night: { lights: 1.35, red: 1, el: 8.5, az: 227, E0: 1.7, disc: 9, discSize: [0.0235, 0.0252], tint: [1.75, 1.92, 2.5], stars: 1.0, veilK: 0.12 } }, hour: 'Red northern lights',
   medal: { id: 'clear-evensong', name: 'Evensong', text: 'Bring down the Long Night over Candle Bay.' },
   blurb: 'Everything the Commodore has left is coming for Candle Bay before it is light.',
   checkpoints: true,
   brief: ['a25North', 'v25Brief2', 'a25Brief3'],
   expect: 'Stop the bombers. Then Evensong, who was their controller, talks to the pilots, and some turn for home: leave those alone, and more will follow. Shoot at one who is leaving, and nobody turns for a while. What the Commodore has kept for himself, nobody knows.',
   suits: { by: 'armour', text: 'Tough and well armed does well here: it is a long night, and it ends with their best.' },
-  lives: 5, leaks: 3, ranks: { S: 13800, A: 12200, B: 9000, easy: { S: 13300, A: 11200, B: 8500 }, hard: { S: 17500, A: 14200, B: 11000 } },
+  lives: 7, leaks: 3, ranks: { S: 13000, A: 9400, B: 6200, easy: { S: 12600, A: 10500, B: 7700 }, hard: { S: 18000, A: 13800, B: 6000 } },
   goal: { island: 'Hoarfell', reach: 2600, town: { x: 58269, z: 12799, name: 'Candle Bay' } },
   ship: { x: 1500, z: 9500, toward: { x: -4000, z: 9500 }, speed: 3 }, home: 'carrier',
   start: { at: { x: -3200, y: 2300, z: 3000, toward: { x: -16000, z: 15100 } } },
@@ -150,6 +152,13 @@ export class Last {
       if ((this.scared -= dt) <= 0 && (this.turnT -= dt) <= 0) this.turnT = this._turn() ? Math.max(2.4, 7.5 - (this.gone ?? 0) * 0.6) : 1.5;
       f.done = this.spared; f.total = 0; f.complete = this.sent >= S.sends.length && up === 0;
     } else if (now === 2) { this._omen(dt); f.complete = !!this.night; }
+    else if (now > 2 && now < 6) this._wear(dt, this.m.phases[now].objective);
+  }
+  // A step of her that takes him long is not all his own work: Ember Two and Three go in as well, and what is left of it is worn thinner and thinner until one more hit from him is enough. (Whoever is quick never sees it)
+  _wear(dt, o) {
+    const from = this.level === 'hard' ? 110 : 75, F = this.night?.F; if (this.wait < from || !F?.slots) return; const kinds = o.kinds ?? ['core']; let any = false;
+    for (const e of F.slots) if (e.alive && kinds.includes(e.fort.kind) && e.hp > e.maxHp * 0.14) { e.hp = Math.max(e.maxHp * 0.14, e.hp - e.maxHp * 0.011 * dt); any = true; }
+    if (any && this.wore !== this.phase) { this.wore = this.phase; this.tell.toast('Ember Two and Three are on her too', 'good'); if (!this.helpSaid) { this.helpSaid = true; this.tell.say('w25Help', 5, 0.5, 9); } }
   }
   // somebody who was leaving has got away
   driven(e) { if (!this.leaving.delete(e)) return; this.spared++; }

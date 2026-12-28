@@ -224,16 +224,31 @@ Words: short, dry, human. Nobody gloats. Enemies who leave are let go, and the s
 
 | | Name, place, sky | Kind | The one thing no other mission has |
 | --- | --- | --- | --- |
-| 11 | **Long Swell**, nine km off the Long Sound, dawn | Sea battle | Two places to be at once: the Morrow, and the tenders sixteen km north along the white coast |
+| 11 | **Long Swell**, nine km off the Long Sound, a golden dawn | Sea battle | Two places to be at once: the Morrow, and the tenders sixteen km north along the white coast |
 | 12 | **Small Light**, among the icebergs, mist, then dusk | Rescue | Finding by ear; then guarding somebody who cannot move |
-| 13 | **White Silence**, the glacier and the plateau, snow | Hunt | Things nobody marks: smoke that stands, snow that blows off as he goes over low |
+| 13 | **White Silence**, the glacier and the plateau, white in falling snow | Hunt | Things nobody marks: smoke that stands, snow that blows off as he goes over low |
 | 14 | **Following Sea**, from Kiln Head round Hoarfell and up the Long Sound, out of a storm into the evening | Chase | Somebody who must be followed and not shot, nor know it |
-| 15 | **Icebreaker**, the pack ice north of the country, overcast | Sea battle | One ship of six counts; the ice does the rest |
+| 15 | **Icebreaker**, the pack ice north of the country, the red sun of midwinter on the edge of it | Sea battle | One ship of six counts; the ice does the rest |
 | 16 | **Candle Bay**, the town in the Sound, night with northern lights | Defence | Seven small lights on the water; with the town's lamps out they stop |
-| 17 | **Lights Out**, the harbour under the east wall, night | Night raid | Searchlights: what no beam is on cannot be fired at |
-| 18 | **Under the Ice**, up the Sound to the ice front, dawn | Strike | The ice is the weapon |
-| 19 | **The Cornice**, the west wall and the road under it, noon | Strike | Targets nothing can hit, and what hangs over them; one piece must be left |
-| 20 | **Evensong**, the open sea off Candle Bay, night into morning | Last battle | Everything, and friends; most of it is won by people going home |
+| 17 | **Lights Out**, the harbour under the east wall, a black night with snow | Night raid | Searchlights: what no beam is on cannot be fired at |
+| 18 | **Under the Ice**, up the Sound to the ice front, the blue hour before sunrise | Strike | The ice is the weapon |
+| 19 | **The Cornice**, the west wall and the road under it, a clear winter noon, the sun full on the wall | Strike | Targets nothing can hit, and what hangs over them; one piece must be left |
+| 20 | **Evensong**, the open sea off Candle Bay, red northern lights and a low moon, into morning | Last battle | Everything, and friends; most of it is won by people going home |
+
+### Ten hours (round 34): `light`, `hour`
+
+No two of the ten look alike. A mission may lay its own numbers over a sky of home's: `light: { dawn: { el: 1.6, az: 47, tint: ... } }` (the words of `src/sky.js`; also `air`, how thick the haze is, times the sky's own; under `night` also `snows`, how far falling snow closes the air in (0 to 1; none said, no snow), `lights`, how strong the northern lights are, and `red`), and `hour`, what the pages call it ("Before sunrise") in place of the sky's name. `game.scenery.light(m)` puts it on (missions.js, as the briefing opens and again at the start), in steps like any sky;
+two seconds after he has left the mission home has its own skies again. The sky keeps its name, so whatever asks for 'dawn' (the grade, the lamps, the clock of `sky-hours.js`) goes on as it did. Not over another country: that has skies of its own.
+
+### What falls (round 34): `src/north-white.js`
+
+`view.falls` of a mission with a `look` (`snow`: nothing else but this): clouds of snow and spray, blocks of ice, a wave, a thread of smoke. Five draws, none while nothing falls; on the real page all of it together costs a tenth of the frame it is in (`LIST=./northcost.mjs`), and that frame half of what standing on the runway does.
+`calve(x, z, dx, dz, wide, high)`: a piece of an ice front goes: a crack, blocks, a wall of water higher than the front, a wave, mist for half a minute. `slide(x0, z0, x1, z1, wide, secs)`: snow down a wall. `breath(x, y, z, r)`: snow blown off a net. `thread(i, x, y, z, high, k)`: a stove's smoke, told each frame how strong. `puff`, `block`, `wave`: one at a time.
+It goes by the fight's clock and asks for each cloud whether the mountain has the sun (white in the sun, blue in the shade). In Node there is no view, and the old few puffs stand in.
+`NorthJob.show(s, at, by, dx, up, dz, fov)`: the picture goes there for some seconds (the stage's `glimpse`, `src/boss.js`; any button ends it; nothing hits him; his aircraft is lifted over what is ahead of it). The first and the last slab of ice, the first and the last avalanche: whoever has just hit one is on his way up and away and would never see it.
+`NorthJob.letGo(secs)`: so long into the fight at the end of a part whoever is left turns for home (600 points each, as in the other missions). Nobody hunts the last drone for three minutes.
+`node tools/northfallstest.node.mjs`: does all of it come down and end, is every hour one of its own, is every picture there. Pictures: `LIST=./northlights.mjs` (the ten hours), `northfirst.mjs` (the first half minute of each, as he sees it), `northseen.mjs` (200 m, 1 km, 4 km), `northend.mjs` (the Long Night to the dawn);
+`northpics.mjs` makes the pictures of the list and the briefing (`art/pic-<id>.webp`, `pic2-<id>.webp`; one taken anew gets `-2` after its name, `src/menu-pics.js`).
 
 ### What runs them (`JOBS`)
 
@@ -248,11 +263,11 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *Targets without a picture*: the slabs of ice and the lips of snow are ground targets whose `kind` ('ice', 'snow') has no mesh in `src/sites.js`; what is seen of them is the drawing. `k.shy` returning 0 is what cannot be locked: the guns under the rock, the snow over the village.
 - *Things theirs go for that are no aircraft* (boats, lorries, the quay): friends in nobody's list, as the Morrow is in Long Swell (`hp` a million, put back after every hit: what counts is that there was one). They need a real friend in the sky, or enemies look for nobody but him (Candle Bay has Ember Two for it; in The Cornice the hunters are kept on them by `Hunters` alone).
 - `again()` on a class: its own place to begin from after he was shot down (Following Sea and Under the Ice: over the water of the Sound, pointing along it).
-- **White Silence** (`mission-silence.js`): three of six `spots` hold a post, the rest only wind, other ones each time. Within `near` metres and under `low` over the ground the snow comes off, and only then is there anything to lock. What he can see from where he is gets a mark ('Something'), true or not. `ears`: how fast the bar fills with speed and burner within `reach`; full, one of the two patrols (`rounds`) is called; they also come if they see him within `eyes`. After 150 s the rest are marked for him.
-- **Icebreaker** (`mission-icebreaker.js`): her armour is `armour` times a common icebreaker's; hit from behind (30 degrees and more abaft the beam) it counts twice; hurt, she is slower, so every hit is time won. `left` metres to open water, then it is lost. Sunk, the lane closes from its far end and the five are held one by one (`shut` seconds each) and stop firing.
-- **Candle Bay** (`mission-candle.js`): `boats.left`: how far each still has to go. Flights with `town: true` go for the quay: a hit puts the lamps out for `dark` seconds (`game.scenery.north.lamps(on)`), and boats that see none stop. Two hits lose a boat, three the last. `wing`: how much of the time Ember Two may fire.
+- **White Silence** (`mission-silence.js`): three of six `spots` hold a post, the rest only wind, other ones each time. Within `near` metres and under `low` over the ground the snow comes off, and only then is there anything to lock. What he can see from where he is gets a mark ('Something'), true or not; until there is one, 'Search here' says which way. `ears`: how fast the bar fills with speed and burner within `reach`; full, one of the two patrols (`rounds`) is called; they also come if they see him within `eyes`. Whoever finds nothing for `tells[0]` seconds is shown the nearest by Evensong ('Smoke', and from then on he need not go over it as near or as low), each further one `tells[1]` after the last. `thin`: a post has so much of a radar's armour: finding it was the work.
+- **Icebreaker** (`mission-icebreaker.js`): her armour is `armour` times a common icebreaker's; hit from behind (30 degrees and more abaft the beam) it counts twice; hurt, she is slower, so every hit is time won. After ninety seconds her plates are sprung: every hit goes deeper, the more the longer it takes. `left` metres to open water, then it is lost. Sunk, the lane closes from its far end and the five are held one by one (`shut` seconds each) and stop firing.
+- **Candle Bay** (`mission-candle.js`): `boats.left`: how far each still has to go. Flights with `town: true` go for the quay: a hit puts the lamps out for `dark` seconds (`game.scenery.north.lamps(on)`), and boats that see none stop. Two hits lose a boat, `tough` more the last. `wing`: how much of the time Ember Two may fire.
 - **Under the Ice** (`mission-ice.js`): the marks go up the Sound turn by turn; three slabs at the front, `time` seconds until the boat is out (her bow shows in the last forty-five).
-- **The Cornice** (`mission-cornice.js`): `lips` (where the snow hangs, what lies under it), `ROAD` and `THOLE` are in `src/north.js`, the village and the road in `src/north-built.js`. The snow takes six seconds to come down. Snow on the village loses the mission; it cannot be locked, so nobody does it with a missile.
+- **The Cornice** (`mission-cornice.js`): `lips` (where the snow hangs, what lies under it), `ROAD` and `THOLE` are in `src/north.js`, the village and the road in `src/north-built.js`. A lorry lost stops the rest for `halt` seconds, and nobody shells them while they stand. The snow takes six seconds to come down. Snow on the village loses the mission; it cannot be locked, so nobody does it with a missile.
 - `node tools/missionnorthtest.node.mjs [land]`: do the places fit the land (lanes among the icebergs, level snow, the road's slope, water under the boats), are the shapes cheap, do the five keep their rules. `LIST=./northshots.mjs PICK=the-cornice,candle-bay node tools/missionact2test.chrome.mjs 844 390 shots`: pictures of each mission's best moment.
 
 ### Long Swell (`src/mission-swell.js`)
@@ -294,6 +309,7 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - *The omen* (part three, `last.omen` seconds): the sky is empty, the stars go out in a row, something hums. The class calls `game.boss?.omen?.(k)` each frame, k from 0 to 1; what is made of it is the stage's (`docs/BOSSES.md`).
 - *The Long Night* (round 33; until then the Commodore came in an aircraft of his own): his airship, the boss. `LongNight` is a `Hunt` (`mission-fortress.js`) that is never hidden: she comes down from `night.high` to `night.y` and turns over open sea five to eight km off the town (`night.route`). Her parts are counted by the rules' own objectives: gun decks (`parts`: turret, launcher, radar), engines, the heart (`core`), her fall (`clear`).
   `combat.longnight` and `combat.spawnLongNight` where the fight has her, the Nightwharf in her place where it has not. `night.soft` is each kind of part's share of the usual armour. A checkpoint at every step: `keep().night` is the Hunt's own.
+  A step that takes him over 75 s (110 on Hard) is not all his own work: Ember Two and Three go in too, and what is left of it wears thin until one more hit of his is enough (`_wear`).
   The missions' side takes a ship that a class brings itself by `tell.hunt(h)`; the briefing says nothing of her (`plan: false`), only "whatever the Commodore has left".
 - *The guard*: one to three aces come with her. Up to two rivals he has beaten join him for them (`OLD`: Old Seven, Magpie, Wren, Tollgate, in that order; `tell.beaten()`), in their own aircraft.
 - Evensong tries to talk him down to the last; when she falls he asks for a heading and takes her clear of the town. It is night with northern lights until then, and dawn 40 s later. The chest of papers in the last part is what the third act begins with.
