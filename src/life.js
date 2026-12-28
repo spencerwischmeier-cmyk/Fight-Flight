@@ -5,6 +5,7 @@
 // water (tools/scenerylifetest.node.mjs); a ferry's is so thin that it runs from one harbour to the other and back.
 import { TOWNS, QUAY, PIERS, frontAt, spotOf } from './town.js';
 import * as THREE from 'three';
+import { half, ways } from './short-numbers.js';
 import { game } from './game.js';
 import { AIR_GLSL } from './air.js';
 import { FOAM_GLSL, wantFoam } from './foam.js';
@@ -512,7 +513,7 @@ export class Life {
     this.ship = { value: new THREE.Vector3() };
     const mesh = (arrays, vert, frag, name, more) => {
       const g = new THREE.BufferGeometry();
-      for (const [k, a] of Object.entries(arrays)) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), SIZE[k] ?? 4));
+      for (const [k, a] of Object.entries(arrays)) g.setAttribute(k, k === 'aTint' ? half(a, 4) : k === 'normal' ? ways(a) : new THREE.BufferAttribute(new Float32Array(a), SIZE[k] ?? 4));
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...shared, uLamps: lamps, uShip: this.ship, uFoam: wantFoam() }, vertexShader: vert, fragmentShader: frag, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...more }));
       m.name = name; m.frustumCulled = false; scene.add(m); return m;
     };

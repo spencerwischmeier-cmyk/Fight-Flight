@@ -4,14 +4,14 @@
 import { Session } from 'node:inspector/promises';
 import { openPage, startGame, frame, root } from './wholepage.mjs';
 const A = process.argv.slice(2), READ = +(A.find(a => /^\d+$/.test(a)) ?? 12), IDS = A.filter(a => /-/.test(a)); if (!IDS.length) IDS.push('cold-morning', 'midnight-hold');
-const { MISSIONS } = await import(root + '/src/mission-data.js'); console.warn = () => {};
-const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(Object.fromEntries(MISSIONS.map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
+const { MISSIONS } = await import(root + '/src/mission-data.js'); console.warn = () => {}; const ALL = (await Promise.all([['mission-rivals', 'DUELS'], ['mission-act2', 'ACT_TWO'], ['mission-needle', 'EXTRAS']].map(async ([f, k]) => (await import(`${root}/src/${f}.js`).catch(() => ({})))[k] ?? []))).flat();
+const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-missions': JSON.stringify(Object.fromEntries([...MISSIONS, ...ALL].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
 await startGame(); const g = () => globalThis.__game, run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return true; } return false; };
 await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(1500, () => g().skiesAsked && !g().ahead?.jobs?.length); await run(500); doc.getElementById('front-go').click(); await run(30);
 const S = new Session(); S.connect(); await S.post('Profiler.enable'); await S.post('Profiler.setSamplingInterval', { interval: 200 });
 const now = () => Number(process.hrtime.bigint() / 1000n), nm = x => `${x.callFrame.functionName || '(top)'} ${x.callFrame.url.split('/').pop()}:${x.callFrame.lineNumber + 1}`;
 for (const id of IDS) {
-  doc.getElementById('campaign').click(); await run(5); const row = doc.querySelector(`button[data-mission="${id}"]`); row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); }
+  doc.getElementById('campaign').click(); await run(5); const row = doc.querySelector(`button[data-mission="${id}"]`); if (!row) g().missions.brief(id); else { row.click(); await run(4); if (!g().missions.briefed) { row.click(); await run(4); } }      // (a duel, an extra: not on the campaign's list)
   const from = g().scenery.sky; const told = async (F, most) => {      // the longest frames of a stretch, and the functions in them
     const { profile: P } = await S.post('Profiler.stop'), at = new Map(P.nodes.map(x => [x.id, x])), up = new Map(); for (const x of P.nodes) for (const k of x.children ?? []) up.set(k, x.id);
     const top = F.map((f, i) => [f[2], i]).sort((a, b) => b[0] - a[0]).slice(0, 5), into = new Map(top.map(([, i]) => [i, {}])); let t = P.startTime, k = 0;

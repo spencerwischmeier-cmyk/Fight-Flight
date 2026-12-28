@@ -2,6 +2,7 @@
 // ground's shader and the houses' read. Nothing is made at the start: the plan and the far mesh a piece a frame on the title screen, the near one
 // when somebody comes within NEAR_SOON metres (a piece a frame; the far one stands there meanwhile).
 import * as THREE from 'three';
+import { half } from './short-numbers.js';
 import { builder } from './base.js';
 import { buildQuay, frameOf } from './town.js';
 import { FAR, townShapes, townJobs, townCasts, planSteps, MAP } from './town-near.js';
@@ -27,9 +28,9 @@ export class TownMesh {
   }
   _mesh(far) {
     const t = this.t, b = builder(), T = townShapes(b, t), jobs = townJobs(b, T, t, t.ground, buildQuay, far), g = new THREE.BufferGeometry(), n = () => b.pos.length / 3; let nor;
-    const floats = (k, list, size) => () => { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(list), size)); list.length = 0; };
+    const floats = (k, list, size, short) => () => { g.setAttribute(k, short ? half(list, size) : new THREE.BufferAttribute(new Float32Array(list), size)); list.length = 0; };
     jobs.push(() => T.pad(), () => { nor = new Int8Array(n() * 4); for (let i = 0; i < n(); i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n() * 2), 2, true)); b.nor.length = 0; },
-      () => { g.setIndex(new THREE.BufferAttribute(n() > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); b.idx.length = 0; }, floats('aTint', b.tint, 4), floats('aHouse', T.own, 4), floats('position', b.pos, 3),
+      () => { g.setIndex(new THREE.BufferAttribute(n() > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1)); b.idx.length = 0; }, floats('aTint', b.tint, 4, true), floats('aHouse', T.own, 4), floats('position', b.pos, 3),
       () => {
         const m = t.meshes[far ? 1 : 0]; m.geometry.dispose(); m.geometry = g; if (!far) this.nearReady = true; this.shade(m);
       });

@@ -28,7 +28,7 @@ try {
   const shots = {}, shot = async (sheet, name) => { await draw(3); const f = `shots/_s-${sheet}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 86 }); (shots[sheet] ??= []).push(f); };
   // what of the display can be seen just now
   const left = () => page.evaluate(() => ['.hud', '.pads', '.steer', '.tools', '#objective', '#toast', '#school', '#land', '#land-bar', '#hudc', '#radio', '#film-skip', '#land-card'].filter(q => { const e = document.querySelector(q); if (!e || e.hidden) return false; const s = getComputedStyle(e); return s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && (q !== '#hudc' || window.__game.hud.inked) && (q !== '#toast' || e.classList.contains('show')); }));
-  await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{opacity:1!important}' });
+  await page.addStyleTag({ content: '#toast{animation:none!important}#toast.show{opacity:1!important;visibility:visible!important}' });
   await page.evaluate(async () => {
     const { flare } = await import('/src/approach.js'), G = window.__game, D = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), L = G.landing, F = G.takeoff, step = L.step, film = F.step;
     L.step = (dt, input) => step(Math.min(dt, 0.002), input); F.step = dt => film.call(F, Math.min(dt, 0.002));      // (held all but still while a picture is drawn)

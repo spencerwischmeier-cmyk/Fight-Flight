@@ -5,6 +5,7 @@
 // into a mesh, colours and lights it to sit in the same sunset as the sea and the jets, and tells the flight model
 // where the ground is. The meshes live in the jet's own scene, so land and jets hide each other properly.
 import * as THREE from 'three';
+import { half, ways } from './short-numbers.js';
 import { game, on, emit } from './game.js';
 import { leanMap } from './textures.js';
 import { SEA_BED, SEA_VEIL, SURF } from './shore.js';          // (the water's side of a shore)
@@ -1320,7 +1321,7 @@ export function install() {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
     }, () => {
       const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
-      for (const [name, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n));
+      for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; jet.scene.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
     });
@@ -1418,8 +1419,8 @@ export function install() {
   if (B.idx.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.pos), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(B.nor), 3));
-    g.setAttribute('aTint', new THREE.BufferAttribute(new Float32Array(B.tint), 4));
+    g.setAttribute('normal', ways(B.nor));
+    g.setAttribute('aTint', half(B.tint, 4));
     g.setAttribute('aShade', builtShade = new THREE.BufferAttribute(new Uint8Array(B.pos.length / 3 * 2), 2, true));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(B.idx), 1));
     built = new THREE.Mesh(g, new THREE.ShaderMaterial(builtLook()));
@@ -1441,10 +1442,10 @@ export function install() {
       const n = b.pos.length / 3; nor = new Int8Array(n * 4);      // (four bytes a normal, the last unused: graphics chips want them in fours)
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nor[i * 4 + k] = Math.round(b.nor[i * 3 + k] * 127);
     }, () => {
-      col = new Float32Array(b.tint); pos = new Float32Array(b.pos); close.dim = new Uint8Array(b.dim.length); for (let i = 0; i < b.dim.length; i++) close.dim[i] = b.dim[i] * 255;
+      col = half(b.tint, 4); pos = new Float32Array(b.pos); close.dim = new Uint8Array(b.dim.length); for (let i = 0; i < b.dim.length; i++) close.dim[i] = b.dim[i] * 255;
     }, () => {
       const g = new THREE.BufferGeometry(), n = b.pos.length / 3;
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', new THREE.BufferAttribute(col, 4));
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aTint', col);
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(n * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(b.idx) : new Uint16Array(b.idx), 1));
       b.pos.length = b.nor.length = b.tint.length = b.idx.length = b.dim.length = 0;
       m.geometry.dispose(); m.geometry = g; close.sight = new InSight(m, N.places); close.ready = true; shadeClose(items[islands.indexOf(big)].shade);
@@ -1522,7 +1523,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       buildTors(b, isl, tors, kind?.stone ?? TORS.stone, (x, z) => heightAt(islands, x, z));
       if (isl === big) buildWalls(b, towns.filter(t => t.isl === isl).flatMap(t => t.roads), (x, z) => heightAt(islands, x, z), (x, z) => towns.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 430 ** 2) && villages.every(t => (x - t.x) ** 2 + (z - t.z) ** 2 > 90 ** 2));      // (and dry walls along the coast road)
     }
-    for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b.pos), 3)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
     g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
     const places = tidy(b.pos, g.index.array, 0, b.idx.length, { cell: 500, nor: b.nor });
     const m = new THREE.Mesh(g, around?.stones.material ?? townMat); m.name = isl.name + ' rocks'; m.userData.sight = new InSight(m, places); m.frustumCulled = false; m.visible = false; jet.scene.add(m);
@@ -1750,14 +1751,15 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     if (owed) { if (--owed) return; if (!game.hid && !game.started) { shadeLand(sky); return; } }      // (a flight has just ended under another sky: is the world still to be seen, once its page is up?)
     if (game.started) { shadeLand(sky); return; }         // (off into another sky than the one that was read about: at once)
     if (to === (laying ?? laid) || change.to || jobs.some(j => j.sky === to)) return;      // (its shadows themselves are still being worked out)
-    const sh = shadesOf(to), mine = ++shading, step = detail, go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
+    const sh = shadesOf(to), mine = ++shading, step = detail, owing = [], go = f => jobs.push(() => { if (mine === shading) f(); }); laying = to;
     items.forEach((it, k) => { if (!it.lazy) go(() => { const n = triangles; it.shade = sh[k]; detailOne(it, step); triangles = n; }); });
     if (frost && !frost.isl.grow) for (const f of shadeSteps(to, items.indexOf(frost))) go(f);      // (the north lies within reach of nearly every start: its shadows were sixteen pieces, the dearest thing in each of the flight's first sixteen frames)
     go(() => { const m = cloudsFor.get(to); if (m) { rainPlaces(m); ceilingOf(m); } });      // (where rain falls under it and how high its clouds stand: half of the press on Launch)
-    go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t));
+    go(() => trees?.refresh(step)); go(() => shadeBuilt(sh)); for (const t of bearers) go(() => shadeTowns(sh, t)); owing.push(() => trees?.fresh?.(), capsLook);      // (the trees' ground pictures under that sky, and where cloud hangs on the hills: drained below)
     // (what lies on the ground beside houses, sheds and parked aircraft asks where the sun stands: where it will. Those lists are worked through here, for nobody draws the world now)
     const S = atmo.kept.get(to), d = to === sky || !S ? atmo.sunDir : new THREE.Vector3(Math.sin(S.az) * Math.cos(S.el), Math.sin(S.el), -Math.cos(S.az) * Math.cos(S.el));
     const drain = more => { const f = () => { if (mine === shading && more()) jobs.unshift(f); }; jobs.push(f); };
+    for (const f of owing) drain(f);
     for (const t of towns) { go(() => t.mesh?.moved?.(d)); drain(() => { const q = t.mesh?.dark; q?.shift()?.(); return q?.length > 0; }); }
     for (const f of shadeClose(sh[islands.indexOf(big)], true, d, true)) go(f); drain(() => { close?.yard.shift()?.(); return close?.yard.length > 0; });
     if (to !== sky) go(() => { if (game.hid && !jet.studio) { freeMirrors(to); mirrorOf(to); } });
@@ -1842,7 +1844,8 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   };
   for (const name in skies) { const l = lateOf(name, skies[name]); if (l) late[name] = l; }
   // (where cloud hangs on each island's hills, sky-caps.js: all of it was looked for in the first frame of the first flight near one)
-  const capsAhead = () => { const C = storm.caps, isl = C?._look && C.found && islands.find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
+  const bare = () => { const C = storm.caps; return C?._look && C.found && (game.scenery?.islands ?? islands).find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !C.found.has(s)); }, capsLook = () => { const isl = bare(); if (isl) storm.caps._look(isl, 4); return !!isl; };
+  const capsAhead = () => { const C = storm.caps, isl = bare(); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
   let idle = 0;
   on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)

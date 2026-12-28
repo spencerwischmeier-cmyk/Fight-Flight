@@ -4,6 +4,7 @@
 // Everything is laid out in metres from the middle of the bay (T.x, T.z): u east, v south, the same numbers the missions use. The decks are also solid
 // ground (`deckAt`), so what a mission stands there (a gun, a lamp) stands on them and not in the water.
 import * as THREE from 'three';
+import { toHalf } from './short-numbers.js';
 import { builder } from './base.js';
 import { townShapes, boat, cabin, wire, HULLS } from './town-near.js';
 import { inSteps, whole } from './in-steps.js';
@@ -180,7 +181,7 @@ export class Harbour {
   // the light behind its open doors, with its lamps (game.scenery.harbour.power)
   power(on) {
     this.on = on; const a = this.built && this.meshes[0].geometry.attributes.aTint; if (!a) return;
-    this.glows ??= a.array.filter((_, i) => i % 4 === 3); this.glows.forEach((q, i) => { if (q > 0 && q < 2) a.array[i * 4 + 3] = on ? q : 0.001; }); a.needsUpdate = true;
+    this.glows ??= a.array.filter((_, i) => i % 4 === 3); const dark = toHalf(0.001), two = toHalf(2); this.glows.forEach((q, i) => { if (q > 0 && q < two) a.array[i * 4 + 3] = on ? q : dark; }); a.needsUpdate = true;      // (numbers of two bytes, short-numbers.js: in the same order as what they say, those below nothing after all others)
   }
   see(d, ahead) { if (!this.built && d < SOON) d < SEEN ? this.build() : this.work(1); const m = this.meshes[0]; m.visible = !!this.built && d < SEEN && (d < 2600 || ahead > -2600); if (this.built) m.geometry.setDrawRange(0, d < 3400 ? this.all : this.coarse); }
 }

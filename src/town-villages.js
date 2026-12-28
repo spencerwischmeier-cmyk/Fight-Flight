@@ -3,6 +3,7 @@
 // Where a village stands is found here from the island's own heights, so it follows the ground if that is ever changed: each house on the most level
 // spot near the place written down, the jetty where the shore is nearest.
 import * as THREE from 'three';
+import { half, ways } from './short-numbers.js';
 import { builder } from './base.js';
 import { TOWNS, roadSegments, spotOf } from './town.js';
 import { random } from './town-plan.js';
@@ -104,7 +105,7 @@ inSteps(Village);
 // What a small place's builder made, hung on its mesh (villages, the harbour, the viaduct), a list at a time, and shaded by the hills
 export function* hang(q, b, own) {
   const g = new THREE.BufferGeometry(), m = q.meshes[0];
-  for (const [k, a, n] of [['position', b.pos, 3], ['normal', b.nor, 3], ['aTint', b.tint, 4], ['aHouse', own, 4]]) { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); yield; }
+  for (const [k, a, n] of [['position', b.pos, 3], ['aHouse', own, 4]]) { g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); yield; } g.setAttribute('normal', ways(b.nor)); yield; g.setAttribute('aTint', half(b.tint, 4)); yield;
   g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
   const it = q.shade({ geometry: g }); if (it?.next) yield* it; q.coarse = b.coarse; q.all = b.idx.length; m.geometry.dispose(); m.geometry = g; q.built = true;
 }

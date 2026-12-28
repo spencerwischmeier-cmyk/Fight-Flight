@@ -218,7 +218,7 @@ void main() {
 #endif
 }`;
 // (a tussock is round on top: far off, the small copies of its picture fill its whole square, and the grass was strewn with yellow bricks)
-const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  // (a bush does not end', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && vPic.x < 1.0 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  // (a bush does not end');
+const FRAG = STAND_FRAG.replaceAll('vSunE_', 'vSunE').replace('  { float k8 = floor(', '  if (vPic.x > 0.6 && vPic.x < 0.7 && vPic.y < 0.5 && vSide.y > 1.0 - 0.62 * vSide.x * vSide.x - 0.16 * abs(sin(vSide.x * 23.0 + vSide.z * 40.0))) discard;\n  if (vPic.x > 0.9 && vPic.x < 1.0 && abs(vSide.x) > 1.0 - 0.34 * vSide.y * vSide.y - 0.09 * abs(sin(vSide.y * 9.0 + vSide.z * 31.0) + 0.6 * sin(vSide.y * 23.0 + vSide.z * 57.0))) discard;      // (nor has a rock the corners of the picture it was cut out of)\n  { float k8 = floor(');
 
 // (the shadow of a rock is round, whatever its picture is cut to)
 const UNDER_FRAG = SHADE_FRAG.replace('void main() {', 'void main() { float rock1 = vPic.x > 0.9 && vPic.x < 1.0 ? 1.0 - smoothstep(0.26, 0.46, abs(vPic.x * 10.0 - 9.5) + 0.05 * sin(vPic.y * 90.0)) : 1.0;').replace('vDark * 0.92', 'rock1 * vDark * 0.92');
@@ -296,6 +296,8 @@ export class Trees {
   }
   // The light has moved (a new sky) or the land is drawn coarser or finer: the ground textures follow, one at a time.
   refresh(step) { this.step = step; for (const h of this.homes) h.stale = true; }
+  // One of them made anew, if one is owed (true: there may be more). Behind a briefing they are all made there (layAhead in scenery.js): each was four to six milliseconds of one of the flight's first frames
+  fresh() { const h = this.homes.find(h => h.stale); if (!h) return false; const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; return true; }
   // `spare`, 0 to 3: how much the governor wants given up (governor.js): fewer trees, and the near ones only from lower down
   update(camera, smooth, spare = 0) {
     const c = camera.position;
@@ -305,7 +307,7 @@ export class Trees {
       if (Math.abs(x) < out && Math.abs(z) < out) { home = h; dx = x; dz = z; break; }
     }
     // (made ready ahead of being needed: at most one a frame, about a millisecond)
-    for (const h of this.homes) if (h.stale) { const old = h.tex; h.tex = groundTexture(h.isl, h.shade?.().lit, h.fine ? 1 : this.step); h.stale = false; old?.dispose(); if (this.now === h) this.now = null; break; }
+    this.fresh();
     const painted = this.u.uPics.value?.image?.width > 1; if (home && !painted) this.wanting?.();
     this.mesh.visible = !!(home && home.tex && painted);
     if (this.inside && home?.field) this.mesh.visible = false;

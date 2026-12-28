@@ -1,0 +1,10 @@
+// The shapes' numbers in fewer bytes (src/short-numbers.js): how far a number may be out, that what means something stays what it was, and that the whole game's lists are written so.
+import { toHalf, halves, half, whole, ways } from '../src/short-numbers.js';
+let fails = 0; const check = (ok, t) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${t}`); if (!ok) fails++; };
+{ let far = 0; for (let i = 0; i < 2e5; i++) { const v = (Math.random() < 0.5 ? 1 : 60) * Math.random() * (Math.random() < 0.3 ? -1 : 1), d = Math.abs(whole(toHalf(v)) - v) / Math.max(Math.abs(v), 6.2e-5); if (d > far) far = d; } check(far < 1 / 2047, `a number is right to one part in ${Math.round(1 / far)}`); }
+check([0, 1, -1, 2, -50, 32, 0.5, 21, 2047, 1.25, -3, 0.0001220703125].every(v => whole(toHalf(v)) === v), 'whole numbers, halves and quarters stay the very numbers');
+check(whole(toHalf(1e6)) === 65504 && whole(toHalf(-1e6)) === -65504 && Object.is(whole(toHalf(1e-9)), 0), 'too large or too small: the last there is, and nothing');
+{ let bad = 0; for (let i = 0; i < 65536; i++) { if (((i >> 10) & 31) === 31) continue; if (toHalf(whole(i)) !== i) bad++; } check(!bad, 'every one of them comes back as itself'); }
+{ const a = half([1, 0.5, 0.25, -3], 4); check(a.itemSize === 4 && a.count === 1 && a.array.byteLength === 8 && a.isFloat16BufferAttribute && a.getW(0) === -3, 'a list for three.js: four numbers in eight bytes'); check(halves([2, 3]).length === 2, 'and by itself'); }
+{ let far = 0; for (let i = 0; i < 2e4; i++) { const v = [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5], l = Math.hypot(...v), n = v.map(x => x / l), a = ways(n), w = [0, 1, 2].map(k => a.array[k] / 127), m = Math.hypot(...w); far = Math.max(far, Math.acos(Math.min(1, (w[0] * n[0] + w[1] * n[1] + w[2] * n[2]) / m)) * 180 / Math.PI); } check(far < 0.4, `a direction in bytes is ${far.toFixed(2)} degrees out at the most`); check(ways([1.2, 0, -7]).array[2] === -127, 'and never wraps round'); }
+console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

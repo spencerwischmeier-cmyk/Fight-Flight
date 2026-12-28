@@ -41,7 +41,7 @@ export class DeckClose {
   // Made with the ship, a step at a time (the title screen runs them); after that only the shadows are worked out, while the deck is on show
   *steps() {
     if (this.ready || this.plain) return;
-    const g = yield* deckSteps(); if (this.ready) return; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
+    const g = yield* deckSteps(); if (this.ready) return; yield; g.computeBoundingSphere(); yield; this.fit.geometry = g; { const p = new THREE.BufferGeometry(), at = g.userData.planes ?? 0, all = g.userData.all ?? g.index.count; for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(at, all - at); g.setDrawRange(0, at); p.boundingSphere = g.boundingSphere.clone(); this.parked.geometry = p; const S = g.userData.sight; if (S) { this.fits = new InSight(this.fit, S.fit); this.planes = new InSight(this.parked, S.planes); } } yield;
     this.skin.geometry = deckSheet(); yield; this.crew.build(); yield; yield* this._bare(); if (this.ready) return; { const W = wings(); this.u.uWingAt.value.set(W.x, W.y, W.z, W.yaw); this.u.uHinge.value.set(W.fold, W.hinge); } this.ready = true; this.photo();
   }
   // The photograph of the deck's coat; the deck looks right before it comes, and if it never does.

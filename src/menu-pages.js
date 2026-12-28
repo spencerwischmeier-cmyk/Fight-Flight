@@ -84,7 +84,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
     const photo = p => (p.id === 'mission' ? [...p.querySelectorAll('.pic')].find(x => !x.closest('[hidden]')) : p.querySelector?.(':scope>.pic')) ?? null, NIGHT = '#0a0f16', CLEAR = 'rgba(10,15,22,0)';
     const seen = new MutationObserver(list => {
       if (game.started || still() || !dark.animate || !list.some(m => !m.target.hidden)) return;
-      dip?.cancel(); if (!melting) dip = dark.animate([{ opacity: 0.16 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
+      dip?.cancel(); if (!melting) dip = dark.animate([{ opacity: 0.16, visibility: 'visible' }, { opacity: 0, visibility: 'visible' }], { duration: 200, easing: 'ease-out' });
       const come = list.find(m => !m.target.hidden && photo(m.target)), box = come && photo(come.target); if (!box) return;
       const gone = list.find(m => m.target.hidden && m.target !== come.target && m.target.querySelector?.('.pic')), was = gone && [...gone.target.querySelectorAll('.pic')].map(x => x.dataset.url).filter(Boolean).pop();
       if (was) { const i = el('i'); i.className = 'was'; i.style.backgroundImage = `url(${was})`; box.prepend(i); setTimeout(() => i.remove(), 620); }
@@ -103,7 +103,7 @@ export function installPages({ live = true, picture = () => {}, pictureOf = () =
       const r = b.getBoundingClientRect(), old = was; was = { panel: nav.panel, x: r.left, y: r.top, w: r.width, h: r.height };
       if (!old || old.panel !== nav.panel || !r.width || still() || !glide.animate || Math.hypot(old.x - r.left, old.y - r.top) > 520) return;
       glide.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-      run?.cancel(); run = glide.animate([{ opacity: 0.95, transform: `translate(${old.x - r.left}px,${old.y - r.top}px) scale(${old.w / r.width},${old.h / r.height})` }, { opacity: 0.8, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.75,.2,1)' });
+      run?.cancel(); run = glide.animate([{ opacity: 0.95, visibility: 'visible', transform: `translate(${old.x - r.left}px,${old.y - r.top}px) scale(${old.w / r.width},${old.h / r.height})` }, { opacity: 0.8, transform: 'none', offset: 0.8 }, { opacity: 0, visibility: 'visible', transform: 'none' }], { duration: 170, easing: 'cubic-bezier(.2,.75,.2,1)' });
     });
   });
   addEventListener('pointerdown', () => { was = null; }, { capture: true, passive: true });

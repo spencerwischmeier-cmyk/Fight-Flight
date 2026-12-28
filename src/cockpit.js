@@ -394,7 +394,7 @@ export class Cockpit {
     add(shapes.frame, solid(0x43474d, 0.5, 0.5));
     const cloth = solid(0x17181c, 1, 0);
     for (const g of shapes.hood) add(g, cloth);
-    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
+    const pane = add(shapes.glass, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.1, 0.42, 0.26), transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), false);      // (one flat pane: drawn once. Twice, back and front, three.js looks its shader up afresh both times, in every frame)
     pane.renderOrder = 9;
     this.paneMat = glassPlate(pane.material);
     const lit = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setRGB(r, g, b); return m; };
@@ -453,6 +453,7 @@ export class Cockpit {
   setSeat(seat, eye) {
     // take down the last one (the tub and the dial faces are kept by whoever made them; the rest was made here)
     for (const m of [...this.own.children]) { this.own.remove(m); m.traverse?.(o => { const g = o.geometry; if (g && !o.userData.kept && g !== this.seat?.tub && g !== NEEDLE && g !== NEEDLE_SHORT) g.dispose(); }); }
+    if (this.seat?.tub && this.seat.tub !== seat?.tub) this.seat.tub.dispose?.();      // (its numbers stay with whoever made it; the chip's copy, some 700 KB an aircraft, goes: sat in again it is sent again)
     this.needles.length = 0; this.stick = this.throttle = null;
     this.seat = seat ?? null;
     this.fresh = true;
