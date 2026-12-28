@@ -81,10 +81,10 @@ export class Moment {
   // Straight through a ball of fire: for the half second the eye is in it the lens is full of its light, orange, in licks that stream outward (Post.sunAt lays it in the
   // place of the sun's glare: one look at the noise more, for that half second). What the ball is made of thins out before the eye, and without this the way through was a dark picture. `heat`, 0 to 1
   _into(C, camera, dt, calm) {
-    let to = 0;
+    let to = 0; const e = camera.matrixWorld?.elements; if (!e) return;
     for (const s of this.blasts) {
       const t = (C?.now ?? -99) - s.born; if (t < 0.02 || t > 2.6) continue;
-      const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), e = camera.matrixWorld.elements, ahead = -((s.pos.x - e[12]) * e[8] + (s.pos.y - e[13]) * e[9] + (s.pos.z - e[14]) * e[10]);
+      const r = 34 * s.k * (0.55 + 0.45 * Math.min(1, t / 0.9)), d = camera.position.distanceTo(s.pos), ahead = -((s.pos.x - e[12]) * e[8] + (s.pos.y - e[13]) * e[9] + (s.pos.z - e[14]) * e[10]);
       to = Math.max(to, (1 - THREE.MathUtils.smoothstep(d, 0.75 * r, 1.45 * r)) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 2.6)) * THREE.MathUtils.smoothstep(ahead, -0.6 * r, 0.05 * r));      // (gone again as soon as its middle is behind him)
     }
     to *= calm; this.heat += (to - this.heat) * Math.min(1, dt * (to > this.heat ? 24 : 18)); if (this.heat < 0.004) this.heat = 0;
