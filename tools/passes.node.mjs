@@ -13,12 +13,13 @@ const PX = { RGBA8: 4, RGBA16F: 8, R8: 1, RG8: 2, RG16F: 4, R16F: 2, RGBA32F: 16
 const size = o => { const m = asked.mem.tex.get(o) ?? asked.mem.rb.get(o); return m?.s ?? '?'; };
 const lvl0 = o => { const s = size(o), q = /^(\d+)x(\d+)(?:x\d+)? ?(\w+)?/.exec(s); return q ? q[1] * q[2] * (PX[q[3]] ?? 4) : 0; };      // (one face, its largest copy)
 let passes = null, cur = null, fb = null, prog = null, unit = 0; const boundTex = {}, units = new WeakMap(), of = new WeakMap(), targets = new WeakSet(), thrown = new WeakSet(), SCREEN = { screen: true };
-const parts = f => (f ? of.get(f) ?? {} : {}), end = () => { if (cur && (cur.draws || cur.cleared.size)) passes?.push(cur); cur = null; };
+const parts = f => (f ? Object.fromEntries(Object.entries(of.get(f) ?? {}).filter(([k]) => k !== 'none' && !(of.get(f).none && /colour/.test(k)))) : {}), end = () => { if (cur && (cur.draws || cur.cleared.size)) passes?.push(cur); cur = null; };
 const begun = () => (cur ??= { fb, into: Object.entries(parts(fb)).map(([k, o]) => [k, o, lvl0(o), size(o)]), draws: 0, tris: 0, first: null, cleared: new Set(), reads: new Map(), gone: new Set(), names: new Map(), blended: false, w: 0 });
 let G = null, blend = false, lastName = '';
 const see = {
   bindFramebuffer(t, f) { if (f !== fb) { end(); fb = f; } },
   framebufferTexture2D(t, a, k, o) { if (!fb) return; (of.get(fb) ?? of.set(fb, {}).get(fb))[a === G.DEPTH_ATTACHMENT ? 'depth' : `colour${a - G.COLOR_ATTACHMENT0 || ''}`] = o; targets.add(o); },
+  drawBuffers(l) { if (fb) (of.get(fb) ?? of.set(fb, {}).get(fb)).none = l.every(x => !x || x === G.NONE); },
   framebufferRenderbuffer(t, a, k, o) { if (!fb) return; (of.get(fb) ?? of.set(fb, {}).get(fb)).depth = o; },
   clear(bits) { const p = begun(); if (!p.draws) { p.cleared.add('wiped'); p.bits = (p.bits ?? 0) | bits; } },
   invalidateFramebuffer(t, l) { const p = cur ?? begun(); for (const a of l) { const k = a === 0x8D00 || a === G.DEPTH_ATTACHMENT || a === 0x1801 ? 'depth' : `colour${a - 0x8CE0 || ''}`; (p.draws ? p.gone : p.cleared).add(k); } },
@@ -46,7 +47,7 @@ for (let f = 0; f < MANY; f++) {      // (some frames running: shadows come ever
   passes = []; await frame(); end();
   for (const p of passes) {
     const wiped = p.cleared.has('wiped'), screen = !p.fb; if (screen) p.into = [['screen', SCREEN, 1688 * 780 * 4, 'the screen']];
-    const fetched = p.into.filter(([k]) => !wiped && !p.cleared.has(k) && k !== 'screen'), put = p.into.filter(([k]) => !p.gone.has(k)), reads = [...p.reads.keys()].filter(o => !p.into.some(i => i[1] === o));
+    const fetched = p.into.filter(([k]) => !wiped && !p.cleared.has(k) && k !== 'screen'), put = p.into.filter(([k]) => !p.gone.has(k)), reads = [...p.reads.keys()].filter(o => !p.into.some(i => i[1] === o) && !/^1x1 /.test(size(p.into[0]?.[1])));      // (the probe is one point: it reads a few)
     const a = fetched.reduce((s, i) => s + i[2], 0), b = put.reduce((s, i) => s + i[2], 0), c = reads.reduce((s, o) => s + lvl0(o), 0); all.fetched += a; all.put += b; all.read += c;
     const n = [...p.names.keys()][0] ?? ''; if (LIST || f === 0) told.push([`${p.into.map(i => i[3]).join(' + ').padEnd(46)} fetched ${mb(a)}  put away ${mb(b)}  read ${mb(c)}  ${String(p.draws).padStart(3)} draws ${wiped ? 'wiped first' : 'NOT wiped  '} ${p.names.size > 1 ? `${p.names.size} shaders` : n}${reads.length ? '  <- ' + reads.map(o => `${p.reads.get(o)} ${size(o)}`).join(', ') : ''}`, f]);
   }

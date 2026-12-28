@@ -210,8 +210,10 @@ function solidFirst(a, b) {
 // one of four bytes a point that the chip clears and writes out with every shadow: this is of one byte (1 MB, not 4). The rest is as three.js makes it.
 function shadowPicture(size) {
   const rt = new THREE.WebGLRenderTarget(size.x, size.y, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
+  const d = rt.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedShortType);      // (round 31: 16 bits, not 24 in four bytes: steps of 1.2 mm over the 76 m it looks at, where 46 mm of slack are given anyway. 2 MB less to put away with each)
   d.name = 'sun.shadowMap'; d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  // (...and nobody draws into the picture beside it: told so once, the chip neither wipes it nor puts it away. three.js says which pictures are drawn into only when that changes)
+  const gl = renderer.getContext(); if (gl.drawBuffers) { renderer.setRenderTarget(rt); gl.drawBuffers([gl.NONE]); renderer.setRenderTarget(null); }
   return rt;
 }
 

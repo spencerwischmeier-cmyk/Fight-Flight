@@ -374,6 +374,7 @@ export class World {
     const rays = (w, h) => {
       const rt = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false });
       for (const t of rt.textures) { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; }
+      if (this.renderer.extensions?.has?.('EXT_color_buffer_float')) rt.textures[1].format = THREE.RedFormat;      // (how far off: one number, two bytes, not eight)
       return rt;
     };
     this.cloudRT = this.rayRT = rays(rw, rh);
