@@ -1669,7 +1669,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
 
   // ---- foul weather (storm.js): asleep under every sky but 'storm'. It is made now, with everything else, so the
   // warm-up behind the title has built its shaders before anyone flies into it
-  const storm = new Storm({ scene: jet.scene, world, heightAt: (x, z) => heightAt(islands, x, z), shared,
+  const storm = new Storm({ scene: jet.scene, world, heightAt: (x, z) => (game.areas?.up ? game.scenery.heightAt(x, z) : heightAt(islands, x, z)), shared,
     tell: s => emit('lightning', s), thunder: distance => {
       // a stroke within 4 km cracks, one further off only rolls; either is quieter the further it has come
       if (distance < 4000) game.sound?.play?.('thunderNear', { gain: 1.15 - distance / 6500 });
@@ -1851,6 +1851,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     melt.end();                                           // (the blend of two reflections a slow change was using)
     freeMirrors(name);
     shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
+    if (overSky && name === 'storm') storm.set(true, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { lamps: p.lamps });      // (it rains over other countries too: the delta)
     lit = 0; if (!storm.on) world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);
@@ -1899,7 +1900,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
   const bare = () => { const C = storm.caps; return C?._look && C.found && (game.scenery?.islands ?? islands).find(s => (s.peak ?? 0) > 220 && s.kind !== 'north' && !s.place && !C.found.has(s)); }, capsLook = () => { const isl = bare(); if (isl) storm.caps._look(isl, 4); return !!isl; };
   const capsAhead = () => { const C = storm.caps, isl = bare(); const small = crags.find(r => r.small && !r.built && r.build); if (isl && (!small || idle % 2)) C._look(isl, 3); else small?.work(2.5); };      // (and the villages, the harbour and the viaduct, a little in every other frame: built whole as he came near, or in the first frame of who begins on the ship, they were 4 to 30 ms of it)
   let idle = 0;
-  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < 2.5); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
+  on('frame', () => { const fly = !!game.started && !game.paused; if (fly !== held) hold(fly); layAhead(); turnOn(); if (jobs.length) { const t0 = performance.now(); do jobs.shift()(); while (jobs.length && !game.started && performance.now() - t0 < (game.areas?.hurry ? 14 : 2.5)); } else if (!game.started) { if (++idle > 90 && close) (close.ready ? around.tasks : close.tasks).shift()?.(); if (idle === 400) prepareLate(home); if (idle > 400) capsAhead(); } });      // (the title screen has time for it)
   // the slow way from one sky to another, for weather that turns in the middle of a flight (sky-change.js)
   // What the jets mirror under the sky that is coming is made as the change begins, in a frame of its own; a sky's are kept.
   const melt = new EnvMelt(world.renderer); on('ahead', () => melt.ready());

@@ -1,6 +1,6 @@
 // A country on the real page (src/areas/), from anywhere: through shot.sh
 //   /home/claude/run/shot.sh 280 env VW=844 VH=390 DPR=1 AREA=desert node tools/areareal.chrome.mjs shots/x.jpg '[{shot}, ...]' [columns]
-// a shot: name, sky "noon", at [x, metres over the GROUND there (or, with `sea` 1, over the water), z, heading, pitch, bank] (x, z metres from the country's middle), cam "nose" (chase, cockpit), fov, js "..." (run before it, G the game),
+// a shot: name, sky "noon", at [x, metres over the GROUND there (or, with `sea` 1, over the water), z, heading (0 north, 90 WEST: it turns to the left), pitch, bank] (x, z metres from the country's middle), cam "nose" (chase, cockpit), fov, js "..." (run before it, G the game),
 //   frames 14 (for the clouds to settle), o {...} (more for the staged picture: installTestHook in src/main.js: enemies, ui, advance). Prints for each what was drawn, and at the end how long the country took to make. ASK='js expression' prints it at the end (G the game; may be a promise).
 import puppeteer from 'puppeteer-core';
 import http from 'http';

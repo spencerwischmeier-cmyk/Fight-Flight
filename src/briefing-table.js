@@ -9,6 +9,7 @@ import { game, on } from './game.js';
 import { planOf, linesOf } from './briefing-plan.js';
 import { missionOf } from './acts.js';
 import { areaOf, worldOf } from './areas/areas.js';
+import { bringing } from './areas/worn.js';
 import { EXTRAS } from './mission-needle.js';
 import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
@@ -98,7 +99,7 @@ export function installTable({ renderer, world, post }) {
   function shaped(m, ms) {
     // (one over the home islands, asked for while another country is up: that one goes first. At once as a briefing opens; from the list nothing is laid out until then)
     const L = lieOf(m), S = L?.area?.shape; if (!areaOf(m?.area) && worldOf(game.areas?.at ?? 'home') !== 'home') { if (ms > 8) game.areas.go(m?.area ?? 'home').catch(() => {}); return worldOf(game.areas.at) === 'home'; }
-    const G = L?.heights; if (!G || G.far && (!S?.making || S.ready || G.whole)) return true;
+    const G = L?.heights; if (!G || G.far && (!S?.making || S.ready || G.whole)) return true; if (!G.whole && bringing(G, ms)) return false;      // (out of a file, if there is one: src/areas/worn.js)
     // (and the wide country round it, which the table reaches into: a fifth of a second)
     const end = performance.now() + ms; do { if (S?.making && !S.ready && !G.whole) S.making().next(); else { L.round ??= G.rimSteps(); if (G.far || L.round.next().done) { L.round = null; return true; } } } while (performance.now() < end); return false;
   }
