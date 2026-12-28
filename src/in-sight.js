@@ -114,8 +114,10 @@ export function lookFrom(camera, points) {
   return EYE;
 }
 const wrap = d => d - 65536 * Math.round(d / 65536);
+export const SIGHT = { all: false };                          // (all: everything is drawn, near and far alike, as if this file were not there: for tools/sightsame.chrome.mjs, which looks for a difference)
 // how far off a ball is that is in the picture, metres to its near side; under 0 if it is not
 export function seenAt(x, y, z, r, round = true) {
+  if (SIGHT.all) return 0;
   const n = EYE.n, dy = y - EYE.y; let dx = x - EYE.x, dz = z - EYE.z; if (round) { dx = wrap(dx); dz = wrap(dz); }
   for (let k = 0; k < 15; k += 3) if (n[k] * dx + n[k + 1] * dy + n[k + 2] * dz < -r) return -1;
   return Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r);
