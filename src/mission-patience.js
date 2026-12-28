@@ -18,7 +18,7 @@ export const OLDPATIENCE = {
   medal: { name: 'Old Patience', text: 'Stop the land-ship before she is over the salt.' },
   checkpoints: true,
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
-  expect: 'She is nearly six hundred metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
+  expect: 'She is nine hundred metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
   lives: 4, par: 330, ranks: { S: 13800, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
@@ -72,7 +72,7 @@ export class Patience extends Sand {
   // What she leaves behind her and what runs beside her, for the eye to measure her by: the sheds of her own yard, which stand in her way, and her lorries
   _yard() {
     const L = this.L, h = L.heading, K = OLD.scale, F = [-Math.sin(h), -Math.cos(h)], R = [Math.cos(h), -Math.sin(h)], put = (s, x, k = 1) => this.life.shed(L.pos.x + F[0] * s + R[0] * x, L.pos.z + F[1] * s + R[1] * x, h, k);
-    for (let i = 0; i < 4; i++) for (const x of [-37, 37]) put(190 * K + 74 + i * 88, x); put(260, 172); put(120, -178);
+    for (let i = 0; i < 4; i++) for (const x of [-78, -26, 26, 78]) put(190 * K + 80 + i * 92 + (x === 26 ? 12 : 0), x); put(620, 172); put(300, -196);
     const G = this.goal; this.beetles = this.rides.ours([[-120, 92], [-40, -96], [60, 88], [150, -90], [205, 40], [230, -34]].map(([a, b], i) => ({ x: L.pos.x - G.x + F[0] * a * K + R[0] * b * K, z: L.pos.z - G.z + F[1] * a * K + R[1] * b * K, h, kind: i % 3 === 1 ? 'guncar' : 'lorry', paint: 0, speed: L.speed })), 1e6); this.beetles.forEach((r, i) => { const [a, b] = [[-120, 92], [-40, -96], [60, 88], [150, -90], [205, 40], [230, -34]][i]; r.a = -a * K; r.b = b * K; r.dust = 0.8; r.drive = (q, dt) => this._beside(q, dt, i); });
   }
   _beside(r, dt, i) {
@@ -83,7 +83,7 @@ export class Patience extends Sand {
   // peace, and each time they let something fall
   _old(dt) {
     const L = this.L, T = this.friends; if (!T.list.length) { if (!L.up || this.fight < (this.L.step > 0 ? 95 : 150)) return; const a = L.heading + 2.2, p = [L.pos.x - this.goal.x - Math.sin(a) * 3600, L.pos.z - this.goal.z - Math.cos(a) * 3600]; T.call(p[0], p[1], 340, { x: L.pos.x - this.goal.x, z: L.pos.z - this.goal.z }); this.turnT = 0; this.tell.toast('Three old aircraft, from Fort Tamar', 'good'); this.once('t39Come', 7, 0.3, 9); return; }
-    const x = wrap(L.pos.x - this.goal.x), z = wrap(L.pos.z - this.goal.z); if (!T.ring) T.round(x, z, 560, 330); T.ring.x = x; T.ring.z = z; const f = T.lead, near = f && L.up && this.far(f.pos, L.pos) < 1250; if (!near) { L.looks = false; return; }
+    const x = wrap(L.pos.x - this.goal.x), z = wrap(L.pos.z - this.goal.z); if (!T.ring) T.round(x, z, 760, 400); T.ring.x = x; T.ring.z = z; const f = T.lead, near = f && L.up && this.far(f.pos, L.pos) < 1600; if (!near) { L.looks = false; return; }
     const was = L.looks; this.turnT += dt; const k = this.turnT % 25; L.looks = k < 12;
     if (L.looks && !was) { this.fell = false; if ((this.rounds = (this.rounds ?? 0) + 1) <= 3) this.tell.toast('Her guns look up at Tamarisk: go in', 'good'); }
     if (!L.looks) return; if ((this.gunT = (this.gunT ?? 0) - dt) <= 0) { this.gunT = 0.1; const S = L.slots, e = S[(this.gunN = ((this.gunN ?? 0) + (Math.random() < 0.15 ? 1 : 0)) % 4)]; this._g ??= f.pos.clone(); this._g.copy(e.pos); this._g.y += 14; this.shoot(this._g, f, 0.5 + Math.random() * 0.5, 44); }
@@ -102,7 +102,7 @@ export class Patience extends Sand {
     // the longer he is at it the more she feels what strikes her (nobody is told: it is only that nobody should be at her for ten minutes)
     if (L.up) { this.fight += dt; L.worn = 1 + clamp((this.fight - this.pick({ easy: 120, normal: 150, hard: 190 })) / 120, 0, 1.5); } this._old(dt);
     // her yard under her, and her lorries: they run as soon as something of her falls
-    if (this._life?.sheds.length) { const s = Math.sin(L.heading), c = Math.cos(L.heading); for (const q of this._life.sheds) if (!q.fell && Math.abs((q.x - L.pos.x) * c - (q.z - L.pos.z) * s) < 90 && -(q.x - L.pos.x) * s - (q.z - L.pos.z) * c < 190 * OLD.scale + 18) { this.life.crush(q); this.life.run(q, 5, L.pos, 40); this.tell.boom?.(q, 0.6); } }
+    if (this._life?.sheds.length) { const s = Math.sin(L.heading), c = Math.cos(L.heading); for (const q of this._life.sheds) if (!q.fell && Math.abs((q.x - L.pos.x) * c - (q.z - L.pos.z) * s) < 45 * OLD.scale && -(q.x - L.pos.x) * s - (q.z - L.pos.z) * c < 190 * OLD.scale + 18) { this.life.crush(q); this.life.run(q, 5, L.pos, 40); this.tell.boom?.(q, 0.6); } }
     if (!this.flee && this.parts > 0) { this.flee = this.t; for (const r of this.beetles) this.life.run(r.e.pos, 1, L.pos); } this.rides.update(dt);
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
@@ -124,7 +124,7 @@ export class Patience extends Sand {
   _gone(kind) { if (kind === 'plate') this.once('w39Plate', 4, 0.3, 5); else if (kind === 'engine') { if (this.L.lostE.size === 1) this.once('v39Slow', 6, 0.8, 7); else this.once('q39Engines', 5, 6, 9); } else if (kind === 'radar') this.once('v39Bridge', 5, 0.6, 7); else if (kind === 'crane') this.once('t39Crane', 5, 0.5, 6); }
   glow(S, cam, now) { this.rides.glow(S, cam, now, 0.7); }
   points(put, n) {
-    const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 3400; if (!near) put(L.pos.x, L.pos.y + 175, L.pos.z, 'Old Patience');
+    const L = this.L; if (!L?.busy || !this.shown) return; const near = L.pos.distanceTo(this.C.player.pos) < 3800; if (!near) put(L.pos.x, L.pos.y + 270, L.pos.z, 'Old Patience');
     if (n < 3 && this._left() < 2200) { const q = this.here(this.to.x, this.to.z); put(q.x, this.land(q.x, q.z) + 20, q.z, 'The edge of the salt'); }
   }
   // (what counts most is how soon she stands: every metre she did not walk; and three great blows let past, no more, or waiting for them would pay)

@@ -1,8 +1,7 @@
-// Old Patience, the third act's boss (docs/BOSSES.md): a town on sixteen tracks, close on six hundred metres long, that crosses the salt at a walking pace and does not stop for anybody.
+// Old Patience, the third act's boss (docs/BOSSES.md): a town on sixteen tracks, nine hundred metres long, that crosses the salt at a walking pace and does not stop for anybody.
 // Everything about her that is a number is in the table below; where her parts stand is `PARTS` in src/landship-shape.js.
-const GROWN = 1.6;                  // (round 34: how many times the metres of her shape file she is in the world. 360 m was not enough to be afraid of from five kilometres)
 export const OLD = {
-  name: 'Old Patience', line: 'Nearly six hundred metres, sixteen tracks, forty years', scale: GROWN, long: 360 * GROWN, high: 95 * GROWN,
+  name: 'Old Patience', line: 'Nine hundred metres, sixteen tracks, forty years', scale: GROWN, long: 360 * GROWN, high: 95 * GROWN,
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],
@@ -11,8 +10,8 @@ export const OLD = {
   // the great blow: the main gun gathers light for `gather` seconds, follows him for the first `lay` of them and then stands still; along that line, `wide` to each side, nothing is spared for `burns`
   // seconds. It cannot look further round than `arc` from the bow (radians), nor lower than along her own flank. Then for `gap` seconds her guns are silent, her doors open to let the heat out, and
   // what strikes her does `weak` times as much. (With only her furnace left she gathers again after `rage` seconds, and then the doors stay open for `vent`; and if he keeps where the gun cannot look, she has to let the heat out all the same)
-  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 90, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.8, rage: 5 },
-  sinks: 24, near: 4600,          // seconds she takes to go through the salt; nearer than this to the camera she is drawn in full (m)
+  blow: { first: 20, every: { easy: 40, normal: 33, hard: 27 }, last: { easy: 17, normal: 14, hard: 12 }, from: 5200, gather: 5, lay: 2.7, slew: 0.5, arc: 1.3, reach: 8000, wide: 110, burns: 1.5, hurts: { easy: 45, normal: 64, hard: 80 }, gap: 13, vent: 25, weak: 1.8, rage: 5 },
+  sinks: 24, near: 5600,          // seconds she takes to go through the salt; nearer than this to the camera she is drawn in full (m)
 };
 // She is one of the great ships (src/fortress.js has the small guns, the locks and what touches her; src/cruiser.js what a ship on the flat does), and is taken apart from outside inward:
 //   the plates hang before the two engine houses: while one is up its engine cannot be hit at all; with both of a house's plates gone it lies open;
@@ -28,7 +27,7 @@ import { game } from './game.js';
 import { Fortress, FORT, FORT_PARTS } from './fortress.js';
 import { Cruiser, CRUISER_PARTS } from './cruiser.js';
 import { SUB_PARTS } from './submarine.js';
-import { PARTS, CORE, LAMPS, GUN, MUZZLE, solid } from './landship-shape.js';
+import { PARTS, CORE, LAMPS, GUN, MUZZLE, GROWN, solid } from './landship-shape.js';
 import { LandshipMeshes } from './landship-look.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), by = (o, C) => o[C.level?.id] ?? o.normal;
@@ -188,7 +187,7 @@ export class Landship extends Cruiser {
     if (!this.busy) return; const C = this.C, up = this.up, d = this.pos.distanceTo(cam), g = this.pos.y, F = this.fwd;
     // a mile of dust behind her: it hangs where she has been, wider and paler the older it is; and columns of soot out of the chimneys, eight hundred metres high: from twelve kilometres they say where she is (src/smoke-body.js)
     if (d < 26000 && !this.giant) for (let i = 0; i < TRAIL; i++) { const u = (i + 0.5) / TRAIL, back = 150 + 1650 * u, side = Math.sin(i * 2.4) * (24 + 70 * u), size = 34 + 100 * u; _a.set(this.pos.x - F.x * back - F.z * side, g + 14 + 62 * u + 6 * Math.sin(now * 0.2 + i), this.pos.z - F.z * back + F.x * side); if (_a.distanceTo(cam) < size * 1.4) continue; S.floor = g; S.add(_a, size, 0, 0, 0, 0.62 * Math.pow(1 - u, 0.7) * (up ? 1 : 0.6), i + 0.3 + 0.12 * Math.sin(now * 0.05 + i), 3, 0.34 + 0.12 * u); S.floor = 0; }
-    if (up) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (let i = 0; i < 2; i++) if (!this.lostE.has(ENGINES[i])) for (const s of [-9.5, 9.5]) { const n = this._n ??= [0, 0, 0]; n[0] = s; n[1] = 93; n[2] = i ? 116 : 44; this.world(n, _a, 0); B.add(S, _a.x, _a.y, _a.z, 0.2 * i + 0.13 * (s > 0 ? 1 : 0), this.age + 90, 1e6, 74 * K, 1250, 6 * K, 120 * K, 0.06, 0, 0, 0.95, W.x, W.z, g); } }
+    if (up) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (let i = 0; i < 2; i++) if (!this.lostE.has(ENGINES[i])) for (const s of [-9.5, 9.5]) { const n = this._n ??= [0, 0, 0]; n[0] = s; n[1] = 93; n[2] = i ? 116 : 44; this.world(n, _a, 0); B.add(S, _a.x, _a.y, _a.z, 0.2 * i + 0.13 * (s > 0 ? 1 : 0), this.age + 110, 1e6, 92, 1500, 6 * K, 85 * K, 0.06, 0, 0, 0.95, W.x, W.z, g); } }
     // her lamps, from far off the first of her that is seen; the beacons beat slowly
     if (up && d < 20000) { const z = Math.max(1.2, d * 0.0012), k = 0.55 + 0.45 * Math.sin(now * 1.9); S.add(this.world(LAMPS.right, _a, 0), z, 0.6, 7, 1.6, 0, 0, 0); S.add(this.world(LAMPS.left, _a, 0), z, 8, 0.7, 0.5, 0, 0, 0); S.add(this.world(LAMPS.top, _a, 0), z * 2, 11 * k, 2.4 * k, 1 * k, 0, 0, 0); if (d > 1800) for (let i = 0; i < 10; i++) { const n = this._n ??= [0, 0, 0]; n[0] = i % 2 ? 43 : -43; n[1] = 40.4; n[2] = -126 + i * 30; S.add(this.world(n, _a, 0), z * 0.8, 4.4, 3, 1.5, 0, 0, 0); } }
     // what can be hit now carries a light of its own, red and slow; when she is weak it is white and quick. (The parts of the step he is at, no others: her shape says the rest)

@@ -171,7 +171,7 @@ export const LINES_THREE = {
   t38Bells: t('Somebody is ringing the bell. We have not got a bell. I do not know what that is.'),
   a38Lasts: a('This is the last of them, and it is most of them. Hold on, Tamar.'),
   t38Roof: t('The children are counting your engines from the cellar. They say you are the loud one.'),
-  a38Win: a('It is getting light. Tamar is still there, Ember One. I can hear a cock, and an argument.'),
+  a38Win: a('It is getting light. Tamar is still there, Ember One. I can hear a rooster, and an argument.'),
   // ---- 39: Old Patience
   a39Brief1: a('It is called Old Patience. It is as long as a street and it is walking to Fort Tamar. He set it going before he left.'),
   t39Brief2: t('My brother cooked on it for a year. It has sixteen tracks, two cranes, and one gun he would not talk about.'),
