@@ -30,7 +30,7 @@ try {
       const F = window.__flight, G = F.game, S = G.scenery, [x, y, z, hdg = 0, pitch = 0, bank = 0] = s.at, X = x + 32768, Z = z + 32768, g = s.sea ? 0 : S.heightAt(X, Z);
       if (S.sky !== s.sky) S.setSky(s.sky); for (let i = 0; i < 400 && G.areas?.up; i++) { G.areas.up.relight(1e4); if (!G.areas.up.shading) break; }
       if (s.js) await new Function('G', `return (async () => { ${s.js} })()`)(G);
-      if (G.areas?.up) G.areas.up.time = undefined, G.areas.up.up = g + y > 0 ? y : 500;
+      if (G.areas?.up) { if (!s.film) { G.areas.up.time = undefined; G.areas.up.up = Math.max(g + y - S.heightAt(X, Z), 2); } }
       const r = F.still({ w: W, h: H, pos: [X, g + y, Z], hdg, pitch, bank, cam: s.cam, frames: s.frames, t: s.t ?? 20, exp: s.exp, ...(s.o ?? {}) }), i = F.renderer.info.render, L = G.areas?.up;
       return { ms: Math.round(r.ms), ground: Math.round(g), calls: i.calls, tris: i.triangles, laid: L?.laid };
     }, s, W, H);

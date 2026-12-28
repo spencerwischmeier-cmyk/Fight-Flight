@@ -91,6 +91,8 @@ float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t
 vec2 photo(sampler2D t, int c, float size) {
   float px = metres * 512.0 / size, near1 = 1.0 - smoothstep(1.2, 3.5, px), far1 = (1.0 - 0.45 * near1) * (1.0 - smoothstep(6.0, 18.0, px)); vec2 v = vec2(0.0);      // (px: points of the photograph under a point of ours)
   if (near1 > 0.0) v.x = photo1(t, c, p / size, goX / size, goY / size) * near1;
+  // (from closer still, where one point of the photograph covers several of ours, once more at a seventh of its size, turned: or whoever flies at thirty metres looks down on a blur)
+  float close1 = uEase < 0.6 ? smoothstep(0.85, 0.30, px) : 0.0; if (close1 > 0.0) { float s = size / 7.3; v.x += photo1(t, c, TURN3 * p / s + 0.17, TURN3 * goX / s, TURN3 * goY / s) * 0.85 * close1; }
   if (far1 > 0.0) { float s = size * 5.3; v.y = photo1(t, c, mat2(0.777, 0.629, -0.629, 0.777) * p / s + 0.31, mat2(0.777, 0.629, -0.629, 0.777) * goX / s, mat2(0.777, 0.629, -0.629, 0.777) * goY / s) * far1; }
   return v;
 }
