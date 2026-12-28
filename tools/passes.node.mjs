@@ -2,7 +2,7 @@
 // begins with a clear or it has been thrown away), whether it is put away at the end (it is, unless thrown away), and which of the frame's own pictures it reads. The real game in plain Node
 // (tools/wholepage.mjs), an iPhone's picture; no browser, no queue. Reckoned from how such chips work, measured on none.
 // Round 32: and what is sent to the chip (pictures, lists) while a pass is going on: a phone's chip has to put that pass away half done and fetch it again for it. MANY=300 for more frames, SHORT=1 for the sums alone.
-//   SCREEN=844x390 DPR=2 [GAME=<another copy>] node tools/passes.node.mjs [frames after the flight began, 400] [mission] [list: every pass, not only the sums]
+//   SCREEN=844x390 DPR=2 [GAME=<another copy>] [WHERE=seat, or field] node tools/passes.node.mjs [frames after the flight began, 400] [mission] [list: every pass, not only the sums]
 process.env.SCREEN ??= '844x390'; process.env.DPR ??= '2';
 const { openPage, startGame, frame, asked } = await import('./wholepage.mjs');
 const N = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 400), WHICH = process.argv.slice(2).find(a => /-/.test(a)), LIST = process.argv.includes('list'), MANY = +(process.env.MANY ?? 8);
@@ -32,12 +32,12 @@ const see = {
   enable(k) { if (k === G.BLEND) blend = true; }, disable(k) { if (k === G.BLEND) blend = false; },
 };
 function drew(tris) {
-  const p = begun(); p.draws++; p.tris += tris; p.blended ||= blend; const u = asked.of.get(prog), name = u?.name ?? '?'; p.names.set(name, (p.names.get(name) ?? 0) + 1);
+  const p = begun(); if (p.due) { for (const k of p.due) midway.set(k, (midway.get(k) ?? 0) + 1); p.due = null; } p.draws++; p.tris += tris; p.blended ||= blend; const u = asked.of.get(prog), name = u?.name ?? '?'; p.names.set(name, (p.names.get(name) ?? 0) + 1);
   const frag = u?.parts?.find(t => /gl_FragCoord|out (highp )?vec4|gl_FragColor/.test(t) && !/gl_Position/.test(t)) ?? '';      // (what only the corners ask for is a few looks, not a reading)
   for (const [n, k] of units.get(prog) ?? []) { if (frag && !frag.includes(n)) continue; const o = boundTex[G.TEXTURE0 + k]; if (o && targets.has(o) && u?.uniforms.some(q => q.name === n && /SAMPLER/.test(Object.keys(kinds).find(x => kinds[x] === q.type) ?? 'SAMPLER'))) p.reads.set(o, n); }
 }
 const midway = new Map(), sent = (what, a) => {      // (by the name the shader has for that picture)
-  if (!cur?.draws || !passes) return; const n = /tex|Mip/i.test(what) ? [...units.get(prog) ?? []].find(([, k]) => G.TEXTURE0 + k === unit)?.[0] ?? '?' : 'buffer', k = `${what} ${n} ${n === 'buffer' ? '' : size(boundTex[unit])} into ${cur.into.map(i => i[3]).join(' + ') || 'the screen'}`; midway.set(k, (midway.get(k) ?? 0) + 1); };
+  if (!cur?.draws || !passes) return; const n = /tex|Mip/i.test(what) ? [...units.get(prog) ?? []].find(([, k]) => G.TEXTURE0 + k === unit)?.[0] ?? '?' : 'buffer', k = `${what} ${n} ${n === 'buffer' ? '' : size(boundTex[unit])} into ${cur.into.map(i => i[3]).join(' + ') || 'the screen'}`; (cur.due ??= []).push(k); };      // (it counts once something more is drawn into the same picture: at a pass's end nothing has to be fetched back)
 const kinds = {};
 see.drawArrays = (m, f, n) => drew(n / 3); see.drawElements = (m, n) => drew(n / 3); see.drawArraysInstanced = (m, f, n, k) => drew(n * k / 3); see.drawElementsInstanced = (m, n, t, o, k) => drew(n * k / 3);
 const P = HTMLCanvasElement.prototype, real = P.getContext;
@@ -47,10 +47,11 @@ await startGame();
 const run = async (n, done) => { for (let i = 0; i < n; i++) { await frame(); if (done?.()) return; } }, g = () => globalThis.__game;
 await run(3000, () => doc.body.classList.contains('ready')); await run(3000, () => g().warm); await run(900);
 if (WHICH) { doc.getElementById('campaign').click(); await run(600); g().missions.start(WHICH); } else if (process.env.AT !== 'title') g().begin({ mode: 'free' });
-await run(N);
+const held = () => { const G = g(); if (process.env.WHERE === 'seat') G.rig.mode = 'cockpit'; else if (process.env.WHERE === 'field') { const B = G.scenery.base; G.flight.pos.set(B.x - 500 * Math.cos(B.heading), B.height + 60, B.z - 500 * Math.sin(B.heading)); G.flight.heading = Math.atan2(-Math.cos(B.heading), -Math.sin(B.heading)); G.flight.pitch = G.flight.bank = 0; } };      // (WHERE=seat: from the pilot's seat; field: hung over the end of the runway)
+await run(N, () => held());
 const mb = b => (b / 1048576).toFixed(2).padStart(6), all = { fetched: 0, put: 0, read: 0 }; const told = [];
 for (let f = 0; f < MANY; f++) {      // (some frames running: shadows come every second one)
-  passes = []; await frame(); end();
+  held(); passes = []; await frame(); end();
   for (const p of passes) {
     const wiped = p.cleared.has('wiped'), screen = !p.fb; if (screen) p.into = [['screen', SCREEN, 1688 * 780 * 4, 'the screen']];
     const fetched = p.into.filter(([k]) => !wiped && !p.cleared.has(k) && k !== 'screen'), put = p.into.filter(([k]) => !p.gone.has(k)), reads = [...p.reads.keys()].filter(o => !p.into.some(i => i[1] === o) && !/^1x1 /.test(size(p.into[0]?.[1])));      // (the probe is one point: it reads a few)

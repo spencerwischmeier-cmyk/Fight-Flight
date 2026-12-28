@@ -14,7 +14,7 @@ const out = await p.evaluate(async () => {
   const gl = r.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const kept = {}; const store = { get: k => kept[k] ?? '', set: (k, v) => { kept[k] = v; } };
   const t0 = performance.now(), l = T.lightFormat(r, store), t1 = performance.now(), l2 = T.lightFormat(r, store);
-  const eight = [T.askChip(r, { type: THREE.HalfFloatType, format: THREE.RGBAFormat }), T.askChip.got], four = [T.askChip(r), T.askChip.got];
+  const eight = [T.askChip(r, { type: THREE.HalfFloatType, format: THREE.RGBAFormat }), T.askChip.got?.join(' ')], four = [T.askChip(r), T.askChip.got?.join(' ')];
   return { eight, four, card: dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL), l, again: l2, kept, ms: t1 - t0, err: gl.getError() };
 });
 console.log(JSON.stringify(out, null, 1));
