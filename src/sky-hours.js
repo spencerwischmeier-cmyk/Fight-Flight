@@ -37,7 +37,7 @@ export class Hours {
     this.look = {}; this.lut = null; this.half = null; this.amb = { ambSky: [0, 0, 0], ambHorizon: [0, 0, 0], ambZenith: [0, 0, 0] };
   }
   // another sky is up, exactly as its preset has it (or the same one afresh)
-  sky(name) { this.name = name; this.k = 0; this.sunAt = this.tabled = this.shadedAt = -9; this.part = 0; }
+  sky(name) { this.name = name; this.k = 0; this.sunAt = -0.4; this.tabled = this.shadedAt = -9; this.part = 0; }      // (its first step after half a second, not in a flight's first frame, which is the longest there is: a thousandth part of the way)
   // a new flight: true if the sky has moved on and has to be put back
   begin() { this.spent.clear(); return this.k > 0; }
   // as if so many seconds had been flown under this sky, all of it at once (staged pictures, photo mode, tests)

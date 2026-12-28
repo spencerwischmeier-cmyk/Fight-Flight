@@ -17,11 +17,12 @@ for (const id of IDS) {
     const top = F.map((f, i) => [f[2], i]).sort((a, b) => b[0] - a[0]).slice(0, 5), into = new Map(top.map(([, i]) => [i, {}])); let t = P.startTime, k = 0;
     P.samples.forEach((sid, i) => { t += P.timeDeltas[i] ?? 0; while (k < F.length && F[k][1] < t) k++; if (k >= F.length || F[k][0] > t || !into.has(k)) return; const us = P.timeDeltas[i + 1] ?? 0, seen = new Set(), o = into.get(k); for (let n = sid; n; n = up.get(n)) { const f = nm(at.get(n)); if (!seen.has(f)) { seen.add(f); o[f] = (o[f] ?? 0) + us; } } });
     console.log(`  the longest: ${top.map(([ms, i]) => `${i}: ${ms.toFixed(0)}`).join('  ')}`);
-    for (const [ms, i] of top.slice(0, most)) { const all = F[i][1] - F[i][0]; console.log(`  frame ${i}, ${ms.toFixed(0)} ms: ` + Object.entries(into.get(i)).filter(([f]) => !/^\((root|program|idle|garbage)/.test(f) && !/wholepage|missionstart/.test(f)).sort((a, b) => b[1] - a[1]).slice(0, 22).map(([f, us]) => `${f} ${(100 * us / all).toFixed(0)}%`).join(', ')); }
+    for (const [ms, i] of top.slice(0, most)) { const all = F[i][1] - F[i][0]; console.log(`  frame ${i}, ${ms.toFixed(0)} ms: ` + Object.entries(into.get(i)).filter(([f]) => !/^\((root|program|idle|garbage)/.test(f) && !/wholepage|missionstart/.test(f)).sort((a, b) => b[1] - a[1]).slice(0, +(process.env.TOP ?? 22)).map(([f, us]) => `${f} ${(100 * us / all).toFixed(0)}%`).join(', ')); }
   };
   await S.post('Profiler.start'); const B = []; for (let i = 0; i < READ * 60; i++) { const a = now(), ms = await frame(); B.push([a, now(), ms]); } console.log(`${id}, its briefing:`); await told(B, 2); globalThis.gc?.();
   await S.post('Profiler.start'); const F = []; { const a = now(), c = process.cpuUsage(); g().missions.start(id); const d = process.cpuUsage(c); F.push([a, now(), (d.user + d.system) / 1000]); } for (let i = 0; i < 300; i++) { const a = now(), ms = await frame(); F.push([a, now(), ms]); }
   console.log(`${id}, the flight, from ${from} to ${g().scenery.sky} (number 0: the press):`); await told(F, 3);
+  if (process.env.FIRST) console.log(`  its first ${process.env.FIRST}: ${F.slice(1, 1 + +process.env.FIRST).map(f => f[2].toFixed(0)).join(' ')}`);      // (FIRST=40: how long each of the first forty was)
   g().end(); await run(200);
 }
 process.exit(0);

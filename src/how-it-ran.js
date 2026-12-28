@@ -1,9 +1,8 @@
 // How the last flight ran, a few lines made for a screenshot: how long it was, frames a second, how many came late, its three worst moments with what was going on, how far the picture was
 // made cheaper, and whether the phone held it at 30; under them, smaller, what only we want to know of the phone (phoneWords). Shown under the row "Show frame rate" (Settings and the pause menu, Picture)
 // while that is on. Counted always (fifty billionths of a second a frame), so that he who turns it on after a flight finds that flight there. Nothing leaves the phone.
-// "Last flight: Salt Road, 6:12 · 59.6 frames a second · 0.4% late" / "longest 84 ms at 3:34 (blast), 51 ms at 0:02 (take-off), 44 ms at 5:01 (lightning) · picture 1 to 3 steps down of 8"
+// "Last flight: Salt Road, 6:12 · 59.6 frames a second · 0.4% late" / "longest 84 ms at 3:34 (blast), 51 ms at 0:02 (take-off), 44 ms at 5:01 (lightning) · picture 1 to 3 steps down"
 import { on } from './game.js';
-import { LADDER } from './governor.js';
 
 const KEY = 'ran', p2 = n => String(n).padStart(2, '0'), clock = t => `${Math.floor(t / 60)}:${p2(Math.floor(t % 60))}`;
 // what can be the reason for a long frame, by its name on the notice board (game.js): the last one of these in the third of a second before it is named
@@ -11,7 +10,7 @@ const WHY = {
   launch: 'missile away', special: 'special weapon', hit: 'a hit', kill: 'blast', 'friend:kill': 'blast', splash: 'splash', crash: 'crash', bomb: 'bomb', beam: 'beam', wave: 'new enemies', enemyFlare: 'their flares', respawn: 'new aircraft', friends: 'friends arrive',
   lightning: 'lightning', 'sky:change': 'change of sky', ships: 'ships', ride: 'missile camera', 'ride:end': 'missile camera', 'mission:start': 'mission begins', 'mission:end': 'mission ends', 'mission:objective': 'new objective', 'landing:begin': 'landing', 'landing:touch': 'touchdown', 'landing:wire': 'the wire', begin: 'start',
 };
-const NEAR = 330, APART = 3000, MOST = 3, DOWN = LADDER.length - 1;
+const NEAR = 330, APART = 3000, MOST = 3;
 
 export class HowItRan {
   // store: get(key, otherwise), set(key, words); now: ms; place(): { name, how }: which flight, and what kind of moment ("take-off", "landing", "low over land")
@@ -40,20 +39,21 @@ export class HowItRan {
     const o = flying && this.n >= 300 ? this : this.old; if (!o || !(o.ms > 0)) return [];
     const pct = 100 * o.late / o.n, worst = o.top.map(e => `${e.ms}\u00a0ms\u00a0at\u00a0${clock(e.t)}${e.why ? ` (${e.why.replaceAll(' ', '\u00a0')})` : ''}`).join(', ');
     return [[`${o === this ? 'This flight' : 'Last flight'}: ${o.name ? o.name + ', ' : ''}${clock(o.ms / 1000)}`, `${(o.n * 1000 / o.ms).toFixed(1)}\u00a0frames a\u00a0second`, `${pct > 0 && pct < 0.1 ? 'under 0.1' : pct.toFixed(1).replace(/\.0$/, '')}%\u00a0late`],
-      [worst && `longest ${worst}`, `picture ${stepsSaid(o.low, o.high)}`, o.held > 1000 && `the phone held it at\u00a030 for\u00a0${clock(o.held / 1000)}`]].map(l => l.filter(Boolean).join(' \u00b7 '));
+      [worst && `longest ${worst}`, `picture ${stepsSaid(o.low, o.high)}`, o.held > 1000 && `held at\u00a030 for\u00a0${clock(o.held / 1000)}`]].map(l => l.filter(Boolean).join(' \u00b7 '));
   }
   line(flying = false) { return this.parts(flying).join(' \u00b7 '); }
 }
 // The governor's steps in words: -1 is sharper than it need be, 0 as it should be, 1 to 8 a little cheaper each (src/governor.js)
-const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') : 'sharp to sharpest') : `${a === b ? '' : a < 0 ? 'sharpest to ' : a === 0 ? 'sharp to ' : `${a} to `}${b}\u00a0step${b > 1 ? 's' : ''} down of\u00a0${DOWN}`);
+const stepsSaid = (a, b) => (b <= 0 ? (a === b ? (b < 0 ? 'sharpest' : 'sharp') : 'sharp to sharpest') : `${a === b ? '' : a < 0 ? 'sharpest to ' : a === 0 ? 'sharp to ' : `${a} to `}${b}\u00a0step${b > 1 ? 's' : ''} down`);
 
-// Under them, smaller, what only we want to know of the phone: how long the title took to come, whether the painter works beside the game (src/painter.js: known once the hangar has been open, and remembered),
+// Under them, smaller, what only we want to know of the phone: how large the picture is, how long the title took to come, whether the painter works beside the game (src/painter.js: known once the hangar has been open, and remembered),
 // how many bytes the chip gives a point of the picture (world.light: textures.js), whether it is spoken to in few words (src/few-words.js), how much the script holds where the browser says so (Safari does not), and
 // what the chip is called.
 export function phoneWords(game, { store = game.store, perf = globalThis.performance, painter = game.painter } = {}) {
-  const out = []; if (game.upAfter > 0) out.push(`title after ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
+  const out = [], w = game.world; if (w) { if (w.width > 0) out.push(`${w.width}\u00d7${w.height}`); out.push(`light\u00a0${w.light ? 4 : 8}`); }
+  if ('words' in game) out.push(game.words && !game.words.off ? 'short words' : 'all words');
   if (painter && painter.sure !== null) store?.set?.('ran-paint', painter.sure ? '1' : '0'); const how = store?.get?.('ran-paint', ''); if (how) out.push(how === '1' ? 'paint beside' : 'paint in the page');
-  if (game.world) out.push(`light\u00a0${game.world.light ? 4 : 8}`); if ('words' in game) out.push(game.words && !game.words.off ? 'short words' : 'all words');
+  if (game.upAfter > 0) out.push(`title after ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
   const held = perf?.memory?.usedJSHeapSize; if (held > 0) out.push(`script ${Math.round(held / 1048576)}\u00a0MB`);
   try { const gl = game.renderer?.getContext?.(), x = gl?.getExtension?.('WEBGL_debug_renderer_info'), name = gl?.getParameter?.(x?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER); if (typeof name === 'string' && name) out.push(name.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60)); } catch (e) { /* it has no name */ }
   return out.join(' \u00b7 ');
