@@ -1002,7 +1002,7 @@ function withSeal(m, tone) {
     veiled(sh); sh.uniforms.uTone = tone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vSeal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeal = uv.y > 1.5 ? uv.x : 0.0;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vSeal; uniform vec3 uTone;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }\nelse diffuseColor.rgb = gl_FrontFacing ? mix(diffuseColor.rgb, uTone, 0.72) : diffuseColor.rgb * 1.6;');
+      .replace('#include <map_fragment>', '#include <map_fragment>\nif (vSeal > 0.0) { vec3 a = dFdx(vVeilWorld), b = dFdy(vVeilWorld); float dot1 = length(cross(a, b)) / max(max(length(a), length(b)), 1e-6); diffuseColor.rgb = mix(uTone, diffuseColor.rgb, smoothstep(0.4, 1.8, vSeal / max(dot1, 1e-5))); }\nelse diffuseColor.rgb = gl_FrontFacing ? mix(diffuseColor.rgb, uTone, 0.72) : mix(diffuseColor.rgb * 1.6, uTone, 0.42 * smoothstep(0.012, 0.035, max(length(dFdx(vViewPosition)), length(dFdy(vViewPosition)))));');      // (round 27: its black inside, from the chase camera, was a broken black line round the glass)
   };
   m.customProgramCacheKey = () => 'veil-seal';
   return m;
