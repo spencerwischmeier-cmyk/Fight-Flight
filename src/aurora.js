@@ -105,6 +105,7 @@ export class Aurora {
   }
   // Once a drawn frame, before the sky. `night`: how much of a night this sky is, 0 to 1 (its stars say)
   update(eye, time, night) {
+    if (this.away) night = 0;                              // (another country is up: they stand over the cold north alone)
     const a = stand(eye.x, eye.z, this.at), u = this.world.bgPass.u, k = a.k * night;
     if (k <= 0.004 || !this._ready()) {
       if (this.k) { this.k = this.light = 0; u.uNorthK.value = 0; }

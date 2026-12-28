@@ -9,7 +9,8 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
-import { SHOTS, LOOKS } from './missionshots.mjs';
+import { ACT_TWO } from '../src/mission-act2.js';
+const { SHOTS, LOOKS } = await import(process.env.LIST ?? './missionshots.mjs'), PICK = process.env.PICK?.split(',');          // (LIST: another list of pictures, tools/northshots.mjs; PICK: only of these missions)
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now(), W = +(process.argv[2] ?? 640), H = +(process.argv[3] ?? 300), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -24,7 +25,7 @@ try {
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
   page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
-  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong', 'rival-oldseven', 'rival-magpie']);
+  await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), ...ACT_TWO.map(m => m.id), 'rival-oldseven', 'rival-magpie']);
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); said('the page is ready');
   await page.evaluate(async () => {
@@ -61,7 +62,7 @@ try {
   await page.evaluate(() => import('./src/behind.js').then(m => m.wantBehind('act2')));          // (what a briefing asks for: here there is none)
   const ALL = !process.argv.includes('few');          // (`few`: only the pictures that say most, in half the time)
   if (process.argv.includes('shots')) {
-    const all = SHOTS.map(x => ({ ...x })), from = process.env.FROM ? all.findLastIndex((x, i) => x.begin && i <= all.findIndex(y => y.pic?.startsWith(process.env.FROM))) : 0;
+    let picked = true; const all = SHOTS.map(x => ({ ...x })).filter(x => { if (x.begin) picked = !PICK || PICK.includes(x.begin[0]); return picked; }), from = process.env.FROM ? all.findLastIndex((x, i) => x.begin && i <= all.findIndex(y => y.pic?.startsWith(process.env.FROM))) : 0;
     let lost = false;          // (a mission whose moment does not come is left for the next one: seven minutes are all there are)
     for (const x of all.slice(from)) {
       if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await safe(); continue; } if (lost && !x.size) continue;

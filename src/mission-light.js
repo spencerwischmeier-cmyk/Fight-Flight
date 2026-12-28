@@ -1,4 +1,4 @@
-// "Small Light", the twelfth mission: Ember Two is in the water off Gull Rocks with a beacon and one lamp, and the mist has come in.
+// "Small Light", the twelfth mission: Ember Two is in the water among the icebergs off the Long Sound with a beacon and one lamp, and the mist has come in.
 // He is found by ear (the beacon is louder the nearer the jet is and the straighter it points at him), before two helicopters that are
 // looking for the same thing; then Drover One, who has floats on tonight, comes down on the water beside him, sits there while he is
 // pulled in, and takes off again, with whoever Evensong could not talk out of it coming for them. Then all of them home.
@@ -11,25 +11,27 @@ import { FlyingBoat } from './mission-drover.js';
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const SMALLLIGHT = {
-  id: 'small-light', name: 'Small Light', place: 'Gull Rocks', sky: 'mist', kind: 'rescue', act: 2,
+  id: 'small-light', name: 'Small Light', place: 'The icebergs', area: 'north', sky: 'mist', kind: 'rescue', act: 2,
+  medal: { id: 'clear-small-light', name: 'Small Light', text: 'Find Ember Two in the mist, and see him home.' },
   blurb: 'Ember Two is in the water, in the mist, with one small light. Find it first.',
   checkpoints: true,
-  brief: ['a22Brief1', 'd22Brief2', 'd22Brief3'],
+  brief: ['a22Ice', 'd22Brief2', 'd22Brief3'],
   expect: 'The beacon beeps faster and higher as you point at it. The mist hides it until you are nearly over it, or right down on the water. Two helicopters are after the same light. Then Drover One lands on the water beside it, and cannot move for a minute: keep everybody off.',
   suits: { by: 'turn', text: 'One that turns well does best: you will not be far from the raft.' },
   lives: 4, par: 330, ranks: { S: 12000, A: 10500, B: 7500, easy: { S: 9750, A: 8900, B: 7000 }, hard: { S: 14600, A: 12500, B: 8000 } },
   whys: { taken: 'They found Ember Two first', drover: 'Drover One was shot down' },
   hints: { taken: 'Turn until the beeps come fastest, then fly straight that way. Or watch the radar: the helicopters are going there too.', drover: 'Meet each flight before it reaches the water. A lock or a hit turns it on you. The helicopters first: they do not stop.' },
   bar: 'Beacon',          // (the bar on the readout is how well it is heard)
-  goal: { island: 'Gull Rocks', reach: 500, town: { x: 31500, z: 51500, name: 'Last seen' } },
+  goal: { island: 'Hoarfell', reach: 500, town: { x: 55780, z: 12980, name: 'Last seen' } },
   ship: { x: -600, z: 12500, toward: { x: -200, z: 0 }, speed: 7 },
   from: 'carrier', home: 'carrier',
   start: { at: { x: -575, y: 190, z: 11600, toward: { x: -200, z: 0 } } },
   // the raft is at one of these (metres from the goal), another each time; how near he must come to see it; where the helicopters begin
-  // from; and Drover's own: the way he runs in (into the wind), his armour, how long he sits there
+  // from; and Drover's own: the way he runs in (into the wind), his armour, how long he sits there. (Each of the six lies near an iceberg, with a clear lane of water
+  // through all of them along `run`: they were searched for, tools/missionnorthtest.node.mjs looks at them again)
   rescue: {
-    spots: [[-1900, -1500], [1700, -2300], [2500, 700], [-700, -3000], [900, 1500], [-2300, 900]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
-    run: [-0.82, -0.57], armour: { easy: 620, normal: 520, hard: 540 }, load: 34, clear: 6500,
+    spots: [[-100, -2000], [500, -800], [-900, 0], [-400, 1100], [700, 2000], [100, 200]], sight: 1100, helis: { x: -10500, z: -2500, at: 16, n: 2 },
+    run: [-0.5, -0.866], armour: { easy: 620, normal: 520, hard: 540 }, load: 34, clear: 6500,
   },
   calls: { win: 'a22Win' },
   phases: [
@@ -37,7 +39,7 @@ export const SMALLLIGHT = {
       goal: 'Find the light', plan: 'Find Ember Two by the beacon, before their helicopters do',
       objective: { type: 'job' }, mood: 'mist',          // (quiet: the beacon is to be heard)
       start: { toast: 'Turn until the beeps come faster', say: 'a22Go' },
-      tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Helis' }, { at: 60, toast: 'See where the helicopters are going' }],
+      tips: [{ at: 9, toast: 'The mist hides it until you are near' }, { at: 18, toast: 'Two helicopters want that light too', say: 'a22Two' }, { at: 60, toast: 'See where the helicopters are going' }],
       done: { toast: 'There: a raft, and green dye', say: 'w22Found' }, rest: 0,
     },
     {
@@ -68,7 +70,7 @@ export const SMALLLIGHT = {
       goal: 'Back to the Morrow', plan: 'Back to the Morrow',
       objective: { type: 'reach', within: 6000, least: 21 }, mood: 'home',
       to: { x: -600, y: 120, z: 12500, name: 'Morrow', ship: true },
-      at: { x: 1500, y: 900, z: 1500, toward: { x: -600, z: 12500 } },
+      at: { x: -1500, y: 900, z: 3500, toward: { x: -600, z: 12500 } },
       tips: [{ at: 0.5, say: 'v22Courier' }, { at: 12, say: 'a22Think' }],
     },
   ],

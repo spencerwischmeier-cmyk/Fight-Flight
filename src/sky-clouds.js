@@ -91,7 +91,7 @@ function builder(cov, top, N, nz) {
 const row = (nz, x, z) => 0.5 + 0.5 * Math.cos(6.2832 * (10 * x / W - 24 * z / W + (nz(0, x / W * 2 + 0.3, z / W * 2 + 0.8) - 0.5) * 2.4));      // (rows 2.5 km apart, whole ones in the world)
 function* heaps(cov, top, N, spec, nz) {
   const [low, high] = spec.thick, { heap } = builder(cov, top, N, nz), G = 6;
-  const [ox, oz] = spec.shift ?? [0, 0], busy = (x, z) => nz(0, x / W + 0.37 + ox, z / W + 0.61 + oz) * 0.55 + nz(0, x / W * 3 + 0.13 + ox, z / W * 3 + 0.71 + oz) * 0.45;      // (broad busy and empty places)
+  const [ox, oz] = spec.shift ?? [0, 0], busy = (x, z) => nz(0, x / W + 0.37 + ox, z / W + 0.61 + oz) * 0.55 + nz(0, x / W * 3 + 0.13 + ox, z / W * 3 + 0.71 + oz) * 0.45 - (spec.bare ?? 0);      // (broad busy and empty places)
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {                                // the great ones, some 11 km apart, where it is busy
     const x = (i + 0.15 + 0.7 * at(i, j, 201)) * W / G, z = (j + 0.15 + 0.7 * at(i, j, 202)) * W / G, k = busy(x, z) + 0.16 * (at(i, j, 203) - 0.5);
     if (k < 0.47) continue; const big = smooth(0.47, 0.60, k) * (0.6 + 0.4 * at(i, j, 204)), size = 1300 + 2300 * big;

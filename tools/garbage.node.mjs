@@ -37,6 +37,6 @@ for (const w of WHAT) {
   else if (w === 'mission') { await fly({ id: 'salt-road' }); await count('Salt Road', hold); }
   else if (w === 'ship') { g().store?.set?.('takeoff', '2'); await fly({ id: 'long-swell' }); await count('Long Swell', hold); }
   else if (w === 'hangar') { if (g().started) { g().end(); await run(60); } $('front-go')?.click?.(); await run(60); g().hangar.open?.() ?? $('hangar-open').click(); await count('the hangar'); g().hangar.close?.(); }
-  else if (w === 'table') { if (g().started) { g().end(); await run(60); } $('campaign').click(); await run(60); $('ml-open')?.click?.(); await count('the briefing table'); }
+  else if (w === 'table') { if (g().started) { g().end(); await run(60); } $('campaign').click(); await run(60); g().missions.listAt('harrow-watch'); await run(10); $('ml-open')?.click?.(); await count('the briefing table'); }
 }
 process.exit(0);

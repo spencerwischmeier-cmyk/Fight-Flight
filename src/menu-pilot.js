@@ -17,7 +17,7 @@ const short = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60
 export function figures(progress, missions = null) {
   const s = progress.record.stats, c = missions?.campaign, r = missions?.rivals, held = /^(\d+) of (\d+)$/.exec(facts(progress).facts.find(f => f[0] === 'Medals')?.[1] ?? '');
   return [['Shot down', s.missileKills + s.gunKills, num, 0], ['Time in the air', s.time, short, 0], ['Flights', s.sorties, num, 0],
-    ['Missions cleared', (c?.cleared ?? 0) + (c?.two?.cleared ?? 0), num, (c?.missions ?? 10) + (c?.two?.missions ?? 0)], ['Rivals beaten', r?.beaten ?? 0, num, r?.all ?? 6], ['Medals', held ? +held[1] : Object.keys(progress.record.medals).length, num, held ? +held[2] : 0]];
+    ['Missions cleared', c?.all?.cleared ?? c?.cleared ?? 0, num, c?.all?.missions ?? c?.missions ?? 10], ['Rivals beaten', r?.beaten ?? 0, num, r?.all ?? 6], ['Medals', held ? +held[1] : Object.keys(progress.record.medals).length, num, held ? +held[2] : 0]];
 }
 // The aircraft with the most time in it: { id, name, words }, or null for one who has flown nothing.
 export function favourite(progress) {
