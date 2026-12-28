@@ -44,7 +44,7 @@ check('the signal gone in the middle of the update, wherever: one whole version,
 // one file does not come
 if (fresh.length) { gone = new Set([`${base}game/${fresh.at(-1)}`]); await begins(B); await say(B); online = false; check('one of the new files is not to be had: the old one stays, whole', whole(await open(), A)); online = true; gone = new Set(); }
 // and all of it
-check('the new page comes from the network at once', await begins(B)); await say(B); online = false; check('all of it here: the new one plays with no signal', whole(await open(), B)); online = true;
+check('the start that finds it plays what is here, without waiting', !await begins(B)); await say(B); check('the next one is the new one', await begins(B)); online = false; check('all of it here: the new one plays with no signal', whole(await open(), B)); online = true;
 asked = []; await open(); check('the start after that asks the network for the page alone', asked.length === 1 && asked[0] === base, `${asked.length} asked`);
 { const k = await joinedKept(), names = new Set([...A.names, ...B.names]); check('kept: this version and the one before it (somebody may have it open), nothing else', k.every(n => names.has(n)) && B.names.every(n => k.includes(n)), `${k.length} files`); }
 // the one after that: what was thrown away

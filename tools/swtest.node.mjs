@@ -48,12 +48,18 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
   serve(A, B, L); await start(A, B); await keep(A, B, L); check('all of it here: it is the kept one, and round 20 goes', code.m.has(base) && code.m.has(at(L)) && !stores.has('ff-2-code-2'));
   await start(A, B, L); check('the second start asks the network for the page and nothing else', asked.length === 1 && asked[0] === base, asked.join(' '));
   online = false; check('and with no signal for nothing at all', is(await start(A, B, L), A, B, L)); online = true;
-  serve(A2, B2, L); const got = await start(A2, B2); check('an update fetches the files with another name', is([...got, L], A2, B2, L) && asked.length === 3);
+  // an update: this start plays what is here without waiting, the new one's files come beside it, and whoever asks hears of it once it is whole
+  const newer = async () => { let told = 0; await wait(e => on.message(Object.assign(e, { data: { type: 'newer?' }, source: { postMessage: m => { told += m.type === 'newer'; } } }))); return told; };
+  check('nothing new: whoever asks hears nothing', await newer() === 0);
+  serve(A2, B2, L); files.delete(at(B2)); check('an update goes live: the saved game at once', is(await start(A, B, L), A, B, L) && asked.includes(base) && asked.includes(at(A2)), asked.join(' '));
+  check('one of its files is not to be had: nobody is told, the game of before stays whole', await newer() === 0 && is(await start(A, B, L), A, B, L));
+  online = false; check('the signal goes before all of the update is here: the whole game of before', is(await start(A, B, L), A, B, L) && await newer() === 0); online = true;
+  serve(A2, B2, L); const got = await start(A, B, L); check('...and once it is there, still what is here first, and only the files with another name are fetched', is(got, A, B, L) && asked.filter(u => u !== base).join() === [at(B2)].join(), asked.join(' '));
+  check('now whoever asks is told', await newer() === 1);
   check('somebody still on the page of before: a file asked for later is there, from the kept copy, though the server has it no more', await text(at(L)) === L + END && await text(at(B)) === B + END);
-  online = false; check('the signal goes before all of the update is here: the whole game of before', is(await start(A, B, L), A, B, L)); online = true;
-  await start(A2, B2); await keep(A2, B2, L); online = false; check('all of the update here: that is the game with no signal', is(await start(A2, B2, L), A2, B2, L)); online = true;
+  await start(A2, B2); await keep(A2, B2, L); online = false; check('the next start is the update, with no signal too', is(await start(A2, B2, L), A2, B2, L)); online = true;
   check('the files of the page before it stay for whoever still has it open', code.m.has(at(A)) && code.m.has(at(B)));
-  serve(A3, B3, L); await start(A3, B3); await keep(A3, B3, L); check('those of the page before that go', !code.m.has(at(A)) && !code.m.has(at(B)) && code.m.has(at(A2)) && code.m.has(at(A3)));
+  serve(A3, B3, L); await start(A2, B2); await start(A3, B3); check('those of the page before that go', !code.m.has(at(A)) && !code.m.has(at(B)) && code.m.has(at(A2)) && code.m.has(at(A3)));
   // what must never be kept
   files.set(at('half-HHHHHHHH'), 'half a fi'); await text(at('half-HHHHHHHH')); check('half a file is not kept', !code.m.has(at('half-HHHHHHHH')));
   missing = 200; await text(at('none-NNNNNNNN')); check('nor a page that says "not found" in a file\'s place', !code.m.has(at('none-NNNNNNNN'))); missing = 404;
@@ -63,9 +69,8 @@ check('...and with some kept another of its kind plays, or one as loud', /fight-
   // a signal so weak that nothing comes
   serve(A, B2, L); let let_go; const slow = files; const held = new Promise(r => { let_go = r; }), wasFetch = net.go; net.go = async r => { await held; files = slow; return wasFetch(r); };
   const t = Date.now(); let r; const l = []; on.fetch({ request: { url: base, method: 'GET', mode: 'navigate', headers: new Headers() }, respondWith: p => { r = p; }, waitUntil: p => l.push(p) });
-  check('a signal that brings nothing: the saved page after three and a half seconds, and its files at once', await (await r).text() === page(A3, B3, L) && Date.now() - t < 1000 && await text(at(A3)) === A3 + END); net.go = wasFetch;
-  let_go(); await Promise.all(l); online = false; check('the page that came too late waits for its files', is(await start(A3, B3, L), A3, B3, L)); online = true;
-  await keep(A3, B3, L); online = false; check('...which are fetched once this game is up, and then it is the kept one', is(await start(A, B2, L), A, B2, L)); online = true;
+  check('a signal that brings nothing: the saved page and its files at once', await (await r).text() === page(A3, B3, L) && Date.now() - t < 20 && await text(at(A3)) === A3 + END); net.go = wasFetch;
+  let_go(); await Promise.all(l); online = false; check('the page that came late, and its files, are there at the next start', is(await start(A, B2, L), A, B2, L)); online = true;
   // a server that answers the page with an error
   const go = net.go; net.go = async r => (url(r) === base ? new Response('oh', { status: 503 }) : go(r)); check('a server in trouble: the kept page', (await text(base, {}, 'navigate')) === page(A, B2, L)); net.go = go;
 }

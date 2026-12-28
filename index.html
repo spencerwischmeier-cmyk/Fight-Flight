@@ -37,6 +37,14 @@ try { performance.setResourceTimingBufferSize(2000); } catch (e) { /* the lists 
     return true;
   };
   addEventListener('error', e => { if (!window.__main && /\/game\//.test(e.filename ?? '')) window.__sources(e.message); });      // (one that came but cannot be read, or stops before main.js has begun)
+  // This page came from the phone, without waiting for anybody (sw.js). Is there a newer one? If all of it is here before the title stands, begin again with it, once; a moment later it is left for the next start.
+  const W = navigator.serviceWorker; if (!W?.controller) return;
+  W.addEventListener('message', e => {
+    const f = document.getElementById('first'); if (e.data?.type !== 'newer' || performance.now() > 2500 || (document.body && (!f || f.classList.contains('gone') || document.body.matches('.ready,.tapped')))) return;
+    try { if (Date.now() - (+sessionStorage['sft-newer'] || 0) < 60000) return; sessionStorage['sft-newer'] = Date.now(); } catch (e) { return; }
+    location.replace(location.href);
+  });
+  W.startMessages?.(); W.controller.postMessage({ type: 'newer?' });
 })();
 </script>
 <link rel="preload" as="image" href="art/pic-last-light.webp" fetchpriority="high">
