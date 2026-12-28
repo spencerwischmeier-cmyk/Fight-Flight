@@ -5,6 +5,7 @@
 // passes the news on to the record, puts the chosen paint, upgrades and special weapon on the jet, runs the hangar
 // screen (the #hangar section in index.html), which sits over the live picture with the jet circling behind it,
 // and shows what a free flight came to on the title screen afterwards.
+import { Painter } from './painter.js';
 import { aircraftAhead } from './ahead.js';
 import { RIVAL_PAINTS } from './rival-paints.js';
 import * as THREE from 'three';
@@ -1109,7 +1110,7 @@ export function install() {
   // ---- the aircraft worked by hand (round 13; src/hangar-works.js does the moving). "Parts" beside the looks brings
   // out a row of what this aircraft has to work: canopy, gear, weapon bay, flaps, brake, wings, stick, burner, weapons.
   // Each is on until pressed again (stick and burner end by themselves); the line over the row says what was done last.
-  const works = makeWorks(game);
+  const works = makeWorks(game); game.painter = Painter;      // (whether it works beside the game is told under "Show frame rate": src/how-it-ran.js)
   setTimeout(() => works.fetchHall(), 7000);      // (once the title has settled: the hall is ready before he presses "Hangar")
   let parts = false, saidWork = null, seenWork = 0, seenModel = null;      // parts: the row is out
   let hand = false;                            // the view has been turned or pinched by hand since "Look closer"

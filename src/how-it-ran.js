@@ -41,12 +41,22 @@ export class HowItRan {
   }
 }
 
+// Three words more at its end, about the phone itself: how long the title took to come, whether the painter works beside the game (src/painter.js: known once the hangar has been open, and remembered), how much the script holds
+// where the browser says so (Safari does not), and what the chip is called.
+export function phoneWords(game, { store = game.store, perf = globalThis.performance, painter = game.painter } = {}) {
+  const out = []; if (game.upAfter > 0) out.push(`title after ${(game.upAfter / 1000).toFixed(1)}\u00a0s`);
+  if (painter && painter.sure !== null) store?.set?.('ran-paint', painter.sure ? '1' : '0'); const how = store?.get?.('ran-paint', ''); if (how) out.push(how === '1' ? 'paint beside' : 'paint in the page');
+  const held = perf?.memory?.usedJSHeapSize; if (held > 0) out.push(`script ${Math.round(held / 1048576)}\u00a0MB`);
+  try { const gl = game.renderer?.getContext?.(), x = gl?.getExtension?.('WEBGL_debug_renderer_info'), name = gl?.getParameter?.(x?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER); if (typeof name === 'string' && name) out.push(name.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60)); } catch (e) { /* it has no name */ }
+  return out.join(' \u00b7 ');
+}
+
 // The line on its place under the row "Show frame rate"; it is there only while there is something to say.
 export function showRan(ran, game, isOn, doc = globalThis.document) {
   for (const [name, why] of Object.entries(WHY)) on(name, () => { if (isOn()) ran.say(why); });
   let el = null;
   return flying => {
-    const words = isOn() ? ran.line(flying) : ''; if (!words && !el) return;
+    const line = isOn() ? ran.line(flying) : '', words = isOn() ? [line, phoneWords(game)].filter(Boolean).join(' \u00b7 ') : ''; if (!words && !el) return;
     if (!el) { const row = doc.getElementById('row-rate'); if (!row?.after) return; el = doc.createElement('p'); el.id = 'rate-ran'; row.after(el); }
     if (el.textContent !== words) el.textContent = words; el.hidden = !words;
   };

@@ -1213,7 +1213,7 @@ async function showTitle(paint) {
   { const f = $('first'); if (f) { f.classList.add('gone'); setTimeout(() => f.remove(), 1100); } }      // (the still that stood here since the page came: index.html)
   ui.status.hidden = true;
   ui.start.hidden = false;
-  sound.setScene('title'); sound.first();
+  sound.setScene('title'); sound.first(); game.upAfter = performance.now();
   window.__game = game;         // for poking at from the console
   last = performance.now();
   requestAnimationFrame(tick);
