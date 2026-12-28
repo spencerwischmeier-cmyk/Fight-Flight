@@ -48,7 +48,15 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
-  if (rocky > 0.02) { alb *= mix(1.0, clamp(1.0 + 0.70 * face, 0.5, 1.5) / clamp(1.0 + 1.35 * face, 0.35, 1.7), rocky); N = normalize(mix(N, Ng, 0.38 * rocky)); }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
+  if (rocky > 0.02) {
+    // (in the Organ smoother still, and parted from top to bottom by joints: one stone, that comes away in slabs, with the dark that rain has drawn down it)
+    vec2 o6 = land - vec2(4000.0, -14500.0); float mono6 = dot(o6, o6) < 1.7e7 ? smoothstep(0.25, 0.6, steep) : 0.0;
+    alb *= mix(1.0, clamp(1.0 + mix(0.70, 0.30, mono6) * face, 0.5, 1.5) / clamp(1.0 + 1.35 * face, 0.35, 1.7), rocky); N = normalize(mix(N, Ng, mix(0.38, 0.66, mono6) * rocky));
+    if (mono6 > 0.0 && metres < 6.0) {
+      float s6 = floor(atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5)) * 0.7853982, a6 = dot(land, vec2(-sin(s6), cos(s6))); vec2 g6 = vec2(metres / 53.0, 0.0), g7 = vec2(0.0, metres / 1300.0);
+      float n6 = textureGrad(uNoise, vec2(a6 / 53.0 + s6, h / 1300.0), g6, g7).r, m6 = textureGrad(uNoise, vec2(a6 / 21.0 + 0.4, h / 760.0), g6 * 2.5, g7 * 1.7).g, joint6 = 1.0 - smoothstep(0.012, 0.055 + 0.02 * metres, abs(n6 - 0.5));
+      alb *= 1.0 - mono6 * rocky * (0.36 * joint6 * (1.0 - smoothstep(2.0, 6.0, metres)) + 0.27 * smoothstep(0.52, 0.74, m6) - 0.16 * smoothstep(0.45, 0.25, m6)); N = normalize(N + mono6 * 0.5 * (n6 - 0.5) * vec3(-sin(s6), 0.0, cos(s6))); }
+  }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
