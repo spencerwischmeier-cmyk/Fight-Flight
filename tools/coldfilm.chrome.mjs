@@ -1,6 +1,6 @@
 // The first take-off film after a cold start, on the real page: Fly is pressed the moment the title is up, and the film goes a sixtieth of a second a drawn frame, as on a phone, however slow this machine is.
 // Says at which second of the film the airfield, its crew and its trees were there, and what was still to be made; a picture as the film begins, whenever its shot changes, and when the crew comes.
-//   GAME=<another copy> node tools/coldfilm.chrome.mjs [name for shots/cold-<name>-*.jpg] [seconds it may take, 240] [film seconds, 7] [sky]
+//   WAIT=8000 (thousandths of a second at the title first) GAME=<another copy> node tools/coldfilm.chrome.mjs [name for shots/cold-<name>-*.jpg] [seconds it may take, 240] [film seconds, 7] [sky]
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ try {
   page.on('pageerror', e => { errors++; say('[pageerror] ' + String(e).slice(0, 300)); });
   page.on('console', m => { if (m.type() === 'error' && !/GPU stall|fallback to software|404|service ?worker/i.test(m.text())) { errors++; say('[console error] ' + m.text().slice(0, 300)); } });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&takeoff=1&gov=0&q=best`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.takeoff', { timeout: 100000, polling: 50 }); say('the title is up');
+  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.takeoff', { timeout: 100000, polling: 50 }); say('the title is up'); if (process.env.WAIT) { await new Promise(r => setTimeout(r, +process.env.WAIT)); say(`Fly after ${process.env.WAIT} ms more: ` + JSON.stringify(await page.evaluate(() => ({ warm: !!window.__game.warm, short: window.__game.scenery.fieldShort })))); }
   await page.evaluate(sky => {
     const G = window.__game, F = G.takeoff, step = F.step, named = {}; G.jet.scene.traverse(m => { if (m.name) named[m.name] ??= m; }); window.frames = 0;
     F.step = dt => { window.frames++; return step.call(F, window.still ? 0 : 1 / 60); };

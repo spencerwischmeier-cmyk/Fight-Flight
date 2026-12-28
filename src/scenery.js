@@ -1932,7 +1932,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     // the harbour towns: { name, island, x, z (the middle of the waterfront), y, inland (the way inland, radians) }
     towns: towns.map(t => ({ name: t.name, island: t.island, x: t.x, z: t.z, y: t.height, inland: t.inland })),
     trees, life,
-    fieldSoon,
+    fieldSoon, get fieldShort() { return !!close && (!close.ready || close.crew.tasks.length > 0 || around.tasks.length > 0); },      // (whether any of it is still to be made)
     finishTowns: near => { for (const t of towns) t.mesh.finish(near); for (let k = 0; k < 400 && trees?.wanting; k++) trees.wanting(); },      // (all of them at once, for pictures and tests)
     // the gorge on Cleftmoor: a list of points down its middle, sea to sea: { x, z, width (of the water), floor (its height), heading };
     // with .arms (the same lists), .arches { x, z, top, under, gap, heading } and .falls (gorge.js, publish). Null without islands

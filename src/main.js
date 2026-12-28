@@ -315,7 +315,7 @@ function preparing() {                        // the shaders first, then the pic
 // `game.held`: how long the last one was, in frames and milliseconds. ?noorder=1: as it was.)
 let holding = null;                           // { t, n }: since when, and how many frames
 function holdOn() {
-  if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers)) return;
+  if (STILL || NOORDER || NOWARM || lost || (game.warm && !ordering && !newcomers && !game.scenery?.fieldShort)) return;
   holding = { t: performance.now(), n: 0 }; document.body.classList.add('holding'); ui.status.textContent = 'Getting ready'; ui.status.hidden = false;
 }
 function hold() {                             // true while the flight waits
