@@ -66,7 +66,7 @@ export function oneList(gl, state) {
     const l = parts.get(p), t = l?.map(s => texts.get(s)); if (l?.length !== 2 || !t.every(w => w?.asked)) { l?.forEach((s, i) => { const w = t[i]; if (w && !w.made) { say(s, w.t); make(s); w.made = true; } }); link(p); return; }
     let q = null; try { q = inOneList(t[0].t, t[1].t); } catch (e) { console.warn('one list', e); }
     if (q) { build(l, q.v, q.f); const b = { data: new Float32Array(q.fours * 4), hi: -1, l: null, spots: q.spots, by: new Map(q.spots.map(s => [s.name, s])), n: -1, was: [t[0].t, t[1].t] }; boxes.set(p, b); list.shaders++; } else build(l, t[0].t, t[1].t);
-    t.forEach(w => { w.made = true; }); link(p);
+    t.forEach(w => { w.made = true; w.t = null; }); parts.delete(p); link(p);      // (the text is let go of: a hundred shaders' are six megabytes)
   };
   // three.js asks what the finished shader looks for: the list's names are given beside the chip's own
   gl.getProgramParameter = (p, w) => {

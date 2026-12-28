@@ -56,6 +56,26 @@ but on phones it is known to be dear. **Do not put a blur over the flying pictur
 - Memory: 39 textures, 74 MB (two of 2048x2048 with their smaller copies are 43 of it; the clouds' noise 9), and about
   24 MB more for the picture's own targets at 1688x780. 48 shaders. 77,000 triangles with the shadows' share.
 
+## Round 31 (BEAT): what is said to the chip, and what is made behind the title
+
+- **`src/few-words.js`, `src/one-list.js`** stand between three.js and the chip (put on in `main.js` as the renderer is made; `?allwords=1` leaves both out, `?manylists=1` the second). In Safari every call of WebGL is written down and carried to another process, so what counts is how many there are. Calls a frame, real page, all passes, round 30 and now (`tools/glwords.chrome.mjs <copy> <copy> full`, 80 s for two copies; the counts are the same on any chip):
+
+  | | Air | Seat | Fight | Runway | Deck | Hangar |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Round 30 | 1,048 | 986 | 1,180 | 1,031 | 1,094 | 1,194 |
+  | Now | 401 | 408 | 454 | 413 | 454 | 493 |
+
+  - *Pictures* (301 a frame, now 70): three.js gives each shader's pictures the slots 0, 1, 2 ... afresh. Here a picture keeps one of the 32 slots and a shader is told once where it is. A frame has 57 pictures, so some give way: which ones, `giveWay` says (by age, the plain way, all 57 went round and nothing was gained). Pairs that take turns (clouds, the light meter) share a slot: `words.inTurns`.
+  - *Numbers* (373, now 80): `uniform vec3 uWind;` becomes `#define uWind uList[7].xyz` as the text goes to the chip, three.js goes on by name, and the list goes over in one call before a draw if anything in it changed. Taken in: names like `uWind` (a small u, a capital) and three.js's matrices, eye, lamps and shadow matrix. Left out: lists looked up by a counted place, whole numbers, half precision, and a name used for anything else in the same text. **A new shader needs nothing for it**, but `uSomething` should not also be a local name, or it stays a call of its own. If a chip refuses a text so written, that shader is built again as it was (`game.words.list.back`: 0 here).
+  - *Switches* (155, now 86) are said when something is drawn or wiped, *instance lists* only if they changed (126, now 70: a foe's colour went over every frame).
+  - Is it the same? `tools/samewordstest.node.mjs [frames] all` writes down what three.js says and what the chip hears, and holds the two together at every draw: 147,000 draws in nine scenes, the ship and ten missions, 3.6 million numbers and pictures, no difference (a fault put in on purpose is found). `samelook`, eight views: 0.00 to 0.10 on the mean, as two pictures of one copy.
+  - What it costs: `glwords ... time` (script alone, the copies turn about) says the same within the noise in Chrome, where a call is cheap (1.98 to 2.01 ms in the air, 2.49 to 2.44 in a fight). **That it saves time on an iPhone is reckoned, not measured.**
+  - A draw of those made ahead was refused by the chip every time (a shadow not drawn yet came as a plain picture): it gets a blank of the right kind now, and there is no complaint left in any view.
+- **A flight's first frames** (`tools/firstframe.chrome.mjs <copy> <copy>`: the real page, Chrome's profiler, frame by frame; also another sky): the hangar's hall went on being made after Fly was pressed, its men 7 to 15 ms each in the first dozen frames. It waits now. First frame 57 to 50 ms, second 20 to 9, least of four runs each. The rest of the first frame is spread thin (the first run of the fight, the display and `begin`).
+  Another sky by the button is 85 ms of script here under a fade of 0.8 s: left.
+- **Made behind the title** (`titletime`, three runs each, turn about): 2,352 and 2,121 ms before, 1,939 and 1,861 now. A face without small lists made on the way (`base.js`), a town's map (47 ms to 11 each), the relief round the airfield, the ice. All held against the old ones: the same to the last number. Pieces over 4 ms are nearly as many as before (116 to 115): the frames there carry several makers with 4 ms each.
+- **The ship**: from her deck nothing is seen of what lies under it. `underDeck(eye)` asks whether every line from the eye to a box goes through the deck's sheet; `tidying({ floor })` gives what lies lower places of its own; her hull has a second list for it (`lidded`). 189,000 to 181,000 triangles behind him on the catapult, 203,000 to 164,000 further aft with all that `in-sight` leaves out. The aim of 140,000 is not reached: 52,000 are the islands, 20,000 the crew, 19,000 the parked aircraft, 35,000 his own with its shadow.
+
 ## Round 30 (BEAT): the aircraft's shadow from a short list, trees by tiles, long frames found by time
 
 - **`src/shade-shape.js`.** What throws the aircraft's shadow (on itself, the runway, the seat) is a second list of triangles over the same corners: a corner goes when the surface moves by less than 7 mm (3 in the seat; a dot of the shadow's picture is 25 mm, its edge some 90 soft). Laid out in `onBeforeShadow`, taken back in `onAfterShadow`; flaps, bent wings, open wells work as before, a piece with a hole in it throws from its whole list.
