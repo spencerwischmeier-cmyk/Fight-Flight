@@ -99,10 +99,16 @@ export class Stage {
    
     document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
   }
-  skip() { if (this.film && this.film.t > 2) this._cut(); }
+  // Something else than a boss that is worth a look (a wall of ice coming down): the eye stands at `eye` and looks at `at` (a Vector3 whoever asked moves on), for `s` seconds; his aircraft flies on level and unhurt, no
+  // card; any button ends it after a second. false: not now
+  glimpse({ s = 3.4, eye, at, fov = 50 } = {}) {
+    if (this.film || !this.films || !eye || !at || !globalThis.document?.body?.classList || !game.rig || game.started === false || game.combat?.player.dead || game.replay?.on) return false;
+    this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov }); this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
+  }
+  skip() { if (this.film && this.film.t > (this.film.glimpse ? 1 : 2)) this._cut(); }
   _cut() { if (!this.film) return; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig) game.rig.started = false; if (game.world) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); }
   _card(up) {
-    const el = this.el ??= document.getElementById('boss-card'); if (!el?.children?.length) return; el.hidden = !up; if (!up) { el.classList.remove('named'); return; }
+    const el = this.el ??= document.getElementById('boss-card'); if (!el?.children?.length) return; el.hidden = !up; el.classList.remove('named'); el.querySelector('u').hidden = true; if (!up || !this.on) return;
     el.querySelector('b').textContent = this.name; el.querySelector('i').textContent = this.o.line ?? this.T.line; el.querySelector('u').hidden = true;
   }
   // any button of the pad, a key or a touch, once whatever was down as it began has been let go
@@ -112,17 +118,18 @@ export class Stage {
   }
   _filmStep(dt) {
     const f = this.film, C = game.combat, P = C.player, fl = game.flight; f.t += dt; P.invuln = Math.max(P.invuln, 0.5);
-    if (f.t > 2 && !f.asks) { f.asks = true; const u = this.el?.querySelector?.('u'); if (u) u.hidden = false; }
+    if (f.t > (f.glimpse ? 1 : 2) && !f.asks) { f.asks = true; const u = this.el?.querySelector?.('u'); if (u) u.hidden = false; }
     // (never into a hill, nor into the ship itself, while he looks elsewhere)
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;
     // (nobody sees it: his aircraft comes round until the thing is ahead of him and a little to one side, so that it is there when the picture is his again)
-    if (this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = f.end ? (d < 0 ? 0.6 : -0.6) : d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
+    if (!f.glimpse && this.F && this.F.dist > 800 && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), off = to - fl.heading, d = Math.atan2(Math.sin(off), Math.cos(off)), side = f.side ??= d < 0 ? 0.24 : -0.24, w = f.end ? (d < 0 ? 0.6 : -0.6) : d + side; const turn = clamp(w, -0.42 * dt, 0.42 * dt); fl.heading += turn; fl._sync?.(); }
     // (at its end the other way: clear of what is coming down)
     this.hands.y = y; this.hands.brake = !f.end && this.F && this.F.dist < 2600 ? 1 : 0;
-    if (!this.F?.busy || P.dead || f.t >= f.all || (f.t > 2 && this._pressed())) this._cut();
+    if ((!f.glimpse && !this.F?.busy) || P.dead || f.t >= f.all || (f.t > (f.glimpse ? 1 : 2) && this._pressed())) this._cut();
   }
   // where the eye of the film is this moment
   _eye(camera, aspect) {
+    if (this.film.glimpse) { const f = this.film; camera.position.copy(f.eye); camera.up.copy(UP); camera.lookAt(f.at3); camera.near = 1; camera.fov = aspect < 1 ? Math.min(84, f.fov * 1.25) : f.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; }
     const f = this.film, F = this.F, L = this.T.half[2], W = Math.max(this.T.half[0], L); let t = f.t, i = 0; while (i < f.shots.length - 1 && t >= f.shots[i].s) t -= f.shots[i++].s; const s = f.shots[i], k = clamp(t / s.s), cut = i !== f.i;
     const c = Math.cos(F.heading), n = Math.sin(F.heading), at = (v, out) => out.set(F.pos.x + (v[0] * c + v[2] * n) * W, F.pos.y + v[1] * W, F.pos.z + (-v[0] * n + v[2] * c) * W);
     if (cut) { f.i = i; if (game.world) game.world.reset = true; if (!f.end && (s.his || f.shots.length === 1)) { this.el?.classList.add('named'); if (f.i) { play('bossGroan', null, 0.6); game.haptics?.pulse?.(0.8, 0.3, 500); } } }
@@ -207,6 +214,7 @@ export class Stage {
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
     const C = game.combat, P = C?.player; if (!P) return; if (this.slowT < 9) this.slowT += dt / this.slow; const real = dt / this.slow;
+    if (this.film?.glimpse) { this._filmStep(real); if (!this.on) return; } else if (!this.on && this.peace > 0) { this.peace -= dt; P.invuln = Math.max(P.invuln, Math.min(0.3, this.peace)); }
     if (!this.on) {
       const F = this._ship(); if (F && F.phase !== 'falling') { this.raise({ id: typeof F.S.stage === 'string' ? F.S.stage : '', F, film: false }); return; }
       if (this.omenK > 0 && (C.now - this.omenAt > 0.5 || C.now < this.omenAt)) this.omenK = Math.max(0, this.omenK - dt * 0.4);
@@ -214,7 +222,7 @@ export class Stage {
     }
     const F = this.F; this.age += dt;
     if (!F?.busy) { if (this.falling) this._after(dt); else this.clear(); return; }
-    if (this.film) this._filmStep(real); else if (this.peace > 0) { this.peace -= dt; P.invuln = Math.max(P.invuln, Math.min(0.3, this.peace)); }
+    if (this.film?.glimpse) void 0; else if (this.film) this._filmStep(real); else if (this.peace > 0) { this.peace -= dt; P.invuln = Math.max(P.invuln, Math.min(0.3, this.peace)); }
     if (F.phase === 'falling' && !this.falling) this.fall();
     // how near he is to its skin, metres; under it, its shadow
     _a.copy(P.pos).applyMatrix4(F.inv).multiplyScalar(F.S.scale ?? 1); const h = this.T.half, off = Math.hypot(Math.max(0, Math.abs(_a.x) - h[0]), Math.max(0, Math.abs(_a.y) - h[1]), Math.max(0, Math.abs(_a.z) - h[2])); this.off = off; this.near += (smooth(1500, 60, off) * (F.up ? 1 : 0.5) - this.near) * Math.min(1, dt * 3);
@@ -262,6 +270,7 @@ export class Stage {
 
   // ---------------------------------------------------------------- what is drawn of it in the world
   camera(camera, dt) {
+    if (this.film?.glimpse && !this.on) this._eye(camera, camera.aspect);
     if (!this.on || !this.F?.busy) { if (this.look) for (const m of this.look.all) m.visible = false; return; }
     if (this.film) this._eye(camera, camera.aspect); else if (this.near > 0.01 && (game.rig?.feel ?? 1) > 0 && game.rig?.mode !== 'cockpit') { camera.fov += 5 * this.near * game.rig.feel; camera.updateProjectionMatrix(); }
     const L = this.look ??= new Looks(); L.dt = dt || 0; L.lay(this, camera);
