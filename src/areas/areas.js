@@ -67,7 +67,7 @@ export function installAreas({ emit, hooks, now = () => performance.now(), each 
       const world = worldOf(id);
       if (world === 'home') { drop(); hooks.home(true); }
       else if (up?.id !== world) {
-        drop(); const it = areaOf(id), land = hooks.build(it); land.id = id;
+        drop(); const it = areaOf(id), land = hooks.build(it); land.id = id; emit('area:going', it.area);
         let ok = false; try { ok = await carry(land.making(), mine); } finally { if (!ok) land.gone(); }
         if (!ok) return going?.done ?? at;                    // (somebody has asked for another country meanwhile)
         hooks.home(false); up = land; hooks.answer(it, land); land.show(true);
