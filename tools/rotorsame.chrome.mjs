@@ -34,6 +34,7 @@ try {
     };
     document.head.insertAdjacentHTML('beforeend', '<style>#hud, #ui, #touch, .btn, button, #radar, canvas ~ * { visibility: hidden !important }</style>');
   }, views[0].sky);
+  await page.evaluate(() => { const C = window.__game.combat, lay = C._layJets.bind(C); C._layJets = (eye, now) => { lay(eye, now); for (const e of C.enemies) if (e.kind === 'heli' && e.alive && !e.wing) C.movingParts.rotors(e, 1.7); }; });      // (staged, it hangs from nobody's orders and would stand there without its rotors)
   let sky = views[0].sky, first = true;
   const V = () => page.evaluate(() => { let m = null; window.__game.jet.scene.traverse(o => { if (o === window.__game.combat.movingParts.rotor) m = o; }); return [m?.count, m?.visible, m?.material.forceSinglePass]; }), pass = once => page.evaluate(once => { const m = window.__game.combat.movingParts.rotor.material; m.forceSinglePass = once; m.needsUpdate = true; }, once);
   const pics = [];
