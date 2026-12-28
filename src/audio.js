@@ -24,7 +24,7 @@ const WORLD = 65536, near = d => d - WORLD * Math.floor((d + WORLD / 2) / WORLD)
 const MUSIC_LEVEL = [0, 0.76, 1.45];         // off, quiet, loud (the owner, playing on his phone: "a little too low across the board"; it was 0.36 and 0.72; 0.68 and 1.3 before the fader after the limiter: as loud as then)
 // ---- the plan of the mix (docs/SOUND.md has the table and how each number was measured: tools/mixlab.mjs)
 // From the top: warnings, the radio, what strikes the jet, the player's own weapons, music, the engine, the air.
-const MADE = 0.17, ENGINE = 1, FX = 0.5, TALK = 1;      // the engine's made layers; the recorded loops' desk; one-shots; the radio
+const MADE = 0.17, ENGINE = 0.9, FX = 0.5, TALK = 1;      // the engine's made layers; the recorded loops' desk; one-shots; the radio
 // What sounds.js says of each clip is kept; these bring the clips to their places against each other (times its gain).
 const TRIM = { gun: 2.3, gunHeavy: 4.5, launch: 1.15, hit: 1.6, hits: 1.9, graze: 0.9, flare: 1.9, shipGun: 3, missilePass: 2, flyby: 1.25, sonicBoom: 1.7, bigBoom: 1.35, strikeNear: 1.5,
   fuelBlast: 1.35, creak: 1.4, breath: 0.8, rattle: 2.2, brakeOut: 2.4, thunderFar: 1.3, thunderNear: 1.4, bombDrop: 1.6, burner: 1.5, burnerLight: 1.3, gearUp: 2, motorLight: 1.5,
@@ -43,13 +43,15 @@ const LOOP = { inside: 0.85, outside: 0.62, burner: 1.15, wind: 0.95, rain: 0.8,
 // How far each thing steps back: [music, engine and air, one-shots] while a voice speaks, while a missile
 // is coming in, both at once, and while the cockpit's own voice speaks. Down in a twentieth of a second; held a moment
 // after the last word, then up over a second or so, so that a string of lines is one step back and not a pumping.
-const STEP = { none: [1, 1, 1], talk: [0.42, 0.5, 0.9], alarm: [0.62, 0.6, 1], both: [0.38, 0.42, 0.9], cockpit: [0.4, 0.42, 0.7] };
+// (the music steps back less since the evening of Dec 27: the owner, flying: "a little too low")
+const STEP = { none: [1, 1, 1], talk: [0.46, 0.46, 0.9], alarm: [0.59, 0.55, 1], both: [0.43, 0.39, 0.9], cockpit: [0.44, 0.39, 0.7] };
 const GIVEWAY = 0.4;                          // the radio, for exactly as long as the cockpit's own voice speaks
 const UNDER = 0.6;                            // and an ordinary line while a missile is on its way: the alarm was 3 dB under a call's words (round 22), now it is over them. Not the lines that say so themselves (urgency 7 and more)
 const DOWN = 0.05, UP = 0.45, HOLD = 0.45;
 // How the flying's music sounds in each of the conductor's states: [loudness, how much of its top is left (Hz), what is added over 2.5 kHz (dB)].
 // 'fight' is the piece untouched: the owner once found the music too low, so nothing here takes from it while anybody is near.
-const HEAT = { fight: [1, 20000, 0], lift: [1.13, 20000, 2.5], rest: [0.75, 1600, 0], still: [0.75, 1600, 0] };
+// (and once more on Dec 27, flying: 2 dB up for all of it, and the engines near 1 dB down, and while it rests it keeps its middle and is only a little further off: cut at 1600 Hz a phone's loudspeaker played next to nothing of it)
+const HEAT = { fight: [1.28, 20000, 0], lift: [1.42, 20000, 2.5], rest: [1.1, 5500, 0], still: [1.1, 5500, 0] };
 const AFTER = { boss: 1, storm: 1, north: 1, dawn: 1 };      // moods with one piece only: when it has run out a fight's piece follows, then it again (a duel plays its own over and over, a low run rests and begins again)
 const SILENCE = 'data:audio/wav;base64,' + btoa('RIFF' + '\x44\x03\0\0' + 'WAVEfmt ' + '\x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0' + 'data' + '\x20\x03\0\0' + '\x80'.repeat(800));      // (a tenth of a second of nothing: what the spare deck plays at the first tap, so that code may start it later)
 // Ten engines out of seven recordings (round 12): what sort of engine this is, by what the hangar says of the aircraft, and what

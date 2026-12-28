@@ -389,10 +389,18 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - New checks: `missionleave` (every mission broken off five ways), `tableleavewhole.mjs`, `menuwalk` (every page by controller alone), `foesagaintest`, `jumble`, `waydoubt`, `holding`, `swupdate`.
 - In a check, a browser started by puppeteer is a session of its own: priority given to the shell does not reach it.
 
+## Added in round 27 (Dec 27, half past seven)
+
+- Black coats keep their black: `ink` in a sky's line of `src/grade.js` (0 to 1: how much of the film of sky light a near-black paint is spared).
+- The storm has one bright gap at the horizon toward the sun: `gapAt` in `src/atmosphere.js`, `gap` in `src/sky.js`.
+- A closed air brake opens on a box with frames (`src/aircraft/duct-look.js`); a rim of the skin keeps its own normal (turned to the eye it was a line of black dots).
+- Pages melt into one another (`src/menu-pages.js`): one half-size picture of the old page at the press. The title and the main menu frame the aircraft whole (`src/hangar-visit.js`). `tools/pagefilm.chrome.mjs` films every crossing.
+- `tools/edgereal.mjs` finds lone dark dots in the real picture and names the piece they lie on.
+
 ## Added in round 26 (Dec 27, half past five)
 
 - `src/aircraft/pipe-look.js`: what the engines' pipes, petals and the plates round them look like, read by `withPetals` in `src/jet.js`.
-- Woods are patches of thirty photographed trees (`art/trees-3.webp`, baked by `tools/bakestands.py`); the turf is `art/soil-2.webp` (`tools/bakesoil.py`). Single trees only near by (`src/around.js`).
+- Woods are patches of thirty photographed trees (`art/trees-4.webp`, baked by `tools/bakestands.py`); the turf is `art/soil-2.webp` (`tools/bakesoil.py`). Single trees only near by (`src/around.js`).
 - The flight display has one hand for every word and line (`wordAt`, `lineOf` in `src/hud.js`): draw with these, nothing under 11 points.
 - On the table the island rises as a net of lines and fills in (`src/briefing-ground.js`).
 - `tools/killreal.chrome.mjs` draws six frames before a picture; `lookreal`, `landreal`, `killreal` know `DPR=`: judge at 2 or 3.
@@ -400,7 +408,7 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 ## Added in round 25 (Dec 27, three in the afternoon)
 
 - `src/aircraft/seat-show.js` (the empty seat under the glass, three kinds by age), `src/aircraft/footwell.js` (what lies under the pilot's feet: heel plates, pedals, looms). Both are built with the cockpit; nothing to call.
-- `src/jet-pics.js` and `art/jets-1.webp`: the twenty small photographs of the aircraft in the lists. Written by `tools/jetpics.chrome.mjs`: take them again when paint or the hall's light change (a NEW name, and into `ART` in `src/shell.js`).
+- `src/jet-pics.js` and `art/jets-2.webp`: the twenty small photographs of the aircraft in the lists. Written by `tools/jetpics.chrome.mjs`: take them again when paint or the hall's light change (a NEW name, and into `ART` in `src/shell.js`).
 - `fillScreen()` in `src/shell.js`: on an iPhone held upright and installed the page is laid out a status bar short; this gives it the full height (`html.tall`).
 - The hall's floor shows the aircraft as a small picture of its own (`_twin` in `src/jet.js`), drawn only while the hall is open.
 - Checks new: `tallpage.chrome`, `fillscreentest`, `hallhourtest`; `tools/facing.mjs` finds sheets that face away from the pilot.
@@ -441,7 +449,7 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 - **Menus**: pages in `src/menu-pages.js` (pilot, settings, pause, debrief), what is new said by `tell`; docs/MENUS.md. A new opaque page goes into `pages` in `src/main.js`: nothing is drawn behind it.
 - **Combat**: the snap turn (`SNAP` in flight.js, `flight.snap`, `flight.snaps`), riding the missile (`RIDE` in killcam.js). News: `snap`, `snap:past`, `snap:seen`, `chain`, `goneby`, `enemy:rattled`, `enemy:last`, `friend:roll`. `combat.player.run`: the longest run of a flight.
 - **The burst** is 49 baked pictures of burning fuel (`art/burst.webp`, `burst-heat.webp`; docs/FIRE.md); `explode` lights what is round it.
-- **Land**: photographed trees (`art/trees-3.webp`), outcrops as shapes (`src/crags.js`; `CLEAR` keeps them off targets).
+- **Land**: photographed trees (`art/trees-4.webp`), outcrops as shapes (`src/crags.js`; `CLEAR` keeps them off targets).
 - **The hall** stands open to the evening (`src/hangar-room*.js`, grade `hall`, no `meter`).
 - **The start**: scripts have addresses that say what is in them (`node tools/preload.mjs` writes them, last of all after a merge); `src/sky-env.js` `ready()`.
 
