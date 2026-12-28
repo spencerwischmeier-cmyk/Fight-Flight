@@ -46,12 +46,12 @@ export function under(x, z, y) {
 // Is there rock at a place in the hall's line (for shots, and for what stands in it)?
 export const clear = (x, y, z) => { const q = alongCave(x, z); return !!q && y > floorAt(q.s) && y < roofAt(q.s, q.side); };
 // Hold his aircraft in it: off the walls sideways, the nose turned along them as a hand on a rail; under the vault. f: the flight ({ pos, forward, _turnWorld }); ox, oz: the world's metres of the country's middle, wrap: its short way round.
-// Says whether he was touching. (Asked in every step of the flight: src/areas/bring.js)
+// Says whether he was touching, or null if he is not in the hall at all. (Asked in every step of the flight: src/river-run.js)
 const UP = { x: 0, y: 1, z: 0 }, W = 17, TOP = 24, AT = {};
 export function hold(f, ox, oz, wrap) {
-  const P = f.pos, x = wrap(P.x - ox), z = wrap(P.z - oz), was = cave.inside; if (!cave.open || x < -5700 || x > -3100 || z > -10700 || z < -13000) { cave.inside = false; return false; }
+  const P = f.pos, x = wrap(P.x - ox), z = wrap(P.z - oz), was = cave.inside; if (!cave.open || x < -5700 || x > -3100 || z > -10700 || z < -13000) { cave.inside = false; return null; }
   const q = alongCave(x, z, ROOM), k = q && P.y < floorAt(q.s) + highAt(q.s) + (was ? 60 : -8) && P.y > floorAt(q.s) - 60 && (was || (Math.abs(q.side) < halfAt(q.s) && (q.s < 40 || q.s > LONG - 40)));          // (nobody gets in but by its two doors)
-  cave.inside = !!k; if (!k) return false; const s = cave.s = q.s, side = cave.side = q.side; if (s < 25 || s > LONG - 10) return false;
+  cave.inside = !!k; if (!k) return null; const s = cave.s = q.s, side = cave.side = q.side; if (s < 25 || s > LONG - 10) return false;
   let hit = false; const h = halfAt(s) - W, F = f.forward;
   if (Math.abs(side) > h) {
     const to = Math.sign(side), c = caveAt(s, to * h, AT), nx = c.dz * to, nz = -c.dx * to; P.x += (c.x - x); P.z += (c.z - z); hit = true;          // (n: away from that wall)

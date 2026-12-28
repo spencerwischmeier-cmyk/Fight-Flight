@@ -47,10 +47,10 @@ export const LONGVEIL = {
       goal: 'Burn the powder', plan: 'Burn the four powder stores in the hall', mood: 'boss',
       objective: { type: 'job' }, at: { ...V(-4150, -8950), y: 230, toward: V(-4950, -10300) },
       tips: [{ at: 1.2, toast: 'Powder on both quays' }],
-      done: { toast: 'The furnace door stands open', say: 'i48Door' }, rest: 0,
+      done: { toast: 'All the powder burns' }, rest: 0,
     },
     {
-      goal: 'The furnace', plan: 'Hit the great furnace at the end of the hall', mood: 'boss',
+      goal: 'Round, and the furnace', plan: 'Hit the great furnace at the end of the hall', mood: 'boss',
       objective: { type: 'job' }, at: { ...V(-4150, -8950), y: 230, toward: V(-4950, -10300) },
       done: { toast: 'The roof is coming down', say: 'i48Out' }, rest: 0,
     },
@@ -74,6 +74,7 @@ export const LONGVEIL = {
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {};
 export class LongVeil extends Veil {
+  static UP = UP;          // (the river up to the fall: what a stand-in follows)
   constructor(...a) {
     super(...a); const w = this.was; this.state = cave; cave.open = !w?.fell; this.passes = w?.passes ?? 0; this.burnt = w?.burnt ?? 0; this.leg = 'in'; this.was1 = false; this.col = null; this.wet = 0; this.shots = w?.shots ?? 0; this.scraped = 0; this.sat = !!w?.fell;
     this.stores = []; this.guns = []; this.pool = []; this.furnace = null; this.helis = []; this.bargeS = 0; this.gone = w?.gone ?? false; this.leftOver = w?.left ?? STORES.map((_, i) => i); this.gunsLeft = w?.gunsLeft ?? [0, 1];
@@ -87,9 +88,8 @@ export class LongVeil extends Veil {
     if (n <= 1) { const K = { gunHit: 2.2, flakHit: 6, flakEvery: 1.9 }; this.pool = this.stand(POOL.map((p, i) => ({ kind: i === 1 ? 'missile' : 'gun', ...p, k: i === 1 ? { armour: 60, mslEvery: 15 } : { armour: 60, ...K } }))); if (n === 0) for (const r of this.pool) this.sleep(r); }
     if (n === 1) for (const r of this.pool) this.sleep(r, false);
     if (n >= 2) this.dropBarge();
-    if (n >= 3 && n <= 4 && !this.stores.length) this._lay(n);
-    if (n === 2 && !this.stores.length) this._lay(n);
-    if (n === 4) this._open();
+    if (n <= 4 && !this.furnace) this._lay(n);          // (from the beginning: whoever flies in before he is told to finds all of it there)
+    if (n === 4) this.opens = 2.5;
     if (n === 5) this._fall();
     if (n === 6 && !this.sat) this._sit(); void run;
   }
@@ -101,16 +101,16 @@ export class LongVeil extends Veil {
   }
   // the furnace behind its door cannot be locked, or hurt
   _shut(on) { const r = this.furnace, e = r.e; if (on) { r.k1 = e.k; e.k = { ...e.k, shy: () => 0 }; e.safe = true; r.hp = e.hp; } else { e.k = r.k1; e.safe = false; e.hp = e.maxHp; } r.shut = on; }
-  _open() { if (!this.furnace) return; this._shut(false); for (const r of this.guns) this.sleep(r, false); this._cave()?.red?.(0.35); this.tell.boom?.(this.at3(FURNACE[0], FURNACE[1], 20, _v), 0.7, 'bigBoom'); }
+  _open() { if (!this.furnace) return; this._shut(false); this.tell.toast('The furnace door stands open', 'good'); this.once('i48Door', 6, 0.2, 9); for (const r of this.guns) this.sleep(r, false); this._cave()?.red?.(0.35); this.tell.boom?.(this.at3(FURNACE[0], FURNACE[1], 20, _v), 0.7, 'bigBoom'); }
 
   // ---- the barge: up the river ahead of him, and into the water as he comes round the last bend
   _barge() { const B = this.thing('boats'), L = river('The Amber', 'The Long Veil', { from: [-4700, -9600], to: [-5200, -11182] }); this.way = L; this.bargeS = this.gone ? 1 : 0; const p = L[0], q = this.map(this.here(p[0], p[1], 0, _v), {}); this.boat = B?.put?.('barge', { x: q.x, z: q.z, h: 0.3, v: 9, deep: 0.9, lamp: 1, nets: 1, crew: 3 }) ?? null; this.B = { x: q.x, z: q.z, on: true }; }
   dropBarge() { if (this.boat) this.thing('boats')?.drop?.(this.boat); this.boat = null; if (this.B) this.B.on = false; }
   _sail(dt) {
-    const L = this.way, B = this.B; if (!B?.on) return; const d = this.far(this.here(IN.x, IN.z, 0, _v)), want = clamp(1 - (d - 1500) / 5200, 0.15, 1); let v = clamp((want - this.bargeS) * 0.5, 0.004, 0.03); if (d > 5200) v = 0.004; this.bargeS = Math.min(1.02, this.bargeS + v * dt);
+    const L = this.way, B = this.B; if (!B?.on) return; const d = this.far(this.here(IN.x, IN.z, 0, _v)), want = clamp(1 - (d - 1900) / 4600, 0.15, 1); let v = clamp((want - this.bargeS) * 0.5, 0.004, 0.055); if (d > 5200) v = 0.004; this.bargeS = Math.min(1.02, this.bargeS + v * dt);
     const u = Math.min(0.9999, this.bargeS) * (L.length - 1), i = Math.floor(u), k = u - i, a = L[i], b = L[Math.min(L.length - 1, i + 1)], x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; this.map(this.here(x, z, 0, _v), B); const h = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
     if (this.boat) { this.boat.x = B.x; this.boat.z = B.z; this.boat.h = Number.isFinite(h) && (b[0] !== a[0] || b[1] !== a[1]) ? h : this.boat.h; this.boat.v = 11; }
-    if (this.bargeS > 0.55) this.once('i48Watch', 6, 0, 8); if (this.bargeS >= 1) { this.gone = true; this.here(IN.x, IN.z + 40, 0, _w); _w.y = 104; for (let j = 0; j < 8; j++) this.C._spawn?.('spray', _w, (Math.random() - 0.5) * 30, 9 + 9 * Math.random(), 14 * Math.random(), 2.6, 6, 26); this.dropBarge(); }
+    if (this.bargeS > 0.55) this.once('i48Watch', 6, 0, 8); if (this.bargeS >= 1) { this.gone = true; this.here(IN.x, IN.z + 40, 0, _w); _w.y = 104; for (let j = 0; j < 8; j++) this.C._spawn?.('foam', _w, (Math.random() - 0.5) * 30, 9 + 9 * Math.random(), 14 * Math.random(), 2.6, 6, 26); this.dropBarge(); }
   }
   send() { const p = this.here(V(-3700, -9900).x, V(-3700, -9900).z, 0, _w), q = this.here(V(-4800, -10100).x, V(-4800, -10100).z, 0, _v), path = [{ x: p.x, z: p.z }, { x: q.x, z: q.z }]; const l = this.C.spawnHelis?.({ n: 2, x: p.x, z: p.z, path, high: 130, hold: 6 }) ?? []; this.helis.push(...l); return l.length; }
 
@@ -123,7 +123,7 @@ export class LongVeil extends Veil {
     if (this.leg === 'round') { const q = this.here(V(-4150, -8950).x, V(-4150, -8950).z, 0, _v), d = this.here(IN.x, IN.z, 0, _w), F = P.fwd, l = this.far(d); if (this.far(q) < 900 || (l > 1100 && l < 3600 && P.pos.z > d.z && Math.abs(P.pos.x - d.x) < 0.45 * (P.pos.z - d.z) && ((d.x - P.pos.x) * F.x + (d.z - P.pos.z) * F.z) / l > 0.8)) this.leg = 'in'; }
     else if (this.leg === 'in' && !in1) { const d = this.here(IN.x, IN.z, 0, _w); if (P.pos.z < d.z - 260 || (this.far(d) > 5200)) this.leg = 'round'; }
   }
-  _splash() { const C = this.C, P = C.player; for (let i = 0; i < 10; i++) { _v.copy(P.pos).addScaledVector(P.fwd, 30 + 25 * i); _v.x += (Math.random() - 0.5) * 46; _v.y += (Math.random() - 0.5) * 30; C._spawn?.('spray', _v, P.fwd.x * 90, -20, P.fwd.z * 90, 0.9, 6, 30); } }
+  _splash() { const C = this.C, P = C.player; for (let i = 0; i < 10; i++) { _v.copy(P.pos).addScaledVector(P.fwd, 30 + 25 * i); _v.x += (Math.random() - 0.5) * 46; _v.y += (Math.random() - 0.5) * 30; C._spawn?.('foam', _v, P.fwd.x * 90, -20, P.fwd.z * 90, 0.9, 6, 30); } }
   // two fighters who saw the cliff spit out an aircraft
   _waiting() { if (this.waited || this.phase > 4) return; this.waited = true; const p = V(-1500, -9400); this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 700, V(-3400, -10600), { hold: 5 }); this.tell.toast('Fighters, waiting outside', 'bad'); }
   again() { // back on the river, pointing at the water
@@ -142,18 +142,18 @@ export class LongVeil extends Veil {
     this.sat = true; cave.open = false; cave.inside = false; this.dustT = 14; const S = this._cave(); S?.shut?.(); this.at3(LONG + 80, 0, 40, _v); this.tell.boom?.(_v, 1, 'glacierFall'); this.C.scars?.columns?.add?.(_w.copy(_v), 0.8, 900, this.C.now);
     for (let i = 0; i < 6; i++) this.after3(0.15 + i * 0.4, () => { this.at3(LONG + 70, (Math.random() - 0.5) * 110, 20 + 60 * Math.random(), _v); this.C.groundBlast?.(_v, 1.8); });
   }
-  _pour(dt) { if (!(this.dustT > 0)) return; this.dustT -= dt; if ((this.d1 = (this.d1 ?? 0) - dt) > 0) return; this.d1 = 0.12; const C = this.C; this.at3(LONG + 90, (Math.random() - 0.5) * 120, 20 + 60 * Math.random(), _v); C._spawn?.('dust', _v, 13, 5, 34, 6, 16, 90); this.here(IN.x + (Math.random() - 0.5) * 300, IN.z + 60, 110, _w); C._spawn?.('spray', _w, 0, 12, 22, 5, 20, 90); }
+  _pour(dt) { if (!(this.dustT > 0)) return; this.dustT -= dt; if ((this.d1 = (this.d1 ?? 0) - dt) > 0) return; this.d1 = 0.12; const C = this.C; this.at3(LONG + 90, (Math.random() - 0.5) * 120, 20 + 60 * Math.random(), _v); C._spawn?.('dust', _v, 13, 5, 34, 6, 16, 90); this.here(IN.x + (Math.random() - 0.5) * 300, IN.z + 60, 110, _w); C._spawn?.('foam', _w, 0, 12, 22, 5, 20, 90); }
 
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; if (n < 6) this._round(dt); if (this.B?.on) this._sail(dt); this._pour(dt);
     this.fallen(this.guns, r => { this.gunsLeft = this.gunsLeft.filter(i => i !== r.i); this.shots++; });
-    if (n === 0) { f.far = Math.max(0, this.far(this.here(IN.x, IN.z, 0, _v)) - 1500); f.complete = this.gone && this.pt > 3; if (this.pt > 75) this.bargeS = Math.max(this.bargeS, 0.98); }
+    if (n === 0) { f.far = Math.max(0, this.far(this.here(IN.x, IN.z, 0, _v)) - 1500); f.complete = (this.gone || this.inS) && this.pt > 3; if (this.inS) this.gone = true; if (this.pt > 75) this.bargeS = Math.max(this.bargeS, 0.98); }
     else if (n === 1) { const left = this.fallen(this.pool, () => { this.shots++; }); f.total = this.pool.length; f.done = f.total - left; let up = 0; for (const e of this.helis) if (e.alive) up++; f.complete = this.pt > 2 && !left && (!up || this.pt > 45); if (this.pt > 9) this.once('h48Hall', 5, 0, 12); }
     else if (n === 2) { f.far = Math.max(0, this.far(this.here(IN.x, IN.z, 0, _v))); f.complete = this.inS && cave.s > 70; if (this.pt > 26) this.once('i48Slow', 5, 0, 8); }
     else if (n === 3) {
       const left = this.fallen(this.stores, r => { this.burnt++; this.leftOver = this.leftOver.filter(i => i !== r.i); this.fire(r); if (this.burnt === 1) this.once('v48Men', 5, 0.8, 9); }); f.total = STORES.length; f.done = STORES.length - left; f.complete = left === 0 && this.stores.length > 0;
-      if (this.outs >= 1 && left) this.once(left === 1 ? 'i48One' : 'i48Again', 5, 0.6, 9);
-    } else if (n === 4) { const r = this.furnace; f.total = 1; f.done = r && !r.e.alive ? 1 : 0; f.complete = !!r && this.pt > 0.3 && !r.e.alive; if (r?.shut) r.e.hp = r.hp; if (f.complete) { this.fire(r); this.at3(FURNACE[0], FURNACE[1], 20, _v); C.groundBlast?.(_v, 4); } if (this.pt > 3 && !this.inS) this.once('h48Eleven', 5, 0, 10); }
+      if (!this.inS && this.pt > 6 && left) this.once(left === 1 ? 'i48One' : 'i48Again', 5, 0.6, 9);
+    } else if (n === 4) { const r = this.furnace; if (r?.shut && !(cave.inside && cave.s < FURNACE[0] + 60) && (this.opens -= dt) <= 0) this._open(); f.total = 1; f.done = r && !r.e.alive ? 1 : 0; f.complete = !!r && this.pt > 0.3 && !r.e.alive; if (r?.shut) r.e.hp = r.hp; if (f.complete) { this.fire(r); this.at3(FURNACE[0], FURNACE[1], 20, _v); C.groundBlast?.(_v, 4); } if (this.pt > 3 && !this.inS) this.once('h48Eleven', 5, 0, 10); }
     else if (n === 5) { this._chase(dt); f.far = Math.max(0, LONG - (cave.inside ? cave.s : LONG)); f.complete = this.pt > 1 && !cave.inside && !P.dead; if (f.complete && !this.sat) { this._film(); this._sit(); } if (this.pt > 1.5) this.once('a48Out', 7, 0, 5); }
     else if (n === 6) { f.left = Math.max(0, 12 - this.pt); f.complete = this.pt > 12; }
     if (this.furnace?.shut && n < 4) this.furnace.e.hp = this.furnace.hp; void run;
