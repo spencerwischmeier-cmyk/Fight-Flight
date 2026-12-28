@@ -23,6 +23,6 @@ export const AREA = {
   scatter: [
     { kind: 'crown', per: 12.5, size: [10, 23], reach: 1200, where: (x, z) => { const s = bankAt(x, z); return s > 26 ? 0 : Math.max(roofAt(x, z) * 1.02, s > -22 ? smooth(14, 0, s) : 0); } },
     { kind: 'palm', colour: [0.034, 0.052, 0.015], per: 26, size: [6, 10], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (c > 10 && c < 160 ? 0.7 : 0); } },
-    { kind: 'tuft', per: 8, colour: [0.15, 0.19, 0.055], size: [2.2, 5], reach: 420, where: (x, z) => { const s = bankAt(x, z); return s > -1 || s < -900 ? 0 : 0.95 * smooth(-22, -8, s) + 0.5 * (1 - roofAt(x, z)) * smooth(-900, -30, s); } },
+    { kind: 'tuft', per: 8, colour: [0.060, 0.082, 0.024], size: [2.2, 5], reach: 420, where: (x, z) => { const s = bankAt(x, z); return s > -1 || s < -900 ? 0 : 0.95 * smooth(-22, -8, s) + 0.5 * (1 - roofAt(x, z)) * smooth(-900, -30, s); } },
   ],
 };
