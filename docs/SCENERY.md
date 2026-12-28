@@ -472,7 +472,7 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **The dark bars in the fields** were the burns' own 40 m to either side: under 0.2 the picture's b is not hollow or spur but the way to the burn, and was read as the deepest hollow there is, a ruled band 80 m wide (worst on Harrow, where around.js darkens hollows: `set: {"uAround": 1}` in sceneryview shows what the page
   shows). `WORN_LEAN` gives such ground a wet strip with a torn edge instead (`spur`; the same in `trees.js`). And the burns wander now (`wander` in bakeburns.py): on the flat they had run dead straight.
 - **Woods** from 260 m on are stands of trees (`stand` in trees.js; pictures 8 below and above, `thicket` in around.js), one every 26 m, 16 to 23 m wide, on the same list of places as before; what shows between crowns from over 100 m is shade (`floor1`). **Outcrops** (`outcrop`, picture 9, `bluff`) take places of the
-  same list on rocky slopes. The sheet of tree pictures is ten wide now (eleven since round 26, but a place on it is still counted in tenths and `PIC_ACROSS` makes them elevenths): whoever reads it divides by 10 (trees.js, around.js twice, `STAND_FRAG`'s k8, scenery.js `vHouse.z`).
+  same list on rocky slopes. The sheet of tree pictures is ten wide now (twelve since round 27, but a place on it is still counted in tenths and `PIC_ACROSS` makes them twelfths; town-paint.js has the same number written out): whoever reads it divides by 10 (trees.js, around.js twice, `STAND_FRAG`'s k8, scenery.js `vHouse.z`).
 - **Kiln Head** has woods, trees and close ground: `WILD` in `LAND_FRAG`, one more home in `Trees`. So has **Lantern Atoll** thorn and bent trees in thickets (`uReef`; none near its houses). (Every island without a town is WILD, but only one of them has a picture of its slopes, and without that there is no wood.)
 - **Fields**: tracks to the farms along every third row or so (`worn9`), pastures with tufts and sheep in flocks (`flock`), drifts of buttercup and sorrel in the meadows (`drift1`).
 - **Far rock** (over 1.9 m a pixel) is asked once more, 1,540 m across, where the look at 61 m is no longer made: buttresses and gullies.
@@ -490,7 +490,7 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Hoarfell**: ridges blown bare (`blown`, by `spur`), blue hollows, wind crust from nearer than 6 m a point (`crust`). The seams between two ways of laying the rock are torn by the beds (`strata`) in the gorge and there: they ran down the walls as if ruled.
 
 **Round 20.**
-- **Trees are photographs** (`art/trees-3.webp`, 195 KB): fir, pine, oak, birch, a thorn bent by the wind, gorse, two stands and an outcrop from `tools/land/trees/`; what there was no photograph of (boulder, reeds, sheep, bramble, log) is grown and drawn in three dimensions by `tools/baketrees.c`, grey, and
+- **Trees are photographs** (`art/trees-4.webp`, 206 KB): fir, pine, oak, birch, a thorn bent by the wind, gorse, two stands and an outcrop from `tools/land/trees/`; what there was no photograph of (boulder, reeds, sheep, bramble, log) is grown and drawn in three dimensions by `tools/baketrees.c`, grey, and
   gets its colour from `tint`. `python3 tools/baketrees.py` lays them out (`--packed`: without growing them again) and leaves `shots/trees.png` to look at. No alpha channel: colours above, how much is there below, for a browser throws away the colour of what is clear. Every picture has one mean brightness (0.10, written as a square root);
   how light each kind is stands in `leafOf`, how wide in `wideOf` (`LEAVES` in around.js), for trees.js, around.js and its shadows alike (the towns have their own widths in scenery.js, `aHouse.w` 5 to 6). Pictures: 0 fir, 1 pine, 2 oak, 3 gorse / boulder, 4 birch (was an old fir), 5 thorn, 6 reeds / sheep, 7 bramble / log, 8 and 10 patches of wood (firs below, leaf trees above; round 26), 9 two outcrops;
   192 x 384 each (`SHEET`), 3.2 MB on the chip, 4.3 with its smaller copies, where the painted ones took 0.9. The painted ones (`treePictures`) are made only where the file cannot be had. **A changed picture needs a new name** (`SHEET`, `ART` in shell.js). `"painted":1` in sceneryview's first view shows the painted ones.
@@ -514,6 +514,15 @@ is in `tools/land/`). The shader (`burn`) draws a thread of dark water there tha
 - **Parked aircraft** had no length since they were first made (`long` was null in `base-yard-jets.js`; `tools/parkedjets.mjs` read the box wrongly): no shadow under any of them and the front half of each painted as its nose. Mended; `basecrewtest` holds it.
 - **The town by night** (`dark1`, TOWN_LIGHT): roofs and walls dark, windows twice as bright.
 - Cost: `woodland`, `drift1` and `woodShade` are asked only where they can be other than nought; that paid for all of it.
+
+**Round 27.**
+- **A wood has a rim.** Its patches (pictures 8 and 10) stand only where the wood goes on all round them; the last fifteen metres are single trees, saplings and bushes, further apart outward (`least`, `most`, `up1`, `deep1` in `aroundPlan`;
+  picture 11, a loose strip with ground between its trees, for the grid of trees.js: `loose`). A closed patch at the edge is a cut-out against bright grass, whatever its foot is painted like. No patch within 20 m of the track.
+- The patches themselves (`clump` in tools/bakestands.py) have a front that runs in and out, young trees and bushes along it. `python3 tools/baketrees.py --stands=art/trees-4.webp art/trees-5.webp` makes only those anew (seconds; the rest is taken from the old sheet).
+- 17,000 trees and bushes at most round the airfield (12,800 before), a third fewer patches.
+- **Runway paint** (`mark`, `scour`, `drag`, `gone` in base-ground.js): worn in fields, dragged along the runway, and what lies under it (tar, stains, tyre marks) shows through.
+- **The shelters' floor** (WEAR_FLOOR): shadows of the chests, the drum and the tug written out by hand (`a2`, `b2`, `d2`, `e2`: move them with `chest` in base-yard.js and `STANDING`), the strip lights as soft streaks in the polish.
+- **Roofs by quarters** (`roofOf` in town-plan.js, with dice of its own so that no house moves).
 
 **Round 26.**
 - **Woods from the air** (`grove` in trees.js; `patch9`, code 8, 10, 18, 20 in `aLook.x` in around.js; pictures by `tools/bakestands.py`, packed by `tools/baketrees.py`): a stand was one photograph of a wood's edge, upright, 26 m from the next: rows of clipped hedge on a dark floor. Now each is a **patch of thirty photographed trees in depth**
