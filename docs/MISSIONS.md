@@ -18,6 +18,7 @@ These files in `src/`, and the `zone: missions` part of `index.html`:
 | `mission-ironwake.js` | Heavy Weather, the third: the cruiser Ironwake in a storm that comes and goes (`Stalk`). |
 | `mission-act2.js`, `mission-swell.js`, `mission-light.js`, `mission-follow.js`, `mission-raid.js`, `mission-last.js`, `mission-drover.js`, `mission-lamps.js`, `mission-raft.js`, `mission-hunters.js`, `mission-show.js` | The second act: its missions, what runs each, and what they share ("Act two" below). |
 | `mission-silence.js`, `mission-icebreaker.js`, `mission-candle.js`, `mission-ice.js`, `mission-cornice.js`; `mission-north.js`, `mission-north-look.js`, `mission-north-plans.js` | The five of round 33 in the second act; what they share, what they draw, and what the briefing's table shows for all ten. |
+| `mission-act3.js`, `mission-lines-3.js`, `mission-sand.js`, `mission-landfall.js`, `-wells`, `-devil`, `-stair`, `-glass`, `-caravan`, `-organ`, `-tamar`, `-patience`, `-books`, `tamarisk.js`, `rides.js`, `landship.js` | The third act, over the desert ("Act three" below). |
 | `mission-limp.js`, `mission-wasps.js` | A moment of their own for two missions of the first act (Midnight Hold, Wasp Season): "Moments" below. |
 | `mission-moments.js` | The same for Last Light, Harrow Watch, Low Tide, Long Shadows, Cold Morning, Salt Road, Slow Freight and a day of the daily sortie (round 22), and `Moment`, what they have in common. |
 | `mission-struck.js` | The same for Nightwharf: the ship struck by lightning, and who comes to fetch him home (round 23). |
@@ -299,6 +300,40 @@ A phase with `{ type: 'job' }` is run by the mission's own class: `JOBS[id]` in 
 - `node tools/missionact2test.chrome.mjs 640 300 moments`: pictures of round 21's moments only.
 - `node tools/missionact2whole.node.mjs small-light` flies one from its briefing to the landing on the real page, in Node (a quarter of an hour); `missionact2test.chrome.mjs` takes the pictures (`shots/a2.jpg`).
 - `node tools/missionact2test.node.mjs [level] [flights] [show]` flies them all, both ways, alone, slow, and from checkpoints; `ONLY=small-light:7` one of them. `tools/missionranks.node.mjs` knows them too.
+
+## Act three (round 33)
+
+Ten missions over the desert, 21 to 30: "The Cinnabar" (docs/AREAS.md has the country, its map and the story). `ACT_THREE`, `JOBS_THREE` and `CLOSING3` in `src/mission-act3.js`, one file a mission, the radio in `src/mission-lines-3.js` (packs 31 to 40;
+a: Sundial, v: Evensong, t: Tamarisk Lead, q: the Quartermaster, w: Ember Two, c: the courier; the words' `how` goes to the studio with them). Everything is `area: 'desert'`; the goal is one of the desert's own places; places in the data are written as they are on the map, metres from the country's middle,
+and turned into metres from the goal by `at('Ninewells')(x, z)`. A mission carries its own `medal` and `plan` (the briefing's table, the form of `PLANS`).
+
+| | Name, place, sky | Kind | What is new in his hands |
+| --- | --- | --- | --- |
+| 21 | **Landfall**, Kettle Point, dawn | Strike | The guns look up at Tamarisk for a quarter of a minute at a time: that is when he goes in (`Landfall._look`: `sleep` and `wake`) |
+| 22 | **Ninewells**, noon | Strike | Not breaking it: what goes off within 80 m of a derrick sets it alight, his own missiles too (`Wells._watch`); lorries that come to burn the rest |
+| 23 | **Dust Devil**, north of Cairn Ridge, dust | Chase | In and out of a storm that travels with the column: a bar of swallowed dust, marks where Evensong heard them, nothing seen from further than 1,250 m |
+| 24 | **The Red Stair**, overcast | Low run | Following somebody round the bends of a canyon; under the arch; the radar on the ridge |
+| 25 | **Salt and Glass**, the Saltglass, noon | Dogfight | Which of the marks is real: no tone, no dust, gone when near, never over 850 m |
+| 26 | **Caravan**, the Long Dunes, dusk | Escort | Dust over a ridge nine seconds before what makes it; gun lorries that run beside the caravan |
+| 27 | **The Organ**, dawn | Chase | Cutting corners between forty pillars; then forty seconds over Tamarisk on the ground |
+| 28 | **Tamar by Night**, Fort Tamar, night | Hold-out | Locks only near, or in the light of the town's flares; two sides at once |
+| 29 | **Old Patience**, the Saltglass, dusk | Hunt | A fortress on tracks from outside inward, with cranes that mend it, against its own walking pace |
+| 30 | **The Quartermaster**, the Saltglass, dusk into night | Last battle | He counts his reserve down on the radio; half of it goes home; the one aircraft that must not be shot down |
+
+### What they share
+
+- `Sand` (`src/mission-sand.js`): the base of every class: `begin(part)`, `step(dt, part, run)`, `points(put, part)` for the marks, `come(n, kind, x, z, height, to)` sends a flight in from a place, `once(key)` says a line once a mission, `after3(s, fn)`, `home(e, x, z)` lets one go (600 points when he is gone, nothing for one shot on his way), `shoot(from, at)` tracer that is only seen, `valley(points)` the middle of a canyon as it really lies.
+- `src/tamarisk.js`: the three old aircraft: friends in a shape of their own (`src/tamarisk-shape.js`), 150 m/s, 30 to 300 m over the ground, flown along a way or round a place; `fight()` hands them over to the fight's own pilots (nobody asks for that yet).
+- `src/rides.js`: lorries, tank lorries, gun lorries. Theirs are ground targets of the fight (twelve places, wrecks included) with a `k` of their own that are moved along a `Road`, or by `r.drive`; ours are friends in nobody's list, as the Morrow is in Long Swell. A kill of one is told to `update(dt, lost)`: the rules never hear of it, so its points are a row of the class's own.
+- `src/landship.js`: Old Patience. She takes the cruiser's place in the fight (`C.cruiser`) and the cruiser's and the submarine's places for parts while she is there (`take`, `off`), so `src/combat.js` knows nothing of her. An engine is `alive` only while both its plates are off; `lostE` says which are gone.
+- What draws them is `src/act3-show.js`, fetched with the briefing (`behind('act3')`), and made there step by step.
+- *New in the rules:* a low run may set its radars' `beam` (`low.beam: { high, reach }`); `tell.scenery()` for a mission's class.
+- *Asked of the country:* `game.scenery.dust.wall({ x, z, dx, dz, half, long, high })` each frame and `.off()` (Dust Devil): where the storm stands. The rules of what is seen in it are the mission's own.
+
+### Flying them in Node
+
+`node tools/sandstest.node.mjs [easy|normal|hard] [flights] [mission,mission or all] [show]`: every mission by three stand-ins (`tools/sandspilots.mjs`), and left alone, over the desert's own heights (`tools/sandsland.mjs`: `src/areas/desert.js`, or a rough one while that is missing); its data, its plan, its lines, what was never heard, what is left behind. `DICE=7 BY=slow HOW=careless` tells one flight in full.
+`ONLY=22,29 node tools/sandsdry.node.mjs` plays the steps of `tools/sandsshots.mjs` on the real page with nothing drawn; `shot.sh 280 env ONLY=22,29 node tools/sandsreal.chrome.mjs` takes their pictures (`shots/a3.jpg`). `node tools/sandview.mjs shots/x.png patience|tamarisk|rides|pieces` draws the act's own shapes without a browser.
 
 ## The jammer and the gunship (round 11)
 
