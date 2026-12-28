@@ -19,14 +19,17 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errs = new Set(); page.on('pageerror', e => errs.add(String(e?.stack ?? e).slice(0, 300))); page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) errs.add(m.text().slice(0, 300)); });
   await page.evaluateOnNewDocument(fs.readFileSync(path.join(root, 'tools/blankchip.js'), 'utf8'));
-  await page.evaluateOnNewDocument(RAN => {      // (RAN='{"name":"Salt Road",...}': with "Show frame rate" on, and that said of the last flight: src/how-it-ran.js)
+  // (WON=20: one who has cleared so many of the campaign, in order)
+  const { story } = await import('../src/acts.js'), WON = process.env.WON ? story().slice(0, +process.env.WON).map(m => m.id) : null;
+  await page.evaluateOnNewDocument((RAN, WON) => {      // (RAN='{"name":"Salt Road",...}': with "Show frame rate" on, and that said of the last flight: src/how-it-ran.js)
     const c = (rank, score, time) => ({ cleared: true, rank, score, time });
     localStorage.setItem('sft-missions', JSON.stringify({ 'last-light': c('S', 5000, 130), 'harrow-watch': c('A', 4000, 190), 'wasp-season': c('B', 6100, 190), 'salt-road': c('A', 6100, 210), 'midnight-hold': c('S', 9100, 240) }));
+    if (WON) localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(WON.map((id, i) => [id, c('SAABA'[i % 5], 5200 + 310 * i, 150 + 17 * i)]))));
     if (RAN) { localStorage.setItem('sft-rate', '1'); localStorage.setItem('sft-ran', RAN); }
     localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
     const go = window.requestAnimationFrame.bind(window); window.__slow = 0; window.requestAnimationFrame = f => go(t => (window.__slow ? setTimeout(() => f(performance.now()), window.__slow) : f(t)));          // (once it is up the game takes a few frames a second: the processor is the photographs')
     window.__pad = null; navigator.getGamepads = () => [window.__pad];
-  }, process.env.RAN ?? null);
+  }, process.env.RAN ?? null, WON);
   await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded', timeout: LONG });
   await page.waitForFunction('document.body.classList.contains("ready")', { timeout: LONG }); said('ready');
   await page.evaluate(() => {
@@ -73,7 +76,8 @@ try {
   await step('main', () => { G.toast('Medal earned: Full hangar', 'good'); $('toast').style.cssText = 'animation:none;opacity:1'; const r = $('radio'); r.hidden = false; r.firstChild.textContent = 'Sundial'; r.lastChild.textContent = 'That one goes on your record, Ember One.'; }, '#start'); await page.evaluate(() => { $('toast').style.cssText = ''; $('radio').hidden = true; });
   await step('acts', () => $('campaign').click(), '#mission-acts', 'wsp');
   await step('acts2', () => { const s = G.menus.acts.slices; s[1].click(); $('mission-acts').classList.add('still'); }, '#mission-acts', 'wp'); await step('acts5', () => { G.menus.acts.slices[4].click(); }, '#mission-acts', 'wsp'); await step('acts8', () => { G.menus.acts.slices[7].click(); }, '#mission-acts', 'w');
-  await step('list', () => G.missions.showAct(1), '#mission-list', 'wp'); await step('list2', () => G.missions.showAct(2), '#mission-list', 'wp'); await step('extras', () => G.missions.showAct('extras'), '#mission-list', 'w');
+  await step('list', () => G.missions.showAct(1), '#mission-list', 'wp'); await step('list2', () => G.missions.showAct(2), '#mission-list', 'wp'); await step('extras', () => G.missions.showAct('extras'), '#mission-list', 'w'); await step('list3', () => G.missions.showAct(3), '#mission-list', 'wsp'); await step('last', () => { const r = [...document.querySelectorAll('#mission-rows .m-row')].at(-1); r.scrollIntoView(); G.menus.tell(r); }, '#mission-list', 'wsp');
+  await step('report', () => { G.missions.showEnd(G.missions.acts.findLast(a => a.won)?.act ?? 1); }, null, ''); await sleep(only && !only.includes('report') ? 0 : 1500); await step('report', null, '#mission-end', 'wsp');
   await step('rivals', () => G.missions.showRivals(), '#mission-list', 'wsp');
   await step('free', () => { $('mission-close').click(); $('ac-back').click(); }, null, ''); await step('free', () => $('fly').click(), '#free', 'wspb');
   await step('pick', () => { $('fr-back').click(); behind('linear-gradient(#8d9391,#c2c5bf 55%,#9b9d98)'); for (const w of G.hangar.weapons) G.progress.give('weapon', w.id); const o = G.progress.record.owned.jets; for (const a of ['dl9', 'st44', 'cj3', 'tb12', 'aj8', 'vg31', 'fs17', 'bw52']) if (!o.includes(a)) o.push(a); G.progress.select('jet', 'fs17'); G.missions.showAct(1); document.querySelector('[data-mission="cold-morning"]').click(); }, null, '');

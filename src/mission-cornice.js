@@ -10,13 +10,13 @@ import { ROAD } from './north.js';
 const SOLID = 1e6;
 export const CORNICE = {
   id: 'the-cornice', name: 'The Cornice', place: 'Thole', area: 'north', sky: 'noon', kind: 'strike', act: 2,
-  medal: { id: 'clear-the-cornice', name: 'The Cornice', text: 'Bring the snow down on the three batteries, and not on the village.' },
+  medal: { id: 'clear-the-cornice', name: 'The Cornice', text: 'Bring the snow down on the three batteries.' },
   blurb: 'Guns under the rock command the only road. The snow above them is the way to reach them.',
   checkpoints: true,
   brief: ['a30Brief1', 'v30Brief2', 'a30Brief3'],
   expect: 'The rock covers the guns from everything. The snow on the edge of the wall above them does not hold: hit it, and it buries what is under it. One lip hangs over the village. Leave that one.',
   suits: { by: 'missiles', text: 'Any aircraft will do that can climb: the snow lies eight hundred metres up.' },
-  lives: 4, par: 250, leaks: 5, ranks: { S: 11500, A: 9500, B: 7000 },
+  lives: 4, par: 250, leaks: 5, ranks: { S: 11500, A: 9800, B: 6500, easy: { S: 9600, A: 7900, B: 6000 }, hard: { S: 12600, A: 9800, B: 7000 } },
   look: 'wall',
   through: { one: 'A lorry', did: 'is lost', many: 'lorries', row: 'Lorries lost', why: 'Too many of the lorries were lost' },
   whys: { village: 'The snow came down on the village' },

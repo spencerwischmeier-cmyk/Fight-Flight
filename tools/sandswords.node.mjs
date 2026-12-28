@@ -13,7 +13,7 @@ const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, clas
 const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el(), addEventListener() {}, hidden: false };
 const { Flight } = await import('../src/flight.js'), { Combat, PLAYER_TARGET } = await import('../src/combat.js'), { MISSIONS } = await import('../src/mission-data.js'), { ACT_THREE } = await import('../src/mission-act3.js');
 const { G, between, islands } = await import('./sandsland.mjs'), { sandPilots } = await import('./sandspilots.mjs'), { LINES } = await import('../src/mission-lines.js'), { VOICE } = await import('../src/sounds.js');
-const { game, emit } = await import('../src/game.js'), { install } = await import('../src/missions.js');
+const { game, emit } = await import('../src/game.js'), { install } = await import('../src/missions.js'); await (await import('../src/acts.js')).more;
 const dt = 1 / 60, still = { x: 0, y: 0, yaw: 0, boost: 0, brake: 0, level: false, highG: false, gun: false }, flight = new Flight({ pitch: 0 });
 const world = { noise: null, cloudAt: () => 0, cloudBetween: () => 0, reset: false }, combat = new Combat({ jet: { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene() }, world, flight });
 let t = 0; combat.onEvent = (name, a, b, c) => { s.event(name, a, b, c); emit(name, a, b, c); }; combat.setEnabled(false); combat.setLevel(level);
@@ -50,5 +50,5 @@ for (const [x, c] of all) {
   if (c.mine && /^[A-Z]/.test(note) && !((note === 'NOT TAKEN' || note === 'DROPPED') && calls.some(o => o !== c && o.key === c.key && o.at != null))) bad.push(`${c.key} ${note}`);
   console.log(at(x), ' ', c.key.padEnd(11), (L?.who ?? VOICE[c.key]?.who ?? '').padEnd(9), note.padEnd(note ? 22 : 0), (L?.text ?? '').slice(0, 110));
 }
-const story = Object.keys(LINES).filter(k => +k.slice(1, 3) === 31 + ACT_THREE.indexOf(m) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
+const story = Object.keys(LINES).filter(k => k.slice(1, 3) === m.brief[0].slice(1, 3) && !/Brief|End/.test(k)), never = story.filter(k => !calls.some(c => c.key === k && c.at != null));
 console.log(`   ${bad.length ? 'wrong: ' + bad.join(', ') : 'every line in its time'}${never.length ? `; not heard: ${never.join(' ')}` : ''}`); process.exit(bad.length ? 1 : 0);

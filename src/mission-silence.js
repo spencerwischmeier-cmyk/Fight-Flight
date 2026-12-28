@@ -14,7 +14,7 @@ export const SILENCE = {
   brief: ['a26Brief1', 'v26Brief2', 'a26Brief3'],
   expect: 'Look for smoke that goes straight up: snow off a ridge blows sideways. Fly low over it and the snow comes off. Then come round and destroy it. They hear you: slow is quiet, a burner is loud.',
   suits: { by: 'turn', text: 'One that turns well does best: low over the ice, and round again.' },
-  lives: 4, par: 270, ranks: { S: 11000, A: 9000, B: 6500 },
+  lives: 4, par: 270, ranks: { S: 9600, A: 8000, B: 5000, easy: { S: 8300, A: 7300, B: 5500 }, hard: { S: 11800, A: 9300, B: 5200 } },
   hints: { down: 'Slow and dry they hardly hear you. In the open over the ice, turn toward a patrol and not away from it.' },
   bar: 'Heard',
   goal: { island: 'Hoarfell', reach: 2600 },
@@ -39,7 +39,7 @@ export const SILENCE = {
       goal: 'Beat the patrols', plan: 'Then the patrols, who know where you are now', mood: 'boss',
       objective: { type: 'job' },
       at: { x: -4200, y: 1500, z: -3400, toward: { x: 1300, z: -1900 } },
-      start: { toast: 'Both patrols have turned to you', say: 'e26Blind' },
+      start: { toast: 'Both patrols have turned to you', say: 'e26Blind', wait: 5.5 },
       tips: [{ at: 14, say: 'v26Tern' }],
       done: { toast: 'The sky is quiet' }, rest: 3,
     },
@@ -92,13 +92,13 @@ export class Silence extends NorthJob {
     for (const q of this.posts) {
       if (q.done || (q.found && !q.real)) { if (q.done && q.real) n++; continue; }
       this.near(q.at); const d = this.flat(q.at), over = P.pos.y - q.at.y;
-      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 0.4, 6); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
+      if (q.e) { if (!q.e.alive) { q.done = true; n++; this.puff(q.at, 10, 0, 16, 0, 16, 3, 8, 30); if (n < this.H.posts) this.tell.say(n === 1 ? 'a26One' : 'a26Two', 6, 2.2, 8); continue; } if ((q.cry -= dt) <= 0) { q.cry = 1e9; this._hear('It is calling for help: a patrol is coming'); } }
       else if (!P.dead && d < this.nearly && over < this.lowly) this._uncover(q);
       // its smoke, five seconds in nine; and the wind over the other places, which goes sideways
-      if (!q.found && d < 9000 && (q.puffT -= dt) <= 0) {
-        // (a thread a hundred and sixty metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
-        if (q.real) { const on = (this.t + q.beat) % 9 < 5, u = Math.random(); q.puffT = 0.1; if (on) { this._a.copy(q.at); this._a.y += 4 + 156 * u; this._a.x += 14 * u * u; const p = this.C._spawn?.('soot', this._a, 1.4 * u, 7, 0.8 * u, 5.5, 5 + 11 * u, 12 + 20 * u); if (p) p.puff = 1; } }          // (soot that has burnt out: dark against the snow)
-        else { const u = Math.random(); q.puffT = 0.13; this._a.copy(q.at); this._a.x += 190 * u; this._a.z += 90 * u; this._a.y += 5 + 16 * u; this.puff(this._a, 1, 24, 1, 11, 4 + 5 * u, 2.4, 6 + 9 * u, 16 + 20 * u); }
+      if (!q.found && d < 6000 && (q.puffT -= dt) <= 0) {
+        // (a thread a hundred and ninety metres high, thin at the foot and wide at the top; and a scarf as long, lying on the wind)
+        if (q.real) { const on = (this.t + q.beat) % 9 < 5, u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.07; if (on) { this._a.copy(q.at); this._a.y += 4 + 186 * u; this._a.x += 14 * u * u; const p = this.C._spawn?.('soot', this._a, 1.4 * u, 7, 0.8 * u, 4, 6 + 7 * u, 11 + 15 * u); if (p) p.age = 0.75; } }          // (soot that has burnt out: dark against the snow)
+        else { const u = q.high = ((q.high ?? 0) + 0.618) % 1; q.puffT = 0.09; this._a.copy(q.at); this._a.x += 190 * u; this._a.z += 90 * u; this._a.y += 8 + 30 * u; this.puff(this._a, 1, 26, 2, 12, 5 + 6 * u, 3, 14 + 12 * u, 34 + 26 * u); }
       }
       // (something he can see from where he is gets a mark, whichever it is: what it is he has to see for himself)
       if (!q.spied && !P.dead && d < 3200 && ((q.at.x - P.pos.x) * P.fwd.x + (q.at.z - P.pos.z) * P.fwd.z) > 0.6 * d && !C.landBetween?.(P.pos, this._b.copy(q.at).setY(q.at.y + 60))) q.spied = true;

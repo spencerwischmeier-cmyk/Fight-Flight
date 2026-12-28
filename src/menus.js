@@ -7,6 +7,7 @@
 import { game, on } from './game.js';
 import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
 import { jetPic, SHEET } from './jet-pics.js';
+import { areaOf } from './areas/areas.js';
 import { WORLD } from './island-shape.js';
 import { calm, installPages, runUp } from './menu-pages.js';
 import { installActFilm } from './act-film.js';
@@ -48,7 +49,7 @@ export function standing({ campaign = null, rivals = null, daily = false, credit
   const c = campaign, n = (c?.all ?? c)?.cleared ?? 0, of = (c?.all ?? c)?.missions ?? 0, near = [...shop].reverse().find(a => a.price <= credits), next = shop[0], act = c?.now ?? null, foe = rivals?.list?.find(x => x.unlocked !== false && !x.cleared), over = of > 0 && n === of;
   return {
     // (every act there is, is one count. One who has flown none is told what there is, not that he has none of it)
-    campaign: { say: !c ? 'The missions' : !n ? `${of} missions, one story` : `${over ? 'Complete' : act ? `Act ${inWords(act.act)}: ${act.cleared} of ${act.missions}${daily ? '' : ' cleared'}` : `${n} of ${of} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : over ? '. Fly it again for rank' : ''}`, done: over || !act ? n : act.cleared, all: over || !act ? Math.min(of, 20) : act.missions },          // (the dashes are the act's he is in: eighty would be a hedge)
+    campaign: { say: !c ? 'The missions' : !n ? `${of} missions, one story` : `${over ? 'Complete' : act ? `Act ${inWords(act.act)}: ${act.cleared} of ${act.missions}${daily ? '' : ' cleared'}` : `${n} of ${of} cleared`}${daily ? ' \u00b7 today\u2019s sortie is open' : over ? '. Fly it again for rank' : ''}`, done: act ? act.cleared : over ? 10 : n, all: act ? act.missions : over ? 10 : Math.min(of, 20) },          // (the dashes are the act's he is in: eighty would be a hedge)
     rivals: { say: !rivals ? 'One against one' : rivals.beaten === rivals.all ? 'All of them beaten' : !rivals.beaten && !n ? `${rivals.all} aces, one against one` : `${foe ? `${foe.name} is waiting \u00b7 ` : ''}${rivals.beaten} of ${rivals.all} beaten`, done: rivals?.beaten ?? 0, all: rivals?.all ?? 0 },
     hangar: { say: fresh ? (fresh > 1 ? `${fresh} new aircraft are waiting` : 'A new aircraft is waiting') : near ? `You can buy the ${near.short}` : next && (credits || n) ? `${num(next.price - credits)} credits more for the ${next.short}` : own > 1 ? `${own} of ${all} aircraft, paint, weapons` : `${all} aircraft, paint, weapons`, tag: fresh ? 'New' : near ? 'Buy' : '', jet: !fresh && near ? near.id : null, part: !fresh && !near && next?.price > 0 && (credits || n) ? Math.max(0, credits) / next.price : null },
   };
@@ -132,7 +133,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // (the pilot's page reads the record's own words, which come with the hangar: it is fetched behind the title, not before it)
   let pilot = null; setTimeout(() => import('./menu-pilot.js').then(m => { pilot = m.installPilot({ start, live, runUp, picture, pictureOf }); }).catch(e => console.warn('No pilot\u2019s page:', e?.message ?? e)), live ? 1500 : 4000);
-  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
+  if (live) setTimeout(() => import('./menu-path.js').then(m => { pages.path = m.installPath({ still: calm }); pages.path.whole(); if (charted?.[0].offsetParent) chart(...charted); }).catch(e => console.warn('No flight path on the debrief:', e?.message ?? e)), 1500);
   // (one he can pay for: the hangar opens on it)
   if (live) hang?.addEventListener('click', e => { if (!within || !H()?.open || H().isOpen) return; e.stopImmediatePropagation(); opens(); H().open({ tab: 'jets', jet: within }); }, true);
   let after = null; if (live) setTimeout(() => import('./menu-after.js').then(m => { after = m.installAfter({ pages, start, runUp, picture, sky: () => sky ?? S()?.homeSky, skyName: k => SKY[k]?.[0] ?? '' }); }).catch(e => console.warn('No page for the end of a free flight:', e?.message ?? e)), 1500);
@@ -203,7 +204,7 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
     $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
     $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
-    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at);
+    $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at, m?.area);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
   const under = $('list-sub'); if (under && live && typeof MutationObserver === 'function') new MutationObserver(() => { const t = brief(under.textContent); if (t !== under.textContent) under.textContent = t; }).observe(under, { childList: true, characterData: true, subtree: true });
@@ -225,12 +226,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   }
   // The islands from above, small, with a mark where this one is flown.
   let charted = null;
-  function chart(cv, spot) {
-    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot];
-    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); });
+  function chart(cv, spot, area = null) {          // (a mission in a country of its own: that country, from edge to edge)
+    if (!cv?.getContext || !S()?.heightAt) return; charted = [cv, spot, area]; const land = areaOf(area)?.area ?? null;
+    const n = cv.width = cv.height = 256, c = cv.getContext('2d'), map = pages.path?.whole?.(() => { if (charted?.[0].offsetParent) chart(...charted); }, land ? area : null);
     c.clearRect(0, 0, n, n); c.strokeStyle = 'rgba(246,236,218,.13)'; c.lineWidth = 2;
     if (map) c.drawImage(map, 0, 0); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64, n); c.moveTo(0, i * 64); c.lineTo(n, i * 64); c.stroke(); }
-    if (spot) { const x = ((spot.x % WORLD) + WORLD) % WORLD / WORLD * n, y = ((spot.z % WORLD) + WORLD) % WORLD / WORLD * n; c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
+    if (spot) { const at = v => (land ? (v - WORLD / 2) / land.size + 0.5 : ((v % WORLD) + WORLD) % WORLD / WORLD) * n, x = at(spot.x), y = at(spot.z); c.strokeStyle = c.fillStyle = '#ffb45e'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); c.beginPath(); c.arc(x, y, 4.4, 0, 7); c.fill(); }
   }
 
   // ---- which aircraft, and what under its wings: his own aircraft, one on the hangar floor, the rest a strip along the foot.
@@ -312,5 +313,5 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
 
   installActFilm({ wanted: () => !globalThis.navigator?.webdriver || game.params?.get?.('act') === '1' });          // (the name of an act over its country, as its first mission begins)
   const acts = installActs({ live });          // (the campaign's page of eight acts: missions.js asks for it as Campaign is pressed)
-  return { live, front, pick, words, pages, acts, tellAct, get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
+  return { live, front, pick, words, pages, acts, tellAct, actPic: id => actPic(id, false), get pilot() { return pilot; }, get after() { return after; }, get honours() { return honours; }, get picking() { return job?.mission ?? !!job; }, get sky() { return sky; }, tell, free: free?.openFree };
 }

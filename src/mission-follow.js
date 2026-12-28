@@ -32,7 +32,7 @@ export const FOLLOWING = {
   brief: ['a23Brief1', 'v23Brief2', 'a23Brief3'],
   expect: 'Stay 800 to 3,200 metres behind it, the nearer the better. When it rocks its wings it is looking round: be in cloud, low on the water, or further back. The bar is how sure it is that somebody is there.',
   suits: { by: 'turn', text: 'Any aircraft will do that can fly slowly and turn well: this is not a race.' },
-  lives: 4, ranks: { S: 10600, A: 9200, B: 6800, easy: { S: 8370, A: 7300, B: 5600 }, hard: { S: 10800, A: 9600, B: 7200 } },
+  lives: 4, ranks: { S: 10400, A: 9200, B: 6800, easy: { S: 8370, A: 7300, B: 5600 }, hard: { S: 10800, A: 9600, B: 7200 } },
   whys: { gone: 'The courier got away in the storm', seen: 'The courier knew it was being followed' },
   hints: { gone: 'The figure beside the goal is how far off it is. Boost while it flies straight, and fall back again before it looks round.', seen: 'Fall back a little when the notice comes, or get into the cloud: what it cannot see it forgets again.' },
   way: WAY, bar: 'It suspects',
@@ -148,7 +148,7 @@ export class Follow {
     const back = (f.pos.x - e.pos.x) * f.fwd.x + (f.pos.z - e.pos.z) * f.fwd.z; C._fly(e, this._to, e.turn, clamp(f.speed + back * 0.12, 170, 430), dt); C._wear(e);
   }
   _join() {
-    const C = this.C, f = this.courier; if (!f) return; const x = f.pos.x - f.fwd.z * 5200 + f.fwd.x * 2500, z = f.pos.z + f.fwd.x * 5200 + f.fwd.z * 2500;
+    const C = this.C, f = this.courier; if (!f) return; const x = f.pos.x - f.fwd.z * 2600 + f.fwd.x * 6200, z = f.pos.z + f.fwd.x * 2600 + f.fwd.z * 6200;
     this.pair = sendAt(C, 2, 'fighter', x, 900, z, f.pos.x - x, f.pos.z - z, 99, 200); this.pair.forEach((e, i) => { e.wingSide = i ? 1 : -1; e.kWas = e.k; e.k = { ...e.k, own: this.own }; e.hpWas = e.hp; }); this.joined = this.t;
     if (this.pair.length) { this.tell.toast('Two fighters: let them look, and go', 'bad'); this.tell.say('a23Two', 6, 0.3, 7); }
   }
@@ -175,7 +175,7 @@ export class Follow {
       const on = ((P.pos.x - c.pos.x) * c.fwd.x + (P.pos.z - c.pos.z) * c.fwd.z) / Math.max(r, 1);
       if (seen && on > 0.2 && r < 4200) up += 0.55 * (1 - r / 6000) * clamp((high - 80) / 260, 0.04, 1);
     } else if (seen && r < NEAR && !(this.waited > 0 && high < 200)) { up += 0.24 * (1.6 - r / NEAR); if ((this.close -= dt) <= 0) { this.close = 5; this.tell.toast('Too close: fall back', 'bad'); } }
-    for (const e of this.pair) if (e.alive && seen && e.pos.distanceToSquared(P.pos) < 1500 * 1500) up += 0.12;
+    for (const e of this.pair) if (e.alive && seen && e.pos.distanceToSquared(P.pos) < 1050 * 1050) up += 0.12;
     // (firing anything behind it is heard, or seen)
     const shots = P.ammo + (C.rounds?.[C.special?.id] ?? 0); if (this.ammo >= 0 && shots < this.ammo && r < 6000) this.m1 += 0.45; this.ammo = shots;
     this.m1 = clamp(this.m1 + (up > 0 ? up * S.keen[this.level] : -0.027) * dt, 0, 1); this.sure = this.m1;

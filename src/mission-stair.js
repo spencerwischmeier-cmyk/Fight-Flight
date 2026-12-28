@@ -18,7 +18,7 @@ export const REDSTAIR = {
   brief: ['a34Brief1', 't34Brief2', 'v34Brief3'],
   expect: 'Stay below the rim and no radar sees you. Follow the old aircraft: she knows the bends. She turns off at the arch. After that there are two helicopters, and the last bend is the tightest.',
   suits: { by: 'turn', text: 'One that turns well does best between the walls.' },
-  lives: 5, par: 200, ranks: { S: 7600, A: 6400, B: 4200, easy: { S: 6000, A: 5100, B: 3400 }, hard: { S: 9500, A: 7800, B: 5000 } }, worth: { radar: 900, gun: 350, missile: 450 },
+  lives: 5, par: 200, ranks: { S: 6550, A: 6000, B: 4800, easy: { S: 5300, A: 4900, B: 3800 }, hard: { S: 8150, A: 7400, B: 5600 } }, worth: { radar: 900, gun: 350, missile: 450 },
   hints: { down: 'Slow down for the bends: the brake turns you tighter. Keep Tamarisk in the middle of the picture as far as the arch.' },
   goal: { island: 'The Red Stair', reach: 2600 },
   start: { at: { ...S(-13200, 8900), y: 260, toward: S(-9500, 6500) } },
@@ -33,15 +33,15 @@ export const REDSTAIR = {
         { sites: [{ kind: 'radar', ...S(-7317, 5336), post: 'mouth' }, { kind: 'gun', ...S(-8700, 4150), post: 'mouth' }, { kind: 'radar', ...S(-1410, 227), post: 'bend' }, { kind: 'missile', ...S(-2990, -827), post: 'bend' }, { kind: 'radar', ...S(3973, -3848), post: 'head' }, { kind: 'gun', ...S(2427, -4952), post: 'head' }, { kind: 'radar', ...RIDGE, post: 'cairn' }, { kind: 'gun', ...S(-1450, -8950), post: 'cairn' }, { kind: 'gun', ...S(-2650, -9950), post: 'cairn' }, { kind: 'missile', ...S(-2250, -8500), post: 'cairn' }] },
         { n: 2, at: 40, job: true, kind: 'heli' },
       ],
-      start: { toast: 'The canyon is ahead: go in below the rim', say: 'a34Go' },
+      start: { toast: 'The canyon: go in below the rim', say: 'a34Go' },
       tips: [{ at: 6, say: 't34Follow' }],
-      done: { toast: 'That is the head of it. Now left, over the top', say: 'a34Head' }, rest: 0,
+      done: { toast: 'The head of it. Left, over the top', say: 'a34Head' }, rest: 0,
     },
     {
       goal: 'Blind Cairn Ridge', plan: 'Knock out the radar on Cairn Ridge', mood: 'boss', wake: true,
       objective: { type: 'job' }, to: { x: RIDGE.x, z: RIDGE.z, y: 900, name: 'Cairn Ridge' }, at: { x: HEAD[0] + 1500, y: 900, z: HEAD[1] - 900, toward: RIDGE },
       groups: [{ n: 2, at: 4, kind: 'fighter', bearing: -60, distance: 7000, height: 2300, hold: 9 }],
-      tips: [{ at: 3, toast: 'It stands on the top: over the last hill, and down on it' }],
+      tips: [{ at: 3, toast: 'On the top: come down on it' }],
       done: { toast: 'Cairn Ridge is blind', say: 'a34Blind' }, rest: 0,
     },
     {
@@ -50,7 +50,7 @@ export const REDSTAIR = {
       tips: [{ at: 4.5, say: 'q34Blind' }, { at: 12, say: 't34Tea' }],
     },
   ],
-  plan: () => ({ centre: [-1200, -2500], span: 25000, aims: ['The canyon|The arch', 'Cairn Ridge', 'Fort Tamar'], lines: [
+  plan: () => ({ centre: [-2000, 800], span: 26600, aims: ['The canyon|The arch', 'Cairn Ridge', 'Fort Tamar'], lines: [
     [{ t: 0, side: 'goal', dome: { at: p2(RIDGE), r: 5200, name: 'Cairn Ridge' }, look: { at: p2(RIDGE), d: 1.6, yaw: -20, pitch: 30 } }],
     [{ t: 0.05, ...me([p2(S(-13200, 8900)), ...STAIR], 200, {}), draws: 8, look: { at: STAIR[2], d: 2, yaw: 30, pitch: 36 } }, { t: 0.1, note: 'The canyon', at: STAIR[1], h: 700 }, { t: 0.55, side: 'goal', ring: { at: ARCH, r: 500, name: 'The arch' }, look: { at: ARCH, d: 1.1, yaw: 60, pitch: 26 } }],
     [{ t: 0.1, ...me([HEAD, p2(RIDGE), p2(TAMAR)], 900), look: { at: p2(RIDGE), d: 1.8, yaw: -40 } }, { t: 0.5, side: 'goal', ring: { at: p2(TAMAR), r: 1200, name: 'Fort Tamar' } }],

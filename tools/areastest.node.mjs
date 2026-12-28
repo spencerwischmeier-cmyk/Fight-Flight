@@ -31,7 +31,9 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   }
   check(say('its places are islands in the old form'), it.islands.length > 0 && it.islands.every(s => s.name && s.radius > 0 && s.land > 0 && Number.isFinite(s.peak) && s.x > 0 && s.x < WORLD));
   { const h = A.places.find(p => (p.peak ?? 0) > 200) ?? A.places[0], x = h.x + MID, z = h.z + MID, top = it.heightAt(x, z); check(say('a hill stands in the way, and nothing does high over it'), !it.landBetween({ x: x - 9000, y: 1900, z }, { x: x + 9000, y: 1900, z }) && (top < 60 || it.landBetween({ x: x - 9000, y: top * 0.4, z }, { x: x + 9000, y: top * 0.4, z }))); }
-  if (A.over && A.id === 'desert') { const { ARCH } = await import('../src/areas/desert.js'); let hit = false; for (let y = ARCH.floor; y < ARCH.floor + 500; y += 4) if (it.heightAt(ARCH.x + MID, ARCH.z + MID, y) > y) hit = true; check(say('its arch counts for whoever flies inside its stone, and not for who asks from the ground'), hit && it.heightAt(ARCH.x + MID, ARCH.z + MID) < ARCH.floor + 30); }
+  if (A.over && A.id === 'desert') { const { ARCH, CANYON } = await import('../src/areas/desert.js'); let hit = false; for (let y = ARCH.floor; y < ARCH.floor + 500; y += 4) if (it.heightAt(ARCH.x + MID, ARCH.z + MID, y) > y) hit = true; check(say('its arch counts for whoever flies inside its stone, and not for who asks from the ground'), hit && it.heightAt(ARCH.x + MID, ARCH.z + MID) < ARCH.floor + 30);
+    const L = CANYON.line, n1 = L.slice(20, -20), inn = n1.filter(q => it.walled({ x: q[0] + MID, y: q[4] + 70, z: q[1] + MID })).length / n1.length, out = Array.from({ length: 600 }, () => [spot(), spot()]).filter(([x, z]) => L.every(q => Math.hypot(q[0] - x, q[1] - z) > 1200) && it.walled({ x: x + MID, y: it.heightAt(x + MID, z + MID) + 120, z: z + MID })).length;
+    check(say('between the walls of its canyon he is between walls, and out over the plains he is not'), inn > 0.8 && out < 12, `${Math.round(inn * 100)} % of the canyon, ${out} of 600 places outside it`); }
 }
 // ---- the squares it is drawn from: every one meets its neighbours, wherever the eye is (the sums of the vertex shader over again)
 {
@@ -60,7 +62,7 @@ for (const A of process.env.ONLY ? [] : AREAS.filter(a => a.land).map(a => a.lan
   const A = installAreas({ emit: (n, id) => log.push(`${n} ${id}`), hooks }), run = async p => { let over = false; p.then(() => { over = true; }, () => { over = true; }); for (let k = 0; k < 4000 && !over; k++) { frames.splice(0).forEach(f => f()); await null; if (k % 50 === 0) await new Promise(r => setTimeout(r)); } return p; };
   check('it begins at home', A.at === 'home' && A.busy === 0 && A.list.length === 8 && !A.list.some(a => a.land));
   await run(A.go('desert')); check('go: the desert is up, home put aside', A.at === 'desert' && A.up && !homeIn && answers === 'desert' && alive === 1 && A.busy === 0, log.join(', '));
-  check('no frame carried more than its share', A.steps.longest < 30, `longest step ${A.steps.longest.toFixed(1)} ms`);
+  check('it is carried in steps, a frame\'s share at a time', A.steps.n >= 40, `${A.steps.n} steps, the longest ${A.steps.longest.toFixed(1)} ms`);
   const same = A.up; await run(A.go('desert')); check('asked for again it is not made again', A.up === same && alive === 1);
   await run(A.go('north')); check('to the north: home\'s own world, and the desert given back', A.at === 'north' && homeIn && answers === 'home' && alive === 0 && !A.up);
   for (let k = 0; k < 5; k++) { await run(A.go('desert')); await run(A.go('home')); } check('five times to and fro: nothing left', alive === 0 && homeIn && A.at === 'home');

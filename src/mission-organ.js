@@ -15,7 +15,7 @@ export const THEORGAN = {
   brief: ['a37Brief1', 'v37Brief2', 't37Brief3'],
   expect: 'He flies low between the pillars and goes round and round. Do not follow every turn: cut across, and meet him as he comes out behind a stone. Hit hard enough he throws the bag out. Then cover Tamarisk while she is on the ground.',
   suits: { by: 'turn', text: 'One that turns well, and brakes: there is no straight way anywhere.' },
-  lives: 5, par: 240, ranks: { S: 9800, A: 8600, B: 6500, easy: { S: 7900, A: 6900, B: 5200 }, hard: { S: 12000, A: 10200, B: 7200 } },
+  lives: 5, par: 240, ranks: { S: 11400, A: 9500, B: 6500, easy: { S: 9200, A: 8300, B: 6400 }, hard: { S: 14200, A: 11200, B: 7200 } },
   whys: { gone: 'The courier got away', tamarisk: 'Tamarisk Lead was shot down on the ground' },
   hints: { gone: 'Do not sit behind him. Cut the corner, and be there first: he goes round the same way.', tamarisk: 'Whoever is nearest to her first. A lock on it turns it on you.', down: 'Use the brake among the pillars, and look where the gap is, not where the rock is.' },
   goal: { island: 'The Organ', reach: 3500 },
@@ -29,12 +29,12 @@ export const THEORGAN = {
       groups: [{ n: 2, at: 20, kind: 'fighter', bearing: 60, distance: 6500, height: 1900, hold: 9, toast: 'His two guards, over the pillars' }],
       start: { toast: 'There he goes, between the pillars', say: 'a37Go' },
       tips: [{ at: 8, say: 't37Left' }, { at: 25, toast: 'Do not follow him round: cut across' }],
-      done: { toast: 'He has thrown out the bag. Let him go', say: 'v37Bag', wait: 2.6 }, rest: 8,
+      done: { toast: 'The bag is out. Let him go', say: 'v37Bag', wait: 2.6 }, rest: 8,
     },
     {
       goal: 'Cover Tamarisk', plan: 'Cover Tamarisk while she fetches the bag', mood: null,
       objective: { type: 'job' }, at: { ...G(1200, -13800), y: 900, toward: G(4000, -14500) },
-      start: { toast: 'Tamarisk Lead is going down for the bag', say: 't37Down' },
+      start: { toast: 'Tamarisk is going down for the bag', say: 't37Down' },
       done: { toast: 'She is up, with the bag', say: 't37Up' }, rest: 1,
     },
     {
@@ -63,7 +63,7 @@ export class Organ extends Sand {
     }
   }
   // Among the stones there is little to lock on to from far off: near, or not at all
-  _shy(C, e, d) { if (d < 600) return 0.6; if (d < 1300) return 0.35; if (C.target === e && d < 3500 && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 20; this.tell.toast('Lost among the stones: get closer to lock him', 'info'); } return 0; }
+  _shy(C, e, d) { if (d < 600) return 0.6; if (d < 1300) return 0.35; if (C.target === e && d < 3500 && C.now > (this.shyT ?? 0)) { this.shyT = C.now + 20; this.tell.toast('Lost among the stones: get closer', 'info'); } return 0; }
   // the most level spot near there, for whoever has to come down on it
   _flat(p) { let best = null, bd = 1e9; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 40 * Math.sqrt(i), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, q = this.here(x, z, 0, _v), h = this.land(q.x, q.z); let s = 0; for (const [dx, dz] of [[90, 0], [-90, 0], [0, 90], [0, -90]]) s = Math.max(s, Math.abs(this.land(q.x + dx, q.z + dz) - h)); if (s + r * 0.01 < bd) { bd = s + r * 0.01; best = [x, z]; } } if (best) { p.x = best[0]; p.z = best[1]; } }
   // Between the stones: he looks along nine ways and takes the lowest that goes about where he wants to: round the middle, now wide, now close

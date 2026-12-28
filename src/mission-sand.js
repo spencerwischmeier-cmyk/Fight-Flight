@@ -63,8 +63,10 @@ export class Sand {
   jets(out = []) { out.length = 0; for (const e of this.C.enemies) if (e.alive && !e.ship && !e.site && !this.leaving.has(e)) out.push(e); return out; }
   up(list) { let n = 0; for (const e of list) if (e.alive) n++; return n; }
 
+  // The wells that were lost at Ninewells burn on: columns on the horizon of every mission after it
+  _smoke() { this.smoked = true; if (this.m.id === 'ninewells' || this.m.id === 'landfall') return; const [x, z] = DESERT.Ninewells; for (const i of String(this.tell.noted?.('sands-wells') || '').split(',').filter(Boolean).slice(0, 3)) { const a = +i * 40 * DEG, p = this.here(x - DESERT[this.m.goal.island][0] + 900 * Math.sin(a), z - DESERT[this.m.goal.island][1] - 900 * Math.cos(a)); p.y = this.land(p.x, p.z) + 2; this.C.scars?.columns?.add?.(p, 0.85, 1500, this.C.now - 200); } }
   update(dt, run) {
-    this.t += dt; const f = this.facts; f.at = run.phase;
+    this.t += dt; if (!this.smoked && this.t > 1) this._smoke(); const f = this.facts; f.at = run.phase;
     if (run.phase !== this.phase) { this.phase = run.phase; this.pt = 0; this.timers.length = 0; f.complete = false; f.left = f.far = undefined; f.done = f.total = 0; if (run.phase >= 0) this.begin(run.phase, run); }
     if (run.phase < 0 || run.over) return;
     if (!this.C.player.dead) this.pt += dt;

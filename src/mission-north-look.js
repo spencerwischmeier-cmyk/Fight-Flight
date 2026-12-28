@@ -77,15 +77,15 @@ let ice = null, boats = null, wall = null, pack = null;
 // The front of ice: three slabs, what is black behind them, and the bow that comes out of it. It is laid by `slabs[i].down` (0 it stands, 1 it lies in the water).
 export function readyFront(F) {
   if (ice || !scene()?.add || !landOf()) return ice; const mat = landOf(), dark = new THREE.MeshBasicMaterial({ color: 0x03070b });
-  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(new THREE.PlaneGeometry(640, 58).translate(0, 26, 62), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
+  ice = { slabs: F.slabs.map((_, i) => own(geometry(...slabShape(i + 1)), mat, 'slab of ice')), cave: own(new THREE.PlaneGeometry(640, 44).translate(0, 19, 62), withFar(dark, game.jet.far ?? {}), 'boat pen'), boat: own(hullShape(), paint(), 'last boat') }; return ice;
 }
 export function putFront(F) {
   if (!readyFront(F)) return null; const [px, pz] = F.pen, all = [...ice.slabs, ice.cave, ice.boat]; for (const m of all) m.visible = true;
   return {
-    // (it leans out, comes away whole, drops, and rolls forward into the water; what is left of it lies there, a little under)
+    // (it comes away whole and drops the height of the cave: it stands in the water then, a wall where the door was)
     lay(slabs, out = 0) {
-      ice.slabs.forEach((m, i) => { const [x, z] = F.slabs[i], k = slabs[i].down, f = k * k; lay(m, x, z + 34 * Math.min(1, k * 1.5)); m.position.y = -78 * f; m.rotation.set(0.62 * f, 0.05 * (i - 1) * k, 0.10 * (1 - i) * f); });
-      lay(ice.cave, px, pz); lay(ice.boat, px + 30, pz - 26 + 62 * out); ice.boat.position.y = 0; ice.boat.visible = slabs.some(s => !s.down);
+      ice.slabs.forEach((m, i) => { const [x, z] = F.slabs[i], k = slabs[i].down, f = k * k; lay(m, x, z + 12 * Math.min(1, k * 1.5)); m.position.y = -39 * f; m.rotation.set(0.13 * f, 0.03 * (i - 1) * k, 0.045 * (1 - i) * f); });
+      lay(ice.cave, px, pz); lay(ice.boat, px + 100, pz - 3 + 105 * out); ice.boat.position.y = 0; ice.boat.scale.setScalar(1.6); ice.boat.visible = slabs.some(s => s.down < 0.5);
     },
     remove() { for (const m of all) m.visible = false; },
   };
@@ -123,9 +123,7 @@ export function packShape() {
 export function readyPack() {
   if (pack) return pack; const like = scene()?.getObjectByName?.('drift ice')?.material; if (!like) return null; const S = packShape(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.pos, 3)); g.setIndex(S.idx);
   const mat = like.clone(); mat.uniforms = { ...like.uniforms, uFade: { value: 1 }, uLane: { value: new THREE.Vector4(0, 0, 1, 0) }, uShut: { value: new THREE.Vector2(9000, 0) } };
-  mat.fragmentShader = like.fragmentShader.replace('uniform float uFade,', 'uniform vec4 uLane; uniform vec2 uShut;\nuniform float uFade,').replace(/want = clamp\(vCover([^;]*);/, `want = clamp(vCover$1;
-  { vec2 q = p - uLane.xy; float along = dot(q, uLane.zw), side = abs(q.x * uLane.w - q.y * uLane.z) + 26.0 * (patches - 0.5);
-    float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }`);
+  mat.defines = { ...like.defines, LANE: 1 };
   pack = own(g, mat, 'pack ice'); pack.renderOrder = -0.36; pack.frustumCulled = false; return pack;
 }
 export function putPack() {

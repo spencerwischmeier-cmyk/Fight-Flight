@@ -163,8 +163,8 @@ export function act2Pilots(ctx) {
     else if (run.phase === 1) {
       const s = J.slabs.find(x => !x.down && x.e), d = s ? dist(s.at) : 0; if (s) {
         pick(s.e); const south = f.pos.z - s.at.z; if (s0.out ? d < 2300 / skill().stick : (d < 620 / skill().stick || south < 250)) s0.out = true; else s0.out = false;
-        if (s0.out) go(south < 900 ? { x: J.goal.x + 1100, z: J.goal.z - 3400 } : { x: J.goal.x + 300, z: J.goal.z + 1500 }, 1100); else { toward({ x: s.at.x, y: 40 + Math.max(0, d - 900) * 0.28, z: s.at.z }); if (f.speed > 270) inp.brake = 1; if (c.locked) fire(); }
-        if (s0.out && south < 250 && d > 1800) { go({ x: J.goal.x - 900, z: J.goal.z + 1600 }, 1500); }
+        if (s0.out) go(south < 900 ? { x: J.goal.x + 1100, z: J.goal.z - 3400 } : { x: J.goal.x - 500, z: J.goal.z + 1250 }, 900); else { toward({ x: s.at.x, y: 40 + Math.max(0, d - 900) * 0.28, z: s.at.z }); if (f.speed > 270) inp.brake = 1; if (c.locked) fire(); }
+        if (s0.out && south < 250 && d > 1800) { go({ x: J.goal.x - 800, z: J.goal.z + 1500 }, 1100); }
       }
     } else { const e = near(jets(), f.pos); if (e) dog(e); else go(J.goal, 1700); }
     hills(s0.out || run.phase !== 1 ? 130 : 40 / skill().stick); flares();
@@ -176,7 +176,7 @@ export function act2Pilots(ctx) {
     else if (run.phase === 1) { const at = J.head?.f.pos ?? J.goal, e = near(J.hunters.list.map(h => h.e), at) ?? near(jets(), f.pos); if (e) dog(e); else { const a = go({ x: at.x - 1500, z: at.z }, 900); if (a.d < 2000) { inp.boost = 0; inp.x = 0.5; } } }
     else {
       const q = how === 'village' ? J.lips[3] : J.lips.find(x => !x.l.village && !x.down && x.e?.alive);
-      if (q) { pick(q.e); const d = dist(q.top), west = q.top.x - f.pos.x; if (s0.out ? d < 3200 : d < 800) s0.out = true; else s0.out = false; if (s0.out) go(west > 0 && f.forward.x < 0 ? { x: q.top.x - 6000, z: q.top.z - 1500 } : { x: q.top.x - 4500, z: q.top.z - 4500 }, 1500); else { const a = toward({ x: q.top.x, y: q.top.y + 10 + Math.max(0, d - 1000) * 0.12, z: q.top.z }); inp.boost = d > 3500 ? 1 : 0; if (how === 'village') inp.gun = d < 1200 && Math.hypot(a.ex, a.ey) < 0.05; else if (c.locked) fire(); } }
+      if (q) { pick(q.e); const d = dist(q.top), west = q.top.x - f.pos.x; if (s0.out ? d < 3200 : d < 800) s0.out = true; else s0.out = false; if (s0.out) go(west > 0 && f.forward.x < 0 ? { x: q.top.x - 6000, z: q.top.z - 1500 } : { x: q.top.x - 4500, z: q.top.z - 4500 }, 1500); else { const a = toward({ x: q.top.x, y: q.top.y + 10 + Math.max(0, d - 1000) * 0.12, z: q.top.z }); inp.boost = d > 3500 ? 1 : 0; if (how === 'village') { if (d < 2500) c._hitEnemy(q.e, 1e4); }          /* (as somebody with rockets might) */ else if (c.locked) fire(); } }
       else { const e = near(jets(), f.pos); if (e) dog(e); else go({ x: J.goal.x - 5000, z: J.goal.z - 2000 }, 1300); }
     }
     hills(run.phase === 0 && !s0.out ? 70 : 140); flares();
@@ -232,11 +232,14 @@ export function act2Pilots(ctx) {
     if (top > 5 && f.pos.y + f.forward.y * f.speed * 2.4 < top + 130) { toward({ x: f.pos.x + f.forward.x * 700, y: f.pos.y + 900, z: f.pos.z + f.forward.z * 700 }); inp.brake = 0; } else water(110);
     flares();
   };
-  // Evensong: bombers, then whoever stays; who leaves is let go ('hard': he is not, nor is the last of them)
+  // Evensong: bombers, then whoever stays; who leaves is let go ('hard': he is not). Then the Long Night, part by part, as the Nightwharf is flown: in at it, past it, round again
   const last = how => () => {
-    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e)));
-    const e = near(M.bombers, f.pos) ?? near(all, f.pos);
-    if (ph.to) go(M.marks[0] ?? M.goal, 1500); else if (e) dog(e); else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
+    calm(); const M = game.missions, run = M.run, J = M.job, ph = run.mission.phases[Math.max(0, run.phase)], all = c.enemies.filter(e => e.alive && !e.ship && !e.site && (how === 'hard' || !J.leaving.has(e))), F = J.night?.state === 'up' ? J.night.F : null, kinds = ph.objective.kinds ?? ['core'];
+    const part = F && F.slots.filter(e => e.alive && kinds.includes(e.fort.kind)).sort((a, b) => dist(a.pos) + 1500 * (a !== c.target) - dist(b.pos) - 1500 * (b !== c.target))[0], e = near(M.bombers, f.pos) ?? near(all, f.pos, part ? 2200 : 1e9);
+    if (ph.to) go(M.marks[0] ?? M.goal, 1500); else if (e) dog(e);
+    else if (part) { pick(part); const d = part.pos.distanceTo(f.pos), k = skill().stick; if (s0.out ? d < 3400 : d < 900 / k) s0.out = true; else s0.out = false; if (s0.out) { toward({ x: 2 * f.pos.x - part.pos.x + f.forward.x * 2500, y: part.pos.y - 300, z: 2 * f.pos.z - part.pos.z + f.forward.z * 2500 }); inp.boost = 1; } else { const a = toward(part.pos); inp.boost = d > 3000 ? 1 : 0; inp.gun = d < 1100 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked) fire(); } }
+    else if (J.night?.state === 'falling') go({ x: 2 * f.pos.x - J.night.at.x, z: 2 * f.pos.z - J.night.at.z }, 2600);
+    else go({ x: M.goal.x - 5000, z: M.goal.z + 4700 }, 2300);
     if (f.pos.y + f.forward.y * f.speed * 2.6 < (c.ground?.(f.pos.x + f.forward.x * 700, f.pos.z + f.forward.z * 700) ?? 0) + 300) { toward({ x: f.pos.x + f.forward.x * 900, y: f.pos.y + 800, z: f.pos.z + f.forward.z * 900 }); inp.boost = 0; }
     flares();
   };

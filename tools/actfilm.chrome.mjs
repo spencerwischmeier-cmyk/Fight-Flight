@@ -1,5 +1,5 @@
 // The film at the beginning of an act (src/act-film.js) on the real page, photographed at the seconds asked for, one sheet. (through shot.sh)
-// usage: node tools/actfilm.chrome.mjs shots/x.jpg <first mission's id> '0.6,1.8,3.6,5,6.5,8' [columns]          VW, VH: the screen
+// usage: node tools/actfilm.chrome.mjs shots/x.jpg <first mission's id> '0.6,1.8,3.6,5,6.5,8' [columns]          VW, VH: the screen; TAKEOFF=1: with the take-off after it
 //        PIC=desert VW=1600 VH=800 node tools/actfilm.chrome.mjs shots/x.jpg landfall 5.6      the act's picture on the page of the eight acts (art/pic-act-desert.webp and pic2-): that moment of the film, without the words
 import puppeteer from 'puppeteer-core';
 import http from 'http';
@@ -18,7 +18,7 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: +(process.env.VW ?? 844), height: +(process.env.VH ?? 390), deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.on('pageerror', e => { errors++; console.log('[pageerror]', String(e).slice(0, 400)); }); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 500)); } });
   await page.evaluateOnNewDocument(id => { localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1'); if (id !== 'last-light') localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(['nightwharf', 'evensong'].map(k => [k, { cleared: true, rank: 'A', score: 5000, time: 200 }])))); }, id);
-  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&gov=0&nowarm=1&act=1`, { waitUntil: 'load' });
+  await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=best&gov=0&nowarm=1&act=1${process.env.TAKEOFF ? '&takeoff=1' : ''}`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing && window.__game?.actFilm', { timeout: 100000 }); console.log('ready', ((Date.now() - t0) / 1000).toFixed(1), 's');
   const draw = n => page.evaluate(n => new Promise(r => { let k = 0; const f = () => (++k > n ? r() : requestAnimationFrame(f)); f(); }), n);
   await page.evaluate(async id => { const G = window.__game, a = G.missions.list.find(x => x.id === id); if (G.areas && (await import('/src/acts.js')).actOf(id).act > 2) await G.areas.go((await import('/src/acts.js')).actOf(id).id); G.missions.start(id); return a?.unlocked; }, id);
