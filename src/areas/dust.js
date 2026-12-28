@@ -160,3 +160,4 @@ export class Dust {
   _dim(k) { const p = game.post; if (!p) return; p.dim = k; const l = p.grade?.light, v = p.final?.u?.uLight?.value, q = Math.min(1, 2 * (1 - k)); if (l && v) v.set(l[0] * (1 + 0.05 * q), l[1] * (1 - 0.07 * q), l[2] * (1 - 0.17 * q)); }       // (the eye in the brown dusk: post.js, sunAt)
   _clear() { if (this.shades) { this.shades = false; castBig(null); } const w = this.kit.lend.world; this.k = this.inside = 0; this.sight = 99999; if (w) { w.sand = 0; w.thinClouds?.(1); this._dim(1); w.setMurk?.(0, 0); } if (this.uBlown) this.uBlown.value = 0; this.grains.visible = this.veils.visible = this.wallMesh.visible = this.puffs.visible = false; }
 }
+export const SHADERS = [['the wall of dust', WALL_VERT, WALL_FRAG], ['heads of dust', WALL_VERT, WALL_FRAG, ['PUFFS']], ['grains', GRAIN_VERT, GRAIN_FRAG], ['rags of dust', VEIL_VERT, VEIL_FRAG]];      // (for tools/desertglsl.node.mjs)

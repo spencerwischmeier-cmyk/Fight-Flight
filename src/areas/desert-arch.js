@@ -40,5 +40,6 @@ export function* buildArch(kit) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(idx); yield; g.computeVertexNormals(); yield;
   { const n = g.attributes.normal, v = (N >> 1) * R + (R >> 2); if (n.getY(v) < 0) { for (let i = 0; i < n.array.length; i++) n.array[i] = -n.array[i]; } }
   const u = kit.land.u, pick = {}; for (const k of ['uNoise', 'uCliff', 'uBeds', 'uSkyLut', 'uBedAt', 'uSunAz', 'uSunDir', 'uSunLow', 'uAmbSky', 'uSunK', 'uAmbK', 'uHazeB', 'uFill', 'uEase', 'uPlain', 'uMoA', 'uMoB', 'uMoAc', 'uMoBc']) if (u[k]) pick[k] = u[k];
-  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: pick }))); m.name = 'the arch'; m.frustumCulled = false; kit.add(m, { see: 20000, x: ARCH.x, z: ARCH.z, r: 320 }); return m;
+  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: pick }))); m.name = 'the arch'; m.frustumCulled = false; kit.add(m, { see: 7500, x: ARCH.x, z: ARCH.z, r: 320 }); return m;
 }
+export const SHADERS = [['the arch', VERT, FRAG]];      // (for tools/desertglsl.node.mjs)

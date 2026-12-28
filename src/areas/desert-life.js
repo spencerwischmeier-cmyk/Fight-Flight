@@ -52,6 +52,7 @@ void main() {
   vec3 own1 = k < 0.5 ? vec3(0.20, 0.17, 0.14) : k < 1.5 ? vec3(0.78, 0.78, 0.76) : k < 2.5 ? vec3(0.035, 0.028, 0.024) : mix(vec3(0.80, 0.34, 0.30), vec3(0.10, 0.05, 0.05), step(0.7, abs(position.x))); vec3 col = own1 * lightOf(from, 0.22 + 0.10 * sin(beat));
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, p.y) * dist, dist); vCol = mix(airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
+const BIRDS_FRAG = 'precision highp float; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }';
 const PALM_VERT = /* glsl */`
 precision highp float;
 attribute vec4 aPalm; attribute float aFoot; uniform sampler2D uShade; uniform float uHalf; uniform vec4 uDayK; varying vec2 vUv; varying vec3 vSun, vLitUp, vAmb, vAir1, vLeft; varying float vPic, vTone;
@@ -103,7 +104,7 @@ export function life(kit, { cars, first, lorries, fires, hearths, pool, palms })
   const S = [PATIENCE[0][0] + (PATIENCE[1][0] - PATIENCE[0][0]) * 0.55, PATIENCE[0][1] + (PATIENCE[1][1] - PATIENCE[0][1]) * 0.55]; flock(54, S[0], 40, S[1], 3, 46, 0.85, 1);
   const flee = { value: 0 };
   { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(0, 0, 0.42, 0, 0, -0.34, 1, 0, -0.16, 0, 0, 0.42, 0, 0, -0.34, -1, 0, -0.16, 0.10, 0, 0.12, -0.10, 0, 0.12, 0, 0, -0.62), 3)); g.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]); g.setAttribute('aAt', new T.InstancedBufferAttribute(new Float32Array(b1), 4)); g.setAttribute('aHow', new T.InstancedBufferAttribute(new Float32Array(b2), 4)); g.instanceCount = b1.length / 4;
-    const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'birds', side: T.DoubleSide, vertexShader: BIRDS_VERT, fragmentShader: 'precision highp float; varying vec3 vCol; void main() { gl_FragColor = vec4(vCol, 1.0); }', uniforms: { ...pick(light.slice(0, -1)), uFlee: flee }, blending: T.NoBlending }))); m.name = 'birds of the desert'; m.frustumCulled = false; kit.add(m, { see: 20000, x: 0, z: 0, r: 20000 }); }
+    const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'birds', side: T.DoubleSide, vertexShader: BIRDS_VERT, fragmentShader: BIRDS_FRAG, uniforms: { ...pick(light.slice(0, -1)), uFlee: flee }, blending: T.NoBlending }))); m.name = 'birds of the desert'; m.frustumCulled = false; kit.add(m, { see: 20000, x: 0, z: 0, r: 20000 }); }
   // the palms of Tamar: cards that face the eye, with LAND's own picture of palms (scatter.js); the dark under them is the ground's (desert.js)
   if (palms.length && typeof document !== 'undefined') { const list = new Float32Array(palms.length * 4), p1 = datePalms(T); palms.forEach(([x, z, tall, own], i) => list.set([x, z, tall, own], i * 4)); kit.use(p1 ?? { dispose() {} }); const tops = new Float32Array(palms.map(([x, z]) => h(x, z)));
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -0.04, 0, 1, -0.04, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aPalm', new T.InstancedBufferAttribute(list, 4)); g.setAttribute('aFoot', new T.InstancedBufferAttribute(tops, 1)); g.instanceCount = palms.length;
@@ -116,3 +117,4 @@ export function life(kit, { cars, first, lorries, fires, hearths, pool, palms })
     HEARD.flares = clamp01(f) ** 2; HEARD.dunes = clamp01((1.25 - Math.hypot(dx, dz)) * 3) * low; HEARD.sand = kit.scenery.dust?.inside ?? 0;
   }); kit.scenery.heard = HEARD; kit.later(() => { HEARD.sand = HEARD.flares = HEARD.dunes = 0; });
 }
+export const SHADERS = [['smoke and dust', AIRS_VERT(22), AIRS_FRAG], ['birds', BIRDS_VERT, BIRDS_FRAG], ['palms of Tamar', PALM_VERT, PALM_FRAG]];      // (for tools/desertglsl.node.mjs)
