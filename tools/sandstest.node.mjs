@@ -11,7 +11,7 @@ import { G, between, islands, isReal } from './sandsland.mjs';
 import { sandPilots } from './sandspilots.mjs';
 
 const el = () => ({ hidden: false, textContent: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, firstChild: { textContent: '' }, lastChild: { textContent: '' }, children: [], firstElementChild: null, addEventListener() {}, append(...x) { this.children.push(...x); }, focus() {}, setAttribute() {}, closest() { return el(); }, querySelector() { return null; }, querySelectorAll() { return []; } });
-const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el() };
+const els = new Map(); globalThis.document = { getElementById: id => els.get(id) ?? (els.set(id, el()), els.get(id)), querySelector: () => el(), createElement: () => el(), body: el() };
 const { game, emit, on } = await import('../src/game.js'), { install } = await import('../src/missions.js'); await (await import('../src/acts.js')).more;
 const dt = 1 / 60, LEVELS = ['easy', 'normal', 'hard'], level = LEVELS.includes(process.argv[2]) ? process.argv[2] : 'normal', flights = +(process.argv[3] ?? 2), which = process.argv[4] ?? 'all', show = process.argv.includes('show');
 let fails = 0; const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', name, ok ? '' : extra); };

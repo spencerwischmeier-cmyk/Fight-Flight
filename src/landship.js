@@ -5,7 +5,7 @@ export const OLD = {
   speed: 6.4,                     // m/s, unless whoever sends her says otherwise; with one engine two thirds of it, with none she creeps on
   // the fight, in three steps (numbers of PARTS): what guards her, what drives her, what she is
   steps: [{ id: 'guns', name: 'Her guns and cranes', parts: [0, 1, 2, 3, 6, 7] }, { id: 'engines', name: 'Her engine houses', parts: [12, 13], behind: [8, 9, 10, 11] }, { id: 'furnace', name: 'Her furnace', parts: [14] }],
-  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 92, engine: 165, core: 390 },
+  armour: { turret: 92, launcher: 105, radar: 150, crane: 100, plate: 84, engine: 150, core: 390 },
   mend: { easy: 46, normal: 36, hard: 28 },          // seconds a crane needs to hang a plate up again
   // the great blow: the main gun gathers light for `gather` seconds, follows him for the first `lay` of them and then stands still; along that line, `wide` to each side, nothing is spared for `burns`
   // seconds. It cannot look further round than `arc` from the bow (radians), nor lower than along her own flank. Then for `gap` seconds her guns are silent, her doors open to let the heat out, and
@@ -31,7 +31,10 @@ import { PARTS, CORE, LAMPS, GUN, MUZZLE, solid } from './landship-shape.js';
 import { LandshipMeshes } from './landship-look.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), by = (o, C) => o[C.level?.id] ?? o.normal;
-const hear = (name, pos, gain = 1, ref = 2600) => { try { game.sound?.play?.(name, { pos, gain, ref }); } catch (e) { /* only silence */ } };
+const hear = (name, pos, gain = 1, ref = 2600, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
+// (the bosses' own sounds, heard at once, for they are a warning; before they are fetched the fight's)
+const NOW = { lag: 0 };
+const cry = (name, other, pos, gain, ref = 9000) => hear(name, pos, gain, ref, NOW) ?? hear(other, pos, gain, 4000);
 // (worth: nothing opens by itself: this file says when)
 const A = OLD.armour, part = (k, id, o) => ({ ...FORT[k], id: 'patience-' + id, worth: 0, ...o });
 export const KINDS = {
@@ -43,7 +46,19 @@ export const KINDS = {
   engine: part('engine', 'engine', { name: 'Engine house', many: 'engine houses', tag: 'ENGINE', armour: A.engine, score: 600, radius: 22, blast: 4 }),
   core: part('core', 'furnace', { name: 'Furnace', many: 'furnaces', tag: 'FURNACE', armour: A.core, score: 2000, radius: 16, blast: 5 }),
 };
+// What the stage of the bosses is told (src/boss.js, the form of its BOSSES): the three notches of the wide bar, the film of her coming (shots in her own half length: right, up, back of her middle on the
+// ground), and that her great blow is her own. It is hers only from `show` on: until then the world may change before she is seen (`omen`).
+const hurt = (L, list) => { let have = 0, all = 0; for (const i of list) { const e = L.slots[i]; all += e.maxHp; if (L._stands(i)) have += PARTS[i].kind === 'engine' && !e.alive ? e.maxHp : Math.max(0, e.hp); } return all ? have / all : 0; };
+const STAGE = {
+  name: OLD.name, line: OLD.line, music: 'patience', half: [55, OLD.high, OLD.long / 2], shape: 'box', tint: [1.9, 1.45, 1.05], blow: { own: true, first: OLD.blow.first, every: OLD.blow.every.normal },
+  steps: [{ left: L => hurt(L, OLD.steps[0].parts) }, { left: L => L.lostE.size === 2 ? 0 : hurt(L, ENGINES) * 0.6 + hurt(L, PLATES) * 0.4 }, { left: L => L.up ? L.phase === 'open' ? Math.max(0.01, L.slots[CORE].hp / L.slots[CORE].maxHp) : 1 : 0 }],
+  film: [{ s: 3.6, from: [0.44, 0.035, -1.55], to: [0.41, 0.05, -1.18], look: [0, 0.30, -0.35], fov: 62 }, { s: 2.6, from: [0.50, 0.30, 0.30], to: [0.50, 0.34, -0.25], look: [0, 0.24, -0.45], fov: 58 }, { s: 3.4, his: true, back: 900, up: 34, fill: 0.86 }],
+  short: [{ s: 3, his: true, back: 900, up: 34, fill: 0.86 }],
+};
+// (where she bursts as a step falls: from bow to stern along her decks)
+const TEAR = [[28, 44, -120], [-30, 46, -60], [26, 58, -10], [-28, 50, 40], [30, 52, 90], [-24, 46, 150]];
 export const PATIENCE = {
+  stage: null, beams: [[-13, 92, -44], [13, 92, -44], [-40, 42, 150], [40, 42, 150]],          // (beams: her searchlights, the two on the bridge look for him)
   name: OLD.name, news: 'patience', parts: PARTS, core: CORE, kinds: KINDS, lines: {}, solid, opens: 1e9, guns: { easy: 1, normal: 2, hard: 3 }, pay: 1200, reach: 215, muzzle: [46, 5.4],
   say: { found: `${OLD.name}: take her apart`, open: 'Only the furnace is left', falls: 'The salt is breaking under her', down: `${OLD.name} is gone`, bare: 'FURNACE' }, make: (far, many) => new LandshipMeshes(far, many),
 };
@@ -62,10 +77,15 @@ export class Landship extends Cruiser {
   }
   off() { const C = this.C; if (C.cruiser === this) { this.clear(); this.look.hide(); C.cruiser = this.lent; } for (const x of [C.cruiser, C.submarine]) if (x?.S && x !== this) x.slots.forEach((e, i) => { e.fort = x.S.parts[i]; e.own = x; e.fortI = i; }); }
   _say() {}
+  // Onto the stage: the film of her coming (or none, from a checkpoint), her name, the wide bar. Without a stage nothing happens
+  show(film) { this.S.stage = STAGE; game.boss?.raise?.({ id: 'patience', F: this, film }); }
+  _stands(i) { const e = this.slots[i], k = PARTS[i].kind; return e.alive || k === 'engine' && !this.lostE.has(i); }
+  // a step has fallen: she bursts from bow to stern
+  torn() { for (let i = 0; i < TEAR.length; i++) this.pops.push({ t: 0.05 + 0.16 * i, at: TEAR[i], half: 0, k: 1.7 }); }
   due() { return false; }
   // o: x, z, heading (degrees), route, speed (m/s); gone: the numbers of parts that are gone already (a checkpoint)
   send(o = {}) {
-    this.look.build(); this.lostE.clear(); Fortress.prototype.send.call(this, { speed: OLD.speed, loop: false, radio: false, ...o, y: 0 }); this.height = 0; this.list = 0; this.sink = 0; this.route.forEach(p => { p.y = 0; }); this.plateT.fill(0); this.craneNow.forEach(c => { c[0] = 0; c[1] = 0; }); this.mend = 0; this.mended = 0;
+    this.S.stage = null; this.look.build(); this.lostE.clear(); Fortress.prototype.send.call(this, { speed: OLD.speed, loop: false, radio: false, ...o, y: 0 }); this.height = 0; this.list = 0; this.sink = 0; this.route.forEach(p => { p.y = 0; }); this.plateT.fill(0); this.craneNow.forEach(c => { c[0] = 0; c[1] = 0; }); this.mend = 0; this.mended = 0;
     this.blowT = OLD.blow.first; this.blowing = null; this.gap = 0; this.burnT = 0; this.doors = 0; this.blows = 0; this.gunNow[0] = 0; this.gunNow[1] = 0.06; this.gunNow[2] = 0; this.step = 0; this.floor0 = null; this.dark = 0;
     for (const i of ENGINES) this.slots[i].alive = false; for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.look.life.value[e.fort.tag] = 0; if (e.fort.kind === 'plate') this.plateT[PLATES.indexOf(i)] = 1; else if (e.fort.kind === 'crane') this.craneNow[CRANES.indexOf(i)][1] = 1; else this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: 0, since: -99 }); if (ENGINES.includes(i)) this.lostE.add(i); }
     this._bare(true); this._ground(); this._place(); for (let i = 0; i < this.slots.length; i++) { this._ride(this.slots[i]); this.hpWas[i] = this.slots[i].hp; } this.dist = this.pos.distanceTo(this.C.player.pos); if (this.lostE.size === 2) this._last(); this._steps(true);
@@ -101,11 +121,11 @@ export class Landship extends Cruiser {
     if (this.burnT > 0) { this._scorch(dt); return; } const b = this.blowing;
     if (!b) {
       G[0] += clamp(-G[0], -0.08 * dt, 0.08 * dt); G[1] += clamp(0.06 - G[1], -0.05 * dt, 0.05 * dt); if (this.gap > 0 || !this.hot) return; if (this.dist < B.from) this.blowT -= dt; if (this.phase === 'open' && this.blowT < -7) { this.gap = B.vent; this.blowT = by(B.last, C); C.emit('patience:blow', { stage: 'over', hit: false }); return; } if (this.blowT > 0 || P.dead || P.invuln > 0 || !this._sees(0.92)) return;
-      const n = this.blowing = this._blow; n.t = 0; n.fixed = false; n.hit = false; this.blows++; hear('beamStart', this.pos, 1.2); hear('hullGroan', this.pos, 1); C.emit('patience:blow', { stage: 'gather' }); return;
+      const n = this.blowing = this._blow; n.t = 0; n.fixed = false; n.hit = false; this.blows++; cry('bossCharge', 'beamStart', this.pos, 1.1); cry('bossGroan', 'hullGroan', this.pos, 1); C.emit('patience:blow', { stage: 'gather' }); return;
     }
     b.t += dt; if (!b.fixed) { const [h, v] = this._look(); G[0] += clamp(wrapPi(clamp(h, -B.arc, B.arc) - G[0]), -B.slew * dt * 1.6, B.slew * dt * 1.6); G[1] += clamp(clamp(v, -0.07, 0.62) - G[1], -B.slew * dt, B.slew * dt); if (b.t >= B.lay) { b.fixed = true; C.emit('patience:blow', { stage: 'fixed' }); } }
     this._muzzle(b); if (b.t < B.gather) return;
-    this.blowing = null; this.burnT = B.burns; G[2] = 9; this._muzzle(this._blow); hear('bigBoom', _a.copy(this._blow.from), 1.6, 4000); C.emit('patience:blow', { stage: 'fire', h: b.h, v: b.v }); C.explode(b.from, 3); for (let i = 0; i < 8; i++) C._spawn('dust', _c.copy(b.from).setY(this.pos.y + 4), rnd(40), 8 + Math.random() * 14, rnd(40), 5, 14, 90);
+    this.blowing = null; this.burnT = B.burns; G[2] = 9; this._muzzle(this._blow); cry('bossBlast', 'bigBoom', _a.copy(this._blow.from), 1.4); C.emit('patience:blow', { stage: 'fire', h: b.h, v: b.v }); C.explode(b.from, 3); for (let i = 0; i < 8; i++) C._spawn('dust', _c.copy(b.from).setY(this.pos.y + 4), rnd(40), 8 + Math.random() * 14, rnd(40), 5, 14, 90);
   }
   // where he is from the gun, in her own frame: [how far round from the bow, how far up]
   _look() { const q = (this._iq ??= new THREE.Quaternion()).copy(this.quat).invert(), l = this._l ??= [0, 0]; _b.subVectors(this.C.player.pos, this.world(GUN, _d, 0)); const d = _b.length() || 1; _b.applyQuaternion(q); l[0] = Math.atan2(-_b.x, -_b.z); l[1] = Math.asin(clamp(_b.y / d, -1, 1)); return l; }

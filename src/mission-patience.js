@@ -5,9 +5,10 @@
 // `Patience` runs it. No page in it: it runs in Node.
 import { Sand, at, foe, me } from './mission-sand.js';
 import { behind } from './behind.js';
+import { game } from './game.js';
 import { wrap } from './mission-logic.js';
 
-const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(11150, 8180), TO = S(7600, 5400), START = S(6600, 8820);
+const S = at('The Saltglass'), p2 = q => [q.x, q.z], FROM = S(11150, 8180), TO = S(7600, 5400), START = S(4750, 9070), SEEN = 9;          // (SEEN: seconds until he knows what that hill is: src/boss.js, omen and raise)
 export const OLDPATIENCE = {
   id: 'old-patience', name: 'Old Patience', place: 'The Saltglass', sky: 'dawn', kind: 'hunt', act: 3, area: 'desert', boss: 'old-patience',
   blurb: 'A town on tracks is walking to Fort Tamar, and nobody can stop it.',
@@ -16,7 +17,7 @@ export const OLDPATIENCE = {
   brief: ['a39Brief1', 't39Brief2', 'v39Brief3'],
   expect: 'She is three hundred and sixty metres long. First her guns and the two cranes, then the plates and the engine houses behind them, last the furnace. Her main gun gathers light for five seconds: be out of its line, or behind her. While it cools she is weak.',
   suits: { by: 'missiles', text: 'One that carries many missiles, or heavy ones: she takes a great deal of it.' },
-  lives: 4, par: 330, ranks: { S: 14200, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17600, A: 14800, B: 10500 } },
+  lives: 4, par: 330, ranks: { S: 14200, A: 12400, B: 9600, easy: { S: 11400, A: 10000, B: 7800 }, hard: { S: 17000, A: 14800, B: 11500 } },
   whys: { town: 'She is over the salt: the town is under her gun' },
   hints: { town: 'Strike while her main gun cools: everything does more then. And both plates of the same engine house, not one of each.', down: 'The line on the ground shows where the main gun will burn. Cross it early, or be behind her.' },
   goal: { island: 'The Saltglass', reach: 4000 },
@@ -29,7 +30,7 @@ export const OLDPATIENCE = {
       objective: { type: 'job' },
       groups: [{ n: 2, at: 55, kind: 'fighter', bearing: 80, distance: 7000, height: 1800, hold: 9, toast: 'Two fighters, off her deck' }],
       start: { toast: 'That is not a hill', say: 'a39Go' },
-      tips: [{ at: 9, say: 't39Kitchen' }],
+      tips: [{ at: 24, say: 't39Kitchen' }],
       done: { toast: 'Her guns are silent', say: 'v39Cranes' }, rest: 0,
     },
     {
@@ -59,7 +60,7 @@ export const OLDPATIENCE = {
 };
 
 export class Patience extends Sand {
-  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.short = was?.short; this.said = 0; this.stage = ''; this._send(); }
+  constructor(...a) { super(...a); const was = this.was; this.L = null; this.to = { x: this.m.walk.to.x, z: this.m.walk.to.z }; this.parts = was?.parts ?? 0; this.pay = was?.pay ?? 0; this.dodged = was?.dodged ?? 0; this.short = was?.short; this.said = 0; this.stage = ''; this.shown = false; this._send(); }
   // (she comes with the act's other pictures, src/act3-show.js: here since the briefing, or else as soon as it is)
   _send() {
     const Q = behind('act3'), C = this.C, W = this.m.walk, was = this.was; if (!Q) return; const L = this.L = Q.landship(C); L.take(); const from = was?.at ? this.here(was.at[0], was.at[1]) : this.here(W.from.x, W.from.z), to = this.here(W.to.x, W.to.z);
@@ -70,6 +71,8 @@ export class Patience extends Sand {
   _up(i) { const L = this.L, e = L.slots[i], k = e.fort.kind; return e.alive || k === 'engine' && !L.lostE.has(i) || k === 'core' && L.up; }
   step(dt, n) {
     if (!this.L) { this._send(); if (!this.L) return; } const f = this.facts, L = this.L;
+    // the horn, the radar that shows something too large; then the film of her, and her name
+    if (!this.shown) { if (n > 0 || this.was) { this.shown = true; L.show(false); } else if (this.pt < SEEN) game.boss?.omen?.(this.pt / SEEN); else { this.shown = true; L.show(true); } }
     // what he has shot away, as it goes
     for (let i = 0; i < L.slots.length; i++) { const up = L.busy && L.phase !== 'falling' && this._up(i); if (this.stood[i] && !up) { const k = L.slots[i].fort.kind; if (L.phase !== 'falling' || k === 'core') { this.parts++; this.pay += L.slots[i].k.score; if (k !== 'core') this._gone(k); } } this.stood[i] = up; }
     if (L.mended !== this.spoken) { this.spoken = L.mended; if (!this.once('t39Again', 6, 0.4, 6)) this.once('a39Cranes', 5, 0.4, 6); }
