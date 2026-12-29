@@ -18,13 +18,13 @@ export const ROPEWAY = {
   brief: ['a58Brief1', 'b58Brief2', 'v58Brief3'],
   expect: 'Their guns sit under concrete, right under the rope. Shoot the bucket over them, not the guns. The mark on the bucket says NOW when it will fall on them. Keep the falling ones away from the ropemen\'s huts.',
   suits: { by: 'turn', text: 'One that turns well comes round again before the next bucket does.' },
-  lives: 4, par: 270, ranks: { S: 9000, A: 7600, B: 5600, easy: { S: 7600, A: 6400, B: 4600 }, hard: { S: 10400, A: 8600, B: 6000 } },
+  lives: 4, par: 270, ranks: { S: 10000, A: 8600, B: 6000, easy: { S: 7750, A: 7000, B: 4600 }, hard: { S: 13500, A: 10500, B: 6500 } },
   whys: { huts: 'The ropemen\'s huts were hit twice', shells: 'Too many of the long shells reached the yard' },
   hints: { huts: 'The mark says WAIT while a hut is in the way. Let it pass over, and fire at NOW.', shells: 'Shoot the front grip early. Then stay with it, and take the other one over the yard.', down: 'Their guns only see one side of the ridge. Go round behind it while you wait.' },
   bar: 'To the yard', barOnly: true, look: 'snow',
   words: { 'A bucket': 'WAIT', 'Now': 'NOW', 'Under concrete': 'GUNS', 'The front grip': 'FRONT GRIP', 'The last grip': 'WAIT', 'Their yard': 'YARD' },
   goal: { island: 'Ironside', reach: 12000 },
-  start: { at: { ...K(-10960, 3310), y: 1330, toward: K(-9400, 3130) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher, the rope on his left hand: it goes up before him to the ridge, a string of beads)
+  start: { at: { ...K(-10960, 3310), y: 1470, toward: K(-9400, 3130) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher, the rope on his left hand: it goes up before him to the ridge, a string of beads)
   calls: { win: 'a58Win' },
   phases: [
     {
@@ -36,13 +36,13 @@ export const ROPEWAY = {
     },
     {
       goal: 'Two more. Mind the huts', plan: 'Two more batteries. Mind the ropemen\'s huts', mood: 'boss',
-      objective: { type: 'job' }, at: { ...K(-9700, 2960), y: 1640, toward: K(-7900, 2740) },
+      objective: { type: 'job' }, at: { ...K(-9700, 2960), y: 1830, toward: K(-7900, 2740) },
       start: { toast: 'Two batteries, one after the other', say: 'b58Huts' },
       done: { toast: 'The rope has no guns left' }, rest: 1.5,
     },
     {
       goal: 'The long shell', plan: 'Drop the long shell on their own yard', mood: 'boss',
-      objective: { type: 'job' }, at: { ...K(-7300, 2660), y: 2330, toward: K(-5400, 2380) },
+      objective: { type: 'job' }, at: { ...K(-7300, 2660), y: 2480, toward: K(-5400, 2380) },
       start: { toast: 'The long shell, on two grips', say: 't58Long' },
       done: { toast: 'On platform two', say: 'a58Yard' }, rest: 0,
     },
