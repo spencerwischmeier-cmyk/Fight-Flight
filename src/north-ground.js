@@ -134,7 +134,7 @@ export const NORTH_GROUND = /* glsl */`
     bump *= mix(1.0, 0.35, snow);
     // (uEase: a phone that has to save lets them go first, and the crusts with them)
     // (blocks that have come down the walls lie at their feet and stick out of the snow, a few have rolled on far over the open ground; along the shore the ice has pushed them up)
-    float chance9 = 0.0, far8 = 0.95 - 0.60 * uEase; if (metres < far8 && uPlain < 0.5 && snow > 0.25 && vNormal.y > 0.76 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
+    float chance9 = 0.0, far8 = 0.95 - 0.60 * uEase; if (metres < far8 && uPlain < 0.5 && snow > 0.25 && vNormal.y > 0.69 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
     if (chance9 > 0.03) {
       vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.42 * far8, far8, metres);
       if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.62, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
