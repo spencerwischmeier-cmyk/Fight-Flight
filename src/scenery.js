@@ -446,7 +446,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
   // (sand is blown further in than boulders are thrown: behind those it is grass at once, or a level point was a grey desert 300 m wide)
   float low = 0.0; if (byWater) low = (1.0 - smoothstep(mix(1.2, 3.0, beach), mix(3.8, 6.5, beach), h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
-  if (low > 0.0 && low < 1.0) low = smoothstep(0.36, 0.60, low + 4.0 * low * (1.0 - low) * (0.55 * (fine - 0.5) + 0.60 * tuft + 0.35 * (mid - 0.5)));      // (turf ends in tongues and tussocks: over 300 m of level shore it faded into the sand, round 38)
+  if (low > 0.0 && low < 1.0) { float far9 = 0.16 * smoothstep(0.3, 1.8, metres); low = smoothstep(0.36 - far9, 0.60 + far9, low + 4.0 * low * (1.0 - low) * (0.55 * (fine - 0.5) + (0.60 - 1.8 * far9) * tuft + 0.35 * (mid - 0.5))); }      // (turf ends in tongues and tussocks: over 300 m of level shore it faded into the sand, round 38)
   float sandy = low * beach; if (sandy > 0.0 && beach < 1.0) sandy = low * smoothstep(0.30, 0.70, beach + 0.9 * (fine - 0.5) + 1.1 * (mid - 0.5) + 0.8 * tuft);
 #endif
   float damp = smoothstep(0.05, -0.65, spur);
