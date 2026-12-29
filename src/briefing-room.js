@@ -37,7 +37,9 @@ function bodyShape() {
   }
   const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); g.setIndex(I); return g;
 }
-const BODY = SEE + FALL + `uniform sampler2D uMarks,uGrit;uniform vec4 uCall;uniform float uVoice,uGrow;void main(){float r=length(vW.xz),m=floor(vU.x+.5),w=vU.y;vec2 rd=vW.xz/r;vec3 v=normalize(cameraPosition-vW),n=normalize(vN),R3=vec3(rd.x,0.,rd.y);if(dot(n,v)<0.&&m<6.5)n=-n;
+// (the room's soft light on it is asked for at its corners: it changes slowly)
+const BODY_V = 'precision highp float;varying vec3 vW;varying vec3 vN;varying vec2 vU;varying vec3 vSoft;\n' + SEE + `void main(){vU=uv;vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec3 n=rs(normal);vSoft=roomLit(rs(vW),normalize(n+vec3(0.,.35,1e-3)),6.3)*2.3+vec3(.030,.036,.040)*(1.1+n.y);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const BODY = SEE + FALL + `varying vec3 vSoft;uniform sampler2D uMarks,uGrit;uniform vec4 uCall;uniform float uVoice,uGrow;void main(){float r=length(vW.xz),m=floor(vU.x+.5),w=vU.y;vec2 rd=vW.xz/r;vec3 v=normalize(cameraPosition-vW),n=normalize(vN),R3=vec3(rd.x,0.,rd.y);if(dot(n,v)<0.&&m<6.5)n=-n;
   float b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;vec2 pol=vec2(a*6.2831853*r,abs(n.y)>.5?r:vW.y);
   vec4 ga=texture2D(uGrit,pol*vec2(1.1,3.1)),gb=texture2D(uGrit,pol*vec2(5.3,15.)+.37);float g1=ga.a,g2=gb.a,px=fwidth(pol.y)+fwidth(pol.x)*.3;vec3 al=vec3(.055,.060,.066),em=vec3(0.);float ro=.42,F0=.10,dk=1.,nv0=clamp(dot(n,v),0.,1.);
   if(m<.5){al=vec3(.004,.012,.014);ro=.08;F0=.05;em=uHolo*.62*(1.-smoothstep(0.,.010,abs(vW.y+.004)));}
@@ -51,8 +53,8 @@ const BODY = SEE + FALL + `uniform sampler2D uMarks,uGrit;uniform vec4 uCall;uni
   if(m>1.5&&m<7.5){float e=smoothstep(.80,1.02,w+.34*(g1-.5)+.42*(g2-.5));e*=m<2.5?.45:.85;al=mix(al,vec3(.155,.162,.170),e*.8);ro=mix(ro,.34,e);F0=mix(F0,.42,e*.8);float gr=smoothstep(.55,.80,ga.b);al*=1.-.35*gr;ro+=.12*gr;}
   // screws round the outer ring, two between every two projectors, let into the metal
   if(m>2.5&&m<3.5&&n.y>.5){float k=a*24.+.25,ci=floor(k+.5);vec2 q=vec2((k-ci)/24.*6.2831853*r,r-1.222);float d=length(q),s=1.-smoothstep(.0118,.0132,d),h=max(abs(q.x)*.866+abs(q.y)*.5,abs(q.y));al=mix(al,vec3(.20,.20,.195),s*.85);F0=mix(F0,.42,s);ro=mix(ro,.28,s);float bev=smoothstep(.0078,.0112,d)*s;n=normalize(n+vec3(q.x*rd.y+q.y*rd.x,0.,-q.x*rd.x+q.y*rd.y)/max(d,1e-4)*bev*-.7);dk*=1.-.9*(1.-smoothstep(.0052,.0062,h));dk*=1.-.6*smoothstep(.0128,.0136,d)*(1.-smoothstep(.0136,.0165,d));}
-  vec3 rp=rs(vW),rn=rs(n),rr=reflect(-v,n);float nv=clamp(dot(n,v),0.,1.),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.85);
-  vec3 c=al*(roomLit(rp,normalize(rn+vec3(0.,.35,0.)),6.3)*2.3+vec3(.030,.036,.040)*(1.1+n.y))*dk;c+=roomLit(rp,rs(rr),ro*7.5)*F*mix(vec3(1.),al/max(max(al.r,al.g),max(al.b,.01)),step(.2,F0))*dk*1.25;
+  vec3 rp=rs(vW),rr=reflect(-v,n);float nv=clamp(dot(n,v),0.,1.),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.85);
+  vec3 c=al*vSoft*dk;c+=roomLit(rp,rs(rr),ro*7.5)*F*mix(vec3(1.),al/max(max(al.r,al.g),max(al.b,.01)),step(.2,F0))*dk*1.25;
   // the hologram's own light: a low column over the glass; on the metal that is turned to it, and mirrored where the ray goes through it
   vec3 l=normalize(vec3(-rd.x*.42,.17,-rd.y*.42));float near=exp(-max(r-1.02,0.)*5.5);c+=uHolo*al*(max(dot(n,l),0.)*.9+.12)*near*(m<2.5?1.5:2.6)*dk*step(-.2,vW.y);{float q=max(dot(rr.xz,rr.xz),1e-3),s=-dot(vW.xz,rr.xz)/q,y=vW.y+rr.y*s,o=length(vW.xz+rr.xz*s);c+=uHolo*F*dk*step(0.,s)*step(0.,y)*exp(-max(y,0.)*(4.5+4.*(1.-ro)))*(1.-smoothstep(.75,1.05,o))*1.7;}
   if(m>1.5&&m<2.5&&n.y>.5){float t1=line(a*180.,.8)*step(1.046,r)*step(r,1.062)+line(a*36.,1.)*step(1.046,r)*step(r,1.078);vec2 mu=vec2(-(a+.25),(1.147-r)/.068);float ink=t1;if(mu.y>0.&&mu.y<1.)ink+=texture2D(uMarks,mu).r*step(abs(b),.498);c=mix(c,vec3(.33,.62,.68)*(.30+.7*uGrow),clamp(ink,0.,1.)*.62);}
@@ -90,7 +92,7 @@ export class BriefingRoom {
     this.wall = add(new THREE.BoxGeometry(ROOM.x * 2, w, ROOM.z * 2), mat(WALL, s, { side: THREE.BackSide })); this.wall.position.y = ROOM.floor + w / 2;
     { const g = this.wall.geometry, I = [...g.index.array], keep = g.groups.filter(q => q.materialIndex !== 3).flatMap(q => I.slice(q.start, q.start + q.count)); g.setIndex(keep); g.clearGroups(); }      // (its floor is a thing of its own)
     this.floor = add(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.z * 2).rotateX(-Math.PI / 2), mat(FLOOR, s)); this.floor.position.y = ROOM.floor;
-    this.body = add(bodyShape(), mat(BODY, s, { side: THREE.DoubleSide })); this.cables = add(cableShape(), this.body.material);
+    this.body = add(bodyShape(), mat(BODY, s, { side: THREE.DoubleSide, vertexShader: BODY_V })); this.cables = add(cableShape(), this.body.material);
     this.glass = add(new THREE.CircleGeometry(1.009, 72).rotateX(-Math.PI / 2), mat(GLASS, s, GLOW)); this.glass.position.y = -0.0005; this.glass.renderOrder = 2;
     this.rays = add(raysShape(), mat(RAYS, s, GLOW)); this.rays.renderOrder = 8; this.turn(0);
   }
