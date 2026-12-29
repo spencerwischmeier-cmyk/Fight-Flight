@@ -1,6 +1,6 @@
 // The CL-29 Celandine's body and its two kinds of blade: a swallow. A small pointed body whose edge runs into two thin curved wings, and two long blades that trail far behind it with the jet between them.
 import * as K from '../airframe-kit.js';
-import { endWall, flow, lune, mouth, over, ramp, sheet, spread, track } from './blend.js';
+import { endWall, flow, lune, mouth, over, ramp, roof, sheet, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -7.2, TAIL_Z = 3.5, LIP = -2.35, ENGINE = { x: 0, y: 0.08 }, WY = 0.2;
@@ -30,7 +30,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(sheet({ body: FORE, side: -1, zs: spread(NOSE_Z, LIP + 1.1, plain ? 13 : 24, 1.1), cols, uv: uvBottom })); yield;
   const d = [0, 0.05, 0.25, 0.6, 1.0, 1.5, 2.1, 2.8, ...spread(3.3, TAIL_Z - LIP, plain ? 4 : 9)], trunks = sheet({ body: TRUNK, side: -1, zs: d.map(q => LIP + q), cols: plain ? 29 : 45, uv: uvBottom, back: (x, y, r) => (1 - ramp(0.1, 3.6, d[r])) * rake(y) });
   skin.push(trunks); yield;
-  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.2, thick: 0.04, parts: [[-2, -0.2], [0.2, 2]] }); skin.push(...m.skin); dark.push(...m.dark); yield;
+  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.2, thick: 0.04, parts: [[-2, -0.2], [0.2, 2]] }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, from: LIP + 1.05, to: LIP + 3.0, plain })); yield;
   skin.push(...endWall({ body: AFT, pipes }));
   return { skin, dark };
 }
