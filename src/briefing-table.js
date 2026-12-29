@@ -186,14 +186,14 @@ export function installTable({ renderer, world, post }) {
     let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
     u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, lie ?? game.scenery, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
   }
-  const stand_ = () => { eye.at.set(0, 0.10, 0); eye.d = 3.75 * free.near; eye.yaw = want.yaw - 30; eye.pitch = 11; for (const k in pace) pace[k] = 0; box = null; opens = 0; lens_ = 1; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
+  const stand_ = () => { eye.at.set(0, 0.2, 0); eye.d = 3.6 * free.near; eye.yaw = want.yaw - 30; eye.pitch = 8.5; for (const k in pace) pace[k] = 0; box = null; opens = 0; lens_ = 1; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
   // A briefing begins wide: the whole table in its room for a second, while the ground runs out from what is spoken of first (`uFrom`: where that is open water, from the island nearest to it); then the eye goes down to where the first passage wants it.
   let opens = 0;
   function wide_() {
     stand_(); const c = plan.lines[0]?.[0]; if (!c) return; const q = c.ring?.at ?? c.dome?.at ?? c.units?.at ?? c.beacon?.at ?? c.storm?.at ?? c.lamps?.[0]?.at ?? c.at ?? c.look?.at ?? O2, S = plan.span / 2, at = new V(), thing = c.units || c.beacon || c.storm; let x = q[0], z = q[1];
     const about = (X, Z, R) => { let n = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (heightAt(X + i * R / 5, Z + j * R / 5) > 4) n++; return n; };      // (how much land there is about a place)
     if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) [x, z] = to; }
-    place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); u.uFrom.value.set(at.x, at.z); opens = 1; eye.at.set(at.x * 0.2, 0.10, at.z * 0.2);
+    place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); u.uFrom.value.set(at.x, at.z); opens = 1; eye.at.set(at.x * 0.2, 0.2, at.z * 0.2);
     const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
   }
   // How steeply the eye looks at a passage: low, so that what stands on the table stands, and the room behind it; lowest on a foe. Where a hillside would then be in the way, higher until it is not.
