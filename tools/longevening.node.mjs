@@ -7,8 +7,9 @@ process.env.SCREEN ??= '844x390'; process.env.DPR ??= '3';
 const { openPage, startGame, frame, asked, clock, root } = await import('./wholepage.mjs');
 const N = process.argv.slice(2).filter(a => /^[\d.]+$/.test(a)).map(Number), LAPS = N[0] ?? 5, MIN = N[1] ?? 4, HZ = +(process.env.HZ ?? 30), DT = 1000 / HZ, UPDATE = process.argv.includes('update');
 const { MISSIONS } = await import(root + '/src/mission-data.js'), { ACT_TWO } = await import(root + '/src/mission-act2.js'), { DUELS } = await import(root + '/src/mission-rivals.js'), { JET_IDS } = await import(root + '/src/airframes.js');
-const ALL = [...MISSIONS, ...ACT_TWO], mixed = ALL.map((m, i) => ALL[(i * 7) % ALL.length]);
-const { doc } = openPage('http://localhost/index.html?nosw=1&menus=1', { 'sft-flown': '1', 'sft-school': 'done', 'sft-missions': JSON.stringify(Object.fromEntries([...ALL, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
+// ACT=5: the evening is flown in that act's ten missions instead (its country is made, left and made again; one in the making comes with ?rough)
+const OWN = +(process.env.ACT ?? 0), ALL = OWN ? (await (await import(root + '/src/acts.js')).rough(OWN)).missions : [...MISSIONS, ...ACT_TWO], mixed = ALL.map((m, i) => ALL[(i * 7) % ALL.length]);
+const { doc } = openPage(`http://localhost/index.html?nosw=1&menus=1${OWN ? `&rough=${OWN}` : ''}`, { 'sft-flown': '1', 'sft-school': 'done', 'sft-missions': JSON.stringify(Object.fromEntries([...ALL, ...DUELS].map(m => [m.id, { cleared: true, rank: 'C', score: 1 }]))) });
 const errors = []; let bad = 0, late = 0, inFlight = false; const lateOnes = [];
 if (UPDATE) {      // (the worker of the page has a newer version lying ready, and says so again and again)
   const W = { controller: { postMessage() {} }, on: [], startMessages() {}, addEventListener(k, f) { if (k === 'message') W.on.push(f); }, register: async () => ({ addEventListener() {}, update: async () => {}, waiting: {}, installing: null }), ready: Promise.resolve({ active: { postMessage() {} }, waiting: {} }), getRegistration: async () => undefined };
