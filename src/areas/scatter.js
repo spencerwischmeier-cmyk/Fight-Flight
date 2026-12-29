@@ -46,7 +46,7 @@ const HEAD = /* glsl */`
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: metres to a cell. uTiles: the first cells, east and south, of the patches of 6 by 6 that are in the picture, two to each)
 uniform float uMistK; uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
-uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
+uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise, uLean;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime, uAmbK, uFill; uniform vec4 uDayK;
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
@@ -56,7 +56,13 @@ vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4)
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 throwOf(ivec2 c, int k) { return vec3(dice(uvec3(uint(c.x + 32768), uint(c.y + 32768), uint(k))) & 65535u) / 65535.0; }
 // whether anything stands in this cell; where, how wide, and three more throws
+#ifdef LISTED
+attribute vec4 aTree;      // (one that somebody has set down himself, plant() below: metres from the country's middle, how high the middle of its head is, how wide it is)
+#endif
 bool stands(out vec2 at, out float wide, out vec3 own) {
+#ifdef LISTED
+  at = aTree.xy; wide = aTree.w; own = fract(sin(vec3(dot(at, vec2(12.71, 31.17)), dot(at, vec2(26.95, 18.33)), dot(at, vec2(41.92, 37.19)))) * 4375.85); return true;
+#endif
   int patch1 = gl_InstanceID / 36, in1 = gl_InstanceID % 36; vec4 two = uTiles[patch1 / 2]; ivec2 c = ivec2((patch1 & 1) == 0 ? two.xy : two.zw) + ivec2(in1 % 6, in1 / 6); int dice1 = (int(uWhich) + (uSize.z > 0.5 ? 4 : 0)) * 2; vec3 a = throwOf(c, dice1); own = throwOf(c, dice1 + 1);
   at = (vec2(c) + 0.08 + 0.84 * a.xy) * uCells.z; if (max(abs(at.x), abs(at.y)) > uHalf - 700.0) return false;
   vec2 d = at - uEye.xz; float far = length(vec3(d, uEye.y)); if (far > uReachOut || dot(d, vec2(-viewMatrix[0][2], -viewMatrix[2][2])) < -30.0 - abs(uEye.y)) return false;
@@ -91,25 +97,48 @@ void main() {
 #if defined(CROWN) && CROWN == 3
   // (it goes to the water's edge, wherever that is near: the picture of shores says how far and which way. One that finds none is not there)
   { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
-    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6);
+    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); if ((textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0 > 13.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (one that was sent past its bank stood by itself in the river)
+   
     // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
-    if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * 13.0; hung = mix(foot0, top0, 0.26 + 0.34 * own.y); } }
+    float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); bool up0 = fract(own.x * 11.7 + own.z * 5.1) < 0.5; if (top0 - foot0 < (up0 ? 16.0 : own.y < 0.18 ? -9.0 : 8.0)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (where no forest stands behind them they were a row of dots along a beach: one in six is enough)
+    if (up0) { at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
 #endif
-  float ground = hung > -1e3 ? hung : landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
+  float ground = hung > -1e3 ? hung : landAt(at);
+#ifdef LISTED
+  ground = aTree.z;
+#elif defined(CROWN) && CROWN == 0
+  // (at the edge of the forest over a river the heights, a point every twenty metres, slope down to the water. The trees do not: they stand as high there as those behind them, or their lower halves were cut off by the river)
+  { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; if (s0 > -36.0) { if (s0 > -8.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } float d = 24.0 / (2.0 * uHalf); vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g); ground = max(ground, landAt(at - g / max(length(g), 1e-3) * (38.0 + s0)) - 1.5); } }
+#endif
+  float high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
 #if CROWN != 4
-  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).b); float tone1 = 0.35 + 0.42 * own.z;
+  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec2 ws1 = (textureLod(uLean, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).rg - 0.50196) * 2.00787; ws1 *= abs(ws1) * 6.0;
+  vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b * smoothstep(0.10, 0.04, 1.0 - inversesqrt(1.0 + dot(ws1, ws1)))); if (open1.g > 0.2667) grows1.zw = vec2(0.0);      // (as the land has it, delta-roof.js: no bog on a slope, and none nor a creek within sixty metres of a river. The trees did not know that, and there were bald dark humps along every bank)
+  float tone1 = 0.35 + 0.42 * own.z;
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
   // (which make: by the dice, and by what grows here. No tree stands in a creek)
-  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+#ifndef LISTED
+  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+#endif
+  int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+#ifdef LISTED
+  if (make1 == 5 || make1 == 6) make1 = 1;
+#else
   wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
-  from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
+#endif
+#ifdef LISTED
+  from = foot - in1 * wide * 0.15
+#else
+  from = foot + vec3(0.0, (-0.07 + 0.17 * own.y + 0.26 * pow(own.y, 9.0)) * wide, 0.0) - in1 * wide * 0.36
+#endif
+  + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
   if (max(grows1.z, grows1.w) > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
@@ -123,7 +152,7 @@ void main() {
   vec2 at9 = cameraPosition.xz + foot.xz; float gold1 = smoothstep(0.50, 0.64, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g) * smoothstep(1050.0, 1500.0, ground) > 0.35 + 0.65 * own.z ? 1.0 : 0.0; gold1 = max(gold1, 0.15 * smoothstep(0.50, 0.60, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g + 0.10 * (own.z - 0.5)) * smoothstep(1300.0, 950.0, ground)); if (gold1 > 0.5) col1 = 3.0; else if (seen1 < 26.0 && fract(own.x * 5.3 + own.z * 9.1) < 0.05 + 0.55 * smoothstep(1600.0, 1880.0, ground)) { row1 = 3.0; down1 = 0.0; col1 = floor(own.z * 3.999); if (col1 == 1.0 && own.y > 0.3) col1 = 3.0; }
 #else
   // (what stands in the water at a bank: a card on its foot)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5)); if (hung > -1e3) { row1 = pick1 < 0.45 ? 3.0 : 0.0; col1 = pick1 < 0.45 ? 1.0 : floor(own.y * 3.999); }
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : pick1 < 0.10 ? 2.0 : 0.0; if (hung > -1e3 || (ground >= 4.5 && pick1 >= 0.10)) { row1 = 0.0; col1 = floor(own.y * 3.999); }      // (heads that lean out. The curtain of lianas is a square, and dark: along a river it was a row of black boxes)
 #endif
   vUv = position.xy; vPic = vec4(col1, down1, row1, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y);
 #else
@@ -159,7 +188,7 @@ void main() {
   { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; float clear8 = exp(-min(MISTHIGH / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); vLeft *= clear8;
 #if defined(CROWN) && CROWN != 4
     // (and toward a low sun it shines, for the trees as for the land behind them: without that they were blue bushes on a golden plain)
-    float low8 = max(dot(from / dist, uSunDir), 0.0); vAir = mix(vAir, vAir * (0.92 + 0.42 * late) + sunE * (sun * (0.012 + 0.10 * low8 * low8 * low8)), 1.0 - clear8);
+    float low8 = max(dot(from / dist, uSunDir), 0.0); vAir = mix(vAir, vAir * (0.92 + 0.42 * late) + sunE * (sun * (0.012 + 0.04 * low8 * low8 * low8)), 1.0 - clear8);
 #endif
   }
 #endif
@@ -202,8 +231,15 @@ void main() {
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), FINER), vPic.y);
 #elif CROWN == 4
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.25), -0.9), vPic.y);
-#elif CROWN != 3
+#else
+#if CROWN == 3
+  if (vPic.z < 0.5)
+#endif
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
+#endif
+#if CROWN != 4
+  // (from near by one point of the picture covers several of ours: clumps of leaves a hand and an arm across, light and dark, and an edge that is not cut out with scissors)
+  float near8 = 1.0 - smoothstep(60.0, 170.0, length(vFrom)); vec2 at8 = vUv * 2.9 + vOwn.xy * 7.0; float l8 = max(0.0, log2(length(fwidth(at8)) * 90.0)); if (near8 > 0.0 && t.a > 0.08) { vec3 m8 = textureLod(uNoise, at8, l8).rgb - vec3(0.5, 0.5, 0.28); t.b += near8 * 1.25 * m8.g; t.rg += near8 * 0.7 * m8.rg; t.a += near8 * 0.6 * m8.b * smoothstep(0.04, 0.34, t.a); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
@@ -242,6 +278,7 @@ varying vec2 vUv; varying float vDark;
 void main() {
   vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
+  float grey1 = smoothstep(1.1, 0.35, dot(uSunHigh, vec3(0.30, 0.60, 0.10)) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, vec3(0.30, 0.60, 0.10)) * uAmbK * 3.0, 1e-5)); sun *= 1.0 - grey1;      // (under a closed sky nothing throws a shadow: there is a little less light under it, that is all)
   vec2 way = -uSunDir.xz / max(length(uSunDir.xz), 1e-3), side = vec2(-way.y, way.x); float run = min(wide * uHigh * length(uSunDir.xz) / max(uSunDir.y, 0.03), wide * 5.0) * sun; vec2 p = side * position.x * wide * 0.62 + way * (position.y * (0.60 * wide + 0.5 * run) + 0.5 * run);
 #ifdef CONIFER
   if (textureLod(uGrows, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0)[0] > 0.45) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (in a wood the others hide it; the first kind of the country's is the wood)
@@ -254,7 +291,7 @@ void main() {
 #else
 #define EVEN9 (1.0 - smoothstep(2.0, 7.0, abs(h - landAt(at))))
 #endif
-  vDark = EVEN9 * mix(0.40, 0.72, sun) * airLeft(uHazeB * airShare(cameraPosition.y, h) * dist, thinAir(dist, cameraPosition.y)).g;
+  vDark = EVEN9 * mix(0.40 - 0.16 * grey1, 0.72, sun) * airLeft(uHazeB * airShare(cameraPosition.y, h) * dist, thinAir(dist, cameraPosition.y)).g;
 #if defined(CONIFER) && defined(MISTY)
   { vec4 at4 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec2 w9 = at + 32768.0; float lies = at4.b, wisp = 0.55 * textureLod(uNoise, w9 / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w9 / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vDark *= exp(-min(MISTHIGH / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); }
 #endif
@@ -266,7 +303,11 @@ void main() { vec2 at = vUv;
 #ifdef CONIFER
   at.x /= 1.12 - 0.90 * (vUv.y * 0.5 + 0.5);      // (a fir's: it runs out to a point)
 #endif
-  float d = 1.0 - smoothstep(0.35, 1.0, length(at)); if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
+  float d = 1.0 - smoothstep(0.35, 1.0, length(at));
+#ifdef FRONDS
+  { float r1 = length(at), a1 = atan(at.y, at.x); float f1 = abs(sin(a1 * 8.5 + 2.0 * r1)); d = (1.0 - smoothstep(0.30 + 0.35 * f1, 1.0, r1)) * mix(1.0, 0.62 + 0.38 * f1, smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
+#endif
+  if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
 // which kinds grow in every square of 160 m at all (a bit each): a patch of cells with nothing in it is not laid. L: the bands of rows as making.js gives them
 export function* sownOf(L, n) {
@@ -284,7 +325,7 @@ export class Scatter {
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: (S.row === 0 ? land.T.makes : null) ?? land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.56 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
-      const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
+      const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : S.form === 'palm' ? { FRONDS: 1 } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
@@ -292,11 +333,17 @@ export class Scatter {
       if ((s.kind === 'bush' || s.kind === 'tuft' || stony1(S)) && s.per > 8 && s.small !== false) lay(s, k, S, s.per * 0.42, [size[0] * 0.45, size[0] + (size[1] - size[0]) * 0.18], S.reach * 0.5, true);
     });
   }
+  // Trees that stand where somebody says, on a ledge or a wall: [[x, z (metres from the country's middle), how high the middle of the head is, how wide it is], ...]; seen from `far` metres round x, z. With the pictures and the light of the forest's own
+  plant(list, { x, z, far = 5000, name = 'planted trees' }) {
+    const k = this.kinds.find(k => k.body.name === 'crown'); if (!k || !list.length) return null; const from = k.body.material, g = card(); g.setAttribute('aTree', new THREE.InstancedBufferAttribute(Float32Array.from(list.flat()), 4));
+    const m = this._mesh(g, list.length, new THREE.ShaderMaterial({ name: 'small things', uniforms: from.uniforms, vertexShader: from.vertexShader, fragmentShader: from.fragmentShader, defines: { ...from.defines, LISTED: 1 }, blending: THREE.NoBlending, side: THREE.DoubleSide }), name, 799); (this.planted ??= []).push({ m, x, z, far }); return m;
+  }
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   // (a patch in the middle of a river has no trees, one far from every river nothing that stands at a bank. The picture of shores tells up to 127 metres)
   _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * 4 + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
   _bare(bit, x, z, s) { const G = this.land.sown; if (!G) return false; const { half, n } = this.land.H, w = n >> 3, i0 = Math.max(0, Math.floor((x + half) / 160)), i1 = Math.min(w - 1, Math.floor((x + s + half) / 160)), j0 = Math.max(0, Math.floor((z + half) / 160)), j1 = Math.min(w - 1, Math.floor((z + s + half) / 160)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (G[j * w + i] & bit) return false; return true; }
   see(ex, ez, up, thrift) {
+    if (this.planted) for (const p of this.planted) p.m.visible = (p.x - ex) ** 2 + (p.z - ez) ** 2 < p.far * p.far;
     for (const k of this.kinds) {
       // (a phone that has to save lays the heads of a forest to two thirds of the way: the roof beyond is painted anyway)
       let n = 0, close = 0; const reach = thrift && !k.dark ? k.reach * 0.62 : k.reach, s = k.per * SIDE, far = reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
@@ -316,12 +363,12 @@ export function* palmPicture() {
   let seed = 11; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = (l, warm = 0) => `rgb(${Math.min(255, l * (1.0 + 0.55 * warm)) | 0},${Math.min(255, l) | 0},${Math.min(255, l * (0.72 + 0.1 * warm)) | 0})`; g.lineCap = 'round';
   for (let k = 0; k < n; k++) {
     const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 128 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
-    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 7.5 - 3.2 * t + 5 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
-    const fronds = 22 + (k & 1) * 4, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 86 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
+    for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 4.6 - 1.9 * t + 4 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
+    const fronds = 17 + (k & 1) * 3, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 88 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
     let at1 = 0; for (const f of list) { if (++at1 % 2 === 0) { g.getImageData(0, 0, 1, 1); yield; }
-      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 46 + 46 * Math.abs(dx) + 14 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
-      for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (30 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
-        for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 2.1 - 1.1 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
+      const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 30 + 52 * Math.abs(dx) + 26 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
+      for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (19 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
+        for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 1.7 - 0.9 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     }
   }
