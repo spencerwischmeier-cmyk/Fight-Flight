@@ -203,6 +203,7 @@ function* wearing() {
   };
   // (missions were laid through the valleys as they were in round 36, some of them close along a wall. So the walls may stand back from there as far as they like, and nowhere come forward by more than one square of the net: the old ones are worn as well, once)
   const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const old = V.h.slice(), most = widest(V.h, N, 1, false, 1);
+  for (let q = 0; q < 2; q++) { const g = old.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, d = g[o] - (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 4; if (d > 44) old[o] -= 0.85 * (d - 44); } yield; }      // (but without its needles: a crest one square wide)
   V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
   // (about Nine Bells and Lantern Saddle, where one turns behind gliders between the walls, and from High Halt down to the Harp, where one comes round again and again for the Stairkeeper, it is round 36's land as it was, to the metre: with the walls a hundred
   // metres further back he who flies as low as the ground lets him came in lower, and met the far side twice as often. Many flights of tools/act5many.mjs, STRIKES=1, round 39)
