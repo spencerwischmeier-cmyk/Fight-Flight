@@ -23,7 +23,7 @@ export function* build(kit) {
 }
 // what the places lean on: is it water there; the systems that move. (tools/deltathings.node.mjs calls it too)
 export function* ready(kit) {
-  const A = kit.land.A, W = {}; kit.wet = (x, z) => (A?.water ? A.water(x, z, W) > 0 : false) || kit.heightAt(x, z) <= 0; kit.night = () => (/night|deluge|aurora/.test(kit.lend.sky?.() ?? 'night') ? 1 : 0); if (!kit.land.u) return;      // (dark enough for sea-fire, fireflies and frogs: a storm by day lights the lamps, and is no night)
+  const A = kit.land.A, W = {}; kit.wet = (x, z) => (A?.water ? A.water(x, z, W) > 0 : false) || kit.heightAt(x, z) <= 0; kit.night = () => (/night|deluge|aurora|moonless/.test(kit.lend.sky?.() ?? 'night') ? 1 : 0); if (!kit.land.u) return;      // (dark enough for sea-fire, fireflies and frogs: a storm by day lights the lamps, and is no night)
   // the towns' paint, as this country has it: no white sashes and no slate. Frames of dark wood, roofs of palm leaf in long strips, no window let into a roof
   { kit.look = () => { const look = kit.lend.builtLook(); let f = look.fragmentShader; if (f) for (const [a, b] of PAINT) { if (!f.includes(a)) console.warn('The paint of the towns has changed:', a.slice(0, 40)); f = f.replace(a, b); } look.fragmentShader = f; return look; }; if (!kit._mat) kit._mat = kit.use(new kit.THREE.ShaderMaterial(kit.look())); }
   kit.gleam = new Gleam(kit); kit.fires = kit.scenery.fires = new Fires(kit); const B = kit.scenery.boats = new Boats(kit); yield; yield* B.build(); yield;
