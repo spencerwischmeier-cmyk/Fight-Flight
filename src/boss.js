@@ -149,14 +149,14 @@ export class Stage {
       f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
     }
     const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (S.aim ?? this.T.mid ?? 0) + F.pos.y;
-    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, this.T.walls ? -0.3 : -0.12, this.T.walls ? 0.22 : 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, this.T.walls ? -0.2 : -0.12, this.T.walls ? 0.22 : 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
   }
   // Between mountains the place that was meant may lie behind a ridge: of some thirty round about, the one from which most of it is seen, with free air before his nose
   _between(S, right, aspect) {
     const F = this.F, C = game.combat, T = this.T, G = C.ground, seat = this.view === 'cockpit', eye = _d.clone(), at = _d.clone(); let best = null, most = -1;
     for (const bow of [S.bow, S.bow + 20, S.bow - 16, S.bow + 42, S.bow + 66]) for (const side of [right, -right]) for (const more of [0, 130, 280]) {
       const h = F.heading - side * bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up + more; let lo = 0.35 * T.half[2], hi = 9 * T.half[2]; for (let i = 0; i < 10; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, seat) > S.fills * OFF) lo = D; else hi = D; }
-      const D = Math.max(aspect < 1 ? Math.min(lo, 1650) : lo, NEAREST); eye.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); const free = eye.y - (G?.(eye.x, eye.z) ?? 0); let k = -1.6 * more / 280 - 0.012 * Math.abs(bow - S.bow) - (free < 130 ? 3 : 0); for (let i = 0; i < T.tips.length; i++) { F.world(T.tips[i], at, 0); at.y += 12; if (!C.landBetween(eye, at)) k += 8 / T.tips.length; } for (const u of [0.15, 0.3, 0.45, 0.6]) if ((G?.(eye.x - dx * D * u, eye.z - dz * D * u) ?? 0) > eye.y - 60) k -= 1.5;
+      const D = Math.max(aspect < 1 ? Math.min(lo, 1650) : lo, NEAREST); eye.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); const free = eye.y - (G?.(eye.x, eye.z) ?? 0); let k = -1.6 * more / 280 - 0.012 * Math.abs(bow - S.bow) - (free < 130 ? 3 : 0); for (let i = 0; i < T.tips.length; i++) { F.world(T.tips[i], at, 0); at.y += 12; if (!C.landBetween(eye, at)) k += 8 / T.tips.length; } for (const u of [0.15, 0.3, 0.45, 0.6]) { const g = G?.(eye.x - dx * D * u, eye.z - dz * D * u) ?? 0; if (g > eye.y - 60) k -= 1.5; if (g > eye.y + (F.pos.y + (S.aim ?? T.mid ?? 0) - eye.y) * u - 45) k -= 1; }          // (nor may what he flies toward lie behind a rise)
       if (k > most) { most = k; best = { a: -side * bow * DEG, D, y, land: 0, sees: k }; }
     } return best;
   }
@@ -220,7 +220,7 @@ export class Stage {
     if (!this.on || this.falling) return; this._stop(); this.now = this.steps; this.falling = 1e-3; if (this.film) this._cut();
     this.slowT = 0; this._quiet(this.T.quiet ?? 6.5); game.haptics?.pulse?.(1, 1, 900); game.rig?.knock?.(0.03); emit('boss', 'fall', this);
   }
-  clear() { this._room(false); this.one = null; if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on && [this.T?.music, 'boss'].includes(game.sound?.mood)) mood(null); this.reset(); }
+  clear() { if (game.flight?.swing) game.flight.swing = 1; this._room(false); this.one = null; if (this.film) this._cut(); this._stop(); if (this.look) for (const m of this.look.all) m.visible = false; this._dim(1); this._shade(null); if (this.on && [this.T?.music, 'boss'].includes(game.sound?.mood)) mood(null); this.reset(); }
 
   // ---------------------------------------------------------------- its great blow
   // One gun and its line, or every gun of the keel from bow to stern. The sound of its gathering says how long it takes (the take that was picked: 3.6 or 4.6 s).
@@ -300,6 +300,9 @@ export class Stage {
   }
   _over() { const b = this.b, F = this.F; this.b = null; this.gap = b.B.gap ?? GAP; F.hush = this.gap; F.lampsOut = false; F.blown?.(b.B.kind); this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(F.afterWord?.() ?? b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
+  // It has gone by behind him: until it is before him again he turns up to three quarters tighter than his jet does by itself (T.swing), so that a fight with something this large is one he has before his eyes
+  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) : 1; f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
+
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
     const C = game.combat, P = C?.player; if (!P) return; if (this.slowT < 9) this.slowT += dt / this.slow; const real = dt / this.slow;
@@ -319,7 +322,7 @@ export class Stage {
     if (this.dread > 0 && this.b?.stage !== 'gather') this.dread = Math.max(0, this.dread - real * 0.55); const burns = this.b?.stage === 'fire' && this.b.B.kind === 'sky' && this.b.t < 3.2; this.blaze += ((burns ? 0.75 + 0.25 * Math.sin(this.b.t * 23) * Math.sin(this.b.t * 9) : 0) - this.blaze) * Math.min(1, real * (burns ? 9 : 2)); if (this.T.guard) this._guard(dt, F, P);
     this._dim((1 - 0.24 * this.under - 0.10 * this.near) * (1 - 0.36 * this.dread) + 0.9 * this.blaze);
     if (!this.film && !P.dead && this.near > 0.02) { game.rig?.knock?.(0.0034 * this.near * this.near); if ((this.humT -= real) <= 0) { this.humT = 0.22; game.haptics?.pulse?.(0.10 + 0.34 * this.near * this.near, 0.05 + 0.1 * this.near, 240); } }
-    if (F.up) this._fight(dt); else if (this.falling) this._ends(dt, F);
+    this._swing(dt, F, P); if (F.up) this._fight(dt); else if (this.falling) this._ends(dt, F);
   }
   // By night nobody sees its side in time. Where he will be in a moment is asked of its shape: under two seconds the display and the voice say so (main.js reads `close`), and in the last one the hot air that stands over it, or beside it,
   // lifts or turns his jet the shortest way that is clear. Whoever holds on is still lost.
