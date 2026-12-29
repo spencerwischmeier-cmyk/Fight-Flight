@@ -698,7 +698,7 @@ ${TOWN_GROUND}
     // (close to, a photograph of a wood from straight above, 95 m a side; further off, where it would repeat, whole clumps out of the drawn one)
     float nearK = 1.0 - smoothstep(1.6, 4.5, metres), crown = 0.5, crownSun = 0.5;
     if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = (lodM + 2.432959); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = metres < 0.4 ? mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK) : crown; }
-    if (metres >= 0.4) crownSun += 1.38 * (dFdx(crown) * step9.x + dFdy(crown) * step9.y);
+    if (metres >= 0.4) crownSun += clamp(1.38 * (dFdx(crown) * step9.x + dFdy(crown) * step9.y), -0.3, 0.3);      // (at a wood's rim the next point may never have asked for its crowns: whatever a chip says there stays small)
     vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = (lodM - 0.962969), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0 - 12.0 * uEase) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     // (seen along the ground, as far as trees stand on it, the painted crowns were drawn out into brush strokes between them: there it is shade, with little in it)
     float flat9 = (1.0 - smoothstep(0.45, 0.85, abs(dot(rd, Ng)))) * (1.0 - smoothstep(650.0, 1000.0, dist)) * (1.0 - uPlain), crownC = mix(cover.r, 0.30, 0.8 * flat9); crown = mix(crown, 0.34, 0.8 * flat9); crownSun = mix(crownSun, 0.34, 0.8 * flat9);
