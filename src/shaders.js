@@ -455,12 +455,12 @@ void main() {
   if (within > 0.0) {
     vec4 n = textureLod(uShape, (ro + rd * 260.0) * SHAPE_SCALE + uWind, 0.0);
     float thin = smoothstep(0.48, 0.90, n.g * 0.35 + n.b * 0.30 + n.a * 0.35), gap = within * 0.45 * smoothstep(0.68, 1.0, thin);
-    // (and it streams by: a tunnel of threads drawn out eight times their length along the way we fly, uRush the metres flown. One read more, in here alone)
-    vec2 aside2 = vec2(dot(rd, uCamRight) / dot(uCamRight, uCamRight), dot(rd, uCamUp) / dot(uCamUp, uCamUp)) * vec2(length(uCamRight), length(uCamUp)); float ahead1 = dot(rd, uCamFwd), off1 = length(aside2);
-    float threads = textureLod(uShape, vec3(aside2 / max(off1, 0.03) * 105.0, (min(55.0 * ahead1 / max(off1, 0.03), 900.0) + uRush) * 2.0 * 0.12) * (SHAPE_SCALE * 20.0), 0.0).b;
-    S *= mix(1.0, 0.42 + 0.85 * thin, within) * (1.0 - gap) * (1.0 + within * smoothstep(0.09, 0.50, off1) * clamp((0.15 + 0.80 * thin) * (threads - 0.70), -0.05, 0.05)); T = max(T, gap);
+    // (round 38: and what is near by, sixty metres round the eye and a hundred and forty off, in lumps that stand still in the air and are flown through. It was a tunnel of threads drawn toward one point: a star behind the aircraft, the same in every cloud. And as in every
+    // cloud it is lighter above than below)
+    float lump1 = textureLod(uShape, (ro + rd * 140.0) * (SHAPE_SCALE * 5.0) + uWind * 3.0, 0.0).g;
+    S *= mix(1.0, (0.44 + 0.80 * thin) * (0.72 + 0.44 * lump1) * mix(0.80, 1.16, smoothstep(-0.75, 0.85, rd.y)), within) * (1.0 - gap); T = max(T, gap);
     // (in there light has been thrown about so often that it has hardly a colour left: by a low sun all of it was one salmon pink. Grey away from the sun, and what comes from its side is gold)
-    if (lowSun > 0.0) S = mix(S, vec3(1.0, 0.97, 1.0) * dot(S, vec3(0.2126, 0.7152, 0.0722)), 0.62 * within * lowSun) * (1.0 - within * lowSun * 0.34 * smoothstep(0.5, -0.6, mu));
+    if (lowSun > 0.0) S = mix(S, vec3(0.98, 0.97, 1.03) * dot(S, vec3(0.2126, 0.7152, 0.0722)), 0.78 * within * lowSun) * (1.0 - within * lowSun * 0.34 * smoothstep(0.5, -0.6, mu));
     S += uSunE * low3b * (within * (0.010 + 0.05 * thin) * (1.0 + 0.9 * lowSun) * hgPhase(mu, 0.72) * (0.35 + 0.65 * max(open, 0.0)));      // (brighter toward the sun, most where it thins)
   }
   // (the silver lining: a cloud's thin rim before the sun, narrower than a point of this picture and so mostly missed by the steps above)
@@ -649,6 +649,21 @@ vec3 mudOf(vec2 P, float far, inout float smooth1) {
   return mix(vec3(1.0), mix(mix(vec3(0.17, 0.80, 1.50), vec3(0.50, 1.02, 1.00), green) * (0.84 + 0.16 * uSeaM.z), vec3(1.02, 1.06, 0.98) * (1.0 + 1.7 * smoothstep(0.65, 1.55, mud)), brown), uMud);      // (by night the blue is no darker than the brown; and in the mouths themselves the sea is as pale a brown as the river that comes out there: it ended at a ruled line)
 }
 
+
+// (round 38) A breeze's whitecaps one by one: in every square (size: its side in metres) one place where a crest may break, by the dice, for a few seconds: broad across the wind, short along it, a thin tail left behind up the wind. Each is drawn
+// as wide as a point of the picture at the least and so much the fainter: the same sea from 300 m and from 2,500 m, and nothing that sparkles. They are what tells the eye how high it is
+float breakers(vec2 P, vec2 look, vec2 px, float much, float size, vec2 rag) {
+  vec2 q = vec2(dot(P, DB), dot(P, vec2(-DB.y, DB.x))) / size, i = floor(q), f = q - i - 0.5;
+  float beat = uTime * 0.11 + dice(i) * 7.0; vec2 j = i + floor(beat) * vec2(37.0, 17.0); if (dice(j + 3.1) > much) return 0.0;
+  beat = fract(beat); vec2 h = vec2(dice(j + 11.7), dice(j.yx + 5.3)); float big = 0.30 + 0.95 * h.y * h.y * h.y, on = smoothstep(0.0, 0.10, beat) * (1.0 - smoothstep(0.30, 1.0, beat));
+  f -= (vec2(fract(h.x * 17.0), fract(h.y * 31.0)) - 0.5) * 0.56 + vec2(0.07 * beat, 0.0); f += rag; f.x += 1.4 * f.y * f.y * (h.x - 0.35);
+  vec2 lk = vec2(dot(look, DB), dot(look, vec2(-DB.y, DB.x))), pp = px * px * (0.2 / (size * size)), a = vec2(0.045, 0.14) * big;
+  vec3 E0 = vec3(lk.y * lk.y, -lk.x * lk.y, lk.x * lk.x) * pp.x + vec3(lk.x * lk.x, lk.x * lk.y, lk.y * lk.y) * pp.y, E = E0 + vec3(a.x * a.x, 0.0, a.y * a.y);
+  float d1 = E.x * E.z - E.y * E.y, c = exp(-0.5 * (E.z * f.x * f.x - 2.0 * E.y * f.x * f.y + E.x * f.y * f.y) / d1) * a.x * a.y / sqrt(d1);
+  f.x += 0.13 * big; a = vec2(0.13, 0.10) * big; E = E0 + vec3(a.x * a.x, 0.0, a.y * a.y); d1 = E.x * E.z - E.y * E.y;
+  return on * (c + 0.30 * exp(-0.5 * (E.z * f.x * f.x - 2.0 * E.y * f.x * f.y + E.x * f.y * f.y) / d1) * a.x * a.y / sqrt(d1));
+}
+
 vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
   vec2 look = rd.xz * inversesqrt(max(dot(rd.xz, rd.xz), 1e-8)), P = ro.xz + rd.xz * t;
@@ -687,17 +702,19 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   vec4 wf = vec4(0.5, 0.5, 0.5, 0.0), wb = wf;
   vec4 wc = vec4(0.5, 0.5, 0.5, 0.0);          // (toward the horizon even the swell is finer than a point, and no look tells anything of it)
-  if (lod.z < 6.4) wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides));
+  // (round 38: a breeze has no waves a quarter of a mile long, but the biggest square has, and from 700 m up they were what one saw: crumpled cloth, and no telling how high one was. Up there what is longer than fifty metres is taken out of it, and what is left stands the steeper)
+  float fine2 = clamp(lod.z, 0.0, 1.0) * 0.95 * (1.0 - 0.8 * g);
+  if (lod.z < 6.4) { wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides)); if (fine2 > 0.0) { vec2 qf = W + push * INV_SEA; vec4 wide1 = textureLod(uWave, vec2(dot(qf, KC) - 0.017 * uTime, dot(qf, vec2(-KC.y, KC.x))), 3.2); wc.xy -= (wide1.xy - 0.5) * fine2; } }
   if (lod.z > 2.5 && lod.z < 6.4) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
     float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
-    w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
+    { vec2 qf = W - push.yx * INV_SEA; w2.xy -= (textureLod(uWave, vec2(dot(qf, K2) - 0.019 * uTime, dot(qf, vec2(-K2.y, K2.x))), 3.2).xy - 0.5) * fine2; } w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
   float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.28 - 0.08 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
-  vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
+  vec2 slope = steep.z * (1.0 + fine2) * slopeAlong(wc.xy * 2.0 - 1.0, DC);
   // (round 37: under all that the long swell of a wind far away, two trains of it, 245 and 295 metres from crest to crest, each in groups: the square's own waves are all of one kind, and from two thousand metres they were a cloth)
-  float long1 = 0.15 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
+  float long1 = 0.09 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
   float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
@@ -746,6 +763,11 @@ vec3 ocean(vec3 ro, vec3 rd) {
     float specks = 0.0; if (lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.09, bare + 0.33, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
+  }
+  // (whitecaps of a breeze, more where a gust lies: a gale has its own)
+  if (g < 0.5 && calm < 0.5 && lng < 20.0) {
+    float much = clamp(0.04 + 0.32 * wind + 0.45 * (uSea - 1.0), 0.0, 0.5) * smoothstep(0.2, 0.7, wd.z + 0.6 * (lane.g - 0.5) + 0.1) * (1.0 - 2.0 * g);
+    if (much > 0.004) foam = max(foam, min(1.3 * breakers(P, look, vec2(sht, lng), much, 40.0, (wb.xy - 0.5) * 0.30 + (wf.xy - 0.5) * 0.10) * (1.0 - smoothstep(10.0, 20.0, lng)), 1.0));
   }
   float splash = 0.0;
   if (g > 0.3 && mid < 0.7) {                  // rain on it, close to: each drop leaps up white for an instant, and closer still leaves a ring
@@ -835,10 +857,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.17, 0.33, 0.06) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
-  float smooth1 = 1.0;
+  float smooth1 = 1.0, gusts = 0.24 + 0.16 * clamp(0.5 * far - 0.6, 0.0, 1.0);
   if (uMud > 0.0) body *= mudOf(P, far, smooth1);
-  if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + ((0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz)) * (1.0 - 0.62 * g * clamp(0.5 * lod.y - 0.9, 0.0, 1.0)), 0.55, 1.6);          // (a gale fills it with air: paler)
-  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - smooth1 * (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4) * clamp(2.35 - 0.28 * lod.y, 0.25, 1.0)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
+  if (gusty) body *= (1.0 - gusts * wind + (0.09 + 0.21 * uSeaK.x) * slick) * (1.0 + 1.3 * g) * clamp(1.0 + ((0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz)) * (1.0 - 0.62 * g * clamp(0.5 * lod.y - 0.9, 0.0, 1.0)), 0.55, 1.6);          // (a gale fills it with air: paler)
+  else body *= (1.0 - gusts * wind + (0.09 + 0.21 * uSeaK.x) * slick) * clamp(1.0 + 0.08 * hgt - smooth1 * (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4) * clamp(2.35 - 0.28 * lod.y, 0.25, 1.0)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
     float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
@@ -1091,9 +1113,9 @@ uniform float uVeilK;    // 0 for all these pictures but the last; there one ove
 void main() { sunSeen(); vGlare.rgb *= uSun.w < 0.0 ? 0.0 : uVeilK; }      // (none inside a ball of fire: that light is another, glare() below)
 `;
 
-// The last pass's own corners: the same, and how thick the cloud is that the camera is in.
+// The last pass's own corners: the same
 export const FINAL_VERT = SUN_VERT + /* glsl */`
-out float vInCloud, vIris;   // (how far the camera has opened for what it sees, 1 is not at all: the jet's probe measures it, PROBE_FRAG in jet.js)
+out float vIris;   // (how far the camera has opened for what it sees, 1 is not at all: the jet's probe measures it, PROBE_FRAG in jet.js)
 uniform sampler2D uProbe;
 uniform vec4 uHeat;      // (see FINAL_FRAG)
 uniform vec3 uHeatWay;   // which way it streams on the screen, and how much longer than wide it is seen: round from behind, a long trail from the side
@@ -1104,14 +1126,13 @@ void main() {
   vec2 wide = vec2(uRes.x / uRes.y, 1.0); vLens = (vUv - 0.5) * wide / max(wide.x, 1.0); vec2 hot = (vUv - uHeat.xy) * wide / max(uHeat.z, 1e-4); vHeat = vec2(hot.x * uHeatWay.y - hot.y * uHeatWay.x, dot(hot, uHeatWay.xy) / max(uHeatWay.z, 1.0));
   vec2 m = (vUv - 0.5) * wide, s = (uSun.xy - 0.5) * wide; vGhosts = vec4(m + s * 0.42, m + s * 0.86);
   vec4 probe = textureLod(uProbe, vec2(0.5), 0.0);
-  vInCloud = probe.g; vIris = probe.a > 0.2 && probe.a < 0.9 ? 2.0 * probe.a : 1.0;
+  vIris = probe.a > 0.2 && probe.a < 0.9 ? 2.0 * probe.a : 1.0;
 }`;
 
 export const FINAL_FRAG = /* glsl */`
 precision highp float;
 in vec2 vUv;
 in vec4 vGlare;
-in float vInCloud;
 in float vIris;
 in vec2 vLens;           // (from the middle of the picture, in its longer sides)
 in vec2 vHeat;           // (from the shaking air's middle, in its widths)
@@ -1238,15 +1259,7 @@ void main() {
   vec3 c = smoothEdges(at);
   c += texture(uBloom, vUv).rgb * uBloomStrength;
   if (vGlare.g > 0.0) { vec3 l = glare(); if (vGlare.a < 0.0) l /= 1.0 + 16.0 * c.b; c += l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
-  // inside a cloud: mist streaming past, out from the middle of the screen
-  float inCloud = vInCloud;
-  if (inCloud > 0.004) {
-    vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-    float r = length(p), a = atan(p.y, p.x);
-    float n1 = texture(uNoise, vec2(a * 0.63662, r * 0.30 - uTime * 1.7)).r;
-    float n2 = texture(uNoise, vec2(a * 1.27324 + 0.3, r * 0.55 - uTime * 2.9)).g;
-    c *= 1.0 + (n1 * 0.6 + n2 * 0.4 - 0.5) * 0.65 * inCloud * smoothstep(0.03, 0.45, r);
-  }
+  // (inside a cloud: round 38 took out a mist that streamed from the middle of the screen, round 1's. A star behind the aircraft, the same in every cloud. The clouds' own pass has what there is to see in there)
   // corners fall off a little, like a real lens (by the square of the way out and its square again: no root, no smooth step)
   float fall = 1.0 - (1.0 - uCorner) * min(lens * (0.125 + 6.25 * lens), 1.0);
   // the pilot under a long hard pull (uStrain, 0 to 1): the colour drains and the edges of the picture close in
