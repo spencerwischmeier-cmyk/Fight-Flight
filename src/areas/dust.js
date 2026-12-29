@@ -66,13 +66,14 @@ void main() {
   float a = textureLod(uNoise, q / vec2(1700.0, 1250.0), log2(px * 0.09)).r, b = textureLod(uNoise, (q + 260.0 * a) / vec2(640.0, 470.0) + 0.37, log2(px * 0.25)).r, c = textureLod(uNoise, (q + 120.0 * b) / vec2(210.0, 150.0) + 0.71, log2(px * 0.8)).g; c = mix(c, 0.5 + 0.8 * (b - 0.5), 0.72 * smoothstep(2200.0, 500.0, dist));      // (from close to its finest curls would be blown up to fur)
   float h = 0.55 * (1.0 - abs(2.0 * a - 1.0) * 1.5) + 0.45 * (1.0 - abs(2.0 * b - 1.0) * 1.5) + 0.22 * (c - 0.5); N = normalize(N + vec3(0.0, 0.5 * (b - 0.5) + 0.45 * (a - 0.5) + 0.36 * (c - 0.5), 0.0) + 0.7 * vec3(uSunDir.x, 0.0, uSunDir.z) * (h - 0.45));
 #endif
+  // (the land under this sky has twice the sun and half the shade that a cloud of dust has: light goes through it from grain to grain, and with the land's own its folds stood out like torn card)
   float lit = 0.16 + 0.84 * smoothstep(-0.35, 0.95, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
   vec3 dust = mix(vec3(0.30, 0.150, 0.070), vec3(0.54, 0.325, 0.170), foot * 0.75 + 0.25 * c);
-  vec3 col = dust * (uSunLow * uSunK * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * (0.30 + 0.40 * foot + 0.30 * seam));
-  col += dust * uSunLow * uSunK * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
+  vec3 col = dust * (uSunLow * (uSunK * 0.5) * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * (uAmbK * 2.1) * (0.30 + 0.40 * foot + 0.30 * seam));
+  col += dust * uSunLow * (uSunK * 0.5) * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(vFrom.y + cameraPosition.y, 0.0)) * dist, dist); col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left);
   // (close to, one is in it already: its folds go under in the dust that hangs before them, and no edge of the skin is seen for what it is)
-  vec3 hang = vec3(0.47, 0.275, 0.140) * (uSunLow * uSunK * 0.3183 * 0.42 + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * 0.85) * (0.80 + 0.35 * (c - 0.5) + 0.30 * foot); float near1 = smoothstep(3200.0, 420.0, dist); col = mix(col, hang, 0.80 * near1);
+  vec3 hang = vec3(0.47, 0.275, 0.140) * (uSunLow * (uSunK * 0.5) * 0.3183 * 0.42 + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * (uAmbK * 2.1) * 0.85) * (0.80 + 0.35 * (c - 0.5) + 0.30 * foot); float near1 = smoothstep(3200.0, 420.0, dist); col = mix(col, hang, 0.80 * near1);
   col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, 30000.0, uSunDir.y) * 0.9, col, 0.30 + 0.70 * smoothstep(90.0, 800.0, dist));
   gl_FragColor = vec4(col, alpha);
 }`;
