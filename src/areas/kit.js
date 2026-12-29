@@ -17,9 +17,11 @@ import { half, ways } from '../short-numbers.js';
 import { stays } from '../spent.js';
 import { InSight, tidying, seenAt } from '../in-sight.js';
 import { SPRAY_VERT, SPRAY_FRAG } from './giant.js';
+import { veiled } from './cloud-sea.js';
 export class Kit {
   constructor(land, lend) {
     this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.sprays = []; this.steps = []; this.scenery = {};
+    this.sea = Object.values(land.A?.sky ?? {}).some(s => s.cloud?.sea);      // (a country with a sea of cloud in its valleys: whatever is built in it goes into that: cloud-sea.js)
     this.heightAt = (x, z) => land.H.at(x, z); this.builder = lend.builder;
   }
   X(x) { return x + MID; }
@@ -33,7 +35,7 @@ export class Kit {
     const m = new THREE.Mesh(g, material ?? this.material()), S = g.boundingSphere; m.name = name; m.frustumCulled = false; this.add(m, { see, x: S.center.x - MID, z: S.center.z - MID, r: S.radius }); const q = this.list.at(-1); q.shade = g; q.own = !!material; if (b.idx.length > 900) q.raw = { pos: b.pos, nor: b.nor, tint: b.tint, idx: b.idx }; stays(g.attributes.position); return m;      // (where its corners stand is asked again for every sky)
   }
   add(o, { see = 9000, x = o.position?.x ?? 0, z = o.position?.z ?? 0, r = 200 } = {}) { o.visible = false; this.group.add(o); this.list.push({ o, x, z, see, r }); return o; }
-  use(t) { this.own.push(t); return t; }
+  use(t) { this.own.push(t); return this.sea ? veiled(t, this.uniforms, THREE) : t; }
   later(f) { this.bye.push(f); }
   each(f) { this.every.push(f); }
   lamp(x, y, z, colour, { size = 1, blink = 0, phase = 0 } = {}) { this.lampList.push([x + MID, y, z + MID, ...colour, size, blink, phase]); }

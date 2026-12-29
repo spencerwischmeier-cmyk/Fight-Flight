@@ -49,17 +49,38 @@ export function railLook(kit, bits = null, patch = null) {
   }
   patch?.(look, WAS); return kit.use(new kit.THREE.ShaderMaterial(look));
 }
+// How much sun reaches a place high over the ground (0 to 1): the way to the sun is followed over the land's heights. (`litAt` answers for the ground itself: the horns of the Harp, 470 m over the valley, burn in the last light when it has long been dark below)
+export function litHigh(kit, x, y, z) {
+  const d = (kit.uniforms?.uSunDir ?? kit.land.u?.uSunDir)?.value; if (!d) return 1; const h = kit.heightAt, l = Math.hypot(d.x, d.z) || 1e-4, up = d.y / l, dx = d.x / l, dz = d.z / l; if (up <= 0) return 0; let least = 1;
+  for (let s = 60, k = 60; s < 14000 && y + up * s < 4100; s += k, k = Math.min(400, k * 1.12)) { const over = y + up * s - h(x + dx * s, z + dz * s), soft = 6 + s * 0.012; if (over < soft) { least = Math.min(least, (over + soft) / (2 * soft)); if (least <= 0) return 0; } } return least;
+}
+// a mesh of a builder whose corners ask for the sun at their own height: some hundred of them a frame, anew whenever the sun stands elsewhere
+export function shadedHigh(kit, m) {
+  const g = m?.geometry, q = kit.list.at(-1); if (!g?.attributes?.aShade || !kit.uniforms?.uSunDir && !kit.land.u?.uSunDir) return; const P = g.attributes.position.array.slice(), n = P.length / 3, a = g.attributes.aShade, S = a.array, was = { x: 9, y: 9, z: 9 }; let at = n, first = true;
+  kit.each(() => {
+    if (q.shade === g) q.shade = null;          // (the kit's own sorting is done with it: from here on nobody lays the ground's shade on it)
+    const d = (kit.uniforms?.uSunDir ?? kit.land.u?.uSunDir).value; if (Math.abs(d.x - was.x) + Math.abs(d.y - was.y) + Math.abs(d.z - was.z) > 0.004) { was.x = d.x; was.y = d.y; was.z = d.z; at = 0; } if (at >= n) return;
+    const t0 = performance.now(), most = first ? 14 : 1.5; let x0 = 1e9, y0 = 0, z0 = 0, l = 1, o = 1; for (; at < n; at++) { const x = P[at * 3], y = P[at * 3 + 1], z = P[at * 3 + 2]; if (Math.abs(x - x0) + Math.abs(z - z0) + Math.abs(y - y0) > 16) { if (performance.now() - t0 > most) break; x0 = x; y0 = y; z0 = z; l = litHigh(kit, x - 32768, y, z - 32768) * 255; const g0 = kit.heightAt(x - 32768, z - 32768); o = 255 * Math.min(1, (kit.land.openAt?.(x - 32768, z - 32768) ?? 1) + Math.max(0, y - g0) / 500); } S[at * 2] = l; S[at * 2 + 1] = o; }
+    if (at >= n) first = false; a.needsUpdate = true;
+  });
+}
+// What is left of a light (or of steam) at p behind the sea of cloud that lies in the valleys (src/areas/cloud-sea.js), asked at a corner: 1 all of it. seaFor(kit): the uniforms it wants
+export const SEA_CUT = /* glsl */`uniform vec4 uCloudSea; uniform vec3 uDrift; uniform sampler2D uWeather;
+float seaCut(vec3 p) { if (uCloudSea.w < 0.5) return 1.0; float low = uCloudSea.x + 40.0, eye = cameraPosition.y, lv = clamp(p.y, low + 60.0, low + 220.0), k = clamp((eye - lv) / (abs(eye - p.y) < 1.0 ? 1.0 : eye - p.y), 0.0, 1.0); vec2 w = textureLod(uWeather, (mix(cameraPosition.xz, p.xz, k) - uDrift.xy) / 65536.0, 0.0).rg; float top = uCloudSea.x + w.g * 3300.0, lo = min(p.y, eye), hi = max(p.y, eye), part = clamp((min(hi, top) - max(lo, low) + 1.0) / (hi - lo + 1.0), 0.0, 1.0); return exp(-distance(p, cameraPosition) * part * 0.016 * smoothstep(0.08, 0.60, w.r)); }
+`;
+export const seaFor = kit => { const U = kit.uniforms ?? {}, L = kit.land.u ?? {}, out = {}; for (const k of ['uCloudSea', 'uDrift', 'uWeather']) out[k] = U[k] ?? L[k] ?? { value: k === 'uWeather' ? null : k === 'uDrift' ? new kit.THREE.Vector3() : new kit.THREE.Vector4() }; return out; };
 // A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
 export const LAMP_VERT = /* glsl */`
 precision highp float; attribute vec4 aLamp, aHue; varying vec2 vC; varying vec4 vHue; uniform float uHazeB, uDim;
+${SEA_CUT}
 void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0068); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
-  float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.4 + 0.42) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
+  float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.4 + 0.42) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)) * seaCut(w + cameraPosition); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
 export const LAMP_FRAG = /* glsl */`
 precision highp float; varying vec2 vC; varying vec4 vHue;
 void main() { float r = dot(vC, vC); if (r > 1.0) discard; float g = exp(-r * 5.5) * 0.50 + exp(-r * 34.0) * 2.6; g *= 1.0 - r; gl_FragColor = vec4((vHue.rgb + 0.35 * exp(-r * 70.0)) * g * vHue.a, 0.0); }`;
 export function lampMesh(kit, most, dim) {
   const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1));
   const at = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), hue = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4); at.setUsage(T.DynamicDrawUsage); hue.setUsage(T.DynamicDrawUsage); g.setAttribute('aLamp', at); g.setAttribute('aHue', hue); g.instanceCount = 0;
-  const L = kit.uniforms ?? {}, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lamps of the line', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: { uHazeB: L.uHazeB ?? { value: 5e-5 }, uDim: dim }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
+  const L = kit.uniforms ?? {}, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lamps of the line', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: { uHazeB: L.uHazeB ?? { value: 5e-5 }, uDim: dim, ...seaFor(kit) }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
   m.name = 'lamps of the line'; m.frustumCulled = false; m.renderOrder = 7; return { m, g, at, hue };
 }

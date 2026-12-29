@@ -434,7 +434,7 @@ export class World {
   // ...as a sea of cloud reads it (aslant() in shaders.js)
   _aslant(x, y, z, S, w) {
     const a = 0.5850 * x - 0.4110 * y + 0.6991 * z, b = 0.7351 * x + 0.6330 * y - 0.2430 * z, c = -0.3426 * x + 0.6561 * y + 0.6725 * z;
-    return this._shape((a + 110 * Math.sin(b * 0.0041)) * S + w.x, (b + 110 * Math.sin(c * 0.0041 + 1.7)) * S + w.y, (c + 110 * Math.sin(a * 0.0041 + 3.1)) * S + w.z);
+    return this._shape((a + 250 * Math.sin(b * 0.0019) + 60 * Math.sin(c * 0.0071 + 2.2)) * S + w.x, (b + 250 * Math.sin(c * 0.0019 + 1.7) + 60 * Math.sin(a * 0.0071 + 0.4)) * S + w.y, (c + 250 * Math.sin(a * 0.0019 + 3.1) + 60 * Math.sin(b * 0.0071 + 5.0)) * S + w.z);
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.
