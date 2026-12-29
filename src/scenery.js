@@ -1307,6 +1307,13 @@ export function install() {
   // ---- the cold north (north.js). It is 42 km from the start, so nothing of it is worked out before the game shows: its heights are
   // filled in a few rows a frame behind the title, its meshes one a frame once the camera is within COMING metres of its middle, and
   // all at once only if a flight begins there. Within NEARBY metres it is drawn in parts, further off as one coarse mesh.
+  // Is the hidden harbour behind Hoarfell, as he sees it? Five places of it, 80 m up, one asked every sixth frame; only when the land hides all of them is it left out of the picture (13,000 triangles that nobody saw, in half the views of the north)
+  const PARTS = [[-1400, -700], [-1900, 300], [-1200, 900], [-1700, 2000], [-600, 100]], walls = { n: 0, k: 0, to: { x: 0, y: 80, z: 0 } };
+  const walled = (c, x, z, d) => {
+    if (d < 3500 || c.y > 1000) { walls.n = 0; return false; }
+    if (++walls.k % 6 === 0) { const q = PARTS[walls.k / 6 % 5]; walls.to.x = c.x + x + q[0]; walls.to.z = c.z + z + q[1]; walls.n = landBetween(islands, c, walls.to) ? walls.n + 1 : 0; }
+    return walls.n >= 5;
+  };
   const COMING = 36000, NEARBY = 10500, frost = items.find(it => it.isl.kind === 'north');
   let north = null, seeNorth = null, northNear = 1e9, lights = null; const LIVED = [BAY, WATCH, THOLE];
   if (frost) {
@@ -1578,7 +1585,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
       t.mesh.see(d, seen, game.started ? 1 : 4, world.qualityName === 'smooth');
     }
     for (const r of crags) {
-      if (r.small) { const x = wrap(r.t.x - c.x), z = wrap(r.t.z - c.z); r.see(Math.hypot(x, c.y, z), x * look3.x - c.y * look3.y + z * look3.z); continue; }
+      if (r.small) { const x = wrap(r.t.x - c.x), z = wrap(r.t.z - c.z); const far9 = Math.hypot(x, c.y, z); r.see(far9, x * look3.x - c.y * look3.y + z * look3.z); if (r.t === HARBOUR && r.meshes[0].visible && walled(c, x, z, far9)) r.meshes[0].visible = false; continue; }
       const x = wrap(r.isl.x - c.x), z = wrap(r.isl.z - c.z), d = Math.hypot(x, z), R = r.isl.radius;
       r.meshes[0].visible = world.qualityName !== 'smooth' && c.y < 3500 && d < R + 4000 && (d < R || x * look3.x + z * look3.z + R > 0); if (r.meshes[0].visible) r.meshes[0].userData.sight?.see();
     }
