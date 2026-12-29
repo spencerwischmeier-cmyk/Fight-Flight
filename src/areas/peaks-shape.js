@@ -211,8 +211,8 @@ function fromDisk() {
     const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; return true; } catch (e) { return false; }
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
-function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
-export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = blocks = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
+function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); if (!opens) yield* findOpens(); laying = work = null; }
+export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = blocks = level = runX = runZ = laying = opens = null; last.fill(NaN); }, lists, take };
 export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };          // (in steps of half a metre, and of four)
 
 // ---- the rivers: down the lowest of the valleys' floors. [x, z, half the width]; `run`: metres a second. How high each stands comes from the land itself (`bed`), and it never runs uphill
@@ -321,12 +321,25 @@ function onLine(x, z, h) {
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + goesUp(Math.max(0, d - 78 + 16 * n)) * 0.75 + steeper(d - 86)); }
   const e = Math.max(0, d - flat); if (side < 0 && s > 1700 && s < 20300) return clamp(h, bed - goesDown(e), bed - Math.min(e, 220) * (0.26 + 0.10 * n) + Math.max(0, e - 260) * 3);          // (up the east wall it is a shelf, open to the valley: one sees the trains from there. CLIMB)
-  return clamp(h, bed - goesDown(e), bed + goesUp(Math.max(0, e + Math.min(e, 30) * 0.5 * n)) * (1 + 0.25 * n) + steeper(e));
+  let most = bed + goesUp(Math.max(0, e + Math.min(e, 30) * 0.5 * n)) * (1 + 0.25 * n) + steeper(e); const o = h > bed ? opened(s, side) : 0; if (o > 0) most = mix(most, Math.min(most, bed - Math.min(e, 220) * (0.26 + 0.10 * n) + Math.max(0, e - 260) * 3), o); return clamp(h, bed - goesDown(e), most);
 }
+// Where the line is cut through the side of a mountain, what was left standing between it and the open valley was a fin of rock, one square thick, three hundred metres high and with teeth along its top. There is none now: the line runs on a shelf there, as it does
+// up the east wall, and one sees the trains (round 38). Asked once, every twenty metres of the line to either hand: does the land come up beside it and is gone again within so many metres?
+const OPEN = 20; let opens = null;
+function* findOpens() {
+  const n = Math.ceil(LINE.length / OPEN) + 1, raw = new Float32Array(n * 2), out = new Float32Array(n * 2), q = {};
+  for (let i = 0; i < n; i++) {
+    if (i % 24 === 23) yield; const s = Math.min(i * OPEN, LINE.length), k = LINE.kind(s); if (k.kind !== 'ground') continue; const bed = LINE.at(s, q).y; if (Math.abs(q.x) > HALF - 700 || Math.abs(q.z) > HALF - 700) continue;
+    for (let w = 0; w < 2; w++) { let up = 0; for (let d = 60; d <= 300; d += 24) { LINE.place(s, w ? d : -d, 0, q); const h = padded(q.x, q.z, ledged(q.x, q.z, at4(q.x, q.z))) - bed; if (h > 10) up = 1; if (h < -24) { raw[i * 2 + w] = up; break; } } }
+  }
+  yield; const reach = 9; for (let i = 0; i < n; i++) { let far = 1; for (const t of TUNNELS) { const s = i * OPEN, e = Math.max(t.from - s, s - t.to); far = Math.min(far, smooth(70, 230, e)); } for (let w = 0; w < 2; w++) { let m = 0; for (let j = Math.max(0, i - 2 * reach); j <= Math.min(n - 1, i + 2 * reach); j++) { let one = 0; for (let k = Math.max(0, j - 5); k <= Math.min(n - 1, j + 5) && !one; k++) one = raw[k * 2 + w]; if (one) m += Math.max(0, 1 - Math.abs(j - i) / reach); } out[i * 2 + w] = far * smooth(0.1, 0.9, m / reach); } if (i % 200 === 199) yield; }
+  opens = out;
+}
+const opened = (s, side) => { const u = clamp(s / OPEN, 0, opens.length / 2 - 1.001), i = u | 0, w = side > 0 ? 1 : 0; return opens[i * 2 + w] * (1 - u + i) + opens[i * 2 + 2 + w] * (u - i); };
 const last = new Float64Array(4).fill(NaN);
 export const before = (x, z) => { height(x, z); return last[3]; };          // (the land without the line, for the tests)
 export function height(x, z) {
-  if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
+  if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers(); if (!opens) for (const _ of findOpens());
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
   let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = near2(level, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
