@@ -144,7 +144,7 @@ export class CloudWake {
       const c = W.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, k = shedding(this.me, c, time), v = f.speed ?? 250;
       this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * SHREDS[W.spare ?? 0] * k : 0;
       while (this.owed >= 1) { this.owed--; this._tear(f.pos, f.forward, v, time - this._rnd() * dt); }
-      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * 0.9;
+      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * (W.field?.uCloudSea?.value.w > 0.5 ? 0.30 : 0.9);      // (a sea of cloud, areas/cloud-sea.js, is gone through again and again in one mission: a glow, and not a white disc over all there is)
       if (glow > 0.01) { g.x = f.pos.x - f.forward.x * 11; g.y = f.pos.y - f.forward.y * 11; g.z = f.pos.z - f.forward.z * 11; }
     }
     g.w += (glow - g.w) * Math.min(1, dt * 6); if (g.w < 0.01) g.w = 0;

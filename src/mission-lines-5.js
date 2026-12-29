@@ -34,8 +34,24 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 52: The Timetable (CLIMB)
 Object.assign(LINES_FIVE, {
-  a52Brief1: a('Three trains of ammunition come down the line today.'),
-  a52Brief2: a('Somebody has telephoned us the timetable.'),
+  a52Brief1: a('Three trains of ammunition go down to the coast today. By day they hide in the tunnels, and run from one to the next.'),
+  b52Brief2: b('Signal box nine, High Halt. I have the timetable in front of me. Do you have a pencil?', 'old, slow, exact, on a telephone'),
+  a52Brief3: a('He is seventy-one, and has been alone up there for eleven winters. He says he has never been a minute out.'),
+  b52Go: b('The first one leaves the fifth tunnel in half a minute. It is in the open for forty seconds. Not forty-one.'),
+  b52Out: b('It is coming out of the tunnel. Now.', 'exact, a stopwatch in his hand'),
+  b52Missed: b('It is in the next tunnel. It stands there for a while. Go ahead and wait for it.'),
+  t52First: t('The ammunition train to the coast is cancelled. We apologise to the coast.', 'brisk, announcing, icy'),
+  b52Two: b('Two at once now, in two places. I have written down which is first.'),
+  t52Fighters: t('Two fighters are arriving from the north. Please stand back from the edge of the platform.'),
+  b52Noon: b('The twelve-four is a passenger train. Three coaches, a good many children, and my sister.', 'slow, a little proud, worried'),
+  b52Behind: b('And the last of theirs runs right behind it, under steel plates. Two in one section. That is not allowed.', 'offended'),
+  b52Rock: b('There is a loose rock over the next tunnel. I have written eleven letters about that rock.'),
+  b52Now: b('The last coach is in. Now, please.', 'quick for him, precise'),
+  b52Early: b('Too early! The twelve-four is still outside. They are getting out, and walking.', 'shocked'),
+  b52Late: b('They are both through. There is another rock over the tunnel after that. Letter number twelve.'),
+  t52Last: t('Who has closed my tunnel? I have given no permission to close a tunnel.', 'very quiet, furious'),
+  b52Arrive: b('The twelve-four, in Stairfoot, on time. I shall write that in the book.', 'moved, hiding it'),
+  a52Win: a('He asks whether we fly on Tuesdays as well. There is another one on Tuesdays.'),
 });
 
 // ======================================================================== 53: Thin Air (CLIMB)
@@ -94,8 +110,35 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 56: The Flood (STEPS)
 Object.assign(LINES_FIVE, {
-  a56Brief1: a('There was one more charge, Ember One. Deep in the Third Step, where nobody could see it.'),
-  a56Brief2: a('Two dams stand below it, and both their lakes are full.'),
+  a56Brief1: a('There was one more charge, deep in the Third Step, where nobody could see it. It is still counting.'),
+  v56Brief2: v('Nobody can reach it in time. The man who laid it has told me himself. He was crying.'),
+  a56Brief3: a('You fly before the water. Wake Overwater, open the sluices of the lower two, clear the road.'),
+  a56Go: a('Overwater first, Ember One. Low over the roofs, with the burner lit. They have to hear you.', 'urgent, exact'),
+  w56Weep: w('The wall is weeping. Is it supposed to do that?', 'uneasy, quiet'),
+  a56Lower: a('Lower. And louder. Make them hate you.', 'urgent, dry'),
+  d56First: d('Lights, lights! Somebody is shouting at you from a window. Good. Go on.'),
+  d56Awake: d('They are up, and climbing the terraces in their nightshirts. That was horribly loud. Thank you.'),
+  v56Stop: v('He has stopped counting.', 'almost a whisper'),
+  a56Gone: a('It is gone! The Third Step is gone! Turn round and fly, Ember One!', 'shouting'),
+  w56Look: w('It touched you! I saw it touch you!', 'shouting, frightened'),
+  a56Second: a('Second Step. Three red counterweights, on the valley side. Shoot them down, and the gates come up.', 'quick, exact'),
+  a56Room: a('The lake is falling. That is room for the water. Every metre counts.', 'quick'),
+  a56Hurry: a('All three. Now let it come.', 'grim'),
+  a56Over2: a('It is over the Second Step. The wall holds. One more, Ember One!', 'loud, relieved'),
+  d56Lake: d('Drover, on the last lake, with sixty people and a piano. I would like to leave now.', 'broad, a little too calm'),
+  v56Tell: v('I have told the gunners on the wall what is coming. They think it is a trick.', 'bitter'),
+  a56Room2: a('One gate. More. It has not become any smaller for you.', 'quick'),
+  v56Believe: v('Now they believe me. They are running. Let them run.', 'quiet, relieved'),
+  w56Hurry: w('Three rivers out of a wall. I will never take a bath again.', 'breathless, laughing'),
+  d56Hall: d('The night shift is out of the power house and up the hill. They forgot the cat. No, they have it.'),
+  a56Over1: a('And over the First. Both walls hold. Nobody is left up there.', 'relieved'),
+  d56Road: d('Five lorries in the gorge, and the Charter has barred the road. They cannot wait, Ember One.', 'urgent'),
+  e56Bar: e('Nobody passes without a paper! What is that noise?', 'an official, then puzzled'),
+  a56Bar: a('The barrier is down. Drive, drive, drive!', 'shouting'),
+  w56Close: w('It is right behind the last one. I can see his lamps in the spray!', 'shouting'),
+  d56Lost: d('We have lost one. Do not look. Go on to the next.', 'very quiet'),
+  d56Safe: d('They are out, on the high bank. Count them again for me, will you? Slowly.', 'shaken, relieved'),
+  a56Win: a('The valley is wide here. Look, it lies down, like an old dog. Well flown, Ember One.', 'quiet, warm'),
 });
 
 // ======================================================================== 57: Nine Bells (BELLS)

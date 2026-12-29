@@ -11,7 +11,7 @@ import { LINES_FIVE, CLOSING_FIVE } from './mission-lines-5.js';
 import { WEATHER, Weather } from './mission-weather.js';
 
 // ---- 42 The Timetable: CLIMB
-import { TIMETABLE, Stub as Timetable } from './mission-stubs5.js';
+import { TIMETABLE, Timetable } from './mission-timetable.js';
 
 // ---- 43 Thin Air: CLIMB
 import { THINAIR, ThinAir } from './mission-thinair.js';
@@ -23,7 +23,7 @@ import { BORE, Stub as Bore } from './mission-stubs5.js';
 import { STEPS, Steps } from './mission-steps.js';
 
 // ---- 46 The Flood: STEPS
-import { FLOOD, Stub as Flood } from './mission-stubs5.js';
+import { FLOOD, Flood46 as Flood } from './mission-flood.js';
 
 // ---- 47 Nine Bells: BELLS
 import { BELLS, Bells } from './mission-bells.js';
