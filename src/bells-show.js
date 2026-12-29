@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { SandBuild } from './sand-build.js';
 
-const CANVAS = [0.105, 0.115, 0.135], DARKER = [0.07, 0.078, 0.095], RIB = [0.15, 0.16, 0.18], WOOD = [0.16, 0.12, 0.085], IRON = [0.05, 0.05, 0.055], GLASS = [0.03, 0.04, 0.055], BELLY = [0.085, 0.09, 0.105];
+const CANVAS = [0.30, 0.31, 0.33], DARKER = [0.23, 0.24, 0.27], RIB = [0.36, 0.37, 0.38], WOOD = [0.16, 0.12, 0.085], IRON = [0.05, 0.05, 0.055], GLASS = [0.03, 0.04, 0.055], BELLY = [0.2, 0.21, 0.23];
 export const SPAN = 46;
 // A freight glider: canvas over ribs, one long wing on top, a deep box of a body with a blunt nose that folds up, two skids of ash, a tail like a barn door. Nose to -z, in metres
 export function buildGlider() {
@@ -59,7 +59,7 @@ export function layBells(J) {
     // (each corner goes down along the light until it meets the snow: as far as the corner before it did, once more by the ground it finds there)
     let last = g.fell ?? Math.max(5, (g.pos.y - G(g.pos.x, g.pos.z)) / sun.y), far = 0; const o = sh * CORNERS, up = 0.5 + d * 0.0035;
     for (let i = 0; i < CORNERS; i++) { const q = NET.P[i]; _p.set(q[0], q[1], q[2]).applyQuaternion(_q).add(g.pos); let t1 = i % 3 && far ? last : last; for (let r = 0; r < (i ? 1 : 3); r++) { const y = G(_p.x - sun.x * t1, _p.z - sun.z * t1); t1 = Math.min(6000, Math.max(0, (_p.y - y) / sun.y) * 0.75 + t1 * 0.25); } const x = _p.x - sun.x * t1, z = _p.z - sun.z * t1; SP.array[(o + i) * 3] = x; SP.array[(o + i) * 3 + 1] = G(x, z) + up; SP.array[(o + i) * 3 + 2] = z; if (!i) g.fell = t1; last = t1; far = t1; }
-    const dark = 0.62 * (1 - Math.min(0.55, far / 2600)) * (1 - Math.min(1, Math.max(0, d - 3600) / 1600)) * k; for (let i = 0; i < CORNERS; i++) SD.array[o + i] = dark; sh++;
+    const dark = 0.84 * (1 - Math.min(0.5, far / 3000)) * (1 - Math.min(1, Math.max(0, d - 3600) / 1600)) * k; for (let i = 0; i < CORNERS; i++) SD.array[o + i] = dark; sh++;
   }
   M.glider.count = n; M.glider.visible = n > 0; if (n) { M.glider.instanceMatrix.needsUpdate = true; M.glider.instanceColor.needsUpdate = true; }
   M.shade.visible = sh > 0; M.shade.geometry.setDrawRange(0, sh * NET.I.length); if (sh) { SP.needsUpdate = true; SD.needsUpdate = true; }

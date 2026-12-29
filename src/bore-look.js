@@ -80,8 +80,8 @@ export function tunnelLook(J) {
   return {
     step() {
       const lit = J.thing('line')?.bore?.lit ?? 1, dark = J.phase === 4 && !J.fell; T.mat.color.setScalar(0.12 + (dark ? 0.16 : 0.88) * lit);
-      T.cranes.forEach((m, i) => { const c = J.cranes.find(c => c.i === i); m.visible = !!c && bore.inside && Math.abs(bore.s - c.s) < 1700; if (m.visible) set(m, c.s, 0, Math.max(5, c.up1 - (c.fall || 0)), c.fall ? 0.16 * Math.min(1, c.fall / 50) * (i % 2 ? 1 : -1) : 0); });
-      const g = J.gateOn || J.phase > 4; T.gate.visible = g && !!J.mouth; if (T.gate.visible) set(T.gate, J.mouth.s - J.mouth.way * 9, 0, Math.max(0, J.open) - 1);
+      T.cranes.forEach((m, i) => { const c = J.cranes.find(c => c.i === i); m.visible = !!c && bore.inside && Math.abs(bore.s - c.s) < 1700; if (m.visible) set(m, c.s, 0, Math.max(5, c.up1 - (c.fall || 0)), c.fall ? 0.16 * Math.min(1, c.fall / 50) * (i % 2 ? 1 : -1) : c.last && J.half ? 0.13 : 0); });
+      const g = J.gateOn || J.phase > 6; T.gate.visible = g && !!J.mouth; if (T.gate.visible) set(T.gate, J.mouth.s - J.mouth.way * 9, 0, Math.max(0, J.open) - 1);
     },
     remove() { for (const m of [...T.cranes, T.gate]) m.visible = false; },
   };

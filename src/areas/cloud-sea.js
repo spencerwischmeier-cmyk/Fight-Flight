@@ -17,13 +17,36 @@ vec2 seaOver(vec3 p, float was) {
 // in the script of the points: the cloud before a thing at p, `dist` metres off, laid over its colour
 export const SEA_VEILS = /* glsl */`
 uniform sampler2D uWeather, uCloudDist; uniform vec3 uDrift; uniform vec4 uCloudSea;
-vec3 throughSea(vec3 col, vec3 p, float dist) {
-  vec2 at = gl_FragCoord.xy / uVeilRes; vec4 cl = texture2D(uCloudTex, at); float solid = 1.0 - cl.a; if (solid < 0.004) return col;
+float beforeSea(vec3 p, float dist, vec2 at, float solid) {
   float low = uCloudSea.x + 40.0, eye = cameraPosition.y, level = clamp(p.y, low + 60.0, low + 220.0), k = clamp((eye - level) / (abs(eye - p.y) < 1.0 ? 1.0 : eye - p.y), 0.0, 1.0);
   vec2 w = textureLod(uWeather, (mix(cameraPosition.xz, p.xz, k) - uDrift.xy) / 65536.0, 0.0).rg;      // (the map where the line of sight goes through it)
   float top = uCloudSea.x + w.g * 3300.0, lo = min(p.y, eye), hi = max(p.y, eye), part = clamp((min(hi, top) - max(lo, low) + 1.0) / (hi - lo + 1.0), 0.0, 1.0);
   float before = 1.0 - exp(-dist * part * 0.016 * smoothstep(0.08, 0.60, w.r));
   float off = textureLod(uCloudDist, at, 0.0).r; before = max(before, smoothstep(off * 1.02 + 40.0, off * 1.10 + 240.0, dist));      // (and a swell that stands between, by how far off the cloud's own picture has it)
-  before = min(before, 1.0) * min(solid * 1.03, 1.0); return mix(col, cl.rgb / solid, before);
+  return min(before, 1.0) * min(solid * 1.03, 1.0);
 }
+vec3 throughSea(vec3 col, vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; vec4 cl = texture2D(uCloudTex, at); float solid = 1.0 - cl.a; return solid < 0.004 ? col : mix(col, cl.rgb / solid, beforeSea(p, dist, at, solid)); }
+float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; float solid = 1.0 - texture2D(uCloudTex, at).a; return solid < 0.004 ? 1.0 : 1.0 - beforeSea(p, dist, at, solid); }
 `;
+// What a country builds with materials of its own (lamps of a line, people, birds, smoke, falling water ...) knows nothing of a sea of cloud, and shone through it. So whatever ShaderMaterial goes through `kit.use` in a country that has
+// such a sea gets a few lines behind its own (kit.js, `use`): where the point stands is read back out of gl_Position, and the cloud before it is laid over it (a thing without glass), or taken off its strength (a see-through one). Those that
+// already ask for the cloud's picture (`uCloudTex`) are left as they are. The material's own words are not touched, but `main` is called `main0`
+const WANTS = { uWeather: 'sampler2D', uCloudDist: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
+export function veiledText(vert, frag, how) {
+  const lacks = Object.entries(WANTS).filter(([n]) => !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
+  return [
+    `varying vec3 vSeaP;\n${vert.replace(MAIN, 'void main0()')}\nvoid main() { main0(); vec3 v0 = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w); vSeaP = cameraPosition + v0 * mat3(viewMatrix); }\n`,
+    `precision highp float; varying vec3 vSeaP; ${words}\n${body}${frag.replace(MAIN, 'void main0()')}\nvoid main() { main0(); if (uCloudSea.w > 0.5) { float far0 = distance(vSeaP, cameraPosition); ${how === 'solid' ? 'gl_FragColor.rgb = throughSea(gl_FragColor.rgb, vSeaP, far0);' : `float left0 = leftBySea(vSeaP, far0); ${how === 'light' ? 'gl_FragColor *= left0;' : 'gl_FragColor.a *= left0;'}`} } }\n`,
+  ];
+}
+// (done as the chip is given the text, not before: some change their words after `use`, and one half of a pair would have been left without the other)
+export function veiled(m, shared, THREE) {
+  if (!m?.isShaderMaterial || m.isRawShaderMaterial || m.userData.veiled || m.blendDst === THREE.SrcColorFactor) return m;      // (the last: a dark laid on the ground, which is under whatever the ground is under)
+  const see = m.transparent || m.blending === THREE.AdditiveBlending || m.blending === THREE.CustomBlending && m.blendDst !== THREE.ZeroFactor, how = !see ? 'solid' : m.blending === THREE.CustomBlending && m.blendSrc === THREE.OneFactor ? 'light' : 'glass', was = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.userData.veiled = how;
+  m.onBeforeCompile = function (sh, renderer) {
+    was.call(this, sh, renderer); if (/\buCloudTex\b/.test(sh.fragmentShader) || !once(sh.vertexShader) || !once(sh.fragmentShader)) return;
+    [sh.vertexShader, sh.fragmentShader] = veiledText(sh.vertexShader, sh.fragmentShader, how); for (const n in WANTS) if (shared[n]) sh.uniforms[n] ??= shared[n];
+  };
+  m.customProgramCacheKey = () => `${key} in a sea of cloud, ${how}`; return m;
+}
