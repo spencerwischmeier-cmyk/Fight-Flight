@@ -14,6 +14,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
 const PARTS = [() => import('./peaks-bore-light.js'), () => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js')];
 
+const P = {};
 export const AREA = {
   id: 'peaks', name: 'The Highstair', size: 40960, cell: 20, range: [100, 4100],
   height, far, shape: Shape,
@@ -23,6 +24,8 @@ export const AREA = {
   mist: (x, z, h) => { const glen = smooth(-9000, -10200, x) * smooth(-3500, 1500, z) * smooth(13500, 11500, z) * smooth(1050, 720, h); return Math.max(glen, 0.5 * smooth(-420, 20, shore(x, z)) * smooth(1700, 900, h)) * (0.8 + 0.4 * noise(x / 700, z / 700)); },
   mistHigh: 90, mistThick: 0.0045, mistBy: { firstlight: 0.7, clear: 0.05, thin: 0.05, sleet: 0.5, lakemist: 1.0, cloudburst: 0.5, lantern: 0.4, haze: 0.35, blizzard: 0.3, greymorning: 0.5, redsnow: 0.3 },
   sky: SKY, rim: 'land', tall: [[-9800, -2400, 330]],
+  // the line's bed, for the squares of the far land (land-shader.js, bedded): the way to its middle. In a tunnel and on a viaduct there is none: from their ends it grows as far as one is past them
+  bed: (x, z, out) => { const b = LINE.beside(x, z); if (!b) { out[2] = 999; return out; } LINE.at(b.s, P); let past = 0; for (const k of LINE.kinds) if ((k.kind === 'tunnel' || k.kind === 'viaduct') && b.s > k.from && b.s < k.to) past = Math.max(0, Math.min(b.s - k.from, k.to - b.s) - (k.kind === 'tunnel' ? 20 : -10)); out[0] = P.x - x; out[1] = P.z - z; out[2] = Math.hypot(b.side, past * 1.5); return out; },
   // the tunnels of the line from inside (peaks-bore.js); how high sheer rock holds him off (gorge.js, keepOut)
   under, hold, high: 4200,
   over: (x, z, y) => Math.max(damOver(x, z, y), lineOver(x, z, y), thingsOver(x, z, y)),

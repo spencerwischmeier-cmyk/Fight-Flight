@@ -158,7 +158,7 @@ export class InSight {
   }
   end() { const g = this.mesh.geometry; g.setDrawRange(this.n ? this.at[0] : 0, this.n ? this.many[0] : 0); if (!this.n) this.mesh.visible = false; }
   // each frame, after lookFrom(): a still mesh whose places are where the world is
-  see(all = false) { this.start(); for (const p of this.places) { if (all) { this.add(p.from, p.upto[KINDS - 1]); continue; } const d = seenAt(p.x, p.y, p.z, p.r); if (d >= 0) put(this, p, d); } this.end(); }
+  see(all = false) { this.start(); for (const p of this.places) { if (all) { this.add(p.from, p.upto[KINDS - 1]); continue; } if (p.hid === true && !SIGHT.all) continue; const d = seenAt(p.x, p.y, p.z, p.r); if (d >= 0) put(this, p, d); } this.end(); }
   // the same for what stands on something that moves as one (the ship): M, where that is; `hidden(box)`: is all of that behind something?
   seeOn(M, hidden = null) {
     const e = M.elements; this.start();

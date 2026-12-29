@@ -7,7 +7,7 @@ import { solid } from './peaks-solid.js';
 import { Movers } from '../peaks-moving.js';
 import { Ropeway } from '../peaks-ropeway.js';
 import { people } from '../delta-people.js';
-const SHELL = [0.075, 0.085, 0.075], NOSE = [0.17, 0.045, 0.03];
+const SHELL = [0.075, 0.085, 0.075], NOSE = [0.11, 0.04, 0.03];
 
 export function* ironside(kit) {
   const h = kit.heightAt, r = dice(5480), P = (u, v) => [M.x + u, M.z + v], men = [], Q = (T, u, v, a = 0, up = 0) => T.put(...P(u, v), a, up), lamp = (u, v, up, c = COLD, o = { size: 1.4 }) => { const [x, z] = P(u, v); kit.lamp(x, h(x, z) + up, z, c, o); }; let T = shapes(kit);

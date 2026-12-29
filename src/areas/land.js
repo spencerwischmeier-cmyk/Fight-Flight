@@ -22,6 +22,7 @@ const ROWS = 64;                                         // rows of a picture se
 const KINDS = {
   heights: [THREE.RedIntegerFormat, THREE.UnsignedShortType, 1, 'RED_INTEGER', 'UNSIGNED_SHORT'], lean: [THREE.RGFormat, THREE.UnsignedByteType, 2, 'RG', 'UNSIGNED_BYTE'],
   ground: [THREE.RGBAFormat, THREE.UnsignedShort4444Type, 1, 'RGBA', 'UNSIGNED_SHORT_4_4_4_4'], one: [THREE.RedFormat, THREE.UnsignedByteType, 1, 'RED', 'UNSIGNED_BYTE'], four: [THREE.RGBAFormat, THREE.UnsignedByteType, 4, 'RGBA', 'UNSIGNED_BYTE'],
+  way: [THREE.RGBAFormat, THREE.HalfFloatType, 4, 'RGBA', 'HALF_FLOAT'],
 };
 function picture(kind, n) {
   const [format, type] = KINDS[kind], t = new THREE.DataTexture(null, n, n, format, type), whole = kind === 'heights';
@@ -40,6 +41,11 @@ function* send(renderer, t, bands) {
   if (t.generateMipmaps) { S.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); S.unbindTexture(); yield; }
 }
 
+// How far it is to the middle of a level bed that runs through the country (AREA.bed(x, z, out): out[0], out[1] the way there, out[2] metres; beyond 600 m: 999), every eighty metres
+function* bedWay(A, half) {
+  const n = 512, d = new Uint16Array(n * n * 4), o = [0, 0, 0], h = THREE.DataUtils.toHalfFloat, none = h(999);
+  for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { const q = (j * n + i) * 4; A.bed((i + 0.5) / n * 2 * half - half, (j + 0.5) / n * 2 * half - half, o); if (o[2] > 900) { d[q + 2] = none; continue; } d[q] = h(o[0]); d[q + 1] = h(o[1]); d[q + 2] = h(o[2]); } if (j % 6 === 5) yield; } return d;
+}
 // The beds of the rock as one line of 512 colours that goes on where it began: some forty of them, thick and thin, soft ones worn back (alpha under a half) and hard ones that stand out. Root of the colour, eight bits each
 function bedPicture(S) {
   const N = 512, d = new Uint8Array(N * 4), list = []; let n = 12345; const dice = () => { n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x6D2B79F5 | 0; return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
@@ -78,6 +84,7 @@ export class GreatLand {
       if (now[0]) yield* im('crowns', now[0], A.trees[0][1], true); else { yield* im('crowns', yield* carpet(), 512, true); late(0, 'crowns', true); }
       if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
     }
+    if (A.bed) { yield* make('way', 'way', 512); yield* send(renderer, T.way, [{ j0: 0, data: yield* bedWay(A, H.half) }]); }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
@@ -138,10 +145,10 @@ export class GreatLand {
   _shapes() {
     const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
-    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds },
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds }, ...(T.way ? { uBedWay: { value: T.way } } : {}),
       uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uMistK: { value: 1 }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
       uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...trail(), ...(A.uniforms ?? {}) };
-    const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: { ...(shore ? { SHORE: 1 } : {}), ...(A.water ? { RIVERS: 1 } : {}) }, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
+    const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: { ...(shore ? { SHORE: 1 } : {}), ...(A.water ? { RIVERS: 1 } : {}), ...(A.bed ? { BEDDED: 1 } : {}), ...(A.high ? { HIGHRIM: 1 } : {}) }, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
     // one square of 8 x 8, its corners in whole numbers, each little square cut the other way than its neighbours (so that no ridge is combed one way)
     const pos = [], idx = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) pos.push(i, j, 0);
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const a = j * (M + 1) + i, b = a + 1, c = a + M + 1, d = c + 1; if ((i + j) & 1) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); }
@@ -154,7 +161,7 @@ export class GreatLand {
     };
     this.solid = mesh('great land', look(false), 900); this.even = mesh('great land, even', this.solid.mesh.material, 900.5, E); this.shore = mesh('great shore', look(true), 5);      // (the solid one after every solid thing, before the sky and the sea: main.js, solidFirst)
     // the rim: rings from where the last square ends
-    { const R = [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let r = 0; r < R.length - 1; r++) for (let k = 0; k < q; k++) { const a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }
+    { const R = A.high ? [38000, 40000, 42200, 44600, 47200, 50200, 53600, 57500, 62000, 67500, 74000, 82000, 92000, 110000, 180000, 320000] : [38000, 45000, 56000, 75000, 110000, 180000, 320000], q = A.high ? 252 : 72, rp = [], ri = []; for (const r of R) for (let k = 0; k < q; k++) rp.push(Math.cos(k / q * 2 * Math.PI), Math.sin(k / q * 2 * Math.PI), r); for (let r = 0; r < R.length - 1; r++) for (let k = 0; k < q; k++) { const a = r * q + k, b = r * q + (k + 1) % q, c = a + q, d = b + q; ri.push(a, b, c, b, d, c); }
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rp), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ri), 1)); g.setAttribute('aPiece', new THREE.InstancedBufferAttribute(Float32Array.of(0, 0, 1, 9), 4)); g.instanceCount = 1;
       const m = new THREE.Mesh(g, (A.rim === 'sea' ? this.shore : this.solid).mesh.material); m.name = 'great rim'; m.frustumCulled = false; m.renderOrder = A.rim === 'sea' ? 4 : 901; m.matrixAutoUpdate = false; m.visible = A.rim !== 'sea'; this.group.add(m); this.rim = m; }
   }
