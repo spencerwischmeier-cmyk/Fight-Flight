@@ -70,10 +70,13 @@ export class GreatLand {
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', four > 1 ? 'four' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
-      const im = (d, w, h, wrap) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = wrap ? 4 : 1; t.needsUpdate = true; return t; };
+      // (sent in strips as the heights are: a megabyte and its smaller pictures in one go was a step of ten milliseconds)
+      const im = function* (name, d, n, wrap) { const t = T[name] = picture('four', n); if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } yield* send(renderer, t, [{ j0: 0, data: d }]); };
       let got = null; if (trees) yield trees.then(v => { got = v; }); if (this.dead) return;
       // (the country's own trees, grown leaf by leaf: tools/bakejungle.py; or, if they do not come, some worked out here)
-      T.crowns = got?.[0] ? im(got[0], A.trees[0][1], A.trees[0][1], true) : im(yield* carpet(), 512, 512, true); yield; if (got?.[1]) T.heads = im(got[1], 1024, 1024, false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); T.heads = im(all, 1024, 1024, false); } got = null; yield; if (renderer.initTexture) { renderer.initTexture(T.crowns); yield; renderer.initTexture(T.heads); yield; } }
+      if (got?.[0]) yield* im('crowns', got[0], A.trees[0][1], true); else yield* im('crowns', yield* carpet(), 512, true);
+      if (got?.[1]) yield* im('heads', got[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); } got = null; yield;
+    }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) this.palms = yield* palmPicture(); yield; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
