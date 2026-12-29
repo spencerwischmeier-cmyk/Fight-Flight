@@ -17,6 +17,6 @@ for (const [name, f] of Object.entries(PARTS)) {
   console.log(`     ${name}: ${ms.toFixed(0)} ms (longest step ${longest.toFixed(1)}, the ${at}. of ${n}), ${lamps - l0} lamps`);
 }
 const cam = new THREE.PerspectiveCamera(50, 2, 1, 30000); cam.position.set(MID - 2200, 520, MID + 15900); cam.updateMatrixWorld(); for (let i = 0; i < 20; i++) for (const f of kit.every) f(cam, i * 0.1, 0.1);
-{ const { over, SOLIDS } = await import('../src/areas/peaks-solid.js'); console.log(`     ${SOLIDS.length} solid things; inside the great tower ${over(-9800, -2400, 1930)}, beside it ${over(-9770, -2380, 1960)}, in a pylon ${over(SOLIDS.at(-1).x, SOLIDS.at(-1).z, SOLIDS.at(-1).top - 5).toFixed(0)}`); }
+{ const { over, SOLIDS } = await import('../src/areas/peaks-solid.js'); console.log(`     ${SOLIDS.length} solid things; inside the great tower ${over(-9800, -2400, 1930)}, beside it ${over(-9770, -2380, 1960)}, in the last ${SOLIDS.length ? over(SOLIDS.at(-1).x, SOLIDS.at(-1).z, SOLIDS.at(-1).top - 5).toFixed(0) : "none"}`); }
 console.log(`     houses at Stairfoot: ${kit.scenery.stairfoot?.houses}, at Overwater ${kit.scenery.overwater?.houses}`);
 console.log(`${draws} draws, ${all} triangles, ${lamps} lamps${bad ? `, ${bad} FAILED` : ''}; on game.scenery: ${Object.keys(kit.scenery).join(' ')}`); process.exit(bad ? 1 : 0);
