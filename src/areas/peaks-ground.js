@@ -117,8 +117,8 @@ const GROUND_WORDS = /* glsl */`
     alb *= mix(1.0, clamp(1.0 + 1.25 * grit9, 0.35, 1.8) * (0.72 + 0.56 * t9), w.w); N = normalize(N + vec3(grit9, 0.0, -grit9) * 0.28 * w.w); alb = mix(alb, vec3(0.088, 0.078, 0.034) * (0.75 + 0.5 * fine), w.w * turf9 * 0.85);
     alb *= 1.0 - w.w * smoothstep(-110.0, -60.0, SHORE_M) * (0.26 + 0.24 * smoothstep(0.45, 0.60, 0.6 * mid + 0.4 * fine));      // (a river's gravel is damp, in bars darker and paler)
   }
-  // ---- yards and streets: cinders and trodden gravel, dark, with wheels' ways in it
-  { float coal9 = smoothstep(0.10, 0.34, how.g) * smoothstep(0.10, 0.04, steep) * inside * smoothstep(2500.0, 2400.0, h) * (1.0 - RIVER_M); if (coal9 > 0.01) { alb = mix(alb, mix(vec3(0.070, 0.066, 0.061), vec3(0.150, 0.140, 0.122), smoothstep(0.42, 0.66, 0.5 * mid + 0.5 * fine)) * clamp(1.0 + 1.6 * tone.w, 0.5, 1.5), 0.90 * coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(tone.w, 0.0, fine - 0.5) * 0.12), coal9)); } }
+  // ---- yards and streets: cinders and trodden gravel, dark
+  { float coal9 = smoothstep(0.10, 0.34, how.g) * smoothstep(0.10, 0.04, steep) * inside * smoothstep(2500.0, 2400.0, h) * (1.0 - RIVER_M); if (coal9 > 0.01) { alb = mix(alb, mix(vec3(0.070, 0.066, 0.061), vec3(0.150, 0.140, 0.122), smoothstep(0.42, 0.66, 0.5 * mid + 0.5 * fine)) * (0.80 + 0.40 * textureLod(uNoise, p / 97.0 + 0.7, lodAt(97.0)).g) * (metres < 1.5 ? clamp(1.0 + 0.9 * (textureLod(uNoise, p / 5.9 + 0.2, lodAt(5.9)).g - 0.5) + 0.9 * (textureLod(uNoise, p / 1.7, lodAt(1.7)).r - 0.5), 0.5, 1.5) : 1.0), coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(mid - 0.5, 0.0, fine - 0.5) * 0.10), coal9)); } }
   // ---- grass, at every size: hollows where it is lush and dark, humps grazed pale, tufts, blades; on a slope the steps that cattle have trodden, and rills
   if (w.z > 0.02 && h < 2050.0) {
     float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
@@ -129,18 +129,19 @@ const GROUND_WORDS = /* glsl */`
       // (mown and drying in swaths; left to grow for the second cut, with yellow in it; grazed; a strip of earth or barley among them here and there)
       if (own9 < 0.30) crop9 = mix(vec3(0.112, 0.112, 0.046), green9, 0.30) * (1.0 + 0.10 * swath9);
       else if (own9 < 0.58) crop9 = mix(green9 * vec3(0.72, 0.84, 0.74), vec3(0.150, 0.130, 0.030), 0.55 * smoothstep(0.08, 0.22, t1 + 0.8 * t2));
-      else if (own9 > 0.95) crop9 = vec3(0.098, 0.076, 0.050) * (1.0 + 0.22 * sin(f9.w * 5.2) * (1.0 - smoothstep(0.15, 0.45, metres)));
+      else if (own9 > 0.95) crop9 = vec3(0.104, 0.084, 0.052) * (1.0 + 0.9 * t2 + 0.10 * sin(f9.w * 5.2) * (1.0 - smoothstep(0.15, 0.45, metres)));
       else if (own9 > 0.86) crop9 = vec3(0.178, 0.142, 0.066) * (1.0 + 0.6 * t1);
       green9 = mix(green9, crop9, field9);
       // (hay in heaps, each with its shadow)
-      if (own9 < 0.17 && metres < 1.4) { vec2 hay9 = speck(p, 13.0, 1.1, 0.62) * field9 * smoothstep(5.0, 8.0, e9); green9 = mix(green9 * (1.0 - 0.6 * max(hay9.y - hay9.x, 0.0)), vec3(0.250, 0.212, 0.108), hay9.x); }
+      if (own9 < 0.17 && metres < 1.4) { vec2 hay9 = speck(p, 13.0, 1.1, 0.62) * field9 * smoothstep(5.0, 8.0, e9); green9 = mix(green9 * (1.0 - 0.6 * max(hay9.y - hay9.x, 0.0)), vec3(0.205, 0.178, 0.088), 0.85 * hay9.x); }
       // (a cart's way beside every third row or so: two ruts with grass between them)
       if (m9.z > 0.66 && metres < 6.0) { float off9 = abs(f9.w - 6.5 + 2.4 * t1 + 1.2 * (mid - 0.5)), rut9 = (1.0 - smoothstep(0.30, 0.55 + 0.7 * metres, abs(off9 - 0.85))) * min(1.0, 0.8 / (0.3 + metres)); green9 = mix(green9, vec3(0.168, 0.142, 0.100) * (0.8 + 0.5 * t2), 0.75 * rut9 * field9); }
       // (the scythe leaves a strip along every edge; what stands there is a wall in one place, bushes in another, and in most nothing at all)
       edge9 = (1.0 - smoothstep(0.8, 2.4 + 0.8 * metres, e9)) * min(1.0, 2.2 / (0.5 + metres)) * field9; bush9 = side9 > 0.30 && side9 < 0.72 ? (1.0 - smoothstep(1.4, 2.4 + metres, f9.x + 5.0 * t2 + 3.0 * (fine - 0.5))) * min(1.0, 3.6 / (0.6 + metres)) * field9 : 0.0;
-      wall9 = side9 < 0.30 ? (1.0 - smoothstep(0.30, 0.42 + 0.9 * metres, f9.x + 0.5 * (fine - 0.5))) * min(1.0, 0.60 / (0.25 + metres)) * smoothstep(-0.20, -0.08, t1 + 0.6 * t2) * field9 : 0.0;
+      { float dark9 = smoothstep(0.05, 0.45, dot(m9.xy, uSunAz)) * clamp((shadeAt.x - 0.50196) / 0.022 + 0.5, 0.0, 1.0) * vCloud * smoothstep(0.03, 0.12, uSunDir.y), run9 = min(length(uSunDir.xz) / max(uSunDir.y, 0.12), 2.6) * (side9 < 0.30 ? 1.1 : side9 < 0.72 ? 3.2 : 0.0); green9 *= 1.0 - 0.50 * field9 * dark9 * step(0.01, run9) * (1.0 - smoothstep(run9, run9 + 0.6 + metres, f9.x + 2.0 * t2)) * min(1.0, run9 / (0.4 + metres)); }      // (on the side away from the sun they lie in their own shade)
+      wall9 = side9 < 0.30 ? (1.0 - smoothstep(0.22, 0.34 + 0.8 * metres, f9.x + 0.35 * (fine - 0.5) + 0.25 * t3)) * min(1.0, 0.44 / (0.20 + metres)) * smoothstep(-0.20, -0.08, t1 + 0.6 * t2) * field9 : 0.0;
     }
-    alb = mix(alb, green9 * blade9 * mix(1.0, 0.86 + 0.5 * (0.5 + rill9), hang9), w.z * 0.92); alb = mix(alb, vec3(0.040, 0.050, 0.019) * blade9, 0.75 * edge9 * w.z); alb = mix(alb, vec3(0.022, 0.031, 0.013) * (0.6 + 1.2 * fine), 0.92 * bush9 * w.z); alb = mix(alb, vec3(0.150, 0.146, 0.137) * (0.45 + 1.1 * fine), 0.9 * wall9 * w.z);
+    alb = mix(alb, green9 * blade9 * mix(1.0, 0.86 + 0.5 * (0.5 + rill9), hang9), w.z * 0.92); alb = mix(alb, vec3(0.040, 0.050, 0.019) * blade9, 0.75 * edge9 * w.z); alb = mix(alb, vec3(0.022, 0.031, 0.013) * (0.6 + 1.2 * fine), 0.92 * bush9 * w.z); alb = mix(alb, vec3(0.128, 0.124, 0.115) * (0.45 + 1.1 * fine + 0.8 * t3), 0.9 * wall9 * w.z);
     N = normalize(N + vec3(t2 + t3, 0.0, t3 - t2) * (0.30 * w.z)); open *= 1.0 - 0.35 * bush9 * w.z;
     alb *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.42, 1.06, 1.05) * (0.70 + 0.60 * smoothstep(0.38, 0.62, 0.5 * fine + 0.5 * textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).b)), smoothstep(1150.0, 1800.0, h + 300.0 * (mid - 0.5))), w.z);
   }
@@ -208,7 +209,7 @@ export const GLSL = {
 };
 // ...and bushes come to the edges of the fields, where there are any, and stand nowhere else on the floor of a valley (scatter.js, stands: 3 is the bush's place in the list below)
 export function hedge(AREA) {
-  const was = AREA.drown; AREA.drown = v => (was ? was(v) : v).replace('bool stands(', FIELD_WORDS + 'bool stands(').replace('  wide = mix(uSize.x, uSize.y', `  if (uWhich > 2.5) { float h9 = landAt(at); if (h9 < 1480.0 && abs(landAt(at + vec2(16.0, 0.0)) - h9) + abs(landAt(at + vec2(0.0, 16.0)) - h9) < 2.0) { vec4 m9, f9 = fieldAt(at, m9); float s9 = edgeOf(f9); if (f9.x > 12.0 || s9 < 0.30 || s9 > 0.72) return false; at += m9.xy * (f9.x + 2.4 * (own.z - 0.5)); } }\n  wide = mix(uSize.x, uSize.y`);
+  const was = AREA.drown; AREA.drown = v => (was ? was(v) : v).replace('bool stands(', FIELD_WORDS + 'bool stands(').replace('  wide = mix(uSize.x, uSize.y, own.x * own.x)', `  float tall9 = 1.0; if (uWhich > 2.5) { float h9 = landAt(at); if (h9 < 1480.0 && abs(landAt(at + vec2(16.0, 0.0)) - h9) + abs(landAt(at + vec2(0.0, 16.0)) - h9) < 2.0) { vec4 m9, f9 = fieldAt(at, m9); float s9 = edgeOf(f9); if (f9.x > 12.0 || s9 < 0.30 || s9 > 0.72) return false; at += m9.xy * (f9.x + 2.4 * (own.z - 0.5)); tall9 = 1.35 + 1.1 * own.z; } }\n  wide = tall9 * mix(uSize.x, uSize.y, own.x)`);
 }
 export const dry = glsl => ({ ...glsl, ground: GROUND_WORDS.replaceAll('SHORE_M', '-999.0').replaceAll('RIVER_M', '0.0') });
 
@@ -243,7 +244,7 @@ export function lying(S = {}) {
   };
   const scatter = [
     { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
-    { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 1.0, k) * smooth(1.5, 1.2, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
+    { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 0.9, k) * smooth(1.2, 1.0, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
     { kind: 'stone', per: 17, size: [1.4, 6.0], reach: 460, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(1880, 1640, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
     { kind: 'bush', small: false, per: 9, size: [1.6, 4.2], reach: 460, colour: [0.024, 0.031, 0.015], where: (x, z, h, k) => (h > TREE_LINE + 130 || k > 0.85 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : k < 0.10 && h < 1480 && shore(x, z) < -40 ? 0.85 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
   ];
