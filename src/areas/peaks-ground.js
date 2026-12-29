@@ -178,21 +178,21 @@ const GROUND_WORDS = /* glsl */`
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
-      // (on the level it is ridges a hand high, seen from close by alone; on a slope it runs down, in flutes; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
+      // (on the level it is ridges a hand high, seen from close by alone; on a slope it is smooth; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
       // the whole land from above were hair, combed: round 38)
       vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.10, 0.42, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
       float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 4.6), pile8 = textureLod(uNoise, p / 170.0 + 0.4, soft7).b, pile9 = textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b;
-      float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)), flute8 = smoothstep(0.16, 0.34, steep) * (1.0 - smoothstep(1.5, 5.0, metres)), run8 = flute8 > 0.0 ? drawn(side8, vec2(0.5 * wave1, 0.0), 57.0, 1300.0, y8, 1, 1.0) - drawn(side8, vec2(0.5 * wave1 + 2.2, 0.0), 57.0, 1300.0, y8, 1, 1.0) : 0.0;
+      float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z));
       // (hard and grey where the wind has swept, soft and white where it has laid it down: sheets of it with a torn edge)
       float crust8 = smoothstep(0.44, 0.60, 0.50 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 1900.0, dot(p, vec2(-0.60, 0.80)) / 830.0) + 0.7, lodAt(830.0)).g + 0.30 * mid + 0.20 * fine);
-      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 0.9 * comb8 * (ridge8 - ridge9) + 0.8 * flute8 * run8 + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
+      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 0.9 * comb8 * (ridge8 - ridge9) + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
       // (the back of a ridge is the whitest there is)
       white8 *= 1.0 + 0.07 * max(back, 0.0) * inside;
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
-        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.02 + 0.26 * smoothstep(0.004, 0.05, steep) * smoothstep(0.28, 0.62, textureLod(uNoise, p / 170.0 + 0.2, lodAt(170.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
-        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.36, 0.50, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
+        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, field8 = textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.05 * (fine - 0.5), wide8 = 0.03 + 0.24 * smoothstep(0.004, 0.05, steep) * smoothstep(0.38, 0.62, field8), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
+        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.36, 0.44, field8);
         float old8 = smoothstep(2750.0, 2150.0, h + 350.0 * (mid - 0.5)), dirt8 = smoothstep(0.70, 0.35, w.z) * smoothstep(0.46, 0.60, 0.6 * mid + 0.4 * fine) * smoothstep(2950.0, 2500.0, h) + old8 * smoothstep(0.52, 0.66, drawn(side8, vec2(wave1, 0.7), 120.0, 900.0, y8, 0, 0.0));
         vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), pile8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.085, 0.165, 0.225), 0.88 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
         alb = mix(alb, ice8, ice); gloss = max(gloss, 0.25 * ice * old8); snow = mix(snow, 0.75 * (1.0 - clamp(dirt8, 0.0, 1.0)) * (1.0 - 0.8 * crack8), ice); white8 = mix(white8, ice8, ice); }
@@ -214,9 +214,14 @@ const LIGHT_WORDS = /* glsl */`
   col += alb * amb * vec3(1.42, 1.0, 0.56) * ((1.15 * roof + 0.42 * (1.0 - roof) * (1.0 - 0.8 * smoothstep(1800.0, 2250.0, h))) * (1.0 - snow) * (1.0 - shadow));      // (and it is warm: it comes off stone and snow that lie in the sun. With the sky's alone every wood before sunrise was teal, and every rock lavender)
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
-    float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
+    float nl8 = dot(N, uSunDir), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), soft8 = mix(0.97 * pow(max((nl8 + 0.05) / 1.05, 0.0), 1.4), max((nl8 + 0.16) / 1.16, 0.0), low8), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
     blue8 *= mix(vec3(1.0), vec3(1.10, 1.0, 0.92), low8); float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
-    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.125 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.50, 0.88), low8))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.125 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.50, 0.88), low8))); 
+#ifdef RIVERS
+    // (under a closed sky snow is not one white sheet: what leans away from the thin place in the cloud, and what is steep and sees half the sky, is a good deal darker than what lies open. So one ridge stands before the next)
+    col8 *= mix(1.0, clamp(0.60 + 0.44 * smoothstep(0.50, 0.97, Ng.y) + 0.34 * dot(Ng.xz, uSunAz) - 0.20 * max(-back, 0.0), 0.42, 1.15), vVeil.x * inside);
+#endif
+    col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
