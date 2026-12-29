@@ -95,7 +95,7 @@ export class LastTrain extends Deep {
   get coaches() { return Math.ceil(this.T.hp / this.T.maxHp * this.B.coaches - 1e-6); }
   _coaches(quiet = false) { const n = this.coaches, T = this.T; if (n === this.co) return; const was = this.co ?? this.B.coaches; this.co = n; if (quiet || n >= was || n <= 0) return; this.tell.toast(n === 1 ? 'One coach still has its lamps' : `A coach is dark: ${n} left`, 'bad'); const c = T.cars[2 + n]; if (c && !c.inside) { _v.copy(c.pos).y += 5; this.C.groundBlast?.(_v, 0.5); } this.once(n > 4 ? 'b59Hit' : 'w59Hit', 7, 0.3, 6); }
   begin(n) {
-    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; }, e => console.warn('The mountainside did not come:', e)); }
+    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; this.above = m.Slide?.above; }, e => console.warn('The mountainside did not come:', e)); }
     this.todo = []; this.sure = null; const lv = this.level;
     if (n === 0) { this.T.want = this.B.v; this.after3(2.5, () => this.tell.boom?.(this.T.pos, 0.9, 'trainFar')); this.todo.push({ t: 26, f: () => this._helis(HALT - 2600, 900, lv === 'easy' ? 1 : 2) }); }
     if (n === 1) this._block();
@@ -168,9 +168,9 @@ export class LastTrain extends Deep {
   }
   // The first great shell that is meant to hit: the wall over the line comes down, and the last coach is out on the Harp
   _fall() {
-    this.fell = true; const q = spot(NORTH + 210, 260), p = this.here(q.x, q.z, 0, new THREE.Vector3()), G = LINE.at(this.great?.s ?? NORTH + 3000, {}), L = this.here(spot(NORTH + 120).x, spot(NORTH + 120).z, 0, new THREE.Vector3()); p.y = this.land(p.x, p.z); this.tell.boom?.(p, 1, 'glacierFall');
-    if (this.mountain) { const o = this.world(G.x, G.z, G.y + 60, new THREE.Vector3()); this.mountain(p.x, p.z, { from: [o.x, o.y, o.z], wide: 300, wait: 0, hurts: true }); } else { this.C.groundBlast?.(p, 5); this.air?.slide?.(p.x, p.z, L.x, L.z, 260, 5); for (let i = 0; i < 6; i++) this.after3(1 + i * 0.5, () => { _v.set(L.x + rnd(130), 0, L.z + rnd(130)); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.4); }); }
-    const B = this.tell.boss?.(); if (B?.glimpse) { const e = spot(NORTH - 760, -330), eye = this.here(e.x, e.z, e.y + 90, new THREE.Vector3()), m = spot(NORTH - 40), at1 = this.here(m.x, m.z, m.y + 40, new THREE.Vector3()); B.glimpse({ s: 6.5, eye, at: at1, fov: 48 }); }
+    this.fell = true; const l = spot(NORTH + 230), L = this.here(l.x, l.z, l.y, new THREE.Vector3()), up = this.above?.(this.C, L), w = spot(NORTH + 330, -430), p = up ? new THREE.Vector3(up.x, 0, up.z) : this.here(w.x, w.z, 0, new THREE.Vector3()), G = LINE.at(this.great?.s ?? NORTH + 3000, {}); p.y = this.land(p.x, p.z); this.tell.boom?.(p, 1, 'keeperGun');
+    if (this.mountain) { const o = this.world(G.x, G.z, G.y + 60, new THREE.Vector3()); this.slide = this.mountain(p.x, p.z, { from: [o.x, o.y, o.z], wide: 340, wait: 0, hurts: true }); } else { this.C.groundBlast?.(p, 5); this.air?.slide?.(p.x, p.z, L.x, L.z, 260, 5); for (let i = 0; i < 6; i++) this.after3(1 + i * 0.5, () => { _v.set(L.x + rnd(130), 0, L.z + rnd(130)); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.4); }); }
+    const B = this.tell.boss?.(); if (B?.glimpse) { const e = spot(NORTH - 520, 250), eye = this.here(e.x, e.z, e.y + 70, new THREE.Vector3()), m = spot(NORTH - 10), at1 = this.here(m.x, m.z, m.y + 70, new THREE.Vector3()); B.glimpse({ s: 7, eye, at: at1, fov: 54 }); }
   }
   glow(S1, cam) {
     const blink = 0.75 + 0.25 * Math.sin(this.t * 7); for (const l of this.lampS) { if (l.s > this.T.s + 400) continue; const q = LINE.at(l.s, Q), c = Math.cos(q.heading), s = Math.sin(q.heading); this.world(q.x + c * 24, q.z - s * 24, q.y + 11 + (l.up ?? 0), _u); const d = _u.distanceTo(cam); if (d > 9000 || !l.red) continue; const z = Math.max(2.6, d * 0.0062); S1.add(_u, z, 26 * blink, 1.6, 0.9, 0, 0, 0); S1.add(_u, z * 0.4, 30, 16, 12, 0, 0, 0); }
