@@ -4551,6 +4551,78 @@ export const VOICE = {
   w58Hangs: { who: 'wing', lines: [
     ["It hangs by one. Now wait. Not yet. Let it get to the yard.", "w58hangs-1a"],
   ] },
+  wonTs19: { who: 'awacs', lines: [
+    ["The Turnstone is yours, Ember One. Whatever they throw at you, throw it back.", "wonts19-1a"],
+  ] },
+  wonCl29: { who: 'awacs', lines: [
+    ["The Celandine is yours. Take your time, Ember One. Nobody else will have any.", "woncl29-1a"],
+  ] },
+  wonTd28: { who: 'awacs', lines: [
+    ["The Thistledown is yours. That makes three of you. Try to agree.", "wontd28-1a"],
+  ] },
+  wonHl12: { who: 'awacs', lines: [
+    ["The Hemlock is yours. They will not see it. Neither did I, and I was told where to look.", "wonhl12-1a"],
+  ] },
+  wonOr66: { who: 'awacs', lines: [
+    ["The Outrigger is yours, Ember One. Please be sure before you let go.", "wonor66-1a"],
+  ] },
+  wonLv94: { who: 'awacs', lines: [
+    ["The Levanter is yours. Give the windows some warning.", "wonlv94-1a"],
+  ] },
+  wonWr35: { who: 'awacs', lines: [
+    ["The Windrow is yours. One pass along the road, Ember One, and look back.", "wonwr35-1a"],
+  ] },
+  wonFt83: { who: 'awacs', lines: [
+    ["The Fetch is yours. I have two of you on my screen. I trust one of them.", "wonft83-1a"],
+  ] },
+  wonBr83: { who: 'awacs', lines: [
+    ["The Bradawl is yours. Line them up, Ember One. It only needs one hole.", "wonbr83-1a"],
+  ] },
+  wonEb70: { who: 'awacs', lines: [
+    ["The Eyebright is yours. If it is out there, you will be the first to know.", "woneb70-1a"],
+  ] },
+  wonSk62: { who: 'awacs', lines: [
+    ["The Spindrift is yours. You may get it wet, Ember One. That is the idea.", "wonsk62-1a"],
+  ] },
+  wonTh92: { who: 'awacs', lines: [
+    ["The Thornback is yours. Stay close to whoever needs it.", "wonth92-1a"],
+  ] },
+  wonMw46: { who: 'awacs', lines: [
+    ["The Moonwort is yours. Go up first, Ember One. The rest is falling.", "wonmw46-1a"],
+  ] },
+  wonAg83: { who: 'awacs', lines: [
+    ["The Auger is yours. If they are under a mountain, that is the mountain’s bad luck.", "wonag83-1a"],
+  ] },
+  wonPr87: { who: 'awacs', lines: [
+    ["The Parhelion is yours. From up there, Ember One, they are all below you.", "wonpr87-1a"],
+  ] },
+  wonLf66: { who: 'awacs', lines: [
+    ["The Windlass is yours. Do not stand still for long, Ember One.", "wonlf66-1a"],
+  ] },
+  wonJk17: { who: 'awacs', lines: [
+    ["The Jackknife is yours. Mind your fingers.", "wonjk17-1a"],
+  ] },
+  wonEl64: { who: 'awacs', lines: [
+    ["The Corposant is yours. Keep it away from my aerials.", "wonel64-1a"],
+  ] },
+  wonBk61: { who: 'awacs', lines: [
+    ["The Bodkin is yours. Small streets, Ember One. It fits.", "wonbk61-1a"],
+  ] },
+  wonCg66: { who: 'awacs', lines: [
+    ["The Changeling is yours. I would not trust it either.", "woncg66-1a"],
+  ] },
+  wonSq64: { who: 'awacs', lines: [
+    ["The Squall is yours. Twelve doors, Ember One. Count them shut.", "wonsq64-1a"],
+  ] },
+  wonHr61: { who: 'awacs', lines: [
+    ["The Haar is yours. Wave, so that I know where you are.", "wonhr61-1a"],
+  ] },
+  wonMs87: { who: 'awacs', lines: [
+    ["The Marlinspike is yours. You will want to be a long way off.", "wonms87-1a"],
+  ] },
+  wonQt90: { who: 'awacs', lines: [
+    ["The Quoit is yours. Do not look into it, Ember One. I did.", "wonqt90-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
