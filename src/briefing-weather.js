@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLOW } from './briefing-ground.js';
 import { LIGHT } from './briefing-skin.js';
-const { sin, cos, min, max, sqrt, hypot, PI, exp, log } = Math, dice = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const { sin, cos, min, max, sqrt, hypot, PI } = Math, dice = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 // how each of them looks: dark side, lit side, how thick, how the light in it is coloured, how often it comes (0: never), how fast it turns
 const LOOKS = {
@@ -15,20 +15,22 @@ const LOOKS = {
   sand: { low: [0.075, 0.040, 0.026], high: [0.86, 0.50, 0.215], thick: 0.86, spark: [2.4, 1.7, 0.9], often: 0.34, turn: 0, fine: 1.3 },
   fire: { low: [0.050, 0.052, 0.056], high: [0.46, 0.45, 0.44], thick: 0.90, spark: [2.6, 0.80, 0.16], often: 1, turn: 0, fine: 1.9 },
 };
+const SPIRAL = 3.9;          // (how far round the storm's arms wind from its middle to its rim)
 const VERT = 'attribute vec4 how;uniform float uT,uTurn,uOften;varying vec3 vW,vN,vP;varying vec2 vQ;varying vec4 vK;varying vec4 vF;float h1(float n){return fract(sin(n*12.9898)*43758.547);}void main(){float a=uT*uTurn,c=cos(a),s=sin(a);mat2 R=mat2(c,s,-s,c);vec3 p=position;vQ=p.xz;vK=how;p.y*=1.+.05*sin(uT*.45+p.x*31.)*sin(uT*.31+p.z*27.);p.xz=R*p.xz;vP=p;vN=vec3(normal.x,normal.y,normal.z);vN.xz=R*vN.xz;vN=mat3(modelMatrix)*vN;'
   // (the flash within: where, and how bright just now)
   + 'float t=uT*1.35,k=floor(t),f=fract(t);vF=vec4((h1(k)-.5)*1.1,.35+.4*h1(k+7.),(h1(k+3.)-.5)*1.1,step(1.-uOften,h1(k+11.))*exp(-f*4.5)*(.62+.38*sin(uT*83.)));vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
-const FRAG = `precision highp float;varying vec3 vW,vN,vP;varying vec2 vQ;varying vec4 vK;varying vec4 vF;uniform sampler2D uGrit;uniform float uT,uOn,uDim,uThick,uFine,uSize,uHigh_,uFire,uRim_;uniform vec3 uLow,uHigh,uSpark;uniform vec2 uNear;
+const FRAG = `precision highp float;varying vec3 vW,vN,vP;varying vec2 vQ;varying vec4 vK;varying vec4 vF;uniform sampler2D uGrit;uniform float uT,uOn,uDim,uThick,uFine,uSize,uHigh_,uFire,uRim_,uWind;uniform vec3 uLow,uHigh,uSpark;uniform vec2 uNear;
 void main(){float on=uOn*uDim,near=smoothstep(uNear.x,uNear.y,distance(cameraPosition,vW));
+  if(vK.y>3.5){vec2 k=vK.xz;float r=length(k),a=-${SPIRAL}*r;if(r>1.1)discard;vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*k;float w=texture2D(uGrit,p*.16+vec2(uT*.001,0.)).a*.62+texture2D(uGrit,p*.52+.3).a*.46,d=smoothstep(.34+.22*r*r,.72,w+.16*(1.-r))*smoothstep(1.06,.55,r)*smoothstep(.10,.24,r);gl_FragColor=vec4((mix(uLow*1.6,uHigh*.62,smoothstep(.45,.85,w))+uSpark*vF.w*.25*exp(-dot(k-vF.xz,k-vF.xz)*7.))*d*on,d*.72*on);return;}
   if(vK.y>2.5){float d=dot(vK.xz,vK.xz),q=max(1.-d,0.);gl_FragColor=vec4(vec3(1.05,.30,.045)*q*q*(.75+.25*sin(uT*7.+vK.x*5.))*on,.25*q*q*on);return;}
   if(vK.y>1.5){float t=vK.z,g=texture2D(uGrit,vec2(vK.w*1.9+uT*.012,t*.42+uT*.62)).a,q=smoothstep(t*.95-.18,t*.95+.32,g*1.15*(1.-t*.55))*smoothstep(1.,.55,t);gl_FragColor=vec4(mix(vec3(1.5,.24,.03),vec3(2.3,1.05,.24),q*q*(1.-t*.8))*q*on*vK.x,q*.5*on*vK.x);return;}
   if(vK.y>.5){float t=vK.z,g=texture2D(uGrit,vec2(vK.w*3.1,t*.16+uT*.10)).a,g2=texture2D(uGrit,vec2(vK.w*9.7,t*.33+uT*.21)).a,q=smoothstep(.34,.78,g*.62+g2*.42)*vK.x*smoothstep(0.,.45,t)*(.25+.75*t)*smoothstep(.12,.85,abs(dot(normalize(vN.xz+1e-4),normalize(cameraPosition.xz-vW.xz))));q*=on*near;gl_FragColor=vec4((uHigh*.40+uSpark*vF.w*.10)*q,q*.46);return;}
-  vec3 v=normalize(cameraPosition-vW),n0=normalize(vN);vec2 q=(vQ/uSize+vP.yy/uSize*vec2(.9,1.3))*uFine;vec4 g=texture2D(uGrit,q*.34+vec2(uT*.0035,-uT*.0022)),g2=texture2D(uGrit,q*.93+vec2(-uT*.006,uT*.0045));
+  vec3 v=normalize(cameraPosition-vW),n0=normalize(vN);vec2 q=vQ/uSize;if(uWind>0.){float a=-uWind*length(q),c=cos(a),s=sin(a);q=mat2(c,s,-s,c)*q;q*=1.25;}q=(q+vP.yy/uSize*vec2(.9,1.3))*uFine;vec4 g=texture2D(uGrit,q*.34+vec2(uT*.0035,-uT*.0022)),g2=texture2D(uGrit,q*.93+vec2(-uT*.006,uT*.0045));
   vec3 n=normalize(n0+vec3(g.r+g2.r-1.004,0.,g.g+g2.g-1.004)*1.5);float h=clamp(vP.y/uHigh_,0.,1.),s=clamp(dot(n,vec3(${LIGHT.map(q => q.toFixed(4))}))*.80+.22,0.,1.),lt=clamp(s*(.55+.75*g.b+.60*g2.b)*(.50+.62*h),0.,1.);
   vec3 c=mix(uLow,uHigh,lt*(.35+.65*lt))+uHigh*uRim_*pow(1.-clamp(dot(n,v),0.,1.),3.)*(.3+.7*h);vec3 d=vP/uSize-vec3(vF.x,vF.y*uHigh_/uSize,vF.z);c+=uSpark*(vF.w*exp(-dot(d,d)*9.)*(1.15-.65*lt)*(.5+g2.a));
   if(uFire>0.){float e=max(vQ.x/uSize+.02+(g.a-.5)*.16,0.);c+=vec3(2.5,.70,.10)*exp(-e*7.5)*(.35+1.1*g2.a)*(1.1-.8*h)*(.85+.15*sin(uT*9.+vQ.y*300.));}
   float al=smoothstep(.0,.9,vK.x)*uThick*mix(smoothstep(-.05,.55,dot(n0,v)),1.,.35)*on*near;gl_FragColor=vec4(c*al,al);}`;
-const material = (kind, u, size, high) => { const L = LOOKS[kind]; return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { uT: u.uT, uGrit: u.uGrit, uOn: { value: 0 }, uDim: { value: 1 }, uNear: { value: new THREE.Vector2(...(kind === 'rain' || kind === 'snow' ? [0.62, 0.95] : [0.16, 0.42])) }, uTurn: { value: L.turn }, uOften: { value: L.often }, uThick: { value: L.thick }, uFine: { value: L.fine }, uSize: { value: size }, uHigh_: { value: high }, uRim_: { value: kind === 'fog' ? 0.02 : 0.16 }, uFire: { value: kind === 'fire' ? 1 : 0 }, uLow: { value: new THREE.Vector3(...L.low) }, uHigh: { value: new THREE.Vector3(...L.high) }, uSpark: { value: new THREE.Vector3(...L.spark) } }, ...GLOW }); };
+const material = (kind, u, size, high) => { const L = LOOKS[kind]; return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { uT: u.uT, uGrit: u.uGrit, uOn: { value: 0 }, uDim: { value: 1 }, uNear: { value: new THREE.Vector2(...(kind === 'rain' || kind === 'snow' ? [0.62, 0.95] : [0.16, 0.42])) }, uTurn: { value: L.turn }, uOften: { value: L.often }, uThick: { value: L.thick }, uFine: { value: L.fine }, uSize: { value: size }, uHigh_: { value: high }, uWind: { value: kind === 'storm' ? SPIRAL : 0 }, uRim_: { value: kind === 'fog' ? 0.02 : 0.16 }, uFire: { value: kind === 'fire' ? 1 : 0 }, uLow: { value: new THREE.Vector3(...L.low) }, uHigh: { value: new THREE.Vector3(...L.high) }, uSpark: { value: new THREE.Vector3(...L.spark) } }, ...GLOW }); };
 
 // The outside of a heap of round heads as a net. heads: [x, y, z, r, flat] (middle, how round, how flat); X, Z: half its length each way; M: corners along a side. Adds to out { P, N, H }, gives the cells there are
 function heap(heads, X, Z, M, out, tall, low = 0.62, soft = 2.6) {
@@ -61,9 +63,10 @@ const MAKE = {
   storm(r, u) {
     const L = [], die = dice(77), out = fresh(), tall = { y: 0 }, H = r * 0.17;
     for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI + die() * 0.2, d = r * (0.205 + 0.05 * die()), q = r * (0.065 + 0.04 * die()); crown(L, cos(a) * d, H * (0.42 + 0.40 * die()), sin(a) * d, q, 0.95, die, 5); }
-    for (let i = 0; i < 330; i++) { const t = (i + die()) / 330, d = 0.25 + 0.74 * t, a = (i % 3) * 2.0944 + 2.35 * log(d / 0.2) + (die() + die() - 1) * (0.80 - 0.40 * t), q = r * (0.078 - 0.036 * t) * (0.7 + 0.6 * die()); crown(L, cos(a) * d * r, H * (0.52 * (1 - t) ** 1.15 + 0.02 + 0.10 * die() * (1 - 0.6 * t)), sin(a) * d * r, q, 0.72 - 0.25 * t, die, t < 0.65 ? 4 : 2); }
-    for (let i = 0; i < 90; i++) { const a = die() * 6.283, d = r * (0.24 + 0.38 * die()); L.push([cos(a) * d, 0, sin(a) * d, r * (0.06 + 0.05 * die()), 0.35]); }
-    for (const [R, a0, b0] of [[0.34, 0, 6.283], [0.56, 0.4, 2.6], [0.56, 3.4, 5.6]]) { const p = [], n = 26; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (b0 - a0) * t; p.push([cos(a) * R * r, sin(a) * R * r, b0 - a0 > 6 ? 1 : sin(t * PI) ** 0.6]); } cloth(p, -0.03, H * 0.30, 1, out, R * 7); }
+    for (let i = 0; i < 300; i++) { const t = (i + die()) / 300, d = 0.25 + 0.70 * t, a = (i % 3) * 2.0944 + SPIRAL * d + (die() + die() - 1) * (0.62 - 0.36 * t), q = r * (0.074 - 0.042 * t) * (0.7 + 0.6 * die()); crown(L, cos(a) * d * r, H * (0.52 * (1 - t) ** 1.15 + 0.02 + 0.10 * die() * (1 - 0.6 * t)), sin(a) * d * r, q, 0.72 - 0.25 * t, die, t < 0.65 ? 4 : 2); }
+    // (and under all of it one thin sheet that winds with them, so that it is one storm and not a heap of clouds)
+    { const f = out.P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { out.P.push(a * r * 1.1, 0.004, b * r * 1.1); out.N.push(0, 1, 0, 0); out.H.push(a * 1.1, 4, b * 1.1, 0); } out.before.push(f, f + 2, f + 1, f + 1, f + 2, f + 3); }
+    for (const [R, a0, b0] of [[0.34, 0, 6.283]]) { const p = [], n = 26; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (b0 - a0) * t; p.push([cos(a) * R * r, sin(a) * R * r, b0 - a0 > 6 ? 1 : sin(t * PI) ** 0.6]); } cloth(p, -0.03, H * 0.30, 1, out, R * 7); }
     return bodied('storm', out, heap(L, r * 1.06, r * 1.06, 92, out, tall), r, tall.y, u);
   },
   // (a wall of sand that rolls on: steep and full of heads before and on its sides, falling off behind; it lies on the ground)
