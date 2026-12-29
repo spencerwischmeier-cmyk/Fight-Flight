@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { SITES } from './weapon-data.js';
 import { LINE, TUNNELS, HARP, NINE, POINTS, SIGNALS, TRACKS, tunnelAt, at } from './areas/peaks-line.js';
+import { gone, PIECES } from './areas/peaks-rail-solid.js';
 
 const MID = 32768, WORLD = 65536, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rnd = k => (Math.random() * 2 - 1) * k;
 const none = SITES.fuel, gun = SITES.gun, rack = SITES.missile;
@@ -33,7 +34,7 @@ export const GAP = 1.4, AWAY = 9000;
 export const line = {
   LINE, all: null, shown: new Map(), changed: 1,          // (changed: counted up whenever something is to be drawn anew)
   points: POINTS.map(p => { const q = LINE.place(p.s + 80, p.side * p.off, 4.4); return { ...p, set: 0, lamp: { x: q.x, y: q.y, z: q.z }, throw() { this.set = 1 - this.set; line.changed++; line.told?.('points', this); return this.set; } }; }),
-  mouths: {}, blocks: [], harp: new Float64Array(12).fill(-1), told: null, now: 0, trains: [],
+  mouths: {}, blocks: [], harp: new Float64Array(PIECES).fill(-1), told: null, now: 0, trains: [],
   // every signal of the line at once: 'red', 'green', 'out', or null: each as it should be (red behind a train and before a shut mouth, else green)
   lamps(how = null) { if (this.all !== how) { this.all = how; this.changed++; } },
   signal(s, how = null) { let b = SIGNALS[0]; for (const q of SIGNALS) if (Math.abs(q.s - s) < Math.abs(b.s - s)) b = q; if (how === null) this.shown.delete(b.no); else this.shown.set(b.no, how); this.changed++; return b; },
@@ -45,8 +46,9 @@ export const line = {
   block(s, track = null, long = 20) { const b = { s, track, long }; this.blocks.push(b); return b; },
   unblock(b) { const i = this.blocks.indexOf(b); if (i >= 0) this.blocks.splice(i, 1); },
   // the Harp, in twelve pieces from its east end: break(i) lets one fall (`harp[i]`: when, in seconds of line.now; under 0: it stands)
-  brokenAt(s) { if (s < HARP.from || s >= HARP.to) return false; return this.harp[Math.floor((s - HARP.from) / (HARP.to - HARP.from) * 12)] >= 0; },
-  clear() { this.all = null; this.shown.clear(); for (const p of this.points) p.set = 0; this.mouths = {}; this.blocks.length = 0; this.harp.fill(-1); this.changed++; },
+  breakHarp(i) { if (i >= 0 && i < PIECES && this.harp[i] < 0) { this.harp[i] = this.now; gone[i] = 1; this.changed++; this.told?.('harp', i); return true; } return false; },
+  brokenAt(s) { if (s < HARP.from || s >= HARP.to) return false; return this.harp[Math.floor((s - HARP.from) / (HARP.to - HARP.from) * PIECES)] >= 0; },
+  clear() { this.all = null; this.shown.clear(); for (const p of this.points) p.set = 0; this.mouths = {}; this.blocks.length = 0; this.harp.fill(-1); gone.fill(0); this.changed++; this.told?.('clear'); },
 };
 
 const _a = {}, _b = {}, _v = new THREE.Vector3(), _w = new THREE.Vector3();
