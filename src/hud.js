@@ -546,7 +546,7 @@ export class Hud {
       }
       // ...and where the jet is really going: in a hard pull the nose leads, and this marker slides out from under
       // the nose marker to show the slip (flying straight the two sit together, so only one is drawn)
-      if (flight.path && this.ladder && view !== 'orbit' && plate === null && !sight) {
+      if (flight.path && this.ladder && view !== 'orbit' && plate === null && !sight && !this.scoped) {
         const m = this._project(this._f.copy(flight.pos).addScaledVector(flight.path, 1500), camera);
         const apart = Math.hypot(m.x - nx, m.y - ny);
         // (a solid dot with wings and a fin, so it is never taken for the open ring of the nose marker)

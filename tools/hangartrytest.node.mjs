@@ -638,8 +638,8 @@ const fly = secs => { game.time += secs; };
   game.begin({ mode: 'nightwharf' }); fly(60); emit('mission:end', { id: 'nightwharf', won: true, rank: 'B', score: 5000, damage: 30, losses: 0 });
   emit('frame', 1); check('nothing is put up in the middle of a flight', !up('rise'));
   game.end();
-  let cards = []; for (let i = 0; i < 12; i++) { emit('frame', 1); if (up('rise')) { cards.push(text('rise-name')); if (text('rise-name') === PRIZE.name) break; $('rise-card').click(); } }
-  check('back at the title a card says the aircraft is won', cards.at(-1) === PRIZE.name && !up('flown') && p.owns('jet', PRIZE.id), cards.join());
+  let cards = []; for (let i = 0; i < 12; i++) { emit('frame', 1); if (up('rise')) { cards.push(text('rise-name')); if ([PRIZE.name, 'Two aircraft are yours'].includes(text('rise-name'))) break; $('rise-card').click(); } }          // (a boss gives an old one and a new one: both on one card, a picture for each)
+  check('back at the title a card says the aircraft is won', [PRIZE.name, 'Two aircraft are yours'].includes(cards.at(-1)) && !up('flown') && p.owns('jet', PRIZE.id), cards.join());
   $('rise-card').click(); emit('frame', 0.4);
   check('a tap on it opens the hangar on it, in the light now, ready to be flown', H.isOpen && up('hg-jets') && text('hg-jet-name') === PRIZE.name && game.jet.airframe === PRIZE.id && game.jet.paintId === p.selected.paint && up('hg-jet-fly') && !up('hg-jet-buy'), `${game.jet.paintId}`);
   H.close();
