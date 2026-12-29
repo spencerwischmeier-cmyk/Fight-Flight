@@ -60,7 +60,8 @@ export function installTable({ renderer, world, post }) {
 
   // ---- places on the table
   const K = () => 2 / plan.span, place = (x, z, h = 0, o = new V()) => o.set(wrap(x - plan.centre[0]) * K(), h * K() * u.uRise.value, wrap(z - plan.centre[1]) * K());
-  const sky = (x, z, h, o) => { const v = place(x, z, h, o); v.y = 0.2 * (1 - Math.exp(-v.y / 0.2)); return v; };      // (what flies: the high ones drawn in, or they would stand over everything)
+  const sky = (x, z, h, o) => { const v = place(x, z, h, o), top = u.uPeak.value * K() * u.uRise.value; v.y = top < 0.21 ? 0.2 * (1 - Math.exp(-v.y / 0.2)) : v.y < top ? v.y : top + 0.1 * (1 - Math.exp((top - v.y) / 0.1)); return v; };      // (among the great mountains as high as they are, or they flew under the ground there)
+       // (what flies: the high ones drawn in, or they would stand over everything)
   const flew = (x, z, h) => { const v = sky(x, z, h), g = heightAt(x, z); v.y = Math.max(v.y, g > 0 ? g * K() * u.uRise.value + 0.006 : 0.004); return v; }, floor_ = (x, z) => Math.max(0, ground.ready ? ground.height(x, z) * K() * u.uRise.value : 0);      // (a height above the sea, as it was flown; and the ground under a place on the table)
   // Whose ground lies on the table: a country of its own is asked long before it is made (`areaOf`, src/areas/areas.js: heights, places and an airfield without a page); the home islands and Hoarfell are the scenery's.
   let lie = null;
