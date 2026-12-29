@@ -22,6 +22,7 @@ import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { BriefingRoom } from './briefing-room.js';
+import { TablePace } from './briefing-pace.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
@@ -29,7 +30,8 @@ import { want as wantFigures, work as workFigures, figure, giveBack } from './br
 const WHO = { ...SPEAKERS, awacs: 'Sundial', wing: 'Ember Two', drover: 'Drover One' };
 const O2 = [0, 0], V = THREE.Vector3, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), OPENS = 2.3, SHUTS = 0.34;
 
-export function installTable({ renderer, world, post }) {
+export function installTable({ renderer, world, post, gov = null, governing = true }) {
+  const pace_ = new TablePace({ get: k => game.store?.get?.(k, null) ?? null, set: (k, v) => game.store?.set?.(k, v), flight: gov, still: !governing || !!globalThis.navigator?.webdriver && !/[?&]tablegov/.test(globalThis.location?.search ?? '') });      // (the checks' browsers draw all of it; ?tablegov=1: they too are governed)
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
   const grade = { ...gradeFor('studio'), exposure: 1, bloom: 0.15, black: 0.004, sat: 1.04, shade: [1, 1, 1], light: [1, 1, 1], corner: 0.72, from: [0.6, 2.4] };
   let plan = null, id = null, cues = [], marks = [], clock = 0, line = -1, at = 0, dur = 1, waited = 0, spoken = false, over = false, shut = 0, seg = null, held = 0, struck = 0;
@@ -38,7 +40,7 @@ export function installTable({ renderer, world, post }) {
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
   const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, y: 0, z: 0, d: 0, yaw: 0, pitch: 0, lens: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
-  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uSun: { value: new V(-0.6, 0.5, -0.6) }, uDay: { value: new V(1, 1, 1) }, uAir: { value: new V(0.2, 0.3, 0.4) }, uWet: { value: new V(0.01, 0.04, 0.06) }, uRim: { value: new V(0.4, 0.4, 0.4) }, uSky: { value: new THREE.DataTexture(new Uint16Array(SW * SH * 4), SW, SH, THREE.RGBAFormat, THREE.HalfFloatType) }, uPix: { value: new THREE.Vector2(1, 1) }, uSkyK: { value: 0 }, uPx: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uEdge: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up; uFrom: where the ground begins to draw itself, uEdge: how far from there it has come)
+  const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uSun: { value: new V(-0.6, 0.5, -0.6) }, uDay: { value: new V(1, 1, 1) }, uAir: { value: new V(0.2, 0.3, 0.4) }, uWet: { value: new V(0.01, 0.04, 0.06) }, uRim: { value: new V(0.4, 0.4, 0.4) }, uSky: { value: new THREE.DataTexture(new Uint16Array(SW * SH * 4), SW, SH, THREE.RGBAFormat, THREE.HalfFloatType) }, uPix: { value: new THREE.Vector2(1, 1) }, uSkyK: { value: 0 }, uPx: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uEdge: { value: 0 }, uPlain: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up; uFrom: where the ground begins to draw itself, uEdge: how far from there it has come; uPlain: 1 where the waves are to cost nothing)
   u.uSky.value.minFilter = u.uSky.value.magFilter = THREE.LinearFilter; u.uSky.value.needsUpdate = true; const out_ = { uSky: u.uSky, uPix: u.uPix, uSkyK: u.uSkyK };      // (the sky of the flight to come, round the table at the end of the fall: uSkyK how much of it)
   let stormy = false, rang = -9, sky_ = false;
 
@@ -52,7 +54,7 @@ export function installTable({ renderer, world, post }) {
   const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow,uSpan;uniform vec2 uFrom;void main(){float r=length(vW.xz),q=length(vW.xz-uFrom);vec2 m=vW.xz*uSpan*.25;vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.5,near=exp(-q*2.4);c+=(vec3(.02,.085,.10)*exp(-abs(q-w)*12.)*(1.-w*.55)+vec3(.026,.115,.138)*max(line(m.x/1000.,.1),line(m.y/1000.,.1))*(near+exp(-abs(q-w)*7.)))*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
   glass.position.y = -0.006; room.add(glass);
   const ground = new TableGround(root, u, RES); bay.s.uGrit = u.uGrit;
-  const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uGrit;uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz+vec2(uT*.006,uT*.0024);vec4 q=texture2D(uGrit,p*.21);float d=smoothstep(.40,.86,q.a*.62+(texture2D(uGrit,p*.57+(q.rg-.5)*.10+vec2(uT*.002,.3)).a)*.46)*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
+  const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uGrit;uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz+vec2(uT*.006,uT*.0024);vec4 q=texture2D(uGrit,p*.21);float d=smoothstep(.45,.90,q.a*.62+(texture2D(uGrit,p*.57+(q.rg-.5)*.10+vec2(uT*.002,.3)).a)*.46)*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
   cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, bay.body, bay.cables, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
   { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
 
@@ -165,7 +167,7 @@ export function installTable({ renderer, world, post }) {
       o.traverse(q => { q.layers.mask = 1; }); for (const w of g.userData.weak) { const n = { c: { weak: 1 }, dim: 1, off: 0, age: 9, parts: [], names: [], side: 'goal', line: m.line, born: clock, k: 0 }; calls.push(n); marks.push(n); name(n, w.name, w.anchors.map(a => ({ g: a, up: 0 }))); n.names[0].weak = true; } };
     add(o, (k, age) => { if (!g) { if (!figure(G.name)) return; begin_(age); if (!g) return; } const stays = G.stays && !(G.veil && over) || !over && m.line === line || !!pick?.set.has(m.c), on_k = k * (stays ? 1 : 0); great.k = (great.k ?? 0) + (on_k - (great.k ?? 0)) * 0.08; const said = !over && line >= 0 && words[line]?.[1] ? { line, f: clamp(at / dur, 0, 1), text: words[line][1] } : null, only = pick ? [...pick.set].map(q => q.note ?? q.units?.name).filter(t => hot.test(t ?? '')).join('|') : '';
       if (G.veil && m.names[0] && great.top) { const P = great.k > 0.3 ? great.top : great.home, n = m.names[0]; if (n.points !== P) { n.points = P; n.on = []; n.hi = 0; n.was = null; n.k = 0; } }      // (gone again, its name is the ring's)
-      g.userData.plain = pace_.lean > 0; const now = g.userData.set(great.k, age - born, said, only ? new RegExp(only.replace(/, |: | and | then /g, '|').split('|').map(w => w.trim().replace(/s$/, '')).filter(w => hot.test(w)).join('|') || 'x', 'i') : null, (eye.yaw + hand.yaw) * Math.PI / 180, long_(G) * innerHeight * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.max(0.2, cam.position.distanceTo(G.at))); if (pick && only && !pick.great) { pick.great = true; pick.set.add(m.c); } if (now !== great.was && now >= 0 && !over && !shut && great.was !== undefined) chime('markGoal', 0.3); great.was = now; calls.forEach((n, i) => { n.k = i === now ? 1 : 0; n.line = line; }); });
+      g.userData.plain = pace_.spare > 1; const now = g.userData.set(great.k, age - born, said, only ? new RegExp(only.replace(/, |: | and | then /g, '|').split('|').map(w => w.trim().replace(/s$/, '')).filter(w => hot.test(w)).join('|') || 'x', 'i') : null, (eye.yaw + hand.yaw) * Math.PI / 180, long_(G) * innerHeight * 0.5 / Math.tan(cam.fov * Math.PI / 360) / Math.max(0.2, cam.position.distanceTo(G.at))); if (pick && only && !pick.great) { pick.great = true; pick.set.add(m.c); } if (now !== great.was && now >= 0 && !over && !shut && great.was !== undefined) chime('markGoal', 0.3); great.was = now; calls.forEach((n, i) => { n.k = i === now ? 1 : 0; n.line = line; }); });
   }
   // the flight just flown: his way draws itself with him at the head of it, his clock beside him; when all is told he flies it again and again, a light running along the line
   let tale = null;
@@ -231,7 +233,7 @@ export function installTable({ renderer, world, post }) {
   function open(m) {
     if (!ready_(m)) return false; wantFigures(figuresOf(plan, m.id)); bay.load(); bay.s.uRain.value = { storm: 1, overcast: 0.7, front: 0.85 }[m.sky] ?? 0; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else wide_();
+    pace_.open(); extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else wide_();
     return true;
   }
   // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
@@ -352,7 +354,7 @@ export function installTable({ renderer, world, post }) {
   function review(from = log, goal = null) {
     lie = lieOf(storyOf(from.id) ?? (game.areas?.at ? { area: game.areas.at } : null));
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; wantFigures([...new Set([kindOf({ units: { shape: 'me' } }), ...(duelOf(from.id) ? [`jet-${duelOf(from.id).jet}`] : []), ...p.lines[0][0].tale.falls.map(f => fallKind(f.kind)).filter(Boolean)])]); if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
-    bay.load(); bay.s.uRain.value = 0; bay.turn(p.lines[0][0].look.yaw + 20); namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
+    pace_.open(); bay.load(); bay.s.uRain.value = 0; bay.turn(p.lines[0][0].look.yaw + 20); namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
@@ -397,9 +399,9 @@ export function installTable({ renderer, world, post }) {
     if (!m || !plan || !ground.ready || (telling ? !on_ || log.id !== m.id : laid !== m.id + (m.daily?.key ?? ''))) return false; shut = 0; quiet(); if (pick) release();
     if (!on_) { clear(); id = m.id; u.uGrow.value = 0.3; box = null; measure(); eye.at.set(0, 0, 0); eye.d = 2.5 * free.near; eye.yaw = want.yaw; eye.pitch = 36; hand.yaw = hand.pitch = hand.zoom = 0; on_ = true; D.body.classList.add('holo'); }
     const g = plan.goal ?? plan.centre, to = place(g[0], g[1]), r = Math.hypot(to.x, to.z); if (r > 0.75) to.multiplyScalar(0.75 / r); to.y = Math.max(0, ground.height(to.x, to.z)) * K() * u.uRise.value;
-    fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free }, turn: 16, level: !!first }; if (first) { floor.visible = wall.visible = true; const d = first.heading * 180 / Math.PI - fall.yaw; fall.turn = clamp(d - 360 * Math.round(d / 360), -75, 75); lightGround(first.sky, (fall.yaw + fall.turn) * Math.PI / 180 - first.heading, u); } hand.yaw = hand.pitch = hand.zoom = 0; return true;
+    fall = { t: 0, secs, x: eye.at.x, y: eye.at.y, z: eye.at.z, d: eye.d * Math.exp(hand.zoom), yaw: eye.yaw + hand.yaw, pitch: clamp(eye.pitch + hand.pitch, 9, 84), to, room: { ...free }, turn: 16, level: !!first }; if (first) { const d = first.heading * 180 / Math.PI - fall.yaw; fall.turn = clamp(d - 360 * Math.round(d / 360), -75, 75); lightGround(first.sky, (fall.yaw + fall.turn) * Math.PI / 180 - first.heading, u); } hand.yaw = hand.pitch = hand.zoom = 0; return true;
   }
-  function landed() { fall = null; tall = 1; floor.visible = wall.visible = pace_.lean < 2; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; }
+  function landed() { fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; }
   function around(plain) { const d = u.uSky.value.image.data, F = THREE.DataUtils.toHalfFloat; for (let i = 0; i < d.length; i++) d[i] = F(Math.min(plain[i], 60000)); u.uSky.value.needsUpdate = true; sky_ = true; }
   function falls(dt) {
     if (!ground.whole) ground.work(6);          // (pressed before all of the ground was done: the rest of it is laid on as he falls)
@@ -415,7 +417,7 @@ export function installTable({ renderer, world, post }) {
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     // (while the glass is still bare the eye stands still: the ground has most of the frame then. Half a second of thirty pictures instead of sixty, where nothing moves)
     else if (workFigures(3), ground.work(ground.ready ? 5 : opens >= 1 && clock < 5 ? 16 : 10)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; { const k = clamp((32 - eye.pitch - hand.pitch) / 7, 0, 1); bay.s.uGlass.value = k; bay.glass.visible = k > 0 && !(lie?.area && u.uGrow.value >= 1); }      // (from steeply above glass mirrors next to nothing: it is not drawn then)
+    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; { const k = clamp((32 - eye.pitch - hand.pitch) / 7, 0, 1); bay.s.uGlass.value = k * lean_.beams; bay.glass.visible = k * lean_.beams > 0 && !(lie?.area && u.uGrow.value >= 1); }      // (from steeply above glass mirrors next to nothing: it is not drawn then)
    
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = tall;          // (how it rises out of the table: COMES in briefing-ground.js, point by point behind the light that runs out)
     if (ground.lid) { const q = ground.lid.until, up = telling || q != null && (over || line > q || line === q && at > 2.4) ? 0 : 1, L = u.uLid.value; L.x += clamp(up - L.x, -dt / 3.2, dt / 1.2); }          // (the cloud in the valleys thins out as he speaks of what lies under it)
@@ -457,19 +459,20 @@ export function installTable({ renderer, world, post }) {
   }
   // (told to its end and left lying, it turns on at half the pictures a second, and after some minutes a quarter: a phone forgotten on this page is not to grow warm. A touch, and all of them are there)
   let owed = 0, turns = 0;
-  // Should a phone not keep up (under 47 pictures a second for some seconds, with nothing being laid out), what is only there for the room goes, a little at a time: the grains and the glow over the rim, the watch round the
-  // table, the floor and the walls. Where that does not help (a phone that saves its battery shows thirty, whatever is drawn) all of it comes back and stays.
-  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, bay.rays], [floor, wall]];
+  // Should a phone not keep up, the table gives up a little at a time (src/briefing-pace.js: its picture's size, which main.js sets; the glow every second picture; from there on what is told here, each going out softly): the
+  // glass's mirror, the beams and their dust, then the waves. And gives it back when there is room.
+  const lean_ = { beams: 1, waves: 1 };
   function keepUp(dt) {
-    const p = pace_; if (p.done || !ground.ready || clock < 3 || shut || fall) { p.held = 0; p.mean = 0.016; return; } p.mean += (Math.min(dt, 0.1) - p.mean) * 0.03; if ((p.held += dt) < 3) return; p.held = 0;
-    if (p.lean && p.mean > p.was * 0.93) { p.done = true; p.lean = 0; } else if (p.mean > 0.0213 && p.lean < spare_.length) { p.was = p.mean; p.lean++; } else return;
-    spare_.forEach((l, i) => { for (const o of l) o.visible = i >= p.lean; });
+    const k = pace_.spare, go = (n, to) => { lean_[n] += clamp(to - lean_[n], -dt * 1.6, dt * 1.1); return lean_[n]; }, b = go('beams', k < 2 ? 1 : 0); u.uPlain.value = 1 - go('waves', k < 3 ? 1 : 0);
+    bay.s.uBeam.value = b; bay.rays.visible = b > 0; ground.grains.visible = b > 0; ground.grains.geometry.setDrawRange(0, Math.ceil(b * ground.grains.geometry.attributes.position.count));
   }
-  function draw(dt) {
+  // took: ms since the last frame began; work: of those, ms of the page's own script
+  function draw(dt, took = dt * 1000, work = 0) {
+    if (ground.ready && !shut && !fall) pace_.frame(took, work);
     owed += dt; const rests = over && !shut && !pick && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
-    if (rests === 1) keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
+    keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.autoClear = false; world.finish?.(); renderer.setRenderTarget(null); renderer.autoClear = was;
-    post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value);
+    post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value, 1, pace_.glow > 1 && turns % 2 === 1);
   }
   // The names stand beside what they name, each on the end of a thin line: where, src/briefing-frame.js says a few times a second; in between they go with what they name.
   // (the mission's title and the line over it reach into the free part when they are long: asked of the page once a mission and a size of screen)
@@ -496,6 +499,6 @@ export function installTable({ renderer, world, post }) {
   }
   on('begin', () => { ready(); clear(); bay.drop(); giveBack(); ground.drop(); laid = null; });      // (the figures, the ground and the room's two pictures are given back: asked for again as the next briefing opens)
   const api = { ready, draw, step, measure, get laying() { return on_ && !shut && (bare || clock < 5 && !ground.ready); },      // (its ground is being laid out: main.js leaves the frame to it)
-     scene, cam, ground, bay, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
+     scene, cam, ground, bay, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get pace() { return pace_; }, get lean() { return pace_.step; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }

@@ -161,7 +161,7 @@ function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let w = cssW * dpr, h = cssH * dpr;
   // no more points than this, then the governor's step (step -1, and a photograph, are finer than two to the page's one: never finer than the screen)
-  const k = Math.min(Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * (photo?.on ? SHARPER.size : gov.now.size), Math.max(1, (devicePixelRatio || 1) / dpr));
+  const k = Math.min(Math.sqrt(Math.min(1, 1.55e6 / (w * h))) * (photo?.on ? SHARPER.size : sizeOf()), Math.max(1, (devicePixelRatio || 1) / dpr));
   w = Math.max(64, Math.round(w * k)); h = Math.max(64, Math.round(h * k));
   setSize(w, h);
   hud.resize();
@@ -169,18 +169,19 @@ function resize() {
 // Put the governor's step to work. All but the picture's size changes with a few numbers, between one frame and the
 // next; a new size makes new pictures to draw into, so it waits for the start of a frame (resizeSoon).
 let sizeNow = 0;
+const sizeOf = () => (table?.on && table.pace ? table.pace.size : gov.now.size);      // (the briefing table has a governor of its own: src/briefing-pace.js)
 function takeStep(now = false) {
   const s = gov.now;
   world.setCost(s);
   shade.every = s.shadowEvery;
-  if (s.size !== sizeNow) { sizeNow = s.size; if (now) resize(); else resizeSoon = true; }
+  if (sizeOf() !== sizeNow) { sizeNow = sizeOf(); if (now) resize(); else resizeSoon = true; }
 }
 
 function setSize(w, h) {
-  if (world.width === w && world.height === h) return;
+  const bare = !!table?.on; if (world.width === w && world.height === h && (bare || !world.owes)) return;
   renderer.setPixelRatio(1);
   renderer.setSize(w, h, false);
-  world.resize(w, h);
+  world.resize(w, h, bare);
   post.resize(w, h);
 }
 
@@ -770,16 +771,18 @@ function slip(e) {
   if (slips === 120 && started) setTimeout(() => fail('This flight has come to a stop. Pause, then Restart or Main menu.'), 50);
 }
 const underPage = () => { if (started || replay?.on) return false; for (const p of pages) if (!p[0].hidden && !p[1]?.hidden) return true; return false; };
+let worked = 0;
 function tick(now) {
   requestAnimationFrame(tick);
   if (document.hidden || lost) { last = now; return; }
   if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
   const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
-  last = now;
+  last = now; const began = performance.now(), busy = worked; worked = 0;      // (busy: ms the last frame's own script took)
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
   if (holding && hold()) return;                  // (Fly was pressed before the shaders were there: nothing of the flight moves until they are)
+  if (table && !STILL && (sizeOf() !== sizeNow || world.owes && !table.on)) { sizeNow = sizeOf(); resizeSoon = true; }
   if (resizeSoon) { resizeSoon = false; resize(); pauseDraws = 24; }     // (a new size wipes the picture: draw it again even if paused, long enough for the clouds to settle)
   if (!STILL && net) try { netStep(took); } catch (e) { net = null; console.warn('the net', e); }
   nav.update(dt);                                 // the menus get the controller first...
@@ -836,7 +839,7 @@ function tick(now) {
       if (film.on) film.look(camera, world.width / world.height);      // (the film's own camera, in place of the rig's)
       emit('camera', camera, dt, rig);        // the camera is placed for this frame: a part may still move it before the picture is drawn
     }
-    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt); } else try { draw(); misdrawn = 0; } catch (e) { if (++misdrawn === 3) net?.threw(e); throw e; }      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
+    if (covered && !table?.telling) table?.ready(); else if (table?.ready()) { gov.pause(20); table.draw(dt, took, busy); } else try { draw(); misdrawn = 0; } catch (e) { if (++misdrawn === 3) net?.threw(e); throw e; }      // (a campaign briefing: the hologram table in the world's place, src/briefing-table.js)
     if (PERF) t2 = performance.now();
     hud.view = rig.mode;
     if (started && hudOn && !photo?.on && !film.on && !killcam?.on && !landing?.on && !game.boss?.filming) { hud.draw(combat, camera, flight, simTime, rig.mode === 'cockpit'); emit('hud', hud, camera, simTime); } else { hud.clear(); if (started && hudOn && killcam?.riding) killcam.show(hud, camera, simTime); }
@@ -857,6 +860,7 @@ function tick(now) {
     }
   }
   if (PERF) tally(t0, t1, t2, t3, performance.now());
+  worked = performance.now() - began;
 }
 
 // ---- buttons
@@ -1210,7 +1214,7 @@ async function boot() {
   for (const [id, part] of [['campaign', game.missions], ['hangar-open', game.hangar]]) if (!part) $(id).hidden = true;      // (one that could not be set up has no button)
   ui.start.classList.remove('soon');
   document.body.classList.add('ready');
-  if (game.menus?.live) setTimeout(() => import('./briefing-table.js').then(m => { game.table = table = m.installTable({ renderer, world, post }); }).catch(e => console.error('No table for the briefings:', e)), 900);
+  if (game.menus?.live) setTimeout(() => import('./briefing-table.js').then(m => { game.table = table = m.installTable({ renderer, world, post, gov, governing }); }).catch(e => console.error('No table for the briefings:', e)), 900);
   allHere = true; warmSoon = 12; skyWait = 40; gov.pause(40);
   const tapped = early; early = null; tapped?.click(); if (window.__early) { window.__early = false; game.menus?.front?.leave?.(); }      // (the title was tapped while it still said Loading: index.html)
   // Keep a copy of the game on the device, so it starts with no signal. The scripts at once; the sounds as they are

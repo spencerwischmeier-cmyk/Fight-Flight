@@ -361,11 +361,12 @@ export class World {
     this.bgPass.u.uAmbSky.value.set(a[0] + 0.12 * k, a[1] + 0.15 * k, a[2] + 0.21 * k);      // (back to the sky's own as k reaches 0)
   }
 
-  resize(w, h) {
-    this.width = w; this.height = h;
+  // (bare: the briefing table stands in the world's place, with a size of its own: the clouds' pictures wait, `owes`, till the world is seen again)
+  resize(w, h, bare = false) {
+    this.width = w; this.height = h; this.owes = bare;
     this.hdr?.dispose();
     this.hdr = target(w, h, true, this.light);
-    this._cloudTargets();
+    if (!bare) this._cloudTargets();
   }
 
   // The clouds' own small pictures. When their size changes in flight the last finished one is kept for one frame
