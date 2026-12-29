@@ -11,6 +11,6 @@ export default {
   won: 'The Parhelion\'s yours. From up there, Ember One, they\'re all below you.',
   trait: { word: 'LEAP', how: 'press', say: 'A rocket throws you to the top of the sky, and from there you lock on to all of them' },
   fly: { top: 1.18, thrust: 1.18, turn: 0.96, roll: 0.94, mass: 1.02, stall: 1.06, grip: 1.06 }, armour: 0.95, missiles: 64,
-  special: 1, gun: 1, engines: 2, era: 'modern', eyes: 1.2,
+  special: 0.9, gun: 1, engines: 2, era: 'modern', eyes: 1.2,
   spec: standIn.spec,
 };

@@ -9,7 +9,7 @@ export default {
   about: 'Quiet and patient. The first shot is the one that counts.',
   won: 'The Hemlock\'s yours. They won\'t see it. I didn\'t either, and I was told where to look.',
   trait: { word: 'UNSEEN', how: 'self', say: 'Whoever has not seen you takes your first shot three times as hard' },
-  fly: { top: 0.97, thrust: 0.95, turn: 0.94, roll: 0.9, mass: 1, stall: 0.96, grip: 1.05 }, armour: 0.85, missiles: 48,
+  fly: { top: 0.97, thrust: 0.95, turn: 1.02, roll: 1.06, mass: 1, stall: 0.92, grip: 1.05 }, armour: 0.85, missiles: 48,
   special: 1.1, gun: 1, engines: 2, era: 'modern', quiet: 1.4,
   spec: standIn.spec,
 };

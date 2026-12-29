@@ -10,7 +10,7 @@ export default {
   about: 'Whose side are they on? Yours, for a while.',
   won: 'The Changeling\'s yours. I wouldn\'t trust it either.',
   trait: { word: 'TURN', how: 'press', say: 'The enemy in your sight changes sides' },
-  fly: { top: 1.04, thrust: 1.02, turn: 1.02, roll: 1, mass: 0.98, stall: 1, grip: 1 }, armour: 0.9, missiles: 52,
+  fly: { top: 1.02, thrust: 1.02, turn: 1.1, roll: 0.94, mass: 0.98, stall: 1, grip: 1 }, armour: 0.9, missiles: 52,
   special: 1, gun: 0.9, engines: 2, era: 'modern',
   spec: standIn.spec,
 };
