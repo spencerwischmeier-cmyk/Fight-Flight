@@ -140,7 +140,8 @@ export class SeaLight {
     this.queue ??= { list: [], i: 0, row: 0 };
     const q = this.queue, most = game.params?.has?.('still') ? 1e9 : 1000; let looks = 0;          // (staged pictures have no title to hide behind: all at once)
     while (q.i < G.islands.length) {
-      const s = G.islands[q.i], reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
+      const s = G.islands[q.i]; if (s.mirror === false) { q.i++; continue; }      // (a place on a long low coast: its round of land alone lay in the sea as a black patch, torn off at both ends)
+      const reach = Math.min(s.radius, (s.land ?? s.radius) + 300), big = reach > 2600 ? 256 : 90, n = Math.ceil(2 * reach / big), step = big / 4;
       for (; q.row < n; q.row++) {
         if (looks > most) return false;
         for (let c = 0; c < n; c++) {
