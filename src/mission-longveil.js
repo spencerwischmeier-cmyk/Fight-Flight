@@ -109,6 +109,7 @@ export class LongVeil extends Veil {
   _sail(dt) {
     const L = this.way, B = this.B; if (!B?.on) return; const d = this.far(this.here(IN.x, IN.z, 0, _v)), want = clamp(1 - (d - 1900) / 4600, 0.15, 1); let v = clamp((want - this.bargeS) * 0.5, 0.004, 0.055); if (d > 5200) v = 0.004; this.bargeS = Math.min(1.02, this.bargeS + v * dt);
     const u = Math.min(0.9999, this.bargeS) * (L.length - 1), i = Math.floor(u), k = u - i, a = L[i], b = L[Math.min(L.length - 1, i + 1)], x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; this.map(this.here(x, z, 0, _v), B); const h = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
+    if ((this.lampT = (this.lampT ?? 0) - dt) <= 0) { this.lampT = 0.07; _w.set(_v.x, 100 + 15, _v.z); const D = this.far(_w); if (D > 500) this.C._spawn?.('flare', _w, 0, 0, 0, 0.12, 4 + D / 330, 4 + D / 330); }          // (her lamp, seen from as far as he has to follow it)
     if (this.boat) { this.boat.x = B.x; this.boat.z = B.z; this.boat.h = Number.isFinite(h) && (b[0] !== a[0] || b[1] !== a[1]) ? h : this.boat.h; this.boat.v = 11; }
     if (this.bargeS > 0.55) this.once('i48Watch', 6, 0, 8); if (this.bargeS >= 1) { this.gone = true; this.here(IN.x, IN.z + 40, 0, _w); _w.y = 104; for (let j = 0; j < 8; j++) this.C._spawn?.('foam', _w, (Math.random() - 0.5) * 30, 9 + 9 * Math.random(), 14 * Math.random(), 2.6, 6, 26); this.dropBarge(); }
   }

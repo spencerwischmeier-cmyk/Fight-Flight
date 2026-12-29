@@ -64,6 +64,7 @@ export class Icebreaker extends NorthJob {
     const list = C.spawnShips?.([...(this.back ? [] : [{ kind: 'breaker', ...p(0), heading: h, speed }]), ...I.five.map((kind, i) => ({ kind, ...p(on - I.gap * (i + 1.2)), heading: h, speed, calm: true, ...(this.back ? {} : { follow: 0 }) }))]) ?? [];
     const calm = I.calm[this.level];
     for (const e of list) {
+      e.fast = false;          // (the ships are used again from flight to flight: one that was fast in the ice the last time is not now)
       if (e.kind === 'breaker') { e.k = this._breaker ??= { ...e.k, speed: I.speed }; e.hp = e.maxHp = Math.round(e.maxHp * I.armour[this.level]); this.hp = e.hp; this.lead = e; }
       else { e.k = this[e.kind === 'escort' ? '_guard' : '_ship'] ??= { ...e.k, speed: Math.max(e.k.speed, I.speed * 1.1), ...(e.kind === 'escort' ? { gunHit: e.k.gunHit * 0.6, flakHit: e.k.flakHit * 0.6, mslEvery: e.k.mslEvery * calm } : {}) }; this.five.push(e); }
     }

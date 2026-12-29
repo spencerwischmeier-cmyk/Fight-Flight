@@ -1,9 +1,10 @@
-// Old Patience, the Charter's land-ship: a town on sixteen tracks, 360 metres long, put together over forty years out of whatever came by rail. This file is its shape and nothing
+// Old Patience, the Charter's land-ship: a town on sixteen tracks, 360 metres long in this file and nearly three times that in the world (GROWN), put together over forty years out of whatever came by rail. This file is its shape and nothing
 // else (src/landship.js drives it and fights it, and has all its numbers; src/landship-look.js draws it). Bow along -Z, +X to starboard, the ground at 0, metres, true size.
 // The eye reads its size off what is made for people: rails a metre high, ladders, doors, two streets of sheds with lamps along them, washing. All of that is as small as it is.
 import { SandBuild } from './sand-build.js';
 import * as THREE from 'three';
 
+export const GROWN = 2.8, MAN = 0.5;          // (round 34: how many times the metres of this file she is in the world, a kilometre long and as high as a hill; and how much smaller, for that, everything is drawn that is made for people: they did not grow)
 export const LANDSHIP = 'Old Patience', LONG = 360, HIGH = 95, DECK = 36, WIDE = 43;
 const HULL = [0.205, 0.118, 0.08], SAND = [0.32, 0.255, 0.17], PALE = [0.42, 0.36, 0.26], LEAD = [0.1, 0.095, 0.09], SOOT = [0.032, 0.03, 0.028], IRON = [0.145, 0.13, 0.115], RUST = [0.265, 0.11, 0.05], WOOD = [0.23, 0.165, 0.1], WARM = [1, 0.62, 0.27], EMBER = [1, 0.27, 0.05], WHITE = [0.55, 0.52, 0.45], BLUE = [0.16, 0.23, 0.27], GREEN = [0.15, 0.19, 0.12];
 // What stands on the deck, from its foot up: [x, foot, z, width, height, length, colour, how much its top is drawn in (m)]. What is drawn is what is solid.
@@ -45,9 +46,9 @@ export function buildLandship(far = false) { const it = landshipSteps(far); let 
 export function* landshipSteps(far = false) {
   const B = new SandBuild(), on = (t = 0, glow = 0) => { B.now = [t, glow]; }, dice = (() => { let n = 7; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; })();
   // a flat patch on a wall that looks to +x, -x or -z (side 1, -1, 0): a window, a door, a grating, a mark of paint
-  const patch = (x, y, z, w, h, side, col, glow = 0, tag = 0) => { on(tag, glow); const o = 0.08; B.face(side > 0 ? [[x + o, y, z + w / 2], [x + o, y, z - w / 2], [x + o, y + h, z - w / 2], [x + o, y + h, z + w / 2]] : side < 0 ? [[x - o, y, z - w / 2], [x - o, y, z + w / 2], [x - o, y + h, z + w / 2], [x - o, y + h, z - w / 2]] : [[x + w / 2, y, z - o], [x - w / 2, y, z - o], [x - w / 2, y + h, z - o], [x + w / 2, y + h, z - o]], col); on(); };
-  const ladder = (x, y0, y1, z, s) => { for (const q of [-0.42, 0.42]) B.box(x + s * 0.22, y0, z + q, 0.12, y1 - y0, 0.12, PALE); for (let y = y0 + 0.5; y < y1; y += 0.7) patch(x + s * 0.2, y, z, 0.84, 0.13, s, PALE); };
-  const rail = (x, y, z0, z1) => { for (let z = z0; z <= z1 + 0.01; z += 4) B.box(x, y, z, 0.13, 1.2, 0.13, IRON); for (const h of [0.55, 1.15]) B.box(x, y + h, (z0 + z1) / 2, 0.09, 0.09, z1 - z0, IRON); };
+  const patch = (x, y, z, w, h, side, col, glow = 0, tag = 0) => { if (glow && h < 2.2 && w < 2) { w *= MAN * 1.3; h *= MAN * 1.3; } on(tag, glow); const o = 0.08; B.face(side > 0 ? [[x + o, y, z + w / 2], [x + o, y, z - w / 2], [x + o, y + h, z - w / 2], [x + o, y + h, z + w / 2]] : side < 0 ? [[x - o, y, z - w / 2], [x - o, y, z + w / 2], [x - o, y + h, z + w / 2], [x - o, y + h, z - w / 2]] : [[x + w / 2, y, z - o], [x - w / 2, y, z - o], [x - w / 2, y + h, z - o], [x + w / 2, y + h, z - o]], col); on(); };
+  const ladder = (x, y0, y1, z, s) => { for (const q of [-0.3, 0.3]) B.box(x + s * 0.22, y0, z + q, 0.09, y1 - y0, 0.09, PALE); for (let y = y0 + 0.4; y < y1; y += 0.55) patch(x + s * 0.2, y, z, 0.6, 0.09, s, PALE); };
+  const rail = (x, y, z0, z1) => { for (let z = z0; z <= z1 + 0.01; z += 4) B.box(x, y, z, 0.11, 1.2 * MAN, 0.11, IRON); for (const h of [0.55 * MAN, 1.15 * MAN]) B.box(x, y + h, (z0 + z1) / 2, 0.09, 0.09, z1 - z0, IRON); };
   on(); B.dirt = 1;
   // the hull: courses of plate, a strake along each seam, no two plates out of one mill
   for (let i = 0; i < SLOPE.length - 1; i++) {

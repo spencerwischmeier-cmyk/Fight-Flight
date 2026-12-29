@@ -26,8 +26,9 @@ function finder(hud, camera, now) {
   }
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${(0.85 * flash * flash).toFixed(3)})`; g.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 4.2); }
   // the prints: each for four seconds at the side as it is taken; all of them at the end
-  const over = !!game.missions?.run?.over, size = Math.min(tall ? W * 0.3 : W * 0.17, 150), ph = size * 0.667; let i = 0;
-  for (const p of prints) { const t = now - p.at, up = over ? 1 : t < 0 ? 0 : t < 4.4 ? Math.min(1, t * 3.2, (4.4 - t) * 3) : 0; const k = i++; if (up <= 0) continue; const x = over ? W / 2 + (k - 1) * (size + 16) : (tall ? 16 : W * 0.13) + size / 2 - (1 - up) * size * 1.6, y = over ? H * (tall ? 0.66 : 0.72) : H * (tall ? 0.3 : 0.42);
+  const over = !!game.missions?.run?.over, size = Math.min(tall ? W * 0.3 : W * 0.16, 150), ph = size * 0.667; let i = 0;
+  for (const p of prints) { const t = now - p.at, up = over ? 1 : t < 0 ? 0 : t < 4.4 ? Math.min(1, t * 3.2, (4.4 - t) * 3) : 0; const k = i++; if (up <= 0) continue; const x = over ? W / 2 + (k - 1) * (size + 16) : tall ? 16 + size / 2 - (1 - up) * size * 1.6 : W * 0.86 + (1 - up) * size * 1.6, y = over ? H * (tall ? 0.66 : 0.72) : H * (tall ? 0.3 : 0.37);          // (at the right, between the rows at the top and the buttons: at the left it lay over the figures and the radio's words)
+   
     g.save(); g.translate(x, y); g.rotate(p.turn); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 9; g.fillStyle = '#f3efe4'; g.fillRect(-size / 2 - 5, -ph / 2 - 5, size + 10, ph + 24); g.shadowBlur = 0; g.drawImage(p.c, -size / 2, -ph / 2, size, ph); g.font = SMALL; g.fillStyle = '#3b382f'; g.fillText(p.name, 0, ph / 2 + 10); g.restore(); }
   g.restore();
 }

@@ -14,6 +14,7 @@ import { OLDPATIENCE, Patience } from './mission-patience.js';
 import { QUARTERMASTER, Books } from './mission-books.js';
 
 Object.assign(LINES, LINES_THREE);
+export { vary } from './sand-again.js';          // (what is different when one is flown again)
 export const ACT_THREE = [LANDFALL, NINEWELLS, DUSTDEVIL, REDSTAIR, SALTGLASS, CARAVAN, THEORGAN, TAMARNIGHT, QUARTERMASTER, OLDPATIENCE]          // (the act's boss last: docs/BOSSES.md. The packs of their radio kept their numbers: 39 is Old Patience's, 40 the Quartermaster's);
 export const JOBS_THREE = { landfall: Landfall, ninewells: Wells, 'dust-devil': Devil, 'red-stair': Stair, 'salt-and-glass': Glass, caravan: Caravan, 'the-organ': Organ, 'tamar-by-night': Tamar, 'old-patience': Patience, 'the-quartermaster': Books };
 export const CLOSING3 = CLOSING_THREE;          // what is said on the page at the end of the act

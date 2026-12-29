@@ -383,6 +383,7 @@ export class Fortress {
       if (this.S.solid(_l.x, _l.y, _l.z, 0.3 / K)) what = 2; else if (this.S.solid(_l.x, _l.y, _l.z, 2.2 / K)) what = 1;
     }
     was.copy(_b);
+    if (what === 2 && C.now < (C.mercyT ?? 0)) what = 1;          // (just after the film: he has been put before it, and it fills his picture)
     if (what === 2) { C.emit('crash', Math.round(P.speed), 'ship'); C._hurt(100, 'crash'); }
     else if (what === 1 && C.now >= this.hurtT) { this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike(P.pos, 2, P.vel); C._hurt(18 * C.up.hit, 'crash'); }
   }

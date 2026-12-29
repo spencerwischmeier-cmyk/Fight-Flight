@@ -117,6 +117,7 @@ export class Teeth extends Reed {
         this.once('l44Gone', 5, 0.6, 6); } }
       if (!A.gone && A.t > 60 && A.state !== 'open') { A.state = 'slip'; A.t = 0; e.k = A.own; this._denFor(A); }
     }
+    if (up) this.eyes.told = Math.max(this.eyes.told, C.now + 2.5);          // (while he fights one of them nobody has to tell him that he is seen)
     const want = n === 0 ? 2 : 1, got = this.down1 - this.k0; f.total = n === 0 ? 2 : 0; f.done = Math.min(want, got); f.complete = got >= want && this.pt > 1; void run; void cold; if (n === 0 && this.pt > 42 && !got) this.once('h44Rocks', 5, 0, 9);
   }
   // One who has been hit smokes behind his stone: a thread of it that stands over the top and says where he is

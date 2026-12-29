@@ -86,6 +86,7 @@ export class Landfall extends Sand {
     if (on && lead) { this.passes++; if (this.passes <= 3 || this.passes % 2) this.tell.toast('They fire at Tamarisk: go in now', 'good'); if (this.passes === 1) this.once('t31Lamps', 6, 0.6, 7); else if (this.passes === 2) this.once('w31Mad', 5, 0.5, 6); } else if (!on && this.passes) this.tell.toast('She is past: they look for you again', 'info');
   }
   step(dt, n, run) {
+    if (n === 2 && this.pt > 75 && !this.joined && this.friends.alive) { this.joined = true; this.friends.fight('jets'); this.tell.toast('Enough: Tamarisk join the fight', 'good'); this.once('t31Join', 6, 0.3, 8); }          // (for who is slow at it: they are no great shots, but they are three)
     if (n !== 1) return; const L = this.friends.lead, C = this.C;
     if (run.wrecked > this.wreckedWas) { if (this.drawn) this.hits += run.wrecked - this.wreckedWas; this.wreckedWas = run.wrecked; }
     if (!L) return; const mid = this.here(0, 0, 0, this.mid ??= L.pos.clone()), d = this.far(L.pos, mid), over = d < OVER + (this.drawn ? 250 : 0) && L.pos.y - this.land(L.pos.x, L.pos.z) < 500;
@@ -100,5 +101,5 @@ export class Landfall extends Sand {
   has(f) { return this.friends.has(f); } shot() {}
   rows() { return this.hits ? [['While they looked up', String(this.hits), this.hits * 200]] : []; }
   keep() { return { ...super.keep(), hits: this.hits }; }
-  release() { this._look(false); this.friends.release(); }
+  release() { super.release(); this._look(false); this.friends.release(); }
 }
