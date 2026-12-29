@@ -141,9 +141,8 @@ export function* steps({ far = false } = {}) {
   F.mover(out, 'bomb', bomb(far), [0, BOMB.y, 0], [1, 0, 0], { brake: 1e-5, trait: 1e-5, max: 1e-4, gone: true });          // (let go, it is not drawn until the next one is slung)
   if (!far) {
     skin.push(...cradle());
-    // under the glass, between the two mouths: one long dark pane, the eyes that see through weather, with a small gold one let into either end
-    dark.push(onNose(-0.62, 0.62, 30, -30, 0.012, DARK_UV, 4));
-    if (!plain) for (const s of [1, -1]) skin.push(onNose(s * 0.47, s * 0.57, 14, -14, 0.017, GLASS, 2));
+    // under the glass, between the two mouths: one long dark pane, the eyes that see through weather (gold ones let into its ends made a face of it)
+    dark.push(onNose(-0.62, 0.62, 24, -24, 0.012, DARK_UV, 4));
     // on the arch behind the glass: a low aerial, and warm air out through two grilles
     dark.push(aerial('puck', 0.15, W.topY, 0.62));
     for (const s of [1, -1]) dark.push(...vents({ x0: s * 0.95, x1: s * 1.3, z: -0.55, n: 5, gap: 0.1, deep: 0.04, rake: 0.1, skinY: W.topY }));
@@ -180,13 +179,17 @@ export function* steps({ far = false } = {}) {
       { kind: 'steel', on: 'bottom', from: [0, 34], pts: [[0, -4.35], [1.0, -4.0], [1.9, -3.2], [1.9, 2.75], [1.2, 2.0], [0, 1.45]] },
       { kind: 'walk', on: 'top', pts: [[0.95, -2.4], [1.45, -2.2], [1.45, 1.2], [0.95, 0.9]] },
       { kind: 'radome', on: 'fin', pts: [[7.18, FIN.h - 0.34], [7.55, FIN.h], [8.95, FIN.h], [8.83, FIN.h - 0.34]] },
-      { kind: 'steel', on: 'top', mirror: false, pts: [[-HULL_X + 0.04, -7.1], [-HULL_X + 0.36, -7.1], [-HULL_X + 0.36, -6.4], [-HULL_X + 0.04, -6.4]] },
       { kind: 'soot', on: 'top', mirror: false, pts: [[-HULL_X, -6.6], [-HULL_X + 0.4, -6.6], [-HULL_X + 0.5, -4.6], [-HULL_X - 0.1, -4.6]], from: [-HULL_X + 0.2, -7] },
       { kind: 'steel', on: 'both', mirror: false, pts: [[-0.6, BZ(2.35)], [0.6, BZ(2.35)], [0.6, BZ(3.1)], [-0.6, BZ(3.1)]] },
     ],
     vents: [[HULL_X, 5.65, 'top', 0.34], [HULL_X - 0.3, 5.1, 'top', 0.14], [1.12, -0.6, 'top', 0.3], [HULL_X, 2.6, 'bottom', 0.12], [HULL_X, 6.2, 'bottom', 0.2]],
     // the bomb's own paint: dark olive, a yellow ring and two thin ones, a red cap, a line of small print
-    strokes: (g, isTop) => {
+    strokes: (g, isTop, R) => {
+      // the arch's alloy is dull and a little stained, not white
+      g.save(); g.beginPath(); for (const m of [1, -1]) (isTop ? [[0.92, -3.95], [1.9, -3.2], [1.9, 2.75], [1.2, 2.0], [0, 1.45], [0, 0.95], [0.5, 0.6], [0.92, -0.9]] : [[0, -4.35], [1.0, -4.0], [1.9, -3.2], [1.9, 2.75], [1.2, 2.0], [0, 1.45]]).forEach(([x, z], i) => (i ? g.lineTo(m * x, z) : g.moveTo(m * x, z))); g.clip();
+      g.fillStyle = 'rgba(62,70,78,0.5)'; g.fillRect(-2, -4.6, 4, 7.6);
+      for (let i = 0; i < 26; i++) { const x = (R() * 2 - 1) * 1.85, z = -4 + R() * 5.6, w = 0.05 + R() * 0.16, l = 0.5 + R() * 1.6, gr = g.createLinearGradient(x, z, x, z + l), a = 0.05 + 0.09 * R(); gr.addColorStop(0, `rgba(28,30,34,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(28,30,34,0)'); g.fillStyle = gr; g.fillRect(x - w / 2, z, w, l); }
+      g.restore();
       const box = (z0, z1, col, w = 0.62) => { g.fillStyle = col; g.fillRect(-w, BZ(z0), 2 * w, BZ(z1) - BZ(z0)); };
       box(-4.75, 3.15, '#3f433b'); box(-4.75, -4.28, '#7b2f25'); box(-3.3, -3.02, '#c39a35'); box(-2.86, -2.8, '#c39a35'); box(0.95, 1.01, '#c39a35');
       for (const z of [-2.35, -0.6, 1.2, 2.3]) box(z, z + 0.022, 'rgba(12,14,12,0.6)');
