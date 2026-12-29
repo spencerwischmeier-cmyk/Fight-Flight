@@ -40,8 +40,8 @@ export function* steps({ far = false } = {}) {
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, 5.8, TIP_X] }).fixed);
     else for (const [name, spans, cut, drive] of [
       ['flaperon', [JOINT - 0.002, 2.76, 3.78, 3.86], INNER, { pitch: -19 * DEG, roll: -s * 9 * DEG, flap: 8 * DEG, max: 28 * DEG }],
-      ['elevon', [3.86, 3.94, 4.86, 4.93], OUTER, { pitch: -15 * DEG, roll: -s * 22 * DEG, max: 33 * DEG }],
-      ['split', [4.93, 5.0, 5.66, 5.8, 5.98, ...tipSpans(TIP_X, 0.34)], CLAM, null]]) {
+      ['elevon', [plain ? 3.82 : 3.86, 3.94, 4.86, 4.93], OUTER, { pitch: -15 * DEG, roll: -s * 22 * DEG, max: 33 * DEG }],
+      ['split', [plain ? 4.89 : 4.93, 5.0, 5.66, 5.8, 5.98, ...tipSpans(TIP_X, 0.34)], CLAM, null]]) {
       const w = F.wingPanel({ sign: s, at, k, spans, cut }), o = w.hinge.origin; skin.push(...w.fixed.map(g => relit(g, MOON))); dark.push(...w.dark);
       if (drive) { relit(w.moving, MOON, [o.x, o.y, o.z]); F.mover(out, name + side, w.moving, o, w.hinge.axis, drive); }
       else { w.moving.dispose(); for (const h of [1, -1]) F.mover(out, (h > 0 ? 'splitUp' : 'splitDown') + side, F.halfFoil({ at, a: cut.a, b: cut.b, frac: cut.frac, normal: [0, 1, 0], side: h, origin: o }), o, w.hinge.axis, { yaw: s > 0 ? [0, -h * OPEN] : [h * OPEN, 0], brake: -h * 34 * DEG, max: OPEN + 34 * DEG }); }

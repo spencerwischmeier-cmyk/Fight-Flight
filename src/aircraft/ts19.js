@@ -62,7 +62,7 @@ export function* steps({ far = false } = {}) {
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, TIP_X] }).fixed);
     else for (const [name, spans, cut, drive, wicks] of [
       ['flaperon', [JOINT - 0.002, 2.62, 3.94], INNER, { pitch: -17 * DEG, roll: -s * 6 * DEG, flap: 14 * DEG, brake: 10 * DEG, max: 27 * DEG }, 0],
-      ['elevon', [3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
+      ['elevon', [plain ? 3.9 : 3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
       const w = F.wingPanel({ sign: s, at, k, spans, cut, wicks }), o = w.hinge.origin;
       skin.push(...w.fixed.map(g => relit(g, LEAF))); dark.push(...w.dark); relit(w.moving, LEAF, [o.x, o.y, o.z]);
       F.mover(out, name + side, w.moving, o, w.hinge.axis, drive); yield;
