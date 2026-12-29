@@ -22,9 +22,10 @@ import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
-import { BriefingRoom } from './briefing-room.js';
+import { BriefingRoom, twinOf } from './briefing-room.js';
+import { stormOf, kindOfStorm } from './briefing-weather.js';
 import { TablePace } from './briefing-pace.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
 import { installPlay, playWarmers } from './briefing-play.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
@@ -58,7 +59,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   const ground = new TableGround(root, u, RES); bay.s.uGrit = u.uGrit;
   const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform sampler2D uGrit;uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz+vec2(uT*.006,uT*.0024);vec4 q=texture2D(uGrit,p*.21);float d=smoothstep(.45,.90,q.a*.62+(texture2D(uGrit,p*.57+(q.rg-.5)*.10+vec2(uT*.002,.3)).a)*.46)*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
   cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, bay.body, bay.cables, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
-  { const w = warmers(u); w.add(...taleWarmers(u), ...playWarmers(u)); root.add(w); }
+  { const w = warmers(u), body = w.children.find(o => o.material.uniforms.uBreak && o.geometry.attributes.nl); w.add(...taleWarmers(u), ...playWarmers(u), ...(body ? [twinOf(body, bay.s)] : [])); root.add(w); }
   const play = installPlay(u, root);      // (the plan flies itself when all has been said: src/briefing-play.js)
 
   // ---- places on the table
@@ -146,7 +147,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     if (c.beacon) { const at = place(c.beacon.at[0], c.beacon.at[1], 0), pole = ribbons([[new V(0, 0.002, 0), new V(0, 0.075, 0)]], col, u, { w: 1.5 }), ring = ringOf((c.beacon.r ?? 900) * K(), col, u, 0, 0), spark = burstOf(0.045, [3, 2.6, 1.8], u); pole.position.copy(at); ring.position.copy(at).setY(0.005); spark.position.copy(at).setY(0.077); spark.material.uniforms.uAge.value = 0.04;
       add(pole, (k, age) => { const b = Math.max(0, 1 - (age % 1.5) * 1.6); pole.material.uniforms.uOn.value = k * (0.3 + 0.7 * b); ring.material.uniforms.uPulse.value = Math.min(1, (age % 1.5) / 1.4); ring.material.uniforms.uOn.value = k * 0.75; spark.material.uniforms.uOn.value = k * b * b * 0.85; }); add(ring, () => {}); add(spark, () => {}); if (c.beacon.name) name(m, c.beacon.name, [spark.position.clone()]); }
     if (c.lamps) { const L = c.lamps.map(q => { const o = place(q.at[0], q.at[1], q.up ?? 60 + heightAt(q.at[0], q.at[1])); return { x: o.x, y: Math.max(o.y, 0.012), z: o.z, to: q.to, r: q.r * K(), dies: q.dies }; }), g = lampsOf(L, [2.5, 1.25, 0.72], u); add(g, k => { g.material.uniforms.uOn.value = k; g.material.uniforms.uDark.value = ease(struck); }); if (c.name) name(m, c.name, L.map(q => new V(q.x, q.y + 0.01, q.z))); }
-    if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
+    if (c.storm) { const kind = kindOfStorm(last, c), g = stormOf({ ...c.storm, kind }, c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = kind === 'storm' ? 0.024 : floor_(g.position.x, g.position.z); add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
     if (c.sites) { const spots = [], P = c.sites.map(q => place(q[1], q[2], heightAt(q[1], q[2]))), near = Math.min(...P.flatMap((p, i) => P.slice(i + 1).map(q => p.distanceTo(q))), 0.06), s = clamp(near * 0.85, 0.028, 0.054), turned = c.sites.map(([, x, z]) => (x * 0.7 + z) % 6.28), dark = c.sites.map(() => 0); let real = null, n = 0;
       // (the plain shapes till the real ones are here: then all of the cue's are one body and one set of edges, and what is left of these remembers where the blow falls)
       c.sites.forEach(([kind], i) => { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), at = P[i]; g.position.copy(at); g.rotation.y = turned[i]; g.renderOrder = 4; spots.push(new V(at.x, at.y + s * 0.5, at.z)); m.sites = [...(m.sites ?? []), g];
@@ -173,7 +174,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   function placeOf_(G) { if (G.at) return G.at; const c = G.cues[0], q = spotOf_(c), p = place(q.at[0] + (q.to[0] - q.at[0]) * 0.3, q.at[1] + (q.to[1] - q.at[1]) * 0.3), side = G.stays ? 0 : G.size * 0.62; if (side) { const a = want.yaw * Math.PI / 180, right = p.x * Math.cos(a) - p.z * Math.sin(a) > 0.25 ? -1 : 1; p.x += Math.cos(a) * side * right - Math.sin(a) * 0.05; p.z += -Math.sin(a) * side * right - Math.cos(a) * 0.05; } const r = Math.hypot(p.x, p.z), R = 1 - G.size * 0.42; if (r > R) p.multiplyScalar(R / r); const land = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value; let low = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) low = Math.max(low, land(p.x + i * G.size * 0.15, p.z + j * G.size * 0.15)); G.low = land(p.x, p.z); return G.at = p.setY(Math.max(low + 0.035, (q.h > 400 ? sky(q.at[0], q.at[1], q.h).y : 0) + 0.05, 0.10)); }
   function hang(m, c, col, add) {
     const G = plan && greatOf(plan, mid_()); if (!G || !G.cues.includes(c) || great || telling) return; const o = new THREE.Object3D(); let g = null, born = 0; great = { G, m, get g() { return g; } };
-    const calls = [], begin_ = age => { placeOf_(G); g = hangs(G.name, G.veil ? COLOUR.foe : col, u, { at: G.at, low: G.low, size: long_(G), veil: G.veil, face: G.face ??= want.yaw * Math.PI / 180 }); if (!g) return; born = age; o.add(g); if (G.stays && m.names[0]) { const t = new THREE.Object3D(); t.position.copy(g.userData.top); g.userData.turn.add(t); m.names[0].main = true; great.home = m.names[0].points; great.top = m.names[0].points = [{ g: t, up: 0 }]; m.names[0].on = []; m.names[0].hi = 0; m.names[0].was = null; }      // (the name is the large one's, not that of the small one under it)
+    const calls = [], begin_ = age => { placeOf_(G); g = hangs(G.name, G.veil ? COLOUR.foe : col, u, { at: G.at, low: G.low, size: long_(G), veil: G.veil, face: G.face ??= want.yaw * Math.PI / 180 }); if (!g) return; born = age; o.add(g); if (G.stays) g.userData.turn.add(great.twin = twinOf(g.userData.turn.children[0], bay.s)); if (G.stays && m.names[0]) { const t = new THREE.Object3D(); t.position.copy(g.userData.top); g.userData.turn.add(t); m.names[0].main = true; great.home = m.names[0].points; great.top = m.names[0].points = [{ g: t, up: 0 }]; m.names[0].on = []; m.names[0].hi = 0; m.names[0].was = null; }      // (the name is the large one's, not that of the small one under it)
       o.traverse(q => { q.layers.mask = 1; }); for (const w of g.userData.weak) { const n = { c: { weak: 1 }, dim: 1, off: 0, age: 9, parts: [], names: [], side: 'goal', line: m.line, born: clock, k: 0 }; calls.push(n); marks.push(n); name(n, w.name, w.anchors.map(a => ({ g: a, up: 0 }))); n.names[0].weak = true; } };
     add(o, (k, age) => { if (!g) { if (!figure(G.name)) return; begin_(age); if (!g) return; } const stays = G.stays && !(G.veil && over) || !over && m.line === line || !!pick?.set.has(m.c), on_k = k * (stays ? 1 : 0); great.k = (great.k ?? 0) + (on_k - (great.k ?? 0)) * 0.08; const said = !over && line >= 0 && words[line]?.[1] ? { line, f: clamp(at / dur, 0, 1), text: words[line][1] } : null, only = pick ? [...pick.set].map(q => q.note ?? q.units?.name).filter(t => hot.test(t ?? '')).join('|') : '';
       if (G.veil && m.names[0] && great.top) { const P = great.k > 0.3 ? great.top : great.home, n = m.names[0]; if (n.points !== P) { n.points = P; n.on = []; n.hi = 0; n.was = null; n.k = 0; } }      // (gone again, its name is the ring's)
@@ -230,7 +231,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     const about = (X, Z, R) => { let n = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (heightAt(X + i * R / 5, Z + j * R / 5) > 4) n++; return n; };      // (how much land there is about a place)
     if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) [x, z] = to; }
     place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); u.uFrom.value.set(at.x, at.z); opens = 1; eye.at.set(at.x * 0.2, 0.2, at.z * 0.2);
-    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } if (BEATS[id]?.[0].line === 0 && figure(greatOf(plan, id)?.name)) { want.yaw = near180(home_() + BEATS[id][0].yaw, want.yaw); eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
+    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } if (BEATS[id]?.[0].line === 0 && greatOf(plan, id)?.stays) { want.yaw = near180(home_() + BEATS[id][0].yaw, want.yaw); eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
   }
   // How steeply the eye looks at a passage: low, so that what stands on the table stands, and the room behind it; lowest on a foe. Where a hillside would then be in the way, higher until it is not.
   const lone = c => c?.side === 'foe' && c.units && (c.units.n ?? 1) === 1;
@@ -424,6 +425,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid) workFigures(1.5);
     if (laid && !ground.whole) { ground.work(5); const t = ground.sends(); if (t) try { renderer.initTexture?.(t); } catch { /* it goes with the first picture */ } }      // (sent while the list is still up)
+    if (laid) ground.bakes(renderer);
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
   let fall = null, last = null, tall = 1;
@@ -450,7 +452,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     // (while the glass is still bare the eye stands still: the ground has most of the frame then. Half a second of thirty pictures instead of sixty, where nothing moves)
     else if (workFigures(3), ground.work(ground.ready ? 5 : opens >= 1 && clock < 5 ? 16 : 10)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; { const k = clamp((32 - eye.pitch - hand.pitch) / 7, 0, 1); bay.s.uGlass.value = k * lean_.beams; bay.glass.visible = k * lean_.beams > 0 && !(lie?.area && u.uGrow.value >= 1); }      // (from steeply above glass mirrors next to nothing: it is not drawn then)
+    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; { const k = clamp((32 - eye.pitch - hand.pitch) / 7, 0, 1); bay.s.uGlass.value = k * lean_.beams; bay.glass.visible = k * lean_.beams > 0.004 && !(lie?.area && u.uGrow.value >= 1); }      // (from steeply above glass mirrors next to nothing: it is not drawn then)
    
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = tall;          // (how it rises out of the table: COMES in briefing-ground.js, point by point behind the light that runs out)
     if (ground.lid) { const q = ground.lid.until, up = telling || q != null && (over || line > q || line === q && at > 2.4) ? 0 : 1, L = u.uLid.value; L.x += clamp(up - L.x, -dt / 3.2, dt / 1.2); }          // (the cloud in the valleys thins out as he speaks of what lies under it)
@@ -494,16 +496,16 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   let owed = 0, turns = 0;
   // Should a phone not keep up, the table gives up a little at a time (src/briefing-pace.js: its picture's size, which main.js sets; the glow every second picture; from there on what is told here, each going out softly): the
   // glass's mirror, the beams and their dust, then the waves. And gives it back when there is room.
-  const lean_ = { beams: 1, waves: 1 };
+  const lean_ = { beams: 1, waves: 1, twin: 1 };
   function keepUp(dt) {
-    const k = pace_.spare, go = (n, to) => { lean_[n] += clamp(to - lean_[n], -dt * 1.6, dt * 1.1); return lean_[n]; }, b = go('beams', k < 2 ? 1 : 0); u.uPlain.value = 1 - go('waves', k < 3 ? 1 : 0);
-    bay.s.uBeam.value = b; bay.rays.visible = b > 0; ground.grains.visible = b > 0; ground.grains.geometry.setDrawRange(0, Math.ceil(b * ground.grains.geometry.attributes.position.count));
+    const k = pace_.spare, go = (n, to) => { lean_[n] += clamp(to - lean_[n], -dt * 1.6, dt * 1.1); return lean_[n]; }, b = go('beams', k < 2 ? 1 : 0), t = go('twin', k < 1 ? 1 : 0); if (great?.twin) { great.twin.visible = t > 0.5 && bay.glass.visible && (great.k ?? 0) > 0.01; } u.uPlain.value = 1 - go('waves', k < 3 ? 1 : 0);
+    bay.s.uBeam.value = b; bay.rays.visible = b > 0; ground.grains.visible = b > 0; ground.grains.geometry.setDrawRange(0, Math.ceil(b * ground.many));
   }
   // took: ms since the last frame began; work: of those, ms of the page's own script
   function draw(dt, took = dt * 1000, work = 0) {
     if (ground.ready && !shut && !fall) pace_.frame(took, work);
     owed += dt; const rests = over && !shut && !pick && !play.on && hand.still > 25 && (!tour || tour.stops.length < 2 || tour.t > 4.5) ? (hand.still > 180 ? 4 : 2) : 1; if (++turns % rests) return; dt = owed; owed = 0;
-    keepUp(dt); measure(); step(dt); if (!plan) return; aim(); label(dt);
+    keepUp(dt); measure(); step(dt); if (!plan) return; ground.bakes(renderer); aim(); label(dt);
     const was = renderer.autoClear; renderer.autoClear = true; renderer.setRenderTarget(world.hdr); renderer.render(scene, cam); renderer.autoClear = false; world.finish?.(); renderer.setRenderTarget(null); renderer.autoClear = was;
     post.look(grade); const f = post.final.u; f.uSunGlare.value.set(0, 0, 0, 0); f.uHeat.value.w = 0; f.uStrain.value = 0; post.render(world.hdr, T.value, 1, pace_.glow > 1 && turns % 2 === 1);
   }
