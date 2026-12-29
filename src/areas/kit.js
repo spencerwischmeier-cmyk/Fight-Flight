@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { MID, wrap } from './heights.js';
 import { half, ways } from '../short-numbers.js';
 import { stays } from '../spent.js';
-import { InSight, tidying } from '../in-sight.js';
+import { InSight, tidying, seenAt } from '../in-sight.js';
 import { SPRAY_VERT, SPRAY_FRAG } from './giant.js';
 export class Kit {
   constructor(land, lend) {
@@ -67,9 +67,28 @@ export class Kit {
   }
   see(camera, time) {
     const c = camera.position, dt = Math.min(0.1, Math.max(0, time - (this.time ?? time))); this.time = time; const e = camera.matrixWorld.elements;
-    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); if (q.o.visible && q.sight) q.sight.see(); }
+    for (const q of this.list) { const x = wrap(q.x + MID - c.x), z = wrap(q.z + MID - c.z), d = Math.hypot(x, z); q.o.visible = d < q.see + q.r && q.hid !== true && (d < q.r + 400 || -(x * e[8] + z * e[10]) + q.r + 400 + c.y * Math.abs(e[9]) > 0); if (q.o.visible && q.sight) q.sight.see(); }
+    if (this.land.A.high && this.land.H.whole && !this.land.nohide) this._behind(c);
     if (this.lit) this.lit.visible = this.lamps.value > 0.001;
     for (const f of this.every) f(camera, time, dt);
+  }
+  // something long (a viaduct): it is hidden if all of these places [x, y over the sea, z] are
+  hides(name, pts) { const q = this.list.find(q => q.o.name === name); if (q && !q.sight) q.pts = pts; }
+  // Between high mountains most of what is built stands behind one: a place that the ground hides is not drawn. Some of them are looked at in every frame, in turn (a third of a millisecond at most), and each a little before it comes out
+  _behind(c) {
+    const B = this.back ??= { x: 0, z: 0, i: 0, list: null, n: 0 }; if (!B.list || B.n !== this.list.length) { B.n = this.list.length; B.list = []; for (const q of this.list) if (q.sight) { for (const p of q.sight.places) if (p.r < 700) B.list.push(p); } else if (q.pts) { q.hid = false; B.list.push({ q, pts: q.pts }); } else if (q.r < 700) { q.hid = false; B.list.push({ q, x: q.x + MID, z: q.z + MID, r: q.r, y: this.heightAt(q.x, q.z) }); } }
+    const L = B.list, jump = Math.abs(wrap(c.x - B.x)) + Math.abs(wrap(c.z - B.z)) > 250; B.x = c.x; B.z = c.z; if (jump) for (const p of L) { p.hid = false; if (p.q) p.q.hid = false; }
+    const A = this.land.A, hole = !!A.under && A.under(wrap(c.x - MID), wrap(c.z - MID), c.y) !== null; if (hole) { if (!B.hole) for (const p of L) { p.hid = false; if (p.q) p.q.hid = false; } B.hole = true; return; } B.hole = false;          // (out of a tunnel's mouth one sees what the grid takes for hidden)
+    if (!L.length) return; let cost = jump ? 60000 : 9000; for (let k = 0; k < L.length && cost > 0; k++) {
+      B.i = (B.i + 1) % L.length; const p = L[B.i]; if (p.pts) { let hid = true; for (let m = 0; m < p.pts.length && hid; m++) { const t = p.pts[m], x = wrap(t[0] + MID - c.x), z = wrap(t[2] + MID - c.z), d = Math.hypot(x, z); cost -= 26; hid = d > 600 && this._under(c, x, t[1], z, d); } p.q.hid = hid; continue; } if (p.q && Math.abs(p.q.x + MID - p.x) + Math.abs(p.q.z + MID - p.z) > 1) { p.x = p.q.x + MID; p.z = p.q.z + MID; p.y = this.heightAt(p.q.x, p.q.z); } const dx = wrap(p.x - c.x), dz = wrap(p.z - c.z), d = Math.hypot(dx, dz); let hid = false; cost -= 4;
+      if (d > p.r + 350 && d < 30000) { if (!p.q && seenAt(p.x, p.y, p.z, p.r + 60) < 0) continue; const top = p.y + (p.q ? Math.min(260, p.r) : p.r * 0.85), sx = -dz / d * p.r, sz = dx / d * p.r; cost -= 80; hid = this._under(c, dx, top, dz, d) && this._under(c, dx + sx, top, dz + sz, d) && this._under(c, dx - sx, top, dz - sz, d); }
+      p.hid = hid; if (p.q) p.q.hid = hid;
+    }
+  }
+  // is there ground in the way from the eye to a place dx, dz metres off and y high? (the grid's own points, the nearest one: twelve metres of doubt)
+  _under(c, dx, y, dz, d) {
+    const H = this.land.H, G = H.near, n = H.n, one = 1 / H.cell, x0 = wrap(c.x - MID) + H.half, z0 = wrap(c.z - MID) + H.half, lo = H.lo - 14, step = H.step, stop = 1 - Math.min(0.5, 90 / d), dy = y - c.y, by = Math.max(1 / 220, 55 / d);
+    for (let t = Math.min(0.2, 200 / d); t < stop; t += by) { const i = (x0 + dx * t) * one + 0.5 | 0, j = (z0 + dz * t) * one + 0.5 | 0; if (i >= 0 && j >= 0 && i < n && j < n && lo + G[j * n + i] * step > c.y + dy * t) return true; } return false;
   }
   gone() { for (const f of this.bye) try { f(); } catch (e) { console.warn(e); } for (const t of this.own) t.dispose?.(); this.list.length = this.own.length = this.bye.length = this.every.length = this.lampList.length = this.solids.length = this.sprays.length = 0; this._mat = this.lit = null; }
 }

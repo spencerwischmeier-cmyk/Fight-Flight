@@ -4,7 +4,7 @@ import { LINE, TUNNELS } from './peaks-line.js';
 import { railLook } from './peaks-rail-look.js';
 import { many, sent, lens, clamp01, MID } from '../delta-air.js';
 import { line } from '../train.js';
-export const LOOSE = ['two:up', 'three:up', 'four:up'], EACH = 46;
+export const LOOSE = ['two:up', 'three:up', 'four:up'], EACH = 60;
 // the middle of a loose crag: { x, y, z } in the country's metres (for whoever puts a mark on it)
 export const cragAt = key => { const [id, end] = key.split(':'), t = TUNNELS.find(q => q.id === id), s = end === 'up' ? t.to - 22 : t.from + 22; return LINE.place(s, 0, t.h + 46); };
 const IN = /* glsl */`attribute vec4 iAt, iHow; void onRock(inout vec3 p, inout vec3 n) { vec3 a = iHow.xyz, c = cos(a), s = sin(a); mat3 R = mat3(c.y, 0.0, -s.y, 0.0, 1.0, 0.0, s.y, 0.0, c.y) * mat3(1.0, 0.0, 0.0, 0.0, c.x, s.x, 0.0, -s.x, c.x) * mat3(c.z, s.z, 0.0, -s.z, c.z, 0.0, 0.0, 0.0, 1.0); p = R * (p * vec3(1.0, 0.82, 1.12)) * iAt.w + iAt.xyz; n = R * n; }`;
@@ -15,7 +15,7 @@ export async function build(kit) {
   const m = new T.Mesh(g, railLook(kit, null, (L, was) => { L.vertexShader = L.vertexShader.replace('void main() {', `${IN}\nvoid main() {`).replace(was, `${was}\n  { vec3 pr = position, nr = normal; onRock(pr, nr); wp.xyz = pr; facing = nr; wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }`); })); m.name = 'rock over the tunnels'; m.frustumCulled = false; m.visible = false; kit.group.add(m); kit.later(() => g.dispose());
   // each boulder's two places: in the crag, and in the heap
   const r = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), sets = {}; const setOf = key => sets[key] ??= (() => { const [id, end] = key.split(':'), t = TUNNELS.find(q => q.id === id), e = end === 'up' ? 1 : -1, s0 = e > 0 ? t.to : t.from, list = [];
-    for (let i = 0; i < EACH; i++) { const big = i < 9 ? 26 + 14 * r() : i < 24 ? 14 + 9 * r() : 6 + 7 * r(), u = (r() + r() - 1) * (t.w / 2 + 6), o = 10 + 34 * r(), room = Math.max(0, 1 - Math.abs(u) / (t.w / 2 + 14)) * Math.max(0, 1 - Math.abs(o - 20) / 44), a = LINE.place(s0 - e * (10 + 22 * r()), (r() + r() - 1) * 44, t.h + 30 + 34 * r() * (i < 9 ? 0.4 : 1)), b = LINE.place(s0 + e * o, u, 40 * room * (i < 9 ? 0.35 : 0.2 + 0.8 * r()) + big * 0.18); list.push({ a, b, big, when: r() * 0.62, t: [r() * 6, r() * 6, r() * 6], k: LINE.beside(b.x, b.z)?.side ?? 0 }); } return { t, at: cragAt(key), list }; })();
+    for (let i = 0; i < EACH; i++) { const big = i < 12 ? 30 + 14 * r() : i < 32 ? 17 + 9 * r() : 7 + 7 * r(), W = t.w / 2 + 16, u = i < 12 ? (((i * 5) % 12 + 0.5) / 12 * 2 - 1) * (W - 16) : (r() * 2 - 1) * (W - 6), o = 8 + 32 * r(), top = 50 * (1 - (u / W) ** 2) * (1 - ((o - 18) / 40) ** 2), a = LINE.place(s0 - e * (10 + 22 * r()), (r() + r() - 1) * 44, t.h + 30 + 34 * r() * (i < 12 ? 0.4 : 1)), b = LINE.place(s0 + e * o, u, Math.max(0, top * (i < 12 ? 0.30 : 0.35 + 0.60 * r()) - big * 0.1)); list.push({ a, b, big, when: r() * 0.62, t: [r() * 6, r() * 6, r() * 6] }); } return { t, at: cragAt(key), list }; })();
   kit.each(camera => {
     let c = 0; const see = lens(camera), keys = new Set(LOOSE); for (const k in line.mouths) if (line.mouths[k] > 0) keys.add(k);
     for (const key of keys) { const k = line.mouths[key] ?? 0, S = setOf(key); if (see(S.at.x, S.at.y - 60, S.at.z, 130, 7000) < 0) continue; const lit = kit.land.litAt?.(S.at.x, S.at.z) ?? 1, open = kit.land.openAt?.(S.at.x, S.at.z) ?? 1;

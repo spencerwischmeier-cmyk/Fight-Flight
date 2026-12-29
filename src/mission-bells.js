@@ -27,11 +27,12 @@ export const BELLS = {
   // the numbers of it, for each level
   night: {
     see: { easy: 2400, normal: 2000, hard: 1900 },          // metres from which he makes one out: from there it has a box, and the gun finds it
-    v: { easy: 42, normal: 47, hard: 49 },                  // metres a second
+    v: { easy: 42, normal: 47, hard: 48 },                  // metres a second
     wash: { easy: 100, normal: 85, hard: 65 },               // so close past one, at speed, and the air behind him tears its canvas
     waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1], [7, 3]] },          // which winds they come from, one flight after another
     next: { easy: 44, normal: 37, hard: 36 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
+    saves: { easy: 2, normal: 3, hard: 3 },                 // how many Ember Two takes at the last moment, once one has come down
     tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [
@@ -93,6 +94,8 @@ export class Bells extends High {
   on(s, out = new THREE.Vector3()) { const p = this.L.at(s, _n); this.world(p.x, p.z, p.y, out); return out; }          // (a place on the path, in the world)
 
   // ---- one glider: from the wind it comes on down to a place on the line. Its places are kept as metres of the country, for the world is wrapped round under him
+  // Ember Two flies along: he sees as little as anybody, but when one has come down he takes the next himself in the last moment (never on his account)
+  _mate() { const f = this.C.spawnFriends?.(1, { bearing: 150, distance: 700, hold: 4, quiet: true })?.[0]; if (f) { f.name = 'Ember Two'; f.hp = f.maxHp = 900; f.after = 'jets'; this.mate = f; } }
   _free() { return this.gliders.find(g => !g.on) ?? (this.gliders.length < POOL ? this._new() : null); }
   _new() {
     if (!this.pool) { this.pool = this.stand(Array.from({ length: POOL }, (_, i) => ({ kind: 'fuel', as: 'glider', x: SAD[0] + 60 * i, z: SAD[1], y: 3000, k: { ...COLD, shy: (C, e) => this._cold(C, e) } }))); for (const r of this.pool) this.hide(r); } const r = this.pool[this.gliders.length]; if (!r) return null;
@@ -134,7 +137,7 @@ export class Bells extends High {
 
   // ---- the bells: a stroke every few seconds for each wind something comes from; the mark stands where it was when it rang
   _sound(name, pos, gain = 1, ref = 1500, rate = 1) { try { game.sound?.play?.(name, { pos, gain, ref, rate }); } catch { /* only a sound */ } }
-  _ring(i, gain = 1) { const T = this.thing('bells'), q = T?.at?.(i); T?.ring?.(i); if (q && Number.isFinite(q.x)) _w.set(q.x, q.y, q.z); else this.world(-9800, -2400, 1950, _w); if (this.far(_w) > 30000) this.world(-9800, -2400, 1950, _w); this._sound(i === 8 ? 'ninthBell' : 'monkBell', _w, gain, 5200, i === 8 ? 1 : 0.84 * 2 ** ((i * 3 % 8) / 12)); }
+  _ring(i, gain = 1) { const T = this.thing('bells'), q = T?.at?.(i); T?.ring?.(i); if (q && Number.isFinite(q.x)) this.world(q.x, q.z, q.y, _w); else this.world(-9800, -2400, 1950, _w); this._sound(i === 8 ? 'ninthBell' : 'monkBell', _w, gain, 5200, i === 8 ? 1 : 0.84 * 2 ** ((i * 3 % 8) / 12)); }
   _tolls(dt) {
     const late = this.pick({ easy: 3.4, normal: 4.6, hard: 6 }); for (const g of this.gliders) { if (!g.on || g.state !== 'air' || g.seen) continue; if ((g.toll -= dt) > 0) continue; const first = !g.rung; g.toll = late; g.rung = true; this._ring(g.wind); let T = this.tolls.find(q => q.g === g); if (!T) this.tolls.push(T = { g }); const m = this.map(g.pos, {}); T.x = m.x; T.z = m.z; T.y = g.pos.y; if (first && this.C.now > (this.sayT ?? 0)) { this.sayT = this.C.now + 5; this.tell.toast(`A bell: ${this._side(g.pos)}`, 'bad'); } }
     for (let i = this.tolls.length - 1; i >= 0; i--) { const g = this.tolls[i].g; if (!g.on || g.state !== 'air' || g.seen) { this.tolls.splice(i, 1); } }
@@ -179,16 +182,16 @@ export class Bells extends High {
   }
 
   begin(n) {
-    this.L; this.dealt = 0; this.sent = 0; if (n === 1) { this.wave = 0; this.waveT = 1.2; } if (n === 2) { this._lay(); this.after3(9, () => this.once('a57Light', 6, 0, 7)); this.after3(this.pick({ easy: 22, normal: 15, hard: 11 }), () => this._send({ wind: 2, far: 2500, up: 480 })); this.after3(this.pick({ easy: 48, normal: 34, hard: 27 }), () => this._send({ wind: 5, far: 2500, up: 480 })); }
+    this.L; this.dealt = 0; this.sent = 0; if (n >= 1 && n < 4 && !this.mate?.alive) this._mate(); if (n === 1) { this.wave = 0; this.waveT = 1.2; } if (n === 2) { this._lay(); this.after3(9, () => this.once('a57Light', 6, 0, 7)); this.after3(this.pick({ easy: 22, normal: 15, hard: 11 }), () => this._send({ wind: 2, far: 2500, up: 480 })); this.after3(this.pick({ easy: 48, normal: 34, hard: 27 }), () => this._send({ wind: 5, far: 2500, up: 480 })); }
     if (n === 3) { this.L.v = 5.5; const T = this.pick(this.N.tugs); T.forEach(([w, k], i) => { if (i) this.after3(17 * i, () => { this._tug(w, k); this.tell.toast('Another tug, from the other side', 'bad'); }); else this._tug(w, k); }); this.after3(24, () => { const m = this.L.at(this.L.s, {}); this.come(this.pick({ easy: 1, normal: 2, hard: 3 }), 'fighter', m.x + 9800 + 4800, m.z + 2400 - 4200, 900, { x: m.x + 9800, z: m.z + 2400 }, { hold: 9 }); this.tell.toast('Fighters with them', 'bad'); }); }
-    if (n === 4) { for (const e of this.jets()) this.home(e, 0.4, -1); this.after3(1.4, () => { for (const p of this.posts) p.lit = true; this._ring(8, 1.3); this._ring8 = true; }); this.after3(3.6, () => this.once('b57Ninth', 8, 0, 9)); this.after3(7.5, () => this._ring(8, 1)); }
+    if (n === 4) { for (const e of this.jets()) this.home(e, 0.4, -1); this.after3(1.4, () => { for (const p of this.posts) p.lit = true; this._ring(8, 1.3); this._ring8 = true; }); this.after3(3.4, () => this.once('b57Ninth', 8, 0, 9)); this.after3(6.4, () => this._ring(8, 1)); this.after3(0.9, () => this._back()); }
   }
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player, L = this.L; void run; if (this.own1) L.step(dt);
     // the line: covered lamps while something is nearly on it, a halt when it has been frightened, and at the first dark post
     if (this.held > 0) this.held -= dt; let close = 1e9; for (const g of this.gliders) if (g.on && g.state === 'air') close = Math.min(close, (1 - g.u) * g.len); L.dark = this.held > 0 ? 0.92 : close < 330 ? 0.7 : 0; const wall = this.posts.find(p => !p.lit); L.halt = this.held > 0 || n === 2 && !!wall && L.s > wall.s - 20; if (this.posts.length) this._place();
     for (const g of this.gliders) {
-      if (!g.on) continue; if (g.state === 'air') { if (!g.r.hid && !g.r.e.alive) { this._hit(g); continue; } this._air(g, dt); if (g.u >= 1) { this._lands(g); if (run.over) return; continue; } this._known(g, dt); }
+      if (!g.on) continue; if (g.state === 'air') { if (!g.r.hid && !g.r.e.alive) { this._hit(g); continue; } this._air(g, dt); if (this.landed && this.mate?.alive && (this.saved ?? 0) < this.pick(this.N.saves) && (1 - g.u) * g.len < 240 && !g.kept) { g.kept = true; this.saved = (this.saved ?? 0) + 1; this.shoot(_w.copy(g.pos).add(_v.set(180, 90, 160)), { pos: g.pos, vel: g.r.e.vel }, 0, 6); this._hit(g); this.hide(g.r); this.down--; this.tell.toast('Ember Two took that one', 'good'); continue; } if (g.u >= 1) { this._lands(g); if (run.over) return; continue; } this._known(g, dt); }
       else if (g.state === 'tow') this._towed(g, dt); else if (g.state === 'fall') this._fall(g, dt); else if (g.state === 'lies') { g.t += dt; if (g.t > 26) { g.fade = 1; this._gone(g); } }
     }
     this._tolls(dt); this._people(); this._light(dt, n); let up = 0, tow = 0; for (const g of this.gliders) if (g.on) { if (g.state === 'air') up++; if (g.state === 'tow') tow++; }
@@ -203,10 +206,12 @@ export class Bells extends High {
       f.total = POSTS; f.done = this.lit; f.complete = this.lit >= POSTS && !up && this.pt > this.pick({ easy: 49, normal: 35, hard: 28 }); f.far = undefined;
     } else if (n === 3) {
       const T = this.pick(this.N.tugs), all = T.reduce((s, t) => s + t[1], 0); f.total = all; f.done = this.dealt; f.complete = this.tugs.length >= T.length && !up && !tow && (this.jets().filter(e => !e.tug).length === 0 && this.pt > 26 || this.pt > 110);
-    } else { f.left = undefined; f.complete = this.pt > 12.5; }
+    } else { f.left = undefined; L.lift = Math.min(1, this.pt / 3); f.complete = this.pt > 12.5; }
     this._ropes(); show?.layBells?.(this); if (!show) want();
   }
   _lit(p) { p.lit = true; this.lit++; this.tell.beep?.(520 + 45 * this.lit, 0.1, 0.09); if (this.lit === 1) this.tell.toast('They see that one', 'good'); }
+  // the last look, while the ninth bell rings: from the saddle back down the whole line, to the monastery on its rock; they lift their lanterns
+  _back() { const L = this.L, B1 = game.boss, eye = this.on(L.s + 60), to = this.on(L.s - 420); if (!B1?.glimpse) return; const dx = eye.x - to.x, dz = eye.z - to.z, l = Math.hypot(dx, dz) || 1; eye.x += -dz / l * 26; eye.z += dx / l * 26; eye.y = Math.max(eye.y, this.land(eye.x, eye.z)) + 26; to.y += 6; B1.glimpse({ s: 8.4, eye, at: to, fov: 48 }); }
   _ropes() { this.ropes.length = 0; for (const T of this.tugs) if (T.e.alive && !T.loose) for (const g of T.list) if (g.on && g.state === 'tow') this.ropes.push([T.e.pos, g.pos]); }
   // what shines: the lamps on the posts, his own at his nose, the monastery's tower where it rings, and the line itself while the country has none
   glow(S, cam, now) {

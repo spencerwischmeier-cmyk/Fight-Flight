@@ -12,7 +12,7 @@ const KINDS = /* glsl */`
     alb *= 1.0 - 0.60 * clamp((0.07 - min(e.x, e.y)) / hpx + 0.5, 0.0, 1.0) * min(1.0, 0.14 / hpx);
     alb *= mix(vec3(1.0), vec3(0.42, 0.41, 0.40), 0.85 * smoothstep(0.50, 0.70, run + 0.10 * (soft - 0.5)));      // (what water and soot have drawn down it)
     float cold1 = smoothstep(1150.0, 1900.0, vWorld.y + 420.0 * (soft - 0.5)); alb = mix(alb, vec3(0.80, 0.83, 0.87) * (0.90 + 0.16 * grit), smoothstep(0.40, 0.80, Ng.y) * cold1 * smoothstep(0.30, 0.55, grit + 0.5 * cold1)); alb = mix(alb, vec3(0.74, 0.78, 0.83), 0.55 * cold1 * smoothstep(0.62, 0.74, grit * 0.6 + soft * 0.5) * step(abs(Ng.y), 0.4)); glow = 0.0;
-    if (hz > 0.5) lineOwn = alb * vec3(1.0, 0.60, 0.26) * smoothstep(1.2, 5.0, uLamps) * (0.75 * exp(-abs(hp.y - 5.0) / 24.0) + 0.55 * exp(-abs(hp.y + 100.0) / 17.0) + 0.55 * exp(-abs(hp.y + 200.0) / 17.0));      // (after dark: lamps at its foot, at every arch and on the deck)
+    if (hz > 0.5) lineOwn = alb * vec3(1.0, 0.60, 0.26) * smoothstep(0.4, 3.0, uLamps) * (0.75 * exp(-abs(hp.y - 5.0) / 24.0) + 0.55 * exp(-abs(hp.y + 100.0) / 17.0) + 0.55 * exp(-abs(hp.y + 200.0) / 17.0));      // (after dark: lamps at its foot, at every arch and on the deck)
   } else if (hk == 22.0) {                                   // ---- the track
     float n1 = textureLod(uNoise, hp / 47.0, log2(hpx * 5.5)).r, n4 = textureLod(uNoise, hp / 1.9 + 0.2, log2(hpx * 135.0)).r, n2 = 0.5 * textureLod(uNoise, hp / 7.3, log2(hpx * 35.0)).g + 0.5 * n4, n3 = textureLod(uNoise, hp.yx / 17.0, log2(hpx * 15.0)).b, t1 = abs(abs(hp.y) - 14.0), cold1 = smoothstep(1150.0, 1850.0, vWorld.y + 500.0 * (n1 - 0.5));
     alb = mix(vec3(0.150, 0.141, 0.130), vec3(0.108, 0.101, 0.093), n1) * (0.35 + 1.30 * n2); alb = mix(alb, vec3(0.135, 0.122, 0.102) * (0.45 + 0.55 * n3 + 0.55 * n2), smoothstep(4.4, 5.6, t1 + 1.2 * (n2 - 0.5)));
@@ -52,11 +52,11 @@ export function railLook(kit, bits = null, patch = null) {
 // A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
 export const LAMP_VERT = /* glsl */`
 precision highp float; attribute vec4 aLamp, aHue; varying vec2 vC; varying vec4 vHue; uniform float uHazeB, uDim;
-void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0050); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
+void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0068); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
   float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.4 + 0.42) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
 export const LAMP_FRAG = /* glsl */`
 precision highp float; varying vec2 vC; varying vec4 vHue;
-void main() { float r = dot(vC, vC); if (r > 1.0) discard; float g = exp(-r * 5.5) * 0.55 + exp(-r * 60.0) * 3.2; g *= 1.0 - r; gl_FragColor = vec4((vHue.rgb + 0.35 * exp(-r * 70.0)) * g * vHue.a, 0.0); }`;
+void main() { float r = dot(vC, vC); if (r > 1.0) discard; float g = exp(-r * 5.5) * 0.50 + exp(-r * 34.0) * 2.6; g *= 1.0 - r; gl_FragColor = vec4((vHue.rgb + 0.35 * exp(-r * 70.0)) * g * vHue.a, 0.0); }`;
 export function lampMesh(kit, most, dim) {
   const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1));
   const at = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), hue = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4); at.setUsage(T.DynamicDrawUsage); hue.setUsage(T.DynamicDrawUsage); g.setAttribute('aLamp', at); g.setAttribute('aHue', hue); g.instanceCount = 0;

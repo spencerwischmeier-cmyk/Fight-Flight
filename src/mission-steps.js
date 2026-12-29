@@ -12,7 +12,7 @@ export const STEPS = {
   id: 'three-steps', name: 'Three Steps', place: 'The Ladder', sky: 'lakemist', hour: 'Dawn', kind: 'defence', act: 5, area: 'peaks',
   blurb: 'Three dams, a clock, and nothing but the gun.',
   medal: { name: 'Three Steps', text: 'Keep the three dams standing.' },
-  checkpoints: true, words: { Next: 'NEXT', Charge: 'CHARGE', 'Firing post': 'POST', 'A lamp on the water': 'LAMP' },
+  checkpoints: true, words: { Next: 'NEXT', 'Firing post': 'POST', 'A lamp on the water': 'LAMP' },
   brief: ['a55Brief1', 'v55Brief2', 'a55Brief3'],
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
@@ -136,7 +136,7 @@ export class Steps extends High {
   }
   points(put, n) {
     if (n > 2) { for (const e of this.big) if (e.alive && !this.leaving.has(e)) put(e.pos.x, e.pos.y, e.pos.z, 'Bomber'); return; } const X = this.next; if (X) put(X.r.e.pos.x, X.r.e.pos.y + 2, X.r.e.pos.z, 'Next');
-    const B = this.boat, W = this.wasp; if (n === 1 && B && !B.r.dead && B.seen) put(B.r.e.pos.x, B.r.e.pos.y + 6, B.r.e.pos.z, 'Firing post'); if (n === 2 && W && !W.dead) put(W.e.pos.x, W.e.pos.y, W.e.pos.z, 'Firing post'); for (const b of this.boxes) if (b.state === 'set' && b !== X && this.far(b.r.e.pos) < 2600) put(b.r.e.pos.x, b.r.e.pos.y + 2, b.r.e.pos.z, 'Charge');
+    const B = this.boat, W = this.wasp; if (n === 1 && B && !B.r.dead && B.seen) put(B.r.e.pos.x, B.r.e.pos.y + 6, B.r.e.pos.z, 'Firing post'); if (n === 2 && W && !W.dead) put(W.e.pos.x, W.e.pos.y, W.e.pos.z, 'Firing post');
   }
   has(e) { return this.big.includes(e) || this.wasp?.e === e; }
   rows() { const out = [['Charges shot off', String(this.taken), this.taken * 350]]; if (this.posts) out.push(['Firing posts', `${this.posts} of 2`, this.posts * 900]); if (this.phase >= 2 && this.clean) out.push(['Not a scratch on the walls', 'Yes', 1500]); return [...out, ...this.mercy()]; }
