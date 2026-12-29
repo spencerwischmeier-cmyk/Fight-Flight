@@ -73,7 +73,7 @@ export const BORE44 = {
   plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
     [{ t: 0, side: 'foe', units: { shape: 'cargo', n: 1, name: 'The goods train', at: way[4], to: way[7], h: 0 }, path: way.slice(4), h: 40, draws: 6, look: { at: way[5], d: 1.1, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'goal', ring: { at: p2(spot(L)), r: 260, name: 'The lower mouth' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(spot(HALL.from + 200, 100)), r: 340, name: 'The works' }, look: { at: p2(spot(HALL.from + 200)), d: 0.9, yaw: 10, pitch: 40 } }, { t: 0.4, ...me([way[2], way[6], ...inside], 300), draws: 5 }],
-    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3500, -6200], p2(spot(U + 900, 200)), 1800) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
+    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3300, -4300], p2(spot(U + 900, 200)), 1500) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
   ] }; },
 };
 
