@@ -11,8 +11,25 @@ export const LINES_FIVE = {};
 
 // ======================================================================== 51: Above the Weather (CLIMB)
 Object.assign(LINES_FIVE, {
-  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it.'),
-  a51Brief2: a('The rest lies under the cloud. There is one hole in it.'),
+  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it. The rest is under the cloud.'),
+  v51Brief2: v('Their interceptors wait in the cloud, and come up when somebody goes by. They call it fishing.'),
+  a51Brief3: a('There is one hole in it, over a place called the Door. Down there, and along the railway to Stairfoot.'),
+  a51Go: a('Good morning, Ember One. Take a moment. We do not often send you anywhere like this.', 'quiet, almost gentle'),
+  w51View: w('And people live here. On purpose.', 'awed, quiet'),
+  w51Jump: w('Straight out of the white! And there he goes, back in.', 'startled, delighted'),
+  v51Fish: v('Look at the cloud, not at the sky. Where it swells, somebody is coming up.'),
+  v51Three: v('They come up together now. Alone it was not a success.'),
+  a51Under: a('Not into the cloud, Ember One. It has mountains in it.', 'quick, dry'),
+  a51Hole: a('That was all of them. Now the hole, Ember One. Straight down, and pull out early.'),
+  v51Two: v('Two more, on their way up through the hole. You will meet them in the middle.'),
+  w51Down: w('It is still night down here. They have the lamps lit.', 'hushed'),
+  a51Valley: a('That is the Stair. Follow the railway south, and stay low. Their guns are looking up.'),
+  e51Where: e('He was to come from above! They said from above!', 'a gunner, shouting, frightened'),
+  v51See: v('They have seen you. All of them, and all at once.'),
+  a51Train: a('The long train in the yard is ammunition. You need only hit it once.'),
+  w51Chain: w('One. Two. Three. I think that was a train.', 'counting, impressed'),
+  v51Phone: v('A telephone is ringing down there, and nobody is left to pick it up. Let me.', 'curious, soft'),
+  a51Win: a('That was the bottom step, Ember One. There are a good many more.'),
 });
 
 // ======================================================================== 52: The Timetable (CLIMB)

@@ -8,7 +8,7 @@ import { JOBS } from './mission-act2.js';
 import { LINES_FIVE, CLOSING_FIVE } from './mission-lines-5.js';
 
 // ---- 41 Above the Weather: CLIMB
-import { WEATHER, Stub as Weather } from './mission-stubs5.js';
+import { WEATHER, Weather } from './mission-weather.js';
 
 // ---- 42 The Timetable: CLIMB
 import { TIMETABLE, Stub as Timetable } from './mission-stubs5.js';
