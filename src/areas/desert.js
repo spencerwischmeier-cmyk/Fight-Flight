@@ -53,8 +53,9 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakerills.py: SLOPE)
 // what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
 // rises both ways: one look, and not two a step apart). As it lies, and not several times along the slant
+float slant;      // (as `metres`, but never under half of how far a point of the picture reaches away from him: along the ground, far off, what is finer than that trembles as he flies)
 vec2 rill(float k, float size) {
-  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(metres * 512.0 / size) + 0.1)).rga - 0.5;
+  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(slant * 512.0 / size) + 0.1)).rga - 0.5;
   return vec2(q.x, dot(q.yz, t * uSunAz) * RISE);
 }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
@@ -62,7 +63,7 @@ float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.
 // ...and lamps lie in pools under the sheds' doors, among the tanks, in the market: [x, z, how wide, how bright, how warm]
 const POOLS = [[-3030, 12455, 105, 0.16, 0.7], [-13390, 13590, 190, 0.17, 0.5], [-13110, 13775, 70, 0.20, 0.6], [-11490, -9470, 60, 0.30, 1], [-11620, -9640, 60, 0.16, 1], [-11330, -9330, 50, 0.08, 1]];
 const WORDS = /* glsl */`
-  float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
+  slant = max(metres, 0.5 * max(length(goX), length(goY))); float ripple4 = 0.0; vec3 glow4 = vec3(0.0);      // (the dunes' ripples, kept for the shade; light that is neither the sun's nor the sky's: LIGHT)
   if (rocky > 0.02) {
     // (in the Organ smoother still, and parted from top to bottom by joints: one stone, that comes away in slabs, with the dark that rain has drawn down it)
     vec2 o6 = land - vec2(4000.0, -14500.0); float mono6 = dot(o6, o6) < 1.7e7 ? smoothstep(0.25, 0.6, steep) : 0.0;
@@ -92,7 +93,7 @@ const WORDS = /* glsl */`
         vec2 q4 = rill(k4, metres < 4.4 ? 640.0 : 2700.0); r4 = q4.x; lit4 = q4.y;
         lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= smoothstep(1.0, 1.9, metres); }
+      float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(slant), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= smoothstep(1.0, 1.9, slant); }
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
       vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4 + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
