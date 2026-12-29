@@ -708,7 +708,7 @@ ${TOWN_GROUND}
 #ifdef TOWN
     bank5 -= 0.30 * min(1.5 * kept1, 1.0);      // (between fields it is long grass with a few alders, not a stroke of ink)
 #endif
-    alb = mix(alb, vec3(0.046, 0.062, 0.027) * (0.55 + 1.05 * fine) * (1.0 + 1.4 * tuft), bank5 * smoothstep(0.34, 0.54, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * tuft + 7.0 * (fine - 0.5))) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
+    alb = mix(alb, vec3(0.046, 0.062, 0.027) * (0.55 + 1.05 * fine) * (1.0 + 1.4 * tuft), bank5 * smoothstep(0.34, 0.54, mid + 0.8 * (heathN - 0.5) + 0.10) * (1.0 - smoothstep(thread + 1.0, thread + 7.5, off1 + 9.0 * clamp(tuft, -0.3, 0.3) + 7.0 * (fine - 0.5))) * (1.0 - smoothstep(0.0090, 0.0150, fast)) * smoothstep(0.10, 0.04, steep) * smoothstep(5.0, 9.0, h) * (1.0 - paved) * (1.0 - smoothstep(4.0, 9.0, metres)));
     if (core > 0.0) {
       float fall = textureLod(uNoise, vNormal.y < 0.74 ? vec2(laid.x / 7.0, vWorld.y / 60.0 + 0.12 * uTime) : laid / 13.0 + 0.04 * uTime, (lodM + 4.807355)).g, white = smoothstep(0.05, 0.26, steep) * smoothstep(0.46, 0.64, fall + 0.16 * smoothstep(0.14, 0.45, steep) + 0.30 * (mid - 0.5)) * mix(1.0, 0.62, smoothstep(0.5, 3.0, metres));      // (from further off the dark pools and stones between the falls take their share of it: a white line down every hill was a road)
       alb = mix(alb, mix(vec3(0.036, 0.035, 0.026), vec3(0.50, 0.53, 0.54), white), 0.92 * core); burn = core * (1.0 - white) * (1.0 - 0.75 * smoothstep(0.025, 0.11, steep)); rocky *= 1.0 - core; wood *= 1.0 - core; lift *= 1.0 - core;
