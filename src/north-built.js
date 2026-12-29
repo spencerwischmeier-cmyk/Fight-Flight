@@ -8,7 +8,9 @@ import { townShapes, oneHouse, boat, cabin, track, wander, wire, shadowOf, HULLS
 const RED = [0.38, 0.055, 0.04], YELLOW = [0.55, 0.36, 0.08], WHITE = [0.62, 0.63, 0.64], SNOW = [0.70, 0.75, 0.82], WOOD = [0.20, 0.15, 0.11], STEEL = [0.17, 0.18, 0.19], BLUE = [0.10, 0.20, 0.30], TARRED = [0.10, 0.075, 0.055], ORANGE = [0.52, 0.17, 0.03], GREY = [0.36, 0.37, 0.38], DARK = [0.05, 0.055, 0.06];
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const placeOf = t => ({ x: NORTH.x + t.x, z: NORTH.z + t.z, inland: t.inland });
-export function buildNorth(B, ground) {
+export function buildNorth(B, ground) { const job = northSteps(B, ground); while (!job.next().done); return B; }
+// (in four goes, a frame each: Candle Bay in two, Thole, Farwatch)
+export function* northSteps(B, ground) {
   // ---- Candle Bay: u along the shore, v inland (the water at -v)
   {
     const t = placeOf(TOWN), f = frameOf(t), y = TOWN.height, rnd = mulberry(311), on = (u, v) => Math.max(3, ground(t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v));
@@ -24,6 +26,7 @@ export function buildNorth(B, ground) {
       if (Math.abs(u + 6) > 24 || r !== 1) { const d = 7 + rnd() * 1.6, high = rnd() < 0.4, g = on(u, v), own = (u * 0.7548 + v * 0.5698 + 50) % 1; boards(u, v, g, Math.min(w, 12), d, high ? 5.7 : 3.4, (k < 0.5 ? RED : k < 0.82 ? YELLOW : k < 0.92 ? WHITE : BLUE).map(x => x * (0.75 + 0.4 * own)), { turn: (own - 0.5) * 0.35 + (townBend(u + 6) - townBend(u - 6)) / 12, dormers: high ? 0 : 1, chimneys: own > 0.7 ? 2 : 1, wing: own < 0.4 ? { x: (own < 0.2 ? -1 : 1) * w * 0.22, w: w * 0.4, d: 2.8, h: 2.3 } : undefined }); }
       u += w + 15 + rnd() * 14;
     }
+    yield;
     { const v = 74, g = on(0, v); T.at(0, v, g).hall({ w: 11, d: 24, eaves: 7, rise: 6.6, wall: WHITE, kind: 3, tone: SNOW, roof: 4, seed: 0.37, windows: 13, ends: 13, gable: true, over: 0.4, verge: 0.3 }); back().box(0, v - 15, g - 2, g + 17, 6, 6, WHITE, 0.1).drum(0, v - 15, g + 17, g + 34, 4.6, 0, 4, RED); }
     for (const [u, v, c] of [[-58, -52, RED], [-83, -70, YELLOW], [57, -44, WHITE], [58, -72, RED]]) { const seed = (u * 0.317 + 40) % 1; T.at(u, v, 0, 0, 1); boat(T, 15, 4.6, 1.8, 1.4, HULLS[(u + 90) % 6], seed); cabin(T, 2.6, 1.3, 3.2, 2.9, 2.9, seed); T.box(-4, 0, 1.3, 7.6, 0.2, 0.2, STEEL).box(-4, 0, 4.2, 4.5, 0.2, 3.6, STEEL); }
     for (let k = 0; k < 15; k++) { const u = -110 + k * 15.5 + rnd() * 5, v = -21 + rnd() * 15; T.at(u, v, y + 0.35, 0.9, 0.43); if (k % 3) for (let i = 0; i < 3; i++) T.box(i * 1.3, 0, 0, 0.4 * (1 + Math.floor(rnd() * 4)), 1.1, 0.8, pick([[0.05, 0.16, 0.34], [0.42, 0.33, 0.05], [0.13, 0.10, 0.07]]), 15.4); else T.blob(0, 0.3, 0, 1.6, 0.6, 1.1, [0.30, 0.12, 0.03], 7.4, rnd()); }
@@ -37,6 +40,7 @@ export function buildNorth(B, ground) {
     back();
     for (const [u, v] of [[118, 26], [138, 30]]) B.drum(u, v, y - 3, y + 10, 8, 8, 20, GREY).drum(u, v, y + 10, y + 11.6, 8.1, 0, 20, SNOW);
   }
+  yield;
   // ---- Thole: eleven houses along the road under the west wall, a church with its bell, stacks of wood, and the road itself, trodden grey through the snow
   {
     const t = placeOf(THOLE), f = frameOf(t), rnd = mulberry(1907), on = (u, v) => Math.max(3, ground(t.x + f.ax * u - f.az * v, t.z + f.az * u + f.ax * v)), T = townShapes(B, t, B.own); B.at(t.x, t.z, 0, f.ax, f.az);
@@ -46,6 +50,7 @@ export function buildNorth(B, ground) {
     // (the road, by the island's own metres)
     T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.20, 0.215, 0.24]); R.pad?.();
   }
+  yield;
   // ---- Farwatch: huts of insulated steel on legs, so that the snow blows through under them, and long drifts in the lee of whatever stands on the ground
   {
     const t = placeOf(STATION), y = STATION.height, rnd = mulberry(77), T = townShapes(B, t, B.own), CRAWLER = [0.42, 0.13, 0.025], PANEL = [0.50, 0.51, 0.50], TRODDEN = [0.17, 0.19, 0.225], flat = () => y + 0.15;

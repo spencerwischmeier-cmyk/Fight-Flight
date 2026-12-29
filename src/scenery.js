@@ -37,7 +37,7 @@ import { Life, STOVE } from './life.js';
 import { installPlaces } from './places.js';
 import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth, TOWN as BAY, STATION as WATCH, THOLE } from './north.js';
-import { buildNorth, northLamps } from './north-built.js';
+import { northSteps, northLamps } from './north-built.js';
 import { NORTH_PARS, NORTH_BEDS, NORTH_GROUND } from './north-ground.js';
 import { banners, bannerLook, airOf } from './north-air.js';
 import { behind, lost } from './behind.js';
@@ -1331,6 +1331,7 @@ export function install() {
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), speck(0, true));
     const flying = bannerLook(THREE, { ...shared, uFade: frost.fade }), windy = thing('snow off the ridges, stoves', flying, speck(0, true)); windy.renderOrder = 5.6; windy.frustumCulled = false;
     const plates = new Uint8Array(256 * 256 * 2), depthAt = (x, z) => isl.h[Math.round(Math.min(isl.n, Math.max(0, (z + isl.radius) / isl.cell))) * (isl.n + 1) + Math.round(Math.min(isl.n, Math.max(0, (x + isl.radius) / isl.cell)))];      // (heightAt says 0 for all water)
+    let huts9 = null, hutsJob = null;
     extras.push(() => {
       const M = bergMesh(), g = new THREE.BufferGeometry();
       for (const [name, a, n, unit] of [['position', M.pos, 3], ['normal', M.nor, 3], ['aShade', M.shade, 2, true], ['aIce', M.ice, 1, true]]) g.setAttribute(name, new THREE.BufferAttribute(a, n, unit));
@@ -1340,8 +1341,8 @@ export function install() {
       const t = new THREE.DataTexture(floeTexels(plates, 224, 256), 256, 256, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; floes.value = t;
     }, () => {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
-    }, () => {
-      const b = builder(), g = new THREE.BufferGeometry(); buildNorth(b, (x, z) => heightAt(islands, x, z));
+    }, () => { huts9 = builder(); hutsJob = northSteps(huts9, (x, z) => heightAt(islands, x, z)); hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => {
+      const b = huts9, g = new THREE.BufferGeometry(); huts9 = hutsJob = null;
       for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
       const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; stand.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
