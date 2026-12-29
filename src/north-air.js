@@ -12,7 +12,7 @@ export const airOf = sky => EACH[sky] ?? NONE;          // (nothing new is made 
 // The sharpest crests across the wind, high up, none within 420 m of another. [x, height, z, how long, how high, seed, 0]; then the stoves, whose last number is 1
 export function placesOf(isl, most = 30) {
   const { n, cell, h, radius } = isl, n1 = n + 1, found = [], di = Math.round(WIND[0] * 3), dj = Math.round(WIND[1] * 3);
-  for (let j = 4; j < n - 3; j++) for (let i = 4; i < n - 3; i++) {
+  for (let j = 4; j < n - 3; j += 2) for (let i = 4; i < n - 3; i += 2) {
     const y = h[j * n1 + i]; if (y < 420) continue;
     const a = h[(j - dj) * n1 + i - di], b = h[(j + dj) * n1 + i + di], sharp = y - Math.max(a, b); if (sharp > 26 && y >= h[(j - 1) * n1 + i] - 12 && y >= h[(j + 1) * n1 + i] - 12) found.push([i * cell - radius, y, j * cell - radius, sharp * (0.4 + y / 1000)]);
   }

@@ -547,7 +547,7 @@ ${ROCK}#ifndef NORTH
   if (rocky < 0.99 && uWornK > 0.0) wood = woodland(textureLod(uNoise, WOOD_AT(p), (lodM - 2.547932)).r + RAGGED, h, steep, 0.0, 0.0);
 #endif
 #ifdef NORTH
-  float glow9 = 0.0;
+  float glow9 = 0.0, fast9 = 0.0; vec3 ice9 = vec3(0.0);
 ${NORTH_GROUND}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
@@ -876,7 +876,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   amb = dayShade(amb, sunE, up, open, vShade.z);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
-  { float night9 = smoothstep(5.0, 6.8, uLamps), veil9 = uDayK.z * (1.0 - smoothstep(1.5, 4.0, sunE.g)); amb *= 1.0 + veil9 * mix(0.42 * dot(N.xz, uSunAz) - 0.30 * rocky + 0.6 * lift, 0.25 * dot(N.xz, uSunAz) + 0.85 * rocky + 0.6 * lift, night9); }      // (under a grey sky too there is a side the light comes from, and stone is dark against snow. By night the eye finds its way about in the stone as well: black, it was holes in the snow)
+  { float night9 = smoothstep(5.0, 6.8, uLamps), veil9 = uDayK.z * (1.0 - smoothstep(1.5, 4.0, sunE.g)); amb *= 1.0 + veil9 * mix(0.42 * dot(N.xz, uSunAz) - 0.30 * rocky + 0.6 * lift, 0.25 * dot(N.xz, uSunAz) + 0.38 * rocky + 0.6 * lift, night9); }      // (under a grey sky too there is a side the light comes from, and stone is dark against snow. By night the eye finds its way about in the stone as well: black, it was holes in the snow)
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
@@ -940,7 +940,10 @@ ${SEA_VEIL}
 
 #ifdef BASE
 ${AROUND_WET}#endif
-${SURF}  // haze: thick near the sea, thin up high
+${SURF}#ifdef NORTH
+  if (fast9 > 0.0) { col = mix(col, ice9 * (sunE * (max(uSunDir.y, 0.0) * vShade.x * vShade.z * 0.3183) + amb), fast9); alpha = max(alpha, fast9); }      // (the ice along the shores of the Sound: north-ground.js)
+#endif
+  // haze: thick near the sea, thin up high
 #ifdef STRUCT
   vec3 air = airColor(skyLut(normalize(vec3(rd.x, 0.004, rd.z))), uAmbSky, dist, uSunDir.y);
 #else

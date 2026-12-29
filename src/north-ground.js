@@ -11,6 +11,8 @@ export const NORTH_PARS = /* glsl */`
 uniform float uLamps, uCandle;             // (uCandle 0: Candle Bay has put its lamps out)
 #define CANDLE_BAY ${frame(TOWN)}
 #define THOLE_AT ${frame(THOLE)}
+// how far a place is in the shelter of the Long Sound, 0 to 1 (its line is nearly straight: metres along it, metres beside it)
+float sound9(vec2 at) { vec2 d = at - vec2(-3600.0, 3100.0); return smoothstep(100.0, 700.0, dot(d, vec2(0.821, -0.571))) * smoothstep(1350.0, 1050.0, abs(dot(d, vec2(0.571, 0.821)) - 150.0)); }
 vec2 inTown9(vec4 t, vec2 at) { vec2 d = at - t.xy; return vec2(dot(d, t.zw), dot(d, vec2(-t.w, t.z))); }
 `;
 export const NORTH_BEDS = /* glsl */`
@@ -83,7 +85,15 @@ export const NORTH_GROUND = /* glsl */`
     if (steep > 0.42) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * beds9 * smoothstep(0.02, 0.30, 1.1 * (fine - 0.5) + 1.7 * (down9.r - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
     snow = max(snow, 1.0 - smoothstep(0.02, 0.32, rocky));      // (where the ground is too gentle for the picture of rock there is no bare stone either: it was grey paint)
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
-    if (h < 7.0) { float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = 0.35 + 1.15 * smoothstep(0.42, 0.62, heathN + 0.5 * (mid - 0.5)), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9);
+    // (and in the shelter of the Sound the ice that has grown out from the shore: a white shelf ten to forty metres wide that rises and falls with the tide, cracked along the shore, broken off at its edge. `fast9` how much; it is laid over the water further down)
+    float calm9 = 0.0; if (h < 7.0 && h > -13.0) { calm9 = sound9(vIsle); if (calm9 > 0.0) { vec2 b9 = abs(inTown9(CANDLE_BAY, vIsle) - vec2(0.0, -40.0)); calm9 *= smoothstep(0.0, 40.0, max(b9.x - 150.0, b9.y - 75.0)); } }
+    if (calm9 > 0.0 && h < 1.0) {
+      float out9 = -h - 0.6 - 8.5 * calm9 * smoothstep(0.30, 0.66, 0.55 * mid + 0.45 * heathN + 0.16 * (fine - 0.5)), px9 = 0.05 + 0.7 * fwidth(vWorld.y);
+      float crack9 = min(abs(h + 1.1 + 1.6 * (mid - 0.5)), abs(h + 3.4 + 3.0 * (mid - 0.5))); fast9 = 1.0 - smoothstep(-px9, px9, out9);
+      ice9 = mix(vec3(0.505, 0.545, 0.595), vec3(0.330, 0.440, 0.495), smoothstep(0.46, 0.64, 0.6 * fine + 0.4 * streak)) * (0.86 + 0.28 * mid); ice9 = mix(ice9, vec3(0.070, 0.120, 0.140), 0.75 * (1.0 - smoothstep(0.05, 0.16 + px9, crack9 + 0.5 * abs(fine - 0.5))) * min(1.0, 0.25 / px9));
+      ice9 = mix(ice9, vec3(0.200, 0.370, 0.420), 0.8 * smoothstep(-0.55 - px9, 0.0, out9));
+    }
+    if (h < 7.0) { float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = mix(0.35 + 1.15 * smoothstep(0.42, 0.62, heathN + 0.5 * (mid - 0.5)), -1.0, calm9), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9);
       stone = mix(stone, mix(vec3(0.085, 0.092, 0.100), vec3(0.270, 0.320, 0.350), smoothstep(0.40, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9)); }
     snow *= 1.0 - 0.8 * fall9;
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
