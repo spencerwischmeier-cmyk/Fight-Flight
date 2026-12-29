@@ -87,7 +87,7 @@ export const NORTH_GROUND = /* glsl */`
     // snow lies where the stone gives it a hold. On a face it runs down in gullies, wide ones and fingers, the less of them the steeper it is; its edge is asked of every facet's own lean, crisp from near by; and a dusting lies on the ledges of the steepest wall
     float edge9 = mix(0.018, 0.074, smoothstep(0.3, 5.0, max(metres, 0.6 * exp2(far)))), gully = down9.g, torn9 = 0.070 * (streak - 0.5) + 0.052 * cut.y * rocky;      // (nothing here may jump from one triangle to the next, as the finest noise does where the mesh gets steep: a slope that just holds its snow had black bars on it, cut with a ruler)
 
-    float chips9 = steep < 0.36 ? mix(soil.b, 0.5, smoothstep(0.17, 0.36, steep)) : 0.5;      // (broken stone lies on the ground, not on a wall: there its photograph was a net thrown over the snow)
+    float chips9 = soil.b; if (steep > 0.17) chips9 = mix(soil.b, 0.5, smoothstep(0.17, 0.36, steep));      // (broken stone lies on the ground, not on a wall: there its photograph was a net thrown over the snow)
     float hold9 = 0.31 - steep - torn9 - 0.23 * (mid - 0.5) - 0.14 * (heathN - 0.5) + 0.62 * (gully - 0.5) - 0.07 * spur, snow = smoothstep(-edge9, edge9, hold9);
     if (steep > 0.14) { float run9 = gully - torn9 - 0.41 - 0.42 * smoothstep(0.25, 0.75, steep); snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, run9)); hold9 = max(hold9, run9); }
     // (from near by it does not end as if torn off: it thins out. First the stone shows through it grey, then only what leans up and what lies deep between the facets is white)
@@ -134,7 +134,7 @@ export const NORTH_GROUND = /* glsl */`
     bump *= mix(1.0, 0.35, snow);
     // (uEase: a phone that has to save lets them go first, and the crusts with them)
     // (blocks that have come down the walls lie at their feet and stick out of the snow, a few have rolled on far over the open ground; along the shore the ice has pushed them up)
-    float chance9 = 0.0, far8 = 0.95 - 0.60 * uEase; if (metres < far8 && uPlain < 0.5 && snow > 0.25 && vNormal.y > 0.69 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
+    float chance9 = 0.0, far8 = 0.95 - 0.60 * uEase; if ((steep > 0.055 || h < 9.0) && metres < far8 && uPlain < 0.5 && snow > 0.25 && vNormal.y > 0.69 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
     if (chance9 > 0.03) {
       vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.42 * far8, far8, metres);
       if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.62, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
