@@ -32,7 +32,7 @@ export const SHAPES = {
 
 // What makes a closed forest is made of (tools/bakejungle.py draws them in this order): how wide the small and the great ones of it are, what tones its leaves have (leafOf in delta-roof.js), and how many in a hundred it is of the wood at large
 //          a broad one, a small dense one, feathery plates, great leaves on open boughs, one grown over with creepers, palms, a half bare one, bamboo
-export const MAKES = [[15, 27, 0.10, 0.80, 25], [7.5, 13, 0.02, 0.30, 21], [12, 23, 0.62, 0.86, 13], [9, 15, 0.55, 0.90, 10], [10, 19, 0.25, 0.70, 14], [10, 15, 0.30, 0.52, 6], [11, 19, 0.91, 0.97, 3], [10, 16, 0.66, 0.84, 8]];
+export const MAKES = [[16, 28, 0.10, 0.80, 28], [9.5, 15, 0.02, 0.30, 20], [13, 23, 0.62, 0.86, 11], [12, 17, 0.55, 0.90, 9], [12, 20, 0.25, 0.70, 15], [12, 17, 0.30, 0.52, 6], [12, 19, 0.91, 0.97, 2], [12, 18, 0.66, 0.84, 9]];
 const GREAT = [[0.20, 0.78], [0.40, 0.84], [0.62, 0.93], [0.05, 0.45]], sum = MAKES.reduce((a, m) => a + m[4], 0), upTo = MAKES.map((m, k) => MAKES.slice(0, k + 1).reduce((a, q) => a + q[4], 0) / sum), gl = v => Number(v).toFixed(4);
 const MAKES_GLSL = `${LEAF_GLSL}const vec4 MAKE[8] = vec4[8](${MAKES.map(m => `vec4(${m.slice(0, 4).map(gl).join(', ')})`).join(', ')}); const float UPTO[8] = float[8](${upTo.map(gl).join(', ')}); const vec2 GREAT[4] = vec2[4](${GREAT.map(g => `vec2(${g.map(gl).join(', ')})`).join(', ')}); const int WETS[4] = int[4](5, 5, 7, 3);`;
 const TILES = 120, MANY = 240, SIDE = 6;                 // patches in the picture at most (of crowns MANY: a forest is made of them); cells a side of one
@@ -108,7 +108,7 @@ void main() {
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
   // (which make: by the dice, and by what grows here. No tree stands in a creek)
   if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
-  wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.32 * grows1.y - 0.18 * grows1.x);
+  wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
   from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
@@ -205,7 +205,7 @@ void main() {
   alb = vLeaf;
 #endif
 #if CROWN == 2
-  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.150, 0.136, 0.116); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086), bark); thin *= 1.0 - bark; }
+  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.090, 0.082, 0.070); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086), bark); thin *= 1.0 - bark; }
 #elif CROWN == 4
   alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.200, 0.132, 0.030), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
   alb = mix(alb, vec3(0.50, 0.53, 0.57), vOwn.x * 0.75 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));

@@ -3,7 +3,7 @@
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
-import { LEAF_GLSL, WATER_GLSL, roofWords } from './delta-roof.js';
+import { CLIFF_GLSL, LEAF_GLSL, WATER_GLSL, roofWords } from './delta-roof.js';
 import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const LEAF = [0.038, 0.055, 0.0205];      // (the green all its trees are measured from)
@@ -27,11 +27,7 @@ export const AREA = {
   // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
   { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = vec3(0.245, 0.190, 0.118) * (0.84 + 0.34 * fine), mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
       float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); alb = mix(alb, lie, bank1 * 0.92); gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }
-  // the wall of the tableland and the teeth: what ten thousand rains have drawn down them: black skins, broad and thin, from the lip to the foot; ochre where it is dry, moss in the seams
-  if (rocky > 0.02 && steep > 0.25) { float turn7 = floor(atan(flat1.z, flat1.x) * 1.2732395 + 0.5) * 0.7853982, run7 = dot(p, vec2(-sin(turn7), cos(turn7))), tall7 = smoothstep(0.25, 0.55, steep) * min(rocky * 1.4, 1.0);
-    float s7 = textureGrad(uNoise, vec2(run7 / 83.0, vWorld.y / 1300.0), vec2(metres / 83.0, 0.0), vec2(0.0, metres / 1300.0)).g, t7 = textureGrad(uNoise, vec2(run7 / 23.0 + 0.3, vWorld.y / 520.0), vec2(metres / 23.0, 0.0), vec2(0.0, metres / 520.0)).r, u7 = textureLod(uNoise, vec2(run7, vWorld.y * 1.7) / 190.0, max(0.0, log2(metres * 128.0 / 190.0))).b;
-    alb *= mix(vec3(1.0), vec3(1.22, 1.02, 0.74), tall7 * smoothstep(0.45, 0.70, u7)); alb *= mix(vec3(1.0), vec3(0.30, 0.30, 0.31), tall7 * smoothstep(0.50, 0.64, 0.62 * s7 + 0.38 * t7)); alb = mix(alb, vec3(0.040, 0.052, 0.020), 0.75 * tall7 * smoothstep(0.56, 0.68, 0.5 * u7 + 0.5 * t7) * smoothstep(0.98, 0.70, steep)); }
-  // rice under water: small crooked plots between banks one walks on; some are young and green, some are cut, some are sky
+${CLIFF_GLSL}  // rice under water: small crooked plots between banks one walks on; some are young and green, some are cut, some are sky
   float rice = smoothstep(0.24, 0.36, min(w.z, w.w)) * smoothstep(-24.0, -40.0, shoreM) * (1.0 - smoothstep(0.10, 0.25, steep)); if (rice > 0.01) {
     float turn2 = floor(mid * 5.0) * 0.9; vec2 q2 = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5)) * land + vec2(26.0 * (mid - 0.5), 22.0 * (mid - 0.5) + 3.0 * (fine - 0.5)); q2.x += 13.0 * step(1.0, mod(floor(q2.y / 24.0), 2.0)); vec2 s2 = vec2(41.0, 24.0), c2 = floor(q2 / s2), f2 = (q2 / s2 - c2) * s2; float e2 = min(min(f2.x, s2.x - f2.x), min(f2.y, s2.y - f2.y)), own2 = fract(sin(dot(c2, vec2(127.1, 311.7))) * 43758.5), soft2 = max(0.5, metres);
     vec3 crop = own2 < 0.18 ? vec3(0.040, 0.046, 0.032) : own2 < 0.94 ? mix(vec3(0.048, 0.072, 0.021), vec3(0.092, 0.100, 0.036), fract(own2 * 9.7)) : vec3(0.120, 0.092, 0.052); float wet2 = own2 < 0.18 ? 1.7 : own2 < 0.60 ? 0.6 : 0.0, path2 = 1.0 - smoothstep(1.3 - soft2 * 0.5, 1.3 + soft2, e2); path2 *= min(1.0, 2.6 / (1.0 + metres));
