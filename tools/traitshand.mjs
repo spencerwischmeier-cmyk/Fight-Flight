@@ -8,7 +8,7 @@ const v = new THREE.Vector3();
 // game: the test's own; skill(): { stick }: 1 for the best of them. Gives { slow, begin(), step() }
 export async function traitHand(what, { game, on, emit, skill }) {
   const [id, use = '1'] = what.split(':'), a = [...ALL_THIRD, ...AIRFRAMES].find(x => x.id === id), C = game.combat, f = game.flight; if (!a) throw new Error('no aircraft ' + id);
-  game.controls = { on: {}, pad: true, held() {} }; game.jet = { scene: new THREE.Scene(), airframeId: id, model: { anchors: { flames: [new THREE.Vector3(0, 0, 8)] }, size: { span: 12, length: 17 } } }; game.progress = { ...game.progress, flying: use === '1' ? a : { ...a, trait: null }, airframe: fighting(a) };
+  game.controls = { on: {}, pad: true, held() {} }; game.jet = { far: {}, paint: { map: null, orm: null }, scene: new THREE.Scene(), airframeId: id, model: { anchors: { flames: [new THREE.Vector3(0, 0, 8)] }, size: { span: 12, length: 17 } } }; game.progress = { ...game.progress, flying: use === '1' ? a : { ...a, trait: null }, airframe: fighting(a) };
   if (a.trait) await wantTrait(id); const T = installTraits(game, on, emit), key = d => game.controls.on.trait(d); let answered = new Map(), held = 0; for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0));
   const near = r => { let n = 0; for (const e of C.enemies) if (e.alive && !e.ship && e.pos.distanceTo(f.pos) < r) n++; return n; };
   const comes = () => { let m = null, d = 1e9; for (const x of C.missiles) if (x.alive && !x.mine && x.target === PLAYER_TARGET) { const q = x.pos.distanceTo(f.pos); if (q < d) { d = q; m = x; } } return m && { m, d }; };

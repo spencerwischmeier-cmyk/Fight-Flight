@@ -32,7 +32,7 @@ export default T => {
     press() { due = 0.12; T.pose(1); T.play('bayDoor', { gain: 0.8, rate: 1.2 }); if (height() > 600 && T.now > told + 20) { told = T.now; T.said('Too high: get under 2,000 feet'); } }, stop() { T.pose(0); },
     shift(v) { for (const s of seeds) s.pos.add(v); },
     // while the row falls and burns the eye climbs a little behind him and looks down over his back, or his own tail would hide the road
-    camera(camera) { if (look <= 0.001) return; const m = T.game.rig?.mode; if (m !== 'chase' && m !== 'close') return; const k = look * look * (3 - 2 * look); camera.position.addScaledVector(T.f.up, (m === 'close' ? 2.6 : 4.4) * k); camera.rotateX(-0.085 * k); camera.updateMatrixWorld?.(); },
+    camera(camera) { if (look <= 0.001) return; const m = T.game.rig?.mode; if (m !== 'chase' && m !== 'close') return; const k = look * look * (3 - 2 * look); camera.position.addScaledVector(T.f.up, (m === 'close' ? 2.2 : 3.6) * k); camera.rotateX(-0.075 * k); camera.updateMatrixWorld?.(); },
     tick(dt, on) {
       const up = on || seeds.some(s => s.up); if (burns > 0 && !up) burns -= dt; look = clamp(look + (up || burns > 0 ? dt * 1.6 : -dt * 0.9), 0, 1);
       if (on) for (due -= dt; due <= 0; due += T.num('every', 0.125)) drop();
