@@ -24,17 +24,17 @@ const WOODS = /* glsl */`
     if (grow5 > 0.02) {
       float sink5 = (1.0 - smoothstep(0.05, 0.80, grow5)) * 19.0 + 22.0 * max(smoothstep(0.42, 0.16, metres), smoothstep(330.0, 170.0, dist) * smoothstep(0.32, 0.48, steep)) + 7.0 * (fine - 0.5) + 9.0 * (mid - 0.5);      // (thin woods are low ones: only the tops of the picture stand out of the ground)
       bool turn5 = vSlow.y + 0.35 * (mid - 0.5) > 0.5; mat2 m5 = (turn5 ? mat2(0.81, 0.586, -0.586, 0.81) / 1.13 : mat2(1.0)) / ${WIDE.toFixed(1)};      // (taking turns by the hectare, so that no piece of it is seen to come again)
-      float lod5 = max(0.0, log2(metres * 3.84) - 0.5), far5 = smoothstep(2.4 - 1.2 * uEase, 6.0 - 3.4 * uEase, metres);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
-      // (and pulled about by up to thirty metres, slowly: two hundred metres of forest laid side by side were rows, and from seven hundred metres up the woods were combed. Round 38)
-      vec2 g5 = -Ng.xz / max(Ng.y, 0.30), bent5 = p + 66.0 * (textureLod(uNoise, p / 470.0 + 0.3, 3.0).rb - 0.5);
+      // (how much of the wood a point covers along the glance: at a flat angle several times what it covers across it. Asked with the mean of the two, tree tops fell between the points and what was left were rows, and from seven hundred metres up every wood was combed. Round 38)
+      float wide5 = max(metres, 0.62 * max(length(goX), length(goY))), lod5 = max(0.0, log2(wide5 * 3.84) - 0.5), far5 = smoothstep(1.7 - 0.7 * uEase, 4.6 - 2.2 * uEase, wide5);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
+      vec2 g5 = -Ng.xz / max(Ng.y, 0.30);
       // how high a glance still is over the ground, a metre before it gets there; and the first tree on its way
       float k5 = max(dot(rd.xz, g5) - rd.y, 0.12), s5 = min(25.0 / k5, 110.0), step5 = s5 / 11.0, last5 = 1.0, over5 = -1.0; vec2 q5 = p;
-      if (metres < 6.0 - 3.4 * uEase) for (int i = 0; i < 11; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (bent5 - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
-      s5 = max(s5, 0.0); q5 = p - rd.xz * s5; vec2 on5 = bent5 - rd.xz * s5; vec4 c5 = textureLod(uCrowns, m5 * on5, max(lod5 - 0.3, 0.0)); vec2 n5 = (c5.rg - 0.498) * 2.0; if (turn5) n5 = n5 * mat2(0.81, 0.586, -0.586, 0.81);
-      float up5 = c5.a * ${TALL.toFixed(1)} - sink5, high5 = max(s5 * k5, 0.0); roof = mix(over5 > 0.0 ? 1.0 : 0.0, smoothstep(-2.5, 3.5, up5), max(far5, step(6.0 - 3.4 * uEase, metres)));
+      if (wide5 < 4.6 - 2.2 * uEase) for (int i = 0; i < 11; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (p - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
+      s5 = max(s5, 0.0); q5 = p - rd.xz * s5; vec4 c5 = textureLod(uCrowns, m5 * q5, max(lod5 - 0.3, 0.0)); vec2 n5 = (c5.rg - 0.498) * 2.0; if (turn5) n5 = n5 * mat2(0.81, 0.586, -0.586, 0.81);
+      float up5 = c5.a * ${TALL.toFixed(1)} - sink5, high5 = max(s5 * k5, 0.0); roof = mix(over5 > 0.0 ? 1.0 : 0.0, smoothstep(-2.5, 3.5, up5), far5);
       // the light that comes over the trees before it
       float len5 = max(length(uSunDir.xz), 0.05), rise5 = max(uSunDir.y / len5 - dot(g5, uSunAz), 0.05), lit5 = 1.0;
-      if (far5 < 1.0 && uEase < 0.9) { float a5 = textureLod(uCrowns, m5 * (on5 + uSunAz * 3.2), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 3.2 * rise5, b5 = textureLod(uCrowns, m5 * (on5 + uSunAz * 8.0), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 8.0 * rise5; lit5 = 1.0 - 0.86 * smoothstep(-1.0, 3.0, max(a5, b5)); }
+      if (far5 < 1.0 && uEase < 0.9) { float a5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 3.2), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 3.2 * rise5, b5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 8.0), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 8.0 * rise5; lit5 = 1.0 - 0.86 * smoothstep(-1.0, 3.0, max(a5, b5)); }
       // stands of them darker or paler, a yellow larch here and there, more of them high up
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, max(0.85 * gold5, 0.13 * smoothstep(0.50, 0.60, stand5 + 0.10 * (one5 - 0.4)) * smoothstep(1300.0, 950.0, h)));      // (and low in the valleys whole stands with beech and birch among them, a shade more yellow)
