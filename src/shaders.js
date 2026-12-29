@@ -336,7 +336,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
   float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
        // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
   float per1 = 1.0 / hlen, down1 = 1.0 / max(-rd.y, 1e-4), begin1 = 0.35 + jitter, dim1 = (1.0 + 1.5 * sunward) * (MIST && !below ? 1.8 : 1.0), fold1 = FOLD * max(uDrift.z, 0.4), rim1 = uDrift.z * (1.0 - 0.25 * toward), lump0 = 0.50 - 0.06 * uDrift.z;
-  float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); ph0 *= 1.0 + 0.25 * lowSun; ph1 *= (0.40 + 0.22 * toward) * (1.0 - 0.10 * lowSun); ph2 *= 0.60 - 0.25 * lowSun; float far2 = 0.085 + 0.06 * toward; numbers(below);
+  float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); ph0 *= 1.0 + 0.25 * lowSun; ph1 *= (0.40 + 0.22 * toward) * (1.0 - 0.10 * lowSun); ph2 *= 0.60 - 0.17 * lowSun; float far2 = 0.085 + 0.06 * toward; numbers(below);
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
@@ -428,7 +428,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       if (on < 0.5) len *= turn;            // (where a stride ended: the cloud's edge is here or a little behind, so the stretch is short)
       float Tr = 1.0 - sd.x * (1.0 - exp(-d * SIGMA * len));
       float wgt = T * (1.0 - Tr);
-      S += wgt * L; wsum += wgt; lit1 += wgt * deep; dsum += wgt * t; fsum += wgt * exp(-t * murk * (1.0 + t * 2.27273e-5) * (1.0 + base1 / (1.0 + 900.0 * h * h))); if (first < 0.0) first = t;
+      S += wgt * L; wsum += wgt; lit1 += wgt * sqrt(deep); dsum += wgt * t; fsum += wgt * exp(-t * murk * (1.0 + t * 2.27273e-5) * (1.0 + base1 / (1.0 + 900.0 * h * h))); if (first < 0.0) first = t;
       T *= Tr;
       grow = on = 1.0; seek = back = 0.0;
       t += len + 0.01;
@@ -443,7 +443,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
   }
   T = max(0.0, (T - 0.055) / 0.945);            // the march stops just short of opaque; finish the job
   // (round 39: and what a low sun does not reach is lit by the whole blue sky: gold on the one side, slate and lilac on the other. All the light that wanders through a cloud was as red as the sun, and dusk's were peach all over, modelled in one clay)
-  if (lowSun * wsum > 1e-5) S = mix(S, vec3(0.82, 0.93, 1.21) * dot(S, vec3(0.30, 0.59, 0.11)), 0.60 * lowSun * (1.0 - lit1 / wsum));
+  if (lowSun * wsum > 1e-5) S = mix(S, vec3(0.82, 0.93, 1.21) * dot(S, vec3(0.30, 0.59, 0.11)), 0.64 * lowSun * (1.0 - lit1 / wsum));
   dist = wsum > 1e-5 ? dsum / wsum : max(tMax, 20000.0); vec3 low3b = exp(vec3(-0.018, -0.1575, -0.405) * lowSun);
   // inside a cloud there is only the grey a few metres off: let its thick and thin places go by as dark and light, and now and
   // then a thin one show what is behind it (one read of the noise, and only for a ray that begins in cloud)
