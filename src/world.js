@@ -239,7 +239,9 @@ export class World {
     // (round 37: and a sun at the horizon is not brick red on them: what comes round it from the whole bright sky there is gold. All of dusk's clouds were one salmon)
     const low = 0.27 * (1 - Math.min(1, Math.max(0, (a.sunDir.y - 0.03) / 0.12))) * (a.sunDir.y > 0 ? 1 : 0);
     c.uSunE.value.set(e[0] + (y - e[0]) * high + (1.12 * y - e[0]) * low, e[1] + (y - e[1]) * high + (1.04 * y - e[1]) * low, e[2] + (y - e[2]) * high + (0.78 * y - e[2]) * low).multiplyScalar(this.cloudSun);
-    c.uAmbTop.value.set(a.ambSky[0], a.ambSky[1], a.ambSky[2]).multiplyScalar(1.0 * this.cloudAmb);
+    // (round 39: under a covered sky what lights a cloud is the cover, not the blue: in the greys of the delta, the sands and the peaks its clouds were blue paper before white)
+    const S = a.ambSky, grey = this.covered = look ? 0.7 * Math.max(0, 1 - look.disc / 60) * Math.max(0, 1 - 4 * look.stars) : this.covered ?? 0, l = (0.2126 * S[0] + 0.7152 * S[1] + 0.0722 * S[2]) * grey, k = 1 - grey;
+    c.uAmbTop.value.set(S[0] * k + 0.985 * l, S[1] * k + l, S[2] * k + 1.035 * l).multiplyScalar(this.cloudAmb);
     c.uAmbBot.value.set(a.ambHorizon[0], a.ambHorizon[1], a.ambHorizon[2]).multiplyScalar(0.3 * this.cloudAmb);
     const eh = a.sunIrradiance(10.5);
     b.uSunEHigh.value.set(eh[0], eh[1], eh[2]);
