@@ -635,6 +635,7 @@ const fly = secs => { game.time += secs; };
   row('gw34').focus(); check('looked at, it is new no longer', p.fresh.join() === 'gw34'); H.close(); check('...nor the other', !p.fresh.length && !up('hg-dark'));
   p.select('jet', 'sf26');
   // it is won: at the end of the flight a card says so, and takes the pilot to it
+  for (const a of AIRFRAMES) if (a.prize === PRIZE.prize && a.id !== PRIZE.id && !p.owns('jet', a.id)) p.record.owned.jets.push(a.id);      // (the Nightwharf brings two since round 42: the other one he has already, so that the card is of this one)
   game.begin({ mode: 'nightwharf' }); fly(60); emit('mission:end', { id: 'nightwharf', won: true, rank: 'B', score: 5000, damage: 30, losses: 0 });
   emit('frame', 1); check('nothing is put up in the middle of a flight', !up('rise'));
   game.end();
