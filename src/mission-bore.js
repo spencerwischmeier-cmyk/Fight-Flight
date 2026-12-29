@@ -20,7 +20,7 @@ export const BORE44 = {
   brief: ['a54Brief1', 'b54Brief2', 'v54Brief3'],
   expect: 'Stay low behind the goods train, and follow it into the mountain. The walls keep you off: fly for the lamps, and shoot the cranes in the roof. Then turn round over the pass and come back in from the top.',
   suits: { by: 'turn', text: 'One that turns well is back at the mouth sooner. In the tunnel all of them are alike.' },
-  lives: 5, par: 230, ranks: { S: 9500, A: 8000, B: 6000, easy: { S: 7800, A: 6800, B: 5000 }, hard: { S: 11000, A: 9000, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 8900, A: 8100, B: 6000, easy: { S: 6750, A: 6000, B: 4500 }, hard: { S: 10800, A: 9600, B: 7000 } },
   hints: { down: 'Slow down before the mouth, and stay in the middle. A wall costs you a little, not the flight.' },
   bar: 'Seen', barOnly: true, look: 'snow', words: { 'The goods train': 'TRAIN', 'Into the mountain': 'IN HERE', 'Crane': 'CRANE', 'The last crane': 'LAST CRANE', Out: 'OUT' }, goal: { island: 'The Great Bore', reach: 6000 },
   start: { at: { ...over(spot(START, -30), 150), toward: spot(START + 900, -30) } },
@@ -62,12 +62,12 @@ export const BORE44 = {
     },
     {
       goal: 'Out, under the gate', plan: 'Out, before the gate is down', mood: 'boss',
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
       done: { toast: 'Out, in the sleet', say: 'w54There' }, rest: 0,
     },
     {
       goal: 'Away from the mountain', plan: false, mood: null,
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
     },
   ],
   plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
@@ -144,7 +144,7 @@ export class Bore44 extends Deep {
   _eyes(dt) {
     const P = this.C.player, q = this.map(P.pos, this._mq ??= {}), b = LINE.beside(q.x, q.z, P.pos.y, this._mb ??= {}), high = !b || b.up > 260, ahead = b && this.goods && b.s > this.goods.s + 250, v = high ? (b && b.up < 420 ? 0.10 : 0.17) : ahead ? 0.16 : -0.13; this.high = high;
     this.seen = clamp(this.seen + v * this.pick({ easy: 0.7, normal: 1, hard: 1.35 }) * dt, 0, 1); this.sure = this.seen; if (this.seen > 0.55 && v > 0 && !this.warned) { this.warned = true; this.tell.toast(ahead ? 'Stay behind the train' : 'Too high: down to the train', 'bad'); this.tell.beep?.(620, 0.2, 0.12); } if (this.seen < 0.2) this.warned = false;
-    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
+    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('Seen: there are guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
   }
   again() { // shot down: in it he begins again before the mouth he came in by; outside where the part begins
     const n = this.phase; if (n < 1) return false; const p = n === 6 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { const o = this.mouth?.s === U ? this.m.phases[3].at : this.m.phases[7].at; this.tell.setOff(this.goal.x + o.x, o.y, this.goal.z + o.z, o.toward.x - o.x, o.toward.z - o.z); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;
