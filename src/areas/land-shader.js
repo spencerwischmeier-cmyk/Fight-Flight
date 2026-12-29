@@ -86,14 +86,14 @@ const RIVER_GLSL = A => { const R = A.river ?? {}, c = v => `vec3(${v.map(x => N
     vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.74 + 0.52 * silt) * mix(vec3(1.0), vec3(1.34, 1.22, 1.02), bed9 * (0.5 + 0.5 * calm9));
 ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.8 + 0.4 * silt), dark9); }
 ` : ''}    // (froth in threads: along the banks and where two waters rub; and what the river carries down, in rafts)
-    { float s9 = shoreM + 170.0 * r3.x + 46.0 * r2.x + 9.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.02, 0.20, r2.y + 0.7 * r3.y + 0.06); foam9 = 0.34 * line9;
+    { float s9 = shoreM + 74.0 * r3.x + 17.0 * r2.x + 3.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.04, 0.30, 0.5 * r2.y + r3.y + 0.06); foam9 = 0.24 * line9;
       float raft9 = smoothstep(0.17, 0.25, r1.x * 0.7 + r1.y * 0.5 + 0.35 * line9) * smoothstep(0.10, 0.20, r2.y + 0.6 * r3.y) * (1.0 - smoothstep(1.0, 3.5, metres)); body = mix(body, vec3(0.045, 0.040, 0.018), 0.85 * raft9 * line9); }
     // white water: over a fall it comes away from the lip brown and whole, breaks, and falls in long torn heads; under it and in rapids it boils
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {
-      float froth = 0.50 * textureLod(uNoise, p / 31.0 + vec2(0.0, uTime * 0.05), l1).g + 0.50 * textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 103.0 + vec2(0.0, uTime * 0.012), l2).r + 1.0 * r1.x, down9 = max(${Number(R.lip ?? 300).toFixed(1)} - vWorld.y, 0.0), t9 = sqrt(down9 * 0.204);
+      float froth = 0.40 * textureLod(uNoise, p / vec2(17.0, 61.0) + vec2(0.3 * r2.x, -uTime * 0.07), max(0.0, l1)).g + 0.36 * textureLod(uNoise, p / vec2(47.0, 151.0) + vec2(0.3 * r2.y, -uTime * 0.03), max(0.0, l1 - 0.6)).r + 0.24 * textureLod(uNoise, p / 9.0 + vec2(0.0, -uTime * 0.2), l0).b + 0.5 * r1.x, down9 = max(${Number(R.lip ?? 300).toFixed(1)} - vWorld.y, 0.0), t9 = sqrt(down9 * 0.204);
       float a9 = textureGrad(uNoise, vec2(land.x / 61.0, (t9 - uTime) * 0.13), vec2(metres / 61.0, 0.0), vec2(0.0, metres * 0.02)).r, b9 = textureGrad(uNoise, vec2(land.x / 19.0 + 0.4 * a9, (t9 - uTime) * 0.29 + 0.3), vec2(metres / 19.0, 0.0), vec2(0.0, metres * 0.03)).g, c9 = textureGrad(uNoise, vec2(land.x / 5.7, (t9 - uTime) * 0.62), vec2(metres / 5.7, 0.0), vec2(0.0, metres * 0.05)).b;
       float fell9 = smoothstep(2.0, 34.0, down9), sheet9 = 0.46 * a9 + 0.34 * b9 + 0.20 * c9, torn9 = smoothstep(0.40 - 0.10 * fell9, 0.60, sheet9);
-      float pool9 = smoothstep(0.66 - 0.50 * white9, 0.88 - 0.38 * white9, froth); foam9 = mix(max(foam9, pool9 * smoothstep(0.0, 0.25, white9)), torn9 * mix(0.25, 1.0, fell9), fallK);
+      float pool9 = smoothstep(0.70 - 0.42 * white9, 1.02 - 0.30 * white9, froth); foam9 = mix(max(foam9, pool9 * smoothstep(0.0, 0.25, white9)), torn9 * mix(0.25, 1.0, fell9), fallK);
       vec3 white1 = mix(${c(R.foam ?? [0.62, 0.58, 0.50])}, vec3(0.80, 0.79, 0.75), 0.75 * fallK * fell9); body = mix(body * mix(1.0, 1.7, fallK), white1, clamp(foam9, 0.0, 1.0)); body *= 1.0 - 0.62 * fallK * fell9 * (1.0 - clamp(torn9, 0.0, 1.0)); }
     else body = mix(body, ${c(R.foam ?? [0.62, 0.58, 0.50])}, clamp(foam9, 0.0, 1.0));
     alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);${A.grounds.some(g => g.picture === 'crowns') ? ' lean5 *= 1.0 - river; reach5 = mix(reach5, 1.0, river); roof *= 1.0 - river;' : ''}
@@ -104,7 +104,7 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
     vec3 r9 = reflect(rd, rN); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud); far9 = mix(far9, dayShade(far9, sunE, 1.0, 1.0, vCloud), 0.0);
     // the trees on the bank the glance is thrown to: how far that is, asked of the picture of shores forty metres on
-    { float on9 = (texture2D(uOpen, uv + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
+    { float on9 = (texture2D(uOpen, uv2 + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
       float in9 = smoothstep(1.25, 0.75, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9); far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
     float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; col = mix(col, col * (1.0 - f9) + far9 * f9 + sunE * sun * spark9 * (0.06 + f9), river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
   }
@@ -112,8 +112,8 @@ const RIVER_LIGHT = (A, L) => /* glsl */`
 // ---- mist that hangs in the valleys (AREA.mist(x, z, h): how thick, 0 to 1; AREA.mistHigh: metres it stands over the ground): thick to whoever looks along it, thin to who looks down into it, in wisps that drift
 const MIST_GLSL = A => /* glsl */`
   if (lies.b > 0.004) {
-    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.40 * bank9)' : ''};
-    float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * 0.0042); float low7 = max(dot(rd, uSunDir), 0.0);
+    float wisp = 0.55 * textureLod(uNoise, p / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, p / 390.0 - uTime * vec2(0.0019, -0.0008), max(0.0, log2(metres * 128.0 / 390.0))).g, thick = smoothstep(0.34, 0.80, lies.b * 0.62 + wisp * 0.72) * lies.b * inside * uMistK${A.water ? ' * (1.0 - 0.40 * bank9)' : ''}${A.grounds.some(g => g.picture === 'crowns') ? ' * (1.0 - 0.5 * roof)' : ''};
+    float through = min(${Number(A.mistHigh ?? 45).toFixed(1)} / max(abs(rd.y), 0.02), min(dist, 380.0)), k7 = 1.0 - exp(-through * thick * ${Number(A.mistThick ?? 0.0042).toFixed(4)}); float low7 = max(dot(rd, uSunDir), 0.0);
     vec3 lit7 = vAir * 0.92 + vSunE * vCloud * mix(0.3, 1.0, shadow) * (0.012 + 0.10 * low7 * low7 * low7); col = mix(col, lit7, clamp(k7, 0.0, 0.96));      // (it has the colour of the air itself, or a dark forest would go white in it)
   }
 `;
@@ -168,15 +168,16 @@ void main() {
   { float wide = max(length(fwidth(p)), 0.02); metres = max(sqrt(abs(goX.x * goY.y - goX.y * goY.x)), 0.26 * wide); } lodM = log2(metres);
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
   float mid = texture2D(uNoise, q / 330.0).r, big = vSlow.x, fine = textureLod(uNoise, q / 41.0, lodM + 2.632268).g;
+  // (each picture's first point lies on the country's first point, and a picture's point has its middle half a point in: uv; those with a point every forty metres: uv2)
   // the lie of the ground, from the picture of it (finer than the squares it is drawn with); past the country's edge from those
-  vec2 uv = land / (2.0 * uHalf) + 0.5; float inside = 1.0 - smoothstep(uHalf - 640.0, uHalf - 64.0, max(abs(land.x), abs(land.y)));
+  vec2 uv = land / (2.0 * uHalf) + 0.5 + ${(0.5 * A.cell / A.size).toFixed(9)}, uv2 = uv + ${(0.5 * A.cell / A.size).toFixed(9)}; float inside = 1.0 - smoothstep(uHalf - 640.0, uHalf - 64.0, max(abs(land.x), abs(land.y)));
   vec3 flat1 = normalize(cross(goY3, goX3)); if (flat1.y < 0.0) flat1 = -flat1; vec3 Ng = flat1, vNormal; vec4 how = vec4(0.0, 0.0, 0.0, 0.5); vec2 shadeAt = vec2(1.0);${rivers || mist ? ' vec4 lies = vec4(1.0, 0.0, 0.0, 0.0); vec2 run0 = vec2(0.0);' : ''}
   if (inside > 0.0) {
     vec2 ws = (texture2D(uLean, uv).rg - 0.50196) * 2.00787; ws *= abs(ws) * 6.0; Ng = normalize(mix(flat1, normalize(vec3(-ws.x, 1.0, -ws.y)), inside));
     // (where one ground gives way to another the line is torn by the size of a tuft and wanders by the size of a house: the picture of them has a point every twenty metres)
     vec2 stray = vec2(fine - 0.5, mid - 0.5) * vec2(26.0, 30.0) * (1.0 - smoothstep(12.0, 40.0, metres));
     how = texture2D(uGround, uv + stray / (2.0 * uHalf));
-    ${rivers || mist ? 'lies = texture2D(uOpen, uv); shadeAt = vec2(texture2D(uShade, uv).r, lies.r); run0 = ws / 0.06;' : 'shadeAt = vec2(texture2D(uShade, uv).r, texture2D(uOpen, uv).r);'}
+    ${rivers || mist ? 'lies = texture2D(uOpen, uv2); shadeAt = vec2(texture2D(uShade, uv).r, lies.r); run0 = ws / 0.06;' : 'shadeAt = vec2(texture2D(uShade, uv).r, texture2D(uOpen, uv2).r);'}
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
@@ -236,11 +237,12 @@ ${L ? /* glsl */`
     float deep5 = c5.b, tone5 = c5.a; vec2 n5 = (c5.rg - 0.498) * 2.0;
     // (every crown a green of its own; whole stands run to blue or to yellow, with a torn edge; here and there one is in flower)
     float stand5 = smoothstep(0.36, 0.64, 0.55 * mid + 0.45 * vSlow.y + 0.10 * (fine - 0.5)), pale5 = smoothstep(0.52, 0.70, 0.6 * big + 0.4 * textureLod(uNoise, p / 790.0 + 0.37, 0.0).g);
-    leafy = ${v3(L.colour)} * mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone5)), vec3(1.62, 1.26, 0.74), smoothstep(0.55, 1.0, tone5)) * mix(vec3(0.74, 0.88, 1.02), vec3(1.16, 1.08, 0.86), stand5) * mix(vec3(1.0), vec3(1.30, 1.16, 0.95), 0.6 * pale5); leafy = mix(leafy, vec3(0.32, 0.19, 0.045), 0.75 * smoothstep(0.972, 0.985, tone5) * step(metres, 6.0));
+    leafy = ${v3(L.colour)} * mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone5)), vec3(1.36, 1.17, 0.80), smoothstep(0.55, 1.0, tone5)) * mix(vec3(0.74, 0.88, 1.02), vec3(1.16, 1.08, 0.86), stand5) * mix(vec3(1.0), vec3(1.30, 1.16, 0.95), 0.6 * pale5); leafy = mix(leafy, vec3(0.32, 0.19, 0.045), 0.75 * smoothstep(0.985, 0.992, tone5) * step(metres, 6.0));
     // (light gets to the tops and not between them. From far off no single gap is seen, but the forest is as dark as they make it, and rough at every size: noise at a hundred and at forty metres takes over from the picture of leaves)
-    float far5 = smoothstep(1.2, 6.0, metres), n5a = textureLod(uNoise, p / 117.0, max(0.0, log2(metres * 128.0 / 117.0))).r - 0.5; leafy *= mix(0.16 + 1.28 * deep5, 0.72 + 0.9 * (deep5 - 0.45), far5 * 0.5) * (1.0 + 0.55 * (fine - 0.5) + 0.75 * n5a * (0.4 + 0.6 * far5)) * (0.80 + 0.40 * mid);
+    float across5 = max(2.0 * min(length(goX), length(goY)), 0.35 * metres), far5 = smoothstep(1.2, 5.0, metres), n5a = textureLod(uNoise, mat2(0.8, 0.6, -0.6, 0.8) * p / 117.0, max(0.0, log2(across5 * 128.0 / 117.0))).r - 0.5, n5b = textureLod(uNoise, mat2(0.39, 0.92, -0.92, 0.39) * p / 73.0 + 0.3, max(0.0, log2(across5 * 128.0 / 73.0))).g - 0.5;
+    leafy *= mix(0.14 + 1.24 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.55 * (fine - 0.5) + n5a * (0.35 + 1.45 * far5) + n5b * 1.25 * far5, 0.25) * (0.82 + 0.36 * mid);
     // (how it faces: every crown its own way, and farther off heaps of crowns)
-    vec2 heap5 = vec2(textureLod(uNoise, p / 143.0 + 0.13, max(0.0, log2(metres * 128.0 / 143.0))).b, textureLod(uNoise, p / 143.0 + 0.61, max(0.0, log2(metres * 128.0 / 143.0))).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * 0.55, 0.0, n5.y * 0.80 + heap5.y * 0.55) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5));
+    float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5));
   }` : ''}
   alb = ${G.map((g, i) => `w[${i}] * ${i === leaf ? 'leafy' : hasRock && i === rock ? 'stone' : `(${v3(g.colour)} * clamp(1.0 + ${f((g.strong ?? 1) * 1.7)} * tone[${i}] + ${f((g.patchy ?? 1) * 0.36)} * (mid - 0.5) + ${f((g.patchy ?? 1) * 0.30)} * (big - 0.5), 0.3, 1.8))`}`).join('\n    + ')};
   // (the small relief: how much brighter the photograph is a step nearer the sun is not asked for; its own light and dark lean the ground a little instead)
@@ -249,7 +251,7 @@ ${L ? /* glsl */`
 ${rivers ? RIVER_GLSL(A) : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < 3.5 && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
+    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
 ${A.scatter.slice(0, 2).map((s, k) => { if (SHAPES[s.kind]?.form === 'crown') return ''; const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
