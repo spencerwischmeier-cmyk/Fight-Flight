@@ -147,6 +147,7 @@ export function* steps({ far = false } = {}) {
   };
   const onSheet = l => l.map(([z, y]) => [z + SHIFT, y]), X0 = 1.3, xs = [X0, 1.8, 2.5, 3.2, 3.8, 4.3, 4.75, 5.4, 5.85, TIP_X], round = (r, n = 28) => Array.from({ length: n }, (_, i) => [HOLE.x + Math.cos(2 * Math.PI * i / n) * r, HOLE.z + Math.sin(2 * Math.PI * i / n) * r]), slit = (q, n) => { const x = -1 + 2 * q / n, e = Math.sqrt(1 - x * x); return [[HOLE.x + x * HOLE.r, HOLE.z - e * HOLE.r], [HOLE.x + x * HOLE.r, HOLE.z + e * HOLE.r]]; };
   out.paint = {
+    bends: [1.35, 3.9, 5.2, 6.1].map(x => [x, LIE(x)]), finStands: [FIN.x, FIN.y, FIN.cant],          // (for a wing man's own shade: src/foe-shade.js)
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: [[X0, LE(X0)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.4, TE(3.4)], [X0, TE(X0)]], wingFull: [...xs.map(x => [x, LE(x)]), ...xs.slice().reverse().map(x => [x, TE(x)])],
     STAB: null, TAIL: onSheet([[FIN.le0, 0], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [FIN.te0, 0]]), tailFull: onSheet([[FIN.le0 - 0.1, -0.08], [FIN.le0, 0], [3.62, 0.9], [FIN.le1, FIN.h], [FIN.te1, FIN.h], [5.48, 0.9], [FIN.te0, 0], [FIN.te0 - 0.02, -0.08]]), finMark: { x: 4.6 + SHIFT, y: 0.72, sx: 4.1 + SHIFT, sy: 0.3, rx: 5.0 + SHIFT, ry: 1.3 },
     soot: [1, -1].map(s => [s * ENGINE_X, TAIL_Z + 0.2]), mark: { x: 4.75, z: 1.7, tx: 4.75, tz: 1.75 }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.3, 0.045, 10),

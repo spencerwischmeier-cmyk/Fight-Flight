@@ -29,10 +29,10 @@ export function fanShaft({ hole: h, sign, skin, uvs, bright, black, inside = bri
   for (const side of [1, -1]) {
     const y = d => (x, z) => skin(x, z, side) + side * d;
     // the ring: it stands two fingers proud, rolls over into the shaft; painted in stripes, bright and black, for whoever walks near
-    const prof = [[R + 0.13, -0.012], [R + 0.11, 0.02], [R + 0.015, 0.024], [R, -0.004]];
+    const prof = skirt ? [[R + 0.115, 0.036], [R + 0.015, 0.04], [R, -0.004]] : [[R + 0.13, -0.012], [R + 0.11, 0.02], [R + 0.015, 0.024], [R, -0.004]];
     // (`skirt`: a broad band of the bright color that slopes up to it, so many metres wide: from behind and a little above, as the player sees it, the two fans are two bright rings)
-    if (skirt) out.skin.push(K.surface([[R + skirt, -0.01], [R + skirt * 0.62, 0.018], [R + 0.1, 0.05], [R + 0.085, 0.01]].map(([r, d]) => ring(h, r, y(d), plain ? 20 : 32)), () => bright, [0, side, 0]));
-    if (plain) out.skin.push(K.surface([prof[0], prof[2], prof[3]].map(([r, d]) => ring(h, r, y(d), n)), () => bright, [0, side, 0]));
+    if (skirt) out.skin.push(K.surface([[R + skirt, -0.01], [R + skirt * 0.62, 0.02], [R + 0.1, 0.045]].map(([r, d]) => ring(h, r, y(d), plain ? 16 : 24)), () => bright, [0, side, 0]));
+    if (plain) out.skin.push(K.surface([prof[0], ...prof.slice(-2)].map(([r, d]) => ring(h, r, y(d), n)), () => bright, [0, side, 0]));
     else for (let s = 0; s < stripes; s++) out.skin.push(K.surface(prof.map(([r, d]) => ring(h, r, y(d), 2, TAU * s / stripes, TAU * (s + 1) / stripes)), () => (s % 2 ? black : bright), [0, side, 0]));
   }
   // the wall of the shaft, white inside as every duct, and the struts that carry the hub

@@ -83,18 +83,18 @@ check('an empty or damaged record is worth nothing, not a number that is not one
 }
 // ---- an aircraft that is a prize
 {
-  const both = AIRFRAMES.filter(a => a.prize === prize.prize && !a.soon).map(a => a.id).sort();          // (since round 42 a boss gives an old one and a new one)
-  const b = rig(); b.p.earn(1e6, 'test');
+  // (the Nightwharf brings two since round 42)
+  const b = rig(), both = AIRFRAMES.filter(a => a.prize === prize.prize).map(a => a.id).sort().join(); b.p.earn(1e6, 'test');
   check('it has no price and cannot be bought, whatever is in the purse', b.p.price('jet', prize.id) === null && b.p.buy('jet', prize.id) === 'prize' && !b.p.owns('jet', prize.id) && b.p.credits === 1e6);
   check('...but it can be tried', b.p.tryOut(prize.id) && b.p.airframe.id === prize.id && b.p.tryOut(null));
   b.fly(60, p => p.missionEnd({ id: 'nightwharf', won: true, rank: 'C', damage: 50 }), 'nightwharf');
-  check('sinking the Nightwharf gives it, once, and says so', both.every(id => b.p.owns('jet', id)) && b.told('prize').length === both.length && both.every(id => b.p.news.some(n => n.prize === id)) && b.p.selected.jet === 'sf26', b.told('prize').length);
+  check('sinking the Nightwharf gives it, once, and says so', b.p.owns('jet', prize.id) && b.told('prize').length === both.split(',').length && b.p.news.some(n => n.prize === prize.id) && b.p.selected.jet === 'sf26');
   const old = JSON.parse(b.saved); old.owned.jets = ['sf26'];
   const late = rig(JSON.stringify(old));
-  check('a save that sank it before there was a prize has it waiting', both.every(id => late.p.owns('jet', id)) && late.p.news.filter(n => n.prize).length === both.length);
-  check('and it is kept; if the visit ended before he was told, he is told in the next (round 15)', both.every(id => rig(b.saved).p.owns('jet', id)) && rig(b.saved).p.news.map(n => n.prize).sort().join() === both.join() && [...rig(b.saved).p.fresh].sort().join() === both.join());
-  for (const id of both) b.p.told(id); const told = rig(b.saved).p; for (const id of both) b.p.seen(id); const seen = rig(b.saved).p;
-  check('...once told, never again; new until it has been looked at', told.news.length === 0 && [...told.fresh].sort().join() === both.join() && seen.news.length === 0 && seen.fresh.length === 0 && seen.owns('jet', prize.id));
+  check('a save that sank it before there was a prize has it waiting', late.p.owns('jet', prize.id) && late.p.news.filter(n => n.prize).map(n => n.prize).sort().join() === both);
+  check('and it is kept; if the visit ended before he was told, he is told in the next (round 15)', rig(b.saved).p.owns('jet', prize.id) && rig(b.saved).p.news.map(n => n.prize).sort().join() === both && [...rig(b.saved).p.fresh].sort().join() === both);
+  for (const id of both.split(',')) b.p.told(id); const told = rig(b.saved).p; for (const id of both.split(',')) b.p.seen(id); const seen = rig(b.saved).p;
+  check('...once told, never again; new until it has been looked at', told.news.length === 0 && [...told.fresh].sort().join() === both && seen.news.length === 0 && seen.fresh.length === 0 && seen.owns('jet', prize.id));
 }
 // ---- a paint scheme that was won
 {
