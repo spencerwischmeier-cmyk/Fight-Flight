@@ -108,7 +108,7 @@ export class World {
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
       uCloudSea: { value: new THREE.Vector4(0, 0, 0, 0) },      // a sea of cloud in the valleys of a country: its foot, its top, how much it dims what lies under it, and 1 if there is one (areas/cloud-sea.js)
     };
-    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow;   // the same three numbers, for cloudAt() below
+    this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow; this.pace = 1;   // the same three numbers, for cloudAt() below
 
     this.cloudPass = new Pass(MARCH + CLOUDS_FRAG, {
       ...this.shared, ...this.field, ...MOMENT,
@@ -186,7 +186,7 @@ export class World {
     // frames after a cut have a ray for every point, in a picture of their own that is held ready, or their clouds' edges stood in steps)
     this.cloudRT = this.fineRT && this.seen < FIRST ? this.fineRT : this.rayRT;
     const a = this.accumPass.u, wide = this.cloudRT === this.fineRT ? null : this.cloudRays; if (wide) { u.uShake.value.x = SHAKE[i][0] * wide.x; u.uShake.value.y = SHAKE[i][1] * wide.y; a.uRays.value.set(wide.x, wide.y, u.uShake.value.x, u.uShake.value.y); } else a.uRays.value.x = 0;
-    this._march(k * (1 - 0.2 * s), this.q.steps * (1 + 0.15 * s));
+    this._march(k * (1 - 0.2 * s) * this.pace, this.q.steps * (1 + 0.15 * s) / this.pace);      // (pace: a sky with hardly a cloud asks for longer strides: `pace` in its cloud block)
     const L = this.field.uCloudLook.value.x, B = this.cloudPass.u.uSplit.value.w > 0 ? this.cloudPass.u.uLookB.value.x : L; this.bgPass.u.uFeet.value = 1400 + Math.min(L, B) - 20;
     this.accumPass.u.uFresh.value = Math.max(1 / (this.seen + 1), (wide ? 0.068 : 0.08) - 0.025 * s); this.accumPass.u.uEven.value = Math.max(wide ? 0.2 - 0.18 * s : 0.5 - 0.25 * s, 1 / (this.seen + 1));      // (rays further apart are evened out over a wider patch: so less of it)
   }
@@ -258,7 +258,7 @@ export class World {
       lendTables(w, map);
       w.texture.image.data = map.data; w.texture.needsUpdate = true;
     }
-    this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0;
+    this.cloudLift = look.lift ?? 0; this.cloudDense = this.fullDense = look.dense ?? 1; this.cloudFill = look.fill ?? 0; this.cloudRag = look.ragged ?? 0; this.pace = look.pace ?? 1;
     this.cloudDrift = look.drift ?? 0; this.cloudBillow = look.billow ?? 0; this.field.uDrift?.value.set(0, 0, this.cloudBillow);
     this.glows = look.glow ? look.thin : null;             // towns whose lamps light the cloud over them, [x, z, how far]
     const cu = this.cloudPass?.u; if (this.bgPass) this.bgPass.u.uCloudLow.value = 1400 + this.cloudLift;
@@ -289,7 +289,7 @@ export class World {
     const m = this.meet; if (!m) return;
     const A = m.lookA, B = m.lookB, mid = (n, d) => (A[n] ?? d) + ((B[n] ?? d) - (A[n] ?? d)) * k;
     m.k = k; m.front.at(k); this.bgPass.u.uCloudLow.value = 1400 + mid('lift', 0);
-    this.cloudLift = mid('lift', 0); this.cloudDense = this.fullDense = mid('dense', 1); this.cloudFill = mid('fill', 0); this.cloudRag = mid('ragged', 0); this.cloudBillow = mid('billow', 0);
+    this.cloudLift = mid('lift', 0); this.cloudDense = this.fullDense = mid('dense', 1); this.cloudFill = mid('fill', 0); this.cloudRag = mid('ragged', 0); this.cloudBillow = mid('billow', 0); this.pace = mid('pace', 1);
     if (m.split) this._sides(); else this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
     // the lamps of a town under the cloud (night's) go down or come up with their sky
     const t = B.glow ? B : A.glow ? A : null, g = B.glow ? k : 1 - k; this.glows = t?.thin ?? null;
