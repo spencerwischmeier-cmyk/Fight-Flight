@@ -4,7 +4,7 @@
 //   asleep      an island in the river, trees on it, no mark, no name (`send({ x, z, heading, asleep: true })`): whoever flies over it sees a forest that is a little too even
 //   it gets up  `show(true)`: the birds go, the trees slide off, the river falls out of it, its fires come up from bow to stern; fifteen seconds
 //   1  the guns, which come out as their trees go, two launchers, and four cranes like an insect's legs that pole it down the river: six of the twelve
-//   2  four paddle houses behind doors as high as a cathedral's: open only while it breathes, after its great blow (or when it has waited too long for one)
+//   2  four paddle houses behind doors as high as a cathedral's: it breathes through them, the two of one side and then the two of the other; and after its great blow all four stand open and what strikes it does half as much again
 //   3  its deck parts, and the thing it was built round stands up out of it: the old stone ferryman, 290 m high, the Charter's lamp in his hand. The lamp is its heart
 //   the end     the lamp bursts, the works go from bow to stern and sink across the river; the stone man is left standing in it
 // Its great blows: `flood`, a wall of water toward whoever is low (climb); `sky`, fire in the air for whoever is high (get down to the trees); in the third step `lamp`, a line out of the lamp.
@@ -17,10 +17,10 @@ import { FerrymanMeshes } from './ferryman-look.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, ease = t => t * t * (3 - 2 * t), wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a)), smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
 const hear = (name, pos, gain = 1, ref = 4000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
-export const RISES = 15, FALLS = 17, GAP = 14, FLOOD = { speed: 330, high: 150, reach: 3000, arc: 1.1, safe: 200 }, SKY = { low: 290, high: 1150, reach: 3200 };          // seconds; metres over the water
+export const RISES = 15, FALLS = 17, GAP = 14, BREATH = 21, FLOOD = { speed: 330, high: 150, reach: 3000, arc: 1.1, safe: 200 }, SKY = { low: 290, high: 1150, reach: 3200 };          // seconds; metres over the water
 const part = (k, id, o) => ({ ...BIG[k], id: 'ferryman-' + id, worth: 0, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
+  turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
   radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
   engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 230, score: 600, radius: 40, blast: 4.4 }),
   core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 6 }),
@@ -75,7 +75,7 @@ export class Ferryman extends Fortress {
   // o: x, z, heading (degrees), route [{ x, z }, ...] down the river, speed (m/s, 6); asleep: true: an island until `show`; gone: the numbers of parts that are gone already (a checkpoint)
   send(o = {}) {
     this.look.build(); this.take(); this.sending = true; this.S.stage = null; this.S.name = o.asleep ? 'Unknown' : NAME; this.left.fill(true); super.send({ speed: 6, loop: false, radio: false, ...o, y: 5000, opens: Infinity }); this.sending = false; this.silent = o.radio === false; if (o.asleep) try { game.sound?.setMood?.(null); } catch (e) { /* only music */ }
-    this.route.forEach(p => { p.y = 0; }); this.water = this._river(this.pos.x, this.pos.z); this.asleep = !!o.asleep; this.rise = this.asleep ? 0 : 1; this.wokenT = this.asleep ? -1 : 99; this.doors.fill(0); this.guns.fill(this.asleep ? 0 : 1); this.lids = this.up2 = this.wide = 0; this.gap = 0; this.ventT = 0; this.gather = 0; this.slam = 0; this.wall = null; this.dead = false; this.step = 0; this.hot = !o.calm && !this.asleep; this.sinkT = 0; this.hushed = 0; this.standT = 0; this.shedT = 0; this.poured = this.asleep ? 0 : 0.15;
+    this.route.forEach(p => { p.y = 0; }); this.water = this._river(this.pos.x, this.pos.z); this.asleep = !!o.asleep; this.rise = this.asleep ? 0 : 1; this.wokenT = this.asleep ? -1 : 99; this.doors.fill(0); this.guns.fill(this.asleep ? 0 : 1); this.lids = this.up2 = this.wide = 0; this.gap = 0; this.ventT = 0; this.gather = 0; this.slam = 0; this.wall = null; this.dead = false; this.step = 0; this.hot = !o.calm && !this.asleep; this.sinkT = 0; this.hushed = 0; this.standT = 0; this.shedT = 0; this.breathT = 0; this.held = false; this.poured = this.asleep ? 0 : 0.15;
     const go = this.look.forest.go.value; go.fill(-1); if (!this.asleep) go.fill(90); this.look.birds.u.value.x = -1; this.look.state.value.set(this.asleep ? -400 : 300, 1, 1, 33); this.look.flood.mesh.visible = false; this.st.man = null; this.st.dead = false; this._heights(0); this._place();
     for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.left[i] = false; this.look.life.value[e.fort.tag] = 0; this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: 0, since: -99 }); }
     for (const e of this.slots) { this._ride(e); this.hpWas[e.fortI] = e.hp; } this._open(); this.dist = this.pos.distanceTo(this.C.player.pos); if (ENGINES.every(i => !this.left[i])) this.stand(true); return this;
@@ -118,8 +118,8 @@ export class Ferryman extends Fortress {
   update(dt) {
     if (!this.busy) return; const st = this.look.state.value;
     if (this.asleep) { this.age += dt; this.dist = this.pos.distanceTo(this.C.player.pos); this._heights(dt); this._place(); this._touch(); this.shows(dt); return; }
-    if (this.wokenT < 99) this._rising(dt); this.S.beams = this.rise > 0.7 ? FERRYMAN.beams : null; const blow = game.boss?.F === this ? game.boss.b : null, kind = blow?.B.kind; this.gather = clamp(this.gather + (kind === 'flood' && blow.stage === 'gather' ? dt / 3.4 : -dt * 1.6)); if (this.slam > 0) this.slam = Math.max(0, this.slam - dt * 0.7);
-    if (this.gap > 0) this.gap -= dt; else if (this.risen && this.phase === 'armoured' && !blow && this.step > 0 && (this.ventT += dt) > 46) this._breathe(12);          // (whoever keeps out of reach of its blows: it has to let the heat out all the same)
+    if (this.wokenT < 99) this._rising(dt); this.S.beams = this.rise > 0.7 ? FERRYMAN.beams : null; const blow = game.boss?.F === this ? game.boss.b : null, kind = blow?.B.kind; this.held = blow?.stage === 'gather'; this.gather = clamp(this.gather + (kind === 'flood' && blow.stage === 'gather' ? dt / 3.4 : -dt * 1.6)); if (this.slam > 0) this.slam = Math.max(0, this.slam - dt * 0.7);
+    if (this.gap > 0) this.gap -= dt;
     super.update(dt); if (this.phase === 'none') return; this.shows(dt); if (this.wall) this._surge(dt); if (!this.up) return; this._open();
     for (const e of this.slots) { const i = e.fortI; if (!e.alive) continue; if (this.gap > 0 && e.fort.kind !== 'turret' && e.hp < this.hpWas[i]) { e.hp -= (this.hpWas[i] - e.hp) * 0.5; if (e.hp <= 0) { this.C._kill(e, 'missile'); continue; } } this.hpWas[i] = e.hp; }
     const n = this.phase === 'open' ? 2 : game.boss?.F === this ? Math.min(1, game.boss.now) : 0; if (n > this.step) { this.step = n; this.ventT = 20; this.C.emit('ferryman:step', { step: n }); } void st;
@@ -137,7 +137,8 @@ export class Ferryman extends Fortress {
   shows(dt) {
     const L = this.look, st = L.state.value, r = this.rise, t = this.age, up = this.up; this.shedT += dt;
     st.x = this.asleep ? -400 : this.phase === 'falling' || this.hulk ? st.x : r < 1 ? -230 + 480 * smooth(0.22, 0.72, r) : 300; const hot = this.gap > 0 && this.phase === 'armoured'; st.y += ((hot ? 1.55 : 0.95 + 0.12 * Math.sin(t * 0.9) + 0.6 * this.gather) - st.y) * Math.min(1, dt * 1.5); st.z = 0.55 + 0.45 * smooth(60, 0, this.wokenT < 99 ? this.wokenT : 60); st.w = 33;
-    let open = 0; for (let i = 0; i < 4; i++) { const there = this.left[ENGINES[i]], want = there ? (hot ? 1 : 0) : 0.55; this.doors[i] += clamp(want - this.doors[i], -dt / 2.6, dt / 2.2); this.wheels[i] = (this.wheels[i] + dt * (there && !this.asleep ? (hot ? 0.75 : 0.22) * Math.min(1, r) : 0.02) * (up ? 1 : 0)) % (Math.PI * 2); open = Math.max(open, this.doors[i]); } this.wide = open;
+    const u0 = (this.breathT ?? 0) % BREATH, side = this.step > 0 && this.phase === 'armoured' && this.risen && !(this.gather > 0) && !this.held ? (u0 < BREATH * 0.44 ? 1 : u0 > BREATH * 0.5 && u0 < BREATH * 0.94 ? -1 : 0) : 0; if (this.step > 0) this.breathT = (this.breathT ?? 0) + dt;
+    let open = 0; for (let i = 0; i < 4; i++) { const there = this.left[ENGINES[i]], want = there ? (hot || side === HOUSES[i][1] ? 1 : 0) : 0.55; this.doors[i] += clamp(want - this.doors[i], -dt / 2.6, dt / 2.2); this.wheels[i] = (this.wheels[i] + dt * (there && !this.asleep ? (hot ? 0.75 : 0.22) * Math.min(1, r) : 0.02) * (up ? 1 : 0)) % (Math.PI * 2); open = Math.max(open, this.doors[i]); } this.wide = open;
     const legs = smooth(0.52, 0.97, r); for (let i = 0; i < 4; i++) { const c = this.cranes[i], g = LEG[i], alive = this.left[CRANES[i]], u = (t * 0.085 + i * 0.27) % 1, plant = u < 0.62 ? -0.42 + 0.84 * u / 0.62 : 0.42 - 0.84 * ease((u - 0.62) / 0.38), lift = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI), w = this.lame ??= [0, 0, 0, 0];
       w[i] = alive ? 0 : Math.min(1, w[i] + dt * 0.45); c[0] = legs; const down = w[i] * w[i]; c[1] = g.turn + (g.fold - g.turn) * (1 - legs) + g.s * plant * 0.55 * legs * (1 - down); c[2] = (0.08 + 0.72 * legs + 0.14 * lift) * (1 - down) - 0.55 * down; c[3] = -2.9 + (2.9 - 1.98) * legs + 0.45 * lift * legs - 0.35 * down; }
     this.pipes = smooth(0.45, 1, r) * 1.0; const S = this.st; S.pipes = this.pipes; S.lids = this.lids; S.up = this.up2;
