@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mulberry32 } from './textures.js';
 import { drawPattern, drawEdges, drawBadge } from './paint-patterns.js';
 import { coatLayers } from './paint-coats.js';
-import { dressOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
+import { dressOf, markOf, finMarkOf, touchy, drawNumber, drawFlank, finTouch, tipTouch, badgeOnFin, fits } from './paint-marks.js';
 import { fus, WING, STAB, TAIL, ENGINE_X, NOSE_Z, TAIL_Z, wellOutline } from './jet-shape.js';
 
 // `scheme` is a paint scheme from paint.js; anything it leaves out comes out as the plain grey. Given `own`, a
@@ -408,6 +408,7 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   P.soot = (Array.isArray(P.soot) ? P.soot : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]));
   if (!(P.mark && ['x', 'z', 'tx', 'tz'].every(k => Number.isFinite(P.mark[k])))) P.mark = null;
   if (!(P.finMark && ['x', 'y', 'sx', 'sy', 'rx', 'ry'].every(k => Number.isFinite(P.finMark[k])))) P.finMark = null;
+  P.mark = markOf(P); P.finMark = finMarkOf(P);
   P.more = (Array.isArray(P.more) ? P.more : []).filter(m => good(m?.pts, 2));
   P.gaps = Array.isArray(P.gaps) && P.gaps.length ? P.gaps.filter(q => good(q?.uv, 2)) : null;
   P.wings = (Array.isArray(P.wings) ? P.wings : []).filter(m => good(m?.pts, 4));
