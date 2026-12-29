@@ -415,7 +415,8 @@ export function installTable({ renderer, world, post }) {
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
     // (while the glass is still bare the eye stands still: the ground has most of the frame then. Half a second of thirty pictures instead of sixty, where nothing moves)
     else if (workFigures(3), ground.work(ground.ready ? 5 : opens >= 1 && clock < 5 ? 16 : 10)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; bay.glass.visible = !(lie?.area && u.uGrow.value >= 1);
+    u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; { const k = clamp((32 - eye.pitch - hand.pitch) / 7, 0, 1); bay.s.uGlass.value = k; bay.glass.visible = k > 0 && !(lie?.area && u.uGrow.value >= 1); }      // (from steeply above glass mirrors next to nothing: it is not drawn then)
+   
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = tall;          // (how it rises out of the table: COMES in briefing-ground.js, point by point behind the light that runs out)
     if (ground.lid) { const q = ground.lid.until, up = telling || q != null && (over || line > q || line === q && at > 2.4) ? 0 : 1, L = u.uLid.value; L.x += clamp(up - L.x, -dt / 3.2, dt / 1.2); }          // (the cloud in the valleys thins out as he speaks of what lies under it)
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
