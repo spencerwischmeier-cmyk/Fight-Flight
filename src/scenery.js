@@ -507,13 +507,14 @@ ${ramps(ROCK)}#ifndef NORTH
   if (rocky < 0.99 && low < 0.99 && !onField) {
     heathN = textureLod(uNoise, q / 870.0 + 0.37, (lodM - 1.766112)).r;
     green = mix(vec3(0.050, 0.069, 0.024), vec3(0.112, 0.118, 0.044), smoothstep(0.30, 0.70, big + 0.55 * (mid - 0.5)));
-    green = mix(green, vec3(0.166, 0.138, 0.074), 0.70 * smoothstep(0.46, 0.70, 0.5 + 0.60 * (mid - 0.5) + 0.42 * tuft + 0.26 * (fine - 0.5) + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
+    green = mix(green, vec3(0.166, 0.138, 0.074), 0.70 * smoothstep(0.36, 0.82, 0.5 + 0.60 * (mid - 0.5) + 0.42 * tuft + 0.26 * (fine - 0.5) + 0.20 * spur + 0.40 * (big - 0.5) + 0.30 * clamp((h - 250.0) / 650.0, 0.0, 1.0) * (0.6 + spur)));
     if (damp > 0.01) green = mix(green, vec3(0.046, 0.066, 0.027), 0.75 * damp * smoothstep(0.30, 0.55, mid + 0.4 * tuft + 0.35 * damp));
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); 
       // (a moor is never one brown: old heather nearly black in clumps, what was burnt off some years ago paler and redder beside it, and grass coming through. All one tone it was a ploughed field, round 39)
       green = mix(green, mix(vec3(0.038, 0.032, 0.023), vec3(0.094, 0.068, 0.046), clamp(0.5 + 2.3 * (fine - 0.5) + 1.2 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.80 + 1.8 * (0.52 - fine) - 0.9 * tuft, 0.35, 0.90)); }
-    green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
+    // (straw and green run into each other, and from further off a tussock is less of a light and a dark, round 39: with an edge to every patch a hillside was a soldier's coat)
+    green *= 1.0 + mix(1.25, 0.82, clamp(1.6 * metres - 0.5, 0.0, 1.0)) * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
     if (metres < 2.0 && h < 330.0 && steep < 0.24 && heather < 0.02) {
       float drift1 = smoothstep(0.54, 0.64, fine + 0.35 * tuft); if (drift1 > 0.0) drift1 *= smoothstep(0.47, 0.55, heathN + 0.3 * (mid - 0.5)) * smoothstep(330.0, 180.0, h) * smoothstep(0.24, 0.12, steep) * (1.0 - smoothstep(0.8, 2.0, metres)) * smoothstep(0.02, -0.07, heather);          // (well away from the heather: up to its very edge they drew a yellow line round every patch of it)
