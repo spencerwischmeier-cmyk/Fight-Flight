@@ -1,7 +1,7 @@
 // The Highstair, the country of act 5: deep valleys cut by ice, dams, a railway over a pass, peaks above the clouds. Its shape is peaks-shape.js (LAND); what lies on it peaks-ground.js (FIR); its light and weather peaks-sky.js (SKY); the line
 // peaks-line.js and peaks-rail.js (RAIL); the dams peaks-dams.js (STEPS); what stands and lives there peaks-things.js (TOWNS). docs/AREAS.md has its map. Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE } from './peaks-shape.js';
-import { damOver } from './peaks-dams-plan.js';
+import { damOver, drown } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
 import { under, hold } from './peaks-bore.js';
 import { lineOver } from './peaks-rail-solid.js';
@@ -37,3 +37,4 @@ export const AREA = {
     for (const part of PARTS) { let it = null; yield part().then(m => { it = m; }, e => console.warn('The Highstair without a part of it:', e.message)); if (!it?.build) continue; try { const b = it.build(kit); if (b?.then) yield b; else if (b?.next) yield* b; } catch (e) { console.error('A part of the Highstair fell over:', e); } yield; }
   },
 };
+drown(AREA);          // (STEPS: where the flood of mission 46 has been there is mud, and no tree)
