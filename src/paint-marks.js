@@ -32,11 +32,11 @@ export const DRESS = {
   SV: { num: 0.7, cut: 'thin', badge: 0.7, wings: ['badge', null], nose: 0.24 },
   QM: { num: 1.0, cut: 'solid', badge: 1.2, wings: ['num', 'badge'], fin: ['band', INK], nose: 0.40 },
   HD: { num: 0.8, cut: 'stencil', badge: 0.8, wings: ['badge', 'num'], nose: 0.30 },
-  // the third lot (round 42). `at` [x, z] and `onFin` set right what stands on a light strip, a seam that glows or another mark (in metres on the sheet, over the shape's own `mark` and `finMark`; tools/marksit.node.mjs measures it)
-  TS: { num: 0.8, cut: 'thin', badge: 0.75, wings: ['badge', 'num'], nose: 0.26, at: [4.15, 3.45], onFin: { rx: 7.2, ry: 1.2 } },          // (dark on its dark tiles, and cut by their edge: now on the pale skin behind them)
+  // the third lot (round 42). `at` [x, z] and `onFin` set right what stands on a light strip, a seam that glows or another mark (in metres on the sheet, over the shape's own `mark` and `finMark`; tools/marksit.node.mjs measures it). `ink`: what the wings wear in the factory coat, where they are of another color than the body
+  TS: { num: 0.8, cut: 'solid', badge: 0.75, wings: ['badge', 'num'], nose: 0.26, at: [4.0, 3.45], onFin: { rx: 7.2, ry: 1.2 } },          // (dark on its dark tiles, and cut by their edge: now on the pale skin behind them)
   CL: { num: 0.9, cut: 'slant', badge: 0.9, wings: ['badge', 'num'], nose: 0.26 },
   TD: { num: 1.1, cut: 'stencil', badge: 1.1, wings: ['badge', 'num'], nose: 0.30 },
-  HL: { num: 0.8, cut: 'thin', badge: 0.8, wings: ['num', 'badge'], nose: 0.22 },
+  HL: { num: 0.8, cut: 'solid', badge: 0.8, wings: ['num', 'badge'], nose: 0.22 },
   OR: { num: 1.2, cut: 'solid', badge: 1.0, wings: ['badge', 'num'], nose: 0.30, at: [4.65, 2.1] },
   LV: { num: 1.1, cut: 'slant', badge: 1.1, wings: ['num', 'badge'], nose: 0.30, at: [2.4, 4.2] },
   WR: { num: 0.8, cut: 'stencil', badge: 0.75, wings: ['badge', 'num'], nose: 0.34, onFin: { y: 0.85 } },
@@ -49,11 +49,11 @@ export const DRESS = {
   AG: { num: 1.0, cut: 'stencil', badge: 0.8, wings: ['badge', 'num'], nose: 0.32, at: [3.5, 2.4], onFin: { x: 6.95, sx: 6.85, rx: 7.15 } },
   PR: { num: 0.95, cut: 'solid', badge: 0.9, wings: ['badge', 'num'], nose: 0.30, onFin: { rx: 7.4 } },
   LF: { num: 0.85, cut: 'solid', badge: 0.8, wings: ['num', 'badge'], nose: 0.32, onFin: { rx: 6.42 } },
-  JK: { num: 1.0, cut: 'thin', badge: 1.0, wings: ['badge', 'num'], nose: 0.26 },
+  JK: { num: 1.0, cut: 'thin', badge: 1.0, wings: ['badge', 'num'], nose: 0.26, ink: '206,214,224' },
   EL: { num: 0.9, cut: 'thin', badge: 1.1, wings: ['badge', 'num'], nose: 0.24, onFin: { rx: 6.57 } },
-  BK: { num: 0.8, cut: 'slant', badge: 0.8, wings: ['badge', 'num'], nose: 0.24 },
+  BK: { num: 0.8, cut: 'slant', badge: 0.8, wings: ['badge', 'num'], nose: 0.24, ink: '58,34,32' },
   CG: { num: 1.0, cut: 'solid', badge: 1.0, wings: ['badge', 'num'], nose: 0.28, onFin: { rx: 7.33 } },
-  SQ: { num: 0.85, cut: 'stencil', badge: 0.8, wings: ['badge', 'num'], nose: 0.40 },
+  SQ: { num: 0.9, cut: 'shade', badge: 0.8, wings: ['badge', 'num'], nose: 0.40 },
   HR: { num: 0.9, cut: 'thin', badge: 0.9, wings: ['num', 'badge'], nose: 0.24 },
   MS: { num: 1.15, cut: 'shade', badge: 1.1, wings: ['badge', 'num'], nose: 0.30, onFin: { y: 0.87, sy: 0.42 } },
   QT: { num: 0.85, cut: 'solid', badge: 0.8, wings: ['badge', 'num'], nose: 0.28, at: [2.75, -0.42], onFin: { y: 0.75, rx: 7.72, ry: 1.36 } },          // (beside the seam its light runs in, not across it)

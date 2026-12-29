@@ -438,14 +438,14 @@ export function paintJet(renderer, scheme = {}, own = null, P = P0, extra = null
   const badge = scheme.badge ?? 'ring', number = scheme.number ?? '07';
   const dress = dressOf(P), touches = touchy(scheme);      // (each aircraft's own hand: paint-marks.js)
   const wingMarks = (g, isTop) => {
-    const where = isTop ? 'top' : 'bottom', col = mark(where, 'rgba(196,201,205,0.8)'), M = P.mark;
+    const where = isTop ? 'top' : 'bottom', own = scheme.coat && dress.ink ? `rgba(${dress.ink},0.74)` : null, col = own ?? mark(where, 'rgba(196,201,205,0.8)'), M = P.mark;
     if (isTop) drawFlank(g, P.side, number, dress.cut, mark('top', 'rgba(204,208,211,0.72)'));
     if (!M) return;
     // (the underside wears them the other way round: seen from below each is again on the wing it is on from above)
     dress.wings.forEach((what, i) => {
       const s = (i ? 1 : -1) * (isTop ? 1 : -1), x = i ? M.tx : M.x, z = i ? M.tz : M.z;
       if (what === 'badge') { const r = fits(wingFull, x, z, 0.44 * dress.badge, 2.1, 2.1); if (badge === 'ring') roundel(g, s * x, z, r, col); else drawBadge(g, badge, s * x, z, r * 1.05, col, isTop ? 1 : -1); }
-      else if (what === 'num') drawNumber(g, number, s * x, z, fits(wingFull, x, z, 0.72 * Math.max(0.8, dress.num), 1.0, 0.8), dress.cut, mark(where, 'rgba(196,201,205,0.62)'), !isTop);
+      else if (what === 'num') drawNumber(g, number, s * x, z, fits(wingFull, x, z, 0.72 * Math.max(0.8, dress.num), 1.0, 0.8), dress.cut, own ?? mark(where, 'rgba(196,201,205,0.62)'), !isTop);
     });
   };
   const finMarks = (g, far, at) => {
