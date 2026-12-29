@@ -182,6 +182,9 @@ export const ROCK = /* glsl */`
       if (flat1) { t = rockAt(p - fallsTo * vWorld.y, seam ? oneX : goX3.xz - fallsTo * goX3.y, seam ? oneY : goY3.xz - fallsTo * goY3.y, far, side) * (1.0 + 0.5 * uBare); cut = vec3(t.x, 0.0, t.y) * 5.0; }      // (nearly level: from above)
       else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run), dx1 = dot(goX3.xz, fallsTo), dy1 = dot(goY3.xz, fallsTo); t = rockAt(vec2(x1, up), seam ? oneX : vec2(gx, goX3.y + dip * gx - dx1), seam ? oneY : vec2(gy, goY3.y + dip * gy - dy1), far, side); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
       ledge = max(t.a + 0.42, 0.0); { float whole = 0.40 + 1.05 * smoothstep(0.32, 0.70, mid + 0.30 * (big - 0.5) + 0.10 * (fine - 0.5)); t *= whole; cut *= whole * (1.0 - 0.26 * smoothstep(0.20, 0.60, uSunDir.y)); }          // (smooth slabs here, shattered there: broken alike all over, a cliff by day was black and white crumbs from top to bottom and had no size, round 25. By a high sun the facets lean less, or half of them are black)
+#ifndef NORTH
+      { float lies9 = smoothstep(0.52, 0.36, steep); cut *= 1.0 - 0.42 * lies9; t.b = mix(t.b, 0.62 * t.b + 1.05 * (soil.b - 0.5), lies9 * smoothstep(3.0, 1.2, metres)); }      // (the picture of a wall has a grain: on a slope that lies back it was hair combed one way; broken stone lies about there, round 38)
+#endif
       face = t.b;
 #ifndef NORTH
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
