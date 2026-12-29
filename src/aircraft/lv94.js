@@ -79,7 +79,7 @@ export function* steps({ far = false } = {}) {
   if (!far && !plain) out.bays = [BAY];
 
   const on = (s, p) => ({ on: s > 0 ? 'talonR' : 'talonL', at: p }), tip = s => on(s, [s * TIP_X, WY, TE(TIP_X) - 0.1]);
-  out.sweepAt = [250, 420];                       // metres a second: when the talons begin to hang, and when they hang all the way
+  out.sweepAt = [175, 350];                       // metres a second: when the talons begin to hang, and when they hang all the way (at a cruise of 260 they hang half way: it is known by them)
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[ENGINE.x, ENGINE.y, PIPE.exit - 0.12], [-ENGINE.x, ENGINE.y, PIPE.exit - 0.12]], flameWide: PIPE.r0 / 0.66,
     trait: [[0, ROCKET.y, 8.36]],          // (the rocket's mouth: its fire is lit there, src/traits/lv94.js)

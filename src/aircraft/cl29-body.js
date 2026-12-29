@@ -35,7 +35,7 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   return { skin, dark };
 }
 // ---- the wing: a drawn bow. Its two edges as lines over x; its ends rise. Ahead of it the edge of the body runs into its front without a corner
-export const TIP_X = 6.62, RISE = x => WY + 0.02 * (x - 1) + 0.4 * ramp(2.4, 7.4, x) ** 1.4;
+export const TIP_X = 6.62, RISE = x => WY + 0.035 * (x - 1) + 0.82 * ramp(1.9, 7.6, x) ** 1.4;
 export const LE = over([[0.5, -4.6], [0.72, -3.55], [0.98, -2.72], [1.5, -2.0], [2.3, -1.45], [3.4, -0.92], [4.6, -0.18], [5.65, 0.78], [6.3, 1.68], [TIP_X, 2.42]]);
 export const TE = over([[0.5, 1.75], [0.95, 1.3], [1.5, 0.93], [2.2, 0.62], [3.0, 0.52], [3.9, 0.68], [4.8, 1.1], [5.7, 1.68], [6.3, 2.17], [TIP_X, 2.5]]);
 export const wingAt = sign => x => { const st = { le: [sign * x, RISE(x), LE(x)], te: [sign * x, RISE(x), Math.max(LE(x) + 0.06, TE(x))], s: x }; st.t = Math.max(0.026, Math.min(0.225, K.chordOf(st) * lerp(0.078, 0.05, clamp((x - 1.5) / 4, 0, 1)))); return st; };
