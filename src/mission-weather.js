@@ -20,7 +20,7 @@ export const WEATHER = {
   lives: 4, par: 270, ranks: { S: 8600, A: 7400, B: 5600, easy: { S: 6900, A: 5900, B: 4500 }, hard: { S: 10600, A: 9000, B: 6800 } },
   hints: { down: 'In the yard come in low between the walls, take the nearest gun, and go on past.' },
   goal: { island: 'The Door', reach: 9000 },
-  start: { at: { ...D(-1500, 18600), y: 2350, toward: D(1400, 3000) } },
+  start: { at: { ...D(-1500, 18600), y: 1930, toward: D(1400, 3000) } },
   fish: { easy: 4, normal: 5, hard: 6 },
   calls: { win: 'a51Win' },
   phases: [
@@ -39,7 +39,8 @@ export const WEATHER = {
     {
       goal: 'The guns at Stairfoot', plan: 'Low along the railway to the guns in the yard', mood: 'boss',
       objective: { type: 'job' }, at: { ...D(1100, 7000), y: 900, toward: D(300, 10200) },
-      start: { toast: 'South along the railway, low', say: 'a51Valley' },
+      start: { toast: 'South along the railway, low' },
+      tips: [{ at: 4, say: 'a51Valley' }],
     },
   ],
   plan: () => ({ centre: [-1200, 3200], span: 17000, aims: ['1.0', '2.0', '2.1'], lines: [
@@ -68,7 +69,7 @@ export class Weather extends High {
   _top(x, z) { const W = this.C.world; for (let y = 1900; y > 1380; y -= 24) if (W?.cloudAt?.(x, y, z) > 0.05) return y; return SEA; }
   // Where he will be in a moment, and the cloud before him: there it swells
   _swell(f) {
-    const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, ux = P.fwd.x / h, uz = P.fwd.z / h, n = this.leapt, against = n > 2 && Math.random() < this.pick({ easy: 0.2, normal: 0.4, hard: 0.55 }), ahead = P.speed * SWELL + (against ? 2500 : 1050 + 250 * Math.random()), side = (against ? 260 : 380) * (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * Math.random());
+    const P = this.C.player, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, ux = P.fwd.x / h, uz = P.fwd.z / h, n = this.leapt, against = n > 2 && Math.random() < this.pick({ easy: 0.2, normal: 0.4, hard: 0.55 }), ahead = P.speed * SWELL + clamp((P.pos.y - SEA) * 3.2, 1150, 2400) + 250 * Math.random() + (against ? 1300 : 0), side = (against ? 260 : 380) * (Math.random() < 0.5 ? -1 : 1) * (0.5 + 0.5 * Math.random());
     f.x = P.pos.x + ux * ahead - uz * side; f.z = P.pos.z + uz * ahead + ux * side; const turn = (against ? Math.PI : 0) + (against ? 0.12 : 0.55) * -Math.sign(side) * (0.3 + 0.7 * Math.random()), c = Math.cos(turn), s = Math.sin(turn); f.dx = ux * c - uz * s; f.dz = uz * c + ux * s; f.top = this._top(f.x, f.z); f.against = against; f.state = 'swell'; f.t = 0; f.shot = false;
   }
   _white(x, y, z, vx, vy, vz, life, r0, r1, thick = 1) { const A = this.air; if (A?.puff) { const p = A.puff(x, y, z, vx, vy, vz, life, r0, r1, thick, 0.8, 0.16); p.lit = p.want = 1; }          // (of the sea's own colour: that has the sun, whatever stands between)
