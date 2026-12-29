@@ -880,6 +880,9 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   if (indoors < 0.5)
 #endif
   amb = dayShade(amb, sunE, up, open, vShade.z);
+#if !defined(STRUCT) && !defined(NORTH)
+  amb *= 1.0 + 0.45 * rocky * uDayK.z;      // (a crag's shady side at noon is grey stone, not a hole: round 38)
+#endif
   vec3 col;
 #ifndef NORTH
   col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
