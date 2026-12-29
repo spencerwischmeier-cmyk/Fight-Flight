@@ -346,21 +346,38 @@ void main() {
   float big = texture2D(uNoise, p / 2900.0).r, fine = texture2D(uNoise, q / 41.0).g;
 #endif
 #else
-  float metres = max(length(fwidth(p)), 0.02);              // (how much ground a pixel covers)
-  { vec2 px1 = dFdx(p), px2 = dFdy(p); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
+  float metres; {                                           // (how much ground a pixel covers)
+  vec2 px1 = dFdx(p), px2 = dFdy(p); metres = max(length(abs(px1) + abs(px2)), 0.02); metres = mix(max(sqrt(abs(px1.x * px2.y - px1.y * px2.x)), 0.26 * metres), metres, uPlain); }      // (seen level a pixel is long and narrow: from low down it would all be a blur)
   // the small patterns are laid from above on gentle ground and against the slope on steep ground, east or south, whichever it faces more: laid from above
   // on a steep one, tufts and stones were drawn out down the hill
   // (goX, goY: how far one goes over them from one pixel to the next. Looked along, a pixel is long and thin, and the photographs are asked with its true shape, by
   // the chip's own filter: with one size for both ways they were drawn out into fur across the line of sight)
+  // (HUMPS, round 39: the ground stands up. A glance that comes in low meets a hump sooner than the level ground under it, so whatever lies on the ground is asked for where the glance meets it, and the humps
+  // have a sunny side: painted on a level, every pattern was drawn out into strokes across the line of sight, and a hillside was combed like a coat. hit9: where the glance meets the ground; way9: how far that
+  // moves for a metre of height; up9: how high the hump is; lean9: how it leans)
+  vec3 hit9 = vWorld, lean9 = vec3(0.0);
+#ifndef NORTH
+  float dry9 = clamp(0.1 * vWorld.y - 0.1, 0.0, 1.0), up9 = 14.0 * (mid - 0.5) * dry9; vec3 way9 = vec3(0.0);
+  if (uPlain < 0.5) { float k9 = max(-dot(rd, vNormal), 0.0); way9 = (rd + vNormal * k9) / max(k9, 0.14); hit9 -= way9 * up9; p = hit9.xz; q = p + hit9.y * vec2(0.30, 0.20); }
+#endif
   float lodM = log2(metres);      // (which copy of a picture to ask is this and a number: a power of two each time was twelve of them)
-  vec2 laid = p, sunLaid = uSunAz; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
+  vec2 laid = p, sunLaid = uSunAz; float how9 = 0.0; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
   if (vNormal.y < 0.74) {
     // (with 0.41 of the way downhill in it, so that a slope of 45 degrees is as long as it is: see ROCK in land-worn.js)
-    bool east = abs(vNormal.x) > abs(vNormal.z); vec2 falls = 0.41 * (east ? vec2(sign(vNormal.x), 0.0) : vec2(0.0, sign(vNormal.z))); laid = vec2(east ? p.y : p.x, vWorld.y - dot(p, falls)); sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y - dot(uSunAz, falls));
+    bool east = abs(vNormal.x) > abs(vNormal.z); vec2 falls = 0.41 * (east ? vec2(sign(vNormal.x), 0.0) : vec2(0.0, sign(vNormal.z))); laid = vec2(east ? p.y : p.x, hit9.y - dot(p, falls)); how9 = east ? 1.0 : 2.0; sunLaid = vec2(east ? uSunAz.y : uSunAz.x, uSunDir.y - dot(uSunAz, falls));
     goX = vec2(east ? goX3.z : goX3.x, goX3.y - dot(goX3.xz, falls)); goY = vec2(east ? goY3.z : goY3.x, goY3.y - dot(goY3.xz, falls));
+#ifndef NORTH
+    way9.xz = vec2(east ? way9.z : way9.x, way9.y - dot(way9.xz, falls));
+#endif
   }
   if (uPlain > 0.5) { goX = vec2(metres, 0.0); goY = vec2(0.0, metres); goX3 = vec3(metres, 0.0, 0.0); goY3 = vec3(0.0, metres, metres); }
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
+  vec2 step9 = vec2(0.0);      // (from here to a place 1.7 m nearer the sun, in points of the picture across and up)
+#ifndef NORTH
+  { float up8 = 2.6 * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
+    vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * 0.85; lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
+    step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); }
+#endif
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
 #ifdef STRUCT
@@ -399,7 +416,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #ifndef NORTH
   sunward = vec2(sunLaid.x * 0.966 - sunLaid.y * 0.259, sunLaid.x * 0.259 + sunLaid.y * 0.966) * (1.7 / 117.0);
 #endif
-  vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover;
+  vec4 cover = vec4(0.419, 0.469, 0.505, 0.0), toSun = cover, sunny = vec4(0.0);      // (sunny: which side of a thing is the bright one)
 #ifdef BASE
   bool onField = inField && steep < 0.1;      // (runway, taxiway, apron and the grass between: base-ground.js puts colours of its own over all of it. No wood, farm, road, heather or rock to ask about)
 #else
@@ -409,24 +426,25 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #ifdef NORTH
   float tuft = 0.0; if (steep < 0.55 && metres < 0.65) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * (1.0 - smoothstep(0.35, 0.65, metres));      // (nothing grows there: of all that follows only the broken stone is asked for, from near by)
 #else
-  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); toSun = k9 > 0.0 ? mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9) : cover; }      // (nothing stands on a sheer wall)
+  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); step9 *= k9; if (metres < 0.4) toSun = textureGrad(uCover, cu + sunward, goX, goY); }      // (nothing stands on a sheer wall)
+  // (a second look a step nearer the sun says which side of a thing is the sunny one; where a point is as large as a third of that step its neighbours say the same for nothing, round 39)
+  sunny = metres < 0.4 ? cover - toSun : -(dFdx(cover) * step9.x + dFdy(cover) * step9.y);
   float tuft = cover.g - 0.469;
   // photographs of the ground itself (land-worn.js, art/soil-2.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
   if (steep < 0.55 && !onField && metres < 3.2) {
     float small1 = 0.0, large1 = 0.0; if (metres < 0.65) small1 = 1.0 - smoothstep(0.35, 0.65, metres); else large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
-    else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.75)) - 0.5) * large1;
+    else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureGrad(uSoil, cu * 2.3 + 0.37, goX * 2.3, goY * 2.3) - 0.5) * large1;
     tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1 + 0.62 * large1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
-  if (metres > 0.5 && metres < 16.0) tuft *= 1.0 + 0.38 * smoothstep(0.5, 2.0, metres) * smoothstep(16.0, 7.0, metres);      // (the smaller copies of a photograph are flat; a hillside is not: round 38)
 #endif
   float dryK = smoothstep(-0.4, 1.2, h);
 #ifdef NORTH
   vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK);
 #else
   float bedRim = fwidth(worn.b) / metres; float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
-  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g) * mix(0.30, 1.0, smoothstep(0.10, 0.50, metres));      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
+  vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * sunny.g * min(0.10 + 1.8 * metres, 1.0);      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
 #endif
 #endif
 #ifdef STRUCT
@@ -531,12 +549,12 @@ ${ROCK}#ifndef NORTH
   alb *= 1.0 + (0.14 + 0.26 * level1) * (fine - 0.5); if (h < 1.4) alb *= mix(0.62, 1.0, smoothstep(0.0, 1.4, h));                // wet at the water's edge
   // what stands up out of the ground: bushes and boulders in the open, in some places more than others, and the tops of the woods
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
-  if (max(cover.a, toSun.a) > 0.04) {      // (nowhere else is there any)
+  if (max(cover.a, cover.a - sunny.a) > 0.04) {      // (nowhere else is there any)
   float bare = max(smoothstep(0.22, 0.75, metres), uPlain) * (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare * (1.0 - 0.65 * smoothstep(1.0, 3.0, metres));
-  lift = (cover.a - toSun.a) * bare * 1.5;
+  lift = sunny.a * bare * 1.5;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
   }
-  lift += stones9 * 1.5 * (cover.b - toSun.b);
+  lift += stones9 * 1.5 * sunny.b;
   }
 #endif
 #endif
@@ -675,14 +693,15 @@ ${TOWN_GROUND}
   if (wood > 0.0) {                                         // treetops: dark between them, each a green of its own, in clumps of taller and lower ones, firs here and broad crowns there
     // (close to, a photograph of a wood from straight above, 95 m a side; further off, where it would repeat, whole clumps out of the drawn one)
     float nearK = 1.0 - smoothstep(1.6, 4.5, metres), crown = 0.5, crownSun = 0.5;
-    if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = (lodM + 2.432959); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK); }
+    if (nearK > 0.0) { vec2 c4 = cu * 1.2316 + 0.21; float l4 = (lodM + 2.432959); crown = mix(0.5, textureLod(uSoil, c4, l4).r, nearK); crownSun = metres < 0.4 ? mix(0.5, textureLod(uSoil, c4 + sunward * 1.7, l4).r, nearK) : crown; }
+    if (metres >= 0.4) crownSun += 1.38 * (dFdx(crown) * step9.x + dFdy(crown) * step9.y);
     vec2 c3 = vec2(cu.y, -cu.x) * 0.27 + 0.31; float l3 = (lodM - 0.962969), clump = 0.42, clumpSun; if (metres > 0.8) clump = mix(0.42, textureLod(uCover, c3, l3).r, smoothstep(0.8, 1.6, metres)); clumpSun = clump; if (metres > 1.6 && metres < 14.0 - 12.0 * uEase) clumpSun = textureLod(uCover, c3 + vec2(sunward.y, -sunward.x) * 1.9, l3).r;
     // (seen along the ground, as far as trees stand on it, the painted crowns were drawn out into brush strokes between them: there it is shade, with little in it)
     float flat9 = (1.0 - smoothstep(0.45, 0.85, abs(dot(rd, Ng)))) * (1.0 - smoothstep(650.0, 1000.0, dist)) * (1.0 - uPlain), crownC = mix(cover.r, 0.30, 0.8 * flat9); crown = mix(crown, 0.34, 0.8 * flat9); crownSun = mix(crownSun, 0.34, 0.8 * flat9);
     float kind = smoothstep(0.40, 0.60, heathN + 0.4 * (cover.r - 0.42) - 0.10 * damp);
     vec3 leaf = mix(mix(vec3(0.034, 0.047, 0.015), vec3(0.074, 0.078, 0.024), clamp(0.5 + 2.4 * (mid - 0.5) + 1.2 * (fine - 0.5), 0.0, 1.0)), vec3(0.016, 0.029, 0.014), kind) * vec3(0.82, 0.92, 1.12); leaf = mix(leaf, vec3(0.040, 0.050, 0.026) * mix(1.7, 1.0, smoothstep(0.04, 0.25, uSunDir.y)), 0.7 * flat9);
     alb = mix(alb, leaf * mix(0.22 + 1.85 * crownC, 0.06 + 1.95 * crown, nearK) * (0.45 + 1.3 * clump) * (0.50 + 1.0 * mix(fine, 0.5, 0.6 * flat9)), wood);
-    lift = mix(lift, (mix(1.6 * (cover.r - toSun.r), 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun)) * (1.0 - 0.8 * flat9), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
+    lift = mix(lift, (mix(1.6 * sunny.r, 1.5 * (crown - crownSun), nearK) + 1.5 * (clump - clumpSun)) * (1.0 - 0.8 * flat9), wood); crownLight = wood * (0.3 + mix(cover.r, crown, nearK));
     // (and from low down, among the trees that stand there, not the crowns but the floor under them: needles, moss, old leaves)
     float floor1 = wood * (1.0 - smoothstep(0.22, 0.70, metres)) * (1.0 - uPlain) * (1.0 - 0.6 * flat9 * smoothstep(90.0, 200.0, dist));
     if (floor1 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.095, 0.058), vec3(0.098, 0.120, 0.048), smoothstep(0.42, 0.60, fine)) * (1.0 + 1.2 * tuft * (1.0 - flat9)) * (1.0 - 0.45 * flat9 * wood) * mix(1.0, 0.45, smoothstep(0.45, 0.95, wood) * smoothstep(30.0, 150.0, dist)), floor1); lift *= 1.0 - floor1; crownLight *= 1.0 - floor1; }      // (and what shows between the crowns from further off is their shade)
@@ -827,7 +846,7 @@ ${WEAR_ROOMS}#else
 #ifdef STRUCT
   vec3 N = normalize(Ng + vec3(bump.x, 0.0, bump.y) * (0.25 + 0.45 * rocky) * (1.0 - 0.9 * paved));
 #else
-  vec3 N = Ng; N.xz += bump * ((0.25 + 0.25 * rocky) * (1.0 - 0.9 * paved)); if (rocky > 0.0) N -= cut * (0.62 * rocky); N = normalize(N);
+  vec3 N = Ng; N.xz += bump * ((0.25 + 0.25 * rocky) * (1.0 - 0.9 * paved)); if (rocky > 0.0) N -= cut * (0.62 * rocky); N -= lean9 * (1.0 - paved); N = normalize(N);
 #endif
 #ifdef CLOSE
   N = normalize(N + ribs * vec3(-Ng.z, 0.0, Ng.x));
