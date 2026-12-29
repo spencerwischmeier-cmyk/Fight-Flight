@@ -18,7 +18,7 @@ export const THINAIR = {
   brief: ['a53Brief1', 'v53Brief2', 'a53Brief3'],
   expect: 'They fall on you out of the sun. Turn in under one, let him go by, and he is below you and slow: now. The wind at the ridges lifts you. Missiles fly badly uphill.',
   suits: { by: 'climb', text: 'One that climbs well: height is worth more than anything here.' },
-  lives: 4, par: 270, ranks: { S: 9200, A: 8000, B: 6200, easy: { S: 7400, A: 6400, B: 5000 }, hard: { S: 11600, A: 9800, B: 7400 } },
+  lives: 4, par: 270, ranks: { S: 10400, A: 8800, B: 6600, easy: { S: 8300, A: 7000, B: 5300 }, hard: { S: 12800, A: 10800, B: 8000 } },
   hints: { down: 'Fly into the snow that blows up from the ridges: the wind carries you. When one falls on you turn toward him and down.' },
   bar: 'Height', barOnly: true,
   goal: { island: 'The Elder', reach: 9000 },
@@ -64,8 +64,11 @@ export class ThinAir extends High {
   }
   _make(e, i) {
     const C = this.C, lead = i === 4, r = { e, i, lead, state: 'high', t: 0, on: false, dead: false, trail: -1, shot: false, spent: 0 };
-    const F = C._friendKind?.('sv21'); if (F) { e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; } const T = [0.80 / 0.265, 0.84 / 0.31, 0.88 / 0.37]; e.tint = livery('Rime', T);
-    e.k = { ...e.k, name: NAMES[i], tag: 'RIME', own: this.fly, evade: false, spoof: 0, flareAt: 0, jink: 0, shade: 1, shy: (K, x) => this._shy(r, x) }; if (lead) { e.hp = e.maxHp = this.pick(this.R.lead); } else e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.R.tough)); e.pos.y = 4300 + i * 60; this.rime.push(r); return r;
+    const F = C._friendKind?.('sv21'); if (F) { e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; } const T = [0.80 / 0.265, 0.84 / 0.31, 0.88 / 0.37]; e.tint = livery('Rime', T); 
+    e.k = { ...e.k, name: NAMES[i], tag: 'RIME', own: this.fly, evade: false, spoof: 0, flareAt: 0, jink: 0, shade: 1, shy: (K, x) => this._shy(r, x) }; if (lead) { e.hp = e.maxHp = this.pick(this.R.lead); } else e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.R.tough)); e.pos.y = 4150 + i * 70;
+    // (they have been up there for a while: their trails stand in the sky already, across his way)
+    const P = C.player.pos, dx = P.x - e.pos.x, dz = P.z - e.pos.z, l = Math.hypot(dx, dz) || 1, T0 = C.trails; e.fwd.set(-dz / l, 0, dx / l); e.vel.copy(e.fwd).multiplyScalar(e.speed); if (T0?.open) { r.trail = T0.open(24, 2.4, 26, 0.8, 1); for (let j = 44; j > 0; j--) T0.feed(r.trail, _u.copy(e.pos).addScaledVector(e.fwd, -j * 118).setY(e.pos.y + 90 * Math.sin(j * 0.13 + i)), C.now - j * 0.5, 0.01); }
+    this.rime.push(r); return r;
   }
   // how well a lock holds on him: hardly at all uphill, and at once when he is spent below
   _shy(r, e) { const up = e.pos.y - this.C.player.pos.y; if (r.state === 'hang') return 2.2; if (!r.on) return up > 100 ? 0 : 0.6; if (r.state === 'spent') return up > 250 ? 0.8 : 2; return up > 250 ? 0.3 : 1.2; }
@@ -98,7 +101,7 @@ export class ThinAir extends High {
   _shots(r, e, dt) {
     const C = this.C, P = C.player, to = _w.subVectors(P.pos, e.pos), c = to.dot(e.fwd) / Math.max(1, e.dist), good = !P.dead && P.invuln <= 0 && !r.shot && e.dist > 750 && e.dist < 3600 && c > 0.8; e.cooldown -= dt;
     if (C._ask?.(e, e.dist, to, good, good, dt) && e.cooldown <= 0) { r.shot = true; e.fired = true; C.threat = null; C._offRail(C._launch(_u.copy(e.pos).addScaledVector(e.fwd, 9), e.fwd, e.speed + 40, C.playerTarget, false)); }
-    if (e.dist < 950 && c > 0.985 && (r.gun = (r.gun ?? 0) - dt) <= 0) { r.gun = 0.11; this.shoot(e.pos, P, 0, 22); if (c > 0.992 && Math.random() < 0.36) C._hurt?.(this.pick({ easy: 2, normal: 3.5, hard: 5 }), 'gun'); }
+    if (e.dist < 950 && c > 0.985 && (r.gun = (r.gun ?? 0) - dt) <= 0) { r.gun = 0.11; this.shoot(e.pos, P, 0, 22); if (c > 0.991 && Math.random() < 0.42) C._hurt?.(this.pick({ easy: 2.5, normal: 4.5, hard: 6.5 }), 'gun'); }
   }
   _near(p) { const m = this.map(p, this._mq ??= {}); let b = LADDERS[0], bd = 1e18; for (const L of LADDERS) { const d = (L[0] - m.x) ** 2 + (L[1] - m.z) ** 2; if (d < bd) { bd = d; b = L; } } return b; }
   // the wind along the ridges carries him, and blows snow up with it
@@ -122,7 +125,7 @@ export class ThinAir extends High {
     const want = n < 2 ? 2 : 1; f.total = n < 2 ? 2 : 0; f.done = n < 2 ? want - left : 0; f.complete = n < 2 ? left === 0 && this.pt > 1 : !!this.over || (this.rime.every(r => r.dead) && this.pt > 1);
   }
   points(put, n) { const P = this.C.player.pos, m = this.map(P); if (n < 0) return; const L = LADDERS.map(l => [Math.hypot(l[0] - m.x, l[1] - m.z), l]).sort((a, b) => a[0] - b[0])[0]; if (this.word === 'Above them' || P.y > 4600 || L[0] < 380) return; const q = this.world(L[1][0], L[1][1]); put(q.x, clamp(P.y + 150, L[1][3] + 200, 4500), q.z, L[1][5]); }
-  rows() { return [['Above them', `${Math.round(this.above)} s`, Math.min(1500, Math.round(this.above) * 12)], ...(this.over ? [['Rime Lead went home', 'Yes', 1200]] : []), ...this.mercy()]; }
+  rows() { return [['Above them', `${Math.round(this.above)} s`, Math.min(600, Math.round(this.above) * 8)], ...(this.over ? [['Rime Lead went home', 'Yes', 1200]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), down1: this.down1, above: this.above }; }
   tellTest() { return `${this.rime.filter(r => !r.dead).map(r => `${r.i}${r.on ? '*' : ''}${r.state} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')} wait ${this.wait.toFixed(1)} lift ${(this.lift ?? 0).toFixed(1)}`; }
   release() { for (const r of this.rime) { this._cut(r); if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.rime.length = 0; }

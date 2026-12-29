@@ -65,7 +65,7 @@ export class Timetable extends High {
   // (when it is out at the next place, if it was out at this one at `t`: to the second, or the old man would never say it)
   _next(t, g) { return t + (GAPS[g].out - (GAPS[g + 1]?.out ?? 2900) - DEEP) / this.v + this.pick(this.m.trains.rest); }
   begin(n) {
-    this.M.clear(); this.runs.length = 0; this.stand1 = null; const e = this.level === 'easy' ? 6 : 0;
+    this.tell.scenery?.()?.air?.told?.add?.('lift').add('thin'); this.M.clear(); this.runs.length = 0; this.stand1 = null; const e = this.level === 'easy' ? 6 : 0;
     if (n === 0) { this.list = [this._send(0, 34 + e)]; }
     if (n === 1) { this.list = [this._send(0, 26 + e), this._send(2, 47 + e, ['loco', 'tender', 'ammo', 'ammo', 'ammo', 'gun', 'van'])]; this.after3(20, () => { const p = this.world(1200, 6200), q = this.world(-300, 11500); this.come(2, 'fighter', p.x - this.goal.x, p.z - this.goal.z, 700, { x: q.x - this.goal.x, z: q.z - this.goal.z }, { hold: 7 }); this.once('t52Fighters', 6, 0, 9); this.tell.toast('Two fighters from the north', 'bad'); }); }
     if (n === 2) {
@@ -126,7 +126,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     if ((this.tableT -= dt) <= 0) { this.tableT = 0.2; this._rows(); }
   }
   points(put, n) {
-    if (n < 0) return; if (n === 2) { const d = this.doors?.[this.door]; if (d?.e && !this.shut) put(d.e.pos.x, d.e.pos.y + 14, d.e.pos.z, this.state3 === 'now' ? 'The rock' : 'Loose rock'); else if (this.last && !this.over3) { const q = this.last.cars[0].pos; put(q.x, q.y + 14, q.z, 'The last train'); } return; }
+    if (n < 0) return; if (n === 2) { const d = this.doors?.[this.door]; if (d?.e && !this.shut) put(d.e.pos.x, d.e.pos.y + 14 + 0.065 * this.far(d.e.pos), d.e.pos.z, this.state3 === 'now' ? 'The rock' : 'Loose rock'); else if (this.last && !this.over3) { const q = this.last.cars[0].pos; put(q.x, q.y + 14, q.z, 'The last train'); } return; }
     let k = 0; for (const r of this.table) if (r.s && !r.off && k++ < 2) { const p = spot(r.s, 0, 22), q = this.world(p.x, p.z, p.y); put(q.x, q.y, q.z, r.name); }
   }
   rows() { return [['Trains stopped', String(this.stopped), this.stopped * 700], ...(this.quick ? [['At the first place', String(this.quick), this.quick * 400]] : []), ...(this.over3 ? [['The 12:04', this.onTime ? 'On time' : 'Late', this.onTime ? 1500 : -400]] : []), ...this.mercy()]; }
