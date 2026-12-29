@@ -72,7 +72,7 @@ export const BANK_GLSL = /* glsl */`
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
 export const WATER_PARS = /* glsl */`
-uniform mat4 projectionMatrix; uniform sampler2D uWave, uWeather; uniform vec3 uDrift; float rough9 = 0.0, near7 = 0.0;      // (rough9: how much wind lies on the river)
+uniform mat4 projectionMatrix; uniform sampler2D uWave, uWeather; uniform vec3 uDrift; float rough9 = 0.0, near7 = 0.0, moon8 = 0.0;      // (rough9: how much wind lies on the river)
 float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)
 float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y + 8800.0) * 0.175 + 9999.0 * step(at.y, -9000.0)); }      // (the country of the Black Water, west of a line)
 `;
@@ -122,6 +122,6 @@ export const CLIFF_GLSL = /* glsl */`
 `;
 // The sun's road on it: as many of the small waves throw him the sun as lean the right way, and of a river's there are fewer that lean far than of the sea's: narrow and long under a low sun, broken by the calm lanes and, near by, wave by wave
 export const ROAD_GLSL = /* glsl */`
-    { vec3 h8 = normalize(uSunDir - rd); vec2 need8 = h8.xz / max(h8.y, 0.05) - near7 * rN.xz / rN.y; float wide8 = mix(0.0022, 0.0095, rough9) * mix(1.0, 0.45, near7), many8 = exp(-dot(need8, need8) / wide8) / (3.1416 * wide8), t8 = 1.0 - clamp(dot(h8, uSunDir), 0.0, 1.0), spec8 = many8 * (0.02 + 0.98 * t8 * t8 * t8 * t8 * t8) / (4.0 * max(-rd.y, 0.05));
-      spec8 *= mix(0.55 + 0.9 * smoothstep(0.40, 0.62, fine), 1.0, near7); road9 = sunE * sun * 2.3 * (1.0 - exp(-spec8 / 2.3)) * (1.0 - 0.85 * vVeil.x); }
+    { vec3 h8 = normalize(uSunDir - rd); vec2 need8 = h8.xz / max(h8.y, 0.05) - near7 * rN.xz / rN.y; float wide8 = mix(0.0022, 0.0095, rough9) * mix(1.0, 0.60, near7), many8 = exp(-dot(need8, need8) / wide8) / (3.1416 * wide8), t8 = 1.0 - clamp(dot(h8, uSunDir), 0.0, 1.0), spec8 = many8 * (0.02 + 0.98 * t8 * t8 * t8 * t8 * t8) / (4.0 * max(-rd.y, 0.05));
+      spec8 *= mix(0.55 + 0.9 * smoothstep(0.40, 0.62, fine), 1.0, near7); moon8 = night9 > 0.0 ? smoothstep(0.10, 0.80, exp(-dot(need8, need8) / 0.0060)) : 0.0; road9 = sunE * sun * 2.3 * (1.0 - exp(-spec8 / 2.3)) * (1.0 - 0.85 * vVeil.x); }
 `;

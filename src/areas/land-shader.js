@@ -165,7 +165,7 @@ const RIVER_GLSL = A => { const relief = A.glsl?.relief, R = A.river ?? {}, c = 
     vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.74 + 0.52 * silt) * mix(vec3(1.0), vec3(1.34, 1.22, 1.02), bed9 * (0.5 + 0.5 * calm9));
 ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.8 + 0.4 * silt), dark9); }
 ` : ''}    // (froth in threads: along the banks and where two waters rub; and what the river carries down, in rafts)
-    { float s9 = shoreM + 74.0 * r3.x + 17.0 * r2.x + 3.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.04, 0.30, 0.5 * r2.y + r3.y + 0.06); foam9 = ${R.reach ? '0.05' : '0.11'} * line9;
+    { float s9 = shoreM + 74.0 * r3.x + 17.0 * r2.x + 3.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.04, 0.30, 0.5 * r2.y + r3.y + 0.06); foam9 = ${R.reach ? '0.045 * smoothstep(0.15, 0.6, metres)' : '0.11'} * line9;
       float raft9 = smoothstep(0.17, 0.25, r1.x * 0.7 + r1.y * 0.5 + 0.35 * line9) * smoothstep(0.10, 0.20, r2.y + 0.6 * r3.y) * (1.0 - smoothstep(1.0, 3.5, metres)); body = mix(body, vec3(0.045, 0.040, 0.018), 0.85 * raft9 * line9); }
     // white water: over a fall it comes away from the lip brown and whole, breaks, and falls in long torn heads; under it and in rapids it boils
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {
@@ -178,7 +178,7 @@ ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.
     alb = mix(alb, body, river); N = normalize(mix(N, mix(rN, normalize(vec3(flat1.x, 0.8, flat1.z)), fallK), river)); rocky *= 1.0 - river; steep *= 1.0 - river; back *= 1.0 - river; open = mix(open, max(open, 0.75), river);${A.grounds.some(g => g.picture === 'crowns') ? ' lean5 *= 1.0 - river; reach5 = mix(reach5, 1.0, river); roof *= 1.0 - river;' : ''}
   }
 `; };
-const RIVER_LIGHT = (A, L) => /* glsl */`
+const RIVER_LIGHT = (A, L, relief = A.glsl?.relief) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
     float block9 = 0.0; vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = ${A.glsl?.mirror ? 'vec3(0.0)' : 'skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9)'};      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
@@ -190,7 +190,7 @@ ${A.glsl?.mirror ?? ''}    // the trees on the bank the glance is thrown to (non
     // (the moon's road by night: narrow, long, broken by the ripples into dashes that lie across it, gone where trees stand before the moon, and never whiter than nine times the sky it lies in, far under the moon itself: as the sun's glitter is made it was a burnt white blot)
     if (night9 > 0.0) { float up9 = max(-rd.y, 1e-3), len9 = max(length(rd.xz), 1e-3); vec2 on9 = rd.xz / len9, side9 = vec2(-on9.y, on9.x); float az9 = dot(uSunAz, side9), el9 = up9 / len9 - uSunDir.y / max(length(uSunDir.xz), 0.05), road1 = 0.0;
       if (dot(on9, uSunAz) > 0.0 && abs(az9) < 0.30) { vec2 q9 = vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)) / 61.0, dot(p, uSunAz) / 13.0) + vec2(0.9, 1.7) * (mid - 0.5) + vec2(0.5, 0.8) * (fine - 0.5); float m9 = max(0.0, log2(metres * 128.0 / 26.0)), d9 = 0.62 * textureLod(uNoise, q9 + vec2(0.02, -0.11) * uTime, m9).r + 0.38 * textureLod(uNoise, q9 * 2.3 + vec2(-0.03, 0.17) * uTime, m9 + 1.0).g, wide1 = 0.035 + 0.075 * d9 + 0.05 * smoothstep(0.0, 0.5, up9 / len9);
-        road1 = exp(-az9 * az9 / (wide1 * wide1)) * exp(-el9 * el9 * (el9 > 0.0 ? 7.0 : 11.0)) * mix(smoothstep(0.44, 0.62, d9), 0.42, smoothstep(2.0, 9.0, metres)); }
+        road1 = exp(-az9 * az9 / (wide1 * wide1)) * exp(-el9 * el9 * (el9 > 0.0 ? 7.0 : 11.0)) * ${relief ? 'mix(mix(smoothstep(0.40, 0.72, d9), 0.42, smoothstep(2.0, 9.0, metres)), 1.6 * moon8, near7)' : 'mix(smoothstep(0.44, 0.62, d9), 0.42, smoothstep(2.0, 9.0, metres))'}; }
       road9 = mix(road9, normalize(sunE + 1e-6) * 1.732 * dot(max(vSkyA + vSkyB, 0.0), vec3(0.30, 0.60, 0.10)) * 9.0 * min(road1, 1.0) * vCloud * (1.0 - block9) * smoothstep(2.0, 40.0, shoreM) * (1.0 - vVeil.x), night9); }
     col = mix(col, col * (1.0 - f9) + far9 * f9 + road9, river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
   }

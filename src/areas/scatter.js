@@ -56,7 +56,13 @@ vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4)
 uvec3 dice(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 throwOf(ivec2 c, int k) { return vec3(dice(uvec3(uint(c.x + 32768), uint(c.y + 32768), uint(k))) & 65535u) / 65535.0; }
 // whether anything stands in this cell; where, how wide, and three more throws
+#ifdef LISTED
+attribute vec4 aTree;      // (one that somebody has set down himself, plant() below: metres from the country's middle, how high the middle of its head is, how wide it is)
+#endif
 bool stands(out vec2 at, out float wide, out vec3 own) {
+#ifdef LISTED
+  at = aTree.xy; wide = aTree.w; own = fract(sin(vec3(dot(at, vec2(12.71, 31.17)), dot(at, vec2(26.95, 18.33)), dot(at, vec2(41.92, 37.19)))) * 4375.85); return true;
+#endif
   int patch1 = gl_InstanceID / 36, in1 = gl_InstanceID % 36; vec4 two = uTiles[patch1 / 2]; ivec2 c = ivec2((patch1 & 1) == 0 ? two.xy : two.zw) + ivec2(in1 % 6, in1 / 6); int dice1 = (int(uWhich) + (uSize.z > 0.5 ? 4 : 0)) * 2; vec3 a = throwOf(c, dice1); own = throwOf(c, dice1 + 1);
   at = (vec2(c) + 0.08 + 0.84 * a.xy) * uCells.z; if (max(abs(at.x), abs(at.y)) > uHalf - 700.0) return false;
   vec2 d = at - uEye.xz; float far = length(vec3(d, uEye.y)); if (far > uReachOut || dot(d, vec2(-viewMatrix[0][2], -viewMatrix[2][2])) < -30.0 - abs(uEye.y)) return false;
@@ -97,7 +103,9 @@ void main() {
     if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
 #endif
   float ground = hung > -1e3 ? hung : landAt(at);
-#if defined(CROWN) && CROWN == 0
+#ifdef LISTED
+  ground = aTree.z;
+#elif defined(CROWN) && CROWN == 0
   // (at the edge of the forest over a river the heights, a point every twenty metres, slope down to the water. The trees do not: they stand as high there as those behind them, or their lower halves were cut off by the river)
   { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; if (s0 > -36.0) { if (s0 > -8.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } float d = 24.0 / (2.0 * uHalf); vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g); ground = max(ground, landAt(at - g / max(length(g), 1e-3) * (38.0 + s0)) - 1.5); } }
 #endif
@@ -113,9 +121,21 @@ void main() {
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
   // (which make: by the dice, and by what grows here. No tree stands in a creek)
-  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+#ifndef LISTED
+  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+#endif
+  int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+#ifdef LISTED
+  if (make1 == 5 || make1 == 6) make1 = 1;
+#else
   wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
-  from = foot + vec3(0.0, (-0.07 + 0.17 * own.y + 0.26 * pow(own.y, 9.0)) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
+#endif
+#ifdef LISTED
+  from = foot - in1 * wide * 0.15
+#else
+  from = foot + vec3(0.0, (-0.07 + 0.17 * own.y + 0.26 * pow(own.y, 9.0)) * wide, 0.0) - in1 * wide * 0.36
+#endif
+  + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
   if (max(grows1.z, grows1.w) > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
@@ -306,11 +326,17 @@ export class Scatter {
       if ((s.kind === 'bush' || s.kind === 'tuft' || stony1(S)) && s.per > 8 && s.small !== false) lay(s, k, S, s.per * 0.42, [size[0] * 0.45, size[0] + (size[1] - size[0]) * 0.18], S.reach * 0.5, true);
     });
   }
+  // Trees that stand where somebody says, on a ledge or a wall: [[x, z (metres from the country's middle), how high the middle of the head is, how wide it is], ...]; seen from `far` metres round x, z. With the pictures and the light of the forest's own
+  plant(list, { x, z, far = 5000, name = 'planted trees' }) {
+    const k = this.kinds.find(k => k.body.name === 'crown'); if (!k || !list.length) return null; const from = k.body.material, g = card(); g.setAttribute('aTree', new THREE.InstancedBufferAttribute(Float32Array.from(list.flat()), 4));
+    const m = this._mesh(g, list.length, new THREE.ShaderMaterial({ name: 'small things', uniforms: from.uniforms, vertexShader: from.vertexShader, fragmentShader: from.fragmentShader, defines: { ...from.defines, LISTED: 1 }, blending: THREE.NoBlending, side: THREE.DoubleSide }), name, 799); (this.planted ??= []).push({ m, x, z, far }); return m;
+  }
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
   // (a patch in the middle of a river has no trees, one far from every river nothing that stands at a bank. The picture of shores tells up to 127 metres)
   _none(wet, x, z, s) { const L = this.land, { half, cell, n } = L.H; if (L.four < 4 || !L.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); if (i < 0 || j < 0 || i >= m || j >= m) return true; const d = L.open[(j * m + i) * 4 + 1] - 128, r = Math.min(120, s * 0.75 + 30); return wet === 1 ? Math.abs(d) > r : d > r; }
   _bare(bit, x, z, s) { const G = this.land.sown; if (!G) return false; const { half, n } = this.land.H, w = n >> 3, i0 = Math.max(0, Math.floor((x + half) / 160)), i1 = Math.min(w - 1, Math.floor((x + s + half) / 160)), j0 = Math.max(0, Math.floor((z + half) / 160)), j1 = Math.min(w - 1, Math.floor((z + s + half) / 160)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (G[j * w + i] & bit) return false; return true; }
   see(ex, ez, up, thrift) {
+    if (this.planted) for (const p of this.planted) p.m.visible = (p.x - ex) ** 2 + (p.z - ez) ** 2 < p.far * p.far;
     for (const k of this.kinds) {
       // (a phone that has to save lays the heads of a forest to two thirds of the way: the roof beyond is painted anyway)
       let n = 0, close = 0; const reach = thrift && !k.dark ? k.reach * 0.62 : k.reach, s = k.per * SIDE, far = reach + s * 0.5, m = Math.ceil(far / s), i0 = Math.floor(ex / s), j0 = Math.floor(ez / s);
