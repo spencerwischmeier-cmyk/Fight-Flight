@@ -68,6 +68,7 @@ export class Atmosphere {
     this.msStrength = opts.msStrength ?? 1.5;
     // A sky preset (sky.js) may grade the result; left like this, the sky is exactly as worked out.
     this.dustTo = MAUVE;
+    this.belt = opts.belt ?? 0.6;              // the blue-grey band that lies on the horizon away from a low sun, and the rose over it (round 38: without it an evening from 3,000 m was an empty beige band, sea and sky one)
     this.dust = opts.dust ?? 0.7;              // how far the low sky away from the sun is pulled toward dusty mauve
     this.skySat = 1;                           // colourfulness of the finished sky (0 is grey)
     this.skyTint = [1, 1, 1];                  // and a tint and strength on top
@@ -191,7 +192,7 @@ export class Atmosphere {
   // reads them (sea, clouds, jets, land) follows without being told.
   use(name, p) {
     this.sunElevation = p.el * PI / 180; this.sunAzimuth = p.az * PI / 180;
-    this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust; this.dustTo = p.dustTo ?? MAUVE;
+    this.mieScale = p.mie; this.msStrength = p.ms; this.E0 = p.E0; this.dust = p.dust; this.belt = p.belt ?? 0; this.dustTo = p.dustTo ?? MAUVE;
     this.skySat = p.sat; this.skyTint = p.tint; this.skyLift = p.lift; this.sunTint = p.sunTint; this.gap = p.gap;
     const k = this.kept.get(name);
     if (!k) {
@@ -219,7 +220,7 @@ export class Atmosphere {
   _aside(p) {
     const it = Object.create(this);
     it.texture = { image: {} }; it.sunDir = new THREE.Vector3(); it.sunAz = new THREE.Vector2(); it.lutData = new Float32Array(LUT_W * LUT_H * 4);
-    it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust; it.dustTo = p.dustTo ?? MAUVE;
+    it.sunElevation = p.el * PI / 180; it.sunAzimuth = p.az * PI / 180; it.mieScale = p.mie; it.msStrength = p.ms; it.E0 = p.E0; it.dust = p.dust; it.belt = p.belt ?? 0; it.dustTo = p.dustTo ?? MAUVE;
     it.skySat = p.sat; it.skyTint = p.tint; it.skyLift = p.lift; it.sunTint = p.sunTint; it.gap = p.gap;
     return it;
   }
@@ -252,6 +253,10 @@ export class Atmosphere {
         const wAz = smooth(15, 100, a * 180 / PI), wEl = 1 - smooth(0, 22, e * 180 / PI), wgt = this.dust * wAz * wEl;
         const lum = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
         const to = this.dustTo; out[0] += (lum * to[0] - out[0]) * wgt; out[1] += (lum * to[1] - out[1]) * wgt; out[2] += (lum * to[2] - out[2]) * wgt;
+        if (this.belt) {
+          const deg = e * 180 / PI, k = this.belt * smooth(40, 125, a * 180 / PI), low = k * Math.exp(-(deg * deg) / 1.5), rose = k * smooth(0.8, 3.2, deg) * (1 - smooth(5, 16, deg));
+          out[0] *= (1 - 0.36 * low) * (1 + 0.12 * rose); out[1] *= (1 - 0.26 * low) * (1 - 0.01 * rose); out[2] *= (1 - 0.06 * low) * (1 - 0.03 * rose);
+        }
         if (graded) {
           const l2 = 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2];
           for (let c = 0; c < 3; c++) out[c] = Math.max(0, l2 + (out[c] - l2) * sat) * tint[c] * (1 + lift * v);

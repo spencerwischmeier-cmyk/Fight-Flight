@@ -406,7 +406,7 @@ void main() {
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + ambE;
       amb *= 1.0 + lumps * (smoothstep(lump0, lump0 + 0.42, sd.z) - 0.5) * (1.0 + 1.1 * uDrift.z * smoothstep(0.35, 0.0, hr));      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
-      if (deck && !below) amb *= mix(0.40, 1.32, smoothstep(0.15, 0.95, hr)) * clamp(1.0 + 5.5 * slant, 0.38, 2.3); else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
+      if (deck && !below) amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.42, 1.32, smoothstep(0.15, 0.95, hr)) * clamp(1.0 + 5.5 * slant, 0.38, 2.3); else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
@@ -654,7 +654,7 @@ vec3 mudOf(vec2 P, float far, inout float smooth1) {
 // as wide as a point of the picture at the least and so much the fainter: the same sea from 300 m and from 2,500 m, and nothing that sparkles. They are what tells the eye how high it is
 float breakers(vec2 P, vec2 look, vec2 px, float much, float size, vec2 rag) {
   vec2 q = vec2(dot(P, DB), dot(P, vec2(-DB.y, DB.x))) / size, i = floor(q), f = q - i - 0.5;
-  float beat = uTime * 0.11 + dice(i) * 7.0; vec2 j = i + floor(beat) * vec2(37.0, 17.0); if (dice(j + 3.1) > much) return 0.0;
+  float beat = uTime * 0.11 + 7.0 * fract(dot(i, vec2(0.38197, 0.72360))); vec2 j = i + floor(beat) * vec2(37.0, 17.0); if (dice(j) > much) return 0.0;
   beat = fract(beat); vec2 h = vec2(dice(j + 11.7), dice(j.yx + 5.3)); float big = 0.30 + 0.95 * h.y * h.y * h.y, on = smoothstep(0.0, 0.10, beat) * (1.0 - smoothstep(0.30, 1.0, beat));
   f -= (vec2(fract(h.x * 17.0), fract(h.y * 31.0)) - 0.5) * 0.56 + vec2(0.07 * beat, 0.0); f += rag; f.x += 1.4 * f.y * f.y * (h.x - 0.35);
   vec2 lk = vec2(dot(look, DB), dot(look, vec2(-DB.y, DB.x))), pp = px * px * (0.2 / (size * size)), a = vec2(0.045, 0.14) * big;
@@ -704,18 +704,18 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec4 wc = vec4(0.5, 0.5, 0.5, 0.0);          // (toward the horizon even the swell is finer than a point, and no look tells anything of it)
   // (round 38: a breeze has no waves a quarter of a mile long, but the biggest square has, and from 700 m up they were what one saw: crumpled cloth, and no telling how high one was. Up there what is longer than fifty metres is taken out of it, and what is left stands the steeper)
   vec2 broad = vec2(0.0);      // (what is taken out is still there for the sun's road: it is what breaks it)
-  float fine2 = clamp(lod.z, 0.0, 1.0) * 0.95 * (1.0 - 0.8 * g);
+  float fine2 = min(clamp(1.2 * lod.z - 0.4, 0.0, 1.0), max(3.7 - lod.z, 0.0)) * 0.95 * (1.0 - 0.8 * g);
   if (lod.z < 6.4) { wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides)); if (fine2 > 0.0) { vec2 qf = W + push * INV_SEA; vec4 wide1 = textureLod(uWave, vec2(dot(qf, KC) - 0.017 * uTime, dot(qf, vec2(-KC.y, KC.x))), 3.2); vec2 gone1 = (wide1.xy - 0.5) * fine2; wc.xy -= gone1; broad += 2.0 * steep.z * slopeAlong(gone1, DC); } }
   if (lod.z > 2.5 && lod.z < 6.4) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
     float two = min(0.6 * lod.z - 1.5, 0.5), whole = 1.0 + two * (1.2 - 0.74 * two);      // (as rough together as one alone)
-    { vec2 qf = W - push.yx * INV_SEA; w2.xy -= (textureLod(uWave, vec2(dot(qf, K2) - 0.019 * uTime, dot(qf, vec2(-K2.y, K2.x))), 3.2).xy - 0.5) * fine2; } w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
+    w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
   float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.28 - 0.08 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * (1.0 + fine2) * slopeAlong(wc.xy * 2.0 - 1.0, DC);
   // (round 37: under all that the long swell of a wind far away, two trains of it, 245 and 295 metres from crest to crest, each in groups: the square's own waves are all of one kind, and from two thousand metres they were a cloth)
-  float long1 = 0.09 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
+  float long1 = 0.09 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0) * clamp(0.4 * lng - 0.8, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
   float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
@@ -761,13 +761,14 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
-    float specks = 0.0; if (lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.09, bare + 0.33, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
+    float specks = 0.0; if (g > 0.0 && lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.09, bare + 0.33, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
   // (whitecaps of a breeze, more where a gust lies: a gale has its own)
-  if (g < 0.5 && calm < 0.5 && lng < 20.0) {
-    float much = clamp(0.04 + 0.32 * wind + 0.45 * (uSea - 1.0), 0.0, 0.5) * smoothstep(0.2, 0.7, wd.z + 0.6 * (lane.g - 0.5) + 0.1) * (1.0 - 2.0 * g);
+  float much = 0.36 * wind + 0.45 * uSea - 0.46 - g;
+  if (much > 0.0 && calm < 0.5 && lng < 20.0) {
+    much = min(much, 0.5) * clamp(2.4 * wd.z + 1.2 * lane.g - 1.1, 0.0, 1.0);
     if (much > 0.004) foam = max(foam, min(1.3 * breakers(P, look, vec2(sht, lng), much, 40.0, (wb.xy - 0.5) * 0.30 + (wf.xy - 0.5) * 0.10) * (1.0 - smoothstep(10.0, 20.0, lng)), 1.0));
   }
   float splash = 0.0;
