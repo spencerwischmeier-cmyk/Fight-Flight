@@ -7,7 +7,7 @@ import { streetsOf } from './town-plan.js';
 import { Solid, built } from './briefing-built.js';
 import { LAKES } from './areas/peaks-dams-plan.js';
 import { WORLD } from './island-shape.js';
-import { cellsOf, isSky, weatherWarmer, fogOver, snows, traceWarmer } from './briefing-weather.js';
+import { cellsOf, isSky, stormSteps, kindOfStorm, weatherWarmer, fogOver, snows, traceWarmer } from './briefing-weather.js';
 import { GRIT, LIGHT, gritSteps, gritOf, blur, sunSteps, coverAt, snowOf, lidOf, lidAt, darkOf } from './briefing-skin.js';
 
 const SIDE = 512, STEP = 2, N = SIDE / STEP + 1, RING = 384, MID = WORLD / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));      // (points of the picture along a side; one corner of the net for every other)
@@ -93,7 +93,7 @@ export class TableGround {
   // u: the uniforms the table shares (uT, uGrow, uPeak, uSpan, uScan, uGoal, uRed, uRise); res: half the screen in points
   constructor(root, u, res) {
     u.uPlain ??= { value: 0 };          // (a phone that cannot keep up: 1, and the sea lies still. The table's governor turns it)
-    this.u = u; this.res = res; this.root = root; this.ready = false; this.plan = null;
+    this.bodies = new Map(); this.u = u; this.res = res; this.root = root; this.ready = false; this.plan = null;
     this.xs = new Float32Array(SIDE); this.zs = new Float32Array(SIDE);
     // (its pictures and its net are made for a mission and given back as the flight begins: `drop`)
     const pic = (w, a, type, o = {}) => Object.assign(new THREE.DataTexture(a, w, w, THREE.RGBAFormat, type), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o); this.map = pic(1, new Uint16Array(4), THREE.HalfFloatType); this.skin = pic(1, new Uint8Array(4), THREE.UnsignedByteType); this.grit = pic(1, new Uint8Array(4), THREE.UnsignedByteType, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 1 }); u.uMap = { value: this.map };
@@ -131,7 +131,7 @@ export class TableGround {
     // which stretches of the table have any land at all: most of it is open sea, and need not be asked about
     const S = plan.span / 2; this.isles = lie?.area ? [{ x: 0, z: 0, r: 9 }] : (lie?.islands ?? []).map(s => ({ x: wrap(s.x - plan.centre[0]) / S, z: wrap(s.z - plan.centre[1]) / S, r: (s.radius ?? 6000) / S })); this.job = this.steps();
   }
-  bare() { if (this.cells) { this.root.remove(this.cells); for (const m of this.cells.children) { m.geometry.dispose(); m.material.dispose(); } this.cells = null; } this.plan = this.job = null; this.ready = this.laid = this.due = false; this.land.material = this.full; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = this.made.visible = false; }          // (nothing lies there yet)
+  bare() { if (this.cells) { this.root.remove(this.cells); for (const m of this.cells.children) { m.geometry.dispose(); m.material.dispose(); } this.cells = null; } for (const m of this.bodies.values()) m.traverse(o => { o.geometry.dispose(); o.material.dispose(); }); this.bodies.clear(); this.plan = this.job = null; this.ready = this.laid = this.due = false; this.land.material = this.full; this.land.geometry.setDrawRange(0, 0); this.lines.visible = this.lamps.visible = this.made.visible = false; }          // (nothing lies there yet)
   // All it holds is given back, on the chip and off it (6 MB); the next mission's ground is worked out from the start
   drop() { this.bare(); for (const t of [this.map, this.skin, this.grit]) { t.dispose(); t.image = { data: new (t.type === THREE.HalfFloatType ? Uint16Array : Uint8Array)(4), width: 1, height: 1 }; t.needsUpdate = true; } this.grit.sent = false; this.lit?.dispose(); this.lit = null; this.u.uLit.value = this.none; for (const [k, f] of Object.entries(this.empty)) { this[k].geometry.dispose(); this[k].geometry = f(); } this.sent = null; }
   // Its light laid down for good, as soon as all of it is worked out (one picture of a million points, once a mission); and which of its two shaders it takes now. Asked before every picture, and while the list is up
@@ -206,7 +206,7 @@ export class TableGround {
       const cell = (xs[Math.min(S - 1, x + 2)] - xs[Math.max(0, x - 2)]) / 4; T[t + 3] = clamp(0.62 + (v - far[q]) * one / cell * 0.055, 0.04, 1) * 255; } if (j % 4 === 3) yield; }
     for (let j = 0; j < S; j++) { const v = Math.min(N - 1.001, j / STEP), J = Math.floor(v), f = v - J; for (let i = 0; i < S; i++) { const u = Math.min(N - 1.001, i / STEP), I = Math.floor(u), g = u - I, t = J * N + I; K[(j * S + i) * 4 + 3] = (tree[t] * (1 - g) + tree[t + 1] * g) * (1 - f) + (tree[t + N] * (1 - g) + tree[t + N + 1] * g) * f; } if (j % 64 === 63) yield; }
     this.skin.needsUpdate = true; this.sent = this.skin; { const t = this.land.geometry.attributes.tint; if (t.array === T) t.needsUpdate = true; } this.u.uSkinT.value = this.u.uGrow.value > 0 ? this.u.uT.value : -9; this.due = true; yield 'frame';
-    yield* this.built(); this.weather(); yield;
+    yield* this.built(); yield* this.weather(); yield;
   }
   *net(h, phi, tint, lid) {                         // the corners, and of the cells between them only those with land in them
     const { xs, zs } = this, k = this.k * this.u.uRise.value, pos = new Float32Array(N * N * 3), uv = new Float32Array(N * N * 2), S = SIDE; let I = new Uint32Array((N - 1) * (N - 1) * 6), n = 0, out;
@@ -233,10 +233,13 @@ export class TableGround {
     this.sAt.needsUpdate = true; yield 'frame';
   }
   // the cells of rain or snow of this mission's sky (briefing-weather.js), away from every place that is spoken of
-  weather() {
-    const P = this.plan; if (P.duel) return; const c = P.centre, k = this.k, S = []; if (P.lines.some(l => l.some(isSky)) || P.lines[0]?.[0]?.tale) return; for (const l of P.lines) for (const q of l) { if (q.look) { const l = q.look, a = (l.yaw ?? 0) * Math.PI / 180, d = Math.min(1.6, l.d ?? 1) * 0.9; for (let e = 0.16; e < d; e += 0.16) S.push([wrap(l.at[0] - c[0]) * k + Math.sin(a) * e, wrap(l.at[1] - c[1]) * k + Math.cos(a) * e]); }          // (nor between the eye and what it looks at)
+  *weather() {
+    const P = this.plan; if (P.duel) return;
+    // (a storm that a cue will bring: made now, taken by briefing-table.js as it is named)
+    { const c = P.centre, k = this.k, up = k * this.u.uRise.value; for (const l of P.lines) for (const q of l) if (q.storm && !this.bodies.has(q.storm)) { const x0 = wrap(q.storm.at[0] - c[0]) * k, z0 = wrap(q.storm.at[1] - c[1]) * k, m = yield* stormSteps({ ...q.storm, kind: kindOfStorm({ area: this.lie?.area?.id }, q), floor: (x, z) => Math.max(0, this.height(x0 + x, z0 + z)) * up }, q.storm.r * k, this.u); m.traverse(o => { o.geometry.userData.kept = true; }); this.bodies.set(q.storm, m); yield; } }
+    const c = P.centre, k = this.k, S = []; if (P.lines.some(l => l.some(isSky)) || P.lines[0]?.[0]?.tale) return; for (const l of P.lines) for (const q of l) { if (q.look) { const l = q.look, a = (l.yaw ?? 0) * Math.PI / 180, d = Math.min(1.6, l.d ?? 1) * 0.9; for (let e = 0.16; e < d; e += 0.16) S.push([wrap(l.at[0] - c[0]) * k + Math.sin(a) * e, wrap(l.at[1] - c[1]) * k + Math.cos(a) * e]); }          // (nor between the eye and what it looks at)
     for (const p of [q.at, q.look?.at, q.ring?.at, q.dome?.at, q.units?.at, q.units?.to, ...(q.path ?? [])]) if (p) S.push([wrap(p[0] - c[0]) * k, wrap(p[1] - c[1]) * k]); } if (P.goal) S.push([wrap(P.goal[0] - c[0]) * k, wrap(P.goal[1] - c[1]) * k]);
-    const up = k * this.u.uRise.value, g = P.sky === 'lakemist' ? new THREE.Group() : cellsOf(P.sky, S, (x, z) => Math.max(0, this.height(x, z)) * up, this.u); if (P.sky === 'lakemist') for (const L of LAKES) g.add(fogOver(L.mid.slice(1, 6).map(q => [wrap(q[0] + MID - c[0]) * k, wrap(q[1] + MID - c[1]) * k, q[2] * 1.15 * k]), (L.level + 12) * up, this.u, L.n)); if (g) { this.cells = g; this.root.add(g); }
+    const up = k * this.u.uRise.value, g = P.sky === 'lakemist' ? new THREE.Group() : yield* cellsOf(P.sky, S, (x, z) => Math.max(0, this.height(x, z)) * up, this.u); if (P.sky === 'lakemist') for (const L of LAKES) g.add(yield* fogOver(L.mid.slice(1, 6).map(q => [wrap(q[0] + MID - c[0]) * k, wrap(q[1] + MID - c[1]) * k, q[2] * 1.15 * k]), (L.level + 12) * up, this.u, L.n)); if (g) { this.cells = g; this.root.add(g); }
   }
   *built() {                                      // what people have built (briefing-built.js), the streets and roads, lamps
     const c = this.plan.centre, k = this.k, up = this.u.uRise.value, land = this.lie?.area ?? null, L = [], lamp = [], put = (x, z, y) => { const X = wrap(x - c[0]) * k, Z = wrap(z - c[1]) * k; return X * X + Z * Z > 1 ? null : new THREE.Vector3(X, (y ?? this.heightAt(x, z)) * k * up + 0.0012, Z); };
