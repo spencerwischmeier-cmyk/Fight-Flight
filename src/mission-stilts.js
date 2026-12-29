@@ -45,7 +45,7 @@ export const STILTMARKET = {
     {
       goal: 'No more rain', plan: 'Stop the last of them, when there is no rain to help', mood: 'boss', turn: ['rainbow', 22],
       objective: { type: 'job' }, at: { ...S(2100, 6800), y: 620, toward: S(3200, 5200) },
-      groups: [{ n: 3, at: 5, job: true, kind: 'lifter', from: 'north' }, { n: 2, at: 8, job: true, kind: 'heli', from: 'north' }, { n: 1, at: 24, kind: 'ace', bearing: 60, distance: 7000, height: 750, hold: 8, toast: 'An ace, out of the last of the rain' }],
+      groups: [{ n: 3, at: 11, job: true, kind: 'lifter', from: 'north' }, { n: 2, at: 14, job: true, kind: 'heli', from: 'north' }, { n: 1, at: 24, kind: 'ace', bearing: 60, distance: 7000, height: 750, hold: 8, toast: 'An ace, out of the last of the rain' }],
       start: { toast: 'The rain stops. Now it will burn', say: 'v46Rain' },
       done: { toast: 'The market stands' },
     },
@@ -87,12 +87,12 @@ export class Stilts extends Veil {
   light(x, z, k) { let b = null, bd = 150 * 150; for (const p of this.places) { if (p.gone) continue; const d = (p.x + this.wx - x) ** 2 + (p.z + this.wz - z) ** 2; if (d < bd) { bd = d; b = p; } } _v.set(x, 0, z); _v.y = this.land(x, z) + 4; this.C.groundBlast?.(_v, 0.9); if (!b) return false; if (b.b < 0.02) this.lit = (this.lit ?? 0) + 1; b.b = Math.min(1, Math.max(b.b, k)); return true; }
   _burn(dt) {
     const C = this.C, T = this.thing('fires'); this.rain += clamp((this.rainTo ?? 1) - this.rain, -dt / 14, dt / 14); let all = 0;
-    const near = this.carriers.some(q => q.e.alive && !q.home && q.over && q.shy <= 0);
+    const near = this.carriers.some(q => q.e.alive && !q.home && q.over && q.shy <= 0), calm = !this.carriers.some(q => q.e.alive && !q.home && !q.down), dry = 1 + 0.6 * (1 - this.rain);          // (calm: with nobody over them any more the people put it out themselves, rain or no rain; dry: and without the rain they have had time to wet their roofs)
     for (const p of this.places) {
       if (p.b > 0) {
-        p.b = clamp(p.b + dt * (p.gone ? -0.1 : near ? 0.03 : 0.045 * (1 - this.rain) - this.rain / this.F.rain), 0, 1); p.t += dt * p.b; all += p.gone ? 0 : p.b;
-        if (!p.gone && p.b > 0.95 && (p.sp = (p.sp ?? 7) - dt) <= 0) { p.sp = 9; const o = this.places.find(q => !q.gone && q.b < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 105); if (o) o.b = 0.35; }          // (from roof to roof)
-        if (!p.gone && p.t > this.pick(this.F.ash)) { p.gone = true; this.tell.leaked(); if (this.facts.failed) return; }
+        p.b = clamp(p.b + dt * (p.gone ? -0.1 : near ? 0.03 : calm ? -Math.max(this.rain / this.F.rain, 1 / 24) : 0.035 * (1 - this.rain) - this.rain / this.F.rain), 0, 1); p.t += dt * p.b; all += p.gone ? 0 : p.b;
+        if (!p.gone && p.b > 0.95 && (p.sp = (p.sp ?? 9) - dt) <= 0) { p.sp = 13; const o = this.places.find(q => !q.gone && q.b < 0.1 && Math.hypot(q.x - p.x, q.z - p.z) < 105); if (o) o.b = 0.35; }          // (from roof to roof)
+        if (!p.gone && p.t > this.pick(this.F.ash) * dry) { p.gone = true; this.tell.leaked(); if (this.facts.failed) return; }
         if (!T && (p.st = (p.st ?? 0) - dt) <= 0) { p.st = 0.5 - 0.3 * p.b; _v.set(p.x + this.wx + (Math.random() - 0.5) * 24, 0, p.z + this.wz + (Math.random() - 0.5) * 24); _v.y = this.land(_v.x, _v.z) + 6; if (this.far(_v) < 6000) this.smoke(_v, 0.7 + p.b); }
       }
       if (T) { if (p.b > 0.01 && !p.f) { const q = this.map(this.here(p.x, p.z, 0, _v), {}); p.f = T.put({ x: q.x, z: q.z, wide: 26, high: 19, smoke: 1 }); } if (p.f) p.f.k = p.b; }
@@ -117,8 +117,9 @@ export class Stilts extends Veil {
 
   step(dt, n, run) {
     const f = this.facts; this.here(0, 0, 0, _v); this.wx = _v.x; this.wz = _v.z; for (const q of this.carriers) this._fly(q, dt); this._burn(dt); this._gone(); if (f.failed) return;
-    let left = 0; for (const q of this.carriers) if (!q.down) left++; let wait = 0; for (const g of run.st?.pending ?? []) wait += g.n ?? 0;
-    if (n === 1) { this._sail(dt); f.total = 10; f.done = this.saved; f.complete = this.pt > 5 && this.saved + this.lost >= 10 && !left; if (this.saved >= 5) this.once('s46Half', 5, 0, 9); if (this.pt > 150 && !left) f.complete = this.saved + this.lost >= 9; }
+    if (n >= 1 && this.pt > (n === 1 ? 105 : 90) && (n === 2 || this.saved + this.lost >= 10) && !(run.st?.pending?.length)) { let some = false; for (const q of this.carriers) if (!q.down && !q.home && !q.over && !(q.shy > 0)) { some = q.home = true; const w = q.e.wing, F1 = FROM.north, h = this.here(F1.x * 1.5, F1.z * 1.5, 0, _w); if (w) w.path = null; q.e.hasGoal = true; q.e.gx = h.x; q.e.gz = h.z; } if (some) this.tell.toast('The last carriers turn back', 'good'); }          // (whoever circles out over the forest for ever does not keep a part from ending)
+    let left = 0; for (const q of this.carriers) if (!q.down && !(q.home && n >= 1)) left++; let wait = 0; for (const g of run.st?.pending ?? []) wait += g.n ?? 0;
+    if (n === 1) { this._sail(dt); f.total = 10; f.done = this.saved; f.complete = this.pt > 5 && this.saved + this.lost >= 10 && !left; if (this.saved >= 5) this.once('s46Half', 5, 0, 9); if (this.pt > 150 && !left) f.complete = this.saved + this.lost >= 9; if (f.complete && this.pt < 200) { let burns = 0; for (const p of this.places) if (!p.gone) burns += p.b; if (burns > 0.4) f.complete = false; }          /* (the rain has the last word on what burns: it stops with the next part) */ }
     else { let guards = 0; for (const e of this.guards ?? []) if (e.alive && !e.goesHome) guards++; if (guards && !left && !wait) { if (this.stopped && (this.idleT = (this.idleT ?? 0) + dt) > 25) { this._sendHome(); guards = 0; } } else this.idleT = 0; const all = this.m.phases[n].groups.reduce((s, g) => s + g.n, 0), up = left + wait + guards + (n === 2 ? this.jets(this._j ??= []).filter(e => !e.wing).length : 0); f.total = all; f.done = Math.max(0, all - up); f.complete = this.pt > 4 && !wait && !left && !guards && (n < 2 || up === 0); }
   }
   // the slim ones, with nothing left to guard: they do not stay for ever, they turn round and are not counted any more

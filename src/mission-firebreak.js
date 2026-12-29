@@ -35,7 +35,7 @@ export const FIREBREAK = {
     {
       goal: 'Lay the line', plan: 'Mark the line, piece by piece, for the water', mood: 'boss',
       objective: { type: 'job' }, at: { ...T(-6600, 6300), y: 520, toward: T(-8400, 5100) },
-      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 11500, side: 60, height: 900, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
+      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 11500, side: 60, height: 1300, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
       start: { toast: 'Fly low over the marks', say: 'd49Mark' },
       done: { toast: 'The line is closed', say: 'd49Closed' }, rest: 2,
     },
@@ -58,7 +58,7 @@ const BURNS = { easy: 75, normal: 55, hard: 34 };          // (seconds a flare b
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Drover One', 'Drover Two', 'Drover Three'];
 export class Firebreak extends Veil {
   constructor(...a) {
-    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.46 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
+    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.38 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
     // each piece of the front has a pace of its own: the first is at the line after some two minutes, the last after four and a half
     const order = [3, 5, 1, 6, 2, 4, 0, 7], when = this.segs.map(s => 105 + 24 * order.indexOf(s.i)); this.segs.forEach((s, i) => { s.fx = s.x0; s.v = (s.x0 - s.x) / when[i] * pace; if (s.wet >= 1) { s.out = true; s.k = 0; } }); this.laid = w?.laid ?? 0; this.boats = []; this.lost = w?.lost ?? 0; this.marked = w?.marked ?? 0; this.hot = 0; this.sleeper = null; this.steps = w?.steps ?? 0; this.dusk = 0; wantBehind('ferry')?.catch?.(() => {}); this.puffs = 0;
   }
