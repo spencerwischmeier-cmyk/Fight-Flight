@@ -1,6 +1,6 @@
 // The campaign's eight acts, in plain Node: which there are, how their missions are numbered, what opens what, and that nobody who had something open loses it.
 // usage: node tools/actstest.node.mjs
-import { ACTS, actOf, keptOpen, lastOf, lateOf, rough, made, missionOf, nextOf, numberOf, PER_ACT, rowsOf, standingOf, story } from '../src/acts.js';
+import { ACTS, actOf, keptOpen, lastOf, lateOf, rough, made, missionOf, nextOf, numberOf, PER_ACT, rowsOf, standingOf, story, whole } from '../src/acts.js';
 import { AREAS } from './areasnamed.mjs';
 import { LINES } from '../src/mission-lines.js';
 import { MEDALS } from '../src/medals.js';
@@ -18,6 +18,7 @@ check('and each act that is made a star', ACTS.every(a => !made(a) || MEDALS.som
 // (an act that comes late: its missions are cards until somebody opens one, and then the same objects with everything in them)
 { const A = ACTS[3], cards = A.cards ?? A.missions, was = A.cards ? 'cards' : 'live'; check('the fourth act is only cards when the game starts', cards.length === 10 && cards.every(m => m.name && m.place && m.blurb && m.medal?.name && m.ranks?.S && !m.phases), was); await rough(4); check('and whole once it is asked for, in the same places', A.missions === cards && cards.every(m => m.phases?.length && m.brief.every(k => LINES[k]) && missionOf(m.id) === m) && A.closing.length > 0 && lateOf(cards[0].id) === null); for (const m of A.missions) { const p = planOf(m, { x: 30000, z: 30000 }), l = shownOf(m); if (!p || p.lines.length < 1 || p.aims.length !== l.length) check(`${m.id}: the table has something to show`, false, [p?.lines.length, p?.aims.length, l.length]); }
   if (was === 'cards') { A.cards = cards; A.missions = []; } }
+for (const a of ACTS) if (a.missions.some(m => !m.phases)) await whole(a.act);          // (and every other act that comes late)
 for (const m of all) { const p = planOf(m, { x: 30000, z: 30000 }), l = shownOf(m); if (!p || p.lines.length < 1 || p.aims.length !== l.length) check(`${m.id}: the table has something to show`, false, [p?.lines.length, p?.aims.length, l.length]); }
 check('what is said at the end of an act is written', ACTS.every(a => a.closing.every(k => LINES[k])), ACTS.map(a => a.closing.filter(k => !LINES[k])));
 // ---- what opens what
