@@ -102,7 +102,7 @@ How it is done (round 33), for who changes it:
 5. `shot.sh 280 node tools/areatest.chrome.mjs <id>`: the chip's heights against the script's, four trips there and back, nothing left behind. `framecost` with `q=area=<id>`: no view over 175,000 triangles or dearer than `field`.
 6. When it is finished: `ready: true`.
 
-What goes wrong: a name put on `game.scenery` that is taken (the page says so in the console); a wall narrower than 80 m on a slant (its lip becomes a saw from two kilometres off: the grid has a point every 20 m, the far squares are 40 to 160); mist over a dark forest (a tenth of it is grey already: `mistBy`).
+What goes wrong: a name put on `game.scenery` that is taken (the page says so in the console); a wall narrower than 80 m on a slant (its lip becomes a saw from two kilometres off: the grid has a point every 20 m, the far squares are 40 to 160); mist over a dark forest (a tenth of it is grey already: `mistBy`); a photograph that comes late (`AREA.trees`: the stand-in is there after four seconds and gives way when it comes, `_late` in land.js, tools/arealate.chrome.mjs); a `//` in the middle of one of these long lines (what stands behind it is gone, and `node --check` says nothing).
 
 ## The desert, laid out (act 3). Metres from the middle; x to the east, z to the south
 
@@ -124,7 +124,7 @@ A road goes from Fort Tamar round the ridge to the Saltglass, and the pipeline's
 
 ## The delta, laid out (act 4). Metres from the middle; x to the east, z to the south
 
-A first rough form stands in `src/areas/delta*.js` (LAND, round 34) and is seen with `?area=delta`; `ready` is false: no page leads there. It is there to be bettered: the map below holds, the numbers are in `delta-shape.js`.
+It stands in `src/areas/delta*.js` and is seen with `?area=delta`. Heights, water and places are final since round 35 (ten missions stand on them to the metre); the numbers are in `delta-shape.js`, what the country looks like in `delta.js`, its skies in `delta-sky.js`, its steam in `delta-air.js`; what stands there: `docs/DELTA-THINGS.md`.
 A tableland 300 m up in the north, green to its edge, breaks off along z = -10600 in a wall 200 m high; everything south of it is one closed forest, 100 m up at the foot of the wall and level with the sea at the shore (z = 15300), cut by brown rivers. Sea in the south, land to every other horizon.
 
 | Place (`name`) | x, z | Radius | What it is, and what for |
@@ -142,6 +142,26 @@ A tableland 300 m up in the north, green to its edge, breaks off along z = -1060
 
 The low run: from the Mouths up the Amber by the Sleeping Pool, Lantern Island and the two bends to the Long Veil, 38 km between walls of trees 25 m high, the river 300 m wide at its narrowest and 1,280 in the Sleeping Pool. Its own flying: under the edge of the trees nobody sees him, over it everybody does.
 The Black Water comes down in the west (dark, 150 m wide), the Little Amber in the east.
+
+Its skies by name: `noon`, `dawn` (mist on the arms), `dusk`, `overcast` (white haze: 34), `mist`, `rain` (the warm rain: 33), `rainbow` (it has just stopped, every hollow steams: the end of 36), `storm` (36), `night` (37), `moonless` (35), `deluge` (night and rain: 40).
+How its light is made, for whoever turns at it:
+- **By night the land is lit six times as brightly as a night lights it** (`landAmb` 21 and more), or a phone in a lit room shows nothing. Water is not: from `landAmb` 6.5 on (`night9` in land-shader.js) a river loses its mud and has the sky's colour only, paler toward the horizon. A lamp that glows too much is turned down at the lamp.
+- **A closed sky has a side the light comes from** (`vVeil` in land-shader.js, `vCov` in scatter.js: 0 with a sun or a moon that throws shadows, 1 without): crowns and hills lean toward it or away, thin places in the cloud go over the forest as pools of light, wet leaves shine that way, and `gap` in the sky's numbers opens it at the horizon. Without that a forest in the rain was one grey carpet from 300 m up. More light alone does nothing: haze (`air`) and the iris (`meter` in grade.js) take it away again; the rain has a grade of its own there.
+- **The walls of trees keep to the water** (`banked` in land-shader.js, for countries with `water`): corners of the squares within one and a half squares of a shore are drawn to it, top of the wall 16 m inland, its foot at the water. The heights (a point every 20 m) alone gave the teeth of a saw. A river narrower than the squares is painted over the tree tops. What is hit is `heightAt`, as ever: the wall seen stands up to ten metres nearer the water than the one that is hit.
+- Measured: `node tools/areareal.chrome.mjs` from 400 to 500 m up, mean and spread of the lower half of the picture (round 35: rain 91 to 106 with a spread of 22 to 29, storm 42 to 55, night 38 to 48, dawn 75 to 91).
+
+## Act 5, the Highstair: what the engine still lacks (LAND, end of round 35; nothing of it is built)
+
+Deep valleys, dams, tunnels, passes above the clouds. What is there and will do: rivers above the sea at any level, falls, mist in valleys, `tall` rocks, halls in a mountain (`AREA.under`, `hold`: delta-cave.js, with `walled` and the camera inside), worn heights out of a file, snow on Hoarfell (home's shader only). What is not, in the order it should be made:
+1. **Heights.** Two bytes over a `range` of 3,000 m are steps of 5 cm: enough. But a wall of 1,500 m in two points of a 20 m grid is a tent with a saw for a lip. Either `cell: 10` for a country of 20 km (the same 39 MB; enough for a road, a railway and four valleys, and nobody can see over the ridges), or the trick of the river walls once more: a picture of how far it is to the nearest edge (one byte, a point every 40 m, there is a free channel in `uGrows`), and the corners drawn to it. I should do the second, and keep 40 km.
+2. **Lakes and dams.** `water` knows one level at a place. Behind a dam it stands 120 m higher than before it: that works (a fall is the same thing), but a level that SINKS when the dam breaks does not: the height picture is written once. Needed: `AREA.levels = [{ inside(x, z), y }]`, a number a lake that the land's shader adds to where `shoreM > 0`, and `heightAt` as well. With it the breach: the flood is the Ferryman's great wave (docs/STAGE.md), let run down a valley's line.
+3. **Snow.** A line in height and lean, wind-blown, in `glsl.ground`: home's words for it are in scenery.js (NORTH) and can be lent. What they need of the engine: `ground()` has four kinds, and here five are wanted (rock, scree, grass, fir, snow): let snow be worked out in the shader from height, lean and noise and not take a place.
+4. **Cloud below him.** The clouds of world.js are one slab for the whole sky (`lift`): passes at 2,400 m above a sea of cloud at 1,600 want `lift` at about +200, `cover` 0.95, and cloud that lies IN the valleys and not through the mountains: the land hides it rightly where it stands above it, but the slab's own shadow (`cloudSun`) has to stop above the cloud. Try first: `uShadeLow` a sky's own number; mist (`mist`, `mistHigh` 300) for the valleys' own fog.
+5. **Tunnels.** `hold` keeps him in one hall. For a railway tunnel of 1,200 m, 26 m wide, the camera needs to come closer (chase at 9 m, no bank past 60 degrees), the light needs the sky's share at nought within 80 m of the mouth (`AREA.dark(x, y, z)`: today `under` says 0 or 1), and foes' missiles must know it (`landBetween` asks heights: it says there is a mountain, which is right, so nothing sees him inside).
+6. **Seeing far.** From a pass at 2,500 m the eye reaches 150 km: `rim` is made for 65; the far ridges want one ring more of the coarse picture (512 points at 256 m) with snow on it, and the haze at height is thinner (`thinAir`) than any country has yet had it.
+7. **Fir on a slope.** `crown` stands on closed roofs only. Kind `firwood` of scatter.js reaches 3 km as cards, too few for walls of 1,000 m of forest: the roof picture (`AREA.trees`, tools/bakejungle.py) once more with firs, dark, pointed, from above and from the side.
+8. **Flying.** Nothing pushes him yet: wind over a ridge (lift on the one side, a fall on the other), thinner air (less turn above 2,000 m): `flight.air`, two numbers, asked of the country (`AREA.wind(x, z, y)`).
+Costs to keep: 175,000 triangles, 70 calls. In deep valleys less land is seen than here; the money can go to the dam.
 
 ## The ten of the desert (act 3): the lead's plan; a mission bot may better it, but each must be unlike the others
 
