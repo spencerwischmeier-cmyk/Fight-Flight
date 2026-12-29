@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { MISSIONS } from '../src/mission-data.js';
-import { chosen, SKIES } from './veilshots.mjs';
+const { chosen, SKIES } = await import(process.env.SHOTS ?? './veilshots.mjs');          // (SHOTS=./ferryshots.mjs: the fortieth flown whole)
 fs.mkdirSync('shots', { recursive: true });
 const t00 = Date.now(), W = +(process.argv[2] ?? 844), H = +(process.argv[3] ?? 390), root = path.resolve(import.meta.dirname, '..'), threeDir = path.join(root, 'node_modules/three/build'), files = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -20,7 +20,7 @@ try {
   const page = await browser.newPage(); await page.setViewport({ width: W, height: H, deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true }); await page.setRequestInterception(true);
   page.on('request', req => { const m = req.url().match(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\/build\/(.+)$/); if (m) return req.respond({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(threeDir, m[1])) }); req.continue(); });
   page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 600)); });
-  page.on('console', msg => { const t = msg.text(); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
+  page.on('console', msg => { const t = msg.text(); if (t.startsWith('AT ')) console.log('     ' + t); if (msg.type() === 'error' && !/404|GPU stall/.test(t)) { errors++; console.log('[console error]', t.slice(0, 900)); } });
   await page.evaluateOnNewDocument(ids => localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries(ids.map((id, i) => [id, { cleared: true, rank: 'SAB'[i % 3], score: 9000 + i, time: 200 + i, fast: 190 + i }])))), [...MISSIONS.map(m => m.id), 'long-swell', 'small-light', 'following-sea', 'lights-out', 'evensong']);
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=smooth&nowarm=1&rough&area=delta`, { waitUntil: 'load' });
   await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing && window.__game.areas?.at === "delta"', { timeout: 150000 }); said('the page is ready');
