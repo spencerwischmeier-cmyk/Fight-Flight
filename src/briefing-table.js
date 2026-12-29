@@ -22,7 +22,7 @@ import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { BriefingRoom } from './briefing-room.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_ } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
@@ -168,14 +168,14 @@ export function installTable({ renderer, world, post }) {
   let tale = null;
   const clockOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function telltale(m, c, add, still) {
-    const t = tale = taleOf(c, u, flew, floor_), g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, UNIT * 0.86, kindOf({ units: { shape: 'me' } })), dir = new V(), way = t.way, rest_ = 1.12 + (t.rolls() + 1.5) / c.seconds, from = still ? c.seconds * 1.2 : 0; t.kinds = new Map(); t.now = 0; g.rotation.order = 'YZX'; let was = 0, wrote = -9;
+    const t = tale = taleOf(c, u, flew, floor_), g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, UNIT * 1.35, kindOf({ units: { shape: 'me' } })), dir = new V(), way = t.way, rest_ = 1.12 + (t.rolls() + 1.5) / c.seconds, from = still ? c.seconds * 1.2 : 0; t.kinds = new Map(); t.now = 0; g.rotation.order = 'YZX'; let was = 0, wrote = -9;
     add(g, (k, age) => {
       const now = t.now = (age + from) / c.seconds, again = now > rest_ ? ((now - rest_) / 1.7) % 1 : -1, f = again < 0 ? Math.min(1, now) : again, show = again < 0 ? 1 : ease(again / 0.03) * (1 - ease((again - 0.97) / 0.03));
       t.set(k, Math.min(now, 2), again < 0 ? -1 : f, Math.max(0, Math.min(0.1, age - was))); was = age; along(way, f, g.position, dir); if (dir.x || dir.z) { g.rotation.y = Math.atan2(-dir.z, dir.x); g.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } g.userData.show(k * show); m.k = again < 0 ? 1 : 0;      // (his clock only while it is told: flying it again it ran through the other names)
       if (Math.abs(age - wrote) > 0.12) { wrote = age; const s = clockOf(t.secondOf(f)), e = m.names[0].el; if (e.textContent !== s) e.textContent = s; } });
     if (t.old) { const h = new THREE.Object3D(), n = { c: { old: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }; root.add(h); n.parts.push({ g: h, set: () => { h.position.copy(t.old.at(t.w.uRun.value < 0 ? t.now : t.w.uRun.value)); } }); marks.push(n); name(n, 'Your best', [{ g: h, up: 0.004 }]); }
     // (the other one in a duel flies his own line, in his own aircraft, while he lives)
-    if (t.foe) { const F = t.foe, h = flightOf({ shape: 'ace', jet: F.jet, n: 1, h: 0 }, COLOUR.foe, u, UNIT * 0.86, `jet-${F.jet}`), n = { c: { tale: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'foe', line, born: clock }; root.add(h); h.rotation.order = 'YZX';
+    if (t.foe) { const F = t.foe, h = flightOf({ shape: 'ace', jet: F.jet, n: 1, h: 0 }, COLOUR.foe, u, UNIT * 1.35, `jet-${F.jet}`), n = { c: { tale: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'foe', line, born: clock }; root.add(h); h.rotation.order = 'YZX';
       n.parts.push({ g: h, set: k => { const f = t.w.uRun.value < 0 ? Math.min(1, t.now) : t.w.uRun.value, on = f >= F.from && f <= F.to && (t.now < 1 || t.w.uRun.value >= 0) ? 1 : 0; along(F.way, Math.min(f, F.to), h.position, dir); if (dir.x || dir.z) { h.rotation.y = Math.atan2(-dir.z, dir.x); h.rotation.z = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)); } n.k = (n.k ?? 0) + (on - (n.k ?? 0)) * 0.2; h.userData.show(k * n.k); } }); marks.push(n); if (F.name) name(n, F.name, [{ g: h, up: h.userData.unit * 0.22 }]); }
     add(t.g, () => {}); name(m, clockOf(c.whole), [{ g, up: g.userData.unit * 0.22 }]);
   }
@@ -347,7 +347,7 @@ export function installTable({ renderer, world, post }) {
   const namesIn = to => { if (tags && to?.prepend && tags.parentElement !== to) to.prepend(tags); };      // (the names stand in the page that is up)
   function review(from = log, goal = null) {
     lie = lieOf(storyOf(from.id) ?? (game.areas?.at ? { area: game.areas.at } : null));
-    const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; wantFigures([kindOf({ units: { shape: 'me' } }), ...(duelOf(from.id) ? [`jet-${duelOf(from.id).jet}`] : [])]); if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
+    const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; wantFigures([...new Set([kindOf({ units: { shape: 'me' } }), ...(duelOf(from.id) ? [`jet-${duelOf(from.id).jet}`] : []), ...p.lines[0][0].tale.falls.map(f => fallKind(f.kind)).filter(Boolean)])]); if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
     bay.load(); bay.s.uRain.value = 0; bay.turn(p.lines[0][0].look.yaw + 20); namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;

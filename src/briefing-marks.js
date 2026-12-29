@@ -22,7 +22,7 @@ export const HALF = {
   skimmer: [[0.38, 0], [0.33, 0.035], [0.16, 0.04], [0.16, 0.15], [0.5, 0.18], [0.46, 0.21], [0.1, 0.225], [-0.03, 0.5], [-0.16, 0.5], [-0.17, 0.22], [-0.4, 0.21], [-0.42, 0.36], [-0.5, 0.36], [-0.48, 0.17], [-0.23, 0.15], [-0.24, 0]],
   winged: [[0.5, 0], [0.4, 0.05], [0.05, 0.06], [-0.05, 0.32], [-0.14, 0.32], [-0.12, 0.06], [-0.4, 0.05], [-0.46, 0.16], [-0.52, 0.16], [-0.5, 0]],
 };
-const SIZE = { bomber: 1.35, transport: 1.35, gunship: 1.05, skimmer: 1.4, fort: 2.5, cruiser: 2.1, warship: 1.5, cargo: 1.5, sub: 1.9, drone: 0.62, winged: 0.7, ace: 1.1 };      // (against a fighter's)
+const SIZE = { bomber: 1.35, transport: 1.35, gunship: 1.05, skimmer: 1.4, fort: 2.5, cruiser: 2.1, warship: 1.5, cargo: 1.5, sub: 1.9, drone: 0.78, winged: 0.7, ace: 1.1 };      // (against a fighter's)
 function around(h) { const up = h.filter(p => p[1] > 0), a = [...h]; for (let i = up.length - 1; i >= 0; i--) a.push([up[i][0], -up[i][1]]); return a; }
 const mine = () => jet(game.progress?.selected?.jet);
 function jet(id) {                             // one of the hangar's aircraft, from its outlines (50 by 38, nose to the right)
@@ -203,6 +203,12 @@ export function siteShape(kind) {
 export function sitesOf(list, size, col, u) {
   const F = list.map(([k]) => figure(`site-${k}`)); if (!F.every(Boolean)) return null; const g = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.55, high: 9, solid: 0.96 }), M = many(list.map(([, p, r], i) => [F[i], p.x, p.y - F[i].foot * size, p.z, size, r])), body = new THREE.Mesh(M.body, L.body), edge = new THREE.Mesh(M.edges, L.edge); body.frustumCulled = edge.frustumCulled = false; body.renderOrder = 4; edge.renderOrder = 5; g.add(body, edge);
   L.uCall.value = -size * 0.95; list.forEach(([, p], i) => { if (i < 8) L.uWeak.value[i].set(p.x, p.y, p.z, 0); }); g.userData = { tops: F.map(f => (f.high - f.foot) * size), set(k, dark) { L.uOn.value = k; for (let i = 0; i < dark.length && i < 8; i++) L.uWeak.value[i].w = dark[i]; } }; return g;
+}
+// What he brought down, each where it fell, as itself (the flight told again): list: [{ kind, at (on the table), t: when, 0 to 1 of the telling }]. One body and one set of edges for all; set(k, now)
+export const fallKind = k => { const n = k in FIGURES ? k : `site-${k}` in FIGURES ? `site-${k}` : SHAPE[k]; return n in FIGURES ? n : null; };
+export function fallenOf(list, u) {
+  const g = new THREE.Group(), own = list.map((q, i) => ({ ...q, name: fallKind(q.kind), i })).filter(q => q.name); let L = null, n = 0; if (!own.length) return { g, set() {} };
+  return { g, set(k, now) { if (!L) { if (n++ % 12) return; const F = own.map(q => figure(q.name)); if (!F.every(Boolean)) return; const M = many(own.map((q, i) => { const ground = /^site|escort|cargo|gunboat|barge/.test(q.name), s = /^site/.test(q.name) ? 0.058 : 0.125 * (SIZE[q.kind] ?? 1); return [F[i], q.at.x, q.at.y - (ground ? F[i].foot : F[i].high * 0.5) * s, q.at.z, s, q.i * 2.4, q.t]; })); L = looks(COLOUR.foe, u, { w: 0.45, bright: 0.4, high: 9, solid: 0.9 }); for (const [m, a, o] of [[M.body, L.body, 9], [M.edges, L.edge, 10]]) { const q = new THREE.Mesh(m, a); q.frustumCulled = false; q.renderOrder = o; g.add(q); } } L.uOn.value = k * 0.9; L.uNow.value = now; } };
 }
 export const siteLook = (col, u) => flat(SITE, col, u, { uHurt: { value: 0 } }, { depthWrite: true });
 export { ease, want };
