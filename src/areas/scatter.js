@@ -210,20 +210,20 @@ export class Scatter {
 // Four palms, drawn here once for whoever has any: a stem in rings that leans, and fronds that bow under their own weight, each with its leaflets hanging to both sides, the far ones darker. Above clear, light and dark in the colours
 // (the root of a colour whose mean is 0.10, as the islands' sheet has it), row 0 the foot
 export function* palmPicture() {
-  const W = 256, H = 384, n = 4; if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = W * n; c.height = H; const g = c.getContext?.('2d'); if (!g?.getImageData) return null;
+  const W = 256, H = 384, n = 4; if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = W * n; c.height = H; const g = c.getContext?.('2d', { willReadFrequently: true }); if (!g?.getImageData) return null;
   let seed = 11; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647, tone = (l, warm = 0) => `rgb(${Math.min(255, l * (1.0 + 0.55 * warm)) | 0},${Math.min(255, l) | 0},${Math.min(255, l * (0.72 + 0.1 * warm)) | 0})`; g.lineCap = 'round';
   for (let k = 0; k < n; k++) {
     const x0 = W * (k + 0.5), lean = (dice() - 0.5) * 90, cx = x0 + lean, cy = 128 + 14 * dice(), at = t => [x0 + lean * t * t, H - 2 + (cy - H) * t];
     for (let t = 0; t < 1; t += 0.006) { const [x, y] = at(t), w = 7.5 - 3.2 * t + 5 * Math.max(0, 0.06 - t) * 16; g.fillStyle = tone(70 + 26 * dice() + (Math.floor(t * 44) & 1) * 20, 0.9); g.fillRect(x - w, y - 2, w * 2, 3.4); }
     const fronds = 22 + (k & 1) * 4, list = Array.from({ length: fronds }, (_, i) => ({ a: -Math.PI * 0.5 + (i / (fronds - 1) - 0.5) * 5.1 + (dice() - 0.5) * 0.24, l: 86 + 34 * dice(), z: dice() })).sort((a, b) => a.z - b.z);
-    let at1 = 0; for (const f of list) { if (++at1 % 5 === 0) yield;
+    let at1 = 0; for (const f of list) { if (++at1 % 2 === 0) { g.getImageData(0, 0, 1, 1); yield; }
       const dx = Math.cos(f.a), dy = Math.sin(f.a), sag = 46 + 46 * Math.abs(dx) + 14 * dice(), rib = t => [cx + dx * f.l * t, cy + dy * f.l * t * (1 - 0.18 * t) + sag * t * t], light = (46 + 74 * f.z) * (dy < 0.2 ? 1.12 : 0.74);
       for (let t = 0.06; t < 1; t += 0.021) { const [x, y] = rib(t), [u, v] = rib(t + 0.02), q = Math.hypot(u - x, v - y) || 1, ex = (u - x) / q, ey = (v - y) / q, long = (30 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.92)) + 4) * (0.8 + 0.4 * dice());
         for (const s of [-1, 1]) { const px = x + (ex * 0.62 - ey * s * 0.62) * long, py = y + (ey * 0.62 + ex * s * 0.62) * long + long * 0.42; g.strokeStyle = tone(light * (0.72 + 0.6 * dice()) * (s * ex > 0 ? 0.86 : 1.14)); g.lineWidth = 2.1 - 1.1 * t; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo((x + px) / 2, (y + py) / 2 - long * 0.10, px, py); g.stroke(); } }
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     }
   }
-  yield; const im = g.getImageData(0, 0, W * n, H).data; yield; const out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
+  yield; const im = new Uint8ClampedArray(W * n * H * 4); for (let y = 0; y < H; y += 64) { im.set(g.getImageData(0, y, W * n, 64).data, y * W * n * 4); yield; }      // (read back in strips, from a canvas the browser keeps at hand: in one go from the graphics chip it was the longest step of the whole coming) const out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
   yield; for (let y = 0; y < H; y++) { if (y % 96 === 95) yield; for (let x = 0; x < W * n; x++) { const a = ((H - 1 - y) * W * n + x) * 4, o = (y * W * n + x) * 4, clear = im[a + 3] < 20; for (let q = 0; q < 3; q++) out[o + q] = clear ? 80 : Math.min(255, im[a + q] * k); out[o + 3] = im[a + 3]; } }
   c.width = c.height = 1; const t = new THREE.DataTexture(out, W * n, H, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
