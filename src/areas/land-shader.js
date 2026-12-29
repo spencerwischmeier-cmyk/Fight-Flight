@@ -218,7 +218,7 @@ export const MASSIF_PARS = /* glsl */`
 #define TURN3 mat2(0.423, -0.906, 0.906, 0.423)
 vec4 rockAt(vec2 at, vec2 ax, vec2 ay, float seen, float big1) {
   const mat2 l1 = mat2(-0.9976, 0.0698, 0.0698, 0.9976), l2 = mat2(0.9945, 0.1045, -0.1045, 0.9945);
-  ax *= 0.74; ay *= 0.74;      // (as sharp as it can be without glittering)
+  ax *= 0.80; ay *= 0.80;      // (as sharp as it can be without glittering)
   vec4 t = (textureGrad(uOwn, at / 310.0 + big1 * 0.37, ax / 310.0, ay / 310.0) - 0.50196) * vec4(vec3(mix(0.55, 1.0, smoothstep(-2.6, -0.6, seen))), 1.0);
   if (seen > 1.0 && uEase < 0.6) { float k = 0.80 * smoothstep(1.0, 2.1, seen); vec4 u = textureGrad(uOwn, l1 * at / 1330.0 + big1 * 0.23, l1 * ax / 1330.0, l1 * ay / 1330.0) - 0.50196; t += vec4(u.xy * l1, 0.9 * u.b, 0.45 * (u.a + 0.42)) * k; }
   if (seen < 1.0) { float k = 0.95 * smoothstep(1.0, 0.0, seen); vec4 u = textureGrad(uOwn, l1 * at / 67.0 + big1 * 0.61, l1 * ax / 67.0, l1 * ay / 67.0) - 0.50196; t += vec4(u.xy * l1, u.b, 0.45 * (u.a + 0.42)) * k; }
