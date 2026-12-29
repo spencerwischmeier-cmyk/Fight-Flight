@@ -423,7 +423,7 @@ export class Storm {
   _closeIn(c, time, cold) {
     const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = this.snows ? this.snows[2] * (this.on ? cold : 1) : cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
     this.murk += (to * (this.close ?? 1) - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
-    this.world.setMurk?.(this.murk, c.y);
+    this.world.setMurk?.(this.snows ? this.murk * Math.exp(Math.min(c.y, 3600) / 1300) : this.murk, c.y);      // (haze thins on the way up, src/air.js: high in the mountains as much more of it, or it snowed there in clear air)
   }
 
   // Under the night's sky: a storm beyond the horizon. Every 5 to 14 seconds a tower 17 to 34 km off is lit from inside, silent
