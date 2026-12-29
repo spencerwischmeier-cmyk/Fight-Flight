@@ -6,7 +6,6 @@ import standIn from './airframe-vt70.js';
 export default {
   id: 'lf66', name: 'LF-66 Windlass', short: 'Windlass', kind: 'Gun platform', price: Infinity, prize: 'act-6-first', serial: 'LF 66-036',
   act: 6, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It stops in the air, and turns on the spot.',
   won: 'The Windlass is yours. Do not stand still for long, Ember One.',
   trait: { word: 'STAND', how: 'hold', say: 'Hold: it stops in the air and turns on the spot' },
