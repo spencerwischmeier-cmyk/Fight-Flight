@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { FLEX_PARS, FLEX, flexPlace } from './jet-flex.js';
 
-export const MOST = 34;                             // places a material has room for; pieces beyond that stay on their own
+export const MOST = 40;                             // places a material has room for (the Windlass, with its eighteen slats, fills them all; 160 of the 256 vectors every phone has); pieces beyond that stay on their own
 const PARS = `\nattribute float aMove; uniform mat4 uMoves[${MOST}];` + FLEX_PARS;
 const TURN = '\nif (aMove > 0.5) transformed = (uMoves[int(aMove + 0.5) - 1] * vec4(transformed, 1.0)).xyz;' + FLEX;
 

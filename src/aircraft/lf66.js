@@ -96,7 +96,7 @@ export function* steps({ far = false } = {}) {
       const ow = F.wingPanel({ sign: s, at: wa, spans: [PANEL[1] - 0.004, 4.15, 4.4, 4.75, 5.1, 5.55, ...tipSpans(TIP_X, 0.5)], cut: AILERON, k: plain ? 9 : 15, wicks: 2 }); skin.push(...ow.fixed); F.mover(out, 'aileron' + side, ow.moving, ow.hinge.origin, ow.hinge.axis, { roll: -s * 21 * DEG, pitch: -8 * DEG, flap: 6 * DEG, max: 28 * DEG }); yield;
       skin.push(...K.fillet({ body: BODY, at: K.meshed(wa, [ROOT_X, 1.18, PANEL[0], ...STS.slice(1)]), normal: [0, 1, 0], from: ROOT_X, r: 0.2, out: 0.24, fine: 0.5, K: plain ? 9 : 16, uvUp: up, uvDown: down }));
       // ---- the fan in its shaft, and the slats over and under it
-      const fan = fanShaft({ hole, sign: s, skin: skinY, uvs: [up, down], bright: YELLOW, black: BLACK, slats: [5, 4], fanY: -0.14, plain }); skin.push(...fan.skin); dark.push(...fan.dark);
+      const fan = fanShaft({ hole, sign: s, skin: skinY, uvs: [up, down], bright: YELLOW, black: BLACK, slats: [5, 4], fanY: -0.14, plain, skirt: 0.3 }); skin.push(...fan.skin); dark.push(...fan.dark);
       F.mover(out, 'fan' + side, fan.fan.geo, fan.fan.at, fan.fan.axis, { turn: 1 });
       for (const q of fan.slats) F.mover(out, (q.side > 0 ? 'slat' : 'vane') + side + (q.i + 1), q.geo, q.at, q.axis, { trait: s * q.side * 82 * DEG, max: 84 * DEG });
       yield;
@@ -159,7 +159,7 @@ export function* steps({ far = false } = {}) {
     ],
     vents: [[0.8, 3.3, 'top', 0.24], [-0.8, 3.3, 'top', 0.24]],
     more: [
-      { pts: round(1.32), closed: true, mirror: true, on: 'both' }, { pts: round(1.0), closed: true, mirror: true }, ...[1, 2, 3, 4].map(q => ({ pts: slit(q, 5), mirror: true })),
+      { pts: round(1.4), closed: true, mirror: true, on: 'both' }, { pts: round(1.0), closed: true, mirror: true }, ...[1, 2, 3, 4].map(q => ({ pts: slit(q, 5), mirror: true })),
       { pts: [1.6, 2.4, 3.2, 3.8, 4.3, 4.8, 5.4, 5.9].map(x => [x, LE(x) + 0.24]), mirror: true }, { pts: [[4.0, LE(4.0) + 0.1], [4.0, TE(4.0) - 0.05]], mirror: true },
       { pts: [[BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z1], [-BRAKE.x, BRAKE.z1], [-BRAKE.x, BRAKE.z0]], closed: true }, { pts: [[0.36, 2.0], [1.0, 2.0], [1.0, 4.2], [0.36, 4.2]], closed: true, mirror: true },
       { pts: [[-0.9, -1.7], [0.9, -1.7]] }, { pts: [[-1.15, 1.3], [1.15, 1.3]] }, { pts: [[4.3, 1.0], [5.0, 1.9], [5.0, 2.3], [4.3, 2.0]], closed: true, mirror: true }, { pts: [[0.42, -4.7], [0.5, -4.2], [0.62, -3.3], [0.47, -3.3]], closed: true, mirror: true },

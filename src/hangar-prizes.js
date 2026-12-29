@@ -46,7 +46,8 @@ export function howFar(a, record, game = {}) {      // (game: { missions, school
       before = i < 0 ? 0 : list.slice(0, i).filter(q => !q.cleared).length, open = !!row?.unlocked;
     // (a mission not open yet: how many stand before it, and the way is to the next of them)
     const left = open || !before ? 'Open to you now' : before === 1 ? 'One mission before it' : `${before} missions before it`;
-    return { ...NONE, need: i > 0 ? i + 1 : 0, have: i > 0 ? i - before : 0, part: i > 0 ? (i - before) / (i + 1) : 0, words: i < 0 ? 'Not yet' : left, short: open ? 'Open now' : 'To win', go: can ? on('mission', open ? id : list.find(q => q.unlocked && !q.cleared)?.id ?? null) : null };
+    return { ...NONE, need: i > 0 ? i + 1 : 0, have: i > 0 ? i - before : 0, part: i > 0 ? (i - before) / (i + 1) : 0, words: i < 0 ? 'Not yet' : left, short: open ? 'Open now' : at < 0 ? 'To win' : `Act ${row.act > 1 ? row.act : 1}`,          // (the act its mission is in: thirty-five tiles that all said "To win" told nobody anything, round 42)
+       go: can ? on('mission', open ? id : list.find(q => q.unlocked && !q.cleared)?.id ?? null) : null };
   }
   if (m.id === 'graduate') {
     const steps = game.school?.steps ?? [], at = game.store?.get?.('schoolAt', '') || '', i = steps.indexOf(at);
