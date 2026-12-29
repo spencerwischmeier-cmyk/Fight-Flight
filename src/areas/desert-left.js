@@ -15,7 +15,7 @@ function tent(T, x, z, a, long, wide, col, r) {
 // a pen: thorn bushes dragged into a ring, thick and thin, with a gap to go in by
 function pen(T, x, z, R, r) {
   const n = 12, gap = Math.floor(r() * n), q = r() * TAU, wide = 0.75 + 0.3 * r();
-  for (let k = 0; k < n; k++) { if (k === gap) continue; const t = k / n * TAU, e = R * (0.92 + 0.18 * r()), u = Math.cos(t) * e, v = Math.sin(t) * e * wide, c = Math.cos(q), s = Math.sin(q), g = 0.7 + 0.5 * r(); T.put(x + u * c - v * s, z + u * s + v * c, q + t + Math.PI / 2 + 0.4 * (r() - 0.5)).box(0, 0, -0.4, 0.8 + 0.7 * r(), R * TAU / n * 1.12, 1.1 + 0.9 * r(), [0.115 * g, 0.080 * g, 0.050 * g], MUD); }
+  for (let k = 0; k < n; k++) { if (k === gap) continue; const t = k / n * TAU, e = R * (0.92 + 0.18 * r()), u = Math.cos(t) * e, v = Math.sin(t) * e * wide, c = Math.cos(q), s = Math.sin(q), g = 0.7 + 0.5 * r(); T.put(x + u * c - v * s, z + u * s + v * c, q + t + Math.PI / 2 + 0.4 * (r() - 0.5)).box(0, 0, -0.4, 0.5 + 0.8 * r(), R * TAU / n * (0.72 + 0.42 * r()), 0.5 + 0.7 * r(), [0.185 * g, 0.135 * g, 0.088 * g], MUD); }
 }
 // a wall that nobody has mended: lengths of it, each as high as it still stands, and the gaps where it does not. `drift`: from which end the sand has come (0 none)
 function wall(T, h, a, b, high, r, col = WALL, thick = 0.7, whole = 0.8) {
