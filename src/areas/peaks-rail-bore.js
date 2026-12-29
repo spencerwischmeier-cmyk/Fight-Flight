@@ -78,7 +78,7 @@ void main() {
   vec3 p = p0 + r * min(t, 4000.0); n = what > 0.5 ? vec3(0.0, 1.0, 0.0) : p.y < uTun.w ? vec3(-sign(p.x - c), 0.0, 0.0) : -normalize(vec3(p.x - c, p.y - uTun.w, 0.0)); p.x -= c; float d = vDust + t, px = d * 0.0016 / max(0.12, abs(dot(n, r)));
   vec3 col = mix(mix(airIn(inner(p, n, r, what, min(px, d * 0.02)), t, p.z), vec3(0.006, 0.005, 0.0045), gone1), mix(dot(uAirIs, vec3(0.3, 0.5, 0.2)) * vec3(0.62, 0.66, 0.56), uAirIs * 1.15 + dot(uAirIs, vec3(0.3, 0.5, 0.2)) * 0.45, smoothstep(-0.10, 0.03, r.y)), out1 * (1.0 - gone1)); float first = uTun.x + 20.0, at0 = in1 > 0.0 ? 0.0 : floor((uTun.y - first - 5.0) / ${EVERY}.0);
   for (int i = 0; i < 9; i++) { float s = first + ${EVERY}.0 * (at0 + in1 * float(i)), far = (s - p0.z) * in1; if (far < 0.0) continue; float bend = uCurve * far * far * 0.5; for (int j = 0; j < 2; j++) { vec3 l = vec3((float(j) * 2.0 - 1.0) * (uTun.z - ${LAMP_IN}) + bend, ${LAMP_V}.0, s) - p0; float a = dot(l, r), size = max(1.7, (vDust + a) * 0.0022); vec3 o = l - r * a; col += lampHue(s) * exp(-dot(o, o) / (size * size)) * 2.6; } }
-  vec3 seen1 = mix(uAirIs, col, exp(-vDust * uHazeB)); if (uCloudSea.w > 0.5) seen1 = throughSea(seen1, vAt, vDust); gl_FragColor = vec4(seen1, 1.0);
+  vec3 seen1 = mix(uAirIs * 0.6, col, exp(-vDust * uHazeB * 0.45)); if (uCloudSea.w > 0.5) seen1 = throughSea(seen1, vAt, vDust); gl_FragColor = vec4(seen1, 1.0);
 }`;
 
 export async function build(kit) {

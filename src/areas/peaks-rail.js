@@ -182,6 +182,8 @@ const MAST = 11.5;
 function* masts(kit, W) {
   const { T, P } = W;
   for (const q of SIGNALS) { if (inside(q.s)) continue; for (const e of [-1, 1]) { const a = P(q.s, e * q.off, -0.6), b = P(q.s, e * q.off, MAST + 1.5); T.bar(a, b, 0.42, IRON, STEELY + 0.1); T.bar(P(q.s, e * (q.off - 3.4), MAST), P(q.s, e * (q.off + 0.6), MAST), 0.42, [0.42, 0.055, 0.035], 1); const c = P(q.s, e * q.off, MAST); T.put(c[0], c[2], 0, 0, c[1]).box(0, 0, -1.5, 0.9, 1.3, 1.3, DARK, 1); T.at(0, 0, 0, 1, 0); } }
+  // (the points themselves: two tracks that cross from one side to the other, each a strip with its own sleepers and rails)
+  yield; for (const p of POINTS) for (const e of [-1, 1]) for (let i = 0; i < 12; i++) { const at1 = k => { const u = k / 12; return -14 * e + 28 * e * u * u * (3 - 2 * u); }, a = p.s + 160 * i / 12, b = p.s + 160 * (i + 1) / 12, c0 = at1(i), c1 = at1(i + 1), y = -0.14 - (e > 0 ? 0 : 0.05); W.quad([[a, c0 - 4, y], [b, c1 - 4, y], [b, c1 + 4, y], [a, c0 + 4, y]], [(a + b) / 2, 0, -9], STONE, [[a % 4000, 10], [a % 4000 + b - a, 10], [a % 4000 + b - a, 18], [a % 4000, 18]], TRACK + 0.3); }
   yield; for (const p of POINTS) { const a = P(p.s + 80, p.side * p.off, -0.6), b = P(p.s + 80, p.side * p.off, 4.4); T.bar(a, b, 0.3, IRON, STEELY + 0.1); T.put(b[0], b[2], 0, 0, b[1]).box(0, 0, -0.9, 0.9, 1.6, 1.6, DARK, 1); T.at(0, 0, 0, 1, 0); }
   yield;
 }
@@ -190,8 +192,8 @@ function lamps(kit, bits) {
   const fixed = kit.railLamps, moving = SIGNALS.length * 2 + POINTS.length, L = kit.railGlow = lampMesh(kit, fixed.length + moving + 40, kit.railDim); let shown = -1, beat = 0;
   kit.add(L.m, { see: 30000, x: 0, z: 0, r: 26000 }); const put = (i, x, y, z, size, c, k) => { L.at.setXYZW(i, x + MID, y, z + MID, size); L.hue.setXYZW(i, c[0], c[1], c[2], k); };
   const lay = () => { let n = 0; for (const f of fixed) { if (f[6] !== undefined && bits && bits.how.value[f[6]].w > 0) continue; put(n++, f[0], f[1], f[2], f[3], f[4], f[5]); }
-    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 2.6, c === 'red' ? RED : GREEN, 4.2); } }
-    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 2.4, p.set ? RED : WHITE, 3.8);
+    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 1.7, c === 'red' ? RED : GREEN, 4.2); } }
+    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 1.7, p.set ? RED : WHITE, 3.8);
     L.g.instanceCount = n; L.at.needsUpdate = L.hue.needsUpdate = true; };
   return (time, dt) => { if ((beat -= dt) > 0 && shown === line.changed) return; beat = 0.5; shown = line.changed; lay(); };
 }
