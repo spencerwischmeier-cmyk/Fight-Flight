@@ -303,7 +303,11 @@ void main() { vec2 at = vUv;
 #ifdef CONIFER
   at.x /= 1.12 - 0.90 * (vUv.y * 0.5 + 0.5);      // (a fir's: it runs out to a point)
 #endif
-  float d = 1.0 - smoothstep(0.35, 1.0, length(at)); if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
+  float d = 1.0 - smoothstep(0.35, 1.0, length(at));
+#ifdef FRONDS
+  { float r1 = length(at), a1 = atan(at.y, at.x); d = (1.0 - smoothstep(0.55 + 0.32 * abs(sin(a1 * 5.5)), 1.0, r1)) * mix(1.0, 0.30 + 0.70 * abs(sin(a1 * 5.5)), smoothstep(0.10, 0.75, r1)) * 0.62; }      // (a palm's: fronds, and light between them)
+#endif
+  if (d <= 0.0) discard; gl_FragColor = vec4(vec3(1.0 - vDark * d), 1.0); }`;
 
 // which kinds grow in every square of 160 m at all (a bit each): a patch of cells with nothing in it is not laid. L: the bands of rows as making.js gives them
 export function* sownOf(L, n) {
@@ -321,7 +325,7 @@ export class Scatter {
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: (S.row === 0 ? land.T.makes : null) ?? land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.56 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
-      const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
+      const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : S.form === 'palm' ? { FRONDS: 1 } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
