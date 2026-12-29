@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { High, at, me, foe, p2, clamp } from './peak-kit.js';
 import { behind, wantBehind } from './behind.js';
-import { HALT, spotAt } from './areas/peaks-things-plan.js';
 
 const H = at('The Harp'), SEEN = 21;          // (seconds that something is not right before it is seen)
 const LINE = [[4400, -15800], [3000, -12200], [900, -10600], [1500, -9300], [2400, -8000], [900, -5400], [-300, -3300], [-900, -3000]].map(([x, z]) => p2(H(x, z)));
@@ -108,7 +107,7 @@ export class Keeper50 extends High {
   }
   // the morning after: the first light on the pass, and the one lit window of signal box nine. (Asked again until the film of the end is over)
   _look() {
-    const B = game.boss; if (!B?.glimpse || this.looked || this.pt > 27) return; const h = spotAt(HALT, HALT.box.u, HALT.box.v), e = spotAt(HALT, HALT.box.u - 62, HALT.box.v + 46), at1 = this.world(h.x, h.z, 0, new THREE.Vector3()), eye = this.world(e.x, e.z, 0, new THREE.Vector3()); at1.y = this.land(at1.x, at1.z) + 11; eye.y = this.land(eye.x, eye.z) + 17;
+    const B = game.boss; if (!B?.glimpse || this.looked || this.pt > 27) return; const H = this.thing('halt'), b = H?.box ?? { x: 3145, z: -12258 }, at1 = this.world(b.x, b.z, 0, new THREE.Vector3()), eye = this.world(b.x - 34, b.z + 52, 0, new THREE.Vector3()); at1.y = (b.y ?? this.land(at1.x, at1.z) + 6) + 1; eye.y = Math.max(this.land(eye.x, eye.z) + 6, at1.y + 5);
     if (B.glimpse({ s: 7.5, eye, at: at1, fov: 46 })) { this.looked = true; this.thing('halt')?.light?.(1); this.once('b60Board', 8, 0.6, 10); } else this.after3(0.5, () => this._look());
   }
   points(put, n) {
