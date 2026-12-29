@@ -65,6 +65,14 @@ export const LOOKS = [
   { name: 'h19-harrow-east', world: [38900, 29500], from: 100, off: 1700, y: 150, down: 3, in: 'dawn' },
   { name: 'h20-cleft-in', world: [51500, 46000], from: 20, off: 1900, over: 130, down: 6, in: 'dusk' },
   { name: 'h21-harrow-moor', world: [36900, 26600], from: 320, off: 1500, over: 70, down: 5, in: 'overcast' },
+  { name: '41-berg-near', at: [-3720, 4080], from: 250, off: 330, y: 45, down: 1, in: 'the-cornice' },
+  { name: '42-front-near', at: [2400, -1300], from: 214, off: 420, y: 70, down: 1, in: 'the-cornice' },
+  { name: 'h22-cliff-near', world: [25350, 10900], from: 10, off: 900, y: 110, down: 0, in: 'noon' },
+  { name: 'h23-field-low', world: [34149, 30200], from: 100, off: 2600, y: 45, down: 3, in: 'noon' },
+  { name: 'h24-gorge-in', world: [51700, 46900], from: 180, off: 1500, y: 140, down: 1, in: 'noon' },
+  { name: 'h25-atoll-low', world: [19600, 31000], from: 40, off: 420, y: 55, down: 7, in: 'noon' },
+  { name: 'h26-stonewake-top', world: [25700, 12600], from: 320, off: 700, over: 55, down: 6, in: 'dawn' },
+  { name: 'h27-harrow-gully', world: [37300, 29300], from: 140, off: 1200, over: 110, down: 4, in: 'dusk' },
   { name: '18-glacier', at: [1400, -2600], from: 120, off: 1500, over: 160, down: 7, in: 'dawn' },
 ];
 if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
