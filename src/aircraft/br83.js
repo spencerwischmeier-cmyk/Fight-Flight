@@ -65,7 +65,7 @@ export function* steps({ far = false } = {}) {
     // a long gill beside the coils: it stands open while they are charged, and is the air brake as well
     { const rows = [0, 0.16, 0.5, 0.84, 1].map(t => [0, 0.35, 0.7, 1].map(u => { const z = lerp(GILL.z0, GILL.z1, t), x = s * lerp(GILL.x0, GILL.x1, u); return [x, topY(z, x), z]; })), o = [s * GILL.x0, topY(1.8, GILL.x0), 1.8], d = F.door(rows, [0, 1, 0], F.up, o); F.mover(out, 'gill' + side, d.panel, o, [0, 0, s], { trait: 34 * DEG, brake: 58 * DEG, max: 60 * DEG }); if (!plain) dark.push(d.well); }
     lights.push(F.bodyStrip(BODY, s, -4.7, -3.9, 0.84, 0.905));
-    { const row = x => [0.3, 0.38].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(3.5), row(4.1), [0, 1, 0])); }
+    { const row = x => [0.3, 0.38].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(2.1), row(2.65), [0, 1, 0])); }
     if (!plain) {
       for (const [x, h] of [[2.4, FLAP], [3.95, AILERON]]) skin.push(...K.tracks({ sign: s, at, xs: [x], hinge: h.frac, long: 0.8, rx: 0.04, ry: 0.055, uv: F.uvBottom }));
       for (const [z0, z1] of [[3.6, 5.0], [5.05, 6.6]]) skin.push(...door({ sign: s, x0: 0.78, x1: 1.2, z0, z1, body: AFT, uv: F.uvBottom, proud: 0.01 }));
