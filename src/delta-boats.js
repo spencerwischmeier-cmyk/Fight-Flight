@@ -114,7 +114,7 @@ export class Boats {
   seafire(k = 1) { this.glow = k; }
   own(on = true) { this.homely = on; }
   update(camera, time, dt) {
-    const kit = this.kit, h = kit.heightAt, L = kit.land, see = lens(camera), dark = clamp01(((kit.lamps?.value ?? 0) - 3.4) / 2.6), G = this.w.u.uGlow.value = this.glow * dark * 1.25; let nw = 0; for (const k in this.kinds) this.kinds[k].n = 0;
+    const kit = this.kit, h = kit.heightAt, L = kit.land, see = lens(camera), dark = clamp01(((kit.lamps?.value ?? 0) - 3.4) / 2.6) * (kit.night?.() ?? 1), G = this.w.u.uGlow.value = this.glow * dark * 1.25; let nw = 0; for (const k in this.kinds) this.kinds[k].n = 0;
     for (const b of this.list) {
       if (!b.show || b.ours && !this.homely || b.down >= 1) { b._trail = null; continue; } const K = BOATS[b.kind], S = this.kinds[b.kind], far = SEE[b.kind];
       const d = see(b.x, b.y + 2, b.z, K.long * 0.6, far); b._seen = d; b.y = Math.max(0, h(b.x, b.z)); b._n += (b.nets - b._n) * Math.min(1, dt * 6); b._w += (b.wave - b._w) * Math.min(1, dt * 6);

@@ -17,7 +17,7 @@ export function* build(kit) {
 }
 // what the places lean on: is it water there; the systems that move. (tools/deltathings.node.mjs calls it too)
 export function* ready(kit) {
-  const A = kit.land.A, W = {}; kit.wet = (x, z) => (A?.water ? A.water(x, z, W) > 0 : false) || kit.heightAt(x, z) <= 0; if (!kit.land.u) return;
+  const A = kit.land.A, W = {}; kit.wet = (x, z) => (A?.water ? A.water(x, z, W) > 0 : false) || kit.heightAt(x, z) <= 0; kit.night = () => (/night|deluge|aurora/.test(kit.lend.sky?.() ?? 'night') ? 1 : 0); if (!kit.land.u) return;      // (dark enough for sea-fire, fireflies and frogs: a storm by day lights the lamps, and is no night)
   kit.gleam = new Gleam(kit); kit.fires = kit.scenery.fires = new Fires(kit); const B = kit.scenery.boats = new Boats(kit); yield; yield* B.build(); yield;
   kit.gleam.moving(put => { for (const b of B.list) if (b.lamp > 0.02 && b.show && b.down < 0.3) put(b.x, b.y + 2.4, b.z, [1, 0.62, 0.28], 0.8, b.lamp, b.y); });
   kit.each((camera, time, dt) => { B.update(camera, time, dt); kit.fires.update(camera, time, dt); kit.gleam.update(camera); kit.scenery.herons?.update(camera, time, dt); });
