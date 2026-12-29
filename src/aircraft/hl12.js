@@ -78,9 +78,9 @@ export function* steps({ far = false } = {}) {
     if (far) continue;
     lights.push(K.strip(row(s * 0.52, 0.055, 0.063), row(s * 0.74, 0.055, 0.0635), [0, 1, 0]), K.strip(row(s * 5.2, 0.24, 0.262), row(s * 5.6, 0.24, 0.265), [0, 1, 0]));
     if (!plain) {
-      // flush air-data ports, and the eyes: a pane of dark gold on each side of the point, flush in its edge
+      // flush air-data ports, and the eyes: a dark pane on each side of the point, flush under its edge
       for (const [x, q] of [[0.12, z(0.85)], [0.24, z(1.25)]]) dark.push(diamond({ x: s * x, z: q, half: 0.02, sweep: 1.4, y: BODY.topY, uv: K.DARK_UV }));
-      dark.push(diamond({ x: s * 0.3, z: z(2.0), half: 0.125, sweep: 2.6, y: BODY.bottomY, up: -1, lift: 0.004, uv: K.DARK_UV })); skin.push(diamond({ x: s * 0.3, z: z(2.0), half: 0.1, sweep: 2.6, y: BODY.bottomY, up: -1, lift: 0.009, uv: () => [0.915, 0.975] }));
+      dark.push(diamond({ x: s * 0.3, z: z(2.0), half: 0.125, sweep: 2.6, y: BODY.bottomY, up: -1, lift: 0.004, uv: K.DARK_UV }));
     }
   }
   if (!far) dark.push(diamond({ x: GUN.x, z: GUN.z, half: 0.034, sweep: 3.6, y: BODY.topY, uv: K.DARK_UV }));
@@ -123,7 +123,7 @@ const hatch = (x0, x1, z0, z1, wide) => { const n = Math.max(2, Math.round((x1 -
 // Whatever coat it is given it wears dark, with violet in it: a wash over everything, uneven as a coat that is sprayed on by hand and rubbed by gloves
 function night(g, isTop, R) {
   for (const s of [1, -1]) {
-    g.beginPath(); g.moveTo(0, z(-0.2)); for (let x = 0; x <= TIP_X + 0.05; x += 0.2) g.lineTo(s * (x + 0.08), VEE.le(x) - 0.05); for (let x = TIP_X; x >= 0; x -= 0.2) g.lineTo(s * x, VEE.te(x) + 0.08); g.closePath(); g.fillStyle = isTop ? 'rgba(23,20,28,0.8)' : 'rgba(20,18,24,0.84)'; g.fill();
+    g.beginPath(); g.moveTo(0, z(-0.2)); for (let x = 0; x <= TIP_X + 0.05; x += 0.2) g.lineTo(s * (x + 0.08), VEE.le(x) - 0.05); for (let x = TIP_X; x >= 0; x -= 0.2) g.lineTo(s * x, VEE.te(x) + 0.08); g.lineTo(-s * 0.004, VEE.te(0) + 0.08); g.lineTo(-s * 0.004, z(-0.2)); g.closePath(); g.fillStyle = isTop ? 'rgba(23,20,28,0.8)' : 'rgba(20,18,24,0.84)'; g.fill();
     for (let i = 0; i < 46; i++) { const x = 0.2 + R() * 5.8, a = VEE.le(x), q = lerp(a, VEE.te(x), 0.1 + 0.8 * R()), r = 0.18 + 0.5 * R(), gr = g.createRadialGradient(s * x, q, 0, s * x, q, r), v = R() < 0.6 ? '88,78,104' : '8,7,10'; gr.addColorStop(0, `rgba(${v},0.10)`); gr.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gr; g.fillRect(s * x - r, q - r, 2 * r, 2 * r); }
   }
 }
