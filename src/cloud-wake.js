@@ -131,7 +131,7 @@ export class CloudWake {
       const px = eye.x + fx * t - fz * s, py = eye.y + fy * t + u, pz = eye.z + fz * t + fx * s, c = this.world.cloudAt?.(px, py, pz) ?? 0;
       if (c < 0.02) continue;
       const i = MOST + 1 + (this.past = (this.past + 1) % PAST);
-      this.at.setXYZW(i, px, py, pz, time); this.go.setXYZW(i, 0.75 + 0.25 * Math.min(1, c * 1.5), this._rnd() < 0.55 * Math.min(1, c * 2) ? 0.60 + 0.22 * this._rnd() : 1.12 + 0.30 * this._rnd(), 1.1 + 4.2 * this._rnd() * this._rnd(),      // (at a rim pale ones, before the blue; in the thick of it darker ones too)
+      this.at.setXYZW(i, px, py, pz, time); this.go.setXYZW(i, 0.50 + 0.20 * Math.min(1, c * 1.5), this._rnd() < 0.5 * Math.min(1, c * 2) ? 0.76 + 0.14 * this._rnd() : 1.08 + 0.20 * this._rnd(), 2.0 + 6.0 * this._rnd() * this._rnd(),      // (at a rim pale ones, before the blue; in the thick of it darker ones too. Round 39: broader, softer and fainter: narrow dark dashes were lint on the picture)
         2 + 0.999 * this._rnd()); this.at.needsUpdate = this.go.needsUpdate = true; this.streamed = time;
     }
   }
