@@ -6,8 +6,8 @@ export const numbers = { lasts: 0, back: 60, damage: 1500, full: 62, wide: 210, 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 const STEEL = [0.11, 0.12, 0.125], BAND = [0.62, 0.4, 0.05], DARK = [0.02, 0.02, 0.022];
 function bomb() {
-  const P = new Plates(); P.body([[-3.3, 0.03, DARK], [-3.05, 0.3, STEEL], [-2.4, 0.6, STEEL], [-1.5, 0.72, BAND], [-1.2, 0.72, STEEL], [1.4, 0.72, STEEL], [2.6, 0.46, STEEL], [3.2, 0.34, DARK], [3.22, 0.03, DARK]], 12);
-  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = (r, z) => [c * r, s * r, z]; P.both(p(0.4, 1.9), p(1.05, 2.7), p(1.05, 3.3), p(0.35, 3.25), STEEL); } return P.geometry();
+  const P = new Plates(); P.body([[-3.75, 0.02, DARK], [-3.5, 0.18, STEEL], [-2.9, 0.37, STEEL], [-1.9, 0.47, BAND], [-1.55, 0.47, STEEL], [1.7, 0.47, STEEL], [3.0, 0.32, STEEL], [3.7, 0.24, DARK], [3.72, 0.03, DARK]], 12);
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = (r, z) => [c * r, s * r, z]; P.both(p(0.36, 2.3), p(0.92, 3.1), p(0.92, 3.7), p(0.24, 3.65), STEEL); } return P.geometry();
 }
 export default T => {
   let mesh = null, m = null, aboard = true, tumble = null, blast = -1, second = -1, deep = false; const at0 = new THREE.Vector3(); const ring = { on: false, x: 0, y: 0, z: 0, who: null }, at = [0, -1.3, 0.4];
@@ -48,7 +48,7 @@ export default T => {
       tumble.tick(dt); if (blast >= 0) { blast += dt; const t = blast / 1.5; if (t >= 1) blast = -1; else T.ring(at0, 20 + 620 * t, (1 - t) * (1 - t) * 0.9); } if (second > 0 && (second -= dt) <= 0) { _a.copy(at0); _a.y += deep ? 16 : 10; T.C.explode(_a, 2.3); }          // (what it has struck goes up after it)
       if (!aboard && T.full >= 1) { sling(); T.play('bayDoor', { gain: 0.8, rate: 0.8 }); } if (aboard && !T.P.dead) aim(); else ring.on = false; if (m?.alive && m.target?.alive && m.target.fort && m.pos.distanceTo(m.target.pos) < 42) { const b = m, t = b.target; T.C._end(b); lands(T.C, b, t, Math.max(0, T.C.ground?.(b.pos.x, b.pos.z) ?? 0)); } if (m && (!m.alive || m.bomb !== W)) { m = null; if (mesh) { mesh.count = 0; mesh.visible = false; } } },
     glow(S, cam, now) {
-      if (!mesh || !m?.alive) return; if (m.lit && now - m.litAt < 1.9) { const q = 0.85 + 0.15 * Math.sin(now * 77); S.add(_a.copy(m.pos).addScaledVector(m.dir, -3.4), 0.8 * q, 26, 15, 5, 0, 0, 0); S.add(_a.addScaledVector(m.dir, -3), 0.55, 20 * q, 9 * q, 2.4 * q, 0, 0, 0); S.streak(m.dir.x * -4, m.dir.y * -4, m.dir.z * -4); }
+      if (!mesh || !m?.alive) return; if (m.lit && now - m.litAt < 1.9) { const q = 0.85 + 0.15 * Math.sin(now * 77); S.add(_a.copy(m.pos).addScaledVector(m.dir, -3.9), 0.7 * q, 26, 15, 5, 0, 0, 0); S.add(_a.addScaledVector(m.dir, -3), 0.55, 20 * q, 9 * q, 2.4 * q, 0, 0, 0); S.streak(m.dir.x * -4, m.dir.y * -4, m.dir.z * -4); }
       _x.crossVectors(m.dir, _a.set(0, 1, 0)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_x, m.dir); _m.makeBasis(_x, _y, _a.copy(m.dir).negate()); mesh.setMatrixAt(0, _m.compose(m.pos, _q.setFromRotationMatrix(_m), _one)); mesh.instanceMatrix.needsUpdate = true; mesh.count = 1; mesh.visible = true; },
     hud(hud, camera) {
       if (!ring.on || T.P.pos.y - ring.y > 4200) return; const g = hud.g, R = T.num('full', 62), who = !!ring.who; let started = false, k = 0; g.save(); g.lineWidth = who ? 2.4 : 1.6; g.strokeStyle = who ? '#ffb45e' : 'rgba(140,226,190,.85)'; g.beginPath();
