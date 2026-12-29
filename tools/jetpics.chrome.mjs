@@ -41,7 +41,7 @@ try {
       H.showJet(id); for (let n = 0; n < 900 && (H.waiting || G.jet.airframe !== id); n++) { G.ahead.step(); await new Promise(r => setTimeout(r, 4)); } G.jet.paintNow?.();
       if (!window.__held) { window.__held = 1; const f = () => { G.rig.orbit = orbit; Object.assign(H.view, { cx: 0.49, cy: 0.385, fill: window.__fill, tilt }); requestAnimationFrame(f); }; f(); }
       await new Promise(r => { let k = 0; const f = () => (++k > 9 ? r() : requestAnimationFrame(f)); f(); });
-    }, id, +(process.env.ORBIT ?? 2.5), +(process.env.TILT ?? 0.1), +(process.env.FILL ?? (THIRD.includes(id) ? 0.74 : 0.86)));          // (the third lot are long and wide: from a little farther off)
+    }, id, +(process.env.ORBIT ?? 2.5), +(process.env.TILT ?? 0.1), +(process.env.FILL ?? (THIRD.includes(id) ? 0.66 : 0.86)));          // (the third lot are long and wide: from a little farther off)
     await page.screenshot({ path: `${dir}/${id}.png` }); console.log(id, secs());
   }
 } catch (e) { console.log('FAIL', String(e).slice(0, 300)); }
