@@ -35,7 +35,7 @@ The Organ is one bed as thick as a cathedral over thin ones: `bedsOf` (handed to
 
 ## Skies
 
-With a low sun the land's own sum gives two and a half skies of light, for the green islands: here `open` takes nearly half of it back, `landSun` is up, and what lies in shadow is tinted (blue on the plain, red in the canyon: `LIGHT`). The sun stands 4.6 degrees up at dusk and 5.4 at dawn: lower, and every dune lies in the shadow of the next.
+With a low sun the land's own sum gives two and a half skies of light, for the green islands: here `open` takes nearly half of it back, `landSun` is up, and what lies in shadow is tinted (blue on the plain, red in the canyon: `LIGHT`). The sun stands 3.9 degrees up at dusk and 5.4 at dawn: much lower, and every dune lies in the shadow of the next.
 `SKY` is laid over the skies there are while the country is up (`skiesOver` in `src/scenery.js`, on `area:change`): no rain, no cloud caught on hills that are home's, no northern lights. `air` is how thick the haze is, times the sky's own. Dawn's sun stands at 82 degrees, 5.4 up: whoever comes from the west sees things black against it. A country's sky may have a name that home has not (`dust`).
 
 ## The storm
