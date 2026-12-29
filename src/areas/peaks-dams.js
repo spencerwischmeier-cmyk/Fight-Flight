@@ -167,11 +167,11 @@ const LAKE_VERT = /* glsl */`
 precision highp float; precision highp int; attribute float aWhich; uniform vec3 uEye, uLevel; varying vec3 vP; varying float vWhich;
 void main() { vP = vec3(position.x, aWhich < 0.5 ? uLevel.x : aWhich < 1.5 ? uLevel.y : uLevel.z, position.z); vWhich = aWhich; vec3 from = vP - vec3(uEye.x, cameraPosition.y, uEye.z); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995); }`;
 const LAKE_FRAG = /* glsl */`
-precision highp float; precision highp int; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud; uniform float uStir; uniform vec4 uGap; varying vec3 vP; varying float vWhich;
+precision highp float; precision highp int; uniform sampler2D uNoise, uShade; uniform vec3 uEye, uMud, uStirs; uniform vec4 uGap; varying vec3 vP; varying float vWhich;
 ${LIT}${HEIGHTS_GLSL}
 vec3 skyAt(vec3 r) { return skyLow(r.xz, asin(clamp(r.y, 0.0, 1.0))); }
 void main() {
-  vec3 from = vP - vec3(uEye.x, cameraPosition.y, uEye.z); float dist = length(from); vec3 rd = from / dist; float metres = dist * 0.0011 / max(-rd.y, 0.03), deep = vP.y - landAt(vP.xz); if (deep < -0.6 || cameraPosition.y < vP.y - 0.5) discard; if (uGap.w > 0.0 && vWhich < 0.5 && distance(vP.xz, uGap.xy) < uGap.z) discard;
+  float uStir = vWhich < 0.5 ? uStirs.x : vWhich < 1.5 ? uStirs.y : uStirs.z; vec3 from = vP - vec3(uEye.x, cameraPosition.y, uEye.z); float dist = length(from); vec3 rd = from / dist; float metres = dist * 0.0011 / max(-rd.y, 0.03), deep = vP.y - landAt(vP.xz); if (deep < -0.6 || cameraPosition.y < vP.y - 0.5) discard; if (uGap.w > 0.0 && vWhich < 0.5 && distance(vP.xz, uGap.xy) < uGap.z) discard;
   vec2 p = vP.xz; float big = textureLod(uNoise, p / 1900.0 + uTime * vec2(0.0016, 0.0009), 0.0).r, paw = smoothstep(0.50, 0.66, 0.65 * big + 0.35 * textureLod(uNoise, p / 520.0 + uTime * vec2(-0.004, 0.006), 0.0).g + 0.10 * uStir), fade = 1.0 / (1.0 + metres * 0.35), l1 = log2(max(metres, 0.05) * 128.0 / 37.0), l2 = log2(max(metres, 0.05) * 128.0 / 9.0);
   vec2 n = (textureLod(uNoise, p / 37.0 + uTime * vec2(0.021, 0.013), max(l1, 0.0)).rg + textureLod(uNoise, vec2(p.y, -p.x) / 31.0 + uTime * vec2(-0.017, 0.024), max(l1, 0.0)).gb - 1.0) * 0.5 + (textureLod(uNoise, p / 9.0 + uTime * vec2(0.05, -0.04), max(l2, 0.0)).rg - 0.5) * 0.35 * fade;
   vec3 N = normalize(vec3(n.x, 0.0, n.y) * (mix(0.012, 0.15, paw) + 0.25 * uStir) + vec3(0.0, 1.0, 0.0)), r = reflect(rd, N); r.y = max(r.y, 0.004); r = normalize(r);
@@ -193,7 +193,7 @@ export const plain = T => ({ side: T.DoubleSide, blending: T.CustomBlending, ble
 function lakes(kit) {
   const T = kit.THREE, P = [], W = [], I = []; LAKES.forEach((L, k) => { const o = P.length / 3; for (const [x, z] of L.ring) { P.push(x, L.level, z); W.push(k); } for (const f of T.ShapeUtils.triangulateShape(L.ring.map(p => new T.Vector2(p[0], p[1])), [])) I.push(o + f[0], o + f[1], o + f[2]); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aWhich', new T.BufferAttribute(new Float32Array(W), 1)); g.setIndex(I);
-  const u = { ...landLight(kit), uLevel: { value: new T.Vector3(...LAKES.map(L => L.level)) }, uStir: { value: 0 }, uGap: { value: new T.Vector4(0, 0, 0, 0) }, uMud: { value: new T.Vector3(0.060, 0.046, 0.030) } }, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lakes', vertexShader: LAKE_VERT, fragmentShader: LAKE_FRAG, uniforms: u, ...plain(T) }))); m.name = 'lakes'; m.frustumCulled = false; m.renderOrder = -1; kit.use(g); kit.add(m, { see: 26000, x: 9200, z: 2000, r: 9000 }); return u;
+  const u = { ...landLight(kit), uLevel: { value: new T.Vector3(...LAKES.map(L => L.level)) }, uStirs: { value: new T.Vector3() }, uGap: { value: new T.Vector4(0, 0, 0, 0) }, uMud: { value: new T.Vector3(0.060, 0.046, 0.030) } }, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lakes', vertexShader: LAKE_VERT, fragmentShader: LAKE_FRAG, uniforms: u, ...plain(T) }))); m.name = 'lakes'; m.frustumCulled = false; m.renderOrder = -1; kit.use(g); kit.add(m, { see: 26000, x: 9200, z: 2000, r: 9000 }); return u;
 }
 
 // ---- water that falls: over a crest, out of three gates in an arc, through the gap; and the little that always runs over the Third Step. aRun: metres across, how far down (0 to 1), which, how fast it goes there (metres a second)
@@ -239,6 +239,7 @@ function plumes(kit) {
 //   charge(n, k, on)   the box at the place k (0 to 5) on the crest of dam n     boat(x, y, z, heading)   the launch on a lake; boat(): none
 //   gate(i, k)     how far a gate is open without that (0 to 1)      over(n, k)   how much comes over the crest of dam n
 //   sink(n, m, s)  its lake sinks by m metres in s seconds            crack(k)     the Third Step before it goes: 0 to 1, water in thin jets
+//   flooded        how far the water has come: 2 it is in the second lake, 3 in the first as well (they are brown and rough)
 //   breach()       the Third Step breaks (GAP.k, .since: seconds)     reset()      all of it whole and full again
 export class Dams {
   constructor(kit) { this.kit = kit; this.gone = { value: -1 }; this.drop = { value: new Float32Array(6) }; this.box = { value: new Float32Array(18) }; this.at = { value: new kit.THREE.Vector4(0, -5000, 0, 0) }; this.speed = new Float32Array(6); this.open = new Float32Array(6); this.want = new Float32Array(6); this.overs = { 1: 0, 2: 0, 3: 0 }; this.sinks = {}; this.since = -1; this.cracks = 0; this.flooded = 0; this.landed = null; full(); }
@@ -250,13 +251,13 @@ export class Dams {
   sink(n, m, s) { const L = lakeOf(n); this.sinks[n] = { from: L.y, to: L.level - m, t: 0, s }; }
   crack(k) { this.cracks = k; }
   breach() { if (this.since >= 0) return; this.since = 0; this.gone.value = 0; this.cracks = 0; this.sink(3, 46, 9); }
-  reset() { this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.box.value.fill(0); this.boat(); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
+  reset() { this.water?.uStirs.value.set(0, 0, 0); this.flood?.show(null); this.flooded = 0; full(); this.gone.value = -1; this.since = -1; this.cracks = 0; this.drop.value.fill(0); this.box.value.fill(0); this.boat(); this.speed.fill(0); this.open.fill(0); this.want.fill(0); this.sinks = {}; this.overs[1] = this.overs[2] = this.overs[3] = 0; }
   update(camera, time, dt) {
     if (this.since >= 0) { if (this.since < 9 && this.since + dt >= 9) this.sink(3, 118, 110); this.since += dt; this.gone.value = this.since; GAP.k = Math.min(1, this.since / 2.4); }
     for (let i = 0; i < 6; i++) { if (this.speed[i] && this.drop.value[i] < 200) { this.speed[i] += 9.8 * dt; this.drop.value[i] += this.speed[i] * dt; if (this.drop.value[i] >= 165) { this.drop.value[i] = 200; this.landed?.(i); } } this.open[i] += Math.max(-dt / 3, Math.min(dt / 3, this.want[i] - this.open[i])); }
     for (const n in this.sinks) { const q = this.sinks[n], L = lakeOf(+n); q.t += dt; const k = Math.min(1, q.t / q.s), e = 1 - (1 - k) * (1 - k); L.y = q.from + (q.to - q.from) * e; if (k >= 1) delete this.sinks[n]; }
     const p = this.falls?.uPour.value; if (p) { p[0] = this.overs[3]; p[1] = this.overs[2]; p[2] = this.overs[1]; for (let i = 0; i < 6; i++) p[3 + i] = this.open[i] * 0.95; p[9] = this.since < 0 ? 0 : Math.min(1, Math.max(0, (this.since - 0.7) / 1.2)); p[10] = this.since < 0 ? 0.55 : 0; this.falls.uLake.value = LAKES[0].y; }
-    const w = this.water?.uLevel.value; if (w) { w.set(LAKES[0].y, LAKES[1].y, LAKES[2].y); const G = this.water.uGap.value; if (this.since < 0) G.w = 0; else if (!G.w) { const D = damOf(3), [x, z] = outOf(D, (GAP.u0 + GAP.u1) / 2, -90); G.set(x, z, 300, 1); } this.water.uStir.value += ((this.flooded ? 1 : 0) - this.water.uStir.value) * Math.min(1, dt * 0.4); }
+    const w = this.water?.uLevel.value; if (w) { w.set(LAKES[0].y, LAKES[1].y, LAKES[2].y); const G = this.water.uGap.value; if (this.since < 0) G.w = 0; else if (!G.w) { const D = damOf(3), [x, z] = outOf(D, (GAP.u0 + GAP.u1) / 2, -90); G.set(x, z, 300, 1); } const q = this.water.uStirs.value, k = Math.min(1, dt * 0.4), F = this.flooded; q.x += ((this.since >= 0 ? 1 : 0) - q.x) * k; q.y += ((F > 1 ? 1 : 0) - q.y) * k; q.z += ((F > 2 ? 1 : 0) - q.z) * k; }
     const s = this.spray; if (s) { const g = (a) => Math.max(this.open[a], this.open[a + 1], this.open[a + 2]); s.much[0] = this.since < 0 ? 0.35 * this.cracks : Math.min(1, this.since / 2) * 1.5; s.much[1] = Math.max(0.75 * g(0), 1.3 * this.overs[2]); s.much[2] = Math.max(0.75 * g(3), 1.3 * this.overs[1]); const d = Math.abs(((camera.position.x - kitMid - 9000 + 32768) % 65536 + 65536) % 65536 - 32768); s.m.visible = d < 14000 && s.much[0] + s.much[1] + s.much[2] > 0.01; }
   }
 }
