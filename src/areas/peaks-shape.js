@@ -201,7 +201,8 @@ function* wearing() {
     return T;
   };
   // (missions were laid through the valleys as they were in round 36, some of them close along a wall. So the walls may stand back from there as far as they like, and nowhere come forward by more than one square of the net: the old ones are worn as well, once)
-  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
+  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x > -10600 && x < -4400 && z > -6600 && z < -1400) most[o] = V.h[o]; }      // (and about Lantern Saddle, where one turns behind gliders between the walls, not by that much)
+  V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
   land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice

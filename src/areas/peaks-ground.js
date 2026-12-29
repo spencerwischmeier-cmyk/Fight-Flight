@@ -17,7 +17,9 @@ const v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
 const WOODS = /* glsl */`
   vec3 leafy = vec3(0.0), lean5 = vec3(0.0); float roof = 0.0, reach5 = 1.0;
   { // (past the country's edge nobody has said how high woods go)
-    if (inside < 1.0) { float up5 = (1.0 - inside) * smoothstep(1500.0, 1800.0, h + 260.0 * (mid - 0.5)); w.w += w.x * up5 * 0.7; w.y += w.x * up5 * 0.3; w.x *= 1.0 - up5; }
+    if (inside < 1.0) { float up5 = (1.0 - inside) * smoothstep(1500.0, 1800.0, h + 260.0 * (mid - 0.5)); w.w += w.x * up5 * 0.7; w.y += w.x * up5 * 0.3; w.x *= 1.0 - up5;
+      // (and the floors of its valleys are meadow with woods in it, as they are on this side, and no plain of grey stone)
+      float low5 = (1.0 - inside) * smoothstep(0.13, 0.05, steep) * smoothstep(1650.0, 1150.0, h); w.z += (w.w + w.y) * 0.9 * low5; w.y *= 1.0 - 0.9 * low5; w.w *= 1.0 - 0.9 * low5; }
     float grow5 = mix(w.x, how.r, inside);
     if (grow5 > 0.02) {
       float sink5 = (1.0 - smoothstep(0.05, 0.80, grow5)) * 19.0 + 22.0 * max(smoothstep(0.42, 0.16, metres), smoothstep(330.0, 170.0, dist) * smoothstep(0.32, 0.48, steep)) + 7.0 * (fine - 0.5) + 9.0 * (mid - 0.5);      // (thin woods are low ones: only the tops of the picture stand out of the ground)
@@ -128,7 +130,7 @@ const GROUND_WORDS = /* glsl */`
   if (w.z > 0.02 && h < 2050.0) {
     float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
     vec3 green9 = mix(vec3(0.056, 0.068, 0.027), vec3(0.106, 0.101, 0.047), smoothstep(-0.16, 0.20, t1 + 0.5 * (mid - 0.5) + 0.35 * t2 + 0.25 * back + 0.5 * rill9 * hang9)); float blade9 = clamp(1.0 + 0.9 * t2 + 1.1 * t3 + 0.9 * t4 + 0.8 * tone.z, 0.35, 1.8);
-    float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M) * inside, edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
+    float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M), edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
     if (field9 > 0.02) {
       vec4 m9, f9 = fieldAt(land, m9); float own9 = f9.y, e9 = f9.x + 1.6 * t2 + 0.7 * (fine - 0.5), side9 = edgeOf(f9), swath9 = sin(f9.w * 0.92 + 1.5 * t1) * (1.0 - smoothstep(0.9, 2.6, metres)); vec3 crop9 = green9;
       // (mown and drying in swaths; left to grow for the second cut, with yellow in it; grazed; a strip of earth or barley among them here and there)
