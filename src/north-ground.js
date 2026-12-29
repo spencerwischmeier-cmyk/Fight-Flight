@@ -85,7 +85,7 @@ export const NORTH_GROUND = /* glsl */`
     if (steep > 0.42) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * beds9 * smoothstep(0.02, 0.30, 1.1 * (fine - 0.5) + 1.7 * (down9.r - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
     snow = max(snow, 1.0 - smoothstep(0.02, 0.32, rocky));      // (where the ground is too gentle for the picture of rock there is no bare stone either: it was grey paint)
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
-    // (and in the shelter of the Sound the ice that has grown out from the shore: a white shelf ten to forty metres wide that rises and falls with the tide, cracked along the shore, broken off at its edge. `fast9` how much; it is laid over the water further down)
+    // (and in the shelter of the Sound the ice that has grown out from the shore: a white shelf ten to forty metres wide that rises and falls with the tide, cracked along the shore, broken off at its edge. It is laid over the water further down)
     float calm9 = 0.0; if (h < 7.0 && h > -13.0) { calm9 = sound9(vIsle); if (calm9 > 0.0) { vec2 b9 = abs(inTown9(CANDLE_BAY, vIsle) - vec2(0.0, -40.0)); calm9 *= smoothstep(0.0, 40.0, max(b9.x - 150.0, b9.y - 75.0)); } }
     if (calm9 > 0.0 && h < 1.0) {
       float out9 = -h - 0.6 - 8.5 * calm9 * smoothstep(0.30, 0.66, 0.55 * mid + 0.45 * heathN + 0.16 * (fine - 0.5)), px9 = 0.05 + 0.7 * fwidth(vWorld.y);
