@@ -29,7 +29,7 @@ export function* unpack(all, lists) {
       let w = 0, c = 0;
       if (two) for (let i = 0; i < n; i++, o++) { const q = all[at + o] | (all[at + m + o] << 8), d = q & 1 ? -((q + 1) >> 1) : q >> 1, u = was[i]; w = now[i] = (d + (i && j ? w + u - c : i ? w : u)) & 65535; c = u; a[o] = step ? lo + step * w : w; }
       else for (let i = 0; i < n; i++, o++) { const q = all[at + o], d = q & 1 ? -((q + 1) >> 1) : q >> 1, u = was[i]; w = now[i] = (d + (i && j ? w + u - c : i ? w : u)) & 255; c = u; a[o] = step ? w * step : w; }
-      const t = was; was = now; now = t; if (j % 64 === 63) yield;
+      const t = was; was = now; now = t; if (j % 24 === 23) yield;
     }
     at += m * (two ? 2 : 1);
   }

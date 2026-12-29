@@ -223,6 +223,7 @@ export function* build(kit) {
   });
   // (its dust, by the fight's own)
   const crash = (i, down) => { const C = game.combat; if (!C) return; const s = i < PIECES ? HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES : pierAt(i - PIECES), p = LINE.place(s), P = C.player.pos, x = p.x + MID, z = p.z + MID, wx = x + 65536 * round((P.x - x) / 65536), wz = z + 65536 * round((P.z - z) / 65536), v = new kit.THREE.Vector3(); for (let j = 0; j < (down ? 9 : 5); j++) { v.set(wx + (Math.random() - 0.5) * 130, down ? h(p.x, p.z) + 8 : p.y - 5, wz + (Math.random() - 0.5) * 130); C._spawn?.('dust', v, (Math.random() - 0.5) * 30, down ? 16 + 20 * Math.random() : 3, (Math.random() - 0.5) * 30, 7 + 4 * Math.random(), 26, down ? 150 : 70); } if (down) { v.set(wx, h(p.x, p.z) + 10, wz); C.groundBlast?.(v, 2.4); C.emit?.('harp:down', i); } else C.emit?.('harp:break', i); };
+  kit.later(() => { game.combat?.trains?.clear(); line.clear(); line.bore = line.scene = null; });
   if (game.combat) trains(game.combat); try { const m = await_(kit); if (m) yield m; } catch (e) { console.warn('The tunnels have no inside:', e.message); }
 }
 // (what comes after: the tunnels' insides and the trains' looks. Either may be missing and the line still stands)

@@ -222,17 +222,17 @@ export const ICE = [[-6200, -10100, 3600, 2060], [9850, -9400, 2500, 1830], [-96
 // how far it is to the nearest river's shore (over 0: in it), how high that river stands there, and which way it runs: every 40 m, laid when first asked, in a twentieth of a second
 const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; let segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
 function* layRivers() {
-  const list = [], S1 = Array.from({ length: SN * SN }, () => null), s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN);
+  const list = [], S1 = Array.from({ length: SN * SN }, () => null), s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN); yield;
   for (const R of RIVERS) {
     const P = through(R.line.map(p => [p[0], p[1], p[2], 0, 0, 0]), 40), n = P.length, h = new Float32Array(n); let low = 1e9;
     for (let i = 0; i < n; i++) { const p = P[i], k = Math.min(1, i / 12, (n - 1 - i) / 12) * calmAt(p[0], p[1]), q = P[Math.min(n - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = k * (p[2] > 50 ? 0 : 46 * noise(i / 14 + p[2] * 0.01, 3.7) + 20 * noise(i / 5.5, 9.2)); p[6] = p[0] - (q[1] - p[1]) / l * w; p[7] = p[1] + (q[0] - p[0]) / l * w; }
-    for (let i = 0; i < n; i++) { const p = P[i], g = Math.abs(p[6]) > HALF || Math.abs(p[7]) > HALF ? low : padded(p[6], p[7], at4(p[6], p[7])); low = Math.min(low, g - 3.2); h[i] = low; }
+    yield; for (let i = 0; i < n; i++) { if (i % 120 === 119) yield; const p = P[i], g = Math.abs(p[6]) > HALF || Math.abs(p[7]) > HALF ? low : padded(p[6], p[7], at4(p[6], p[7])); low = Math.min(low, g - 3.2); h[i] = low; }
     for (let r = 0; r < 6; r++) for (let i = 1; i < n - 1; i++) h[i] = Math.min(h[i - 1], (h[i - 1] + 2 * h[i] + h[i + 1]) / 4);
     yield;
     // (and every stretch by itself, with the squares of 160 m it is near: a river is narrower than the points are apart, so whoever wants its shore to the metre asks the line itself)
     for (let i = 1; i < n; i++) { const p = P[i - 1], q = P[i], id = list.length / 8, G = 105 + Math.max(p[2], q[2]); list.push(p[6], p[7], q[6], q[7], p[2], q[2], h[i - 1], h[i]); for (let j = Math.max(0, Math.floor((Math.min(p[7], q[7]) - G + HALF) / SQ1)); j <= Math.min(SN - 1, (Math.max(p[7], q[7]) + G + HALF) / SQ1); j++) for (let k = Math.max(0, Math.floor((Math.min(p[6], q[6]) - G + HALF) / SQ1)); k <= Math.min(SN - 1, (Math.max(p[6], q[6]) + G + HALF) / SQ1); k++) (S1[j * SN + k] ??= []).push(id); }
     for (let i = 1; i < n; i++) {
-      if (i % 40 === 0) yield; const p = P[i - 1], q = P[i], dx = q[6] - p[6], dz = q[7] - p[7], ll = dx * dx + dz * dz || 1, l = Math.sqrt(ll), G = NEAR + Math.max(p[2], q[2]);
+      if (i % 16 === 0) yield; const p = P[i - 1], q = P[i], dx = q[6] - p[6], dz = q[7] - p[7], ll = dx * dx + dz * dz || 1, l = Math.sqrt(ll), G = NEAR + Math.max(p[2], q[2]);
       const i0 = Math.max(0, Math.ceil((Math.min(p[6], q[6]) - G + HALF) / RC)), i1 = Math.min(RN - 1, (Math.max(p[6], q[6]) + G + HALF) / RC), j0 = Math.max(0, Math.ceil((Math.min(p[7], q[7]) - G + HALF) / RC)), j1 = Math.min(RN - 1, (Math.max(p[7], q[7]) + G + HALF) / RC);
       for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * RC - HALF - p[6], z = j * RC - HALF - p[7], t = clamp((x * dx + z * dz) / ll, 0, 1), e = x - dx * t, f = z - dz * t, d = p[2] + (q[2] - p[2]) * t - Math.sqrt(e * e + f * f), o = j * RN + k; if (d > s[o]) { s[o] = d; y[o] = h[i - 1] + (h[i] - h[i - 1]) * t; a[o] = dx / l; b[o] = dz / l; } }
     }

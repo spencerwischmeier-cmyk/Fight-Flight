@@ -37,5 +37,7 @@ export function pilots(T) {
     if (!s1.line2 && (out < 700 || Math.abs(side) > 0.35 * out || run < 0.6)) { const w = J.world(p.x + dx * back, p.z + dz * back, p.y + (m.k > 0 ? 330 : 160)); if (Math.hypot(w.x - P.x, w.z - P.z) < 420 && run > 0.5) s1.line2 = true; const a = go(w, w.y); inp.boost = a.d > 3500 ? 1 : 0; inp.brake = a.d < 1500 && f.speed > 210 ? 1 : 0; hills(110); return; }
     if (out < 0 || run < 0.2) { s1.line2 = false; } else s1.line2 = true; const u = Math.max(0, out - 520), w = J.world(p.x + dx * u, p.z + dz * u, p.y + 58 + u * (m.k > 0 ? 0.13 : 0.03)), a = toward({ x: w.x, y: w.y, z: w.z }); inp.brake = f.speed > (slowly ? 175 : 200) || Math.abs(a.ex) > 0.35 ? 1 : 0; inp.boost = 0; if (out > 900) hills(45, out - 300);
   };
+  // HOW=thumb: any of them with a thumb on glass: what he wants comes a third of a second late, a little too much of it and never still, and he forgets the brake
+  for (const id in by) { const fly = by[id]; by[id] = how => { fly(how === 'thumb' ? null : how); if (how !== 'thumb') return; const q = s1.thumb ??= []; q.push([inp.x, inp.y]); const [x, y] = q.length > 20 ? q.shift() : [0, 0]; s1.shake = (s1.shake ?? 0) * 0.94 + (Math.random() - 0.5) * 0.12; inp.x = clamp(x * 1.25 + s1.shake, -1, 1); inp.y = clamp(y * 1.15 + s1.shake * 0.7, -1, 1); inp.brake = inp.brake && Math.random() < 0.5 ? 1 : 0; }; }
   return by;
 }
