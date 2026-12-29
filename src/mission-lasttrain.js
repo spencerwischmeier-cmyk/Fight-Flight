@@ -95,7 +95,7 @@ export class LastTrain extends Deep {
   get coaches() { return Math.ceil(this.T.hp / this.T.maxHp * this.B.coaches - 1e-6); }
   _coaches(quiet = false) { const n = this.coaches, T = this.T; if (n === this.co) return; const was = this.co ?? this.B.coaches; this.co = n; if (quiet || n >= was || n <= 0) return; this.tell.toast(n === 1 ? 'One coach still has its lamps' : `A coach is dark: ${n} left`, 'bad'); const c = T.cars[2 + n]; if (c && !c.inside) { _v.copy(c.pos).y += 5; this.C.groundBlast?.(_v, 0.5); } this.once(n > 4 ? 'b59Hit' : 'w59Hit', 7, 0.3, 6); }
   begin(n) {
-    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; }, () => {}); this.stock = this.stand(Array.from({ length: 3 }, () => ({ kind: 'fuel', as: 'lamp', x: 0, z: 0, y: 900, even: true, k: { ...RED } }))); for (const r of this.stock) { r.l = null; this.hide(r); } }
+    if (!this.laid) { this.laid = true; this._look(); import('./keeper-slide.js').then(m => { this.mountain = m.mountain; }, () => {}); }
     this.todo = []; this.sure = null; const lv = this.level;
     if (n === 0) { this.T.want = this.B.v; this.after3(2.5, () => this.tell.boom?.(this.T.pos, 0.9, 'trainFar')); this.todo.push({ t: 26, f: () => this._helis(HALT - 2600, 900, lv === 'easy' ? 1 : 2) }); }
     if (n === 1) this._block();
@@ -123,12 +123,10 @@ export class LastTrain extends Deep {
   // ---- the lamps: the next three red ones before the train have a place in the fight
   _lamps(dt, n) {
     const T = this.T, see = this.pick(this.B.see); for (const l of this.lampS) if (!l.red && !l.out && l.part <= n && T.s > l.s && T.s - l.s < see) { l.red = true; l.block = line.block(l.s, null, 4); line.signal(l.s, 'red'); if (this.t > 2) { this.tell.beep?.(620, 0.2, 0.12); this.tell.toast('The next lamp goes red', 'bad'); } }          // (the Stationmaster's people throw them before it, one after another)
-    const want = this.lampS.filter(l => l.red && l.part <= n && l.s < T.s).sort((a, b) => b.s - a.s).slice(0, 3);
-    for (const r of this.stock) { if (r.l && !want.includes(r.l)) { r.l.r = null; r.l = null; this.hide(r); } }
-    for (const l of want) { if (!l.r) { const r = this.stock.find(r => !r.l); if (!r) continue; r.l = l; l.r = r; this.hide(r, false); r.e.hp = r.e.maxHp = 1000; } const q = LINE.at(l.s, Q), c = Math.cos(q.heading), s = Math.sin(q.heading), e = l.r.e; this.world(q.x + c * 15, q.z - s * 15, q.y + 11, e.pos); l.up ??= Math.max(0, this.land(e.pos.x, e.pos.z) - q.y); e.pos.y += l.up; e.base = q.y + l.up; if (e.hp < 985) this._clear(l); }
+    for (const l of this.lampS) { if (!l.red) continue; if (!l.r) { const q = spot(l.s, 24); l.r = this.raise({ kind: 'fuel', as: 'lamp', x: q.x, z: q.z, y: q.y, even: true, k: RED }); if (!l.r) continue; } const e = l.r.e; l.up ??= Math.max(0, this.land(e.pos.x, e.pos.z) - LINE.at(l.s, Q).y); e.pos.y = LINE.at(l.s, Q).y + 11 + l.up; e.base = e.pos.y - 11; if (e.hp < 985) this._clear(l); }
     const stands = T.R.held && T.v < 5 && T.want > 0 && this.t > 8; if (stands && !this.stood) { this.tell.toast(n === 1 ? 'The train waits in the mountain' : 'Red lamp: the train stands still', 'bad'); this.once(n < 2 ? 'b59Stands' : 'w59Stands', 6, 0, 6); } this.stood = stands; if (T.want > 0 && n < 4) this.late += Math.max(0, 1 - T.v / this.B.v) * dt;
   }
-  _clear(l) { const r = l.r; l.red = false; l.out = true; if (l.block) { line.unblock(l.block); l.block = null; } line.signal(l.s, 'out'); this.out++; if ((this.T.s - l.s) > 600) this.early++; _v.copy(r.e.pos); for (let i = 0; i < 12; i++) this.C._spawn?.('spark', _v, rnd(26), 6 + 20 * Math.random(), rnd(26), 0.7, 0.8, 0.2); this.tell.boom?.(_v, 0.8, 'lampStrike'); this.tell.beep?.(1180, 0.12, 0.12); r.l = null; l.r = null; this.hide(r); this.tell.toast('The lamp is out: line clear', 'good'); if (this.out === 1) this.once('b59First', 6, 0.4, 7); }
+  _clear(l) { const r = l.r; l.red = false; l.out = true; if (l.block) { line.unblock(l.block); l.block = null; } line.signal(l.s, 'out'); this.out++; if ((this.T.s - l.s) > 600) this.early++; _v.copy(r.e.pos); for (let i = 0; i < 12; i++) this.C._spawn?.('spark', _v, rnd(26), 6 + 20 * Math.random(), rnd(26), 0.7, 0.8, 0.2); this.tell.boom?.(_v, 0.8, 'lampStrike'); this.tell.beep?.(1180, 0.12, 0.12); l.r = null; this.lower(r); this.tell.toast('The lamp is out: line clear', 'good'); if (this.out === 1) this.once('b59First', 6, 0.4, 7); }
 
   // ---- what comes behind it: three lamps in the snow, and a gun that shoots at whatever is lit
   _behind(dt, n) {
@@ -175,13 +173,13 @@ export class LastTrain extends Deep {
     const B = this.tell.boss?.(); if (B?.glimpse) { const e = spot(NORTH - 760, -330), eye = this.here(e.x, e.z, e.y + 90, new THREE.Vector3()), m = spot(NORTH - 40), at1 = this.here(m.x, m.z, m.y + 40, new THREE.Vector3()); B.glimpse({ s: 6.5, eye, at: at1, fov: 48 }); }
   }
   glow(S1, cam) {
-    const blink = 0.75 + 0.25 * Math.sin(this.t * 7); for (const l of this.lampS) { if (l.s > this.T.s + 400) continue; const q = LINE.at(l.s, Q), c = Math.cos(q.heading), s = Math.sin(q.heading); this.world(q.x + c * 15, q.z - s * 15, q.y + 11 + (l.up ?? 0), _u); const d = _u.distanceTo(cam); if (d > 9000 || !l.red) continue; const z = Math.max(2.6, d * 0.0062); S1.add(_u, z, 26 * blink, 1.6, 0.9, 0, 0, 0); S1.add(_u, z * 0.4, 30, 16, 12, 0, 0, 0); }
+    const blink = 0.75 + 0.25 * Math.sin(this.t * 7); for (const l of this.lampS) { if (l.s > this.T.s + 400) continue; const q = LINE.at(l.s, Q), c = Math.cos(q.heading), s = Math.sin(q.heading); this.world(q.x + c * 24, q.z - s * 24, q.y + 11 + (l.up ?? 0), _u); const d = _u.distanceTo(cam); if (d > 9000 || !l.red) continue; const z = Math.max(2.6, d * 0.0062); S1.add(_u, z, 26 * blink, 1.6, 0.9, 0, 0, 0); S1.add(_u, z * 0.4, 30, 16, 12, 0, 0, 0); }
     if (this.great && this.phase < 5) { const q = LINE.at(this.great.s, Q); if (this.great.s < UPPER - 40 && this.great.s > LOWER) { /* in the mountain */ } else for (const [x, y] of [[-26, 38], [26, 38], [0, 84]]) { const c = Math.cos(q.heading), s = Math.sin(q.heading); this.world(q.x + c * x, q.z - s * x, q.y + y, _u); const d = _u.distanceTo(cam); S1.add(_u, Math.max(9, d * 0.007), 30, 27, 21, 0, 0, 0); } }
     for (const q of this.shells) if (q.x != null) { this.world(q.x, q.z, q.y, _u); const d = _u.distanceTo(cam); S1.add(_u, Math.max(6, d * 0.006), 34, 17, 6, 0, 0, 0); }
     for (const r of this.lights) if (!r.dead && !r.hid) { _u.copy(r.e.pos).y += 3; const d = _u.distanceTo(cam); S1.add(_u, Math.max(4, d * 0.005), 24, 25, 28, 0, 0, 0); }
   }
   points(put, n) {
-    for (const r of this.stock ?? []) if (r.l) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Red lamp'); if (n === 1) for (const W of [this.wagons, this.push]) if (W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) put(q.pos.x, q.pos.y, q.pos.z, 'Tank wagons'); } if (n === 3) for (const r of this.lights) if (!r.dead) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Searchlight');
+    for (const l of this.lampS) if (l.red && l.r) put(l.r.e.pos.x, l.r.e.pos.y, l.r.e.pos.z, 'Red lamp'); if (n === 1) for (const W of [this.wagons, this.push]) if (W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) put(q.pos.x, q.pos.y, q.pos.z, 'Tank wagons'); } if (n === 3) for (const r of this.lights) if (!r.dead) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Searchlight');
     const p = this.T.pos; if (!this.T.hid) put(p.x, p.y + 16, p.z, n === 5 && !this.waved ? 'Fly past the windows' : 'The train');
   }
   has(f) { return this.T.aims.includes(f); } shot() { if (this.phase < 4) this.once('w59Fire', 5, 0, 6); }

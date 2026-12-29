@@ -15,9 +15,9 @@ export function pilots(T) {
   };
   // The last train: whatever stands in its way next, then whoever is after it, then the lights; at the end past its windows
   by['last-train-down'] = how => {
-    const J = M().job, n = M().run.phase, t = J.T; if (n < 0 || !J.stock) return T.mark(); const e = near(jets(), t.pos, 3000), lamp = J.stock.filter(r => r.l).sort((a, b) => b.l.s - a.l.s)[0], wagon = n === 1 ? near([...(J.wagons?.cars ?? []), ...(J.push?.cars ?? [])].filter(q => q.kind === 'tank' && q.alive && q.real).map(q => q.e), P) : null, light = n === 3 ? near(J.lights.filter(r => !r.dead).map(r => r.e), P) : null, soon = lamp && t.s - lamp.l.s < 2600;
+    const J = M().job, n = M().run.phase, t = J.T; if (n < 0 || !t) return T.mark(); const e = near(jets(), t.pos, 3000), lamp = J.lampS.filter(l => l.red && l.r).sort((a, b) => b.s - a.s)[0], wagon = n === 1 ? near([...(J.wagons?.cars ?? []), ...(J.push?.cars ?? [])].filter(q => q.kind === 'tank' && q.alive && q.real).map(q => q.e), P) : null, light = n === 3 ? near(J.lights.filter(r => !r.dead).map(r => r.e), P) : null, soon = lamp && t.s - lamp.s < 2600;
     if (how === 'lazy') { const e = near(jets(), P); if (e) { dog(e); hills(90); } else T.mark(); return; }
-    if (wagon) { strafe(wagon, { close: 380 }); return; } if (lamp && (soon || !e)) { strafe(lamp.r?.e ?? lamp.e, { close: 330 }); return; } if (e) { dog(e); hills(90); return; } if (light) { strafe(light, { close: 380 }); return; } if (lamp) { strafe(lamp.e, { close: 330 }); return; }
+    if (wagon) { strafe(wagon, { close: 380 }); return; } if (lamp && (soon || !e)) { strafe(lamp.r.e, { close: 330 }); return; } if (e) { dog(e); hills(90); return; } if (light) { strafe(light, { close: 380 }); return; } if (lamp) { strafe(lamp.r.e, { close: 330 }); return; }
     if (n >= 4) { const p = t.pos, d = flat(p); if (d > 1500 || on(p) < 0.4) { go(p, p.y + 260); inp.boost = d > 2500 ? 1 : 0; hills(80); } else { const v = t.aims[1]; toward({ x: v.pos.x + v.vel.x * d / 200, y: v.pos.y + 120, z: v.pos.z + v.vel.z * d / 200 }); inp.brake = 1; hills(60); } return; } T.mark();
   };
   return by;
