@@ -123,5 +123,5 @@ export const CLIFF_GLSL = /* glsl */`
 // The sun's road on it: as many of the small waves throw him the sun as lean the right way, and of a river's there are fewer that lean far than of the sea's: narrow and long under a low sun, broken by the calm lanes and, near by, wave by wave
 export const ROAD_GLSL = /* glsl */`
     { vec3 h8 = normalize(uSunDir - rd); vec2 need8 = h8.xz / max(h8.y, 0.05) - near7 * rN.xz / rN.y; float wide8 = mix(0.0022, 0.0095, rough9) * mix(1.0, 0.60, near7), many8 = exp(-dot(need8, need8) / wide8) / (3.1416 * wide8), t8 = 1.0 - clamp(dot(h8, uSunDir), 0.0, 1.0), spec8 = many8 * (0.02 + 0.98 * t8 * t8 * t8 * t8 * t8) / (4.0 * max(-rd.y, 0.05));
-      spec8 *= mix(0.55 + 0.9 * smoothstep(0.40, 0.62, fine), 1.0, near7); moon8 = night9 > 0.0 ? smoothstep(0.10, 0.80, exp(-dot(need8, need8) / 0.0060)) : 0.0; road9 = sunE * sun * 2.3 * (1.0 - exp(-spec8 / 2.3)) * (1.0 - 0.85 * vVeil.x); }
+      spec8 *= mix(0.55 + 0.9 * smoothstep(0.40, 0.62, fine), 1.0, near7); moon8 = night9 > 0.0 ? smoothstep(0.10, 0.80, exp(-dot(need8, need8) / 0.0060)) : 0.0; float most8 = mix(0.55, 2.3, uDayK.w); road9 = sunE * sun * most8 * (1.0 - exp(-spec8 / most8)) * (1.0 - 0.85 * vVeil.x); }
 `;
