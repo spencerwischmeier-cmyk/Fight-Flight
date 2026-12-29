@@ -25,7 +25,8 @@ export function* steps({ far = false } = {}) {
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s), k = plain ? 9 : 14, pin = [s * PIVOT[0], PIVOT[1], PIVOT[2]], wing = [];
-    // the wing: one mover with all that is on it; its flap and its elevon ride it
+    // the wing: one mover with all that is on it; its flap and its elevon ride it (it stands in the list before them)
+    out['wing' + side] = null;
     const piece = (name, spans, cut, drive, wicks = 0) => {
       const p = F.wingPanel({ sign: s, at, spans, cut, k, wicks, far }); wing.push(...p.fixed); if (!p.moving) return; wing.push(...p.dark);
       F.mover(out, name + side, p.moving, p.hinge.origin.clone().sub(new THREE.Vector3(...pin)), p.hinge.axis, { ...drive, parent: 'wing' + side });
@@ -82,7 +83,7 @@ export function* steps({ far = false } = {}) {
       // the whole front of the moon, from the body's edge to the tip, is bare metal, as wide as a hand; so are the two small ones behind
       { kind: 'titanium', on: 'both', from: [6.0, 6], pts: [...edge(GLOVE_LE, 0.95, JOIN[0], 8, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, 0.12).reverse(), ...edge(GLOVE_LE, 0.95, JOIN[0], 8, 0.12).reverse()] },
       { kind: 'titanium', on: 'both', from: [2.4, 8], pts: [...edge(TAIL_LE, 1.0, TAIL_TIP, 10, -0.06), ...edge(TAIL_LE, 1.0, TAIL_TIP, 10, 0.1).reverse()] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.8, 4.92], [-0.6, 4.78], [-0.4, 4.92], [-0.2, 4.78], [0, 4.92], [0.2, 4.78], [0.4, 4.92], [0.6, 4.78], [0.8, 4.92], [0.8, 5.9], [-0.8, 5.9]], from: [0, 5.9] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.8, 4.92], [-0.6, 4.78], [-0.4, 4.92], [-0.2, 4.78], [0, 4.92], [0.2, 4.78], [0.4, 4.92], [0.6, 4.78], [0.8, 4.92], [0.8, 5.9], [0.3, 5.9], [0.3, 8.2], [-0.3, 8.2], [-0.3, 5.9], [-0.8, 5.9]], from: [0, 5.1] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.5], [0.12, -6.5], [0.42, -5.4], [0.46, -4.8], [-0.46, -4.8], [-0.42, -5.4]] },
     ],
     vents: [[0.36, 3.6, 'top', 0.2], [-0.36, 3.6, 'top', 0.2]],

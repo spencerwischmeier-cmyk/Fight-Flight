@@ -94,7 +94,7 @@ export function* steps({ far = false } = {}) {
     // (the painter knows a wing's front edge as one straight line: it lies along the crown of the bow here, and the dark band on the true edge is a piece of its own)
     zones: [
       { kind: 'radome', on: 'both', pts: [...edge(LE, 0.98, TIP_X, 20, -0.06), ...edge(LE, 0.98, TIP_X, 20, 0.085).reverse()] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.6, 3.3], [-0.4, 3.1], [-0.2, 3.3], [0, 3.1], [0.2, 3.3], [0.4, 3.1], [0.6, 3.3], [0.6, 4.4], [-0.6, 4.4]], from: [0, 4.4] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.6, 3.3], [-0.4, 3.1], [-0.2, 3.3], [0, 3.1], [0.2, 3.3], [0.4, 3.1], [0.6, 3.3], [0.6, 4.4], [0.3, 4.4], [0.3, 6.8], [-0.3, 6.8], [-0.3, 4.4], [-0.6, 4.4]], from: [0, 3.65] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.75], [0.12, -6.75], [0.4, -5.6], [0.44, -5.0], [-0.44, -5.0], [-0.4, -5.6]] },
     ],
     // its throat: baked ceramic the colour of rust round the window, no wider than three fingers, dying away behind it

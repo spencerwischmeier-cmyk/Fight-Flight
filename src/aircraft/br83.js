@@ -109,7 +109,7 @@ export function* steps({ far = false } = {}) {
       // the blades' points and outer edges, and the body's edge as far as the wing: dark, baked hard
       { kind: 'radome', on: 'both', pts: [...line(-10.35, -2.2, 12, 0.05), ...line(-2.2, -10.35, 12, -0.075)] },
       { kind: 'carbon', on: 'both', pts: [[0.1, -10.5], [0.6, -10.5], [0.6, -9.75], [0.1, -9.55]] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.4, 7.15], [-1.05, 6.85], [-0.7, 7.15], [-0.35, 6.85], [0, 7.15], [0.35, 6.85], [0.7, 7.15], [1.05, 6.85], [1.4, 7.15], [1.4, 8.4], [0.25, 8.4], [0.25, 9.6], [-0.25, 9.6], [-0.25, 8.4], [-1.4, 8.4]], from: [0, 9.2] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.4, 7.15], [-1.05, 6.85], [-0.7, 7.15], [-0.35, 6.85], [0, 7.15], [0.35, 6.85], [0.7, 7.15], [1.05, 6.85], [1.4, 7.15], [1.4, 8.4], [0.25, 8.4], [0.25, 10.4], [-0.25, 10.4], [-0.25, 8.4], [-1.4, 8.4]], from: [0, 7.75] },          // (the far corner behind the aircraft stretches the painter's heat: its blue and violet, not its straw, lie on the skin),
     ],
     // the coils' copper: a band of fine turns between two dark shoulders, browned toward the middle by its own heat
     strokes: (g, isTop, R) => {
