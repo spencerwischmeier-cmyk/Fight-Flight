@@ -6,7 +6,6 @@ import standIn from './airframe-st44.js';
 export default {
   id: 'ft83', name: 'FT-83 Fetch', short: 'Fetch', kind: 'Trickster', price: Infinity, prize: 'clear-the-organ', serial: 'FT 83-010',
   act: 3, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'They will chase the wrong one.',
   won: 'The Fetch is yours. I have two of you on my screen. I trust one of them.',
   trait: { word: 'GHOST', how: 'press', say: 'A ghost of your jet breaks away, and they chase it' },

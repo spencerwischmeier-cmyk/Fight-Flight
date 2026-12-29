@@ -46,7 +46,8 @@ for (const id of IDS) {
   }
   check(`${id}: no skin inside a jet pipe`, into === 0, `${into} places`);
   const f = M.anchors.flames[0], z = end - 0.05, N = nozzles.attributes.position, mesh = new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); let r = 0, out = 0;
-  for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1)) r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
+  for (let i = 0; i < N.count; i++) if (N.getZ(i) < end && Math.sign(N.getX(i) || 1) === Math.sign(f.x || 1) && !(M.anchors.flames.length === 3 && Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y) > 0.9))      // (three abreast: only its own)
+    r = Math.max(r, Math.hypot(N.getX(i) - f.x, N.getY(i) - f.y));
   for (let a = 0; a < 360; a += 10) { ray.set(new THREE.Vector3(f.x, f.y, z), new THREE.Vector3(Math.cos(a * K.DEG), Math.sin(a * K.DEG), 0)); const h = ray.intersectObject(mesh).at(-1); if (h && h.distance < r - 0.04) out++; }
   check(`${id}: the skin covers the head of its pipe`, out === 0, `${out} of 36 directions, head ${r.toFixed(2)}`);
 }
