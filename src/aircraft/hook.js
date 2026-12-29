@@ -38,7 +38,13 @@ function plate(points, wide) {
 }
 
 // The hook: { moving, hinge, turn, bite, slot }. `skinY(x, z)` is the belly, `ground` where the wheels meet the deck.
-export function tailHook({ z, len, skinY, ground, slot = 0.066 }) {
+// (`x`: a hook under each of two hulls, that far out; both are one piece and turn as one: the or66)
+export function tailHook({ x = 0, skinY, ...own }) {
+  if (!x) return oneHook({ skinY, ...own });
+  const h = oneHook({ skinY: (u, w) => skinY(u + x, w), ...own }), both = g => { const c = g.clone(); g.translate(x, 0, 0); c.translate(-x, 0, 0); return K.merge([g, c]); };
+  return { ...h, moving: both(h.moving), slot: both(h.slot) };
+}
+function oneHook({ z, len, skinY, ground, slot = 0.066 }) {
   const P = [0, skinY(0, z) + 0.06, z], T = [0, skinY(0, z + len) + 0.17, z + len], L = Math.hypot(T[1] - P[1], len), d = [0, (T[1] - P[1]) / L, len / L], n = [0, -d[2], d[1]];      // (d along the shank, n square to it, downward)
   const at = (a, b = 0) => [0, P[1] + d[1] * a + n[1] * b, P[2] + d[2] * a + n[2] * b], pieces = [];
   pieces.push(K.flat(K.rod([-0.1, P[1], P[2]], [0.1, P[1] + 1e-3, P[2]], 0.05, 6), ...METAL));
