@@ -150,6 +150,7 @@ export function installPlay(u, root) {
   function strike(b) {
     b.hit = true; const P = b.P ? targets(b) : b.shots ?? targets(b), big = b.last ? S.boss.unit * 0.52 : b.P ? clamp(S.boss.unit * 0.16, 0.06, 0.13) : b.flies ? 0.075 : b.sites ? 0.07 : 0.15; if (b.last) { L.burst(b.at, big, 130); for (const p of P) L.burst(p, big * 0.4, 24); } else P.forEach(p => L.burst(p, big, Math.max(10, Math.round((b.P ? 110 : 84) / P.length))));
     if (b.i >= 0 && b.P && S.boss.act) S.boss.act.gone.push(b.i); S.T.chime('tableHit', (b.last ? 0.9 : 0.5) * S.loud); u.uCall.value.set(2.4, 1.1, 0.34, b.last ? 1.4 : 0.6);
+    if (b.c?.wave) for (const m of S.T.marks) if ((m.c.dome?.on ?? m.c.ring?.on) === b.c.wave && m !== b.m) dead.push(m);      // (what went with a flight goes out with it)
     if (b.sites || b.spot) for (const m of S.T.marks) { const d = m.c.dome; if (!d || m.c.side === 'me') continue; const q = S.T.on(d.at[0], d.at[1], 0); if (Math.hypot(q.x - b.at.x, q.z - b.at.z) < d.r * S.T.K() * 0.45 || (b.sites ?? []).some(p => Math.hypot(q.x - p.x, q.z - p.z) < 0.03)) dead.push(m); }
   }
   return play;
