@@ -4548,6 +4548,9 @@ export const VOICE = {
   skTown: { who: 'stationmaster', lines: [
     ["The next shell is for Stairfoot, calling at Underledge.", "sktown-1a"],
   ] },
+  w58Hangs: { who: 'wing', lines: [
+    ["It hangs by one. Now wait. Not yet. Let it get to the yard.", "w58hangs-1a"],
+  ] },
 };
 
 // music, in audio/music/: each track and the level that evens out its loudness. title and fight are the title
