@@ -52,10 +52,10 @@ void main() {
     float lip9 = clamp((bedB - under9) * 9.0, -1.0, 1.0), split9 = smoothstep(0.016, 0.0, abs(joint - 0.5)) * (1.0 - smoothstep(0.3, 1.2, metres)), wall9 = 1.0 - 0.55 * abs(Ng.y);
     float streak = textureLod(uNoise, vec2(s / 47.0, up1 / 620.0), max(0.0, log2(metres * 4.0))).r, wet = smoothstep(0.47, 0.62, streak + 0.10 * (fine - 0.5) + 0.12 * (bedA - 0.5)) * (1.0 - abs(Ng.y));
     vec3 stone = mix(vec3(0.104, 0.095, 0.080), vec3(0.232, 0.210, 0.170), clamp(0.5 + 2.4 * (bedA - 0.5) + 1.5 * (bedB - 0.5) * wall9, 0.0, 1.0)); stone = mix(stone, vec3(0.170, 0.112, 0.066), 0.40 * smoothstep(0.54, 0.68, 0.6 * mid + 0.4 * streak));      // (iron in it)
-    stone *= clamp(1.0 + 1.05 * t.b, 0.5, 1.5) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
-    vec3 N = normalize(Ng + cut * 1.5 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
+    stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
+    vec3 N = normalize(Ng + cut * 1.05 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
-    vec3 lamp9 = lit * mix(1.0, 0.48, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
+    vec3 lamp9 = lit / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.48, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
     col = stone * (lamp9 * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
