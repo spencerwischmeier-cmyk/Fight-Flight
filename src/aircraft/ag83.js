@@ -69,12 +69,12 @@ function hoop(far) {
 // ---- the four vanes that hold it: from the body out into the ring, at 45 degrees, a rudder in the rear of each
 const VANES = [45, 135, 225, 315].map(d => d * DEG);
 const vaneAt = a => { const c = Math.cos(a), q = Math.sin(a), R = 1 / Math.hypot(c / H.rx, q / H.ry), y0 = PIPE_Y, ang = Math.atan2(H.cy + q * R - y0, c * R), len = Math.hypot(H.cy + q * R - y0, c * R), dx = Math.cos(ang), dy = Math.sin(ang);
-  const at = r => { const f = clamp((r - 0.4) / (len - 0.4), 0, 1), zl = lerp(4.55, frontAt(a) + 0.12, f), zt = lerp(6.72, frontAt(a) + 0.86, f); return { le: [dx * r, y0 + dy * r, zl], te: [dx * r, y0 + dy * r, zt], t: (zt - zl) * lerp(0.075, 0.06, f), s: r }; };
+  const at = r => { const f = clamp((r - 0.4) / (len - 0.4), 0, 1), zl = lerp(4.55, frontAt(a) + 0.03, f), zt = lerp(6.75, frontAt(a) + 0.8, f); return { le: [dx * r, y0 + dy * r, zl], te: [dx * r, y0 + dy * r, zt], t: (zt - zl) * lerp(0.075, 0.06, f), s: r }; };
   return Object.assign(at, { len, normal: [-dy, dx, 0] }); };
 
 // ---- the glass: long and low, far forward: he has to see down past the nose
-const CAN = K.hood({ topY, z0: -7.35, z1: -1.7, crown: [-5.4, 0.965], wide: [-5.45, 0.45], end: [-3.85, 0.79, 0.33], lean: 27, bend: 0.95, blunt: 0.72, tail: 0.3 }), BOW_Z = -6.2;
-const HEAD_Z = -5.6, HEAD = [0, topY(HEAD_Z, 0) + 0.245, HEAD_Z], EYE = [0, HEAD[1] - 0.02, HEAD_Z - 0.33];
+const CAN = K.hood({ topY, z0: -7.35, z1: -1.7, crown: [-5.35, 0.995], wide: [-5.45, 0.455], end: [-3.8, 0.81, 0.33], lean: 27, bend: 0.95, blunt: 0.72, tail: 0.3 }), BOW_Z = -6.26;
+const HEAD_Z = -5.6, HEAD = [0, topY(HEAD_Z, 0) + 0.23, HEAD_Z], EYE = [0, HEAD[1] - 0.02, HEAD_Z - 0.33];
 
 // ---- the drill: five metres of steel, half sunk along the keel
 // (its paint lies where the sheet is empty, beside the nose: SX out, SZ ahead)
@@ -106,7 +106,7 @@ export function* steps({ far = false } = {}) {
   { const h = hoop(far); skin.push(...h.skin); for (const l of h.leaves) F.mover(out, l.name, l.g, l.O, l.A, { brake: 34 * DEG, down: 12 * DEG, max: 36 * DEG }); }          // (with the wheels down only a little: the lowest ones would touch the ground)
   yield;
   for (const [i, a] of VANES.entries()) {
-    const at = vaneAt(a), top = Math.sin(a) > 0, v = K.flyingSurface({ at, spans: far ? [0.4, at.len] : [0.4, 0.72, 1.28, at.len], cut: { a: 0.72, b: at.len - 0.12, frac: st => 0.66 }, far, K: far ? 2 : 10, normal: at.normal, uvUp: top ? up : down, uvDown: top ? up : down });
+    const at = vaneAt(a), top = Math.sin(a) > 0, v = K.flyingSurface({ at, spans: far ? [0.4, at.len] : [0.4, 0.72, 1.28, at.len], cut: { a: 0.72, b: at.len - 0.12, frac: st => 0.5 }, far, K: far ? 2 : 10, normal: at.normal, uvUp: top ? up : down, uvDown: top ? up : down });
     skin.push(...v.fixed); if (!v.moving) continue;
     const s = Math.cos(a) > 0 ? 1 : -1, t = top ? 1 : -1, n = at.normal;          // (a positive turn swings the rear edge the way the normal looks, or against it: signs below by which way it must go)
     F.mover(out, `vane${i + 1}`, v.moving, v.hinge.origin, v.hinge.axis, { pitch: 1, yaw: 1, max: 24 * DEG }); out.drives[`vane${i + 1}`].want = [n[1], n[0], s, t];
@@ -131,7 +131,7 @@ export function* steps({ far = false } = {}) {
       const q = scoop({ x: s * 0.4, z: 2.75, long: 0.55, wide: 0.075, high: 0.08, skinY: topY, uv: uvTop }); skin.push(...q.skin); dark.push(...q.dark);
       lights.push(K.bodyStrip(k => [-8.3, -8.15, -8.0, -7.85].map(z => { const x = s * BODY.fus(z).w * k; return [x, topY(z, x), z]; }), 0.9, 0.945));
       // a missile at each wing's end, in line with the wing, on a short shoe
-      const y = wingY(TIP_X), zl = LE(TIP_X); skin.push(K.pod({ x: s * (TIP_X + 0.03), y, rx: 0.062, ry: 0.058, n: 8, stations: [[zl - 0.25, 0.04], [zl - 0.05, 0.62], [zl + 0.3, 1], [zl + 1.15, 1], [zl + 1.5, 0.6], [zl + 1.7, 0.05]], uvTop, uvBottom }));
+      const y = wingY(TIP_X), zl = LE(TIP_X); skin.push(K.pod({ x: s * (TIP_X + 0.02), y, rx: 0.075, ry: 0.066, n: 8, stations: [[zl - 0.25, 0.04], [zl - 0.05, 0.62], [zl + 0.3, 1], [zl + 1.15, 1], [zl + 1.5, 0.6], [zl + 1.7, 0.05]], uvTop, uvBottom }));
       if (!plain) {
         const at = wingAt(s), wrap = [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [5.2, 5.28, 5.36].map(x => { const st = at(x), c = 0.09 * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + 0.005), p[2] - 0.005 * (1 - k)]; })); skin.push(K.surface(wrap, () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 5.28, wingY(5.28), LE(5.28) + 0.3]));
         const row = x => [0.22, 0.25].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.2), row(4.9), [0, 1, 0]));
@@ -148,7 +148,7 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: new THREE.Vector3(...EYE), head: new THREE.Vector3(...HEAD), flames: [[0, PIPE_Y, EXIT - 0.12]], flameWide: 0.515 / 0.66,
     wingtipR: [TIP_X, wingY(TIP_X), tipZ], wingtipL: [-TIP_X, wingY(TIP_X), tipZ], lights: { right: [TIP_X, wingY(TIP_X), LE(TIP_X) + 0.65], left: [-TIP_X, wingY(TIP_X), LE(TIP_X) + 0.65], tail: [0, H.cy + H.ry, frontAt(Math.PI / 2) + H.chord], beacon: [0, topY(0.8, 0) + 0.05, 0.8] },
-    gun: [0.27, bottomY(-7.6, 0.27) - 0.04, -7.85], rails: [1, -1].map(s => [s * (TIP_X + 0.27), wingY(TIP_X) + 0.35, LE(TIP_X) - 0.55]),
+    gun: [0.27, bottomY(-7.6, 0.27) - 0.04, -7.85], rails: [1, -1].map(s => [s * (TIP_X + 0.15), wingY(TIP_X) + 0.35, LE(TIP_X) - 0.55]),
     trait: [[0, DRILL.y, (DRILL.z0 + DRILL.z1) / 2]],          // (the middle of the drill as it hangs)
     mist: [{ wing: [[ROOT, LE(ROOT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [ROOT, TE(ROOT)]], y: 0.0, rise: -0.035 }],
   };
@@ -172,7 +172,7 @@ export function* steps({ far = false } = {}) {
       g.save(); g.beginPath(); g.rect(SX - 0.4, DRILL.z0 - SZ - 0.1, 0.8, DRILL.z1 - DRILL.z0 + 0.2); g.clip(); g.strokeStyle = 'rgba(24,26,30,0.7)'; g.lineWidth = 0.03;
       for (let i = 0; i < 9; i++) { const z = DRILL.z0 - SZ + 0.25 + i * 0.2; g.beginPath(); g.moveTo(SX - 0.32, z + (isTop ? 0 : 0.1)); g.lineTo(SX + 0.32, z + (isTop ? 0.1 : 0)); g.stroke(); }
       g.fillStyle = '#c39a35'; g.fillRect(SX - 0.4, -0.75 - SZ, 0.8, 0.12); g.fillStyle = '#3c4038'; g.fillRect(SX - 0.4, -2.55 - SZ, 0.8, 1.7); g.fillStyle = '#26282a'; g.fillRect(SX - 0.4, 0.2 - SZ, 0.8, 0.8); g.restore();
-      g.fillStyle = 'rgba(176,92,42,0.86)'; g.fillRect(-0.7, -7.62, 1.4, 0.16);
+      g.fillStyle = 'rgba(158,86,44,0.78)'; g.fillRect(-0.7, -7.62, 1.4, 0.16);
     },
     more: [
       ...[-8.95, -7.45, -3.55, -1.7, 0.95, 3.35, 5.3].map(z => ({ pts: [[-BODY.fus(z).w, z], [BODY.fus(z).w, z]] })),
