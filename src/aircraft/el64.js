@@ -3,7 +3,7 @@
 // blade, set with emitters as with scales; behind it a narrow waist, whose mouths drink the air that comes from under the hood; and a small diamond of a wing far back.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { line, ramp, shelf, smax } from './leaf.js';
+import { chips, line, ramp, shelf, smax } from './leaf.js';
 import { boatTail } from './boattail.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
@@ -93,7 +93,7 @@ export function* steps({ far = false } = {}) {
   const LE = LEz, TE = TEz, mir = p => [-p[0], p[1], p[2]], tip = [TIP_X - 0.04, LIE(TIP_X), TEz(TIP_X) - 0.2], lamp = [TIP_X - 0.18, LIE(TIP_X - 0.18), LEz(TIP_X - 0.18) + 0.05], spark = [FOOT[0] + Math.sin(CANT) * (FIN_H - 0.04), FOOT[1] + Math.cos(CANT) * (FIN_H - 0.04), z(15.9)], rim = q => [LINES.w(z(q)), LINES.yc(z(q)), z(q)];
   out.anchors = {
     eye: [0, HEAD[1] - 0.02, EYE_Z], head: HEAD, flames: [1, -1].map(s => [s * ENGINE.x, ENGINE.y, PIPE.exit - 0.12]), flameWide: PIPE.r0 / 0.66, wingtipR: tip, wingtipL: mir(tip),
-    lights: { right: lamp, left: mir(lamp), tail: [0, 0.04, TAIL_Z + 0.96], beacon: [0, BODY.topY(z(12.7), 0) + 0.05, z(12.7)] },
+    lights: { right: lamp, left: mir(lamp), tail: [0, spark[1] - 0.03, spark[2]], beacon: [0, BODY.topY(z(12.7), 0) + 0.05, z(12.7)] },
     mist: [{ wing: [[0.95, LE(0.95)], [2, LE(2)], [4.7, LE(4.7)], [4.7, TE(4.7)], [0.95, TE(0.95)]], y: 0.16, rise: -0.05 }, { wing: [[0.6, z(2.0)], [1.42, z(3.7)], [1.98, z(5.6)], [1.4, z(7.4)], [0.6, z(8.2)]], y: 0.3, rise: -0.2 }],
     gun: [GUN.x, LINES.yc(GUN.z) + 0.05, GUN.z - 0.2], rails: [...inBay([0.24, -0.06, z(7.55)]), ...inBay([0.22, -0.1, z(11.35)])],
     trait: [spark, mir(spark), rim(5.6), mir(rim(5.6)), rim(4.2), mir(rim(4.2)), rim(2.8), mir(rim(2.8)), [0, LINES.yc(NOSE_Z), NOSE_Z]],      // (the two electrodes: the tips of the fins; then three pairs along the hood's edge from the widest place forward, right first; the nose)
@@ -127,6 +127,8 @@ function scales(g, isTop, R) {
       g.fillStyle = `rgba(${v},${v},${v + 5},${(0.75 * a).toFixed(2)})`; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0, 7); g.fill();
       g.strokeStyle = `rgba(${150 + 30 * R()},${98 + 18 * R()},${58},${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
     }
+    // (the hood's rim is a copper rail, worn bright: from behind it is what one sees of the hood)
+    { const E = [0.6, 1.2, 1.9, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.8, 7.4, 8.0].map(q => [s * (LINES.w(z(q)) - 0.05), z(q)]); g.beginPath(); E.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.strokeStyle = 'rgba(158,106,68,0.85)'; g.lineWidth = 0.13; g.stroke(); chips(g, R, E, { n: 40, deep: 0.03, tint: '60,42,30', bare: '206,160,120' }); }
     g.strokeStyle = 'rgba(158,104,62,0.55)'; g.lineWidth = 0.016;
     for (const d of [0, 0.05, 0.1]) { g.beginPath(); g.moveTo(s * (LINES.w(z(6.9)) * 0.7 - d), z(6.9)); g.bezierCurveTo(s * (0.8 - d), z(8.2), s * (0.72 - d), z(9.5), s * (0.86 - d), z(12.6)); g.stroke(); }
     for (const [x, q] of [[2.0, 11.6], [3.2, 12.9]]) { g.beginPath(); g.moveTo(s * 0.95, z(q - 0.9)); g.lineTo(s * x, z(q)); g.lineTo(s * (x + 1.0), z(q + 0.95)); g.stroke(); }

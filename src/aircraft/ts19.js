@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { endWall, leaf, line, ramp, relit, sheets, shelf, smax } from './leaf.js';
+import { chips, endWall, leaf, line, ramp, relit, sheets, shelf, smax } from './leaf.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
 import { boatTail } from './boattail.js';
@@ -146,20 +146,24 @@ export function* steps({ far = false } = {}) {
 // the edge from the nose to the wing's end, and the same line `d` metres in: [x, z]
 const RIM = [...[0.05, 0.6, 1.4, 2.4, 3.6, 4.8, 6, 7, 8, 9, 10, 11, 12, 12.9, 13.7, 14.3].map(v => [LEAF.wide(z(v)) , z(v)]).map(([x, q]) => [q > LEAF.zj ? EDGE_AT(q) : x, q])];
 function EDGE_AT(q) { let lo = JOINT, hi = TIP_X; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (LEAF.le(m) < q) lo = m; else hi = m; } return lo; }
-const inward = (d, k = 1) => RIM.map((p, i) => { const a = RIM[Math.max(0, i - 1)], b = RIM[Math.min(RIM.length - 1, i + 1)], x = b[0] - a[0], q = b[1] - a[1], l = Math.hypot(x, q), e = d * clamp(0.3 + i / 5, 0, 1) * k; return [Math.max(0, p[0] - q / l * e), p[1] + x / l * e]; });
+const inward = (d, k = 1) => RIM.map((p, i) => { const a = RIM[Math.max(0, i - 1)], b = RIM[Math.min(RIM.length - 1, i + 1)], x = b[0] - a[0], q = b[1] - a[1], l = Math.hypot(x, q), e = (typeof d === 'number' ? d * clamp(0.3 + i / 5, 0, 1) : d(i)) * k; return [Math.max(0, p[0] - q / l * e), p[1] + x / l * e]; });
 function rim(d) { return [...RIM.map(([x, q]) => [x + 0.05, q - 0.03]), ...inward(d).reverse()]; }
 // The skin's two materials, laid over the coat: the heart of the leaf in warm graphite with a sawn border, and along the whole edge a band of pale ceramic tiles a hand wide, each a shade
 // of its own: behind them lie the emitters.
 function ceramic(g, isTop, R) {
   const path = pts => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
   for (const s of [1, -1]) {
-    const heart = inward(0.62).slice(4, 13), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
+    const heart = inward(i => [0, 0.12, 0.19, 0.27, 0.36, 0.48, 0.58, 0.62][Math.min(i, 7)]).slice(2, 13), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
     const back = [[4.35, z(12.3)], [3.86, z(12.12)], [2.62, z(12.32)], [2.1, z(12.75)], [1.6, z(13.7)], [1.27, z(15.0)], [1.2, z(15.85)], [0, z(15.85)]];
-    path([[0, z(3.4)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
+    path([[0, z(0.95)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
     g.strokeStyle = 'rgba(16,16,17,0.7)'; g.lineWidth = 0.02; g.stroke();
     // tiles
     const a = inward(0.015), b = inward(0.27);
-    for (let i = 2; i < a.length - 1; i++) { const len = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]), n = Math.max(2, Math.round(len / 0.2)); for (let j = 0; j < n; j++) { const t0 = (j + 0.025) / n, t1 = (j + 0.975) / n, P = (l, t) => [s * lerp(l[i][0], l[i + 1][0], t), lerp(l[i][1], l[i + 1][1], t)], v = 206 + Math.round(13 * R()), w = R() < 0.04 ? 22 : 0; path([P(a, t0), P(a, t1), P(b, t1), P(b, t0)]); g.fillStyle = `rgba(${v - w},${v - 3 - w},${v - 9 - w},${i < 5 ? 0.3 + 0.1 * i : 0.8})`; g.fill(); } }
+    for (let i = 2; i < a.length - 1; i++) { const len = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]), n = Math.max(2, Math.round(len / 0.2)); for (let j = 0; j < n; j++) { const t0 = (j + 0.025) / n, t1 = (j + 0.975) / n, P = (l, t) => [s * lerp(l[i][0], l[i + 1][0], t), lerp(l[i][1], l[i + 1][1], t)], v = 200 + Math.round(22 * R()), w = R() < 0.09 ? 34 : 0; path([P(a, t0), P(a, t1), P(b, t1), P(b, t0)]); g.fillStyle = `rgba(${v - w},${v - 3 - w},${v - 9 - w},${i < 5 ? 0.3 + 0.1 * i : 0.8})`; g.fill(); } }
+    // (the joint behind the tiles, the bare lip ahead of them, and what sand and hail have done to both)
+    g.beginPath(); b.slice(2).forEach(([x, q], i) => (i ? g.lineTo(s * x, q) : g.moveTo(s * x, q))); g.strokeStyle = 'rgba(40,38,36,0.55)'; g.lineWidth = 0.018; g.stroke();
+    g.beginPath(); a.forEach(([x, q], i) => (i ? g.lineTo(s * x, q) : g.moveTo(s * x, q))); g.strokeStyle = 'rgba(112,110,106,0.8)'; g.lineWidth = 0.05; g.stroke();
+    chips(g, R, a.slice(3).map(([x, q]) => [s * x, q + 0.03]), { n: 60, deep: 0.14 });
   }
 }
 export const build = K.whole(steps);

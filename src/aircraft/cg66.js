@@ -3,7 +3,7 @@
 // from eye to eye: that is its aerial and its foreplane in one; behind it a long slender neck, gills, a small swept wing far back, and a tail like a shark's: one tall lobe above, a short one below.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { line, ramp, smax } from './leaf.js';
+import { chips, line, ramp, smax } from './leaf.js';
 import { boatTail } from './boattail.js';
 import { tipped, tipSpans } from './tips.js';
 import { petalled } from './pipes.js';
@@ -146,6 +146,11 @@ function brow(g, isTop, R) {
   for (const s of [1, -1]) for (let x = 0.12; x < 2.3; x += 0.085) {
     const a = HLE(x) + 0.26, b = Math.min(HTE(x) - 0.12, a + 0.5); if (b - a < 0.1) continue;
     g.fillStyle = `rgba(${120 + 40 * R()},${84 + 26 * R()},${44},0.5)`; g.fillRect(s * x - 0.026, a, 0.052, b - a); g.fillStyle = 'rgba(20,21,20,0.85)'; g.fillRect(s * x - 0.013, a + 0.03, 0.026, b - a - 0.06);
+  }
+  for (const s of [1, -1]) {
+    // (what moves is of another make than what it hangs on, a shade grayer; and wear along every edge that meets the air)
+    for (const h of [FLAP, AILERON]) { g.beginPath(); for (const [i, p] of [[h.a, h.za], [h.b, h.zb], [h.b, TEz(h.b) + 0.1], [h.a, TEz(h.a) + 0.1]].entries()) i ? g.lineTo(s * p[0], p[1]) : g.moveTo(s * p[0], p[1]); g.closePath(); g.fillStyle = isTop ? 'rgba(78,78,66,0.34)' : 'rgba(120,122,108,0.16)'; g.fill(); }
+    chips(g, R, [1.2, 1.8, 2.6, 3.4, 4.3].map(x => [s * x, LEz(x) + 0.08]), { n: 40, deep: 0.1 }); chips(g, R, [0.2, 0.8, 1.4, 2, 2.35].map(x => [s * x, HLE(x) + 0.2]), { n: 26, deep: 0.08, size: 0.8 });
   }
 }
 export const build = K.whole(steps);
