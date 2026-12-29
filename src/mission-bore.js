@@ -20,7 +20,7 @@ export const BORE44 = {
   brief: ['a54Brief1', 'b54Brief2', 'v54Brief3'],
   expect: 'Stay low behind the goods train, and follow it into the mountain. The walls keep you off: fly for the lamps, and shoot the cranes in the roof. Then turn round over the pass and come back in from the top.',
   suits: { by: 'turn', text: 'One that turns well is back at the mouth sooner. In the tunnel all of them are alike.' },
-  lives: 5, par: 230, ranks: { S: 9500, A: 8000, B: 6000, easy: { S: 7800, A: 6800, B: 5000 }, hard: { S: 11000, A: 9000, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 8900, A: 8100, B: 6000, easy: { S: 6750, A: 6000, B: 4500 }, hard: { S: 10800, A: 9600, B: 7000 } },
   hints: { down: 'Slow down before the mouth, and stay in the middle. A wall costs you a little, not the flight.' },
   bar: 'Seen', barOnly: true, look: 'snow', words: { 'The goods train': 'TRAIN', 'Into the mountain': 'IN HERE', 'Crane': 'CRANE', 'The last crane': 'LAST CRANE', Out: 'OUT' }, goal: { island: 'The Great Bore', reach: 6000 },
   start: { at: { ...over(spot(START, -30), 150), toward: spot(START + 900, -30) } },
@@ -62,18 +62,18 @@ export const BORE44 = {
     },
     {
       goal: 'Out, under the gate', plan: 'Out, before the gate is down', mood: 'boss',
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
       done: { toast: 'Out, in the sleet', say: 'w54There' }, rest: 0,
     },
     {
       goal: 'Away from the mountain', plan: false, mood: null,
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
     },
   ],
   plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
     [{ t: 0, side: 'foe', units: { shape: 'cargo', n: 1, name: 'The goods train', at: way[4], to: way[7], h: 0 }, path: way.slice(4), h: 40, draws: 6, look: { at: way[5], d: 1.1, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'goal', ring: { at: p2(spot(L)), r: 260, name: 'The lower mouth' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(spot(HALL.from + 200, 100)), r: 340, name: 'The works' }, look: { at: p2(spot(HALL.from + 200)), d: 0.9, yaw: 10, pitch: 40 } }, { t: 0.4, ...me([way[2], way[6], ...inside], 300), draws: 5 }],
-    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3500, -6200], p2(spot(U + 900, 200)), 1800) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
+    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3300, -4300], p2(spot(U + 900, 200)), 1500) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
   ] }; },
 };
 
@@ -88,7 +88,7 @@ export class Bore44 extends Deep {
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
     this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
-    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) q.k = { ...q.k, shy: () => 0 }; this._pits();          // (no missile locks on the wagon he hides behind)
+    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) { q.k = { ...q.k, shy: () => 0 }; if (q.real) q.real.k = q.k; } this._pits();          // (no missile locks on the wagon he hides behind)
       }
     if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
     if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 420, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); for (const e of this.wait) e.low = 90; this.tell.toast('Two of them, over the pass', 'bad'); }

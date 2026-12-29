@@ -79,11 +79,11 @@ export class Stage {
   get slow() { const t = this.slowT; if (t >= SLOW.hold + SLOW.out) return 1; const k = t <= SLOW.hold ? 0 : (t - SLOW.hold) / SLOW.out; return SLOW.k + (1 - SLOW.k) * k * k * (3 - 2 * k); }
 
   // ---------------------------------------------------------------- before it is seen
-  omen(k) {
+  omen(k, horn = 'bossHorn') {
     k = clamp(k); this.omenAt = game.combat?.now ?? 0; this.omenK = k; const f = game.flight; if (!f) return;
-    if (this.told < 1 && k > 0.02) { this.told = 1; play('bossHorn', null, 0.75); game.haptics?.pulse?.(0.35, 0.1, 900); emit('boss', 'omen', this); }
+    if (this.told < 1 && k > 0.02) { this.told = 1; play(horn, null, 0.75); game.haptics?.pulse?.(0.35, 0.1, 900); emit('boss', 'omen', this); }
     if (this.told < 2 && k > 0.5) { this.told = 2; play('bossGroan', null, 0.55); game.haptics?.pulse?.(0.5, 0.15, 700); }
-    if (this.told < 3 && k > 0.8) { this.told = 3; play('bossHorn', null, 1); }
+    if (this.told < 3 && k > 0.8) { this.told = 3; play(horn, null, 1); }
     if (k > 0.45 && !this.film) game.rig?.knock?.(0.0016 * (k - 0.45) * 2);
   }
   // ---------------------------------------------------------------- it is there
@@ -101,7 +101,7 @@ export class Stage {
     if (!shots?.length) return; const C = game.combat; this.film = { end, shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
     for (const m of C.missiles) if (m.alive) C._end(m); C.threat = null; for (const b of C.flak) b.t = 0; game.killcam?.end?.('boss'); this.view = game.rig.mode; game.rig.mode = 'chase';          // (from the seat the panel would stand before every shot)
    
-    document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
+    document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play(this.T.horn ?? 'bossHorn', null, 0.9);
   }
   // Something else than a boss that is worth a look (a wall of ice coming down): the eye stands at `eye` and looks at `at` (a Vector3 whoever asked moves on), for `s` seconds; his aircraft flies on level and unhurt, no
   // card; any button ends it after a second. false: not now
@@ -231,7 +231,7 @@ export class Stage {
   blow(o = {}) {
     if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...(this.T.blow?.by ? this._next() : null), ...o }; if (this.b || !F?.up || this.film) return false;
     const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? F.blowWait?.(B.kind) ?? B.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
-    F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play('bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
+    F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play(this.T.horn ?? 'bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
     game.combat.toast(B.toast, 'bad'); if (B.say) word(...B.say); this._aimBlow(0); emit('boss', 'blow', this); return true;
   }
   _stop() { const F = this.F; if (F) { F.hush = 0; F.lampsOut = false; } this.b = null; if (this.look) this.look.rays.count = 0; }
@@ -301,7 +301,8 @@ export class Stage {
   _over() { const b = this.b, F = this.F; this.b = null; this.gap = b.B.gap ?? GAP; F.hush = this.gap; F.lampsOut = false; F.blown?.(b.B.kind); this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(F.afterWord?.() ?? b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
   // It has gone by behind him: until it is before him again he turns up to three quarters tighter than his jet does by itself (T.swing), so that a fight with something this large is one he has before his eyes
-  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) : 1; f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
+  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) * (1 + 0.45 * smooth(800, 1500, F.dist)) : 1;          // (the further off the more: what is over a kilometre behind him is soon before him again)
+    f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
 
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
@@ -353,8 +354,8 @@ export class Stage {
   }
   // What the display aims at by itself is what the step is about (T.guide): the moment a door opens the wheel behind it is his target, and not whatever gun stands nearer his nose. What he has chosen himself stays, and a fighter close by too
   _guide(dt) {
-    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
-    let best = null, most = -9; for (const e of F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000; if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
+    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) && !t.shut || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
+    let best = null, most = -9; for (const e of F.slots) if (e.alive && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000 - (e.shut ? 4 : 0); if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
   }
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {

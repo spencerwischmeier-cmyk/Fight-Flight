@@ -18,13 +18,13 @@ export const ROPEWAY = {
   brief: ['a58Brief1', 'b58Brief2', 'v58Brief3'],
   expect: 'Their guns sit under concrete, right under the rope. Shoot the bucket over them, not the guns. The mark on the bucket says NOW when it will fall on them. Keep the falling ones away from the ropemen\'s huts.',
   suits: { by: 'turn', text: 'One that turns well comes round again before the next bucket does.' },
-  lives: 4, par: 270, ranks: { S: 9000, A: 7600, B: 5600, easy: { S: 7600, A: 6400, B: 4600 }, hard: { S: 10400, A: 8600, B: 6000 } },
+  lives: 4, par: 270, ranks: { S: 10000, A: 8600, B: 6000, easy: { S: 7750, A: 7000, B: 4600 }, hard: { S: 13500, A: 10500, B: 6500 } },
   whys: { huts: 'The ropemen\'s huts were hit twice', shells: 'Too many of the long shells reached the yard' },
   hints: { huts: 'The mark says WAIT while a hut is in the way. Let it pass over, and fire at NOW.', shells: 'Shoot the front grip early. Then stay with it, and take the other one over the yard.', down: 'Their guns only see one side of the ridge. Go round behind it while you wait.' },
   bar: 'To the yard', barOnly: true, look: 'snow',
   words: { 'A bucket': 'WAIT', 'Now': 'NOW', 'Under concrete': 'GUNS', 'The front grip': 'FRONT GRIP', 'The last grip': 'WAIT', 'Their yard': 'YARD' },
   goal: { island: 'Ironside', reach: 12000 },
-  start: { at: { ...K(-11080, 3130), y: 1400, toward: K(-9400, 2925) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher: it goes up before him to the ridge, a string of beads)
+  start: { at: { ...K(-10960, 3310), y: 1470, toward: K(-9400, 3130) } },          // (over the works at Ironside, right behind the rope's lower house and a little higher, the rope on his left hand: it goes up before him to the ridge, a string of beads)
   calls: { win: 'a58Win' },
   phases: [
     {
@@ -36,13 +36,13 @@ export const ROPEWAY = {
     },
     {
       goal: 'Two more. Mind the huts', plan: 'Two more batteries. Mind the ropemen\'s huts', mood: 'boss',
-      objective: { type: 'job' }, at: { ...K(-9700, 2960), y: 1640, toward: K(-7900, 2740) },
+      objective: { type: 'job' }, at: { ...K(-9700, 2960), y: 1830, toward: K(-7900, 2740) },
       start: { toast: 'Two batteries, one after the other', say: 'b58Huts' },
       done: { toast: 'The rope has no guns left' }, rest: 1.5,
     },
     {
       goal: 'The long shell', plan: 'Drop the long shell on their own yard', mood: 'boss',
-      objective: { type: 'job' }, at: { ...K(-7300, 2660), y: 2330, toward: K(-5400, 2380) },
+      objective: { type: 'job' }, at: { ...K(-7300, 2660), y: 2480, toward: K(-5400, 2380) },
       start: { toast: 'The long shell, on two grips', say: 't58Long' },
       done: { toast: 'On platform two', say: 'a58Yard' }, rest: 0,
     },
@@ -54,7 +54,7 @@ export const ROPEWAY = {
   plan: () => ({ centre: [4600, -1100], span: 15000, aims: ['0.1', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'foe', path: [p2(FROM), p2(RIDGE), p2(YARD)], h: 1400, draws: 5, look: { at: p2(K(-7600, 2800)), d: 1.4, yaw: -30, pitch: 30 } }, { t: 0.4, side: 'goal', ring: { at: p2(K(-8500, 2909)), r: 260, name: 'Guns under concrete' } }],
     [{ t: 0.1, note: 'The ropemen\'s huts', at: p2(K(-7430, 2770)), h: 1900, look: { at: p2(K(-6000, 2600)), d: 1.2, yaw: 20, pitch: 30 } }, { t: 0.5, side: 'goal', ring: { at: p2(K(-4150, 1833)), r: 260, name: 'And here' } }],
-    [{ t: 0.05, side: 'goal', ring: { at: p2(YARD), r: 320, name: 'Their yard' }, look: { at: p2(K(-2600, 1200)), d: 1.2, yaw: 40, pitch: 30 } }, { t: 0.5, ...foe('fighter', 2, 'Rime', p2(K(-3000, -5200)), p2(K(-3600, 200)), 3000) }, { t: 0.7, ...me([p2(K(-6200, 4600)), p2(K(-4200, 2300)), p2(YARD)], 1900) }],
+    [{ t: 0.05, side: 'goal', ring: { at: p2(YARD), r: 320, name: 'Their yard' }, look: { at: p2(K(-2600, 1200)), d: 1.2, yaw: 40, pitch: 30 } }, { t: 0.5, ...foe('fighter', 2, 'Rime', p2(K(-1500, 700)), p2(K(-3600, 1600)), 1700) }, { t: 0.7, ...me([p2(K(-6200, 4600)), p2(K(-4200, 2300)), p2(YARD)], 1900) }],
   ] }),
 };
 
@@ -77,7 +77,7 @@ export class Ropeway48 extends Deep {
     this.pt0 = 0; this._laid(); this.todo = [];
     if (n === 0) this._wake([0]);
     if (n === 1) { this.up2 = false; this.todo = [{ t: 7, f: () => { this._near(2, 'Two helicopters, at the rope'); } }]; }
-    if (n === 2) { this._wake([0, 1, 2]); this.long = null; this._send(); }
+    if (n === 2) { for (const r of this.bunkers) this.hide(r, true); this.long = null; this._send(); }
     if (n === 3) this._snap();
   }
   _helis(a, b) { const p = this.here(a.x, a.z, 0, _w), q = this.here(b.x, b.z, 0, _v); return this.C.spawnHelis?.({ n: 2, x: p.x, z: p.z, path: [{ x: p.x, z: p.z }, { x: q.x, z: q.z }], high: 160, hold: 8 }) ?? []; }
@@ -95,14 +95,14 @@ export class Ropeway48 extends Deep {
   _under(s) { const more = Math.min(70, Math.max(0, this.pt - 45) * 0.8); for (const h of this.huts) if (!h.dead && Math.abs(this.sAt(h.sx) - s) < SPARE + 25) return 'hut'; for (const r of this.bunkers) if (!r.dead && !r.sleeps && Math.abs(this.sAt(r.sx) - s) < this.wide + more - 25) return 'guns'; return null; }
   // the next bucket on its way to each battery that is awake: it gets a place in the fight, and a mark
   _hang() {
-    const R = this.R, want = [], one = this._next(); for (const r of this.bunkers) if (!r.dead && r === one) this.sleep(r, false); for (const r of this.bunkers) { if (r.dead || r !== one) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > 0 && d < 1300 && d < bd) { bd = d; best = b; } } if (best) want.push({ b: best, r }); }
-    for (const g of this.grips) if (g.b && !want.some(w => w.b === g.b)) { this.hide(g); g.b = null; } for (const w of want) { let g = this.grips.find(g => g.b === w.b); if (!g) { g = this.grips.find(g => !g.b); if (!g) continue; g.b = w.b; this.hide(g, false); g.e.hp = g.e.maxHp = 1000; } g.r = w.r; }
+    const R = this.R, want = [], one = this._next(); for (const r of this.bunkers) if (!r.dead) { this.hide(r, r !== one); if (r === one) this.sleep(r, false); } for (const r of this.bunkers) { if (r.dead || r !== one) continue; const at1 = this.sAt(r.sx); let best = null, bd = 1e9; for (const b of R.buckets) { if (!b.on || b.side || b.falling) continue; const d = at1 + this.wide - this._drop(b.s, R.speed); if (d > (this.grips.some(g => g.b === b) ? -110 : 0) && d < 1300 && d < bd) { bd = d; best = b; } }  /* (the one he has chosen stays his a while longer: what he has sent after it does not turn to the next) */ if (best) want.push({ b: best, r }); }
+    for (const g of this.grips) if (g.b && !want.some(w => w.b === g.b)) { this.hide(g); g.b = null; } for (const w of want) { let g = this.grips.find(g => g.b === w.b); if (!g) { g = this.grips.find(g => !g.b); if (!g) continue; g.b = w.b; this.hide(g, false); for (const m of this.C.missiles ?? []) if (m.alive && m.target === g.e) m.target = null; g.e.hp = g.e.maxHp = 1000; } g.r = w.r; }
     for (const g of this.grips) { const b = g.b; if (!b) continue; const e = g.e, p = this.world(b.x, b.z, b.y, _v); e.vel.set((p.x - e.pos.x) * 0, 0, 0); e.pos.set(p.x, b.y + 3, p.z); e.base = b.y - 14; e.size = 1; const was = g.now; if ((g.fallT = (g.fallT ?? 0) - 1 / 60) <= 0 || g.fb !== b) { g.fallT = 0.12; g.fb = b; g.fall = this.sAt0(R.fallAt(b.i, this._qf ??= {}).x) - b.s; } g.what = this._under(b.s + g.fall + R.now * LEAD); g.now = g.what === 'guns'; e.truce = !g.now; e.k = g.now ? READY : WAITS; if (g.now && !was) { this.tell.beep?.(880, 0.16, 0.13); this.once('a58Now', 7, 0, 4); } if (e.hp < 980) this._cut(g); }
   }
-  _cut(g) { const b = g.b, R = this.R; this.used++; b.aim = g.r; const good = g.r && this._under(this.sAt0(R.fallAt(b.i, this._qf ??= {}).x)) === 'guns'; g.b = null; this.hide(g); R.cut(b.i); if (good) this._show(b, b.aim); this.tell.boom?.(this.world(b.x, b.z, b.y, _v), 0.5, 'debris'); }
+  _cut(g) { const b = g.b, R = this.R; this.used++; b.aim = g.r; const good = g.r && this._under(this.sAt0(R.fallAt(b.i, this._qf ??= {}).x)) === 'guns'; g.b = null; this.hide(g); R.cut(b.i); if (good) this._show(b, b.aim); this.tell.boom?.(this.world(b.x, b.z, b.y, _v), 0.9, 'ropeCut'); }
   // It is down: three tons of powder, on whatever stands there. k: how much of it
   _land(x, y, z, k, b = null) {
-    const p = this.world(x, z, 0, _w), C = this.C; p.y = this.land(p.x, p.z) + 4; C.groundBlast?.(p, 2.6 * k); this.tell.boom?.(p, 1, 'fuelBlast'); C.scars?.columns?.add?.(_v.copy(p), 0.7, 240, C.now); this.air?.breath?.(p.x, p.y, p.z, 60 * k); if (this.phase > 2) return;
+    const p = this.world(x, z, 0, _w), C = this.C; p.y = this.land(p.x, p.z) + 4; C.groundBlast?.(p, 2.6 * k); this.tell.boom?.(p, 1, 'fuelBlast'); this.tell.boom?.(p, 0.8, 'bucketDown'); C.scars?.columns?.add?.(_v.copy(p), 0.7, 240, C.now); this.air?.breath?.(p.x, p.y, p.z, 60 * k); if (this.phase > 2) return;
     let what = false; const reach = (this.wide + Math.min(70, Math.max(0, this.pt - 45) * 0.8)) * (k > 1 ? 1.4 : 1);          /* (whoever has been at it for long is let off a little) */
     for (const r of this.bunkers) if (!r.dead && r.e.pos.distanceTo(p) < reach + 14) { r.e.safe = false; r.e.k = { ...r.e.k, name: 'Battery' }; C._kill(r.e, 'missile'); r.dead = true; this.gone3.push(r.i); what = true; if (this.phase === 1 && !this.up2) { this.up2 = true; this.after3(6, () => { this._near(2, 'Two more, up from the yard'); this.once('w58Up', 5, 0.4, 7); }); } }
     for (const h of this.huts) if (!h.dead && this.far(h.p, p) < SPARE) { h.dead = true; this.burnt++; what = true; this.tell.toast('The ropemen\'s hut is hit', 'bad'); if (this.burnt === 1) this.once('b58Hut', 8, 0.4, 8); if (this.burnt >= 2 && this.level !== 'easy') this.facts.failed = 'huts'; }

@@ -27,7 +27,7 @@ export const FLOOD = {
   through: { one: 'A lorry', many: 'lorries', did: 'is lost', row: 'Lorries lost', why: 'The water took the lorries' },
   hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
-  start: { at: { ...S(9250, 2900), y: 1500, toward: S(8900, -100) } },
+  start: { at: { ...S(9440, 3900), y: 1540, toward: S(8960, 0) } },
   calls: { leak: ['d56Lost', null], win: 'a56Win' },
   phases: [
     {
@@ -57,13 +57,13 @@ export const FLOOD = {
     },
   ],
   plan: () => ({ centre: [-3000, 5600], span: 23500, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8950, -300), d: 0.8, yaw: -10, pitch: 30 } }, { t: 0.15, ...me([q2(9250, 2900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80 }],
+    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8950, -300), d: 0.8, yaw: -10, pitch: 30 } }, { t: 0.15, ...me([q2(9440, 3900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80 }],
     [{ t: 0, side: 'goal', ring: { at: q2(9600, 4600), r: 380, name: 'Second Step' }, look: { at: q2(9600, 4700), d: 0.8, yaw: 170, pitch: 28 } }, { t: 0.5, side: 'goal', ring: { at: q2(8400, 10200), r: 380, name: 'First Step' } }],
     [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.filter((p, i) => i % 16 === 0 && i > 40 && i < 170).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 58, normal: 46, hard: 38 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [3390, 4290, 5190, 6040], OUT = 6690, FROM = 2500;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts)
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 62, normal: 50, hard: 42 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [3390, 4290, 5190, 6040], OUT = 6690, FROM = 2500;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts)
 export class Flood46 extends High {
   constructor(...a) {
     super(...a); const w = this.was; this.awake = w?.awake ?? [0, 0, 0]; this.gates = w?.gates ?? [0, 0, 0, 0, 0, 0]; this.hall = w?.hall ?? 0; this.saved = w?.saved ?? 0; this.wet = w?.wet ?? 0; this.weights = []; this.lorries = []; this.bars = []; this.sure = null; this.word = null; this.high = false; this.groan = 4; this.puffT = 0; this.cap = null;
@@ -106,7 +106,7 @@ export class Flood46 extends High {
     const f = this.facts, P = this.C.player, D = this.dams, t = this.pt, T0 = this.pick(BREAK), k = clamp(t / T0, 0, 1); if (this.goneT == null) D?.crack?.(0.1 + 0.6 * k); f.total = 3; let n = 0;
     HOMES.forEach(([x, z], i) => {
       if (this.awake[i]) { n++; return; } const p = this.world(x, z, 0, _v), up = P.pos.y - this.land(p.x, p.z), d = this.far(p); if (P.dead || d > 250 || up > 240) return; const loud = (this.tell.boost?.() ?? 0) > 0.25 || up < 85; if (!loud) { if ((this.loudT ?? -9) < this.t - 6) { this.loudT = this.t; this.tell.toast('Louder: light the burner', 'bad'); } return; }
-      this.awake[i] = 1; n++; this.tell.beep?.(880, 0.08, 0.08); this.tell.toast(n < 3 ? 'Lights go on down there' : 'Overwater is awake', 'good'); this.thing('overwater')?.lamps?.(0.4 + 0.6 * n / 3); if (n === 1) this.once('d56First', 5, 0.3, 7); if (n === 3) this.once('d56Awake', 6, 0.2, 7);
+      this.awake[i] = 1; n++; this.tell.beep?.(880, 0.08, 0.08); this.tell.toast(n < 3 ? 'Lights go on down there' : 'Overwater is awake', 'good'); this.thing('overwater')?.lamps?.(0.4 + 0.6 * n / 3); if (n === 1) this.once('d56First', 5, 0.3, 7); if (n === 3) { this.once('d56Awake', 6, 0.2, 7); if (SFX.valleySiren) this.tell.boom?.(this.world(8900, 60, 1310, _w), 0.7, 'valleySiren'); }
     }); f.done = n; f.left = Math.max(0, T0 - t);
     if ((this.groan -= dt) <= 0) { this.groan = 7 - 4 * k; const p = this.world(9200, -1800, 1440, _w); if (SFX.damGroan) this.tell.boom?.(p, 0.5 + 0.5 * k, 'damGroan'); if (this.far(p) < 3000) game.rig?.hit?.(0.02 + 0.03 * k); }
     if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 6 || this.allT != null && t > this.allT + 3) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
@@ -166,7 +166,7 @@ export class Flood46 extends High {
     if (this.idle) return; if (n === 0) { this._over(dt); this._wake(dt); if (this.gone) this._run(dt, 0); return; } this._run(dt, n); if (n === 1 || n === 2) this._sluices(dt, n); else this._lorries(dt); const F = this.water, V = this.thing('overwater'); if (V?.flood && F.s > 900 && F.s < 2600) V.flood(clamp((F.s - 1150) / 700, 0, 1)); else if (V?.flood && F.s >= 2600 && !this.under) { this.under = true; V.flood(1); }
   }
   points(put, n) {
-    if (this.idle) return; const F = this.water; if (n === 0) { HOMES.forEach(([x, z], i) => { if (this.awake[i]) return; const p = this.world(x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Overwater'); }); if (!this.gone) return; }
+    if (this.idle) return; const F = this.water; if (n === 0) { const c = this.world(8900, -120, 0, _v); if (this.far(c) > 1200 && !this.awake.some(a => a)) { put(c.x, this.land(c.x, c.z) + 60, c.z, 'Overwater'); return; } HOMES.forEach(([x, z], i) => { if (this.awake[i]) return; const p = this.world(x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Overwater'); }); if (!this.gone) return; }
     if (F?.on) { const q = F.at(F.s, this._m ??= {}), p = this.world(q.x, q.z, 0, _v); put(p.x, q.y + F.high * 0.9, p.z, 'The water'); }
     if (n === 1 || n === 2) { const r = this.weights.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Counterweight'); } if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < (this.weights.every(r => r.dead) ? 4500 : 1300)) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
     if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const r = this.lorries.find(r => !r.dead && !r.safe); if (r && !b) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
