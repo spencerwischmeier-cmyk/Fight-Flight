@@ -25,7 +25,8 @@ export function* steps({ far = false } = {}) {
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s), k = plain ? 9 : 14, pin = [s * PIVOT[0], PIVOT[1], PIVOT[2]], wing = [];
-    // the wing: one mover with all that is on it; its flap and its elevon ride it
+    // the wing: one mover with all that is on it; its flap and its elevon ride it (it stands in the list before them)
+    out['wing' + side] = null;
     const piece = (name, spans, cut, drive, wicks = 0) => {
       const p = F.wingPanel({ sign: s, at, spans, cut, k, wicks, far }); wing.push(...p.fixed); if (!p.moving) return; wing.push(...p.dark);
       F.mover(out, name + side, p.moving, p.hinge.origin.clone().sub(new THREE.Vector3(...pin)), p.hinge.axis, { ...drive, parent: 'wing' + side });
