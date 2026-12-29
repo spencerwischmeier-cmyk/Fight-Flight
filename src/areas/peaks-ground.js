@@ -28,8 +28,8 @@ const WOODS = /* glsl */`
       float wide5 = max(metres, 0.62 * max(length(goX), length(goY))), lod5 = max(0.0, log2(wide5 * 3.84) - 0.5), far5 = smoothstep(1.7 - 0.7 * uEase, 4.6 - 2.2 * uEase, wide5);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
       vec2 g5 = -Ng.xz / max(Ng.y, 0.30);
       // how high a glance still is over the ground, a metre before it gets there; and the first tree on its way
-      float k5 = max(dot(rd.xz, g5) - rd.y, 0.12), s5 = min(25.0 / k5, 110.0), step5 = s5 / 11.0, last5 = 1.0, over5 = -1.0; vec2 q5 = p;
-      if (wide5 < 4.6 - 2.2 * uEase) for (int i = 0; i < 11; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (p - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
+      float k5 = max(dot(rd.xz, g5) - rd.y, 0.12), s5 = min(25.0 / k5, 110.0), step5 = s5 / 10.0, last5 = 1.0, over5 = -1.0; vec2 q5 = p;
+      if (wide5 < 4.6 - 2.2 * uEase) for (int i = 0; i < 10; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (p - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
       s5 = max(s5, 0.0); q5 = p - rd.xz * s5; vec4 c5 = textureLod(uCrowns, m5 * q5, max(lod5 - 0.3, 0.0)); vec2 n5 = (c5.rg - 0.498) * 2.0; if (turn5) n5 = n5 * mat2(0.81, 0.586, -0.586, 0.81);
       float up5 = c5.a * ${TALL.toFixed(1)} - sink5, high5 = max(s5 * k5, 0.0); roof = mix(over5 > 0.0 ? 1.0 : 0.0, smoothstep(-2.5, 3.5, up5), far5);
       // the light that comes over the trees before it
@@ -142,7 +142,7 @@ const GROUND_WORDS = /* glsl */`
     alb = mix(alb, ash9 * (0.80 + 0.40 * textureLod(uNoise, p / 97.0 + 0.7, lodAt(97.0)).g) * (metres < 1.5 ? clamp(1.0 + 0.9 * (textureLod(uNoise, p / 5.9 + 0.2, lodAt(5.9)).g - 0.5) + 0.9 * (textureLod(uNoise, p / 1.7, lodAt(1.7)).r - 0.5), 0.5, 1.5) : 1.0), coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(mid - 0.5, 0.0, fine - 0.5) * 0.10 * (1.0 - pool9)), coal9)); } }
   // ---- grass, at every size: hollows where it is lush and dark, humps grazed pale, tufts, blades; on a slope the steps that cattle have trodden, and rills
   if (w.z > 0.02 && h < 2050.0) {
-    float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
+    vec4 g97 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)); float t1 = g97.r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
     vec3 green9 = mix(vec3(0.056, 0.068, 0.027), vec3(0.106, 0.101, 0.047), smoothstep(-0.16, 0.20, t1 + 0.5 * (mid - 0.5) + 0.35 * t2 + 0.25 * back + 0.5 * rill9 * hang9)); float blade9 = clamp(1.0 + 0.9 * t2 + 1.1 * t3 + 0.9 * t4 + 0.8 * tone.z, 0.35, 1.8);
     float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M), edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
     if (field9 > 0.02) {
@@ -166,7 +166,7 @@ const GROUND_WORDS = /* glsl */`
     { float alp9 = max(smoothstep(1250.0, 1500.0, h), 0.7 * hang9) * (1.0 - field9), n9 = 0.55 * textureLod(uNoise, p / 390.0 + 0.6, lodAt(390.0)).g + 0.30 * t2 + 0.45 * t1 + 0.20 * (0.5 + rill9) + 0.10 * back; green9 = mix(green9, vec3(0.038, 0.043, 0.018), 0.80 * alp9 * smoothstep(0.32, 0.42, n9)); green9 *= 1.0 + 0.40 * alp9 * smoothstep(0.28, 0.18, n9); }
     alb = mix(alb, green9 * blade9 * mix(1.0, 0.86 + 0.5 * (0.5 + rill9), hang9), w.z * 0.92); alb = mix(alb, vec3(0.040, 0.050, 0.019) * blade9, 0.75 * edge9 * w.z); alb = mix(alb, vec3(0.022, 0.031, 0.013) * (0.6 + 1.2 * fine), 0.92 * bush9 * w.z); alb = mix(alb, vec3(0.128, 0.124, 0.115) * (0.45 + 1.1 * fine + 0.8 * t3), 0.9 * wall9 * w.z);
     N = normalize(N + vec3(t2 + t3, 0.0, t3 - t2) * (0.30 * w.z)); open *= 1.0 - 0.35 * bush9 * w.z;
-    alb *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.42, 1.06, 1.05) * (0.70 + 0.60 * smoothstep(0.38, 0.62, 0.5 * fine + 0.5 * textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).b)), smoothstep(1150.0, 1800.0, h + 300.0 * (mid - 0.5))), w.z);
+    alb *= mix(vec3(1.0), mix(vec3(1.0), vec3(1.42, 1.06, 1.05) * (0.70 + 0.60 * smoothstep(0.38, 0.62, 0.5 * fine + 0.5 * g97.b)), smoothstep(1150.0, 1800.0, h + 300.0 * (mid - 0.5))), w.z);
   }
   // (a footpath that winds up the slopes; on the level it drew rings among the fields)
   if (metres < 3.0 && steep < 0.30 && steep > 0.03 && w.z + w.w > 0.3 && inside > 0.5) {
@@ -244,7 +244,7 @@ const LIGHT_WORDS = /* glsl */`
 // (what lies where is told from above, a point every twenty metres: on a wall that is sixty or a hundred metres from point to point, and turf, scree and woods hung down it, and climbed it, in long triangles like the teeth of a saw. What is sheer is rock,
 // and where that begins is told by its own lean and by noise laid on the wall itself. Round 39)
 const WEIGH = /* glsl */`
-  if (steep > 0.30 && inside > 0.0) { float sheer4 = smoothstep(0.40, 0.50, steep + 0.14 * (mid - 0.5) + 0.27 * (textureLod(uNoise, vec2(p.x - p.y, vWorld.y * 0.8) / 131.0, max(1.6, lodM + 1.4)).g - 0.5)) * inside; how.r *= 1.0 - sheer4; w.y += (w.x + w.z + w.w) * sheer4; w.xzw *= 1.0 - sheer4; }
+  if (steep > 0.30 && inside > 0.0) { float sheer4 = smoothstep(0.40, 0.50, steep + 0.40 * (mid - 0.5) + 0.10 * (fine - 0.5)) * inside; how.r *= 1.0 - sheer4; w.y += (w.x + w.z + w.w) * sheer4; w.xzw *= 1.0 - sheer4; }
 `;
 export const GLSL = {
   pars: PARS, weigh: WEIGH, light: LIGHT_WORDS, massif: true, seamless: true, streaked: true,      // (streaked: it draws its own water down the walls)
