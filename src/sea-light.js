@@ -73,7 +73,7 @@ export class SeaLight {
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     // (round 37: at dusk, at dawn, by night and in a storm half the picture was black: 49 of a hundred points under 22 of 255, 84 by night. No sea is: every little face of it that no point of the picture can hold throws
     // some of the sky back, and a camera opened for such an hour sees it. So the less light there is, the more of the whole sky's own colour lies on the water, and the better a mirror it is)
-    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.75 * Math.exp(-l / 0.10) - 0.07); u.uSeaA.value.addScaledVector(A, more); u.uSeaM.value.z = 1 + 4.5 * more; }
+    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.9 * Math.exp(-l / 0.09) - 0.06); u.uSeaA.value.addScaledVector(A, more); u.uSeaM.value.z = 1 + 4.5 * more; }
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)

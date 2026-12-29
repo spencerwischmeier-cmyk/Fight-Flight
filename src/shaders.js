@@ -678,7 +678,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     w2.xyz -= 0.5; w2.xy = vec2(dot(w2.xy, vec2(0.7505, 0.6609)), dot(w2.xy, vec2(-0.6609, 0.7505)));
     wc.xyz = mix(wc.xyz - 0.5, w2.xyz, two) * whole + 0.5; wc.w = max(wc.w, w2.w * two * 2.0);
   }
-  float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.33 - 0.06 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
+  float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.28 - 0.08 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
   // (round 37: under all that the long swell of a wind far away, two trains of it, 245 and 295 metres from crest to crest, each in groups: the square's own waves are all of one kind, and from two thousand metres they were a cloth)
   float long1 = 0.15 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
@@ -832,7 +832,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec3 col = mix(body, skyR, Fs) + spec;
 
   // foam, lit as any white thing, thinner where it is old
-  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (0.40 - 0.12 * g + (0.76 + 0.85 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
+  if (foam > 0.002) { float bits = wf.z - 0.5; col = mix(col, (uFoamA + uFoamB * sunVis) * (1.0 + 0.7 * g) * (0.40 - 0.12 * g + (0.76 + 0.85 * g) * heap + 0.3 * bits - 0.7 * dot(slope, uSunAz) * (1.0 - g)), min(foam, 1.0) * clamp(0.86 + 0.8 * bits, 0.3, 0.95)); }
 
   if (squall + gust > 0.0) col = mix(col * (1.0 - 0.25 * gust), uFoamA * mix(0.34, 0.52, g), 0.42 * squall);
   if (splash > 0.0) col += uFoamA * (0.35 * splash);
