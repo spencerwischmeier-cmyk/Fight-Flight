@@ -88,7 +88,7 @@ void main() {
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
   vHazeK = uHazeB * airShare(cameraPosition.y, h);
   vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
-  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) vAir *= mix(1.0, vUnder, smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y) * 0.75 + 0.25);      // (the air under a sea of cloud has no more light than the ground there)
+  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) { float k9 = (0.25 + 0.75 * smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y)) * smoothstep(1.0, 0.7, vUnder); vAir = mix(vAir, vec3(dot(vAir, vec3(0.30, 0.55, 0.15))) * vec3(0.80, 0.86, 0.93) * vUnder * 1.2, k9); }      // (the air under a sea of cloud has no more light than the ground there)
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));

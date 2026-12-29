@@ -70,21 +70,21 @@ export const SKY = {
     rains: 1, warm: 0.25,
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
-  lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.72, tint: [1.15, 1.55, 2.0], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
-    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 2.1, cloudAmb: 1.7, landSun: 5, landAmb: 15, env: 4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
+  lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
+    water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 2.1, cloudAmb: 1.7, landSun: 9, landAmb: 11, env: 4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
   // 48: noon in warm haze: ridge behind ridge, each paler, the farthest no more than a guess; small clouds stand over the peaks
-  haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.66, tint: [1.04, 1.03, 1.0], lift: 0.25, sunTint: [1.05, 1, 0.90], air: 9, landSun: 1.05, landAmb: 1.25, env: 1.9, caps: NONE, under: [0, 0, 0],
-    trails: 0.3, ice: 0.15, veil: [0.52, 0.82, 0.44, 0.90], veilK: 0.32, cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
+  haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.46, tint: [1.06, 1.05, 1.02], lift: 0.9, sunTint: [1.05, 1, 0.90], air: 9, landSun: 1.05, landAmb: 1.25, env: 1.9, caps: NONE, under: [0, 0, 0],
+    trails: 0.3, ice: 0.15, veil: [0.30, 0.70, 0.20, 0.74], veilK: 0.60, veilTint: [1.02, 1, 0.97], cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
   // 49: the storm on the pass by night: snow driven flat, the lamps of the line each in its own yellow ball. It turns into `greymorning` in flight (game.scenery.changeSky('greymorning', 60))
   blizzard: { el: 34, az: 60, E0: 1.6, mie: 1.0, ms: 1.5, dust: 0, sat: 0.50, tint: [1.0, 1.32, 1.62], lift: 0.8, sunTint: [0.20, 0.23, 0.26], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.66, 0.76, 0.90], air: 1.4, damp: 1.0,
-    water: [0.020, 0.024, 0.028], glint: 0.4, sea: [0.6, 0.2], under: [0, 0, 0], cloudSun: 1.6, cloudAmb: 1.2, landSun: 1, landAmb: 22, env: 3.8, caps: NONE, trails: 0, ice: 0, lamps: 1, snows: [1, 0, 0.40, 1.6],
+    water: [0.020, 0.024, 0.028], glint: 0.4, sea: [0.6, 0.2], under: [0, 0, 0], cloudSun: 1.6, cloudAmb: 1.2, landSun: 1, landAmb: 12, env: 3.8, caps: NONE, trails: 0, ice: 0, lamps: 1, snows: [1, 0, 0.70, 1.6],
     cloud: { kind: 'deck', lift: 1750, dense: 1, fill: 0.42, ragged: 0.05, billow: 0.9, drift: 12, clear: -0.05, whole: 0.10, cover: 0.97, thick: [0.10, 0.17] } },
   // (and what it turns into: the snow thins out, the cloud lifts, and there is a day behind it, grey and very wide)
   greymorning: { el: 24, az: 100, E0: 14, mie: 0.8, ms: 1.6, dust: 0.2, dustTo: [1.08, 1.0, 0.98], sat: 0.34, tint: [0.60, 0.65, 0.72], lift: 1.5, sunTint: [0.10, 0.10, 0.10], disc: 0, stars: 0, veil: [0.20, 0.44, 0.0, 0.34], veilK: 0.94, veilTint: [0.80, 0.83, 0.88], air: 1.1, damp: 0.6,
     water: [0.020, 0.034, 0.040], glint: 0.6, sea: [0.4, 0], under: [0, 0.4, 0], cloudSun: 2.4, cloudAmb: 0.7, landSun: 1, landAmb: 3.0, env: 2.4, caps: NONE, trails: 0, ice: 0, lamps: 0.6, snows: [0.35, 0, 0.04, 0.4], gap: { dark: 0.94, light: 1.35, over: 0.97, haze: 0.30, top: 8, wide: [36, 95] },
     cloud: { kind: 'deck', lift: 2300, dense: 1, fill: 0.36, ragged: 0.045, billow: 1, drift: 9, clear: 0.10, whole: 0.40, cover: 0.97, thick: [0.10, 0.20] } },
   // 50: the storm has gone: the clearest evening of the year, red light along the snow, shadows ten kilometres long and blue as ink, and the last rags of the cloud lie down in the low country
-  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.22, 0.92, 0.98], sat: 1.12, tint: [1.0, 0.98, 1.06], sunTint: [1.24, 0.84, 0.68], air: 0.9, landSun: 1.9, landAmb: 2.6, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
+  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.20, 0.95, 0.92], sat: 1.12, tint: [0.96, 0.98, 1.06], sunTint: [1.24, 0.86, 0.60], air: 0.9, landSun: 2.1, landAmb: 1.8, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
     trails: 0.6, ice: 0.3, flakes: 0.6, veil: [0.50, 0.76, 0.42, 0.86], veilK: 0.40, veilTint: [1.08, 0.94, 0.94], cloudSun: 1.25, cloudAmb: 1.1, lamps: 0.8, cloud: sea('outer') },
 };
 // (whoever flies here without a mission has the game's own names for a sky: those stand for the one here that is most like them. Not dawn, dusk and mist: those have a later hour of their own, src/sky-hours.js)
