@@ -166,7 +166,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
   d = remap(d, m * mix(eaten(hr) + (DECK ? 0.55 * smoothstep(0.30, 0.48, w.g) : 0.0), LOOK.w > 0.0 ? 0.95 : 1.8, rag1) * (1.0 - 0.5 * far) * (1.0 - 0.40 * mild1), 1.0, 0.0, 1.0);
   if (d <= 0.0) return vec3(0.0);
-  return vec3(share, firm(d * (1.0 - 0.55 * rag1)) * (1.0 + 2.0 * dense1 * d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), dot(n.gba, mix(vec3(0.0, 0.6, 0.4), vec3(0.46, 0.34, 0.20), DECK ? 1.0 : smoothstep(0.10, 0.40, w.g))) + (0.5 - m) * (0.55 + 0.35 * soft1 - 0.25 * mild1) * (DECK ? 0.45 : 1.0 - 0.45 * smoothstep(0.15, 0.50, w.g)) - (f2 + 0.04) * soft1 * 1.3);
+  return vec3(share, firm(d * (1.0 - 0.55 * rag1)) * (1.0 - 0.35 * rag1) * (1.0 + 2.0 * dense1 * d) * (0.6 + 0.8 * saturate(hr)) * (1.0 + LOOK.y), dot(n.gba, mix(vec3(0.0, 0.6, 0.4), vec3(0.46, 0.34, 0.20), DECK ? 1.0 : smoothstep(0.10, 0.40, w.g))) + (0.5 - m) * (0.55 + 0.35 * soft1 - 0.25 * mild1) * (DECK ? 0.45 : 1.0 - 0.45 * smoothstep(0.15, 0.50, w.g)) - (f2 + 0.04) * soft1 * 1.3);
 }
 `;
 
@@ -409,7 +409,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       if (t < 2800.0) amb += near1 * (exp(t * -0.00285714) * foot1 * (1.0 - 0.6 * sunward));      // (inside one: seen from the clear air close below, a heap's foot was a white slab)
       // and the light that has wandered down through the whole cloud, by how much of it there is overhead (the map knows): a thin one's underside is pale, a tower's dark,
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
-      float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += uSunE * (uSunDir.y * 0.055 * THROUGH * through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
+      float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += uSunE * (uSunDir.y * 0.055 * THROUGH * (0.45 + 1.0 * smoothstep(lump0, lump0 + 0.42, sd.z)) * through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.6 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(vec3(-0.12, -1.05, -2.7) * (lowSun * (exp(p.y * -0.000526316) - 0.19))) * (1.0 + 0.22 * lowSun * hs); L += amb;
