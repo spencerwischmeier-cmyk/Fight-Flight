@@ -72,8 +72,8 @@ export class GreatLand {
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
       // (sent in strips as the heights are: a megabyte and its smaller pictures in one go was a step of ten milliseconds)
       const im = function* (name, d, n, wrap) { const t = T[name] = picture('four', n); if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } yield* send(renderer, t, [{ j0: 0, data: d }]); };
-      // (six seconds are waited for them at most; one that is not there by then is put in its place when it comes: _late)
-      const got = [null, null]; if (trees) { trees.forEach((q, k) => q.then(d => { got[k] ??= d; })); yield Promise.race([Promise.all(trees), new Promise(r => setTimeout(r, 6000))]); } if (this.dead) return; const now = [...got], late = (k, name, wrap) => { if (!now[k] && trees?.[k]) trees[k].then(d => this._late(name, d, A.trees[k][1], wrap)); }; got.fill(0);
+      // (four seconds are waited for them at most; one that is not there by then is put in its place when it comes: _late)
+      const got = [null, null]; if (trees) { trees.forEach((q, k) => q.then(d => { got[k] ??= d; })); yield Promise.race([Promise.all(trees), new Promise(r => setTimeout(r, 4000))]); } if (this.dead) return; const now = [...got], late = (k, name, wrap) => { if (!now[k] && trees?.[k]) trees[k].then(d => this._late(name, d, A.trees[k][1], wrap)); }; got.fill(0);
       // (the country's own trees, grown leaf by leaf: tools/bakejungle.py; or, if they do not come, some worked out here)
       if (now[0]) yield* im('crowns', now[0], A.trees[0][1], true); else { yield* im('crowns', yield* carpet(), 512, true); late(0, 'crowns', true); }
       if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
