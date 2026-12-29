@@ -23,7 +23,7 @@ float beforeSea(vec3 p, float dist, float solid) {
   float top = uCloudSea.x + w.g * 3300.0, lo = min(p.y, eye), hi = max(p.y, eye), part = clamp((min(hi, top) - max(lo, low) + 1.0) / (hi - lo + 1.0), 0.0, 1.0), thick = part * smoothstep(0.08, 0.60, w.r);
   // (and for whoever skims over it or stands in it, the swells between him and there: three more looks at the map along the way. The cloud's own picture knows how far off it is, but only by throws of the dice: near by that was a net of little dark squares)
   if (lo < uCloudSea.y + 260.0 && hi > low) { float sum = 0.0; for (int i = 0; i < 3; i++) { float t = i == 0 ? 0.10 : i == 1 ? 0.35 : 0.72; vec3 q = mix(cameraPosition, p, t); vec2 m = textureLod(uWeather, (q.xz - uDrift.xy) / 65536.0, 0.0).rg; float up = uCloudSea.x + m.g * 3300.0; sum += (i == 0 ? 0.22 : i == 1 ? 0.31 : 0.47) * smoothstep(up + 25.0, up - 70.0, q.y) * smoothstep(low - 30.0, low + 50.0, q.y) * smoothstep(0.08, 0.60, m.r); } thick = max(thick, sum); }
-  return (1.0 - exp(-dist * thick * 0.016)) * min(solid * 1.03, 1.0);
+  return (1.0 - exp(-dist * thick * 0.016)) * min(solid * 1.10, 1.0);
 }
 vec3 throughSea(vec3 col, vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; vec4 cl = texture2D(uCloudTex, at); float solid = 1.0 - cl.a; return solid < 0.004 ? col : mix(col, cl.rgb / solid, beforeSea(p, dist, solid)); }
 float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; float solid = 1.0 - texture2D(uCloudTex, at).a; return solid < 0.004 ? 1.0 : 1.0 - beforeSea(p, dist, solid); }
