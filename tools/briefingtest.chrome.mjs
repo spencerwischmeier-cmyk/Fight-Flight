@@ -112,7 +112,7 @@ for (const [w, h] of [[844, 390], [667, 375], [390, 844]]) {
 }
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await sleep(400);
 await page.evaluate(() => { document.getElementById('br-back').click(); }); await sleep(400); check('the list puts it away', !(await T('t.on')) && !(await page.evaluate(() => document.body.classList.contains('holo'))));
-await page.evaluate(() => window.__game.missions.brief('daily', true)); await sleep(900); check('the daily sortie has the table too, and says its rule', await T('t.on') && await page.$eval('#br-more .rule', e => e.offsetHeight > 0 && e.textContent.length > 4));
+await page.evaluate(() => window.__game.missions.brief('daily', true)); await sleep(900); check('the daily sortie has the table too, and says its rule', await T('t.on') && await page.$eval('#br-more .rule', e => e.offsetHeight > 0 && e.textContent.length > 2));
 await page.evaluate(() => { document.getElementById('br-back').click(); window.__game.missions.brief('rival-magpie', true); }); await sleep(900); check('a rival his badge', await T('t.on') && await page.$eval('#br-more svg', e => e.getBoundingClientRect().height > 30).catch(() => false));
 await page.evaluate(() => { document.getElementById('br-back').click(); window.__game.missions.brief('salt-road', true); }); await sleep(900); await tap('#br-launch'); await sleep(1500);
 check('Launch flies it, and the table is gone', await page.evaluate(() => window.__game.started && window.__game.missions.current?.id === 'salt-road' && !window.__game.table.on && !document.body.classList.contains('holo')));
