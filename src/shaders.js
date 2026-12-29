@@ -644,7 +644,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec2 push = (wd.xy - 0.5) * 560.0, LW = W + push * (1.1 * INV_SEA);          // (the lanes wander with it: dead straight ones were strokes of a brush, from high up)
   vec4 lane = textureLod(uNoise, vec2(dot(LW, vec2(7.0, 3.0)), dot(LW, vec2(-14.0, 33.0))) - uTime * 4.5e-4, max(far - 2.3, 0.0));
   // (round 37: and thin slicks that wander through it, a hundred metres wide and miles long, where the water is smooth: from high up they are what one sees of the wind)
-  float slick = (1.0 - smoothstep(0.0, 0.22, lane.b)) * smoothstep(0.36, 0.66, wd.z + 0.4 * (lane.r - 0.3)), wind = clamp(dot(vec3(lane.rg, wd.z) - 0.5, vec3(4.0, 1.6, 0.8)) - 0.75 * slick, -1.0, 1.0) * (1.0 - 0.6 * g);
+  float slick = max(1.0 - 6.0 * lane.b, 0.0) * clamp(3.4 * wd.z + 1.4 * lane.r - 1.7, 0.0, 1.0), wind = clamp(dot(vec3(lane.rg, wd.z) - 0.5, vec3(4.0, 1.6, 0.8)) - 0.75 * slick, -1.0, 1.0) * (1.0 - 0.6 * g);
   wind += clamp(2.1 - 0.5 * far, 0.0, 0.9) * wind * (1.0 - abs(wind));          // (a gust's edge can be seen: cat's paws, and lanes with a side to them; from very high they are soft again)
   // each size of wave: how steep it runs here, and how much of it is left at this distance. What is lost goes into the roughness to the last bit
   // (kept: the share of its slope the texture still has in its smaller copies, measured), so the sun's road is as bright and as wide where waves
@@ -679,7 +679,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   float swell = wc.z - 0.5, bare = 0.73 - 0.24 * wind; if (gusty) bare = mix(bare, 0.33 - 0.06 * wind, g); bare += 0.8 * calm - 0.65 * swell - 0.30 * (uSea - 1.0);      // (how much must have broken before foam shows: the harder it blows the less; it gathers on the backs of the swell)
   vec2 slope = steep.z * slopeAlong(wc.xy * 2.0 - 1.0, DC);
   // (round 37: under all that the long swell of a wind far away, two trains of it, 245 and 295 metres from crest to crest, each in groups: the square's own waves are all of one kind, and from two thousand metres they were a cloth)
-  float long1 = (1.0 - smoothstep(45.0, 150.0, lng)) * uSea * (1.0 - calm); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA); vec2 c = cos(6.2831853 * vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.50, 0.457)) * vec2(smoothstep(0.35, 0.62, wd.z), smoothstep(0.62, 0.38, lane.r)) * (0.034 * long1); slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
+  float long1 = 0.15 * uSea * (1.0 - calm) * clamp(1.4 - lng * 0.0095, 0.0, 1.0); if (long1 > 0.0) { vec2 q = W + push * (0.30 * INV_SEA), c = fract(vec2(dot(q, vec2(241.0, -118.0)), dot(q, vec2(151.0, 163.0))) - uTime * vec2(0.0796, 0.0727)) - 0.5; c *= (1.0 - 2.0 * abs(c)) * clamp(vec2(wd.z * 4.0 - 1.5, 2.5 - lane.r * 4.0), 0.0, 1.0) * long1; slope += c.x * vec2(0.8981, -0.4398) + c.y * vec2(0.6796, 0.7336); }
   float foam = 0.0, heap = 0.5, hgt = 0.45 * swell * steep.z * (TILE.z * TALL);
   if (lod.y < 5.3) {
     // the sea stands up: what is high is met sooner by a slanting look, so each size of wave shifts the smaller ones on it towards the eye
