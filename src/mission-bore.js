@@ -144,7 +144,7 @@ export class Bore44 extends Deep {
   _eyes(dt) {
     const P = this.C.player, q = this.map(P.pos, this._mq ??= {}), b = LINE.beside(q.x, q.z, P.pos.y, this._mb ??= {}), high = !b || b.up > 260, ahead = b && this.goods && b.s > this.goods.s + 250, v = high ? (b && b.up < 420 ? 0.10 : 0.17) : ahead ? 0.16 : -0.13; this.high = high;
     this.seen = clamp(this.seen + v * this.pick({ easy: 0.7, normal: 1, hard: 1.35 }) * dt, 0, 1); this.sure = this.seen; if (this.seen > 0.55 && v > 0 && !this.warned) { this.warned = true; this.tell.toast(ahead ? 'Stay behind the train' : 'Too high: down to the train', 'bad'); this.tell.beep?.(620, 0.2, 0.12); } if (this.seen < 0.2) this.warned = false;
-    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
+    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('Seen: there are guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
   }
   again() { // shot down: in it he begins again before the mouth he came in by; outside where the part begins
     const n = this.phase; if (n < 1) return false; const p = n === 6 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { const o = this.mouth?.s === U ? this.m.phases[3].at : this.m.phases[7].at; this.tell.setOff(this.goal.x + o.x, o.y, this.goal.z + o.z, o.toward.x - o.x, o.toward.z - o.z); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;

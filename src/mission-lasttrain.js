@@ -37,7 +37,7 @@ export const LASTTRAIN = {
       objective: { type: 'job' },
       start: { toast: 'Red lamps: the train will stop', say: 'b59Go' },
       tips: [{ at: 7, toast: 'Shoot the red lamp out' }],
-      done: { toast: 'It is in the mountain. Be there first', say: 'b59In' }, rest: 0,
+      done: { toast: 'It is in. Be at the other end first', say: 'b59In' }, rest: 0,
     },
     {
       goal: 'Clear the lower mouth', plan: 'Clear the rails where it comes out', mood: 'boss',
