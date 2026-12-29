@@ -5,10 +5,10 @@
 import { shapes, dice, DARK } from './areas/delta-kit.js';
 import { floorAt } from './areas/delta-shape.js';
 import { PLANK, WOOD } from './areas/delta-things-town.js';
-const LEAF = [0.21, 0.165, 0.10], ROPE = [0.30, 0.25, 0.17];
+const WHITE = [0.9, 0.95, 1], AMBER = [1, 0.55, 0.2], LEAF = [0.21, 0.165, 0.10], ROPE = [0.30, 0.25, 0.17];
 const off = (kit, m) => { if (!m) return; const i = kit.list.findIndex(q => q.o === m); if (i >= 0) kit.list.splice(i, 1); m.parent?.remove(m); m.geometry?.dispose?.(); };
 export class Watch {
-  constructor(kit) { this.kit = kit; this.spots = []; kit.gleam.moving(put => { for (const s of this.spots) if (!s.down) put(s.x, s.y, s.z, s.k > 0.8 ? [0.9, 0.95, 1] : [1, 0.55, 0.2], 0.8 + 2.4 * s.k, 0.35 + 1.6 * s.k, null); }); }
+  constructor(kit) { this.kit = kit; this.spots = []; kit.gleam.moving(put => { for (const s of this.spots) if (!s.down) put(s.x, s.y, s.z, s.k > 0.8 ? WHITE : AMBER, 0.8 + 2.4 * s.k, 0.35 + 1.6 * s.k, null); }); }
   put(list) {
     this.gone(); const kit = this.kit, r = dice(71);
     for (const w of list.slice(0, 12)) {

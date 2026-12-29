@@ -33,11 +33,19 @@ export class Gleam {
   // the lit air over a place seen from afar: so wide, so high
   air(x, y, z, colour, wide, high, group, k) { this.still.push({ x, y, z, c: colour, size: wide, high, group, air: k }); }
   moving(f) { this.movers.push(f); }
+  // (one more into the lists the chip is sent: a lamp and its streak are two)
+  _put(x, y, z, c, size, k, water, sort) { if (this.n >= MOST) return; const n = this.n++, o = n * 4, A = this.a.array, L = this.l.array, M = this.m.array; A[o] = x + MID; A[o + 1] = y; A[o + 2] = z + MID; A[o + 3] = size; L[o] = c[0]; L[o + 1] = c[1]; L[o + 2] = c[2]; L[o + 3] = k; M[n * 2] = water; M[n * 2 + 1] = sort; }
+  _moving = (x, y, z, c, size, k, water) => { if (this.see(x, y, z, 40, 9000) < 0) return; this._put(x, y, z, c, size, k * this.dark * 1.3, water ?? 0, 1); if (water !== null) this._put(x, y, z, c, size, k * this.dark, water, 0); };
   update(camera) {
-    const dark = clamp01((this.kit.lamps?.value ?? 0) / 4.5); let n = 0; const see = lens(camera), A = this.a.array, L = this.l.array, M = this.m.array;
-    const put = (x, y, z, c, size, k, water, sort) => { if (n >= MOST) return; const o = n * 4; A[o] = x + MID; A[o + 1] = y; A[o + 2] = z + MID; A[o + 3] = size; L[o] = c[0]; L[o + 1] = c[1]; L[o + 2] = c[2]; L[o + 3] = k; M[n * 2] = water; M[n * 2 + 1] = sort; n++; };
-    if (dark > 0.02) { for (const f of this.movers) f((x, y, z, c, size, k, water) => { if (see(x, y, z, 40, 9000) < 0) return; put(x, y, z, c, size, k * dark * 1.3, water, 1); if (water !== null) put(x, y, z, c, size, k * dark, water, 0); }); for (const s of this.still) { const k = s.group ? s.group.k : 1; if (k < 0.02) continue; if (s.air) { if (see(s.x, s.y, s.z, s.size, 12000) >= 0) put(s.x, s.y, s.z, s.c, s.size, k * dark * s.air, s.high, 3); continue; } const d = see(s.x, s.y, s.z, 90, s.own ? 9000 : 5200); if (d < 0) continue; if (s.own) put(s.x, s.y, s.z, s.c, s.size, k * dark * 1.4, 0, 1); if (s.pool && d < 5200) put(s.x, s.ground, s.z, s.c, s.pool, k * dark * 0.11, 0, 2); if (s.water !== null && d < 5200) put(s.x, s.y, s.z, s.c, s.size, k * dark, s.water, 0); } }
-    this.mesh.visible = n > 0; this.mesh.geometry.instanceCount = n; if (n) { sent(this.a, n); sent(this.l, n); sent(this.m, n); }
+    const dark = this.dark = clamp01((this.kit.lamps?.value ?? 0) / 4.5), see = this.see = lens(camera); this.n = 0;
+    if (dark > 0.02) {
+      for (const f of this.movers) f(this._moving);
+      for (const s of this.still) {
+        const k = s.group ? s.group.k : 1; if (k < 0.02) continue; if (s.air) { if (see(s.x, s.y, s.z, s.size, 12000) >= 0) this._put(s.x, s.y, s.z, s.c, s.size, k * dark * s.air, s.high, 3); continue; }
+        const d = see(s.x, s.y, s.z, 90, s.own ? 9000 : 5200); if (d < 0) continue; if (s.own) this._put(s.x, s.y, s.z, s.c, s.size, k * dark * 1.4, 0, 1); if (s.pool && d < 5200) this._put(s.x, s.ground, s.z, s.c, s.pool, k * dark * 0.11, 0, 2); if (s.water !== null && d < 5200) this._put(s.x, s.y, s.z, s.c, s.size, k * dark, s.water, 0);
+      }
+    }
+    const n = this.n; this.mesh.visible = n > 0; this.mesh.geometry.instanceCount = n; if (n) { sent(this.a, n); sent(this.l, n); sent(this.m, n); }
   }
 }
 export const SHADERS = [['lamps in the water', VERT, FRAG]];
