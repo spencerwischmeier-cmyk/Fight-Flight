@@ -6,7 +6,7 @@ const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 let shown = 0, then = 0, right = 0, top = 0, askT = 0;
 // (at the right, under the round buttons and the lines of the mission, wherever they end on this screen: at the left the radio's words stand under the figures. Asked twice a second)
 function place(now, hud) {
-  if (now > askT || now < askT - 1) { askT = now + 0.5; const box = q => globalThis.document?.querySelector?.(q)?.getBoundingClientRect?.(), t = box('.tools'), o = box('#objective'); right = t?.width ? t.right : hud.w - 14; top = Math.max(t?.height ? t.bottom : 62, o?.height ? o.bottom : 0) + 7; }
+  if (now > askT || now < askT - 1) { askT = now + 0.5; const box = q => globalThis.document?.querySelector?.(q)?.getBoundingClientRect?.(), t = box('.tools'), o = box('#objective'); right = t?.width ? t.right : hud.w - 14; top = Math.max(t?.height ? t.bottom : 62, o?.height ? o.bottom : 0) + (hud.h > hud.w ? 42 : 7); }          // (upright the notices stand there first)
 }
 function board(hud, now) {
   const J = game.missions?.job, L = J?.table, g = hud.g; if (!L || !g) return; const dt = Math.min(0.1, Math.max(0, now - then)); then = now; const on = L.length > 0 && !game.missions?.run?.over; shown += ((on ? 1 : 0) - shown) * Math.min(1, dt * 6); if (shown < 0.02 || !L.length) return;

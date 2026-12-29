@@ -50,7 +50,7 @@ export const TIMETABLE = {
   ],
   plan: () => { const w = on(7425), v = on(4900), r = on(7000); return { centre: [-800, 3600], span: 12500, aims: ['0.1', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(D(200, 10800)), r: 2700, name: 'The Stair' }, look: { at: p2(D(-200, 11200)), d: 1.6, yaw: -40, pitch: 34 } }, { t: 0.4, side: 'foe', units: { shape: 'cargo', n: 1, name: 'First train', at: p2(on(7850)), to: p2(w), h: 0 }, path: [7850, 7600, 7300, 7000].map(s => p2(on(s))), h: 60 }],
-    [{ t: 0.05, side: 'friend', ring: { at: p2(D(3000, -12200)), r: 500, name: 'Box Nine' }, look: { at: p2(D(1200, -4000)), d: 3, yaw: -10, pitch: 40 } }, { t: 0.5, side: 'foe', units: { shape: 'cargo', n: 1, name: 'Two at once', at: p2(on(5350)), to: p2(v), h: 0 }, path: [5350, 5000, 4700, 4450].map(s => p2(on(s))), h: 60, look: { at: p2(v), d: 1, yaw: 60, pitch: 26 } }],
+    [{ t: 0.05, side: 'goal', ring: { at: p2(on(8050)), r: 330, name: 'Fifth tunnel' }, look: { at: p2(on(7900)), d: 0.9, yaw: -30, pitch: 30 } }, { t: 0.5, side: 'foe', units: { shape: 'cargo', n: 1, name: 'Two at once', at: p2(on(5350)), to: p2(v), h: 0 }, path: [5350, 5000, 4700, 4450].map(s => p2(on(s))), h: 60, look: { at: p2(v), d: 1, yaw: 60, pitch: 26 } }],
     [{ t: 0.1, side: 'goal', ring: { at: p2(r), r: 260, name: 'The rock' }, look: { at: p2(r), d: 0.8, yaw: 120, pitch: 24 } }, { t: 0.35, ...me([p2(D(-1100, 14200)), p2(D(-300, 12400)), p2(r)], 1100) }],
   ] }; },
 };
