@@ -567,7 +567,7 @@ function marks(hud, F) {
     }
     g.strokeStyle = pass ? INK : EDGE; g.lineWidth = pass ? 1.3 : 3.4; g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
   }
-  if (F.pos.distanceTo(C.player.pos) > 14000 || game.boss?.shows?.(F)) return;          // (a boss has a wide bar of its own: src/boss.js)
+  if (F.pos.distanceTo(C.player.pos) > 14000 || game.boss?.shows?.(F) || F.asleep) return;          // (a boss has a wide bar of its own: src/boss.js)
   const h = Math.max(0, Math.min(1, F.health)), { x, y, w } = hud.boss ?? { x: hud.w / 2 - 75, y: hud.h * 0.075, w: 150 };          // (where hud.js keeps a place for it)
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
   g.font = "600 11px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;
