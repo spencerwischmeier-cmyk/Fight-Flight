@@ -247,7 +247,8 @@ vec2 photo(sampler2D t, int c, float size) {
 }
 // one of the small things that grow or lie there, from above: how much of a point it covers, and how much its shadow does (many: in how many cells of size metres one stands; r: how wide)
 vec2 speck(vec2 at, float size, float r, float many) {
-  vec2 c = floor(at / size), f = at - c * size; vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453); if (h.z > many) return vec2(0.0);
+  vec2 c = floor(at / size), f = at - c * size;${A.clumps ? ' c = mod(c, 289.0);      // (or the dice are thrown with numbers in the millions, where a float knows quarters alone: all fell alike, and the brush stood in rows)' : ''}
+  vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453); if (h.z > many) return vec2(0.0);
   r *= 0.6 + 0.8 * fract(h.z * 91.7); vec2 d = f - size * (0.25 + 0.5 * h.xy); float soft = max(0.75 * metres, 0.25 * r), small = min(1.0, r * r / (0.4 * metres * metres)), run = min(1.2 * length(uSunDir.xz) / max(uSunDir.y, 0.2), 3.0) * r;
   vec2 way = -uSunAz, e = d - way * clamp(dot(d, way), 0.0, run); return small * vec2(1.0 - smoothstep(r - soft, r + soft, length(d)), 1.0 - smoothstep(r - soft, r + soft, length(e)));
 }
@@ -357,7 +358,7 @@ ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a nigh
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < ${A.lower ? 'mix(1.05, 3.5, low1)' : '3.5'} && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid)) * smoothstep(0.31, 0.47, metres / max(length(goX), length(goY)))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)${A.clumps ? ' g = min(g, 0.36);      // (never in every cell, or they stand in rows)' : ''}
+    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid)) * smoothstep(0.31, 0.47, metres / max(length(goX), length(goY)))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)${A.clumps ? ' g = min(g, 0.5);      // (never in every cell)' : ''}
 ${A.scatter.slice(0, 2).map((s, k) => { if (SHAPES[s.kind]?.form === 'crown') return ''; const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
