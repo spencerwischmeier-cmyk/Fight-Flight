@@ -47,7 +47,7 @@ if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
         const F = window.__flight, G = F.game, S = G.scenery, { ACT_TWO } = await import('./src/mission-act2.js'), m = ACT_TWO.find(m => m.id === j.in), rest = ms => new Promise(r => setTimeout(r, ms));
         S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); await rest(300);
         const X0 = 60480 + j.at[0], Z0 = 9980 + j.at[1], a = j.from * Math.PI / 180, X = X0 + Math.sin(a) * j.off, Z = Z0 - Math.cos(a) * j.off, g = Math.max(0, S.heightAt(X, Z)), y = j.y ?? g + j.over, to = Math.atan2(-(X0 - X), -(Z0 - Z)) * 180 / Math.PI, o = { w: 844, h: 390, pos: [X, Math.max(y, g + 25), Z], hdg: to, pitch: -j.down, cam: 'chase', frames: 10, t: 20 };
-        F.still({ ...o, frames: 3 }); await rest(1000); for (let k = 0; k < 4; k++) { F.still(o); await rest(200); } return [S.sky, Math.round(g), Math.round(y)];
+        F.still({ ...o, frames: 3 }); await rest(1000); for (let k = 0; k < 4; k++) { F.still(o); await rest(200); } const I = (G.renderer ?? window.__game?.renderer)?.info; let c = '', n = ''; if (I) { I.autoReset = false; I.reset(); F.still({ ...o, frames: 1 }); c = I.render.calls + ' draws'; n = I.render.triangles + ' triangles'; I.autoReset = true; } return [S.sky, Math.round(g), Math.round(y), c, n];
       }, j);
       const f = `${out}/${j.name}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); files.push(f); console.log(j.name, said.join(' '));
     }
