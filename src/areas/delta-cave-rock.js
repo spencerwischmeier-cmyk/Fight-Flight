@@ -105,7 +105,7 @@ void main() {
   if (uShut > 0.0) {      // (it has fallen in: broken stone up to two thirds of it, black over that)
     float a1 = texture2D(uNoise, vWorld.xy / 118.0 + 0.2).r, b1 = texture2D(uNoise, vec2(vWorld.x * 0.8 + vWorld.y * 0.6, vWorld.y * 0.8 - vWorld.x * 0.6) / 29.0).g, heap = 0.62 * a1 + 0.38 * b1;
     col = mix(col, dot(uDayIn, vec3(0.30, 0.45, 0.25)) * vec3(0.112, 0.112, 0.108) * (0.25 + 1.5 * smoothstep(0.36, 0.66, heap)), uShut * smoothstep(0.80, 0.62, vWay.z + 0.9 * (a1 - 0.5))); }
-  col = mix(col, day * vec3(0.021, 0.030, 0.012) * max(0.9 + 1.5 * n2 + 2.2 * n3, 0.15) * (0.6 + 0.5 * smoothstep(-20.0, 0.0, up - trees)), green);
+  col = mix(col, day * vec3(0.040, 0.055, 0.022) * max(0.9 + 1.5 * n2 + 2.2 * n3, 0.15) * (0.6 + 0.5 * smoothstep(-20.0, 0.0, up - trees)), green);
   vec3 from = vWorld - cameraPosition; float dist = length(from); col = mix(airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), col, airLeft(uHazeB * airShare(cameraPosition.y, vWorld.y) * dist, thinAir(dist, cameraPosition.y)));
   gl_FragColor = vec4(col, 1.0);
 }`;

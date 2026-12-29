@@ -252,7 +252,7 @@ void main() {
   alb = vLeaf;
 #endif
 #if CROWN == 2
-  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.052, 0.047, 0.040); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086), bark); thin *= 1.0 - bark; }
+  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.052, 0.047, 0.040); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086) * mix(1.0, 0.34, step(vPic.x, 2.5)), bark); thin *= 1.0 - bark; }      // (a stem under a living crown stands in its shade: lit as the leaves are it was a white post)
 #elif CROWN == 4
   alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.200, 0.132, 0.030), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
   alb = mix(alb, vec3(0.50, 0.53, 0.57), vOwn.x * 0.75 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));
