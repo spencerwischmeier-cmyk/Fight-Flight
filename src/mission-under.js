@@ -83,7 +83,8 @@ export class Under extends Reed {
     }
     if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: this.pick({ easy: 0.19, normal: 0.19, hard: 0.18 }), name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); for (const e of E.eyes) if (e.tower) e.on = false; }          // (at the island only the camp and the patrol look out: he has to come up three times)
     if (n === 2) {
-      this.frame.on = false; E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
+      E.shy(9); this.frame.on = false;          // (time to get down again after the last picture)
+      E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
       this.after3(4, () => { this.helis = this.C.spawnHelis?.({ n: 2, x: way[0].x, z: way[0].z, path: way, high: 48, hold: 7 }) ?? []; for (const e of this.helis) E.add({ e, name: 'A helicopter', say: 'A helicopter sees you', reach: 1500, low: 620 }); this.once('v42Heli', 7, 0, 9); });
     }
     f.total = n === 1 ? 3 : 0;
