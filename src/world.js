@@ -106,6 +106,7 @@ export class World {
       uDrift: { value: new THREE.Vector3() },                    // metres the wind has carried the weather map; z, how billowy the clouds are
       uMurk: { value: new THREE.Vector4(0, 0, 0, 0) },      // falling snow (setMurk)
       uCloudLook: { value: new THREE.Vector4(0, 0, 0, 0) },     // lift, thinning, fill: see setClouds() and shaders.js
+      uCloudSea: { value: new THREE.Vector4(0, 0, 0, 0) },      // a sea of cloud in the valleys of a country: its foot, its top, how much it dims what lies under it, and 1 if there is one (areas/cloud-sea.js)
     };
     this.fullDense = 1; this.cloudLift = 0; this.cloudDense = 1; this.cloudFill = 0; this.cloudRag = 0; this.cloudBillow = DUSK_CLOUD.billow;   // the same three numbers, for cloudAt() below
 
@@ -263,6 +264,7 @@ export class World {
     const cu = this.cloudPass?.u; if (this.bgPass) this.bgPass.u.uCloudLow.value = 1400 + this.cloudLift;
     if (cu) { cu.uSplit?.value.setW(0); cu.uCeiling.value = ceilingOf(map ?? w); cu.uTownA.value.w = cu.uTownB.value.w = 0; this.glows?.forEach((t, i) => { if (i < 2) cu[i ? 'uTownB' : 'uTownA'].value.set(t[0], t[1], 1 / (t[2] * 0.42), 0.32 * look.glow); }); }
     this.field.uCloudLook.value.set(this.cloudLift, this.cloudDense - 1, this.cloudFill, this.cloudRag);
+    this.field.uCloudSea?.value.set(1400 + this.cloudLift, 1400 + this.cloudLift + 3300 * (look.thick?.[1] ?? 0.1) * 0.85, look.shade ?? 0.42, look.sea ? 1 : 0);
     this.reset = true;
   }
 
