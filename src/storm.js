@@ -76,7 +76,7 @@ export const squallAt = (x, z, t) => 0.65 + 0.35 * Math.sin(near(x - NORTH.x) / 
 const UNDER = new THREE.Vector3(0.34, 0.42, 0.52);                     // (what is left of a clear evening's light under a front's wall: lit like the open sky its rain was a pink mist)
 const WIND = { a: 0.42, v: 16 };                                       // the way the storm's wind blows, and how fast (m/s)
 
-const RAIN = 1290, DROPS = 26, GLASS = 100, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera (GLASS: threads of water on the canopy, from the seat alone); the box of air they fill (m); how long each is smeared (s)
+const RAIN = 1200, DROPS = 26, GLASS = 190, BOX = [72, 48, 72], SHUTTER = 0.042;     // streaks round the camera (GLASS: threads of water on the canopy, from the seat alone); the box of air they fill (m); how long each is smeared (s)
 const CURTAINS = 14, SEEN = 21000;
 const SHOWERS = 4;                                                     // under a fair sky: at most so many of the tallest clouds rain, a long way off
 const WALL = 10, GAP = 1500;                                           // a front's wall of rain (sky-front.js): curtains to it, and metres from one to the next
@@ -98,15 +98,16 @@ void main() {
     if (uSeat < 0.05) return;
     vLens = 1.0;
     // (round 27: a bead sits and grows, then the wind takes it and it runs back over the glass, thinner and longer the faster it goes. And each is as bright as the sky behind it: before the gap at the horizon they burn)
-    float life = 0.95 + 1.5 * aSeed.x, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
+    // (round 37: and the half of them are too small for the wind: they stay where they fell, a fine sowing of beads over the whole glass, until another one takes them)
+    float stays = step(0.5, fract(aSeed.z * 7.0)), life = 0.95 + 1.5 * aSeed.x + 2.2 * stays, n = uTime / life + aSeed.y * 7.0, k = fract(n), s = floor(n) + aSeed.z * 53.0;
     if (h1(s + 5.0) > uWet * 1.4) return;
-    float go = max(k - 0.35 - 0.25 * h1(s + 7.0), 0.0) * 1.9, run = uSpeed * go * go, a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.32 + 1.05 * sqrt(h1(s + 2.0)), size = (0.0046 + 0.0100 * h1(s + 3.0) * h1(s + 4.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.4, k)), longer = 1.15 + 15.0 * run * (0.4 + h1(s + 6.0));
+    float go = max(k - 0.35 - 0.25 * h1(s + 7.0), 0.0) * 1.9, run = uSpeed * go * go * (1.0 - 0.96 * stays), a = 3.1416 * (1.24 * h1(s) - 0.12), r = 0.32 + 1.05 * sqrt(h1(s + 2.0)), size = (0.0046 + 0.0100 * h1(s + 3.0) * h1(s + 4.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.4, k)) * (1.0 - 0.42 * stays), longer = 1.15 + 21.0 * run * (0.4 + h1(s + 6.0));
     vec2 out2 = vec2(cos(a), sin(a)), over = vec2(-out2.y, out2.x), c = vec2(0.0, -0.26) + out2 * (r + 0.55 * run) + over * 0.010 * sin(go * 14.0 + s) * go, p = out2 * position.y * size * longer + over * position.x * size * (1.0 - 0.50 * min(run, 1.0));
     gl_Position = vec4(c.x + p.x / aspect, c.y + p.y, -0.999, 1.0);
     vec3 rd = normalize(transpose(mat3(viewMatrix)) * vec3(c.x * aspect / projectionMatrix[1][1], c.y / projectionMatrix[1][1], -1.0));
     float e = asin(clamp(rd.y, 0.012, 1.0)), u = acos(clamp(dot(rd.xz / max(length(rd.xz), 1e-5), uSunAz), -1.0, 1.0)) * 0.31830989;
     vLit = uLight * 0.9 + textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb * 1.9;
-    vAt = vec3(position.x, position.y, 2.6 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.75, 1.0, k)) * smoothstep(0.28, 0.75, r) * smoothstep(-0.30, -0.16, c.y));
+    vAt = vec3(position.x, position.y, 2.6 * uSeat * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.75, 1.0, k)) * smoothstep(0.24, 0.62, r) * smoothstep(-0.30, -0.16, c.y));
     return;
   }
   if (aSeed.w < 0.0) {
