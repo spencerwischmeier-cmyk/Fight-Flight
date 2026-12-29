@@ -51,9 +51,7 @@ export function installTable({ renderer, world, post }) {
 
   const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow,uSpan;uniform vec2 uFrom;void main(){float r=length(vW.xz),q=length(vW.xz-uFrom);vec2 m=vW.xz*uSpan*.25;vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.5,near=exp(-q*2.4);c+=(vec3(.02,.085,.10)*exp(-abs(q-w)*12.)*(1.-w*.55)+vec3(.026,.115,.138)*max(line(m.x/1000.,.1),line(m.y/1000.,.1))*(near+exp(-abs(q-w)*7.)))*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
   glass.position.y = -0.006; room.add(glass);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.045, 1.018, 0.5, 96, 1, true), mat('uniform float uGrow,uSkyK;void main(){float a=max(0.,1.-2.*uSkyK)*pow(max(1.-vU.y,0.),3.2)*(.5+.5*ns(vec2(vU.x*170.,uT*.35)));gl_FragColor=vec4(vec3(.022,.095,.118)*a*uGrow,0.);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
-  const ground = new TableGround(root, u, RES);
+  const ground = new TableGround(root, u, RES); bay.s.uGrit = u.uGrit;
   const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
   cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, bay.body, bay.cables, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
   { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
@@ -366,7 +364,7 @@ export function installTable({ renderer, world, post }) {
     if (fall) return true;
     const m = !game.started ? game.missions?.briefed : null; if (m && m !== whose) { whose = m; has = !!planOf(m, { x: 0, z: 0 }); }
     const yes = !!m && has && !!game.scenery?.heightAt && D.body.classList.contains('wayin');
-    if (yes && (!on_ || id !== m.id) && !shaped(m, 14)) { if (!bare) { bare = true; shut = 0; clear(); telling = null; id = laid = lie = null; plan = { centre: [0, 0], span: 26000, goal: null, lines: [], aims: [] }; ground.bare(); stand_(); u.uGrow.value = 0; clock = 0; on_ = true; D.body.classList.add('holo'); } return true; }
+    if (yes && (!on_ || id !== m.id) && !shaped(m, 14)) { if (!bare) { bare = true; shut = 0; clear(); telling = null; id = laid = lie = null; plan = { centre: [0, 0], span: 26000, goal: null, lines: [], aims: [] }; ground.bare(); said(''); stand_(); u.uGrow.value = 0; clock = 0; on_ = true; D.body.classList.add('holo'); } return true; }
     if (yes && (!on_ || id !== m.id)) { bare = false; shut = 0; try { on_ = open(m); } catch (e) { console.error('The table would not open:', e); on_ = false; id = m.id; plan = laid = null; } D.body.classList.toggle('holo', on_); }
     else if (!yes && telling && on_ && reviewing()) return true;
     else if (!yes && on_) { quiet(); on_ = false; id = null; telling = null; pts.clear(); for (const n of marks) for (const t of n.names) t.el.style.opacity = 0; D.body.classList.remove('holo'); shut = game.started || game.menus?.picking ? 0 : SHUTS;      /* (to the choice of the aircraft its picture melts into the hall's, src/menu-pages.js: the ground running in again was a white flash over the page) */ gone = performance.now(); if (shut) chime('tableOff'); if (!shut) clear(); }
@@ -451,7 +449,7 @@ export function installTable({ renderer, world, post }) {
   let owed = 0, turns = 0;
   // Should a phone not keep up (under 47 pictures a second for some seconds, with nothing being laid out), what is only there for the room goes, a little at a time: the grains and the glow over the rim, the watch round the
   // table, the floor and the walls. Where that does not help (a phone that saves its battery shows thirty, whatever is drawn) all of it comes back and stays.
-  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, beam, bay.rays], [floor, wall]];
+  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, bay.rays], [floor, wall]];
   function keepUp(dt) {
     const p = pace_; if (p.done || !ground.ready || clock < 3 || shut || fall) { p.held = 0; p.mean = 0.016; return; } p.mean += (Math.min(dt, 0.1) - p.mean) * 0.03; if ((p.held += dt) < 3) return; p.held = 0;
     if (p.lean && p.mean > p.was * 0.93) { p.done = true; p.lean = 0; } else if (p.mean > 0.0213 && p.lean < spare_.length) { p.was = p.mean; p.lean++; } else return;
