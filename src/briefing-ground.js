@@ -160,7 +160,7 @@ export class TableGround {
   // Who is asked for the heights: a country's own sum at every point (the squares it keeps for the flying are 20 m wide, and to fill sixteen of them for each point here took fifteen times as long)
   asker() {
     const L = this.lie, A = L?.area, c = this.plan.centre, m = this.plan.span / 2; if (!A?.height || !L.heights) return (x, z) => this.heightAt(c[0] + x * m, c[1] + z * m);
-    const H = A.size / 2 - 640, G = L.heights; return (x, z) => { const X = wrap(c[0] + x * m - MID), Z = wrap(c[1] + z * m - MID); return X > -H && X < H && Z > -H && Z < H && !G.whole ? A.height(X, Z) : G.at(X, Z); };
+    const H = A.size / 2 - 640, G = L.heights, bare = (x, z) => { const X = wrap(c[0] + x * m - MID), Z = wrap(c[1] + z * m - MID); return X > -H && X < H && Z > -H && Z < H && !G.whole ? A.height(X, Z) : G.at(X, Z); }, wood = A.woodHigh ? (x, z) => { const v = bare(x, z); return v - 0.72 * A.woodHigh(wrap(c[0] + x * m - MID), wrap(c[1] + z * m - MID)); } : bare; return wood;          // (where the trees belong to the height every clearing was a pit and every bank a cliff, twice as deep as it is: the forest is a low one here)
   }
   *steps() {
     yield* gritSteps(); const fresh = (t, w, A, n = w * w * 4) => { if (t.image.width !== w || !t.image.data) { if (t.image.width !== w) t.dispose(); t.image = { data: typeof A === 'function' ? new A(n) : A, width: w, height: w }; } return t.image.data; }; if (!this.grit.sent) { fresh(this.grit, GRIT, gritOf()); this.grit.needsUpdate = this.grit.sent = true; }
