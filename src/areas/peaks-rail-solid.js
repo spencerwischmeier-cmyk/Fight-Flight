@@ -1,0 +1,40 @@
+// The stone and steel of the line as numbers (act 5, RAIL): how the piers of the Harp stand, where the arches of Old Nine are open, and `lineOver`, what is hit there. No three.js: runs in Node, in the threads that make the land, and
+// under the drawing (peaks-rail.js), so that what is seen is what is hit. Metres from the country's middle; v: metres over the rails, u: metres to the side.
+import { LINE, NINE, HARP, TUNNELS, SHEDS, BED } from './peaks-line.js';
+const { abs, sin, min, max, PI, floor, sqrt, hypot } = Math;
+export const HALF = BED / 2 + 1, DECK = 9, PARAPET = 2.6;          // half a deck's width with its parapet; how deep the Harp's deck is; the parapet over the rails
+// ---- Old Nine: nine round arches
+export const ARCH = { pitch: NINE.span, thick: 9, crown: 7 };          // (thick: a pier at its head; crown: stone over an arch, under the rails)
+ARCH.r = (ARCH.pitch - ARCH.thick) / 2; ARCH.spring = -(ARCH.crown + ARCH.r);          // where the arches begin, metres under the rails
+// ---- the Harp: five piers of two legs each, that go on over the deck as two horns, bent like a lyre's; strings from the horns to the deck
+export const HORN = 172, PIERS = 5, PITCH = (HARP.to - HARP.from) / (PIERS + 1), pierAt = k => HARP.from + PITCH * (k + 1);
+// a leg at v: out.u its middle to the side, out.a half its thickness along the line, out.c across it
+export function leg(v, out = {}) {
+  if (v >= 0) { const t = v / HORN; out.u = 43.5 + 9.5 * sin(PI * 1.12 * t) - 3 * t * t; out.a = 5.2 - 2.9 * t; out.c = 4.6 - 2.2 * t; }
+  else { const w = min(1.1, -v / 300); out.u = 43.5 - 12 * sin(PI * min(1, w)) + 7 * w; out.a = 5.2 + 4.0 * w * w + 1.6 * w; out.c = 4.6 + 5.0 * w; }
+  return out;
+}
+export const TIES = [-52, -126, -204];          // arches of stone from leg to leg under the deck
+export const PIECES = 12, gone = new Uint8Array(PIECES);          // the Harp's pieces that have fallen (train.js: line.harp)
+const pieceAt = s => max(0, min(PIECES - 1, floor((s - HARP.from) / (HARP.to - HARP.from) * PIECES)));
+export const pierGone = k => gone[2 * k + 1] && gone[2 * k + 2];          // (a pier goes when the deck on both sides of it has gone)
+
+const _b = {}, _l = {}, FACE = 24;
+export const PORTAL = { face: FACE, side: 26, top: 26 };          // a portal: stone round the opening, metres to each side and over it
+// 0, or the height of the top of the stone for whoever is inside it
+export function lineOver(x, z, y) {
+  const b = LINE.beside(x, z, y, _b); if (!b) return 0; const s = b.s, a = abs(b.side), v = b.up; if (a > 130 || v > 200) return 0;
+  if (s > HARP.from - 6 && s < HARP.to + 6) {
+    if (a < HALF && v < PARAPET && v > -DECK && !gone[pieceAt(s)]) return b.y + PARAPET;
+    if (v > HORN + 2) return 0; const k = Math.round((s - HARP.from) / PITCH) - 1; if (k < 0 || k >= PIERS || pierGone(k)) return 0; const o = abs(s - pierAt(k)); if (o > 14) return 0;
+    const l = leg(v, _l); if (o < l.a + 2 && abs(a - l.u) < l.c + 2) return b.y + HORN; if (o < l.a && a < l.u) for (const t of TIES) if (v < t && v > t - 9 - 9 * (a / l.u) * (a / l.u)) return b.y + t; return 0;
+  }
+  if (s > NINE.from - 4 && s < NINE.to + 4) {
+    if (a > HALF + 1 || v > PARAPET) return 0; if (v > -ARCH.crown) return b.y + PARAPET; const q = (s - NINE.from) / ARCH.pitch, k = abs(q - floor(q) - 0.5) * ARCH.pitch, r = ARCH.r, up = v - ARCH.spring;          // (k: metres from the middle of the bay)
+    return k > r - max(0, -up) * 0.03 || up > 0 && hypot(k, up) > r ? b.y + PARAPET : 0;
+  }
+  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -40 && e < 2) { const r = t.w / 2, f = t.h - r, wide = r + PORTAL.side; if (a > wide || v > t.h + PORTAL.top) return 0; const open = v < f ? a < r : hypot(a, v - f) < r; return open ? 0 : b.y + t.h + PORTAL.top; } }
+  for (const t of SHEDS) if (s > t.from && s < t.to) { if (v > t.h - 3 && v < t.h + 6 && a < t.w / 2 + 6) return b.y + t.h + 6; if (b.side * t.side > t.w / 2 && a < t.w / 2 + 8 && v < t.h) return b.y + t.h; }
+  return 0;
+}
+void sqrt;
