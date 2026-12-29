@@ -50,7 +50,7 @@ export function* steps({ far = false } = {}) {
     const piece = (name, spans, cut, drive, wicks = 0) => { const p = F.wingPanel({ sign: s, at, spans, cut, k, wicks, far }); skin.push(...p.fixed); if (p.moving) { dark.push(...p.dark); F.mover(out, name + side, p.moving, p.hinge.origin, p.hinge.axis, drive); } };
     piece('flap', far ? [1.0, 1.95, 3.18] : [1.0, 1.25, 1.5, 1.75, 1.95, 2.5, 3.05, 3.18], FLAP, { flap: 28 * DEG, max: 32 * DEG }); yield;
     piece('aileron', far ? [3.18, TIP_X] : [3.18, 3.3, 3.9, 4.6, TIP_X], AILERON, { roll: -s * 20 * DEG, flap: 7 * DEG, max: 26 * DEG }, 2); yield;
-    if (!far) { skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 1.0, r: 0.2, out: 0.28, fine: 0.5, to: FLAP.a - 0.05, K: 13, uvUp: F.up, uvDown: F.down })); yield; }
+    if (!far) { skin.push(...K.fillet({ body: FORE, at, normal: [0, 1, 0], from: 1.0, r: 0.2, out: 0.28, fine: 0.5, to: FLAP.a - 0.05, K: 13, uvUp: F.up, uvDown: F.down })); yield; }
     // the feathers turn whole
     for (const f of FEATHERS) {
       const up = f.lie > 0 ? 1 : -1, n = [-s * Math.sin(f.lie), Math.cos(f.lie), 0], o = 0.12, p = [s * (f.foot[0] + o * Math.cos(f.lie)), f.foot[1] + o * Math.sin(f.lie), f.pivot];

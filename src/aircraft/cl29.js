@@ -88,6 +88,7 @@ export function* steps({ far = false } = {}) {
   const edge = (f, x0, x1, n, d = 0) => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n); return [x, f(x) + d]; });
   const blades = [0.6, 2.4, 4.2, 5.9, 7.6, LONG].map(q => bladeAt(1)(q)), xz = p => [p[0], p[2]];
   out.paint = {
+    bends: [1.0, 2.6, 4.6, TIP_X - 0.05].map(x => [x, RISE(x)]),          // (where its wing bends: a wing man's own shadow follows it, foe-shade.js)
     fus, NOSE_Z, TAIL_Z, WING: [[1.0, LE(1.0) - 0.42], [TIP_X, LE(TIP_X) - 0.5], [TIP_X, TE(TIP_X)], [3.0, TE(3.0)], [1.0, TE(1.0)]], wingFull: [...edge(LE, 0.7, TIP_X, 14), ...edge(TE, 0.7, TIP_X, 14).reverse()],
     STAB: [xz(blades[0].le), xz(blades[5].le), xz(blades[5].te), xz(blades[0].te)], stabHinge: [0, 1].map(k => { const st = bladeAt(1)(BENDS[0]); return xz(k ? st.te : st.le); }), TAIL: null,
     soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.25, 0.03, 10), finish: 'smooth', radome: -6.3,
