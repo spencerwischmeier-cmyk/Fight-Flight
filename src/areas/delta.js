@@ -23,19 +23,22 @@ export const AREA = {
     { name: 'grass', colour: [0.060, 0.066, 0.027], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
-  glsl: { pars: LEAF_GLSL, ground: `${WATER_GLSL}
+  glsl: { pars: LEAF_GLSL + 'float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)\n', ground: `${WATER_GLSL}
   // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
   { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = vec3(0.245, 0.190, 0.118) * (0.84 + 0.34 * fine), mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
       float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); float slope1 = smoothstep(0.15, 0.24, 1.0 - flat1.y); lie = mix(lie, vec3(0.034, 0.047, 0.018) * (0.55 + 0.9 * fine), slope1);      /* (where a corner of the bank stands up it is overgrown: a cone of bare sand by the river is a tent) */ alb = mix(alb, lie, bank1 * 0.92); bank1 *= 1.0 - slope1; gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }
 ${CLIFF_GLSL}  // rice under water: small crooked plots between banks one walks on; some are young and green, some are cut, some are sky
   float rice = smoothstep(0.24, 0.36, min(w.z, w.w)) * smoothstep(-24.0, -40.0, shoreM) * (1.0 - smoothstep(0.10, 0.25, steep)); if (rice > 0.01) {
     float turn2 = floor(mid * 5.0) * 0.9; vec2 q2 = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5)) * land + vec2(26.0 * (mid - 0.5), 22.0 * (mid - 0.5) + 3.0 * (fine - 0.5)); q2.x += 13.0 * step(1.0, mod(floor(q2.y / 24.0), 2.0)); vec2 s2 = vec2(41.0, 24.0), c2 = floor(q2 / s2), f2 = (q2 / s2 - c2) * s2; float e2 = min(min(f2.x, s2.x - f2.x), min(f2.y, s2.y - f2.y)), own2 = fract(sin(dot(c2, vec2(127.1, 311.7))) * 43758.5), soft2 = max(0.5, metres);
-    vec3 crop = own2 < 0.18 ? vec3(0.040, 0.046, 0.032) : own2 < 0.94 ? mix(vec3(0.048, 0.072, 0.021), vec3(0.092, 0.100, 0.036), fract(own2 * 9.7)) : vec3(0.120, 0.092, 0.052); float wet2 = own2 < 0.18 ? 1.7 : own2 < 0.60 ? 0.6 : 0.0, path2 = 1.0 - smoothstep(1.3 - soft2 * 0.5, 1.3 + soft2, e2); path2 *= min(1.0, 2.6 / (1.0 + metres));
-    alb = mix(alb, mix(crop * (0.84 + 0.32 * fine), vec3(0.085, 0.072, 0.036), path2), rice); gloss = mix(gloss, wet2 * (1.0 - path2), rice); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), rice * step(0.1, wet2))); }
+    vec3 crop = own2 < 0.38 ? vec3(0.030, 0.029, 0.018) : own2 < 0.88 ? mix(vec3(0.036, 0.062, 0.018), vec3(0.100, 0.104, 0.034), fract(own2 * 9.7)) : vec3(0.120, 0.092, 0.052); float wet2 = own2 < 0.38 ? 1.0 : own2 < 0.62 ? 0.35 : 0.0, path2 = 1.0 - smoothstep(1.3 - soft2 * 0.5, 1.3 + soft2, e2); path2 *= min(1.0, 2.6 / (1.0 + metres));
+    alb = mix(alb, mix(crop * (0.84 + 0.32 * fine), vec3(0.085, 0.072, 0.036), path2), rice); pond9 = max(pond9, rice * wet2 * (1.0 - path2) * (0.75 + 0.5 * fine)); gloss = mix(gloss, 0.0, rice); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), rice * step(0.1, wet2))); }
   // a field that was burnt to be sown: ash and charcoal, trunks lying as they fell
   float burnt = w.y * (1.0 - smoothstep(0.12, 0.30, steep)) * smoothstep(-24.0, -40.0, shoreM) * smoothstep(0.35, 0.7, w.y); if (burnt > 0.01) {
     float ash = smoothstep(0.42, 0.66, 0.55 * fine + 0.45 * mid + 0.10 * open); vec3 black2 = mix(vec3(0.011, 0.010, 0.009), vec3(0.062, 0.057, 0.052), ash); vec2 q3 = land / 23.0, c3 = floor(q3), f3 = q3 - c3 - 0.5; float o3 = fract(sin(dot(c3, vec2(41.3, 289.1))) * 24634.6), a3 = o3 * 6.2832; vec2 r3a = vec2(cos(a3) * f3.x + sin(a3) * f3.y, cos(a3) * f3.y - sin(a3) * f3.x) * 23.0; float log3 = (1.0 - smoothstep(0.5, 0.7 + metres, abs(r3a.y + 0.3 * sin(r3a.x)))) * step(abs(r3a.x), 8.5) * step(0.45, o3) * min(1.0, 0.9 / (0.3 + metres));
     alb = mix(alb, mix(black2, vec3(0.13, 0.112, 0.092) * step(0.7, o3) + 0.012, log3), burnt); rocky *= 1.0 - burnt; N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.3, burnt)); }
+`, light: `
+  // (a flooded field and the pools of a bog hold the sky, and the sun once it is low before him)
+  if (pond9 > 0.01) { vec3 r2 = reflect(rd, vec3(0.0, 1.0, 0.0)); r2 = normalize(vec3(r2.x, abs(r2.y) + 0.01, r2.z)); float g2 = 1.0 - r2.y, f2 = clamp(pond9, 0.0, 1.0) * (0.10 + 0.80 * g2 * g2 * g2); col = mix(col, skyAt(r2) * (0.75 + 0.25 * vCloud) + sunE * sun * (1.6 * pow(max(dot(r2, uSunDir), 0.0), 900.0)), f2 * (1.0 - 0.6 * night9)); }
 ` },
   trees: [['art/delta-roof-2.webp', 768], ['art/delta-heads-2.webp', 1024], ['art/delta-crowns.webp', 1024]],      // (tools/bakejungle.py)
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
