@@ -1,5 +1,5 @@
 // What stands, floats, flies and burns in the Thousand Mouths (delta.js, things). Where: delta-things-plan.js (plain numbers). One file a place: delta-things-town.js, -camp.js (Lantern Island and Cutgrass), -temple.js, -works.js (behind the
-// Long Veil); what moves, in src/delta-*.js: boats, fires, birds, people, lamps on the water. Missions reach it through game.scenery: boats, fires, herons, market, camp, cutgrass, temple, works (docs/DELTA.md). Metres from the country's middle.
+// Long Veil); what moves, in src/delta-*.js: boats, fires, birds, people, lamps on the water. Missions reach it through game.scenery: boats, fires, herons, market, camp, cutgrass, temple, works (docs/DELTA-THINGS.md). Metres from the country's middle.
 import { FALLS, levelAt } from './delta-shape.js';
 import { Boats } from '../delta-boats.js';
 import { Fires } from '../delta-fires.js';

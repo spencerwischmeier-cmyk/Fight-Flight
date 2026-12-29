@@ -1,12 +1,13 @@
 // What lives along the brown rivers beside the places (delta-things.js builds those): herons and parrots, fishermen, dugouts and longboats that go about their day, landings with a few huts where a river has a beach, buffalo in the shallows,
 // threads of smoke, the fires of the charcoal burners by night, fireflies along the banks. The systems themselves are src/delta-*.js.
 import { shapes, dice } from './delta-kit.js';
-import { COURSES, shoreAt, floorAt, inland } from './delta-shape.js';
+import { COURSES, FALLS, shoreAt, floorAt, inland } from './delta-shape.js';
 import { MARKET } from './delta-things-plan.js';
 import { hut, PLANK, WOOD, WARM } from './delta-things-town.js';
 import { Herons } from '../delta-birds.js';
 import { Watch, Ropes } from '../delta-watch.js';
-import { LIT, lightFor, over, MID, wrap, clamp01 } from '../delta-air.js';
+import { LIT, lightFor, over, MID, wrap, clamp01, smooth } from '../delta-air.js';
+export const HEARD = { jungle: 0, jungleNight: 0, frogs: 0, greatFall: 0, market: 0 };
 const far = (x, z, l, d) => l.every(p => Math.hypot(p.x - x, p.z - z) > d);
 // a bank beside point i of a course: the shallow water `out` metres from the shore on side s, or null
 function bank(c, i, s, out) { const P = c.points, a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * s, nz = (b[0] - a[0]) / l * s; for (let d = Math.max(0, P[i][2] - 60); d < P[i][2] + 90; d += 3) { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; if (shoreAt(x, z) < out) return { x, z, nx, nz }; } return null; }
@@ -27,7 +28,11 @@ export function* life(kit) {
   // boats that are nobody's business: they keep to the river's edge, each to and fro on a stretch of its own (a mission may send them home: boats.own(false))
   const B = kit.scenery.boats, ways = []; for (const [n, kind, name, from, to, v] of [[0, 'fisher', 'The Amber', 0.50, 0.58, 2.4], [1, 'longboat', 'The Amber', 0.42, 0.72, 11], [2, 'dugout', 'The Amber', 0.60, 0.64, 1.3], [3, 'dugout', 'The Amber', 0.36, 0.40, 1.2], [4, 'fisher', 'The Amber', 0.80, 0.94, 3], [5, 'ferry', 'The Amber', 0.78, 0.99, 6], [6, 'longboat', 'Middle Mouth', 0.02, 0.8, 11], [7, 'fisher', 'Middle Mouth', 0.3, 0.5, 2.5], [8, 'fisher', 'East Mouth', 0.10, 0.30, 3], [9, 'longboat', 'East Mouth', 0.05, 0.6, 12], [10, 'dugout', 'East Mouth', 0.16, 0.2, 1.4], [11, 'fisher', 'West Mouth', 0.2, 0.5, 3], [12, 'dugout', 'West Mouth', 0.5, 0.55, 1.2], [13, 'dugout', 'The Black Water', 0.5, 0.56, 1.2], [14, 'fisher', 'Far West Mouth', 0.3, 0.6, 2.6], [15, 'ferry', 'East Mouth', 0.2, 0.7, 6], [16, 'dugout', 'The Amber', 0.52, 0.56, 1.3], [17, 'fisher', 'Middle Mouth', 0.6, 0.9, 2.6]]) { const c = COURSES.find(q => q.name === name); if (!c) continue; const P = c.points, i0 = Math.floor(from * (P.length - 1)), i1 = Math.max(i0 + 1, Math.floor(to * (P.length - 1))), len = [0]; for (let i = i0 + 1; i <= i1; i++) len.push(len.at(-1) + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); ways.push({ b: B.put(kind, { ours: true, lamp: 0.8, deep: 0.3 + 0.3 * r(), paint: r(), x: P[i0][0], z: P[i0][1] }), P, i0, len, v, at: r() * len.at(-1), dir: n & 1 ? 1 : -1, side: (n & 2 ? 1 : -1) * (0.42 + 0.2 * r()) }); }
   kit.each((camera, time, dt) => { if (!B.homely) return; for (const w of ways) { const L = w.len, all = L.at(-1); w.at += w.dir * w.v * dt; if (w.at > all) { w.at = all; w.dir = -1; } if (w.at < 0) { w.at = 0; w.dir = 1; } let i = 1; while (i < L.length - 1 && L[i] < w.at) i++; const a = w.P[w.i0 + i - 1], b = w.P[w.i0 + i], t = (w.at - L[i - 1]) / (L[i] - L[i - 1] || 1), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, wide = (a[2] + (b[2] - a[2]) * t) * w.side * w.dir, tx = a[0] + dx * t - dz / l * wide, tz = a[1] + dz * t + dx / l * wide, q = w.b, e = Math.min(1, dt * 0.35); if (q._far === undefined) { q.x = tx; q.z = tz; q._far = 1; } const px = q.x, pz = q.z; q.x += (tx - q.x) * e + dx / l * w.dir * w.v * dt * (1 - e); q.z += (tz - q.z) * e + dz / l * w.dir * w.v * dt * (1 - e); const want = Math.atan2(-(q.x - px), -(q.z - pz)); if (Math.hypot(q.x - px, q.z - pz) > 1e-4) { let d = want - q.h; d -= 6.28319 * Math.round(d / 6.28319); q.h += d * Math.min(1, dt * 0.8 + (q._turned ? 0 : 1)); q._turned = 1; } q.v = w.v; } });
-  void MARKET; void wrap; void clamp01; yield* fireflies(kit);
+  // what is heard where he is: the loops of audio.js go by these numbers, 0 to 1
+  kit.scenery.heard = HEARD; const W = {}; let next = 0; kit.later(() => { for (const k in HEARD) HEARD[k] = 0; });
+  kit.each((camera, time) => { if (time < next && time > next - 1) return; next = time + 0.2; const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), low = 1 - smooth(50, 420, c.y - Math.max(0, h(x, z))), night = clamp01(((kit.lamps?.value ?? 0) - 2.5) / 2.5), ashore = smooth(-300, 300, inland(x, z)), shore = kit.land.A?.water ? kit.land.A.water(x, z, W) : -999; let fall = 0; for (const f of FALLS) fall = Math.max(fall, clamp01(1 - Math.hypot(x - f.x, z - f.z, (c.y - 200) * 0.7) / (700 + 6 * f.wide)) * Math.min(1, 0.45 + f.wide / 600));
+    HEARD.jungle = low * ashore * (1 - night); HEARD.jungleNight = low * ashore * night; HEARD.frogs = low * night * ashore * smooth(-260, -20, shore); HEARD.greatFall = fall * fall; HEARD.market = clamp01(1.3 - Math.hypot((x - MARKET.x) / 700, (z - 8900) / 420)) * low; });
+  yield* fireflies(kit);
 }
 // Fireflies: points of green gold that breathe, in a net of cells round the eye wherever a bank is (the land's own heights say so: a metre to nine over water that is near), by night and lower than 260 m
 const FLY_VERT = /* glsl */`
