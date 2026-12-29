@@ -54,7 +54,7 @@ function paint(far, life, lights, cars, keep) {
             } }
           diffuseColor.rgb *= vTag.x < 0.999 ?`)
       // (black iron drinks the sun: half of it, and more of the red)
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.40, 0.47, 0.60), iron9); reflectedLight.directSpecular *= mix(vec3(1.0), vec3(0.42, 0.46, 0.55), iron9);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.40, 0.47, 0.60), iron9); reflectedLight.directSpecular *= mix(vec3(1.0), vec3(0.16, 0.19, 0.25), iron9); reflectedLight.indirectSpecular *= mix(vec3(1.0), vec3(0.42, 0.48, 0.58), iron9);')
       // (his fires: whatever is redder than it is blue breathes with uKeep.w)
       .replace('totalEmissiveRadiance += vColor.rgb * vTag.y * (uSea > 1.5 ? uLights : uLights * uLights)', 'float hot9 = step(vColor.b * 9.0, vColor.r) * step(0.05, vTag.y), burn9 = texture2D(uGrit, vec2(vShip.z * 0.033 + uKeep.w * 0.21, vShip.y * 0.05 - uKeep.w * 0.4)).r; totalEmissiveRadiance += mix(vColor.rgb, mix(vec3(1.0, 0.10, 0.012), vec3(1.0, 0.36, 0.07), clamp((burn9 - 0.45) * 3.0 + 0.4 * uKeep.w - 0.2, 0.0, 1.0)) * (0.6 + 0.9 * burn9) * uKeep.w, hot9) * step(0.05, vTag.y) * vTag.y * (uLights * uLights)');
   };
