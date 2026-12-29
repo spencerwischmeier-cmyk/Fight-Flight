@@ -115,8 +115,8 @@ const GROUND_WORDS = /* glsl */`
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
     // (it is split from top to bottom, here and there by a crack as wide as a house, between those by finer ones; and from a mile off it is as rough as it is close by)
-    { float some9 = wall8 * smoothstep(0.36, 0.52, u8 + 0.5 * (fine - 0.5)) * (1.0 - smoothstep(3.0, 5.0, metres)), a9 = some9 > 0.01 ? abs(drawn(side8, vec2(0.7 * wet1, 0.11), 233.0, 2600.0, y8, 2, 0.0) - 0.5) : 1.0, b9 = some9 > 0.01 && metres < 2.2 ? abs(drawn(side8, vec2(wet1, 0.47), 79.0, 700.0, y8, 0, 0.0) - 0.5) : 1.0, thin9 = max(metres, 0.8);
-      float split9 = max((1.0 - smoothstep(0.010 * thin9, 0.030 * thin9, a9)) * min(1.0, 2.4 / thin9), 0.62 * (1.0 - smoothstep(0.016 * thin9, 0.050 * thin9, b9)) * min(1.0, 1.1 / thin9) * smoothstep(2.2, 1.4, metres)); alb *= (0.90 - 0.52 * some9 * split9) * clamp(1.0 + 0.85 * face, 0.55, 1.6); }
+    { float some9 = wall8 * smoothstep(0.36, 0.52, u8 + 0.5 * (fine - 0.5)) * (1.0 - smoothstep(2.4, 3.6, metres)), a9 = some9 > 0.01 ? abs(drawn(side8, vec2(0.7 * wet1, 0.11), 233.0, 2600.0, y8, 2, 0.0) - 0.5) : 1.0, b9 = some9 > 0.01 && metres < 1.1 ? abs(drawn(side8, vec2(wet1, 0.47), 79.0, 700.0, y8, 0, 0.0) - 0.5) : 1.0, thin9 = max(metres, 0.8);
+      float split9 = max((1.0 - smoothstep(0.010 * thin9, 0.030 * thin9, a9)) * min(1.0, 2.4 / thin9), 0.62 * (1.0 - smoothstep(0.016 * thin9, 0.050 * thin9, b9)) * min(1.0, 1.1 / thin9) * smoothstep(1.1, 0.7, metres)); alb *= (0.90 - 0.52 * some9 * split9) * clamp(1.0 + 0.85 * face, 0.55, 1.6); }
     // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
     { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8; }
   }
