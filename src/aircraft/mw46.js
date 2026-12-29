@@ -82,7 +82,7 @@ export function* steps({ far = false } = {}) {
       // the whole front of the moon, from the body's edge to the tip, is bare metal, as wide as a hand; so are the two small ones behind
       { kind: 'titanium', on: 'both', from: [6.0, 6], pts: [...edge(GLOVE_LE, 0.95, JOIN[0], 8, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, -0.07), ...edge(LE, JOIN[0] + 0.1, TIP_X, 20, 0.12).reverse(), ...edge(GLOVE_LE, 0.95, JOIN[0], 8, 0.12).reverse()] },
       { kind: 'titanium', on: 'both', from: [2.4, 8], pts: [...edge(TAIL_LE, 1.0, TAIL_TIP, 10, -0.06), ...edge(TAIL_LE, 1.0, TAIL_TIP, 10, 0.1).reverse()] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.8, 4.75], [-0.6, 4.5], [-0.3, 4.75], [0, 4.5], [0.3, 4.75], [0.6, 4.5], [0.8, 4.75], [0.8, 5.9], [-0.8, 5.9]], from: [0, 5.9] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.8, 4.92], [-0.6, 4.78], [-0.4, 4.92], [-0.2, 4.78], [0, 4.92], [0.2, 4.78], [0.4, 4.92], [0.6, 4.78], [0.8, 4.92], [0.8, 5.9], [-0.8, 5.9]], from: [0, 5.9] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.5], [0.12, -6.5], [0.42, -5.4], [0.46, -4.8], [-0.46, -4.8], [-0.42, -5.4]] },
     ],
     vents: [[0.36, 3.6, 'top', 0.2], [-0.36, 3.6, 'top', 0.2]],
