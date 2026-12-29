@@ -125,7 +125,7 @@ export class Weather extends High {
     const f = this.facts, P = this.C.player; if (n === 0) { this._fish(dt); return; }
     if (n === 1) { const q = this.map(P.pos), h = this.land(P.pos.x, P.pos.z); f.total = 0; f.complete = !P.dead && P.pos.y < 1230 && P.pos.y - h < 900; if (P.pos.y < SEA - 100 && Math.hypot(q.x - 1400, q.z - 8000) < 1700) this.once('w51Down', 6, 0, 6); else this._mind(dt); return; }
     this._look(dt); const left = this.fallen(this.posts, () => { this.guns++; }), wag = this.fallen(this.cars, () => { this.boxes = (this.boxes ?? 0) + 1; if (this.boxes === 1) this.once('w51Chain', 7, 1.1, 6); });
-    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1) this.once('v51Phone', 6, 0.5, 9); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
+    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1 && this.once('v51Phone', 6, 1.6, 9)) this.tell.boom?.(this.here(...p2(foot(40, 180)), FOOT.y + 6, _v), 1, 'oldPhone'); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
   }
   points(put, n) {
     if (n <= 0) { for (const f of this.fish) if (f.state === 'swell') put(f.x, f.top + 30, f.z, 'Coming up'); return; }
