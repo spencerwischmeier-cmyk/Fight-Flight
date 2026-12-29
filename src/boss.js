@@ -103,12 +103,13 @@ export class Stage {
   }
   // Something else than a boss that is worth a look (a wall of ice coming down): the eye stands at `eye` and looks at `at` (a Vector3 whoever asked moves on), for `s` seconds; his aircraft flies on level and unhurt, no
   // card; any button ends it after a second. false: not now
-  glimpse({ s = 3.4, eye, at, fov = 50 } = {}) {
+  glimpse({ s = 3.4, eye, at, fov = 50, hold = null } = {}) {
     if (this.film || !this.films || !eye || !at || !globalThis.document?.body?.classList || !game.rig || game.started === false || game.combat?.player.dead || game.replay?.on) return false;
-    this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov }); this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
+    this._begin([{ s }], true); Object.assign(this.film, { glimpse: true, at3: at, fov, hold: this.F?.busy ? hold : null });          // (hold: a station, as T.station: meanwhile he is put there before the boss, and has it in front of him when it is over)
+    this.film.eye.copy(eye); if (game.world) game.world.reset = true; return true;
   }
   skip() { if (this.film && this.film.t > (this.film.glimpse ? 1 : 2)) this._cut(); }
-  _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); if (!was.end && !was.glimpse) this._aim(); }
+  _cut() { if (!this.film) return; const was = this.film; this.film = null; if (this.view && game.rig?.mode === 'chase') game.rig.mode = this.view; this.view = null; this.peace = PEACE; document.body?.classList.remove('bossfilm'); this._card(false); if (game.rig && !(was.t >= was.all - 0.05 && !was.end)) game.rig.started = false; if (game.world && !(was.t >= was.all - 0.05 && !was.end)) game.world.reset = true; const P = game.combat?.player; if (P) P.invuln = Math.max(P.invuln, PEACE); if (!was.end && !was.glimpse || was.hold) this._aim(); }
   // (and what he is aiming at is a part of it, the one nearest his nose of those the step is about: not a fighter somewhere behind him)
   _aim() { const C = game.combat, f = game.flight; if (!this.F?.busy || C.target?.own === this.F) return; let best = null, most = -2; for (const e of this.F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward); if (c > most) { most = c; best = e; } } if (best) { C.target = best; C.lock = 0; C.locked = false; C.picked = true; } }
   _card(up) {
@@ -126,13 +127,13 @@ export class Stage {
     let y = 0; if (C.ground) for (const s of [1, 2.5, 4]) if (C.ground(fl.pos.x + fl.forward.x * fl.speed * s, fl.pos.z + fl.forward.z * fl.speed * s) > fl.pos.y + fl.forward.y * fl.speed * s - 260) y = 0.6;          // (never into a hill while he looks elsewhere)
     if (f.end && this.F && fl.heading != null && f.t > 0.3) { const to = Math.atan2(fl.pos.x - this.F.pos.x, fl.pos.z - this.F.pos.z), d = Math.atan2(Math.sin(to - fl.heading), Math.cos(to - fl.heading)); fl.heading += clamp(d < 0 ? 0.6 : -0.6, -0.42 * dt, 0.42 * dt); fl._sync?.(); }          // (at its end: away from what is coming down)
     this.hands.y = y; this.hands.brake = 0; if (!f.end) C.gunHeat = Math.max(C.gunHeat ?? 0, 0.2);          // (nor does his gun go off by itself at what he is only shown)
-    if (!f.end && !f.glimpse) this._stand(fl);
+    if (!f.end && !f.glimpse || f.hold) this._stand(fl);
     if ((!f.glimpse && !this.F?.busy) || P.dead || f.t >= f.all || (f.t > (f.glimpse ? 1 : 2) && this._pressed())) this._cut();
   }
   // Where he will be when the picture is his again: right in front of it, his nose on it, so near that it takes more than half the picture's width (`fills`), off its bow and level with the middle of it. He is held there, beside the ship as it
   // moves, for as long as the film runs: whoever ends it early is there too. T.station: { bow: degrees off its bow, up: metres over its own middle (`pos`), fills }
   _stand(fl) {
-    const f = this.film, F = this.F, C = game.combat, P = C.player, S = this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
+    const f = this.film, F = this.F, C = game.combat, P = C.player, S = f.hold ?? this.T.station ?? STATION; if (!F || !fl.heading && fl.heading !== 0) return;
     if (!f.spot) {
       const right = _a.set(Math.cos(F.heading), 0, -Math.sin(F.heading)).dot(_b.subVectors(P.pos, F.pos)) < 0 ? -1 : 1, W = game.world, aspect = W?.width && W?.height ? W.width / W.height : 2; let best = null;
       for (const side of [right, -right]) {
