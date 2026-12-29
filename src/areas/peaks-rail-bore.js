@@ -5,6 +5,7 @@
 // middle of the thing; sparks(k); at(s, u, v) = a place in the world's metres from the country's middle.
 import { LINE, TUNNELS, BORE, at } from './peaks-line.js';
 import { lampMesh } from './peaks-rail-look.js';
+import { SEA_VEILS } from './cloud-sea.js';
 import { line } from '../train.js';
 import { game } from '../game.js';
 const MID = 32768, { sin, cos, PI, abs, hypot, min, max, floor, round } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = d => d - 65536 * round(d / 65536);
@@ -58,8 +59,8 @@ void main() {
 }`;
 // a mouth seen from outside: for each point of the opening the way of the eye is followed until it meets wall, vault or floor
 const DOOR_VERT = /* glsl */`
-precision highp float; attribute vec4 aWay; attribute vec4 aAxis; attribute vec4 aTun; attribute vec2 aMore; varying vec3 vP, vR; varying float vDust; varying vec4 vAir4; uniform float uHazeB; varying vec4 vTun; varying vec2 vMore;
-void main() { vec2 q = position.xz + 32768.0; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, position.y, q.y) - cameraPosition; vP = aWay.xyz; vR = vec3(w.x * aAxis.x + w.z * aAxis.y, w.y, w.x * aAxis.z + w.z * aAxis.w); vDust = length(w); vTun = aTun; vMore = aMore; vAir4 = vec4(0.0); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * w, 1.0); }`;
+precision highp float; attribute vec4 aWay; attribute vec4 aAxis; attribute vec4 aTun; attribute vec2 aMore; varying vec3 vP, vR, vAt; varying float vDust; varying vec4 vAir4; uniform float uHazeB; varying vec4 vTun; varying vec2 vMore;
+void main() { vec2 q = position.xz + 32768.0; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, position.y, q.y) - cameraPosition; vP = aWay.xyz; vAt = w + cameraPosition; vR = vec3(w.x * aAxis.x + w.z * aAxis.y, w.y, w.x * aAxis.z + w.z * aAxis.w); vDust = length(w); vTun = aTun; vMore = aMore; vAir4 = vec4(0.0); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * w, 1.0); }`;
 const DOOR_FRAG = /* glsl */`
 #define uTun tunNow
 #define uCurve moreNow.x
@@ -67,7 +68,8 @@ const DOOR_FRAG = /* glsl */`
 vec4 tunNow, hallNow; vec2 moreNow;
 ${INNER.replace('uniform vec4 uTun, uHall, uGo;', 'uniform vec4 uGo;').replace('uniform float uTime, uCurve;', 'uniform float uTime;')}
 ${/* the air between, as the land has it */''}
-varying vec3 vP, vR; varying float vDust; varying vec4 vAir4, vTun; varying vec2 vMore; uniform vec3 uAirIs; uniform float uHazeB;
+varying vec3 vP, vR, vAt; varying float vDust; varying vec4 vAir4, vTun; varying vec2 vMore; uniform vec3 uAirIs; uniform float uHazeB; uniform vec2 uVeilRes; uniform sampler2D uCloudTex;
+${SEA_VEILS}
 void main() {
   tunNow = vTun; moreNow = vMore; hallNow = vec4(1e6, 1e6, 0.0, 0.0); vec3 r = normalize(vR), p0 = vP, n = vec3(0.0, 1.0, 0.0); float in1 = vMore.y, t = 0.0, what = 1.0, c = 0.0; if (r.z * in1 < 0.02) r.z = 0.02 * in1;
   for (int i = 0; i < 3; i++) { float tf = r.y < -1e-4 ? -p0.y / r.y : 1e5, tw = abs(r.x) > 1e-5 ? ((sign(r.x) * uTun.z + c) - p0.x) / r.x : 1e5; vec2 o = vec2(p0.x - c, p0.y - uTun.w), e = r.xy; float A = dot(e, e), B = dot(o, e), C = dot(o, o) - uTun.z * uTun.z, D = max(B * B - A * C, 0.0), tv = A > 1e-8 ? (-B + sqrt(D)) / A : 1e5, yw = p0.y + r.y * tw; float ts = yw < uTun.w ? tw : tv; t = max(min(tf, ts), 0.0); what = tf < ts ? 1.0 : 0.0; float s1 = t * r.z; c = uCurve * s1 * s1 * 0.5; }
@@ -75,7 +77,7 @@ void main() {
   vec3 p = p0 + r * min(t, 4000.0); n = what > 0.5 ? vec3(0.0, 1.0, 0.0) : p.y < uTun.w ? vec3(-sign(p.x - c), 0.0, 0.0) : -normalize(vec3(p.x - c, p.y - uTun.w, 0.0)); p.x -= c; float d = vDust + t, px = d * 0.0016 / max(0.12, abs(dot(n, r)));
   vec3 col = mix(mix(airIn(inner(p, n, r, what, min(px, d * 0.02)), t, p.z), vec3(0.006, 0.005, 0.0045), gone1), uAirIs * mix(vec3(0.42, 0.46, 0.44), vec3(1.45), smoothstep(-0.05, 0.015, r.y)), out1 * (1.0 - gone1)); float first = uTun.x + 20.0, at0 = in1 > 0.0 ? 0.0 : floor((uTun.y - first - 5.0) / ${EVERY}.0);
   for (int i = 0; i < 9; i++) { float s = first + ${EVERY}.0 * (at0 + in1 * float(i)), far = (s - p0.z) * in1; if (far < 0.0) continue; float bend = uCurve * far * far * 0.5; for (int j = 0; j < 2; j++) { vec3 l = vec3((float(j) * 2.0 - 1.0) * (uTun.z - ${LAMP_IN}) + bend, ${LAMP_V}.0, s) - p0; float a = dot(l, r), size = max(1.7, (vDust + a) * 0.0022); vec3 o = l - r * a; col += lampHue(s) * exp(-dot(o, o) / (size * size)) * 2.6; } }
-  gl_FragColor = vec4(mix(uAirIs, col, exp(-vDust * uHazeB)), 1.0);
+  vec3 seen1 = mix(uAirIs, col, exp(-vDust * uHazeB)); if (uCloudSea.w > 0.5) seen1 = throughSea(seen1, vAt, vDust); gl_FragColor = vec4(seen1, 1.0);
 }`;
 
 export async function build(kit) {
@@ -118,7 +120,7 @@ export async function build(kit) {
     let k = 3; for (let s = a + 22; s < b - 18; s += 13) { k = (k * 7 + 5) % 11; const u = e * (U1 - 12 - (k % 3) * 3), w = 3 + k % 4, v = 3 + (k * 3) % 6; box(s - w, s + w, u - 3.4, u + 3.4, 0, v, k % 3 ? [0.16, 0.115, 0.07] : [0.12, 0.13, 0.11]); if (k % 2) box(s - w * 0.6, s + w * 0.7, u - 2.6, u + 2.4, v, v + 3.4, [0.18, 0.13, 0.08]); }
   }
   const g = new T.BufferGeometry(), F32 = (n, a, s) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), s)); F32('position', pos, 3); F32('normal', nor, 3); F32('aWay', way, 4); F32('aHue', hue, 4); g.setIndex(new T.BufferAttribute(pos.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); await later();
-  const V4 = (...a) => ({ value: new T.Vector4(...a) }), own = { uTun: V4(0, 1, 75, 55), uHall: V4(1e6, 1e6, 0, 0), uGo: V4(1, 0, 1e6, 1e6), uDayIn: { value: new T.Vector3(1, 1, 1) }, uFlashAt: { value: new T.Vector3() }, uCurve: { value: 0 }, uCam: { value: new T.Vector3() }, uAxis: V4(1, 0, 0, 1), uBeam: { value: 0 }, uFore: { value: new T.Vector3(0, 0, -1) }, uNoise: U.uNoise ?? L.uNoise, uTime: U.uTime ?? L.uTime, uHazeB: U.uHazeB ?? L.uHazeB, uAirIs: { value: new T.Vector3(0.5, 0.6, 0.7) } };
+  const V4 = (...a) => ({ value: new T.Vector4(...a) }), own = { uTun: V4(0, 1, 75, 55), uHall: V4(1e6, 1e6, 0, 0), uGo: V4(1, 0, 1e6, 1e6), uDayIn: { value: new T.Vector3(1, 1, 1) }, uFlashAt: { value: new T.Vector3() }, uCurve: { value: 0 }, uCam: { value: new T.Vector3() }, uAxis: V4(1, 0, 0, 1), uBeam: { value: 0 }, uFore: { value: new T.Vector3(0, 0, -1) }, uNoise: U.uNoise ?? L.uNoise, uTime: U.uTime ?? L.uTime, uHazeB: U.uHazeB ?? L.uHazeB, uAirIs: { value: new T.Vector3(0.5, 0.6, 0.7) } }; for (const k of ['uVeilRes', 'uCloudTex', 'uWeather', 'uCloudDist', 'uDrift', 'uCloudSea']) own[k] = U[k] ?? L[k];
   const C0 = at((BORE.from + BORE.to) / 2, {}), body = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'the tunnels inside', vertexShader: VERT, fragmentShader: FRAG, uniforms: own, side: T.DoubleSide }))); body.name = 'the tunnels inside'; body.frustumCulled = false; body.visible = false; kit.group.add(body); kit.later(() => g.dispose());
   // the mouths from outside
   { const P = [], W = [], A = [], Q = [], M = [], I = []; for (const t of TUNNELS) for (const e of [1, -1]) { const s = e > 0 ? t.from : t.to, r = t.w / 2, foot = t.h - r, o = P.length / 3, n = 14; at(s, F); const cs = cos(F.heading), sn = sin(F.heading), kk = legCurve(s + e * 200), put = (u, v) => { const S = s + e * 3; const p = LINE.place(S, u, v); P.push(p.x, p.y, p.z); W.push(u, v, S, 0); A.push(cs, -sn, -sn, -cs); Q.push(t.from, t.to, r, foot); M.push(kk, e); };
@@ -130,10 +132,10 @@ export async function build(kit) {
   kit.each((camera, time, dt) => {
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), b = LINE.beside(x, z, c.y, B), G = own.uGo.value; let t = null; if (b) for (const q of TUNNELS) if (b.s > q.from + 2.5 && b.s < q.to - 2.5 && b.up > -8 && b.up < q.h + 3) { const w = LINE.tube(q, b.s, F); if (b.side < w.right + 3 && b.side > -w.left - 3) t = q; }
     // (he is in it already and the eye, behind him, is not: it sees in through the mouth as if it were. And looking in from there, what the land does behind the portal would stand in the way: it is left out)
-    let way1 = 0; if (!t && b && game.flight) { const f = game.flight.pos, q = LINE.beside(wrap(f.x - MID), wrap(f.z - MID), f.y, F); if (q) for (const o of TUNNELS) if (q.s > o.from - 1 && q.s < o.to + 1 && q.up > -4 && q.up < o.h && abs(q.side) < o.w / 2 + 2 && (abs(b.s - o.from) < 110 || abs(b.s - o.to) < 110)) t = o; }
+    let way1 = 0, outside = !t; if (!t && b && game.flight) { const f = game.flight.pos, q = LINE.beside(wrap(f.x - MID), wrap(f.z - MID), f.y, F); if (q) for (const o of TUNNELS) if (q.s > o.from - 1 && q.s < o.to + 1 && q.up > -4 && q.up < o.h && abs(q.side) < o.w / 2 + 2 && (abs(b.s - o.from) < 110 || abs(b.s - o.to) < 110)) t = o; }
     if (t) { camera.getWorldDirection(Fo); way1 = -(Fo.x * sin(b.heading) + Fo.z * cos(b.heading)); const low = b.s - t.from < 75, high = t.to - b.s < 75; if (low && way1 > 0.25 || high && way1 < -0.25) { const K = kit.land; for (const l of K.lots ?? []) l.mesh.visible = false; if (K.tall) K.tall.mesh.visible = false; for (const k of K.scatter?.kinds ?? []) { k.body.visible = false; if (k.dark) k.dark.visible = false; } } }
     { const sl = L.uSunLow?.value ?? U.uSunLow?.value, am = L.uAmbSky?.value ?? U.uAmbSky?.value, sk = (L.uSunK ?? U.uSunK)?.value ?? 1, ak = (L.uAmbK ?? U.uAmbK)?.value ?? 1; if (sl && am) { day.set(num(sl, 0) * sk * 0.10 + num(am, 0) * ak * 1.3, num(sl, 1) * sk * 0.10 + num(am, 1) * ak * 1.3, num(sl, 2) * sk * 0.10 + num(am, 2) * ak * 1.3); own.uAirIs.value.set(num(am, 0) * ak * 1.7, num(am, 1) * ak * 1.7, num(am, 2) * ak * 1.7); } }
-    G.x += clamp(want.lamps - G.x, -dt * 2.4, dt * 2.4); G.y += clamp(want.red - G.y, -dt * 2, dt * 2); me.inside = t?.id ?? null; me.s = b ? b.s : 0; body.visible = lit.m.visible = !!t; kit.railDoors.visible = !t;
+    G.x += clamp(want.lamps - G.x, -dt * 2.4, dt * 2.4); G.y += clamp(want.red - G.y, -dt * 2, dt * 2); me.inside = t?.id ?? null; me.s = b ? b.s : 0; body.visible = lit.m.visible = !!t; kit.railDoors.visible = !(t && outside);
     // (looking out, nothing of the hill behind the portal may stand in the opening: the land's corners there go under the floor. Only for the mouth he is nearer to or looks at)
     if (L.uDoorY) { if (!t) L.uDoorY.value = 0; else { const up = way1 > 0, S = up ? t.to : t.from, e = up ? -1 : 1, p = LINE.place(S, 0, 0, F); L.uDoor.value.set(p.x, p.z, -sin(p.heading) * e, -cos(p.heading) * e); L.uDoorY.value = p.y - 5; } }
     if (!t) { own.uBeam.value = 0; lastId = ''; return; }

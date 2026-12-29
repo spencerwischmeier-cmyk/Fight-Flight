@@ -92,7 +92,7 @@ void main() {
     h = landAt(at);
 #ifdef BEDDED
     bedded(at, cell * (1.0 + k), h);
-    if (uDoorY > 0.0) { vec2 in1 = at - uDoor.xy; float deep1 = dot(in1, uDoor.zw); if (deep1 > -1.0 && deep1 < 190.0 && abs(in1.x * uDoor.w - in1.y * uDoor.z) < 150.0) h = min(h, uDoorY); }      // (for whoever looks out of a tunnel, the hill behind its portal lies under the floor: RAIL)
+    if (uDoorY > 0.0) { vec2 in1 = at - uDoor.xy; float deep1 = dot(in1, uDoor.zw); if (deep1 > -1.0 && deep1 < 190.0 && abs(in1.x * uDoor.w - in1.y * uDoor.z) < 150.0) h = min(h, uDoorY - 0.08 * max(deep1, 0.0)); }      // (for whoever looks out of a tunnel, the hill behind its portal lies under the floor: RAIL)
 #endif
   }
   vec3 from = vec3(at.x - uEye.x, h - cameraPosition.y, at.y - uEye.z);
