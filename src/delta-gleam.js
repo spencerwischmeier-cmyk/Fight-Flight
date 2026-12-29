@@ -9,7 +9,7 @@ void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * dist); vAt = position.xy; vSort = aMore.y; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left;
   if (aMore.y > 2.5) { vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5); p = lamp + r * position.x * aAt.w + vec3(0.0, position.y * aMore.x, 0.0); bright *= smoothstep(150.0, 900.0, dist); }
   else if (aMore.y > 1.5) { p = (lamp + vec3(position.x * aAt.w, 0.4, position.y * aAt.w)) * 0.99; bright *= smoothstep(5200.0, 3000.0, dist); }
-  else if (aMore.y > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0042); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 260.0 / dist + 0.25); }
+  else if (aMore.y > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0026 * (1.0 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 260.0 / dist + 0.25); }
   else {
     // (what is seen is the lamp turned over in the water, as deep under it as it hangs above, drawn out up and down by the ripples: a strip square to the look, laid on the water where each of its corners is seen)
     float up = max(cameraPosition.y - aMore.x, 0.3), hang = max(aAt.y - aMore.x, 0.2); vec3 deep = vec3(lamp.x, -up - hang, lamp.z); float far = length(deep), high = max(hang * 0.95 + aAt.w * 0.5, far * 0.004), wide = max(aAt.w * 0.30 + 0.035 * hang, far * 0.0011); vec3 r = normalize(vec3(-lamp.z, 0.0, lamp.x) + 1e-5);
