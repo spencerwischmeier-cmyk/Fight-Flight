@@ -29,7 +29,7 @@ export const LASTTRAIN = {
   words: { 'Red lamp': 'RED LAMP', 'Tank wagons': 'ON THE RAILS', 'Searchlight': 'LIGHT', 'The train': 'TRAIN', 'Fly past the windows': 'WINDOWS' },
   goal: { island: 'The Harp', reach: 12000 },
   start: { at: { ...over(start, 430), toward: look0 } },
-  train: { hp: { easy: 2300, normal: 1900, hard: 2400 }, climbs: { easy: 14, normal: 18, hard: 21 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
+  train: { hp: { easy: 2300, normal: 2150, hard: 2400 }, climbs: { easy: 14, normal: 18, hard: 21 }, v: 66, dark: 82, coaches: 8, see: { easy: 3900, normal: 3500, hard: 3100 } },
   calls: { win: 'b59Win' },
   phases: [
     {
