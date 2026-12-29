@@ -6,7 +6,6 @@ import standIn from './airframe-sj50.js';
 export default {
   id: 'td28', name: 'TD-28 Thistledown', short: 'Thistledown', kind: 'Flight leader', price: Infinity, prize: 'clear-nightwharf', serial: 'TD 28-095',
   act: 1, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Its wingtips are two aircraft of their own. Let them go.',
   won: 'The Thistledown is yours. That makes three of you. Try to agree.',
   trait: { word: 'LET GO', how: 'press', say: 'Its wingtips fly off and shoot what you shoot' },
