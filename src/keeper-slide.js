@@ -10,6 +10,7 @@ import { readyFalls, drawFalls, hideFalls } from './north-white.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), rnd = (k = 1) => (Math.random() * 2 - 1) * k, STEP = 40, EYE = 45, _c = new THREE.Vector3();
 export const HIGH = 190, POURS = 0.55;          // metres over it: whoever is higher is safe. (Over a cliff it does not follow the rock: it pours out and comes down no steeper than this)
 const live = []; let shown = false;
+const falls = () => { const F = game.jet?.scene?.add && globalThis.document ? readyFalls() : null; if (F) F.live ||= 1; return F; };          // (live: it counts only what its own slides throw, and would go to sleep over ours)
 const hear = (name, pos, gain = 1, ref = 5000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, lag: 0, ...more }) ?? null; } catch (e) { return null; } };
 // which way it goes down there, and how steeply: [east, south, metres for each metre]
 const lean = (G, x, z, o) => { const a = (G(x - EYE, z) - G(x + EYE, z)) / (2 * EYE), b = (G(x, z - EYE) - G(x, z + EYE)) / (2 * EYE), l = Math.hypot(a, b) || 1e-6; o[0] = a / l; o[1] = b / l; o[2] = l; return o; }, _o = [0, 0, 0];
@@ -34,7 +35,7 @@ export class Slide {
   // is this place in it, or in what is still to come down?
   within(p) { const q = this.along(p.x, p.z); return !this.done && q.side < this.half(q.s) && p.y < q.y + HIGH && q.s > this.front - 420; }
   step(dt) {
-    if (this.done) return; const was = this.t, t = this.t += dt, C = this.C; if (t < 0) return; const F = game.jet?.scene?.add && globalThis.document ? readyFalls() : null, P = this.P;
+    if (this.done) return; const was = this.t, t = this.t += dt, C = this.C; if (t < 0) return; const F = falls(), P = this.P;
     if (was <= 0) {          // it strikes: a flash on the wall, a black flower of rock, and the crack that comes a breath later
       this.at(0, _c); _c.y += 20; C.explode?.(_c, 9); C._spawn?.('flash', _c, 0, 0, 0, 0.35, 90, 320); for (let i = 0; i < 16; i++) C._spawn?.('smoke', _c, rnd(46), 20 + 50 * Math.random(), rnd(46), 4 + 2 * Math.random(), 40, 190); for (let i = 0; i < 5; i++) C._spawn?.('fire', _c, rnd(40), 30 * Math.random(), rnd(40), 1.4, 50, 150);
       hear('bigBoom', _c, 1.4, 7000, { rate: 0.7 }); hear('thunderNear', _c, 1, 6000, { rate: 0.6 }); game.rig?.knock?.(0.02 * clamp(1.6 - _c.distanceTo(C.player.pos) / 2500, 0.15, 1)); game.haptics?.pulse?.(1, 0.6, 700);
@@ -57,9 +58,9 @@ export function mountain(x, z, o = {}) { const C = o.C ?? game.combat, s = new S
 export const slides = live, readySlides = () => { if (game.jet?.scene?.add && globalThis.document) readyFalls(); };          // (its picture is fetched as a briefing is read, or the first snow would fall unseen)
 export const clearSlides = () => { live.length = 0; if (shown && globalThis.document) hideFalls(); shown = false; };
 // (a little snow that lets go by itself, off a wall near (x, z): what comes before it is seen)
-export function sheds(x, z, k = 1) { const G = game.combat?.ground, F = G && game.jet?.scene?.add && globalThis.document ? readyFalls() : null; if (!F) return; shown = true; lean((a, b) => Math.max(0, G(a, b) ?? 0), x, z, _o); if (_o[2] < 0.2) return; const y = G(x, z), dx = _o[0], dz = _o[1]; for (let i = 0; i < 5; i++) { const u = rnd(70 * k); F.puff(x - dz * u, y + 14, z + dx * u, dx * (34 + 20 * i), -(30 + 16 * i) * _o[2], dz * (34 + 20 * i), 4.5 + 3 * Math.random(), 18 * k, (56 + 34 * Math.random()) * k, 0.9, 0.42); } }
-export const breathOf = (x, y, z, r) => { const F = game.jet?.scene?.add && globalThis.document ? readyFalls() : null; if (F) { shown = true; F.breath(x, y, z, r); } };
-export const cloud = (...a) => { const F = game.jet?.scene?.add && globalThis.document ? readyFalls() : null; if (F) { shown = true; F.puff(...a); } };
+export function sheds(x, z, k = 1) { const G = game.combat?.ground, F = G && falls(); if (!F) return; shown = true; lean((a, b) => Math.max(0, G(a, b) ?? 0), x, z, _o); if (_o[2] < 0.2) return; const y = G(x, z), dx = _o[0], dz = _o[1]; for (let i = 0; i < 5; i++) { const u = rnd(70 * k); F.puff(x - dz * u, y + 14, z + dx * u, dx * (34 + 20 * i), -(30 + 16 * i) * _o[2], dz * (34 + 20 * i), 4.5 + 3 * Math.random(), 18 * k, (56 + 34 * Math.random()) * k, 0.9, 0.42); } }
+export const breathOf = (x, y, z, r) => { const F = falls(); if (F) { shown = true; F.breath(x, y, z, r); } };
+export const cloud = (...a) => { const F = falls(); if (F) { shown = true; F.puff(...a); } };
 on('tick', dt => { for (let i = live.length - 1; i >= 0; i--) { live[i].step(dt); if (live[i].done) live.splice(i, 1); } });
 on('frame', () => { if (shown) drawFalls(); });
 on('mission:start', clearSlides); on('end', clearSlides);
