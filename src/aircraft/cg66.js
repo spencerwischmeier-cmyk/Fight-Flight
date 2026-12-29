@@ -145,7 +145,7 @@ const HAM = [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4];
 function brow(g, isTop, R) {
   for (const s of [1, -1]) for (let x = 0.12; x < 2.3; x += 0.085) {
     const a = HLE(x) + 0.26, b = Math.min(HTE(x) - 0.12, a + 0.5); if (b - a < 0.1) continue;
-    g.fillStyle = `rgba(${120 + 40 * R()},${84 + 26 * R()},${44},0.5)`; g.fillRect(s * x - 0.026, a, 0.052, b - a); g.fillStyle = 'rgba(20,21,20,0.85)'; g.fillRect(s * x - 0.013, a + 0.03, 0.026, b - a - 0.06);
+    g.fillStyle = `rgba(${120 + 40 * R() | 0},${84 + 26 * R() | 0},44,0.5)`; g.fillRect(s * x - 0.026, a, 0.052, b - a); g.fillStyle = 'rgba(20,21,20,0.85)'; g.fillRect(s * x - 0.013, a + 0.03, 0.026, b - a - 0.06);
   }
   for (const s of [1, -1]) {
     // (what moves is of another make than what it hangs on, a shade grayer; and wear along every edge that meets the air)

@@ -2,7 +2,7 @@
 export default {
   coat: { about: "Black with copper in it. Don't touch the hood after a flight.", swatch: ['#26282c', '#3a3d42', '#9a663c'], base: '#292b30', under: '#26282d', surround: '#0f1012', tone: 'deep', rough: 1.1, metal: 0.42, shine: 0.95, other: [0.4, 0.2], dirt: { salt: 0.04 },
     inks: ['150,112,82', '140,106,80', 0.6], touch: '158,104,62',
-    layers: [{ kind: 'fade', col: '#43464c', a: 0.34, seed: 27 }, { kind: 'panels', m: 1, cols: ['#33363b', '#1e2024', '#2f3034'], n: 11, seed: 31, a: 0.75, on: 'top fin bottom' }, { kind: 'lead', on: 'top', w: 0.06, col: 'rgba(128,90,64,0.7)' }, { kind: 'tips', on: 'fin', w: 0.74, col: '#6b4a37' }] },
+    layers: [{ kind: 'fade', col: '#43464c', a: 0.34, seed: 27 }, { kind: 'panels', m: 1, cols: ['#33363b', '#1e2024', '#2f3034'], n: 11, seed: 31, a: 0.75, on: 'top fin bottom' }, { kind: 'lead', on: 'top', w: 0.06, col: 'rgba(128,90,64,0.7)' }, { kind: 'tips', on: 'fin', w: 0.44, col: '#6b4a37' }] },
   metal: [0.85, 0.35],
   gear: { sit: 1.74, nose: { z: -5.0, r: 0.24, w: 0.15, fork: true }, main: { x: 1.5, from: 1.15, z: 1.7, r: 0.33, w: 0.2 }, fold: { nose: [0.4, 0, 0, 88], main: [0.12, 0, 24, 88] } },
   // a storm rider's panel: the charge on a big round dial in the middle, a screen each side

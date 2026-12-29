@@ -70,7 +70,7 @@ export function* steps({ far = false } = {}) {
     yield;
     if (far) continue;
     { const wall = shelf({ body: BODY, nose: NOSE_Z, tail: TAIL_Z }, { sign: s, mouth: MOUTH, lip: LIP, uv: F.uvBottom, plain }); skin.push(...wall.skin); dark.push(...wall.dark); }
-    lights.push(F.bodyStrip(BODY, s, z(3.1), z(3.8), 0.9, 0.94), F.finStrip(fa, 1.44, 1.51));
+    lights.push(F.bodyStrip(BODY, s, z(3.1), z(3.8), 0.9, 0.94), F.finStrip(fa, 1.6, 1.665));
     if (!plain) {
       for (const [z0, z1] of [[z(13.75), z(15.1)]]) skin.push(...door({ sign: s, x0: 0.14, x1: 0.84, z0, z1, body: BODY, uv: F.uvBottom, proud: 0.01 }));
       const sc = scoop({ x: s * 0.44, z: z(9.7), long: 0.55, wide: 0.08, high: 0.06, skinY: BODY.topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
@@ -101,12 +101,12 @@ export function* steps({ far = false } = {}) {
   const ws = [0.8, 1.1, 1.6, 2.4, 3.4, 4.3, TIP_X], WING = [[1.1, LE(1.1)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [2.8, TE(2.8)], [1.1, TE(1.1)]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
-    TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.8), y: 0.95, sx: z(14.2), sy: 0.4, rx: z(15.3), ry: 1.46 },
+    TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.7), y: 0.78, sx: z(14.2), sy: 0.3, rx: z(15.15), ry: 1.27 },
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 2.75, z: z(12.8), tx: 2.75, tz: z(12.9) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: scales,
     zones: [
       { kind: 'fill', on: 'both', pts: [...HOOD.map(([x, q]) => [x + 0.04, q]), ...HOOD.slice().reverse().map(([x, q]) => [x * 0.55, q + 0.05])] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.12, z(14.95)], [-0.8, z(14.75)], [-0.4, z(14.95)], [0, z(14.75)], [0.4, z(14.95)], [0.8, z(14.75)], [1.12, z(14.95)], [1.12, z(15.9)], [-1.12, z(15.9)]], from: [0, z(15.9)] },
-      { kind: 'steel', on: 'fin', pts: [[FIN.le1 - 0.3, FIN_H - 0.3], [FIN.le1 - 0.05, FIN_H], [FIN.te1, FIN_H], [FIN.te1 - 0.1, FIN_H - 0.3]] },
+      { kind: 'steel', on: 'fin', pts: [[FIN.le1 - 0.3, FIN_H - 0.24], [FIN.le1 - 0.05, FIN_H], [FIN.te1, FIN_H], [FIN.te1 - 0.1, FIN_H - 0.24]] },
     ],
     vents: [[0.54, z(14.0), 'top', 0.26], [-0.54, z(14.0), 'top', 0.26], [0.5, z(14.8), 'bottom', 0.2], [-0.5, z(14.8), 'bottom', 0.2]],
     more: [
@@ -124,8 +124,8 @@ function scales(g, isTop, R) {
     for (let row = 0; row < 26; row++) for (let i = 0; i < N; i++) {
       const q = 1.7 + row * 0.215, k = 0.965 - (i + (row % 2) / 2) * 0.072, w = LINES.w(z(q)); if (q > 7.2 || w * k < 0.62 || (isTop && Math.abs(w * k) < 0.7)) continue;
       const x = s * w * k, r = 0.05 + 0.036 * w, zz = z(q), v = 26 + 18 * R(), a = 0.9 - 0.09 * i;
-      g.fillStyle = `rgba(${v},${v},${v + 5},${(0.75 * a).toFixed(2)})`; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0, 7); g.fill();
-      g.strokeStyle = `rgba(${150 + 30 * R()},${98 + 18 * R()},${58},${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
+      g.fillStyle = `rgba(${v | 0},${v | 0},${v + 5 | 0},${(0.75 * a).toFixed(2)})`; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0, 7); g.fill();
+      g.strokeStyle = `rgba(${150 + 30 * R() | 0},${98 + 18 * R() | 0},58,${(0.62 * a).toFixed(2)})`; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, zz, r * 0.62, r, 0, 0.35, Math.PI - 0.35); g.stroke();
     }
     // (the hood's rim is a copper rail, worn bright: from behind it is what one sees of the hood)
     { const E = [2.2, 2.6, 3.3, 4.0, 4.7, 5.4, 6.1, 6.6, 7.0].map(q => [s * (LINES.w(z(q)) - 0.045), z(q)]); g.beginPath(); E.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.strokeStyle = 'rgba(126,88,62,0.85)'; g.lineWidth = 0.1; g.stroke(); chips(g, R, E, { n: 46, deep: 0.05, tint: '52,38,30', bare: '190,148,114' }); }
