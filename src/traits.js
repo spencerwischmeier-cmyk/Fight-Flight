@@ -22,6 +22,7 @@
 //   worth(e, how)      how many times as hard his hit on that one is, 1 as ever (how: 'gun', 'missile', ...)
 //   sees  unseen  reach  quick    (getters) his locks see through cloud and leaves; nobody can lock on to him; how much further, and how much sooner, his own do
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
+//   camera(camera, on) the camera is placed: move it or look closer (`zoom`)
 //   drain              (a getter) 0 to 1: the colour goes out of the picture
 //   slow               (a getter) how fast time goes, 1 as ever          fill   (a getter, for 'self') 0 to 1, the bar in the readouts
 // T, which it is given, is this frame: T.game T.C (the fight) T.f (the flight) T.P (the player) T.num T.play T.said T.finish() T.gain(k) (some of the way back at once) T.on T.level T.emit
@@ -39,6 +40,9 @@ const FROM = {
   wr35: () => import('./traits/wr35.js'), ft83: () => import('./traits/ft83.js'), br83: () => import('./traits/br83.js'),
   eb70: () => import('./traits/eb70.js'), sk62: () => import('./traits/sk62.js'), th92: () => import('./traits/th92.js'),
   mw46: () => import('./traits/mw46.js'), ag83: () => import('./traits/ag83.js'), pr87: () => import('./traits/pr87.js'),
+  lf66: () => import('./traits/lf66.js'), jk17: () => import('./traits/jk17.js'), el64: () => import('./traits/el64.js'),
+  bk61: () => import('./traits/bk61.js'), cg66: () => import('./traits/cg66.js'), sq64: () => import('./traits/sq64.js'),
+  hr61: () => import('./traits/hr61.js'), ms87: () => import('./traits/ms87.js'), qt90: () => import('./traits/qt90.js'),
 };
 export const TRAIT_IDS = Object.keys(FROM);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
@@ -108,7 +112,7 @@ export class Traits {
   begin(mode = 'free') { if (this.flying) this.end(); this.flying = true; this.barred = NOT_IN.has(mode); this.used = 0; this.wrong = 0; if (this.kit) this._start(); }
   _start() { this.on = this.down = this.dry = false; this.left = 0; this.full = 1; this.wait = 0; this.wordsT = 0; if (!this.barred) { this._call('begin'); this.emit('trait', this.row.id, 'ready'); } }
   end() { if (!this.flying) return; this._over('end'); if (!this.barred) this._call('end'); this._tidy(); this.flying = false; this.down = false; }
-  _tidy() { this.pose(0); if (this.f?.lent) this.lend(null); }          // (whatever a trait forgot)
+  _tidy() { this.pose(0); if (this.f) this.f.stand = 0; if (this.f?.lent) this.lend(null); }          // (whatever a trait forgot)
   // is there one here to be used at all, and may it be used now?
   get here() { return !!this.kit && this.flying && !this.barred; }
   get able() { const G = this.game; return this.here && !this.P.dead && !G.takeoff?.on && !G.landing?.on && !G.boss?.filming; }
@@ -214,7 +218,7 @@ export function installTraits(game, on, emit) {
   on('landing:begin', () => { T.halt('landing'); refresh(); });
   on('pause', v => { if (v) T.release(); });
   on('progress:change', () => { if (!game.started) { fit(); refresh(); } });
-  on('camera', camera => { const k = T.lens?.k ?? 0; T._bend(camera, k); });
+  on('camera', camera => { if (T.kit?.camera) T._call('camera', camera, T.here); const k = T.lens?.k ?? 0; T._bend(camera, k); });
   on('hud', (hud, camera) => { if (T.here) T._call('hud', hud, camera); });
   on('level:change', () => { shown.state = ''; });
   if (game.progress) fit();

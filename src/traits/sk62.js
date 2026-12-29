@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp } from './kit.js';
-// (down: under how many metres over water it comes out; up: over how many it goes in; ride: the height it then rides at; loses: s until a missile on its way has lost it)
+// (down: under how many metres over water it comes out, if he pushes on down; under 27 it does anyway; up: over how many it goes in; ride: the height it then rides at; loses: s until a missile on its way has lost it)
 export const numbers = { down: 47, up: 66, ride: 6.5, loses: 0.8, easy: { down: 56, up: 76, loses: 0.5 }, hard: { down: 44, loses: 1.3 } };
 const _a = new THREE.Vector3();
 export default T => {
@@ -13,8 +13,8 @@ export default T => {
     get unseen() { return on; }, get fill() { return k; }, get state() { return on ? 'on' : 'ready'; }, get note() { return on ? 'Unseen' : 'Low over water'; },
     begin() { on = false; k = 0; T.f.ski = 0; T.pose(0); T.warm('splashBig', 'gearUp', 'gearDown', 'skim'); }, end() { on = false; k = 0; T.f.ski = 0; T.pose(0); },
     tick(dt) {
-      const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && h < T.num('down', 47) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 66) || !water() || f.speed < 80)) set(false);
-      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return; if (h > T.num('ride', 6.5) + 1.5 && h < 30 && (f.stickY ?? 0) < 0.12) f.pos.y -= Math.min(15, (h - T.num('ride', 6.5)) * 1.6) * dt;          // (it settles on the sea by itself, and rides there, until he pulls; under thirty metres: that far down he brings it)
+      const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && (h < 27 || (h < T.num('down', 47) && (f.stickY ?? 0) < -0.12)) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 66) || !water() || f.speed < 80)) set(false);
+      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return; if (h > T.num('ride', 6.5) + 1.5 && (f.stickY ?? 0) < 0.12) f.pos.y -= Math.min(15, (h - T.num('ride', 6.5)) * 1.6) * dt;          // (it settles on the sea by itself, and rides there, until he pulls)
      
       if (t > T.num('loses', 0.8)) for (const m of T.C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = null; m.how = ''; m.life = Math.min(m.life, 2.5); T.C.emit('evaded'); T.said('It lost you in the spray', 'good'); }
       // what the ski throws up: two low fans to the sides, and a beat in the hands

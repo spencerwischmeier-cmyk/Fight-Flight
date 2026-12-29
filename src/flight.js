@@ -443,7 +443,7 @@ export class Flight {
     const t = this._t.copy(f).multiplyScalar(Math.cos(this.leadP)).addScaledVector(this.up, -Math.sin(this.leadP));
     if (this.leadT) t.applyAxisAngle(this._axis, this.leadT);
     p.lerp(t, ease(dt, SLIDE * (0.45 + 0.55 * smooth(stallV, 220, this.speed)) / mass * (1 - 0.9 * snap))).normalize();
-    this.pos.addScaledVector(p, this.speed * dt);
+    this.pos.addScaledVector(p, this.speed * dt * (1 - (this.stand ?? 0)));          // (stand: 0 to 1, how far it hangs in the air on its fans: src/traits/lf66.js)
     this.aoa = Math.acos(clamp(p.dot(f), -1, 1));
     // G: how hard the path is being bent, with gravity's share, along the jet's own up and out along its right wing
     const k = this.speed * G_FEEL / (9.81 * dt), nx = (p.x - ox) * k, ny = (p.y - oy) * k + 1, nz = (p.z - oz) * k, u = this.up, r = this.right;

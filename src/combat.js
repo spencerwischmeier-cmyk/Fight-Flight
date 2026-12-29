@@ -2773,7 +2773,7 @@ export class Combat {
   update(dt, input, now) {
     const P = this.player, f = this.flight;
     this.now = now;
-    P.speed = f.speed; P.vel.copy(f.forward).multiplyScalar(f.speed);
+    P.speed = f.speed * (1 - (f.stand ?? 0)); P.vel.copy(f.forward).multiplyScalar(P.speed);
     if (this.enabled) this._flow(dt);
     this._effort(dt); this._flaresBack();
     const E = this.enemies, F = this.friends, count = E.length;
