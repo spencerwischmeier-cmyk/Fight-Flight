@@ -379,6 +379,9 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   float steep = 1.0 - Ng.y;
 #else
   float steep = 1.0 - min(Ng.y, vNormal.y + 0.15);          // (where the mesh is a wall there is no meadow, whatever the picture of the slopes says)
+#ifndef NORTH
+  if (vNormal.y < 0.86) { vec3 own1 = cross(goX3, goY3); steep = max(steep, 0.86 - abs(own1.y) * inversesqrt(max(dot(own1, own1), 1e-12))); }      // (and on a wall the triangle's own lean: between a corner that looks up and one that looks out the way of the two is a gentle slope, and flat grey-green bars ran down Harrow's crags, cut with a ruler, round 38)
+#endif
 #endif
 #ifdef NORTH
   steep += min(fwidth(vNormal.y) / metres, 0.02) * 30.0 * (0.6 * fine + 0.4 * mid - 0.5);      // (where the mesh breaks off, within one of its squares, the edge is torn: a bar of rock cut with a ruler lay over Farwatch)
