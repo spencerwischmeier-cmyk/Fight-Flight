@@ -204,7 +204,8 @@ export class Ferryman extends Fortress {
   // where the old man stands as the ship leaves him: upright, sinking to his knees in the river
   _sunk() {
     const t = this.fallT; if (!this.pose.man) { this.manFrom ??= new THREE.Matrix4(); this.manFrom.multiplyMatrices(this.body, this.look.stood(1, _m)); this.pose.man = this.manAt; this.up2 = this.lids = 1; }
-    this.look.lights.value = t < 0.5 ? (Math.random() < 0.5 ? 1 : 0.1) : 0; this.lit = 0; this.pose.dead = t > 0.12; this._man(clamp((t - 2) / (FALLS - 4)));
+    this.look.lights.value = t < 0.5 ? (Math.random() < 0.5 ? 1 : 0.1) : 0; this.lit = 0; this.pose.dead = t > 0.12; this.look.lampOn.value = -smooth(6, FALLS, t);          // (the sky grows pale behind him: hewn stone takes it first)
+    this._man(clamp((t - 2) / (FALLS - 4)));
   }
   _man(k) { const e = ease(k), from = this.manFrom, q = _q.setFromRotationMatrix(_m.extractRotation(from)), to = new THREE.Quaternion().setFromEuler(_e.set(0, this.heading, 0)); _a.setFromMatrixPosition(from); _a.y += (this.water - 33 * SCALE - _a.y) * e; q.slerp(to, e); this.manAt.compose(_a, q, _b.setScalar(1.22 * SCALE)); }
 
@@ -220,7 +221,7 @@ export class Ferryman extends Fortress {
     // soot out of the pipes, lit from below; from ten kilometres it says where it is
     if (up && this.pipes > 0.9) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (const i of [6, 9]) { const [x, z, h] = PIPES[i]; this.world([x, DECK + h, z], _a); B.add(S, _a.x, _a.y, _a.z, 0.13 * i, this.age + 60, 1e6, 60, 760, 9, 130, 0.06, 0, 0, 0.9, W.x, W.z, this.water); } }
     if (up && this.lit > 0.2) for (let i = 0; i < 4; i++) { const k = this.doors[i] * (this.left[ENGINES[i]] ? 1 : 0.35); if (k < 0.05) continue; const [z, s] = HOUSES[i], f = 0.85 + 0.15 * Math.sin(now * 7 + i * 2); this.world([s * (FRONT.x - 2), 18, z], _a); S.add(_a, Math.max(70 * k, d * 0.003), 2.6 * k * f, 0.72 * k * f, 0.12 * k * f, 0, 0, 0); }
-    this.look.lampOn.value = 0;
+    if (up) this.look.lampOn.value = 0;
     // the lamp: by the time he stands it is the brightest thing in the country
     if (this.up2 > 0.35 && up) { const e = this.slots[CORE], b = game.boss?.b, q = b?.B.kind === 'line' ? clamp(b.t / b.wait) : 0, low = this.gap > 0 ? 0.55 : 1, k = (0.86 + 0.14 * Math.sin(now * 3.1)) * smooth(0.35, 1, this.up2) * low * (1 + 1.6 * q); this._lampAt(_a); S.add(_a, Math.max(44 * k, d * 0.0075), 7 * k, 4.4 * k, 1.7 * k, 0, 0, 0); if (d > 500) S.add(_a, Math.max(120 * k, d * 0.02), 1.0 * k, 0.55 * k, 0.18 * k, 0, 0, 0); this.look.lampOn.value = 1.15 * k; if (e.alive) e.pos.copy(_a); }
     if (up && this.lit > 0.3 && this.rise > 0.5) { this._rows(S, cam, now, d); if (!game.boss?.film) this._wanted(S, cam, now, d); if ((now * 0.6) % 1 < 0.14) for (const [z, s] of HOUSES) for (const q of [-1, 1]) { this.world([s * 63.4, 71, z + q * 24.4], _a); S.add(_a, Math.max(4, d * 0.0018), 13, 2.0, 1.2, 0, 0, 0); } if (this.rise > 0.5) { this.world(LAMPS.top, _a); S.add(_a, Math.max(7, d * 0.0022), 7, 4.8, 2, 0, 0, 0); } }
