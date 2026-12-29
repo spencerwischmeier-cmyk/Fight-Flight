@@ -2,13 +2,13 @@
 // peaks-rail-solid.js; how it is painted: peaks-rail-look.js; the tunnels from inside: peaks-rail-bore.js; what runs on it: src/train.js, drawn by src/train-look.js. `build(kit)` (kit.js) is asked by peaks.js as the country is made.
 // On `game.scenery`: line (= rail: src/train.js, `line`; and line.bore, see peaks-rail-bore.js), harp { n, at(i), break(i), whole(), broken }.
 import { LINE, TUNNELS, NINE, HARP, SHEDS, SIGNALS, POINTS, STATIONS, BORE, at } from './peaks-line.js';
-import { ARCH, HALF, DECK, PARAPET, HORN, PIERS, PITCH, PIECES, TIES, PORTAL, pierAt, pierGone, leg } from './peaks-rail-solid.js';
+import { ARCH, HALF, DECK, PARAPET, HORN, PIERS, PITCH, PIECES, TIES, tieLow, PORTAL, pierAt, pierGone, leg } from './peaks-rail-solid.js';
 import { railLook, lampMesh, BITS } from './peaks-rail-look.js';
 import { shapes, STEEL, DARK } from './desert-kit.js';
 import { line, trains } from '../train.js';
 import { game } from '../game.js';
 const MID = 32768, clamp = (v, a, b) => v < a ? a : v > b ? b : v, { sin, cos, PI, abs, hypot, floor, round } = Math;
-export const STONE = [0.300, 0.284, 0.258], PALE = [0.355, 0.340, 0.312], SHADE = [0.175, 0.165, 0.150], IRON = [0.105, 0.115, 0.118], ROPE = [0.30, 0.31, 0.32], WOOD = [0.125, 0.098, 0.074], BRONZE = [0.30, 0.20, 0.085];
+export const STONE = [0.300, 0.284, 0.258], PALE = [0.355, 0.340, 0.312], SHADE = [0.175, 0.165, 0.150], IRON = [0.105, 0.115, 0.118], ROPE = [0.135, 0.140, 0.148], WOOD = [0.125, 0.098, 0.074], BRONZE = [0.30, 0.20, 0.085];
 const CUT = 21, TRACK = 22, WIRE = 24, STEELY = 19;
 
 // quads along the line: P(s, u, v) is a point of the country; `quad` one face with its metres; the way it looks is told by a point behind it
@@ -106,7 +106,7 @@ function* theHarp(kit) {
   for (let k = -1; k <= PIERS; k++) {
     const s = pierAt(k), end = k < 0 || k >= PIERS; mark(end ? 255 : PIECES + k);
     for (const e of [-1, 1]) {
-      const g = (() => { const p = P(s, e * 46, 0); return Math.min(h(p[0], p[2]), h(p[0] + 9, p[2]), h(p[0], p[2] + 9), h(p[0] - 9, p[2]), h(p[0], p[2] - 9)) - p[1] - 4; })(), V = [HORN, 158, 140, 118, 95, 72, 48, 24, 0]; for (let v = -30; v > g + 12; v -= 34) V.push(v); V.push(Math.min(g, -8));
+      const g = (() => { const p = P(s, e * 46, 0); return Math.min(h(p[0], p[2]), h(p[0] + 9, p[2]), h(p[0], p[2] + 9), h(p[0] - 9, p[2]), h(p[0], p[2] - 9)) - p[1] - 4; })(), V = [HORN, 160, 146, 130, 112, 94, 76, 58, 42, 28, 15, 0]; for (let v = -60; v > g + 20; v -= 60) V.push(v); V.push(Math.min(g, -8));
       const ring = v => { const l = leg(v, L), a = l.a, c = l.c, q = 0.32 * Math.min(a, c); return [[-a, -c + q], [-a + q, -c], [a - q, -c], [a, -c + q], [a, c - q], [a - q, c], [-a + q, c], [-a, c - q]].map(([x, y]) => [s + x, e * (l.u + y), v]); };
       for (let i = 0; i + 1 < V.length; i++) { const A = ring(V[i]), B = ring(V[i + 1]), c = [s, e * (leg(V[i], L).u + leg(V[i + 1], M).u) / 2, (V[i] + V[i + 1]) / 2]; let run = 0; for (let j = 0; j < 8; j++) { const n = (j + 1) % 8, w = hypot(B[j][0] - B[n][0], B[j][1] - B[n][1]); quad([B[j], B[n], A[n], A[j]], c, STONE, [[run, V[i + 1]], [run + w, V[i + 1]], [run + w, V[i]], [run, V[i]]], CUT + 0.2); run += w; } }
       // (the tip: a cap of bronze)
@@ -114,17 +114,17 @@ function* theHarp(kit) {
       // (where the deck rests on it: a shoulder)
       const q = leg(-6, L).u; block(s - 8, s + 8, Math.min(e * 24, e * (q + 5.5)), Math.max(e * 24, e * (q + 5.5)), -DECK - 6, -DECK + 1.5, PALE, CUT + 0.8, { under: true });
     }
-    if (!end) for (const t of TIES) { const w = leg(t, L).u, p = P(s, 0, t); if (h(p[0], p[2]) > p[1] - 24) continue; const a = 4.2, n = 8, low = u => t - 5 - 13 * (u / w) * (u / w); for (let j = 0; j < n; j++) { const u0 = -w + 2 * w * j / n, u1 = u0 + 2 * w / n, c = [s, (u0 + u1) / 2, t - 3]; for (const o of [-1, 1]) quad([[s + o * a, u0, low(u0)], [s + o * a, u1, low(u1)], [s + o * a, u1, t], [s + o * a, u0, t]], c, STONE, [[u0, low(u0)], [u1, low(u1)], [u1, t], [u0, t]], CUT + 0.45); quad([[s - a, u0, low(u0)], [s + a, u0, low(u0)], [s + a, u1, low(u1)], [s - a, u1, low(u1)]], c, SHADE, [[0, u0], [2 * a, u0], [2 * a, u1], [0, u1]], CUT + 0.45); quad([[s - a, u0, t], [s + a, u0, t], [s + a, u1, t], [s - a, u1, t]], c, PALE, [[0, u0], [2 * a, u0], [2 * a, u1], [0, u1]], CUT + 0.45); } }
+    if (!end) for (const t of TIES) { const w = leg(t, L).u, p = P(s, 0, t); if (h(p[0], p[2]) > p[1] - 24) continue; const a = 4.6 + (t > -20 ? 1.2 : 0), n = 10, low = u => tieLow(t, u, w); for (let j = 0; j < n; j++) { const u0 = -w + 2 * w * j / n, u1 = u0 + 2 * w / n, c = [s, (u0 + u1) / 2, t - 3]; for (const o of [-1, 1]) quad([[s + o * a, u0, low(u0)], [s + o * a, u1, low(u1)], [s + o * a, u1, t], [s + o * a, u0, t]], c, STONE, [[u0, low(u0)], [u1, low(u1)], [u1, t], [u0, t]], CUT + 0.45); quad([[s - a, u0, low(u0)], [s + a, u0, low(u0)], [s + a, u1, low(u1)], [s - a, u1, low(u1)]], c, SHADE, [[0, u0], [2 * a, u0], [2 * a, u1], [0, u1]], CUT + 0.45); quad([[s - a, u0, t], [s + a, u0, t], [s + a, u1, t], [s - a, u1, t]], c, PALE, [[0, u0], [2 * a, u0], [2 * a, u1], [0, u1]], CUT + 0.45); } }
     yield;
     // the strings, parallel as a harp's, from the horn to arms that stand out from the deck
     for (const d of [-1, 1]) { if (k < 0 && d < 0 || k >= PIERS && d > 0) continue; for (let j = 0; j < 10; j++) { const S = s + d * (13 + j * 13.4), v = 30 + j * 14.4, l = leg(v, L), piece = pieceOf(S); mark(piece); for (const e of [-1, 1]) {
-      const a = P(s + d * l.a * 0.6, e * l.u, v), b = P(S, e * 42.5, -1), x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], q = hypot(x, y, z), fx = -z, fz = x, fl = hypot(fx, fz), W = 1.5; for (const [ux, uy, uz] of [[0, 1, 0], [fx / fl, 0, fz / fl]]) { T.solid(a[0] - uy * 9 - fx, a[1] - 9, a[2] - fz); T.face([[a[0] - ux * W, a[1] - uy * W, a[2] - uz * W], [b[0] - ux * W, b[1] - uy * W, b[2] - uz * W], [b[0] + ux * W, b[1] + uy * W, b[2] + uz * W], [a[0] + ux * W, a[1] + uy * W, a[2] + uz * W]], ROPE, 0, [[0, -W], [q, -W], [q, W], [0, W]], 11, WIRE); }
+      const a = P(s + d * l.a * 0.6, e * l.u, v), b = P(S, e * 42.5, -1), x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], q = hypot(x, y, z), fx = -z, fz = x, fl = hypot(fx, fz), W = 1.5; for (const [ux, uy, uz] of [[0, 1, 0], [fx / fl, 0, fz / fl]]) { T.solid(a[0] - uy * 9 - fx, a[1] - 9, a[2] - fz); T.face([[a[0] - ux * W, a[1] - uy * W, a[2] - uz * W], [b[0] - ux * W, b[1] - uy * W, b[2] - uz * W], [b[0] + ux * W, b[1] + uy * W, b[2] + uz * W], [a[0] + ux * W, a[1] + uy * W, a[2] + uz * W]], ROPE, 0, [[0, -W], [q, -W], [q, W], [0, W]], 5, WIRE); }
       const u0 = e * (HALF - 1), u1 = e * 44, c = [S, e * 36, -3]; for (const o of [-1, 1]) quad([[S + o * 0.9, u0, -4.4], [S + o * 0.9, u1, -1.9], [S + o * 0.9, u1, -0.3], [S + o * 0.9, u0, -0.3]], c, STEEL, [[0, 0], [13, 1.6], [13, 4], [0, 4]], STEELY + 0.2); quad([[S - 0.9, u0, -0.3], [S + 0.9, u0, -0.3], [S + 0.9, u1, -0.3], [S - 0.9, u1, -0.3]], c, STEEL, [[0, 0], [2, 0], [2, 13], [0, 13]], STEELY + 0.2); quad([[S - 0.9, u0, -4.4], [S + 0.9, u0, -4.4], [S + 0.9, u1, -1.9], [S - 0.9, u1, -1.9]], c, IRON, [[0, 0], [2, 0], [2, 13], [0, 13]], STEELY + 0.2);
     } } }
     yield;
   }
   mark(255); const bits = { how: { value: Array.from({ length: BITS }, () => new kit.THREE.Vector4()) }, at: { value: Array.from({ length: BITS }, () => new kit.THREE.Vector3()) } }; for (let i = 0; i < PIECES; i++) { const p = P(HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES, 0, 0); bits.at.value[i].set(p[0] + MID, p[1], p[2] + MID); } for (let k = 0; k < PIERS; k++) { const p = P(pierAt(k), 0, 0); bits.at.value[PIECES + k].set(p[0] + MID, h(p[0], p[2]), p[2] + MID); }
-  const m = T.done('The Harp', 24000, kit.land.u ? railLook(kit, bits) : undefined), g = m?.geometry; if (g) g.setAttribute('aBit', new kit.THREE.BufferAttribute(new Uint8Array(bit.slice(0, g.attributes.position.count)), 1)); if (m) { kit.list.at(-1).still = true; } yield; return bits;
+  const m = T.done('The Harp', 24000, kit.land.u ? railLook(kit, bits) : undefined), g = m?.geometry; if (g) g.setAttribute('aBit', new kit.THREE.BufferAttribute(new Uint8Array(bit.slice(0, g.attributes.position.count)), 1)); yield; return bits;          // (its corners move: no sorting of its triangles, and none of its strings is left out from afar)
 }
 
 // ---- the mouths of the tunnels: a face of cut stone with the opening in it, two towers, a cornice, and a block behind it that goes into the hill

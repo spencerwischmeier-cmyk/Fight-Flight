@@ -22,6 +22,10 @@ export const onDam = (D, u, v = 0, d = 0) => { const [x, z] = outOf(D, u, arcOf(
 // ---- the towers of the sluices: a frame of iron over the crest, and in it, on a chain over the valley's side, the counterweight that holds the gate down. `at`: the middle of the weight
 export const TOWER = { high: 46, wide: 20, out: 30, weight: [15, 13, 11], hang: 25 };
 export const weightAt = (D, i) => { const [x, y, z] = onDam(D, D.gates[i], D.top + 16, 0); return { x, y: y + TOWER.hang, z, dam: D.n, i }; };
+// ---- the charges on the crests (45): six places on each wall, on trestles over the parapet; which of them, by how many there are. `at`: the middle of the box
+const SPOTS = [-0.72, -0.34, -0.13, 0.13, 0.34, 0.72], SOME = { 3: [0, 2, 4], 4: [0, 2, 3, 5], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+export const chargeAt = (D, k) => { const [x, y, z] = onDam(D, SPOTS[k] * D.half, D.top / 2); return { x, y: y + 6.2, z, u: SPOTS[k] * D.half, dam: D.n, k }; };
+export const chargesOf = (D, n) => (SOME[n] ?? SOME[4]).map(k => chargeAt(D, k));
 // ---- the gap the Third Step breaks to: from u0 to u1, down to `to` metres under its crest; `k` 0 (whole) to 1
 export const GAP = { dam: 3, u0: -128, u1: 104, to: 168, k: 0 };
 export const gapAt = (D, u) => { if (D.n !== GAP.dam || GAP.k <= 0) return 0; const m = (GAP.u0 + GAP.u1) / 2, w = (GAP.u1 - GAP.u0) / 2, q = Math.abs(u - m) / w; return q >= 1 ? 0 : GAP.to * GAP.k * Math.min(1, (1 - q) * 2.6); };
