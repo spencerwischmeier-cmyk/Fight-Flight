@@ -146,6 +146,7 @@ float cloudDensity(vec3 p, vec4 w, float lod, bool detail) {
 // jit (each part -0.5 to 0.5) moves the look-up about inside one cell of the noise; blended over a few pixels and frames
 // that rounds off the straight edges between its cells, which showed as a weave on cloud close by.
 // In clear air y is below 0: about how many metres of it are ahead, so the ray can stride over the gaps inside a bank.
+float beneath1 = 0.0;   // (whether the eye is near or under the clouds' feet, 0 to 1: from above nobody sees them, and torn they let a ray go further. Round 39)
 float dense1 = 0.0;     // (...and behind that edge it is twice as thick, or the knobs of a wall 100 m off drown in one another; not right before the eye, where every look is a throw of the dice)
 vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float h = (p.y - CLOUD_BASE - LOOK.x) * INV_THICK;
@@ -158,7 +159,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   if (x <= -soft || w.r < 0.002) return vec3(0.0, 160.0 * min(x + soft, 0.0), 0.0);
   float share = soft > 0.001 ? smoothstep(-soft, soft, x) : 1.0;
   float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);      // (rag1: the lowest six hundred metres of a deck are torn and soft: smooth and hard-edged its scraps hung there like ink in water. And the smallest heaps, two to seven hundred metres high, are rags, not white pebbles; and so is the foot of every other: from below they were cut out of paper. Round 39)
-  float rag1 = LOOK.w > 0.0 ? 1.0 - smoothstep(0.02, 0.12, h) : uDrift.z * max(0.9 - 0.9 * smoothstep(0.04, 0.16, w.g), 1.0 - smoothstep(0.02, 0.10, h)); d *= 1.0 - 0.30 * rag1;
+  float rag1 = LOOK.w > 0.0 ? 1.0 - smoothstep(0.02, 0.12, h) : uDrift.z * max(0.85 - 0.85 * smoothstep(0.035, 0.13, w.g), beneath1 * (1.0 - smoothstep(0.02, 0.10, h))); d *= 1.0 - 0.30 * rag1;
   // the knobs and wisps along the edges, for as long as they are big enough to see; further off, their average
   float m = 0.5, far = smoothstep(0.7, 1.7, lod);
   float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, aslant(p) * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
@@ -308,7 +309,7 @@ void numbers(bool below) {
 // One ray through the clouds: their light (rgb), how much of what is behind them is left (a), and how far off they are.
 // (round 39: what hangs in the air under them is worked out when this is done, and what is the same for the whole picture is not carried through the march: a chip keeps everything a loop still needs at hand, and has room for so much and no more. One number too many cost a tenth of the pass)
 vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float jitter, inout float dist) {
-  float tMin = span.x, tMax = span.y; if (tMax <= tMin) return vec4(0.0, 0.0, 0.0, 1.0);
+  float tMin = span.x, tMax = span.y; if (tMax <= tMin) return vec4(0.0, 0.0, 0.0, 1.0); beneath1 = 1.0 - smoothstep(0.0, 500.0, ro.y - low);
 
   float ph0 = min(mix(hgPhase(mu, -0.25), hgPhase(mu, 0.80), 0.62), 1.5);      // (held back right before the sun: one lucky ray was a spark)
   float ph1 = mix(hgPhase(mu, -0.12), hgPhase(mu, 0.40), 0.62);
