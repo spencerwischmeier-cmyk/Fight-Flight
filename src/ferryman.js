@@ -178,7 +178,7 @@ export class Ferryman extends Fortress {
   gathers(kind, t, wait) {
     const C = this.C, P = C.player; if (t < 0.1 && this.rang > 1) this.rang = 0; if (this.rang < 4 && t >= this.rang * 1.28) { this.rang++; toll(this.dist, 1, kind === 'line' ? 82 : 98); if (this.rang === 1) hear('bossGroan', this.pos, 1, 7000, { lag: 0, rate: 0.66 }); }
     if (kind === 'flood') {
-      if (this.birdT !== 1 && t < 1) { this.birdT = 1; const f = C.flight ?? game.flight, x = P.pos.x + f.forward.x * 520, z = P.pos.z + f.forward.z * 520; this.birdsAt.compose(_a.set(x, Math.max(this.water, C.ground?.(x, z) ?? 0) - DECK * SCALE + 30, z), _q.setFromEuler(_e.set(0, f.heading ?? 0, 0)), this.size); this.pose.birds = this.birdsAt; this.look.birds.u.value.x = 0; }
+      if (this.birdT !== 1 && t < 1) { this.birdT = 1; const f = C.flight ?? game.flight, x = P.pos.x + f.forward.x * 1150, z = P.pos.z + f.forward.z * 1150; this.birdsAt.compose(_a.set(x, Math.max(this.water, C.ground?.(x, z) ?? 0) - DECK * SCALE + 30, z), _q.setFromEuler(_e.set(0, f.heading ?? 0, 0)), this.size); this.pose.birds = this.birdsAt; this.look.birds.u.value.x = 0; }
       if ((this.pourT = (this.pourT ?? 0) - 1 / 60) <= 0) { this.pourT = 0.045; const s = Math.random() < 0.5 ? 1 : -1, z = -196 + 90 * Math.random(); this.world([s * (wideAt(z) + 2), 4 + 18 * Math.random(), z], _c); C._spawn('puff', _c, rnd(6), -26 - 20 * Math.random(), rnd(6), 1.5 + Math.random() * 0.6, 14, 44 + 26 * Math.random()); }
     } else this.birdT = 0;
     if (kind === 'sky') { const n = Math.min(SHELLS, Math.floor((t - 0.5) / Math.max(0.12, (wait - 2.4) / SHELLS)) + 1); for (let i = 0; i < n; i++) if (this.shells[i].t < 0 || this.shells[i].t > 90) this._mortar(i, P); }
@@ -188,7 +188,12 @@ export class Ferryman extends Fortress {
     C._spawn('flash', _c, 0, 30, 0, 0.16, 70, 190); C._spawn('fire', _c, rnd(8), 60, rnd(8), 0.7, 20, 66); C._spawn('smoke', _c, rnd(6), 34, rnd(6), 3.4, 26, 96); hear('bigBoom', _c, 0.55, 3600, { lag: 0, rate: 0.8 + 0.03 * i }); game.rig?.knock?.(0.009 * clamp(1.6 - this.dist / 2600, 0.2, 1)); game.haptics?.pulse?.(0.7, 0.3, 90);
   }
   _shells(dt) {
-    const b = game.boss?.F === this ? game.boss.b : null, burns = b?.B.kind === 'sky' && b.stage === 'fire'; for (let i = 0; i < SHELLS; i++) { const q = this.shells[i]; if (q.t < 0) continue; q.t += dt; if (q.t > 1.6) q.hy -= 7 * dt; if (burns && b.t > 0.05 + i * 0.13 || !b || b.B.kind !== 'sky') { q.t = -1; if (burns) this.C.explode(_c.set(q.hx, q.hy, q.hz), 4.5 + Math.random() * 2.5); } }
+    const b = game.boss?.F === this ? game.boss.b : null, burns = b?.B.kind === 'sky' && b.stage === 'fire'; for (let i = 0; i < SHELLS; i++) { const q = this.shells[i]; if (q.t < 0) continue; q.t += dt; if (q.t > 1.6) q.hy -= 7 * dt; if (burns && b.t > 0.05 + i * 0.13 || !b || b.B.kind !== 'sky') { q.t = -1; if (burns) this._bursts(_c.set(q.hx, q.hy, q.hz)); } }
+  }
+  // a shell over the river: a flash, a ball of fire that comes apart and rains down burning
+  _bursts(p) {
+    const C = this.C; C._spawn('flash', p, 0, 0, 0, 0.18, 80, 260); hear('bigBoom', p, 0.6, 2600, { rate: 0.9 + 0.3 * Math.random() }); game.rig?.knock?.(0.012 * clamp(1.4 - p.distanceTo(C.player.pos) / 1500, 0.1, 1)); for (let i = 0; i < 7; i++) C._spawn('fire', _b.copy(p).add(_d.set(rnd(46), rnd(34), rnd(46))), rnd(30), -14 - 26 * Math.random(), rnd(30), 1.1 + Math.random() * 0.9, 34, 120);
+    for (let i = 0; i < 3; i++) C._spawn('smoke', _b.copy(p).add(_d.set(rnd(50), rnd(20), rnd(50))), rnd(8), -4, rnd(8), 5, 60, 210);
   }
   _shellAt(q, out) { const u = clamp(q.t / 1.6), e = 1 - (1 - u) * (1 - u); return out.set(q.x + (q.hx - q.x) * e, q.y + (q.hy - q.y) * e, q.z + (q.hz - q.z) * e); }
   // the streaks they draw as they go up (boss.js lays them with its own)
@@ -226,7 +231,7 @@ export class Ferryman extends Fortress {
   // Its end: the lamp first; a breath of dark; then fire from the bow to the stern, the hull settles by the head across the river and lies there. The stone man goes down with it to his knees, and stands
   _falling(dt) {
     const C = this.C, t = this.fallT += dt, L = this.look, k = clamp((t - 2) / (FALLS - 3)), run = clamp((t - 2.6) / 9), water = this.water = this._river(this.pos.x, this.pos.z); this.speed *= Math.exp(-dt * 0.5); this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt); const sink = ease(k); this.pitch = -0.055 * sink; this.bank = this.rollTo * 0.10 * ease(clamp((t - 3) / 9)) + 0.004 * Math.sin(t * 9) * (1 - k); this.pos.y = water - 38 * SCALE * Math.pow(k, 1.5); this._place(); void L; this._sunk();
-    if (t - dt < 1.5 && t >= 1.5) { this.world(LAMP, _c); for (let i = 0; i < 5; i++) C.explode(_b.copy(_c).add(_a.set(rnd(16), rnd(16), rnd(16))), 4 + Math.random() * 3); hear('strikeNear', _c, 1, 3000); }
+    if (t - dt < 1.5 && t >= 1.5) { this.world(LAMP, _c); for (let i = 0; i < 3; i++) C.explode(_b.copy(_c).add(_a.set(rnd(12), rnd(12), rnd(12))), 1.3 + Math.random() * 0.8); for (let i = 0; i < 22; i++) C._spawn('bit', _c, rnd(46), 6 + 44 * Math.random(), rnd(46), 2.2 + Math.random() * 1.6, 1.6, 0.5); hear('strikeNear', _c, 1, 3000); hear('bossTear', _c, 0.9, 5000, { lag: 0 }); }
     if (run > 0 && run < 1 && (this.popT -= dt) <= 0) { this.popT = 0.2; const z = 176 - 372 * run + rnd(12),          // (from his feet to its bow: the smoke round him has drawn off when he is looked at)
          s = Math.random() < 0.5 ? 1 : -1, w = wideAt(z); C.explode(this.world([s * w * (0.3 + 0.75 * Math.random()), 6 + Math.random() * 40, z], _c), 3.2 + Math.random() * 3); if (Math.random() < 0.55) { this.world([s * (w + 8), 0, z], _c); _c.y = water + 3; C._geyser(_c, 2 + Math.random() * 1.6); } }
     if (t >= this.nextBoom) { this.nextBoom = t < 9 ? 10.4 : 1e9; this._air(); hear('bigBoom', this.pos, 1.5, 7000); if (t > 9) for (let i = 0; i < 7; i++) C.explode(this.world([rnd(44), 30 + rnd(14), -190 + i * 27], _c), 6 + Math.random() * 3); }
@@ -255,7 +260,7 @@ export class Ferryman extends Fortress {
     // soot out of the pipes, lit from below; from ten kilometres it says where it is
     if (up && this.pipes > 0.9) { const B = C.scars?.bodies, W = C.ribbons?.wind; if (B && W) for (const i of [6, 9]) { const [x, z, h] = PIPES[i]; this.world([x, DECK + h, z], _a); B.add(S, _a.x, _a.y, _a.z, 0.13 * i, this.age + 60, 1e6, 60, 760, 9, 130, 0.06, 0, 0, 0.9, W.x, W.z, this.water); } }
     if (up && this.lit > 0.2) for (let i = 0; i < 4; i++) { const k = this.doors[i] * (this.left[ENGINES[i]] ? 1 : 0.35); if (k < 0.05) continue; const [z, s] = HOUSES[i], f = 0.85 + 0.15 * Math.sin(now * 7 + i * 2); this.world([s * (FRONT.x - 2), 18, z], _a); S.add(_a, Math.max(70 * k, d * 0.003), 2.6 * k * f, 0.72 * k * f, 0.12 * k * f, 0, 0, 0); }
-    for (const q of this.shells) if (q.t >= 0) { this._shellAt(q, _a); const k = 0.75 + 0.25 * Math.sin(now * 19 + q.hx), e = _a.distanceTo(cam); S.add(_a, Math.max(16 * k, e * 0.006), 10 * k, 2.6 * k, 0.7 * k, 0, 0, 0); S.add(_a, Math.max(70, e * 0.026), 0.55 * k, 0.12 * k, 0.03 * k, 0, 0, 0); }
+    for (const q of this.shells) if (q.t >= 0) { this._shellAt(q, _a); const k = 0.75 + 0.25 * Math.sin(now * 19 + q.hx), e = _a.distanceTo(cam); l = clamp((e - 60) / 260); if (l > 0) { S.add(_a, Math.min(16, 0.05 * e) * k + e * 0.0045, 10 * k * l, 2.6 * k * l, 0.7 * k * l, 0, 0, 0); S.add(_a, Math.min(70, 0.16 * e) + e * 0.018, 0.5 * k * l, 0.11 * k * l, 0.03 * k * l, 0, 0, 0); } }
     if (up) this.look.lampOn.value = 0;
     // the lamp: by the time he stands it is the brightest thing in the country
     if (this.up2 > 0.35 && up) { const e = this.slots[CORE], b = game.boss?.b, q = b?.B.kind === 'line' ? clamp(b.t / b.wait) : 0, low = this.gap > 0 ? 0.55 : 1, k = (0.86 + 0.14 * Math.sin(now * 3.1)) * smooth(0.35, 1, this.up2) * low * (1 + 1.6 * q); this._lampAt(_a); S.add(_a, Math.max(44 * k, d * 0.0075), 7 * k, 4.4 * k, 1.7 * k, 0, 0, 0); if (d > 500) S.add(_a, Math.max(120 * k, d * 0.02), 1.0 * k, 0.55 * k, 0.18 * k, 0, 0, 0); this.look.lampOn.value = 1.15 * k; if (e.alive) e.pos.copy(_a); }
