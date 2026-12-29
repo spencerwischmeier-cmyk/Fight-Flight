@@ -76,7 +76,7 @@ export function* steps({ far = false } = {}) {
     for (const s of [1, -1]) {
       const q = K.airbrake({ x0: s > 0 ? BRAKE.x0 : -BRAKE.x1, x1: s > 0 ? BRAKE.x1 : -BRAKE.x0, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: uvTop, nx: 4, nz: 4 });
       F.mover(out, 'brake' + (s > 0 ? 'R' : 'L'), q.moving, q.hinge.origin, q.hinge.axis, { brake: 50 * DEG, max: 53 * DEG }); if (!plain) dark.push(q.well);
-      dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 5.1, n: 5, gap: 0.11, deep: 0.042, rake: 0.1, skinY: topY }));
+      dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 4.2, n: 5, gap: 0.11, deep: 0.042, rake: 0.1, skinY: topY }));
       lights.push(K.bodyStrip(k => [-8.5, -8.35, -8.2, -8.05].map(z => { const x = s * BODY.fus(z).w * k; return [x, topY(z, x), z]; }), 0.9, 0.945));
     }
     dark.push(aerial('puck', 1.2, topY, 0), K.blade(0, bottomY(-6.2, 0), -6.2, -1), ...K.probes(BODY, [-8.9]));
@@ -110,7 +110,7 @@ export function* steps({ far = false } = {}) {
       { kind: 'tiles', on: 'fin', pts: [[4.85, 0.02], [6.8, FIN.h], [7.08, FIN.h], [5.3, 0.02]] },
       { kind: 'soot', on: 'bottom', mirror: false, pts: [[-0.44, -7.8], [-0.16, -7.8], [-0.1, -6.0], [-0.5, -6.0]], from: [-0.3, -8.1] },
     ],
-    vents: [[0.46, 5.4, 'top', 0.3], [0.5, 5.6, 'bottom', 0.2]],
+    vents: [[0.46, 4.5, 'top', 0.3], [0.5, 5.6, 'bottom', 0.2]],
     strokes: (g, isTop) => {
       const line = (c, w, col) => { for (const m of [1, -1]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); for (let i = 0; i <= 60; i++) { const p = R.point(lerp(0.035, 1, i / 60), c); i ? g.lineTo(m * p[0], p[2]) : g.moveTo(m * p[0], p[2]); } g.stroke(); } };
       // the seam: a groove with a bright edge either side, and a small clamp across it every half metre
