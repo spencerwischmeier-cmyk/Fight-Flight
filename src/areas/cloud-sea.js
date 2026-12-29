@@ -30,13 +30,13 @@ float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; floa
 `;
 // What a country builds with materials of its own (lamps of a line, people, birds, smoke, falling water ...) knows nothing of a sea of cloud, and shone through it. So whatever ShaderMaterial goes through `kit.use` in a country that has
 // such a sea gets a few lines behind its own (kit.js, `use`): where the point stands is read back out of gl_Position, and the cloud before it is laid over it (a thing without glass), or taken off its strength (a see-through one). Those that
-// already ask for the cloud's picture (`uCloudTex`) are left as they are. The material's own words are not touched, but `main` is called `main0`
-const WANTS = { uWeather: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
+// already ask for the cloud's picture (`uCloudTex`) are left as they are. (Under a lid of cloud, and he in it or over it, the same: a lake lay in the white like a black hole, round 37.) The material's own words are not touched, but `main` is called `main0`
+const WANTS = { uWeather: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2', uCloudLow: 'float' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
 export function veiledText(vert, frag, how) {
   const lacks = Object.entries(WANTS).filter(([n]) => !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
   return [
     `varying vec3 vSeaP;\n${vert.replace(MAIN, 'void main0()')}\nvoid main() { main0(); vec3 v0 = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w); vSeaP = cameraPosition + v0 * mat3(viewMatrix); }\n`,
-    `precision highp float; varying vec3 vSeaP; ${words}\n${body}${frag.replace(MAIN, 'void main0()')}\nvoid main() { main0(); if (uCloudSea.w > 0.5) { float far0 = distance(vSeaP, cameraPosition); ${how === 'solid' ? 'gl_FragColor.rgb = throughSea(gl_FragColor.rgb, vSeaP, far0);' : `float left0 = leftBySea(vSeaP, far0); ${how === 'light' ? 'gl_FragColor *= left0;' : 'gl_FragColor.a *= left0;'}`} } }\n`,
+    `precision highp float; varying vec3 vSeaP; ${words}\n${body}${frag.replace(MAIN, 'void main0()')}\nvoid main() { main0(); if (uCloudSea.w > 0.5) { float far0 = distance(vSeaP, cameraPosition); ${how === 'solid' ? 'gl_FragColor.rgb = throughSea(gl_FragColor.rgb, vSeaP, far0);' : `float left0 = leftBySea(vSeaP, far0); ${how === 'light' ? 'gl_FragColor *= left0;' : 'gl_FragColor.a *= left0;'}`} } else if (cameraPosition.y > uCloudLow) { float far0 = smoothstep(120.0, 900.0, distance(vSeaP, cameraPosition)) * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y); vec4 cl0 = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); ${how === 'solid' ? 'gl_FragColor.rgb = gl_FragColor.rgb * mix(1.0, cl0.a, far0) + cl0.rgb * far0;' : how === 'light' ? 'gl_FragColor *= mix(1.0, cl0.a, far0);' : 'gl_FragColor.a *= mix(1.0, cl0.a, far0);'} } }\n`,
   ];
 }
 // (done as the chip is given the text, not before: some change their words after `use`, and one half of a pair would have been left without the other)

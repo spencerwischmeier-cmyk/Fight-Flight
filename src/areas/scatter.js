@@ -120,7 +120,7 @@ void main() {
   // (0: from the side, 1: from half above, 2: from above, and between two of them one goes over into the other. High up they are smaller, and more of them bent, dead, or old stone pines, which there are from the side only)
   float seen1 = degrees(asin(clamp(-in1.y, 0.0, 1.0))), rows1 = clamp(seen1 < 38.0 ? (seen1 - 8.0) / 30.0 : 1.0 + (seen1 - 38.0) / 34.0, 0.0, 1.999), col1 = pick1 < 0.46 ? 0.0 : pick1 < 0.78 ? 1.0 : 2.0; row1 = floor(rows1); down1 = smoothstep(0.30, 0.70, fract(rows1)); wide *= mix(0.52, 1.0, smoothstep(1960.0, 1640.0, ground));
   if (in1.y > 0.0) up = normalize(mix(up, vec3(0.0, 1.0, 0.0), 0.8)); from = foot + vec3(0.0, 0.47 * wide, 0.0) - in1 * wide * 0.10 + (right * position.x * 0.273 + up * position.y * 0.545) * wide;
-  vec2 at9 = cameraPosition.xz + foot.xz; float gold1 = smoothstep(0.50, 0.64, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g) * smoothstep(1050.0, 1500.0, ground) > 0.35 + 0.65 * own.z ? 1.0 : 0.0; if (gold1 > 0.5) col1 = 3.0; else if (seen1 < 26.0 && fract(own.x * 5.3 + own.z * 9.1) < 0.05 + 0.55 * smoothstep(1600.0, 1880.0, ground)) { row1 = 3.0; down1 = 0.0; col1 = floor(own.z * 3.999); if (col1 == 1.0 && own.y > 0.3) col1 = 3.0; }
+  vec2 at9 = cameraPosition.xz + foot.xz; float gold1 = smoothstep(0.50, 0.64, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g) * smoothstep(1050.0, 1500.0, ground) > 0.35 + 0.65 * own.z ? 1.0 : 0.0; gold1 = max(gold1, 0.15 * smoothstep(0.50, 0.60, textureLod(uNoise, at9 / 610.0 + 0.23, 0.0).g + 0.10 * (own.z - 0.5)) * smoothstep(1300.0, 950.0, ground)); if (gold1 > 0.5) col1 = 3.0; else if (seen1 < 26.0 && fract(own.x * 5.3 + own.z * 9.1) < 0.05 + 0.55 * smoothstep(1600.0, 1880.0, ground)) { row1 = 3.0; down1 = 0.0; col1 = floor(own.z * 3.999); if (col1 == 1.0 && own.y > 0.3) col1 = 3.0; }
 #else
   // (what stands in the water at a bank: a card on its foot)
   up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5)); if (hung > -1e3) { row1 = pick1 < 0.45 ? 3.0 : 0.0; col1 = pick1 < 0.45 ? 1.0 : floor(own.y * 3.999); }
@@ -138,14 +138,14 @@ void main() {
   vLeaf = uColour * leafOf(tone1) * standTint(grows1, slow1.z) * (0.86 + 0.28 * fract(own.z * 7.31)); if (fract(own.x * 91.7 + own.y * 37.3) < 0.010) vLeaf = mix(vLeaf, own.y < 0.5 ? vec3(0.105, 0.074, 0.030) : vec3(0.098, 0.056, 0.046), 0.45);
 #endif
 #if defined(CROWN) && CROWN == 4
-  vOwn = vec3(smoothstep(1660.0, 2000.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
+  vOwn = vec3(0.75 * smoothstep(1800.0, 2130.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
 #endif
   vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0); vec2 sea1 = seaOver(w, cloudSun(w.xz)); sun *= sea1.x; if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
   vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; 
 #if defined(CROWN) && CROWN == 4
-  vAmb *= 2.15 - 1.15 * clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0);      // (a wood in the shade of a mountain is not black: the wall across the valley is in the light. The land has the same: peaks-ground.js)
+  vAmb *= mix(vec3(2.63, 2.15, 1.64), vec3(1.0), clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0));      // (a wood in the shade of a mountain is not black: the wall across the valley is in the light. The land has the same: peaks-ground.js)
 #endif
 #ifdef CROWN
   vAmb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), smoothstep(6.5, 10.0, uAmbK));      // (leaves by night, and under a closed sky, as the land has them: land-shader.js)
@@ -250,7 +250,7 @@ void main() {
   float h = landAt(at + p); vec3 from = vec3(at.x + p.x - uEye.x, h - cameraPosition.y, at.y + p.y - uEye.z); from *= 0.985; vUv = position.xy; float dist = length(from);
   // (on the wall of a river bank it would be a black gash)
 #ifdef CONIFER
-#define EVEN9 1.0
+#define EVEN9 (1.0 - smoothstep(0.75, 1.15, abs(h - landAt(at)) / max(length(p), 1.0)))      // (nor a fir's on a cliff: dark dashes on every wall, round 37)
 #else
 #define EVEN9 (1.0 - smoothstep(2.0, 7.0, abs(h - landAt(at))))
 #endif

@@ -3,7 +3,7 @@
 //   game.scenery.road      put(way, { s, v, load, side }) -> a lorry: { way, s, v (metres a second, under 0: back), x, y, z, h, on, stop }, driven by writing into it; drop(l), clear(), own(false): the country's own go home. Ways: WAYS in peaks-roads.js
 //   game.scenery.lanterns  src/peaks-lanterns.js      game.scenery.birds  src/peaks-birds.js      game.scenery.heard  { ridge, alp, yard, step, ropeway, blizzard, halt, quarry, walk } 0..1 (audio.js plays the loops of these names)
 import { shapes, dice, mul, WARM, SLATE, STONE, LARCH, IRON, DARK, STEELY, PLAIN } from './peaks-kit.js';
-import { LEDGE, BELLS, HALT, FOOT, IRON as QUARRY, OVER } from './peaks-things-plan.js';
+import { LEDGE, BELLS, HALT, FOOT, IRON as QUARRY, OVER, trod } from './peaks-things-plan.js';
 import { WAYS, wayAt, longOf } from './peaks-roads.js';
 import { bridge } from './peaks-things-foot.js';
 import { Movers } from '../peaks-moving.js';
@@ -27,7 +27,7 @@ function* roads(kit) {
   // posts beside it where it runs over a drop, a shrine here and there, milestones
   for (const [name, P] of Object.entries(WAYS)) for (let i = 4; i < P.length; i += 9) { const o = wayAt(name, longOf(name)[i], {}, 6); T.put(o.x, o.z, r()).box(0, 0, -0.5, 1.1, 0.35, 0.25, [0.62, 0.61, 0.58], PLAIN); if (i % 45 === 4) T.put(o.x, o.z, r() * 6, 0).box(2, 0, -0.5, 2.2, 0.9, 0.9, STONE, 12.4, 1).box(2, 0, 2.2, 3.4, 1.0, 1.0, [0.60, 0.58, 0.53], 12.4, 0, null).tower(2, 0, 3.3, 3.5, 1.1, 1.3, { hat: SLATE, over: 0.25 }); } yield;
   yield* T.doneSoft('roads', 6500); yield;
-  const M = new Movers(kit, 'lorries', LORRIES, { see: 4200, around: { x: 2500, z: 8000, r: 14000 } }); for (let k = 0; k < LORRIES; k++) M.shape(k, T => lorry(T, k)); yield* M.done();
+  const M = new Movers(kit, 'lorries', LORRIES, { see: 2800, around: { x: 2500, z: 8000, r: 14000 } }); for (let k = 0; k < LORRIES; k++) M.shape(k, T => lorry(T, k)); yield* M.done();
   const list = Array(LORRIES).fill(null), R = kit.scenery.road = { list, ways: Object.keys(WAYS), long: n => longOf(n).at(-1), homely: true,
     put(way, o = {}) { let k = list.findIndex((l, i) => !l && i >= OWN); if (k < 0) k = list.findIndex(l => !l); if (k < 0) return null; const l = list[k] = { way, s: 0, v: 12, side: 2.4, on: true, stop: false, i: k, x: 0, y: 0, z: 0, h: 0, now: 0, ...o }; l.now = l.stop ? 0 : l.v; set(l); return l; }, drop(l) { if (l && list[l.i] === l) { list[l.i] = null; M.hide(l.i); } }, clear() { for (let k = OWN; k < LORRIES; k++) if (list[k]) R.drop(list[k]); }, own(on) { R.homely = on; for (let k = 0; k < OWN; k++) if (own[k]) own[k].on = on; } };
   const set = l => { const back = l.v < 0; wayAt(l.way, l.s, l, back ? -l.side : l.side); if (back) l.h += Math.PI; const g = h(l.x, l.z), f = 4, y1 = h(l.x - Math.sin(l.h) * f, l.z - Math.cos(l.h) * f), y0 = h(l.x + Math.sin(l.h) * f, l.z + Math.cos(l.h) * f); l.y = Math.max(g, (y0 + y1) / 2) + 0.25; l.tip = Math.atan2(y1 - y0, 2 * f); };
@@ -57,6 +57,11 @@ function* meadows(kit) {
   const spots = [[-2900, 13600], [-300, 13100], [-900, 12200], [600, 10300], [-1700, 1900], [300, 2600], [900, 5400], [-100, -4400], [9350, 700], [8600, 2300], [9900, 3100], [9000, 8600], [9700, 7600], [3000, 16700], [4600, 15900], [-11600, 7600], [-12400, 9300], [-10700, 5400], [-10300, 900], [-9300, -5200], [-3400, 17300], [-400, 18100]];
   for (const [i, [x0, z0]] of spots.entries()) { for (let k = 0, n = 2 + Math.floor(3 * r()); k < n; k++) for (let turn = 0; turn < 6; turn++) { const x = x0 + 260 * (r() - 0.5), z = z0 + 260 * (r() - 0.5), [ex, ez] = kit.lie(x, z, 8); if (Math.hypot(ex, ez) > 0.45 || shore(x, z) > -14 || huts.some(q => Math.hypot(q[0] - x, q[1] - z) < 22)) continue; const near = kit.line ? kit.line.near(x, z, true) : null; if (near !== null) { const p = kit.line.at(near); if (Math.hypot(p.x - x, p.z - z) < 60) continue; } T.home(x, z, r() * 3.14, { w: 6 + 3 * r(), d: 5 + 1.5 * r(), high: 3.4, pitch: 0.8, seed: 0.9 * r() + 0.05, wood: true, wall: LARCH, low: -2, balcony: false, tone: mul(SLATE, 1.6) }); huts.push([x, z]); break; }
     const steep = i % 4 === 3; for (let k = 0; k < 13; k++) { const x = x0 + 70 * (r() + r() - 1), z = z0 + 70 * (r() + r() - 1); if (shore(x, z) < -8) beast(x, z, steep ? 1 : 1.0, C[Math.floor(r() * 4)]); } if (i % 5 === 4) yield; }
+  // (and barns that stand about the fields by themselves, all the way up the Stair: nothing tells sooner how large a meadow is)
+  const wood = kit.land?.A?.scatter?.[0]?.where; if (wood) for (let k = 0, n = 0; k < 1400 && n < 70; k++) {
+    if (k % 24 === 23) yield; const x = -3600 + 5600 * r(), z = -6400 + 25400 * r(); if (shore(x, z) > -45 || trod(x, z) > 0) continue; const [ex, ez] = kit.lie(x, z, 12), s = Math.hypot(ex, ez); if (s > 0.13 || wood(x, z, h(x, z), s) > 0.02 || huts.some(q => Math.hypot(q[0] - x, q[1] - z) < 90)) continue;
+    const near = kit.line ? kit.line.near(x, z, true) : null; if (near !== null) { const p = kit.line.at(near); if (Math.hypot(p.x - x, p.z - z) < 70) continue; } n++; huts.push([x, z]); T.home(x, z, r() * 3.14, { w: 7 + 5 * r(), d: 6 + 3 * r(), high: 3.8 + 1.4 * r(), pitch: 0.75, seed: 0.9 * r() + 0.05, wood: true, wall: LARCH, low: -2, balcony: false, tone: mul(SLATE, 1.2 + 0.6 * r()) }); }
+  yield;
   // (chamois: on ledges of the great walls, near where he flies: the Door, under the Harp, below Underledge, over the lakes)
   let n = 0; for (const [x0, z0, R] of [[900, 7700, 420], [1900, 8300, 420], [-2300, -200, 500], [-1600, -3700, 420], [600, -5200, 500], [8500, -1500, 420], [9700, -1000, 420], [-9200, -3400, 500], [-6000, -4300, 380]]) for (let k = 0; k < 60 && n < 90; k++) { const x = x0 + R * 2 * (r() - 0.5), z = z0 + R * 2 * (r() - 0.5), [ex, ez] = kit.lie(x, z, 5), s = Math.hypot(ex, ez), [fx, fz] = kit.lie(x, z, 45); if (s < 0.5 && Math.hypot(fx, fz) > 0.8) { n++; beast(x, z, 1.15, [0.17, 0.10, 0.055]); } }
   yield; yield* T.doneSoft('meadows', 3000); yield; if (!kit.land.u) return;
