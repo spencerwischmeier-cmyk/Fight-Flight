@@ -43,6 +43,6 @@ export const AREA = {
     { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); const r = roofAt(x, z); return s > -9 ? 0 : cliffAt() > 0.25 ? (r - 0.60) * 2.7 : r * 1.7; } },
     { kind: 'giant', per: 40, size: [25, 44], reach: 2700, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.62 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.55 + 0.45 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
     { kind: 'palm', colour: [0.025, 0.035, 0.0125], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 || sandAt() ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 && cliffAt() < 0.2 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
-    { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.42; } },
+    { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.70; } },
   ],
 };
