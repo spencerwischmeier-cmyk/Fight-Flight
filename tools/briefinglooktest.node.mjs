@@ -15,7 +15,7 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
   for (const m of missions.filter(m => !only || m.id === only)) {
     briefed = null; for (let k = 0; k < 40 && table.ready(); k++) table.draw(0.05);
     page.els.get('br-plan').children.length = 0; page.els.get('br-plan').append(...stepsOf(m).map(t => { const e = document.createElement('li'); e.textContent = t; return e; }));
-    landOf(m); briefed = m; const n0 = process.cpuUsage(); table.ready(); const n1 = process.cpuUsage(n0); slow = Math.max(slow, (n1.user + n1.system) / 1000); const bad = new Map(), say_ = (k, t, x) => { const b = bad.get(k) ?? { n: 0, t, x }; b.n++; if (x > b.x) { b.x = x; b.t = t; } bad.set(k, b); };
+    landOf(m); briefed = m; const n0 = process.cpuUsage(), v0 = performance.now(); table.ready(); const v1 = performance.now() - v0, n1 = process.cpuUsage(n0); slow = Math.max(slow, Math.min(v1, (n1.user + n1.system) / 1000)); const bad = new Map(), say_ = (k, t, x) => { const b = bad.get(k) ?? { n: 0, t, x }; b.n++; if (x > b.x) { b.x = x; b.t = t; } bad.set(k, b); };
     let t = 0, was = null, frames = 0, out = 0, seen = 0, onNames = 0; const last = new Map(), total = wordsOf(m).reduce((s, w) => s + 1.7 + w.length / 14.5, 1.3) + 34;
     for (; t < total; t += dt) {
       const f0 = process.cpuUsage(), w0 = performance.now(); table.draw(dt); const w1 = performance.now() - w0, f1 = process.cpuUsage(f0), ms = Math.min(w1, (f1.user + f1.system) / 1000);      /* (long only if both the clock and the processor say so: the one counts others' work too, the other what is tidied up beside it) */ longest = Math.max(longest, ms); spent += ms; frames++; const F = table.free, S = table.seg, e = table.eye;
