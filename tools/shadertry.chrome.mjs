@@ -8,7 +8,7 @@ const s = http.createServer((q, r) => fs.readFile(path.join(root, decodeURICompo
 await Promise.all([...new Set(jobs.map(j => j.area))].map(async area => {
   const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, protocolTimeout: 120000, args: ['--no-sandbox', '--mute-audio', '--disable-dev-shm-usage'] });
   try {
-    const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log('ERROR', String(e).slice(0, 300))); p.on('console', m => { const t = m.text(); if (/error|shader/i.test(t) && !/404|parallel_shader/.test(t)) console.log(t.slice(0, 1500)); });
+    const p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 }); p.on('pageerror', e => console.log('ERROR', String(e).slice(0, 300))); p.on('console', m => { const t = m.text(); if (/error|shader/i.test(t) && !/404|parallel_shader|GL_INVALID|too many/.test(t)) console.log(t.slice(0, 1500)); });
     await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&still=1&gov=0&q=best&rough=5${area === 'home' ? '' : `&area=${area}`}`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true', { timeout: 90000, polling: 300 });
     await p.evaluate(async () => { const S = window.__flight.game.scenery; S.pictures?.want?.('Harrow'); S.around?._photo?.(); await new Promise(r => setTimeout(r, 2000)); });
     for (const v of vs.split(',')) {

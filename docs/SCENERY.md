@@ -82,6 +82,7 @@ measured on a phone.
 - **Caps** (`capPlaces`): a low flat island has four to eight and not 28: it wore a white pancake.
 - **Night**: without a moon the sea gets nearly twice the lift of other nights (`more` in sea-light.js); in the north the land's mirror image is snow (`snow`), not woods.
 - **A gale at a cliff** (`wild` in shore.js): white water climbs the foot by up to nine metres and falls back.
+- **A pale line round clouds under a grey sky** is the veil of the sun's shafts (`under`: the second number): the rim's sharpening in `BACKGROUND_FRAG` takes a third of its light away in the open sky and nothing at a cloud's edge. Only a sky whose clouds are dark against it can bear shafts. The delta's noon and white haze have none now.
 - **Tried and taken back**: ragged feet for a deck (dark specks, no gain), the wall's broad shading for all other skies (hardly to be seen), a soft end for the land's mirror image (the hard one was seen only from inside a mountain: ask the ground before you put a camera down).
 - **To try a shader quickly**: `tools/shadertry.chrome.mjs` puts other words into the open page's shaders and takes the same places with each, half a minute for a dozen pictures.
 
