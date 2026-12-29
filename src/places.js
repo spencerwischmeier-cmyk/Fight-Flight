@@ -35,7 +35,7 @@ export function installPlaces() {
     }
     const age = t - from;
     if (age >= 0 && age < LONG && !hud.word && !hud.mapUp && !game.combat?.player?.dead) {
-      const x = hud.w / 2, y = (hud.warnY ?? hud.h * 0.22) + 24;
+      const x = hud.w / 2, rows = globalThis.document?.body?.classList, y = (hud.warnY ?? hud.h * 0.22) + 24 + (hud.w > hud.h && hud.h < 500 ? (rows?.contains?.('fourthrow') ? 34 : rows?.contains?.('thirdrow') ? 18 : 0) : 0);          // (the notice stands lower where the objective has a third or fourth row: index.html)
       if (hud.room?.(x, y, name.length * 15, 24) ?? true) {
         g.save(); g.globalAlpha = Math.min(1, age / 0.5, (LONG - age) / 0.9); g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '600 20px "Saira", system-ui, sans-serif'; g.fillStyle = INK; hud._text(name, x, y); g.restore();
