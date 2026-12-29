@@ -119,6 +119,9 @@ void main() {
   vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec2 ws1 = (textureLod(uLean, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).rg - 0.50196) * 2.00787; ws1 *= abs(ws1) * 6.0;
   vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b * smoothstep(0.10, 0.04, 1.0 - inversesqrt(1.0 + dot(ws1, ws1)))); if (open1.g > 0.2667) grows1.zw = vec2(0.0);      // (as the land has it, delta-roof.js: no bog on a slope, and none nor a creek within sixty metres of a river. The trees did not know that, and there were bald dark humps along every bank)
   float tone1 = 0.35 + 0.42 * own.z;
+#ifndef LISTED
+  if (dot(ws1, ws1) > 3.4 && open1.g < 0.2667) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (on a wall of rock a round head by itself hung there like a ball)
+#endif
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0

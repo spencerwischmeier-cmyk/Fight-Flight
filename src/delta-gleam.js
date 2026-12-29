@@ -59,9 +59,9 @@ void main() {
     float grey1 = smoothstep(1.1, 0.35, dot(uSunHigh, vec3(0.30, 0.60, 0.10)) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, vec3(0.30, 0.60, 0.10)) * uAmbK * 3.0, 1e-5)); vHow.x = mix(0.46, 0.60, aDry) * (1.0 - grey1) * smoothstep(0.05, 0.18, uSunDir.y);
     vec2 run = -uSunDir.xz / max(uSunDir.y, 0.2), r = vec2(dot(run, ax), dot(run, az)), wide = aBox.xy + abs(r) * 0.5 * (aBox.w - aBox.z) + 0.5, q = position.xy * wide + r * 0.5 * (aBox.z + aBox.w); vAt *= 1.0 + 0.10 / 0.90; p = c + ax * q.x + az * q.y;
   } else {
-    if (aDry > 0.5) return; vec2 to = (cameraPosition.xz - c) / D, s = vec2(-to.y, to.x); float t = mix(max(aBox.z - 0.4, 0.0) / (H + aBox.z), aBox.w / (H + aBox.w), 0.5 + 0.5 * position.y), wide = abs(dot(ax, s)) * aBox.x + abs(dot(az, s)) * aBox.y; p = c + to * (D * t) + s * position.x * wide * 1.25 * (1.0 - t); vHow.x = mix(0.50, 0.34, smoothstep(6.5, 10.0, uAmbK)) * smoothstep(0.75, 0.16, H / D);
+    if (aDry > 0.5) return; vec2 to = (cameraPosition.xz - c) / D, s = vec2(-to.y, to.x); float t = mix(max(aBox.z - 0.4, 0.0) / (H + aBox.z), aBox.w / (H + aBox.w), 0.5 + 0.5 * position.y), wide = abs(dot(ax, s)) * aBox.x + abs(dot(az, s)) * aBox.y; p = c + to * (D * t) + s * position.x * wide * 1.25 * (1.0 - t); vHow.x = mix(0.50, 0.24, smoothstep(6.5, 10.0, uAmbK)) * smoothstep(0.75, 0.16, H / D);
   }
-  vec3 from = vec3(p.x, aAt.z + mix(0.12, 0.45, aDry), p.y) - cameraPosition; float dist = length(from); vHow.x *= exp(-uHazeB * dist) * smoothstep(2600.0, 1700.0, dist); if (vHow.x < 0.01) return; vOn = p; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (from * 0.996), 1.0);
+  vec3 from = vec3(p.x, aAt.z + mix(0.12, 0.45, aDry), p.y) - cameraPosition; float dist = length(from); vHow.x *= exp(-uHazeB * dist) * smoothstep(2500.0, 900.0, dist); if (vHow.x < 0.01) return; vOn = p; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (from * 0.996), 1.0);
 }`, SHADE_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vAt, vOn, vHow;
 void main() {
