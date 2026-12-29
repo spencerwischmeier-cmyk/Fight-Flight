@@ -120,7 +120,7 @@ float soft1 = 0.0;      // (how close to the eye this look is, 0 to 1: from ther
 float firm(float d) { return saturate(d * (1.0 + 5.2 * uDrift.z * (1.0 - 0.72 * soft1))); }
 // (the fine noise, knobs outward on top, threads and holes at the foot; read a little to one side by the coarse one, so that it curls instead of tiling)
 float fine(vec3 p, vec4 n, float hr, float lod) {
-  float hf = saturate((textureLod(uDetail, p * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
+  float hf = saturate((textureLod(uDetail, aslant(p) * DETAIL_SCALE + uWind * 5.0 + (n.bga - 0.6) * 0.35, max(lod - 0.5, 0.0)).r - 0.42) * 2.3);
   return mix(hf, 1.0 - hf, saturate(hr * 6.0));
 }
 
@@ -157,7 +157,7 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
   float d = min((x < soft ? 0.5 * (x + soft) : x) / at.y, 1.0);
   // the knobs and wisps along the edges, for as long as they are big enough to see; further off, their average
   float m = 0.5, far = smoothstep(0.7, 1.7, lod);
-  float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, p * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
+  float f2 = 0.0; if (near > 0.01 && (d < 0.7 || soft1 > 0.4)) f2 = near * (0.70 - textureLod(uDetail, aslant(p) * (DETAIL_SCALE * 2.6) + uWind * 9.0 + n.agb * (0.25 * soft1), 0.0).r);
   if (far < 1.0 && d < 0.7 && near > -0.98) m = mix(fine(p, n, hr, lod) + 0.45 * f2, 0.45, far);      // (deeper in than that they change nothing: a read saved)
   if (near < 0.0) m = mix(m, 0.45, -near);      // (right before the eye a stride is as long as a knob: they came out as a spray of dots)
   d = remap(d, m * eaten(hr) * (1.0 - 0.5 * far), 1.0, 0.0, 1.0);
