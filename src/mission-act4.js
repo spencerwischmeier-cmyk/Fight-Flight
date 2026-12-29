@@ -10,8 +10,8 @@ import { STILTMARKET as STILTS, Stilts } from './mission-stilts.js';
 import { LANTERN, Lantern } from './mission-lantern.js';
 import { LONGVEIL, LongVeil } from './mission-longveil.js';
 // ---- MOUTHS
-const BROWN = stub('brown-water', 'Brown Water', 41, { island: 'The Mouths', place: 'The Mouths', sky: 'dawn', kind: 'hunt', blurb: 'Boats without a flag. Some of them are only fishermen.' }), Brown = Stub;
-const UNDER = stub('under-the-edge', 'Under the Edge', 42, { island: 'Lantern Island', place: 'The Amber', sky: 'noon', kind: 'low run', blurb: 'Up the river below the trees, with a camera.' }), Under = Stub;
+import { BROWN, Brown } from './mission-brown.js';
+import { UNDER, Under } from './mission-under.js';
 const CUTGRASS = stub('cutgrass', 'Cutgrass', 43, { island: 'Cutgrass', place: 'Cutgrass', sky: 'overcast', kind: 'chase', blurb: 'An airstrip that opens for forty seconds.' }), Grass = Stub;
 const TEETH = stub('the-teeth', 'The Teeth', 44, { island: 'The Teeth', place: 'The Teeth', sky: 'noon', kind: 'dogfight', blurb: 'Four aces behind fifty-eight stones.' }), Teeth = Stub;
 const SEAFIRE = stub('sea-fire', 'Sea Fire', 45, { island: 'The Mouths', place: 'The Mouths', sky: 'night', kind: 'night raid', blurb: 'No moon and no lamps. The water shows them.' }), Fire = Stub;

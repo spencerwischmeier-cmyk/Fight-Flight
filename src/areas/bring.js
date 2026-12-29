@@ -24,7 +24,7 @@ export function bringAreas(lend) {
   for (const n of names) home[n] = Object.getOwnPropertyDescriptor(S, n);
   const ground = flight.ground, walls = flight.walls; let charted = null, scraped = -9, making = null, hurry = false; const extra = [];
   const answer = (it, land) => {
-    flight.wet = null;
+    flight.wet = null; flight.leafy = false;
     for (const n of extra.splice(0)) delete S[n];
     for (const n of names) { delete S[n]; if (home[n]) Object.defineProperty(S, n, home[n]); }
     flight.ground = ground; flight.walls = walls; if (charted) charted.chart = null; charted = it; if (!it) return;
