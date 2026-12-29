@@ -74,7 +74,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     }
   }
   // the rock over the mouth, once there is a place for it in the fight (the wagons of the part before burn for a while)
-  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 1.4, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
+  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
   // ---- theirs, from one tunnel to the next
   _drive(r) {
     const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Cancelled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
@@ -98,7 +98,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     const f = this.facts, n = this.noon, l = this.last, d = this.doors[this.door]; if (!n || !l || !this._hang()) return;
     if (this.over3) { f.complete = this.t - this.over3 > 5.5; return; }
     if (this.shut) {          // the rock is on its way down
-      const u = Math.min(1, (this.t - this.shut) / 1.5); line.shut(this.shutId, u); if (!l.gone && !this.early) l.speed = Math.max(l.speed, this.v * 0.85); if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Cancelled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.25 + q.i * 0.22, () => { if (q.alive) l.lose(q.i); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
+      const u = Math.min(1, (this.t - this.shut) / 1.5); line.shut(this.shutId, u); if (!l.gone && !this.early) l.speed = Math.max(l.speed, this.v * 0.85); if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Cancelled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.15 + q.i * 0.24, () => { if (q.alive) l.lose(q.i); this.C.groundBlast?.(_v.copy(q.pos), 2.7); this.C.scars?.columns?.add?.(q.pos, 0.8, 300); if (q.i % 2) this.tell.boom?.(q.pos, 0.9); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
     }
     if (n.cars.some(q => !q.alive)) { f.failed = 'noon'; return; }
     if (this.early) {          // the noon train stands before it: they get out and walk, and what is behind it stands as well
@@ -107,7 +107,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     }
     // (a rock that is hit falls, whoever is under it)
     if (!d.e.alive && !d.dead) {
-      d.dead = d.r.dead = true; this.shut = this.t; this.shutId = d.id; const p = spot(d.at + 18, 0, 20), w = this.world(p.x, p.z, p.y); this.C.groundBlast?.(w, 2.4); for (let i = 0; i < 12; i++) { const s = spot(d.at + 14 + rnd(16), rnd(40), 100 + rnd(20)), q = this.world(s.x, s.z, s.y); this.air?.block?.(q.x, q.y, q.z, rnd(8), -8 - 14 * Math.random(), rnd(8), 9 + 9 * Math.random()); this.air?.puff?.(q.x, q.y - 60, q.z, rnd(16), 5, rnd(16), 6, 24, 110, 0.8, 0.8, 0.1); }
+      d.dead = d.r.dead = true; this.shut = this.t; this.shutId = d.id; const p = spot(d.at + 18, 0, 20), w = this.world(p.x, p.z, p.y); this.tell.boom?.(w, 1, 'rockDoor'); this._dust(d.at, 22, 105); this.after3(0.9, () => this._dust(d.at, 26, 30)); this.after3(1.5, () => this._dust(d.at, 20, 12));
       const inn = tail(n) < d.at - 6, under = !inn && n.s < d.at + 34; if (under) { f.failed = 'noon'; this.tell.toast('That fell on the noon train', 'bad'); return; }
       if (!inn) { this.early = true; this.walk = 24; this.tell.toast('Too early: the noon train is outside', 'bad'); this.once('b52Early', 8, 0.4, 9); } else { this.stopped++; this.tell.toast('Shut', 'good'); if (l.s < d.at) { l.hidden = false; for (let i = 0; i < l.cars.length; i++) if (l.cars[i].s < d.at + 30) l.lose(i); } }
       return;
@@ -119,6 +119,8 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
       this.hide(d.r); if (this.door >= 2) { this.tell.toast('The last train is through', 'bad'); f.failed = 'leak'; return; } this.door++; const w = this.doors[this.door]; this.heard.delete('b52Now'); this.tell.toast(`Another rock: the ${T[w.id].name.toLowerCase()}`, 'info'); this.once('b52Late', 7, 0.4, 9);
     }
   }
+  // grey dust of stone before the mouth, so many clouds of it, from so high
+  _dust(s0, n, high) { const C = this.C; for (let i = 0; i < n; i++) { const p = spot(s0 + 10 + 24 * Math.random(), rnd(46), 4 + high * Math.random()), q = this.world(p.x, p.z, p.y); C._spawn?.(i % 5 ? 'dust' : 'smoke', q, rnd(14), high > 50 ? -16 - 10 * Math.random() : 5 + 8 * Math.random(), rnd(14), 3.5 + 3 * Math.random(), 8, 34 + 30 * Math.random()); } }
   step(dt, n) {
     const f = this.facts; if (n < 2) {
       for (const r of this.runs) this._drive(r); const open = this.list?.filter(r => !r.done).length ?? 0; f.total = n ? 2 : 0; f.done = n ? 2 - open : 0; f.complete = open === 0 && this.pt > 2 && !this.runs.some(r => r.cancelled && this.t - r.cancelled < 2.5);
