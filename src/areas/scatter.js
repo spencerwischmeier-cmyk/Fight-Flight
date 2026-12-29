@@ -245,7 +245,7 @@ export class Scatter {
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
-      if ((s.kind === 'bush' || s.kind === 'tuft' || stony1(S)) && s.per > 8) lay(s, k, S, s.per * 0.42, [size[0] * 0.45, size[0] + (size[1] - size[0]) * 0.18], S.reach * 0.5, true);
+      if ((s.kind === 'bush' || s.kind === 'tuft' || stony1(S)) && s.per > 8 && s.small !== false) lay(s, k, S, s.per * 0.42, [size[0] * 0.45, size[0] + (size[1] - size[0]) * 0.18], S.reach * 0.5, true);
     });
   }
   _mesh(g, count, material, name, order) { g.instanceCount = count; const m = new THREE.Mesh(g, material); m.name = name; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; this.land.group.add(m); return m; }
