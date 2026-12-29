@@ -20,12 +20,13 @@ const page = await browser.newPage();
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 page.on('pageerror', err => { errors++; console.log('[pageerror]', String(err).slice(0, 500)); });
 page.on('console', m => { if (m.type() === 'error' && !/404|GPU stall|ERR_/.test(m.text())) { errors++; console.log('[console error]', m.text().slice(0, 300)); } });
-await page.evaluateOnNewDocument(() => {
-  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries('last-light harrow-watch wasp-season salt-road midnight-hold cold-morning long-shadows slow-freight low-tide nightwharf needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven long-swell small-light following-sea lights-out evensong'.split(' ').map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
+const all = (await import('../src/acts.js')).story().map(m => m.id);
+await page.evaluateOnNewDocument(all => {
+  localStorage.setItem('sft-missions', JSON.stringify(Object.fromEntries([...all, ...'needles-eye long-arms ironwake hard-frost rival-magpie rival-tollgate rival-wren rival-lamplighter rival-daybreak rival-oldseven'.split(' ')].map(id => [id, { cleared: true, rank: 'A', score: 4000, time: 190 }]))));
   localStorage.setItem('sft-school', 'done'); localStorage.setItem('sft-flown', '1');
   window.__pads = [null]; navigator.getGamepads = () => window.__pads;
   window.__press = async (i, ms = 140) => { const b = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), p = { connected: true, mapping: 'standard', id: 'test pad', index: 0, axes: [0, 0, 0, 0], buttons: b, timestamp: performance.now() }; window.__pads = [p]; await new Promise(r => setTimeout(r, 120)); b[i] = { pressed: true, touched: true, value: 1 }; p.timestamp = performance.now(); await new Promise(r => setTimeout(r, ms)); b[i] = { pressed: false, touched: false, value: 0 }; await new Promise(r => setTimeout(r, 120)); };
-});
+}, all);
 await page.goto(`http://localhost:${server.address().port}/index.html?menus=1&nosw=1`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction('document.body.classList.contains("ready")', { timeout: 200000 });
 await page.waitForFunction('window.__game?.menus?.honours', { timeout: 60000 }).then(() => page.evaluate(() => { const H = window.__game.menus.honours; H.off = true; if (H.up) H.shut(); })).catch(() => {});          // (what was won has a page before the main menu: not here)
