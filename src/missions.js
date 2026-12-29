@@ -1180,7 +1180,7 @@ function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
   if (!it || !it.unlocked || game.started) return false; const late = lateOf(id); if (late) { late.then(() => start(id, back), noRest); return true; } if (!back && byId(id)?.act === 3) vary(byId(id));
   const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
-  ui.panel.hidden = true;
+  ui.panel.hidden = true; if (byId(id)) game.sound?.clips?.land?.(byId(id).area ?? 'home');      // (its country's effects: they are here since the briefing, unless it was skipped)
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
   game.scenery?.light?.(byId(id)); game.scenery?.setSky?.(skyAt(byId(id), back));      // each mission has its own time of day (when the scenery can do it)
   game.begin({ mode: 'mission', mission: id, from: back ?? undefined });
