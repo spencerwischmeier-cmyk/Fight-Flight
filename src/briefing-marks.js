@@ -42,14 +42,14 @@ export function kindOf(c, id) {
 const GREAT = new Set(['nightwharf', 'stairkeeper', 'patience', 'ferryman', 'ironwake', 'hollowtide', 'longnight']);
 export function greatOf(plan, id) {
   if (plan.great !== undefined) return plan.great; const all = plan.lines.flat().filter(c => c.units); let c = all.find(c => GREAT.has(kindOf(c, id)) || c.units.shape === 'jet'); if (c) { const k = kindOf(c, id); return plan.great = { name: c.units.jet ? `rival-${c.units.jet}` : k, size: c.units.jet ? 0.44 : k === 'ironwake' || k === 'hollowtide' ? 0.56 : k === 'stairkeeper' ? 0.84 : 0.64, cues: all.filter(o => kindOf(o, id) === k), stays: true }; }
-  c = all.find(c => c.side === 'foe' && c.units.name && !c.units.swarm) ?? all.find(c => c.side === 'foe' && c.units.name) ?? all.find(c => c.units.name && !/^Ember|Morrow/.test(c.units.name) && c.side !== 'me'); if (!c) return plan.great = null; const k = kindOf(c, id), big = `big-${k}`; return plan.great = k && k !== 'morrow' ? { name: big in FIGURES ? big : k, size: 0.25, cues: [c], stays: false } : null;
+  c = all.find(c => c.side === 'foe' && c.units.name && !c.units.swarm) ?? all.find(c => c.side === 'foe' && c.units.name) ?? all.find(c => c.units.name && !/^Ember|Morrow/.test(c.units.name) && c.side !== 'me'); if (!c) return plan.great = null; const k = kindOf(c, id), big = `big-${k}`; return plan.great = k && k !== 'morrow' ? { name: big in FIGURES ? big : k, size: 0.32, cues: [c], stays: false } : null;
 }
 export const figuresOf = (plan, id) => { const all = plan.lines.flat(), l = new Set(all.map(c => kindOf(c, id)).filter(Boolean)), g = greatOf(plan, id); for (const c of all) for (const s of c.sites ?? []) l.add(`site-${s[0]}`); if (g) l.add(g.name); return [...l].filter(k => k in FIGURES); };
 // (of these the words speak: each weak place is called out as its name falls)
 const SAID = { Guns: /\bguns?\b(?! that)|turret/i, Turrets: /\bguns?\b|turret/i, Launchers: /launcher|missile/i, Radar: /radar|echo/i, 'Her radar': /radar/i, Engines: /engine/i, Cranes: /crane/i, Plates: /plate|armou?r/i, 'The furnace': /furnace|cooked/i, 'The great gun': /gun that|one gun|great gun|it can reach/i, 'Missile doors': /missiles have/i, 'Signal arms': /signal/i };
 
 const V = THREE.Vector3;
-export const COLOUR = { foe: [2.3, 0.30, 0.17], friend: [0.28, 1.05, 2.4], me: [0.5, 1.75, 2.9], goal: [2.5, 1.22, 0.32], '': [0.8, 1.45, 1.65] };
+export const COLOUR = { foe: [2.3, 0.30, 0.17], friend: [0.62, 1.30, 2.35], me: [0.5, 1.75, 2.9], goal: [2.5, 1.22, 0.32], '': [0.8, 1.45, 1.65] };
 const ease = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }, tint = c => new V(...c);
 
 // A line drawn so many points wide on the screen, dashed or whole, that grows along its length; several at once are one drawing.
