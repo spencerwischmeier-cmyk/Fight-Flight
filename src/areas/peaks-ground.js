@@ -62,14 +62,14 @@ float drawn(float k, vec2 off, float wide, float tall, float up, int c) {
 `;
 const GROUND_WORDS = /* glsl */`
   // ---- rock: grey and ochre by the mountain, wet black streaks from every ledge, pale scars where some of it has come down
-  float side8 = smoothstep(-0.20, 0.20, Ng.x * Ng.x - Ng.z * Ng.z + 0.5 * (mid - 0.5) * steep), wave1 = 40.0 * (mid - 0.5) + 24.0 * sin(vWorld.y / 95.0 + 9.0 * big), y8 = vWorld.y;
+  float side8 = smoothstep(-0.20, 0.20, Ng.x * Ng.x - Ng.z * Ng.z + 0.5 * (mid - 0.5) * steep), wave1 = 40.0 * (mid - 0.5) + 24.0 * sin(vWorld.y / 95.0 + 9.0 * big), y8 = vWorld.y, wet1 = 9.0 * (mid - 0.5) + 4.0 * (fine - 0.5);      // (water runs straight down a wall)
   if (rocky > 0.02) {
     float warm8 = smoothstep(0.42, 0.62, 0.55 * big + 0.45 * mid + 0.10 * (fine - 0.5)), wall8 = smoothstep(0.14, 0.40, steep) * rocky;
-    float s8 = drawn(side8, vec2(wave1, 0.0), 97.0, 1500.0, y8, 1), t8 = drawn(side8, vec2(wave1, 0.3), 29.0, 620.0, y8, 0), u8 = drawn(side8, vec2(wave1, 0.6), 260.0, 190.0, y8, 2);
+    float s8 = drawn(side8, vec2(wet1, 0.0), 97.0, 1500.0, y8, 1), t8 = drawn(side8, vec2(wet1, 0.3), 29.0, 900.0, y8, 0), u8 = drawn(side8, vec2(wave1, 0.6), 260.0, 190.0, y8, 2);
     // (joints from top to bottom part a wall into pillars: a lit side and a dark one to each)
-    float j8 = drawn(side8, vec2(wave1, 0.8), 210.0, 2600.0, y8, 0), j9 = drawn(side8, vec2(wave1 + 7.0, 0.8), 210.0, 2600.0, y8, 0); 
+    float j8 = drawn(side8, vec2(wet1 * 2.0, 0.8), 210.0, 2600.0, y8, 0), j9 = drawn(side8, vec2(wet1 * 2.0 + 7.0, 0.8), 210.0, 2600.0, y8, 0); 
     // (one wall is all pillars, the next one smooth and whole, with nothing on it but what water has drawn; and a few deep chimneys run down all of them, dark to the ground)
-    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).g), c8 = drawn(side8, vec2(1.6 * wave1, 0.45), 510.0, 3100.0, y8, 1), deep8 = (1.0 - smoothstep(0.006, 0.030 + 0.0004 * metres, abs(c8 - 0.5))) * wall8;
+    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).g), c8 = drawn(side8, vec2(0.8 * wave1, 0.45), 510.0, 3100.0, y8, 1), deep8 = (1.0 - smoothstep(0.006, 0.030 + 0.0004 * metres, abs(c8 - 0.5))) * wall8;
     N = normalize(mix(N, Ng, 0.45 * whole8 * wall8) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (8.0 - 6.5 * whole8) * wall8); alb *= 1.0 - 0.50 * deep8; open *= 1.0 - 0.55 * deep8;
     alb *= mix(vec3(1.0), mix(vec3(0.84, 0.90, 1.00), vec3(1.22, 1.05, 0.80), warm8), rocky);
     alb *= 1.0 - (0.45 + 0.27 * whole8) * wall8 * smoothstep(0.50, 0.64, 0.6 * s8 + 0.4 * t8);
