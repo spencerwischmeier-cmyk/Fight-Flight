@@ -28,7 +28,7 @@ const PAINT = [[1, 1, 1], [1.35, 0.98, 0.72], [0.12, 0.11, 0.1]];          // th
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new THREE.Vector3(BIG, BIG, BIG), _p = new THREE.Vector3(), _n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const drawn = C => !!C.world?.shared;          // (a real picture to draw in: the stand-ins in Node have none)
 export function readyRides(C) { if (C.rideMesh || !drawn(C)) return; C.rideMesh = {}; for (const k of KIND) { const m = C.rideMesh[k] = C._many(buildRide(k), MOST); C.jet.scene.add(m); } readyLife(C); }
-// ---- men, sheds, and the shadows of all of them on the ground (src/sand-life.js). A shadow is a flat dark shape laid on the sand, as sharp as the sun of a desert makes it: no light of its own and no new shader
+// ---- men, sheds, and the shadows of all of them on the ground (src/sand-life.js). A shadow is a flat dark shape laid on the sand, as sharp as the sun of a desert makes it, that lets a third of the light through. (Until round 39 it was a shape of the lorries' own stuff turned face down: whoever looked toward a low sun saw it shine, a pale grey slab under each)
 export function buildMan() {
   const B = new SandBuild(), COAT = [0.24, 0.2, 0.14], LEGS = [0.1, 0.09, 0.075], SKIN = [0.22, 0.13, 0.08];
   for (const s of [-1, 1]) B.box(s * 0.13, 0, s * 0.16, 0.19, 0.86, 0.22, LEGS); B.box(0, 0.8, 0, 0.5, 0.68, 0.3, COAT, 0.04); for (const s of [-1, 1]) B.box(s * 0.33, 0.86, s * -0.12, 0.14, 0.58, 0.16, COAT); B.box(0, 1.5, 0, 0.24, 0.3, 0.26, SKIN, 0.03, LEGS); return B.geometry();
@@ -39,9 +39,9 @@ export function buildShed() {
   for (let j = 0; j < 4; j++) for (let k = 0; k < n; k++) { const [x0, y0] = P(k), [x1, y1] = P(k + 1); B.face([[x0, y0, L[j + 1]], [x0, y0, L[j]], [x1, y1, L[j]], [x1, y1, L[j + 1]]], (j * 5 + k * 3) % 17 === 0 ? OLD : TIN, 0.94 + 0.03 * ((j * 2 + k) % 3), [N(k), N(k), N(k + 1), N(k + 1)]); }
   for (const s of [-1, 1]) { const E = Array.from({ length: n + 1 }, (_, k) => { const [x, y] = P(k); return [x, y, s * 31.8]; }); B.face(s > 0 ? E : E.reverse(), TIN, 0.75); B.box(0, 0, s * 31.9, 22, 10.5, 0.6, DARK); B.box(0, 11.2, s * 32.2, 1.6, 0.7, 0.5, LAMP); } return B.geometry();
 }
-const SHADE = 72, DUSK = [0.5, 0.5, 0.52];          // (what lies in shadow is the ground itself with no sun on it: so it looks down, where no sun comes from, and has the ground's own colour: `tone`)
+const SHADE = 72, DUSK = [0.5, 0.5, 0.52];          // (what lies in shadow is the ground itself with no sun on it)
 function buildShade() { const B = new SandBuild(); B.face([[-0.5, 0, 0], [-0.45, 0, 0.8], [-0.3, 0, 1], [0.34, 0, 1], [0.45, 0, 0.74], [0.5, 0, 0]], DUSK, 1, [0, -1, 0]); return B.geometry(); }          // (its foot at 0, a metre wide, a metre long, away from the sun along +Z)
-export function readyLife(C) { if (C.lifeMesh || !drawn(C)) return; C.lifeMesh = { man: C._many(buildMan(), 40), shed: C._many(buildShed(), 18), shade: C._many(buildShade(), SHADE) }; for (const k in C.lifeMesh) C.jet.scene.add(C.lifeMesh[k]); }
+export function readyLife(C) { if (C.lifeMesh || !drawn(C)) return; C.lifeMesh = { man: C._many(buildMan(), 40), shed: C._many(buildShed(), 18), shade: C._many(buildShade(), SHADE) }; C.lifeMesh.shade.material = new THREE.MeshBasicMaterial({ name: 'shadows on sand', color: 0, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); C.lifeMesh.shade.renderOrder = -6; for (const k in C.lifeMesh) C.jet.scene.add(C.lifeMesh[k]); }
 const _d = new THREE.Vector3(), _x = new THREE.Vector3(), _k = new THREE.Vector3(), _w = new THREE.Matrix4();
 // a shadow on ground that leans as (nx, ny, nz) does: of something `high` metres high and `wide` across, whose foot is at (x, y, z). i: which of them
 function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye, tone) {
@@ -50,8 +50,13 @@ function shade(m, i, sun, x, y, z, nx, ny, nz, wide, high, most, eye, tone) {
 }
 const SALT = /salt|patience|quartermaster/, WHITE1 = [1, 1, 1], RED1 = [0.56, 0.36, 0.26], toneOf = J => (J._tone ??= SALT.test(J.m?.id ?? '') ? WHITE1 : RED1);
 const sunOf = C => C.jet.atmo?.sunDir ?? C.world?.atmo?.sunDir, done = m => { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } };
+// does the sun get to a place, or does a dune or a hill stand before it? Asked of the ground a dozen steps toward the sun, twice a second for each lorry: what drives in the shade of a dune throws none of its own
+function sunlit(C, r, sun) {
+  if (!C.ground || (r._sunT ?? 0) > C.now && r._sunT < C.now + 1) return r._sun ?? true; r._sunT = C.now + 0.4 + 0.2 * Math.random(); const e = r.e, l = Math.hypot(sun.x, sun.z) || 1, up = sun.y / l, x = sun.x / l, z = sun.z / l; let free = true;
+  for (let d = 30; d < 2600 && free; d *= 1.5) if (C.ground(e.pos.x + x * d, e.pos.z + z * d) > e.base + 2 + d * up) free = false; return r._sun = free;
+}
 // (the lorries' shadows are laid first, from 0 on; the men's and the sheds' after them)
-function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG * (R.big ?? 1); shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG * (R.big ?? 1), 34, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
+function shadeRides(R) { const C = R.C, M = C.lifeMesh, sun = sunOf(C); if (!M || !sun) return; let n = 0; const P = C.player.pos; if (sun.y > 0.02) for (const r of R.list) { const e = r.e; if (n >= 44 || r.out || !r.ours && !r.seen && !r.dead) continue; if (e.pos.distanceToSquared(P) > 3.6e7 || !sunlit(C, r, sun)) continue; const a = Math.abs(Math.sin(Math.atan2(-sun.x, -sun.z) - r.h)), w = (2.4 + 6.2 * a) * BIG * (R.big ?? 1); shade(M.shade, n++, sun, e.pos.x, e.base, e.pos.z, e.tiltX, Math.sqrt(Math.max(0.05, 1 - e.tiltX ** 2 - e.tiltZ ** 2)), e.tiltZ, w, (r.dead ? 2 : 3.3) * BIG * (R.big ?? 1), 34, P, toneOf(R.J)); } M.rides = n; M.shade.count = n; done(M.shade); }
 export function layLife(L) {
   const C = L.C; _s.set(BIG, BIG, BIG); readyLife(C); const M = C.lifeMesh; if (!M) return; const sun = sunOf(C), P = C.player.pos, day = sun && sun.y > 0.02; let n = M.rides ?? 0; M.man.count = M.shed.count = 0;
   if (L.live) for (const m of L.men) {

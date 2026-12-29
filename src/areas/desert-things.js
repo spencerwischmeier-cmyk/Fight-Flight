@@ -9,6 +9,7 @@ import { buildRiver } from './desert-river.js';
 import { life } from './desert-life.js';
 import { LEFT } from './desert-left.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
+const WORN = [[0.52, 0.47, 0.385], [0.44, 0.385, 0.305], [0.375, 0.262, 0.182], [0.485, 0.425, 0.33], [0.40, 0.355, 0.30]];      // (tanks that were white once: thirty years of sand and rust)
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
 
@@ -26,12 +27,12 @@ function* ninewells(kit, T) {
     kit.solid?.(x, z, 9, y + 62);
   } yield;
   // the tank farm in the middle, behind banks of earth, and the camp beside it
-  [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, i === 3 ? [0.42, 0.30, 0.22] : WHITE, 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); }); yield;
+  [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, WORN[i % 5], 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); }); yield;
   for (const [x, z, w, d] of [[-3030, 12392, 176, 4], [-3030, 12516, 176, 4], [-3118, 12454, 4, 124], [-2942, 12454, 4, 124]]) T.put(x, z).box(0, 0, -1, 1.7, w, d, [0.40, 0.255, 0.155], MUD);
   for (let k = 0; k < 9; k++) { const x = -2880 + (k % 3) * 22, z = 12400 + Math.floor(k / 3) * 17; T.put(x, z, 0).box(0, 0, 0.2, 3.1, 14, 6, [0.46, 0.42, 0.34], PANEL, 0, [0.55, 0.52, 0.45], 1); T.shadow(x, z, 0, 14, 6, 3); if (k % 2) kit.lamp(x + 7.4, h(x, z) + 3, z, WARM, { size: 0.7 }); }
   yield; T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WHITE, STEELY);
   // the works: four long vessels lying on saddles, a column, pipes between
-  for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WHITE, 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
+  for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WORN[k], 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
   yield;
   // the flares
   for (const f of FLARES) { T.put(f.x, f.z).tube([[0, 0, 0], [0, f.high, 0]], 0.75, RUST, 8).lathe(0, 0, [[f.high - 2, 1.0], [f.high, 1.3]], 8, DARK, STEELY); for (let k = 0; k < 3; k++) { const t = k / 3 * TAU + 0.4; T.wire([0, f.high * 0.8, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); T.wire([0, f.high * 0.45, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); } T.box(0, 0, -1, 1.2, 5, 5, CONCRETE, MUD); f.y = h(f.x, f.z) + f.high; }
@@ -125,7 +126,7 @@ function* harbour(kit, T) {
   }
   yield;
   // the tanks in two rows behind their walls, and the works beside them
-  const r = dice(31), tanks = []; for (let k = 0; k < 14; k++) { if (k % 3 === 2) yield; const u = -13560 + (k % 5) * 82 + (k > 9 ? 40 : 0), v = 13500 + Math.floor(k / 5) * 86, R = k % 4 === 1 ? 24 : 31, H = 15 + 3 * (k % 2); if (Math.hypot(u + 13150, v - 13420) < 70) continue; tanks.push([u, v, R, H]); T.put(u, v, r() * 6).tank(0, 0, R, H, k % 6 === 4 ? [0.46, 0.36, 0.26] : WHITE, 32); T.shadow(u, v, 0.4, R * 1.6, R * 1.6, H); kit.lamp(u + R, h(u, v) + H + 2, v, WARM, { size: 0.8 }); kit.solid?.(u, v, R, h(u, v) + H); }
+  const r = dice(31), tanks = []; for (let k = 0; k < 14; k++) { if (k % 3 === 2) yield; const u = -13560 + (k % 5) * 82 + (k > 9 ? 40 : 0), v = 13500 + Math.floor(k / 5) * 86, R = k % 4 === 1 ? 24 : 31, H = 15 + 3 * (k % 2); if (Math.hypot(u + 13150, v - 13420) < 70) continue; tanks.push([u, v, R, H]); T.put(u, v, r() * 6).tank(0, 0, R, H, WORN[(k * 2 + (k >> 2)) % 5], 32); T.shadow(u, v, 0.4, R * 1.6, R * 1.6, H); kit.lamp(u + R, h(u, v) + H + 2, v, WARM, { size: 0.8 }); kit.solid?.(u, v, R, h(u, v) + H); }
   for (let k = 0; k < 4; k++) T.put(-13400, 13457 + k * 86).box(0, 0, -1, 1.9, 420, 3, [0.44, 0.30, 0.19], MUD);
   yield; T.put(-13120, 13760, 0.1).hall({ w: 58, d: 24, eaves: 9, rise: 3, wall: [0.44, 0.42, 0.36], roof: 3, tone: [0.40, 0.37, 0.31], windows: 13, ends: 3, seed: 0.3, kind: 0 }); T.put(-13060, 13690, 0.1).hall({ w: 36, d: 14, eaves: 6.4, rise: 0.6, wall: [0.56, 0.52, 0.44], tone: [0.36, 0.33, 0.28], seed: 0.52, kind: 0 }); T.put(-13180, 13850, 0.4).hall({ w: 44, d: 20, eaves: 8, rise: 2.6, wall: [0.36, 0.30, 0.24], roof: 3, tone: [0.33, 0.15, 0.09], windows: 9, ends: 3, seed: 0.71 });
   for (const [x, z, a, w, d, H] of [[-13120, 13760, 0.1, 58, 24, 10], [-13060, 13690, 0.1, 36, 14, 6], [-13180, 13850, 0.4, 44, 20, 9]]) T.shadow(x, z, a, w, d, H); for (let k = 0; k < 14; k++) { const x = -13010 + (k % 5) * 14, z = 13780 + Math.floor(k / 5) * 9; T.put(x, z, 0.1).box(0, 0, 0, 2.6, 12.2, 2.4, [[0.30, 0.10, 0.06], [0.10, 0.17, 0.22], [0.42, 0.36, 0.26]][k % 3], PANEL); if (k % 3 === 1) T.box(0, 0, 2.6, 5.2, 12.2, 2.4, [0.20, 0.23, 0.17], PANEL); }
