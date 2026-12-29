@@ -223,7 +223,8 @@ export function* palmPicture() {
       g.strokeStyle = tone(light * 1.35, 0.4); g.lineWidth = 1.7; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const [x, y] = rib(t); if (t) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
     }
   }
-  yield; const im = new Uint8ClampedArray(W * n * H * 4); for (let y = 0; y < H; y += 64) { im.set(g.getImageData(0, y, W * n, 64).data, y * W * n * 4); yield; }      // (read back in strips, from a canvas the browser keeps at hand: in one go from the graphics chip it was the longest step of the whole coming) const out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
+  // (read back in strips, from a canvas the browser keeps at hand: in one go from the graphics chip it was the longest step of the whole coming)
+  yield; const im = new Uint8ClampedArray(W * n * H * 4); for (let y = 0; y < H; y += 64) { im.set(g.getImageData(0, y, W * n, 64).data, y * W * n * 4); yield; } const out = new Uint8Array(im.length); let sum = 0, many = 0; for (let o = 0; o < im.length; o += 4) if (im[o + 3] > 128) { sum += (im[o + 1] / 255) ** 2; many++; } const k = Math.sqrt(0.10 / (sum / Math.max(1, many)));
   yield; for (let y = 0; y < H; y++) { if (y % 96 === 95) yield; for (let x = 0; x < W * n; x++) { const a = ((H - 1 - y) * W * n + x) * 4, o = (y * W * n + x) * 4, clear = im[a + 3] < 20; for (let q = 0; q < 3; q++) out[o + q] = clear ? 80 : Math.min(255, im[a + q] * k); out[o + 3] = im[a + 3]; } }
   c.width = c.height = 1; const t = new THREE.DataTexture(out, W * n, H, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
