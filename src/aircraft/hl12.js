@@ -80,7 +80,7 @@ export function* steps({ far = false } = {}) {
   const LE = VEE.le, TE = VEE.te, WING = [[JOINT, LE(JOINT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.9, TE(3.9)], [JOINT, TE(JOINT)]], ws = [0.9, 1.6, JOINT, 3.4, 4.4, 5.4, TIP_X];
   const along = (f, x0, x1, a, b, n = 8) => { const X = Array.from({ length: n + 1 }, (_, i) => lerp(x0, x1, i / n)); return [...X.map(x => [x, f(x) + a]), ...X.reverse().map(x => [x, f(x) + b])]; }, deck = (a, b, k = 0.8) => { const X = [-k, -0.4, 0, 0.4, k].map(outX); return [...X.map(x => [x, lipB(x) + a]), ...X.slice().reverse().map(x => [x, Math.min(TE(x) - 0.03, lipB(x) + b)])]; };
   out.paint = {
-    fus: BODY.fus, NOSE_Z, TAIL_Z: VEE.tail, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null, TAIL: null, soot: [[0, 9.9]],          // (behind it on purpose: the tiles bring their own)
+    fus: BODY.fus, NOSE_Z, TAIL_Z: VEE.tail, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null, TAIL: null, bends: [[1.0, 0.04], [3.8, 0.19], [6.23, 0.02]], soot: [[0, 9.9]],          // (behind it on purpose: the tiles bring their own)
     mark: { x: 3.5, z: z(11.5), tx: 3.5, tz: z(11.6) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.2, 0.045, 10), finish: 'tiles', radome: false,
     strokes: night,
     zones: [

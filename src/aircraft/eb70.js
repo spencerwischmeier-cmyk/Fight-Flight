@@ -127,7 +127,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.5), y: 0.92, sx: z(14.0), sy: 0.4, rx: z(15.0), ry: 1.42 },
-    finStands: [...FOOT, CANT], soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 4.45, z: z(8.6), tx: 4.45, tz: z(8.7) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.25), strokes: band,
+    finStands: [...FOOT, CANT], bends: [1.0, 2.2, KNEE, TIP_X - 0.02].map(x => [x, LIE(x)]), soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 4.45, z: z(8.6), tx: 4.45, tz: z(8.7) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.25), strokes: band,
     zones: [
       { kind: 'steel', on: 'both', mirror: false, pts: [[-0.4, z(1.28)], [0.4, z(1.28)], [0.4, z(1.37)], [-0.4, z(1.37)]] }, { kind: 'steel', on: 'both', pts: [[KNEE - 0.34, z(4.66)], [KNEE + 0.34, z(4.66)], [KNEE + 0.34, z(4.72)], [KNEE - 0.34, z(4.72)]] }, { kind: 'steel', on: 'top', mirror: false, pts: [[5.2, z(0.9)], [6, z(0.9)], [6, z(2.5)], [5.2, z(2.5)]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.15, z(14.98)], [-0.8, z(14.82)], [-0.4, z(14.98)], [0, z(14.82)], [0.4, z(14.98)], [0.8, z(14.82)], [1.15, z(14.98)], [1.15, z(15.6)], [-1.15, z(15.6)]], from: [0, z(15.6)] },
