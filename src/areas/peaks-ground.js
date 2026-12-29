@@ -181,7 +181,7 @@ const GROUND_WORDS = /* glsl */`
     snow = smoothstep(-soft8, soft8, open8) * smoothstep(-0.4 * soft8, 0.6 * soft8, held8);
     // (the couloirs: white fingers down the walls, narrower the steeper it is, far below the line)
     snow = max(snow, smoothstep(0.0, 0.05 + 0.5 * soft8, gully8 - 0.42 - 0.34 * smoothstep(0.25, 0.75, steep) + 0.16 * hollow8 + 0.12 * thin8) * smoothstep(${(SNOW_LINE - 460).toFixed(1)}, ${(SNOW_LINE - 60).toFixed(1)}, hs8) * smoothstep(0.80, 0.60, steep));
-    snow = max(snow, smoothstep(0.55, 0.55 + soft8, hollow8 + 1.1 * (gully8 - 0.5) + 0.8 * torn8 + 0.10) * smoothstep(${(SNOW_LINE - 800).toFixed(1)}, ${(SNOW_LINE - 250).toFixed(1)}, h - 160.0 * south8 + 300.0 * (mid - 0.5)) * smoothstep(0.52, 0.34, steep) * (1.0 - roof));
+    snow = max(snow, smoothstep(0.55, 0.55 + soft8, hollow8 + 1.1 * (gully8 - 0.5) + 0.8 * torn8 + 0.10) * smoothstep(${(SNOW_LINE - 560).toFixed(1)}, ${(SNOW_LINE - 120).toFixed(1)}, h - 160.0 * south8 + 300.0 * (mid - 0.5)) * smoothstep(0.52, 0.34, steep) * (1.0 - roof));
     // (the wind blows the backs of the ridges bare on its own side, and stones come through there)
     float blown8 = smoothstep(0.35, 0.90, back) * smoothstep(0.03, 0.12, steep) * smoothstep(-0.2, 0.5, dot(Ng.xz, vec2(-0.80, -0.60)) * 2.0) * inside; if (blown8 > 0.01) snow *= 1.0 - 0.80 * blown8 * smoothstep(0.52, 0.60, 0.72 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 610.0, dot(p, vec2(-0.60, 0.80)) / 190.0) + 0.37, lodAt(190.0)).r + 0.14 * fine + 0.14 * mid);
     snow *= 1.0 - RIVER_M;
