@@ -6,7 +6,6 @@ import standIn from './airframe-hd90.js';
 export default {
   id: 'lv94', name: 'LV-94 Levanter', short: 'Levanter', kind: 'Interceptor', price: Infinity, prize: 'clear-evensong', serial: 'LV 94-026',
   act: 2, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'It runs ahead of its own thunder.',
   won: 'The Levanter is yours. Give the windows some warning.',
   trait: { word: 'CLAP', how: 'press', say: 'A rocket, and thunder behind it: missiles lose you, small ones tumble' },

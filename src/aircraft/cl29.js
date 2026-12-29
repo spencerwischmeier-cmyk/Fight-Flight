@@ -17,9 +17,10 @@ const { DEG, lerp, clamp } = K, under = K.under(wingAt(1));
 const hinge = (a, za, b, zb) => ({ a, b, za, zb, frac: st => (lerp(za, zb, (st.s - a) / (b - a)) - st.le[2]) / K.chordOf(st) });
 const FLAP = hinge(1.55, 0.5, 2.95, 0.2), AILERON = hinge(3.3, 0.24, 5.1, 0.92), MID = 3.12;
 const PIPE = { y: ENGINE.y, start: 3.25, exit: 4.6, r0: 0.55, r1: 0.415, petals: 14 };
-const CAN = K.hood({ topY, z0: -6.15, z1: -1.2, crown: [-4.05, 0.99], wide: [-4.3, 0.44], end: [-2.85, 0.84, 0.34], lean: 26, bend: 0.92, blunt: 0.62, tail: 0.28 });
-const BOW_Z = -4.98, HEAD = [0, 0.725, -4.25], EYE = [0, 0.705, -4.6];
-const BRAKE = { x: 0.27, z0: 0.35, z1: 1.75 }, GUN = { x: 0.62, z: -3.35 }, RAILS = [{ x: 2.0, z0: -1.95, z1: 0.55, drop: 0.22, at: -0.75 }, { x: 3.2, z0: -1.3, z1: 0.35, drop: 0.17, at: -0.45 }];
+const CAN = K.hood({ topY, z0: -6.35, z1: -0.5, crown: [-4.15, 0.9], wide: [-4.35, 0.435], end: [-2.5, 0.7, 0.33], lean: 30, bend: 0.9, blunt: 0.62, tail: 0.3 });
+const BOW_Z = -5.02, HEAD = [0, 0.645, -4.27], EYE = [0, 0.625, -4.62];
+const EYE_UNDER = { z: -5.4, w: 0.135, l: 0.36 };
+const BRAKE = { x: 0.27, z0: 0.35, z1: 1.75 }, GUN = { x: 0.62, z: -3.35 }, SUNK = [-2.2, 0.85];
 
 // one length of a blade, from s0 to s1 along it. `lap`: its front end reaches so far into the length ahead of it, a hair thinner, so that no slit opens as it bends
 function blade(sign, s0, s1, far, lap = 0) {
@@ -45,8 +46,6 @@ export function* steps({ far = false } = {}) {
       const end = K.merge(blade(s, BENDS[1], LONG, false, 0.05)); end.translate(-b[0], -b[1], -b[2]);
       if (!plain) for (const [g, i] of [[mid, 0], [end, 1]]) { const st = bladeAt(s)(BENDS[i]); g.userData.gaps = [F.uvTop, F.uvBottom].map(uv => ({ uv: [0, 0.5, 1].map(c => { const p = K.mix3(st.le, st.te, c); return uv(p[0], p[2]); }), w: 0.022, kind: 'hinge' })); }
       F.mover(out, 'blade' + side, mid, a, across, ride); F.mover(out, 'tip' + side, end, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], across, { ...ride, parent: 'blade' + side }); yield;
-      // two slim rails under each wing
-      for (const r of RAILS) skin.push(...F.rail(s * r.x, under(-0.4, r.x), r.z0, r.z1, r.drop));
       lights.push(F.bodyStrip(BODY, s, -5.75, -4.95, 0.76, 0.835));
       { const st = x => { const q = at(x); return [0.3, 0.42].map(c => { const p = K.mix3(q.le, q.te, c); return [p[0], p[1] + K.halfThick(q, c), p[2]]; }); }; lights.push(K.strip(st(4.75), st(5.3), [0, 1, 0])); }
       if (!plain) {
@@ -67,8 +66,8 @@ export function* steps({ far = false } = {}) {
     dark.push(...K.probes(BODY, [-6.55]), aerial('shark', -0.35, topY), K.blade(0, bottomY(2.0, 0), 1.55, -1), gunport());
     if (!plain) {
       // the eye under the chin: dark gold glass in a rusty frame, as a swallow's throat is (its paint: `zones` below)
-      const eye = (r, k, uv) => K.surface([0.02, 0.35, 0.7, 1].map(q => Array.from({ length: 19 }, (_, i) => { const a = 2 * Math.PI * i / 18, x = Math.sin(a) * 0.12 * q * r, z = -5.35 - Math.cos(a) * 0.26 * q * r; return [x, bottomY(z, x) - k * (1 - q * q) - 0.006 * (q < 1 ? 1 : -1), z]; })), uv, [0, -1, 0]);
-      skin.push(eye(1, 0.035, () => [0.915, 0.975])); dark.push(K.inked([{ uv: Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * i / 24; return F.uvBottom(Math.sin(a) * 0.132, -5.35 - Math.cos(a) * 0.278); }), w: 0.03, kind: 'edge' }]));
+      const eye = (r, k, uv) => K.surface([0.02, 0.35, 0.7, 1].map(q => Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * i / 24, x = Math.sin(a) * EYE_UNDER.w * q * r, z = EYE_UNDER.z - Math.cos(a) * EYE_UNDER.l * (1 + 0.25 * Math.cos(a)) * q * r; return [x, bottomY(z, x) - k * (1 - q * q) - 0.005 * (q < 1 ? 1 : -1), z]; })), uv, [0, -1, 0]);
+      skin.push(eye(1, 0.008, () => [0.915, 0.975])); dark.push(K.inked([{ uv: Array.from({ length: 25 }, (_, i) => { const a = 2 * Math.PI * i / 24; return F.uvBottom(Math.sin(a) * EYE_UNDER.w, EYE_UNDER.z - Math.cos(a) * EYE_UNDER.l * (1 + 0.25 * Math.cos(a))); }), w: 0.02, kind: 'edge' }]));
     }
   }
   yield;
@@ -83,26 +82,26 @@ export function* steps({ far = false } = {}) {
     lights: { right: [6.1, RISE(6.1), LE(6.1) + 0.05], left: [-6.1, RISE(6.1), LE(6.1) + 0.05], tail: far ? tailEnd : { on: 'tipR', at: tailEnd }, beacon: [0, topY(-0.9, 0) + 0.04, -0.9] },
     mist: [{ wing: [[1.0, LE(1.0)], [2.3, LE(2.3)], [4.6, LE(4.6)], [6.0, LE(6.0)], [6.0, TE(6.0)], [3.0, TE(3.0)], [1.0, TE(1.0)]], y: RISE(1), rise: 0.04 }],
     gun: [-GUN.x, topY(GUN.z, GUN.x) + 0.01, GUN.z - 0.1],
-    rails: RAILS.slice().reverse().flatMap(r => [1, -1].map(s => [s * r.x, under(-0.4, r.x) - r.drop - 0.066, r.at])),
+    rails: SUNK.map((z, i) => [i ? -0.002 : 0.002, bottomY(z, 0) + 0.13, z]), stores: ['short', 'short'],          // (nothing hangs on this wing: two missiles lie half sunk in the belly, one behind the other)
   };
   const edge = (f, x0, x1, n, d = 0) => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n); return [x, f(x) + d]; });
   const blades = [0.6, 2.4, 4.2, 5.9, 7.6, LONG].map(q => bladeAt(1)(q)), xz = p => [p[0], p[2]];
   out.paint = {
-    fus, NOSE_Z, TAIL_Z, WING: [[1.0, LE(1.0)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.0, TE(3.0)], [1.0, TE(1.0)]], wingFull: [...edge(LE, 0.7, TIP_X, 14), ...edge(TE, 0.7, TIP_X, 14).reverse()],
+    fus, NOSE_Z, TAIL_Z, WING: [[1.0, LE(1.0) - 0.42], [TIP_X, LE(TIP_X) - 0.5], [TIP_X, TE(TIP_X)], [3.0, TE(3.0)], [1.0, TE(1.0)]], wingFull: [...edge(LE, 0.7, TIP_X, 14), ...edge(TE, 0.7, TIP_X, 14).reverse()],
     STAB: [xz(blades[0].le), xz(blades[5].le), xz(blades[5].te), xz(blades[0].te)], stabHinge: [0, 1].map(k => { const st = bladeAt(1)(BENDS[0]); return xz(k ? st.te : st.le); }), TAIL: null,
     soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.25, 0.045, 10), finish: 'smooth', radome: -6.3,
     tally: { from: -2.95, to: -1.6, at: z => [-0.4, topY(z, -0.4)] },          // (kill marks: on the shoulder behind the glass: beside it the skin is too narrow)
+    // (the painter knows a wing's front edge as one straight line: it lies along the crown of the bow here, and the dark band on the true edge is a piece of its own)
     zones: [
+      { kind: 'radome', on: 'both', pts: [...edge(LE, 0.98, TIP_X, 20, -0.06), ...edge(LE, 0.98, TIP_X, 20, 0.085).reverse()] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.6, 3.3], [-0.4, 3.1], [-0.2, 3.3], [0, 3.1], [0.2, 3.3], [0.4, 3.1], [0.6, 3.3], [0.6, 4.4], [-0.6, 4.4]], from: [0, 4.4] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.75], [0.12, -6.75], [0.4, -5.6], [0.44, -5.0], [-0.44, -5.0], [-0.4, -5.6]] },
     ],
-    // its throat: baked ceramic the colour of rust round the eye, that keeps the nose's heat out of the picture; pointed ahead and behind, darker toward its rim, streaked by the air
+    // its throat: baked ceramic the colour of rust round the window, no wider than three fingers, dying away behind it
     strokes: (g, isTop, R) => {
-      if (isTop) return; const line = [[0, -6.35], [0.13, -6.05], [0.27, -5.6], [0.33, -5.2], [0.27, -4.85], [0.13, -4.6], [0, -4.42]], draw = k => { g.beginPath(); [...line, ...line.slice(1, -1).reverse().map(([x, z]) => [-x, z])].forEach(([x, z], i) => (i ? g.lineTo(x * k, -5.35 + (z + 5.35) * k) : g.moveTo(x * k, -5.35 + (z + 5.35) * k))); g.closePath(); };
-      g.save(); draw(1.05); g.fillStyle = 'rgba(30,20,18,0.75)'; g.fill(); draw(1); g.fillStyle = '#7b3e28'; g.fill(); g.clip();
-      const gr = g.createRadialGradient(0, -5.35, 0.1, 0, -5.35, 1); gr.addColorStop(0, 'rgba(150,84,54,0.5)'); gr.addColorStop(0.5, 'rgba(120,60,40,0.1)'); gr.addColorStop(1, 'rgba(40,20,16,0.6)'); g.fillStyle = gr; g.fillRect(-1, -7, 2, 3);
-      for (let i = 0; i < 26; i++) { g.fillStyle = R() < 0.5 ? 'rgba(180,120,88,0.12)' : 'rgba(40,22,16,0.16)'; g.fillRect((R() - 0.5) * 0.62, -6.2 + R() * 1.2, 0.012 + R() * 0.03, 0.3 + R() * 0.9); }
-      g.restore();
+      if (isTop) return; const { z, w, l } = EYE_UNDER, line = k => { g.beginPath(); for (let i = 0; i <= 36; i++) { const a = 2 * Math.PI * i / 36, x = Math.sin(a) * (w + k), y = z - Math.cos(a) * (l + k * (Math.cos(a) > 0 ? 1.6 : 4)) * (1 + 0.25 * Math.cos(a)); if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+      g.save(); for (const [k, c] of [[0.07, 'rgba(116,60,40,0.35)'], [0.055, 'rgba(116,60,40,0.55)'], [0.04, 'rgba(122,64,42,0.85)']]) { line(k); g.fillStyle = c; g.fill(); } g.restore();
+      for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(96,56,42,0.10)'; g.fillRect((R() - 0.5) * 0.24, z + l * 0.7 + R() * 0.2, 0.012 + R() * 0.025, 0.2 + R() * 0.5); }
     },
     vents: [[0.3, 2.3, 'top', 0.2], [-0.3, 2.3, 'top', 0.2]],
     more: [
