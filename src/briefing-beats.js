@@ -35,5 +35,16 @@ export const BEATS = {
     { line: 2, t: 0.50, on: 'it', yaw: 40, pitch: -8, fill: 1.1, lift: 0.05, turn: -2.6, push: 0.08, lens: 1.1, w: 0.9 },
   ],
 };
+// The six rivals (their lines are not spoken, but read at reading speed), each as he flies: the thief close by and quick round him; the old bank from right under its bow, hardly moving; the one of the gorge from as low as the eye
+// can go; the lamplighter over the roofs; the one who comes out of the sun from far below; and the one who wore the number before him: straight on, and nearer, and nearer.
+const rival = (a, b, c = {}) => [{ line: 0, t: 0, on: 'it', yaw: 62, pitch: 5, fill: 0.85, turn: 1.5, push: 0.1, lens: 1.1, w: 1.1, ...a }, { line: 0, t: 0.2, on: 'it', yaw: 50, pitch: -8, fill: 1.1, lift: 0.04, turn: -3, push: 0.08, lens: 1.2, w: 0.85, ...b }, { line: 1, t: 0.12, on: 'him', yaw: 4, pitch: 6, fill: 0.95, lift: 0.04, turn: 1.4, push: 0.06, lens: 1.1, w: 0.9, ...c }];
+Object.assign(BEATS, {
+  'rival-magpie': rival({ yaw: 74 }, { yaw: 60, pitch: -3, fill: 1.2, turn: -7, w: 1.05 }),
+  'rival-tollgate': rival({ yaw: 50 }, { yaw: 44, pitch: -11, fill: 1.25, turn: -1.2, push: 0.14, w: 0.7 }),
+  'rival-wren': rival({ yaw: 66, pitch: 3 }, { yaw: 58, pitch: -5, fill: 1.0, turn: -5.5, w: 1.0 }, { pitch: 4 }),
+  'rival-lamplighter': rival({ yaw: 60, pitch: 7 }, { yaw: 48, pitch: -6, fill: 1.1, turn: -2.2, push: 0.12, w: 0.8 }, { pitch: 8 }),
+  'rival-daybreak': rival({ yaw: 60, pitch: 0 }, { yaw: 52, pitch: -16, fill: 1.0, lift: 0.1, turn: -2.6, w: 0.9 }, { pitch: 3 }),
+  'rival-oldseven': rival({ yaw: 40 }, { yaw: 30, pitch: -7, fill: 1.0, turn: -1.6, push: 0.30, lens: 1.3, w: 0.8 }, { yaw: 0, pitch: 5 }),
+});
 // the shot of this moment, or null
 export function beatAt(id, line, f) { const L = BEATS[id]; if (!L || line < 0) return null; let b = null; for (const s of L) if (s.line < line || s.line === line && s.t <= f) b = s; return b; }
