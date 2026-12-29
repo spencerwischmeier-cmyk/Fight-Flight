@@ -154,7 +154,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.6, LE(0.6)], ...WING, [0.6, TE(0.6)]], STAB: null,
     TAIL: [[z0, 0], [z1, top], [z1 + H.chord, top], [z0 + H.chord, 0]], tailFull: [[z0 - 0.1, -0.2], [z1 + 0.1, top + 0.1], [z1 + H.chord + 0.1, top + 0.1], [z0 + H.chord, -0.2]], finMark: { x: 6.5, y: 1.35, sx: 6.45, sy: 0.75, rx: 6.7, ry: 1.9 },
-    soot: [[0, TAIL_Z]], mark: { x: 4.1, z: 2.3, tx: 4.1, tz: 2.4 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.045, 8),
+    soot: [[0, TAIL_Z]], mark: { x: 4.1, z: 2.3, tx: 4.1, tz: 2.4 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: -8.95,
     zones: [
       // the hoop is bare titanium, coloured by the flame that blows through it; so is the body's end inside it

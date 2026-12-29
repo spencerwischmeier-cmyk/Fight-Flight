@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: front, wingFull: [[0.35, -4.75], [2.55, -2.65], [5.7, 0.75], [7.1, 3.9], [5.5, 4.2], [4.6, 2.1], [2.15, -0.15], [0.35, -1.55]], wings: [{ pts: rear }], STAB: null,
     TAIL: [[5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0]], tailFull: [[5.75, -0.2], [5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0], [7.75, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
-    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.045, 8),
+    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: false,
     zones: [
       { kind: 'tiles', on: 'both', pts: band(0.03, 0.52, -0.02, 0.17) }, { kind: 'tiles', on: 'both', pts: band(0.48, 1, 0.84, 1.02) },

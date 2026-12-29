@@ -163,7 +163,7 @@ export function* steps({ far = false } = {}) {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: line(0), wingFull: line(0), wings: [{ pts: line(1) }, { pts: line(2) }],
     STAB: [[STAB.x0, 5.75], [STAB.x0 + 1.75, 7.38], [STAB.x0 + 2.18, 8.6], [STAB.x0, 7.55]], stabHinge: [[STAB.x0, STAB.pivot], [STAB.x0 + 1.9, STAB.pivot + 1.1]],
     TAIL: [[4.05, 0], [7.74, 2.62], [8.84, FIN.h], [6.95, 0]], tailFull: [[4.05, -0.3], ...FINS.map(q => [q[1], q[0]]), ...FINS.map(q => [q[2], q[0]]).reverse(), [6.95, -0.3]], finMark: { x: 6.3, y: 0.95, sx: 6.05, sy: 0.45, rx: 7.05, ry: 1.7 },
-    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 4.55, z: 1.55, tx: 4.55, tz: 1.55 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.045, 8),
+    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 4.55, z: 1.55, tx: 4.55, tz: 1.55 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: -7.72,
     zones: [
       { kind: 'titanium', on: 'both', from: [PIPE_X, TAIL_Z + 0.3], pts: [[0, 6.15], [0.5, 5.95], [1.2, 6.25], [1.2, TAIL_Z + 0.1], [0, TAIL_Z + 0.1]] },
