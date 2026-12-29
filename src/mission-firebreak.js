@@ -15,7 +15,7 @@ export const FIREBREAK = {
   id: 'firebreak', name: 'Firebreak', place: 'Hundred Steps', sky: 'dusk', kind: 'defence', act: 4, area: 'delta',
   blurb: 'The forest burns, and eight hundred people are on the temple.',
   medal: { name: 'Firebreak', text: 'Hold the fire before Hundred Steps.' },
-  checkpoints: true, look: 'snow',
+  checkpoints: true, look: 'snow', words: { Now: 'NOW', Next: 'NEXT', 'Hundred Steps': 'TEMPLE' },
   brief: ['a49Brief1', 'd49Brief2', 'i49Brief3'],
   expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
   suits: { by: 'turn', text: 'One that turns well: up and down one slope, again and again.' },

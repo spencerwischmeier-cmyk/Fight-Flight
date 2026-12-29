@@ -20,7 +20,7 @@ export const LONGVEIL = {
   suits: { by: 'turn', text: 'One that turns well does best in the bend.' },
   lives: 5, par: 280, ranks: { S: 8800, A: 7700, B: 6000, easy: { S: 6900, A: 6200, B: 4800 }, hard: { S: 10600, A: 9000, B: 6800 } },
   hints: { down: 'Slow down before the water, and keep to the middle. The brake helps in the bend.' },
-  look: 'snow', goal: { island: 'The Long Veil', reach: 2600 },
+  look: 'snow', words: { 'A barge': 'BARGE', 'Through the water': 'IN HERE', 'Round again': 'ROUND AGAIN', Out: 'OUT' }, goal: { island: 'The Long Veil', reach: 2600 },
   start: { at: { x: UP[5][0], y: 72, z: UP[5][1], toward: { x: UP[8][0], z: UP[8][1] } } },
   calls: { win: 'a48Win' },
   phases: [
