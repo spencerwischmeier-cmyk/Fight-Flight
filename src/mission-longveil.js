@@ -146,7 +146,7 @@ export class LongVeil extends Veil {
 
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; if (n < 6) this._round(dt);
-    cave.help = n >= 2 && n <= 4 && this.leg === 'in'; const see = cave.inside && cave.s > -20; for (const r of this.stores) this.hide(r, !see); for (const r of this.guns) this.hide(r, !see); this.hide(this.furnace, !see);          // (nothing of the hall is known outside it)
+    cave.help = n >= 2 && n <= 4 && this.leg === 'in'; const see = cave.inside && cave.s > -20; for (const r of this.stores) this.hide(r, !see); for (const r of this.guns) this.hide(r, !see || !!r.sleeps); this.hide(this.furnace, !see || !!this.furnace?.shut);          // (nothing of the hall is known outside it)
     if (this.B?.on) this._sail(dt); this._pour(dt);
     this.fallen(this.guns, r => { this.gunsLeft = this.gunsLeft.filter(i => i !== r.i); this.shots++; });
     if (n === 0) { f.far = Math.max(0, this.far(this.here(IN.x, IN.z, 0, _v)) - 1500); f.complete = (this.gone || this.inS) && this.pt > 3; if (this.inS) this.gone = true; if (this.pt > 75) this.bargeS = Math.max(this.bargeS, 0.98); }

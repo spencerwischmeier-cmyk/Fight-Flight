@@ -143,7 +143,8 @@ export class Lantern extends Veil {
   _free() { const f = this.whistler; if (this.phase === 4 && !f) { const g = this.C.spawnFriends?.(1, { bearing: 40, distance: 420, hold: 3, quiet: true })?.[0]; if (g) { g.name = 'Whistler'; g.hp = g.maxHp = 900; this.whistler = g; g.after = 'jets'; } } else if (f?.alive && f.pilot) { f.pilot = null; f.after = 'jets'; f.target = null; f.pickT = 0; } if (!this.freed) { this.freed = true; this.once('i47Air', 6, 0.4, 9); } }
 
   step(dt, n, run) {
-    const f = this.facts, C = this.C, P = C.player; this._beams(dt); this._huts(); if (n >= 3) this._whistle(dt);
+    const f = this.facts, C = this.C, P = C.player; this._beams(dt); this._huts(); for (const r of this.pits) this.hide(r, n < 1); for (const r of this.towers) this.hide(r, n < 2);          // (one mark for the island, then the guns, then the towers: not ten boxes on one another)
+    if (n >= 3) this._whistle(dt);
     if (n === 0) {
       const by = this.eyes.update(dt), d = this.far(this.spot(0, 0, 0, _v)); f.far = Math.max(0, d - 1300); if (by && this.unseen) { this.unseen = false; this.once('a47Seen', 6, 0, 6); const q = c(-2600, 2600); this.come(2, 'fighter', q.x, q.z, 700, { x: 0, z: 0 }, { hold: 6 }); this.tell.toast('They have seen you: fighters', 'bad'); f.complete = true; }
       if (d < 1300) f.complete = true; if (this.pt > 12) this.once('i47First', 5, 0, 10);
