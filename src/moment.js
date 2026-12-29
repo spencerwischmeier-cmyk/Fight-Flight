@@ -197,7 +197,7 @@ export class Moment {
       if (this.lastAt !== this.size + at.x) { this.lastAt = this.size + at.x; this.blastIn = this._cloudy(world, at, 260); }
       U.uMoK.value.y = this.blastIn > 0 ? 0.3 : 0;
     } else { B.set(0, 0, 0); U.uMoK.value.y = 0; }
-    U.uMoK.value.x = on && deep > 0 ? 0.07 : 0;      // (round 37: a third of what it was, and nearer about him: a storm's whole cloud was brown)
+    U.uMoK.value.x = on && deep > 0 ? 0.045 : 0;      // (round 37: a fifth of what it was, and nearer about him: a storm's whole cloud was brown)
   }
   // Is there cloud at p, or `r` metres to any side of it?
   _cloudy(world, p, r) {
