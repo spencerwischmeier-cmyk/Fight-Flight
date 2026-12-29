@@ -182,18 +182,21 @@ export function bergAt(x, z) {
 export function bergMesh() {
   const pos = [], nor = [], shade = [], ice = [], at = [];
   let foot = null;                                          // where the berg being made stands, for the hills' shadow on it
-  const tri = (a, b, c, open) => {
+  const tri = (a, b, c, open, round) => {      // (round: the lean of its three corners, shared with the faces beside it: half of that goes into its light, or a berg was cut out of card)
     let nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.hypot(nx, ny, nz) || 1;
-    for (const p of [a, b, c]) { pos.push(p[0], p[1], p[2]); nor.push(nx / l, ny / l, nz / l); shade.push(255, open); ice.push(255); at.push(foot); }
+    [a, b, c].forEach((p, i) => { pos.push(p[0], p[1], p[2]); const r = round?.[i], x = nx / l + (r ? 1.3 * r[0] : 0), y = ny / l + (r ? 1.3 * r[1] : 0), z = nz / l + (r ? 1.3 * r[2] : 0), m = Math.hypot(x, y, z) || 1; nor.push(x / m, y / m, z / m); shade.push(255, open); ice.push(255); at.push(foot); });
   };
   for (const b of ALL) {
     foot = [b.x, b.z];
     const on = (k, t, y) => { const a = (k % K) / K * 6.2832, q = b.r[k % K] * t; return [b.x + Math.cos(a) * q, y, b.z + Math.sin(a) * q]; };
+    // (the lean of each side, and of each corner between two of them)
+    const lean = Array.from({ length: K }, (_, k) => { const s0 = on(k, SHOULDER, b.top[k]), s1 = on(k + 1, SHOULDER, b.top[(k + 1) % K]), w0 = on(k, 1, 0), x1 = s1[0] - s0[0], y1 = s1[1] - s0[1], z1 = s1[2] - s0[2], x2 = w0[0] - s0[0], y2 = w0[1] - s0[1], z2 = w0[2] - s0[2], n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2], l = Math.hypot(...n) || 1; return n.map(v => v / l); });
+    const corner = Array.from({ length: K }, (_, k) => { const u = lean[(k + K - 1) % K], v = lean[k], n = [u[0] + v[0], u[1] + v[1], u[2] + v[2]], l = Math.hypot(...n) || 1; return n.map(x => x / l); });
     for (let k = 0; k < K; k++) {
-      const q = k + 1, m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
+      const q = k + 1, c0 = corner[k], c1 = corner[q % K], m0 = b.mid[k], m1 = b.mid[q % K], t0 = b.top[k], t1 = b.top[q % K];
       const c = [b.x, b.peak, b.z], i0 = on(k, INNER, m0), i1 = on(q, INNER, m1), s0 = on(k, SHOULDER, t0), s1 = on(q, SHOULDER, t1), w0 = on(k, 1, 0), w1 = on(q, 1, 0), d0 = on(k, 1.22, -9), d1 = on(q, 1.22, -9);
-      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215); tri(s1, w1, w0, 215); tri(w0, w1, d0, 190); tri(w1, d1, d0, 190);
+      tri(c, i1, i0, 255); tri(i0, i1, s0, 245); tri(i1, s1, s0, 245); tri(s0, s1, w0, 215, [c0, c1, c0]); tri(s1, w1, w0, 215, [c1, c1, c0]); tri(w0, w1, d0, 190); tri(w1, d1, d0, 190);
     }
   }
   const idx = new Uint16Array(pos.length / 3); for (let i = 0; i < idx.length; i++) idx[i] = i;

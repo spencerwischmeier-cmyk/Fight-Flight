@@ -159,6 +159,9 @@ export const NORTH_GROUND = /* glsl */`
         float run = (Ng.x * Ng.x > Ng.z * Ng.z ? p.y : p.x) + 0.22 * vWorld.y + 9.0 * (fine - 0.5);
         flute = textureLod(uNoise, vec2(run / 88.0, vWorld.y / 640.0), (lodM + 1.536053)).g; split = 1.0 - smoothstep(0.006, 0.022 + 0.004 * metres, abs(textureLod(uNoise, vec2(run / 270.0 + 0.37, vWorld.y / 1100.0), (lodM - 0.07)).g + 0.05 * (flute - 0.5) - 0.53));
       }
+      // (an iceberg's face is no board: runnels that melting has cut, scallops, each with a lit side)
+      if (uWornK == 0.0 && sheer > 0.01 && metres < 5.0) { bool east9 = Ng.x * Ng.x > Ng.z * Ng.z; float at9 = (east9 ? p.y : p.x) + 0.22 * vWorld.y + 9.0 * (fine - 0.5) + 2.2 + metres, next9 = textureLod(uNoise, vec2(at9 / 88.0, vWorld.y / 640.0), (lodM + 1.536053)).g, k9 = 5.0 * (1.0 - smoothstep(2.0, 5.0, metres)) * sheer / (2.2 + metres);
+        Ng = normalize(Ng - (east9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) * clamp(k9 * (next9 - flute), -0.55, 0.55) + vec3(0.0, 0.45 * (fine - 0.5) * sheer, 0.0)); }
       vec3 blue = mix(vec3(0.270, 0.430, 0.530), vec3(0.560, 0.655, 0.725), clamp(0.38 + 1.7 * (flute - 0.38) + 1.4 * face + 0.7 * (strata - 0.5) + 0.35 * sin(vWorld.y * 0.55 + 5.0 * mid + 0.8 * fine) * (1.0 - smoothstep(0.8, 3.0, metres)) * 0.4 + 0.008 * h, 0.0, 1.0));
       blue = mix(blue, vec3(0.060, 0.215, 0.330), 0.72 * split);
       vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.62, 0.81, 0.90), smoothstep(0.40, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h) * smoothstep(30.0, 90.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
