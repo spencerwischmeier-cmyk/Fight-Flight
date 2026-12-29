@@ -17,7 +17,7 @@ export class RiverRun {
   _way(x, z) { const d = 14, n = this.n; n.x = this.shore(x + d, z) - this.shore(x - d, z); n.z = this.shore(x, z + d) - this.shore(x, z - d); const l = Math.hypot(n.x, n.z) || 1; n.x /= l; n.z /= l; return n; }
   // Once a frame, as flight.walls: true if the trees held him off, false if he is over a river and touches nothing, null if this is not a river's business
   hold(f) {
-    const P = f.pos, s = this.shore(P.x, P.z), dt = Math.min(0.05, f.dt || 1 / 60); this.touching = false; if (s < -90) return null; const H = this.it.heights, h = H.at(P.x - MID, P.z - MID); if (h <= 0) return null;
+    const P = f.pos, s = this.shore(P.x, P.z), dt = Math.min(0.05, f.dt || 1 / 60); this.touching = false; f.leafy = s > -130 && s < 260; if (s < -90) return null; const H = this.it.heights, h = H.at(P.x - MID, P.z - MID); if (h <= 0) return null;
     if (s > 0) this.level = h; else if (P.y > h + 4) return null;          // (over the crowns, or over bare ground: not a river's any more)
     const top = this.level + this.trees; if (P.y > top + 4) return s > 0 ? false : null;
     if (s < RUN.wing) {

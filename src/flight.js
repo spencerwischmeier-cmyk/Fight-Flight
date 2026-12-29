@@ -190,6 +190,7 @@ export class Flight {
   _floorNow(dt, land) {
     if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
     if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp(RIVER_FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
+    if (land > SHORE && this.leafy) return this.floor += clamp(FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // (and from the river over the trees on its bank with no jump)
     if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
     let want = SEA_FLOOR;
     const x = this.pos.x, z = this.pos.z, g = this.ground;
