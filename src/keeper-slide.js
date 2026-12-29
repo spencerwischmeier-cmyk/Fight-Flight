@@ -51,6 +51,16 @@ export class Slide {
     const p = C.player; if (this.hurts && !this.struck && p && !p.dead) { const q = this.along(p.pos.x, p.pos.z); if (q.side < this.half(q.s) && q.s < this.front && q.s > this.front - 330 && p.pos.y < q.y + HIGH) { this.struck = true; game.rig?.hit?.(0.06); hear('strikeNear', null, 1); if (this.hit) this.hit(this.share); else if (!(p.invuln > 0)) C._hurt(this.share, 'hit'); } }
     if (this.front >= this.long + 200) this.done = true;
   }
+  // Before it is struck the wall tells it itself: dust off its upper edge and the first stones, more and more of them (k: 0 to 1 of the time that is left has gone)
+  stirs(k, dt) {
+    if ((this.stirT = (this.stirT ?? 0) - dt) > 0) return; this.stirT = 0.17 - 0.11 * k; const F = falls(); if (!F) return; shown = true; const s = Math.random() * 90, u = rnd(this.half(0) * 0.85); this._dirs(s); this.at(s, _c); const x = _c.x - this.dz * u, z = _c.z + this.dx * u, y = this.G(x, z), d = clamp(this.fall, 0.2, 1.5), v = 16 + 30 * k;
+    F.puff(x, y + 6, z, this.dx * v, -v * d * 0.8 + 5, this.dz * v, 2.6 + 1.6 * Math.random(), 9 + 8 * k, 34 + 42 * k, 0.75, 0.35); if (Math.random() < 0.3 + 0.6 * k) F.block(x, y + 5, z, this.dx * v * 1.2 + rnd(7), 5 * Math.random(), this.dz * v * 1.2 + rnd(7), 2.5 + 7 * k * Math.random());
+  }
+  // ... and then the snow tears all along the top, from the middle to both sides
+  cracks() {
+    if (this.torn) return; this.torn = true; const F = falls(); this.at(0, _c); if (!hear('rockFall', _c, 1.3, 6000)) hear('thunderNear', _c, 0.6, 5000, { rate: 1.3 }); if (!F) return; shown = true; this._dirs(0); const w = this.half(0);
+    for (let i = 0; i < 15; i++) { const u = (i / 14 * 2 - 1) * w, x = _c.x - this.dz * u, z = _c.z + this.dx * u, y = this.G(x, z); F.puff(x, y + 8, z, this.dx * 20, 13 + 7 * Math.random(), this.dz * 20, 3.4 + Math.random(), 13, 62 + 26 * Math.random(), 1, 0.7); if (i % 2) F.block(x, y + 6, z, this.dx * 18 + rnd(8), 9 * Math.random(), this.dz * 18 + rnd(8), 5 + 8 * Math.random()); }
+  }
   at(s, out) { const i = Math.min(this.P.length - 2, Math.floor(s / STEP)), k = clamp(s / STEP - i), a = this.P[i], b = this.P[i + 1]; return out.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k); }
   topAt(s) { const i = Math.min(this.P.length - 2, Math.floor(s / STEP)), k = clamp(s / STEP - i); return this.P[i][3] + (this.P[i + 1][3] - this.P[i][3]) * k; }
   _dirs(s) { const i = Math.min(this.P.length - 2, Math.floor(s / STEP)), a = this.P[i], b = this.P[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; this.dx = this.D[i][0]; this.dz = this.D[i][1]; this.fall = (a[1] - b[1]) / l; }
