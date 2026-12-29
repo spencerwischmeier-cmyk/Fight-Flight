@@ -79,6 +79,10 @@ export const LOOKS = [
   { name: 'h31-quay-low', world: [34149, 30523], from: 205, off: 430, y: 60, down: 5, in: 'noon' },
   { name: 'h32-hamlet-low', world: [35540, 31460], from: 150, off: 420, y: 55, down: 5, in: 'dawn' },
   { name: 'h33-kiln-low', world: [19300, 47500], from: 60, off: 520, over: 45, down: 5, in: 'noon' },
+  { name: '43-bay-night-near', at: [-2150, 2960], from: 335, off: 300, y: 60, down: 10, in: 'candle-bay' },
+  { name: '44-bay-night-side', at: [-2190, 2890], from: 60, off: 330, y: 70, down: 9, in: 'candle-bay' },
+  { name: '45-thole-dusk', at: [-3215, -1770], from: 250, off: 260, over: 55, down: 10, in: 'icebreaker' },
+  { name: '46-watch-close', at: [857, 353], from: 200, off: 260, y: 120, down: 12, in: 'evensong' },
   { name: '18-glacier', at: [1400, -2600], from: 120, off: 1500, over: 160, down: 7, in: 'dawn' },
 ];
 if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
