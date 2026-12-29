@@ -19,7 +19,7 @@ export const FERRYMAN = {
   lives: 5, par: 420, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
-  start: { at: { x: UP[1][0], z: UP[1][1], y: 104, toward: { x: UP[4][0], z: UP[4][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
+  start: { at: { x: UP[6][0], z: UP[6][1], y: 104, toward: { x: UP[9][0], z: UP[9][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
   words: { 'The Sleeping Pool': 'ISLAND', 'The island': 'ISLAND' },
   calls: { win: 'a50Win' },
   phases: [
@@ -82,25 +82,19 @@ export class Ferryman40 extends Veil {
   // Its people go, in every boat it has, as the thing they built round begins to stand up. And in the first light the town comes up the river to see him: nothing to do but look on
   _leave() { const D = this.thing('boats'), F = this.F; if (!D?.put || !F?.busy) return; const s = Math.sin(F.heading), c = Math.cos(F.heading); D.own?.(false); this.away = Array.from({ length: 8 }, (_, i) => { const k = i % 2 ? 1 : -1, u = -260 + 170 * (i >> 1), q = this.map(_v.set(F.pos.x - s * u + c * k * 190, 0, F.pos.z - c * u - s * k * 190), {}), h = F.heading - k * 1.25; return { b: D.put('longboat', { x: q.x, z: q.z, h, v: 11, deep: 0.8, lamp: 1, nets: 0, crew: 3 }), h, k }; }).filter(q => q.b); }
   _morning() {
-    const D = this.thing('boats'), F = this.F; if (!F) return; this._place9(); const V = this.view9; this.thing('herons')?.rise?.(0); if (!D?.put || !V) return; D.own?.(false);
-    // (between the eye and him, on the water, all of them on their way to him)
-    const dx = V.x - V.mx, dz = V.z - V.mz, l = Math.hypot(dx, dz); this.town = []; for (let i = 0; i < 12; i++) for (const s of [((i * 7) % 5 - 2) * 0.17, ((i * 3) % 5 - 2) * 0.10, 0.02]) {
-      const u = 0.36 + 0.049 * i, x = V.mx + dx * u + dz / l * l * s * u, z = V.mz + dz * u - dx / l * l * s * u; if (this.bank(this.world(x, z, 0, _v)) < 14) continue;
-      const h = Math.atan2(-(V.mx - x), -(V.mz - z)); this.town.push({ b: D.put(['fisher', 'longboat', 'dugout', 'ferry'][i % 4], { x, z, h, v: 7, deep: 0.4, lamp: 1, nets: 0, crew: 3 }), h, stop: 118 + 26 * (i % 4) }); break;
+    const D = this.thing('boats'), F = this.F; if (!F) return; const M = this._man(); this.thing('herons')?.rise?.(0); if (!D?.put) return; D.own?.(false);
+    // (on the open water beside him, where the last look goes: all of them on their way to him)
+    this.town = []; for (let i = 0; i < 14; i++) for (let k = 0; k < 6; k++) {
+      const a = F.heading - (74 + 6.5 * i + 9 * k) * Math.PI / 180, R = 330 + 38 * ((i * 5) % 7) + 30 * k, x = M.x - Math.sin(a) * R, z = M.z - Math.cos(a) * R; if (this.bank(this.world(x, z, 0, _v)) < 16) continue;
+      const h = Math.atan2(-(M.x - x), -(M.z - z)); this.town.push({ b: D.put(['fisher', 'longboat', 'dugout', 'ferry'][i % 4], { x, z, h, v: 7, deep: 0.4, lamp: 1, nets: 0, crew: 3 }), h, stop: 235 + 30 * (i % 4) }); break;
     } this.town = this.town.filter(q => q.b);
   }
-  // Where he is looked at from in the first light: low over the water, the sunrise behind him, and not along the wreck (metres of the country)
-  _place9() {
-    const F = this.F, m = F.pose?.man?.elements, s = Math.sin(F.heading), c = Math.cos(F.heading), q = this.map(m ? _v.set(m[12], 0, m[14]) : _v.set(F.pos.x + s * 220, 0, F.pos.z + c * 220), {}), mx = q.x, mz = q.z; let best = null, bs = -1e9;
-    for (let i = 0; i < 40; i++) for (const R of [400, 470, 550]) {
-      const a = i * Math.PI / 20, ux = Math.sin(a), uz = Math.cos(a), x = mx + ux * R, z = mz + uz * R, w = this.bank(this.world(x, z, 0, _v)), sun = -(ux * 0.978 - uz * 0.208), along = -(ux * s + uz * c); let dry = 0; for (const u of [0.5, 0.75]) if (this.bank(this.world(mx + ux * R * u, mz + uz * R * u, 0, _v)) < 10) dry++;
-      const k = -Math.abs(sun - 0.8) * 1.4 - Math.max(0, Math.abs(along) - 0.45) * (along > 0 ? 2 : 1) - dry * 0.5 - (w > 24 ? 0 : 0.9 + 0.004 * Math.min(200, -w + 24)) - Math.abs(R - 470) * 0.0006; if (k > bs) { bs = k; best = { x, z, mx, mz, wet: w > 24 }; }
-    }
-    this.view9 = best;
-  }
+  // Where he stands, metres of the country; and where he is looked at from in the first light: before his face, over the bow on its left side, the open deck behind him (from the side the deck stood before him)
+  _man() { const F = this.F, m = F.pose?.man?.elements, s = Math.sin(F.heading), c = Math.cos(F.heading); return this.map(m ? _v.set(m[12], 0, m[14]) : _v.set(F.pos.x + s * 220, 0, F.pos.z + c * 220), {}); }
+  _from9(t, out) { const F = this.F, M = this.man9, a = F.heading - (54 - 2.1 * t) * Math.PI / 180, R = 445 - 5 * t; this.world(M.x - Math.sin(a) * R, M.z - Math.cos(a) * R, 0, out); out.y = Math.max(F.water + 112 + 2.5 * t, this.land(out.x, out.z) + 40); return out; }
   _look() {
-    const V = this.view9, F = this.F, B = game.boss; if (!V || !B?.glimpse || !F) return; const eye = this.world(V.x, V.z, 0, new THREE.Vector3()), at = this.world(V.mx, V.mz, 0, new THREE.Vector3()); eye.y = V.wet ? F.water + 17 : Math.max(F.water, this.land(eye.x, eye.z)) + 60; at.y = F.water + 88;
-    if (B.glimpse({ s: 7.6, eye, at, fov: 46 })) { this.crane = B.film; }
+    const F = this.F, B = game.boss; if (!B?.glimpse || !F) return; const M = this.man9 = this._man(), at = this.world(M.x, M.z, 0, new THREE.Vector3()); at.y = F.water + 122; this.craneT = 0;
+    if (B.glimpse({ s: 7.6, eye: this._from9(0, new THREE.Vector3()), at, fov: 50 })) this.crane = B.film;
   }
   _boats(dt, n) {
     for (const q of this.away ?? []) { const b = q.b; if (!b) continue; const p = this.world(b.x, b.z, 0, _v), w = this.bank(p); if (w > 26) { b.x -= Math.sin(q.h) * 11 * dt; b.z -= Math.cos(q.h) * 11 * dt; } else b.v = 0; }
@@ -140,7 +134,7 @@ export class Ferryman40 extends Veil {
     if (n === 1) { f.total = 6; f.done = Math.min(6, guns); f.complete = guns >= 6 || houses >= ENGINES || falling; }
     else if (n === 2) { f.total = ENGINES; f.done = houses; f.complete = houses >= ENGINES || F.phase === 'open' || falling; }
     else if (n === 3) { f.total = 0; f.left = undefined; f.complete = falling; if (this.pt > 7) this.once('s50Him', 6, 0, 10); if (this.pt > 17) this.once('v50Leave', 5, 0, 10); }          // (its wheels stand still: no clock any more)
-    else { f.left = undefined; f.complete = this.pt > 35; const c = this.crane; if (c) { if (game.boss?.film !== c) this.crane = null; else { c.eye.y += 2.4 * dt; c.eye.addScaledVector(_w.subVectors(c.at3, c.eye).setY(0).normalize(), 5 * dt); } } }
+    else { f.left = undefined; f.complete = this.pt > 35; const c = this.crane; if (c) { if (game.boss?.film !== c) this.crane = null; else { this._from9(this.craneT += dt, c.eye); this.world(this.man9.x, this.man9.z, 0, c.at3); c.at3.y = F.water + 122; } } }
   }
   points(put, n) {
     const F = this.F; if (!F?.busy && !F?.hulk) return; if (n <= 0) { put(F.pos.x, F.water + 185, F.pos.z, this.omen != null ? 'The island' : 'The Sleeping Pool'); return; } if (n >= 4) return;

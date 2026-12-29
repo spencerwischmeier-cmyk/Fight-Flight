@@ -257,7 +257,7 @@ export class Stage {
         if (out > d + 260 || out > B.reach + 300) this._over();
       } else if (B.kind === 'sky') {
         const y = P.pos.y - this._over0(); if (b.t > 0.4 && b.t < 3.4 && y > B.low + 18 && y < B.high && F.dist < B.reach) this._hit(B.share ?? 68);
-        while ((b.popT = (b.popT ?? 0) - dt) <= 0 && b.t < 3.4) { b.popT += 0.028; const f = game.flight, w = 700 * Math.random(); _a.copy(P.pos).addScaledVector(f.forward, 160 + 900 * Math.random()).add(_b.set(rnd(700), 0, rnd(700))); _a.y = this._over0() + B.low + 34 + w * w / 900; C._spawn('flash', _a, 0, 0, 0, 0.09, 24, 70); C._spawn('fire', _a, rnd(14), -16 - Math.random() * 20, rnd(14), 0.9 + Math.random() * 0.5, 22, 76); if (Math.random() < 0.6) C._spawn('smoke', _a, rnd(6), -3, rnd(6), 3.6, 24, 110); if (Math.random() < 0.3) play('flak', _a, 1, 1200); }
+        while ((b.popT = (b.popT ?? 0) - dt) <= 0 && b.t < 3.4) { b.popT += 0.028; const f = game.flight, w = 700 * Math.random(); _a.copy(P.pos).addScaledVector(f.forward, 160 + 900 * Math.random()).add(_b.set(rnd(700), 0, rnd(700))); _a.y = this._over0() + B.low + 34 + w * w / 900; C._spawn('fire', _a, 0, -8, 0, 0.34, 30, 64); C._spawn('fire', _a, rnd(14), -16 - Math.random() * 20, rnd(14), 0.9 + Math.random() * 0.5, 22, 76); if (Math.random() < 0.6) C._spawn('smoke', _a, rnd(6), -3, rnd(6), 3.6, 24, 110); if (Math.random() < 0.3) play('flak', _a, 1, 1200); }
         if ((b.bigT = (b.bigT ?? 0.05) - dt) <= 0 && b.t < 3) { b.bigT = 0.42; _a.set(F.pos.x + rnd(1500), this._over0() + B.low + 90 + 300 * Math.random(), F.pos.z + rnd(1500)); if (F._bursts) F._bursts(_a); else C.explode(_a, 4 + Math.random() * 2); }
         if (b.t > 3.8) this._over();
       } else {

@@ -97,7 +97,7 @@ export class Stilts extends Veil {
       }
       if (T) { if (p.b > 0.01 && !p.f) { const q = this.map(this.here(p.x, p.z, 0, _v), {}); p.f = T.put({ x: q.x, z: q.z, wide: 26, high: 19, smoke: 1 }); } if (p.f) p.f.k = p.b; }
     }
-    this.sure = clamp(all / 8, 0, 1); this.word = all > 0.05 ? `${this.rain > 0.5 ? 'Burning' : 'Burning, no rain'}` : 'No fire'; if (all > 1.5) this.once('v46Wait', 5, 0, 9); void C;
+    this.sure = clamp(all / 8, 0, 1); this.word = all > 0.05 ? 'Burning' : 'No fire'; if (all > 1.5) this.once('v46Wait', 5, 0, 9); void C;
   }
 
   // ---- ten boats, by five ways; two gun boats in the ways

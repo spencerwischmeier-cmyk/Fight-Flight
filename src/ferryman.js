@@ -24,7 +24,7 @@ export const KINDS = {
   turret: part('turret', 'turret', { name: 'Gun', many: 'guns', armour: 125, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 135, radius: 24 }),
   radar: part('radar', 'crane', { name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 120, score: 300, radius: 27, blast: 2.4 }),
   engine: part('engine', 'house', { name: 'Paddle house', many: 'paddle houses', tag: 'PADDLE HOUSE', armour: 175, score: 600, radius: 40, blast: 4.4 }),
-  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 1.2 }),
+  core: part('core', 'lamp', { name: 'Lamp', many: 'lamps', tag: 'LAMP', armour: 820, score: 2500, radius: 34, blast: 0.45 }),
 };
 export const FERRYMAN_LINES = {
   fwArrive: ['awacs', 'Ember One, that island is moving. That is not an island.'], fwHow: ['awacs', 'Guns under the trees, and four cranes that push it along. Start with those.'], fwUnder: ['awacs', 'Its guns cannot look down its own sides. Stay low along the river.'],
@@ -194,7 +194,7 @@ export class Ferryman extends Fortress {
   }
   // a shell over the river: a flash, a ball of fire that comes apart and rains down burning
   _bursts(p) {
-    const C = this.C; C._spawn('flash', p, 0, 0, 0, 0.1, 40, 120); hear('bigBoom', p, 0.6, 2600, { rate: 0.9 + 0.3 * Math.random() }); game.rig?.knock?.(0.012 * clamp(1.4 - p.distanceTo(C.player.pos) / 1500, 0.1, 1)); for (let i = 0; i < 7; i++) C._spawn('fire', _b.copy(p).add(_d.set(rnd(46), rnd(34), rnd(46))), rnd(30), -14 - 26 * Math.random(), rnd(30), 1.1 + Math.random() * 0.9, 34, 120);
+    const C = this.C; hear('bigBoom', p, 0.6, 2600, { rate: 0.9 + 0.3 * Math.random() }); game.rig?.knock?.(0.012 * clamp(1.4 - p.distanceTo(C.player.pos) / 1500, 0.1, 1)); for (let i = 0; i < 8; i++) C._spawn('fire', _b.copy(p).add(_d.set(rnd(46), rnd(34), rnd(46))), rnd(30), -14 - 26 * Math.random(), rnd(30), 1.1 + Math.random() * 0.9, 34, 120);
     for (let i = 0; i < 3; i++) C._spawn('smoke', _b.copy(p).add(_d.set(rnd(50), rnd(20), rnd(50))), rnd(8), -4, rnd(8), 5, 60, 210);
   }
   _shellAt(q, out) { const u = clamp(q.t / 1.6), e = 1 - (1 - u) * (1 - u); return out.set(q.x + (q.hx - q.x) * e, q.y + (q.hy - q.y) * e, q.z + (q.hz - q.z) * e); }
@@ -232,7 +232,8 @@ export class Ferryman extends Fortress {
   _break(how, by) { super._break(how, by); this.nextBoom = 1.2; this.boomAt = 1.6; this.at0 = this.pos.clone(); this.pose.man = null; this.gap = 0; this.wall = null; this.look.flood.mesh.visible = false; for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); }          // (no smoke between the eye and the one who is left standing)
   // Its end: the lamp first; a breath of dark; then fire from the bow to the stern, the hull settles by the head across the river and lies there. The stone man goes down with it to his knees, and stands
   _falling(dt) {
-    const C = this.C, t = this.fallT += dt, L = this.look, k = clamp((t - 2) / (FALLS - 3)), run = clamp((t - 3.3) / 8.4), water = this.water = this._river(this.pos.x, this.pos.z); this.speed *= Math.exp(-dt * 0.5); this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt); const sink = ease(k); this.pitch = -0.055 * sink; this.bank = this.rollTo * 0.10 * ease(clamp((t - 3) / 9)) + 0.004 * Math.sin(t * 9) * (1 - k); this.pos.y = water - 38 * SCALE * Math.pow(k, 1.5); this._place(); void L; this._sunk();
+    const C = this.C, t = this.fallT += dt, L = this.look, k = clamp((t - 2) / (FALLS - 3)), run = clamp((t - 3.3) / 8.4), water = this.water = this._river(this.pos.x, this.pos.z); this.speed *= Math.exp(-dt * 0.5); this.vel.set(-Math.sin(this.heading) * this.speed, 0, -Math.cos(this.heading) * this.speed); this.pos.addScaledVector(this.vel, dt); const sink = ease(k); this.pitch = 0.045 * sink; this.bank = this.rollTo * 0.10 * ease(clamp((t - 3) / 9)) + 0.004 * Math.sin(t * 9) * (1 - k); this.pos.y = water - 44 * SCALE * Math.pow(k, 1.35);          // (by the stern: the high wall behind him goes under, and he stands free of it)
+    this._place(); void L; this._sunk();
     if (t - dt < 1.9 && t >= 1.9) { this.world(LAMP, _c); C._spawn('flash', _c, 0, 0, 0, 0.3, 60, 210); for (let i = 0; i < 6; i++) C._spawn('fire', _b.copy(_c).add(_a.set(rnd(9), rnd(9), rnd(9))), rnd(16), -8 - 14 * Math.random(), rnd(16), 0.8 + 0.5 * Math.random(), 12, 34); for (let i = 0; i < 46; i++) C._spawn('bit', _c, rnd(50), 4 + 46 * Math.random(), rnd(50), 2.4 + Math.random() * 1.8, 2.2, 0.7); hear('strikeNear', _c, 1, 3000); hear('bossTear', _c, 0.9, 5000, { lag: 0 }); }
     if (run > 0 && run < 1 && (this.popT -= dt) <= 0) { this.popT = 0.2; const z = 58 - 252 * run + rnd(12),          // (from his feet to its bow: the smoke round him has drawn off when he is looked at)
          s = Math.random() < 0.5 ? 1 : -1, w = wideAt(z); C.explode(this.world([s * w * (0.3 + 0.75 * Math.random()), 6 + Math.random() * 40, z], _c), 3.2 + Math.random() * 3); if (Math.random() < 0.55) { this.world([s * (w + 8), 0, z], _c); _c.y = water + 3; C._geyser(_c, 2 + Math.random() * 1.6); } }
