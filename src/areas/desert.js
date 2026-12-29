@@ -15,10 +15,10 @@ let wetX = NaN, wetZ = NaN, wetIs = 999;
 const toRiver = (x, z) => { if (x === wetX && z === wetZ) return wetIs; wetX = x; wetZ = z; canyonAt(x, z, c0); return wetIs = c0.along > 40 && Math.abs(c0.side) < 420 ? Math.abs(c0.side - meander(c0.along)) : 999; };      // (metres to the river's middle in the canyon; 999: not near)
 const inRiver = (x, z) => toRiver(x, z) < 44;
 export function ground(x, z, h, slope, out) {
-  let sand = 0, rock = 0, salt = 0, clay = pan(x, z);      // (the fourth share is clay up to three tenths and salt over that: clay lies in the pans and in a broad ragged belt round the lake, that the lake covers once in ten years)
+  let sand = 0, rock = 0, salt = 0, clay = pan(x, z);      // (the fourth share is clay up to four tenths and salt over that: clay lies in the pans and in a broad ragged belt round the lake, that the lake covers once in ten years)
   const dx = x - 11000, dz = z - 7500;
   if (dx * dx + dz * dz < 5.6e7) { const out0 = saltOut(x, z), far = smooth(300, 1500, Math.max(Math.abs(dx) - 2350, 3150 - z, z - 6000)), o = out0 + 90 * noise(x / 170, z / 170) + far * (900 * noise(x / 760 + 9, z / 760) + 420 * noise(x / 310, z / 310 + 9) + 130 * noise(x / 90, z / 90)); salt = smooth(60 + 60 * far, -190 - 700 * far, o); if (out0 < 1500) clay = Math.max(clay, smooth(620, 90, out0 + 520 * noise(x / 610, z / 610 + 3) + 210 * noise(x / 210, z / 210 + 3))); if (salt >= 1) { out[0] = out[1] = out[2] = 0; out[3] = 1; return out; } }
-  salt = salt > 0 ? 0.3 + 0.7 * salt : 0.3 * clay;
+  salt = salt > 0 ? 0.4 + 0.6 * salt : 0.4 * clay;
   const u = x * 0.927 + z * 0.375, v = z * 0.927 - x * 0.375, patch = noise(u / 2100 + 3, v / 620 + 90) + 0.55 * noise(u / 640, v / 170 + 12) + 0.3 * noise(u / 200, v / 60);      // sheets of sand, drawn out by the wind, thin at every edge
   sand = Math.max(smooth(0.02, 0.95, patch) * 0.62, smooth(0.30, 0.62, water(x, z) + 0.05 * noise(x / 110, z / 110)) * 0.9, smooth(0.8, 4, hollow(x, z)) * 0.8);
   // fans of sand and rubble at the feet of the tables: tongues of it, long as the slope is long, thinning out over the plain
@@ -68,7 +68,8 @@ const WORDS = /* glsl */`
   }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
-    float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, clay4 = min(lake / 0.3, 1.0); lake = max(lake - 0.3, 0.0) / 0.7; float white = lake > 0.99 ? 1.0 : smoothstep(0.34, 0.62, lake + 0.55 * (fine - 0.5) + 0.9 * (mid - 0.5)) * smoothstep(0.01, 0.12, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
+    float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, clay4 = clamp((lake - 0.11) / 0.27, 0.0, 1.0); lake = max(lake - 0.4, 0.0) / 0.6;      // (what is left of one when three shares are told in sixteen steps each is seldom nothing: under a tenth it means nothing)
+    float white = lake > 0.99 ? 1.0 : smoothstep(0.34, 0.62, lake + 0.55 * (fine - 0.5) + 0.9 * (mid - 0.5)) * smoothstep(0.01, 0.12, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
     vec3 dry = vec3(0.0); float loose = w.x + w.z + w.w, dune4 = smoothstep(0.84, 0.99, how.r) * smoothstep(40.0, 80.0, h);      // (not the beach)
     if (loose > 0.02) {
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
