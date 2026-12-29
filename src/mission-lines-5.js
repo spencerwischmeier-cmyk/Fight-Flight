@@ -143,8 +143,25 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 57: Nine Bells (BELLS)
 Object.assign(LINES_FIVE, {
-  a57Brief1: a('Four hundred people walk over Lantern Saddle tonight.'),
-  a57Brief2: a('What comes for them makes no sound.'),
+  a57Brief1: a('The flooded villages have been sleeping at Nine Bells. Tonight they walk out, over Lantern Saddle.'),
+  v57Brief2: v('The Charter wants them back. It sends gliders: no engine, no heat, no sound. Nothing for a missile.'),
+  b57Brief3: b('The monks have nine bells. Eight for the winds. The ninth I have never heard.'),
+  a57Go: a('There they are, Ember One. Four hundred lanterns. Follow them up to the saddle, and go gently.', 'calm, quietly moved'),
+  b57First: b('Nine Bells is on the telephone. That was the north bell. Something is coming from the north.'),
+  v57Shadow: v('Look at the snow, not at the sky. The moon draws them for you.', 'low, kind'),
+  w57Gun: w('I have no tone on that. Nothing at all. It will have to be the gun.'),
+  b57Two: b('Two bells at once. The brother who rings them is seventy. He is running.'),
+  v57Snow: v('They come down in deep snow. They will be cold, and alive. Carry on.'),
+  v57Land: v('One is down beside the path. Forty lanterns have gone out.', 'flat, sorry'),
+  b57Last: b('One more of those and they turn back. There is nothing to turn back to.', 'old, slow, worried'),
+  w57People: w('Careful with the gun. Those are people down there.', 'sharp, worried'),
+  b57Stop: b('They have stopped. The wind has covered the path, and the posts are dark.'),
+  a57Light: a('Then show them, Ember One. Landing light on, low along the posts.'),
+  b57Lit: b('They can see it. They are walking.', 'old, relieved'),
+  v57Tugs: v('Here come the rest, still on their ropes. The ones in front have engines, Ember One.'),
+  w57Rope: w('That is the tug gone, and everything it was pulling.'),
+  b57Ninth: b('That is the ninth. They ring it when the sky is empty. I have waited eleven winters.', 'old, slow, very moved'),
+  b57Win: b('The hut under the Harp has counted them. Four hundred and one. It is a girl.', 'old, exact, a smile in it'),
 });
 
 // ======================================================================== 58: The Ropeway (BORE)
@@ -215,14 +232,31 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 60: The Stairkeeper (BELLS)
 Object.assign(LINES_FIVE, {
-  a60Brief1: a('Something is coming down the line on all four rails.'),
-  a60Brief2: a('Stop it before the towns.'),
+  a60Brief1: a('It left the Charter at six. Thirteen carriages, all four rails, and a gun that moves mountains.'),
+  b60Brief2: b('Thirteen past seven on the Harp. The Stationmaster is never late. I have hoped for thirty years.'),
+  v60Brief3: v('From the Harp it can reach the dams, the towns, and everybody you have brought down.'),
+  a60Go: a('Nothing on the line, Ember One. No train, no bird. I do not care for it.', 'calm, uneasy'),
+  b60Rails: b('The rails are singing. I have heard them sing for trains. Never like this.', 'old, slow, very quiet'),
+  i60Snow: i('Is it me, or is the snow coming off that mountain by itself?', 'hoarse, uneasy'),
+  b60Red: b('Every lamp on the line has gone red. I did not do that.', 'old, slow, afraid'),
+  w60Street: w('That is not a train. That is a street.', 'breathless, low'),
+  i60With: i('Whistler and Ember Two, coming up the valley. Mind if we shoot at your train?'),
+  b60Bore: b('It is in the Bore now. Follow it, or wait for it at the bottom.'),
+  b60Out: b('Now. The lower mouth. Now.', 'old, urgent'),
+  v60Harp: v('It has stopped on the Harp. It need not go any further. It can see everything from there.'),
+  v60Shell: v('That one was for Stairfoot. It fell short. The next one will not.', 'tired, urgent'),
+  a60Near: a('One more shell and the towns are gone, Ember One.', 'low, serious'),
+  v60Leave: v('Her people are getting off the last carriage. She told them to. She is staying.'),
+  b60Clocks: b('Her clocks have stopped. All of them. That has never happened.', 'old, slow, quiet'),
+  b60Board: b('Box Nine to all stations. The six fifteen runs from Underledge today. It will be late. Nobody minds.', 'old, slow, happy'),
+  a60Win: a('Four towns are arguing over who builds the new bridge. I call that peace, Ember One.'),
+  b60End1: b('She walked down to Underledge by herself, along the line. She asked them what time it was.'),
+  v60End2: v('There is a timetable in her cabin. The last page of it is for ships. They go to Smokeholm.'),
+  a60End3: a('So that is where the shells were going. Get some sleep, Ember One. It is warmer there.'),
 });
 
 // The last page of the act, and the words over the debrief of its last mission (BELLS' to better)
 Object.assign(LINES_FIVE, {
-  a60End1: a('The Highstair is open, and the trains have people in them.'),
-  a60End2: a('Get some rest, Ember One. The next road goes over water, and it smokes.'),
 });
-export const CLOSING_FIVE = ['a60End1', 'a60End2'];
+export const CLOSING_FIVE = ['b60End1', 'v60End2', 'a60End3'];
 void v; void w; void x; void d; void i; void e; void b; void t; void r;
