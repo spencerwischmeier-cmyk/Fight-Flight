@@ -9,7 +9,7 @@ import { stub, Stub } from './mission-stub-4.js';
 // ---- MOUTHS
 import { BROWN, Brown } from './mission-brown.js';
 import { UNDER, Under } from './mission-under.js';
-const CUTGRASS = stub('cutgrass', 'Cutgrass', 43, { island: 'Cutgrass', place: 'Cutgrass', sky: 'overcast', kind: 'chase', blurb: 'An airstrip that opens for forty seconds.' }), Grass = Stub;
+import { CUTGRASS, Grass } from './mission-cutgrass.js';
 const TEETH = stub('the-teeth', 'The Teeth', 44, { island: 'The Teeth', place: 'The Teeth', sky: 'noon', kind: 'dogfight', blurb: 'Four aces behind fifty-eight stones.' }), Teeth = Stub;
 const SEAFIRE = stub('sea-fire', 'Sea Fire', 45, { island: 'The Mouths', place: 'The Mouths', sky: 'night', kind: 'night raid', blurb: 'No moon and no lamps. The water shows them.' }), Fire = Stub;
 // ---- VEIL (put your own imports in place of these five lines)

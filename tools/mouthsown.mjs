@@ -34,5 +34,12 @@ export function own(T) {
     const line = J.road.pts, r = J.ropes.find(r => !r.done && r.s > J.s && r.s < J.s + 900), bird = J.eyes.herons.find(h => !h.up && h.s > J.s - 100 && h.s < J.s + 1100); s1.line1 ??= new Map(); let L = line; if (bird) { const k = 'b' + bird.s + n; if (!s1.line1.has(k)) s1.line1.set(k, line.map((p, i) => { const h = J.road.at(J.road.len[i], {}).h, near1 = Math.abs(J.road.len[i] - bird.s) < 1400 ? -bird.side * 95 : 0; return [p[0] + Math.cos(h) * near1, p[1] - Math.sin(h) * near1]; })); L = s1.line1.get(k); s1.line = s1.line === L ? L : null; }
     const high = how === 'high' ? 120 : r ? (skill().stick > 0.9 ? 15 : r.high + 16) : 32; along(L, { high, look: 330 + 200 * (1 - skill().stick) });
   };
+  by.cutgrass = how => {
+    const J = M().job, n = M().run.phase, e = J.guide; if (n <= 0) {
+      if (!e?.alive) return T.mark(); const back = how === 'near' ? 300 : 1500 + 300 * (1 - skill().stick), x = e.pos.x - e.fwd.x * back, z = e.pos.z - e.fwd.z * back, d = flat({ x, z }), duck = J.look > 0 && J.look < J.K.look - (1 - skill().stick) * 2.5 && how !== 'proud', on = (x - P.x) * f.forward.x + (z - P.z) * f.forward.z;
+      const px = e.pos.x + (on < 300 ? e.fwd.x * 400 : -e.fwd.x * back), pz = e.pos.z + (on < 300 ? e.fwd.z * 400 : -e.fwd.z * back); toward({ x: px, y: duck ? Math.max(G(P.x, P.z) + 90, P.y - 160) : Math.max(G(P.x, P.z) + 160, Math.min(e.pos.y - 40, P.y + 90)), z: pz }); if (duck && P.y > G(P.x, P.z) + 130) toward({ x: P.x + f.forward.x * 500, y: P.y - 150, z: P.z + f.forward.z * 500 }); inp.boost = on > 1200 ? 1 : 0; inp.brake = on < 100 ? 1 : 0; if (P.y < G(P.x + f.forward.x * 400, P.z + f.forward.z * 400) + 50) hills(55); void d; return;
+    }
+    const up = near((J.sites ?? []).filter(s => !s.dead && !s.out).map(s => s.e), P), jet = near(jets().filter(x => x !== e), P); if (up && (!jet || flat(up.pos) < 6000)) strafe(keep(up, x => x.alive, 25) ?? up, { close: 420 }); else if (jet) { dog(jet); hills(); } else { const q = J.here(0, 0), a = Math.atan2(P.z - q.z, P.x - q.x) + 0.4; go({ x: q.x + Math.cos(a) * 2600, z: q.z + Math.sin(a) * 2600 }, 600); inp.boost = 0; hills(); }
+  };
   return by;
 }
