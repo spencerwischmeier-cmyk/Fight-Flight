@@ -128,7 +128,7 @@ export class GreatLand {
     if (typeof Image === 'undefined') return Promise.resolve();
     return new Promise(done => {
       const own = name === 'uOwn', im = (own ? this.early : this.early2) ?? new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; if (own) this.early = null; else this.early2 = null; im.onerror = fin;
-      const here = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); if (own) { this.own.dispose(); this.own = this.u.uOwn.value = t; } else { this.drawn?.dispose(); this.drawn = this.u[name].value = t; } } fin(); }, fin); };
+      const here = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = own ? 4 : 2; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); if (own) { this.own.dispose(); this.own = this.u.uOwn.value = t; } else { this.drawn?.dispose(); this.drawn = this.u[name].value = t; } } fin(); }, fin); };
       if (im.complete && im.naturalWidth) here(); else { im.onload = here; if (!im.src) im.src = file; }
     });
   }

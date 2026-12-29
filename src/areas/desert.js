@@ -53,6 +53,8 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 uniform sampler2D uRills;
 // what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture
 vec4 rill(float k, float size, vec2 off) { float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; return textureGrad(uRills, t * (p + off) + vec2(0.37, 0.61) * mod(k, 8.0), t * goX, t * goY) - 0.5; }
+// (from far off, where a picture's point is as large as what is seen of it: asked once, and not four times along the slant)
+vec4 rillFar(float k, float size) { float a = k * 0.7853982, c = cos(a), s = sin(a); return textureLod(uRills, mat2(-s, c, c, s) / size * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(metres * 512.0 / size) + 0.35)) - 0.5; }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
@@ -79,8 +81,8 @@ const WORDS = /* glsl */`
       vec4 r4 = vec4(0.0); vec2 fall4 = dune4 < 1.0 ? 0.50196 - textureLod(uLean, uv, 3.0).rg : vec2(0.0); float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(24.0, 60.0, metres)), lit4 = 0.0, high4 = 0.0;
       shown4 *= (0.22 + 0.78 * smoothstep(0.005, 0.026, length(fall4))) * mix(0.55, 1.15, smoothstep(0.38, 0.62, 0.6 * vSlow.x + 0.4 * mid));      // (level ground is smooth, a slope is gullied; and some country more than other)
       if (shown4 > 0.0) { float wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = 1.0 - smoothstep(1.7, 2.9, metres);      // (from high up the great ones, that are drawn after the same laws)
-        if (t4 < 1.0) { if (near4 > 0.0) { vec4 q4 = (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rill(k4, 2700.0, vec2(0.0)); if (low4 > 0.0 && uEase < 0.6) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; }
-        if (t4 > 0.0) { if (near4 > 0.0) { vec4 q4 = t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0, vec2(0.0)); if (low4 > 0.0 && uEase < 0.6) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
+        if (t4 < 1.0) { if (near4 > 0.0) { vec4 q4 = (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rillFar(k4, 2700.0); if (low4 > 0.0 && uEase < 0.6) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; }
+        if (t4 > 0.0) { if (near4 > 0.0) { vec4 q4 = t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += t4 * wide4 * rillFar(k4 + 1.0, 2700.0); if (low4 > 0.0 && uEase < 0.6) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
         lit4 = uEase < 0.6 ? (high4 - lit4) * low4 * shown4 : 0.0; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
       float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0; grain4 = (mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5, max(at5 - 1.0, 0.0)).g, at5) - 0.5) * smoothstep(1.0, 1.9, metres); }
