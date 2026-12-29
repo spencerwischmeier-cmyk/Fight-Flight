@@ -53,7 +53,7 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakerills.py: SLOPE)
 // what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
 // rises both ways: one look, and not two a step apart). As it lies, and not several times along the slant
-float slant;      // (as `metres`, but never under half of how far a point of the picture reaches away from him: along the ground, far off, what is finer than that trembles as he flies)
+float slant;      // (as metres, but never under half of how far a point of the picture reaches away from him: along the ground, far off, what is finer than that trembles as he flies)
 vec2 rill(float k, float size) {
   float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(slant * 512.0 / size) + 0.1)).rga - 0.5;
   return vec2(q.x, dot(q.yz, t * uSunAz) * RISE);
