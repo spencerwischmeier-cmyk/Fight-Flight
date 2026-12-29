@@ -73,7 +73,8 @@ const float SOFT_K = 0.06;           // how much of the noise's swing is lost fo
 float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOOK.w > 0.0 ? smoothstep(0.0, LOOK.w, h) : 1.0); }
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
-vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
+// (a byte for the top of a cloud is steps of twenty metres: nothing in a heap, but on a level sea by a low sun every point of the map was a tile. There its `b`, the way to the nearest cloud, has nothing to say inside of cloud, and carries the rest of the height: finely() in sky-clouds.js)
+vec4 weatherAt(vec2 xz) { vec4 w = textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); if (uCloudSea.w > 0.5 && w.r > 0.004) w.g += w.b * 0.00392157; return w; }
 // The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
 // heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
 const vec2 LEAN = vec2(0.295, 0.123);

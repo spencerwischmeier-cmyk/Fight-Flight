@@ -39,7 +39,7 @@ function* lay(cov, top, N, nz, spec) {
   }
   // (and evened out over 600 metres, twice: the chip draws straight lines from one point of the map to the next, and whatever in it was finer than four or five of them lay on the cloud as a net of squares)
   const M = N - 1, one = new Float32Array(N * N);
-  for (const a of [top, top, cov]) for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; (y & 63) === 63 && (yield), y++) for (let x = 0; x < N; x++) {
+  for (const a of [top, cov]) for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; (y & 63) === 63 && (yield), y++) for (let x = 0; x < N; x++) {
     const o = y * N + x, r = y * N; if (turn) a[o] = 0.2 * (one[((y - 2) & M) * N + x] + one[((y - 1) & M) * N + x] + one[o] + one[((y + 1) & M) * N + x] + one[((y + 2) & M) * N + x]); else one[o] = 0.2 * (a[r + ((x - 2) & M)] + a[r + ((x - 1) & M)] + a[o] + a[r + ((x + 1) & M)] + a[r + ((x + 2) & M)]);
   }
 }
