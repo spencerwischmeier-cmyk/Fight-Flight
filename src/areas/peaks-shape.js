@@ -61,7 +61,7 @@ export const COURSES = [
 ];
 // ---- the summits: [x, z, metres, which way its ridges run, how far its foot reaches]. Three ridges and more to each, a face between
 export const SUMMITS = [
-  [-1500, -13500, 3850, 0.5, 2600], [6800, -11500, 3600, 1.2, 2300], [1050, -9150, 2950, 0.3, 1300], [-4100, -7200, 3240, 0.9, 1700], [-4700, -1300, 3010, 0.2, 1500], [-5300, 5200, 2880, 1.4, 1500], [-4200, 9800, 2560, 0.7, 1300], [5300, -4700, 3290, 0.1, 1800], [4900, 1300, 3080, 0.8, 1700], [5400, 6900, 2820, 1.1, 1500], [4300, 11700, 2480, 0.4, 1300],
+  [-1500, -13500, 3885, 0.5, 2600], [6800, -11500, 3630, 1.2, 2300], [1050, -9150, 2950, 0.3, 1300], [-4100, -7200, 3240, 0.9, 1700], [-4700, -1300, 3010, 0.2, 1500], [-5300, 5200, 2880, 1.4, 1500], [-4200, 9800, 2560, 0.7, 1300], [5300, -4700, 3290, 0.1, 1800], [4900, 1300, 3080, 0.8, 1700], [5400, 6900, 2820, 1.1, 1500], [4300, 11700, 2480, 0.4, 1300],
   [12900, -4300, 3340, 0.6, 1800], [12600, 1900, 3130, 1.3, 1700], [12800, 7300, 2920, 0.2, 1500], [-13300, 700, 3090, 0.9, 1700], [-13000, -5200, 3280, 0.3, 1800], [-14700, 7900, 2830, 1.0, 1500], [-8200, 6300, 2790, 0.5, 1300], [-12300, -10700, 3420, 0.7, 2000], [-900, -18300, 3180, 0.2, 1700], [9300, -16200, 3390, 1.0, 1900], [12700, -10300, 3480, 0.4, 1900], [-6600, 14600, 2350, 0.8, 1200], [18800, 2200, 3150, 0.1, 1700], [19000, -13500, 3360, 0.9, 1900], [-19300, -15800, 3240, 0.5, 1800]];
 // ---- where nothing is rough: walls that something is built against, and the open floor about it: [x, z, how far]
 const CALM = [[9200, -1800, 520], [9600, 4600, 460], [8400, 10200, 460], [1400, 8000, 260], [-1750, -3000, 260], [-50, -3000, 260]];
@@ -128,8 +128,8 @@ function* bentBy(h, n, cell) {
 const calmAt = (x, z) => { let k = 1; for (let i = 0; i < CALM.length; i++) { const c = CALM[i], dx = x - c[0], dz = z - c[1], d = dx * dx + dz * dz; if (d < c[2] * c[2] * 2.25) k = Math.min(k, smooth(c[2], c[2] * 1.5, Math.sqrt(d))); } return k; };
 const rise = (e, steep, soft) => (e <= 0 ? 0 : steep * (Math.sqrt(e * e + soft * soft) - soft));
 function* troughs(n, cell, half, ring, reach) {
-  const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m);
-  for (const { points: P } of LINES) for (let i = 1; i < P.length; i++) {
+  const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m), dist = new Float32Array(m), own = new Float32Array(m);
+  for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); for (let i = 1; i < P.length; i++) {
     if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, R = reach + Math.max(p[3], q[3]);
     const i0 = Math.ceil((Math.min(p[0], q[0]) - R + half) / cell), i1 = Math.floor((Math.max(p[0], q[0]) + R + half) / cell), j0 = Math.ceil((Math.min(p[1], q[1]) - R + half) / cell), j1 = Math.floor((Math.max(p[1], q[1]) + R + half) / cell);
     for (let j = j0; j <= j1; j++) { if (!ring && (j < 0 || j >= n)) continue; for (let k = i0; k <= i1; k++) {
@@ -137,9 +137,9 @@ function* troughs(n, cell, half, ring, reach) {
       const o = ((j + n) % n) * n + (k + n) % n, base = p[2] + (q[2] - p[2]) * t, steep = p[5] + (q[5] - p[5]) * t; if (past < over[o]) { over[o] = past; old[o] = base + p[4] + (q[4] - p[4]) * t; }
       // (buttresses and bays in the wall: the edge goes in and out, more the higher one comes)
       let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 90 * noise(x / 470 + 7, z / 470) + 48 * noise(x / 210, z / 210 + 5)); if (out < 0) out = 0; }
-      const y = base + (past < 0 ? 7 * (d / w) * (d / w) : 7) + rise(out, steep, Math.min(130, w * 0.25)); if (y < trough[o]) trough[o] = y;
+      const y = base + (past < 0 ? 7 * (d / w) * (d / w) : 7) + rise(out, steep, Math.min(130, w * 0.25)); if (d < dist[o]) { dist[o] = d; own[o] = y; }      // (of one valley the nearest place counts, of two the deeper)
     } }
-  }
+  } for (let o = 0; o < m; o++) if (own[o] < trough[o]) trough[o] = own[o]; yield; }
   return { trough, over, old };
 }
 // the old valleys' lines are fixed: all that lies about them is worn down to them
@@ -270,7 +270,8 @@ export function height(x, z) {
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
   const s = at2(shoreM, RN, RC, x, z); if (s > -NEAR + 60) { const y = at2(level, RN, RC, x, z); if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
-  h = LINE.ground(x, z, h);
+  // (the line's bed: on a steep wall it stands on a wall of its own and not on a bank down to the valley's floor)
+  { const k = LINE.ground(x, z, h); if (k > h + 2) { const b = LINE.beside(x, z), kind = LINE.kind(b.s).kind; h = kind === 'tunnel' ? k : Math.max(h, Math.min(k, b.y - 1.6 - Math.max(0, Math.abs(b.side) - (kind === 'station' ? 110 : 44)) * 2.4)); } else h = k; }
   last[0] = x; last[1] = z; return last[2] = h;
 }
 export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
