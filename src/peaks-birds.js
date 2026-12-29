@@ -1,6 +1,7 @@
 // The birds of the Highstair: eagles that hang in the wind along a ridge and circle, jackdaws round towers and cliffs. One draw.
 //   birds.over([{ x, z, y, r, n, kind }])   these and no others (kind 0 eagles, 1 jackdaws; r how wide they circle); birds.gone(): the country's own again      birds.start(i): those scatter      birds.told = f(i): as they scatter by themselves (he came nearer than 90 m)
 import { LIT, lightFor, wrap, MID } from './delta-air.js';
+import { game } from './game.js';
 const EACH = 40, SLOTS = 10;
 const VERT = /* glsl */`
 precision highp float; attribute vec3 aBird; uniform vec4 uFlock[${SLOTS}], uGo[${SLOTS}]; varying vec3 vCol;      // aBird: which flock, its own throw, its number; uFlock: where, how long ago they scattered (under 0: not); uGo: how wide, how many, kind
@@ -24,10 +25,12 @@ export class Birds {
   }
   over(list) { this.list = list.map(p => ({ r: 90, n: 6, kind: 0, up: -1, ...p })); return this.list; }
   gone() { this.over(this.own); this.told = null; }
-  start(i) { const p = this.list[i]; if (p && p.up < 0) { p.up = 0; this.told?.(i); } }
+  start(i) { const p = this.list[i]; if (p && p.up < 0) { p.up = 0; if (p.kind) this.hear('jackdaws', p, 0.8, 260); this.told?.(i); } }
+  hear(name, p, gain, ref) { try { game.sound?.play?.(name, { pos: (this.v ??= new this.kit.THREE.Vector3()).set(p.x + MID, p.y ?? 0, p.z + MID), gain, ref }); } catch (e) { /* only silence */ } }
   update(camera, time, dt) {
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), F = this.u.uFlock.value, G = this.u.uGo.value, dark = this.kit.night?.(); let n = 0;
-    if (!dark) for (let i = 0; i < this.list.length && n < SLOTS; i++) { const p = this.list[i]; if (p.up >= 0) p.up += dt; const dx = p.x - x, dz = p.z - z, d = Math.sqrt(dx * dx + dz * dz); if (p.up > 40 && d > 2500) p.up = -1; if (d > (p.kind ? 1700 : 2900) || p.up > 16) continue; p.y ??= this.kit.heightAt(p.x, p.z) + (p.kind ? 30 : 90); if (p.up < 0 && d < p.r + 90 && Math.abs(c.y - p.y) < 70) this.start(i); F[n].set(p.x + MID, p.y, p.z + MID, p.up); G[n].set(p.r, Math.min(EACH, p.n), p.kind, 0); n++; }
+    if (!dark) for (let i = 0; i < this.list.length && n < SLOTS; i++) { const p = this.list[i]; if (p.up >= 0) p.up += dt; const dx = p.x - x, dz = p.z - z, d = Math.sqrt(dx * dx + dz * dz); if (p.up > 40 && d > 2500) p.up = -1; if (d > (p.kind ? 1700 : 2900) || p.up > 16) continue; p.y ??= this.kit.heightAt(p.x, p.z) + (p.kind ? 30 : 90); if (!p.kind && p.up < 0 && d < 900 && time > (this.cry ?? 0)) { this.cry = time + 45 + 50 * ((time * 7.31) % 1); this.hear('eagleCry', p, 0.9, 420); }
+      if (p.up < 0 && d < p.r + 90 && Math.abs(c.y - p.y) < 70) this.start(i); F[n].set(p.x + MID, p.y, p.z + MID, p.up); G[n].set(p.r, Math.min(EACH, p.n), p.kind, 0); n++; }
     this.m.visible = n > 0; this.m.geometry.instanceCount = n * EACH;
   }
 }
