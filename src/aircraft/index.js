@@ -13,6 +13,7 @@
 import { underSkin } from './seat-show.js';
 import * as THREE from 'three';
 import { airframeById, FIRST_JET } from '../airframes.js';
+import { ALL_THIRD } from '../airframes-third.js';
 import { buildAirframeGeometry, airframeShape } from '../airframe-shape.js';
 import * as J from '../jet-shape.js';
 import { buildJetDetail } from '../jet-detail.js';
@@ -29,7 +30,7 @@ export { SHAPES, shapeHere, wantShape };
 // (which aircraft have a shape of their own by now: the first jet and every module that is not still null)
 export const isBuilt = id => id === FIRST_JET || (SHAPES.includes(id) && (!shapeHere(id) || typeof shapeOf(id) === 'function'));      // (one not fetched yet counts as built)
 // (of those, the ones whose measurements in src/airframe-<id>.js are only borrowed from another aircraft)
-const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70', 'lb09', 'nf12', 'cd33', 'gw34', 'bx27', 'pa60', 'sj50', 'sv21', 'qm88', 'hd90']);
+const BORROWED = new Set(['vg31', 'fs17', 'bw52', 'aj8', 'cj3', 'tb12', 'vt70', 'lb09', 'nf12', 'cd33', 'gw34', 'bx27', 'pa60', 'sj50', 'sv21', 'qm88', 'hd90', ...ALL_THIRD.map(a => a.id)]);
 
 // The pieces that do not move, by the name jet.js picks a material from. A model may leave any of them out, and may
 // add others (they are drawn like `skin` unless `materials` in the module says otherwise).
