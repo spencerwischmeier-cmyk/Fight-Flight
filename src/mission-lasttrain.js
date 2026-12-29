@@ -12,7 +12,7 @@ const K0 = [-900, -3000], K = at('The Harp'), spot = (s, side = 0) => { const p 
 const HALT = 39689, UPPER = BORE.to, LOWER = BORE.from, NORTH = HARP.to, SOUTH = HARP.from, TURN = 27400;          // (places along the line; TURN: where the searchlights begin, in the hanging glen behind the Harp)
 // The lamps before the train, in the order he meets them: RAIL's signals. It stands before the first of them when he comes.
 const LAMPS = [39390, 37651, 35911, 30488, 28428, 26369, 24309, 22250].map(s => ({ s, part: s > UPPER ? 0 : s > TURN ? 2 : 3 }));
-const start = spot(HALT + 1100, 60), look0 = spot(39390, 0), mouth = spot(LOWER - 900, 500), mouth1 = spot(LOWER, 0), wall1 = spot(LOWER - 700, 700), wall2 = spot(LOWER - 3300, 0), wall3 = spot(TURN + 900, 500), harp0 = spot(TURN - 1500, 0), harp1 = spot((NORTH + SOUTH) / 2, 0);
+const start = spot(HALT + 1900, 150), look0 = spot(39390, 0), mouth = spot(LOWER - 900, 500), mouth1 = spot(LOWER, 0), wall1 = spot(LOWER - 700, 700), wall2 = spot(LOWER - 3300, 0), wall3 = spot(TURN + 900, 500), harp0 = spot(TURN - 1500, 0), harp1 = spot((NORTH + SOUTH) / 2, 0);
 const over = (q, up) => ({ x: q.x, z: q.z, y: q.y + up });
 export const LASTTRAIN = {
   id: 'last-train-down', name: 'The Last Train Down', place: 'High Halt to the Harp', sky: 'blizzard', kind: 'escort', act: 5, area: 'peaks',
@@ -28,7 +28,7 @@ export const LASTTRAIN = {
   bar: 'Behind it', barOnly: true, look: 'snow',
   words: { 'Red lamp': 'RED LAMP', 'Tank wagons': 'ON THE RAILS', 'Searchlight': 'LIGHT', 'The train': 'TRAIN', 'Fly past the windows': 'WINDOWS' },
   goal: { island: 'The Harp', reach: 12000 },
-  start: { at: { ...over(start, 330), toward: look0 } },
+  start: { at: { ...over(start, 520), toward: look0 } },
   train: { hp: { easy: 1500, normal: 1200, hard: 1000 }, v: 66, dark: 82, coaches: 8, see: { easy: 3500, normal: 3100, hard: 2800 } },
   calls: { win: 'b59Win' },
   phases: [
@@ -85,7 +85,7 @@ class Last {
 }
 const START = [HALT, UPPER - 200, LOWER - 260, TURN - 40, NORTH + 420, NORTH + 200];          // (where its front is when a part is taken up again)
 const PUSH = LOWER - 1650, FAR = 2400;          // (metres behind the last coach: never further, or nobody would see its lamps)
-const LIGHTS = [[26200, 620], [24600, -640], [23000, 560]];          // (searchlights: where along the line, metres to the side)
+const LIGHTS = [[26300, -560], [24600, 640], [23000, -520]];          // (searchlights: where along the line, metres to the side)
 export class LastTrain extends Deep {
   constructor(...a) {
     super(...a); const w = this.was ?? {}, B = this.m.train; this.B = B; this.late = w.late ?? 0; this.out = w.out ?? 0; this.early = w.early ?? 0; this.lampS = LAMPS.map(l => ({ ...l, red: false, out: false, r: null })); this.wagons = this.push = null; this.guns = []; this.lights = []; this.helis = []; this.shells = []; this.gap = w.gap ?? FAR; this.great = null; this.look = null;
@@ -122,7 +122,7 @@ export class LastTrain extends Deep {
   }
   // ---- the lamps: the next three red ones before the train have a place in the fight
   _lamps(dt, n) {
-    const T = this.T, see = this.pick(this.B.see); for (const l of this.lampS) if (!l.red && !l.out && l.part <= n && T.s > l.s && T.s - l.s < see) { l.red = true; l.block = line.block(l.s, null, 4); line.signal(l.s, 'red'); if (this.t > 2) { this.tell.beep?.(620, 0.2, 0.12); this.tell.toast('The next lamp goes red', 'bad'); } }          // (the Stationmaster's people throw them before it, one after another)
+    const T = this.T, see = this.pick(this.B.see); for (const l of this.lampS) if (!l.red && !l.out && l.part <= n && T.s > l.s && T.s - l.s < see) { l.red = true; l.block = line.block(l.s, null, 4); line.signal(l.s, 'red'); if (this.t > 12) { this.tell.beep?.(620, 0.2, 0.12); this.tell.toast('The next lamp goes red', 'bad'); } }          // (the Stationmaster's people throw them before it, one after another)
     for (const l of this.lampS) { if (!l.red) continue; if (!l.r) { const q = spot(l.s, 24); l.r = this.raise({ kind: 'fuel', as: 'lamp', x: q.x, z: q.z, y: q.y, even: true, k: RED }); if (!l.r) continue; } const e = l.r.e; l.up ??= Math.max(0, this.land(e.pos.x, e.pos.z) - LINE.at(l.s, Q).y); e.pos.y = LINE.at(l.s, Q).y + 11 + l.up; e.base = e.pos.y - 11; if (e.hp < 985) this._clear(l); }
     const stands = T.R.held && T.v < 5 && T.want > 0 && this.t > 8; if (stands && !this.stood) { this.tell.toast(n === 1 ? 'The train waits in the mountain' : 'Red lamp: the train stands still', 'bad'); this.once(n < 2 ? 'b59Stands' : 'w59Stands', 6, 0, 6); } this.stood = stands; if (T.want > 0 && n < 4) this.late += Math.max(0, 1 - T.v / this.B.v) * dt;
   }
@@ -179,7 +179,7 @@ export class LastTrain extends Deep {
     for (const r of this.lights) if (!r.dead && !r.hid) { _u.copy(r.e.pos).y += 3; const d = _u.distanceTo(cam); S1.add(_u, Math.max(4, d * 0.005), 24, 25, 28, 0, 0, 0); }
   }
   points(put, n) {
-    for (const l of this.lampS) if (l.red && l.r) put(l.r.e.pos.x, l.r.e.pos.y, l.r.e.pos.z, 'Red lamp'); if (n === 1) for (const W of [this.wagons, this.push]) if (W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) put(q.pos.x, q.pos.y, q.pos.z, 'Tank wagons'); } if (n === 3) for (const r of this.lights) if (!r.dead) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Searchlight');
+    for (const l of this.lampS) if (l.red && l.r && !this.boxed(l.r.e)) put(l.r.e.pos.x, l.r.e.pos.y, l.r.e.pos.z, 'Red lamp'); if (n === 1) for (const W of [this.wagons, this.push]) if (W && !this.clear1(W)) { const q = W.cars.find(q => q.alive && q.kind === 'tank'); if (q) put(q.pos.x, q.pos.y, q.pos.z, 'Tank wagons'); } if (n === 3) for (const r of this.lights) if (!r.dead && !this.boxed(r.e)) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Searchlight');
     const p = this.T.pos; if (!this.T.hid) put(p.x, p.y + 16, p.z, n === 5 && !this.waved ? 'Fly past the windows' : 'The train');
   }
   has(f) { return this.T.aims.includes(f); } shot() { if (this.phase < 4) this.once('w59Fire', 5, 0, 6); }
