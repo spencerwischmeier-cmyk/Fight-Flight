@@ -77,8 +77,9 @@ export class SeaLight {
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     // (round 37: at dusk, at dawn, by night and in a storm half the picture was black: 49 of a hundred points under 22 of 255, 84 by night. No sea is: every little face of it that no point of the picture can hold throws
     // some of the sky back, and a camera opened for such an hour sees it. So the less light there is, the more of the whole sky's own colour lies on the water, and the better a mirror it is)
-    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.9 * Math.exp(-l / 0.09) - 0.06); { const silt = ss(0.6, 1.5, water.x / Math.max(water.z, 1e-4)), w = 0.2126 * water.x + 0.7152 * water.y + 0.0722 * water.z, S = u.uSeaA.value; u.uMud.value = silt; const c = (a, own) => a * more * (1 + silt * (own / Math.max(w, 1e-4) - 1)); S.set(S.x + c(A.x, water.x), S.y + c(A.y, water.y), S.z + c(A.z, water.z)); }      // (brown water stays brown: off the delta's mouths it was lilac)
-      u.uSeaM.value.z = 1 + 4.5 * more; }
+    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.9 * Math.exp(-l / 0.09) - 0.06) * (1 + 1.2 * (1 - ss(0.012, 0.031, l)));      // (round 38: and with no moon at all nearly twice as much again, or the sea off the delta was a hole: 7 of 255)
+      { const silt = ss(0.6, 1.5, water.x / Math.max(water.z, 1e-4)), w = 0.2126 * water.x + 0.7152 * water.y + 0.0722 * water.z, S = u.uSeaA.value; u.uMud.value = silt; const low1 = L.y > 0 ? dusk : 0; const c = (a, own) => a * more * (1 + 0.35 * low1 * silt) * (1 + silt * (1 - 0.58 * low1) * (own / Math.max(w, 1e-4) - 1)); S.set(S.x + c(A.x, water.x), S.y + c(A.y, water.y), S.z + c(A.z, water.z)); }      // (brown water stays brown: off the delta's mouths it was lilac)
+      u.uSeaM.value.z = (1 + 4.5 * more) * (1 + 0.9 * u.uMud.value * (L.y > 0 ? dusk : 0)); }      // (round 38: by a low sun brown water holds the sky as the rivers beside it do: DELTA)
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
@@ -95,7 +96,9 @@ export class SeaLight {
     const c = (u.uCloudLow.value + 350) / Math.max(L.y, 0.0244);          // (a sun lower than dusk's own leaves the shadows where they lie: they would race over the sea)
     u.uShade.value.set(L.x * c - u.uDrift.value.x, L.z * c - u.uDrift.value.y);
     u.uCamR.value.copy(s.uCamRight.value).multiplyScalar(1 / s.uCamRight.value.lengthSq()); u.uCamU.value.copy(s.uCamUp.value).multiplyScalar(1 / s.uCamUp.value.lengthSq());
-    u.uStandCol.value.set(A.x * 0.20 + E.x * 0.012 * up, A.y * 0.23 + E.y * 0.013 * up, A.z * 0.20 + E.z * 0.009 * up);
+    // (in the cold north what stands in the sea is white: its cliffs lay in the water as black as woods. Round 38)
+    const snow = w.chilled > 0 ? 0.5 * w.chilled : 0, lit = 0.10 * snow * up * (0.2126 * E.x + 0.7152 * E.y + 0.0722 * E.z);
+    u.uStandCol.value.set(A.x * (0.20 + snow) + E.x * 0.012 * up + lit, A.y * (0.23 + snow) + E.y * 0.013 * up + lit, A.z * (0.20 + snow) + E.z * 0.009 * up + lit);
     this.shelter(u, eye, A, E, up, dusk);
     this.rainOn(u, eye);
     this.stand(u, eye);

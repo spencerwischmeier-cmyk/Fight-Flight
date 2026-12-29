@@ -27,13 +27,15 @@ export function capPlaces(h, half) {
     const y = at(i, j); if (y < 30) continue;
     const a = at(i - step, j), b = at(i + step, j), c = at(i, j - step), d = at(i, j + step), odd = ((i * 73 + j * 151) % 97) / 97, x = -half + i * cell, z = -half + j * cell;
     const ridge = Math.max(Math.min(y - a, y - b), Math.min(y - c, y - d)), hollow = Math.max(Math.min(a, b), Math.min(c, d)) - y;
-    if (y > 0.42 * peak && ridge > 0) all[0].push({ x, z, y, kind: 0, odd, worth: (y / peak) ** 2 + 0.35 * Math.min(1, ridge / 200) + 0.25 * odd });
+    if (y > 0.42 * peak && ridge > 0.07 * peak) all[0].push({ x, z, y, kind: 0, odd, worth: (y / peak) ** 2 + 0.35 * Math.min(1, ridge / 200) + 0.25 * odd });
     if (hollow > 30 && y < 0.6 * peak) all[1].push({ x, z, y, kind: 1, odd, worth: Math.min(1, hollow / 180) + 0.25 * odd });
   }
+  // (round 38: a low island with a flat top has few: with as many as a mountain it wore a white pancake that hid all of it)
+  const most = Math.round(RIDGE * Math.min(1, Math.max(0.16, (peak - 250) / 800)));
   all.forEach((list, k) => {
     list.sort((p, q) => q.worth - p.worth); let got = 0;
     for (const p of list) {
-      if (got >= (k ? VALLEY : RIDGE)) break;
+      if (got >= (k ? VALLEY : most)) break;
       if (out.some(o => o.kind === k && Math.hypot(o.x - p.x, o.z - p.z) < (k ? 300 : 230))) continue;
       out.push(p); got++; p.size = (k ? 400 : 310) + 325 * p.odd; delete p.worth;
     }

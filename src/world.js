@@ -114,7 +114,7 @@ export class World {
       ...this.shared, ...this.field, ...MOMENT,
       uMarch: { value: new THREE.Vector4(0.022, 24, 900, 80) }, uLightN: { value: new THREE.Vector2(5, 0) },
       uSunE: { value: new THREE.Vector3() }, uAmbTop: { value: new THREE.Vector3() }, uAmbBot: { value: new THREE.Vector3() },
-      uFrame: { value: 0 }, uRush: { value: 0 }, uIn: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uFrame: { value: 0 }, uRush: { value: 0 }, uIn: { value: 0 }, uWall: { value: 0 }, uUnder: { value: new THREE.Vector2() }, uShaft: { value: 0 }, uLast: { value: null }, uGrain: { value: makeGrain() }, uShake: { value: new THREE.Vector3() }, uHazeK: { value: 1 / 42000 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLookB: { value: new THREE.Vector4(0, 0, 0, 0) }, uSplit: { value: new THREE.Vector4(1, 0, 0, 0) }, uCeiling: { value: ceilingOf(this.weather) }, uTownA: { value: new THREE.Vector4(0, 0, 0, 0) }, uTownB: { value: new THREE.Vector4(0, 0, 0, 0) },
     }, { defines: { ...MARCH_DEFINES } });
     this.prev = { uPrevPos: { value: new THREE.Vector3() }, uPrevRight: { value: new THREE.Vector3(1, 0, 0) }, uPrevUp: { value: new THREE.Vector3(0, 1, 0) }, uPrevFwd: { value: new THREE.Vector3(0, 0, -1) } };
@@ -226,7 +226,7 @@ export class World {
       b.uVeilLook.value.set(look.veilTint[0], look.veilTint[1], look.veilTint[2], look.veilK);
       this.water = look.water; this.chilled = -1;
       b.uWater.value.set(look.water[0], look.water[1], look.water[2]); b.uGlint.value = look.glint; b.uBow.value = this.bow = look.bow ?? 0; b.uHigh.value.set(look.trails ?? 0, look.ice ?? 0, look.flakes ?? 0);
-      this.wall = !look.wall ? null : this.wall?.of === look.wall ? this.wall : Object.assign(new Standing(look.wall), { of: look.wall }); if (!gently) this.wallIn = 1;
+      this.wall = !look.wall ? null : this.wall?.of === look.wall ? this.wall : Object.assign(new Standing(look.wall), { of: look.wall }); if (!gently) this.wallIn = 1; if (!this.wall) c.uWall.value = 0;
       b.uSea.value = look.sea?.[0] ?? 1; b.uFront.value.set(0, 0, look.sea?.[1] ?? 0);      // (the gale everywhere, nowhere, or on one side of a front: see _meeting)
       this.cloudSun = look.cloudSun; this.cloudAmb = look.cloudAmb; this.caps = [look.caps?.[0] ?? 0, look.caps?.[1] ?? 0]; this.shafts = look.under?.[2] ?? 0; c.uUnder.value.set(look.under?.[0] ?? 0, look.under?.[1] ?? 0);
       // (washed air after rain, or noon's, takes less of a far cloud than dusk's dust does)
@@ -324,6 +324,7 @@ export class World {
   _walled() {
     const f = this.wall, c = this.shared.uCamPos.value, s = f.along(c.x, c.z), near = s > -f.wide / 2, w = near ? 1 / 2600 : -1 / 4000, q = near ? 0.5 - (s + (1 - this.wallIn) * f.wide) * w : 0.5 - (s + f.wide * this.wallIn) * w;
     this.bgPass.u.uFront.value.set(-f.dx * w, -f.dz * w, q);
+    this.cloudPass.u.uWall.value = s > -400 ? 1 : 0;      // (seen from its clear side: CLOUDS_FRAG)
     this.bgPass.u.uBow.value = this.bow * this.wallIn * (s > 0 ? 1 : Math.max(0, 1 + s / 1500));      // (its rainbow is for whoever stands in the sun)
   }
 
@@ -417,11 +418,11 @@ export class World {
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
-    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02, bump = Math.min(1, Math.max(0, 0.5 + ((dk ? n[1] * 0.62 + n[2] * 0.26 + n[3] * 0.12 : n[1] * (0.05 + 0.51 * big) + n[2] * (0.35 - 0.07 * big) + n[3] * (0.60 - 0.44 * big)) - 0.68) * (2.7 + 0.9 * big)));      // (dk: DECK in shaders.js)
+    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02, bump = Math.min(1, Math.max(0, 0.5 + ((dk ? n[1] * 0.62 + n[2] * 0.26 + n[3] * 0.12 : n[1] * (0.05 + 0.51 * big) + n[2] * (0.35 - 0.07 * big) + n[3] * (0.60 - 0.44 * big)) - 0.65) * (4.2 - 0.6 * big)));      // (dk: DECK in shaders.js)
     const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
     const side = 1 - Math.min(Math.max(cov - big * hr * (0.86 - 0.80 * n[1]), 0) * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;
-    const eaten = 0.42 * (0.30 + (dk ? 0.25 : 0.75) * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
+    const eaten = 0.42 * (0.30 + (dk ? 0.25 : 0.92) * b), d = (Math.min(1, (xt + (xh - xt) * b) / (covH + (deep - covH) * b)) - eaten) / (1 - eaten);        // (what the fine noise eats off the edges, on average)
     return d <= 0 ? 0 : Math.min(1, d * (1 + 5.2 * b)) * (0.6 + 0.8 * Math.min(1, hr)) * L.cloudDense;
   }
 

@@ -7,6 +7,7 @@
 //
 //   el, az     where the sun (or moon) stands: degrees above the horizon, and round from -Z toward +X
 //   E0         its strength; mie = how hazy the air is; ms = how much the sky lights itself
+//   belt       the blue-grey band on the horizon away from a low sun and the rose over it, 0 to 1 (atmosphere.js; left out: none)
 //   dust       how far the low sky away from the sun is pulled toward a dusty colour, dustTo (mauve; at dawn peach)
 //   sat, tint  colourfulness of the finished sky, and a tint on top
 //   gap        a storm's: dark air under its deck and one bright torn gap at the horizon (gapAt in atmosphere.js; left out: none)
@@ -42,7 +43,7 @@ export const DUSK_CLOUD = { kind: 'towers', lift: 0, dense: 1, fill: 0, billow: 
 export function duskFrom(atmo) {
   return {
     el: atmo.sunElevation * 180 / Math.PI, az: atmo.sunAzimuth * 180 / Math.PI, E0: atmo.E0, mie: atmo.mieScale, ms: atmo.msStrength,
-    dust: atmo.dust, dustTo: atmo.dustTo, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
+    dust: atmo.dust, dustTo: atmo.dustTo, belt: atmo.belt, sat: 1, tint: [1, 1, 1], lift: 0, sunTint: [1, 1, 1],
     disc: 380, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.7, ice: 0, flakes: 0.6,
     veil: [0.52, 0.74, 0.40, 0.84], veilK: 0.30, veilTint: [1, 1, 1],
@@ -57,7 +58,7 @@ export const SKIES = {
   // the sun just up on the other side: clearer, cooler air, gold on the clouds and pink away from the sun
   dawn: {
     el: 5, az: 200, E0: 13, mie: 0.9, ms: 1.5,
-    dust: 0.6, dustTo: [1.33, 0.93, 0.87], sat: 1.1, tint: [1.03, 0.985, 1.03], lift: 0, sunTint: [1, 1.02, 0.91],      // (a clean band low down, yellow toward the sun, pink away from it: with mauve in both it was a dull grey-lilac morning)
+    dust: 0.6, belt: 0.9, dustTo: [1.33, 0.93, 0.87], sat: 1.1, tint: [1.03, 0.985, 1.03], lift: 0, sunTint: [1, 1.02, 0.91],      // (a clean band low down, yellow toward the sun, pink away from it: with mauve in both it was a dull grey-lilac morning)
     disc: 300, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.75, ice: 0.6, flakes: 0.9,
     veil: [0.50, 0.72, 0.38, 0.84], veilK: 0.40, veilTint: [1.06, 0.94, 0.94],
@@ -72,7 +73,7 @@ export const SKIES = {
   // cliffs stand up out of it into clean air. Whoever flies down into it is hidden
   mist: {
     el: 8, az: 205, E0: 14, mie: 0.75, ms: 1.5,
-    dust: 0.55, dustTo: [1.26, 0.95, 0.88], sat: 1, tint: [1.03, 1.0, 1.02], lift: 0, sunTint: [1, 1.06, 0.93],      // (sunlit mist is cream, not salmon)
+    dust: 0.55, belt: 0.5, dustTo: [1.26, 0.95, 0.88], sat: 1, tint: [1.03, 1.0, 1.02], lift: 0, sunTint: [1, 1.06, 0.93],      // (sunlit mist is cream, not salmon)
     disc: 320, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.8, ice: 1,
     veil: [0.55, 0.78, 0.42, 0.86], veilK: 0.30, veilTint: [1.04, 0.95, 0.98],
@@ -141,7 +142,7 @@ export const SKIES = {
   // far off, lit pink. None of them within 15 km of where a flight starts: room to fight in
   rainbow: {
     el: 5, az: 110, E0: 17, mie: 0.6, ms: 1.5,
-    dust: 0.5, dustTo: [1.10, 0.93, 1.12], sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
+    dust: 0.5, belt: 0.8, dustTo: [1.10, 0.93, 1.12], sat: 1.02, tint: [1.02, 0.99, 1.04], lift: 0, sunTint: [1.06, 0.92, 0.98],
     disc: 360, discSize: [0.0040, 0.0086], stars: 0, bow: 1,
     trails: 0.7, ice: 0,
     veil: [0.54, 0.76, 0.40, 0.84], veilK: 0.35, veilTint: [1.05, 0.93, 0.96],
@@ -155,7 +156,7 @@ export const SKIES = {
   // kilometres high with rain, lightning and a rough sea under it, lit from top to bottom by a low sun behind the pilot's left shoulder. On this side a clear gold evening, high thin cloud, heaps toward the sun
   front: {
     el: 9, az: 262, E0: 16, mie: 0.8, ms: 1.5,
-    dust: 0.45, dustTo: [1.16, 0.93, 1.04], sat: 1.04, tint: [1.02, 0.99, 1.02], lift: 0, sunTint: [1.03, 0.98, 0.94],
+    dust: 0.45, belt: 0.6, dustTo: [1.16, 0.93, 1.04], sat: 1.04, tint: [1.02, 0.99, 1.02], lift: 0, sunTint: [1.03, 0.98, 0.94],
     disc: 340, discSize: [0.0040, 0.0086], stars: 0,
     trails: 0.5, ice: 0.2, flakes: 0.8, bow: -1.35,      // (a rainbow before the rain: from where a flight starts its foot stands on Harrow)
     veil: [0.50, 0.72, 0.38, 0.82], veilK: 0.42, veilTint: [1.05, 0.95, 0.95],

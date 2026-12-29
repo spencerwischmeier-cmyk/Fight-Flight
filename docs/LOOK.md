@@ -735,6 +735,7 @@ What real pictures from the air have and ours had not, by numbers: a hundredth o
   aircraft and cockpit were black cut-outs before white. By how thick the cloud is at the camera (the probe's green), the surroundings now give way, by as much as the cloud hides of them, to the clouds' own
   picture, read at two places toward the side a surface faces: the colour is right under every sky without a number of its own. The cockpit gets less the deeper in the tub, a breath of white over all of it
   (glass and eye), and white mirrors. Out of cloud it costs one comparison; in cloud two looks. The sun itself is the probe's red, as before. `tools/seatlab.mjs` draws it: `"cloud": [r, g, b]`.
+- **`belt`** (round 38, `src/sky.js`, used in `src/atmosphere.js`): the blue-grey band on the horizon away from a low sun and the rose over it. 0 where it is not said; dusk has 0.6, dawn 0.9.
 - **`dustTo`** in every sky (`src/sky.js`, used in `src/atmosphere.js`): the colour the low sky away from the sun is pulled toward. It was mauve for all; at dawn it is peach, with the sky's own tint and the sunlight less lilac:
   a pale yellow band toward the sun, pink away from it, clean blue above. Mist is cream, not salmon.
 - **Dusk's land** gets a quarter more sky light (`landAmb`): behind the hills it was as dark as at night.
