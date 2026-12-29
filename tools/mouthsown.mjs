@@ -41,5 +41,23 @@ export function own(T) {
     }
     const up = near((J.sites ?? []).filter(s => !s.dead && !s.out).map(s => s.e), P), jet = near(jets().filter(x => x !== e), P); if (up && (!jet || flat(up.pos) < 6000)) strafe(keep(up, x => x.alive, 25) ?? up, { close: 420 }); else if (jet) { dog(jet); hills(); } else { const q = J.here(0, 0), a = Math.atan2(P.z - q.z, P.x - q.x) + 0.4; go({ x: q.x + Math.cos(a) * 2600, z: q.z + Math.sin(a) * 2600 }, 600); inp.boost = 0; hills(); }
   };
+  // The Teeth: whoever shows himself; else down between the stones, round and round, until they wonder. 'high': over them all the time
+  by['the-teeth'] = how => {
+    const J = M().job, L = J.aces ?? [], e = near(L.filter(A => !A.dead && !A.gone && A.state !== 'bait').map(A => A.e), P, 6000) ?? near(L.filter(A => !A.dead && !A.gone).map(A => A.e), P); if (e) { dog(e); hills(e.pos.distanceTo(P) < 1200 ? 70 : 110); return; }
+    const q = J.here(0, 0), d = flat(q); if (d > 3000) { go(q, how === 'high' ? 620 : 380); inp.boost = 1; hills(120); return; } if (how === 'high') { const a = Math.atan2(P.z - q.z, P.x - q.x) + 0.5; go({ x: q.x + Math.cos(a) * 1500, z: q.z + Math.sin(a) * 1500 }, 560); hills(150); return; }
+    const a = Math.atan2(P.z - q.z, P.x - q.x) + 0.55; let b = null, bh = 1e9; for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1.1]) { const x = q.x + Math.cos(a + o * 0.4) * (1100 + 500 * o), z = q.z + Math.sin(a + o * 0.4) * (1100 + 500 * o); let top = 0; for (const u of [0.35, 0.6, 0.85, 1]) top = Math.max(top, G(P.x + (x - P.x) * u, P.z + (z - P.z) * u)); if (top + Math.abs(o) * 40 < bh) { bh = top + Math.abs(o) * 40; b = { x, z }; } } const t = toward({ x: b.x, y: G(P.x, P.z) + 75, z: b.z }); inp.brake = f.speed > 190 ? 1 : 0; inp.boost = 0; void t; hills(60);
+  };
+  // Sea Fire: to the wakes, a flare over them, and at whatever is lit and lies deep; then the line, low, from its far end to the near one
+  by['sea-fire'] = how => {
+    const J = M().job, n = M().run.phase, L = J.list ?? []; if (n <= 0 || n === 1) {
+      const up = L.filter(b => b.e?.alive && (!b.people || how === 'blind')).map(b => b.e), deep = up.filter(e => e.kind === 'barge'), e = near(deep, P, 3200) ?? near(up, P, 1800), w = L.filter(b => !b.dead && !b.people && b.kind === 'barge').sort((a, b) => flat(a.pos) - flat(b.pos))[0]; if (!w) return T.mark();
+      if (e && !(c.target?.boat?.people)) { strafe(keep(e, x => x.alive, 20) ?? e, { close: 520 }); s1.keepFlares = true; return; } if (c.target?.boat?.people && e) { pick(e); }
+      const d = flat(w.pos); s1.keepFlares = true; const on = ((w.pos.x - P.x) * f.forward.x + (w.pos.z - P.z) * f.forward.z) / Math.max(1, d); if (d < 900 && !J.lit(w.pos) && how !== 'dark') c.flare(); if (d < 700 && on < 0.3) s1.past = 3.5; if ((s1.past = (s1.past ?? 0) - 1 / 60) > 0) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, 450); return; } go(w.pos, 430); inp.boost = d > 4000 ? 1 : 0; return;
+    }
+    s1.keepFlares = false; const u = J.run1, a = J.spot, h = near((J.hunters ?? []).filter(b => b.e?.alive).map(b => b.e), P), part = J.sure ?? 0, came = J.boat; if (!a) return; if (h && (part > 0.6 || came?.stage === 'sat') && how !== 'lazy') { strafe(h, { close: 420 }); return; } if (part > 0.93 && came && !h) { go({ x: a.x + 1500, z: a.z - 1200 }, 500); inp.boost = 0; return; }
+    // (from the far end in: first to a place behind it, low; then along)
+    const long = J.N.long, at1 = s => ({ x: a.x - u[0] * s, z: a.z - u[1] * s }), s0 = -((P.x - a.x) * u[0] + (P.z - a.z) * u[1]), side = (P.x - a.x) * -u[1] + (P.z - a.z) * u[0]; if (s1.run) { const p = at1(s0 - 420), t = toward({ x: p.x, y: 34, z: p.z }); inp.brake = f.speed > 250 ? 1 : 0; void t; if (s0 < 0) s1.run = false; return; }
+    if (s0 > long + 350 && Math.abs(side) < 160 && f.forward.x * u[0] + f.forward.z * u[1] > 0.93) { s1.run = true; return; } const back = s0 > long + 900 && Math.abs(side) < 700, p = back ? at1(long + 300) : at1(long + 1900); toward({ x: p.x, y: back ? 46 : 150, z: p.z }); inp.boost = 0; if (P.y < 40) inp.y = Math.min(inp.y, 0.3);
+  };
   return by;
 }

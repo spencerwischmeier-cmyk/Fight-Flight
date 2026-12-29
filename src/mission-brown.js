@@ -72,7 +72,7 @@ export class Brown extends Reed {
   }
   // He went by low, and what lay under the nets is there for everybody to see
   _look(b) {
-    b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 7; i++) { _v.copy(b.pos).setY(b.y + 2 + Math.random() * 4); C._spawn?.('foam', _v, (Math.random() - 0.5) * 26 + C.player.fwd.x * 24, 5 + 7 * Math.random(), (Math.random() - 0.5) * 26 + C.player.fwd.z * 24, 1.6, 2.5, 9); }
+    b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 9; i++) { _v.copy(b.pos).setY(b.y + 0.6 + Math.random() * 1.4); _v.x += (Math.random() - 0.5) * 12; _v.z += (Math.random() - 0.5) * 12; C._spawn?.('foam', _v, (Math.random() - 0.5) * 12 + C.player.fwd.x * 26, 2 + 4 * Math.random(), (Math.random() - 0.5) * 12 + C.player.fwd.z * 26, 0.9, 0.8, 3.2); }
     if (b.theirs) { b.angry = 0.7; this.tell.toast('Guns under the nets', 'bad'); if (!this.first) { this.first = true; this.once('v41Guns', 6, 0.3, 6); } }
     else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is cross' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
   }
