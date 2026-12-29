@@ -57,12 +57,14 @@ export const FLOOD = {
     },
   ],
   plan: () => ({ centre: [-3000, 5600], span: 23500, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8980, -700), d: 0.62, yaw: 0, pitch: 46 } }, { t: 0.15, ...me([q2(9440, 3900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80 }],
+    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8980, -700), d: 0.62, yaw: 0, pitch: 46 } }, { t: 0.15, ...me([q2(9440, 3900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80, storm: { kind: 'surge', at: q2(9050, -900), r: 3000, along: COMES.map(p => [p[0] - 9050, p[1] + 900]) } }],
     [{ t: 0, side: 'goal', ring: { at: q2(9600, 4600), r: 380, name: 'Second Step' }, look: { at: q2(9560, 4700), d: 0.62, yaw: -7, pitch: 46 } }, { t: 0.5, side: 'goal', ring: { at: q2(8400, 10200), r: 380, name: 'First Step' } }],
     [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.filter((p, i) => i % 16 === 0 && i > 40 && i < 170).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
   ] }),
 };
 
+// (which way the water will come, for the table: from the Third Step down through both lakes)
+const COMES = [[9230, -1650], [9050, -600], [8980, 300], [9000, 1200], [9180, 2300], [9400, 3200], [9560, 4000], [9600, 4500], [9660, 4900], [9790, 5800], [9640, 6700], [9300, 7500], [8800, 8500], [8480, 9500], [8420, 10140], [8330, 10500], [8050, 11100], [7600, 11900], [6900, 13000]];
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 62, normal: 50, hard: 42 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [3390, 4290, 5190, 6040], OUT = 6690, FROM = 2760, OPEN = 1.5;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts; how much faster they drive once nothing bars the road)
 export class Flood46 extends High {
   constructor(...a) {

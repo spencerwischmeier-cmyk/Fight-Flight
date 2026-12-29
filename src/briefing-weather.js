@@ -21,6 +21,7 @@ const VERT = 'attribute vec4 how;uniform float uT,uTurn,uOften;varying vec3 vW,v
   + 'float t=uT*1.35,k=floor(t),f=fract(t);vF=vec4((h1(k)-.5)*1.1,.35+.4*h1(k+7.),(h1(k+3.)-.5)*1.1,step(1.-uOften,h1(k+11.))*exp(-f*4.5)*(.62+.38*sin(uT*83.)));vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
 const FRAG = `precision highp float;varying vec3 vW,vN,vP;varying vec2 vQ;varying vec4 vK;varying vec4 vF;uniform sampler2D uGrit;uniform float uT,uOn,uDim,uThick,uFine,uSize,uHigh_,uFire,uRim_,uWind,uRough;uniform vec3 uLow,uHigh,uSpark;uniform vec2 uNear;
 void main(){float on=uOn*uDim,near=smoothstep(uNear.x,uNear.y,distance(cameraPosition,vW));
+  if(vK.y>5.5){float a=abs(vK.x-.5)*2.,x=fract(uT*.075)*1.35-vK.z+.02*(1.-a*a),g=texture2D(uGrit,vec2(vK.w*.7-uT*.10,vK.x*.6)).a,g2=texture2D(uGrit,vec2(vK.w*2.1-uT*.21,vK.x*1.1+.4)).a;if(x<0.)discard;float hd=exp(-x*30.),q=smoothstep(1.,.55,a)*smoothstep(0.,.006,x)*(hd+.62*exp(-x*2.6)*smoothstep(.25,.75,g*.6+g2*.5));gl_FragColor=vec4(mix(vec3(.16,.72,.86),vec3(1.5,1.95,2.05),clamp(hd+g2*g2*.7,0.,1.))*q*on,q*.75*on);return;}
   if(vK.y>4.5){float t=vK.z,a=abs(vK.x-.5)*2.,g=texture2D(uGrit,vec2(vK.w*.9,vK.x*.7)+uT*.004).a,g2=texture2D(uGrit,vec2(vK.w*3.7-uT*.03,vK.x*1.9)).a,e=smoothstep(1.,.62,a),q=e*(.30+.70*smoothstep(.45,.85,a))*smoothstep(.30,.72,g*.5+g2*.6)*smoothstep(0.,.35,t)*smoothstep(1.,.93,t)*(.45+.55*t);gl_FragColor=vec4((vec3(.05,.95,1.75)*q*1.5+vec3(.9,1.7,2.)*smoothstep(.80,.92,g2)*q*1.2)*on,q*.35*on);return;}
   if(vK.y>3.5){vec2 k=vK.xz;float r=length(k),a=-${SPIRAL}*r;if(r>1.1)discard;vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*k;float w=texture2D(uGrit,p*.16+vec2(uT*.001,0.)).a*.62+texture2D(uGrit,p*.52+.3).a*.46,d=smoothstep(.34+.22*r*r,.72,w+.16*(1.-r))*smoothstep(1.06,.55,r)*smoothstep(.10,.24,r);gl_FragColor=vec4((mix(uLow*1.6,uHigh*.62,smoothstep(.45,.85,w))+uSpark*vF.w*.25*exp(-dot(k-vF.xz,k-vF.xz)*7.))*d*on,d*.72*on);return;}
   if(vK.y>2.5){float d=dot(vK.xz,vK.xz),q=max(1.-d,0.);gl_FragColor=vec4(vec3(1.05,.30,.045)*q*q*(.75+.25*sin(uT*7.+vK.x*5.))*on,.25*q*q*on);return;}
@@ -91,6 +92,12 @@ const MAKE = {
     all.forEach((q, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, t = i / (all.length - 1), w = 0.016 + 0.040 * (1 - t); if (i) s += hypot(q[0] - a[0], q[1] - a[1]) / 0.2; for (const e of [0, 1]) { out.P.push(q[0] - (b[1] - a[1]) / l * w * (e * 2 - 1), 0.003, q[1] + (b[0] - a[0]) / l * w * (e * 2 - 1)); out.N.push(0, 1, 0, 0); out.H.push(e, 5, t, s); } if (i) { const o = i * 2; out.before.push(o - 2, o, o - 1, o - 1, o, o + 1); } });
     return bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
   },
+  // (the water that will come: a white front that runs down a valley, foam behind it, again and again. along: from where it breaks loose; floor(x, z): the ground there, all from its middle)
+  surge(r, u, { along, k, floor }) {
+    const out = fresh(), all = [], n = along.length; let s = 0; for (let i = 0; i + 1 < n; i++) for (let e = 0; e < 5; e++) all.push([(along[i][0] + (along[i + 1][0] - along[i][0]) * e / 5) * k, (along[i][1] + (along[i + 1][1] - along[i][1]) * e / 5) * k]); all.push(along[n - 1].map(v => v * k));
+    all.forEach((q, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, w = 0.021; if (i) s += hypot(q[0] - a[0], q[1] - a[1]) / 0.12; const y = floor(q[0], q[1]); for (const e of [0, 1]) { const x = q[0] - (b[1] - a[1]) / l * w * (e * 2 - 1), z = q[1] + (b[0] - a[0]) / l * w * (e * 2 - 1); out.P.push(x, min(y + 0.022, max(y, floor(x, z))) + 0.005, z); out.N.push(0, 1, 0, 0); out.H.push(e, 6, i / (all.length - 1), s); } if (i) { const o = i * 2; out.before.push(o - 2, o, o - 1, o - 1, o, o + 1); } });
+    return bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
+  },
   // (one cell of rain or snow: a heap of heads with a flat foot high over the land, its veil down to it. deep: how far down)
   cell(r, u, { deep = 0.1, kind = 'rain', seed = 5 }) {
     const L = [], die = dice(seed * 131), out = fresh(), tall = { y: 0 }; for (let i = 0; i < 26; i++) { const a = die() * 6.283, d = sqrt(die()) * 0.62; crown(L, cos(a) * d * r * 1.1, r * 0.10 + r * 0.42 * (1 - d * 1.2) * die(), sin(a) * d * r * 0.8, r * (0.24 + 0.12 * die()), 0.85, die, 4); }
@@ -106,7 +113,8 @@ const MAKE = {
 };
 
 // What the page calls a storm (a cue's `storm`): { r, up, kind, dir } as a body of its own
-export function stormOf(s, r, u) { const m = MAKE[s.kind ?? 'storm'](r, u, { along: s.along, k: r / s.r }); if (s.kind === 'glow') m.material.uniforms.uTurn.value = 0; m.rotation.y = -(s.dir ?? 0); return m; }
+export function stormOf(s, r, u) { const m = MAKE[s.kind ?? 'storm'](r, u, { along: s.along, k: r / s.r, floor: s.floor }); if (s.along) m.material.uniforms.uTurn.value = 0; m.rotation.y = -(s.dir ?? 0); return m; }
+export const isSky = c => !!c.storm && !c.storm.along;          // (one that lies on the water or in a valley is no weather over the table)
 export const kindOfStorm = (mission, cue) => cue.storm.kind ?? (/fire/i.test(cue.note ?? '') ? 'fire' : mission?.area === 'desert' ? 'sand' : 'storm');
 
 // ---- the weather of a mission's sky: some cells of rain (or snow) that stand where nothing is told, over the outer half of the table. spots: the places [x, z] that are spoken of; high(x, z): the ground there (all on the table's measure)
