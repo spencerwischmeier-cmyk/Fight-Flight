@@ -26,7 +26,8 @@ function bell(far) {
   const y = ROCKET.y, line = [[7.306, 0.10], [7.44, 0.105], [7.62, 0.14], [7.86, 0.178], [8.12, 0.202], [8.3, 0.21]], n = far ? 8 : 24, ring = (z, r) => Array.from({ length: n + 1 }, (_, i) => { const a = 2 * Math.PI * i / n; return [Math.cos(a) * r, y + Math.sin(a) * r, z]; }), C = [0, y, 7.7];
   const uv = (px, py, pz, v, u) => [0.05 + 0.4 * Math.abs(((u * 6) % 1) * 2 - 1), 0.34 + 0.3 * (pz - 7.2)], hoops = far ? [] : [7.7, 7.92, 8.14].map(z => { const r = K.lerp(0.155, 0.204, (z - 7.7) / 0.44); return K.surface([ring(z - 0.018, r - 0.004), ring(z - 0.012, r + 0.012), ring(z + 0.012, r + 0.014), ring(z + 0.018, r)], uv, null, C); });
   const shell = [K.surface(line.map(([z, r]) => ring(z, r)), uv, null, C), ...hoops, K.surface([ring(8.3, 0.21), ring(8.3, 0.193)], (px, py, pz, v, u) => [u * 7, 0.94], [0, 0, 1])];
-  const bore = K.surface([[8.3, 0.193], [8.1, 0.186], [7.84, 0.16], [7.6, 0.11], [7.44, 0.07]].map(([z, r]) => ring(z, r)), (px, py, pz, v, u) => [u * 7, v], null, C, true), disc = new THREE.CircleGeometry(0.072, far ? 8 : 16); disc.translate(0, y, 7.45);
+  shell.push(K.surface([[8.3, 0.193], [8.12, 0.187], [7.9, 0.168], [7.7, 0.13]].map(([z, r]) => ring(z, r)), (px, py, pz, v, u) => [u * 7, lerp(0.97, 0.74, v)], null, C, true));          // (the bell's inside: baked pale, as a pipe's inner plates are)
+  const bore = K.surface([[7.7, 0.13], [7.6, 0.11], [7.44, 0.07]].map(([z, r]) => ring(z, r)), (px, py, pz, v, u) => [u * 7, 0.4 + 0.6 * v], null, C, true), disc = new THREE.CircleGeometry(0.072, far ? 8 : 16); disc.translate(0, y, 7.45);
   return { shell, bore, disc };
 }
 export function* steps({ far = false } = {}) {
@@ -67,11 +68,8 @@ export function* steps({ far = false } = {}) {
   const r = bell(far); noz.push(...r.shell); bores.push(r.bore); dark.push(K.flat(r.disc, 5, 0.5));          // (its own fire is the trait's: cold, it is a black hole)
   if (!far) {
     dark.push(...K.probes(BODY, [-8.7]), aerial('puck', -0.9, topY), K.blade(0, bottomY(-4.2, 0), -4.3, -1), gunport());
-    // the bow: a row of ports in the flat of it, and the pane it looks through, low and wide, under the chin
-    if (!plain) {
-      const p = (x, z) => [x, bottomY(z, x) - 0.006, z]; dark.push(K.surface([[-0.3, -7.55], [-0.36, -7.2], [-0.36, -6.9]].map(([x, z]) => [-1, -0.33, 0.33, 1].map(k => p(k * -x, z))), K.DARK_UV, [0, -1, 0]));
-      skin.push(K.surface([[-0.27, -7.5], [-0.33, -7.19], [-0.33, -6.94]].map(([x, z]) => [-1, -0.33, 0.33, 1].map(k => { const q = p(k * -x, z); q[1] -= 0.005; return q; })), () => [0.915, 0.975], [0, -1, 0]));
-    }
+    // a dark slot across the flat of the chin, that it looks through: no wider than a hand
+    if (!plain) dark.push(K.surface([[0.27, -7.42], [0.3, -7.36], [0.31, -7.27]].map(([x, z]) => [-1, -0.33, 0.33, 1].map(k => [k * -x, bottomY(z, x * k) - 0.006, z])), K.DARK_UV, [0, -1, 0]));
   }
   yield;
   const can = pane({ hood: CAN, bow: 0.036, post: 0.022, uvSkin: F.uvTop, far }); yield;

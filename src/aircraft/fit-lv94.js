@@ -8,9 +8,9 @@ export default {
     dials: [['speed', 0, 0.232, 0.044], ['height', -0.112, 0.218, 0.03], ['power', 0.112, 0.218, 0.03]], glass: [13.2, -7, 11, 0.007] },
   want: [['radar', 'attitude', 'status'], 3, true],          // (what cockpitstest expects to find in it)
   // ivory tiles, scorched from every edge inward: straw, then brown, then the bare dark of the edge itself
-  coat: { about: 'Ivory tile, toasted brown wherever it meets the wind.', swatch: ['#cdc6b2', '#a07c50', '#33312f'], base: '#c8c1ae', under: '#b9b2a0', surround: '#262422', tone: 'soft', line: 'rgba(58,50,42,0.6)', rough: 1.45, metal: 0.14, shine: 0.7, other: [0.5, 0.1], brush: 0.6, dirt: { oil: 0.14 },
+  coat: { about: 'Ivory tile, toasted brown wherever it meets the wind.', swatch: ['#cdc6b2', '#a07c50', '#33312f'], base: '#cbc6b9', under: '#bbb6a8', surround: '#262422', tone: 'soft', line: 'rgba(58,50,42,0.6)', rough: 1.45, metal: 0.14, shine: 0.7, other: [0.5, 0.1], brush: 0.6, dirt: { oil: 0.14 },
     inks: ['54,50,46', '62,56,50', 0.78], touch: false,
-    layers: [{ kind: 'panels', m: 0.3, cols: ['#d4ccb8', '#b9b19c', '#c3b89e', '#aea690'], n: 30, seed: 23, a: 0.8, on: 'top bottom' }, { kind: 'fade', col: '#ddd6c4', a: 0.26, seed: 7 }, { kind: 'burn', on: 'top bottom', bands: [[0, 0.16, '70,48,34', 0.6], [0.12, 0.3, '134,94,56', 0.5], [0.36, 0.5, '176,140,92', 0.36], [0.8, 0.8, '196,170,124', 0.22]] }, { kind: 'dust', col: '#8d7a5e', a: 0.2, seed: 9 }, { kind: 'glare', col: '#3b3732' }] },
+    layers: [{ kind: 'panels', m: 0.3, cols: ['#d8d3c7', '#bcb6a8', '#c6bfae', '#b0a99a'], n: 30, seed: 23, a: 0.8, on: 'top bottom' }, { kind: 'fade', col: '#ddd6c4', a: 0.26, seed: 7 }, { kind: 'burn', on: 'top bottom', bands: [[0, 0.16, '70,48,34', 0.6], [0.12, 0.3, '134,94,56', 0.5], [0.34, 0.4, '170,138,96', 0.32], [0.66, 0.5, '190,168,130', 0.16]] }, { kind: 'dust', col: '#8d8069', a: 0.16, seed: 9 }] },
   metal: [1.0, 0.1],
   hook: { z: 5.9, len: 1.75 }, tank: null,
   plan: { wing1: [1, 0.3, 0.55], hole: [-0.75, 0.6], panel: [0.75, 3.6], edge: ['elevonL', 0.5], wing2: [-1, 0.35, 0.5], door: [-1.05, 5.4], petal: [0, 60], tip: ['talonL', 0.7] },
