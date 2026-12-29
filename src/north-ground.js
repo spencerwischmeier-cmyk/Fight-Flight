@@ -47,7 +47,7 @@ export const NORTH_GROUND = /* glsl */`
       if (steep > 0.22) {
         // (what seeps out of a joint runs straight down from it, in tongues that end one after the other: black in one place, frozen in another to a curtain of blue ice)
         float joint9 = (bed9 + 55.0 * (fine - 0.5) + 70.0 * (heathN - 0.5)) / 212.0, from9 = fract(joint9), own9 = fract(sin(floor(joint9) * 78.233 + floor(over9 / 390.0 + 0.8 * mid)) * 4375.5453);
-        runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5)) / 97.0 + own9, vWorld.y / 2300.0), (lodM + 1.40)).r;
+        runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5) + 7.5 * sin(vWorld.y / 31.0 + 6.0 * mid + 40.0 * own9)) / 97.0 + own9, vWorld.y / 2300.0), (lodM + 1.40)).r;
         if (runs9 > 0.49) {
           float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), crisp9 = mix(0.022, 0.075, smoothstep(0.2, 1.8, metres)), wet9 = smoothstep(0.69 - 0.17 * from9, 0.69 - 0.17 * from9 + crisp9, runs9 + 0.05 * (fine - 0.5)) * under9 * wall9;
           float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
