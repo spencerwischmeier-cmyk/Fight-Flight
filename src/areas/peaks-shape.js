@@ -238,7 +238,7 @@ function* layRivers() {
     }
   }
   // (kept as whole numbers, a thirty-second and a sixteenth of a metre a step, and the way it runs in 127ths: sixteen megabytes of them were kept by the page for the whole flight, and are six)
-  const S = new Int16Array(RN * RN), Y = new Uint16Array(RN * RN), A = new Int8Array(RN * RN), B = new Int8Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); Y[o] = Math.round(clamp(y[o], 0, 4095) * 16); A[o] = Math.round(a[o] * 127); B[o] = Math.round(b[o] * 127); if (o % 60000 === 59999) yield; }
+  const S = new Int16Array(RN * RN), Y = new Uint16Array(RN * RN), A = new Int8Array(RN * RN), B = new Int8Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); Y[o] = Math.round(clamp(y[o], 0, 4095) * 16); A[o] = Math.round(a[o] * 127); B[o] = Math.round(b[o] * 127); if (o % 30000 === 29999) yield; }
   segs = Float64Array.from(list); inSq = S1; level = Y; runX = A; runZ = B; shoreM = S;
 }
 // the nearest stretch of river to a place: N1.s metres to its shore (over 0: in the water), y how high it stands there, dx dz the way to its middle, half its width there. False if it is farther than a hundred metres
