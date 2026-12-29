@@ -11,7 +11,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { 
 export const WAY = [0.921, 0.390];                         // which way it blows (x, z): the way the clouds lean
 export const LIFT = 28, SINK = 14, WIDER = 1.2, THIN = [2600, 3600];
 export class HighAir {
-  // `heightAt(x, z)`: metres of ground; `strong()`: how hard it blows under this sky, 0 to 1; `tell(what)`: the first time he meets it in a flight, 'lift' or 'thin'
+  // `heightAt(x, z)`: metres of ground; `strong()`: how hard it blows under this sky, 0 to 1; `tell(what)`: the first time he meets it in a flight, 'lift' or 'thin' (gives false if it is no moment for it)
   constructor(heightAt, { strong = () => 1, tell = null } = {}) { this.h = heightAt; this.strong = strong; this.tell = tell; this.lift = 0; this.thin = 0; this.turn = 1; this.k = 0; this.look = 0; this.want = 0; this.held = 0; this.told = new Set(); this._o = { lift: 0, thin: 0 }; }
   begin() { this.lift = this.want = this.held = this.look = 0; this.told.clear(); }
   // metres a second up (under 0: down), and how thin the air is, 0 to 1
@@ -36,5 +36,5 @@ export class HighAir {
     const up = this.lift * dt; f.pos.y += up;
     if (this.tell) { this.held = this.lift > 13 ? this.held + dt : 0; if (this.held > 0.8) this._say('lift'); else if (this.thin > 0.55) this._say('thin'); }
   }
-  _say(what) { if (this.told.has(what)) return; this.told.add(what); this.tell(what); }
+  _say(what) { if (!this.told.has(what) && this.tell(what) !== false) this.told.add(what); }      // (false: not now, somebody else is speaking)
 }
