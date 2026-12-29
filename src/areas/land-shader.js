@@ -63,6 +63,7 @@ bool banked(inout vec2 at, float cell, out float h, out float bank) {
 // ---- a bed cut into a hillside (AREA.bed: a railway's). It is 84 metres wide and the far squares are 40 to 160: from those alone the mountain came through it in teeth. A small picture tells every corner how far it is to the bed's middle, and
 // which way: a corner about the bed's edge is put on it (sixteen metres past it, where the wall has begun to be steep), one that lies in the bed is as high as the bed is
 uniform sampler2D uBedWay;
+uniform vec4 uDoor; uniform float uDoorY;      // a tunnel's mouth, seen from inside it: where, which way is in; how high its floor is (0: nobody is in one)
 void bedded(inout vec2 at, float cell, inout float h) {
   if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(56.0 + 0.5 * min(c, 112.0), c), in1 = 56.0 - 0.5 * c; if (d > most || d < 0.01) return;
   vec2 n = b.xy / max(length(b.xy), 0.001); float bed = landAt(at + n * d), go = smoothstep(9.0, 20.0, cell) * (1.0 - smoothstep(0.92, 1.0, d / most)) * (in1 > 2.0 ? smoothstep(in1 - 2.0, in1 + 2.0, d) : 1.0), on = 1.0 - smoothstep(40.5, 44.0, d);
@@ -91,6 +92,7 @@ void main() {
     h = landAt(at);
 #ifdef BEDDED
     bedded(at, cell * (1.0 + k), h);
+    if (uDoorY > 0.0) { vec2 in1 = at - uDoor.xy; float deep1 = dot(in1, uDoor.zw); if (deep1 > -1.0 && deep1 < 190.0 && abs(in1.x * uDoor.w - in1.y * uDoor.z) < 150.0) h = min(h, uDoorY); }      // (for whoever looks out of a tunnel, the hill behind its portal lies under the floor: RAIL)
 #endif
   }
   vec3 from = vec3(at.x - uEye.x, h - cameraPosition.y, at.y - uEye.z);
