@@ -3,7 +3,7 @@
 //
 // The trees are part of the height (`roof`): what he sees is what he hits, and between the walls of a river the forest stands twenty-five metres high. So is the water: in a river the height is the water's surface, and `water` says where that is.
 import { noise } from './desert-shape.js';
-import { POCKETS } from './delta-things-plan.js';      // (the open places that what stands there needs: RIVER's)
+import { stoneAt, POCKETS } from './delta-things-plan.js';      // (the open places that what stands there needs: RIVER's)
 
 export const SIZE = 40960, HALF = SIZE / 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -48,7 +48,7 @@ export const PLACES = [
   { name: 'The High Green', x: 3000, z: -15500, radius: 4500, kind: 'highland', peak: 620 },
 ];
 // ---- bare places in the forest: [x, z, half as long, half as wide, which way, how much of the grass is mud, what it is (none: grass; 1: burnt; 2: rice under water)]
-export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 96, 96, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
+export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 118, 118, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
 const bareNear = new Map(), BQ = 512, sown = b => { const R = Math.hypot(b[2], b[3]) + 70; for (let j = Math.floor((b[1] - R) / BQ); j <= (b[1] + R) / BQ; j++) for (let i = Math.floor((b[0] - R) / BQ); i <= (b[0] + R) / BQ; i++) { const k = j * 1000 + i; if (!bareNear.has(k)) bareNear.set(k, []); bareNear.get(k).push(b); } };
 // the teeth: [x, z, how wide, how high, squeeze, turn, seed]
 export const TEETH = (() => { let s = 4242; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }, o = PLACES[6], out = [];
@@ -95,7 +95,7 @@ const SHEER = FALLS.map(f => [f.x, f.wide / 2]), high = (x, z) => {
   const e = edgeAt(x) - z; G.wall = 0; if (e > 200) return 1; if (e < -200) return 0; let one = smooth(-6000, -5750, x) * smooth(-2900, -3200, x), w = 82; for (const [a, h] of SHEER) { const d = Math.abs(x - a) - h; if (d < 260) { one = Math.max(one, smooth(260, 60, d)); w = 30 + 52 * smooth(20, 260, d); } }
   { const q = smooth(17500, 19300, Math.abs(x)); if (q > 0) { one = Math.max(one, q); w = mix(w, 130, q); } }      // (where the world begins again no cliff)
   const n = e + 20 * noise(x / 160, z / 160), t0 = one > 0 ? smooth(-w, w, n) : 0; if (one >= 1) { G.wall = 4 * t0 * (1 - t0); return t0; }
-  const m = n + 30 * (0.35 - Math.abs(noise(x / 74, 5.5))), a = 0.34 + 0.55 * noise(x / 620 + 3, 7.7), t1 = smooth(-104, -56, m), t2 = smooth(-14, 34, m), k2 = a * t1 + (1 - a) * t2;
+  const m = n + 34 * (0.3 - Math.abs(noise(x / 170, 5.5))), a = 0.34 + 0.55 * noise(x / 620 + 3, 7.7), t1 = smooth(-126, -46, m), t2 = smooth(-32, 48, m), k2 = a * t1 + (1 - a) * t2;
   G.wall = Math.max(4 * t1 * (1 - t1) * Math.min(1, a * 3), 4 * t2 * (1 - t2)) * (1 - one) + 4 * t0 * (1 - t0) * one; return mix(k2, t0, one); };
 // the level of the water, and of the ground beside it: down from the wall to the sea, one in two hundred and fifty
 export const levelAt = (x, z, k = high(x, z)) => { const t = clamp((15600 - z) / 26000, 0, 1), low = 0.35 + 100 * Math.pow(t, 1.2); return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
@@ -121,6 +121,7 @@ function solve1(x, z) {
   const grown = G.sand ? 0 : smooth(-2 - 72 * bar, -28 - 72 * bar, s) * smooth(18, 70, c) * (1 - b) * (1 - 0.82 * G.cliff); G.roof = grown;
   // (mangroves by the sea are low; along the rivers stand the great ones, a wall of them forty metres high from its foot)
   const tall = mix(9, 24, smooth(300, 2600, c)) + 5 * noise(x / 190 + 2, z / 190) + 1.3 * noise(x / 60, z / 60 + 6) + (s > -190 ? 11 * smooth(-190, -80, s) * smooth(1200, 5200, c) * (1 - 0.6 * k) * (1 - old) : 0);
+  if (x > -9470 && x < -9130 && z > 4030 && z < 4370) { const on = stoneAt(x, z); if (on > 90) { G.roof = G.trees = 0; return on; } }      // (the temple's own stone: delta-things-plan.js, stoneAt)
   return Math.min(w + bank, 0.5 + c * 0.06) + hill + (G.trees = grown * tall);
 }
 // (the ground under the trees: what stands among them stands on it)

@@ -13,7 +13,8 @@ export const AREA = {
   water, river: { colour: [0.118, 0.083, 0.044], foam: [0.50, 0.46, 0.38], trees: 38, lip: 302,
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
-  mist, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.5, storm: 0.4, deluge: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
+  silt: [0.115, 0.084, 0.048],      // (the sea off the mouths is as brown as they are: its shallows; the open water of it is `water` in delta-sky.js)
+  mist, even: 0.45, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.5, storm: 0.4, deluge: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.038, 0.055, 0.0205], picture: 'crowns', scale: 240 },
     { name: 'rock', colour: [0.26, 0.24, 0.20], picture: 'rock', scale: 26 },
@@ -31,8 +32,8 @@ export const AREA = {
     alb = mix(alb, mix(crop * (0.84 + 0.32 * fine), vec3(0.085, 0.072, 0.036), path2), rice); gloss = mix(gloss, wet2 * (1.0 - path2), rice); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), rice * step(0.1, wet2))); }
   // a field that was burnt to be sown: ash and charcoal, trunks lying as they fell
   float burnt = w.y * (1.0 - smoothstep(0.12, 0.30, steep)) * smoothstep(-24.0, -40.0, shoreM) * smoothstep(0.35, 0.7, w.y); if (burnt > 0.01) {
-    float ash = smoothstep(0.42, 0.66, 0.55 * fine + 0.45 * mid + 0.10 * open); vec3 black2 = mix(vec3(0.020, 0.018, 0.016), vec3(0.150, 0.140, 0.128), ash); vec2 q3 = land / 23.0, c3 = floor(q3), f3 = q3 - c3 - 0.5; float o3 = fract(sin(dot(c3, vec2(41.3, 289.1))) * 24634.6), a3 = o3 * 6.2832; vec2 r3a = vec2(cos(a3) * f3.x + sin(a3) * f3.y, cos(a3) * f3.y - sin(a3) * f3.x) * 23.0; float log3 = (1.0 - smoothstep(0.5, 0.7 + metres, abs(r3a.y + 0.3 * sin(r3a.x)))) * step(abs(r3a.x), 8.5) * step(0.45, o3) * min(1.0, 0.9 / (0.3 + metres));
-    alb = mix(alb, mix(black2, vec3(0.20, 0.175, 0.145) * step(0.7, o3) + 0.012, log3), burnt); rocky *= 1.0 - burnt; N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.3, burnt)); }
+    float ash = smoothstep(0.42, 0.66, 0.55 * fine + 0.45 * mid + 0.10 * open); vec3 black2 = mix(vec3(0.011, 0.010, 0.009), vec3(0.062, 0.057, 0.052), ash); vec2 q3 = land / 23.0, c3 = floor(q3), f3 = q3 - c3 - 0.5; float o3 = fract(sin(dot(c3, vec2(41.3, 289.1))) * 24634.6), a3 = o3 * 6.2832; vec2 r3a = vec2(cos(a3) * f3.x + sin(a3) * f3.y, cos(a3) * f3.y - sin(a3) * f3.x) * 23.0; float log3 = (1.0 - smoothstep(0.5, 0.7 + metres, abs(r3a.y + 0.3 * sin(r3a.x)))) * step(abs(r3a.x), 8.5) * step(0.45, o3) * min(1.0, 0.9 / (0.3 + metres));
+    alb = mix(alb, mix(black2, vec3(0.13, 0.112, 0.092) * step(0.7, o3) + 0.012, log3), burnt); rocky *= 1.0 - burnt; N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.3, burnt)); }
 ` },
   trees: [['art/delta-roof.webp', 768], ['art/delta-heads.webp', 1024]],      // (tools/bakejungle.py)
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
