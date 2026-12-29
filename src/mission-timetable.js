@@ -43,7 +43,7 @@ export const TIMETABLE = {
     },
     {
       goal: 'Shut the tunnel in time', plan: 'Let the noon train in, then shut the tunnel', mood: 'boss',
-      objective: { type: 'job' }, at: { ...D(-1100, 14200), y: 1350, toward: D(500, 10500) },
+      objective: { type: 'job' }, at: { ...D(-2100, 18900), y: 1300, toward: D(300, 10700) },
       start: { toast: 'The noon train: people', say: 'b52Noon' },
       tips: [{ at: 8, say: 'b52Behind' }, { at: 17, say: 'b52Rock' }],
     },
@@ -74,7 +74,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     }
   }
   // the rock over the mouth, once there is a place for it in the fight (the wagons of the part before burn for a while)
-  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
+  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: '', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
   // ---- theirs, from one tunnel to the next
   _drive(r) {
     const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Cancelled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
@@ -129,7 +129,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
   }
   points(put, n) {
     if (n < 0) return; if (n === 2) { const d = this.doors?.[this.door]; if (d?.e && !this.shut) put(d.e.pos.x, d.e.pos.y + 14 + 0.065 * this.far(d.e.pos), d.e.pos.z, this.state3 === 'now' ? 'The rock' : 'Loose rock'); else if (this.last && !this.over3) { const q = this.last.cars[0].pos; put(q.x, q.y + 14, q.z, 'The last train'); } return; }
-    let k = 0; for (const r of this.table) if (r.s && !r.off && k++ < 2) { const p = spot(r.s, 0, 22), q = this.world(p.x, p.z, p.y); put(q.x, q.y, q.z, r.name); }
+    let k = 0; for (const r of this.table) if (r.s && !r.off && k++ < 1 + n) { const p = spot(r.s, 0, 22), q = this.world(p.x, p.z, p.y); put(q.x, q.y, q.z, r.name); }
   }
   // (beside the mark the same time as on the board: so one sees which is which)
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase); if (this.phase < 2) for (const k of marks) for (const q of this.table) if (q.name === k.name && !q.off) { k.word = q.tag; break; } return r; }
