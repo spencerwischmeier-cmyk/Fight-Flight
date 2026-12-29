@@ -11,8 +11,9 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 // How much of each of the four grounds lies at a point: sand, rock, gravel, salt. `slope`: metres up for each metre along (0: level)
 const c0 = { side: 0, along: 0 };
 const POOL = [-11330, -9330], byPool = (x, z) => Math.hypot(x - POOL[0], z - POOL[1]), trodden = (x, z) => byPool(x, z) < 210 || Math.hypot(x + 11490, z + 9480) < 270 || Math.hypot(x + 3080, z - 12460) < 330;
-let wetX = NaN, wetZ = NaN, wetIs = false;
-const inRiver = (x, z) => { if (x === wetX && z === wetZ) return wetIs; wetX = x; wetZ = z; canyonAt(x, z, c0); return wetIs = c0.along > 40 && Math.abs(c0.side) < 420 && Math.abs(c0.side - meander(c0.along)) < 44; };
+let wetX = NaN, wetZ = NaN, wetIs = 999;
+const toRiver = (x, z) => { if (x === wetX && z === wetZ) return wetIs; wetX = x; wetZ = z; canyonAt(x, z, c0); return wetIs = c0.along > 40 && Math.abs(c0.side) < 420 ? Math.abs(c0.side - meander(c0.along)) : 999; };      // (metres to the river's middle in the canyon; 999: not near)
+const inRiver = (x, z) => toRiver(x, z) < 44;
 export function ground(x, z, h, slope, out) {
   let sand = 0, rock = 0, salt = 0;
   const dx = x - 11000, dz = z - 7500;
@@ -88,6 +89,9 @@ const WORDS = /* glsl */`
       if (floor4 > 0.0) {      // (threads of pale sand round bars of gravel, along the wadi: what has gone by is the same all along a bank, so its lines run as the water did; and brush under the banks)
         vec2 at4 = vec2(gone4 * 1.35 + 0.55 * (mid - 0.5) + 0.10 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 1100.0); float b4 = 0.8 * (textureLod(uNoise, at4, max(0.0, log2(metres * 0.7))).r - 0.5), bar4 = smoothstep(0.03, -0.13, b4 + 0.35 * (fine - 0.5));
         vec3 bed4 = mix(vec3(0.440, 0.262, 0.146), vec3(0.262, 0.142, 0.082), 0.70 * bar4) * (1.0 + 0.7 * b4 + 1.3 * d2.x + 0.4 * (mid - 0.5)); dry = mix(dry, bed4, 0.94 * floor4); float edge4 = floor4 * (1.0 - floor4) * 4.0; dry = mix(dry, vec3(0.110, 0.088, 0.044), 0.55 * edge4 * smoothstep(0.42, 0.62, fine)); }
+      // the floor of the canyon: what each flood has left as it fell, one step under the other, all along the river: bars of cobbles, sheets of silt, sand; damp where the water is near
+      if (lies.a * inside > 0.02) { float by5 = lies.a, b5 = textureLod(uNoise, vec2(by5 * 2.3 + 0.42 * (mid - 0.5) + 0.10 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 830.0), max(0.0, log2(metres * 0.9))).r + 0.30 * (fine - 0.5), much5 = smoothstep(0.02, 0.30, by5) * (1.0 - floor4);
+        vec3 shore5 = mix(mix(vec3(0.250, 0.150, 0.096), vec3(0.400, 0.238, 0.138), smoothstep(0.42, 0.50, b5)), vec3(0.470, 0.305, 0.186), smoothstep(0.54, 0.62, b5)) * clamp(1.0 + 1.6 * d2.x + 0.8 * r4.r + 0.5 * grain4, 0.45, 1.6); dry = mix(dry, shore5, 0.78 * much5); dry *= 1.0 - 0.40 * smoothstep(0.80, 0.90, by5 + 0.10 * (fine - 0.5)); }
       if (pan4 > 0.0) { float c4 = metres < 3.0 ? photo1(uOwn, 3, p / 61.0, goX / 61.0, goY / 61.0) : 0.0; dry = mix(dry, mix(vec3(0.270, 0.158, 0.095), vec3(0.430, 0.285, 0.172), smoothstep(0.25, 0.95, pan4 + 0.5 * (fine - 0.5))) * (1.0 - 1.6 * c4 + 0.6 * (mid - 0.5)), 0.88 * pan4); }
       N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0 / step4, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
       if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
@@ -107,6 +111,9 @@ const WORDS = /* glsl */`
     if (white > 0.01) { mat2 t4 = mat2(0.94, 0.342, -0.342, 0.94); float far4 = smoothstep(0.12, 0.7, metres), net4 = photo1(uOwn, 3, t4 * p / 390.0, t4 * goX / 390.0, t4 * goY / 390.0) + 0.8 * photo1(uOwn, 3, p.yx / 1370.0 + 0.3, goX.yx / 1370.0, goY.yx / 1370.0); alb *= 1.0 + white * (0.5 + 1.1 * far4) * net4 * 1.25; alb = mix(alb, alb * vec3(0.93, 0.80, 0.66), white * 0.8 * smoothstep(0.50, 0.68, textureLod(uNoise, p / 1900.0 + 0.2, 1.0).r)); }
     // (the lake: brown and wet round its edge, where what little water there is comes up) paler and greyer sheets of it
     alb = mix(alb, alb * vec3(0.90, 0.86, 0.80), white * smoothstep(0.42, 0.62, big + 0.35 * (mid - 0.5))); 
+    // brine that the last rain left on it: sheets a finger deep, that hold the sky. None on the field nor where Old Patience goes
+    if (white > 0.3) { vec2 q8 = land - vec2(11000.0, 3500.0); float dry8 = smoothstep(2300.0, 2900.0, max(abs(q8.x), abs(q8.y) * 1.6)) * (uBigAt.w > 0.0 && uBigUp > 0.0 ? smoothstep(1200.0, 2600.0, length(p - uBigAt.xz)) : 1.0), n8 = 0.60 * textureLod(uNoise, p / 2700.0 + 0.17, max(0.0, lodM - 4.4)).r + 0.27 * textureLod(uNoise, p / 610.0, max(0.0, lodM - 2.25)).g + 0.13 * mid + 0.05 * (fine - 0.5) + 0.05 * (1.0 - lake), wet8 = smoothstep(0.560, 0.576, n8) * dry8 * white, rim8 = smoothstep(0.525, 0.560, n8) * (1.0 - smoothstep(0.560, 0.576, n8)) * dry8 * white;
+      alb *= 1.0 - 0.22 * rim8; alb = mix(alb, vec3(0.255, 0.262, 0.240) * (0.8 + 0.4 * mid), 0.80 * wet8); gloss = max(gloss, 1.5 * wet8); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), 0.92 * wet8)); }
     // under something that weighs as much as Old Patience the lake breaks: its net opens, black brine stands in the seams, plates tilt; the nearer to her the wider (uBigAt: where she is, src/moment.js; a storm is round and breaks nothing)
     if (white > 0.05 && uBigAt.w > 0.0 && uBigUp > 0.0) { vec2 b4 = p - uBigAt.xz; b4 = max(abs(vec2(dot(b4, uBigWay.xy), b4.y * uBigWay.x - b4.x * uBigWay.y)) - uBigWay.zw, 0.0); float open4 = smoothstep(380.0 + uBigWay.z, 30.0, length(b4) + 260.0 * (mid - 0.5)); if (open4 > 0.0) {
       mat2 t6 = mat2(0.94, 0.342, -0.342, 0.94); float wide4 = 390.0 * clamp(uBigWay.z / 180.0, 1.0, 3.0), seam4 = max(max(photo1(uOwn, 3, t6 * p / wide4, t6 * goX / wide4, t6 * goY / wide4), 0.92 * photo1(uOwn, 3, t6 * p / 390.0, t6 * goX / 390.0, t6 * goY / 390.0)), 0.85 * photo1(uOwn, 3, p.yx / 140.0, goX.yx / 140.0, goY.yx / 140.0)); seam4 = smoothstep(0.155 - 0.085 * open4, 0.205 - 0.075 * open4, seam4 + 0.05 * (fine - 0.5)) * white; alb = mix(alb, vec3(0.030, 0.026, 0.024), seam4 * min(1.0, 1.3 * open4)); gloss = max(gloss, 0.5 * seam4 * open4); N = normalize(N + 0.22 * open4 * vec3(fine - 0.5, 0.0, mid - 0.5)); } }
@@ -198,10 +205,10 @@ ${FLARES.map((q, i) => `
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  even: 0.62,      // (low backs a hundred metres wide need no more corners than the level plain had)
+  even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills.webp',      // (tools/bakedesert.py, tools/bakerills.py)
-  // (what the ground's shader is told besides: how much water has gone by, and how much of a clay pan a place is. Round the salt lies a broad ragged belt of clay, that the lake covers once in ten years)
-  tells: (x, z, out) => { out[0] = Math.min(1, water(x, z) / 0.6); const dx = x - 11000, dz = z - 7500; let k = pan(x, z); if (dx * dx + dz * dz < 5.6e7) { const o = saltOut(x, z); if (o < 1500) k = Math.max(k, smooth(620, 90, o + 520 * noise(x / 610, z / 610 + 3) + 210 * noise(x / 210, z / 210 + 3))); } out[1] = k; out[2] = 0; },
+  // (what the ground's shader is told besides: how much water has gone by, how much of a clay pan a place is, how near the canyon's river it lies. Round the salt lies a broad ragged belt of clay, that the lake covers once in ten years)
+  tells: (x, z, out) => { out[0] = Math.min(1, water(x, z) / 0.6); const dx = x - 11000, dz = z - 7500; let k = pan(x, z); if (dx * dx + dz * dz < 5.6e7) { const o = saltOut(x, z); if (o < 1500) k = Math.max(k, smooth(620, 90, o + 520 * noise(x / 610, z / 610 + 3) + 210 * noise(x / 210, z / 210 + 3))); } out[1] = k; const r = toRiver(x, z); out[2] = r < 340 ? 1 - r / 340 : 0; },
   grounds: [
     { name: 'sand', colour: SAND, rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
     { name: 'rock', colour: [0.34, 0.115, 0.05], rough: 0.85, picture: 'rock', scale: 26, lean: 1 },

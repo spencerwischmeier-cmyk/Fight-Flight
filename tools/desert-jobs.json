@@ -305,5 +305,77 @@
 "down": 8,
 "from": 140,
 "near": "The Long Dunes"
+},
+{
+"area": "desert",
+"name": "d50-overcast-canyon-low",
+"sky": "overcast",
+"over": 90,
+"off": 700,
+"down": 2,
+"from": 250,
+"at": [
+-4900,
+2450
+]
+},
+{
+"area": "desert",
+"name": "d51-dusk-salt-shore",
+"sky": "dusk",
+"over": 800,
+"off": 4200,
+"down": 11,
+"from": 230,
+"near": "The Saltglass"
+},
+{
+"area": "desert",
+"name": "d52-dawn-kettle",
+"sky": "dawn",
+"over": 300,
+"off": 1700,
+"down": 7,
+"from": 60,
+"near": "Kettle Point"
+},
+{
+"area": "desert",
+"name": "d53-noon-low",
+"sky": "noon",
+"over": 45,
+"off": 900,
+"down": 2,
+"from": 200,
+"at": [
+-9000,
+10500
+]
+},
+{
+"area": "desert",
+"name": "d54-dusk-low",
+"sky": "dusk",
+"over": 60,
+"off": 900,
+"down": 2,
+"from": 120,
+"at": [
+2500,
+9500
+]
+},
+{
+"area": "desert",
+"name": "d55-noon-salt-low",
+"sky": "noon",
+"over": 300,
+"off": 2600,
+"down": 7,
+"from": 20,
+"at": [
+13000,
+10500
+]
 }
 ]
