@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.8), y: 0.95, sx: z(14.2), sy: 0.4, rx: z(15.3), ry: 1.46 },
-    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 2.75, z: z(12.8), tx: 2.75, tz: z(12.9) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: scales,
+    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 2.75, z: z(12.8), tx: 2.75, tz: z(12.9) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: false, strokes: scales,
     zones: [
       { kind: 'fill', on: 'both', pts: [...HOOD.map(([x, q]) => [x + 0.04, q]), ...HOOD.slice().reverse().map(([x, q]) => [x * 0.55, q + 0.05])] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.12, z(14.95)], [-0.8, z(14.75)], [-0.4, z(14.95)], [0, z(14.75)], [0.4, z(14.95)], [0.8, z(14.75)], [1.12, z(14.95)], [1.12, z(15.9)], [-1.12, z(15.9)]], from: [0, z(15.9)] },

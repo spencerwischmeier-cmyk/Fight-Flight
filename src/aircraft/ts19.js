@@ -126,7 +126,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...xs.map(x => [x, LE(x)]), ...xs.slice().reverse().map(x => [x, TE(x)])],
     STAB: null, TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.15], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.15]], finMark: { x: z(15.75), y: 0.72, sx: z(15.2), sy: 0.3, rx: z(16.2), ry: 1.15 },
-    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 3.42, z: z(11.75), tx: 3.42, tz: z(11.85) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
+    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 3.42, z: z(11.75), tx: 3.42, tz: z(11.85) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10),
     finish: 'smooth', radome: false,
     zones: [
       { kind: 'fill', on: 'both', pts: rim(0.3) },
