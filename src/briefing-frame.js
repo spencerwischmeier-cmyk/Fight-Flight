@@ -21,8 +21,9 @@ export function fit(eye, pts, free, near) {
   for (const p of pts) { project(eye, p, free, q); l = Math.min(l, q[0]); r = Math.max(r, q[0]); t = Math.min(t, q[1]); b = Math.max(b, q[1]); off += q[2]; }
   off /= pts.length; const fl = free.l + mx, fr = free.r - mx, ft = free.t + top, fb = free.b - low, a = eye.yaw * D, sb = Math.max(0.3, Math.sin(eye.pitch * D));
   const ratio = Math.max((r - l) / (fr - fl), (b - t) / (fb - ft)), k = off / free.f;
-  // (what sticks out decides, not the middle of it all: an aim that need not move stays where the plan put it)
-  const slackX = ratio >= 1 ? 0 : 1, dx = slackX ? Math.min(0, l - fl) + Math.max(0, r - fr) : (l + r - fl - fr) / 2, dy = slackX ? Math.min(0, t - ft) + Math.max(0, b - fb) : (t + b - ft - fb) / 2;
+  // (what sticks out decides, and the middle of it all is kept within an eighth of the middle of the free part: a little off it the aim stays where the plan put it)
+  const slack = ratio < 1, mid = (a, b, lo, hi) => { const m = (a + b - lo - hi) / 2, r = (hi - lo) * 0.12; return m > r ? m - r : m < -r ? m + r : 0; };
+  const dx = slack ? Math.min(0, l - fl) + Math.max(0, r - fr) || mid(l, r, fl, fr) : (l + r - fl - fr) / 2, dy = slack ? Math.min(0, t - ft) + Math.max(0, b - fb) || mid(t, b, ft, fb) : (t + b - ft - fb) / 2;
   const sx = dx * k, sz = dy * k / sb * 0.8; eye.at.x += Math.cos(a) * sx + Math.sin(a) * sz; eye.at.z += -Math.sin(a) * sx + Math.cos(a) * sz;
   const R = Math.hypot(eye.at.x, eye.at.z); if (R > 0.9) { eye.at.x *= 0.9 / R; eye.at.z *= 0.9 / R; }
   eye.d = clamp(eye.d * (ratio > 1 ? Math.min(ratio * 1.01, 1.25) : Math.max(ratio, 0.94)), near * free.near, free.far); return ratio;
