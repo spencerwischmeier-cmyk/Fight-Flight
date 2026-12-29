@@ -15,7 +15,7 @@ export const LANTERN = {
   id: 'lantern-island', name: 'Lantern Island', place: 'Lantern Island', sky: 'night', kind: 'rescue', act: 4, area: 'delta',
   blurb: 'The camp up the river. Nothing may fall on the huts.',
   medal: { name: 'Lantern Island', text: 'Bring everybody home from Lantern Island.' },
-  checkpoints: true, look: 'snow',
+  checkpoints: true, look: 'snow', words: { 'Lantern Island': 'THE CAMP' },
   brief: ['a47Brief1', 'x47Brief2', 'd47Brief3'],
   expect: 'Go up the river below the tops of the trees and they do not see you. Missiles for the guns outside the fence. For the towers the gun alone, and fly along the fence: what misses a tower goes on into the huts.',
   suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },

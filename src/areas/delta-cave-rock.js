@@ -17,7 +17,7 @@ void main() { vec2 c = position.xz + 32768.0; c += floor((cameraPosition.xz - c)
 // which lamps burn: they go out from the far end (uOut: metres past the water from which on it is dark), and what is left is red and unsteady (uRed)
 const LAMPS = /* glsl */`
 uniform float uOut, uFrom, uRed, uBeat; uniform vec3 uDayIn;
-vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(1.25, 0.27, 0.10) * uBeat, uRed) * on1; }
+vec3 lampsAt(vec3 lit, float s) { float on1 = (1.0 - smoothstep(uOut - 60.0, uOut + 60.0, s)) * smoothstep(uFrom - 90.0, uFrom + 30.0, s); vec3 c = lit * 4.0; return mix(c, dot(c, vec3(0.45)) * vec3(0.86, 0.175, 0.066) * uBeat, uRed) * on1; }
 vec3 murk(vec3 col, vec3 lit, float day, float dist) { return mix(lit * 0.085 + uDayIn * day * 0.10 + vec3(0.0016, 0.0019, 0.0022), col, exp(-dist / 1050.0)); }`;
 const FRAG = /* glsl */`
 precision highp float;
@@ -69,11 +69,11 @@ uniform sampler2D uNoise; uniform float uGoes, uCall; uniform vec3 uDayIn;
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() {
   float x = vWay.y, up = vWorld.y - ${WATER.toFixed(1)}, r = length(vec2(x / 118.0, (up - 40.0) / 82.0)); if (r > 1.0) discard;
-  vec3 rd = normalize(vWorld - cameraPosition); float ax = rd.x > 0.0 ? 158.0 : -158.0, tw = (ax - x) / (abs(rd.x) < 0.0005 ? 0.0005 : rd.x), tf = rd.y < -0.0005 ? -up / rd.y : 1e5, tr = rd.y > 0.0005 ? (134.0 - up) / rd.y : 1e5, te = (930.0 - vWay.x) / max(-rd.z, 0.05), t = min(min(tw, te), min(tf, tr)), s1 = vWay.x - rd.z * t, u1 = up + rd.y * t, x1 = x + rd.x * t;
+  vec3 rd = normalize(vWorld - cameraPosition); float ax = rd.x > 0.0 ? 158.0 : -158.0, tw = (ax - x) / (rd.x > 0.0 ? max(rd.x, 0.0005) : min(rd.x, -0.0005)), tf = rd.y < -0.0005 ? -up / rd.y : 1e5, tr = rd.y > 0.0005 ? (134.0 - up) / rd.y : 1e5, te = (930.0 - vWay.x) / max(-rd.z, 0.05), t = min(min(tw, te), min(tf, tr)), s1 = vWay.x - rd.z * t, u1 = up + rd.y * t, x1 = x + rd.x * t;
   float near1 = pow(0.5 + 0.5 * cos((s1 - (rd.x > 0.0 ? 94.0 : 70.0)) * 0.101342), 8.0), wall = t == tw ? 1.0 : 0.0; vec3 warm = vec3(1.0, 0.58, 0.24), c = vec3(0.020, 0.014, 0.009);
-  c += warm * wall * (0.16 * exp(-abs(u1 - 21.0) / 26.0) + 4.5 * near1 * exp(-abs(u1 - 21.0) / 5.0)); c += warm * (t == tf ? 0.22 * exp(-(158.0 - abs(x1)) / 40.0) * near1 : 0.0);
-  vec2 h = vec2(x + rd.x * te + 40.0, up + rd.y * te - 42.0); c += vec3(1.0, 0.40, 0.11) * (5.0 * exp(-dot(h, h) / 900.0) + 0.75 * exp(-length(h) / 95.0)); c *= exp(-t / 1500.0);
-  float m = max(length(fwidth(vWorld)), 0.02), far = clamp(log2(m * 2.0), 0.0, 6.0), y = vWorld.y, a = textureLod(uNoise, vec2(x / 24.0, y / 170.0 + uGoes * 0.55), far).r, b = textureLod(uNoise, vec2(x / 8.0 + 0.3, y / 80.0 + uGoes * 0.85), far).g, thin = clamp(1.02 - 1.7 * max(a - 0.46, 0.0) * 2.2 - 0.9 * max(b - 0.5, 0.0), 0.0, 1.0);
+  c += warm * wall * (0.16 * exp(-abs(u1 - 21.0) / 26.0) + 7.0 * near1 * exp(-abs(u1 - 21.0) / 6.0)); c += warm * (t == tf ? 0.22 * exp(-(158.0 - abs(x1)) / 40.0) * near1 : 0.0);
+  vec2 h = vec2(x + rd.x * te + 40.0, up + rd.y * te - 42.0); c += vec3(1.0, 0.40, 0.11) * (9.0 * exp(-dot(h, h) / 1100.0) + 1.5 * exp(-length(h) / 100.0)); c *= exp(-t / 1500.0);
+  float m = max(length(fwidth(vWorld)), 0.02), far = clamp(log2(m * 2.0), 0.0, 6.0), y = vWorld.y, a = textureLod(uNoise, vec2(x / 24.0, y / 170.0 + uGoes * 0.55), far).r, b = textureLod(uNoise, vec2(x / 8.0 + 0.3, y / 80.0 + uGoes * 0.85), far).g, thin = clamp(1.16 - 1.7 * max(a - 0.46, 0.0) * 2.2 - 0.9 * max(b - 0.5, 0.0), 0.0, 1.0);
   gl_FragColor = vec4(c, uCall * thin * smoothstep(1.0, 0.62, r) * smoothstep(-2.0, 26.0, up) * 0.92);
 }`;
 // the hole in the cliff from outside: dark, torn at its edge, a little of its own light deep in it

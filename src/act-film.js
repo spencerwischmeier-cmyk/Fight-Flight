@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { game, on } from './game.js';
 import { actOf, inWords } from './acts.js';
 import { ARCH, CANYON } from './areas/desert.js';
+import { COURSES, height } from './areas/delta-shape.js';
 
 const DEG = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // A point on a smooth way through all of `pts` ([x, y, z] each), k from 0 to 1. Pure.
@@ -41,6 +42,15 @@ const FILMS = {
       { secs: 2.9, fov: 44, way: [w(9900, 255, -6900), w(10700, 250, -7300)], see: [w(14500, 170, -9500), w(15300, 165, -9900)] },
       { secs: 3.1, fov: 54, way: [run(34, 120), run(28, 112), run(22, 108), run(17, 104)], see: [run(16, 130), run(9, 130), run(2, 135), run(-3, 140)] },
       { secs: 3.4, fov: 46, by: 1, way: [w(7600, 330, -11700), w(7200, 335, -12200)], see: [w(4200, 330, -14700), w(3900, 350, -14900)] },
+    ];
+  },
+  // in from the sea to the brown mouths, up the Amber between its walls of trees, and to the white wall it comes down from
+  delta() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768], L = COURSES.find(c => c.name === 'The Amber').points, on = (i, up) => w(L[i][0], height(L[i][0], L[i][1]) + up, L[i][1]);
+    return [
+      { secs: 2.9, fov: 50, way: [w(6900, 330, 19300), w(6500, 300, 18650)], see: [w(4700, 0, 15200), w(4400, 0, 14300)] },
+      { secs: 3.1, fov: 56, way: [on(151, 27), on(148, 25), on(145, 24), on(142, 24)], see: [on(143, 30), on(139, 31), on(136, 33), on(133, 36)] },
+      { secs: 3.4, fov: 48, by: 1, way: [w(-4560, 175, -8900), w(-4700, 185, -9250)], see: [w(-5200, 215, -11150), w(-5220, 290, -11250)] },
     ];
   },
 };

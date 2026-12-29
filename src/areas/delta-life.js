@@ -2,8 +2,8 @@
 // threads of smoke, the fires of the charcoal burners by night, fireflies along the banks. The systems themselves are src/delta-*.js.
 import { shapes, dice } from './delta-kit.js';
 import { COURSES, FALLS, shoreAt, floorAt, inland } from './delta-shape.js';
-import { MARKET } from './delta-things-plan.js';
-import { hut, PLANK, WOOD, WARM } from './delta-things-town.js';
+import { MARKET, LANDINGS } from './delta-things-plan.js';
+import { hut, way, skiff, PLANK, WOOD, WARM } from './delta-things-town.js';
 import { Herons } from '../delta-birds.js';
 import { Watch, Ropes } from '../delta-watch.js';
 import { LIT, lightFor, over, MID, wrap, clamp01, smooth } from '../delta-air.js';
@@ -13,16 +13,26 @@ const far = (x, z, l, d) => l.every(p => Math.hypot(p.x - x, p.z - z) > d);
 // a bank beside point i of a course: the shallow water `out` metres from the shore on side s, or null
 function bank(c, i, s, out) { const P = c.points, a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * s, nz = (b[0] - a[0]) / l * s; for (let d = Math.max(0, P[i][2] - 60); d < P[i][2] + 90; d += 3) { const x = P[i][0] + nx * d, z = P[i][1] + nz * d; if (shoreAt(x, z) < out) return { x, z, nx, nz }; } return null; }
 
+// somebody who stands there: two crossed cards of a shirt, legs, a head under a hat of straw
+const SHIRTS = [[0.62, 0.58, 0.50], [0.10, 0.17, 0.30], [0.48, 0.14, 0.09], [0.52, 0.40, 0.12], [0.16, 0.29, 0.20], [0.55, 0.30, 0.34]];
+function somebody(T, x, y, z, r) { T.put(x, z, 6.28 * r(), 0, y); const c = SHIRTS[Math.floor(r() * 6)], card = (a, b, y0, y1, C) => T.solid(b * 9, y0, -a * 9).face([[-a, y0, -b], [a, y0, b], [a, y1, b], [-a, y1, -b]], C, 0, [[0, 0], [1, 0], [1, 1], [0, 1]], 0, 1); card(0.17, 0, 0, 0.8, [0.05, 0.05, 0.06]); card(0.25, 0, 0.75, 1.45, c); card(0, 0.25, 0.75, 1.45, c); if (r() < 0.6) T.lathe(0, 0, [[1.52, 0.30], [1.74, 0.02]], 5, [0.52, 0.43, 0.26]); card(0.10, 0.03, 1.45, 1.7, [0.16, 0.09, 0.055]); }
+
 export function* life(kit) {
-  const r = dice(3110), h = kit.heightAt, flocks = [], parrots = [], places = [], busy = [{ x: 500, z: -900 }, { x: 2700, z: 8950 }, { x: -600, z: 6200 }, { x: -5200, z: -11000 }];
+  const r = dice(3110), h = kit.heightAt, flocks = [], parrots = [], busy = [{ x: 500, z: -900 }, { x: 2700, z: 8950 }, { x: -600, z: 6200 }, { x: -5200, z: -11000 }];
   // herons: in the shallows, some two kilometres apart, first along the Amber; parrots over the trees between
   for (const c of COURSES) { yield; for (let i = 8 + Math.floor(6 * r()); i < c.points.length - 4; i += 9 + Math.floor(7 * r())) { const s = r() < 0.5 ? 1 : -1, p = bank(c, i, s, 5); if (!p || inland(p.x, p.z) < 100 || !far(p.x, p.z, flocks, 1300) || !far(p.x, p.z, busy, 700)) continue; flocks.push({ x: p.x, z: p.z, n: 30 + Math.floor(30 * r()) }); if (r() < 0.6) parrots.push({ x: p.x + p.nx * (160 + 200 * r()), z: p.z + p.nz * (160 + 200 * r()) }); } }
-  // landings: three to seven huts on short stilts where the ground by the water is open; boats before them, smoke over them
-  const T = shapes(kit); let huts = 0; for (const c of COURSES) for (let i = 6; i < c.points.length - 3 && places.length < 26; i += 4 + Math.floor(5 * r())) { const s = r() < 0.5 ? 1 : -1, p = bank(c, i, s, -14); if (!p || inland(p.x, p.z) < 200 || !far(p.x, p.z, places, 1900) || !far(p.x, p.z, busy, 1300) || h(p.x, p.z) > floorAt(p.x, p.z) + 7) continue;
-    const a = Math.atan2(-p.nx, p.nz) + Math.PI / 2; places.push(p); let n = 0; for (let k = 0; k < 9 && n < 6; k++) { const u = (r() - 0.5) * 90, v = -6 + 22 * r(), x = p.x - p.nz * u + p.nx * v, z = p.z + p.nx * u + p.nz * v, y = floorAt(x, z); if (h(x, z) > y + 9) continue; hut(T, x, z, Math.atan2(p.nz, p.nx) + Math.PI / 2 + Math.PI + 0.4 * (r() - 0.5), Math.max(y, 0), 6 + 3 * r(), 5 + 2 * r(), r(), r, { up: 1.7, deep: 3 }); n++; huts++; if (r() < 0.5) { kit.lamp(x, y + 3.6, z, WARM, { size: 0.7, phase: 0.01 + 0.98 * r() }); if (kit.wet(x, z)) kit.gleam?.lamp(x, y + 3.6, z, WARM, 0.7); } if (k === 1) kit.fires?.hang({ x, z, y: y + 6, kind: 0, long: 70 + 40 * r(), foot: 0.4, wide: 6, thick: 1, see: 7000 }); } void a;
-    // (a landing stage; buffalo that stand in the water to their bellies)
-    const w = bank(c, i, s, 3); if (n && w) { const q = [w.x + p.nx * 4, w.z + p.nz * 4], y = Math.max(0, h(q[0], q[1])); T.put(q[0], q[1], Math.atan2(p.nz, p.nx), 0, y).box(0, 0, 1.1, 1.25, 20, 1.6, PLANK, 9.4); for (const e of [-8, 0, 8]) for (const f of [-0.7, 0.7]) T.bar([e, -3, f], [e, 1.6, f], 0.09, WOOD); if (r() < 0.6) for (let k = 0; k < 5; k++) { const u = 40 + 26 * r(), v = 2 - 5 * r(), x = w.x - p.nz * u + p.nx * v, z = w.z + p.nx * u + p.nz * v; if (shoreAt(x, z) < 1 || shoreAt(x, z) > 16) continue; const c = [0.050, 0.044, 0.040]; T.put(x, z, 6.28 * r(), -0.55, Math.max(0, h(x, z))).box(0, 0, 0, 1.15, 2.3, 0.95, c, 1).box(1.45, 0, 0.55, 1.25, 0.8, 0.5, c, 1).bar([1.4, 1.25, -0.2], [1.1, 1.5, -0.95], 0.06, [0.3, 0.27, 0.22]).bar([1.4, 1.25, 0.2], [1.1, 1.5, 0.95], 0.06, [0.3, 0.27, 0.22]); } } yield; }
-  if (huts) yield* T.doneSoft('landings', 3600); yield;
+  // landings: huts on stilts where the river has eaten the trees away, half of them over the water; a way of planks along them, a stage, boats, somebody who looks up; smoke over it
+  const T = shapes(kit); for (const [i, [x0, z0, nx, nz]] of LANDINGS.entries()) {
+    const at = (u, v) => ({ x: x0 - nz * u + nx * v, z: z0 + nx * u + nz * v }), w = at(0, -26), y0 = Math.max(0, h(w.x, w.z)), a = Math.atan2(nx, -nz), face = a + Math.PI; let e = -36 + 4 * r();          // (y0: the water; u along the shore, v inland)
+    for (let k = 0; k < 5; k++) { const wet = k < 3, u = wet ? -26 + 24 * k + 6 * r() : -24 + 30 * (k - 3) + 9 * r(), v = wet ? -17 - 3 * r() : -3 + 9 * r(), { x, z } = at(u, v); hut(T, x, z, face + 0.24 * (r() - 0.5), wet ? y0 : Math.max(floorAt(x, z), y0), 6.5 + 3 * r(), 5 + 2 * r(), r(), r, { up: wet ? 2.4 : 1.7, deep: 3 }); if (!wet && r() < 0.35) continue; const q = at(u + 2.6, v - 4.4), y = (wet ? y0 : Math.max(floorAt(x, z), y0)) + 4.1; kit.lamp(q.x, y, q.z, WARM, { size: 0.7, phase: 0.01 + 0.98 * r() }); if (wet) kit.gleam?.lamp(q.x, y, q.z, WARM, 0.7);
+      if (k === 4 || k === 1 && i % 3 === 0) kit.fires?.hang({ x, z, y: y + 2.4, kind: 0, long: 80 + 40 * r(), foot: 0.8, wide: 9, thick: 0.8, see: 7000 }); }
+    { const p = at(e, -25), q = at(36, -25), s = at(4, -44), m = at(4, -24); way(T, h, [p.x, p.z], [q.x, q.z], 1.9, 2.4, { posts: 14, rail: 0, level: y0 }); way(T, h, [m.x, m.z], [s.x, s.z], 2.2, 1.6, { posts: 9, rail: 0, level: y0 }); }
+    for (let k = 0; k < 4; k++) { const out = k > 1, u = out ? 4 + (k === 3 ? 0.4 : -0.5) : -26 + 34 * k + 8 * r(), v = out ? -34 - 6 * (k - 2) - 2 * r() : -25 + r() - 0.5, { x, z } = at(u, v); somebody(T, x, y0 + (out ? 1.6 : 2.4), z, r); }
+    for (let k = 0; k < 3; k++) { const { x, z } = at(k < 2 ? 4 + (k ? 3.2 : -3.4) : -24 + 44 * (k - 2) + 6 * r(), k < 2 ? -38 - 3 * r() : -31 - 4 * r()); skiff(T, x, z, (k < 2 ? a + 1.5708 : a) + 0.3 * (r() - 0.5), y0, k + i, 3 + 2.4 * r(), 0.55 + 0.35 * r()); }
+    // (buffalo that stand in the water to their bellies)
+    if (i % 2) for (let k = 0; k < 5; k++) { const { x, z } = at(50 + 24 * r(), -20 - 8 * r()); if (shoreAt(x, z) < 1 || shoreAt(x, z) > 16) continue; const c = [0.050, 0.044, 0.040]; T.put(x, z, 6.28 * r(), -0.55, Math.max(0, h(x, z))).box(0, 0, 0, 1.15, 2.3, 0.95, c, 1).box(1.45, 0, 0.55, 1.25, 0.8, 0.5, c, 1).bar([1.4, 1.25, -0.2], [1.1, 1.5, -0.95], 0.06, [0.3, 0.27, 0.22]).bar([1.4, 1.25, 0.2], [1.1, 1.5, 0.95], 0.06, [0.3, 0.27, 0.22]); }
+    yield; }
+  yield* T.doneSoft('landings', 3600); yield;
   // the charcoal burners: a fire in a clearing, blue smoke that lies over the trees at dawn
   for (const [x, z] of [[-7600, 1500], [5200, 3300], [-2600, -4700], [9300, 6900], [-11800, 7300], [6100, -9300], [-5400, 8300]]) { kit.fires?.hang({ x, z, y: h(x, z) + 1, kind: 0, long: 210, foot: 3, wide: 34, thick: 1.3, see: 15000 }); kit.lamp(x, h(x, z) + 4, z, [1, 0.34, 0.08], { size: 3 }); }
   if (!kit.land.u) return; kit.scenery.herons = new Herons(kit, flocks, parrots); kit.scenery.birds = kit.scenery.herons.birds; kit.scenery.watch = new Watch(kit); kit.scenery.ropes = new Ropes(kit); yield;

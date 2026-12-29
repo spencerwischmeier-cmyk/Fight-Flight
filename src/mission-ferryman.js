@@ -3,11 +3,11 @@
 // first bridge, who comes to help the slow, and the first daylight. No page in it: it runs in Node.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { at, p2, me, foe, DELTA } from './mission-delta.js';
+import { at, p2, me, foe, DELTA, river } from './mission-delta.js';
 import { Veil } from './veil-kit.js';
 import { behind, wantBehind } from './behind.js';
 
-const S = at('The Sleeping Pool'), SEEN = 9, BRIDGE = [2484, 9042], ENGINES = 4;          // (seconds that something is not right before it gets up)
+const S = at('The Sleeping Pool'), SEEN = 9, BRIDGE = [2484, 9042], ENGINES = 4, UP = river('The Amber', 'The Sleeping Pool', { from: [-3000, 2500], to: [-600, 6200] });          // (seconds that something is not right before it gets up)
 export const FERRYMAN = {
   id: 'the-ferryman', name: 'The Ferryman', place: 'The Sleeping Pool', sky: 'deluge', hour: 'Night, rain', kind: 'last battle', act: 4, area: 'delta',
   blurb: 'One island in the Sleeping Pool was never on the map.',
@@ -16,14 +16,15 @@ export const FERRYMAN = {
   brief: ['a50Brief1', 'h50Brief2', 's50Brief3'],
   expect: 'It throws the river at whoever is low: climb. It burns the sky over whoever is high: dive to the trees. After each of these its doors stand open for a few seconds, and that is when you go in.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and is not afraid of the ground.' },
-  lives: 5, par: 420, ranks: { S: 13300, A: 11500, B: 8800, easy: { S: 11900, A: 10500, B: 8000 }, hard: { S: 15600, A: 12800, B: 9000 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
+  lives: 5, par: 420, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
-  start: { at: { ...S(-3000, 2500), y: 330, toward: S(-1700, 5000) } },
+  start: { at: { x: UP[1][0], z: UP[1][1], y: 104, toward: { x: UP[4][0], z: UP[4][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
+  words: { 'The Sleeping Pool': 'ISLAND', 'The island': 'ISLAND' },
   calls: { win: 'a50Win' },
   phases: [
     {
-      goal: 'One island too many', plan: 'Look at the island that is on no map', mood: 'low',
+      goal: 'One island too many', plan: 'Look at the island that is on no map', mood: null,
       objective: { type: 'job' },
       start: { toast: 'Down the river, to the Pool', say: 'a50Go' },
       done: { toast: 'That is no island' }, rest: 0,
@@ -61,7 +62,8 @@ export const FERRYMAN = {
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 export class Ferryman40 extends Veil {
-  constructor(...a) { super(...a); wantBehind('ferry')?.catch?.(() => {}); this.F = null; this.shown = false; this.parts = this.was?.parts ?? 0; this.pay = this.was?.pay ?? 0; this.dodged = this.was?.dodged ?? 0; this.short = this.was?.short; this.gone0 = new Set(this.was?.gone ?? []); this.wearT = 0; this.helpT = 0; this._send(); }
+  static UP = UP;
+  constructor(...a) { super(...a); wantBehind('ferry')?.catch?.(() => {}); this.F = null; this.shown = false; this.parts = this.was?.parts ?? 0; this.pay = this.was?.pay ?? 0; this.dodged = this.was?.dodged ?? 0; this.short = this.was?.short; this.gone0 = new Set(this.was?.gone ?? []); this.wearT = 0; this.helpT = 0; this.theirs = new Set(); this._send(); }
   _send() {
     const Q = behind('ferry'), C = this.C, w = this.was; if (!Q || this.F) return; const F = this.F = Q.ferryman(C), mid = DELTA['The Sleeping Pool'], P = (x, z) => { const p = this.world(x, z, 0, _v); return { x: p.x, z: p.z }; }; void mid;
     const from = w?.at ? P(w.at[0], w.at[1]) : P(Q.BED.x, Q.BED.z), route = Q.WAY.slice(w?.leg ?? 0).map(p => P(p.x, p.z));
@@ -71,7 +73,7 @@ export class Ferryman40 extends Veil {
   _left() { const F = this.F, W = this.way, q = this.map(F.pos, this._m ??= {}); let i = Math.min(W.length - 1, this.leg0 + F.leg), d = Math.hypot(W[i].x - q.x, W[i].z - q.z); for (; i < W.length - 1; i++) d += Math.hypot(W[i + 1].x - W[i].x, W[i + 1].z - W[i].z); return d; }
   count(...kinds) { const F = this.F; let n = 0; for (const e of F.slots) if (kinds.includes(e.fort.kind) && !F.left[e.fortI]) n++; return n; }
   begin(n) {
-    this.wearT = 0; const G = this.guards ??= []; if (n === 2) { this.after3(26, () => this._wings()); this.after3(48, () => { const q = S(3400, 9600); G.push(...this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 800, { x: 0, z: 0 }, { hold: 8 })); this.tell.toast('Fighters, up the river', 'bad'); }); }
+    this.wearT = 0; this.helpT = 0; this.helped = 0; const G = this.guards ??= []; if (n === 2) { this.after3(26, () => this._wings()); this.after3(48, () => { const q = S(3400, 9600); G.push(...this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 800, { x: 0, z: 0 }, { hold: 8 })); this.tell.toast('Fighters, up the river', 'bad'); }); }
     if (n === 3) this.after3(9, () => this._leave()); if (n === 4) { this.after3(9, () => this._morning()); this.after3(17.6, () => this._look()); this.after3(6, () => { this.winged = false; for (const f of this.mates ?? []) if (f.alive) { f.home = false; this.winged = true; } if (!this.winged) this._wings(true); }); }
     if (n === 1) this.after3(this.pick({ easy: 40, normal: 55, hard: 80 }), () => this._wings());
   }
@@ -112,24 +114,36 @@ export class Ferryman40 extends Veil {
     if (n === 2 && F.phase === 'armoured' && this.wearT > most + 20 && F.gap <= 0 && !game.boss?.b && (this.ventT = (this.ventT ?? 0) - dt) <= 0) { this.ventT = 28; F._breathe?.(); this.tell.toast('Its doors are open: go in now', 'good'); }
     for (const e of F.slots) F.hpWas[e.fortI] = Math.min(F.hpWas[e.fortI], e.hp);
   }
+  // ...and Whistler and Ember Two do not only look on: when it goes on too long they take a gun or a wheel themselves (it is not on his account)
+  _mates(dt, n) {
+    if (n < 1 || n > 2 || !this.winged || this.helped >= (n === 1 ? 2 : 1) || this.wearT < (n === 1 ? this.pick({ easy: 45, normal: 60, hard: 95 }) : this.pick({ easy: 55, normal: 75, hard: 110 })) || (this.helpT -= dt) > 0) return; const by = this.mates?.find(f => f.alive), F = this.F, C = this.C; if (!by) return;
+    const e = F.slots.find(e => e.alive && F.left[e.fortI] && e !== C.target && (n === 1 ? ['turret', 'radar'] : ['engine']).includes(e.fort.kind)); if (!e) return; this.helpT = 24; this.helped++; this.theirs.add(e.fortI); C._kill(e, 'missile', by); this.tell.toast(`${by.name} took that one`, 'good');
+  }
+  // He comes low, and it is an island with trees on it: whoever flies at it is lifted over them, gently (the hand of the falls, src/areas/delta-cave.js)
+  _over(dt) {
+    const F = this.F, P = this.C.player, f = this.C.flight, d = this.far(F.pos); if (!F.asleep || P.dead || d > 1500 || !f?._turnWorld) return; const w = f.forward, top = F.water + 175, l = Math.hypot(w.x, w.z) || 1; if (P.pos.y > top || (w.x * (F.pos.x - P.pos.x) + w.z * (F.pos.z - P.pos.z)) / Math.max(d, 1) < 0.35) return;
+    const want = Math.min(0.5, Math.atan2(top - P.pos.y, Math.max(160, d - 620))), have = Math.asin(Math.max(-1, Math.min(1, w.y))); if (have >= want) return; _w.set(-w.z / l, 0, w.x / l); f._turnWorld(_w, Math.min(0.75 * dt, want - have)); f._read?.();
+  }
+  // the bells of the market, over the water, from the first moment they hear him: louder the nearer he is
+  _bells(dt, left) { if (left > 2700 || (this.bellT = (this.bellT ?? 0) - dt) > 0) return; this.bellT = 1.9 + 1.5 * Math.random(); const q = this.world(BRIDGE[0] + 260 * (Math.random() - 0.5), BRIDGE[1], 0, _w); q.y = 60; try { game.sound?.play?.('buoyBell', { pos: q, gain: 0.5 + 0.7 * (1 - Math.max(0, left) / 2700), ref: 2600, rate: 0.8 + 0.5 * Math.random() }); } catch { /* only a sound */ } }
   step(dt, n, run) {
     if (!this.F) { this._send(); if (!this.F) { this.facts.complete = false; return; } } const f = this.facts, F = this.F, P = this.C.player; void run;
     if (!this.shown) {      // the island: it lies too still; then the omen, and it gets up
-      const d = this.far(F.pos); if (this.omen == null && (d < 1700 || this.pt > 32) && this.pt > 5) this.omen = 0; if (this.pt > 6) this.once('v50Still', 5, 0, 9); f.far = Math.max(0, d - 600);
-      if (this.omen != null) { this.omen += dt; game.boss?.omen?.(Math.min(1, this.omen / SEEN)); if (this.omen > 3) this.once('i50Frogs', 6, 0, 6); if (this.omen >= SEEN && !P.dead) { this.shown = true; F.show(true); f.complete = true; } } if (n === 0) return;
+      const d = this.far(F.pos); if (this.omen == null && (d < 2100 || this.pt > 32) && this.pt > 5) this.omen = 0; this._over(dt); if (this.pt > 6) this.once('v50Still', 5, 0, 9); f.far = Math.max(0, d - 600);
+      if (this.omen != null) { this.omen += dt; game.boss?.omen?.(Math.min(1, this.omen / SEEN)); if (this.omen > 3) { this.once('i50Frogs', 6, 0, 6); const st = F.look?.state?.value; if (st && F.asleep) st.x = -230 + 95 * Math.min(1, (this.omen - 3) / 5); }          /* (a window at its bow, and another: somebody is at home) */ if (this.omen >= SEEN && !P.dead) { this.shown = true; F.show(true); f.complete = true; } } if (n === 0) return;
     }
     if (n === 0) { f.complete = true; return; }
-    for (let i = 0; i < F.slots.length; i++) if (F.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); this.parts++; this.pay += F.slots[i].k?.score ?? 300; const k = F.slots[i].fort.kind; if (k === 'radar') this.once('v50Crane', 5, 0.8, 7); if (k === 'engine') this.once('i50Wheel', 5, 0.8, 7); }
+    for (let i = 0; i < F.slots.length; i++) if (F.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += F.slots[i].k?.score ?? 300; } const k = F.slots[i].fort.kind; if (k === 'radar') this.once('v50Crane', 5, 0.8, 7); if (k === 'engine') this.once('i50Wheel', 5, 0.8, 7); }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 30) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
-    const falling = F.phase === 'falling' || F.phase === 'none'; if (falling) this.short ??= this._left(); else if (F.risen || this.pt > 20) { const left = this._left(); f.left = left / Math.max(1.2, F.speed); if (F.arrived || left < 60) { f.failed = 'town'; return; } if (left < 2500) this.once('s50Bells', 5, 0, 9); if (left < 1300) this.once('s50Near', 7, 0, 8); }
-    this._boats(dt, n); this._wear(dt, n); const guns = this.count('turret', 'launcher', 'radar'), houses = this.count('engine');
+    const falling = F.phase === 'falling' || F.phase === 'none'; if (falling) this.short ??= this._left(); else if (F.risen || this.pt > 20) { const left = this._left(); f.left = left / Math.max(1.2, F.speed); if (F.arrived || left < 60) { f.failed = 'town'; return; } if (left < 2500) this.once('s50Bells', 5, 0, 9); if (n < 3) this._bells(dt, left); if (left < 1300) this.once('s50Near', 7, 0, 8); }
+    this._boats(dt, n); this._wear(dt, n); this._mates(dt, n); const guns = this.count('turret', 'launcher', 'radar'), houses = this.count('engine');
     if (n === 1) { f.total = 6; f.done = Math.min(6, guns); f.complete = guns >= 6 || houses >= ENGINES || falling; }
     else if (n === 2) { f.total = ENGINES; f.done = houses; f.complete = houses >= ENGINES || F.phase === 'open' || falling; }
     else if (n === 3) { f.total = 0; f.left = undefined; f.complete = falling; if (this.pt > 7) this.once('s50Him', 6, 0, 10); if (this.pt > 17) this.once('v50Leave', 5, 0, 10); }          // (its wheels stand still: no clock any more)
     else { f.left = undefined; f.complete = this.pt > 35; const c = this.crane; if (c) { if (game.boss?.film !== c) this.crane = null; else { c.eye.y += 2.4 * dt; c.eye.addScaledVector(_w.subVectors(c.at3, c.eye).setY(0).normalize(), 5 * dt); } } }
   }
   points(put, n) {
-    const F = this.F; if (!F?.busy && !F?.hulk) return; if (n <= 0) { put(F.pos.x, 95, F.pos.z, this.omen != null ? 'The island' : 'The Sleeping Pool'); return; } if (n >= 4) return;
+    const F = this.F; if (!F?.busy && !F?.hulk) return; if (n <= 0) { put(F.pos.x, F.water + 185, F.pos.z, this.omen != null ? 'The island' : 'The Sleeping Pool'); return; } if (n >= 4) return;
     if (F.pos.distanceTo(this.C.player.pos) > 2600) put(F.pos.x, F.water + 170, F.pos.z, 'The Ferryman'); const q = this.world(BRIDGE[0], BRIDGE[1], 0, _v); put(q.x, 70, q.z, 'Stiltmarket');
   }
   // (over the river behind it, high enough for its water and low enough for its fire)
