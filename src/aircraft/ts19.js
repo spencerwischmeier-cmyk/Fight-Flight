@@ -153,9 +153,10 @@ function rim(d) { return [...RIM.map(([x, q]) => [x + 0.05, q - 0.03]), ...inwar
 function ceramic(g, isTop, R) {
   const path = pts => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
   for (const s of [1, -1]) {
-    const heart = inward(i => [0, 0.12, 0.19, 0.27, 0.36, 0.48, 0.58, 0.62][Math.min(i, 7)]).slice(2, 13), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
+    // (a clean edge as far as the glass, then the teeth: on so narrow a wedge they ran into each other)
+    const heart = inward(i => [0, 0.12, 0.19, 0.27, 0.36, 0.48, 0.58, 0.62][Math.min(i, 7)]).slice(2, 13), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q || i < 3) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
     const back = [[4.35, z(12.3)], [3.86, z(12.12)], [2.62, z(12.32)], [2.1, z(12.75)], [1.6, z(13.7)], [1.27, z(15.0)], [1.2, z(15.85)], [0, z(15.85)]];
-    path([[0, z(0.95)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
+    path([[0, z(1.1)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
     g.strokeStyle = 'rgba(16,16,17,0.7)'; g.lineWidth = 0.02; g.stroke();
     // tiles
     const a = inward(0.015), b = inward(0.27);
