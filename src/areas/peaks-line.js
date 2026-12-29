@@ -133,7 +133,7 @@ export function room(x, y, z, end = 0) {
 
 // ---- The ground it asks for (LAND): give it the height the land would have, it answers with the height that the line leaves ----
 // Bed, cuttings and banks where it runs on the ground; nothing in the way under the viaducts; rock enough over the tunnels; a wall for every portal.
-const FLAT = 40, CUT = 1.75, BANK = 0.8, LOW = 1.6, DOOR = 26;          // half the level strip (two squares of the grid); metres up a cutting, down a bank for each metre out; how far the ground lies under the rails
+const FLAT = 40, CUT = 1.75, BANK = 0.8, LOW = 1.6, DOOR = 26, RISE = 2.1;          // half the level strip (two squares of the grid); metres up a cutting, down a bank for each metre out; how far the ground lies under the rails
 // how far to each side the ground is level at s
 export function flatAt(s, k = LINE.kind(s)) {
   let flat = k.kind === 'station' ? max(FLAT, min(STATIONS[k.id === 'halt' ? 1 : 0].wide, FLAT + min(s - k.from + (k.from ? 0 : 999), k.to - s) * 0.5)) : k.kind === 'shed' ? 60 : FLAT;
@@ -146,7 +146,8 @@ export function ground(x, z, h) {
   const flat = flatAt(s, k);
   if (k.kind === 'tunnel') {
     const t = tunnelAt(s); if (!t) return h; const deep = min(s - t.from, t.to - s), wide = t.w / 2 + 34 + (t.hall && s > t.hall.from - 30 && s < t.hall.to + 30 ? t.hall.deep : 0);
-    if (deep >= DOOR) return max(h, b.y + t.h + 30 + min(deep, 160) * 0.35 - max(0, d - wide) * 1.5);          // (a spur, if there is none)
+    // (over the first hundred metres the hill climbs in one even slope behind the portal's roof: in steps of the grid its edges would be seen from inside, across the opening)
+    if (deep >= DOOR) { const most = t.h + 30 + min(deep, 160) * 0.35, rise = (deep - DOOR) * RISE - 4; return min(max(h, b.y + min(rise, most) - max(0, d - wide) * 1.5), b.y + rise + max(0, d - wide) * CUT); }          // (a spur, if there is none)
   }
   if (k.kind === 'viaduct') {
     const v = k.id === 'nine' ? NINE : HARP, e = min(s - v.from, v.to - s), most = v === NINE ? v.under : 60, low = b.y - LOW - min(most, 6 + max(0, e - 8) * (v === NINE ? 1.5 : 2.5));
@@ -158,7 +159,7 @@ export function ground(x, z, h) {
 // Where nothing grows and nothing lies about (0 to 1): on the bed and its shoulders, in the wide cuttings before the mouths, on the portals' blocks and under the viaducts
 export function bare(x, z) {
   const b = beside(x, z, 0, _b); if (!b) return 0; const d = abs(b.side), s = b.s, k = LINE.kind(s).kind; let r = k === 'tunnel' ? 0 : k === 'viaduct' ? 52 : k === 'station' ? 60 : k === 'shed' ? 74 : 46;
-  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -95 && e < 260) r = max(r, t.w / 2 + 40 - max(0, e - 120) * 0.3); }
+  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -125 && e < 260) r = max(r, t.w / 2 + 40 - max(0, e - 120) * 0.3); }
   return r ? clamp((r + 26 - d) / 26, 0, 1) : 0;
 }
 Object.assign(LINE, { beside, place, tube, room, ground, tunnelAt, bare, flatAt });

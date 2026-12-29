@@ -207,7 +207,7 @@ function fromDisk() {
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
 function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
-export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = shoreM = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
+export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
 export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };
 
 // ---- the rivers: down the lowest of the valleys' floors. [x, z, half the width]; `run`: metres a second. How high each stands comes from the land itself (`bed`), and it never runs uphill
@@ -220,23 +220,34 @@ export const RIVERS = [
 export const ICE = [[-6200, -10100, 3600, 2060], [9850, -9400, 2500, 1830], [-9600, -13000, 1900, 2300], [15400, -12400, 1700, 2220]];          // (glaciers lie on the floors within so far of these points, down to so high)
 
 // how far it is to the nearest river's shore (over 0: in it), how high that river stands there, and which way it runs: every 40 m, laid when first asked, in a twentieth of a second
-const RC = 40, RN = SIZE / RC + 2, NEAR = 260; let shoreM = null, level = null, runX = null, runZ = null, laying = null;
+const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; let segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
 function* layRivers() {
-  const s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN);
+  const list = [], S1 = Array.from({ length: SN * SN }, () => null), s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN);
   for (const R of RIVERS) {
     const P = through(R.line.map(p => [p[0], p[1], p[2], 0, 0, 0]), 40), n = P.length, h = new Float32Array(n); let low = 1e9;
     for (let i = 0; i < n; i++) { const p = P[i], k = Math.min(1, i / 12, (n - 1 - i) / 12) * calmAt(p[0], p[1]), q = P[Math.min(n - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = k * (p[2] > 50 ? 0 : 46 * noise(i / 14 + p[2] * 0.01, 3.7) + 20 * noise(i / 5.5, 9.2)); p[6] = p[0] - (q[1] - p[1]) / l * w; p[7] = p[1] + (q[0] - p[0]) / l * w; }
     for (let i = 0; i < n; i++) { const p = P[i], g = Math.abs(p[6]) > HALF || Math.abs(p[7]) > HALF ? low : padded(p[6], p[7], at4(p[6], p[7])); low = Math.min(low, g - 3.2); h[i] = low; }
     for (let r = 0; r < 6; r++) for (let i = 1; i < n - 1; i++) h[i] = Math.min(h[i - 1], (h[i - 1] + 2 * h[i] + h[i + 1]) / 4);
     yield;
+    // (and every stretch by itself, with the squares of 160 m it is near: a river is narrower than the points are apart, so whoever wants its shore to the metre asks the line itself)
+    for (let i = 1; i < n; i++) { const p = P[i - 1], q = P[i], id = list.length / 8, G = 105 + Math.max(p[2], q[2]); list.push(p[6], p[7], q[6], q[7], p[2], q[2], h[i - 1], h[i]); for (let j = Math.max(0, Math.floor((Math.min(p[7], q[7]) - G + HALF) / SQ1)); j <= Math.min(SN - 1, (Math.max(p[7], q[7]) + G + HALF) / SQ1); j++) for (let k = Math.max(0, Math.floor((Math.min(p[6], q[6]) - G + HALF) / SQ1)); k <= Math.min(SN - 1, (Math.max(p[6], q[6]) + G + HALF) / SQ1); k++) (S1[j * SN + k] ??= []).push(id); }
     for (let i = 1; i < n; i++) {
       if (i % 40 === 0) yield; const p = P[i - 1], q = P[i], dx = q[6] - p[6], dz = q[7] - p[7], ll = dx * dx + dz * dz || 1, l = Math.sqrt(ll), G = NEAR + Math.max(p[2], q[2]);
       const i0 = Math.max(0, Math.ceil((Math.min(p[6], q[6]) - G + HALF) / RC)), i1 = Math.min(RN - 1, (Math.max(p[6], q[6]) + G + HALF) / RC), j0 = Math.max(0, Math.ceil((Math.min(p[7], q[7]) - G + HALF) / RC)), j1 = Math.min(RN - 1, (Math.max(p[7], q[7]) + G + HALF) / RC);
       for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * RC - HALF - p[6], z = j * RC - HALF - p[7], t = clamp((x * dx + z * dz) / ll, 0, 1), e = x - dx * t, f = z - dz * t, d = p[2] + (q[2] - p[2]) * t - Math.sqrt(e * e + f * f), o = j * RN + k; if (d > s[o]) { s[o] = d; y[o] = h[i - 1] + (h[i] - h[i - 1]) * t; a[o] = dx / l; b[o] = dz / l; } }
     }
   }
-  level = y; runX = a; runZ = b; shoreM = s;
+  segs = Float64Array.from(list); inSq = S1; level = y; runX = a; runZ = b; shoreM = s;
 }
+// the nearest stretch of river to a place: N1.s metres to its shore (over 0: in the water), y how high it stands there, dx dz the way to its middle, half its width there. False if it is farther than a hundred metres
+const N1 = { s: -900, y: 0, dx: 0, dz: 0, half: 0 };
+function toRiver(x, z) {
+  const l = inSq[clamp(Math.floor((z + HALF) / SQ1), 0, SN - 1) * SN + clamp(Math.floor((x + HALF) / SQ1), 0, SN - 1)]; N1.s = -900; if (l === null) return false; let best = -900;
+  for (let i = 0; i < l.length; i++) { const o = l[i] * 8, ax = segs[o], az = segs[o + 1], ex = segs[o + 2] - ax, ez = segs[o + 3] - az, px = x - ax, pz = z - az; let t = (px * ex + pz * ez) / (ex * ex + ez * ez || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = ex * t - px, dz = ez * t - pz, w = segs[o + 4] + (segs[o + 5] - segs[o + 4]) * t, s = w - Math.sqrt(dx * dx + dz * dz); if (s > best) { best = s; N1.dx = dx; N1.dz = dz; N1.half = w; N1.y = segs[o + 6] + (segs[o + 7] - segs[o + 6]) * t; } }
+  N1.s = best; return best > -100;
+}
+// ...for the land's shader (land.js, streamWay): the way to its middle and half its width; false: none near
+export function stream(x, z, out) { if (!land) all(); if (!shoreM) rivers(); if (!toRiver(x, z)) return false; out[0] = N1.dx; out[1] = N1.dz; out[2] = N1.half; return true; }
 const rivers = () => { if (shoreM) return; laying ??= layRivers(); while (!laying.next().done); laying = null; };
 const at2 = (A, n, c, x, z) => { const u = clamp((x + HALF) / c, 0, n - 1.001), v = clamp((z + HALF) / c, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
 
@@ -282,14 +293,15 @@ const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutt
 // (every slope begins softly: a corner between level ground and a wall is the teeth of a saw in a net of twenty metres)
 const goesUp = e => (e < 30 ? e * e * 0.055 : 49.5 + (e - 30) * 3.3), goesDown = e => (e < 20 ? e * e * 0.0575 : 23 + (e - 20) * 2.3);
 function onLine(x, z, h) {
-  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560 && !(side > 0 && s > 31640 && s < 33000)) return h; const k = LINE.kind(s), bed = y - 1.6; let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
+  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560 && !(side > 0 && s > 31640 && s < 33000)) return h; const k = LINE.kind(s), bed = y - (k.kind === 'tunnel' ? 3.6 : 1.6); let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
   // (the lower mouth of the great Bore stands in an open wall: on the valley's side of the line, before it, the spur is gone, so that somebody can fly at it out of the valley, and see what comes out of it: BORE)
   if (side > 0 && s > 31640 && s < 33000) { const k = clamp((s - 31640) / 160, 0, 1), up = Math.max(0, s - 32640), open = bed - Math.max(0, side - 62) * (0.42 + 0.16 * n) + up * 2.6 + (up > 0 ? Math.max(0, 300 - side) * 5 : 0) + (1 - k) * 700 + Math.max(0, side - 610) * 9; if (open < h) h = open; if (up === 0 && side > 62 && k === 1 || d > 560) return h; }
   // (before a mouth as wide as the tunnel, for him who flies in; the rock begins 26 m inside it, behind the portal's face: RAIL)
   for (let i = 0; i < TUNNELS.length; i++) { const t = TUNNELS[i], e = Math.max(t.from + 26 - s, s - t.to + 26); if (e > 0 && e < 330) flat = Math.max(flat, 42 + (t.w / 2 - 32) * clamp((330 - e) / 130, 0, 1)); }
   if (k.kind === 'tunnel') {
     const t = LINE.tunnelAt(s), deep = Math.min(s - t.from, t.to - s), w = t.w / 2 + 30 + (t.hall && s > t.hall.from - 40 && s < t.hall.to + 40 && side > 0 ? t.hall.deep : 0), e = Math.max(0, d - w + 22 * n * smooth(0, 60, deep));
-    if (deep >= 26) return Math.max(h, y + t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n - e * 1.9);
+    // (over the first hundred metres the hill climbs in one even slope behind the portal's roof: in a step of the grid its edges would be seen from inside, across the opening: RAIL, whose stone block covers it)
+    if (deep >= 26) { const most = t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n, up = (deep - 26) * 2.1 - 4; return Math.min(Math.max(h, y + Math.min(up, most) - e * 1.9), y + up + Math.max(0, d - w) * 1.75 + steeper(d - w)); }
   }
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + goesUp(Math.max(0, d - 78 + 16 * n)) * 0.75 + steeper(d - 86)); }
@@ -302,7 +314,7 @@ export function height(x, z) {
   if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
-  const s = at2(shoreM, RN, RC, x, z); if (s > -NEAR + 60) { const y = at2(level, RN, RC, x, z); if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
+  let s = at2(shoreM, RN, RC, x, z); if (s > -NEAR + 60) { let y = at2(level, RN, RC, x, z); if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
   last[3] = h; h = onLine(x, z, h);
   last[0] = x; last[1] = z; return last[2] = h;
 }
@@ -310,11 +322,11 @@ export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return 
 // ---- water that is not the sea: metres to the nearest river's shore (over 0: in it), which way it runs, how white it is. The lakes are STEPS': they lie over the land
 const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LAKES[i], b = L.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && L.inside(x, z)) return L; } return null; };
 export function water(x, z, o) {
-  if (!land) all(); if (!shoreM) rivers(); const s = at2(shoreM, RN, RC, x, z); o.white = 0; o.east = o.south = 0; if (s < -40) return s;
+  if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z); if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
   const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
   const e = o.east = at2(runX, RN, RC, x, z), f = o.south = at2(runZ, RN, RC, x, z), fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 120, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
 }
-export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } return at2(shoreM, RN, RC, x, z); };
+export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z); return s > -80 && toRiver(x, z) ? N1.s : s; };
 // how far past the floor of a valley (metres; under 0: on it)
 export const over = (x, z) => (at2(floors, FN, FC, x, z) - 128) * 12;
 export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = ICE[i], dx = x - g[0], dz = z - g[1]; if (dx * dx + dz * dz < g[2] * g[2]) { const o = over(x, z), h = height(x, z); return smooth(70, -50, o + 60 * noise(x / 260, z / 260)) * smooth(g[3] - 40, g[3] + 60, h) * smooth(g[2], g[2] * 0.85, Math.sqrt(dx * dx + dz * dz)); } } return 0; };

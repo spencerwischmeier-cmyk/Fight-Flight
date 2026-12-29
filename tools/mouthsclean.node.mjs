@@ -1,0 +1,17 @@
+// Is anything of the hill seen in the opening of a tunnel by somebody who looks out from inside it? The land's squares behind every portal, both ways a square can be cut in two, looked at from many places in the tunnel.
+// node tools/mouthsclean.node.mjs [try]     try: which `door` (metres from the mouth to where the rock begins) and which climb would be clean
+import { LINE, TUNNELS } from '../src/areas/peaks-line.js';
+const { AREA } = await import('../src/areas/peaks.js'); AREA.shape.build(); const C = 20;
+const h0 = (x, z) => AREA.height(x, z);
+function bad(t, e, height) {
+  const s0 = e > 0 ? t.from : t.to, m = LINE.place(s0 + e * 30), pts = new Map(), H = (i, j) => { const k = i * 100000 + j; let v = pts.get(k); if (v === undefined) pts.set(k, v = height(i * C, j * C)); return v; }, I = Math.round(m.x / C), J = Math.round(m.z / C); let area = 0;
+  const eyes = []; for (const d of [70, 110, 170, 260, 400]) if (d < t.to - t.from) for (const u of [-45, 0, 45]) for (const v of [22, 50, 85]) { const p = LINE.place(s0 + e * d, u * t.w / 150, v); eyes.push([p.x, p.y, p.z, d]); }
+  for (let i = I - 9; i < I + 9; i++) for (let j = J - 9; j < J + 9; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => [a * C, H(a, b), b * C]); if (!q.some(p => { const b = LINE.beside(p[0], p[2], p[1]); return b && (b.s - s0) * e > -6 && (b.s - s0) * e < 75 && Math.abs(b.side) < t.w / 2 + 12; })) continue;
+    for (const tri of [[0, 1, 2], [0, 2, 3], [0, 1, 3], [1, 2, 3]]) { const [a, b, c] = tri.map(k => q[k]), ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      // the part of it that stands in the opening over the floor
+      let inn = 0; for (let k = 0; k < 28; k++) { let r = ((k * 0.618) % 1), w = ((k * 0.414) % 1); if (r + w > 1) { r = 1 - r; w = 1 - w; } const x = a[0] + ux * r + vx * w, y = a[1] + uy * r + vy * w, z = a[2] + uz * r + vz * w, p = LINE.beside(x, z, y); if (p && (p.s - s0) * e > 0 && p.up > 0.4 && Math.abs(p.side) < t.w / 2 && (p.up < t.h - t.w / 2 || Math.hypot(p.side, p.up - t.h + t.w / 2) < t.w / 2)) inn++; } if (!inn) continue;
+      let seen = 0; for (const E of eyes) { const f = nx * (E[0] - a[0]) + ny * (E[1] - a[1]) + nz * (E[2] - a[2]); if (f > 0) seen = Math.max(seen, f / Math.hypot(nx, ny, nz) / Math.hypot(E[0] - a[0], E[1] - a[1], E[2] - a[2])); } area += seen * inn / 28 * Math.hypot(nx, ny, nz) / 2; } }
+  return area;
+}
+const list = TUNNELS.flatMap(t => [[t, 1], [t, -1]]); let all = 0; for (const [t, e] of list) { const a = bad(t, e, h0); all += a; console.log(`${t.id} ${e > 0 ? 'lower' : 'upper'} mouth: ${a.toFixed(0)} square metres of hill in the opening`); }
+if (process.argv[2]) for (const [t, e] of list) { const s0 = e > 0 ? t.from : t.to, got = []; for (let door = 18; door <= 46; door += 2) for (const rise of [1.6, 2.1, 2.8]) got.push([bad(t, e, (x, z) => { const b = LINE.beside(x, z), d = b && (b.s - s0) * e, h = h0(x, z); if (!b || d < -20 || d > 140 || Math.abs(b.side) > t.w / 2 + 40) return h; return d < door ? Math.min(h, b.y - 1.6) : Math.min(Math.max(h, b.y + 186), b.y + (d - door) * rise - 4); }), door, rise]); got.sort((a, b) => a[0] - b[0]); console.log(t.id, e > 0 ? 'lower' : 'upper', got.slice(0, 4).map(g => `${g[1]}/${g[2]}: ${g[0].toFixed(1)}`).join('  '), ' worst', got.at(-1)[0].toFixed(0)); }

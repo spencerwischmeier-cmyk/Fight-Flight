@@ -46,6 +46,12 @@ function* bedWay(A, half) {
   const n = 512, d = new Uint16Array(n * n * 4), o = [0, 0, 0], h = THREE.DataUtils.toHalfFloat, none = h(999);
   for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { const q = (j * n + i) * 4; A.bed((i + 0.5) / n * 2 * half - half, (j + 0.5) / n * 2 * half - half, o); if (o[2] > 900) { d[q + 2] = none; continue; } d[q] = h(o[0]); d[q + 1] = h(o[1]); d[q + 2] = h(o[2]); } if (j % 6 === 5) yield; } return d;
 }
+// Rivers narrower than the picture of shores is fine (AREA.stream(x, z, out): out[0], out[1] the way to its middle, out[2] half its width; false: none within a hundred metres), a point every forty metres: the way (a metre a step, 128: none), the
+// half width (a quarter of a metre a step), and how far it is (so that nobody takes the middle between two rivers for one)
+function* streamWay(A, H) {
+  const n = H.n >> 1, d = new Uint8Array(n * n * 4), o = [0, 0, 0], c = 2 * H.half / n;
+  for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { const q = (j * n + i) * 4; if (!A.stream(i * c - H.half, j * c - H.half, o)) { d[q] = d[q + 1] = 128; d[q + 3] = 255; continue; } const l = Math.hypot(o[0], o[1]), k = l > 126 ? 126 / l : 1; d[q] = 128.5 + o[0] * k; d[q + 1] = 128.5 + o[1] * k; d[q + 2] = Math.min(255, o[2] * 4 + 0.5); d[q + 3] = Math.min(255, l + 0.5); } if (j % 12 === 11) yield; } return d;
+}
 // The beds of the rock as one line of 512 colours that goes on where it began: some forty of them, thick and thin, soft ones worn back (alpha under a half) and hard ones that stand out. Root of the colour, eight bits each
 function bedPicture(S) {
   const N = 512, d = new Uint8Array(N * 4), list = []; let n = 12345; const dice = () => { n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x6D2B79F5 | 0; return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
@@ -85,6 +91,8 @@ export class GreatLand {
       if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
     }
     if (A.bed) { yield* make('way', 'way', 512); yield* send(renderer, T.way, [{ j0: 0, data: yield* bedWay(A, H.half) }]); }
+    if (A.stream) { this.where = 'worn'; if (A.shape && !A.shape.ready) { yield* takeWorn(H, document.baseURI); yield* A.shape.making(); }      // (the page itself asks for its shores: the worn land out of the same file, not worn again)
+      yield* make('stream', 'four', H.n >> 1); T.stream.generateMipmaps = false; T.stream.minFilter = THREE.LinearFilter; yield* send(renderer, T.stream, [{ j0: 0, data: yield* streamWay(A, H) }]); }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
@@ -145,8 +153,8 @@ export class GreatLand {
   _shapes() {
     const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
-    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds }, ...(T.way ? { uBedWay: { value: T.way } } : {}),
-      uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uMistK: { value: 1 }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds }, ...(T.stream ? { uStream: { value: T.stream } } : {}), ...(T.way ? { uBedWay: { value: T.way } } : {}),
+      uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uDoor: { value: new THREE.Vector4() }, uDoorY: { value: 0 }, uMistK: { value: 1 }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
       uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...trail(), ...(A.uniforms ?? {}) };
     const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: { ...(shore ? { SHORE: 1 } : {}), ...(A.water ? { RIVERS: 1 } : {}), ...(A.bed ? { BEDDED: 1 } : {}), ...(A.high ? { HIGHRIM: 1 } : {}) }, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
     // one square of 8 x 8, its corners in whole numbers, each little square cut the other way than its neighbours (so that no ridge is combed one way)

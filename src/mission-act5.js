@@ -17,7 +17,7 @@ import { TIMETABLE, Timetable } from './mission-timetable.js';
 import { THINAIR, ThinAir } from './mission-thinair.js';
 
 // ---- 44 The Bore: BORE
-import { BORE, Stub as Bore } from './mission-stubs5.js';
+import { BORE44 as BORE, Bore44 as Bore } from './mission-bore.js';
 
 // ---- 45 Three Steps: STEPS
 import { STEPS, Steps } from './mission-steps.js';
