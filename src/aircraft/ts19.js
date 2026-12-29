@@ -45,6 +45,8 @@ const MOUTH = { centre: [1.27, -0.47], half: [0.45, 0.36], square: 0.24, lean: 0
 const BAYS = [{ x0: -0.5, x1: 0.5, z0: z(6.35), z1: z(9.5), deep: 0.6 }, { x0: -0.5, x1: 0.5, z0: z(9.65), z1: z(14.05), deep: 0.62 }];
 const inBay = ([x, y, q]) => [1, -1].map(s => ({ at: [s * x, y, q], bay: true, leave: [s * x, -1.6, q - 0.4] }));
 const GUN = { x: 0.62, z: z(4.35) };
+// (the pipe is made round and pressed oval afterwards: how far out the skin lies, for the round one)
+const onOval = edge => a => { const c = OVAL[0] * Math.cos(a), q = OVAL[1] * Math.sin(a); return edge(Math.atan2(q, c)) / Math.hypot(c, q); };
 const oval = (g, s) => { g.translate(-s * ENGINE.x, 0, 0); g.scale(OVAL[0], OVAL[1], 1); g.translate(s * ENGINE.x, 0, 0); return g; };
 // the emitters: where the edge gives light as a missile is turned (anchors.trait: the nose, then in pairs outward, right first)
 const EMIT = [0.45, 1.05, 1.9, 2.9, 3.9, 4.9, 5.6];
@@ -72,7 +74,7 @@ export function* steps({ far = false } = {}) {
     if (!far) skin.push(...K.fillet({ body: BODY, at: fa, normal: fa.normal, from: 0, r: 0.2, out: 0.2, to: RUDDER.a - 0.03, K: 12, M: 4, uvUp: F.up, uvDown: F.up }));
     yield;
     // ---- the pipe: petals on an oval
-    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: TAIL_Z - 1.45, tail: TAIL_Z, skin: a => { const r = K.edgeOf(BODY, TAIL_Z, s * ENGINE.x, PIPE.y)(a); return r / Math.hypot(OVAL[0] * Math.cos(a), OVAL[1] * Math.sin(a)); }, n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 16 });
+    const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: TAIL_Z - 1.45, tail: TAIL_Z, skin: far ? null : onOval(K.edgeOf(BODY, TAIL_Z, s * ENGINE.x, PIPE.y)), n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 16 });
     for (const g of [...nz.shell, nz.bore, nz.disc, ...nz.dark]) oval(g, s);
     noz.push(...nz.shell); bores.push(nz.bore); discs.push(nz.disc); dark.push(...nz.dark);
     yield;
@@ -97,7 +99,8 @@ export function* steps({ far = false } = {}) {
   yield;
   if (!far) {
     // the tail between the pipes, drawn out to an edge just short of their ends
-    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0 * OVAL[0], r1: PIPE.r1 * OVAL[0], start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: TAIL_Z + 0.9, edge: 0.05, flat: OVAL[1] / OVAL[0], uvTop: F.uvTop, uvBottom: F.uvBottom });
+    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0 * OVAL[0], r1: PIPE.r1 * OVAL[0], start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: TAIL_Z + 0.9, edge: 0.026, flat: OVAL[1] / OVAL[0], uvTop: F.uvTop, uvBottom: F.uvBottom });
+    for (const i of [1, 2, 5, 6]) K.flat(tail[i], 0.665, 0.975);          // (its flanks beside the pipes: scorched plate)
     skin.push(...tail);
     if (!plain) dark.push(hatches([[0.2, 0.66, z(9.7), z(10.7)], [0.95, 1.5, z(10.4), z(11.6)], [0.62, 0.95, z(5.6), z(6.5)]]), hatches([[0.62, 1.15, z(10.2), z(11.4)], [0.14, 0.42, z(3.3), z(4.4)]], -1));
     dark.push(...K.probes(BODY, [z(1.1), z(1.6)]), F.barrel(GUN.x, BODY.fus(GUN.z).yc + 0.02, GUN.z, GUN.z + 0.7, 0.035), aerial('puck', z(11.3), BODY.topY), K.blade(0, BODY.bottomY(z(3.6), 0), z(3.6), -1));
@@ -155,8 +158,8 @@ function ceramic(g, isTop, R) {
     path([[0, z(3.4)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
     g.strokeStyle = 'rgba(16,16,17,0.7)'; g.lineWidth = 0.02; g.stroke();
     // tiles
-    const a = inward(0.015), b = inward(0.29);
-    for (let i = 0; i < a.length - 1; i++) { const len = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]), n = Math.max(2, Math.round(len / 0.2)); for (let j = 0; j < n; j++) { const t0 = (j + 0.04) / n, t1 = (j + 0.96) / n, P = (l, t) => [s * lerp(l[i][0], l[i + 1][0], t), lerp(l[i][1], l[i + 1][1], t)], v = 196 + Math.round(34 * R()), w = R() < 0.05 ? 40 : 0; path([P(a, t0), P(a, t1), P(b, t1), P(b, t0)]); g.fillStyle = `rgba(${v - w},${v - 3 - w},${v - 10 - w},0.88)`; g.fill(); } }
+    const a = inward(0.015), b = inward(0.27);
+    for (let i = 2; i < a.length - 1; i++) { const len = Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1]), n = Math.max(2, Math.round(len / 0.2)); for (let j = 0; j < n; j++) { const t0 = (j + 0.025) / n, t1 = (j + 0.975) / n, P = (l, t) => [s * lerp(l[i][0], l[i + 1][0], t), lerp(l[i][1], l[i + 1][1], t)], v = 206 + Math.round(13 * R()), w = R() < 0.04 ? 22 : 0; path([P(a, t0), P(a, t1), P(b, t1), P(b, t0)]); g.fillStyle = `rgba(${v - w},${v - 3 - w},${v - 9 - w},${i < 5 ? 0.3 + 0.1 * i : 0.8})`; g.fill(); } }
   }
 }
 export const build = K.whole(steps);
