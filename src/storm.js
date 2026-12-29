@@ -18,6 +18,7 @@ import { Standing } from './sky-front.js';
 
 const WORLD = 65536, HALF = WORLD / 2;
 const near = d => d - WORLD * Math.floor((d + HALF) / WORLD);          // a distance on a world that repeats, the short way round
+const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const SOUND = 340;                                              // metres a second: how far behind its flash the thunder is
 
 // Where the rain comes down hardest: under the tallest cloud of each 4 km square of the weather map, if that is tall
@@ -271,6 +272,7 @@ function fromSeat(camera) {
 export class Storm {
   constructor({ scene, shared, world, heightAt, tell, thunder }) {
     this.world = world; this.heightAt = heightAt; this.tell = tell; this.thunder = thunder;
+    this.snows = null;                                     // snow over a country (areas/peaks-sky.js): [how hard, metres up from which it is snow and not rain, how far it closes the air in, how hard it is driven]
     this.on = false; this.places = []; this.low = 950; this.light = [0.2, 0.22, 0.25];
     this.gust = { k: 0, x: 1, z: 0 };
     this.rain = 0;                                         // how hard it is raining on the jet, 0 to 1
@@ -333,8 +335,10 @@ export class Storm {
   // `more`: { night, grey, lamps, wall, warm } of the sky (warm: how far it is the rain of a jungle, 0 to 1: heavy everywhere, straight down, hardly a gust, its lightning in sheets and seldom; wall: a front that stands, sky.js: the storm lies on one side of its line for good; (lightning a long way off under the night's; snow over the north under a grey one; the lights of far aircraft).
   set(on, map, low, light, more) {
     on &&= !!map;      // (over another country no clouds are handed over but by whoever wants its rain: scenery.js, setSky)
-    this.night = !!more?.night; this.warm = +(more?.warm ?? 0); this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
+    const on9 = this.last, still = !!this.snows && !!more?.snows && !on && !this.on;      // (one snow gives way to another in flight, areas/peaks-sky.js: it goes on falling)
+    this.snows = more?.snows ?? null; this.calm = !!more?.calm; this.night = !!more?.night; this.warm = +(more?.warm ?? 0); this.lamps = more?.lamps ?? 0; if (this.night) this.places = rainPlaces(map); this.nightNext = -1; if (this.lights) this.lights.mesh.visible = false;
     this.grey = !on && !!more?.grey; this.on = on; this.last = -1; this.flash = 0; this.born = -9;
+    if (still) this.last = on9;
     for (const l of this.late) l.at = -1;
     this.showers = []; this.rained = -9; this.close = 1; if (this.night && this.nightSnow) { this.night = false; this.grey = !on; this.close = +this.nightSnow; }          // (a night that a mission wants snow in: src/scenery.js, tintSkies)
     if (map && !on && !this.grey && !this.night) for (const p of rainPlaces(map)) {      // (here and there one, 7 km apart at the least)
@@ -359,7 +363,7 @@ export class Storm {
   // Once a frame, just before the picture is drawn.
   update(camera, time) {
     this.lights?.update(camera.position, time, this.lamps); this.shreds?.update(camera.position, time); this.caps?.update(camera.position, time);
-    const cold = this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
+    const F = this.snows, cold = F ? (this.on ? soft(F[1] - 260, F[1] + 260, camera.position.y) : 1) : this.on || this.grey ? coldAt(camera.position.x, camera.position.z) : 0;
     this._closeIn(camera.position, time, cold);
     if (!this.on && cold < 0.003 && this.snow < 0.01) {
       if (this.snow) { this.snow = 0; this.u.uSnow.value = 0; this.curtains.visible = false; }
@@ -368,16 +372,16 @@ export class Storm {
     const c = camera.position, first = this.last < 0 || time < this.last, dt = first ? 0 : Math.min(0.1, time - this.last);
     if (first) { this.last = time; this.next = time + 2.5; this.was.copy(c); this.born = -9; this.sorted = -9; }
     this.last = time;
-    if (this.on) { gustAt(time, this.gust); this.gust.k *= 1 - 0.75 * this.warm; } else this.gust.k = 0;      // (an overcast's snow falls in still air)
+    if (this.on) { gustAt(time, this.gust); this.gust.k *= this.calm ? 0.3 : 1 - 0.75 * this.warm; } else if (F?.[3] > 1) { gustAt(time, this.gust); this.gust.k *= 0.6; } else this.gust.k = 0;      // (an overcast's snow falls in still air)
     if (time - this.sorted > 0.7 || first || this.front && !this.front.stands) { this.sorted = time; this._place(c); }      // (a front moves on 100 m in a quarter of a second)
     const here = this.on ? this._here(c.x, c.z) : 1; this.uTurn.value = this.front && !this.front.stands ? 1 - here : 0;
 
     // the rain: none above the clouds it falls from, more of it close to a curtain
     let wet = 0;
     for (let i = 0; i < this.nearby.length; i++) { const p = this.nearby[i], d = Math.hypot(near(p.x - c.x), near(p.z - c.z)); wet = Math.max(wet, (1 - d / (p.r * 2.4)) * p.k); }
-    const under = Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));
+    const under = F && !this.on ? 1 : Math.min(1, Math.max(0, (this.low + 260 - c.y) / 260));      // (a country's snow falls out of the high veil, over its sea of cloud too)
     this.gust.k *= here;
-    const falls = this.on ? here * under * (0.42 + 0.38 * this.warm + (0.58 - 0.38 * this.warm) * Math.min(1, wet * 1.6)) : under, want = this.on ? falls * (1 - cold) : 0, flakes = falls * cold * squallAt(c.x, c.z, time);
+    const falls = this.on ? here * under * (0.42 + 0.38 * this.warm + (0.58 - 0.38 * this.warm) * Math.min(1, wet * 1.6)) : under, want = this.on ? falls * (1 - cold) : 0, flakes = F ? F[0] * under * cold * (0.75 + 0.25 * Math.sin(time * 0.13 + 1.7 * Math.sin(time * 0.05))) : falls * cold * squallAt(c.x, c.z, time);
     this.rain = first ? want : this.rain + (want - this.rain) * Math.min(1, dt * 1.5);
     this.snow = first ? flakes : this.snow + (flakes - this.snow) * Math.min(1, dt * 0.8);
     const fall = this.rain + this.snow, white = fall > 0.001 ? this.snow / fall : 0;
@@ -388,7 +392,7 @@ export class Storm {
       const vx = near(c.x - this.was.x) / dt, vy = (c.y - this.was.y) / dt, vz = near(c.z - this.was.z) / dt, v = Math.hypot(vx, vy, vz);
       if (v < 1200) {
         const B = this.u.uBox.value.set(BOX[0], BOX[1], BOX[2]).multiplyScalar(1 - 0.35 * white);      // (as many flakes as drops, closer in: thicker)
-        const blow = WIND.v * (this.on ? 1 - 0.85 * this.warm : 0.35), wx = Math.cos(WIND.a) * blow, wz = Math.sin(WIND.a) * blow, k = SHUTTER * (1 - 0.6 * white), down = 11 - 9.4 * white, most = 13 - 9.8 * white;      // (short soft dashes: long ones are rain)
+        const blow = WIND.v * (F ? F[3] : this.on ? 1 - 0.85 * this.warm : 0.35), wx = Math.cos(WIND.a) * blow, wz = Math.sin(WIND.a) * blow, k = SHUTTER * (1 - 0.6 * white), down = 11 - 9.4 * white, most = 13 - 9.8 * white;      // (short soft dashes: long ones are rain)
         this.rel.set((wx - vx) * k, (-down - vy) * k, (wz - vz) * k);
         const l = this.rel.length(); if (l > most) this.rel.multiplyScalar(most / l);
         this.off.x -= wx * dt / B.x; this.off.y += down * dt / B.y; this.off.z -= wz * dt / B.z;
@@ -403,7 +407,7 @@ export class Storm {
     this.drops.geometry.instanceCount = DROPS + GLASS + (this.world.qualityName === 'smooth' ? RAIN * 0.55 | 0 : RAIN);
 
     // lightning
-    if (!this.on) return;
+    if (!this.on || this.calm) return;
     if (time > this.next) { this._strike(c, time); if (this.warm > 0.5) { this.strike.bolt = false; this.next += 9; } }
     const s = this.strike, f = flashAt(time - this.born) * this.strength;
     const sx = c.x + near(s.x - c.x), sz = c.z + near(s.z - c.z);
@@ -417,7 +421,7 @@ export class Storm {
 
   // Falling snow closes the air in, to a mile or so in a squall; from above the clouds it is not seen
   _closeIn(c, time, cold) {
-    const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
+    const dt = this.last < 0 || time < this.last ? 9 : time - this.last, to = this.snows ? this.snows[2] * (this.on ? cold : 1) : cold < 0.003 ? 0 : cold * (this.on ? this._here(c.x, c.z) : 1) * squallAt(c.x, c.z, time) ** 1.5;
     this.murk += (to * (this.close ?? 1) - this.murk) * Math.min(1, dt * 0.7); if (this.murk < 0.002 && !to) this.murk = 0;
     this.world.setMurk?.(this.murk, c.y);
   }

@@ -9,6 +9,7 @@
 // `AREA.glsl.light` comes after the light is laid on and before the haze: there is col as well (the finished colour) and uLamps (how brightly lamps show under this sky).
 import { AIR_GLSL } from '../air.js';
 import { CLOUD_SUN, DAY_SHADE, ROCK_PARS } from '../land-worn.js';
+import { SEA_SUN, SEA_VEILS } from './cloud-sea.js';
 import { SEA_BED, SEA_VEIL, SURF } from '../shore.js';
 import { MOMENT_PARS } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD } from './heights.js';
@@ -26,8 +27,8 @@ uniform float uTime, uAmbK;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky;
 uniform vec2 uSunAz;
 uniform float uShadeLow, uSunK, uHazeB;
-${CLOUD_SUN}${HEIGHTS_GLSL}
-varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
+${CLOUD_SUN}${SEA_SUN}${HEIGHTS_GLSL}
+varying float vUnder; varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
 varying float vHazeK, vCloud;
 #ifdef RIVERS
@@ -81,13 +82,13 @@ void main() {
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
   gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);      // (what lies past the lens's reach is drawn at the very end of it: before the sky, behind all else)
   float dist = length(from);
-  vCloud = cloudSun(vWorld.xz);
+  vec2 sea1 = seaOver(vWorld, cloudSun(vWorld.xz)); vCloud = sea1.x; vUnder = sea1.y;
   vSlow = vec2(textureLod(uNoise, vWorld.xz / 2900.0, 1.0).r, textureLod(uNoise, vWorld.xz / 2300.0 + 0.61, 1.0).r);
   vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
   vHazeK = uHazeB * airShare(cameraPosition.y, h);
   vLeft = airLeft(vHazeK * dist, thinAir(dist, cameraPosition.y));
-  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
+  vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); if (uCloudSea.w > 0.5 && vUnder < 1.0) vAir *= mix(1.0, vUnder, smoothstep(uCloudSea.y + 300.0, uCloudSea.x, cameraPosition.y) * 0.75 + 0.25);      // (the air under a sea of cloud has no more light than the ground there)
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
@@ -170,7 +171,7 @@ export function greatFrag(A) {
     return `photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)})`;
   });
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
-  const rivers = !!A.water, mist = !!A.mist, leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf];      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
+  const rivers = !!A.water, mist = !!A.mist, over = Object.values(A.sky ?? {}).some(s => s.cloud?.sea), leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf];      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
   return /* glsl */`
 precision highp float; precision highp int;
 uniform sampler2D uSkyLut, uNoise, uCloudTex, uLean, uGround, uShade, uOpen, uSoil, uOwn, uCliff, uBeds, uGrows${L ? ', uCrowns' : ''};
@@ -182,7 +183,7 @@ uniform float uMistK; uniform vec4 uDayK, uBedAt;          // (uBedAt: one over 
 #define SHADE_GREY 0.58
 varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
-varying float vHazeK, vCloud;${rivers ? ' varying vec3 vVeil; varying float vBank;      // (1: a wall of trees over a river, and the strip of forest behind its edge)' : ''}
+varying float vHazeK, vCloud, vUnder;${over ? SEA_VEILS : ''}${rivers ? ' varying vec3 vVeil; varying float vBank;      // (1: a wall of trees over a river, and the strip of forest behind its edge)' : ''}
 const float uBare = 0.0;
 ${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
@@ -308,7 +309,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   open = mix(0.42, 1.0, open) * (1.0 + mix(0.30 * (1.0 - shadow), 0.55, lowSun)) * (1.0 + 0.65 * lowSun);
   if (uBigAt.w > 0.0) { vec2 big1 = bigShade(vWorld, uSunDir); sun *= big1.x; open *= big1.y; }      // (a boss: castBig in src/moment.js)
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
-  amb = dayShade(amb, sunE, up, open, vCloud);${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
+  amb = dayShade(amb, sunE, up, open, vCloud) * vUnder;${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)
   float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * vVeil.y * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
 #ifdef SHORE
@@ -332,7 +333,7 @@ ${rivers ? '  h = mix(h, 9.0, river);      // (no surf on a river)\n' : ''}${A.s
 #endif
   vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
   col = mix(vAir, col, left1);
-  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
+${over ? '  if (uCloudSea.w > 0.5) col = throughSea(col, vWorld, dist); else\n' : ''}  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
     above *= 1.0 - step(uCloudLow, 700.0) * smoothstep(uCloudLow + 120.0, uCloudLow + 240.0, vWorld.y);
     vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); col = col * mix(1.0, cl.a, above) + cl.rgb * above;
