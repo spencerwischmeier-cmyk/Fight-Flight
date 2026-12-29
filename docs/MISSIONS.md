@@ -764,6 +764,12 @@ Then run `node tools/missiontest.node.mjs` (words, radio keys, rank scores, the 
 
 ## Radio lines
 
+**How people talk (Spencer's rule, Dec 29).** Nobody is proper or formal. "It's coming right for you!", never "It is coming right for you." So: contractions
+always (it's, don't, you're, they've, that's, there's, nobody's), short everyday words, half sentences where a person would leave the rest out, "guys", "yeah",
+"kids", "hang on". American spelling and words (truck, harbor, color, meters, dock). A character keeps his own manner (Evensong is still tired and kind, the
+Quartermaster still counts money), but says it the way he would across a table. The same for every word on the screen: goals, hints, notices, cards. Say a line
+aloud before it is recorded; if you would not say it to a friend, write it again. The direction in front of a line is "relaxed", never "calm" or "exact".
+
 A line is said by its key: `start: { say: 'm2Start' }` on a phase, a tip or a group, or `calls: { leak, lastLeak,
 ward, fire, hit, seen, beam, high, missed, ghost, win }` on the mission (the comment in `mission-data.js` says when each is said). Keys in `mission-lines.js` carry their speaker and words, so a line with no recording yet is
 shown as words on screen; write the words exactly as they should be spoken. Older recorded lines (`mWin`, `mLeak`,
