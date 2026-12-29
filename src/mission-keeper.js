@@ -51,9 +51,9 @@ export const KEEPER = {
     },
   ],
   plan: () => ({ centre: [1800, -5400], span: 21500, aims: ['0.0', '0.2', '1.0', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(H(3000, -12200)), r: 620, name: 'High Halt' }, look: { at: p2(H(3000, -12200)), d: 0.9, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(H(1700, -4300)), p2(H(2400, -8000)), p2(H(2900, -11400))], 700), draws: 3 }, { t: 0.5, ...foe('fort', 1, 'The Stairkeeper', LINE[0], LINE[1], 60), path: LINE.slice(0, 3), draws: 5 }],
+    [{ t: 0, side: 'goal', ring: { at: p2(H(3000, -12200)), r: 620, name: 'High Halt' }, look: { at: p2(H(3000, -12200)), d: 0.9, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(H(1700, -4300)), p2(H(2400, -8000)), p2(H(2900, -11400))], 700), draws: 3 }, { t: 0.29, ...foe('fort', 1, 'The Stairkeeper', LINE[0], LINE[1], 60), path: LINE.slice(0, 3), draws: 5 }],
     [{ t: 0.05, ...foe('fort', 1, 'Through the Bore', LINE[2], LINE[4], 60), path: LINE.slice(2, 7), draws: 6, look: { at: LINE[4], d: 1.0, yaw: 25, pitch: 32 } }],
-    [{ t: 0.05, side: 'goal', ring: { at: [0, 0], r: 900, name: 'The Harp' }, look: { at: [0, 0], d: 1.0, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'foe', beacon: { at: p2(H(-1300, 800)), r: 2300, name: 'The towns, in its reach' } }],
+    [{ t: 0.05, side: 'goal', ring: { at: [0, 0], r: 900, name: 'The Harp' }, look: { at: [0, 0], d: 1.0, yaw: -30, pitch: 28 } }, { t: 0.1, ...me([p2(H(1700, -4300)), LINE[1], LINE[0]], 3400), draws: 2.5 }, { t: 0.4, side: 'foe', beacon: { at: p2(H(-1300, 800)), r: 2300, name: 'The towns, in its reach' } }],
   ] }),
   *ahead(C) { wantBehind('keeper'); let n = 0; while (!behind('keeper') && n++ < 1800) yield 'wait'; if (C?.jet) yield* behind('keeper')?.keeper?.(C)?.ahead?.() ?? []; },
 };
