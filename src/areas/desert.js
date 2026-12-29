@@ -55,7 +55,7 @@ uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakeril
 // rises both ways: one look, and not two a step apart). As it lies, and not several times along the slant
 float slant;      // (as metres, but never under half of how far a point of the picture reaches away from him: along the ground, far off, what is finer than that trembles as he flies)
 vec2 rill(float k, float size) {
-  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(slant * 512.0 / size) + 0.1)).rga - 0.5;
+  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(slant * 512.0 / size) - 0.3)).rga - 0.5;
   return vec2(q.x, dot(q.yz, t * uSunAz) * RISE);
 }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
@@ -84,7 +84,7 @@ const WORDS = /* glsl */`
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
-      float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * 1.15 * smoothstep(0.42, 0.59, 0.6 * vSlow.x + 0.4 * mid);
+      float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * 1.4 * smoothstep(0.40, 0.57, 0.6 * vSlow.x + 0.4 * mid);
       if (shown4 > 0.05) { float turn4 = vSlow.y * 5.0 + 1.0;      // (the great ones, from high up, run as the country bends)
         if (metres < 4.4) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
           // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
@@ -95,7 +95,7 @@ const WORDS = /* glsl */`
         vec2 q4 = rill(k4, metres < 4.4 ? 640.0 : 2700.0); r4 = q4.x; lit4 = q4.y;
         lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(slant), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.78, 0.96, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= 1.6 * smoothstep(1.0, 1.9, slant) * mix(0.45, 1.0, smoothstep(0.55, 0.95, metres / slant)); }
+      float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(slant), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.78, 0.96, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= 2.1 * smoothstep(1.0, 1.9, slant) * mix(0.34, 1.0, smoothstep(0.55, 0.95, metres / slant)); }
       grain1 = grain4;
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
