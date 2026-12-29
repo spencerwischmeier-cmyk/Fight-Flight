@@ -50,11 +50,13 @@ uniform float uBlown;
 float bedsOf(vec2 at, float y, float big, float mid) {
   float b = 30.0 * (big - 0.5) + 8.0 * (mid - 0.5); vec2 o = at - vec2(4000.0, -14500.0); if (dot(o, o) < 1.7e7) b -= 0.88 * max(y - 292.0 - 150.0 * (big - 0.5) - 60.0 * (mid - 0.5), 0.0); return b;
 }
-uniform sampler2D uRills;
-// what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture
-vec4 rill(float k, float size, vec2 off) { float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; return textureGrad(uRills, t * (p + off) + vec2(0.37, 0.61) * mod(k, 8.0), t * goX, t * goY) - 0.5; }
-// (from far off, where a picture's point is as large as what is seen of it: asked once, and not four times along the slant)
-vec4 rillFar(float k, float size) { float a = k * 0.7853982, c = cos(a), s = sin(a); return textureLod(uRills, mat2(-s, c, c, s) / size * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(metres * 512.0 / size) + 0.35)) - 0.5; }
+uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakerills.py: SLOPE)
+// what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
+// rises both ways: one look, and not two a step apart). From far off, where a picture's point is as large as what is seen of it, asked for as it lies and not several times along the slant
+vec2 rill(float k, float size) {
+  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec2 at = t * p + vec2(0.37, 0.61) * mod(k, 8.0), to = t * uSunAz; vec4 q = (metres > 1.6 ? textureLod(uRills, at, max(0.0, log2(metres * 512.0 / size) + 0.25)) : textureGrad(uRills, at, t * goX, t * goY)) - 0.5;
+  return vec2(q.r, dot(q.ga, to) * RISE);
+}
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
@@ -78,36 +80,36 @@ const WORDS = /* glsl */`
     if (loose > 0.02) {
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
-      vec4 r4 = vec4(0.0); vec2 fall4 = dune4 < 1.0 ? 0.50196 - textureLod(uLean, uv, 3.0).rg : vec2(0.0); float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(24.0, 60.0, metres)), lit4 = 0.0, high4 = 0.0;
+      float r4 = 0.0; vec2 fall4 = dune4 < 1.0 ? 0.50196 - textureLod(uLean, uv, 3.0).rg : vec2(0.0); float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(24.0, 60.0, metres)), lit4 = 0.0;
       shown4 *= (0.22 + 0.78 * smoothstep(0.005, 0.026, length(fall4))) * mix(0.55, 1.15, smoothstep(0.38, 0.62, 0.6 * vSlow.x + 0.4 * mid));      // (level ground is smooth, a slope is gullied; and some country more than other)
-      if (shown4 > 0.0) { float wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = 1.0 - smoothstep(1.7, 2.9, metres);      // (from high up the great ones, that are drawn after the same laws)
-        if (t4 < 1.0) { if (near4 > 0.0) { vec4 q4 = (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rillFar(k4, 2700.0); if (low4 > 0.0 && uEase < 0.6) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; }
-        if (t4 > 0.0) { if (near4 > 0.0) { vec4 q4 = t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += t4 * wide4 * rillFar(k4 + 1.0, 2700.0); if (low4 > 0.0 && uEase < 0.6) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
-        lit4 = uEase < 0.6 ? (high4 - lit4) * low4 * shown4 : 0.0; r4 *= shown4; }
+      if (shown4 > 0.0) { float wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0;      // (from high up the great ones, that are drawn after the same laws)
+        if (t4 < 1.0) { if (near4 > 0.0) { vec2 q4 = rill(k4, 640.0) * (1.0 - t4); r4 += near4 * q4.x; lit4 += q4.y; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rill(k4, 2700.0).x; }
+        if (t4 > 0.0) { if (near4 > 0.0) { vec2 q4 = rill(k4 + 1.0, 640.0) * t4; r4 += near4 * q4.x; lit4 += q4.y; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0).x; }
+        lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
       float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0; grain4 = (mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5, max(at5 - 1.0, 0.0)).g, at5) - 0.5) * smoothstep(1.0, 1.9, metres); }
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
-      float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4.r + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
-      vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4.r + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
-      earth = mix(earth, vec3(0.128, 0.076, 0.053) * clamp(1.0 + 1.8 * d2.x + 1.5 * r4.r + 0.4 * (fine - 0.5) + 0.8 * grain4, 0.4, 1.7), 0.80 * old4);
-      earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4.r + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
-      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4.r) * mix(0.75, 1.0, dune4);
+      float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
+      vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x) + 1.25 * r4 + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
+      earth = mix(earth, vec3(0.128, 0.076, 0.053) * clamp(1.0 + 1.8 * d2.x + 1.5 * r4 + 0.4 * (fine - 0.5) + 0.8 * grain4, 0.4, 1.7), 0.80 * old4);
+      earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4 + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
+      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4) * mix(0.75, 1.0, dune4);
       dry = mix(earth, ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
       if (floor4 > 0.0) {      // (threads of pale sand round bars of gravel, along the wadi: what has gone by is the same all along a bank, so its lines run as the water did; and brush under the banks)
         vec2 at4 = vec2(gone4 * 1.35 + 0.55 * (mid - 0.5) + 0.10 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 1100.0); float b4 = 0.8 * (textureLod(uNoise, at4, max(0.0, log2(metres * 0.7))).r - 0.5), bar4 = smoothstep(0.03, -0.13, b4 + 0.35 * (fine - 0.5));
         vec3 bed4 = mix(vec3(0.440, 0.262, 0.146), vec3(0.262, 0.142, 0.082), 0.70 * bar4) * (1.0 + 0.7 * b4 + 1.3 * d2.x + 0.4 * (mid - 0.5)); dry = mix(dry, bed4, 0.94 * floor4); float edge4 = floor4 * (1.0 - floor4) * 4.0; dry = mix(dry, vec3(0.110, 0.088, 0.044), 0.55 * edge4 * smoothstep(0.42, 0.62, fine)); }
       // the floor of the canyon: what each flood has left as it fell, one step under the other, all along the river: bars of cobbles, sheets of silt, sand; damp where the water is near
       if (by5 > 0.02) { float b5 = textureLod(uNoise, vec2(by5 * 2.3 + 0.42 * (mid - 0.5) + 0.10 * (fine - 0.5), dot(p, vec2(0.6, 0.8)) / 830.0), max(0.0, log2(metres * 0.9))).r + 0.30 * (fine - 0.5), much5 = smoothstep(0.02, 0.30, by5) * (1.0 - floor4);
-        vec3 shore5 = mix(mix(vec3(0.250, 0.150, 0.096), vec3(0.400, 0.238, 0.138), smoothstep(0.42, 0.50, b5)), vec3(0.470, 0.305, 0.186), smoothstep(0.54, 0.62, b5)) * clamp(1.0 + 1.6 * d2.x + 0.8 * r4.r + 0.5 * grain4, 0.45, 1.6); dry = mix(dry, shore5, 0.78 * much5); dry *= 1.0 - 0.40 * smoothstep(0.80, 0.90, by5 + 0.10 * (fine - 0.5)); }
+        vec3 shore5 = mix(mix(vec3(0.250, 0.150, 0.096), vec3(0.400, 0.238, 0.138), smoothstep(0.42, 0.50, b5)), vec3(0.470, 0.305, 0.186), smoothstep(0.54, 0.62, b5)) * clamp(1.0 + 1.6 * d2.x + 0.8 * r4 + 0.5 * grain4, 0.45, 1.6); dry = mix(dry, shore5, 0.78 * much5); dry *= 1.0 - 0.40 * smoothstep(0.80, 0.90, by5 + 0.10 * (fine - 0.5)); }
       if (pan4 > 0.0) { float c4 = tone.w; dry = mix(dry, mix(vec3(0.270, 0.158, 0.095), vec3(0.430, 0.285, 0.172), smoothstep(0.25, 0.95, pan4 + 0.5 * (fine - 0.5))) * (1.0 - 1.6 * c4 + 0.6 * (mid - 0.5)), 0.88 * pan4); }
-      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0 / step4, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
+      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(lit4 * 5.0, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
       if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
-        const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float st5 = max(2.2, metres * 1.3), st6 = max(0.35, metres * 1.3), near6 = 1.0 - smoothstep(0.6, 1.5, metres); vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY, sun4 = a4 * uSunAz;
-        float l5 = (photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) - photo1(uRills, 2, (q4 + sun4 * st5) / 830.0, q5 / 830.0, q6 / 830.0)) * 8.0 / st5 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0 && uEase < 0.6) l5 += (photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) - photo1(uRills, 2, (q4 + sun4 * st6) / 97.0, q5 / 97.0, q6 / 97.0)) * 0.8 / st6 * near6;
+        const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float near6 = uEase < 0.6 ? 1.0 - smoothstep(0.6, 1.5, metres) : 0.0, sun4 = (a4 * uSunAz).x * RISE; vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY;
+        float l5 = photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) * sun4 * -8.0 / 830.0 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 -= photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) * sun4 * 0.8 / 97.0 * near6;
         float slip4 = smoothstep(0.035, 0.105, steep); l5 *= dune4 * w.x * (1.0 - 0.85 * slip4) * mix(0.62, 1.0, uDayK.w);      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
         if (slip4 > 0.0 && metres < 5.0) { vec2 down4 = normalize(-Ng.xz + 1e-5), down5 = vec2(-0.927, -0.375) * sign(dot(down4, vec2(-0.927, -0.375))); float t5 = textureGrad(uNoise, vec2(dot(p, vec2(-down5.y, down5.x)) / 31.0, dot(p, down5) / 290.0), vec2(metres / 31.0, 0.0), vec2(0.0, metres / 290.0)).r - 0.5; dry *= 1.0 + slip4 * dune4 * w.x * 0.55 * t5 * (1.0 - smoothstep(2.5, 5.0, metres)); }
         N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
-      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4.r) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
+      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
       float low8 = (1.0 - smoothstep(0.5, 1.05, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
         const mat2 t8 = mat2(0.8, 0.6, -0.6, 0.8); float cot8 = min(length(uSunDir.xz) / max(uSunDir.y, 0.10), 3.2), many = low8 * mix(1.0, 0.34, s1) * (1.0 - smoothstep(0.80, 0.97, how.r)) * (0.45 + 1.1 * smoothstep(0.36, 0.62, 0.5 * mid + 0.5 * fine)), close8 = smoothstep(0.17, 0.05, metres), step8 = max(0.11, metres * 1.25);
@@ -215,7 +217,7 @@ export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
   even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
-  picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills.webp',      // (tools/bakedesert.py, tools/bakerills.py)
+  picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills-2.webp',      // (tools/bakedesert.py, tools/bakerills.py)
   // (what the ground's shader is told besides, in one number: up to 0.66 how much water has gone by; over 0.7, on the canyon's floor, where no rain of the plain runs, how near the river it lies)
   tells: (x, z) => { const r = toRiver(x, z); return r < 340 ? 1 - 0.3 * r / 340 : Math.min(0.66, 1.1 * water(x, z)); },
   grounds: [

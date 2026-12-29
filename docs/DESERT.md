@@ -14,7 +14,7 @@ The contract for a country is `docs/AREAS.md`; this is what stands behind the de
 | `src/areas/desert-life.js` | smoke, steam, dust devils, lorries' dust, sand off the crests (one draw), birds (one draw), Tamar's palms (one draw), how loud the desert's three loops are | page |
 | `src/areas/dust.js` | the sandstorm: `game.scenery.dust` | page |
 | `art/desert-ground-2.webp` | sand, STONES (heights, not light: see The ground), gravel plain, salt, as greys: `python3 tools/bakedesert.py` (a minute) | |
-| `art/desert-rills.webp` | what water and wind have drawn: rills that run DOWN the picture, the same as heights, the ripples of a dune's back as heights, the threads of a wadi: `python3 tools/bakerills.py` (eight seconds) | |
+| `art/desert-rills-2.webp` | what water and wind have drawn: rills that run DOWN the picture, how that ground rises both ways, how the ripples of a dune's back rise: `python3 tools/bakerills.py` (eight seconds) | |
 | `art/pic-*.webp`, `pic2-*` of act three | what the pages show behind each mission: `tools/desertpics.py` says how to take them again | |
 
 ## The shape

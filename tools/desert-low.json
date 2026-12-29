@@ -1,0 +1,20 @@
+[
+{"area":"desert","name":"l01-noon-plain30","sky":"noon","over":35,"off":600,"down":4,"from":20,"at":[-6000,9800]},
+{"area":"desert","name":"l02-noon-plain90","sky":"noon","over":90,"off":900,"down":6,"from":140,"at":[-9000,6000]},
+{"area":"desert","name":"l03-dusk-plain50","sky":"dusk","over":50,"off":700,"down":4,"from":330,"at":[-6000,9800]},
+{"area":"desert","name":"l04-dawn-plain90","sky":"dawn","over":90,"off":900,"down":5,"from":120,"at":[2500,9000]},
+{"area":"desert","name":"l05-noon-dunes40","sky":"noon","over":40,"off":900,"down":4,"from":220,"near":"The Long Dunes"},
+{"area":"desert","name":"l06-dusk-dunes60","sky":"dusk","over":60,"off":1500,"down":5,"from":300,"near":"The Long Dunes"},
+{"area":"desert","name":"l07-over-canyon","sky":"overcast","over":60,"off":500,"down":2,"from":210,"at":[-2500,3200]},
+{"area":"desert","name":"l08-noon-tamar60","sky":"noon","over":60,"off":700,"down":5,"from":250,"near":"Fort Tamar"},
+{"area":"desert","name":"l09-dusk-tamar120","sky":"dusk","over":120,"off":900,"down":6,"from":330,"near":"Fort Tamar"},
+{"area":"desert","name":"l10-dusk-salt80","sky":"dusk","over":80,"off":2500,"down":4,"from":170,"near":"The Saltglass"},
+{"area":"desert","name":"l11-dusk-salt600","sky":"dusk","over":600,"off":4500,"down":9,"from":250,"near":"The Saltglass"},
+{"area":"desert","name":"l12-night-organ","sky":"night","over":300,"off":3200,"down":6,"from":160,"near":"The Organ"},
+{"area":"desert","name":"l13-night-dunes","sky":"night","over":200,"off":1500,"down":7,"from":300,"near":"The Long Dunes"},
+{"area":"desert","name":"l14-dust-plain80","sky":"dust","over":80,"off":900,"down":5,"from":120,"at":[2500,9000]},
+{"area":"desert","name":"l15-dust-dunes300","sky":"dust","over":300,"off":2500,"down":7,"from":300,"near":"The Long Dunes"},
+{"area":"desert","name":"l16-dust-organ","sky":"dust","over":350,"off":3200,"down":6,"from":200,"near":"The Organ"},
+{"area":"desert","name":"l17-dawn-dunes300","sky":"dawn","over":300,"off":2500,"down":7,"from":200,"near":"The Long Dunes"},
+{"area":"desert","name":"l18-dusk-wells200","sky":"dusk","over":200,"off":1500,"down":6,"from":120,"near":"Ninewells"}
+]
