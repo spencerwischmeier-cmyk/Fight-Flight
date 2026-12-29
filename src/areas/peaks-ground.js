@@ -118,7 +118,7 @@ const GROUND_WORDS = /* glsl */`
     alb *= 1.0 - w.w * smoothstep(-110.0, -60.0, SHORE_M) * (0.26 + 0.24 * smoothstep(0.45, 0.60, 0.6 * mid + 0.4 * fine));      // (a river's gravel is damp, in bars darker and paler)
   }
   // ---- yards and streets: cinders and trodden gravel, dark
-  { float coal9 = smoothstep(0.10, 0.34, how.g) * smoothstep(0.10, 0.04, steep) * inside * smoothstep(2500.0, 2400.0, h) * (1.0 - RIVER_M); if (coal9 > 0.01) { alb = mix(alb, mix(vec3(0.070, 0.066, 0.061), vec3(0.150, 0.140, 0.122), smoothstep(0.42, 0.66, 0.5 * mid + 0.5 * fine)) * (0.80 + 0.40 * textureLod(uNoise, p / 97.0 + 0.7, lodAt(97.0)).g) * (metres < 1.5 ? clamp(1.0 + 0.9 * (textureLod(uNoise, p / 5.9 + 0.2, lodAt(5.9)).g - 0.5) + 0.9 * (textureLod(uNoise, p / 1.7, lodAt(1.7)).r - 0.5), 0.5, 1.5) : 1.0), coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(mid - 0.5, 0.0, fine - 0.5) * 0.10), coal9)); } }
+  { float coal9 = smoothstep(0.10, 0.34, how.g) * smoothstep(0.10, 0.04, steep) * inside * smoothstep(2500.0, 2400.0, h) * (1.0 - RIVER_M); if (coal9 > 0.01) { alb = mix(alb, mix(vec3(0.080, 0.075, 0.068), vec3(0.128, 0.119, 0.104), smoothstep(0.38, 0.68, 0.5 * mid + 0.5 * fine)) * (0.80 + 0.40 * textureLod(uNoise, p / 97.0 + 0.7, lodAt(97.0)).g) * (metres < 1.5 ? clamp(1.0 + 0.9 * (textureLod(uNoise, p / 5.9 + 0.2, lodAt(5.9)).g - 0.5) + 0.9 * (textureLod(uNoise, p / 1.7, lodAt(1.7)).r - 0.5), 0.5, 1.5) : 1.0), coal9); rocky *= 1.0 - coal9; N = normalize(mix(N, normalize(Ng + vec3(mid - 0.5, 0.0, fine - 0.5) * 0.10), coal9)); } }
   // ---- grass, at every size: hollows where it is lush and dark, humps grazed pale, tufts, blades; on a slope the steps that cattle have trodden, and rills
   if (w.z > 0.02 && h < 2050.0) {
     float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
@@ -172,8 +172,10 @@ const GROUND_WORDS = /* glsl */`
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
-      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, wave8 = textureLod(uNoise, p / 510.0, lodAt(510.0)).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.016, lodAt(510.0)).r;
-      float comb8 = (1.0 - 0.75 * smoothstep(0.03, 0.14, steep)) * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + (3.2 + 3.0 * calm8) * (wave8 - wave9); white8 *= 1.0 - calm8 * (0.10 + 0.22 * smoothstep(0.42, 0.62, 0.5 * wave8 + 0.5 * textureLod(uNoise, v8 * 0.23 + 0.3, lodAt(165.0)).r));
+      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r;
+      float comb8 = (1.0 - 0.75 * smoothstep(0.03, 0.14, steep)) * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + (3.2 - 1.9 * calm8) * (wave8 - wave9);
+      // (and from high up long bands of it, hard and grey where the wind has swept, soft and white where it has laid it down. Round knobs of noise were cotton wool)
+      { vec2 u8 = v8 * vec2(0.33, 0.21) + vec2(0.0, 0.35 * (big - 0.5) + 0.26 * (mid - 0.5)); float even8 = calm8 * (1.0 - 0.65 * smoothstep(0.07, 0.24, steep)); float lb8 = lodAt(180.0), band8 = textureLod(uNoise, u8, lb8).g, band9 = textureLod(uNoise, u8 + vec2(0.0, 0.03), lb8).g; hush = mix(hush, 0.6 * hush + 1.2 * (band8 - band9), even8); white8 *= 1.0 - 0.13 * even8 * smoothstep(0.40, 0.68, band8); }
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
@@ -191,6 +193,8 @@ const GROUND_WORDS = /* glsl */`
   }
 `;
 const LIGHT_WORDS = /* glsl */`
+  // ---- by night the lamps of a town and of a yard lie on the ground round them, warm, in pools, and are gone a street further on
+  if (uLamps > 0.02 && steep < 0.12 && h < 2480.0 && inside > 0.5) { float town8 = smoothstep(0.06, 0.30, textureLod(uGround, uv, 2.6).g) * smoothstep(0.085, 0.050, length(textureLod(uLean, uv, 2.6).rg - 0.50196)); if (town8 > 0.0) col += alb * vec3(1.0, 0.55, 0.23) * (uLamps * 0.16 * town8 * (0.25 + 1.5 * smoothstep(0.46, 0.72, textureLod(uNoise, p / 270.0 + 0.4, 1.0).g))); }
   // ---- a wood on the side away from the sun is dark but not black: the wall across the valley stands in the light, and some of that comes over
   col += alb * amb * ((1.15 * roof + 0.30 * (1.0 - roof)) * (1.0 - snow) * (1.0 - shadow));
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
