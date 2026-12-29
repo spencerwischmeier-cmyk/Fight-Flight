@@ -150,4 +150,10 @@ export function ground(x, z, h) {
   }
   return clamp(h, bed - max(0, d - flat) * BANK, bed + max(0, d - flat) * CUT);
 }
-Object.assign(LINE, { beside, place, tube, room, ground, tunnelAt });
+// Where nothing grows and nothing lies about (0 to 1): on the bed and its shoulders, in the wide cuttings before the mouths, on the portals' blocks and under the viaducts
+export function bare(x, z) {
+  const b = beside(x, z, 0, _b); if (!b) return 0; const d = abs(b.side), s = b.s, k = LINE.kind(s).kind; let r = k === 'tunnel' ? 0 : k === 'viaduct' ? 52 : k === 'station' ? 60 : k === 'shed' ? 74 : 46;
+  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -95 && e < 260) r = max(r, t.w / 2 + 40 - max(0, e - 120) * 0.3); }
+  return r ? clamp((r + 26 - d) / 26, 0, 1) : 0;
+}
+Object.assign(LINE, { beside, place, tube, room, ground, tunnelAt, bare });
