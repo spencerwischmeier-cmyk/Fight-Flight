@@ -136,6 +136,8 @@ export function* steps({ far = false } = {}) {
     dark.push(chin(-7.9, -7.42, 0.36, 0.004, DARK_UV));
     skin.push(K.fairing({ x: -0.24, z0: -7.15, z1: -4.9, rx: 0.12, ry: 0.10, skinY: bottomY, up: -1, uv: uvBottom, n: 8, rows: 9 }));
     dark.push(...K.muzzle({ x: -0.24, y: bottomY(-7.0, -0.24) - 0.055, z: -7.02, r: 0.042, skinY: bottomY, up: -1 }));
+    // the very tip: a small cap of bare metal (open, it was a white dot from ahead)
+    skin.push(K.pod({ x: 0, y: -0.465, rx: 0.052, ry: 0.062, n: 7, stations: [[-8.575, 0.04], [-8.56, 0.5], [-8.525, 0.86], [-8.46, 1.02], [-8.44, 0.9]], uvTop: () => [0.605, 0.975], uvBottom: () => [0.605, 0.975] }));
     // along the back: a run of pipes under lids, a low aerial, a scoop; underneath one blade
     if (!plain) { const q = conduit({ x: 0, z0: -0.4, z1: 1.55, wide: 0.075, high: 0.03, skinY: topY, uv: up }); skin.push(...[].concat(q.skin ?? q)); if (q.dark) dark.push(...[].concat(q.dark)); }
     dark.push(aerial('shark', 3.75, topY), K.blade(0, bottomY(-4.35, 0), -4.35, -1), ...K.probes(BODY, [-7.75]));

@@ -91,7 +91,7 @@ export function* steps({ far = false } = {}) {
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', cx = s * HULL_X, body = HULLS[s];
-    for (const g of K.fuselage(HULL, { rings: far ? 12 : 34, cols: far ? 7 : 19, bias: 1.15, capCols: far ? 7 : 41, uvTop: (x, z) => uvTop(x + cx, z), uvBottom: (x, z) => uvBottom(x + cx, z), pipes: far ? null : { xs: [0], y: 0, r: 0.44 } })) { g.translate(cx, 0, 0); skin.push(g); }
+    for (const g of K.fuselage(HULL, { rings: far ? 12 : 33, cols: far ? 7 : 19, bias: 1.15, capCols: far ? 7 : 41, uvTop: (x, z) => uvTop(x + cx, z), uvBottom: (x, z) => uvBottom(x + cx, z), pipes: far ? null : { xs: [0], y: 0, r: 0.44 } })) { g.translate(cx, 0, 0); skin.push(g); }
     yield;
     const PIPE = { x: cx, y: 0, start: 7.72, exit: EXIT, r0: 0.475, r1: 0.365, pipeEnd: 6.95, petals: 12, n: far ? 8 : 22 }, nz = K.nozzle({ ...PIPE, tail: TAIL_Z, skin: K.edgeOf(body, TAIL_Z, cx, 0), far }), z2 = far ? nz : PIPES.petalled(nz, { ...PIPE, kind: 'feathers', count: 18 });
     noz.push(...z2.shell); bores.push(z2.bore); discs.push(z2.disc); dark.push(...z2.dark);
@@ -113,7 +113,8 @@ export function* steps({ far = false } = {}) {
     if (!far) {
       const b = K.airbrake({ x0: cx - BRAKE.w, x1: cx + BRAKE.w, z0: BRAKE.z0, z1: BRAKE.z1, skinY: body.topY, uv: uvTop, nx: 4, nz: 4 });
       F.mover(out, 'brake' + side, b.moving, b.hinge.origin, b.hinge.axis, { brake: 50 * DEG, max: 53 * DEG }); if (!plain) dark.push(b.well);
-      // the prow: a strip of light along its edge
+      // the prow: a small cap of bare metal on its tip, a strip of light along its edge
+      skin.push(K.pod({ x: cx, y: -0.105, rx: 0.045, ry: 0.066, n: 7, stations: [[-9.465, 0.04], [-9.45, 0.5], [-9.42, 0.86], [-9.36, 1.03], [-9.34, 0.9]], uvTop: STEEL, uvBottom: STEEL }));
       lights.push(K.bodyStrip(k => [-7.75, -7.6, -7.45, -7.3].map(z => { const x = cx + s * HULL.fus(z).w * k; return [x, body.topY(z, x), z]; }), 0.9, 0.93));
       // louvres over the engine, a scoop for the generator ahead of the fin, a jack's blister on it, and what listens at its top
       dark.push(...vents({ x0: cx - 0.2, x1: cx + 0.2, z: 5.75, n: 5, gap: 0.11, deep: 0.042, rake: 0.08, skinY: body.topY }));
