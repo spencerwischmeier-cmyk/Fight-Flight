@@ -11,7 +11,7 @@ const D = at('The Mouths'), MIDDLE = river('Middle Mouth', 'The Mouths'), WEST =
 export const BROWN = {
   id: 'brown-water', name: 'Brown Water', place: 'The Mouths', sky: 'dawn', kind: 'hunt', act: 4, area: 'delta',
   blurb: 'Boats without a flag. Some of them are only fishermen.',
-  medal: { name: 'Brown Water', text: 'Stop the gun runners of the Mouths and spare the fishermen.' },
+  medal: { name: 'Brown Water', text: 'Stop the gun runners without harming a fisherman.' },
   checkpoints: true,
   brief: ['a41Brief1', 'v41Brief2', 's41Brief3'],
   expect: 'Fly low and close past a boat: your wind takes its nets off, and you see what it is. Fishermen wave. The others shoot. Mind where your missiles land.',

@@ -13,7 +13,7 @@ const WAY = [xz(-4900, 6700), xz(-1500, 9900), xz(2200, 11600), xz(5600, 9600), 
 export const CUTGRASS = {
   id: 'cutgrass', name: 'Cutgrass', place: 'Cutgrass', sky: 'rain', hour: 'Warm rain', kind: 'chase', act: 4, area: 'delta',
   blurb: 'An airstrip that opens its nets for forty seconds.',
-  medal: { name: 'Cutgrass', text: 'Find the strip under the nets, and burn what is there.' },
+  medal: { name: 'Cutgrass', text: 'Find the strip that lies under the nets.' },
   checkpoints: true,
   brief: ['a43Brief1', 'v43Brief2', 's43Brief3'],
   expect: 'Stay well behind the transport and do not shoot at it. When it leans over it looks back: go down on to the trees. It shows you the strip. Hit what lies under the nets while they are open.',
