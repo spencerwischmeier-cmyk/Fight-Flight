@@ -35,7 +35,7 @@ const WOODS = /* glsl */`
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, 0.85 * gold5);
       // (the ground under them: needles, moss, ferns, a root)
-      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 0, 11.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.9 * (f5.x + f5.y), 0.35, 1.9) * mix(vec3(1.0), vec3(0.62, 0.92, 0.66), moss5); }
+      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.5 * (f5.x + f5.y) + 0.9 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.60, 0.80, 0.62), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
       float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
       leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
@@ -202,7 +202,7 @@ export function lying(S = {}) {
     { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
     { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(1.65, 1.25, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 1.0, k) * smooth(1.5, 1.2, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
     { kind: 'stone', per: 17, size: [1.4, 6.0], reach: 460, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(1880, 1640, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
-    { kind: 'bush', per: 9, size: [1.4, 3.6], reach: 520, colour: [0.024, 0.031, 0.015], where: (x, z, h, k) => (h > TREE_LINE + 130 || k > 0.85 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
+    { kind: 'bush', small: false, per: 9, size: [1.4, 3.6], reach: 520, colour: [0.024, 0.031, 0.015], where: (x, z, h, k) => (h > TREE_LINE + 130 || k > 0.85 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
   ];
   return { ground, scatter, woods };
 }

@@ -227,8 +227,10 @@ export class GreatLand {
     const smooth = this.lend.world?.qualityName === 'smooth', reach = smooth ? 64 : K - 3 * Math.min(3, this.lend.world?.spare ?? 0);      // (never under 63: nearer than that a square would begin to turn into the next size before the last smaller one beside it has: tools/areastest)
     u.uReach.value = reach; if (this.A.mist) u.uMistK.value = this.A.mistBy?.[this.lend.sky?.()] ?? 0.5; u.uEye.value.set(ex, this.up, ez);
     // the lens's four sides, through the eye
-    const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
+    const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(24);
     for (let k = 0; k < 4; k++) { const s = k & 1 ? -1 : 1, t = k < 2 ? tx : ty, o = k < 2 ? 0 : 4; for (let a = 0; a < 3; a++) S[k * 3 + a] = -s * e[o + a] - t * e[8 + a]; }
+    // (out of a tunnel he sees the country through its mouth: four sides more. AREA.window)
+    this.win ??= new Float32Array(12); this.framed = !!this.A.window && !this.nohide && this.A.window(ex, ez, c.y, -e[8], -e[10], this.win) !== null; if (this.framed) S.set(this.win, 12); this.planes = this.framed ? 24 : 12;
     this.ex = ex; this.ey = c.y; this.ez = ez; this.hides = !!this.A.high && !this.nohide && over > 3 && !(this.A.under && this.A.under(ex, ez, c.y) !== null); this.solid.n = this.shore.n = this.even.n = 0; this.r = reach;
     const size = 2 * M * CELL * 2 ** TOP, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size), many = Math.ceil(FAR / size);
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
@@ -282,7 +284,7 @@ export class GreatLand {
     } else if (x + s > -H && z + s > -H && x < H && z < H) { lo = Math.min(lo, this.H.lo); hi = Math.max(hi, this.H.lo + 65535 * this.H.step); }
     if (hi < SEEN_DEPTH) return 0; this.top = hi;
     const S = this.sides, x0 = x - this.ex, z0 = z - this.ez, y0 = Math.max(lo, SEEN_DEPTH) - this.ey, y1 = hi - this.ey;
-    for (let k = 0; k < 12; k += 3) if (S[k] * (S[k] > 0 ? x0 + s : x0) + S[k + 1] * (S[k + 1] > 0 ? y1 : y0) + S[k + 2] * (S[k + 2] > 0 ? z0 + s : z0) < 0) return 0;
+    for (let k = 0, end = this.planes; k < end; k += 3) if (S[k] * (S[k] > 0 ? x0 + s : x0) + S[k + 1] * (S[k + 1] > 0 ? y1 : y0) + S[k + 2] * (S[k + 2] > 0 ? z0 + s : z0) < 0) return 0;
     return lo > 1.5 ? 1 : 2;
   }
   // The sun stands somewhere else (another sky, a later hour): the hills' shadows over again, a few rows a frame

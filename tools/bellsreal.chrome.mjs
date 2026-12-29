@@ -1,3 +1,4 @@
+// BY=slow: a slow hand that can be hurt.   
 // Missions 47 and 50 (and any other of act five) on the real page: the steps of tools/bellsshots.mjs, each picture shots/b-*.jpg and all of them on one sheet, shots/b.jpg (OUT). After tools/veilreal.chrome.mjs; the head of tools/sandsreal.chrome.mjs says how it goes.
 // usage: /home/claude/run/shot.sh 280 env ONLY=47 node tools/bellsreal.chrome.mjs [width 844] [height 390]
 import puppeteer from 'puppeteer-core';
@@ -35,8 +36,8 @@ try {
     const one = (hz = 60) => { now += 1000 / hz; const l = q; q = []; for (const fn of l) fn(now); };
     const [{ act5Pilots }, { PLAYER_TARGET }] = await Promise.all([import('./tools/act5pilots.mjs'), import('./src/combat.js')]), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), v = f.pos.clone(), inp = { ...G.landing.input };
     const toward = p => { v.set(p.x - f.pos.x, p.y - f.pos.y, p.z - f.pos.z); const d = v.length(), ex = Math.atan2(v.dot(f.right), v.dot(f.forward)), ey = Math.asin(clamp(v.dot(f.up) / Math.max(d, 1), -1, 1)); inp.x = clamp(ex * 3, -1, 1); inp.y = clamp(ey * 3, -1, 1); return { d, ex, ey }; };
-    const P = await act5Pilots({ game: G, combat: c, flight: f, inp, toward, skill: () => ({ stick: 0.9 }), fire: () => c.fireMissile(), flares: () => { if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; } } });
-    let fly = null; const poll = G.controls.poll.bind(G.controls); G.controls.poll = dt => { poll(dt); inp.x = inp.y = inp.yaw = inp.boost = inp.brake = 0; inp.gun = false; if (fly && G.missions.run && !G.missions.run.over && !c.player.dead && !G.takeoff.on) fly(); return inp; };
+    const P = await act5Pilots({ game: G, combat: c, flight: f, inp, toward, skill: () => (window.__slow ? { stick: 0.6, wait: 5 } : { stick: 0.9 }), fire: () => { if (!window.__slow) c.fireMissile(); else if (c.now - (window.__shot ?? -9) > 5) { window.__shot = c.now; c.fireMissile(); } }, flares: () => { if (c.inbound > 0 && c.player.flares > 0) for (const m of c.missiles) if (m.alive && m.target === PLAYER_TARGET && m.pos.distanceTo(f.pos) < 1100) { c.flare(); break; } } });
+    let fly = null; const poll = G.controls.poll.bind(G.controls); G.controls.poll = dt => { poll(dt); inp.x = inp.y = inp.yaw = inp.boost = inp.brake = 0; inp.gun = false; if (fly && G.missions.run && !G.missions.run.over && !c.player.dead && !G.takeoff.on) { fly(); if (window.__slow) { inp.x *= 0.6; inp.y *= 0.6; } } return inp; };
     // a camera of its own: at `from`, looking at `at` (world metres, or a function that gives them); null: the game's own
     let cam = null; const up = G.rig.update; G.rig.update = function (...a) { const r = up.apply(this, a); if (cam) { const [p, at, fov] = cam(); M.position.set(...p); M.up.set(0, 1, 0); if (M.fov !== fov) { M.fov = fov; M.updateProjectionMatrix(); } M.lookAt(new V(...at)); M.updateMatrixWorld(); } return r; };
     window.__t = {
@@ -54,8 +55,8 @@ try {
     G.begin({ mode: 'mission', mission: id, from: phase == null ? undefined : { id, phase, at: 0, tally: { sites: 0, placed: {}, time: 200, ...tally }, keep: { sites, awake: [], chased: 0, job } } }); }, id, phase, job, tally, sites, SKIES[id]);
   let lost = false;
   for (const x of chosen(process.env.ONLY)) {
-    if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); continue; } if (lost && !x.size) continue;
-    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
+    if (x.begin) { lost = false; await start(...x.begin); await pass(0.1); await page.evaluate(slow => { window.__slow = slow; if (!slow) window.__game.combat.player.invuln = 999; }, process.env.BY === 'slow'); continue; } if (lost && !x.size) continue;
+    if (x.until) { const t = await until(...x.until); check(x.until[2], t > 0, `${x.until[1]} s`); if (!(t > 0)) lost = true; if (process.env.BY !== 'slow') await page.evaluate(() => { window.__game.combat.player.invuln = 999; }); } else if (x.pass) await pass(x.pass); else if (x.js) await js(x.js); else if ('pilot' in x) await page.evaluate(p => window.__t.pilot(p ? null : false), x.pilot); else if ('cam' in x) await cam(x.cam); else if (x.pic) await pic(x.pic, x.k ?? 3); else if (x.size) await page.setViewport({ width: x.size[0], height: x.size[1], deviceScaleFactor: +(process.env.DPR ?? 1), isMobile: true, hasTouch: true });
   }
 } catch (e) { failed++; console.log('FAIL', String(e?.stack ?? e).slice(0, 900)); }
 await browser.close(); server.close(); sheet(); check('no page errors', errors === 0, String(errors)); console.log(`     ${Math.round((Date.now() - t00) / 1000)} s`); process.exit(failed ? 1 : 0);

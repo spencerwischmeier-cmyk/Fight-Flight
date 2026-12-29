@@ -22,7 +22,7 @@ export const BELLS = {
   through: { one: 'A glider', many: 'gliders', row: 'Gliders landed', why: 'The line has turned back' },
   hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They cannot hurt you, but the mountain can.' },
   goal: { island: 'Nine Bells', reach: 5200 },
-  start: { at: { ...B(-12400, -1400), y: 3260, toward: B(-7900, -3450) } },          // (over the ridge west of the monastery, with the whole line before him, up the snow to the saddle)
+  start: { at: { ...B(-11350, -1720), y: 2990, toward: B(-7900, -3250) } },          // (over the ridge west of the monastery, with the whole line before him, up the snow to the saddle)
   calls: { lastLeak: 'b57Last', win: 'b57Win' },
   // the numbers of it, for each level
   night: {
@@ -129,7 +129,7 @@ export class Bells extends High {
   }
   _fall(g, dt) {
     g.t += dt; g.vy = Math.max(-46, g.vy - 7 * dt); const k = 1 - 0.18 * dt; g.fx *= k; g.fz *= k; g.x += g.fx * dt; g.z += g.fz * dt; g.y += g.vy * dt; g.h += g.roll * 0.35 * dt; g.bank += (g.roll * 0.9 - g.bank) * dt; g.pitch += (-0.45 - g.pitch) * dt; const y = this._height(g.x, g.z); this.world(g.x, g.z, g.y, g.pos);
-    if (g.y > y + 3) return; g.y = y + 1.4; g.pos.y = g.y; g.state = 'lies'; g.t = 0; g.pitch = -0.08; g.bank *= 0.35; g.tint = 0.8; this._puff(g.pos, 1.5); this._sound('snowSlide', g.pos, 0.5, 900);
+    if (g.y > y + 3) return; g.y = y + 1.4; g.pos.y = g.y; g.state = 'lies'; g.t = 0; g.pitch = -0.08; g.bank *= 0.35; g.tint = 0.8; this._puff(g.pos, 1.5); this._sound('snowFall', g.pos, 0.45, 900);
   }
   _puff(p, k = 1) { const A = this.air; if (A?.puff) { for (let i = 0; i < 8; i++) { const a = i * 0.785 + Math.random(), v = (9 + 8 * Math.random()) * k; A.puff(p.x, p.y + 3, p.z, Math.cos(a) * v, 5 + 7 * Math.random(), Math.sin(a) * v, 3.4 + 1.6 * Math.random(), 7 * k, 26 * k, 0.8, 1); } } else for (let i = 0; i < 6; i++) this.C._spawn?.('smoke', p, (Math.random() - 0.5) * 24, 6 + 5 * Math.random(), (Math.random() - 0.5) * 24, 2.8, 6 * k, 22 * k); }
   // Down beside the path: forty of them run into the snow with their lamps out, and the line stands for a while
@@ -182,7 +182,7 @@ export class Bells extends High {
   }
 
   begin(n) {
-    this.L; this.dealt = 0; this.sent = 0; if (n >= 1 && n < 4 && !this.mate?.alive) this._mate(); if (n === 1) { this.wave = 0; this.waveT = 1.2; } if (n === 2) { this._lay(); this.after3(9, () => this.once('a57Light', 6, 0, 7)); this.after3(this.pick({ easy: 22, normal: 15, hard: 11 }), () => this._send({ wind: 2, far: 2500, up: 480 })); this.after3(this.pick({ easy: 48, normal: 34, hard: 27 }), () => this._send({ wind: 5, far: 2500, up: 480 })); }
+    this.L; if (n === 0) this.after3(0.2, () => this._above()); this.dealt = 0; this.sent = 0; if (n >= 1 && n < 4 && !this.mate?.alive) this._mate(); if (n === 1) { this.wave = 0; this.waveT = 1.2; } if (n === 2) { this._lay(); this.after3(9, () => this.once('a57Light', 6, 0, 7)); this.after3(this.pick({ easy: 22, normal: 15, hard: 11 }), () => this._send({ wind: 2, far: 2500, up: 480 })); this.after3(this.pick({ easy: 48, normal: 34, hard: 27 }), () => this._send({ wind: 5, far: 2500, up: 480 })); }
     if (n === 3) { this.L.v = 5.5; const T = this.pick(this.N.tugs); T.forEach(([w, k], i) => { if (i) this.after3(17 * i, () => { this._tug(w, k); this.tell.toast('Another tug, from the other side', 'bad'); }); else this._tug(w, k); }); this.after3(24, () => { const m = this.L.at(this.L.s, {}); this.come(this.pick({ easy: 1, normal: 2, hard: 3 }), 'fighter', m.x + 9800 + 4800, m.z + 2400 - 4200, 900, { x: m.x + 9800, z: m.z + 2400 }, { hold: 9 }); this.tell.toast('Fighters with them', 'bad'); }); }
     if (n === 4) { for (const e of this.jets()) this.home(e, 0.4, -1); this.after3(1.4, () => { for (const p of this.posts) p.lit = true; this._ring(8, 1.3); this._ring8 = true; }); this.after3(3.4, () => this.once('b57Ninth', 8, 0, 9)); this.after3(6.4, () => this._ring(8, 1)); this.after3(0.9, () => this._back()); }
   }
@@ -196,7 +196,7 @@ export class Bells extends High {
     }
     this._tolls(dt); this._people(); this._light(dt, n); let up = 0, tow = 0; for (const g of this.gliders) if (g.on) { if (g.state === 'air') up++; if (g.state === 'tow') tow++; }
     if (n === 0) {
-      const a = this.on(L.s - 700, _w), d = this.far(a); f.far = Math.max(0, d - 800); if (d < 800 && this.pt > 9 || this.pt > 42) f.complete = true;
+      this._pan(dt); const a = this.on(L.s - 700, _w), d = this.far(a); f.far = Math.max(0, d - 800); if (d < 800 && this.pt > 9 || this.pt > 42) f.complete = true;
     } else if (n === 1) {
       const W = this.pick(this.N.waves), all = W.reduce((s, w) => s + w.length, 0); this.waveT -= dt; if (this.wave < W.length && (this.waveT <= 0 || (this.wave && !up && this.waveT < this.pick(this.N.next) - 7 && this.waveT > 3 && (this.waveT = 3, false)))) { const w = W[this.wave++]; this.waveT = this.pick(this.N.next); w.forEach((i, k) => this._send({ wind: i, far: (this.wave === 1 ? 2100 : 2700) + 420 * k, up: this.wave === 1 ? 420 : 560 })); if (this.wave === 1) this.once('b57First', 7, 0.8, 9); else if (w.length > 1) this.once('b57Two', 6, 0.8, 9); }
       f.total = all; f.done = this.dealt; f.complete = this.wave >= W.length && this.dealt >= all;
@@ -207,9 +207,14 @@ export class Bells extends High {
     } else if (n === 3) {
       const T = this.pick(this.N.tugs), all = T.reduce((s, t) => s + t[1], 0); f.total = all; f.done = this.dealt; f.complete = this.tugs.length >= T.length && !up && !tow && (this.jets().filter(e => !e.tug).length === 0 && this.pt > 26 || this.pt > 110);
     } else { f.left = undefined; L.lift = Math.min(1, this.pt / 3); f.complete = this.pt > 12.5; }
+    L.shine = this.film0 || n === 4 ? 1.9 : 1.25;          // (brighter than a lantern is, for a phone in a lit room; most of all while he is shown the whole line)
     this._ropes(); show?.layBells?.(this); if (!show) want();
   }
   _lit(p) { p.lit = true; this.lit++; this.tell.beep?.(520 + 45 * this.lit, 0.1, 0.09); if (this.lit === 1) this.tell.toast('They see that one', 'good'); }
+  // the first look: five seconds from high over the north side of the valley, the whole line across the picture from its last lantern to its first, on the shaded snow; nothing of the display before it. Then he has the stick, on his way to it
+  _above() { const B1 = game.boss, L = this.L; if (!B1?.glimpse || this.t > 4) return; const at1 = this.on(L.s - 800), eye = this._from(0, new THREE.Vector3()); at1.y += 95; if (B1.glimpse({ s: 5.4, eye, at: at1, fov: 47 })) { this.film0 = B1.film; this.filmT = 0; } }
+  _from(k, out) { if (this.tell.narrow?.()) this.world(-10350 + 420 * k, -2060 - 110 * k, 2930, out); else this.world(-9020 + 460 * k, -4030 + 25 * k, 2420 + 20 * k, out); return out; }          // (held upright: from behind its last lantern, so that it runs up the picture)
+  _pan(dt) { const f = this.film0; if (!f) return; if (game.boss.film !== f) { this.film0 = null; return; } this.filmT += dt; this._from(smooth(-0.6, 6.4, this.filmT), f.eye); }
   // the last look, while the ninth bell rings: from the saddle back down the whole line, to the monastery on its rock; they lift their lanterns
   _back() { const L = this.L, B1 = game.boss, eye = this.on(L.s + 60), to = this.on(L.s - 420); if (!B1?.glimpse) return; const dx = eye.x - to.x, dz = eye.z - to.z, l = Math.hypot(dx, dz) || 1; eye.x += -dz / l * 26; eye.z += dx / l * 26; eye.y = Math.max(eye.y, this.land(eye.x, eye.z)) + 26; to.y += 6; B1.glimpse({ s: 8.4, eye, at: to, fov: 48 }); }
   _ropes() { this.ropes.length = 0; for (const T of this.tugs) if (T.e.alive && !T.loose) for (const g of T.list) if (g.on && g.state === 'tow') this.ropes.push([T.e.pos, g.pos]); }
@@ -229,6 +234,6 @@ export class Bells extends High {
   rows() { const out = []; if (this.down) out.push(['Gliders brought down', String(this.down), this.down * 450]); if (this.lit || this.shown) out.push(['Posts shown', String(Math.max(this.lit, this.shown)), Math.max(this.lit, this.shown) * 150]); if (this._ring8) { out.push(['Lanterns over the saddle', String(400 - 40 * this.landed), (400 - 40 * this.landed) * 5]); if (!this.hurt) out.push(['Nobody on the path fired at', 'Yes', 600]); } return [...out, ...this.mercy()]; }
   keep() { return { ...super.keep(), s: this._L?.s ?? this.s0, down: this.down, landed: this.landed, shown: Math.max(this.lit, this.shown), hurt: this.hurt }; }
   tellTest() { const l = this.gliders.filter(g => g.on).map(g => `${g.state}${g.state === 'air' ? Math.round((1 - g.u) * g.len) : ''}${g.r.hid ? '' : '*'}`).join(' '); return `wave ${this.wave} ${l} landed ${this.landed} posts ${this.lit} s ${Math.round(this._L?.s ?? 0)}`; }
-  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
+  release() { for (const g of this.gliders) if (g.on) this._gone(g); for (const T of this.tugs) if (T.e.alive && T.e.tug) this.C.remove?.(T.e); for (const T of this.tugs) T.e.tug = false; super.release(); this.tugs.length = 0; this.gliders.length = 0; const L = this._L; if (L) { L.dark = 0; L.shine = 1; L.halt = false; L.out?.fill?.(0); L.gone?.(); } this._L = null; show?.hideBells?.(); }
 }
 const EU = new THREE.Euler(0, 0, 0, 'YXZ');

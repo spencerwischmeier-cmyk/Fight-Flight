@@ -171,11 +171,13 @@ export class Train {
   _crash() { const u = this.units[0], q = this.cars[u.a], v = u.v; this.derail(q.i); if (q.real) this.C._kill?.(q.real, 'site'); else this.lose(q.i); const w = this._unit(q.i + 1); if (w) { w.v = v * 0.8; w.piles = 3; w.crash = 0.25; w.brake = 9; } }
   _smoke(dt) {
     const L = this.puffs; for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) > L[i].life) L.splice(i, 1);
-    const q = this.cars.find(c => c.c.power && c.alive && !c.fall); if (!q) return; const v = this._unit(q.i)?.v ?? 0; if ((this.puffT -= dt) > 0) return; this.puffT = v > 1 ? clamp(11 / v, 0.32, 1.2) : 1.6;
+    const q = this.cars.find(c => c.c.power && c.alive && !c.fall); if (!q) return; const v = this._unit(q.i)?.v ?? 0; if ((this.puffT -= dt) > 0) return; this.puffT = v > 1 ? clamp(13 / v, 0.36, 1.2) : 1.6;
     let x = q.x, y = q.y + q.c.high + 1, z = q.z, k = v > 1 ? 1 : 0.45; const f = q.c.long * 0.36; x -= Math.sin(q.h) * f; z -= Math.cos(q.h) * f;
-    if (q.inside) { const g = this.dir > 0 ? q.inside.to : q.inside.from, far = Math.abs(g - q.s); if (far > 700) return; at(g + this.dir * 14, _a); x = _a.x + rnd(18); z = _a.z + rnd(18); y = _a.y + 45 + rnd(22); k = 1.8 * (1 - far / 900); }
-    if (L.length < 60) L.push({ x, y, z, t: 0, life: q.c.diesel ? 7 : 15, k, dark: q.c.diesel ? 1 : 0.18, vy: q.inside ? 3 : 9, vx: -Math.sin(q.h) * v * 0.25, vz: -Math.cos(q.h) * v * 0.25, seed: Math.random() });
+    if (q.inside && this._withHim(q)) { if (L.length < 60) L.push({ x, y, z, t: 0, life: 6.5, k: 0.8, dark: 0.55, vy: 5, big: 0.75, vx: -Math.sin(q.h) * v * 0.3, vz: -Math.cos(q.h) * v * 0.3, seed: Math.random() }); return; }          // (he is in there with it: the smoke hangs under the vault)
+    if (q.inside) { const g = this.dir > 0 ? q.inside.to : q.inside.from, far = Math.abs(g - q.s); if (far > 700) return; at(g + this.dir * 14, _a); x = _a.x + rnd(18); z = _a.z + rnd(18); y = _a.y + 45 + rnd(22); k = 1.8 * (1 - far / 900); this.puffT *= 0.6; }
+    if (L.length < 84) L.push({ x, y, z, t: 0, life: q.c.diesel ? 9 : 27, k, dark: q.c.diesel ? 1 : 0.18, vy: q.inside ? 7 : 9, big: q.inside ? 1.9 : 1, vx: -Math.sin(q.h) * v * (q.inside ? 0.6 : 0.25), vz: -Math.cos(q.h) * v * (q.inside ? 0.6 : 0.25), seed: Math.random() });
   }
+  _withHim(q) { const P = this.C.player?.pos; if (!P) return false; const b = LINE.beside(P.x - MID - WORLD * Math.round((P.x - MID) / WORLD), P.z - MID - WORLD * Math.round((P.z - MID) / WORLD), P.y, _b); return !!b && b.s > q.inside.from - 40 && b.s < q.inside.to + 40 && b.up > -10 && b.up < q.inside.h && Math.abs(b.side) < 260; }
   remove() { for (const q of this.cars) { this._back(q); q.own.alive = false; } this.over = true; const i = this.M.list.indexOf(this); if (i >= 0) this.M.list.splice(i, 1); const j = line.trains.indexOf(this); if (j >= 0) line.trains.splice(j, 1); }
 }
 const _w0 = { side: 0, turn: 0 };

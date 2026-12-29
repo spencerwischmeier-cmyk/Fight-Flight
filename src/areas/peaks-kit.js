@@ -2,7 +2,7 @@
 import { shapes as plain, dice, RUST, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL } from './desert-kit.js';
 export { dice, RUST, STEEL, DARK, CONCRETE, STEELY, PLAIN, PANEL };
 export const TAU = 6.283185, WARM = [1, 0.60, 0.26], COLD = [0.80, 0.90, 1], BLOOD = [1, 0.10, 0.05];
-export const SNOW = [0.80, 0.84, 0.90], SLATE = [0.105, 0.112, 0.124], STONE = [0.33, 0.325, 0.31], PALE = [0.60, 0.585, 0.54], LARCH = [0.15, 0.092, 0.052], GREY_WOOD = [0.23, 0.205, 0.175], COPPER = [0.13, 0.27, 0.225], IRON = [0.115, 0.108, 0.105], COAL = [0.018, 0.018, 0.020];
+export const SNOW = [0.80, 0.84, 0.90], SLATE = [0.105, 0.112, 0.124], STONE = [0.33, 0.325, 0.31], PALE = [0.50, 0.485, 0.44], LARCH = [0.15, 0.092, 0.052], GREY_WOOD = [0.23, 0.205, 0.175], COPPER = [0.13, 0.27, 0.225], IRON = [0.115, 0.108, 0.105], COAL = [0.018, 0.018, 0.020];
 const WALLS = [[0.52, 0.505, 0.46], [0.43, 0.40, 0.345], [0.30, 0.285, 0.26], [0.50, 0.42, 0.28], [0.37, 0.33, 0.28], [0.44, 0.32, 0.225], [0.46, 0.35, 0.31], [0.36, 0.385, 0.345]], SLATES = [SLATE, [0.115, 0.12, 0.125], [0.075, 0.085, 0.10], [0.135, 0.12, 0.11], [0.165, 0.092, 0.066]];
 const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 export function shapes(kit) {

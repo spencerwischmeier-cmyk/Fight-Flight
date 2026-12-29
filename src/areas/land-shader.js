@@ -77,7 +77,7 @@ void main() {
 #endif
   if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
   else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
-    vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
+    vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at); if (uCloudSea.w > 0.5) h = uCloudSea.y - 120.0;      // (past the last squares there is nothing but the sea of cloud, to the horizon: painted there, white, for the cloud's own rays end at 48 kilometres. Single summits stood along it a pixel wide, like a fence)
 #ifdef HIGHRIM
     h = mix(landAt(at), uGrid.y, smoothstep(110000.0, 200000.0, position.z));      // (mountains to the horizon, and there is a horizon behind them)
 #endif
@@ -100,7 +100,7 @@ void main() {
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
   gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);      // (what lies past the lens's reach is drawn at the very end of it: before the sky, behind all else)
   float dist = length(from);
-  vec2 sea1 = seaOver(vWorld, cloudSun(vWorld.xz)); vCloud = sea1.x; vUnder = sea1.y;
+  vec2 sea1 = seaOver(vWorld, cloudSun(vWorld.xz)); if (uCloudSea.w > 0.5 && aPiece.w > 8.5 && aPiece.w < 9.5) sea1 = vec2(1.0); vCloud = sea1.x; vUnder = sea1.y;
   vSlow = vec2(textureLod(uNoise, vWorld.xz / 2900.0, 1.0).r, textureLod(uNoise, vWorld.xz / 2300.0 + 0.61, 1.0).r);
   vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
@@ -357,7 +357,7 @@ ${rivers ? '  h = mix(h, 9.0, river);      // (no surf on a river)\n' : ''}${A.s
 #else
   float alpha = 1.0;
 #endif
-  vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
+${over ? '  if (uCloudSea.w > 0.5 && dist > 37900.0 && vWorld.y < uCloudSea.y - 100.0) col = mix(vAir, vec3(0.70, 0.72, 0.75) * (sunE * max(uSunDir.y, 0.0) * 0.3183 + uAmbSky * 2.4 * uAmbK), 0.30);      // (as pale as the cloud is where its rays end)\n' : ''}  vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
   col = mix(vAir, col, left1);
 ${over ? '  if (uCloudSea.w > 0.5) col = throughSea(col, vWorld, dist); else\n' : ''}  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));

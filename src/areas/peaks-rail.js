@@ -25,7 +25,7 @@ function tools(kit) {
     if (ends) for (const s of [s0, s1]) quad([[s, u0, v0], [s, u1, v0], [s, u1, v1], [s, u0, v1]], m, col, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], w);
     if (top) quad([[s0, u0, v1], [s1, u0, v1], [s1, u1, v1], [s0, u1, v1]], m, top, [[0, 0], [L, 0], [L, U], [0, U]], topW); if (under) quad([[s0, u0, v0], [s1, u0, v0], [s1, u1, v0], [s0, u1, v0]], m, col, [[0, 0], [L, 0], [L, U], [0, U]], w);
   };
-  const deck = (s0, s1, half = 29) => quad([[s0, -half, -0.35], [s1, -half, -0.35], [s1, half, -0.35], [s0, half, -0.35]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, -half], [s0 % 4000 + s1 - s0, -half], [s0 % 4000 + s1 - s0, half], [s0 % 4000, half]], TRACK + 0.3);
+  const deck = (s0, s1, half = 29, bare = 0.7) => quad([[s0, -half, -0.35], [s1, -half, -0.35], [s1, half, -0.35], [s0, half, -0.35]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, -half], [s0 % 4000 + s1 - s0, -half], [s0 % 4000 + s1 - s0, half], [s0 % 4000, half]], TRACK + bare);
   return { T, P, quad, block, deck };
 }
 const inside = s => { for (const t of TUNNELS) if (s > t.from + 1 && s < t.to - 1) return true; return false; };
@@ -49,7 +49,7 @@ function* bed(kit) {
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1], b = cuts[i], m = (a + b) / 2, k = LINE.kind(m); if (b - a < 1 || k.kind === 'viaduct' || k.kind === 'tunnel') continue; const N = Math.ceil((b - a) / 48);
     for (let j = 0; j < N; j++) {
-      const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28);
+      const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28, k.kind === 'station' || k.kind === 'shed' ? 0.7 : 0.3);
       if (k.kind === 'ground') for (const e of [-1, 1]) walls(s0, s1, e);
       for (const e of [-1, 1]) quad([[s0, e * 28, -0.35], [s1, e * 28, -0.35], [s1, e * 33, -3.4], [s0, e * 33, -3.4]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, 28], [s0 % 4000 + s1 - s0, 28], [s0 % 4000 + s1 - s0, 34], [s0 % 4000, 34]], TRACK + 0.3);
       if (++n % 12 === 0) yield;
@@ -58,8 +58,8 @@ function* bed(kit) {
   yield* T.doneSoft('the line', 8500, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
 }
 // what stands beside it and is only seen from near: poles with their wires, a low wall on the valley's side, stones that count the kilometres
-function* beside(kit) {
-  const { T, P, quad, block } = tools(kit), h = kit.heightAt; let n = 0;
+function* beside(kit, W) {
+  const { T, P, quad } = W, h = kit.heightAt; let n = 0;
   for (let s = 60; s < LINE.length; s += 64) {
     if (inside(s) || s > HARP.from - 20 && s < HARP.to + 20 || SHEDS.some(q => s > q.from - 5 && s < q.to + 5) || s < 1600) continue;
     at(s, F); const c = cos(F.heading), q = sin(F.heading), l = h(F.x - c * 70, F.z + q * 70), r = h(F.x + c * 70, F.z - q * 70), up = l > r ? -1 : 1, u = up * 29.5, on = up;          // (poles on the mountain's side, the wall on the valley's)
@@ -67,12 +67,12 @@ function* beside(kit) {
     const e = Math.min(s + 64, LINE.length); if (!inside(e) && !inside(s + 32)) for (const v of [8.2, 9.1]) for (const d of [-1.1, 1.1]) { const a = P(s, on * 29.5 + d, v), m = P(s + 32, on * 29.5 + d, v - 0.8), b = P(e, on * 29.5 + d, v); for (const [p, w] of [[a, m], [m, b]]) { T.solid(p[0], p[1] - 9, p[2]); T.face([[p[0], p[1] - 0.12, p[2]], [w[0], w[1] - 0.12, w[2]], [w[0], w[1] + 0.12, w[2]], [p[0], p[1] + 0.12, p[2]]], [0.05, 0.05, 0.05], 0, [[0, -0.12], [32, -0.12], [32, 0.12], [0, 0.12]], 1, WIRE); } }
     if (++n % 14 === 0) yield;
   }
-  void quad; yield* T.doneSoft('beside the line', 2600, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
+  void quad; yield;
 }
 
 // ---- Old Nine: nine round arches of stone at the Door
-function* oldNine(kit) {
-  const { T, P, quad, block, deck } = tools(kit), h = kit.heightAt, { r, crown, spring } = ARCH, N = 12, ground = (s, u) => { const p = P(s, u, 0); return h(p[0], p[2]) - p[1]; };
+function* oldNine(kit, W) {
+  const { T, P, quad, block, deck } = W, h = kit.heightAt, { r, crown, spring } = ARCH, N = 12, ground = (s, u) => { const p = P(s, u, 0); return h(p[0], p[2]) - p[1]; };
   const arc = j => { const a = PI * j / N; return [-r * cos(a), spring + r * sin(a)]; };
   for (let k = 0; k < NINE.spans; k++) {
     const m = NINE.from + ARCH.pitch * (k + 0.5), X = ARCH.pitch / 2;
@@ -99,7 +99,7 @@ function* oldNine(kit) {
     if (k % 3 === 2) yield;
   }
   for (const [s0, s1] of [[NINE.from - 26, NINE.from], [NINE.to, NINE.to + 26]]) block(s0, s1, -HALF, HALF, -34, -0.4, STONE, CUT + 0.1, { top: null });
-  yield; const m = yield* T.doneSoft('Old Nine', 15000, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; if (kit.land.u) shadedHigh(kit, m); yield;
+  void T; yield;
 }
 
 // ---- the Harp
@@ -143,8 +143,8 @@ function* theHarp(kit) {
 }
 
 // ---- the mouths of the tunnels: a face of cut stone with the opening in it, two towers, a cornice, and a block behind it that goes into the hill
-function* portals(kit) {
-  const { T, quad, block } = tools(kit), N = 16;
+function* portals(kit, W) {
+  const { quad, block } = W, N = 16;
   for (const t of TUNNELS) for (const e of [-1, 1]) {
     const s = e < 0 ? t.from : t.to, r = t.w / 2, foot = t.h - r, W = r + PORTAL.side, H = t.h + PORTAL.top, back = [s - e * 30, 0, 40], O = 1.2, curve = []; curve.push([r, -2]); for (let j = 0; j <= N; j++) { const a = PI * j / N; curve.push([r * cos(a), foot + r * sin(a)]); } curve.push([-r, -2]);
     const edge = ([u, v]) => { if (v <= foot + 0.01) return [Math.sign(u) * W, v]; const du = u, dv = v - foot + 14, k = Math.min(W / Math.max(1e-3, abs(du)), (H - foot + 14) / Math.max(1e-3, dv)); return [du * k, foot - 14 + dv * k]; };
@@ -159,12 +159,12 @@ function* portals(kit) {
     for (let k = -4; k <= 4; k++) { const p = LINE.place(s + e * 3.6, k * (r + 8) / 4.5, H - 6.5); kit.railLamps.push([p.x, p.y, p.z, t.great ? 3.4 : 2.6, [1.0, 0.66, 0.32], 1.5]); }
     yield;
   }
-  yield* T.doneSoft('the mouths of the tunnels', 14000, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
+  yield;
 }
 
 // ---- snow sheds: great frames of timber and steel over the line, boarded on the mountain's side and above, open to the valley
-function* sheds(kit) {
-  const { T, P, quad, block } = tools(kit), h = kit.heightAt;
+function* sheds(kit, W) {
+  const { T, P, quad, block } = W, h = kit.heightAt;
   for (const d of SHEDS) {
     const n = round((d.to - d.from) / 24), L = (d.to - d.from) / n, w = d.w / 2, m = d.side; for (let i = 0; i <= n; i++) {
       const s = d.from + L * i, a = P(s, -m * w, 0), low = Math.min(-3, h(a[0], a[2]) - a[1] - 2); block(s - 1.6, s + 1.6, -m * w - 1.6, -m * w + 1.6, low, d.h - 12, WOOD, 1, { top: null }); block(s - 1.6, s + 1.6, m * w - 1.6, m * w + 1.6, -3, d.h + 6, WOOD, 1, { top: null });
@@ -174,24 +174,26 @@ function* sheds(kit) {
       if (i % 5 === 4) yield;
     }
   }
-  yield* T.doneSoft('snow sheds', 9000, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
+  yield;
 }
 
 // ---- signals and points: masts of lattice with an arm and a lamp; their lamps are `lamps` below
 const MAST = 11.5;
-function* masts(kit) {
-  const { T, P } = tools(kit); T.at(0, 0, 0, 1, 0);
+function* masts(kit, W) {
+  const { T, P } = W;
   for (const q of SIGNALS) { if (inside(q.s)) continue; for (const e of [-1, 1]) { const a = P(q.s, e * q.off, -0.6), b = P(q.s, e * q.off, MAST + 1.5); T.bar(a, b, 0.42, IRON, STEELY + 0.1); T.bar(P(q.s, e * (q.off - 3.4), MAST), P(q.s, e * (q.off + 0.6), MAST), 0.42, [0.42, 0.055, 0.035], 1); const c = P(q.s, e * q.off, MAST); T.put(c[0], c[2], 0, 0, c[1]).box(0, 0, -1.5, 0.9, 1.3, 1.3, DARK, 1); T.at(0, 0, 0, 1, 0); } }
+  // (the points themselves: two tracks that cross from one side to the other, each a strip with its own sleepers and rails)
+  yield; for (const p of POINTS) for (const e of [-1, 1]) for (let i = 0; i < 12; i++) { const at1 = k => { const u = k / 12; return -14 * e + 28 * e * u * u * (3 - 2 * u); }, a = p.s + 160 * i / 12, b = p.s + 160 * (i + 1) / 12, c0 = at1(i), c1 = at1(i + 1), y = -0.14 - (e > 0 ? 0 : 0.05); W.quad([[a, c0 - 4, y], [b, c1 - 4, y], [b, c1 + 4, y], [a, c0 + 4, y]], [(a + b) / 2, 0, -9], STONE, [[a % 4000, 10], [a % 4000 + b - a, 10], [a % 4000 + b - a, 18], [a % 4000, 18]], TRACK + 0.3); }
   yield; for (const p of POINTS) { const a = P(p.s + 80, p.side * p.off, -0.6), b = P(p.s + 80, p.side * p.off, 4.4); T.bar(a, b, 0.3, IRON, STEELY + 0.1); T.put(b[0], b[2], 0, 0, b[1]).box(0, 0, -0.9, 0.9, 1.6, 1.6, DARK, 1); T.at(0, 0, 0, 1, 0); }
-  yield* T.doneSoft('signals', 3800, kit.railMat); kit.list.at(-1).still = true; kit.list.at(-1).own = false; yield;
+  yield;
 }
 const RED = [1.0, 0.10, 0.03], GREEN = [0.12, 1.0, 0.42], AMBER = [1.0, 0.62, 0.22], WHITE = [1.0, 0.90, 0.72];
 function lamps(kit, bits) {
   const fixed = kit.railLamps, moving = SIGNALS.length * 2 + POINTS.length, L = kit.railGlow = lampMesh(kit, fixed.length + moving + 40, kit.railDim); let shown = -1, beat = 0;
   kit.add(L.m, { see: 30000, x: 0, z: 0, r: 26000 }); const put = (i, x, y, z, size, c, k) => { L.at.setXYZW(i, x + MID, y, z + MID, size); L.hue.setXYZW(i, c[0], c[1], c[2], k); };
   const lay = () => { let n = 0; for (const f of fixed) { if (f[6] !== undefined && bits && bits.how.value[f[6]].w > 0) continue; put(n++, f[0], f[1], f[2], f[3], f[4], f[5]); }
-    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 2.6, c === 'red' ? RED : GREEN, 4.2); } }
-    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 2.4, p.set ? RED : WHITE, 3.8);
+    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 1.7, c === 'red' ? RED : GREEN, 4.2); } }
+    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 1.7, p.set ? RED : WHITE, 3.8);
     L.g.instanceCount = n; L.at.needsUpdate = L.hue.needsUpdate = true; };
   return (time, dt) => { if ((beat -= dt) > 0 && shown === line.changed) return; beat = 0.5; shown = line.changed; lay(); };
 }
@@ -199,7 +201,9 @@ function lamps(kit, bits) {
 export function* build(kit) {
   kit.railLamps = []; kit.railDim = { value: 1 }; kit.railMat = kit.land.u ? railLook(kit) : undefined; const S = kit.scenery; S.line = S.rail = line; line.clear();
   const part = function* (name, it) { kit.part = name; return yield* it; };
-  yield* part('bed', bed(kit)); yield* part('nine', oldNine(kit)); const bits = yield* part('harp', theHarp(kit)); yield* part('portals', portals(kit)); yield* part('sheds', sheds(kit)); yield* part('masts', masts(kit)); yield* part('beside', beside(kit)); kit.part = 'rest';
+  const keep = (m, high = false) => { const q = kit.list.at(-1); q.still = true; q.own = false; if (high && kit.land.u) shadedHigh(kit, m); }, great = tools(kit), small = tools(kit);          // (three draws for all of it, and the Harp: what is great and seen from afar, what is small and seen from near, the bed)
+  yield* part('bed', bed(kit)); yield* part('nine', oldNine(kit, great)); yield* part('portals', portals(kit, great)); yield* part('sheds', sheds(kit, great)); keep(yield* part('great', great.T.doneSoft('Old Nine, mouths and sheds', 15000, kit.railMat)), true); yield;
+  const bits = yield* part('harp', theHarp(kit)); yield* part('masts', masts(kit, small)); yield* part('beside', beside(kit, small)); keep(yield* part('small', small.T.doneSoft('beside the line', 3000, kit.railMat))); yield; kit.part = 'rest';
   // lamps: two at each tip of the Harp's horns, a row along its deck and along Old Nine
   for (let k = -1; k <= PIERS; k++) for (const e of [-1, 1]) for (const v of [HORN + 9.5, 60]) { const s = pierAt(k), p = LINE.place(s, e * (leg(Math.min(v, HORN)).u + (v < 100 ? 5 : 0)), v); kit.railLamps.push([p.x, p.y, p.z, v > 100 ? 4.5 : 2.6, v > 100 ? RED : AMBER, v > 100 ? 3 : 2, k < 0 || k >= PIERS ? undefined : PIECES + k]); }
   for (let s = HARP.from + 14; s < HARP.to; s += 28.3) for (const e of [-1, 1]) { const p = LINE.place(s, e * (HALF + 0.8), 2.2); kit.railLamps.push([p.x, p.y, p.z, 2.0, AMBER, 1.5, pieceOf(s)]); }
@@ -219,6 +223,7 @@ export function* build(kit) {
   });
   // (its dust, by the fight's own)
   const crash = (i, down) => { const C = game.combat; if (!C) return; const s = i < PIECES ? HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES : pierAt(i - PIECES), p = LINE.place(s), P = C.player.pos, x = p.x + MID, z = p.z + MID, wx = x + 65536 * round((P.x - x) / 65536), wz = z + 65536 * round((P.z - z) / 65536), v = new kit.THREE.Vector3(); for (let j = 0; j < (down ? 9 : 5); j++) { v.set(wx + (Math.random() - 0.5) * 130, down ? h(p.x, p.z) + 8 : p.y - 5, wz + (Math.random() - 0.5) * 130); C._spawn?.('dust', v, (Math.random() - 0.5) * 30, down ? 16 + 20 * Math.random() : 3, (Math.random() - 0.5) * 30, 7 + 4 * Math.random(), 26, down ? 150 : 70); } if (down) { v.set(wx, h(p.x, p.z) + 10, wz); C.groundBlast?.(v, 2.4); C.emit?.('harp:down', i); } else C.emit?.('harp:break', i); };
+  kit.later(() => { game.combat?.trains?.clear(); line.clear(); line.bore = line.scene = null; });
   if (game.combat) trains(game.combat); try { const m = await_(kit); if (m) yield m; } catch (e) { console.warn('The tunnels have no inside:', e.message); }
 }
 // (what comes after: the tunnels' insides and the trains' looks. Either may be missing and the line still stands)
