@@ -7,7 +7,7 @@ export default {
   id: 'ft83', name: 'FT-83 Fetch', short: 'Fetch', kind: 'Trickster', price: Infinity, prize: 'clear-the-organ', serial: 'FT 83-010',
   act: 3, place: 'second',
   about: 'They will chase the wrong one.',
-  won: 'The Fetch is yours. I have two of you on my screen. I trust one of them.',
+  won: 'The Fetch is all yours. I\'ve got two of you on my screen. I trust one of them.',
   trait: { word: 'GHOST', how: 'press', say: 'A ghost of your jet breaks away, and they chase it' },
   fly: { top: 1.12, thrust: 1.1, turn: 0.94, roll: 0.96, mass: 1.06, stall: 1.08, grip: 1.02 }, armour: 0.92, missiles: 52,
   special: 0.95, gun: 1, engines: 3, era: 'modern',

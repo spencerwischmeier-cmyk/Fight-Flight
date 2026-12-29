@@ -7,7 +7,7 @@ export default {
   id: 'lf66', name: 'LF-66 Windlass', short: 'Windlass', kind: 'Gun platform', price: Infinity, prize: 'act-6-first', serial: 'LF 66-036',
   act: 6, place: 'first',
   about: 'It stops in the air, and turns on the spot.',
-  won: 'The Windlass is yours. Do not stand still for long, Ember One.',
+  won: 'The Windlass is all yours. Don\'t stand still for long, Ember One.',
   trait: { word: 'STAND', how: 'hold', say: 'Hold: it stops in midair and turns on the spot' },
   fly: { top: 0.93, thrust: 0.98, turn: 1, roll: 0.92, mass: 1.08, stall: 0.7, grip: 0.94 }, armour: 1.2, missiles: 52,
   special: 1.1, gun: 1.2, engines: 2, era: 'modern',

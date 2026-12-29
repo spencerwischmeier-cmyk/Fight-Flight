@@ -7,9 +7,9 @@ export default {
   id: 'bk61', name: 'BK-61 Bodkin', short: 'Bodkin', kind: 'Dodger', price: Infinity, prize: 'act-7-first', serial: 'BK 61-057',
   act: 7, place: 'first',
   about: 'It jumps aside, and the missile goes past.',
-  won: 'The Bodkin is yours. Small streets, Ember One. It fits.',
+  won: 'The Bodkin\'s yours. Tight streets, Ember One. It fits.',
   trait: { word: 'SIDESTEP', how: 'press', say: 'It jumps aside, and the missile goes right past' },
-  fly: { top: 1.03, thrust: 1.06, turn: 1.1, roll: 1.16, mass: 0.9, stall: 0.96, grip: 0.98 }, armour: 0.8, missiles: 48,
+  fly: { top: 1.03, thrust: 1.06, turn: 1.1, roll: 1.16, mass: 0.9, stall: 0.96, grip: 0.98 }, armour: 0.8, missiles: 44,
   special: 0.85, gun: 1.05, engines: 1, era: 'modern',
   spec: standIn.spec,
 };

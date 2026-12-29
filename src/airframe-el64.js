@@ -7,7 +7,7 @@ export default {
   id: 'el64', name: 'EL-64 Corposant', short: 'Corposant', kind: 'Storm rider', price: Infinity, prize: 'act-6-third', serial: 'EL 64-020',
   act: 6, place: 'third',
   about: 'Cloud and speed charge it. Then let it jump.',
-  won: 'The Corposant is yours. Keep it away from my aerials.',
+  won: 'The Corposant\'s yours. Keep it away from my antennas.',
   trait: { word: 'DISCHARGE', how: 'press', say: 'Lightning jumps from one to the next' },
   fly: { top: 1.02, thrust: 1.02, turn: 0.98, roll: 0.96, mass: 1.04, stall: 0.98, grip: 1.02 }, armour: 1.05, missiles: 56,
   special: 1, gun: 0.95, engines: 2, era: 'modern',

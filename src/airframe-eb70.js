@@ -7,9 +7,9 @@ export default {
   id: 'eb70', name: 'EB-70 Eyebright', short: 'Eyebright', kind: 'Seeker', price: Infinity, prize: 'clear-cutgrass', serial: 'EB 70-084',
   act: 4, place: 'first',
   about: 'Nothing hides from it: not in cloud, not under the trees.',
-  won: 'The Eyebright is yours. If it is out there, you will be the first to know.',
+  won: 'The Eyebright\'s yours. If it\'s out there, you\'ll be the first to know.',
   trait: { word: 'SEE', how: 'self', say: 'It sees through clouds, smoke, trees and rock' },
-  fly: { top: 1, thrust: 1, turn: 1, roll: 0.98, mass: 1, stall: 0.92, grip: 1.02 }, armour: 1, missiles: 60,
-  special: 1.05, gun: 1, engines: 2, era: 'modern', eyes: 1.5,
+  fly: { top: 0.96, thrust: 1, turn: 1.04, roll: 0.94, mass: 1, stall: 0.92, grip: 1.02 }, armour: 0.95, missiles: 52,
+  special: 1.1, gun: 1, engines: 2, era: 'modern', eyes: 1.35,
   spec: standIn.spec,
 };

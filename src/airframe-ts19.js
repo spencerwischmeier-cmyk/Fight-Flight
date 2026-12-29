@@ -7,7 +7,7 @@ export default {
   id: 'ts19', name: 'TS-19 Turnstone', short: 'Turnstone', kind: 'Duellist', price: Infinity, prize: 'clear-wasp-season', serial: 'TS 19-021',
   act: 1, place: 'first',
   about: 'It sends their missiles home. Wait for the last moment.',
-  won: 'The Turnstone is yours, Ember One. Whatever they throw at you, throw it back.',
+  won: 'The Turnstone\'s yours, Ember One. Whatever they throw at you, throw it right back.',
   trait: { word: 'TURN BACK', how: 'press', say: 'Hit it when a missile\u2019s close: it turns around and goes home' },
   fly: { top: 1.04, thrust: 1.05, turn: 1.05, roll: 1.02, mass: 0.98, stall: 1, grip: 1.02 }, armour: 0.95, missiles: 56,
   special: 1, gun: 1, engines: 2, era: 'modern',
