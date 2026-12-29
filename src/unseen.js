@@ -17,22 +17,22 @@ import { water, height } from './areas/delta-shape.js';
 
 //   room: so many metres over the tree tops still count as under them (nobody flies to the metre); warn: over that again so many until they see him at their quickest
 //   quick, slow: seconds it takes them high over the edge, and just over it (or under it, for eyes that are near: `low`); fade: seconds until they have forgotten him; trees: how high they stand over the water
-export const EDGE = { room: 24, warn: 90, quick: 2.6, slow: 9, fade: 4.5, reach: 2600, rest: 8, trees: 27, near: 135, high: 80, birds: 0.34 };
+export const EDGE = { room: 20, warn: 90, quick: 2.6, slow: 9, fade: 4.5, reach: 2600, rest: 8, words: ['Under the trees', 'Over the trees'], trees: 38, near: 135, high: 80, birds: 0.34 };
 const PACE = { easy: 0.7, normal: 1, hard: 1.3 }, ROOM = { easy: 10, normal: 0, hard: -6 }, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), W = {};
-const lap = v => v - 65536 * Math.round(v / 65536), WAYS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+const lap = v => v - 65536 * Math.round(v / 65536);
 
 export class Unseen {
   constructor(J, { eyes = [], herons = [], ...o } = {}) {
-    this.J = J; this.C = J.C; this.o = { ...EDGE, ...o }; this.o.room += ROOM[J.level] ?? 0; this.pace = PACE[J.level] ?? 1; this.eyes = []; this.m = 0; this.by = null; this.over = 0; this.under = true; this.word = 'Under the trees'; this.off = false; this.rest = 3; this.askT = 0; this.told = 0; this.count = 0; this.upT = 0;
+    this.J = J; this.C = J.C; this.o = { ...EDGE, ...o }; this.o.room += ROOM[J.level] ?? 0; this.pace = PACE[J.level] ?? 1; this.eyes = []; this.m = 0; this.by = null; this.over = 0; this.under = true; this.word = this.o.words[0]; this.off = false; this.rest = 3; this.askT = 0; this.told = 0; this.count = 0; this.upT = 0;
     for (const e of eyes) this.add(e); this.herons = herons.map(h => ({ ...h, up: false })); this.sat = false;
   }
   add(e) { const q = { reach: this.o.reach, h: 32, low: 0, name: 'Tower', on: true, clear: false, d: 1e9, y: null, wx: 0, wz: 0, ...e }; this.eyes.push(q); return q; }
   drop(e) { const i = this.eyes.indexOf(e); if (i >= 0) this.eyes.splice(i, 1); }
   shy(s) { this.rest = Math.max(this.rest, s); this.m = 0; }
-  // The tops of the trees where he is: over a river (and over the sea near the shore) what stands on its banks, over the forest the forest itself; between stones (`stones`) what stands round him on most sides
+  // The tops of the trees where he is: over a river (and over the sea near the shore) what stands on its banks, over the forest the forest itself; between stones (`heads`) so many metres over the ground
   edge(p) {
-    const mid = this.J.mid ?? [0, 0], x = lap(p.x - this.J.goal.x + mid[0]), z = lap(p.z - this.J.goal.z + mid[1]), h = Math.max(0, height(x, z)), wet = water(x, z, W); let top = wet > 0 || h < 0.5 ? h + this.o.trees : wet > -45 ? Math.max(h, h - 8 + this.o.trees) : h;
-    if (this.o.stones) { const a = this._a ??= new Float32Array(8); for (let i = 0; i < 8; i++) { let m = -99; for (const d of [140, 260, 400, 560]) m = Math.max(m, height(x + WAYS[i][0] * d, z + WAYS[i][1] * d)); a[i] = m; } a.sort(); top = Math.max(top, a[8 - this.o.stones]); }      // (so many of eight sides stand higher)
+    const mid = this.J.mid ?? [0, 0], x = lap(p.x - this.J.goal.x + mid[0]), z = lap(p.z - this.J.goal.z + mid[1]), h = Math.max(0, height(x, z)), wet = water(x, z, W); let top = h; if (wet > 0 || h < 0.5) top = this.river = h + this.o.trees; else if (wet > -60) top = Math.max(h, this.river ?? 0);          // (on the bank itself: as high as beside it)
+    if (this.o.heads) top = h + this.o.heads;          // (among stones that stand by themselves it is their heads that count: so many metres over the ground)
     return top;
   }
   update(dt) {
@@ -57,6 +57,6 @@ export class Unseen {
     if (this.m < 1) return null; this.m = 0; this.rest = o.rest; this.count++; this.by = null; J.tell.beep?.(196, 0.4, 0.16, 'sawtooth'); return by;
   }
   flock(i) { const h = this.herons[i]; if (!h || h.up) return; h.up = true; this.J.thing?.('herons')?.rise?.(i); if (!this.birdsTold) { this.birdsTold = true; this.J.tell.toast('Herons: now everybody looks', 'bad'); } this.J.herons?.(i); }
-  _say(by) { this.word = by ? (by.say ?? `${by.name} sees you`) : this.under ? 'Under the trees' : 'Over the trees'; }
+  _say(by) { this.word = by ? (by.say ?? `${by.name} sees you`) : this.o.words[this.under ? 0 : 1]; }
   release() { if (this.sat && this.herons.length) this.J.thing?.('herons')?.gone?.(); }
 }

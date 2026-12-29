@@ -62,7 +62,7 @@ for (const k in GRADES) GRADES[k] = { ...BASE, ...GRADES[k] };
 // From the pilot's seat half the picture is the inside of a dark cockpit: the eye opens up, or it is a black hole
 const seats = new Map();
 export function gradeFor(name, seat = false) {
-  const g = GRADES[name] ?? GRADES.dusk;
+  const g = GRADES[name] ?? (name === 'moonless' ? GRADES.night : GRADES.dusk);      // (a country's own night without a moon: areas/delta-sky.js)
   if (!seat) return g;
   if (!seats.has(g)) seats.set(g, { ...g, exposure: g.exposure * g.seat, black: Math.min(g.black, 0.008), s: [g.s[0] * 0.55, g.s[1]], corner: Math.max(g.corner, 0.86) });      // (an eye, not a lens: the corners, where the instruments are, stay lit and sharp)
   return seats.get(g);

@@ -13,14 +13,14 @@ function take(hud, x, y, w, h, snap) {
 }
 function finder(hud, camera, now) {
   const J = game.missions?.job, F = J?.frame; if (J !== whose) { whose = J; prints.length = 0; last = J?.snap ?? null; box = 1; } if (!F) return; const g = hud.g, W = hud.w, H = hud.h, fl = game.flight, dt = clamp(now - then, 0, 0.1); then = now;
-  const tall = H > W, h0 = tall ? W * 0.44 : H * 0.42, w0 = h0 * 1.5, n = hud._project(_p.copy(fl.pos).addScaledVector(fl.forward, 1500), camera), cx = clamp(n.x ?? W / 2, w0 * 0.6, W - w0 * 0.6), cy = clamp(n.y ?? H / 2, h0 * 0.62, H - h0 * 0.62);
+  const tall = H > W, h0 = tall ? W * 0.44 : H * 0.35, w0 = h0 * 1.5, n = hud._project(_p.copy(fl.pos).addScaledVector(fl.forward, 1500), camera), cx = clamp(n.x ?? W / 2, w0 * 0.6, W - w0 * 0.6), cy = clamp(n.y ?? H / 2, h0 * 0.62, H - h0 * 0.62);
   if (J.snap && J.snap !== last) { last = J.snap; last.now = now; flash = 1; take(hud, cx - w0 * 0.36, cy - h0 * 0.36, w0 * 0.72, h0 * 0.72, last); }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (F.on && !game.combat?.player?.dead) {
     const hold = F.why === 'Hold it'; box += ((hold ? 0.72 - 0.0 * F.k : 1) - box) * Math.min(1, dt * 7); const w = w0 * box, h = h0 * box, a = w * 0.17, x = cx - w / 2, y = cy - h / 2, col = hold ? GOOD : INK;
     for (const [wide, c] of [[4.5, 'rgba(8,10,8,0.45)'], [1.8, col]]) { g.lineWidth = wide; g.strokeStyle = c; g.beginPath(); for (const [px, py, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { g.moveTo(px + a * sx, py); g.lineTo(px, py); g.lineTo(px, py + a * sy); } g.stroke(); }
     if (F.k > 0) { g.fillStyle = 'rgba(8,10,8,0.5)'; g.fillRect(x, y + h + 6, w, 5); g.fillStyle = GOOD; g.fillRect(x, y + h + 6, w * F.k, 5); }
-    g.font = FONT; word(g, F.name ? `${F.name}: ${F.why.toLowerCase()}` : F.why, cx, y + h + 23, hold ? GOOD : AMBER); g.font = SMALL; word(g, `${J.taken.length} / 3`, x + w - 18, y + 12, INK);
+    g.font = FONT; word(g, F.name ? `${F.name}: ${F.why.toLowerCase()}` : F.why, cx, y + h + 23, hold ? GOOD : AMBER); g.font = SMALL; word(g, `${J.taken.length} / 3`, x + w - 20, y + h - 12, INK);
     // where it is, when it is not in the frame: a tick on the frame's edge toward it
     if (!hold && F.name) { const p = hud._project(F.at, camera), dx = (p.x ?? cx) - cx, dy = (p.y ?? cy) - cy, l = Math.hypot(dx, dy); if (l > w * 0.5) { const ux = dx / l, uy = dy / l, r = Math.min(w / 2 / Math.max(Math.abs(ux), 1e-3), h / 2 / Math.max(Math.abs(uy), 1e-3)) + 9; g.fillStyle = AMBER; g.beginPath(); g.moveTo(cx + ux * (r + 9), cy + uy * (r + 9)); g.lineTo(cx + ux * r - uy * 6, cy + uy * r + ux * 6); g.lineTo(cx + ux * r + uy * 6, cy + uy * r - ux * 6); g.fill(); } }
   }
@@ -40,15 +40,16 @@ const VERT = /* glsl */`
 uniform vec4 uTrail[TRAIL]; uniform float uNow, uHead, uLast; attribute vec2 aAt; varying vec2 vSide; varying float vK; varying vec3 vWorld;
 void main() {
   int i = int(mod(uHead + aAt.x, float(TRAIL))), j = int(mod(uHead + aAt.x + 1.0, float(TRAIL))); vec4 a = uTrail[i], b = uTrail[j]; float old = max(0.0, uNow - mix(a.z, b.z, 0.0)); vec2 d = b.xy - a.xy; float l = max(length(d), 0.01); d /= l;
-  float wide = 5.0 + 9.0 * (1.0 - exp(-old * 0.35)), on = step(l, 420.0) * step(0.001, b.w) * step(aAt.x, float(TRAIL) - 2.0); vK = on * a.w * exp(-old / uLast) * smoothstep(0.0, 0.25, old + 0.12); if (a.w <= 0.0) vK = on * b.w * exp(-old / uLast);
-  float end = aAt.y; vec2 p = mix(a.xy, b.xy, step(1.5, abs(end))); float side = sign(end); p += vec2(-d.y, d.x) * side * wide; vSide = vec2(side, mix(0.0, l, step(1.5, abs(end)))); vWorld = vec3(p.x, 1.6, p.y); gl_Position = on > 0.5 ? projectionMatrix * viewMatrix * vec4(vWorld, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  float wide = 7.0 + 12.0 * (1.0 - exp(-old * 0.35)), on = step(l, 420.0) * step(0.001, b.w) * step(aAt.x, float(TRAIL) - 2.0); vK = on * a.w * exp(-old / uLast) * smoothstep(0.0, 0.25, old + 0.12); if (a.w <= 0.0) vK = on * b.w * exp(-old / uLast);
+  float end = aAt.y; vec2 p = mix(a.xy, b.xy, step(1.5, abs(end))); float side = sign(end); p += vec2(-d.y, d.x) * side * wide; vSide = vec2(side, mix(0.0, l, step(1.5, abs(end)))); vWorld = vec3(p.x, 1.5 + min(13.0, 0.0085 * distance(cameraPosition.xz, p)), p.y);          // (a little higher the farther off it is, or the swell eats it)
+  gl_Position = on > 0.5 ? projectionMatrix * viewMatrix * vec4(vWorld, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const FRAG = /* glsl */`
 uniform float uNow; varying vec2 vSide; varying float vK; varying vec3 vWorld;
 float spot(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1.0, 0.0), vec2(127.1, 311.7)), dot(i + vec2(0.0, 1.0), vec2(127.1, 311.7)), dot(i + 1.0, vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 void main() {
   vec2 p = mod(vWorld.xz, 512.0); float s = abs(vSide.x), n = spot(p * 0.42 + uNow * 0.21) * 0.6 + spot(p * 1.3 - uNow * 0.33) * 0.4, core = exp(-s * s * 7.0), edge = (1.0 - s) * smoothstep(0.42, 0.78, n);
-  float d = distance(cameraPosition, vWorld), air = exp(-d * 1.1e-4); gl_FragColor = vec4(mix(vec3(0.05, 0.62, 0.60), vec3(0.55, 1.0, 0.92), core * 0.8) * (core * (0.55 + 0.75 * n) + 0.55 * edge) * vK * 1.5 * air, 1.0);
+  float d = distance(cameraPosition, vWorld), air = exp(-d * 1.1e-4); gl_FragColor = vec4(mix(vec3(0.05, 0.62, 0.60), vec3(0.55, 1.0, 0.92), core * 0.8) * (core * (0.55 + 0.75 * n) + 0.55 * edge) * vK * 2.3 * air, 1.0);
 }`;
 function gleam(J, now) {
   const S = game.jet?.scene, T = J?.gleam; if (!S) return; if (!T) { if (band) band.visible = false; return; }

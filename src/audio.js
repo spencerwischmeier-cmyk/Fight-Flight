@@ -546,6 +546,7 @@ export class Sound {
       const out = s.started && this.level.effects ? 1 : 0, W = s.scenery, rain = clamp(W?.rain ?? 0, 0, 1), gust = clamp(W?.gust?.k ?? 0, 0, 1);
       // (a great ship with engines of another sort says which loop is hers, `S.loop`: the airship's propellers, the land-ship's tracks)
       const fort = s.combat?.cruiser?.S?.loop && s.combat.cruiser.dist < 2e4 ? s.combat.cruiser : s.combat?.fortress, far = fort && fort.dist > 0 ? clamp(1 - fort.dist / 9000, 0, 1) : 0, sort = fort?.S?.loop ?? 'fortressLoop'; if (L.fortress.name !== sort && far > 0) L.fortress.name = sort;
+      if (W?.heard?.leaf || L.rain.name !== 'rainLoop') { const F = SFX.leafRainLoop?.files[0], n = W?.heard?.leaf && F && this.clips.get('sfx', F) ? 'leafRainLoop' : 'rainLoop'; if (L.rain.name !== n) L.rain.name = n; }      // (warm rain on a river and on big leaves: the delta's, as soon as it is there)
       this._loop(L.rain, out * rain * (inside ? 1 : nose ? 0.8 : 0.6), 0.98 + 0.05 * Math.min(1, v), t);
       this._loop(L.storm, out * Math.max(0.35 * rain, gust) * (gust > 0 ? 0.35 + 0.65 * gust : 1) * (inside ? 0.6 : 0.85), 0.95 + 0.09 * gust, t);
       this._loop(L.fortress, out * far * far * (inside ? 0.8 : 1), 0.97 + 0.05 * far, t);
@@ -1218,6 +1219,7 @@ export class Sound {
     if (heavy) want('flybyHeavy', 'breakUp', 'bigBoom');
     if (s.view === 'cockpit') want('cabinLoop', 'breathCalm');
     if ((W?.rain ?? 0) > 0.05) want('rainLoop', 'stormLoop', 'thunderNear', 'thunderFar');
+    if (W?.heard?.leaf) { if ((W.rain ?? 0) > 0.05) want('leafRainLoop'); want('jungleLoop', 'jungleNightLoop', 'greatFallLoop', 'marketLoop'); }
     if (game.boss?.on || game.boss?.omenK > 0) want('bossHorn', 'bossGroan', 'bossCharge', 'bossBlast', 'bossTear', 'bossDeath');
     if (cb.fortress?.dist < 2e4) { want(cb.fortress.S?.loop ?? 'fortressLoop', 'bigBoom', 'strikeNear', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('fw'); }
     if (cb.cruiser?.dist < 2e4) { want('bigBoom', 'hullGroan', 'beamStart', 'fortressFall', 'bombDrop'); this._expect('cr'); }
