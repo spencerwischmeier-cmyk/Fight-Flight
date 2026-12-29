@@ -21,7 +21,9 @@ import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
+import { BriefingRoom } from './briefing-room.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, siteOf, kindOf, greatOf, figuresOf, hangs } from './briefing-marks.js';
+import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
 const WHO = { ...SPEAKERS, awacs: 'Sundial', wing: 'Ember Two', drover: 'Drover One' };
@@ -31,37 +33,21 @@ export function installTable({ renderer, world, post }) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 2, 0.05, 30), T = { value: 0 }, RES = { value: new THREE.Vector2(844, 390) };
   const grade = { ...gradeFor('studio'), exposure: 1, bloom: 0.15, black: 0.004, sat: 1.04, shade: [1, 1, 1], light: [1, 1, 1], corner: 0.72, from: [0.6, 2.4] };
   let plan = null, id = null, cues = [], marks = [], clock = 0, line = -1, at = 0, dur = 1, waited = 0, spoken = false, over = false, shut = 0, seg = null, held = 0, struck = 0;
+  let lens_ = 1, lensTo = 1;      // (how much longer than the screen's own its lens is now, and is to be: a foe is looked at through a longer one)
   const hand = { yaw: 0, pitch: 0, zoom: 0, two: 0, still: 9 };
   // the eye, and where it wants to be: each number goes to its place as a heavy camera does, slowly off and slowly on
-  const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, z: 0, d: 0, yaw: 0, pitch: 0 }, tmp = new V(), tmp2 = new V();
+  const eye = { at: new V(), d: 3, yaw: 0, pitch: 30 }, want = { at: new V(), d: 3, yaw: 0, pitch: 30 }, pace = { x: 0, y: 0, z: 0, d: 0, yaw: 0, pitch: 0, lens: 0 }, tmp = new V(), tmp2 = new V();
   const root = new THREE.Group(); scene.add(root);
   const u = { uT: T, uRes: RES, uGrow: { value: 0 }, uPeak: { value: 400 }, uSpan: { value: 20000 }, uScan: { value: 0 }, uGoal: { value: new V(9, 9, 1) }, uRed: { value: 0 }, uRise: { value: 1 }, uFlash: { value: 0 }, uCloud: { value: 0 }, uCall: { value: new THREE.Vector4() }, uVoice: { value: 0 }, uMelt: { value: 0 }, uSun: { value: new V(-0.6, 0.5, -0.6) }, uDay: { value: new V(1, 1, 1) }, uAir: { value: new V(0.2, 0.3, 0.4) }, uWet: { value: new V(0.01, 0.04, 0.06) }, uRim: { value: new V(0.4, 0.4, 0.4) }, uSky: { value: new THREE.DataTexture(new Uint16Array(SW * SH * 4), SW, SH, THREE.RGBAFormat, THREE.HalfFloatType) }, uPix: { value: new THREE.Vector2(1, 1) }, uSkyK: { value: 0 }, uPx: { value: 0 }, uFrom: { value: new THREE.Vector2() }, uEdge: { value: 0 } };      // (uPx: how many points a line is wide at least, so that a small picture on a slow phone does not break it up; uFrom: where the ground begins to draw itself, uEdge: how far from there it has come)
   u.uSky.value.minFilter = u.uSky.value.magFilter = THREE.LinearFilter; u.uSky.value.needsUpdate = true; const out_ = { uSky: u.uSky, uPix: u.uPix, uSkyK: u.uSkyK };      // (the sky of the flight to come, round the table at the end of the fall: uSkyK how much of it)
   let stormy = false, rang = -9, sky_ = false;
 
-  // ---- the room, and the table in it
-  const room = new THREE.Group(); scene.add(room);
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 6, 48, 1, true), mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){vec2 p=vec2(vU.x*42.,vU.y*6.);vec2 c=floor(p),f=fract(p);float seam=smoothstep(.0,.05,f.x)*smoothstep(1.,.95,f.x);
-    float h=h21(c+3.),row=step(1.5,c.y)*step(c.y,3.5),scr=row*step(.62,h);vec2 q=abs(f-.5);float box=1.-smoothstep(.3,.46,max(q.x*.95,q.y*1.15));
-    vec3 k=mix(vec3(.02,.075,.1),vec3(.1,.055,.02),step(.93,h));float lines=.6+.4*sin(f.y*40.+h*9.+uT*(.4+h));vec3 col=vec3(.004,.007,.010)*(.4+seam*.6)*(1.+2.*vU.y);
-    col+=scr*box*k*(.35+.65*h)*lines;col+=vec3(.02,.05,.06)*exp(-abs(vU.y-.86)*90.);col+=vec3(.012,.02,.024)*exp(-abs(vU.y-.17)*40.);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;col=mix(col,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(col,1.);}`, { uT: T, ...out_ }, { side: THREE.BackSide }));
-  wall.position.y = 1.3; room.add(wall);
-  // (what the table throws on the floor round it, in the colour of what has just come up. Nobody stands there: his wish, round 40)
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(7.5, 64).rotateX(-Math.PI / 2), mat('uniform vec4 uCall;uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;void main(){float r=length(vW.xz);vec2 g=vW.xz*1.6;float t=max(line(g.x,.4),line(g.y,.4));vec3 c=vec3(.0045,.007,.009)*(1.+.5*fbm(vW.xz*9.));float far=max(0.,r-1.25);vec3 lamp=mix(vec3(.030,.118,.142),uCall.rgb*.085,uCall.a*.6)*(.94+.06*sin(uT*1.3));c+=lamp*(exp(-far*1.5)*.75+exp(-far*.62)*.55);c*=(1.-.45*t)*smoothstep(7.4,3.,r);if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}', { uT: T, ...out_, uCall: u.uCall }));
-  floor.position.y = -1.15; room.add(floor);
+  // ---- the room, and the table in it (src/briefing-room.js: its light, worked out once, and the table as a thing of glass and metal)
   // the bearings round the rim, cut into the metal: a strip of them, read from whichever side one stands
   const strip = document.createElement('canvas'); strip.width = 4096; strip.height = 48; const sg = strip.getContext?.('2d'); if (sg) { sg.fillStyle = '#000'; sg.fillRect(0, 0, 4096, 48); sg.fillStyle = '#fff'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
     for (let a = 0; a < 360; a += 30) { const c = a % 90 === 0; sg.font = `600 ${c ? 42 : 30}px "Saira Extra Condensed", "Helvetica Neue", Arial, sans-serif`; const x = (4096 * (1 - a / 360) + 4096) % 4096; for (const X of a ? [x] : [0, 4096]) sg.fillText(c ? 'NESW'[a / 90] : String(a).padStart(3, '0'), X, 26); } }
   const marksOn = { value: new THREE.CanvasTexture(strip) }; marksOn.value.wrapS = THREE.RepeatWrapping; marksOn.value.generateMipmaps = true; marksOn.value.minFilter = THREE.LinearMipmapLinearFilter; marksOn.value.anisotropy = 4;
-  // (where its angle begins again, a speck shows: that is at 217 degrees, between two marks, and not on a letter. Its inner edge is turned up to the glass: from above one saw past it into the dark under the table)
-  const lip = new THREE.RingGeometry(1.012, 1.24, 128, 2).rotateX(-Math.PI / 2); { const p = lip.attributes.position; for (let i = 0; i <= 128; i++) { const a = i / 128 * Math.PI * 2; p.setXYZ(i, Math.cos(a) * 1.0105, 0.0335, -Math.sin(a) * 1.0105); p.setXYZ(129 + i, Math.cos(a) * 1.0145, 0, -Math.sin(a) * 1.0145); } }
-  const rim = new THREE.Mesh(lip, mat(`uniform sampler2D uSky;uniform vec2 uPix;uniform float uSkyK;uniform sampler2D uMarks;uniform vec4 uCall;uniform float uVoice;void main(){float r=length(vW.xz),b=atan(vW.z*.79864-vW.x*.60182,vW.x*.79864+vW.z*.60182)/6.2831853,a=b+.102778;float seg=line(a*24.,1.2);vec3 c=vec3(.018,.022,.026)*(.7+.6*fbm(vec2(a*240.,r*40.)));
-    c+=vec3(.05,.17,.2)*pow(clamp((1.10-r)/.09,0.,1.),2.);c*=1.-.6*seg;vec3 rl=mix(vec3(.35,1.15,1.35),uCall.rgb,uCall.a);c+=rl*(1.-smoothstep(.7,1.4,abs(r-1.022)/max(fwidth(r),.0048)))+uCall.rgb*uCall.a*.10*pow(clamp((1.16-r)/.15,0.,1.),2.);
-    float tick=line(a*180.,.8)*step(1.05,r)*step(r,1.068)+line(a*36.,1.)*step(1.05,r)*step(r,1.085);c+=vec3(.16,.42,.5)*tick;vec2 mu=vec2(-(a+.25),(1.178-r)/.075);if(mu.y>0.&&mu.y<1.)c+=vec3(.30,.72,.82)*texture2D(uMarks,mu).r*.8*step(abs(b),.498);c+=vec3(1.5,.72,.2)*(1.-smoothstep(.5,1.6,abs(r-1.225)/max(fwidth(r),.0026)))*(.35+.2*sin(uT*.8));float bw=fwidth(b*360.),bi=floor(b*360.+.5),bh=uVoice*.040*(.15+.85*ns(vec2(bi*.31,uT*5.)))*(.35+.65*ns(vec2(bi*1.7,uT*13.)));c+=vec3(1.25,.60,.17)*(1.-smoothstep(.22,.22+bw,abs(b*360.-bi)))*step(1.224-bh,r)*step(r,1.224)*uVoice*(1.-smoothstep(.22,.75,bw))*.8;if(uSkyK>0.){vec2 sq=gl_FragCoord.xy*uPix;c=mix(c,texture2D(uSky,vec2(sq.x,1.-sq.y)).rgb,uSkyK);}gl_FragColor=vec4(c,1.);}`, { uT: T, ...out_, uMarks: marksOn, uCall: u.uCall, uVoice: u.uVoice }));
-  rim.position.y = -0.035; room.add(rim);
-  const side = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.02, 0.5, 96, 1, true), mat('void main(){float s=line(vU.x*24.,1.);vec3 c=vec3(.012,.015,.018)*(.4+vU.y)*(1.-.6*s);c+=vec3(.12,.4,.48)*(1.-smoothstep(.006,.02,abs(vU.y-.72)))*(1.-s);gl_FragColor=vec4(c,1.);}', { uT: T }));
-  side.position.y = -0.285; room.add(side);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.8, 0.65, 48, 1, true), mat('void main(){gl_FragColor=vec4(vec3(.006,.008,.01)*(.3+vU.y),1.);}', { uT: T })); foot.position.y = -0.83; room.add(foot);
+  const bay = new BriefingRoom(u, out_, marksOn, renderer), room = bay.group, { wall, floor } = bay; scene.add(room);
 
   const glass = new THREE.Mesh(new THREE.CircleGeometry(1.013, 96).rotateX(-Math.PI / 2), mat('uniform float uGrow,uSpan;uniform vec2 uFrom;void main(){float r=length(vW.xz),q=length(vW.xz-uFrom);vec2 m=vW.xz*uSpan*.25;vec3 c=vec3(.0016,.0045,.0065)*(1.6-r);float w=fract(uT*.55)*1.5,near=exp(-q*2.4);c+=(vec3(.02,.085,.10)*exp(-abs(q-w)*12.)*(1.-w*.55)+vec3(.026,.115,.138)*max(line(m.x/1000.,.1),line(m.y/1000.,.1))*(near+exp(-abs(q-w)*7.)))*(1.-uGrow);c+=vec3(.03,.13,.155)*smoothstep(.93,1.013,r)*.5;gl_FragColor=vec4(c,1.);}', u));
   glass.position.y = -0.006; room.add(glass);
@@ -69,7 +55,7 @@ export function installTable({ renderer, world, post }) {
   beam.position.y = 0.24; beam.renderOrder = 8; root.add(beam);
   const ground = new TableGround(root, u, RES);
   const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), mat('uniform float uCloud,uFlash,uGrow;void main(){float r=length(vW.xz);vec2 p=vW.xz*3.4+vec2(uT*.02,uT*.008);float d=smoothstep(.46,.82,fbm(p+fbm(p*1.7)))*smoothstep(1.,.72,r);float f=uFlash*smoothstep(.32,0.,length(vW.xz-vec2(.1,-.12)));gl_FragColor=vec4((vec3(.04,.10,.125)*(.6+.6*d)+vec3(.9,1.3,1.5)*f)*d*uCloud*uGrow,d*.26*uCloud*uGrow);}', u, { ...GLOW, side: THREE.DoubleSide }));
-  cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, rim, side, foot, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
+  cloud.renderOrder = 6; root.add(cloud); [ground.land, ground.sea, glass, bay.body, bay.cables, floor, wall].forEach((m, i) => { m.renderOrder = i - 9; });      // (what lies in front is drawn first: the floor and the glass under the table are never worked out)
   { const w = warmers(u); w.add(...taleWarmers(u)); root.add(w); }
 
   // ---- places on the table
@@ -108,7 +94,7 @@ export function installTable({ renderer, world, post }) {
   function dot(x, y, c, k) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? 7 : -7); P8[i * 2 + 1] = y + (i & 2 ? 7 : -7); } quad(P8, DOT, c, k); }
 
   // ---- a cue comes up
-  const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
+  const UNIT = 0.082, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
   const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
   // Its sounds (src/sounds.js; a name that is not there yet is silent). The hum under them is the sound part's own, for as long as the table is up.
   // No two of them fall within a tenth of a second: the same one again is the same one, another waits its turn (three at the most).
@@ -120,9 +106,9 @@ export function installTable({ renderer, world, post }) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
-    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 2.4 : 1.9, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); if (c.side === 'me') { const r = wayOf(way.c, way.all, (x, z) => land_(x, z), u); add(r, (k, age) => r.userData.set(k, c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6))); m.run = r.userData.run; seen_(m, c, way); } else { const r = ribbons([way.c], col, u, { w: 1.35, dash: 0.030 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * 0.8; }); m.run = r.material.uniforms.uRun; } }
     if (c.units) {
-      const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
+      const q = c.units, ship = /ship|cargo|cruiser|sub|escort/.test(q.shape), g = flightOf(q, col, u, UNIT, kindOf(c, mid_())), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
       const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still ? 0 : q.loop ?? (q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14), reach = q.reach ?? (ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86), goes = q.stay ?? 0.86, first = q.still ? 0 : c.from ?? 0.02;
       if (c.wave && !flights.has(c.wave)) flights.set(c.wave, g);
@@ -133,9 +119,9 @@ export function installTable({ renderer, world, post }) {
         if (bang) { const a = (t - goes * 0.97) * loop / 1.1; bang.visible = a > 0 && a < 1 && s > 0; bang.material.uniforms.uAge.value = clamp(a, 0, 1); bang.material.uniforms.uOn.value = bang.visible ? k : 0; }
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
-        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.4 + eye.d * 0.42, 1, 1.8)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
+        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.5 + eye.d * 0.45, 0.9, 2) * (1 + 0.22 * (m.big = (m.big ?? 0) + ((m.line === line && !over ? 1 : 0) - (m.big ?? 0)) * 0.05))); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
         g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
-      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
+      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]); hang(m, c, col, add);
     }
     if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;
       const over = c.ring.on && flights.get(c.ring.on);
@@ -149,14 +135,31 @@ export function installTable({ renderer, world, post }) {
       add(pole, (k, age) => { const b = Math.max(0, 1 - (age % 1.5) * 1.6); pole.material.uniforms.uOn.value = k * (0.3 + 0.7 * b); ring.material.uniforms.uPulse.value = Math.min(1, (age % 1.5) / 1.4); ring.material.uniforms.uOn.value = k * 0.75; spark.material.uniforms.uOn.value = k * b * b * 0.85; }); add(ring, () => {}); add(spark, () => {}); if (c.beacon.name) name(m, c.beacon.name, [spark.position.clone()]); }
     if (c.lamps) { const L = c.lamps.map(q => { const o = place(q.at[0], q.at[1], q.up ?? 60 + heightAt(q.at[0], q.at[1])); return { x: o.x, y: Math.max(o.y, 0.012), z: o.z, to: q.to, r: q.r * K(), dies: q.dies }; }), g = lampsOf(L, [2.5, 1.25, 0.72], u); add(g, k => { g.material.uniforms.uOn.value = k; g.material.uniforms.uDark.value = ease(struck); }); if (c.name) name(m, c.name, L.map(q => new V(q.x, q.y + 0.01, q.z))); }
     if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
-    if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
-      m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
+    if (c.sites) { const spots = [], P = c.sites.map(q => place(q[1], q[2], heightAt(q[1], q[2]))), near = Math.min(...P.flatMap((p, i) => P.slice(i + 1).map(q => p.distanceTo(q))), 0.06), s = clamp(near * 0.8, 0.026, 0.044); c.sites.forEach(([kind, x, z], i) => {
+      const g = new THREE.Group(), at = P[i], old = new THREE.Mesh(siteShape(kind), siteLook(col, u)), up = new V(at.x, at.y + s * 0.5, at.z); let real = null, n = 0; g.position.copy(at); g.rotation.y = (x * 0.7 + z) % 6.28; old.renderOrder = 4; g.add(old); spots.push(up);
+      m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { if (!real && n++ % 15 === 0 && (real = siteOf(kind, col, u, s))) { g.remove(old); old.material.dispose(); g.add(real); up.y = at.y + real.userData.high * 0.8; } const big = clamp(0.5 + eye.d * 0.42, 0.85, 1.7), k_ = real ? big : s * 0.4 * big; g.scale.set(k_, k_ * Math.max(0.02, ease(age * 1.8)), k_); if (kind === 'radar') g.rotation.y = T.value * 0.5; if (real) real.userData.set(k, g.hurt ?? 0); else { old.material.uniforms.uOn.value = k; old.material.uniforms.uHurt.value = g.hurt ?? 0; } }); });
       if (c.name) name(m, c.name, spots); }
-    if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
+    if (c.note && c.at && !(hot.test(c.note) && greatOf(plan, mid_())?.stays)) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
     if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
     marks.push(m); if (!still && !c.tale && !c.told && !c.best) { const big = c.units || c.ring || c.sites || c.dome || c.beacon || c.lamps; chime(m.side === 'foe' || c.lamps ? 'markFoe' : m.side === 'goal' || c.beacon ? 'markGoal' : 'markFriend', (big ? 1 : c.path || c.storm ? 0.6 : 0.4) * (clock - rang < 0.5 ? 0.45 : 1)); rang = clock; if (c.storm || (c.dome && m.side === 'foe')) chime('tableScan', 0.8); } else if (!still && c.best?.wave) chime('tableScan', 0.45);      // (everything that comes up is heard: a place's name and a way by themselves softly)
+  }
+  // Where his way first comes within reach of what looks for him or shoots at him: a gate across it, and what it means. (Low ways go under what only sees)
+  const land_ = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value, REACH = { gun: 2600, missile: 4200 };
+  function seen_(m, c, way) {
+    if (!c.units || telling || marks.some(n => n.gate)) return; const all = plan.lines.flat().filter(o => o.side !== 'me' && o.side !== 'friend'), high = Math.max(c.h ?? 0, ...c.path.map(q => q[2] ?? 0)), R = [...(high > 220 ? all.filter(o => o.dome && !o.dome.on).map(o => [...o.dome.at, o.dome.r, 'They see you from here']) : []), ...all.flatMap(o => (o.sites ?? []).filter(s => REACH[s[0]]).map(s => [s[1], s[2], REACH[s[0]], 'Their guns reach this far']))].map(([x, z, r, t]) => [place(x, z), r * K(), t]);
+    let first = null; for (let i = 0; i < way.c.length && !first; i++) for (const [p, r, t] of R) if (Math.hypot(way.c[i].x - p.x, way.c[i].z - p.z) < r) { first = [i, t]; break; } if (!first || first[0] < 3) return;
+    const p = way.c[first[0]], g = ringOf(0.030, COLOUR.goal, u, -1, 0.10), t0 = way.long[first[0]] / way.all; m.gate = true; g.position.copy(p); m.parts.push({ g, set: (k, age) => { g.material.uniforms.uOn.value = k * ease((age - (c.draws ?? 1.6) * t0) * 2); } }); root.add(g); const n = { c: { weak: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line: m.line, born: clock }; marks.push(n); name(n, first[1], [p.clone()]);
+  }
+  // The one it is all about (greatOf, src/briefing-marks.js): large over its place, from the first cue that has it on; a rival's or a great foe's stays, another's goes with the words about it. It comes as soon as its file is here.
+  let great = null; const mid_ = () => (telling ? null : id), hot = /gun|engine|radar|plate|furnace|crane|launcher|turret/i;
+  function placeOf_(G) { if (G.at) return G.at; const c = G.cues[0], q = c.units, p = place(q.at[0] + (q.to[0] - q.at[0]) * 0.3, q.at[1] + (q.to[1] - q.at[1]) * 0.3), r = Math.hypot(p.x, p.z), R = 1 - G.size * 0.42; if (r > R) p.multiplyScalar(R / r); const land = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value; let low = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) low = Math.max(low, land(p.x + i * G.size * 0.15, p.z + j * G.size * 0.15)); G.low = land(p.x, p.z); return G.at = p.setY(Math.max(low + 0.035, (q.h > 400 ? sky(q.at[0], q.at[1], q.h).y : 0) + 0.05, 0.10)); }
+  function hang(m, c, col, add) {
+    const G = plan && greatOf(plan, mid_()); if (!G || !G.cues.includes(c) || great || telling) return; const o = new THREE.Object3D(); let g = null, born = 0; great = { G, m, get g() { return g; } };
+    const calls = [], begin_ = age => { placeOf_(G); g = hangs(G.name, col, u, { at: G.at, low: G.low, size: G.size, face: want.yaw * Math.PI / 180 }); if (!g) return; born = age; o.add(g); o.traverse(q => { q.layers.mask = 1; }); for (const w of g.userData.weak) { const n = { c: { weak: 1 }, dim: 1, off: 0, age: 9, parts: [], names: [], side: 'goal', line: m.line, born: clock, k: 0 }; calls.push(n); marks.push(n); name(n, w.name, w.anchors.map(a => ({ g: a, up: 0 }))); n.names[0].weak = true; } };
+    add(o, (k, age) => { if (!g) { if (!figure(G.name)) return; begin_(age); if (!g) return; } const stays = G.stays || over || m.line === line, on_k = k * (stays ? 1 : 0); great.k = (great.k ?? 0) + (on_k - (great.k ?? 0)) * 0.08; const said = !over && line >= 0 && words[line]?.[1] ? { line, f: clamp(at / dur, 0, 1), text: words[line][1] } : null, only = pick ? [...pick.set].map(q => q.note ?? q.units?.name).filter(t => hot.test(t ?? '')).join('|') : '';
+      const now = g.userData.set(great.k, age - born, said, only ? new RegExp(only.replace(/, |: | and | then /g, '|').split('|').map(w => w.trim().replace(/s$/, '')).filter(w => hot.test(w)).join('|') || 'x', 'i') : null); calls.forEach((n, i) => { n.k = i === now ? 1 : 0; n.line = line; }); });
   }
   // the flight just flown: his way draws itself with him at the head of it, his clock beside him; when all is told he flies it again and again, a light running along the line
   let tale = null;
@@ -186,7 +189,7 @@ export function installTable({ renderer, world, post }) {
       let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { wait_.length = 0; fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
+  function clear() { wait_.length = 0; fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = great = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
@@ -194,28 +197,35 @@ export function installTable({ renderer, world, post }) {
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = key; lie = lieOf(m); lay_(p); return p;
+    plan = p; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
   }
   function lay_(p) {
     u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
     let peak = 60; for (let j = 0; j < 40; j++) for (let i = 0; i < 40; i++) { const x = i / 19.5 - 1, z = j / 19.5 - 1; if (x * x + z * z < 1) peak = Math.max(peak, heightAt(p.centre[0] + x * S, p.centre[1] + z * S)); }
     u.uPeak.value = peak; u.uRise.value = clamp(0.20 / (peak * K()), 1.25, 2.6); ground.begin(p, heightAt, lie ?? game.scenery, [wrap(g[0] - p.centre[0]) * K(), wrap(g[1] - p.centre[1]) * K()]);
   }
-  const stand_ = () => { eye.at.set(0, 0, 0); eye.d = 3.9 * free.near; eye.yaw = want.yaw - 32; eye.pitch = 13; for (const k in pace) pace[k] = 0; box = null; opens = 0; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
-  // A briefing begins close to what is spoken of first, low before it, and draws slowly back from there as the ground runs out from that place: never over an empty sea. Where the first words are about open water, it is the island nearest to it.
+  const stand_ = () => { eye.at.set(0, 0.2, 0); eye.d = 3.6 * free.near; eye.yaw = want.yaw - 30; eye.pitch = 8.5; for (const k in pace) pace[k] = 0; box = null; opens = 0; lens_ = 1; u.uFrom.value.set(0, 0); };      // (where the eye stands as it opens: low, across the room)
+  // A briefing begins wide: the whole table in its room for a second, while the ground runs out from what is spoken of first (`uFrom`: where that is open water, from the island nearest to it); then the eye goes down to where the first passage wants it.
   let opens = 0;
-  function near_() {
-    stand_(); const c = plan.lines[0]?.[0]; if (!c) return; const q = c.ring?.at ?? c.dome?.at ?? c.units?.at ?? c.beacon?.at ?? c.storm?.at ?? c.lamps?.[0]?.at ?? c.at ?? c.look?.at ?? O2, S = plan.span / 2, at = new V(), thing = c.units || c.beacon || c.storm; let r = 0, h = 0, x = q[0], z = q[1];
-    const about = (X, Z, R) => { let n = 0; r = h = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const y = heightAt(X + i * R / 5, Z + j * R / 5); if (y > 4) { n++; h = Math.max(h, y); r = Math.max(r, Math.hypot(i, j) * R / 5); } } return n; };      // (how far the land goes about a place, and how high)
-    if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) { [x, z] = to; about(x, z, S * 0.2); } }
-    place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); const top = h * K() * u.uRise.value, wide = r * K(), d = c.storm ? 1.5 : thing ? 0.46 : clamp(Math.max(wide * 2.5, top * 5.8), 0.46, 1.35);
-    eye.at.set(at.x, thing ? (c.units?.h > 400 ? sky(x, z, c.units.h).y * 0.8 : 0.012) : top * 0.5, at.z); eye.d = d * free.near; eye.yaw = want.yaw - 16; eye.pitch = 17; u.uFrom.value.set(at.x, at.z); opens = 1;
-    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
+  function wide_() {
+    stand_(); const c = plan.lines[0]?.[0]; if (!c) return; const q = c.ring?.at ?? c.dome?.at ?? c.units?.at ?? c.beacon?.at ?? c.storm?.at ?? c.lamps?.[0]?.at ?? c.at ?? c.look?.at ?? O2, S = plan.span / 2, at = new V(), thing = c.units || c.beacon || c.storm; let x = q[0], z = q[1];
+    const about = (X, Z, R) => { let n = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (heightAt(X + i * R / 5, Z + j * R / 5) > 4) n++; return n; };      // (how much land there is about a place)
+    if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) [x, z] = to; }
+    place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); u.uFrom.value.set(at.x, at.z); opens = 1; eye.at.set(at.x * 0.2, 0.2, at.z * 0.2);
+    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
+  }
+  // How steeply the eye looks at a passage: low, so that what stands on the table stands, and the room behind it; lowest on a foe. Where a hillside would then be in the way, higher until it is not.
+  const lone = c => c?.side === 'foe' && c.units && (c.units.n ?? 1) === 1;
+  function tilt(l, c) { const p = l.pitch ?? 31, low = lone(c) ? 4 + p * 0.52 : c?.side === 'me' ? 9 + p * 0.6 : 7 + p * 0.6, at = place(l.at[0], l.at[1], heightAt(l.at[0], l.at[1]) + (c?.units?.h ?? 60), new V()); at.y = Math.min(at.y, 0.3); return clear_(at, l.d * free.near, l.yaw ?? want.yaw, low); }
+  function clear_(at, d, yaw, low) {
+    if (!(plan.span > 0)) return low; let need = low; const a = yaw * Math.PI / 180;
+    for (let i = 1; i <= 12; i++) { const s = d * i / 13, x = at.x + Math.sin(a) * s, z = at.z + Math.cos(a) * s; if (x * x + z * z > 1) break; const h = heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K()) * K() * u.uRise.value - at.y; need = Math.max(need, Math.atan2(h + 0.015, s) * 180 / Math.PI + 1.5); }
+    return Math.min(need, Math.max(low, 44));
   }
   function open(m) {
-    if (!ready_(m)) return false; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
+    if (!ready_(m)) return false; wantFigures(figuresOf(plan, m.id)); bay.load(); bay.s.uRain.value = { storm: 1, overcast: 0.7, front: 0.85 }[m.sky] ?? 0; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
-    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
+    extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else wide_();
     return true;
   }
   // What the plain sheet says of a rival (his badge, what he flies) or of the day (its rule, the week's strip) stands over the objectives; the week's only where there is room.
@@ -226,19 +236,20 @@ export function installTable({ renderer, world, post }) {
   }
   let words = [], lens = [];
   function begin(m) {
-    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 32;
+    clear(); dressSteps(); cues = []; words = linesOf(m).map(k => [k, WORDS[k]?.text ?? k, WHO[WORDS[k]?.who] ?? 'Sundial']); lens = words.map(w => 1.2 + w[1].length / 14.5); line = -1; at = 0; dur = 1; waited = 0; spoken = false; over = false; want.at.set(0, 0, 0); want.d = 3; const f = plan.lines[0]?.find(c => c.look)?.look; want.yaw = (f?.yaw ?? 0) - 6; want.pitch = 27; lensTo = 1;
     hand.yaw = hand.pitch = hand.zoom = 0; said(''); if (skip) skip.textContent = 'Skip'; show(0);
   }
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length && !pick); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.heart, ...tale.spots, ...(tale.long ? [tale.long.at] : []), ...(plan.goal ? [place(plan.goal[0], plan.goal[1])] : [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  const P3 = (x, z, h) => stand(x, z, h), greatPts = c => { const G = plan && !telling && greatOf(plan, id); if (!G || !(G.cues.includes(c) || (G.stays && c.note && hot.test(c.note))) || !figure(G.name)) return null; const p = placeOf_(G), f = figure(G.name), r = G.size * 0.47, y = p.y + f.high * G.size, out = G.stays ? [] : pointsOf(c, P3, K()); for (const [a, b] of [[r, 0], [-r, 0], [0, r * 0.6], [0, -r * 0.6]]) out.push(new V(p.x + a, y, p.z + b), new V(p.x + a, p.y, p.z + b)); return out; }, points = list => list.flatMap(c => greatPts(c) ?? (c.tale || c.told || c.best ? (c.tale && tale ? [...tale.heart, ...tale.spots, ...(tale.long ? [tale.long.at] : []), ...(plan.goal ? [place(plan.goal[0], plan.goal[1])] : [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]));
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
     if (pick) return;      // (he is looking at an objective: the eye goes on with the words when he lets it go)
+    { const G = greatOf(plan, mid_()), P = G?.stays && G.cues.includes(c) ? greatPts(c) : null; if (P) { const l = c.look; want.at.copy(placeOf_(G)); want.at.y += figure(G.name).high * G.size * 0.4; want.d = 1.05 * free.near; lensTo = 1.26; if (l?.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; } want.pitch = clear_(want.at, want.d, want.yaw, clamp((l?.pitch ?? 24) * 0.5, 11, 16)); seg = { near: 0.62, pts: P, age: 0 }; for (let i = 0; i < 14; i++) fit(want, P, free, seg.near); return; } }      // (the great one by itself: as large as the free part takes)
     if (!c.look) { seg ??= { near: 2.6, pts: [], age: 0 }; seg.pts.push(...points([c])); return; }
-    const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = l.pitch ?? 31; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
+    const l = c.look, till = rest.findIndex(r => r.look), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))]); place(l.at[0], l.at[1], 0, want.at); want.d = l.d * free.near; want.pitch = tilt(l, c); lensTo = lone(c) ? 1.24 : 1; if (l.yaw != null) { let y = l.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw = y; }
     seg = { near: l.d, pts: P, age: 0, on: l.on }; for (let i = 0; i < 6; i++) fit(want, P, free, seg.near);
   }
   // (a passage may ride with a flight: the eye keeps it, and a little round it, in sight; while the flight is out, and begins again, it waits)
@@ -253,7 +264,7 @@ export function installTable({ renderer, world, post }) {
     pick = { i, from, age: 0, set: new Set(L), near: 1 }; tour && (tour.t = 0); lists().forEach((e, k) => { e.classList.remove('wait'); e.classList.toggle('on', k === i); e.setAttribute('aria-pressed', String(k === i)); }); hand.yaw *= 0.3; hand.pitch *= 0.3; hand.zoom = 0; chime('tableScan', 0.5);
     const P = points(L); if (!P.length) { seg = { near: 2.1, pts: points(plan.lines.flat()), age: 0 }; return; }
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } const l = plan.lines.find(l => l.includes(L[0])), k = l.indexOf(L[0]), look = [...l.slice(0, k + 1)].reverse().find(c => c.look)?.look, r = Math.hypot(x1 - x0, z1 - z0) / 2;
-    want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 32, 28, 40);
+    want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = 1; if (look?.yaw != null) { let y = look.yaw; while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; want.yaw += clamp(y - want.yaw, -80, 80); } want.pitch = clamp(look?.pitch ?? 30, 24, 36); lensTo = 1.12;
     const flies = L.some(c => c.units && !c.units.still), y0 = Math.min(...P.map(p => p.y)); seg = { near: clamp(r * 2.6, flies ? 1.3 : 0.75, 1.6), pts: P, age: 0 }; for (let n = 0; n < 6; n++) fit(want, P, free, seg.near); aimRing.position.set((x0 + x1) / 2, Math.max(0.006, y0), (z0 + z1) / 2); pick.r = !flies && r < 0.13 ? Math.max(r + 0.045, 0.085) : 0; const c = COLOUR[L[0].side] ?? COLOUR.goal; aimRing.material.uniforms.uCol.value.set(...c); u.uCall.value.set(c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 1);
   }
   function release() {
@@ -277,7 +288,7 @@ export function installTable({ renderer, world, post }) {
     const longest = runs.filter(r => r.length > 5).sort((a, b) => b.length - a.length)[0]; if (!longest) return; const m = { c: {}, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line, born: clock }, w = pathOf(longest, true), r = ribbons([w.c], [1.5, 0.82, 0.26], u, { w: 1.1, dash: 0.03 });
     root.add(r); m.parts.push({ g: r, set: (k, age) => { r.material.uniforms.uShow.value = ease(age / 2.5); r.material.uniforms.uOn.value = k * 0.42; } }); marks.push(m); name(m, 'Your best', [along(w, 0.5, new V())]);
   }
-  function whole() { seg = { near: tale ? 1.2 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 40 : 34; if (!tale) return;
+  function whole() { seg = { near: tale ? 1.2 : 2.1, pts: points(plan.lines.flat()), age: 0 }; want.pitch = tale ? 38 : 25; lensTo = 1; if (!tale) return;
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const p of seg.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); } want.at.set((x0 + x1) / 2, 0, (z0 + z1) / 2); want.d = seg.near * free.near; }      // (what he flew round in the middle of its room)
   // ...and then, for as long as he sits there and leaves it alone, back to one place after another, and to all of it again
   let tour = null;
@@ -330,7 +341,7 @@ export function installTable({ renderer, world, post }) {
   function review(from = log, goal = null) {
     lie = lieOf(storyOf(from.id) ?? (game.areas?.at ? { area: game.areas.at } : null));
     const p = reviewOf(from, goal, 0, heightAt, against?.id === from.id ? against.was : null, duelOf(from.id)), key = `review ${from.id} ${from.time}`; if (!p) return false; if (p.goal) { const m = storyOf(from.id); if (m?.place) p.lines[0].splice(1, 0, { t: 0, note: m.place, at: p.goal }); } clear(); plan = p; id = null; if (laid !== key || !ground.ready) { laid = key; lay_(p); } telling = key;
-    namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
+    bay.load(); bay.s.uRain.value = 0; bay.turn(p.lines[0][0].look.yaw + 20); namesIn(from.id === FREE ? after : tagsHome); u.uCloud.value = 0; stormy = false; u.uGrow.value = 0; clock = 0; words = [['', '']]; lens = [p.seconds]; line = -1; at = 0; waited = 0; over = false; cues = []; want.at.set(0, 0, 0); want.d = 3; want.yaw = p.lines[0][0].look.yaw - 20; want.pitch = 40; hand.yaw = hand.pitch = hand.zoom = 0; stand_();
     { const q = p.lines[0][0].tale.way[0], at = flew(q[0], q[1], q[2]); u.uFrom.value.set(at.x, at.z); want.at.set(at.x * 0.5, 0, at.z * 0.5); want.d = 1.15 * free.near; eye.at.set(at.x * 0.45, at.y * 0.4, at.z * 0.45); eye.d = 1.05 * free.near; eye.yaw = want.yaw - 14; eye.pitch = 21; opens = 0.5; }      // (it begins behind him, where his way comes in, with what he flew to ahead, and follows)
     D.body.classList.add('holo'); chime('tableWake', 0.7); return on_ = true;
   }
@@ -361,9 +372,11 @@ export function installTable({ renderer, world, post }) {
   const toCompile = []; scene.traverse(o => { if (o.material) toCompile.push(o); });
   let next_ = null;
   function ahead() {
+    bay.hand();
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
-    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
+    if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k) bay.load(); if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
+    if (laid) workFigures(1.5);
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
@@ -386,10 +399,10 @@ export function installTable({ renderer, world, post }) {
   // so much time goes by on the table; and the picture of it
   const spring = (v, k, to, now, dt, w) => { pace[k] += (w * w * (to - now) - 2 * w * pace[k]) * dt; return now + pace[k] * dt; };
   function step(dt) {
-    clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
+    clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; bay.step(dt, T.value); if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
-    else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
-    u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
+    else if (workFigures(3), ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
+    u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; bay.glass.visible = !(u.uWide.value && u.uGrow.value >= 1);
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = (0.02 + 0.98 * ease(u.uGrow.value * 1.25)) * tall;
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut && !fall && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
@@ -397,9 +410,9 @@ export function installTable({ renderer, world, post }) {
     try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
     hand.still += dt; if (over && !shut) wander(dt);
     want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; if (tale && !over) tale.window(tale.now, seg.pts); else if (seg.on && flights.has(seg.on)) { if (!seg.own) { seg.own = true; seg.pts = []; } ride(flights.get(seg.on)); } fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); }
-    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : opens > 0 ? (u.uGrow.value > 0 ? 0.55 + 1.2 * (1 - opens) ** 1.5 : 0.12) : 1.75;      // (slower still as it wanders, and as it draws back from where it began)
-      eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); }
-    if (opens > 0 && u.uGrow.value > 0) { opens = Math.max(0, opens - dt / 4.6); eye.at.y *= Math.exp(-dt * 0.8); if (!opens) eye.at.y = 0; }
+    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = tour && (tour.i >= 0 || tour.again) ? 1.15 : opens > 0 ? (u.uGrow.value > 0 ? 0.35 + 1.4 * ease((1 - opens) * 2.2) : 0.12) : 1.75;      // (slower still as it wanders, and as it leaves the place it began at)
+      eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); if (!fall) eye.at.y = spring(0, 'y', want.at.y, eye.at.y, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); lens_ = spring(0, 'lens', fall ? 1 : lensTo, lens_, d, w * 0.8); } free.f = free.f0 * lens_;      // (want.at.y: what hangs over the table is looked at where it hangs)
+    if (opens > 0 && u.uGrow.value > 0) opens = Math.max(0, opens - dt / 4.6);
     if (fall) { falls(dt); api.launch?.paint(); }
     // (whoever speaks is to be seen on the rim: small bars of light all round it, as high as the letter he is at is loud)
     { const t = !over && !shut && !telling && line >= 0 ? words[line]?.[1] : null, c = t?.[Math.floor(t.length * clamp(at / dur, 0, 1) * 1.02)], loud = !c ? 0 : /[aeiouy]/i.test(c) ? 1 : /\w/.test(c) ? 0.6 : 0.1; u.uVoice.value += (loud - u.uVoice.value) * Math.min(1, dt * (loud > u.uVoice.value ? 18 : 9)); }
@@ -408,17 +421,17 @@ export function installTable({ renderer, world, post }) {
     if (pick) { pick.age += dt; const k = ease(pick.age * 1.5); aimRing.visible = pick.r > 0; aimRing.scale.setScalar(pick.r * (1.5 - 0.5 * k) || 1); aimRing.material.uniforms.uOn.value = k * 0.55 * out; if (pick.from === 'tap' && pick.age > (over ? 14 : 8) && hand.still > 5) release(); } else if (aimRing.visible && (aimRing.material.uniforms.uOn.value -= dt * 1.6) < 0.02) aimRing.visible = false;
   }
   // the part of the screen the page's words leave free: measured on the page when it has settled, and again when the screen is turned
-  let free = freeOf(844, 390), box = null, size = 0; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')], room2_ = [D.getElementById('af-path'), null, D.getElementById('af-flown')];      // (the debrief's own: the side its flat chart stands on; and free flight's)
+  let free = { ...freeOf(844, 390) }, box = null, size = 0; free.f0 = free.f; const room_ = [D.getElementById('db-path')?.parentElement, D.getElementById('db-tabs'), D.getElementById('db-flown')], room2_ = [D.getElementById('af-path'), null, D.getElementById('af-flown')];      // (the debrief's own: the side its flat chart stands on; and free flight's)
   function measure() {
     if (fall) return; const W = innerWidth, H = innerHeight, now = W * 10000 + H + (telling ? 0.5 : 0); if (box && now === size && (box.n > 1 || clock < box.t)) return; size = now; free = freeOf(W, H, W < H && !telling ? D.getElementById('br-name')?.getBoundingClientRect?.().bottom || 0 : 0);      // (upright: under the mission's name, wherever the phone's own bar has pushed that)
-    box = { n: (box?.n ?? 0) + 1, t: clock + 1 };
+    box = { n: (box?.n ?? 0) + 1, t: clock + 1 }; free.f0 = free.f; free.f *= lens_;
     if (telling) { const [r, t, f] = (log.id === FREE ? room2_ : room_).map(e => e?.getBoundingClientRect?.()); if (r?.width > 80) { free.l = r.left; free.r = r.right; free.t = Math.max(r.top, t?.height ? t.bottom : 0) + 2; free.b = f?.height ? f.top - 4 : r.bottom - 26; if (free.b - free.t < 90) free.b = r.bottom; } return; }
     const c = cap?.getBoundingClientRect?.(), s = skip?.getBoundingClientRect?.(), f = steps?.getBoundingClientRect?.(); if (c?.height > 0) free.b = Math.min(free.b, c.top - 6); if (s?.width > 0) free.r = Math.min(free.r, s.right); if (W > H && f?.width > 0 && f.right < W * 0.5) free.l = Math.max(W * 0.3, f.right + 10);
   }
   function aim() {
     const W = world.width, H = world.height, sx = W / innerWidth, sy = H / innerHeight;
     let pitch = clamp(eye.pitch + hand.pitch, fall ? 5 : 9, 84) * Math.PI / 180; const yaw = (eye.yaw + hand.yaw) * Math.PI / 180, dist = eye.d * Math.exp(hand.zoom);
-    cam.fov = free.fov; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (free.l + free.r) / 2 * sx, H / 2 - (free.t + free.b) / 2 * sy, W, H); tmp.copy(eye.at);
+    cam.fov = Math.atan(Math.tan(free.fov * Math.PI / 360) / lens_) * 360 / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (free.l + free.r) / 2 * sx, H / 2 - (free.t + free.b) / 2 * sy, W, H); tmp.copy(eye.at);
     const stands = () => cam.position.set(tmp.x + Math.sin(yaw) * Math.cos(pitch) * dist, tmp.y + Math.sin(pitch) * dist, tmp.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     // (never under the ground, nor so near that it cuts it)
     for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value * tall + (fall ? 0.055 : 0.07)) break; pitch = Math.min(1.45, pitch + 0.08); }
@@ -429,7 +442,7 @@ export function installTable({ renderer, world, post }) {
   let owed = 0, turns = 0;
   // Should a phone not keep up (under 47 pictures a second for some seconds, with nothing being laid out), what is only there for the room goes, a little at a time: the grains and the glow over the rim, the watch round the
   // table, the floor and the walls. Where that does not help (a phone that saves its battery shows thirty, whatever is drawn) all of it comes back and stays.
-  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, beam], [floor, wall]];
+  const pace_ = { mean: 0.016, held: 0, lean: 0, was: 0, done: !!globalThis.navigator?.webdriver }, spare_ = [[ground.grains, beam, bay.rays], [floor, wall]];
   function keepUp(dt) {
     const p = pace_; if (p.done || !ground.ready || clock < 3 || shut || fall) { p.held = 0; p.mean = 0.016; return; } p.mean += (Math.min(dt, 0.1) - p.mean) * 0.03; if ((p.held += dt) < 3) return; p.held = 0;
     if (p.lean && p.mean > p.was * 0.93) { p.done = true; p.lean = 0; } else if (p.mean > 0.0213 && p.lean < spare_.length) { p.was = p.mean; p.lean++; } else return;
@@ -460,8 +473,8 @@ export function installTable({ renderer, world, post }) {
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
-  on('begin', () => { ready(); clear(); });
+  on('begin', () => { ready(); clear(); bay.drop(); giveBack(); });      // (the figures and the room's two pictures are given back: asked for again as the next briefing opens)
   const api = { ready, draw, step, measure, get laying() { return on_ && !shut && (bare || clock < 1.5 && !ground.ready); },      // (its ground is being laid out: main.js leaves the frame to it)
-     scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
+     scene, cam, ground, bay, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;
 }

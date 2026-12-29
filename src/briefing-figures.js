@@ -1,0 +1,70 @@
+// The great foes, the ships, the trains and the aircraft on the hologram table as they are: their real models, put into small files ahead of time (tools/holobake.node.mjs), fetched while the list
+// still shows the mission, unpacked a little a frame, and given back as the flight begins. Two drawings each: its body, a solid thing of light lit by the table under it, and its sharp edges.
+// Until a figure is here, and where it never comes, src/briefing-marks.js folds the plain outline as before.
+import * as THREE from 'three';
+import { GLOW } from './briefing-ground.js';
+import { FIGURES } from './briefing-figure-files.js';
+
+const held = new Map(), order = [];      // (by name: { all: the file's bytes, job, fig })
+let read = null; export const readBy = f => { read = f; };      // (a tool with no page reads the files itself: file => its bytes, unpacked)
+async function fetched(file) { const r = await fetch(new URL(file, document.baseURI)); if (!r.ok) throw new Error(String(r.status)); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
+export const has = name => name in FIGURES;
+// These are wanted soon. Nothing is asked for twice; one that did not come is asked for again with the next mission.
+export function want(names) {
+  for (const n of names) {
+    if (!has(n) || held.has(n)) continue; const h = { all: null, job: null, fig: null }; held.set(n, h); order.push(n);
+    if (read) { h.all = read(FIGURES[n]); continue; } if (typeof DecompressionStream !== 'function' || typeof document === 'undefined' || !document.baseURI) continue;
+    fetched(FIGURES[n]).then(a => { h.all = a; }, () => { if (held.get(n) === h) held.delete(n); });
+  }
+}
+// So many milliseconds of unpacking. True: nothing is waiting here.
+export function work(ms) {
+  const end = performance.now() + ms; for (let i = 0; i < order.length;) { const h = held.get(order[i]); if (!h) { order.splice(i, 1); continue; } if (!h.all) { i++; continue; }
+    try { h.job ??= unpack(h.all); let r; do { r = h.job.next(); if (r.done) { h.fig = r.value; h.all = h.job = null; order.splice(i, 1); break; } } while (performance.now() < end); } catch (e) { console.warn('A figure of the table cannot be read:', order[i], e); held.delete(order[i]); order.splice(i, 1); }
+    if (performance.now() >= end) return false; }
+  return !order.length;
+}
+export const figure = name => held.get(name)?.fig ?? null;
+export function giveBack() { for (const h of held.values()) { h.fig?.body?.dispose(); h.fig?.edges?.dispose(); } held.clear(); order.length = 0; }
+
+const BIT = 9000;
+function* unpack(b) {
+  const n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), { v, i: I, e } = H; let at = 4 + n;
+  const P = new Int16Array(v * 4), N = new Int8Array(v * 4), T = v > 65535 ? new Uint32Array(I) : new Uint16Array(I), A = new Int16Array(e * 4), B = new Int16Array(e * 4), two = function* (n, put) { let p = 0; for (let i = 0; i < n; i++) { const d = b[at + i] | b[at + n + i] << 8; p = (p + (d & 1 ? -((d + 1) >> 1) : d >> 1)) << 16 >> 16; put(i, p); if (i % BIT === BIT - 1) yield; } at += n * 2; }, one = function* (n, put) { let p = 0; for (let i = 0; i < n; i++) { p = (p + b[at + i]) << 24 >> 24; put(i, p); if (i % BIT === BIT - 1) yield; } at += n; };
+  for (let k = 0; k < 3; k++) yield* two(v, (i, x) => { P[i * 4 + k] = x; }); for (let k = 0; k < 4; k++) yield* one(v, (i, x) => { N[i * 4 + k] = x; });
+  { let top = 0; for (let i = 0; i < I; i++) { const d = b[at + i] | b[at + I + i] << 8; T[i] = top - d; if (!d) top++; if (i % BIT === BIT - 1) yield; } at += I * 2; }
+  for (let k = 0; k < 3; k++) yield* two(e * 2, (i, x) => { (i & 1 ? B : A)[(i >> 1) * 4 + k] = x; }); yield* one(e * 2, (i, x) => { (i & 1 ? B : A)[(i >> 1) * 4 + 3] = x * 258; });
+  return { ...H, P, N, T, A, B, body: null, edges: null };
+}
+// The shapes for the chip, made at the first asking (kept with the figure: one that is taken off the table is there again at once). `name`s of the attributes are those of `many()` below.
+const quad = g => { g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); return g; };
+export function bodyOf(f) { if (!f.body) { const g = f.body = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(f.P, 4, true)); g.setAttribute('nl', new THREE.BufferAttribute(f.N, 4, true)); g.setIndex(new THREE.BufferAttribute(f.T, 1)); g.userData.kept = true; } return f.body; }
+export function edgesOf(f) { if (!f.edges) { const g = f.edges = quad(new THREE.InstancedBufferGeometry()); g.setAttribute('ia', new THREE.InstancedBufferAttribute(f.A, 4, true)); g.setAttribute('ib', new THREE.InstancedBufferAttribute(f.B, 4, true)); g.instanceCount = f.e; g.userData.kept = true; } return f.edges; }
+// Several of them in one drawing: at: [[x, y, z, how large], ...] in the group's own units, noses along +x.
+export function many(at) {
+  let v = 0, I = 0, e = 0; for (const [f] of at) { v += f.v; I += f.i; e += f.e; } const P = new Float32Array(v * 3), N = new Int8Array(v * 4), T = v > 65535 ? new Uint32Array(I) : new Uint16Array(I), A = new Float32Array(e * 4), B = new Float32Array(e * 4); let a = 0, b = 0, c = 0;
+  for (const [f, x, y, z, s] of at) { const k = f.k * s / 32767, o = [x, y, z]; for (let i = 0; i < f.v; i++) for (let j = 0; j < 3; j++) P[(a + i) * 3 + j] = f.P[i * 4 + j] * k + o[j]; N.set(f.N, a * 4); for (let i = 0; i < f.i; i++) T[b + i] = f.T[i] + a; for (let i = 0; i < f.e; i++) { for (let j = 0; j < 3; j++) { A[(c + i) * 4 + j] = f.A[i * 4 + j] * k + o[j]; B[(c + i) * 4 + j] = f.B[i * 4 + j] * k + o[j]; } A[(c + i) * 4 + 3] = f.A[i * 4 + 3] / 32767; B[(c + i) * 4 + 3] = f.B[i * 4 + 3] / 32767; } a += f.v; b += f.i; c += f.e; }
+  const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.BufferAttribute(P, 3)); body.setAttribute('nl', new THREE.BufferAttribute(N, 4, true)); body.setIndex(new THREE.BufferAttribute(T, 1));
+  const edges = quad(new THREE.InstancedBufferGeometry()); edges.setAttribute('ia', new THREE.InstancedBufferAttribute(A, 4)); edges.setAttribute('ib', new THREE.InstancedBufferAttribute(B, 4)); edges.instanceCount = e; return { body, edges };
+}
+
+// ---- how they look. The body: a solid thing, dark in its own colour where the light does not reach, lit by the table under it, brighter where it turns away from the eye; a level of light runs up it, and it comes up out of the table behind one.
+const MOST = 8;      // (weak places that can be lit at once)
+const BODY_V = `attribute vec4 nl;uniform vec4 uWeak[${MOST}];uniform float uCall;varying vec3 vW;varying vec3 vN;varying float vA,vC,vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*nl.xyz;vA=nl.w;vH=position.y;float c=0.;if(uCall>0.)for(int i=0;i<${MOST};i++){float d=distance(position,uWeak[i].xyz);c=max(c,1.-smoothstep(uWeak[i].w*.55,uWeak[i].w,d));}vC=c*uCall;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const BODY_F = `precision highp float;varying vec3 vW;varying vec3 vN;varying float vA,vC,vH;uniform vec3 uCol,uHot;uniform float uT,uOn,uShow,uHigh,uSolid;
+void main(){float edge=uShow*1.08-vH/max(uHigh,1e-4);if(edge<0.)discard;vec3 v=normalize(cameraPosition-vW),n=vN/max(length(vN),1e-6);if(dot(n,v)<0.)n=-n;float nv=clamp(dot(n,v),0.,1.),rim=1.-nv;rim*=rim*rim;
+float key=clamp(dot(n,vec3(-.46,.66,-.59)),0.,1.),up=clamp(.5-.62*n.y,0.,1.),side=clamp(dot(n,vec3(.78,.1,.62)),0.,1.),a=vA*vA*.75+vA*.25;
+vec3 c=uCol*(.010+a*(.035+.21*key*key+.03*side))+uHot*(a*key*key*key*key*key*.17+rim*(.07+.30*vA));c+=vec3(.03,.34,.42)*up*up*a*.34;
+float w=fwidth(vW.y),l=.5+.5*sin(vW.y*1650.),f=1.-smoothstep(.0008,.0022,w);c*=1.-.20*l*f;
+float s=fract(uT*.13)*1.7-.35,d=(vH/max(uHigh,1e-4)-s);c+=uHot*(exp(-abs(d)*46.)*.55+smoothstep(-.42,0.,d)*step(d,0.)*.07)*(.25+.75*a)*step(uHigh,8.);
+c+=uHot*exp(-edge*26.)*1.5*step(uShow,.999);c=mix(c,vec3(3.1,1.42,.34)*(.16+.62*a*(.35+.65*key)+.6*rim),vC*(.72+.20*sin(uT*7.)));
+float o=uSolid*uOn;gl_FragColor=vec4(c*uOn,o);}`;
+const EDGE_V = 'attribute vec4 ia,ib;uniform vec2 uRes;uniform float uW,uPx;varying float vS,vK,vH;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(ia.xyz,1.),b=projectionMatrix*modelViewMatrix*vec4(ib.xyz,1.),p=mix(a,b,position.y);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(d);d/=max(l,1e-4);vS=position.x;vK=mix(ia.w,ib.w,position.y)*smoothstep(1.5,11.,l);vH=mix(ia.y,ib.y,position.y);p.xy+=vec2(-d.y,d.x)*position.x*max(uW,uPx)/uRes*p.w;p.z-=.0012*p.w;gl_Position=p;}';
+const EDGE_F = 'precision highp float;varying float vS,vK,vH;uniform vec3 uHot;uniform float uOn,uShow,uHigh,uBright;void main(){float e=uShow*1.08-vH/max(uHigh,1e-4);if(e<0.)discard;float a=(1.-smoothstep(.3,1.,abs(vS)))*vK*uOn;gl_FragColor=vec4(uHot*a*(uBright+2.*exp(-e*20.)*step(uShow,.999)),a*.25);}';
+const HOT = c => { const m = Math.max(...c), w = c[0] === m ? [0.34, 0.19, 0.075] : [0.16, 0.24, 0.30]; return c.map((x, i) => x * 0.6 + m * w[i]); }, V3 = c => new THREE.Vector3(...c);
+export function looks(col, u, o = {}) {
+  const uCol = { value: V3(col) }, uHot = { value: V3(HOT(col)) }, uOn = { value: 0 }, uShow = { value: 1 }, uHigh = { value: o.high ?? 1 }, uWeak = { value: Array.from({ length: MOST }, () => new THREE.Vector4(9, 9, 9, 0.01)) }, uCall = { value: 0 };
+  const body = new THREE.ShaderMaterial({ vertexShader: BODY_V, fragmentShader: BODY_F, uniforms: { uT: u.uT, uCol, uHot, uOn, uShow, uHigh, uWeak, uCall, uSolid: { value: o.solid ?? 0.93 } }, side: THREE.DoubleSide, ...GLOW, depthWrite: true });
+  const edge = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uRes: u.uRes, uPx: u.uPx, uW: { value: o.w ?? 0.6 }, uBright: { value: o.bright ?? 0.5 }, uHot, uOn, uShow, uHigh }, side: THREE.DoubleSide, ...GLOW });
+  return { body, edge, uCol, uHot, uOn, uShow, uHigh, uWeak, uCall, hue(c) { uCol.value.set(...c); uHot.value.set(...HOT(c)); } };
+}
