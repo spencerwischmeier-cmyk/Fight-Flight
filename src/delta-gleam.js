@@ -7,7 +7,7 @@ precision highp float; attribute vec4 aAt, aLit; attribute vec2 aMore; varying v
 ${LIT}
 void main() {
   vec3 lamp = vec3(nearest(aAt.xz), aAt.y).xzy - cameraPosition; float dist = length(lamp), left = exp(-uHazeB * dist); vAt = position.xy; vSort = aMore.y; vOwn = fract(aAt.x * 0.137 + aAt.z * 0.071); vDist = dist; vec3 p; float bright = aLit.a * left;
-  if (aMore.y > 2.5) { vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5); p = lamp + r * position.x * aAt.w + vec3(0.0, (position.y + 0.92) * aMore.x * 0.75, 0.0); bright *= smoothstep(150.0, 900.0, dist); }
+  if (aMore.y > 2.5) { vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5); p = (lamp + r * position.x * aAt.w + cross(r, f) * (position.y + 0.25 * (1.0 + f.y)) * mix(aMore.x, aAt.w * 0.72, clamp(-f.y * 1.2, 0.0, 1.0))) * 0.55; bright *= smoothstep(150.0, 900.0, dist);      // (square to the look, and drawn before whatever stands there: the ground cut it off along a line) }
   else if (aMore.y > 1.5) { p = (lamp + vec3(position.x * aAt.w, 0.4, position.y * aAt.w)) * 0.99; bright *= smoothstep(5200.0, 3000.0, dist); }
   else if (aMore.y > 0.5) { float s = max(aAt.w * 1.5, dist * 0.0026 * (1.0 + 0.5 * aAt.w)); vec3 f = lamp / dist, r = normalize(vec3(-f.z, 0.0, f.x) + 1e-5), u = cross(r, f); p = (lamp + r * position.x * s + u * position.y * s) * (1.0 - min(0.10, 1.5 * aAt.w / dist)); bright *= min(1.0, 260.0 / dist + 0.25); }
   else {
@@ -20,7 +20,7 @@ void main() {
 const FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vAt; varying vec4 vLit; varying float vSort, vOwn, vDist;
 void main() {
-  float a; if (vSort > 1.5) { float r = length(vAt); a = smoothstep(1.0, 0.0, r); a *= vSort > 2.5 ? a * smoothstep(-0.95, 0.0, vAt.y) : 1.0; } else if (vSort > 0.5) { float r = length(vAt); a = smoothstep(1.0, 0.0, r); a = a * a * a * 0.8 + 2.4 * smoothstep(0.20, 0.08, r); }
+  float a; if (vSort > 1.5) { float r = length(vAt); a = smoothstep(1.0, 0.0, r); a *= vSort > 2.5 ? a : 1.0; } else if (vSort > 0.5) { float r = length(vAt); a = smoothstep(1.0, 0.0, r); a = a * a * a * 0.8 + 2.4 * smoothstep(0.20, 0.08, r); }
   else { float n = textureLod(uNoise, vec2(vOwn * 9.0 + vAt.x * 0.05, vAt.y * 0.55 + uTime * 0.09), 1.0).r, m = textureLod(uNoise, vec2(vOwn * 5.0, vAt.y * 1.7 - uTime * 0.21), 1.0).g, x = abs(vAt.x + (n - 0.5) * 1.3); a = smoothstep(0.85, 0.05, x) * smoothstep(1.0, 0.1, abs(vAt.y)) * (0.35 + 1.1 * smoothstep(0.38, 0.62, mix(m, 0.55, smoothstep(700.0, 2500.0, vDist)))); }
   a *= vLit.a; if (a < 0.003) discard; gl_FragColor = vec4(vLit.rgb * a, 0.0);
 }`;
