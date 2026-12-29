@@ -43,7 +43,7 @@ void main() {
     float life = 100.0 + 80.0 * b.x, t = uTime / life + b.y; k = fract(t); here = step(fract(a.z + floor(t) * 0.618), uMany) * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.7, k); if (here <= 0.002) return;
     // (of four places in its cell the one that lies lowest and has the most mist: the valleys' floors, the water, the foot of the woods)
     vec2 pick = a.xy; float best = -1e9; for (int j = 0; j < 4; j++) { vec2 q = fract(a.xy + vec2(0.37, 0.61) * float(j) + b.zx * float(j)), w = (vec2(c) + 0.1 + 0.8 * q) * ${CELL}.0; float m = 900.0 * textureLod(uOpen, w / (2.0 * uHalf) + 0.5, 1.0).b - landAt(w); if (m > best) { best = m; pick = q; } }
-    at = (vec2(c) + 0.1 + 0.8 * pick) * ${CELL}.0 + ${wind} * (k - 0.5) * life * 1.2; wide = 520.0 + 900.0 * b.z; high = 34.0 + 40.0 * b.x; over = 14.0 + 90.0 * a.z * a.z;
+    at = (vec2(c) + 0.1 + 0.8 * pick) * ${CELL}.0 + ${wind} * (k - 0.5) * life * 1.2; wide = 900.0 + 1300.0 * b.z; high = 38.0 + 46.0 * b.x; over = 14.0 + 90.0 * a.z * a.z;
   }
   if (max(abs(at.x), abs(at.y)) > uHalf - 900.0 || here < 0.003) return; float ground = landAt(at), y0 = ground + over;
   if (uCloudSea.w > 0.5 && ground < uCloudSea.y && (y0 > uCloudSea.x - 80.0 || cameraPosition.y > uCloudSea.x - 40.0) && textureLod(uWeather, (at + 32768.0 - uDrift.xy) / 65536.0, 0.0).r > 0.12) return;      // (in a sea of cloud nobody sees a strip of mist, nor through it one that lies under it)
@@ -52,16 +52,16 @@ void main() {
   vec3 in1 = normalize(vec3(from.x, 0.0, from.z) + 1e-4), right = vec3(-in1.z, 0.0, in1.x); float down = clamp(-from.y / dist, 0.0, 1.0); vec3 up = normalize(vec3(0.0, 1.0, 0.0) * (1.0 - 0.8 * down) - in1 * (-1.0) * down * 0.9), p = from + right * position.x * wide * 0.5 + up * position.y * high * (1.0 + 1.6 * down);
   float foot = landAt(at + right.xz * position.x * wide * 0.5); vUv = position.xy; vHow = vec4(b.xz, a.x, (p.y + cameraPosition.y - foot) / 22.0);
   float under = uCloudSea.w > 0.5 ? 1.0 - uCloudSea.z * step(y0, uCloudSea.x) : 1.0; vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y) * under, left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
-  vec3 lit = lightAt(from, y0, step(0.99, under), at) * under * mix(vec3(0.86, 0.89, 0.92), vec3(0.50, 0.49, 0.49), brown);
+  vec3 lit = lightAt(from, y0, step(0.99, under), at) * under * mix(vec3(0.60, 0.63, 0.66), vec3(0.42, 0.41, 0.41), brown);
   vCol = vec4(mix(air, mix(lit, air, 0.30), left), here * smoothstep(180.0, 620.0, dist) * smoothstep(reach, reach * 0.7, dist) * mix(1.0, 0.75, brown));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 export const STRIP_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.8 : 1.0)), a = 1.0 - smoothstep(0.08, 1.0, r); if (a <= 0.0) discard;
+  float r = length(vUv), a = max(1.0 - r * r, 0.0); a *= a; if (a <= 0.0) discard;      // (no edge anywhere: with one it was a lens lying on the wood)
   float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(0.95, 0.085) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g;
-  a *= smoothstep(0.40, 0.80, 0.55 * n + 0.42 * m + 0.24 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), min(a * 1.5, 0.80));
+  a *= smoothstep(0.40, 0.72, 0.55 * n + 0.45 * m) * vCol.a * smoothstep(0.0, 1.6, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), min(a, 0.62));
 }`;
 // Snow off a ridge. In every cell the sharpest crest of five places, if it is high enough to have snow; from there a card down the wind, turned about the wind's own line toward the eye
 export const PLUME_VERT = HEAD + /* glsl */`
