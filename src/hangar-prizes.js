@@ -2,6 +2,7 @@
 // strip, and the way straight to it. Pure thinking, no page. The medal it comes with says what has to be done (src/medals.js);
 // what is counted is counted there; for a mission or flight school the missions part and the school are asked how far off it is.
 import { medalById } from './medals.js';
+import { inWords, missionOf } from './acts.js';
 import { ALL_THIRD } from './airframes-third.js';
 
 // What one still to be won wears in the showroom: near black, a little gloss for the one lamp to draw its edges with (src/hangar-works.js, dim).
@@ -18,15 +19,19 @@ for (const a of ALL_THIRD) WON[a.id] = a.won;
 export const wonKey = id => (id === 'vt70' ? 'prizeWolfsbane' : `won${id[0].toUpperCase()}${id.slice(1)}`);
 
 // "Shoot down 50 enemy jets": the medal's own words, without what else it brings.
+const COMING = /^act-(\d)-/;          // (`prize: 'act-6-first'`: of an act there is not yet)
 export function wonHow(a) {
+  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return `Won in act ${inWords(+act)}`;
   const m = medalById(a?.prize);
   if (!m) return 'Win its medal';
-  return m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
+  const how = m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
+  return how.length > 40 && m.id.startsWith('clear-') ? `Clear ${missionOf(m.id.slice(6))?.name ?? m.name}` : how;          // (a medal that tells the whole mission: its name is enough here)
 }
 const SINKS = { 'sub-down': 'long-arms' };      // (a thing there is only one of, and the mission it is in: src/mission-longarms.js)
 const NONE = { have: 0, need: 0, part: 0, words: 'Not yet', short: 'To win', go: { what: 'fly', words: 'Go and win it' } };
 // { have, need (0: not counted), part (0 to 1), words ("31 of 50"), short ("31/50"), go: { what, id, words } or null }
 export function howFar(a, record, game = {}) {      // (game: { missions, school, store }, any of them missing)
+  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return { ...NONE, words: `Act ${inWords(+act)} is in the making`, short: `Act ${act}`, go: null };
   const m = medalById(a?.prize);
   if (!m) return NONE;
   const list = game.missions?.list ?? [], can = typeof game.missions?.open === 'function', on = (what, id = null, words = 'Go and win it') => ({ what, id, words });

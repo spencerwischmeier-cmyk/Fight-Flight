@@ -63,6 +63,7 @@ export function bombFlies(C, m, dt) {
   if (!there && d > 20 && m.pos.y > land + 2 && m.life > 0) { C.ribbons.feed(m.ribbon, m.pos, C.now, 0.06); return; }
   m.pos.y = Math.max(m.pos.y, land + 2);
   C._end(m);
+  if (W.lands) { W.lands(C, m, T, land); return; }          // (a bomb of an aircraft's own: src/traits/)
   C.groundBlast(m.pos, 2.4, land <= 0);
   C.scars?.add(m.pos, land, land > 0 ? 25 : 34, land > 0 ? 0.35 : 0, land > 0 ? 60 : 16);          // (a crater that smokes for a while; at sea a ring of foam)
   C.emit('bomb', m.pos, T ?? null);

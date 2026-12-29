@@ -4,6 +4,7 @@
 //   sharp   every lock is a missile, the whole stick, every missile answered: S is for flying like this, or better
 //   fair    0.8 of the stick, a missile every 2.5 s at most, three missiles in four answered: an A on a good day
 //   slow    0.6 of the stick, a missile every 5 s, half of them answered: somebody's first week
+//   TRAIT=cl29 in front of it: in that aircraft, with a hand on its trait's button (tools/traitshand.mjs); TRAIT=cl29:0 the same aircraft without
 //   FIRST=1 in front of it flies one pilot only, worse than the slow one: somebody's first hour. BY=slow: one of the three only
 // usage: node tools/missionranks.node.mjs [level,level or all] [flights of each, default 4] [mission id,id: default all; or daily:14, the daily sortie of fourteen days; or rivals, the six duels]
 import * as THREE from 'three';
@@ -71,6 +72,7 @@ if (process.env.BY) for (const k in SKILLS) if (k !== process.env.BY) delete SKI
 if (process.env.FIRST) for (const k in SKILLS) { if (k !== 'slow') delete SKILLS[k]; else SKILLS[k] = { stick: 0.45, wait: 8, flare: 0.25 }; }       // (FIRST=1: somebody's first hour, alone: half the stick, a missile every eight seconds, one warning in four answered)
 const why = {}; { const h = combat._hurt.bind(combat); combat._hurt = (n, w = 'hit') => { const was = combat.player.damage; h(n, w); if (process.env.PARTS === '2' && w === 'crash') console.log(`       crash ${Math.round(n)} in part ${game.missions.run?.phase + 1}, jet ${Math.round(flight.pos.y)} m, ship ${Math.round(combat.fortress.dist)} m off at ${Math.round(combat.fortress.pos.y)} m, ${combat.fortress.phase}, out ${out}, aim ${aim?.fort?.kind ?? aim?.kind}`); why[w] = (why[w] ?? 0) + combat.player.damage - was; }; }       // what the damage came from
 let skill = SKILLS.sharp, shotAt = -99;
+const hand = process.env.TRAIT ? await (await import('./traitshand.mjs')).traitHand(process.env.TRAIT, { game, on, emit, skill: () => skill }) : null;          // (TRAIT=cl29: he flies that one of the third series, and uses what it alone can do; TRAIT=cl29:0 the same without it)
 const met = new Map();       // the missiles seen coming, and whether this pilot answers each
 function fire() { const c = combat; if (c.now - shotAt >= skill.wait) { shotAt = c.now; c.fireMissile(); } }
 function flares() {
@@ -233,13 +235,13 @@ function fly(m, dice) {
   seed(dice); over = out = away = false; aim = null; shotAt = -99; off = 0; met.clear();
   turned = null; sea.reset(); act2.reset();
   world.cloudBetween = m.sky === 'storm' ? deck : m.cruiser ? (a, b) => (turned?.name === 'storm' && combat.now >= turned.at ? deck(a, b) : 0) : () => 0;
-  game.missions.start(m.id);
+  hand?.begin(); game.missions.start(m.id); hand?.begin();
   const c = combat, f = flight, run = game.missions.run, fn = m.act === 2 || m.id === 'white-water' ? act2.of(m) : m.cruiser ? sea.raider(skill === SKILLS.slow ? ['turret', 'launcher', 'radar', 'engine'] : undefined) : m.boat ? sea.catcher() : m.ship ? sea.frost() : m.convoy ? escortPilot : m.gorge ? gorgePilot(skill === SKILLS.sharp ? 105 : skill === SKILLS.fair ? 125 : 145) : m.low ? lowPilot(skill === SKILLS.sharp ? 110 : skill === SKILLS.fair ? 135 : 160) : m.fort ? hunter : pilot;
   for (const k in why) delete why[k];
   let now = 0, was = -1, begun = [];
   while (!run.over && now < 1500) {
     if (run.phase !== was) { was = run.phase; begun.push(clock(now)); }
-    fn(); inp.x *= skill.stick; inp.y *= skill.stick;
+    fn(); inp.x *= skill.stick; inp.y *= skill.stick; hand?.step(); const dt = 1 / 60 * (hand?.slow ?? 1);
     f.update(dt, c.player.dead ? still : inp);
     if (m.gorge || m.rival) {
       f.rocky = !c.player.dead && rock.judge(between(game.scenery.gorge, f.pos), now);

@@ -893,7 +893,7 @@ function makeStage() {
 }
 // everything at rest: what turns the moving parts of a parked aircraft
 // (and the undercarriage down: a parked aircraft stands on its wheels)
-const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, fold: 0 };          // (the weapon bay stands open, so its missiles are seen)
+const REST = { pitch: 0, roll: 0, yaw: 0, sweep: 0, brake: 0, flap: 0, thrust: 0, gear: 1, bay: 1, hook: 0, squat: 0, bar: 0, press: 0, dip: 0, spin: 0, spinN: 0, fold: 0, trait: 0 };          // (the weapon bay stands open, so its missiles are seen)
 const UP = new THREE.Vector3(0, 1, 0), ACROSS = new THREE.Vector3(1, 0, 0);
 // How many painted sets are kept on the graphics card for going back to (see setPaint).
 // One point of colour, of finish and of level skin: what an aircraft wears while its own sheets are being painted.
@@ -1491,7 +1491,7 @@ export class Jet {
       // carried back through the whole chain of hinges to where it lies stowed)
       const carrier = (t => { while (t.by && !t.by.gear && model.moverByName[t.parent]) t = model.moverByName[t.parent]; return t; })(tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a))), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
-      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      for (const p of G) if (p.z < z0 + 0.3 && p.x > -0.5) { foot.add(p); n++; }      // (of two hulls' nose wheels the right one)
       foot.multiplyScalar(1 / n);
       const down = poseOf(model, { gear: 1 }, {});
       const probe = (x, y, z) => { const p = new THREE.Vector3(x, y, z); p.on = carrier.name; return anchorNow(model, down, p, new THREE.Vector3()); };
@@ -1503,7 +1503,7 @@ export class Jet {
     } else if (G.length >= 3 && legs.length) {
       const leg = legs.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
-      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      for (const p of G) if (p.z < z0 + 0.3 && p.x > -0.5) { foot.add(p); n++; }      // (of two hulls' nose wheels the right one)
       foot.multiplyScalar(1 / n);
       const down = Math.min(leg.max ?? 9, Math.max(-(leg.max ?? 9), typeof leg.by.gear === 'number' ? leg.by.gear : leg.by.gear[1]));
       const at = foot.sub(leg.rest).multiplyScalar(0.26).add(leg.rest); at.y += 0.06; at.z -= 0.16;

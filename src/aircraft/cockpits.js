@@ -613,10 +613,10 @@ export function* cockpitSteps(id, model) {
   // ---- two small mirrors on short arms from the windscreen's bow, a little over level and outside the 25 degrees that
   // stay clear. What is in them is painted: sky, a pale line of horizon, the sea, and one of this aircraft's fins.
   if (front1) {
-    // (as far forward as the glass is wide enough for one to clear the view ahead)
+    // (as far forward as the glass is wide enough for one to clear the view ahead; `mirrors` in a row: no further round than so many degrees, under a very wide glass)
     const wideAt = (z, y) => { const c = sill(z); return c.w * Math.sqrt(Math.max(0, 1 - ((y - c.y) / Math.max(c.top - c.y, 0.05)) ** 2)) * 0.95; }, WIDE = 0.112;
     let z = front1.z + 0.035, x0 = 0, x1 = 0, y = 0;
-    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = wideAt(z, y) - 0.012; x0 = x1 + z * WIDE; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
+    for (; z < -0.24; z += 0.01) { y = -z * Math.tan(3.8 * DEG); x1 = Math.min(wideAt(z, y) - 0.012, S.mirrors ? -z * Math.tan(S.mirrors * DEG) : 9); x0 = x1 + z * WIDE; if (x0 > -z * Math.tan(25.6 * DEG)) break; }
     const high = -z * 0.029;
     let edge = null;                                   // how far out the bow is there, brought to the mirrors' own distance
     { const e = y / -z, a = front1.rows.map(r => [Math.abs(r[3][0]) / -front1.z, r[3][1] / -front1.z]);

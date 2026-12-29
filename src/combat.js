@@ -397,7 +397,7 @@ export class Combat {
   get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
   get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site && !e.fort) n++; return n; }    // ground targets standing
   get sites() { return this.enemies.filter(e => e.site && !e.fort && e.alive); }
-  get reach() { return this.up?.eyes ?? 1; }      // how much further out this aircraft locks on than the first jet (its `eyes`)
+  get reach() { return (this.up?.eyes ?? 1) * (this.trait?.reach ?? 1); }      // how much further out this aircraft locks on than the first jet (its `eyes`)
   // (an aircraft that is hard to see, `up.quiet`, is locked on to that much slower: the one number of the rules it changes)
   get fair() {
     const F = FAIR[this.level.id] ?? FAIR.normal, q = this.up?.quiet ?? 1;
@@ -1134,7 +1134,7 @@ export class Combat {
     } else {
       // who it is after: the player, or a friend that is plainly nearer or is shooting at it (looked at again every few seconds)
       // (with no friends in the sky none of this runs, and the fight is what it always was)
-      if (this.friendsUp > 0 && !e.ace) {          // (a named ace has come for the player and nobody else)
+      if ((this.friendsUp > 0 || e.prey) && !e.ace) {          // (a named ace has come for the player and nobody else)
         if (((e.preyT = (e.preyT ?? 0) - dt)) <= 0) { e.preyT = 3 + Math.random() * 2; e.prey = this._prey(e, dist); }
         if (e.prey && e.prey.alive && !e.prey.home) { Q = T = e.prey; toP.subVectors(Q.pos, e.pos); dist = toP.length(); } else e.prey = null;
       }
@@ -1481,11 +1481,11 @@ export class Combat {
     const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
-    this.targetHidden = near && !t.bright && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
+    this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
     const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed;
-    this.lock = clamp(this.lock + (can ? dt / A.time * (t.k.shy ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
+    this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
 
@@ -1502,7 +1502,7 @@ export class Combat {
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > Math.min(W.range * this.reach, e.k.lockFrom ?? 1e9) || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -1514,7 +1514,7 @@ export class Combat {
     let n = 0;
     for (const e of this.enemies) {
       if (!e.alive) { e.spLock = 0; continue; }
-      if (on && e.spCan) e.spLock = Math.min(1, e.spLock + dt / W.time * (e.k.shy ? e.k.shy(this, e, e.dist) : 1));          // foes: end foes
+      if (on && e.spCan) e.spLock = Math.min(1, e.spLock + dt / W.time * (this.trait?.quick ?? 1) * (e.k.shy && !this.trait?.sees ? e.k.shy(this, e, e.dist) : 1));          // foes: end foes
       else if (e.spLock > 0) e.spLock = Math.max(0, Math.min(e.spLock, 0.99) - dt * 2.5);
       if (e.spLock >= 1) n++;
     }
@@ -1758,7 +1758,7 @@ export class Combat {
           const r = e.site ? e.k.radius : GUN.radius * clamp(e.size, 1, 2), by = _c.distanceToSquared(e.pos);          // a big jet is a big target (a small one is not made any harder)
           if (by > r * r) { if (!t.by && !e.site && u > 0 && u < 1 && by < NEAR_MISS * NEAR_MISS) this._rattled(e); continue; }
         }
-        t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by); e.hitT = this.now + 0.1;
+        t.alive = false; e.hp -= (t.by ? FRIEND_ROUND : t.dmg || GUN.damage * (this.up.gun ?? 1)) * this._side(e, t.vel, t.by) * (t.by || !this.trait ? 1 : this.trait.worth(e, 'gun')); e.hitT = this.now + 0.1;
         if (e.ship) steelRound(this, _c, t.fat || 1); else this._strike(_c, t.fat || 1, e.vel, e);
         if (!t.by) { this.emit('gunhit', _c, e); if (!e.ship) this._rattled(e); }
         if (e.hp <= 0) { this.ends.struck.copy(_c); this.ends.struckAt = this.now; this._kill(e, 'gun', t.by); }
@@ -1832,7 +1832,7 @@ export class Combat {
   _ask(e, dist, toP, good, hold, dt) {
     const T = this.threat, F = this.fair, P = this.player, f = this.flight;
     if (T && T.by !== e) return false;
-    if (P.dead || P.invuln > 0) return false;
+    if (P.dead || P.invuln > 0 || this.trait?.unseen) return false;
     const rec = P.vel.dot(toP) / Math.max(dist, 1);
     if (!T) {
       if (!good || f.stalled || this.now < this.restAt - F.lock || this.inbound >= this.level.inbound || !this._reach(dist, rec) || this.hidden(e.pos, P.pos)) return false;
@@ -2038,6 +2038,7 @@ export class Combat {
   // (by: the friend whose round it was, if it was not the player's)
   _hitEnemy(e, damage, how = 'missile', by = null) {
     if (!e.alive || (e.shut && (e.kind === 'dock' || e.kind === 'dome'))) return;          // foes: (a ship behind shut gates) end foes
+    if (!by && this.trait) damage *= this.trait.worth(e, how);          // (what the aircraft's trait makes of his hits: src/traits.js)
     if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
     if (e.fort && e.own?.takes) damage = e.own.takes(e, damage);          // (a part behind iron: src/keeper.js)
     e.hp -= damage; e.hitT = this.now + 0.14;
@@ -3138,6 +3139,7 @@ export class Combat {
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
     for (const e of this.enemies) if (e.ship && !e.site && e.alive) funnelSmoke(S, e, cam, now, this.ribbons.wind);          // foes: end foes
+    this.trait?.glow(S, cam, now);          // (what the aircraft's trait lights up: src/traits.js)
     this._drawParts(S, cam, now); surfaceFires(S, this, cam, now, 2);          // (a depot's flames last: they stand in front of the smoke of its own blasts)
     S.finish(); this.fireLight.finish(this); this.scars.bodies.finish(this.scars.warm);
     if (this.plume) {

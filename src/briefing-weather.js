@@ -9,7 +9,7 @@ const { sin, cos, min, max, sqrt, hypot, PI } = Math, dice = s => () => { s = (s
 // how each of them looks: dark side, lit side, how thick, how the light in it is coloured, how often it comes (0: never), how fast it turns
 const LOOKS = {
   storm: { low: [0.006, 0.034, 0.052], high: [0.30, 0.68, 0.82], thick: 0.92, spark: [1.5, 2.2, 2.7], often: 0.46, turn: -0.055, fine: 1.0 },
-  rain: { low: [0.018, 0.070, 0.092], high: [0.46, 0.70, 0.78], thick: 0.92, spark: [1.3, 1.9, 2.3], often: 0.10, turn: 0, fine: 1.5 },
+  rain: { low: [0.018, 0.060, 0.078], high: [0.20, 0.34, 0.40], thick: 0.55, spark: [1.3, 1.9, 2.3], often: 0.10, turn: 0, fine: 1.5 },
   snow: { low: [0.060, 0.150, 0.185], high: [0.62, 0.82, 0.90], thick: 0.80, spark: [0, 0, 0], often: 0, turn: 0, fine: 1.5 },
   fog: { low: [0.075, 0.190, 0.230], high: [0.40, 0.64, 0.72], thick: 0.62, spark: [0, 0, 0], often: 0, turn: 0, fine: 1.1 },
   sand: { low: [0.105, 0.046, 0.024], high: [1.02, 0.63, 0.30], thick: 0.90, spark: [2.4, 1.7, 0.9], often: 0.34, turn: 0, fine: 1.3 },

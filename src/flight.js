@@ -190,16 +190,17 @@ export class Flight {
   // says whether a ship is close), SEA_FLOOR over open water. It never jumps, except onto FLOOR over land itself.
   _floorNow(dt, land) {
     if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
-    if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp(RIVER_FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
+    if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp((this.ski || RIVER_FLOOR) - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
     if (land > SHORE && this.leafy) return this.floor += clamp(FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // (and from the river over the trees on its bank with no jump)
     if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
     let want = SEA_FLOOR;
     const x = this.pos.x, z = this.pos.z, g = this.ground;
-    if (this.crowded && this.crowded(x, z)) want = FLOOR;
+    if (!this.ski && this.crowded && this.crowded(x, z)) want = FLOOR;
     else if (g) {
       const p = this.path, v = this.speed, flat = Math.hypot(p.x, p.z) || 1, wx = -p.z / flat * WING_LOOK, wz = p.x / flat * WING_LOOK;
-      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE) want = FLOOR;
+      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || !this.ski && (g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE)) want = FLOOR;
     }
+    if (this.ski && want === SEA_FLOOR) want = this.ski;          // (on its ski: src/traits/sk62.js)
     this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
     return this.floor;
   }
@@ -253,13 +254,16 @@ export class Flight {
     f.vector = typeof fly?.vector === 'number' && fly.vector >= 0 && fly.vector <= 1 ? fly.vector : 0;
     this._retune();
   }
+  // What an aircraft's trait lends it for as long as it works (src/traits.js), on top of all that: { top, thrust, turn, roll, drag, stall }, each a multiplier; nothing, or {}, takes it back.
+  lend(m) { const x = this.lent ??= {}; for (const k of ['top', 'thrust', 'turn', 'roll', 'drag', 'stall']) x[k] = m?.[k] > 0 ? m[k] : 1; this._retune(); }
   _retune() {
-    const e = this._lv[0], a = this._lv[1], t = this.tune, f = this.frame;
+    const e = this._lv[0], a = this._lv[1], t = this.tune, f = this.frame, x = this.lent;
     t.top = ENGINE.top[e] * f.top; t.thrust = ENGINE.thrust[e] * f.thrust; t.turn = AGILITY.turn[a] * f.turn; t.roll = AGILITY.roll[a] * f.roll;
     t.mass = f.mass; t.stall = f.stall; t.grip = f.grip; t.vector = f.vector;
     t.lag = Math.pow(f.mass, 1.8);               // how much later the airframe answers the stick (1.3 takes about 1.6 times as long)
     t.drag = 2 - f.grip;                         // what a hard turn costs in speed
-    this.stallSpeed = STALL * f.stall;
+    if (x) { t.top *= x.top; t.thrust *= x.thrust; t.turn *= x.turn; t.roll *= x.roll; t.drag *= x.drag; t.stall *= x.stall; }
+    this.stallSpeed = STALL * t.stall;
   }
 
   // Back to straight and level on the same heading.

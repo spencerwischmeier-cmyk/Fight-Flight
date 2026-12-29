@@ -5,7 +5,7 @@
 // A page that a test drives (navigator.webdriver) keeps the short way of before (Free flight flies at once, a mission's row
 // opens its briefing) unless the address says ?menus=1.
 import { game, on } from './game.js';
-import { AIRFRAMES, airframeById, bars, forSale, prizeOf } from './airframes.js';
+import { AIRFRAMES, airframeById, bars, forSale, prizesOf } from './airframes.js';
 import { jetPic, SHEET } from './jet-pics.js';
 import { areaOf } from './areas/areas.js';
 import { WORLD } from './island-shape.js';
@@ -198,12 +198,12 @@ export function installMenus({ enemies = () => true, takeoff = () => '1' } = {})
   function tell(b) {
     const id = idOf(b); if (!show || !id || !b) return; show.classList.remove('shut');
     at = b; for (const x of $('mission-rows').children) x.classList.toggle('on', x === b);
-    const m = M()?.about?.(id), win = m && prizeOf(`clear-${id}`);
+    const m = M()?.about?.(id), win = m ? prizesOf(`clear-${id}`).filter(a => !P()?.owns?.('jet', a.id)) : [];
     $('ml-sub').textContent = m ? [m.place, m.hour ?? SKY[m.sky]?.[0], m.kind].filter(Boolean).join(' · ') : 'Against the clock';
     $('ml-name').textContent = m?.name ?? 'Proving flights'; const foe = foeOf(id); if (foe) $('ml-name').insertAdjacentHTML('afterbegin', foe.badge);          // (his badge before his name: his aircraft is in the photograph)
     $('ml-say').textContent = m?.blurb?.replace(/\b([A-Z]{2}-)(\d)/g, '$1\u2060$2') ?? 'Four short courses against the clock, each with its medal times. Every aircraft keeps its own best.';          // ("CJ-3" stays on one line)
     $('ml-best').textContent = m ? (m.rank ? `Best rank ${m.rank}${m.time ? `, ${m.time}` : ''}` : m.beaten ? `Beaten in ${m.beaten}` : 'Not flown yet') : '';
-    $('ml-win').textContent = win && !P()?.owns?.('jet', win.id) ? `Wins the ${win.name}` : '';
+    $('ml-win').textContent = win.length ? `Wins the ${win.length > 1 ? win.map(a => a.short).join(' and the ') : win[0].name}` : '';
     $('ml-open').textContent = id === 'prove' ? 'Open' : 'Briefing'; picture($('ml-pic'), m ? pictureOf(m) : skyPic('noon')); chart($('ml-chart'), m?.at, m?.area);
   }
   // (the line by its name is one line: "Ashwing: 10 of 10 cleared", the campaign's being complete is said by the button of its report)
