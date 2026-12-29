@@ -23,6 +23,9 @@ export async function traitHand(what, { game, on, emit, skill }) {
     wr35() { let want = false; if (f.pos.y < 900) for (const e of C.enemies) if (e.alive && e.ship) { v.subVectors(e.pos, f.pos); const h = Math.max(20, -v.y), r = T.kit.range(h), d = Math.hypot(v.x, v.z), side = Math.abs(v.x * f.forward.z - v.z * f.forward.x); if (v.x * f.forward.x + v.z * f.forward.z > 0 && d < r + 420 && d > r - 60 && side < 45) want = true; } if (want && !held && T.state === 'ready') { key(true); held = 1; } else if (!want && held) { key(false); held = 0; } },
     ft83() { const c = comes(); if (c && T.state === 'ready' && c.d < 1400 && sure(c.m)) press(); },
     br83() { if (!held && T.state === 'ready' && C.target?.alive && C.target.dist < 4500) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; const x = ahead(); if (!T.on) { key(false); held = 0; } else if (held > 1.35 && x && x.d < 4000 && x.off < T.num('help', 1.5) * 0.9) { key(false); held = 0; } } },
+    mw46() { const x = ahead(); if (!T.on && T.state === 'ready' && x && !x.t.ship && x.d > 900 && x.off < 12) press(); else if (T.on && x && (x.d < 420 || x.off > 40)) press(); },
+    ag83() { const r = T.kit?.ring; if (T.state === 'ready' && r?.on && r.who && r.who.hp > 60) press(); },
+    pr87() { if (T.state === 'ready' && f.pos.y < 5500 && !C.target?.ship && near(6000) > 1) press(); },
   };
   let uses = 0; on('trait', (i, w) => { if (w === 'on') uses++; });
   return { T, a, get uses() { return uses; }, get slow() { return T.slow; }, begin() { uses = 0; held = 0; answered.clear(); f.setAirframe(a.fly); C.setUpgrades(null, fighting(a)); C._rearm?.(); }, step() { if (use === '1' && T.here && !C.player.dead) HAND[id]?.(); } };

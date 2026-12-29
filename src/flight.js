@@ -190,7 +190,7 @@ export class Flight {
   // says whether a ship is close), SEA_FLOOR over open water. It never jumps, except onto FLOOR over land itself.
   _floorNow(dt, land) {
     if (this.agl > LOW_LOOK) return this.floor = FLOOR;        // high up: nothing to ask, and the way down starts from the old floor
-    if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp(RIVER_FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
+    if (this.wet?.(this.pos.x, this.pos.z)) return this.floor += clamp((this.ski || RIVER_FLOOR) - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // over a river of another country: lower than the trees on its banks stand (src/river-run.js)
     if (land > SHORE && this.leafy) return this.floor += clamp(FLOOR - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);      // (and from the river over the trees on its bank with no jump)
     if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
     let want = SEA_FLOOR;
@@ -200,6 +200,7 @@ export class Flight {
       const p = this.path, v = this.speed, flat = Math.hypot(p.x, p.z) || 1, wx = -p.z / flat * WING_LOOK, wz = p.x / flat * WING_LOOK;
       if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE) want = FLOOR;
     }
+    if (this.ski && want === SEA_FLOOR) want = this.ski;          // (on its ski: src/traits/sk62.js)
     this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
     return this.floor;
   }

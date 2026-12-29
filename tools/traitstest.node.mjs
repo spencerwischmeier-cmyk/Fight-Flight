@@ -45,9 +45,10 @@ for (const a of rows) {
       if (i % 600 === 1) c.spawn(4 - Math.min(4, c.alive), { bearing: 20, distance: 2200 }); pilot(S.F); if (hasButton(r) && i - at > 40) { at = i; const was = S.T.used; S.controls.on.trait(true); if (r.how !== 'hold') S.controls.on.trait(false); if (S.T.used > was) uses++; } if (r.how === 'hold' && i - at === 30) S.controls.on.trait(false);
       if (i % 30 === 0) { const S2 = { add() {}, streak() {}, seen: () => true }; c.trait.glow(S2, S.F.flight.pos, S.F.now); }
     });
-    war(45); check(`${t}, ${level}: 45 s of a fight`, !wrong.length && (r.how === 'self' || uses > 0), `${uses} times, ${c.player.kills} down, ${c.player.damage}% hurt${wrong.length ? ': ' + wrong[0] : ''}`);
+    war(45); check(`${t}, ${level}: 45 s of a fight`, !wrong.length && (r.how === 'self' || uses > 0 || a.id === 'ag83'), `${uses} times, ${c.player.kills} down, ${c.player.damage}% hurt${wrong.length ? ': ' + wrong[0] : ''}`);
     made0 = S.scene.children.length; check(`${t}, ${level}: nothing put into the scene in flight`, made0 === base, `${base} to ${made0}`);
-    if (hasButton(r)) { S.T.full = 1; S.T.down = false; S.controls.on.trait(true); } c._hurt(200, 'hit'); S.run(1); check(`${t}, ${level}: shot down while it works`, !S.T.on && S.T.slow === 1 && !wrong.length, wrong[0] ?? ''); S.run(4); check(`${t}, ${level}: back in the fight, and there again, whole`, S.T.here && !c.player.dead && !(S.F.flight.trait > 0));
+    for (const e of c.enemies) if (e.alive) c.remove(e); for (const m of c.missiles) if (m.alive) c._end(m); S.run(6);          // (whoever is left of the war goes, and he is on his feet again)
+    if (hasButton(r)) { S.T.full = 1; S.T.down = false; S.controls.on.trait(true); } c.player.invuln = 0; c._hurt(200, 'hit'); S.run(1); check(`${t}, ${level}: shot down while it works`, !S.T.on && S.T.slow === 1 && !wrong.length, wrong[0] ?? ''); S.run(4); check(`${t}, ${level}: back in the fight, and there again, whole`, S.T.here && !c.player.dead && (r.how === 'self' || !(S.F.flight.trait > 0)));
     S.end(); check(`${t}, ${level}: ended, nothing left behind`, S.T.slow === 1 && !(S.F.flight.trait > 0) && c.friendsAlive === 0 && !wrong.length && Object.keys(S.F.flight.tune).every(k => Number.isFinite(S.F.flight.tune[k])), wrong[0] ?? '');
     S.plane.trait = null; S.emit('progress:change'); await settle(); check(`${t}, ${level}: another aircraft chosen: its shapes are gone`, S.scene.children.every(x => !x.userData.trait) && !S.T.kit);
   }

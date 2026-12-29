@@ -20,6 +20,7 @@
 //   tick(dt, on)       every step of the fight, on: is it at work          stop(why)   its time is up ('time'), T.finish() was called ('done'), it was let go ('let go'), or it had to ('down', 'landing', 'end')
 //   kill(e, how, far)  he has brought one down          struck(damage)   he was hit          launched(m)   somebody let a missile go
 //   worth(e, how)      how many times as hard his hit on that one is, 1 as ever (how: 'gun', 'missile', ...)
+//   sees  unseen  reach  quick    (getters) his locks see through cloud and leaves; nobody can lock on to him; how much further, and how much sooner, his own do
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
 //   drain              (a getter) 0 to 1: the colour goes out of the picture
 //   slow               (a getter) how fast time goes, 1 as ever          fill   (a getter, for 'self') 0 to 1, the bar in the readouts
@@ -36,6 +37,8 @@ const FROM = {
   ts19: () => import('./traits/ts19.js'), cl29: () => import('./traits/cl29.js'), td28: () => import('./traits/td28.js'),
   hl12: () => import('./traits/hl12.js'), or66: () => import('./traits/or66.js'), lv94: () => import('./traits/lv94.js'),
   wr35: () => import('./traits/wr35.js'), ft83: () => import('./traits/ft83.js'), br83: () => import('./traits/br83.js'),
+  eb70: () => import('./traits/eb70.js'), sk62: () => import('./traits/sk62.js'), th92: () => import('./traits/th92.js'),
+  mw46: () => import('./traits/mw46.js'), ag83: () => import('./traits/ag83.js'), pr87: () => import('./traits/pr87.js'),
 };
 export const TRAIT_IDS = Object.keys(FROM);
 const got = new Map(), asked = new Map(), later = ms => new Promise(r => setTimeout(r, ms));
@@ -161,7 +164,7 @@ export function installTraits(game, on, emit) {
   const T = game.traits = new Traits(game, emit), { controls, store } = game, doc = globalThis.document, $ = id => doc?.getElementById?.(id) ?? null;
   const plane = () => { const p = game.progress; return p?.flying ?? airframeById(p?.record?.selected?.jet); };
   const fit = () => { const a = plane(); T.wear(a?.id, a?.trait).catch(e => console.error('No trait:', e)); };
-  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); }, worth: (e, how) => (T.here && T.kit.worth ? T._call('worth', e, how) ?? 1 : 1) };
+  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); }, get sees() { return T.here && !!T.kit.sees; }, get unseen() { return T.here && !!T.kit.unseen; }, get reach() { return T.here ? T.kit.reach ?? 1 : 1; }, get quick() { return T.here ? T.kit.quick ?? 1 : 1; }, worth: (e, how) => (T.here && T.kit.worth ? T._call('worth', e, how) ?? 1 : 1) };
   // the round button over Flare, and the line in the readouts
   const flare = $('flare'), real = typeof doc?.createElement === 'function' && typeof flare?.after === 'function', btn = real ? doc.createElement('button') : null, line = real && $('s-sp')?.after ? doc.createElement('span') : null;
   if (btn) {

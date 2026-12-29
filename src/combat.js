@@ -397,7 +397,7 @@ export class Combat {
   get ships() { return this.enemies.filter(e => e.ship && !e.site && e.alive); }
   get sitesAlive() { let n = 0; for (const e of this.enemies) if (e.alive && e.site && !e.fort) n++; return n; }    // ground targets standing
   get sites() { return this.enemies.filter(e => e.site && !e.fort && e.alive); }
-  get reach() { return this.up?.eyes ?? 1; }      // how much further out this aircraft locks on than the first jet (its `eyes`)
+  get reach() { return (this.up?.eyes ?? 1) * (this.trait?.reach ?? 1); }      // how much further out this aircraft locks on than the first jet (its `eyes`)
   // (an aircraft that is hard to see, `up.quiet`, is locked on to that much slower: the one number of the rules it changes)
   get fair() {
     const F = FAIR[this.level.id] ?? FAIR.normal, q = this.up?.quiet ?? 1;
@@ -1481,11 +1481,11 @@ export class Combat {
     const A = this.aim, reach = A.lock === 'multi' || A.lock === 'single' || A === MSL ? Math.min(A.range * this.reach, t.k.lockFrom ?? 1e9) : 0;          // (lockFrom: a boss is fought from near by: src/fortress.js)
     // (targetHidden is cloud, which the display and the radio call by name; targetLand is a hill in the way)
     const near = dist < reach * 1.5;
-    this.targetHidden = near && !t.bright && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
+    this.targetHidden = near && !t.bright && !this.trait?.sees && this.world.cloudBetween(P.pos, t.pos) > 1.1;          // (bright: Mission 10's burning core shows through the cloud)
     this.targetLand = near && !this.targetHidden && !!this.landBetween?.(P.pos, this._top(t));
     this.targetJammed = hiddenByJam(this, t, dist, this.locked);          // (a jammer flying near it: see big-foes.js)
     const can = !P.dead && dist < reach && cos > Math.cos(this.locked ? A.keep : A.cone) && !this.targetHidden && !this.targetLand && !this.targetJammed;
-    this.lock = clamp(this.lock + (can ? dt / A.time * (t.k.shy ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
+    this.lock = clamp(this.lock + (can ? dt / A.time * (this.trait?.quick ?? 1) * (t.k.shy && !this.trait?.sees ? t.k.shy(this, t, dist) : 1) : -dt * 2.5), 0, 1);          // foes: (shy: slower to lock, down near the ground) end foes
     if (!can) { if (this.locked && !P.dead) this.emit('lockLost', t); this.locked = false; } else if (this.lock >= 1) this.locked = true;
   }
 
@@ -1502,7 +1502,7 @@ export class Combat {
         _a.subVectors(e.pos, P.pos);
         const d = _a.length(), cos = _a.dot(P.fwd) / Math.max(d, 1);
         if (d > Math.min(W.range * this.reach, e.k.lockFrom ?? 1e9) || cos < Math.cos(e.spLock >= 1 ? W.keep : W.cone)) continue;
-        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
+        if ((e.spT -= dt) <= 0) { e.spT = 0.25; e.spHid = this.trait?.sees ? !!this.landBetween?.(P.pos, this._top(e)) : this.hidden(P.pos, this._top(e)); }       // cloud is looked for four times a second, not every frame
         if (e.spHid || hiddenByJam(this, e, d, e.spLock >= 1)) continue;
         e.spScore = Math.acos(clamp(cos, -1, 1)) + d / 30000 - (e === this.target ? 1 : 0) - (e.spLock >= 1 ? 0.2 : 0);
         list.push(e);
@@ -1514,7 +1514,7 @@ export class Combat {
     let n = 0;
     for (const e of this.enemies) {
       if (!e.alive) { e.spLock = 0; continue; }
-      if (on && e.spCan) e.spLock = Math.min(1, e.spLock + dt / W.time * (e.k.shy ? e.k.shy(this, e, e.dist) : 1));          // foes: end foes
+      if (on && e.spCan) e.spLock = Math.min(1, e.spLock + dt / W.time * (this.trait?.quick ?? 1) * (e.k.shy && !this.trait?.sees ? e.k.shy(this, e, e.dist) : 1));          // foes: end foes
       else if (e.spLock > 0) e.spLock = Math.max(0, Math.min(e.spLock, 0.99) - dt * 2.5);
       if (e.spLock >= 1) n++;
     }
@@ -1832,7 +1832,7 @@ export class Combat {
   _ask(e, dist, toP, good, hold, dt) {
     const T = this.threat, F = this.fair, P = this.player, f = this.flight;
     if (T && T.by !== e) return false;
-    if (P.dead || P.invuln > 0) return false;
+    if (P.dead || P.invuln > 0 || this.trait?.unseen) return false;
     const rec = P.vel.dot(toP) / Math.max(dist, 1);
     if (!T) {
       if (!good || f.stalled || this.now < this.restAt - F.lock || this.inbound >= this.level.inbound || !this._reach(dist, rec) || this.hidden(e.pos, P.pos)) return false;
