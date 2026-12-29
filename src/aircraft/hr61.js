@@ -33,15 +33,15 @@ const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.04 : -0.74, x1: s > 0 ? 0.74 : -0
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, xs = far ? [0, 0.08, 0.35, 0.8, 1.2, 1.8, JOINT] : plain ? [0, 0.04, 0.12, 0.28, 0.5, 0.75, 1.0, 1.35, 1.85, JOINT] : [0, 0.02, 0.05, 0.1, 0.17, 0.26, 0.36, 0.47, 0.59, 0.71, 0.82, 0.93, 1.04, 1.16, 1.32, 1.52, 1.78, 2.08, 2.38, JOINT], k = far ? 8 : plain ? 14 : 30;
-  const skin = across(MOON, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
-  yield;
+  const skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  for (const side of [1, -1]) { skin.push(...across(MOON, { xs, K: k, uvTop: F.uvTop, uvBottom: F.uvBottom, sides: [side] })); yield; }
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s);
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, 5.8, TIP_X] }).fixed);
     else for (const [name, spans, cut, drive] of [
       ['flaperon', [JOINT - 0.002, 2.76, 3.78, 3.86], INNER, { pitch: -19 * DEG, roll: -s * 9 * DEG, flap: 8 * DEG, max: 28 * DEG }],
-      ['elevon', [3.86, 3.94, 4.86, 4.93], OUTER, { pitch: -15 * DEG, roll: -s * 22 * DEG, max: 33 * DEG }],
-      ['split', [4.93, 5.0, 5.66, 5.8, 5.98, ...tipSpans(TIP_X, 0.34)], CLAM, null]]) {
+      ['elevon', [plain ? 3.82 : 3.86, 3.94, 4.86, 4.93], OUTER, { pitch: -15 * DEG, roll: -s * 22 * DEG, max: 33 * DEG }],
+      ['split', [plain ? 4.89 : 4.93, 5.0, 5.66, 5.8, 5.98, ...tipSpans(TIP_X, 0.34)], CLAM, null]]) {
       const w = F.wingPanel({ sign: s, at, k, spans, cut }), o = w.hinge.origin; skin.push(...w.fixed.map(g => relit(g, MOON))); dark.push(...w.dark);
       if (drive) { relit(w.moving, MOON, [o.x, o.y, o.z]); F.mover(out, name + side, w.moving, o, w.hinge.axis, drive); }
       else { w.moving.dispose(); for (const h of [1, -1]) F.mover(out, (h > 0 ? 'splitUp' : 'splitDown') + side, F.halfFoil({ at, a: cut.a, b: cut.b, frac: cut.frac, normal: [0, 1, 0], side: h, origin: o }), o, w.hinge.axis, { yaw: s > 0 ? [0, -h * OPEN] : [h * OPEN, 0], brake: -h * 34 * DEG, max: OPEN + 34 * DEG }); }

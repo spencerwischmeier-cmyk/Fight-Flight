@@ -39,10 +39,11 @@ const slope = (Y, z, x, w, z0, z1) => { const e = 3e-3, a = Math.max(-w + 1e-3, 
 export function light(L, z, x, side) {
   const w = L.wide(z), px = clamp(x, -w + 0.006, w - 0.006), [a, b] = slope(side > 0 ? L.body.topY : L.body.bottomY, z, w > 0.012 ? px : 0, w, L.nose, L.tail), l = Math.hypot(a, 1, b); return [a / l * side, side / l, b / l * side];
 }
+// (`sides`: [1] the top alone, [-1] the bottom: a step of its own for each while the game runs)
 // The rows of the body's sheet: `fore` of them from the nose to where the wing begins, then one at each of the outer wing's own lines along the chord (K), then `aft` to the tail.
-export function sheets(L, { fore = 26, aft = 12, K: k = 28, cols = 37, uvTop, uvBottom, bias = 1.35, more = [] }) {
+export function sheets(L, { fore = 26, aft = 12, K: k = 28, cols = 37, uvTop, uvBottom, bias = 1.35, more = [], sides = [1, -1] }) {
   const zs = [...Array.from({ length: fore }, (_, i) => lerp(L.nose, L.zj, (i / fore) ** bias)), ...Array.from({ length: k + 1 }, (_, i) => lerp(L.zj, L.zk, 0.5 - 0.5 * Math.cos(Math.PI * i / k))), ...Array.from({ length: aft }, (_, i) => lerp(L.zk, L.tail, (i + 1) / aft)), ...more].sort((a, b) => a - b);
-  return [1, -1].map(side => {
+  return sides.map(side => {
     const Y = side > 0 ? L.body.topY : L.body.bottomY, rows = zs.map(z => Array.from({ length: cols }, (_, c) => { const x = L.fus(z).w * Math.cos(Math.PI * (1 - c / (cols - 1))); return [x, Y(z, x), z]; }));
     const g = K.surface(rows, (x, y, z) => (side > 0 ? uvTop : uvBottom)(x, z), [0, side, 0]), N = g.attributes.normal; let i = 0;
     for (const r of rows) for (const [x, , z] of r) N.setXYZ(i++, ...light(L, z, x, side)); return g;
@@ -86,9 +87,9 @@ export function vee({ edge, front = null, rear, joint, thick, lie, droop = null,
   return { le, te, wide, fus, at, foil, mid, joint, share, nose, tail, body: { fus, sec: fus, topY, bottomY, noseZ: nose, tailZ: tail } };
 }
 // Its skin between the two joints, laid across: a row of points along the chord at each of `xs` (metres out, from 0), closest together at both edges. `cs`: more places along the chord
-export function across(L, { xs, K: k = 28, uvTop, uvBottom, Y = null }) {
+export function across(L, { xs, K: k = 28, uvTop, uvBottom, sides = [1, -1] }) {
   const all = [...xs.filter(x => x > 0).reverse().map(x => -x), ...xs], cs = Array.from({ length: k + 1 }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * i / k));
-  return [1, -1].map(side => {
+  return sides.map(side => {
     const H = side > 0 ? L.body.topY : L.body.bottomY, rows = all.map(x => cs.map(c => { const z = lerp(L.le(x), L.te(x), c); return [x, H(z, x), z]; })), g = K.surface(rows, (x, y, z) => (side > 0 ? uvTop : uvBottom)(x, z), [0, side, 0]), N = g.attributes.normal; let i = 0;
     for (const r of rows) for (const [x, , z] of r) N.setXYZ(i++, ...lightAcross(L, z, x, side)); return g;
   });

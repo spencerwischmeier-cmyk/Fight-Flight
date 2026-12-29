@@ -53,8 +53,8 @@ const EMIT = [0.45, 1.05, 1.9, 2.9, 3.9, 4.9, 5.6];
 const lampRow = (x, c0, c1) => [c0, c1].map(c => { const st = LEAF.at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick({ ...st, t: st.t }, c), p[2]]; });
 
 export function* steps({ far = false } = {}) {
-  const plain = K.GRADE.plain, skin = sheets(LEAF, { fore: far ? 8 : plain ? 14 : 22, aft: far ? 3 : plain ? 8 : 12, K: far ? 6 : plain ? 10 : 20, cols: far ? 9 : plain ? 23 : 31, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
-  yield;
+  const plain = K.GRADE.plain, skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  for (const side of [1, -1]) { skin.push(...sheets(LEAF, { fore: far ? 8 : plain ? 14 : 22, aft: far ? 3 : plain ? 8 : 12, K: far ? 6 : plain ? 10 : 20, cols: far ? 9 : plain ? 23 : 31, uvTop: F.uvTop, uvBottom: F.uvBottom, sides: [side] })); yield; }
   skin.push(...endWall(LEAF, far ? [] : [1, -1].map(s => ({ x: s * ENGINE.x, y: ENGINE.y, rx: 0.5, ry: 0.4 })), far ? 9 : 81));
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L', at = wingAt(s), k = plain ? 10 : 20;
@@ -62,7 +62,7 @@ export function* steps({ far = false } = {}) {
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, TIP_X] }).fixed);
     else for (const [name, spans, cut, drive, wicks] of [
       ['flaperon', [JOINT - 0.002, 2.62, 3.94], INNER, { pitch: -17 * DEG, roll: -s * 6 * DEG, flap: 14 * DEG, brake: 10 * DEG, max: 27 * DEG }, 0],
-      ['elevon', [3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
+      ['elevon', [plain ? 3.9 : 3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
       const w = F.wingPanel({ sign: s, at, k, spans, cut, wicks }), o = w.hinge.origin;
       skin.push(...w.fixed.map(g => relit(g, LEAF))); dark.push(...w.dark); relit(w.moving, LEAF, [o.x, o.y, o.z]);
       F.mover(out, name + side, w.moving, o, w.hinge.axis, drive); yield;
