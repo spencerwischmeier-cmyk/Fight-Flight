@@ -1,8 +1,8 @@
 // What the FT-83 Fetch is fitted with, as plain numbers: the rows other aircraft have in the shared tables (see fit-hd90.js for what each is). Null: carries none.
 export default {
-  coat: { about: 'Warm white cloth under clear lacquer. From above it is a glint on the sand.', swatch: ['#cfc7b6', '#e2dccd', '#8f8a80'], base: '#c8c0b0', under: '#bdb7aa', surround: '#2f2d2a', tone: 'soft', rough: 0.82, metal: 0.3, shine: 1.1, other: [0.86, 0.06], dirt: { oil: 0.1 },
+  coat: { about: 'Warm white cloth under clear lacquer. From above it is a glint on the sand.', swatch: ['#cfc7b6', '#e2dccd', '#8f8a80'], base: '#b2aa9a', under: '#b0aa9d', surround: '#2f2d2a', tone: 'soft', rough: 0.82, metal: 0.3, shine: 1.1, other: [0.86, 0.06], dirt: { oil: 0.1 },
     inks: ['70,62,52', '74,68,60', 0.74], touch: '176,112,62',
-    layers: [{ kind: 'fade', col: '#e4ddce', a: 0.4, seed: 9 }, { kind: 'panels', m: 0.9, cols: ['#d6cfbf', '#b9b1a1', '#cbbfa6'], n: 8, seed: 23, a: 0.7, on: 'top fin bottom' }, { kind: 'dust', col: '#b79c72', a: 0.16, seed: 4 }, { kind: 'glare', m: 1, col: '#4a4640' }] },
+    layers: [{ kind: 'fade', col: '#c9c1b0', a: 0.36, seed: 9 }, { kind: 'panels', m: 0.9, cols: ['#bfb7a7', '#a49c8d', '#b6aa92'], n: 8, seed: 23, a: 0.7, on: 'top fin bottom' }, { kind: 'dust', col: '#b79c72', a: 0.16, seed: 4 }, { kind: 'glare', m: 1, col: '#4a4640' }] },
   metal: [0.95, 0.15],
   gear: { sit: 1.78, nose: { z: -5.35, r: 0.24, w: 0.15, fork: true }, main: { x: 1.95, z: 0.95, r: 0.29, w: 0.17, fork: true }, fold: { nose: [0.4, 0, 0, 88], main: [0.4, 180, 0, 88] } },
   // a broad screen on each side and, between them, a tall narrow one: two pictures of the same sky

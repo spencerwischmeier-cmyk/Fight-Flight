@@ -71,7 +71,7 @@ export function* steps({ far = false } = {}) {
     // ---- the eye on the knee: a dark glass in a thin ring of gold film, in a pod like a drop
     const pod = podBody(s), n = far ? 8 : plain ? 12 : 18;
     skin.push(...turned(s, far ? [SKIN[1], SKIN[4], SKIN[7], SKIN[9]] : SKIN, { n }));
-    if (!far) { const gold = (x, y, q) => F.uvTop(5.6 + 0.2 * (x - s * KNEE), z(1.2) + 0.5 * (q - z(4.3))); skin.push(...turned(s, BALL.slice(5, 7), { n, uvUp: gold, uvDown: gold })); dark.push(...turned(s, BALL.slice(0, 6), { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV })); }
+    if (!far) { const gold = (x, y, q) => F.uvTop(5.6 + 0.2 * (x - s * KNEE), z(1.2) + 0.5 * (q - z(4.3))); skin.push(...turned(s, BALL.slice(5, 7), { n, uvUp: gold, uvDown: gold })); const lens = (x, y) => F.uvTop(5.6 + 1.1 * (x - s * KNEE), z(2.1) + 1.1 * (y - POD.y)); skin.push(...turned(s, BALL.slice(0, 6), { n, uvUp: lens, uvDown: lens })); }
     else dark.push(...turned(s, [BALL[0], BALL[4], BALL[6]], { n, uvUp: K.DARK_UV, uvDown: K.DARK_UV }));
     if (!far) for (const way of [1, -1]) skin.push(...K.fillet({ body: pod, at: way > 0 ? at : q => at(2 * KNEE - q), normal: [0, 1, 0], from: KNEE, r: 0.13, out: 0.16, K: 12, M: 3, uvUp: F.up, uvDown: F.down }));
     yield;
@@ -128,7 +128,7 @@ export function* steps({ far = false } = {}) {
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.1, -0.1], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.1]], finMark: { x: z(14.5), y: 0.92, sx: z(14.0), sy: 0.4, rx: z(15.0), ry: 1.42 },
     soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 4.45, z: z(8.6), tx: 4.45, tz: z(8.7) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.25), strokes: band,
     zones: [
-      { kind: 'steel', on: 'both', mirror: false, pts: [[-0.4, z(1.28)], [0.4, z(1.28)], [0.4, z(1.37)], [-0.4, z(1.37)]] }, { kind: 'steel', on: 'both', pts: [[KNEE - 0.34, z(4.66)], [KNEE + 0.34, z(4.66)], [KNEE + 0.34, z(4.72)], [KNEE - 0.34, z(4.72)]] }, { kind: 'steel', on: 'top', mirror: false, pts: [[5.2, z(0.9)], [6, z(0.9)], [6, z(1.5)], [5.2, z(1.5)]] },
+      { kind: 'steel', on: 'both', mirror: false, pts: [[-0.4, z(1.28)], [0.4, z(1.28)], [0.4, z(1.37)], [-0.4, z(1.37)]] }, { kind: 'steel', on: 'both', pts: [[KNEE - 0.34, z(4.66)], [KNEE + 0.34, z(4.66)], [KNEE + 0.34, z(4.72)], [KNEE - 0.34, z(4.72)]] }, { kind: 'steel', on: 'top', mirror: false, pts: [[5.2, z(0.9)], [6, z(0.9)], [6, z(2.5)], [5.2, z(2.5)]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.15, z(14.78)], [-0.8, z(14.55)], [-0.4, z(14.78)], [0, z(14.55)], [0.4, z(14.78)], [0.8, z(14.55)], [1.15, z(14.78)], [1.15, z(15.6)], [-1.15, z(15.6)]], from: [0, z(15.6)] },
       { kind: 'fill', on: 'both', pts: [...ws.slice(1).map(x => [x, LE(x) - 0.06]), ...ws.slice(1).reverse().map(x => [x, LE(x) + 0.17])] },
     ],
@@ -145,6 +145,6 @@ export function* steps({ far = false } = {}) {
 function band(g, isTop, R) {
   const ring = (x, w, q, d) => { const gr = g.createLinearGradient(0, z(q), 0, z(q + d)); gr.addColorStop(0, 'rgba(104,76,36,0.9)'); gr.addColorStop(0.45, 'rgba(142,108,56,0.9)'); gr.addColorStop(1, 'rgba(84,60,30,0.9)'); g.fillStyle = gr; g.fillRect(x - w, z(q), 2 * w, d); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(50,54,48,0.5)'; g.fillRect(x - w + 2 * w * R(), z(q) + d * R(), 0.02 + 0.05 * R(), 0.012); } };
   ring(0, 0.4, 1.28, 0.09); for (const s of [1, -1]) ring(s * KNEE, 0.34, 4.66, 0.06);
-  if (isTop) { g.fillStyle = 'rgba(134,98,48,0.88)'; g.fillRect(5.2, z(0.9), 0.8, 0.6); }
+  if (isTop) { g.fillStyle = 'rgba(134,98,48,0.88)'; g.fillRect(5.2, z(0.9), 0.8, 0.6); const gr = g.createRadialGradient(5.6, z(2.1), 0, 5.6, z(2.1), 0.24); for (const [t, c] of [[0, '10,9,13'], [0.3, '22,17,26'], [0.62, '58,40,46'], [0.86, '96,66,36'], [1, '58,44,26']]) gr.addColorStop(t, `rgba(${c},0.96)`); g.fillStyle = gr; g.fillRect(5.2, z(1.7), 0.8, 0.8); }          // (the glass: a coated lens, violet in the middle, bronze at its rim)
 }
 export const build = K.whole(steps);
