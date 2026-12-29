@@ -26,7 +26,7 @@ export const STEPS = {
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'Over the wall, turn, and back over the water', say: 'a55Go' },
+      start: { toast: 'Over the wall, and back over the lake', say: 'a55Go' },
       tips: [{ at: 14, toast: 'Gun only. Level with the crest' }],
       done: { toast: 'The First Step stands', say: 'a55One' }, rest: 0,
     },
@@ -34,14 +34,14 @@ export const STEPS = {
       goal: 'Second Step: who fires them', plan: 'Find who fires them on the second lake', mood: 'low',
       objective: { type: 'job' }, at: { ...T(9730, 7000), y: 1420, toward: T(9610, 5000) },
       groups: [{ n: 2, at: 46, kind: 'fighter', bearing: 20, distance: 6500, height: 500, hold: 8, toast: 'Two fighters, over the ridge' }],
-      start: { toast: 'He sits on the lake: look for his lamp', say: 'v55Boat' },
+      start: { toast: 'He is on the lake: look for a lamp', say: 'v55Boat' },
       done: { toast: 'The Second Step stands', say: 'a55Two' }, rest: 0,
     },
     {
       goal: 'Third Step: along the wall', plan: 'The helicopter before the Third Step: along the wall, not at it', mood: 'boss',
       objective: { type: 'job' }, at: { ...T(9080, 1600), y: 1640, toward: T(9180, -1500) },
       groups: [{ n: 2, at: 34, kind: 'fighter', bearing: -30, distance: 6500, height: 500, hold: 8, toast: 'Two more fighters' }],
-      start: { toast: 'He hangs before the wall: fly along it', say: 'v55Wasp' },
+      start: { toast: 'Along the wall, never at it', say: 'v55Wasp' },
       done: { toast: 'The Third Step stands', say: 'a55Three' }, rest: 1,
     },
     {
@@ -52,9 +52,8 @@ export const STEPS = {
   ],
   plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '2.0', '3.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(7050, 13100)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
-    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.4, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }],
-    [{ t: 0, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' }, look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.4, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470) }],
-    [{ t: 0, ...foe('heavy', 2, 'For the wall', p2(T(9700, -13000)), p2(T(9250, -2500)), 2500), look: { at: p2(T(9600, -6000)), d: 1.4, yaw: 0, pitch: 32 } }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
+    [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9700, -13000)), p2(T(9250, -2500)), 2500) }],
   ] }),
 };
 
