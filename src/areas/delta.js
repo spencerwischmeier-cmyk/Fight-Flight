@@ -1,6 +1,6 @@
 // The Thousand Mouths, the country of act 4: a first rough form to see the great land's rivers, forests, falls and mist on (LAND, round 34). Its shape is delta-shape.js, its things delta-things.js. ?area=delta shows it; no page of the game
 // leads there yet (areas.js: `ready` false). docs/AREAS.md has its map. Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
-import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt } from './delta-shape.js';
+import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
 import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
@@ -43,8 +43,8 @@ export const AREA = {
   scatter: [
     { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); return s > -9 ? 0 : (roofAt(x, z) - 0.60) * 2.7; } },
     { kind: 'giant', per: 40, size: [25, 44], reach: 2700, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.62 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.55 + 0.45 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
-    { kind: 'palm', colour: [0.034, 0.052, 0.015], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
-    { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() ? 0 : 0.42; } },
+    { kind: 'palm', colour: [0.034, 0.052, 0.015], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 && cliffAt() < 0.2 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
+    { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.42; } },
   ],
 };
 // The hall behind the Long Veil (VEIL): a hole in the mountain for whoever asks from inside it, its skin of rock, and nothing that grows round its door in the cliff
