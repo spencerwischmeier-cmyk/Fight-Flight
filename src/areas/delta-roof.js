@@ -8,7 +8,7 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
   vec3 leafy = vec3(0.0), lean5 = vec3(0.0); float roof = w[${leaf}], reach5 = 1.0;
   if (roof > 0.02) {
     // (from above; a wall of trees from its side, or the picture would run down it in streaks)
-    vec2 p5 = p, x5 = goX, y5 = goY; if (wall9 > 0.5) { p5 = vec2(dot(p, normalize(vec2(-flat1.z, flat1.x))), side9 * 1.15 + 0.3 * p.x); } else if (flat1.y < 0.84) { bool east5 = abs(flat1.x) > abs(flat1.z); float d5 = 0.35, h5 = 1.1; p5 = east5 ? vec2(p.y, vWorld.y * h5 + p.x * d5) : vec2(p.x, vWorld.y * h5 + p.y * d5); x5 = east5 ? vec2(goX.y, goX3.y * h5 + goX.x * d5) : vec2(goX.x, goX3.y * h5 + goX.y * d5); y5 = east5 ? vec2(goY.y, goY3.y * h5 + goY.x * d5) : vec2(goY.x, goY3.y * h5 + goY.y * d5); }
+    vec2 p5 = p, x5 = goX, y5 = goY; if (wall9 > 0.5) { bool east6 = abs(flat1.x) > abs(flat1.z); p5 = vec2(east6 ? p.y : p.x, side9 * 1.15 + 0.3 * (east6 ? p.x : p.y)); } else if (flat1.y < 0.84) { bool east5 = abs(flat1.x) > abs(flat1.z); float d5 = 0.35, h5 = 1.1; p5 = east5 ? vec2(p.y, vWorld.y * h5 + p.x * d5) : vec2(p.x, vWorld.y * h5 + p.y * d5); x5 = east5 ? vec2(goX.y, goX3.y * h5 + goX.x * d5) : vec2(goX.x, goX3.y * h5 + goX.y * d5); y5 = east5 ? vec2(goY.y, goY3.y * h5 + goY.x * d5) : vec2(goY.x, goY3.y * h5 + goY.y * d5); }
     // (once at its own size and once larger and turned, taking turns by the hectare, so that no piece of it is seen to come again)
     const float s5 = ${f(scale)}; const mat2 t5 = mat2(0.81, 0.586, -0.586, 0.81) / 1.37;
     float n2 = vVeil.z, pick5 = smoothstep(0.46, 0.54, vSlow.y + 0.35 * (mid - 0.5)); vec4 c5 = vec4(0.0);
@@ -47,7 +47,7 @@ export const BANK_GLSL = /* glsl */`
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
     float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
-    if (s9 > -34.0 || a9 < top9 - 0.5) {
+    if (s9 > -42.0 || a9 < 0.6 * top9) {      // (deep in the forest the squares are as good)
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9); if (a9 < 0.5 && -t0 < s9 - 16.0) over9 = false;      // (so far out in the river no tree can stand before it)
       // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
       float c0 = over9 ? forestAt(land + go9 * t0, p + go9 * t0, 1.0) : -1.0;
@@ -56,7 +56,7 @@ export const BANK_GLSL = /* glsl */`
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
         if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c < 0.6) break; } moved9 = t; }
-        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4) hit9 = 3; else moved9 = 0.0; } }
+        else if (low9 > 0.0 || m9 > -1e-4) { t = min(1.0, t1); for (int i = 0; i < 6; i++) { c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c > -1.0) { hit9 = 2; break; } if (t >= t1) break; t = min(t - c, t1); } moved9 = t; if (hit9 == 0) { if (m9 < -1e-4 && t1 < 199.0) hit9 = 3; else { moved9 = 0.0; hit9 = low9 > 0.0 ? 1 : 0; } } }
         else hit9 = 3;
       }
     }
@@ -65,7 +65,7 @@ export const BANK_GLSL = /* glsl */`
       side9 = vWorld.y - a9 + high9 * top9; if (hit9 == 3 && s9 < 9.0) shade9 = mix(0.42, 1.0, smoothstep(-1.0, 13.0, -forestAt(land, p, 0.6)));      // (the mud under the first branches, and the water beside it)
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
       else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
-      lodM = log2(metres); vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g;
+      lodM = log2(metres); if (abs(moved9) > 0.5) { vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g; }
     }
   }
 `;
@@ -97,8 +97,8 @@ export const WATER_GLSL = /* glsl */`
 `;
 // What it holds of the sky: the clouds that hang over it, looked up in the picture of them where the mirrored ray leaves (as the sea does: shaders.js), drawn out up and down by the small waves, clear in the calm lanes and dull where the wind is on it
 export const MIRROR_GLSL = /* glsl */`
-    if (fallK < 0.2) {
-      float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x, rN.y * mix(1.8, 1.0, near7), rN.z)); sd8 *= 1.0 - 0.5 * near7; if (night9 < 0.5) { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); far9 = mix(far9, vec3(dot(far9, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.94), 0.30 * uDayK.w); }
+    {
+      float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x, rN.y * mix(1.8, 1.0, near7), rN.z)); sd8 *= 1.0 - 0.5 * near7; if (night9 > 0.5) far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * clamp(uAmbK / 8.0, 1.0, 3.2); else { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); far9 = mix(far9, vec3(dot(far9, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.94), 0.30 * uDayK.w); }
       float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w), 0.95);
       vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1 && f9 > 0.05) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
         if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = 0.5 * (textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (0.7 * j8 - 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0) + textureLod(uCloudTex, clamp(at8 + vec2(-0.25 * d8 * j8, d8 * (0.7 * j8 + 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0)); far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
