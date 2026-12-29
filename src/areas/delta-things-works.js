@@ -1,13 +1,13 @@
 // Behind the Long Veil: what stands in the nave (WORKS in delta-things-plan.js; the hall itself, its line and its rock are delta-cave.js and delta-cave-rock.js, VEIL's). Docks along both sides, barges on the stocks, travelling cranes under the
 // vault, lamps by the hundred in the wet air, sparks where they weld. 120 m stay free in the middle.
 //   game.scenery.works: lamps(k), sparks(k) 0 to 1; ships: [{ x, y, z, s, side, hit }] the hulls on the stocks: hit 0 to 1 blackens one and sets it alight
-import { shapes, dice, DARK, STEEL, RUST } from './desert-kit.js';
+import { shapes, dice, DARK, STEEL, RUST } from './delta-kit.js';
 import { WORKS } from './delta-things-plan.js';
 import { PLANK, WOOD, WARM } from './delta-things-town.js';
 import { lightFor, over, MID, LIT } from '../delta-air.js';
 const GREY = [0.22, 0.23, 0.235], YELLOW = [0.44, 0.29, 0.06], RED = [0.24, 0.08, 0.05], COLD = [0.80, 0.92, 1];
 export function* works(kit) {
-  let C = null; yield import('./delta-cave.js').then(m => { C = m; }, () => {}); if (!C?.caveAt) return; const r = dice(606), T = shapes(kit), at = (s, side, turn = 0, up = 0) => { const q = C.caveAt(s, side, {}); T.put(q.x, q.z, Math.atan2(q.dz, q.dx) + turn, up, q.floor); return q; }, G = kit.scenery.works = { k: 1, spark: 1, ships: [], lamps(k) { G.k = k; }, sparks(k) { G.spark = k; } }, lamp = (s, side, up, col = WARM, size = 1.6) => { const q = C.caveAt(s, side, {}); kit.lamp(q.x, q.floor + up, q.z, col, { size }); if (Math.abs(side) < q.half - 45) kit.gleam?.lamp(q.x, q.floor + up, q.z, col, size, G); };
+  let C = null; yield import('./delta-cave.js').then(m => { C = m; }, () => {}); if (!C?.caveAt) return; const r = dice(606), T = shapes(kit), at = (s, side, turn = 0, up = 0) => { const q = C.caveAt(s, side, {}); T.put(q.x, q.z, Math.atan2(q.dz, q.dx) + turn, up, q.floor); return q; }, G = kit.scenery.works = { k: 1, spark: 1, ships: [], lamps(k) { G.k = k; }, sparks(k) { G.spark = k; } }, lamp = (s, side, up, col = WARM, size = 1.6) => { const q = C.caveAt(s, side, {}); kit.lamp(q.x, q.floor + up, q.z, col, { size }); if (Math.abs(side) < q.half - 45) kit.gleam?.lamp(q.x, q.floor + up, q.z, col, size, G, C.WATER ?? 100); };
   // the docks: stone and planks, 40 m wide on both sides, bollards, cranes' rails, sheds, stacks of plate and crates
   for (let s = 60; s < 800; s += 40) for (const m of [-1, 1]) { const h = C.halfAt(s), w = h - 66; (at(s + 20, m * (66 + w / 2)), T).box(0, 0, -6, 3.2, 40.2, w, [0.17, 0.155, 0.13], 12.4, 1).box(0, -m * (w / 2 - 0.5), 3.2, 3.7, 40, 1, [0.22, 0.20, 0.17], 12.4, 1); for (const e of [-10, 10]) T.lathe(e, -m * (w / 2 - 2), [[3.2, 0.5], [4.2, 0.4], [4.4, 0.7], [4.7, 0.6], [4.75, 0.02]], 7, DARK, 19.2); for (const o of [6, 26]) T.box(0, -m * (w / 2 - o), 3.2, 3.36, 40, 0.3, RUST, 19.3); lamp(s + 20, m * (66 + 3), 14, s % 80 ? WARM : COLD, 1.9); T.box(0, -m * (w / 2 - 3), 3.2, 14, 0.35, 0.35, STEEL, 19.2); if (s % 120 === 60) yield; }
   // hulls on the stocks: barges in every state, ribs, plates, one nearly done; props under them, scaffolds beside them

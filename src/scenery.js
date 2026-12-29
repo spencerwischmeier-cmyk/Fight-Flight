@@ -1872,7 +1872,7 @@ const h = here; h.time = shared.uTime.value; h.sky = sky; h.rain = storm.rain; h
     melt.end();                                           // (the blend of two reflections a slow change was using)
     freeMirrors(name);
     shared.uCloudLow.value = shared.uShadeLow.value = lowOf(name); wake(name);
-    if (overSky && name === 'storm') storm.set(true, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { lamps: p.lamps });      // (it rains over other countries too: the delta)
+    if (overSky && (name === 'storm' || p.rains)) storm.set(true, cloudsOf(name), lowOf(name), [atmo.ambSky[0] * 1.5, atmo.ambSky[1] * 1.5, atmo.ambSky[2] * 1.5], { lamps: p.lamps, warm: p.warm });      // (it rains over other countries too: the delta)
     lit = 0; if (!storm.on) world.setFlash?.(0, 0, 0, 0);
     const was = sky;
     sky = name; skyMs = Math.round(performance.now() - t);

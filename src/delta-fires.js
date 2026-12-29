@@ -17,12 +17,12 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.30 + k, y * 0.
 const PLUME_VERT = /* glsl */`
 precision highp float; attribute vec4 aAt, aHow, aSort; varying vec3 vCol, vAir1, vLeft; varying vec4 vHow; varying vec2 vAt; varying vec3 vFire;      // aAt: its foot, what (0 smoke, 1 steam, 2 black, 3 a forest's); aHow: how long, how wide at the foot and at the end, its own throw; aSort: how thick, how much fire lights it from below
 ${LIT}
-vec3 on(float t) { float own = aHow.w * 6.2832; vec3 p = aAt.xyz + ${WIND} * (aHow.x * t * t * (0.72 + 0.12 * sin(uTime * 0.21 + own))) + vec3(0.0, aHow.x * t * (0.80 - 0.26 * t), 0.0); p.xz += t * aHow.z * 0.5 * vec2(sin(t * 6.0 - uTime * 0.35 + own), cos(t * 5.0 - uTime * 0.3)); p.xz = nearest(p.xz); return p - cameraPosition; }
+vec3 on(float t) { float own = aHow.w * 6.2832; vec3 p = aAt.xyz + ${WIND} * (aHow.x * t * t * ((aAt.w > 2.5 ? 0.40 : 0.62) + 0.10 * sin(uTime * 0.21 + own))) + vec3(0.0, aHow.x * t * (0.84 - 0.22 * t), 0.0); p.xz += t * aHow.z * 0.5 * vec2(sin(t * 6.0 - uTime * 0.35 + own), cos(t * 5.0 - uTime * 0.3)); p.xz = nearest(p.xz); return p - cameraPosition; }
 void main() {
-  float t = position.y; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); float wide = mix(aHow.y, aHow.z, pow(t, 0.7)); vec3 side = cross(normalize(b - a), a / max(dist, 0.1)); side /= max(length(side), 0.15); vec3 p = a + side * position.x * wide;
-  float k = aAt.w; vec3 own = k < 0.5 ? vec3(0.40, 0.41, 0.43) : k < 1.5 ? vec3(0.80) : k < 2.5 ? vec3(0.055, 0.048, 0.044) : vec3(0.20, 0.185, 0.17);
-  vCol = own * lightOf(a, 0.22); vFire = vec3(1.0, 0.28, 0.06) * aSort.y * exp(-t * aHow.x / max(aHow.y * 5.0, 24.0)); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y + cameraPosition.y, 0.0)) * dist, dist);
-  vAt = vec2(position.x, t); vHow = vec4(t * aHow.x, wide, k, aHow.w); vCol.r = max(vCol.r, 0.0); vHow.z = aSort.x * (k < 0.5 ? 0.42 : k < 1.5 ? 0.62 : 0.80); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
+  float t = position.y; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); float wide = mix(aHow.y, aHow.z, pow(t, 0.7)); vec3 side = cross(normalize(b - a), a / max(dist, 0.1)); side /= max(length(side), 0.30); vec3 p = a + side * position.x * wide;
+  float k = aAt.w; vec3 own = k < 0.5 ? vec3(0.27, 0.29, 0.32) : k < 1.5 ? vec3(0.80) : k < 2.5 ? vec3(0.055, 0.048, 0.044) : vec3(0.135, 0.120, 0.108);
+  vCol = own * lightOf(a, 0.22); vFire = vec3(1.0, 0.28, 0.06) * aSort.y * exp(-t * aHow.x / max(aHow.y * 2.4, 20.0)); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y + cameraPosition.y, 0.0)) * dist, dist);
+  vAt = vec2(position.x, t); vHow = vec4(t * aHow.x, wide, k, aHow.w); vCol.r = max(vCol.r, 0.0); vHow.z = aSort.x * (k < 0.5 ? 0.22 : k < 1.5 ? 0.62 : 0.80); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 const PLUME_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec3 vCol, vAir1, vLeft, vFire; varying vec4 vHow; varying vec2 vAt;
@@ -49,7 +49,7 @@ export class Fires {
     for (const f of this.list) {
       f._k += (clamp01(f.k) - f._k) * Math.min(1, dt * 1.2); f._s += (f._k - f._s) * Math.min(1, dt * (f._k > f._s ? 0.35 : 0.08)); if (f._k < 0.01 && f._s < 0.01) continue; if (f._y === undefined && f.y == null) f._y = h(f.x, f.z); const y = f.y ?? f._y;
       if (f._k >= 0.01 && n < FLAMES && see(f.x, y + f.high / 2, f.z, Math.max(f.high, f.wide) * 1.3, 16000) >= 0) { const o = n * 4, A = this.fa.array, H = this.fh.array; A[o] = f.x + MID; A[o + 1] = y; A[o + 2] = f.z + MID; A[o + 3] = f.high; H[o] = f.wide; H[o + 1] = f._k; H[o + 2] = f.own; n++; }
-      if (f.smoke > 0 && f._s > 0.01) { const long = (90 + 150 * f.smoke) * (0.5 + 0.5 * f._s); if (p < PLUMES && see(f.x + long * 0.3, y + long * 0.35, f.z, long * 0.7, 22000) >= 0) plume(f.x + f.high * 0.15, y + f.high * 0.45, f.z, f.smoke > 1.6 ? 3 : 2, long, f.wide * 0.8, f.wide * 1.4 + long * 0.13, f.own, f._s, f._k * 1.1); }
+      if (f.smoke > 0 && f._s > 0.01) { const long = (90 + 150 * f.smoke) * (0.5 + 0.5 * f._s); if (p < PLUMES && see(f.x + long * 0.3, y + long * 0.35, f.z, long * 0.7, 22000) >= 0) plume(f.x + f.high * 0.15, y + f.high * 0.45, f.z, f.smoke > 1.6 ? 3 : 2, long, f.wide * 0.8, f.wide * 1.4 + long * (f.smoke > 1.6 ? 0.26 : 0.13), f.own, f._s, f._k * 1.1); }
     }
     for (const q of this.still) { if (p >= PLUMES) break; const k = q.when ? q.when() : 1; if (k < 0.02 || see(q.x, q.y + q.long * 0.3, q.z, q.long * 0.8, q.see) < 0) continue; plume(q.x, q.y, q.z, q.kind, q.long, q.foot, q.wide, q.own, q.thick * k, q.fire ?? 0); }
     this.fm.visible = n > 0; this.fm.geometry.instanceCount = n; if (n) { sent(this.fa, n); sent(this.fh, n); } this.pm.visible = p > 0; this.pm.geometry.instanceCount = p; if (p) { sent(this.pa, p); sent(this.ph, p); sent(this.ps, p); }

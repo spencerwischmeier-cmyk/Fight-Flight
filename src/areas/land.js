@@ -62,13 +62,18 @@ export class GreatLand {
   // Everything, in small steps (areas.js carries it): the numbers beside the game or here, then what is drawn from them
   *making() {
     const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; }      // (on its way while the numbers are made)
+    const trees = this._trees();
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
     const four = this.four = fourIn(A); this.open = new Uint8Array((H.n >> 1) ** 2 * four); yield 0.7; for (const b of L) { this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1) * four); yield 0.7; } this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
     const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); L = null; yield* make('open', four > 1 ? 'four' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
-    this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) { const im = (d, w, h, wrap) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = wrap ? 4 : 1; t.needsUpdate = true; return t; }; T.crowns = im(yield* carpet(), 512, 512, true); yield; T.heads = im(yield* heads(), 1024, 256, false); yield; }
+    this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
+      const im = (d, w, h, wrap) => { const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = wrap ? 4 : 1; t.needsUpdate = true; return t; };
+      let got = null; if (trees) yield trees.then(v => { got = v; }); if (this.dead) return;
+      // (the country's own trees, grown leaf by leaf: tools/bakejungle.py; or, if they do not come, some worked out here)
+      T.crowns = got?.[0] ? im(got[0], A.trees[0][1], A.trees[0][1], true) : im(yield* carpet(), 512, 512, true); yield; if (got?.[1]) T.heads = im(got[1], 1024, 1024, false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); T.heads = im(all, 1024, 1024, false); } got = null; yield; if (renderer.initTexture) { renderer.initTexture(T.crowns); yield; renderer.initTexture(T.heads); yield; } }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) this.palms = yield* palmPicture(); yield; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
@@ -82,6 +87,11 @@ export class GreatLand {
   *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
   *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); const file = yield* takeWorn(this.H, document.baseURI); if (!file && this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
 
+  // the trees of a closed forest (AREA.trees: [the roof from above, sixteen trees four by four], each four greys two by two): [file, points a side], sent for at once, taken apart in slices while the numbers are made. Null: none said, or no page
+  _trees() {
+    const files = this.A.trees; if (!files || typeof Image === 'undefined' || typeof document === 'undefined') return null;
+    return Promise.all(files.map(([f, size]) => new Promise(done => { const im = new Image(), end = setTimeout(() => done(null), 9000), fin = d => { clearTimeout(end); done(d); }; im.src = f; inSlices(im, size, d => fin(im.naturalWidth === 2 * size ? d : null), () => fin(null)); })));
+  }
   // the photographs of its own ground: four greys, two by two (art/soil-2.webp is packed the same way). A country whose picture does not come is drawn without
   _photo(file) {
     if (typeof Image === 'undefined') return Promise.resolve();
@@ -207,10 +217,10 @@ export class GreatLand {
     }
   }
   _lay(kind, x, z, cell, level, d2) { const L = kind === 1 ? (this._isEven(x, z, level, d2) ? this.even : this.solid) : this.shore; if (L.n >= this.most) return; const o = L.n++ * 4, l = L.list; l[o] = x; l[o + 1] = z; l[o + 2] = cell; l[o + 3] = level; }
-  // is what it leaves out if it is laid as one that is even less than can be seen from here (a seven hundredth of the way to it: about a point of the picture)?
+  // is what it leaves out if it is laid as one that is even less than can be seen from here (a seven hundredth of the way to it: about a point of the picture)? (AREA.even, under 1: how much of its unevenness counts. A forest's is its trees, and they are painted)
   _isEven(x, z, level, d2) {
     const H = this.H.half, s = M * CELL * 2 ** level; if (x < 640 - H || z < 640 - H || x + s > H - 640 || z + s > H - 640) return false;
-    const B = this.bounds[Math.max(0, Math.min(this.bounds.length - 1, level - 2))], w = 2 * H / B.m, off = B.off[Math.floor((z + H + 1) / w) * B.m + Math.floor((x + H + 1) / w)] * this.H.step; return off * off * 490000 < d2 + this.up * this.up;
+    const B = this.bounds[Math.max(0, Math.min(this.bounds.length - 1, level - 2))], w = 2 * H / B.m, off = B.off[Math.floor((z + H + 1) / w) * B.m + Math.floor((x + H + 1) / w)] * this.H.step * (this.A?.even ?? 1); return off * off * 490000 < d2 + this.up * this.up;
   }
   // 0 not in the picture (or all of it deep water), 1 dry, 2 with water in it
   _seen(x, z, s, level) {

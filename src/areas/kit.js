@@ -16,7 +16,7 @@ import { MID, wrap } from './heights.js';
 import { half, ways } from '../short-numbers.js';
 import { stays } from '../spent.js';
 import { InSight, tidying } from '../in-sight.js';
-import { SPRAY_VERT, DUST_FRAG } from './giant.js';
+import { SPRAY_VERT, SPRAY_FRAG } from './giant.js';
 export class Kit {
   constructor(land, lend) {
     this.THREE = THREE; this.land = land; this.lend = lend; this.group = land.group; this.uniforms = lend.shared; this.lamps = lend.lamps; this.list = []; this.own = []; this.bye = []; this.every = []; this.lampList = []; this.solids = []; this.sprays = []; this.steps = []; this.scenery = {};
@@ -41,9 +41,9 @@ export class Kit {
   // (soft cards that rise, grow and drift off, each over and over: the shader of a giant's dust, giant.js, with a clock that goes round)
   _spray() {
     if (!this.sprays.length || !this.land.u) return; const at = [], how = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (const o of this.sprays) for (let k = 0, n = Math.min(22, 6 + Math.round(o.wide / 22)); k < n; k++) { const life = 7 + 6 * r(); at.push(o.x + (r() - 0.5) * o.wide, o.y + 0.06 * o.high, o.z + (r() - 0.5) * 40, life * k / n + r()); how.push(o.high * (1.1 + 0.8 * r()), life, r(), 0); }
+    for (const o of this.sprays) for (let k = 0, n = Math.min(44, 8 + Math.round(o.wide / 9)); k < n; k++) { const life = 9 + 9 * r(), low = k % 3 === 0; at.push(o.x + (r() - 0.5) * o.wide * (low ? 1.5 : 1.05), o.y + 0.02 * o.high, o.z + (r() - 0.25) * (low ? 1.0 * o.wide + 60 : 0.35 * o.wide + 20), life * k / n + r()); how.push(o.high * (low ? 0.8 + 0.7 * r() : 1.0 + 1.2 * r()), life, r(), 0); }      // (some lie low and wide on the pool, the others stand up out of it)
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new THREE.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.setAttribute('aPuff', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aHow', new THREE.InstancedBufferAttribute(new Float32Array(how), 4)); g.instanceCount = at.length / 4;
-    const m = new THREE.Mesh(g, this.use(new THREE.ShaderMaterial({ name: 'spray', uniforms: { ...this.land.u, uWindOf: { value: new THREE.Vector3(2.5, 0.42, 3.5) }, uDust: { value: new THREE.Vector3(0.90, 0.93, 0.95) }, uBack: { value: new THREE.Vector4() } }, vertexShader: SPRAY_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })));
+    const m = new THREE.Mesh(g, this.use(new THREE.ShaderMaterial({ name: 'spray', uniforms: { ...this.land.u, uWindOf: { value: new THREE.Vector3(2.0, 0.60, 4.5) }, uDust: { value: new THREE.Vector3(0.92, 0.94, 0.95) }, uBack: { value: new THREE.Vector4() } }, vertexShader: SPRAY_VERT, fragmentShader: SPRAY_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })));
     m.name = 'spray'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 6; this.group.add(m);
   }
   solid(x, z, r, top) { this.solids.push({ x, z, r, top }); }
