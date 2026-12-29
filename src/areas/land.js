@@ -34,7 +34,7 @@ function* send(renderer, t, bands) {
   renderer.initTexture(t); const S = renderer.state, on = renderer.properties.get(t).__webglTexture;
   for (const { j0, data } of bands) for (let at = 0, end = data.length / (n * per); at < end; at += ROWS) {
     const y = j0 + at, rows = Math.min(ROWS, end - at); S.bindTexture(gl.TEXTURE_2D, on); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(at * n * per, (at + rows) * n * per));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(at * n * per, (at + rows) * n * per)); gl.flush?.();      // (handed over strip by strip: left to pile up, the forty megabytes went in one step of 30 to 70 ms)
     S.unbindTexture(); yield;
   }
   if (t.generateMipmaps) { S.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); S.unbindTexture(); yield; }
