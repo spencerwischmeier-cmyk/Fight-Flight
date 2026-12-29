@@ -139,7 +139,13 @@ void main() {
   vSunE = mix(uSunLow, uSunHigh, clamp(h / 1400.0, 0.0, 1.0)) * uSunK;
 #ifdef RIVERS
   { vec3 grey = vec3(0.30, 0.60, 0.10); vVeil.x = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vVeil.y = 1.0 + vVeil.x * (1.02 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
+    float thin9 = 0.6 * textureLod(uNoise, vWorld.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, vWorld.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; 
+#ifdef RELIEF
+    const float MUCH9 = 1.02;      // (over a leaf forest: with 1.45 the thin places bleached it: scatter.js has the same)
+#else
+    const float MUCH9 = 1.45;
+#endif
+    vVeil.y = 1.0 + vVeil.x * (MUCH9 * smoothstep(0.46, 0.64, thin9) - 0.24); vVeil.z = textureLod(uNoise, vWorld.xz / 790.0 + 0.37, 0.0).g; }
 #endif
 }`;
 
@@ -355,7 +361,7 @@ ${rivers ? '    leafy *= 1.0 - 0.5 * bank0 * smoothstep(0.1, 0.4, 1.0 - flat1.y)
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
 ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a night lights it, so that it can be flown by. Water is not: it has no colour of its own then, only the sky's)
   float night9 = smoothstep(6.5, 10.0, uAmbK); alb *= 1.0 - 0.50 * vVeil.x * river * (1.0 - night9) * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0));      // (and under a closed sky it is a darker brown than the light on the forest would make it)
-  alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0))); alb = mix(alb, dot(alb, vec3(0.30, 0.60, 0.10)) * vec3(0.42, 0.52, 0.55), 0.36 * night9);      // (and by night no eye sees green: scatter.js has the same)
+  alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));${A.glsl?.relief ? ' alb = mix(alb, dot(alb, vec3(0.30, 0.60, 0.10)) * vec3(0.42, 0.52, 0.55), 0.36 * night9);      // (and by night no eye sees green: scatter.js has the same)' : ''}
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
 ${A.scatter?.length ? `  if (metres < 3.5 && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
