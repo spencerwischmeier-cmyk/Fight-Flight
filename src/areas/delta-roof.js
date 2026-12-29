@@ -31,6 +31,10 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
   }`;
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
+export const WATER_PARS = /* glsl */`
+float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)
+float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y + 8800.0) * 0.175 + 9999.0 * step(at.y, -9000.0)); }      // (the country of the Black Water, west of a line)
+`;
 export const WATER_GLSL = /* glsl */`
   if (river > 0.01 && fallK < 0.4 && lies.a < 0.02) {
     // (how far across it a point lies is told by the picture of shores: lines that keep to the banks, wandering, drawn out along it. In the middle of a wide one, where that says nothing more, great slow swirls)
@@ -39,8 +43,8 @@ export const WATER_GLSL = /* glsl */`
     float streak8 = smoothstep(-0.13, 0.13, a8 + 0.7 * b8 + 0.25 * (n8 - 0.5)), clear8 = 1.0 - 0.8 * clamp(foam9 * 3.0, 0.0, 1.0); alb *= mix(vec3(1.0), mix(vec3(0.70, 0.77, 0.86), vec3(1.26, 1.19, 1.06), streak8), river * clear8 * (0.45 + 0.55 * smoothstep(0.4, 2.2, metres)));      // (from near by no man sees that it is streaked)
    
     // (shoals and bars: out from the bank as far as the river lays them down)
-    float high8 = 3.4 * (n8 - 0.53) + 0.9 * a8 + 0.8 * b8 - shoreM / 95.0, off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * smoothstep(-600.0, 600.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 9999.0 * step(land.y, -9000.0));      // (none in the town, none in the Black Water: it carries nothing)
-    alb = mix(alb, vec3(0.170, 0.128, 0.074) * (1.0 - 0.80 * night9), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
+    float high8 = 3.4 * (n8 - 0.53) + 0.9 * a8 + 0.8 * b8 - shoreM / 95.0, off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * (1.0 - blackOf(land));      // (none in the town, none in the Black Water: it carries nothing)
+    alb = mix(alb, vec3(0.150, 0.119, 0.076) * (1.0 - 0.80 * night9), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
     float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * ((0.84 + 0.32 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
       river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
     float wind8 = smoothstep(-0.10, 0.12, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8);
