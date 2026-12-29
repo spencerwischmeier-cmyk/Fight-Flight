@@ -3,7 +3,7 @@
 import { AIR_GLSL } from '../air.js';
 import { HEIGHTS_GLSL } from './heights.js';
 const CELL = 820, SIDE = 13;      // metres to a cell; cells a side: out to five kilometres
-export const AIR_BY = { dawn: 0.85, mist: 0.9, rain: 1, storm: 0.7, deluge: 0.55, overcast: 0.45, dusk: 0.42, night: 0.35, noon: 0.13 };      // (how many of the cells have one)
+export const AIR_BY = { dawn: 0.85, mist: 0.9, rain: 1, storm: 0.7, deluge: 0.55, overcast: 0.45, dusk: 0.42, night: 0.35, noon: 0 };      // (how many of the cells have one)
 export const RAG_VERT = /* glsl */`
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform float uTime, uHazeB, uSunK, uAmbK, uMany; uniform sampler2D uSkyLut, uOpen; uniform vec3 uSunDir, uSunLow, uAmbSky; uniform vec2 uSunAz; uniform float uHalf;
@@ -31,13 +31,13 @@ export const RAG_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
   float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.7 : 1.0)), a = 1.0 - smoothstep(0.05, 1.0, r); if (a <= 0.0) discard;
-  float n = texture2D(uNoise, vUv * vec2(0.24, 0.09) + vHow.xy * vec2(7.3, 3.1) + vec2(0.0, -0.0016 * uTime)).r, m = texture2D(uNoise, vUv * vec2(0.62, 0.21) + vHow.zx * 3.7 + vec2(0.0, -0.0036 * uTime)).g, f = texture2D(uNoise, vUv * vec2(1.7, 0.6) + vHow.yz * 9.0 + vec2(0.0, -0.007 * uTime)).r;
-  a *= smoothstep(0.42, 0.80, 0.55 * n + 0.38 * m + 0.17 * f + 0.20 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.94 + 0.12 * vUv.y), min(a * 1.7, 0.78));
+  float n = texture2D(uNoise, vUv * vec2(0.24, 0.09) + vHow.xy * vec2(7.3, 3.1) + 0.10 * vUv.yx * vec2(1.0, 0.0) + vec2(0.0, -0.0016 * uTime)).r, m = texture2D(uNoise, vUv * vec2(0.62, 0.21) + vHow.zx * 3.7 + vec2(0.0, -0.0036 * uTime)).g, f = texture2D(uNoise, vUv * vec2(1.7, 0.6) + vHow.yz * 9.0 + vec2(0.0, -0.007 * uTime)).r;
+  a *= smoothstep(0.47, 0.86, 0.55 * n + 0.38 * m + 0.17 * f + 0.20 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.94 + 0.12 * vUv.y), min(a * 1.7, 0.78));
 }`;
 export function* build(kit) {
   const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.instanceCount = SIDE * SIDE;
   const u = kit.land.u; if (!u) return; const many = { value: 0 }, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'steam over the forest', uniforms: { ...u, uMany: many }, vertexShader: RAG_VERT, fragmentShader: RAG_FRAG, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
   m.name = 'steam over the forest'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 5.5; kit.group.add(m); yield;
-  kit.each(camera => { const k = AIR_BY[kit.lend.sky?.()] ?? 0.3; many.value = k; m.visible = camera.position.y < 4200; });
+  kit.each(camera => { const k = AIR_BY[kit.lend.sky?.()] ?? 0.3; many.value = k; m.visible = k > 0 && camera.position.y < 4200; });
 }
 export const SHADERS = [['steam over the forest', RAG_VERT, RAG_FRAG]];

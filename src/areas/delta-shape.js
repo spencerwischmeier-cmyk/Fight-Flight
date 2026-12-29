@@ -95,7 +95,7 @@ const SHEER = FALLS.map(f => [f.x, f.wide / 2]), high = (x, z) => {
   const e = edgeAt(x) - z; G.wall = 0; if (e > 200) return 1; if (e < -200) return 0; let one = smooth(-6000, -5750, x) * smooth(-2900, -3200, x), w = 82; for (const [a, h] of SHEER) { const d = Math.abs(x - a) - h; if (d < 260) { one = Math.max(one, smooth(260, 60, d)); w = 30 + 52 * smooth(20, 260, d); } }
   { const q = smooth(17500, 19300, Math.abs(x)); if (q > 0) { one = Math.max(one, q); w = mix(w, 130, q); } }      // (where the world begins again no cliff)
   const n = e + 20 * noise(x / 160, z / 160), t0 = one > 0 ? smooth(-w, w, n) : 0; if (one >= 1) { G.wall = 4 * t0 * (1 - t0); return t0; }
-  const m = n + 30 * (0.35 - Math.abs(noise(x / 74, 5.5))), a = 0.34 + 0.55 * noise(x / 620 + 3, 7.7), t1 = smooth(-104, -56, m), t2 = smooth(-14, 34, m), k2 = a * t1 + (1 - a) * t2;
+  const m = n + 34 * (0.3 - Math.abs(noise(x / 170, 5.5))), a = 0.34 + 0.55 * noise(x / 620 + 3, 7.7), t1 = smooth(-126, -46, m), t2 = smooth(-32, 48, m), k2 = a * t1 + (1 - a) * t2;
   G.wall = Math.max(4 * t1 * (1 - t1) * Math.min(1, a * 3), 4 * t2 * (1 - t2)) * (1 - one) + 4 * t0 * (1 - t0) * one; return mix(k2, t0, one); };
 // the level of the water, and of the ground beside it: down from the wall to the sea, one in two hundred and fifty
 export const levelAt = (x, z, k = high(x, z)) => { const t = clamp((15600 - z) / 26000, 0, 1), low = 0.35 + 100 * Math.pow(t, 1.2); return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
