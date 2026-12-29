@@ -54,12 +54,18 @@ export const STRIP = (() => {
     tower: at(20, -62, { high: 21 }), radar: at(-600, 64) };
 })();
 
-// ---- Hundred Steps: nine floors and a tower. Its front, with the great stair and the court, looks along its own +v
+// ---- Hundred Steps: nine floors and a tower. Its front, with the great stair and the court, looks along its own +v. Built in numbers of its own (`made`), and everything `scale` times as large
 export const TEMPLE = (() => {
-  const o = { x: -9300, z: 4200, a: 0.3 }, at = (u, v, more) => ({ ...spot(o, u, v), u, v, ...more });
-  return { ...o, h: wayOf(0.3 + Math.PI / 2), base: 150, floors: 9, rise: 6.6, high: 92, step: 13.6,                                             // (each floor `step` metres narrower than the one below, `rise` high; the tower on top)
-    court: at(0, 128, { w: 120, d: 92 }), pool: at(0, 128, { w: 66, d: 36 }), faces: [at(-62, 62), at(62, 62), at(-62, -62), at(62, -62)] };
+  const K = 1.45, o = { x: -9300, z: 4200, a: 0.3 }, at = (u, v, more = {}) => ({ ...spot(o, u * K, v * K), u: u * K, v: v * K, ...more });
+  return { ...o, y: 93.4, scale: K, made: { base: 150, rise: 6.6, step: 13.6, court: { u: 0, v: 128, w: 120, d: 92 }, pool: { u: 0, v: 128, w: 66, d: 36 } }, h: wayOf(0.3 + Math.PI / 2), floors: 9,
+    base: 150 * K, rise: 6.6 * K, step: 13.6 * K, high: 97 * K,                          // (as it stands: 217 m wide, 140 m high; each floor `step` metres narrower than the one below, `rise` high; the tower on top)
+    court: at(0, 128, { w: 120 * K, d: 92 * K }), pool: at(0, 128, { w: 66 * K, d: 36 * K }), faces: [at(-62, 62), at(62, 62), at(-62, -62), at(62, -62)] };
 })();
+// The temple's stone in the land's own heights (delta-shape.js): metres over the sea of a pyramid that lies a little under what is drawn, so that he cannot fly through it, no shot goes through it, and it throws its shadow; 0 beside it
+export function stoneAt(x, z) {
+  const O = TEMPLE, dx = x - O.x, dz = z - O.z; if (dx * dx + dz * dz > 25000) return 0; const c = Math.cos(O.a), s = Math.sin(O.a), d = Math.max(Math.abs(dx * c + dz * s), Math.abs(dz * c - dx * s)); if (d > O.base / 2 + 3) return 0;
+  return O.y + (d < 7 ? O.high - 18 : Math.min(O.rise * O.floors - 7, (O.base / 2 - d) / (O.step / 2) * O.rise - 6));
+}
 
 // ---- behind the Long Veil: only what stands in the nave; the nave itself is delta-cave.js's
 export const WORKS = { cranes: [130, 330, 540, 700], ships: [[190, -1], [400, 1], [600, -1]] };       // (metres past the water; which side)
@@ -68,7 +74,7 @@ export const WORKS = { cranes: [130, 330, 540, 700], ships: [[190, -1], [400, 1]
 export const POCKETS = [
   ...STRIP.hangars.map(p => [p.x, p.z, 27, 26, 1.25, 0.6]), ...STRIP.fuel.map(p => [p.x, p.z, 26, 14, 1.25, 0.5]), [STRIP.tower.x, STRIP.tower.z, 12, 12, 1.25, 0.2], [STRIP.radar.x, STRIP.radar.z, 14, 14, 1.25, 0.2], ...STRIP.guns.map(p => [p.x, p.z, 11, 11, 1.25, 0.4]),
   [CAMP.landing.x, CAMP.landing.z, 12, 60, 2.6, 0.8], ...CAMP.guns.map(p => [p.x, p.z, 13, 13, 2.6, 0.5]),
-  [TEMPLE.court.x, TEMPLE.court.z, 78, 66, 0.3, 0.3],
+  [TEMPLE.court.x, TEMPLE.court.z, 104, 80, 0.3, 0.3],
 ];
 
 // ---- what is hit of all this: round things [x, z, r (metres), top (metres over the ground or the water there)], for whoever asks with a height (AREA.over: delta.js)

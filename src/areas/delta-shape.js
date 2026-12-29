@@ -3,7 +3,7 @@
 //
 // The trees are part of the height (`roof`): what he sees is what he hits, and between the walls of a river the forest stands twenty-five metres high. So is the water: in a river the height is the water's surface, and `water` says where that is.
 import { noise } from './desert-shape.js';
-import { POCKETS } from './delta-things-plan.js';      // (the open places that what stands there needs: RIVER's)
+import { stoneAt, POCKETS } from './delta-things-plan.js';      // (the open places that what stands there needs: RIVER's)
 
 export const SIZE = 40960, HALF = SIZE / 2;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -50,7 +50,7 @@ export const PLACES = [
   { name: 'The High Green', x: 3000, z: -15500, radius: 4500, kind: 'highland', peak: 620 },
 ];
 // ---- bare places in the forest: [x, z, half as long, half as wide, which way, how much of the grass is mud, what it is (none: grass; 1: burnt; 2: rice under water)]
-export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 96, 96, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
+export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 118, 118, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
 const bareNear = new Map(), BQ = 512, sown = b => { const q = { x: b[0], z: b[1], l: b[2], w: b[3], c: Math.cos(b[4]), s: Math.sin(b[4]), kind: b[6] }, R = Math.hypot(b[2], b[3]) + 70; for (let j = Math.floor((b[1] - R) / BQ); j <= (b[1] + R) / BQ; j++) for (let i = Math.floor((b[0] - R) / BQ); i <= (b[0] + R) / BQ; i++) { const k = j * 1000 + i; if (!bareNear.has(k)) bareNear.set(k, []); bareNear.get(k).push(q); } };
 // the teeth: [x, z, how wide, how high, squeeze, turn, seed]
 export const TEETH = (() => { let s = 4242; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }, o = PLACES[6], out = [];
@@ -125,6 +125,7 @@ function solve1(x, z) {
   const grown = G.sand ? 0 : smooth(-2 - 72 * bar, -28 - 72 * bar, s) * smooth(18, 70, c) * (1 - b) * (1 - 0.82 * G.cliff); G.roof = grown;
   // (mangroves by the sea are low; along the rivers stand the great ones, a wall of them forty metres high from its foot)
   const tall = mix(9, 24, smooth(300, 2600, c)) + 5 * noise(x / 190 + 2, z / 190) + 1.3 * noise(x / 60, z / 60 + 6) + (s > -190 ? 11 * smooth(-190, -80, s) * smooth(1200, 5200, c) * (1 - 0.6 * k) * (1 - old) : 0);
+  if (x > -9470 && x < -9130 && z > 4030 && z < 4370) { const on = stoneAt(x, z); if (on > 90) { G.roof = G.trees = 0; return on; } }      // (the temple's own stone: delta-things-plan.js, stoneAt)
   return Math.min(w + bank, 0.5 + c * 0.06) + hill + (G.trees = grown * tall);
 }
 // (the ground under the trees: what stands among them stands on it)
