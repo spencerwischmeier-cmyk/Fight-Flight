@@ -549,6 +549,8 @@ void main() {
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
+    // (round 39: and four more, three rays off: a rim that goes by at five hundred knots has no old picture that fits it, and was a spray of sand)
+    if (close > 0.0) { wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (i < 2 ? vec2(float(i) * 6.4 - 3.2, 1.1 - float(i) * 2.2) : vec2(float(i) * 2.2 - 5.5, float(i) * 6.4 - 16.0)) * step1); avg = mix(avg, avg * 0.44 + wide * 0.14, close); }
   }
   // (pulled in as one: held back each by itself, light and see-through parted company and an old picture left dark lines round the clouds)
   vec4 off = remembered(q) - avg, far = abs(off) / dev;

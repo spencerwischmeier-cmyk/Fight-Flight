@@ -88,8 +88,9 @@ const IN_CLOUD = share => /* glsl */`
     ${share}
   } }`;
 const CLOUD_SKIN = IN_CLOUD(/* glsl */`float rim = 1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0);
-    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * uDay.x * diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor);
-    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * uDay.x * (mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) + 0.25 * rim * rim * rim * rim * (1.0 - roughnessFactor));`);
+    light *= 1.4 + 0.5 * uDay.x;      // (round 39: a photographer opens up for him: at the paint's own few tenths of the mist he was a black cut-out in every cloud)
+    reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * diffuseColor.rgb * (1.0 - 0.6 * metalnessFactor);
+    reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * open + light * (mix(vec3(0.05), diffuseColor.rgb, metalnessFactor) + 0.25 * rim * rim * rim * rim * (1.0 - roughnessFactor));`);
 // (the inside of the cockpit, src/cockpit-look.js: the deeper in the tub, the less; and a breath of white over all of it, from the glass and the eye)
 const CLOUD_SEAT = IN_CLOUD(/* glsl */`float tub = mix(0.22, 1.0, smoothstep(-1.0, -0.1, vSeatAt.y)) * mix(0.65, 1.0, smoothstep(-0.5, 0.5, sN.y));
     reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * open + light * (1.5 * tub) * diffuseColor.rgb;
