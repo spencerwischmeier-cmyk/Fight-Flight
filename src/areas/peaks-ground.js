@@ -36,11 +36,12 @@ const WOODS = /* glsl */`
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, max(0.85 * gold5, 0.13 * smoothstep(0.50, 0.60, stand5 + 0.10 * (one5 - 0.4)) * smoothstep(1300.0, 950.0, h)));      // (and low in the valleys whole stands with beech and birch among them, a shade more yellow)
       // (the ground under them: needles, moss, ferns, a root)
-      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 0.9 * (f5.x + f5.y) + 0.8 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.66, 0.98, 0.62), moss5); }
+      vec3 floor1 = vec3(0.7 + 0.6 * fine); float bare5 = smoothstep(0.26, 0.44, steep); if (metres < 2.0 && roof < 0.99 && bare5 < 1.0) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 0.9 * (f5.x + f5.y) + 0.8 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.66, 0.98, 0.62), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
       float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
       leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
-      leafy = mix(${v3(FLOOR)} * floor1, leafy, roof); reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
+      leafy = mix(mix(${v3(FLOOR)} * floor1, vec3(0.062, 0.066, 0.046) * (0.35 + 1.3 * fine), bare5), leafy, roof);      // (where it is too steep for needles to lie there is mossy stone: they were hair on it, combed downhill)
+      reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
       lean5 = (vec3(n5.x * 1.35, 0.85, n5.y * 1.35) - Ng * (1.0 - 0.55 * far5)) * roof;
       // where woods grow it is trees or the ground between them, and never half of each
       float rest5 = max(w.y + w.z + w.w, 1e-3), floor5 = (1.0 - roof) * smoothstep(0.35, 0.75, grow5); vec3 other5 = w.yzw / rest5 * (1.0 - roof - floor5); w = w.y + w.z + w.w > 0.02 ? vec4(roof + floor5, other5) : vec4(1.0, 0.0, 0.0, 0.0);
