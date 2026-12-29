@@ -34,6 +34,8 @@ export function ground(x, z, h, slope, out) {
   rock *= 1 - 0.75 * sand;
   const left = 1 - salt, sum = Math.max(1, sand + rock);
   sand /= sum; rock /= sum; out[0] = sand * left; out[1] = rock * left; out[2] = Math.max(0, 1 - sand - rock) * left; out[3] = salt;
+  // (they are told in fifteenths: where there is neither clay nor salt the three make a whole here already, or what rounding leaves over would have the salt's photograph asked for at every point of the plain)
+  if (salt < 0.034) { const a = Math.round(out[0] * 15), b = Math.min(15 - a, Math.round(out[1] * 15)); out[0] = a / 15; out[1] = b / 15; out[2] = (15 - a - b) / 15; out[3] = 0; }
   return out;
 }
 
