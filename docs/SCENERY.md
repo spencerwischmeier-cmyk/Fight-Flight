@@ -70,6 +70,18 @@ Known limits: the moon is a plain disc; the jets' reflections of the sea use `sr
 dawn's sheets are faint from below; the overcast deck sits on Harrow's summit (1,380 m); nothing has been
 measured on a phone.
 
+## Clouds on whole noise (round 37)
+
+The big noise had lost its numbers' upper half on chips that keep whole numbers of a fragment in 16 bits (`precision highp int;` in `NOISE3D_FRAG`, textures.js): every cell was the same cell. With it whole, all skies were looked at again (`tools/cloudportrait.chrome.mjs`: the greatest clouds of every sky, lit, from the side, against the light).
+- **Decks** (`DECK`: `LOOK.w` over 0.02) lie in rolls and cells a kilometre across: another mixture of the noise in `solid()`, half as much eaten off by the fine one (`eaten`), broad folds. With a heap's knobs they were a floor of crumbs.
+- **Mist on the sea** reads the noise aslant, as a sea of cloud does (`aslant`): from above it was knitted.
+- **Far off** (`mild1`, 1,800 to 6,500 m) the finest knobs bite and shade less, and light goes round them: a wall five kilometres off was popcorn. By a low sun the first look toward it is a coarse one from three kilometres on (`low1`).
+- **A light side and a dark one** (`slant`): how much lower the cloud stands some way toward the light, out of the looks `lightDepth` takes anyway. It brightens or darkens the sky's share: a storm's towers had no form.
+- **Dusk**: the sun on its clouds is gold and no longer brick red (`low` in `World.applyAtmosphere`), redder below than above (`low3`), and half as strong again (`DUSK_SUN` in sky.js, which world.js begins with).
+- `solid()`, `eaten` and `aslant` are said a second time in `World.cloudAt`: `tools/skycloudtest.node.mjs` holds the two together.
+- **The burner in a cloud** (`cloud-wake.js`) was drawn a hundred times over: every ribbon and shred not yet used took itself for the glow, a white disc that hid him. One glow now, as bright as the hour allows; the light it lends the cloud itself (`uMoK.x`, moment.js) is a fifth. Four tenths of his own aircraft always come through the mist (VEIL_MAIN in jet.js).
+- **Tried and taken back**: broader shoulders for the far towers of dusk, night and rainbow (`settle` in sky-clouds.js): they stayed tents. It is the cover that narrows upward, not the map's height. And thinner air at dusk and dawn: hardly to be seen.
+
 ## What a cloud is made of (round 15)
 
 `solid()` in `CLOUD_FIELD` (`src/shaders.js`) is the shape of every cloud, and `cloudAt()` in `src/world.js` says the same in JavaScript for the fight:
@@ -411,6 +423,13 @@ Dusk starts so low that it has less than a degree to go before it would be night
 
 - **Round 22**: the glitter's points are a third larger (`e` in `ocean()`) and by the sixth power: at one pixel wide they flickered (`node tools/seamotion.mjs noon 300 -30 65`: 0.67 of the contrast from frame to frame, now 0.52). **The moon's road** far off is held back
   (`uSeaL.z`, how much of the light is a moon's): every bit of it was past the brightest there is, a flat slab with straight sides; now it is narrow, broken by the lanes of wind and lost before the horizon. **Shallows** mirror the sky under cloud (`skin` in `src/shore.js`).
+
+- **Round 37, little light** (dusk, dawn, night, storm: the water was black, 49 of a hundred points under 22 of 255 at dusk, 84 by night; now 0 to 3, 24 by night). In `update()` of `sea-light.js`, `more`: the less light the sky has (the
+  brightness of `uAmbSky`), the more of its own colour lies on the water (`uSeaA`) and the better a mirror it is (`uSeaM.z`: the share that is thrown back, `Fs`, is lifted by it and never past 1). Noon and overcast get none of it. Brown water (redder than blue) takes it in its own colour.
+  In `ocean()`: with a low sun a wave has a light side and a dark one (`uSeaK.x` beside the 1.3), and the mirror looks lower into the bright sky (`R.y`). In a gale there is more foam and whiter.
+- **Round 37, from high up**: under everything lie two trains of a long swell (`long1`: 245 and 295 m from crest to crest, in groups; a worn-down saw instead of a cosine), slicks wander through it (`slick`, where the third number of the lanes' noise is near nought), the lanes bend with `push`, a cloud's shadow is torn by
+  the noise that is there already (`torn`), the plankton's green patches are half as strong, and from `lod.y` 2 on the slopes shade the water up to three times as much: it was a marbled cloth from 700 m. No look more than before, 40 to 50 sums. In motion no worse (`seamotion.mjs`: 0.64 of the contrast, 0.68 before).
+- **The reef by low light** (`src/shore.js`): darker and greener with depth, and over a flat shelf hardly any foam.
 
 ## Seeing the sea and the land without a browser (round 11)
 
