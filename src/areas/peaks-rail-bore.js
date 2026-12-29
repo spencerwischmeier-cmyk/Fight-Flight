@@ -12,6 +12,7 @@ const MID = 32768, { sin, cos, PI, abs, hypot, min, max, floor, round } = Math, 
 const EVERY = 40, LAMP_V = 36, LAMP_IN = 2.4;          // lamps: metres from one to the next, over the rails, out from the wall
 const INNER = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform vec4 uTun, uHall, uGo; uniform vec3 uDayIn, uFlashAt; uniform float uTime, uCurve;      // uTun: from, to, half the width, how high the wall stands before the vault begins; uHall: from, to, how deep, how high (0: none); uGo: lamps, red, dark from, dark to; uCurve: how the tunnel bends, a metre
+vec3 beamL = vec3(0.0);      // (what his own lamps lay on this point, when the others are out)
 float texl(vec2 p, float scale, float px) { return log2(max(px, 0.002) * 256.0 / scale); }
 vec3 lampHue(float s) { float beat = 0.62 + 0.38 * sin(uTime * 5.0 - s * 0.012); vec3 c = mix(vec3(1.0, 0.63, 0.30), vec3(1.0, 0.07, 0.02) * beat, uGo.y); return c * uGo.x * (1.0 - step(uGo.z, s) * step(s, uGo.w)); }
 // the light that falls on a place p (u, v, s) that looks along n, and what of it a wet face throws back along r
@@ -40,7 +41,7 @@ vec3 inner(vec3 p, vec3 n, vec3 r, float what, float px) {
       if (p.y < 14.0) { float row = floor(p.y / 1.9), id = floor(p.z / 4.1 + 0.5 * mod(row, 2.0)); alb = mix(alb, vec3(0.165, 0.155, 0.140) * (0.72 + 0.5 * fract(sin(id * 12.9 + row * 78.2) * 4375.5)), 0.85); tilt *= 0.35; } alb = mix(alb, vec3(0.30, 0.29, 0.26), 0.8 * clamp((0.45 - abs(p.y - 14.4)) / px + 0.5, 0.0, 1.0) * min(1.0, 0.9 / px)); }
     n = normalize(n + tilt * (1.0 - smoothstep(0.6, 5.0, px)) * 0.8);
   }
-  vec3 back, l = lampsOn(p, n, reflect(r, n), back); return alb * (l * 1.15 + dayAt(p, n) * 1.5 + vec3(0.016, 0.0165, 0.018)) + back * wet * 0.030;
+  vec3 back, l = lampsOn(p, n, reflect(r, n), back); return alb * (l * 1.15 + beamL + dayAt(p, n) * 1.5 + vec3(0.016, 0.0165, 0.018)) + back * wet * 0.030;
 }
 vec3 airIn(vec3 c, float d, float s) { vec3 haze = lampHue(s) * 0.050 + vec3(0.0035); haze += uDayIn * 0.45 * (exp(-max(s - uTun.x, 0.0) / 120.0) + exp(-max(uTun.y - s, 0.0) / 120.0)) * 0.5; return mix(haze, c, exp(-d / 1300.0)); }
 `;
@@ -51,10 +52,9 @@ const FRAG = /* glsl */`
 ${INNER}
 varying vec3 vP, vN, vEye; varying vec4 vHue; varying float vWhat; uniform vec3 uCam; uniform vec4 uAxis; uniform float uBeam; uniform vec3 uFore;
 void main() {
-  vec3 w = vEye; float d = length(w), px = d * 0.0016 / max(0.15, abs(dot(normalize(vN), w) / d)); vec3 dir = w / d, r = vec3(dir.x * uAxis.x + dir.z * uAxis.y, dir.y, dir.x * uAxis.z + dir.z * uAxis.w), n = normalize(vN); px = min(px, d * 0.02 + 0.05); vec3 c;
-  if (vHue.a > 0.5) { vec3 back, tn = n, l; float m = textureLod(uNoise, vP.zy / 13.0 + vP.xx / 21.0, texl(vP.zy, 13.0, px)).r, k = textureLod(uNoise, vP.zx / 4.1 + vP.yy / 5.0, texl(vP.zy, 4.1, px)).g; vec3 alb = vHue.rgb * (0.55 + 0.9 * m) * (0.75 + 0.5 * k); if (vWhat > 4.5) { float fold = textureLod(uNoise, vec2(vP.z / 9.0, vP.y / 90.0), texl(vP.zy, 9.0, px)).b; tn = normalize(n + vec3(0.0, 0.0, 1.0) * (fold - 0.5) * 2.2); } l = lampsOn(vP, tn, reflect(r, tn), back); c = alb * (l * 0.92 + dayAt(vP, tn) + vec3(0.012)) + back * (vWhat > 4.5 ? 0.004 : 0.012); }
+  vec3 w = vEye; float d = length(w), px = d * 0.0016 / max(0.15, abs(dot(normalize(vN), w) / d)); vec3 dir = w / d, r = vec3(dir.x * uAxis.x + dir.z * uAxis.y, dir.y, dir.x * uAxis.z + dir.z * uAxis.w), n = normalize(vN); px = min(px, d * 0.02 + 0.05); vec3 c; if (uBeam > 0.0) { float f = max(dot(dir, uFore), 0.0); beamL = vec3(1.0, 0.94, 0.82) * uBeam * (pow(f, 8.0) * 2.4 + 0.95) * 20000.0 / (d * d + 20000.0); }
+  if (vHue.a > 0.5) { vec3 back, tn = n, l; float m = textureLod(uNoise, vP.zy / 13.0 + vP.xx / 21.0, texl(vP.zy, 13.0, px)).r, k = textureLod(uNoise, vP.zx / 4.1 + vP.yy / 5.0, texl(vP.zy, 4.1, px)).g; vec3 alb = vHue.rgb * (0.55 + 0.9 * m) * (0.75 + 0.5 * k); if (vWhat > 4.5) { float fold = textureLod(uNoise, vec2(vP.z / 9.0, vP.y / 90.0), texl(vP.zy, 9.0, px)).b; tn = normalize(n + vec3(0.0, 0.0, 1.0) * (fold - 0.5) * 2.2); } l = lampsOn(vP, tn, reflect(r, tn), back); c = alb * (l * 0.92 + beamL + dayAt(vP, tn) + vec3(0.012)) + back * (vWhat > 4.5 ? 0.004 : 0.012); }
   else c = inner(vP, n, r, vWhat, px);
-  if (uBeam > 0.0) { float f = max(dot(dir, uFore), 0.0); c += vec3(0.95, 0.90, 0.80) * uBeam * (pow(f, 26.0) * 0.9 + 0.10 * f) * (vHue.a > 0.5 ? vHue.rgb : vec3(0.13)) * 9000.0 / (d * d + 9000.0); }          // (his own lamps, when there are no others)
   gl_FragColor = vec4(airIn(c, d, vP.z), 1.0);
 }`;
 // a mouth seen from outside: for each point of the opening the way of the eye is followed until it meets wall, vault or floor
@@ -100,8 +100,9 @@ export async function build(kit) {
   // the hall of the works, on the right hand half way up: rock, two cranes, crates, and what lies there under tarpaulins
   function hall(t, H) {
     const r = t.w / 2, e = H.side, U1 = r + H.deep, h = H.h, a = H.from, b = H.to, n = 10, foot = t.h - r;
-    for (let i = 0; i < n; i++) { const s0 = a + (b - a) * i / n, s1 = a + (b - a) * (i + 1) / n; flat([s0, e * r, 0], [s1, e * r, 0], [s1, e * U1, 0], [s0, e * U1, 0], [0, 1, 0], 2); flat([s0, e * U1, 0], [s1, e * U1, 0], [s1, e * U1, h * 0.72], [s0, e * U1, h * 0.72], [-e, 0, 0], 2); flat([s0, e * U1, h * 0.72], [s1, e * U1, h * 0.72], [s1, e * (U1 - 40), h], [s0, e * (U1 - 40), h], [-e * 0.6, -0.8, 0], 2); flat([s0, e * (U1 - 40), h], [s1, e * (U1 - 40), h], [s1, 0, t.h], [s0, 0, t.h], [0, -1, 0], 2); }
-    for (const [s, k] of [[a, 1], [b, -1]]) { flat([s, e * r, 0], [s, e * U1, 0], [s, e * U1, h * 0.72], [s, e * r, h * 0.72], [0, 0, k], 2); flat([s, e * r, h * 0.72], [s, e * U1, h * 0.72], [s, e * (U1 - 40), h], [s, e * r, h], [0, 0, k], 2); for (let j = 0; j < 7; j++) { const x0 = PI / 2 * j / 7, x1 = PI / 2 * (j + 1) / 7; flat([s, e * r * cos(x0), foot + r * sin(x0)], [s, e * r * cos(x1), foot + r * sin(x1)], [s, e * r * cos(x1), t.h], [s, e * r, x0 > 0.9 ? t.h : h], [0, 0, k], 2); } }          // (its end walls, up to where the vault goes on)
+    for (let i = 0; i < n; i++) { const s0 = a + (b - a) * i / n, s1 = a + (b - a) * (i + 1) / n; flat([s0, e * (r - 6), -0.06], [s1, e * (r - 6), -0.06], [s1, e * U1, 0], [s0, e * U1, 0], [0, 1, 0], 2); flat([s0, e * U1, 0], [s1, e * U1, 0], [s1, e * U1, h * 0.72], [s0, e * U1, h * 0.72], [-e, 0, 0], 2); flat([s0, e * U1, h * 0.72], [s1, e * U1, h * 0.72], [s1, e * (U1 - 40), h], [s0, e * (U1 - 40), h], [-e * 0.6, -0.8, 0], 2); flat([s0, e * (U1 - 40), h], [s1, e * (U1 - 40), h], [s1, -e * 7, t.h + 0.4], [s0, -e * 7, t.h + 0.4], [0, -1, 0], 2); }
+    const top = u => t.h + 0.6 + (h - t.h - 0.4) * (u + 7) / (U1 - 33);
+    for (const [s, k] of [[a, 1], [b, -1]]) { flat([s, e * r, -1], [s, e * U1, -1], [s, e * U1, h * 0.72], [s, e * r, h * 0.72], [0, 0, k], 2); flat([s, e * r, h * 0.72], [s, e * U1, h * 0.72], [s, e * (U1 - 40), h + 0.5], [s, e * r, top(r)], [0, 0, k], 2); for (let j = 0; j < 7; j++) { const x0 = PI / 2 * j / 7, x1 = PI / 2 * (j + 1) / 7, u0 = r * cos(x0), u1 = r * cos(x1); flat([s, e * u0, foot + r * sin(x0)], [s, e * u1, foot + r * sin(x1)], [s, e * u1, top(u1)], [s, e * u0, top(u0)], [0, 0, k], 2); } }          // (its end walls, up to where the vault goes on)
     // columns of rock left standing between tunnel and hall
     for (let s = a + 66; s < b - 40; s += 89) { const u = e * (r + 6); box(s - 7, s + 7, min(u - 6, u + 6), max(u - 6, u + 6), 0, h - 2, [0.17, 0.16, 0.145], 4); box(s - 10, s + 10, min(u - 9, u + 9), max(u - 9, u + 9), h - 16, h - 2, [0.17, 0.16, 0.145], 4); }
     // the thing: 330 m from end to end. A block at the one end, a long round body that grows thinner, the cloth hanging between its supports; the cars it stands on show their wheels under the hem
