@@ -510,7 +510,7 @@ ${ROCK}#ifndef NORTH
     }
     // the stones in the bed of a burn, where water has washed them bare (not on the rim 40 m from it, where b runs through the same numbers: see burn, below)
     // (a wide bed of them where it comes down steep; through fields and meadows it runs between its banks, and there was a grey road of stones 30 m wide)
-    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) { float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.024, hilly); green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.35 * hilly) * smoothstep(0.34, 0.56, mid + 0.5 * (fine - 0.5)) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h)); }
+    if (abs(worn.b - 0.1) < 0.07 && uWornK > 0.0) { float hilly = smoothstep(0.03, 0.13, steep) * smoothstep(60.0, 240.0, h), bedWide = mix(0.0055, 0.024, hilly); green = mix(green, mix(vec3(0.068, 0.072, 0.056), vec3(0.165, 0.156, 0.134), smoothstep(0.36, 0.66, fine + 0.6 * tuft)) * (0.4 + 1.2 * soil.a), (0.30 + 0.35 * hilly) * smoothstep(0.30, 0.18, steep) * smoothstep(0.34, 0.56, mid + 0.5 * (fine - 0.5)) * smoothstep(1.0, 0.25, (abs(worn.b - 0.1) + (0.012 + 0.45 * bedWide) * (fine - 0.5)) / bedWide) * smoothstep(0.018, 0.010, bedRim) * smoothstep(2.0, 6.0, h)); }
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
