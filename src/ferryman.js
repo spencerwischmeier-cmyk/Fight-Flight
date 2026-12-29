@@ -246,7 +246,7 @@ export class Ferryman extends Fortress {
   // where the old man stands as the ship leaves him: upright, sinking to his knees in the river
   _sunk() {
     const t = this.fallT; if (!this.pose.man) { this.manFrom ??= new THREE.Matrix4(); this.manFrom.multiplyMatrices(this.body, this.look.stood(1, _m)); this.pose.man = this.manAt; this.up2 = this.lids = 1; }
-    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -1.15 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
+    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -0.85 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
     this._man(clamp((t - 2) / (FALLS - 4)));
   }
   _man(k) { const e = ease(k), from = this.manFrom, q = _q.setFromRotationMatrix(_m.extractRotation(from)), to = new THREE.Quaternion().setFromEuler(_e.set(0, this.heading, 0)); _a.setFromMatrixPosition(from); _a.y += (this.water - 33 * SCALE - _a.y) * e; q.slerp(to, e); this.manAt.compose(_a, q, _b.setScalar(1.22 * SCALE)); }

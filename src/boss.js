@@ -197,8 +197,8 @@ export class Stage {
 
   // ---------------------------------------------------------------- its steps, and its end
   step(n) {
-    if (!this.on || n <= this.now) return; this.now = n; if (this.film || !this.F?.up) return;
-    this.slowT = 0; this.guideT = 0; if (this.T.guide) this.guided = game.combat?.target; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
+    if (!this.on || n <= this.now) return; this.now = n; this.guideT = 0; if (this.T.guide) this.guided = game.combat?.target; if (this.film || !this.F?.up) return;
+    this.slowT = 0; this.fresh = game.combat?.now ?? 0; const says = this.T.says?.[n - 1]; if (says && !this.F.silent) word(...says); const F = this.F, P = game.flight?.pos; play('bossTear', F.pos, 1, 6000, { lag: 0 }); game.haptics?.pulse?.(1, 0.6, 700); if (P) game.rig?.knock?.(0.02 * clamp(1.4 - F.dist / 6000, 0.2, 1));
     F.torn?.(n); this.blowIn = Math.max(this.blowIn, 14); this._stop(); emit('boss', 'step', this);
   }
   fall() {
@@ -339,7 +339,8 @@ export class Stage {
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
     this._hatch(dt);
-    const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (n > this.now) this.step(n);
+    const F = this.F, C = game.combat; let n = 0; while (n < this.T.steps.length && stepLeft(F, this.T.steps[n]) <= 0) n++; if (this.T.guide && F.phase === 'open') n = Math.max(n, this.T.steps.findIndex(q => q.heart)); if (n > this.now) this.step(n);          // (whoever has all its doors before its guns is at its heart all the same)
+   
     if (this.T.guide && !this.film) this._guide(dt); if (this.film || this.peace > 0) return; if (this.gap > 0) this.gap -= dt;
     if (this.b) { this._blowStep(dt); return; }
     if (F.hot && this.T.blow && !this.T.blow.own && (this.blowIn -= dt) <= 0) { if (this._bears()) this.blow(); else this.blowIn = 0.8; }
