@@ -13,7 +13,7 @@ export const KEEPER = {
   id: 'the-stairkeeper', name: 'The Stairkeeper', place: 'The Stair', sky: 'redsnow', hour: 'Dusk, after the storm', kind: 'last battle', act: 5, area: 'peaks',
   blurb: 'A fortress on four rails comes down the mountain, on time.',
   medal: { name: 'The Stairkeeper', text: 'Stop the Stairkeeper above the towns.' },
-  checkpoints: true, look: 'snow', words: { 'High Halt': 'HIGH HALT', 'The Stairkeeper': 'THE STAIRKEEPER' },
+  checkpoints: true, look: 'snow', words: { 'High Halt': 'HIGH HALT', 'The Stairkeeper': 'THE STAIRKEEPER', 'The lower mouth': 'IT COMES OUT HERE' },
   brief: ['a60Brief1', 'b60Brief2', 'v60Brief3'],
   expect: 'It comes over the pass, goes down through the Bore, and stops on the Harp to fire. Take the guns off its roofs, then the engines between its carriages, then the great gun. When it fires at the mountain above you, get out from under.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
@@ -108,7 +108,7 @@ export class Keeper50 extends High {
   // the morning: over the valley, the first smoke from the chimneys of Underledge
   _look() { const B = game.boss; if (!B?.glimpse) return; const eye = this.world(-250, 2500, 1330, new THREE.Vector3()), to = this.world(-1900, 700, 1000, new THREE.Vector3()); eye.y = Math.max(eye.y, this.land(eye.x, eye.z) + 40); B.glimpse({ s: 7, eye, at: to, fov: 44 }); }
   points(put, n) {
-    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.pos.distanceTo(this.C.player.pos) > 2600) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
+    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } if (K.pos.distanceTo(this.C.player.pos) > 2600) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
   }
   again() { const K = this.K; if (!K?.busy || this.phase < 1) return false; const back = K.behind?.() ?? null, h = K.heading ?? 0, x = back?.x ?? K.pos.x + Math.sin(h + 0.5) * 2400, z = back?.z ?? K.pos.z + Math.cos(h + 0.5) * 2400, y = Math.max(this.land(x, z) + 260, K.pos.y + 500); this.tell.setOff(x, y, z, K.pos.x - x, K.pos.z - z); return true; }
   rows() { const out = []; if (this.parts) out.push(['Parts shot away', String(this.parts), this.pay]); if (this.dodged) out.push(['Out of its great blows', String(this.dodged), Math.min(6, this.dodged) * 250]); if (this.down1 && !this.shells) out.push(['Not one shell on the valley', 'Yes', 1500]); return [...out, ...this.mercy()]; }

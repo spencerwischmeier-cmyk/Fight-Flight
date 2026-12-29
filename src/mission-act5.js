@@ -35,7 +35,7 @@ import { ROPEWAY, Stub as Ropeway } from './mission-stubs5.js';
 import { LASTTRAIN, Stub as LastTrain } from './mission-stubs5.js';
 
 // ---- 50 The Stairkeeper: BELLS (the boss itself is KEEPER's)
-import { KEEPER, Stub as Keeper } from './mission-stubs5.js';
+import { KEEPER, Keeper50 as Keeper } from './mission-keeper.js';
 
 export const ACT_FIVE = [WEATHER, TIMETABLE, THINAIR, BORE, STEPS, FLOOD, BELLS, ROPEWAY, LASTTRAIN, KEEPER];
 export const JOBS_FIVE = {
