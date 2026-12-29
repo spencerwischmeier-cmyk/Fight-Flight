@@ -46,7 +46,8 @@ export const BANK_GLSL = /* glsl */`
   float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
-    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (out9) bank0 = 0.0; else {      // (so far out in the river no tree can stand before it)
+    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (!out9 && a9 < 4.0 && dist < 1500.0 && m9 < 0.0) { float u9 = (a9 - top9) / m9; if (u9 < 320.0) out9 = textureLod(uGround, uv - go9 * (0.5 * u9) / (2.0 * uHalf), log2(max(u9, 40.0) / 20.0) + 0.5).r < 0.01; }      // (nor on open ground: one look at the whole way says that no forest is on it)
+    if (out9) bank0 = 0.0; else {      // (so far out in the river no tree can stand before it)
     if (s9 > -42.0 || a9 < 0.6 * top9) {      // (deep in the forest the squares are as good)
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
       // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
