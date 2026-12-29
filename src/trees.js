@@ -207,7 +207,7 @@ void main() {
   float past = cloudSun(w); if (uBigAt.w > 0.0) past *= bigShade(wp, uSunDir).x; float turned = smoothstep(-0.10, 0.34, dot(normalize(vec3(-lean1.x, 1.0, -lean1.y)), uSunDir)), shade = g.g * past * mix(0.30, 1.0, turned);
   vAlb = tint.r > 0.0 ? tint : kind == 7.0 ? mix(vec3(0.036, 0.050, 0.018), vec3(0.074, 0.066, 0.030), own2 * own2) * ${LEAF} : leafOf(stand ? 8.0 + 0.5 * top : kind, fract(own2 * 5.3), own);
   vSunE = mix(uSunLow, dot(uSunLow, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * uSunK * shade * 0.3183;      // (the last red of the sun softened, as on the land)
-  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y)));
+  vAmb = (uAmbSky * 0.62 * 2.6 + vec3(0.8, 0.95, 1.15) * uFill * 0.72) * uAmbK * (low ? 1.25 : bush && !stand ? 1.9 : 1.0) * (1.0 + 1.5 * (1.0 - smoothstep(0.04, 0.22, uSunDir.y))) * (1.0 + 0.6 * smoothstep(0.060, 0.035, uAmbSky.g));      // (and by moonlight, round 39: a wood is dark then, but no hole)
   vAmb = dayShade(vAmb, vSunE / max(shade * 0.3183, 1e-3), 0.75, 1.0, past);
   if (grove) vAmb *= vec3(1.15) + vec3(0.50, 0.30, 0.42) * (1.0 - smoothstep(0.08, 0.55, dot(vSunE, vec3(0.3, 0.6, 0.1)) / (dot(vSunE + vAmb, vec3(0.3, 0.6, 0.1)) + 1e-5)));      // (the roof of a wood sees the whole sky: without sun it was a black hole in the hill)
   if (uMoAc.x + uMoBc.x > 0.0) vAmb += momentLand(foot + vec3(0.0, 0.6 * tall, 0.0), normalize(vec3(-in1.x, 0.6, -in1.z))) * 0.3183;      // (LIGHT: src/moment.js)
