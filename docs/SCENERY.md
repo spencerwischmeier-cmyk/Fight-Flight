@@ -421,6 +421,9 @@ place, `mover` `[number, dx, height, dz]` stands it beside a boat, `set` changes
 
 ## The worn land (rounds 15 and 16)
 
+(Round 38, act 1's land from low down. Turf ends at the sand and at a crag in tongues, not in a fade; the treads of cattle run along the slope; on a slope that lies back the picture of a wall is broken into blocks, `lies9` in `ROCK`; a wall's own triangle says how steep it is, or bars of turf ran down it between two corners of the mesh; its
+shady side at noon gets 0.45 more of the sky. `LAND_LIFT` in `scenery.js`: how much more skylight the green land gets at dusk, by night, at dawn and in the storm: a third to four fifths of it were black. Not over Hoarfell, nor in the countries of `src/areas/`.)
+
 Rain and rivers have cut the islands, once, on the build machine: `node tools/bakeland.mjs [island ...]` (about a minute and a half an island; `bakeland.py` is the erosion: every point drains to the
 sea, water cuts its bed the deeper the more of it there is, what is too steep slides, crags are laid on steep ground two thirds of the way through). It writes:
 
@@ -616,6 +619,14 @@ or it is cut with a ruler (`vHeath` is asked at the mesh's corners for that). Th
 Candle Bay's streets, yards and pools of lamplight are drawn there too, by the same numbers as `buildNorth` and `northLamps` (rows of 38 m from 34 m inland, `townBend`): move one, move the other. `uCandle` 0: its lamps are out.
 `src/north-air.js`: snow off the sharpest crests and the smoke of the stoves, one draw of some forty cards; none under a grey sky (in "White Silence" smoke means a listening post). An overcast's snow closes the air in 0.30 as much as it did, but for a
 mission whose `light` says `overcast: { snows: 1 }`. The hidden harbour is left out while the mountains hide it (`walled` in `scenery.js`). `node tools/northeye.chrome.mjs <folder>`: thirty looks in the lights of the ten missions, with draws and triangles.
+
+**Near the ground** (round 38): snow does not end like torn paper but thins out over the stone (`thin9`, `hold9`: how well the ground holds it there; under 2 m to a point of the picture). Crusts broken off by the wind lie in fields (`much9`) with calm snow between them; nothing finer than five metres
+may be drawn out down the wind from close by, or the snow is combed. **Boulders** (`BOULDERS` in `land-worn.js`: `boulder`, `boulderShade`) have no triangles: the glance is followed back over cells of 11 m, one throw of the dice each, and only `chance9` (the foot of a wall, a shore) asks at all; gone where a point
+covers 0.95 m. Their shadows are measured on the slope they lie on. What is finer than a point flashes in flight: soften it with `metres` (`tools/lowflicker.mjs` films it).
+
+**Candle Bay and Thole** (round 38, `src/north-built.js`): the wharf is made a length at a time (`wharf`), sheds with their slips stand beside it; `BAY_HOUSES` says where every house stands, how big, with what barn or firewood (never on `TOWN_PADS`: tested; `north-air.js` asks it which stoves smoke). Thole's farms are one list. Roof 4
+(`hall` in `town-near.js`) is snow 0.42 m deep. `shadowOf(..., 8.75)` is a shadow on snow, blue. A path whose colour is a cold one (more blue than red) is a way in the snow: drifts lie across it. `B.marks`: where each of the three places ends in the list of triangles; `seeNorth` draws only those in sight.
+`northSteps` has five goes: `scenery.js` asks for each (a yield more, and Farwatch was not built). **Bergs**: faces share half their light with their neighbours (`corner` in `bergMesh`); runnels, hollows and old blue bands are drawn where `uWornK` is 0.
 
 **Far parts joined** (round 13, `joinFar`): all parts of the coarsest grade are one mesh and one draw call; its list of triangles is written again when a part joins or leaves (once in several seconds). Looking in
 at the fjord's mouth took 31 draw calls and takes 16, with the same triangles and, pixel for pixel, the same picture.
