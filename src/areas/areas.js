@@ -27,7 +27,9 @@ export function areaOf(id) {
   const heights = new Heights(A), raw = (x, z) => heights.at(x - MID, z - MID), over = A.over ? (x, z, y) => A.over(wrap(x - MID), wrap(z - MID), y) : null;
   // metres of ground over the water, 0 on it. With a height as well: what stands clear of the ground (an arch: the country's `over(x, z, y)`, the height of its top for who is inside its stone, else 0) counts too
   const under = A.under ? (x, z, y) => A.under(wrap(x - MID), wrap(z - MID), y) : null;          // (the floor of a hall in a mountain, for what is inside it; else null: src/areas/delta-cave.js)
-  const heightAt = (x, z, y) => { if (under) { const u = under(x, z, y); if (u !== null) return u; } const h = heights.at(x - MID, z - MID); if (over && y !== undefined && y > h) { const o = over(x, z, y); if (o > h) return o; } return h > 0 ? h : 0; };
+  // (lakes that can sink: AREA.levels, [{ inside(x, z), y, box }]: the land has their beds, the water stands over it as high as it stands just now)
+  const L = A.levels ?? null, lakeOver = (x, z, h) => { x = wrap(x - MID); z = wrap(z - MID); for (let i = 0; i < L.length; i++) { const l = L[i], b = l.box; if (h < l.y && (!b || (x > b[0] && x < b[2] && z > b[1] && z < b[3])) && l.inside(x, z)) return l.y; } return h; };
+  const heightAt = (x, z, y) => { if (under) { const u = under(x, z, y); if (u !== null) return u; } let h = heights.at(x - MID, z - MID); if (L) h = lakeOver(x, z, h); if (over && y !== undefined && y > h) { const o = over(x, z, y); if (o > h) return o; } return h > 0 ? h : 0; };
   const TOP = (A.range?.[1] ?? 1848);
   // is there ground, or stone, in the way of the straight line between two points?
   const landBetween = (a, b) => {
@@ -40,7 +42,7 @@ export function areaOf(id) {
   const WAYS = Array.from({ length: 4 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), over1 = (p, x, z) => { for (let d = 60; d <= 420; d += 90) if (heights.at(p.x - MID + x * d, p.z - MID + z * d) > p.y + 25) return true; return false; };
   const walled = p => { if (A.hold && A.under(wrap(p.x - MID), wrap(p.z - MID)) !== null) return true; if (p.y - heights.at(p.x - MID, p.z - MID) > 320) return false; for (const [x, z] of WAYS) if (over1(p, x, z) && over1(p, -x, -z)) return true; return false; };
   // is it water there: the sea, or a river of the country that lies higher (AREA.water)?
-  const W = {}, onWater = (x, z) => (A.water ? A.water(wrap(x - MID), wrap(z - MID), W) > 0 || heights.at(x - MID, z - MID) <= 0 : heights.at(x - MID, z - MID) <= 0);
+  const W = {}, onWater = (x, z) => (L && (() => { const h = heights.at(x - MID, z - MID); return lakeOver(x, z, h) > h; })() ? true : A.water ? A.water(wrap(x - MID), wrap(z - MID), W) > 0 || heights.at(x - MID, z - MID) <= 0 : heights.at(x - MID, z - MID) <= 0);
   // its places, in the form the islands of home have (a mission's goal: { island: 'Ninewells' })
   const islands = A.places.map(p => { const x = p.x + MID, z = p.z + MID; return { name: p.name, kind: p.kind ?? 'place', x, z, radius: p.radius, n: 0, land: p.land ?? p.radius, peak: p.peak ?? Math.round(heights.at(p.x, p.z)), place: true }; });
   // an airfield of ours, if there is one: { name, x, z (metres from the middle), heading, length }
