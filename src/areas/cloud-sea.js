@@ -16,22 +16,22 @@ vec2 seaOver(vec3 p, float was) {
 `;
 // in the script of the points: the cloud before a thing at p, `dist` metres off, laid over its colour
 export const SEA_VEILS = /* glsl */`
-uniform sampler2D uWeather, uCloudDist; uniform vec3 uDrift; uniform vec4 uCloudSea;
-float beforeSea(vec3 p, float dist, vec2 at, float solid) {
+uniform sampler2D uWeather; uniform vec3 uDrift; uniform vec4 uCloudSea;
+float beforeSea(vec3 p, float dist, float solid) {
   float low = uCloudSea.x + 40.0, eye = cameraPosition.y, level = clamp(p.y, low + 60.0, low + 220.0), k = clamp((eye - level) / (abs(eye - p.y) < 1.0 ? 1.0 : eye - p.y), 0.0, 1.0);
   vec2 w = textureLod(uWeather, (mix(cameraPosition.xz, p.xz, k) - uDrift.xy) / 65536.0, 0.0).rg;      // (the map where the line of sight goes through it)
-  float top = uCloudSea.x + w.g * 3300.0, lo = min(p.y, eye), hi = max(p.y, eye), part = clamp((min(hi, top) - max(lo, low) + 1.0) / (hi - lo + 1.0), 0.0, 1.0);
-  float before = 1.0 - exp(-dist * part * 0.016 * smoothstep(0.08, 0.60, w.r));
-  float off = textureLod(uCloudDist, at, 0.0).r; before = max(before, smoothstep(off * 1.02 + 40.0, off * 1.10 + 240.0, dist));      // (and a swell that stands between, by how far off the cloud's own picture has it)
-  return min(before, 1.0) * min(solid * 1.03, 1.0);
+  float top = uCloudSea.x + w.g * 3300.0, lo = min(p.y, eye), hi = max(p.y, eye), part = clamp((min(hi, top) - max(lo, low) + 1.0) / (hi - lo + 1.0), 0.0, 1.0), thick = part * smoothstep(0.08, 0.60, w.r);
+  // (and for whoever skims over it or stands in it, the swells between him and there: three more looks at the map along the way. The cloud's own picture knows how far off it is, but only by throws of the dice: near by that was a net of little dark squares)
+  if (lo < uCloudSea.y + 260.0 && hi > low) { float sum = 0.0; for (int i = 0; i < 3; i++) { float t = i == 0 ? 0.10 : i == 1 ? 0.35 : 0.72; vec3 q = mix(cameraPosition, p, t); vec2 m = textureLod(uWeather, (q.xz - uDrift.xy) / 65536.0, 0.0).rg; float up = uCloudSea.x + m.g * 3300.0; sum += (i == 0 ? 0.22 : i == 1 ? 0.31 : 0.47) * smoothstep(up + 25.0, up - 70.0, q.y) * smoothstep(low - 30.0, low + 50.0, q.y) * smoothstep(0.08, 0.60, m.r); } thick = max(thick, sum); }
+  return (1.0 - exp(-dist * thick * 0.016)) * min(solid * 1.10, 1.0);
 }
-vec3 throughSea(vec3 col, vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; vec4 cl = texture2D(uCloudTex, at); float solid = 1.0 - cl.a; return solid < 0.004 ? col : mix(col, cl.rgb / solid, beforeSea(p, dist, at, solid)); }
-float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; float solid = 1.0 - texture2D(uCloudTex, at).a; return solid < 0.004 ? 1.0 : 1.0 - beforeSea(p, dist, at, solid); }
+vec3 throughSea(vec3 col, vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; vec4 cl = texture2D(uCloudTex, at); float solid = 1.0 - cl.a; return solid < 0.004 ? col : mix(col, cl.rgb / solid, beforeSea(p, dist, solid)); }
+float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; float solid = 1.0 - texture2D(uCloudTex, at).a; return solid < 0.004 ? 1.0 : 1.0 - beforeSea(p, dist, solid); }
 `;
 // What a country builds with materials of its own (lamps of a line, people, birds, smoke, falling water ...) knows nothing of a sea of cloud, and shone through it. So whatever ShaderMaterial goes through `kit.use` in a country that has
 // such a sea gets a few lines behind its own (kit.js, `use`): where the point stands is read back out of gl_Position, and the cloud before it is laid over it (a thing without glass), or taken off its strength (a see-through one). Those that
 // already ask for the cloud's picture (`uCloudTex`) are left as they are. The material's own words are not touched, but `main` is called `main0`
-const WANTS = { uWeather: 'sampler2D', uCloudDist: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
+const WANTS = { uWeather: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
 export function veiledText(vert, frag, how) {
   const lacks = Object.entries(WANTS).filter(([n]) => !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
   return [
