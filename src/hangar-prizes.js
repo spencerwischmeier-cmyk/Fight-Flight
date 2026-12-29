@@ -31,7 +31,7 @@ const SINKS = { 'sub-down': 'long-arms' };      // (a thing there is only one of
 const NONE = { have: 0, need: 0, part: 0, words: 'Not yet', short: 'To win', go: { what: 'fly', words: 'Go and win it' } };
 // { have, need (0: not counted), part (0 to 1), words ("31 of 50"), short ("31/50"), go: { what, id, words } or null }
 export function howFar(a, record, game = {}) {      // (game: { missions, school, store }, any of them missing)
-  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return { ...NONE, words: `Act ${inWords(+act)} is in the making`, short: `Act ${act}`, go: null };
+  const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return { ...NONE, words: `Act ${inWords(+act)} is on the way`, short: `Act ${act}`, go: null };
   const m = medalById(a?.prize);
   if (!m) return NONE;
   const list = game.missions?.list ?? [], can = typeof game.missions?.open === 'function', on = (what, id = null, words = 'Go and win it') => ({ what, id, words });
