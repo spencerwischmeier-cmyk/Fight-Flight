@@ -9,12 +9,12 @@ export const SKY = {
   },
   // (the sun a hand over the horizon and not on it: there every dune lay in the shadow of the next, and there was no lit side to be seen)
   dusk: {
-    el: 6.2, dust: 0.66, dustTo: [1.20, 0.955, 0.93], mie: 1.35, sat: 1.10, tint: [1.03, 0.985, 0.96], sunTint: [1.10, 0.95, 0.76], air: 1.0, landSun: 1.6, landAmb: 0.80, caps: NONE, water: [0.012, 0.050, 0.060], trails: 0.8, flakes: 0.8,
+    el: 6.2, dust: 0.42, dustTo: [1.12, 0.96, 1.03], mie: 1.35, sat: 1.18, tint: [1.03, 0.985, 0.96], sunTint: [1.10, 0.95, 0.76], air: 1.0, landSun: 1.9, landAmb: 0.68, caps: NONE, water: [0.012, 0.050, 0.060], trails: 0.8, flakes: 0.8,
     veil: [0.48, 0.72, 0.36, 0.82], veilK: 0.42, veilTint: [1.05, 0.96, 0.92], cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3000, dense: 0.45, fill: 0.2, billow: 0.5, clear: 0.62, whole: 0.92, cover: 0.6, thick: [0.06, 0.10] },
   },
   // (the sun a hand's breadth over the east, and a pale band of haze all round the horizon: what stands on the salt stands dark against it)
   dawn: {
-    el: 6.8, az: 82, E0: 15, dust: 0.62, dustTo: [1.14, 0.985, 0.98], mie: 1.4, sat: 1.08, sunTint: [1.12, 0.98, 0.82], air: 1.1, landSun: 1.6, landAmb: 0.80, caps: NONE, veilK: 0.30,
+    el: 6.8, az: 82, E0: 15, dust: 0.42, dustTo: [1.10, 0.975, 1.04], mie: 1.4, sat: 1.14, sunTint: [1.12, 0.98, 0.82], air: 1.1, landSun: 1.9, landAmb: 0.68, caps: NONE, veilK: 0.30,
     cloud: { kind: 'sheet', family: 1, rags: 0.9, lift: 3200, dense: 0.4, fill: 0.2, billow: 0.5, clear: 0.66, whole: 0.95, cover: 0.55, thick: [0.05, 0.09] },
   },
   overcast: {

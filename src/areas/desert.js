@@ -52,10 +52,10 @@ float bedsOf(vec2 at, float y, float big, float mid) {
 }
 uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakerills.py: SLOPE)
 // what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
-// rises both ways: one look, and not two a step apart). From far off, where a picture's point is as large as what is seen of it, asked for as it lies and not several times along the slant
+// rises both ways: one look, and not two a step apart). As it lies, and not several times along the slant
 vec2 rill(float k, float size) {
-  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec2 at = t * p + vec2(0.37, 0.61) * mod(k, 8.0), to = t * uSunAz; vec4 q = (metres > 0.9 ? textureLod(uRills, at, max(0.0, log2(metres * 512.0 / size) + 0.25)) : textureGrad(uRills, at, t * goX, t * goY)) - 0.5;
-  return vec2(q.r, dot(q.ga, to) * RISE);
+  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(metres * 512.0 / size) + 0.1)).rga - 0.5;
+  return vec2(q.x, dot(q.yz, t * uSunAz) * RISE);
 }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
@@ -87,9 +87,9 @@ const WORDS = /* glsl */`
       if (shown4 > 0.01) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
         // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
         float s4 = min(a4.x, a4.y) / max(a4.x, a4.y), turn4 = s4 * (1.3476 - 0.3476 * s4); if (a4.y > a4.x) turn4 = 2.0 - turn4; if (fall4.x < 0.0) turn4 = 4.0 - turn4; if (fall4.y < 0.0) turn4 = 8.0 - turn4;
-        float k4 = floor(turn4), t4 = smoothstep(0.42, 0.58, turn4 - k4), wide4 = 0.9 * smoothstep(3.6, 5.6, metres), near4 = 1.0 - smoothstep(3.8, 6.4, metres), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0;      // (from high up the great ones, that are drawn after the same laws)
-        if (t4 < 1.0) { if (near4 > 0.0) { vec2 q4 = rill(k4, 640.0) * (1.0 - t4); r4 += near4 * q4.x; lit4 += q4.y; } if (wide4 > 0.0) r4 += (1.0 - t4) * wide4 * rill(k4, 2700.0).x; }
-        if (t4 > 0.0) { if (near4 > 0.0) { vec2 q4 = rill(k4 + 1.0, 640.0) * t4; r4 += near4 * q4.x; lit4 += q4.y; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0).x; }
+        // (one look: where one way of running gives way to the next they fade out and in again, along a torn line; and from high up the great ones take over, that are drawn after the same laws)
+        turn4 += 0.5 * (fine - 0.5); float k4 = floor(turn4 + 0.5), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0; shown4 *= 1.0 - 0.85 * smoothstep(0.34, 0.50, abs(turn4 - k4)); shown4 *= metres < 4.4 ? 1.0 - smoothstep(2.9, 4.4, metres) : 0.9 * smoothstep(4.4, 6.4, metres);
+        vec2 q4 = rill(k4, metres < 4.4 ? 640.0 : 2700.0); r4 = q4.x; lit4 = q4.y;
         lit4 *= -low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
       float grain4 = 0.0; if (metres > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(metres), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.55, 0.95, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= smoothstep(1.0, 1.9, metres); }
@@ -111,7 +111,7 @@ const WORDS = /* glsl */`
       if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
         const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float near6 = uEase < 0.6 ? 1.0 - smoothstep(0.6, 1.5, metres) : 0.0, sun4 = (a4 * uSunAz).x; sun4 = (sun4 < 0.0 ? min(sun4, -0.42) : max(sun4, 0.42)) * RISE; vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY;
         float l5 = photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) * sun4 * -8.0 / 830.0 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 -= photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) * sun4 * 0.8 / 97.0 * near6;
-        float slip4 = smoothstep(0.035, 0.105, steep); l5 *= dune4 * w.x * (1.0 - 0.85 * slip4) * mix(0.62, 1.0, uDayK.w);      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
+        float slip4 = smoothstep(0.035, 0.105, steep); l5 *= dune4 * w.x * (1.0 - 0.85 * slip4) * mix(0.62, 0.80, uDayK.w) * (0.25 + 1.0 * smoothstep(0.34, 0.64, 0.6 * mid + 0.4 * vSlow.y));      // (none on the steep front: there the sand slides, in tongues that begin under the crest)
         if (slip4 > 0.0 && metres < 5.0) { vec2 down4 = normalize(-Ng.xz + 1e-5), down5 = vec2(-0.927, -0.375) * sign(dot(down4, vec2(-0.927, -0.375))); float t5 = textureGrad(uNoise, vec2(dot(p, vec2(-down5.y, down5.x)) / 31.0, dot(p, down5) / 290.0), vec2(metres / 31.0, 0.0), vec2(0.0, metres / 290.0)).r - 0.5; dry *= 1.0 + slip4 * dune4 * w.x * 0.55 * t5 * (1.0 - smoothstep(2.5, 5.0, metres)); }
         N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5); dry *= clamp(1.0 + 0.8 * l5, 0.6, 1.4); ripple4 = l5; }
       dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
@@ -156,7 +156,7 @@ const WORDS = /* glsl */`
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
       open *= 1.0 - 0.80 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
-      float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.12 * white + 0.10 * (1.0 - w.y)) * (1.0 - 0.55 * from1));
+      float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.12 * white + 0.14 * (1.0 - w.y)) * (1.0 - 0.60 * from1));
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
     }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
@@ -214,7 +214,7 @@ ${FLARES.map((q, i) => `
 
 const LIGHT = /* glsl */`
   // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
-  { float shade4 = (1.0 - shadow) * uDayK.w * (1.0 - smoothstep(0.3, 0.6, uLamps - 0.75)); if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.72, 0.92, 1.30), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 2.2 * shade4 * ripple4, 0.6, 1.5); }
+  { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.72, 0.92, 1.30), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
 `;
 
