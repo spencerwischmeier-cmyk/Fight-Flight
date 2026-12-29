@@ -9,7 +9,7 @@ const hook = { z: 5.0, len: 1.75 };
 // Umber and straw over cream, bleached by the desert and rubbed by its sand.
 const coat = { about: 'Umber and straw over cream. The primer shows when it spreads its hands.', swatch: ['#8a7459', '#5f4c3b', '#cfc4aa'], base: '#8a7459', under: '#c4b999', surround: '#2c2721', tone: 'soft', rough: 1.6, metal: 0.2, shine: 0.6, other: [0.46, 0.1], dirt: { salt: 0.1, oil: 0.14 },
   inks: ['44,36,28', '70,60,46', 0.78], touch: '196,158,60',
-  layers: [{ kind: 'patches', col: '#65513f', big: 3.0, long: 1.5, cut: 0.52, soft: 0.05, seed: 23, a: 0.85 }, { kind: 'patches', m: 0.4, col: '#a68e69', big: 2.2, long: 1.3, cut: 0.6, soft: 0.05, seed: 71, a: 0.8 }, { kind: 'fade', col: '#b8a681', a: 0.34, seed: 13 }, { kind: 'dust', col: '#b39c74', a: 0.24, seed: 4, on: 'top fin bottom' }, { kind: 'panels', m: 0.9, cols: ['#7c674f', '#94805f'], n: 7, seed: 15, a: 0.6 }] };
+  layers: [{ kind: 'back', col: '#4e3d30', w: 1.25, soft: 0.75, a: 0.9, fin: 0.5 }, { kind: 'fade', col: '#b8a681', a: 0.3, seed: 13 }, { kind: 'dust', col: '#b39c74', a: 0.2, seed: 4, on: 'top fin bottom' }, { kind: 'panels', m: 0.9, cols: ['#7c674f', '#94805f'], n: 5, seed: 15, a: 0.4 }, { kind: 'lead', m: 0.8, col: '#55473a', w: 0.1 }] };
 const plan = { swing: 'feather1', wing1: [1, 0.45, 0.45], hole: [-0.75, 0.9], panel: [0.45, -0.7], edge: ['aileronL', 0.5], wing2: [-1, 0.55, 0.4], door: [-0.55, 5.2], petal: [0, 60], tip: ['stabL', 1.2] };
 // (printed by `node tools/hurtspots.mjs wr35` from `plan`)
 const hurt = [

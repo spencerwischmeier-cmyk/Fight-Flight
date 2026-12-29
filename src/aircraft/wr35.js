@@ -35,7 +35,7 @@ const NOSE_Z = -8.5, TAIL_Z = 7.5, EXIT = 8.45, PIPE_X = 0.5, PIPE_Y = -0.01;
 const BODY = K.makeBody(KEYS, null, [2.4, 0.56]), { topY, bottomY } = BODY;
 
 // ---- the shoulder: a broad round plate, hunched like a vulture's, that stands out from the body all at once; the feathers' roots turn inside it
-const SHY = 0.14, SHOULDER = [[0.62, -2.78, 4.5, 0.050], [1.0, -2.55, 4.45, 0.050], [1.4, -2.14, 4.2, 0.054], [1.78, -1.58, 3.75, 0.058], [2.08, -0.98, 3.1, 0.062], [2.3, -0.36, 2.35, 0.064], [2.42, 0.2, 1.65, 0.066]];
+const SHY = 0.14, SHOULDER = [[0.62, -2.78, 4.5, 0.050], [1.0, -2.55, 4.45, 0.050], [1.4, -2.14, 4.2, 0.054], [1.78, -1.58, 3.75, 0.058], [2.08, -0.98, 3.1, 0.062], [2.3, -0.36, 2.35, 0.064], [2.42, 0.2, 1.65, 0.066], [2.51, 0.66, 1.22, 0.04]];
 const shoulderAt = sign => F.sections(sign, SHOULDER.map(([x, a, b, t]) => [x, a, b, SHY, t])), SPANS = SHOULDER.map(q => q[0]);
 // ---- the feathers: pivot [x, y, z], how far each lies back when spread and when shut, how long
 const SPREAD = [25, 42, 59], SHUT = [61, 62, 63], PIVOT = [[1.45, SHY + 0.062, -0.15], [1.42, SHY, 0.95], [1.36, SHY - 0.062, 2.05]], LONG = [6.2, 6.15, 5.7];
@@ -66,7 +66,7 @@ const HEAD_Z = -4.66, HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], EYE = [0, HEAD
 
 // ---- what it carries: a long missile either side of the keel, behind doors; and the two long boxes it sows from, half sunk under the mouths' trunks
 const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.03 : -0.68, x1: s > 0 ? 0.68 : -0.03, z0: -3.55, z1: 0.95, deep: 0.8, every: 1.1, pipes: 1, nz: 4 }));
-const BOX_X = 1.17, SOW = { z0: -0.95, z1: 1.75, w: 0.2, low: -0.80, high: -0.42 };
+const BOX_X = 1.17, SOW = { z0: -0.95, z1: 1.75, w: 0.2, low: -0.80, high: -0.60 };
 function sower(s) {
   const zs = [SOW.z0 - 0.55, SOW.z0 - 0.4, SOW.z0 - 0.12, SOW.z0 + 0.12, SOW.z1 - 0.1, SOW.z1 + 0.2, SOW.z1 + 0.62, SOW.z1 + 0.85], k = [0.0, 0.42, 0.88, 1, 1, 0.86, 0.36, 0.0];
   // (a flat floor between two rounded corners: nine points across)
@@ -82,7 +82,7 @@ const BRAKE = { x0: 0.08, x1: 0.62, z0: 1.75, z1: 3.1 };
 const chin = (z0, z1, k, lift, uv) => K.surface([0, 0.06, 0.2, 0.4, 0.6, 0.8, 0.94, 1].map(t => { const z = lerp(z0, z1, t), w = 0.31 * k * Math.sqrt(Math.max(0.02, 1 - (2 * t - 1) ** 4)); return [-1, -0.6, -0.25, 0, 0.25, 0.6, 1].map(u => [u * w, bottomY(z, u * w) - lift, z]); }), uv, [0, -1, 0]);
 
 export function* steps({ far = false } = {}) {
-  const plain = K.GRADE.plain, skin = K.fuselage(BODY, { rings: far ? 12 : 42, cols: far ? 9 : 25, bias: 1.15, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [PIPE_X, -PIPE_X], y: PIPE_Y, r: 0.43 } }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  const plain = K.GRADE.plain, skin = K.fuselage(BODY, { rings: far ? 12 : 38, cols: far ? 9 : 25, bias: 1.15, capCols: far ? 9 : 61, uvTop, uvBottom, pipes: far ? null : { xs: [PIPE_X, -PIPE_X], y: PIPE_Y, r: 0.43 } }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   yield;
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
@@ -90,9 +90,9 @@ export function* steps({ far = false } = {}) {
     noz.push(...z2.shell); bores.push(z2.bore); discs.push(z2.disc); dark.push(...z2.dark);
     yield;
     // the shoulder
-    const sh = shoulderAt(s), w = K.flyingSurface({ at: sh, far, K: far ? 2 : 14, normal: [0, 1, 0], spans: far ? [0.62, 1.4, 2.42] : SPANS, uvUp: up, uvDown: down });
+    const sh = shoulderAt(s), w = K.flyingSurface({ at: sh, far, K: far ? 2 : 14, normal: [0, 1, 0], spans: far ? [0.62, 1.4, 2.51] : SPANS, uvUp: up, uvDown: down });
     skin.push(...w.fixed);
-    if (!far) skin.push(...K.fillet({ body: BODY, at: K.meshed(sh, SPANS), normal: [0, 1, 0], from: 0.62, r: 0.22, out: 0.3, fine: 0.45, lead: 0.05, K: 14, uvUp: up, uvDown: down }));
+    if (!far) skin.push(...K.rootBlade({ at: sh, x0: 0.62, x1: 1.35, ahead: 1.15, uvUp: up, uvDown: down }), ...K.fillet({ body: BODY, at: K.rooted(K.meshed(sh, SPANS), 0.62, 1.35, 1.15), normal: [0, 1, 0], from: 0.62, r: 0.22, out: 0.3, fine: 0.45, lead: 0.05, K: 14, uvUp: up, uvDown: down }));
     // the mouth and its trunk, which dies away along the belly's side
     if (!far) {
       const it = K.intake({ sign: s, ...BOX, outer: [[4.6, 0.06, 0], [3.9, 0.42, 0], [2.8, 0.74, 0], [1.2, 0.93, 0], [-0.6, 1.0, 0.3], [-1.7, 1.0, 0.8], [LIP + 0.06, 1.0, 1], [LIP, 0.97, 1], [LIP + 0.02, 0.925, 1], [LIP + 0.12, 0.9, 1]], duct: [[LIP + 0.12, 0.9, 1], [LIP + 0.7, 0.88, 0.6], [LIP + 1.4, 0.8, 0.2], [LIP + 2.0, 0.7, 0], [LIP + 2.02, 0.03, 0]], uv: uvBottom, n: 24, join: { body: BODY, inner: 180, r: 0.1 } });

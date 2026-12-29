@@ -6,7 +6,6 @@ import standIn from './airframe-pa60.js';
 export default {
   id: 'wr35', name: 'WR-35 Windrow', short: 'Windrow', kind: 'Ground attacker', price: Infinity, prize: 'clear-dust-devil', serial: 'WR 35-063',
   act: 3, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Fly along the road. It does the rest.',
   won: 'The Windrow is yours. One pass along the road, Ember One, and look back.',
   trait: { word: 'SOW', how: 'hold', say: 'Hold it along a road and lay a row of fire' },
