@@ -126,19 +126,19 @@ export class Boats {
       }
       if (b.burn > 0.02 && b.down < 0.9 || b._fire) { const F = kit.scenery.fires; if (F) { if (b.burn > 0.02 && b.down < 0.9) { const f = b._fire ??= F.put({ x: b.x, z: b.z, y: b.y + 1, wide: K.wide * 0.8 + 1.2, high: 5 + K.long * 0.22, smoke: 0.4 + K.long / 60 }); f.x = b.x; f.z = b.z; f.y = b.y + 1 - b.down * K.high; f.k = b.burn * (1 - b.down); } else { F.drop(b._fire); b._fire = null; } } }
       // (its wake: the way it came, a point every so many metres)
-      const way = [-Math.sin(b.h), -Math.cos(b.h)], sx = b.x - way[0] * K.long * 0.46, sz = b.z - way[1] * K.long * 0.46, step = Math.max(6, Math.min(24, b.v * 2.6 + K.long * 0.1)); let P = b._trail;
-      if (b.v < 0.4 && !P) continue; if (P && Math.hypot(P[0] - sx, P[1] - sz) > 90) P = null; if (!P) { P = b._trail = new Float32Array(SEG * 2 + 2); for (let i = 0; i <= SEG; i++) { P[i * 2] = sx - way[0] * step * i; P[i * 2 + 1] = sz - way[1] * step * i; } b._s = step; b._k = 0; }
+      const wx = -Math.sin(b.h), wz = -Math.cos(b.h), sx = b.x - wx * K.long * 0.46, sz = b.z - wz * K.long * 0.46, step = Math.max(6, Math.min(24, b.v * 2.6 + K.long * 0.1)); let P = b._trail;
+      if (b.v < 0.4 && !P) continue; if (P && Math.hypot(P[0] - sx, P[1] - sz) > 90) P = null; if (!P) { P = b._trail = new Float32Array(SEG * 2 + 2); for (let i = 0; i <= SEG; i++) { P[i * 2] = sx - wx * step * i; P[i * 2 + 1] = sz - wz * step * i; } b._s = step; b._k = 0; }
       if (Math.hypot(P[2] - sx, P[3] - sz) > b._s + step * 0.02) { P.copyWithin(2, 0, SEG * 2); b._s = step; } P[0] = sx; P[1] = sz; b._k += (Math.min(1.2, b.v / (4 + K.long * 0.09)) - b._k) * Math.min(1, dt * 0.8 + (b._k === 0 ? 1 : 0)); if (b._k < 0.02 && b.v < 0.4) { b._trail = null; continue; }
-      if (nw >= WAKES || see(b.x - way[0] * 160, b.y, b.z - way[1] * 160, 260, G > 0.02 ? 12000 : 5000) < 0) continue;
+      if (nw >= WAKES || see(b.x - wx * 160, b.y, b.z - wz * 160, 260, G > 0.02 ? 12000 : 5000) < 0) continue;
       const Q = this.w.p.array, O = this.w.on.array, E = this.w.like.array; let long = 0, o = nw * (SEG + 1) * 2; nw++;
       for (let i = 0; i <= SEG; i++) {
         const x = P[i * 2], z = P[i * 2 + 1], a = Math.max(0, i - 1), c = Math.min(SEG, i + 1); let dx = P[a * 2] - P[c * 2], dz = P[a * 2 + 1] - P[c * 2 + 1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) long += Math.hypot(P[i * 2 - 2] - x, P[i * 2 - 1] - z);
         const wide = Math.min(K.wide * 0.55 + 0.6 + 0.17 * long, 13 + K.wide * 1.9), y = (i === 0 ? b.y : Math.max(0, h(x, z))) + 0.25, left = 1 - (i / SEG) ** 3;
-        for (const s of [-1, 1]) { Q[o * 3] = x - dz * s * wide + MID; Q[o * 3 + 1] = y; Q[o * 3 + 2] = z + dx * s * wide + MID; O[o * 4] = s; O[o * 4 + 1] = long; O[o * 4 + 2] = wide; O[o * 4 + 3] = b.own; E[o * 4] = b._k * (1 - b.down); E[o * 4 + 1] = clamp01(b.deep) * Math.min(1, 0.35 + K.long / 70); E[o * 4 + 2] = left; E[o * 4 + 3] = K.wide * 0.55; o++; }
+        for (let s = -1; s < 2; s += 2) { Q[o * 3] = x - dz * s * wide + MID; Q[o * 3 + 1] = y; Q[o * 3 + 2] = z + dx * s * wide + MID; O[o * 4] = s; O[o * 4 + 1] = long; O[o * 4 + 2] = wide; O[o * 4 + 3] = b.own; E[o * 4] = b._k * (1 - b.down); E[o * 4 + 1] = clamp01(b.deep) * Math.min(1, 0.35 + K.long / 70); E[o * 4 + 2] = left; E[o * 4 + 3] = K.wide * 0.55; o++; }
       }
     }
-    for (const k in this.kinds) { const S = this.kinds[k]; S.g.instanceCount = S.n; S.m.visible = S.n > 0; if (S.n) for (const a of [S.at, S.how, S.look, S.shade]) sent(a, S.n); }
-    const W = this.w; W.m.visible = nw > 0; W.g.setDrawRange(0, nw * SEG * 6); if (nw) for (const a of [W.p, W.on, W.like]) sent(a, nw * (SEG + 1) * 2);
+    for (const k in this.kinds) { const S = this.kinds[k]; S.g.instanceCount = S.n; S.m.visible = S.n > 0; if (S.n) { sent(S.at, S.n); sent(S.how, S.n); sent(S.look, S.n); sent(S.shade, S.n); } }
+    const W = this.w; W.m.visible = nw > 0; W.g.setDrawRange(0, nw * SEG * 6); if (nw) { const n = nw * (SEG + 1) * 2; sent(W.p, n); sent(W.on, n); sent(W.like, n); }
   }
 }
 export const SHADERS = [['wakes', WAKE_VERT, WAKE_FRAG]];

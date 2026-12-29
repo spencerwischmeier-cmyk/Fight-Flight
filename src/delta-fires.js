@@ -44,15 +44,16 @@ export class Fires {
   clear() { this.list.length = 0; }
   // smoke that is always there: { x, z, y, kind, long, foot, wide, thick, see, when(): 0 to 1 }
   hang(o) { this.still.push({ kind: 0, long: 60, foot: 0.4, wide: 5, thick: 1, see: 6000, own: (this.nth++ * 0.618034) % 1, y: this.kit.heightAt(o.x, o.z) + (o.up ?? 3), ...o }); }
+  _plume(x, y, z, kind, long, foot, wide, own, thick, fire) { const o = this.p++ * 4, A = this.pa.array, H = this.ph.array, S = this.ps.array; A[o] = x + MID; A[o + 1] = y; A[o + 2] = z + MID; A[o + 3] = kind; H[o] = long; H[o + 1] = foot; H[o + 2] = wide; H[o + 3] = own; S[o] = thick; S[o + 1] = fire; }
   update(camera, time, dt) {
-    const see = lens(camera), h = this.kit.heightAt; let n = 0, p = 0; const plume = (x, y, z, kind, long, foot, wide, own, thick, fire) => { const o = p * 4, A = this.pa.array, H = this.ph.array, S = this.ps.array; A[o] = x + MID; A[o + 1] = y; A[o + 2] = z + MID; A[o + 3] = kind; H[o] = long; H[o + 1] = foot; H[o + 2] = wide; H[o + 3] = own; S[o] = thick; S[o + 1] = fire; p++; };
+    const see = lens(camera), h = this.kit.heightAt; let n = 0; this.p = 0;
     for (const f of this.list) {
       f._k += (clamp01(f.k) - f._k) * Math.min(1, dt * 1.2); f._s += (f._k - f._s) * Math.min(1, dt * (f._k > f._s ? 0.35 : 0.08)); if (f._k < 0.01 && f._s < 0.01) continue; if (f._y === undefined && f.y == null) f._y = h(f.x, f.z); const y = f.y ?? f._y;
       if (f._k >= 0.01 && n < FLAMES && see(f.x, y + f.high / 2, f.z, Math.max(f.high, f.wide) * 1.3, 16000) >= 0) { const o = n * 4, A = this.fa.array, H = this.fh.array; A[o] = f.x + MID; A[o + 1] = y; A[o + 2] = f.z + MID; A[o + 3] = f.high; H[o] = f.wide; H[o + 1] = f._k; H[o + 2] = f.own; n++; }
-      if (f.smoke > 0 && f._s > 0.01) { const long = (90 + 150 * f.smoke) * (f.smoke > 1.6 ? 1.5 : 1) * (0.5 + 0.5 * f._s); if (p < PLUMES && see(f.x + long * 0.3, y + long * 0.35, f.z, long * 0.7, 22000) >= 0) plume(f.x + f.high * 0.15, y + f.high * 0.45, f.z, f.smoke > 1.6 ? 3 : 2, long, f.wide * 0.8, f.wide * 1.4 + long * (f.smoke > 1.6 ? 0.26 : 0.13), f.own, f._s, f._k * 1.1); }
+      if (f.smoke > 0 && f._s > 0.01) { const long = (90 + 150 * f.smoke) * (f.smoke > 1.6 ? 1.5 : 1) * (0.5 + 0.5 * f._s); if (this.p < PLUMES && see(f.x + long * 0.3, y + long * 0.35, f.z, long * 0.7, 22000) >= 0) this._plume(f.x + f.high * 0.15, y + f.high * 0.45, f.z, f.smoke > 1.6 ? 3 : 2, long, f.wide * 0.8, f.wide * 1.4 + long * (f.smoke > 1.6 ? 0.26 : 0.13), f.own, f._s, f._k * 1.1); }
     }
-    for (const q of this.still) { if (p >= PLUMES) break; const k = q.when ? q.when() : 1; if (k < 0.02 || see(q.x, q.y + q.long * 0.3, q.z, q.long * 0.8, q.see) < 0) continue; plume(q.x, q.y, q.z, q.kind, q.long, q.foot, q.wide, q.own, q.thick * k, q.fire ?? 0); }
-    this.fm.visible = n > 0; this.fm.geometry.instanceCount = n; if (n) { sent(this.fa, n); sent(this.fh, n); } this.pm.visible = p > 0; this.pm.geometry.instanceCount = p; if (p) { sent(this.pa, p); sent(this.ph, p); sent(this.ps, p); }
+    for (const q of this.still) { if (this.p >= PLUMES) break; const k = q.when ? q.when() : 1; if (k < 0.02 || see(q.x, q.y + q.long * 0.3, q.z, q.long * 0.8, q.see) < 0) continue; this._plume(q.x, q.y, q.z, q.kind, q.long, q.foot, q.wide, q.own, q.thick * k, q.fire ?? 0); }
+    this.fm.visible = n > 0; this.fm.geometry.instanceCount = n; if (n) { sent(this.fa, n); sent(this.fh, n); } const p = this.p; this.pm.visible = p > 0; this.pm.geometry.instanceCount = p; if (p) { sent(this.pa, p); sent(this.ph, p); sent(this.ps, p); }
   }
 }
 export const SHADERS = [['fires', FLAME_VERT, FLAME_FRAG], ['smoke', PLUME_VERT, PLUME_FRAG]];

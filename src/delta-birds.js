@@ -2,7 +2,7 @@
 //   herons.sit([{ x, z, n, near }]): these flocks and no others (metres from the country's middle); herons.gone(): the country's own again, as it was      herons.rise(i): flock i goes up now
 //   herons.flocks: [{ x, z, n, up (seconds since it went up, -1: it stands) }]      herons.told = f: f(flock, i) as one goes up by itself (it does so under `near` (420) m from him when he is lower than 130 m over the water)
 import { LIT, lightFor, wrap, MID } from './delta-air.js';
-const EACH = 60, SLOTS = 12;
+const EACH = 60, SLOTS = 12, FROM = { x: 0, z: 0 };
 const VERT = /* glsl */`
 precision highp float; attribute vec3 aBird; attribute float aSit; uniform vec4 uFlock[${SLOTS}], uGo[${SLOTS}]; varying vec3 vCol;      // aBird: which flock, its own throw, its number; uFlock: where it stands, seconds since it went up (under 0: it stands); uGo: which way it goes (parrots: how wide they circle), how many they are, kind (0 herons, 1 parrots)
 ${LIT}
@@ -38,8 +38,8 @@ export class Herons {
     const c = camera.position, cx = wrap(c.x - MID), cz = wrap(c.z - MID), F = this.u.uFlock.value, G = this.u.uGo.value, h = this.kit.heightAt; let n = 0;
     for (let i = 0; i < this.flocks.length; i++) {
       const f = this.flocks[i], dx = f.x - cx, dz = f.z - cz, d = Math.hypot(dx, dz); if (f.up >= 0) { f.up += dt; if (f.up > 75 && d > 2500) f.up = -1; } f.y ??= Math.max(0, h(f.x, f.z));
-      if (f.up < 0 && d < (f.near ?? 420) && c.y - f.y < 130) { this.rise(i, { x: cx, z: cz }); this.told?.(f, i); } if (d > 3800 || n >= SLOTS) continue; F[n].set(f.x + MID, f.y, f.z + MID, f.up); G[n].set(f.dx, f.dz, f.n, 0); n++; }
-    for (const p of this.flying ? this.flying.concat(this.parrots) : this.parrots) { if (p.up >= 0) p.up += dt; if (n >= SLOTS || p.up > 14 || Math.hypot(p.x - cx, p.z - cz) > (p.r ? 3400 : 1500)) continue; F[n].set(p.x + MID, p.y ??= h(p.x, p.z) + 24, p.z + MID, Math.max(p.up ?? 0, 0)); G[n].set(p.r ?? 90, 0, p.r ? 26 : 11, 1); n++; }
+      if (f.up < 0 && d < (f.near ?? 420) && c.y - f.y < 130) { FROM.x = cx; FROM.z = cz; this.rise(i, FROM); this.told?.(f, i); } if (d > 3800 || n >= SLOTS) continue; F[n].set(f.x + MID, f.y, f.z + MID, f.up); G[n].set(f.dx, f.dz, f.n, 0); n++; }
+    for (let j = 0, m = this.flying?.length ?? 0; j < m + this.parrots.length; j++) { const p = j < m ? this.flying[j] : this.parrots[j - m]; if (p.up >= 0) p.up += dt; if (n >= SLOTS || p.up > 14 || Math.hypot(p.x - cx, p.z - cz) > (p.r ? 3400 : 1500)) continue; F[n].set(p.x + MID, p.y ??= h(p.x, p.z) + 24, p.z + MID, Math.max(p.up ?? 0, 0)); G[n].set(p.r ?? 90, 0, p.r ? 26 : 11, 1); n++; }
     this.m.visible = n > 0; this.m.geometry.instanceCount = n * EACH;
   }
 }
