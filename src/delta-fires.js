@@ -20,9 +20,9 @@ ${LIT}
 vec3 on(float t) { float own = aHow.w * 6.2832; vec3 p = aAt.xyz + ${WIND} * (aHow.x * t * t * (0.72 + 0.12 * sin(uTime * 0.21 + own))) + vec3(0.0, aHow.x * t * (0.80 - 0.26 * t), 0.0); p.xz += t * aHow.z * 0.5 * vec2(sin(t * 6.0 - uTime * 0.35 + own), cos(t * 5.0 - uTime * 0.3)); p.xz = nearest(p.xz); return p - cameraPosition; }
 void main() {
   float t = position.y; vec3 a = on(t), b = on(t + 0.03); float dist = length(a); float wide = mix(aHow.y, aHow.z, pow(t, 0.7)); vec3 side = cross(normalize(b - a), a / max(dist, 0.1)); side /= max(length(side), 0.15); vec3 p = a + side * position.x * wide;
-  float k = aAt.w; vec3 own = k < 0.5 ? vec3(0.40, 0.41, 0.43) : k < 1.5 ? vec3(0.80) : k < 2.5 ? vec3(0.055, 0.048, 0.044) : vec3(0.20, 0.185, 0.17);
+  float k = aAt.w; vec3 own = k < 0.5 ? vec3(0.27, 0.29, 0.32) : k < 1.5 ? vec3(0.80) : k < 2.5 ? vec3(0.055, 0.048, 0.044) : vec3(0.20, 0.185, 0.17);
   vCol = own * lightOf(a, 0.22); vFire = vec3(1.0, 0.28, 0.06) * aSort.y * exp(-t * aHow.x / max(aHow.y * 5.0, 24.0)); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y + cameraPosition.y, 0.0)) * dist, dist);
-  vAt = vec2(position.x, t); vHow = vec4(t * aHow.x, wide, k, aHow.w); vCol.r = max(vCol.r, 0.0); vHow.z = aSort.x * (k < 0.5 ? 0.42 : k < 1.5 ? 0.62 : 0.80); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
+  vAt = vec2(position.x, t); vHow = vec4(t * aHow.x, wide, k, aHow.w); vCol.r = max(vCol.r, 0.0); vHow.z = aSort.x * (k < 0.5 ? 0.22 : k < 1.5 ? 0.62 : 0.80); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 const PLUME_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec3 vCol, vAir1, vLeft, vFire; varying vec4 vHow; varying vec2 vAt;
