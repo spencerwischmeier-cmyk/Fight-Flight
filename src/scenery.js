@@ -379,6 +379,9 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   float steep = 1.0 - min(Ng.y, vNormal.y + 0.15);          // (where the mesh is a wall there is no meadow, whatever the picture of the slopes says)
 #endif
+#ifdef NORTH
+  steep += min(fwidth(vNormal.y) / metres, 0.02) * 30.0 * (0.6 * fine + 0.4 * mid - 0.5);      // (where the mesh breaks off, within one of its squares, the edge is torn: a bar of rock cut with a ruler lay over Farwatch)
+#endif
   // a ragged waterline rather than a ruled one: moved in and out by some eight metres along a shore of any slope, so that the straight
   // edges of the grid do not show (but not on a cliff, where it would climb the rock)
   float stir = 1.6; if (abs(vWorld.y) < 9.0) { float lean = sqrt(max(1.0 - Ng.y * Ng.y, 0.0)) / max(Ng.y, 0.2); if (lean < 0.65) stir += 15.0 * lean * (1.0 - smoothstep(0.25, 0.65, lean)) * (1.0 - smoothstep(3.0, 9.0, abs(vWorld.y))); }
