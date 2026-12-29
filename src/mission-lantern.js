@@ -153,7 +153,7 @@ export class Lantern extends Veil {
       if (this.pt < 0.5) for (const r of this.towers) this.sleep(r, false); const left = this._towers(); f.total = 6; f.done = 6 - left; f.complete = this.pt > 1 && left === 0; if (left === 3) this.once('v47Half', 5, 0.3, 8);
       if (C.target?.kind === 'tower' && C.missiles?.some?.(m => m.alive && m.mine)) this.once('x47Gun', 6, 0, 5);
     } else if (n === 3) {
-      this._cover(dt); const D = this.drove, s = D?.stage; f.left = D ? D.left() : undefined; if (D?.f && !D.f.alive) f.failed = 'drover'; if (s === 'up' && D.f.pos.y > this.river0 + 40 || s === 'gone') { this.aboard = true; f.left = 0; f.complete = !!this.whistler || this.wT > 46; }
+      this._cover(dt); const D = this.drove, s = D?.stage; if (this.pt > 92 && !this.late && D?.f) { this.late = true; const q = c(-5200, -2500); this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 700, c(CAMP.drover.u, CAMP.drover.v), { hold: 6, prey: D.f }); this.tell.toast('Fighters, coming for Drover', 'bad'); } f.left = D ? D.left() : undefined; if (D?.f && !D.f.alive) f.failed = 'drover'; if (s === 'up' && D.f.pos.y > this.river0 + 40 || s === 'gone') { this.aboard = true; f.left = 0; f.complete = !!this.whistler || this.wT > 46; }
     } else if (n === 4) { if (this.pt > 9) this.once('i47Home', 5, 0, 10); this.fleet.update(dt); } void run; void P;
   }
   _towers() { return this.fallen(this.towers, r => { this.shots++; this.towersLeft = this.towersLeft.filter(i => i !== r.i); this._dark(r.i); this.tell.toast(this.towersLeft.length ? 'A lamp is out' : 'Every lamp is out', 'good'); r.e.wreck = false; r.e.sink = 0; }); }

@@ -31,5 +31,11 @@ export function veilPilots(T) {
     if (n === 3) { const g = J.lastGun && !J.lastGun.dead ? J.lastGun.e : null, b = near(J.fleet.list.filter(b => !b.dead && b.e).map(b => b.e), J.drove?.f?.pos ?? P), h = near(J.helis.filter(e => e.alive), P, 5000); if (g && (!b || J.wT > 12)) strafe(g); else if (b) strafe(b); else if (h) { dog(h); hills(60); } else { const s = J.spot(0, -262), t = J.t * 0.1; go({ x: s.x + Math.cos(t) * 1400, z: s.z + Math.sin(t) * 1400 }, s.y + 420); inp.boost = 0; hills(); } return; }
     const e = near(jets(), P); if (e) { dog(e); hills(); } else { go(M().goal, 1200); hills(); }
   };
+  // Stiltmarket: out to the carrier nearest the roofs, missiles while it is not over them; over them, close past it, and then; 'greedy': at whatever is nearest, wherever it is
+  by.stiltmarket = how => {
+    const J = M().job, run = M().run, T0 = { x: J.wx, z: J.wz }, all = J.carriers.filter(q => !q.down && !q.home), q = all.sort((a, b) => Math.hypot(a.e.pos.x - T0.x, a.e.pos.z - T0.z) - Math.hypot(b.e.pos.x - T0.x, b.e.pos.z - T0.z))[0], g = run.phase === 1 ? near(J.boats.list.filter(b => b.guard && !b.dead && b.e).map(b => b.e), P) : null, h = near((J.guards ?? []).filter(e => e.alive), P, 1700);
+    if (q && (!g || q.over || J.far(q.e.pos, T0) < 1500)) { const e = q.e, roof = how !== 'greedy' && J.roofs({ x: q.x, z: q.z }); const a = dog(e, roof); if (roof) { inp.gun = false; inp.boost = a.d > 1200 ? 1 : 0; } hills(roof ? 26 : 45, a.d - 60); return; }
+    if (h) { dog(h); hills(50); return; } if (g) { strafe(g); return; } const e = near(jets(), P); if (e) { dog(e, J.roofs(e.pos)); hills(60); } else { const t = J.t * 0.1; go({ x: T0.x + Math.cos(t) * 1500, z: T0.z + Math.sin(t) * 1500 }, 420); inp.boost = 0; hills(); }
+  };
   return by;
 }
