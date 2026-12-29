@@ -6,7 +6,6 @@ import standIn from './airframe-qm88.js';
 export default {
   id: 'or66', name: 'OR-66 Outrigger', short: 'Outrigger', kind: 'Ship breaker', price: Infinity, prize: 'clear-lights-out', serial: 'OR 66-079',
   act: 2, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Two hulls, and between them one very large bomb.',
   won: 'The Outrigger is yours, Ember One. Please be sure before you let go.',
   trait: { word: 'KEEL', how: 'press', say: 'One bomb the size of a lorry. It breaks a ship in two' },
