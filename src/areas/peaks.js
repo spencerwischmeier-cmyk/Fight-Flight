@@ -1,0 +1,30 @@
+// The Highstair, the country of act 5: deep valleys cut by ice, dams, a railway over a pass, peaks above the clouds. Its shape is peaks-shape.js (LAND); what lies on it peaks-ground.js (FIR); its light and weather peaks-sky.js (SKY); the line
+// peaks-line.js and peaks-rail.js (RAIL); the dams peaks-dams.js (STEPS); what stands and lives there peaks-things.js (TOWNS). docs/AREAS.md has its map. Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
+import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE } from './peaks-shape.js';
+import { damOver } from './peaks-dams-plan.js';
+import { over as thingsOver } from './peaks-solid.js';
+import { groundOf } from './peaks-ground.js';
+import { SKY } from './peaks-sky.js';
+import { noise } from './desert-shape.js';
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
+const PARTS = [() => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js')];
+
+export const AREA = {
+  id: 'peaks', name: 'The Highstair', size: 40960, cell: 20, range: [100, 4100],
+  height, far, shape: Shape,
+  ...groundOf({ height, shore, bare, ice }),
+  water, river: { colour: [0.060, 0.088, 0.086], foam: [0.62, 0.66, 0.68], trees: 0, lip: 9999 },
+  // valley fog: over the rivers and in the closed glen (the sea of cloud is SKY's: cloud-sea.js)
+  mist: (x, z, h) => { const glen = smooth(-9000, -10200, x) * smooth(-3500, 1500, z) * smooth(13500, 11500, z) * smooth(1050, 720, h); return Math.max(glen, 0.5 * smooth(-420, 20, shore(x, z)) * smooth(1700, 900, h)) * (0.8 + 0.4 * noise(x / 700, z / 700)); },
+  mistHigh: 90, mistThick: 0.0045, mistBy: { firstlight: 0.7, clear: 0.05, thin: 0.05, sleet: 0.5, lakemist: 1.0, cloudburst: 0.5, lantern: 0.4, haze: 0.35, blizzard: 0.3, greymorning: 0.5, redsnow: 0.3 },
+  sky: SKY, rim: 'land',
+  over: (x, z, y) => Math.max(damOver(x, z, y), thingsOver(x, z, y)),
+  levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
+  ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),
+  things: function* (kit) {
+    yield* Shape.making();
+    for (const part of PARTS) { let it = null; yield part().then(m => { it = m; }, e => console.warn('The Highstair without a part of it:', e.message)); if (!it?.build) continue; try { const b = it.build(kit); if (b?.then) yield b; else if (b?.next) yield* b; } catch (e) { console.error('A part of the Highstair fell over:', e); } yield; }
+  },
+};
