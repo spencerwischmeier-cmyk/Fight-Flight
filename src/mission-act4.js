@@ -8,6 +8,7 @@ import { LINES_FOUR, CLOSING_FOUR } from './mission-lines-4.js';
 import { stub, Stub } from './mission-stub-4.js';
 import { STILTMARKET as STILTS, Stilts } from './mission-stilts.js';
 import { LANTERN, Lantern } from './mission-lantern.js';
+import { FIREBREAK, Firebreak } from './mission-firebreak.js';
 import { LONGVEIL, LongVeil } from './mission-longveil.js';
 // ---- MOUTHS
 import { BROWN, Brown } from './mission-brown.js';
@@ -16,7 +17,6 @@ const CUTGRASS = stub('cutgrass', 'Cutgrass', 43, { island: 'Cutgrass', place: '
 const TEETH = stub('the-teeth', 'The Teeth', 44, { island: 'The Teeth', place: 'The Teeth', sky: 'noon', kind: 'dogfight', blurb: 'Four aces behind fifty-eight stones.' }), Teeth = Stub;
 const SEAFIRE = stub('sea-fire', 'Sea Fire', 45, { island: 'The Mouths', place: 'The Mouths', sky: 'night', kind: 'night raid', blurb: 'No moon and no lamps. The water shows them.' }), Fire = Stub;
 // ---- VEIL (put your own imports in place of these five lines)
-const FIREBREAK = stub('firebreak', 'Firebreak', 49, { island: 'Hundred Steps', place: 'Hundred Steps', sky: 'dusk', kind: 'defence', blurb: 'The forest burns, and eight hundred people are on the temple.' }), Firebreak = Stub;
 const FERRYMAN = stub('the-ferryman', 'The Ferryman', 50, { island: 'The Sleeping Pool', place: 'The Sleeping Pool', sky: 'night', kind: 'last battle', blurb: 'One island in the Sleeping Pool was never on the map.' }), Ferryman = Stub;
 
 export const ACT_FOUR = [BROWN, UNDER, CUTGRASS, TEETH, SEAFIRE, STILTS, LANTERN, LONGVEIL, FIREBREAK, FERRYMAN];

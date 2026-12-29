@@ -101,14 +101,14 @@ export class Stilts extends Veil {
 
   // ---- ten boats, by five ways; two gun boats in the ways
   _boats() {
-    const when = i => 2 + (i % 5) * 5 + (i > 4 ? 26 : 0); this.fleet = Array.from({ length: 10 }, (_, i) => ({ t: when(i), i })); this.guns = [[0, 1500], [3, 1700], ...(this.level === 'hard' ? [[2, 1700]] : [])].map(([w, s], i) => ({ w, s, t: 12 + i * 24 }));
+    const when = i => 2 + (i % 5) * 5 + (i > 4 ? 26 : 0); this.fleet = Array.from({ length: 10 }, (_, i) => ({ t: when(i), i })); this.guns = [[0, 1500], [3, 1700], ...(this.level === 'hard' ? [[2, 1700]] : [])].map(([w, s], i) => ({ w, s, t: 16 + i * 26 }));
   }
   _sail(dt) {
     const B = this.boats; for (let i = this.fleet.length - 1; i >= 0; i--) if (this.pt > this.fleet[i].t) { const q = this.fleet.splice(i, 1)[0]; B.put([{ kind: SHIPS[(q.i * 2 + (q.i > 4 ? 1 : 0)) % 5], road: this.ways[q.i % 5], s: 0, side: q.i > 4 ? 6 : -4, speed: 11.5, now: 2, theirs: false, looked: true, crew: 3, nets: 0, deep: 0.7, lamp: 1, name: 'boat' }]); }
     for (let i = this.guns.length - 1; i >= 0; i--) if (this.pt > this.guns[i].t) { const g = this.guns.splice(i, 1)[0], b = B.put([{ kind: 'gunboat', road: this.ways[g.w], s: Math.min(g.s, this.ways[g.w].length - 40), side: 0, speed: 0, theirs: true, nets: 0, lamp: 1, armour: 0.8 }])[0]; b.guard = true; b.drive = (q, dt2) => { q.now = 6; q.s = Math.max(700, q.s - 6 * dt2); q.h += 0; }; B.arm(b); this.tell.toast('A gun boat lies in the way', 'bad'); this.once('v46Gun', 6, 0.2, 8); }
     B.update(dt, () => { this.sunk++; this.once('s46Clear', 5, 0.6, 9); });
     for (const b of B.list) {
-      if (b.guard) { if (b.dead) continue; let t = null, bd = 760; for (const o of B.list) if (!o.guard && !o.dead && !o.out) { const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; t = o; } } if (t) { if ((b.ft = (b.ft ?? 0) - dt) <= 0) { b.ft = 0.15; _v.copy(b.pos).setY(b.pos.y + 6); t.size = 1; this.shoot(_v, t, 0.05, 16); } B.hurt(t, dt * this.pick({ easy: 2.2, normal: 3.4, hard: 4.4 }), 'foe'); } continue; }
+      if (b.guard) { if (b.dead) continue; let t = null, bd = 760; for (const o of B.list) if (!o.guard && !o.dead && !o.out) { const d = o.pos.distanceTo(b.pos); if (d < bd) { bd = d; t = o; } } if (t) { if ((b.ft = (b.ft ?? 0) - dt) <= 0) { b.ft = 0.15; _v.copy(b.pos).setY(b.pos.y + 6); t.size = 1; this.shoot(_v, t, 0.05, 16); } B.hurt(t, dt * this.pick({ easy: 1.3, normal: 2.1, hard: 3 }), 'foe'); } continue; }
       if (!b.dead && !b.out && b.s > AWAY) { b.out = true; b.seen = false; this.saved++; }
     }
   }

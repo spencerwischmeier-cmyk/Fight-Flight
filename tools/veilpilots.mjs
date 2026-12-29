@@ -34,8 +34,17 @@ export function veilPilots(T) {
   // Stiltmarket: out to the carrier nearest the roofs, missiles while it is not over them; over them, close past it, and then; 'greedy': at whatever is nearest, wherever it is
   by.stiltmarket = how => {
     const J = M().job, run = M().run, T0 = { x: J.wx, z: J.wz }, all = J.carriers.filter(q => !q.down && !q.home), q = all.sort((a, b) => Math.hypot(a.e.pos.x - T0.x, a.e.pos.z - T0.z) - Math.hypot(b.e.pos.x - T0.x, b.e.pos.z - T0.z))[0], g = run.phase === 1 ? near(J.boats.list.filter(b => b.guard && !b.dead && b.e).map(b => b.e), P) : null, h = near((J.guards ?? []).filter(e => e.alive), P, 1700);
-    if (q && (!g || q.over || J.far(q.e.pos, T0) < 1500)) { const e = q.e, roof = how !== 'greedy' && J.roofs({ x: q.x, z: q.z }); const a = dog(e, roof); if (roof) { inp.gun = false; inp.boost = a.d > 1200 ? 1 : 0; } hills(roof ? 26 : 45, a.d - 60); return; }
+    const need = g && J.boats.list.some(b => !b.guard && !b.dead && !b.out && b.pos.distanceTo(g.pos) < 1000);
+    if (q && !need && (!g || q.over || J.far(q.e.pos, T0) < 1500)) { const e = q.e, roof = how !== 'greedy' && J.roofs({ x: q.x, z: q.z }); const a = dog(e, roof); if (roof) { inp.gun = false; inp.boost = a.d > 1200 ? 1 : 0; } hills(roof ? 26 : 45, a.d - 60); return; }
     if (h) { dog(h); hills(50); return; } if (g) { strafe(g); return; } const e = near(jets(), P); if (e) { dog(e, J.roofs(e.pos)); hills(60); } else { const t = J.t * 0.1; go({ x: T0.x + Math.cos(t) * 1500, z: T0.z + Math.sin(t) * 1500 }, 420); inp.boost = 0; hills(); }
+  };
+  // Firebreak: along the line over whatever is next to be marked, a hundred and fifty metres up; between two marks at whoever is after the boats; 'idle hands': never marks
+  by.firebreak = how => {
+    const J = M().job, run = M().run; if (run.phase > 1) { const e = near(jets(), P); if (e) { dog(e); hills(); } else { go(M().goal, 1200); hills(); } return; }
+    if (run.phase < 1) { const k = M().marks[0]; go(k ?? M().goal, 520); inp.boost = 0; hills(); return; }
+    const time = s => (s.fx - s.x) / Math.max(s.v, 0.1), open = J.segs.filter(s => s.wet < 1 && !s.at && !s.mark && !s.out), D = J.boats.filter(b => b.f.alive), hunter = near(jets().filter(e => e.prey || e.kind === 'heavy'), P, 9000), e = near(jets(), P, 2600), marks = J.segs.filter(s => s.mark).length;
+    if ((hunter || e) && marks >= 2 || !open.length || how === 'blind') { const t = hunter ?? near(jets(), P); if (t) { dog(t); hills(90); return; } if (!open.length || how === 'blind') { const q = J.spot(J.segs[3], 0), a = J.t * 0.12; go({ x: q.x + Math.cos(a) * 1300, z: q.z + Math.sin(a) * 1300 }, q.y + 420); inp.boost = 0; hills(); return; } }
+    const s = open.sort((a, b) => (time(a) + J.spot(a).distanceTo(P) / 30) - (time(b) + J.spot(b).distanceTo(P) / 30))[0], q = J.spot(s, 0), d = Math.hypot(q.x - P.x, q.z - P.z); const a = toward({ x: q.x, y: q.y + 150 + Math.max(0, d - 500) * 0.12, z: q.z }); inp.brake = d < 1500 && (f.speed > 215 || Math.abs(a.ex) > 0.4) ? 1 : 0; inp.boost = d > 3500 && Math.abs(a.ex) < 0.3 ? 1 : 0; hills(110); void D;
   };
   return by;
 }
