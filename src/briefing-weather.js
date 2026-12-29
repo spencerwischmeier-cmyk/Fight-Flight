@@ -82,7 +82,7 @@ const MAKE = {
     // (and dust that runs out before it over the ground)
     sheet(out, r, 1.22, 0.86, 0.02); const m = bodied('sand', out, heap(L, X * 1.08, Z * 1.12, 88, out, tall, 0.3, 1.5, 2), r, tall.y, u), D = [];
     // (what the wind tears off it, all round its edge and over its back: it has no outline)
-    for (let i = 0; i < 34; i++) { const a = i / 34 * 2 * PI * 1.618, q = i < 20 ? 0.80 + 0.16 * die() : 0.55 * sqrt(die()), x = cos(a) * X * q, z = sin(a) * Z * q; D.push({ x: x * cos(dir) - z * sin(dir), y: H * (i < 20 ? 0.02 + 0.10 * die() : 0.42), z: x * sin(dir) + z * cos(dir), s: r * (i < 20 ? 0.40 + 0.26 * die() : 0.36 + 0.2 * die()), t: -1 - i * 0.137 }); }
+    for (let i = 0; i < 27; i++) { const a = i / 27 * 2 * PI * 1.618, q = i < 17 ? 0.80 + 0.16 * die() : 0.55 * sqrt(die()), x = cos(a) * X * q, z = sin(a) * Z * q; D.push({ x: x * cos(dir) - z * sin(dir), y: H * (i < 17 ? 0.02 + 0.10 * die() : 0.42), z: x * sin(dir) + z * cos(dir), s: r * (i < 17 ? 0.40 + 0.26 * die() : 0.36 + 0.2 * die()), t: -1 - i * 0.137 }); }
     const S = smokeOf(D, u, [-cos(dir) * 0.7, 0, -sin(dir) * 0.7], 2.1); { const U = S.material.uniforms; U.uHeat.value = 0; U.uThick.value = 0.50; U.uDark.value.set(0.20, 0.100, 0.050); U.uPale.value.set(1.35, 0.86, 0.44); } return hang(m, S, dir, 8.05);
   },
   // (a front of flames across its way, and the smoke that goes up from it and leans over before the wind. +x: with the wind)
@@ -92,7 +92,7 @@ const MAKE = {
     for (const [x, y, s] of [[-0.085, 0.21, 0], [-0.03, 0.30, 3.3], [0.03, 0.27, 11.9], [0.08, 0.18, 7.7]]) { const p = []; for (let i = 0; i <= 44; i++) { const t = i / 44 * 2 - 1, X = r * (x + 0.045 * sin(i * 0.31 + s) + 0.012 * sin(i * 0.83 + s * 2)), Z = r * 0.95 * t; p.push([X, Z, sqrt(max(0, 1 - t ** 6)) * (0.80 + 0.20 * sin(i * 0.47 + s)), on(X, Z)]); } cloth(p, -0.002, r * y, 2, out, s); }
     { const f = out.P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { out.P.push(r * a * 0.55, r * 0.05, r * b * 1.25); out.N.push(0, 1, 0, 0); out.H.push(a, 3, b, 0); } out.before.push(f, f + 2, f + 1, f + 1, f + 2, f + 3); }          // (what it lights on the ground)
     // (its smoke: threads of it side by side, each as those that stand over what has fallen (`tracesOf`), going up, and over before the wind toward what it threatens)
-    const m = bodied('fire', out, { M: 1, first: 0, cells: [] }, r, r * 0.4, u), L = []; for (let i = 0; i < 22; i++) { const Z = r * 0.90 * ((i % 11 + die()) / 11 * 2 - 1), X = r * (0.04 + 0.10 * die() - (i > 10 ? 0.10 : 0)); L.push({ x: X * cos(dir) - Z * sin(dir), y: on(X, Z) + 0.004, z: X * sin(dir) + Z * cos(dir), s: r * (0.85 + 0.60 * die()), t: -1 - i * 0.137 }); }
+    const m = bodied('fire', out, { M: 1, first: 0, cells: [] }, r, r * 0.4, u), L = []; for (let i = 0; i < 16; i++) { const Z = r * 0.88 * ((i % 8 + die()) / 8 * 2 - 1), X = r * (0.04 + 0.10 * die() - (i > 7 ? 0.10 : 0)); L.push({ x: X * cos(dir) - Z * sin(dir), y: on(X, Z) + 0.004, z: X * sin(dir) + Z * cos(dir), s: r * (0.85 + 0.60 * die()), t: -1 - i * 0.137 }); }
     const S = smokeOf(L, u, [cos(dir) * 1.15, 0, sin(dir) * 1.15]); return hang(m, S, dir, 7.9);
   },
   // (a sea that glows where something has gone through it: a band along the way they came, [x, z] from its middle, widest and faintest where they were first)
