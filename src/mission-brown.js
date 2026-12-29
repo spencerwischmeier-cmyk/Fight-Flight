@@ -35,7 +35,7 @@ export const BROWN = {
     {
       goal: 'Two arms at once', plan: 'Two more arms, to the west, both at once', mood: null,
       objective: { type: 'job' }, at: { ...D(1500, 15800), y: 420, toward: D(-3300, 15000) },
-      start: { toast: 'West: seven boats, two arms', say: 'a41Arms' },
+      start: { toast: 'West: five boats, two arms', say: 'a41Arms' },
       tips: [{ at: 26, say: 'h41First' }],
       done: { toast: 'Both arms are quiet' }, rest: 2,
     },
@@ -62,7 +62,7 @@ export class Brown extends Reed {
   begin(n) {
     const B = this.boats, [M, W, F] = this.roads, fast = this.pick({ easy: 0.85, normal: 1, hard: 1.2 }), k = (kind, road, back, side, speed, theirs, more = {}) => ({ kind, road, s: road.length - back, side, speed: speed * fast, theirs, deep: theirs ? 0.92 : 0.25, crew: 1, ...more }); B.clear();
     if (n === 0) B.put([k('fisher', M, 1750, -50, 5, false, { name: 'Stilt', first: true }), k('longboat', M, 2500, 60, 7, true), k('fisher', M, 3150, -90, 5, false), k('fisher', M, 3750, 40, 5, false), k('longboat', M, 4500, -30, 7, true)]);
-    if (n === 1) B.put([k('fisher', W, 1900, 60, 6, false), k('longboat', W, 2600, -70, 9, true), k('dugout', W, 3000, 95, 3, false), k('longboat', W, 3900, 40, 9, true), k('fisher', F, 2000, -40, 5, false), k('longboat', F, 2700, 45, 8.5, true), k('fisher', F, 3300, -50, 5, false)]);
+    if (n === 1) B.put([k('fisher', W, 1900, 60, 6, false), k('longboat', W, 2700, -70, 9, true), k('longboat', W, 3700, 40, 9, true), k('fisher', F, 2100, -40, 5, false), k('longboat', F, 2800, 45, 8.5, true)]);
     if (n === 2) {
       const s = 6200, [tug, barge, a, b, g, q] = B.put([k('tug', W, s - 95, 0, 5.5, true, { looked: true, deep: 0.4 }), k('barge', W, s, 0, 5.5, true, { looked: true }), k('fisher', W, s + 6, 12.5, 5.5, false, { looked: true }), k('fisher', W, s - 4, -12.5, 5.5, false, { looked: true }), k('gunboat', W, s - 420, 50, 5.5, true, { looked: true, nets: 0 }), k('gunboat', W, s + 260, -50, 5.5, true, { looked: true, nets: 0 })]);
       Object.assign(this, { tug, barge, tied: [a, b], guards: [g, q], loose: -1, armed: false }); for (const x of [tug, barge, a, b, g, q]) x.known = true;

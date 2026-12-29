@@ -19,8 +19,16 @@ export const p2 = q => [q.x, q.z];
 export function river(name, goal, { from = null, to = null, side = 0 } = {}) {
   const C = COURSES.find(c => c.name === name)?.points ?? [], [gx, gz] = DELTA[goal], near = p => { let b = 0, bd = 1e18; C.forEach((q, i) => { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
   let a = from ? near(from) : 0, b = to ? near(to) : C.length - 1; const out = [], s = b >= a ? 1 : -1; for (let i = a; s > 0 ? i <= b : i >= b; i += s) out.push([C[i][0] - gx, C[i][1] - gz, C[i][2]]);
+  clear(out, gx, gz);
   if (side) for (let i = 0; i < out.length; i++) { const p = C[clamp(a + s * i, 1, C.length - 2)], q = C[clamp(a + s * i + 1, 1, C.length - 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; out[i] = [out[i][0] - (q[1] - p[1]) / l * side, out[i][1] + (q[0] - p[0]) / l * side, out[i][2]]; }
   return out;
+}
+// The middle of a river as it is laid goes straight over the islands in it: there the way is led round them, on the side with more water, and keeps to that side
+function clear(L, gx, gz) {
+  const n = L.length, off = new Float32Array(n), way = i => { const p = L[Math.max(0, i - 1)], q = L[Math.min(n - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; }; let side = 0;
+  for (let i = 0; i < n; i++) { const [x, z] = L[i], here = shore(x + gx, z + gz); if (here > Math.min(110, 0.5 * L[i][2])) { side = 0; continue; } const [nx, nz] = way(i); let best = -1e9; for (let o = -640; o <= 640; o += 32) { const s = Math.min(130, shore(x + nx * o + gx, z + nz * o + gz)) - Math.abs(o) * 0.08 - (side && Math.sign(o) !== side ? 400 : 0); if (s > best) { best = s; off[i] = o; } } if (best < 20) off[i] = 0; else side = Math.sign(off[i]); }
+  for (let r = 0; r < 4; r++) for (let i = 1; i < n - 1; i++) { const m = (off[i - 1] + 2 * off[i] + off[i + 1]) / 4; off[i] = Math.abs(m) > Math.abs(off[i]) ? m : off[i] * 0.7 + m * 0.3; }
+  const at = L.map((p, i) => { const [nx, nz] = way(i); return [p[0] + nx * off[i], p[1] + nz * off[i]]; }); at.forEach((q, i) => { L[i][0] = q[0]; L[i][1] = q[1]; }); return L;
 }
 const W = {};
 // metres to the nearest bank there, over 0 in the water (metres from the country's middle); the level of water or ground, trees with it
