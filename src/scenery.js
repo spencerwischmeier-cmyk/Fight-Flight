@@ -374,7 +374,7 @@ void main() {
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
   vec2 step9 = vec2(0.0);      // (from here to a place 1.7 m nearer the sun, in points of the picture across and up)
 #ifndef NORTH
-  { float one9 = goX.x * goY.y - goX.y * goY.x, thin9 = abs(one9) / max(dot(goX, goX), dot(goY, goY)), up8 = (how9 == 0.0 ? 2.6 : 3.6) * (fine - 0.5) * dry9 * clamp(4.4 * thin9 - 0.35, 0.0, 1.0); one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
+  { float one9 = goX.x * goY.y - goX.y * goY.x, thin9 = abs(one9) / max(dot(goX, goX), dot(goY, goY)), up8 = (how9 == 0.0 ? 2.6 : 3.6) * (fine - 0.5) * dry9 * clamp(4.4 * thin9 - 0.35, 0.0, 1.0); one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += (how9 == 0.0 ? 0.45 : 0.25) * up8;      // (not where it is laid another way next door: a line ran down the hill there)
     vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * (0.85 * clamp(9.0 * thin9 - 0.40, 0.0, 1.0)); lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);      // (thin9: how long and thin a point of the picture is on the ground, 1 for a square. One and the next lie so far apart on a long one that the small humps' lean is noise: stitches along the edge of a hill)
     step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); step9 *= min(1.0, 3.0 / max(max(abs(step9.x), abs(step9.y)), 1e-3)); }
 #endif
