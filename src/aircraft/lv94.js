@@ -1,6 +1,6 @@
 // The LV-94 Levanter: an interceptor that runs ahead of its own thunder (its trait: CLAP). Won with 'clear-evensong'.
 // An invented design (round 42; docs/AIRCRAFT.md is the contract). What says "this one and no other": a bow that is a straight edge and no point, flanks drawn with a ruler from there into the wing,
-// and the outer third of each wing on a hinge: flat for the runway, hanging 62 degrees at speed, two talons that ride the shock it makes and keep it straight. So there is no fin at all. Over and
+// and the outer third of each wing on a hinge: flat for the runway, hanging 52 degrees at speed, two talons that ride the shock it makes and keep it straight. So there is no fin at all. Over and
 // between the two pipes the spine ends in the small bell of a rocket. The body and its mouth are lv94-body.js.
 import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
@@ -14,7 +14,7 @@ import { spread } from './blend.js';
 import { AFT, BODY, ENGINE, HX, LE, LIP, NOSE_Z, ROCKET, TAIL_Z, TE, TIP_X, WY, bottomY, fus, shell, topY, wingAt } from './lv94-body.js';
 
 const { DEG, lerp, clamp } = K, right = wingAt(1);
-const PIPE = { y: ENGINE.y, start: 7.02, exit: 8.5, r0: 0.6, r1: 0.46, petals: 16 }, HANG = 62 * DEG;
+const PIPE = { y: ENGINE.y, start: 7.02, exit: 8.5, r0: 0.6, r1: 0.46, petals: 16 }, HANG = 52 * DEG;
 const hinge = (a, za, b, zb) => ({ a, b, za, zb, frac: st => (lerp(za, zb, (st.s - a) / (b - a)) - st.le[2]) / K.chordOf(st) });
 const ELEVON = hinge(1.82, 6.12, 3.2, 5.42), TALON = hinge(3.85, 5.72, 5.3, 6.93);
 const CAN = flatScreen(K.hood({ topY, z0: -7.1, z1: -0.6, crown: [-4.55, 0.9], wide: [-4.95, 0.45], end: [-3.0, 0.77, 0.36], lean: 32, bend: 0.9, blunt: 0.75, tail: 0.3 }), { bowZ: -5.32, zF: -6.4, low: 0.09, high: 0.35, split: true });
