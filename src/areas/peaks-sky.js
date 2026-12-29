@@ -69,7 +69,7 @@ export const SKY = {
   cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 2.8, damp: 1.3,
     water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 3.7, env: 1.9, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
     rains: 1, warm: 0.7,
-    cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
+    cloud: { kind: 'storm', lift: 1450, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
   lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
     water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 1.0, cloudAmb: 0.85, landSun: 2.1, landAmb: 2.9, env: 1.9, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
