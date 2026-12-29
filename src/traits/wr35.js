@@ -21,7 +21,7 @@ export default T => {
   function lands(s, land) {
     const C = T.C, sea = land <= 0; s.up = false; down++; s.pos.y = Math.max(s.pos.y, land + 1.5); if (sea) C.groundBlast(s.pos, 0.8, true); else {
       C.explode(s.pos, 0.59, 0); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); C._spawn('glare', s.pos, 0, 0, 0, 0.42, 90, 135);
-      for (let i = 0; i < 2; i++) { const q = C._spawn('boil', s.pos, Math.random() * 10 - 5, (i ? 52 : 20) + Math.random() * 8, Math.random() * 10 - 5, i ? 6.8 : 5.4, i ? 12 : 14, i ? 34 : 27); if (q) { q.puff = 1; q.floor = land; } }
+      for (let i = 0; i < 2; i++) { const q = C._spawn('boil', s.pos, Math.random() * 10 - 5, (i ? 58 : 22) + Math.random() * 8, Math.random() * 10 - 5, i ? 6.8 : 5.4, i ? 14 : 15, i ? 42 : 32); if (q) { q.puff = 1; q.floor = land; } }
       for (let i = 0; i < 2; i++) C._spawn('dust', s.pos, Math.random() * 50 - 25, 6 + Math.random() * 10, Math.random() * 50 - 25, 2.2, 4, 17);
     }
     hits += strike(C, s.pos, T.num('r', 34), T.num('hit', 70), { full: 16, how: 'missile', only: e => e.ship });
@@ -38,7 +38,7 @@ export default T => {
     glow() { if (!mesh) return; let n = 0; for (const s of seeds) { if (!s.up) continue; _d.copy(s.vel).normalize(); _x.crossVectors(_d, _a.set(0, 1, 0)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_x, _d); mesh.setMatrixAt(n++, _m.compose(s.pos, _q.setFromRotationMatrix(_m.makeBasis(_x, _y, _d.negate())), _one)); } mesh.count = n; mesh.visible = n > 0; if (n) mesh.instanceMatrix.needsUpdate = true; },
     hud(hud, camera) {          // where the row would begin and which way it runs
       const f = T.f, P = T.P, G = T.C.ground, h = height(); if (h > 900 || P.dead) return; const w = f.path?.isVector3 ? f.path : f.forward, l = Math.hypot(w.x, w.z) || 1, r = range(h, w.y), g = hud.g; g.save(); g.strokeStyle = T.on ? '#ffb45e' : 'rgba(140,226,190,.85)'; g.lineWidth = 2; g.beginPath(); let n = 0;
-      for (let i = 0; i < 9; i++) { const d = r + i * 90, x = P.pos.x + w.x / l * d, z = P.pos.z + w.z / l * d, p = hud._project(_a.set(x, Math.max(0, G?.(x, z) ?? 0) + 2, z), camera); if (!p.on) continue; const q = clamp(10 - i, 2, 10); g.moveTo(p.x - q, p.y); g.lineTo(p.x + q, p.y); n++; } if (n) g.stroke(); g.restore();
+      for (let i = 0; i < 5; i++) { const d = r + i * 180, x = P.pos.x + w.x / l * d, z = P.pos.z + w.z / l * d, p = hud._project(_a.set(x, Math.max(0, G?.(x, z) ?? 0) + 2, z), camera); if (!p.on) continue; const q = 11 - 2 * i; g.moveTo(p.x - q, p.y); g.lineTo(p.x + q, p.y); n++; } if (n) g.stroke(); g.restore();
     },
     range, get laid() { return { down, hits }; },
   };

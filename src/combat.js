@@ -1134,7 +1134,7 @@ export class Combat {
     } else {
       // who it is after: the player, or a friend that is plainly nearer or is shooting at it (looked at again every few seconds)
       // (with no friends in the sky none of this runs, and the fight is what it always was)
-      if ((this.friendsUp > 0 || e.prey) && !e.ace) {          // (a named ace has come for the player and nobody else)
+      if ((this.friendsUp > 0 || (e.prey && (e.prey.ghost || !e.prey.friend))) && !e.ace) {          // (a named ace has come for the player and nobody else. With no friend in the sky only what a trait leads him after counts, src/traits.js: not the trucks and boats that a mission names)
         if (((e.preyT = (e.preyT ?? 0) - dt)) <= 0) { e.preyT = 3 + Math.random() * 2; e.prey = this._prey(e, dist); }
         if (e.prey && e.prey.alive && !e.prey.home) { Q = T = e.prey; toP.subVectors(Q.pos, e.pos); dist = toP.length(); } else e.prey = null;
       }
