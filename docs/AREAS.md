@@ -54,7 +54,7 @@ export const AREA = {
   //   (`once: true` in a ground: its picture at its own size alone, not once more five times as large; for a country that draws the larger things itself: the desert's gravel)
   // `picture: 'crowns'` is a closed forest: crown beside crown to the horizon (src/areas/crowns.js; scale 160). The country puts the trees into its height (20 to 30 m more where they stand, none in clearings): what he sees is what he hits, and rivers run between walls of them. With it: scatter kind 'crown'
   picture: 'art/desert-ground-2.webp',      // four greys two by two, as art/soil-2.webp has them, one for each ground
-  drawn: 'art/desert-rills.webp',        // (or none) a second picture packed the same way, for the country's own words: uniform sampler2D uRills (the desert: rills, their heights, the dunes' ripples, the threads of a dry river)
+  drawn: 'art/desert-rills-2.webp',      // (or none) a second picture packed the same way, for the country's own words: uniform sampler2D uRills (the desert: rills, how that ground rises both ways, how the dunes' ripples rise)
   tells: (x, z) => 0,                   // (or none; not with `water` or `mist`) a number, 0 to 1, that its ground's shader is told of every place, a point every 40 m: lies.g
   even: 1,                              // (or none) under 1: so much less is asked of the squares that are all but level before they are drawn with a quarter of the triangles
   strata: null | { colours: [...], thick, tilt: [east, south] },      // bands in bare rock: metres of one on the whole, metres they rise for each metre

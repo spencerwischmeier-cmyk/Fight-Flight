@@ -7,7 +7,7 @@ import { AIR_GLSL, HAZE_H, LOW, LOW_H } from '../air.js';
 import { castBig } from '../moment.js';
 import { HEIGHTS_GLSL, WORLD, MID } from './heights.js';
 const wrap = d => d - WORLD * Math.round(d / WORLD), clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const ROUND = 176, ROWS = [0, 0.04, 0.1, 0.18, 0.27, 0.37, 0.48, 0.59, 0.7, 0.8, 0.88, 0.94, 0.975, 1], PUFFS = 150, GRAINS = 230, VEILS = 24;
+const ROUND = 176, ROWS = [0, 0.04, 0.1, 0.18, 0.27, 0.37, 0.48, 0.59, 0.7, 0.8, 0.88, 0.94, 0.975, 1], PUFFS = 240, GRAINS = 230, VEILS = 24;
 
 // Where the skin of it is: `t` round it, `row` from the ground (0) over its brow to the line along its top (1). Its ends run low; it bulges, leans over its own foot and rolls
 const SKIN = /* glsl */`
@@ -66,13 +66,18 @@ void main() {
   float a = textureLod(uNoise, q / vec2(1700.0, 1250.0), log2(px * 0.09)).r, b = textureLod(uNoise, (q + 260.0 * a) / vec2(640.0, 470.0) + 0.37, log2(px * 0.25)).r, c = textureLod(uNoise, (q + 120.0 * b) / vec2(210.0, 150.0) + 0.71, log2(px * 0.8)).g; c = mix(c, 0.5 + 0.8 * (b - 0.5), 0.72 * smoothstep(2200.0, 500.0, dist));      // (from close to its finest curls would be blown up to fur)
   float h = 0.55 * (1.0 - abs(2.0 * a - 1.0) * 1.5) + 0.45 * (1.0 - abs(2.0 * b - 1.0) * 1.5) + 0.22 * (c - 0.5); N = normalize(N + vec3(0.0, 0.5 * (b - 0.5) + 0.45 * (a - 0.5) + 0.36 * (c - 0.5), 0.0) + 0.7 * vec3(uSunDir.x, 0.0, uSunDir.z) * (h - 0.45));
 #endif
-  float lit = 0.16 + 0.84 * smoothstep(-0.35, 0.95, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
+  // (the land under this sky has twice the sun and half the shade that a cloud of dust has: light goes through it from grain to grain, and with the land's own its folds stood out like torn card)
+  float lit = 0.36 + 0.60 * smoothstep(-0.55, 1.0, dot(N, uSunDir)), foot = smoothstep(0.0, 0.75, vRow), seam = smoothstep(0.02, 0.62, h);
   vec3 dust = mix(vec3(0.30, 0.150, 0.070), vec3(0.54, 0.325, 0.170), foot * 0.75 + 0.25 * c);
-  vec3 col = dust * (uSunLow * uSunK * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * (0.30 + 0.40 * foot + 0.30 * seam));
-  col += dust * uSunLow * uSunK * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
+  vec3 col = dust * (uSunLow * (uSunK * 0.5) * 0.3183 * lit * (0.25 + 0.75 * seam) * (0.30 + 0.70 * foot) + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * (uAmbK * 2.1) * (0.30 + 0.40 * foot + 0.30 * seam));
+  col += dust * uSunLow * (uSunK * 0.5) * 0.2 * pow(max(dot(rd, uSunDir), 0.0), 6.0) * smoothstep(0.55, 1.05, vRow);
+#ifndef PUFFS
+  // (where the skin turns away from the eye one looks through more and more of the dust before it: every fold ends in the brown they all hang in, and not in an edge)
+  { float edge1 = 1.0 - smoothstep(0.10, 0.62, -dot(normalize(vN), rd)), brow = smoothstep(0.60, 0.92, vRow); col = mix(col, vec3(0.50, 0.295, 0.150) * (uSunLow * (uSunK * 0.5) * 0.3183 * 0.44 + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * (uAmbK * 2.1) * 0.80) * (0.72 + 0.56 * (0.5 * b + 0.5 * c)), max(0.85 * edge1, 0.75 * brow)); }
+#endif
   vec3 left = airLeft(uHazeB * airShare(cameraPosition.y, max(vFrom.y + cameraPosition.y, 0.0)) * dist, dist); col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, dist, uSunDir.y), col, left);
   // (close to, one is in it already: its folds go under in the dust that hangs before them, and no edge of the skin is seen for what it is)
-  vec3 hang = vec3(0.47, 0.275, 0.140) * (uSunLow * uSunK * 0.3183 * 0.42 + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * uAmbK * 0.85) * (0.80 + 0.35 * (c - 0.5) + 0.30 * foot); float near1 = smoothstep(3200.0, 420.0, dist); col = mix(col, hang, 0.80 * near1);
+  vec3 hang = vec3(0.47, 0.275, 0.140) * (uSunLow * (uSunK * 0.5) * 0.3183 * 0.42 + (uAmbSky * 1.3 + skyLow(vFrom.xz, 0.05) * 0.6) * (uAmbK * 2.1) * 0.85) * (0.80 + 0.35 * (c - 0.5) + 0.30 * foot); float near1 = smoothstep(3200.0, 420.0, dist); col = mix(col, hang, 0.80 * near1);
   col = mix(airColor(skyLow(vFrom.xz, 0.004), uAmbSky, 30000.0, uSunDir.y) * 0.9, col, 0.30 + 0.70 * smoothstep(90.0, 800.0, dist));
   gl_FragColor = vec4(col, alpha);
 }`;
@@ -121,7 +126,7 @@ export class Dust {
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(at), 3)); g.setIndex(idx); this.wallMesh = hang(g, new T.ShaderMaterial({ ...alpha, depthWrite: true, side: T.DoubleSide, vertexShader: WALL_VERT, fragmentShader: WALL_FRAG, uniforms }), 'the wall of dust', 58); }
     // the heads that stand out of it and tear its edge: along its two long sides mostly
     { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); const s = new Float32Array(PUFFS * 4), d = k => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - Math.floor(v); };
-      for (let i = 0; i < PUFFS; i++) { const x = (i + d(i)) / PUFFS * 4 - 1, side = x < 1 ? 1 : -1, e = Math.max(-0.97, Math.min(0.97, side > 0 ? x : x - 2)), c = Math.sign(e) * Math.pow(Math.abs(e), 1 / 0.42); s[i * 4] = side * Math.acos(c); s[i * 4 + 1] = d(i + 500); s[i * 4 + 2] = 230 + 260 * d(i + 900); s[i * 4 + 3] = d(i + 1300); }
+      for (let i = 0; i < PUFFS; i++) { const x = (i + d(i)) / PUFFS * 4 - 1, side = x < 1 ? 1 : -1, e = Math.max(-0.97, Math.min(0.97, side > 0 ? x : x - 2)), c = Math.sign(e) * Math.pow(Math.abs(e), 1 / 0.42); s[i * 4] = side * Math.acos(c); s[i * 4 + 1] = d(i + 500); s[i * 4 + 2] = 250 + 330 * d(i + 900); s[i * 4 + 3] = d(i + 1300); }
       g.setAttribute('aPuff', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = PUFFS; this.puffs = hang(g, new T.ShaderMaterial({ ...alpha, side: T.DoubleSide, defines: { PUFFS: 1 }, vertexShader: WALL_VERT, fragmentShader: WALL_FRAG, uniforms }), 'heads of dust', 59); }
     { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3]); const s = new Float32Array(GRAINS * 4); let n = 9; for (let i = 0; i < s.length; i++) { n = Math.imul(n ^ (n >>> 15), 2246822519) + 0x6D2B79F5 | 0; s[i] = ((n ^ (n >>> 13)) >>> 0) / 4294967296; } g.setAttribute('aSeed', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = GRAINS;
       const m = this.grains = new T.Mesh(g, new T.ShaderMaterial({ ...alpha, side: T.DoubleSide, vertexShader: GRAIN_VERT, fragmentShader: GRAIN_FRAG, uniforms: this.g = { uOff: { value: new T.Vector3() }, uRel: { value: new T.Vector3() }, uGrain: { value: new T.Vector4(0, 2, 0, 0.0018) }, uTint: { value: new T.Vector3(0.5, 0.34, 0.2) } } })); m.name = 'grains'; m.frustumCulled = false; m.renderOrder = 61; m.visible = false; kit.group.add(m); }

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""art/desert-rills.webp: what water and wind have drawn on the Cinnabar, as greys, two by two, 512 points each, every one going on where it began (left edge to right, top to bottom). Water runs DOWN the picture, the wind blows to the RIGHT:
-   the plain after ten thousand rains: rills that join (pale), stones between them (dark), bushes along them          the same ground as HEIGHTS (the shader asks twice, a step apart toward the sun)
-   the back of a dune as HEIGHTS: ripples as long as a lorry that fork and run out                                     the floor of a wadi: threads that part and meet round bars of gravel
-All of it worked out here; nothing is a photograph of anywhere.      python3 tools/bakerills.py [art/desert-rills.webp] [a sheet to look at]"""
+"""art/desert-rills-2.webp: what water and wind have drawn on the Cinnabar, as greys, two by two, 512 points each, every one going on where it began (left edge to right, top to bottom). Water runs DOWN the picture, the wind blows to the RIGHT:
+   the plain after ten thousand rains: rills that join (pale), stones between them (dark), bushes along them          how fast the same ground rises to the RIGHT, from one point to the next
+   how fast the back of a dune rises to the RIGHT (ripples as long as a lorry that fork and run out)                   how fast the plain rises DOWN the picture
+(slopes and not heights: the shader has the light on them from one look, where heights want a second one a step nearer the sun. Grey 0.5 is level; 1 / SLOPE of a height's whole range from point to point is white)
+All of it worked out here; nothing is a photograph of anywhere.      python3 tools/bakerills.py [art/desert-rills-2.webp] [a sheet to look at]"""
 import sys
 import numpy as np
 from PIL import Image
@@ -37,10 +38,6 @@ for i in range(18): u = np.real(np.fft.ifft2(np.fft.fft2(np.tanh(1.5 * u)) * ban
 u = bend(u, 5.0 * np.tanh(u) + 5.0 * cloud(1.4, 2, 12), 0 * u)
 amp = 0.62 + 0.38 * np.tanh(1.4 * cloud(1.6, 1, 8)); dune = out(even(u * amp + 0.45 * cloud(1.8, 2, 14), 3), 0.15)
 
-# the floor of a wadi: long threads round long bars, all going one way
-bed = np.zeros((N, N))
-for lo, wide, much in ((3, 5.0, 0.9), (5, 3.2, 1.0), (9, 1.8, 0.7), (14, 1.1, 0.5)): v = cloud(2.0, lo, 60, 4.2); g = np.hypot(np.roll(v, 1, 0) - np.roll(v, -1, 0), np.roll(v, 1, 1) - np.roll(v, -1, 1)) / 2 + 0.010; bed = np.maximum(bed, much * np.exp(-(v / g / (wide * (0.7 + 0.45 * np.clip(cloud(1.5, 1, 7), -1, 1.4)))) ** 2))
-braid = 1.5 * bed + 0.7 * np.tanh(cloud(1.3, 3, 70, 4.0)) + 0.12 * cloud(0.4, 40, 256, 1.6) - 0.5 * np.maximum(cloud(0.1, 60) - 1.4, 0); braid = out(even(braid, 3), 0.14)
-
-im = np.block([[plain, high], [dune, braid]]); Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(sys.argv[1] if len(sys.argv) > 1 else 'art/desert-rills.webp', quality=82, method=6)
+SLOPE = 2.5; rise = lambda v, a: np.clip(0.5 + SLOPE * (np.roll(v, -1, a) - np.roll(v, 1, a)) / 2, 0, 1)      # (desert.js, RISE, is the same number)
+im = np.block([[plain, rise(high, 1)], [rise(dune, 1), rise(high, 0)]]); Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(sys.argv[1] if len(sys.argv) > 1 else 'art/desert-rills-2.webp', quality=86, method=6)
 if len(sys.argv) > 2: Image.fromarray((im * 255).astype(np.uint8)).save(sys.argv[2])
