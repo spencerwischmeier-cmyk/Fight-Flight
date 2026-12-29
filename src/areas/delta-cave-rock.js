@@ -38,7 +38,7 @@ void main() {
     vec3 h1 = normalize(vec3(-92.0 - side, 40.0, s - 930.0)); seen += lampsAt(vec3(1.0, 0.36, 0.09), 930.0) * pow(max(dot(d, h1), 0.0), 60.0) * 0.9;
     col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + seen * f;
     // (cold mist lies on it, knee-deep and torn, and takes the colour of whichever lamp is near)
-    float up2 = cameraPosition.y - vWorld.y, wisp2 = 0.55 * textureLod(uNoise, p / 210.0 + uGoes * vec2(0.004, 0.011), 0.0).r + 0.45 * textureLod(uNoise, p.yx / 67.0 + uGoes * vec2(0.013, -0.006), max(far - 2.0, 0.0)).g, much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * smoothstep(0.36, 0.66, wisp2 + 0.10 * smoothstep(90.0, 160.0, abs(side))));
+    float up2 = cameraPosition.y - vWorld.y, wisp2 = 0.68 * textureLod(uNoise, p / 390.0 + uGoes * vec2(0.002, 0.006), 0.0).r + 0.32 * textureLod(uNoise, p.yx / 130.0 + uGoes * vec2(0.007, -0.003), max(far - 2.0, 0.0)).g, much2 = 1.0 - exp(-dist * min(1.0, 13.0 / max(up2, 1.0)) * 0.0085 * (0.25 + 0.95 * smoothstep(0.34, 0.72, wisp2)));
     col = mix(col, lit * vec3(0.17, 0.16, 0.15) + vec3(1.0, 0.44, 0.14) * lampsAt(vec3(0.030), 930.0) * exp(-abs(s - 930.0) / 260.0) + uDayIn * day * 0.34 + vec3(0.0030, 0.0032, 0.0034), 0.88 * much2);
   } else {
     float mid = texture2D(uNoise, (p + vWorld.y * vec2(0.3, 0.2)) / 230.0).r, fine = textureLod(uNoise, (p + vWorld.y) / 31.0, max(log2(metres) + 2.8, 0.0)).g;
@@ -55,12 +55,14 @@ void main() {
     stone *= clamp(1.0 + 1.05 * t.b, 0.5, 1.5) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
     vec3 N = normalize(Ng + cut * 1.5 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
-    vec3 lamp9 = lit * mix(1.0, 0.30, smoothstep(26.0, 105.0, up1)) * (0.42 + 1.05 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.45 * smoothstep(60.0, 130.0, up1);
+    vec3 lamp9 = lit * mix(1.0, 0.48, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
     col = stone * (lamp9 * lean + uDayIn * day * (0.75 + 0.5 * N.y * 0.4)) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   }
-  gl_FragColor = vec4(murk(col, lit, day, dist), 1.0);
+  // (and round the great furnace where the nave ends the air itself is alight: that is what he flies at)
+  col = murk(col, lit, day, dist); { float s8 = vWay.x; if (s8 > 300.0 && s8 < 1700.0) col += lampsAt(vec3(1.0, 0.37, 0.10), 930.0) * (0.016 * exp(-abs(s8 - 960.0) / 230.0) * (1.0 - exp(-dist / 420.0))); }
+  gl_FragColor = vec4(col, 1.0);
 }`;
 // the falling water from behind: the day comes through it, in threads that run down
 const VEIL_FRAG = /* glsl */`
