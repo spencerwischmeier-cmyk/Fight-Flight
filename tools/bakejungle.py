@@ -187,7 +187,7 @@ def palm():
         a = i * 2.4; l = 3.4 + 0.9 * rng.random(); d = np.array([np.cos(a), 0, np.sin(a)]); q = np.array([-np.sin(a), 0, np.cos(a)]); u = np.linspace(0.05, 1, 46)
         for s in (-1, 1): P = d * (u * l)[:, None] + np.array([0, 1, 0]) * (2.0 + 0.9 * u - 2.2 * u * u)[:, None] + q * s * 0.28 * np.sin(np.pi * np.minimum(1, 0.15 + u * 0.85))[:, None]; t.add(P, unit(q * s * 0.5 + [0, 0.8, 0] + 0 * P), unit(d * 0.7 + q * s + 0 * P), 0.34, 1.05 + 0.3 * rng.random(46))
     return t.all()
-def roof(n=1024, wide=240.0):
+def roof(n=768, wide=240.0):
     kinds = [roof_tree(k, False) for k in (0, 1, 2, 3, 0, 1)] + [giant(0), palm()]; kinds[6] = kinds[6][kinds[6][:, 1] > 0]; parts = []; cell = 10.0; m = int(wide / cell); ss = 2
     for j in range(m):
         for i in range(m):
@@ -210,4 +210,4 @@ def show(a, file, alpha, sun=(0.55, 0.62, 0.56), leaf=(0.050, 0.085, 0.020)):
 if __name__ == '__main__':
     what = sys.argv[1:]; look = 'look' in what
     if 'roof' not in what: h, _ = heads(); pack(h, 'art/delta-heads.webp', 36); (show(h, 'shots/jungle-heads.png', True) if look else None)
-    if 'heads' not in what: r = roof(); pack(r, 'art/delta-roof.webp', 38); (show(r, 'shots/jungle-roof.png', False) if look else None)
+    if 'heads' not in what: r = roof(); pack(r, 'art/delta-roof.webp', 32); (show(r, 'shots/jungle-roof.png', False) if look else None)

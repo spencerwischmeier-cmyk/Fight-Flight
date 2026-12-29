@@ -13,9 +13,9 @@ export const SKY = {
   overcast: { sat: 0.42, tint: [0.98, 1.0, 0.95], lift: 1.2, air: 3.0, damp: 1.0, water: SILT, caps: NONE, under: [0, 0.4, 0] },
   mist: { el: 7, az: 80, mie: 1.6, sat: 0.92, dust: 0.6, dustTo: [1.20, 1.02, 0.90], air: 1.5, water: SILT, caps: NONE },
   // the warm rain: grey and green, straight down, heavy; never black under the trees, and the light comes from everywhere
-  rain: { el: 48, az: 60, E0: 15.5, mie: 1.1, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.34, tint: [0.56, 0.64, 0.585], lift: 1.2, sunTint: [0.085, 0.092, 0.080], disc: 0, discSize: [0.0040, 0.0086], stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.80, 0.88, 0.84],
+  rain: { el: 48, az: 60, E0: 15.5, mie: 1.1, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.34, tint: [0.44, 0.51, 0.465], lift: 1.1, sunTint: [0.085, 0.092, 0.080], disc: 0, discSize: [0.0040, 0.0086], stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.80, 0.88, 0.84],
     water: SILT, glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], damp: 1.5, cloudSun: 1, cloudAmb: 0.75, landSun: 1.2, landAmb: 1.9, env: 2.2, caps: NONE, air: 2.6, rains: 1, warm: 1, lamps: 0.45, trails: 0, ice: 0,
-    cloud: { kind: 'storm', lift: -520, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.075, clear: 0.05, whole: 0.22, cover: 0.98, thick: [0.09, 0.15], towers: [0.86, 0.97], tall: 0.7 } },
+    cloud: { kind: 'storm', lift: -520, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.05, clear: -0.10, whole: 0.10, cover: 1, thick: [0.12, 0.18], towers: [0.86, 0.97], tall: 0.7 } },
   // the storm of the afternoon: a green-black deck, one torn gap at the horizon, sheets of lightning
   storm: { landAmb: 2.3, landSun: 1.15, sat: 0.42, tint: [0.55, 0.62, 0.58], lift: 1.0, water: [0.045, 0.040, 0.026], sea: [0.9, 0.5], air: 1.5, caps: NONE, rains: 1 },
   // the same by night: black water, rain in the lamps, and every few seconds the whole of it white (the Ferryman's night)

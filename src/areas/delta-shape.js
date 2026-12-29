@@ -48,7 +48,7 @@ export const PLACES = [
   { name: 'The High Green', x: 3000, z: -15500, radius: 4500, kind: 'highland', peak: 620 },
 ];
 // ---- bare places in the forest: [x, z, half as long, half as wide, which way, how much of the grass is mud, what it is (none: grass; 1: burnt; 2: rice under water)]
-export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 210, 190, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
+export const BARE = [[12600, 5200, 830, 64, 1.25, 0.25], [500, -900, 210, 85, 2.6, 0.7], [2700, 8770, 380, 110, -0.02, 0.6], [-9300, 4200, 96, 96, 0.3, 0.3], [-5650, FALLS[0].z + 1500, 60, 40, 0, 0.4], ...POCKETS];
 const bareNear = new Map(), BQ = 512, sown = b => { const R = Math.hypot(b[2], b[3]) + 70; for (let j = Math.floor((b[1] - R) / BQ); j <= (b[1] + R) / BQ; j++) for (let i = Math.floor((b[0] - R) / BQ); i <= (b[0] + R) / BQ; i++) { const k = j * 1000 + i; if (!bareNear.has(k)) bareNear.set(k, []); bareNear.get(k).push(b); } };
 // the teeth: [x, z, how wide, how high, squeeze, turn, seed]
 export const TEETH = (() => { let s = 4242; const r = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; }, o = PLACES[6], out = [];
@@ -83,7 +83,7 @@ const at2 = (A, u, v) => { const i = u | 0, j = v | 0, a = u - i, b = v - j, o =
 export function shoreAt(x, z) {
   if (!shore) all(); const u = clamp((x + H1) / C, 0, N - 1.01), v = clamp((z + H1) / C, 0, N - 1.01); let s = at2(shore, u, v); if (s < -900) return s;
   s += 22 * noise(x / 260 + 7, z / 260) + 8 * noise(x / 85, z / 85 + 3);
-  if (s > 0) for (const [a, b, l, w, t, sand] of ISLANDS) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz > (l + 300) ** 2) continue; const c = Math.cos(t), e = Math.sin(t), r = Math.hypot((dx * c + dz * e) / l, (dz * c - dx * e) / w), d = (r - 1) * w + (sand ? 7 : 16) * noise(x / 110, z / 110 + 8); if (d < s) { s = d; if (sand) G.sand = 1; } }
+  if (s > 0) for (const [a, b, l, w, t, sand] of ISLANDS) { const dx = x - a, dz = z - b; if (dx * dx + dz * dz > (l + 300) ** 2) continue; const c = Math.cos(t), e = Math.sin(t), r = Math.hypot((dx * c + dz * e) / l, (dz * c - dx * e) / w), d = (r - 1) * w + (sand ? 7 : 16) * noise(x / 110, z / 110 + 8); if (sand && d < 130) G.isle = 1; if (d < s) { s = d; if (sand) G.sand = 1; } }
   return s;
 }
 // metres inland of the coast (under 0: the sea)
@@ -104,11 +104,11 @@ const bareIn = (x, z) => { const list = bareNear.get(Math.floor(z / BQ) * 1000 +
 const teeth = (x, z) => { const list = near.get(Math.floor(z / SQ) * 1000 + Math.floor(x / SQ)); let up1 = 0, side = 0; if (list) for (const p of list) {
   const dx = x - p[0], dz = z - p[1], c = Math.cos(p[5]), s = Math.sin(p[5]), r = Math.hypot(dx * c + dz * s, (dz * c - dx * s) / p[4]) - p[2] * (1 + 0.34 * noise(x / 95 + p[6], z / 95)) - 9 * noise(x / 42, z / 42 + p[6]); if (r > 110) continue;
   const a = 0.30 + 0.22 * noise(p[6], x / 210 + z / 330), t1 = smooth(24, -6, r), t2 = smooth(-10, -36, r), k = p[2] < 78 ? smooth(20, -18, r) : a * t1 + (1 - a) * t2, head = 0.80 + 0.20 * smooth(-10, -p[2], r + 40 * noise(x / 80 + 9, z / 80 + p[6])), foot = 30 * smooth(110, 10, r), h = Math.max(foot, p[3] * head * k); if (h > up1) { up1 = h; side = p[2] < 78 ? 4 * k * (1 - k) : Math.max(4 * t1 * (1 - t1), 4 * t2 * (1 - t2)); } } return [up1, side]; };
-const G = { bare: 0, roof: 0, shore: 0, cliff: 0, sea: 0, wall: 0, trees: 0, kind: 0, bar: 0, sand: 0 };                      // (what `height` has found on its way: `ground` asks for the same point)
+const G = { bare: 0, roof: 0, shore: 0, cliff: 0, sea: 0, wall: 0, trees: 0, kind: 0, bar: 0, sand: 0, isle: 0 };                      // (what `height` has found on its way: `ground` asks for the same point)
 // how high the trees stand there: 0 none
 let X0 = NaN, Z0 = NaN, H0 = 0; function solve(x, z) { if (x === X0 && z === Z0) return H0; X0 = x; Z0 = z; return H0 = solve1(x, z); }
 function solve1(x, z) {
-  G.sand = 0; const s = G.shore = shoreAt(x, z), c = G.sea = inland(x, z), k = high(x, z); G.cliff = G.wall; G.bare = G.roof = G.trees = 0; G.kind = 0; G.bar = 0;
+  G.sand = G.isle = 0; const s = G.shore = shoreAt(x, z), c = G.sea = inland(x, z), k = high(x, z); G.cliff = G.wall; G.bare = G.roof = G.trees = 0; G.kind = 0; G.bar = 0;
   if (c < 0) { G.roof = 0; return Math.max(-70, c * 0.03 - 0.4 - 3 * smooth(-60, -400, c)); }
   const w = levelAt(x, z, k), b = G.bare = s < 90 ? bareIn(x, z) : 0; if (s > 0) return Math.max(w, 0.35);
   // (beaches: here and there the trees stand back from the water by the width of a field, and mud and sand lie bare)
@@ -142,9 +142,9 @@ export function water(x, z, o) {
 }
 // ---- mist (AREA.mist): over the upper river, in the pockets of the tableland, and thick where the great water comes down
 export function mist(x, z, h) {
-  let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-520, 40, s) * mix(0.55, 0.12, smooth(-7000, 6000, z)) * (1 - k); if (k > 0) m = Math.max(m, k * 0.6 * smooth(70, 0, h - levelAt(x, z, k) - 30));
+  let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-520, 40, s) * mix(0.62, 0.52, smooth(-7000, 6000, z)) * (1 - k); if (k > 0) m = Math.max(m, k * 0.6 * smooth(70, 0, h - levelAt(x, z, k) - 30));
   for (const f of FALLS) { const d = Math.hypot(x - f.x, z - f.z - 160); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
 // (is the last place asked a beach, or somewhere the forest does not come down to the water?)
-export const beachAt = () => G.bar > 0.35 || G.sand > 0 || G.bare > 0.2;
+export const beachAt = () => G.bar > 0.35 || G.isle > 0 || G.bare > 0.2;

@@ -13,23 +13,37 @@ export const AREA = {
   water, river: { colour: [0.118, 0.083, 0.044], foam: [0.50, 0.46, 0.38], trees: 38, lip: 302,
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
-  mist, mistHigh: 50, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.75, storm: 0.5, deluge: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
+  mist, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 0.95, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.5, storm: 0.4, deluge: 0.5, night: 0.7, rainbow: 0.6, front: 0.4 },
   grounds: [
-    { name: 'forest', colour: [0.040, 0.061, 0.020], picture: 'crowns', scale: 240 },
+    { name: 'forest', colour: [0.038, 0.055, 0.0205], picture: 'crowns', scale: 240 },
     { name: 'rock', colour: [0.26, 0.24, 0.20], picture: 'rock', scale: 26 },
     { name: 'grass', colour: [0.060, 0.066, 0.027], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
-  trees: ['art/delta-roof.webp', 'art/delta-heads.webp'],      // (tools/bakejungle.py)
+  glsl: { ground: `
+  // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
+  { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = vec3(0.245, 0.190, 0.118) * (0.84 + 0.34 * fine), mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
+      float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); alb = mix(alb, lie, bank1 * 0.92); gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }
+  // rice under water: small crooked plots between banks one walks on; some are young and green, some are cut, some are sky
+  float rice = smoothstep(0.24, 0.36, min(w.z, w.w)) * smoothstep(-24.0, -40.0, shoreM) * (1.0 - smoothstep(0.10, 0.25, steep)); if (rice > 0.01) {
+    float turn2 = floor(mid * 5.0) * 0.9; vec2 q2 = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5)) * land + vec2(17.0 * (mid - 0.5), 13.0 * (fine - 0.5) + 30.0 * (big - 0.5)); q2.x += 13.0 * step(1.0, mod(floor(q2.y / 24.0), 2.0)); vec2 s2 = vec2(41.0, 24.0), c2 = floor(q2 / s2), f2 = (q2 / s2 - c2) * s2; float e2 = min(min(f2.x, s2.x - f2.x), min(f2.y, s2.y - f2.y)), own2 = fract(sin(dot(c2, vec2(127.1, 311.7))) * 43758.5), soft2 = max(0.5, metres);
+    vec3 crop = own2 < 0.42 ? vec3(0.030, 0.034, 0.024) : own2 < 0.74 ? vec3(0.070, 0.105, 0.026) : own2 < 0.90 ? vec3(0.115, 0.118, 0.040) : vec3(0.150, 0.112, 0.062); float wet2 = own2 < 0.42 ? 1.7 : own2 < 0.60 ? 0.7 : 0.0, path2 = 1.0 - smoothstep(1.3 - soft2 * 0.5, 1.3 + soft2, e2); path2 *= min(1.0, 2.6 / (1.0 + metres));
+    alb = mix(alb, mix(crop * (0.84 + 0.32 * fine), vec3(0.085, 0.072, 0.036), path2), rice); gloss = mix(gloss, wet2 * (1.0 - path2), rice); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), rice * step(0.1, wet2))); }
+  // a field that was burnt to be sown: ash and charcoal, trunks lying as they fell
+  float burnt = w.y * (1.0 - smoothstep(0.12, 0.30, steep)) * smoothstep(-24.0, -40.0, shoreM) * smoothstep(0.35, 0.7, w.y); if (burnt > 0.01) {
+    float ash = smoothstep(0.42, 0.66, 0.55 * fine + 0.45 * mid + 0.10 * open); vec3 black2 = mix(vec3(0.020, 0.018, 0.016), vec3(0.150, 0.140, 0.128), ash); vec2 q3 = land / 23.0, c3 = floor(q3), f3 = q3 - c3 - 0.5; float o3 = fract(sin(dot(c3, vec2(41.3, 289.1))) * 24634.6), a3 = o3 * 6.2832; vec2 r3a = vec2(cos(a3) * f3.x + sin(a3) * f3.y, cos(a3) * f3.y - sin(a3) * f3.x) * 23.0; float log3 = (1.0 - smoothstep(0.5, 0.7 + metres, abs(r3a.y + 0.3 * sin(r3a.x)))) * step(abs(r3a.x), 8.5) * step(0.45, o3) * min(1.0, 0.9 / (0.3 + metres));
+    alb = mix(alb, mix(black2, vec3(0.20, 0.175, 0.145) * step(0.7, o3) + 0.012, log3), burnt); rocky *= 1.0 - burnt; N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.3, burnt)); }
+` },
+  trees: [['art/delta-roof.webp', 768], ['art/delta-heads.webp', 1024]],      // (tools/bakejungle.py)
   strata: null, sky: SKY, rim: 'land', rimGround: [1, 0, 0.10, 0],
   places: PLACES, tall: TEETH.map(t => [t[0], t[1], t[2] + 40]),
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
   things: function* (kit) { let made = null, air = null; yield Promise.all([import('./delta-things.js').then(m => { made = m; }), import('./delta-air.js').then(m => { air = m; })]); yield* made.build(kit); yield* air.build(kit); },      // (what stands there: RIVER's; what steams there)
   scatter: [
-    { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); return s > -9 ? 0 : roofAt(x, z) * 1.02; } },
-    { kind: 'giant', per: 64, size: [30, 46], reach: 2600, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.5 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.35 + 0.65 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
+    { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); return s > -9 ? 0 : (roofAt(x, z) - 0.60) * 2.7; } },
+    { kind: 'giant', per: 40, size: [25, 44], reach: 2700, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.62 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.55 + 0.45 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
     { kind: 'palm', colour: [0.034, 0.052, 0.015], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
-    { kind: 'bank', per: 10.5, size: [13, 22], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() ? 0 : 0.42; } },
+    { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() ? 0 : 0.42; } },
   ],
 };
 // The hall behind the Long Veil (VEIL): a hole in the mountain for whoever asks from inside it, its skin of rock, and nothing that grows round its door in the cliff
