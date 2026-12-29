@@ -26,7 +26,7 @@ import { STEPS, Stub as Steps } from './mission-stubs5.js';
 import { FLOOD, Stub as Flood } from './mission-stubs5.js';
 
 // ---- 47 Nine Bells: BELLS
-import { BELLS, Stub as Bells } from './mission-stubs5.js';
+import { BELLS, Bells } from './mission-bells.js';
 
 // ---- 48 The Ropeway: BORE
 import { ROPEWAY, Stub as Ropeway } from './mission-stubs5.js';
