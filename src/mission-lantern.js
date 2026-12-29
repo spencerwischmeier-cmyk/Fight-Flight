@@ -60,7 +60,7 @@ export const LANTERN = {
       done: { toast: 'The sky is clear' },
     },
   ],
-  plan: () => ({ centre: [-500, 1000], span: 11000, aims: ['Under the trees', 'Guns', 'Towers', 'Drover', 'Home'], lines: [
+  plan: () => ({ centre: [-500, 1000], span: 11000, aims: ['0.1', '1.1|0.0', '1.0', '2.0|2.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 480, name: 'Lantern Island' }, look: { at: [0, 0], d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.45, ...me([...UP.slice(1).map(q => [q[0], q[1]])], 60), draws: 5 }],
     [{ t: 0.05, side: 'goal', ring: { at: cp(-10, -40), r: 190, name: 'The huts: nothing may fall here' }, look: { at: cp(0, 0), d: 0.5, yaw: 40, pitch: 38 } }, { t: 0.5, ...me([cp(1300, -76), cp(188, -76), cp(-900, -76)], 200), draws: 3 }],
     [{ t: 0.05, side: 'friend', units: { shape: 'cargo', n: 1, name: 'Drover One', at: cp(1800, -900), to: cp(24, -262), h: 60 }, path: [[-RUN[0] * 4200 + cp(24, -262)[0], -RUN[1] * 4200 + cp(24, -262)[1]], cp(24, -262)], h: 200, draws: 4, look: { at: cp(24, -262), d: 1.1, yaw: -30, pitch: 28 } }, { t: 0.55, ...foe('escort', 2, 'Gun boats', [UP[4][0], UP[4][1]], [UP[8][0], UP[8][1]], 0) }],

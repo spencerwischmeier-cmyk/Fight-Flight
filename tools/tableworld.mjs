@@ -5,6 +5,7 @@ import { FIELD, layoutBase } from '../src/base.js';
 import { TOWNS, PAD, spotOf, frameOf, dredge } from '../src/town.js';
 import { wear } from '../src/land-worn.js';
 import * as acts from '../src/acts.js';
+await Promise.all(acts.ACTS.filter(a => a.missions.some(m => !m.phases)).map(a => acts.whole(a.act)));          // (an act whose missions are only cards when the game starts)
 import { EXTRAS } from '../src/mission-needle.js';
 import { DUELS } from '../src/mission-rivals.js';
 import { dailyFor } from '../src/mission-daily.js';

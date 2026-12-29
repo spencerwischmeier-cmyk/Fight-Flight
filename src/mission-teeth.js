@@ -47,7 +47,7 @@ export const TEETH = {
       tips: [{ at: 5, say: 'v44Lead' }],
     },
   ],
-  plan: () => ({ centre: [0, 0], span: 11500, aims: ['The first two', 'The other two', 'The Teeth'], lines: [
+  plan: () => ({ centre: [0, 0], span: 11500, aims: ['0.0', '1.0|1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 3300, name: 'The Teeth' }, look: { at: [0, 0], d: 1.4, yaw: -20, pitch: 30 } }],
     [{ t: 0.05, ...foe('ace', 2, 'Lacquer', [1900, 900], [500, 200], 160), look: { at: [900, 300], d: 0.9, yaw: 40, pitch: 24 } }, { t: 0.5, ...foe('ace', 2, 'Lacquer', [-1200, 1800], [-300, 700], 160) }],
     [{ t: 0.1, ...me([p2(G(5200, -7000)), [-1500, -1500], [300, 200], [1600, 1400]], 240), look: { at: [-300, -300], d: 1.2, yaw: 70, pitch: 28 } }],

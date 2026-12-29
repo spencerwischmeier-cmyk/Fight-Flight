@@ -48,7 +48,7 @@ export const UNDER = {
       tips: [{ at: 7, say: 'h42Close' }],
     },
   ],
-  plan: () => ({ centre: [-300, 6200], span: 24500, aims: ['The river', 'Lantern Island', 'The Long Veil'], lines: [
+  plan: () => ({ centre: [-600, 3700], span: 30200, aims: ['1.0', '1.1', '2.1|2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 900, name: 'Not on the map' }, look: { at: [0, 0], d: 1.3, yaw: -20, pitch: 34 } }],
     [{ t: 0.05, ...me(UP.filter((_, i) => i % 5 === 0).map(q => [q[0], q[1]]), 90), draws: 7, look: { at: xz([0, 7000]), d: 2, yaw: 24, pitch: 40 } }, { t: 0.5, side: 'goal', ring: { at: xz([-600, 6200]), r: 1100, name: 'The Sleeping Pool' } }],
     [{ t: 0.1, ...foe('fighter', 2, 'A patrol', xz([-3000, 5600]), xz([-1500, 1200]), 600), look: { at: xz([-1500, 2500]), d: 1.6, yaw: 40, pitch: 34 } }, { t: 0.5, side: 'goal', ring: { at: xz([DELTA['The Long Veil'][0], DELTA['The Long Veil'][1]]), r: 900, name: 'The Long Veil' } }],

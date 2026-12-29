@@ -46,7 +46,7 @@ export const BROWN = {
       tips: [{ at: 7, say: 'v41Tied' }],
     },
   ],
-  plan: () => ({ centre: [-3600, 1200], span: 17500, aims: ['The first five', 'Two arms', 'The barge'], lines: [
+  plan: () => ({ centre: [-3600, 1200], span: 17500, aims: ['0.1|0.0', '1.0|1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(D(4300, 14000)), r: 1500, name: 'Middle Mouth' }, look: { at: p2(D(3000, 13500)), d: 1.6, yaw: -20, pitch: 38 } }, { t: 0.45, ...me([p2(D(5700, 19600)), p2(D(4900, 16200)), p2(D(3800, 12600))], 150) }],
     [{ t: 0.05, side: 'foe', units: { shape: 'cargo', n: 5, name: 'No flag', at: p2(D(3700, 12500)), to: p2(D(4900, 16300)), h: 0 }, path: MIDDLE.filter((_, i) => i % 6 === 0).slice(3).map(q => [q[0], q[1]]), h: 60, look: { at: p2(D(4300, 14000)), d: 1.1, yaw: 30, pitch: 34 } }, { t: 0.5, side: 'foe', units: { shape: 'cargo', n: 4, name: 'No flag', at: p2(D(-2300, 12200)), to: p2(D(-3500, 16400)), h: 0 }, path: WEST.filter((_, i) => i % 6 === 0).slice(3).map(q => [q[0], q[1]]), h: 60, look: { at: p2(D(-4600, 14000)), d: 1.5, yaw: 0, pitch: 36 } }],
     [{ t: 0.1, side: 'friend', ring: { at: p2(D(2700, 8780)), r: 700, name: 'Stiltmarket' }, look: { at: p2(D(1500, 10500)), d: 1.5, yaw: 40 } }],

@@ -46,7 +46,7 @@ export const CUTGRASS = {
       start: { toast: 'Closed. Wait for them to come out', say: 'v43Out' },
     },
   ],
-  plan: () => ({ centre: [-5200, 2300], span: 22500, aims: ['The transport', 'Under the nets', 'Whoever comes out'], lines: [
+  plan: () => ({ centre: [-9350, 3150], span: 21500, aims: ['1.0', '0.0', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 1500, name: 'Somewhere here' }, look: { at: [0, 0], d: 1.5, yaw: -20, pitch: 36 } }],
     [{ t: 0.05, ...foe('transport', 1, 'The transport', WAY[0], WAY[1], 320, {}), path: WAY, draws: 6, look: { at: xz(3000, 8800), d: 2, yaw: 26, pitch: 38 } }],
     [{ t: 0.1, ...me([[WAY[0][0] - 2100, WAY[0][1] + 700], WAY[0], WAY[1], WAY[2]], 320), look: { at: xz(-1500, 9500), d: 1.5, yaw: 50 } }],

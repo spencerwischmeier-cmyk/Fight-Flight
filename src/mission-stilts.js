@@ -50,7 +50,7 @@ export const STILTMARKET = {
       done: { toast: 'The market stands' },
     },
   ],
-  plan: () => ({ centre: [600, -300], span: 13500, aims: ['Fire carriers', 'Ten boats', 'No more rain'], lines: [
+  plan: () => ({ centre: [600, -300], span: 13500, aims: ['0.1', '2.0|2.1|2.2|2.3|2.4', '0.1|1.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 130], r: 620, name: 'Stiltmarket' }, look: { at: [0, 0], d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.45, ...foe('heli', 3, 'Fire carriers', p2(FROM.east), [700, 0], 120), look: { at: [2200, -900], d: 1.4, yaw: 20 } }],
     [{ t: 0.05, ...me([p2(S(300, 5200)), p2(S(4600, 7300)), p2(S(6300, 6700))], 420), draws: 4, look: { at: [2200, -1200], d: 1.3, yaw: 40 } }],
     MARKET.out.map((w, i) => ({ t: 0.05 + i * 0.1, side: 'friend', units: { shape: 'cargo', n: 1, name: i ? '' : 'Boats full of people', at: m2(w[0]), to: m2(w[Math.min(w.length - 1, 5)]), h: 0 }, path: w.map(m2), h: 20, draws: 4, ...(i ? {} : { look: { at: [0, 300], d: 0.9, yaw: -35, pitch: 40 } }) })),

@@ -65,7 +65,7 @@ export const LONGVEIL = {
       tips: [{ at: 7, say: 'i48Quiet' }],
     },
   ],
-  plan: () => ({ centre: [2200, 1200], span: 12500, aims: ['The barge', 'The guns', 'Through the water', 'The powder', 'The furnace', 'Out by the side'], lines: [
+  plan: () => ({ centre: [2200, 1200], span: 12500, aims: ['0.1', '0.0', '0.0|1.0', '1.0', '1.0', '2.0|2.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(IN), r: 420, name: 'The Long Veil' }, look: { at: p2(IN), d: 0.9, yaw: -10, pitch: 24 } }, { t: 0.4, side: 'foe', units: { shape: 'cargo', n: 1, name: 'A barge', at: UP[UP.length - 12], to: UP[UP.length - 2], h: 0 }, path: UP.slice(-12), h: 30, draws: 4 }],
     [{ t: 0.05, ...me([UP[0], UP[Math.floor(UP.length / 2)], p2(V(-4700, -9600)), p2(IN)], 160), draws: 5, look: { at: p2(V(-4700, -9900)), d: 1.1, yaw: 20, pitch: 28 } }],
     [{ t: 0.05, ...me([p2(IN), p2(hall(500, 0)), p2(hall(1000, 0)), p2(hall(1500, 0)), p2(hall(2100, 0)), p2(hall(2900, 0)), p2(OUTSIDE)], 260), draws: 5, look: { at: p2(hall(1500, 0)), d: 1.0, yaw: -25, pitch: 40 } }, { t: 0.5, ...foe('fighter', 2, 'Waiting outside', p2(V(-1200, -9300)), p2(V(-3300, -10300)), 900) }],
