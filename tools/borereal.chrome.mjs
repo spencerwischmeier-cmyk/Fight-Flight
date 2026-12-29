@@ -44,7 +44,7 @@ try {
     window.__t = {
       pilot(how) { fly = how === false ? null : P.of(G.missions.run.mission, how); P.reset(); },
       cam(js) { cam = js ? new Function('G', `const J = G.missions.job, C = G.combat; return (${js})`).bind(null, G) : null; document.body.classList.toggle('bare', !!js); },
-      async until(js, secs) { const test = new Function('G', `const J = G.missions.job, C = G.combat; return (${js})`), last = Math.round(secs * 40); lights(false); for (let i = 0; i < last; i++) { if (test(G)) return i / 40 || 0.01; one(40); if (i % 40 === 39) await new Promise(r => setTimeout(r, 0)); } return test(G) ? secs : 0; },
+      async until(js, secs) { const test = new Function('G', `const J = G.missions.job, C = G.combat; return (${js})`), last = Math.round(secs * 40); lights(false); for (let i = 0; i < last; i++) { if (test(G)) return i / 40 || 0.01; one(40); G.scenery.ropeway?.step(1 / 40); if (i % 40 === 39) await new Promise(r => setTimeout(r, 0)); } return test(G) ? secs : 0; },
       async draw(k) { lights(true); for (let i = 0; i < k; i++) { one(); await new Promise(r => setTimeout(r, 0)); } lights(false); },
     };
     document.head.insertAdjacentHTML('beforeend', '<style>.bare #hud, .bare #ui, .bare #touch, .bare button, .bare #objective, .bare #toast, .bare canvas ~ * { visibility: hidden !important }</style>');
