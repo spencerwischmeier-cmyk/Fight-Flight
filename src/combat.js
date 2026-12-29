@@ -3138,6 +3138,7 @@ export class Combat {
       S.add(_a, 4.4, 3.4, 1.9, 0.6, 0, 0, 0);
     }
     for (const e of this.enemies) if (e.ship && !e.site && e.alive) funnelSmoke(S, e, cam, now, this.ribbons.wind);          // foes: end foes
+    this.trait?.glow(S, cam, now);          // (what the aircraft's trait lights up: src/traits.js)
     this._drawParts(S, cam, now); surfaceFires(S, this, cam, now, 2);          // (a depot's flames last: they stand in front of the smoke of its own blasts)
     S.finish(); this.fireLight.finish(this); this.scars.bodies.finish(this.scars.warm);
     if (this.plume) {

@@ -779,7 +779,7 @@ function tick(now) {
   if (document.hidden || lost) { last = now; return; }
   if (!pacer.due(now)) return;                    // (a 120 a second screen: every second beat, evenly)
   const took = now - last;                        // ms since the last frame began
-  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
+  const dt = Math.min(0.05, Math.max(0.001, beat.smooth(took) / 1000)) * (started && !paused ? (killcam?.slow ?? 1) * (game.traits?.slow ?? 1) * (game.shave?.slow ?? 1) * (game.boss?.slow ?? 1) : 1);          // (slow only for the end of a missile he rides behind)
   last = now; const began = performance.now(), busy = worked; worked = 0;      // (busy: ms the last frame's own script took)
   const t0 = PERF ? performance.now() : 0;
   if (PERF) longest(now);
