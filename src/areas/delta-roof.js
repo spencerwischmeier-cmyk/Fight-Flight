@@ -72,7 +72,7 @@ export const BANK_GLSL = /* glsl */`
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
 export const WATER_PARS = /* glsl */`
-uniform mat4 projectionMatrix; uniform sampler2D uWave; float rough9 = 0.0, near7 = 0.0;      // (rough9: how much wind lies on the river)
+uniform mat4 projectionMatrix; uniform sampler2D uWave, uWeather; uniform vec3 uDrift; float rough9 = 0.0, near7 = 0.0;      // (rough9: how much wind lies on the river)
 float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)
 float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y + 8800.0) * 0.175 + 9999.0 * step(at.y, -9000.0)); }      // (the country of the Black Water, west of a line)
 `;
@@ -100,9 +100,12 @@ export const WATER_GLSL = /* glsl */`
 export const MIRROR_GLSL = /* glsl */`
     {
       float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x, rN.y * mix(1.8, 1.0, near7), rN.z)); sd8 *= 1.0 - 0.5 * near7; if (night9 > 0.5) far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * clamp(uAmbK / 8.0, 1.0, 3.2); else { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); far9 = mix(far9, vec3(dot(far9, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.94), 0.30 * uDayK.w); }
-      float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w), 0.95);
-      vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1 && f9 > 0.05) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
-        if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = 0.5 * (textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (0.7 * j8 - 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0) + textureLod(uCloudTex, clamp(at8 + vec2(-0.25 * d8 * j8, d8 * (0.7 * j8 + 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0)); far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
+      float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w) + 0.07 * uDayK.w, 0.95); float edge8 = 0.0; vec4 c8 = vec4(0.0, 0.0, 0.0, 1.0);
+      vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1 && f9 > 0.05) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); edge8 = rim8.x * rim8.y;
+        if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; c8 = 0.5 * (textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (0.7 * j8 - 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0) + textureLod(uCloudTex, clamp(at8 + vec2(-0.25 * d8 * j8, d8 * (0.7 * j8 + 0.55)), -0.99, 0.985) * 0.5 + 0.5, 0.0)); } }
+      // (whoever looks steeply down sees in it what hangs over his head, and that is not in the picture: the map says where the clouds are. White by day, and in the evening the colour of the last sun)
+      vec3 other8 = far9; if (edge8 < 1.0 && r9.y > 0.10) { vec2 over8 = p + r9.xz / r9.y * clamp(uCloudLow - vWorld.y + 250.0, 700.0, 2600.0); float many8 = smoothstep(0.05, 0.42, textureLod(uWeather, (over8 - uDrift.xy) / 65536.0, 1.0).r) * (1.0 - 0.7 * vVeil.x) * smoothstep(0.10, 0.20, r9.y) * (1.0 - night9); float lum8 = dot(far9, vec3(0.3, 0.6, 0.1)); other8 = mix(far9, lum8 * mix(vec3(1.70), 1.45 * sunE / max(dot(sunE, vec3(0.3, 0.6, 0.1)), 1e-4), 0.55 * uDayK.w), 0.80 * many8); }
+      far9 = mix(other8, far9 * c8.a + c8.rgb, edge8);
     }
 `;
 
