@@ -68,9 +68,11 @@ void main() {
 export const STRIP_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float r = length(vUv), a = max(1.0 - r * r, 0.0); a *= a; if (a <= 0.0) discard;      // (no edge anywhere: with one it was a lens lying on the wood)
-  float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(0.95, 0.085) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g;
-  a *= smoothstep(0.32, 0.62, 0.55 * n + 0.45 * m) * vCol.a * smoothstep(0.0, 0.9, vHow.w) * 2.4; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.72 * (1.0 - exp(-1.6 * a)));
+  float e = 1.0 - dot(vUv, vUv); if (e <= 0.0) discard;
+  // (the noise eats into it from its rim: rags, threads and holes drawn out along it, and nowhere the outline of a card)
+  float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(1.05, 0.11) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g, f = texture2D(uNoise, vUv * vec2(2.9, 0.42) + vHow.yz * 9.1 + vec2(-0.005 * uTime, 0.0)).r;
+  float k = clamp((0.46 * n + 0.32 * m + 0.22 * f - 0.36) * 3.4, 0.0, 1.0), a = smoothstep(0.0, 0.95, e * 1.25 - (1.0 - k) * 0.95) * vCol.a * smoothstep(0.0, 1.1, vHow.w);
+  if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.62 * (1.0 - exp(-1.9 * a)));
 }`;
 // Snow off a ridge. In every cell the sharpest crest of five places, if it is high enough to have snow; from there a card down the wind, turned about the wind's own line toward the eye
 export const PLUME_VERT = HEAD + /* glsl */`
@@ -94,9 +96,11 @@ void main() {
 export const PLUME_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float u = vUv.x, v = abs(vUv.y), a = (1.0 - smoothstep(0.25, 1.0, v)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.30, 1.0, u)); if (a <= 0.0) discard;
-  float t = uTime * 0.16 * vHow.z / vHow.w, n = texture2D(uNoise, vec2(u * 0.10 * vHow.w - 0.45 * t, vUv.y * 0.26 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(u * 0.30 * vHow.w - t, vUv.y * 0.62 - u * 0.10) + vHow.yx * 7.7).g;
-  a *= smoothstep(0.34, 0.78, 0.55 * n + 0.45 * m + 0.20 * (1.0 - u) - 0.10 * v) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * 1.25, 0.86));
+  float u = vUv.x, t = uTime * 0.16 * vHow.z / vHow.w, l = u * vHow.w;
+  // (it does not blow out of the ridge like the light out of a lamp: it wavers, billows and tears, more the farther it has come)
+  float w = texture2D(uNoise, vec2(l * 0.16 - t * 0.8, 0.31 + vHow.x)).b + 0.5 * texture2D(uNoise, vec2(l * 0.47 - t * 1.3, 0.77 + vHow.y)).r - 0.75, v = vUv.y + 1.7 * w * smoothstep(0.02, 0.45, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u)); if (a <= 0.0) discard;
+  float n = texture2D(uNoise, vec2(l * 0.10 - 0.45 * t, v * 0.20 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(l * 0.30 - t, v * 0.50 - u * 0.10) + vHow.yx * 7.7).g, f = texture2D(uNoise, vec2(l * 0.85 - 1.7 * t, v * 0.90) + vHow.xy * 2.3).r;
+  a *= smoothstep(0.34, 0.74, 0.45 * n + 0.35 * m + 0.20 * f + 0.22 * (1.0 - u) - 0.06) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * 1.3, 0.86));
 }`;
 export const SHADERS = [['mist in strips', STRIP_VERT, STRIP_FRAG], ['snow off the ridges', PLUME_VERT, PLUME_FRAG]];
 

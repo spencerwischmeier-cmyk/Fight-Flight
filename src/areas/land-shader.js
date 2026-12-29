@@ -77,7 +77,7 @@ void main() {
 #endif
   if (aPiece.w > 9.5) { at = position.xz; h = position.y; }      // (a tall rock seen from far off: land.js, _tall)
   else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
-    vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at);
+    vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at); if (uCloudSea.w > 0.5) h = min(h, mix(6000.0, uCloudSea.y - 260.0, smoothstep(38000.0, 50000.0, position.z)));      // (the last summits before the end of a sea of cloud go under in it: single, white and a pixel wide they stood along the horizon like a fence)
 #ifdef HIGHRIM
     h = mix(landAt(at), uGrid.y, smoothstep(110000.0, 200000.0, position.z));      // (mountains to the horizon, and there is a horizon behind them)
 #endif
