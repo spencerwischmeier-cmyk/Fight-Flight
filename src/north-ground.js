@@ -2,6 +2,17 @@
 // water that has run out of the joints and frozen there; and snow that lies where the stone gives it a hold, cut by the wind (NORTH, round 37; round 12 had level brown lines over every wall). Words of a shader alone: it runs in Node too.
 
 // Which bed of the rock a point lies in (metres; one bed is some 40): folded, and broken by faults. Before ROCK, which asks `strata` where its seams are to be torn.
+import { TOWN, THOLE } from './north.js';
+const f1 = v => v.toFixed(4), frame = t => `vec4(${f1(t.x)}, ${f1(t.z)}, ${f1(Math.sin(t.inland))}, ${f1(-Math.cos(t.inland))})`;
+
+// Where people live the snow is trodden: streets with the ploughed snow thrown up beside them, lanes across, yards. Candle Bay has its rows of houses every 38 m from 34 m inland on and its lamps 16 m behind each (north-built.js: buildNorth, northLamps);
+// Thole's houses stand round a green. `trod9` how much, `rut9` the wheels' ways in it, `bank9` the heaps beside; `glow9` what the lamps throw on it
+export const NORTH_PARS = /* glsl */`
+uniform float uLamps, uCandle;             // (uCandle 0: Candle Bay has put its lamps out)
+#define CANDLE_BAY ${frame(TOWN)}
+#define THOLE_AT ${frame(THOLE)}
+vec2 inTown9(vec4 t, vec2 at) { vec2 d = at - t.xy; return vec2(dot(d, t.zw), dot(d, vec2(-t.w, t.z))); }
+`;
 export const NORTH_BEDS = /* glsl */`
     float slip9 = fract(sin(floor((dot(p, vec2(0.80, 0.60)) + 0.42 * vWorld.y) / 760.0 + 1.1 * (mid - 0.5) + 1.7 * big) * 12.9898) * 437.5453);
     bed9 = vWorld.y + 330.0 * sin(p.x / 1130.0 + 1.3 * sin(p.y / 1900.0)) + 290.0 * sin(p.y / 970.0 + 2.0 * sin(p.x / 2300.0)) + 46.0 * (mid - 0.5) + 170.0 * slip9;
@@ -17,15 +28,15 @@ export const NORTH_GROUND = /* glsl */`
     bool east9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep > Ng.z * Ng.z; float over9 = east9 ? p.y : p.x + 700.0;      // (metres along the face)
     // most of a wall is one stone from end to end: the beds come through here and there
     float solid9 = smoothstep(0.42, 0.57, 0.60 * heathN + 0.40 * vSlow.y + 0.30 * (mid - 0.5)), runs9 = 0.5, seep9 = 0.0, fall9 = 0.0, chimney9 = 0.0;
-    vec3 stone = mix(vec3(0.062, 0.067, 0.076), vec3(0.148, 0.151, 0.156), clamp(0.5 + 1.3 * (mid - 0.5) + 1.2 * (heathN - 0.5) + 0.5 * (big - 0.5), 0.0, 1.0));
+    vec3 stone = mix(vec3(0.058, 0.066, 0.079), vec3(0.136, 0.149, 0.168), clamp(0.5 + 1.3 * (mid - 0.5) + 1.2 * (heathN - 0.5) + 0.5 * (big - 0.5), 0.0, 1.0));
     if (rocky > 0.01) {
       cut *= 1.0 - 0.45 * solid9 * wall9; crag *= 1.0 - 0.35 * solid9;
       stone *= (1.0 + (1.55 - 1.30 * solid9) * (strata - 0.5)) * clamp(1.0 + 1.35 * crag, 0.25, 2.0);
       if (steep > 0.22) {
         // (what seeps out of a joint runs straight down from it, in tongues that end one after the other: black in one place, frozen in another to a curtain of blue ice)
-        float joint9 = bed9 / 212.0, from9 = fract(joint9), own9 = fract(sin(floor(joint9) * 78.233 + floor(over9 / 390.0 + 0.8 * mid)) * 4375.5453);
-        runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5)) / 97.0 + own9, vWorld.y / 3100.0), (lodM + 1.40)).r;
-        float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.965, 0.990, from9)), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
+        float joint9 = (bed9 + 55.0 * (fine - 0.5) + 70.0 * (heathN - 0.5)) / 212.0, from9 = fract(joint9), own9 = fract(sin(floor(joint9) * 78.233 + floor(over9 / 390.0 + 0.8 * mid)) * 4375.5453);
+        runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5)) / 97.0 + own9, vWorld.y / 2300.0), (lodM + 1.40)).r;
+        float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
         float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
         // (and a few deep chimneys go through all of it, dark to their ground)
         float c9 = textureLod(uNoise, vec2((over9 + 21.0 * (mid - 0.5) + 9.0 * (fine - 0.5)) / 690.0, vWorld.y / 6100.0 + 0.45), (lodM - 1.40)).g;
@@ -34,7 +45,25 @@ export const NORTH_GROUND = /* glsl */`
       }
       // (hoar on whatever stands up into the wind, the more the higher)
       float hoar9 = smoothstep(420.0, 1150.0, h + 260.0 * (mid - 0.5)) * smoothstep(-0.55, 0.50, -dot(Ng.xz, vec2(0.80, 0.60)) + 0.9 * (fine - 0.5) - 0.9 * crag); stone = mix(stone, vec3(0.330, 0.350, 0.385), 0.42 * hoar9);
-      stone = mix(stone, mix(vec3(0.235, 0.375, 0.455), vec3(0.520, 0.600, 0.655), smoothstep(0.50, 0.78, runs9)) * (0.72 + 0.56 * fine), 0.86 * fall9);
+      stone = mix(stone, mix(vec3(0.200, 0.290, 0.355), vec3(0.500, 0.560, 0.615), smoothstep(0.52, 0.74, runs9 + 0.25 * (fine - 0.5))) * (0.72 + 0.56 * fine), 0.90 * fall9);
+    }
+    float trod9 = 0.0, rut9 = 0.0, bank9 = 0.0;
+    if (h > 2.5 && h < 180.0 && steep < 0.12) {
+      vec2 t9 = inTown9(CANDLE_BAY, vIsle), w9 = t9 + vec2(13.0 * (mid - 0.5), 10.0 * (mid - 0.5) + 1.8 * (fine - 0.5)); float soft9 = 0.5 + metres;
+      if (abs(t9.x) < 290.0 && abs(t9.y - 85.0) < 150.0) {
+        float row9 = clamp(floor((w9.y - 33.0) / 38.0), -1.0, 3.0), way9 = abs(w9.y - 52.0 - 38.0 * row9), half9 = row9 < 0.0 ? 5.2 : 2.6, ends9 = 1.0 - smoothstep(-14.0, 6.0, abs(w9.x) - 222.0 + 25.0 * max(row9, 0.0));
+        float lane9 = abs(fract((w9.x + 41.0 * floor((w9.y - 14.0) / 38.0)) / 88.0) - 0.5) * 88.0, up9 = smoothstep(4.0, 12.0, w9.y) * (1.0 - smoothstep(166.0, 172.0, w9.y)) * ends9;
+        trod9 = ends9 * (1.0 - smoothstep(half9 - 0.3, half9 + soft9, way9)); rut9 = ends9 * (1.0 - smoothstep(0.25, 0.45 + metres, abs(abs(way9 - (row9 < 0.0 ? 1.8 : 0.0)) - 0.85))) * min(1.0, 0.5 / metres);
+        bank9 = ends9 * smoothstep(half9 - 0.2, half9 + 0.8, way9) * (1.0 - smoothstep(half9 + 1.0, half9 + 2.6 + metres, way9)) * (0.35 + 1.1 * smoothstep(0.35, 0.65, fine)) * min(1.0, 1.6 / metres);
+        float across9 = up9 * (1.0 - smoothstep(1.1, 1.3 + soft9, lane9)); bank9 *= 1.0 - across9; trod9 = max(trod9, across9);
+        // (yards and wood piles: gone over by many feet, in patches; and the open ground before the quay)
+        trod9 = max(trod9, 0.62 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid + 0.10 * smoothstep(17.0, 9.0, abs(way9 - 18.0))) * smoothstep(-34.0, -20.0, w9.y) * (1.0 - smoothstep(150.0, 176.0, w9.y)) * ends9);
+        if (uLamps > 0.05) { float r9 = clamp(floor((t9.y - 31.0) / 38.0), 0.0, 3.0), k9 = t9.x + 150.0 - 26.0 * r9, e9 = k9 - 58.0 * clamp(floor(k9 / 58.0 + 0.5), 0.0, 5.0 - r9), i9 = t9.y - 50.0 - 38.0 * r9, q9 = t9.x - 44.0 * clamp(floor(t9.x / 44.0), -3.0, 2.0) - 22.0, z9 = e9 * e9 + i9 * i9 + 55.0, y9 = q9 * q9 + (t9.y + 24.0) * (t9.y + 24.0) + 48.0;
+          glow9 = uCandle * (560.0 / (z9 * sqrt(z9)) + 520.0 / (y9 * sqrt(y9)) + 0.035 * ends9 * smoothstep(-60.0, 0.0, t9.y) * (1.0 - smoothstep(150.0, 230.0, t9.y))); }
+      } else {
+        vec2 v9 = inTown9(THOLE_AT, vIsle) + 9.0 * vec2(mid - 0.5, fine - 0.5); float round9 = length((v9 - vec2(0.0, -56.0)) * vec2(0.80, 1.10)), sp9 = abs(fract((atan(v9.y + 14.0, v9.x - 8.0) + 0.35 * sin(round9 / 23.0)) * 1.1141) - 0.5) / 1.1141 * length(v9 - vec2(8.0, -14.0));
+        if (round9 < 125.0) { trod9 = max(1.0 - smoothstep(1.0, 1.3 + soft9, sp9), 0.60 * smoothstep(0.53, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - smoothstep(86.0, 122.0, round9)); }
+      }
     }
     // snow lies where the stone gives it a hold: asked of every facet's own lean, crisp from near by
     float edge9 = mix(0.018, 0.062, smoothstep(0.3, 5.0, metres)), hold = steep + 0.150 * cut.y + 0.20 * (mid - 0.5) + 0.11 * (fine - 0.5) + 0.09 * crag - 0.18 * (ledge - 0.08) + 0.07 * spur, snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, hold);
@@ -43,7 +72,9 @@ export const NORTH_GROUND = /* glsl */`
     float gully = snow > 0.98 ? 0.0 : textureLod(uNoise, vec2(along / 350.0, vWorld.y / 1900.0 + 0.13), (lodM - 0.321928)).g + 0.30 * (fine - 0.5) - 0.16 * cut.y;
     snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.72 * smoothstep(0.34, 0.62, -cut.y + 0.55 * (fine - 0.5) + 0.8 * (heathN - 0.5)) * smoothstep(0.80, 0.55, steep) * smoothstep(60.0, 420.0, h));
-    snow *= smoothstep(1.0, 10.0, h + 14.0 * (mid - 0.5)) * (1.0 - 0.8 * fall9);
+    // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
+    float tide9 = h + 2.6 * (fine - 0.5) + 2.0 * (mid - 0.5), rim9 = 0.25 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(1.9 - rim9, 1.9 + rim9, tide9) * (1.0 - 0.8 * fall9);
+    if (h < 6.0) stone = mix(stone, mix(vec3(0.030, 0.034, 0.038), vec3(0.150, 0.190, 0.215), smoothstep(0.52, 0.66, fine + 0.4 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9));
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
     float blown = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
     snow *= 1.0 - 0.80 * blown * smoothstep(0.52, 0.62, 0.5 + 0.80 * (cover.b - 0.505) + 0.25 * (fine - 0.5) + 0.55 * (mid - 0.5));
@@ -65,6 +96,10 @@ export const NORTH_GROUND = /* glsl */`
     white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) - 0.35 * chimney9 * rocky;
     bump *= mix(1.0, 0.35, snow);
+    if (trod9 + bank9 > 0.0) {      // (packed hard and grey, brown where wheels have brought gravel up)
+      vec3 packed9 = mix(vec3(0.300, 0.312, 0.332), vec3(0.205, 0.192, 0.175), smoothstep(0.44, 0.66, 0.55 * fine + 0.45 * soil.b)) * (0.80 + 0.40 * soil.g); alb = mix(alb, mix(packed9, vec3(0.150, 0.138, 0.124), 0.65 * rut9), 0.86 * trod9);
+      alb = mix(alb, white * 1.05, 0.7 * bank9 * (1.0 - trod9)); lift = mix(lift, 0.8 * (fine - 0.5), max(bank9, trod9));
+    }
     if (vIce > 0.01) {
       float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
       float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)

@@ -38,7 +38,7 @@ import { installPlaces } from './places.js';
 import { CRAGS, TORS, findFeet, buildCrags, torsOn, buildTors, buildWalls } from './crags.js';
 import { FLOE_VERT, FLOE_FRAG, bergMesh, driftMesh, floeTexels, publishNorth } from './north.js';
 import { buildNorth, northLamps } from './north-built.js';
-import { NORTH_BEDS, NORTH_GROUND } from './north-ground.js';
+import { NORTH_PARS, NORTH_BEDS, NORTH_GROUND } from './north-ground.js';
 import { behind, lost } from './behind.js';
 import { GROUND, GROUND_PARS, GROUND_MAIN, GROUND_LIGHT, loadGround, photoIn, stepGround } from './base-ground.js';
 import { FieldGround } from './base-lamps.js';
@@ -296,7 +296,7 @@ uniform float uLamps;
 #endif
 #ifdef NORTH
 varying float vIce;
-#endif
+${NORTH_PARS}#endif
 #if !defined(TOWN) && !defined(NORTH) && !defined(GORGE) && !defined(STRUCT)
 #define WILD                         // (an island without a town: woods where it has a picture of its slopes, which of these only Kiln Head has)
 #endif
@@ -531,6 +531,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   if (rocky < 0.99 && uWornK > 0.0) wood = woodland(textureLod(uNoise, WOOD_AT(p), (lodM - 2.547932)).r + RAGGED, h, steep, 0.0, 0.0);
 #endif
 #ifdef NORTH
+  float glow9 = 0.0;
 ${NORTH_GROUND}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
@@ -904,6 +905,9 @@ ${GROUND_LIGHT}
 #if defined(TOWN) && !defined(STRUCT)
   if (townLamp > 0.004 && uLamps > 0.05) col += alb * LAMPLIGHT * (townLamp * uLamps * 0.36);      // (pools of light under the street lamps)
 #endif
+#ifdef NORTH
+  if (glow9 > 0.004 && uLamps > 0.05) col += alb * vec3(2.9, 1.62, 0.68) * (glow9 * uLamps * 0.36);      // (the lamps of Candle Bay on the snow)
+#endif
   // under water: the sea soaks up red first, hides the bottom as it deepens, and from low down mirrors the sky instead
   if (depth > 0.0) col *= exp(-depth * vec3(0.42, 0.075, 0.11));             // (green over a reef or a sandbank, before it is blue)
 ${SEA_VEIL}
@@ -1172,6 +1176,7 @@ export function install() {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...shared, uFade: fade, uBare: { value: BARE[isl.kind] ?? 0 },
         ...(paved ? { ...GROUND, ...around.u, uLamps: lamps, uYard: { value: yardTex }, uBaseAt: { value: new THREE.Vector4(spot.x - big.x, spot.z - big.z, field.ax, field.az) } } : {}),
+        ...(isl.kind === 'north' ? { uLamps: lamps, uCandle: { value: 1 } } : {}),
         ...countryOf(isl), ...townOf(isl), ...pictures.uniforms(isl) },
       defines: { ...(paved ? { BASE: 1 } : {}), ...(towns.some(t => t.isl === isl) ? { TOWN: 1 } : {}), ...(isl.kind === 'gorge' ? { GORGE: 1 } : {}), ...(isl.kind === 'north' ? { NORTH: 1 } : {}) },
       vertexShader: LAND_VERT, fragmentShader: LAND_FRAG,
@@ -1349,7 +1354,7 @@ export function install() {
     north = publishNorth();
     // the domes and the great mast of Farwatch, and its lamp: taken away while a fight has its own standing there
     // (NORTH: the lamps of Candle Bay out, and lit again: mission 16)
-    north.lamps = on => { if (!lights) return; const a = lights.geometry.attributes.aCol, T = north.town; lampList.forEach((l, i) => { if (Math.hypot(l[0] - T.x, l[2] - T.z) < 520) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; };
+    north.lamps = on => { mat.uniforms.uCandle.value = on ? 1 : 0; if (!lights) return; const a = lights.geometry.attributes.aCol, T = north.town; lampList.forEach((l, i) => { if (Math.hypot(l[0] - T.x, l[2] - T.z) < 520) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; };
     north.standIns = on => {
       north.stands = on;
       if (frost.huts) frost.huts.meshes[0].geometry.setDrawRange(0, on ? frost.huts.all : frost.huts.fixed);
