@@ -26,7 +26,7 @@ One draw, no water of the land's. The look goes on from the surface over the gri
 ## The missions
 
 - 45: `lay(n, k)` puts the boxes on a crest; they go off from one bank to the other (`FIRST`, `EVERY`). Whoever fires them: at the Second Step a launch on the lake (`_row`), at the Third a helicopter that flies along the wall by itself (`_hang`). With him gone the rest are only boxes. `_walls`: every round and missile of his that ends in concrete.
-- 46: the wave keeps to him. `_pace`: so many seconds to the next wall (`REACH`), quicker when nothing is left to do; in the gorge it goes by how far it is behind the last lorry, slower close behind one that stands. `sure`, `word`: the bar and the seconds. Three short films (`game.boss.glimpse`), after each he is set a kilometre and more before the water (`tell.setOff`). `_over` lifts whoever flies at the Third Step over its crest.
+- 46: the wave keeps to him. `_pace`: so many seconds to the next wall (`REACH`), quicker when nothing is left to do; in the gorge it goes by how far it is behind the last lorry, slower close behind one that stands. Once every barrier is open the lorries drive half as fast again (`OPEN`) and the wave comes up behind the last of them and stays there, 380 to 650 m off. `_wasps`: helicopters up the gorge after the second barrier and after the last; while one is over the lorries these creep, and the water holds back a little too. `sure`, `word`: the bar and the seconds. Three short films (`game.boss.glimpse`), after each he is set a kilometre and more before the water (`tell.setOff`). `_over` lifts whoever flies at the Third Step over its crest.
 
 ## Looking and testing
 

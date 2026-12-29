@@ -146,6 +146,8 @@ export class FloodLook {
   }
   _way(bed) { const L = this.line, d = this.data, n = L.n; for (let i = 0; i < n; i++) { d[i * 4] = L.x[i]; d[i * 4 + 1] = L.z[i]; d[i * 4 + 2] = bed[i]; d[(n + i) * 4] = L.left[i]; d[(n + i) * 4 + 1] = L.right[i]; } this.tex.needsUpdate = true; }
   // each frame while there is one; null: none
-  show(F) { const on = !!F?.on && F.much > 0.01; for (const m of this.all) m.visible = on; if (!on) return; if (F.version !== this.version) { this.version = F.version; this._way(F.bed); } this.wave.value.set(F.s, F.high, F.much, F.v); }
+  show(F) { const on = !!F?.on && F.much > 0.01; if (on !== this.on) { this.on = on; for (const m of this.all) m.visible = on; } if (!on) return;  if (F.version !== this.version) { this.version = F.version; this._way(F.bed); } this.wave.value.set(F.s, F.high, F.much, F.v); }
+  // what stands about its front is drawn only while the front is before the eye. x, y, z: from the eye to the front; e: the camera's matrix
+  seen(x, y, z, e) { if (!this.on) return; const ahead = -(x * e[8] + y * e[9] + z * e[10]) > -1500, d = Math.hypot(x, y, z); this.raft.visible = ahead && d < 6400; this.mist.visible = ahead; }
 }
 void smooth;
