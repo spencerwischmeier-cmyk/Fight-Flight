@@ -1,3 +1,0 @@
-import { castersOfCraft } from '../src/foe-shade.js'; import { buildAircraft } from '../src/aircraft/index.js'; import { buildFriendMid } from '../src/friend-shape.js'; import { SHAPES, wantShape } from '../src/aircraft/shapes.js';
-for (const id of ['sf26', ...SHAPES]) { try { await wantShape(id); const g = buildFriendMid(id), t = performance.now(), c = castersOfCraft(buildAircraft(id, { plain: true }).paint, g); console.log(id, c.sheets.length, (performance.now() - t).toFixed(0) + ' ms', c.sheets.filter(s => s[0] >= 0 && s[2] >= -0.7).map(s => [s[0], s[1], s[0] + s[2] * s[11], s[1] + s[3] * s[11]].map(v => v.toFixed(2)).join(' ')).join(' | ')); } catch (e) { console.log(id, String(e).slice(0, 100)); } }
-process.exit(0);
