@@ -3,7 +3,7 @@
 import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE, stream } from './peaks-shape.js';
 import { damOver, drown, DAMS } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
-import { under, hold } from './peaks-bore.js';
+import { under, hold, window as lookOut } from './peaks-bore.js';
 import { lineOver } from './peaks-rail-solid.js';
 import { groundOf } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
@@ -29,7 +29,7 @@ export const AREA = {
   // the line's bed, for the squares of the far land (land-shader.js, bedded): the way to its middle. In a tunnel and on a viaduct there is none: from their ends it grows as far as one is past them
   bed: (x, z, out) => { const b = LINE.beside(x, z); if (!b) { out[2] = 999; return out; } LINE.at(b.s, P); let past = 0; for (const k of LINE.kinds) if ((k.kind === 'tunnel' || k.kind === 'viaduct') && b.s > k.from && b.s < k.to) past = Math.max(0, Math.min(b.s - k.from, k.to - b.s) - (k.kind === 'tunnel' ? 20 : -10)); out[0] = P.x - x; out[1] = P.z - z; out[2] = Math.hypot(b.side, past * 1.5); return out; },
   // the tunnels of the line from inside (peaks-bore.js); how high sheer rock holds him off (gorge.js, keepOut)
-  under, hold, high: 4200,
+  under, hold, high: 4200, window: lookOut,
   over: (x, z, y) => Math.max(damOver(x, z, y), lineOver(x, z, y), thingsOver(x, z, y)),
   levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
   ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),

@@ -399,6 +399,10 @@ What 31 to 35 share:
 
 Flying them in Node: `node tools/mouthstest.node.mjs [easy|normal|hard] [flights] [mission,... | mouths | veil | all] [show] [points]`, one flight in full with `DICE=7 BY=slow HOW=careless` (LIMIT: seconds). The stand-ins: `tools/mouthspilots.mjs`, `mouthsown.mjs`, `veilpilots.mjs`. `tools/mouthsriver.node.mjs` (the whole Amber up and down between the trees), `tools/mouthsunseen.node.mjs`. Pictures: `shot.sh 280 env ONLY=31,32 node tools/mouthsreal.chrome.mjs` (`shots/a4.jpg`, steps in `tools/mouthsshots.mjs`).
 
+## Act five (round 36)
+
+Ten missions in the high mountains, 41 to 50: docs/PEAKS-MISSIONS.md; the country and its story: docs/AREAS.md.
+
 ## The jammer and the gunship (round 11)
 
 A jammer comes with the second flight of Cold Morning (it hides the two fighters, never the ground targets) and a gunship waits low on the transports' way in the second part of

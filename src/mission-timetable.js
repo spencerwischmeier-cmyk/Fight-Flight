@@ -129,7 +129,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
   }
   points(put, n) {
     if (n < 0) return; if (n === 2) { const d = this.doors?.[this.door]; if (d?.e && !this.shut) put(d.e.pos.x, d.e.pos.y + 14 + 0.065 * this.far(d.e.pos), d.e.pos.z, this.state3 === 'now' ? 'The rock' : 'Loose rock'); else if (this.last && !this.over3) { const q = this.last.cars[0].pos; put(q.x, q.y + 14, q.z, 'The last train'); } return; }
-    let k = 0; for (const r of this.table) if (r.s && !r.off && k++ < 2) { const p = spot(r.s, 0, 22), q = this.world(p.x, p.z, p.y); put(q.x, q.y, q.z, r.name); }
+    let k = 0; for (const r of this.table) if (r.s && !r.off && k++ < 1 + n) { const p = spot(r.s, 0, 22), q = this.world(p.x, p.z, p.y); put(q.x, q.y, q.z, r.name); }
   }
   // (beside the mark the same time as on the board: so one sees which is which)
   mark(marks, pool, phase) { const r = super.mark(marks, pool, phase); if (this.phase < 2) for (const k of marks) for (const q of this.table) if (q.name === k.name && !q.off) { k.word = q.tag; break; } return r; }

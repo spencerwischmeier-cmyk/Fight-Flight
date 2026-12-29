@@ -17,7 +17,9 @@ const R = new Ropeway(h), b = R.at(5000), a = R.at(4930), L = [
   { id: 'nine-bells', sky: 'lantern', at: at(P(-10190, 2016, -2240), P(-9500, 1990, -2570), -14), lens: { back: 31, side: 11.5, up: 6, yaw: 5, pitch: -1, fov: 38 }, exp: 1.9, js: 'const L = D.lanterns; L.start({ s: 4500, gap: 9, v: 2 }); for (const i of [6, 7, 5, 8]) D.bells.ring(i);' },
   { id: 'the-ropeway', sky: 'haze', at: [a.x + 6, a.y - 44, a.z + 44, Math.atan2(-(b.x - a.x), -(b.z - a.z)) * deg, 4, 26], lens: { back: 32, side: -13, up: 0, yaw: 9, pitch: 9, fov: 54 }, js: 'const R = D.ropeway; { const g = R.buckets.length; for (const b of R.buckets) b.q = (b.i * 2 * R.length / g + 4946) % (2 * R.length); }' },
   { id: 'last-train-down', sky: 'greymorning', at: at(LINE.place(H + 380, -92, 30), LINE.place(H + 560, 2, 2), -16, -4), lens: { back: 32, side: -11, up: 5, yaw: -7, pitch: -5, fov: 52 }, exp: 1.25, js: train({ cars: people, s: H + 770, speed: 20, dir: -1, ours: true }, 14) },
-  { id: 'act', sky: 'redsnow', at: at(LINE.place(H + 60, -620, 120), LINE.place(H + 900, 60, 0), 18, -3), lens: { back: 32, side: 10, up: 5, yaw: 4, pitch: -1, fov: 58 } },
+  { id: 'act', sky: 'redsnow', at: [-9594, 1972, -2199, 50, 2, -22], lens: { back: 31, side: -12, up: 4, yaw: 0, pitch: 1, fov: 52 } },
+  { id: 'act-2', sky: 'redsnow', at: [-9500, 1960, -2060, 40, 2, 20], lens: { back: 32, side: 12, up: 5, yaw: 4, pitch: 0, fov: 46 } },
+  { id: 'act-3', sky: 'firstlight', at: [-9594, 1972, -2199, 50, 2, -22], lens: { back: 31, side: -12, up: 4, yaw: 0, pitch: 1, fov: 52 } },
 ];
 const [want = 'all', cols = '2'] = process.argv.slice(2), list = L.filter(q => want === 'all' || want.split(',').includes(q.id)), W = +(process.env.W ?? 1600), HH = +(process.env.H ?? 800); fs.mkdirSync('shots', { recursive: true });
 const shots = list.map(q => ({ name: q.id, sky: q.sky, sea: 1, at: q.at, cam: 'chase', frames: 16, o: q.o ?? {}, exp: q.exp, js: HOOK + `window.__cam=${JSON.stringify(q.lens)}; ` + STEP + (q.js ?? '') + ` STEP(${q.n ?? 12});` }));
