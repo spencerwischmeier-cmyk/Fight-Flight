@@ -21,19 +21,28 @@ const KINDS = /* glsl */`
     float r1 = clamp((0.17 - abs(t1 - 2.4)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.34 / hw.y); alb = mix(alb, vec3(0.40, 0.41, 0.43), r1); gloss = 0.85 * r1; Ng = normalize(mix(Ng, vec3(0.0, 1.0, 0.0), r1)); glow = 0.0;
   } else if (hk == 24.0) {                                   // ---- a rope of steel
     float r1 = 0.05 * hz; townThin = clamp((r1 - abs(hp.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r1 / hw.y); if (townThin < 0.02) discard; alb = vTint.rgb; gloss = 0.25; glow = 0.0;
+  } else if (hk == 26.0) {                                   // ---- the side of a coach: two rows of windows, people in them, lit after dark (hz: 1 people at them, 0 blinds drawn)
+    float B1 = 2.30, b1 = floor(hp.x / B1), up1 = step(6.05, hp.y), fx = (fract(hp.x / B1) - 0.5) * B1, fy = hp.y - mix(4.35, 7.75, up1), far1 = smoothstep(0.5, 1.6, hpx); vec2 id = vec2(b1, up1) + floor(hs * 91.0); float who = TH(id), who2 = TH(id + 7.3), dirt = textureLod(uNoise, vec2(hp.x / 5.0 + hs, hp.y / 13.0), log2(hw.x * 51.0)).r;
+    alb = vTint.rgb * (0.80 + 0.40 * dirt); vec3 cream = vec3(0.52, 0.47, 0.36) * (0.75 + 0.4 * dirt); alb = mix(alb, cream, 0.92 * TC(abs(vec2(0.0, fy)) - vec2(9.0, 1.12), hw) * step(0.5, hz)); alb *= 1.0 - 0.45 * TC(vec2(-1.0, abs(hp.y - 6.05) - 0.07), hw);
+    float pane = mix(TC(abs(vec2(fx, fy)) - vec2(0.80, 0.78), hw), 0.42 * step(abs(fy), 0.8), far1), rim = TC(abs(vec2(fx, fy)) - vec2(0.90, 0.88), hw) * (1.0 - far1); alb = mix(alb, vec3(0.10, 0.075, 0.045), rim);
+    vec2 h1 = vec2(fx - 0.7 * (who - 0.5), fy + 0.18 - 0.25 * who2); float head = clamp((0.24 - length(h1)) / hpx + 0.5, 0.0, 1.0), body = TC(abs(vec2(h1.x, h1.y + 0.62)) - vec2(0.36, 0.36), hw), some = step(0.22, who) * step(0.5, hz) * (1.0 - far1);
+    float lit1 = (0.55 + 0.45 * who2) * step(0.10, who2); vec3 warm1 = mix(vec3(1.0, 0.60, 0.26), vec3(1.0, 0.78, 0.50), who); alb = mix(alb, vec3(0.022, 0.026, 0.030), pane); alb = mix(alb, mix(vec3(0.10, 0.07, 0.055), vec3(0.17, 0.115, 0.085), who2), pane * head * some); alb = mix(alb, vec3(0.05 + 0.10 * who, 0.045, 0.05 + 0.06 * who2), pane * body * some * (1.0 - head));
+    gloss = 0.7 * pane * (1.0 - 0.7 * max(head, body) * some); lineOwn = warm1 * pane * lit1 * (1.0 - 0.88 * max(head, body) * some) * uLitUp * (0.75 + 0.25 * fy); glow = 0.0;
 `;
+// (what gives light of its own by day as well: set by the paint, laid on after the light. uLitUp: how brightly the windows of a train burn just now)
+const PARS = 'vec3 lineOwn = vec3(0.0); uniform float uLitUp;\n', SHINE = '  vec3 shine = vec3(1.0, 0.7, 0.38);';
 const LAST = '  } else {                                                   // ---- ribbed steel', WAS = '  vTint = aTint;';
-export function railLook(kit, bits = null) {
+export function railLook(kit, bits = null, patch = null) {
   const look = kit.lend.builtLook(); let f = look.fragmentShader ?? '', v = look.vertexShader ?? '';
   if (!f.includes(LAST) || !v.includes(WAS)) console.warn('The line has no paint: the towns\' shader has changed.');
-  look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST);
+  look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST).replace('void main() {', PARS + 'void main() {').replace(SHINE, `${SHINE}\n  col += lineOwn;`); look.uniforms = { ...look.uniforms, uLitUp: kit.railLit ??= { value: 0.3 } };
   if (bits) {
     look.uniforms = { ...look.uniforms, uBit: bits.how, uBitAt: bits.at };
     look.vertexShader = v.replace('void main() {', `attribute float aBit; uniform vec4 uBit[${BITS}]; uniform vec3 uBitAt[${BITS}];\nvoid main() {`).replace(WAS, `${WAS}
   { int ib = int(aBit + 0.5); if (ib < ${BITS}) { vec4 fb = uBit[ib]; if (fb.w > 0.0) { vec3 m = uBitAt[ib]; m.xz += floor((wp.xz - m.xz) / 65536.0 + 0.5) * 65536.0; vec3 q = wp.xyz - m; float ca = cos(fb.y), sa = sin(fb.y), cb = cos(fb.z), sb = sin(fb.z);
     q.xy = mat2(ca, sa, -sa, ca) * q.xy; facing.xy = mat2(ca, sa, -sa, ca) * facing.xy; q.zy = mat2(cb, sb, -sb, cb) * q.zy; facing.zy = mat2(cb, sb, -sb, cb) * facing.zy; q.y = q.y * (2.0 - fb.w) - fb.x; wp.xyz = m + q; } } }`);
   }
-  return kit.use(new kit.THREE.ShaderMaterial(look));
+  patch?.(look, WAS); return kit.use(new kit.THREE.ShaderMaterial(look));
 }
 // A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
 export const LAMP_VERT = /* glsl */`
