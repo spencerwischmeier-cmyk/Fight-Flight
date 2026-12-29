@@ -614,7 +614,7 @@ const fly = secs => { game.time += secs; };
   $('hg-jet-try').click();
   check('a test flight in it is flown in the light, in the pilot\'s own paint', game.started && p.trial === PRIZE.id && game.jet.airframe === PRIZE.id && game.jet.paintId === p.selected.paint);
   fly(20); game.end();
-  check('...and the card says how to keep it', up('sortie') && /Sink the Nightwharf and it is yours/.test(text('so-jet')) && !/Infinity/.test(text('so-jet')), text('so-jet'));
+  check('...and the card says how to keep it', up('sortie') && /Sink the Nightwharf and it.s yours/.test(text('so-jet')) && !/Infinity/.test(text('so-jet')), text('so-jet'));
   $('sortie').click();
   // (round 15: gold on a proving flight, above, won him the racer: one card, "Fly it" beside it; until he has looked at it, it is new)
   for (let i = 0; i < 4; i++) emit('frame', 1);

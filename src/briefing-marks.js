@@ -56,7 +56,7 @@ export function greatOf(plan, id) {
 export const small = k => (k && `mini-${k}` in FIGURES ? `mini-${k}` : k);
 export const figuresOf = (plan, id) => { const all = plan.lines.flat(), l = new Set(all.flatMap(c => { const k = kindOf(c, id); return k === 'tugs' ? ['heavy', 'glider'] : [small(k)]; }).filter(Boolean)), g = greatOf(plan, id); for (const c of all) { if (c.units?.lead) l.add(SHAPE[c.units.lead] ?? c.units.lead); if (c.units?.with) l.add('fighter'); } for (const c of all) for (const s of c.sites ?? []) l.add(`site-${s[0]}`); if (g) l.add(g.name); return [...l].filter(k => k in FIGURES); };
 // (of these the words speak: each weak place is called out as its name falls)
-const SAID = { Guns: /\bguns?\b(?! that)|turret/i, Turrets: /\bguns?\b|turret/i, Launchers: /launcher|missile/i, Radar: /radar|echo/i, 'Her radar': /radar/i, Engines: /engine/i, Cranes: /crane/i, Plates: /plate|armou?r/i, 'The furnace': /furnace|cooked/i, 'The great gun': /gun that|one gun|great gun|it can reach/i, 'Missile doors': /missiles have/i, 'Signal arms': /signal/i };
+const SAID = { Guns: /\bguns?\b(?! that)|turret/i, Turrets: /\bguns?\b|turret/i, Launchers: /launcher|missile/i, Radar: /radar|echo/i, 'Her radar': /radar/i, Engines: /engine/i, Cranes: /crane/i, Plates: /plate|armou?r/i, 'The furnace': /furnace|cooked/i, 'The great gun': /gun that|one gun|great gun|big gun|it can reach/i, 'Missile doors': /missiles have/i, 'Signal arms': /signal/i };
 
 const V = THREE.Vector3;
 export const COLOUR = { foe: [2.3, 0.30, 0.17], friend: [0.62, 1.30, 2.35], me: [0.5, 1.75, 2.9], goal: [2.5, 1.22, 0.32], '': [0.8, 1.45, 1.65] };

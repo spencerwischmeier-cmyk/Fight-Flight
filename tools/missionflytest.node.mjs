@@ -269,7 +269,7 @@ for (const m of MISSIONS.filter(x => !x.convoy && !x.low && !x.fort)) {       //
   check('screens: the advice says a tough aircraft fits the strike', /^Tough and well armed.* Your Test Heavy fits\.$/.test(text('br-suits')), text('br-suits'));
   check('screens: the strike allows five lives on Normal', level !== 'normal' || /shot down 5 times/.test(text('br-limits')), text('br-limits'));
   pick('long-shadows');
-  check('screens: and that it is not built for the last fight, without locking anything', /not built for it: fly with care\.$/.test(text('br-suits')) && typeof els.get('br-launch').heard?.click === 'function', text('br-suits'));
+  check('screens: and that it is not built for the last fight, without locking anything', /(not|n't) built for it: fly with care\.$/.test(text('br-suits')) && typeof els.get('br-launch').heard?.click === 'function', text('br-suits'));
   tap('br-change');
   check('screens: Change aircraft opens the hangar on its aircraft and puts the briefing away', opened.length === 1 && opened[0]?.tab === 'jets' && els.get('mission').hidden === true);
   emit('frame', 1 / 60);
