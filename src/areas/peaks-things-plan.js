@@ -46,6 +46,6 @@ export function trod(x, z) {
   if (x > -3600 && x < -1000 && z > 14300 && z < 16700) return Math.max(inside(FOOT, x, z, -790, 790, 126, 548, 30), 0.72 * inside(FOOT, x, z, -430, 380, -420, 130, 190), 0.4 * inside(FOOT, x, z, -620, 560, -560, 130, 120));
   if (x > -2400 && x < -1500 && z > 200 && z < 1250) return Math.max(x < -2170 ? 0.75 * inside(LEDGE, x, z, -285, 285, 0, 125, 14) : 0, inside({ x: -1840, z: 890, a: 0 }, x, z, -95, 130, -115, 125, 26));
   if (x > 8500 && x < 9300 && z > -650 && z < 250) return 0.6 * inside(OVER, x, z, -230, 240, -120, 120, 60);
-  if (x < -10400 && x > -11300 && z > 2850 && z < 3560) return inside(IRON, x, z, -300, 270, -230, 210, 50);
+  if (x < -10400 && x > -11500 && z > 2700 && z < 3660) return Math.max(inside(IRON, x, z, -300, 270, -230, 210, 50), inside(IRON, x, z, -640, -230, -420, 400, 40));
   return 0;
 }
