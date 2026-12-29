@@ -35,7 +35,7 @@ export const FIREBREAK = {
     {
       goal: 'Lay the line', plan: 'Mark the line, piece by piece, for the water', mood: 'boss',
       objective: { type: 'job' }, at: { ...T(-6600, 6300), y: 520, toward: T(-8400, 5100) },
-      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 9500, side: 60, height: 1300, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
+      groups: [{ n: 2, at: 34, job: true, kind: 'fighter', toast: 'Fighters, after the flying boats' }, { n: 1, at: 92, kind: 'heavy', run: 11500, side: 60, height: 1300, hold: 6, toast: 'A bomber, for the temple itself' }, { n: 2, at: 128, job: true, kind: 'fighter', toast: 'Two more, out of the smoke' }],
       start: { toast: 'Fly low over the marks', say: 'd49Mark' },
       done: { toast: 'The line is closed', say: 'd49Closed' }, rest: 2,
     },
@@ -111,13 +111,13 @@ export class Firebreak extends Veil {
     const go = (x, z, up, v, abs = false) => { this.here(x, z, 0, _v); const dx = _v.x - f.pos.x, dz = _v.z - f.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, 700); let top = 0; if (!abs) for (const u of [0, 0.3, 0.6, 1, 1.5]) top = Math.max(top, this.land(f.pos.x + dx / d * s * u, f.pos.z + dz / d * s * u)); _w.set(f.pos.x + dx / d * s, abs ? up : top + up, f.pos.z + dz / d * s); C._fly(f, _w, 0.42, v, dt); C._wear(f); return d; };
     if (b.home) { go(9000, 2600, 420, 150); return; }
     const A = SCOOP[0], B = SCOOP[1], ux = (B[0] - A[0]), uz = (B[1] - A[1]), l = Math.hypot(ux, uz);
-    if (b.stage === 'back') { const d = go(A[0] - ux / l * 900, A[1] - uz / l * 900, 130, 135); if (d < 330) b.stage = 'line'; }
+    if (b.stage === 'back') { const d = go(A[0] - ux / l * 900, A[1] - uz / l * 900, 130, 160); if (d < 330) b.stage = 'line'; }
     else if (b.stage === 'line') { this.here(A[0], A[1], 0, _w); const d = Math.hypot(_w.x - f.pos.x, _w.z - f.pos.z); go(A[0], A[1], this.river + 8 + d * 0.13, 105, true); if (d < 130) { b.stage = 'scoop'; b.s = 0; b.y0 = f.pos.y; b.x0 = f.pos.x - _w.x; b.z0 = f.pos.z - _w.z; } }
     else if (b.stage === 'scoop') { // (by hand along the water: white from both floats)
       b.s += 88 * dt; const k = smooth(0, 160, b.s); this.here(A[0] + ux / l * b.s, A[1] + uz / l * b.s, 0, _v); f.pos.set(_v.x + b.x0 * (1 - k), b.y0 + (this.river + 4.6 - b.y0) * k, _v.z + b.z0 * (1 - k)); f.fwd.set(ux / l, k < 1 ? -0.04 : 0.02, uz / l).normalize(); f.speed = 88; f.vel.copy(f.fwd).multiplyScalar(88); f.bank *= 0.9; C._pose?.(f); C._wear(f);
       if (k >= 1 && (b.sp = (b.sp ?? 0) - dt) <= 0) { b.sp = 0.05; for (const s of [-1, 1]) { _v.set(f.pos.x - uz / l * 4.6 * s, this.river + 0.8, f.pos.z + ux / l * 4.6 * s); C._spawn?.('foam', _v, ux / l * 20 - uz / l * s * 12, 8, uz / l * 20 + ux / l * s * 12, 1.6, 3, 15); } } if (b.s > l) { b.stage = 'full'; b.load = 2; if (b.i === 0) this.once('d49Full', 4, 0, 9); }
     } else if (b.stage === 'full') {
-      if (!b.to || b.to.wet >= 1 || b.to.at) b.to = this._next(b); const s = b.to; if (!s) { go(LINE + 900 + 300 * b.i, 0, 420, 115); return; } const d = go(s.x, s.z, 95, d9(f, s, this) < 900 ? 95 : 130); if (d < 150) this._drop(b, s);
+      if (!b.to || b.to.wet >= 1 || b.to.at) b.to = this._next(b); const s = b.to; if (!s) { go(LINE + 900 + 300 * b.i, 0, 420, 115); return; } const d = go(s.x, s.z, 95, d9(f, s, this) < 900 ? 100 : 158); if (d < 150) this._drop(b, s);
     }
     if (b.pours > 0) { b.pours -= dt; const Q = this.air; for (let i = 0; i < 2; i++) { _v.copy(f.pos).addScaledVector(f.fwd, -6 * i); _v.y -= 3; if (Q && (b.q = (b.q ?? 0) + 1) % 3 === 0) Q.puff(_v.x, _v.y, _v.z, f.vel.x * 0.55, -14, f.vel.z * 0.55, 2.6, 5, 26, 1, 0.5, 1); else C._spawn?.('foam', _v, f.vel.x * 0.6 + (Math.random() - 0.5) * 9, -16, f.vel.z * 0.6 + (Math.random() - 0.5) * 9, 1.8, 4, 17); } }
   }

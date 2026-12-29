@@ -1,5 +1,5 @@
 // The hall behind the Long Veil: does its line close, do both ways of asking agree, is there rock over it, is each end in the open?  node tools/veilcave.node.mjs
-import { caveAt, alongCave, halfAt, floorAt, roofAt, LONG, under, cave } from '../src/areas/delta-cave.js';
+import { IN, caveAt, alongCave, halfAt, floorAt, roofAt, LONG, under, cave } from '../src/areas/delta-cave.js';
 import { AREA } from '../src/areas/delta.js';
 let bad = 0; const ok = (k, t) => { if (!k) { bad++; console.log('FAILED', t); } }; AREA.shape.build?.();
 let thin = 1e9, at = 0; for (let s = 60; s < LONG - 60; s += 20) for (const u of [-0.95, -0.5, 0, 0.5, 0.95]) { const w = u * halfAt(s), p = caveAt(s, w), q = alongCave(p.x, p.z); ok(q && Math.abs(q.s - s) < 1 && Math.abs(q.side - w) < 1, `line at ${s}, ${w.toFixed(0)}: ${JSON.stringify(q)}`); const over = AREA.height(p.x, p.z) - roofAt(s, w); if (s > 140 && s < LONG - 140 && over < thin) { thin = over; at = s; } }
@@ -8,4 +8,12 @@ for (let s = -400; s <= 200; s += 50) { const p = caveAt(s); process.stdout.writ
 for (let s = LONG - 200; s <= LONG + 600; s += 50) { const p = caveAt(s); process.stdout.write(`${s}:${AREA.height(p.x, p.z).toFixed(0)}/${floorAt(s).toFixed(0)} `); } const e = caveAt(LONG); console.log('\nout at', e.x.toFixed(0), e.z.toFixed(0));
 const p = caveAt(500); ok(under(p.x, p.z) === null && under(p.x, p.z, 150) !== null && under(p.x, p.z, 290) === null, 'who asks'); cave.inside = true; ok(under(p.x, p.z) !== null, 'inside'); cave.inside = false;
 const t0 = performance.now(); let n = 0; for (let i = 0; i < 1e6; i++) if (under(-20000 + (i * 37) % 40000, -20000 + (i * 91) % 40000, 150) != null) n++; console.log(`a million questions: ${(performance.now() - t0).toFixed(0)} ms`);
+// hands off: whoever comes at the water nearly right is led in, and through, and nobody is lost in there
+const THREE = await import('three'), { Flight } = await import('../src/flight.js'), { lay, scenery, MID } = await import('./mouthsland.mjs'); let through = 0, all = 0, cost = 0;
+for (const dx of [-170, -60, 80, 190]) for (const turn of [-0.18, 0, 0.18]) for (const y of [125, 180, 290]) {
+  const f = new Flight({ pitch: 0 }), C = { player: { dead: false }, level: { hit: 1 }, up: { hit: 1 }, _hurt(n) { cost += n; this.lost = this.lost || n >= 100; } }, land = lay(f, C, scenery()), i = { x: 0, y: 0, yaw: 0, boost: 0, brake: 1, level: true, gun: false, highG: false }; all++; cave.help = true; cave.inside = false;
+  f.pos.set(MID + IN[0] + dx + Math.sin(turn) * 900, y + 40, MID + IN[1] + 1000); f.heading = Math.atan2(dx + Math.sin(turn) * 900, 1000) * 0.55 + turn * 0.3; f.levelOut(); f.speed = 220; let far = 0;
+  for (let k = 0; k < 60 * 40 && !C.lost; k++) { i.brake = f.speed > 200 ? 1 : 0; if (cave.inside && cave.s > 200) { const p = caveAt(cave.s + 260), a = Math.atan2((p.x + MID - f.pos.x) * f.right.x + (p.z + MID - f.pos.z) * f.right.z, (p.x + MID - f.pos.x) * f.forward.x + (p.z + MID - f.pos.z) * f.forward.z); i.x = Math.max(-1, Math.min(1, a * 2.6)); i.level = false; i.y = Math.max(-0.4, Math.min(0.7, 0.35 * Math.abs(i.x) + (floorAt(cave.s) + 62 - f.pos.y) * 0.012 - f.forward.y * 1.6)); } f.update(1 / 60, i); land(1 / 60); if (cave.inside) far = Math.max(far, cave.s); if (far > LONG - 60) break; }
+  if (far > LONG - 60) through++; else console.log(`  not through: ${dx} m aside, ${turn} rad, ${y} m up: as far as ${far.toFixed(0)}${C.lost ? ', lost' : ''} at ${(f.pos.x - MID).toFixed(0)} ${f.pos.y.toFixed(0)} ${(f.pos.z - MID).toFixed(0)}`);
+} cave.help = cave.inside = false; void THREE; console.log(`led in and through: ${through} of ${all}, armour lost on the way ${(cost / all).toFixed(1)} each`); ok(through >= all - 2, 'the way in');
 console.log(bad ? `${bad} FAILED` : 'all well'); process.exitCode = bad ? 1 : 0;

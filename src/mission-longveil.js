@@ -85,7 +85,7 @@ export class LongVeil extends Veil {
   at3(s, side, up, out = new THREE.Vector3()) { const p = caveAt(s, side, Q), q = this.world(p.x, p.z, p.floor + up, out); return q; }
   begin(n, run) {
     if (n === 0) this._barge();
-    if (n <= 1) { const K = { gunHit: 2.2, flakHit: 6, flakEvery: 1.9 }; this.pool = this.stand(POOL.map((p, i) => ({ kind: i === 1 ? 'missile' : 'gun', ...p, k: i === 1 ? { armour: 60, mslEvery: 15 } : { armour: 60, ...K } }))); if (n === 0) for (const r of this.pool) this.sleep(r); }
+    if (n <= 1 && !this.pool.length) { const K = { gunHit: 2.2, flakHit: 6, flakEvery: 1.9 }; this.pool = this.stand(POOL.map((p, i) => ({ kind: i === 1 ? 'missile' : 'gun', ...p, k: i === 1 ? { armour: 60, mslEvery: 15 } : { armour: 60, ...K } }))); for (const r of this.pool) this.sleep(r); }
     if (n === 1) for (const r of this.pool) this.sleep(r, false);
     if (n >= 2) this.dropBarge();
     if (n <= 4 && !this.furnace) this._lay(n);          // (from the beginning: whoever flies in before he is told to finds all of it there)
@@ -146,7 +146,7 @@ export class LongVeil extends Veil {
 
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; if (n < 6) this._round(dt);
-    const see = cave.inside && cave.s > -20; for (const r of this.stores) this.hide(r, !see); for (const r of this.guns) this.hide(r, !see); this.hide(this.furnace, !see);          // (nothing of the hall is known outside it)
+    cave.help = n >= 2 && n <= 4 && this.leg === 'in'; const see = cave.inside && cave.s > -20; for (const r of this.stores) this.hide(r, !see); for (const r of this.guns) this.hide(r, !see); this.hide(this.furnace, !see);          // (nothing of the hall is known outside it)
     if (this.B?.on) this._sail(dt); this._pour(dt);
     this.fallen(this.guns, r => { this.gunsLeft = this.gunsLeft.filter(i => i !== r.i); this.shots++; });
     if (n === 0) { f.far = Math.max(0, this.far(this.here(IN.x, IN.z, 0, _v)) - 1500); f.complete = (this.gone || this.inS) && this.pt > 3; if (this.inS) this.gone = true; if (this.pt > 75) this.bargeS = Math.max(this.bargeS, 0.98); }
@@ -175,6 +175,6 @@ export class LongVeil extends Veil {
   rows() { const out = []; if (this.burnt) out.push(['Powder stores', String(this.burnt), this.burnt * 500]); if (this.sat) out.push(['The furnace', 'Cold', 1500]); if (this.shots) out.push(['Guns', String(this.shots), this.shots * 250]); if (this.sat && this.passes <= 3) out.push(['Times through the water', String(this.passes), 1500 - 500 * Math.max(0, this.passes - 2)]); return [...out, ...this.mercy()]; }
   keep() { return { ...super.keep(), passes: this.passes, burnt: this.burnt, gone: this.gone, left: [...this.leftOver], gunsLeft: [...this.gunsLeft], fell: this.sat, shots: this.shots }; }
   tellTest() { return `cave ${cave.inside} s ${Math.round(cave.s)} side ${Math.round(cave.side)} leg ${this.leg} passes ${this.passes} gap ${Math.round(this.gap ?? 0)}`; }
-  release() { super.release(); this.dropBarge(); cave.open = true; cave.inside = false; const S = this._cave(); S?.out?.(9999); S?.from?.(-1e4); S?.red?.(0); S?.whole?.(); }
+  release() { super.release(); this.dropBarge(); cave.open = true; cave.inside = cave.help = false; const S = this._cave(); S?.out?.(9999); S?.from?.(-1e4); S?.red?.(0); S?.whole?.(); }
 }
 void smooth;

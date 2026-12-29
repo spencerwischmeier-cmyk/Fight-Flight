@@ -35,7 +35,7 @@ export function alongCave(x, z, room = 0) {
   if (s < FRONT || s > OUT || Math.abs(side) > halfAt(s) + room) return null; Q.s = s; Q.side = side; return Q;
 }
 // `inside`: his own aircraft is in the hall just now. Whoever asks for the ground without saying how high he is asks for him, and gets the floor then and the mountain's back else.
-export const cave = { open: true, inside: false, s: 0, side: 0 };
+export const cave = { open: true, inside: false, s: 0, side: 0, help: false };          // (help: somebody is to go in: whoever comes at the water nearly right is led into the middle of it, gently; src/mission-longveil.js)
 const ROOM = 60;                                           // (so far into the rock beside the hall it is still the hall's wall that is asked, not the mountain's back)
 // metres of floor at a place in the hall (y: how high; none said: see above), else null
 export function under(x, z, y) {
@@ -47,9 +47,14 @@ export function under(x, z, y) {
 export const clear = (x, y, z) => { const q = alongCave(x, z); return !!q && y > floorAt(q.s) && y < roofAt(q.s, q.side); };
 // Hold his aircraft in it: off the walls sideways, the nose turned along them as a hand on a rail; under the vault. f: the flight ({ pos, forward, _turnWorld }); ox, oz: the world's metres of the country's middle, wrap: its short way round.
 // Says whether he was touching, or null if he is not in the hall at all. (Asked in every step of the flight: src/river-run.js)
-const UP = { x: 0, y: 1, z: 0 }, W = 17, TOP = 24, AT = {};
+const UP = { x: 0, y: 1, z: 0 }, W = 17, TOP = 24, AT = {}, SIDE = { x: 1, y: 0, z: 0 };
+function lead(f, x, y, z) {
+  const F = f.forward, dz = z - (IN[1] - 60); if (dz < 30 || dz > 1050 || Math.abs(x - IN[0]) > 460 || y > 460 || F.z > -0.7 || !f._turnWorld) return; const dt = Math.min(0.05, f.dt || 1 / 60), k = smooth(1050, 620, dz), l = Math.hypot(F.x, F.z) || 1;
+  const a = Math.atan2(IN[0] - x, dz) - Math.atan2(F.x, -F.z), up = Math.atan2(WATER + 62 - y, Math.hypot(IN[0] - x, dz)) - Math.asin(Math.max(-1, Math.min(1, F.y))), q = (v, most) => Math.max(-most, Math.min(most, v * 1.8)) * k * dt;
+  f._turnWorld(UP, -q(a, 0.3)); SIDE.x = -F.z / l; SIDE.z = F.x / l; f._turnWorld(SIDE, q(up, y > 190 ? 0.6 : 0.3)); f._read?.();
+}
 export function hold(f, ox, oz, wrap) {
-  const P = f.pos, x = wrap(P.x - ox), z = wrap(P.z - oz), was = cave.inside; if (!cave.open || x < -5700 || x > -3100 || z > -10700 || z < -13000) { cave.inside = false; return null; }
+  const P = f.pos, x = wrap(P.x - ox), z = wrap(P.z - oz), was = cave.inside; if (cave.help && cave.open && !was) lead(f, x, P.y, z); if (!cave.open || x < -5700 || x > -3100 || z > -10700 || z < -13000) { cave.inside = false; return null; }
   const q = alongCave(x, z, ROOM), k = q && P.y < floorAt(q.s) + highAt(q.s) + (was ? 60 : -8) && P.y > floorAt(q.s) - 60 && (was || (Math.abs(q.side) < halfAt(q.s) && (q.s < 40 || q.s > LONG - 40)));          // (nobody gets in but by its two doors)
   cave.inside = !!k; if (!k) return null; const s = cave.s = q.s, side = cave.side = q.side; if (s < 25 || s > LONG - 10) return false;
   let hit = false; const h = halfAt(s) - W, F = f.forward;
