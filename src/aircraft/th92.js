@@ -156,7 +156,7 @@ export function* steps({ far = false } = {}) {
     TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.75, z: 1.0, tx: 3.75, tz: 1.1 }, well: CAN.well(EYE_Z - 0.85, EYE_Z + 1.4, 0.045, 10),
     finish: 'smooth', radome: false,
     zones: [
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.34, 4.72], [-0.98, 4.54], [-0.7, 4.72], [-0.36, 4.54], [0, 4.72], [0.36, 4.54], [0.7, 4.72], [0.98, 4.54], [1.34, 4.72], [1.36, 5.95], [-1.36, 5.95]], from: [0, 5.8] },
+      { kind: 'tiles', on: 'both', mirror: false, pts: [[-1.34, 4.72], [-0.98, 4.54], [-0.7, 4.72], [-0.36, 4.54], [0, 4.72], [0.36, 4.54], [0.7, 4.72], [0.98, 4.54], [1.34, 4.72], [1.36, 5.95], [-1.36, 5.95]], from: [0, 5.8] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.16, -5.95], [0.16, -5.95], [0.44, -4.7], [0.48, -4.1], [-0.48, -4.1], [-0.44, -4.7]] },
       { kind: 'soot', on: 'top', mirror: false, pts: [[GUN.x - 0.05, GUN.z - 0.4], [GUN.x + 0.05, GUN.z - 0.4], [GUN.x + 0.08, GUN.z + 0.8], [GUN.x - 0.08, GUN.z + 0.8]], from: [GUN.x, GUN.z - 0.4] },
     ],
