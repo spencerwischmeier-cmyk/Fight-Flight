@@ -107,11 +107,11 @@ export class LastTrain extends Deep {
   _look() { if (this.tell.scenery?.() && globalThis.document?.body?.classList?.contains) import('./bore-look.js').then(L => { if (!this.over1) this.look = L.lineLook?.(this) ?? null; }, () => {}); }
   _wash() { for (const e of this.C.enemies) if (e.alive && !e.site && !e.ship) this.home(e, e.pos.x - this.T.pos.x || 1, e.pos.z - this.T.pos.z); for (const r of this.lights) if (!r.dead) this.hide(r); this.beams?.hide?.(); }
   _helis(s, side, n) { const q = spot(s, side), p = this.here(q.x, q.z, 0, _w), list = this.C.spawnHelis?.({ n, x: p.x, z: p.z, around: this.T.aims[1], ring: 330, hold: 6, high: 70 }) ?? []; for (const e of list) this.helis.push({ e, bite: 2 }); this.tell.toast(n > 1 ? 'Helicopters, for the train' : 'A helicopter, for the train', 'bad'); this.once('w59Heli', 5, 0.3, 6); }
-  _jets(n, kind, s, far) { const q = spot(s, 0), h = LINE.at(s, Q).heading; const x = q.x - Math.sin(h + Math.PI) * far, z = q.z - Math.cos(h + Math.PI) * far; const l = this.come(n, kind, x, z, 600, { x: q.x, z: q.z }, { hold: 6, prey: this.T.aims[(Math.random() * 3) | 0] }); for (const e of l) e.low = 80; this.tell.toast(kind === 'drone' ? 'Drones, for the train' : 'Fighters, up the valley', 'bad'); this.once('v59Jets', 5, 0.4, 7); return l; }
+  _jets(n, kind, s, far) { const q = spot(s, 0), h = LINE.at(s, Q).heading; const x = q.x - Math.sin(h + Math.PI) * far, z = q.z - Math.cos(h + Math.PI) * far; const n0 = this.pt < 8, l = this.come(n, kind, x, z, 600, { x: q.x, z: q.z }, { hold: 6, prey: this.T.aims[(Math.random() * 3) | 0] }); for (const e of l) e.low = 80; this.tell.toast(kind === 'drone' ? 'Drones, for the train' : 'Fighters, up the valley', 'bad'); this.once('v59Jets', 6, n0 ? 4.5 : 0.4, 9); return l; }
   // the lower mouth: two tank wagons on the rails, a gun on each side
   _block() {
     const g = spot(LOWER - 330, 110), h = spot(LOWER - 420, -110), G = { armour: 80, gunHit: this.pick({ easy: 1.6, normal: 2.2, hard: 2.8 }), flakHit: 5, flakEvery: 2.4 }; this.guns = this.stand([{ kind: 'gun', x: g.x, z: g.z, k: G }, { kind: 'gun', x: h.x, z: h.z, k: G }]);
-    this.wagons = this.C.spawnTrain({ cars: ['tank', 'tank'], s: LOWER - 150, speed: 0, dir: 1, track: this.T.R.track, calm: true, name: 'Tank wagon' }); this.shut = line.block(LOWER - 190, null, 60); this.push = null; this.once('v59Block', 6, 1.5, 9);
+    this.wagons = this.C.spawnTrain({ cars: ['tank', 'tank'], s: LOWER - 150, speed: 0, dir: 1, track: this.T.R.track, calm: true, name: 'Tank wagon' }); this.shut = line.block(LOWER - 190, null, 60); this.push = null; this.once('v59Block', 6, 5.5, 10);
   }
   // ...and an engine with two more, up the line from below, while the train is still in the mountain
   _push() { this.push = this.C.spawnTrain({ cars: ['tank', 'tank', 'motor'], s: PUSH, speed: 27, dir: 1, track: this.T.R.track, calm: true, name: 'Tank wagon' }); this.tell.toast('An engine, with two more of them', 'bad'); this.once('b59Push', 6, 0.3, 7); }
@@ -136,7 +136,7 @@ export class LastTrain extends Deep {
     if (G.s < LOWER + 40 && !this.shown2 && n === 2) { this.shown2 = true; this._mouth(4.2, 62); this.tell.boom?.(this.world(LINE.at(LOWER, Q).x, Q.z, Q.y, _v), 1, 'keeperHorn'); for (let i = 0; i < 3; i++) this.after3(0.3 + i * 0.8, () => this._sheds(i)); }
     const go = this.pick({ easy: 38, normal: 44, hard: 50 }); G.s -= go * dt; this.gap = G.s - T.tail; if (this.gap > FAR) { this.gap = FAR; G.s = T.tail + FAR; } this.sure = n === 4 ? null : clamp(1 - (this.gap - 200) / (FAR - 200), 0, 1);
     if (this.gap < 900 && n < 4) this.once('w59Close', 7, 0, 5); if (this.gap < 200 && n < 4) { this.facts.failed = 'caught'; return; }
-    if (n === 2) { if (this.pt > 9) this.once('v59What', 6, 0, 9); if (this.pt > 22) this.once('t59Behind', 6, 0, 9); if ((this.snowT = (this.snowT ?? 3) - dt) <= 0) { this.snowT = 6 + 5 * Math.random(); this._snowfall(); } return; }
+    if (n === 2) { if (this.pt > 17) this.once('v59What', 6, 0, 9); if (this.pt > 27) this.once('t59Behind', 6, 0, 9); if ((this.snowT = (this.snowT ?? 3) - dt) <= 0) { this.snowT = 6 + 5 * Math.random(); this._snowfall(); } return; }
     if (n !== 3) return; let lit = 0; for (const r of this.lights) if (!r.dead && r.on1) lit++; if ((G.fire -= dt) <= 0) { G.fire = this.pick({ easy: 16, normal: 13, hard: 11.5 }); this._shell(lit); }
   }
   // (snow off the wall over the mouth)
