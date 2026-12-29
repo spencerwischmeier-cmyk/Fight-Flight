@@ -1343,7 +1343,7 @@ export function install() {
       const t = new THREE.DataTexture(floeTexels(plates, 224, 256), 256, 256, THREE.RGFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; floes.value = t;
     }, () => {
       const M = driftMesh(depthAt), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); g.setIndex(new THREE.BufferAttribute(M.idx, 1)); g.computeBoundingSphere(); drift.geometry = g;
-    }, () => { huts9 = builder(); hutsJob = northSteps(huts9, (x, z) => heightAt(islands, x, z)); hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => {
+    }, () => { huts9 = builder(); hutsJob = northSteps(huts9, (x, z) => heightAt(islands, x, z)); hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => { hutsJob.next(); }, () => { while (!hutsJob.next().done); }, () => {      // (one frame for each `yield` of northSteps; whatever is left, the last of them does)
       const b = huts9, g = new THREE.BufferGeometry(); huts9 = hutsJob = null;
       for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));

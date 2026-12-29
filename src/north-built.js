@@ -26,7 +26,7 @@ export const BAY_HOUSES = (() => {
 })();
 const placeOf = t => ({ x: NORTH.x + t.x, z: NORTH.z + t.z, inland: t.inland });
 export function buildNorth(B, ground) { const job = northSteps(B, ground); while (!job.next().done); return B; }
-// (in four goes, a frame each: Candle Bay in two, Thole, Farwatch)
+// (in five goes, a frame each: Candle Bay in three, Thole, Farwatch. scenery.js asks for each of them)
 export function* northSteps(B, ground) {
   // ---- Candle Bay: u along the shore, v inland (the water at -v)
   {
