@@ -83,8 +83,8 @@ export const NORTH_GROUND = /* glsl */`
     if (steep > 0.42) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * smoothstep(0.06, 0.30, 1.2 * (fine - 0.5) + 1.4 * (down9.r - 0.5) + 0.9 * (heathN - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
     snow = max(snow, 1.0 - smoothstep(0.02, 0.32, rocky));      // (where the ground is too gentle for the picture of rock there is no bare stone either: it was grey paint)
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
-    if (h < 7.0) { float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = 0.5 + 1.7 * smoothstep(0.40, 0.62, heathN + 0.5 * (mid - 0.5)), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9);
-      stone = mix(stone, mix(vec3(0.046, 0.051, 0.056), vec3(0.230, 0.285, 0.315), smoothstep(0.42, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9)); }
+    if (h < 7.0) { float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = 0.35 + 1.15 * smoothstep(0.42, 0.62, heathN + 0.5 * (mid - 0.5)), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9);
+      stone = mix(stone, mix(vec3(0.085, 0.092, 0.100), vec3(0.270, 0.320, 0.350), smoothstep(0.40, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9)); }
     snow *= 1.0 - 0.8 * fall9;
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
     float close9 = 1.0 - smoothstep(0.35, 0.65, metres); if (spur > 0.28 && vIce < 0.99) { float bare9 = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce) * smoothstep(0.53, 0.62, 0.5 + 0.55 * (fine - 0.5) + 0.80 * (mid - 0.5)); if (bare9 > 0.0) { snow *= 1.0 - bare9 * mix(0.80, 0.42 + 0.58 * smoothstep(0.42, 0.60, 0.6 * soil.b + 0.4 * fine), close9); stone *= mix(1.0, (0.45 + 0.75 * fine) * (0.40 + 1.2 * soil.b), smoothstep(0.32, 0.02, rocky)); } }
