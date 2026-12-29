@@ -17,30 +17,36 @@ const v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
 const WOODS = /* glsl */`
   vec3 leafy = vec3(0.0), lean5 = vec3(0.0); float roof = 0.0, reach5 = 1.0;
   { // (past the country's edge nobody has said how high woods go)
-    if (inside < 1.0) { float up5 = (1.0 - inside) * smoothstep(1500.0, 1800.0, h + 260.0 * (mid - 0.5)); w.w += w.x * up5 * 0.7; w.y += w.x * up5 * 0.3; w.x *= 1.0 - up5; }
+    if (inside < 1.0) { float up5 = (1.0 - inside) * smoothstep(1500.0, 1800.0, h + 260.0 * (mid - 0.5)); w.w += w.x * up5 * 0.7; w.y += w.x * up5 * 0.3; w.x *= 1.0 - up5;
+      // (and the floors of its valleys are meadow with woods in it, as they are on this side, and no plain of grey stone)
+      float low5 = (1.0 - inside) * smoothstep(0.13, 0.05, steep) * smoothstep(1650.0, 1150.0, h); w.z += (w.w + w.y) * 0.9 * low5; w.y *= 1.0 - 0.9 * low5; w.w *= 1.0 - 0.9 * low5; }
     float grow5 = mix(w.x, how.r, inside);
     if (grow5 > 0.02) {
       float sink5 = (1.0 - smoothstep(0.05, 0.80, grow5)) * 19.0 + 22.0 * max(smoothstep(0.42, 0.16, metres), smoothstep(330.0, 170.0, dist) * smoothstep(0.32, 0.48, steep)) + 7.0 * (fine - 0.5) + 9.0 * (mid - 0.5);      // (thin woods are low ones: only the tops of the picture stand out of the ground)
       bool turn5 = vSlow.y + 0.35 * (mid - 0.5) > 0.5; mat2 m5 = (turn5 ? mat2(0.81, 0.586, -0.586, 0.81) / 1.13 : mat2(1.0)) / ${WIDE.toFixed(1)};      // (taking turns by the hectare, so that no piece of it is seen to come again)
-      float lod5 = max(0.0, log2(metres * 3.84) - 0.5), far5 = smoothstep(2.4 - 1.2 * uEase, 6.0 - 3.4 * uEase, metres);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
+      // (how much of the wood a point covers along the glance: at a flat angle several times what it covers across it. Asked with the mean of the two, tree tops fell between the points and what was left were rows, and from seven hundred metres up every wood was combed. Round 38)
+      float wide5 = max(metres, 0.62 * max(length(goX), length(goY))), lod5 = max(0.0, log2(wide5 * 3.84) - 0.5), far5 = smoothstep(1.7 - 0.7 * uEase, 4.6 - 2.2 * uEase, wide5);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
       vec2 g5 = -Ng.xz / max(Ng.y, 0.30);
       // how high a glance still is over the ground, a metre before it gets there; and the first tree on its way
       float k5 = max(dot(rd.xz, g5) - rd.y, 0.12), s5 = min(25.0 / k5, 110.0), step5 = s5 / 11.0, last5 = 1.0, over5 = -1.0; vec2 q5 = p;
-      if (metres < 6.0 - 3.4 * uEase) for (int i = 0; i < 11; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (p - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
+      if (wide5 < 4.6 - 2.2 * uEase) for (int i = 0; i < 11; i++) { s5 -= step5; float t = textureLod(uCrowns, m5 * (p - rd.xz * s5), lod5).a * ${TALL.toFixed(1)} - sink5 - s5 * k5; if (t > 0.0) { s5 += step5 * t / (t + last5); over5 = 1.0; break; } last5 = -t; }
       s5 = max(s5, 0.0); q5 = p - rd.xz * s5; vec4 c5 = textureLod(uCrowns, m5 * q5, max(lod5 - 0.3, 0.0)); vec2 n5 = (c5.rg - 0.498) * 2.0; if (turn5) n5 = n5 * mat2(0.81, 0.586, -0.586, 0.81);
-      float up5 = c5.a * ${TALL.toFixed(1)} - sink5, high5 = max(s5 * k5, 0.0); roof = mix(over5 > 0.0 ? 1.0 : 0.0, smoothstep(-2.5, 3.5, up5), max(far5, step(6.0 - 3.4 * uEase, metres)));
+      float up5 = c5.a * ${TALL.toFixed(1)} - sink5, high5 = max(s5 * k5, 0.0); roof = mix(over5 > 0.0 ? 1.0 : 0.0, smoothstep(-2.5, 3.5, up5), far5);
       // the light that comes over the trees before it
       float len5 = max(length(uSunDir.xz), 0.05), rise5 = max(uSunDir.y / len5 - dot(g5, uSunAz), 0.05), lit5 = 1.0;
       if (far5 < 1.0 && uEase < 0.9) { float a5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 3.2), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 3.2 * rise5, b5 = textureLod(uCrowns, m5 * (q5 + uSunAz * 8.0), lod5).a * ${TALL.toFixed(1)} - sink5 - high5 - 8.0 * rise5; lit5 = 1.0 - 0.86 * smoothstep(-1.0, 3.0, max(a5, b5)); }
       // stands of them darker or paler, a yellow larch here and there, more of them high up
-      float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
+      float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, near5 = 1.0 - smoothstep(0.5, 1.6, wide5), one5 = near5 > 0.0 ? near5 * textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b : 0.0; if (near5 < 1.0) one5 += (1.0 - near5) * textureLod(uNoise, mat2(0.6, 0.8, -0.8, 0.6) * q5 / 173.0, max(0.0, log2(wide5 * 181.0 / 173.0))).b;
+      float gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, max(0.85 * gold5, 0.13 * smoothstep(0.50, 0.60, stand5 + 0.10 * (one5 - 0.4)) * smoothstep(1300.0, 950.0, h)));      // (and low in the valleys whole stands with beech and birch among them, a shade more yellow)
       // (the ground under them: needles, moss, ferns, a root)
-      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.5 * (f5.x + f5.y) + 0.9 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.60, 0.80, 0.62), moss5); }
+      vec3 floor1 = vec3(0.7 + 0.6 * fine); float bare5 = smoothstep(0.26, 0.44, steep); if (metres < 2.0 && roof < 0.99 && bare5 < 1.0) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 0.9 * (f5.x + f5.y) + 0.8 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.66, 0.98, 0.62), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
-      float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
-      leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
-      leafy = mix(${v3(FLOOR)} * floor1, leafy, roof); reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
+      // (noise laid at 67 metres came again every 67 metres, for miles: that was the comb in it. At 311, turned, and once more at 97 the other way, no two squares lie alike. Round 38)
+      float r5a = 0.0, r5b = 0.0; if (far5 > 0.0) { const mat2 t5 = mat2(0.83, 0.558, -0.558, 0.83) / 311.0, u5 = mat2(0.47, -0.883, 0.883, 0.47) / 97.0; vec2 s5b = p + uSunAz * 7.0; float l5a = max(0.0, log2(wide5 * 181.0 / 311.0)), l5b = max(0.0, log2(wide5 * 181.0 / 97.0)); r5a = 0.45 * textureLod(uNoise, t5 * p, l5a).r + 0.55 * textureLod(uNoise, u5 * p, l5b).g - 0.5; r5b = 0.45 * textureLod(uNoise, t5 * s5b, l5a).r + 0.55 * textureLod(uNoise, u5 * s5b, l5b).g - 0.5; }
+      leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.6 * r5a + 2.7 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
+      leafy = mix(mix(${v3(FLOOR)} * floor1, vec3(0.058, 0.060, 0.044) * (0.35 + 1.3 * fine) * (bare5 > 0.0 && metres < 2.0 ? clamp(1.0 + 1.5 * (textureLod(uNoise, vec2(p.x + p.y, vWorld.y) / 13.0, lodAt(13.0)).g - 0.5) + 1.3 * (textureLod(uNoise, vec2(p.x + p.y, vWorld.y) / 3.7 + 0.3, lodAt(3.7)).r - 0.5), 0.3, 1.8) : 1.0), bare5), leafy, roof);      // (where it is too steep for needles to lie there is mossy stone: they were hair on it, combed downhill)
+      reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
       lean5 = (vec3(n5.x * 1.35, 0.85, n5.y * 1.35) - Ng * (1.0 - 0.55 * far5)) * roof;
       // where woods grow it is trees or the ground between them, and never half of each
       float rest5 = max(w.y + w.z + w.w, 1e-3), floor5 = (1.0 - roof) * smoothstep(0.35, 0.75, grow5); vec3 other5 = w.yzw / rest5 * (1.0 - roof - floor5); w = w.y + w.z + w.w > 0.02 ? vec4(roof + floor5, other5) : vec4(1.0, 0.0, 0.0, 0.0);
@@ -96,20 +102,23 @@ const GROUND_WORDS = /* glsl */`
   if (rocky > 0.02) {
     float warm8 = smoothstep(0.47, 0.66, 0.55 * big + 0.45 * mid + 0.10 * (fine - 0.5)), wall8 = smoothstep(0.14, 0.40, steep) * rocky;
     vec4 f8 = textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)); float t8 = drawn(side8, vec2(wet1, 0.3), 29.0, 900.0, y8, 0, 0.0), u8 = drawn(side8, vec2(wave1, 0.6), 260.0, 190.0, y8, 2, 0.0);
-    // (buttresses part a wall from top to bottom, a hundred to three hundred metres wide, a lit side and a dark one to each. Smaller ones, and shorter than the wall, were dark dashes all over it, all alike: round 37)
-    float j8 = drawn(side8, vec2(wet1, 0.8), 1100.0, 5200.0, y8, 0, 2.0), j9 = drawn(side8, vec2(wet1 + 34.0, 0.8), 1100.0, 5200.0, y8, 0, 2.0);
-    // (one wall is all pillars, the next one smooth and whole, with nothing on it but what water has drawn; and a few deep chimneys run down all of them, dark to the ground)
-    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g), in8 = smoothstep(0.50, 0.34, j8) * wall8;
+    // (its great forms, buttresses and gullies, are in the heights themselves since round 38: peaks-shape.js, troughs. One wall is broken, the next one smooth and whole, with nothing on it but what water has drawn)
+    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g);
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
     float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.28 + 0.72 * solid8) * rocky);
-    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (9.0 - 4.0 * whole8) * wall8); alb *= 1.0 - 0.26 * in8; open *= 1.0 - 0.30 * in8;
+    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
-    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.10 + 0.40 * wetter8) * big8, 0.26 * small8 * (0.25 + 0.75 * wetter8));
-    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(4.0, 9.0 + 90.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.44, 0.56, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
-    alb = mix(alb, vec3(0.052, 0.060, 0.026) * (0.55 + 0.9 * fine), 0.85 * shelf8 * smoothstep(2050.0, 1750.0, h));
+    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.14 + 0.46 * wetter8) * big8, 0.44 * small8 * (0.25 + 0.75 * wetter8));
+    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(5.0, 12.0 + 130.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.41, 0.52, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
+    alb = mix(alb, mix(vec3(0.024, 0.034, 0.014), vec3(0.080, 0.080, 0.036), smoothstep(0.44, 0.60, fine)), 0.90 * shelf8 * smoothstep(2050.0, 1750.0, h));
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+    // (it is split from top to bottom, here and there by a crack as wide as a house, between those by finer ones; and from a mile off it is as rough as it is close by)
+    { float some9 = wall8 * smoothstep(0.36, 0.52, u8 + 0.5 * (fine - 0.5)) * (1.0 - smoothstep(2.4, 3.6, metres)), a9 = some9 > 0.01 ? abs(drawn(side8, vec2(0.7 * wet1, 0.11), 233.0, 2600.0, y8, 2, 0.0) - 0.5) : 1.0, b9 = some9 > 0.01 && metres < 1.1 ? abs(drawn(side8, vec2(wet1, 0.47), 79.0, 700.0, y8, 0, 0.0) - 0.5) : 1.0, thin9 = max(metres, 0.8);
+      float split9 = max((1.0 - smoothstep(0.010 * thin9, 0.030 * thin9, a9)) * min(1.0, 2.4 / thin9), 0.62 * (1.0 - smoothstep(0.016 * thin9, 0.050 * thin9, b9)) * min(1.0, 1.1 / thin9) * smoothstep(1.1, 0.7, metres)); alb *= (0.90 - 0.52 * some9 * split9) * clamp(1.0 + 0.85 * face, 0.55, 1.6); }
+    // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
+    { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8; }
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
@@ -124,7 +133,7 @@ const GROUND_WORDS = /* glsl */`
   if (w.z > 0.02 && h < 2050.0) {
     float t1 = textureLod(uNoise, p / 97.0 + 0.3, lodAt(97.0)).r - 0.5, t2 = textureLod(uNoise, p / 23.0, lodAt(23.0)).g - 0.5, t3 = metres < 2.0 ? (textureLod(uNoise, p / 6.1 + 0.4, lodAt(6.1)).b - 0.32) * (1.0 - smoothstep(0.7, 2.0, metres)) : 0.0, t4 = metres < 0.5 ? (textureLod(uNoise, p / 1.9, lodAt(1.9)).g - 0.5) * (1.0 - smoothstep(0.2, 0.5, metres)) : 0.0, hang9 = smoothstep(0.03, 0.10, steep), rill9 = hang9 > 0.0 ? drawn(side8, vec2(wave1, 0.0), 61.0, 260.0, y8, 0, 0.0) - 0.5 : 0.0;
     vec3 green9 = mix(vec3(0.056, 0.068, 0.027), vec3(0.106, 0.101, 0.047), smoothstep(-0.16, 0.20, t1 + 0.5 * (mid - 0.5) + 0.35 * t2 + 0.25 * back + 0.5 * rill9 * hang9)); float blade9 = clamp(1.0 + 0.9 * t2 + 1.1 * t3 + 0.9 * t4 + 0.8 * tone.z, 0.35, 1.8);
-    float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M) * inside, edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
+    float field9 = smoothstep(0.085, 0.035, steep) * smoothstep(1520.0, 1380.0, h) * smoothstep(-26.0, -44.0, SHORE_M), edge9 = 0.0, bush9 = 0.0, wall9 = 0.0;
     if (field9 > 0.02) {
       vec4 m9, f9 = fieldAt(land, m9); float own9 = f9.y, e9 = f9.x + 1.6 * t2 + 0.7 * (fine - 0.5), side9 = edgeOf(f9), swath9 = sin(f9.w * 0.92 + 1.5 * t1) * (1.0 - smoothstep(0.9, 2.6, metres)); vec3 crop9 = green9;
       // (mown and drying in swaths; left to grow for the second cut, with yellow in it; grazed; a strip of earth or barley among them here and there)
@@ -175,22 +184,28 @@ const GROUND_WORDS = /* glsl */`
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
-      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r;
-      float comb8 = (1.0 - 0.75 * smoothstep(0.03, 0.14, steep)) * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + (3.2 - 1.9 * calm8) * (wave8 - wave9);
-      // (and from high up long bands of it, hard and grey where the wind has swept, soft and white where it has laid it down. Round knobs of noise were cotton wool)
-      { vec2 u8 = v8 * vec2(0.33, 0.21) + vec2(0.0, 0.35 * (big - 0.5) + 0.26 * (mid - 0.5)); float even8 = calm8 * (1.0 - 0.65 * smoothstep(0.07, 0.24, steep)); float lb8 = lodAt(180.0), band8 = textureLod(uNoise, u8, lb8).g, band9 = textureLod(uNoise, u8 + vec2(0.0, 0.03), lb8).g; hush = mix(hush, 0.6 * hush + 1.2 * (band8 - band9), even8); white8 *= 1.0 - 0.13 * even8 * smoothstep(0.40, 0.68, band8); }
+      // (on the level it is ridges a hand high, seen from close by alone; on a slope it is smooth; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
+      // the whole land from above were hair, combed: round 38)
+      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.14, 0.50, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
+      float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 4.6), pile8 = 0.5, pile9 = 0.5, small7 = 1.0 - smoothstep(2.2, 3.4, metres); if (small7 > 0.0) { pile8 = mix(0.5, textureLod(uNoise, p / 170.0 + 0.4, soft7).b, small7); pile9 = mix(0.5, textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b, small7); }
+      float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z));
+      // (hard and grey where the wind has swept, soft and white where it has laid it down: sheets of it with a torn edge)
+      float crust8 = smoothstep(0.44, 0.60, 0.50 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 1900.0, dot(p, vec2(-0.60, 0.80)) / 830.0) + 0.7, lodAt(830.0)).g + 0.30 * mid + 0.20 * fine);
+      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 2.0 * comb8 * (ridge8 - ridge9) + (2.6 - 1.2 * calm8) * (wave8 - wave9) + 0.8 * (pile8 - pile9);
+      // (the back of a ridge is the whitest there is)
+      white8 *= 1.0 + 0.07 * max(back, 0.0) * inside;
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
-        float bend8 = vWorld.y / 9.0 + 3.0 * mid + 0.22 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.02 + 0.30 * smoothstep(0.012, 0.09, steep) * smoothstep(0.28, 0.62, textureLod(uNoise, p / 170.0 + 0.2, lodAt(170.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 9.0;
-        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.014, 0.045, steep) * smoothstep(0.33, 0.46, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
+        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, field8 = textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)).b + 0.07 * (fine - 0.5), wide8 = 0.03 + 0.24 * smoothstep(0.004, 0.05, steep) * smoothstep(0.47, 0.66, field8), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
+        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.47, 0.55, field8) * smoothstep(0.30, 0.58, 0.6 * fine + 0.4 * mid);
         float old8 = smoothstep(2750.0, 2150.0, h + 350.0 * (mid - 0.5)), dirt8 = smoothstep(0.70, 0.35, w.z) * smoothstep(0.46, 0.60, 0.6 * mid + 0.4 * fine) * smoothstep(2950.0, 2500.0, h) + old8 * smoothstep(0.52, 0.66, drawn(side8, vec2(wave1, 0.7), 120.0, 900.0, y8, 0, 0.0));
-        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), ridge8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.040, 0.15, 0.23), 0.92 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
+        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), pile8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.085, 0.165, 0.225), 0.80 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
         alb = mix(alb, ice8, ice); gloss = max(gloss, 0.25 * ice * old8); snow = mix(snow, 0.75 * (1.0 - clamp(dirt8, 0.0, 1.0)) * (1.0 - 0.8 * crack8), ice); white8 = mix(white8, ice8, ice); }
       if (calm8 * snow > 0.02) shadeAt.x = mix(shadeAt.x, textureLod(uShade, uv, 2.0).r, 0.75 * calm8 * snow);      // (and a drift has no jagged shadow)
       // (form in a wide field of it: hollows hold blue shade, backs are packed hard and pale; and down every steep one the ways of small slides, a trough with a lit side and a dark one, side by side)
       { float deep8 = smoothstep(0.12, -0.85, back) * inside; white8 *= mix(vec3(1.0), vec3(0.76, 0.86, 0.97), 0.75 * deep8 * (1.0 - ice)); hush -= 0.30 * deep8;
-        float slid8 = smoothstep(0.09, 0.17, steep) * smoothstep(0.50, 0.34, steep) * (1.0 - smoothstep(5.0, 16.0, metres)); if (slid8 > 0.01) { float s1 = drawn(side8, vec2(26.0 * (mid - 0.5), 0.91), 260.0, 2600.0, y8, 1, 0.6), s2 = drawn(side8, vec2(26.0 * (mid - 0.5) + 5.0, 0.91), 260.0, 2600.0, y8, 1, 0.6), on8 = slid8 * smoothstep(0.44, 0.62, 0.5 * big + 0.5 * mid + 0.15 * (s1 - 0.5)); hush += 3.0 * on8 * (s1 - s2); white8 *= 1.0 - 0.09 * on8 * smoothstep(0.52, 0.68, s1); } }
+        float slid8 = smoothstep(0.09, 0.17, steep) * smoothstep(0.50, 0.34, steep) * (1.0 - smoothstep(5.0, 16.0, metres)); if (slid8 > 0.01) { float s1 = drawn(side8, vec2(26.0 * (mid - 0.5), 0.91), 260.0, 2600.0, y8, 1, 0.6), s2 = drawn(side8, vec2(26.0 * (mid - 0.5) + 5.0, 0.91), 260.0, 2600.0, y8, 1, 0.6), on8 = slid8 * smoothstep(0.52, 0.66, 0.5 * big + 0.5 * mid + 0.15 * (s1 - 0.5)); hush += 1.8 * on8 * (s1 - s2); white8 *= 1.0 - 0.09 * on8 * smoothstep(0.52, 0.68, s1); } }
       // (edges: crisp near by, torn by stones)
       alb = mix(alb, white8, snow); rocky *= 1.0 - snow; N = normalize(mix(N, normalize(mix(Ng, Nc8, 0.35 * calm8) + vec3(uSunAz.x, 0.0, uSunAz.y) * hush * 0.55 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.10), snow * (1.0 - roof)));
       // (single grains flash, near by and toward the sun)
@@ -205,9 +220,14 @@ const LIGHT_WORDS = /* glsl */`
   col += alb * amb * vec3(1.42, 1.0, 0.56) * ((1.15 * roof + 0.42 * (1.0 - roof) * (1.0 - 0.8 * smoothstep(1800.0, 2250.0, h))) * (1.0 - snow) * (1.0 - shadow));      // (and it is warm: it comes off stone and snow that lie in the sun. With the sky's alone every wood before sunrise was teal, and every rock lavender)
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
-    float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
+    float nl8 = dot(N, uSunDir), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), soft8 = mix(0.97 * pow(max((nl8 + 0.05) / 1.05, 0.0), 1.4), max((nl8 + 0.16) / 1.16, 0.0), low8), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
     blue8 *= mix(vec3(1.0), vec3(1.10, 1.0, 0.92), low8); float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
-    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.125 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.50, 0.88), low8))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.08 * low8)) + amb * blue8 * ((0.86 + 0.14 * clamp(1.0 + 1.4 * hush, 0.3, 1.5)) * mix(1.0, clamp(0.125 * dot(sunE, vec3(0.30, 0.60, 0.10)) / max(dot(amb, vec3(0.30, 0.60, 0.10)), 1e-4), 0.50, 0.88), low8))); 
+#ifdef RIVERS
+    // (under a closed sky snow is not one white sheet: what leans away from the thin place in the cloud, and what is steep and sees half the sky, is a good deal darker than what lies open. So one ridge stands before the next)
+    col8 *= mix(1.0, clamp(0.68 + 0.36 * smoothstep(0.50, 0.97, Ng.y) + 0.26 * dot(Ng.xz, uSunAz) - 0.12 * max(-back, 0.0), 0.55, 1.12), vVeil.x * inside);
+#endif
+    col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
@@ -225,9 +245,9 @@ export const dry = glsl => ({ ...glsl, ground: GROUND_WORDS.replaceAll('SHORE_M'
 
 // ---- the ways avalanches take through the woods: 1 in the middle of one, 0 beside it; each wider toward its end, where it has thrown down what it brought
 const TQ = 480, trackNear = new Map();
-for (const t of TRACKS) { let x = t[0] * 10, z = t[1] * 10; const n = t.length / 2 - 1; for (let i = 1; i <= n; i++) { const dx = t[i * 2] * 10, dz = t[i * 2 + 1] * 10, w0 = 24 + 34 * ((i - 1) / n), w1 = 24 + 34 * (i / n), R = w1 + 50; for (let j = Math.floor((Math.min(z, z + dz) - R) / TQ); j <= (Math.max(z, z + dz) + R) / TQ; j++) for (let k = Math.floor((Math.min(x, x + dx) - R) / TQ); k <= (Math.max(x, x + dx) + R) / TQ; k++) { const o = j * 1000 + k; if (!trackNear.has(o)) trackNear.set(o, []); trackNear.get(o).push([x, z, dx, dz, w0, w1]); } x += dx; z += dz; } }
+for (const t of TRACKS) { let x = t[0] * 10, z = t[1] * 10; const n = t.length / 2 - 1; for (let i = 1; i <= n; i++) { const dx = t[i * 2] * 10, dz = t[i * 2 + 1] * 10, w0 = 36 + 58 * ((i - 1) / n), w1 = 36 + 58 * (i / n), R = w1 + 50; for (let j = Math.floor((Math.min(z, z + dz) - R) / TQ); j <= (Math.max(z, z + dz) + R) / TQ; j++) for (let k = Math.floor((Math.min(x, x + dx) - R) / TQ); k <= (Math.max(x, x + dx) + R) / TQ; k++) { const o = j * 1000 + k; if (!trackNear.has(o)) trackNear.set(o, []); trackNear.get(o).push([x, z, dx, dz, w0, w1]); } x += dx; z += dz; } }
 export const trackAt = (x, z) => {
-  const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 12 * noise(x / 45 + 8, z / 45);
+  const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 21 * noise(x / 45 + 8, z / 45);
   for (let i = 0; i < list.length; i++) { const q = list[i], dx = q[2], dz = q[3], a = x - q[0], b = z - q[1], t = clamp((a * dx + b * dz) / (dx * dx + dz * dz), 0, 1), e = a - dx * t, f = b - dz * t, d = Math.sqrt(e * e + f * f) + n, w = q[4] + (q[5] - q[4]) * t, v = smooth(w + 9, w - 9, d); if (v > k) k = v; } return k;
 };
 // (the footpath from Nine Bells over Lantern Saddle: no tree, bush or stone within thirty metres of it, for four hundred lanterns walk there: BELLS)
@@ -241,19 +261,20 @@ const wayAt = (x, z) => { const j = Math.floor((z + 20480) / 160), k = Math.floo
 export function lying(S = {}) {
   const tracks = S.tracks !== false, shore = S.shore ?? (() => -999), bare = S.bare ?? (() => 0), icy = S.ice ?? (() => 0);
   // how thick the woods are there, 0 to 1
-  const woods = (x, z, h, slope) => {
+  let swept = 0;      // (how much of an avalanche's way the place last asked for is)
+  const woods = (x, z, h, slope) => { swept = 0;
     const n = noise(x / 1700 + 3, z / 1700), m = noise(x / 310, z / 310 + 5), line = TREE_LINE + 170 * n + 110 * m; if (h > line + 30) return 0;
-    const steep = 2.02 - 0.42 * smooth(1100, 1900, h); let k = smooth(line + 40, line - 150, h) * smooth(steep + 0.16, steep - 0.30, slope + 0.42 * m - 0.60 * noise(x / 900 + 5, z / 900 + 2) + 0.30 * noise(x / 120 + 7, z / 120));      // (firs hold on where one has to climb with one's hands)
+    const steep = 2.02 - 0.42 * smooth(1100, 1900, h); let k = smooth(line + 40, line - 150, h) * smooth(steep + 0.16, steep - 0.30, slope + 0.42 * m - 0.60 * noise(x / 900 + 5, z / 900 + 2) + 0.30 * noise(x / 120 + 7, z / 120) + 0.24 * noise(x / 47 + 3, z / 47));      // (firs hold on where one has to climb with one's hands)
     if (k <= 0) return 0;
     const s = shore(x, z); if (s > -14) return 0; k *= smooth(-14, -60, s);
     // (the floor of a valley is meadow with a wood here and there; on the slopes there are clearings)
     k *= Math.max(smooth(0.13, 0.30, slope + 0.10 * m), smooth(0.02, 0.18, noise(x / 640 + 9, z / 640) + 0.4 * m)); k *= 1 - (0.95 - 0.75 * smooth(0.35, 0.65, slope)) * smooth(0.20, 0.34, noise(x / 520 + 31, z / 520 + 8) + 0.25 * m);
-    if (tracks && k > 0) k *= 1 - 0.97 * trackAt(x, z); return k * (1 - bare(x, z));
+    swept = tracks && k > 0 ? trackAt(x, z) : 0; k *= 1 - 0.97 * swept; return k * (1 - bare(x, z));
   };
   const ground = (x, z, h, slope, out) => {
     const m = noise(x / 90, z / 90), ice = h > 1960 ? icy(x, z) : 0; if (ice > 0.02) { out[2] = ice; out[3] = (1 - ice) * 0.7; out[1] = (1 - ice) * 0.3; return out; }
     const rock = smooth(1.02 - 0.16 * smooth(1700, 1930, h), 1.40 - 0.18 * smooth(1700, 1930, h), slope + 0.30 * m + (h > 1950 ? 0.12 : 0)), s = shore(x, z), wood = woods(x, z, h, slope), gravel = smooth(-30, -9, s + 34 * m - 26 * smooth(-0.05, 0.3, noise(x / 380, z / 380 + 11)) + 12);
-    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m));      // (no grass over 1,940 m: what the four weights call so up there is ice)
+    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m), swept > 0.1 ? 0.85 * smooth(0.50, 0.85, 0.62 * swept + 0.55 * noise(x / 74 + 6, z / 74) + 0.35 * m) : 0);      // (no grass over 1,940 m: what the four weights call so up there is ice)
     const t = h < 2500 ? trod(x, z) : 0; if (t > 0.02) { out[1] = 0.45 * t; out[3] = 0.55 * t; out[2] = 1 - t; return out; }      // (gravel and cinders: what is rock on level ground, for the shader)
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };

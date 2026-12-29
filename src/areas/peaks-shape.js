@@ -7,7 +7,7 @@
 // On top of that, asked for point by point (`height`): ledges in the rock, the bed of the line (peaks-line.js), level ground for the places, the pillar of Nine Bells, the rivers.
 // The three lakes are not in the heights but over them (peaks-dams-plan.js, LAKES): they can sink.
 import { noise } from './desert-shape.js';
-import { rounded, pack, unpack } from './worn.js';
+import { pack, unpack } from './worn.js';
 import { WORN } from './worn-files.js';
 import { RIM_N, RIM_CELL, RIM_STEP } from './heights.js';
 import { LINE, TUNNELS } from './peaks-line.js';          // (RAIL's: the line, and what it does to the ground)
@@ -127,7 +127,7 @@ function* bentBy(h, n, cell) {
 // how far it is to the valleys, on such a square: `over`: metres past the edge of the nearest floor (under 0: on it), `floor`: how high the trough stands there, `lift`: ... of the old valley; and the lines themselves fixed
 const calmAt = (x, z) => { let k = 1; for (let i = 0; i < CALM.length; i++) { const c = CALM[i], dx = x - c[0], dz = z - c[1], d = dx * dx + dz * dz; if (d < c[2] * c[2] * 2.25) k = Math.min(k, smooth(c[2], c[2] * 1.5, Math.sqrt(d))); } return k; };
 const rise = (e, steep, soft) => (e <= 0 ? 0 : steep * (Math.sqrt(e * e + soft * soft) - soft));
-function* troughs(n, cell, half, ring, reach) {
+function* troughs(n, cell, half, ring, reach, was = false) {      // (was: with the walls of round 36, narrow gullies and even ones: `iced`)
   const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m), dist = new Float32Array(m), own = new Float32Array(m);
   for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); let gone = -P[0][1]; for (let i = 1; i < P.length; i++) {
     gone += Math.hypot(P[i - 1][0] - P[Math.max(0, i - 2)][0], P[i - 1][1] - P[Math.max(0, i - 2)][1]); if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, long = Math.sqrt(ll), R = reach + Math.max(p[3], q[3]);
@@ -138,8 +138,10 @@ function* troughs(n, cell, half, ring, reach) {
       // (buttresses and bays in the wall: the edge goes in and out, more the higher one comes)
       let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 60 * noise(x / 470 + 7, z / 470)); }
       // (and down the fall line: a couloir every few hundred metres, deep and narrow, broad buttresses between them, lesser ones in those. Told by the way along the valley, so that they run straight down)
-      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / 205 + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
-        if (past > 0) out -= c * smooth(0, 240, past) * (125 * clamp(k, 0.25, 1.1) * smooth(0.15, 0.0, n1) + 42 * smooth(0.19, 0.0, n2) - 60 * noise(way / 900, hand + 3)); if (out < 0) out = 0; }
+      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8) + (past > 0 && !was ? past * 0.55 * noise(x / 1400 + 9, z / 1400) : 0), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / (was ? 205 : 270) + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
+        // (deep enough that one side of each lies in its own shade and the other in the sun, and wide enough, 150 metres and more, that the net of 40 metres holds them: cut a hand wide they were smoothed away again, and every wall was one even sheet. Round 38)
+        if (past > 0 && was) out -= c * smooth(0, 240, past) * (125 * clamp(k, 0.25, 1.1) * smooth(0.15, 0.0, n1) + 42 * smooth(0.19, 0.0, n2) - 60 * noise(way / 900, hand + 3));
+        else if (past > 0) { const v1 = 1 - Math.min(1, n1 / 0.30), v2 = 1 - Math.min(1, n2 / 0.34); out -= c * smooth(0, 200, past) * (205 * clamp(k, 0.25, 1.15) * v1 * Math.sqrt(v1) + 68 * clamp(0.5 + 1.7 * noise(way / 610 + 7, hand + 5), 0, 1) * v2 - 60 * noise(way / 900, hand + 3)); } if (out < 0) out = 0; }
       // (at the foot of every wall what has come down from it, in fans, as steep as loose stone lies; and in the wall, once or twice on the way up, a shelf that one could walk on)
       const heap = c * Math.min(250, w * 0.5) * clamp(0.36 + 0.85 * cone + 0.5 * noise(x / 640 + 3, z / 640), 0.12, 1.4), back = 0.36 * heap / 0.66, fan = heap - 0.66 * (back - past); let wall = rise(out - back, steep, c < 1 ? mix(Math.min(130, w * 0.25), 45, c) : 45) + 0.5 * heap;
       if (wall > 60 && c > 0) { const T = 640, f0 = wall / T + 0.55 * noise(x / 1900 + 6, z / 1900) + 0.12 * noise(x / 380, z / 380) + 0.5, f = f0 - Math.floor(f0); wall += c * smooth(60, 200, wall) * T * (0.62 + 0.55 * noise(x / 820 + 1, z / 820 + 5)) * (f * f * (3 - 2 * f) - f); }
@@ -162,6 +164,7 @@ function hollowed(W) { const { n, cell, h, fix, area, order, many } = W, was = h
 
 // ---- kept of it: the country, 1,025 x 1,025 heights 40 m apart (half a metre a step), and the world round it (heights.js asks `far`)
 export const CELL = 40, N = SIZE / CELL + 1, FAR_N = RIM_N;
+const OPEN = 20, OPENS = Math.ceil(Math.sqrt((Math.ceil(LINE.length / OPEN) + 1) * 2)); let opens = null;      // (where the line runs open to the valley: findOpens)
 export const FC = 80, FN = SIZE / FC + 1;          // (how far it is to a valley's floor, twelve metres a step, 128: its edge)
 let land = null, farther = null, floors = null, work = null;
 function* wearing() {
@@ -181,34 +184,51 @@ function* wearing() {
     from = V.h; fn = n; fc = cell; fh = HALF; ring = false;
   }
   // the ice
-  const T = yield* troughs(N, CELL, HALF, false, 1700), h = V.h, m = N * N; hollowed(V); yield; horn(h, N, CELL, HALF); yield;
+  const iced = function* (was) {
+    const T = yield* troughs(N, CELL, HALF, false, 1700, was), h = V.h, m = N * N; hollowed(V); yield; horn(h, N, CELL, HALF); yield;
+    const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
+    for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
+    yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } if (was) V.soft[o] = clamp(1 + 0.7 * noise(x / 300, z / 300 + 2) + 0.5 * noise(x * 0.41, z * 0.33), 0.35, 1.8); else { const whole = smooth(-0.22, 0.30, noise(x / 1500 + 21, z / 1500 + 4) + 0.35 * noise(x / 420 + 3, z / 420 + 17)); V.soft[o] = clamp((0.16 + 1.25 * whole) * (1 + 0.8 * noise(x / 260, z / 260 + 2) + 0.5 * noise(x * 0.41, z * 0.33)), 0.10, 1.9); } depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
+    yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
+    for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
+    // (what is narrower than two squares is the net's and not the mountain's)
+    for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
+    // (frost: crests are edges and not backs, gullies are cut and not dents: what stands over its surroundings stands out more)
+    { const g = evened(evened(h, N, 4), N, 3); yield; for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const e = T.over[o]; if (e < 60) continue; const d = h[o] - g[o], k = smooth(60, 260, e) * calmAt(i * CELL - HALF, j * CELL - HALF); h[o] += k * (d > 0 ? Math.min(75, 1.15 * d) : Math.max(-45, 0.6 * d)); } if (j % 128 === 127) yield; } }
+    // (a crest one square wide that runs slantwise over the net is a row of needles there, eighty metres high: none stands more than this over the four beside it. Round 38)
+    if (!was) for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, d = g[o] - (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 4; if (d > 44 && T.over[o] > 0) h[o] -= 0.85 * (d - 44) * calmAt(i * CELL - HALF, j * CELL - HALF); } yield; }
+    // (floors from two valleys lie evenly into each other)
+    for (let q = 0; q < 5; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (T.over[o] < -20) h[o] = (g[o] * 2 + g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 6; } yield; }
+    return T;
+  };
+  // (missions were laid through the valleys as they were in round 36, some of them close along a wall. So the walls may stand back from there as far as they like, and nowhere come forward by more than one square of the net: the old ones are worn as well, once)
+  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x > -10600 && x < -4400 && z > -6600 && z < -1400) most[o] = V.h[o]; }      // (and about Lantern Saddle, where one turns behind gliders between the walls, not by that much)
+  V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
-  for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
-  yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } V.soft[o] = clamp(1 + 0.7 * noise(x / 300, z / 300 + 2) + 0.5 * noise(x * 0.41, z * 0.33), 0.35, 1.8); depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
-  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
-  for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
-  // (what is narrower than two squares is the net's and not the mountain's)
-  for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
-  // (frost: crests are edges and not backs, gullies are cut and not dents: what stands over its surroundings stands out more)
-  { const g = evened(evened(h, N, 4), N, 3); yield; for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const e = T.over[o]; if (e < 60) continue; const d = h[o] - g[o], k = smooth(60, 260, e) * calmAt(i * CELL - HALF, j * CELL - HALF); h[o] += k * (d > 0 ? Math.min(75, 1.15 * d) : Math.max(-45, 0.6 * d)); } if (j % 128 === 127) yield; } }
-  // (floors from two valleys lie evenly into each other)
-  for (let q = 0; q < 5; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (T.over[o] < -20) h[o] = (g[o] * 2 + g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 6; } yield; }
+  // (a glacier's floor lies as high as the plan has it, and at the head of one it ended in the air: a blade of ice one square thick, six hundred metres down on its far side. What is beside a high floor and lies lower comes down from it as steep as ice and
+  // rubble stand, and not all in one step. Round 38)
+  { const v = new Float32Array(N * N).fill(-1e9), low = (o, p, d) => { const w = v[p] - d; if (w > v[o]) v[o] = w; }; for (let o = 0; o < v.length; o++) if (T.over[o] < 0 && h[o] > 2560) v[o] = h[o]; yield;
+    for (let q = 0; q < 2; q++) { for (let j = 1; j < N - 1; j++) for (let i = 1, o = j * N + 1; i < N - 1; i++, o++) { const d = 52 + 26 * noise(i / 7, j / 7) + 14 * noise(i / 2.7 + 5, j / 2.7); low(o, o - 1, d); low(o, o - N, d); low(o, o - N - 1, 1.41 * d); low(o, o - N + 1, 1.41 * d); } yield;
+      for (let j = N - 2; j > 0; j--) for (let i = N - 2, o = j * N + N - 2; i > 0; i--, o--) { const d = 52 + 26 * noise(i / 7, j / 7) + 14 * noise(i / 2.7 + 5, j / 2.7); low(o, o + 1, d); low(o, o + N, d); low(o, o + N + 1, 1.41 * d); low(o, o + N - 1, 1.41 * d); } yield; }
+    for (let o = 0; o < v.length; o++) if (T.over[o] >= 0 && v[o] > h[o]) h[o] = v[o]; yield; }
   land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
-  rounded(lists()); yield;
+  // (kept as whole numbers from here on, half a metre and four metres a step: two and a half megabytes less for the whole flight, in the page and in every thread. Round 38)
+  land = whole(land, 0.5); farther = whole(farther, 4); yield; yield* findOpens();
 }
-const lists = empty => (empty ? [{ a: new Float32Array(N * N), step: 0.5 }, { a: new Float32Array(FAR_N * FAR_N), step: 4 }, { a: new Uint8Array(FN * FN) }] : [{ a: land, step: 0.5 }, { a: farther, step: 4 }, { a: floors }]);
-function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; }
+const whole = (a, step) => { const b = new Uint16Array(a.length); for (let i = 0; i < b.length; i++) b[i] = Math.round(a[i] / step); return b; };
+const lists = empty => (empty ? [{ a: new Uint16Array(N * N) }, { a: new Uint16Array(FAR_N * FAR_N) }, { a: new Uint8Array(FN * FN) }, { a: new Uint8Array(OPENS * OPENS) }] : [{ a: land }, { a: farther }, { a: floors }, { a: opens }]);
+function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; opens = l[3].a; }
 // (in Node, a mission's stand-ins and the tests take the worn land out of its file at once: nobody waits ten seconds for it)
 function fromDisk() {
   try { const fs = globalThis.process?.getBuiltinModule?.('fs'), zlib = globalThis.process?.getBuiltinModule?.('zlib'); if (!fs || typeof document !== 'undefined' || !WORN.peaks || globalThis.process.env.WEAR) return false;
-    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; return true; } catch (e) { return false; }
+    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; opens = l[3].a; return true; } catch (e) { return false; }
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
 function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
-export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
-export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };
+export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = blocks = level = runX = runZ = laying = opens = null; last.fill(NaN); }, lists, take };
+export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };          // (in steps of half a metre, and of four)
 
 // ---- the rivers: down the lowest of the valleys' floors. [x, z, half the width]; `run`: metres a second. How high each stands comes from the land itself (`bed`), and it never runs uphill
 export const RIVERS = [
@@ -220,7 +240,7 @@ export const RIVERS = [
 export const ICE = [[-6200, -10100, 3600, 2060], [9850, -9400, 2500, 1830], [-9600, -13000, 1900, 2300], [15400, -12400, 1700, 2220]];          // (glaciers lie on the floors within so far of these points, down to so high)
 
 // how far it is to the nearest river's shore (over 0: in it), how high that river stands there, and which way it runs: every 40 m, laid when first asked, in a twentieth of a second
-const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; let segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
+const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; const BN = (RN + 15) >> 4; let blocks = null, segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
 function* layRivers() {
   const list = [], S1 = Array.from({ length: SN * SN }, () => null), s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN); yield;
   for (const R of RIVERS) {
@@ -238,7 +258,10 @@ function* layRivers() {
     }
   }
   // (kept as whole numbers, a thirty-second and a sixteenth of a metre a step, and the way it runs in 127ths: sixteen megabytes of them were kept by the page for the whole flight, and are six)
-  const S = new Int16Array(RN * RN), Y = new Uint16Array(RN * RN), A = new Int8Array(RN * RN), B = new Int8Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); Y[o] = Math.round(clamp(y[o], 0, 4095) * 16); A[o] = Math.round(a[o] * 127); B[o] = Math.round(b[o] * 127); if (o % 30000 === 29999) yield; }
+  const S = new Int16Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); if (o % 30000 === 29999) yield; }
+  // (how high it stands and which way it runs only in squares of sixteen by sixteen that have one near, some hundreds of four thousand: four megabytes were nearly all noughts)
+  let many = 0; blocks = new Int16Array(BN * BN).fill(-1); for (let o = 0; o < s.length; o++) if (s[o] > -899) { const q = ((o / RN | 0) >> 4) * BN + ((o % RN) >> 4); if (blocks[q] < 0) blocks[q] = many++; } yield;
+  const Y = new Uint16Array(many * 256), A = new Int8Array(many * 256), B = new Int8Array(many * 256); for (let j = 0, o = 0; j < RN; j++) { for (let i = 0; i < RN; i++, o++) { const q = blocks[(j >> 4) * BN + (i >> 4)]; if (q < 0) continue; const t = q * 256 + ((j & 15) << 4) + (i & 15); Y[t] = Math.round(clamp(y[o], 0, 4095) * 16); A[t] = Math.round(a[o] * 127); B[t] = Math.round(b[o] * 127); } if (j % 64 === 63) yield; }
   segs = Float64Array.from(list); inSq = S1; level = Y; runX = A; runZ = B; shoreM = S;
 }
 // the nearest stretch of river to a place: N1.s metres to its shore (over 0: in the water), y how high it stands there, dx dz the way to its middle, half its width there. False if it is farther than a hundred metres
@@ -255,15 +278,18 @@ export function stream(x, z, out) { if (!land) all(); if (!shoreM) rivers(); if 
 const rivers = () => { if (shoreM) return; laying ??= layRivers(); while (!laying.next().done); laying = null; };
 const at2 = (A, n, c, x, z) => { const u = clamp((x + HALF) / c, 0, n - 1.001), v = clamp((z + HALF) / c, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
 
+const cellOf = (A, i, j) => { const q = blocks[(j >> 4) * BN + (i >> 4)]; return q < 0 ? 0 : A[q * 256 + ((j & 15) << 4) + (i & 15)]; };
+const near2 = (A, x, z) => { const u = clamp((x + HALF) / RC, 0, RN - 1.001), v = clamp((z + HALF) / RC, 0, RN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j; return (cellOf(A, i, j) * (1 - a) + cellOf(A, i + 1, j) * a) * (1 - b) + (cellOf(A, i, j + 1) * (1 - a) + cellOf(A, i + 1, j + 1) * a) * b; };
+
 // ---- and point by point
 const G = { slope: 0 };
 const at4 = (x, z) => {
   const u = clamp((x + HALF) / CELL, 0, N - 1), v = clamp((z + HALF) / CELL, 0, N - 1), i = Math.min(N - 2, u | 0), j = Math.min(N - 2, v | 0), a = u - i, b = v - j, o = j * N + i;
-  { const p = land[o], q = land[o + 1], r = land[o + N], s = land[o + N + 1], e = (q - p + s - r) / (2 * CELL), f = (r - p + s - q) / (2 * CELL); G.slope = Math.sqrt(e * e + f * f); }
-  if (a === 0 && b === 0) return land[o];
+  { const p = land[o], q = land[o + 1], r = land[o + N], s = land[o + N + 1], e = (q - p + s - r) / (4 * CELL), f = (r - p + s - q) / (4 * CELL); G.slope = Math.sqrt(e * e + f * f); }
+  if (a === 0 && b === 0) return 0.5 * land[o];
   const i0 = i > 0 ? -1 : 0, i3 = i < N - 2 ? 2 : 1, j0 = j > 0 ? -N : 0, j3 = j < N - 2 ? 2 * N : N;
   const w0 = ((-0.5 * a + 1) * a - 0.5) * a, w1 = (1.5 * a - 2.5) * a * a + 1, w2 = ((-1.5 * a + 2) * a + 0.5) * a, w3 = (0.5 * a - 0.5) * a * a;
-  const row = q => w0 * land[q + i0] + w1 * land[q] + w2 * land[q + 1] + w3 * land[q + i3]; if (b === 0) return row(o);
+  const row = q => 0.5 * (w0 * land[q + i0] + w1 * land[q] + w2 * land[q + 1] + w3 * land[q + i3]); if (b === 0) return row(o);
   return (((-0.5 * b + 1) * b - 0.5) * b) * row(o + j0) + ((1.5 * b - 2.5) * b * b + 1) * row(o) + (((-1.5 * b + 2) * b + 0.5) * b) * row(o + N) + ((0.5 * b - 0.5) * b * b) * row(o + j3);
 };
 // beds of hard and soft rock: a wall goes up in steps, sheer and then a ledge where snow lies and firs stand; and what frost has broken out of it
@@ -293,7 +319,7 @@ function padded(x, z, h) {
 }
 // the line's bed, as RAIL's LINE.ground asks for it, but in rock as rock is cut: steep walls beside it above and below, no plane that runs up a mountain; and over a tunnel a nose of rock, not a block
 const _b = {}, NINE = LINE.kinds.find(k => k.id === 'nine'), HARP = LINE.kinds.find(k => k.id === 'harp');
-const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever)
+const steeper = e => (e > 46 ? 15.84 + 2.64 * (e - 46) : e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever; but one that grew steeper and steeper stood six hundred metres high in two squares, and its edge on the sky was a comb: round 38)
 // (every slope begins softly: a corner between level ground and a wall is the teeth of a saw in a net of twenty metres)
 const goesUp = e => (e < 30 ? e * e * 0.055 : 49.5 + (e - 30) * 3.3), goesDown = e => (e < 20 ? e * e * 0.0575 : 23 + (e - 20) * 2.3);
 function onLine(x, z, h) {
@@ -310,25 +336,37 @@ function onLine(x, z, h) {
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + goesUp(Math.max(0, d - 78 + 16 * n)) * 0.75 + steeper(d - 86)); }
   const e = Math.max(0, d - flat); if (side < 0 && s > 1700 && s < 20300) return clamp(h, bed - goesDown(e), bed - Math.min(e, 220) * (0.26 + 0.10 * n) + Math.max(0, e - 260) * 3);          // (up the east wall it is a shelf, open to the valley: one sees the trains from there. CLIMB)
-  return clamp(h, bed - goesDown(e), bed + goesUp(Math.max(0, e + Math.min(e, 30) * 0.5 * n)) * (1 + 0.25 * n) + steeper(e));
+  let most = bed + goesUp(Math.max(0, e + Math.min(e, 30) * 0.5 * n)) * (1 + 0.25 * n) + steeper(e); const o = h > bed ? opened(s, side) : 0; if (o > 0) most = mix(most, Math.min(most, bed - Math.min(e, 220) * (0.26 + 0.10 * n) + Math.max(0, e - 260) * 3), o); return clamp(h, bed - goesDown(e), most);
 }
+// Where the line is cut through the side of a mountain, what was left standing between it and the open valley was a fin of rock, one square thick, three hundred metres high and with teeth along its top. There is none now: the line runs on a shelf there, as it does
+// up the east wall, and one sees the trains (round 38). Asked once, every twenty metres of the line to either hand: does the land come up beside it and is gone again within so many metres?
+function* findOpens() {
+  const n = Math.ceil(LINE.length / OPEN) + 1, raw = new Float32Array(n * 2), out = new Uint8Array(OPENS * OPENS), q = {};
+  for (let i = 0; i < n; i++) {
+    if (i % 24 === 23) yield; const s = Math.min(i * OPEN, LINE.length), k = LINE.kind(s); if (k.kind !== 'ground') continue; const bed = LINE.at(s, q).y; if (Math.abs(q.x) > HALF - 700 || Math.abs(q.z) > HALF - 700) continue;
+    for (let w = 0; w < 2; w++) { let up = 0; for (let d = 60; d <= 300; d += 24) { LINE.place(s, w ? d : -d, 0, q); const h = padded(q.x, q.z, ledged(q.x, q.z, at4(q.x, q.z))) - bed; if (h > 10) up = 1; if (h < -24) { raw[i * 2 + w] = up; break; } } }
+  }
+  yield; const reach = 9; for (let i = 0; i < n; i++) { let far = 1; for (const t of TUNNELS) { const s = i * OPEN, e = Math.max(t.from - s, s - t.to); far = Math.min(far, smooth(70, 230, e)); } for (let w = 0; w < 2; w++) { let m = 0; for (let j = Math.max(0, i - 2 * reach); j <= Math.min(n - 1, i + 2 * reach); j++) { let one = 0; for (let k = Math.max(0, j - 5); k <= Math.min(n - 1, j + 5) && !one; k++) one = raw[k * 2 + w]; if (one) m += Math.max(0, 1 - Math.abs(j - i) / reach); } out[i * 2 + w] = Math.round(250 * far * smooth(0.1, 0.9, m / reach)); } if (i % 200 === 199) yield; }
+  opens = out;
+}
+const opened = (s, side) => { const u = Math.max(0, s / OPEN), i = u | 0, w = side > 0 ? 1 : 0; return (opens[i * 2 + w] * (1 - u + i) + opens[i * 2 + 2 + w] * (u - i)) / 250; };
 const last = new Float64Array(4).fill(NaN);
 export const before = (x, z) => { height(x, z); return last[3]; };          // (the land without the line, for the tests)
 export function height(x, z) {
   if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
-  let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = at2(level, RN, RC, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
+  let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = near2(level, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
   last[3] = h; h = onLine(x, z, h);
   last[0] = x; last[1] = z; return last[2] = h;
 }
-export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
+export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return 4 * farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
 // ---- water that is not the sea: metres to the nearest river's shore (over 0: in it), which way it runs, how white it is. The lakes are STEPS': they lie over the land
 const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LAKES[i], b = L.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && L.inside(x, z)) return L; } return null; };
 export function water(x, z, o) {
   if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
   const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
-  const e = o.east = at2(runX, RN, RC, x, z) / 127, f = o.south = at2(runZ, RN, RC, x, z) / 127, fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
+  const e = o.east = near2(runX, x, z) / 127, f = o.south = near2(runZ, x, z) / 127, fall = (near2(level, x - e * 60, z - f * 60) - near2(level, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)) * (0.22 + 0.78 * smooth(-0.12, 0.30, noise(x / 190 + 8, z / 190))); return s;      // (rapids, and still reaches between them: white from end to end a river was gravel)
 }
 export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z) / 32; return s > -80 && toRiver(x, z) ? N1.s : s; };
 // how far past the floor of a valley (metres; under 0: on it)

@@ -4,6 +4,12 @@
 //
 // `uCloudSea`: the slab's foot and its top on the whole (metres), how far it takes the sky's light from what lies under it, and 1 if there is one (World.setClouds). 0: every shader here answers what it answered before there was such a thing.
 
+// The light under it (round 38). A lid of cloud takes the sun away and gives a good part of it back, grey and from everywhere above: under one at noon a valley is brighter than any shade in the open, not darker. uCloudSea.z says by how much of itself the open sky's light is less
+// under it, or, under nought, more (the skies' `shade`: under `thin`, whose sky is nearly black, the valleys were night). amb: the sky's light at a place, y: what seaOver says there
+export const SEA_LIT = /* glsl */`
+vec3 seaLit(vec3 amb, float y) { return y > 1.001 ? mix(amb, vec3(dot(amb, vec3(0.30, 0.55, 0.15))) * vec3(0.94, 1.0, 1.05), min(1.2 * (y - 1.0), 0.88)) * y : amb * y; }
+`;
+
 // in the script of the corners: what is left of the sun (x; `was`: as the sky without a sea has it) and of the open sky (y) at a point
 export const SEA_SUN = /* glsl */`
 uniform vec4 uCloudSea;
@@ -11,8 +17,12 @@ vec2 seaOver(vec3 p, float was) {
   if (uCloudSea.w < 0.5) return vec2(was, 1.0);
   float clear = smoothstep(uCloudSea.y - 130.0, uCloudSea.y + 10.0, p.y), low = max(uCloudSea.y - 150.0 - p.y, 0.0);
   float sun = textureLod(uWeather, (p.xz - uDrift.xy + uSunDir.xz * (low / max(uSunDir.y, 0.09))) / 65536.0, 0.0).r, here = textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r;
-  return mix(vec2(1.0 - 0.94 * smoothstep(0.05, 0.55, sun), 1.0 - uCloudSea.z * smoothstep(0.05, 0.75, here)), vec2(1.0), clear);
+  return vec2(mix(1.0 - 0.94 * smoothstep(0.05, 0.55, sun), 1.0, clear), 1.0 - uCloudSea.z * smoothstep(0.05, 0.75, here) * (uCloudSea.z < 0.0 ? smoothstep(uCloudSea.y - 130.0, uCloudSea.x + 60.0, p.y) : 1.0 - clear));      // (more light than in the open only right under it: the slopes that stand out of it have the sky's own)
 }
+${SEA_LIT}`;
+// ...for whoever asks in the script of the points itself (a lake): how much of a lid is over p (the world's metres)
+export const SEA_LID = /* glsl */`${SEA_LIT}
+float seaLid(vec3 p) { return uCloudSea.w < 0.5 ? 0.0 : smoothstep(0.05, 0.75, textureLod(uWeather, (p.xz - uDrift.xy) / 65536.0, 0.0).r) * smoothstep(uCloudSea.y - 130.0, uCloudSea.x + 60.0, p.y); }
 `;
 // in the script of the points: the cloud before a thing at p, `dist` metres off, laid over its colour
 export const SEA_VEILS = /* glsl */`
@@ -33,7 +43,8 @@ float leftBySea(vec3 p, float dist) { vec2 at = gl_FragCoord.xy / uVeilRes; floa
 // already ask for the cloud's picture (`uCloudTex`) are left as they are. (Under a lid of cloud, and he in it or over it, the same: a lake lay in the white like a black hole, round 37.) The material's own words are not touched, but `main` is called `main0`
 const WANTS = { uWeather: 'sampler2D', uCloudTex: 'sampler2D', uDrift: 'vec3', uCloudSea: 'vec4', uVeilRes: 'vec2', uCloudLow: 'float' }, MAIN = /void\s+main\s*\(\s*(?:void)?\s*\)/, once = t => t.split(MAIN).length === 2;
 export function veiledText(vert, frag, how) {
-  const lacks = Object.entries(WANTS).filter(([n]) => !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
+  const own = new Set(); for (const [n, t] of Object.entries(WANTS)) { const less = frag.replace(`uniform ${t} ${n};`, ''); if (less !== frag) { own.add(n); frag = less; } }      // (one that says some of these itself, a lake: they have to stand before what is put before it)
+  const lacks = Object.entries(WANTS).filter(([n]) => own.has(n) || !new RegExp(`\\b${n}\\b`).test(frag)), words = lacks.map(([n, t]) => `uniform ${t} ${n};`).join(' '), body = SEA_VEILS.slice(SEA_VEILS.indexOf('float beforeSea'));
   return [
     `varying vec3 vSeaP;\n${vert.replace(MAIN, 'void main0()')}\nvoid main() { main0(); vec3 v0 = vec3(gl_Position.x / projectionMatrix[0][0], gl_Position.y / projectionMatrix[1][1], -gl_Position.w); vSeaP = cameraPosition + v0 * mat3(viewMatrix); }\n`,
     `precision highp float; varying vec3 vSeaP; ${words}\n${body}${frag.replace(MAIN, 'void main0()')}\nvoid main() { main0(); if (uCloudSea.w > 0.5) { float far0 = distance(vSeaP, cameraPosition); ${how === 'solid' ? 'gl_FragColor.rgb = throughSea(gl_FragColor.rgb, vSeaP, far0);' : `float left0 = leftBySea(vSeaP, far0); ${how === 'light' ? 'gl_FragColor *= left0;' : 'gl_FragColor.a *= left0;'}`} } else if (cameraPosition.y > uCloudLow) { float far0 = smoothstep(120.0, 900.0, distance(vSeaP, cameraPosition)) * smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y); vec4 cl0 = texture2D(uCloudTex, gl_FragCoord.xy / uVeilRes); ${how === 'solid' ? 'gl_FragColor.rgb = gl_FragColor.rgb * mix(1.0, cl0.a, far0) + cl0.rgb * far0;' : how === 'light' ? 'gl_FragColor *= mix(1.0, cl0.a, far0);' : 'gl_FragColor.a *= mix(1.0, cl0.a, far0);'} } }\n`,
