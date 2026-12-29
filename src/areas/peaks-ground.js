@@ -96,13 +96,11 @@ const GROUND_WORDS = /* glsl */`
   if (rocky > 0.02) {
     float warm8 = smoothstep(0.47, 0.66, 0.55 * big + 0.45 * mid + 0.10 * (fine - 0.5)), wall8 = smoothstep(0.14, 0.40, steep) * rocky;
     vec4 f8 = textureLod(uNoise, p / 1300.0 + 0.4, lodAt(1300.0)); float t8 = drawn(side8, vec2(wet1, 0.3), 29.0, 900.0, y8, 0, 0.0), u8 = drawn(side8, vec2(wave1, 0.6), 260.0, 190.0, y8, 2, 0.0);
-    // (buttresses part a wall from top to bottom, a hundred to three hundred metres wide, a lit side and a dark one to each. Smaller ones, and shorter than the wall, were dark dashes all over it, all alike: round 37)
-    float j8 = drawn(side8, vec2(wet1, 0.8), 1100.0, 5200.0, y8, 0, 2.0), j9 = drawn(side8, vec2(wet1 + 34.0, 0.8), 1100.0, 5200.0, y8, 0, 2.0);
-    // (one wall is all pillars, the next one smooth and whole, with nothing on it but what water has drawn; and a few deep chimneys run down all of them, dark to the ground)
-    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g), in8 = smoothstep(0.50, 0.34, j8) * wall8;
+    // (its great forms, buttresses and gullies, are in the heights themselves since round 38: peaks-shape.js, troughs. One wall is broken, the next one smooth and whole, with nothing on it but what water has drawn)
+    float whole8 = smoothstep(0.42, 0.60, 0.65 * vSlow.y + 0.35 * f8.g);
     // (most of a wall is one stone from end to end, with no layer in it: only here and there do the beds come through, and then half as strong as the picture of them has it)
     float solid8 = smoothstep(0.48, 0.62, 0.45 * whole8 + 0.55 * drawn(side8, vec2(90.0 * (mid - 0.5), 0.35), 1700.0, 950.0, y8, 2, 0.0) + 0.10 * (mid - 0.5)); alb = mix(alb, vec3(0.152, 0.156, 0.163) * clamp(1.0 + 1.35 * face, 0.35, 1.7) * (0.80 + 0.40 * mid), (0.28 + 0.72 * solid8) * rocky);
-    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)) + vec3(side8 < 0.5 ? 1.0 : 0.0, 0.0, side8 < 0.5 ? 0.0 : 1.0) * (j8 - j9) * (9.0 - 4.0 * whole8) * wall8); alb *= 1.0 - 0.26 * in8; open *= 1.0 - 0.30 * in8;
+    N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
     float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.10 + 0.40 * wetter8) * big8, 0.26 * small8 * (0.25 + 0.75 * wetter8));
@@ -110,6 +108,8 @@ const GROUND_WORDS = /* glsl */`
     alb = mix(alb, vec3(0.052, 0.060, 0.026) * (0.55 + 0.9 * fine), 0.85 * shelf8 * smoothstep(2050.0, 1750.0, h));
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+    // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
+    { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8; }
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
