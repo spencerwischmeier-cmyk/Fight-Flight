@@ -211,7 +211,7 @@ export class Bells extends High {
   // what shines: the lamps on the posts, his own at his nose, the monastery's tower where it rings, and the line itself while the country has none
   glow(S, cam, now) {
     for (let i = 0; i < this.posts.length; i++) { const p = this.posts[i]; if (!p.x || p.k <= 0) continue; _v.set(p.x + 0.25, p.y + 15.4, p.z + 0.1); const d = _v.distanceTo(cam); if (d > 9000) continue; const b = p.k * (0.86 + 0.09 * Math.sin(now * 7 + i * 2.3) + 0.05 * Math.sin(now * 19 + i)); S.add(_v, Math.max(1.3, d * 0.0035) * b, 14 * b, 8.2 * b, 3 * b, 0, 0, 0); S.add(_v, Math.max(9, d * 0.012) * b, 1.5 * b, 0.8 * b, 0.26 * b, 0, 0, 0); }
-    if (!this.own1 || !this._L) return; const L = this._L; for (let i = 0; i < L.n; i += 4) { const q = L.spot(i, _o); if (!q) continue; this.world(q.x, q.z, q.y, _v); const d = _v.distanceTo(cam), k = L.lit; if (d > 9000) continue; S.add(_v, Math.max(0.6, d * 0.0022), 11 * k, 6.5 * k, 2.4 * k, 0, 0, 0); }
+    if (!this.own1 || !this._L) return; const L = this._L; for (let i = 0; i < L.n; i += 4) { const q = L.spot(i, _o); if (!q) continue; this.world(q.x, q.z, q.y, _v); const d = _v.distanceTo(cam), k = L.lit; if (d > 9000) continue; S.add(_v, Math.max(0.6, d * 0.0042), 11 * k, 6.5 * k, 2.4 * k, 0, 0, 0); if (i % 12 === 0) S.add(_v, Math.max(14, d * 0.02), 0.9 * k, 0.5 * k, 0.17 * k, 0, 0, 0); }
   }
   points(put, n) {
     if (n <= 0) { const a = this.on(this.L.s - 500, _v); put(a.x, a.y + 25, a.z, 'The lanterns'); return; }
