@@ -37,7 +37,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
     const vec3 W = vec3(0.2126, 0.7152, 0.0722); float lit = dot(sunE, W) * sun * max(uSunDir.y, 0.0), day = lit / (lit + 0.5 * dot(amb, W) + 1e-4);
     col = mix(dot(col, W) * vec3(0.17, 0.36, 0.385) * mix(1.0, 0.45, smoothstep(0.3, 4.0, depth)), col, 0.12 + 0.88 * smoothstep(0.48, 0.86, day));
     // (and the sky is mirrored in them as it is in the sea beside them: without it they lay under a grey sky as dark patches with torn sides. By day the bright sand outshines it)
-    float glance = 1.0 - max(-rd.y, 0.0), skin = 0.06 + 0.76 * glance * glance * glance * sqrt(glance); col = mix(col, amb * 0.95, skin * (1.0 - 0.75 * day) * smoothstep(0.0, 0.8, depth));
+    float glance = 1.0 - max(-rd.y, 0.0), skin = 0.05 + 0.34 * glance * glance * glance * sqrt(glance); col = mix(col, amb * 0.80, skin * (1.0 - 0.75 * day) * smoothstep(0.0, 0.8, depth));
   }
   // the sand the last waves ran up over and left: dark, with an edge to it that wanders along the beach
   if (h > -0.6 && h < 1.6) { float left = 0.62 + 0.9 * (mid - 0.5) + 0.5 * (fine - 0.5) + 0.10 * sin(uTime * 0.21 + big * 30.0), soft = 0.05 + 0.5 * fwidth(vWorld.y); col *= 1.0 - 0.40 * smoothstep(left + soft, left - soft, h) * smoothstep(-0.6, 0.0, h); }
@@ -76,7 +76,7 @@ export const SURF = /* glsl */`  // surf along the shore, never thinner than a p
 #endif
     // (the sun's share is taken half way to white light: lit by the red sun alone the surf read pink)
     vec3 sunW = mix(sunE, vec3(dot(sunE, vec3(0.2126, 0.7152, 0.0722))), 0.55);
-    vec3 white = amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0)); foam *= mix(1.0, mix(0.30, 1.0, shelf), smoothstep(0.30, 0.10, uSunDir.y));      // (round 37: over a flat reef in little light it was scraps of paper on grey)
+    vec3 white = amb + sunW * sun * (0.03 + 0.25 * max(uSunDir.y, 0.0)); foam *= mix(1.0, mix(0.07, 1.0, shelf), smoothstep(0.30, 0.10, uSunDir.y));      // (round 37: over a flat reef in little light it was scraps of paper on grey)
     white *= 1.35 / (1.0 + 0.45 * dot(white, vec3(0.2126, 0.7152, 0.0722))) * (0.72 + 0.56 * bits.g) * heap;      // (held back in full sun, as all white water is: sea-light.js)
     col = mix(col, white, foam);
     alpha = max(alpha, foam * 0.85);
