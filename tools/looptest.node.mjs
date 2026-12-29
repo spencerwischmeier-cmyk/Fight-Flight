@@ -103,6 +103,20 @@ check('...and with the jet shot down', Object.values(s.loopState()).every(l => l
   check('none of them behind the title', title.every(x => x === 0));
 }
 
+// ---- the Thousand Mouths (round 35): five loops by the numbers of src/areas/delta-life.js (HEARD), and the rain on leaves in place of the plain rain; before they are in the list they are silent and nothing falls over
+{
+  const five = { jungle: 'jungleLoop', jungleNight: 'jungleNightLoop', greatFall: 'greatFallLoop', market: 'marketLoop' }, had = { ...SFX }, HEARD = (o = {}) => ({ jungle: 0, jungleNight: 0, frogs: 0, greatFall: 0, market: 0, leaf: 1, ...o });
+  const run = (w, heard, s = 1.5) => { for (let t = 0; t < s; t += 0.05) { now += 0.05; w._engineUpdate({ flight: flight(), started: true, view: 'chase', dead: false, scenery: { rain: 1, heard }, combat: {} }); } return w.loopState(); };
+  const names = [...Object.values(five), 'leafRainLoop'], kept = Object.fromEntries(names.map(n => [n, SFX[n]])); for (const n of names) delete SFX[n];
+  { const w = make(); tag(w); w.buffers.set(SFX.rainLoop.files[0], { duration: D }); const L = run(w, HEARD({ jungle: 1, greatFall: 1 })); check('the delta before its sounds are in the list: silent, and the plain rain falls', L.rain.level > 0.4 && L.rain.playing && !L.jungle && w.loops.rain.name === 'rainLoop'); }
+  for (const n of names) SFX[n] = kept[n] ?? { gain: 0.5, files: [`${n.toLowerCase()}-1`], loop: true };
+  const w = make(); tag(w); for (const n of [...names, 'rainLoop']) w.buffers.set(SFX[n].files[0], { duration: D });
+  const day = run(w, HEARD({ jungle: 0.8, market: 0.5 })), leaf = w.loops.rain.name, a = [day.jungle.level, day.market.level, day.jungleNight.level], night = run(w, HEARD({ jungleNight: 1 })), b = night.jungleNight.level, still = run(w, HEARD(), 0.1).jungleNight.level, fall = run(w, HEARD({ greatFall: 1 })).greatFall.level, home = run(w, HEARD({ leaf: 0 })).rain.level;
+  check('its loops go by its numbers; the frogs are gone within a tenth of a second', a[0] > 0.5 && a[1] > 0.2 && a[2] === 0 && b > 0.6 && still === 0 && fall > 0.6, `${a} ${b} ${still} ${fall}`);
+  check('its rain falls on leaves, and at home it is the plain rain again', leaf === 'leafRainLoop' && w.loops.rain.name === 'rainLoop' && home > 0.4, leaf);
+  for (const n of names) if (had[n]) SFX[n] = had[n]; else delete SFX[n];
+}
+
 // ---- falling water (round 11): by the scenery's word for how near; and the loops still to be recorded join by themselves
 {
   const had = { ...SFX }; for (const [k, f] of [['waterfall', 'waterfall-1'], ['buffetLoop', 'buffetloop-1'], ['cabinLoop', 'cabinloop-1']]) SFX[k] ??= { gain: 0.5, files: [f], loop: true };
