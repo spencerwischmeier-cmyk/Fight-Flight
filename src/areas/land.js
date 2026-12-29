@@ -16,7 +16,6 @@ import { Giant, trail } from './giant.js';
 
 let proved = null;                                       // (whether this chip gives the corners their heights: _proof)
 const TOP = 7, CELL = 5, MOST = 1500, FAR = 46000;      // the largest square is CELL * 2^TOP metres; pieces in a frame at most; how far they are laid
-export const HIDE = { off: false };                      // (off: what a mountain hides is drawn all the same, for a test that looks for a difference)
 const ROWS = 64;                                         // rows of a picture sent in one go (a quarter of a megabyte)
 
 // A picture of the land on the chip, sent row by row. `kind`: what a point is
@@ -222,7 +221,7 @@ export class GreatLand {
     // the lens's four sides, through the eye
     const e = camera.matrixWorld.elements, ty = Math.tan(camera.fov * Math.PI / 360) / (camera.zoom || 1), tx = ty * camera.aspect, S = this.sides ??= new Float32Array(12);
     for (let k = 0; k < 4; k++) { const s = k & 1 ? -1 : 1, t = k < 2 ? tx : ty, o = k < 2 ? 0 : 4; for (let a = 0; a < 3; a++) S[k * 3 + a] = -s * e[o + a] - t * e[8 + a]; }
-    this.ex = ex; this.ey = c.y; this.ez = ez; this.hides = !!this.A.high && !HIDE.off && over > 3 && !(this.A.under && this.A.under(ex, ez, c.y) !== null); this.solid.n = this.shore.n = this.even.n = 0; this.r = reach;
+    this.ex = ex; this.ey = c.y; this.ez = ez; this.hides = !!this.A.high && !this.nohide && over > 3 && !(this.A.under && this.A.under(ex, ez, c.y) !== null); this.solid.n = this.shore.n = this.even.n = 0; this.r = reach;
     const size = 2 * M * CELL * 2 ** TOP, i0 = Math.floor(ex / size), j0 = Math.floor(ez / size), many = Math.ceil(FAR / size);
     for (let ring = 0; ring <= many; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : Math.max(1, 2 * ring)) this._visit(TOP, (i0 + i) * size, (j0 + j) * size, size);
     for (const L of this.lots ??= [this.solid, this.shore, this.even]) { L.g.instanceCount = L.n; L.mesh.visible = L.n > 0; if (L.n) { L.a.clearUpdateRanges(); L.a.addUpdateRange(0, L.n * 4); L.a.needsUpdate = true; } }
@@ -239,6 +238,7 @@ export class GreatLand {
     const wide = Math.min(Math.PI, Math.atan2(diag, Math.max(0.05, two - up * diag)) + 0.06), n = Math.min(q, Math.ceil(wide / Math.PI * q) + 2), mid = Math.atan2(-e[10], -e[8]) / (2 * Math.PI) * q, from = ((Math.floor(mid - n / 2) % q) + q) % q; g.setDrawRange(from * per, n * per);
   }
   // Between high mountains: does the ground hide all of a square (x, z its corner, s its side, hi its highest point)? One look for every hundred and fifty metres of its width, over the LOWEST ground of each 160 m on the way: what is hidden so is hidden
+  // (`nohide`: all of it is laid all the same, for a test that looks for a difference: tools/peakshide.chrome.mjs)
   _hidden(x, z, s, hi) {
     const cx = x + s / 2 - this.ex, cz = z + s / 2 - this.ez, d = Math.sqrt(cx * cx + cz * cz), w = s * 0.7072, near = d - w; if (near < 700) return false;
     const B = this.bounds[0], m = B.m, lo = B.lo, H = this.H, half = H.half, one = m / (2 * half), up = hi + 12 - this.ey, slope = up > 0 ? up / near : up / (d + w), ux = cx / d, uz = cz / d, n = Math.ceil(2 * w / 150) + 1, base = H.lo, step = H.step, ey = this.ey, x0 = (this.ex + half) * one, z0 = (this.ez + half) * one;
