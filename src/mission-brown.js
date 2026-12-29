@@ -74,7 +74,7 @@ export class Brown extends Reed {
   _look(b) {
     b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 9; i++) { _v.copy(b.pos).setY(b.y + 0.6 + Math.random() * 1.4); _v.x += (Math.random() - 0.5) * 12; _v.z += (Math.random() - 0.5) * 12; C._spawn?.('foam', _v, (Math.random() - 0.5) * 12 + C.player.fwd.x * 26, 2 + 4 * Math.random(), (Math.random() - 0.5) * 12 + C.player.fwd.z * 26, 0.9, 0.8, 3.2); }
     if (b.theirs) { b.angry = 0.7; this.tell.toast('Guns under the nets', 'bad'); if (!this.first) { this.first = true; this.once('v41Guns', 6, 0.3, 6); } }
-    else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is cross' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
+    else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is angry' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
   }
   innocent(b, how) {
     this.hurt++; const left = this.limit - this.hurt; this.tell.toast(left > 0 ? `A fishing boat is hit: ${left} more and it is over` : 'Too many fishermen are hurt', 'bad'); this.once(this.hurt === 1 ? 's41Hurt' : 'a41Hurt', 8, 0.5, 6); if (b && !b.known) { b.known = true; } if (left <= 0) this.facts.failed = 'fishers'; void how;

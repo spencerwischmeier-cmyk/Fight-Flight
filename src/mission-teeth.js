@@ -58,7 +58,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Lacquer Two'
 export class Teeth extends Reed {
   constructor(...a) {
     super(...a); this.L = this.m.lacquer; this.aces = []; this.down1 = this.was?.down1 ?? 0; this.surprised = this.was?.surprised ?? 0; this.calm = 9; this.blind = 0; this.flocks = []; this.fly = (C, e, dt) => this._own(e, dt);
-    this.eyes = new Unseen(this, { stones: 3, room: 16, reach: 4200, quick: 2.4, slow: 7, rest: 5 }); this.near6 = this._six();
+    this.eyes = new Unseen(this, { words: ['Between the stones', 'Over the stones'], stones: 3, room: 16, reach: 4200, quick: 2.4, slow: 7, rest: 5 }); this.near6 = this._six();
   }
   // six stones, one in each direction, that birds circle over: some of them say something, and some are only birds
   _six() { const out = []; for (let i = 0; i < 6; i++) { let b = null, bd = 1e9; for (const d of DENS) { const a = Math.abs(turned(Math.atan2(d.z, d.x) - (i * Math.PI / 3 - Math.PI))) + Math.abs(Math.hypot(d.x, d.z) - 1500) / 4000; if (a < bd && !out.includes(d)) { bd = a; b = d; } } if (b) out.push(b); } return out; }
@@ -99,7 +99,7 @@ export class Teeth extends Reed {
   _bait() { const b = this.bait, h = this.hidden; if (!b || !h) return; this._den(h, -1); const d = h.den ?? DENS[0]; const l = Math.hypot(d.x, d.z) || 1, ux = -d.z / l, uz = d.x / l; this.path = [[d.x + ux * 1500, d.z + uz * 1500], [d.x * (1 + 260 / l), d.z * (1 + 260 / l)], [d.x - ux * 1500, d.z - uz * 1500], [d.x * 0.2, d.z * 0.2]]; this.leg = 0; this._hide(b, false); b.state = 'bait'; b.e.k = b.own; this.eyes.drop(b.eye); b.eye = null; this._at(b, this.path[0][0], this.path[0][1], 260); b.to = null; h.trap = true; }
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; for (let i = this.flocks.length - 1; i >= 0; i--) if ((this.flocks[i].t -= dt) <= 0) this.flocks.splice(i, 1);
-    const by = this.eyes.update(dt); if (!this.eyes.off) { this.word = this.eyes.by ? 'Lacquer sees you' : this.eyes.under ? 'Between the stones' : 'Over the stones'; this.high = !!this.eyes.by; } let up = 0, cold = 0; for (const A of this.aces) if (!A.dead) { if (A.gone) cold++; else up++; }
+    const by = this.eyes.update(dt); let up = 0, cold = 0; for (const A of this.aces) if (!A.dead) { if (A.gone) cold++; else up++; }
     this.blind = this.eyes.under && !P.dead && up === 0 ? this.blind + dt : 0; if ((this.calm -= dt) < 0) this.calm = 0;
     for (const A of this.aces) {
       if (A.dead) continue; A.t += dt; const e = A.e; if (!A.gone && !e.alive) { A.dead = true; this.eyes.drop(A.eye); this.down1++; this._fell(A); continue; } if (P.dead) continue;

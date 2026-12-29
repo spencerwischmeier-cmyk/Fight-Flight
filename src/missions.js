@@ -20,7 +20,7 @@ import { Convoy, Line } from './mission-convoy.js';
 import { EXTRAS } from './mission-needle.js';
 import { JOBS } from './mission-act2.js';
 import { JOBS_THREE } from './mission-act3.js';
-import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rough, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
+import { ACTS, actOf, bossOf, inWords, keptOpen, lastOf, lateOf, made, missionOf, nextOf, nth, numberOf, PER_ACT, rough, rowsOf as rowsBy, standingOf, story } from './acts.js';          // (the campaign: which missions, in which act, what opens what)
 import { areaOf, worldOf } from './areas/areas.js';
 import { behind, wantBehind, lost } from './behind.js';
 import { DUELS, RIVALS, RIVAL_LINES, SPEAKERS, lineOf, talk, badgeOf } from './mission-rivals.js';
@@ -1178,7 +1178,7 @@ function restart() {
 function skyAt(m, back) { let s = m?.sky; if (back) for (let i = 0; i < back.phase; i++) s = m.phases[i]?.turn?.[0] ?? s; return s; }       // (a mission whose weather had turned by the checkpoint)
 function start(id, back = null) {
   const it = id === DAILY ? { unlocked: true } : rowOf(id);
-  if (!it || !it.unlocked || game.started) return false;
+  if (!it || !it.unlocked || game.started) return false; const late = lateOf(id); if (late) { late.then(() => start(id, back), noRest); return true; }
   const there = game.areas?.want?.(byId(id)?.area); if (there) { there.then(() => start(id, back), () => game.toast?.('Could not get there. Try once more.', 'bad')); return true; }      // (another country, not made yet: src/areas/bring.js. Asked for as the briefing opened)
   ui.panel.hidden = true;
   hush(); if (game.sound?.radio?.cur) game.sound._cut?.(game.sound.radio);          // (a briefing still being read out stops here: it went on over the film of the take-off)
@@ -1256,7 +1256,7 @@ function showList(back = null) {          // (`back`: the briefing just left, wh
   const rivals = side === 'rivals' && !!ui.flip, paged = !!(game.menus?.acts && ui.acts);
   if (!paged) part = null; else if (!rivals) { if (back) part = partOf(back) ?? part; part ??= nextOf(rowsOf())?.act ?? 1; }
   const flown = game.progress?.airframe, whole = rowsOf(flown?.id ?? null), list = part && !rivals ? whole.filter(x => x.act === part) : whole, more = part && part !== 'extras' ? [] : extras(flown?.id ?? null);
-  ui.rows.textContent = ''; let over = '';
+  ui.rows.textContent = ''; let over = ''; if (list[0]) lateOf(list[0].id)?.catch(() => { /* asked again as one of them is opened */ });          // (the rest of an act that comes late: on its way while he reads the list)
   const duels = rivals ? rivalRows(flown) : null;
   if (!rivals && !part) {       // the daily sortie stands first (on the page of acts it has a button of its own): today's rule, and today's best or that it is new
     const m = daily(true), rec = diary(), d = dayOf(rec, m.daily.key), n = streakOn(rec, m.daily.key), b = el('button', 'm-row day'), words = el('span'), best = el('span', 'best');
@@ -1349,7 +1349,10 @@ function week(key) {
   return box;
 }
 
+// (a mission of an act that is not here yet, only its card: src/acts.js. It opens as soon as the rest has come)
+const noRest = () => game.toast?.('Could not fetch it. Try once more.', 'bad');
 function showBrief(id, again = false) {
+  { const late = rowOf(id)?.unlocked ? lateOf(id) : null; if (late) { late.then(() => { if (!game.started && !run) showBrief(id, again); }, noRest); return; } }
   const m = byId(id), it = m?.daily ? { unlocked: true } : rowOf(id);
   if (!m || !it?.unlocked) return;
   briefed = m;

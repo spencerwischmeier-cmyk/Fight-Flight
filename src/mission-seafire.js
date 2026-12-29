@@ -77,14 +77,14 @@ export class Fire extends Reed {
   _strip() {
     const p = this.people, u = [0, -1], L = this.N.long; this.spot = new THREE.Vector3(); this.run1 = u; this.sx = p.x + 75; this.sz = p.z + 60; this.cells = new Float32Array(this.N.cells); this.boat = null; this.lit1 = false; void L; this.here(this.sx, this.sz, 0, this.spot);
   }
-  _gunners() { const p = this.people, spots = [[p.x + 2300, p.z - 1500], [p.x - 2500, p.z - 900]], L = this.boats.put(spots.map(([x, z]) => ({ kind: 'gunboat', x, z, h: Math.atan2(-(p.x - x), -(p.z - z)), speed: this.pick({ easy: 9, normal: 11, hard: 13 }), theirs: true, looked: true, deep: 0.4, lamp: 1, nets: 0, guns: { gunRange: 1500 } }))); for (const b of L) { this.boats.arm(b); b.lampOn = true; b.known = true; } this.gunners = L; this.tell.toast('Two gun boats, lamps on, for the barge', 'bad'); this.once('v45Hunt', 7, 0, 9); }
+  _gunners() { const p = this.people, spots = [[p.x + 2300, p.z - 1500], [p.x - 2500, p.z - 900]], L = this.boats.put(spots.map(([x, z]) => ({ kind: 'gunboat', x, z, h: Math.atan2(-(p.x - x), -(p.z - z)), speed: this.pick({ easy: 9, normal: 11, hard: 13 }), theirs: true, looked: true, deep: 0.4, lamp: 1, nets: 0, guns: { gunRange: 1500 } }))); for (const b of L) { this.boats.arm(b); b.lampOn = true; b.known = true; } this.gunners = L; this.tell.toast('Two gunboats, lamps on', 'bad'); this.once('v45Hunt', 7, 0, 9); }
   _not() { if (this.C.target?.boat?.people && this.C.now > (this.notT ?? 0)) { this.notT = this.C.now + 9; this.tell.toast('Not that one: look at its wake', 'bad'); this.once('a45Not', 8, 0, 5); } }
   innocent(b) { if (b.people) this.facts.failed = 'people'; }
   lit(p) { for (const f of this.lights) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.D.light) return true; return false; }
   _lamps(dt) {
     const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); this.lit2 = true; } }
     let near = null, bd = 7000; for (let i = this.lights.length - 1; i >= 0; i--) { const f = this.lights[i]; f.p.y = Math.max(110, f.p.y - 9 * dt); if ((f.t -= dt) <= 0) { this.lights.splice(i, 1); continue; } const d = f.p.distanceTo(P.pos); if (d < bd) { bd = d; near = f; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 11 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.35) C._spawn?.('smoke', f.p, 2, 5, 1, 3, 3, 12); }
-    const S = C.jet?.moment?.blasts?.[3]; if (S) { if (near) { S.seed = -7; S.born = C.now; S.k = 9 * Math.min(1, near.t / 2.5) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
+    const S = C.jet?.moment?.blasts?.[3]; if (S) { if (near) { S.seed = -7; S.born = C.now; S.k = 15 * Math.min(1, near.t / 2.5) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
   }
   // The sea burns behind him as well when he is low over it
   _stir() {
