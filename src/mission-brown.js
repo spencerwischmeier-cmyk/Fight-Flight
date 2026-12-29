@@ -29,14 +29,14 @@ export const BROWN = {
       goal: 'Look at the boats', plan: 'Go low past five boats, and see who they are', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'Boats ahead: go low past each', say: 'a41Go' },
-      tips: [{ at: 17, say: 'v41Deep' }],
-      done: { toast: 'That arm is quiet', say: 's41Who' }, rest: 1.5,
+      tips: [{ at: 31, say: 'v41Deep' }],
+      done: { toast: 'That arm is quiet' }, rest: 1.5,
     },
     {
       goal: 'Two arms at once', plan: 'Two more arms, to the west, both at once', mood: null,
       objective: { type: 'job' }, at: { ...D(1500, 15800), y: 420, toward: D(-3300, 15000) },
       start: { toast: 'West: five boats, two arms', say: 'a41Arms' },
-      tips: [{ at: 26, say: 'h41First' }],
+      tips: [{ at: 7, say: 's41Who' }, { at: 26, say: 'h41First' }],
       done: { toast: 'Both arms are quiet' }, rest: 2,
     },
     {
@@ -73,14 +73,14 @@ export class Brown extends Reed {
   // He went by low, and what lay under the nets is there for everybody to see
   _look(b) {
     b.known = b.looked = true; b.nets = 0; b.roll = 0; this.looked++; this.tell.beep?.(660, 0.08, 0.1); const C = this.C; for (let i = 0; i < 9; i++) { _v.copy(b.pos).setY(b.y + 0.6 + Math.random() * 1.4); _v.x += (Math.random() - 0.5) * 12; _v.z += (Math.random() - 0.5) * 12; C._spawn?.('foam', _v, (Math.random() - 0.5) * 12 + C.player.fwd.x * 26, 2 + 4 * Math.random(), (Math.random() - 0.5) * 12 + C.player.fwd.z * 26, 0.9, 0.8, 3.2); }
-    if (b.theirs) { b.angry = 0.7; this.tell.toast('Guns under the nets', 'bad'); if (!this.first) { this.first = true; this.once('v41Guns', 6, 0.3, 6); } }
+    if (b.theirs) { b.angry = 0.7; this.tell.toast('Guns under the nets', 'bad'); if (!this.first) { this.first = true; this.once('v41Guns', 7, 0.3, 13); } }
     else { b.wave = 1; this.tell.toast(b.name === 'Stilt' ? 'Fishermen. And one of them is angry' : 'Fishermen', 'good'); if (b.name === 'Stilt') this.once('s41Awning', 6, 0.8, 9); }
   }
   innocent(b, how) {
     this.hurt++; const left = this.limit - this.hurt; this.tell.toast(left > 0 ? `A fishing boat is hit: ${left} more and it is over` : 'Too many fishermen are hurt', 'bad'); this.once(this.hurt === 1 ? 's41Hurt' : 'a41Hurt', 8, 0.5, 6); if (b && !b.known) { b.known = true; } if (left <= 0) this.facts.failed = 'fishers'; void how;
   }
   step(dt, n) {
-    const f = this.facts, P = this.C.player, L = this.list ?? []; this.boats.update(dt, b => { this.sunk++; if (b.kind === 'longboat' && this.sunk === 2) this.once('v41Half', 5, 1, 8); if (b === this.tug) this._cut(); if (b === this.barge) this._boom(); }); if (f.failed) return;
+    const f = this.facts, P = this.C.player, L = this.list ?? []; this.boats.update(dt, b => { this.sunk++; if (b.kind === 'longboat' && this.sunk === 3) this.once('v41Half', 5, 1, 13); if (b === this.tug) this._cut(); if (b === this.barge) this._boom(); }); if (f.failed) return;
     let open = 0;
     for (const b of L) {
       const d = this.far(b.pos); if (!b.known && !b.dead) { if (this.boats.washed(b, this.wide, this.tall)) this._look(b); else if (!b.theirs && d < this.m.look.wave) b.wave = 1; }

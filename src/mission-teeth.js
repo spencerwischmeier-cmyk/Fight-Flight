@@ -31,13 +31,13 @@ export const TEETH = {
       objective: { type: 'job' },
       start: { toast: 'Four of them, behind the stones', say: 'a44Go' },
       tips: [{ at: 11, say: 'a44Low' }],
-      done: { toast: 'Two of the four are down', say: 'v44Two' }, rest: 3,
+      done: { toast: 'Two of the four are down', say: 'v44Two' }, rest: 6,
     },
     {
       goal: 'The third', plan: 'The other two hunt together', mood: null,
       objective: { type: 'job' }, at: { ...G(5900, -5200), y: 520, toward: G(9200, -3200) },
       start: { toast: 'One of them flies in the open', say: 'l44Bait' },
-      tips: [{ at: 6, say: 'v44Bait' }],
+      tips: [{ at: 9, say: 'v44Bait' }],
       done: { toast: 'One left' }, rest: 2,
     },
     {

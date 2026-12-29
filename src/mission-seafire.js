@@ -31,8 +31,8 @@ export const SEAFIRE = {
       goal: 'Find the wakes', plan: 'Find the barges by their wakes, and sink them', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'Look for light on the water', say: 'a45Go' },
-      tips: [{ at: 10, say: 's45Burns' }, { at: 22, toast: 'Too dark to lock? Drop a flare' }],
-      done: { toast: 'The first row is gone', say: 'a45First' }, rest: 2,
+      tips: [{ at: 7, say: 's45Burns' }, { at: 22, toast: 'Too dark to lock? Drop a flare' }],
+      done: { toast: 'The first row is gone', say: 'a45First' }, rest: 3.5,
     },
     {
       goal: 'The second row', plan: 'Three more. Look before you fire', mood: null,
@@ -82,7 +82,7 @@ export class Fire extends Reed {
   innocent(b) { if (b.people) this.facts.failed = 'people'; }
   lit(p) { for (const f of this.lights) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.D.light) return true; return false; }
   _lamps(dt) {
-    const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); if (this.phase < 2 && (this.list ?? []).some(b => !b.dead && this.lit(b.pos))) this.once('v45Lit', 6, 0.6, 6); } }
+    const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); if (this.phase < 2 && (this.list ?? []).some(b => !b.dead && this.lit(b.pos))) this.once('v45Lit', 6, 0.6, 13); } }
     let near = null, bd = 7000; for (let i = this.lights.length - 1; i >= 0; i--) { const f = this.lights[i]; f.p.y = Math.max(110, f.p.y - 9 * dt); if ((f.t -= dt) <= 0) { this.lights.splice(i, 1); continue; } const d = f.p.distanceTo(P.pos); if (d < bd) { bd = d; near = f; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 11 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.35) C._spawn?.('smoke', f.p, 2, 5, 1, 3, 3, 12); }
     const S = C.jet?.moment?.blasts?.[3]; if (S) { if (near) { S.seed = -7; S.born = C.now; S.k = 15 * Math.min(1, near.t / 2.5) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
   }
@@ -94,14 +94,14 @@ export class Fire extends Reed {
     const f = this.facts, C = this.C, P = C.player; this._lamps(dt); this._stir(); this.boats.update(dt, b => this._lost(b)); if (f.failed) return;
     for (const b of this.list ?? []) {
       if (b.dead || !b.e && !b.people) continue; const d = this.far(b.pos), seen = !P.dead && (d < this.near1 || this.lit(b.pos) || b.lampOn), kept = C.missiles.some(m => m.alive && m.mine && m.target === b.e); if (b.e) { if (seen) b.seenT = 2.4; else b.seenT = (b.seenT ?? 0) - dt; if (b.seenT > 0 || kept) this.boats.dark(b, false); else this.boats.dark(b, true); }
-      if (!b.known && !P.dead && (d < 1900 || (d < 3300 && this.pt > 12)) && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; this.once('a45Flare', 6, 1.5, 9); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
+      if (!b.known && !P.dead && (d < 1900 || (d < 3300 && this.pt > 12)) && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; if (!this.lights.length && this.phase < 2) this.once('a45Flare', 6, 1.5, 12); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
     }
     if (n < 2) { f.total = this.want.length; f.done = this.want.filter(b => b.dead).length; f.complete = f.done >= f.total && this.pt > 1; if (n === 0 && this.pt > 30) this.once('h45Quiet', 5, 0, 9); return; }
     this._line(dt, f);
   }
   _lost(b) {
     this.sunk++; const C = this.C, p = b.pos, q = _v.copy(p); if (b.people) { this.facts.failed = 'people'; return; } if (b.kind !== 'barge') { if (b.kind === 'tug') for (const x of this.list) if (x.road && !x.dead && x.kind === 'barge') { x.speed = 1.2; } return; }
-    C.groundBlast?.(q.setY(p.y + 4), 3.2, true); this.tell.boom?.(q, 1); const at = p.clone(); [0.3, 0.8, 1.5].forEach((t, i) => this.after3(t, () => { _w.set(at.x + Math.cos(i * 2) * 24, at.y + 8 + i * 6, at.z + Math.sin(i * 2) * 24); C.groundBlast?.(_w, 2.3 - i * 0.3, i < 1); C.explode?.(_w, 2); })); this.boats.blast(at, 105, 100); const d = this.far(at); if (d < 230 && !C.player.dead) C._hurt?.(Math.round(30 * (1 - d / 280)), 'blast'); if (this.sunk < 4) this.once('w45Boom', 4, 1, 6);
+    C.groundBlast?.(q.setY(p.y + 4), 3.2, true); this.tell.boom?.(q, 1); const at = p.clone(); [0.3, 0.8, 1.5].forEach((t, i) => this.after3(t, () => { _w.set(at.x + Math.cos(i * 2) * 24, at.y + 8 + i * 6, at.z + Math.sin(i * 2) * 24); C.groundBlast?.(_w, 2.3 - i * 0.3, i < 1); C.explode?.(_w, 2); })); this.boats.blast(at, 105, 100); const d = this.far(at); if (d < 230 && !C.player.dead) C._hurt?.(Math.round(30 * (1 - d / 280)), 'blast'); if (this.sunk < 4) this.once('w45Boom', 5, 1, 12);
   }
   // ---- the line for Drover: fourteen places on the water, each bright while it still burns from his passing
   _line(dt, f) {
