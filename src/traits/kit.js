@@ -62,3 +62,17 @@ export class Plates {
 }
 // One instanced mesh of it in the fight's own material (one draw, and only while something of it is in the sky), hidden, in the scene
 export function flock(T, geo, n) { const m = T.C._many(geo, n); m.userData.trait = true; m.castShadow = false; m.name = 'trait'; T.scene?.add(m); return m; }
+// His own aircraft made of light: the far shape of it (the one a wingman in it wears), bright at its edges and nearly nothing in its middle. (color; core, edge: how much light in the middle, at the edges)
+export class Shell {
+  constructor(T, color, core = 0.012, edge = 0.62) {
+    this.T = T; this.shape = null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -8, -5, 0, 5, 5, 0, 5, 0, 0, -8, 0, 0.6, 6, -5, 0, 5, 0, 0, -8, 5, 0, 5, 0, 0.6, 6], 3)); g.computeVertexNormals();
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uTint: { value: new THREE.Vector3(...color) }, uCore: { value: core }, uEdge: { value: edge } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform float uK, uCore, uEdge; uniform vec3 uTint; varying vec3 vN, vV; void main() { float e = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(uTint * (uCore + uEdge * e * e * e) * uK, 1.0); }' }));
+    Object.assign(this.mesh, { name: 'trait', visible: false, frustumCulled: false, renderOrder: 7 }); this.mesh.userData.trait = true; this.first = g; T.scene?.add(this.mesh);
+  }
+  dress() { const T = this.T, id = T.game.jet?.airframeId ?? T.game.progress?.flying?.id; if (!id || this.shape === id) return; let F = null; try { F = T.C._friendKind?.(id); } catch (e) { /* the dart does */ } if (F?.mesh?.geometry?.attributes?.position) { this.mesh.geometry = F.mesh.geometry; this.shape = id; } }
+  put(pos, quat, k) { const m = this.mesh; m.visible = k > 0.01; if (!m.visible) return; m.position.copy(pos); m.quaternion.copy(quat); m.material.uniforms.uK.value = k; }
+  off() { this.mesh.visible = false; }
+  gone() { this.mesh.removeFromParent(); this.mesh.material.dispose(); this.first.dispose(); }
+}

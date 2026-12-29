@@ -29,7 +29,7 @@ export default T => {
       if (mslT <= 0 && d > 600 && d < 3600 && c > 0.93) { mslT = 5.5; const m = C._offRail(C._launch(_a.copy(e.pos).addScaledVector(e.fwd, 2), e.fwd, e.speed + 40, foe, true, true, null), 0.18); if (m) { m.dmg = 50; m.quiet = true; } }
     },
     glow(S) { if (lit > 0) { const t = e ? e.pos : null; if (t) for (let i = 0; i < 3; i++) { _a.copy(T.P.pos).lerp(t, (1 - lit) * 0.7 + i * 0.12); S.add(_a, 1.2, 1.5 * lit, 5 * lit, 3.4 * lit, 0, 0, 0); } } },
-    hud(hud, camera) { if (!e?.alive) return; const p = hud._project(e.pos, camera); if (!p.on) return; const g = hud.g; g.save(); g.lineWidth = 2; g.strokeStyle = g.fillStyle = '#8ce2be'; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); g.stroke(); g.font = '600 11px "Saira", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(`YOURS ${Math.ceil(T.left)}`, p.x, p.y + 27); g.restore(); },
+    hud(hud, camera) { if (!e?.alive) return; const p = hud._project(e.pos, camera); if (!p.on) return; const g = hud.g; g.save(); g.lineWidth = 2; g.strokeStyle = g.fillStyle = '#8ce2be'; g.beginPath(); g.arc(p.x, p.y, 16, 0, 7); g.stroke(); g.font = '600 11px "Saira", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(`YOURS ${Math.ceil(T.left)}`, p.x + 21, p.y + 4); g.restore(); },
     get turned() { return e; },
   };
 };

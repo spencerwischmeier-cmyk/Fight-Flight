@@ -197,7 +197,7 @@ function draw() {
   combat.prepare(camera);
   shadows(); if (shut) hallOnly.hide();
   if (photo?.on) jet.render(renderer, camera, world, !combat.player.dead, false);      // (photo mode: always from outside)
-  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead, rig.mode === 'cockpit');
+  else jet.render(renderer, camera, world, rig.mode !== 'nose' && !combat.player.dead && !(game.traits?.hides && rig.mode !== 'cockpit'), rig.mode === 'cockpit');
   if (shut) hallOnly.show();
   // the scene is drawn: how far off each point was is of no more use, and saying so saves a phone writing it out
   const gl = renderer.getContext();
@@ -457,7 +457,7 @@ const thousands = n => (Math.abs(n) < 1000 ? String(n) : `${n < 0 ? '-' : ''}${M
 const railShown = ['', ''];
 function readouts() {
   const P = combat.player;
-  put(ui.spd, Math.round(flight.speed * 1.944));
+  put(ui.spd, Math.round(flight.speed * (1 - (flight.stand || 0)) * 1.944));
   put(ui.alt, thousands(Math.round(flight.pos.y * 3.281 / 10) * 10));
   put(ui.hdg, String(Math.round(((-flight.heading / DEG) % 360 + 360) % 360)).padStart(3, '0'));
   // Mach under the speed and G under the height: small, and amber while the pull is hard enough to tell on the pilot

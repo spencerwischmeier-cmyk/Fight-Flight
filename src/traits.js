@@ -129,6 +129,7 @@ export class Traits {
   get slow() { const s = this.on || this.kit?.slowing ? this.kit?.slow : 1; return s > 0 ? s : 1; }
 
   // how far the colour goes out of the picture and its edges darken (0 to 1: the last pass's own `uStrain`), for a trait that says so with a getter `drain`
+  get hides() { return !!(this.here && this.kit?.hides); }          // (his own aircraft is not drawn: FADE)
   get drain() { return this.kit && this.flying ? this.kit.drain ?? 0 : 0; }
 
   press() {

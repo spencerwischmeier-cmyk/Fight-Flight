@@ -114,7 +114,7 @@ export class Hud {
     const gv = Math.round((flight.g ?? 1) * 10), mv = Math.round((flight.mach ?? 0) * 100);
     if (gv !== this._gv) { this._gv = gv; this._gs = 'G ' + (gv / 10).toFixed(1); }
     if (mv !== this._mv) { this._mv = mv; this._ms = 'M ' + (mv / 100).toFixed(2); }
-    this._tape(camera, flight, -1, Math.round(flight.speed * 1.944), 10, gw, this._gs);
+    this._tape(camera, flight, -1, Math.round(flight.speed * (1 - (flight.stand || 0)) * 1.944), 10, gw, this._gs);
     this._tape(camera, flight, 1, Math.round(flight.pos.y * 3.281 / 10) * 10, 100, gw, flight.mach === undefined ? '' : this._ms);
     this._heading(camera, flight, gw);
     this._aim(camera, flight, game, gw);
