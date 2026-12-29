@@ -533,7 +533,7 @@ void main() {
   vec2 went = vUv - q, came = mix(1.0 - vUv, vUv, step(0.0, went)) / max(abs(went), 1e-5);
   float young = 1.0 / (min(came.x, came.y) + 1.5), fresh = max(uFresh * hit, young), even = max(uEven, young);
   // (a first look is grainy: it is taken a little softer, over a wider patch, and gives way to finer ones within a tenth of a second)
-  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 560.0 : 330.0, off1), soft = max(smoothstep(0.17, 0.5, fresh), close);      // (and cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
+  float close = 1.0 - smoothstep(100.0, uRays.x > 0.0 ? 560.0 : 330.0, off1), soft = max(max(smoothstep(0.17, 0.5, fresh), close), 1.0 - ok);      // (nor where there is no old picture at all: bursting out of a cloud at five hundred knots it was a sieve of dark squares for a moment. And cloud right before the eye, which has nothing fine in it: seen through its rim, sky and sea were strewn with sand)
   if (soft > 0.0) {
     vec4 wide = vec4(0.0); for (int i = 0; i < 4; i++) wide += texture(uCurr, mid1 + (vec2(i & 1, i >> 1) * 3.0 - 1.5) * step1);
     avg = mix(avg, avg * 0.45 + wide * 0.1375, soft); even = max(even, close);
@@ -704,7 +704,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   vec4 wc = vec4(0.5, 0.5, 0.5, 0.0);          // (toward the horizon even the swell is finer than a point, and no look tells anything of it)
   // (round 38: a breeze has no waves a quarter of a mile long, but the biggest square has, and from 700 m up they were what one saw: crumpled cloth, and no telling how high one was. Up there what is longer than fifty metres is taken out of it, and what is left stands the steeper)
   vec2 broad = vec2(0.0);      // (what is taken out is still there for the sun's road: it is what breaks it)
-  float fine2 = min(clamp(1.2 * lod.z - 0.4, 0.0, 1.0), max(3.7 - lod.z, 0.0)) * 0.95 * (1.0 - 0.8 * g);
+  float fine2 = min(clamp(1.2 * lod.z - 0.4, 0.0, 1.0), max(3.7 - lod.z, 0.0)) * 0.95 * (1.0 - 0.8 * g * clamp(2.2 - lod.z, 0.0, 1.0));      // (and in a gale from two thousand metres on: it was hammered leather. There its foam lies in streaks down the wind: mean, below)
   if (lod.z < 6.4) { wc = waves(W + push * INV_SEA, KC, 0.017, laid(look, KC, sides)); if (fine2 > 0.0) { vec2 qf = W + push * INV_SEA; vec4 wide1 = textureLod(uWave, vec2(dot(qf, KC) - 0.017 * uTime, dot(qf, vec2(-KC.y, KC.x))), 3.2); vec2 gone1 = (wide1.xy - 0.5) * fine2; wc.xy -= gone1; broad += 2.0 * steep.z * slopeAlong(gone1, DC); } }
   if (lod.z > 2.5 && lod.z < 6.4) {                            // (from high up two of them cross, or one would see the squares)
     vec4 w2 = waves(W - push.yx * INV_SEA, K2, 0.019, laid(look, K2, sides));
@@ -760,7 +760,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
     }
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
-    float mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
+    float mean = mix(0.006 * (1.0 + wind), 0.17 * (0.35 + 1.5 * smoothstep(0.38, 0.62, 0.6 * lane.r + 0.4 * lane.g)), g) * (1.0 + 1.6 * swell) * (1.0 - calm);
     float specks = 0.0; if (g > 0.0 && lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.09, bare + 0.33, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));

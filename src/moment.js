@@ -79,7 +79,7 @@ uniform vec3 uMoAc, uMoBc;
 uniform vec2 uMoK;
 vec3 momentCloud(vec3 p) {
   vec3 e = vec3(0.0);
-  if (uMoK.x > 0.0) { vec3 q = p - uMoA.xyz; float r2 = dot(q, q); e += uMoAc * (uMoK.x / (r2 + 500.0) * exp(-r2 * 1.5e-4)); }
+  if (uMoK.x > 0.0) { vec3 q = p - uMoA.xyz; float r2 = dot(q, q); e += uMoAc * (uMoK.x / (r2 + 420.0) * exp(-r2 * 3.2e-3)); }      // (round 38: it reached eighty metres, and the eye sits twenty behind the flames: the whole picture was brown. Now it is a glow round the aircraft and the cloud keeps its grey)
   if (uMoK.y > 0.0) { vec3 q = p - uMoB.xyz; float r2 = dot(q, q); e += uMoBc * (uMoK.y / (r2 + 2500.0 + uMoB.w) * exp(-r2 * 1.5e-6)); }
   return e;
 }`;

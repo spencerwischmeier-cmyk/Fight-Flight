@@ -39,7 +39,7 @@ void main() {
   vec3 c, way = vec3(0.0); float size, a;
   if (vGlow > 0.5) {
     if (uGlow.w < 0.01) return;
-    c = uGlow.xyz; size = 13.0 + 1.5 * sin(uTime * 31.0) + sin(uTime * 53.0); a = uGlow.w;
+    c = uGlow.xyz; size = 19.0 + 1.5 * sin(uTime * 31.0) + sin(uTime * 53.0); a = uGlow.w;
   } else if (aGo.w > 1.5) {                  // (one that streams past: aGo is how solid, how bright, how broad)
     if (uTime < aAt.w || uTime > aAt.w + 1.6) return;
     c = aAt.xyz; size = aGo.z; a = aGo.x; stream = mat3(viewMatrix) * uGoes; vGlow = -aGo.y;
@@ -78,7 +78,7 @@ varying vec4 vC;
 varying float vDist, vGlow;
 void main() {
   float r = length(vC.xy);
-  if (vGlow > 0.5) { float g = max(1.0 - r, 0.0); gl_FragColor = vec4((vec3(1.0, 0.48, 0.20) * g * g + vec3(0.9, 0.75, 0.9) * g * g * g * g * g * g) * vC.z, 0.0); return; }
+  if (vGlow > 0.5) { float g = max(1.0 - r, 0.0); gl_FragColor = vec4((vec3(1.0, 0.48, 0.20) * g * g * g * 1.15 + vec3(0.9, 0.75, 0.9) * g * g * g * g * g * g) * vC.z, 0.0); return; }
   float n = texture2D(uNoise, vC.xy * vec2(0.075, 0.045) + vec2(vC.w * 7.31, vC.w * 3.17)).g;
   if (vGlow < 0.0) {      // (a wisp in the cloud's own air: a thicker or a thinner place in it, so its colour is the cloud's own just here; torn along the way it goes by)
     float t = texture2D(uNoise, vC.xy * vec2(0.06, 0.05) + vec2(vC.w * 5.17, vC.w * 9.43)).r, m = max(1.0 - r * r, 0.0);
