@@ -21,7 +21,7 @@ import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, kindOf, greatOf, figuresOf, hangs } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, siteOf, kindOf, greatOf, figuresOf, hangs } from './briefing-marks.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
@@ -109,7 +109,7 @@ export function installTable({ renderer, world, post }) {
   function dot(x, y, c, k) { for (let i = 0; i < 4; i++) { P8[i * 2] = x + (i & 1 ? 7 : -7); P8[i * 2 + 1] = y + (i & 2 ? 7 : -7); } quad(P8, DOT, c, k); }
 
   // ---- a cue comes up
-  const UNIT = 0.07, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
+  const UNIT = 0.082, pathOf = (P, smooth) => { const c = P.length > 2 && smooth ? new THREE.CatmullRomCurve3(P, false, 'centripetal').getPoints(Math.min(160, P.length * 14)) : P; const long = [0]; for (let i = 1; i < c.length; i++) long.push(long[i - 1] + c[i].distanceTo(c[i - 1])); return { c, long, all: long[long.length - 1] || 1 }; };
   const along = (w, k, o, dir) => { const s = clamp(k, 0, 1) * w.all; let i = 1; while (i < w.c.length - 1 && w.long[i] < s) i++; const a = w.c[i - 1], b = w.c[i], t = (s - w.long[i - 1]) / Math.max(1e-6, w.long[i] - w.long[i - 1]); if (dir) dir.subVectors(b, a); return o.lerpVectors(a, b, t); };
   // Its sounds (src/sounds.js; a name that is not there yet is silent). The hum under them is the sound part's own, for as long as the table is up.
   // No two of them fall within a tenth of a second: the same one again is the same one, another waits its turn (three at the most).
@@ -121,7 +121,7 @@ export function installTable({ renderer, world, post }) {
     const m = { c, dim: 1, off: 0, age: 0, parts: [], names: [], side: c.side ?? '', line, born: clock }, col = COLOUR[m.side] ?? COLOUR[''], add = (g, set) => { root.add(g); m.parts.push({ g, set }); return g; };
     let way = null;
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
-    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 2.4 : 1.9, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
+    if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); if (c.side === 'me') { const r = wayOf(way.c, way.all, (x, z) => land_(x, z), u); add(r, (k, age) => r.userData.set(k, c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6))); m.run = r.userData.run; seen_(m, c, way); } else { const r = ribbons([way.c], col, u, { w: 1.35, dash: 0.030 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * 0.8; }); m.run = r.material.uniforms.uRun; } }
     if (c.units) {
       const q = c.units, ship = /ship|cargo|cruiser|sub|escort/.test(q.shape), g = flightOf(q, col, u, UNIT, kindOf(c, mid_())), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
@@ -134,7 +134,7 @@ export function installTable({ renderer, world, post }) {
         if (bang) { const a = (t - goes * 0.97) * loop / 1.1; bang.visible = a > 0 && a < 1 && s > 0; bang.material.uniforms.uAge.value = clamp(a, 0, 1); bang.material.uniforms.uOn.value = bang.visible ? k : 0; }
         along(w, f, g.position, dir); if (dir.x || dir.z) g.rotation.y = Math.atan2(-dir.z, dir.x); if (q.swarm) g.rotation.y = age * 0.14; else if (!ship) g.position.y += Math.sin(age * 0.9 + seed) * 0.002;
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
-        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.4 + eye.d * 0.42, 1, 1.8)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
+        g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.5 + eye.d * 0.45, 0.9, 2) * (1 + 0.22 * (m.big = (m.big ?? 0) + ((m.line === line && !over ? 1 : 0) - (m.big ?? 0)) * 0.05))); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
         g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
       if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]); hang(m, c, col, add);
     }
@@ -150,14 +150,22 @@ export function installTable({ renderer, world, post }) {
       add(pole, (k, age) => { const b = Math.max(0, 1 - (age % 1.5) * 1.6); pole.material.uniforms.uOn.value = k * (0.3 + 0.7 * b); ring.material.uniforms.uPulse.value = Math.min(1, (age % 1.5) / 1.4); ring.material.uniforms.uOn.value = k * 0.75; spark.material.uniforms.uOn.value = k * b * b * 0.85; }); add(ring, () => {}); add(spark, () => {}); if (c.beacon.name) name(m, c.beacon.name, [spark.position.clone()]); }
     if (c.lamps) { const L = c.lamps.map(q => { const o = place(q.at[0], q.at[1], q.up ?? 60 + heightAt(q.at[0], q.at[1])); return { x: o.x, y: Math.max(o.y, 0.012), z: o.z, to: q.to, r: q.r * K(), dies: q.dies }; }), g = lampsOf(L, [2.5, 1.25, 0.72], u); add(g, k => { g.material.uniforms.uOn.value = k; g.material.uniforms.uDark.value = ease(struck); }); if (c.name) name(m, c.name, L.map(q => new V(q.x, q.y + 0.01, q.z))); }
     if (c.storm) { const g = stormOf(c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = c.storm.up ?? 0.10; add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
-    if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
-      m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
+    if (c.sites) { const spots = [], P = c.sites.map(q => place(q[1], q[2], heightAt(q[1], q[2]))), near = Math.min(...P.flatMap((p, i) => P.slice(i + 1).map(q => p.distanceTo(q))), 0.06), s = clamp(near * 0.8, 0.026, 0.044); c.sites.forEach(([kind, x, z], i) => {
+      const g = new THREE.Group(), at = P[i], old = new THREE.Mesh(siteShape(kind), siteLook(col, u)), up = new V(at.x, at.y + s * 0.5, at.z); let real = null, n = 0; g.position.copy(at); g.rotation.y = (x * 0.7 + z) % 6.28; old.renderOrder = 4; g.add(old); spots.push(up);
+      m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { if (!real && n++ % 15 === 0 && (real = siteOf(kind, col, u, s))) { g.remove(old); old.material.dispose(); g.add(real); up.y = at.y + real.userData.high * 0.8; } const big = clamp(0.5 + eye.d * 0.42, 0.85, 1.7), k_ = real ? big : s * 0.4 * big; g.scale.set(k_, k_ * Math.max(0.02, ease(age * 1.8)), k_); if (kind === 'radar') g.rotation.y = T.value * 0.5; if (real) real.userData.set(k, g.hurt ?? 0); else { old.material.uniforms.uOn.value = k; old.material.uniforms.uHurt.value = g.hurt ?? 0; } }); });
       if (c.name) name(m, c.name, spots); }
     if (c.note && c.at && !(hot.test(c.note) && greatOf(plan, mid_())?.stays)) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
     if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
     marks.push(m); if (!still && !c.tale && !c.told && !c.best) { const big = c.units || c.ring || c.sites || c.dome || c.beacon || c.lamps; chime(m.side === 'foe' || c.lamps ? 'markFoe' : m.side === 'goal' || c.beacon ? 'markGoal' : 'markFriend', (big ? 1 : c.path || c.storm ? 0.6 : 0.4) * (clock - rang < 0.5 ? 0.45 : 1)); rang = clock; if (c.storm || (c.dome && m.side === 'foe')) chime('tableScan', 0.8); } else if (!still && c.best?.wave) chime('tableScan', 0.45);      // (everything that comes up is heard: a place's name and a way by themselves softly)
+  }
+  // Where his way first comes within reach of what looks for him or shoots at him: a gate across it, and what it means. (Low ways go under what only sees)
+  const land_ = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value, REACH = { gun: 2600, missile: 4200 };
+  function seen_(m, c, way) {
+    if (!c.units || telling || marks.some(n => n.gate)) return; const all = plan.lines.flat().filter(o => o.side !== 'me' && o.side !== 'friend'), high = Math.max(c.h ?? 0, ...c.path.map(q => q[2] ?? 0)), R = [...(high > 220 ? all.filter(o => o.dome && !o.dome.on).map(o => [...o.dome.at, o.dome.r, 'They see you from here']) : []), ...all.flatMap(o => (o.sites ?? []).filter(s => REACH[s[0]]).map(s => [s[1], s[2], REACH[s[0]], 'Their guns reach this far']))].map(([x, z, r, t]) => [place(x, z), r * K(), t]);
+    let first = null; for (let i = 0; i < way.c.length && !first; i++) for (const [p, r, t] of R) if (Math.hypot(way.c[i].x - p.x, way.c[i].z - p.z) < r) { first = [i, t]; break; } if (!first || first[0] < 3) return;
+    const p = way.c[first[0]], g = ringOf(0.030, COLOUR.goal, u, -1, 0.10), t0 = way.long[first[0]] / way.all; m.gate = true; g.position.copy(p); m.parts.push({ g, set: (k, age) => { g.material.uniforms.uOn.value = k * ease((age - (c.draws ?? 1.6) * t0) * 2); } }); root.add(g); const n = { c: { weak: 1 }, dim: 1, off: 0, age: 0, parts: [], names: [], side: 'goal', line: m.line, born: clock }; marks.push(n); name(n, first[1], [p.clone()]);
   }
   // The one it is all about (greatOf, src/briefing-marks.js): large over its place, from the first cue that has it on; a rival's or a great foe's stays, another's goes with the words about it. It comes as soon as its file is here.
   let great = null; const mid_ = () => (telling ? null : id), hot = /gun|engine|radar|plate|furnace|crane|launcher|turret/i;

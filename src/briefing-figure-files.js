@@ -67,4 +67,8 @@ export const FIGURES = {
   'big-winged': 'art/holo-big-winged-efcfdde8.bin',
   'big-cargo': 'art/holo-big-cargo-4bbf86ef.bin',
   'big-escort': 'art/holo-big-escort-215abac2.bin',
+  'site-gun': 'art/holo-site-gun-d156e08e.bin',
+  'site-missile': 'art/holo-site-missile-e7e72e00.bin',
+  'site-radar': 'art/holo-site-radar-d2355a16.bin',
+  'site-fuel': 'art/holo-site-fuel-fb13e448.bin',
 };
