@@ -384,7 +384,7 @@ export function installTable({ renderer, world, post }) {
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k) bay.load(); if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
     if (laid) workFigures(1.5);
-    if (laid && !ground.ready) { ground.work(2.5); const t = ground.sends(); if (t) try { renderer.initTexture?.(t); } catch { /* it goes with the first picture */ } }      // (sent while the list is still up)
+    if (laid && !ground.whole) { ground.work(2.5); const t = ground.sends(); if (t) try { renderer.initTexture?.(t); } catch { /* it goes with the first picture */ } }      // (sent while the list is still up)
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
   let fall = null, last = null, tall = 1;
@@ -408,7 +408,7 @@ export function installTable({ renderer, world, post }) {
   function step(dt) {
     clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; bay.step(dt, T.value); if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
-    else if (workFigures(3), ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
+    else if (workFigures(3), ground.work(ground.ready ? 5 : 12)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; bay.glass.visible = !(lie?.area && u.uGrow.value >= 1);
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = tall;          // (how it rises out of the table: COMES in briefing-ground.js, point by point behind the light that runs out)
     if (ground.lid) { const q = ground.lid.until, up = telling || q != null && (over || line > q || line === q && at > 2.4) ? 0 : 1, L = u.uLid.value; L.x += clamp(up - L.x, -dt / 3.2, dt / 1.2); }          // (the cloud in the valleys thins out as he speaks of what lies under it)
