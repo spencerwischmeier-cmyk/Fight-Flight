@@ -20,7 +20,7 @@ export const STEPS = {
   through: { one: 'The wall', many: 'blows', did: 'has taken a blow', row: 'Blows to the walls', why: 'A wall gave way' },
   hints: { leak: 'Fly in from the lake side, not from the valley, and level with the crest. One box in each run is enough. At the Second Step look for the lamp on the lake: without him nothing goes off any more.', down: 'Climb out over the valley after each run, and turn above the walls.' },
   goal: { island: 'Third Step', reach: 900 },
-  start: { at: { ...T(7050, 13100), y: 1330, toward: T(8330, 10500) } },
+  start: { at: { ...T(6640, 13780), y: 1300, toward: T(8330, 10500) } },
   calls: { leak: [null], lastLeak: 'a55Last', win: 'a55Win' },
   phases: [
     {
@@ -51,14 +51,14 @@ export const STEPS = {
     },
   ],
   plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '1.2|2.0', '2.1'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(7050, 13100)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(6640, 13780)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
     [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
     [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9780, -5000)), p2(T(9250, -2200)), 2500) }],
   ] }),
 };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const MANY = { easy: [4, 3, 3], normal: [5, 4, 4], hard: [6, 5, 5] }, FIRST = { easy: [66, 62, 62], normal: [54, 50, 50], hard: [44, 40, 40] }, EVERY = { easy: 38, normal: 28, hard: 21 };          // (charges on each wall; seconds to the first; and from one to the next)
+const MANY = { easy: [4, 3, 3], normal: [5, 4, 4], hard: [6, 5, 5] }, FIRST = { easy: [70, 62, 62], normal: [58, 50, 50], hard: [48, 40, 40] }, EVERY = { easy: 38, normal: 28, hard: 21 };          // (charges on each wall; seconds to the first; and from one to the next)
 export class Steps extends High {
   constructor(...a) { super(...a); const w = this.was; this.taken = w?.taken ?? 0; this.off = w?.off ?? 0; this.scratch = w?.scratch ?? 0; this.boxes = []; this.rounds = 0; this.tick = 0; this.boat = null; this.wasp = null; this.fly = (C, e, dt) => this._hang(e, dt); this.posts = w?.posts ?? 0; this.big = []; this.clean = w?.clean ?? true; }
   get dams() { return this.thing('dams'); }
