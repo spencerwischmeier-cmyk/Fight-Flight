@@ -204,7 +204,7 @@ export const BODY_FRAG = /* glsl */`
 #define LEAST 0.22
 #define THROUGH vec3(1.55, 1.30, 0.42)
 #else
-#define FINER -0.6
+#define FINER -0.3      // (at -0.6 it was as sharp again as one sees and cost three in a hundred of the whole picture: round 39)
 #define SHARP 0.95
 #define THROUGH vec3(1.18, 1.06, 0.44)
 #define LEAST 0.50      // (a crown is one thing with a little dark in it, no heap of lit balls)
@@ -229,7 +229,7 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   // (four trees by four, looked at from the side and, whoever looks down on them, from above; red and green which way the leaves face, blue how much sky they see)
-  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, FINER);      // (a size finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
+  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, FINER);      // (a little finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
 #if CROWN == 0
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), FINER), vPic.y);
 #elif CROWN == 4
@@ -242,7 +242,7 @@ void main() {
 #endif
 #if CROWN != 4
   // (from near by one point of the picture covers several of ours: there every clump of leaves is a small tree of the country's own picture of the forest, with its light side and the dark between them, and no edge is cut out with scissors)
-  float near8 = smoothstep(2.1, 0.8, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.55 * m8.b * smoothstep(0.98, 0.50, t.a); }
+  float near8 = smoothstep(2.0, 0.7, vTone); if (near8 > 0.0 && t.a > 0.08) { vec4 m8 = textureLod(uCrowns, vUv * vec2(0.42, 0.50) + vOwn.xy * 7.0, max(vTone, 0.0)) - vec4(0.498, 0.498, 0.46, 0.5); t.b += near8 * 0.62 * m8.b; t.rg += near8 * 0.72 * m8.rg * vec2(vPic.w, 1.0); t.a += near8 * 0.55 * m8.b * smoothstep(0.98, 0.50, t.a); }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
