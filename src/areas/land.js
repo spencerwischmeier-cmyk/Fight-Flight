@@ -84,11 +84,14 @@ export class GreatLand {
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
       // (sent in strips as the heights are: a megabyte and its smaller pictures in one go was a step of ten milliseconds)
       const im = function* (name, d, n, wrap) { const t = T[name] = picture('four', n); if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; } yield* send(renderer, t, [{ j0: 0, data: d }]); };
+      const stand = function* () { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); return all; };
       // (four seconds are waited for them at most; one that is not there by then is put in its place when it comes: _late)
-      const got = [null, null]; if (trees) { trees.forEach((q, k) => q.then(d => { got[k] ??= d; })); yield Promise.race([Promise.all(trees), new Promise(r => setTimeout(r, 4000))]); } if (this.dead) return; const now = [...got], late = (k, name, wrap) => { if (!now[k] && trees?.[k]) trees[k].then(d => this._late(name, d, A.trees[k][1], wrap)); }; got.fill(0);
+      const got = [null, null, null]; if (trees) { trees.forEach((q, k) => q.then(d => { got[k] ??= d; })); yield Promise.race([Promise.all(trees), new Promise(r => setTimeout(r, 4000))]); } if (this.dead) return; const now = [...got], late = (k, name, wrap) => { if (!now[k] && trees?.[k]) trees[k].then(d => this._late(name, d, A.trees[k][1], wrap)); }; got.fill(0);
       // (the country's own trees, grown leaf by leaf: tools/bakejungle.py; or, if they do not come, some worked out here)
       if (now[0]) yield* im('crowns', now[0], A.trees[0][1], true); else { yield* im('crowns', yield* carpet(), 512, true); late(0, 'crowns', true); }
-      if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); late(1, 'heads', false); } now.fill(null); yield;
+      if (now[1]) yield* im('heads', now[1], A.trees[1][1], false); else { yield* im('heads', yield* stand(), 1024, false); late(1, 'heads', false); }
+      // (...and a country may have more makes of tree for its roof, eight from the side and the same from above: scatter.js, MAKES)
+      if (A.trees?.[2]) { if (now[2]) yield* im('makes', now[2], A.trees[2][1], false); else { yield* im('makes', yield* stand(), 1024, false); late(2, 'makes', false); } } now.fill(null); yield;
     }
     if (A.bed) { yield* make('way', 'way', 512); yield* send(renderer, T.way, [{ j0: 0, data: yield* bedWay(A, H.half) }]); }
     if (A.stream) { this.where = 'worn'; if (A.shape && !A.shape.ready) { yield* takeWorn(H, document.baseURI); yield* A.shape.making(); }      // (the page itself asks for its shores: the worn land out of the same file, not worn again)
@@ -106,8 +109,8 @@ export class GreatLand {
   *_aside() { const it = makeAside(this.H, this.job = {}); let r; for (;;) { r = it.next(); if (r.done) { this.job = null; return r.value; } yield typeof r.value === 'number' ? r.value * 0.7 : r.value; } }
   *_here() { if (!this.H.near.length) this.H.near = new Uint16Array(this.H.n ** 2); const file = yield* takeWorn(this.H, document.baseURI); if (!file && this.A.shape?.making) yield* this.A.shape.making(); const it = makeHere(this.H); let r; for (;;) { r = it.next(); if (r.done) return r.value; yield (r.value ?? 0) * 0.7; } }
 
-  // the trees of a closed forest (AREA.trees: [the roof from above, sixteen trees four by four], each four greys two by two): [file, points a side], sent for at once, taken apart in slices while the numbers are made. Null: none said, or no page
-  // Two promises, one a picture; a picture that fails is asked for again. Null for one that never comes
+  // the trees of a closed forest (AREA.trees: [the roof from above, sixteen trees four by four, sixteen more], each four greys two by two): [file, points a side], sent for at once, taken apart in slices while the numbers are made. Null: none said, or no page
+  // A promise for each picture; a picture that fails is asked for again. Null for one that never comes
   _trees() {
     const files = this.A.trees; if (!files || typeof Image === 'undefined' || typeof document === 'undefined') return null;
     return files.map(([f, size]) => new Promise(done => {

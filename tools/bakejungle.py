@@ -64,11 +64,11 @@ def dome(t, R, high, n, c=(0, 0, 0), flat=2.2, boughs=9, cleft=0.9, rough=0.55, 
     if wood:
         for i in range(boughs): p = np.array([B[i, 0] * R, float(tall(np.array([B[i, 0] * R]), np.array([B[i, 1] * R]))[0][0]) - 0.35, B[i, 1] * R]) + np.asarray(c); bough(t, np.array([0, -3.2, 0]) + np.asarray(c), p, 0.20 * wood, 0.06 * wood, -0.25, tone=1.15); [bough(t, p * 0.6 + np.array([0, -1.0, 0]) * 0.4 * (rng.random() < 0.5), p + ball(1)[0] * [1.5, 0.5, 1.5], 0.08 * wood, 0.03 * wood, tone=1.15) for _ in range(3)]
 # a palm's head: fronds that bow, leaflets to both sides of each
-def star(t, c, l0, fronds=15, light=1.0):
+def star(t, c, l0, fronds=17, light=1.0):
     for i in range(fronds):
-        a = i * 2.4 + 0.3 * rng.random(); l = l0 * (0.8 + 0.4 * rng.random()); up = 0.9 * rng.random(); d = np.array([np.cos(a), 0, np.sin(a)]); q = np.array([-np.sin(a), 0, np.cos(a)]); m = 34; u = np.linspace(0.05, 1, m)
+        a = i * 2.4 + 0.3 * rng.random(); l = l0 * (0.8 + 0.4 * rng.random()); up = 0.9 * rng.random(); d = np.array([np.cos(a), 0, np.sin(a)]); q = np.array([-np.sin(a), 0, np.cos(a)]); m = 26; u = np.linspace(0.05, 1, m)
         for s in (-1, 1):
-            for v in (0.35, 0.8): P = np.asarray(c) + d * (u * l)[:, None] + np.array([0, 1, 0]) * (l0 * 0.33 * (0.4 + up) * u - l0 * 0.70 * u * u - 0.10 * l0 * v)[:, None] + q * s * v * 0.20 * l0 * (np.sin(np.pi * np.minimum(1, 0.15 + u * 0.80)))[:, None]; t.add(P, unit(q * s * 0.55 + [0, 0.9, 0] + 0 * P), unit(d * 0.6 + q * s + [0, -0.3, 0] + 0 * P), 0.085 * l0, light * (0.85 + 0.3 * rng.random(m)))
+            for v in (0.3, 0.65, 1.0): P = np.asarray(c) + d * (u * l)[:, None] + np.array([0, 1, 0]) * (l0 * 0.33 * (0.4 + up) * u - l0 * 0.70 * u * u - 0.10 * l0 * v)[:, None] + q * s * v * 0.17 * l0 * (np.sin(np.pi * np.minimum(1, 0.15 + u * 0.80)))[:, None]; t.add(P, unit(q * s * 0.55 + [0, 0.9, 0] + 0 * P), unit(d * 0.6 + q * s + [0, -0.3, 0] + 0 * P), 0.050 * l0, light * (0.70 + 0.55 * rng.random(m)))
 def under(t, R, heads=15, vines=22, light=0.72):      # what fills the wall under a crown: lower heads in its shade, and lianas
     for i in range(heads): a = i * 2.4 + rng.random(); d = R * (0.35 + 0.45 * rng.random()); y = -1.2 - 4.4 * rng.random(); r = 0.7 + 0.8 * rng.random(); lobe(t, (np.cos(a) * d, y, np.sin(a) * d), (r * 1.2, r * 0.8, r * 1.2), int(34 * r * r), 12, light=light)
     for i in range(vines): a = rng.random() * 6.283; d = R * (0.55 + 0.4 * rng.random()); vine(t, (np.cos(a) * d, 0.6 - 2.5 * rng.random(), np.sin(a) * d), 1.6 + 4.0 * rng.random(), tone=0.7)
@@ -76,23 +76,23 @@ def under(t, R, heads=15, vines=22, light=0.72):      # what fills the wall unde
 # the eight of the roof: each a make of its own. About 12 m across here, the page draws them 7 to 26 (scatter.js, MAKES)
 def roof_tree(kind, skirt=True):
     t = Tree(); R = 5.2
-    if kind == 0:   dome(t, 5.9, 3.4, 1500, (0, 1.4, 0), flat=2.4, boughs=12, cleft=0.55, rough=0.5); s = 1            # a broad one, its roof hardly parted
+    if kind == 0:   dome(t, 5.6, 3.4, 1500, (0, 1.4, 0), flat=2.4, boughs=12, cleft=0.55, rough=0.5); s = 1            # a broad one, its roof hardly parted
     elif kind == 1: dome(t, 5.4, 4.9, 1700, (0, 0.2, 0), flat=2.0, boughs=6, cleft=0.35, rough=0.38, each=0.3, leaves=20, size=(0.06, 0.11), fan=0.36, loose=0.45); s = 1      # small, dense, round, dark
     elif kind == 2:   # feathery: flat plates of small leaves, one over the other, with air between them
         for i in range(15):
             a = i * 2.4 + 0.7 * rng.random(); d = 4.5 * ((i + 0.3) / 15) ** 0.6; p = np.array([np.cos(a) * d, 4.2 - 0.16 * d * d + 0.8 * rng.normal(), np.sin(a) * d]); r = 1.3 + 1.0 * rng.random(); bough(t, (0, -2.6, 0), p - [0, 0.2, 0], 0.15, 0.05, -0.3, tone=1.1); n = int(52 * r * r); b = rng.random(n) * 6.283; o = np.sqrt(rng.random(n)) * r * (1 + 0.22 * np.sin(5 * b + i) + 0.12 * np.sin(11 * b)); C = p + np.column_stack([np.cos(b) * o, -0.10 * o * o + 0.10 * rng.normal(size=n), np.sin(b) * o]); sprays(t, C, unit(np.column_stack([0.25 * np.cos(b) * o / r, np.ones(n), 0.25 * np.sin(b) * o / r]) + 0.12 * rng.normal(size=(n, 3))), 20, (0.05, 0.09), 0.40, 1.05, 0.35, 0.1)
         s = 1
     elif kind == 3:   # an open one: rosettes of great leaves at the ends of pale boughs
-        for i in range(24):
-            a = i * 2.4 + 0.8 * rng.random(); d = 4.9 * ((i + 0.5) / 24) ** 0.55; p = np.array([np.cos(a) * d, 4.0 - 0.15 * d * d + 0.9 * rng.normal(), np.sin(a) * d]); bough(t, (0, -3, 0), p, 0.15, 0.06, 0.4, tone=1.5)
-            for j in range(3): c = p + ball(1)[0] * [0.9, 0.4, 0.9] * (j > 0); m = 11; b = np.arange(m) * 2.4 + rng.random(); o = 0.30 + 0.5 * rng.random(m); t.add(c + np.column_stack([np.cos(b) * o, 0.25 - 0.5 * o * o, np.sin(b) * o]), unit(np.column_stack([np.cos(b) * 0.5, np.full(m, 1.0), np.sin(b) * 0.5])), unit(np.column_stack([np.cos(b), np.full(m, -0.25), np.sin(b)])), 0.34, 0.9 + 0.35 * rng.random(m))
+        for i in range(30):
+            a = i * 2.4 + 0.8 * rng.random(); d = 4.9 * ((i + 0.5) / 30) ** 0.55; p = np.array([np.cos(a) * d, 4.0 - 0.15 * d * d + 0.9 * rng.normal(), np.sin(a) * d]); bough(t, (0, -3, 0), p, 0.15, 0.06, 0.4, tone=1.5)
+            for j in range(5): c = p + ball(1)[0] * [0.9, 0.5, 0.9] * (j > 0); m = 10; b = np.arange(m) * 2.4 + rng.random(); o = 0.18 + 0.36 * rng.random(m); t.add(c + np.column_stack([np.cos(b) * o, 0.25 - 0.5 * o * o, np.sin(b) * o]), unit(np.column_stack([np.cos(b) * 0.5, np.full(m, 1.0), np.sin(b) * 0.5])), unit(np.column_stack([np.cos(b), np.full(m, -0.25), np.sin(b)])), 0.20, 0.85 + 0.40 * rng.random(m))
         s = 0.8
     elif kind == 4:   # two or three heads grown over with creepers: humps under a blanket
         for x, z, y, r in [(1.5, 0.4, 1.2, 3.4), (-2.4, 0.9, -0.3, 2.9), (-0.3, -2.4, 0.1, 2.7)]: dome(t, r, 3.6, int(75 * r * r), (x, y, z), flat=1.8, boughs=4, cleft=0.3, rough=0.5, each=0.3, size=(0.09, 0.16), loose=0.5)
         for i in range(80): a = rng.random() * 6.283; d = 3.4 + 1.6 * rng.random(); vine(t, (np.cos(a) * d, 1.6 - 1.8 * rng.random(), np.sin(a) * d), 1.0 + 2.6 * rng.random(), 2.0, 0.2, 1.0)
         s = 1
     elif kind == 5:   # a stand of palms
-        for i in range(6): a = i * 2.4 + rng.random(); d = 3.5 * (i / 5.0) ** 0.6; c = (np.cos(a) * d, 3.6 - 1.5 * rng.random() - 0.12 * d * d, np.sin(a) * d); star(t, c, 2.5 + 0.6 * rng.random()); bough(t, (c[0] * 0.8, -6, c[2] * 0.8), c, 0.13, 0.10, tone=1.2, crook=0.03)
+        for i in range(10): a = i * 2.4 + rng.random(); d = 4.2 * (i / 9.0) ** 0.6; c = (np.cos(a) * d, 4.2 - 2.2 * rng.random() - 0.08 * d * d, np.sin(a) * d); star(t, c, 1.8 + 0.6 * rng.random()); bough(t, (c[0] * 0.8, -6, c[2] * 0.8), c, 0.13, 0.10, tone=1.2, crook=0.03)
         dome(t, 4.6, 1.6, 500, (0, -1.8, 0), boughs=6, light=0.62); s = 0.9
     elif kind == 6:   # half bare: grey boughs, leaves here and there
         for i in range(13):
@@ -108,8 +108,8 @@ def roof_tree(kind, skirt=True):
 # the four that stand out of it, a little over the others (scatter.js: three in four of the `giants`)
 def great_tree(kind, skirt=True):
     t = Tree()
-    if kind == 0:   dome(t, 6.0, 2.7, 1900, (0, 1.9, 0), flat=2.8, boughs=10, cleft=1.5, rough=0.45, each=0.5, leaves=22, size=(0.055, 0.105), fan=0.38, wood=1)      # parted into its great boughs
-    elif kind == 1: dome(t, 6.1, 1.5, 1700, (0, 2.9, 0), flat=3.6, boughs=16, cleft=0.7, rough=0.40, each=0.25, thin=0.25, deep=0.2, leaves=20, size=(0.05, 0.095), fan=0.38, loose=0.4, wood=1)      # flat as a table
+    if kind == 0:   dome(t, 5.6, 2.7, 1900, (0, 1.9, 0), flat=2.8, boughs=10, cleft=1.5, rough=0.45, each=0.5, leaves=22, size=(0.055, 0.105), fan=0.38, wood=1)      # parted into its great boughs
+    elif kind == 1: dome(t, 5.7, 1.5, 1700, (0, 2.9, 0), flat=3.6, boughs=16, cleft=0.7, rough=0.40, each=0.25, thin=0.25, deep=0.2, leaves=20, size=(0.05, 0.095), fan=0.38, loose=0.4, wood=1)      # flat as a table
     elif kind == 2: dome(t, 5.8, 3.2, 1500, (0, 1.5, 0), flat=1.9, boughs=8, cleft=1.1, rough=0.85, thin=0.75, each=0.9, leaves=22, size=(0.07, 0.13), wood=1.3)      # ragged, with holes in it
     else:
         dome(t, 5.4, 4.6, 1900, (0, 0.6, 0), flat=2.0, boughs=9, cleft=0.8, rough=0.55, leaves=20, size=(0.06, 0.115), fan=0.38)                                      # high, hung with lianas
@@ -232,10 +232,10 @@ def head(L, deg, mid=(0.0, 0.0), gain=1.15):
     return np.dstack([g, c])
 
 def heads():
-    rows = [[head(great_tree(k), 14, (0, -0.6)) for k in range(4)], [head(great_tree(k, False), 68, (0, 0.9)) for k in range(4)], [head(giant(k), 8, (0, -0.30)) for k in range(4)], [head(bank(k), 5, (0, -0.4)) for k in range(4)]]
+    rows = [[head(great_tree(k), 14, (0, -0.6)) for k in range(4)], [head(great_tree(k, False), 68, (0, 0.45)) for k in range(4)], [head(giant(k), 8, (0, -0.30)) for k in range(4)], [head(bank(k), 5, (0, -0.4)) for k in range(4)]]
     return np.vstack([np.hstack(r) for r in rows])      # (row 0 of the numbers is the foot of the lowest tree: the page reads it from below, as here)
 def crowns():      # eight from the side, the same eight from above
-    side = [head(roof_tree(k), 14, (0, -0.6)) for k in range(8)]; top = [head(roof_tree(k, False), 68, (0, 0.9)) for k in range(8)]
+    side = [head(roof_tree(k), 14, (0, -0.6)) for k in range(8)]; top = [head(roof_tree(k, False), 68, (0, 0.45)) for k in range(8)]
     return np.vstack([np.hstack(side[:4]), np.hstack(side[4:]), np.hstack(top[:4]), np.hstack(top[4:])])
 # 240 m of roof. No net of places: the great ones first, wherever they do not stand in each other, then the middling, then small ones into what is left, and here and there nothing: a dark hole
 #   (what tone a tree is of, its alpha, says its make as well: the page's colours are read off it, delta-roof.js)
