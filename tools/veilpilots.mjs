@@ -51,7 +51,7 @@ export function veilPilots(T) {
   };
   // The Ferryman: whatever can be hit now, in and away over it; out of its great blows as he is told (the slower he is the later); 'proud': he stays
   by['the-ferryman'] = how => {
-    const J = M().job, run = M().run, F = J.F, B = game.boss, b = B?.b; if (!F || run.phase <= 0) { go(F?.pos ?? M().goal, 330); inp.boost = 0; hills(90); return; } if (run.phase >= 4 || F.phase === 'falling') { const a = J.t * 0.1; go({ x: F.pos.x + Math.cos(a) * 1900, z: F.pos.z + Math.sin(a) * 1900 }, 520); inp.boost = 0; hills(); return; }
+    const J = M().job, run = M().run, F = J.F, B = game.boss, b = B?.b; if (!F || run.phase <= 0) { along(J.constructor.UP); inp.boost = 0; return; } if (run.phase >= 4 || F.phase === 'falling') { const a = J.t * 0.1; go({ x: F.pos.x + Math.cos(a) * 1900, z: F.pos.z + Math.sin(a) * 1900 }, 520); inp.boost = 0; hills(); return; }
     const kind = b?.B.kind, late = (1 - skill().stick) * 3.4;
     if (b && how !== 'proud' && b.t > late) { if (kind === 'flood' && P.y - F.water < 330) { toward({ x: P.x + f.forward.x * 900, y: 760, z: P.z + f.forward.z * 900 }); inp.boost = 1; return; } if (kind === 'sky' && P.y - F.water > 235) { toward({ x: P.x + f.forward.x * 1100, y: G(P.x, P.z) + 95, z: P.z + f.forward.z * 1100 }); hills(60); return; } if (kind === 'line') { inp.x = 1; inp.y = 0.8; hills(100); return; } }
     const L = F.slots.filter(e => e.alive && e.fort.kind !== 'x' && (run.phase !== 1 || e.fort.kind !== 'engine')), jet = near(jets().filter(e => !e.fort), P, 1500); if (jet && !L.length) { dog(jet); hills(); return; }
