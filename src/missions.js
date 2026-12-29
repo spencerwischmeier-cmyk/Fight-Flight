@@ -1554,7 +1554,7 @@ export function install() {
   saved = readSaved(game.store.get(SAVE, '')); caughtUp = false;
   { const was = game.store.get(KEPT, ''); if (was) try { kept = JSON.parse(was); } catch { kept = []; } else { kept = keptOpen(saved); game.store.set(KEPT, JSON.stringify(kept)); } }
   speed = Math.max(1, parseFloat(game.params?.get('mspeed')) || 1);        // test rig: mission time runs faster
-  if (game.params?.has?.('rough')) rough(4).catch(e => console.warn('The act in the making did not come:', e));          // (?rough in the address: src/acts.js)
+  if (game.params?.has?.('rough')) rough(+game.params.get('rough') || 4).catch(e => console.warn('The act in the making did not come:', e));          // (?rough in the address, ?rough=5 for the fifth act: src/acts.js)
   ui = {
     objective: $('objective'), goal: $('ob-goal'), count: $('ob-count'), clock: $('ob-clock'), clockLabel: $('ob-clock-label'), score: $('ob-score'),
     banner: $('mission-banner'), panel: $('mission'), list: $('mission-list'), brief: $('mission-brief'), debrief: $('mission-debrief'), rows: $('mission-rows'),
