@@ -8,6 +8,7 @@ import { buildArch } from './desert-arch.js';
 import { buildRiver } from './desert-river.js';
 import { life } from './desert-life.js';
 import { LEFT } from './desert-left.js';
+import { EARTH } from '../effects.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
 const WORN = [[0.335, 0.300, 0.245], [0.275, 0.236, 0.185], [0.230, 0.150, 0.098], [0.305, 0.262, 0.200], [0.250, 0.222, 0.188]];      // (tanks that were white once: thirty years of sand and rust)
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
@@ -255,6 +256,7 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
 
 export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, ...LEFT, arch: buildArch, river: buildRiver, flames, people };
 export function* build(kit) {
+  EARTH.value.set(1.75, 1.10, 0.66); kit.later?.(() => EARTH.value.set(1, 0.82, 0.62));      // (what wheels and bombs throw up here is red sand: behind the lorries it was a string of black wool)
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up)
   // (whoever has a lamp in the town, at the wells or in the harbour lights it when he finds it dark enough: at dusk they come on one by one; the Charter's field goes by a switch)
   const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar, LEFT.tamarsFarms, LEFT.saltWorks]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);

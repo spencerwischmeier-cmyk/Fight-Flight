@@ -21,6 +21,8 @@ float cloudInFront(float dist) {
 }`;
 
 // What lights smoke: the sun and the sky apart (jet.js sets both each frame), and the air in front of it.
+// what earth thrown up looks like (rag 3: dust, clods), red green and blue: grey-brown at home, and a country whose ground is red says so while it is up
+export const EARTH = { value: new THREE.Vector3(1, 0.82, 0.62) };
 export const lights = far => ({ uSmokeSun: far.uSmokeSun ?? { value: new THREE.Vector3(1.3, 1.2, 1.05) }, uSmokeSky: far.uSmokeSky ?? { value: new THREE.Vector3(0.3, 0.36, 0.45) }, uHaze: far.uHaze ?? { value: new THREE.Vector3(0.5, 0.6, 0.7) }, uHazeB: far.uHazeB ?? { value: 0 }, uFireK: far.uFireK ?? { value: 1 }, uPuffs: wantSmoke(), ...FIRELIGHT, ...COVER });
 
 // Lets a standard three.js material (the enemy jets) fade into haze and hide behind cloud.
@@ -82,14 +84,14 @@ export class Sprites {
     g.instanceCount = 0;
     wantBurst();
     this.material = new THREE.ShaderMaterial({
-      uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uBurst: BURST, uHeat: HEAT, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
+      uniforms: { ...far, ...lights(far), uNoise: { value: noise }, uBoil: wantBoil(), uBurst: BURST, uHeat: HEAT, uEarth: EARTH, uSunView: { value: new THREE.Vector3(0, 0, 1) } },
       // what a puff is, by `rag`: 0 a clean glow; up to 1 old soft smoke, or a flame if it glows; 2 hard rolling smoke (with fire in it if it glows); 3 the same as dust, the colour of earth;
       // (0 with `shade` 1.3: a spark, a line that is bright at its head and dies away behind it)
       // 4 a jet of water, 4.4 the same of earth; 5 soft smoke whatever it does; 6 the burst of a missile (src/burst-picture.js): g is which of its pictures, r how brightly it burns, `streak` half
       // its height along the way it flew; r under 0: water thrown up, whose pictures lie behind the burst's. `seed`: which lump (its whole part) and how it is turned (the rest: let that creep and it rolls).
       vertexShader: /* glsl */`
         attribute vec4 aPos, aCol, aMisc; attribute vec3 aDir; attribute vec2 aLay;
-        uniform vec3 uSunView, uHaze, uSmokeSun, uSmokeSky; uniform float uHazeB, uFireK;
+        uniform vec3 uSunView, uHaze, uSmokeSun, uSmokeSky, uEarth; uniform float uHazeB, uFireK;
         varying vec2 vUv, vQ, vUp; varying vec4 vCol; varying vec3 vSun, vLeft; flat varying vec4 vCell; varying vec4 vHow; varying vec3 vFire, vWay; varying float vSeen; flat varying vec4 vPart, vWhen; flat varying vec3 vTone;
         ${AIR_GLSL}${FIRELIGHT_PARS}${COVER_PARS}
         void main() {
@@ -119,7 +121,7 @@ export class Sprites {
           if (kind > 0.5 && uFireHue[0].r > 0.0) { vec3 way; vFire = fireOn(aPos.xyz + vec3(off, 0.3 * aPos.w) * mat3(viewMatrix), way); way = mat3(viewMatrix) * way; vWay = vec3(R * vec2(dot(way.xy, x), dot(way.xy, y)), way.z); vWay.x *= flip; if (kind > 4.5) vWay.xy = vWay.yx; }
           // (round 32: what is one and the same all over a puff is worked out here, at its four corners, and not at every point: how pale its smoke is, and how much of the light by night and of the fires it gives back; where on the
           // sheet a burst's two pictures lie, and by its age how far it has melted, cooled, and thinned)
-          float pale = aMisc.z; vTone = pale * (0.8 + 0.2 * smoothstep(0.1, 0.6, pale)) * mix(mix(vec3(1.12, 1.0, 0.82), vec3(1.0, 0.97, 0.93), smoothstep(0.15, 0.5, pale)), vec3(1.0, 0.82, 0.62), max(vCell.w, 0.0)) * (1.0 + max(3.6 * (1.0 - smoothstep(0.12, 0.30, uSmokeSky.g)), 1.5 - 1.5 * smoothstep(0.45, 1.3, uSmokeSky.g + uSmokeSun.g)) * (1.0 - smoothstep(0.06, 0.42, pale)));
+          float pale = aMisc.z; vTone = pale * (0.8 + 0.2 * smoothstep(0.1, 0.6, pale)) * mix(mix(vec3(1.12, 1.0, 0.82), vec3(1.0, 0.97, 0.93), smoothstep(0.15, 0.5, pale)), uEarth, max(vCell.w, 0.0)) * (1.0 + max(3.6 * (1.0 - smoothstep(0.12, 0.30, uSmokeSky.g)), 1.5 - 1.5 * smoothstep(0.45, 1.3, uSmokeSky.g + uSmokeSun.g)) * (1.0 - smoothstep(0.06, 0.42, pale)));
           vFire *= mix(vec3(0.72, 0.50, 0.27), vec3(1.0), smoothstep(0.48, 0.85, uFireK)) * (1.0 + 0.10 * (1.0 - uFireK) * (1.0 / max(pale, 0.05) - 1.0));          // (after dark soot gives back more of a fire than it truly does: black smoke beside a fire at night was a hole in the picture)
           vPart = vWhen = vec4(0.0);
           if (kind > 4.5) { float at = vCell.x, when = vCell.x + vCell.y; vPart = vec4(mod(at, ${SIDE.toFixed(1)}), floor(at / ${SIDE.toFixed(1)} + 0.001), mod(at + 1.0, ${SIDE.toFixed(1)}), floor((at + 1.0) / ${SIDE.toFixed(1)} + 0.001)) * ${PX.toFixed(1)};
