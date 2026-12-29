@@ -93,7 +93,9 @@ export const WORN_LEAN = /* glsl */`
   float spur = (worn.b - 0.50196) * 2.0;     // -1 where water runs, 1 on the back of a ridge
   // (under 0.2 b is no lie of the land but the 40 m to either side of a burn's line. Taken for a hollow it was a band 80 m wide, straight, dark and green across the fields:
   // wet along the water, and away from it in tongues and patches as far as the ground lets it creep)
+#ifndef NORTH
   if (worn.b < 0.215 && uWornK > 0.0) spur = -0.62 + (0.62 - 0.45 * smoothstep(0.015, 0.09, 1.0 - Ng.y)) * smoothstep(0.05, 0.62, 10.0 * abs(worn.b - 0.1) + 1.5 * (mid - 0.5) + 1.1 * (fine - 0.5));      // (on a hill a burn runs in a gully, and its 40 m are as deep a hollow as what lies beside them: taken for level ground they were a pale band with a ruled edge down every gully, round 25. trees.js has the same)
+#endif
 `;
 // One light for the land, its trees and all that stands on it (LAND_VERT, LAND_FRAG in scenery.js, trees.js, around.js; round 17).
 // How much of the sun comes past the clouds at a place in the world: the sea's own sum (ocean() in shaders.js, `uShade` in sea-light.js), so a cloud's
