@@ -727,7 +727,7 @@ vec3 ocean(vec3 ro, vec3 rd) {
   }
   if (lod.y > 2.8) {         // (farther off the biggest square's own crests break: white specks still, down to one pixel, and then only their average)
     float mean = mix(0.006 * (1.0 + wind), 0.17, g) * (1.0 + 1.6 * swell) * (1.0 - calm);
-    float specks = 0.0; if (lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.17, bare + 0.40, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
+    float specks = 0.0; if (lod.z < 5.0) specks = 0.8 * smoothstep(bare + 0.09, bare + 0.33, wc.a + 0.35 * (wd.z - 0.5) + 0.5 * (wb.z - 0.5));
     if (specks > 0.02) specks *= 1.35 * smoothstep(0.42, 0.88, textureLod(uFoam, turned(P + push * 0.1, vec2(571.0, -203.0)), max(far + 2.0, 0.0)).r);          // (each a few metres of broken water, not one flake as wide as a field)
     foam = mix(foam, mean + (specks - 0.4 * mean) * clamp(2.5 - 0.5 * lod.z, 0.0, 1.0), min(0.5 * lod.y - 1.4, 1.0));
   }
@@ -818,9 +818,9 @@ vec3 ocean(vec3 ro, vec3 rd) {
   if (stands > 0.0) skyR = mix(skyR, uStandCol, 0.9 * smoothstep(-0.03 - 0.8 * sd, 0.03 + 0.8 * sd, stands * length(R.xz) - R.y));
 
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
-  vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.30, 0.62, 0.10) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
+  vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.17, 0.33, 0.06) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
   if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
-  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - (1.3 + 1.1 * uSeaK.x) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one)
+  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
     float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
