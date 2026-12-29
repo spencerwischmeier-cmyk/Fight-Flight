@@ -82,7 +82,7 @@ export class Fire extends Reed {
   innocent(b) { if (b.people) this.facts.failed = 'people'; }
   lit(p) { for (const f of this.lights) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.D.light) return true; return false; }
   _lamps(dt) {
-    const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); this.lit2 = true; } }
+    const C = this.C, P = C.player; if ((P.flareNo ?? 0) !== this.flareNo) { this.flareNo = P.flareNo ?? 0; if (!P.dead) { this.lights.push({ p: P.pos.clone(), t: this.pick(this.D.burns), k: 0 }); if (this.phase < 2 && (this.list ?? []).some(b => !b.dead && this.lit(b.pos))) this.once('v45Lit', 6, 0.6, 6); } }
     let near = null, bd = 7000; for (let i = this.lights.length - 1; i >= 0; i--) { const f = this.lights[i]; f.p.y = Math.max(110, f.p.y - 9 * dt); if ((f.t -= dt) <= 0) { this.lights.splice(i, 1); continue; } const d = f.p.distanceTo(P.pos); if (d < bd) { bd = d; near = f; } if ((f.k -= dt) > 0) continue; f.k = 0.07; const s = 11 + 3 * Math.random(); C._spawn?.('flare', f.p, 0, -8, 0, 0.16, s, s); if (Math.random() < 0.35) C._spawn?.('smoke', f.p, 2, 5, 1, 3, 3, 12); }
     const S = C.jet?.moment?.blasts?.[3]; if (S) { if (near) { S.seed = -7; S.born = C.now; S.k = 15 * Math.min(1, near.t / 2.5) * (0.94 + 0.06 * Math.random()); S.pos.copy(near.p); } else if (S.seed === -7) { S.seed = -1; S.born = -9; } }
   }

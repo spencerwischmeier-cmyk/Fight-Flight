@@ -130,6 +130,7 @@ export class Under extends Reed {
     const to = Math.min(R.length, (Math.floor((s + 700) / 1300) + 1) * 1300), q = R.at(to, {}), p = this.here(q.x, q.z); put(p.x, this.land(p.x, p.z) + 34, p.z, to >= R.length ? (n === 2 ? 'The Long Veil' : 'Lantern Island') : 'The river');
   }
   has() { return false; }
+  warned() { if (!this.eyes.under && this.phase !== 1) this.once('a42Over', 6, 0, 5); }
   rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 700 + this.fine * 250], ['Found', this.found ? String(this.found) : 'Never', this.found ? -450 * this.found : 2000], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
   keep() { return { ...super.keep(), found: this.found, under: this.under, torn: this.torn, taken: [...this.taken], fine: this.fine }; }
   tellTest() { return `s ${Math.round(this.s)}/${Math.round(this.road?.length ?? 0)} aside ${Math.round(this.aside ?? 0)} over ${Math.round(this.eyes.over)} sure ${this.eyes.m.toFixed(2)} ${this.eyes.word} found ${this.found} ${this.phase === 1 ? `${this.frame.name} ${this.frame.why} ${this.frame.k.toFixed(1)}` : ''}`; }
