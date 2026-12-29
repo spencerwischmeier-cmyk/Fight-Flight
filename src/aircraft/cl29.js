@@ -48,7 +48,7 @@ export function* steps({ far = false } = {}) {
       F.mover(out, 'blade' + side, mid, a, across, ride); F.mover(out, 'tip' + side, end, [b[0] - a[0], b[1] - a[1], b[2] - a[2]], across, { ...ride, parent: 'blade' + side }); yield;
       lights.push(F.bodyStrip(BODY, s, -5.75, -4.95, 0.76, 0.835));
       { const st = x => { const q = at(x); return [0.3, 0.42].map(c => { const p = K.mix3(q.le, q.te, c); return [p[0], p[1] + K.halfThick(q, c), p[2]]; }); }; lights.push(K.strip(st(4.75), st(5.3), [0, 1, 0])); }
-      { const n = bladeNormal(s), st = q => { const b = bladeAt(s)(q); return [0.4, 0.62].map(c => { const p = K.mix3(b.le, b.te, c), h = K.halfThick(b, c) + 0.004; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2]]; }); }; lights.push(K.strip(st(4.35), st(5.3), n)); }      // (a glowing strip on each blade: they are what one knows it by from behind)
+      { const n = bladeNormal(s), st = q => { const b = bladeAt(s)(q); return [0.45, 0.56].map(c => { const p = K.mix3(b.le, b.te, c), h = K.halfThick(b, c) + 0.004; return [p[0] + n[0] * h, p[1] + n[1] * h, p[2]]; }); }; lights.push(K.strip(st(4.3), st(5.7), n)); }      // (a glowing strip on each blade: they are what one knows it by from behind)
       if (!plain) {
         for (const [x, h] of [[2.2, FLAP], [4.2, AILERON]]) skin.push(...K.tracks({ sign: s, at, xs: [x], hinge: h.frac, long: 0.62, rx: 0.03, ry: 0.045, uv: F.uvBottom }));
         const sc = scoop({ x: s * 0.36, z: -0.85, long: 0.6, wide: 0.08, high: 0.065, skinY: topY, uv: F.uvTop }); skin.push(...sc.skin); dark.push(...sc.dark);
@@ -77,10 +77,10 @@ export function* steps({ far = false } = {}) {
   Object.assign(out, { skin: K.merge(skin), dark: K.merge(dark), canopy: can.glass, nozzles: K.merge(nz.shell), bores: nz.bore, discs: [nz.disc] });
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });
 
-  const tip = s => [s * (TIP_X - 0.02), RISE(TIP_X), TE(TIP_X) - 0.03], tailEnd = bladeAt(1)(LONG).te;
+  const tip = s => [s * (TIP_X - 0.02), RISE(TIP_X), TE(TIP_X) - 0.03];
   out.anchors = {
     eye: EYE, head: HEAD, flames: [[0, ENGINE.y, PIPE.exit - 0.12]], flameWide: PIPE.r0 / 0.66, wingtipR: tip(1), wingtipL: tip(-1),
-    lights: { right: [6.1, RISE(6.1), LE(6.1) + 0.05], left: [-6.1, RISE(6.1), LE(6.1) + 0.05], tail: far ? tailEnd : { on: 'tipR', at: tailEnd }, beacon: [0, topY(-0.9, 0) + 0.04, -0.9] },
+    lights: { right: [6.1, RISE(6.1), LE(6.1) + 0.05], left: [-6.1, RISE(6.1), LE(6.1) + 0.05], tail: [0, topY(TAIL_Z - 0.12, 0) + 0.03, TAIL_Z - 0.1], beacon: [0, topY(-0.9, 0) + 0.04, -0.9] },
     mist: [{ wing: [[1.0, LE(1.0)], [2.3, LE(2.3)], [4.6, LE(4.6)], [6.0, LE(6.0)], [6.0, TE(6.0)], [3.0, TE(3.0)], [1.0, TE(1.0)]], y: RISE(1), rise: 0.04 }],
     gun: [-GUN.x, topY(GUN.z, GUN.x) + 0.01, GUN.z - 0.1],
     rails: SUNK.map((z, i) => [i ? -0.002 : 0.002, bottomY(z, 0) + 0.13, z]), stores: ['short', 'short'],          // (nothing hangs on this wing: two missiles lie half sunk in the belly, one behind the other)
