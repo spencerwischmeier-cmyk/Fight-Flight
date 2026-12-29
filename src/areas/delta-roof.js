@@ -120,3 +120,8 @@ export const CLIFF_GLSL = /* glsl */`
     face7 *= mix(vec3(1.0), vec3(0.42, 0.42, 0.44), smoothstep(0.54, 0.66, wet7 + 0.10 * (big7 - 0.5)) * smoothstep(0.62, 0.42, big7)); alb *= mix(vec3(1.0), face7, tall7);
     float green7 = tall7 * smoothstep(0.52, 0.66, 0.42 * thin7 + 0.30 * fine + 0.30 * mid + 0.16 * max(-ledge7, 0.0) + 0.10 * (1.0 - big7)); alb = mix(alb, vec3(0.030, 0.042, 0.016) * (0.6 + 0.8 * fine), 0.92 * green7); N = normalize(N + vec3(0.0, 0.55 * ledge7 * -tall7, 0.0)); }
 `;
+// The sun's road on it: as many of the small waves throw him the sun as lean the right way, and of a river's there are fewer that lean far than of the sea's: narrow and long under a low sun, broken by the calm lanes and, near by, wave by wave
+export const ROAD_GLSL = /* glsl */`
+    { vec3 h8 = normalize(uSunDir - rd); vec2 need8 = h8.xz / max(h8.y, 0.05) - near7 * rN.xz / rN.y; float wide8 = mix(0.0022, 0.0095, rough9) * mix(1.0, 0.45, near7), many8 = exp(-dot(need8, need8) / wide8) / (3.1416 * wide8), t8 = 1.0 - clamp(dot(h8, uSunDir), 0.0, 1.0), spec8 = many8 * (0.02 + 0.98 * t8 * t8 * t8 * t8 * t8) / (4.0 * max(-rd.y, 0.05));
+      spec8 *= mix(0.55 + 0.9 * smoothstep(0.40, 0.62, fine), 1.0, near7); road9 = sunE * sun * 3.2 * (1.0 - exp(-spec8 / 3.2)) * (1.0 - 0.85 * vVeil.x); }
+`;
