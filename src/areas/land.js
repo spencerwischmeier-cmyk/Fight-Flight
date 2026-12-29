@@ -220,7 +220,7 @@ export class GreatLand {
   // is what it leaves out if it is laid as one that is even less than can be seen from here (a seven hundredth of the way to it: about a point of the picture)? (AREA.even, under 1: how much of its unevenness counts. A forest's is its trees, and they are painted)
   _isEven(x, z, level, d2) {
     const H = this.H.half, s = M * CELL * 2 ** level; if (x < 640 - H || z < 640 - H || x + s > H - 640 || z + s > H - 640) return false;
-    const B = this.bounds[Math.max(0, Math.min(this.bounds.length - 1, level - 2))], w = 2 * H / B.m, off = B.off[Math.floor((z + H + 1) / w) * B.m + Math.floor((x + H + 1) / w)] * this.H.step * (this.A.even ?? 1); return off * off * 490000 < d2 + this.up * this.up;
+    const B = this.bounds[Math.max(0, Math.min(this.bounds.length - 1, level - 2))], w = 2 * H / B.m, off = B.off[Math.floor((z + H + 1) / w) * B.m + Math.floor((x + H + 1) / w)] * this.H.step * (this.A?.even ?? 1); return off * off * 490000 < d2 + this.up * this.up;
   }
   // 0 not in the picture (or all of it deep water), 1 dry, 2 with water in it
   _seen(x, z, s, level) {

@@ -181,13 +181,13 @@ void main() {
   }
 ${rivers ? /* glsl */`
   // rivers: how many metres it is to the shore (over nought: in the water); the water lies level, and what the picture of leans says there is which way it runs
-  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, wide9 = smoothstep(30.0, 46.0, shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
+  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, fallZ = smoothstep(0.02, 0.15, lies.a), wide9 = smoothstep(mix(30.0, 0.0, fallZ), mix(46.0, 7.0, fallZ), shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
   float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside; river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
   vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
-${rivers && L ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
+${rivers && L ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
 ` : ''}  // each ground: its colour, its photograph where there is any of it
   vec2 d0 = w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
@@ -276,7 +276,7 @@ ${L ? `  // (into the sun a forest is dark, with light coming through the leaves
 #ifdef SHORE
   if (depth > 0.0) col *= exp(-depth * ${A.silt ? 'vec3(0.02, 0.05, 0.10)' : 'vec3(0.42, 0.075, 0.11)'});
 ${SEA_VEIL}
-${SURF}  if (vWorld.y < -11.9 || (uRimLand < 0.5 && inside < 0.01 && vWorld.y < 0.0)) alpha = 0.0;
+${rivers ? '  h = mix(h, 9.0, river);      // (no surf on a river)\n' : ''}${A.silt ? '  if (depth > 0.8) { float off1 = 12.0 * smoothstep(0.8, 2.6, depth); depth += off1; h -= off1; }      // (the swell has lost its strength over miles of mud: one line of surf, at the beach)\n' : ''}${SURF}  if (vWorld.y < -11.9 || (uRimLand < 0.5 && inside < 0.01 && vWorld.y < 0.0)) alpha = 0.0;
 #else
   float alpha = 1.0;
 #endif

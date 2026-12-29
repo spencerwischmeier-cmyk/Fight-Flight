@@ -147,4 +147,6 @@ export function mist(x, z, h) {
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
 // (is the last place asked a beach, or somewhere the forest does not come down to the water?)
+export const cliffAt = () => G.cliff;
+export const nearFall = (x, z) => FALLS.some(f => Math.abs(x - f.x) < f.wide / 2 + 70 && Math.abs(z - f.z) < 110);
 export const beachAt = () => G.bar > 0.35 || G.isle > 0 || G.bare > 0.2;
