@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, strike, flock, Plates } from './kit.js';
 // (every: s between two; hit: what each takes off within `r` metres. From full to empty, `lasts`, it is twenty-four of them)
 export const numbers = { lasts: 3, back: 25, every: 0.125, hit: 70, r: 34, easy: { back: 20, hit: 80 }, hard: { back: 32, hit: 58 } };
-const N = 36, AHEAD = 210, FALL = 24, DRAG = 0.14;          // (thrown on ahead of him, m/s, so that he sees the row march away in front)
+const N = 36, AHEAD = 470, FALL = 24, DRAG = 0.14;          // (thrown on ahead of him, m/s, so that he sees the row march away in front)
 const _a = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 export default T => {
   let mesh = null, due = 0, side = 1, down = 0, hits = 0, told = -9; const seeds = Array.from({ length: N }, () => ({ up: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), t: 0 })), bays = [[1.7, -0.9, 0.6], [-1.7, -0.9, 0.6]];
