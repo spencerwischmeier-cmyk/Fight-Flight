@@ -357,7 +357,7 @@ ${rivers ? '  h = mix(h, 9.0, river);      // (no surf on a river)\n' : ''}${A.s
 #else
   float alpha = 1.0;
 #endif
-${over ? '  if (uCloudSea.w > 0.5 && dist > 37900.0 && vWorld.y < uCloudSea.y - 100.0) col = vec3(0.70, 0.72, 0.75) * (sunE * max(uSunDir.y, 0.0) * 0.3183 + uAmbSky * 2.4 * uAmbK);\n' : ''}  vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
+${over ? '  if (uCloudSea.w > 0.5 && dist > 37900.0 && vWorld.y < uCloudSea.y - 100.0) col = mix(vAir, vec3(0.70, 0.72, 0.75) * (sunE * max(uSunDir.y, 0.0) * 0.3183 + uAmbSky * 2.4 * uAmbK), 0.30);      // (as pale as the cloud is where its rays end)\n' : ''}  vec3 left1 = vLeft; if (dist < 150.0) left1 = vHazeK < 2.0e-4 ? 1.0 - (vHazeK + AIR_BLUE) * dist : exp(-(vHazeK + AIR_BLUE) * dist);      // (in a sandstorm the short sum would draw a ring round him)
   col = mix(vAir, col, left1);
 ${over ? '  if (uCloudSea.w > 0.5) col = throughSea(col, vWorld, dist); else\n' : ''}  if (cameraPosition.y > uCloudLow || vWorld.y > uCloudLow - 40.0) {
     float above = max(smoothstep(uCloudLow, uCloudLow + 40.0, cameraPosition.y), smoothstep(uCloudLow - 40.0, uCloudLow + 160.0, vWorld.y));
