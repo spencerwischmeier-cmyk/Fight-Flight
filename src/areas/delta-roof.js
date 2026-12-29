@@ -39,8 +39,8 @@ uniform highp usampler2D uHeights; uniform vec4 uGrid;
 float topAt(vec2 at) { ivec2 i = clamp(ivec2(floor((at + uGrid.z) / (2.0 * uGrid.z / uGrid.w))), ivec2(0), ivec2(int(uGrid.w) - 2)); return uGrid.y + uGrid.x * float(max(max(texelFetch(uHeights, i, 0).r, texelFetch(uHeights, i + ivec2(1, 1), 0).r), max(texelFetch(uHeights, i + ivec2(1, 0), 0).r, texelFetch(uHeights, i + ivec2(0, 1), 0).r))); }      // (the highest of the four places round it)
 float wall9 = 0.0, high9 = 0.0, side9 = 0.0, shade9 = 1.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
 float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the forest: over 0 in it (up: how high over the water, 0 to 1: heads hang out over it, and under them it stands back)
-  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0; if (s > 22.0) return -8.0 - s; float f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
-  return min(-8.0 - s, f > 0.95 ? 200.0 : f < 0.05 ? -20.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
+  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0; if (s > 22.0) return -8.0 - s; float f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; if (f < 0.05) return -20.0; if (f > 0.95 && s < -50.0) return -8.0 - s; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
+  return min(-8.0 - s, f > 0.95 ? 200.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
 `;
 export const BANK_GLSL = /* glsl */`
   float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
