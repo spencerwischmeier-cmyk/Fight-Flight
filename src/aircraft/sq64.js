@@ -85,6 +85,7 @@ export function* steps({ far = false } = {}) {
     rails: [[0.36, 2.52], [-0.36, 2.52], [0.33, -0.78], [-0.33, -0.78]].map(([x, z]) => ({ at: [x, bottomY(z, x) + (z > 1 ? 0.56 : 0.63), z], bay: true, leave: [x, bottomY(z, x) - 0.75, z - 0.4] })),
   };
   out.paint = {
+    bends: [1.2, 4.6, 6.4, TIP_X - 0.05].map(x => [x, wingY(x)]),          // (where its wing bends: a wing man's own shadow follows it, foe-shade.js)
     fus, NOSE_Z, TAIL_Z, WING: [[1.2, LE(1.2)], [TIP_X, LE(TIP_X) - 0.9], [TIP_X, TE(TIP_X)], [3.4, TE(3.4)], [1.2, TE(1.2)]], wingFull: [...edge(LE, 0.9, TIP_X, 14), ...edge(TE, 0.9, TIP_X, 14).reverse()],
     STAB: [xz(v(0.1).le), xz(v(VEE.reach).le), xz(v(VEE.reach).te), xz(v(0.1).te)], stabHinge: [RUDDER.a, RUDDER.b].map(q => { const st = v(q); return xz(mix3(st.le, st.te, RUDDER.frac(st))); }), TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.3]),
     mark: { x: 3.7, z: -0.12, tx: 3.7, tz: -0.1 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.4, 0.03, 10), finish: 'plain', radome: -8.0, tally: { from: -5.4, to: -3.9, at: z => { const x = -(CAN.at(z).w + 0.12); return [x, topY(z, x)]; } },

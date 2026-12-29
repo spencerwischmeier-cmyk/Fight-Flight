@@ -31,7 +31,7 @@ export function* steps({ far = false } = {}) {
       [HIND, 'hindFlap', HIND_FLAP, [0.35, 0.7, 1.05, 1.45, 2.1, 2.8, 3.6, 4.3, 4.85, 5.2, 5.5, 5.7, 5.85, 5.94, HIND.tip], { pitch: -10 * DEG, roll: -s * 15 * DEG, flap: 14 * DEG, trait: 16 * DEG, max: 27 * DEG }]]) {
       const at = wingAt(s, W), p = F.wingPanel({ sign: s, at, spans: far ? [0.35, 1.4, 3.2, 4.8, W.tip] : spans, cut: H, k, far, wicks: 2 }); skin.push(...p.fixed);
       if (p.moving) { dark.push(...p.dark); F.mover(out, name + side, p.moving, p.hinge.origin, p.hinge.axis, drive); }
-      if (!far) { skin.push(...K.fillet({ body: BODY, at, normal: [0, 1, 0], from: 0.35, r: 0.18, out: 0.24, fine: 0.4, to: H.a - 0.04, K: 13, uvUp: F.up, uvDown: F.down })); }
+      if (!far) { skin.push(...K.fillet({ body: W === FRONT ? FORE : BODY, at, normal: [0, 1, 0], from: 0.35, r: 0.18, out: 0.24, fine: 0.4, to: H.a - 0.04, K: 13, uvUp: F.up, uvDown: F.down })); }
       yield;
     }
     // the clasper turns whole
@@ -72,6 +72,7 @@ export function* steps({ far = false } = {}) {
     rails: SUNK.map((z, i) => [i ? -0.002 : 0.002, bottomY(z, 0) + 0.13, z]), stores: ['short', 'short'],          // (two missiles half sunk in the belly, one behind the other)
   };
   out.paint = {
+    bends: [0.98, 3.0, FRONT.tip - 0.05].map(x => [x, FRONT.rise(x)]),          // (where its wing bends: a wing man's own shadow follows it, foe-shade.js)
     fus, NOSE_Z, TAIL_Z, WING: [[0.98, FRONT.le(0.98)], [FRONT.tip, FRONT.le(FRONT.tip) - 0.2], [FRONT.tip, FRONT.te(FRONT.tip)], [3.2, FRONT.te(3.2)], [0.98, FRONT.te(0.98)]], wingFull: leaf(FRONT, 0.7, FRONT.tip),
     STAB: [[0.9, HIND.le(0.9)], [HIND.tip, HIND.le(HIND.tip) - 0.2], [HIND.tip, HIND.te(HIND.tip)], [0.9, HIND.te(0.9)]], stabHinge: [[HIND_FLAP.a, HIND_FLAP.za], [HIND_FLAP.b, HIND_FLAP.zb]], TAIL: null, soot: [[0, TAIL_Z + 0.2]],
     mark: { x: 3.1, z: 1.95, tx: 3.1, tz: 1.98 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.03, 10), finish: 'smooth', radome: -7.0, tally: { from: -4.6, to: -3.2, at: z => { const x = -(CAN.at(z).w + 0.1); return [x, FORE.topY(z, x)]; } },

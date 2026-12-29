@@ -76,6 +76,7 @@ export function* steps({ far = false } = {}) {
     rails: [1, -1].map(s => ({ at: [s * 0.3, bottomY(1.6, 0.3) + 0.52, 1.58], bay: true, leave: [s * 0.3, bottomY(1.6, 0.3) - 0.75, 1.2] })), stores: ['long', 'long'],
   };
   out.paint = {
+    bends: [1.45, 3.0, 5.2, TIP_X - 0.05].map(x => [x, wingY(x)]),          // (where its wing bends: a wing man's own shadow follows it, foe-shade.js)
     fus, NOSE_Z, TAIL_Z, WING: [[1.45, LE(1.45) - 0.35], [TIP_X, LE(TIP_X) - 1.6], [TIP_X, TE(TIP_X)], [3.2, TE(3.2)], [1.45, TE(1.45)]], wingFull: [...edge(GLOVE_LE, 0.9, JOIN[0], 6), ...edge(LE, JOIN[0] + 0.1, TIP_X, 16), ...edge(TE, 0.95, TIP_X, 14).reverse()],
     STAB: [[0.75, TAIL_LE(0.75)], [TAIL_TIP, TAIL_LE(TAIL_TIP)], [TAIL_TIP, TAIL_TE(TAIL_TIP)], [0.75, TAIL_TE(0.75)]], stabHinge: [[0.98, 4.25], [2.1, 5.7]], TAIL: null, soot: [[0, TAIL_Z + 0.2]],
     mark: { x: 3.55, z: 0.45, tx: 3.55, tz: 0.4 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.03, 10), finish: 'smooth', radome: -6.45, tally: { from: -2.5, to: -1.2, at: z => [-0.44, topY(z, -0.44)] },

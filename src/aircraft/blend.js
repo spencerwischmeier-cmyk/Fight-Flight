@@ -49,7 +49,7 @@ export function mouth({ edge, inner, sign = -1, thick = 0.045, reach = 2.6, uv, 
   const skin = [], dark = [], put = (x, y, z) => uv(x, z);
   for (const [x0, x1] of parts) {
     const line = edge.filter(p => p[0] >= x0 && p[0] <= x1 && (p[1] - inner(p[2], p[0])) * sign > -0.004); if (line.length < 3) continue;
-    const nrm = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return n[1] * sign > 0 ? [-n[0], -n[1]] : n; });
+    const nrm = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; return n; }), turn = nrm.reduce((q, n) => q + n[1] * sign, 0) > 0 ? -1 : 1; for (const n of nrm) { n[0] *= turn; n[1] *= turn; }      // (inward by the way the whole line runs, not point by point: where it stands upright in a corner a point alone took the wrong side, and the lip came out through the skin)
     // (never past the forward body: where the mouth closes to a corner the lip runs out to nothing)
     const roll = (t, dz, k = 1) => line.map(([x, y, z], i) => { const px = (x + nrm[i][0] * t) * k, pz = z + dz, q = inner(pz, px), py = y + nrm[i][1] * t; return [px, sign < 0 ? Math.min(py, q - 0.002) : Math.max(py, q + 0.002), pz]; });
     const T = thick, rolled = plain ? [line, roll(T * 0.5, -0.012), roll(T, 0.3)] : [line, roll(T * 0.12, -0.012), roll(T * 0.4, -0.017), roll(T * 0.75, -0.004), roll(T * 0.95, 0.05), roll(T * 1.1, 0.35)];
