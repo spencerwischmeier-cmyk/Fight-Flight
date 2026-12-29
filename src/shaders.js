@@ -163,6 +163,8 @@ vec3 cloudShare(vec3 p, vec4 w, float lod, vec3 jit, float near) {
 export const CLOUDS_FRAG = COMMON + /* glsl */`
 vec4 look;                     // the layer this stretch of the ray is in: uCloudLook, or beyond a front uLookB
 #define LOOK look
+uniform vec4 uCloudSea;          // (a sea of cloud in the valleys of a country is lit and walked through as the mist on the sea is, but high up: areas/cloud-sea.js)
+#define MIST (look.x < -1000.0 || uCloudSea.w > 0.5)
 ` + CLOUD_FIELD + /* glsl */`
 // Two layers at once, at two heights (dawn's high sheet giving way to the mist on the sea: World.meetClouds). uCloudLook is the
 // one the camera is under; the other begins at an upright plane: uSplit is the way across it (xy), how far off it is along
@@ -231,7 +233,7 @@ float lightDown(vec3 p, vec4 w, float j) {
     vec3 q = p + uSunDir * t; vec4 m = weatherAt(leaned(q));
     od += m.r * smoothstep(-0.004, 0.05, m.g - (q.y - CLOUD_BASE - look.x) / CLOUD_THICK) * (i == 0 ? 500.0 : 1500.0); if (i == 0) { aside = w.r - m.r; ridge = w.g - m.g; } if (look.w > 0.0) { od = od * 4.0 - 330.0; break; } t = 1100.0 * j;
   }
-  return od * SIGMA * (look.x < -1000.0 ? 1.9 : 0.7) * (1.0 + look.y);
+  return od * SIGMA * (MIST ? 1.9 : 0.7) * (1.0 + look.y);
 }
 
 // from where to where a ray is inside a layer (a lifted one starts higher up)
@@ -286,8 +288,8 @@ const float HEAVE = ${HEAVE.toFixed(1)};
 float level1, heave1;
 void heave(vec2 q) { q = (q - uDrift.xy) * 9.58738e-5; look.x = level1 + heave1 * (2.8 + sin(dot(q, vec2(7.0, 3.0))) + sin(dot(q, vec2(-4.0, 11.0))) + 0.8 * sin(dot(q, vec2(24.0, -17.0)))); }
 void numbers(bool below) {
-  level1 = look.x; heave1 = look.w > 0.0 || look.x < -1000.0 ? 0.0 : HEAVE;
-  bare = BARE; pace = look.x < -1000.0 ? (below ? 2.2 : 1.35) : 1.0; lumps = 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY); foot1 = look.z > 0.33 ? 1.0 : 0.08 + 0.92 * uIn;
+  level1 = look.x; heave1 = look.w > 0.0 || MIST ? 0.0 : HEAVE;
+  bare = BARE; pace = MIST ? (below ? 2.2 : 1.35) : 1.0; lumps = 0.75 * max(max(uDrift.z, 1.6 * look.z), DUSKY); foot1 = look.z > 0.33 ? 1.0 : 0.08 + 0.92 * uIn;
   under1 = 0.52 * max(uDrift.z, look.z); thru = vec2(24.0 * (1.0 + look.y), 1.0 + 1.2 * look.z);
 }
 
@@ -312,7 +314,7 @@ void main() {
   float hlen = max(length(rd.xz - LEAN * rd.y), 0.02), toward = smoothstep(0.2, 0.9, mu);        // (toward the sun we see the clouds' dark sides: less of the light that has wandered through)
   // (LIGHT: a mist on the sea, seen toward a low sun, was a white floor: all of it glowed alike. Each lump keeps more of its light
   // from what is behind it, so the sides toward us are in shade and only their rims burn)
-  float sunward = uCloudLook.x < -1000.0 ? smoothstep(0.35, 0.95, mu) : 0.0;
+  float sunward = MIST ? smoothstep(0.35, 0.95, mu) : 0.0;
 
   // (a low sun is seen through more air from the foot of a tower than from its top: gold above, red below)
   float lowSun = 1.0 - smoothstep(0.05, 0.24, uSunDir.y); graze1 = lowSun * smoothstep(-0.75, -0.25, mu); vec3 low3 = vec3(0.10, 0.75, 1.9) * lowSun, low3b = exp(-low3 * 0.15);
@@ -326,12 +328,12 @@ void main() {
   // stretch counts for no more than the part of it that lies in the layer. So all rays through a thin bank cross as much of it as they should, whatever
   // place they began at: with the whole march shifted by one uneven bit, thin mist was a wood of little fir trees until many frames had been blended.
   // (and in the mist on the sea, from its top down, a few rays more with every metre: in there all is grey and the finer looks found nothing: 65 reads a pixel. And high sunlight on far cloud)
-  bool below = look.z > 0.33 && ro.y < (look.x < -1000.0 ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
+  bool below = look.z > 0.33 && ro.y < (MIST ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
  
-  bool deck = look.z > 0.33 && look.x > -1000.0; float base1 = look.w <= 0.0 && look.x > -1000.0 ? 2.6 * (1.0 - smoothstep(600.0, 2600.0, ro.y - low)) : 0.0;      // (the day's haze lies under the clouds and as high as their feet: miles off those fade into it. Dark to the last, they ended over the bright horizon in a line cut with a knife)
+  bool deck = look.z > 0.33 && !MIST; float base1 = look.w <= 0.0 && !MIST ? 2.6 * (1.0 - smoothstep(600.0, 2600.0, ro.y - low)) : 0.0;      // (the day's haze lies under the clouds and as high as their feet: miles off those fade into it. Dark to the last, they ended over the bright horizon in a line cut with a knife)
   float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
        // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
-  float per1 = 1.0 / hlen, down1 = 1.0 / max(-rd.y, 1e-4), begin1 = 0.35 + jitter, dim1 = (1.0 + 1.5 * sunward) * (look.x < -1000.0 && !below ? 1.8 : 1.0), fold1 = FOLD * max(uDrift.z, 0.4), rim1 = uDrift.z * (1.0 - 0.25 * toward), lump0 = 0.50 - 0.06 * uDrift.z;
+  float per1 = 1.0 / hlen, down1 = 1.0 / max(-rd.y, 1e-4), begin1 = 0.35 + jitter, dim1 = (1.0 + 1.5 * sunward) * (MIST && !below ? 1.8 : 1.0), fold1 = FOLD * max(uDrift.z, 0.4), rim1 = uDrift.z * (1.0 - 0.25 * toward), lump0 = 0.50 - 0.06 * uDrift.z;
   float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); vec3 thruE = uSunE * (uSunDir.y * 0.055 * THROUGH), ambE = uSunE * 0.005; ph1 *= 0.40 + 0.22 * toward; ph2 *= 0.60; float far2 = 0.085 + 0.06 * toward; numbers(below);
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
@@ -365,7 +367,7 @@ void main() {
     float coarse = 2.2; if (t > 14000.0) coarse += smoothstep(14000.0, 26000.0, t); float lod = clamp(log2(dt * 0.0125) - uShake.z - 0.75 * T, 0.0, coarse);      // (the farthest coarser still: round shapes in the haze, where finer ones stood like a wood)
     float knobs = 0.0; if (t < 1900.0) {
       if (T < 0.3 && t < 420.0) knobs = -1.0; else if (t < 90.0) knobs = smoothstep(25.0, 90.0, t) - 1.0;
-      else if (T > 0.45 && STEP_K < 0.03 && look.x > -1000.0) { knobs = 1.0 - smoothstep(500.0, 1900.0, t); if (t < 170.0) knobs *= smoothstep(90.0, 170.0, t); }
+      else if (T > 0.45 && STEP_K < 0.03 && !MIST) { knobs = 1.0 - smoothstep(500.0, 1900.0, t); if (t < 170.0) knobs *= smoothstep(90.0, 170.0, t); }
     }
     vec3 jit = fract(turn + vec3(0.0, 0.3247, 0.7549)) - 0.5, sd = cloudShare(p, w, lod, jit * 0.6, knobs);
     float d = sd.y;
@@ -395,7 +397,7 @@ void main() {
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
       if (deck && !below) amb *= mix(0.58, 1.16, smoothstep(0.25, 0.95, hr));
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
-      if (look.x < -1000.0) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
+      if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
       if (lowSun > 0.0 && h < 0.3) amb += footE * (exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
       // the mist right around the camera is kept brighter than it would really be, so flying inside a cloud is not murky
