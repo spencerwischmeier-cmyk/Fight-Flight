@@ -56,7 +56,7 @@ export const DRESS = {
   SQ: { num: 0.9, cut: 'shade', badge: 0.8, wings: ['badge', 'num'], nose: 0.40, flank: -3.55 },          // (`flank`: where along its body, for the kill marks stand before it)
   HR: { num: 0.9, cut: 'thin', badge: 0.9, wings: ['num', 'badge'], nose: 0.24 },
   MS: { num: 1.15, cut: 'shade', badge: 1.1, wings: ['badge', 'num'], nose: 0.30, onFin: { y: 0.87, sy: 0.42 } },
-  QT: { num: 0.85, cut: 'solid', badge: 0.8, wings: ['badge', 'num'], nose: 0.28, at: [2.66, -0.28], onFin: { y: 0.75, rx: 7.72, ry: 1.36 } },          // (beside the seam its light runs in, not across it)
+  QT: { num: 0.85, cut: 'solid', badge: 0.8, wings: ['badge', 'num'], nose: 0.28, at: [2.66, -0.28], onFin: { y: 0.75, rx: 7.46, ry: 1.31 } },          // (beside the seam its light runs in, not across it)
 };
 const PLAIN = { num: 1, cut: 'solid', badge: 1, wings: ['badge', 'num'], nose: 0 };
 export const dressOf = P => DRESS[String(P?.serial ?? '').slice(0, 2)] ?? PLAIN;

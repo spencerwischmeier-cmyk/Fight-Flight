@@ -144,9 +144,9 @@ The showroom is a real hall now: a steel shed 62 by 70 metres round the parked a
   show has the whole width under it; its buttons (`Try it`, `Buy`, `Proving flight`, `Fly this one`) stand in the panel's foot beside Back, on that tab only (`onJets`).
   With the ring: left and right along the strip, up to the groups, along them shows the first of each, Cross goes to its aircraft. `data-strip` (padnav.js) is the
   rule that makes it easy: a strip is entered at the one on show. A finger flicks it; a tap brings a picture to the middle.
-- **The pictures are photographs** (round 25): twenty of them on one sheet, `art/jets-2.webp`, each taken in the real hall from the same place; `jetPic(element, id)` in `src/jet-pics.js` makes any element of
+- **The pictures are photographs** (round 25): forty-four of them on one sheet, `art/jets-3.webp`, each taken in the real hall from the same place; `jetPic(element, id)` in `src/jet-pics.js` makes any element of
   about 8 by 5 show one (the list, the page of choosing, the pilot's page, an aircraft won, the main menu's Hangar). **When the aircraft or the hall look different take them again** (two and a half minutes of browser):
-  `rm shots/jetpics/*.png`, `/home/claude/run/shot.sh 290 node tools/jetpics.chrome.mjs`, then `node tools/jetpics.chrome.mjs join jets-2` (a new name each time), the new name into `ART` in src/shell.js.
+  `rm shots/jetpics/*.png`, `/home/claude/run/shot.sh 290 node tools/jetpics.chrome.mjs`, then `node tools/jetpics.chrome.mjs join jets-3` (a new name each time), the new name into `ART` in src/shell.js.
   Yours stand in full light, for sale a little back with the price in amber, still to be won in the dark with an amber line along the foot (`--v`, how far he has come). The marked group follows the strip when a finger slides it (`kindShown()`).
 - **Upright** the panel has one height for every tab, the name and the record stand at the top left, "Look closer" beside them, and `measure()` puts the aircraft between them: nothing is written over it.
 - **The outlines** (the hall's shadow, the table's marks, the notices on the title) are drawn from above, traced from the real shapes: `src/hangar-outlines.js`, made by **`node tools/hangaroutlines.mjs write`. Run it again when a

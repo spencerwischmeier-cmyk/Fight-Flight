@@ -453,7 +453,7 @@ feel". `docs/AIRCRAFT.md` is the contract for a flyable aircraft.
 ## Added in round 25 (Dec 27, three in the afternoon)
 
 - `src/aircraft/seat-show.js` (the empty seat under the glass, three kinds by age), `src/aircraft/footwell.js` (what lies under the pilot's feet: heel plates, pedals, looms). Both are built with the cockpit; nothing to call.
-- `src/jet-pics.js` and `art/jets-2.webp`: the twenty small photographs of the aircraft in the lists. Written by `tools/jetpics.chrome.mjs`: take them again when paint or the hall's light change (a NEW name, and into `ART` in `src/shell.js`).
+- `src/jet-pics.js` and `art/jets-3.webp`: the forty-four small photographs of the aircraft in the lists. Written by `tools/jetpics.chrome.mjs`: take them again when paint or the hall's light change (a NEW name, and into `ART` in `src/shell.js`).
 - `fillScreen()` in `src/shell.js`: on an iPhone held upright and installed the page is laid out a status bar short; this gives it the full height (`html.tall`).
 - The hall's floor shows the aircraft as a small picture of its own (`_twin` in `src/jet.js`), drawn only while the hall is open.
 - Checks new: `tallpage.chrome`, `fillscreentest`, `hallhourtest`; `tools/facing.mjs` finds sheets that face away from the pilot.
