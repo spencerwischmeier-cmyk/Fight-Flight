@@ -40,7 +40,7 @@ void main() {
   vec3 p = from + way * long1 * u + up * position.y * high * mix(0.34 + 0.80 * u, 0.10 + 1.75 * u, smoke) + (smoke < 0.5 ? vec3(0.0, high * (0.16 + 0.42 * u - 0.80 * u * u) - 7.0, 0.0) : vec3(${WIND[0]}, -0.35, ${WIND[1]}) * long1 * 0.45 * u * u);
   vUv = vec2(u, position.y); vHow = vec4(own, fract(own * 7.31), smoke, long1 / 420.0); float y0 = base.y;
   vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
-  float toSun = max(dot(normalize(mid1), uSunDir), 0.0); vec3 sunW = mix(uSunLow, uSunHigh, clamp(y0 / 1400.0, 0.0, 1.0)) * uSunK; sunW = mix(sunW, vec3(dot(sunW, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), 0.35);
+  float toSun = max(dot(normalize(mid1), uSunDir), 0.0); vec3 sunW = mix(uSunLow, uSunHigh, clamp(y0 / 1400.0, 0.0, 1.0)) * uSunK; sunW = mix(sunW, vec3(dot(sunW, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), mix(0.35, 0.80, smoke));
   vec3 lit = sunW * (0.085 + 0.20 * toSun * toSun * toSun) * mix(1.0, 0.95, smoke) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.4) * min(uAmbK, 2.4) * 1.45; lit *= mix(vec3(1.12, 1.15, 1.20), vec3(0.84, 0.87, 0.93), smoke);
   vCol = vec4(mix(air, lit, left), here * uFade * smoothstep(0.12, 0.45, broad) * smoothstep(mix(60.0, 25.0, smoke), mix(300.0, 120.0, smoke), dist) * smoothstep(reach, reach * 0.7, dist));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
