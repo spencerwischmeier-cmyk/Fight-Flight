@@ -876,7 +876,7 @@ ${WEAR_INSIDE}  open = mix(mix(0.12, 1.0, vShade.y), mix(0.10, 0.45, dayIn), ind
   amb = dayShade(amb, sunE, up, open, vShade.z);
   vec3 col = alb * (sunE * max(dot(N, uSunDir), 0.0) * sun * 0.3183 + amb);
 #ifdef NORTH
-  { float night9 = smoothstep(2.0, 5.0, uLamps), veil9 = uDayK.z * (1.0 - smoothstep(1.5, 4.0, sunE.g)); amb *= 1.0 + veil9 * mix(0.42 * dot(N.xz, uSunAz) - 0.30 * rocky + 0.6 * lift, 0.25 * dot(N.xz, uSunAz) + 0.85 * rocky + 0.6 * lift, night9); }      // (under a grey sky too there is a side the light comes from, and stone is dark against snow. By night the eye finds its way about in the stone as well: black, it was holes in the snow)
+  { float night9 = smoothstep(5.0, 6.8, uLamps), veil9 = uDayK.z * (1.0 - smoothstep(1.5, 4.0, sunE.g)); amb *= 1.0 + veil9 * mix(0.42 * dot(N.xz, uSunAz) - 0.30 * rocky + 0.6 * lift, 0.25 * dot(N.xz, uSunAz) + 0.85 * rocky + 0.6 * lift, night9); }      // (under a grey sky too there is a side the light comes from, and stone is dark against snow. By night the eye finds its way about in the stone as well: black, it was holes in the snow)
   col = snowLight(alb, 1.0 - rocky, dot(N, uSunDir), sunE, sun, amb, vShade.y, smoothstep(450.0, 1050.0, vWorld.y));      // (LIGHT: src/moment.js)
 #endif
 #if !defined(STRUCT) && !defined(NORTH)
