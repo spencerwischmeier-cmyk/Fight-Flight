@@ -5,7 +5,7 @@ export default {
     inks: ['60,72,82', '66,78,88', 0.5], touch: '96,110,120',
     layers: [{ kind: 'fade', col: '#9aa7ae', a: 0.4, seed: 13 }, { kind: 'patches', col: '#617079', big: 3.6, long: 1.6, cut: 0.53, soft: 0.2, seed: 52, a: 0.5, on: 'top bottom' }] },
   metal: [0.45, 0.4],
-  gear: { sit: 1.42, nose: { z: -5.4, r: 0.23, w: 0.15, fork: true }, main: { x: 1.75, z: 0.75, r: 0.32, w: 0.19 }, fold: { nose: [0.4, 0, 0, 88], main: [0.26, 180, 0, 98] } },
+  gear: { sit: 1.42, nose: { z: -5.4, r: 0.23, w: 0.15, fork: true }, main: { x: 1.75, z: 0.75, r: 0.32, w: 0.19 }, fold: { nose: [0.4, 180, 0, 88], main: [0.26, 180, 0, 98] } },
   // an ambusher's panel: three equal panes in one sheet of glass, and nothing that shines
   cockpit: { age: 'glass', tint: [0.05, 0.055, 0.06], pz: 0.76, over: 0.012, lip: 14, sill: 0.08, stick: 'side', oneScreen: true,
     screens: { radar: [-0.24, -0.08, 0.008, 0.166], attitude: [-0.08, 0.08, 0.008, 0.166], status: [0.08, 0.24, 0.008, 0.166] }, dials: [['compass', 0, 0.212, 0.026]], glass: [13, -7.5, 11, 0.007] },
