@@ -31,7 +31,7 @@ varying vec2 vUv; varying vec4 vCol, vHow;
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
 void main() {
   gl_Position = vec4(0.0, 0.0, 2.0, 1.0); float smoke = aHow.z, own = aHow.y, here = mix(uMany.x, step(own, uMany.y) * uMany.y, smoke); if (here < 0.01) return;
-  vec3 base = (modelMatrix * vec4(aAt.xyz, 1.0)).xyz, from = base - cameraPosition, way = smoke > 0.5 ? normalize(vec3(0.62 * ${WIND[0]}, 0.78, 0.62 * ${WIND[1]})) : normalize(vec3(${WIND[0]}, 0.05, ${WIND[1]})); float long1 = aAt.w, high = aHow.x;
+  vec3 base = (modelMatrix * vec4(aAt.xyz - (1.0 - smoke) * vec3(34.0 * ${WIND[0]}, 16.0, 34.0 * ${WIND[1]}), 1.0)).xyz, from = base - cameraPosition, way = smoke > 0.5 ? normalize(vec3(0.62 * ${WIND[0]}, 0.78, 0.62 * ${WIND[1]})) : normalize(vec3(${WIND[0]}, 0.05, ${WIND[1]})); float long1 = aAt.w, high = aHow.x;
   if (smoke < 0.5) here *= 0.45 + 0.55 * sin(uTime * (0.30 + 0.30 * own) + own * 40.0);      // (the wind comes in gusts)
   vec3 mid1 = from + way * long1 * 0.35; float dist = length(mid1), reach = mix(14000.0, 5200.0, smoke); if (dist > reach || here < 0.01) return;
   // (a card along the wind, turned about it toward the eye; it spreads as it goes, rises over the ridge and sinks behind it)
@@ -49,7 +49,7 @@ uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vC
 void main() {
   float u = vUv.x, t = uTime * mix(0.16, 0.30, vHow.z) / vHow.w, l = u * vHow.w;
   // (it wavers, billows and tears, more the farther it has come)
-  float w = textureLod(uNoise, vec2(l * 0.13 - t * 0.6, 0.31 + vHow.x), 5.0).r - 0.5, v = vUv.y + mix(2.2, 1.7, vHow.z) * w * smoothstep(0.02, 0.50, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u));
+  float w = textureLod(uNoise, vec2(l * 0.13 - t * 0.6, 0.31 + vHow.x), 5.0).r - 0.5, v = vUv.y + mix(2.2, 1.7, vHow.z) * w * smoothstep(0.02, 0.50, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, mix(0.16, 0.05, vHow.z), u) * (1.0 - smoothstep(0.24, 0.96, u));
   if (a < 0.01) discard; float k = mix(1.0, 3.4, vHow.z);
   float n = texture2D(uNoise, vec2(l * 0.055 * k - 0.30 * t, v * 0.17 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, f = texture2D(uNoise, vec2(l * 0.21 * k - t, v * 0.80) + vHow.xy * 2.3).g;      // (threads along the wind)
   a *= smoothstep(0.34, 0.72, 0.58 * n + 0.42 * f + 0.20 * (1.0 - u) - 0.05) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * mix(0.95, 0.75, vHow.z), mix(0.62, 0.42, vHow.z)));
