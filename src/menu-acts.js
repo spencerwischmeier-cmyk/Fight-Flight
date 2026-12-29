@@ -37,9 +37,18 @@ export function installActs({ live = true, launch = null } = {}) {
   const pictures = () => { if (asked) return; asked = true; for (const [i, a] of ACTS.entries()) { const p = actPic(a.id); if (p) slices[i].pic.style.backgroundImage = `url(${p})`; } };
   setTimeout(() => { for (const a of ACTS) { const p = actPic(a.id); if (p && !asked) new Image().src = p; } }, 6000);
 
+  // The open slice wears its large picture (as many dots as a phone has): it comes in over the small one when it is read whole, and only where he stays for a moment. Two large ones are kept at the most: each is 8 MB in a phone's memory.
+  const large = []; let rest = 0;
+  function sharpen(n) {
+    const a = ACTS[n - 1], b = slices[n - 1], p = actPic(a.id, false); if (!p || p === actPic(a.id)) return;
+    const k = large.indexOf(b); if (k >= 0) { large.splice(k, 1); large.push(b); return; }
+    const i = el('i', 'big'), g = new Image(); g.src = p; b.pic.append(i); large.push(b); while (large.length > 2) large.shift().pic.textContent = '';
+    (g.decode?.() ?? Promise.resolve()).then(() => { if (i.isConnected) { i.style.backgroundImage = `url(${p})`; i.classList.add('in'); } }).catch(() => { /* the small one stays */ });
+  }
   function turn(n, quiet = true) {
     n = Math.max(1, Math.min(ACTS.length, n)); if (n === at) return; at = n; if (!quiet) game.sound?.ui?.('ui-move');
     for (const b of slices) b.setAttribute('aria-pressed', String(+b.dataset.act === n));
+    clearTimeout(rest); rest = setTimeout(() => { if (at === n && !page.hidden) sharpen(n); }, page.classList.contains('still') ? 0 : 220);
   }
   function fill() {
     list = M()?.acts ?? []; pictures();

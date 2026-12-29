@@ -59,6 +59,11 @@ drives (`navigator.webdriver`) skips all but the look of it unless the address s
 
 ## The eight acts (round 33: src/acts.js, src/menu-acts.js, src/act-film.js)
 
+**The pictures (Dec 29).** One photograph an act, in which the act is told at one glance: its country, its boss, his aircraft, in the middle of the fight. Made with an image model from two pictures out of the game
+(the Ashwing from four sides; the boss), 3840 x 2160, kept as `art/pic2-act-<id>-N.webp` (1920 x 1080: the open slice, two of them in memory at the most, and behind the act's list) and `art/pic-act-<id>-N.webp`
+(1040 x 585: the narrow slices). What makes one good: the fight in the upper two thirds, a calm dark lower third for the words, something bright in the exact middle (all that a narrow slice shows), an aircraft that is
+really the Ashwing, a light and a colour no other act has. On its side the slices run up to the edge of the screen under the heading; the open one comes nearer slowly (`ac-near`).
+
 - **`src/acts.js` is the campaign**: `ACTS`, eight of `{ act, id (the country's), name, country, boss, line, missions, closing }`; an act with no missions is "in the making" and counted nowhere. `numberOf(id)` (1 to 80, ten an act), `actOf`,
   `missionOf`, `story()` (every mission there is), `bossOf(id)`, `rowsOf(saved, { jet, all, kept })` (what opens what), `standingOf`, `nextOf`. Pure; `tools/actstest.node.mjs`. **A new act: one import and its line in `ACTS`.** The list, the counts, the
   medals (`clear-<id>` from the mission's `medal: { name, text }`; a star `act-<n>` for the whole of it, 3,000 credits; the first act's is `campaign`, 6,000), the table and the debrief find it.

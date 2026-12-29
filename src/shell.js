@@ -130,7 +130,7 @@ export const ART = ['jets-2', 'apron', 'boil', 'corrugated', 'crag', 'deck', 'de
 
 // (and the pictures of the eight acts: photographed by tools/actfilm.chrome.mjs, painted by tools/actpaint.py for the countries still to come)
 ART.push(...Object.values(WORN));      // (each country's worn land: src/areas/worn.js)
-ART.push(...['home', 'north', 'desert-2', 'delta-2', 'peaks-2', 'fire', 'city', 'charter'].map(k => `art/pic-act-${k}.webp`), ...['home', 'north', 'desert-2', 'delta-2', 'peaks-2'].map(k => `art/pic2-act-${k}.webp`));
+ART.push(...['home-2', 'north-2', 'desert-3', 'delta-3', 'peaks-3', 'fire-2', 'city-2', 'charter-2'].flatMap(k => [`art/pic-act-${k}.webp`, `art/pic2-act-${k}.webp`]));
 // (and those of act three's ten missions: tools/desertpics.py)
 ART.push(...['landfall-2', 'ninewells-2', 'dust-devil-2', 'red-stair-2', 'salt-and-glass-2', 'caravan-2', 'the-organ-2', 'tamar-by-night-2', 'the-quartermaster-2', 'old-patience-2'].flatMap(k => [`art/pic-${k}.webp`, `art/pic2-${k}.webp`]));
 // (and those of act four's: tools/deltapics.py, the last by tools/deltaferry.mjs)
