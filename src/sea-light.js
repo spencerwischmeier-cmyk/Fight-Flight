@@ -17,6 +17,8 @@ const W = 65536, BINS = 512, ROUNDS = 6, TAU = Math.PI * 2;
 // Water that lies sheltered: inside the two harbours' breakwaters and the atoll's reef. x, z, how far it reaches, how much of its waves it has lost, how much longer than wide,
 // whether one sees its floor, and from how far off it is told apart at all. (Only the nearest is given to the shader; no two reach as far as each other.)
 export const CALM = [{ x: 34026, z: 30669, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 23242, z: 12976, r: 185, less: 0.80, long: 1, floor: 0, from: 5000 }, { x: 20700, z: 31300, r: 1080, less: 0.55, long: 1.18, floor: 1, from: 8300 }];
+// Where the five arms of the Thousand Mouths' river come out into the sea (areas/delta-shape.js, the ends of its lines; here in the world's own metres): x, z, how wide the brown is there, how far out it is seen.
+const MOUTHS = [[37768, 48830, 900, 9500], [29168, 48900, 800, 8200], [24168, 48590, 560, 5600], [44368, 48320, 760, 7400], [51068, 47670, 640, 6200]].map(m => new THREE.Vector4(...m));
 const V = () => ({ value: new THREE.Vector3() });
 const layer = (H, y) => (y > 1 ? H * (1 - Math.exp(-y / H)) / y : 1);
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -36,6 +38,7 @@ export function seaUniforms() {
   return {
     uGlints: { value: glints() }, uSeaL: { value: new THREE.Vector3(0.02, 0, 0) }, uGlintE: V(), uTwinkle: { value: new THREE.Vector2(1.3, 0) },      // the glitter's own dice; how much its strongest flashes are drawn together, and how rough the water is below what one sees
     uRain: { value: rainMap() }, uRainAt: { value: new THREE.Vector4() },             // where the storm's curtains stand on the sea (rainOn)
+    uMouths: { value: MOUTHS }, uMud: { value: 0 },          // where brown water comes out into the sea, and whether this country's does (mudOf)
     uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uAirLit: { value: new THREE.Vector4(0, 0, 0, 1) },      // (airNumbers in src/air.js)
@@ -73,7 +76,7 @@ export class SeaLight {
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
     // (round 37: at dusk, at dawn, by night and in a storm half the picture was black: 49 of a hundred points under 22 of 255, 84 by night. No sea is: every little face of it that no point of the picture can hold throws
     // some of the sky back, and a camera opened for such an hour sees it. So the less light there is, the more of the whole sky's own colour lies on the water, and the better a mirror it is)
-    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.9 * Math.exp(-l / 0.09) - 0.06); { const silt = ss(0.6, 1.5, water.x / Math.max(water.z, 1e-4)), w = 0.2126 * water.x + 0.7152 * water.y + 0.0722 * water.z, S = u.uSeaA.value, c = (a, own) => a * more * (1 + silt * (own / Math.max(w, 1e-4) - 1)); S.set(S.x + c(A.x, water.x), S.y + c(A.y, water.y), S.z + c(A.z, water.z)); }      // (brown water stays brown: off the delta's mouths it was lilac)
+    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.9 * Math.exp(-l / 0.09) - 0.06); { const silt = ss(0.6, 1.5, water.x / Math.max(water.z, 1e-4)), w = 0.2126 * water.x + 0.7152 * water.y + 0.0722 * water.z, S = u.uSeaA.value; u.uMud.value = silt; const c = (a, own) => a * more * (1 + silt * (own / Math.max(w, 1e-4) - 1)); S.set(S.x + c(A.x, water.x), S.y + c(A.y, water.y), S.z + c(A.z, water.z)); }      // (brown water stays brown: off the delta's mouths it was lilac)
       u.uSeaM.value.z = 1 + 4.5 * more; }
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);

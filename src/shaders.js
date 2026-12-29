@@ -568,6 +568,8 @@ uniform vec3 uGlintE;         // the light the glitter throws back: the sun's or
 uniform vec2 uTwinkle; uniform sampler2D uGlints;      // 128 x 128 throws of the dice, soft between them (the same)
 uniform sampler2D uRain; uniform vec4 uRainAt;      // where the rain comes down on the sea (storm.js's curtains, a small map round the eye): the map's middle, one over its width, whether there is any
 uniform vec4 uCalm, uBed;      // the sheltered water nearest the eye (a harbour, the lagoon): its middle, one over its reach, how much of its waves it has lost; and the colour of its floor, in this light, and how much longer it is than wide
+uniform vec4 uMouths[5];       // where brown rivers come out into the sea (sea-light.js): x, z, how wide, how far out they are seen; uMud: whether this country's water is brown at all (only the delta's is)
+uniform float uMud;
 uniform vec3 uSeaL;            // how much the strongest flashes are drawn together, and how rough the water is below what the waves' picture holds (by day; a low sun's road is seen on the big slopes)
 uniform vec3 uDrift;           // how far the wind has carried the clouds, so their shadows go with them
 uniform float uCloudLow;       // the bottom of this sky's clouds, in metres: their shadows fall from there
@@ -633,6 +635,19 @@ uniform vec4 uSeaK;                  // how late in the day (1: the sun on the h
 uniform vec4 uAirLit; uniform vec2 uShade; uniform vec3 uSeaM;            // (uSeaM: whether there is any gale in this sky at all, how much of the blue air's metres count from up here, and how much more of a mirror the water is in little light: sea-light.js)
 uniform sampler2D uStand;
 uniform float uStandK;
+
+// The sea off a delta (round 37): brown only where the rivers push out into it, in tongues that the current bends to the west and tears; then green, then the blue of deep water. uWater is the
+// brown; what is asked here is how far from it this bit of sea is. Where the brown ends it ends at a line, with scraps of foam on it. (All of it one brown was a brushed plate from beach to horizon)
+vec3 mudOf(vec2 P, float far, inout float foam, inout float smooth1) {
+  vec4 n = textureLod(uNoise, P / 9000.0, max(far - 6.1, 0.0)), m = textureLod(uNoise, P.yx / 1500.0, max(far - 3.55, 0.0));
+  vec2 q = P + (n.rg - 0.5) * 3400.0 + (m.rg - 0.5) * 620.0;
+  float off = q.y - 48068.0 - 900.0 * cos((q.x - 32768.0) / 9000.0), out1 = max(off, 0.0), mud = 0.62 * smoothstep(2300.0, 0.0, off);
+  for (int i = 0; i < 5; i++) { vec4 a = uMouths[i]; float x = (q.x - a.x + 0.32 * out1) / (a.z + 0.20 * out1); mud += max(1.0 - 0.5 * x * x, 0.0) * max(1.0 - out1 / a.w, 0.0); }
+  mud += 0.30 * (m.b + n.b - 0.85) * smoothstep(0.0, 0.2, mud);
+  float brown = smoothstep(0.34, 0.44, mud), green = smoothstep(-0.02, 0.40, mud), line = (1.0 - smoothstep(0.0, 0.035, abs(mud - 0.36))) * smoothstep(0.50, 0.66, m.g);
+  foam = max(foam, 0.30 * uMud * line * (1.0 - smoothstep(2.0, 5.0, far))); smooth1 = 1.0 - uMud * (0.30 + 0.35 * brown);
+  return mix(vec3(1.0), mix(mix(vec3(0.34, 1.75, 3.30), vec3(0.74, 1.50, 1.75), green), vec3(1.10, 1.08, 1.02), brown), uMud);
+}
 
 vec3 ocean(vec3 ro, vec3 rd) {
   float low = max(-rd.y, 1e-5), t = ro.y / low;
@@ -820,8 +835,10 @@ vec3 ocean(vec3 ro, vec3 rd) {
 
   // light coming back up out of the water. No two miles of it are the same: greener where the plankton is, clearer beside it
   vec3 body = (uSeaA + uSeaB * (0.28 + 0.72 * sunVis)) * (1.0 + vec3(0.17, 0.33, 0.06) * clamp(dot(vec2(wd.x, lane.g) - 0.5, vec2(1.6, 1.1)), -0.5, 0.6));
+  float smooth1 = 1.0;
+  if (uMud > 0.0) body *= mudOf(P, far, foam, smooth1);
   if (gusty) body *= (1.0 - 0.24 * wind) * (1.0 + 1.3 * g) * clamp(1.0 + (0.08 + 0.25 * g) * hgt - (1.3 - 0.78 * g) * dot(tilt, uSunAz), 0.55, 1.6);          // (a gale fills it with air: paler)
-  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4) * clamp(2.35 - 0.28 * lod.y, 0.25, 1.0)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
+  else body *= (1.0 - 0.24 * wind) * clamp(1.0 + 0.08 * hgt - smooth1 * (1.3 + 1.1 * uSeaK.x + clamp(lod.y - 2.0, 0.0, 2.4) * clamp(2.35 - 0.28 * lod.y, 0.25, 1.0)) * dot(tilt, uSunAz), 0.50, 1.6 + 0.5 * uSeaK.x);          // (a low sun's sky is bright on one side only: the waves have a light side and a dark one. And from 400 m up on, where only the greater ones are left to be seen, their two sides are told apart the more: it was a marbled cloth, round 37)
   if (floorK > 0.0 && uBed.y > 0.0) {          // (the lagoon's floor: pale sand with darker beds of weed and coral in it, deeper towards the middle)
     vec4 n = textureLod(uNoise, P / 1300.0, max(far - 3.3, 0.0)), m = textureLod(uNoise, P.yx / 260.0, max(far - 1.0, 0.0));
     float reef = smoothstep(0.48, 0.60, 0.55 * n.r + 0.45 * m.g), deep = smoothstep(1.05, 0.35, length((P - uCalm.xy) * vec2(1.0, uBed.w)) * uCalm.z + 0.8 * (n.g - 0.5));
