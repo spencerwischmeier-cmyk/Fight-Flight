@@ -10,7 +10,7 @@ export default T => {
   const water = () => { const f = T.f, C = T.C; return f.wet?.(f.pos.x, f.pos.z) || (C.ground?.(f.pos.x, f.pos.z) ?? 0) <= 0.4; }, high = () => T.f.pos.y - Math.max(0, T.f.wet?.(T.f.pos.x, T.f.pos.z) ? T.C.ground?.(T.f.pos.x, T.f.pos.z) ?? 0 : 0);
   function set(v) { if (on === v) return; on = v; t = 0; T.f.ski = v ? T.num('ride', 6.5) : 0; T.pose(v ? 1 : 0); T.play(v ? 'splashBig' : 'gearUp', { gain: v ? 0.35 : 0.5, rate: v ? 1.7 : 1.5 }); if (v) { T.play('gearDown', { gain: 0.5, rate: 1.7 }); T.jolt(0.45, 140); const h = T.C.threat; if (h) T.C.overshot(h.by); } T.emit('trait', T.row.id, v ? 'on' : 'off', 'ski'); }
   return {
-    get unseen() { return on; }, get fill() { return k; }, get state() { return on ? 'on' : 'ready'; }, get note() { return on ? 'Unseen' : 'Low over water'; },
+    get unseen() { return on; }, get fill() { return k; }, get state() { return on ? 'on' : 'ready'; }, get note() { return on ? 'Unseen' : 'Get down to the water'; },
     begin() { on = false; k = 0; T.f.ski = 0; T.pose(0); T.warm('splashBig', 'gearUp', 'gearDown', 'skim'); }, end() { on = false; k = 0; T.f.ski = 0; T.pose(0); },
     tick(dt) {
       const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && (h < 27 || (h < T.num('down', 47) && (f.stickY ?? 0) < -0.12)) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 66) || !water() || f.speed < 80)) set(false);

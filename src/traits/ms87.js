@@ -4,7 +4,7 @@ import { clamp, smooth, along, farFrom, landOn, blow, ray } from './kit.js';
 import { rockBurst, sparks } from '../hits.js';
 import { waterColumn } from '../hits-surface.js';
 // (zoom; shells: how many; loads: s for one; reach: m; wide: how near its line counts as a hit, m, and `spread` more for each metre of the way: at six kilometres a man's thumb is a wide thing; hit; big: from a part of a great ship at the most; speed: of the shell, m/s)
-export const numbers = { whole: 1, lasts: 12, back: 1.6, zoom: 4, shells: 6, loads: 8, reach: 6500, wide: 5, spread: 0.0032, hit: 260, big: 170, speed: 2600, easy: { loads: 6, spread: 0.0055 }, hard: { loads: 11, spread: 0.002, hit: 220 } };
+export const numbers = { whole: 1, lasts: 12, back: 1.6, zoom: 4, shells: 6, loads: 8, reach: 6500, wide: 5, spread: 0.006, hit: 260, big: 170, speed: 2600, easy: { loads: 6, spread: 0.009 }, hard: { loads: 11, spread: 0.0035, hit: 220 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), list = [];
 export default T => {
   let have = 6, z = 0, was = null, held = 0, kick = 0, stay = 0;          // (stay: s the eye is still open after the shot, to see it strike)
