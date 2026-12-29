@@ -54,3 +54,10 @@ export function shapes(kit) {
   return T;
 }
 export { mul };
+// the towns' look for a mesh that can be taken down as a whole (a village under water, a rope that falls): `down.value` metres
+export function sinking(kit) {
+  const down = { value: 0 }, look = kit.lend.builtLook(), was = '  vTint = aTint;'; if (!look.vertexShader.includes(was)) console.warn('It cannot sink: the land\'s shader has changed.');
+  look.vertexShader = look.vertexShader.replace(was, '  wp.y -= uDown;\n' + was).replace('void main() {', 'uniform float uDown;\nvoid main() {'); const mat = kit.use(new kit.THREE.ShaderMaterial(look)); mat.uniforms.uDown = down; return { mat, down };
+}
+// the frame of a place along the line: T.put at s0 + u metres along it, v metres to the right hand going up
+export const alongLine = (line, s0) => (u, v, out = {}) => { line.at(s0 + u, out); const c = Math.cos(out.heading), s = Math.sin(out.heading); out.a = Math.atan2(-c, -s); out.x += c * v; out.z -= s * v; return out; };
