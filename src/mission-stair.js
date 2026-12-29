@@ -18,7 +18,7 @@ export const REDSTAIR = {
   brief: ['a34Brief1', 't34Brief2', 'v34Brief3'],
   expect: 'Stay below the rim and no radar sees you. Follow the old aircraft: she knows the bends. She turns off at the arch. After that there are two helicopters, and the last bend is the tightest.',
   suits: { by: 'turn', text: 'One that turns well does best between the walls.' },
-  lives: 5, par: 200, ranks: { S: 6550, A: 6000, B: 4800, easy: { S: 5300, A: 4900, B: 3800 }, hard: { S: 8150, A: 7400, B: 5600 } }, worth: { radar: 900, gun: 350, missile: 450 },
+  lives: 5, par: 200, ranks: { S: 6550, A: 6000, B: 4800, easy: { S: 5250, A: 4900, B: 3800 }, hard: { S: 8150, A: 7400, B: 5600 } }, worth: { radar: 900, gun: 350, missile: 450 },
   hints: { down: 'Slow down for the bends: the brake turns you tighter. Keep Tamarisk in the middle of the picture as far as the arch.' },
   goal: { island: 'The Red Stair', reach: 2600 },
   start: { at: { ...S(-13200, 8900), y: 260, toward: S(-9500, 6500) } },
@@ -77,7 +77,7 @@ export class Stair extends Sand {
     if (n === 2) { const q = this.friends = new Tamarisk(this, { n: 3, hp: 900 }); q.call(TAMAR.x + 900, TAMAR.z + 400, 240, TAMAR); q.round(TAMAR.x, TAMAR.z, 900, 220); }
   }
   send() { // two helicopters past the arch, up and down between two bends
-    const path = [this.archS + 2600, this.archS + 3600, this.archS + 4600, this.archS + 3600].map(s => { const p = this._at(s, [0, 0]), q = this.here(p[0], p[1]); return { x: q.x, z: q.z }; }); return this.C.spawnHelis?.({ n: 2, x: path[0].x, z: path[0].z, path, high: 110, hold: 5 })?.length ?? 2;
+    const more = this.m.again ? -1100 : 0, path = [this.archS + 2600 + more, this.archS + 3600, this.archS + 4600, this.archS + 3600].map(s => { const p = this._at(s, [0, 0]), q = this.here(p[0], p[1]); return { x: q.x, z: q.z }; }); return this.C.spawnHelis?.({ n: this.m.again ? 3 : 2, x: path[0].x, z: path[0].z, path, high: 110, hold: 5 })?.length ?? 2;
   }
   // She flies the line itself: round every bend, on her wingtip, so far ahead of him; if he is late she waits, if he is quick she is flat out
   _show(f, dt) {
@@ -104,5 +104,5 @@ export class Stair extends Sand {
   has(f) { return this.friends.has(f); } shot() {}
   rows() { return this.under ? [['Under the arch', 'Yes', 600]] : []; }
   keep() { return { ...super.keep(), under: this.under }; }
-  release() { this.friends.release(); }
+  release() { super.release(); this.friends.release(); }
 }

@@ -7,7 +7,7 @@ Spencer, Dec 28: **"Make sure that there's a boss at the end of every act, and i
 | 1 | Nightwharf | **the Nightwharf** | warship of the air in the storm (216 m until now) | 730 m across |
 | 2 | Evensong | **the Long Night** | the Commodore's airship: a black whale of the air, ribs showing through its skin, gun decks along its keel, rows of cold lamps, hidden behind the northern lights until it comes down through them | 1,150 m long |
 | 3 | Old Patience | **Old Patience** | the Charter's land-ship: a fortress on sixteen tracks crossing the salt, a dust cloud a mile long behind it | 1,000 m long, 266 m high |
-| 4 | | **the Ferryman** | a floating works that lies in the river under a forest of its own; the trees slide off it as it rises | 1,000 m |
+| 4 | The Ferryman | **the Ferryman** | a floating works that lies in the river as an island under a forest of its own: an iron church on its side, with furnaces behind its windows; it gets up, the trees slide off it, and in the middle of it stands what it was built round, the old stone ferryman of the river, the Charter's lamp in his hand | 1,000 m long, he 290 m high |
 | 5 | | **the Stairkeeper** | an armoured train with a gun whose shells bring down mountainsides, over viaducts and through tunnels | 700 m |
 | 6 | | **the Bellows** | a furnace-gun as high as a mountain, standing in a crater, that throws molten rock | 900 m high |
 | 7 | | **the Crown** | a ring a kilometre wide that hangs over the city and puts out its lights quarter by quarter | 1,000 m |

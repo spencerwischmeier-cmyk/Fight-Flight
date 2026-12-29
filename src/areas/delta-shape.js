@@ -148,7 +148,8 @@ export function water(x, z, o) {
 // ---- mist (AREA.mist): over the upper river, in the pockets of the tableland, and thick where the great water comes down
 export function mist(x, z, h) {
   let m = 0; solve(x, z); const s = G.shore, k = high(x, z); m = smooth(-520, 40, s) * mix(0.62, 0.52, smooth(-7000, 6000, z)) * (1 - k); { const up1 = h - levelAt(x, z, k); if (up1 < 90 && s < 0) m = Math.max(m, 0.36 * smooth(88, 40, up1) * (1 - k)); } if (k > 0) m = Math.max(m, k * 0.6 * smooth(70, 0, h - levelAt(x, z, k) - 30));
-  if (z < -8800 && z > -12400) for (let i = 0; i < FALLS.length; i++) { const f = FALLS[i], u = x - f.x, v = z - f.z - 160, d = Math.sqrt(u * u + v * v); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } return m * smooth(300, 1500, inland(x, z));
+  if (z < -8800 && z > -12400) for (let i = 0; i < FALLS.length; i++) { const f = FALLS[i], u = x - f.x, v = z - f.z - 160, d = Math.sqrt(u * u + v * v); if (d < 950) m = Math.max(m, smooth(950, 60, d) * (0.4 + 0.45 * Math.min(1, f.wide / 200))); } const u = x + 9300, v = z - 4200, t = u * u + v * v;
+  return m * smooth(300, 1500, inland(x, z)) * (t < 1e6 ? smooth(380, 1000, Math.sqrt(t)) : 1);          // (thin round Hundred Steps: who is on its steps is to be seen from a kilometre; RIVER)
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
 // (is the last place asked a beach, or somewhere the forest does not come down to the water?)

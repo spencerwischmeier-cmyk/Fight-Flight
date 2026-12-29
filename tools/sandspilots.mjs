@@ -13,8 +13,8 @@ export function sandPilots(ctx) {
   const dog = (e, hold = false) => { pick(e); const a = toward(e.pos); if (a.d < 900 && Math.abs(a.ex) > 0.6) inp.brake = 1; if (a.d > 2400 && Math.abs(a.ex) < 0.5) inp.boost = 1; inp.gun = a.d < 900 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked && !hold) fire(); return a; };
   const go = (p, y) => { const a = toward({ x: f.pos.x + wrap(p.x - f.pos.x), y: Math.max(y, G(p.x, p.z) + 200), z: f.pos.z + wrap(p.z - f.pos.z) }); inp.boost = Math.abs(a.ex) < 0.3 ? 1 : 0; return a; };
   // a run at something on the ground: in on it from above, a missile on a lock (or the gun alone), away over it and round again
-  function strafe(e, { gunOnly = false, close = 520 } = {}) {
-    pick(e); const s = skill().stick, d = Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z); if (d < close / s) s0.out = true; else if (d > 2600 / s) s0.out = false;
+  function strafe(e, { gunOnly = false, close = 520, back = 2600 } = {}) {          // (back: turned round again so far off; a boss is locked from 2,600 m at most, so from her he does not go so far)
+    pick(e); const s = skill().stick, d = Math.hypot(e.pos.x - f.pos.x, e.pos.z - f.pos.z); if (d < close / s) s0.out = true; else if (d > back / s) s0.out = false;
     if (s0.out) { go({ x: f.pos.x + f.forward.x * 3000, z: f.pos.z + f.forward.z * 3000 }, e.pos.y + 700); hills(); return; }
     const a = toward({ x: e.pos.x + (e.vel?.x ?? 0) * 0.5, y: d > 1500 ? e.pos.y + Math.min(900, d * 0.28) : e.pos.y + 4, z: e.pos.z + (e.vel?.z ?? 0) * 0.5 }); inp.boost = d > 3500 && Math.abs(a.ex) < 0.4 ? 1 : 0; if (d < 1600 && Math.abs(a.ex) < 0.2) inp.brake = f.speed > 230 ? 1 : 0;
     inp.gun = d < 1050 && Math.hypot(a.ex, a.ey) < 0.05; if (c.locked && !gunOnly) fire(); hills(40, d - 150);
@@ -34,8 +34,8 @@ export function sandPilots(ctx) {
   };
   // Dust Devil: to where they were last heard, low; out over the top when the engine is choking; at whatever has lamps
   by['dust-devil'] = how => {
-    const J = M().job, run = M().run; if (run.phase === 2) { plain(1e9); return; } if (J.grit > (how === 'greedy' ? 2 : 0.75)) s0.air = true; else if (J.grit < 0.15) s0.air = false;
-    const r = near(J.cars.filter(r => r.seen && !r.dead && r.kind === 'lorry').map(r => r.e), P) ?? near(J.cars.filter(r => r.seen && !r.dead).map(r => r.e), P), a = J.has0 ? J.heardAt : J.mid;
+    const J = M().job, run = M().run; if (run.phase === 3) { plain(1e9); return; } if (J.grit > (how === 'greedy' ? 2 : 0.75)) s0.air = true; else if (J.grit < 0.15) s0.air = false;
+    const r = near(J.cars.filter(r => r.seen && !r.dead && r.kind !== 'guncar').map(r => r.e), P) ?? near(J.cars.filter(r => r.seen && !r.dead).map(r => r.e), P), a = J.has0 ? J.heardAt : J.mid;
     if (s0.air) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, G(P.x, P.z) + 1900); hills(); } else if (r) { strafe(r, { close: 260 }); s0.out = s0.out && r.pos.distanceTo(P) < 900; }
     else { const d = Math.hypot(a.x - P.x, a.z - P.z); if (d < 500) s0.t = 5; if ((s0.t -= 1 / 60) > 0) go({ x: P.x + f.forward.x * 2500, z: P.z + f.forward.z * 2500 }, G(P.x, P.z) + 280); else go(a, G(P.x, P.z) + 280); inp.boost = 0; hills(130); }
   };
@@ -70,7 +70,7 @@ export function sandPilots(ctx) {
     const b = L.blowing ?? (L.burnT > 0 ? L._blow : null); if (b && how !== 'proud' && (L.burnT > 0 || b.t > (1 - skill().stick) * 4 + 0.6)) { const x = -Math.sin(b.h), z = -Math.cos(b.h), dx = P.x - b.from.x, dz = P.z - b.from.z, side = dx * z - dz * x, s = side > 0 ? 1 : -1; if (Math.abs(side) < 420 && dx * x + dz * z > -200) { toward({ x: P.x + z * s * 900 + f.forward.x * 200, y: P.y + 60, z: P.z - x * s * 900 + f.forward.z * 200 }); inp.boost = 1; hills(120); return; } }
     if (jet) { dog(jet); hills(); return; } const house = L.lostE.has(12) ? 1 : 0, plate = up('plate').filter(e => e.fort.house === house), side = e => (P.x - L.pos.x) * Math.cos(L.heading) - (P.z - L.pos.z) * Math.sin(L.heading) > 0 === e.fort.side > 0;
     const e = (L.phase === 'open' ? (S[14].alive ? S[14] : { pos: S[14].pos, vel: L.vel, wait: true }) : null) ?? (how !== 'plates' ? near(up('crane'), P) : null) ?? (L.step === 0 ? near(up('turret'), P) : null) ?? near(up('engine'), P) ?? near(plate.filter(side), P) ?? near(plate, P) ?? near(up('turret'), P);
-    if (e?.wait) { s0.out = false; const a = Math.atan2(P.z - L.pos.z, P.x - L.pos.x) + 0.3; go({ x: L.pos.x + Math.cos(a) * 2600, z: L.pos.z + Math.sin(a) * 2600 }, L.pos.y + 620); inp.boost = 0; hills(); } else if (e) strafe(e, { close: 620 }); else { go(L.pos, 900); hills(); }
+    if (e?.wait) { s0.out = false; const a = Math.atan2(P.z - L.pos.z, P.x - L.pos.x) + 0.3; go({ x: L.pos.x + Math.cos(a) * 2600, z: L.pos.z + Math.sin(a) * 2600 }, L.pos.y + 620); inp.boost = 0; hills(); } else if (e) strafe(e, { close: 620, back: 1900 }); else { go(L.pos, 900); hills(); }
   };
   // The Quartermaster: the guns; whoever is not on his way home; the guards nearest him, and no gun while his aircraft is near the line
   by['the-quartermaster'] = how => {

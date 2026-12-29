@@ -53,6 +53,13 @@ another part's corner with `?.` and carry on sensibly when it is not there.
 - `combat.player`: `damage` (0 to 100), `dead`, `kills`, `losses`, `ammo`, `flares`.
 - `combat.alive` is how many enemy jets are left; `combat.enemies` is the pool (check `e.alive`).
 
+## Added in rounds 33 and 34 (Dec 28, afternoon and evening): eight acts, two of them new, and the bosses
+- **Acts**: `src/acts.js` (ACTS, numbers 1 to 80, which are open), `src/menu-acts.js` (the page of the campaign), `src/act-film.js` (an act's opening). Act 2 is ten missions at Hoarfell (`src/mission-act2.js`), act 3 ten in the desert (`src/mission-act3.js`, words in `mission-lines-3.js`). The whole plan, story and maps: docs/AREAS.md. (To do before act 4: `acts.js` knows every mission whole, code and all; the data must be parted from the code and each act's code fetched with the act.)
+- **Countries**: `game.areas` (`src/areas/`): the great land, going from one country to another behind a briefing, what a country is made of: docs/AREAS.md; the desert: docs/DESERT.md; worn land out of a file: `node tools/wornland.mjs desert` after every change of its shape. `?area=delta` shows the first form of act 4's country.
+- **Bosses**: `src/boss.js`, one stage for all (omen, film, hand-over, bar in three steps, the great blow, the end): docs/STAGE.md, docs/BOSSES.md. New: the Long Night (`airship*.js`), Old Patience (`landship*.js`); the Nightwharf is 730 m now, the lesser great ones 1.5 to 1.6 times what they were. `tools/bossshare.mjs`: how much of the picture's width a boss takes in a flown fight.
+- **The north's lights**: `light` and `hour` in a mission's data (`scenery.tintSkies`); falling ice and snow: `src/north-white.js`. Life on the sand: `src/sand-life.js`; what is different the second time: `src/sand-again.js`.
+- **Sound**: packs `bs` and `ln` (bosses), `21` to `40` (acts 2 and 3); effects `bossHorn` ... `bossDeath`, `glacierFall`, `snowFall`; loops `airshipLoop`, `tracksLoop`, `sandLoop`, `flareLoop`, `dunesLoop`; music moods `longnight`, `patience`, and `desert` over the desert; sting `act`.
+
 ## Added in round 32 (the last speed round)
 
 - `src/word-net.js` (`game.net`): a net under the few words. If a phone refuses them the game notices, begins again once at the title and says all in full on that phone, for that version. "How it ran" says which.

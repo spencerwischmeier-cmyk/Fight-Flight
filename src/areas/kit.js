@@ -60,7 +60,8 @@ export class Kit {
   *shading() {
     for (const q of this.list) if (q.shade) {
       const p = q.shade.attributes.position.array, s = q.shade.attributes.aShade, a = s.array; let x0 = 1e9, z0 = 1e9, l = 255, o = 255;
-      for (let v = 0; v < s.count; v++) { const x = p[v * 3], z = p[v * 3 + 2]; if (Math.abs(x - x0) + Math.abs(z - z0) > 15) { x0 = x; z0 = z; l = this.land.litAt(x - MID, z - MID) * 255; o = this.land.openAt(x - MID, z - MID) * 255; } a[v * 2] = l; a[v * 2 + 1] = o; if (v % 6000 === 5999) yield; }
+      for (let v = 0; v < s.count; v++) { const x = p[v * 3], z = p[v * 3 + 2]; if (Math.abs(x - x0) + Math.abs(z - z0) > 15) { x0 = x; z0 = z; l = this.land.litAt(x - MID, z - MID) * 255; o = this.land.openAt(x - MID, z - MID) * 255; const roof = this.land.it?.area?.under; if (roof && roof(wrap(x - MID), wrap(z - MID), p[v * 3 + 1] + 3) !== null) { l = 0; o = 60; } }          // (under a mountain: no sun, and little of the sky)
+        a[v * 2] = l; a[v * 2 + 1] = o; if (v % 6000 === 5999) yield; }
       s.needsUpdate = true; yield;
     }
   }

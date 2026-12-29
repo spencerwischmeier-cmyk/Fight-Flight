@@ -59,7 +59,7 @@ export const QUARTERMASTER = {
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), HORN = p2(S(10600, 9400)), WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 export class Books extends Sand {
   constructor(...a) { super(...a); this.all = this.pick(this.m.reserve); this.B = this.m.books; this.book = null; this.guards = []; this.friends = new Tamarisk(this, { hp: 1500 }); this.fly = (C, e, dt) => this._carry(e, dt); this.whole = 1; }
   begin(n) {
@@ -69,7 +69,7 @@ export class Books extends Sand {
   }
   // Two or three at a time off the runway, from whichever end is further from him
   _flight() {
-    const C = this.C, n = Math.min(this.all - this.sent, this.sent % 5 === 2 ? 3 : 2), P = C.player.pos, a = this.here(RUN[0].x, RUN[0].z), b = this.here(RUN[1].x, RUN[1].z), end = this.far(a) > this.far(b) ? 0 : 1, r = RUN[end], q = RUN[1 - end], kind = this.sent > this.all - 4 ? 'ace' : this.sent % 4 === 3 ? 'drone' : 'fighter';
+    const C = this.C, n = Math.min(this.all - this.sent, this.sent % 5 === 2 ? 3 : 2), P = C.player.pos, a = this.here(RUN[0].x, RUN[0].z), b = this.here(RUN[1].x, RUN[1].z), end = this.far(a) > this.far(b) ? 0 : 1, r = RUN[end], q = RUN[1 - end], kind = (this.m.again ? this.sent < 3 : this.sent > this.all - 4) ? 'ace' : this.sent % 4 === 3 ? 'drone' : 'fighter';          // (flown again: his best first)
     const list = this.come(kind === 'ace' ? 1 : n, kind, r.x, r.z, 45, q, { hold: 8, gap: 36 }); if (!list.length) return false; this.sent += list.length; for (const e of list) { _v.copy(e.pos); _v.y = this.land(_v.x, _v.z) + 3; for (let i = 0; i < 4; i++) C._spawn?.('dust', _v, -e.fwd.x * 14 + (Math.random() - 0.5) * 9, 6, -e.fwd.z * 14, 3.5, 6, 34); } void P; return true;
   }
   _reserve(dt) {
@@ -101,11 +101,14 @@ export class Books extends Sand {
     if (n === 1) { this._reserve(dt); if (this.spared - this.gone0 >= 2) this.once('a40Quiet', 5, 0.5, 8); return; }
     if (!e?.alive) { f.failed = 'books'; return; } this.whole = Math.max(0, e.hp / e.maxHp); if (e.hp < e.maxHp * 0.55) this.once('q40Careful', 7, 0, 6);
     if (n === 2) { const up = this.up(this.guards); f.total = this.guards.length; f.done = f.total - up; f.complete = this.pt > 2 && up === 0; const O = this.here(0, 0, 0, _w), d = this.far(e.pos, O); if (this.pt > 40) f.far = undefined; if (this.pt > 75) { this.once('v40Going', 7, 0, 6); if (d > this.B.gone) f.failed = 'gone'; } if (f.done >= 2) this.once('q40Two', 5, 0.5, 7); }
-    else { if (this.pt > 11.5) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 19; }
+    else {
+      // (what he has set moving: a horn from the far end of the salt, and smoke that was not there: the next mission)
+      if (this.pt > 7 && !this.horn) { this.horn = true; const p = this.here(...HORN, 0, _w); p.y = this.land(p.x, p.z) + 40; this.C.scars?.columns?.add?.(p, 1.3, 400, this.C.now - 45); this.tell.boom?.(p, 1.3, 'bossHorn'); } if (this.pt > 13.5 && !this.horned) { this.horned = true; this.tell.toast('A horn, far out on the salt', 'info'); this.tell.boom?.(this.here(...HORN, 60, _w), 1.5, 'bossHorn'); }
+      if (this.pt > 11.5) this.once('t40Tea', 6, 0, 8); f.complete = this.pt > 19; }
   }
   has(f) { return this.friends.has(f); } shot() {}
   points(put, n) { if (n <= 0) { const p = this.here(0, -3800); put(p.x, 60, p.z, 'His field'); } else if (n >= 2 && this.book?.alive) put(this.book.pos.x, this.book.pos.y + 30, this.book.pos.z, 'The books'); }
   rows() { return [...this.mercy(), ...(this.phase >= 2 ? [['The books', `${Math.round(this.whole * 100)}% whole`, Math.round(this.whole * 1500)]] : [])]; }
   keep() { return { ...super.keep(), whole: this.whole }; }
-  release() { if (this.book?.alive) this.C.remove?.(this.book); this.friends.release(); }
+  release() { super.release(); if (this.book?.alive) this.C.remove?.(this.book); this.friends.release(); }
 }

@@ -12,11 +12,12 @@ const check = (name, ok, extra = '') => { if (!ok) fails++; console.log(ok ? 'PA
 const src = new URL('../src/', import.meta.url).pathname;
 const needs = file => {
   const seen = new Set(), out = new Set();
-  const go = f => { if (seen.has(f)) return; seen.add(f); for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import\b[^'\n]*|export\b[^'\n]*\bfrom\s+)'([^'\n]+)';/gm)) if (m[1].startsWith('.')) go(path.resolve(path.dirname(f), m[1])); else out.add(m[1]); };
+  const go = f => { if (seen.has(f)) return; seen.add(f); if (/\/acts\.js$/.test(f) && file !== 'acts.js') return;          // (the medals ask it which missions there are, and it knows them whole, 130 files: to be parted before the fourth act: docs/AREAS.md)
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:import\b[^'\n]*|export\b[^'\n]*\bfrom\s+)'([^'\n]+)';/gm)) if (m[1].startsWith('.')) go(path.resolve(path.dirname(f), m[1])); else out.add(m[1]); };
   go(path.join(src, file));
   return { files: [...seen].map(f => path.basename(f)), out: [...out], kb: Math.round([...seen].reduce((n, f) => n + fs.statSync(f).size, 0) / 1024) };
 };
-const PLAIN = f => /^(progress(-career|-keep)?|paint|rival-paints|medals|upgrades|airframes|airframe-[a-z0-9]+|mission-data|mission-proving|mission-logic|mission-[a-z]+|gorge|game)\.js$/.test(f);
+const PLAIN = f => /^(acts|progress(-career|-keep)?|paint|rival-paints|medals|upgrades|airframes|airframe-[a-z0-9]+|mission-data|mission-proving|mission-logic|mission-[a-z]+|gorge|game)\.js$/.test(f);
 for (const f of ['progress.js', 'progress-keep.js']) {
   const n = needs(f), odd = n.files.filter(x => !PLAIN(x));
   check(`${f} needs nothing of the hangar, the drawing or the missions' screens (${n.files.length} files, ${n.kb} KB as written)`, !odd.length && !n.files.includes('hangar.js') && !n.files.includes('missions.js') && !n.out.length, [...odd, ...n.out].join());

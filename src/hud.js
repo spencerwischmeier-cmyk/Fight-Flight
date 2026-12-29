@@ -626,7 +626,7 @@ export class Hud {
             g.lineWidth = 1.1; g.globalAlpha = 0.6; g.beginPath(); g.arc(p.x, p.y, s + 8, 0, 7); this._stroke(); g.globalAlpha = 1; g.lineWidth = 1.5;
           }
         }
-      } else if (isT || (this.goal && dist * dist <= cut)) {
+      } else if (!this.great?.leads?.(e) && (isT || (this.goal && dist * dist <= cut))) {          // (a boss out of the picture has one large arrow of its own: boss.js)
         // off screen: an arrow on a ring round the middle, pointing the way to turn. On a mission the nearest few
         // get one too, smaller and fainter than the chosen target's, so the last of a group is never lost.
         if (!isT) this.arrows++;

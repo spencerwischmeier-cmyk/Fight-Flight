@@ -2074,7 +2074,7 @@ export class Combat {
       // take what stands close by with them
       const k = e.k;
       e.sink = k.burn; e.wreck = true; e.smokeT = 0; e.pops = popsOf(k); e.timer = 0.45;
-      this.groundBlast(_c.copy(e.pos).setY(e.pos.y + 4), k.blast);
+      this.groundBlast(_c.copy(e.pos).setY(e.pos.y + 4), k.blast, !!k.afloat);          // (afloat: a boat's water goes up with it, and no earth: src/mouths-boats.js)
       // (a friend's is the friend's, as with a jet: 'kill' says 'friend', then 'friend:kill'; look at e.site / e.ship for what it was)
       if (by) { by.kills++; K.how = how = 'friend'; } else this._mine(e);
       if (this.target === e) { this.target = null; this.lock = 0; this.locked = false; }
@@ -2169,7 +2169,7 @@ export class Combat {
       this.toast(why === 'crash' || why === 'rock' ? 'Crashed' : 'Shot down', 'bad');
     } else if (why === 'hit') this.toast(this._hitWords(), 'bad');
     else if (why === 'crash') this.toast('Too low: armour damaged', 'bad');
-    else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast('Scraping the rock', 'bad'); } }      // (src/scrape.js)
+    else if (why === 'rock') { if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(this.flight.rub?.soft ? 'Into the leaves' : 'Scraping the rock', 'bad'); } }      // (src/scrape.js)
     else if (this.now >= P.fireT) { P.fireT = this.now + 4; this.toast(why === 'flak' ? 'Flak' : 'Taking fire', 'bad'); }      // (not a notice a round)
     // a round or a flak burst that only takes a little off is a graze: no flash and shake for every one of them,
     // and the news says so with a third detail (true), so the sound can be a rattle and not a missile's bang
@@ -2191,7 +2191,7 @@ export class Combat {
     P.low = true;
     // how fast the jet and the surface were closing: its own sink, and the ground rising to meet it
     let closing = Math.max(0, -P.vy);
-    if (G && !f.rocky) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);      // (rocky: between the walls of the gorge, where src/scrape.js is the judge of a wall)
+    if (G && !f.rocky && !f.leafy) closing += Math.max(0, G(f.pos.x + f.forward.x * 60, f.pos.z + f.forward.z * 60) - land) / 60 * f.speed * Math.hypot(f.forward.x, f.forward.z);      // (rocky: between the walls of the gorge, where src/scrape.js is the judge of a wall; leafy: over a river's bank, where what rises to meet him is trees: src/river-run.js)
     const cost = crashDamage(closing);
     if (cost <= 0) { if (!was) this.emit('skim', Math.round(closing), land > 0 ? 'land' : 'sea'); return; }          // a skim: no harm done
     P.crashT = this.now + 1.5;

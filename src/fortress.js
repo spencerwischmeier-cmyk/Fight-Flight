@@ -383,6 +383,7 @@ export class Fortress {
       if (this.S.solid(_l.x, _l.y, _l.z, 0.3 / K)) what = 2; else if (this.S.solid(_l.x, _l.y, _l.z, 2.2 / K)) what = 1;
     }
     was.copy(_b);
+    if (what === 2 && C.now < (C.mercyT ?? 0)) what = 1;          // (just after the film: he has been put before it, and it fills his picture)
     if (what === 2) { C.emit('crash', Math.round(P.speed), 'ship'); C._hurt(100, 'crash'); }
     else if (what === 1 && C.now >= this.hurtT) { this.hurtT = C.now + 0.9; C.emit('crash', Math.round(P.speed), 'ship'); C._strike(P.pos, 2, P.vel); C._hurt(18 * C.up.hit, 'crash'); }
   }
@@ -567,7 +568,7 @@ function marks(hud, F) {
     }
     g.strokeStyle = pass ? INK : EDGE; g.lineWidth = pass ? 1.3 : 3.4; g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
   }
-  if (F.pos.distanceTo(C.player.pos) > 14000 || game.boss?.shows?.(F)) return;          // (a boss has a wide bar of its own: src/boss.js)
+  if (F.pos.distanceTo(C.player.pos) > 14000 || game.boss?.shows?.(F) || F.asleep) return;          // (a boss has a wide bar of its own: src/boss.js)
   const h = Math.max(0, Math.min(1, F.health)), { x, y, w } = hud.boss ?? { x: hud.w / 2 - 75, y: hud.h * 0.075, w: 150 };          // (where hud.js keeps a place for it)
   g.fillStyle = EDGE; g.fillRect(x - 1, y - 1, w + 2, 5); g.fillStyle = F.phase === 'open' ? RED : h > 0.4 ? INK : AMBER; g.fillRect(x, y, w * h, 3);
   g.font = "600 11px 'Saira', system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = EDGE; g.lineWidth = 3;

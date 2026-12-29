@@ -25,7 +25,8 @@ export function areaOf(id) {
   let it = known.get(id); if (it) return it;
   const heights = new Heights(A), raw = (x, z) => heights.at(x - MID, z - MID), over = A.over ? (x, z, y) => A.over(wrap(x - MID), wrap(z - MID), y) : null;
   // metres of ground over the water, 0 on it. With a height as well: what stands clear of the ground (an arch: the country's `over(x, z, y)`, the height of its top for who is inside its stone, else 0) counts too
-  const heightAt = (x, z, y) => { const h = heights.at(x - MID, z - MID); if (over && y !== undefined && y > h) { const o = over(x, z, y); if (o > h) return o; } return h > 0 ? h : 0; };
+  const under = A.under ? (x, z, y) => A.under(wrap(x - MID), wrap(z - MID), y) : null;          // (the floor of a hall in a mountain, for what is inside it; else null: src/areas/delta-cave.js)
+  const heightAt = (x, z, y) => { if (under) { const u = under(x, z, y); if (u !== null) return u; } const h = heights.at(x - MID, z - MID); if (over && y !== undefined && y > h) { const o = over(x, z, y); if (o > h) return o; } return h > 0 ? h : 0; };
   const TOP = (A.range?.[1] ?? 1848);
   // is there ground, or stone, in the way of the straight line between two points?
   const landBetween = (a, b) => {
@@ -36,7 +37,7 @@ export function areaOf(id) {
   };
   // is he down between sheer walls (p: { x, y, z })? Rock over his head by twenty-five metres and more within four hundred to one side, and to the other: there it holds him off sideways and does not lift him over its rim (main.js, flight.rocky)
   const WAYS = Array.from({ length: 4 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]), over1 = (p, x, z) => { for (let d = 60; d <= 420; d += 90) if (heights.at(p.x - MID + x * d, p.z - MID + z * d) > p.y + 25) return true; return false; };
-  const walled = p => { if (p.y - heights.at(p.x - MID, p.z - MID) > 320) return false; for (const [x, z] of WAYS) if (over1(p, x, z) && over1(p, -x, -z)) return true; return false; };
+  const walled = p => { if (A.hold && A.under(wrap(p.x - MID), wrap(p.z - MID)) !== null) return true; if (p.y - heights.at(p.x - MID, p.z - MID) > 320) return false; for (const [x, z] of WAYS) if (over1(p, x, z) && over1(p, -x, -z)) return true; return false; };
   // is it water there: the sea, or a river of the country that lies higher (AREA.water)?
   const W = {}, onWater = (x, z) => (A.water ? A.water(wrap(x - MID), wrap(z - MID), W) > 0 || heights.at(x - MID, z - MID) <= 0 : heights.at(x - MID, z - MID) <= 0);
   // its places, in the form the islands of home have (a mission's goal: { island: 'Ninewells' })

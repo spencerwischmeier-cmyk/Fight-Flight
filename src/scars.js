@@ -121,7 +121,8 @@ export class Scars {
     if (n) for (const k in g.attributes) if (k !== 'position') g.attributes[k].needsUpdate = true;
   }
   glow(S, cam, now) {
-    this.bodies.begin(); this.columns.draw(S, now, this.bodies);          // (combat.prepare sends them off, `bodies.finish`, when all that burns has been asked)
+    this.bodies.begin(); this.columns.draw(S, now, this.bodies); this.also?.(S, cam, now);          // (also: what a mission has that burns or shines, src/mission-sand.js)
+             // (combat.prepare sends them off, `bodies.finish`, when all that burns has been asked)
     for (let i = 0; i < MANY; i++) {
       const s = this.items[i];
       if (!s.on || s.fire <= 0) continue;

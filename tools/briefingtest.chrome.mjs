@@ -71,7 +71,7 @@ if (process.env.PICS) {
   }
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.evaluate(() => { document.querySelector('#br-tabs [data-br="plan"]').click(); document.getElementById('br-back').click(); document.getElementById('mission-close').click(); }); await sleep(600);
 }
-await tap('#campaign'); await tap('[data-mission="harrow-watch"]'); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
+await tap('#campaign'); if (await page.$eval('#mission-acts', e => !e.hidden)) { await tap('#ac-row [aria-pressed="true"]'); await page.waitForSelector('[data-mission="harrow-watch"]', { visible: true, timeout: 30000 }).catch(() => {}); } await tap('[data-mission="harrow-watch"]'); if (await page.$eval('#mission-brief', e => e.hidden)) await tap('[data-mission="harrow-watch"]');
 await page.waitForFunction('window.__game.table.on', { timeout: 20000 }).catch(() => {});
 check('a campaign briefing brings up the table', await T('t.on') && await page.evaluate(() => document.body.classList.contains('holo')));
 check('with nothing on it yet', await T('t.marks') === 0, await T('t.marks'));

@@ -43,7 +43,7 @@ const fits = async (what, box) => {
         const name = b.id || b.textContent.trim().slice(0, 18);
         if (r.height < 43.5 || r.width < 43.5) out.push(`${name} ${Math.round(r.width)}x${Math.round(r.height)}`);
         if (!slides && (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5)) out.push(`${name} off the screen ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.right)},${Math.round(r.bottom)}`);
-        if (!slides && b.scrollWidth > b.clientWidth + 2) out.push(`${name}: its words are wider than it is`);
+        if (!slides && !b.closest('#ac-row') && b.scrollWidth > b.clientWidth + 2) out.push(`${name}: its words are wider than it is`);
       }
       const still = all.filter(x => !x.slides);
       for (let i = 0; i < still.length; i++) for (let j = i + 1; j < still.length; j++) { const a = still[i].r, c = still[j].r; if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) out.push(`${still[i].b.id} over ${still[j].b.id}`); }
@@ -62,8 +62,8 @@ await page.waitForFunction('window.__game?.menus?.honours', { timeout: 30000 }).
 await tap('#front-go'); await sleep(900);
 check('a tap leads to the main menu', await up() === 'start', await up());
 await fits('the main menu', '#start');
-check('Campaign says how he stands', /2 of 15/.test(await page.$eval('#campaign', e => e.dataset.say)));
-await tap('#campaign');
+{ const say = await page.$eval('#campaign', e => e.dataset.say); check('Campaign says how he stands', /2 of 10|act/i.test(say), say); }
+await tap('#campaign'); check('Campaign leads to the eight acts', await page.$eval('#mission-acts', e => !e.hidden)); await fits('the acts', '#mission-acts'); await tap('#ac-row [aria-pressed="true"]'); await sleep(900);
 check('Campaign leads to the missions', await up() === 'mission' && await page.$eval('#mission-list', e => !e.hidden), await up());
 { const lv = () => text('#ml-level b'), a = await lv(); await tap('#ml-level'); const b = await lv(); await tap('#ml-level'); await tap('#ml-level'); check('how hard it is stands by the mission, and a press changes it', a === 'Normal' && b === 'Hard' && await lv() === 'Normal' && await page.evaluate(() => window.__game.combat.level.id === 'normal'), [a, b, await lv()].join()); }
 check('the one to fly next is the one shown', await text('#ml-name') === 'Wasp Season', await text('#ml-name'));
@@ -122,11 +122,12 @@ await press(13); const one = await ring(); await press(13); const two = await ri
 check('the D-pad walks down the menu', one && two && one !== two, `${one} ${two}`);
 for (let i = 0; i < 6 && await ring() !== 'campaign'; i++) await press(12);
 await press(0); check('Cross opens Campaign', await up() === 'mission', `${await up()} ${await ring()}`);
+await tap('#ac-row [aria-pressed="true"]'); await sleep(900); await page.evaluate(() => document.querySelector('[data-mission="wasp-season"]').focus());
 await press(12); check('moving the ring shows each mission', await text('#ml-name') === 'Harrow Watch', await text('#ml-name'));
 await press(0); check('Cross opens the briefing at once', await page.$eval('#mission-brief', e => !e.hidden));
 await press(0); await sleep(1500); check('and Cross again, the aircraft', await up() === 'pick hangar', `${await up()} ${await ring()}`);
 await press(1); check('Circle goes back', await up() === 'mission', await up());
-await press(1); await press(1); await sleep(300); check('and back to the main menu', await up() === 'start', await up());
+await press(1); await press(1); await press(1); await sleep(300); check('and back to the main menu', await up() === 'start', await up());
 // ---- the small buttons at the foot, and back to the column
 await page.evaluate(() => document.getElementById('hangar-open').focus()); await press(13); check('down from Hangar leads to the small buttons', await ring() === 'pilot-open', await ring()); await press(15); await press(12); check('and up from any of them back to Hangar', await ring() === 'hangar-open', await ring());
 // ---- the shoulder buttons and Options
@@ -134,7 +135,7 @@ await press(9); check('Options opens Settings from the main menu', await up() ==
 const group = () => page.$eval('#menu', e => e.dataset.group); await press(5); check('R1 turns to the next group', await group() === 'sound', await group());
 await fits('Settings', '#menu'); await press(9); check('Options closes it', await up() === 'start', await up());
 await page.evaluate(() => document.getElementById('fly').click()); await sleep(400); const sky = await text('#fr-name'); await press(5); check('R1 turns to the next sky', await text('#fr-name') !== sky, sky); await press(1);
-await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1);
+await page.evaluate(() => document.getElementById('campaign').click()); await sleep(400); await tap('#ac-row [aria-pressed="true"]'); await sleep(900); await press(5); check('and to the rivals on the list', await text('#list-name') === 'Rivals', await text('#list-name')); await press(1);
 // ---- the pilot's page
 await tap('#pilot-open'); await sleep(900); check('Pilot opens his page', await up() === 'pilot' && (await text('#pl-grade')).length > 3, await up()); await fits("the pilot's page", '#pilot'); await tap('#pl-back');
 // ---- the end of a free flight

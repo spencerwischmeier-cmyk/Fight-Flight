@@ -615,7 +615,7 @@ function lowDown() {
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
-  const p = flight.pos, f = flight.forward, v = flight.speed;
+  const p = flight.pos, f = flight.forward, v = flight.speed; if (game.scenery.cave?.ahead?.(p, f)) return false;          // (falling water one flies through is no hillside: src/areas/delta-cave.js)
   // between the gorge's walls three seconds straight ahead is always rock: one second along the bend is what counts there
   const h = Math.atan2(flight.path.z, flight.path.x), swung = Math.atan2(Math.sin(h - wasGoing), Math.cos(h - wasGoing)), gone = simTime - wasAt;
   wasGoing = h; wasAt = simTime;
@@ -850,7 +850,7 @@ function tick(now) {
     hudClock = 0; noteMusic();
     if (started) readouts();      // (the readouts are out of sight on the title screen)
     if (started && !paused && !film.on && !landing?.on) {
-      const low = lowOverLand();
+      const low = game.boss?.close > 0 || !game.boss?.b?.B.awe && lowOverLand();          // (a boss's own side; and not while other words say what to do: down to the trees, up over the water)
       if (low) sound.say('bTerrain', { pri: 7, every: 4, ttl: 1 });
       hud.terrain = low;
       hud.base = showBase() ? baseMark() : null;

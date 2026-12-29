@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { fortressMaterial, PART_SLOTS } from './fortress-look.js';
 import { wornMaterial, wear } from './foe-worn.js';
 import { BeamMesh } from './new-weapons.js';
-import { PARTS, CORE, GUN, landshipSteps, buildLandship, buildLandshipPiece } from './landship-shape.js';
+import { PARTS, CORE, GUN, GROWN, landshipSteps, buildLandship, buildLandshipPiece } from './landship-shape.js';
 
 const TURRETS = PARTS.filter(p => p.kind === 'turret'), PLATES = PARTS.filter(p => p.kind === 'plate'), CRANES = PARTS.filter(p => p.kind === 'crane'), PIECES = { house: 4, barrels: 4, plate: 4, crane: 2, gun: 1, door: 2 };
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _flat = new THREE.Vector3(1, 0.5, 1);
@@ -30,7 +30,7 @@ class GroundLine {
 }
 export class LandshipMeshes {
   constructor(far, many) {
-    this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.mat = fortressMaterial(far, this.life, this.lights, 0);
+    this.life = { value: new Float32Array(PART_SLOTS).fill(1) }; this.lights = { value: 1 }; this.mat = fortressMaterial(far, this.life, this.lights, 0, { scale: GROWN, marks: 0, thin: 0.4, ports: [60, 19, 80, 0.32] });
     const speck = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aTag', 2]]) speck.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n));
     const one = () => { const m = new THREE.Mesh(speck, this.mat); m.visible = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.frustumCulled = false; return m; };
     this.hull = one(); this.simple = one(); for (const k in PIECES) this[k] = many(speck, PIECES[k]); this.pieces = Object.keys(PIECES).map(k => this[k]);
