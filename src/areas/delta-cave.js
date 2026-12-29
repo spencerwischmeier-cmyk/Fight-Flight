@@ -65,5 +65,7 @@ export function hold(f, ox, oz, wrap) {
   const top = roofAt(s, Math.max(-h, Math.min(h, side))) - TOP; if (P.y > top) { P.y = top; hit = true; if (F.y > -0.02 && f._turnBody) { f._turnBody(-0.02 - Math.min(0.05, F.y * 0.1), 0, 0); f._read?.(); } }
   return hit;
 }
+// Somebody on his way in through the water: what stands before him is no rock (x, z: metres of the country; f: where the nose points)
+export const wayIn = (x, y, z, f) => cave.open && z < IN[1] + 2600 && z > IN[1] - 40 && y < 330 && f.z < -0.6 && Math.abs(x - IN[0] + f.x / -f.z * (z - IN[1])) < 175;
 // Round its door in the cliff nothing grows: what stands on the land's face there would hang in the air for whoever looks out (delta.js, scatter)
 export const atDoor = (x, z) => x > -3850 && x < -3540 && z > -11480 && z < -11150;

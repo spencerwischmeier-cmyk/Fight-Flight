@@ -19,7 +19,7 @@ export const FIREBREAK = {
   brief: ['a49Brief1', 'd49Brief2', 'i49Brief3'],
   expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
   suits: { by: 'turn', text: 'One that turns well: up and down one slope, again and again.' },
-  lives: 4, leaks: 3, par: 330, ranks: { S: 11000, A: 9300, B: 6800, easy: { S: 9400, A: 7900, B: 5600 }, hard: { S: 12800, A: 10500, B: 7600 } },
+  lives: 4, leaks: 3, par: 330, ranks: { S: 13400, A: 11000, B: 8000, easy: { S: 10700, A: 9000, B: 6400 }, hard: { S: 16500, A: 12500, B: 9000 } },
   through: { one: 'The fire', many: 'fires', row: 'Fire at the steps', why: 'The fire reached the temple' }, whys: { drover: 'All three flying boats were lost' },
   hints: { leak: 'Mark the places the fire is nearest to: they are called "Now". One pass along the line can mark three.', drover: 'Look at the flying boats between two passes: the fighters come for them from the river side.', down: 'Do not go down into the flames: the line lies before them.' },
   goal: { island: 'Hundred Steps', reach: 1300 },
@@ -58,7 +58,7 @@ const BURNS = { easy: 75, normal: 55, hard: 40 };          // (seconds a flare b
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Drover One', 'Drover Two', 'Drover Three'];
 export class Firebreak extends Veil {
   constructor(...a) {
-    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.2 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
+    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.32 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
     // each piece of the front has a pace of its own: the first is at the line after some two minutes, the last after four and a half
     const order = [3, 5, 1, 6, 2, 4, 0, 7], when = this.segs.map(s => 105 + 24 * order.indexOf(s.i)); this.segs.forEach((s, i) => { s.fx = s.x0; s.v = (s.x0 - s.x) / when[i] * pace; if (s.wet >= 1) { s.out = true; s.k = 0; } }); this.laid = w?.laid ?? 0; this.boats = []; this.lost = w?.lost ?? 0; this.marked = w?.marked ?? 0; this.hot = 0; this.sleeper = null; this.steps = w?.steps ?? 0; this.dusk = 0; wantBehind('ferry')?.catch?.(() => {}); this.puffs = 0;
   }

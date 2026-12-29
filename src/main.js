@@ -615,7 +615,7 @@ function lowDown() {
 function lowOverLand() {
   const ground = game.scenery?.heightAt;
   if (!ground || combat.player.dead) return false;
-  const p = flight.pos, f = flight.forward, v = flight.speed;
+  const p = flight.pos, f = flight.forward, v = flight.speed; if (game.scenery.cave?.ahead?.(p, f)) return false;          // (falling water one flies through is no hillside: src/areas/delta-cave.js)
   // between the gorge's walls three seconds straight ahead is always rock: one second along the bend is what counts there
   const h = Math.atan2(flight.path.z, flight.path.x), swung = Math.atan2(Math.sin(h - wasGoing), Math.cos(h - wasGoing)), gone = simTime - wasAt;
   wasGoing = h; wasAt = simTime;

@@ -16,7 +16,7 @@ export const FERRYMAN = {
   brief: ['a50Brief1', 'h50Brief2', 's50Brief3'],
   expect: 'It throws the river at whoever is low: climb. It burns the sky over whoever is high: dive to the trees. After each of these its doors stand open for a few seconds, and that is when you go in.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and is not afraid of the ground.' },
-  lives: 5, par: 420, ranks: { S: 15000, A: 12500, B: 9000, easy: { S: 13000, A: 10800, B: 7600 }, hard: { S: 17500, A: 14000, B: 10000 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
+  lives: 5, par: 420, ranks: { S: 13300, A: 11500, B: 8800, easy: { S: 11900, A: 10500, B: 8000 }, hard: { S: 15600, A: 12800, B: 9000 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
   start: { at: { ...S(-3000, 2500), y: 330, toward: S(-1700, 5000) } },
@@ -106,8 +106,8 @@ export class Ferryman40 extends Veil {
   }
   // who is slow is helped: after a while in one step what is left of it wears thin, down to the one hit that is his
   _wear(dt, n) {
-    const F = this.F, most = n === 2 ? this.pick({ easy: 25, normal: 32, hard: 60 }) : n === 3 ? this.pick({ easy: 30, normal: 40, hard: 70 }) : this.pick({ easy: 35, normal: 48, hard: 80 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
-    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 4 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 6.5 * k); }
+    const F = this.F, most = n === 2 ? this.pick({ easy: 25, normal: 32, hard: 60 }) : n === 3 ? this.pick({ easy: 25, normal: 32, hard: 55 }) : this.pick({ easy: 35, normal: 48, hard: 80 }); if (n < 1 || n > 3 || this.C.player.dead) return; this.wearT += dt; if (this.wearT < most) return; const k = dt * Math.min(3, 1 + (this.wearT - most) / 60);
+    if (n === 1 || n === 2) { for (const e of F.slots) if (e.alive && F.left[e.fortI] && e.hp > 40 && (n === 1 ? ['turret', 'launcher', 'radar'] : ['engine']).includes(e.fort.kind)) e.hp = Math.max(40, e.hp - 4 * k); } else { const e = F.slots[F.S.core]; if (e?.alive && e.hp > 90) e.hp = Math.max(90, e.hp - 11 * k); }
     // (and the doors of its paddle houses do not wait for its great blow any more)
     if (n === 2 && F.phase === 'armoured' && this.wearT > most + 20 && F.gap <= 0 && !game.boss?.b && (this.ventT = (this.ventT ?? 0) - dt) <= 0) { this.ventT = 28; F._breathe?.(); this.tell.toast('Its doors are open: go in now', 'good'); }
     for (const e of F.slots) F.hpWas[e.fortI] = Math.min(F.hpWas[e.fortI], e.hp);

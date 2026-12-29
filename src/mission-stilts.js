@@ -18,7 +18,7 @@ export const STILTMARKET = {
   brief: ['a46Brief1', 's46Brief2', 'v46Brief3'],
   expect: 'The fat ones carry the fire. Hit them over the forest or over the water: what falls on the roofs sets them alight. One that is over the town already turns away if you fly close past it. The rain puts out what burns, if you give it time.',
   suits: { by: 'turn', text: 'One that turns well, and is at home low down and slow.' },
-  lives: 4, leaks: 10, par: 320, ranks: { S: 16500, A: 13500, B: 10000, easy: { S: 14500, A: 11800, B: 8600 }, hard: { S: 18500, A: 15000, B: 11000 } },
+  lives: 4, leaks: 10, par: 320, ranks: { S: 17500, A: 14500, B: 10500, easy: { S: 14600, A: 12000, B: 8800 }, hard: { S: 19500, A: 15500, B: 11000 } },
   through: { one: 'A row of huts', many: 'rows of huts', row: 'Rows of huts burned', why: 'The market burned down' }, whys: { boats: 'Too many boats were lost' },
   hints: { leak: 'Go out to meet them: they come from far off and they are slow. Over the roofs, fly close past one and it breaks away over the water.', boats: 'The gun boats lie in the ways out. They can be hit from a long way off.', down: 'The slim helicopters shoot, the fat ones do not. Take the slim ones from the side.' },
   bar: 'Fire', barOnly: true,
@@ -115,11 +115,14 @@ export class Stilts extends Veil {
   innocent(b, how) { this.lost++; if (how !== 'foe') this.unkind++; this.tell.toast(how === 'foe' ? 'A boat is lost' : 'That was a boat full of people', 'bad'); this.once(how === 'foe' ? 's46Lost' : 'a46Yours', 7, 0, 7); if (this.lost > this.pick({ easy: 4, normal: 3, hard: 3 })) this.facts.failed = 'boats'; }
 
   step(dt, n, run) {
-    const f = this.facts; this.here(0, 0, 0, _v); this.wx = _v.x; this.wz = _v.z; for (const q of this.carriers) this._fly(q, dt); this._burn(dt); if (f.failed) return;
+    const f = this.facts; this.here(0, 0, 0, _v); this.wx = _v.x; this.wz = _v.z; for (const q of this.carriers) this._fly(q, dt); this._burn(dt); this._gone(); if (f.failed) return;
     let left = 0; for (const q of this.carriers) if (!q.down) left++; let wait = 0; for (const g of run.st?.pending ?? []) wait += g.n ?? 0;
     if (n === 1) { this._sail(dt); f.total = 10; f.done = this.saved; f.complete = this.pt > 5 && this.saved + this.lost >= 10 && !left; if (this.saved >= 5) this.once('s46Half', 5, 0, 9); if (this.pt > 150 && !left) f.complete = this.saved + this.lost >= 9; }
-    else { let guards = 0; for (const e of this.guards ?? []) if (e.alive) guards++; const all = this.m.phases[n].groups.reduce((s, g) => s + g.n, 0), up = left + wait + guards + (n === 2 ? this.jets(this._j ??= []).filter(e => !e.wing).length : 0); f.total = all; f.done = Math.max(0, all - up); f.complete = this.pt > 4 && !wait && !left && (!guards || this.pt > 100 && n === 0) && (n < 2 || up === 0); if (n === 0 && this.pt > 100) this.boats.update(dt); }
+    else { let guards = 0; for (const e of this.guards ?? []) if (e.alive && !e.goesHome) guards++; if (guards && !left && !wait) { if ((this.idleT = (this.idleT ?? 0) + dt) > 35) { this._sendHome(); guards = 0; } } else this.idleT = 0; const all = this.m.phases[n].groups.reduce((s, g) => s + g.n, 0), up = left + wait + guards + (n === 2 ? this.jets(this._j ??= []).filter(e => !e.wing).length : 0); f.total = all; f.done = Math.max(0, all - up); f.complete = this.pt > 4 && !wait && !left && !guards && (n < 2 || up === 0); }
   }
+  // the slim ones, with nothing left to guard: they do not stay for ever, they turn round and are not counted any more
+  _sendHome() { this.tell.toast('The helicopters turn for home', 'good'); for (const e of this.guards) { if (!e.alive || e.goesHome) continue; e.goesHome = true; const w = e.wing, F1 = FROM.north, h = this.here(F1.x * 1.5, F1.z * 1.5, 0, _w); if (w) w.path = null; e.hasGoal = true; e.gx = h.x; e.gz = h.z; } }
+  _gone() { for (const e of this.guards ?? []) if (e.goesHome && e.alive && this.far(e.pos, this.here(0, 0, 0, _w)) > 4200) this.C.remove?.(e); }
   mine(e) { return !!e?.boat; }
   points(put, n) {
     for (const q of this.carriers) if (!q.down && !q.home) put(q.e.pos.x, q.e.pos.y + 8, q.e.pos.z, 'Fire');
