@@ -1,13 +1,12 @@
 // The HL-12 Hemlock: a night hunter that is nothing but a V: two long thin arms and the point where they meet (round 42). Whoever has not seen it takes its first shot three times as hard.
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
-import { across, line, lightAcross, ramp, relit, vee } from './leaf.js';
-import { ductUV } from './duct-look.js';
+import { across, lidOver, line, ramp, relit, vee } from './leaf.js';
 import { diamond } from './sv21-parts.js';
 import { hatches } from './trim.js';
 import { tipped, tipSpans } from './tips.js';
 
-const { DEG, lerp, clamp } = K;
+const { DEG, lerp } = K;
 const Z0 = 8.6, z = v => v - Z0, NOSE_Z = z(0);
 const EDGE = [[0, 0.015], [0.42, 0.13], [1.47, 0.42], [2.95, 0.86], [4.5, 1.42], [6.6, 2.24], [9.0, 3.24], [11.75, 4.42], [14.25, 5.55], [15.85, 6.25]].map(([a, b]) => [z(a), b]);
 const REAR = [[0, 10.2], [0.12, 10.208], [0.42, 10.3], [0.9, 10.62], [1.5, 11.2], [2.4, 12.1], [3.4, 13.2], [4.6, 14.65], [5.6, 15.95], [6.25, 16.85]].map(([a, b]) => [a, z(b)]);
@@ -28,27 +27,8 @@ const VEE = vee({
 const BODY = VEE.body, wingAt = s => tipped(x => VEE.at(s * x), TIP_X, { run: 0.16, lead: 0.3, trail: 0.02, round: false });
 const CAN = K.hood({ topY: BODY.topY, z0: z(2.3), z1: z(9.7), crown: [z(4.95), 0.995], wide: [z(4.8), 0.47], end: [z(6.8), 0.8, 0.28], lean: 33, bend: 0.85, blunt: 0.6, tail: 0.24 });
 const BOW_Z = z(3.85), EYE_Z = z(4.25), HEAD = [0, 0.75, z(4.6)];
-// ---- the two lids over the engines: a low lens of skin each, that swells out of the back and sinks into it again. In front it is open along the leading edge's own slant, behind along the inner
-// edge's: the air goes in and the fire comes out on TOP, where nobody below sees either
-const lipF = x => z(6.45) + 2.1 * (x - ENGINE.x), lipB = x => z(9.7) + 1.05 * (x - ENGINE.x), rise = line([[0, 0.3], [0.2, 0.335], [0.5, 0.33], [0.8, 0.275], [1, 0.23]]);
-const lens = u => (u = Math.abs(u), u >= 1 ? 0 : (1 - u ** 2.4) ** 1.7);
-const lidH = (q, x) => { const u = (Math.abs(x) - ENGINE.x) / ENGINE.half, a = clamp((q - lipF(Math.abs(x))) / (lipB(Math.abs(x)) - lipF(Math.abs(x))), 0, 1); return BODY.topY(q, x) + rise(a) * lens(u); };
-const US = [-1, -0.95, -0.87, -0.76, -0.62, -0.42, -0.2, 0, 0.2, 0.42, 0.62, 0.76, 0.87, 0.95, 1], lidZ = (x, t) => lerp(lipF(x), lipB(x), t), outX = u => ENGINE.x + u * ENGINE.half;
-// (an inside: the lens again, `d` metres thinner than the lid, over the skin itself for a floor. Walked round: over the roof, back along the floor)
-const ring = (s, q, d, k = 0.93) => [...US.map(u => { const x = outX(u * k), v = q(x); return [s * x, Math.max(BODY.topY(v, x) + 0.004, lidH(v, x) - d), v]; }), ...US.slice().reverse().map(u => { const x = outX(u * k), v = q(x); return [s * x, BODY.topY(v, x) + 0.004, v]; })];
-const burnt = (x, y, q) => [0.06 + 0.38 * Math.abs((x * 0.9) % 1), clamp(0.5 + 0.4 * (q - lipB(Math.abs(x)) + 0.5), 0.02, 0.9)];
-function lid(s, plain) {
-  const N = plain ? 8 : 18, sheet = (ts, off, uv) => { const rows = ts.map(t => US.map(u => { const x = outX(u), q = lidZ(x, t); return [s * x, lidH(q, x) + (Math.abs(u) === 1 ? -0.006 : off), q]; })), g = K.surface(rows, uv, [0, 1, 0]), M = g.attributes.normal; rows.flat().forEach(([x, , q], i) => { const b = lidZ(Math.abs(x), 1) - 0.01, a = lidZ(Math.abs(x), 0) + 0.01; M.setXYZ(i, ...lightAcross(VEE, clamp(q, a, b), x, 1, lidH)); }); return g; };
-  const skin = [sheet(Array.from({ length: N + 1 }, (_, i) => 0.915 * i / N), 0, F.up)], metal = [sheet([0.913, 0.96, 1], 0.003, burnt)], front = d => x => lipF(x) + d, back = d => x => lipB(x) - d;
-  // the front lip: rolled over like the edge of a sheet; then the coat goes on for a hand and the dark begins
-  const n = US.length, roof = (q, d) => ring(s, q, d, 1).slice(0, n); if (!plain) skin.push(K.surface([roof(front(0), 0), roof(front(-0.016), 0.01), roof(front(-0.018), 0.024), roof(front(0.004), 0.036), roof(front(0.14), 0.042)], F.up, [0, -1, -1.2]));
-  const dark = [K.surface([front(0.12), front(0.5), front(0.95), front(1.2)].map((q, i) => ring(s, q, 0.043 + 0.012 * i)), ductUV([0, 0.38, 0.83, 1.0]), null, [s * ENGINE.x, 0.42, z(7.2)], true)];
-  { const r = ring(s, front(1.19), 0.08); dark.push(K.surface([r.slice(0, n), r.slice(n).reverse()], () => [2.4, 0.97], [0, 0, -1])); }
-  // the rear lip's edge, the pipe behind it, and its glowing end
-  metal.push(K.surface([roof(back(0), -0.003), roof(back(0), 0.024)], () => [0.2, 0.9], [0, 0, 1]), K.surface([roof(back(0), 0.024), roof(back(0.16), 0.03)], () => [0.2, 0.95], [0, -1, 0]));
-  const deep = 1.35, bore = K.surface([0.12, 0.45, 0.9, deep].map((d, i) => ring(s, back(d), 0.03 + 0.008 * i)), (x, y, q, v, u) => [u * 7, v], null, [s * ENGINE.x, 0.42, z(9.0)], true), e = ring(s, back(deep - 0.01), 0.055), disc = K.surface([e.slice(0, n), e.slice(n).reverse()], (x, y, q, v, u) => [u, v], [0, 0, 1]);
-  return { skin, metal, dark, bore, disc };
-}
+// ---- the two lids over the engines (leaf.js): in front they are open along the leading edge's own slant, behind along the inner edge's
+const lipF = x => z(6.45) + 2.1 * (x - ENGINE.x), lipB = x => z(9.7) + 1.05 * (x - ENGINE.x), LID = lidOver(VEE, { x: ENGINE.x, half: ENGINE.half, lipF, lipB, rise: line([[0, 0.3], [0.2, 0.335], [0.5, 0.33], [0.8, 0.275], [1, 0.23]]), uvUp: F.up }), outX = LID.out;
 // ---- what moves: hinge lines along the inner edge; two elevons on each arm, and at its end a clam that opens for yaw and as the air brake
 const hinge = (a, b, da, db) => { const za = VEE.te(a) - da, zb = VEE.te(b) - db; return { a, b, za, zb, frac: st => (lerp(za, zb, (st.s - a) / (b - a)) - st.le[2]) / K.chordOf(st) }; };
 const INNER = hinge(2.66, 3.78, 0.68, 0.64), OUTER = hinge(3.94, 5.0, 0.62, 0.56), CLAM = hinge(5.14, 5.98, 0.54, 0.46), OPEN = 31 * DEG;
@@ -71,9 +51,7 @@ export function* steps({ far = false } = {}) {
       else { w.moving.dispose(); for (const h of [1, -1]) F.mover(out, (h > 0 ? 'splitUp' : 'splitDown') + side, F.halfFoil({ at, a: cut.a, b: cut.b, frac: cut.frac, normal: [0, 1, 0], side: h, origin: o }), o, w.hinge.axis, { yaw: s > 0 ? [0, -h * OPEN] : [h * OPEN, 0], brake: -h * 34 * DEG, max: OPEN + 34 * DEG }); }
       yield;
     }
-    const l = far ? null : lid(s, plain);
-    if (l) { skin.push(...l.skin); noz.push(...l.metal); dark.push(...l.dark); bores.push(l.bore); discs.push(l.disc); }
-    else { skin.push(K.surface([0, 0.5, 1].map(t => US.filter((_, i) => i % 2 === 0).map(u => { const x = outX(u), q = lidZ(x, t); return [s * x, lidH(q, x), q]; })), F.up, [0, 1, 0])); const e = ring(s, x => lipB(x) - 0.05, 0.03), n = US.length; noz.push(K.surface([e.slice(0, n), e.slice(n).reverse()], () => [0.2, 0.9], [0, 0, 1])); bores.push(K.surface([ring(s, x => lipB(x) - 0.06, 0.03), ring(s, x => lipB(x) - 0.5, 0.05)], () => [0.5, 0.5], null, [s * ENGINE.x, 0.42, z(9.4)], true)); discs.push(K.surface([e.slice(0, n), e.slice(n).reverse()], (x, y, q, v, u) => [u, v], [0, 0, 1])); }
+    const l = LID.make(s, plain, far); skin.push(...l.skin); noz.push(...l.metal); dark.push(...l.dark); bores.push(l.bore); discs.push(l.disc);
     yield;
     if (far) continue;
     lights.push(K.strip(row(s * 0.52, 0.055, 0.063), row(s * 0.74, 0.055, 0.0635), [0, 1, 0]), K.strip(row(s * 5.2, 0.24, 0.262), row(s * 5.6, 0.24, 0.265), [0, 1, 0]));

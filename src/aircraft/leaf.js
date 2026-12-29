@@ -5,7 +5,7 @@
 //   leaf({...})          { le, te, wide, fus, at, foil, body: { fus, topY, bottomY, noseZ, tailZ } }: the plan and the two heights (see below)
 //   sheets(L, {...})     the body's skin, top and bottom, lit by the curve itself; relit(geo, L): the same light for pieces of the outer wing
 import * as K from '../airframe-kit.js';
-import { wallUV } from './duct-look.js';
+import { ductUV, wallUV } from './duct-look.js';
 
 const { lerp, clamp } = K;
 export const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -76,9 +76,10 @@ export function shelf(L, { sign = 1, mouth, lip, uv, gap = 0.05, ahead = 0.32, d
 }
 // The same for an aircraft that is nothing but a V (the Hemlock): no tail behind the middle, the body is only where the two arms meet. `edge` as in leaf(), all the way to the arm's end; `rear`: [x, z] of the arms' inner
 // edge from the notch (x 0) outward; top(z, x) and bottom(z, x): the swelling, which must be nothing on every edge (`fade` sees to that) and at the joint.
-export function vee({ edge, rear, joint, thick, lie, droop = null, soft = 0.5, top, bottom, fade = [0.2, 0.16] }) {
+// (`front`: the leading edge as [x, z] from the nose out, for a wing that comes forward again: the Haar; `edge` is then only the body's part of it)
+export function vee({ edge, front = null, rear, joint, thick, lie, droop = null, soft = 0.5, top, bottom, fade = [0.2, 0.16] }) {
   const E = line(edge, soft), nose = edge[0][0], last = edge[edge.length - 1], out = E.inverse(nose, last[0]), T = line(thick), Y = line(lie, 0.3), R = line(rear, 0.25), LEs = line(Array.from({ length: 160 }, (_, i) => { const x = last[1] * (i / 159) ** 1.5; return [x, i ? out(x) : nose]; }), 0, 4000);
-  const le = x => LEs(Math.abs(x)), te = x => R(Math.abs(x)), tail = rear[0][1], wide = z => Math.min(joint, E(z)), bend = droop ? line(droop) : () => 0, share = (z, a) => { const l = le(a); return (z - l) / (te(a) - l); };
+  const ahead = front && line(front, 0.12, 6000), le = x => (ahead ? ahead(Math.abs(x)) : LEs(Math.abs(x))), te = x => R(Math.abs(x)), tail = rear[0][1], wide = z => Math.min(joint, E(z)), bend = droop ? line(droop) : () => 0, share = (z, a) => { const l = le(a); return (z - l) / (te(a) - l); };
   const at = x => { const a = Math.abs(x), y = Y(a); return { le: [x, y, le(a)], te: [x, y, te(a)], t: T(a), s: a }; }, foil = (z, x) => { const a = Math.abs(x), c = share(z, a); return c <= 0 || c >= 1 ? 0 : T(a) * 0.5 * c ** 0.6 * (1 - c) / PEAK; };
   const mid = (z, x) => Y(Math.abs(x)) + bend(z), rim = (z, a) => { const c = share(z, a); return c <= 0 || c >= 1 ? 0 : ramp(0, fade[0], c) ** 0.6 * ramp(0, fade[1], 1 - c); };
   const topY = (z, x) => { const a = Math.abs(x); return mid(z, a) + foil(z, a) + top(z, a) * rim(z, a); }, bottomY = (z, x) => { const a = Math.abs(x); return mid(z, a) - foil(z, a) - bottom(z, a) * rim(z, a); }, fus = z => ({ w: Math.max(0.015, wide(z)), yc: Y(wide(z)) + bend(z) });
@@ -95,4 +96,29 @@ export function across(L, { xs, K: k = 28, uvTop, uvBottom, Y = null }) {
 export function lightAcross(L, z, x, side, H = side > 0 ? L.body.topY : L.body.bottomY) {
   const a = Math.abs(x), l = L.le(a), t = L.te(a), q = clamp(z, l + 0.012, t - 0.004), e = 3e-3, gz = -(H(q + e, x) - H(q - e, x)) / (2 * e), hi = L.le(a + e) < q - 1e-3 && L.te(a + e) > q + 1e-3 ? e : 0, lo = (a > e ? L.le(a - e) : l) < q && L.te(Math.abs(a - e)) > q + 1e-3 ? e : 0, s = x < 0 ? -1 : 1, gx = hi + lo ? -(H(q, a + hi) - H(q, a - lo)) / (hi + lo) * s : 0, n = Math.hypot(gx, 1, gz);
   return [gx / n * side, side / n, gz / n * side];
+}
+
+// A lid over an engine in a wing or a flat back (the Hemlock, the Haar): a low lens of skin that swells out of the back and sinks into it again, open in front along the line `lipF(x)` and behind along `lipB(x)`: the air
+// goes in and the fire comes out on TOP, where nobody below sees either. `x`: the middle, `half`: its half-width; `rise`: a line from 0 (front) to 1 (back), how high it stands over the skin. Gives { height(z, x), make(s, plain, far) }:
+// skin, metal (the rear lip, the pipes' material), dark, bore, disc
+export function lidOver(L, { x: X, half, lipF, lipB, rise, deep = 1.35, face = 1.2, us = [-1, -0.95, -0.87, -0.76, -0.62, -0.42, -0.2, 0, 0.2, 0.42, 0.62, 0.76, 0.87, 0.95, 1], rows = 18, power = [2.4, 1.7], metal = 0.087, uvUp }) {
+  const { topY } = L.body, lens = u => (u = Math.abs(u), u >= 1 ? 0 : (1 - u ** power[0]) ** power[1]), at = (x, t) => lerp(lipF(x), lipB(x), t), out = u => X + u * half, n = us.length;
+  const height = (z, x) => { const a = Math.abs(x), t = clamp((z - lipF(a)) / (lipB(a) - lipF(a)), 0, 1); return topY(z, x) + rise(t) * lens((a - X) / half); };
+  // (an inside: the lens again, `d` metres thinner than the lid, over the skin itself for a floor. Walked round: over the roof, back along the floor)
+  const ring = (s, q, d, k = 0.93) => [...us.map(u => { const x = out(u * k), v = q(x); return [s * x, Math.max(topY(v, x) + 0.004, height(v, x) - d), v]; }), ...us.slice().reverse().map(u => { const x = out(u * k), v = q(x); return [s * x, topY(v, x) + 0.004, v]; })];
+  const burnt = (x, y, q) => [0.06 + 0.38 * Math.abs((x * 0.9) % 1), clamp(0.5 + 0.4 * (q - lipB(Math.abs(x)) + 0.5), 0.02, 0.9)], glow = (x, y, q, v, u) => [u, v];
+  const make = (s, plain = false, far = false) => {
+    if (far) { const e = ring(s, x => lipB(x) - 0.05, 0.03); return { skin: [K.surface([0, 0.5, 1].map(t => us.filter((_, i) => i % 2 === 0).map(u => { const x = out(u), q = at(x, t); return [s * x, height(q, x), q]; })), uvUp, [0, 1, 0])], metal: [K.surface([e.slice(0, n), e.slice(n).reverse()], () => [0.2, 0.9], [0, 0, 1])], dark: [], bore: K.surface([ring(s, x => lipB(x) - 0.06, 0.03), ring(s, x => lipB(x) - 0.5, 0.05)], () => [0.5, 0.5], null, [s * X, topY(lipB(X), X) + 0.1, lipB(X) - 0.3], true), disc: K.surface([e.slice(0, n), e.slice(n).reverse()], glow, [0, 0, 1]) }; }
+    const N = plain ? 8 : rows, sheet = (ts, off, uv) => { const g0 = ts.map(t => us.map(u => { const x = out(u), q = at(x, t); return [s * x, height(q, x) + (Math.abs(u) === 1 ? -0.006 : off), q]; })), g = K.surface(g0, uv, [0, 1, 0]), M = g.attributes.normal; g0.flat().forEach(([x, , q], i) => { const a = Math.abs(x); M.setXYZ(i, ...lightAcross(L, clamp(q, at(a, 0) + 0.01, at(a, 1) - 0.01), x, 1, height)); }); return g; };
+    const skin = [sheet(Array.from({ length: N + 1 }, (_, i) => (1 - metal + 0.002) * i / N), 0, uvUp)], shiny = [sheet([1 - metal, 1 - metal * 0.45, 1], 0.003, burnt)], front = d => x => lipF(x) + d, back = d => x => lipB(x) - d, roof = (q, d) => ring(s, q, d, 1).slice(0, n);
+    // the front lip: rolled over like the edge of a sheet; then the coat goes on for a hand and the dark begins
+    if (!plain) skin.push(K.surface([roof(front(0), 0), roof(front(-0.016), 0.01), roof(front(-0.018), 0.024), roof(front(0.004), 0.036), roof(front(0.14), 0.042)], uvUp, [0, -1, -1.2]));
+    const dark = [K.surface([0.1, 0.42, 0.8, 1].map((q, i) => ring(s, front(q * face), 0.043 + 0.012 * i)), ductUV([0, 0.38, 0.83, 1.0]), null, [s * X, topY(lipF(X), X) + 0.12, lipF(X) + face * 0.5], true)];
+    { const r = ring(s, front(face - 0.01), 0.08); dark.push(K.surface([r.slice(0, n), r.slice(n).reverse()], () => [2.4, 0.97], [0, 0, -1])); }
+    // the rear lip's edge, the pipe behind it, and its glowing end
+    shiny.push(K.surface([roof(back(0), -0.003), roof(back(0), 0.024)], () => [0.2, 0.9], [0, 0, 1]), K.surface([roof(back(0), 0.024), roof(back(0.16), 0.03)], () => [0.2, 0.95], [0, -1, 0]));
+    const bore = K.surface([0.09, 0.33, 0.67, 1].map((d, i) => ring(s, back(d * deep), 0.03 + 0.008 * i)), (x, y, q, v, u) => [u * 7, v], null, [s * X, topY(lipB(X), X) + 0.1, lipB(X) - deep / 2], true), e = ring(s, back(deep - 0.01), 0.055);
+    return { skin, metal: shiny, dark, bore, disc: K.surface([e.slice(0, n), e.slice(n).reverse()], glow, [0, 0, 1]) };
+  };
+  return { height, make, out };
 }
