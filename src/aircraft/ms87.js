@@ -129,7 +129,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [[0.6, LE(0.6)], [ROOT, LE(ROOT)], [BOOM_X, LE(BOOM_X)], ...WING.slice(1), [0.6, TE(0.6)]], STAB: null,
     TAIL: [[4.55, 0], [7.05, FIN.h], [8.75, FIN.h], [7.85, 0]], tailFull: [[4.55, -0.2], [4.55, 0], [7.05, FIN.h], [8.75, FIN.h], [7.85, 0], [7.85, -0.2]], finMark: { x: 6.75, y: 1.0, sx: 6.5, sy: 0.5, rx: 7.5, ry: 1.75 },
-    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 5.1, z: 6.0, tx: 5.1, tz: 6.0 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
+    finStands: [BOOM.x, BOOM.y + 0.06, CANT], soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 5.1, z: 6.0, tx: 5.1, tz: 6.0 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: false,
     zones: [
       { kind: 'titanium', on: 'both', from: [PIPE_X, TAIL_Z + 0.3], pts: [[0, 6.6], [0.56, 6.35], [1.4, 6.7], [1.4, TAIL_Z + 0.1], [0, TAIL_Z + 0.1]] },

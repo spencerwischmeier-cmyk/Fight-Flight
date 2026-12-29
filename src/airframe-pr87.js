@@ -8,8 +8,8 @@ export default {
   act: 5, place: 'third',
   about: 'A rocket throws it to the top of the sky.',
   won: 'The Parhelion\'s yours. From up there, Ember One, they\'re all below you.',
-  trait: { word: 'LEAP', how: 'press', say: 'A rocket throws you to the top of the sky, and up there you lock on to all of them' },
-  fly: { top: 1.18, thrust: 1.18, turn: 0.96, roll: 0.94, mass: 1.02, stall: 1.06, grip: 1.06 }, armour: 0.95, missiles: 68,
+  trait: { word: 'LEAP', how: 'press', say: 'A rocket throws you to the top of the sky, and from there you lock on to all of them' },
+  fly: { top: 1.18, thrust: 1.18, turn: 0.97, roll: 0.94, mass: 1.02, stall: 1.06, grip: 1.06 }, armour: 1.05, missiles: 68,
   special: 1, gun: 1, engines: 1, era: 'modern', eyes: 1.2,
   spec: standIn.spec,
 };

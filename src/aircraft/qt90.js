@@ -76,7 +76,7 @@ export function* steps({ far = false } = {}) {
     for (const s of [1, -1]) {
       const q = K.airbrake({ x0: s > 0 ? BRAKE.x0 : -BRAKE.x1, x1: s > 0 ? BRAKE.x1 : -BRAKE.x0, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: uvTop, nx: 4, nz: 4 });
       F.mover(out, 'brake' + (s > 0 ? 'R' : 'L'), q.moving, q.hinge.origin, q.hinge.axis, { brake: 50 * DEG, max: 53 * DEG }); if (!plain) dark.push(q.well);
-      dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 5.1, n: 5, gap: 0.11, deep: 0.042, rake: 0.1, skinY: topY }));
+      dark.push(...vents({ x0: s * 0.3, x1: s * 0.62, z: 4.2, n: 5, gap: 0.11, deep: 0.042, rake: 0.1, skinY: topY }));
       lights.push(K.bodyStrip(k => [-8.5, -8.35, -8.2, -8.05].map(z => { const x = s * BODY.fus(z).w * k; return [x, topY(z, x), z]; }), 0.9, 0.945));
     }
     dark.push(aerial('puck', 1.2, topY, 0), K.blade(0, bottomY(-6.2, 0), -6.2, -1), ...K.probes(BODY, [-8.9]));
@@ -100,16 +100,17 @@ export function* steps({ far = false } = {}) {
   const front = [[0.8, -4.35], [6.5, 2.0], [5.1, 2.8], [2.8, 0.35], [0.8, -1.3]], rear = [[0.5, 6.8], [5.1, 5.2], [6.5, 5.9], [4.4, 7.5], [0.5, 8.35]];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: front, wingFull: [[0.35, -4.75], [2.55, -2.65], [5.7, 0.75], [7.1, 3.9], [5.5, 4.2], [4.6, 2.1], [2.15, -0.15], [0.35, -1.55]], wings: [{ pts: rear }], STAB: null,
-    TAIL: [[5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0]], tailFull: [[5.75, -0.2], [5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0], [7.75, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
+    TAIL: [[4.95, 0], [6.88, FIN.h], [7.98, FIN.h], [7.45, 0]], tailFull: [[4.95, -0.2], [4.95, 0], [6.88, FIN.h], [7.98, FIN.h], [7.45, 0], [7.45, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
+    finStands: [...FOOT, CANT], bends: [[0.6, -0.39], [3.6, -0.35], [5.15, -0.23], [6.6, 0.05]],          // (the ring's front half, bend by bend, for a wing man's own shade: src/foe-shade.js)
     soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: false,
     zones: [
       { kind: 'tiles', on: 'both', pts: band(0.03, 0.52, -0.02, 0.17) }, { kind: 'tiles', on: 'both', pts: band(0.48, 1, 0.84, 1.02) },
       { kind: 'titanium', on: 'both', from: [PIPE_X, TAIL_Z + 0.25], pts: [[0, 6.55], [0.4, 6.35], [0.95, 6.6], [0.95, TAIL_Z + 0.1], [0, TAIL_Z + 0.1]] },
-      { kind: 'tiles', on: 'fin', pts: [[5.7, 0.02], [7.25, FIN.h], [7.5, FIN.h], [6.05, 0.02]] },
+      { kind: 'tiles', on: 'fin', pts: [[4.85, 0.02], [6.8, FIN.h], [7.08, FIN.h], [5.3, 0.02]] },
       { kind: 'soot', on: 'bottom', mirror: false, pts: [[-0.44, -7.8], [-0.16, -7.8], [-0.1, -6.0], [-0.5, -6.0]], from: [-0.3, -8.1] },
     ],
-    vents: [[0.46, 5.4, 'top', 0.3], [0.5, 5.6, 'bottom', 0.2]],
+    vents: [[0.46, 4.5, 'top', 0.3], [0.5, 5.6, 'bottom', 0.2]],
     strokes: (g, isTop) => {
       const line = (c, w, col) => { for (const m of [1, -1]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); for (let i = 0; i <= 60; i++) { const p = R.point(lerp(0.035, 1, i / 60), c); i ? g.lineTo(m * p[0], p[2]) : g.moveTo(m * p[0], p[2]); } g.stroke(); } };
       // the seam: a groove with a bright edge either side, and a small clamp across it every half metre

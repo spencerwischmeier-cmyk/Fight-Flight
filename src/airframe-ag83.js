@@ -8,7 +8,7 @@ export default {
   act: 5, place: 'second',
   about: 'Dive at it, let go, and pull. Then count one.',
   won: 'The Auger\'s yours. If they\'re under a mountain, that\'s the mountain\'s bad luck.',
-  trait: { word: 'DRILL', how: 'press', say: 'Dive at it and let go: the bomb digs in, then it goes off' },
+  trait: { word: 'DRILL', how: 'press', say: 'Dive at it, let go: the bomb goes in, and then it goes off' },
   fly: { top: 0.98, thrust: 1, turn: 0.96, roll: 0.96, mass: 1.06, stall: 0.94, grip: 1.02 }, armour: 1.35, missiles: 52,
   special: 1.2, gun: 1.05, engines: 1, era: 'modern',
   spec: standIn.spec,
