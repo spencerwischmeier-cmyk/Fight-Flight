@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { SITES } from './weapon-data.js';
 import { LINE, TUNNELS, HARP, NINE, POINTS, SIGNALS, TRACKS, tunnelAt, at } from './areas/peaks-line.js';
-import { gone, PIECES } from './areas/peaks-rail-solid.js';
+import { gone, heaps, PIECES } from './areas/peaks-rail-solid.js';
 
 const MID = 32768, WORLD = 65536, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rnd = k => (Math.random() * 2 - 1) * k;
 const none = SITES.fuel, gun = SITES.gun, rack = SITES.missile;
@@ -40,7 +40,7 @@ export const line = {
   signal(s, how = null) { let b = SIGNALS[0]; for (const q of SIGNALS) if (Math.abs(q.s - s) < Math.abs(b.s - s)) b = q; if (how === null) this.shown.delete(b.no); else this.shown.set(b.no, how); this.changed++; return b; },
   colour(q) { if (this.all) return this.all; const own = this.shown.get(q.no); if (own) return own; for (const T of this.trains) if (!T.gone && T.speed > 0.5 && (q.s - T.s) * T.dir < 0 && (q.s - T.s) * T.dir > -2600) return 'red'; return 'green'; },
   // rock before a tunnel's mouth: k 0 (free) to 1; end 'up' (its upper mouth, where a train that comes down goes in) or 'down'
-  shut(id, k = 1, end = 'up') { if (typeof k === 'string') { end = k; k = 1; } this.mouths[`${id}:${end}`] = clamp(+k, 0, 1); this.changed++; },
+  shut(id, k = 1, end = 'up') { if (typeof k === 'string') { end = k; k = 1; } this.mouths[`${id}:${end}`] = heaps[`${id}:${end}`] = clamp(+k, 0, 1); this.changed++; },
   shutAt(id, end = 'up') { return this.mouths[`${id}:${end}`] ?? 0; },
   // something that lies on a track and stops whoever comes: { s, track (0, 1, or both if none is said), long }; take it away with unblock(b)
   block(s, track = null, long = 20) { const b = { s, track, long }; this.blocks.push(b); return b; },
@@ -48,7 +48,7 @@ export const line = {
   // the Harp, in twelve pieces from its east end: break(i) lets one fall (`harp[i]`: when, in seconds of line.now; under 0: it stands)
   breakHarp(i) { if (i >= 0 && i < PIECES && this.harp[i] < 0) { this.harp[i] = this.now; gone[i] = 1; this.changed++; this.told?.('harp', i); return true; } return false; },
   brokenAt(s) { if (s < HARP.from || s >= HARP.to) return false; return this.harp[Math.floor((s - HARP.from) / (HARP.to - HARP.from) * PIECES)] >= 0; },
-  clear() { this.all = null; this.shown.clear(); for (const p of this.points) p.set = 0; this.mouths = {}; this.blocks.length = 0; this.harp.fill(-1); gone.fill(0); this.changed++; this.told?.('clear'); },
+  clear() { this.all = null; this.shown.clear(); for (const p of this.points) p.set = 0; this.mouths = {}; for (const k in heaps) delete heaps[k]; this.blocks.length = 0; this.harp.fill(-1); gone.fill(0); this.changed++; this.told?.('clear'); },
 };
 
 const _a = {}, _b = {}, _v = new THREE.Vector3(), _w = new THREE.Vector3();
