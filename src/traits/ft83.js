@@ -10,12 +10,15 @@ export default T => {
   // (to a missile and to a foe it is a craft like a friend: what they ask of one is here)
   const ghost = { friend: true, ghost: true, alive: false, home: false, dead: false, ship: false, site: false, fort: false, ace: null, pos: new THREE.Vector3(), vel: new THREE.Vector3(), fwd, quat: new THREE.Quaternion(), right: new THREE.Vector3(1, 0, 0), speed: 280, size: 1, hp: 1e9, maxHp: 1e9, hitT: 0, flared: 0, dist: 0, name: 'Ghost', slot: 9, order: null, target: null, kills: 0, wound: 0, k: { spoof: 0, flareAt: 0, flareEvery: 9, burner: false } };
   function dress() {          // the far shape of his own aircraft (the one a wingman in it wears), as light
-    const id = T.game.jet?.airframeId ?? T.game.progress?.flying?.id; if (!mesh || !id || shape === id) return; let F = null; try { F = T.C._friendKind?.(id); } catch (e) { /* the dart does */ } if (F?.mesh?.geometry?.attributes?.position && F.id === id) { mesh.geometry = F.mesh.geometry; shape = id; }
+    const id = T.game.jet?.airframeId ?? T.game.progress?.flying?.id; if (!mesh || !id || shape === id) return; let F = null; try { F = T.C._friendKind?.(id); } catch (e) { /* the dart does */ } if (F?.mesh?.geometry?.attributes?.position) { mesh.geometry = F.mesh.geometry; shape = id; }
   }
   function off() { ghost.alive = false; for (const e of taken) if (e.prey === ghost) { e.prey = null; e.preyT = 0; } taken.clear(); for (const m of T.C.missiles) if (m.alive && m.target === ghost) { m.target = null; m.life = Math.min(m.life, 1.5); } }
   return {
     build() {
-      const mat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -8, -5, 0, 5, 5, 0, 5, 0, 0, -8, 0, 0.6, 6, -5, 0, 5, 0, 0, -8, 5, 0, 5, 0, 0.6, 6], 3)); g.computeVertexNormals();
+      const mat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
+        fragmentShader: 'uniform float uK; varying vec3 vN, vV; void main() { float e = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.35, 0.95, 1.5) * (0.07 + 1.3 * e * e) * uK, 1.0); }' }),          // (light at its edges, and nearly nothing in its middle)
+         g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -8, -5, 0, 5, 5, 0, 5, 0, 0, -8, 0, 0.6, 6, -5, 0, 5, 0, 0, -8, 5, 0, 5, 0, 0.6, 6], 3)); g.computeVertexNormals();
       mesh = new THREE.Mesh(g, mat); mesh.name = 'trait'; mesh.userData.trait = true; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 7; T.scene?.add(mesh);
     },
     gone() { if (mesh) { mesh.removeFromParent(); mesh.material.dispose(); if (!shape) mesh.geometry.dispose(); mesh = null; shape = null; } },
@@ -30,12 +33,12 @@ export default T => {
     shift(v) { ghost.pos.add(v); },
     tick(dt, on) {
       const real = dt; fade += clamp((on && ghost.alive ? 1 : 0) - fade, -real * 2.2, real * 5); if (!ghost.alive) { if (fade > 0) { ghost.pos.addScaledVector(ghost.vel, dt); } return; }
-      age += dt; const f = T.f; way.copy(fwd); if (age < 2.2) way.addScaledVector(f.right, 0.55 * side).addScaledVector(UP, 0.1); const G = T.C.ground, land = Math.max(0, G?.(ghost.pos.x + fwd.x * 500, ghost.pos.z + fwd.z * 500) ?? 0, G?.(ghost.pos.x, ghost.pos.z) ?? 0); if (ghost.pos.y < land + 160) way.y = Math.max(way.y, 0.3); else if (age > 2.2) way.y *= 0.97;
-      _z.copy(fwd); T.C._steer(fwd, way.normalize(), 0.75 * dt); ghost.speed += (300 - ghost.speed) * Math.min(1, dt); ghost.vel.copy(fwd).multiplyScalar(ghost.speed); ghost.pos.addScaledVector(ghost.vel, dt); ghost.dist = ghost.pos.distanceTo(T.P.pos);
+      age += dt; const f = T.f; way.copy(fwd); if (age < 2.6) way.addScaledVector(f.right, (age < 1 ? 0.16 : 0.4) * side).addScaledVector(UP, 0.06); const G = T.C.ground, land = Math.max(0, G?.(ghost.pos.x + fwd.x * 500, ghost.pos.z + fwd.z * 500) ?? 0, G?.(ghost.pos.x, ghost.pos.z) ?? 0); if (ghost.pos.y < land + 160) way.y = Math.max(way.y, 0.3); else if (age > 2.6) way.y *= 0.97;
+      _z.copy(fwd); T.C._steer(fwd, way.normalize(), 0.75 * dt); ghost.speed += ((age < 3 ? T.P.speed + 32 : 310) - ghost.speed) * Math.min(1, dt * 2); ghost.vel.copy(fwd).multiplyScalar(ghost.speed); ghost.pos.addScaledVector(ghost.vel, dt); ghost.dist = ghost.pos.distanceTo(T.P.pos);
       _x.crossVectors(fwd, UP).normalize(); ghost.right.copy(_x); const bank = clamp(_a.subVectors(fwd, _z).dot(_x) / Math.max(dt, 1e-4) * 1.6, -1.2, 1.2); _y.crossVectors(_x, fwd); _z.copy(_x).multiplyScalar(Math.cos(bank)).addScaledVector(_y, -Math.sin(bank)); _y.multiplyScalar(Math.cos(bank)).addScaledVector(_x, Math.sin(bank)); _m.makeBasis(_z, _y, _a.copy(fwd).negate()); _q.setFromRotationMatrix(_m); ghost.quat.slerp(_q, Math.min(1, dt * 5));
       for (const e of taken) if (!e.alive) taken.delete(e); else if (e.prey === ghost) e.preyT = 2;
     },
-    glow(S, cam, now) { if (!mesh) return; if (fade <= 0.01) { mesh.visible = false; return; } const flick = 0.82 + 0.18 * Math.sin(now * 31) * Math.sin(now * 7.7); mesh.visible = true; mesh.position.copy(ghost.pos); mesh.quaternion.copy(ghost.quat); mesh.material.opacity = 0.36 * fade * flick; if (S.seen(ghost.pos, 30)) S.add(_a.copy(ghost.pos).addScaledVector(fwd, -7), 1.3, 1.6 * fade, 3 * fade, 4.4 * fade, 0, 0, 0); },
+    glow(S, cam, now) { if (!mesh) return; if (fade <= 0.01) { mesh.visible = false; return; } const flick = 0.82 + 0.18 * Math.sin(now * 31) * Math.sin(now * 7.7); mesh.visible = true; mesh.position.copy(ghost.pos); mesh.quaternion.copy(ghost.quat); mesh.material.uniforms.uK.value = fade * flick; if (S.seen(ghost.pos, 30)) S.add(_a.copy(ghost.pos).addScaledVector(fwd, -7), 1.3, 1.6 * fade, 3 * fade, 4.4 * fade, 0, 0, 0); },
     hud(hud, camera) { if (!ghost.alive) return; const p = hud._project(ghost.pos, camera); if (!p.on) return; const g = hud.g; g.save(); g.globalAlpha = 0.8; g.strokeStyle = '#9fd8ff'; g.setLineDash?.([3, 4]); g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, 12, 0, 7); g.stroke(); g.restore(); },
     get ghost() { return ghost; }, get taken() { return taken.size; },
   };

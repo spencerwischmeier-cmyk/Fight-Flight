@@ -20,7 +20,7 @@ export async function traitHand(what, { game, on, emit, skill }) {
     td28() { if (T.state === 'ready' && near(2600)) press(); },
     or66() { const r = T.kit?.ring; if (T.state === 'ready' && r?.who && r.who.hp > 100) press(); },
     lv94() { const c = comes(); if (T.state === 'ready' && ((c && c.d < 380 && sure(c.m)) || near(230) > 1)) press(); },
-    wr35() { let want = false; if (f.pos.y < 900) for (const e of C.enemies) if (e.alive && e.ship) { v.subVectors(e.pos, f.pos); const h = Math.max(20, -v.y), r = f.speed * 0.87 * Math.sqrt(2 * h / 15.7), d = Math.hypot(v.x, v.z), side = Math.abs(v.x * f.forward.z - v.z * f.forward.x); if (v.x * f.forward.x + v.z * f.forward.z > 0 && d < r + 420 && d > r - 60 && side < 45) want = true; } if (want && !held && T.state === 'ready') { key(true); held = 1; } else if (!want && held) { key(false); held = 0; } },
+    wr35() { let want = false; if (f.pos.y < 900) for (const e of C.enemies) if (e.alive && e.ship) { v.subVectors(e.pos, f.pos); const h = Math.max(20, -v.y), r = T.kit.range(h), d = Math.hypot(v.x, v.z), side = Math.abs(v.x * f.forward.z - v.z * f.forward.x); if (v.x * f.forward.x + v.z * f.forward.z > 0 && d < r + 420 && d > r - 60 && side < 45) want = true; } if (want && !held && T.state === 'ready') { key(true); held = 1; } else if (!want && held) { key(false); held = 0; } },
     ft83() { const c = comes(); if (c && T.state === 'ready' && c.d < 1400 && sure(c.m)) press(); },
     br83() { if (!held && T.state === 'ready' && C.target?.alive && C.target.dist < 4500) { key(true); held = 1e-6; } else if (held) { held += 1 / 60; const x = ahead(); if (!T.on) { key(false); held = 0; } else if (held > 1.35 && x && x.d < 4000 && x.off < T.num('help', 1.5) * 0.9) { key(false); held = 0; } } },
   };

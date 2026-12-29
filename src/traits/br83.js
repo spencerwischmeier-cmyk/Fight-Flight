@@ -20,6 +20,7 @@ export default T => {
     shot = 0; T.f.speed = Math.max(90, T.f.speed - 40); T.spend(1); T.jolt(1, 260); T.game.rig?.punch?.(-0.8); C._spawn('flash', from, P.vel.x, P.vel.y, P.vel.z, 0.09, 3, 9); C._spawn('glare', from, P.vel.x, P.vel.y, P.vel.z, 0.2, 14, 26); T.play('keeperGun', { gain: 0.7, rate: 1.35, dry: true }); T.play('strikeNear', { gain: 0.5, rate: 1.6, dry: true }); if (n > 1) T.said(`${n} with one bolt`, 'good'); C.emit('bolt', n);
   }
   return {
+    get note() { return T.on ? (full ? 'Let go' : 'Charging') : undefined; },
     begin() { held = 0; full = false; shot = -1; quiet(); T.pose(0); T.warm('keeperGun', 'strikeNear', 'beamStart', 'bossCharge'); }, end() { quiet(); shot = -1; held = 0; T.pose(0); },
     press() { held = 0; full = false; hum = T.play('bossCharge', { gain: 0.5, rate: 1.6, dry: true }); },
     stop(why) { quiet(); T.pose(0); if ((why === 'let go' || why === 'time') && held >= T.num('charge', 1.2)) fire(); held = 0; full = false; },

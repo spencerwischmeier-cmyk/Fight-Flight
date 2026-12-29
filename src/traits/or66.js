@@ -11,11 +11,12 @@ function bomb() {
 }
 export default T => {
   let mesh = null, m = null, aboard = true, tumble = null; const ring = { on: false, x: 0, y: 0, z: 0, who: null }, at = [0, -1.3, 0.4];
-  const W = { id: 'keel', name: 'Keel', shape: 'long', speed: 360, turn: 0.95, life: 30, fuse: 30, damage: 0, splash: 0, splashHit: 0, lands };
-  // where it would come down now: it hardly glides, so height is reach; it leans toward a ship or a target that stands inside the ring
+  const W = { id: 'keel', name: 'Keel', shape: 'long', speed: 500, turn: 1, life: 30, fuse: 30, damage: 0, splash: 0, splashHit: 0, lands };
+  // where it would come down now: from higher up it goes further; it leans toward a ship or a target that stands inside the ring
   function aim() {
-    const C = T.C, P = T.P, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, dx = P.fwd.x / h, dz = P.fwd.z / h, G = (x, z) => Math.max(0, C.ground?.(x, z) ?? 0), high = Math.max(0, P.pos.y - G(P.pos.x, P.pos.z)), dive = clamp(-P.fwd.y, -0.3, 0.9);
-    const reach = clamp(P.speed * Math.sqrt(2 * (high + 30) / 9.81) * 0.42 * (1 - 0.75 * Math.max(0, dive)) + 120, 180, 3200); let x = P.pos.x + dx * reach, z = P.pos.z + dz * reach, best = null, least = 1e9;
+    const C = T.C, P = T.P, h = Math.hypot(P.fwd.x, P.fwd.z) || 1, dx = P.fwd.x / h, dz = P.fwd.z / h, G = (x, z) => Math.max(0, C.ground?.(x, z) ?? 0), high = Math.max(0, P.pos.y - G(P.pos.x, P.pos.z)), dive = clamp(-P.fwd.y, 0, 0.9);
+    const reach = clamp((1350 + 1.2 * high) * (1 - 0.7 * Math.max(0, dive)), 420, 4200);          // (so far that it is there well before him: he sees what it does)
+    let x = P.pos.x + dx * reach, z = P.pos.z + dz * reach, best = null, least = 1e9;
     for (const e of C.enemies) { if (!e.alive || !e.ship || (e.fort && e.pos.y > P.pos.y - 120)) continue;          // (a great ship in the air as well, from above it)
       const d = Math.hypot(e.pos.x - x, e.pos.z - z); if (d < (e.site ? 150 : 210) && d < least) { least = d; best = e; } }
     ring.who = best; if (best) { x = best.pos.x; z = best.pos.z; } ring.x = x; ring.z = z; ring.y = best?.fort ? best.pos.y : G(x, z); ring.on = true;
