@@ -135,13 +135,19 @@ ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.
 `; };
 const RIVER_LIGHT = (A, L) => /* glsl */`
   if (river > 0.0 && fallK < 0.9) {
-    vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
+    float block9 = 0.0; vec3 r9 = reflect(rd, normalize(mix(rN, vec3(0.0, 1.0, 0.0), 0.5 * night9))); r9.y = abs(r9.y) + 0.002; r9 = normalize(r9); float g9 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f9 = 0.02 + 0.90 * g9 * g9 * g9 * g9 * g9, flat9 = max(length(r9.xz), 1e-3);
     float shine9 = 0.06 + f9; f9 = mix(f9, 0.34 + 0.62 * g9 * g9, night9); vec3 far9 = skyAt(r9) * (0.75 + 0.25 * vCloud) * mix(1.0, clamp(uAmbK / 8.0, 1.0, 3.2), night9);      // (and by night more of the mirror, or whoever looks down on it sees a black hole)
    
     // the trees on the bank the glance is thrown to (none over a bar of sand, nor where they stand back from a beach): how far that is, asked of the picture of shores forty metres on
     { float on9 = (texture2D(uOpen, uv2 + r9.xz / flat9 * 40.0 / (2.0 * uHalf)).g - 0.50196) * 255.0, near9 = clamp((shoreM - on9) / 40.0, 0.0, 1.0), way9b = shoreM / max(near9, 0.05), wall9 = ${A.river?.coast ? `mix(${Number(A.river.coast).toFixed(1)}, ${Number(A.river?.trees ?? 26).toFixed(1)}, smoothstep(2.0, 16.0, vWorld.y))` : Number(A.river?.trees ?? 26).toFixed(1)} / max(way9b, 2.0);
-      float in9 = smoothstep(1.45, 0.60, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9);${L ? ` if (in9 > 0.0) in9 *= smoothstep(0.08, 0.55, textureLod(uGround, uv + r9.xz / flat9 * (way9b + 55.0) / (2.0 * uHalf), 2.0)[${A.grounds.indexOf(L)}]);` : ''} far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
-    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; col = mix(col, col * (1.0 - f9) + far9 * f9 + sunE * sun * spark9 * shine9, river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
+      float in9 = smoothstep(1.45, 0.60, r9.y / flat9 / wall9) * step(shoreM, 120.0) * smoothstep(0.05, 0.3, near9);${L ? ` if (in9 > 0.0) in9 *= smoothstep(0.08, 0.55, textureLod(uGround, uv + r9.xz / flat9 * (way9b + 55.0) / (2.0 * uHalf), 2.0)[${A.grounds.indexOf(L)}]);` : ''} block9 = in9; far9 = mix(far9, ${L ? `vec3(${L.colour.map(x => Number(x * 0.55).toFixed(4)).join(', ')})` : 'alb * 0.5'} * (amb * 1.4 + sunE * 0.10 * sun), in9); }
+    float spark9 = pow(max(dot(r9, uSunDir), 0.0), 220.0) * 9.0 + pow(max(dot(r9, uSunDir), 0.0), 24.0) * 0.16; vec3 road9 = sunE * sun * spark9 * shine9;
+    // (the moon's road by night: narrow, long, broken by the ripples into dashes that lie across it, gone where trees stand before the moon, and never whiter than six times the sky it lies in: as the sun's glitter is made it was a burnt white blot)
+    if (night9 > 0.0) { float up9 = max(-rd.y, 1e-3), len9 = max(length(rd.xz), 1e-3); vec2 on9 = rd.xz / len9, side9 = vec2(-on9.y, on9.x); float az9 = dot(uSunAz, side9), el9 = up9 / len9 - uSunDir.y / max(length(uSunDir.xz), 0.05), road1 = 0.0;
+      if (dot(on9, uSunAz) > 0.0 && abs(az9) < 0.30) { vec2 q9 = vec2(dot(p, side9) / 61.0, dot(p, on9) / 13.0); float m9 = max(0.0, log2(metres * 128.0 / 26.0)), d9 = 0.62 * textureLod(uNoise, q9 + vec2(0.02, -0.11) * uTime, m9).r + 0.38 * textureLod(uNoise, q9 * 2.3 + vec2(-0.03, 0.17) * uTime, m9 + 1.0).g, wide1 = 0.035 + 0.075 * d9 + 0.05 * smoothstep(0.0, 0.5, up9 / len9);
+        road1 = exp(-az9 * az9 / (wide1 * wide1)) * exp(-el9 * el9 * (el9 > 0.0 ? 9.0 : 22.0)) * mix(smoothstep(0.44, 0.62, d9), 0.42, smoothstep(2.0, 9.0, metres)); }
+      road9 = mix(road9, normalize(sunE + 1e-6) * 1.732 * dot(max(vSkyA + vSkyB, 0.0), vec3(0.30, 0.60, 0.10)) * 6.0 * min(road1, 1.0) * vCloud * (1.0 - block9) * smoothstep(2.0, 40.0, shoreM) * (1.0 - vVeil.x), night9); }
+    col = mix(col, col * (1.0 - f9) + far9 * f9 + road9, river * (1.0 - clamp(foam9, 0.0, 1.0)) * (1.0 - fallK));
   }
 `;
 // ---- mist that hangs in the valleys (AREA.mist(x, z, h): how thick, 0 to 1; AREA.mistHigh: metres it stands over the ground): thick to whoever looks along it, thin to who looks down into it, in wisps that drift
@@ -304,7 +310,7 @@ ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;
   vec3 amb = (uAmbSky * (0.78 + 1.82 * up) + facing * ((0.52 + 0.676 * lowSun) * (1.0 - up)) + vec3(0.8, 0.95, 1.15) * (uFill * (0.45 + 0.55 * up))) * (uAmbK * open);
   amb = dayShade(amb, sunE, up, open, vCloud);${rivers ? ` amb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), night9);
   // (under a closed sky there is still one side the light comes from: where the cloud is thinnest before the sun. Crowns and hills lean toward it or away from it, thin places go over the forest as pools of light, and all the land that way is paler)
-  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * vVeil.y * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 0.45 * toward9 * toward9 * smoothstep(800.0, 6000.0, dist)), 0.25);` : ''}
+  float toward9 = max(dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz), 0.0); toward9 *= toward9; amb *= mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vVeil.x * clamp(vVeil.y - 0.76, 0.0, 1.0)) * vVeil.y * max(1.0 + vVeil.x * (1.30 * dot(N.xz, uSunAz) + 1.15 * toward9 * toward9 * smoothstep(300.0, 3500.0, dist)), 0.25);` : ''}
 #ifdef SHORE
   float rocky1 = rocky; vec2 bump = vec2(0.0);
 ${SEA_BED}${A.silt ? `  alb = mix(alb, ${v3(A.silt)} * (0.86 + 0.28 * fine)${rivers ? ' * (1.0 - 0.84 * night9)' : ''}, smoothstep(0.05, 0.7, depth));      // (a brown sea: nobody sees its bed)
