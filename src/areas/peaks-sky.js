@@ -51,7 +51,7 @@ export const SKY = {
   firstlight: { el: 7, az: 104, E0: 15.5, mie: 0.55, ms: 1.5, dust: 0.42, dustTo: [1.26, 0.98, 0.94], sat: 1.06, tint: [1.02, 0.99, 1.03], sunTint: [1, 1.0, 0.90], air: 0.9, landSun: 1.15, landAmb: 2.2, env: 2.4, caps: NONE, under: [0, 0, 0], sea: [0.5, 0],
     trails: 0.8, ice: 0.5, flakes: 0.5, veil: [0.52, 0.80, 0.44, 0.88], veilK: 0.30, veilTint: [1.05, 0.95, 0.95], cloudSun: 1.2, cloudAmb: 1.15, lamps: 0.75, cloud: sea('holed', { shade: 0.22 }) },
   // 42: noon, hard and blue: every fir and every rail to be seen for miles, short black shadows, one small cloud in the whole sky; behind the last ridges the cloud still lies in the low country
-  clear: { el: 41, az: 152, E0: 16.5, mie: 0.35, ms: 1.45, dust: 0, sat: 0.98, tint: [0.92, 0.95, 1.0], sunTint: [1.02, 1, 0.97], air: 0.7, landSun: 0.86, landAmb: 0.85, env: 1.8, caps: NONE, under: [0, 0, 0],
+  clear: { el: 41, az: 152, E0: 16.5, mie: 0.35, ms: 1.45, dust: 0, sat: 0.98, tint: [0.92, 0.95, 1.0], sunTint: [1.02, 1, 0.97], air: 0.7, landSun: 0.84, landAmb: 1.05, env: 1.8, caps: NONE, under: [0, 0, 0],
     trails: 0.9, ice: 0.1, veil: [0.62, 0.86, 0.50, 0.92], veilK: 0.22, cloudSun: 0.86, cloudAmb: 0.85, lamps: 0, cloud: sea('outer') },
   // 43: high noon in thin air: a zenith nearly black, white over white, trails that stay in the sky for an hour
   thin: { el: 50, az: 168, E0: 17, mie: 0.22, ms: 1.15, dust: 0, sat: 0.98, tint: [0.66, 0.74, 0.90], sunTint: [1.04, 1, 0.95], air: 0.45, landSun: 0.80, landAmb: 0.72, env: 1.7, caps: NONE, under: [0, 0, 0],
@@ -66,7 +66,7 @@ export const SKY = {
     trails: 0.7, ice: 0.6, flakes: 0.7, veil: [0.50, 0.76, 0.40, 0.86], veilK: 0.34, veilTint: [1.06, 0.95, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.7, cloud: sea('outer') },
   // 46: dusk without a sun, rain by the bucket: slate and pewter, the water behind him the palest thing there is
   cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 1.5, damp: 1.3,
-    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 6.4, env: 2.2, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
+    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 7.4, env: 2.2, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
     rains: 1, warm: 0.25,
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver
@@ -84,7 +84,7 @@ export const SKY = {
     water: [0.020, 0.034, 0.040], glint: 0.6, sea: [0.4, 0], under: [0, 0.4, 0], cloudSun: 2.4, cloudAmb: 0.7, landSun: 1, landAmb: 3.0, env: 2.4, caps: NONE, trails: 0, ice: 0, lamps: 0.6, snows: [0.35, 0, 0.04, 0.4], gap: { dark: 0.94, light: 1.35, over: 0.97, haze: 0.30, top: 8, wide: [36, 95] },
     cloud: { kind: 'deck', lift: 2300, dense: 1, fill: 0.36, ragged: 0.045, billow: 1, drift: 9, clear: 0.10, whole: 0.40, cover: 0.97, thick: [0.10, 0.20] } },
   // 50: the storm has gone: the clearest evening of the year, red light along the snow, shadows ten kilometres long and blue as ink, and the last rags of the cloud lie down in the low country
-  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.20, 0.95, 0.92], sat: 1.12, tint: [0.96, 0.98, 1.06], sunTint: [1.30, 0.80, 0.52], air: 0.9, landSun: 1.05, landAmb: 1.0, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
+  redsnow: { el: 5.5, az: 246, E0: 19, mie: 0.6, ms: 1.6, dust: 0.45, dustTo: [1.20, 0.95, 0.92], sat: 1.12, tint: [0.96, 0.98, 1.06], sunTint: [1.30, 0.80, 0.52], air: 0.9, landSun: 1.05, landAmb: 1.45, env: 2.5, caps: NONE, under: [0, 0, 0], sea: [0.4, 0],
     trails: 0.6, ice: 0.3, flakes: 0.6, veil: [0.50, 0.76, 0.42, 0.86], veilK: 0.40, veilTint: [1.08, 0.94, 0.94], cloudSun: 1.25, cloudAmb: 1.1, lamps: 0.8, cloud: sea('outer') },
 };
 // (whoever flies here without a mission has the game's own names for a sky: those stand for the one here that is most like them. Not dawn, dusk and mist: those have a later hour of their own, src/sky-hours.js)
@@ -93,6 +93,6 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 // How the picture is graded under them (src/grade.js says what each number does): a country of snow is a stop brighter than the sea
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
-  firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
-  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.80, black: 0.10 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.74, air: 4.5e-5, sat: 1.0 }),
+  firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85, black: 0.045, power: 0.93 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0, black: 0.045, power: 0.96, meter: 0.34 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
+  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.84, black: 0.055, power: 0.86 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.76, air: 4.5e-5, sat: 1.0, black: 0.030, power: 0.88 }),
 });
