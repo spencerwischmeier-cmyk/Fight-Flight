@@ -182,7 +182,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #ifndef STRUCT
   vIsle = position.xz;
 #ifdef NORTH
-  vHeath = textureLod(uNoise, (wp.xz + wp.y * vec2(0.30, 0.20)) / 870.0 + 0.37, 3.2).r;
+  vHeath = 0.5 + 1.5 * (textureLod(uNoise, (wp.xz + wp.y * vec2(0.30, 0.20)) / 870.0 + 0.37, 4.3).r - 0.5);      // (nothing finer than the coarsest mesh can say: or the snow would move where one mesh gives way to the next)
 #endif
   vSlow = vec2(textureLod(uNoise, wp.xz / 2900.0, 1.0).r, textureLod(uNoise, wp.xz / 2300.0 + 0.61, 1.0).r);
   vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
@@ -548,7 +548,10 @@ ${ROCK}#ifndef NORTH
 ${NORTH_GROUND}#endif
   float depth = max(-h, 0.0);
 #ifdef NORTH
-  if (depth > 0.0) alb = mix(alb, mix(vec3(0.030, 0.055, 0.060), vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
+  if (depth > 0.0) {      // (stones and weed under clear cold water, pale and green close to the shore. All one black it was a moat round the snow)
+    vec3 bed9 = mix(vec3(0.180, 0.215, 0.205), vec3(0.050, 0.078, 0.072), smoothstep(0.44, 0.58, 0.6 * mid + 0.4 * fine)) * (0.75 + 0.5 * soil.a); bed9 = mix(bed9, vec3(0.215, 0.375, 0.385), smoothstep(1.6, 0.2, depth + 1.5 * (fine - 0.5)));
+    alb = mix(alb, mix(bed9, vec3(0.24, 0.62, 0.68), vIce), smoothstep(0.0, 1.0, depth));
+  }
 #else
 ${SEA_BED}#endif
   float paved = 0.0;
