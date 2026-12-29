@@ -18,7 +18,7 @@ import { SFX } from './sounds.js';
 import { Fortress, BIG } from './fortress.js';
 import { SCALE, NAME, PARTS, CORE, CARS, ENGINES, GUNCARS, GUN, MUZZLE, HALF, DECK, HEADS, LAMPS, CHIMNEYS, carOf, solid, gunSolid } from './keeper-shape.js';
 import { KeeperMeshes } from './keeper-look.js';
-import { Band } from './keeper-warn.js';
+import { Band, Flash } from './keeper-warn.js';
 import { Slide, mountain, sheds, cloud, breathOf, clearSlides, readySlides } from './keeper-slide.js';
 import { LINE, TUNNELS, BORE, HARP, tunnelAt, beside, place } from './areas/peaks-line.js';
 export { mountain } from './keeper-slide.js';
@@ -86,7 +86,7 @@ export class Stairkeeper extends Fortress {
   // Made while its briefing is read: the shapes, the snow's picture, and the shaders are ordered, or the film of its coming would wait for them on its first frame
   *ahead() {
     warmAll(); yield* this.look.ahead(); yield; readySlides(); const C = this.C, R = game.renderer, W = game.world, scene = C.jet?.scene; if (this.ordered || !R?.compile || !W?.hdr || !game.camera || !scene?.add || !globalThis.document) return; this.ordered = true; if (!this.shown) { this.shown = true; scene.add(...this.meshes); this.look.hide(); }
-    for (const o of [this.look.hull, this.look.wing, Band.ready()].filter(Boolean)) { yield; const was = R.getRenderTarget?.() ?? null; try { R.setRenderTarget(W.hdr); R.compile(o, game.camera, scene); } catch (e) { /* then at its first draw */ } finally { R.setRenderTarget(was); } }
+    for (const o of [this.look.hull, this.look.wing, Band.ready(), Flash.ready()].filter(Boolean)) { yield; const was = R.getRenderTarget?.() ?? null; try { R.setRenderTarget(W.hdr); R.compile(o, game.camera, scene); } catch (e) { /* then at its first draw */ } finally { R.setRenderTarget(was); } }
   }
   _say(key, wait = 0.5, pri = 5) { if (key === 'fwOpen' && !this.seenIt) return; const k = 'sk' + key.slice(2), l = this.S.lines[k]; if (!l || this.silent || (l[0] === 'wing' && !(this.C.friendsUp > 0))) return; try { game.sound?.say?.(k, { who: l[0], text: l[1], pri, wait, ttl: 7, every: 60 }); } catch (e) { /* only words */ } }
   // Into the Nightwharf's place, and out of it again
@@ -104,7 +104,7 @@ export class Stairkeeper extends Fortress {
     for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.left[i] = false; this.look.life.value[e.fort.tag] = 0; this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: e.fort.half, since: -99 }); }
     this._place(); for (const e of this.slots) { e.shut = false; this._ride(e); this.hpWas[e.fortI] = e.hp; } this._open(); this.dist = this.pos.distanceTo(this.C.player.pos); try { game.scenery?.line?.lamps?.('red'); } catch (e) { /* only lamps */ } if (FIRES.every(i => !this.left[i])) { this.s = STOP; this.standing = true; this.speed = 0; this._place(); this.unfold(); } return this;
   }
-  clear() { if (this.sing) this._sings(0, 0.2); const was = this.busy || this.hulk; super.clear(); this.leadAt = null; this.shell.t = -1; Band.hide(); if (was && !this.sending) { clearSlides(); try { game.scenery?.line?.lamps?.(null); if (this.broke) game.scenery?.harp?.whole?.(); } catch (e) { /* only lamps */ } this.broke = 0; } if (!this.sending) this.off(); }
+  clear() { if (this.sing) this._sings(0, 0.2); const was = this.busy || this.hulk; super.clear(); this.leadAt = null; this.shell.t = -1; Band.hide(); Flash.t = 9; Flash.show(0); if (was && !this.sending) { clearSlides(); try { game.scenery?.line?.lamps?.(null); if (this.broke) game.scenery?.harp?.whole?.(); } catch (e) { /* only lamps */ } this.broke = 0; } if (!this.sending) this.off(); }
   shift(v) { this.o.x += v.x; this.o.z += v.z; if (this.hulk || this.phase === 'falling') { this.gunFrom.elements[12] += v.x; this.gunFrom.elements[14] += v.z; for (const f of this.floors) if (f) { f.x += v.x; f.z += v.z; } } for (const q of [this.shell, ...this.stars]) { q.a.add(v); q.b.add(v); } if (this.busy) { this.pos.add(v); this._place(); for (const e of this.slots) this._ride(e); } else if (this.hulk) this._place(); }
   // Onto the stage: the film of its coming (or none: from a checkpoint), its name, the wide bar
   show(film = true) { this._sings(0, 0.6); this.singT = 0; this.S.stage = STAGE; this.tagUp = null; if (film) { this.s = FROM.film; this.speed = 128; this._place(); } game.boss?.raise?.({ id: 'keeper', F: this, film }); if (film) { if (!game.boss?.film) { this.s = FROM.north; this.speed = this.top; this._place(); } this._say('fwCapt0', 5.2, 7); this._say('fwWing', 3.0, 6); } this.told = 0; return this; }
@@ -182,6 +182,7 @@ export class Stairkeeper extends Fortress {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     if (!this.busy) return; const G = game.boss, blow = G?.F === this ? G.b : null; this.gathering = blow?.stage === 'gather'; if (this.gap > 0 && (this.gap -= dt) <= 0) this.C.emit('keeper:vents', { open: false }); this.film0 = G?.F === this && G.film && !G.film.glimpse && !G.film.end ? 1 : 0; if (this.up && (this.hidden || this.ran && !this.standing)) this.hush = Math.max(this.hush, 0.25);
+    if (this.film0) this.said = -1; else if (this.said === -1) this.said = 0;          // (what to do about it is said when he has the stick, not while it still stands in the tunnel)
     super.update(dt); if (this.phase === 'none') return; if ((this.warmT = (this.warmT ?? 0) - dt) <= 0) { this.warmT = 2; warmAll(); } this._shots(dt); this.shows(dt); this._warns(dt); if (!this.up) return; this._run(dt); this._open(); this._towns(dt);
     // (what strikes its open vents, or its clock, while it lets off steam after a blow does half as much again)
     for (const e of this.slots) { const i = e.fortI; if (!e.alive) continue; if (this.gap > 0 && e.fort.kind === 'engine' && e.hp < this.hpWas[i]) { e.hp -= (this.hpWas[i] - e.hp) * 0.5; if (e.hp <= 0) { this.C._kill(e, 'missile'); continue; } } this.hpWas[i] = e.hp; }
@@ -232,7 +233,7 @@ export class Stairkeeper extends Fortress {
     const G = game.boss, b = G?.F === this && !G.film && !this.C.player.dead ? G.b : null, id = b?.B.id; let k = 0, hot = 0, from = -200;
     if (id === 'mountain' && b.stage === 'gather' && b.slide) { k = 1; hot = b.fixed ? 1 : 0; b.slide.stirs(clamp(b.t / b.wait), dt); } else if (id === 'mountain' && b.fall && !b.fall.done) { k = 0.8; hot = 1; from = b.fall.front - 60; }
     else if (id === 'plough' && (b.stage === 'gather' || b.t < 2.6)) { k = 1; hot = b.stage !== 'gather' || b.wait - b.t < 1.5 ? 1 : 0; from = b.stage === 'gather' ? -200 : b.front ?? 0; this.world([0, 4, -HALF], _a); Band.sheet(_a, this.turn[0], (x, z) => Math.max(0, this.C.ground?.(x, z) ?? 0)); }
-    Band.show(k, hot, from, dt);
+    Band.show(k, hot, from, dt); Flash.show(dt);
   }
   gathers(kind, t, wait) {
     const b = game.boss?.b, C = this.C; if (b?.B.id === 'plough') { this.spit = clamp(t / wait); if ((this.spitT = (this.spitT ?? 0) - 1 / 60) <= 0) { this.spitT = 0.07; for (const s of [1, -1]) { this.world([s * 12, 9, -HALF + 8], _c); C._spawn('puff', _c, s * Math.cos(this.turn[0]) * 50, 16, -s * Math.sin(this.turn[0]) * 50, 1.2, 10, 40 + 50 * this.spit); } } }
@@ -245,8 +246,7 @@ export class Stairkeeper extends Fortress {
   }
   // a gun as long as this one: fire, a ring of smoke, and every roof loses its snow
   _mouthBlast() {
-    const C = this.C, g = this.look.gunAt, near = clamp(1.7 - this.dist / 3000, 0.35, 1); this.gunNow[2] = 9; this.flash = 1; this.stoppedEar = 1; if (game.boss) game.boss.blaze = Math.max(game.boss.blaze ?? 0, 2.4 * near); game.haptics?.pulse?.(1, 1, 1100); game.rig?.hit?.(0.05 * near); _c.set(0, 0, -MUZZLE - 4).applyMatrix4(g); _d.set(0, 0, -1).transformDirection(g); C._spawn('flash', _c, 0, 0, 0, 0.3, 60, 200); C._spawn('glare', _c, 0, 0, 0, 0.4, 100, 260);          // (no larger: where it stands beside a wall the rock would cut it off along a line. The light of it on everything is `blaze`)
-    for (let i = 0; i < 9; i++) C._spawn('fire', _c, _d.x * (60 + 130 * Math.random()) + rnd(40), _d.y * (60 + 130 * Math.random()) + rnd(40), _d.z * (60 + 130 * Math.random()) + rnd(40), 0.8 + 0.6 * Math.random(), 40, 130);
+    const C = this.C, g = this.look.gunAt, near = clamp(1.7 - this.dist / 3000, 0.35, 1); this.gunNow[2] = 9; this.flash = 1; this.stoppedEar = 1; if (game.boss) game.boss.blaze = Math.max(game.boss.blaze ?? 0, 2.4 * near); game.haptics?.pulse?.(1, 1, 1100); game.rig?.hit?.(0.05 * near); _c.set(0, 0, -MUZZLE - 4).applyMatrix4(g); _d.set(0, 0, -1).transformDirection(g); Flash.at(_c, 340 + 160 * near); C._spawn('flash', _c, 0, 0, 0, 0.25, 26, 70); for (let i = 0; i < 9; i++) C._spawn('fire', _c, _d.x * (60 + 130 * Math.random()) + rnd(40), _d.y * (60 + 130 * Math.random()) + rnd(40), _d.z * (60 + 130 * Math.random()) + rnd(40), 0.8 + 0.6 * Math.random(), 40, 130);
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; _a.set(Math.cos(a), Math.sin(a), 0).transformDirection(g); C._spawn('smoke', _c, _a.x * 55 + _d.x * 40, _a.y * 55 + _d.y * 40, _a.z * 55 + _d.z * 40, 4.2, 40, 170); } for (let i = 0; i < 14; i++) { this.world([(i % 2 ? 1 : -1) * (8 + 6 * Math.random()), 26, -120 + i * 17], _c); C._spawn('puff', _c, rnd(12), 9, rnd(12), 2.4, 14, 60); }
     if (!hear('keeperGun', this.pos, 1.6, 12000, NOW)) { hear('bossBlast', this.pos, 1.5, 12000, { lag: 0, rate: 0.72 }); hear('bigBoom', this.pos, 1.6, 12000, { lag: 0, rate: 0.55 }); hear('thunderNear', this.pos, 1.1, 12000, { lag: 0, rate: 0.62 }); } game.rig?.knock?.(0.02 * clamp(1.6 - this.dist / 3500, 0.2, 1));
   }

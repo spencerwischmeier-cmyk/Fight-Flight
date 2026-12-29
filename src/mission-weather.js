@@ -17,7 +17,7 @@ export const WEATHER = {
   brief: ['a51Brief1', 'v51Brief2', 'a51Brief3'],
   expect: 'Watch the cloud: where it swells, one of them comes up, for ten seconds. Then down through the hole, and low along the railway: the guns in the yard look up.',
   suits: { by: 'speed', text: 'One that is quick with a lock: they are out of the cloud for ten seconds.' },
-  lives: 4, par: 270, ranks: { S: 8600, A: 7400, B: 5600, easy: { S: 6900, A: 5900, B: 4500 }, hard: { S: 10600, A: 9000, B: 6800 } },
+  lives: 4, par: 270, ranks: { S: 8600, A: 7200, B: 5300, easy: { S: 6400, A: 5700, B: 4300 }, hard: { S: 10300, A: 8800, B: 6200 } },
   hints: { down: 'In the yard come in low between the walls, take the nearest gun, and go on past.' },
   goal: { island: 'The Door', reach: 9000 },
   start: { at: { ...D(-1500, 18600), y: 1930, toward: D(1400, 3000) } },
@@ -125,7 +125,7 @@ export class Weather extends High {
     const f = this.facts, P = this.C.player; if (n === 0) { this._fish(dt); return; }
     if (n === 1) { const q = this.map(P.pos), h = this.land(P.pos.x, P.pos.z); f.total = 0; f.complete = !P.dead && P.pos.y < 1230 && P.pos.y - h < 900; if (P.pos.y < SEA - 100 && Math.hypot(q.x - 1400, q.z - 8000) < 1700) this.once('w51Down', 6, 0, 6); else this._mind(dt); return; }
     this._look(dt); const left = this.fallen(this.posts, () => { this.guns++; }), wag = this.fallen(this.cars, () => { this.boxes = (this.boxes ?? 0) + 1; if (this.boxes === 1) this.once('w51Chain', 7, 1.1, 6); });
-    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1 && this.once('v51Phone', 6, 1.6, 9)) this.tell.boom?.(this.here(...p2(foot(40, 180)), FOOT.y + 6, _v), 1, 'oldPhone'); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 5, 0, 9);
+    f.total = this.posts.length; f.done = f.total - left; f.complete = left === 0; if (left <= 1 && this.once('v51Phone', 6, 1.6, 9)) this.tell.boom?.(this.here(...p2(foot(40, 180)), FOOT.y + 6, _v), 1, 'oldPhone'); if (this.awake && this.t - this.awake > 14 && wag === 4) this.once('a51Train', 6, 0, 9);
   }
   points(put, n) {
     if (n <= 0) { for (const f of this.fish) if (f.state === 'swell') put(f.x, f.top + 30, f.z, 'Coming up'); return; }

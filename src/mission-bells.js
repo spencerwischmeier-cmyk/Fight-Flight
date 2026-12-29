@@ -32,7 +32,7 @@ export const BELLS = {
     waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1], [7, 3]] },          // which winds they come from, one flight after another
     next: { easy: 44, normal: 37, hard: 36 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
-    saves: { easy: 2, normal: 3, hard: 3 },                 // how many Ember Two takes at the last moment, once one has come down
+    saves: { easy: 2, normal: 4, hard: 3 },                 // how many Ember Two takes at the last moment, once one has come down
     tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 2], [6, 2]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [

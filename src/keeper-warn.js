@@ -54,3 +54,18 @@ export const Band = {
   },
   hide() { if (this.mesh) { this.mesh.visible = false; this.new = true; this.k = 0; } },
 };
+
+// The flash of the great gun: a light and not a card. It counts as standing a third nearer than it does, so that the wall beside the muzzle does not cut it off along a line; a ridge that stands well before it hides it all the same.
+export const Flash = {
+  mesh: null, t: 9,
+  ready() {
+    if (this.mesh) return this.mesh; const scene = game.jet?.scene, far = game.jet?.far; if (!scene?.add || !far || !globalThis.document) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'flash of the great gun', uniforms: { ...far, ...lights(far), uFlash: { value: new THREE.Vector4() }, uFlashK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      vertexShader: `uniform vec4 uFlash; varying vec2 vUv; varying float vDist; void main() { vUv = position.xy; vec3 to = cameraPosition - uFlash.xyz; vDist = length(to); to /= max(vDist, 1.0); vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), to)), up = cross(to, side), p = uFlash.xyz + (side * position.x + up * position.y) * uFlash.w; vec4 c = projectionMatrix * viewMatrix * vec4(p, 1.0), n = projectionMatrix * viewMatrix * vec4(p + to * vDist * 0.34, 1.0); c.z = n.z / n.w * c.w; gl_Position = c; }`,
+      fragmentShader: `uniform float uFlashK; varying vec2 vUv; varying float vDist;\n${FAR_PARS}\nvoid main() { float r = length(vUv); if (r > 1.0) discard; float a = atan(vUv.y, vUv.x), rays = pow(0.5 + 0.5 * sin(a * 7.0 + 1.3), 6.0) * 0.7 + pow(0.5 + 0.5 * sin(a * 11.0), 9.0) * 0.5, edge = (1.0 - r) * (1.0 - r); vec3 c = vec3(1.0, 0.86, 0.62) * exp(-r * r * 60.0) * 9.0 + vec3(1.0, 0.56, 0.22) * exp(-r * 6.5) * (1.6 + 2.2 * rays) * edge + vec3(1.0, 0.45, 0.18) * 0.30 * edge * edge; gl_FragColor = vec4(c * uFlashK * (1.0 - 0.8 * cloudInFront(vDist)), 1.0); }` }));
+    m.name = 'flash of the great gun'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 6; scene.add(m); return m;
+  },
+  at(p, size = 340) { const m = this.ready(); if (!m) return; m.material.uniforms.uFlash.value.set(p.x, p.y, p.z, size); this.t = 0; },
+  show(dt) { const m = this.mesh; if (!m) return; if (this.t > 0.75) { m.visible = false; return; } this.t += dt; const t = this.t; m.material.uniforms.uFlashK.value = t < 0.05 ? 1 : Math.exp(-(t - 0.05) * 6.5); m.visible = true; },
+};

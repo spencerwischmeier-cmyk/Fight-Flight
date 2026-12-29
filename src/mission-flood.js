@@ -23,7 +23,7 @@ export const FLOOD = {
   brief: ['a56Brief1', 'v56Brief2', 'a56Brief3'],
   expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
   suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
-  lives: 4, leaks: 3, par: 320, ranks: { S: 9900, A: 8900, B: 6500, easy: { S: 7900, A: 7000, B: 5000 }, hard: { S: 12400, A: 11000, B: 8000 } },
+  lives: 4, leaks: 3, par: 320, ranks: { S: 11300, A: 9700, B: 7000, easy: { S: 8300, A: 7200, B: 5000 }, hard: { S: 13000, A: 11200, B: 8000 } },
   through: { one: 'A lorry', many: 'lorries', did: 'is lost', row: 'Lorries lost', why: 'The water took the lorries' },
   hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
@@ -85,7 +85,7 @@ export class Flood46 extends High {
   _run(dt, n) {
     const F = this.water, P = this.C.player, L = F.L; if (!F.on) return; const m = this.map(P.pos), q = F.near(m.x, m.z, this._q ??= {}); this.lead = q.s - F.s; this._behind(P);
     if (n === 1 || n === 2) { const done = this.weights.every(r => r.dead), to = n === 1 ? L.dam[2] : L.dam[1]; F.want = this._pace(n); if (done) F.want = Math.max(F.want, 150); if (F.s > to - 900) F.want = Math.max(F.want, 95); F.to = n === 1 ? 86 - 24 * clamp(F.s / 6000, 0, 1) : 64 - 4 * this._open(0); }
-    if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 50, normal: 58, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : far < 800 ? v * this.pick({ easy: 0.45, normal: 0.55, hard: 0.8 }) : v; if (this.pinned && far < 700) F.want = Math.min(F.want, this.pick({ easy: 20, normal: 23, hard: 27 })); if (this.out) F.want = 120; F.to = 60 - 4 * this._open(3) - 2 * this._open(0) - 26 * clamp((F.s - 19300) / 2600, 0, 1); }
+    if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 50, normal: 58, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : far < 800 ? v * this.pick({ easy: 0.45, normal: 0.55, hard: 0.8 }) : v; if (this.pinned && far < 700) F.want = Math.min(F.want, this.pick({ easy: 20, normal: 23, hard: 27 })); if (this.out) F.want = 120; F.to = 72 - 4 * this._open(3) - 2 * this._open(0) - 30 * clamp((F.s - 19300) / 2600, 0, 1); }
     if (P.dead) F.want *= 0.35; if (game.boss?.film) F.want = Math.min(F.want, 78); F.update(dt); if (this.dams) { this.dams.flooded = F.s > L.dam[2] + 700 ? 3 : F.s > 3300 ? 2 : 1; this.dams.flood?.show(F); this.dams.wetTo?.(F); } this._feel(dt, m, q);
   }
   // how far it is behind him, in seconds as it runs, all the time beside a bar that fills as it comes: `sure`, `word`
