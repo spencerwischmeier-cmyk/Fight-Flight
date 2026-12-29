@@ -32,7 +32,7 @@ void main() {
     // (what a point of it mirrors is worked out: which wall the look goes on to, how high up it, and how near one of the lamps there)
     float far = clamp(log2(metres) + 2.6, 0.0, 6.0); vec2 r = textureLod(uNoise, p / 31.0 + uGoes * vec2(0.03, 0.05), far).rg + textureLod(uNoise, p.yx / 13.0 - uGoes * vec2(0.07, 0.03), far).rg - 1.0;
     float side = vWay.y, s = vWay.x, f = 0.03 + 0.97 * pow(1.0 - abs(rd.y), 4.0); vec3 d = reflect(rd, normalize(vec3(r.x * 0.16, 1.0, r.y * 0.16))); d.y = abs(d.y) + 0.004;
-    float half1 = 168.0, t = min(((d.x > 0.0 ? half1 : -half1) - side) / (abs(d.x) < 1e-3 ? 1e-3 : d.x), 1400.0), up1 = d.y * t, s1 = s - d.z * t, near1 = pow(0.5 + 0.5 * cos((s1 - (d.x > 0.0 ? 94.0 : 70.0)) * 0.101342), 6.0), k = exp(-abs(up1 - 21.0) / 15.0);
+    float half1 = 168.0, t = min(abs((d.x > 0.0 ? half1 : -half1) - side) / max(abs(d.x), 0.002), 1400.0), up1 = d.y * t, s1 = s - d.z * t, near1 = pow(0.5 + 0.5 * cos((s1 - (d.x > 0.0 ? 94.0 : 70.0)) * 0.101342), 6.0), k = exp(-abs(up1 - 21.0) / 15.0);
     vec3 seen = lampsAt(vec3(1.0, 0.60, 0.26) * (0.035 * exp(-up1 / 70.0) + 0.42 * k * near1) + vec3(0.72, 0.90, 1.0) * 0.012, s1); seen = mix(seen, uDayIn * 0.75, smoothstep(40.0, -20.0, s1)) * (0.6 + 0.4 * smoothstep(160.0, 60.0, up1));
     vec3 h1 = normalize(vec3(-92.0 - side, 40.0, s - 930.0)); seen += lampsAt(vec3(1.0, 0.36, 0.09), 930.0) * pow(max(dot(d, h1), 0.0), 60.0) * 0.9;
     col = vec3(0.012, 0.010, 0.006) * (lit + uDayIn * day) + seen * f;

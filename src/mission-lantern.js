@@ -88,7 +88,7 @@ export class Lantern extends Veil {
   _arm() {
     this.pits = this.stand(this.pitsLeft.map(i => ({ kind: 'gun', i, ...c(CAMP.guns[i].u, CAMP.guns[i].v), k: { armour: 90, gunHit: 2.2, flakHit: 6, flakEvery: 2.1 } }))); for (const r of this.pits) this.sleep(r);
     // (a tower: a lamp and a man with a gun, 17 m up. No missile takes it: `shy`)
-    this.towers = this.stand(this.towersLeft.map(i => { const t = CAMP.towers[i], p = L(t.x, t.z); this.here(p.x, p.z, 0, _v); return { kind: 'gun', as: 'tower', i, ...p, y: this.land(_v.x, _v.z), even: true, k: { id: 'tower', name: 'Tower', many: 'towers', tag: 'TOWER', armour: this.pick({ easy: 38, normal: 50, hard: 60 }), radius: 9, aim: 15, burn: 5, blast: 0.6, gunRange: 1250, gunHit: 1.5, gunEvery: 0.17, gunSpread: 0.045, flakRange: 0, shy: () => 0 } }; })); for (const r of this.towers) this.sleep(r);
+    this.towers = this.stand(this.towersLeft.map(i => { const t = CAMP.towers[i], p = L(t.x, t.z); this.here(p.x, p.z, 0, _v); return { kind: 'gun', as: 'tower', i, ...p, y: this.land(_v.x, _v.z), even: true, k: { id: 'tower', name: 'Tower', many: 'towers', tag: 'TOWER', armour: this.pick({ easy: 26, normal: 34, hard: 44 }), radius: 14, aim: 15, burn: 5, blast: 0.6, gunRange: 1150, gunHit: 1.1, gunEvery: 0.18, gunSpread: 0.05, flakRange: 0, shy: () => 0 } }; })); for (const r of this.towers) this.sleep(r);
     for (let i = 0; i < 6; i++) if (!this.towersLeft.includes(i)) this._dark(i);
   }
   _dark(i) { this.lamps[i].out = true; this.camp()?.tower?.(i, { on: false, dead: true }); }
