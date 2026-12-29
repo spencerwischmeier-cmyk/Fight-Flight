@@ -432,7 +432,7 @@ export class Combat {
     e.end = ''; e.pipe = -1;
     e.alive = false; e.kind = 'fighter'; e.k = KINDS.fighter; e.size = 1; e.maxHp = 100; e.score = KINDS.fighter.score; e.spLock = 0; e.spCan = false; e.sink = 0; e.hasGoal = false; e.wreck = false; e.lead = null;
     e.fall = 0; e.arrived = false; e.burn = 0; e.pull = 0; e.aoa = 0; e.hitT = 0; e.prey = null; e.mate = null;
-    e.jammed = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
+    e.jammed = false; e.truce = false; e.pal = null; e.second = null; e.trick = ''; e.mv = ''; e.twist = 0; e.hunt = null; e.way = ''; e.gate = -1; e.route = null; e.ace = null; e.craft = null; e.anchors = null; e.tint = null; e.force = '';
     e.wound = 0; e.mood = ''; e.role = ''; e.pack = 0; e.low = null; e.leaves = false; e.droop = 0;
     this._trailsOff(e);
   }

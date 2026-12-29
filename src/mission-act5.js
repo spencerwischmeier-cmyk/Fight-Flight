@@ -1,7 +1,6 @@
 // The fifth act, "The Highstair": ten missions among the high mountains (41 to 50), in the order of their story, and who flies each of them (docs/AREAS.md, "Act 5, the Highstair").
 // The same form as src/mission-act4.js: nothing of it is there when the game starts. This file is fetched with the first briefing of the act (src/acts.js, `whole(5)`) and puts its radio, its speakers and its classes among the
 // others by itself.
-// Each mission has ONE line below, its import: whoever builds it changes that line to his own file, for instance   import { TIMETABLE, Timetable } from './mission-timetable.js';   and the names in the two lists stay as they are.
 import { LINES } from './mission-lines.js';
 import { SPEAKERS } from './mission-rivals.js';
 import { JOBS } from './mission-act2.js';
