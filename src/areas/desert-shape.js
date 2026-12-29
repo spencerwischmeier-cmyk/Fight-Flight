@@ -28,7 +28,7 @@ const fbm = (x, z, n) => { let s = 0, a = 1; for (let i = 0; i < n; i++) { s += 
 
 // ---- where things are: missions, meshes and the map all take them from here
 export const PLACES = [
-  { name: 'Dustwater Roads', x: -17500, z: 16500, radius: 3500, kind: 'sea', peak: 0 },
+  { name: 'Dustwater Roads', x: -17500, z: 16500, radius: 3500, kind: 'sea', peak: 0, mirror: false },
   { name: 'Kettle Point', x: -13500, z: 13800, radius: 1500, kind: 'harbour', peak: 30, mirror: false },      // (mirror: not in the sea's picture of what stands in it, src/sea-light.js)
   { name: 'Ninewells', x: -3000, z: 12500, radius: 2200, kind: 'field', peak: 130 },
   { name: 'The Red Stair', x: -1500, z: -500, radius: 9000, kind: 'canyon', peak: 640 },
