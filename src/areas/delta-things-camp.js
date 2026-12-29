@@ -6,6 +6,7 @@ import { shapes, dice, DARK, STEEL, RUST, CONCRETE } from './delta-kit.js';
 import { CAMP, STRIP, spotAt } from './delta-things-plan.js';
 import { way, WOOD, PLANK, OLD, WARM, CLOTHS } from './delta-things-town.js';
 import { people } from '../delta-people.js';
+import { game } from '../game.js';
 import { LIT, lightFor, over, MID, wrap, clamp01, many, sent, lens } from '../delta-air.js';
 const COLD = [0.86, 0.93, 1], BLOOD = [1, 0.10, 0.05], STRAW = [1, 0.86, 0.55], OLIVE = [0.115, 0.13, 0.07], TIN = [0.27, 0.28, 0.265], EARTH = [0.30, 0.20, 0.115];
 
@@ -71,8 +72,27 @@ export function* strip(kit) {
   // lamps along the strip, low, hooded: lit one after the other as the nets go back
   const lampy = []; for (let k = 0; k <= 26; k++) for (const s of [-1, 1]) { const p = P(-745 + k * 57.3, s * (O.wide / 2 + 1)); lampy.push([p.x, base(-745 + k * 57.3) + 0.7, p.z, k]); } for (const [u, v, up, col, size] of lit) { const p = P(u, v); kit.lamp(p.x, Math.min(h(p.x, p.z), base(u) + 2.5) + up, p.z, col, { size }); }
   if (kit.land.u) { kit.gleam.moving(add => { const o = Math.max(G.now, 0) * G.k; if (o > 0.03) for (const l of lampy) { const k = l[3], on = clamp01(o * 34 - k); if (on > 0.02) add(l[0], l[1], l[2], k === 0 || k === 26 ? BLOOD : STRAW, 0.7, on, null); } }); nets(kit, O, base, G); }
-  // the grass strip itself, worn by wheels
-  { const S = shapes(kit); for (let u = -770; u < 770; u += 22) { const n = Math.min(770, u + 22), F = (e, v) => { const p = P(e, v); return [p.x, Math.min(h(p.x, p.z), base(e) + 1.2) + 0.05, p.z]; }; for (const [v0, v1, c] of [[-9, 9, [0.150, 0.108, 0.060]]]) S.at(0, 0, 0).solid(F(u, 0)[0], -99, F(u, 0)[2]).face([F(u, v0), F(n, v0), F(n, v1), F(u, v1)], c, 0, [[u, v0], [n, v0], [n, v1], [u, v1]], 90, 17.4); } S.done('Cutgrass, the strip', 7000); }
+  // the grass strip itself, worn by wheels: two ruts that wander a little, bare earth round them that the grass eats into from both sides, water in the low places when it rains
+  worn(kit, O, (u, v) => { const p = P(u, v); return [p.x + MID, Math.min(h(p.x, p.z), base(u) + 1.2) + 0.12, p.z + MID]; });
+}
+const WORN_VERT = /* glsl */`
+precision highp float; attribute vec2 aOn; varying vec2 vOn; varying vec3 vLit, vAir1, vLeft, vSky; varying float vDist;      // aOn: along and across the strip, metres
+${LIT}
+void main() { vec3 p = position; p.xz = nearest(p.xz); vec3 from = p - cameraPosition; from *= 0.996; vDist = length(from); vOn = aOn; vLit = lightOf(from, 0.42); vSky = skyLow(from.xz, 0.35); vAir1 = airColor(skyLow(from.xz, 0.004), uAmbSky, vDist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * vDist, vDist); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0); }`;
+const WORN_FRAG = /* glsl */`
+precision highp float; uniform sampler2D uNoise; uniform float uWet; varying vec2 vOn; varying vec3 vLit, vAir1, vLeft, vSky; varying float vDist;
+void main() {
+  float lod = log2(max(vDist * 0.0012, 0.05) * 8.0); vec2 q = vOn; float a1 = textureLod(uNoise, q / vec2(173.0, 61.0) + 0.37, max(lod - 2.0, 0.0)).r, a2 = textureLod(uNoise, q / vec2(47.0, 23.0), lod).g, a3 = textureLod(uNoise, vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8) / 9.7, lod + 1.0).r;
+  float v = q.y + 3.2 * (a1 - 0.5), e = abs(v) + 9.0 * (a2 - 0.5) + 5.0 * (a3 - 0.5), bare = 1.0 - smoothstep(3.6, 9.4, e), rut = 1.0 - smoothstep(0.5, 1.7, abs(abs(v) - 2.5) + 1.1 * (a3 - 0.5)), end = smoothstep(778.0, 640.0, abs(q.x) + 130.0 * (a2 - 0.5));
+  float a = clamp(bare * (0.42 + 0.62 * a3) + 0.45 * rut * (0.4 + a2), 0.0, 0.93) * end; if (a < 0.01) discard;
+  vec3 c = mix(vec3(0.098, 0.088, 0.046), vec3(0.128, 0.094, 0.058), smoothstep(0.25, 0.75, bare * (0.5 + a2))) * (0.74 + 0.52 * a3); c = mix(c, vec3(0.070, 0.051, 0.034), rut * 0.6) * (1.0 - 0.28 * uWet); vec3 lit = c * vLit;
+  float pool = uWet * smoothstep(0.52, 0.66, a2 * 0.6 + a1 * 0.4 + 0.10 * rut) * bare; lit = mix(lit, vSky * 0.45, pool * 0.55);
+  gl_FragColor = vec4(mix(vAir1, lit, vLeft) * a, a);
+}`;
+function worn(kit, O, at) {
+  if (!kit.land.u) return; const T = kit.THREE, g = new T.BufferGeometry(), pos = [], on = [], idx = [], V = [-13, -5, 5, 13]; for (let i = 0, u = -780; u <= 780; u += 20, i++) { for (const v of V) { pos.push(...at(u, v)); on.push(u, v); } if (i) for (let k = 0; k < 3; k++) { const o = i * 4 + k; idx.push(o - 4, o, o - 3, o - 3, o, o + 1); } }
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('aOn', new T.BufferAttribute(new Float32Array(on), 2)); g.setIndex(idx); const wet = { value: 0 };
+  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'worn strip', vertexShader: WORN_VERT, fragmentShader: WORN_FRAG, uniforms: { ...lightFor(kit), uWet: wet }, ...over(T) }))); m.name = 'Cutgrass, the strip'; m.frustumCulled = false; m.renderOrder = 1; kit.add(m, { see: 8000, x: O.x, z: O.z, r: 800 }); kit.each(() => { wet.value = clamp01((game.scenery?.rain ?? 0) * 1.5); });
 }
 // The nets: leaf and rag on cables, a sheet to each side that sags between the masts, gathers up toward its edge as men pull, and hides whatever is under it from high up. One draw, moved by the chip
 const NET_VERT = /* glsl */`
@@ -91,4 +111,4 @@ function nets(kit, O, base, G) {
   const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'nets', side: T.DoubleSide, vertexShader: NET_VERT, fragmentShader: NET_FRAG, uniforms: { ...lightFor(kit), uStrip: { value: new T.Vector4(O.x + MID, O.z + MID, Math.cos(O.a), Math.sin(O.a)) }, uBack: back }, blending: T.NoBlending }))); m.name = 'nets of Cutgrass'; m.frustumCulled = false; kit.add(m, { see: 9000, x: O.x, z: O.z, r: 800 });
   kit.each((c, t, dt) => { const d = G.want - G.now; G.now += Math.sign(d) * Math.min(Math.abs(d), dt / 6); back.value.x = G.now; });
 }
-export const SHADERS = [['searchlights', BEAM_VERT, BEAM_FRAG], ['nets', NET_VERT, NET_FRAG]];
+export const SHADERS = [['searchlights', BEAM_VERT, BEAM_FRAG], ['nets', NET_VERT, NET_FRAG], ['worn strip', WORN_VERT, WORN_FRAG]];
