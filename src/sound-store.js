@@ -8,7 +8,7 @@
 // No page, no 3D: tools/soundweighttest.node.mjs runs it in plain Node, with the clips' real lengths.
 import { SFX, VOICE, MUSIC } from './sounds.js';
 
-export const CEILING = 36e6;          // bytes ready to play, all told
+export const CEILING = 44e6;          // bytes ready to play, all told (36 until round 37: a boss's fight in a country of its own uses more than was left beside the common ones, 20 MB, and made the same clips ready again and again)
 const BASE = 'audio/';
 
 // Always ready: what may be heard in any second of any flight, with no warning.
