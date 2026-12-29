@@ -20,7 +20,7 @@ export const BORE44 = {
   brief: ['a54Brief1', 'b54Brief2', 'v54Brief3'],
   expect: 'Stay low behind the goods train, and follow it into the mountain. The walls keep you off: fly for the lamps, and shoot the cranes in the roof. Then turn round over the pass and come back in from the top.',
   suits: { by: 'turn', text: 'One that turns well is back at the mouth sooner. In the tunnel all of them are alike.' },
-  lives: 5, par: 230, ranks: { S: 9500, A: 8000, B: 6000, easy: { S: 7800, A: 6800, B: 5000 }, hard: { S: 11000, A: 9000, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 8900, A: 8100, B: 6000, easy: { S: 6750, A: 6000, B: 4500 }, hard: { S: 10800, A: 9600, B: 7000 } },
   hints: { down: 'Slow down before the mouth, and stay in the middle. A wall costs you a little, not the flight.' },
   bar: 'Seen', barOnly: true, look: 'snow', words: { 'The goods train': 'TRAIN', 'Into the mountain': 'IN HERE', 'Crane': 'CRANE', 'The last crane': 'LAST CRANE', Out: 'OUT' }, goal: { island: 'The Great Bore', reach: 6000 },
   start: { at: { ...over(spot(START, -30), 150), toward: spot(START + 900, -30) } },
@@ -62,12 +62,12 @@ export const BORE44 = {
     },
     {
       goal: 'Out, under the gate', plan: 'Out, before the gate is down', mood: 'boss',
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
       done: { toast: 'Out, in the sleet', say: 'w54There' }, rest: 0,
     },
     {
       goal: 'Away from the mountain', plan: false, mood: null,
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
     },
   ],
   plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
