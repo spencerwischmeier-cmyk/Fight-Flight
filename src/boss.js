@@ -145,10 +145,20 @@ export class Stage {
         for (let i = 0; i < 16; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, this.view === 'cockpit') > S.fills * OFF) lo = D; else hi = D; }
         const D = Math.max(lo, NEAREST); let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); if (!best || land < best.land) best = { a: -side * S.bow * DEG, D, y, land }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid && !this.T.walls) break;
       }
+      if (this.T.walls && C.landBetween) best = this._between(S, right, aspect) ?? best;
       f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
     }
     const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (S.aim ?? this.T.mid ?? 0) + F.pos.y;
-    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, this.T.walls ? -0.3 : -0.12, this.T.walls ? 0.22 : 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+  }
+  // Between mountains the place that was meant may lie behind a ridge: of some thirty round about, the one from which most of it is seen, with free air before his nose
+  _between(S, right, aspect) {
+    const F = this.F, C = game.combat, T = this.T, G = C.ground, seat = this.view === 'cockpit', eye = _d.clone(), at = _d.clone(); let best = null, most = -1;
+    for (const bow of [S.bow, S.bow + 20, S.bow - 16, S.bow + 42, S.bow + 66]) for (const side of [right, -right]) for (const more of [0, 130, 280]) {
+      const h = F.heading - side * bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up + more; let lo = 0.35 * T.half[2], hi = 9 * T.half[2]; for (let i = 0; i < 10; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, seat) > S.fills * OFF) lo = D; else hi = D; }
+      const D = Math.max(lo, NEAREST); eye.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); const free = eye.y - (G?.(eye.x, eye.z) ?? 0); let k = -1.6 * more / 280 - 0.012 * Math.abs(bow - S.bow) - (free < 130 ? 3 : 0); for (let i = 0; i < T.tips.length; i++) { F.world(T.tips[i], at, 0); at.y += 12; if (!C.landBetween(eye, at)) k += 8 / T.tips.length; } for (const u of [0.15, 0.3, 0.45, 0.6]) if ((G?.(eye.x - dx * D * u, eye.z - dz * D * u) ?? 0) > eye.y - 60) k -= 1.5;
+      if (k > most) { most = k; best = { a: -side * bow * DEG, D, y, land: 0, sees: k }; }
+    } return best;
   }
   // In the seconds after it, hands off the stick, he does not fly into the thing he was put before: his nose comes up in time. Whoever has the stick in his hand flies himself. (main.js, while `peace` runs)
   eased(input) {

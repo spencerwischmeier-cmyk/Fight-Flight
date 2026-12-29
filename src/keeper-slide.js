@@ -54,7 +54,7 @@ export class Slide {
   shift(v) { for (const p of this.P) { p[0] += v.x; p[1] += v.y; p[2] += v.z; p[3] += v.y; } }
 }
 export function mountain(x, z, o = {}) { const C = o.C ?? game.combat, s = new Slide(C, x, z, o); live.push(s); shown = true; return s; }
-export const slides = live;
+export const slides = live, readySlides = () => { if (game.jet?.scene?.add && globalThis.document) readyFalls(); };          // (its picture is fetched as a briefing is read, or the first snow would fall unseen)
 export const clearSlides = () => { live.length = 0; if (shown && globalThis.document) hideFalls(); shown = false; };
 // (a little snow that lets go by itself, off a wall near (x, z): what comes before it is seen)
 export function sheds(x, z, k = 1) { const G = game.combat?.ground, F = G && game.jet?.scene?.add && globalThis.document ? readyFalls() : null; if (!F) return; shown = true; lean((a, b) => Math.max(0, G(a, b) ?? 0), x, z, _o); if (_o[2] < 0.2) return; const y = G(x, z), dx = _o[0], dz = _o[1]; for (let i = 0; i < 5; i++) { const u = rnd(70 * k); F.puff(x - dz * u, y + 14, z + dx * u, dx * (34 + 20 * i), -(30 + 16 * i) * _o[2], dz * (34 + 20 * i), 4.5 + 3 * Math.random(), 18 * k, (56 + 34 * Math.random()) * k, 0.9, 0.42); } }

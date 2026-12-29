@@ -6,8 +6,8 @@ import { SandBuild } from './sand-build.js';
 
 export const NAME = 'The Stairkeeper', SCALE = 2.5, DECK = 6.4, WIDE = 15, HALF = 240, HIGH = 44;
 // what a corner's tiny glow tells the shader it is: a wall with windows (its colour says where on the wall, and which house), a clock's face, a glass roof, a roof snow lies on
-export const WALL = 0.0125, CLOCK = 0.0185, GLASS = 0.0205, ROOF = 0.0145;
-const BLACK = [0.040, 0.042, 0.046], IRON = [0.078, 0.080, 0.084], COAL = [0.016, 0.016, 0.017], STEEL = [0.21, 0.215, 0.22], RUST = [0.150, 0.062, 0.030], BRASS = [0.34, 0.205, 0.062], GREEN = [0.030, 0.052, 0.044], OX = [0.135, 0.030, 0.022], CREAM = [0.36, 0.32, 0.24], SLATE = [0.060, 0.064, 0.072], WARM = [1, 0.60, 0.25], EMBER = [1, 0.27, 0.045], RED = [1, 0.06, 0.03], WHITE = [1, 0.95, 0.85];
+export const WALL = 0.0125, CLOCK = 0.0185, GLASS = 0.0205, ROOF = 0.0145, TURNED = 0.0165;          // (TURNED: steel off a lathe, the gun and the boilers: no plates on it, fine rings)
+const BLACK = [0.040, 0.042, 0.046], IRON = [0.078, 0.080, 0.084], COAL = [0.016, 0.016, 0.017], STEEL = [0.21, 0.215, 0.22], RUST = [0.150, 0.062, 0.030], BRASS = [0.34, 0.205, 0.062], GREEN = [0.030, 0.052, 0.044], OX = [0.085, 0.014, 0.012], CREAM = [0.36, 0.32, 0.24], SLATE = [0.060, 0.064, 0.072], WARM = [1, 0.60, 0.25], EMBER = [1, 0.27, 0.045], RED = [1, 0.06, 0.03], WHITE = [1, 0.95, 0.85];
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 
 // ---- the thirteen: nine carriages and the four engines between them. kind, from z, to z
@@ -136,7 +136,7 @@ export function* keeperSteps(far = false) {
   yield;
   // ---- the engines: a boiler as thick as a gasworks, brass bands, its two chimneys, a grate that glows below, the frames its great wheels turn in. (Its iron wings, the wheels and the rods are pieces of their own.)
   for (const c of ENGINES) {
-    const tag = PARTS.find(p => p.kind === 'engine' && Math.abs(p.at[2] - c.mid) < 1).tag, R = 6.6, y = 14.2; on(0, tag); B.tube([0, y, c.z0 + 0.6], [0, y, c.z1 - 0.6], R, R, IRON, far ? 9 : 22, 3, BLACK); if (far) { for (const s of [1, -1]) quad(s * 6.4, 10, c.mid, 14, 1.2, s, EMBER, 1.6, tag); }
+    const tag = PARTS.find(p => p.kind === 'engine' && Math.abs(p.at[2] - c.mid) < 1).tag, R = 6.6, y = 14.2; on(TURNED, tag); B.tube([0, y, c.z0 + 0.6], [0, y, c.z1 - 0.6], R, R, IRON, far ? 9 : 22, 3, BLACK); if (far) { for (const s of [1, -1]) quad(s * 6.4, 10, c.mid, 14, 1.2, s, EMBER, 1.6, tag); }
     if (!far) { for (let i = 0; i < 5; i++) { const q = c.z0 + 2 + i * 4.5; B.tube([0, y, q], [0, y, q + 0.6], R + 0.16, R + 0.16, BRASS, 22); }
       // what the wings hide: rows of tubes, red-hot
       on(2.6, tag); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.16 + 0.085 * i), x = Math.cos(a) * (R + 0.35), q = y + Math.sin(a) * (R + 0.35); B.tube([x, q, c.z0 + 2.4], [x, q, c.z1 - 2.4], 0.34, 0.34, EMBER, 4); } on(0, tag);
@@ -189,7 +189,7 @@ export function buildKeeperPiece(what) {
   const B = new SandBuild(), on = (glow = 0) => { B.now = [0, glow]; }; on(); B.now = [0, 0];
   const ring = (r0, r1, z0, z1, col, n, lit = 1) => { for (let i = 0; i < n; i++) { const a = i / n * 6.28319, b = (i + 1) / n * 6.28319, p = (t, r, z) => [Math.cos(t) * r, Math.sin(t) * r, z]; B.face([p(a, r0, z1), p(a, r1, z1), p(b, r1, z1), p(b, r0, z1)], col, lit); B.face([p(b, r0, z0), p(b, r1, z0), p(a, r1, z0), p(a, r0, z0)], col, lit * 0.85); B.face([p(a, r1, z0), p(b, r1, z0), p(b, r1, z1), p(a, r1, z1)], col, lit); B.face([p(b, r0, z0), p(a, r0, z0), p(a, r0, z1), p(b, r0, z1)], col, lit * 0.6); } };
   if (what === 'gun') {
-    const tag = CORE + 1; B.now = [tag, 0]; for (let i = 0; i < BORE.length - 1; i++) { const [a, ra] = BORE[i], [b, rb] = BORE[i + 1]; B.tube([0, 0, b], [0, 0, a], rb, ra, i % 2 ? BLACK : IRON, 24); } for (let z = -132; z < 0; z += 9.4) B.tube([0, 0, z + 1.1], [0, 0, z], thick(z) + 0.36, thick(z) + 0.36, z % 3 ? IRON : STEEL, 24);
+    const tag = CORE + 1; B.now = [tag, TURNED]; for (let i = 0; i < BORE.length - 1; i++) { const [a, ra] = BORE[i], [b, rb] = BORE[i + 1]; B.tube([0, 0, b], [0, 0, a], rb, ra, i % 2 ? BLACK : IRON, 24); } for (let z = -132; z < 0; z += 9.4) B.tube([0, 0, z + 1.1], [0, 0, z], thick(z) + 0.36, thick(z) + 0.36, z % 3 ? IRON : STEEL, 24);
     const f = (r, z) => i => { const a = i / 24 * 6.28319; return [Math.cos(a) * r, Math.sin(a) * r, z]; }; const m = f(3.5, -146), q = f(2.1, -146), d = f(2.0, -128); for (let i = 0; i < 24; i++) { B.face([m(i + 1), m(i), q(i), q(i + 1)], STEEL, 1.1); B.face([q(i + 1), q(i), d(i), d(i + 1)], COAL, 1); }
     // (a barrel as long as this one hangs: king-posts and cables hold it straight)
     for (const s of [1, -1]) { const pts = [[-10, 5.4], [-36, 10.5], [-64, 11.5], [-92, 9.6], [-134, 3.4]]; for (let i = 0; i < pts.length - 1; i++) B.tube([s * 1.7, pts[i][1], pts[i][0]], [s * 1.7, pts[i + 1][1], pts[i + 1][0]], 0.24, 0.24, STEEL, 4); for (const [z, y] of pts.slice(1, 4)) { B.tube([s * 1.7, thick(z) * 0.8, z], [s * 1.7, y, z], 0.4, 0.3, IRON, 5); if (s > 0) B.box(0, y - 0.3, z, 3.8, 0.5, 0.6, IRON); } }
