@@ -60,7 +60,7 @@ export class Brown extends Reed {
     super(...a); const w = this.was ?? {}; this.boats = new Boats(this); this.roads = [MIDDLE, WEST, FARWEST].map(l => new Road(l)); this.looked = w.looked ?? 0; this.hurt = w.hurt ?? 0; this.sunk = w.sunk ?? 0; this.keen = w.keen ?? 0; this.wide = this.pick(this.m.look.wide); this.tall = this.pick(this.m.look.high); this.limit = this.pick(this.m.spare);
   }
   begin(n) {
-    const B = this.boats, [M, W, F] = this.roads, fast = this.pick({ easy: 0.85, normal: 1, hard: 1.1 }), k = (kind, road, back, side, speed, theirs, more = {}) => ({ kind, road, s: road.length - back, side, speed: speed * fast, theirs, deep: theirs ? 0.92 : 0.25, crew: 1, ...more }); B.clear();
+    const B = this.boats, [M, W, F] = this.roads, fast = this.pick({ easy: 0.85, normal: 1, hard: 1 }), k = (kind, road, back, side, speed, theirs, more = {}) => ({ kind, road, s: road.length - back, side, speed: speed * fast, theirs, deep: theirs ? 0.92 : 0.25, crew: 1, ...more }); B.clear();
     if (n === 0) B.put([k('fisher', M, 1750, -50, 5, false, { name: 'Stilt', first: true }), k('longboat', M, 2500, 60, 7, true), k('fisher', M, 3150, -90, 5, false), k('fisher', M, 3750, 40, 5, false), k('longboat', M, 4500, -30, 7, true)]);
     if (n === 1) B.put([k('fisher', W, 1900, 60, 6, false), k('longboat', W, 2700, -70, 9, true), k('longboat', W, 3700, 40, 9, true), k('fisher', F, 2100, -40, 5, false), k('longboat', F, 2800, 45, 8.5, true)]);
     if (n === 2) {

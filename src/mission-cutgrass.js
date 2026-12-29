@@ -17,7 +17,7 @@ export const CUTGRASS = {
   checkpoints: true,
   brief: ['a43Brief1', 'v43Brief2', 's43Brief3'],
   expect: 'Stay well behind the transport and do not shoot at it. When it leans over it looks back: go down on to the trees. It shows you the strip. Hit what lies under the nets while they are open.',
-  suits: { by: 'missiles', text: 'One with many missiles: ten things lie there, and the nets do not stay open.' },
+  suits: { by: 'missiles', text: 'One with many missiles: a dozen things lie there, and the nets do not stay open.' },
   lives: 4, par: 270, ranks: { S: 9000, A: 8000, B: 6400, easy: { S: 7300, A: 6500, B: 5200 }, hard: { S: 10800, A: 9200, B: 7000 } }, worth: {},
   whys: { guide: 'The transport never got there', warned: 'It saw you, and turned back for good' },
   hints: { guide: 'It has to land. Keep your missiles for what it shows you.', warned: 'Farther back, a little to one side, and down on the trees whenever it leans over.', down: 'Between two openings of the nets see to the fighters.' },
@@ -25,7 +25,7 @@ export const CUTGRASS = {
   goal: { island: 'Cutgrass', reach: 2600 },
   start: { at: { x: WAY[0][0] - 2100, y: 330, z: WAY[0][1] + 700, toward: { x: WAY[0][0], z: WAY[0][1] } } },
   guide: { speed: 218, high: 300, near: { easy: 520, normal: 640, hard: 760 }, far: 3300, low: { easy: 245, normal: 210, hard: 180 }, every: [13, 19], look: 5.6, sees: { easy: 3.6, normal: 2.9, hard: 2.6 }, turns: { easy: 4, normal: 3, hard: 3 } },
-  nets: { first: { easy: 58, normal: 44, hard: 36 }, again: { easy: 32, normal: 29, hard: 25 }, wait: { easy: 13, normal: 15, hard: 17 }, need: 9, burn: 6 },
+  nets: { first: { easy: 58, normal: 44, hard: 36 }, again: { easy: 32, normal: 29, hard: 25 }, wait: { easy: 13, normal: 15, hard: 17 }, need: { easy: 7, normal: 8, hard: 9 }, burn: 6 },
   calls: { win: 'a43Win' },
   phases: [
     {
@@ -56,7 +56,7 @@ export const CUTGRASS = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), HANGAR = { ...SITES.fuel, id: 'hangar', name: 'Hangar', many: 'hangars', tag: 'HANGAR', armour: 110, score: 300, radius: 24, aim: 6, burn: 26, blast: 2, chain: 0, chainHit: 0 }, FUEL = { ...SITES.fuel, chain: 95, chainHit: 60 };
 export class Grass extends Reed {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.K = this.m.guide; this.N = this.m.nets; this.road = new Road(WAY); this.s = 0; this.seen = 0; this.turnsLeft = this.pick(this.K.turns) - (w.spotted ?? 0); this.spotted = w.spotted ?? 0; this.look = 0; this.lookT = 11; this.open = 0; this.hit = w.hit ?? 0; this.gone = w.gone ?? []; this.left0 = 0; this.fly = (C, e, dt) => this._fly(e, dt); this.roll = (C, e, dt) => this._roll(e, dt); this.word = 'It has not seen you'; this.sorties = 0; this.up1 = [];
+    super(...a); const w = this.was ?? {}; this.K = this.m.guide; this.N = this.m.nets; this.need = this.pick(this.N.need); this.road = new Road(WAY); this.s = 0; this.seen = 0; this.turnsLeft = this.pick(this.K.turns) - (w.spotted ?? 0); this.spotted = w.spotted ?? 0; this.look = 0; this.lookT = 11; this.open = 0; this.hit = w.hit ?? 0; this.gone = w.gone ?? []; this.left0 = 0; this.fly = (C, e, dt) => this._fly(e, dt); this.roll = (C, e, dt) => this._roll(e, dt); this.word = 'It has not seen you'; this.sorties = 0; this.up1 = [];
   }
   begin(n) {
     if (n === 0) this._send(0); if (n === 1) { if (!this.guide?.alive) this._send(this.road.length - 3000); this._put(); this._open(this.pick(this.N.first)); this.once('h43Close', 5, 24, 40); }
@@ -114,7 +114,7 @@ export class Grass extends Reed {
     this.word = null; this.high = false; const T = this.sites ?? []; let done = this.gone.length; for (const s of T) if (!s.dead && !s.out && !s.e.alive) { s.dead = true; this.gone.push(s.i); this.hit++; done++; if (this.hit === 3) this.once('h43Dry', 6, 0.6, 9); if (this.hit === this.N.burn) this._burn(); }
     if (e && !e.alive && !this.gotGuide) { this.gotGuide = true; this.tell.toast('The transport as well', 'good'); }
     const burnt = this.gone.length >= this.N.burn; this.bare = (this.bare ?? 0) + dt; if (this.open > 0 || burnt) { this.open -= dt; if (this.bare > 2.2) for (const s of T) this._hide(s, false); } else if (!this.shut) { this.shut = true; for (const s of T) this._hide(s, true); this.thing('cutgrass')?.open?.(0); this.thing('cutgrass')?.lamps?.(0); } if (this.open > 0) this.shut = false;
-    const jets = this.up1.filter(x => x.alive).length; f.total = this.N.need; f.done = Math.min(this.N.need, done); const enough = done >= this.N.need;
+    const jets = this.up1.filter(x => x.alive).length; f.total = this.need; f.done = Math.min(this.need, done); const enough = done >= this.need;
     if (n === 1) { f.left = this.open > 0 ? this.open : 0; f.complete = this.open <= 0 && !burnt || enough || (burnt && this.open <= 0); if (this.open < 12 && this.open > 0) this.once('a43Soon', 6, 0, 5); return; }
     f.left = !burnt && this.open > 0 ? this.open : undefined; if (!enough && this.sorties < 4 && this.open <= 0 && (this.wait -= dt) <= 0) { this.wait = this.pick(this.N.wait); if (jets < this.pick({ easy: 2, normal: 2, hard: 1 })) this._scramble(); else { this.sorties++; this.tell.toast('Nets open: one wants to land', 'good'); } this._open(this.pick(this.N.again)); }          // (never more than three of them in the air)
     if (!enough && this.sorties >= 4 && this.open <= 0 && !burnt) this._open(20);          // (nobody is left waiting before shut nets)
