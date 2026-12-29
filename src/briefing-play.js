@@ -97,27 +97,31 @@ export function installPlay(u, root) {
     for (const b of blows) { b.t = Math.max(0.7, t[Math.max(0, F.at[b.stop] - Math.round((b.boss != null ? 0 : b.early) / STEP))] + (b.also ? b.also : 0)); b.shot = Math.max(0.15, b.t - 0.5); } for (let i = 1; i < blows.length; i++) { const gap = blows[i].last ? 0.85 : 0.12; if (blows[i].t < blows[i - 1].t + gap) { blows[i].t = blows[i - 1].t + gap; blows[i].shot = Math.max(blows[i].shot, blows[i].t - 0.5); } }
     // (a great foe's weak places have their own lines in the list: found by their names; what has none belongs to the one before, or the last)
     if (boss) { const end = Math.max(0, T.texts.findLastIndex(t => /core|furnace|lamp|sink|great gun|shoot down|domes|bring down/i.test(t))); let o = -1; for (const b of blows) { const k = b.last ? end : T.texts.findIndex(t => W_[boss.weak[b.i]?.name]?.test(t)); b.o = o = k >= 0 ? k : o < 0 ? end : o; } }
-    return { T, F, t, n, whole, begin, blows, stops, boss, G, first, end: boss ? Math.max(whole, blows.at(-1).t + 2.3) : Math.max(whole, (blows.at(-1)?.t ?? 0) + 1.6) };
+    return { T, F, t, n, whole, begin, blows, stops, boss, G, first, leave: Math.max(whole - 1.25, (blows.at(-1)?.t ?? 0) + (boss ? 2.1 : 1.45)), end: whole + 0.9 };
   }
+  // (what he hit comes up again and the names with it, while he is still on his last stretch home; then he is gone, and his own mark flies its way again)
+  function back() { play.on = false; dead.length = 0; for (const m of T.marks) { const own = m.act?.me && !m.act.great; if (m.act && !own) { T.back(m); m.act = null; } } if (S.boss) S.boss.act = null; T.list(-1); }
+  function gone() { for (const m of T.marks) if (m.act) { m.act = null; if (m.fly) m.fly.back = u.uT.value; } root.remove(g, S.trail); g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); S.trail.geometry.dispose(); S.trail.material.dispose(); g = null; for (const p of L.all) p.m.visible = false; S = null; }
   const play = {
-    on: false, hush: 1, get age() { return S?.now ?? 0; }, get whole() { return S?.end ?? 0; }, get names() { return S?.names ?? null; }, get script() { return S; }, get dark() { return !!S?.blows.some(b => b.hit && !b.flies && b.boss == null); },      // (dark: something on the ground has been hit: what hangs on it goes out too)
+    on: false, hush: 1, get age() { return S?.now ?? 0; }, get whole() { return S?.whole ?? 0; }, get names() { return S?.names ?? null; }, get script() { return S; }, get dark() { return !!S?.blows.some(b => b.hit && !b.flies && b.boss == null); },      // (dark: something on the ground has been hit: what hangs on it goes out too)
     get times() { return times; },
     // (called again every frame until it says yes or no: null: not yet)
     start(T_) {
-      if (play.on) return false; job ??= script(T_); const r = job.next(); if (!r.done) return null; job = null; const s = r.value; if (!s) return false; S = s; T = s.T; times++; L ??= lights(u); for (const p of L.all) { root.add(p.m); p.m.visible = true; } L.clear();
+      if (play.on) return false; if (S) gone(); job ??= script(T_); const r = job.next(); if (!r.done) return null; job = null; const s = r.value; if (!s) return false; S = s; T = s.T; times++; L ??= lights(u); for (const p of L.all) { root.add(p.m); p.m.visible = true; } L.clear();
       g = flightOf({ shape: 'me', n: 1, h: 0 }, COLOUR.me, u, T.UNIT * 1.3, T.kindMe); g.rotation.order = 'YZX'; root.add(g); S.trail = trailOf(S.F.P, u); root.add(S.trail); S.now = 0; S.i = 0; S.names = new Set(); S.loud = times === 1 ? 1 : 0.28; S.pts = []; for (const b of S.blows) if (b.flies) b.m.act = { f: b.f0, k: b.k0, fell: 0 };
       for (const m of T.marks) if (m.c.side === 'me' && m.fly) m.act = { f: null, k: 1, me: true }; if (S.boss && S.G.m.fly) S.G.m.act = { f: null, k: 1, fell: 0, me: true, great: true };
       play.on = true; return true;
     },
     // (all of it goes back to what it was: at once when he presses something, or as it has been told)
-    stop() { job = null; if (!play.on) return; play.on = false; T.back?.(); dead.length = 0; for (const m of T.marks) { m.act = null; m.hush = 1;  } if (S.boss) S.boss.act = null; T.list(-1); root.remove(g, S.trail); g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); S.trail.geometry.dispose(); S.trail.material.dispose(); g = null; for (const p of L.all) p.m.visible = false; S = null; },
+    stop() { job = null; if (play.on) back(); if (S) gone(); },
     fresh() { play.stop(); times = 0; },
     drop() { play.stop(); times = 0; if (L) for (const p of L.all) { root.remove(p.m); p.m.geometry.dispose(); p.m.material.dispose(); } L = null; },
     // the points the eye is to hold: where he is and goes, and what he makes for
     points() { const { F, blows, boss, G } = S, out = S.pts; out.length = 0; const at = s => F.P[index(clamp(S.now + s, 0, S.whole))]; out.push(at(0), at(0.7), at(1.5)); if (boss && S.now < blows.at(-1).t + 1.4) { const s = boss.unit * 0.5, c = G.G.at; for (const [x, z] of [[s, 0], [-s, 0], [0, s], [0, -s]]) out.push(new V(c.x + x, c.y, c.z + z)); out.push(new V(c.x, c.y + boss.high, c.z)); return out; } for (const b of blows) if (S.now > b.t - 1.7 && S.now < b.t + 0.9) out.push(b.at); return out; },
     step(dt) {
-      if (!play.on) return; S.now += dt; const { F, t, n, blows, stops, boss, whole } = S, now = S.now, i = index(now), a = Math.max(0, i - 1), f = clamp((now - t[a]) / Math.max(1e-5, t[i] - t[a]), 0, 1), p = g.position.lerpVectors(F.P[a], F.P[i], f), mix = (A, k = 1) => { let d = A[i] - A[a]; if (k > 1) d = Math.atan2(Math.sin(d), Math.cos(d)); return A[a] + d * f; };
+      if (!S) return; S.now += dt; const { F, t, n, blows, stops, boss, whole } = S, now = S.now, i = index(now), a = Math.max(0, i - 1), f = clamp((now - t[a]) / Math.max(1e-5, t[i] - t[a]), 0, 1), p = g.position.lerpVectors(F.P[a], F.P[i], f), mix = (A, k = 1) => { let d = A[i] - A[a]; if (k > 1) d = Math.atan2(Math.sin(d), Math.cos(d)); return A[a] + d * f; };
       const seen = ease(now / 0.35) * (1 - ease((now - whole + 0.45) / 0.45)); g.rotation.set(mix(F.B), -mix(F.H, 2), mix(F.U)); g.scale.setScalar(clamp(0.55 + T.eye.d * 0.45, 0.9, 2) * 1.2); g.userData.show(seen); S.trail.material.uniforms.uRun.value = (a + f) / (n - 1); S.trail.material.uniforms.uOn.value = Math.min(1, now * 4) * (1 - ease((now - whole) / 0.9));
+      if (!play.on) { if (now > S.end) gone(); return; } if (now >= S.leave) { const B = boss; back(); if (B) B.again(); T.done?.(); return; }
       S.names.clear(); let obj = -1;
       for (const b of blows) {
         const near = b.boss != null ? 1.0 : 1.5; if (now > b.shot - near && now < b.t + 0.45 && b.m) S.names.add(b.m); if (now > b.shot - near && (obj < 0 || now > b.shot - 0.5)) obj = b.o ?? b.i;
@@ -134,7 +138,6 @@ export function installPlay(u, root) {
       for (const m of dead) m.hush = Math.max(0, (m.hush ?? 1) - dt * 1.8);
       if (boss) { const A = boss.act ??= { now: -1, gone: [], broke: 0, show: 1 }, b = blows.find(b => b.boss != null && now < b.t + 0.32); A.now = b && b.i >= 0 && now > b.shot - 0.85 ? b.i : -1; const l = blows.at(-1); A.broke = l.hit ? (now - l.t) / 1.9 : 0; if (S.G.m.act) S.G.m.act.fell = l.hit ? (now - l.t) / 1.2 : 0; }
       for (const m of T.marks) { if (m.act?.me && !m.act.great) m.act.k = Math.max(0, m.act.k - dt * 4); if (m.c.side === 'me' && m.way) m.hush = Math.max(0.16, (m.hush ?? 1) - dt * 1.4); else if (m.gate) m.hush = Math.max(0, (m.hush ?? 1) - dt * 3); }
-      if (now >= S.end) { const B = S.boss, done = T.done; play.stop(); if (B) B.again(); done?.(); }
     },
   };
   function index(s) { const { t, n } = S; let a = 0, b = n - 1; while (a < b) { const m = (a + b) >> 1; if (t[m] < s) a = m + 1; else b = m; } return Math.max(1, a); }
