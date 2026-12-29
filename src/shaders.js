@@ -643,10 +643,10 @@ vec3 mudOf(vec2 P, float far, inout float foam, inout float smooth1) {
   vec2 q = P + (n.rg - 0.5) * 3400.0 + (m.rg - 0.5) * 620.0;
   float off = q.y - 48068.0 - 900.0 * cos((q.x - 32768.0) / 9000.0), out1 = max(off, 0.0), mud = 0.62 * smoothstep(2300.0, 0.0, off);
   for (int i = 0; i < 5; i++) { vec4 a = uMouths[i]; float x = (q.x - a.x + 0.32 * out1) / (a.z + 0.20 * out1); mud += max(1.0 - 0.5 * x * x, 0.0) * max(1.0 - out1 / a.w, 0.0); }
-  mud += 0.30 * (m.b + n.b - 0.85) * smoothstep(0.0, 0.2, mud);
-  float brown = smoothstep(0.34, 0.44, mud), green = smoothstep(-0.02, 0.40, mud), line = (1.0 - smoothstep(0.0, 0.035, abs(mud - 0.36))) * smoothstep(0.50, 0.66, m.g);
+  mud += (0.34 * (n.b - 0.42) + 0.13 * (m.b - 0.42)) * smoothstep(0.0, 0.2, mud);
+  float brown = smoothstep(0.32, 0.38, mud) * (0.62 + 0.38 * smoothstep(0.36, 0.62, mud)), green = smoothstep(0.0, 0.40, mud), line = (1.0 - smoothstep(0.0, 0.035, abs(mud - 0.36))) * smoothstep(0.50, 0.66, m.g);
   foam = max(foam, 0.30 * uMud * line * (1.0 - smoothstep(2.0, 5.0, far))); smooth1 = 1.0 - uMud * (0.30 + 0.35 * brown);
-  return mix(vec3(1.0), mix(mix(vec3(0.34, 1.75, 3.30), vec3(0.74, 1.50, 1.75), green), vec3(1.10, 1.08, 1.02), brown), uMud);
+  return mix(vec3(1.0), mix(mix(vec3(0.17, 0.80, 1.50), vec3(0.50, 1.02, 1.00), green), vec3(1.02, 1.10, 1.00), brown), uMud);
 }
 
 vec3 ocean(vec3 ro, vec3 rd) {
