@@ -162,7 +162,7 @@ const WORDS = /* glsl */`
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y);
     // (a plain is never as smooth as its twenty-metre heights: every long back is a hundred small ones, that all lean the same way. So gentle slopes take the light as if they were steeper, the lower the sun the more)
-    N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((1.5 + 1.4 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
+    N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((1.4 + 0.9 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
     if (late1 > 0.0 && uSunDir.y > 0.0) {
       open *= 1.0 - 0.64 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
