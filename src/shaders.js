@@ -958,12 +958,14 @@ vec3 sky(vec3 rd, float through) {          // (through: how much of the light t
     // a clear sky's: mares' tails, drawn strand by strand in a picture of their own (sky-wisps.js), and single hairs drawn into them here; in between nothing, or a breath of veil
     if (thick < 1.0) {
       vec2 l = q + (region.gr - 0.5) * vec2(5000.0, 9000.0);
-      float ice = texture(uWisps, l / vec2(131072.0, 98304.0)).r;
-      vec4 hair = texture(uNoise, l / vec2(23000.0, 2100.0) + (region.rg - 0.5) * vec2(0.3, 1.2));
-      wisps = hair.g; fine = hair.r; body = 0.5 * (region.r + region.g); strand = mix(strand, 0.5, 1.0 - thick);
+      
+      vec4 puff = texture(uNoise, q.yx / 12000.0); l += (puff.rg - 0.5) * vec2(3200.0, 700.0); vec4 hair = texture(uNoise, l / vec2(16000.0, 2300.0) + (region.rg - 0.5) * vec2(0.3, 1.2));
+      wisps = puff.g; fine = puff.r; body = 0.5 * (region.r + region.g);      // (puff: round 39. The strands are thick here and thin there and wander, a mile or two at a time: even from end to end they were the strokes of a brush, and overhead a fan of them. And an old trail is worn by that, not by the hairs across it, which made a picket fence of it)
+      strand = mix(strand, 0.5, 1.0 - thick);
       float there = smoothstep(uVeil.x - 0.12, uVeil.y - 0.10, patches), hairs = hair.r * 0.62 + hair.g * 0.38;
       sheet = mix(there, sheet, thick);
-      m = mix(ice * (0.10 + 0.90 * there) * clamp(0.62 + 2.8 * (hairs - 0.47), 0.12, 1.4) * 1.12 + there * there * (0.08 + 0.06 * hairs), m, thick);
+      float ice = texture(uWisps, l / vec2(131072.0, 98304.0)).r * (0.62 + 0.95 * smoothstep(0.30, 0.68, puff.b));
+      m = mix(ice * (0.05 + 0.95 * there) * clamp(0.66 + 2.3 * (hairs - 0.47), 0.15, 1.35) * 1.12 + there * there * (0.08 + 0.06 * hairs), m, thick);
     }
     // ...or the same sheet broken into small round flakes in rows, a mackerel sky (z: how far; one read more, under a sky that has it). (Laid by the wind that bends the hairs, the flakes were drawn out into combs and fans: their own bends are a fifth of that. Round 39)
     float flakes = uHigh.z > 0.0 && sheet > 0.0 ? uHigh.z * smoothstep(0.44, 0.56, region.g) * smoothstep(0.62, 0.40, uVeilLook.a) : 0.0;      // (none in a thick sheet)
