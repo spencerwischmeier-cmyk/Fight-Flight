@@ -119,7 +119,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null,
     TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.15], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.15]], finMark: { x: z(16.6), y: 0.98, sx: z(16.0), sy: 0.36, rx: z(17.3), ry: 1.62 },
-    soot: [[0, TAIL_Z], [POD.x, POD.tail], [-POD.x, POD.tail]], mark: { x: 3.55, z: z(15.9), tx: 3.55, tz: z(16.0) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.35), radomeTone: 'pale', strokes: weave,
+    soot: [[0, TAIL_Z], [POD.x, POD.tail], [-POD.x, POD.tail]], mark: { x: 3.55, z: z(15.9), tx: 3.55, tz: z(16.0) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.25, 0.045, 10), finish: 'smooth', radome: z(1.35), radomeTone: 'pale', strokes: weave,
     zones: [
       { kind: 'steel', on: 'both', pts: [[POD.x - 0.4, z(2.6)], [POD.x + 0.4, z(2.6)], [POD.x + 0.4, z(5.86)], [POD.x - 0.4, z(5.86)]] },
       { kind: 'titanium', on: 'both', pts: [[POD.x - 0.6, z(16.25)], [POD.x - 0.3, z(16.05)], [POD.x, z(16.25)], [POD.x + 0.3, z(16.05)], [POD.x + 0.6, z(16.25)], [POD.x + 0.6, z(17.6)], [POD.x - 0.6, z(17.6)]], from: [POD.x, z(17.6)] },

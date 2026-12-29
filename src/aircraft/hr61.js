@@ -71,7 +71,7 @@ export function* steps({ far = false } = {}) {
   const ws = [1.0, 1.4, 1.9, 2.5, 3.2, 3.9, 4.6, 5.3, 5.9, 6.3, TIP_X], WING = [[JOINT, LE(JOINT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [4.2, TE(4.2)], [JOINT, TE(JOINT)]], X = [-0.85, -0.4, 0, 0.4, 0.85].map(LID.out), deck = (a, b) => [...X.map(x => [x, lipB(x) + a]), ...X.slice().reverse().map(x => [x, Math.min(TE(x) - 0.04, lipB(x) + b)])];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z: MOON.tail, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null, TAIL: null, soot: [[0, 9.9]],
-    mark: { x: 3.7, z: z(9.3), tx: 3.7, tz: z(9.4) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.2, 0.045, 10), finish: 'smooth', radome: false, strokes: fog,
+    mark: { x: 3.7, z: z(9.3), tx: 3.7, tz: z(9.4) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.2, 0.045, 10), finish: 'smooth', radome: false, strokes: fog,
     zones: [
       { kind: 'tiles', on: 'top', from: [ENGINE.x, lipB(ENGINE.x)], pts: deck(-0.35, 2) }, { kind: 'soot', on: 'top', from: [ENGINE.x, lipB(ENGINE.x) - 0.2], pts: deck(-0.2, 1.2) },
     ],

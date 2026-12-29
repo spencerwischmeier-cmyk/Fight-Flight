@@ -81,7 +81,7 @@ export function* steps({ far = false } = {}) {
   const along = (f, x0, x1, a, b, n = 8) => { const X = Array.from({ length: n + 1 }, (_, i) => lerp(x0, x1, i / n)); return [...X.map(x => [x, f(x) + a]), ...X.reverse().map(x => [x, f(x) + b])]; }, deck = (a, b, k = 0.8) => { const X = [-k, -0.4, 0, 0.4, k].map(outX); return [...X.map(x => [x, lipB(x) + a]), ...X.slice().reverse().map(x => [x, Math.min(TE(x) - 0.03, lipB(x) + b)])]; };
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z: VEE.tail, WING, wingFull: [...ws.map(x => [x, LE(x)]), ...ws.slice().reverse().map(x => [x, TE(x)])], STAB: null, TAIL: null, soot: [[0, 9.9]],          // (behind it on purpose: the tiles bring their own)
-    mark: { x: 3.5, z: z(11.5), tx: 3.5, tz: z(11.6) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.2, 0.045, 10), finish: 'tiles', radome: false,
+    mark: { x: 3.5, z: z(11.5), tx: 3.5, tz: z(11.6) }, well: CAN.well(EYE_Z - 0.96, EYE_Z + 1.2, 0.045, 10), finish: 'tiles', radome: false,
     strokes: night,
     zones: [
       { kind: 'radome', on: 'both', pts: [[0, z(-0.1)], ...along(LE, 0.03, TIP_X, -0.05, 0.16, 20)] }, { kind: 'radome', on: 'both', pts: along(TE, 0, TIP_X, -0.1, 0.05, 14) },
