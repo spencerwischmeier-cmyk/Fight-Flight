@@ -41,8 +41,8 @@ export const BEATS = {
 const rival = (a, b, c = {}) => [{ line: 0, t: 0, on: 'it', yaw: 62, pitch: -4, fill: 0.9, lift: 0.1, turn: 1.5, push: 0.1, lens: 1.1, w: 1.1, ...a }, { line: 0, t: 0.16, on: 'it', yaw: 50, pitch: -8, rise: 14, hold: 1.4, fill: 0.95, lift: 0.3, turn: -3, push: 0.08, lens: 1.15, w: 0.85, ...b }, { line: 1, t: 0.12, on: 'him', yaw: 4, pitch: 6, fill: 0.95, lift: 0.04, turn: 1.4, push: 0.06, lens: 1.1, w: 0.9, ...c }];
 Object.assign(BEATS, {
   'rival-magpie': rival({ yaw: 74 }, { yaw: 60, pitch: -10, rise: 18, fill: 1.0, turn: -7, w: 1.05 }),
-  'rival-tollgate': rival({ yaw: 50 }, { yaw: 44, pitch: -11, rise: 17, fill: 1.0, turn: -1.2, push: 0.14, w: 0.7 }),
-  'rival-wren': rival({ yaw: 66 }, { yaw: 58, pitch: -5, rise: 14, fill: 0.9, turn: -5.5, w: 1.0 }, { pitch: 4 }),
+  'rival-tollgate': rival({ yaw: 50, pitch: -10, w: 1.3 }, { yaw: 44, pitch: -11, rise: 17, fill: 1.0, turn: -1.2, push: 0.14, w: 0.7 }),
+  'rival-wren': rival({ yaw: 66, pitch: -10, w: 1.3 }, { yaw: 58, pitch: -5, rise: 14, fill: 0.9, turn: -5.5, w: 1.0 }, { pitch: 4 }),
   'rival-lamplighter': rival({ yaw: 60 }, { yaw: 48, pitch: -6, rise: 16, fill: 0.95, turn: -2.2, push: 0.12, w: 0.8 }, { pitch: 8 }),
   'rival-daybreak': rival({ yaw: 60, pitch: -10 }, { yaw: 52, pitch: -16, rise: 15, fill: 0.95, lift: 0.2, turn: -2.6, w: 0.9 }, { pitch: 3 }),
   'rival-oldseven': rival({ yaw: 40, pitch: -9, w: 1.3 }, { yaw: 30, pitch: -10, rise: 17, fill: 0.9, turn: -1.6, push: 0.30, lens: 1.3, w: 0.8 }, { yaw: 0, pitch: 5 }),
