@@ -9,7 +9,7 @@ export const AREAS = [
   { id: 'home', act: 1, name: 'The home islands', line: 'Green islands in a sunset sea.', ready: true },
   { id: 'north', act: 2, name: 'Hoarfell', line: 'Snow, a fjord, and ice adrift under the northern lights.', ready: true },
   { id: 'desert', act: 3, name: 'The Cinnabar', line: 'Red canyons, dunes and a salt flat, and oil under all of it.', ready: true, land: desert },
-  { id: 'delta', act: 4, name: 'The Thousand Mouths', line: 'Jungle, brown rivers and warm rain.', ready: false, land: delta },
+  { id: 'delta', act: 4, name: 'The Thousand Mouths', line: 'Jungle, brown rivers and warm rain.', ready: true, land: delta },
   { id: 'peaks', act: 5, name: 'The Highstair', line: 'Deep valleys, dams, and passes above the clouds.', ready: false },
   { id: 'fire', act: 6, name: 'Smokeholm', line: 'Volcano islands, black sand and ash.', ready: false },
   { id: 'city', act: 7, name: 'Halcyon', line: 'A great city on a bay, lit all night.', ready: false },
