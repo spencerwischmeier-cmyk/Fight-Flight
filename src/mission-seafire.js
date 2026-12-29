@@ -22,7 +22,7 @@ export const SEAFIRE = {
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
-  start: { at: { ...G(8700, 24700), y: 640, toward: G(9250, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
+  start: { at: { ...G(8500, 24700), y: 390, toward: G(8900, 18750) } },          // (from the open sea in the south: the row lies across his way, and its wakes are long lines and not points)
   dark: { near: { easy: 1500, normal: 1250, hard: 1000 }, light: 2300, burns: { easy: 32, normal: 27, hard: 22 } },
   line: { long: 1500, cells: 14, wide: { easy: 190, normal: 155, hard: 120 }, high: { easy: 130, normal: 105, hard: 82 }, fades: { easy: 160, normal: 135, hard: 105 } },
   calls: { win: 'a45Win' },
@@ -36,7 +36,7 @@ export const SEAFIRE = {
     },
     {
       goal: 'The second row', plan: 'Three more. Look before you fire', mood: null,
-      objective: { type: 'job' }, at: { ...G(9700, 22300), y: 580, toward: G(10250, 18450) },
+      objective: { type: 'job' }, at: { ...G(9500, 22600), y: 400, toward: G(10000, 18450) },
       start: { toast: 'Three wakes: two deep, one thin', say: 'a45Row' },
       tips: [{ at: 6, say: 's45Thin' }, { at: 15, say: 'v45People' }],
       done: { toast: 'Only the people are left' }, rest: 1.5,
