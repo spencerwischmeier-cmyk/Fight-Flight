@@ -11,7 +11,7 @@ export function veilPilots(T) {
   by['the-long-veil'] = how => {
     const J = M().job, run = M().run, n = run.phase, slowly = skill().stick < 0.7;
     if (cave.inside && cave.s > -60) {
-      const e = n === 3 ? near(J.stores.filter(r => !r.dead && r.e.pos.z < P.z - 60).map(r => r.e), P) : n === 4 && !J.furnace.shut && J.furnace.e.pos.z < P.z - 80 ? J.furnace.e : null; if (e) { pick(e); if (c.locked) fire(); } const a = hall(); if (e) { const d = e.pos.distanceTo(P); if (d < 900 && d > 220) { const b = toward(e.pos); inp.gun = Math.hypot(b.ex, b.ey) < 0.07; if (Math.abs(b.ex) > 0.25) hall(); } } if (n === 5) { inp.boost = Math.abs(a.ex) < 0.35 && how !== 'proud' ? 1 : 0; inp.brake = 0; } return;
+      const e = n === 3 ? (near(J.stores.filter(r => !r.dead && P.z - r.e.pos.z > 60 && (P.z - r.e.pos.z > 2.6 * Math.abs(r.e.pos.x - P.x) || r.e === c.target && c.lock > 0.3)).map(r => r.e), P)) : n === 4 && !J.furnace.shut && J.furnace.e.pos.z < P.z - 80 ? J.furnace.e : null; if (e) { pick(e); if (c.locked) fire(); } const a = hall(); if (e) { const d = e.pos.distanceTo(P); if (d < 900 && d > 220) { const b = toward(e.pos); inp.gun = Math.hypot(b.ex, b.ey) < 0.07; if (Math.abs(b.ex) > 0.25) hall(); } } if (n === 5) { inp.boost = Math.abs(a.ex) < 0.35 && how !== 'proud' ? 1 : 0; inp.brake = 0; } return;
     }
     if (n <= 0) { along(J.constructor.UP); return; }
     if (n === 1) { const e = near(J.pool.filter(r => !r.dead).map(r => r.e), P); if (e) strafe(e); else { const h = near(jets(), P); if (h) { dog(h); hills(60); } else { go(M().goal, 900); hills(); } } return; }

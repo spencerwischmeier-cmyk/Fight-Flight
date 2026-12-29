@@ -9,7 +9,7 @@ import { cave, caveAt, floorAt, halfAt, LONG } from './areas/delta-cave.js';
 const V = at('The Long Veil'), IN = V(-5200, -11182), OUTSIDE = V(-3640, -11150), UP = river('The Amber', 'The Long Veil', { from: [1500, -6300], to: [-5200, -11182] });
 const POOL = [[-5420, -10640], [-4830, -10420], [-4520, -9560]].map(q => V(...q));          // where the guns stand: on the banks of the pool under the fall
 const hall = (s, side) => { const p = caveAt(s, side); return V(p.x, p.z); };
-const STORES = [[300, -132], [430, 134], [585, -134], [720, 130]], GUNS = [[370, -128], [655, 130]], FURNACE = [905, -70];          // metres past the water, metres to the right
+const STORES = [[430, -108], [560, 110], [690, -110], [815, 104]], GUNS = [[330, 122], [600, -124]], FURNACE = [905, -70];          // metres past the water, metres to the right
 export const LONGVEIL = {
   id: 'the-long-veil', name: 'The Long Veil', place: 'The Long Veil', sky: 'dawn', kind: 'strike', act: 4, area: 'delta',
   blurb: 'In through the falling water, and out by the side.',
