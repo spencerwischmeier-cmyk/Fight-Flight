@@ -27,5 +27,7 @@ export function pilots(T) {
     if (fall && how !== 'proud') { const e = fall.e; toward({ x: e.pos.x, y: Math.min(e.pos.y - 500, P.y - 150), z: e.pos.z }); if (e.dist < 1500) toward({ x: P.x + f.right.x * 900 + f.forward.x * 300, y: P.y - 200, z: P.z + f.right.z * 900 + f.forward.z * 300 }); hills(); return; }
     if (low) { dog(low.e); hills(); return; } const k = M().marks[0]; if (k) { toward({ x: k.x, y: Math.min(P.y + 250, 4700), z: k.z }); inp.boost = Math.hypot(k.x - P.x, k.z - P.z) > 1200 ? 1 : 0; } else { const q = J.world(3000, -12200), d = Math.hypot(q.x - P.x, q.z - P.z); if (d > 2500) toward({ x: q.x, y: 4300, z: q.z }); else { inp.x = 0.35; inp.y = clamp((4300 - P.y) / 900, -0.3, 0.3); } inp.boost = 0; } hills();
   };
+  // 'thumb': the same way, a third of a second late, never steady, and he does not know of the brake
+  for (const id of Object.keys(by)) { const real = by[id], late = []; by[id] = how => { real(how); if (how !== 'thumb') return; late.push([inp.x, inp.y]); const q = late.length > 20 ? late.shift() : [0, 0], t = M().job.t; inp.x = clamp(q[0] + 0.22 * Math.sin(t * 2.1) + 0.12 * Math.sin(t * 5.3), -1, 1); inp.y = clamp(q[1] + 0.18 * Math.sin(t * 1.7 + 1) + 0.1 * Math.sin(t * 4.1), -1, 1); inp.brake = 0; }; }
   return by;
 }
