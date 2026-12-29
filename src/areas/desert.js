@@ -239,6 +239,8 @@ const LIGHT = /* glsl */`
   // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
   { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.86, 0.96, 1.16), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4 * (1.0 - 0.75 * salt4)) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
   col *= mix(vec3(1.0), vec3(0.78, 0.97, 1.22), smoothstep(5.5, 6.8, uLamps));      // (by moonlight red sand is hardly red)
+  // (red stone in the first and the last light burns, but it is stone: a sixth of its colour is dust)
+  if (rocky > 0.02) { float burn4 = rocky * uDayK.w * shadow; col = mix(col, vec3(dot(col, vec3(0.42, 0.46, 0.12))) * vec3(1.04, 0.97, 0.86), 0.24 * burn4) * (1.0 - 0.10 * burn4); }
   // (a sheet of brine seen along the ground holds the pale sky over the horizon, not the blue overhead)
   if (brine4 > 0.0) { float flat8 = 1.0 - max(-rd.y, 0.0); flat8 *= flat8; flat8 *= flat8; col = mix(col, max(col, vAir * 0.80), 0.80 * brine4 * flat8 * flat8); }
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
@@ -247,7 +249,7 @@ const LIGHT = /* glsl */`
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  specks: 1.3, even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
+  specks: 1.05, even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills-2.webp',      // (tools/bakedesert.py, tools/bakerills.py)
   // (what the ground's shader is told besides, in one number: up to 0.66 how much water has gone by; over 0.7, on the canyon's floor, where no rain of the plain runs, how near the river it lies)
   tells: (x, z) => { const r = toRiver(x, z); return r < 340 ? 1 - 0.3 * r / 340 : Math.min(0.66, 1.1 * water(x, z)); },

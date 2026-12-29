@@ -29,8 +29,8 @@ function* ninewells(kit, T) {
   // the tank farm in the middle, behind banks of earth, and the camp beside it
   [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, WORN[i % 5], 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); }); yield;
   for (const [x, z, w, d] of [[-3030, 12392, 176, 4], [-3030, 12516, 176, 4], [-3118, 12454, 4, 124], [-2942, 12454, 4, 124]]) T.put(x, z).box(0, 0, -1, 1.7, w, d, [0.40, 0.255, 0.155], MUD);
-  for (let k = 0; k < 9; k++) { const x = -2880 + (k % 3) * 22, z = 12400 + Math.floor(k / 3) * 17; T.put(x, z, 0).box(0, 0, 0.2, 3.1, 14, 6, [0.46, 0.42, 0.34], PANEL, 0, [0.55, 0.52, 0.45], 1); T.shadow(x, z, 0, 14, 6, 3); if (k % 2) kit.lamp(x + 7.4, h(x, z) + 3, z, WARM, { size: 0.7 }); }
-  yield; T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WHITE, STEELY);
+  for (let k = 0; k < 9; k++) { const x = -2880 + (k % 3) * 22, z = 12400 + Math.floor(k / 3) * 17; T.put(x, z, 0).box(0, 0, 0.2, 3.1, 14, 6, [0.33, 0.295, 0.235], PANEL, 0, [[0.355, 0.325, 0.27], [0.30, 0.255, 0.20], [0.24, 0.155, 0.105]][k * 5 % 3], 1); T.shadow(x, z, 0, 14, 6, 3); if (k % 2) kit.lamp(x + 7.4, h(x, z) + 3, z, WARM, { size: 0.7 }); }
+  yield; T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WORN[0], STEELY);
   // the works: four long vessels lying on saddles, a column, pipes between
   for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WORN[k], 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
   yield;
