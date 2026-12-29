@@ -4,7 +4,8 @@
 import { Fires } from '../delta-fires.js';
 import { Gleam } from '../delta-gleam.js';
 import { foot } from './peaks-things-foot.js';
-export const PARTS = { foot: kit => foot(kit, kit.line) };
+import { underledge, overwater } from './peaks-things-ledge.js';
+export const PARTS = { foot: kit => foot(kit, kit.line), underledge, overwater };
 export function* build(kit) { yield* ready(kit); for (const f of Object.values(PARTS)) { yield* f(kit); yield; } }
 // the systems the places lean on
 export function* ready(kit) {
