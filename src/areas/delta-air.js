@@ -31,9 +31,10 @@ void main() {
 export const RAG_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.7 : 1.0)), a = 1.0 - smoothstep(0.05, 1.0, r); if (a <= 0.0) discard;
+  float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.7 : 1.0)), a = 1.0 - r; if (a <= 0.0) discard; a = a * a * (3.0 - 2.0 * a);
   float n = texture2D(uNoise, vUv * vec2(0.24, 0.09) + vHow.xy * vec2(7.3, 3.1) + 0.10 * vUv.yx * vec2(1.0, 0.0) + vec2(0.0, -0.0016 * uTime)).r, m = texture2D(uNoise, vUv * vec2(0.62, 0.21) + vHow.zx * 3.7 + vec2(0.0, -0.0036 * uTime)).g, f = texture2D(uNoise, vUv * vec2(1.7, 0.6) + vHow.yz * 9.0 + vec2(0.0, -0.007 * uTime)).r;
-  a *= smoothstep(0.47, 0.86, 0.55 * n + 0.38 * m + 0.17 * f + 0.20 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.94 + 0.12 * vUv.y), min(a * 1.7, 0.78));
+  // (eaten away from outside by its own noise, never cut off: with a rim to it each was a pink lens that lay on the forest)
+  a = smoothstep(0.0, 0.34, 0.50 * n + 0.34 * m + 0.26 * f - 0.36 - 0.34 * (1.0 - a)) * sqrt(a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.92 + 0.12 * vUv.y), min(a, 0.62));
 }`;
 export function* build(kit) {
   const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.instanceCount = SIDE * SIDE;

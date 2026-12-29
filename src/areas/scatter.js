@@ -8,6 +8,7 @@ import { CLOUD_SUN, DAY_SHADE } from '../land-worn.js';
 import { SEA_SUN, SEA_VEILS } from './cloud-sea.js';
 import { BIG_PARS } from '../moment.js';
 import { HEIGHTS_GLSL } from './heights.js';
+import { LEAF_GLSL } from './leaves.js';
 
 // a kind: its form (a stone; a card with one of the islands' pictures of trees; a palm: palmPicture, below), how high it is for its width, its colour (linear), how far off it is still laid
 export const SHAPES = {
@@ -16,6 +17,7 @@ export const SHAPES = {
   stone: { form: 'stone', high: 0.62, colour: null, reach: 620 },      // (no colour of its own: the bare rock's)
   // (trees: `size` is how wide the crown is. The pictures are the islands' own, art/trees-4.webp: 0 fir, 1 pine, 2 oak, 4 birch, 5 thorn, 8 a stand of firs, 8.5 of leaf trees, 11 and 11.5 the same with ground between them)
   // (a tree of a closed forest: its head stands half out of the roof of trees that the land itself is there, crowns.js; `size` is how wide it is)
+  // (eight makes of them, MAKES below, each from the side and from above: a picture of their own, `makes`)
   crown: { form: 'crown', row: 0, pics: [0, 1, 2, 3], high: 1, colour: null, reach: 1150 },
   // (a giant that stands out of that roof, its crown fifteen metres over the others, hung with lianas, in flower, or dead and bleached; and what stands with its feet in a river: a curtain of leaves and lianas, reeds, mangroves on their roots near the sea.
   //  All three are in one picture, the country's `trees`: tools/bakejungle.py)
@@ -28,6 +30,11 @@ export const SHAPES = {
   birch: { form: 'pic', pics: [4], high: 1.65, colour: [0.050, 0.052, 0.018], reach: 1500 }, wood: { form: 'pic', pics: [8.5, 11.5, 10.5], high: 0.55, colour: [0.030, 0.036, 0.013], reach: 3000 }, firwood: { form: 'pic', pics: [8, 11, 10], high: 0.55, colour: [0.021, 0.030, 0.013], reach: 3000 },
 };
 
+// What makes a closed forest is made of (tools/bakejungle.py draws them in this order): how wide the small and the great ones of it are, what tones its leaves have (leafOf in leaves.js), and how many in a hundred it is of the wood at large
+//          a broad one, a small dense one, feathery plates, great leaves on open boughs, one grown over with creepers, palms, a half bare one, bamboo
+export const MAKES = [[16, 28, 0.10, 0.80, 28], [9.5, 15, 0.02, 0.30, 20], [13, 23, 0.62, 0.86, 11], [12, 17, 0.55, 0.90, 9], [12, 20, 0.25, 0.70, 15], [12, 17, 0.30, 0.52, 6], [12, 19, 0.91, 0.97, 2], [12, 18, 0.66, 0.84, 9]];
+const GREAT = [[0.20, 0.78], [0.40, 0.84], [0.62, 0.93], [0.05, 0.45]], sum = MAKES.reduce((a, m) => a + m[4], 0), upTo = MAKES.map((m, k) => MAKES.slice(0, k + 1).reduce((a, q) => a + q[4], 0) / sum), gl = v => Number(v).toFixed(4);
+const MAKES_GLSL = `${LEAF_GLSL}const vec4 MAKE[8] = vec4[8](${MAKES.map(m => `vec4(${m.slice(0, 4).map(gl).join(', ')})`).join(', ')}); const float UPTO[8] = float[8](${upTo.map(gl).join(', ')}); const vec2 GREAT[4] = vec2[4](${GREAT.map(g => `vec2(${g.map(gl).join(', ')})`).join(', ')}); const int WETS[4] = int[4](5, 5, 7, 3);`;
 const TILES = 120, MANY = 240, SIDE = 6;                 // patches in the picture at most (of crowns MANY: a forest is made of them); cells a side of one
 const HEAD = /* glsl */`
 #ifndef TILES
@@ -58,6 +65,10 @@ bool stands(out vec2 at, out float wide, out vec3 own) {
 }
 `;
 export const BODY_VERT = HEAD + /* glsl */`
+#if defined(CROWN) && CROWN != 4
+${MAKES_GLSL}
+varying vec3 vLeaf; uniform vec3 uColour;
+#endif
 #ifdef STONE
 #define LOWLY 1.0
 #define LOWER false
@@ -89,15 +100,22 @@ void main() {
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
+#if CROWN != 4
+  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).b); float tone1 = 0.35 + 0.42 * own.z;
+#endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
-  from = foot + vec3(0.0, (0.02 + 0.24 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = floor(pick1 * 3.999);
+  // (which make: by the dice, and by what grows here. No tree stands in a creek)
+  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+  wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.30 * grows1.y);
+  from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.44 ? 0.0 : pick1 < 0.88 ? 1.0 : pick1 < 0.93 ? 2.0 : 3.0;
+  if (max(grows1.z, grows1.w) > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.38 ? 0.0 : pick1 < 0.70 ? 1.0 : pick1 < 0.88 ? 2.0 : 3.0;
   // (three in four are no giants but heads that stand a little over the others: they break the roof as far as he sees single trees)
-  row1 = fract(own.x * 3.17 + own.z * 5.3) < 0.74 ? 0.0 : 2.0; if (row1 < 1.0) { col1 = floor(pick1 * 3.999); from.y -= (0.06 + 0.10 * own.z) * wide; }
+  row1 = fract(own.x * 3.17 + own.z * 5.3) < 0.74 ? 0.0 : 2.0; if (row1 < 1.0) { col1 = floor(pick1 * 3.999); from.y -= (0.06 + 0.10 * own.z) * wide; } { vec2 g1 = GREAT[int(row1 < 1.0 ? col1 : fract(pick1 * 9.1) * 3.999)]; tone1 = mix(g1.x, g1.y, own.z); }
 #elif CROWN == 4
   // (0: from the side, 1: from half above, 2: from above, and between two of them one goes over into the other. High up they are smaller, and more of them bent, dead, or old stone pines, which there are from the side only)
   float seen1 = degrees(asin(clamp(-in1.y, 0.0, 1.0))), rows1 = clamp(seen1 < 38.0 ? (seen1 - 8.0) / 30.0 : 1.0 + (seen1 - 38.0) / 34.0, 0.0, 1.999), col1 = pick1 < 0.46 ? 0.0 : pick1 < 0.78 ? 1.0 : 2.0; row1 = floor(rows1); down1 = smoothstep(0.30, 0.70, fract(rows1)); wide *= mix(0.52, 1.0, smoothstep(1960.0, 1640.0, ground));
@@ -115,6 +133,10 @@ void main() {
   float pic = uPicOf[int(own.y * 3.999)], top = fract(pic) > 0.4 ? 1.0 : 0.0, kind = floor(pic); vPic = vec4(kind, (LOWER) ? 0.485 : 0.985, 0.004 + 0.508 * top, own.x < 0.5 ? 1.0 : -1.0);
 #endif
   vFrom = from; vOwn = own;
+#if defined(CROWN) && CROWN != 4
+  // (its colour: by its make and its age, and by what grows here, as the land's roof has it. One in a hundred is in flower, dull from up here)
+  vLeaf = uColour * leafOf(tone1) * standTint(grows1, slow1.z) * (0.86 + 0.28 * fract(own.z * 7.31)); if (fract(own.x * 91.7 + own.y * 37.3) < 0.010) vLeaf = mix(vLeaf, own.y < 0.5 ? vec3(0.105, 0.074, 0.030) : vec3(0.098, 0.056, 0.046), 0.45);
+#endif
 #if defined(CROWN) && CROWN == 4
   vOwn = vec3(smoothstep(1660.0, 2000.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
 #endif
@@ -134,11 +156,27 @@ void main() {
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y); vAmb *= sea1.y; vAir *= sea1.y;
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
-  { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(MISTHIGH / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); }
+  { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; float clear8 = exp(-min(MISTHIGH / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); vLeft *= clear8;
+#if defined(CROWN) && CROWN != 4
+    // (and toward a low sun it shines, for the trees as for the land behind them: without that they were blue bushes on a golden plain)
+    float low8 = max(dot(from / dist, uSunDir), 0.0); vAir = mix(vAir, vAir * (0.92 + 0.42 * late) + sunE * (sun * (0.012 + 0.10 * low8 * low8 * low8)), 1.0 - clear8);
+#endif
+  }
 #endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
 export const BODY_FRAG = /* glsl */`
+#if defined(CROWN) && CROWN == 4
+#define FINER -0.9
+#define SHARP 1.25
+#define LEAST 0.22
+#define THROUGH vec3(1.55, 1.30, 0.42)
+#else
+#define FINER -0.6
+#define SHARP 0.95
+#define THROUGH vec3(1.18, 1.06, 0.44)
+#define LEAST 0.50      // (a crown is one thing with a little dark in it, no heap of lit balls)
+#endif
 #ifdef PALM
 #define ACROSS 4.0
 #else
@@ -148,6 +186,9 @@ precision highp float; uniform sampler2D uNoise, uCloudTex, uPics; uniform vec3 
 varying vec3 vFrom, vLit, vAmb, vLeft, vAir, vOwn, vSun, vTop; varying vec4 vPic; varying vec2 vUv; varying float vTone;
 #ifdef CROWN
 varying float vCov;
+#if CROWN != 4
+varying vec3 vLeaf;
+#endif
 #endif
 void main() {
   vec3 alb = uColour * vTone, col;
@@ -156,28 +197,31 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   // (four trees by four, looked at from the side and, whoever looks down on them, from above; red and green which way the leaves face, blue how much sky they see)
-  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, -0.9);      // (a size finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
-#if CROWN == 4
+  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1, FINER);      // (a size finer than the chip would take: leaves, not velvet; what glitters of it is cut by the outline)
+#if CROWN == 0
+  if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.5), FINER), vPic.y);
+#elif CROWN == 4
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, at1 + vec2(0.0, 0.25), -0.9), vPic.y);
 #elif CROWN != 3
-  if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), -0.9), vPic.y);
+  if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
-  vec3 leaf = mix(mix(vec3(0.70, 0.85, 0.80), vec3(1.0, 1.0, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.24, 1.10, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf * (0.86 + 0.28 * fract(tone * 7.31)); float thin = 1.0;
+  float thin = 1.0;
+#if CROWN != 4
+  alb = vLeaf;
+#endif
 #if CROWN == 2
-  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
+  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.052, 0.047, 0.040); thin = 0.2; } alb = mix(alb, vec3(0.120, 0.108, 0.086), bark); thin *= 1.0 - bark; }
 #elif CROWN == 4
   alb = mix(uColour * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), fract(tone * 7.31)), vec3(0.200, 0.132, 0.030), 0.85 * vOwn.y); if (vPic.z > 2.5 && abs(vPic.x - 1.0) < 0.1) { alb = vec3(0.19, 0.175, 0.155); thin = 0.1; }
   alb = mix(alb, vec3(0.50, 0.53, 0.57), vOwn.x * 0.75 * smoothstep(0.30, 0.75, sky1) * smoothstep(-0.10, 0.45, up1));
 #elif CROWN == 3
   if (vPic.z > 2.5) { if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.05, 1.02, 0.85); }
-#else
-  if (tone > 0.9975) alb = mix(vec3(0.34, 0.20, 0.04), vec3(0.30, 0.10, 0.13), step(0.5, vOwn.y));
 #endif
   // (the sun gets to what sees the sky; through thin leaves it shines on, yellow, toward whoever looks into it)
   { float reach1 = smoothstep(0.10, 0.62, sky1), hang = smoothstep(-1.0, 0.0, tall1 + 0.35 * sky1), d1 = dot(n, vSun), into = max(-vSun.z, 0.0);
-    sky1 = clamp(0.5 + (sky1 - 0.5) * 1.25, 0.0, 1.1); col = alb * (0.22 + 1.12 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
+    sky1 = clamp(0.5 + (sky1 - 0.5) * SHARP, 0.0, 1.1); col = alb * (LEAST + (1.34 - LEAST) * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * THROUGH * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
@@ -237,9 +281,9 @@ export class Scatter {
     // (and between those the country speaks of, near the eye, half as many metres apart, the small ones: of every bush there are three little ones, of every stone a handful of cobbles)
     const lay = (s, k, S, per, size, reach0, near) => {
       const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 220 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
-      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
+      const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: (S.row === 0 ? land.T.makes : null) ?? land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
-      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.5 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
+      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.56 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };

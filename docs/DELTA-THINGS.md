@@ -37,3 +37,4 @@ The country's land, water and skies are LAND's (`src/areas/delta*.js`); this is 
 - Herons turn, as they go up, until the way is clear of trees (`rise`).
 - Pictures of the act: `tools/deltapics.py` (ten, and `act`), `tools/deltaferry.mjs` (the Ferryman); how near things look: `tools/deltanear.py`. Take them on a quiet machine: with the forest's photograph late (land.js gives it nine seconds) every tree is a dark ball.
 - Checks: `node tools/deltathings.node.mjs [part]` (triangles, numbers that are none, steps), `node tools/deltaglsl.node.mjs` (every shader compiles).
+- Standing herons are drawn a little larger than they are from far off, and not at all past 2 km: at one size on the glass each flock was a white blot on its bank from three. A front of fire: each flame's height, place and foot are its own throw, or it is a ribbon with a bright hem.

@@ -48,7 +48,7 @@ float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = f
 float narrow(float half1, float cell) { return (1.0 - smoothstep(0.70, 1.05, half1 / cell)) * smoothstep(18.0, 26.0, cell); }      // (half1: half the river's width, or as much of it as can be told)
 bool banked(inout vec2 at, float cell, out float h, out float bank) {
   bank = 0.0;
-  float s0 = shoreV(at), reach = clamp(cell * 1.5, 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
+  float s0 = shoreV(at), reach = clamp(cell * float(RIVERS), 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g);
   // (a river narrower than the squares: here a corner fell into it and there none, and it was a string of beads. It is painted over the tree tops, as wide as it is, and has no bed)
   if (l < 24.0) { if (s0 < -9.0 || s0 > cell * 1.1 || cell < 18.0) return false; float d = s0 + 36.0; h = max(max(evenAt(at + vec2(d, 0.0)), evenAt(at - vec2(d, 0.0))), max(evenAt(at + vec2(0.0, d)), evenAt(at - vec2(0.0, d)))); h = mix(landAt(at), h, narrow(s0, cell)); bank = 1.0; return true; }
@@ -245,11 +245,11 @@ ${rivers ? /* glsl */`
 ${A.stream ? `  { vec4 st9 = textureLod(uStream, uv2, 0.0) * 255.0; float far9 = st9.a > 96.0 ? st9.a : length(st9.xy - 128.0); if (st9.b < 250.0) lies.g = 0.50196 + clamp(st9.b * 0.25 - far9, -127.0, 127.0) / 255.0; }      // (a river narrower than that picture is fine: AREA.stream)
 ` : ''}  float shoreM = (lies.g - 0.50196) * 255.0, river = smoothstep(-0.5 - 0.6 * metres, 0.5 + 0.6 * metres, shoreM - 1.5 + 4.0 * (mid - 0.5) + 3.0 * (fine - 0.5)) * inside, fallZ = smoothstep(0.02, 0.15, lies.a), wide9 = smoothstep(mix(30.0, 0.0, fallZ), mix(46.0, 7.0, fallZ), shoreM), fallK = smoothstep(0.10, 0.34, 1.0 - flat1.y) * wide9 * smoothstep(0.02, 0.15, lies.a);
   // (the heights have a point every twenty metres: the foot of a steep bank stands out into the water by some of that, and is bank)
-  float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside * (1.0 - vBank * smoothstep(-1.0, 4.0, shoreM)); river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
+  float bank9 = smoothstep(0.012, 0.06, 1.0 - flat1.y) * (1.0 - wide9) * step(-30.0, shoreM) * inside * (1.0 - vBank * smoothstep(-1.0, 4.0, shoreM))${A.river?.reach ? ' * (1.0 - smoothstep(5.0, 12.0, shoreM) * smoothstep(1.0, 2.6, metres))' : ''}; river *= 1.0 - bank9; Ng = normalize(mix(Ng, flat1, max(river, smoothstep(-26.0, -4.0, shoreM) * inside)));` : ''}
   vNormal = Ng; float steep = 1.0 - Ng.y, back = (how.a - 0.5) * 2.0;
   float h = vWorld.y + (mid - 0.5) * (abs(vWorld.y) < 9.0 ? 3.0 : 0.0), depth = max(-h, 0.0);
   vec4 w = vec4(how.rgb, max(1.0 - how.r - how.g - how.b, 0.0)); if (inside < 1.0) { vec4 out1 = vec4(${(A.rimGround ?? [0.45, 0.25, 0.1, 0.2]).map(f).join(', ')}); ${hasRock ? `out1[${rock}] += 1.6 * smoothstep(0.035, 0.16, steep + 0.05 * (mid - 0.5)) + 0.5 * smoothstep(0.52, 0.66, vSlow.y + 0.3 * (mid - 0.5));` : ''} out1[0] *= 1.6 * smoothstep(0.35, 0.62, big + 0.4 * (mid - 0.5)); out1 /= dot(out1, vec4(1.0)); w = mix(out1, w, inside); }      // (past the edge nobody has said what lies where: rock where it is steep, the first ground in broad sheets)
-${rivers && L && !L.words ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, vBank * smoothstep(-0.5, -3.0, shoreM)); w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
+${rivers && L && (!L.words || L.banked) ? `  { vec4 only = vec4(0.0); only[${leaf}] = 1.0; w = mix(w, only, vBank * smoothstep(-0.5, -3.0, shoreM)); w = mix(w, only, max(bank9 * smoothstep(0.03, 0.12, 1.0 - flat1.y), smoothstep(0.08, 0.24, 1.0 - flat1.y) * step(shoreM, -20.0) * inside)${hasRock ? ` * (1.0 - smoothstep(0.15, 0.5, how[${rock}]))` : ''}); }
 ` : ''}  // each ground: its colour, its photograph where there is any of it
   vec2 d0 = w.x > 0.03 ? ${look[0]} : vec2(0.0), d1 = w.y > 0.03 ? ${look[1]} : vec2(0.0), d2 = w.z > 0.03 ? ${look[2]} : vec2(0.0), d3 = w.w > 0.03 ? ${look[3]} : vec2(0.0);
   vec4 tone = vec4(d0.x + d0.y, d1.x + d1.y, d2.x + d2.y, d3.x + d3.y);
