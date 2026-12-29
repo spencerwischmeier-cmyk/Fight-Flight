@@ -14,7 +14,7 @@ import { WEATHER, Weather } from './mission-weather.js';
 import { TIMETABLE, Stub as Timetable } from './mission-stubs5.js';
 
 // ---- 43 Thin Air: CLIMB
-import { THINAIR, Stub as ThinAir } from './mission-stubs5.js';
+import { THINAIR, ThinAir } from './mission-thinair.js';
 
 // ---- 44 The Bore: BORE
 import { BORE, Stub as Bore } from './mission-stubs5.js';

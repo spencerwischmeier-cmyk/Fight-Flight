@@ -10,5 +10,11 @@ export function pilots(T) {
     const e = near(jets(), P, 2400); if (e) { dog(e); hills(); return; } const m = J.map(P), L = [[1400, 8000], [500, 9400], [-300, 11000], [-800, 12600], [-1500, 14200]], r = near((J.posts ?? []).filter(r => !r.dead).map(r => r.e), P);
     const next = L.find(q => q[1] > m.z + 500); if (next && m.z < 12600) { const q = J.world(...next); toward({ x: q.x, y: G(P.x, P.z) + 230, z: q.z }); inp.boost = 0; hills(110); } else if (r) strafe(r, { back: 2300 }); else { go(J.world(-1900, 15500), 900); hills(); }
   };
+  // over the pass: in under whoever falls; down after whoever is spent; else to where the wind goes up
+  by['thin-air'] = how => {
+    const J = M().job, L = J.rime.filter(r => r.on && !r.dead), fall = L.find(r => r.state === 'fall' && r.e.dist < 2800), low = L.filter(r => (r.state === 'spent' || r.state === 'hang') && r.e.alive).sort((a, b) => a.e.dist - b.e.dist)[0];
+    if (fall && how !== 'proud') { const e = fall.e; toward({ x: e.pos.x, y: Math.min(e.pos.y - 500, P.y - 150), z: e.pos.z }); if (e.dist < 1500) toward({ x: P.x + f.right.x * 900 + f.forward.x * 300, y: P.y - 200, z: P.z + f.right.z * 900 + f.forward.z * 300 }); hills(); return; }
+    if (low) { dog(low.e); hills(); return; } const k = M().marks[0]; if (k) { toward({ x: k.x, y: Math.min(P.y + 250, 4700), z: k.z }); inp.boost = Math.hypot(k.x - P.x, k.z - P.z) > 1200 ? 1 : 0; } else { const q = J.world(3000, -12200), d = Math.hypot(q.x - P.x, q.z - P.z); if (d > 2500) toward({ x: q.x, y: 4300, z: q.z }); else { inp.x = 0.35; inp.y = clamp((4300 - P.y) / 900, -0.3, 0.3); } inp.boost = 0; } hills();
+  };
   return by;
 }

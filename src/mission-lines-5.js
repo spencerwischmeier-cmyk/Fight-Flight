@@ -40,8 +40,21 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 53: Thin Air (CLIMB)
 Object.assign(LINES_FIVE, {
-  a53Brief1: a('There are five of them, they are white, and they are above you.'),
-  a53Brief2: a('Up there whoever is lower has lost.'),
+  a53Brief1: a('Over the pass we are at three and a half thousand metres. The air is thin, and every turn is wide.'),
+  v53Brief2: v('Rime. Five of them, in white. They wait with the sun behind them, and then they fall.'),
+  a53Brief3: a('Whoever is lower has lost. But the wind goes up along the ridges, Ember One. So can you.'),
+  a53Go: a('Look for their trails. Up here nobody can hide one.'),
+  r53Below: r('There is somebody below. Quietly, now. One after the other.'),
+  a53Fall: a('One of them is falling. Turn in under him!', 'quick, sharp'),
+  v53Low: v('Now he is below you, and slow. That is the moment. It is always the same moment.', 'quiet, quick'),
+  w53Wind: w('See the snow going straight up over that ridge? That is wind. Use it like a stair.', 'easy, helpful'),
+  a53Uphill: a('A missile does not climb well in this air. Shoot downhill.'),
+  r53One: r('One of us is gone. Nobody shouts, please.'),
+  v53Pair: v('They will come two at a time now. One out of the sun, and one from the other side.'),
+  r53Lead: r('Stay where you are, all of you. I will go down myself.'),
+  v53Hang: v('He goes straight up again, and at the top he hangs. Only for a breath. Then.', 'quiet, exact'),
+  r53Enough: r('Enough. It was quiet up here before we came. Let us leave it quiet.', 'very quiet, tired, no anger'),
+  a53Win: a('He is going home. Let him. The pass is ours, Ember One, and it is a long way down.'),
 });
 
 // ======================================================================== 54: The Bore (BORE)
