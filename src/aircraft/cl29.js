@@ -91,11 +91,19 @@ export function* steps({ far = false } = {}) {
     fus, NOSE_Z, TAIL_Z, WING: [[1.0, LE(1.0)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.0, TE(3.0)], [1.0, TE(1.0)]], wingFull: [...edge(LE, 0.7, TIP_X, 14), ...edge(TE, 0.7, TIP_X, 14).reverse()],
     STAB: [xz(blades[0].le), xz(blades[5].le), xz(blades[5].te), xz(blades[0].te)], stabHinge: [0, 1].map(k => { const st = bladeAt(1)(BENDS[0]); return xz(k ? st.te : st.le); }), TAIL: null,
     soot: [[0, TAIL_Z + 0.2]], mark: { x: 3.5, z: -0.12, tx: 3.5, tz: -0.1 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.25, 0.045, 10), finish: 'smooth', radome: -6.3,
+    tally: { from: -2.95, to: -1.6, at: z => [-0.4, topY(z, -0.4)] },          // (kill marks: on the shoulder behind the glass: beside it the skin is too narrow)
     zones: [
-      { kind: 'steel', on: 'both', pts: [...edge(LE, 0.98, TIP_X, 16, -0.05), ...edge(LE, 0.98, TIP_X, 16, 0.075).reverse()] },
-      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.95, 2.95], [-0.7, 2.7], [-0.35, 2.95], [0, 2.7], [0.35, 2.95], [0.7, 2.7], [0.95, 2.95], [0.95, 4.4], [-0.95, 4.4]], from: [0, 4.4] },
+      { kind: 'titanium', on: 'both', mirror: false, pts: [[-0.95, 3.3], [-0.7, 3.08], [-0.35, 3.3], [0, 3.08], [0.35, 3.3], [0.7, 3.08], [0.95, 3.3], [0.95, 4.4], [-0.95, 4.4]], from: [0, 4.4] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -6.75], [0.12, -6.75], [0.4, -5.6], [0.44, -5.0], [-0.44, -5.0], [-0.4, -5.6]] },
     ],
+    // its throat: baked ceramic the colour of rust round the eye, that keeps the nose's heat out of the picture; pointed ahead and behind, darker toward its rim, streaked by the air
+    strokes: (g, isTop, R) => {
+      if (isTop) return; const line = [[0, -6.35], [0.13, -6.05], [0.27, -5.6], [0.33, -5.2], [0.27, -4.85], [0.13, -4.6], [0, -4.42]], draw = k => { g.beginPath(); [...line, ...line.slice(1, -1).reverse().map(([x, z]) => [-x, z])].forEach(([x, z], i) => (i ? g.lineTo(x * k, -5.35 + (z + 5.35) * k) : g.moveTo(x * k, -5.35 + (z + 5.35) * k))); g.closePath(); };
+      g.save(); draw(1.05); g.fillStyle = 'rgba(30,20,18,0.75)'; g.fill(); draw(1); g.fillStyle = '#7b3e28'; g.fill(); g.clip();
+      const gr = g.createRadialGradient(0, -5.35, 0.1, 0, -5.35, 1); gr.addColorStop(0, 'rgba(150,84,54,0.5)'); gr.addColorStop(0.5, 'rgba(120,60,40,0.1)'); gr.addColorStop(1, 'rgba(40,20,16,0.6)'); g.fillStyle = gr; g.fillRect(-1, -7, 2, 3);
+      for (let i = 0; i < 26; i++) { g.fillStyle = R() < 0.5 ? 'rgba(180,120,88,0.12)' : 'rgba(40,22,16,0.16)'; g.fillRect((R() - 0.5) * 0.62, -6.2 + R() * 1.2, 0.012 + R() * 0.03, 0.3 + R() * 0.9); }
+      g.restore();
+    },
     vents: [[0.3, 2.3, 'top', 0.2], [-0.3, 2.3, 'top', 0.2]],
     more: [
       ...[FLAP, AILERON].map(h => ({ pts: [[h.a, h.za], [h.b, h.zb]], mirror: true })), { pts: [[MID, LE(MID)], [MID, TE(MID)]], mirror: true },
