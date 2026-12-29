@@ -54,11 +54,11 @@ export const FIREBREAK = {
   ] }),
 };
 
-const BURNS = { easy: 75, normal: 55, hard: 40 };          // (seconds a flare burns: all eight in one pass, and a long wait after it, was no mission)
+const BURNS = { easy: 75, normal: 55, hard: 34 };          // (seconds a flare burns: all eight in one pass, and a long wait after it, was no mission)
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Drover One', 'Drover Two', 'Drover Three'];
 export class Firebreak extends Veil {
   constructor(...a) {
-    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.32 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
+    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.46 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
     // each piece of the front has a pace of its own: the first is at the line after some two minutes, the last after four and a half
     const order = [3, 5, 1, 6, 2, 4, 0, 7], when = this.segs.map(s => 105 + 24 * order.indexOf(s.i)); this.segs.forEach((s, i) => { s.fx = s.x0; s.v = (s.x0 - s.x) / when[i] * pace; if (s.wet >= 1) { s.out = true; s.k = 0; } }); this.laid = w?.laid ?? 0; this.boats = []; this.lost = w?.lost ?? 0; this.marked = w?.marked ?? 0; this.hot = 0; this.sleeper = null; this.steps = w?.steps ?? 0; this.dusk = 0; wantBehind('ferry')?.catch?.(() => {}); this.puffs = 0;
   }
@@ -106,7 +106,7 @@ export class Firebreak extends Veil {
   // ---- three flying boats: scoop, over the ridge, two loads, and back
   _boats(n) {
     const C = this.C, list = C.spawnFriends?.(3 - this.lost, { aircraft: 'transport', bearing: 0, distance: 1500, hold: 999, quiet: true }) ?? [];
-    list.forEach((f, i) => { f.name = NAMES[i]; f.tag = f.tagHit = null; f.after = 'none'; f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.8, bank: 0.7 }; f.hp = f.maxHp = this.pick({ easy: 620, normal: 480, hard: 440 }); f.turn = 0.3; f.flareT = 0; f.flared = 0; const b = { f, i, load: i === 0 ? 2 : 0, stage: i === 0 ? 'full' : 'back', to: null, s: 0, home: false, was: f.k }; f.pilot = (x, dt) => this._fly(b, dt);
+    list.forEach((f, i) => { f.name = NAMES[i]; f.tag = f.tagHit = null; f.after = 'none'; f.k = { ...f.k, burner: false, brain: 'bomber', roll: 0.8, bank: 0.7 }; f.hp = f.maxHp = this.pick({ easy: 620, normal: 480, hard: 330 }); f.turn = 0.3; f.flareT = 0; f.flared = 0; const b = { f, i, load: i === 0 ? 2 : 0, stage: i === 0 ? 'full' : 'back', to: null, s: 0, home: false, was: f.k }; f.pilot = (x, dt) => this._fly(b, dt);
       const p = n > 0 ? [2600 + 900 * i, 700 + 300 * i] : i === 0 ? [4400, 300] : [6200 + 700 * i, 1100]; this.here(p[0], p[1], 0, f.pos); f.pos.y = this.land(f.pos.x, f.pos.z) + 190; f.fwd.set(-1, 0, -0.2).normalize(); f.speed = 105; f.vel.copy(f.fwd).multiplyScalar(105); C._pose?.(f); this.boats.push(b); }); this.river = levelAt(SCOOP[0][0] - 9300, SCOOP[0][1] + 4200);
   }
   _fly(b, dt) {
@@ -130,7 +130,7 @@ export class Firebreak extends Veil {
   }
 
   // (somebody who sees only smoke for a while is shown the way again)
-  send() { const n = 2, q = T(-5400, -1800), D = this.boats.filter(b => b.f.alive && !b.home), prey = D[Math.floor(Math.random() * D.length)]?.f ?? null; const l = this.come(n, 'fighter', q.x + 1500 * Math.random(), q.z, 700, { x: LINE + 2200, z: 0 }, { hold: 7, prey }); this.once('v49Come', 6, 0, 8); return l.length; }
+  send() { const n = this.level === 'hard' ? 3 : 2, q = T(-5400, -1800), D = this.boats.filter(b => b.f.alive && !b.home), prey = D[Math.floor(Math.random() * D.length)]?.f ?? null; const l = this.come(n, 'fighter', q.x + 1500 * Math.random(), q.z, 700, { x: LINE + 2200, z: 0 }, { hold: 7, prey }); this.once('v49Come', 6, 0, 8); return l.length; }
   through() { this.steps++; this.once('a49Bomb', 6, 0, 6); for (let i = 0; i < 4; i++) this.after3(0.3 * i, () => { this.here((Math.random() - 0.5) * 160, 120 + 60 * Math.random(), 0, _v); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.5); }); }
   // the island too many: asleep in the Pool as he sets out (the Ferryman's own file: src/ferryman.js)
   _sleeper() {

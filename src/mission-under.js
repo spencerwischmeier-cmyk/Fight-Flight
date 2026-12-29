@@ -58,7 +58,8 @@ export const UNDER = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), SIDES = [2.6, 2.6 - 2.1, 2.6 + 2.1], ROUND = 1.25;
 export class Under extends Reed {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
+    super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.found = Math.min(this.found, this.most - 2);          // (taken up again, he has one mistake left at the least)
+    this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
     this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v], i) => ({ name, ...xzOf(u, v), from: SIDES[i], done: this.taken.includes(name) }));
     this.eyes = new Unseen(this, {}); import('./mouths-show.js').catch(e => console.warn('The finder did not come:', e));
   }
@@ -82,7 +83,8 @@ export class Under extends Reed {
     }
     if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: this.pick({ easy: 0.19, normal: 0.19, hard: 0.18 }), name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); for (const e of E.eyes) if (e.tower) e.on = false; }          // (at the island only the camp and the patrol look out: he has to come up three times)
     if (n === 2) {
-      this.frame.on = false; E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
+      E.shy(9); this.frame.on = false;          // (time to get down again after the last picture)
+      E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
       this.after3(4, () => { this.helis = this.C.spawnHelis?.({ n: 2, x: way[0].x, z: way[0].z, path: way, high: 48, hold: 7 }) ?? []; for (const e of this.helis) E.add({ e, name: 'A helicopter', say: 'A helicopter sees you', reach: 1500, low: 620 }); this.once('v42Heli', 7, 0, 9); });
     }
     f.total = n === 1 ? 3 : 0;
