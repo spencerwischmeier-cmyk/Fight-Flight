@@ -71,6 +71,7 @@ export const AREA = {
   tall: [[x, z, r], ...],           // rocks that stand by themselves, sheer and narrower than 300 m (r: how far from the middle to look for the foot): each keeps its shape from ten kilometres off, where the land's own squares would make a tent of it
   scenery: {...},                   // more to stand on game.scenery while it is up
   things(kit),                      // what stands about: a function, a promise or (best) a generator that stops for breath; built with `kit` (src/areas/kit.js, its head says all), given back whole by itself
+  lower: 800, clumps: true,         // (the desert) dots of brush (`speck`), and a ground's picture that is asked for `once`, are shown as far off as anywhere only to an eye less than so many metres over the place, from higher up near by alone; and the dots stand in clumps
   scatter: [{ kind: 'bush' | 'tuft' | 'stone' | 'palm' | 'tree' | 'fir' | 'birch' | 'crown' (a head of the closed forest, per 12.5; MAKES in scatter.js, reach 1200) | 'wood' | 'firwood' (stands of trees as one card, to 3 km), per: metres, where(x, z, h, slope) => 0..1, size: [a, b], colour, reach }],      // small things by the thousand, four kinds at most: one in every square of `per` metres where `where` says 1; smaller ones between them near by, specks farther off, by themselves (src/areas/scatter.js)
 };
 ```

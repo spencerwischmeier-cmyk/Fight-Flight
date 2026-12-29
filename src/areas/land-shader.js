@@ -235,8 +235,8 @@ export function greatFrag(A) {
   const look = G.map((g, i) => {
     const isles = names.indexOf(g.picture), own = isles < 0 && !!A.picture, chan = own ? i : isles >= 0 ? isles : plain[g.picture] ?? -1; if (isRock(g) || chan < 0) return 'vec2(0.0)';
     // (once at its own size, and once some five times as large and turned: the one takes over from the other as a point outgrows it, and between them no square of the picture is ever seen to come again)
-    if (g.once) return `(metres < ${f((g.scale ?? 14) / 58)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 140)}, ${f((g.scale ?? 14) / 58)}, metres)), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
-    return `photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)})`;
+    if (g.once) return `(metres < ${A.lower ? `mix(${f((g.scale ?? 14) / 80)}, ${f((g.scale ?? 14) / 58)}, low1)` : f((g.scale ?? 14) / 58)} ? vec2(photo1(${own ? 'uOwn' : 'uSoil'}, ${chan}, p / ${f(g.scale ?? 14)}, goX / ${f(g.scale ?? 14)}, goY / ${f(g.scale ?? 14)}) * (1.0 - smoothstep(${f((g.scale ?? 14) / 140)}, ${f((g.scale ?? 14) / 58)}, ${A.lower ? 'metres * mix(1.38, 1.0, low1)' : 'metres'})), 0.0) : vec2(0.0))`;      // (`once`: at its own size alone, by a country that draws the larger things itself)
+    return `(metres < ${f((g.scale ?? 14) * 0.0352)} ? photo(${own ? 'uOwn' : 'uSoil'}, ${chan}, ${f(g.scale ?? 14)}) : vec2(0.0))`;      // (farther off it says nothing: photo, far1)
   });
   const rock = Math.max(0, G.findIndex(isRock)), hasRock = G.some(isRock);
   const rivers = !!A.water, mist = !!A.mist, told = !!A.tells, over = Object.values(A.sky ?? {}).some(s => s.cloud?.sea), leaf = G.findIndex(g => g.picture === 'crowns'), L = G[leaf], relief = A.glsl?.relief;      // (what only some countries have: rivers that lie higher than the sea, mist in the valleys, a closed roof of trees)
@@ -269,14 +269,15 @@ vec2 photo(sampler2D t, int c, float size) {
 }
 // one of the small things that grow or lie there, from above: how much of a point it covers, and how much its shadow does (many: in how many cells of size metres one stands; r: how wide)
 vec2 speck(vec2 at, float size, float r, float many) {
-  vec2 c = floor(at / size), f = at - c * size; vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453); if (h.z > many) return vec2(0.0);
+  vec2 c = floor(at / size), f = at - c * size; c = mod(c, 289.0);      // (or the dice are thrown with numbers in the millions, where a float knows quarters alone: all fell alike, and the brush stood in rows)
+  vec3 h = fract(sin(vec3(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)), dot(c, vec2(419.2, 371.9)))) * 43758.5453); if (h.z > many) return vec2(0.0);
   r *= 0.6 + 0.8 * fract(h.z * 91.7); vec2 d = f - size * (0.25 + 0.5 * h.xy); float soft = max(0.75 * metres, 0.25 * r), small = min(1.0, r * r / (0.4 * metres * metres)), run = min(1.2 * length(uSunDir.xz) / max(uSunDir.y, 0.2), 3.0) * r;
   vec2 way = -uSunAz, e = d - way * clamp(dot(d, way), 0.0, run); return small * vec2(1.0 - smoothstep(r - soft, r + soft, length(d)), 1.0 - smoothstep(r - soft, r + soft, length(e)));
 }
 ${rivers ? RIVER_PARS : ''}${A.glsl?.pars ?? ''}
 void main() {
   vec3 toFrag = vWorld - cameraPosition; float dist = length(toFrag); vec3 rd = toFrag / dist;
-  p = vWorld.xz; vec2 land = vLand; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
+  p = vWorld.xz; vec2 land = vLand;${A.lower ? ` float low1 = smoothstep(${f(-1.25 * A.lower)}, ${f(-0.75 * A.lower)}, toFrag.y);` : ''} vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); goX = goX3.xz; goY = goY3.xz;
   { float wide = max(length(fwidth(p)), 0.02); metres = max(sqrt(abs(goX.x * goY.y - goX.y * goY.x)), 0.26 * wide); } lodM = log2(metres);
   vec2 q = p + vWorld.y * vec2(0.30, 0.20);
   float mid = texture2D(uNoise, q / 330.0).r, big = vSlow.x, fine = textureLod(uNoise, q / 41.0, lodM + 2.632268).g;
@@ -318,8 +319,8 @@ ${hasRock ? /* glsl */`
     if (level) { t = rockAt(p - falls * vWorld.y, seam ? oneX : goX3.xz - falls * goX3.y, seam ? oneY : goY3.xz - falls * goY3.y, far, 0.0); cut = vec3(t.x, 0.0, t.y) * 5.0; }
     else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(dot(p, run), vWorld.y - dot(p, falls)), seam ? oneX : vec2(gx, goX3.y - dot(goX3.xz, falls)), seam ? oneY : vec2(gy, goY3.y - dot(goY3.xz, falls)), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
 ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to the next both are asked and mixed: he flies along these walls at eighty metres, and a seam there is a line drawn with a ruler)
-    if (metres < ${A.glsl.massif ? '2.5' : '4.0'}) {
-      float raw9 = atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5), f9 = raw9 - floor(raw9), k9 = level ? 0.0 : 0.5 * (smoothstep(${A.glsl.massif ? '0.87' : '0.80'}, 1.0, f9) + smoothstep(${A.glsl.massif ? '0.13' : '0.20'}, 0.0, f9)), lv9 = Ng.y - 0.71 - 0.05 * (mid - 0.5), q9 = 0.5 * smoothstep(0.07, 0.0, abs(lv9)); bool flat9 = q9 > k9 ? !level : false; k9 = max(k9, q9);
+    if (metres < ${A.glsl.massif ? '2.5' : A.lower ? '1.5' : '4.0'}) {
+      float raw9 = atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5), f9 = raw9 - floor(raw9), k9 = level ? 0.0 : 0.5 * (smoothstep(${A.glsl.massif ? '0.87' : A.lower ? '0.91' : '0.80'}, 1.0, f9) + smoothstep(${A.glsl.massif ? '0.13' : A.lower ? '0.09' : '0.20'}, 0.0, f9)), lv9 = Ng.y - 0.71 - 0.05 * (mid - 0.5), q9 = 0.5 * smoothstep(${A.lower ? '0.03' : '0.07'}, 0.0, abs(lv9)); bool flat9 = q9 > k9 ? !level : false; k9 = max(k9, q9);${typeof A.glsl.seamless === 'string' ? ` if (!(${A.glsl.seamless})) { k9 = 0.0; level = true; }` : ''}
       if (k9 > 0.0) { float turn9 = flat9 || q9 >= k9 ? turn1 : f9 > 0.5 ? turn1 + 1.0 : turn1 - 1.0; vec2 run9 = vec2(-sin(turn9 * 0.7853982), cos(turn9 * 0.7853982)), falls9 = 0.41 * vec2(run9.y, -run9.x); vec4 t9; vec3 cut9;
         if (flat9) { t9 = rockAt(p - falls9 * vWorld.y, oneX, oneY, far, 0.0); cut9 = vec3(t9.x, 0.0, t9.y) * 5.0; } else { t9 = rockAt(vec2(dot(p, run9), vWorld.y - dot(p, falls9)), oneX, oneY, far, turn9 * 0.13); cut9 = vec3(run9.x * t9.x, t9.y, run9.y * t9.x) * 5.0; }
         t = mix(t, t9, k9); cut = mix(cut, cut9, k9); }
@@ -330,7 +331,7 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
     vec4 beds = textureGrad(uBeds, vec2(bed, 0.5), vec2(max(fwidth(vWorld.y), metres * steep) * uBedAt.x, 0.0), vec2(0.0));
     stone = mix(stone, beds.rgb * beds.rgb, uBedAt.w); 
     ${A.glsl?.seamless && !A.glsl.massif ? `// (from nearer than a hundred metres the picture is drawn larger than it was taken, and rock was cloth: two finer looks at it, of which only the cracks and the sharp edges count)
-    if (metres < 0.55 && uPlain < 0.5 && !level) { float k9 = smoothstep(0.55, 0.16, metres), a9 = dot(p, run), u9 = vWorld.y - dot(p, falls); vec4 v9 = textureGrad(uCliff, vec2(a9, u9) / 27.0 + 0.4, vec2(metres, 0.0) / 27.0, vec2(0.0, metres) / 27.0) - 0.50196, w9 = textureGrad(uCliff, TURN2 * vec2(a9, u9) / 8.3 + 0.7, TURN2 * vec2(metres, 0.0) / 8.3, TURN2 * vec2(0.0, metres) / 8.3) - 0.50196; float split9 = smoothstep(-0.10, -0.26, v9.b), split8 = smoothstep(-0.10, -0.28, w9.b) * smoothstep(0.30, 0.12, metres); t.b = t.b * (1.0 - 0.25 * k9) - k9 * (0.42 * split9 + 0.26 * split8) + k9 * 0.16 * smoothstep(0.10, 0.24, v9.b); cut += vec3(run.x * v9.x, v9.y, run.y * v9.x) * (3.2 * k9); }
+    if (metres < 0.55 && uPlain < 0.5 && !level) { float k9 = smoothstep(0.55, 0.16, metres), a9 = dot(p, run), u9 = vWorld.y - dot(p, falls); vec4 v9 = textureGrad(uCliff, vec2(a9, u9) / 27.0 + 0.4, vec2(metres, 0.0) / 27.0, vec2(0.0, metres) / 27.0) - 0.50196, w9 = metres < 0.30 ? textureGrad(uCliff, TURN2 * vec2(a9, u9) / 8.3 + 0.7, TURN2 * vec2(metres, 0.0) / 8.3, TURN2 * vec2(0.0, metres) / 8.3) - 0.50196 : vec4(0.0); float split9 = smoothstep(-0.10, -0.26, v9.b), split8 = smoothstep(-0.10, -0.28, w9.b) * smoothstep(0.30, 0.12, metres); t.b = t.b * (1.0 - 0.25 * k9) - k9 * (0.42 * split9 + 0.26 * split8) + k9 * 0.16 * smoothstep(0.10, 0.24, v9.b); cut += vec3(run.x * v9.x, v9.y, run.y * v9.x) * (3.2 * k9); }
     ` : ''}cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
     // hard beds stand out and soft ones are worn back: a lip that catches the light, the dark under it, crumbs on the shelf. Asked of the beds themselves, here and a step down
@@ -341,8 +342,8 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
       // thin leaves in every bed, and the joints that part it into blocks
       if (px9 < 1.6 && uEase < 0.6) {
         float near9 = wall1 * (1.0 - smoothstep(0.6, 1.6, px9)), along = dot(p, run); vec2 at9 = vec2(along / 31.0 + 0.7 * beds.a, vWorld.y / 47.0), dx9 = vec2(px9 / 31.0, 0.0), dy9 = vec2(0.0, px9 / 47.0);
-        float leaf = textureGrad(uBeds, vec2(bed * 13.0 + 0.02 * mid, 0.5), vec2(px9 * uBedAt.x * 13.0, 0.0), vec2(0.0)).a - 0.5, joint = textureGrad(uNoise, at9, dx9, dy9).b;
-        stone *= 1.0 + near9 * (0.34 * leaf - 0.55 * smoothstep(0.17, 0.02, joint) * smoothstep(0.30, 0.60, fine + 0.25 * beds.a)); cut.y += 0.35 * leaf * near9;
+        float leaf = textureGrad(uBeds, vec2(bed * 13.0 + 0.02 * mid, 0.5), vec2(px9 * uBedAt.x * 13.0, 0.0), vec2(0.0)).a - 0.5${A.joints === 0 ? '' : ', joint = textureGrad(uNoise, at9, dx9, dy9).b'};
+        stone *= 1.0 + near9 * (0.34 * leaf${A.joints === 0 ? '' : ' - 0.55 * smoothstep(0.17, 0.02, joint) * smoothstep(0.30, 0.60, fine + 0.25 * beds.a)'}); cut.y += 0.35 * leaf * near9;
       }
     }
     stone *= clamp(1.0 + 1.35 * t.b, 0.35, 1.7) * (1.0 + 0.40 * ledge) * (0.86 + 0.28 * mid);
@@ -379,8 +380,8 @@ ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a nigh
   alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));${A.glsl?.relief ? ' alb = mix(alb, dot(alb, vec3(0.30, 0.60, 0.10)) * vec3(0.42, 0.52, 0.55), 0.36 * night9);      // (and by night no eye sees green: scatter.js has the same)' : ''}
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
-${A.scatter?.length ? `  if (metres < 3.5 && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
-    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, metres) * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)
+${A.scatter?.length ? `  if (metres < ${A.lower ? 'mix(1.05, 3.5, low1)' : '3.5'} && steep < 0.35 && inside > 0.9 && uPlain < 0.5 && uEase < 0.9) {      // (scrub and stones farther off than they stand as things of their own, scatter.js, and the smaller ones between them)
+    vec4 g = texture2D(uGrows, uv2) * smoothstep(3.5, 1.5, ${A.lower ? 'metres * mix(3.3, 1.0, low1)' : 'metres'})${A.clumps ? ' * (0.10 + 1.9 * smoothstep(0.38, 0.62, 0.65 * fine + 0.35 * mid)) * smoothstep(0.31, 0.47, metres / max(length(goX), length(goY)))' : ''} * smoothstep(90.0, 320.0, dist);      // (near by they would be seen to lie flat)${A.clumps ? ' g = min(g, 0.5);      // (never in every cell)' : ''}
 ${A.scatter.slice(0, 2).map((s, k) => { if (SHAPES[s.kind]?.form === 'crown') return ''; const d = SHAPES[s.kind] ?? SHAPES.bush, col = s.colour ?? d.colour ?? (G[rock]?.colour ?? [0.2, 0.18, 0.16]).map(v => v * 0.9), size = Math.max(s.per * 0.30, 3.6 * ((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)); return `    if (g[${k}] > 0.03) { vec2 s1 = speck(p + ${f(k * 311 + 17)}, ${f(size)}, ${f((s.size?.[0] ?? 1) * 0.55 + (s.size?.[1] ?? 2) * 0.08)}, g[${k}]); specks = max(specks, s1.y - s1.x); alb = mix(alb, ${v3(col)} * (0.7 + 0.6 * fine), s1.x * 0.85); }`; }).join('\n')}
   }` : ''}
 ${TRAIL_GLSL}  vec3 sunE = vSunE; float shadow = 1.0;

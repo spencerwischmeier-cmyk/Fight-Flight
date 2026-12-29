@@ -20,7 +20,7 @@ export const SKY = {
   },
   overcast: {
     sat: 0.42, tint: [0.82, 0.73, 0.60], lift: 1.5, sunTint: [0.16, 0.135, 0.10], veilTint: [0.90, 0.80, 0.66], caps: NONE, air: 1.4, under: [0, 0, 0], damp: 0.7, landAmb: 2.2,
-    cloud: { kind: 'deck', pace: 1.15, lift: 1100, dense: 0.9, fill: 0.34, ragged: 0.03, billow: 0.7, drift: 7, clear: 0.18, whole: 0.55, cover: 0.96, thick: [0.08, 0.18] },
+    cloud: { kind: 'deck', pace: 1.35, lift: 1100, dense: 0.9, fill: 0.34, ragged: 0.03, billow: 0.7, drift: 7, clear: 0.18, whole: 0.55, cover: 0.96, thick: [0.08, 0.18] },
   },
   night: { landAmb: 2.6, landSun: 8, sunTint: [0.62, 0.95, 1.85], mie: 0.55, stars: 3.0, sat: 0.85, tint: [1.45, 1.9, 2.7], veilK: 0.08, caps: NONE, air: 0.7, under: [0, 0, 0], cloud: { kind: 'few', pace: 1.3, lift: 2200, dense: 0.6, fill: 0, billow: 0.9, from: 0.80, to: 0.99, family: 0.4, open: AWAY } },
   // the hour of the storm: the sun a white coin behind high dust, the horizon the colour of a lion (dust.js brings the wall)

@@ -50,7 +50,7 @@ void main() {
   vUv = position.xy; vHow = vec3(own, back, (p.y + cameraPosition.y - ground) / max(0.12 * high, 6.0));
   float toSun = max(dot(normalize(from), uSunDir), 0.0); vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), left = airLeft(uHazeB * dist * airShare(cameraPosition.y, max(at.y, 0.0)), thinAir(dist, cameraPosition.y));
   // (thick dust gives back most of what falls on it, and glows when the sun is behind it; a red sun's share is taken half way to white, as all white things' is)
-  vec3 sunW = mix(uSunLow, vec3(dot(uSunLow, vec3(0.30, 0.60, 0.10))) * vec3(1.15, 1.0, 0.82), 0.6) * uSunK, lit = uDust * (sunW * (0.20 + 0.42 * toSun * toSun * toSun) * smoothstep(-0.02, 0.10, uSunDir.y) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.7) * uAmbK * 2.6);
+  vec3 sunW = mix(uSunLow, vec3(dot(uSunLow, vec3(0.30, 0.60, 0.10))) * vec3(1.15, 1.0, 0.82), 0.6) * uSunK, lit = uDust * (sunW * (0.13 + 0.16 * toSun * toSun * toSun) * smoothstep(-0.02, 0.10, uSunDir.y) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.7) * uAmbK * 2.6);
   vCol = vec4(back > 0.5 ? mix(air, lit, 0.30) * 1.15 : mix(air, lit, left), thick);
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0); gl_Position.z = min(gl_Position.z, gl_Position.w * 0.9999995);
 }`;
@@ -69,9 +69,9 @@ void main() {
 export const DUST_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying vec3 vHow;
 void main() {
-  float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.55 : 1.0)), a = 1.0 - smoothstep(0.15, 1.0, r); if (a <= 0.0) discard;
-  if (vHow.y < 0.5) { float n = texture2D(uNoise, vUv * 0.19 + vHow.x * vec2(7.3, 3.1) + vec2(0.0, -0.004 * uTime)).r, m = texture2D(uNoise, vUv * 0.55 + vHow.x * vec2(1.3, 9.1) + vec2(0.0, -0.011 * uTime)).g; a = clamp(a * (0.35 + 1.5 * n) + 0.9 * (m - 0.55), 0.0, 1.0) * a; }
-  a *= vCol.a * smoothstep(0.0, 1.0, vHow.z); vec3 c = vCol.rgb * (vHow.y < 0.5 ? 0.80 + 0.32 * vUv.y : 1.0); gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
+  float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.55 : 1.0)), a = 1.0 - smoothstep(0.15, 1.0, r), heap = 1.0; if (a <= 0.0) discard;
+  if (vHow.y < 0.5) { float n = texture2D(uNoise, vUv * 0.19 + vHow.x * vec2(7.3, 3.1) + vec2(0.0, -0.004 * uTime)).r, m = texture2D(uNoise, vUv * 0.55 + vHow.x * vec2(1.3, 9.1) + vec2(0.0, -0.011 * uTime)).g; a = clamp(a * (0.10 + 1.75 * n) + 1.3 * (m - 0.56), 0.0, 1.0) * a; heap = clamp(0.52 + 0.30 * vUv.y + 0.85 * (n - 0.5) + 0.95 * (m - 0.5), 0.30, 1.25); }      // (a cloud of dust is heads and hollows, light above and dark below)
+  a *= vCol.a * smoothstep(0.0, 1.0, vHow.z); vec3 c = vCol.rgb * heap; gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
 }`;
 
 export class Giant {

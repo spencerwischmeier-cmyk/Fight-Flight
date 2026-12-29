@@ -7,7 +7,10 @@ import { FLARES } from './desert.js';
 import { buildArch } from './desert-arch.js';
 import { buildRiver } from './desert-river.js';
 import { life } from './desert-life.js';
+import { LEFT } from './desert-left.js';
+import { EARTH } from '../effects.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
+const WORN = [[0.335, 0.300, 0.245], [0.275, 0.236, 0.185], [0.230, 0.150, 0.098], [0.305, 0.262, 0.200], [0.250, 0.222, 0.188]];      // (tanks that were white once: thirty years of sand and rust)
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
 
@@ -25,12 +28,12 @@ function* ninewells(kit, T) {
     kit.solid?.(x, z, 9, y + 62);
   } yield;
   // the tank farm in the middle, behind banks of earth, and the camp beside it
-  [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, i === 3 ? [0.42, 0.30, 0.22] : WHITE, 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); }); yield;
+  [[-3090, 12420, 19, 13], [-3030, 12425, 19, 13], [-3092, 12482, 19, 13], [-3030, 12486, 15, 11], [-2966, 12424, 13, 10], [-2964, 12470, 13, 10]].forEach(([x, z, R, H], i) => { T.put(x, z, 0).tank(0, 0, R, H, WORN[i % 5], 28); T.shadow(x, z, 0.5, R * 1.6, R * 1.6, H); kit.lamp(x, h(x, z) + H + 2.5, z, WARM); }); yield;
   for (const [x, z, w, d] of [[-3030, 12392, 176, 4], [-3030, 12516, 176, 4], [-3118, 12454, 4, 124], [-2942, 12454, 4, 124]]) T.put(x, z).box(0, 0, -1, 1.7, w, d, [0.40, 0.255, 0.155], MUD);
-  for (let k = 0; k < 9; k++) { const x = -2880 + (k % 3) * 22, z = 12400 + Math.floor(k / 3) * 17; T.put(x, z, 0).box(0, 0, 0.2, 3.1, 14, 6, [0.46, 0.42, 0.34], PANEL, 0, [0.55, 0.52, 0.45], 1); T.shadow(x, z, 0, 14, 6, 3); if (k % 2) kit.lamp(x + 7.4, h(x, z) + 3, z, WARM, { size: 0.7 }); }
-  yield; T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WHITE, STEELY);
+  for (let k = 0; k < 9; k++) { const x = -2880 + (k % 3) * 22, z = 12400 + Math.floor(k / 3) * 17; T.put(x, z, 0).box(0, 0, 0.2, 3.1, 14, 6, [0.33, 0.295, 0.235], PANEL, 0, [[0.355, 0.325, 0.27], [0.30, 0.255, 0.20], [0.24, 0.155, 0.105]][k * 5 % 3], 1); T.shadow(x, z, 0, 14, 6, 3); if (k % 2) kit.lamp(x + 7.4, h(x, z) + 3, z, WARM, { size: 0.7 }); }
+  yield; T.put(-2830, 12470).lattice(0, 0, 0, 16, 5, 3.6, STEEL, 0.2, 2).lathe(0, 0, [[16, 3.4], [21, 3.4], [22.6, 0.01]], 14, WORN[0], STEELY);
   // the works: four long vessels lying on saddles, a column, pipes between
-  for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WHITE, 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
+  for (let k = 0; k < 4; k++) { T.put(-3010 + k * 11, 12556).tube([[0, 4, -12], [0, 4, 12]], 2.1, WORN[k], 14).box(0, -8, -1, 2.2, 3, 1, CONCRETE, MUD).box(0, 8, -1, 2.2, 3, 1, CONCRETE, MUD); } T.put(-2952, 12556).lathe(0, 0, [[0, 2], [26, 2], [28, 0.4]], 12, STEEL, STEELY).lathe(8, 0, [[0, 1.5], [19, 1.5], [20, 0.4]], 12, WHITE, STEELY).lattice(4, 0, 0, 24, 6, 6, STEEL, 0.15, 3); kit.lamp(-2952, h(-2952, 12556) + 28.6, 12556, BLOOD, { blink: 1 });
   yield;
   // the flares
   for (const f of FLARES) { T.put(f.x, f.z).tube([[0, 0, 0], [0, f.high, 0]], 0.75, RUST, 8).lathe(0, 0, [[f.high - 2, 1.0], [f.high, 1.3]], 8, DARK, STEELY); for (let k = 0; k < 3; k++) { const t = k / 3 * TAU + 0.4; T.wire([0, f.high * 0.8, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); T.wire([0, f.high * 0.45, 0], [Math.cos(t) * 38, 0, Math.sin(t) * 38]); } T.box(0, 0, -1, 1.2, 5, 5, CONCRETE, MUD); f.y = h(f.x, f.z) + f.high; }
@@ -44,10 +47,10 @@ export const PUMPS = (() => { const r = dice(77), out = []; for (let k = 0; out.
 // Between the derricks: what an oil field looks like from the air. Black ponds behind banks of earth, a stain round every pump and the ruts that lead to it, a line of poles to every other well, stacks of pipe, lorries, drums, flow lines
 function* yards(kit, T) {
   const h = kit.heightAt, r = dice(333);
-  for (const [x, z, w, d, a] of [[-3245, 12572, 74, 46, 0.12], [-3262, 12500, 58, 40, 0.12], [-2742, 12318, 60, 38, -0.2], [-3352, 12340, 46, 40, 0.4], [-2560, 12800, 52, 34, 0.7]]) {
+  for (const [x, z, w, d, a] of [[-3245, 12572, 62, 38, 0.12], [-3262, 12500, 46, 33, 0.12], [-2742, 12318, 50, 31, -0.2], [-3352, 12340, 37, 32, 0.4], [-2560, 12800, 42, 27, 0.7]]) {
     // (dug by whoever had the digger that day: no side of one is straight; crusted brown at the rim, wet and black within it, along a shore that wanders)
     const N = 26, o1 = TAU * r(), o2 = TAU * r(), o3 = TAU * r(), rim = Array.from({ length: N }, (_, k) => { const t = k / N * TAU, e = 0.97 + 0.07 * Math.sin(2 * t + o1) + 0.05 * Math.sin(3 * t + o2) + 0.035 * Math.sin(5 * t + o3), c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.pow(Math.abs(c), 0.7) * w / 2 * e, Math.sign(s) * Math.pow(Math.abs(s), 0.7) * d / 2 * e]; }), ca = Math.cos(a), sa = Math.sin(a); T.put(x, z, a);
-    for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], in1 = i => { const t = i % N / N * TAU; return 0.80 + 0.07 * Math.sin(2 * t + o3) + 0.045 * Math.sin(3 * t + o1) + 0.03 * Math.sin(7 * t + o2); }, e = in1(k), f = in1(k + 1); T.solid(0, -99, 0).face([[p[0], 0.42, p[1]], [q[0], 0.42, q[1]], [q[0] * f, 0.40, q[1] * f], [p[0] * e, 0.40, p[1] * e]], [0.062, 0.042, 0.030], 0, [[0, 0], [9, 0], [9, 9], [0, 9]], 0, MUD).face([[0, 0.40, 0], [p[0] * e, 0.40, p[1] * e], [q[0] * f, 0.40, q[1] * f]], [0.012, 0.010, 0.009], 0, [[0, 0], [9, 0], [9, 9]], 0, MUD); }
+    for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], in1 = i => { const t = i % N / N * TAU; return 0.60 + 0.13 * Math.sin(2 * t + o3) + 0.10 * Math.sin(3 * t + o1) + 0.05 * Math.sin(7 * t + o2); }, e = in1(k), f = in1(k + 1); T.solid(0, -99, 0).face([[p[0], 0.42, p[1]], [q[0], 0.42, q[1]], [q[0] * f, 0.40, q[1] * f], [p[0] * e, 0.40, p[1] * e]], [0.105, 0.070, 0.047], 0, [[0, 0], [9, 0], [9, 9], [0, 9]], 0, MUD).face([[0, 0.40, 0], [p[0] * e, 0.40, p[1] * e], [q[0] * f, 0.40, q[1] * f]], [0.036, 0.030, 0.026], 0, [[0, 0], [9, 0], [9, 9]], 0, 14.2); }
     for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2, l = Math.hypot(q[0] - p[0], q[1] - p[1]); T.put(x + u * ca - v * sa, z + u * sa + v * ca, a + Math.atan2(q[1] - p[1], q[0] - p[0])).box(0, 0, -0.8, 0.7 + 0.6 * r(), l + 2.6, 3 + 2 * r(), [0.34, 0.205, 0.120], MUD); }
     for (const k of [-0.3, 0.25]) { const e = x + Math.cos(a) * w * k, f = z + Math.sin(a) * w * k + d * 0.62; T.put(e, f, a).shadow(e, f, a, 16, 9, 0.6); } T.put(x, z, a).lathe(w * 0.3, d * 0.5 + 6, [[0, 1.6], [2.4, 1.6], [2.5, 0.01]], 9, RUST, STEELY); }
   yield; for (let i = 0; i < PUMPS.length; i++) { const [x, z, a] = PUMPS[i]; if (i % 8 === 7) yield; T.put(x, z, a).shadow(x, z, a, 13, 8, 0.5); let n = WELLS[0], q = 1e9; for (const w of [...WELLS, [-3030, 12390], [-3030, 12530]]) { const e = Math.hypot(w[0] - x, w[1] - z); if (e < q) { q = e; n = w; } }
@@ -124,7 +127,7 @@ function* harbour(kit, T) {
   }
   yield;
   // the tanks in two rows behind their walls, and the works beside them
-  const r = dice(31), tanks = []; for (let k = 0; k < 14; k++) { if (k % 3 === 2) yield; const u = -13560 + (k % 5) * 82 + (k > 9 ? 40 : 0), v = 13500 + Math.floor(k / 5) * 86, R = k % 4 === 1 ? 24 : 31, H = 15 + 3 * (k % 2); if (Math.hypot(u + 13150, v - 13420) < 70) continue; tanks.push([u, v, R, H]); T.put(u, v, r() * 6).tank(0, 0, R, H, k % 6 === 4 ? [0.46, 0.36, 0.26] : WHITE, 32); T.shadow(u, v, 0.4, R * 1.6, R * 1.6, H); kit.lamp(u + R, h(u, v) + H + 2, v, WARM, { size: 0.8 }); kit.solid?.(u, v, R, h(u, v) + H); }
+  const r = dice(31), tanks = []; for (let k = 0; k < 14; k++) { if (k % 3 === 2) yield; const u = -13560 + (k % 5) * 82 + (k > 9 ? 40 : 0), v = 13500 + Math.floor(k / 5) * 86, R = k % 4 === 1 ? 24 : 31, H = 15 + 3 * (k % 2); if (Math.hypot(u + 13150, v - 13420) < 70) continue; tanks.push([u, v, R, H]); T.put(u, v, r() * 6).tank(0, 0, R, H, WORN[(k * 2 + (k >> 2)) % 5], 32); T.shadow(u, v, 0.4, R * 1.6, R * 1.6, H); kit.lamp(u + R, h(u, v) + H + 2, v, WARM, { size: 0.8 }); kit.solid?.(u, v, R, h(u, v) + H); }
   for (let k = 0; k < 4; k++) T.put(-13400, 13457 + k * 86).box(0, 0, -1, 1.9, 420, 3, [0.44, 0.30, 0.19], MUD);
   yield; T.put(-13120, 13760, 0.1).hall({ w: 58, d: 24, eaves: 9, rise: 3, wall: [0.44, 0.42, 0.36], roof: 3, tone: [0.40, 0.37, 0.31], windows: 13, ends: 3, seed: 0.3, kind: 0 }); T.put(-13060, 13690, 0.1).hall({ w: 36, d: 14, eaves: 6.4, rise: 0.6, wall: [0.56, 0.52, 0.44], tone: [0.36, 0.33, 0.28], seed: 0.52, kind: 0 }); T.put(-13180, 13850, 0.4).hall({ w: 44, d: 20, eaves: 8, rise: 2.6, wall: [0.36, 0.30, 0.24], roof: 3, tone: [0.33, 0.15, 0.09], windows: 9, ends: 3, seed: 0.71 });
   for (const [x, z, a, w, d, H] of [[-13120, 13760, 0.1, 58, 24, 10], [-13060, 13690, 0.1, 36, 14, 6], [-13180, 13850, 0.4, 44, 20, 9]]) T.shadow(x, z, a, w, d, H); for (let k = 0; k < 14; k++) { const x = -13010 + (k % 5) * 14, z = 13780 + Math.floor(k / 5) * 9; T.put(x, z, 0.1).box(0, 0, 0, 2.6, 12.2, 2.4, [[0.30, 0.10, 0.06], [0.10, 0.17, 0.22], [0.42, 0.36, 0.26]][k % 3], PANEL); if (k % 3 === 1) T.box(0, 0, 2.6, 5.2, 12.2, 2.4, [0.20, 0.23, 0.17], PANEL); }
@@ -150,7 +153,7 @@ const CLOTHS = [[0.46, 0.14, 0.07], [0.52, 0.46, 0.36], [0.44, 0.30, 0.10], [0.1
 function* tamar(kit, T) { HEARTHS.length = 0; const palms = kit.palms = [];
   const h = kit.heightAt, r = dice(515), [fx, fz] = TAMAR.fort, [px, pz] = TAMAR.pool, [mx, mz] = TAMAR.market, W1 = [0.54, 0.315, 0.175], turn = 0.16;
   // (most of them the colour of the ground they were dug from, some redder, some long unmended and dark, here and there one that was limed last spring)
-  const tone = () => { const q = r(), k = 0.60 + 0.54 * r(), w = r(); if (q < 0.10) return [0.68 * (0.8 + 0.25 * w), 0.59 * (0.8 + 0.25 * w), 0.47 * (0.8 + 0.25 * w)]; if (q < 0.30) return [0.50 * k, 0.225 * k, 0.115 * k]; if (q < 0.44) return [0.36 * k, 0.225 * k, 0.140 * k]; return [0.55 * k, (0.31 + 0.03 * w) * k, (0.172 + 0.045 * w) * k]; };
+  const tone = () => { const q = r(), k = 0.54 + 0.47 * r(), w = r(); if (q < 0.10) return [0.50 * (0.8 + 0.25 * w), 0.42 * (0.8 + 0.25 * w), 0.325 * (0.8 + 0.25 * w)]; if (q < 0.30) return [0.50 * k, 0.225 * k, 0.115 * k]; if (q < 0.44) return [0.36 * k, 0.225 * k, 0.140 * k]; return [0.55 * k, (0.31 + 0.03 * w) * k, (0.172 + 0.045 * w) * k]; };
   // the fort: walls 9 m high with their walk and teeth, four round towers, a gate, rooms along the inside, a keep
   { const S = 46, y = h(fx, fz), H = 9; T.put(fx, fz, turn); for (const [u, v, w, d] of [[0, -S, 2 * S, 2.4], [0, S, 2 * S, 2.4], [-S, 0, 2.4, 2 * S], [S, 0, 2.4, 2 * S]]) { T.box(u, v, -1.5, H, w, d, W1, 12.3, 0); const n = Math.round(Math.max(w, d) / 3.2); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n - 0.5; T.box(u + (w > d ? t * w : Math.sign(u) * 0.8), v + (d > w ? t * d : Math.sign(v) * 0.8), H, H + 1.3, w > d ? 1.7 : 0.7, d > w ? 1.7 : 0.7, W1, 12.3, 0); } }
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { T.lathe(i * S, j * S, [[-1.5, 8], [H + 3.6, 6.5]], 18, W1, MUD).lathe(i * S, j * S, [[H + 3.5, 0.01], [H + 3.6, 6.5]].reverse(), 18, [0.40, 0.26, 0.16], MUD); for (let k = 0; k < 9; k++) { const t = k / 9 * TAU; T.box(i * S + Math.cos(t) * 6, j * S + Math.sin(t) * 6, H + 3.6, H + 5, 1.5, 1.5, W1, MUD); } } T.box(0, -S - 1.4, -1, H + 4, 13, 5, W1, 12.4, 0).solid(0, 0, 9).face([[-2.4, -1, -S - 4], [2.4, -1, -S - 4], [2.4, 5, -S - 4], [-2.4, 5, -S - 4]], [0.06, 0.038, 0.025], 0, [[0, 0], [4.8, 0], [4.8, 6], [0, 6]], 0, 9.4);
@@ -251,10 +254,11 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.21 + k, y * 0.
   kit.add(m, { see: 16000, x: -2970, z: 12550, r: 900 }); for (const f of FLARES) kit.lamp(f.x + 8, kit.heightAt(f.x, f.z) + f.high + 15, f.z + 4, [1, 0.42, 0.10], { size: 5 });
 }
 
-export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, arch: buildArch, river: buildRiver, flames, people };
+export const PARTS = { ninewells, yards, moving, lines, harbour, tamar, field, station, ...LEFT, arch: buildArch, river: buildRiver, flames, people };
 export function* build(kit) {
+  EARTH.value.set(1.75, 1.10, 0.66); kit.later?.(() => EARTH.value.set(1, 0.82, 0.62));      // (what wheels and bombs throw up here is red sand: behind the lorries it was a string of black wool)
   if (kit.land.u) kit.scenery = { ...kit.scenery, dust: new Dust(kit, kit.land.A.uniforms?.uBlown) };      // (game.scenery.dust while the country is up)
   // (whoever has a lamp in the town, at the wells or in the harbour lights it when he finds it dark enough: at dusk they come on one by one; the Charter's field goes by a switch)
-  const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);
+  const lamp = kit.lamp, own = new Set([ninewells, harbour, tamar, LEFT.tamarsFarms, LEFT.saltWorks]); let nth = 0, now = null; kit.lamp = (x, y, z, c, o = {}) => lamp.call(kit, x, y, z, c, own.has(now) && !o.blink ? { ...o, phase: 0.01 + 0.98 * (++nth * 0.618034 % 1) } : o);
   for (const f of Object.values(PARTS)) { now = f; const it = f(kit, f === buildArch || f === buildRiver || f === flames ? null : shapes(kit)); if (it?.next) yield* it; yield; }
 }

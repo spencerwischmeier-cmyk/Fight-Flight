@@ -142,7 +142,8 @@ export class Dust {
   // how deep in it a place is, in metres (under 0: outside), as long as it stands
   deep(x, y, z) { const a = this.at, px = wrap(x - a.x), pz = wrap(z - a.z), u = px * a.dx + pz * a.dz, v = pz * a.dx - px * a.dz; return Math.min(a.half - Math.abs(v), a.long - Math.abs(u), (a.high * 0.98 - (y - Math.max(0, this.kit.heightAt(wrap(x - MID), wrap(z - MID))))) * 1.4); }
   _frame(camera, time, dt) {
-    const c = camera.position, w = this.kit.lend.world, on = !!this.want; this.share = on ? clamp(((game.time ?? 0) - this.since) / 2, 0, 1) : clamp(this.share - dt / 4, 0, 1); if (on && this.said++ > 200) this.want = null;      // (nobody has said a word for three seconds: the mission is over)
+    const c = camera.position, w = this.kit.lend.world, on = !!this.want; this.share = on ? clamp(((game.time ?? 0) - this.since) / 2, 0, 1) : Math.hypot(c.x - this.was.x, c.z - this.was.z) > 900 ? 0 : clamp(this.share - dt / 4, 0, 1);      // (it dies down in four seconds, but not over the first seconds of the next flight, somewhere else)
+    if (on && this.said++ > 200) this.want = null;      // (nobody has said a word for three seconds: the mission is over)
     if (this.share <= 0) { if (this.k || this.shades) this._clear(); this.wallMesh.visible = this.puffs.visible = false; return; }
     const a = this.at, U = this.u, deep = this.deep(c.x, c.y, c.z); U.uAt.value.set(wrap(a.x - MID), wrap(a.z - MID), Math.max(a.half - 430, a.half * 0.5), a.long - 300); U.uLie.value.set(a.dx, a.dz, a.high, time % 4000); U.uShare.value = this.share * (1 - smooth(0.30, 0.88, this.inside));
     // sight: long breaths and short gusts, by time and by place
