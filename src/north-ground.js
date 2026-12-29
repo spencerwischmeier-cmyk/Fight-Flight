@@ -76,7 +76,7 @@ export const NORTH_GROUND = /* glsl */`
       }
     }
     // snow lies where the stone gives it a hold. On a face it runs down in gullies, wide ones and fingers, the less of them the steeper it is; its edge is asked of every facet's own lean, crisp from near by; and a dusting lies on the ledges of the steepest wall
-    float edge9 = mix(0.018, 0.074, smoothstep(0.3, 5.0, max(metres, 0.6 * exp2(far)))), gully = down9.g, torn9 = 0.070 * (streak - 0.5) + 0.052 * cut.y * rocky;      // (nothing here may jump from one triangle to the next, as `fine` does where the mesh gets steep: a slope that just holds its snow had black bars on it, cut with a ruler)
+    float edge9 = mix(0.018, 0.074, smoothstep(0.3, 5.0, max(metres, 0.6 * exp2(far)))), gully = down9.g, torn9 = 0.070 * (streak - 0.5) + 0.052 * cut.y * rocky;      // (nothing here may jump from one triangle to the next, as the finest noise does where the mesh gets steep: a slope that just holds its snow had black bars on it, cut with a ruler)
 
     float snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, steep + torn9 + 0.23 * (mid - 0.5) + 0.14 * (heathN - 0.5) - 0.62 * (gully - 0.5) + 0.07 * spur);
     if (steep > 0.14) snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - torn9 - 0.41 - 0.42 * smoothstep(0.25, 0.75, steep)));
