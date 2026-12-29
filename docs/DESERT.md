@@ -31,7 +31,7 @@ The Organ is one bed as thick as a cathedral over thin ones: `bedsOf` (handed to
 
 ## Skies
 
-`SKY` is laid over the skies there are while the country is up (`skiesOver` in `src/scenery.js`, on `area:change`): no rain, no cloud caught on hills that are home's, no northern lights. `air` is how thick the haze is, times the sky's own. Dawn's sun stands at 82 degrees, 3.6 up: whoever comes from the west sees things black against it. A country's sky may have a name that home has not (`dust`).
+`SKY` is laid over the skies there are while the country is up (`skiesOver` in `src/scenery.js`, on `area:change`): no rain, no cloud caught on hills that are home's, no northern lights. `air` is how thick the haze is, times the sky's own. Dawn's sun stands at 82 degrees, 5.4 up: whoever comes from the west sees things black against it. A country's sky may have a name that home has not (`dust`).
 
 ## The storm
 
