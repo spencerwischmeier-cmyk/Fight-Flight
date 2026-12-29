@@ -61,8 +61,11 @@ export const NORTH_GROUND = /* glsl */`
         if (uLamps > 0.05) { float r9 = clamp(floor((t9.y - 31.0) / 38.0), 0.0, 3.0), k9 = t9.x + 150.0 - 26.0 * r9, e9 = k9 - 58.0 * clamp(floor(k9 / 58.0 + 0.5), 0.0, 5.0 - r9), i9 = t9.y - 50.0 - 38.0 * r9, q9 = t9.x - 44.0 * clamp(floor(t9.x / 44.0), -3.0, 2.0) - 22.0, z9 = e9 * e9 + i9 * i9 + 55.0, y9 = q9 * q9 + (t9.y + 24.0) * (t9.y + 24.0) + 48.0;
           glow9 = uCandle * (560.0 / (z9 * sqrt(z9)) + 520.0 / (y9 * sqrt(y9)) + 0.035 * ends9 * smoothstep(-60.0, 0.0, t9.y) * (1.0 - smoothstep(150.0, 230.0, t9.y))); }
       } else {
-        vec2 v9 = inTown9(THOLE_AT, vIsle) + 9.0 * vec2(mid - 0.5, fine - 0.5); float round9 = length((v9 - vec2(0.0, -56.0)) * vec2(0.80, 1.10)), sp9 = abs(fract((atan(v9.y + 14.0, v9.x - 8.0) + 0.35 * sin(round9 / 23.0)) * 1.1141) - 0.5) / 1.1141 * length(v9 - vec2(8.0, -14.0));
-        if (round9 < 125.0) { trod9 = max(1.0 - smoothstep(1.0, 1.3 + soft9, sp9), 0.60 * smoothstep(0.53, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - smoothstep(86.0, 122.0, round9)); }
+        float round9 = length((inTown9(THOLE_AT, vIsle) - vec2(0.0, -56.0)) * vec2(0.80, 1.10));
+        if (round9 < 150.0) {      // (ways as feet and one sledge have found them: where a slow noise has its middle value)
+          float n9 = textureLod(uNoise, vIsle / 410.0 + 0.23, 0.0).b, m9 = textureLod(uNoise, vIsle.yx / 530.0 + 0.61, 0.0).r, g9 = metres / max(length(vec2(dFdx(n9), dFdy(n9))), 1e-5), j9 = metres / max(length(vec2(dFdx(m9), dFdy(m9))), 1e-5), sp9 = min(abs(n9 - 0.5) * g9, 0.6 * abs(m9 - 0.5) * j9);
+          trod9 = max((1.0 - smoothstep(0.7, 1.1 + soft9, sp9)) * min(1.0, 1.4 / (0.4 + metres)), 0.55 * smoothstep(0.53, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - smoothstep(80.0, 145.0, round9 + 30.0 * (mid - 0.5)));
+        }
       }
     }
     // snow lies where the stone gives it a hold: asked of every facet's own lean, crisp from near by
@@ -73,11 +76,11 @@ export const NORTH_GROUND = /* glsl */`
     snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
     snow = max(snow, 0.72 * smoothstep(0.34, 0.62, -cut.y + 0.55 * (fine - 0.5) + 0.8 * (heathN - 0.5)) * smoothstep(0.80, 0.55, steep) * smoothstep(60.0, 420.0, h));
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
-    float tide9 = h + 2.6 * (fine - 0.5) + 2.0 * (mid - 0.5), rim9 = 0.25 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(1.9 - rim9, 1.9 + rim9, tide9) * (1.0 - 0.8 * fall9);
-    if (h < 6.0) stone = mix(stone, mix(vec3(0.030, 0.034, 0.038), vec3(0.150, 0.190, 0.215), smoothstep(0.52, 0.66, fine + 0.4 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9));
+    float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = 0.5 + 1.7 * smoothstep(0.40, 0.62, heathN + 0.5 * (mid - 0.5)), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9) * (1.0 - 0.8 * fall9);
+    if (h < 6.0) stone = mix(stone, mix(vec3(0.046, 0.051, 0.056), vec3(0.230, 0.285, 0.315), smoothstep(0.42, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9));
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
     float blown = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
-    snow *= 1.0 - 0.80 * blown * smoothstep(0.52, 0.62, 0.5 + 0.80 * (cover.b - 0.505) + 0.25 * (fine - 0.5) + 0.55 * (mid - 0.5));
+    float close9 = 1.0 - smoothstep(0.35, 0.65, metres), bare9 = blown * smoothstep(0.52, 0.60, 0.5 + 0.60 * (cover.b - 0.505) + 0.45 * (fine - 0.5) + 0.60 * (mid - 0.5)); if (bare9 > 0.0) snow *= 1.0 - bare9 * mix(0.80, smoothstep(0.40, 0.56, soil.b + 0.5 * (fine - 0.5)), close9);
     // what the wind has cut into it: long low ridges, each lit on one side; from near by small ones across them, and the crust between, broken off in plates
     float ridge9 = 0.0, plate9 = 0.0;
     if (snow > 0.02 && metres < 12.0) {
@@ -89,8 +92,8 @@ export const NORTH_GROUND = /* glsl */`
         ridge9 += (0.5 + 1.7 * much9) * n9 * (a9 - b9); plate9 = n9 * much9 * (smoothstep(0.485, 0.515, a9 + 0.20 * (streak - 0.5) + 0.20 * (soil.b - 0.5)) - 0.5);
       }
       ridge9 *= (1.0 - 0.7 * smoothstep(0.12, 0.30, steep));
-      // (stones that stick out of it, a few together, on the backs of the ground and under the walls)
-      if (metres < 0.65) snow *= 1.0 - 0.9 * smoothstep(0.60, 0.68, 0.45 * soil.b + 0.55 * fine + 0.10 * spur + 0.45 * (mid - 0.5) + 0.35 * steep) * smoothstep(0.50, 0.60, soil.b) * (1.0 - smoothstep(0.35, 0.65, metres));
+      // (a stone sticks out of it here and there under the walls)
+      if (close9 > 0.0 && steep > 0.05) snow *= 1.0 - 0.9 * close9 * smoothstep(0.05, 0.16, steep) * smoothstep(0.66, 0.72, 0.40 * soil.b + 0.60 * fine + 0.35 * (mid - 0.5) + 0.25 * steep) * smoothstep(0.52, 0.60, soil.b);
     }
     vec3 white = vec3(0.532, 0.560, 0.604) * (0.88 + 0.12 * streak + 0.14 * mid) * (0.90 + 0.20 * big) * (1.0 + 0.06 * plate9 + 0.10 * clamp(ridge9, -1.0, 1.0));
     white *= mix(vec3(1.0), vec3(0.82, 0.91, 1.02), smoothstep(-0.05, -0.55, spur));      // (hollows see less of the sky's white and more of its blue)

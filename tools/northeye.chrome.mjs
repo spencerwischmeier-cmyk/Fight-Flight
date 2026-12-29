@@ -21,6 +21,11 @@ export const LOOKS = [
   { name: '15-silence', at: [1500, -2400], from: 150, off: 1900, over: 330, down: 7, in: 'white-silence' },
   { name: '16-overcast', at: [-1000, 1500], from: 225, off: 3200, y: 260, down: 2, in: 'overcast' },
   { name: '17-high-noon', at: [0, 0], from: 215, off: 7000, y: 2300, down: 16, in: 'the-cornice' },
+  { name: '19-berg-noon', at: [-4500, 2150], from: 215, off: 560, y: 75, down: 5, in: 'the-cornice' },
+  { name: '20-berg-swell', at: [-3180, 4350], from: 250, off: 620, y: 60, down: 3, in: 'long-swell' },
+  { name: '21-front-noon', at: [2300, -1250], from: 214, off: 760, y: 80, down: 2, in: 'the-cornice' },
+  { name: '22-bay-low', at: [-2150, 2960], from: 335, off: 330, y: 62, down: 12, in: 'the-cornice' },
+  { name: '23-tamed-light', at: [0, 0], from: 250, off: 3400, over: 120, down: 4, in: 'dawn' },
   { name: '18-glacier', at: [1400, -2600], from: 120, off: 1500, over: 160, down: 7, in: 'dawn' },
 ];
 if (process.argv[1]?.endsWith('northeye.chrome.mjs')) {
