@@ -100,7 +100,8 @@ void main() {
     float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); if ((textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0 > 13.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (one that was sent past its bank stood by itself in the river)
    
     // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
-    if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
+    float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); bool up0 = fract(own.x * 11.7 + own.z * 5.1) < 0.5; if (top0 - foot0 < (up0 ? 16.0 : own.y < 0.18 ? -9.0 : 8.0)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (where no forest stands behind them they were a row of dots along a beach: one in six is enough)
+    if (up0) { at -= g * (9.0 + 14.0 * own.y); hung = mix(foot0, top0, 0.24 + 0.46 * own.y); } }
 #endif
   float ground = hung > -1e3 ? hung : landAt(at);
 #ifdef LISTED
