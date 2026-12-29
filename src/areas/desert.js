@@ -154,9 +154,10 @@ const WORDS = /* glsl */`
     float run1 = uBlown * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
-      open *= 1.0 - 0.80 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
+      open *= 1.0 - 0.72 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
       float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.12 * white + 0.14 * (1.0 - w.y)) * (1.0 - 0.60 * from1));
+      gloss = max(gloss, 0.55 * white * late1);      // (salt is damp when the sun is low: it shines toward it)
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
     }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
@@ -214,7 +215,7 @@ ${FLARES.map((q, i) => `
 
 const LIGHT = /* glsl */`
   // (what the sun does not reach: the sky lights it, blue, and from the sun's side of the sky more than from the other; deep in a canyon the red walls light it)
-  { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.72, 0.92, 1.30), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
+  { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.86, 0.96, 1.16), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
 `;
 
@@ -244,7 +245,7 @@ export const AREA = {
   ways: [{ kind: 'road', line: [[-11000, -9800], ...ROADS[0].pts.slice().reverse(), ...ROADS[3].pts.slice(1)] }, { kind: 'pipe', line: ROADS[2].pts }, { kind: 'rail', line: RAIL }],
   scatter: [
     { kind: 'bush', colour: [0.105, 0.120, 0.044], per: 16, reach: 480, size: [1.4, 3.8], where: (x, z, h, slope) => { const q = byPool(x, z); if (q < 330) return 0.55 * smooth(250, 150, q) * smooth(48, 80, q) * smooth(-0.35, 0.2, noise(x / 130, z / 130 + 8)); canyonAt(x, z, c0); if (Math.abs(c0.side) > 400 || c0.along < 60 || slope > 0.5) return 0; const r = Math.abs(c0.side - meander(c0.along)); return smooth(105, 55, r) * smooth(34, 50, r) * 0.95; } },      // (green along the river)
-    { kind: 'bush', colour: [0.165, 0.158, 0.082], per: 13, reach: 370, size: [0.8, 3.3], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 || inRiver(x, z) || trodden(x, z) ? 0 : (0.16 + 0.42 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.8 * smooth(0.17, 0.29, water(x, z)) * smooth(0.46, 0.34, water(x, z))) * (0.35 + 0.65 * smooth(500, 1700, Math.hypot(x + 11460, z + 9430))) },
+    { kind: 'bush', colour: [0.092, 0.084, 0.044], per: 13, reach: 370, size: [0.8, 3.6], where: (x, z, h, slope) => slope > 0.4 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.3 || inRiver(x, z) || trodden(x, z) ? 0 : (0.20 + 0.48 * smooth(-0.2, 0.35, noise(x / 700, z / 700 + 44) + 0.5 * noise(x / 190, z / 190 + 4)) + 0.8 * smooth(0.17, 0.29, water(x, z)) * smooth(0.46, 0.34, water(x, z))) * (0.35 + 0.65 * smooth(500, 1700, Math.hypot(x + 11460, z + 9430))) },
     { kind: 'tuft', colour: [0.40, 0.300, 0.150], per: 8, reach: 256, size: [0.5, 1.3], where: (x, z, h, slope) => slope > 0.35 || h < 3 || saltOut(x, z) < 90 || duneIn(x, z) > 0.2 || inRiver(x, z) || trodden(x, z) ? 0 : 0.75 * smooth(0.0, 0.40, noise(x / 330 + 60, z / 330) + 0.5 * noise(x / 95, z / 95 + 14)) },      // (dry grass, pale as straw, in drifts)
     { kind: 'stone', per: 42, reach: 420, size: [0.5, 3.6], where: (x, z, h, slope) => saltOut(x, z) < 0 || duneIn(x, z) > 0.3 || h < 1 || inRiver(x, z) || trodden(x, z) ? 0 : 0.1 + 0.7 * smooth(0.12, 0.4, slope) * smooth(0.95, 0.5, slope) + 0.3 * bareness(x, z) },
   ],
