@@ -5,7 +5,7 @@ export const FIGURES = {
   'ironwake': 'art/holo-ironwake-32515956.bin',
   'hollowtide': 'art/holo-hollowtide-9c8cdb62.bin',
   'patience': 'art/holo-patience-362b7592.bin',
-  'ferryman': 'art/holo-ferryman-1a106e9c.bin',
+  'ferryman': 'art/holo-ferryman-2406c69d.bin',
   'stairkeeper': 'art/holo-stairkeeper-547dffb3.bin',
   'morrow': 'art/holo-morrow-39c7821d.bin',
   'fighter': 'art/holo-fighter-e618def1.bin',

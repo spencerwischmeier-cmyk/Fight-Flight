@@ -36,8 +36,9 @@ const GREAT = {
       weak: named(p, { turret: 'Guns', launcher: 'Guns', crane: 'Cranes', plate: 'Plates', engine: 'Engines', core: 'The furnace' }) };
   },
   async ferryman() {
-    const { sets } = await import(path.join(root, 'tools/ferryview-sets.mjs')), Y = await src('ferryman-shape.js'); void Y;
-    return { list: sets.three().list, weak: [...named(Y.PARTS, { turret: 'Guns', launcher: 'Launchers', radar: 'Arms', engine: 'Wheels' })] };
+    const { sets } = await import(path.join(root, 'tools/ferryview-sets.mjs')), Y = await src('ferryman-shape.js');
+    const list = sets.three().list, man = list.findIndex(([g]) => g.attributes.position.count === Y.buildStoneMan().attributes.position.count); list[man][2] = 'whole';
+    return { list, most: 30000, weak: [...named(Y.PARTS, { turret: 'Guns', launcher: 'Launchers', radar: 'Arms', engine: 'Wheels' })] };
   },
   // (his thirteen carriages stand in a bend, as on a mountain: straight he is a line and no more. His gun is up)
   async stairkeeper() {
@@ -80,9 +81,9 @@ const LARGE = { ...Object.fromEntries(DUELS.map(d => [`rival-${d.rival.aircraft}
 
 // ---- the work: one skin, out of sight away, thinned, light, edges
 const { thin } = await src('friend-shape.js');
-function gather(list) {
+function gather(list, marks = []) {
   const P = [], v = new THREE.Vector3(); let lost = 0;
-  for (const [g0, at] of list) { const g = g0.index ? g0.toNonIndexed() : g0, A = g.attributes.position, n = g.index ? 0 : A.count - A.count % 3; for (const m of Array.isArray(at) ? at : [at]) { const f = m.determinant() < 0; for (let t = 0; t < n; t += 3) { const q = [0, 1, 2].map(k => v.fromBufferAttribute(A, t + k).applyMatrix4(m).toArray()); if (f) q.reverse(); if (q.flat().some(x => !Number.isFinite(x))) { lost++; continue; } P.push(...q[0], ...q[1], ...q[2]); } } }
+  for (const [g0, at, how] of list) { const g = g0.index ? g0.toNonIndexed() : g0, A = g.attributes.position, n = g.index ? 0 : A.count - A.count % 3; for (const m of Array.isArray(at) ? at : [at]) { const f = m.determinant() < 0; for (let t = 0; t < n; t += 3) { const q = [0, 1, 2].map(k => v.fromBufferAttribute(A, t + k).applyMatrix4(m).toArray()); if (f) q.reverse(); if (q.flat().some(x => !Number.isFinite(x))) { lost++; continue; } P.push(...q[0], ...q[1], ...q[2]); marks.push(how === 'whole' ? 1 : 0); } } }
   if (lost) console.log('  not numbers:', lost); return P;
 }
 // (nose along +x, one unit long, its middle at nought)
@@ -107,8 +108,8 @@ const faceN = (pos, tri) => { const N = new Float32Array(tri.length), A = new Fl
 function hidden(pos, tri) { const { N } = faceN(pos, tri), pts = [], nor = [], n = tri.length / 3; for (const s of [1, -1]) for (const w of [[1 / 3, 1 / 3], [0.7, 0.15], [0.15, 0.7], [0.15, 0.15]]) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { pts.push(pos[tri[i * 3] * 3 + k] * (1 - w[0] - w[1]) + pos[tri[i * 3 + 1] * 3 + k] * w[0] + pos[tri[i * 3 + 2] * 3 + k] * w[1]); nor.push(N[i * 3 + k] * s); } const { ao } = light(pos, tri, pts, nor, { N: 640, sides: 110 }), out = []; for (let i = 0; i < n; i++) { let f = 0, b = 0; for (let k = 0; k < 4; k++) { f = Math.max(f, ao[i + n * k]); b = Math.max(b, ao[i + n * (k + 4)]); } if (Math.max(f, b) > 0.012) { if (b > f + 0.05 && f < 0.012) out.push(tri[i * 3], tri[i * 3 + 2], tri[i * 3 + 1]); else out.push(tri[i * 3], tri[i * 3 + 1], tri[i * 3 + 2]); } } return out; }
 
 function make({ list, weak = [], most = 24000, edges = 9000 }) {
-  const P = gather(list), at = level(P), all = P.length / 9; let { pos, tri } = weld(P, 4e-5); const met = tri.length / 3; tri = hidden(pos, tri); const kept = tri.length / 3;
-  if (kept > most) { const w = weld(tri.flatMap(i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), 6e-4), g = thin(Float64Array.from(w.pos, v => v * 20), w.tri, new Array(w.tri.length / 3).fill(0), most); let r; do r = g.next(); while (!r.done); const Q = []; for (const i of r.value.tri) for (let k = 0; k < 3; k++) Q.push(r.value.pos[i * 3 + k] / 20); ({ pos, tri } = weld(Q, 4e-5)); }
+  const marks = [], P = gather(list, marks), at = level(P), all = P.length / 9; let { pos, tri } = weld(P, 4e-5); const met = tri.length / 3; tri = hidden(pos, tri); const kept = tri.length / 3, spare = new Set(); if (marks.includes(1)) { const W = weld(P.filter((_, i) => marks[Math.floor(i / 9)]), 4e-5).pos, K = new Set(); for (let i = 0; i < W.length; i += 3) K.add(`${Math.round(W[i] * 25000)},${Math.round(W[i + 1] * 25000)},${Math.round(W[i + 2] * 25000)}`); for (let t = 0; t < tri.length; t += 3) if ([0, 1, 2].every(k => { const v = tri[t + k] * 3; return K.has(`${Math.round(pos[v] * 25000)},${Math.round(pos[v + 1] * 25000)},${Math.round(pos[v + 2] * 25000)}`); })) spare.add(t / 3); }
+  if (kept > most) { const own = [], rest = []; for (let t = 0; t < tri.length; t++) (spare.has(Math.floor(t / 3)) ? own : rest).push(pos[tri[t] * 3], pos[tri[t] * 3 + 1], pos[tri[t] * 3 + 2]); const w = weld(rest, 6e-4), g = thin(Float64Array.from(w.pos, v => v * 20), w.tri, new Array(w.tri.length / 3).fill(0), Math.max(400, most - own.length / 9)); let r; do r = g.next(); while (!r.done); const Q = own; for (const i of r.value.tri) for (let k = 0; k < 3; k++) Q.push(r.value.pos[i * 3 + k] / 20); ({ pos, tri } = weld(Q, 4e-5)); }
   // corners: a normal for each group of faces that meet there without an edge between them
   const { N, A } = faceN(pos, tri), n = tri.length / 3, round = Array.from({ length: pos.length / 3 }, () => []); for (let i = 0; i < n * 3; i++) round[tri[i]].push(i); const SOFT = Math.cos(33 * Math.PI / 180), V = [], NN = [], idx = new Uint32Array(n * 3), own = new Map();
   for (let i = 0; i < n * 3; i++) { const f = (i / 3) | 0; let x = 0, y = 0, z = 0; for (const j of round[tri[i]]) { const g = (j / 3) | 0; if (N[f * 3] * N[g * 3] + N[f * 3 + 1] * N[g * 3 + 1] + N[f * 3 + 2] * N[g * 3 + 2] > SOFT) { x += N[g * 3] * A[g]; y += N[g * 3 + 1] * A[g]; z += N[g * 3 + 2] * A[g]; } } const l = Math.hypot(x, y, z) || 1, q = [x / l, y / l, z / l], key = `${tri[i]},${q.map(v => Math.round(v * 24))}`; let id = own.get(key); if (id === undefined) { own.set(key, id = V.length / 3); V.push(pos[tri[i] * 3], pos[tri[i] * 3 + 1], pos[tri[i] * 3 + 2]); NN.push(...q); } idx[i] = id; }

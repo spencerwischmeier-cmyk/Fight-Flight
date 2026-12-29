@@ -57,14 +57,14 @@ float key=clamp(dot(n,vec3(-.46,.66,-.59)),0.,1.),up=clamp(.5-.62*n.y,0.,1.),sid
 vec3 c=uCol*(.010+a*(.035+.21*key*key+.03*side))+uHot*(a*key*key*key*key*key*.17+rim*(.07+.30*vA));c+=vec3(.03,.34,.42)*up*up*a*.34;
 float w=fwidth(vW.y),l=.5+.5*sin(vW.y*1650.),f=1.-smoothstep(.0008,.0022,w);c*=1.-.20*l*f;
 float s=fract(uT*.13)*1.7-.35,d=(vH/max(uHigh,1e-4)-s);c+=uHot*(exp(-abs(d)*46.)*.55+smoothstep(-.42,0.,d)*step(d,0.)*.07)*(.25+.75*a)*step(uHigh,8.);
-c+=uHot*exp(-edge*26.)*1.5*step(uShow,.999);c=mix(c,vec3(2.9,1.65,.62)*(.10+.62*a*(.35+.65*key)+.6*rim),vC*(.72+.20*sin(uT*7.)));
+c+=uHot*exp(-edge*26.)*1.5*step(uShow,.999);c=mix(c,vec3(3.1,1.42,.34)*(.16+.62*a*(.35+.65*key)+.6*rim),vC*(.72+.20*sin(uT*7.)));
 float o=uSolid*uOn;gl_FragColor=vec4(c*uOn,o);}`;
-const EDGE_V = 'attribute vec4 ia,ib;uniform vec2 uRes;uniform float uW,uPx;varying float vS,vK,vH;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(ia.xyz,1.),b=projectionMatrix*modelViewMatrix*vec4(ib.xyz,1.),p=mix(a,b,position.y);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(d);d/=max(l,1e-4);vS=position.x;vK=mix(ia.w,ib.w,position.y)*smoothstep(1.2,7.,l);vH=mix(ia.y,ib.y,position.y);p.xy+=vec2(-d.y,d.x)*position.x*max(uW,uPx)/uRes*p.w;p.z-=.0012*p.w;gl_Position=p;}';
-const EDGE_F = 'precision highp float;varying float vS,vK,vH;uniform vec3 uHot;uniform float uOn,uShow,uHigh;void main(){float e=uShow*1.08-vH/max(uHigh,1e-4);if(e<0.)discard;float a=(1.-smoothstep(.3,1.,abs(vS)))*vK*uOn;gl_FragColor=vec4(uHot*a*(.62+2.*exp(-e*20.)*step(uShow,.999)),a*.3);}';
+const EDGE_V = 'attribute vec4 ia,ib;uniform vec2 uRes;uniform float uW,uPx;varying float vS,vK,vH;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(ia.xyz,1.),b=projectionMatrix*modelViewMatrix*vec4(ib.xyz,1.),p=mix(a,b,position.y);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(d);d/=max(l,1e-4);vS=position.x;vK=mix(ia.w,ib.w,position.y)*smoothstep(1.5,11.,l);vH=mix(ia.y,ib.y,position.y);p.xy+=vec2(-d.y,d.x)*position.x*max(uW,uPx)/uRes*p.w;p.z-=.0012*p.w;gl_Position=p;}';
+const EDGE_F = 'precision highp float;varying float vS,vK,vH;uniform vec3 uHot;uniform float uOn,uShow,uHigh,uBright;void main(){float e=uShow*1.08-vH/max(uHigh,1e-4);if(e<0.)discard;float a=(1.-smoothstep(.3,1.,abs(vS)))*vK*uOn;gl_FragColor=vec4(uHot*a*(uBright+2.*exp(-e*20.)*step(uShow,.999)),a*.25);}';
 const HOT = c => { const m = Math.max(...c), w = c[0] === m ? [0.34, 0.19, 0.075] : [0.16, 0.24, 0.30]; return c.map((x, i) => x * 0.6 + m * w[i]); }, V3 = c => new THREE.Vector3(...c);
 export function looks(col, u, o = {}) {
   const uCol = { value: V3(col) }, uHot = { value: V3(HOT(col)) }, uOn = { value: 0 }, uShow = { value: 1 }, uHigh = { value: o.high ?? 1 }, uWeak = { value: Array.from({ length: MOST }, () => new THREE.Vector4(9, 9, 9, 0.01)) }, uCall = { value: 0 };
   const body = new THREE.ShaderMaterial({ vertexShader: BODY_V, fragmentShader: BODY_F, uniforms: { uT: u.uT, uCol, uHot, uOn, uShow, uHigh, uWeak, uCall, uSolid: { value: o.solid ?? 0.93 } }, side: THREE.DoubleSide, ...GLOW, depthWrite: true });
-  const edge = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uRes: u.uRes, uPx: u.uPx, uW: { value: o.w ?? 0.85 }, uHot, uOn, uShow, uHigh }, side: THREE.DoubleSide, ...GLOW });
+  const edge = new THREE.ShaderMaterial({ vertexShader: EDGE_V, fragmentShader: EDGE_F, uniforms: { uRes: u.uRes, uPx: u.uPx, uW: { value: o.w ?? 0.6 }, uBright: { value: o.bright ?? 0.5 }, uHot, uOn, uShow, uHigh }, side: THREE.DoubleSide, ...GLOW });
   return { body, edge, uCol, uHot, uOn, uShow, uHigh, uWeak, uCall, hue(c) { uCol.value.set(...c); uHot.value.set(...HOT(c)); } };
 }
