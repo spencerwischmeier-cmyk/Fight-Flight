@@ -137,7 +137,7 @@ export class Bells extends High {
 
   // ---- the bells: a stroke every few seconds for each wind something comes from; the mark stands where it was when it rang
   _sound(name, pos, gain = 1, ref = 1500, rate = 1) { try { game.sound?.play?.(name, { pos, gain, ref, rate }); } catch { /* only a sound */ } }
-  _ring(i, gain = 1) { const T = this.thing('bells'), q = T?.at?.(i); T?.ring?.(i); if (q && Number.isFinite(q.x)) this.world(q.x, q.z, q.y, _w); else this.world(-9800, -2400, 1950, _w); this._sound(i === 8 ? 'ninthBell' : 'monkBell', _w, gain, 5200, i === 8 ? 1 : 0.84 * 2 ** ((i * 3 % 8) / 12)); }
+  _ring(i, gain = 1) { const T = this.thing('bells'), q = T?.at?.(i); T?.ring?.(i); if (q && Number.isFinite(q.x)) this.world(q.x, q.z, q.y, _w); else this.world(-9800, -2400, 1950, _w); this._sound('monkBell', _w, gain, 5200, i === 8 ? 0.56 : 0.84 * 2 ** ((i * 3 % 8) / 12)); }          // (one stroke of the studio's; the great one is the same, slower and deeper)
   _tolls(dt) {
     const late = this.pick({ easy: 3.4, normal: 4.6, hard: 6 }); for (const g of this.gliders) { if (!g.on || g.state !== 'air' || g.seen) continue; if ((g.toll -= dt) > 0) continue; const first = !g.rung; g.toll = late; g.rung = true; this._ring(g.wind); let T = this.tolls.find(q => q.g === g); if (!T) this.tolls.push(T = { g }); const m = this.map(g.pos, {}); T.x = m.x; T.z = m.z; T.y = g.pos.y; if (first && this.C.now > (this.sayT ?? 0)) { this.sayT = this.C.now + 5; this.tell.toast(`A bell: ${this._side(g.pos)}`, 'bad'); } }
     for (let i = this.tolls.length - 1; i >= 0; i--) { const g = this.tolls[i].g; if (!g.on || g.state !== 'air' || g.seen) { this.tolls.splice(i, 1); } }
