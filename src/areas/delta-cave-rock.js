@@ -69,10 +69,10 @@ uniform sampler2D uNoise; uniform vec3 uDayIn; uniform float uOut, uShut;
 varying vec3 vWorld, vNormal1, vWay; varying vec4 vLit;
 void main() {
   float edge = vLit.a + 0.22 * (texture2D(uNoise, vWorld.xy / 60.0).r - 0.5) + 0.12 * (texture2D(uNoise, vWorld.zy / 17.0).g - 0.5); if (edge > 0.93) discard;
-  float rim = smoothstep(0.62, 0.92, edge); vec3 col = mix(vec3(0.0035, 0.0034, 0.0032) + vec3(0.030, 0.016, 0.006) * (1.0 - smoothstep(0.0, 0.55, edge)) * step(3000.0, uOut), uDayIn * 0.075 * (0.6 + 0.8 * texture2D(uNoise, vWorld.xy / 23.0).r), rim);
+  float rim = smoothstep(0.62, 0.92, edge); vec3 col = mix(vec3(0.0035, 0.0034, 0.0032) + vec3(0.030, 0.016, 0.006) * (1.0 - smoothstep(0.0, 0.55, edge)) * step(3000.0, uOut), mix(uDayIn, vec3(dot(uDayIn, vec3(0.30, 0.45, 0.25))), 0.7) * 0.085 * (0.6 + 0.8 * texture2D(uNoise, vWorld.xy / 23.0).r), rim);
   if (uShut > 0.0) {      // (it has fallen in: broken stone up to two thirds of it, black over that)
     float a1 = texture2D(uNoise, vWorld.xy / 118.0 + 0.2).r, b1 = texture2D(uNoise, vec2(vWorld.x * 0.8 + vWorld.y * 0.6, vWorld.y * 0.8 - vWorld.x * 0.6) / 29.0).g, heap = 0.62 * a1 + 0.38 * b1;
-    col = mix(col, uDayIn * vec3(0.110, 0.104, 0.092) * (0.25 + 1.5 * smoothstep(0.36, 0.66, heap)), uShut * smoothstep(0.80, 0.62, vWay.z + 0.9 * (a1 - 0.5))); }
+    col = mix(col, dot(uDayIn, vec3(0.30, 0.45, 0.25)) * vec3(0.112, 0.112, 0.108) * (0.25 + 1.5 * smoothstep(0.36, 0.66, heap)), uShut * smoothstep(0.80, 0.62, vWay.z + 0.9 * (a1 - 0.5))); }
   gl_FragColor = vec4(col, 1.0);
 }`;
 const LAMP_VERT = /* glsl */`
@@ -142,15 +142,16 @@ export function* buildCave(kit) {
   const drops = new T.InstancedBufferAttribute(new Float32Array(BOULDERS * 4), 4), hows = new T.InstancedBufferAttribute(new Float32Array(BOULDERS * 4), 4); bg.setAttribute('aDrop', drops); bg.setAttribute('aHow', hows); bg.instanceCount = BOULDERS; let nth = 0, lastDrop = -99; stays(drops); stays(hows);
   const stones = hang(new T.Mesh(bg, kit.use(new T.ShaderMaterial({ name: 'cave stones', vertexShader: ROCK_VERT, fragmentShader: ROCK_FRAG, uniforms: pick }))), 'stones that come down');
   // Seen only from in it, and its door only from before it. While he is in the hall the mountain's shadow lies on him and on all that is in there
+  let F0 = null; const dim = on => { const F = game.jet?.far; if (!F?.uSmokeSun) return; if (on) F0 = [F.uSmokeSun.value.clone(), F.uSmokeSky.value.clone()]; else if (F0) { F.uSmokeSun.value.copy(F0[0]); F.uSmokeSky.value.copy(F0[1]); F0 = null; } };          // (smoke in there has the lamps' light and not the day's)
   let shade = false, clock = 0; const mid = caveAt(700);
   kit.each((camera, time) => {
     const c = camera.position, x = wrap(c.x - MID), z = wrap(c.z - MID), q = alongCave(x, z, 40), in1 = !!q && q.s > -40 && q.s < LONG + 100 && c.y < floorAt(q.s) + highAt(q.s) + 30, D = uDay(u, own.uDayIn.value);
     rock.visible = glow.visible = in1; clock = own.uFallT.value = time % 5000; stones.visible = in1 && clock - lastDrop < 10 && clock >= lastDrop; veil.visible = in1 && q.s < 1100; const e = caveAt(LONG + 60, 0, at); door.visible = !in1 && (x - e.x) * e.dx + (z - e.z) * e.dz > 0 && Math.hypot(x - e.x, z - e.z) < 7000;
     own.uGoes.value = time % 1000; if (game.scenery && Math.abs(x - IN[0]) < 6000) { const d = Math.hypot(x - IN[0], c.y - 130, z - IN[1]); game.scenery.falls = Math.max(0, 1 - d / 3200) ** 2 * (in1 ? 0.75 : 1); }          // (how loud it is: src/audio.js)
     own.uBeat.value = 0.55 + 0.45 * Math.sin(time * 5.2) ** 2; void D;
-    if (cave.inside && cave.s > 30 && cave.s < LONG - 10) { shade = true; castBig({ x: mid.x + MID + 700, y: 330, z: mid.z + MID, dx: 1, dz: 0, long: 1300, wide: 1100, high: 90, k: 0.94 * Math.min(1, (cave.s - 30) / 90, (LONG - 10 - cave.s) / 120) }); } else if (shade) { shade = false; castBig(null); }
+    if (cave.inside && cave.s > 30 && cave.s < LONG - 10) { if (!shade) dim(true); shade = true; if (F0) { const k = 1 - 0.95 * Math.min(1, (cave.s - 30) / 90, (LONG - 10 - cave.s) / 120), r = own.uRed.value, F = game.jet.far; F.uSmokeSun.value.copy(F0[0]).multiplyScalar(k); F.uSmokeSky.value.copy(F0[1]).multiplyScalar(k * 0.5); const q = F.uSmokeSky.value; q.x += (1 - k) * 0.20; q.y += (1 - k) * (0.135 - 0.10 * r); q.z += (1 - k) * (0.085 - 0.07 * r); } castBig({ x: mid.x + MID + 700, y: 330, z: mid.z + MID, dx: 1, dz: 0, long: 1300, wide: 1100, high: 90, k: 0.94 * Math.min(1, (cave.s - 30) / 90, (LONG - 10 - cave.s) / 120) }); } else if (shade) { shade = false; dim(false); castBig(null); }
   });
-  kit.later(() => { if (shade) castBig(null); cave.inside = false; });
+  kit.later(() => { if (shade) { dim(false); castBig(null); } cave.inside = false; });
   kit.scenery.cave = { at: caveAt, along: (x, z) => alongCave(wrap(x - MID), wrap(z - MID)), get inside() { return cave.inside; }, get s() { return cave.s; }, long: LONG, nave: NAVE, heart: HEART, out(s) { own.uOut.value = s; }, from(s) { own.uFrom.value = s; }, red(k) { own.uRed.value = k; }, shut() { own.uShut.value = 1; }, whole() { own.uShut.value = 0; own.uFrom.value = -1e4; own.uOut.value = 9999; own.uRed.value = 0; hows.array.fill(0); hows.needsUpdate = true; },
     drop(s, side, size) { const p = caveAt(s, side, at), i = nth = (nth + 1) % BOULDERS; drops.setXYZW(i, p.x, p.roof - 2, p.z, Math.exp(-(LONG - s) / 260)); hows.setXYZW(i, size, clock, 1 + 2.4 * Math.random(), p.floor); drops.needsUpdate = hows.needsUpdate = true; lastDrop = clock; }, thin(k) { own.uThin.value = k; }, meshes: { rock, veil, door, glow } };
 }

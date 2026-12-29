@@ -21,7 +21,7 @@ export class Veil extends Reed {
   // asleep (no reach) or awake
   sleep(r, on = true) { const e = r.e; if (on === !!r.sleeps) return; r.sleeps = on; if (on) { r.k0 = e.k; e.k = { ...e.k, gunRange: 0, flakRange: 0, mslRange: 0 }; } else if (r.k0) e.k = r.k0; }
   // The clouds that fall, rise and hang (src/north-white.js: white in the sun, blue in the shade), if there is a page: `look: 'snow'` in the mission's data
-  get air() { if (this.view === undefined) { this.view = this.tell.north?.(this.m) ?? null; if (!this.view && this.C.now < (this.airT ?? 0) + 2) this.view = undefined; this.airT ??= this.C.now; } return this.view?.falls ?? null; }
+  get air() { if (!this.view && this.t > (this.airT ?? -1)) { this.airT = this.t + 1; this.view = this.tell.north?.(this.m) ?? null; } return this.view?.falls ?? null; }          // (asked again every second until it has come)
   smoke(p, k = 1, up = 9) { const C = this.C; C._spawn?.(Math.random() < 0.3 ? 'fire' : 'soot', p, 2 * Math.random(), up, 1, 3.2, 4 * k, 17 * k); }
   release() { super.release(); this.view?.remove?.(); this.view = null; for (const r of this.own) { if (r.hid) { r.hid = false; r.e.alive = !r.dead; } if (r.e.alive) this.C.remove?.(r.e); } this.own.length = 0; }
 }

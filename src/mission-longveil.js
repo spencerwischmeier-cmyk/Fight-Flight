@@ -119,7 +119,7 @@ export class LongVeil extends Veil {
     const P = this.C.player, c = cave; if (P.dead) { this.was1 = c.inside && c.s > 60; return; }
     const in1 = c.inside && c.s > 20 && c.s < LONG - 20;
     if (in1 && !this.inS) { this.inS = true; this.leg = 'out'; this.passes++; this.wet = 1; this.tell.boom?.(P.pos, 0.6, 'waterfall'); this._splash(); if (this.passes === 2) for (const r of this.guns) this.sleep(r, false); }
-    if (!in1 && this.inS) { this.inS = false; if (c.s > 1500) { this.outs = (this.outs ?? 0) + 1; this.leg = 'round'; this.tell.toast(this.phase < 5 ? 'Out! Round to the right, and in again' : 'Out!', 'good'); this._waiting(); } else this.leg = 'round'; }
+    if (!in1 && this.inS) { this.inS = false; if (c.s > 1500) { this.outs = (this.outs ?? 0) + 1; this.leg = 'round'; this.tell.toast(this.phase < 5 ? 'Out! Round, and in again' : 'Out!', 'good'); this._waiting(); } else this.leg = 'round'; }
     if (this.leg === 'round') { const q = this.here(V(-4150, -8950).x, V(-4150, -8950).z, 0, _v), d = this.here(IN.x, IN.z, 0, _w), F = P.fwd, l = this.far(d); if (this.far(q) < 900 || (l > 1100 && l < 3600 && P.pos.z > d.z && Math.abs(P.pos.x - d.x) < 0.45 * (P.pos.z - d.z) && ((d.x - P.pos.x) * F.x + (d.z - P.pos.z) * F.z) / l > 0.8)) this.leg = 'in'; }
     else if (this.leg === 'in' && !in1) { const d = this.here(IN.x, IN.z, 0, _w); if (P.pos.z < d.z - 260 || (this.far(d) > 5200)) this.leg = 'round'; }
   }
