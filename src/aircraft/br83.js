@@ -98,7 +98,7 @@ export function* steps({ far = false } = {}) {
   const line = (a, b, n, k) => spread(a, b, n).map(z => [fus(z).w + k, z]), stab = s => { const st = featherAt(1, f0)(s); return [[st.le[0], st.le[2]], [st.te[0], st.te[2]]]; }, [r0, r1] = stab(0.1), [t0, t1] = stab(f0.reach);
   out.paint = {
     fus, NOSE_Z, TAIL_Z, WING: [[1.4, LE(1.4)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.18, TE(3.18)], [1.4, TE(1.4)]], wingFull: [[1.0, LE(1.0)], [1.95, LE(1.95)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [1.5, TE(1.5)], [1.0, TE(1.0)]],
-    STAB: [r0, t0, t1, r1], stabHinge: [[1.2, f0.pivot], [2.6, f0.pivot + 1.2]], TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.35, z: 2.75, tx: 3.35, tz: 3.0 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.045, 10), finish: 'smooth', radome: false,
+    STAB: [r0, t0, t1, r1], stabHinge: [[1.2, f0.pivot], [2.6, f0.pivot + 1.2]], TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 3.35, z: 2.75, tx: 3.35, tz: 3.0 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.03, 10), finish: 'smooth', radome: false,
     tally: { from: -2.2, to: -0.9, at: z => [-0.45, topY(z, -0.45)] },
     zones: [
       // the walls of the slot, laid flat beside the nose: bare metal, blued by every bolt that has gone between them, most of all by the muzzle; the rails polished
