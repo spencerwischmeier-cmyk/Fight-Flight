@@ -115,7 +115,7 @@ vec3 skyLow(vec2 d, float e) {
 #endif
 #ifdef NORTH
 attribute float aIce;        // how much of the ground here is ice
-varying float vIce;
+varying float vIce, vHeath;    // (vHeath: a slow wave of noise, one for some hundred metres of ground: asked at the corners of the mesh)
 #endif
 void main() {
 #ifdef NORTH
@@ -180,6 +180,9 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #endif
 #ifndef STRUCT
   vIsle = position.xz;
+#ifdef NORTH
+  vHeath = textureLod(uNoise, (wp.xz + wp.y * vec2(0.30, 0.20)) / 870.0 + 0.37, 3.2).r;
+#endif
   vSlow = vec2(textureLod(uNoise, wp.xz / 2900.0, 1.0).r, textureLod(uNoise, wp.xz / 2300.0 + 0.61, 1.0).r);
   vec3 sky0 = min(skyLow(uSunAz, 0.0997), vec3(0.4)), sky1 = min(skyLow(vec2(-uSunAz.y, uSunAz.x), 0.0997), vec3(0.4)), sky2 = min(skyLow(-uSunAz, 0.0997), vec3(0.4));
   vSkyA = sky1; vSkyB = 0.5 * (sky0 - sky2); vSkyC = 0.5 * (sky0 + sky2) - sky1;
@@ -295,7 +298,7 @@ uniform float uLamps;
 #endif
 #endif
 #ifdef NORTH
-varying float vIce;
+varying float vIce, vHeath;
 ${NORTH_PARS}#endif
 #if !defined(TOWN) && !defined(NORTH) && !defined(GORGE) && !defined(STRUCT)
 #define WILD                         // (an island without a town: woods where it has a picture of its slopes, which of these only Kiln Head has)
@@ -391,21 +394,21 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #else
   const bool onField = false;
 #endif
-  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); toSun = cover;
-#ifndef NORTH
-    float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); if (k9 > 0.0) toSun = mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9);
-#endif
-  }      // (nothing stands on a sheer wall)
+  vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
+#ifdef NORTH
+  float tuft = 0.0; if (steep < 0.55 && metres < 0.65) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * (1.0 - smoothstep(0.35, 0.65, metres));      // (nothing grows there: of all that follows only the broken stone is asked for, from near by)
+#else
+  if (steep < 0.55 && !onField) { cover = textureGrad(uCover, cu, goX, goY); float near2 = 2.4 - 1.7 * uEase, k9 = 1.0 - smoothstep(0.6 * near2, near2, metres); toSun = k9 > 0.0 ? mix(cover, textureGrad(uCover, cu + sunward, goX, goY), k9) : cover; }      // (nothing stands on a sheer wall)
   float tuft = cover.g - 0.469;
   // photographs of the ground itself (land-worn.js, art/soil-2.webp): tussocks and stones at their own size from low down, and once more four times as
   // large, where a pixel has outgrown them
-  vec4 soil = vec4(0.5); vec2 sq = vec2(cu.y, -cu.x);
   if (steep < 0.55 && !onField && metres < 3.2) {
     float small1 = 0.0, large1 = 0.0; if (metres < 0.65) small1 = 1.0 - smoothstep(0.35, 0.65, metres); else large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.321928)) - 0.5) * large1;
     tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
+#endif
   float bedRim = fwidth(worn.b) / metres;
   float dryK = smoothstep(-0.4, 1.2, h); float level1 = smoothstep(0.015, 0.20, abs(dot(rd, Ng))); tuft *= dryK * (0.45 + 0.55 * level1);       // (no tussocks on the bed of the sea; and seen level, light and dark are drawn out into streaks: less of them there)
   vec2 bump = vec2(fine - 0.5, mid - 0.5) * (0.3 + 0.7 * dryK); bump.x += 0.35 * dryK * (cover.g - toSun.g) * mix(0.30, 1.0, smoothstep(0.10, 0.50, metres));      // (close to, the drawn tussocks are bigger than their own picture is fine: every slope was strewn with the same black commas)
@@ -419,6 +422,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   if (!onField) { float upHill = steep + (mid - 0.5) * 0.20 + 0.03 * tuft; if (h > 650.0) upHill += 0.22 * smoothstep(650.0, 1250.0, h); rocky = max(uBare, smoothstep(0.21, 0.33, upHill)); }
   // where the shore is a beach, and where rock and boulders go down into the water (an atoll is all beach, the airfield's shore too)
   float beach = 1.0;
+#ifndef NORTH
   bool byWater = h < 14.0 && !onField;      // (higher up there is no shore of any kind)
   if (byWater && uWornK > 0.0) beach = smoothstep(0.47, 0.55, vSlow.y + 0.22 * (mid - 0.5) - 0.5 * steep);
 #ifdef BASE
@@ -428,6 +432,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   float low = 0.0; if (byWater) low = (1.0 - smoothstep(mix(1.2, 3.0, beach), mix(3.8, 6.5, beach), h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
   float sandy = low * beach;
   float damp = smoothstep(0.05, -0.65, spur);
+#endif
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
   vec3 rock = vec3(0.17, 0.158, 0.14), cut = vec3(0.0);
   float shelf9 = 0.0, bed9 = 0.0, face = 0.0, strata = 0.5, crag = 0.0, ledge = 0.08, far = log2(max(metres, 0.6 * fwidth(vWorld.y)));
@@ -437,7 +442,8 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
 #endif
 #ifdef NORTH
 ${NORTH_BEDS}#endif
-${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
+${ROCK}#ifndef NORTH
+    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62 * smoothstep(0.70, 0.90, Ng.y) * (1.0 - uBare));      // (where it lies nearly level it is old: moss and lichen)
     // (as far up as the sea throws its spray it is dark: weed below, then black lichen)
     if (h < 22.0) rock = mix(rock, mix(vec3(0.030, 0.032, 0.020), vec3(0.062, 0.057, 0.050), smoothstep(1.0, 4.0, h)) * clamp(1.0 + 2.0 * face, 0.3, 2.0), 0.86 * (1.0 - smoothstep(3.0, 17.0, h * (1.0 + 1.6 * uBare) + 12.0 * (mid - 0.5) + 5.0 * (fine - 0.5))));
     // (skerries and stacks, round 26: over the black of the tide a belt of yellow lichen, and white tops where the gulls sit. Dark all over, Gull Rocks were holes cut in the sea)
@@ -448,19 +454,18 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
     // (black where water runs down it, grass on its ledges and in its gullies, more of it the less steep it is)
     rock *= 1.0 - 0.38 * damp * smoothstep(0.35, 0.60, mid);
     float soft = 0.04 + 0.14 * smoothstep(0.5, 5.0, metres), edge = rocky + 0.60 * crag - (1.05 - 0.75 * smoothstep(0.35, 0.75, steep)) * (ledge - 0.08) * (1.0 - uBare) - 0.22 * damp * (1.0 - smoothstep(0.35, 0.60, steep)) - 0.42;      // (from near its edge is an edge)
-#ifndef NORTH
     // (but never one cut with scissors, round 24: the turf frays, blade and crumb, and beside it the stone is dark with moss and earth)
     // (and on gentle ground rock comes out as a back of stone here and there, some metres across, not as shreds and splinters all over the turf, round 26)
     float gentle9 = 1.0 - smoothstep(0.24, 0.42, steep); edge += gentle9 * (1.0 - uBare) * (1.5 * (fine - 0.5) - 0.42 * crag - 0.10);
     soft = max(soft, 0.10 + 0.06 * gentle9); edge += 0.30 * (soil.g - 0.5) + 0.12 * tuft; rock = mix(rock, vec3(0.074, 0.076, 0.046) * (0.5 + fine), 0.62 * smoothstep(0.26, 0.02, edge) * (1.0 - uBare));
-#endif
     rocky = smoothstep(-soft, soft, edge);
+#endif
   }
   // what grows: grass, deep green where water gathers and thin and straw-coloured on the backs of the ridges; heather in patches with an edge of
   // their own; bracken; bare earth where the slope has slipped. Which one it is, is asked of how the ground lies, not only of noise
   float heathN = 0.5; vec3 green = vec3(0.07);
 #ifdef NORTH
-  heathN = texture2D(uNoise, q / 870.0 + 0.37).r;
+  heathN = vHeath;
 #else
   if (rocky < 0.99 && low < 0.99 && !onField) {
     heathN = textureLod(uNoise, q / 870.0 + 0.37, (lodM - 1.766112)).r;
@@ -492,12 +497,11 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   }
 #endif
   vec3 alb = green; float lift = 0.0, wood = 0.0;
+#ifndef NORTH
   if (!onField) {
   if (shelf9 > 0.0) green = mix(green, mix(vec3(0.030, 0.043, 0.015), vec3(0.082, 0.092, 0.034), smoothstep(0.62, 0.36, fine + 0.8 * tuft)), 0.85 * shelf9);      // (bushes and long grass on the benches of a wall: ROCK)
-#ifndef NORTH
   // (what holds on to a wall is no meadow: dull, and in the light and shade of the stone it grows on. As bright and flat as the field below it was a sticker)
   if (steep > 0.24 && rocky < 0.99) { float hold9 = smoothstep(0.24, 0.40, steep); green = mix(green, vec3(0.050, 0.057, 0.028), 0.62 * hold9) * (1.0 + hold9 * clamp(1.7 * face, -0.6, 0.5)); if (crag != 0.0) rocky = max(rocky, 0.30 * hold9 * (1.0 - shelf9)); }      // (and thin: stone shows through it)
-#endif
   alb = mix(mix(green, rock, rocky), vec3(0.44, 0.375, 0.275) * (1.0 + 0.5 * tuft) * (0.86 + 0.28 * mid), sandy);
   // (what the last high water left on the sand: weed and sticks in a broken line)
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
@@ -517,6 +521,7 @@ ${ROCK}    rock = mix(rock, vec3(0.098, 0.100, 0.070) * (0.7 + 0.6 * fine), 0.62
   }
   lift += stones9 * 1.5 * (cover.b - toSun.b);
   }
+#endif
 #endif
 #ifdef GORGE
   // the gorge's own rock: warm beds of sandstone, pale and rust, darkened by the damp below, with streaks of water stain; and woods on the ledges and the top

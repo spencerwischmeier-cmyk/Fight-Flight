@@ -69,18 +69,18 @@ export const NORTH_GROUND = /* glsl */`
       }
     }
     // snow lies where the stone gives it a hold: asked of every facet's own lean, crisp from near by
-    float edge9 = mix(0.018, 0.062, smoothstep(0.3, 5.0, metres)), hold = steep + 0.150 * cut.y + 0.20 * (mid - 0.5) + 0.11 * (fine - 0.5) + 0.09 * crag - 0.18 * (ledge - 0.08) + 0.07 * spur, snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, hold);
+    float edge9 = mix(0.018, 0.062, smoothstep(0.3, 5.0, metres)), hold = steep + 0.110 * cut.y + 0.27 * (mid - 0.5) + 0.09 * (fine - 0.5) + 0.16 * (heathN - 0.5) + 0.06 * crag - 0.18 * (ledge - 0.08) + 0.07 * spur, snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, hold);
     // (gullies down the faces, filled with snow, wider and more of them the less steep it is; a dusting on the ledges of the steepest wall)
     float along = over9 + 46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big);
     float gully = snow > 0.98 ? 0.0 : textureLod(uNoise, vec2(along / 350.0, vWorld.y / 1900.0 + 0.13), (lodM - 0.321928)).g + 0.30 * (fine - 0.5) - 0.16 * cut.y;
     snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - 0.40 - 0.42 * smoothstep(0.25, 0.75, steep)));
-    snow = max(snow, 0.72 * smoothstep(0.34, 0.62, -cut.y + 0.55 * (fine - 0.5) + 0.8 * (heathN - 0.5)) * smoothstep(0.80, 0.55, steep) * smoothstep(60.0, 420.0, h));
+    snow = max(snow, 0.72 * smoothstep(0.34, 0.62, -cut.y + 0.55 * (fine - 0.5) + 0.8 * (heathN - 0.5)) * smoothstep(0.80, 0.62, steep) * smoothstep(0.42, 0.54, steep) * smoothstep(60.0, 420.0, h));
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
     float tide9 = h + 1.6 * (fine - 0.5) + 1.6 * (mid - 0.5), at9 = 0.5 + 1.7 * smoothstep(0.40, 0.62, heathN + 0.5 * (mid - 0.5)), rim9 = 0.20 + 0.6 * fwidth(vWorld.y); snow *= smoothstep(at9 - rim9, at9 + rim9, tide9) * (1.0 - 0.8 * fall9);
     if (h < 6.0) stone = mix(stone, mix(vec3(0.046, 0.051, 0.056), vec3(0.230, 0.285, 0.315), smoothstep(0.42, 0.60, fine + 0.5 * (soil.a - 0.5))), smoothstep(4.0, 1.5, tide9));
     // (the wind blows the backs of the ridges bare, stones come through there; what it takes it lays down in the hollows, smooth and blue)
     float blown = smoothstep(0.28, 0.85, spur) * smoothstep(0.02, 0.10, steep) * (1.0 - vIce);
-    float close9 = 1.0 - smoothstep(0.35, 0.65, metres), bare9 = blown * smoothstep(0.52, 0.60, 0.5 + 0.60 * (cover.b - 0.505) + 0.45 * (fine - 0.5) + 0.60 * (mid - 0.5)); if (bare9 > 0.0) snow *= 1.0 - bare9 * mix(0.80, smoothstep(0.40, 0.56, soil.b + 0.5 * (fine - 0.5)), close9);
+    float close9 = 1.0 - smoothstep(0.35, 0.65, metres), bare9 = blown * smoothstep(0.52, 0.60, 0.5 + 0.70 * (fine - 0.5) + 0.75 * (mid - 0.5)); if (bare9 > 0.0) snow *= 1.0 - bare9 * mix(0.80, smoothstep(0.40, 0.56, soil.b + 0.5 * (fine - 0.5)), close9);
     // what the wind has cut into it: long low ridges, each lit on one side; from near by small ones across them, and the crust between, broken off in plates
     float ridge9 = 0.0, plate9 = 0.0;
     if (snow > 0.02 && metres < 12.0) {
@@ -104,18 +104,18 @@ export const NORTH_GROUND = /* glsl */`
       alb = mix(alb, white * 1.05, 0.7 * bank9 * (1.0 - trod9)); lift = mix(lift, 0.8 * (fine - 0.5), max(bank9, trod9));
     }
     if (vIce > 0.01) {
-      float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.06 + 0.16 * smoothstep(0.40, 0.60, fine);
-      float crack = (1.0 - smoothstep(wide, wide + 0.10 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)
-      // (a broken face: pale, fluted from top to bottom, split by a few deep blue cracks, in level beds that hardly show, bluer towards the water)
+      float sheer = smoothstep(0.20, 0.48, steep), line = abs(fract(dot(p, vec2(0.30, -0.95)) / 47.0 + 1.5 * mid + 2.0 * big) - 0.5) * 2.0, wide = 0.02 + 0.17 * smoothstep(0.38, 0.62, fine) * smoothstep(0.34, 0.58, heathN);
+      float crack = (1.0 - smoothstep(wide, wide + 0.06 + metres / 26.0, line)) * (1.0 - smoothstep(4.0, 20.0, metres)) * smoothstep(48.0, 62.0, h) * max(smoothstep(0.02, 0.06, steep), (1.0 - smoothstep(110.0, 330.0, h)) * smoothstep(0.40, 0.52, mid + 0.4 * (big - 0.5)));      // (it cracks where it steepens and as it nears its cliff)
+      // (a broken face: pale, fluted from top to bottom, in beds of old winters, split by a few thin cracks that are blue to their ground; washed smooth and green where the swell reaches)
       float flute = 0.5, split = 0.0;
       if (sheer > 0.01) {
         float run = (Ng.x * Ng.x > Ng.z * Ng.z ? p.y : p.x) + 0.22 * vWorld.y + 9.0 * (fine - 0.5);
-        flute = textureLod(uNoise, vec2(run / 88.0, vWorld.y / 640.0), (lodM + 1.536053)).g; split = smoothstep(0.60, 0.68, textureLod(uNoise, vec2(run / 310.0 + 0.37, vWorld.y / 1500.0), (lodM - 0.268817)).g + 0.10 * (flute - 0.5));
+        flute = textureLod(uNoise, vec2(run / 88.0, vWorld.y / 640.0), (lodM + 1.536053)).g; split = 1.0 - smoothstep(0.006, 0.022 + 0.004 * metres, abs(textureLod(uNoise, vec2(run / 270.0 + 0.37, vWorld.y / 1100.0), (lodM - 0.07)).g + 0.05 * (flute - 0.5) - 0.53));
       }
-      vec3 blue = mix(vec3(0.26, 0.47, 0.58), vec3(0.56, 0.68, 0.76), clamp(0.30 + 1.9 * (flute - 0.32) + 1.3 * face + 0.6 * (strata - 0.5) + 0.010 * h, 0.0, 1.0));
-      blue = mix(blue, vec3(0.07, 0.24, 0.36), 0.8 * split);
-      vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.60, 0.80, 0.90), smoothstep(0.38, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
-      ice = mix(ice, vec3(0.07, 0.21, 0.30), 0.85 * crack * (1.0 - sheer)) * mix(vec3(0.42, 0.68, 0.76), vec3(1.0), smoothstep(0.5, 5.0, h));
+      vec3 blue = mix(vec3(0.270, 0.430, 0.530), vec3(0.560, 0.655, 0.725), clamp(0.38 + 1.7 * (flute - 0.38) + 1.4 * face + 0.7 * (strata - 0.5) + 0.35 * sin(vWorld.y * 0.55 + 5.0 * mid + 0.8 * fine) * (1.0 - smoothstep(0.8, 3.0, metres)) * 0.4 + 0.008 * h, 0.0, 1.0));
+      blue = mix(blue, vec3(0.060, 0.215, 0.330), 0.72 * split);
+      vec3 ice = mix(white * mix(vec3(0.95, 1.0, 1.0), vec3(0.62, 0.81, 0.90), smoothstep(0.40, 0.62, mid + 0.5 * (big - 0.5)) * smoothstep(620.0, 200.0, h) * smoothstep(30.0, 90.0, h)), blue, sheer);      // (bare ice where the wind has swept it)
+      ice = mix(ice, vec3(0.055, 0.180, 0.265), 0.88 * crack * (1.0 - sheer)); ice = mix(mix(vec3(0.120, 0.300, 0.340), vec3(0.330, 0.520, 0.560), smoothstep(0.4, 2.0, h)), ice, smoothstep(1.2, 4.6, h + 1.4 * (fine - 0.5)));
       ice = mix(ice, stone * 1.5, 0.75 * smoothstep(0.35, 0.9, 4.0 * vIce * (1.0 - vIce)) * smoothstep(0.36, 0.60, mid + 0.4 * (fine - 0.5)));      // (rubble it carries along its edges)
       alb = mix(alb, ice, vIce); rocky = mix(rocky, 0.6 * sheer, vIce);
     }
