@@ -129,16 +129,19 @@ const calmAt = (x, z) => { let k = 1; for (let i = 0; i < CALM.length; i++) { co
 const rise = (e, steep, soft) => (e <= 0 ? 0 : steep * (Math.sqrt(e * e + soft * soft) - soft));
 function* troughs(n, cell, half, ring, reach) {
   const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m), dist = new Float32Array(m), own = new Float32Array(m);
-  for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); for (let i = 1; i < P.length; i++) {
-    if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, R = reach + Math.max(p[3], q[3]);
+  for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); let gone = -P[0][1]; for (let i = 1; i < P.length; i++) {
+    gone += Math.hypot(P[i - 1][0] - P[Math.max(0, i - 2)][0], P[i - 1][1] - P[Math.max(0, i - 2)][1]); if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, long = Math.sqrt(ll), R = reach + Math.max(p[3], q[3]);
     const i0 = Math.ceil((Math.min(p[0], q[0]) - R + half) / cell), i1 = Math.floor((Math.max(p[0], q[0]) + R + half) / cell), j0 = Math.ceil((Math.min(p[1], q[1]) - R + half) / cell), j1 = Math.floor((Math.max(p[1], q[1]) + R + half) / cell);
     for (let j = j0; j <= j1; j++) { if (!ring && (j < 0 || j >= n)) continue; for (let k = i0; k <= i1; k++) {
       if (!ring && (k < 0 || k >= n)) continue; const x = k * cell - half, z = j * cell - half, t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / ll, 0, 1), e = x - p[0] - dx * t, f = z - p[1] - dz * t, d = Math.sqrt(e * e + f * f), w = p[3] + (q[3] - p[3]) * t; if (d - w > reach) continue; const c = calmAt(x, z), past = d - w + (c > 0 ? c * w / (w + 260) * (190 * noise(x / 1024 + 11, z / 1024) + 95 * noise(x / 430, z / 430 + 13)) : 0);
       const o = ((j + n) % n) * n + (k + n) % n, base = p[2] + (q[2] - p[2]) * t, steep = p[5] + (q[5] - p[5]) * t; if (past < over[o]) { over[o] = past; old[o] = base + p[4] + (q[4] - p[4]) * t; }
       // (buttresses and bays in the wall: the edge goes in and out, more the higher one comes)
-      let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 90 * noise(x / 470 + 7, z / 470) + 48 * noise(x / 210, z / 210 + 5)); if (out < 0) out = 0; }
+      let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 60 * noise(x / 470 + 7, z / 470)); }
+      // (and down the fall line: a couloir every few hundred metres, deep and narrow, broad buttresses between them, lesser ones in those. Told by the way along the valley, so that they run straight down)
+      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / 205 + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
+        if (past > 0) out -= c * smooth(0, 240, past) * (125 * clamp(k, 0.25, 1.1) * smooth(0.15, 0.0, n1) + 42 * smooth(0.19, 0.0, n2) - 60 * noise(way / 900, hand + 3)); if (out < 0) out = 0; }
       // (at the foot of every wall what has come down from it, in fans, as steep as loose stone lies; and in the wall, once or twice on the way up, a shelf that one could walk on)
-      const heap = c * Math.min(250, w * 0.5) * clamp(0.62 + 1.1 * noise(x / 640 + 3, z / 640) + 0.7 * Math.abs(noise(x / 290, z / 290 + 9)), 0.12, 1.35), back = 0.36 * heap / 0.66, fan = heap - 0.66 * (back - past); let wall = rise(out - back, steep, c < 1 ? mix(Math.min(130, w * 0.25), 45, c) : 45) + 0.5 * heap;
+      const heap = c * Math.min(250, w * 0.5) * clamp(0.36 + 0.85 * cone + 0.5 * noise(x / 640 + 3, z / 640), 0.12, 1.4), back = 0.36 * heap / 0.66, fan = heap - 0.66 * (back - past); let wall = rise(out - back, steep, c < 1 ? mix(Math.min(130, w * 0.25), 45, c) : 45) + 0.5 * heap;
       if (wall > 60 && c > 0) { const T = 640, f0 = wall / T + 0.55 * noise(x / 1900 + 6, z / 1900) + 0.12 * noise(x / 380, z / 380) + 0.5, f = f0 - Math.floor(f0); wall += c * smooth(60, 200, wall) * T * (0.62 + 0.55 * noise(x / 820 + 1, z / 820 + 5)) * (f * f * (3 - 2 * f) - f); }
       const up1 = past < -back * 3 ? 0 : heap > 0 ? Math.max(0, Math.max(fan, wall * smooth(-30, 30, out - back)) + (Math.abs(fan - wall) < 60 ? (60 - Math.abs(fan - wall)) ** 2 / 240 : 0)) : wall, y = base + (past < 0 ? 7 * (d / w) * (d / w) : 7) + up1; if (d < dist[o]) { dist[o] = d; own[o] = y; }      // (of one valley the nearest place counts, of two the deeper)
     } }
@@ -181,7 +184,7 @@ function* wearing() {
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
   for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
   yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } V.soft[o] = clamp(1 + 0.7 * noise(x / 300, z / 300 + 2) + 0.5 * noise(x * 0.41, z * 0.33), 0.35, 1.8); depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
-  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(105, 2.3, 0.55, cut, 85); yield; }
+  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
   for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
   // (what is narrower than two squares is the net's and not the mountain's)
   for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
