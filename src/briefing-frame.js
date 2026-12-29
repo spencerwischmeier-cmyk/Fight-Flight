@@ -41,7 +41,7 @@ function cost(L, place, set, marks, free, blocks) {
   const [ax, ay] = L.head, [dx, dy, base] = place, H = tall(L), x = dx >= 0 ? ax + dx : ax + dx - L.w, y = ay + dy - H; spot.x = x; spot.y = y; spot.w = L.w; spot.high = H; let c = base;
   c += 60 * (Math.max(0, free.l - x) + Math.max(0, x + L.w - free.r) + Math.max(0, free.t - y) + Math.max(0, y + H - free.b));
   for (const o of set) { const v = over(spot, o, 8); if (v > 0) c += 900 + v; }
-  for (const b of blocks) { const v = over(spot, b, 0); if (v > 0) c += 170 + 420 * v / (L.w * H); }      // (on the great one itself)
+  for (const b of blocks) { const v = over(spot, b, 0); if (v > 0) c += (b.heavy ?? 170) + 420 * v / (L.w * H); }      // (on the great one itself)
   if (blocks.length && !L.main && !L.m?.c?.weak) { const fx = dx >= 0 ? x : x + L.w, fy = y + H; for (const k of [0.3, 0.6, 0.9]) { const px = ax + (fx - ax) * k, py = ay + (fy - ay) * k; for (const b of blocks) if (px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.high) { c += 230; break; } } }      // (nor its line across it)
   for (const m of marks) if (m[0] > x - 9 && m[0] < x + L.w + 9 && m[1] > y - 9 && m[1] < y + H + 9) c += 90;      // (it hides a mark)
   const foot = [dx >= 0 ? x : x + L.w, y + H], end = [dx >= 0 ? x + L.w : x, y + H];
