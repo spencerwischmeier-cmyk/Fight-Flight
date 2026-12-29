@@ -40,6 +40,9 @@ export const AREA = {
     // (what is long and stands in one valley is hidden when all of it is: kit.js, _behind)
     const H = LINE.kinds.find(k => k.id === 'harp'), N = LINE.kinds.find(k => k.id === 'nine'), along = (k, n, ups) => Array.from({ length: n }, (_, i) => ups.map(u => { const p = LINE.place(k.from + (k.to - k.from) * i / (n - 1), 0, u, {}); return [p.x, p.y, p.z]; })).flat();
     kit.hides('The Harp', along(H, 7, [165, 0])); kit.hides('Old Nine', along(N, 4, [12])); kit.hides('dams: what moves', DAMS.flatMap(D => [-0.9, 0, 0.9].map(u => [D.x + u * D.half, D.crest + 60, D.z])));
+    kit.hides('falling water', DAMS.flatMap(D => [-0.9, -0.45, 0, 0.45, 0.9].flatMap(u => [[D.x + u * D.half, D.crest + 6, D.z], [D.x + u * D.half * 0.8, D.foot + 70, D.z + 90]])));
+    kit.hides('lakes', LAKES.flatMap(L => L.mid.flatMap(([x, z, w]) => [-0.75, 0, 0.75].map(u => [x + u * w, L.level + 4, z]))));
+    let F = null; yield import('./peaks-falls.js').then(m => { F = m; }, () => {}); if (F?.FALLS) { const at = []; for (const [x, z] of F.FALLS) { const way = F.wayDown(kit.heightAt, x, z); for (let i = 0; i < way.length; i += 9) at.push([way[i][0], way[i][1] + 14, way[i][2]]); yield; } kit.hides('brooks over the walls', at); }
   },
 };
 drown(AREA);          // (STEPS: where the flood of mission 46 has been there is mud, and no tree)
