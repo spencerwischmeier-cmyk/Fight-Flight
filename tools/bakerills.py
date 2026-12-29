@@ -24,8 +24,8 @@ for it in range(60):
 dx, dy = 3.2 * cloud(1.2, 9, 34), 3.2 * cloud(1.2, 9, 34); flow = bend(np.log2(A.reshape(N, N)), dx, dy); h = bend(h, dx, dy)
 chan = np.clip((soft(flow, 0.8) - 3.4) / 5.2, 0, 1); great = np.clip((soft(flow, 1.6) - 6.0) / 3.2, 0, 1); wash = np.clip(soft(chan, 3.0) * 2.2, 0, 1)
 stones = np.maximum(cloud(0.0, 90) - 1.5, 0) - 0.8 * np.maximum(-cloud(0.1, 70) - 1.6, 0); between = np.tanh(1.2 * cloud(1.3, 3, 60))
-plain = 1.5 * chan ** 1.2 + 1.9 * great + 0.9 * wash + 0.55 * between * (1 - wash) + 0.25 * stones + 0.22 * cloud(0.5, 30)
-bush = np.zeros((N, N)); want = np.argwhere((wash > 0.30) & (chan < 0.45)); spots = np.concatenate([want[rng.integers(0, len(want), 900)], rng.integers(0, N, (500, 2))])
+low = np.tanh(1.1 * (soft(h, 14) - h) / (soft(h, 14) - h).std()); plain = 1.15 * low + 0.8 * chan ** 1.2 + 1.2 * great + 0.40 * between * (low < 0.3) + 0.16 * stones + 0.10 * cloud(0.5, 30)      # (the lower it lies the paler: silt)
+bush = np.zeros((N, N)); want = np.argwhere(soft(h, 14) - h > 0.5 * (soft(h, 14) - h).std()); spots = np.concatenate([want[rng.integers(0, len(want), 1100)], rng.integers(0, N, (500, 2))])
 for a, b in spots: r = 0.7 + 1.3 * rng.random() ** 1.8; y, x = np.mgrid[-5:6, -5:6]; bush[(a + y) % N, (b + x) % N] = np.maximum(bush[(a + y) % N, (b + x) % N], np.clip(r + 0.6 - np.hypot(y, x * (0.8 + 0.4 * rng.random())), 0, 1))
 plain = even(plain, 4); plain = np.clip(0.5 + plain / plain.std() * 0.115, 0.22, 0.98) * (1 - 0.85 * bush) + 0.85 * bush * 0.08
 high = even(h - soft(h, 14), 6); high = high / high.std() + 0.16 * stones + 0.10 * cloud(0.8, 20) + 0.9 * bush; high = out(np.tanh(0.6 * high), 0.15)
@@ -40,7 +40,7 @@ amp = 0.62 + 0.38 * np.tanh(1.4 * cloud(1.6, 1, 8)); dune = out(even(u * amp + 0
 # the floor of a wadi: long threads round long bars, all going one way
 bed = np.zeros((N, N))
 for lo, wide, much in ((3, 5.0, 0.9), (5, 3.2, 1.0), (9, 1.8, 0.7), (14, 1.1, 0.5)): v = cloud(2.0, lo, 60, 4.2); g = np.hypot(np.roll(v, 1, 0) - np.roll(v, -1, 0), np.roll(v, 1, 1) - np.roll(v, -1, 1)) / 2 + 0.010; bed = np.maximum(bed, much * np.exp(-(v / g / (wide * (0.7 + 0.45 * np.clip(cloud(1.5, 1, 7), -1, 1.4)))) ** 2))
-braid = 1.4 * bed + 0.6 * np.tanh(cloud(1.3, 3, 70, 4.0)) + 0.25 * cloud(0.4, 40, 256, 1.6) - 0.5 * np.maximum(cloud(0.1, 60) - 1.4, 0); braid = out(even(braid, 3), 0.14)
+braid = 1.5 * bed + 0.7 * np.tanh(cloud(1.3, 3, 70, 4.0)) + 0.12 * cloud(0.4, 40, 256, 1.6) - 0.5 * np.maximum(cloud(0.1, 60) - 1.4, 0); braid = out(even(braid, 3), 0.14)
 
 im = np.block([[plain, high], [dune, braid]]); Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(sys.argv[1] if len(sys.argv) > 1 else 'art/desert-rills.webp', quality=82, method=6)
 if len(sys.argv) > 2: Image.fromarray((im * 255).astype(np.uint8)).save(sys.argv[2])

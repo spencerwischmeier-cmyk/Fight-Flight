@@ -4,13 +4,13 @@
 //   lean     how the ground leans, east and south (two bytes a point, as the island's pictures have it: the root of the slope, 6 at most), 20 m apart
 //   ground   how much of each of the country's first three grounds, sixteen steps each (the fourth is what is left), and hollow or back (0 a hollow, 15 the back of a ridge) in the last: two bytes a point
 //   open     how much of the sky the ground there sees, every other point
-//            A country with rivers or mist (`water`, `mist`) has four bytes there: the sky, metres to the nearest shore (128: on it, over that: in the water), mist, white water; and in the lean of what is water, which way it runs
+//            A country that has more to tell of its ground (`tells(x, z, out)`: three numbers, 0 to 1) has four bytes there: the sky, and those. One with rivers or mist (`water`, `mist`) has: the sky, metres to the nearest shore (128: on it, over that: in the water), mist, white water; and in the lean of what is water, which way it runs
 //   grows    how thickly each of the first four kinds of small things lies there (AREA.scatter), sixteen steps each, every other point
 //   low, high, uneven      of every square of eight by eight steps (160 m): the lowest and the highest height in it, and by how much it is not even (from the sheet its four corners span; in the grid's own steps)
 //   edge     by how many metres the ground clears the hills' shadow, or lies in it (128: just at its edge; an eighth of a metre a step): `shade`, for one place of the sun
 import { Heights } from './heights.js';
 export const LEAN_MOST = 6, EDGE_STEP = 1 / 8, FLOW = 0.06;      // (FLOW: a metre a second of running water is told as so steep a lean)
-export const fourIn = A => (A.water || A.mist ? 4 : 1);
+export const fourIn = A => (A.water || A.mist || A.tells ? 4 : 1);
 const BESIDE = 26;                            // rows of land wanted on either side of those being worked on (how far `open` looks)
 
 // Rows j0 to j1 (whole eights): heights, leans, grounds, and what is open to the sky. A generator, a stop for breath about every millisecond or two (how much of it is done, 0 to 1). `H`: a Heights whose own list is written into;
@@ -51,7 +51,8 @@ export function* makeRows(H, j0, j1, out) {
           sum += 1 / (1 + most * most);
         }
         const p = (o2 + (i >> 1)) * per4; out.open[p] = sum * 31.875;
-        if (per4 > 1) {
+        if (A.tells) { const T3 = W.told ??= [0, 0, 0]; A.tells(i * cell - half, z, T3); out.open[p + 1] = 255 * T3[0]; out.open[p + 2] = 255 * T3[1]; out.open[p + 3] = 255 * T3[2]; }
+        else if (per4 > 1) {
           const x = i * cell - half; let deep = -127; if (water) { W.white = W.east = W.south = 0; deep = water(x, z, W); }
           out.open[p + 1] = 128 + (deep < -127 ? -127 : deep > 127 ? 127 : deep); out.open[p + 2] = mist ? 255 * mist(x, z, H.lo + h0 * step) : 0; out.open[p + 3] = 255 * (W.white > 1 ? 1 : W.white);
           if (deep > 14) { const e = lean(Math.round(W.east * FLOW / per)), s = lean(Math.round(W.south * FLOW / per)); for (let v = 0; v < 2 && j + v < j1; v++) for (let u = 0; u < 2; u++) { const q = ((j + v - j0) * n + i + u) * 2; out.lean[q] = e; out.lean[q + 1] = s; } }

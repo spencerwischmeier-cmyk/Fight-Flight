@@ -2,7 +2,7 @@
 // Runs in Node: plain numbers. Metres from the country's middle, x to the east, z to the south.
 import { over, HALF_SPAN, TOP } from './desert-arch-shape.js';
 import { SKY } from './desert-sky.js';
-import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, bareness, hollow, hilly, footOf, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
+import { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, LINE, LONG, ARCH, meander, water, streamBank, pan, bareness, hollow, hilly, footOf, canyonAt, saltOut, duneIn, wayAt, inland, noise, TILT, SALT } from './desert-shape.js';
 export { height, Shape, PLACES, WELLS, PILLARS, FIELD, PATIENCE, JETTIES, ROADS, RAIL, ARCH, SALT, canyonAt, wayAt, water };
 export const CANYON = { line: LINE, long: LONG };          // line: [x, z, half the width of its floor, metres from the mouth, height of the floor], a point every 60 m
 
@@ -45,6 +45,9 @@ uniform float uBlown;
 float bedsOf(vec2 at, float y, float big, float mid) {
   float b = 30.0 * (big - 0.5) + 8.0 * (mid - 0.5); vec2 o = at - vec2(4000.0, -14500.0); if (dot(o, o) < 1.7e7) b -= 0.88 * max(y - 292.0 - 150.0 * (big - 0.5) - 60.0 * (mid - 0.5), 0.0); return b;
 }
+uniform sampler2D uRills;
+// what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture
+vec4 rill(float k, float size, vec2 off) { float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; return textureGrad(uRills, t * (p + off) + vec2(0.37, 0.61) * mod(k, 8.0), t * goX, t * goY) - 0.5; }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
 `;
 const WORDS = /* glsl */`
@@ -60,10 +63,27 @@ const WORDS = /* glsl */`
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
     float lake = max(1.0 - how.r - how.g - how.b, 0.0) * inside, white = lake > 0.99 ? 1.0 : smoothstep(0.20, 0.70, lake + 0.30 * (fine - 0.5) + 0.5 * (mid - 0.5)) * step(0.01, lake), damp = smoothstep(0.02, 0.24, lake) * smoothstep(1.0, 0.62, lake);
-    float loose = w.x + w.z + w.w, up9 = 0.0; if (loose > 0.02) { float up7 = smoothstep(0.35, 1.8, metres) * (1.0 - smoothstep(14.0, 40.0, metres)); if (up7 > 0.0 && w.x + w.z > 0.02) { const mat2 t7 = mat2(0.866, -0.5, 0.5, 0.866); up9 = up7 * (0.45 + 0.9 * mid) * max(photo1(uOwn, 2, t7 * p / 1730.0, t7 * goX / 1730.0, t7 * goY / 1730.0), -0.15); }      // (from high up: the rills of the plain once more, as wide as they are from there)
-      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.7 * up9);
-      vec3 dry = mix(${v3(GRAVEL)} * clamp(1.0 + 1.9 * (d2.x + max(d2.y, -0.13)) + 1.5 * up9 + 0.50 * (mid - 0.5) + 0.36 * (big - 0.5), 0.3, 1.8), ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
-      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * smoothstep(-0.24, -0.36, d2.x) * (1.0 - s1));
+    vec3 dry = vec3(0.0); float loose = w.x + w.z + w.w, dune4 = smoothstep(0.84, 0.99, how.r); if (loose > 0.02) {
+      // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
+      float gone4 = lies.g * inside, floor4 = smoothstep(0.30, 0.62, lies.b * inside + 0.42 * (fine - 0.5) + 0.24 * (mid - 0.5)) * step(0.02, lies.b), pan4 = smoothstep(0.34, 0.60, lies.a * inside + 0.5 * (mid - 0.5) + 0.3 * (fine - 0.5)) * step(0.02, lies.a), slow4 = vSlow.y;
+      vec4 r4 = vec4(0.0); vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg; float turn4 = atan(fall4.y, fall4.x + 1e-5) * 1.2732395, k4 = floor(turn4), t4 = smoothstep(0.30, 0.70, turn4 - k4), step4 = max(1.5, metres * 1.3), shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(9.0, 26.0, metres)), lit4 = 0.0;
+      if (shown4 > 0.0) { if (t4 < 1.0) { r4 += (1.0 - t4) * rill(k4, 640.0, vec2(0.0)); if (metres < 7.0) lit4 += (1.0 - t4) * rill(k4, 640.0, uSunAz * step4).g; } if (t4 > 0.0) { r4 += t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); if (metres < 7.0) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
+        r4 *= shown4; lit4 = metres < 7.0 ? (r4.g - lit4 * shown4) * (1.0 - smoothstep(4.0, 7.0, metres)) : 0.0; }
+      // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
+      float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.42, 0.10, gone4 + 0.34 * (mid - 0.5) + 0.20 * (fine - 0.5) + 0.75 * r4.r) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4);
+      vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x + max(d2.y, -0.13)) + 1.25 * r4.r + 0.50 * (mid - 0.5) + 0.30 * (big - 0.5), 0.35, 1.8);
+      earth = mix(earth, vec3(0.128, 0.076, 0.053) * clamp(1.0 + 1.8 * d2.x + 1.5 * r4.r + 0.4 * (fine - 0.5), 0.4, 1.7), 0.80 * old4);
+      earth = mix(earth, vec3(0.455, 0.285, 0.165) * (0.9 + 0.5 * d2.x), 0.62 * smoothstep(0.05, 0.26, r4.r + 0.25 * (gone4 - 0.25)));      // (silt in the rills)
+      float s1 = how.r / max(how.r + how.b, 0.02); s1 = smoothstep(0.10, 0.95, s1 + 0.26 * (fine - 0.5) + 0.7 * max(tone.z, -0.2) + 0.9 * r4.r) * mix(0.75, 1.0, dune4);
+      dry = mix(earth, ${v3(SAND)} * clamp(1.0 + 0.95 * tone.x + 0.26 * (mid - 0.5) + 0.2 * (big - 0.5), 0.4, 1.6), s1);
+      if (floor4 > 0.0) { float b4 = r4.a, bar4 = smoothstep(0.02, -0.16, b4 + 0.3 * (fine - 0.5)); vec3 bed4 = mix(vec3(0.500, 0.335, 0.205), vec3(0.265, 0.160, 0.100) * (0.8 + 1.4 * (0.5 + d2.x)), 0.70 * bar4) * (1.0 + 0.9 * b4); dry = mix(dry, bed4, 0.92 * floor4); float edge4 = floor4 * (1.0 - floor4) * 4.0; dry = mix(dry, vec3(0.110, 0.088, 0.044), 0.60 * edge4 * smoothstep(0.46, 0.62, fine)); }
+      if (pan4 > 0.0) { float c4 = metres < 3.0 ? photo1(uOwn, 3, p / 61.0, goX / 61.0, goY / 61.0) : 0.0; dry = mix(dry, vec3(0.470, 0.345, 0.230) * (1.0 - 1.6 * c4 + 0.35 * (mid - 0.5)), 0.85 * pan4); }
+      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * (lit4 * 7.0 / step4) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));
+      if (dune4 > 0.0 && metres < 12.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
+        const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float st5 = max(2.2, metres * 1.3), st6 = max(0.35, metres * 1.3), near6 = 1.0 - smoothstep(0.9, 2.2, metres); vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY, sun4 = a4 * uSunAz;
+        float l5 = (photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) - photo1(uRills, 2, (q4 + sun4 * st5) / 830.0, q5 / 830.0, q6 / 830.0)) * 11.0 / st5 * (1.0 - smoothstep(6.0, 12.0, metres)); if (near6 > 0.0) l5 += (photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) - photo1(uRills, 2, (q4 + sun4 * st6) / 97.0, q5 / 97.0, q6 / 97.0)) * 1.3 / st6 * near6;
+        N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * l5 * dune4 * w.x); }
+      dry = mix(dry, vec3(0.150, 0.088, 0.050) * (0.75 + 0.6 * mid), 0.72 * damp); dry = mix(dry, ${v3(SAGE)} * (0.7 + 0.7 * fine), 0.85 * max(smoothstep(-0.24, -0.36, d2.x), smoothstep(-0.22, -0.34, r4.r) * smoothstep(5.0, 2.0, metres)) * (1.0 - s1) * (1.0 - pan4));
       // stones and cracks for whoever flies low: the same picture of heights at two sizes, asked twice, a step apart toward the sun
       float low8 = (1.0 - smoothstep(0.6, 1.4, metres)) * (1.0 - white); if (low8 > 0.0 && uEase < 0.6) {
         const mat2 t8 = mat2(0.8, 0.6, -0.6, 0.8); float cot8 = min(length(uSunDir.xz) / max(uSunDir.y, 0.10), 3.2), many = low8 * mix(1.0, 0.34, s1) * (1.0 - smoothstep(0.80, 0.97, how.r)) * (0.45 + 1.1 * smoothstep(0.36, 0.62, 0.5 * mid + 0.5 * fine)), close8 = smoothstep(0.17, 0.05, metres), step8 = max(0.11, metres * 1.25);
@@ -99,7 +119,7 @@ const WORDS = /* glsl */`
     float run1 = max(uBlown, 0.30 * w.x * smoothstep(0.0, 1.0, back + 0.4)) * smoothstep(12.0, 3.0, metres); if (run1 > 0.01) { vec2 g1 = vec2(dot(land, vec2(0.927, 0.375)), dot(land, vec2(-0.375, 0.927))); float s2 = textureLod(uNoise, vec2(g1.x / 330.0 - uTime * 0.058, g1.y / 41.0 + 0.35 * mid), max(0.0, log2(metres * 4.0))).r * 0.6 + textureLod(uNoise, vec2(g1.x / 120.0 - uTime * 0.13, g1.y / 13.0 + 0.8 * mid), max(0.0, log2(metres * 12.0))).g * 0.4; alb = mix(alb, vec3(0.50, 0.30, 0.165), run1 * smoothstep(0.47, 0.66, s2) * 0.75); }
     // a low sun: every rim of the salt and every grain stands in it, lit on one side; so flat ground is brighter and warmer than flat ground should be, and what lies in shadow is blue
     float late1 = 1.0 - smoothstep(0.08, 0.34, uSunDir.y); if (late1 > 0.0 && uSunDir.y > 0.0) {
-      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.15 * white + 0.07 * (1.0 - w.y)));
+      N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.15 * white + 0.02 * (1.0 - w.y)));
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * 0.75, -0.13, 0.22) * white * late1); }
     }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
@@ -150,7 +170,9 @@ ${FLARES.map((q, i) => `
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  picture: 'art/desert-ground.webp',                       // (tools/bakedesert.py)
+  picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills.webp',      // (tools/bakedesert.py, tools/bakerills.py)
+  // (what the ground's shader is told besides: how much water has gone by, how far a place lies on the floor of a wadi, how much of a clay pan it is)
+  tells: (x, z, out) => { out[0] = Math.min(1, water(x, z) / 0.6); out[1] = streamBank(x, z); out[2] = pan(x, z); },
   grounds: [
     { name: 'sand', colour: SAND, rough: 0.95, picture: 'own', scale: 11, lean: 0.5, strong: 0.55, patchy: 0.8 },
     { name: 'rock', colour: [0.34, 0.115, 0.05], rough: 0.85, picture: 'rock', scale: 26, lean: 1 },

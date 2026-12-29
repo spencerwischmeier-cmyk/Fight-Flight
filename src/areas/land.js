@@ -73,7 +73,7 @@ export class GreatLand {
   }
   // Everything, in small steps (areas.js carries it): the numbers beside the game or here, then what is drawn from them
   *making() {
-    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; }      // (on its way while the numbers are made)
+    const { H, A, lend } = this, renderer = lend.renderer, t0 = performance.now(); if (A.picture && typeof Image !== 'undefined') { this.early = new Image(); this.early.src = A.picture; } if (A.drawn && typeof Image !== 'undefined') { this.early2 = new Image(); this.early2.src = A.drawn; }      // (on its way while the numbers are made)
     const trees = this._trees();
     let L = H.whole ? null : yield* this._aside(); L ??= yield* this._here(); this.madeIn = Math.round(performance.now() - t0); yield 0.7;
     const four = this.four = fourIn(A); this.open = new Uint8Array((H.n >> 1) ** 2 * four); yield 0.7; for (const b of L) { this.open.set(b.open, (b.j0 >> 1) * (H.n >> 1) * four); yield 0.7; } this.where = 'bounds'; yield* this._bounds(L); yield 0.72;
@@ -95,7 +95,7 @@ export class GreatLand {
       yield* make('stream', 'four', H.n >> 1); T.stream.generateMipmaps = false; T.stream.minFilter = THREE.LinearFilter; yield* send(renderer, T.stream, [{ j0: 0, data: yield* streamWay(A, H) }]); }
     this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
-    this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
+    this.where = 'photo'; if (A.picture) yield this._photo(A.picture); if (A.drawn) yield this._photo(A.drawn, 'uRills');      // (a second one, by its own name)
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;
     // (its shaders are ordered before anybody sees it, one a step: the browser builds them beside the game)
     if (renderer.compile && lend.camera) { const met = new Set(), list = []; this.group.traverse(o => { if (!o.material) return; const k = `${o.material.id} ${o.isInstancedMesh} ${!!o.instanceColor}`; if (!met.has(k)) { met.add(k); list.push(o); } });
@@ -124,11 +124,11 @@ export class GreatLand {
     }; next(go);
   }
   // the photographs of its own ground: four greys, two by two (art/soil-2.webp is packed the same way). A country whose picture does not come is drawn without
-  _photo(file) {
+  _photo(file, name = 'uOwn') {
     if (typeof Image === 'undefined') return Promise.resolve();
     return new Promise(done => {
-      const im = this.early ?? new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; this.early = null; im.onerror = fin;
-      const here = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); this.own.dispose(); this.own = this.u.uOwn.value = t; } fin(); }, fin); };
+      const own = name === 'uOwn', im = (own ? this.early : this.early2) ?? new Image(), end = setTimeout(done, 6000), fin = () => { clearTimeout(end); done(); }; if (own) this.early = null; else this.early2 = null; im.onerror = fin;
+      const here = () => { const n = im.naturalWidth >> 1; if (!n) { fin(); return; } inSlices(im, n, d => { if (!this.dead) { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; this.lend.renderer.initTexture?.(t); if (own) { this.own.dispose(); this.own = this.u.uOwn.value = t; } else { this.drawn?.dispose(); this.drawn = this.u[name].value = t; } } fin(); }, fin); };
       if (im.complete && im.naturalWidth) here(); else { im.onload = here; if (!im.src) im.src = file; }
     });
   }
@@ -153,7 +153,7 @@ export class GreatLand {
   _shapes() {
     const { shared, renderer } = this.lend, A = this.A, S = A.strata, one = (d, f) => { const t = new THREE.DataTexture(Uint8Array.from(d), 1, 1, f ?? THREE.RGBAFormat); t.needsUpdate = true; return t; };
     this.beds = S ? bedPicture(S) : one([128, 128, 128, 128]); this.own = one([128, 128, 128, 128]);
-    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds }, ...(T.stream ? { uStream: { value: T.stream } } : {}), ...(T.way ? { uBedWay: { value: T.way } } : {}),
+    const T = this.T, H = this.H, u = this.u = { ...shared, uHeights: { value: T.heights }, uFar: { value: T.far }, uLean: { value: T.lean }, uGround: { value: T.ground }, uShade: { value: T.shade }, uOpen: { value: T.open }, uGrows: { value: T.grows }, uOwn: { value: this.own }, uCrowns: { value: T.crowns ?? null }, uBeds: { value: this.beds }, ...(A.drawn ? { uRills: { value: this.drawn = one([128, 128, 128, 128]) } } : {}), ...(T.stream ? { uStream: { value: T.stream } } : {}), ...(T.way ? { uBedWay: { value: T.way } } : {}),
       uGrid: { value: new THREE.Vector4(H.step, H.lo, H.half, H.n) }, uHalf: { value: H.half }, uEye: { value: new THREE.Vector3() }, uReach: { value: K }, uDoor: { value: new THREE.Vector4() }, uDoorY: { value: 0 }, uMistK: { value: 1 }, uLamps: this.lend.lamps, uShadeK: { value: 1 }, uRimLand: { value: A.rim === 'land' ? 1 : 0 },
       uBedAt: { value: new THREE.Vector4(1 / ((S?.thick ?? 20) * 40), S?.tilt?.[0] ?? 0, S?.tilt?.[1] ?? 0, S ? 1 : 0) }, ...trail(), ...(A.uniforms ?? {}) };
     const frag = greatFrag(A), look = (shore) => new THREE.ShaderMaterial({ name: shore ? 'great shore' : 'great land', uniforms: u, vertexShader: GREAT_VERT, fragmentShader: frag, defines: { ...(shore ? { SHORE: 1 } : {}), ...(A.water ? { RIVERS: 1 } : {}), ...(A.bed ? { BEDDED: 1 } : {}), ...(A.high ? { HIGHRIM: 1 } : {}) }, ...(shore ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : { blending: THREE.NoBlending }) });
@@ -304,7 +304,7 @@ export class GreatLand {
   gone() {
     this.dead = true; this.made = false; this.great?.gone(); this.great = null; this.job?.stop?.(); this.kit.gone(); this.lend.scene.remove(this.group);
     const seen = new Set(); this.group.traverse(o => { if (o.geometry) seen.add(o.geometry); for (const m of [].concat(o.material ?? [])) seen.add(m); }); for (const x of seen) x.dispose();
-    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.scatter?.gone(); this.group.clear();
+    for (const t of Object.values(this.T ?? {})) t.dispose(); this.beds?.dispose(); this.own?.dispose(); this.drawn?.dispose(); this.scatter?.gone(); this.group.clear();
     this.T = this.u = this.edge = this.open = this.bounds = this.solid = this.shore = this.even = this.lots = this.rim = this.scatter = null; const H = this.H; H.near = new Uint16Array(0); H.far = null; H.whole = false;      // (whoever asks for a height now has it worked out for him)
   }
 }
