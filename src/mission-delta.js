@@ -3,7 +3,7 @@
 // marks, words said once), with the eyes over the edge of the trees (src/unseen.js) beside it. No page in it: it runs in Node.
 import { Sand, foe, pal, me, clamp, rnd, turned, DEG, O } from './mission-sand.js';
 import { Road } from './rides.js';
-import { COURSES, water, height } from './areas/delta-shape.js';
+import { COURSES, PLACES, water, height } from './areas/delta-shape.js';
 export { foe, pal, me, clamp, rnd, turned, DEG, O, Road };
 
 // Metres from the middle of the country, x to the east and z to the south (docs/AREAS.md, "The delta, laid out")
@@ -11,6 +11,7 @@ export const DELTA = {
   'Amber Roads': [-1000, 18200], 'The Mouths': [4000, 13000], Stiltmarket: [2700, 8780], 'The Sleeping Pool': [-600, 6200], 'Lantern Island': [500, -900], 'The Long Veil': [-5200, -11000],
   'The Teeth': [9200, -3200], 'Hundred Steps': [-9300, 4200], Cutgrass: [12600, 5200], 'The High Green': [3000, -15500],
 };
+for (const p of PLACES) DELTA[p.name] = [p.x, p.z];          // (as the country itself has them: the great fall stands 180 m from where the map says)
 // A mission's data has its places in metres from its goal: this takes them from the map as it is written.  at('Cutgrass')(x, z, y)
 export const at = name => { const [gx, gz] = DELTA[name]; return (x, z, y) => (y == null ? { x: x - gx, z: z - gz } : { x: x - gx, y, z: z - gz }); };
 export const p2 = q => [q.x, q.z];
