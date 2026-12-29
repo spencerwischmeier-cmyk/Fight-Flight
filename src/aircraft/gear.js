@@ -17,7 +17,7 @@ const DEG = K.DEG, CLEAR = 0.3;
 const STORE = 0.55;          // a missile hangs 0.35 m under its rail and its fins reach 0.2 m lower still
 
 // sit:  how far the aircraft's own zero line stands above the ground (raised if anything would come within CLEAR)
-// nose: the leg on the middle line at z. main: the right leg (the left mirrors it): its wheels at x, hinged at
+// nose: the leg on the middle line at z (or, with `x`, one in each of two hulls: the or66; it folds straight fore or aft, and both move as one). main: the right leg (the left mirrors it): its wheels at x, hinged at
 //       `from` (left out: straight above the leg). r, w: the tyre. wheels: 1, 2, or 4 (two pairs on a beam, `base` metres between
 //       their axles). fork: one wheel in a fork.
 // fold: 'fwd' or 'aft' (about a hinge across the aircraft), 'in' (toward the middle line).
@@ -259,7 +259,7 @@ export function* gearSteps(id, shape) {
   const stand = (P, sign, h) => {
     const side = P.fork ? 0 : (P.wheels ?? 1) > 1 ? 0 : (sign || 1), tube = P.tube ?? 0.07;
     const hx = P.w / 2 + tube * 0.75 + 0.025;                                  // (the kit's gap between a leg and a wheel beside it)
-    const wx = sign * P.x || 0, tx = P.from !== undefined ? sign * P.from : wx - (side ? side * hx : 0);
+    const wx = (sign || 1) * (P.x ?? 0), tx = P.from !== undefined ? sign * P.from : wx - (side ? side * hx : 0);
     const skin = skinY(tx, P.z);
     if (skin === null) throw new Error(`${id}: no skin over a leg`);
     return { skin, side, tube, top: [tx, skin + h, P.z], foot: [wx, ground, P.z + (sign ? 0.04 : -0.1)], r: P.r, w: P.w, wheels: P.wheels ?? 1, base: P.base ?? 0.95, lamp: !sign };      // (a nose leg rakes forward a little)
@@ -336,9 +336,12 @@ export function* gearSteps(id, shape) {
   const wells = [], ribs = [], holes = [];
   // (a hole's floor and roof are read off the grid, not the triangles: they are asked for thousands of times)
   const hole = (b, deep, base, late = false) => { const low = (x, z) => G.low(x, z) ?? base; holes.push({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, late, top: base + deep + 0.25, floor: low, roof: (x, z) => Math.max(low(x, z) + 0.06, Math.min(base + deep, (G.high(x, z) ?? base + 0.1) - 0.05)) }); };
-  const mover = (name, geo, hinge, drive, material) => { out[name] = geo; out.hinges[name] = hinge; out.drives[name] = drive; if (material) out.materials[name] = material; };
+  // (a nose leg in each of two hulls: the left one is the right one again, moved across along the hinge line they share, and of one piece with it)
+  let across = 0; const twice = g => { const c = g.clone(); c.translate(-2 * across, 0, 0); return K.merge([g, c]); };
+  const mover = (name, geo, hinge, drive, material) => { out[name] = across ? twice(geo) : geo; out.hinges[name] = hinge; out.drives[name] = drive; if (material) out.materials[name] = material; };
   // one leg built: `F` is how it folds (the right leg's, mirrored here for the left one)
   const leg = (name, tag, P, sign, F) => {
+    across = sign ? 0 : P.x ?? 0;
     const st = sign < 0 ? stand(P, sign, F.h) : F.st, T = st.top, a = sign < 0 ? [F.axis[0], -F.axis[1], -F.axis[2]] : F.axis;
     const g = K.gearLeg({ top: T, foot: st.foot, r: P.r, w: P.w, wheels: st.wheels, side: st.side, tube: st.tube, link: F.link, lamp: st.lamp, seg: S.seg ?? 30, foot2: !!HOOKS[id], base: st.base, rings: !!sign && !FITS[id],          // (tie-down eyes: the second ten are short of triangles, or have their own)
       brace: off3(T, a, 0.12), jack: off3(T, a, -0.12) });                    // (its two stays end ON the hinge line, so they turn with it and go nowhere)
@@ -373,7 +376,8 @@ export function* gearSteps(id, shape) {
       mover('launchBar', K.preTurn(bar, A, F.turn), { origin: at(B.pivot).sub(O), axis: new THREE.Vector3(1, 0, 0) }, { bar: -1.45 * B.up, max: B.up, parent: 'noseFoot' }, 'gear');          // (down when the leg has given two thirds: the ship then takes up the slack)
       }
     }
-    out.anchors.gear.push(...g.contacts);
+    out.anchors.gear.push(...g.contacts, ...(across ? g.contacts.map(c => [c[0] - 2 * across, c[1], c[2]]) : []));
+    const pair = across > 0; across = 0;
     // Two doors over the bay, cut to the skin, each hinged on its outer long edge. They are fully open after the
     // first third of the travel down, and close over the stowed leg in the last third of the travel up.
     const b = sign < 0 ? { x0: -F.bay.x1, x1: -F.bay.x0, z0: F.bay.z0, z1: F.bay.z1 } : { ...F.bay };
@@ -385,7 +389,8 @@ export function* gearSteps(id, shape) {
     const known = new Map(), sk = (x, z) => { const k = x.toFixed(4) + ',' + z.toFixed(4); let y = known.get(k); if (y === undefined) known.set(k, y = skinY(x, z, st.skin)); return y; };
     // the well: as deep as the hinge needs, and never through the skin above it
     const deep = Math.max(0.4, F.h + 0.1), roof = (x, z) => { const lo = sk(x, z), hi = G.high(x, z) ?? lo; return Math.max(lo + 0.04, Math.min(floor - 0.25 + deep, hi - 0.05)); };
-    const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3, every: S.every }); wells.push(...w.dark.map((g, i) => tagWall(g, sk, i < 4 ? 0 : b.z1 - b.z0 >= b.x1 - b.x0 ? 0.33 : 0.67, primer))); ribs.push(...w.metal.map(g => (primer ? K.flat(g, 0.5, 0.5 + primer) : g))); hole(b, deep, floor - 0.25);
+    const dig = b => { const w = K.well({ ...b, skinY: sk, roof, pipes: sign ? 4 : 3, every: S.every }); wells.push(...w.dark.map((g, i) => tagWall(g, sk, i < 4 ? 0 : b.z1 - b.z0 >= b.x1 - b.x0 ? 0.33 : 0.67, primer))); ribs.push(...w.metal.map(g => (primer ? K.flat(g, 0.5, 0.5 + primer) : g))); hole(b, deep, floor - 0.25); };
+    dig(b); if (pair) dig({ ...b, x0: -b.x1, x1: -b.x0 });
     // A door rides a thin hinge rod that turns the same way a little further; the door turns back on it for the
     // first 3.5% of the travel. Together: shut until 0.035, wide open at a third, and open from there down.
     const door = (n, box, edge) => {
@@ -404,6 +409,8 @@ export function* gearSteps(id, shape) {
       const xm = one === 'low' ? b.x1 : one === 'high' ? b.x0 : (b.x0 + b.x1) / 2, low = sign ? (sign > 0 ? 'In' : 'Out') + tag : 'L', high = sign ? (sign > 0 ? 'Out' : 'In') + tag : 'R';
       if (one !== 'high') door(`${name}Door${low}`, { x0: b.x0, x1: xm, z0: b.z0, z1: b.z1, nx: one ? 4 : 2, nz: 5 }, 'x0');
       if (one !== 'low') door(`${name}Door${high}`, { x0: xm, x1: b.x1, z0: b.z0, z1: b.z1, nx: one ? 4 : 2, nz: 5 }, 'x1');
+      if (pair && one !== 'high') door(`${name}Door${low}2`, { x0: -xm, x1: -b.x0, z0: b.z0, z1: b.z1, nx: one ? 4 : 2, nz: 5 }, 'x1');
+      if (pair && one !== 'low') door(`${name}Door${high}2`, { x0: -b.x1, x1: -xm, z0: b.z0, z1: b.z1, nx: one ? 4 : 2, nz: 5 }, 'x0');
     } else {
       const zm = one === 'low' ? b.z1 : one === 'high' ? b.z0 : (b.z0 + b.z1) / 2;
       if (one !== 'high') door(`${name}DoorFront${tag}`, { x0: b.x0, x1: b.x1, z0: b.z0, z1: zm, nx: 5, nz: one ? 4 : 2 }, 'z0');

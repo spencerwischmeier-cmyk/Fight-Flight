@@ -1491,7 +1491,7 @@ export class Jet {
       // carried back through the whole chain of hinges to where it lies stowed)
       const carrier = (t => { while (t.by && !t.by.gear && model.moverByName[t.parent]) t = model.moverByName[t.parent]; return t; })(tyres.reduce((a, m) => (m.rest.z < a.rest.z ? m : a))), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
-      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      for (const p of G) if (p.z < z0 + 0.3 && p.x > -0.5) { foot.add(p); n++; }      // (of two hulls' nose wheels the right one)
       foot.multiplyScalar(1 / n);
       const down = poseOf(model, { gear: 1 }, {});
       const probe = (x, y, z) => { const p = new THREE.Vector3(x, y, z); p.on = carrier.name; return anchorNow(model, down, p, new THREE.Vector3()); };
@@ -1503,7 +1503,7 @@ export class Jet {
     } else if (G.length >= 3 && legs.length) {
       const leg = legs.reduce((a, m) => (m.rest.z < a.rest.z ? m : a)), z0 = G.reduce((a, p) => Math.min(a, p.z), 1e9);
       const foot = new THREE.Vector3(); let n = 0;
-      for (const p of G) if (p.z < z0 + 0.3) { foot.add(p); n++; }
+      for (const p of G) if (p.z < z0 + 0.3 && p.x > -0.5) { foot.add(p); n++; }      // (of two hulls' nose wheels the right one)
       foot.multiplyScalar(1 / n);
       const down = Math.min(leg.max ?? 9, Math.max(-(leg.max ?? 9), typeof leg.by.gear === 'number' ? leg.by.gear : leg.by.gear[1]));
       const at = foot.sub(leg.rest).multiplyScalar(0.26).add(leg.rest); at.y += 0.06; at.z -= 0.16;
