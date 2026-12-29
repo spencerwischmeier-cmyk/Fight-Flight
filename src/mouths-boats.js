@@ -1,4 +1,4 @@
-// What swims in the fourth act: fishing boats, longboats, barges, tugs and the Charter's gun boats (docs/MISSIONS.md, "Act four").
+// What swims in the fourth act: fishing boats, longboats, barges, tugs and the Charter's gunboats (docs/MISSIONS.md, "Act four").
 // A boat nobody has looked at is in nobody's list: no box, no lock, and the gun does not go off at it by itself. One that has shown its guns is one of the fight's own ground targets with numbers of its own and a
 // place that moves (as the lorries of src/rides.js are), so boxes, locks, missiles and the gun find it with no code of their own. One that is innocent can be hurt by what he does near it: a missile that ends
 // beside it, or his rounds going through it. Drawn by RIVER (`game.scenery.boats.put`, src/areas/delta-things*.js); while that is missing they are there all the same. No page in it: it runs in Node.
@@ -11,7 +11,7 @@ const none = SITES.fuel, gun = SITES.gun, deg = 180 / Math.PI, _v = new THREE.Ve
 export const CRAFT = {
   dugout: { long: 7, hurt: 20 }, fisher: { long: 11, hurt: 40 }, ferry: { long: 26, hurt: 90 },
   longboat: { long: 19, hurt: 50, k: { ...gun, afloat: true, id: 'longboat', name: 'Gun runner', many: 'gun runners', tag: 'GUNS', armour: 60, score: 200, radius: 13, aim: 2.5, burn: 12, blast: 1, chain: 0, chainHit: 0, gunRange: 1150, gunEvery: 0.19, gunHit: 2, flakRange: 0, flakEvery: 0, flakHit: 0 } },
-  gunboat: { long: 34, hurt: 120, k: { ...gun, afloat: true, id: 'gunboat', name: 'Gun boat', many: 'gun boats', tag: 'GUN BOAT', armour: 130, score: 300, radius: 18, aim: 5, burn: 18, blast: 1.4, chain: 0, chainHit: 0, gunRange: 1700, gunEvery: 0.15, gunHit: 2.4, flakRange: 2500, flakEvery: 2.4, flakHit: 6 } },
+  gunboat: { long: 34, hurt: 120, k: { ...gun, afloat: true, id: 'gunboat', name: 'Gunboat', many: 'gunboats', tag: 'GUNBOAT', armour: 130, score: 300, radius: 18, aim: 5, burn: 18, blast: 1.4, chain: 0, chainHit: 0, gunRange: 1700, gunEvery: 0.15, gunHit: 2.4, flakRange: 2500, flakEvery: 2.4, flakHit: 6 } },
   tug: { long: 21, hurt: 90, k: { ...none, afloat: true, id: 'tug', name: 'Tug', many: 'tugs', tag: 'TUG', armour: 70, score: 200, radius: 14, aim: 4, burn: 14, blast: 1.1, chain: 0, chainHit: 0 } },
   barge: { long: 58, hurt: 160, k: { ...none, afloat: true, id: 'barge', name: 'Barge', many: 'barges', tag: 'BARGE', armour: 170, score: 400, radius: 24, aim: 3.5, burn: 30, blast: 3, chain: 0, chainHit: 0 } },
 };

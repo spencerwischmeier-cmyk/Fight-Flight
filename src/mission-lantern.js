@@ -19,7 +19,7 @@ export const LANTERN = {
   brief: ['a47Brief1', 'x47Brief2', 'd47Brief3'],
   expect: 'Go up the river below the tops of the trees and they do not see you. Missiles for the guns outside the fence. For the towers the gun alone, and fly along the fence: what misses a tower goes on into the huts.',
   suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
-  lives: 4, leaks: 3, par: 330, ranks: { S: 11500, A: 9800, B: 7200, easy: { S: 9800, A: 8200, B: 6000 }, hard: { S: 13200, A: 11000, B: 8000 } },
+  lives: 4, leaks: 3, par: 330, ranks: { S: 12200, A: 10400, B: 8000, easy: { S: 10800, A: 9000, B: 6800 }, hard: { S: 14000, A: 11600, B: 8800 } },
   through: { one: 'A hut', many: 'huts', row: 'Huts hit', why: 'Too many of our own were hit' }, whys: { drover: 'Drover One was lost on the river' },
   hints: { leak: 'Come at the towers along the fence, never across it, and use the gun. Leave the trigger alone when a hut is behind the tower.', drover: 'The gun boats come up the river first. They can be hit from far off.', down: 'Out over the river and round again: the towers are weak, one by one.' },
   bar: 'Seen', barOnly: true,
@@ -111,9 +111,9 @@ export class Lantern extends Veil {
 
   // ---- Drover, the boats that come for him, and the one who does not take a seat
   _drover() {
-    const s = this.spot(CAMP.drover.u, CAMP.drover.v, 0); this.river0 = s.y; this.drove = new RiverBoat(this.C, { spot: s, level: s.y, run: [...RUN], load: this.pick({ easy: 38, normal: 44, hard: 50 }), away: { x: -0.94, z: 0.34 }, armour: this.pick({ easy: 700, normal: 560, hard: 520 }) }, w => { if (w === 'down') this.once('d47Down', 7, 0.4, 8); else if (w === 'half') this.once('x47Run', 6, 0, 8); else if (w === 'load') this.once('d47Load', 7, 0, 8); });
-    this.drove.call(-4300); this.camp()?.people?.(1); const road = new Road(DOWN.map(q => [q[0], q[1]])); this.road = road;
-    const when = this.pick({ easy: [12, 58], normal: [9, 42, 74], hard: [6, 34, 60, 80] }); this.sends = when.map((t, i) => ({ t, i }));
+    const s = this.spot(CAMP.drover.u, CAMP.drover.v, 0); this.river0 = s.y; this.drove = new RiverBoat(this.C, { spot: s, level: s.y, run: [...RUN], load: this.pick({ easy: 33, normal: 37, hard: 42 }), away: { x: -0.94, z: 0.34 }, armour: this.pick({ easy: 700, normal: 560, hard: 520 }) }, w => { if (w === 'down') this.once('d47Down', 7, 0.4, 8); else if (w === 'half') this.once('x47Run', 6, 0, 8); else if (w === 'load') this.once('d47Load', 7, 0, 8); });
+    this.drove.call(-3700); this.camp()?.people?.(1); const road = new Road(DOWN.map(q => [q[0], q[1]])); this.road = road;
+    const when = this.pick({ easy: [12, 58], normal: [8, 36, 64], hard: [6, 30, 52, 72] }); this.sends = when.map((t, i) => ({ t, i }));
   }
   _boat(i) { const b = this.fleet.put([{ kind: 'gunboat', road: this.road, s: 900 + 260 * (i % 2), side: i % 2 ? 60 : -70, speed: this.pick({ easy: 17, normal: 20, hard: 22 }), theirs: true, nets: 0, lamp: 1, stop: this.road.length - 260, armour: 0.7 }])[0]; this.fleet.arm(b); b.gunT = 0; this.tell.toast(i ? 'Another gun boat, up the river' : 'A gun boat, coming up the river', 'bad'); if (i === 0) this.once('v47Boats', 6, 0.2, 8); }
   send(g) { const p = this.spot(-3800, -1500, 0, _v), t = this.spot(CAMP.drover.u, CAMP.drover.v, 0, _w), l = this.C.spawnHelis?.({ n: g.n, x: p.x, z: p.z, goal: { x: t.x, z: t.z }, stay: 0, hold: 6, high: 70 }) ?? []; this.helis.push(...l); return l.length; }
@@ -154,7 +154,7 @@ export class Lantern extends Veil {
       if (this.pt < 0.5) for (const r of this.towers) this.sleep(r, false); const left = this._towers(); f.total = 6; f.done = 6 - left; f.complete = this.pt > 1 && left === 0; if (left === 3) this.once('v47Half', 5, 0.3, 8);
       if (C.target?.kind === 'tower' && C.missiles?.some?.(m => m.alive && m.mine)) this.once('x47Gun', 6, 0, 5);
     } else if (n === 3) {
-      this._cover(dt); const D = this.drove, s = D?.stage; if (this.pt > 92 && !this.late && D?.f) { this.late = true; const q = c(-5200, -2500); this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 700, c(CAMP.drover.u, CAMP.drover.v), { hold: 6, prey: D.f }); this.tell.toast('Fighters, coming for Drover', 'bad'); } f.left = D ? D.left() : undefined; if (D?.f && !D.f.alive) f.failed = 'drover'; if (s === 'up' && D.f.pos.y > this.river0 + 40 || s === 'gone') { this.aboard = true; f.left = 0; f.complete = !!this.whistler || this.wT > 46; }
+      this._cover(dt); const D = this.drove, s = D?.stage; if (this.pt > 82 && !this.late && D?.f) { this.late = true; const q = c(-5200, -2500); this.come(this.pick({ easy: 1, normal: 2, hard: 2 }), 'fighter', q.x, q.z, 700, c(CAMP.drover.u, CAMP.drover.v), { hold: 6, prey: D.f }); this.tell.toast('Fighters, coming for Drover', 'bad'); } f.left = D ? D.left() : undefined; if (D?.f && !D.f.alive) f.failed = 'drover'; if (s === 'up' && D.f.pos.y > this.river0 + 40 || s === 'gone') { this.aboard = true; f.left = 0; f.complete = !!this.whistler || this.wT > 46; }
     } else if (n === 4) { if (this.pt > 9) this.once('i47Home', 5, 0, 10); this.fleet.update(dt); } void run; void P;
   }
   _towers() { return this.fallen(this.towers, r => { this.shots++; this.towersLeft = this.towersLeft.filter(i => i !== r.i); this._dark(r.i); this.tell.toast(this.towersLeft.length ? 'A lamp is out' : 'Every lamp is out', 'good'); r.e.wreck = false; r.e.sink = 0; }); }

@@ -3,7 +3,7 @@
 // them or over them; herons sit on one bank or the other. At the island he has to come up over the trees, put the nose on the thing, hold it still for a second, and be gone again: up for six seconds, no more.
 // Then the Harbourmaster closes the river, and the way out is upstream, as far as a white wall of water. `Under` runs it; the finder and the pictures he takes are src/mouths-show.js. No page in it: it runs in Node.
 import * as THREE from 'three';
-import { Reed, at, river, me, foe, p2, Road, clamp, DELTA } from './mission-delta.js';
+import { Reed, at, river, me, foe, p2, Road, clamp, turned, DELTA } from './mission-delta.js';
 import { Unseen } from './unseen.js';
 import { Boats } from './mouths-boats.js';
 import { CAMP } from './areas/delta-things-plan.js';
@@ -18,10 +18,10 @@ export const UNDER = {
   brief: ['a42Brief1', 's42Brief2', 'v42Brief3'],
   expect: 'Stay lower than the trees and nobody sees you. The bar shows how sure they are. At the island come up, point the nose at what is marked and hold it still: the camera does the rest.',
   suits: { by: 'turn', text: 'One that turns well: the river has bends, and the trees stand close.' },
-  lives: 4, par: 230, ranks: { S: 9000, A: 7600, B: 5400, easy: { S: 7300, A: 6200, B: 4400 }, hard: { S: 11000, A: 9200, B: 6400 } },
+  lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4400, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
   whys: { warned: 'They know. The island has been cleared' },
   hints: { warned: 'Lower. Under the tops of the trees nobody sees you, and over them everybody does.', down: 'Ease the turns, and use the brake before a bend and not in it.' },
-  bar: 'Seen', barOnly: true, finds: { easy: 5, normal: 4, hard: 3 },
+  bar: 'Seen', barOnly: true, finds: { easy: 8, normal: 6, hard: 5 },
   goal: { island: GOAL, reach: 1600 },
   start: { at: { ...G(5550, 19300), y: 95, toward: G(5000, 16800) } },
   camera: { near: 330, far: { easy: 1700, normal: 1350, hard: 1150 }, cone: { easy: 11, normal: 8.5, hard: 7 }, hold: { easy: 0.75, normal: 0.95, hard: 1.15 }, down: 0.055, wind: 3.2 },          // (wind: seconds until the next picture can be taken)
@@ -54,11 +54,12 @@ export const UNDER = {
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+// (from which side each is to be taken: the first as he comes up the river, the others from across the island: so it is three times up and down, and round it in between)
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), SIDES = [2.6, 2.6 - 2.1, 2.6 + 2.1], ROUND = 1.25;
 export class Under extends Reed {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
-    this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v]) => ({ name, ...xzOf(u, v), done: this.taken.includes(name) }));
+    this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v], i) => ({ name, ...xzOf(u, v), from: SIDES[i], done: this.taken.includes(name) }));
     this.eyes = new Unseen(this, {}); import('./mouths-show.js').catch(e => console.warn('The finder did not come:', e));
   }
   // a place so far along a river and so far to one side of its middle, in metres from the goal
@@ -76,10 +77,10 @@ export class Under extends Reed {
     const f = this.facts, E = this.eyes; this.road = n === 2 ? this.out : this.up; this.k0 = 0;
     if (n < 2 && !this.laid) {
       this.laid = true; E.shy(9); this._lay(this.up, this.m); const pool = G(-300, 6150), loop = Array.from({ length: 13 }, (_, i) => [pool.x + 170 * Math.cos(i * Math.PI / 6), pool.z + 330 * Math.sin(i * Math.PI / 6)]);          // (it goes round and round on the pool's eastern half: the west is open)
-      this.gun = this.boats.put([{ kind: 'gunboat', road: new Road(loop.map(([x, z]) => [x + 330, z])), s: 0, speed: 5, looked: true, theirs: true, nets: 0, lamp: 1, deep: 0.4 }])[0]; E.add({ x: 0, z: 0, boat: this.gun, name: 'The gun boat', say: 'The gun boat sees you', reach: 2200, low: 560, h: 9 });
+      this.gun = this.boats.put([{ kind: 'gunboat', road: new Road(loop.map(([x, z]) => [x + 330, z])), s: 0, speed: 5, looked: true, theirs: true, nets: 0, lamp: 1, deep: 0.4 }])[0]; E.add({ x: 0, z: 0, boat: this.gun, name: 'The gunboat', say: 'The gunboat sees you', reach: 2200, low: 560, h: 9 });
       const list = this.come(2, 'fighter', G(-1500, 3500).x + 2500, G(-1500, 3500).z, 520, G(-1500, 6000), { hold: 999 }); for (const e of list) { e.kWas = e.k; e.k = { ...e.k, own: this.round, tag: 'PATROL' }; E.add({ e, name: 'The patrol', say: 'The patrol sees you', reach: 2300 }); } this.patrol = list;
     }
-    if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: 0.55, name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); }
+    if (n === 1) { for (const t of CAMP.towers) E.add({ x: t.x - this.mid[0], z: t.z - this.mid[1], h: 18, reach: 1800, low: 300, pace: this.pick({ easy: 0.27, normal: 0.27, hard: 0.23 }), name: 'The camp', say: 'The camp sees you', camp: true }); this.frame.on = true; this.boats.off(this.gun); for (const e of E.eyes) if (e.tower) e.on = false; }          // (at the island only the camp and the patrol look out: he has to come up three times)
     if (n === 2) {
       this.frame.on = false; E.eyes = E.eyes.filter(e => !e.camp && !e.boat); this._lay(this.out, this.m.away); if (!this.patrol.some(e => e.alive && e.kWas)) this.patrol = []; const way = [5600, 4300, 3000, 1900, 3000, 4300].map(s => { const p = this.out.at(s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; });
       this.after3(4, () => { this.helis = this.C.spawnHelis?.({ n: 2, x: way[0].x, z: way[0].z, path: way, high: 48, hold: 7 }) ?? []; for (const e of this.helis) E.add({ e, name: 'A helicopter', say: 'A helicopter sees you', reach: 1500, low: 620 }); this.once('v42Heli', 7, 0, 9); });
@@ -103,17 +104,22 @@ export class Under extends Reed {
   _see(n) {
     const by = this.eyes.update(this._dt); if (by) this._found(by); const W = this.thing('watch'); if (W?.lit) { let i = 0; for (const e of this.eyes.eyes) if (e.tower) W.lit(i++, e === this.eyes.by ? 1 : 0.3); } void n;
   }
+  // Whoever hunts him loses him under the trees: his lock breaks, and he takes his time before the next (the rule of the whole river, for missiles as well)
+  _lose(dt) {
+    this.hid = this.eyes.under ? (this.hid ?? 0) + dt : 0; if (this.hid < 1.6) return; const C = this.C, k = this.pick({ easy: 1, normal: 0.9, hard: 0.7 }), lock = (C.fair?.lock ?? 1) + 0.8; let some = false; for (const e of C.enemies) { if (!e.alive || e.fort || e.kind !== 'fighter' || e.kWas) continue; if (e.cooldown < lock) { e.cooldown = lock; some = true; } e.cooldown += dt * k; }
+    if (some && (this.toldLost = (this.toldLost ?? 0) + 1) < 3) this.tell.toast('Under the trees they lose you', 'good');
+  }
   // The camera: is the thing in the middle of the picture, near enough, from high enough, with nothing before it, and held still?
   _camera(dt) {
-    const K = this.m.camera, P = this.C.player, F = this.frame; let best = null, bc = -2; for (const s of this.spots) if (!s.done) { this.here(s.x, s.z, 0, s.pos ??= new THREE.Vector3()); s.pos.y = this.land(s.pos.x, s.pos.z) + 5; _v.subVectors(s.pos, P.pos); s.d = _v.length(); s.cos = _v.dot(P.fwd) / s.d; const c = s.cos - s.d / 9000; if (c > bc) { bc = c; best = s; } }
+    const K = this.m.camera, P = this.C.player, F = this.frame; let best = null, bc = -2; for (const s of this.spots) if (!s.done) { this.here(s.x, s.z, 0, s.pos ??= new THREE.Vector3()); s.pos.y = this.land(s.pos.x, s.pos.z) + 5; _v.subVectors(s.pos, P.pos); s.d = _v.length(); s.cos = _v.dot(P.fwd) / s.d; const c = s.cos - s.d / 9000 - (Math.abs(turned(Math.atan2(P.pos.z - s.pos.z, P.pos.x - s.pos.x) - s.from)) > ROUND ? 0.35 : 0); if (c > bc) { bc = c; best = s; } }
     if (!best || P.dead) { F.name = ''; F.k = 0; return; } if (F.spot !== best) { F.spot = best; F.k = 0; } F.name = best.name; F.at.copy(best.pos); const far = this.pick(K.far), cone = Math.cos(this.pick(K.cone) * Math.PI / 180), d = best.d;
     if ((this.losT = (this.losT ?? 0) - dt) <= 0) { this.losT = 0.15; _w.copy(best.pos); _w.y += 9; this.blind = !!this.C.landBetween?.(P.pos, _w); }
-    const why = this.pt < (this.windT ?? 0) ? 'Winding on' : d > far ? 'Closer' : d < K.near ? 'Too close' : this.blind || P.pos.y - best.pos.y < d * K.down ? 'Higher' : best.cos < cone ? 'Nose on it' : 'Hold it'; F.why = why; F.k = clamp(F.k + (why === 'Hold it' ? dt / this.pick(K.hold) : -dt * 0.8), 0, 1); F.tick = why === 'Hold it';
-    if (F.k >= 1) { best.done = true; F.k = 0; this.windT = this.pt + K.wind; this.taken.push(best.name); const good = d < 800; if (good) this.fine++; this.snap = { n: this.taken.length, name: best.name, t: this.t, good }; this.tell.beep?.(1250, 0.05, 0.16); this.after3(0.09, () => this.tell.beep?.(820, 0.06, 0.12)); this.tell.toast(`Picture ${this.taken.length} of 3: ${best.name.toLowerCase()}`, 'good'); if (this.taken.length === 1) this.once('a42One', 6, 0.8, 7); if (this.taken.length === 2) this.once('x42Two', 7, 0.8, 8); }
+    const why = this.pt < (this.windT ?? 0) ? 'Winding on' : Math.abs(turned(Math.atan2(P.pos.z - best.pos.z, P.pos.x - best.pos.x) - best.from)) > ROUND ? 'From the other side' : d > far ? 'Closer' : d < K.near ? 'Too close' : this.blind || P.pos.y - best.pos.y < d * K.down ? 'Higher' : best.cos < cone ? 'Nose on it' : 'Hold it'; F.why = why; F.k = clamp(F.k + (why === 'Hold it' ? dt / this.pick(K.hold) : -dt * 0.8), 0, 1); F.tick = why === 'Hold it';
+    if (F.k >= 1) { best.done = true; F.k = 0; this.windT = this.pt + K.wind; this.taken.push(best.name); const good = d < 800; if (good) this.fine++; this.snap = { n: this.taken.length, name: best.name, t: this.t, good }; this.tell.beep?.(1250, 0.05, 0.16); this.after3(0.09, () => this.tell.beep?.(820, 0.06, 0.12)); this.tell.toast(`Picture ${this.taken.length} of 3: ${best.name.toLowerCase()}`, 'good'); if (this.taken.length === 1) { this.once('a42One', 6, 0.8, 7); this.once('a42Side', 7, 4.5, 9); } if (this.taken.length === 2) this.once('x42Two', 7, 0.8, 8); }
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player; this._dt = dt; this.boats.update(dt); for (const e of this.eyes.eyes) if (e.boat) { e.x = e.boat.x; e.z = e.boat.z; } if (P.dead) { this.eyes.update(dt); return; }
-    this.s = this._along(this.road); this._see(n); if (f.failed) return; for (const r of this.ropes) this._rope(r); const s = this.s;
+    this.s = this._along(this.road); this._see(n); this._lose(dt); if (f.failed) return; for (const r of this.ropes) this._rope(r); const s = this.s;
     if (n === 0) {
       const d = this.far(this.here(0, 0, 0, _v)); f.far = Math.max(0, Math.min(this.up.length - s, d) - 2300); f.complete = d < 2450 || s > this.up.length - 2400;
       if (s > 3000) this.once('s42Herons', 5, 0, 8); if (s > 5600) this.once('s42Rope', 6, 0, 9); if (s > 10200) this.once('s42Pool', 6, 0, 10); if (this.found && this.gun && !this.gun.e && this.far(this.gun.pos) < 2600) this.boats.arm(this.gun);
@@ -129,7 +135,8 @@ export class Under extends Reed {
     const to = Math.min(R.length, (Math.floor((s + 700) / 1300) + 1) * 1300), q = R.at(to, {}), p = this.here(q.x, q.z); put(p.x, this.land(p.x, p.z) + 34, p.z, to >= R.length ? (n === 2 ? 'The Long Veil' : 'Lantern Island') : 'The river');
   }
   has() { return false; }
-  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 700 + this.fine * 250], ['Found', this.found ? String(this.found) : 'Never', this.found ? -450 * this.found : 2000], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
+  warned() { if (!this.eyes.under && this.phase !== 1) this.once('a42Over', 6, 0, 5); }
+  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 1100 + this.fine * 300], ['Found', this.found ? String(this.found) : 'Never', this.found ? (this.found === 1 ? 1000 : -400 * (this.found - 2)) : 2500], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
   keep() { return { ...super.keep(), found: this.found, under: this.under, torn: this.torn, taken: [...this.taken], fine: this.fine }; }
   tellTest() { return `s ${Math.round(this.s)}/${Math.round(this.road?.length ?? 0)} aside ${Math.round(this.aside ?? 0)} over ${Math.round(this.eyes.over)} sure ${this.eyes.m.toFixed(2)} ${this.eyes.word} found ${this.found} ${this.phase === 1 ? `${this.frame.name} ${this.frame.why} ${this.frame.k.toFixed(1)}` : ''}`; }
   release() { super.release(); this.boats.release(); this.thing('watch')?.gone?.(); this.thing('ropes')?.gone?.(); }

@@ -102,7 +102,7 @@ const SHEER = FALLS.map(f => [f.x, f.wide / 2]), high = (x, z) => {
   G.wall = Math.max(4 * t1 * (1 - t1) * Math.min(1, a * 3), 4 * t2 * (1 - t2)) * (1 - one) + 4 * t0 * (1 - t0) * one; return mix(k2, t0, one); };
 // the level of the water, and of the ground beside it: down from the wall to the sea, one in two hundred and fifty
 const last = new Float64Array(5).fill(NaN);      // (the last row's level, and the last point's height: a list, for a number kept by itself is made anew each time it changes)
-export const levelAt = (x, z, k = high(x, z)) => { if (z !== last[0]) { last[0] = z; last[1] = 0.35 + 100 * Math.pow(clamp((15600 - z) / 26000, 0, 1), 1.2); } const low = last[1]; return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
+export const levelAt = (x, z, k = high(x, z)) => { if (z !== last[0]) { last[0] = z; last[1] = 0.9 + 99.4 * Math.pow(clamp((15600 - z) / 26000, 0, 1), 1.2); } const low = last[1]; return k > 0 ? low + (300 + clamp(edgeAt(x) - z, 0, 9000) * 0.006 - low) * k : low; };
 const bareIn = (x, z) => { const list = bareNear.get(Math.floor(z / BQ) * 1000 + Math.floor(x / BQ)); if (!list) return 0; let k = 0; for (let i = 0; i < list.length; i++) { const { x: a, z: b, l, w, c, s, kind } = list[i], dx = x - a, dz = z - b, R = l + 60; if (dx * dx + dz * dz > R * R + w * w) continue; const u = Math.abs(dx * c + dz * s) - l, v = Math.abs(dz * c - dx * s) - w, q = 1 - smooth(-10, 34, Math.max(u, v) + 34 * noise(x / 170, z / 170) + 14 * noise(x / 60, z / 60)); if (q > k) { k = q; G.kind = kind ?? 0; } } return k; };
 // (a tooth: sheer to a shoulder, a ledge here and there, a crooked head; its foot in a skirt of fallen rock and trees)
 const teeth = (x, z) => { const list = near.get(Math.floor(z / SQ) * 1000 + Math.floor(x / SQ)); let up1 = 0, side = 0; if (list) for (const p of list) {
@@ -114,7 +114,7 @@ function solve(x, z) { if (x === last[2] && z === last[3]) return last[4]; last[
 function solve1(x, z) {
   G.sand = G.isle = 0; const s = G.shore = shoreAt(x, z), c = G.sea = inland(x, z), k = high(x, z); G.cliff = G.wall; G.bare = G.roof = G.trees = 0; G.kind = 0; G.bar = 0;
   if (c < 0) { G.roof = 0; return Math.max(-70, c * 0.03 - 0.4 - 3 * smooth(-60, -400, c)); }
-  const w = levelAt(x, z, k), b = G.bare = s < 90 ? bareIn(x, z) : 0; if (s > 0) return Math.max(w, 0.35);
+  const w = levelAt(x, z, k), b = G.bare = s < 90 ? bareIn(x, z) : 0; if (s > 0) return Math.max(w, 0.9);
   // (beaches: here and there the trees stand back from the water by the width of a field, and mud and sand lie bare)
   const bar = G.bar = G.sand ? 1.6 : s > -240 ? smooth(0.10, 0.40, noise(x / 640 + 21, z / 640)) * (1 - k) : 0, away = smooth(-60, -900, s), bank = (2.6 * smooth(0, -9, s) * (1 - 0.55 * Math.min(1, bar)) + 3 * smooth(-20 - 60 * bar, -200, s) + 2.5 * noise(x / 300, z / 300) * smooth(-10 - 60 * bar, -120, s)) * (G.sand ? 0.6 : 1);
   const old = kept(x, z); let hill = 0; if (away > 0) { const n = noise(x / 2700 + 40, z / 2700) + 0.5 * noise(x / 1150, z / 1150 + 9), m = noise(x / 520 + 5, z / 520), v = 1 - 2 * Math.abs(noise(x / 980 + 3, z / 980 + 17)); hill = away * smooth(200, 2500, c) * (Math.max(0, n + 0.04) * (235 + 25 * old) * (1 + 0.35 * m) + 9 * (m + 0.4) + 24 * (1 - old) * v * smooth(-0.35, 0.25, n)); if (k > 0) hill += k * away * ((0.5 + noise(x / 3100 + 11, z / 3100) + 0.5 * Math.abs(noise(x / 1500, z / 1500 + 5))) * 210 + 40 * m); }
@@ -152,6 +152,7 @@ export function mist(x, z, h) {
 }
 export const roofAt = (x, z) => { solve(x, z); return G.roof; }, bankAt = (x, z) => { solve(x, z); return G.sea < 4 ? -999 : G.bare > 0.3 ? -998 : G.shore; }, inAt = (x, z) => { solve(x, z); return G.sea; };
 // (is the last place asked a beach, or somewhere the forest does not come down to the water?)
+export const sandAt = () => G.sand > 0;
 export const cliffAt = () => G.cliff;
 export const nearFall = (x, z) => z < -9000 && z > -12400 && FALLS.some(f => Math.abs(x - f.x) < f.wide / 2 + 70 && Math.abs(z - f.z) < 110);
 export const beachAt = () => G.bar > 0.35 || G.isle > 0 || G.bare > 0.2;

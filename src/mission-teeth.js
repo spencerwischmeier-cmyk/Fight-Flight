@@ -18,12 +18,12 @@ export const TEETH = {
   brief: ['a44Brief1', 'v44Brief2', 'a44Brief3'],
   expect: 'Over the stones they see you, and one comes out behind you. Down between the stones they lose you, and one comes out to look: he is yours. Watch the birds.',
   suits: { by: 'turn', text: 'One that turns well, and brakes: the gaps are three hundred metres wide.' },
-  lives: 4, par: 260, ranks: { S: 10500, A: 9000, B: 6800, easy: { S: 8600, A: 7400, B: 5600 }, hard: { S: 13200, A: 11200, B: 8200 } },
+  lives: 4, par: 260, ranks: { S: 10400, A: 9000, B: 7000, easy: { S: 8500, A: 7500, B: 5800 }, hard: { S: 13000, A: 11500, B: 8600 } },
   hints: { down: 'Go down between the stones and stay there for ten seconds. Then it is they who have to look for you.' },
   bar: 'Seen', barOnly: true,
   goal: { island: 'The Teeth', reach: 3600 },
   start: { at: { ...G(5200, -7000), y: 620, toward: G(9000, -3300) } },
-  lacquer: { tough: { easy: 1.3, normal: 1.55, hard: 1.8 }, hot: { easy: 17, normal: 22, hard: 27 }, calm: { easy: 12, normal: 9, hard: 6.5 }, patience: { easy: 7, normal: 9, hard: 12 }, search: 24 },
+  lacquer: { tough: { easy: 2, normal: 2.1, hard: 2.2 }, lead: { easy: 2.3, normal: 1.9, hard: 1.7 }, hot: { easy: 17, normal: 22, hard: 27 }, calm: { easy: 13, normal: 10, hard: 8 }, patience: { easy: 5, normal: 6, hard: 8 }, search: 24 },
   calls: { win: 'a44Win' },
   phases: [
     {
@@ -58,13 +58,13 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Lacquer Two'
 export class Teeth extends Reed {
   constructor(...a) {
     super(...a); this.L = this.m.lacquer; this.aces = []; this.down1 = this.was?.down1 ?? 0; this.surprised = this.was?.surprised ?? 0; this.calm = 9; this.blind = 0; this.flocks = []; this.fly = (C, e, dt) => this._own(e, dt);
-    this.eyes = new Unseen(this, { stones: 4, room: 14, reach: 4200, quick: 2.4, slow: 7, rest: 5 }); this.near6 = this._six();
+    this.eyes = new Unseen(this, { words: ['Between the stones', 'Over the stones'], heads: 135, room: 15, warn: 160, reach: 4200, quick: 2.6, slow: 7, rest: 5 }); this.near6 = this._six();
   }
   // six stones, one in each direction, that birds circle over: some of them say something, and some are only birds
   _six() { const out = []; for (let i = 0; i < 6; i++) { let b = null, bd = 1e9; for (const d of DENS) { const a = Math.abs(turned(Math.atan2(d.z, d.x) - (i * Math.PI / 3 - Math.PI))) + Math.abs(Math.hypot(d.x, d.z) - 1500) / 4000; if (a < bd && !out.includes(d)) { bd = a; b = d; } } if (b) out.push(b); } return out; }
   begin(n) {
     if (!this.laid) { this.laid = true; this.thing('birds')?.over?.(this.near6.map(d => ({ x: d.x + this.mid[0], z: d.z + this.mid[1], y: this._top(d) + 45, r: d.r + 60 }))); }
-    const last = n === 2 ? this.aces.find(A => !A.dead) : null; for (const A of this.aces) if (A !== last) this._away(A); this.aces.length = 0; const make = i => { const e = this.come(1, 'ace', 600 - i * 500, 300 + i * 260, 160, { x: 0, z: 0 }, { hold: 6, tough: this.pick(this.L.tough) * (i === 3 ? 1.35 : 1) })[0]; if (!e) return; const k = { ...e.k, name: NAMES[i], tag: 'LACQUER' }, A = { e, i, k, own: { ...k, own: this.fly, evade: false, jink: 0, flareAt: 0, shy: () => 1.5 }, state: 'cold', den: null, t: 0, hp: e.hp, dead: false, eye: null }; this.aces.push(A); return A; };
+    const last = n === 2 ? this.aces.find(A => !A.dead) : null; for (const A of this.aces) if (A !== last) this._away(A); this.aces.length = 0; const make = i => { const e = this.come(1, 'ace', 600 - i * 500, 300 + i * 260, 160, { x: 0, z: 0 }, { hold: 6, tough: this.pick(this.L.tough) * (i === 3 ? this.pick(this.L.lead) : 1) })[0]; if (!e) return; const k = { ...e.k, name: NAMES[i], tag: 'LACQUER', placed: i === 3 ? 0.3 : 0, fireCone: e.k.fireCone * 1.5 }, A = { e, i, k, own: { ...k, own: this.fly, evade: false, jink: 0, flareAt: 0, shy: () => 1.5 }, state: 'cold', den: null, t: 0, hp: e.hp, whole: e.hp, woke: e.hp, dead: false, eye: null }; this.aces.push(A); return A; };
     if (n === 0) { make(0); make(1); for (const A of this.aces) this._hide(A, true); } else if (n === 1) { this.bait = make(2); this.hidden = make(3); for (const A of this.aces) this._hide(A, true); this._bait(); }
     else { const A = last ?? make(3); if (last) this.aces.push(last); if (A) { if (A.gone) { this._hide(A, false); this._at(A, 0, 0, 420); } else if (!last) this._at(A, -900, 700, 460); A.e.k = A.k; A.state = 'open'; A.e.hp = A.e.maxHp; A.e.cooldown = 5; A.t = 0; this.eyes.drop(A.eye); } this.eyes.off = true; }          // (whoever is left of the two)
     this.calm = n ? 6 : 9; this.k0 = this.down1;
@@ -72,7 +72,7 @@ export class Teeth extends Reed {
   _top(d) { const p = this.here(d.x, d.z, 0, _w); return this.land(p.x, p.z); }
   _at(A, x, z, up) { const p = this.here(x, z, 0, _v), e = A.e, P = this.C.player.pos; e.pos.set(p.x, this.land(p.x, p.z) + up, p.z); const dx = P.x - p.x, dz = P.z - p.z, l = Math.hypot(dx, dz) || 1; e.fwd.set(dx / l, 0, dz / l); e.speed = 200; e.vel.copy(e.fwd).multiplyScalar(200); }
   // One that is behind his stone with a cold engine is not in the fight at all: no box, no lock, nothing on the radar
-  _hide(A, on) { const e = A.e, C = this.C; if (on) { A.hp = e.hp; e.alive = false; e.on = false; e.spLock = 0; e.held = A; C._trailsOff?.(e); if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } if (!A.eye) A.eye = this.eyes.add({ x: 0, z: 0, h: 60, name: 'Lacquer', say: 'Lacquer sees you' }); } else { e.alive = true; e.hp = A.hp; e.held = null; e.state = 'attack'; e.mv = ''; e.jink = 0; e.mood = null; } A.gone = on; }
+  _hide(A, on) { const e = A.e, C = this.C; if (on) { A.hp = e.hp; e.alive = false; e.on = false; e.spLock = 0; e.held = A; C._trailsOff?.(e); if (C.target === e) { C.target = null; C.lock = 0; C.locked = false; } if (!A.eye) A.eye = this.eyes.add({ x: 0, z: 0, h: 60, low: 520, name: 'Lacquer', say: 'Lacquer sees you' }); } else { e.alive = true; e.hp = A.hp; e.held = null; e.state = 'attack'; e.mv = ''; e.jink = 0; e.mood = null; } A.gone = on; }
   _away(A) { this.eyes.drop(A.eye); if (A.gone) { A.e.alive = false; A.e.held = null; } else if (!A.dead && A.e.alive) this.C.remove?.(A.e); }
   // Which stone he waits behind: one with the player's way going by it, not too near, and nobody else's
   _den(A, front = 0.2) {
@@ -83,8 +83,9 @@ export class Teeth extends Reed {
   // Out from behind it, when he has gone by: on his tail and with a shot ready, or, if nobody knows where he is, slowly, along the tops, to look
   _out(A, how, quiet = false) {
     const d = A.den, P = this.C.player; if (!d) return; const q = this.here(d.x, d.z, 0, _w), dx = P.pos.x - q.x, dz = P.pos.z - q.z, l = Math.hypot(dx, dz) || 1, r = d.r + 95; this._hide(A, false); const e = A.e; e.pos.set(q.x - dz / l * r, 0, q.z + dx / l * r); const g = this.land(e.pos.x, e.pos.z); e.pos.y = Math.max(g + 70, Math.min(P.pos.y, g + d.high)); for (let i = 0; i < 6; i++) { _v.copy(e.pos); _v.y += i * 4; this.C._spawn?.('smoke', _v, 0, 7, 0, 3.2, 3, 13); }
-    A.t = 0; A.state = how; A.eye.on = false; if (how === 'hot') { e.k = A.k; e.fwd.set(dx / l, 0.05, dz / l).normalize(); e.speed = 235; e.vel.copy(e.fwd).multiplyScalar(235); e.cooldown = 2.4; if (!quiet) this.tell.toast('Behind you: Lacquer', 'bad'); this.once('l44Guest', 6, 0, 7); }
-    else { e.k = A.own; A.h = Math.atan2(dz, -dx); const u = P.pos.x + P.fwd.x * 700 - e.pos.x, w = P.pos.z + P.fwd.z * 700 - e.pos.z, m = Math.hypot(u, w) || 1; e.fwd.set(u / m, 0, w / m); e.speed = 130; A.to = null; this.tell.toast('They have lost you: one comes to look', 'good'); this.once('v44Search', 7, 0.2, 9); }
+    A.t = 0; A.state = how; A.eye.on = false; if (this.pt > 110 && !A.tired) { A.tired = true; e.hp *= 0.6; } A.woke = A.whole = e.hp;          // (whoever has been hunted for two minutes is easier to finish: nobody shall fly ten minutes here)
+    if (how === 'hot') { e.k = A.k; e.fwd.set(dx / l, 0.05, dz / l).normalize(); e.speed = 235; e.vel.copy(e.fwd).multiplyScalar(235); e.cooldown = this.pick({ easy: 3.4, normal: 1.6, hard: 0.8 }); if (!quiet) this.tell.toast('Behind you: Lacquer', 'bad'); this.once('l44Guest', 6, 0, 7); }
+    else { e.k = A.own; A.h = Math.atan2(dz, -dx); const u = P.pos.x + P.fwd.x * 700 - e.pos.x, w = P.pos.z + P.fwd.z * 700 - e.pos.z, m = Math.hypot(u, w) || 1; e.fwd.set(u / m, 0, w / m); e.speed = 130; A.to = null; this.tell.toast('They lost you: one comes to look', 'good'); this.once('v44Search', 7, 0.2, 9); }
   }
   // His own flying: looking about slowly over the tops; showing himself, badly; or slipping away among the stones
   _own(e, dt) {
@@ -99,29 +100,38 @@ export class Teeth extends Reed {
   _bait() { const b = this.bait, h = this.hidden; if (!b || !h) return; this._den(h, -1); const d = h.den ?? DENS[0]; const l = Math.hypot(d.x, d.z) || 1, ux = -d.z / l, uz = d.x / l; this.path = [[d.x + ux * 1500, d.z + uz * 1500], [d.x * (1 + 260 / l), d.z * (1 + 260 / l)], [d.x - ux * 1500, d.z - uz * 1500], [d.x * 0.2, d.z * 0.2]]; this.leg = 0; this._hide(b, false); b.state = 'bait'; b.e.k = b.own; this.eyes.drop(b.eye); b.eye = null; this._at(b, this.path[0][0], this.path[0][1], 260); b.to = null; h.trap = true; }
   step(dt, n, run) {
     const f = this.facts, C = this.C, P = C.player; for (let i = this.flocks.length - 1; i >= 0; i--) if ((this.flocks[i].t -= dt) <= 0) this.flocks.splice(i, 1);
-    const by = this.eyes.update(dt); if (!this.eyes.off) { this.word = this.eyes.by ? 'Lacquer sees you' : this.eyes.under ? 'Between the stones' : 'Over the stones'; this.high = !!this.eyes.by; } let up = 0, cold = 0; for (const A of this.aces) if (!A.dead) { if (A.gone) cold++; else up++; }
+    const by = this.eyes.update(dt); let up = 0, cold = 0; for (const A of this.aces) if (!A.dead) { if (A.gone) cold++; else up++; }
     this.blind = this.eyes.under && !P.dead && up === 0 ? this.blind + dt : 0; if ((this.calm -= dt) < 0) this.calm = 0;
     for (const A of this.aces) {
       if (A.dead) continue; A.t += dt; const e = A.e; if (!A.gone && !e.alive) { A.dead = true; this.eyes.drop(A.eye); this.down1++; this._fell(A); continue; } if (P.dead) continue;
       if (A.gone) {
+        if (A.fled && A.den) this._smokes(A, dt);
         if (!A.den || (A.state === 'cold' && A.t > 26 && !A.trap)) this._den(A); const d = A.den; if (!d) continue; const q = this.here(d.x, d.z, 0, _w), l = Math.hypot(P.pos.x - q.x, P.pos.z - q.z), going = ((P.pos.x - q.x) * P.fwd.x + (P.pos.z - q.z) * P.fwd.z) / (l || 1);
         if (A.trap) { if (l < 1500 && going > 0.1 || A.t > 45) { A.trap = false; this._out(A, 'hot'); } else if (l < 620) { A.trap = false; this._found(A); } continue; }          // (he waits for whoever follows the bait past his stone)
-        if (l < d.r + 330 && up < 2) { this._found(A); up++; continue; }          // (somebody came round the stone: there he is)
-        if (by && up < 1 && this.calm <= 0) { this._out(A, 'hot'); up++; } else if (up < 1 && this.calm <= 0 && l < 2600 && going > 0.25 && this.eyes.m > 0.45) { this._out(A, 'hot'); up++; } else if (this.blind > this.pick(this.L.patience) && up < 1) { this.blind = 0; this._out(A, 'search'); up++; }
-      } else if (A.state === 'hot') { const over = e.pos.y - this.eyes.edge(e.pos); A.high = over > 420 ? (A.high ?? 0) + dt : 0; if ((A.t > this.pick(this.L.hot) || A.high > 2.5) && n < 2 && e.hp > e.maxHp * 0.25)          // (they fight among the stones and nowhere else: whoever climbs away from them has them gone)
-        { A.state = 'slip'; A.t = 0; e.k = A.own; this._denFor(A); } }
+        if (l < d.r + 210 && up < 2) { this._found(A); up++; continue; }          // (somebody came round the stone: there he is)
+        if (by && (up < 1 && this.calm <= 0 || up === 1 && this.pairs(A))) { this._out(A, 'hot'); up++; } else if (up < 1 && this.calm <= 0 && l < 2600 && going > 0.25 && this.eyes.m > 0.45) { this._out(A, 'hot'); up++; } else if (this.blind > this.pick(this.L.patience) && up < 1) { this.blind = 0; this._out(A, 'search'); up++; }
+      } else if (A.state === 'hot') { const over = e.pos.y - this.eyes.edge(e.pos); A.high = over > 420 ? (A.high ?? 0) + dt : 0; const hurt = !A.fled && e.hp < e.maxHp * 0.62 && e.hp < A.whole; if ((A.t > this.pick(this.L.hot) * (1 + 0.6 * (A.slips ?? 0)) || A.high > 2.5 || hurt) && n < 2 && (hurt || e.hp > e.maxHp * 0.25))          // (they fight among the stones and nowhere else: whoever climbs away from them has them gone)
+         { if (hurt) { A.fled = true; C._flares?.(e.pos, e.vel, 3); this.tell.toast('Hit: he goes behind the stones', 'good'); } A.slips = (A.slips ?? 0) + 1; A.state = 'slip'; A.t = 0; e.k = A.own; this._denFor(A); } }
       else if (A.state === 'search') { if (A.t > this.L.search) { A.state = 'slip'; A.t = 0; this._denFor(A); } else if (e.dist < 700 && this._sees(e)) { A.state = 'hot'; A.t = 0; e.k = A.k; e.cooldown = 3; } }
-      else if (A.state === 'slip') { const far = e.pos.distanceTo(P.pos); if ((A.t > 5 && far > 900 && C.landBetween?.(P.pos, e.pos)) || (A.t > 15 && far > 1500) || A.t > 24) { this._hide(A, true); A.state = 'cold'; A.t = 0; A.den = null; this.calm = this.pick(this.L.calm); if ((this.toldGone = (this.toldGone ?? 0) + 1) < 4) this.tell.toast('Gone among the stones', 'info'); this.once('l44Gone', 5, 0.6, 6); } }
+      else if (A.state === 'slip') { const far = e.pos.distanceTo(P.pos); if ((A.t > 5 && far > 900 && C.landBetween?.(P.pos, e.pos)) || (A.t > 15 && far > 1500) || A.t > 24) { this._hide(A, true); A.state = 'cold'; A.t = 0; A.den = null; this.calm = this.pick(this.L.calm); this.eyes.shy(this.calm); if ((this.toldGone = (this.toldGone ?? 0) + 1) < 4) this.tell.toast('Gone. Go down, and let him look', 'info');          // (time to get down between them before anybody looks for him)
+        this.once('l44Gone', 5, 0.6, 6); } }
       if (!A.gone && A.t > 60 && A.state !== 'open') { A.state = 'slip'; A.t = 0; e.k = A.own; this._denFor(A); }
     }
     const want = n === 0 ? 2 : 1, got = this.down1 - this.k0; f.total = n === 0 ? 2 : 0; f.done = Math.min(want, got); f.complete = got >= want && this.pt > 1; void run; void cold; if (n === 0 && this.pt > 42 && !got) this.once('h44Rocks', 5, 0, 9);
   }
+  // One who has been hit smokes behind his stone: a thread of it that stands over the top and says where he is
+  _smokes(A, dt) {
+    if ((A.puff = (A.puff ?? 0) - dt) > 0) return; A.puff = 0.22; const d = A.den, p = this.here(d.x, d.z, 0, _v); if (this.far(p) > 6500) return; p.y = this.land(p.x, p.z) + 6; p.x += 14; this.C._spawn?.('soot', p, 1.5, 17, 0.5, 5.5, 5, 26);
+    if (!A.shown) { A.shown = true; this.flocks.push({ x: d.x, z: d.z, y: p.y + 20, t: 12, name: 'Smoke' }); this.once('v44Smoke', 6, 0.5, 8); }
+  }
+  // (while one of them has him busy the other comes in from behind: not at once, and never on Easy)
+  pairs(A) { const o = this.aces.find(x => x !== A && !x.dead && !x.gone); return !!o && o.state === 'hot' && o.t > this.pick({ easy: 99, normal: 11, hard: 5 }); }
   _denFor(A) { const e = A.e, P = this.C.player; let b = null, bs = 1e9; const q = this.here(0, 0, 0, _w); for (const d of DENS) { if (this.aces.some(o => o !== A && o.den === d)) continue; const dx = q.x + d.x, dz = q.z + d.z, s = Math.hypot(dx - e.pos.x, dz - e.pos.z) - 0.8 * Math.hypot(dx - P.pos.x, dz - P.pos.z) + Math.random() * 500; if (s < bs) { bs = s; b = d; } } A.den = b; }
   // does this one see him: before his wings, with no stone between?
   _sees(e) { const P = this.C.player.pos, dx = P.x - e.pos.x, dz = P.z - e.pos.z, l = Math.hypot(dx, dz) || 1; return (dx * e.fwd.x + dz * e.fwd.z) / l > 0.35 && !this.C.landBetween?.(e.pos, P); }
   _found(A) { this._out(A, 'hot', true); A.e.cooldown = 7; this.surprised++; this.tell.toast('There: behind the stone', 'good'); }
   _fell(A) { if (this.phase === 0) this.once(this.down1 === 1 ? 'l44One' : 'l44Quiet', 6, 0.8, 7); }
-  points(put, n) { for (const b of this.flocks) { const p = this.here(b.x, b.z); put(p.x, b.y, p.z, 'Birds'); } if (n < 0 || this.far(this.here(0, 0)) > 4200) { const p = this.here(0, 0); put(p.x, 260, p.z, 'The Teeth'); } }
+  points(put, n) { for (const b of this.flocks) { const p = this.here(b.x, b.z); put(p.x, b.y, p.z, b.name ?? 'Birds'); } if (n < 0 || this.far(this.here(0, 0)) > 4200) { const p = this.here(0, 0); put(p.x, 260, p.z, 'The Teeth'); } }
   rows() { return [['Taken by surprise', String(this.surprised), this.surprised * 400]]; }
   keep() { return { ...super.keep(), down1: this.down1, surprised: this.surprised }; }
   tellTest() { return `${this.aces.map(A => `${NAMES[A.i].slice(8)}:${A.dead ? 'dead' : A.state}${A.gone ? '' : ' ' + Math.round(A.e.hp) + 'hp ' + Math.round(A.e.pos.distanceTo(this.C.player.pos))}`).join(', ')} over ${Math.round(this.eyes.over)} seen ${this.eyes.m.toFixed(2)} blind ${this.blind.toFixed(0)} calm ${this.calm.toFixed(0)}`; }

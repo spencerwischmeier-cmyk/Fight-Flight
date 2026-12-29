@@ -17,9 +17,9 @@ export const FIREBREAK = {
   medal: { name: 'Firebreak', text: 'Hold the fire before Hundred Steps.' },
   checkpoints: true, look: 'snow',
   brief: ['a49Brief1', 'd49Brief2', 'i49Brief3'],
-  expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns, and Drover drops his water on it. Without your flare half of it falls beside. Keep the fighters off the flying boats.',
+  expect: 'Fly low over the marks on the line, before the fire gets there. Where you have been a flare burns for a minute, and Drover drops his water on it. Without a flare half of it falls beside. Take the pieces called Now and Next first, and keep the fighters off the flying boats.',
   suits: { by: 'turn', text: 'One that turns well: up and down one slope, again and again.' },
-  lives: 4, leaks: 3, par: 330, ranks: { S: 11000, A: 9300, B: 6800, easy: { S: 9400, A: 7900, B: 5600 }, hard: { S: 12800, A: 10500, B: 7600 } },
+  lives: 4, leaks: 3, par: 330, ranks: { S: 13400, A: 11000, B: 8000, easy: { S: 10700, A: 9000, B: 6400 }, hard: { S: 16500, A: 12500, B: 9000 } },
   through: { one: 'The fire', many: 'fires', row: 'Fire at the steps', why: 'The fire reached the temple' }, whys: { drover: 'All three flying boats were lost' },
   hints: { leak: 'Mark the places the fire is nearest to: they are called "Now". One pass along the line can mark three.', drover: 'Look at the flying boats between two passes: the fighters come for them from the river side.', down: 'Do not go down into the flames: the line lies before them.' },
   goal: { island: 'Hundred Steps', reach: 1300 },
@@ -54,10 +54,11 @@ export const FIREBREAK = {
   ] }),
 };
 
+const BURNS = { easy: 75, normal: 55, hard: 40 };          // (seconds a flare burns: all eight in one pass, and a long wait after it, was no mission)
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), NAMES = ['Drover One', 'Drover Two', 'Drover Three'];
 export class Firebreak extends Veil {
   constructor(...a) {
-    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.14 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
+    super(...a); const w = this.was, pace = this.pick({ easy: 0.86, normal: 1, hard: 1.32 }); this.segs = SEG.map((s, i) => ({ ...s, i, wet: w?.wet?.[i] ?? 0, mark: 0, x0: FIRST - 80 * Math.abs(i - 3.5) + 120 * Math.sin(i * 2.9), fx: 0, k: 1, out: false, through: false, at: false, fires: null }));
     // each piece of the front has a pace of its own: the first is at the line after some two minutes, the last after four and a half
     const order = [3, 5, 1, 6, 2, 4, 0, 7], when = this.segs.map(s => 105 + 24 * order.indexOf(s.i)); this.segs.forEach((s, i) => { s.fx = s.x0; s.v = (s.x0 - s.x) / when[i] * pace; if (s.wet >= 1) { s.out = true; s.k = 0; } }); this.laid = w?.laid ?? 0; this.boats = []; this.lost = w?.lost ?? 0; this.marked = w?.marked ?? 0; this.hot = 0; this.sleeper = null; this.steps = w?.steps ?? 0; this.dusk = 0; wantBehind('ferry')?.catch?.(() => {}); this.puffs = 0;
   }
@@ -92,8 +93,8 @@ export class Firebreak extends Veil {
   // ---- he marks: low over a piece that is still dry
   _marks(dt) {
     const P = this.C.player; for (const s of this.segs) {
-      if (s.mark > 0) { if (s.wet >= 1 || s.out) { s.mark = 0; continue; } if ((s.bt = (s.bt ?? 0) - dt) <= 0) { s.bt = 0.08; this.spot(s, 16, _v); this.C._spawn?.('flare', _v, 0, 5, 0, 0.18, 13 + 4 * Math.random(), 15); if (Math.random() < 0.3) this.C._spawn?.('smoke', _v, 4, 12, 2, 4, 4, 22); } continue; }
-      if (s.wet >= 1 || s.out || P.dead) continue; this.spot(s, 0, _v); const dx = P.pos.x - _v.x, dz = P.pos.z - _v.z; if (Math.abs(dx) < 175 && Math.abs(dz) < STEP * 0.55 && P.pos.y - _v.y < 300) { s.mark = this.marked = this.marked + 1; this.tell.toast('Marked', 'good'); this.tell.beep?.(880, 0.07, 0.08); if (this.marked === 1) this.once('d49See', 6, 0.2, 7); }
+      if (s.mark > 0) { if (s.wet >= 1 || s.out) { s.mark = 0; continue; } if ((s.burn -= dt) <= 0 && !this.boats.some(b => b.to === s && b.f.alive && b.f.pos.distanceTo(this.spot(s, 0, _w)) < 2600)) { s.mark = 0; if (this.t > (this.outT ?? 0)) { this.outT = this.t + 14; this.tell.toast('A flare has burnt out: mark it again', 'bad'); } continue; } if ((s.bt = (s.bt ?? 0) - dt) <= 0) { s.bt = 0.08; this.spot(s, 16, _v); this.C._spawn?.('flare', _v, 0, 5, 0, 0.18, 13 + 4 * Math.random(), 15); if (Math.random() < 0.3) this.C._spawn?.('smoke', _v, 4, 12, 2, 4, 4, 22); } continue; }
+      if (s.wet >= 1 || s.out || P.dead) continue; this.spot(s, 0, _v); const dx = P.pos.x - _v.x, dz = P.pos.z - _v.z; if (Math.abs(dx) < 175 && Math.abs(dz) < STEP * 0.55 && P.pos.y - _v.y < 300) { s.mark = this.marked = this.marked + 1; s.burn = this.pick(BURNS); this.tell.toast('Marked', 'good'); this.tell.beep?.(880, 0.07, 0.08); if (this.marked === 1) this.once('d49See', 6, 0.2, 7); }
     }
   }
   // which piece the next water goes to: the ones he has marked, the most urgent first; or else, half of it beside, whichever the fire is nearest to
@@ -127,7 +128,7 @@ export class Firebreak extends Veil {
 
   // (somebody who sees only smoke for a while is shown the way again)
   send() { const n = 2, q = T(-5400, -1800), D = this.boats.filter(b => b.f.alive && !b.home), prey = D[Math.floor(Math.random() * D.length)]?.f ?? null; const l = this.come(n, 'fighter', q.x + 1500 * Math.random(), q.z, 700, { x: LINE + 2200, z: 0 }, { hold: 7, prey }); this.once('v49Come', 6, 0, 8); return l.length; }
-  through() { this.once('a49Bomb', 6, 0, 6); for (let i = 0; i < 4; i++) this.after3(0.3 * i, () => { this.here((Math.random() - 0.5) * 160, 120 + 60 * Math.random(), 0, _v); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.5); }); }
+  through() { this.steps++; this.once('a49Bomb', 6, 0, 6); for (let i = 0; i < 4; i++) this.after3(0.3 * i, () => { this.here((Math.random() - 0.5) * 160, 120 + 60 * Math.random(), 0, _v); _v.y = this.land(_v.x, _v.z) + 4; this.C.groundBlast?.(_v, 1.5); }); }
   // the island too many: asleep in the Pool as he sets out (the Ferryman's own file: src/ferryman.js)
   _sleeper() {
     if (this.sleeper || this.phase !== 0 || this.noSleeper) return; const Q = behind('ferry'), C = this.C; if (!Q?.ferryman) return; try { const F = Q.ferryman(C), p = this.world(Q.BED.x, Q.BED.z, 0, _v); this.sleeper = F.send({ x: p.x, z: p.z, heading: Q.BED.heading, route: [], asleep: true, speed: 0, radio: false }); } catch (e) { this.noSleeper = true; console.warn('The island did not come:', e); }
