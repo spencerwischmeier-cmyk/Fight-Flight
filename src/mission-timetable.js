@@ -70,11 +70,11 @@ export class Timetable extends High {
     if (n === 1) { this.list = [this._send(0, 26 + e), this._send(2, 47 + e, ['loco', 'tender', 'ammo', 'ammo', 'ammo', 'gun', 'van'])]; this.after3(20, () => { const p = this.world(1200, 6200), q = this.world(-300, 11500); this.come(2, 'fighter', p.x - this.goal.x, p.z - this.goal.z, 700, { x: q.x - this.goal.x, z: q.z - this.goal.z }, { hold: 7 }); this.once('t52Fighters', 6, 0, 9); this.tell.toast('Two fighters from the north', 'bad'); }); }
     if (n === 2) {
       this.gap = this.pick(this.m.trains.behind); this.noon = this.C.spawnTrain({ cars: NOON, s: 7900, speed: this.v, dir: -1, track: 0, ours: true, name: 'The 12:04' }); this.last = this.C.spawnTrain({ cars: ['loco', 'tender', 'ammo', 'ammo', 'ammo', 'ammo', 'van'], s: 7900 + this.noon.long + this.gap, speed: this.v, dir: -1, track: 0, name: 'Ammunition' }); this.last.hidden = true;
-this.doors = ['four', 'three', 'two', 'one'].map((id, i) => ({ id, i, at: T[id].to, e: null })); this.door = 0; this.state3 = 'wait'; this._hang();
+this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: null })); this.door = 0; this.state3 = 'wait'; this._hang();
     }
   }
   // the rock over the mouth, once there is a place for it in the fight (the wagons of the part before burn for a while)
-  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 26), w = this.world(p.x, p.z), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: this.land(w.x, w.z) + 6, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 1.4, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
+  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 1.4, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
   // ---- theirs, from one tunnel to the next
   _drive(r) {
     const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Cancelled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
@@ -116,7 +116,7 @@ this.doors = ['four', 'three', 'two', 'one'].map((id, i) => ({ id, i, at: T[id].
     if (this.door) l.speed = l.s - tail(n) < this.gap + 170 * this.door ? this.v * 0.72 : this.v;
     const inn = tail(n) < d.at - 8; this.state3 = inn ? 'now' : 'wait'; if (inn) this.once('b52Now', 9, 0, 3);
     if (l.s < d.at - 30) {          // both of them are through: the next rock
-      this.hide(d.r); if (this.door >= 3) { this.tell.toast('The last train is through', 'bad'); f.failed = 'leak'; return; } this.door++; const w = this.doors[this.door]; this.heard.delete('b52Now'); this.tell.toast(`Another rock: the ${T[w.id].name.toLowerCase()}`, 'info'); this.once('b52Late', 7, 0.4, 9);
+      this.hide(d.r); if (this.door >= 2) { this.tell.toast('The last train is through', 'bad'); f.failed = 'leak'; return; } this.door++; const w = this.doors[this.door]; this.heard.delete('b52Now'); this.tell.toast(`Another rock: the ${T[w.id].name.toLowerCase()}`, 'info'); this.once('b52Late', 7, 0.4, 9);
     }
   }
   step(dt, n) {
