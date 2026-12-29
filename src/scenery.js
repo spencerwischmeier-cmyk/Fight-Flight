@@ -378,7 +378,7 @@ void main() {
     laid -= way9.xz * ((how9 == 0.0 ? 2.6 : 3.6) * (fine - 0.5) * dry9 * clamp(4.4 * thin9 - 0.35, 0.0, 1.0));      // (and small humps on the large ones. They move what lies on them and have no lean: from one point to the next that was noise, stitches along the edge of a hill)
     // (and from close by no lean: a point of the noise is 1.3 m wide, and between two of them its lean is one and the same: little squares on the corn)
     vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * clamp(9.0 * thin9 - 0.40, 0.0, 1.0) * clamp(1.7 * metres - 0.65, 0.0, 1.0); lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
-    step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); step9 *= min(1.0, 3.0 / max(max(abs(step9.x), abs(step9.y)), 1e-3)); }
+    step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); step9 *= min(1.0, 2.5 / max(max(abs(step9.x), abs(step9.y)), 1e-3)) * clamp(7.0 * thin9 - 0.4, 0.0, 1.0); }
 #endif
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
 #endif
@@ -556,7 +556,7 @@ ${ramps(ROCK)}#ifndef NORTH
   // (from close by they were flat discs, and there trees.js has stones and bushes that stand)
   if (max(cover.a, cover.a - sunny.a) > 0.04) {      // (nowhere else is there any)
   float bare = max(smoothstep(0.22, 0.75, metres), uPlain) * (1.0 - rocky) * (1.0 - sandy) * smoothstep(0.40, 0.60, mid + 0.5 * (big - 0.5) + 0.2 * damp), bush = smoothstep(0.10, 0.45, cover.a) * bare * (1.0 - 0.65 * smoothstep(1.0, 3.0, metres));
-  lift = sunny.a * bare * 1.5;
+  lift = clamp(sunny.a, -0.35, 0.35) * bare * 1.2;
   alb = mix(alb, mix(vec3(0.045, 0.062, 0.022), rock * 0.9, step(0.55, fract(big * 37.0))), bush);
   }
   lift += stones9 * 1.5 * sunny.b;
