@@ -36,6 +36,18 @@ const filesOf = g => g.lines.flatMap(l => l.slice(1));
 export const PACKS = {};              // pack → the files of its lines
 for (const [key, g] of Object.entries(VOICE)) (PACKS[packOf(key)] ??= []).push(...filesOf(g));
 
+// Effects of one country only (a mission's `area`): their bytes come with its briefing and go when another country is flown, so that nobody
+// fetches the trains of the Highstair for a flight over the islands. A loop that is wanted without a briefing comes by itself (warm).
+export const OF_LAND = {
+  desert: ['sandLoop', 'flareLoop', 'dunesLoop'],
+  delta: ['jungleLoop', 'jungleNightLoop', 'greatFallLoop', 'marketLoop', 'leafRainLoop'],
+  peaks: ['ridgeLoop', 'alpLoop', 'yardLoop', 'stepLoop', 'ropewayLoop', 'blizzardLoop', 'haltLoop', 'quarryLoop', 'snowWalk', 'trainLoop', 'tunnelLoop', 'floodLoop', 'valleySiren', 'keeperTrain', 'railsSing', 'keeperClock',
+    'gliderPass', 'cloudBurst', 'ropeCut', 'jackdaws', 'eagleCry', 'trainWhistle', 'trainCrash', 'steelBreaks', 'rockDoor', 'oldPhone', 'trainFar', 'damGroan', 'weightFall', 'sluiceOpen', 'crestBlast', 'keeperVents', 'bucketDown',
+    'clocksStop', 'monkBell', 'rockFall', 'damBreak', 'keeperGun', 'keeperSlide', 'keeperHorn', 'keeperBrakes', 'bombClock'],
+};
+const LANDS = new Set(Object.values(OF_LAND).flat());
+export const everywhere = name => !LANDS.has(name);
+
 // Which packs a mission will want: those of the lines it names, a rival's own, and the great enemies it speaks of.
 export function packsFor(mission) {
   const out = new Set(), seen = new Set();
@@ -139,6 +151,15 @@ export class SoundStore {
     await Promise.all(Array.from({ length: at }, go));
   }
   unpack(name) { for (const f of PACKS[name] ?? []) { this.bytes.delete('voice/' + f); this._drop('voice', f); } }
+
+  // The country that is flown next: its own effects' bytes, and no other country's.
+  async land(id) {
+    if (id === this.country) return; this.country = id;
+    for (const [k, names] of Object.entries(OF_LAND)) if (k !== id) for (const n of names) for (const f of SFX[n]?.files ?? []) this.bytes.delete('sfx/' + f);
+    const list = (OF_LAND[id] ?? []).flatMap(n => SFX[n]?.files ?? []); let i = 0;
+    const go = async () => { while (i < list.length && this.country === id) { try { await this.fetch('sfx', list[i++]); } catch (e) { /* asked for again when it is wanted */ } } };
+    await Promise.all([go(), go(), go()]);
+  }
 
   _drop(kind, file) {
     const b = this.ready[kind].get(file);

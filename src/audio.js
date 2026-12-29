@@ -3,7 +3,7 @@
 // noise and oscillators, so they can follow the throttle; one-shots and voices are recorded clips; the
 // music plays from two ordinary audio elements wired into the same mix.
 import { SFX, VOICE, MUSIC, WHO } from './sounds.js';
-import { SoundStore, KEEP, SHOUTS, PACKS, packOf, packsFor } from './sound-store.js';      // (what is held in memory, and what is let go)
+import { SoundStore, KEEP, SHOUTS, PACKS, packOf, packsFor, everywhere } from './sound-store.js';      // (what is held in memory, and what is let go)
 import { SPEAKERS } from './mission-rivals.js';       // (the rivals' names, for the subtitles)
 import { lowCall } from './flight.js';
 import { Chatter } from './chatter.js';
@@ -854,6 +854,7 @@ export class Sound {
   // Lines that will be wanted: a mission (its briefing is open), or the name of a pack ('m7', 'rvWren', 'fw': see packOf).
   // Their bytes are fetched now. The three packs asked for last are held; older ones are let go.
   expect(what) {
+    if (this.ctx && what?.id) this.clips.land(what.area ?? 'home');      // (the effects of its country)
     if (!this.ctx || !this.level.voices) { this.awaited = what; return; }      // (nobody has touched the screen yet, or the radio is off: see _load)
     for (const p of typeof what === 'string' ? [what] : packsFor(what)) this._expect(p);
   }
@@ -1191,7 +1192,7 @@ export class Sound {
     S.keep('sfx', files(KEEP), true, true); this._engineLoops();
     await Promise.all(first.map(get));
     await Promise.all(files(KEEP).filter(f => !S.has('sfx', f)).map(get));
-    await Promise.all(Object.values(SFX).flatMap(s => s.files).filter(f => !S.has('sfx', f)).map(f => S.fetch('sfx', f).catch(() => {})));
+    await Promise.all(Object.keys(SFX).filter(everywhere).flatMap(k => SFX[k].files).filter(f => !S.has('sfx', f)).map(f => S.fetch('sfx', f).catch(() => {})));
     this.state = 'ready';
     if (this.level.voices) await this._loadVoices();
     this.voicesReady = true;

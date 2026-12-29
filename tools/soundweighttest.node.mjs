@@ -53,7 +53,7 @@ globalThis.setTimeout = (f, ms = 0) => { after(ms / 1000, f); return due.length;
 
 const { Sound } = await import('../src/audio.js');
 const { SFX, VOICE } = await import('../src/sounds.js');
-const { CEILING, KEEP, SHOUTS, PACKS, packOf, offlineList } = await import('../src/sound-store.js');
+const { CEILING, KEEP, SHOUTS, PACKS, packOf, offlineList, everywhere } = await import('../src/sound-store.js');
 const { MISSIONS } = await import('../src/mission-data.js');
 const { DUELS } = await import('../src/mission-rivals.js');
 const { NEEDLE } = await import('../src/mission-needle.js');
@@ -74,7 +74,7 @@ s.setScene('title'); s.unlock();
 const t0 = now; await step(60, () => s.state === 'ready'); const tReady = now - t0, atReady = S.total, dReady = down;
 check('the effects are up', s.state === 'ready', `${tReady.toFixed(0)} s at 3 megabits, ${MB(dReady)} down, ${MB(atReady)} ready to play`);
 check('the common ones are ready to play', KEEP.every(k => SFX[k].files.every(f => S.has('sfx', f))));
-check('of the rest, only the bytes', Object.values(SFX).every(x => x.files.every(f => S.near('sfx', f) || S.good.has('sfx/' + f) && S.has('sfx', f))) && !S.has('sfx', 'fortressfall-1'));
+check('of the rest, only the bytes, and none of another country', Object.entries(SFX).every(([k, x]) => x.files.every(f => !everywhere(k) && !S.near('sfx', f)) || x.files.every(f => S.near('sfx', f) || S.good.has('sfx/' + f) && S.has('sfx', f))) && !S.has('sfx', 'fortressfall-1'));
 await step(90, () => s.voicesReady);
 const everything = Object.keys(SFX).flatMap(k => SFX[k].files.map(f => `audio/sfx/${f}.mp3`)).concat(Object.values(PACKS).flat().map(f => `audio/voice/${f}.mp3`)).reduce((n, f) => n + statSync(path.join(ROOT, f)).size, 0);
 check('the first download is far less than everything', down < 0.62 * everything, `${MB(down)}, all effects and voices are ${MB(everything)}`);
