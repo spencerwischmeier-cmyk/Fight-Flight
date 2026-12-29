@@ -75,10 +75,10 @@ const skinAt = (body, zs, cols, dx, dy) => [1, -1].map(up => {
 // ---- the ski: a long plate with a vee of its own and a turned-up nose. Up, it lies behind the step and is the keel's line carried on; down, it hangs level on two legs
 const METAL = () => [0.855, 0.975], SKI = { z0: STEP + 0.05, z1: 5.15, w: 0.3, y: -0.9 }, LEG = { zs: [2.25, 4.0], y: -0.58, longs: [0.82, 1.06], long: 0.82, down: 64 * DEG, level: 9.4 * DEG };
 function ski() {
-  const zs = [0, 0.05, 0.14, 0.3, 0.55, 0.8, 1], ks = [-1, -0.5, 0, 0.5, 1], top = [], low = [];
+  const zs = [0, 0.04, 0.12, 0.25, 0.5, 0.75, 1], ks = [-1, -0.5, 0, 0.5, 1], top = [], low = [];
   for (const t of zs) {
-    const z = lerp(SKI.z0, SKI.z1, t), w = SKI.w * Math.min(1, Math.sqrt(t / 0.2 + 0.02)) * (t > 0.8 ? 1 - 0.35 * (t - 0.8) / 0.2 : 1), keel = lerp(-0.955, -0.62, t ** 1.4) + 0.13 * Math.max(0, 1 - t / 0.16) ** 2;
-    low.push(ks.map(k => [k * w, keel + 0.12 * Math.abs(k), z])); top.push(ks.map(k => [k * w * 0.94, Math.max(keel + 0.12 * Math.abs(k) + 0.035, keel + 0.16), z]));
+    const z = lerp(SKI.z0, SKI.z1, t), w = SKI.w * Math.min(1, Math.sqrt(t / 0.2 + 0.02)) * (t > 0.8 ? 1 - 0.35 * (t - 0.8) / 0.2 : 1), keel = lerp(-0.955, -0.62, t ** 1.4) + 0.12 * Math.max(0, 1 - t / 0.16) ** 2;
+    low.push(ks.map(k => [k * w, keel + 0.12 * Math.abs(k), z])); top.push(ks.map(k => { const y = keel + 0.12 * Math.abs(k); return [k * w * 0.96, clamp(bottomY(z, k * w) - 0.012, y + 0.03, y + 0.3), z]; }));          // (its back lies close under the hull's vee)
   }
   const col = (g, c) => g.map(r => r[c]);
   return K.merge([K.surface(low, METAL, [0, -1, 0]), K.surface(top, METAL, [0, 1, 0]), K.surface([col(top, 0), col(low, 0)], METAL, [-1, 0, 0]), K.surface([col(top, 4), col(low, 4)], METAL, [1, 0, 0]), K.surface([top[0], low[0]], METAL, [0, 0, -1]), K.surface([top[6], low[6]], METAL, [0, 0, 1])]);
