@@ -30,7 +30,7 @@ check('a mission is briefed over the table', await mission('last-light', 'first'
 go('choosing, first time'); $('br-next').click(); await run(300); check('then the aircraft', !$('pick').hidden);
 go('choosing: another aircraft'); const mine = g().progress.selected.jet; doc.querySelectorAll('#pk-jets button[data-jet]').at(1)?.click(); await run(300); doc.querySelector(`#pk-jets button[data-jet="${mine}"]`)?.click(); await run(60);
 go('back at the briefing'); $('pk-back').click(); await run(200); check('and back to the table', !!g().table?.on);
-go('back at the main menu'); $('br-back').click(); await run(5); $('ml-back')?.click(); doc.querySelector('#mission-list [data-back]')?.click(); await run(200); check('and back to the main menu', !$('start').hidden);
+go('back at the main menu'); $('br-back').click(); await run(5); $('ml-back')?.click(); doc.querySelector('#mission-list [data-back]')?.click(); await run(60); $('ac-back')?.click(); await run(200); check('and back to the main menu', !$('start').hidden);
 await mission('midnight-hold', 'second'); $('br-back').click(); await run(5); doc.querySelector('#mission-list [data-back]')?.click(); await run(60);
 go('free flight\'s page'); g().menus.free(); await run(200); check('free flight\'s own page', !$('free').hidden && !g().started); go('choosing from there'); $('fr-next').click(); await run(300); go('the first flight, its first ten seconds'); $('pk-go').click(); await run(600); check('and off he goes', g().started);
 go('after it'); g().end(); await run(300);
