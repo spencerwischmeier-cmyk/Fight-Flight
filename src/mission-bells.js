@@ -210,10 +210,10 @@ export class Bells extends High {
     this._ropes(); show?.layBells?.(this); if (!show) want();
   }
   _lit(p) { p.lit = true; this.lit++; this.tell.beep?.(520 + 45 * this.lit, 0.1, 0.09); if (this.lit === 1) this.tell.toast('They see that one', 'good'); }
-  // the first look: five seconds from his own place in the sky, down on the whole line from its last lantern to its first (nothing of the display before it); then he has the stick, right there
-  _above() { const B1 = game.boss, L = this.L; if (!B1?.glimpse || this.t > 4) return; this.look0 = [this.on(L.s - 1560), this.on(L.s - 120)]; if (B1.glimpse({ s: 5.2, eye: this._from(new THREE.Vector3()), at: new THREE.Vector3().copy(this.look0[0]), fov: 44 })) { this.film0 = B1.film; this.filmT = 0; this._pan(0); } }
-  _from(out) { const P = this.C.player, F = P.fwd; return out.copy(P.pos).addScaledVector(F, 34).setY(P.pos.y + F.y * 34 - 6); }
-  _pan(dt) { const f = this.film0, B1 = game.boss; if (!f) return; if (B1.film !== f) { this.film0 = null; return; } this.filmT += dt; const [a, b] = this.look0, u = 0.30 + 0.34 * smooth(0, 5.2, this.filmT); this._from(f.eye); f.at3.copy(a).lerp(b, u); }
+  // the first look: five seconds from high over the north side of the valley, the whole line across the picture from its last lantern to its first, on the shaded snow; nothing of the display before it. Then he has the stick, on his way to it
+  _above() { const B1 = game.boss, L = this.L; if (!B1?.glimpse || this.t > 4) return; const at1 = this.on(L.s - 800), eye = this._from(0, new THREE.Vector3()); at1.y += 95; if (B1.glimpse({ s: 5.4, eye, at: at1, fov: 47 })) { this.film0 = B1.film; this.filmT = 0; } }
+  _from(k, out) { this.world(-9020 + 460 * k, -4030 + 25 * k, 2420 + 20 * k, out); return out; }
+  _pan(dt) { const f = this.film0; if (!f) return; if (game.boss.film !== f) { this.film0 = null; return; } this.filmT += dt; this._from(smooth(-0.6, 6.4, this.filmT), f.eye); }
   // the last look, while the ninth bell rings: from the saddle back down the whole line, to the monastery on its rock; they lift their lanterns
   _back() { const L = this.L, B1 = game.boss, eye = this.on(L.s + 60), to = this.on(L.s - 420); if (!B1?.glimpse) return; const dx = eye.x - to.x, dz = eye.z - to.z, l = Math.hypot(dx, dz) || 1; eye.x += -dz / l * 26; eye.z += dx / l * 26; eye.y = Math.max(eye.y, this.land(eye.x, eye.z)) + 26; to.y += 6; B1.glimpse({ s: 8.4, eye, at: to, fov: 48 }); }
   _ropes() { this.ropes.length = 0; for (const T of this.tugs) if (T.e.alive && !T.loose) for (const g of T.list) if (g.on && g.state === 'tow') this.ropes.push([T.e.pos, g.pos]); }
