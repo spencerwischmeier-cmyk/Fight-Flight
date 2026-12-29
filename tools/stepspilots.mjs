@@ -26,7 +26,7 @@ export function pilots(T) {
   by['the-flood'] = how => {
     const J = M().job; if (!J) return; const n = J.phase, W = (x, z, y) => ({ x: x + MID, y, z: z + MID }); if (n < 0) { hills(60); return; }
     if (n === 0) {      // (up the valley from the south, low over the houses, up over the wall, round above the lake and back)
-      const H = [[8790, -300], [9010, -120], [8850, 60]], i = J.awake.findIndex(a => !a), z = P.z - MID; if (i < 0 || J.gone) { toward(W(8960, 1900, 1640)); inp.boost = 1; hills(110); return; } if (s1.mode !== 'low' && z > 1500) s1.mode = 'low'; else if (z < -420) s1.mode = 'back';
+      const H = [[8790, -300], [9010, -120], [8850, 60]], i = J.awake.findIndex(a => !a), z = P.z - MID; if (i < 0 || J.gone) { toward(W(8960, 1900, 1640)); inp.boost = 1; hills(110); return; } if (s1.mode !== 'low' && z > 1500) s1.mode = 'low'; else if (z < -520) s1.mode = 'back';
       if (s1.mode === 'low') { const h = H[i], d = Math.hypot(h[0] + MID - P.x, h[1] - z), a = toward({ x: h[0] + MID, y: 1290 + 100 + Math.max(0, d - 500) * 0.12, z: h[1] + MID }); inp.boost = Math.abs(a.ex) < 0.25 ? 1 : 0; if (d < 1800 && a.d > 100 && f.forward.z > 0) s1.mode = 'back'; return; }
       const a = toward(W(9020, 2100, 1760)); inp.boost = 0; inp.brake = a.d < 900 ? 1 : 0; hills(120); return;
     }

@@ -1,11 +1,11 @@
 // What a train of the Highstair looks like (act 5, RAIL): one shape a kind of car, all of a kind in one draw; its lamps; its smoke and steam. What it does: src/train.js. Asked for by the country's things (src/areas/peaks-rail.js): show(kit).
 // A car's own metres: x to the right, y over the rails, its nose at -z. Everything on this line is large: a coach has two floors.
 import { shapes, DARK, STEEL, RUST } from './areas/desert-kit.js';
-import { railLook, lampMesh } from './areas/peaks-rail-look.js';
+import { railLook, lampMesh, litHigh } from './areas/peaks-rail-look.js';
 import { CARS, line } from './train.js';
 import { LINE } from './areas/peaks-line.js';
-import { LIT, lightFor, many, sent, over, lens, clamp01, MID } from './delta-air.js';
-import { game } from './game.js';
+import { LIT, lightFor, many, sent, over, lens, clamp01, wrap, MID } from './delta-air.js';
+import { game, on } from './game.js';
 const { PI, sin, cos, abs, min, max } = Math, PLAIN = 1, RIB = 15.4, STEELY = 19.3, ENAMEL = 27.3, BOARD = 9.4, COACH = 26, BLACK = [0.030, 0.031, 0.034], SOOT = [0.045, 0.043, 0.042], IRON = [0.085, 0.088, 0.092], WHEEL = [0.060, 0.052, 0.046], BRASS = [0.42, 0.28, 0.09], TARP = [0.135, 0.140, 0.105], WOOD = [0.16, 0.12, 0.085], GLASS = [0.02, 0.026, 0.03];
 const MOST = { loco: 5, tender: 5, motor: 4, coach: 22, wagon: 18, ammo: 14, tank: 10, flat: 12, gun: 8, rack: 6, van: 5, turret: 8, launcher: 6 };
 // (the colour of what is painted: theirs is the Charter's grey-green and rust red, ours the old line's green and cream)
@@ -74,7 +74,16 @@ precision highp float; uniform sampler2D uNoise; varying vec2 vC; varying vec4 v
 void main() { float r = length(vC); if (r > 1.0) discard; float n = textureLod(uNoise, vC * 0.17 + vHow.z * 7.0, 1.0).r, m = textureLod(uNoise, vC * 0.42 + vHow.z * 3.0, 1.0).g, e = r + 1.10 * (n - 0.5) + 0.75 * (m - 0.5), a = smoothstep(0.86, 0.20, e) * smoothstep(1.0, 0.75, r) * vHow.x; if (a < 0.006) discard;
   vec3 c = vCol * (0.42 + 1.0 * m + 0.35 * (n - 0.5)); gl_FragColor = vec4(mix(vAir1, c, vLeft) * a, a); }`;
 
+// What is heard of them: a whistle as one comes out of a tunnel or sees something on its rails, wagons that come off the line, a piece of the Harp, rock over a mouth. (A sound that is not there is silent.)
+let wired = false;
+function sounds() {
+  if (wired) return; wired = true; const play = (name, pos, gain = 1, ref = 900) => game.sound?.play?.(name, { pos, gain, ref }), at = T => T.cars[0]?.pos, near = (p, d) => p && game.flight && p.distanceToSquared(game.flight.pos) < d * d; let crash = -9;
+  for (const n of ['train:out', 'train:whistle', 'train:held']) on(n, T => { if (near(at(T), 5000)) play('trainWhistle', at(T), 1, 1400); });
+  on('train:off', (T, i) => { const p = T.cars[i]?.pos, now = game.combat?.now ?? 0; if (now - crash > 0.7 && near(p, 5000)) { crash = now; play('trainCrash', p, 1, 1000); } });
+  on('harp:break', () => play('steelBreaks', null, 1)); let was = {}; line.told = (what, k) => { if (what !== 'shut') return; const T = LINE; void T; if ((was[k] ?? 0) < 0.05 && line.mouths[k] > 0) play('rockFall', null, 1); was[k] = line.mouths[k]; };
+}
 export async function show(kit) {
+  sounds();
   if (!kit.land.u) return; const T = kit.THREE, kinds = {}; shapeOf.builder = kit.builder; const later = () => new Promise(r => setTimeout(r));
   for (const kind of Object.keys(MOST)) {
     const S = shapeOf(kind), g = new T.InstancedBufferGeometry(), most = MOST[kind], n = S.pos.length / 3; g.setAttribute('position', new T.BufferAttribute(new Float32Array(S.pos), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(S.nor), 3)); g.setAttribute('aTint', new T.BufferAttribute(new Float32Array(S.tint), 4)); g.setAttribute('aHouse', new T.BufferAttribute(new Float32Array(S.own), 4)); g.setAttribute('aPart', new T.BufferAttribute(new Float32Array(S.part), 1)); g.setIndex(new T.BufferAttribute(new Uint16Array(S.idx), 1)); void n;
@@ -91,7 +100,7 @@ export async function show(kit) {
     for (const t of line.trains) {
       const cols = t.ours ? PAINT.ours : PAINT.theirs;
       for (const q of t.cars) {
-        const d = see(q.x, q.y + 4, q.z, 22, 9000); if (d < 0) continue; const X = q.pos.x, Z = q.pos.z, burnt = q.alive ? clamp01(0.55 - q.hp / q.maxHp) : 1; if ((q.askT = (q.askT ?? q.seed) - dt) <= 0) { q.askT = 0.8; q.lit1 = q.inside ? 0 : land.litAt?.(q.x, q.z) ?? 1; q.open1 = q.inside ? 0.12 : land.openAt?.(q.x, q.z) ?? 1; }
+        const d = see(q.x, q.y + 4, q.z, 22, 9000); if (d < 0) continue; const X = q.pos.x, Z = q.pos.z, burnt = q.alive ? clamp01(0.55 - q.hp / q.maxHp) : 1; if ((q.askT = (q.askT ?? q.seed) - dt) <= 0) { q.askT = 0.8; q.lit1 = q.inside ? 0 : litHigh(kit, q.x, q.y + 8, q.z); q.open1 = q.inside ? 0.12 : land.openAt?.(q.x, q.z) ?? 1; }
         const e = q.real ?? q.own, flash = now < (e.hitT ?? 0) ? 1 : 0; put(q.kind, q, X, q.y, Z, q.h, q.pitch, q.roll, cols[q.kind === 'coach' || t.ours ? 0 : (q.i * 7 + t.id) % 3], burnt, flash);
         if ((q.kind === 'gun' || q.kind === 'rack') && !q.fall) { const c = cos(q.h), s = sin(q.h), o = q.kind === 'gun' ? -1.5 : -1.2; put(q.kind === 'gun' ? 'turret' : 'launcher', q, X + s * o, q.y + 5.3, Z + c * o, q.real ? e.aimH ?? q.h : q.h, q.real ? e.aimV ?? 0.4 : 0.35, 0, cols[0], burnt, flash); }
         const c = cos(q.h), s = sin(q.h), w = (x, y, z, size, r, g, b, k) => lamp(X + x * c + z * s, q.y + y, Z - x * s + z * c, size, r, g, b, k);
@@ -100,6 +109,7 @@ export async function show(kit) {
       }
       for (const p of t.puffs) { if (np >= PUFFS) break; const u = p.t / p.life, r = (p.dark > 0.5 ? 2.2 + 13 * Math.sqrt(u) : 2.8 + 27 * Math.sqrt(u)) * (0.7 + 0.3 * p.k), y = p.y + p.vy * 2.4 * (1 - Math.exp(-p.t / 2.4)) + p.t * 1.3, dr = 1 - Math.exp(-p.t / 1.6), x = p.x + p.vx * 1.6 * dr + p.t * 3.1, z = p.z + p.vz * 1.6 * dr + p.t * 1.3; const d = see(x, y, z, r, 14000); if (d < 0) continue; order.push([d, x, y, z, r, min(1, p.t * 5) * (1 - u) ** 1.35 * (p.dark > 0.5 ? 0.30 : 0.46) * min(1, p.k), p.dark, p.seed, p.seed * 40 + p.t * 0.05]); np++; }
     }
+    { const H = kit.scenery.heard; if (H) { let k = 0; for (const t of line.trains) if (t.units.length && t.speed > 2) { const q = t.cars[0], d = Math.hypot(wrap(q.x + MID - camera.position.x), q.y - camera.position.y, wrap(q.z + MID - camera.position.z)); k = max(k, clamp01(1 - d / 1500) ** 2 * clamp01(t.speed / 14)); } H.train = k; H.tunnel = kit.scenery.cave?.deep ?? 0; } }
     order.sort((a, b) => b[0] - a[0]); for (let i = 0; i < order.length; i++) { const o = order[i]; pa.setXYZW(i, o[1] + MID, o[2], o[3] + MID, o[4]); ph.setXYZW(i, o[5], o[6], o[7], o[8]); }
     pg.instanceCount = order.length; smoke.visible = order.length > 0; if (order.length) { sent(pa, order.length); sent(ph, order.length); }
     for (const k in kinds) { const S = kinds[k]; S.g.instanceCount = S.n; S.m.visible = S.n > 0; if (S.n) { sent(S.at, S.n); sent(S.how, S.n); sent(S.look, S.n); sent(S.shade, S.n); } } L.g.instanceCount = nl; L.m.visible = nl > 0; if (nl) { sent(L.at, nl); sent(L.hue, nl); }

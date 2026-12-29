@@ -49,6 +49,21 @@ export function railLook(kit, bits = null, patch = null) {
   }
   patch?.(look, WAS); return kit.use(new kit.THREE.ShaderMaterial(look));
 }
+// How much sun reaches a place high over the ground (0 to 1): the way to the sun is followed over the land's heights. (`litAt` answers for the ground itself: the horns of the Harp, 470 m over the valley, burn in the last light when it has long been dark below)
+export function litHigh(kit, x, y, z) {
+  const d = (kit.uniforms?.uSunDir ?? kit.land.u?.uSunDir)?.value; if (!d) return 1; const h = kit.heightAt, l = Math.hypot(d.x, d.z) || 1e-4, up = d.y / l, dx = d.x / l, dz = d.z / l; if (up <= 0) return 0; let least = 1;
+  for (let s = 60, k = 60; s < 14000 && y + up * s < 4100; s += k, k = Math.min(400, k * 1.12)) { const over = y + up * s - h(x + dx * s, z + dz * s), soft = 6 + s * 0.012; if (over < soft) { least = Math.min(least, (over + soft) / (2 * soft)); if (least <= 0) return 0; } } return least;
+}
+// a mesh of a builder whose corners ask for the sun at their own height: some hundred of them a frame, anew whenever the sun stands elsewhere
+export function shadedHigh(kit, m) {
+  const g = m?.geometry, q = kit.list.at(-1); if (!g?.attributes?.aShade || !kit.uniforms?.uSunDir && !kit.land.u?.uSunDir) return; const P = g.attributes.position.array.slice(), n = P.length / 3, a = g.attributes.aShade, S = a.array, was = { x: 9, y: 9, z: 9 }; let at = n, first = true;
+  kit.each(() => {
+    if (q.shade === g) q.shade = null;          // (the kit's own sorting is done with it: from here on nobody lays the ground's shade on it)
+    const d = (kit.uniforms?.uSunDir ?? kit.land.u?.uSunDir).value; if (Math.abs(d.x - was.x) + Math.abs(d.y - was.y) + Math.abs(d.z - was.z) > 0.004) { was.x = d.x; was.y = d.y; was.z = d.z; at = 0; } if (at >= n) return;
+    const t0 = performance.now(), most = first ? 14 : 1.5; let x0 = 1e9, y0 = 0, z0 = 0, l = 1, o = 1; for (; at < n; at++) { const x = P[at * 3], y = P[at * 3 + 1], z = P[at * 3 + 2]; if (Math.abs(x - x0) + Math.abs(z - z0) + Math.abs(y - y0) > 16) { if (performance.now() - t0 > most) break; x0 = x; y0 = y; z0 = z; l = litHigh(kit, x - 32768, y, z - 32768) * 255; const g0 = kit.heightAt(x - 32768, z - 32768); o = 255 * Math.min(1, (kit.land.openAt?.(x - 32768, z - 32768) ?? 1) + Math.max(0, y - g0) / 500); } S[at * 2] = l; S[at * 2 + 1] = o; }
+    if (at >= n) first = false; a.needsUpdate = true;
+  });
+}
 // A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
 export const LAMP_VERT = /* glsl */`
 precision highp float; attribute vec4 aLamp, aHue; varying vec2 vC; varying vec4 vHue; uniform float uHazeB, uDim;

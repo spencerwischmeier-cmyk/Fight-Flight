@@ -33,7 +33,7 @@ export const BELLS = {
     next: { easy: 44, normal: 37, hard: 36 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
     saves: { easy: 2, normal: 3, hard: 3 },                 // how many Ember Two takes at the last moment, once one has come down
-    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2]] },          // [the wind it comes from, how many it pulls]
+    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 2], [6, 2]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [
     {
@@ -69,7 +69,7 @@ export const BELLS = {
     return { centre: [2300, -900], span: 11500, aims: ['0.0', '0.1|0.2', '1.0', '2.0'], lines: [
       [{ t: 0, side: 'friend', path: line, units: { shape: 'cargo', n: 1, name: 'Four hundred lanterns', at: line[2], to: line[6], h: 60 }, h: 60, draws: 5, look: { at: line[6], d: 1.0, yaw: -25, pitch: 34 } }, { t: 0.55, ...foe('bomber', 1, 'Gliders: no sound, no heat', W(0, 2600), W(0, 500), 500) }, { t: 0.7, ...foe('bomber', 1, '', W(2, 2600), W(2, 500), 500) }],
       [{ t: 0.05, ...me(half, 160), draws: 4, look: { at: SAD, d: 0.9, yaw: 30, pitch: 30 } }, { t: 0.5, side: 'goal', ring: { at: SAD, r: 420, name: 'Lantern Saddle' } }],
-      [{ t: 0.05, ...foe('bomber', 1, 'Tugs, with gliders behind them', W(1, 5200), W(1, 1500), 900), look: { at: W(1, 2600), d: 1.7, yaw: 15, pitch: 30 } }, { t: 0.4, ...foe('bomber', 1, '', W(6, 5200), W(6, 1500), 900) }],
+      [{ t: 0.05, ...foe('bomber', 1, 'Tugs, with gliders behind them', W(1, 3900), W(1, 1300), 900), look: { at: W(1, 2600), d: 1.7, yaw: 15, pitch: 30 } }, { t: 0.4, ...foe('bomber', 1, '', W(6, 3900), W(6, 1300), 900) }],
     ] }; },
   *ahead(C) { const S = yield* fetched(); if (S) yield* S.readyBells(C); },
 };

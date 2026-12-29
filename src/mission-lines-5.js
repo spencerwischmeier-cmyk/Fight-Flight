@@ -106,8 +106,8 @@ Object.assign(LINES_FIVE, {
 // ======================================================================== 55: Three Steps (STEPS)
 Object.assign(LINES_FIVE, {
   a55Brief1: a('Three dams, and four villages below them. The Charter would sooner blow them up than lose them.'),
-  v55Brief2: v('There are charges along the crests. They go off one after another. Somebody has a clock beside his telephone.'),
-  a55Brief3: a('The gun, and only the gun. In over the water, level with the crest. Nothing may hit the walls.'),
+  v55Brief2: v('Charges along the crests, one after another. And somebody with a clock beside his telephone.'),
+  a55Brief3: a('The gun, and only the gun. Over the water, level with the crest. Nothing may hit the walls.'),
   a55Go: a('First Step, Ember One. Over the wall, turn above the lake, and come back level.', 'quiet, exact'),
   v55Clock: v('Do you hear it? That is an alarm clock. A cheap one. He has it beside the telephone.', 'very quiet'),
   a55First: a('One. The lake can have it.', 'quiet, satisfied'),
@@ -116,13 +116,13 @@ Object.assign(LINES_FIVE, {
   a55Wall: a('Not at the wall, Ember One. There are people under it.', 'quick, quiet'),
   a55Last: a('That wall will not stand another one.', 'very serious'),
   a55One: a('The First Step stands. The next is five kilometres up the valley.'),
-  v55Boat: v('This one is not on land. I hear water, and a small engine. He sits on the lake, in the mist.', 'listening'),
+  v55Boat: v('This one is not on land. He sits in a boat, on the lake, in the mist.', 'listening'),
   v55Lamp: v('He shows a lamp before each one, to warn his own people. Look for it on the water.', 'soft'),
   e55Boat: e('He is over the lake! He has seen the lamp! Fire them, fire the next one!', 'a man in a boat, panicking'),
   a55Boat: a('Nobody is left at the telephone. The rest of them are only boxes now.', 'relieved, dry'),
   w55Jets: w('Fighters. Of course. Just when somebody has to hold still.', 'annoyed'),
   a55Two: a('The Second Step stands. One more, the highest, with Overwater right at its foot.'),
-  v55Wasp: v('The last one hangs before the wall like a wasp before a window. Whoever misses him hits the window.'),
+  v55Wasp: v('The last one hangs before the wall, like a wasp at a window. Do not hit the window.'),
   a55Along: a('Along the wall, Ember One. Never at it.', 'exact'),
   e55Heli: e('Stay close to the wall! Closer! He will not dare!', 'a man in a helicopter, frightened'),
   w55Bee: w('No more wasp. And not a crack in the window.', 'relieved, laughing'),
@@ -134,7 +134,7 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 56: The Flood (STEPS)
 Object.assign(LINES_FIVE, {
-  a56Brief1: a('There was one more charge, deep in the Third Step, where nobody could see it. It is still counting.'),
+  a56Brief1: a('There was one more charge, deep in the Third Step. Nobody saw it. It is still counting.'),
   v56Brief2: v('Nobody can reach it in time. The man who laid it has told me himself. He was crying.'),
   a56Brief3: a('You fly before the water. Wake Overwater, open the sluices of the lower two, clear the road.'),
   a56Go: a('Overwater first, Ember One. Low over the roofs, with the burner lit. They have to hear you.', 'urgent, exact'),
@@ -154,7 +154,7 @@ Object.assign(LINES_FIVE, {
   a56Room2: a('One gate. More. It has not become any smaller for you.', 'quick'),
   v56Believe: v('Now they believe me. They are running. Let them run.', 'quiet, relieved'),
   w56Hurry: w('Three rivers out of a wall. I will never take a bath again.', 'breathless, laughing'),
-  d56Hall: d('The night shift is out of the power house and up the hill. They forgot the cat. No, they have it.'),
+  d56Hall: d('The night shift is out, and up the hill. They forgot the cat. No, they have it.'),
   a56Over1: a('And over the First. Both walls hold. Nobody is left up there.', 'relieved'),
   d56Road: d('Five lorries in the gorge, and the Charter has barred the road. They cannot wait, Ember One.', 'urgent'),
   e56Bar: e('Nobody passes without a paper! What is that noise?', 'an official, then puzzled'),

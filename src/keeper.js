@@ -29,10 +29,10 @@ export const STOP = Math.round((HARP.from + HARP.to) / 2 - FULL / 2), FROM = { f
 export const GAP = 13, FALLS = 17, SPEED = { open: 54, bore: 92, hidden: 175, glen: 84, run: 105 }, TOWN = 4.2;          // seconds its vents (or its breech) stand open after a blow; its end; metres a second
 const part = (k, id, o) => ({ ...BIG[k], id: 'keeper-' + id, worth: 0, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { name: 'Battery', many: 'batteries', tag: 'BATTERY', armour: 112, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 122, radius: 25 }),
-  radar: part('radar', 'tower', { name: 'Range-finder', many: 'range-finders', tag: 'RANGE-FINDER', armour: 104, score: 300, radius: 24, blast: 2.2 }),
-  engine: part('engine', 'engine', { name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 155, score: 600, radius: 38, blast: 4.2 }),
-  core: part('core', 'clock', { name: 'Clock', many: 'clocks', tag: 'ITS CLOCK', armour: 880, score: 2500, radius: 33, blast: 3.4 }),
+  turret: part('turret', 'turret', { name: 'Battery', many: 'batteries', tag: 'BATTERY', armour: 104, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 112, radius: 25 }),
+  radar: part('radar', 'tower', { name: 'Range-finder', many: 'range-finders', tag: 'RANGE-FINDER', armour: 96, score: 300, radius: 24, blast: 2.2 }),
+  engine: part('engine', 'engine', { name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 140, score: 600, radius: 38, blast: 4.2 }),
+  core: part('core', 'clock', { name: 'Clock', many: 'clocks', tag: 'ITS CLOCK', armour: 780, score: 2500, radius: 33, blast: 3.4 }),
 };
 // what is said about it and by it: [who, the words, how]. (tools/keeperlines.mjs writes them out for the voices)
 export const KEEPER_LINES = {

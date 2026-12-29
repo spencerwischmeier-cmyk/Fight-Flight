@@ -12,7 +12,7 @@ import { takeWorn } from './worn.js';
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // (what builds in it: each file has `build(kit)`, a function, a promise or a generator. One that is not there yet, or fails, leaves the rest standing)
-const PARTS = [() => import('./peaks-bore-light.js'), () => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js')];
+const PARTS = [() => import('./peaks-bore-light.js'), () => import('./peaks-rail.js'), () => import('./peaks-dams.js'), () => import('./peaks-things.js'), () => import('./peaks-air.js'), () => import('./peaks-falls.js')];
 
 const P = {};
 export const AREA = {
