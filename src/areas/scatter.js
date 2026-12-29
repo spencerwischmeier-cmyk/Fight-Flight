@@ -215,8 +215,8 @@ void main() {
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0), FINER), vPic.y);
 #endif
 #if CROWN != 4
-  // (from near by one point of the picture covers several of ours: smaller leaves, light and dark, and an edge that is not cut out with scissors)
-  float near8 = 1.0 - smoothstep(90.0, 330.0, length(vFrom)); if (near8 > 0.0) { vec2 at8 = vUv * 1.3 + vOwn.xy * 7.0; vec3 m8 = texture2D(uNoise, at8).rgb - 0.5, k8 = texture2D(uNoise, at8.yx * 3.1).rgb - 0.5; t.b += near8 * (0.75 * m8.g + 0.85 * k8.r); t.rg += near8 * (0.30 * m8.rg + 0.42 * k8.gr); t.a += near8 * (0.45 * k8.g + 0.25 * m8.r); }
+  // (from near by one point of the picture covers several of ours: clumps of leaves a hand and an arm across, light and dark, and an edge that is not cut out with scissors)
+  float near8 = 1.0 - smoothstep(110.0, 360.0, length(vFrom)); if (near8 > 0.0) { vec2 at8 = vUv * 2.9 + vOwn.xy * 7.0; float l8 = max(0.0, log2(length(fwidth(at8)) * 90.0)); vec3 m8 = textureLod(uNoise, at8, l8).rgb - textureLod(uNoise, at8, l8 + 3.2).rgb; t.b += near8 * 1.9 * m8.g; t.rg += near8 * 1.0 * m8.rg; t.a += near8 * 0.9 * m8.b; }
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
