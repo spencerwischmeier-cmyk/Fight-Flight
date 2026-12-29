@@ -23,7 +23,7 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
     if (far5 > 0.0) { const mat2 e5 = mat2(0.39, 0.92, -0.92, 0.39) / 73.0; float l5b = max(0.0, log2(across5 * 128.0 / 73.0)); n5b = textureLod(uNoise, e5 * p + 0.3, l5b).g - 0.5; emb5 = n5b + 0.5 - textureLod(uNoise, e5 * (p + uSunAz * 7.0) + 0.3, l5b).g; }      // (a crown is a hump of this noise: lighter toward the light than behind)
     leafy *= mix(0.10 + 1.22 * deep5, 0.60 + 0.9 * (deep5 - 0.45), far5 * 0.6) * max(1.0 + 0.30 * (fine - 0.5) + n5a * (0.30 + 1.1 * far5) + n5b * 1.0 * far5 + emb5 * (1.2 + 2.4 * vVeil.x) * far5, 0.22);
     leafy *= mix(0.55, 1.0, smoothstep(300.0, 760.0, dist));      // (near by, and as far as a phone that has to save still lays them, the trees of scatter.js stand on it, and what is seen of it is what lies between them)
-    if (wall9 > 0.5) { vec2 n6 = textureLod(uNoise, p5 / 47.0 + 0.3, max(0.0, log2(metres * 128.0 / 47.0))).rg - 0.5; leafy *= (0.26 + 0.86 * smoothstep(0.02, 0.92, high9 + 0.55 * n6.x)) * (1.0 + 1.5 * n6.y); }      // (the side of the forest over a river: heads that lean out with the light on them, one over the other, and dark between and under them)
+    if (wall9 > 0.5) { vec2 n6 = textureLod(uNoise, p5 / 47.0 + 0.3, max(0.0, log2(metres * 128.0 / 47.0))).rg - 0.5; leafy *= (0.36 + 0.78 * smoothstep(0.02, 0.92, high9 + 0.55 * n6.x)) * (1.0 + 1.5 * n6.y) * mix(1.7, 1.0, smoothstep(300.0, 760.0, dist)); }      // (the side of the forest over a river: heads that lean out with the light on them, one over the other, and dark between and under them)
     else { float side5 = smoothstep(0.08, 0.28, 1.0 - flat1.y); if (side5 > 0.0) { float a5 = shoreM > -40.0 && bank0 > 0.01 ? textureLod(uNoise, p / 83.0 + 0.3, max(0.0, log2(metres * 128.0 / 83.0))).r - 0.5 : 0.0; leafy *= 1.0 - (0.34 - 0.24 * bank0) * side5; leafy *= mix(1.0, (0.55 + 0.95 * smoothstep(-4.0, -15.0, shoreM + 14.0 * a5)) * (1.0 + 2.6 * a5), side5 * bank0); } }      // (the side of a wall of trees: what is behind the leaves of those in front; along a river it is no slab: heads that lean out over the water with the light on them, and dark between and under them)
     // (how it faces: every crown its own way, and farther off heaps of crowns)
     float l5h = max(0.0, log2(across5 * 128.0 / 143.0)); vec2 ph5 = mat2(0.94, 0.34, -0.34, 0.94) * p / 143.0; vec2 heap5 = vec2(textureLod(uNoise, ph5 + 0.13, l5h).b, textureLod(uNoise, ph5 + 0.61, l5h).b) - 0.5; lean5 = vec3(n5.x * 0.80 + heap5.x * (0.4 + 1.1 * far5), 0.0, n5.y * 0.80 + heap5.y * (0.4 + 1.1 * far5)) * roof; reach5 = mix(1.0, smoothstep(0.08, 0.55, deep5) * 1.12, roof * (1.0 - 0.6 * far5)); reach5 *= 1.0 - (0.55 - 0.25 * bank0) * roof * smoothstep(0.15, 0.5, 1.0 - flat1.y);      // (a wall of trees shades itself: with the sun low it stood there like a bank of clay)
@@ -37,7 +37,7 @@ export const roofWords = (leaf, colour, scale) => /* glsl */`
 export const BANK_PARS = /* glsl */`
 float wall9 = 0.0, high9 = 0.0, side9 = 0.0, shade9 = 1.0;      // (1: this is the side of the forest; how high up it, 0 at the water to 1 at the tops)
 float forestAt(vec2 at, vec2 at0, float up) {      // metres to the edge of the forest: over 0 in it (up: how high over the water, 0 to 1: heads hang out over it, and under them it stands back)
-  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0, f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
+  vec2 u = at / (2.0 * uHalf) + 0.5 + 0.5 / UGRID; float s = (textureLod(uOpen, u + 0.5 / UGRID, max(0.0, log2(metres / 60.0))).g - 0.50196) * 255.0; if (s > 22.0) return -8.0 - s; float f = textureLod(uGround, u, max(0.0, log2(metres / 30.0))).r; vec2 n = textureLod(uNoise, (at0 + up * vec2(31.0, -23.0)) / 71.0, max(0.0, log2(metres * 128.0 / 71.0))).rg - 0.5;
   return min(-8.0 - s, f > 0.95 ? 200.0 : f < 0.05 ? -20.0 : (f - 0.5) * 26.0 + 7.0) + 24.0 * n.x + 12.0 * n.y - 5.0 * smoothstep(0.45, 0.0, up); }
 `;
 export const BANK_GLSL = /* glsl */`
@@ -47,7 +47,9 @@ export const BANK_GLSL = /* glsl */`
     float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
     if (s9 > -34.0 || a9 < top9 - 0.5) {
       float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9); if (a9 < 0.5 && -t0 < s9 - 16.0) over9 = false;      // (so far out in the river no tree can stand before it)
-      if (over9 && forestAt(land + go9 * t0, p + go9 * t0, 1.0) > 0.0) { hit9 = 1; moved9 = t0; }
+      // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
+      float c0 = over9 ? forestAt(land + go9 * t0, p + go9 * t0, 1.0) : -1.0;
+      if (c0 > 0.0 && (t0 > -9.0 || c0 < mix(42.0, 200.0, smoothstep(3800.0, 6200.0, dist)))) { hit9 = 1; moved9 = t0; }
       else {
         float low9 = a9 * smoothstep(5.0, 11.0, a9), t1 = m9 < -1e-4 ? min(low9 / -m9, 200.0) : 200.0, t = 0.0, c = t0 > -0.01 ? -1.0 : forestAt(land, p, a9 / top9);
         if (c >= 0.0) { hit9 = 2; for (int i = 0; i < 4; i++) { t = max(t - max(min(c, 60.0), 0.5), t0); c = forestAt(land + go9 * t, p + go9 * t, clamp((a9 + m9 * t) / top9, 0.0, 1.0)); if (c < 0.6) break; } moved9 = t; }
