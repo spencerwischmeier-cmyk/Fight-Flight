@@ -29,7 +29,7 @@ export const NORTH_GROUND = /* glsl */`
     float streak = textureLod(uNoise, wind9 / vec2(290.0, 83.0), (lodM + 1.62)).g, wall9 = smoothstep(0.24, 0.46, steep);
     // (metres along the face: by one of two level ways, whichever runs along it; and between the two both, or the seam is seen as a cut)
     float turn9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep - Ng.z * Ng.z, over9 = turn9 > 0.0 ? p.y : p.x + 700.0;
-    // (what runs down a face from top to bottom: gullies, g, and chimneys, b)
+    // (what runs down a face from top to bottom: gullies, g)
     vec4 down9 = vec4(0.5); if (steep > 0.14) {
       vec2 to9 = vec2((46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big)) / 350.0, vWorld.y / 1900.0 + 0.13); down9 = textureLod(uNoise, vec2(over9 / 350.0, 0.0) + to9, (lodM - 0.321928));
       float both9 = 0.5 - 0.5 * smoothstep(0.0, 0.10, abs(turn9)); if (both9 > 0.0) down9 = mix(down9, textureLod(uNoise, vec2((turn9 > 0.0 ? p.x + 700.0 : p.y) / 350.0, 0.0) + to9, (lodM - 0.321928)), both9);
@@ -50,8 +50,8 @@ export const NORTH_GROUND = /* glsl */`
           float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), crisp9 = mix(0.022, 0.075, smoothstep(0.2, 1.8, metres)), wet9 = smoothstep(0.69 - 0.17 * from9, 0.69 - 0.17 * from9 + crisp9, runs9 + 0.05 * (fine - 0.5)) * under9 * wall9;
           float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
         }
-        // (and a few deep chimneys go through all of it, dark to their ground)
-        chimney9 = (1.0 - smoothstep(0.008, 0.044 + 0.004 * metres, abs(down9.b - 0.5))) * wall9 * smoothstep(0.42, 0.58, down9.r + 0.3 * (heathN - 0.5));
+        // (and a few deep chimneys go up from bed to bed, dark to their ground)
+        chimney9 = (1.0 - smoothstep(0.27, 0.36, runs9 + 0.05 * (fine - 0.5))) * wall9 * smoothstep(0.40, 0.56, down9.r + 0.3 * (heathN - 0.5)) * smoothstep(0.0, 0.14, from9) * smoothstep(1.0, 0.86, from9);
         stone *= (1.0 - 0.52 * seep9) * (1.0 - 0.55 * chimney9) * (0.86 + 0.28 * smoothstep(0.32, 0.66, runs9));
       }
       // (hoar on whatever stands up into the wind, the more the higher)
