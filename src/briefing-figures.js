@@ -9,8 +9,9 @@ const held = new Map(), order = [];      // (by name: { all: the file's bytes, j
 let read = null; export const readBy = f => { read = f; };      // (a tool with no page reads the files itself: file => its bytes, unpacked)
 async function fetched(file) { const r = await fetch(new URL(file, document.baseURI)); if (!r.ok) throw new Error(String(r.status)); return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); }
 export const has = name => name in FIGURES;
-// These are wanted soon. Nothing is asked for twice; one that did not come is asked for again with the next mission.
+// These are wanted soon, and no others: what another mission had is given back (leafing through the list is not to gather all of them). Nothing is asked for twice; one that did not come is asked for again with the next mission.
 export function want(names) {
+  for (const [n, h] of held) if (!names.includes(n)) { h.fig?.body?.dispose(); h.fig?.edges?.dispose(); held.delete(n); }
   for (const n of names) {
     if (!has(n) || held.has(n)) continue; const h = { all: null, job: null, fig: null }; held.set(n, h); order.push(n);
     if (read) { h.all = read(FIGURES[n]); continue; } if (typeof DecompressionStream !== 'function' || typeof document === 'undefined' || !document.baseURI) continue;
@@ -19,7 +20,7 @@ export function want(names) {
 }
 // So many milliseconds of unpacking. True: nothing is waiting here.
 export function work(ms) {
-  const end = performance.now() + ms; for (let i = 0; i < order.length;) { const h = held.get(order[i]); if (!h) { order.splice(i, 1); continue; } if (!h.all) { i++; continue; }
+  const end = performance.now() + ms; for (let i = 0; i < order.length;) { const h = held.get(order[i]); if (!h || h.fig) { order.splice(i, 1); continue; } if (!h.all) { i++; continue; }
     try { h.job ??= unpack(h.all); let r; do { r = h.job.next(); if (r.done) { h.fig = r.value; h.all = h.job = null; order.splice(i, 1); break; } } while (performance.now() < end); } catch (e) { console.warn('A figure of the table cannot be read:', order[i], e); held.delete(order[i]); order.splice(i, 1); }
     if (performance.now() >= end) return false; }
   return !order.length;
