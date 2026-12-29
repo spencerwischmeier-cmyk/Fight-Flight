@@ -51,11 +51,11 @@ float bedsOf(vec2 at, float y, float big, float mid) {
   float b = 30.0 * (big - 0.5) + 8.0 * (mid - 0.5); vec2 o = at - vec2(4000.0, -14500.0); if (dot(o, o) < 1.7e7) b -= 0.88 * max(y - 292.0 - 150.0 * (big - 0.5) - 60.0 * (mid - 0.5), 0.0); return b;
 }
 uniform sampler2D uRills; const float RISE = 512.0 / 2.5;      // (tools/bakerills.py: SLOPE)
-// what water has drawn, laid to run one of eight ways (k: eighths of a turn from the east toward the south), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
+// what water has drawn, laid to run one of eight ways (run: that way, a metre long), so many metres to a picture. x: how pale it is; y: how fast it rises toward the sun, metre for metre (the picture holds how it
 // rises both ways: one look, and not two a step apart). As it lies, and not several times along the slant
 float slant;      // (as metres, but never under half of how far a point of the picture reaches away from him: along the ground, far off, what is finer than that trembles as he flies)
-vec2 rill(float k, float size) {
-  float a = k * 0.7853982, c = cos(a), s = sin(a); mat2 t = mat2(-s, c, c, s) / size; vec3 q = textureLod(uRills, t * p + vec2(0.37, 0.61) * mod(k, 8.0), max(0.0, log2(slant * 512.0 / size) + 1.0 - 1.3 * metres / slant)).rga - 0.5;
+vec2 rill(vec2 run, float one, float lod) {
+  run *= one; mat2 t = mat2(-run.y, run.x, run.x, run.y); vec3 q = textureLod(uRills, t * p + run * (390.0 / (512.0 * one)), lod).rga - 0.5;
   return vec2(q.x, dot(q.yz, t * uSunAz) * RISE);
 }
 float tar(float d, float half1) { return clamp((half1 - abs(d)) / max(metres, 0.05) + 0.5, 0.0, 1.0) * min(1.0, 2.0 * half1 / max(metres, 0.05)); }
@@ -84,18 +84,15 @@ const WORDS = /* glsl */`
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
-      float r4 = 0.0, lit4 = 0.0, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * 1.4 * max(smoothstep(0.40, 0.57, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0015, 0.006, steep));
-      if (shown4 > 0.05) { float turn4 = vSlow.y * 5.0 + 1.0;      // (the great ones, from high up, run as the country bends)
-        if (metres < 4.4) { vec2 fall4 = 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; shown4 *= 0.15 + 0.85 * smoothstep(0.005, 0.024, length(fall4));
-          // (which way it falls, in eighths of a turn from the east toward the south; near enough to an arc's tangent)
-          float s4 = min(a4.x, a4.y) / max(a4.x, a4.y); turn4 = s4 * (1.3476 - 0.3476 * s4); if (a4.y > a4.x) turn4 = 2.0 - turn4; if (fall4.x < 0.0) turn4 = 4.0 - turn4; if (fall4.y < 0.0) turn4 = 8.0 - turn4; }
-        else shown4 *= 0.8;
+      float r4 = 0.0, lit4 = 0.0, long4 = log2(slant), flat4 = metres / slant, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * smoothstep(0.20, 0.55, flat4) * 1.4 * max(smoothstep(0.40, 0.57, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0015, 0.006, steep));      // (none far off, along the ground: there they tremble as he flies)
+      if (shown4 > 0.08) {      // (which of eight ways the ground falls; the great ones, from high up, run as the country bends)
+        bool great4 = metres > 4.4; vec2 fall4 = great4 ? vSlow - 0.5 : 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; float few4 = min(a4.x, a4.y), much4 = max(a4.x, a4.y), s4 = few4 / much4 + 0.46 * (fine - 0.5);
         // (one look: where one way of running gives way to the next they fade out and in again, along a torn line; and from high up the great ones take over, that are drawn after the same laws)
-        turn4 += 0.5 * (fine - 0.5); float k4 = floor(turn4 + 0.5), low4 = uEase < 0.6 ? 1.0 - smoothstep(1.7, 2.9, metres) : 0.0; shown4 *= 1.0 - 0.85 * smoothstep(0.34, 0.50, abs(turn4 - k4)); shown4 *= metres < 4.4 ? 1.0 - smoothstep(3.6, 4.4, metres) : smoothstep(4.4, 5.3, metres);
-        vec2 q4 = rill(k4, metres < 4.4 ? 640.0 : 2700.0); r4 = q4.x; lit4 = q4.y;
-        lit4 *= -low4 * shown4; r4 *= shown4; }
+        shown4 *= (1.0 - 0.85 * smoothstep(0.147, 0.0, abs(s4 - 0.414))) * (great4 ? 0.8 * smoothstep(4.4, 5.3, metres) : (0.15 + 0.85 * smoothstep(0.005, 0.024, much4 + 0.4 * few4)) * (1.0 - smoothstep(3.6, 4.4, metres)));
+        vec2 run4 = s4 > 0.414 ? sign(fall4) * 0.7071 : a4.x > a4.y ? vec2(sign(fall4.x), 0.0) : vec2(0.0, sign(fall4.y)), q4 = rill(run4, great4 ? 1.0 / 2700.0 : 1.0 / 640.0, max(0.0, long4 + (great4 ? -1.4 : 0.678) - 1.3 * flat4)); r4 = q4.x * shown4;
+        lit4 = uEase < 0.6 ? q4.y * shown4 * (smoothstep(1.7, 2.9, metres) - 1.0) : 0.0; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders, and with a low sun the long shadow behind each. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float size4 = log2(slant), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.78, 0.96, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= 2.1 * smoothstep(1.0, 1.9, slant) * mix(0.12, 1.0, smoothstep(0.55, 0.95, metres / slant)); }
+      float grain4 = 0.0; if (slant > 1.0 && dune4 < 1.0) { vec2 pg = uDayK.w > 0.5 ? vec2(dot(p, vec2(-uSunAz.y, uSunAz.x)), dot(p, uSunAz) * 0.20) : p; float s4 = floor(long4), at5 = long4 - s4, e4 = exp2(-s4) / 230.0, k5 = smoothstep(0.78, 0.96, at5); if (k5 < 1.0) grain4 = (1.0 - k5) * (textureLod(uNoise, pg * e4, at5).g - 0.5); if (k5 > 0.0) grain4 += k5 * (textureLod(uNoise, pg * e4 * 0.5, 0.0).g - 0.5); grain4 *= 2.1 * smoothstep(1.0, 1.9, slant) * mix(0.12, 1.0, smoothstep(0.55, 0.95, flat4)); }
       grain1 = grain4;
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4 + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4) * (1.0 - smoothstep(0.012, 0.06, steep));
@@ -144,17 +141,6 @@ const WORDS = /* glsl */`
     float dark1 = smoothstep(0.535, 0.665, mid * 0.45 + big * 0.55 + 0.24 * (fine - 0.5) + 0.22 * grain1) * w.z; alb = mix(alb, vec3(dot(alb, vec3(0.4, 0.4, 0.2))) * vec3(0.98, 0.72, 0.56), 0.6 * dark1); alb *= 1.0 - 0.30 * dark1;
     // sand is palest on the backs of the dunes and red in their lee
     alb *= mix(vec3(1.0), back > 0.0 ? vec3(1.10, 1.12, 1.16) : vec3(0.90, 0.84, 0.78), w.x * min(abs(back) * 1.4, 1.0)); alb *= mix(vec3(1.0), vec3(0.74, 0.66, 0.60), w.x * smoothstep(0.045, 0.13, steep));      // (and their steep fronts, where it slides, darker than their backs)
-    vec2 q1 = land - vec2(${f1(FIELD.x)}, ${f1(FIELD.z)});
-    if (abs(q1.x) < 2300.0 && q1.y > -760.0 && q1.y < 120.0) {
-      float lines = 0.0, rolled = 0.0, in1 = clamp((2000.0 - abs(q1.x)) / max(metres, 0.05), 0.0, 1.0);
-      rolled = clamp((31.0 - abs(q1.y)) / max(metres, 0.05), 0.0, 1.0) * in1; lines = (tar(abs(q1.y) - 29.5, 1.1) + tar(q1.y, 0.55) * step(0.42, fract(q1.x / 70.0))) * in1;
-      lines += step(abs(abs(q1.x) - 1962.0), 24.0) * step(abs(q1.y), 26.0) * smoothstep(0.8, 0.2, metres / 3.0) * step(0.5, fract(q1.y / 6.4)) + tar(abs(q1.x) - 1990.0, 1.2) * step(abs(q1.y), 29.0);
-      float k1 = clamp(floor((q1.x + 1400.0) / 560.0 + 0.5), 0.0, 5.0), u1 = q1.x + 1400.0 - 560.0 * k1, way1 = clamp((11.0 - abs(u1)) / max(metres, 0.05), 0.0, 1.0) * step(-500.0, q1.y) * step(q1.y, -29.0);
-      float along1 = clamp((11.0 - abs(q1.y + 330.0)) / max(metres, 0.05), 0.0, 1.0) * step(abs(q1.x), 1411.0); rolled = max(rolled, max(way1, along1)); { vec2 a6 = abs(vec2(u1, q1.y + 490.0)) - vec2(37.0, 37.0); rolled = max(rolled, clamp(-max(a6.x, a6.y) / max(metres, 0.05) + 0.5, 0.0, 1.0)); }      // (and a square before each)
-      lines += tar(u1, 0.35) * step(-500.0, q1.y) * step(q1.y, -29.0) + tar(q1.y + 330.0, 0.35) * step(abs(q1.x), 1411.0) + tar(abs(u1) - 10.6, 0.3) * way1 * step(11.0, abs(q1.y + 330.0));
-      float tyre = smoothstep(16.0, 2.0, abs(abs(q1.y) - 5.0)) * smoothstep(900.0, 1500.0, abs(q1.x)) * in1 * step(abs(q1.y), 30.0);      // (rubber, where they come down)
-      alb = mix(alb, vec3(0.40, 0.365, 0.315) * (0.86 + 0.28 * fine), 0.75 * rolled); alb = mix(alb, vec3(0.05, 0.048, 0.046), 0.45 * tyre); alb = mix(alb, vec3(0.028, 0.026, 0.025), 0.9 * min(lines, 1.0));
-    }
     // where somebody has driven, once, and nobody has swept it since: two ruts across the plain, or across the salt
     if (metres < 1.6 && w.y < 0.5) { vec2 l8 = vec2(dot(land, vec2(0.857, 0.515)), dot(land, vec2(-0.34, 0.94))) + vec2(1300.0, 900.0) * (big - 0.5) + 60.0 * (mid - 0.5); l8 = (fract(l8 / vec2(970.0, 1310.0)) - 0.5) * vec2(970.0, 1310.0); float r8 = max(tar(abs(l8.x) - 0.95, 0.24), 0.8 * tar(abs(l8.y) - 0.95, 0.24)) * (1.0 - smoothstep(0.8, 1.6, metres)) * smoothstep(0.30, 0.50, fine + 0.9 * (mid - 0.5) + 0.06) * (1.0 - w.y); alb *= 1.0 - r8 * mix(0.40, 0.22, white); }
     // sand that runs over the ground before the wind: snakes of it, in the storm (on any other day it comes off the dunes' crests: desert-life.js)
@@ -170,12 +156,26 @@ const WORDS = /* glsl */`
       gloss = max(gloss, 0.55 * white * late1);      // (salt is damp when the sun is low: it shines toward it)
       if (white > 0.05) { vec2 d5 = uSunAz * max(0.22, metres * 1.3), d6 = uSunAz * max(2.6, metres * 1.3); float rim1 = photo1(uOwn, 3, p / 34.0, goX / 34.0, goY / 34.0) - photo1(uOwn, 3, (p + d5) / 34.0, goX / 34.0, goY / 34.0); mat2 t5 = mat2(0.94, 0.342, -0.342, 0.94); rim1 = rim1 * smoothstep(0.55, 0.10, metres) + 1.3 * (photo1(uOwn, 3, t5 * p / 390.0, t5 * goX / 390.0, t5 * goY / 390.0) - photo1(uOwn, 3, t5 * (p + d6) / 390.0, t5 * goX / 390.0, t5 * goY / 390.0)); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * clamp(rim1 * mix(0.75, 1.3, smoothstep(0.2, 0.9, metres)) * (1.0 - 0.6 * smoothstep(1.2, 4.0, metres)), -0.17, 0.28) * white * late1); }
     }
+    // the arch's shadow, thrown along the canyon's floor and up its wall
+    { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
+    // where people have been: the five places are asked for once, all together (a hundredth of a frame for each question, and nearly all the country is none of them)
+    vec4 x9 = land.x - vec4(11000.0, -3000.0, -13350.0, -11460.0), z9 = land.y - vec4(3500.0, 12500.0, 13690.0, -9430.0); x9 = (x9 * x9 + z9 * z9) * vec4(${v2(1e6 / 2550 ** 2)}e-6, ${v2(1e6 / 1700 ** 2)}e-6, ${v2(1e6 / 720 ** 2)}e-6, ${v2(1e6 / 2300 ** 2)}e-6);
+    if (min(min(x9.x, x9.y), min(x9.z, x9.w)) < 1.0) {
+    vec2 q1 = land - vec2(${f1(FIELD.x)}, ${f1(FIELD.z)});
+    if (abs(q1.x) < 2300.0 && q1.y > -760.0 && q1.y < 120.0) {
+      float lines = 0.0, rolled = 0.0, in1 = clamp((2000.0 - abs(q1.x)) / max(metres, 0.05), 0.0, 1.0);
+      rolled = clamp((31.0 - abs(q1.y)) / max(metres, 0.05), 0.0, 1.0) * in1; lines = (tar(abs(q1.y) - 29.5, 1.1) + tar(q1.y, 0.55) * step(0.42, fract(q1.x / 70.0))) * in1;
+      lines += step(abs(abs(q1.x) - 1962.0), 24.0) * step(abs(q1.y), 26.0) * smoothstep(0.8, 0.2, metres / 3.0) * step(0.5, fract(q1.y / 6.4)) + tar(abs(q1.x) - 1990.0, 1.2) * step(abs(q1.y), 29.0);
+      float k1 = clamp(floor((q1.x + 1400.0) / 560.0 + 0.5), 0.0, 5.0), u1 = q1.x + 1400.0 - 560.0 * k1, way1 = clamp((11.0 - abs(u1)) / max(metres, 0.05), 0.0, 1.0) * step(-500.0, q1.y) * step(q1.y, -29.0);
+      float along1 = clamp((11.0 - abs(q1.y + 330.0)) / max(metres, 0.05), 0.0, 1.0) * step(abs(q1.x), 1411.0); rolled = max(rolled, max(way1, along1)); { vec2 a6 = abs(vec2(u1, q1.y + 490.0)) - vec2(37.0, 37.0); rolled = max(rolled, clamp(-max(a6.x, a6.y) / max(metres, 0.05) + 0.5, 0.0, 1.0)); }      // (and a square before each)
+      lines += tar(u1, 0.35) * step(-500.0, q1.y) * step(q1.y, -29.0) + tar(q1.y + 330.0, 0.35) * step(abs(q1.x), 1411.0) + tar(abs(u1) - 10.6, 0.3) * way1 * step(11.0, abs(q1.y + 330.0));
+      float tyre = smoothstep(16.0, 2.0, abs(abs(q1.y) - 5.0)) * smoothstep(900.0, 1500.0, abs(q1.x)) * in1 * step(abs(q1.y), 30.0);      // (rubber, where they come down)
+      alb = mix(alb, vec3(0.40, 0.365, 0.315) * (0.86 + 0.28 * fine), 0.75 * rolled); alb = mix(alb, vec3(0.05, 0.048, 0.046), 0.45 * tyre); alb = mix(alb, vec3(0.028, 0.026, 0.025), 0.9 * min(lines, 1.0));
+    }
     // (the long shadow of whatever great thing crosses it is LAND's: giant.js, moment.js) that of the six sheds
     { vec2 q7 = land - vec2(${f1(FIELD.hangars[0][0])}, ${f1(FIELD.hangars[0][1])}); if (late1 > 0.0 && q7.y > -140.0 && q7.y < 140.0 && q7.x > -520.0 && q7.x < 3300.0 && uSunDir.y > 0.01) {
       float k7 = clamp(floor(q7.x / 560.0 + 0.5 + 0.44 * sign(uSunAz.x)), 0.0, 5.0); q7.x -= 560.0 * k7; vec2 s7 = uSunAz + vec2(1e-4) * (step(0.0, uSunAz) * 2.0 - 1.0), i7 = (-sign(s7) * vec2(31.0, 23.0) - q7) / s7, o7 = (sign(s7) * vec2(31.0, 23.0) - q7) / s7; float t7 = max(max(i7.x, i7.y), 0.0);
       shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, late1 * smoothstep(-3.0, 3.0, min(o7.x, o7.y) - t7) * smoothstep(3.0, -3.0, t7 * uSunDir.y / max(length(uSunDir.xz), 1e-3) - 15.0))); } }
-    // the arch's shadow, thrown along the canyon's floor and up its wall
-    { vec3 a1 = vec3(${f1(ARCH.x)}, ${f1(TOP - 22)}, ${f1(ARCH.z)}); vec2 q3 = land - a1.xz; if (dot(q3, q3) < 1.0e6 && uSunDir.y > 0.05) { q3 += uSunDir.xz * ((a1.y - h) / uSunDir.y); float s3 = dot(q3, vec2(${v2(-ARCH.dz)}, ${v2(ARCH.dx)})), u3 = dot(q3, vec2(${v2(ARCH.dx)}, ${v2(ARCH.dz)})); if (h < a1.y - 30.0) shadeAt.x = min(shadeAt.x, mix(1.0, 0.44, smoothstep(${f1(HALF_SPAN)}, ${f1(HALF_SPAN - 30)}, abs(s3)) * smoothstep(38.0, 26.0, abs(u3) + 5.0 * (fine - 0.5)))); } }
     // what has been driven over and spilt on: the oil field, the harbour, the town
     vec2 q2 = land - vec2(-3000.0, 12500.0); float r2 = length(q2); if (r2 < 1700.0) {
       if (r2 < 1250.0 && w.y < 0.5) { float a8 = atan(q2.x, -q2.y) * 1.4323945, k8 = floor(a8 + 0.5), l8 = r2 * sin((a8 - k8) * 0.6981317), n8 = fine, m8 = mid, off8 = l8 + 34.0 * (mid - 0.5) + 16.0 * (m8 - 0.5), well8 = length(vec2(l8, r2 - 900.0));      // (from the farm to every well the ground is driven bare, and round each lies a yard)
@@ -207,6 +207,7 @@ ${FLARES.map(q => `      { vec2 q9 = land - vec2(${f1(q.x)}, ${f1(q.z)}); float 
       { float to7 = abs(e7.y + 0.32 * e7.x + 9.0 * (n7 - 0.5) + 4.0); if (e7.x > 20.0 && e7.x < 215.0) alb = mix(alb, vec3(0.040, 0.046, 0.026), 0.8 * smoothstep(1.5 + metres, 0.5, to7)); }
       float dark7 = smoothstep(62.0, 12.0, d7) * smoothstep(0.44, 0.60, n8 * 0.55 + n9 * 0.45); alb *= 1.0 - 0.45 * dark7 * step(0.0, d7);      // (under the palms)
       if (d7 < 9.0) { float wet7 = 1.0 - smoothstep(-max(0.3, metres * 0.7), max(0.3, metres * 0.7), d7); alb = mix(alb, vec3(0.062, 0.043, 0.026) * (0.7 + 0.6 * n9), smoothstep(6.0, 0.8, d7) * 0.92); alb = mix(alb, mix(vec3(0.052, 0.050, 0.020), vec3(0.010, 0.026, 0.020), smoothstep(-0.5, -9.0, d7)), wet7); gloss = mix(max(gloss, 0.35 * smoothstep(4.0, 0.5, d7)), 1.7, wet7); N = normalize(mix(N, vec3(0.03 * (n9 - 0.5), 1.0, 0.03 * (n8 - 0.5)), wet7)); }
+    }
     }
   }
   // (at the foot of the storm the ground goes under in what it drives before it: no line where the wall stands on the land. uBigAt, round: dust.js)
