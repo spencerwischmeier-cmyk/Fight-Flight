@@ -73,6 +73,8 @@ void main() {
   vec2 cell = floor((low ? uMid2 : aCell.z < 0.5 ? uMid.xy : uMid.zw) / step2) + aCell.xy;
   vec3 r = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9))) + aCell.z * 17.0) * vec3(43758.5453, 22578.1459, 19642.3490));
   vec2 p = (cell + 0.5 + (r.xy - 0.5) * (uReef > 0.5 ? 2.2 : 0.9)) * step2;              // where this tree stands, in the island's own metres (on a reef, where the scrub is seen from above against pale grass, far from its place in the grid: it stood in rows, round 38)
+  // (and gathered into thickets round a place in every 64 metres, some close and some loose, round 39: each at its own place they were an orchard)
+  if (uReef > 0.5 && !low) { vec2 k1 = floor(p / 64.0), h1 = fract(sin(vec2(dot(k1, vec2(12.71, 31.17)), dot(k1, vec2(26.95, 18.33)))) * 4375.85); p = mix(p, (k1 + 0.15 + 0.70 * h1) * 64.0, 0.35 + 0.37 * fract(17.3 * h1.x + 5.1 * h1.y)); }
   if (max(abs(p.x), abs(p.y)) > uGrid.x - 2.0 * uGrid.y) return;
   float d = length(p - uMid.xy), d1 = length(p - uMid.zw);
   // the rings hand over to each other round the edge of the inner one, and the outer one shrinks into the painted woods. Every tree and every stand at a distance of its own: all at one
@@ -132,7 +134,7 @@ void main() {
   float kind = lone && own2 < 0.55 ? 3.0 : own2 < 0.15 + 0.75 * firs ? (own < 0.84 ? 0.0 : 4.0) : own2 < 0.5 + 0.4 * firs ? 1.0 : own < (wood > 0.4 ? 0.50 : 0.28) ? 2.0 : own < 0.97 ? 4.0 : 5.0; if (bank > 0.4 && kind < 1.5 && lone) kind = 4.0; if (lone && kind == 2.0) kind = own < 0.05 ? 5.0 : own < 0.14 ? 2.0 : 4.0;      // (alone on a hill seldom an oak: its round crown is one that is known again)
  
   float tall = (kind == 3.0 ? 1.6 + 1.6 * own : 7.0 + 10.0 * own * (lone ? 0.6 : 1.0) + (kind == 0.0 ? 3.0 : 0.0)) * size, broad = 1.55; vec3 tint = vec3(0.0);
-  if (uReef > 0.5 && !low) { kind = own2 < 0.24 + 0.40 * alone ? 5.0 : own2 < 0.85 ? 3.0 : 7.0; tall = (kind == 5.0 ? 2.6 + 5.0 * own * own + 2.4 * alone : 0.7 + 2.4 * own * own) * size; }      // (in the middle of a thicket they shelter each other and grow into trees; at its rim they are bushes, round 39)
+  if (uReef > 0.5 && !low) { kind = own2 < 0.30 ? 5.0 : own2 < 0.44 ? 1.0 : own2 < 0.80 ? 3.0 : 7.0; tall = (kind == 5.0 ? 2.4 + 5.2 * own * own + 1.6 * alone : kind == 1.0 ? 4.2 + 3.6 * own : 0.8 + 2.6 * own * own) * size; }      // (in the middle of a thicket they shelter each other and grow into trees; at its rim they are bushes, round 39)
   if (wall) { kind = 9.0; top = own2 < 0.5 ? 0.0 : 1.0; tall = (own < 0.06 ? 0.55 : 1.15 + 0.35 * own2) * size; tint = vec3(0.098, 0.092, 0.080) * (0.8 + 0.4 * own); }
   else if (hedge && g.r > 22.0) { kind = own2 < 0.6 ? 3.0 : 5.0; tall = (kind == 5.0 ? 4.0 + 2.0 * own : 2.4 + 1.2 * own) * size; }      // (a thorn by a dry wall: a bush or a bent tree, not a length of hedge)
   else if (hedge) { kind = own2 < 0.55 ? 3.0 : own2 < 0.86 || low ? 7.0 : own < 0.22 ? 2.0 : own < 0.62 ? 4.0 : 5.0; tall = (kind < 5.5 && kind != 3.0 ? (kind == 5.0 ? 3.6 : 5.6) + 4.0 * fract(own * 9.0) : (low ? 1.7 : 2.3) + 1.1 * own) * size; broad = low ? 2.3 : 2.9; }
