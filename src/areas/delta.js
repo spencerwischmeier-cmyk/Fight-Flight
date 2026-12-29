@@ -16,7 +16,7 @@ export const AREA = {
   mist, even: 0.45, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 1.7, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.5, storm: 0.4, deluge: 0.5, night: 0.7, moonless: 0.5, rainbow: 0.75, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.038, 0.055, 0.0205], picture: 'crowns', scale: 240 },
-    { name: 'rock', colour: [0.225, 0.200, 0.160], picture: 'rock', scale: 26 },
+    { name: 'rock', colour: [0.190, 0.168, 0.134], picture: 'rock', scale: 26 },
     { name: 'grass', colour: [0.060, 0.066, 0.027], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
@@ -30,7 +30,7 @@ export const AREA = {
     alb *= mix(vec3(1.0), vec3(1.22, 1.02, 0.74), tall7 * smoothstep(0.45, 0.70, u7)); alb *= mix(vec3(1.0), vec3(0.30, 0.30, 0.31), tall7 * smoothstep(0.50, 0.64, 0.62 * s7 + 0.38 * t7)); alb = mix(alb, vec3(0.040, 0.052, 0.020), 0.75 * tall7 * smoothstep(0.56, 0.68, 0.5 * u7 + 0.5 * t7) * smoothstep(0.98, 0.70, steep)); }
   // rice under water: small crooked plots between banks one walks on; some are young and green, some are cut, some are sky
   float rice = smoothstep(0.24, 0.36, min(w.z, w.w)) * smoothstep(-24.0, -40.0, shoreM) * (1.0 - smoothstep(0.10, 0.25, steep)); if (rice > 0.01) {
-    float turn2 = floor(mid * 5.0) * 0.9; vec2 q2 = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5)) * land + vec2(17.0 * (mid - 0.5), 13.0 * (fine - 0.5) + 30.0 * (big - 0.5)); q2.x += 13.0 * step(1.0, mod(floor(q2.y / 24.0), 2.0)); vec2 s2 = vec2(41.0, 24.0), c2 = floor(q2 / s2), f2 = (q2 / s2 - c2) * s2; float e2 = min(min(f2.x, s2.x - f2.x), min(f2.y, s2.y - f2.y)), own2 = fract(sin(dot(c2, vec2(127.1, 311.7))) * 43758.5), soft2 = max(0.5, metres);
+    float turn2 = floor(mid * 5.0) * 0.9; vec2 q2 = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.5)) * land + vec2(26.0 * (mid - 0.5), 22.0 * (mid - 0.5) + 3.0 * (fine - 0.5)); q2.x += 13.0 * step(1.0, mod(floor(q2.y / 24.0), 2.0)); vec2 s2 = vec2(41.0, 24.0), c2 = floor(q2 / s2), f2 = (q2 / s2 - c2) * s2; float e2 = min(min(f2.x, s2.x - f2.x), min(f2.y, s2.y - f2.y)), own2 = fract(sin(dot(c2, vec2(127.1, 311.7))) * 43758.5), soft2 = max(0.5, metres);
     vec3 crop = own2 < 0.42 ? vec3(0.030, 0.034, 0.024) : own2 < 0.74 ? vec3(0.070, 0.105, 0.026) : own2 < 0.90 ? vec3(0.115, 0.118, 0.040) : vec3(0.150, 0.112, 0.062); float wet2 = own2 < 0.42 ? 1.7 : own2 < 0.60 ? 0.7 : 0.0, path2 = 1.0 - smoothstep(1.3 - soft2 * 0.5, 1.3 + soft2, e2); path2 *= min(1.0, 2.6 / (1.0 + metres));
     alb = mix(alb, mix(crop * (0.84 + 0.32 * fine), vec3(0.085, 0.072, 0.036), path2), rice); gloss = mix(gloss, wet2 * (1.0 - path2), rice); N = normalize(mix(N, vec3(0.0, 1.0, 0.0), rice * step(0.1, wet2))); }
   // a field that was burnt to be sown: ash and charcoal, trunks lying as they fell
@@ -44,7 +44,7 @@ export const AREA = {
   ways: COURSES.map(c => ({ kind: 'river', line: c.points.map(p => [p[0], p[1]]) })),
   things: function* (kit) { let made = null, air = null; yield* Shape.making(); yield Promise.all([import('./delta-things.js').then(m => { made = m; }), import('./delta-air.js').then(m => { air = m; })]); yield* made.build(kit); yield* air.build(kit); },      // (what stands there: RIVER's; what steams there)
   scatter: [
-    { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); const r = roofAt(x, z); return s > -9 ? 0 : cliffAt() > 0.25 ? (cliffAt() > 0.5 ? 0 : (r - 0.60) * 2.7) : r * 1.7; } },
+    { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); const r = roofAt(x, z); return s > -9 ? 0 : cliffAt() > (z < -9000 ? 0.12 : 0.25) ? (z < -9000 ? 0 : (r - 0.60) * 2.7) : r * 1.7; } },
     { kind: 'giant', per: 40, size: [25, 44], reach: 2700, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.62 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.55 + 0.45 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
     { kind: 'palm', colour: [0.025, 0.035, 0.0125], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 || sandAt() ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 && cliffAt() < 0.2 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
     { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.70; } },
