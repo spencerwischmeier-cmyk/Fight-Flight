@@ -23,7 +23,7 @@ import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { BriefingRoom, twinOf } from './briefing-room.js';
-import { stormOf, kindOfStorm } from './briefing-weather.js';
+import { stormOf, kindOfStorm, isSky } from './briefing-weather.js';
 import { TablePace } from './briefing-pace.js';
 import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_, fallKind } from './briefing-marks.js';
 import { installPlay, playWarmers } from './briefing-play.js';
@@ -147,7 +147,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     if (c.beacon) { const at = place(c.beacon.at[0], c.beacon.at[1], 0), pole = ribbons([[new V(0, 0.002, 0), new V(0, 0.075, 0)]], col, u, { w: 1.5 }), ring = ringOf((c.beacon.r ?? 900) * K(), col, u, 0, 0), spark = burstOf(0.045, [3, 2.6, 1.8], u); pole.position.copy(at); ring.position.copy(at).setY(0.005); spark.position.copy(at).setY(0.077); spark.material.uniforms.uAge.value = 0.04;
       add(pole, (k, age) => { const b = Math.max(0, 1 - (age % 1.5) * 1.6); pole.material.uniforms.uOn.value = k * (0.3 + 0.7 * b); ring.material.uniforms.uPulse.value = Math.min(1, (age % 1.5) / 1.4); ring.material.uniforms.uOn.value = k * 0.75; spark.material.uniforms.uOn.value = k * b * b * 0.85; }); add(ring, () => {}); add(spark, () => {}); if (c.beacon.name) name(m, c.beacon.name, [spark.position.clone()]); }
     if (c.lamps) { const L = c.lamps.map(q => { const o = place(q.at[0], q.at[1], q.up ?? 60 + heightAt(q.at[0], q.at[1])); return { x: o.x, y: Math.max(o.y, 0.012), z: o.z, to: q.to, r: q.r * K(), dies: q.dies }; }), g = lampsOf(L, [2.5, 1.25, 0.72], u); add(g, k => { g.material.uniforms.uOn.value = k; g.material.uniforms.uDark.value = ease(struck); }); if (c.name) name(m, c.name, L.map(q => new V(q.x, q.y + 0.01, q.z))); }
-    if (c.storm) { const kind = kindOfStorm(last, c), g = stormOf({ ...c.storm, kind }, c.storm.r * K(), u); place(c.storm.at[0], c.storm.at[1], 0, g.position); g.position.y = kind === 'storm' ? 0.024 : floor_(g.position.x, g.position.z); add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
+    if (c.storm) { const kind = kindOfStorm(last, c), o = place(c.storm.at[0], c.storm.at[1], 0), g = stormOf({ ...c.storm, kind, floor: (x, z) => floor_(o.x + x, o.z + z) }, c.storm.r * K(), u); g.position.copy(o); g.position.y = kind === 'storm' ? 0.024 : c.storm.along ? 0 : floor_(o.x, o.z); add(g, (k, age) => { g.material.uniforms.uOn.value = ease(age / 2.2) * k; g.visible = k > 0.01; }); }
     if (c.sites) { const spots = [], P = c.sites.map(q => place(q[1], q[2], heightAt(q[1], q[2]))), near = Math.min(...P.flatMap((p, i) => P.slice(i + 1).map(q => p.distanceTo(q))), 0.06), s = clamp(near * 0.85, 0.028, 0.054), turned = c.sites.map(([, x, z]) => (x * 0.7 + z) % 6.28), dark = c.sites.map(() => 0); let real = null, n = 0;
       // (the plain shapes till the real ones are here: then all of the cue's are one body and one set of edges, and what is left of these remembers where the blow falls)
       c.sites.forEach(([kind], i) => { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), at = P[i]; g.position.copy(at); g.rotation.y = turned[i]; g.renderOrder = 4; spots.push(new V(at.x, at.y + s * 0.5, at.z)); m.sites = [...(m.sites ?? []), g];
@@ -216,7 +216,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; p.sky = m.sky ?? 'dusk'; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
+    plan = p; p.sky = m.sky ?? 'dusk'; p.duel = !!m.rival; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
   }
   function lay_(p) {
     u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
@@ -243,7 +243,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   }
   function open(m) {
     if (!ready_(m)) return false; wantFigures(figuresOf(plan, m.id)); bay.load(); bay.s.uRain.value = { storm: 1, overcast: 0.7, front: 0.85 }[m.sky] ?? 0; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
-    u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
+    u.uCloud.value = plan.lines.some(l => l.some(isSky)) ? 0 : { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     pace_.open(); extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else wide_();
     return true;
   }

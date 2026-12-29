@@ -49,7 +49,7 @@ export const SEAFIRE = {
   ],
   plan: () => ({ centre: [550, 5450], span: 15500, aims: ['0.1|0.0', '1.0', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: xz(11200, 16600), r: 1300, name: 'East Mouth' }, look: { at: xz(10000, 17500), d: 1.5, yaw: -20, pitch: 34 } }, { t: 0.45, side: 'foe', units: { shape: 'cargo', n: 4, name: 'No lamps', at: ROW[1], to: ROW[2], h: 0 }, path: ROW, h: 60, draws: 6 }],
-    [{ t: 0.1, note: 'It burns behind them', at: ROW[2], h: 900, look: { at: xz(8800, 18900), d: 1.1, yaw: 40, pitch: 30 } }],
+    [{ t: 0.1, note: 'It burns behind them', at: ROW[2], h: 900, storm: { kind: 'glow', at: ROW[2], r: 3000, along: ROW.slice(0, 3).map(p => [p[0] - ROW[2][0], p[1] - ROW[2][1]]) }, look: { at: xz(8800, 18900), d: 1.1, yaw: 40, pitch: 30 } }],
     [{ t: 0.1, ...me([xz(4600, 21300), xz(8000, 19800), xz(10400, 18600)], 500), look: { at: xz(8000, 19600), d: 1.4, yaw: 60 } }],
   ] }),
 };
