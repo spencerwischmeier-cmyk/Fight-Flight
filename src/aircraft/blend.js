@@ -7,7 +7,7 @@
 //   mouth(...)              an intake that is the skin itself: a second underside (or back) that begins on a raked line; rolled lip, painted throat, dark duct
 //   endWall(...)            the body's end round its pipes
 import * as K from '../airframe-kit.js';
-import { ductUV } from './duct-look.js';
+import { ductUV, wallUV } from './duct-look.js';
 
 const { lerp, clamp } = K;
 export const ramp = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -59,6 +59,15 @@ export function mouth({ edge, inner, sign = -1, thick = 0.045, reach = 2.6, uv, 
   }
   return { skin, dark };
 }
+// The roof (`side` -1; the floor for a mouth in the back, 1) of the duct behind such a mouth: the forward body's line carried on inside, from where its skin ends (`from`) to where the duct has closed (`to`). Without it one looked
+// in at the mouth from low ahead and out through the back into the sky (round 42: Celandine, Levanter, Bradawl, Moonwort).
+export function roof({ body, side = -1, from, to, plain = false }) {
+  const Y = side > 0 ? body.topY : body.bottomY, zs = spread(from, to, plain ? 2 : 5), n = plain ? 8 : 16;
+  return K.surface(zs.map(z => Array.from({ length: n + 1 }, (_, c) => { const x = Math.sin((c / n - 0.5) * Math.PI) * 0.97 * body.fus(z).w; return [x, Y(z, x), z]; })), plain ? K.DARK_UV : wallUV(0.3, 0.99), [0, side, 0]);
+}
+// A weapon bay that stands in such a duct: a prow ahead of it parts the air, and nobody looks into the bay (or at the noses in it) from in front. `half`: its half width, `z0` where the bay begins, `z1` how far back its sides go.
+export const prow = ({ fore, aft, half, z0, z1, long = 0.6 }) => { const side = [[half, z1], [half, (z0 + z1) / 2], [half, z0 + 0.05], [half * 0.78, z0 - long * 0.5], [half * 0.42, z0 - long * 0.87]], path = [...side.map(([x, z]) => [-x, z]), [0, z0 - long], ...side.reverse()];
+  return K.surface([0, 1].map(k => path.map(([x, z]) => [x, lerp(fore.bottomY(z, x) + 0.03, aft.bottomY(z, x) + 0.012, k), z])), (x, y, z, v, u) => [2 + 0.98 * u, 0.5 + 0.3 * Math.abs(2 * u - 1)], [0, 0, -1]); };
 // The body's end, closed but for its pipes ({ xs, y, r, ry }), in soot (the picture's patch for it); `coat`: in the coat.
 export function endWall({ body, n = 81, pipes = null, coat = null }) {
   const z = body.tailZ, w = body.fus(z).w, lo = [[], []], hi = [[], []], cy = pipes?.y ?? body.fus(z).yc;

@@ -1,7 +1,7 @@
 // The LV-94 Levanter's body: a chisel. The bow is a straight edge as wide as a man is tall; from it two flanks run back as if drawn with a ruler, and under it the flat belly is the ramp that
 // presses the air into one broad mouth with a chevron for a lip, split by a keel.
 import * as K from '../airframe-kit.js';
-import { barrel, bell, endWall, flow, lune, mouth, ramp, sheet, smax, spread, track } from './blend.js';
+import { barrel, bell, endWall, flow, lune, mouth, prow, ramp, roof, sheet, smax, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -9.7, TAIL_Z = 7.3, LIP = -2.7, ENGINE = { x: 0.86, y: 0.0 }, WY = 0.05, ROCKET = { y: 0.4, r: 0.25 };
@@ -37,7 +37,8 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   const across = (c, z) => { const k = Math.sign(c), q = Math.abs(c), m = 0.72; return k * (q < 0.5 ? q / 0.5 * m : m + (1 - m) * ((q - 0.5) / 0.5) ** 1.1); };
   const d = [0, 0.05, 0.25, 0.6, 1.0, 1.5, 2.1, 2.8, ...spread(3.6, TAIL_Z - LIP, plain ? 6 : 13)], trunks = sheet({ body: AFT, side: -1, zs: d.map(q => LIP + q), cols: plain ? 29 : 43, uv: uvBottom, across, back: (x, y, r) => (1 - ramp(0.1, 4, d[r])) * CHEVRON * Math.abs(x) });
   skin.push(trunks); yield;
-  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.4 }); skin.push(...m.skin); dark.push(...m.dark); yield;
+  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.4 }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, from: LIP + 1.55, to: LIP + 2.9, plain })); yield;
+  if (!plain) dark.push(prow({ fore: FORE, aft: AFT, half: 0.74, z0: -0.2, z1: 0.6 }));
   // the keel that splits the mouth: a wedge from the ramp down to the floor
   const zk = LIP + 0.12, sts = [-0.05, 0.5, 1.05].map(f => { const y0 = FORE.bottomY(zk, 0), y = lerp(y0, AFT.bottomY(zk + 0.4, 0), f); return { le: [0, y, zk - 0.55 * (1 - f)], te: [0, y, zk + 1.5], t: 0.09, s: f }; });
   skin.push(...K.foil(sts, [1, 0, 0], (x, y, z) => uvBottom(x + 0.1, z), (x, y, z) => uvBottom(x - 0.1, z), () => 0, () => 1, plain ? 6 : 9));

@@ -1,7 +1,7 @@
 // The BR-83 Bradawl's body: a fork. One long body whose first five metres are split down the middle, so that the bow is two thin blades with daylight between them; in the throat of the fork the
 // muzzle of a gun that runs the whole length of the back under a row of coils, and comes out again behind, between the pipes.
 import * as K from '../airframe-kit.js';
-import { barrel, endWall, flow, lune, mouth, ramp, sheet, smax, spread, track } from './blend.js';
+import { barrel, endWall, flow, lune, mouth, prow, ramp, roof, sheet, smax, spread, track } from './blend.js';
 
 const { lerp, clamp } = K;
 export const NOSE_Z = -10.3, TAIL_Z = 7.6, FORK = -5.25, LIP = -2.3, ENGINE = { x: 0.86, y: 0.0 }, GUN = { y: 0.27, r: 0.40 }, WY = 0.1;
@@ -54,7 +54,8 @@ export function* shell({ far = false, plain = false, uvTop, uvBottom, pipes }) {
   skin.push(sheet({ body: FORE, side: -1, zs: spread(FORK, LIP + 1.2, plain ? 8 : 14), cols, uv: uvBottom })); yield;
   const d = [0, 0.05, 0.25, 0.6, 1.0, 1.5, 2.1, 2.8, ...spread(3.5, TAIL_Z - LIP, plain ? 6 : 13)], trunks = sheet({ body: TRUNK, side: -1, zs: d.map(q => LIP + q), cols: plain ? 29 : 41, uv: uvBottom, back: (x, y, r) => (1 - ramp(0.1, 4.2, d[r])) * rake(y) });
   skin.push(trunks); yield;
-  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.3, thick: 0.042, parts: [[-2, -0.25], [0.25, 2]] }); skin.push(...m.skin); dark.push(...m.dark); yield;
+  const m = mouth({ edge: trunks.userData.rows[0], inner: FORE.bottomY, uv: uvBottom, plain, reach: 2.3, thick: 0.042, parts: [[-2, -0.25], [0.25, 2]] }); skin.push(...m.skin); dark.push(...m.dark, roof({ body: FORE, from: LIP + 1.15, to: LIP + 3.2, plain })); yield;
+  if (!plain) dark.push(prow({ fore: FORE, aft: AFT, half: 0.66, z0: -1.1, z1: 0.9 }));
   skin.push(...endWall({ body: AFT, pipes }));
   return { skin, dark };
 }
