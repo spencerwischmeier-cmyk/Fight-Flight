@@ -48,7 +48,7 @@ float evenAt(vec2 p) { vec2 q = (p + uGrid.z) / (2.0 * uGrid.z / uGrid.w), f = f
 float narrow(float half1, float cell) { return (1.0 - smoothstep(0.70, 1.05, half1 / cell)) * smoothstep(18.0, 26.0, cell); }      // (half1: half the river's width, or as much of it as can be told)
 bool banked(inout vec2 at, float cell, out float h, out float bank) {
   bank = 0.0;
-  float s0 = shoreV(at), reach = clamp(cell * 1.5, 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
+  float s0 = shoreV(at), reach = clamp(cell * float(RIVERS), 24.0, 118.0), u = s0 + 9.0; if (abs(u) > reach || max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return false;
   vec2 g = vec2(shoreV(at + vec2(30.0, 0.0)) - shoreV(at - vec2(30.0, 0.0)), shoreV(at + vec2(0.0, 30.0)) - shoreV(at - vec2(0.0, 30.0))); float l = length(g);
   // (a river narrower than the squares: here a corner fell into it and there none, and it was a string of beads. It is painted over the tree tops, as wide as it is, and has no bed)
   if (l < 24.0) { if (s0 < -9.0 || s0 > cell * 1.1 || cell < 18.0) return false; float d = s0 + 36.0; h = max(max(evenAt(at + vec2(d, 0.0)), evenAt(at - vec2(d, 0.0))), max(evenAt(at + vec2(0.0, d)), evenAt(at - vec2(0.0, d)))); h = mix(landAt(at), h, narrow(s0, cell)); bank = 1.0; return true; }
