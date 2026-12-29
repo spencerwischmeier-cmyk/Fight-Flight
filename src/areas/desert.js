@@ -75,6 +75,10 @@ const WORDS = /* glsl */`
       float l6 = h / 37.0 + 1.3 * (mid - 0.5) + 0.9 * (big - 0.5) + 0.11 * s6, k6 = floor(l6), e6 = fract(sin(k6 * 12.99 + s6 * 7.7) * 43758.5), u6 = l6 - k6, wide6 = max(0.035, metres / 37.0), bed6 = step(0.30, e6) * smoothstep(wide6, 0.0, abs(u6 - 0.5 * wide6)) * min(1.0, 0.055 / wide6 + 0.25);
       alb *= 1.0 - mono6 * rocky * (0.30 * joint6 * (0.35 + 0.65 * part6) * (1.0 - smoothstep(2.0, 6.0, metres)) + 0.17 * smoothstep(0.52, 0.74, m6) * part6 - 0.10 * smoothstep(0.45, 0.25, m6) + 0.42 * bed6 * smoothstep(0.30, 0.55, fine + 0.3 * part6)); alb *= mix(1.0, 0.84 + 0.30 * e6, 0.7 * mono6 * rocky); N = normalize(N + mono6 * rocky * vec3(0.0, 0.30 * smoothstep(3.0 * wide6, wide6, u6) * step(0.30, e6), 0.0));      // (it breaks along level seams too, a storey apart; the joints run from seam to seam, and the skin that rain has drawn is in rags)
       N = normalize(N + mono6 * 0.5 * (n6 - 0.5) * vec3(-sin(s6), 0.0, cos(s6))); }
+    // (what has come down lies at the foot of every wall: blocks as large as houses and rubble between them, of all the beds above it, light on top and dark underneath)
+    float scree6 = rocky * (1.0 - mono6) * smoothstep(0.46, 0.26, steep) * smoothstep(0.012, 0.05, steep) * (1.0 - smoothstep(1.6, 3.2, metres)); if (scree6 > 0.03) {
+      const mat2 t6 = mat2(0.6, 0.8, -0.8, 0.6); float big6 = photo1(uOwn, 1, t6 * p / 83.0, t6 * goX / 83.0, t6 * goY / 83.0), few6 = metres < 0.9 ? photo1(uOwn, 1, p.yx / 23.0, goX.yx / 23.0, goY.yx / 23.0) * smoothstep(0.9, 0.4, metres) : 0.0; big6 += 0.6 * few6;
+      alb = mix(alb, alb * clamp(1.0 + 2.3 * big6, 0.36, 1.9), scree6); alb = mix(alb, vec3(0.355, 0.215, 0.138) * (0.75 + 0.5 * fine), scree6 * 0.60 * smoothstep(0.03, 0.14, big6 + 0.25 * (mid - 0.5))); }
   }      // (sandstone is worn smooth: less of the photograph's black and white than the islands' granite has)
   {
     // (sand thins out over gravel: no edge anywhere, where the four grounds as they are mixed for every country would draw one round each drift)
@@ -125,6 +129,8 @@ const WORDS = /* glsl */`
         if (many > 0.07) { vec2 p8 = t8 * p / 37.0, x8 = t8 * goX / 37.0, y8 = t8 * goY / 37.0; float h8 = photo1(uOwn, 1, p8, x8, y8), rel8 = h8 - photo1(uOwn, 1, p8 + t8 * uSunAz * step8 / 37.0, x8, y8), top8 = smoothstep(-0.12, 0.02, h8), crack8 = smoothstep(-0.27, -0.36, h8);
         if (close8 > 0.0) { float s = 7.9, h9 = photo1(uOwn, 1, p / s, goX / s, goY / s); rel8 += close8 * (h9 - photo1(uOwn, 1, (p + uSunAz * max(0.024, metres * 1.25)) / s, goX / s, goY / s)); top8 = max(top8, close8 * smoothstep(-0.10, 0.04, h9)); crack8 = max(crack8, close8 * smoothstep(-0.27, -0.36, h9)); }
         dry = mix(dry, mix(vec3(0.215, 0.118, 0.074), vec3(0.42, 0.29, 0.20), fract(h8 * 23.0)), 0.55 * min(top8 * many, 1.0)); dry *= clamp(1.0 + 2.1 * cot8 * rel8 * many, 0.32, 1.85) * (1.0 - 0.45 * crack8 * many); } }
+      // (and red rubble runs out from the foot of a wall over whatever lies before it, thinner and thinner)
+      float spill4 = smoothstep(0.03, 0.42, how.g * inside + 0.30 * (fine - 0.5) + 0.16 * (mid - 0.5)) * step(0.004, how.g) * (1.0 - dune4); if (spill4 > 0.02) dry = mix(dry, vec3(0.285, 0.128, 0.066) * clamp(1.0 + 1.9 * d2.x + 0.9 * (fine - 0.5), 0.45, 1.6), 0.72 * spill4);
  alb = w.y * stone + loose * mix(dry, ${v3(SALTY)} * clamp(1.0 + 2.1 * tone.w + 0.3 * (mid - 0.5), 0.3, 1.6), white); gloss = max(gloss, 0.25 * damp * (1.0 - white)); }
     { vec2 o6 = land - vec2(4000.0, -14500.0); if (dot(o6, o6) < 1.7e7 && h > 226.0) alb *= mix(vec3(1.0), vec3(0.98, 0.72, 0.54), max(smoothstep(236.0, 290.0, h), smoothstep(0.012, 0.05, steep)) * (1.0 - rocky)); }      // (what lies on the pillars is what they are made of)
     // (from a few hundred metres up its small net is gone, and a wide one shows: plates as large as fields, ridged at the seams)
@@ -268,7 +274,7 @@ export const AREA = {
   ],
   uniforms: { uBlown: { value: 0 }, uBounce: { value: [0.42, 0.20, 0.095] } },                      // (how hard the sand blows along the ground here: dust.js)
   rimGround: [0.25, 0.12, 0.63, 0],
-  glsl: { beds: 'bedsOf(land, vWorld.y, big, mid)', pars: PARS, ground: WORDS, light: LIGHT },
+  glsl: { seamless: true, beds: 'bedsOf(land, vWorld.y, big, mid)', pars: PARS, ground: WORDS, light: LIGHT },
   // the beds in the walls, over and over: linear colours, about so many metres each; `tilt`: metres they rise for each metre east and south
   strata: { colours: [[0.30, 0.094, 0.040], [0.335, 0.115, 0.050], [0.26, 0.078, 0.036], [0.37, 0.145, 0.066], [0.31, 0.100, 0.043], [0.285, 0.088, 0.041], [0.43, 0.215, 0.115], [0.325, 0.112, 0.050], [0.235, 0.074, 0.040], [0.345, 0.125, 0.056], [0.30, 0.092, 0.042]], thick: 13, tilt: [-TILT[0], -TILT[1]] },
   rim: 'land', sky: SKY,
