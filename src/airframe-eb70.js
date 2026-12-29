@@ -6,7 +6,6 @@ import standIn from './airframe-nf12.js';
 export default {
   id: 'eb70', name: 'EB-70 Eyebright', short: 'Eyebright', kind: 'Seeker', price: Infinity, prize: 'clear-cutgrass', serial: 'EB 70-084',
   act: 4, place: 'first',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Nothing hides from it: not in cloud, not under the trees.',
   won: 'The Eyebright is yours. If it is out there, you will be the first to know.',
   trait: { word: 'SEE', how: 'self', say: 'It sees through cloud, smoke, trees and rock' },
