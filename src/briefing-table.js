@@ -15,7 +15,8 @@ import { DUELS, SPEAKERS } from './mission-rivals.js';
 import { LINES as WORDS } from './mission-lines.js';
 import { gradeFor } from './grade.js';
 import { SFX } from './sounds.js';
-import { freeOf, fit, lay, pointsOf } from './briefing-frame.js';
+import { freeOf, fit, frame, lay, pointsOf } from './briefing-frame.js';
+import { BEATS, beatAt } from './briefing-beats.js';
 import { FlightLog, reviewOf, pack, unpack } from './briefing-review.js';
 import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
@@ -225,7 +226,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     const about = (X, Z, R) => { let n = 0; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (heightAt(X + i * R / 5, Z + j * R / 5) > 4) n++; return n; };      // (how much land there is about a place)
     if (!thing && about(x, z, S * 0.22) < 4) { let least = 1.25 * S, to = null; for (const i of (lie ?? game.scenery)?.islands ?? []) { const X = plan.centre[0] + wrap(i.x - plan.centre[0]), Z = plan.centre[1] + wrap(i.z - plan.centre[1]), d = Math.hypot(X - x, Z - z); if (d < least && Math.hypot(X - plan.centre[0], Z - plan.centre[1]) < S * 0.86 && about(X, Z, S * 0.2) > 2) { least = d; to = [X, Z]; } } if (to) [x, z] = to; }
     place(x, z, 0, at); const l = Math.hypot(at.x, at.z); if (l > 0.86) at.multiplyScalar(0.86 / l); u.uFrom.value.set(at.x, at.z); opens = 1; eye.at.set(at.x * 0.2, 0.2, at.z * 0.2);
-    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
+    const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = tilt(l0, c); want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 30; } if (BEATS[id]?.[0].line === 0 && figure(greatOf(plan, id)?.name)) { want.yaw = near180(home_() + BEATS[id][0].yaw, want.yaw); eye.yaw = want.yaw - 30; } bay.turn(eye.yaw + 9);      // (the doors to the apron behind it)
   }
   // How steeply the eye looks at a passage: low, so that what stands on the table stands, and the room behind it; lowest on a foe. Where a hillside would then be in the way, higher until it is not.
   const lone = c => c?.side === 'foe' && c.units && (c.units.n ?? 1) === 1;
@@ -260,8 +261,24 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   const round_ = y => { while (y - want.yaw > 180) y -= 360; while (y - want.yaw < -180) y += 360; return want.yaw + clamp(y - want.yaw, -80, 80); };      // (never more than that round at once: where a page of cues asks for the other side, the eye goes part of the way)
   const level_ = P => { let lo = 9, hi = 0; for (const p of P) { lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); } return P.length ? clamp((lo + hi) / 2, 0, 0.55) : 0; };      // (how high the eye aims: among mountains what is spoken of lies half a table's height up)
+  // The shots at the great foes, by hand (src/briefing-beats.js): which one now; and each frame where the eye wants to be in it.
+  const beat_ = () => { if (telling || over || pick || !id || !BEATS[id] || !plan) return null; const G = greatOf(plan, id); return G?.stays && figure(G.name) ? beatAt(id, line, clamp(at / dur, 0, 1)) : null; };
+  // (the line he flies in on, seen from behind him: the shots count from there)
+  const ways_ = () => plan.lines.flat().filter(c => c.side === 'me' && c.path).at(-1)?.path, home_ = () => { const G = placeOf_(greatOf(plan, id)), q = ways_()?.[0], p = q ? place(q[0], q[1]) : null; return p && Math.hypot(p.x - G.x, p.z - G.z) > 0.1 ? Math.atan2(p.x - G.x, p.z - G.z) * 180 / Math.PI : plan.lines.flat().find(c => c.look)?.look.yaw ?? 0; };
+  const near180 = (y, to) => y - 360 * Math.round((y - to) / 360), shotAt = { at: new V(), d: 2, yaw: 0, pitch: 0 };
+  function shoot(b) {
+    const G = greatOf(plan, id); G.face ??= home_() + 45; const P = greatPts(G.cues[0]), g = placeOf_(G); if (!P) return; const yaw = near180(home_() + b.yaw, want.yaw);
+    if (b.on === 'him') { const W = ways_(); if (W) { const w = W[W.length - 1], a = W[Math.max(0, W.length - 2)], p = stand(w[0] + (a[0] - w[0]) * 0.4, w[1] + (a[1] - w[1]) * 0.4, 0), r = Math.hypot(p.x - g.x, p.z - g.z), s = clamp(r, 0.42, 0.62) / Math.max(r, 1e-3); P.push(new V(g.x + (p.x - g.x) * s, clamp(p.y, 0.05, 0.2), g.z + (p.z - g.z) * s)); } }
+    seg = { shot: b, t: 0, yaw, box: P, near: 1, pts: [], age: 0, great: b.on !== 'him' }; lensTo = b.lens ?? 1.1; shotAt.at.copy(want.at); shotAt.d = 1.2 * free.near;
+  }
+  function shooting(dt) {
+    const s = seg, b = s.shot, S = shotAt; s.t += dt; S.yaw = s.yaw + b.turn * 9 * (1 - Math.exp(-s.t / 9)); S.pitch = b.pitch; S.at.copy(want.at); frame(S, s.box, free, b.fill * (1 + (b.push ?? 0) * Math.min(1.4, s.t / 10)), b.lift ?? 0, s.t <= dt ? 24 : 5);
+    // (over the ground, and over the rim and its projectors where it stands outside them; and no hillside in the way)
+    { const a = S.yaw * Math.PI / 180, x = S.at.x + Math.sin(a) * S.d, z = S.at.z + Math.cos(a) * S.d, r = Math.hypot(x, z), low = r < 1 ? floor_(x, z) + 0.085 : r < 1.34 ? 0.15 : 0.06; S.pitch = Math.max(b.pitch, Math.asin(clamp((low - S.at.y) / S.d, -0.6, 0.6)) * 180 / Math.PI); S.pitch = clear_(S.at, S.d, S.yaw, S.pitch); }
+    want.at.copy(S.at); want.d = S.d; want.yaw = S.yaw; want.pitch = S.pitch;
+  }
   function glance(c, rest) {
-    if (pick) return;      // (he is looking at an objective: the eye goes on with the words when he lets it go)
+    if (pick || beat_()) return;      // (he is looking at an objective: the eye goes on with the words when he lets it go)
     { const G = greatOf(plan, mid_()), P = G?.stays && G.cues.includes(c) ? greatPts(c) : null; if (P) { const l = c.look; want.at.copy(placeOf_(G)); want.at.y += figure(G.name).high * long_(G) * 0.4; want.d = 1.05 * free.near; lensTo = 1.26; if (l?.yaw != null) { want.yaw = round_(l.yaw); } want.pitch = clear_(want.at, want.d, want.yaw, clamp((l?.pitch ?? 24) * 0.5, 11, 16)); seg = { near: 0.62, pts: P, age: 0, great: true }; for (let i = 0; i < 14; i++) fit(want, P, free, seg.near); return; } }      // (the great one by itself: as large as the free part takes)
     if (!c.look) { seg ??= { near: 2.6, pts: [], age: 0 }; seg.pts.push(...points([c])); return; }
     const l = c.look, till = rest.findIndex(r => r.look), near_ = q => (l.d < 1 && q.strike ? { ...q, strike: { ...q.strike, from: [0, 1].map(i => q.strike.at[0][i] + (q.strike.from[i] - q.strike.at[0][i]) * 0.3) } } : q), P = points([c, ...(till < 0 ? rest : rest.slice(0, till))].map(near_));      // (looked at from close by: the place, not all the way that the blow comes from)
@@ -332,7 +349,7 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     else if (line < 0) { if (waited > (wait ? 6 : 0.9)) next(0); }
     else if (at > dur + 0.5 && !(wait && at < dur + 6)) { if (line < plan.lines.length - 1) next(line + 1); else rest(); }
     if (line >= 0 && !over) {
-      const f = at / dur; while (cues.length && cues[0].t <= f) take(marks.length === 0, false);
+      const f = at / dur; while (cues.length && cues[0].t <= f) take(marks.length === 0, false); { const b = beat_(); if (b && seg?.shot !== b) shoot(b); }
       const t = words[line]?.[1] ?? ''; said(t.slice(0, Math.ceil(t.length * clamp(f * 1.12, 0, 1)))); show((line + clamp(f, 0, 1)) / plan.lines.length);
     }
   }
@@ -438,9 +455,9 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
     // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it
     try { const p = [...(navigator.getGamepads?.() ?? [])].find(g => g?.connected); if (p) { const x = p.axes[2] ?? 0, y = p.axes[3] ?? 0; if (Math.abs(x) + Math.abs(y) > 0.2) hand.still = 0; if (Math.abs(x) > 0.15) hand.yaw += x * dt * 80; if (Math.abs(y) > 0.15) hand.pitch = clamp(hand.pitch - y * dt * 45, -22, 48); } } catch { /* none */ }
     hand.still += dt; if (play.on && (shut || fall)) play.stop(); if (over && !shut) wander(dt); if (play.on) { play.step(dt); if (play.on) { seg.pts = play.points(); want.at.y = level_(seg.pts); } }
-    want.yaw += dt * (over ? 3.4 : 1.9); if (seg) { seg.age += dt; if (tale && !over) tale.window(tale.now, seg.pts); else if (seg.on && flights.has(seg.on)) { if (!seg.own) { seg.own = true; seg.pts = []; } ride(flights.get(seg.on)); } fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); if (want.d > 1.9 * free.near) seg.far = true; }      // (`far`: what is spoken of takes the whole table, so no longer lens)
+    if (!seg?.shot) want.yaw += dt * (over ? 3.4 : 1.9); if (seg?.shot) { seg.age += dt; shooting(dt); } else if (seg) { seg.age += dt; if (tale && !over) tale.window(tale.now, seg.pts); else if (seg.on && flights.has(seg.on)) { if (!seg.own) { seg.own = true; seg.pts = []; } ride(flights.get(seg.on)); } fit(want, seg.pts, free, seg.near * (1 - 0.07 * ease(seg.age / 9))); if (want.d > 1.9 * free.near) seg.far = true; }      // (`far`: what is spoken of takes the whole table, so no longer lens)
    
-    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = play.on ? 1.9 : tour && (tour.i >= 0 || tour.again) ? 1.15 : opens > 0 ? (u.uGrow.value > 0 ? 0.35 + 1.2 * ease((1 - opens) * 2.2) : 0.12) : 1.55;      // (slower still as it wanders, and as it leaves the place it began at)
+    for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 0.034) { const d = Math.min(left, 0.034), w = seg?.shot && !play.on ? seg.shot.w * (opens > 0 ? 0.25 + 0.75 * ease((1 - opens) * 2.2) : 1) : play.on ? 1.9 : tour && (tour.i >= 0 || tour.again) ? 1.15 : opens > 0 ? (u.uGrow.value > 0 ? 0.35 + 1.2 * ease((1 - opens) * 2.2) : 0.12) : 1.55;      // (slower still as it wanders, and as it leaves the place it began at)
       eye.at.x = spring(0, 'x', want.at.x, eye.at.x, d, w); if (!fall) eye.at.y = spring(0, 'y', want.at.y, eye.at.y, d, w); eye.at.z = spring(0, 'z', want.at.z, eye.at.z, d, w); eye.d = spring(0, 'd', want.d, eye.d, d, w); eye.yaw = spring(0, 'yaw', want.yaw, eye.yaw, d, w * 0.92, 38); eye.pitch = spring(0, 'pitch', want.pitch, eye.pitch, d, w); lens_ = spring(0, 'lens', fall || seg?.far ? 1 : lensTo, lens_, d, w * 0.8); } free.f = free.f0 * lens_;      // (want.at.y: what hangs over the table is looked at where it hangs)
     if (opens > 0 && u.uGrow.value > 0) opens = Math.max(0, opens - dt / 4.6);
     if (fall) { falls(dt); api.launch?.paint(); }
@@ -461,11 +478,11 @@ export function installTable({ renderer, world, post, gov = null, governing = tr
   }
   function aim() {
     const W = world.width, H = world.height, sx = W / innerWidth, sy = H / innerHeight;
-    let pitch = clamp(eye.pitch + hand.pitch, fall ? 5 : 9, 84) * Math.PI / 180; const yaw = (eye.yaw + hand.yaw) * Math.PI / 180, dist = eye.d * Math.exp(hand.zoom);
+    let pitch = clamp(eye.pitch + hand.pitch, Math.min(eye.pitch, fall ? 5 : 9), 84) * Math.PI / 180; const yaw = (eye.yaw + hand.yaw) * Math.PI / 180, dist = eye.d * Math.exp(hand.zoom);
     cam.fov = Math.atan(Math.tan(free.fov * Math.PI / 360) / lens_) * 360 / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (free.l + free.r) / 2 * sx, H / 2 - (free.t + free.b) / 2 * sy, W, H); tmp.copy(eye.at);
     const stands = () => cam.position.set(tmp.x + Math.sin(yaw) * Math.cos(pitch) * dist, tmp.y + Math.sin(pitch) * dist, tmp.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     // (never under the ground, nor so near that it cuts it)
-    for (let i = 0; i < 12; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value * tall + (fall ? 0.055 : 0.07)) break; pitch = Math.min(1.45, pitch + 0.08); }
+    for (let i = 0; i < 90; i++) { stands(); const p = cam.position; if (p.x * p.x + p.z * p.z > 1.1 || !ground.ready || p.y > ground.height(p.x, p.z) * K() * u.uRise.value * tall + (fall ? 0.055 : 0.07)) break; pitch = Math.min(1.45, pitch + 0.0125); }
     cam.lookAt(tmp); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     RES.value.set(W, H).multiplyScalar(0.5 / sx); u.uPix.value.set(1 / W, 1 / H); u.uPx.value = 0.95 / sx; ground.lamps.material.uniforms.uDot.value = 2 * sx;
   }

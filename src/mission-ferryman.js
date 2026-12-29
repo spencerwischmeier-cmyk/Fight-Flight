@@ -53,8 +53,8 @@ export const FERRYMAN = {
   ],
   plan: () => ({ centre: [450, -500], span: 9500, aims: ['0.1', '1.0', '1.0|0.1', '0.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: [0, 0], r: 620, name: 'The Sleeping Pool' }, look: { at: [0, 0], d: 0.8, yaw: -30, pitch: 26 } }, { t: 0.4, note: 'One island too many', at: [0, 0], h: 500 }],
-    [{ t: 0.05, ...foe('warship', 1, '', [0, 0], [900, 1000], 0), draws: 6, look: { at: [700, 900], d: 1.0, yaw: 25, pitch: 30 } }],
-    [{ t: 0.05, side: 'goal', ring: { at: p2(S(2700, 8900)), r: 560, name: 'Stiltmarket' }, look: { at: p2(S(2000, 8300)), d: 1.0, yaw: -20, pitch: 30 } }, { t: 0.45, ...me([p2(S(-3000, 2500)), p2(S(-1700, 4600)), [0, 0]], 420), draws: 4 }],
+    [{ t: 0.30, ...foe('warship', 1, '', [0, 0], [900, 1000], 0), draws: 6, look: { at: [700, 900], d: 1.0, yaw: 25, pitch: 30 } }],
+    [{ t: 0.05, side: 'goal', ring: { at: p2(S(2700, 8900)), r: 560, name: 'Stiltmarket' }, look: { at: p2(S(2000, 8300)), d: 1.0, yaw: -20, pitch: 30 } }, { t: 0.52, ...me([p2(S(-3000, 2500)), p2(S(-1700, 4600)), [0, 0]], 420), draws: 4 }],
   ] }),
   // (built behind the briefing, a step at a time: missions.js)
   *ahead(C) { wantBehind('ferry'); while (!behind('ferry')) yield 'wait'; if (C?.jet) yield* behind('ferry').ferryman(C).ahead(); },

@@ -29,6 +29,17 @@ export function fit(eye, pts, free, near) {
   eye.d = clamp(eye.d * (ratio > 1 ? Math.min(ratio * 1.01, 1.25) : Math.max(ratio, 0.94)), near * free.near, free.far); return ratio;
 }
 
+// A shot by hand (src/briefing-beats.js): the eye keeps its pitch, also one from under it (`fit` cannot), and goes to where `pts` take `fill` of the free part, their middle `lift` of half its height above its middle.
+export function frame(eye, pts, free, fill = 1, lift = 0, turns = 10) {
+  const fw = free.r - free.l - 24, fh = free.b - free.t - 24, a = eye.yaw * D, cb = Math.max(0.5, Math.cos(eye.pitch * D));
+  for (let n = 0; n < turns; n++) {
+    let l = 1e9, r = -1e9, t = 1e9, b = -1e9, off = 0; for (const p of pts) { project(eye, p, free, q); l = Math.min(l, q[0]); r = Math.max(r, q[0]); t = Math.min(t, q[1]); b = Math.max(b, q[1]); off += q[2]; } off = Math.max(0.15, off / pts.length);
+    const k = off / free.f, dx = ((l + r) / 2 - (free.l + free.r) / 2) * k, dy = ((t + b) / 2 - (free.t + free.b) / 2 + lift * fh / 2) * k; eye.at.x += Math.cos(a) * dx; eye.at.z -= Math.sin(a) * dx; eye.at.y -= dy / cb;
+    eye.d = clamp(eye.d * clamp(Math.max((r - l) / fw, (b - t) / fh) / fill, 0.7, 1.4), 0.35, 3.2 * free.near);
+  }
+  return eye;
+}
+
 // ---- the names. Each: { w, on: [[x, y], ...] the points it names on the screen, old: 0 to 1 how much it is of a line gone by }; gives each x, y (its left top corner),
 // `ok` (it has a place), and keeps the place it had for as long as that will do.
 export const TALL = 17, tall = L => L.high ?? TALL;      // (the one that is spoken of is larger)

@@ -56,7 +56,7 @@ export const OLDPATIENCE = {
     },
   ],
   plan: () => ({ centre: [-1700, -1400], span: 16500, aims: ['Old Patience', 'Plates and engines', 'The furnace'], lines: [
-    [{ t: 0, ...foe('warship', 1, 'Old Patience', p2(FROM), p2(TO), 0), draws: 8, look: { at: p2(FROM), d: 0.9, yaw: -30, pitch: 24 } }, { t: 0.55, side: 'goal', ring: { at: p2(TO), r: 500, name: 'Where the salt ends' }, look: { at: p2(TO), d: 1.4, yaw: 10 } }],
+    [{ t: 0.13, ...foe('warship', 1, 'Old Patience', p2(FROM), p2(TO), 0), draws: 8, look: { at: p2(FROM), d: 0.9, yaw: -30, pitch: 24 } }, { t: 0.55, side: 'goal', ring: { at: p2(TO), r: 500, name: 'Where the salt ends' }, look: { at: p2(TO), d: 1.4, yaw: 10 } }],
     [{ t: 0.05, note: 'Guns and cranes', at: [p2(FROM)[0] + 250, p2(FROM)[1] - 250], h: 700, look: { at: p2(FROM), d: 0.8, yaw: 50 } }, { t: 0.4, note: 'Plates and engines', at: [p2(FROM)[0] - 250, p2(FROM)[1] + 300], h: 1100 }, { t: 0.7, note: 'The furnace', at: p2(FROM), h: 1600 }],
     [{ t: 0.1, ...me([p2(START), p2(S(8900, 8000)), p2(FROM)], 900), look: { at: p2(S(8200, 6000)), d: 1.4, yaw: 60 } }],
   ] }),
