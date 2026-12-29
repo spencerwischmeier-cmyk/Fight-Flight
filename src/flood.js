@@ -21,7 +21,7 @@ export const backAt = q => { for (let i = 1; i < BACK.length; i++) if (q < BACK[
 export const narrowAt = room => clamp(Math.sqrt(660 / Math.max(room, 1)), 0.82, 1.32);
 export class Flood {
   constructor(line) { this.L = line; this.bed = bedOf(line); this.s = 60; this.v = 0; this.want = 0; this.high = 62; this.to = 62; this.on = false; this.t = 0; this.much = 0; this.bedT = 0; this.version = 1; }
-  start(s = 60, high = 62) { this.s = s; this.high = this.to = high; this.on = true; this.t = 0; this.much = this.much || 0.01; }
+  start(s = 60, high = 84) { this.s = s; this.high = this.to = high; this.on = true; this.t = 0; this.much = this.much || 0.01; }
   // metres along the line of the point nearest to a place (metres from the middle), and how far beside it; `hint`: near where it was last (0: look everywhere)
   near(x, z, out = {}) {
     const L = this.L; let b = 0, bd = 1e18; const go = (a, e, by) => { for (let i = Math.max(0, a); i < Math.min(L.n, e); i += by) { const dx = L.x[i] - x, dz = L.z[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = i; } } };
