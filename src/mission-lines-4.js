@@ -118,7 +118,7 @@ export const LINES_FOUR = {
   a45Win: a('Go home, Ember One. There are forty people on the Morrow tonight who were cargo this morning.'),
   // ======================================================================== VEIL (first words for the stubs: yours to change)
   // ---- 46: Stiltmarket
-  a46Brief1: a('The Stiltmarket has talked to us, Ember One. The Charter has heard that it has.'),
+  a46Brief1: a('The Stiltmarket has been talking to us, Ember One. The Charter found out.'),
   s46Brief2: s('They are coming to burn it. We are going out by the bridges. All of us, all ways at once.', 'quick, no selling now'),
   v46Brief3: v('Helicopters with drums of fire. They fly well. They were told it is only huts.'),
   a46Go: a('Fire carriers from the east. The fat ones. Go out and meet them.'),
@@ -198,7 +198,7 @@ export const LINES_FOUR = {
   i49Brief3: i('Low along the slope, on this side of the fire. I would come along, but they have given me a desk for the day.'),
   d49Go: d('Drovers One to Three, on our way. Come along behind us, Ember One.'),
   v49Island: v('I count one island too many in the Sleeping Pool. I have counted it twice.', 'puzzled, quiet'),
-  a49Fire: a('There it is. It is over the ridge in two minutes.', 'low'),
+  a49Fire: a('There it is. It will be over the ridge in two minutes.', 'low'),
   d49Mark: d('Fly low over the marks. Where you have been, I see a light. Where I see a light, it rains.'),
   d49See: d('I see your light. Water on its way.'),
   d49Full: d('Tank is full and we are climbing. She flies like a bathtub, because she is one.'),
@@ -225,7 +225,7 @@ export const LINES_FOUR = {
   a50Go: a('Down the river to the Pool. Have a look at it. Only a look.'),
   v50Still: v('There is nobody on their radio tonight. Nobody at all. I do not like it.'),
   i50Frogs: i('Listen. The frogs have stopped.', 'whisper'),
-  v50Crane: v('One crane less. It has a limp now.'),
+  v50Crane: v('One crane down. It has a limp now.'),
   i50Wheel: i('That was a wheel! I greased that wheel for a year. Badly!', 'fierce joy'),
   i50With: i('Two more for you. I know this thing from the inside, and I hated every deck of it.'),
   s50Near: s('We see its lamps from the bridge! We see it from the bridge!', 'frightened, loud'),
