@@ -75,6 +75,7 @@ export function* northSteps(B, ground) {
     back();
     for (const [u, v] of [[118, 26], [138, 30]]) B.drum(u, v, y - 3, y + 10, 8, 8, 20, GREY).drum(u, v, y + 10, y + 11.6, 8.1, 0, 20, SNOW);
   }
+  B.marks = [0, B.idx.length];      // (where each of the three places ends in the list of triangles: scenery.js draws those that he can see)
   yield;
   // ---- Thole: eleven houses along the road under the west wall, a church with its bell, stacks of wood, and the road itself, trodden grey through the snow
   {
@@ -93,6 +94,7 @@ export function* northSteps(B, ground) {
     // (the road, by the island's own metres)
     T.pad(); const R = townShapes(B, { x: NORTH.x, z: NORTH.z, inland: Math.PI / 2 }, B.own), out = []; ROAD.forEach((p, i) => out.push(...(i ? wander(ROAD[i - 1], p, 26, 0.03, rnd).slice(1) : [p]))); track(R, out, 3.4, (u, v) => ground(NORTH.x + u, NORTH.z + v) + 0.5, [0.20, 0.215, 0.24]); R.pad?.();
   }
+  B.marks.push(B.idx.length);
   yield;
   // ---- Farwatch: huts of insulated steel on legs, so that the snow blows through under them, and long drifts in the lee of whatever stands on the ground
   {

@@ -1323,7 +1323,7 @@ export function install() {
     return walls.n >= 5;
   };
   const COMING = 36000, NEARBY = 10500, frost = items.find(it => it.isl.kind === 'north');
-  let north = null, seeNorth = null, northNear = 1e9, lights = null; const LIVED = [BAY, WATCH, THOLE];
+  let north = null, seeNorth = null, northNear = 1e9, lights = null; const LIVED = [BAY, THOLE, WATCH];      // (in the order in which north-built.js makes them)
   if (frost) {
     const isl = frost.isl, mat = frost.mesh.material, k = items.indexOf(frost), extras = [];
     // (one speck of each kind, so that the warm-up behind the title builds the shaders)
@@ -1349,7 +1349,7 @@ export function install() {
       const b = huts9, g = new THREE.BufferGeometry(); huts9 = hutsJob = null;
       for (const [name, a, n] of [['position', b.pos, 3], ['aHouse', b.own, 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), n)); g.setAttribute('normal', ways(b.nor)); g.setAttribute('aTint', half(b.tint, 4));
       g.setAttribute('aShade', new THREE.BufferAttribute(new Uint8Array(b.pos.length / 3 * 2).fill(255), 2, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b.idx), 1));
-      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; stand.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom }; north.standIns(north.stands !== false);
+      const m = new THREE.Mesh(g, townMat); m.name = 'northern houses'; m.frustumCulled = false; m.visible = false; stand.add(m); frost.huts = { isl, meshes: [m], all: b.idx.length, fixed: b.standFrom, marks: b.marks }; north.standIns(north.stands !== false);
     });
     extras.push(() => { windy.geometry = banners(THREE, isl); });
     // (a berg, or a tower of the ice front, is in the shadow that lies on the water where it stands)
@@ -1383,11 +1383,15 @@ export function install() {
       }
       const seen = fade > 0.004 && ready > 0, near = seen && d < NEARBY && ready === 2;
       frost.mesh.visible = seen && !near; if (seen) frost.mesh.geometry = d < 17000 ? frost.mid : frost.far;
-      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1560, 5000);
+      if (world.qualityName === 'smooth') showParts(frost, c, near, BESIDE, 1500); else showParts(frost, c, near, 1700, 5000);
       bergs.visible = seen && ready === 2 && d < 20000; bergs.position.copy(p);
       drift.visible = seen && ready === 2 && d < 16000; drift.position.copy(p);
       const flies = airOf(sky); flying.uniforms.uMany.value.set(flies[0], flies[1]); windy.visible = seen && ready === 2 && d < 15000 && flies[0] > 0; windy.position.copy(p);
-      if (frost.huts) { camera.getWorldDirection(look3); let any = false; if (seen && ready === 2 && d < 15000) for (const t of LIVED) { const x = c.dx + t.x, z = c.dz + t.z, r = Math.hypot(x, z); if (r < 900 || (r < 11000 && x * look3.x + z * look3.z > 0.25 * r)) any = true; } frost.huts.meshes[0].visible = any; }      // (the town, the station and the village are one draw: none when all three are behind him)
+      if (frost.huts) {      // (the town, the village and the station are one draw: from the first that he can see to the last, none when all three are behind him)
+        camera.getWorldDirection(look3); const H = frost.huts, m = H.meshes[0], top = north.stands === false ? H.fixed : H.all; let a = top, b = 0;
+        if (seen && ready === 2 && d < 15000) for (let i = 0; i < 3; i++) { const t = LIVED[i], x = c.dx + t.x, z = c.dz + t.z, r = Math.hypot(x, z); if (r < 900 || (r < 9000 && x * look3.x + z * look3.z > 0.25 * r)) { a = Math.min(a, H.marks[i]); b = i === 2 ? top : H.marks[i + 1]; } }
+        m.visible = b > a; if (m.visible) m.geometry.setDrawRange(a, b - a);
+      }
       world.chill?.(1 - smoothstep(9000, 17000, d));        // (dark cold water)
     };
     north = publishNorth();
@@ -1396,7 +1400,6 @@ export function install() {
     north.lamps = on => { mat.uniforms.uCandle.value = on ? 1 : 0; if (!lights) return; const a = lights.geometry.attributes.aCol, T = north.town; lampList.forEach((l, i) => { if (Math.hypot(l[0] - T.x, l[2] - T.z) < 520) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; };
     north.standIns = on => {
       north.stands = on;
-      if (frost.huts) frost.huts.meshes[0].geometry.setDrawRange(0, on ? frost.huts.all : frost.huts.fixed);
       if (lights) { const a = lights.geometry.attributes.aCol; lampList.forEach((l, i) => { if (l.standIn) a.setXYZ(i, on ? l[3] : 0, on ? l[4] : 0, on ? l[5] : 0); }); a.needsUpdate = true; }
     };
   }

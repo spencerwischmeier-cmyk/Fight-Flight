@@ -81,7 +81,7 @@ export const NORTH_GROUND = /* glsl */`
           glow9 = uCandle * (560.0 / (z9 * sqrt(z9)) + 520.0 / (y9 * sqrt(y9)) + 0.035 * ends9 * smoothstep(-60.0, 0.0, t9.y) * (1.0 - smoothstep(150.0, 230.0, t9.y))); }
       } else {
         float round9 = length((inTown9(THOLE_AT, vIsle) - vec2(0.0, -56.0)) * vec2(0.80, 1.10));
-        if (round9 < 150.0) trod9 = 0.55 * smoothstep(0.50, 0.60, 0.6 * fine + 0.4 * mid + 0.10 * (1.0 - round9 / 150.0)) * (1.0 - smoothstep(80.0, 145.0, round9 + 30.0 * (mid - 0.5)));      // (gone over by many feet, in patches. Its ways are shapes of their own: north-built.js)
+        if (round9 < 150.0) trod9 = 0.42 * smoothstep(0.44, 0.66, 0.4 * fine + 0.6 * mid + 0.12 * (1.0 - round9 / 150.0)) * (1.0 - smoothstep(80.0, 145.0, round9 + 30.0 * (mid - 0.5)));      // (gone over by many feet, in patches. Its ways are shapes of their own: north-built.js)
       }
     }
     // snow lies where the stone gives it a hold. On a face it runs down in gullies, wide ones and fingers, the less of them the steeper it is; its edge is asked of every facet's own lean, crisp from near by; and a dusting lies on the ledges of the steepest wall
