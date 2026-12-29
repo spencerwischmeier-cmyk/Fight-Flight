@@ -168,8 +168,8 @@ export class Flood46 extends High {
   points(put, n) {
     if (this.idle) return; const F = this.water; if (n === 0) { HOMES.forEach(([x, z], i) => { if (this.awake[i]) return; const p = this.world(x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Overwater'); }); if (!this.gone) return; }
     if (F?.on) { const q = F.at(F.s, this._m ??= {}), p = this.world(q.x, q.z, 0, _v); put(p.x, q.y + F.high * 0.9, p.z, 'The water'); }
-    if (n === 1 || n === 2) { const r = this.weights.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Counterweight'); } if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < 3500) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
-    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const r = this.lorries.find(r => !r.dead && !r.safe); if (r) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
+    if (n === 1 || n === 2) { const r = this.weights.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Counterweight'); } if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < (this.weights.every(r => r.dead) ? 4500 : 1300)) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
+    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const r = this.lorries.find(r => !r.dead && !r.safe); if (r && !b) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
   }
   glow(G, cam, now) { this.rides.glow(G, cam, now, 0.9); }
   has(e) { return this.boat?.f === e || this.lorries.some(r => r.e === e); } shot() {}
