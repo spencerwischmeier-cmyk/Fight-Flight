@@ -8,7 +8,7 @@ export default {
     dials: [['speed', -0.13, 0.202, 0.03], ['g', 0.13, 0.202, 0.03]], glass: [13.2, -7, 11, 0.007] },
   want: [['radar', 'attitude', 'status'], 2, true],          // (what cockpitstest expects to find in it)
   // a red darter's lacquer, deep and wet; the four wings are never painted (bk61.js, `zones`)
-  coat: { about: 'Dark red lacquer on the body. The wings are bare: paint would be weight.', swatch: ['#6b1f1d', '#b2b4b5', '#25272a'], base: '#6b1f1d', under: '#5a1c1b', surround: '#141011', tone: 'deep', light: 'rgba(255,255,255,0.08)', rough: 0.6, metal: 0.7, shine: 1.15, other: [0.7, 0.1], brush: 0.4, dirt: { salt: 0.08 },
+  coat: { about: "Dark red lacquer on the body. The wings stay bare. Paint's just weight.", swatch: ['#6b1f1d', '#8f8c87', '#25272a'], base: '#6b1f1d', under: '#5a1c1b', surround: '#141011', tone: 'deep', light: 'rgba(255,255,255,0.08)', rough: 0.6, metal: 0.7, shine: 1.15, other: [0.7, 0.1], brush: 0.4, dirt: { salt: 0.08 },
     inks: ['214,196,180', '206,188,174', 0.76], touch: false,
     layers: [{ kind: 'patches', col: '#4d1516', big: 2.6, long: 2.2, cut: 0.5, soft: 0.16, seed: 71, a: 0.6 }, { kind: 'fade', col: '#8d3a32', a: 0.24, seed: 31 }, { kind: 'panels', m: 0.6, cols: ['#742523', '#5d1a19'], n: 7, seed: 26, a: 0.6, on: 'top bottom' }] },
   metal: [0.6, 0.25], finless: true,

@@ -76,8 +76,8 @@ export function* steps({ far = false } = {}) {
     STAB: [[0.9, HIND.le(0.9)], [HIND.tip, HIND.le(HIND.tip) - 0.2], [HIND.tip, HIND.te(HIND.tip)], [0.9, HIND.te(0.9)]], stabHinge: [[HIND_FLAP.a, HIND_FLAP.za], [HIND_FLAP.b, HIND_FLAP.zb]], TAIL: null, soot: [[0, TAIL_Z + 0.2]],
     mark: { x: 3.1, z: 1.95, tx: 3.1, tz: 1.98 }, well: CAN.well(EYE[2] - 0.8, EYE[2] + 1.35, 0.045, 10), finish: 'smooth', radome: -7.0, tally: { from: -4.6, to: -3.2, at: z => { const x = -(CAN.at(z).w + 0.1); return [x, FORE.topY(z, x)]; } },
     zones: [
-      // the four wings: bare metal, and in each, near the end, the dark cell where its lamps and feelers are
-      ...[FRONT, HIND].flatMap(W => [{ kind: 'steel', on: 'both', pts: leaf(W, 1.02, W.tip, 0.05) }, { kind: 'carbon', on: 'both', pts: cell(W, W.tip * 0.8, W.tip * 0.915) }]),
+      // the four wings: bare titanium, coloured in a furnace as a dragonfly's shimmer, blue by the root, violet, straw, grey at the end; and in each, near the end, the dark cell where its lamps and feelers are
+      ...[FRONT, HIND].flatMap(W => [{ kind: 'titanium', on: 'both', from: [0.2, W.te(1) - 0.3], pts: leaf(W, 1.02, W.tip, 0.05) }, { kind: 'carbon', on: 'both', pts: cell(W, W.tip * 0.79, W.tip * 0.93) }]),
       // under the tail, where the fire goes by: tiles, sooted
       { kind: 'tiles', on: 'bottom', mirror: false, pts: [[-0.27, 2.95], [0.27, 2.95], [0.27, 4], [0.2, 7.2], [0, 7.6], [-0.2, 7.2], [-0.27, 4]] }, { kind: 'soot', on: 'bottom', mirror: false, from: [0, 3.6], pts: [[-0.27, 3.6], [0.27, 3.6], [0.2, 7.4], [-0.2, 7.4]] },
       { kind: 'titanium', on: 'both', from: [0, 3.0], pts: [[0.2, 2.78], [0.3, 2.66], [0.42, 2.78], [0.54, 2.66], [0.7, 2.78], [0.7, 4.2], [0.3, 4.2], [0.3, 5.2], [0.28, 5.2], [0.28, 2.95], [0.2, 2.95]] },
