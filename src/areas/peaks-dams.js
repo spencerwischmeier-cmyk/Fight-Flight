@@ -19,9 +19,9 @@ const PAINT = /* glsl */`
 #ifdef CRACKS
     // (a star of cracks round the place where the charge lies, bent, nine of them; and pieces of rings between those)
     float crack3 = 0.0; if (uCrack > 0.0) { vec2 d3 = hp - vec2(-12.0, 104.0); d3.x *= 0.86; float r3 = length(d3), a3 = atan(d3.y, d3.x) * 1.4323945, id3 = floor(a3), far3 = 150.0 * uCrack, out3 = smoothstep(far3, far3 * 0.75, r3);
-      float bend3 = textureLod(uNoise, vec2(r3 / 210.0, id3 * 0.31 + 0.13), 1.0).r - 0.5 + 0.35 * (textureLod(uNoise, vec2(r3 / 47.0, id3 * 0.17 + 0.6), 1.0).g - 0.5), ray3 = abs(a3 - id3 - 0.5 + 1.5 * bend3 * smoothstep(0.0, 50.0, r3)) * 0.698 * r3, w3 = min(0.16 + 0.55 * uCrack * (1.0 - r3 / 170.0), 0.10 * r3);
+      float bend3 = textureLod(uNoise, vec2(r3 / 210.0, id3 * 0.31 + 0.13), 1.0).r - 0.5 + 0.35 * (textureLod(uNoise, vec2(r3 / 47.0, id3 * 0.17 + 0.6), 1.0).g - 0.5), ray3 = abs(a3 - id3 - 0.5 + 1.5 * bend3 * smoothstep(0.0, 50.0, r3)) * 0.698 * r3, w3 = 0.08 + 0.34 * uCrack * (1.0 - r3 / 170.0) * (0.5 + textureLod(uNoise, vec2(r3 / 33.0, id3 * 0.7), 1.0).r);
       float ring3 = floor(r3 / 36.0 + 0.5), rag3 = 15.0 * (textureLod(uNoise, vec2(a3 * 0.11, ring3 * 0.37), 1.0).b - 0.5), far4 = abs(r3 - ring3 * 36.0 + rag3), part3 = step(0.56, textureLod(uNoise, vec2(id3 * 0.23 + 0.4, ring3 * 0.41), 2.0).r) * step(0.5, ring3);
-      crack3 = out3 * max(1.0 - smoothstep(w3, w3 + 1.4 * hpx + 0.3, ray3), 0.85 * part3 * (1.0 - smoothstep(0.6 * w3, 0.6 * w3 + 1.4 * hpx + 0.3, far4))); }
+      crack3 = out3 * smoothstep(5.0, 24.0 + 18.0 * fract(id3 * 0.37), r3) * max(1.0 - smoothstep(w3, w3 + 1.4 * hpx + 0.3, ray3), 0.85 * part3 * (1.0 - smoothstep(0.6 * w3, 0.6 * w3 + 1.4 * hpx + 0.3, far4))); }
 #endif
     float down = hp.y, wet3 = smoothstep(0.62, 0.95, hs), px = max(hw.x, hw.y), k1 = 1.0 - smoothstep(0.5, 2.4, hw.y), k2 = 1.0 - smoothstep(0.35, 3.0, hw.x);
     vec2 block = floor(vec2(hp.x / 16.0, down / 2.5)); float own = TH(block + hz), lift = abs(fract(down / 2.5) - 0.5) * 2.5, joint = abs(fract(hp.x / 16.0) - 0.5) * 16.0;
@@ -34,7 +34,7 @@ const PAINT = /* glsl */`
     alb = mix(alb, vec3(0.050, 0.062, 0.032) * (0.7 + 0.6 * small3), 0.70 * smoothstep(0.42, 0.62, 0.5 * mid3 + 0.5 * s1) * smoothstep(0.55, 1.0, down / vShineHigh(hz)));
     alb *= 1.0 - 0.32 * k1 * clamp((0.10 - lift) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.25 / hw.y) - 0.45 * k2 * clamp((0.12 - (8.0 - joint)) / hw.x + 0.5, 0.0, 1.0) * min(1.0, 0.3 / hw.x);
 #ifdef CRACKS
-    alb = mix(alb, vec3(0.018), 0.92 * crack3); alb = mix(alb, vec3(0.050, 0.055, 0.056), 0.7 * uCrack * smoothstep(0.55, 0.75, s2) * smoothstep(-20.0, 40.0, down - 60.0));
+    alb = mix(alb, vec3(0.022), 0.80 * crack3); alb = mix(alb, vec3(0.050, 0.055, 0.056), 0.7 * uCrack * smoothstep(0.55, 0.75, s2) * smoothstep(-20.0, 40.0, down - 60.0));
 #endif
     if (hs > 0.9) { alb = vTint.rgb * (0.55 + 0.9 * small3) * (0.6 + 0.8 * mid3); }      // (broken concrete, inside a block)
     else if (hs > 0.45) { float high3 = smoothstep(7.0, 9.0, down) , low3 = smoothstep(26.0, 34.0, down + 6.0 * (mid3 - 0.5)); alb = mix(alb, vec3(0.50, 0.49, 0.45) * (0.8 + 0.4 * s2), 0.7 * high3 * (1.0 - low3)); alb = mix(alb, vec3(0.052, 0.054, 0.040) * (0.6 + 0.8 * s2), 0.85 * low3); gloss = 0.35 * low3; }
@@ -220,7 +220,7 @@ const FALL_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; uniform vec3 uBrown; varying vec4 vRun; varying vec3 vLit, vAir1, vLeft; varying float vMuch, vDist;
 void main() {
   float kind = floor(vRun.z + 0.5), v = vRun.y, x = vRun.x, down = vRun.w, lod = log2(max(vDist * 0.0011, 0.05) * 128.0 / 14.0), t = uTime; bool gap = kind > 8.5 && kind < 9.5;
-  x += 16.0 * (textureLod(uNoise, vec2(x / 160.0, down / 310.0 - t * 0.14), 1.0).b - 0.5);
+  x += 5.0 * (textureLod(uNoise, vec2(x / 330.0, down / 620.0 - t * 0.08), 3.0).b - 0.5);
   float a = textureLod(uNoise, vec2(x / 58.0, down / 430.0 - t * 0.115), max(lod - 2.0, 0.0)).r, b = textureLod(uNoise, vec2(x / 23.0 + 0.4, down / 240.0 - t * 0.20), max(lod - 0.7, 0.0)).g, c = textureLod(uNoise, vec2(x / 8.5, down / 95.0 - t * 0.48), max(lod + 0.7, 0.0)).b, n = 0.48 * a + 0.36 * b + 0.16 * c;
   float thick = gap ? 1.0 : smoothstep(0.72 - 0.62 * vMuch, 0.90 - 0.62 * vMuch, n + 0.10 * (1.0 - v)), edge = kind > 2.5 && kind < 8.5 || kind > 10.5 ? smoothstep(1.0, 0.55, abs(fract(vRun.x / 100.0 + 0.5) - 0.5) * 2.0 + 0.6 * (n - 0.5)) : kind > 9.5 ? smoothstep(17.0, 9.0, abs(x + 160.0) + 16.0 * (n - 0.45) + 3.0 * v) * (0.35 + 0.65 * smoothstep(0.36, 0.56, c)) : 1.0;
   float white = smoothstep(0.40, 0.66, n + (gap ? 0.26 * v - 0.13 : 0.22 * v + 0.01)); vec3 col = mix(uBrown * (0.30 + 1.2 * b), vec3(0.52, 0.50, 0.45) * (0.45 + 0.90 * c), white) * vLit * (gap ? 0.72 : 0.85); float al = clamp(thick * edge * (gap ? 1.0 : 0.55 + 0.45 * white), 0.0, 0.97) * smoothstep(0.0, 0.03, v) * (gap ? 1.0 : smoothstep(1.0, 0.93, v)) * smoothstep(0.0, 0.06, vMuch);

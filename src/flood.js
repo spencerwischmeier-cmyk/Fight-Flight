@@ -50,7 +50,7 @@ vec3 seenFrom(vec3 p) { return p - vec3(uEye.x, cameraPosition.y, uEye.z); }
 float narrowAt(vec2 room) { return clamp(sqrt(660.0 / max(room.x + room.y, 1.0)), 0.82, 1.32); }
 // (-1 to 1: where tongues of it run on ahead, and where it hangs back)
 float tongueAt(float across, float t) { return clamp(4.2 * (textureLod(uNoise, vec2(across / 1150.0 + 0.13, t * 0.019), 1.0).g - 0.5) + 2.0 * (textureLod(uNoise, vec2(across / 520.0 + 0.6, t * 0.041), 2.0).r - 0.5), -1.0, 1.0); }
-float raggedAt(float across, float t) { return 0.62 + 0.76 * textureLod(uNoise, vec2(across / 640.0, t * 0.030), 1.0).r + 0.34 * (textureLod(uNoise, vec2(across / 210.0 + 0.4, t * 0.080), 1.0).g - 0.5) + 0.13 * (textureLod(uNoise, vec2(across / 83.0 + 0.7, t * 0.19), 1.0).b - 0.5); }
+float raggedAt(float across, float t) { return 0.62 + 0.76 * textureLod(uNoise, vec2(across / 640.0, t * 0.030), 1.0).r + 0.48 * (textureLod(uNoise, vec2(across / 210.0 + 0.4, t * 0.080), 1.0).g - 0.5) + 0.13 * (textureLod(uNoise, vec2(across / 83.0 + 0.7, t * 0.19), 1.0).b - 0.5); }
 `;
 // ---- the wall and its back. position.x: across (-1 to 1); aRow: metres before (over 0) or behind the front for each metre of its height, how high as a part of it, the row's number of 0 (its foot) to 1 (its crest) and on (the back: 1 to 2)
 const WALL_VERT = /* glsl */`${PARS}
@@ -83,7 +83,7 @@ void main() {
   // (the swell as light and shade, farther than its corners stand close enough to show it)
   float ph = (vAt.y - t * uWave.w * 0.55) / 41.0 + 9.0 * (textureLod(uNoise, vec2(x / 330.0, (vAt.y - t * uWave.w * 0.6) / 900.0), 0.0).r - 0.5), slope = (cos(ph) + 0.8 * cos(ph * 2.0 + 1.0)) * (0.40 * young + 0.10) * (1.0 - smoothstep(6.0, 22.0, metres)), swell = sin(ph) * 0.5 + 0.5;
   N = normalize(mix(vec3(-vRun.x * slope, 1.0, -vRun.y * slope), N, max(face, 0.45)) + vec3((mix(c2.b, a2.b, face) - 0.5) * 1.3 + (b2.b - 0.5) * 0.8 * (1.0 - face), 0.22, (mix(c2.r, a2.r, face) - 0.5) * 1.3) * mix(0.55, 0.8, face));
-  vec3 brown = mix(vec3(0.150, 0.104, 0.060), vec3(0.044, 0.032, 0.021), smoothstep(0.25, 0.70, mix(b0.g * 0.6 + b1.g * 0.4 + 0.25 * (0.5 - swell), a1.g, face) + 0.35 * (mix(b2.g, a3.r, face) - 0.5))), foam = mix(vec3(0.44, 0.40, 0.335), vec3(0.62, 0.60, 0.555), max(fresh, face)) * (0.42 + 0.98 * mix(c2.r * 0.6 + b3.r * 0.4, a3.r, face)), alb = mix(brown, foam, white * 0.94);
+  vec3 brown = mix(vec3(0.112, 0.084, 0.056), vec3(0.036, 0.028, 0.020), smoothstep(0.25, 0.70, mix(b0.g * 0.6 + b1.g * 0.4 + 0.25 * (0.5 - swell), a1.g, face) + 0.35 * (mix(b2.g, a3.r, face) - 0.5))), foam = mix(vec3(0.44, 0.40, 0.335), vec3(0.62, 0.60, 0.555), max(fresh, face)) * (0.42 + 0.98 * mix(c2.r * 0.6 + b3.r * 0.4, a3.r, face)), alb = mix(brown, foam, white * 0.94);
   float sun = max(dot(N, uSunDir), 0.0), thin = face * smoothstep(0.55, 1.0, y) * pow(max(dot(rd, uSunDir), 0.0), 3.0); vec3 amb = mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.62) * uAmbK, sunW = mix(uSunLow, vec3(dot(uSunLow, vec3(0.30, 0.60, 0.10))) * vec3(1.15, 1.0, 0.82), 0.4) * uSunK * smoothstep(-0.02, 0.10, uSunDir.y);
   float open = mix(0.86 + 0.28 * swell * young, 0.40 + 0.72 * smoothstep(0.0, 0.95, y), face); vec3 col = alb * (sunW * (sun * 0.55 + 0.10 + 0.5 * thin) + amb * (1.40 + 0.85 * N.y) * open);
   // (wet and smooth between the foam: the grey sky lies in it, toward the horizon)
