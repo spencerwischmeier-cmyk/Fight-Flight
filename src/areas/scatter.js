@@ -165,6 +165,7 @@ void main() {
 #if defined(CROWN) && CROWN != 4
   // (its colour: by its make and its age, and by what grows here, as the land's roof has it. One in a hundred is in flower, dull from up here)
   vLeaf = uColour * leafOf(tone1) * standTint(grows1, slow1.z) * (0.86 + 0.28 * fract(own.z * 7.31)); if (fract(own.x * 91.7 + own.y * 37.3) < 0.010) vLeaf = mix(vLeaf, own.y < 0.5 ? vec3(0.105, 0.074, 0.030) : vec3(0.098, 0.056, 0.046), 0.45);
+  vLeaf = mix(vLeaf, dot(vLeaf, vec3(0.30, 0.60, 0.10)) * vec3(0.74, 0.90, 1.00), 0.55 * smoothstep(6.5, 10.0, uAmbK));      // (by night no eye sees green)
 #endif
 #if defined(CROWN) && CROWN == 4
   vOwn = vec3(0.75 * smoothstep(1800.0, 2130.0, ground + 160.0 * (own.x - 0.5)), gold1, own.z);      // (the snow on it; a larch in October)
