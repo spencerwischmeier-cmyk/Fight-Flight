@@ -73,14 +73,16 @@ export class Flood46 extends High {
   line() { return this.dams?.line ?? floodLine((x, z) => { const p = this.world(x, z, 0, _v); return this.land(p.x, p.z); }); }
   begin(n) {
     const F = this.water ??= new Flood(this.line()), D = this.dams, L = F.L; this.line0 = L; if (!this.heard0) { this.heard0 = true; const sc = this.tell.scenery?.(); if (sc && !sc.heard && Object.isExtensible(sc)) sc.heard = {}; }
-    if (n > 0 && !F.on) { D?.breach?.(); if (D) { D.since = Math.max(D.since, 12); D.sink(3, 118, 90); } F.start([0, 900, L.dam[2] + 260, L.dam[1] + 160][n], [0, 72, 56, 48][n]); F.much = 1; this.gates.forEach((g, i) => { if (g && i < 3 * (n - 1)) { D?.weight(i); } }); }          // (taken up again: it has long been gone)
+    if (n > 0 && !F.on) { D?.breach?.(); if (D) { D.since = Math.max(D.since, 12); D.sink(3, 118, 90); } F.start([0, 900, L.dam[2] + 260, L.dam[1] + 160][n], [0, 84, 60, 52][n]); F.much = 1; this.gates.forEach((g, i) => { if (g && i < 3 * (n - 1)) { D?.weight(i); } }); }          // (taken up again: it has long been gone)
+    // (he has seen it go; and as the picture is his again he is a kilometre before it, his nose down the valley)
+    if (n === 1 && this.gone) { const q = F.at(F.s + 980, {}), p = this.world(q.x, q.z, 0, _v); this.tell.setOff?.(p.x, q.y + 215, p.z, q.dx, q.dz); }
     if (n === 0) D?.reset?.(); if (n === 1) this._weigh(W2, 0); if (n === 2) this._weigh(W1, 3); if (n === 3) this._gorge(); if (n > 0) F.want = this._pace(n);
   }
   // ---- how fast it comes: so that it is at the next wall in so many seconds; faster when nothing is left to be done before it
   _pace(n) { const F = this.water, L = F.L, to = n === 1 ? L.dam[2] : L.dam[1]; return clamp((to - F.s) / Math.max(4, this.pick(REACH[n] ?? REACH[2]) - this.pt), 48, 190); }
   _run(dt, n) {
     const F = this.water, P = this.C.player, L = F.L; if (!F.on) return; const m = this.map(P.pos), q = F.near(m.x, m.z, this._q ??= {}); this.lead = q.s - F.s; this._behind(P);
-    if (n === 1 || n === 2) { const done = this.weights.every(r => r.dead), to = n === 1 ? L.dam[2] : L.dam[1]; F.want = this._pace(n); if (done) F.want = Math.max(F.want, 150); if (F.s > to - 900) F.want = Math.max(F.want, 95); F.to = n === 1 ? 74 - 18 * clamp(F.s / 6000, 0, 1) : 60 - 4 * this._open(0); }
+    if (n === 1 || n === 2) { const done = this.weights.every(r => r.dead), to = n === 1 ? L.dam[2] : L.dam[1]; F.want = this._pace(n); if (done) F.want = Math.max(F.want, 150); if (F.s > to - 900) F.want = Math.max(F.want, 95); F.to = n === 1 ? 86 - 24 * clamp(F.s / 6000, 0, 1) : 64 - 4 * this._open(0); }
     if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 52, normal: 60, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : v; if (this.out) F.want = 120; F.to = 60 - 4 * this._open(3) - 2 * this._open(0) - 26 * clamp((F.s - 19300) / 2600, 0, 1); }
     if (P.dead) F.want *= 0.35; F.update(dt); if (this.dams) { this.dams.flooded = F.s > L.dam[2] + 700 ? 3 : F.s > 3300 ? 2 : 1; this.dams.flood?.show(F); this.dams.wetTo?.(F); } this._feel(dt, m, q);
   }
@@ -106,8 +108,8 @@ export class Flood46 extends High {
     }); f.done = n; f.left = Math.max(0, T0 - t);
     if ((this.groan -= dt) <= 0) { this.groan = 7 - 4 * k; const p = this.world(9200, -1800, 1440, _w); if (SFX.damGroan) this.tell.boom?.(p, 0.5 + 0.5 * k, 'damGroan'); if (this.far(p) < 3000) game.rig?.hit?.(0.02 + 0.03 * k); }
     if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 9) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
-    if (!this.gone && (t >= T0 || n === 3 && t > (this.allT ??= t) + 6)) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 72); this.water.want = this.water.v = 60; this.goneT = t; }
-    if (this.gone) { this.water.want = 70; f.complete = t > this.goneT + 3.6; f.left = undefined; }
+    if (!this.gone && (t >= T0 || n === 3 && t > (this.allT ??= t) + 6)) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 84); this.water.want = this.water.v = 60; this.goneT = t; const H9 = 1290; this.film9 = game.boss?.glimpse?.({ s: 5.8, eye: this.world(8905, -430, H9 + 96, new THREE.Vector3()), at: this.world(9150, -1800, H9 + 128, new THREE.Vector3()), fov: 46 }) ?? false; }
+    if (this.gone) { this.water.want = 70; f.complete = this.film9 ? !game.boss?.film || t > this.goneT + 8 : t > this.goneT + 3.6; f.left = undefined; }
   }
   // ---- the counterweights: two chains, forty tons, and under each gate a river
   _weigh(list, i0) {
@@ -144,8 +146,8 @@ export class Flood46 extends High {
     const f = this.facts, F = this.water; this.rides.update(dt, r => { if (r.ours) this._lost(r); }); let up = 0, on = 0;
     for (const b of this.bars) if (!b.open && b.cars.every(c => c.dead || !c.e.alive)) { b.open = true; this.opened = (this.opened ?? 0) + 1; this.tell.toast(this.bars.every(q => q.open) ? 'The road is clear' : 'The barrier is broken', 'good'); this.once('a56Bar', 6, 0.2, 7); }
     let ahead = Infinity; for (const r of this.lorries) { if (r.dead) continue; const bar = this.bars.find(b => !b.open && b.s > r.s - 4); r.stop = Math.min(bar ? bar.s - 18 : Infinity, ahead - 30) - r.now * r.now / 18; ahead = r.s; if (r.safe) { up++; continue; } if (r.s > OUT) { r.safe = true; r.stop = Infinity; up++; this.saved = up; continue; } on++; const m = this.map(r.e.pos), w = F.near(m.x, m.z, this._l ??= {}), top = F.at(w.s, this._t ??= {}).y + F.high * 0.6; if (F.s > w.s + 25) { r.dead = true; r.e.alive = false; r.now = 0; r.e.pos.y -= 400; r.e.base -= 400; for (let i = 0; i < 8; i++) this.C._spawn?.('foam', _v.set(r.e.pos.x, top, r.e.pos.z), (Math.random() - 0.5) * 30, 20, (Math.random() - 0.5) * 30, 1.6, 4, 20); this._lost(r); if (f.failed) return; } }
-    if (this.lorries.some(r => !r.dead && !r.safe && r.now < 1) && this.pt > 6) this.once('e56Bar', 5, 0, 8); const last = this._last(); if (last != null && last - F.s < 900 && this.pt > 12) this.once('w56Close', 6, 0, 8); f.total = 5; f.done = up; if (!on && !this.out) { this.out = this.pt; if (up) this.once('d56Safe', 7, 0.4, 8); }
-    f.complete = !!this.out && (F.s > 21200 || this.pt > this.out + 11); if (last != null) f.far = Math.max(0, last - F.s); else f.far = undefined;
+    if (this.lorries.some(r => !r.dead && !r.safe && r.now < 1) && this.pt > 6) this.once('e56Bar', 5, 0, 8); const last = this._last(); if (last != null && last - F.s < 900 && this.pt > 12) this.once('w56Close', 6, 0, 8); f.total = 5; f.done = up; if (!on && !this.out) { this.out = this.pt; if (up) this.once('d56Safe', 7, 0.4, 8); const l = this.lorries.find(q => q.safe && !q.dead) ?? null, q = l && this.map(l.e.pos); if (q) this.after3(1.6, () => { const w = F.at(F.near(q.x, q.z, {}).s - 500, {}), a = F.at(F.near(q.x, q.z, {}).s + 420, {}); this.film9 = game.boss?.glimpse?.({ s: 5.5, eye: this.world(a.x + a.dz * 330, a.z - a.dx * 330, a.y + 190, new THREE.Vector3()), at: this.world(w.x, w.z, w.y + 40, new THREE.Vector3()), fov: 52 }); }); }
+    f.complete = !!this.out && this.pt > this.out + 9; if (last != null) f.far = Math.max(0, last - F.s); else f.far = undefined;
   }
   _lost(r) { r.dead = true; this.tell.leaked(); }
   step(dt, n) {
@@ -154,8 +156,8 @@ export class Flood46 extends High {
   points(put, n) {
     const F = this.water; if (n === 0) { HOMES.forEach(([x, z], i) => { if (this.awake[i]) return; const p = this.world(x, z, 0, _v); put(p.x, this.land(p.x, p.z) + 40, p.z, 'Overwater'); }); if (!this.gone) return; }
     if (F?.on) { const q = F.at(F.s, this._m ??= {}), p = this.world(q.x, q.z, 0, _v); put(p.x, q.y + F.high * 0.9, p.z, 'The water'); }
-    if (n === 1 || n === 2) for (const r of this.weights) if (!r.dead) put(r.e.pos.x, r.e.pos.y, r.e.pos.z, 'Counterweight'); if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < 3500) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
-    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const r = this.lorries.find(r => !r.dead && !r.safe); if (r) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
+    if (n === 1 || n === 2) { const r = this.weights.find(r => !r.dead); if (r && this.far(r.e.pos) > 2600) put(r.e.pos.x, r.e.pos.y + 20, r.e.pos.z, 'Counterweight'); } if (n === 2 && !this.hall) { const p = this.world(8200, 10900, 0, _v); if (this.far(p) < 3500) put(p.x, this.land(p.x, p.z) + 50, p.z, 'Dynamo Hall'); }
+    if (n === 3) { const b = this.bars.find(b => !b.open); if (b) { const c = b.cars.find(c => !c.dead && c.e.alive) ?? b.cars[0]; if (this.far(c.e.pos) > 2200) put(c.e.pos.x, c.e.pos.y + 8, c.e.pos.z, 'Barrier'); } const r = this.lorries.find(r => !r.dead && !r.safe); if (r) put(r.e.pos.x, r.e.pos.y + 14, r.e.pos.z, 'The lorries'); }
   }
   glow(G, cam, now) { this.rides.glow(G, cam, now, 0.9); }
   has(e) { return this.boat?.f === e || this.lorries.some(r => r.e === e); } shot() {}
