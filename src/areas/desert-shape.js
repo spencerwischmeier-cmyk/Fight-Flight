@@ -208,7 +208,7 @@ function stepped(h, off) { const t = clamp(h + off + 100, 0, 1200), i = t | 0; r
 
 // ---- what is kept: the worn heights at 40 m, where rock is bare, how much water has passed, and the canyon's own measure (metres to the side of its line, metres along it)
 const N = 1024, CELL = SIZE / N, N2 = 512, C2 = SIZE / N2;
-let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null, pans = null;
+let foot = null, land = null, rock = null, hills = null, flow = null, side = null, along = null, ways = null, pans = null, rained = null;      // (rained: the water's way as the rain left it; flow: with the pans taken out)
 const FAR = 9999;
 function* lineInto(pts, reach, sideA, alongA, way = 1) {             // lays a line's measures into the 80 m grid
   for (let i = 1; i < pts.length; i++) {
@@ -303,7 +303,7 @@ function* making() {
     L = G;
   }
   // kept small: the heights, how bare the rock is, the water's way (its area, as a logarithm, in a byte)
-  rock = new Uint8Array(N * N); flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
+  rock = new Uint8Array(N * N); rained = flow = new Uint8Array(N * N); hills = new Uint8Array(N * N);
   for (let c = 0; c < N * N; c += 131072) { keep(L, c, c + 131072); yield; }
   // (a stream one square wide is a string of beads between the squares: it is made twice as wide and soft)
   for (let r = 0; r < 2; r++) { const was = flow.slice(); yield; for (let j = 1; j < N - 1; j += 256) { broaden(was, j, Math.min(N - 1, j + 256)); yield; } }
@@ -314,16 +314,16 @@ function* making() {
   yield* layRoads();
 }
 // what the rain has left, as it is kept in a file (worn.js: after any change to what `making` does: node tools/wornland.mjs desert). The canyon's own measure is quickly laid again
-const lists = empty => { const f = (was, n, lo, step) => ({ a: empty ? new Float32Array(n * n) : was, lo, step }), b = (was, step) => ({ a: empty ? new Uint8Array(N * N) : was, step }); return [f(land, N, -200, 1 / 16), f(bendX, N3, -1000, 1 / 8), f(bendZ, N3, -1000, 1 / 8), f(foot, N3, 0, 1 / 8192), b(rock, 3), b(hills, 3), b(flow, 5)]; };
+const lists = empty => { const f = (was, n, lo, step) => ({ a: empty ? new Float32Array(n * n) : was, lo, step }), b = (was, step) => ({ a: empty ? new Uint8Array(N * N) : was, step }); return [f(land, N, -200, 1 / 16), f(bendX, N3, -1000, 1 / 8), f(bendZ, N3, -1000, 1 / 8), f(foot, N3, 0, 1 / 8192), b(rock, 3), b(hills, 3), b(rained, 5)]; };
 function* take(l) {
   side = new Float32Array(N2 * N2).fill(FAR); along = new Float32Array(N2 * N2); yield; yield* lineInto(LINE, 1500, side, along); yield; yield* lineInto(RIVER, 900, side, along, -1); yield;
-  [land, bendX, bendZ, foot, rock, hills, flow] = l.map(q => q.a); yield* layRoads();
+  [land, bendX, bendZ, foot, rock, hills, rained] = l.map(q => q.a); yield* layRoads();
 }
 
 // Where the plain is so level that water found no way, its way was reckoned to and fro, square by square, and lay there like a key pattern. In a desert such a place is a pan: what runs in stands there, dries, and leaves clay, cracked and pale.
 // How much of a pan a place is, every 80 m; and the streams end at its edge
 function* layPans() {
-  const a = new Uint16Array(N2 * N2), b = new Uint16Array(N2 * N2), R = 2; pans = new Uint8Array(N2 * N2);
+  const a = new Uint16Array(N2 * N2), b = new Uint16Array(N2 * N2), R = 2; pans = new Uint8Array(N2 * N2); flow = rained.slice(); yield;
   for (let j = 0; j < N2; j++) { for (let i = 0, o = j * N2, c = 2 * j * N; i < N2; i++, o++, c += 2) a[o] = flow[c] + flow[c + 1] + flow[c + N] + flow[c + N + 1]; if (j % 128 === 127) yield; }
   for (let j = R; j < N2 - R; j++) { for (let i = R, o = j * N2 + R; i < N2 - R; i++, o++) b[o] = (a[o - 2] + a[o - 1] + a[o] + a[o + 1] + a[o + 2]) / 5; if (j % 128 === 127) yield; }
   for (let j = R; j < N2 - R; j++) { for (let i = R, o = j * N2 + R; i < N2 - R; i++, o++) { const m = (b[o - 2 * N2] + b[o - N2] + b[o] + b[o + N2] + b[o + 2 * N2]) / 5100; pans[o] = 255 * smooth(PANS[0], PANS[1], m) * (1 - rock[2 * j * N + 2 * i] / 255) * (1 - hills[2 * j * N + 2 * i] / 255); } if (j % 64 === 63) yield; }
@@ -360,7 +360,7 @@ export const Shape = {                                     // (LAND carries it i
   making: () => ways ? [][Symbol.iterator]() : (work ??= making()),
   build() { if (!ways) { whole(work ??= making()); work = null; } },
   lists, take,
-  gone() { ranX = NaN; foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = pans = work = null; },        // everything given back; it is made again when asked for
+  gone() { ranX = NaN; foot = land = rock = hills = bendX = bendZ = flow = side = along = ways = pans = rained = work = null; },        // everything given back; it is made again when asked for
 };
 
 const byte2 = (A, n, u, v) => { const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };

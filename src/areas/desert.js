@@ -78,7 +78,7 @@ const WORDS = /* glsl */`
         if (t4 > 0.0) { if (near4 > 0.0) { vec4 q4 = t4 * rill(k4 + 1.0, 640.0, vec2(0.0)); high4 += q4.g; r4 += near4 * q4; } if (wide4 > 0.0) r4 += t4 * wide4 * rill(k4 + 1.0, 2700.0, vec2(0.0)); if (low4 > 0.0) lit4 += t4 * rill(k4 + 1.0, 640.0, uSunAz * step4).g; }
         lit4 = (high4 - lit4) * low4 * shown4; r4 *= shown4; }
       // (whatever the distance, there is something as small as can just be seen: stones, brush, boulders. Noise a point of the picture wide, one size taking over from the other as he comes nearer)
-      float size4 = max(log2(max(metres, 0.4)), -1.0), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, grain4 = mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5 + 0.37, max(at5 - 1.0, 0.0)).g, at5) - 0.5;
+      float size4 = max(log2(max(metres, 0.4)), -1.0), s4 = floor(size4), at5 = size4 - s4, e4 = exp2(-s4) / 230.0, grain4 = mix(textureLod(uNoise, p * e4, at5).g, textureLod(uNoise, p * e4 * 0.5, max(at5 - 1.0, 0.0)).g, at5) - 0.5;
       // old ground, high between the beds, that no water has touched for ten thousand years: its stones lie close as a pavement and are nearly black. Lower down red earth, or gravel the colour of a lion, by the kilometre
       float kind4 = smoothstep(0.40, 0.60, 0.62 * slow4 + 0.38 * big + 0.16 * (mid - 0.5)), old4 = smoothstep(0.34, 0.17, gone4 + 0.30 * (mid - 0.5) + 0.22 * (fine - 0.5) + 1.0 * r4.r + 0.30 * grain4) * smoothstep(0.43, 0.60, 0.70 * big + 0.30 * (1.0 - slow4) + 0.12 * (mid - 0.5)) * (1.0 - floor4);
       vec3 earth = mix(vec3(0.300, 0.128, 0.062), vec3(0.352, 0.205, 0.116), kind4) * clamp(1.0 + 1.5 * (d2.x + max(d2.y, -0.13)) + 1.25 * r4.r + 0.40 * (mid - 0.5) + 0.30 * (big - 0.5) + 0.55 * grain4, 0.35, 1.8);
