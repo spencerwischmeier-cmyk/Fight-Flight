@@ -46,16 +46,28 @@ export const THINAIR = {
       tips: [{ at: 14, say: 'v53Hang' }],
     },
   ],
-  plan: () => ({ centre: [4500, 1500], span: 14000, aims: ['1.0', '1.1', '1.2'], lines: [
+  plan: () => ({ centre: [5200, 2800], span: 17000, aims: ['1.0', '1.1', '1.2'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(D(3000, -12200)), r: 1500, name: 'High Halt' }, look: { at: p2(D(3000, -12200)), d: 1.5, yaw: -30, pitch: 30 } }],
     [{ t: 0.05, ...foe('ace', 2, 'Rime', p2(D(2600, -11600)), p2(D(4300, -10000)), 4300), look: { at: p2(D(3500, -11200)), d: 1.0, yaw: 20, pitch: 16 } }, { t: 0.45, ...foe('ace', 2, 'Rime', p2(D(900, -13000)), p2(D(2600, -12000)), 4300) }, { t: 0.7, ...foe('ace', 1, 'Rime Lead', p2(D(1600, -14800)), p2(D(2600, -13200)), 4500) }],
     [{ t: 0.1, ...me([p2(D(8600, -6200)), p2(D(6000, -9600)), p2(D(6300, -12050)), p2(D(3200, -12600))], 3500), look: { at: p2(D(6300, -12050)), d: 1.1, yaw: 60, pitch: 20 } }, { t: 0.35, side: 'goal', ring: { at: p2(D(6300, -12050)), r: 560, name: 'Rising wind' } }],
   ] }),
 };
 
+// Their trails: long, smooth and slow to go. (The fight's own ribbons are for smoke of a few seconds: every length of them wanders off by itself, and in twenty seconds they were lightning.) Plain numbers; src/climb-show.js draws them, one draw
+// for all five: `at`: for each point x, y, z from the goal and when it was laid; `run`: metres along it; the newest first
+export const LONG = 128, EVERY = 0.22, LAST = 26;
+export class Trails {
+  constructor(n) { this.n = n; this.at = new Float32Array(n * LONG * 4); this.run = new Float32Array(n * LONG); this.len = new Int32Array(n); this.laid = new Int32Array(n); this.last = new Float64Array(n).fill(-99); this.now = 0; }
+  feed(k, x, y, z, now) {
+    const A = this.at, o = k * LONG * 4, len = this.len[k]; this.now = Math.max(this.now, now);
+    if (len > 1) { const d = Math.hypot(x - A[o + 4], y - A[o + 5], z - A[o + 6]); if (d > 500) this.len[k] = 0; }          // (set to another place: a new one)
+    if (!this.len[k] || now - this.last[k] >= EVERY) { A.copyWithin(o + 4, o, o + (LONG - 1) * 4); this.run.copyWithin(k * LONG + 1, k * LONG, k * LONG + LONG - 1); this.len[k] = Math.min(LONG, this.len[k] + 1); this.laid[k]++; this.last[k] = now; A[o + 3] = now; if (this.len[k] === 1) { this.run[k * LONG] = 0; } }
+    A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = now; if (this.len[k] > 1) this.run[k * LONG] = this.run[k * LONG + 1] + Math.hypot(x - A[o + 4], y - A[o + 5], z - A[o + 6]);
+  }
+}
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3(), NAMES = ['Rime Two', 'Rime Three', 'Rime Four', 'Rime Five', 'Rime Lead'], CAP = 5100;
 export class ThinAir extends High {
-  constructor(...a) { super(...a); this.R = this.m.rime; this.rime = []; this.fly = (C, e, dt) => this._own(e, dt); this.down1 = this.was?.down1 ?? 0; this.above = this.was?.above ?? 0; this.wait = 8; this.puffT = 0; this.far0 = 0; }
+  constructor(...a) { super(...a); this.R = this.m.rime; this.rime = []; this.fly = (C, e, dt) => this._own(e, dt); this.down1 = this.was?.down1 ?? 0; this.above = this.was?.above ?? 0; this.wait = 8; this.puffT = 0; this.sky = new Trails(5); if (typeof document !== 'undefined' && !globalThis.process?.versions?.node) import('./climb-show.js').catch(e => console.warn('The trails did not come:', e)); }
   begin(n) {
     if (!this.rime.length) {
       const first = n * 2, P = this.map(this.C.player.pos); const list = this.come(5 - first, 'ace', P.x - this.mid[0] - 2600, P.z - this.mid[1] - 2400, 0, { x: 0, z: 0 }, { hold: 5, gap: 380 }); list.forEach((e, j) => this._make(e, first + j));
@@ -63,17 +75,16 @@ export class ThinAir extends High {
     this.wait = n ? 6 : 9; this.k0 = this.down1; for (const r of this.rime) { r.on = r.i >> 1 === n; if (r.on) { r.state = 'high'; r.t = 0; } }
   }
   _make(e, i) {
-    const C = this.C, lead = i === 4, r = { e, i, lead, state: 'high', t: 0, on: false, dead: false, trail: -1, shot: false, spent: 0 };
+    const C = this.C, lead = i === 4, r = { e, i, lead, state: 'high', t: 0, on: false, dead: false, shot: false, spent: 0 };
     const F = C._friendKind?.('sv21'); if (F) { e.craft = F; e.anchors = F.anchors; e.aircraft = F.id; } const T = [0.80 / 0.265, 0.84 / 0.31, 0.88 / 0.37]; e.tint = livery('Rime', T); 
     e.k = { ...e.k, name: NAMES[i], tag: 'RIME', own: this.fly, evade: false, spoof: 0, flareAt: 0, jink: 0, shade: 1, shy: (K, x) => this._shy(r, x) }; if (lead) { e.hp = e.maxHp = this.pick(this.R.lead); } else e.hp = e.maxHp = Math.round(e.maxHp * this.pick(this.R.tough)); e.pos.y = 4150 + i * 70;
     // (they have been up there for a while: their trails stand in the sky already, across his way)
-    const P = C.player.pos, dx = P.x - e.pos.x, dz = P.z - e.pos.z, l = Math.hypot(dx, dz) || 1, T0 = C.trails; e.fwd.set(-dz / l, 0, dx / l); e.vel.copy(e.fwd).multiplyScalar(e.speed); if (T0?.open) { r.trail = T0.open(24, 2.4, 26, 0.8, 1); for (let j = 44; j > 0; j--) T0.feed(r.trail, _u.copy(e.pos).addScaledVector(e.fwd, -j * 118).setY(e.pos.y + 90 * Math.sin(j * 0.13 + i)), C.now - j * 0.5, 0.01); }
+    const P = C.player.pos, dx = P.x - e.pos.x, dz = P.z - e.pos.z, l = Math.hypot(dx, dz) || 1, b = this.here(0, 0, 0, _u).clone(); e.fwd.set(-dz / l, 0, dx / l); e.vel.copy(e.fwd).multiplyScalar(e.speed); for (let j = LONG - 1; j > 0; j--) this.sky.feed(i, e.pos.x - e.fwd.x * j * 52 - b.x, e.pos.y + 70 * Math.sin(j * 0.05 + i), e.pos.z - e.fwd.z * j * 52 - b.z, this.t - j * EVERY * 1.002);
     this.rime.push(r); return r;
   }
   // how well a lock holds on him: hardly at all uphill, and at once when he is spent below
   _shy(r, e) { const up = e.pos.y - this.C.player.pos.y; if (r.state === 'hang') return 2.2; if (!r.on) return up > 100 ? 0 : 0.6; if (r.state === 'spent') return up > 250 ? 0.8 : 2; return up > 250 ? 0.3 : 1.2; }
-  _trail(r) { const T = this.C.trails, e = r.e; if (!T?.open) return; if (r.trail < 0) r.trail = T.open(24, 2.4, 26, 0.8, 1); _u.copy(e.pos).addScaledVector(e.fwd, -11); T.feed(r.trail, _u, this.C.now, 0.5); }
-  _cut(r) { if (r.trail >= 0) { this.C.trails?.close(r.trail); r.trail = -1; } }
+  _trail(r) { const e = r.e, b = this.here(0, 0, 0, _u); this.sky.feed(r.i, e.pos.x - e.fwd.x * 11 - b.x, e.pos.y - e.fwd.y * 11, e.pos.z - e.fwd.z * 11 - b.z, this.t); }
   _sun() { const s = this.C.trails?.sun, h = Math.hypot(s?.x ?? 0.4, s?.z ?? 0.4) || 1; return [(s?.x ?? 0.4) / h, (s?.z ?? 0.4) / h]; }
   // ---- their flying
   _own(e, dt) {
@@ -91,7 +102,7 @@ export class ThinAir extends High {
     else if (r.state === 'zoom') { _v.set(e.pos.x + e.fwd.x * 260, e.pos.y + 1400, e.pos.z + e.fwd.z * 260); want = Math.max(110, 340 - r.t * 48); turn *= 1.9; if (r.t > 4.6 || e.pos.y > P.pos.y + 1050) { this._to(r, 'hang'); this.tell.toast('He hangs: now', 'good'); } }
     else if (r.state === 'hang') { r.k = (r.k ?? 0) + dt; _v.set(e.pos.x + e.fwd.x * 200, e.pos.y + (r.t < 2.4 ? 500 : -160), e.pos.z + e.fwd.z * 200); want = 82; turn *= 0.6; if (r.t > this.pick(this.R.hang)) this._to(r, 'climb'); }
     else if (r.state === 'home') { const q = this.world(4200, -19500); _v.set(q.x, 4300, q.z); want = 290; }
-    C._fly(e, _v, turn, want, dt); if (r.state === 'hang') e.speed += (82 - e.speed) * Math.min(1, dt * 1.6); C._wear(e); if (e.dist < 14000) this._trail(r); else this._cut(r);
+    C._fly(e, _v, turn, want, dt); if (r.state === 'hang') e.speed += (82 - e.speed) * Math.min(1, dt * 1.6); C._wear(e); this._trail(r);
   }
   _to(r, state) {
     if (state === 'spent' && r.past) { r.past = false; this.falls = (this.falls ?? 0) + 1; if (this.falls <= 2 || this.falls % 4 === 0) this.tell.toast('Below you, and slow: now', 'good'); this.once('v53Low', 7, 0.2, 6); }
@@ -113,9 +124,10 @@ export class ThinAir extends High {
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; let left = 0, busy = 0, high = -1e9; this._wind(dt);
     for (const r of this.rime) {
-      if (r.dead) continue; if (!r.e.alive) { r.dead = true; this._cut(r); this.down1++; if (this.down1 === 1) this.once('r53One', 6, 1.2, 8); continue; } if (r.on || r.i >> 1 < n) left += r.i >> 1 === n ? 1 : 0; if (!r.on) continue;
+      if (r.dead) continue; if (!r.e.alive) { r.dead = true; this.down1++; if (this.down1 === 1) this.once('r53One', 6, 1.2, 8); continue; } if (r.on || r.i >> 1 < n) left += r.i >> 1 === n ? 1 : 0; if (!r.on) continue;
       high = Math.max(high, r.e.pos.y); if (r.state === 'fall' || r.state === 'zoom' || r.state === 'hang' || (r.state === 'spent' && r.t < 4)) busy++; if (r.state === 'home') continue;
-      if (r.lead && r.e.hp <= 130) { r.state = 'home'; r.t = 0; r.done = true; this.home(r.e, ...p2(D(4200, -19500))); r.e.k = { ...r.e.k, shy: () => 0 }; this._cut(r); this.once('r53Enough', 8, 0.4, 9); this.tell.toast('He has had enough. Let him go', 'good'); this.after3(5.5, () => { this.over = true; }); }
+      if (r.lead && r.e.hp <= 130) { r.state = 'home'; r.t = 0; r.done = true; r.e.hp = Math.max(r.e.hp, 200); for (const m of C.missiles) if (m.alive && m.target === r.e) { m.target = null; m.life = Math.min(m.life, 0.8); }          // (what is in the air already is nobody's fault)
+         this.home(r.e, ...p2(D(4200, -19500))); r.e.k = { ...r.e.k, shy: () => 0 }; this.once('r53Enough', 8, 0.4, 9); this.tell.toast('He has had enough. Let him go', 'good'); this.after3(5.5, () => { this.over = true; }); }
     }
     // (whoever has been up there for a hundred seconds more is tired: one hit is enough)
     if (this.pt > 100) for (const r of this.rime) if (r.on && !r.dead && !r.lead && r.e.hp > 60) r.e.hp = 60;
@@ -123,12 +135,12 @@ export class ThinAir extends High {
     for (const m of C.missiles) { if (!m.alive || !m.mine) continue; const r = this.rime.find(x => x.e === m.target); if (!r || r.state === 'hang' || r.state === 'spent') continue; if (m.up == null || m.age < 0.1) m.up = r.e.pos.y - P.pos.y; if (m.up > 380 && m.age > 1.7 && m.life > 0.4) { m.life = 0.35; if ((this.told7 ?? -99) < this.t - 14) { this.told7 = this.t; this.tell.toast('Uphill it runs out of breath', 'info'); this.once('a53Uphill', 6, 0.2, 7); } } }
     // who falls next: from high enough, one at a time, or two
     const gate = n === 1 ? 2 : 1; if (!P.dead) this.wait -= dt; if (this.wait <= 0 && busy === 0) { const L = this.rime.filter(r => r.on && !r.dead && r.state === 'high' && r.e.pos.y > P.pos.y + 260 && r.e.dist < 5200).slice(0, gate); if (L.length) { L.forEach((r, i) => (i ? this.after3(1.3, () => { if (r.state === 'high') this._to(r, 'fall'); }) : this._to(r, 'fall'))); this.wait = this.pick(this.R.every); if ((this.told8 = (this.told8 ?? 0) + 1) < 5) this.tell.toast(L.length > 1 ? 'Two are falling' : 'One is falling: turn in under him', 'bad'); this.once('a53Fall', 7, 0, 5); } }
-    const mine = P.pos.y - high; this.sure = high > -1e8 && !this.over ? clamp(0.5 + mine / 1500, 0.02, 1) : null; this.good = true; this.word = mine > 60 ? 'Above them' : 'Below them'; if (mine > 60 && !P.dead) this.above += dt; if (this.pt > 16) this.once('w53Wind', 5, 0, 8);
+    const mine = P.pos.y - high; this.sure = high > -1e8 && !this.over ? clamp(0.5 + mine / 1500, 0.02, 1) : null; this.good = true; this.word = mine > 60 ? 'Above them' : 'Below them'; if (mine > 60 && !P.dead) this.above += dt; if (this.pt > 26 && this.word === 'Below them') this.once('w53Wind', 5, 0, 8);
     const want = n < 2 ? 2 : 1; f.total = n < 2 ? 2 : 0; f.done = n < 2 ? want - left : 0; f.complete = n < 2 ? left === 0 && this.pt > 1 : !!this.over || (this.rime.every(r => r.dead) && this.pt > 1);
   }
   points(put, n) { const P = this.C.player.pos, m = this.map(P); if (n < 0) return; const L = LADDERS.map(l => [Math.hypot(l[0] - m.x, l[1] - m.z), l]).sort((a, b) => a[0] - b[0])[0]; if (this.word === 'Above them' || P.y > 4600 || L[0] < 380) return; const q = this.world(L[1][0], L[1][1]); put(q.x, clamp(P.y + 150, L[1][3] + 200, 4500), q.z, L[1][5]); }
   rows() { return [['Above them', `${Math.round(this.above)} s`, Math.min(600, Math.round(this.above) * 8)], ...(this.over ? [['Rime Lead went home', 'Yes', 1200]] : []), ...this.mercy()]; }
   keep() { return { ...super.keep(), down1: this.down1, above: this.above }; }
   tellTest() { return `${this.rime.filter(r => !r.dead).map(r => `${r.i}${r.on ? '*' : ''}${r.state} ${Math.round(r.e.pos.y)}m ${Math.round(r.e.hp)}hp ${Math.round(r.e.dist)}`).join(', ')} wait ${this.wait.toFixed(1)} lift ${(this.lift ?? 0).toFixed(1)}`; }
-  release() { for (const r of this.rime) { this._cut(r); if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.rime.length = 0; }
+  release() { for (const r of this.rime) { if (!r.dead && r.e.alive) this.C.remove?.(r.e); } super.release(); this.rime.length = 0; }
 }

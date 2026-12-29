@@ -54,8 +54,11 @@ void main() {
   if (uCloudSea.w > 0.5 && ground < uCloudSea.y && (y0 > uCloudSea.x - 80.0 || cameraPosition.y > uCloudSea.x - 40.0) && textureLod(uWeather, (at + 32768.0 - uDrift.xy) / 65536.0, 0.0).r > 0.12) return;      // (in a sea of cloud nobody sees a strip of mist, nor through it one that lies under it)
   vec3 from = vec3(at.x - uEye.x, y0 - cameraPosition.y, at.y - uEye.z); float dist = length(from); if (dist > reach) return;
   // (it lies: a long card, level, across the way to the eye; for whoever looks down on it it leans back until it lies on its back)
-  vec3 in1 = normalize(vec3(from.x, 0.0, from.z) + 1e-4), right = vec3(-in1.z, 0.0, in1.x); float down = clamp(-from.y / dist, 0.0, 1.0); vec3 up = normalize(vec3(0.0, 1.0, 0.0) * (1.0 - 0.8 * down) - in1 * (-1.0) * down * 0.9), p = from + right * position.x * wide * 0.5 + up * position.y * high * (1.0 + 1.6 * down);
-  float foot = mix(ground, min(landAt(at + right.xz * position.x * wide * 0.5), y0), 0.6); if (gl_InstanceID < fixed1 && gl_InstanceID >= ${SMOKE.length + BREATH.length}) foot = uLaid[gl_InstanceID].z - 13.0 - 21.0 * float((gl_InstanceID - ${SMOKE.length + BREATH.length}) & 1);      // (over a lake: the water. Its ends lie on the banks, and asked of those it was gone)
+  vec3 in1 = normalize(vec3(from.x, 0.0, from.z) + 1e-4), right = vec3(-in1.z, 0.0, in1.x); float down = clamp(-from.y / dist, 0.0, 1.0); vec3 up = normalize(vec3(0.0, 1.0, 0.0) * (1.0 - 0.8 * down) - in1 * (-1.0) * down * 0.9), p;
+  // (between two walls it reaches from the one to the other and no further: run into the rock it ended there as if cut with a knife)
+  float reach1 = 1.0; for (int j = 1; j <= 5; j++) { float q = float(j) * 0.2; if (landAt(at + right.xz * position.x * q * wide * 0.5) > y0 + 0.35 * high) { reach1 = max(q - 0.12, 0.10); break; } }
+  p = from + right * position.x * reach1 * wide * 0.5 + up * position.y * high * (1.0 + 1.6 * down);
+  float foot = mix(ground, min(landAt(at + right.xz * position.x * reach1 * wide * 0.5), y0), 0.6); if (gl_InstanceID < fixed1 && gl_InstanceID >= ${SMOKE.length + BREATH.length}) foot = uLaid[gl_InstanceID].z - 13.0 - 21.0 * float((gl_InstanceID - ${SMOKE.length + BREATH.length}) & 1);      // (over a lake: the water. Its ends lie on the banks, and asked of those it was gone)
   vUv = position.xy; vHow = vec4(b.xz, a.x, (p.y + cameraPosition.y - foot) / 22.0);
   float under = uCloudSea.w > 0.5 ? 1.0 - uCloudSea.z * step(y0, uCloudSea.x) : 1.0; vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y) * under, left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
   vec3 lit = lightAt(from, y0, step(0.99, under), at) * under * mix(vec3(0.70, 0.735, 0.77), vec3(0.46, 0.45, 0.45), brown);
@@ -65,9 +68,11 @@ void main() {
 export const STRIP_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float r = length(vUv), a = max(1.0 - r * r, 0.0); a *= a; if (a <= 0.0) discard;      // (no edge anywhere: with one it was a lens lying on the wood)
-  float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(0.95, 0.085) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g;
-  a *= smoothstep(0.32, 0.62, 0.55 * n + 0.45 * m) * vCol.a * smoothstep(0.0, 0.9, vHow.w) * 2.4; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.72 * (1.0 - exp(-1.6 * a)));
+  float e = 1.0 - dot(vUv, vUv); if (e <= 0.0) discard;
+  // (the noise eats into it from its rim: rags, threads and holes drawn out along it, and nowhere the outline of a card)
+  float n = texture2D(uNoise, vUv * vec2(0.36, 0.030) + vHow.xy * vec2(7.3, 3.1) + vec2(-0.0011 * uTime, 0.0)).r, m = texture2D(uNoise, vUv * vec2(1.05, 0.11) + vHow.zx * 3.7 + vec2(-0.0024 * uTime, 0.0)).g, f = texture2D(uNoise, vUv * vec2(2.9, 0.42) + vHow.yz * 9.1 + vec2(-0.005 * uTime, 0.0)).r;
+  float k = clamp((0.46 * n + 0.32 * m + 0.22 * f - 0.36) * 3.4, 0.0, 1.0), a = smoothstep(0.0, 0.95, e * 1.25 - (1.0 - k) * 0.95) * vCol.a * smoothstep(0.0, 1.1, vHow.w);
+  if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.95 + 0.10 * vUv.y), 0.62 * (1.0 - exp(-1.9 * a)));
 }`;
 // Snow off a ridge. In every cell the sharpest crest of five places, if it is high enough to have snow; from there a card down the wind, turned about the wind's own line toward the eye
 export const PLUME_VERT = HEAD + /* glsl */`
@@ -91,9 +96,11 @@ void main() {
 export const PLUME_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vUv; varying vec4 vCol, vHow;
 void main() {
-  float u = vUv.x, v = abs(vUv.y), a = (1.0 - smoothstep(0.25, 1.0, v)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.30, 1.0, u)); if (a <= 0.0) discard;
-  float t = uTime * 0.16 * vHow.z / vHow.w, n = texture2D(uNoise, vec2(u * 0.10 * vHow.w - 0.45 * t, vUv.y * 0.26 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(u * 0.30 * vHow.w - t, vUv.y * 0.62 - u * 0.10) + vHow.yx * 7.7).g;
-  a *= smoothstep(0.34, 0.78, 0.55 * n + 0.45 * m + 0.20 * (1.0 - u) - 0.10 * v) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * 1.25, 0.86));
+  float u = vUv.x, t = uTime * 0.16 * vHow.z / vHow.w, l = u * vHow.w;
+  // (it does not blow out of the ridge like the light out of a lamp: it wavers, billows and tears, more the farther it has come)
+  float w = textureLod(uNoise, vec2(l * 0.13 - t * 0.6, 0.31 + vHow.x), 5.0).r - textureLod(uNoise, vec2(l * 0.13 - t * 0.6 + 0.37, 0.63 + vHow.y), 5.0).g, v = vUv.y + 2.2 * w * smoothstep(0.02, 0.50, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u)); if (a <= 0.0) discard;
+  float n = texture2D(uNoise, vec2(l * 0.055 - 0.30 * t, v * 0.17 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, m = texture2D(uNoise, vec2(l * 0.12 - 0.6 * t, v * 0.42 - u * 0.10) + vHow.yx * 7.7).g, f = texture2D(uNoise, vec2(l * 0.26 - t, v * 0.95) + vHow.xy * 2.3).r;      // (threads along the wind)
+  a *= smoothstep(0.34, 0.74, 0.45 * n + 0.35 * m + 0.20 * f + 0.22 * (1.0 - u) - 0.06) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * 1.3, 0.86));
 }`;
 export const SHADERS = [['mist in strips', STRIP_VERT, STRIP_FRAG], ['snow off the ridges', PLUME_VERT, PLUME_FRAG]];
 

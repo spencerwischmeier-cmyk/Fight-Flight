@@ -8,6 +8,8 @@ import { BELLS as M } from './peaks-things-plan.js';
 import { solid } from './peaks-solid.js';
 import { Movers } from '../peaks-moving.js';
 import { people } from '../delta-people.js';
+import { MID } from '../delta-air.js';
+import { game } from '../game.js';
 const ROCK = [0.17, 0.165, 0.155], WALL = [0.27, 0.245, 0.205], PALE = [0.40, 0.375, 0.325];
 // (the towers of the plan with what follows from them: how high each bell hangs)
 export const TOWERS = M.towers.map(t => ({ ...t, bell: M.top + t.high - (t.i < 8 ? 3.6 : 6.5), dir: t.i < 8 ? [Math.sin(t.i * Math.PI / 4), -Math.cos(t.i * Math.PI / 4)] : [0, 0] }));
@@ -49,9 +51,12 @@ export function* monastery(kit) {
   const B = new Movers(kit, 'Nine Bells, the bells', 9, { see: 2600, around: { x: M.x, z: M.z, r: 90 } }), BRONZE = [0.20, 0.135, 0.055]; for (const t of TOWERS) { const s = t.i < 8 ? (t.i % 2 ? 1.25 : 1.5) : 2.9; B.shape(t.i, T => T.lathe(0, 0, [[-1.75 * s, 0.98 * s], [-1.62 * s, 0.92 * s], [-1.2 * s, 0.66 * s], [-0.6 * s, 0.50 * s], [-0.25 * s, 0.42 * s], [-0.08 * s, 0.2 * s], [0, 0.01]], 12, BRONZE, 19.4).box(0, 0, -0.1 * s, 0.16 * s, 0.3 * s, 2.1 * s, LARCH, 9.4).bar([0, -0.5 * s, 0], [0, -1.85 * s, 0], 0.09 * s, DARK, 19.4)); } yield* B.done();
   const swing = TOWERS.map(() => ({ a: 0, v: 0, lit: 0 })), own = TOWERS.map(() => ({ k: 0 })); let tolling = false, next = 0, turn = 0; for (const t of TOWERS) kit.gleam?.own(t.x, t.bell - 1, t.z, [1, 0.66, 0.28], t.i < 8 ? 6 : 10, own[t.i], { pool: 46, ground: Y + 0.4 });
   G.ring = (i, k = 1) => { const s = swing[i]; if (!s) return; s.v += (s.a > 0 ? 1 : s.a < 0 ? -1 : 1) * 2.1 * k; s.v = Math.max(-2.6, Math.min(2.6, s.v)); s.lit = Math.min(1.5, s.lit + 1.2 * k); G.rung?.(i); }; G.toll = on => { tolling = !!on; next = 0; };
+  // (by day one of them now and then, for the hour, when somebody is near enough to hear it. By night they are rung for a reason, and only by whoever has one)
+  let hour = 0; const v3 = kit.THREE ? new kit.THREE.Vector3() : null;
+  kit.each((camera, time) => { if (time < hour || kit.night?.()) return; hour = time + 5; const c = camera.position, dx = c.x - MID - M.x, dz = c.z - MID - M.z; if (dx * dx + dz * dz > 2.2e6 || Math.abs(c.y - Y) > 700 || game.missions?.run?.mission?.id === 'nine-bells') return; hour = time + 70; const i = Math.floor(time) % 9; G.ring(i, 0.8); try { game.sound?.play?.('monkBell', { pos: v3.set(TOWERS[i].x + MID, TOWERS[i].bell, TOWERS[i].z + MID), gain: 0.6, ref: 700, rate: i < 8 ? 1 + 0.04 * (i - 3) : 0.8 }); } catch (e) { /* only silence */ } });
   kit.each((camera, time, dt) => { if (tolling && time > next) { next = time + 1.7; G.ring(turn); turn = (turn + 1) % 9; } for (const [i, t] of TOWERS.entries()) { const s = swing[i], w = i < 8 ? 7.5 : 3.6; s.v += -w * Math.sin(s.a) * dt; s.v *= Math.exp(-(Math.abs(s.a) + Math.abs(s.v) < 0.02 ? 2 : 0.13) * dt); s.a += s.v * dt; s.lit = Math.max(0, s.lit - dt * 0.12); own[i].k = 2.6 * Math.min(1, s.lit); B.put(i, t.x, t.bell, t.z, i < 8 ? i * Math.PI / 4 : 0.22, s.a); } });
   // the brothers: in the court, on the stair
   const men = [], HABIT = [[0.12, 0.085, 0.055], [0.10, 0.075, 0.05], [0.15, 0.11, 0.075]]; for (let k = 0; k < 44; k++) { const a = r() * TAU, R = 20 + 42 * r(), b = a + (r() - 0.5) * 0.5; men.push({ x: M.x + Math.sin(a) * R, y: Y + 0.3, z: M.z - Math.cos(a) * R, to: r() < 0.6 ? { x: M.x + Math.sin(b) * R, y: Y + 0.3, z: M.z - Math.cos(b) * R } : null, col: HABIT[k % 3] }); } for (let i = 1; i < G.stair.length - 1; i++) if (r() < 0.6) { const p = G.stair[i], q = G.stair[i + 1], e = 0.4; men.push({ x: p[0] - (p[0] - M.x) * 0.02, y: p[1] + 0.05, z: p[2] - (p[2] - M.z) * 0.02, to: { x: p[0] + (q[0] - p[0]) * e, y: p[1] + (q[1] - p[1]) * e, z: p[2] + (q[2] - p[2]) * e }, col: HABIT[i % 3] }); }
-  if (kit.land.u) G.crowd = people(kit, 'Nine Bells', men, { see: 1400 }); for (const [a, b] of [[0.7, 30], [2.6, 40]]) kit.fires?.hang({ x: M.x + Math.sin(a) * b, z: M.z - Math.cos(a) * b, y: Y + 14, kind: 0, long: 110, foot: 0.9, wide: 14, thick: 0.9, see: 9000 });
+  if (kit.land.u) G.crowd = people(kit, 'Nine Bells', men, { see: 1400 }); for (const [a, b] of [[0.7, 30], [2.6, 40]]) kit.fires?.hang({ x: M.x + Math.sin(a) * b, z: M.z - Math.cos(a) * b, y: Y + 14, kind: 0.25, long: 209, foot: 0.9, wide: 14, thick: 0.9, see: 9000 });
 }
 const lift1 = (p, u) => [p[0], p[1] + u, p[2]];

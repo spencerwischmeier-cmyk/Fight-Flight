@@ -3,7 +3,7 @@
 import { height, far, water, shore, bare, ice, Shape, PLACES, SUMMITS, RIVERS, LAKES, LINE, stream } from './peaks-shape.js';
 import { damOver, drown, DAMS } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
-import { under, hold } from './peaks-bore.js';
+import { under, hold, window as lookOut } from './peaks-bore.js';
 import { lineOver } from './peaks-rail-solid.js';
 import { groundOf } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
@@ -29,7 +29,7 @@ export const AREA = {
   // the line's bed, for the squares of the far land (land-shader.js, bedded): the way to its middle. In a tunnel and on a viaduct there is none: from their ends it grows as far as one is past them
   bed: (x, z, out) => { const b = LINE.beside(x, z); if (!b) { out[2] = 999; return out; } LINE.at(b.s, P); let past = 0; for (const k of LINE.kinds) if ((k.kind === 'tunnel' || k.kind === 'viaduct') && b.s > k.from && b.s < k.to) past = Math.max(0, Math.min(b.s - k.from, k.to - b.s) - (k.kind === 'tunnel' ? 20 : -10)); out[0] = P.x - x; out[1] = P.z - z; out[2] = Math.hypot(b.side, past * 1.5); return out; },
   // the tunnels of the line from inside (peaks-bore.js); how high sheer rock holds him off (gorge.js, keepOut)
-  under, hold, high: 4200,
+  under, hold, high: 4200, window: lookOut,
   over: (x, z, y) => Math.max(damOver(x, z, y), lineOver(x, z, y), thingsOver(x, z, y)),
   levels: LAKES, line: LINE, places: PLACES, summits: SUMMITS,
   ways: RIVERS.map(r => ({ kind: 'river', line: r.line.map(p => [p[0], p[1]]) })),
@@ -40,6 +40,9 @@ export const AREA = {
     // (what is long and stands in one valley is hidden when all of it is: kit.js, _behind)
     const H = LINE.kinds.find(k => k.id === 'harp'), N = LINE.kinds.find(k => k.id === 'nine'), along = (k, n, ups) => Array.from({ length: n }, (_, i) => ups.map(u => { const p = LINE.place(k.from + (k.to - k.from) * i / (n - 1), 0, u, {}); return [p.x, p.y, p.z]; })).flat();
     kit.hides('The Harp', along(H, 7, [165, 0])); kit.hides('Old Nine', along(N, 4, [12])); kit.hides('dams: what moves', DAMS.flatMap(D => [-0.9, 0, 0.9].map(u => [D.x + u * D.half, D.crest + 60, D.z])));
+    kit.hides('falling water', DAMS.flatMap(D => [-0.9, -0.45, 0, 0.45, 0.9].flatMap(u => [[D.x + u * D.half, D.crest + 6, D.z], [D.x + u * D.half * 0.8, D.foot + 70, D.z + 90]])));
+    kit.hides('lakes', LAKES.flatMap(L => L.mid.flatMap(([x, z, w]) => [-0.75, 0, 0.75].map(u => [x + u * w, L.level + 4, z]))));
+    let F = null; yield import('./peaks-falls.js').then(m => { F = m; }, () => {}); if (F?.FALLS) { const at = []; for (const [x, z] of F.FALLS) { const way = F.wayDown(kit.heightAt, x, z); for (let i = 0; i < way.length; i += 9) at.push([way[i][0], way[i][1] + 14, way[i][2]]); yield; } kit.hides('brooks over the walls', at); }
   },
 };
 drown(AREA);          // (STEPS: where the flood of mission 46 has been there is mud, and no tree)

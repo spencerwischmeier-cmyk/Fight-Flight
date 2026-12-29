@@ -79,11 +79,11 @@ export class Stage {
   get slow() { const t = this.slowT; if (t >= SLOW.hold + SLOW.out) return 1; const k = t <= SLOW.hold ? 0 : (t - SLOW.hold) / SLOW.out; return SLOW.k + (1 - SLOW.k) * k * k * (3 - 2 * k); }
 
   // ---------------------------------------------------------------- before it is seen
-  omen(k) {
+  omen(k, horn = 'bossHorn') {
     k = clamp(k); this.omenAt = game.combat?.now ?? 0; this.omenK = k; const f = game.flight; if (!f) return;
-    if (this.told < 1 && k > 0.02) { this.told = 1; play('bossHorn', null, 0.75); game.haptics?.pulse?.(0.35, 0.1, 900); emit('boss', 'omen', this); }
+    if (this.told < 1 && k > 0.02) { this.told = 1; play(horn, null, 0.75); game.haptics?.pulse?.(0.35, 0.1, 900); emit('boss', 'omen', this); }
     if (this.told < 2 && k > 0.5) { this.told = 2; play('bossGroan', null, 0.55); game.haptics?.pulse?.(0.5, 0.15, 700); }
-    if (this.told < 3 && k > 0.8) { this.told = 3; play('bossHorn', null, 1); }
+    if (this.told < 3 && k > 0.8) { this.told = 3; play(horn, null, 1); }
     if (k > 0.45 && !this.film) game.rig?.knock?.(0.0016 * (k - 0.45) * 2);
   }
   // ---------------------------------------------------------------- it is there
@@ -101,7 +101,7 @@ export class Stage {
     if (!shots?.length) return; const C = game.combat; this.film = { end, shots, i: -1, t: 0, at: 0, all: shots.reduce((s, q) => s + q.s, 0), eye: new THREE.Vector3(), held: true };
     for (const m of C.missiles) if (m.alive) C._end(m); C.threat = null; for (const b of C.flak) b.t = 0; game.killcam?.end?.('boss'); this.view = game.rig.mode; game.rig.mode = 'chase';          // (from the seat the panel would stand before every shot)
    
-    document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play('bossHorn', null, 0.9);
+    document.body.classList.add('bossfilm'); this._card(true); if (end) return; game.haptics?.pulse?.(0.6, 0.2, 900); play(this.T.horn ?? 'bossHorn', null, 0.9);
   }
   // Something else than a boss that is worth a look (a wall of ice coming down): the eye stands at `eye` and looks at `at` (a Vector3 whoever asked moves on), for `s` seconds; his aircraft flies on level and unhurt, no
   // card; any button ends it after a second. false: not now
@@ -231,7 +231,7 @@ export class Stage {
   blow(o = {}) {
     if (!this.on) return false; const F = this.F, B = { ...this.T.blow, ...(this.T.blow?.by ? this._next() : null), ...o }; if (this.b || !F?.up || this.film) return false;
     const s = play('bossCharge', F.pos, 1, 9000, { lag: 0, vary: 0 }), len = s?.src?.buffer?.duration; this.b = { B, t: 0, wait: o.wait ?? F.blowWait?.(B.kind) ?? B.wait ?? clamp(len > 1 ? len : 4.6, 3.4, 5.6), stage: 'gather', dir: new THREE.Vector3(), from: new THREE.Vector3(), hit: false, side: 1, u: -1 };
-    F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play('bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
+    F.hush = 99; if (B.kind === 'side') { F.lampsOut = true; if (B.bell !== false) play(this.T.horn ?? 'bossHorn', F.pos, 0.8, 7000, { lag: 0 }); }
     game.combat.toast(B.toast, 'bad'); if (B.say) word(...B.say); this._aimBlow(0); emit('boss', 'blow', this); return true;
   }
   _stop() { const F = this.F; if (F) { F.hush = 0; F.lampsOut = false; } this.b = null; if (this.look) this.look.rays.count = 0; }
