@@ -46,9 +46,9 @@ export const BANK_GLSL = /* glsl */`
   float px9 = dist * 0.5 * (length(dFdx(rd)) + length(dFdy(rd)));
   if (vRel.z > 0.01 && inside > 0.5) {
     float top9 = vRel.y, a9 = clamp(vRel.x, 0.0, top9), l9 = max(length(rd.xz), 1e-3), m9 = rd.y / l9, far9 = dist * l9, moved9 = 0.0; vec2 go9 = rd.xz / l9; int hit9 = 0;      // (hit9: 1 the tops, 2 the side, 3 mud or water)
-    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0;
+    float s9 = (textureLod(uOpen, uv2, 0.0).g - 0.50196) * 255.0; bool out9 = a9 < 0.5 && s9 > 16.0 && m9 < 0.0 && (a9 - top9) / m9 < s9 - 16.0; if (out9) bank0 = 0.0; else {      // (so far out in the river no tree can stand before it)
     if (s9 > -42.0 || a9 < 0.6 * top9) {      // (deep in the forest the squares are as good)
-      float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9); if (a9 < 0.5 && -t0 < s9 - 16.0) over9 = false;      // (so far out in the river no tree can stand before it)
+      float t0 = m9 < -1e-4 ? (a9 - top9) / -m9 : -1e6; bool over9 = t0 > -0.98 * far9; t0 = max(t0, -0.98 * far9);
       // (only the strip between the squares' wall and the true edge: what stands deeper in the forest hides by itself what is behind it, or it is lower than was thought)
       float c0 = over9 ? forestAt(land + go9 * t0, p + go9 * t0, 1.0) : -1.0;
       if (c0 > 0.0 && t0 < -45.0 && dist < 6000.0 && topAt(land + go9 * t0) < vWorld.y - a9 + top9 - 5.0) c0 = -1.0;      // (over lower trees he sees farther)
@@ -66,7 +66,7 @@ export const BANK_GLSL = /* glsl */`
       if (hit9 == 2) { wall9 = 1.0; vec2 e9 = vec2(24.0 / (2.0 * uHalf), 0.0), w9 = vec2(textureLod(uOpen, uv2 + e9, 0.0).g - textureLod(uOpen, uv2 - e9, 0.0).g, textureLod(uOpen, uv2 + e9.yx, 0.0).g - textureLod(uOpen, uv2 - e9.yx, 0.0).g); w9 = normalize(w9 - go9 * 0.01); flat1 = normalize(vec3(w9.x, 0.45, w9.y)); metres = px9; goX = vec2(px9, 0.0); goY = vec2(0.0, px9); }
       else if (a9 < top9 - 0.5) { float k9 = smoothstep(0.5, 3.0, top9 - a9); flat1 = normalize(mix(flat1, vec3(0.0, 1.0, 0.0), k9)); float n9 = max(-rd.y, 0.03); metres = mix(metres, px9 * max(inversesqrt(n9), 0.26 / n9), k9); goX = mix(goX, vec2(-go9.y, go9.x) * px9, k9); goY = mix(goY, go9 * px9 / n9, k9); }
       lodM = log2(metres); if (abs(moved9) > 0.5) { vec2 q9 = p + vWorld.y * vec2(0.30, 0.20); mid = textureLod(uNoise, q9 / 330.0, max(0.0, lodM - 1.4)).r; fine = textureLod(uNoise, q9 / 41.0, lodM + 2.632268).g; }
-    }
+    } }
   }
 `;
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
