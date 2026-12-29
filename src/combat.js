@@ -2505,7 +2505,7 @@ export class Combat {
         alive: true, kind: k.id, k, size: k.size, score: k.score, heading: h, speed: 0, down: 0, list: 0, trim: 0, sink: 0, wreck: false, base, pops: 0,
         state: 'site', timer: 0, gunT: 0, flakT: 1 + Math.random() * 2, cooldown: 3 + Math.random() * 5, smokeT: 0, flared: 0, bank: 0, lead: null,
         hasGoal: false, spLock: 0, spCan: false, spT: 0, spHid: false, dist: 1e9, on: false, hot: !d.calm, see: true, seeT: 0,
-        tiltX: nx, tiltZ: nz, aimH: h, aimV: k.id === 'radar' ? 0.3 : 0.5, arrived: false,
+        tiltX: nx, tiltZ: nz, aimH: h, aimV: k.id === 'radar' ? 0.3 : 0.5, arrived: false, truce: false,          // (truce: what the wagon that stood here before had, and the gun would never go off at this one)
       });
       e.hp = e.maxHp = Math.round(k.armour * this.level.armour);
       e.fwd.set(-Math.sin(h), 0, -Math.cos(h)); e.vel.set(0, 0, 0);
