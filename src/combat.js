@@ -2039,6 +2039,7 @@ export class Combat {
   _hitEnemy(e, damage, how = 'missile', by = null) {
     if (!e.alive || (e.shut && (e.kind === 'dock' || e.kind === 'dome'))) return;          // foes: (a ship behind shut gates) end foes
     if (e.ace) damage = aceHit(e, damage);          // (no part of a duel is skipped)
+    if (e.fort && e.own?.takes) damage = e.own.takes(e, damage);          // (a part behind iron: src/keeper.js)
     e.hp -= damage; e.hitT = this.now + 0.14;
     if (e.hp > 0 && !e.ship && how !== 'beam') { burst(this, e, 0.8); scrap(this, e, e.pos, 1.6); }          // (it lives, and leaves some of itself behind)
     else if (e.ship && !e.fort && how !== 'beam') steelHit(this, e, this.now === this.ends.struckAt ? this.ends.struck : e.pos, how);
