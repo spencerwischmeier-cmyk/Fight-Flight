@@ -11,7 +11,7 @@ export default T => {
   const range = h => { const t = (Math.sqrt(36 + 2 * FALL * h) - 6) / FALL; return (T.f.speed + AHEAD) * (1 - Math.exp(-DRAG * t)) / DRAG; };          // (how far ahead one strikes that is let go now, from h metres up)
   function drop() { const s = seeds.find(x => !x.up); if (!s) return; const L = T.places(bays); side = (side + 1) % L.length; T.at(L[side], s.pos); s.vel.copy(T.f.path?.isVector3 ? T.f.path : T.f.forward).multiplyScalar(T.f.speed + AHEAD).addScaledVector(T.f.up, -6).addScaledVector(T.f.right, Math.random() * 6 - 3); s.up = true; s.t = 0; T.play('mineDrop', { gain: 0.35, rate: 1.5 + 0.1 * Math.random() }); T.game.haptics?.pulse?.(0.18, 0.1, 40); }
   function lands(s, land) {
-    const C = T.C, sea = land <= 0; s.up = false; down++; s.pos.y = Math.max(s.pos.y, land + 1.5); if (sea) C.groundBlast(s.pos, 0.5, true); else { C.explode(s.pos, 0.72, 0.3); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); for (let i = 0; i < 3; i++) C._spawn('dust', s.pos, Math.random() * 44 - 22, 9 + Math.random() * 14, Math.random() * 44 - 22, 1.8, 3, 13); }
+    const C = T.C, sea = land <= 0; s.up = false; down++; s.pos.y = Math.max(s.pos.y, land + 1.5); if (sea) C.groundBlast(s.pos, 0.8, true); else { C.explode(s.pos, 0.85, 0.6); if (down % 2 === 0) C.scars?.add(s.pos, land, 9, 0.8, 26); for (let i = 0; i < 3; i++) C._spawn('dust', s.pos, Math.random() * 44 - 22, 9 + Math.random() * 14, Math.random() * 44 - 22, 1.8, 3, 13); }
     hits += strike(C, s.pos, T.num('r', 34), T.num('hit', 70), { full: 16, how: 'missile', only: e => e.ship });
   }
   return {

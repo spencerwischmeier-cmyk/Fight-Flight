@@ -18,7 +18,7 @@ export default T => {
      
       if (t > T.num('loses', 0.8)) for (const m of T.C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = null; m.how = ''; m.life = Math.min(m.life, 2.5); T.C.emit('evaded'); T.said('It lost you in the spray', 'good'); }
       // what the ski throws up: two low fans to the sides, and a beat in the hands
-      if ((puff -= dt) <= 0 && h < 16) { puff = 0.03; for (const s of [1, -1]) { T.at([s * 0.7, -1.6, 1.5], _a); _a.y = Math.max(2.2, f.pos.y - h + 1.2); const v = 16 + Math.random() * 13; T.C._spawn('foam', _a, f.right.x * s * v + f.forward.x * f.speed * 0.86, 6 + Math.random() * 7, f.right.z * s * v + f.forward.z * f.speed * 0.86, 0.95, 0.9, 5.2); } if (Math.random() < 0.2) T.game.haptics?.pulse?.(0.2, 0.35, 60); }
+      if ((puff -= dt) <= 0 && h < 16) { puff = 0.03; for (const s of [1, -1]) { T.at([s * 0.7, -1.6, 1.5], _a); _a.y = Math.max(2.2, f.pos.y - h + 1.2); const v = 16 + Math.random() * 13; T.C._spawn('foam', _a, f.right.x * s * v + f.forward.x * f.speed * 0.8, 4 + Math.random() * 5, f.right.z * s * v + f.forward.z * f.speed * 0.8, 0.5, 0.35, 2.3); } if (Math.random() < 0.2) T.game.haptics?.pulse?.(0.2, 0.35, 60); }
       if ((voice -= dt) <= 0) { voice = 1.7; T.play('skim', { gain: 0.4, rate: 0.9 + 0.15 * Math.random() }); }
     },
     get riding() { return on; },
