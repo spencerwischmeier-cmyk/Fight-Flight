@@ -140,7 +140,7 @@ export class Ferryman extends Fortress {
   then(G, a, b, v, dt) {
     const w = G[a + 3], mix = k => G[a + k] + (G[b + k] - G[a + k]) * v; this.S.name = NAME; this.rise = mix(0); let d = Math.round(G[a + 1]); for (let i = 0; i < 4; i++) { this.doors[i] = (d % 16) / 15; d = Math.floor(d / 16); } this.standT = mix(2); this.asleep = w < 0; this.water = this._river(this.pos.x, this.pos.z); this.gather = this.slam = this.gap = 0; this.held = false; this.step = 0; this.S.beams = this.rise > 0.7 ? FERRYMAN.beams : null;
     this.wokenT = w >= 100 ? 99 : w; const go = this.look.forest.go.value, t = this.wokenT, s = t - RISES - 0.9; if (w < 0) { go.fill(-1); this.look.birds.u.value.x = -1; this.guns.fill(0); } else { go[0] = Math.max(0, t - 2.2); TURRETS.forEach((q, i) => { go[i + 1] = Math.max(-1, (s - COMES[i] + 3) * 1.8); this.guns[i] = clamp((s - COMES[i]) / 2.2); }); go[7] = Math.max(-1, s - 16); this.look.birds.u.value.x = t < 28 ? t - dt : -1; }
-    if (this.phase !== 'falling') { this.pose.man = null; this.pose.dead = false; }
+    if (this.phase !== 'falling') { this.pose.man = null; this.pose.dead = false; } if (this.phase === 'armoured') this.up2 = this.lids = 0;
     if (w >= 100 && G[b + 3] >= 100) { const f = this.wall ?? this._wall; if (!this.wall) { const P = this.C.player.pos; f.way = Math.atan2(-(P.x - this.pos.x), -(P.z - this.pos.z)); f.x = this.pos.x; f.z = this.pos.z; f.y = this.water; this.wall = f; } f.t = mix(3) - 100 - dt; this._surge(dt); } else if (this.wall) { this.wall = null; this.look.flood.mesh.visible = false; }
   }
   // Doors, wheels, legs, pipes, lids, the old man: how they stand now (the replay asks for the same)
