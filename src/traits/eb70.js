@@ -18,7 +18,7 @@ export default T => {
     },
     hud(hud, camera) {
       const g = hud.g, now = T.now; g.save(); for (const [e, h] of hid) {
-        if (!h || !e.alive) continue; const p = hud._project(_a.copy(e.pos), camera); if (!p.on) continue; const d = e.pos.distanceTo(T.P.pos), L = e.k.length ?? e.anchors?.length ?? 15 * (e.size || 1), r = clamp(L * hud.h * 0.62 / Math.max(d, 60), 3.5, 46), k = 0.75 + 0.25 * Math.sin(now * 5 + e.orbit), x = p.x, y = p.y;
+        if (!h || !e.alive) continue; const p = hud._project(_a.copy(e.pos), camera); if (!p.on) continue; const d = e.pos.distanceTo(T.P.pos), L = e.k.length ?? e.anchors?.length ?? 15 * (e.size || 1), r = clamp(L * hud.h * 1.5 / Math.max(d, 60), 8, 60), k = 0.75 + 0.25 * Math.sin(now * 5 + e.orbit), x = p.x, y = p.y;
         // (a warm body: hot in its middle, red at its edge, longer than it is high, tilted as it banks)
         g.save(); g.translate(x, y); g.rotate(e.ship || e.site ? 0 : clamp(e.bank ?? 0, -1.2, 1.2)); for (const [s, c, a] of [[1.7, '#ff3b1f', 0.2], [1.15, '#ff7a2e', 0.34], [0.62, '#ffd68a', 0.75]]) { g.globalAlpha = a * k * (h === 2 ? 0.75 : 1); g.fillStyle = c; g.beginPath(); g.ellipse?.(0, 0, r * s, r * s * (e.site ? 0.7 : 0.36), 0, 0, 7); g.fill(); } g.restore();
       } g.restore();

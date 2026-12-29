@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp } from './kit.js';
 // (down: under how many metres over water it comes out; up: over how many it goes in; ride: the height it then rides at; loses: s until a missile on its way has lost it)
-export const numbers = { down: 27, up: 40, ride: 6.5, loses: 0.8, easy: { down: 34, up: 50, loses: 0.5 }, hard: { down: 24, loses: 1.3 } };
+export const numbers = { down: 47, up: 66, ride: 6.5, loses: 0.8, easy: { down: 56, up: 76, loses: 0.5 }, hard: { down: 44, loses: 1.3 } };
 const _a = new THREE.Vector3();
 export default T => {
   let on = false, k = 0, t = 0, puff = 0, voice = 0, foam = [];
@@ -13,8 +13,9 @@ export default T => {
     get unseen() { return on; }, get fill() { return k; }, get state() { return on ? 'on' : 'ready'; }, get note() { return on ? 'Unseen' : 'Low over water'; },
     begin() { on = false; k = 0; T.f.ski = 0; T.pose(0); T.warm('splashBig', 'gearUp', 'gearDown', 'skim'); }, end() { on = false; k = 0; T.f.ski = 0; T.pose(0); },
     tick(dt) {
-      const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && h < T.num('down', 27) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 40) || !water() || f.speed < 80)) set(false);
-      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return;
+      const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && h < T.num('down', 47) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 66) || !water() || f.speed < 80)) set(false);
+      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return; if (h > T.num('ride', 6.5) + 1.5 && (f.stickY ?? 0) < 0.12) f.pos.y -= Math.min(15, (h - T.num('ride', 6.5)) * 1.6) * dt;          // (it settles on the sea by itself, and rides there, until he pulls)
+     
       if (t > T.num('loses', 0.8)) for (const m of T.C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = null; m.how = ''; m.life = Math.min(m.life, 2.5); T.C.emit('evaded'); T.said('It lost you in the spray', 'good'); }
       // what the ski throws up: two low fans to the sides, and a beat in the hands
       if ((puff -= dt) <= 0 && h < 16) { puff = 0.045; for (const s of [1, -1]) { T.at([s * 0.7, -1.6, 1.5], _a); _a.y = Math.max(2.2, f.pos.y - h + 1.2); const v = 16 + Math.random() * 13; T.C._spawn('foam', _a, f.right.x * s * v + f.forward.x * f.speed * 0.45, 5 + Math.random() * 6, f.right.z * s * v + f.forward.z * f.speed * 0.45, 0.85, 0.7, 4.6); } if (Math.random() < 0.2) T.game.haptics?.pulse?.(0.2, 0.35, 60); }

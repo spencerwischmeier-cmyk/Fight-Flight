@@ -17,7 +17,7 @@ export default T => {
     build() {
       const mat = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
         vertexShader: 'varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }',
-        fragmentShader: 'uniform float uK; varying vec3 vN, vV; void main() { float e = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.35, 0.95, 1.5) * (0.07 + 1.3 * e * e) * uK, 1.0); }' }),          // (light at its edges, and nearly nothing in its middle)
+        fragmentShader: 'uniform float uK; varying vec3 vN, vV; void main() { float e = 1.0 - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(vec3(0.35, 0.95, 1.5) * (0.012 + 0.62 * e * e * e) * uK, 1.0); }' }),          // (light at its edges, and nearly nothing in its middle)
          g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -8, -5, 0, 5, 5, 0, 5, 0, 0, -8, 0, 0.6, 6, -5, 0, 5, 0, 0, -8, 5, 0, 5, 0, 0.6, 6], 3)); g.computeVertexNormals();
       mesh = new THREE.Mesh(g, mat); mesh.name = 'trait'; mesh.userData.trait = true; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 7; T.scene?.add(mesh);
     },
@@ -33,12 +33,12 @@ export default T => {
     shift(v) { ghost.pos.add(v); },
     tick(dt, on) {
       const real = dt; fade += clamp((on && ghost.alive ? 1 : 0) - fade, -real * 2.2, real * 5); if (!ghost.alive) { if (fade > 0) { ghost.pos.addScaledVector(ghost.vel, dt); } return; }
-      age += dt; const f = T.f; way.copy(fwd); if (age < 2.6) way.addScaledVector(f.right, (age < 1 ? 0.16 : 0.4) * side).addScaledVector(UP, 0.06); const G = T.C.ground, land = Math.max(0, G?.(ghost.pos.x + fwd.x * 500, ghost.pos.z + fwd.z * 500) ?? 0, G?.(ghost.pos.x, ghost.pos.z) ?? 0); if (ghost.pos.y < land + 160) way.y = Math.max(way.y, 0.3); else if (age > 2.6) way.y *= 0.97;
-      _z.copy(fwd); T.C._steer(fwd, way.normalize(), 0.75 * dt); ghost.speed += ((age < 3 ? T.P.speed + 32 : 310) - ghost.speed) * Math.min(1, dt * 2); ghost.vel.copy(fwd).multiplyScalar(ghost.speed); ghost.pos.addScaledVector(ghost.vel, dt); ghost.dist = ghost.pos.distanceTo(T.P.pos);
+      age += dt; const f = T.f; way.copy(fwd); if (age < 2.6) way.addScaledVector(f.right, (age < 1.4 ? 0.05 : 0.24) * side).addScaledVector(UP, 0.06); const G = T.C.ground, land = Math.max(0, G?.(ghost.pos.x + fwd.x * 500, ghost.pos.z + fwd.z * 500) ?? 0, G?.(ghost.pos.x, ghost.pos.z) ?? 0); if (ghost.pos.y < land + 160) way.y = Math.max(way.y, 0.3); else if (age > 2.6) way.y *= 0.97;
+      _z.copy(fwd); T.C._steer(fwd, way.normalize(), 0.75 * dt); ghost.speed += ((age < 3 ? T.P.speed + 55 : 330) - ghost.speed) * Math.min(1, dt * 2); ghost.vel.copy(fwd).multiplyScalar(ghost.speed); ghost.pos.addScaledVector(ghost.vel, dt); ghost.dist = ghost.pos.distanceTo(T.P.pos);
       _x.crossVectors(fwd, UP).normalize(); ghost.right.copy(_x); const bank = clamp(_a.subVectors(fwd, _z).dot(_x) / Math.max(dt, 1e-4) * 1.6, -1.2, 1.2); _y.crossVectors(_x, fwd); _z.copy(_x).multiplyScalar(Math.cos(bank)).addScaledVector(_y, -Math.sin(bank)); _y.multiplyScalar(Math.cos(bank)).addScaledVector(_x, Math.sin(bank)); _m.makeBasis(_z, _y, _a.copy(fwd).negate()); _q.setFromRotationMatrix(_m); ghost.quat.slerp(_q, Math.min(1, dt * 5));
       for (const e of taken) if (!e.alive) taken.delete(e); else if (e.prey === ghost) e.preyT = 2;
     },
-    glow(S, cam, now) { if (!mesh) return; if (fade <= 0.01) { mesh.visible = false; return; } const flick = 0.82 + 0.18 * Math.sin(now * 31) * Math.sin(now * 7.7); mesh.visible = true; mesh.position.copy(ghost.pos); mesh.quaternion.copy(ghost.quat); mesh.material.uniforms.uK.value = fade * flick; if (S.seen(ghost.pos, 30)) S.add(_a.copy(ghost.pos).addScaledVector(fwd, -7), 1.3, 1.6 * fade, 3 * fade, 4.4 * fade, 0, 0, 0); },
+    glow(S, cam, now) { if (!mesh) return; if (fade <= 0.01) { mesh.visible = false; return; } const flick = 0.82 + 0.18 * Math.sin(now * 31) * Math.sin(now * 7.7); mesh.visible = true; mesh.position.copy(ghost.pos); mesh.quaternion.copy(ghost.quat); mesh.material.uniforms.uK.value = fade * flick; if (S.seen(ghost.pos, 30)) S.add(_a.copy(ghost.pos).addScaledVector(fwd, -7), 0.9, 1.1 * fade, 2.2 * fade, 3.3 * fade, 0, 0, 0); },
     hud(hud, camera) { if (!ghost.alive) return; const p = hud._project(ghost.pos, camera); if (!p.on) return; const g = hud.g; g.save(); g.globalAlpha = 0.8; g.strokeStyle = '#9fd8ff'; g.setLineDash?.([3, 4]); g.lineWidth = 1.5; g.beginPath(); g.arc(p.x, p.y, 12, 0, 7); g.stroke(); g.restore(); },
     get ghost() { return ghost; }, get taken() { return taken.size; },
   };

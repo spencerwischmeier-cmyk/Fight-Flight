@@ -195,10 +195,10 @@ export class Flight {
     if (land > SHORE) return this.floor = FLOOR;               // over land: exactly as it always was
     let want = SEA_FLOOR;
     const x = this.pos.x, z = this.pos.z, g = this.ground;
-    if (this.crowded && this.crowded(x, z)) want = FLOOR;
+    if (!this.ski && this.crowded && this.crowded(x, z)) want = FLOOR;
     else if (g) {
       const p = this.path, v = this.speed, flat = Math.hypot(p.x, p.z) || 1, wx = -p.z / flat * WING_LOOK, wz = p.x / flat * WING_LOOK;
-      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE) want = FLOOR;
+      if (g(x + p.x * v, z + p.z * v) > SHORE || g(x + p.x * v * 2, z + p.z * v * 2) > SHORE || !this.ski && (g(x + wx, z + wz) > SHORE || g(x - wx, z - wz) > SHORE)) want = FLOOR;
     }
     if (this.ski && want === SEA_FLOOR) want = this.ski;          // (on its ski: src/traits/sk62.js)
     this.floor += clamp(want - this.floor, -FLOOR_DOWN * dt, FLOOR_UP * dt);
