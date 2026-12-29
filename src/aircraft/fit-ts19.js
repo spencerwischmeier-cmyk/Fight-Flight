@@ -1,5 +1,9 @@
 // What the TS-19 Turnstone is fitted with, as plain numbers: the rows other aircraft have in the shared tables (see fit-hd90.js for what each is). Null: carries none.
 export default {
+  coat: { about: 'Ceramic along the edges, graphite in the heart. The edges are the weapon.', swatch: ['#aeb0ab', '#3a3836', '#c9c7bd'], base: '#a3a6a4', under: '#adb0ad', surround: '#282a2b', tone: 'soft', rough: 1.15, metal: 0.36, shine: 0.95, other: [0.7, 0.08], dirt: { oil: 0.08 },
+    inks: ['52,54,56', '62,66,68', 0.74], touch: '178,150,92',
+    layers: [{ kind: 'fade', col: '#bfc0b8', a: 0.34, seed: 6 }, { kind: 'panels', m: 0.9, cols: ['#b0b2ae', '#949896', '#a9a79c'], n: 9, seed: 15, a: 0.7, on: 'top fin bottom' }] },
+  metal: [0.75, 0.25],
   // low and wide: a light fork under the seat, the mains out of the ducts' outer corners
   gear: { sit: 1.62, nose: { z: -4.75, r: 0.24, w: 0.15, fork: true }, main: { x: 1.62, from: 1.3, z: 1.75, r: 0.34, w: 0.21 }, fold: { nose: [0.26, 0, 0, 88], main: [0.54, 345, 0, 88] } },
   // a duellist's panel: what is coming at him in the middle and largest, the rest small beside it

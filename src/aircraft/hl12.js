@@ -120,11 +120,8 @@ export function* steps({ far = false } = {}) {
 const row = (x, c0, c1) => [c0, c1].map(c => { const a = Math.abs(x), q = lerp(VEE.le(a), VEE.te(a), c); return [x, BODY.topY(q, a), q]; });
 // a panel with sawn ends, its teeth `wide` across, as steep as the leading edge
 const hatch = (x0, x1, z0, z1, wide) => { const n = Math.max(2, Math.round((x1 - x0) / (wide / 2))), w = (x1 - x0) / n, seam = (q, d) => Array.from({ length: n + 1 }, (_, i) => [x0 + w * i, q + (i & 1 ? -1 : 0) * d * w * 1.3]); return { pts: [...seam(z0, 1), ...seam(z1, -1).reverse()], closed: true }; };
-// Whatever coat it is given it wears dark, with violet in it: a wash over everything, uneven as a coat that is sprayed on by hand and rubbed by gloves
+// What a coat that is rolled on by hand and rubbed by gloves looks like: soft clouds a shade up and a shade down, whatever paint it is given
 function night(g, isTop, R) {
-  for (const s of [1, -1]) {
-    g.beginPath(); g.moveTo(0, z(-0.2)); for (let x = 0; x <= TIP_X + 0.05; x += 0.2) g.lineTo(s * (x + 0.08), VEE.le(x) - 0.05); for (let x = TIP_X; x >= 0; x -= 0.2) g.lineTo(s * x, VEE.te(x) + 0.08); g.lineTo(-s * 0.004, VEE.te(0) + 0.08); g.lineTo(-s * 0.004, z(-0.2)); g.closePath(); g.fillStyle = isTop ? 'rgba(23,20,28,0.8)' : 'rgba(20,18,24,0.84)'; g.fill();
-    for (let i = 0; i < 46; i++) { const x = 0.2 + R() * 5.8, a = VEE.le(x), q = lerp(a, VEE.te(x), 0.1 + 0.8 * R()), r = 0.18 + 0.5 * R(), gr = g.createRadialGradient(s * x, q, 0, s * x, q, r), v = R() < 0.6 ? '88,78,104' : '8,7,10'; gr.addColorStop(0, `rgba(${v},0.10)`); gr.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gr; g.fillRect(s * x - r, q - r, 2 * r, 2 * r); }
-  }
+  for (const s of [1, -1]) for (let i = 0; i < 46; i++) { const x = 0.2 + R() * 5.8, a = VEE.le(x), q = lerp(a, VEE.te(x), 0.1 + 0.8 * R()), r = 0.18 + 0.5 * R(), gr = g.createRadialGradient(s * x, q, 0, s * x, q, r), v = R() < 0.6 ? '120,112,136' : '8,7,10'; gr.addColorStop(0, `rgba(${v},0.08)`); gr.addColorStop(1, `rgba(${v},0)`); g.fillStyle = gr; g.fillRect(s * x - r, q - r, 2 * r, 2 * r); }
 }
 export const build = K.whole(steps);
