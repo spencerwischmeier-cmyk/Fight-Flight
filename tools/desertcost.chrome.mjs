@@ -18,6 +18,7 @@ const look = j => (async j => {
   return { land: G.areas.up.laid.triangles, draws, tris, ms, chip };
 })(j);
 const pages = await Promise.all(roots.map(open1)), mid = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : NaN; }, share = (a, b) => `(${(a / b * 100).toFixed(0)} %)`;
+for (let warm = 0; warm < 6; warm++) for (const q of pages) await q.p.evaluate(look, jobs[0]);      // (a chip that has slept runs at a sixth of its speed for some seconds: thrown away)
 for (const j of jobs) {
   const got = roots.map(() => ({ ms: [], chip: [] }));
   for (let round = 0; round < 5; round++) for (let q = 0; q < roots.length; q++) { const i = (q + round) % roots.length, r = await pages[i].p.evaluate(look, j); got[i].ms.push(...r.ms); got[i].chip.push(...r.chip); Object.assign(got[i], { land: r.land, draws: r.draws, tris: r.tris }); }
