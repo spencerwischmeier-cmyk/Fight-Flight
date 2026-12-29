@@ -62,8 +62,8 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime, uSunK; uni
 void main() {
   float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.62 : 1.0)), a = 1.0 - smoothstep(0.05, 1.0, r); if (a <= 0.0) discard;
   float n = texture2D(uNoise, vUv * 0.16 + vHow.x * vec2(7.3, 3.1) + vec2(0.0, -0.006 * uTime)).r, m = texture2D(uNoise, vUv * 0.47 + vHow.x * vec2(1.3, 9.1) + vec2(0.0, -0.017 * uTime)).g, q = texture2D(uNoise, vUv * 1.3 + vHow.x * 5.0 + vec2(0.0, -0.045 * uTime)).b;
-  a *= clamp(0.10 + 1.35 * n + 0.75 * (m - 0.5) + 0.35 * (q - 0.5), 0.0, 1.0); a *= a * 1.35 * vCol.a * smoothstep(0.0, 1.0, vHow.z); vec3 c = vCol.rgb * (0.86 + 0.22 * vUv.y + 0.30 * (n - 0.5));
-  float at = acos(clamp(-dot(normalize(vWay), uSunDir), -1.0, 1.0)) * 57.29578, b = (at - 41.2) / 2.0; if (abs(b) < 1.6) { vec3 bow = max(1.0 - 2.2 * abs(vec3(b - 0.45, b, b + 0.45)), 0.0); c += bow * uSunLow * uSunK * 0.085 * smoothstep(0.0, 0.35, a) * smoothstep(0.02, 0.12, uSunDir.y); a = min(1.0, a * (1.0 + 0.5 * dot(bow, vec3(0.4)))); }
+  a *= clamp(0.10 + 1.35 * n + 0.75 * (m - 0.5) + 0.35 * (q - 0.5), 0.0, 1.0); a *= sqrt(a) * 0.62 * vCol.a * smoothstep(0.0, 1.0, vHow.z); vec3 c = vCol.rgb * (0.70 + 0.16 * vUv.y + 0.34 * (n - 0.5) + 0.20 * (m - 0.5));
+  float at = acos(clamp(-dot(normalize(vWay), uSunDir), -1.0, 1.0)) * 57.29578, b = (at - 41.2) / 2.0; if (abs(b) < 1.6) { vec3 bow = max(1.0 - 2.2 * abs(vec3(b - 0.45, b, b + 0.45)), 0.0); c += bow * uSunLow * uSunK * 0.11 * smoothstep(0.0, 0.16, a) * smoothstep(0.02, 0.12, uSunDir.y); a = min(1.0, a * (1.0 + 0.7 * dot(bow, vec3(0.4)))); }
   gl_FragColor = vec4(c, clamp(a, 0.0, 0.96));
 }`;
 export const DUST_FRAG = /* glsl */`
