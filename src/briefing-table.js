@@ -200,7 +200,7 @@ export function installTable({ renderer, world, post }) {
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
+    plan = p; p.sky = m.sky ?? 'dusk'; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
   }
   function lay_(p) {
     u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
@@ -411,6 +411,7 @@ export function installTable({ renderer, world, post }) {
     else if (workFigures(3), ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     u.uEdge.value = (1 - (1 - u.uGrow.value) ** 1.45) * (1.62 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready; bay.glass.visible = !(lie?.area && u.uGrow.value >= 1);
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = tall;          // (how it rises out of the table: COMES in briefing-ground.js, point by point behind the light that runs out)
+    if (ground.lid) { const q = ground.lid.until, up = telling || q != null && (over || line > q || line === q && at > 2.4) ? 0 : 1, L = u.uLid.value; L.x += clamp(up - L.x, -dt / 3.2, dt / 1.2); }          // (the cloud in the valleys thins out as he speaks of what lies under it)
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
     if (clock > 0.5 && !shut && !fall && (!telling || (ground.ready && u.uGrow.value > 0.3))) follow(dt);
     // the eye: to the place spoken of, slowly round it and slowly in, and wherever the hand has turned it
