@@ -245,7 +245,7 @@ const LIGHT = /* glsl */`
   { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.86, 0.96, 1.16), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4 * (1.0 - 0.75 * salt4)) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
   col *= mix(vec3(1.0), vec3(0.78, 0.97, 1.22), smoothstep(5.5, 6.8, uLamps));      // (by moonlight red sand is hardly red)
   // (red stone in the first and the last light burns, but it is stone: a sixth of its colour is dust)
-  if (rocky > 0.02) { float burn4 = rocky * uDayK.w * shadow; col = mix(col, vec3(dot(col, vec3(0.42, 0.46, 0.12))) * vec3(1.04, 0.97, 0.86), 0.24 * burn4) * (1.0 - 0.10 * burn4); }
+  if (uDayK.w > 0.0) { float burn4 = mix(0.45 - 0.45 * salt4, 1.0, rocky) * uDayK.w * shadow; col = mix(col, vec3(dot(col, vec3(0.42, 0.46, 0.12))) * vec3(1.04, 0.97, 0.86), 0.24 * burn4) * (1.0 - 0.10 * burn4); }
   // (a sheet of brine seen along the ground holds the pale sky over the horizon, not the blue overhead)
   if (brine4 > 0.0) { float flat8 = 1.0 - max(-rd.y, 0.0); flat8 *= flat8; flat8 *= flat8; col = mix(col, max(col, vAir * 0.80), 0.80 * brine4 * flat8 * flat8); }
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
