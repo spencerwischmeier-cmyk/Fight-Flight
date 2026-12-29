@@ -5,6 +5,7 @@
 // what stands behind it, has a lit side and a dark one, and moves against the others as he flies by. Snow is no fifth ground: it is worked out from height, lean, hollow and wind (SNOW), so that it lies on the rim to the horizon too.
 import { noise } from './desert-shape.js';
 import { TRACKS } from './peaks-tracks.js';      // (tools/peakstracks.mjs)
+import { WAYS } from './peaks-roads.js';
 import { trod, PATH } from './peaks-things-plan.js';          // (TOWNS': yards, streets, the quarry)
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -19,7 +20,7 @@ const WOODS = /* glsl */`
     if (inside < 1.0) { float up5 = (1.0 - inside) * smoothstep(1500.0, 1800.0, h + 260.0 * (mid - 0.5)); w.w += w.x * up5 * 0.7; w.y += w.x * up5 * 0.3; w.x *= 1.0 - up5; }
     float grow5 = mix(w.x, how.r, inside);
     if (grow5 > 0.02) {
-      float sink5 = (1.0 - smoothstep(0.05, 0.80, grow5)) * 19.0 + 22.0 * smoothstep(0.42, 0.16, metres) + 7.0 * (fine - 0.5) + 9.0 * (mid - 0.5);      // (thin woods are low ones: only the tops of the picture stand out of the ground)
+      float sink5 = (1.0 - smoothstep(0.05, 0.80, grow5)) * 19.0 + 22.0 * max(smoothstep(0.42, 0.16, metres), smoothstep(330.0, 170.0, dist) * smoothstep(0.32, 0.48, steep)) + 7.0 * (fine - 0.5) + 9.0 * (mid - 0.5);      // (thin woods are low ones: only the tops of the picture stand out of the ground)
       bool turn5 = vSlow.y + 0.35 * (mid - 0.5) > 0.5; mat2 m5 = (turn5 ? mat2(0.81, 0.586, -0.586, 0.81) / 1.13 : mat2(1.0)) / ${WIDE.toFixed(1)};      // (taking turns by the hectare, so that no piece of it is seen to come again)
       float lod5 = max(0.0, log2(metres * 3.84) - 0.5), far5 = smoothstep(2.4 - 1.2 * uEase, 6.0 - 3.4 * uEase, metres);      // (uEase: a phone that has to save lets the far woods be a picture sooner)
       vec2 g5 = -Ng.xz / max(Ng.y, 0.30);
@@ -231,6 +232,11 @@ export const trackAt = (x, z) => {
 };
 // (the footpath from Nine Bells over Lantern Saddle: no tree, bush or stone within thirty metres of it, for four hundred lanterns walk there: BELLS)
 const pathAt = (x, z) => { if (x < -9800 || x > -1720 || z < -4280 || z > -2320) return 0; for (let i = 1; i < PATH.length; i++) { const [a, b] = PATH[i - 1], [c, d] = PATH[i]; if (x < a - 60 || x > c + 60) continue; const dx = c - a, dz = d - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1), e = x - a - dx * t, f = z - b - dz * t, q = e * e + f * f; if (q < 2500) return smooth(48, 34, Math.sqrt(q)); } return 0; };
+// (and none on the roads or close beside them: since the woods close over the slopes the lorries of the gorge would drive under the trees)
+const roadNear = new Map(); for (const P of Object.values(WAYS)) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i]; for (let j = Math.floor((Math.min(b, d) - 36) / 160); j <= (Math.max(b, d) + 36) / 160; j++) for (let k = Math.floor((Math.min(a, c) - 36) / 160); k <= (Math.max(a, c) + 36) / 160; k++) { const o = j * 1000 + k; if (!roadNear.has(o)) roadNear.set(o, []); roadNear.get(o).push([a, b, c - a, d - b]); } }
+const roadAt = (x, z) => { const l = roadNear.get(Math.floor(z / 160) * 1000 + Math.floor(x / 160)); if (!l) return 0; let m = 1296; for (const q of l) { const e = x - q[0], f = z - q[1], t = clamp((e * q[2] + f * q[3]) / (q[2] * q[2] + q[3] * q[3] || 1), 0, 1), u = e - q[2] * t, v = f - q[3] * t, d = u * u + v * v; if (d < m) m = d; } return m >= 1296 ? 0 : smooth(36, 17, Math.sqrt(m)); };
+// (and a clearing round every gun of a mission that would else stand among the trees: 46's two at the First Step and one of its barriers, one of 44's. After a change of the woods look whether there are more)
+const GLADES = [[8040, 10560], [8700, 10520], [5919, 14649], [2533, -7781]], gladeAt = (x, z) => { let k = 0; for (const [a, b] of GLADES) { const d = Math.hypot(x - a, z - b); if (d < 72) k = Math.max(k, smooth(72, 44, d)); } return k; };
 // ---- what lies where. S: { height, shore(x, z): metres to the edge of river or lake, over 0 in it; bare(x, z): 0 to 1, no wood grows there (towns, the line, works, roads); ice(x, z): 0 to 1, glacier }, all of the country's metres from its middle
 export function lying(S = {}) {
   const tracks = S.tracks !== false, shore = S.shore ?? (() => -999), bare = S.bare ?? (() => 0), icy = S.ice ?? (() => 0);
@@ -252,7 +258,7 @@ export function lying(S = {}) {
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };
   const scatter = [
-    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(2.05, 1.7, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
+    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(2.05, 1.7, k); return f > 0.02 ? 0.10 * smooth(1.25, 1.0, k) + 0.90 * f : 0; } },
     { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k) * smooth(2.05, 1.7, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.9 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 0.9, k) * smooth(1.2, 1.0, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
     { kind: 'stone', per: 17, size: [1.4, 6.0], reach: 460, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(1880, 1640, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
     { kind: 'bush', small: false, per: 9, size: [1.6, 4.2], reach: 460, colour: [0.024, 0.031, 0.015], where: (x, z, h, k) => (h > TREE_LINE + 130 || k > 0.85 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : k < 0.10 && h < 1480 && shore(x, z) < -40 ? 0.85 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
@@ -260,4 +266,4 @@ export function lying(S = {}) {
   return { ground, scatter, woods };
 }
 // All of it as AREA takes it (LAND: `...groundOf({ height, shore, bare, ice })` in peaks.js)
-export const groundOf = S => { const { ground, scatter } = lying({ ...S, bare: (x, z) => Math.max(S.bare?.(x, z) ?? 0, trod(x, z), pathAt(x, z)) }); return { grounds: GROUNDS, glsl: GLSL, trees: TREES, strata: STRATA, rimGround: RIM_GROUND, ground, scatter }; };
+export const groundOf = S => { const { ground, scatter } = lying({ ...S, bare: (x, z) => Math.max(S.bare?.(x, z) ?? 0, trod(x, z), pathAt(x, z), roadAt(x, z), gladeAt(x, z)) }); return { grounds: GROUNDS, glsl: GLSL, trees: TREES, strata: STRATA, rimGround: RIM_GROUND, ground, scatter }; };
