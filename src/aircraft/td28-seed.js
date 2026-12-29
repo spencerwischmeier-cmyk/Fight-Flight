@@ -1,13 +1,15 @@
-// The TD-28's seeds: each outer wing is a whole small aircraft, joined along a straight seam. This file builds one, in its place on the wing (`sign` 1 right, -1 left):
+// The TD-28's seeds: each outer wing is a whole small aircraft, joined along a straight seam. (SEAM: the mother's wing ends a hand inside the seed's flank, so that no groove stands open along it.) This file builds one, in its place on the wing (`sign` 1 right, -1 left):
 //   seedPieces(sign)   its fixed pieces and its aileron, in the mother's own coordinates: they ride one mover, `seedR` or `seedL`
-//   seedAlone()        the same flying by itself: the wing that lay inside the mother's is out, so it has two. One geometry round its own middle, for the trait
+//   flying()           the same flying by itself, with two wings: one geometry round its own middle, with colours, for the trait
+//   seamFace(sign, wing)  what one sees of the mother's wing end when they are gone
+import * as THREE from 'three';
 import * as K from '../airframe-kit.js';
 import * as F from './foes-kit.js';
 import * as B from './bx27-body.js';
 import { tipped, tipSpans } from './tips.js';
 
 const { DEG, lerp, clamp } = K;
-export const SEAM = 4.2, SX = 4.6, TIP_X = 7.16, WY = 0.0, MID = 2.6;
+export const SEAM = 4.38, SX = 4.6, TIP_X = 7.16, WY = 0.0, MID = 2.6;
 // its body: the same thin edge as the mother's, a round back, a flat belly; z as it lies on the wing
 export const BODY = B.blended({ base: [
   // z     w     yt    yb     yc    a    b    under
@@ -34,7 +36,7 @@ export const keelAt = sign => tipped(F.finSections(sign, [SX, -KEEL.foot], Math.
 // (its fin stands further forward than the sheet's strip for fins begins: it is painted SHIFT metres further back)
 const SHIFT = 1.9, finPaint = (at, outer, sign) => (x, y, z) => F.uvTail(z + SHIFT, Math.max(0, at.up(x, y)), (sign > 0) === outer, !outer);
 export const FINPAINT = { TAIL: [[FIN.le0 + SHIFT, 0], [FIN.le1 + SHIFT, FIN.h], [FIN.te1 + SHIFT, FIN.h], [FIN.te0 + SHIFT, 0]], tailFull: [[FIN.le0 + SHIFT - 0.11, -0.1], [FIN.le0 + SHIFT, 0], [FIN.le1 + SHIFT, FIN.h], [FIN.te1 + SHIFT, FIN.h], [FIN.te0 + SHIFT, 0], [FIN.te0 + SHIFT, -0.1]],
-  finMark: { x: 6.2, y: 0.72, sx: 5.75, sy: 0.3, rx: 6.55, ry: 1.15 } };
+  finMark: { x: 6.02, y: 0.6, sx: 5.6, sy: 0.22, rx: 6.74, ry: 1.12 } };
 const RUDDER = { a: 0.28, b: 1.42, frac: st => 1 - lerp(0.56, 0.36, st.s / FIN.h) / K.chordOf(st) };
 
 const moved = (g, dx) => { g.translate(dx, 0, 0); return g; };
@@ -83,4 +85,24 @@ export function seamFace(sign, wing) {
   out.push(K.surface([up, dn], () => [0.855, 0.975], n));
   for (const c of [0.22, 0.4, 0.6]) { const z = st.le[2] + c * L, r = c === 0.4 ? [0.17, 0.045] : [0.05, 0.05]; out.push(K.surface([1, 0.02].map(k => Array.from({ length: 11 }, (_, i) => { const a = 2 * Math.PI * i / 10; return [X + sign * 0.004, WY + Math.sin(a) * r[1] * k, z + Math.cos(a) * r[0] * k]; })), K.DARK_UV, n)); }
   return out;
+}
+
+// A seed by itself, for the trait (src/traits/td28.js): the wing that lay inside the mother's is out, so it has two. Nose along -Z round its own middle (`anchors.trait` of the mother is where that
+// middle sits on her), some 900 triangles with colours at their corners, for a mesh drawn twice. Its pipe ends at [0, 0, 3.12], its gun is at [0, -0.1, -2.6].
+export function flying() {
+  const was = K.GRADE.plain; K.GRADE.plain = true; let list;
+  try {
+    const at = wingAt(1), one = K.flyingSurface({ at, K: 7, normal: [0, 1, 0], spans: [4.7, 5.05, 5.45, 5.9, 6.4, 7.0, TIP_X], uvUp: F.up, uvDown: F.down }).fixed;
+    const fin = finUp(1), keel = keelAt(1);
+    list = [...skinOf(1, [RINGS[0], -0.78, -0.55, -0.15, 0.6, 1.9, 3.4, 4.7, BODY.tailZ], 11), ...one, ...one.map(g => { const q = g.clone(), P = q.attributes.position, N = q.attributes.normal, I = q.index.array; for (let i = 0; i < P.count; i++) { P.setX(i, 2 * SX - P.getX(i)); N.setX(i, -N.getX(i)); } for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } return q; }),
+      ...K.flyingSurface({ at: fin, K: 6, normal: fin.normal, spans: [-0.1, FIN.h - 0.2, FIN.h], uvUp: F.up, uvDown: F.down }).fixed, ...K.flyingSurface({ at: keel, K: 6, normal: keel.normal, spans: [-0.1, KEEL.h], uvUp: F.up, uvDown: F.down }).fixed];
+  } finally { K.GRADE.plain = was; }
+  const end = BODY.tailZ, w = BODY.sec(end).w, rim = Array.from({ length: 13 }, (_, i) => { const a = 2 * Math.PI * i / 12, x = w * Math.cos(a); return [SX + x, Math.sin(a) >= 0 ? BODY.topY(end, x) : BODY.bottomY(end, x), end]; });
+  const pipe = K.surface([rim, rim.map(p => [lerp(SX, p[0], 0.68), p[1] * 0.72, end + 0.17]), rim.map(p => [lerp(SX, p[0], 0.6), p[1] * 0.62, end + 0.17]), rim.map(() => [SX, 0, end - 0.2])], K.DARK_UV, null, [SX, 0, end - 1]);
+  const g = K.merge([...list, pipe]), P = g.attributes.position, n = P.count, col = new Float32Array(n * 3), tail = n - 13 * 4;
+  for (let i = 0; i < n; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), c = i >= tail ? [0.02, 0.02, 0.022] : z < -0.5 ? [0.012, 0.013, 0.016] : y > FIN.foot + (FIN.h - 0.3) * Math.cos(FIN.cant) || Math.abs(Math.abs(x - SX) - 0.36) < 0.05 && z > 1.6 && z < 4.8 ? [0.48, 0.088, 0.05] : y < -0.12 ? [0.055, 0.058, 0.062] : [0.044, 0.048, 0.054];
+    col.set(c, i * 3);
+  }
+  g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.translate(-SX, -WY, -MID); g.userData = {}; return g;
 }

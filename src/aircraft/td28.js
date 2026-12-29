@@ -49,22 +49,25 @@ const MOUTH = { x: 0.88, y: -0.37, w: 0.375, h: 0.3, square: 0.5, lean: 0.06 }, 
 
 // ---- the mother's wing: short, broad, thick enough at its end to carry another aircraft
 const ROOT_X = 1.1, SEAM = S.SEAM, WY = S.WY;
-const LE = B.line1([[ROOT_X, -2.9], [1.42, -2.1], [1.55, -1.72], [1.7, -1.3], [1.95, -0.78], [2.4, -0.1], [3.0, 0.6], [3.6, 1.24], [SEAM, 1.86]]), THICK = B.line1([[ROOT_X, 0.022], [1.55, 0.026], [2.2, 0.043], [3.0, 0.057], [SEAM, 0.074]]);
-const TE = B.line1([[ROOT_X, 6.1], [1.6, 5.78], [2.2, 5.3], [3.0, 4.86], [SEAM, 4.62]]);
+const LE = B.line1([[ROOT_X, -2.9], [1.42, -2.1], [1.55, -1.72], [1.7, -1.3], [1.95, -0.78], [2.4, -0.1], [3.0, 0.6], [3.6, 1.24], [4.2, 1.86], [SEAM, 2.04]]), THICK = B.line1([[ROOT_X, 0.022], [1.55, 0.026], [2.2, 0.043], [3.0, 0.057], [4.2, 0.074], [SEAM, 0.074]]);
+const TE = B.line1([[ROOT_X, 6.1], [1.6, 5.78], [2.2, 5.3], [3.0, 4.86], [4.2, 4.62], [SEAM, 4.6]]);
 const wingAt = sign => x => { const st = { le: [sign * x, WY, LE(x)], te: [sign * x, WY, TE(x)], s: x }; st.t = K.chordOf(st) * THICK(clamp(x, ROOT_X, SEAM)); return st; };
 const under = K.under(wingAt(1)), ELEVON = { a: 2.15, b: 4.02, chord: x => lerp(0.98, 0.74, (x - 2.15) / 1.87) };
-const SPANS = [ROOT_X, 1.42, 1.55, 1.68, 1.85, 2.15, 2.45, 2.8, 3.2, 3.6, 4.02, SEAM];
+const SPANS = [ROOT_X, 1.42, 1.55, 1.68, 1.85, 2.15, 2.45, 2.8, 3.2, 3.6, 4.02, 4.2, SEAM];
 
 // ---- the pipes: a round pipe's pieces made a lozenge
 const PIPE = { start: 6.45, exit: 7.78, r0: 0.5, r1: 0.385, petals: 12 }, WIDE = 1.2, FLAT = 0.86, SHARP = 1.3;
 // (how far out the skin's end is for the round pipe before it is made a lozenge, so that the collar still begins at the skin's own edge afterwards)
-const skinFor = (x, y) => { const edge = K.edgeOf(BODY, TAIL_Z, x, y); return a => { const c = Math.cos(a), s = Math.sin(a), k = 1 / (Math.abs(c) ** SHARP + Math.abs(s) ** SHARP) ** (1 / SHARP), u = c * WIDE, v = s * FLAT; return edge(Math.atan2(v, u)) / (k * Math.hypot(u, v)); }; };
+const skinFor = (x, y) => { const edge = K.edgeOf(BODY, TAIL_Z, x, y); return a => { const c = Math.cos(a), s = Math.sin(a), k = 1 / (Math.abs(c) ** SHARP + Math.abs(s) ** SHARP) ** (1 / SHARP), u = c * WIDE, v = s * FLAT, l = Math.hypot(u, v), mid = x * u < 0 ? (Math.abs(x) - 0.2) * l / Math.abs(u) : 9; return Math.min(edge(Math.atan2(v, u)), mid) / (k * l); }; };          // (and never past the middle line)
 
 // ---- the seat
 const CAN = K.hood({ topY, z0: -7.0, z1: -1.9, crown: [-4.72, 0.985], wide: [-5.0, 0.455], end: [-3.45, 0.87, 0.35], lean: 26, bend: 0.92, blunt: 0.66, tail: 0.32 });
 const BOW_Z = -5.72, HEAD = [0, 0.7, -5.02], EYE_Z = -5.37;
 
-const BAY = { x0: -0.56, x1: 0.56, z0: -1.3, z1: 3.4, deep: 0.72, every: 0.7, pipes: 3 }, RAIL = { x: 3.0, z0: 1.55, z1: 4.2, drop: 0.2 }, BRAKE = { x: 0.4, z0: 0.9, z1: 2.5 }, GUN = { x: -0.62, z: -5.5 };
+const RIB = 4.09, BAY = { x0: -0.56, x1: 0.56, z0: -1.3, z1: 3.4, deep: 0.72, every: 0.7, pipes: 3 }, RAIL = { x: 3.0, z0: 1.55, z1: 4.2, drop: 0.2 }, BRAKE = { x: 0.4, z0: 0.9, z1: 2.5 }, GUN = { x: -0.98, z: -3.75 };
+
+// the gun fires through a slit in the shoulder, flush with it: pointed ahead, square behind
+const gunport = () => K.surface([[-0.46, 0.002], [-0.3, 0.011], [-0.05, 0.016], [0.14, 0.016]].map(([dz, w]) => [-w, 0, w].map(d => [GUN.x + d, topY(GUN.z + dz, GUN.x + d) + 0.007, GUN.z + dz])), K.DARK_UV, [0, 1, 0]);
 
 export function* steps({ far = false } = {}) {
   const plain = K.GRADE.plain, skin = [], dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
@@ -109,7 +112,7 @@ export function* steps({ far = false } = {}) {
     const b = K.airbrake({ x0: -BRAKE.x, x1: BRAKE.x, z0: BRAKE.z0, z1: BRAKE.z1, skinY: topY, uv: uvTop, nx: 6 });
     F.mover(out, 'brake', b.moving, b.hinge.origin, b.hinge.axis, { brake: 50 * DEG, max: 55 * DEG });
     if (!plain) dark.push(b.well);
-    dark.push(...K.probes(BODY, [-8.3]), aerial('shark', 3.55, topY), K.blade(0, bottomY(4.4, 0), 4.4, -1), ...K.muzzle({ x: GUN.x, y: topY(GUN.z, GUN.x) - 0.012, z: GUN.z, r: 0.034, skinY: topY, trough: 0.6 }));
+    dark.push(...K.probes(BODY, [-8.3]), aerial('shark', 3.55, topY), K.blade(0, bottomY(4.4, 0), 4.4, -1), gunport());
     for (const s of [1, -1]) {
       skin.push(...F.rail(s * RAIL.x, under(2.9, RAIL.x), RAIL.z0, RAIL.z1, RAIL.drop));
       lights.push(F.bodyStrip(BODY, s, -7.0, -6.3, 0.83, 0.92));
@@ -131,7 +134,7 @@ export function* steps({ far = false } = {}) {
   if (!far) Object.assign(out, { frame: can.frame, pilot: c.pilot, seat: c.seat, lights: K.merge(lights) });
   if (!far && !plain) out.bays = [BAY];
 
-  const E = S.EDGE, tip = [S.TIP_X, E.wingY(S.TIP_X), E.STE(S.TIP_X) - 0.05], lamp = [SEAM - 0.1, WY, LE(SEAM - 0.1) + 0.05];
+  const E = S.EDGE, tip = [S.TIP_X, E.wingY(S.TIP_X), E.STE(S.TIP_X) - 0.05], lamp = [4.08, WY, LE(4.08) + 0.05];
   out.anchors = {
     eye: [0, HEAD[1] - 0.02, EYE_Z], head: HEAD, flames: [1, -1].map(s => [s * ENGINE_X, ENGINE_Y, PIPE.exit - 0.12]), flameWide: PIPE.r0 * WIDE * 0.92 / 0.66,
     wingtipR: { on: 'seedR', at: tip }, wingtipL: { on: 'seedL', at: [-tip[0], tip[1], tip[2]] },
@@ -150,7 +153,7 @@ export function* steps({ far = false } = {}) {
     // Ceramic: flush, saw-toothed where a panel opens, bare metal only along the seam and at the hot end
     finish: 'smooth', radome: -8.1,
     zones: [
-      { kind: 'steel', on: 'both', pts: [[SEAM - 0.13, LE(SEAM) - 0.1], [SEAM + 0.004, LE(SEAM) - 0.1], [SEAM + 0.004, TE(SEAM) + 0.05], [SEAM - 0.13, TE(SEAM) + 0.05]] },
+      { kind: 'steel', on: 'both', pts: [[RIB, LE(4.2) - 0.12], [4.215, LE(4.2) - 0.1], [4.215, TE(4.2) + 0.05], [RIB, TE(4.2) + 0.05]] },
       { kind: 'titanium', on: 'both', mirror: false, pts: [[-1.4, 6.22], [-1.0, 5.95], [-0.67, 6.22], [-0.33, 5.95], [0, 6.22], [0.33, 5.95], [0.67, 6.22], [1.0, 5.95], [1.4, 6.22], [1.4, 7.8], [-1.4, 7.8]], from: [0, 7.7] },
       { kind: 'carbon', on: 'top', mirror: false, pts: [[-0.12, -7.8], [0.12, -7.8], [0.42, -6.1], [0.46, -5.5], [-0.46, -5.5], [-0.42, -6.1]] },          // (matt black round the windscreen's foot, against glare)
       { kind: 'soot', on: 'top', mirror: false, pts: [[GUN.x - 0.05, GUN.z - 0.4], [GUN.x + 0.05, GUN.z - 0.4], [GUN.x + 0.08, GUN.z + 0.8], [GUN.x - 0.08, GUN.z + 0.8]], from: [GUN.x, GUN.z - 0.4] },
@@ -158,9 +161,9 @@ export function* steps({ far = false } = {}) {
     vents: [[0.67, 5.7, 'top', 0.28], [-0.67, 5.7, 'top', 0.28], [0.42, 3.5, 'top', 0.12], [-0.42, 3.5, 'top', 0.12], [0.66, 6.3, 'bottom', 0.2], [-0.66, 6.3, 'bottom', 0.2]],
     more: [
       { pts: [[ELEVON.a, TE(ELEVON.a) - ELEVON.chord(ELEVON.a)], [ELEVON.b, TE(ELEVON.b) - ELEVON.chord(ELEVON.b)]], mirror: true },
-      { pts: [[SEAM, LE(SEAM) - 0.05], [SEAM, TE(SEAM) + 0.05]], mirror: true }, { pts: [[SEAM - 0.13, LE(SEAM - 0.13)], [SEAM - 0.13, TE(SEAM - 0.13)]], mirror: true },      // the seam, and the rib that carries it
+      { pts: [[RIB, LE(RIB)], [RIB, TE(RIB)]], mirror: true },      // the rib that carries the seed
       { pts: [[-BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z0], [BRAKE.x, BRAKE.z1], [-BRAKE.x, BRAKE.z1]], closed: true },
-      { pts: [[1.95, LE(1.95) + 0.42], [2.4, LE(2.4) + 0.36], [3.0, LE(3.0) + 0.32], [3.6, LE(3.6) + 0.29], [SEAM - 0.13, LE(SEAM) + 0.27]], mirror: true },       // the wing's nose
+      { pts: [[1.95, LE(1.95) + 0.42], [2.4, LE(2.4) + 0.36], [3.0, LE(3.0) + 0.32], [3.6, LE(3.6) + 0.29], [RIB, LE(RIB) + 0.27]], mirror: true },       // the wing's nose
       { pts: [[2.0, 1.0], [2.7, 1.5], [2.7, 3.6], [2.0, 3.8]], closed: true, mirror: true }, { pts: [[2.95, 1.55], [3.8, 2.2], [3.8, 3.6], [2.95, 3.6]], closed: true, mirror: true },   // the tanks in the wing
       { pts: [[0.36, 3.75], [1.0, 3.75], [1.0, 6.35], [0.36, 6.35]], closed: true, mirror: true },
       { pts: [[0.5, -5.9], [0.7, -5.7], [0.8, -4.7], [0.55, -4.7]], closed: true, mirror: true },

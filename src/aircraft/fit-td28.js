@@ -15,6 +15,6 @@ export default {
   // warm grey ceramic on the mother; the seeds in bare graphite with the seam and their fins' tops in coral, so that one sees at once what can leave
   coat: { about: 'Warm ceramic grey, and two seeds in graphite with a coral seam.', swatch: ['#a39f97', '#3b3e42', '#c0563f'], base: '#a39f97', under: '#aeaba3', fin: '#3a3d41', surround: '#25272a', tone: 'soft', line: 'rgba(44,42,40,0.55)', rough: 1.12, metal: 0.24, shine: 0.92, other: [0.5, 0.12],
     inks: ['52,50,48', '66,64,62', 0.78], touch: false,
-    shapes: [{ on: 'top bottom', col: '#3b3e42', pts: [[4.2, -1.2], [7.4, -1.2], [7.4, 5.9], [4.2, 5.9]] }, { on: 'top bottom', col: '#b8543f', pts: [[4.2, 1.0], [4.3, 1.0], [4.3, 5.0], [4.2, 5.0]] }],
-    layers: [{ kind: 'fade', col: '#bdb8ac', a: 0.26, seed: 28, on: 'top' }, { kind: 'panels', m: 0.9, cols: ['#ada99f', '#97938b', '#a8a49d'], n: 10, seed: 41, a: 0.6 }, { kind: 'lead', m: 0.8, col: '#7d7a74', w: 0.13, on: 'top' }, { kind: 'tips', m: 0.6, col: '#b8543f', w: 0.24, on: 'fin' }, { kind: 'nose', m: 0.5, col: '#8b8780', to: 0.8, on: 'top bottom' }] },
+    shapes: [{ on: 'top bottom', col: '#3b3e42', pts: [[4.33, -1.2], [7.4, -1.2], [7.4, 5.9], [4.18, 5.9], [4.18, 4.8], [4.33, 4.8]] }, { on: 'top bottom', col: '#3b3e42', pts: [[4.18, -1.2], [4.34, -1.2], [4.34, 1.72], [4.18, 1.72]] }, { on: 'top bottom', col: '#b8543f', pts: [[4.215, 1.7], [4.335, 1.7], [4.335, 4.8], [4.215, 4.8]] }],
+    layers: [{ kind: 'fade', col: '#bdb8ac', a: 0.26, seed: 28, on: 'top' }, { kind: 'panels', m: 0.9, cols: ['#ada99f', '#97938b', '#a8a49d'], n: 10, seed: 41, a: 0.6 }, { kind: 'tips', m: 0.6, col: '#b8543f', w: 0.24, on: 'fin' }, { kind: 'nose', m: 0.5, col: '#8b8780', to: 0.8, on: 'top bottom' }] },
 };
