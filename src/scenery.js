@@ -416,10 +416,10 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   if (steep < 0.55 && !onField && metres < 3.2) {
     float small1 = 0.0, large1 = 0.0; if (metres < 0.65) small1 = 1.0 - smoothstep(0.35, 0.65, metres); else large1 = smoothstep(0.65, 1.0, metres) * (1.0 - smoothstep(1.8, 3.2, metres)) * 0.8;      // (never both at once)
     if (small1 > 0.0) soil += (textureGrad(uSoil, sq * 9.75, vec2(goX.y, -goX.x) * 9.75, vec2(goY.y, -goY.x) * 9.75) - 0.5) * small1;
-    else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.321928)) - 0.5) * large1;
-    tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1 + 0.80 * large1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
+    else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.75)) - 0.5) * large1;
+    tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1 + 0.62 * large1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
-  if (metres > 0.5 && metres < 16.0) tuft *= 1.0 + 0.6 * smoothstep(0.5, 2.0, metres) * smoothstep(16.0, 7.0, metres);      // (the smaller copies of a photograph are flat; a hillside is not: round 38)
+  if (metres > 0.5 && metres < 16.0) tuft *= 1.0 + 0.38 * smoothstep(0.5, 2.0, metres) * smoothstep(16.0, 7.0, metres);      // (the smaller copies of a photograph are flat; a hillside is not: round 38)
 #endif
   float dryK = smoothstep(-0.4, 1.2, h);
 #ifdef NORTH

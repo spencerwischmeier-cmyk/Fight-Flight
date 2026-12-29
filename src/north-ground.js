@@ -91,8 +91,8 @@ export const NORTH_GROUND = /* glsl */`
     if (steep > 0.14) { float run9 = gully - torn9 - 0.41 - 0.42 * smoothstep(0.25, 0.75, steep); snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, run9)); hold9 = max(hold9, run9); }
     // (from near by it does not end as if torn off: it thins out. First the stone shows through it grey, then only what leans up and what lies deep between the facets is white)
     float thin9 = 0.0; if (metres < 2.4 && rocky > 0.01) {
-      float k9 = 1.0 - smoothstep(0.7, 2.0, metres), grain9 = (0.085 * cut.y + 0.10 * face) * (1.0 - 0.55 * smoothstep(0.25, 1.0, metres)) + 0.16 * (soil.b - 0.5) + 0.07 * (fine - 0.5);      // (calmer as a point comes to hold more than one facet: it flashed in flight)
-      snow = max(snow, k9 * 0.72 * smoothstep(-0.015, 0.060, hold9 + 0.030 - 1.05 * grain9)); thin9 = k9 * (1.0 - smoothstep(0.0, 0.085, hold9 - 0.8 * grain9)) * smoothstep(-0.10, 0.0, hold9);
+      float k9 = 1.0 - smoothstep(0.7, 2.0, metres), soft8 = 0.055 * smoothstep(0.08, 0.7, metres), grain9 = (0.085 * cut.y + 0.10 * face) * (1.0 - 0.55 * smoothstep(0.25, 1.0, metres)) + 0.16 * (soil.b - 0.5) + 0.07 * (fine - 0.5);      // (calmer as a point comes to hold more than one facet: it flashed in flight)
+      snow = max(snow, k9 * 0.72 * smoothstep(-0.015 - soft8, 0.060 + soft8, hold9 + 0.030 - 1.05 * grain9)); thin9 = k9 * (1.0 - smoothstep(0.0, 0.085, hold9 - 0.8 * grain9)) * smoothstep(-0.10, 0.0, hold9);
     }
     if (steep > 0.42 && beds9 > 0.01) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * beds9 * smoothstep(0.02, 0.30, 1.1 * (fine - 0.5) + 1.7 * (down9.r - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
     snow = max(snow, 1.0 - smoothstep(0.02, 0.32, rocky));      // (where the ground is too gentle for the picture of rock there is no bare stone either: it was grey paint)
