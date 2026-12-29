@@ -67,7 +67,7 @@ export const BANK_GLSL = /* glsl */`
 // The rivers as they are from above (the land's own water, land-shader.js, has ripples, froth and mirror, all of them gone by 700 metres: from there it was beige paint). The current draws what it carries out into streaks a quarter of a mile long, pale and dark;
 // along the inner banks lie shoals and bars of sand, drawn out the same way; and the wind roughens it in fields, darker, for they lean toward whoever looks
 export const WATER_PARS = /* glsl */`
-uniform mat4 projectionMatrix; float rough9 = 0.0;      // (rough9: how much wind lies on the river)
+uniform mat4 projectionMatrix; uniform sampler2D uWave; float rough9 = 0.0, near7 = 0.0;      // (rough9: how much wind lies on the river)
 float pond9 = 0.0;      // (still water on the land: how much of a mirror it is)
 float blackOf(vec2 at) { return smoothstep(600.0, -600.0, at.x + 5200.0 - (at.y + 8800.0) * 0.175 + 9999.0 * step(at.y, -9000.0)); }      // (the country of the Black Water, west of a line)
 `;
@@ -78,19 +78,22 @@ export const WATER_GLSL = /* glsl */`
     float a8 = textureGrad(uNoise, vec2(s8 / 410.0, t8), x8 / 410.0, y8).g - 0.5, b8 = textureGrad(uNoise, vec2(s8 / 131.0 + 0.4, t8 * 3.1), x8 / 131.0, y8 * 3.0).r - 0.5; { float mid8 = smoothstep(70.0, 118.0, shoreM); if (mid8 > 0.0) { vec2 q8 = p / 1150.0 + 0.06 * vec2(n8, mid); a8 = mix(a8, 0.62 * (textureLod(uNoise, q8, max(0.0, log2(metres * 128.0 / 1150.0))).r - 0.5), mid8); b8 = mix(b8, 0.42 * (textureLod(uNoise, q8.yx * 3.7, max(0.0, log2(metres * 128.0 / 310.0))).g - 0.5), mid8); } }
     float streak8 = smoothstep(-0.24, 0.24, a8 + 0.7 * b8 + 0.25 * (n8 - 0.5)), clear8 = 1.0 - 0.8 * clamp(foam9 * 3.0, 0.0, 1.0); alb *= mix(vec3(1.0), mix(vec3(0.84, 0.88, 0.93), vec3(1.13, 1.10, 1.04), streak8), river * clear8 * (0.45 + 0.55 * smoothstep(0.4, 2.2, metres)));      // (from near by no man sees that it is streaked)
    
-    // (shoals and bars: out from the bank as far as the river lays them down)
-    float high8 = 3.4 * (n8 - 0.53) + 0.9 * a8 + 0.8 * b8 - shoreM / 95.0, off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * (1.0 - blackOf(land));      // (none in the town, none in the Black Water: it carries nothing)
-    alb = mix(alb, vec3(0.150, 0.119, 0.076) * (1.0 - 0.80 * night9), river * off8 * 0.55 * smoothstep(-0.70, 0.0, high8));
-    float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * ((0.84 + 0.32 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
-      river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
+    // (shoals and bars: out from the bank as far as the river lays them down: water that grows paler, then wet mud, then sand that has dried)
+    float high8 = 3.4 * (n8 - 0.55) + 0.9 * a8 + 0.8 * b8 - shoreM / 70.0 + 0.16 * (fine - 0.5), off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))) * (1.0 - blackOf(land));      // (none in the town, none in the Black Water: it carries nothing)
+    alb = mix(alb, vec3(0.128, 0.104, 0.071) * (1.0 - 0.80 * night9), river * off8 * 0.55 * smoothstep(-0.70, 0.0, high8));
+    float sand8 = off8 * river * smoothstep(0.0, 0.05 + 0.01 * metres, high8); if (sand8 > 0.0) { float dry8 = smoothstep(0.06, 0.42, high8 + 0.20 * (fine - 0.5)); alb = mix(alb, mix(vec3(0.078, 0.060, 0.041), vec3(0.205, 0.172, 0.124), dry8) * ((0.70 + 0.60 * fine) * (1.0 - 0.72 * night9)), sand8);      // (by night the land is lit far more than a night lights it: sand would be snow)
+      river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.8 * (1.0 - dry8)); }
     float wind8 = smoothstep(-0.16, 0.18, 0.6 * (slow8.r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * (0.13 + 0.10 * smoothstep(0.30, 0.10, -rd.y)) * wind8); rough9 = wind8;
+    // (and near by it is water and not a field of clay: the sea's own wind waves, a river's size, in two directions, running with the current)
+    if (metres < 3.2) { const mat2 u7 = mat2(0.829, 0.559, -0.559, 0.829), v7 = mat2(0.292, -0.956, 0.956, 0.292); vec2 p7 = p + run0 * uTime * 0.6, a7 = u7 * p7 / 17.0 + 0.22 * vec2(mid - 0.5, n8 - 0.5) + vec2(0.055 * uTime, 0.0), b7 = v7 * p7 / 61.0 + 0.14 * vec2(n8 - 0.5, mid - 0.5) + vec2(0.021 * uTime, 0.0); vec2 w7 = textureGrad(uWave, a7, u7 * goX / 17.0, u7 * goY / 17.0).rg * 2.0 - 1.0, x7 = textureGrad(uWave, b7, v7 * goX / 61.0, v7 * goY / 61.0).rg * 2.0 - 1.0;
+      vec2 lean7 = (w7 * u7 * 0.115 + x7 * v7 * 0.13) * (0.30 + 0.85 * wind8) * (1.0 - smoothstep(1.6, 3.2, metres)); rN = normalize(rN + vec3(lean7.x, 0.0, lean7.y)); near7 = 1.0 - smoothstep(1.6, 3.2, metres); }
   }
   alb *= mix(1.0, 1.0 - 0.58 * uDayK.w, river) * mix(shade9, 1.0, 0.5 * river);      // (with a low sun a river gives back the sky and little of its own brown)
 `;
 // What it holds of the sky: the clouds that hang over it, looked up in the picture of them where the mirrored ray leaves (as the sea does: shaders.js), drawn out up and down by the small waves, clear in the calm lanes and dull where the wind is on it
 export const MIRROR_GLSL = /* glsl */`
     if (fallK < 0.2) {
-      float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x * 0.55, 1.0, rN.z * 0.55)); if (night9 < 0.5) { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); }
+      float sd8 = mix(0.022, 0.085, rough9); vec3 n8 = normalize(vec3(rN.x, rN.y * mix(1.8, 1.0, near7), rN.z)); sd8 *= 1.0 - 0.5 * near7; if (night9 < 0.5) { r9 = reflect(rd, n8); r9.y = sqrt(r9.y * r9.y + 0.0010) + sd8 * 0.8; r9 = normalize(r9); flat9 = max(length(r9.xz), 1e-3); far9 = skyAt(r9) * (0.80 + 0.20 * vCloud); far9 = mix(far9, vec3(dot(far9, vec3(0.3, 0.6, 0.1))) * vec3(1.06, 1.0, 0.94), 0.30 * uDayK.w); }
       float g8 = 1.0 - clamp(dot(-rd, n8), 0.0, 1.0); f9 = mix(0.02 + 0.98 * pow(g8, 5.0 * exp(-2.69 * sd8)) / (1.0 + 22.7 * sd8 * sd8 * sqrt(sd8)), f9, night9); f9 = min(f9 * (1.0 + 0.9 * uDayK.w), 0.95);
       vec3 v8 = mat3(viewMatrix) * r9; if (v8.z < -0.1) { vec2 at8 = vec2(projectionMatrix[0][0] * v8.x, projectionMatrix[1][1] * v8.y) / -v8.z, rim8 = clamp((1.0 - abs(at8)) * 3.6, 0.0, 1.0); float edge8 = rim8.x * rim8.y;
         if (edge8 > 0.0) { float d8 = sd8 * 1.9, j8 = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5) - 0.5; vec4 c8 = vec4(0.0); for (int i = 0; i < 3; i++) c8 += textureLod(uCloudTex, clamp(at8 + vec2(0.25 * d8 * j8, d8 * (float(i) - 1.0 + 0.7 * j8)), -0.99, 0.985) * 0.5 + 0.5, 0.0); c8 *= 0.33333; far9 = mix(far9, far9 * c8.a + c8.rgb, edge8); } }
@@ -107,12 +110,4 @@ export const CLIFF_GLSL = /* glsl */`
     vec3 face7 = mix(vec3(0.50, 0.51, 0.50), vec3(0.86, 0.78, 0.63), smoothstep(0.44, 0.60, 0.75 * big7 + 0.25 * bed7)); face7 *= 0.62 + 0.62 * smoothstep(0.38, 0.60, 0.55 * bed7 + 0.45 * thin7); face7 *= 1.0 - 0.45 * max(ledge7, 0.0); face7 *= 1.0 - 0.55 * smoothstep(0.012 + 0.0012 * far7, 0.0, seam7);
     face7 *= mix(vec3(1.0), vec3(0.42, 0.42, 0.44), smoothstep(0.54, 0.66, wet7 + 0.10 * (big7 - 0.5)) * smoothstep(0.62, 0.42, big7)); alb *= mix(vec3(1.0), face7, tall7);
     float green7 = tall7 * smoothstep(0.52, 0.66, 0.42 * thin7 + 0.30 * fine + 0.30 * mid + 0.16 * max(-ledge7, 0.0) + 0.10 * (1.0 - big7)); alb = mix(alb, vec3(0.030, 0.042, 0.016) * (0.6 + 0.8 * fine), 0.92 * green7); N = normalize(N + vec3(0.0, 0.55 * ledge7 * -tall7, 0.0)); }
-`;
-// (and near by it is water and not a field of clay: the small waves, steep on one side, hold the sky above him or the bright one behind, and here and there the sun)
-export const GLITTER_GLSL = /* glsl */`
-  if (river > 0.02 && metres < 2.6 && fallK < 0.4) { float l7 = max(0.0, log2(metres * 150.0 / 37.0)), k7 = 1.0 - smoothstep(0.7, 2.6, metres); vec2 p7 = (p + run0 * uTime * 0.5) / 37.0 + 0.011 * uTime, q7 = (mat2(0.829, 0.559, -0.559, 0.829) * p + 6.0 * vec2(mid, fine)) / 29.0 - 0.017 * uTime;
-    // (only what is small in the two pictures of it: what is broad in them would be blots, and come again in rows)
-    vec2 w7 = 2.6 * (textureLod(uNoise, p7, l7).rg - textureLod(uNoise, p7, l7 + 2.6).rg + textureLod(uNoise, q7, l7).gr - textureLod(uNoise, q7, l7 + 2.6).gr) * (0.7 + 0.8 * smoothstep(0.35, 0.65, mid));
-    vec3 n7 = normalize(rN + vec3(w7.x, 0.0, w7.y) * 0.40), r7 = reflect(rd, n7); r7.y = abs(r7.y) + 0.01; float g7 = 1.0 - clamp(dot(-rd, n7), 0.0, 1.0), f7 = 0.02 + 0.9 * g7 * g7 * g7 * g7 * g7, g8 = 1.0 - clamp(dot(-rd, rN), 0.0, 1.0), f8 = 0.02 + 0.9 * g8 * g8 * g8 * g8 * g8;
-    col += k7 * river * (1.0 - clamp(foam9, 0.0, 1.0)) * ((f7 - f8) * skyAt(normalize(r7)) * 0.9 + sunE * sun * (1.0 - night9) * 0.05 * pow(max(dot(normalize(r7), uSunDir), 0.0), 60.0)); col = max(col, vec3(0.0)); }
 `;

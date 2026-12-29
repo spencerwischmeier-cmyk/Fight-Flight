@@ -91,7 +91,8 @@ void main() {
 #if defined(CROWN) && CROWN == 3
   // (it goes to the water's edge, wherever that is near: the picture of shores says how far and which way. One that finds none is not there)
   { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
-    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6);
+    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } g /= l; at += g * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); if ((textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).g - 0.50196) * 255.0 > 13.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }      // (one that was sent past its bank stood by itself in the river)
+   
     // (every other one hangs in the wall behind and above those: curtains of lianas and heads that lean out over the water, or the wall over the first row is a painted slope)
     if (fract(own.x * 11.7 + own.z * 5.1) < 0.5) { float foot0 = landAt(at + g * 8.0), top0 = landAt(at - g * 40.0); if (top0 - foot0 < 16.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at -= g * 13.0; hung = mix(foot0, top0, 0.26 + 0.34 * own.y); } }
 #endif

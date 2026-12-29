@@ -158,7 +158,7 @@ const RIVER_GLSL = A => { const R = A.river ?? {}, c = v => `vec3(${v.map(x => N
     vec3 body = ${c(R.colour ?? [0.135, 0.088, 0.044])} * (0.74 + 0.52 * silt) * mix(vec3(1.0), vec3(1.34, 1.22, 1.02), bed9 * (0.5 + 0.5 * calm9));
 ${R.dark ? `    { float dark9 = ${R.darkAt}; body = mix(body, ${c(R.dark)} * (0.8 + 0.4 * silt), dark9); }
 ` : ''}    // (froth in threads: along the banks and where two waters rub; and what the river carries down, in rafts)
-    { float s9 = shoreM + 74.0 * r3.x + 17.0 * r2.x + 3.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.04, 0.30, 0.5 * r2.y + r3.y + 0.06); foam9 = 0.11 * line9;
+    { float s9 = shoreM + 74.0 * r3.x + 17.0 * r2.x + 3.0 * r1.x, w9 = max(1.5 + 2.2 * smoothstep(0.0, 0.3, r2.x), 0.9 * metres), line9 = 1.0 - smoothstep(0.0, w9, abs(fract(s9 / 47.0) - 0.5) * 47.0); line9 *= min(1.0, 1.4 / w9) * smoothstep(0.04, 0.30, 0.5 * r2.y + r3.y + 0.06); foam9 = ${R.reach ? '0.05' : '0.11'} * line9;
       float raft9 = smoothstep(0.17, 0.25, r1.x * 0.7 + r1.y * 0.5 + 0.35 * line9) * smoothstep(0.10, 0.20, r2.y + 0.6 * r3.y) * (1.0 - smoothstep(1.0, 3.5, metres)); body = mix(body, vec3(0.045, 0.040, 0.018), 0.85 * raft9 * line9); }
     // white water: over a fall it comes away from the lip brown and whole, breaks, and falls in long torn heads; under it and in rapids it boils
     float white9 = max(lies.a * inside, fallK); if (white9 > 0.02) {

@@ -3,7 +3,7 @@
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
-import { BANK_GLSL, BANK_PARS, CLIFF_GLSL, GLITTER_GLSL, MIRROR_GLSL, LEAF_GLSL, WATER_GLSL, WATER_PARS, roofWords } from './delta-roof.js';
+import { BANK_GLSL, BANK_PARS, CLIFF_GLSL, MIRROR_GLSL, LEAF_GLSL, WATER_GLSL, WATER_PARS, roofWords } from './delta-roof.js';
 import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const LEAF = [0.038, 0.055, 0.0205];      // (the green all its trees are measured from)
@@ -12,7 +12,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,
-  water, river: { colour: [0.071, 0.058, 0.040], foam: [0.50, 0.46, 0.38], trees: 38, coast: 10, lip: 302, reach: 2.1,      // (reach: how many squares from a bank its corners are drawn to it. With one and a half a corner now and then stayed behind out in the river, and the foot of the wall was a row of scallops)
+  waves: true, water, river: { colour: [0.071, 0.058, 0.040], foam: [0.50, 0.46, 0.38], trees: 38, coast: 10, lip: 302, reach: 2.1,      // (reach: how many squares from a bank its corners are drawn to it. With one and a half a corner now and then stayed behind out in the river, and the foot of the wall was a row of scallops)
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
   silt: [0.115, 0.084, 0.048],      // (the sea off the mouths is as brown as they are: its shallows; the open water of it is `water` in delta-sky.js)
@@ -25,7 +25,7 @@ export const AREA = {
   ],
   glsl: { pars: LEAF_GLSL + WATER_PARS + BANK_PARS.replaceAll('UGRID', '2048.0'), relief: BANK_GLSL.replaceAll('UGRID', '2048.0'), mirror: MIRROR_GLSL, road: ' road9 *= 1.0 - 0.85 * vVeil.x;', ground: `${WATER_GLSL}
   // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
-  { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = mix(vec3(0.182, 0.142, 0.090) * (0.74 + 0.52 * fine), vec3(0.050, 0.058, 0.024) * (0.6 + 0.8 * fine), smoothstep(0.50, 0.62, 0.55 * mid + 0.45 * fine + 0.06 * smoothstep(-20.0, -70.0, shoreM))),      /* (scrub and creepers come down over it) */ mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
+  { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = mix(vec3(0.160, 0.136, 0.101) * (0.55 + 0.80 * fine + 0.20 * mid), vec3(0.046, 0.056, 0.023) * (0.6 + 0.8 * fine), smoothstep(0.44, 0.56, 0.50 * mid + 0.50 * fine + 0.12 * smoothstep(-20.0, -70.0, shoreM))),      /* (scrub and creepers come down over it) */ mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
       float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); { float black1 = blackOf(land); if (black1 > 0.0) { lie = mix(lie, vec3(0.040, 0.031, 0.021) * (0.7 + 0.6 * fine), 0.85 * black1); bank1 *= 1.0 - black1 * smoothstep(-5.0, -14.0, shoreM + 14.0 * (mid - 0.5)); } }      /* (dark water has dark banks, and narrow ones) */ float slope1 = smoothstep(0.15, 0.24, 1.0 - flat1.y); lie = mix(lie * (1.0 - 0.66 * night9), vec3(0.034, 0.047, 0.018) * (0.55 + 0.9 * fine), slope1);      /* (where a corner of the bank stands up it is overgrown: a cone of bare sand by the river is a tent) */ { float camp1 = 1.0 - smoothstep(210.0, 290.0, length((land - vec2(500.0, -900.0)) * vec2(1.0, 1.2))); if (camp1 > 0.0) lie = mix(lie, mix(vec3(0.050, 0.038, 0.026), vec3(0.102, 0.080, 0.054), smoothstep(0.38, 0.62, 0.6 * fine + 0.4 * mid)) * (1.0 - 0.45 * night9), camp1 * 0.85); }      /* (the camp's yard: earth that hundreds walk on) */ alb = mix(alb, lie, bank1 * 0.92); bank1 *= 1.0 - slope1; gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }
 ${CLIFF_GLSL}  // meadows: reeds, short grass and bare earth in turn, bushes, and the paths that people and buffaloes have trodden. Flat green before that, as a table is
   float lawn1 = smoothstep(0.10, 0.5, w.z) * (1.0 - smoothstep(0.24, 0.36, w.w)) * (1.0 - river) * (1.0 - smoothstep(0.12, 0.30, steep)); if (lawn1 > 0.01) {
@@ -41,7 +41,7 @@ ${CLIFF_GLSL}  // meadows: reeds, short grass and bare earth in turn, bushes, an
     float ash = smoothstep(0.42, 0.66, 0.55 * fine + 0.45 * mid + 0.10 * open); vec3 black2 = mix(vec3(0.011, 0.010, 0.009), vec3(0.062, 0.057, 0.052), ash); vec2 q3 = land / 23.0, c3 = floor(q3), f3 = q3 - c3 - 0.5; float o3 = fract(sin(dot(c3, vec2(41.3, 289.1))) * 24634.6), a3 = o3 * 6.2832; vec2 r3a = vec2(cos(a3) * f3.x + sin(a3) * f3.y, cos(a3) * f3.y - sin(a3) * f3.x) * 23.0; float log3 = (1.0 - smoothstep(0.5, 0.7 + metres, abs(r3a.y + 0.3 * sin(r3a.x)))) * step(abs(r3a.x), 8.5) * step(0.45, o3) * min(1.0, 0.9 / (0.3 + metres));
     alb = mix(alb, mix(black2, vec3(0.13, 0.112, 0.092) * step(0.7, o3) + 0.012, log3), burnt); rocky *= 1.0 - burnt; N = normalize(mix(N, vec3(0.0, 1.0, 0.0) + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.3, burnt)); }
 `, light: `
-${GLITTER_GLSL}  // (a flooded field and the pools of a bog hold the sky, and the sun once it is low before him)
+  // (a flooded field and the pools of a bog hold the sky, and the sun once it is low before him)
   if (pond9 > 0.01) { vec3 r2 = reflect(rd, vec3(0.0, 1.0, 0.0)); r2 = normalize(vec3(r2.x, abs(r2.y) + 0.01, r2.z)); float g2 = 1.0 - r2.y, f2 = clamp(pond9, 0.0, 1.0) * (0.10 + 0.72 * g2 * g2 * g2); col = mix(col, mix(skyAt(r2), vec3(dot(skyAt(r2), vec3(0.3, 0.5, 0.2))), 0.35) * (0.75 + 0.25 * vCloud) + sunE * sun * (1.6 * pow(max(dot(r2, uSunDir), 0.0), 900.0)), f2 * (1.0 - 0.6 * night9)); }
 ` },
   trees: [['art/delta-roof-2.webp', 768], ['art/delta-heads-2.webp', 896], ['art/delta-crowns.webp', 768]],      // (tools/bakejungle.py)
@@ -52,7 +52,7 @@ ${GLITTER_GLSL}  // (a flooded field and the pools of a bog hold the sky, and th
   scatter: [
     { kind: 'crown', per: 12.5, size: [11, 24], reach: 1250, where: (x, z) => { const s = bankAt(x, z); const r = roofAt(x, z); return s > -9 ? 0 : s > -32 && r > 0.03 && !beachAt() && cliffAt() < 0.12 ? 0.95 : cliffAt() > (z < -9000 ? 0.12 : 0.25) ? (z < -9000 ? 0 : (r - 0.60) * 2.7) : r * 1.7; } },
     { kind: 'giant', per: 40, size: [25, 44], reach: 2700, where: (x, z) => { const s = bankAt(x, z); return s > -24 ? 0 : 0.62 * smooth(0.8, 1, roofAt(x, z)) * smooth(60, 700, inAt(x, z)) * (0.55 + 0.45 * smooth(-0.1, 0.3, noise(x / 420, z / 420 + 7))); } },
-    { kind: 'palm', colour: [0.017, 0.025, 0.0095], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 || sandAt() ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 && cliffAt() < 0.2 ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
+    { kind: 'palm', colour: [0.017, 0.025, 0.0095], per: 24, size: [6.5, 11], reach: 900, where: (x, z) => { const s = bankAt(x, z), c = inAt(x, z), r = roofAt(x, z); return s > -6 || sandAt() ? 0 : 0.8 * smooth(-60, -14, s) * smooth(-6, -12, s) + (r > 0.04 && r < 0.8 && cliffAt() < 0.2 && !(beachAt() && s > -140) ? 0.55 : 0) + (c > 10 && c < 160 ? 0.7 : 0); } },
     { kind: 'bank', per: 10.5, size: [15, 26], reach: 1000, where: (x, z) => { const s = bankAt(x, z); return s > 34 || s < -34 || beachAt() || nearFall(x, z) ? 0 : 0.70; } },
   ],
 };
