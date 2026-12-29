@@ -13,14 +13,14 @@ function take(hud, x, y, w, h, snap) {
 }
 function finder(hud, camera, now) {
   const J = game.missions?.job, F = J?.frame; if (J !== whose) { whose = J; prints.length = 0; last = J?.snap ?? null; box = 1; } if (!F) return; const g = hud.g, W = hud.w, H = hud.h, fl = game.flight, dt = clamp(now - then, 0, 0.1); then = now;
-  const tall = H > W, h0 = tall ? W * 0.44 : H * 0.42, w0 = h0 * 1.5, n = hud._project(_p.copy(fl.pos).addScaledVector(fl.forward, 1500), camera), cx = clamp(n.x ?? W / 2, w0 * 0.6, W - w0 * 0.6), cy = clamp(n.y ?? H / 2, h0 * 0.62, H - h0 * 0.62);
+  const tall = H > W, h0 = tall ? W * 0.44 : H * 0.35, w0 = h0 * 1.5, n = hud._project(_p.copy(fl.pos).addScaledVector(fl.forward, 1500), camera), cx = clamp(n.x ?? W / 2, w0 * 0.6, W - w0 * 0.6), cy = clamp(n.y ?? H / 2, h0 * 0.62, H - h0 * 0.62);
   if (J.snap && J.snap !== last) { last = J.snap; last.now = now; flash = 1; take(hud, cx - w0 * 0.36, cy - h0 * 0.36, w0 * 0.72, h0 * 0.72, last); }
   g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
   if (F.on && !game.combat?.player?.dead) {
     const hold = F.why === 'Hold it'; box += ((hold ? 0.72 - 0.0 * F.k : 1) - box) * Math.min(1, dt * 7); const w = w0 * box, h = h0 * box, a = w * 0.17, x = cx - w / 2, y = cy - h / 2, col = hold ? GOOD : INK;
     for (const [wide, c] of [[4.5, 'rgba(8,10,8,0.45)'], [1.8, col]]) { g.lineWidth = wide; g.strokeStyle = c; g.beginPath(); for (const [px, py, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { g.moveTo(px + a * sx, py); g.lineTo(px, py); g.lineTo(px, py + a * sy); } g.stroke(); }
     if (F.k > 0) { g.fillStyle = 'rgba(8,10,8,0.5)'; g.fillRect(x, y + h + 6, w, 5); g.fillStyle = GOOD; g.fillRect(x, y + h + 6, w * F.k, 5); }
-    g.font = FONT; word(g, F.name ? `${F.name}: ${F.why.toLowerCase()}` : F.why, cx, y + h + 23, hold ? GOOD : AMBER); g.font = SMALL; word(g, `${J.taken.length} / 3`, x + w - 18, y + 12, INK);
+    g.font = FONT; word(g, F.name ? `${F.name}: ${F.why.toLowerCase()}` : F.why, cx, y + h + 23, hold ? GOOD : AMBER); g.font = SMALL; word(g, `${J.taken.length} / 3`, x + w - 20, y + h - 12, INK);
     // where it is, when it is not in the frame: a tick on the frame's edge toward it
     if (!hold && F.name) { const p = hud._project(F.at, camera), dx = (p.x ?? cx) - cx, dy = (p.y ?? cy) - cy, l = Math.hypot(dx, dy); if (l > w * 0.5) { const ux = dx / l, uy = dy / l, r = Math.min(w / 2 / Math.max(Math.abs(ux), 1e-3), h / 2 / Math.max(Math.abs(uy), 1e-3)) + 9; g.fillStyle = AMBER; g.beginPath(); g.moveTo(cx + ux * (r + 9), cy + uy * (r + 9)); g.lineTo(cx + ux * r - uy * 6, cy + uy * r + ux * 6); g.lineTo(cx + ux * r + uy * 6, cy + uy * r - ux * 6); g.fill(); } }
   }

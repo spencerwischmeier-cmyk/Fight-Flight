@@ -924,7 +924,7 @@ function onBegin(opts) {
   ui.leakBox.hidden = !run.lim.leaks && !drove; ui.leakBox.classList.remove('late');
   if (ui.leakLabel) ui.leakLabel.textContent = drove ? 'Transports' : leakWords(m).row;
   if (drove) showWards();
-  if (ui.low) ui.low.hidden = !watch && !m.cruiser && !m.bar;
+  if (ui.low) ui.low.hidden = !watch && !m.cruiser && !m.bar; document.body.classList.toggle('thirdrow', !!((ui.low && !ui.low.hidden) || (ui.leakBox && !ui.leakBox.hidden)));          // (a third row at the top: the notices go under it, index.html)
   if (ui.lowWord) ui.lowWord.textContent = `${m.barOnly ? '' : '· '}${m.bar ?? 'Radar'}`;
   if (ui.low?.firstChild && ui.lowHigh) { ui.low.firstChild.data = m.barOnly ? '' : 'Height '; ui.lowHigh.hidden = !!m.barOnly; }          // (how high he is does not matter to every bar: the row lay across the notices)
   if (run.lim.leaks) showLeaks();

@@ -18,7 +18,7 @@ export const UNDER = {
   brief: ['a42Brief1', 's42Brief2', 'v42Brief3'],
   expect: 'Stay lower than the trees and nobody sees you. The bar shows how sure they are. At the island come up, point the nose at what is marked and hold it still: the camera does the rest.',
   suits: { by: 'turn', text: 'One that turns well: the river has bends, and the trees stand close.' },
-  lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4800, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
+  lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4400, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
   whys: { warned: 'They know. The island has been cleared' },
   hints: { warned: 'Lower. Under the tops of the trees nobody sees you, and over them everybody does.', down: 'Ease the turns, and use the brake before a bend and not in it.' },
   bar: 'Seen', barOnly: true, finds: { easy: 8, normal: 6, hard: 5 },

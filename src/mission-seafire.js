@@ -10,14 +10,14 @@ import { FlyingBoat } from './mission-drover.js';
 
 const G = at('The Mouths'), xz = (x, z) => p2(G(x, z)), ROW = [xz(11500, 16700), xz(10700, 18300), xz(7600, 19300), xz(2600, 19900), xz(-2400, 20200)];
 export const SEAFIRE = {
-  id: 'sea-fire', name: 'Sea Fire', place: 'The Mouths', sky: 'night', kind: 'night raid', act: 4, area: 'delta',
+  id: 'sea-fire', name: 'Sea Fire', place: 'The Mouths', sky: 'moonless', kind: 'night raid', act: 4, area: 'delta',
   blurb: 'No moon and no lamps. The water shows them.',
   medal: { name: 'Sea Fire', text: 'Stop the barges by the light of their wakes, and bring the people home.' },
   checkpoints: true,
   brief: ['a45Brief1', 's45Brief2', 'a45Brief3'],
   expect: 'Look for the light behind the barges: the deeper they lie, the brighter it burns. It is too dark to lock from afar. Your flares are lamps: drop one on the way in, and you have twenty seconds of light.',
   suits: { by: 'armour', text: 'One that can take a hit: over the water there is nothing to hide behind.' },
-  lives: 4, par: 270, ranks: { S: 8000, A: 7000, B: 4600, easy: { S: 6700, A: 6000, B: 5000 }, hard: { S: 9800, A: 8300, B: 5000 } },
+  lives: 4, par: 270, ranks: { S: 8600, A: 7500, B: 4800, easy: { S: 7000, A: 6200, B: 4800 }, hard: { S: 10300, A: 8800, B: 5500 } },
   whys: { people: 'There were people on that barge' },
   hints: { people: 'Look at the wake first. The one that hardly glows carries no ammunition.', down: 'They shoot at what they see. When your flare has burnt out, so has theirs.' },
   bar: 'The line', barOnly: true, near: 60,
@@ -63,8 +63,8 @@ export class Fire extends Reed {
     this.gleam = { pts: new Float32Array(TRAIL * 4), n: TRAIL, head: 0, x: 0, z: 0, on: false, last: this.pick(this.N.fades) * 0.45 }; this.boats.stir = 1; import('./mouths-show.js').catch(e => console.warn('The light on the water did not come:', e));
   }
   begin(n) {
-    const B = this.boats, r = this.road; this.thing('boats')?.seafire?.(1); this.sure = null; const k = (kind, s, side = 0, deep = 0.95, more = {}) => ({ kind, road: r, s, side, speed: 5, now: 5, theirs: true, looked: true, deep, nets: 0, lamp: 0, crew: 0, ...more });
-    if (n === 0) { B.clear(); this.list = B.put([k('tug', 3700, 0, 0.45), k('barge', 3500), k('barge', 3290), k('gunboat', 3620, 170, 0.35), k('gunboat', 3230, -170, 0.35)]); this.want = this.list.slice(1, 3); }
+    const B = this.boats, r = this.road; this.thing('boats')?.seafire?.(1); this.sure = null; const k = (kind, s, side = 0, deep = 0.95, more = {}) => ({ kind, road: r, s, side, speed: 5, now: 5, theirs: true, looked: true, deep, nets: 0, lamp: 0, crew: 0, ...(kind === 'barge' ? { armour: this.pick({ easy: 0.4, normal: 0.5, hard: 0.8 }) } : {}), ...more });          // (full of ammunition: one that sits is enough, but on Hard)
+    if (n === 0) { B.clear(); this.list = B.put([k('tug', 3700, 0, 0.45), k('barge', 3500), k('barge', 3290), k('barge', 3080), k('gunboat', 3620, 170, 0.35), k('gunboat', 3130, -170, 0.35)]); this.want = this.list.slice(1, 4); }
     if (n === 1) { B.clear(); this.list = B.put([k('tug', 2700, 0, 0.45), k('barge', 2480), k('barge', 2230, 0, 0.12, { crew: 1, people: true, theirs: false, armour: 1.25 }), k('barge', 1980), k('gunboat', 2380, -190, 0.35), k('gunboat', 2050, 190, 0.35)]); this.want = [this.list[1], this.list[3]]; this.people = this.list[2]; this.list[2].people = true; }
     if (n === 2) {
       if (!this.people || this.people.dead) { B.clear(); this.people = B.put([k('barge', 2700, 0, 0.12, { crew: 1, theirs: false })])[0]; this.people.people = true; } for (const b of this.boats.list) if (b !== this.people && !b.dead) { this.boats.off(b); b.speed = 9; }          // (whoever of theirs is left makes off in the dark)
@@ -96,7 +96,7 @@ export class Fire extends Reed {
       if (b.dead || !b.e && !b.people) continue; const d = this.far(b.pos), seen = !P.dead && (d < this.near1 || this.lit(b.pos) || b.lampOn), kept = C.missiles.some(m => m.alive && m.mine && m.target === b.e); if (b.e) { if (seen) b.seenT = 2.4; else b.seenT = (b.seenT ?? 0) - dt; if (b.seenT > 0 || kept) this.boats.dark(b, false); else this.boats.dark(b, true); }
       if (!b.known && !P.dead && d < 3300 && P.pos.y > 60) { b.known = true; if (!this.told) { this.told = true; this.once('a45Flare', 6, 1.5, 9); } } if (b.people) { b.wave = seen ? 1 : 0; if (b.e && !b.dark) { if (b.hpWas != null && b.e.hp < b.hpWas - 25) { this.holed++; this.tell.toast('You have hit the people', 'bad'); this.once('a45Hole', 8, 0.2, 6); } b.hpWas = b.e.hp; } }
     }
-    if (n < 2) { f.total = 2; f.done = this.want.filter(b => b.dead).length; f.complete = f.done >= 2 && this.pt > 1; if (n === 0 && this.pt > 30) this.once('h45Quiet', 5, 0, 9); return; }
+    if (n < 2) { f.total = this.want.length; f.done = this.want.filter(b => b.dead).length; f.complete = f.done >= f.total && this.pt > 1; if (n === 0 && this.pt > 30) this.once('h45Quiet', 5, 0, 9); return; }
     this._line(dt, f);
   }
   _lost(b) {

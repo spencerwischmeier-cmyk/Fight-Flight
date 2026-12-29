@@ -28,6 +28,6 @@ export const SHOTS = [
   { begin: ['sea-fire', null] }, { until: flying }, { pilot: true }, { pass: 8 }, { pic: 'e35-1' }, { pilot: false }, { begin: ['sea-fire', 1] }, { until: flying }, { pilot: true }, { pass: 9 }, { pic: 'e35-2' }, { pilot: false },
   { begin: ['sea-fire', 2] }, { until: flying }, { pilot: true }, { pass: 3 }, { pic: 'e35-3' }, { until: ['J.sure > 0.5', 150, 'half of the line'] }, { pic: 'e35-4' }, { until: ['J.boat?.stage === "sat"', 200, 'Drover is down'] }, { pic: 'e35-5' }, { pilot: false },
 ];
-export const SKIES = { 'brown-water': 'dawn', 'under-the-edge': 'noon', cutgrass: 'rain', 'the-teeth': 'overcast', 'sea-fire': 'night' };
+export const SKIES = { 'brown-water': 'dawn', 'under-the-edge': 'noon', cutgrass: 'rain', 'the-teeth': 'overcast', 'sea-fire': 'moonless' };
 // ONLY=31,33 : the pictures whose names begin so, with what leads up to them
 export function chosen(only) { if (!only) return SHOTS; const want = only.split(','), out = []; let bit = []; const flush = () => { const last = bit.findLastIndex(x => x.pic && want.some(w => x.pic.startsWith(w))); if (last >= 0) out.push(...bit.slice(0, last + 1).filter(x => !x.pic || want.some(w => x.pic.startsWith(w))), { cam: null }, { pilot: false }); bit = []; }; for (const x of SHOTS) { if (x.begin) flush(); bit.push(x); } flush(); return out; }
