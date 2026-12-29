@@ -35,25 +35,26 @@ void main(){float on=uOn*uDim,near=smoothstep(uNear.x,uNear.y,distance(cameraPos
 const material = (kind, u, size, high) => { const L = LOOKS[kind]; return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { uT: u.uT, uGrit: u.uGrit, uOn: { value: 0 }, uDim: { value: 1 }, uNear: { value: new THREE.Vector2(...(kind === 'rain' || kind === 'snow' ? [0.62, 0.95] : [0.16, 0.42])) }, uTurn: { value: L.turn }, uOften: { value: L.often }, uThick: { value: L.thick }, uFine: { value: L.fine }, uSize: { value: size }, uHigh_: { value: high }, uEdge: { value: new THREE.Vector2(...(kind === 'fire' ? [-0.16, 0.66] : [-0.12, 0.62])) }, uSoft: { value: kind === 'sand' || kind === 'fire' ? 1 : 0 }, uRough: { value: { sand: 0.7, fog: 0.7 }[kind] ?? 1.5 }, uWind: { value: kind === 'storm' ? SPIRAL : 0 }, uRim_: { value: kind === 'fog' ? 0.02 : 0.16 }, uFire: { value: kind === 'fire' ? 1 : 0 }, uLow: { value: new THREE.Vector3(...L.low) }, uHigh: { value: new THREE.Vector3(...L.high) }, uSpark: { value: new THREE.Vector3(...L.spark) } }, ...GLOW }); };
 
 // The outside of a heap of round heads as a net. heads: [x, y, z, r, flat] (middle, how round, how flat); X, Z: half its length each way; M: corners along a side. Adds to out { P, N, H }, gives the cells there are
-function heap(heads, X, Z, M, out, tall, low = 0.62, soft = 2.6, even = 0) {
-  const top = new Float32Array(M * M), cov = new Float32Array(M * M), sx = 2 * X / (M - 1), sz = 2 * Z / (M - 1), first = out.P.length / 3;
-  for (const [x, y, z, r, flat = 1] of heads) { const i0 = max(0, Math.ceil((x - r + X) / sx)), i1 = min(M - 1, Math.floor((x + r + X) / sx)), j0 = max(0, Math.ceil((z - r + Z) / sz)), j1 = min(M - 1, Math.floor((z + r + Z) / sz)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = i * sx - X - x, dz = j * sz - Z - z, d = (dx * dx + dz * dz) / (r * r); if (d >= 1) continue; const o = j * M + i, h = y + sqrt(1 - d) * r * flat; if (h > top[o]) top[o] = h; cov[o] = 1; } }
+function* heap(heads, X, Z, M, out, tall, low = 0.62, soft = 2.6, even = 0) {
+  const top = new Float32Array(M * M), cov = new Float32Array(M * M), sx = 2 * X / (M - 1), sz = 2 * Z / (M - 1), first = out.P.length / 3; let met = 0;
+  for (const [x, y, z, r, flat = 1] of heads) { const i0 = max(0, Math.ceil((x - r + X) / sx)), i1 = min(M - 1, Math.floor((x + r + X) / sx)), j0 = max(0, Math.ceil((z - r + Z) / sz)), j1 = min(M - 1, Math.floor((z + r + Z) / sz)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = i * sx - X - x, dz = j * sz - Z - z, d = (dx * dx + dz * dz) / (r * r); if (d >= 1) continue; const o = j * M + i, h = y + sqrt(1 - d) * r * flat; if (h > top[o]) top[o] = h; cov[o] = 1; } if (++met % 130 === 0) yield; }
   // (thick all through, thin only at its own edge: how much of what lies round a corner is cloud)
-  const mask = cov.slice(), R = max(1, Math.round(M / 40)); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const o = j * M + i; if (!mask[o]) continue; let n = 0; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const J = j + b, I = i + a; if (I >= 0 && J >= 0 && I < M && J < M) n += mask[J * M + I]; } cov[o] = min(1, max(0.03, (n / (2 * R + 1) ** 2 - 0.42) * soft)); }
-  for (let go = 0; go < even; go++) { const t = top.slice(); for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) { const o = j * M + i; if (mask[o]) top[o] = (4 * t[o] + 2 * (t[o - 1] + t[o + 1] + t[o - M] + t[o + M]) + t[o - M - 1] + t[o - M + 1] + t[o + M - 1] + t[o + M + 1]) / 16; } }          // (dust and smoke have no hard folds)
+  const mask = cov.slice(), R = max(1, Math.round(M / 40)); for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const o = j * M + i; if (!mask[o]) continue; let n = 0; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const J = j + b, I = i + a; if (I >= 0 && J >= 0 && I < M && J < M) n += mask[J * M + I]; } cov[o] = min(1, max(0.03, (n / (2 * R + 1) ** 2 - 0.42) * soft)); } yield;
+  for (let go = 0; go < even; go++) { const t = top.slice(); for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) { const o = j * M + i; if (mask[o]) top[o] = (4 * t[o] + 2 * (t[o - 1] + t[o + 1] + t[o - M] + t[o + M]) + t[o - M - 1] + t[o - M + 1] + t[o + M - 1] + t[o + M + 1]) / 16; } }            // (dust and smoke have no hard folds)
+  yield;
   const foot = new Float32Array(M * M); for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) { const o = j * M + i; if (cov[o]) continue; let n = 0, y = 0; for (const e of [o - 1, o + 1, o - M, o + M, o - M - 1, o - M + 1, o + M - 1, o + M + 1]) if (cov[e]) { n++; y += top[e]; } if (n) foot[o] = y / n * low; } for (let o = 0; o < M * M; o++) if (foot[o]) top[o] = foot[o];      // (its flank goes in under it and not down to the ground like a wall)
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const o = j * M + i, l = i ? o - 1 : o, r = i < M - 1 ? o + 1 : o, a = j ? o - M : o, b = j < M - 1 ? o + M : o, nx = (top[l] - top[r]) / (2 * sx), nz = (top[a] - top[b]) / (2 * sz), q = 1 / hypot(nx, 1, nz); out.P.push(i * sx - X, top[o], j * sz - Z); out.N.push(nx * q, q, nz * q, 0); out.H.push(i && j && i < M - 1 && j < M - 1 ? cov[o] : 0, 0, 0, 0); tall.y = max(tall.y, top[o]); }
-  const cells = []; for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) { const o = j * M + i; if (cov[o] || cov[o + 1] || cov[o + M] || cov[o + M + 1]) cells.push(i, j); } return { M, first, cells };
+  const cells = new Uint8Array(M * M); for (let j = 0; j < M - 1; j++) for (let i = 0; i < M - 1; i++) { const o = j * M + i; if (cov[o] || cov[o + 1] || cov[o + M] || cov[o + M + 1]) cells[o] = 1; } return { M, first, cells };
 }
 // upright cloths: k 1 a veil of rain, 2 flames. pts: [x, z, how much]; from y0 up to y1
 function cloth(pts, y0, y1, k, out, seam = 0) { const f = out.P.length / 3; let s = seam; pts.forEach(([x, z, a = 1, up = 0], i) => { if (i) s += hypot(x - pts[i - 1][0], z - pts[i - 1][1]) / (k > 1 ? 0.12 : 0.30); const p = pts[max(0, i - 1)], e = pts[min(pts.length - 1, i + 1)], l = hypot(e[0] - p[0], e[1] - p[1]) || 1; for (const t of [0, 1]) { out.P.push(x, up + (t ? y1 : y0), z); out.N.push((e[1] - p[1]) / l, 0, (p[0] - e[0]) / l, 0); out.H.push(a, k, t, s); } if (i) out[k > 1 ? 'after' : 'before'].push(f + i * 2 - 2, f + i * 2, f + i * 2 - 1, f + i * 2 - 1, f + i * 2, f + i * 2 + 1); }); }
 // a thin sheet of it low over the ground: a, b: how far it goes, x and z
 function sheet(out, r, a, b, y) { const f = out.P.length / 3; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { out.P.push(p * r * a, y, q * r * b); out.N.push(0, 1, 0, 0); out.H.push(p * 1.1, 4, q * 1.1, 0); } out.before.push(f, f + 2, f + 1, f + 1, f + 2, f + 3); }
-function bodied(kind, out, net, size, high, u) {
-  const { M, first, cells } = net, g = new THREE.BufferGeometry(), I = [], C = []; for (let k = 0; k < cells.length; k += 2) C.push([cells[k], cells[k + 1]]);
+function* bodied(kind, out, net, size, high, u) {
+  const { M, first, cells } = net, g = new THREE.BufferGeometry(), I = [], n1 = M - 1;
   // (four orders: from the far side to the near one, as seen along +x, -x, +z, -z)
-  for (const w of [0, 1, 2, 3]) { const s = w & 1 ? 1 : -1, e = w >> 1; C.sort((a, b) => s * (a[e] - b[e]) || a[1 - e] - b[1 - e]); I.push(...out.before); for (const [i, j] of C) { const o = first + j * M + i; I.push(o, o + M, o + 1, o + 1, o + M, o + M + 1); } I.push(...out.after); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(out.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(out.N, v => v * 127), 4, true)); g.setAttribute('how', new THREE.Float32BufferAttribute(out.H, 4)); g.setIndex(I); const n = I.length / 4; g.setDrawRange(0, n);
+  for (const w of [0, 1, 2, 3]) { for (const v of out.before) I.push(v); for (let a = 0; a < n1; a++) for (let b = 0; b < n1; b++) { const q = w & 1 ? a : n1 - 1 - a, i = w < 2 ? q : b, j = w < 2 ? b : q, o = first + j * M + i; if (cells[j * M + i]) I.push(o, o + M, o + 1, o + 1, o + M, o + M + 1); } for (const v of out.after) I.push(v); yield; }
+  yield; g.setAttribute('position', new THREE.Float32BufferAttribute(out.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(out.N, v => v * 127), 4, true)); g.setAttribute('how', new THREE.Float32BufferAttribute(out.H, 4)); yield; g.setIndex(I); const n = I.length / 4; g.setDrawRange(0, n);
   const m = new THREE.Mesh(g, material(kind, u, size, high)); m.renderOrder = 8; m.frustumCulled = false; const at = new THREE.Vector3();
   m.onBeforeRender = (r, s, cam) => { at.setFromMatrixPosition(cam.matrixWorld); m.worldToLocal(at); const a = -u.uT.value * LOOKS[kind].turn, x = at.x * cos(a) - at.z * sin(a), z = at.x * sin(a) + at.z * cos(a); g.setDrawRange((Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 0) : z > 0 ? 3 : 2) * n, n); };      // (nearest last)
   return m;
@@ -65,75 +66,78 @@ const crown = (L, x, y, z, r, flat, die, n = 5) => { L.push([x, y, z, r, flat]);
 // r: how far it reaches, on the table's own measure; o: { dir: which way it goes (radians, from +x to +z), up }
 const MAKE = {
   // (seen from high up: an open eye with its wall about it, highest there, arms that wind out from it and grow thin; veils of rain under them)
-  storm(r, u) {
+  *storm(r, u) {
     const L = [], die = dice(77), out = fresh(), tall = { y: 0 }, H = r * 0.17;
     for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI + die() * 0.2, d = r * (0.205 + 0.05 * die()), q = r * (0.065 + 0.04 * die()); crown(L, cos(a) * d, H * (0.42 + 0.40 * die()), sin(a) * d, q, 0.95, die, 5); }
     for (let i = 0; i < 300; i++) { const t = (i + die()) / 300, d = 0.25 + 0.70 * t, a = (i % 3) * 2.0944 + SPIRAL * d + (die() + die() - 1) * (0.62 - 0.36 * t), q = r * (0.074 - 0.042 * t) * (0.7 + 0.6 * die()); crown(L, cos(a) * d * r, H * (0.52 * (1 - t) ** 1.15 + 0.02 + 0.10 * die() * (1 - 0.6 * t)), sin(a) * d * r, q, 0.72 - 0.25 * t, die, t < 0.65 ? 4 : 2); }
     // (and under all of it one thin sheet that winds with them, so that it is one storm and not a heap of clouds)
     sheet(out, r, 1.1, 1.1, 0.004);
     for (const [R, a0, b0] of [[0.34, 0, 6.283]]) { const p = [], n = 26; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (b0 - a0) * t; p.push([cos(a) * R * r, sin(a) * R * r, b0 - a0 > 6 ? 1 : sin(t * PI) ** 0.6]); } cloth(p, -0.03, H * 0.30, 1, out, R * 7); }
-    return bodied('storm', out, heap(L, r * 1.06, r * 1.06, 92, out, tall), r, tall.y, u);
+    return yield* bodied('storm', out, yield* heap(L, r * 1.06, r * 1.06, 92, out, tall), r, tall.y, u);
   },
   // (a wall of sand that rolls on: steep and full of heads before and on its sides, falling off behind; it lies on the ground)
-  sand(r, u, { dir = 0 }) {
+  *sand(r, u, { dir = 0 }) {
     const L = [], die = dice(23), out = fresh(), tall = { y: 0 }, X = r * 0.98, Z = r * 0.56, H = r * 0.27;
     for (let i = 0; i < 150; i++) { const x = 1 - 1.9 * die() ** 1.25, side = 2 * die() - 1, wide = sqrt(max(0, 1 - ((x - 0.1) / 1.12) ** 2)), z = Math.sign(side) * Math.abs(side) ** 0.7 * wide, edge = Math.abs(side), up = (x > 0.55 ? 1 : 0.42 + 0.58 * (x + 0.9) / 1.45) * (1 - 0.35 * edge); crown(L, x * X * 0.86, H * up * (0.30 + 0.34 * die()), z * Z * 0.80, r * (0.085 + 0.055 * die()), 1.15, die, 4); }
     for (let i = 0; i < 40; i++) { const a = die() * 6.283; L.push([cos(a) * X * 0.88, 0, sin(a) * Z * 0.9, r * (0.09 + 0.05 * die()), 0.8]); }
     // (and dust that runs out before it over the ground)
-    sheet(out, r, 1.22, 0.86, 0.02); const m = bodied('sand', out, heap(L, X * 1.08, Z * 1.12, 88, out, tall, 0.3, 1.5, 2), r, tall.y, u), D = [];
+    sheet(out, r, 1.22, 0.86, 0.02); const m = yield* bodied('sand', out, yield* heap(L, X * 1.08, Z * 1.12, 88, out, tall, 0.3, 1.5, 2), r, tall.y, u), D = [];
     // (what the wind tears off it, all round its edge and over its back: it has no outline)
     for (let i = 0; i < 27; i++) { const a = i / 27 * 2 * PI * 1.618, q = i < 17 ? 0.80 + 0.16 * die() : 0.55 * sqrt(die()), x = cos(a) * X * q, z = sin(a) * Z * q; D.push({ x: x * cos(dir) - z * sin(dir), y: H * (i < 17 ? 0.02 + 0.10 * die() : 0.42), z: x * sin(dir) + z * cos(dir), s: r * (i < 17 ? 0.40 + 0.26 * die() : 0.36 + 0.2 * die()), t: -1 - i * 0.137 }); }
     const S = smokeOf(D, u, [-cos(dir) * 0.7, 0, -sin(dir) * 0.7], 2.1); { const U = S.material.uniforms; U.uHeat.value = 0; U.uThick.value = 0.50; U.uDark.value.set(0.20, 0.100, 0.050); U.uPale.value.set(1.35, 0.86, 0.44); } return hang(m, S, dir, 8.05);
   },
   // (a front of flames across its way, and the smoke that goes up from it and leans over before the wind. +x: with the wind)
-  fire(r, u, { floor, dir = 0 }) {
+  *fire(r, u, { floor, dir = 0 }) {
     const die = dice(41), out = fresh();
     const y0 = floor?.(0, 0) ?? 0, on = (x, z) => (floor ? floor(x * cos(dir) - z * sin(dir), x * sin(dir) + z * cos(dir)) - y0 : 0);
     for (const [x, y, s] of [[-0.085, 0.21, 0], [-0.03, 0.30, 3.3], [0.03, 0.27, 11.9], [0.08, 0.18, 7.7]]) { const p = []; for (let i = 0; i <= 44; i++) { const t = i / 44 * 2 - 1, X = r * (x + 0.045 * sin(i * 0.31 + s) + 0.012 * sin(i * 0.83 + s * 2)), Z = r * 0.95 * t; p.push([X, Z, sqrt(max(0, 1 - t ** 6)) * (0.80 + 0.20 * sin(i * 0.47 + s)), on(X, Z)]); } cloth(p, -0.002, r * y, 2, out, s); }
     { const f = out.P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { out.P.push(r * a * 0.55, r * 0.05, r * b * 1.25); out.N.push(0, 1, 0, 0); out.H.push(a, 3, b, 0); } out.before.push(f, f + 2, f + 1, f + 1, f + 2, f + 3); }          // (what it lights on the ground)
     // (its smoke: threads of it side by side, each as those that stand over what has fallen (`tracesOf`), going up, and over before the wind toward what it threatens)
-    const m = bodied('fire', out, { M: 1, first: 0, cells: [] }, r, r * 0.4, u), L = []; for (let i = 0; i < 16; i++) { const Z = r * 0.88 * ((i % 8 + die()) / 8 * 2 - 1), X = r * (0.04 + 0.10 * die() - (i > 7 ? 0.10 : 0)); L.push({ x: X * cos(dir) - Z * sin(dir), y: on(X, Z) + 0.004, z: X * sin(dir) + Z * cos(dir), s: r * (0.85 + 0.60 * die()), t: -1 - i * 0.137 }); }
+    const m = yield* bodied('fire', out, { M: 1, first: 0, cells: [] }, r, r * 0.4, u), L = []; for (let i = 0; i < 16; i++) { const Z = r * 0.88 * ((i % 8 + die()) / 8 * 2 - 1), X = r * (0.04 + 0.10 * die() - (i > 7 ? 0.10 : 0)); L.push({ x: X * cos(dir) - Z * sin(dir), y: on(X, Z) + 0.004, z: X * sin(dir) + Z * cos(dir), s: r * (0.85 + 0.60 * die()), t: -1 - i * 0.137 }); }
     const S = smokeOf(L, u, [cos(dir) * 1.15, 0, sin(dir) * 1.15]); return hang(m, S, dir, 7.9);
   },
   // (a sea that glows where something has gone through it: a band along the way they came, [x, z] from its middle, widest and faintest where they were first)
-  glow(r, u, { along, k }) {
+  *glow(r, u, { along, k }) {
     const out = fresh(), P = along.map(q => [q[0] * k, q[1] * k]), n = P.length; let s = 0; const all = []; for (let i = 0; i + 1 < n; i++) for (let e = 0; e < 8; e++) all.push([P[i][0] + (P[i + 1][0] - P[i][0]) * e / 8, P[i][1] + (P[i + 1][1] - P[i][1]) * e / 8]); all.push(P[n - 1]);
     all.forEach((q, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, t = i / (all.length - 1), w = 0.016 + 0.040 * (1 - t); if (i) s += hypot(q[0] - a[0], q[1] - a[1]) / 0.2; for (const e of [0, 1]) { out.P.push(q[0] - (b[1] - a[1]) / l * w * (e * 2 - 1), 0.003, q[1] + (b[0] - a[0]) / l * w * (e * 2 - 1)); out.N.push(0, 1, 0, 0); out.H.push(e, 5, t, s); } if (i) { const o = i * 2; out.before.push(o - 2, o, o - 1, o - 1, o, o + 1); } });
-    return bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
+    return yield* bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
   },
   // (the water that will come: a white front that runs down a valley, foam behind it, again and again. along: from where it breaks loose; floor(x, z): the ground there, all from its middle)
-  surge(r, u, { along, k, floor }) {
+  *surge(r, u, { along, k, floor }) {
     const out = fresh(), all = [], n = along.length; let s = 0; for (let i = 0; i + 1 < n; i++) for (let e = 0; e < 5; e++) all.push([(along[i][0] + (along[i + 1][0] - along[i][0]) * e / 5) * k, (along[i][1] + (along[i + 1][1] - along[i][1]) * e / 5) * k]); all.push(along[n - 1].map(v => v * k));
     all.forEach((q, i) => { const a = all[max(0, i - 1)], b = all[min(all.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, w = 0.021; if (i) s += hypot(q[0] - a[0], q[1] - a[1]) / 0.12; const y = floor(q[0], q[1]); for (const e of [0, 1]) { const x = q[0] - (b[1] - a[1]) / l * w * (e * 2 - 1), z = q[1] + (b[0] - a[0]) / l * w * (e * 2 - 1); out.P.push(x, min(y + 0.022, max(y, floor(x, z))) + 0.005, z); out.N.push(0, 1, 0, 0); out.H.push(e, 6, i / (all.length - 1), s); } if (i) { const o = i * 2; out.before.push(o - 2, o, o - 1, o - 1, o, o + 1); } });
-    return bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
+    return yield* bodied('storm', out, { M: 1, first: 0, cells: [] }, r, 0.01, u);
   },
   // (one cell of rain or snow: a heap of heads with a flat foot high over the land, its veil down to it. deep: how far down)
-  cell(r, u, { deep = 0.1, kind = 'rain', seed = 5 }) {
+  *cell(r, u, { deep = 0.1, kind = 'rain', seed = 5 }) {
     const L = [], die = dice(seed * 131), out = fresh(), tall = { y: 0 }; for (let i = 0; i < 26; i++) { const a = die() * 6.283, d = sqrt(die()) * 0.62; crown(L, cos(a) * d * r * 1.1, r * 0.10 + r * 0.42 * (1 - d * 1.2) * die(), sin(a) * d * r * 0.8, r * (0.24 + 0.12 * die()), 0.85, die, 4); }
     for (const [R, s] of [[0.62, 0], [0.36, 2.2]]) { const p = []; for (let i = 0; i <= 22; i++) { const a = i / 22 * 2 * PI + s; p.push([cos(a) * R * r * 1.1, sin(a) * R * r * 0.8, 1]); } cloth(p, -deep, r * 0.16, 1, out, s); }
-    return bodied(kind, out, heap(L, r * 1.12, r * 0.98, 44, out, tall), r, tall.y, u);
+    return yield* bodied(kind, out, yield* heap(L, r * 1.12, r * 0.98, 44, out, tall), r, tall.y, u);
   },
   // (fog that lies on water: flat heaps along a line of places [x, z, how wide])
-  bank(u, line, seed = 9) {
+  *bank(u, line, seed = 9) {
     const L = [], die = dice(seed * 77), out = fresh(), tall = { y: 0 }; let X = 0, Z = 0, w = 0, cx = 0, cz = 0; for (const q of line) { cx += q[0] / line.length; cz += q[1] / line.length; w = max(w, q[2]); } for (const q of line) { X = max(X, Math.abs(q[0] - cx) + q[2] * 1.9); Z = max(Z, Math.abs(q[1] - cz) + q[2] * 1.9); }
     line.forEach((q, i) => { const e = line[i + 1] ?? q, n = i < line.length - 1 ? 16 : 6; for (let k = 0; k < n; k++) { const t = k / n; crown(L, q[0] + (e[0] - q[0]) * t - cx + (die() + die() - 1) * q[2] * 1.15, 0, q[1] + (e[1] - q[1]) * t - cz + (die() + die() - 1) * q[2] * 1.15, q[2] * (0.22 + 0.34 * die()), 0.34 + 0.22 * die(), die, 4); } });
-    const m = bodied('fog', out, heap(L, X, Z, 52, out, tall, 0.3, 1.7), w * 2.4, tall.y, u); m.position.set(cx, 0, cz); return m;
+    const m = yield* bodied('fog', out, yield* heap(L, X, Z, 52, out, tall, 0.3, 1.7), w * 2.4, tall.y, u); m.position.set(cx, 0, cz); return m;
   },
 };
 
 // What the page calls a storm (a cue's `storm`): { r, up, kind, dir } as a body of its own
-export function stormOf(s, r, u) { const m = MAKE[s.kind ?? 'storm'](r, u, { along: s.along, k: r / s.r, floor: s.floor, dir: s.dir }); if (s.along) m.material.uniforms.uTurn.value = 0; m.rotation.y = -(s.dir ?? 0); return m; }
+const whole = g => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
+// (worked out ahead with the mission's ground, a little at a time: thirty milliseconds at once was a stumble just as the voice names it. `stormOf`: all of it now)
+export function* stormSteps(s, r, u) { const m = yield* MAKE[s.kind ?? 'storm'](r, u, { along: s.along, k: r / s.r, floor: s.floor, dir: s.dir }); if (s.along) m.material.uniforms.uTurn.value = 0; m.rotation.y = -(s.dir ?? 0); return m; }
+export const stormOf = (s, r, u) => whole(stormSteps(s, r, u));
 export const isSky = c => !!c.storm && !c.storm.along;          // (one that lies on the water or in a valley is no weather over the table)
 export const kindOfStorm = (mission, cue) => cue.storm.kind ?? (/fire/i.test(cue.note ?? '') ? 'fire' : mission?.area === 'desert' ? 'sand' : 'storm');
 
 // ---- the weather of a mission's sky: some cells of rain (or snow) that stand where nothing is told, over the outer half of the table. spots: the places [x, z] that are spoken of; high(x, z): the ground there (all on the table's measure)
 const CELLS = { rain: ['rain', 3], deluge: ['rain', 4], cloudburst: ['rain', 4], storm: ['rain', 3], sleet: ['rain', 3], front: ['rain', 3], blizzard: ['snow', 4], redsnow: ['snow', 3], mist: ['fog', 4] };
 export const snows = sky => CELLS[sky]?.[0] === 'snow';
-export const fogOver = (line, y, u, seed) => { const m = MAKE.bank(u, line, seed); m.position.y = y; m.userData.at = [m.position.x, m.position.z]; return m; };
-export function cellsOf(sky, spots, high, u) {
+export function* fogOver(line, y, u, seed) { const m = yield* MAKE.bank(u, line, seed); m.position.y = y; m.userData.at = [m.position.x, m.position.z]; return m; };
+export function* cellsOf(sky, spots, high, u) {
   const [kind, n] = CELLS[sky] ?? [], g = new THREE.Group(); if (!n) return null; const free = []; for (let i = 0; i < 26; i++) { const a = i * 2.39996, d = 0.60 + 0.20 * ((i * 0.618) % 1), x = cos(a) * d, z = sin(a) * d; free.push([x, z]); }
   const taken = [...spots]; for (let k = 0; k < n; k++) { let best = null, far = 0.27; for (const q of free) { let d = 9; for (const p of taken) d = min(d, hypot(p[0] - q[0], p[1] - q[1])); if (d > far) { far = d; best = q; } } if (!best) break; taken.push(best); const r = 0.105 + 0.03 * ((k * 0.618) % 1); let lo = 9, hi = 0; for (let i = 0; i < 9; i++) { const y = high(best[0] + cos(i * 0.785) * r * 0.7 * (i < 8), best[1] + sin(i * 0.785) * r * 0.7 * (i < 8)); lo = min(lo, y); hi = max(hi, y); }
-    const y = max(hi + 0.035, 0.115), m = kind === 'fog' ? MAKE.bank(u, [[best[0] - r, best[1] - r * 0.3, r * 0.7], [best[0], best[1], r], [best[0] + r, best[1] + r * 0.4, r * 0.6]], k + 3) : MAKE.cell(r, u, { deep: y - lo * 0.9, kind, seed: k + 3 }); m.position.set(best[0], kind === 'fog' ? hi + 0.004 : y, best[1]); m.userData.at = best; g.add(m); }
+    const y = max(hi + 0.035, 0.115), m = kind === 'fog' ? yield* MAKE.bank(u, [[best[0] - r, best[1] - r * 0.3, r * 0.7], [best[0], best[1], r], [best[0] + r, best[1] + r * 0.4, r * 0.6]], k + 3) : yield* MAKE.cell(r, u, { deep: y - lo * 0.9, kind, seed: k + 3 }); m.position.set(best[0], kind === 'fog' ? hi + 0.004 : y, best[1]); m.userData.at = best; g.add(m); }
   return g.children.length ? g : null;
 }
 // (its one shader, out of sight: made with the menu)
