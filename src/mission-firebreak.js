@@ -63,10 +63,12 @@ export class Firebreak extends Veil {
   }
   spot(s, up = 0, out = new THREE.Vector3()) { this.here(s.x, s.z, 0, out); out.y = this.land(out.x, out.z) + up; return out; }
   begin(n) {
-    if (!this.lit) { this.lit = true; this.thing('temple')?.people?.(1); this.thing('temple')?.lamps?.(1); this._light(); } if (!this.boats.length) this._boats(n); if (n >= 2) for (const b of this.boats) b.home = true; void n;
+    if (!this.lit) { this.lit = true; this.thing('temple')?.people?.(1); this.thing('temple')?.lamps?.(1); this._light(); for (const [x, z, k] of [[FIRST + 420, -700, 0.9], [FIRST + 700, 250, 1.1], [FIRST + 380, 900, 0.8], [FIRST + 1100, -200, 1]]) { this.here(x, z, 0, _v); _v.y = this.land(_v.x, _v.z) + 2; this.C.scars?.columns?.add?.(_v, k, 1500, this.C.now - 160); } } if (!this.boats.length) this._boats(n); if (n >= 2) for (const b of this.boats) b.home = true; void n;
   }
   // ---- the fire: eight pieces of front, each some six flames wide, that walk to the line and die on it where it is wet
-  _light() { const F = this.thing('fires'); if (!F) return; for (const s of this.segs) if (!s.out && !s.fires) s.fires = Array.from({ length: 7 }, (_, k) => { const z = s.z + (k - 3) * STEP / 7, q = this.map(this.here(s.fx, z, 0, _v), {}); const f = F.put({ x: q.x, z: q.z, y: this.land(_v.x, _v.z) - 6, wide: 34 + 10 * (k % 3), high: 38 + 16 * ((k * 5) % 3), smoke: k % 3 === 1 ? 3 : 0 }); f.k = 1; return { f, dz: z, back: ((k * 7) % 5) * 22 }; }); }
+  _light() { const F = this.thing('fires'); if (!F) return; for (const s of this.segs) if (!s.out && !s.fires) s.fires = Array.from({ length: 7 }, (_, k) => { const z = s.z + (k - 3) * STEP / 7, q = this.map(this.here(s.fx, z, 0, _v), {}); const f = F.put({ x: q.x, z: q.z, y: this.land(_v.x, _v.z) - 6, wide: 34 + 10 * (k % 3), high: 38 + 16 * ((k * 5) % 3), smoke: k % 3 === 1 ? 3 : 0 }); f.k = 1; return { f, k, dz: z, back: ((k * 7) % 5) * 7 }; }); }
+  // where the front stands at a flame: one line from piece to piece, not eight steps
+  _x(s, k) { const u = (k - 3) / 7, o = this.segs[s.i + Math.sign(u)]; return s.fx + (o && !o.out && u ? (o.fx - s.fx) * Math.abs(u) : 0); }
   _front(dt) {
     const F = this.thing('fires'), run = this.phase === 1; if (F && !this.segs.some(s => s.fires)) this._light(); let near = 1e9;
     for (const s of this.segs) {
@@ -76,7 +78,7 @@ export class Firebreak extends Veil {
       if (s.through && s.wet >= 1) { s.out = true; this.tell.toast('It is out again', 'good'); continue; }
       if (!s.at && s.fx <= FOOT + 60) { s.at = true; s.fx = FOOT; s.v = 0; this.steps++; s.out = true; s.k = 1.2; this.tell.leaked(); if (this.facts.failed) return; }
       if (!s.wet && !s.through) near = Math.min(near, s.fx - s.x);
-      if (s.fires && (s.move = (s.move ?? 0) - dt) <= 0) { s.move = 0.12; for (const q of s.fires) { const m = this.map(this.here(s.fx + q.back, q.dz, 0, _v), {}); q.f.x = m.x; q.f.z = m.z; q.f.y = this.land(_v.x, _v.z) - 6; q.f.k = 1; } }
+      if (s.fires && (s.move = (s.move ?? 0) - dt) <= 0) { s.move = 0.12; for (const q of s.fires) { const m = this.map(this.here(this._x(s, q.k) + q.back, q.dz, 0, _v), {}); q.f.x = m.x; q.f.z = m.z; q.f.y = this.land(_v.x, _v.z) - 6; q.f.k = 1; } }
       else if (!F && (s.st = (s.st ?? 0) - dt) <= 0) { s.st = 0.35; this.here(s.fx, s.z + (Math.random() - 0.5) * STEP, 0, _v); _v.y = this.land(_v.x, _v.z) + 6; if (this.far(_v) < 5000) this.smoke(_v, 2); }
     }
     this.near = near;
