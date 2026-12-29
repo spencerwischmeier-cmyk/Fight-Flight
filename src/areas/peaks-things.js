@@ -7,7 +7,8 @@ import { foot } from './peaks-things-foot.js';
 import { underledge, overwater } from './peaks-things-ledge.js';
 import { monastery } from './peaks-things-bells.js';
 import { ironside, ropeway } from './peaks-things-rope.js';
-export const PARTS = { foot: kit => foot(kit, kit.line), underledge, overwater, bells: monastery, ironside, ropeway };
+import { halt } from './peaks-things-halt.js';
+export const PARTS = { foot: kit => foot(kit, kit.line), underledge, overwater, bells: monastery, halt, ironside, ropeway };
 export function* build(kit) { yield* ready(kit); for (const f of Object.values(PARTS)) { yield* f(kit); yield; } }
 // the systems the places lean on
 export function* ready(kit) {
