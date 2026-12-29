@@ -58,14 +58,14 @@ void main() {
     stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
     // (its floor past the dock: broken stone trodden into mud and soot, darker where they drive, and water standing in every hollow of it. Before, dry orange sand)
     float pool9 = 0.0; if (vWay.z > 0.5) { float low9 = 0.62 * textureLod(uNoise, p / 143.0 + 0.2, max(lod9 - 7.1, 0.0)).r + 0.38 * textureLod(uNoise, p.yx / 37.0, max(lod9 - 5.2, 0.0)).g, way9 = vWay.y - 70.0 * (textureLod(uNoise, vec2(s / 1100.0, 0.7), 0.0).g - 0.5);
-      pool9 = smoothstep(0.478, 0.452, low9 + 0.03 * (fine - 0.5)); stone = mix(stone, vec3(0.110, 0.098, 0.082) * (0.55 + 0.9 * fine), 0.6) * (0.62 + 0.55 * smoothstep(0.46, 0.60, low9)) * (1.0 - 0.30 * smoothstep(30.0, 12.0, abs(way9))); stone *= 1.0 - 0.55 * smoothstep(0.52, 0.47, low9); }
+      pool9 = smoothstep(0.440, 0.424, low9 + 0.02 * (fine - 0.5)); stone = mix(stone, vec3(0.110, 0.098, 0.082) * (0.55 + 0.9 * fine), 0.6) * (0.62 + 0.34 * smoothstep(0.42, 0.62, low9)) * (1.0 - 0.30 * smoothstep(30.0, 12.0, abs(way9))); stone *= 1.0 - 0.36 * smoothstep(0.53, 0.43, low9 + 0.05 * (fine - 0.5)); }
     vec3 N = normalize(Ng + cut * 1.05 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
     vec3 lamp9 = lit * 1.32 / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.56, smoothstep(26.0, 105.0, up1)) * (0.66 + 0.66 * smoothstep(0.08, 0.80, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
     // (the day comes in at the two ends and goes along the walls: it finds every edge that stands out to it. Laid on evenly it made them pink felt)
     lamp9 *= 1.0 + 0.7 * smoothstep(930.0, 1300.0, s); vec3 out9 = normalize((s > 1700.0 ? OUT_AT : IN_AT) - vWorld), day9 = mix(uDayIn, vec3(dot(uDayIn, vec3(0.3, 0.5, 0.2))), 0.35) * (day * (0.26 + 2.3 * max(dot(N, out9), 0.0)));
-    col = stone * (lamp9 * lean + day9) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; if (pool9 > 0.0) { float f9 = 0.03 + 0.97 * pow(1.0 - abs(rd.y), 4.0); col = mix(col, stone * (lamp9 + day9) * 0.25 + (lamp9 * 0.17 + uDayIn * day * 0.55) * f9, pool9); } lit = lamp9;
+    col = stone * (lamp9 * lean + day9) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; if (pool9 > 0.0) { float f9 = 0.03 + 0.97 * pow(1.0 - abs(rd.y), 4.0); col = mix(col, stone * (lamp9 + day9) * 0.40 + (lamp9 * 0.30 + uDayIn * day * 0.55) * f9, pool9); } lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   }
   // (and round the great furnace where the nave ends the air itself is alight: that is what he flies at)
