@@ -40,7 +40,7 @@ const WOODS = /* glsl */`
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
       float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
       leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
-      leafy = mix(mix(${v3(FLOOR)} * floor1, vec3(0.062, 0.066, 0.046) * (0.35 + 1.3 * fine), bare5), leafy, roof);      // (where it is too steep for needles to lie there is mossy stone: they were hair on it, combed downhill)
+      leafy = mix(mix(${v3(FLOOR)} * floor1, vec3(0.058, 0.060, 0.044) * (0.35 + 1.3 * fine) * (bare5 > 0.0 && metres < 2.0 ? clamp(1.0 + 1.5 * (textureLod(uNoise, vec2(p.x + p.y, vWorld.y) / 13.0, lodAt(13.0)).g - 0.5) + 1.3 * (textureLod(uNoise, vec2(p.x + p.y, vWorld.y) / 3.7 + 0.3, lodAt(3.7)).r - 0.5), 0.3, 1.8) : 1.0), bare5), leafy, roof);      // (where it is too steep for needles to lie there is mossy stone: they were hair on it, combed downhill)
       reach5 = mix(1.0, mix(lit5, 0.62, far5), roof);
       lean5 = (vec3(n5.x * 1.35, 0.85, n5.y * 1.35) - Ng * (1.0 - 0.55 * far5)) * roof;
       // where woods grow it is trees or the ground between them, and never half of each

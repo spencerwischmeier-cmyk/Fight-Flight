@@ -304,7 +304,7 @@ function padded(x, z, h) {
 }
 // the line's bed, as RAIL's LINE.ground asks for it, but in rock as rock is cut: steep walls beside it above and below, no plane that runs up a mountain; and over a tunnel a nose of rock, not a block
 const _b = {}, NINE = LINE.kinds.find(k => k.id === 'nine'), HARP = LINE.kinds.find(k => k.id === 'harp');
-const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever)
+const steeper = e => (e > 46 ? 15.84 + 2.64 * (e - 46) : e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutting runs up a mountain for ever; but one that grew steeper and steeper stood six hundred metres high in two squares, and its edge on the sky was a comb: round 38)
 // (every slope begins softly: a corner between level ground and a wall is the teeth of a saw in a net of twenty metres)
 const goesUp = e => (e < 30 ? e * e * 0.055 : 49.5 + (e - 30) * 3.3), goesDown = e => (e < 20 ? e * e * 0.0575 : 23 + (e - 20) * 2.3);
 function onLine(x, z, h) {
