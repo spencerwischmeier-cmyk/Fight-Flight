@@ -185,7 +185,7 @@ layout(location = 1) out vec4 fragDist;     // how far away the cloud in this pi
 uniform vec3 uSunE;            // sunlight at cloud height
 uniform vec3 uAmbTop, uAmbBot;
 uniform sampler2D uGrain;      // blue noise, 64 x 64 (sky-grain.js)
-uniform float uFrame, uHazeK, uHazeB, uRush, uIn;      // (uIn: how far the camera itself is inside a cloud, 0 to 1: World._still)      // (uHazeB: the haze at sea level, a metre: World.haze; uHazeK: the older number, not read any more)
+uniform float uFrame, uHazeK, uHazeB, uRush, uIn, uWall;      // (uIn: how far the camera itself is inside a cloud, 0 to 1: World._still)      // (uHazeB: the haze at sea level, a metre: World.haze; uHazeK: the older number, not read any more)
 ` + AIR_GLSL + /* glsl */`
 uniform vec3 uShake;           // a view that holds still (World._still): this frame's place inside the pixel (xy) and how much finer the noise is read (z)
 uniform float uCeiling;        // the tallest cloud this sky has anywhere, in metres above its lowest: no ray need look higher
@@ -339,7 +339,7 @@ void main() {
   // stretch counts for no more than the part of it that lies in the layer. So all rays through a thin bank cross as much of it as they should, whatever
   // place they began at: with the whole march shifted by one uneven bit, thin mist was a wood of little fir trees until many frames had been blended.
   // (and in the mist on the sea, from its top down, a few rays more with every metre: in there all is grey and the finer looks found nothing: 65 reads a pixel. And high sunlight on far cloud)
-  bool below = look.z > 0.33 && ro.y < (MIST ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
+  bool below = look.z > 0.33 && uWall < 0.5 && ro.y < (MIST ? low + uCeiling * (0.15 + 0.65 * jitter) : low); float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
  
   bool deck = look.z > 0.33 && !MIST; float base1 = look.w <= 0.0 && !MIST ? 2.6 * (1.0 - smoothstep(600.0, 2600.0, ro.y - low)) : 0.0;      // (the day's haze lies under the clouds and as high as their feet: miles off those fade into it. Dark to the last, they ended over the bright horizon in a line cut with a knife)
   float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
@@ -399,13 +399,15 @@ void main() {
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * dim1, sun = ph0 * (1.0 - 0.65 * mild1 * toward) * exp(-dim * (1.0 - 0.55 * mild1)) + ph1 * exp(-dim * 0.30) + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
       float mass = saturate(w.g * 2.5 - 0.55);      // (a great cloud's face is one broad thing: shallower folds than a small heap has, and light thrown back into them from all that is lit across from them)
-      sun *= 1.0 - (fold1 * (1.0 - 0.05 * lod) * (1.0 - 0.10 * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.52, 0.94 + 0.08 * soft1 - 0.04 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      sun *= 1.0 - (fold1 * (1.0 - 0.05 * lod) * (1.0 - (0.10 + 0.32 * uWall) * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.52, 0.94 + 0.08 * soft1 - 0.04 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
       sun *= mix(1.0, mix(0.30 + 0.25 * hs, 1.0, smoothstep(0.10, 0.90, w.r)), rim1);
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
       vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + ambE;
       amb *= 1.0 + lumps * (smoothstep(lump0, lump0 + 0.42, sd.z) - 0.5) * (1.0 + 1.1 * uDrift.z * smoothstep(0.35, 0.0, hr));      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
+      // (uWall: a front that stands, seen from its clear side: nobody is under it, however low he flies. Lit as a deck's underside is, by the map alone, it was a quilt of pale blots. And a cloud's broad sides take the sun or turn from it, not only its knobs. Round 38)
+      if (uWall > 0.5) sun *= clamp(0.95 + 3.2 * slant, 0.30, 1.15);
       if (deck && !below) amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.42, 1.32, smoothstep(0.15, 0.95, hr)) * clamp(1.0 + 5.5 * slant, 0.38, 2.3); else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
