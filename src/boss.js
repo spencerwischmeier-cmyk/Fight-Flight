@@ -41,6 +41,8 @@ export const BOSSES = {
 const MORE = { patience: { station: { bow: 52, up: 130, fills: 0.54 }, mid: 44, loop: 'tracksLoop', end: [{ s: 6, still: true, from: [1.45, 0.42, -1.25], look: [0, 0.18, 0.1], fov: 54 }] } };
 
 // What a step is still worth, 1 to 0: the parts it is about, the most hurt first, as many as have to go. (So every hit moves the bar.)
+// a point of the world in its own metres (one that bends has its own way of telling them: src/keeper.js)
+const own = (F, v) => F.toOwn ? F.toOwn(v) : v.applyMatrix4(F.inv);
 const _left = [];
 export function stepLeft(F, st) {
   if (st.left) return clamp(st.left(F));
@@ -141,17 +143,27 @@ export class Stage {
       for (const side of [right, -right]) {
         const h = F.heading - side * S.bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up; let lo = 0.35 * this.T.half[2], hi = 9 * this.T.half[2];
         for (let i = 0; i < 16; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, this.view === 'cockpit') > S.fills * OFF) lo = D; else hi = D; }
-        const D = Math.max(lo, NEAREST); let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); best = { a: -side * S.bow * DEG, D, y }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid) break;
+        const D = Math.max(lo, NEAREST); let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); if (!best || land < best.land) best = { a: -side * S.bow * DEG, D, y, land }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid && !this.T.walls) break;
       }
+      if (this.T.walls && C.landBetween) best = this._between(S, right, aspect) ?? best;
       f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
     }
     const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (S.aim ?? this.T.mid ?? 0) + F.pos.y;
-    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, this.T.walls ? -0.3 : -0.12, this.T.walls ? 0.22 : 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+  }
+  // Between mountains the place that was meant may lie behind a ridge: of some thirty round about, the one from which most of it is seen, with free air before his nose
+  _between(S, right, aspect) {
+    const F = this.F, C = game.combat, T = this.T, G = C.ground, seat = this.view === 'cockpit', eye = _d.clone(), at = _d.clone(); let best = null, most = -1;
+    for (const bow of [S.bow, S.bow + 20, S.bow - 16, S.bow + 42, S.bow + 66]) for (const side of [right, -right]) for (const more of [0, 130, 280]) {
+      const h = F.heading - side * bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up + more; let lo = 0.35 * T.half[2], hi = 9 * T.half[2]; for (let i = 0; i < 10; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, seat) > S.fills * OFF) lo = D; else hi = D; }
+      const D = Math.max(lo, NEAREST); eye.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); const free = eye.y - (G?.(eye.x, eye.z) ?? 0); let k = -1.6 * more / 280 - 0.012 * Math.abs(bow - S.bow) - (free < 130 ? 3 : 0); for (let i = 0; i < T.tips.length; i++) { F.world(T.tips[i], at, 0); at.y += 12; if (!C.landBetween(eye, at)) k += 8 / T.tips.length; } for (const u of [0.15, 0.3, 0.45, 0.6]) if ((G?.(eye.x - dx * D * u, eye.z - dz * D * u) ?? 0) > eye.y - 60) k -= 1.5;
+      if (k > most) { most = k; best = { a: -side * bow * DEG, D, y, land: 0, sees: k }; }
+    } return best;
   }
   // In the seconds after it, hands off the stick, he does not fly into the thing he was put before: his nose comes up in time. Whoever has the stick in his hand flies himself. (main.js, while `peace` runs)
   eased(input) {
     const F = this.F, f = game.flight; if (!F?.busy || !f || Math.hypot(input.x, input.y) > 0.12) return input; const o = this.own ??= {}; Object.assign(o, input); let hit = false;
-    for (let t = 0.5; t < 2.7 && !hit; t += 0.3) { _a.copy(f.pos).addScaledVector(f.forward, f.speed * t).addScaledVector(F.vel, -t).applyMatrix4(F.inv); hit = F.S.solid(_a.x, _a.y, _a.z, 30 / (F.S.scale ?? 1)); }
+    for (let t = 0.5; t < 2.7 && !hit; t += 0.3) { own(F, _a.copy(f.pos).addScaledVector(f.forward, f.speed * t).addScaledVector(F.vel, -t)); hit = F.S.solid(_a.x, _a.y, _a.z, 30 / (F.S.scale ?? 1)); }
     if (!hit && !(this.lifts > 0)) return o; this.lifts = hit ? 0.3 : this.lifts - 1 / 60; o.level = false; o.y = 0.8; return o;
   }
   // where the eye of the film is this moment
@@ -166,6 +178,8 @@ export class Stage {
       const P = game.flight.pos; _d.subVectors(F.pos, P); const d = _d.length() || 1, back = back0 * (1 + 0.16 * k); _d.divideScalar(d); _c.crossVectors(_d, UP).normalize();
             const wide = Math.abs(Math.cos(F.heading) * _d.z + Math.sin(F.heading) * _d.x), size = 2 * (L * Math.sqrt(1 - wide * wide) + this.T.half[0] * wide), span = Math.atan(size / 2 / (d + back)) * 2 / (s.fill * (1 - 0.10 * k)); fov = clamp(2 * Math.atan(Math.tan(span / 2) / Math.max(aspect, 0.8)) / DEG, 1.6, 50);
       const low = back * Math.tan(fov * DEG / 2); f.eye.copy(P).addScaledVector(_d, -back).addScaledVector(_c, -low * Math.max(aspect, 0.8) * (0.62 - 0.22 * k)); f.eye.y += low * 0.42 - back * ((this.T.mid ?? 0) + this.T.half[1] * 0.12) / (d + back); _p.copy(f.eye).addScaledVector(_d, d + back); _p.y = F.pos.y + (this.T.mid ?? 0) + this.T.half[1] * 0.12; _p.x = F.pos.x; _p.z = F.pos.z;          // (his aircraft low in the picture and a little to one side, sliding across it)
+    } else if (s.own) {          // (one the ship itself knows: src/keeper.js, `shot`)
+      fov = F.shot(s, k, f.eye, _p, cut) ?? fov; if (aspect < 1) fov = Math.min(84, fov * 1.25);
     } else if (s.man && F.watched?.(_p)) {
       // (one who stands in it and stays: the eye beside him, over the water, going from one place to the other)
       _a.fromArray(s.from).lerp(_b.fromArray(s.to ?? s.from), k * k * (3 - 2 * k)); f.eye.set(_p.x + (_a.x * c + _a.z * n) * W, (F.water ?? 0) + _a.y * W, _p.z + (-_a.x * n + _a.z * c) * W); f.eye.y = Math.max(f.eye.y, Math.max(0, game.combat?.ground?.(f.eye.x, f.eye.z) ?? 0) + 6); _p.y += (s.look?.[1] ?? 0) * W; if (aspect < 1) fov = Math.min(84, fov * 1.25);
@@ -223,6 +237,7 @@ export class Stage {
   _stop() { const F = this.F; if (F) { F.hush = 0; F.lampsOut = false; } this.b = null; if (this.look) this.look.rays.count = 0; }
   _aimBlow(dt) {
     const b = this.b, F = this.F, P = game.combat.player; F.world(F.S.scale ? _a.fromArray(b.B.from).divideScalar(F.S.scale).toArray() : b.B.from, b.from, 0);
+    if (b.B.kind === 'ship') { F.aims(b, dt); return; }
     if (b.B.kind === 'flood' || b.B.kind === 'sky') { b.way = Math.atan2(-(P.pos.x - F.pos.x), -(P.pos.z - F.pos.z)); return; }
     if (b.B.kind === 'side') { _a.subVectors(P.pos, F.pos); b.side = _a.dot(_b.set(Math.cos(F.heading), 0, -Math.sin(F.heading))) < 0 ? -1 : 1; return; }
     _a.copy(P.pos).addScaledVector(P.vel, 0.35).sub(b.from).normalize(); const c = Math.cos(b.B.cone * DEG), d = _a.dot(F.fwd); if (d < c) { _b.copy(_a).addScaledVector(F.fwd, -d).normalize(); _a.copy(F.fwd).multiplyScalar(c).addScaledVector(_b, Math.sqrt(1 - c * c)); }          // (it cannot be swung further round than this: behind it he is safe)
@@ -230,13 +245,13 @@ export class Stage {
   }
   // can it be brought to bear on him now?
   _bears() {
-    const F = this.F, B = this._next(), P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) - (B.kind === 'flood' || B.kind === 'sky' ? 500 : 0) || F.dist < (this.T.blow.by ? 330 : 500) || P.dead || (F.canBlow && !F.canBlow())) return false; if (B.kind === 'flood' || B.kind === 'sky') return true; _a.subVectors(P.pos, F.pos).normalize();
+    const F = this.F, B = this._next(), P = game.combat.player; if (!B || F.dist > (B.reach ?? 6500) - (B.kind === 'flood' || B.kind === 'sky' ? 500 : 0) || F.dist < (this.T.blow.by ? 330 : 500) || P.dead || (F.canBlow && !F.canBlow())) return false; if (F.bears) { const k = F.bears(B); if (k != null) return k; } if (B.kind === 'flood' || B.kind === 'sky') return true; _a.subVectors(P.pos, F.pos).normalize();
     if (B.kind === 'side') return Math.abs(_a.y) < 0.55 && Math.abs(_a.dot(F.fwd)) < 0.8; return _a.dot(F.fwd) > Math.cos((B.cone - 12) * DEG);
   }
   // where he stands in the fan of a broadside: -1 (first to be swept) to 1; his height over the plane of it, and how much of that is still in it
   _fan(p) {
     const F = this.F, L = this.T.half[2] * 0.9, s = Math.sin(F.heading), c = Math.cos(F.heading), dx = p.x - F.pos.x, dz = p.z - F.pos.z, out = Math.abs(dx * c - dz * s), along = dx * s + dz * c; let lo = -1.2, hi = 1.2;
-    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + this.T.blow.from[1]), room: 150 + 0.15 * out };
+    for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2; if (u * L + out * Math.tan(u * 0.95) < along) lo = u; else hi = u; } return { u: (lo + hi) / 2, out, high: p.y - (F.pos.y + (this.b?.B ?? this.T.blow).from[1]), room: 150 + 0.15 * out };
   }
   _hit(share, why) {
     const b = this.b, C = game.combat, P = C.player; if (b.hit || P.dead) return; b.hit = true; const easy = { easy: 0.8, normal: 1, hard: 1.1 }[C.level?.id] ?? 1;
@@ -249,6 +264,7 @@ export class Stage {
       if (B.kind !== 'line' || b.t < b.wait - B.fix) this._aimBlow(dt); else { if (!b.fixed) { b.fixed = true; game.sound?.beep?.(1180, 0.08, 0.14); emit('boss', 'fixed', this); } const d = _c.copy(b.dir); this._aimBlow(0); b.dir.copy(d); }
       if (b.t >= b.wait) { b.stage = 'fire'; b.t = 0; play('bossBlast', F.pos, 1, 9000, { lag: 0 }); F.lampsOut = false; game.rig?.knock?.(0.025 * clamp(1.5 - F.dist / 7000, 0.3, 1)); game.haptics?.pulse?.(1, 0.8, B.kind === 'side' ? 3800 : 700); F.fired?.(B.kind, b.way); emit('boss', 'fire', this); }
     } else if (b.stage === 'fire') {
+      if (B.kind === 'ship') { if (!F.burns(b, dt, this)) this._over(); return; }
       if (B.kind === 'line') {
         F.world(F.S.scale ? _a.fromArray(B.from).divideScalar(F.S.scale).toArray() : B.from, b.from, 0); if (b.t < 0.5) { _a.subVectors(P.pos, b.from); const s = _a.dot(b.dir); if (s > 0 && _a.addScaledVector(b.dir, -s).length() < B.wide + 0.006 * s) this._hit(B.share ?? 70); }
         if (b.t > 1.5) this._over();
@@ -298,7 +314,7 @@ export class Stage {
     if (this.film?.glimpse) void 0; else if (this.film) this._filmStep(real); else if (this.peace > 0) { this.peace -= dt; P.invuln = Math.max(P.invuln, Math.min(0.3, this.peace)); }
     if (F.phase === 'falling' && !this.falling) this.fall();
     // how near he is to its skin, metres; under it, its shadow
-    _a.copy(P.pos).applyMatrix4(F.inv).multiplyScalar(F.S.scale ?? 1); const h = this.T.half, off = Math.hypot(Math.max(0, Math.abs(_a.x) - h[0]), Math.max(0, Math.abs(_a.y) - h[1]), Math.max(0, Math.abs(_a.z) - h[2])); this.off = off; this.near += (smooth(1500, 60, off) * (F.up ? 1 : 0.5) - this.near) * Math.min(1, dt * 3);
+    own(F, _a.copy(P.pos)).multiplyScalar(F.S.scale ?? 1); const h = this.T.half, off = Math.hypot(Math.max(0, Math.abs(_a.x) - h[0]), Math.max(0, Math.abs(_a.y) - h[1]), Math.max(0, Math.abs(_a.z) - h[2])); this.off = off; this.near += (smooth(1500, 60, off) * (F.up ? 1 : 0.5) - this.near) * Math.min(1, dt * 3);
     this._shade(F); const sun = game.world?.atmo?.sunDir ?? game.atmo?.sunDir ?? UP, dark = 1 - (MOMENT.bigAt?.(P.pos.x, P.pos.y, P.pos.z, sun) ?? (_a.y < 0 && Math.abs(_a.x) < h[0] && Math.abs(_a.z) < h[2] ? 0.3 : 1)); this.under += (dark - this.under) * Math.min(1, dt * 4);
     if (this.dread > 0 && this.b?.stage !== 'gather') this.dread = Math.max(0, this.dread - real * 0.55); const burns = this.b?.stage === 'fire' && this.b.B.kind === 'sky' && this.b.t < 3.2; this.blaze += ((burns ? 0.75 + 0.25 * Math.sin(this.b.t * 23) * Math.sin(this.b.t * 9) : 0) - this.blaze) * Math.min(1, real * (burns ? 9 : 2)); if (this.T.guard) this._guard(dt, F, P);
     this._dim((1 - 0.24 * this.under - 0.10 * this.near) * (1 - 0.36 * this.dread) + 0.9 * this.blaze);
@@ -308,7 +324,7 @@ export class Stage {
   // By night nobody sees its side in time. Where he will be in a moment is asked of its shape: under two seconds the display and the voice say so (main.js reads `close`), and in the last one the hot air that stands over it, or beside it,
   // lifts or turns his jet the shortest way that is clear. Whoever holds on is still lost.
   _guard(dt, F, P) {
-    const f = game.flight; if (P.dead || !F.up || this.film || !f?.forward) { this.close = 0; return; } const K = F.S.scale ?? 1, v = Math.max(120, f.speed), hits = (dir, t, pad) => { _a.copy(f.pos).addScaledVector(dir, v * t).addScaledVector(F.vel, -t).applyMatrix4(F.inv); return F.S.solid(_a.x, _a.y, _a.z, pad / K); };
+    const f = game.flight; if (P.dead || !F.up || this.film || !f?.forward) { this.close = 0; return; } const K = F.S.scale ?? 1, v = Math.max(120, f.speed), hits = (dir, t, pad) => { own(F, _a.copy(f.pos).addScaledVector(dir, v * t).addScaledVector(F.vel, -t)); return F.S.solid(_a.x, _a.y, _a.z, pad / K); };
     if ((this.closeT -= dt) <= 0) {
       this.closeT = 0.05; let t = 0; if (this.off < v * 2.1) for (let q = 0.12; q <= 1.9 && !t; q += 0.12) if (hits(f.forward, q, 9)) t = q; this.close = t; this.way = 0;
       if (t && t < 1.35) { const flat = Math.hypot(f.forward.x, f.forward.z) || 1e-3; for (const a of [0.22, 0.4, 0.62, 0.9]) { for (const w of [1, 2, 3]) { const c = Math.cos(a), s = Math.sin(a), h = w === 2 ? a : -a; if (w === 1) { const u = Math.min(1.45, Math.asin(clamp(f.forward.y, -1, 1)) + a); _d.set(f.forward.x / flat * Math.cos(u), Math.sin(u), f.forward.z / flat * Math.cos(u)); } else _d.set(f.forward.x * Math.cos(h) + f.forward.z * Math.sin(h), f.forward.y, -f.forward.x * Math.sin(h) + f.forward.z * Math.cos(h)); void c; void s; let free = true; for (let q = 0.24; q <= 1.6 && free; q += 0.18) if (hits(_d, q, 14)) free = false; if (free) { this.way = w; break; } } if (this.way) break; } this.way ||= 1; }
@@ -428,7 +444,7 @@ export class Stage {
     const F = this.F, C = game.combat, g = hud.g; this.leading = false; if (this.lesser || !F.up || F.asleep || C.player.dead || this.film) return; const seen = this.share(camera.position, camera.quaternion, Math.tan(camera.fov * DEG / 2), camera.aspect);
     if (seen > 0.05) { this.lostT = now; this.leadWay = 0; return; } if (now < (this.lostT ?? 0)) this.lostT = now; if (now - (this.lostT ?? 0) < 0.12) return; this.leading = true;
     // (beside him or behind him: to the left or to the right edge, the shorter way round, and it stays with that side; only what is right over him or right under him is shown so)
-    const W = hud.w, H = hud.h, tall = H > W; _p.copy(F.pos).setY(F.pos.y + (this.T.mid ?? 0)).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert()); const side = _p.z > 0 || Math.abs(_p.x) > Math.abs(_p.y) * 0.8, s = this.leadWay && Math.abs(_p.x) < 0.35 * Math.hypot(_p.x, _p.z) ? this.leadWay : _p.x < 0 ? -1 : 1; if (side) this.leadWay = s;
+    const W = hud.w, H = hud.h, tall = H > W; _p.copy(F.leadAt ?? F.pos).setY((F.leadAt ?? F.pos).y + (this.T.mid ?? 0)).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert()); const side = _p.z > 0 || Math.abs(_p.x) > Math.abs(_p.y) * 0.8, s = this.leadWay && Math.abs(_p.x) < 0.35 * Math.hypot(_p.x, _p.z) ? this.leadWay : _p.x < 0 ? -1 : 1; if (side) this.leadWay = s;
     const x = side ? W / 2 + s * (tall ? W * 0.34 : Math.min(W * 0.215, 230)) : W / 2, y = side ? H * (tall ? 0.42 : 0.44) : _p.y > 0 ? H * 0.27 : H * (tall ? 0.62 : 0.60), a = side ? (s > 0 ? 0 : Math.PI) : _p.y > 0 ? -Math.PI / 2 : Math.PI / 2, beat = (now * 1.6) % 1, n = (F.dist / 1852).toFixed(1); if (n !== this.leadN) { this.leadN = n; this.leadSays = `${this.name.toUpperCase()}  ${n}`; }
     g.save(); g.translate(x, y); g.rotate(a); for (let i = 0; i < 3; i++) { const o = i * 15 - 15, on = 1 - Math.min(1, Math.abs(beat * 3.4 - 0.2 - i)); g.globalAlpha = 0.45 + 0.55 * on; g.beginPath(); g.moveTo(o + 14, 0); g.lineTo(o - 4, -18); g.lineTo(o - 12, -18); g.lineTo(o + 5, 0); g.lineTo(o - 12, 18); g.lineTo(o - 4, 18); g.closePath(); g.lineWidth = 3.4; g.strokeStyle = 'rgba(12,8,8,0.7)'; g.stroke(); g.fillStyle = '#ff5c4d'; g.fill(); } g.restore();
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 13px 'Saira', system-ui, sans-serif"; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.7)'; const half = g.measureText(this.leadSays).width / 2 + 14, tx = Math.min(W - half, Math.max(half, x)), ty = y + 33; g.strokeText(this.leadSays, tx, ty); g.fillStyle = '#ffe9d2'; g.fillText(this.leadSays, tx, ty); g.restore();
@@ -441,7 +457,8 @@ export class Stage {
   // what is about to be fired, drawn where it will be: a lane down its line, or the slice of the sky the broadside will fill; what to do, and how long there is
   _mark(hud, camera, now, b) {
     const g = hud.g, B = b.B, F = this.F, W = hud.w, H = hud.h, left = b.stage === 'gather' ? Math.max(0, b.wait - b.t) : 0, hot = b.fixed || b.stage === 'fire', blink = Math.sin(now * (hot ? 34 : 14)) > -0.3; g.save(); g.lineJoin = 'round'; let inIt = false;
-    if (B.kind === 'line') {
+    if (B.kind === 'ship') inIt = F.marksBlow(b, g, hud, camera, hot, blink);
+    else if (B.kind === 'line') {
       const P = game.combat.player.pos; _a.subVectors(P, b.from); const s = Math.max(0, _a.dot(b.dir)); _b.copy(b.from).addScaledVector(b.dir, s); if (B.plane) _b.y = P.y; inIt = _b.distanceTo(P) < B.wide + 0.006 * s && s > 0;
       _c.subVectors(_b, camera.position); if (hot && blink) { g.strokeStyle = '#ff5c4d'; g.lineWidth = 2.2; for (const k of [-1, 1]) { _d.crossVectors(b.dir, _c).normalize().multiplyScalar(k * B.wide); g.beginPath(); let pen = false; for (const f of [0.02, 0.12, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92]) { const p = hud._project(_p.copy(b.from).addScaledVector(b.dir, s * f).add(_d), camera); if (p.front) { if (pen) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); } }
     } else if (B.kind === 'flood' || B.kind === 'sky') {
