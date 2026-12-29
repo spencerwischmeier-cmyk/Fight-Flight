@@ -22,7 +22,7 @@ export const BELLS = {
   through: { one: 'A glider', many: 'gliders', row: 'Gliders landed', why: 'The line has turned back' },
   hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They cannot hurt you, but the mountain can.' },
   goal: { island: 'Nine Bells', reach: 5200 },
-  start: { at: { ...B(-10900, 1300), y: 2350, toward: B(-9000, -2500) } },
+  start: { at: { ...B(-12400, -1400), y: 3260, toward: B(-7900, -3450) } },          // (over the ridge west of the monastery, with the whole line before him, up the snow to the saddle)
   calls: { lastLeak: 'b57Last', win: 'b57Win' },
   // the numbers of it, for each level
   night: {
@@ -43,25 +43,25 @@ export const BELLS = {
     },
     {
       goal: 'Stop the gliders: gun only', plan: 'Go where the bell rings, and stop the gliders with the gun', mood: 'low',
-      objective: { type: 'job' }, at: { ...B(-9200, -900), y: 2700, toward: B(-7600, -3500) },
+      objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2950, toward: B(-7400, -3700) },
       tips: [{ at: 9, say: 'v57Shadow' }, { at: 10, toast: 'Look for its shadow on the snow' }],
       done: { toast: 'The bells are quiet' }, rest: 0,
     },
     {
       goal: 'Show them the path', plan: 'Fly low over the dark posts, and show them the path', mood: 'low',
-      objective: { type: 'job' }, at: { ...B(-8900, -2300), y: 2650, toward: B(-7000, -3900) },
+      objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2900, toward: B(-7400, -3700) },
       start: { toast: 'The line has stopped', say: 'b57Stop' },
       done: { toast: 'They are walking again', say: 'b57Lit' }, rest: 0,
     },
     {
       goal: 'Stop the last gliders', plan: 'Shoot down their tugs before they let go, then the gliders', mood: 'boss',
-      objective: { type: 'job' }, at: { ...B(-8900, -2300), y: 2800, toward: B(-6500, -4000) },
+      objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2950, toward: B(-7400, -3700) },
       start: { toast: 'Tugs: these can be locked', say: 'v57Tugs' },
       done: { toast: 'The sky is empty' }, rest: 0,
     },
     {
       goal: 'The ninth bell', plan: false, mood: null,
-      objective: { type: 'job' }, at: { ...B(-8900, -2300), y: 2800, toward: B(-6500, -4000) },
+      objective: { type: 'job' }, at: { ...B(-11200, -1600), y: 2950, toward: B(-7400, -3700) },
     },
   ],
   plan: m => { const W = (i, d) => { const [x, z] = way(i); return [line[8][0] + x * d, line[8][1] + z * d]; }, N = m.night.waves.normal, half = line.slice(3, 13); void N;
