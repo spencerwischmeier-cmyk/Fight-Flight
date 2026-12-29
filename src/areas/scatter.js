@@ -333,7 +333,7 @@ export class Scatter {
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: A.drown?.(vertexShader) ?? vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
       const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (S.row === 4 ? 0.85 : crown ? 0.56 : 0.75)).toFixed(5), ...(S.row === 4 ? { MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown && !(S.row === 4 && per > 20) ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', defines: crown ? { CONIFER: 1, TILES: MANY, ...(A.mist ? { MISTY: (A.mistThick ?? 0.0042).toFixed(5), MISTHIGH: (A.mistHigh ?? 45).toFixed(1) } : {}) } : S.form === 'palm' ? { FRONDS: 1 } : {}, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
-      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
+      this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, frond: S.form === 'palm', wet: crown ? (S.row === 3 ? 1 : 2) : 0, bit: 1 << k, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
     list.forEach((s, k) => {
       const S = { ...(SHAPES[s.kind] ?? SHAPES.bush), ...(s.reach ? { reach: s.reach } : {}) }, size = s.size ?? [1, 2]; lay(s, k, S, s.per, size, S.reach, false);
@@ -357,9 +357,9 @@ export class Scatter {
       // (the patches of cells that lie in the picture, the nearest rings first)
       if (up < k.reach * (thrift && k.dark ? 0.5 : 0.92) && !(thrift && k.near)) for (let r = 0; r <= m && n < k.most; r++) for (let j = -r; j <= r && n < k.most; j++) for (let i = -r; i <= r && n < k.most; i += Math.abs(j) === r ? 1 : Math.max(1, 2 * r)) {
         const x = (i0 + i) * s, z = (j0 + j) * s, dx = Math.max(x - ex, ex - x - s, 0), dz = Math.max(z - ez, ez - z - s, 0); if (dx * dx + dz * dz > reach * reach || (k.wet && this._none(k.wet, x + s / 2, z + s / 2, s)) || this._bare(k.bit, x, z, s) || !this.land._seen(x, z, s, k.level)) continue;
-        if (dx * dx + dz * dz < 1.44e6) close = n + 1; const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
+        if (dx * dx + dz * dz < (k.wet ? 1.44e6 : 4.2e5)) close = n + 1; const t = k.tiles[n >> 1]; if (n++ & 1) { t.z = (i0 + i) * SIDE; t.w = (j0 + j) * SIDE; } else { t.x = (i0 + i) * SIDE; t.y = (j0 + j) * SIDE; }
       }
-      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { const m = k.wet ? close : n; k.dark.visible = m > 0 && !thrift; k.dark.geometry.instanceCount = m * SIDE * SIDE; }
+      k.body.visible = n > 0; k.out.value = reach; k.body.geometry.instanceCount = n * SIDE * SIDE; if (k.dark) { const m = k.wet || k.frond ? close : n;      /* (a palm's shadow is not seen past 650 metres) */ k.dark.visible = m > 0 && !thrift; k.dark.geometry.instanceCount = m * SIDE * SIDE; }
     }
   }
 }

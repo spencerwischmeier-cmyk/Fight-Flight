@@ -15,6 +15,8 @@ const AMBER = [1, 0.62, 0.28], PAINT = [
   ['vec3 frame = TH(vec2(hs, 2.2)) < 0.72 ? vec3(0.62, 0.62, 0.60)', 'vec3 frame = TH(vec2(hs, 2.2)) < 0.12 ? vec3(0.30, 0.30, 0.27)'],
   ['vec2 cell1 = rk < 0.5 ? vec2(0.30, 0.22)', 'vec2 cell1 = rk < 0.5 ? vec2(0.13, 0.85)'],
   ['alb = mix(alb, rk < 0.5 ? vec3(0.19, 0.185, 0.175)', 'alb = mix(alb, rk < 0.5 ? vec3(0.085, 0.062, 0.036)'],
+  // (tin that has lain in the rain for thirty years: sheets of every age side by side, rust along the seams and down from the ridge. Each roof was one flat colour, pink or green)
+  ['(rk > 2.5 ? 0.90 : 0.66) + (rk > 2.5 ? 0.20 :', '(rk > 2.5 ? 0.56 : 0.66) + (rk > 2.5 ? 0.78 :'], ['0.8 * smoothstep(0.50, 0.70, 0.6 * run + 0.4 * big1 + 0.10 * hs)', '0.86 * smoothstep(0.43, 0.60, 0.5 * run + 0.3 * big1 + 0.20 * one * close1 + 0.10 * hs)'],
   ['if (rk < 2.5 && TH(vec2(hs, 3.1)) > 0.55) {', 'if (rk < 2.5 && TH(vec2(hs, 3.1)) > 2.0) {'],
 ];
 export const PARTS = { falls, market, camp, strip, temple, works, life };

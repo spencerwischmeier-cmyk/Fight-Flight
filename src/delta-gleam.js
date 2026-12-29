@@ -48,4 +48,29 @@ export class Gleam {
     const n = this.n; this.mesh.visible = n > 0; this.mesh.geometry.instanceCount = n; if (n) { sent(this.a, n); sent(this.l, n); sent(this.m, n); }
   }
 }
-export const SHADERS = [['lamps in the water', VERT, FRAG]];
+// What stands over the water by day: the shadow it throws there, and itself upside down, torn by the ripples. Without them four hundred huts on stilts hung over brown paint. A list of boxes that never change, one draw for a place:
+//   shades(kit, name, [[x, z, a (which way its length lies), half its length, half its width, metres from the water to its underside, to its top, how high the water is, 1: it stands on dry ground], ...], { x, z, r, see })
+const SHADE_VERT = /* glsl */`
+precision highp float; attribute vec4 aAt, aBox; attribute float aDry; uniform vec3 uSunHigh; varying vec2 vAt, vOn; varying vec2 vHow;      // vHow: how dark; 1: it is the picture in the water, 0 the shadow
+${LIT}
+void main() {
+  vec2 c = nearest(aAt.xy), ax = vec2(cos(aAt.w), sin(aAt.w)), az = vec2(-ax.y, ax.x), p; float H = cameraPosition.y - aAt.z, D = max(distance(cameraPosition.xz, c), 1.0); gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vAt = position.xy; vHow = vec2(0.0, position.z); vOn = vec2(0.0); if (H < 2.0) return;
+  if (position.z < 0.5) {
+    float grey1 = smoothstep(1.1, 0.35, dot(uSunHigh, vec3(0.30, 0.60, 0.10)) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, vec3(0.30, 0.60, 0.10)) * uAmbK * 3.0, 1e-5)); vHow.x = mix(0.46, 0.60, aDry) * (1.0 - grey1) * smoothstep(0.05, 0.18, uSunDir.y);
+    vec2 run = -uSunDir.xz / max(uSunDir.y, 0.2), r = vec2(dot(run, ax), dot(run, az)), wide = aBox.xy + abs(r) * 0.5 * (aBox.w - aBox.z) + 0.5, q = position.xy * wide + r * 0.5 * (aBox.z + aBox.w); vAt *= 1.0 + 0.10 / 0.90; p = c + ax * q.x + az * q.y;
+  } else {
+    if (aDry > 0.5) return; vec2 to = (cameraPosition.xz - c) / D, s = vec2(-to.y, to.x); float t = mix(max(aBox.z - 0.4, 0.0) / (H + aBox.z), aBox.w / (H + aBox.w), 0.5 + 0.5 * position.y), wide = abs(dot(ax, s)) * aBox.x + abs(dot(az, s)) * aBox.y; p = c + to * (D * t) + s * position.x * wide * 1.25 * (1.0 - t); vHow.x = 0.62 * smoothstep(0.75, 0.16, H / D);
+  }
+  vec3 from = vec3(p.x, aAt.z + mix(0.12, 0.45, aDry), p.y) - cameraPosition; float dist = length(from); vHow.x *= exp(-uHazeB * dist) * smoothstep(2600.0, 1700.0, dist); if (vHow.x < 0.01) return; vOn = p; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (from * 0.996), 1.0);
+}`, SHADE_FRAG = /* glsl */`
+precision highp float; uniform sampler2D uNoise; uniform float uTime; varying vec2 vAt, vOn, vHow;
+void main() {
+  vec2 n = texture2D(uNoise, vOn / 9.0 + uTime * vec2(0.020, 0.011)).rg - 0.5, m = texture2D(uNoise, vOn.yx / 3.1 - uTime * vec2(0.031, 0.017)).rg - 0.5; vec2 q = abs(vAt + (n * 0.7 + m * 0.5) * mix(0.35, 1.0, vHow.y));
+  float a = vHow.x * smoothstep(1.0, mix(0.80, 0.55, vHow.y), q.x) * smoothstep(1.0, mix(0.80, 0.60, vHow.y), q.y); if (a < 0.01) discard; gl_FragColor = vec4(vec3(1.0) - a * vec3(1.0, 0.97, 0.90), 1.0);
+}`;
+export function shades(kit, name, list, { x, z, r, see = 2600 }) {
+  if (!kit.land.u || !list.length) return null; const T = kit.THREE, n = list.length, g = new T.InstancedBufferGeometry(), at = new Float32Array(n * 4), box = new Float32Array(n * 4), dry = new Float32Array(n); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, -1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  list.forEach((q, i) => { at.set([q[0] + MID, q[1] + MID, q[7], q[2]], i * 4); box.set([q[3], q[4], q[5], q[6]], i * 4); dry[i] = q[8] ?? 0; }); g.setAttribute('aAt', new T.InstancedBufferAttribute(at, 4)); g.setAttribute('aBox', new T.InstancedBufferAttribute(box, 4)); g.setAttribute('aDry', new T.InstancedBufferAttribute(dry, 1)); g.instanceCount = n;
+  const m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'shadows on the water', vertexShader: SHADE_VERT, fragmentShader: SHADE_FRAG, uniforms: lightFor(kit, ['uSunHigh']), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }))); m.name = name; m.frustumCulled = false; m.renderOrder = 5.4; kit.add(m, { see, x, z, r }); return m;
+}
+export const SHADERS = [['lamps in the water', VERT, FRAG], ['shadows on the water', SHADE_VERT, SHADE_FRAG]];

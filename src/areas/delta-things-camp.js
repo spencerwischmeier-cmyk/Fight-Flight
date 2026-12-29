@@ -7,6 +7,7 @@ import { CAMP, STRIP, spotAt } from './delta-things-plan.js';
 import { way, WOOD, PLANK, OLD, WARM, CLOTHS } from './delta-things-town.js';
 import { people } from '../delta-people.js';
 import { game } from '../game.js';
+import { shades } from '../delta-gleam.js';
 import { LIT, lightFor, over, MID, wrap, clamp01, many, sent, lens } from '../delta-air.js';
 const COLD = [0.86, 0.93, 1], BLOOD = [1, 0.10, 0.05], STRAW = [1, 0.86, 0.55], OLIVE = [0.115, 0.13, 0.07], TIN = [0.27, 0.28, 0.265], EARTH = [0.30, 0.20, 0.115];
 
@@ -35,6 +36,7 @@ export function* camp(kit) {
   // what grows on the island by itself: thorn and young trees in the high grass past the fence, thickest at its two ends, and a few old ones that were left standing for their shade. (Heads out of the forest's own picture: scatter.js, plant)
   { const heads = []; for (let k = 0; k < 420 && heads.length < 150; k++) { const u = -300 + 600 * r(), v = -170 + 330 * r(), p = P(u, v), g = h(p.x, p.z), past = Math.max(-196 - u, u - 188, -74 - v, v - 30); if (past < 9 || g < 0.6 || kit.wet(p.x, p.z) || Math.abs(v - 56) < 19 && Math.abs(u + 4) < 235 || Math.abs(u - 26) < 14 && v < 0 || O.guns.some(q => Math.hypot(q.u - u, q.v - v) < 13)) continue; const w = r() < 0.16 && past > 20 ? 9 + 5 * r() : 2.2 + 3.6 * r() ** 1.5; if (kit.wet(p.x + w, p.z) || kit.wet(p.x, p.z + w) || kit.wet(p.x - w, p.z) || kit.wet(p.x, p.z - w)) continue; heads.push([p.x, p.z, g + w * (w > 8 ? 0.46 : 0.30), w]); if (r() < 0.6) { const b = r() * 6.28, e = w * (0.30 + 0.25 * r()); heads.push([p.x + Math.cos(b) * e, p.z + Math.sin(b) * e, g + e * 0.5, w * (0.5 + 0.3 * r())]); } }
     for (const [u, v, w] of [[-112, 12, 10], [66, 18, 11], [118, -6, 9], [-178, -40, 8.5]]) { const p = P(u, v), g = h(p.x, p.z); heads.push([p.x, p.z, g + w * 0.62, w], [p.x + w * 0.3, p.z - w * 0.2, g + w * 0.5, w * 0.7]); } kit.land.scatter?.plant?.(heads, { x: O.x, z: O.z, far: 3200, name: 'thorn and young trees on Lantern Island' }); }
+  shades(kit, 'shadows on Lantern Island', [...O.huts.map(p => [p.w / 2 + 0.8, p.d / 2 + 0.8, 0, 5.4, p]), [8, 5, 0.6, 7.5, O.house], [6, 4.5, 0, 5, O.power], ...O.towers.map(t => [2.6, 2.6, t.high - 4, t.high + 2, t])].map(([w, d, y0, y1, p]) => { const q = P(p.u, p.v), turn = p === O.house ? 1.5708 : 0; return [q.x, q.z, a + turn, w, d, y0, y1, h(q.x, q.z), 1]; }), { x: O.x, z: O.z, r: 300 });
   G.towers = O.towers; G.tower = lights(kit, O.towers.map(t => ({ x: t.x, y: t.y, z: t.z })), G);
 }
 
