@@ -546,7 +546,8 @@ ${ramps(ROCK)}#ifndef NORTH
   if (sandy > 0.01 && metres < 4.0) alb = mix(alb, vec3(0.058, 0.046, 0.030), 0.75 * sandy * (1.0 - smoothstep(0.10, 0.45, abs(h - 2.5 - 1.6 * (big - 0.5)))) * smoothstep(0.50, 0.62, fine + 0.7 * tuft) * (1.0 - smoothstep(1.5, 4.0, metres)));
   float stones9 = max(low - sandy, 0.0);
   if (stones9 > 0.0) {      // (dry and pale above the tide, black where it is wet, brown weed on what the tide covers; every boulder lit on its sunny side: lift, below)
-    vec3 stone1 = mix(vec3(0.112, 0.106, 0.095), vec3(0.182, 0.172, 0.153), smoothstep(1.6, 4.2, h + 1.6 * (fine - 0.5))) * (0.62 + 0.76 * fine) * (0.62 + 0.76 * smoothstep(0.30, 0.72, cover.b)) * (1.0 + 1.1 * tuft) * (0.24 + 1.52 * soil.a);
+    float block9 = mix(0.5, textureGrad(uSoil, sq * 3.6 + 0.21, vec2(goX.y, -goX.x) * 3.6, vec2(goY.y, -goY.x) * 3.6).a, 0.35 + 0.65 * smoothstep(0.36, 0.58, mid));      // (and boulders of a man's height among them, more in one place than in the next, round 39: from 60 m the small ones run together, and the shore was a grey smear)
+    vec3 stone1 = mix(vec3(0.112, 0.106, 0.095), vec3(0.182, 0.172, 0.153), smoothstep(1.6, 4.2, h + 1.6 * (fine - 0.5))) * (0.78 + 0.44 * fine) * (0.80 + 0.40 * smoothstep(0.30, 0.72, cover.b)) * (1.0 + 0.6 * tuft) * (0.40 + 1.20 * soil.a) * (0.24 + 1.52 * block9);
     stone1 = mix(stone1, vec3(0.092, 0.078, 0.030) * (0.5 + 1.0 * soil.a), 0.75 * smoothstep(1.9, 0.7, h) * smoothstep(0.44, 0.58, fine + 0.5 * (cover.b - 0.5)));
     alb = mix(alb, stone1, 0.92 * stones9);
   }      // (boulders and dark wet rock along the rest of the shore)
