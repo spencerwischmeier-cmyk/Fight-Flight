@@ -46,7 +46,7 @@ export const LONGVEIL = {
     {
       goal: 'Burn the powder', plan: 'Burn the four powder stores in the hall', mood: 'boss',
       objective: { type: 'job' }, at: { ...V(-4150, -8950), y: 230, toward: V(-4950, -10300) },
-      tips: [{ at: 1.2, toast: 'Powder on both quays' }],
+      tips: [{ at: 1.2, toast: 'Powder on both docks' }],
       done: { toast: 'All the powder burns' }, rest: 0,
     },
     {
