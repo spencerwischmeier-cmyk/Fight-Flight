@@ -44,7 +44,7 @@ export const CARAVAN = {
     },
   ],
   plan: () => ({ centre: [-200, -400], span: 19000, aims: ['Five lorries', 'From behind the ridges|Helicopters', 'The wells at Sefa'], lines: [
-    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'Five lorries', at: WAY[0], to: WAY[1], h: 0 }, look: { at: WAY[1], d: 1.5, yaw: -25, pitch: 34 } }, { t: 0.3, side: 'friend', path: WAY.slice(0, 3), h: 60, draws: 7 }, { t: 0.6, side: 'goal', ring: { at: WAY[3], r: 700, name: 'The wells at Sefa' }, look: { at: WAY[2], d: 1.5, yaw: -10, pitch: 34 } }],
+    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'Five lorries', at: WAY[0], to: WAY[1], h: 60 }, path: WAY.slice(0, 3), h: 60, draws: 7, look: { at: WAY[1], d: 1.5, yaw: -25, pitch: 34 } }, { t: 0.6, side: 'goal', ring: { at: WAY[3], r: 700, name: 'The wells at Sefa' }, look: { at: WAY[2], d: 1.5, yaw: -10, pitch: 34 } }],
     [{ t: 0.1, note: 'The Long Dunes', at: [0, -1500], h: 900, look: { at: [0, 0], d: 1.7, yaw: 30 } }],
     [{ t: 0.05, ...foe('cargo', 2, 'From behind the ridges', [-1500, 4200], [-900, 700], 0), look: { at: [-700, 800], d: 1.5, yaw: 60 } }, { t: 0.35, ...foe('heli', 2, 'Helicopters', [3600, -4300], [1500, -900], 250) }, { t: 0.6, ...me([p2(D(7000, -13700)), [-2000, -1500], [900, -200]], 900) }],
   ] }),
