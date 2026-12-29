@@ -237,7 +237,7 @@ varying vec3 vWorld, vLeft, vSunE, vAir, vSkyA, vSkyB, vSkyC;
 varying vec2 vLand, vSlow;
 varying float vHazeK, vCloud, vUnder;${over ? SEA_VEILS + SEA_LIT : ''}${rivers ? `${relief ? ' varying vec3 vRel;' : ''} varying vec3 vVeil; varying float vBank; float bank0 = 0.0;      // (bank0 is vBank, or what the relief makes of it. 1: a wall of trees over a river, and the strip of forest behind its edge)` : ''}
 const float uBare = 0.0;
-${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${ROCK_PARS}${TRAIL_PARS}
+${AIR_GLSL}${DAY_SHADE}${MOMENT_PARS}${A.glsl?.massif ? '#define uCliff uOwn          // (a country with a picture of its own rock)\n' : ''}${ROCK_PARS}${TRAIL_PARS}
 float lodM, metres; vec2 goX, goY, p;
 // a photograph of the ground, light and dark about nought: at its own size, and once more larger and turned
 float photo1(sampler2D t, int c, vec2 at, vec2 x, vec2 y) { return textureGrad(t, at, x, y)[c] - 0.5; }

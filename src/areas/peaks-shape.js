@@ -202,8 +202,11 @@ function* wearing() {
     return T;
   };
   // (missions were laid through the valleys as they were in round 36, some of them close along a wall. So the walls may stand back from there as far as they like, and nowhere come forward by more than one square of the net: the old ones are worn as well, once)
-  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (x > -10600 && x < -4400 && z > -6600 && z < -1400) most[o] = V.h[o]; }      // (and about Lantern Saddle, where one turns behind gliders between the walls, not by that much)
+  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const old = V.h.slice(), most = widest(V.h, N, 1, false, 1);
   V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
+  // (about Nine Bells and Lantern Saddle, where one turns behind gliders between the walls, and west of the Harp, where one comes round again and again for the Stairkeeper, it is round 36's land as it was, to the metre: with the walls a hundred
+  // metres further back he who flies as low as the ground lets him came in lower, and met the far side twice as often. Many flights of tools/act5many.mjs, STRIKES=1, round 39)
+  for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, k = smooth(600, 0, Math.min(Math.max(-11000 - x, x + 2600, -8000 - z, z + 700), Math.max(-4500 - x, x - 900, -6200 - z, z + 1200))); if (k > 0) h[o] = mix(h[o], old[o], k); } yield;
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
   // (a glacier's floor lies as high as the plan has it, and at the head of one it ended in the air: a blade of ice one square thick, six hundred metres down on its far side. What is beside a high floor and lies lower comes down from it as steep as ice and
   // rubble stand, and not all in one step. Round 38)

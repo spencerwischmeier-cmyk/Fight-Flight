@@ -231,7 +231,7 @@ const LIGHT_WORDS = /* glsl */`
   }
 `;
 export const GLSL = {
-  pars: PARS, light: LIGHT_WORDS, seamless: true, streaked: true,      // (streaked: it draws its own water down the walls)
+  pars: PARS, light: LIGHT_WORDS, massif: true, seamless: true, streaked: true,      // (streaked: it draws its own water down the walls)
   // (a country without rivers has no shore: `wet` false)
   ground: GROUND_WORDS.replaceAll('SHORE_M', 'shoreM').replaceAll('RIVER_M', 'river'),
   // (the beds of the rock lie in folds: another way on every mountain, and steep in some)
