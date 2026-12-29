@@ -6,7 +6,6 @@ import standIn from './airframe-aj8.js';
 export default {
   id: 'ag83', name: 'AG-83 Auger', short: 'Auger', kind: 'Dive bomber', price: Infinity, prize: 'clear-nine-bells', serial: 'AG 83-052',
   act: 5, place: 'second',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Dive at it, let go, and pull. Then count one.',
   won: 'The Auger is yours. If they are under a mountain, that is the mountain\u2019s bad luck.',
   trait: { word: 'DRILL', how: 'press', say: 'Dive at it, let go: the bomb goes in, and then it goes off' },

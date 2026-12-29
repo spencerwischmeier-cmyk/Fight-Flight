@@ -37,7 +37,7 @@ const BODY = K.makeBody(KEYS, null, [2.1, 0.55]), { topY, bottomY } = BODY;
 const ROOT = 0.95, TIP_X = 5.7, WING_Y = -0.05, wingY = x => WING_Y - (x - ROOT) * 0.035, LE = x => -1.75 + (x - ROOT) * 1.0, TE = x => 3.85 + (x - ROOT) * 0.03 + 0.12 * Math.max(0, x - 3) ** 1.2;
 const wingAt = sign => tipped(x => { const zl = LE(x), zt = TE(x), f = clamp((x - ROOT) / (TIP_X - ROOT), 0, 1); return { le: [sign * x, wingY(x), zl], te: [sign * x, wingY(x), zt], t: (zt - zl) * lerp(0.05, 0.042, f), s: x }; }, TIP_X, { run: 0.3, lead: 0.5, trail: 0.08, round: false });
 const FLAP = { a: 1.65, b: 3.35, frac: st => 1 - 0.86 / K.chordOf(st) }, AIL = { a: 3.45, b: 5.3, frac: st => 1 - 0.6 / K.chordOf(st) };
-const BOX = { centre: [1.13, -0.08], half: [0.34, 0.235], square: 0.5, lean: 0.03, rakeFrom: [0.82, 0], rake: [0.75, 0.5] }, LIP = -3.0;
+const BOX = { centre: [1.13, -0.08], half: [0.34, 0.235], square: 0.5, lean: 0.03, rakeFrom: [0.82, 0], rake: [1.5, 0.45] }, LIP = -3.15;
 
 // ---- the hoop: a ring RX by RY about (0, CY), `front(a)` its raked front edge, CHORD long; a the angle round it (0 right, 90 up)
 const HOOP = { rx: 1.96, ry: 1.62, cy: 0.58, chord: 1.62, z: 5.6, rake: 0.58, thick: 0.105, cut: 0.5 }, H = HOOP;
@@ -58,9 +58,9 @@ function hoop(far) {
     skin.push(K.surface([1, -1].map(f => as.map(a => hoopAt(a, H.cut, f))), DARK_UV, [0, 0, 1]));
     // the leaf behind it, hinged across its own front edge; its two sides stand a finger off its neighbours'
     const gap = 0.006, bs = Array.from({ length: n + 1 }, (_, i) => a0 + gap + (E - 2 * gap) * i / n), ls = [H.cut, 0.64, 0.8, 0.92, 1], O = hoopAt(am, H.cut), A = [-Math.sin(am) * H.rx, Math.cos(am) * H.ry, H.rake * Math.cos(am)];
-    const sheet = f => K.surface(ls.map(c => bs.map(a => hoopAt(a, c, f, c < 1 ? 0 : 0.004))), hoopUV(am, f > 0), [f * face[0], f * face[1], 0]), wall = i => K.surface(ls.map(c => [1, -1].map(f => hoopAt(bs[i], c, f, c < 1 ? 0 : 0.004))), hoopUV(am, true), [Math.sin(am) * (i ? -1 : 1), Math.cos(am) * (i ? 1 : -1), 0]);
-    const nose = K.surface([1, -1].map(f => bs.map(a => hoopAt(a, H.cut, f))), DARK_UV, [0, 0, -1]), tail = K.surface([1, -1].map(f => bs.map(a => hoopAt(a, 1, f, 0.004))), hoopUV(am, true), [0, 0, 1]);
-    const g = K.merge([sheet(1), sheet(-1), wall(0), wall(n), nose, tail]); g.translate(-O[0], -O[1], -O[2]);
+    const sheet = f => K.surface(ls.map(c => bs.map(a => hoopAt(a, c, f))), hoopUV(am, f > 0), [f * face[0], f * face[1], 0]), wall = i => K.surface(ls.map(c => [1, -1].map(f => hoopAt(bs[i], c, f))), hoopUV(am, true), [Math.sin(am) * (i ? -1 : 1), Math.cos(am) * (i ? 1 : -1), 0]);
+    const nose = K.surface([1, -1].map(f => bs.map(a => hoopAt(a, H.cut, f))), DARK_UV, [0, 0, -1]);
+    const g = K.merge([sheet(1), sheet(-1), wall(0), wall(n), nose]); g.translate(-O[0], -O[1], -O[2]);
     if (!K.GRADE.plain) g.userData.gaps = [{ uv: as.map(a => hoopUV(am, true)(...hoopAt(a, H.cut, 1))), w: 0.022, kind: 'hinge' }];
     leaves.push({ name: `leaf${k + 1}`, g, O, A });
   }
@@ -130,8 +130,6 @@ export function* steps({ far = false } = {}) {
       dark.push(...vents({ x0: s * 0.16, x1: s * 0.44, z: 3.55, n: 5, gap: 0.12, deep: 0.044, rake: 0.1, skinY: topY }));
       const q = scoop({ x: s * 0.4, z: 2.75, long: 0.55, wide: 0.075, high: 0.08, skinY: topY, uv: uvTop }); skin.push(...q.skin); dark.push(...q.dark);
       lights.push(K.bodyStrip(k => [-8.3, -8.15, -8.0, -7.85].map(z => { const x = s * BODY.fus(z).w * k; return [x, topY(z, x), z]; }), 0.9, 0.945));
-      // a missile at each wing's end, in line with the wing, on a short shoe
-      const y = wingY(TIP_X), zl = LE(TIP_X); skin.push(K.pod({ x: s * (TIP_X + 0.02), y, rx: 0.075, ry: 0.066, n: 8, stations: [[zl - 0.25, 0.04], [zl - 0.05, 0.62], [zl + 0.3, 1], [zl + 1.15, 1], [zl + 1.5, 0.6], [zl + 1.7, 0.05]], uvTop, uvBottom }));
       if (!plain) {
         const at = wingAt(s), wrap = [[-1, 1], [-1, 0.4], [-1, 0.1], [1, 0], [1, 0.1], [1, 0.4], [1, 1]].map(([f, k]) => [5.2, 5.28, 5.36].map(x => { const st = at(x), c = 0.09 * k / K.chordOf(st), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + f * (K.halfThick(st, c) + 0.005), p[2] - 0.005 * (1 - k)]; })); skin.push(K.surface(wrap, () => (s < 0 ? [0.735, 0.975] : [0.605, 0.975]), null, [s * 5.28, wingY(5.28), LE(5.28) + 0.3]));
         const row = x => [0.22, 0.25].map(c => { const st = at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick(st, c), p[2]]; }); lights.push(K.strip(row(4.2), row(4.9), [0, 1, 0]));
@@ -148,7 +146,7 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: new THREE.Vector3(...EYE), head: new THREE.Vector3(...HEAD), flames: [[0, PIPE_Y, EXIT - 0.12]], flameWide: 0.515 / 0.66,
     wingtipR: [TIP_X, wingY(TIP_X), tipZ], wingtipL: [-TIP_X, wingY(TIP_X), tipZ], lights: { right: [TIP_X, wingY(TIP_X), LE(TIP_X) + 0.65], left: [-TIP_X, wingY(TIP_X), LE(TIP_X) + 0.65], tail: [0, H.cy + H.ry, frontAt(Math.PI / 2) + H.chord], beacon: [0, topY(0.8, 0) + 0.05, 0.8] },
-    gun: [0.27, bottomY(-7.6, 0.27) - 0.04, -7.85], rails: [1, -1].map(s => [s * (TIP_X + 0.15), wingY(TIP_X) + 0.35, LE(TIP_X) - 0.55]),
+    gun: [0.27, bottomY(-7.6, 0.27) - 0.04, -7.85], rails: [1, -1].map(s => [s * 0.645, -0.155, -2.5]), stores: ['short', 'short'],          // (half sunk in the belly's sides, either side of the drill)
     trait: [[0, DRILL.y, (DRILL.z0 + DRILL.z1) / 2]],          // (the middle of the drill as it hangs)
     mist: [{ wing: [[ROOT, LE(ROOT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [ROOT, TE(ROOT)]], y: 0.0, rise: -0.035 }],
   };
