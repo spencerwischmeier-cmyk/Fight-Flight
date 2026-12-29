@@ -416,7 +416,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
     else if (large1 > 0.0 && uPlain < 0.5 && uEase < 0.5) soil += (textureLod(uSoil, cu * 2.3 + 0.37, (lodM + 3.321928)) - 0.5) * large1;
     tuft = max(tuft * (1.0 - 0.66 * small1) + (0.42 + 0.85 * small1 + 0.80 * large1) * max(soil.g - 0.5, -0.17), -0.50);      // (never less: the cracks in the photograph came out as black holes in the grass and under the trees)
   }
-  tuft *= 1.0 + 0.6 * smoothstep(0.5, 2.0, metres) * (1.0 - smoothstep(7.0, 16.0, metres));      // (the smaller copies of a photograph are flat; a hillside is not: round 38)
+  if (metres > 0.5 && metres < 16.0) tuft *= 1.0 + 0.6 * smoothstep(0.5, 2.0, metres) * smoothstep(16.0, 7.0, metres);      // (the smaller copies of a photograph are flat; a hillside is not: round 38)
 #endif
   float dryK = smoothstep(-0.4, 1.2, h);
 #ifdef NORTH
@@ -444,7 +444,7 @@ ${AROUND_LEAN}  if (relief.b == 0.5) hollow = spur;
   // (sand is blown further in than boulders are thrown: behind those it is grass at once, or a level point was a grey desert 300 m wide)
   float low = 0.0; if (byWater) low = (1.0 - smoothstep(mix(1.2, 3.0, beach), mix(3.8, 6.5, beach), h + (big - 0.5) * 3.0 + 3.0 * tuft + 2.5 * (fine - 0.5))) * (1.0 - smoothstep(0.2, 0.45, steep)) * (1.0 - min(1.2 * uBare, 1.0));
   if (low > 0.0 && low < 1.0) low = smoothstep(0.36, 0.60, low + 4.0 * low * (1.0 - low) * (0.55 * (fine - 0.5) + 0.60 * tuft + 0.35 * (mid - 0.5)));      // (turf ends in tongues and tussocks: over 300 m of level shore it faded into the sand, round 38)
-  float sandy = low * smoothstep(0.30, 0.70, beach + (0.9 * (fine - 0.5) + 1.1 * (mid - 0.5) + 0.8 * tuft) * step(0.001, beach) * step(beach, 0.999));
+  float sandy = low * beach; if (sandy > 0.0 && beach < 1.0) sandy = low * smoothstep(0.30, 0.70, beach + 0.9 * (fine - 0.5) + 1.1 * (mid - 0.5) + 0.8 * tuft);
 #endif
   float damp = smoothstep(0.05, -0.65, spur);
   // beds, facets and ledges of rock, along whichever way the face runs, and up it (only where there is rock)
