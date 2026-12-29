@@ -7,7 +7,7 @@
 // On top of that, asked for point by point (`height`): ledges in the rock, the bed of the line (peaks-line.js), level ground for the places, the pillar of Nine Bells, the rivers.
 // The three lakes are not in the heights but over them (peaks-dams-plan.js, LAKES): they can sink.
 import { noise } from './desert-shape.js';
-import { rounded, pack, unpack } from './worn.js';
+import { pack, unpack } from './worn.js';
 import { WORN } from './worn-files.js';
 import { RIM_N, RIM_CELL, RIM_STEP } from './heights.js';
 import { LINE, TUNNELS } from './peaks-line.js';          // (RAIL's: the line, and what it does to the ground)
@@ -197,9 +197,11 @@ function* wearing() {
   land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
-  rounded(lists()); yield;
+  // (kept as whole numbers from here on, half a metre and four metres a step: two and a half megabytes less for the whole flight, in the page and in every thread. Round 38)
+  land = whole(land, 0.5); farther = whole(farther, 4); yield;
 }
-const lists = empty => (empty ? [{ a: new Float32Array(N * N), step: 0.5 }, { a: new Float32Array(FAR_N * FAR_N), step: 4 }, { a: new Uint8Array(FN * FN) }] : [{ a: land, step: 0.5 }, { a: farther, step: 4 }, { a: floors }]);
+const whole = (a, step) => { const b = new Uint16Array(a.length); for (let i = 0; i < b.length; i++) b[i] = Math.round(a[i] / step); return b; };
+const lists = empty => (empty ? [{ a: new Uint16Array(N * N) }, { a: new Uint16Array(FAR_N * FAR_N) }, { a: new Uint8Array(FN * FN) }] : [{ a: land }, { a: farther }, { a: floors }]);
 function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; }
 // (in Node, a mission's stand-ins and the tests take the worn land out of its file at once: nobody waits ten seconds for it)
 function fromDisk() {
@@ -208,8 +210,8 @@ function fromDisk() {
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
 function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
-export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
-export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };
+export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = blocks = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
+export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };          // (in steps of half a metre, and of four)
 
 // ---- the rivers: down the lowest of the valleys' floors. [x, z, half the width]; `run`: metres a second. How high each stands comes from the land itself (`bed`), and it never runs uphill
 export const RIVERS = [
@@ -221,7 +223,7 @@ export const RIVERS = [
 export const ICE = [[-6200, -10100, 3600, 2060], [9850, -9400, 2500, 1830], [-9600, -13000, 1900, 2300], [15400, -12400, 1700, 2220]];          // (glaciers lie on the floors within so far of these points, down to so high)
 
 // how far it is to the nearest river's shore (over 0: in it), how high that river stands there, and which way it runs: every 40 m, laid when first asked, in a twentieth of a second
-const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; let segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
+const RC = 40, RN = SIZE / RC + 2, NEAR = 260, SQ1 = 160, SN = SIZE / SQ1; const BN = (RN + 15) >> 4; let blocks = null, segs = null, inSq = null, shoreM = null, level = null, runX = null, runZ = null, laying = null;
 function* layRivers() {
   const list = [], S1 = Array.from({ length: SN * SN }, () => null), s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN); yield;
   for (const R of RIVERS) {
@@ -239,7 +241,10 @@ function* layRivers() {
     }
   }
   // (kept as whole numbers, a thirty-second and a sixteenth of a metre a step, and the way it runs in 127ths: sixteen megabytes of them were kept by the page for the whole flight, and are six)
-  const S = new Int16Array(RN * RN), Y = new Uint16Array(RN * RN), A = new Int8Array(RN * RN), B = new Int8Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); Y[o] = Math.round(clamp(y[o], 0, 4095) * 16); A[o] = Math.round(a[o] * 127); B[o] = Math.round(b[o] * 127); if (o % 30000 === 29999) yield; }
+  const S = new Int16Array(RN * RN); for (let o = 0; o < s.length; o++) { S[o] = Math.round(clamp(s[o], -900, 1000) * 32); if (o % 30000 === 29999) yield; }
+  // (how high it stands and which way it runs only in squares of sixteen by sixteen that have one near, some hundreds of four thousand: four megabytes were nearly all noughts)
+  let many = 0; blocks = new Int16Array(BN * BN).fill(-1); for (let o = 0; o < s.length; o++) if (s[o] > -899) { const q = ((o / RN | 0) >> 4) * BN + ((o % RN) >> 4); if (blocks[q] < 0) blocks[q] = many++; } yield;
+  const Y = new Uint16Array(many * 256), A = new Int8Array(many * 256), B = new Int8Array(many * 256); for (let j = 0, o = 0; j < RN; j++) { for (let i = 0; i < RN; i++, o++) { const q = blocks[(j >> 4) * BN + (i >> 4)]; if (q < 0) continue; const t = q * 256 + ((j & 15) << 4) + (i & 15); Y[t] = Math.round(clamp(y[o], 0, 4095) * 16); A[t] = Math.round(a[o] * 127); B[t] = Math.round(b[o] * 127); } if (j % 64 === 63) yield; }
   segs = Float64Array.from(list); inSq = S1; level = Y; runX = A; runZ = B; shoreM = S;
 }
 // the nearest stretch of river to a place: N1.s metres to its shore (over 0: in the water), y how high it stands there, dx dz the way to its middle, half its width there. False if it is farther than a hundred metres
@@ -256,15 +261,18 @@ export function stream(x, z, out) { if (!land) all(); if (!shoreM) rivers(); if 
 const rivers = () => { if (shoreM) return; laying ??= layRivers(); while (!laying.next().done); laying = null; };
 const at2 = (A, n, c, x, z) => { const u = clamp((x + HALF) / c, 0, n - 1.001), v = clamp((z + HALF) / c, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
 
+const cellOf = (A, i, j) => { const q = blocks[(j >> 4) * BN + (i >> 4)]; return q < 0 ? 0 : A[q * 256 + ((j & 15) << 4) + (i & 15)]; };
+const near2 = (A, x, z) => { const u = clamp((x + HALF) / RC, 0, RN - 1.001), v = clamp((z + HALF) / RC, 0, RN - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j; return (cellOf(A, i, j) * (1 - a) + cellOf(A, i + 1, j) * a) * (1 - b) + (cellOf(A, i, j + 1) * (1 - a) + cellOf(A, i + 1, j + 1) * a) * b; };
+
 // ---- and point by point
 const G = { slope: 0 };
 const at4 = (x, z) => {
   const u = clamp((x + HALF) / CELL, 0, N - 1), v = clamp((z + HALF) / CELL, 0, N - 1), i = Math.min(N - 2, u | 0), j = Math.min(N - 2, v | 0), a = u - i, b = v - j, o = j * N + i;
-  { const p = land[o], q = land[o + 1], r = land[o + N], s = land[o + N + 1], e = (q - p + s - r) / (2 * CELL), f = (r - p + s - q) / (2 * CELL); G.slope = Math.sqrt(e * e + f * f); }
-  if (a === 0 && b === 0) return land[o];
+  { const p = land[o], q = land[o + 1], r = land[o + N], s = land[o + N + 1], e = (q - p + s - r) / (4 * CELL), f = (r - p + s - q) / (4 * CELL); G.slope = Math.sqrt(e * e + f * f); }
+  if (a === 0 && b === 0) return 0.5 * land[o];
   const i0 = i > 0 ? -1 : 0, i3 = i < N - 2 ? 2 : 1, j0 = j > 0 ? -N : 0, j3 = j < N - 2 ? 2 * N : N;
   const w0 = ((-0.5 * a + 1) * a - 0.5) * a, w1 = (1.5 * a - 2.5) * a * a + 1, w2 = ((-1.5 * a + 2) * a + 0.5) * a, w3 = (0.5 * a - 0.5) * a * a;
-  const row = q => w0 * land[q + i0] + w1 * land[q] + w2 * land[q + 1] + w3 * land[q + i3]; if (b === 0) return row(o);
+  const row = q => 0.5 * (w0 * land[q + i0] + w1 * land[q] + w2 * land[q + 1] + w3 * land[q + i3]); if (b === 0) return row(o);
   return (((-0.5 * b + 1) * b - 0.5) * b) * row(o + j0) + ((1.5 * b - 2.5) * b * b + 1) * row(o) + (((-1.5 * b + 2) * b + 0.5) * b) * row(o + N) + ((0.5 * b - 0.5) * b * b) * row(o + j3);
 };
 // beds of hard and soft rock: a wall goes up in steps, sheer and then a ledge where snow lies and firs stand; and what frost has broken out of it
@@ -319,17 +327,17 @@ export function height(x, z) {
   if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
-  let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = at2(level, RN, RC, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
+  let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = near2(level, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
   last[3] = h; h = onLine(x, z, h);
   last[0] = x; last[1] = z; return last[2] = h;
 }
-export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
+export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return 4 * farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
 // ---- water that is not the sea: metres to the nearest river's shore (over 0: in it), which way it runs, how white it is. The lakes are STEPS': they lie over the land
 const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LAKES[i], b = L.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && L.inside(x, z)) return L; } return null; };
 export function water(x, z, o) {
   if (!land) all(); if (!shoreM) rivers(); let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -80 && toRiver(x, z)) s = N1.s; o.white = 0; o.east = o.south = 0; if (s < -40) return s;
   const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
-  const e = o.east = at2(runX, RN, RC, x, z) / 127, f = o.south = at2(runZ, RN, RC, x, z) / 127, fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
+  const e = o.east = near2(runX, x, z) / 127, f = o.south = near2(runZ, x, z) / 127, fall = (near2(level, x - e * 60, z - f * 60) - near2(level, x + e * 60, z + f * 60)) / 1920, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
 }
 export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } const s = at2(shoreM, RN, RC, x, z) / 32; return s > -80 && toRiver(x, z) ? N1.s : s; };
 // how far past the floor of a valley (metres; under 0: on it)

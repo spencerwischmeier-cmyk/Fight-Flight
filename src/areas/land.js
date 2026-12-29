@@ -80,6 +80,8 @@ export class GreatLand {
     const T = this.T = {}, make = (name, kind, n) => { this.where = name; return makeOne(name, kind, n); }, makeOne = function* (name, kind, n) { T[name] = picture(kind, n); if (renderer.initTexture) renderer.initTexture(T[name]); yield; };
     yield* make('heights', 'heights', H.n); yield* send(renderer, T.heights, [{ j0: 0, data: H.near }]); yield* make('far', 'heights', RIM_N); yield* send(renderer, T.far, [{ j0: 0, data: H.rim() }]); yield 0.8;
     yield* make('lean', 'lean', H.n); yield* send(renderer, T.lean, L.map(b => ({ j0: b.j0, data: b.lean }))); yield* make('ground', 'ground', H.n); yield* send(renderer, T.ground, L.map(b => ({ j0: b.j0, data: b.ground }))); yield* make('grows', 'ground', H.n >> 1); yield* send(renderer, T.grows, L.map(b => ({ j0: b.j0 >> 1, data: b.grows }))); this.sown = yield* sownOf(L, H.n); L = null; yield* make('open', four > 2 ? 'four' : four > 1 ? 'lean' : 'one', H.n >> 1); yield* send(renderer, T.open, [{ j0: 0, data: this.open }]); yield 0.88;
+    // (of its four numbers a place only the first two are ever asked for again here, openAt and wetAt: the script keeps those, two megabytes and not four)
+    this.per = Math.min(four, 2); if (four > 2) { const a = this.open, b = new Uint8Array((a.length / four) * 2); for (let i = 0, j = 0; i < a.length; i += four) { b[j++] = a[i]; b[j++] = a[i + 1]; if ((i & 0x7ffff) === 0) yield 0.88; } this.open = b; }
     yield* make('shade', 'one', H.n); this.edge = new Uint8Array(H.n * H.n); yield; this.where = 'shade'; yield* this._shade(); yield 0.92;
     this.where = 'crowns'; if (A.grounds.some(g => g.picture === 'crowns')) {
       // (sent in strips as the heights are: a megabyte and its smaller pictures in one go was a step of ten milliseconds)
@@ -300,8 +302,8 @@ export class GreatLand {
   // how much sun gets past the hills at a place, 0 to 1, and how much sky it sees (metres from the middle)
   litAt(x, z) { const { n, cell, half } = this.H, i = Math.round((x + half) / cell), j = Math.round((z + half) / cell); if (!this.edge || i < 0 || j < 0 || i >= n || j >= n) return 1; const e = this.edge[j * n + i]; return Math.min(1, Math.max(0, (e - 124) / 8)); }
   // is there water at a place: the sea, or a river that lies higher (as far as the picture of shores tells: some metres)
-  wetAt(x, z) { const { half, cell, n } = this.H; if (this.H.at(x, z) <= 0) return true; if (this.four < 4 || !this.A.water || !this.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); return i >= 0 && j >= 0 && i < m && j < m && this.open[(j * m + i) * 4 + 1] > 128; }
-  openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[(j * m + i) * this.four] / 255; }
+  wetAt(x, z) { const { half, cell, n } = this.H; if (this.H.at(x, z) <= 0) return true; if (this.four < 4 || !this.A.water || !this.open) return false; const m = n >> 1, i = Math.round((x + half) / cell / 2), j = Math.round((z + half) / cell / 2); return i >= 0 && j >= 0 && i < m && j < m && this.open[(j * m + i) * this.per + 1] > 128; }
+  openAt(x, z) { const { n, cell, half } = this.H, m = n >> 1, i = Math.round((x + half) / cell) >> 1, j = Math.round((z + half) / cell) >> 1; return !this.open || i < 0 || j < 0 || i >= m || j >= m ? 1 : this.open[(j * m + i) * this.per] / 255; }
 
   // everything it had on the chip and in the script, given back
   gone() {
