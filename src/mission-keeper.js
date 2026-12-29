@@ -100,10 +100,18 @@ export class Keeper50 extends High {
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 30) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
     const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? (K.phase === 'open' ? 2 : 0); this._wear(dt, n); this._mates(dt, n);
+    if (n < 4 && !falling) this._near(dt, K, P);
     if (n === 1) { f.total = K.need?.[0] ?? 6; f.done = Math.min(f.total, this.count(...ROOFS)); f.complete = f.done >= f.total || at0 > 0 || falling; }
     else if (n === 2) { f.total = K.need?.[1] ?? 4; f.done = Math.min(f.total, this.count('engine')); f.complete = f.done >= f.total || at0 > 1 || falling; }
     else if (n === 3) { f.total = 0; f.complete = falling; }
     else { f.left = undefined; f.complete = this.pt > 34; }
+  }
+  // It is behind him or a kilometre off, and he does nothing about his speed: the jet eases off by itself (from 505 knots to some
+  // 410), so that the way back to it is a short one. (Throttle, air brake and the turn are his as ever; what turns tighter is the boss's own `swing`.)
+  // (The word on how to look at it is the boss's: src/boss.js.)
+  _near(dt, K, P) {
+    const F = game.flight; if (!F || P.dead || !K.busy || K.hidden || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(), off = _v.dot(F.forward) < 0.35 * d;
+    if (off && d > 500 && d < 3200 && (F.boost ?? 0) < 0.15 && F.speed > 208) F.speed = Math.max(208, F.speed - 58 * dt);
   }
   // the morning after: the first light on the pass, and the one lit window of signal box nine. (Asked again until the film of the end is over)
   _look() {
@@ -111,7 +119,7 @@ export class Keeper50 extends High {
     if (B.glimpse({ s: 7.5, eye, at: at1, fov: 46 })) { this.looked = true; this.thing('halt')?.light?.(1); this.once('b60Board', 8, 0.6, 10); } else this.after3(0.5, () => this._look());
   }
   points(put, n) {
-    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } if (K.pos.distanceTo(this.C.player.pos) > 2600) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
+    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } const far = K.pos.distanceTo(this.C.player.pos); if (far > 2600 || (far > 1200 && this.C.target?.own !== K)) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
   }
   again() { const K = this.K; if (!K?.busy || this.phase < 1) return false; const back = K.behind?.() ?? null, h = K.heading ?? 0, x = back?.x ?? K.pos.x + Math.sin(h + 0.5) * 2400, z = back?.z ?? K.pos.z + Math.cos(h + 0.5) * 2400, y = Math.max(this.land(x, z) + 260, K.pos.y + 500); this.tell.setOff(x, y, z, K.pos.x - x, K.pos.z - z); return true; }
   rows() { const out = []; if (this.parts) out.push(['Parts shot away', String(this.parts), this.pay]); if (this.dodged) out.push(['Out of its great blows', String(this.dodged), Math.min(6, this.dodged) * 250]); if (this.down1 && !this.shells) out.push(['Not one shell on the valley', 'Yes', 1500]); return [...out, ...this.mercy()]; }
