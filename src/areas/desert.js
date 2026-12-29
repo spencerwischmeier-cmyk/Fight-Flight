@@ -85,8 +85,8 @@ const WORDS = /* glsl */`
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
-      float r4 = 0.0, lit4 = 0.0, long4 = log2(slant), flat4 = metres / slant, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * smoothstep(0.54, 0.80, flat4) * 1.4 * max(smoothstep(0.44, 0.58, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0025, 0.007, steep));      // (none far off, along the ground: there they tremble as he flies)
-      if (shown4 > 0.12) {      // (which of eight ways the ground falls; the great ones, from high up, run as the country bends)
+      float r4 = 0.0, lit4 = 0.0, long4 = log2(slant), flat4 = metres / slant, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * smoothstep(0.54, 0.80, flat4) * 1.4 * max(smoothstep(0.46, 0.59, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0028, 0.007, steep));      // (none far off, along the ground: there they tremble as he flies)
+      if (shown4 > 0.16) {      // (which of eight ways the ground falls; the great ones, from high up, run as the country bends)
         bool great4 = metres > 4.4; vec2 fall4 = great4 ? vSlow - 0.5 : 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; float few4 = min(a4.x, a4.y), much4 = max(a4.x, a4.y), s4 = few4 / much4 + 0.46 * (fine - 0.5);
         // (one look: where one way of running gives way to the next they fade out and in again, along a torn line; and from high up the great ones take over, that are drawn after the same laws)
         shown4 *= (1.0 - 0.85 * smoothstep(0.147, 0.0, abs(s4 - 0.414))) * (great4 ? 0.8 * smoothstep(4.4, 5.3, metres) : (0.15 + 0.85 * smoothstep(0.005, 0.024, much4 + 0.4 * few4)) * (1.0 - smoothstep(3.6, 4.4, metres)));
@@ -111,7 +111,7 @@ const WORDS = /* glsl */`
       N.xz += uSunAz * (clamp(lit4 * 5.0, -0.22, 0.22) * mix(1.0, 0.62, uDayK.w) * (1.0 - floor4) * (1.0 - pan4) * (w.x + w.z));      // (made one long again further down)
       // (sheets of sand on the plain are rippled too, for whoever flies low over them)
       // (and from higher up low waves of it, fifty metres from one to the next)
-      if (metres < 5.0 || dune4 > 0.0) { float sheet4 = (1.0 - pan4) * (1.0 - floor4) * smoothstep(0.42, 0.58, 0.5 * mid + 0.5 * vSlow.y), wave4 = max(dune4 * w.x, 0.42 * sheet4 * smoothstep(0.55, 0.95, s1) * smoothstep(5.0, 3.6, metres)); sheet4 = max(dune4 * w.x, 0.9 * sheet4 * smoothstep(0.40, 0.80, s1) * (1.0 - smoothstep(0.7, 1.3, metres)));
+      if (metres < 5.0 && s1 > (metres < 1.3 ? 0.40 : 0.55) || dune4 > 0.0) { float sheet4 = (1.0 - pan4) * (1.0 - floor4) * smoothstep(0.42, 0.58, 0.5 * mid + 0.5 * vSlow.y), wave4 = max(dune4 * w.x, 0.42 * sheet4 * smoothstep(0.55, 0.95, s1) * smoothstep(5.0, 3.6, metres)); sheet4 = max(dune4 * w.x, 0.9 * sheet4 * smoothstep(0.40, 0.80, s1) * (1.0 - smoothstep(0.7, 1.3, metres)));
       if (max(wave4, sheet4) > 0.02 && metres < 11.0) {      // the back of a dune: ripples as long as a lorry and as a man, across the wind
         const mat2 a4 = mat2(0.927, -0.375, 0.375, 0.927); float near6 = uEase < 0.6 ? 1.0 - smoothstep(0.6, 1.5, metres) : 0.0, sun4 = (a4 * uSunAz).x; sun4 = (sun4 < 0.0 ? min(sun4, -0.42) : max(sun4, 0.42)) * RISE; vec2 q4 = a4 * p, q5 = a4 * goX, q6 = a4 * goY;
         float l5 = 0.0; if (wave4 > 0.0) l5 = wave4 * photo1(uRills, 2, q4 / 830.0, q5 / 830.0, q6 / 830.0) * sun4 * -8.0 / 830.0 * (1.0 - smoothstep(6.0, 11.0, metres)); if (near6 * sheet4 > 0.0) l5 -= sheet4 * photo1(uRills, 2, q4 / 97.0, q5 / 97.0, q6 / 97.0) * sun4 * mix(1.3, 0.8, dune4) / 97.0 * near6;
@@ -254,7 +254,7 @@ const LIGHT = /* glsl */`
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  specks: 1.05, even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
+  specks: 1.05, clumps: true, even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills-2.webp',      // (tools/bakedesert.py, tools/bakerills.py)
   // (what the ground's shader is told besides, in one number: up to 0.66 how much water has gone by; over 0.7, on the canyon's floor, where no rain of the plain runs, how near the river it lies)
   tells: (x, z) => { const r = toRiver(x, z); return r < 340 ? 1 - 0.3 * r / 340 : Math.min(0.66, 1.1 * water(x, z)); },
