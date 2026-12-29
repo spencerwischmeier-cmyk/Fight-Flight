@@ -57,7 +57,7 @@ uniform vec4 uCloudSea;       // a sea of cloud in the valleys of a country: its
 // (the big noise is a lattice of cells, square to the world. A heap cuts through many layers of it and shows nothing of that; a sea two hundred metres thick is one level slice, and lay there like a tiled floor. So under it the
 // noise is turned aslant, about no axis: a level cut through it meets no row twice. World.cloudAt turns it alike)
 const mat3 ASLANT = mat3(0.5850, 0.7351, -0.3426, -0.4110, 0.6330, 0.6561, 0.6991, -0.2430, 0.6725);
-vec3 aslant(vec3 p) { if (uCloudSea.w < 0.5) return p; vec3 q = ASLANT * p; return q + 110.0 * sin(q.yzx * 0.0041 + vec3(0.0, 1.7, 3.1)); }      // (and pulled about: a turned lattice is still a lattice to who looks down on ten miles of it)
+vec3 aslant(vec3 p) { if (uCloudSea.w < 0.5) return p; vec3 q = ASLANT * p; return q + 250.0 * sin(q.yzx * 0.0019 + vec3(0.0, 1.7, 3.1)) + 60.0 * sin(q.zxy * 0.0071 + vec3(2.2, 0.4, 5.0)); }      // (and pulled about: a turned lattice is still a lattice to who looks down on ten miles of it)
 
 const float CLOUD_BASE = 1400.0;
 const float CLOUD_THICK = 5000.0;

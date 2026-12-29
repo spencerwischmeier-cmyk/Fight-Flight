@@ -29,10 +29,10 @@ export const STOP = Math.round((HARP.from + HARP.to) / 2 - FULL / 2), FROM = { f
 export const GAP = 13, FALLS = 17, SPEED = { open: 54, bore: 92, hidden: 175, glen: 84, run: 105 }, TOWN = 4.2;          // seconds its vents (or its breech) stand open after a blow; its end; metres a second
 const part = (k, id, o) => ({ ...BIG[k], id: 'keeper-' + id, worth: 0, ...o });
 export const KINDS = {
-  turret: part('turret', 'turret', { name: 'Battery', many: 'batteries', tag: 'BATTERY', armour: 112, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 122, radius: 25 }),
-  radar: part('radar', 'tower', { name: 'Range-finder', many: 'range-finders', tag: 'RANGE-FINDER', armour: 104, score: 300, radius: 24, blast: 2.2 }),
-  engine: part('engine', 'engine', { name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 155, score: 600, radius: 38, blast: 4.2 }),
-  core: part('core', 'clock', { name: 'Clock', many: 'clocks', tag: 'ITS CLOCK', armour: 880, score: 2500, radius: 33, blast: 3.4 }),
+  turret: part('turret', 'turret', { name: 'Battery', many: 'batteries', tag: 'BATTERY', armour: 104, radius: 24, blast: 2.6, gunHit: 2.4, flakHit: 6, gunSpread: 0.045 }), launcher: part('launcher', 'launcher', { armour: 112, radius: 25 }),
+  radar: part('radar', 'tower', { name: 'Range-finder', many: 'range-finders', tag: 'RANGE-FINDER', armour: 96, score: 300, radius: 24, blast: 2.2 }),
+  engine: part('engine', 'engine', { name: 'Engine', many: 'engines', tag: 'ENGINE', armour: 140, score: 600, radius: 38, blast: 4.2 }),
+  core: part('core', 'clock', { name: 'Clock', many: 'clocks', tag: 'ITS CLOCK', armour: 780, score: 2500, radius: 33, blast: 3.4 }),
 };
 // what is said about it and by it: [who, the words, how]. (tools/keeperlines.mjs writes them out for the voices)
 export const KEEPER_LINES = {
@@ -47,7 +47,7 @@ export const KEEPER_LINES = {
 };
 const GUNS = ['turret', 'launcher', 'radar'], HOT = [1.0, 0.46, 0.16], own = (z0, z1, y, x, n, c) => [[x, y, z0], [x, y, z1], n, c];
 const STAGE = {
-  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, loop: 'tracksLoop', hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
+  name: NAME, line: 'Twelve hundred metres. On time', music: 'stairkeeper', half: [38, 106, HALF * SCALE], mid: 46, tint: [1.45, 1.30, 1.32], shape: 'box', walls: true, swing: 1.75, loop: 'tracksLoop', hatch: [0, 34, 150], leash: 2600, lens: [1.5, 2.2], guard: true, guide: true, quiet: 11, beam: 1500, beamK: 0.5, lamp: [1.1, 0.92, 0.66],
   tips: [[0, 0, -HALF], [0, 44, -209], [0, 0, 236], [0, 28, 200], [0, 40, -136], [14, 0, 0], [-14, 0, 0], [0, 33, 80]],
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['skCapt1', 'stationmaster', KEEPER_LINES.skCapt1[1]]],
   film: [{ s: 5.6, own: 'mouth', fov: 58 }, { s: 3.0, own: 'whole', fov: 58 }, { s: 3.7, his: true, back: 260, fill: 0.98 }], short: [{ s: 3.4, his: true, back: 260, fill: 0.98 }], station: { bow: 50, up: 90, fills: 0.62 },

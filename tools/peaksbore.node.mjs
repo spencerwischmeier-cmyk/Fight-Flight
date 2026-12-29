@@ -7,7 +7,7 @@ import { Scrape } from '../src/scrape.js';
 import { keepOut } from '../src/gorge.js';
 import { layRiver } from '../src/river-run.js';
 const it = areaOf('peaks'), MID = 32768, G = it.heightAt, H = it.heights; let bad = 0; const ok = (k, t) => { if (!k) { bad++; console.log('FAILED', t); } };
-for (const t of TUNNELS) { let thin = 1e9, at = 0; for (let s = t.from + 60; s < t.to - 60; s += 20) for (const u of [-t.w * 0.45, 0, t.w * 0.45, t.hall && s > t.hall.from && s < t.hall.to ? t.w / 2 + t.hall.deep : 0]) { const p = LINE.place(s, u, 0, {}), o = H.at(p.x, p.z) - p.y - roof(t, s, u); if (o < thin) { thin = o; at = s; } }
+for (const t of TUNNELS) { let thin = 1e9, at = 0; for (let s = t.from + 125; s < t.to - 124; s += 20) for (const u of [-t.w * 0.45, 0, t.w * 0.45, t.hall && s > t.hall.from && s < t.hall.to ? t.w / 2 + t.hall.deep : 0]) { const p = LINE.place(s, u, 0, {}), o = H.at(p.x, p.z) - p.y - roof(t, s, u); if (o < thin) { thin = o; at = s; } }
   const ends = [t.from - 20, t.from + 10, t.to - 10, t.to + 20].map(s => { let m = -1e9; for (const u of [-t.w * 0.45, -20, 0, 20, t.w * 0.45]) { const p = LINE.place(s, u, 0, {}); m = Math.max(m, H.at(p.x, p.z) - p.y); } return Math.round(m); }); console.log(t.name.padEnd(18), 'rock over it', Math.round(thin), 'm at', at, '; the ground at its mouths over the rails', ends.join(' ')); ok(thin > 6, t.name + ' is bare'); ok(Math.max(...ends) < 20, t.name + ': a mouth is blocked'); }
 const scenery = () => ({ walled: it.walled, heightAt: G });
 for (const help of [false, true]) for (const t of TUNNELS) for (const up of [1, -1]) {

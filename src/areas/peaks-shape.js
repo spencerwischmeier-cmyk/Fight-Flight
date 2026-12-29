@@ -244,6 +244,8 @@ const N1 = { s: -900, y: 0, dx: 0, dz: 0, half: 0 };
 function toRiver(x, z) {
   const l = inSq[clamp(Math.floor((z + HALF) / SQ1), 0, SN - 1) * SN + clamp(Math.floor((x + HALF) / SQ1), 0, SN - 1)]; N1.s = -900; if (l === null) return false; let best = -900;
   for (let i = 0; i < l.length; i++) { const o = l[i] * 8, ax = segs[o], az = segs[o + 1], ex = segs[o + 2] - ax, ez = segs[o + 3] - az, px = x - ax, pz = z - az; let t = (px * ex + pz * ez) / (ex * ex + ez * ez || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = ex * t - px, dz = ez * t - pz, w = segs[o + 4] + (segs[o + 5] - segs[o + 4]) * t, s = w - Math.sqrt(dx * dx + dz * dz); if (s > best) { best = s; N1.dx = dx; N1.dz = dz; N1.half = w; N1.y = segs[o + 6] + (segs[o + 7] - segs[o + 6]) * t; } }
+  // (its banks go in and out a little, a lake's a good deal)
+  if (best > -100) { const k = (N1.half > 45 ? 58 : 5) * noise(x / 210 + 5, z / 210) + (N1.half > 45 ? 20 : 3.5) * noise(x / 64, z / 64 + 9); N1.half += k; best += k; }
   N1.s = best; return best > -100;
 }
 // ...for the land's shader (land.js, streamWay): the way to its middle and half its width; false: none near
@@ -277,7 +279,7 @@ const L0 = LEDGE, HEAD = BELLS.r + 6;
 function padded(x, z, h) {
   // Underledge: a shelf in the west wall that slopes a little, open to the valley, sheer rock behind it
   if (x > -2420 && x < -1900 && z > L0.z - 420 && z < L0.z + 420) {
-    const along = smooth(L0.long / 2 + 110, L0.long / 2 + 10, Math.abs(z - L0.z)), t = (-2208 - x) / 118; let y = t < 0 ? mix(1085, 882, clamp(-t * 118 / 272, 0, 1)) : t < 1 ? 1085 + 60 * t : 1145 + (x + 2326 < 0 ? (-2326 - x) * 7 : 0); if (y < h) h = mix(h, y, along); else if (t >= -0.1 && t <= 1.05) h = mix(h, y, along);
+    const along = smooth(L0.long / 2 + 135, L0.long / 2 + 40, Math.abs(z - L0.z) + 52 * noise(x / 120, z / 120) + 18 * noise(x / 45, z / 45)), t = (-2208 - x) / 118; let y = t < 0 ? mix(1085, 882, clamp(-t * 118 / 272, 0, 1)) : t < 1 ? 1085 + 60 * t : 1145 + (x + 2326 < 0 ? (-2326 - x) * 7 : 0); if (y < h) h = mix(h, y, along); else if (t >= -0.1 && t <= 1.05) h = mix(h, y, along);
   }
   const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ));
   if (list) for (let i = 0; i < list.length; i++) { const q = list[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > q.far) continue; const u = Math.abs(dx * q.c + dz * q.s) - q.half[0], v = Math.abs(dz * q.c - dx * q.s) - q.half[1], d = u > 0 && v > 0 ? Math.sqrt(u * u + v * v) : u > v ? u : v; if (d < q.soft + 14) h = mix(q.y, h, smooth(14, q.soft + 14, d)); }
@@ -293,14 +295,15 @@ const steeper = e => (e > 34 ? (e - 34) * (e - 34) * 0.11 : 0);      // (no cutt
 // (every slope begins softly: a corner between level ground and a wall is the teeth of a saw in a net of twenty metres)
 const goesUp = e => (e < 30 ? e * e * 0.055 : 49.5 + (e - 30) * 3.3), goesDown = e => (e < 20 ? e * e * 0.0575 : 23 + (e - 20) * 2.3);
 function onLine(x, z, h) {
-  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560 && !(side > 0 && s > 31640 && s < 33000)) return h; const k = LINE.kind(s), bed = y - 1.6; let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
+  const b = LINE.beside(x, z, 0, _b); if (!b) return h; const s = b.s, side = b.side, y = b.y, n = noise(x / 74, z / 74 + 11), d = Math.abs(side); if (d > 560 && !(side > 0 && s > 31640 && s < 33000)) return h; const k = LINE.kind(s), bed = y - (k.kind === 'tunnel' ? 3.6 : 1.6); let flat = k.kind === 'station' ? (k.id === 'halt' ? 100 : 160) : k.kind === 'shed' ? 60 : 42;
   // (the lower mouth of the great Bore stands in an open wall: on the valley's side of the line, before it, the spur is gone, so that somebody can fly at it out of the valley, and see what comes out of it: BORE)
   if (side > 0 && s > 31640 && s < 33000) { const k = clamp((s - 31640) / 160, 0, 1), up = Math.max(0, s - 32640), open = bed - Math.max(0, side - 62) * (0.42 + 0.16 * n) + up * 2.6 + (up > 0 ? Math.max(0, 300 - side) * 5 : 0) + (1 - k) * 700 + Math.max(0, side - 610) * 9; if (open < h) h = open; if (up === 0 && side > 62 && k === 1 || d > 560) return h; }
   // (before a mouth as wide as the tunnel, for him who flies in; the rock begins 26 m inside it, behind the portal's face: RAIL)
   for (let i = 0; i < TUNNELS.length; i++) { const t = TUNNELS[i], e = Math.max(t.from + 26 - s, s - t.to + 26); if (e > 0 && e < 330) flat = Math.max(flat, 42 + (t.w / 2 - 32) * clamp((330 - e) / 130, 0, 1)); }
   if (k.kind === 'tunnel') {
     const t = LINE.tunnelAt(s), deep = Math.min(s - t.from, t.to - s), w = t.w / 2 + 30 + (t.hall && s > t.hall.from - 40 && s < t.hall.to + 40 && side > 0 ? t.hall.deep : 0), e = Math.max(0, d - w + 22 * n * smooth(0, 60, deep));
-    if (deep >= 26) return Math.max(h, y + t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n - e * 1.9);
+    // (over the first hundred metres the hill climbs in one even slope behind the portal's roof: in a step of the grid its edges would be seen from inside, across the opening: RAIL, whose stone block covers it)
+    if (deep >= 26) { const most = t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n, up = (deep - 26) * 2.1 - 4; return Math.min(Math.max(h, y + Math.min(up, most) - e * 1.9), y + up + Math.max(0, d - w) * 1.75 + steeper(d - w)); }
   }
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + goesUp(Math.max(0, d - 78 + 16 * n)) * 0.75 + steeper(d - 86)); }
