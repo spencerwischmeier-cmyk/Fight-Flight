@@ -56,7 +56,7 @@ void main(){float edge=uShow*1.08-vH/max(uHigh,1e-4);if(edge<0.)discard;vec3 v=n
 float key=clamp(dot(n,vec3(-.46,.66,-.59)),0.,1.),up=clamp(.5-.62*n.y,0.,1.),side=clamp(dot(n,vec3(.78,.1,.62)),0.,1.),a=vA*vA*.75+vA*.25;
 vec3 c=uCol*(.012+a*(.055+.30*key*key+.05*side))+uHot*(a*key*key*key*key*.16+rim*(.10+.34*vA));c+=vec3(.045,.30,.36)*up*up*a*.30;
 float w=fwidth(vW.y),l=.5+.5*sin(vW.y*1650.),f=1.-smoothstep(.0008,.0022,w);c*=1.-.20*l*f;
-float s=fract(uT*.13)*1.7-.35,d=(vH/max(uHigh,1e-4)-s);c+=uHot*(exp(-abs(d)*46.)*.55+smoothstep(-.42,0.,d)*step(d,0.)*.07)*(.25+.75*a);
+float s=fract(uT*.13)*1.7-.35,d=(vH/max(uHigh,1e-4)-s);c+=uHot*(exp(-abs(d)*46.)*.55+smoothstep(-.42,0.,d)*step(d,0.)*.07)*(.25+.75*a)*step(uHigh,8.);
 c+=uHot*exp(-edge*26.)*1.5*step(uShow,.999);c=mix(c,vec3(2.9,1.65,.62)*(.10+.62*a*(.35+.65*key)+.6*rim),vC*(.72+.20*sin(uT*7.)));
 float o=uSolid*uOn;gl_FragColor=vec4(c*uOn,o);}`;
 const EDGE_V = 'attribute vec4 ia,ib;uniform vec2 uRes;uniform float uW,uPx;varying float vS,vK,vH;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(ia.xyz,1.),b=projectionMatrix*modelViewMatrix*vec4(ib.xyz,1.),p=mix(a,b,position.y);vec2 d=(b.xy/b.w-a.xy/a.w)*uRes;float l=length(d);d/=max(l,1e-4);vS=position.x;vK=mix(ia.w,ib.w,position.y)*smoothstep(1.2,7.,l);vH=mix(ia.y,ib.y,position.y);p.xy+=vec2(-d.y,d.x)*position.x*max(uW,uPx)/uRes*p.w;p.z-=.0012*p.w;gl_Position=p;}';

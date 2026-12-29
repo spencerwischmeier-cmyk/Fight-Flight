@@ -21,7 +21,8 @@ import { taleOf, taleWarmers } from './briefing-tale.js';
 import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, kindOf, greatOf, figuresOf, hangs } from './briefing-marks.js';
+import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
 const WHO = { ...SPEAKERS, awacs: 'Sundial', wing: 'Ember Two', drover: 'Drover One' };
@@ -122,7 +123,7 @@ export function installTable({ renderer, world, post }) {
     if (c.tale) telltale(m, c.tale, add, all); else if (c.told) told(m, c.told, still); else if (c.best) name(m, c.best.text, [flew(c.best.at[0], c.best.at[1], c.best.h)]);
     if (c.path) { const h = c.h ?? 0; way = pathOf([...c.path, ...(c.units?.round ? [c.path[0]] : [])].map(q => stand(q[0], q[1], q[2] ?? h)), true); const r = ribbons([way.c], col, u, { w: c.side === 'me' ? 2.4 : 1.9, dash: 0.036 }); add(r, (k, age) => { r.material.uniforms.uShow.value = c.draws ? clamp(age / c.draws, 0, 1) : ease(age / 1.6); r.material.uniforms.uOn.value = k * (c.side === 'me' ? 0.95 : 0.7); }); m.run = r.material.uniforms.uRun; }
     if (c.units) {
-      const q = c.units, ship = /ship|cargo|cruiser|sub/.test(q.shape), g = flightOf(q, col, u, UNIT), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
+      const q = c.units, ship = /ship|cargo|cruiser|sub|escort/.test(q.shape), g = flightOf(q, col, u, UNIT, kindOf(c, mid_())), w = way ?? pathOf([stand(q.at[0], q.at[1], q.h), stand(q.to[0], q.to[1], q.h)]), dir = new V(), seed = marks.length, me = q.shape === 'me', stem = g.userData.stem;
       // how far along it is, by its own clock or its wave's: it comes, is gone near the end, and comes again; a ship creeps, a swarm mills about its place
       const key = c.wave ? `w${c.wave}` : null, born = key ? births.get(key) ?? (births.set(key, clock), clock) : clock, loop = q.still ? 0 : q.loop ?? (q.round ? 17 : ship ? 34 : q.shape === 'fort' ? 60 : me ? Math.max(9, 5 + w.all * 5) : 14), reach = q.reach ?? (ship || q.shape === 'fort' ? 0.55 : me && way ? 1 : 0.86), goes = q.stay ?? 0.86, first = q.still ? 0 : c.from ?? 0.02;
       if (c.wave && !flights.has(c.wave)) flights.set(c.wave, g);
@@ -135,7 +136,7 @@ export function installTable({ renderer, world, post }) {
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
         g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.4 + eye.d * 0.42, 1, 1.8)); g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
         g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
-      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
+      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]); hang(m, c, col, add);
     }
     if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;
       const over = c.ring.on && flights.get(c.ring.on);
@@ -152,11 +153,20 @@ export function installTable({ renderer, world, post }) {
     if (c.sites) { const spots = []; for (const [kind, x, z] of c.sites) { const g = new THREE.Mesh(siteShape(kind), siteLook(col, u)), s = kind === 'fuel' ? 0.0115 : 0.0135; place(x, z, heightAt(x, z), g.position); g.rotation.y = (x * 0.7 + z) % 6.28; g.renderOrder = 4; spots.push(g.position.clone().setY(g.position.y + s * 0.9));
       m.sites = [...(m.sites ?? []), g]; add(g, (k, age) => { g.material.uniforms.uOn.value = k; g.scale.set(s, s * Math.max(0.02, ease(age * 1.8)), s); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = g.hurt ?? 0; }); }
       if (c.name) name(m, c.name, spots); }
-    if (c.note && c.at) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
+    if (c.note && c.at && !(hot.test(c.note) && greatOf(plan, mid_())?.stays)) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
     if (!still && (c.side === 'foe' || c.side === 'goal')) u.uCall.value.set(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1);      // (the light round the rim takes its colour for a moment)
     marks.push(m); if (!still && !c.tale && !c.told && !c.best) { const big = c.units || c.ring || c.sites || c.dome || c.beacon || c.lamps; chime(m.side === 'foe' || c.lamps ? 'markFoe' : m.side === 'goal' || c.beacon ? 'markGoal' : 'markFriend', (big ? 1 : c.path || c.storm ? 0.6 : 0.4) * (clock - rang < 0.5 ? 0.45 : 1)); rang = clock; if (c.storm || (c.dome && m.side === 'foe')) chime('tableScan', 0.8); } else if (!still && c.best?.wave) chime('tableScan', 0.45);      // (everything that comes up is heard: a place's name and a way by themselves softly)
+  }
+  // The one it is all about (greatOf, src/briefing-marks.js): large over its place, from the first cue that has it on; a rival's or a great foe's stays, another's goes with the words about it. It comes as soon as its file is here.
+  let great = null; const mid_ = () => (telling ? null : id), hot = /gun|engine|radar|plate|furnace|crane|launcher|turret/i;
+  function placeOf_(G) { if (G.at) return G.at; const c = G.cues[0], q = c.units, p = place(q.at[0] + (q.to[0] - q.at[0]) * 0.3, q.at[1] + (q.to[1] - q.at[1]) * 0.3), r = Math.hypot(p.x, p.z), R = 1 - G.size * 0.42; if (r > R) p.multiplyScalar(R / r); let low = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) low = Math.max(low, floor_(p.x + i * G.size * 0.2, p.z + j * G.size * 0.2)); G.low = floor_(p.x, p.z); return G.at = p.setY(Math.max(low + 0.035, (q.h > 400 ? sky(q.at[0], q.at[1], q.h).y : 0) + 0.05, 0.10)); }
+  function hang(m, c, col, add) {
+    const G = plan && greatOf(plan, mid_()); if (!G || !G.cues.includes(c) || great || telling) return; const o = new THREE.Object3D(); let g = null, born = 0; great = { G, m, get g() { return g; } };
+    const calls = [], begin_ = age => { placeOf_(G); g = hangs(G.name, col, u, { at: G.at, low: G.low, size: G.size, face: want.yaw * Math.PI / 180 }); if (!g) return; born = age; o.add(g); o.traverse(q => { q.layers.mask = 1; }); for (const w of g.userData.weak) { const n = { c: { weak: 1 }, dim: 1, off: 0, age: 9, parts: [], names: [], side: 'goal', line: m.line, born: clock, k: 0 }; calls.push(n); marks.push(n); name(n, w.name, w.anchors.map(a => ({ g: a, up: 0 }))); n.names[0].weak = true; } };
+    add(o, (k, age) => { if (!g) { if (!figure(G.name)) return; begin_(age); if (!g) return; } const stays = G.stays || over || m.line === line, on_k = k * (stays ? 1 : 0); great.k = (great.k ?? 0) + (on_k - (great.k ?? 0)) * 0.08; const said = !over && line >= 0 && words[line]?.[1] ? { line, f: clamp(at / dur, 0, 1), text: words[line][1] } : null, only = pick ? [...pick.set].map(q => q.note ?? q.units?.name).filter(t => hot.test(t ?? '')).join('|') : '';
+      const now = g.userData.set(great.k, age - born, said, only ? new RegExp(only.replace(/, |: | and | then /g, '|').split('|').map(w => w.trim().replace(/s$/, '')).filter(w => hot.test(w)).join('|') || 'x', 'i') : null); calls.forEach((n, i) => { n.k = i === now ? 1 : 0; n.line = line; }); });
   }
   // the flight just flown: his way draws itself with him at the head of it, his clock beside him; when all is told he flies it again and again, a light running along the line
   let tale = null;
@@ -186,7 +196,7 @@ export function installTable({ renderer, world, post }) {
       let hit = null, heard = false; add(b, () => {}); add(r, (k, age) => { const t = Math.max(0, age - 0.6) % whole - i * each, U = r.material.uniforms; U.uShow.value = clamp(t / 0.9, 0, 1); U.uOn.value = t > 0 && t < 1.7 ? k * (1 - ease((t - 0.9) / 0.8)) : 0; const a = (t - 0.88) / 1.5; b.material.uniforms.uAge.value = clamp(a, 0, 1); b.material.uniforms.uOn.value = a > 0 && a < 1 ? k : 0; b.visible = a > 0 && a < 1; if (a > 0 && !heard) { heard = true; if (!over && !shut) chime('tableHit', i ? 0.4 : 0.8); }
         hit ??= marks.flatMap(n => n.sites ?? []).filter(g => Math.hypot(g.position.x - to.x, g.position.z - to.z) < 0.02); const dark = a > 0.02 && t < whole - i * each - 1 ? 1 : 0; for (const g of hit) g.hurt = (g.hurt ?? 0) + (dark - (g.hurt ?? 0)) * 0.12; if (i === s.at.length - 1) struck += (dark - struck) * 0.06; }); });
   }
-  function clear() { wait_.length = 0; fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
+  function clear() { wait_.length = 0; fall = null; tall = 1; u.uMelt.value = u.uSkyK.value = 0; sky_ = false; if (pick) { pick = null; for (const e of steps?.children ?? []) e.classList.remove('on'); } aimRing.visible = false; for (const m of marks) for (const p of m.parts) { root.remove(p.g); p.g.traverse(o => { if (!o.geometry?.userData.kept) o.geometry?.dispose(); o.material?.dispose?.(); }); } marks = []; births.clear(); flights.clear(); tagged.clear(); if (tags) tags.textContent = ''; u.uRed.value = 0; struck = 0; seg = tale = great = null; u.uGoal.value.set(9, 9, 1); lg.setDrawRange(0, 0); }
 
   // ---- opening it for a mission, and following the words
   // Where the mission's goal is in the world, or null for one that names its own place.
@@ -194,7 +204,7 @@ export function installTable({ renderer, world, post }) {
   let laid = null;                             // (whose ground lies on the table: asked for while the list still shows it, it is there when the briefing opens)
   function ready_(m) {
     const key = m.id + (m.daily?.key ?? ''); if (laid === key) return plan; const p = planOf(m, spotOf(m)); if (!p) return null;
-    plan = p; laid = key; lie = lieOf(m); lay_(p); return p;
+    plan = p; laid = key; lie = lieOf(m); lay_(p); wantFigures(figuresOf(p, m.id)); return p;
   }
   function lay_(p) {
     u.uSpan.value = p.span; const g = p.goal ?? p.centre, S = p.span / 2;
@@ -213,7 +223,7 @@ export function installTable({ renderer, world, post }) {
     const l0 = plan.lines[0].find(c => c.look)?.look; if (l0) { place(l0.at[0], l0.at[1], 0, want.at); want.d = l0.d * free.near; want.pitch = l0.pitch ?? 31; want.yaw = l0.yaw ?? want.yaw; eye.yaw = want.yaw - 18; }      // (back to where that passage wants it, not to the whole table and in again)
   }
   function open(m) {
-    if (!ready_(m)) return false; namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
+    if (!ready_(m)) return false; wantFigures(figuresOf(plan, m.id)); namesIn(tagsHome); id = m.id; last = m; telling = null; clear();
     u.uCloud.value = { overcast: 0.6, storm: 1.1, mist: 0.45, front: 0.8 }[m.sky] ?? 0; cloud.position.y = clamp((m.sky === 'mist' ? 260 : 3300) * K() * u.uRise.value, 0.03, 0.36); stormy = m.sky === 'storm' || m.place === 'The open sea';
     extras(m); u.uGrow.value = 0; clock = 0; rang = -9; if (!seen) chime('tableWake'); begin(m); if (seen) { seen = false; next(0); end(); stand_(); } else near_();
     return true;
@@ -232,7 +242,7 @@ export function installTable({ renderer, world, post }) {
   const said = t => { if (cap && cap.textContent !== t) { cap.textContent = t; const who = words[clamp(line, 0, words.length - 1)]?.[2] ?? 'Sundial'; if (cap.dataset.who !== who) cap.dataset.who = who; } };
   function show(k) { const L = steps?.children ?? []; for (let i = 0; i < L.length; i++) L[i].classList.toggle('wait', k < 0.12 + 0.72 * (i + 1) / L.length && !pick); }
   // what the eye has to hold from this cue to the next one that moves it
-  const P3 = (x, z, h) => stand(x, z, h), points = list => list.flatMap(c => c.tale || c.told || c.best ? (c.tale && tale ? [...tale.heart, ...tale.spots, ...(tale.long ? [tale.long.at] : []), ...(plan.goal ? [place(plan.goal[0], plan.goal[1])] : [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]);
+  const P3 = (x, z, h) => stand(x, z, h), greatPts = c => { const G = plan && !telling && greatOf(plan, id); if (!G || !(G.cues.includes(c) || (G.stays && c.note && hot.test(c.note))) || !figure(G.name)) return null; const p = placeOf_(G), f = figure(G.name), r = G.size * 0.47, y = p.y + f.high * G.size, out = [place(...G.cues[0].units.at)]; for (const [a, b] of [[r, 0], [-r, 0], [0, r * 0.6], [0, -r * 0.6]]) out.push(new V(p.x + a, y, p.z + b), new V(p.x + a, p.y, p.z + b)); return out; }, points = list => list.flatMap(c => greatPts(c) ?? (c.tale || c.told || c.best ? (c.tale && tale ? [...tale.heart, ...tale.spots, ...(tale.long ? [tale.long.at] : []), ...(plan.goal ? [place(plan.goal[0], plan.goal[1])] : [])] : []) : [...pointsOf(c, P3, K()), ...(c.ring || c.sites ? summit(c.ring?.at ?? [c.sites[0][1], c.sites[0][2]], c.ring?.r ?? 1500) : [])]));
   // the highest ground about a place that is spoken of: a mountain is not to lose its head over the edge of the screen
   function summit(q, r) { let top = 60, x = 0, z = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const X = q[0] + i * r * 0.32, Z = q[1] + j * r * 0.32, h = heightAt(X, Z); if (h > top) { top = h; x = X; z = Z; } } return top > 60 ? [place(x, z, top)] : []; }
   function glance(c, rest) {
@@ -364,6 +374,7 @@ export function installTable({ renderer, world, post }) {
     if (toCompile.length) { const o = toCompile.pop(); try { renderer.setRenderTarget(world.hdr); renderer.compile(o, cam, scene); renderer.setRenderTarget(null); } catch { toCompile.length = 0; } }
     if (++asked % 20 === 0 && game.scenery?.heightAt) { const b = [D.querySelector('#mission-rows .on'), D.querySelector('#ac-go')].find(x => x?.offsetParent), k = b?.dataset.mission ?? b?.dataset.extra; if (k && k !== laid) { const m = storyOf(k); next_ = m && !shaped(m, 0) ? m : null; if (m && !next_) try { ready_(m); } catch { laid = null; } } }
     if (next_ && shaped(next_, 8)) { asked = 19; next_ = null; }          // (its country's shape first, then its ground)
+    if (laid) workFigures(1.5);
     if (laid && !ground.ready && ground.work(2.5)) try { renderer.initTexture?.(ground.map); } catch { /* it goes with the first picture */ }      // (sent while the list is still up)
   }
   // The launch (src/briefing-dive.js): what stands on the table goes out, the ground grows and brightens, and the eye falls to where he is going. Only where this mission's own ground still lies there.
@@ -388,7 +399,7 @@ export function installTable({ renderer, world, post }) {
   function step(dt) {
     clock += dt; ticks += dt; T.value = (T.value + dt) % 3600; if (wait_.length && ticks >= free_) sounds(...wait_.shift()); if (!plan) return;
     if (shut > 0) { shut -= dt; u.uGrow.value = Math.min(u.uGrow.value, Math.max(0, shut / SHUTS)); if (shut <= 0) { shut = 0; clear(); return; } }
-    else if (ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
+    else if (workFigures(3), ground.work(7)) u.uGrow.value = Math.min(1, u.uGrow.value + dt / OPENS);
     u.uEdge.value = u.uGrow.value * (1.2 + u.uFrom.value.length()); cloud.visible = u.uCloud.value > 0.01; glass.visible = !ground.ready;
     ground.land.scale.y = ground.lines.scale.y = ground.lamps.scale.y = (0.02 + 0.98 * ease(u.uGrow.value * 1.25)) * tall;
     u.uScan.value = (T.value * 0.115 % 1.45) * 2.2 - 1.1; u.uFlash.value = stormy && Math.sin(T.value * 1.7) + Math.sin(T.value * 5.3) > 1.72 ? 0.5 + 0.5 * Math.sin(T.value * 60) : u.uFlash.value * 0.8;
@@ -460,7 +471,7 @@ export function installTable({ renderer, world, post }) {
     }
     leads.material.uniforms.uSize.value.set(innerWidth, innerHeight); for (const n of ['position', 'e', 'c']) lg.attributes[n].needsUpdate = true; lg.setDrawRange(0, leadN * 6);
   }
-  on('begin', () => { ready(); clear(); });
+  on('begin', () => { ready(); clear(); giveBack(); });      // (the figures are given back: asked for again as the next briefing opens)
   const api = { ready, draw, step, measure, get laying() { return on_ && !shut && (bare || clock < 1.5 && !ground.ready); },      // (its ground is being laid out: main.js leaves the frame to it)
      scene, cam, ground, label, aim, log, review, get reviews() { return reviews; }, set reviews(v) { reviews = !!v; }, again() { seen = true; }, choose, release, get pick() { return pick; }, retell() { if (telling && on_) review(log, goalOf(log.id)); }, get on() { return on_; }, get bare() { return bare && on_; }, get telling() { return !!telling && on_; }, get line() { return line; }, get over() { return over; }, get marks() { return marks.length; }, get names() { return names; }, get seg() { return seg; }, get free() { return free; }, finish: end, eye, want, hand, plunge, landed, around, grade, get lean() { return pace_.lean; }, get mission() { return telling && on_ ? storyOf(log.id) : last; } };
   try { api.launch = installDive(api); } catch (e) { console.error('No dive into the table:', e); } return api;

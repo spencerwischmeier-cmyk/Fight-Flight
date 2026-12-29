@@ -9,6 +9,7 @@ import { record, drawnCanvas } from './glrecord.mjs'; import { standScenery, sta
 const [, , outFile, text = '[{}]', W = '844', H = '390', COLS = '2'] = process.argv, views = JSON.parse(text), S = +(process.env.SCALE ?? 1), w = +W * S, h = +H * S, dir = path.resolve('shots/tablelab'); fs.mkdirSync(dir, { recursive: true });
 standPage(drawnCanvas); globalThis.innerWidth = +W; globalThis.innerHeight = +H; try { globalThis.navigator ??= {}; } catch { /* has one */ }
 const R = record(dir), renderer = new THREE.WebGLRenderer({ canvas: R.canvas, context: R.gl }); renderer.debug.checkShaderErrors = false; renderer.toneMapping = THREE.NoToneMapping;
+{ const { readBy } = await import('../src/briefing-figures.js'), zlib = await import('node:zlib'); readBy(f => new Uint8Array(zlib.inflateRawSync(fs.readFileSync(path.resolve(import.meta.dirname, '..', f))))); }
 const { game } = await import('../src/game.js'), { installTable } = await import('../src/briefing-table.js');
 game.scenery = standScenery(); game.progress = { selected: { jet: 'sf26' } }; game.started = false; game.store = { get: (k, d) => d, set() {} };
 const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: true }), post = { look(g) { post.grade = g; }, final: { u: { uSunGlare: { value: new THREE.Vector4() }, uHeat: { value: new THREE.Vector4() }, uStrain: { value: 0 } } }, render() {} };
