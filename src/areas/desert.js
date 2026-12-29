@@ -148,6 +148,7 @@ const WORDS = /* glsl */`
     // (a plain is never as smooth as its twenty-metre heights: every long back is a hundred small ones, that all lean the same way. So gentle slopes take the light as if they were steeper, the lower the sun the more)
     N = normalize(N + vec3(Ng.x, 0.0, Ng.z) * ((1.4 + 0.6 * late1) * (1.0 - smoothstep(0.004, 0.05, steep)) * (1.0 - rocky)));
     if (late1 > 0.0 && uSunDir.y > 0.0) {
+      shadeAt.x += (0.17 * (fine - 0.5) + 0.07 * (mid - 0.5)) * (1.0 - w.y) * late1;      // (the edge of a long shadow is torn by every bush and stone it lies over: from straight above it was a smudge)
       open *= 1.0 - 0.64 * late1;      // (and what the sun does not reach is dark: the land's own sum gives a low sun two and a half skies, for the green islands)
       // (whoever has the sun behind him sees the lit side of every stone and tussock; whoever looks into it sees their shadows)
       float from1 = dot(rd.xz / max(length(rd.xz), 1e-3), uSunAz); N = normalize(N + vec3(uSunAz.x, 0.0, uSunAz.y) * late1 * (0.05 * white + 0.14 * (1.0 - w.y) * (1.0 - white)) * (1.0 - 0.60 * from1));
@@ -245,7 +246,7 @@ const LIGHT = /* glsl */`
   { float shade4 = (1.0 - shadow) * uDayK.w; if (shade4 > 0.0) col *= mix(vec3(1.0), mix(vec3(1.42, 0.93, 0.66), vec3(0.86, 0.96, 1.16), smoothstep(0.66, 0.96, shadeAt.y)), 0.85 * shade4 * (1.0 - 0.75 * salt4)) * clamp(1.0 + 1.1 * shade4 * ripple4, 0.7, 1.35); }
   col *= mix(vec3(1.0), vec3(0.78, 0.97, 1.22), smoothstep(5.5, 6.8, uLamps));      // (by moonlight red sand is hardly red)
   // (red stone in the first and the last light burns, but it is stone: a sixth of its colour is dust)
-  if (uDayK.w > 0.0) { float burn4 = mix(0.45 - 0.45 * salt4, 1.0, rocky) * uDayK.w * shadow; col = mix(col, vec3(dot(col, vec3(0.42, 0.46, 0.12))) * vec3(1.04, 0.97, 0.86), 0.24 * burn4) * (1.0 - 0.10 * burn4); }
+  if (uDayK.w > 0.0) { float burn4 = mix(0.45 - 0.45 * salt4, 1.0, rocky) * uDayK.w * shadow; col = mix(col, vec3(dot(col, vec3(0.42, 0.46, 0.12))) * vec3(1.10, 0.96, 0.78), 0.15 * burn4) * (1.0 - 0.19 * burn4); }
   // (a sheet of brine seen along the ground holds the pale sky over the horizon, not the blue overhead)
   if (brine4 > 0.0) { float flat8 = 1.0 - max(-rd.y, 0.0); flat8 *= flat8; flat8 *= flat8; col = mix(col, max(col, vAir * 0.80), 0.80 * brine4 * flat8 * flat8); }
   col += alb * glow4;      // (lamps, flares, and what the sunlit sand throws back up: summed where the ground is told, for nothing then has to be kept that long)
