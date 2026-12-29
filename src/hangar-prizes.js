@@ -2,6 +2,7 @@
 // strip, and the way straight to it. Pure thinking, no page. The medal it comes with says what has to be done (src/medals.js);
 // what is counted is counted there; for a mission or flight school the missions part and the school are asked how far off it is.
 import { medalById } from './medals.js';
+import { ALL_THIRD } from './airframes-third.js';
 
 // What one still to be won wears in the showroom: near black, a little gloss for the one lamp to draw its edges with (src/hangar-works.js, dim).
 export const DARK = { id: 'in-the-dark', name: 'In the dark', base: '#252a30', ink: 0, rough: 0.8, surround: '#101317', line: 'rgba(0,0,0,0.9)', light: 'rgba(255,255,255,0.02)', dark: 'rgba(0,0,0,0.3)', darker: 'rgba(0,0,0,0.5)',
@@ -13,6 +14,7 @@ export const WON = {
   gw34: 'The Riptide is yours, Ember One. The deck crew asked for you by name.', bx27: 'The Halyard is yours. Put it in a turn, and leave it there. It will not mind.', pa60: 'The Nettle is yours. Slow, low, and nobody will enjoy it but you.',
   sj50: 'The Slipjib is yours. It was built to win, Ember One. Try to keep up.', sv21: 'The Foxglove is yours. I lost it on my own screen twice this morning.', qm88: 'The Palisade is yours. Four engines, Ember One. Do try to be gentle.', hd90: 'The Stormglass is yours. Tell me where you are going, and you will already have been.',
 };
+for (const a of ALL_THIRD) WON[a.id] = a.won;
 export const wonKey = id => (id === 'vt70' ? 'prizeWolfsbane' : `won${id[0].toUpperCase()}${id.slice(1)}`);
 
 // "Shoot down 50 enemy jets": the medal's own words, without what else it brings.
