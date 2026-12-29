@@ -125,7 +125,7 @@ const GROUND_WORDS = /* glsl */`
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
       vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, wave8 = textureLod(uNoise, p / 510.0, lodAt(510.0)).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.016, lodAt(510.0)).r;
-      float comb8 = 1.0 - 0.75 * smoothstep(0.06, 0.24, steep); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
+      float comb8 = (1.0 - 0.75 * smoothstep(0.06, 0.24, steep)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + 3.2 * (wave8 - wave9);
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
@@ -145,7 +145,8 @@ const LIGHT_WORDS = /* glsl */`
   // ---- light goes into snow and comes out again a hand's breadth on: no hard dark side, blue where only the sky sees it, warm under a low sun
   if (snow > 0.01) {
     float nl8 = dot(N, uSunDir), soft8 = max((nl8 + 0.16) / 1.16, 0.0), low8 = clamp(1.6 - 2.2 * sunE.b / max(sunE.r, 1e-3), 0.0, 1.0), lit8 = sun * soft8; vec3 blue8 = mix(vec3(1.0), vec3(0.78, 0.97, 1.26), clamp(1.05 - 1.7 * lit8, 0.0, 1.0) * smoothstep(1.0, 5.0, sunE.r) * (1.0 - 0.6 * low8));
-    float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25); vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.9 * low8)) + amb * blue8 * (0.92 + 0.08 * carve8)); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
+    float carve8 = clamp(1.0 + 1.1 * hush, 0.55, 1.25) * mix(0.72, 1.0, low8) * (0.86 + 0.28 * smoothstep(0.35, 0.65, 0.6 * big + 0.4 * mid));      // (in the full sun there has to be room over it, or a slope is a white sheet)
+    vec3 col8 = alb * (sunE * (lit8 * 0.3183 * carve8 * (1.0 + 0.9 * low8)) + amb * blue8 * (0.90 + 0.10 * clamp(1.0 + hush, 0.5, 1.4))); col = mix(col, col8, snow * (1.0 - 0.5 * roof));
   }
 `;
 export const GLSL = {
