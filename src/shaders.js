@@ -73,7 +73,8 @@ const float SOFT_K = 0.06;           // how much of the noise's swing is lost fo
 float fillAt(float h) { return LOOK.z * (1.0 - smoothstep(0.24, 0.42, h)) * (LOOK.w > 0.0 ? smoothstep(0.0, LOOK.w, h) : 1.0); }
 // (a cover so thin that no heap ever stands in it is open sky; a filled deck or torn cloud may be there with less)
 #define BARE (uDrift.z > 0.84 && LOOK.z < 0.31 ? 0.035 : 0.004)
-vec4 weatherAt(vec2 xz) { return textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); }
+// (a byte for the top of a cloud is steps of twenty metres: nothing in a heap, but on a level sea by a low sun every point of the map was a tile. There its `b`, the way to the nearest cloud, has nothing to say inside of cloud, and carries the rest of the height: finely() in sky-clouds.js)
+vec4 weatherAt(vec2 xz) { vec4 w = textureLod(uWeather, (xz - uDrift.xy) * INV_WORLD, 0.0); if (uCloudSea.w > 0.5 && w.r > 0.004) w.g += w.b * 0.00392157; return w; }
 // The wind is stronger higher up, so every cloud leans down it, a third as far as it is tall: one side overhangs, the other lies back. (The map only knows
 // heights, and drew tents. A slice at one height is the map, moved: how far it is to the nearest cloud stays true. World.cloudAt leans them too)
 const vec2 LEAN = vec2(0.295, 0.123);
@@ -402,7 +403,6 @@ void main() {
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
       if (deck && !below) amb *= mix(0.58, 1.16, smoothstep(0.25, 0.95, hr));
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
-      if (uCloudSea.w > 0.5 && below) amb = mix(amb, vec3(dot(amb, vec3(0.30, 0.55, 0.15))) * vec3(0.95, 1.0, 1.06), 0.92);      // (from a valley under it a grey lid, whatever colour the morning has above)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
       if (lowSun > 0.0 && h < 0.3) amb += footE * (exp(-h * 16.0) * smoothstep(0.35, 0.9, sd.z));
@@ -414,6 +414,7 @@ void main() {
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
       vec3 L = uSunE * (sun * 1.7 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.17)); L += amb;
+      if (uCloudSea.w > 0.5 && below) L = mix(L, vec3(dot(L, vec3(0.30, 0.55, 0.15))) * vec3(0.95, 1.0, 1.06), 0.92);      // (from a valley under it a grey lid, whatever colour the morning has above)
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;
         L += vec3(1.0, 0.60, 0.27) * ((uTownA.w * exp(-dot(a, a)) + uTownB.w * exp(-dot(b, b))) * exp(-h * 14.0));

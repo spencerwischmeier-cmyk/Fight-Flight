@@ -404,7 +404,7 @@ export class World {
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
     const cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11;
     if (cov < (this.cloudBillow > 0.84 && L.cloudFill < 0.31 ? 0.035 : 0.004)) return 0;      // (BARE in shaders.js)
-    const g = a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, hr = h / Math.max(g, 0.04);
+    const g = a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11 + (this.field.uCloudSea?.value.w > 0.5 ? (a[i00 * 4 + 2] * k00 + a[i10 * 4 + 2] * k10 + a[i01 * 4 + 2] * k01 + a[i11 * 4 + 2] * k11) / 255 : 0), hr = h / Math.max(g, 0.04);
     if (hr >= 1) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;

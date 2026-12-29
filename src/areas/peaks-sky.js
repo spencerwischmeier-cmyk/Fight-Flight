@@ -32,15 +32,15 @@ function* lay(cov, top, N, nz, spec) {
     const u0 = x / N, v0 = y / N, i = y * N + x, rag = at(0, 6, 5, u0, v0) * 0.6 + at(1, 17, -13, u0, v0) * 0.4;
     const there = lies((x + 0.5) * cell - MID, (y + 0.5) * cell - MID, rag); if (there <= 0.01) continue;
     const u = u0 + 0.030 * (at(0, 5, -3, u0, v0) - 0.5) + 0.010 * (at(1, 11, 8, u0, v0) - 0.5), v = v0 + 0.030 * (at(1, 4, 3, u0, v0) - 0.5) + 0.010 * (at(0, 9, -10, u0, v0) - 0.5);
-    const slow = smooth(0.32, 0.68, at(0, 3, 2, u, v)), heads = smooth(0.36, 0.66, at(1, 9, 7, u, v)), lumps = smooth(0.32, 0.70, at(0, 10, -15, u, v)), small = at(1, 21, 17, u, v);
+    const slow = smooth(0.32, 0.68, at(0, 3, 2, u, v)), heads = smooth(0.34, 0.66, at(1, 7, 4, u, v)), lumps = smooth(0.32, 0.68, at(0, 7, -11, u, v));
     const hollow = smooth(0.30, 0.44, at(1, 4, -5, u, v) * 0.7 + 0.3 * lumps);
     cov[i] = spec.cover * there * (0.80 + 0.20 * hollow) * (0.90 + 0.10 * lumps);
-    top[i] = (t0 + (t1 - t0) * Math.min(1, 0.30 * slow + 0.36 * heads * (0.4 + 0.6 * slow) + 0.28 * lumps * (0.35 + 0.65 * heads) + 0.18 * small)) * (0.45 + 0.55 * Math.sqrt(there));
+    top[i] = (t0 + (t1 - t0) * Math.min(1, 0.28 * slow + 0.42 * heads * (0.35 + 0.65 * slow) + 0.36 * lumps * (0.30 + 0.70 * heads))) * (0.45 + 0.55 * Math.sqrt(there));
   }
-  // (and evened out over its neighbours: whatever is finer than two points of the map came out as a net of squares, for the chip draws straight lines from point to point)
+  // (and evened out over 600 metres, twice: the chip draws straight lines from one point of the map to the next, and whatever in it was finer than four or five of them lay on the cloud as a net of squares)
   const M = N - 1, one = new Float32Array(N * N);
-  for (const a of [top, top, cov]) for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; (y & 63) === 63 && (yield), y++) for (let x = 0; x < N; x++) {
-    const o = y * N + x; if (turn) a[o] = 0.25 * (one[((y - 1) & M) * N + x] + one[((y + 1) & M) * N + x]) + 0.5 * one[o]; else one[o] = 0.25 * (a[y * N + ((x - 1) & M)] + a[y * N + ((x + 1) & M)]) + 0.5 * a[o];
+  for (const a of [top, cov]) for (let turn = 0; turn < 2; turn++) for (let y = 0; y < N; (y & 63) === 63 && (yield), y++) for (let x = 0; x < N; x++) {
+    const o = y * N + x, r = y * N; if (turn) a[o] = 0.2 * (one[((y - 2) & M) * N + x] + one[((y - 1) & M) * N + x] + one[o] + one[((y + 1) & M) * N + x] + one[((y + 2) & M) * N + x]); else one[o] = 0.2 * (a[r + ((x - 2) & M)] + a[r + ((x - 1) & M)] + a[o] + a[r + ((x + 1) & M)] + a[r + ((x + 2) & M)]);
   }
 }
 // (the numbers of the slab: its foot at FLOOR; `thick`: shares of 5,000 m, of which one sees some two thirds)
@@ -57,7 +57,7 @@ export const SKY = {
   thin: { el: 50, az: 168, E0: 17, mie: 0.22, ms: 1.15, dust: 0, sat: 0.98, tint: [0.66, 0.74, 0.90], sunTint: [1.04, 1, 0.95], air: 0.45, landSun: 1.05, landAmb: 1.15, env: 1.7, caps: NONE, under: [0, 0, 0],
     trails: 1, ice: 0.8, veil: [0.66, 0.90, 0.56, 0.94], veilK: 0.16, cloudSun: 0.92, cloudAmb: 0.86, lamps: 0, cloud: sea('whole', { lift: 1880 - 1400, thick: [0.070, 0.150] }) },      // (it lies higher than elsewhere, to 2,350 m: only summits stand out of it, islands in a white sea)
   // 44: a lid on the valleys at the height of the pass, wet snow out of it that is rain lower down; every ridge goes up into it and is gone
-  sleet: { el: 40, az: 150, E0: 16, mie: 0.9, ms: 1.6, dust: 0, sat: 0.12, tint: [0.60, 0.63, 0.67], lift: 1.7, sunTint: [0.080, 0.083, 0.088], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.78, 0.81, 0.86], air: 3.0, damp: 1.0,
+  sleet: { el: 40, az: 150, E0: 16, mie: 0.9, ms: 1.6, dust: 0, sat: 0.12, tint: [0.60, 0.63, 0.67], lift: 1.7, sunTint: [0.080, 0.083, 0.088], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.78, 0.81, 0.86], air: 1.9, damp: 1.0,
     water: [0.020, 0.036, 0.041], glint: 0.7, sea: [0.5, 0], under: [0, 0.3, 0], cloudSun: 2.6, cloudAmb: 1.25, landSun: 1.1, landAmb: 4.2, env: 2.4, caps: NONE, trails: 0, ice: 0, lamps: 0.6, gap: { dark: 0.94, light: 1.2, over: 0.97, haze: 0.40, top: 8, wide: [30, 90] },
     rains: 1, calm: 1, snows: [0.75, 1500, 0.12, 0.5],
     cloud: { kind: 'deck', lift: 850, dense: 1, fill: 0.42, ragged: 0.034, billow: 0.9, drift: 5, clear: -0.05, whole: 0.04, cover: 0.99, thick: [0.11, 0.16] } },
@@ -66,7 +66,7 @@ export const SKY = {
     trails: 0.7, ice: 0.6, flakes: 0.7, veil: [0.50, 0.76, 0.40, 0.86], veilK: 0.34, veilTint: [1.06, 0.95, 0.95], cloudSun: 1.15, cloudAmb: 1.15, lamps: 0.7, cloud: sea('outer') },
   // 46: dusk without a sun, rain by the bucket: slate and pewter, the water behind him the palest thing there is
   cloudburst: { el: 26, az: 235, E0: 15, mie: 1.0, ms: 1.6, dust: 0, dustTo: [1, 1, 1], sat: 0.42, tint: [0.42, 0.47, 0.56], lift: 1.0, sunTint: [0.070, 0.074, 0.080], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.67, 0.78], air: 1.5, damp: 1.3,
-    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1, cloudAmb: 0.7, landSun: 1.2, landAmb: 6.4, env: 2.2, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
+    water: [0.022, 0.034, 0.038], glint: 0.6, sea: [0.6, 0.15], under: [1, 0, 0], cloudSun: 1.4, cloudAmb: 1.35, landSun: 1.2, landAmb: 6.4, env: 2.2, caps: NONE, trails: 0, ice: 0, lamps: 1, gap: { dark: 0.88, light: 1.55, over: 0.95, haze: 0.30, top: 9, wide: [26, 85] },
     rains: 1, warm: 0.25,
     cloud: { kind: 'storm', lift: 1000, dense: 1, fill: 0.5, billow: 0.9, ragged: 0.055, clear: -0.10, whole: 0.10, cover: 1, thick: [0.10, 0.17], towers: [0.86, 0.97], tall: 0.55 } },
   // 47: a high moon behind torn cloud, big slow flakes, and below the pillar of Nine Bells the valley full to its brim with silver

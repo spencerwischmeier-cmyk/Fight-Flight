@@ -145,6 +145,7 @@ export class Flight {
     this.cx = 0; this.cy = 0; this.cyaw = 0;     // what the jet is really doing about the stick: these follow it a moment behind
     this.cb = 0;                                 // the bank being asked for: quicker than the turn itself (Standard)
     this.gust = null;                            // the storm's wind, or null (see GUST)
+    this.air = null;                             // the air of high mountains, or null (src/high-air.js): wind over the ridges, and wider turns high up
     this.rockT = 0; this.rock = [0, 0, 0];       // how far a gust has the jet rocked just now: roll, pitch, yaw (radians)
     this.leadP = 0; this.leadT = 0;              // how far the nose has been swung ahead of the turn, up and round (radians; see LEAD)
     this.shift = new THREE.Vector3();            // set when the world wraps, so trails can follow
@@ -360,7 +361,7 @@ export class Flight {
 
     // ---- attitude
     const jets = tune.vector * (0.6 + 0.4 * this.spool);      // (what its pipes give, on an aircraft they steer: more with the throttle open)
-    const rate = PITCH_RATE * agility(this.speed, tune.stall, jets) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 + 0.5 * jets : 1) * tune.turn;
+    const rate = PITCH_RATE * agility(this.speed, tune.stall, jets) * (1 + 0.45 * this.highG) * (this.stalled ? 0.3 + 0.5 * jets : 1) * tune.turn * (this.air ? this.air.turn : 1);
     const f = this.forward, l = this._level, flat = this.flat;
     const horizon = smooth(0.12, 0.45, flat);      // how far the horizon can be trusted to say which way is level
     const p = this.path;
@@ -420,6 +421,7 @@ export class Flight {
     }
     this._read();
     if (this.gust) this._blow(dt, this.gust);
+    if (this.air) this.air.move(this, dt);
 
     // stalled: the nose falls toward the sea until there is flying speed again
     if (this.stalled && this.pitch > -72 * DEG) {
@@ -450,7 +452,7 @@ export class Flight {
     if (!this.supersonic && this.mach >= 1) { this.supersonic = true; this.sonic = 1; }
     else if (this.supersonic && this.mach < 0.96) { this.supersonic = false; this.sonic = -1; }
     // the airframe shakes close to the stall, in a high-G turn and when the pull goes past about 7 G
-    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.85 * snap, 0.55 * smooth(6.8, 9.5, this.g), this.gust ? 0.4 * smooth(0.25, 1, this.gust.k || 0) : 0);
+    const shake = Math.max(this.stalled ? 1 : 0.7 * smooth(stallV + 38, stallV + 4, this.speed), 0.6 * this.highG, 0.85 * snap, 0.55 * smooth(6.8, 9.5, this.g), this.gust ? 0.4 * smooth(0.25, 1, this.gust.k || 0) : 0, this.air ? 0.22 * this.air.k : 0);
     this.buffet += (shake - this.buffet) * ease(dt, 6);
     // and a long hard pull tells on the pilot: it builds over a couple of seconds above about 6.5 G and clears quicker
     // (about four seconds of a full pull at top speed, two and a half of a high-G turn; a full pull at cruise never gets there)
