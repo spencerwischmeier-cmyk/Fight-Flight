@@ -44,7 +44,7 @@ function* lay(cov, top, N, nz, spec) {
   }
 }
 // (the numbers of the slab: its foot at FLOOR; `thick`: shares of 5,000 m, of which one sees some two thirds)
-const sea = (lies, more) => ({ kind: 'sea', lay, lies, sea: 1, lift: FLOOR - 1400, dense: 0.62, fill: 0.44, ragged: 0.012, billow: 0.62, drift: 0, cover: 0.97, thick: [0.066, 0.136], ...more });
+const sea = (lies, more) => ({ kind: 'sea', lay, lies, sea: 1, lift: FLOOR - 1400, dense: 0.62, fill: 0.44, ragged: 0.012, billow: 0.62, drift: 0, cover: 0.97, thick: [0.058, 0.146], ...more });
 
 export const SKY = {
   // 41: the sun a hand over the ridges in the east, gold on the snow and along the backs of the cloud, blue in its hollows; under it the valleys lie dim and wait. One hole, over the Door
@@ -73,7 +73,7 @@ export const SKY = {
   lantern: { el: 34, az: 128, E0: 1.7, mie: 0.8, ms: 1.6, dust: 0, sat: 0.9, tint: [1.05, 1.50, 2.1], sunTint: [0.82, 0.92, 1.0], disc: 14, discSize: [0.0105, 0.0125], stars: 0.55, veil: [0.42, 0.62, 0.32, 0.78], veilK: 0.62, veilTint: [0.95, 1, 1.05], air: 1.2,
     water: [0.012, 0.022, 0.030], glint: 0.8, sea: [0.3, 0], under: [0, 0, 0], cloudSun: 2.1, cloudAmb: 1.7, landSun: 9, landAmb: 11, env: 4, caps: NONE, trails: 0, ice: 0.7, lamps: 1, snows: [0.55, 0, 0.05, 0.25], cloud: sea('west', { lift: 1130 - 1400 }) },
   // 48: noon in warm haze: ridge behind ridge, each paler, the farthest no more than a guess; small clouds stand over the peaks
-  haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.46, tint: [1.06, 1.05, 1.02], lift: 0.9, sunTint: [1.05, 1, 0.90], air: 9, landSun: 0.85, landAmb: 0.95, env: 1.9, caps: NONE, under: [0, 0, 0],
+  haze: { el: 47, az: 196, E0: 16, mie: 3.4, ms: 1.8, dust: 0.3, dustTo: [1.06, 1.0, 0.95], sat: 0.50, tint: [1.13, 1.07, 0.96], lift: 0.9, sunTint: [1.05, 1, 0.90], air: 9, landSun: 0.85, landAmb: 0.95, env: 1.9, caps: NONE, under: [0, 0, 0],
     trails: 0.3, ice: 0.15, veil: [0.30, 0.70, 0.20, 0.74], veilK: 0.60, veilTint: [1.02, 1, 0.97], cloudSun: 0.9, cloudAmb: 0.95, lamps: 0, cloud: { kind: 'heaps', lift: 2300, dense: 0.9, fill: 0.3, billow: 1, drift: 4, thick: [0.04, 0.20], bare: 0.03 } },
   // 49: the storm on the pass by night: snow driven flat, the lamps of the line each in its own yellow ball. It turns into `greymorning` in flight (game.scenery.changeSky('greymorning', 60))
   blizzard: { el: 34, az: 60, E0: 1.6, mie: 1.0, ms: 1.5, dust: 0, sat: 0.50, tint: [1.0, 1.32, 1.62], lift: 0.8, sunTint: [0.20, 0.23, 0.26], disc: 0, stars: 0, veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.66, 0.76, 0.90], air: 1.4, damp: 1.0,
@@ -94,5 +94,5 @@ Object.assign(SKY, { noon: SKY.clear, overcast: SKY.sleet, night: SKY.lantern })
 const G = (of, more) => ({ ...GRADES[of], ...more });
 Object.assign(GRADES, {
   firstlight: G('dawn', { cloudy: 0.3, exposure: 0.80, meter: 0.24, sat: 1.0, others: 0.85 }), lakemist: G('dawn', { exposure: 0.90 }), clear: G('noon', { exposure: 0.66, sat: 1.0 }), thin: G('noon', { exposure: 0.62, sat: 1.02, meter: 0.5 }), haze: G('noon', { exposure: 0.68, sat: 0.92, black: 0.11 }),
-  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.80, black: 0.10 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.80, air: 4.5e-5, sat: 1.0 }),
+  sleet: G('overcast', { exposure: 0.80, meter: 0.36 }), cloudburst: G('storm', { exposure: 0.80, black: 0.10 }), lantern: G('night', { exposure: 0.60 }), blizzard: G('night', { exposure: 0.62, sat: 0.70 }), greymorning: G('overcast', { exposure: 0.70, meter: 0.40 }), redsnow: G('dusk', { exposure: 0.74, air: 4.5e-5, sat: 1.0 }),
 });
