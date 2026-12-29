@@ -261,7 +261,7 @@ const LIGHT = /* glsl */`
 export const AREA = {
   id: 'desert', name: 'The Cinnabar', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,                            // (shape.making(): a generator to be carried in steps before the first height is asked for; 1.3 s here. Without it the first height waits for all of it)
-  joints: 0.24, lower: 800, clumps: true,      // (joints: how dark the cracks of the rock are near by; on red and white beds they were drawn with ink. lower: whoever is less than so many metres over a place sees its brush and gravel from as far off as anywhere; from higher up they are asked for near by alone. clumps: the brush stands in them)
+  joints: 0, lower: 800, clumps: true,      // (joints 0: no cracks but those of the photograph, `seamless`; on red and white beds they were drawn with ink. lower: whoever is less than so many metres over a place sees its brush and gravel from as far off as anywhere; from higher up they are asked for near by alone. clumps: the brush stands in them)
   even: 0.46,      // (low backs a hundred metres wide need no more corners than the level plain had)
   picture: 'art/desert-ground-2.webp', drawn: 'art/desert-rills-2.webp',      // (tools/bakedesert.py, tools/bakerills.py)
   // (what the ground's shader is told besides, in one number: up to 0.66 how much water has gone by; over 0.7, on the canyon's floor, where no rain of the plain runs, how near the river it lies)

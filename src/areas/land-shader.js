@@ -318,8 +318,8 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
       // thin leaves in every bed, and the joints that part it into blocks
       if (px9 < 1.6 && uEase < 0.6) {
         float near9 = wall1 * (1.0 - smoothstep(0.6, 1.6, px9)), along = dot(p, run); vec2 at9 = vec2(along / 31.0 + 0.7 * beds.a, vWorld.y / 47.0), dx9 = vec2(px9 / 31.0, 0.0), dy9 = vec2(0.0, px9 / 47.0);
-        float leaf = textureGrad(uBeds, vec2(bed * 13.0 + 0.02 * mid, 0.5), vec2(px9 * uBedAt.x * 13.0, 0.0), vec2(0.0)).a - 0.5, joint = textureGrad(uNoise, at9, dx9, dy9).b;
-        stone *= 1.0 + near9 * (0.34 * leaf - ${f(A.joints ?? 0.55)} * smoothstep(0.17, 0.02, joint) * smoothstep(0.30, 0.60, fine + 0.25 * beds.a)); cut.y += 0.35 * leaf * near9;
+        float leaf = textureGrad(uBeds, vec2(bed * 13.0 + 0.02 * mid, 0.5), vec2(px9 * uBedAt.x * 13.0, 0.0), vec2(0.0)).a - 0.5${A.joints === 0 ? '' : ', joint = textureGrad(uNoise, at9, dx9, dy9).b'};
+        stone *= 1.0 + near9 * (0.34 * leaf${A.joints === 0 ? '' : ' - 0.55 * smoothstep(0.17, 0.02, joint) * smoothstep(0.30, 0.60, fine + 0.25 * beds.a)'}); cut.y += 0.35 * leaf * near9;
       }
     }
     stone *= clamp(1.0 + 1.35 * t.b, 0.35, 1.7) * (1.0 + 0.40 * ledge) * (0.86 + 0.28 * mid);
