@@ -355,10 +355,10 @@ void main() {
   // (HUMPS, round 39: the ground stands up. A glance that comes in low meets a hump sooner than the level ground under it, so whatever lies on the ground is asked for where the glance meets it, and the humps
   // have a sunny side: painted on a level, every pattern was drawn out into strokes across the line of sight, and a hillside was combed like a coat. hit9: where the glance meets the ground; way9: how far that
   // moves for a metre of height; up9: how high the hump is; lean9: how it leans)
-  vec3 hit9 = vWorld, lean9 = vec3(0.0);
+  vec3 hit9 = vWorld, lean9 = vec3(0.0); float look9 = 1.0;
 #ifndef NORTH
   float dry9 = clamp(0.1 * vWorld.y - 0.1, 0.0, 1.0), up9 = 14.0 * (mid - 0.5) * dry9; vec3 way9 = vec3(0.0);
-  if (uPlain < 0.5) { float k9 = max(-dot(rd, vNormal), 0.0); way9 = (rd + vNormal * k9) / max(k9, 0.14); hit9 -= way9 * up9; p = hit9.xz; q = p + hit9.y * vec2(0.30, 0.20); }
+  if (uPlain < 0.5) { float k9 = max(-dot(rd, vNormal), 0.0); look9 = clamp(9.0 * k9 - 0.35, 0.0, 1.0); way9 = (rd + vNormal * k9) / max(k9, 0.14); hit9 -= way9 * up9; p = hit9.xz; q = p + hit9.y * vec2(0.30, 0.20); }
 #endif
   float lodM = log2(metres);      // (which copy of a picture to ask is this and a number: a power of two each time was twelve of them)
   vec2 laid = p, sunLaid = uSunAz; float how9 = 0.0; vec3 goX3 = dFdx(vWorld), goY3 = dFdy(vWorld); vec2 goX = goX3.xz, goY = goY3.xz;
@@ -374,8 +374,9 @@ void main() {
   float big = vSlow.x, fine = textureLod(uNoise, laid / 41.0, (lodM + 2.632268)).g;
   vec2 step9 = vec2(0.0);      // (from here to a place 1.7 m nearer the sun, in points of the picture across and up)
 #ifndef NORTH
-  { float up8 = (how9 == 0.0 ? 2.6 : 5.0) * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
-    vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * 0.85; lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
+  { float up8 = (how9 == 0.0 ? 2.6 : 2.6 + 2.0 * look9) * (fine - 0.5) * dry9, one9 = goX.x * goY.y - goX.y * goY.x; one9 = 1.0 / (abs(one9) < 1e-7 ? 1e-7 : one9); laid -= way9.xz * up8; if (fwidth(how9) == 0.0) up9 += up8;      // (not where it is laid another way next door: a line ran down the hill there)
+    vec2 a9 = vec2(dFdx(up9), dFdy(up9)) * one9, g9 = clamp(vec2(a9.x * goY.y - a9.y * goX.y, a9.y * goX.x - a9.x * goY.x), -0.8, 0.8) * (0.85 * look9);      // (looked along almost level, one point and the next lie so far apart that the lean is noise)
+    lean9 = how9 == 0.0 ? vec3(g9.x, 0.0, g9.y) : how9 == 1.0 ? vec3(0.0, g9.y, g9.x) : vec3(g9, 0.0);
     step9 = 1.7 * one9 * vec2(sunLaid.x * goY.y - sunLaid.y * goY.x, goX.x * sunLaid.y - goX.y * sunLaid.x); }
 #endif
   goX = vec2(goX.x * 0.966 - goX.y * 0.259, goX.x * 0.259 + goX.y * 0.966) / 117.0; goY = vec2(goY.x * 0.966 - goY.y * 0.259, goY.x * 0.259 + goY.y * 0.966) / 117.0;      // (as cu, below)
@@ -510,7 +511,7 @@ ${ROCK}#ifndef NORTH
     float heather = heathN - 0.535 + 0.34 * tuft + 0.22 * (fine - 0.5) + 0.06 * spur, heath = smoothstep(0.015, 0.120, heather);
     if (heath > 0.0) { heath *= smoothstep(14.0, 60.0, h) * (1.0 - smoothstep(700.0, 1000.0, h)); 
       // (a moor is never one brown: old heather nearly black in clumps, what was burnt off some years ago paler and redder beside it, and grass coming through. All one tone it was a ploughed field, round 39)
-      green = mix(green, mix(vec3(0.034, 0.029, 0.021), vec3(0.112, 0.074, 0.046), clamp(0.5 + 2.6 * (fine - 0.5) + 1.6 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.80 + 1.8 * (0.52 - fine) - 0.9 * tuft, 0.35, 0.90)); }
+      green = mix(green, mix(vec3(0.038, 0.032, 0.023), vec3(0.094, 0.068, 0.046), clamp(0.5 + 2.3 * (fine - 0.5) + 1.2 * tuft + 1.4 * (mid - 0.5), 0.0, 1.0)), heath * clamp(0.80 + 1.8 * (0.52 - fine) - 0.9 * tuft, 0.35, 0.90)); }
     green *= 1.0 + 1.25 * tuft + 0.9 * (mid - 0.5) + 0.5 * (heathN - 0.5);
     // meadows are never one green: buttercup, sorrel and clover in drifts a few metres wide, on the lower ground
     if (metres < 2.0 && h < 330.0 && steep < 0.24 && heather < 0.02) {
