@@ -46,7 +46,7 @@ const HEAD = /* glsl */`
 precision highp float; precision highp int;
 uniform vec3 uEye; uniform vec4 uCells, uTiles[TILES / 2];      // (uCells.z: metres to a cell. uTiles: the first cells, east and south, of the patches of 6 by 6 that are in the picture, two to each)
 uniform float uMistK; uniform vec4 uSize; uniform float uWhich, uHalf, uHigh, uReachOut;
-uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise;
+uniform sampler2D uGrows, uShade, uOpen, uWeather, uSkyLut, uNoise, uLean;
 uniform vec3 uDrift, uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uShadeLow, uSunK, uHazeB, uTime, uAmbK, uFill; uniform vec4 uDayK;
 #define DAY_K uDayK.z
 #define SHADE_GREY 0.58
@@ -115,7 +115,9 @@ void main() {
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
 #if CROWN != 4
-  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b); float tone1 = 0.35 + 0.42 * own.z;
+  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 open1 = textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); vec2 ws1 = (textureLod(uLean, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).rg - 0.50196) * 2.00787; ws1 *= abs(ws1) * 6.0;
+  vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, open1.b * smoothstep(0.10, 0.04, 1.0 - inversesqrt(1.0 + dot(ws1, ws1)))); if (open1.g > 0.2667) grows1.zw = vec2(0.0);      // (as the land has it, delta-roof.js: no bog on a slope, and none nor a creek within sixty metres of a river. The trees did not know that, and there were bald dark humps along every bank)
+  float tone1 = 0.35 + 0.42 * own.z;
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
