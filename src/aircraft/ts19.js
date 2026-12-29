@@ -16,7 +16,7 @@ const Z0 = 9.3, z = v => v - Z0, NOSE_Z = z(0), TAIL_Z = z(16.75);
 const EDGE = [[0, 0.015], [0.5, 0.13], [1.5, 0.33], [3, 0.6], [4.6, 0.93], [6.2, 1.4], [7.8, 2.06], [9.4, 2.93], [11, 3.95], [12.4, 4.85], [13.5, 5.5], [14.35, 5.9]].map(([a, b]) => [z(a), b]);
 const REAR = [[1.2, 17.6], [1.225, 16.8], [1.3, 15.9], [1.5, 14.95], [1.85, 14.15], [2.35, 13.55], [3, 13.22], [3.8, 13.22], [4.6, 13.65], [5.3, 14.35], [5.9, 15.15]].map(([a, b]) => [a, z(b)]);
 const JOINT = 2.35, TIP_X = 5.9, ENGINE = { x: 0.6, y: 0.0, rx: 0.585, ry: 0.47 };
-const over = line([[0, 0], [0.6, 0.06], [2, 0.21], [3.6, 0.37], [5.4, 0.47], [7.5, 0.5], [10, 0.45], [13, 0.27], [16.75, 0.1]].map(([a, b]) => [z(a), b]), 0.6);
+const over = line([[0, 0], [0.6, 0.06], [2, 0.17], [3.6, 0.31], [5.4, 0.45], [7.5, 0.5], [10, 0.45], [13, 0.27], [16.75, 0.1]].map(([a, b]) => [z(a), b]), 0.6);
 const under = line([[0, 0], [0.6, 0.05], [2, 0.16], [4, 0.27], [6, 0.35], [8, 0.42], [12, 0.42], [15, 0.27], [16.75, 0.12]].map(([a, b]) => [z(a), b]), 0.6);
 const swell = line([[8, 0.0], [9.5, 0.2], [11.5, 0.4], [14, 0.47], [16.75, ENGINE.ry + 0.03]].map(([a, b]) => [z(a), b]), 0.5);
 const barrel = (x, q) => { const u = Math.abs(x - ENGINE.x) / (ENGINE.rx + 0.02); return u < 1 ? q * Math.sqrt(1 - u * u) : -4 * q * (u - 1); };
@@ -29,8 +29,8 @@ const LEAF = leaf({
   bottom: (q, x, u, f) => { const y = f + under(q) * (1 - u ** lerp(2, 3.2, ramp(z(4), z(9), q))) ** 1.6, b = q > z(9.5) ? barrel(x, swell(q) * ramp(z(9.5), z(13), q)) : -1; return (b > -1 ? smax(y, b, 0.3) * dies(u) + y * (1 - dies(u)) : y) - f; },
 });
 const BODY = LEAF.body, wingAt = s => tipped(x => { const st = LEAF.at(s * x); return st; }, TIP_X, { run: 0.3, lead: 0.42, trail: 0.12 });
-const CAN = K.hood({ topY: BODY.topY, z0: z(2.75), z1: z(9.0), crown: [z(5.1), 1.085], wide: [z(4.9), 0.46], end: [z(6.7), 0.88, 0.34], lean: 26, bend: 0.9, blunt: 0.62, tail: 0.3 });
-const BOW_Z = z(4.05), EYE_Z = z(4.45), HEAD = [0, 0.815, z(4.8)];
+const CAN = K.hood({ topY: BODY.topY, z0: z(2.6), z1: z(10.2), crown: [z(5.2), 1.015], wide: [z(5.1), 0.47], end: [z(7.1), 0.82, 0.29], lean: 31, bend: 0.85, blunt: 0.62, tail: 0.25 });
+const BOW_Z = z(4.1), EYE_Z = z(4.5), HEAD = [0, 0.765, z(4.85)];
 // ---- the fins: low, leaning well out, on the pipes' shoulders
 const CANT = 40 * DEG, FOOT = [1.0, 0.16], FIN_H = 1.62, FIN = { le0: z(13.1), te0: z(16.5), le1: z(15.75), te1: z(17.15) };
 const finAt = s => tipped(F.finSections(s, FOOT, CANT, [[-0.2, FIN.le0 - 0.32, FIN.te0 - 0.07, 0.036], [0, FIN.le0, FIN.te0, 0.036], [FIN_H, FIN.le1, FIN.te1, 0.034]]), FIN_H, { run: 0.3, lead: 0.5, trail: 0.05 });

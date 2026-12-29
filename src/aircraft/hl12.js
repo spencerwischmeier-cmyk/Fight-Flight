@@ -12,7 +12,7 @@ const Z0 = 8.6, z = v => v - Z0, NOSE_Z = z(0);
 const EDGE = [[0, 0.015], [0.42, 0.13], [1.47, 0.42], [2.95, 0.86], [4.5, 1.42], [6.6, 2.24], [9.0, 3.24], [11.75, 4.42], [14.25, 5.55], [15.85, 6.25]].map(([a, b]) => [z(a), b]);
 const REAR = [[0, 10.2], [0.12, 10.208], [0.42, 10.3], [0.9, 10.62], [1.5, 11.2], [2.4, 12.1], [3.4, 13.2], [4.6, 14.65], [5.6, 15.95], [6.25, 16.85]].map(([a, b]) => [a, z(b)]);
 const JOINT = 2.45, TIP_X = 6.25, ENGINE = { x: 1.5, half: 0.84 };
-const over = line([[0, 0], [0.5, 0.06], [1.6, 0.21], [2.8, 0.38], [4.2, 0.47], [6, 0.42], [8.0, 0.27], [10.2, 0.1]].map(([a, b]) => [z(a), b]), 0.6);
+const over = line([[0, 0], [0.5, 0.05], [1.6, 0.15], [2.8, 0.27], [4.2, 0.4], [6, 0.47], [8.0, 0.34], [10.2, 0.1]].map(([a, b]) => [z(a), b]), 0.6);
 const under = line([[0, 0], [0.5, 0.05], [1.6, 0.17], [3.2, 0.34], [4.6, 0.44], [7.8, 0.45], [9.2, 0.42], [10.2, 0.38]].map(([a, b]) => [z(a), b]), 0.6);
 const girth = line([[0, 0.02], [2, 0.62], [4, 1.18], [6, 1.5], [10.2, 1.4]].map(([a, b]) => [z(a), b]), 0.5);
 const round = (x, w, p) => { const u = Math.min(1, x / w); return (1 - u * u) ** p; };
@@ -26,8 +26,8 @@ const VEE = vee({
   bottom: (q, x) => under(q) * round(x, Math.min(EW(q), girth(q) + 0.45), lerp(1, 1.25, ramp(z(1.2), z(6), q))),
 });
 const BODY = VEE.body, wingAt = s => tipped(x => VEE.at(s * x), TIP_X, { run: 0.16, lead: 0.3, trail: 0.02, round: false });
-const CAN = K.hood({ topY: BODY.topY, z0: z(2.5), z1: z(8.6), crown: [z(4.75), 1.08], wide: [z(4.55), 0.45], end: [z(6.3), 0.9, 0.33], lean: 28, bend: 0.9, blunt: 0.6, tail: 0.3 });
-const BOW_Z = z(3.72), EYE_Z = z(4.12), HEAD = [0, 0.81, z(4.47)];
+const CAN = K.hood({ topY: BODY.topY, z0: z(2.3), z1: z(9.7), crown: [z(4.95), 0.995], wide: [z(4.8), 0.47], end: [z(6.8), 0.8, 0.28], lean: 33, bend: 0.85, blunt: 0.6, tail: 0.24 });
+const BOW_Z = z(3.85), EYE_Z = z(4.25), HEAD = [0, 0.75, z(4.6)];
 // ---- the two lids over the engines: a low lens of skin each, that swells out of the back and sinks into it again. In front it is open along the leading edge's own slant, behind along the inner
 // edge's: the air goes in and the fire comes out on TOP, where nobody below sees either
 const lipF = x => z(6.45) + 2.1 * (x - ENGINE.x), lipB = x => z(9.7) + 1.05 * (x - ENGINE.x), rise = line([[0, 0.3], [0.2, 0.335], [0.5, 0.33], [0.8, 0.275], [1, 0.23]]);
