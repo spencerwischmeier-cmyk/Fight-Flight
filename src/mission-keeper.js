@@ -17,7 +17,7 @@ export const KEEPER = {
   brief: ['a60Brief1', 'b60Brief2', 'v60Brief3'],
   expect: 'It comes over the pass, goes down through the Bore, and stops on the Harp to fire. Take the guns off its roofs, then the engines between its carriages, then the great gun. When it fires at the mountain above you, get out from under.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and climbs well.' },
-  lives: 5, leaks: 6, par: 400, ranks: { S: 9500, A: 7500, B: 4800, easy: { S: 7800, A: 6200, B: 4000 }, hard: { S: 11500, A: 9000, B: 5800 } },
+  lives: 7, leaks: 6, par: 400, ranks: { S: 9500, A: 7500, B: 4800, easy: { S: 7800, A: 6200, B: 4000 }, hard: { S: 11500, A: 9000, B: 5800 } },
   through: { one: 'A great shell', many: 'great shells', row: 'Shells', why: 'The towns were hit' },
   hints: { leak: 'On the Harp every hit on the great gun delays its next shell. Leave the small guns alone.', down: 'Watch for the words across the picture. The mountain comes down where the gun points.' },
   goal: { island: 'The Harp', reach: 2600 },
@@ -67,15 +67,15 @@ export class Keeper50 extends High {
     if (w) { C.spawnKeeper?.({ film: false, at: w.where ?? 'harp', gone: [...this.gone0] }); this.shown = true; }
   }
   _news(k, d) {
-    if (this.phase < 1) return; if (k === 'bore') { if (d?.in ?? d) this.once('b60Bore', 6, 0.4, 8); else this.once('b60Out', 8, 0, 5); }
-    else if (k === 'harp') this.once('v60Harp', 6, 0.6, 10); else if (k === 'shell') { this.shells++; this.tell.leaked(); this.once('v60Shell', 7, 0.8, 8); }
+    if (this.phase < 1) return; if (k === 'bore') { if (d?.in ?? d) this.once('b60Bore', 7, 0.4, 12); else this.once('b60Out', 8, 0, 5); }
+    else if (k === 'shell') { this.shells++; this.tell.leaked(); this.once('v60Shell', 7, 0.8, 8); }
     else if (k === 'down') { this.down1 = true; }
   }
   count(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind) && !K.left[e.fortI]) n++; return n; }
   total(...kinds) { const K = this.K; let n = 0; if (K) for (const e of K.slots) if (kinds.includes(e.fort?.kind)) n++; return n; }
   begin(n) {
-    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(3.5, () => this.once('w60Street', 6, 0, 6)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) this.after3(6, () => this.once('v60Leave', 6, 0, 10));
-    if (n === 4) { this.after3(5.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
+    this.wearT = 0; this.helpT = 0; this.helped = 0; if (n === 1) { this.after3(12, () => this.once('w60Street', 6, 0, 5)); this.after3(this.pick({ easy: 38, normal: 52, hard: 78 }), () => this._wings()); } if (n === 2) this.after3(12, () => this._wings()); if (n === 3) { this.after3(28, () => this.once('v60Harp', 4, 0, 14)); this.after3(48, () => this.once('v60Leave', 7, 0, 18)); }
+    if (n === 4) { this.after3(7.5, () => this.once('b60Clocks', 7, 0, 9)); this.after3(17.2, () => this._look()); this.after3(27.5, () => this.once('b60Board', 7, 0, 8)); }
   }
   // Whistler and Ember Two come when it has been going on for a while
   _wings(late = false) { if (this.winged) return; this.winged = true; const l = this.C.spawnFriends?.(2, { bearing: 150, distance: 900, hold: 4, quiet: true }) ?? []; l.forEach((f, i) => { f.name = i ? 'Ember Two' : 'Whistler'; f.hp = f.maxHp = 700; f.after = 'jets'; }); if (l.length && !late) { this.tell.toast('Whistler and Ember Two are with you', 'good'); this.once('i60With', 6, 0.3, 9); } this.mates = l; }
@@ -100,10 +100,18 @@ export class Keeper50 extends High {
     for (let i = 0; i < K.slots.length; i++) if (K.left[i] === false && !this.gone0.has(i)) { this.gone0.add(i); if (!this.theirs.has(i)) { this.parts++; this.pay += K.slots[i].k?.score ?? 300; } }
     const S1 = game.boss?.b, was = this.blowOn; this.blowOn = S1 ?? null; if (was && !S1 && P.damage <= (this.dmg0 ?? 0) + 30) this.dodged++; if (S1 && !was) this.dmg0 = P.damage;
     const falling = K.phase === 'falling' || (K.phase === 'none' && this.pt > 3) || this.down1, at0 = K.step ?? (K.phase === 'open' ? 2 : 0); this._wear(dt, n); this._mates(dt, n);
+    if (n < 4 && !falling) this._near(dt, K, P);
     if (n === 1) { f.total = K.need?.[0] ?? 6; f.done = Math.min(f.total, this.count(...ROOFS)); f.complete = f.done >= f.total || at0 > 0 || falling; }
     else if (n === 2) { f.total = K.need?.[1] ?? 4; f.done = Math.min(f.total, this.count('engine')); f.complete = f.done >= f.total || at0 > 1 || falling; }
     else if (n === 3) { f.total = 0; f.complete = falling; }
     else { f.left = undefined; f.complete = this.pt > 34; }
+  }
+  // It is out of his sight and more than 1,200 m off (nearer than that a slow jet is a mark for its guns), and he does nothing about his speed: the jet eases off by itself (from 505 knots to some
+  // 410), so that the way back to it is a short one. (Throttle, air brake and the turn are his as ever; what turns tighter is the boss's own `swing`.)
+  // (The word on how to look at it is the boss's: src/boss.js.)
+  _near(dt, K, P) {
+    const F = game.flight; if (!F || P.dead || !K.busy || K.hidden || game.boss?.film) return; _v.subVectors(K.pos, F.pos); const d = _v.length(), off = _v.dot(F.forward) < 0.35 * d;
+    if (off && d > 1200 && d < 3200 && (F.boost ?? 0) < 0.15 && F.speed > 208) F.speed = Math.max(208, F.speed - 58 * dt);
   }
   // the morning after: the first light on the pass, and the one lit window of signal box nine. (Asked again until the film of the end is over)
   _look() {
@@ -111,7 +119,7 @@ export class Keeper50 extends High {
     if (B.glimpse({ s: 7.5, eye, at: at1, fov: 46 })) { this.looked = true; this.thing('halt')?.light?.(1); this.once('b60Board', 8, 0.6, 10); } else this.after3(0.5, () => this._look());
   }
   points(put, n) {
-    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } if (K.pos.distanceTo(this.C.player.pos) > 2600) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
+    const K = this.K; if (n <= 0) { this.world(3000, -12200, 0, _w); put(_w.x, this.land(_w.x, _w.z) + 60, _w.z, 'High Halt'); return; } if (n >= 4 || !K?.busy) return; if (K.hidden && K.leadAt) { put(K.leadAt.x, K.leadAt.y + 90, K.leadAt.z, 'The lower mouth'); return; } const far = K.pos.distanceTo(this.C.player.pos); if (far > 2600 || (far > 1200 && this.C.target?.own !== K)) put(K.pos.x, K.pos.y + 160, K.pos.z, 'The Stairkeeper');
   }
   again() { const K = this.K; if (!K?.busy || this.phase < 1) return false; const back = K.behind?.() ?? null, h = K.heading ?? 0, x = back?.x ?? K.pos.x + Math.sin(h + 0.5) * 2400, z = back?.z ?? K.pos.z + Math.cos(h + 0.5) * 2400, y = Math.max(this.land(x, z) + 260, K.pos.y + 500); this.tell.setOff(x, y, z, K.pos.x - x, K.pos.z - z); return true; }
   rows() { const out = []; if (this.parts) out.push(['Parts shot away', String(this.parts), this.pay]); if (this.dodged) out.push(['Out of its great blows', String(this.dodged), Math.min(6, this.dodged) * 250]); if (this.down1 && !this.shells) out.push(['Not one shell on the valley', 'Yes', 1500]); return [...out, ...this.mercy()]; }

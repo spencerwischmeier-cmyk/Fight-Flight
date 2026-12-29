@@ -20,10 +20,10 @@ export const BORE44 = {
   brief: ['a54Brief1', 'b54Brief2', 'v54Brief3'],
   expect: 'Stay low behind the goods train, and follow it into the mountain. The walls keep you off: fly for the lamps, and shoot the cranes in the roof. Then turn round over the pass and come back in from the top.',
   suits: { by: 'turn', text: 'One that turns well is back at the mouth sooner. In the tunnel all of them are alike.' },
-  lives: 5, par: 230, ranks: { S: 9500, A: 8000, B: 6000, easy: { S: 7800, A: 6800, B: 5000 }, hard: { S: 11000, A: 9000, B: 6400 } },
+  lives: 5, par: 250, ranks: { S: 8900, A: 8100, B: 6000, easy: { S: 6750, A: 6000, B: 4500 }, hard: { S: 10800, A: 9600, B: 7000 } },
   hints: { down: 'Slow down before the mouth, and stay in the middle. A wall costs you a little, not the flight.' },
   bar: 'Seen', barOnly: true, look: 'snow', words: { 'The goods train': 'TRAIN', 'Into the mountain': 'IN HERE', 'Crane': 'CRANE', 'The last crane': 'LAST CRANE', Out: 'OUT' }, goal: { island: 'The Great Bore', reach: 6000 },
-  start: { at: { ...over(spot(START, -30), 150), toward: spot(START + 900, -30) } },
+  start: { at: { ...over(spot(START, 40), 190), toward: spot(START + 1000, 30) } },
   calls: { win: 'a54Win' },
   phases: [
     {
@@ -58,22 +58,22 @@ export const BORE44 = {
     {
       goal: 'The last chain', plan: 'Once more, and the last chain', mood: 'boss',
       objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 2050, toward: spot(L, 0) },
-      done: { toast: 'It is coming down. Get out', say: 'a54Out' }, rest: 0,
+      done: { toast: 'It is coming down. Get out' }, rest: 0,
     },
     {
       goal: 'Out, under the gate', plan: 'Out, before the gate is down', mood: 'boss',
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
       done: { toast: 'Out, in the sleet', say: 'w54There' }, rest: 0,
     },
     {
       goal: 'Away from the mountain', plan: false, mood: null,
-      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
+      objective: { type: 'job' }, at: { ...K(2700, -6500), y: 1950, toward: K(600, -6500) },
     },
   ],
   plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
     [{ t: 0, side: 'foe', units: { shape: 'cargo', n: 1, name: 'The goods train', at: way[4], to: way[7], h: 0 }, path: way.slice(4), h: 40, draws: 6, look: { at: way[5], d: 1.1, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'goal', ring: { at: p2(spot(L)), r: 260, name: 'The lower mouth' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(spot(HALL.from + 200, 100)), r: 340, name: 'The works' }, look: { at: p2(spot(HALL.from + 200)), d: 0.9, yaw: 10, pitch: 40 } }, { t: 0.4, ...me([way[2], way[6], ...inside], 300), draws: 5 }],
-    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3500, -6200], p2(spot(U + 900, 200)), 1800) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
+    [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3300, -4300], p2(spot(U + 900, 200)), 1500) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
   ] }; },
 };
 
@@ -88,7 +88,7 @@ export class Bore44 extends Deep {
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
     this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
-    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) q.k = { ...q.k, shy: () => 0 }; this._pits();          // (no missile locks on the wagon he hides behind)
+    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) { q.k = { ...q.k, shy: () => 0 }; if (q.real) q.real.k = q.k; } this._pits();          // (no missile locks on the wagon he hides behind)
       }
     if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
     if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 420, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); for (const e of this.wait) e.low = 90; this.tell.toast('Two of them, over the pass', 'bad'); }
@@ -112,11 +112,11 @@ export class Bore44 extends Deep {
   }
   // The lamps go out before him, and a locomotive comes up out of the dark
   _dark() { this.lamps(0.10); this.tun()?.sparks?.(1.6); this.goods?.remove?.(); this.goods = null; this.came = null; }
-  _meet() { this.came = this.C.spawnTrain({ cars: ['motor', 'gun', 'ammo', 'ammo', 'wagon', 'ammo', 'van'], s: L + 380, speed: 46, dir: 1, track: 0, calm: true, name: 'A train' }); this.tell.toast('A light, coming toward you', 'bad'); this.tell.boom?.(this.came.cars[0].pos, 0.9, 'shipHorn'); this.once('w54Light', 7, 0.2, 5); }
+  _meet() { this.came = this.C.spawnTrain({ cars: ['motor', 'gun', 'ammo', 'ammo', 'wagon', 'ammo', 'van'], s: L + 380, speed: 46, dir: 1, track: 0, calm: true, name: 'A train' }); this.tell.toast('A light, coming toward you', 'bad'); this.tell.boom?.(this.came.cars[0].pos, 0.9, 'shipHorn'); this.once('w54Light', 7, 2.6, 5); }
   _hit(r) { if (r.last && !this.half) { this.half = true; this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 1, 'hullGroan'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.3, 1.2, 0.2); this.tell.toast('A chain goes. It hangs by the other', 'good'); return; } r.dead = true; r.fall = 0.01; this.gone.push(r.i); this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 0.9, 'debris'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.1, 1.1, 0.2); this.tell.toast(r.last ? 'The last crane lets go' : `A crane is down: ${3 - this.gone.length} left`, 'good'); }
 
   // ---- the end of it: the barrel comes down, the powder burns behind him, and the gate at the mouth he is making for
-  _let() { this.fell = true; const T = this.tun(); T?.red?.(1); this.lamps(1); T?.red?.(1); this.tell.boom?.(this.C.player.pos, 1, 'glacierFall'); this.mouth = this._ahead(); this.gateOn = true; this.gate = 0; this.col = bore.inside ? { s: bore.s - 420 * this.mouth.way, t: 0 } : null; this.once('b54Gate', 7, 1.6, 6); }
+  _let() { this.fell = true; const T = this.tun(); T?.red?.(1); this.lamps(1); T?.red?.(1); this.tell.boom?.(this.C.player.pos, 1, 'glacierFall'); this.mouth = this._ahead(); this.gateOn = true; this.gate = 0; this.col = bore.inside ? { s: bore.s - 420 * this.mouth.way, t: 0 } : null; this.once('a54Out', 9, 0, 4); this.once('b54Gate', 7, 3.2, 5); }
   _ahead() { const F = this.C.player.fwd, p = LINE.at(bore.inside ? bore.s : L, Q), up = F.x * -Math.sin(p.heading) + F.z * -Math.cos(p.heading) > 0; return up ? { s: U, way: 1 } : { s: L, way: -1 }; }
   _chase(dt) {
     const c = this.col, C = this.C, P = C.player; if (!c || !bore.inside) return; c.t += dt; const w = this.mouth.way, gap = (bore.s - c.s) * w, v = C.flight?.speed ?? 200; c.s += w * clamp(v * (gap > 340 ? 1.15 : gap > 170 ? 1.0 : 0.92), 130, this.pick({ easy: 200, normal: 220, hard: 240 })) * dt; this.gap = gap;
@@ -144,7 +144,7 @@ export class Bore44 extends Deep {
   _eyes(dt) {
     const P = this.C.player, q = this.map(P.pos, this._mq ??= {}), b = LINE.beside(q.x, q.z, P.pos.y, this._mb ??= {}), high = !b || b.up > 260, ahead = b && this.goods && b.s > this.goods.s + 250, v = high ? (b && b.up < 420 ? 0.10 : 0.17) : ahead ? 0.16 : -0.13; this.high = high;
     this.seen = clamp(this.seen + v * this.pick({ easy: 0.7, normal: 1, hard: 1.35 }) * dt, 0, 1); this.sure = this.seen; if (this.seen > 0.55 && v > 0 && !this.warned) { this.warned = true; this.tell.toast(ahead ? 'Stay behind the train' : 'Too high: down to the train', 'bad'); this.tell.beep?.(620, 0.2, 0.12); } if (this.seen < 0.2) this.warned = false;
-    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
+    if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) r.sleeps = false; this.tell.toast('Seen: there are guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
   }
   again() { // shot down: in it he begins again before the mouth he came in by; outside where the part begins
     const n = this.phase; if (n < 1) return false; const p = n === 6 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { const o = this.mouth?.s === U ? this.m.phases[3].at : this.m.phases[7].at; this.tell.setOff(this.goal.x + o.x, o.y, this.goal.z + o.z, o.toward.x - o.x, o.toward.z - o.z); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;
@@ -161,12 +161,12 @@ export class Bore44 extends Deep {
     else if (n === 2) { f.total = 2; f.done = Math.min(2, this.gone.filter(i => !CRANES[i].last).length); if (this.inS && bore.s > HALL.from - 250) this.once('w54What', 7, 0, 5); f.complete = !this.inS && this.passes > 0 && this.pt > 1.5; }
     else if (n === 3) { let up = 0; for (const e of this.wait ?? []) if (e.alive && !this.leaving.has(e)) up++; f.left = Math.max(0, 55 - this.pt); f.total = this.wait?.length ?? 0; f.done = f.total - up; f.complete = this.pt > 5 && (!up || this.pt > 55); if (this.pt > 9) this.once('t54Lamps', 6, 0, 9); if (f.complete) for (const e of this.wait ?? []) if (e.alive) this.home(e, e.pos.x - P.pos.x || 1, e.pos.z - P.pos.z); }
     else if (n === 4) {
-      f.total = 3; f.done = this.gone.length; if (this.inS && !this.came && bore.s < U - 160) { this._meet(); this.once('w54Dark', 6, 1.4, 5); } if (this.came && !this.came.gone && this.came.s > U + 260) { this.came.remove(); this.came = null; if (this.inS) this.came = null; }
+      f.total = 3; f.done = this.gone.length; if (this.inS && !this.came && bore.s < U - 160) { this.once('w54Dark', 8, 0, 3); this._meet(); } if (this.came && !this.came.gone && this.came.s > U + 260) { this.came.remove(); this.came = null; if (this.inS) this.came = null; }
       f.complete = !!this.half && !this.inS; if (this.half) f.done = 2; if (this.tries >= 2 && this.inS && !this.half && Math.abs(bore.s - CRANES[2].s) < 260) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); }          // (nobody goes round for ever: from the third time on it gives way by itself)
       if (this.pt > 40 && !this.inS && !this.half) this.once('b54Again', 5, 0, 8);
-    } else if (n === 5) { f.total = 1; f.done = this.gone.includes(2) ? 1 : 0; f.complete = f.done > 0; this._shake(dt); if (this.tries >= 2 && this.inS && Math.abs(bore.s - CRANES[2].s) < 260 && !f.complete) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); } if (this.inS && bore.in > 300) this.once('w54Red', 6, 0, 6); }
+    } else if (n === 5) { f.total = 1; f.done = this.gone.includes(2) ? 1 : 0; f.complete = f.done > 0; this._shake(dt); if (this.tries >= 2 && this.inS && Math.abs(bore.s - CRANES[2].s) < 260 && !f.complete) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); } if (this.inS && bore.in > 40) this.once('w54Red', 6, 0, 4); }
     else if (n === 6) { this._gate(dt); this._chase(dt); f.far = bore.inside ? Math.abs(bore.s - this.mouth.s) : 0; f.complete = this.pt > 1 && !bore.inside && !P.dead; if (this.saved) f.complete = !P.dead; if (bore.inside && bore.in < 12 && !this.under) { this.under = true; if (bore.up > this.open + 6 && !P.dead) { C._hurt?.(this.pick({ easy: 10, normal: 18, hard: 26 }), 'gate'); this.tell.toast('That was the gate', 'bad'); } else { this.clean = true; this.tell.boom?.(P.pos, 1, 'towerFall'); } } }
-    else { f.left = Math.max(0, 14 - this.pt); f.complete = this.pt > 14; this._cough(dt); if (this.pt > 5) this.once('b54Shook', 6, 0, 8); if (this.pt > 9.5) this.once('t54Delay', 5, 0, 8); }
+    else { f.left = Math.max(0, 18 - this.pt); f.complete = this.pt > 18; this._cough(dt); if (this.pt > 6) this.once('b54Shook', 6, 0, 8); if (this.pt > 10.5) this.once('t54Delay', 6, 0, 9); }
     this.look?.step?.(dt);
   }
   points(put, n) {

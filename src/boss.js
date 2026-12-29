@@ -65,7 +65,7 @@ export class Stage {
     this.films = true; this.seen = new Set(); this.look = null; this.dimmed = false; this.reset();
   }
   reset() {
-    this.on = false; this.id = ''; this.T = null; this.F = null; this.age = 0; this.now = 0; this.film = null; this.peace = 0; this.omenK = 0; this.omenAt = -9; this.told = 0; this.b = null; this.blowIn = 20; this.gap = 0; this.slowT = 9; this.near = 0; this.under = 0; this.falling = 0;
+    this.on = false; this.id = ''; this.T = null; this.F = null; this.age = 0; this.now = 0; this.film = null; this.peace = 0; this.omenK = 0; this.omenAt = -9; this.told = 0; this.b = null; this.blowIn = 20; this.gap = 0; this.slowT = 9; this.near = 0; this.under = 0; this.falling = 0; this.lookTold = false;
     this.humT = 0; this.dread = 0; this.blaze = 0; this.close = 0; this.closeT = 0; this.leading = false; this.lensS = 0; this.shown = [1, 1, 1]; this.fresh = 0; this.wave = -1; this.ended = 0; this.wallT = 0; this.fovs = 0; this.known = null; this.sent = 0; this.title = ''; this.says = -1; this.spoke = 0;
   }
   get filming() { return !!this.film; }
@@ -301,7 +301,10 @@ export class Stage {
   _over() { const b = this.b, F = this.F; this.b = null; this.gap = b.B.gap ?? GAP; F.hush = this.gap; F.lampsOut = false; F.blown?.(b.B.kind); this.blowIn = (this.T.blow.every + rnd(4)) * ({ easy: 1.3, normal: 1, hard: 0.85 }[game.combat.level?.id] ?? 1); game.combat.toast(F.afterWord?.() ?? b.B.after, 'good'); const says = this.guns++ < 2 ? (b.hit ? b.B.hits : b.B.misses) : null; if (says) word(...says, 6, 0.6); emit('boss', 'over', this); if (this.look) this.look.rays.count = 0; }
 
   // It has gone by behind him: until it is before him again he turns up to three quarters tighter than his jet does by itself (T.swing), so that a fight with something this large is one he has before his eyes
-  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) : 1; f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3); }
+  _swing(dt, F, P) { const f = game.flight; if (!f || !this.T?.swing) return; const want = !P.dead && F.up && !this.film && F.dist > 380 && F.dist < 5500 && !F.hidden ? 1 + (this.T.swing - 1) * smooth(0.80, 0.35, this._facing(f)) * (1 + 0.45 * smooth(800, 1500, F.dist)) : 1;          // (the further off the more: what is over a kilometre behind him is soon before him again)
+    f.swing = (f.swing ?? 1) + (want - (f.swing ?? 1)) * Math.min(1, dt * 3);
+    // (and once in a fight, if it has been behind him and far off for some seconds: how to look at it)
+    if (want > 1.6 && F.dist > 1200 && game.combat.target?.own === F) { if ((this.lostT = (this.lostT ?? 0) + dt) > 3.5 && !this.lookTold) { this.lookTold = true; game.combat.toast('Hold TARGET to look at it', 'info'); } } else this.lostT = 0; }
 
   // ---------------------------------------------------------------- every frame of the flight, after the fight
   tick(dt) {
@@ -353,8 +356,8 @@ export class Stage {
   }
   // What the display aims at by itself is what the step is about (T.guide): the moment a door opens the wheel behind it is his target, and not whatever gun stands nearer his nose. What he has chosen himself stays, and a fighter close by too
   _guide(dt) {
-    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
-    let best = null, most = -9; for (const e of F.slots) if (e.alive && !e.shut && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000; if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
+    if ((this.guideT = (this.guideT ?? 0) - dt) > 0) return; this.guideT = 0.2; const C = game.combat, F = this.F, t = C.target, f = game.flight; if (t && (t.own === F ? this.about(t) && !t.shut || C.picked && this.guided !== t : C.picked || t.dist < 2600 || F.dist > 4200)) return;
+    let best = null, most = -9; for (const e of F.slots) if (e.alive && this.about(e)) { const c = _a.subVectors(e.pos, f.pos).normalize().dot(f.forward) - e.dist / 6000 - (e.shut ? 4 : 0); if (c > most) { most = c; best = e; } } if (!best || best === t) return; C.target = this.guided = best; C.lock = 0; C.locked = false; C.picked = true;
   }
   about(e) { const s = this.T?.steps[this.now]; return !s || (s.heart ? e.fort.kind === 'core' : s.kinds ? s.kinds.includes(e.fort.kind) : true); }
   _fight(dt) {
@@ -448,9 +451,10 @@ export class Stage {
     if (seen > 0.05) { this.lostT = now; this.leadWay = 0; return; } if (now < (this.lostT ?? 0)) this.lostT = now; if (now - (this.lostT ?? 0) < 0.12) return; this.leading = true;
     // (beside him or behind him: to the left or to the right edge, the shorter way round, and it stays with that side; only what is right over him or right under him is shown so)
     const W = hud.w, H = hud.h, tall = H > W; _p.copy(F.leadAt ?? F.pos).setY((F.leadAt ?? F.pos).y + (this.T.mid ?? 0)).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert()); const side = _p.z > 0 || Math.abs(_p.x) > Math.abs(_p.y) * 0.8, s = this.leadWay && Math.abs(_p.x) < 0.35 * Math.hypot(_p.x, _p.z) ? this.leadWay : _p.x < 0 ? -1 : 1; if (side) this.leadWay = s;
-    const x = side ? W / 2 + s * (tall ? W * 0.34 : Math.min(W * 0.215, 230)) : W / 2, y = side ? H * (tall ? 0.42 : 0.44) : _p.y > 0 ? H * 0.27 : H * (tall ? 0.62 : 0.60), a = side ? (s > 0 ? 0 : Math.PI) : _p.y > 0 ? -Math.PI / 2 : Math.PI / 2, beat = (now * 1.6) % 1, n = (F.dist / 1852).toFixed(1); if (n !== this.leadN) { this.leadN = n; this.leadSays = `${this.name.toUpperCase()}  ${n}`; }
+    const x = side ? W / 2 + s * (tall ? W * 0.34 : Math.min(W * 0.215, 230)) : W / 2, touch = side && !tall && !hud.padded, y = side ? H * (tall ? 0.42 : touch ? 0.34 : 0.44) : _p.y > 0 ? H * 0.27 : H * (tall ? 0.62 : 0.60), a = side ? (s > 0 ? 0 : Math.PI) : _p.y > 0 ? -Math.PI / 2 : Math.PI / 2, beat = (now * 1.6) % 1, n = (F.dist / 1852).toFixed(1); if (n !== this.leadN) { this.leadN = n; this.leadSays = `${this.name.toUpperCase()}  ${n}`; }
     g.save(); g.translate(x, y); g.rotate(a); for (let i = 0; i < 3; i++) { const o = i * 15 - 15, on = 1 - Math.min(1, Math.abs(beat * 3.4 - 0.2 - i)); g.globalAlpha = 0.45 + 0.55 * on; g.beginPath(); g.moveTo(o + 14, 0); g.lineTo(o - 4, -18); g.lineTo(o - 12, -18); g.lineTo(o + 5, 0); g.lineTo(o - 12, 18); g.lineTo(o - 4, 18); g.closePath(); g.lineWidth = 3.4; g.strokeStyle = 'rgba(12,8,8,0.7)'; g.stroke(); g.fillStyle = '#ff5c4d'; g.fill(); } g.restore();
-    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 13px 'Saira', system-ui, sans-serif"; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.7)'; const half = g.measureText(this.leadSays).width / 2 + 14, tx = Math.min(W - half, Math.max(half, x)), ty = y + 33; g.strokeText(this.leadSays, tx, ty); g.fillStyle = '#ffe9d2'; g.fillText(this.leadSays, tx, ty); g.restore();
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = "600 13px 'Saira', system-ui, sans-serif"; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(12,8,8,0.7)'; const half = g.measureText(this.leadSays).width / 2 + 14, tx = Math.min(touch ? W - 161 - half : W - half, Math.max(half, x)), ty = y + 33;          // (on a phone held sideways above the round buttons and beside them: how far off it is was behind one of them)
+    g.strokeText(this.leadSays, tx, ty); g.fillStyle = '#ffe9d2'; g.fillText(this.leadSays, tx, ty); g.restore();
   }
   // on the round map: no dot like the others' but a hull, lying as it lies
   _blip(hud, F, now) {

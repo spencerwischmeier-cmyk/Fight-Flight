@@ -29,7 +29,7 @@ export function pilots(T) {
       const p = LINE.at(bore.s, {}), k = f.forward.x * -Math.sin(p.heading) + f.forward.z * -Math.cos(p.heading) > 0 ? 1 : -1, s = bore.s + k * (110 + f.speed * 0.8), q = LINE.place(s, 0, n === 6 && Math.abs(bore.s - (k > 0 ? U : L)) < 900 ? 24 : 56), w = J.world(q.x, q.z, q.y), a = toward({ x: w.x, y: w.y, z: w.z }); inp.brake = n !== 6 && (f.speed > 195 || Math.abs(a.ex) > 0.3) ? 1 : 0; inp.boost = n === 6 && Math.abs(a.ex) < 0.3 ? 1 : 0;
       const e = near(J.cranes.filter(r => r.r && (r.s - bore.s) * k > 60).map(r => r.r.e), P); if (e) { pick(e); if (c.locked) fire(); } return;
     }
-    if (n === 0) { const q = J.map(P), b = LINE.beside(q.x, q.z, P.y), s = Math.min((b?.s ?? L - 3000) + 520, L - 40), w0 = LINE.place(s, how === 'high' ? 0 : -8, how === 'high' ? 420 : 150), w = J.world(w0.x, w0.z, w0.y); const a = toward({ x: w.x, y: w.y, z: w.z }), d = J.goods ? P.distanceTo(J.goods.cars.at(-1).pos) : 9999; inp.brake = d < 900 || Math.abs(a.ex) > 0.4 ? 1 : 0; inp.boost = 0; if (b && b.s > L - 260) go({ x: P.x + f.forward.x * 2000, z: P.z + f.forward.z * 2000 }, P.y + 300); return; }
+    if (n === 0) { const q = J.map(P), b = LINE.beside(q.x, q.z, P.y), s = Math.min((b?.s ?? L - 3000) + 520, L - 40), w0 = LINE.place(s, how === 'high' ? 0 : 30, how === 'high' ? 420 : 150), w = J.world(w0.x, w0.z, w0.y); const a = toward({ x: w.x, y: w.y, z: w.z }), d = J.goods ? P.distanceTo(J.goods.cars.at(-1).pos) : 9999; inp.brake = d < 900 || Math.abs(a.ex) > 0.4 ? 1 : 0; inp.boost = 0; if (b && b.s > L - 260) go({ x: P.x + f.forward.x * 2000, z: P.z + f.forward.z * 2000 }, P.y + 300); return; }
     if (n === 3) { const e = near(jets(), P); if (e) { dog(e); hills(120); } else T.mark(); return; }
     if (n >= 6) { go({ x: P.x + f.forward.x * 3000, z: P.z + f.forward.z * 3000 }, 3000); hills(); return; }
     // to a place two kilometres before the mouth, on its own line, then in
@@ -37,5 +37,7 @@ export function pilots(T) {
     if (!s1.line2 && (out < 700 || Math.abs(side) > 0.35 * out || run < 0.6)) { const w = J.world(p.x + dx * back, p.z + dz * back, p.y + (m.k > 0 ? 330 : 160)); if (Math.hypot(w.x - P.x, w.z - P.z) < 420 && run > 0.5) s1.line2 = true; const a = go(w, w.y); inp.boost = a.d > 3500 ? 1 : 0; inp.brake = a.d < 1500 && f.speed > 210 ? 1 : 0; hills(110); return; }
     if (out < 0 || run < 0.2) { s1.line2 = false; } else s1.line2 = true; const u = Math.max(0, out - 520), w = J.world(p.x + dx * u, p.z + dz * u, p.y + 58 + u * (m.k > 0 ? 0.13 : 0.03)), a = toward({ x: w.x, y: w.y, z: w.z }); inp.brake = f.speed > (slowly ? 175 : 200) || Math.abs(a.ex) > 0.35 ? 1 : 0; inp.boost = 0; if (out > 900) hills(45, out - 300);
   };
+  // HOW=thumb: any of them with a thumb on glass: what he wants comes a third of a second late, a little too much of it and never still, and he forgets the brake
+  for (const id in by) { const fly = by[id]; by[id] = how => { fly(how === 'thumb' ? null : how); if (how !== 'thumb') return; const q = s1.thumb ??= []; q.push([inp.x, inp.y]); const [x, y] = q.length > 20 ? q.shift() : [0, 0]; s1.shake = (s1.shake ?? 0) * 0.94 + (Math.random() - 0.5) * 0.12; inp.x = clamp(x * 1.25 + s1.shake, -1, 1); inp.y = clamp(y * 1.15 + s1.shake * 0.7, -1, 1); inp.brake = inp.brake && Math.random() < 0.5 ? 1 : 0; }; }
   return by;
 }

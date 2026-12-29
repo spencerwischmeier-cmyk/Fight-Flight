@@ -25,7 +25,7 @@ function tools(kit) {
     if (ends) for (const s of [s0, s1]) quad([[s, u0, v0], [s, u1, v0], [s, u1, v1], [s, u0, v1]], m, col, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], w);
     if (top) quad([[s0, u0, v1], [s1, u0, v1], [s1, u1, v1], [s0, u1, v1]], m, top, [[0, 0], [L, 0], [L, U], [0, U]], topW); if (under) quad([[s0, u0, v0], [s1, u0, v0], [s1, u1, v0], [s0, u1, v0]], m, col, [[0, 0], [L, 0], [L, U], [0, U]], w);
   };
-  const deck = (s0, s1, half = 29) => quad([[s0, -half, -0.35], [s1, -half, -0.35], [s1, half, -0.35], [s0, half, -0.35]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, -half], [s0 % 4000 + s1 - s0, -half], [s0 % 4000 + s1 - s0, half], [s0 % 4000, half]], TRACK + 0.3);
+  const deck = (s0, s1, half = 29, bare = 0.7) => quad([[s0, -half, -0.35], [s1, -half, -0.35], [s1, half, -0.35], [s0, half, -0.35]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, -half], [s0 % 4000 + s1 - s0, -half], [s0 % 4000 + s1 - s0, half], [s0 % 4000, half]], TRACK + bare);
   return { T, P, quad, block, deck };
 }
 const inside = s => { for (const t of TUNNELS) if (s > t.from + 1 && s < t.to - 1) return true; return false; };
@@ -49,7 +49,7 @@ function* bed(kit) {
   for (let i = 1; i < cuts.length; i++) {
     const a = cuts[i - 1], b = cuts[i], m = (a + b) / 2, k = LINE.kind(m); if (b - a < 1 || k.kind === 'viaduct' || k.kind === 'tunnel') continue; const N = Math.ceil((b - a) / 48);
     for (let j = 0; j < N; j++) {
-      const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28);
+      const s0 = a + (b - a) * j / N, s1 = a + (b - a) * (j + 1) / N; deck(s0, s1, 28, k.kind === 'station' || k.kind === 'shed' ? 0.7 : 0.3);
       if (k.kind === 'ground') for (const e of [-1, 1]) walls(s0, s1, e);
       for (const e of [-1, 1]) quad([[s0, e * 28, -0.35], [s1, e * 28, -0.35], [s1, e * 33, -3.4], [s0, e * 33, -3.4]], [(s0 + s1) / 2, 0, -9], STONE, [[s0 % 4000, 28], [s0 % 4000 + s1 - s0, 28], [s0 % 4000 + s1 - s0, 34], [s0 % 4000, 34]], TRACK + 0.3);
       if (++n % 12 === 0) yield;
@@ -223,6 +223,7 @@ export function* build(kit) {
   });
   // (its dust, by the fight's own)
   const crash = (i, down) => { const C = game.combat; if (!C) return; const s = i < PIECES ? HARP.from + (HARP.to - HARP.from) * (i + 0.5) / PIECES : pierAt(i - PIECES), p = LINE.place(s), P = C.player.pos, x = p.x + MID, z = p.z + MID, wx = x + 65536 * round((P.x - x) / 65536), wz = z + 65536 * round((P.z - z) / 65536), v = new kit.THREE.Vector3(); for (let j = 0; j < (down ? 9 : 5); j++) { v.set(wx + (Math.random() - 0.5) * 130, down ? h(p.x, p.z) + 8 : p.y - 5, wz + (Math.random() - 0.5) * 130); C._spawn?.('dust', v, (Math.random() - 0.5) * 30, down ? 16 + 20 * Math.random() : 3, (Math.random() - 0.5) * 30, 7 + 4 * Math.random(), 26, down ? 150 : 70); } if (down) { v.set(wx, h(p.x, p.z) + 10, wz); C.groundBlast?.(v, 2.4); C.emit?.('harp:down', i); } else C.emit?.('harp:break', i); };
+  kit.later(() => { game.combat?.trains?.clear(); line.clear(); line.bore = line.scene = null; });
   if (game.combat) trains(game.combat); try { const m = await_(kit); if (m) yield m; } catch (e) { console.warn('The tunnels have no inside:', e.message); }
 }
 // (what comes after: the tunnels' insides and the trains' looks. Either may be missing and the line still stands)

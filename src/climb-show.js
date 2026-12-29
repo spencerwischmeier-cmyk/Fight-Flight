@@ -32,9 +32,9 @@ const VERT = /* glsl */`
 attribute vec4 aAt; attribute vec3 aWay; attribute vec3 aHow; uniform float uNow, uLast, uHazeB; uniform vec2 uBase; varying vec2 vUv; varying vec3 vK, vLeft, vSun; varying float vDist; uniform vec3 uSunDir;
 ${AIR_GLSL}
 void main() {
-  float secs = max(uNow - aAt.w, 0.0), old = min(secs / uLast, 1.0), run = aHow.y; vec3 p = vec3(aAt.x + uBase.x, aAt.y, aAt.z + uBase.y);
+  float gone1 = step(aAt.w, -5.0e5), secs = max(uNow - aAt.w - 1.0e6 * gone1, 0.0), old = max(min(secs / uLast, 1.0), gone1), run = aHow.y; vec3 p = vec3(aAt.x + uBase.x, aAt.y, aAt.z + uBase.y);
   p += vec3(3.2, 0.4, 1.5) * secs + vec3(sin(run * 0.0031 + aHow.z), sin(run * 0.0043 + aHow.z * 2.0) * 0.7, cos(run * 0.0037 + aHow.z * 3.0)) * secs * 1.1 + vec3(sin(run * 0.013 + aHow.z * 5.0), sin(run * 0.016), cos(run * 0.0145)) * secs * old * 0.42;
-  vec3 to = cameraPosition - p; vDist = length(to); to /= max(vDist, 1.0); vec3 side = cross(normalize(aWay), to); float across = length(side); side /= max(across, 0.05);
+  vec3 to = cameraPosition - p; vDist = length(to); to /= max(vDist, 1.0); vec3 side = cross(normalize(aWay + vec3(1.0e-4, 0.0, 0.0)), to); float across = length(side); side /= max(across, 0.05);
   float w = max(0.9 + 15.0 * pow(old, 0.62), vDist * 0.00085); p += side * aHow.x * w; vUv = vec2(aHow.x, run); vK = vec3(old, w, aHow.z); vSun = vec3(dot(uSunDir, side) * aHow.x, dot(uSunDir, to), across);
   vLeft = airLeft(uHazeB * vDist * airShare(cameraPosition.y, p.y), vDist); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -62,7 +62,8 @@ function trailsOf(J) {
     const len = T.len[k], full = sky.seen[k] !== T.laid[k], o = k * LONG; if (len < 2) { if (full) { sky.seen[k] = T.laid[k]; for (let i = 0; i < LONG * 2; i++) A.array[(o * 2 + i) * 4 + 3] = -1e6; A.addUpdateRange(o * 8, LONG * 8); any = true; } continue; } const upTo = full ? LONG : 2; sky.seen[k] = T.laid[k];
     for (let i = 0; i < upTo; i++) {
       const j = Math.min(i, len - 1), p = (o + j) * 4, q = (o + Math.max(0, j - 1)) * 4, r = (o + Math.min(len - 1, j + 1)) * 4, gone = i >= len - 1;
-      for (let s = 0; s < 2; s++) { const v = (o + i) * 2 + s, a = v * 4, w = v * 3; A.array[a] = T.at[p]; A.array[a + 1] = T.at[p + 1]; A.array[a + 2] = T.at[p + 2]; A.array[a + 3] = gone ? -1e6 : T.at[p + 3]; W.array[w] = T.at[q] - T.at[r]; W.array[w + 1] = T.at[q + 1] - T.at[r + 1]; W.array[w + 2] = T.at[q + 2] - T.at[r + 2]; H.array[w] = s ? 1 : -1; H.array[w + 1] = T.run[o + j]; H.array[w + 2] = k * 0.37 + 0.11; }
+      for (let s = 0; s < 2; s++) { const v = (o + i) * 2 + s, a = v * 4, w = v * 3; A.array[a] = T.at[p]; A.array[a + 1] = T.at[p + 1]; A.array[a + 2] = T.at[p + 2]; A.array[a + 3] = gone ? T.at[p + 3] - 1e6 : T.at[p + 3];          // (its end is all faded, but stands where it was laid: told as a million seconds old it had drifted to the horizon, and a black line went there)
+        W.array[w] = T.at[q] - T.at[r]; W.array[w + 1] = T.at[q + 1] - T.at[r + 1]; W.array[w + 2] = T.at[q + 2] - T.at[r + 2]; H.array[w] = s ? 1 : -1; H.array[w + 1] = T.run[o + j]; H.array[w + 2] = k * 0.37 + 0.11; }
     }
     A.addUpdateRange(o * 8, upTo * 8); W.addUpdateRange(o * 6, upTo * 6); H.addUpdateRange(o * 6, upTo * 6); any = true;
   }

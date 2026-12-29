@@ -30,7 +30,7 @@ export const THINAIR = {
       goal: 'Two of the five', plan: 'The first two fall on you, one at a time', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'Five white trails, above you', say: 'a53Go' },
-      tips: [{ at: 7, say: 'r53Below' }],
+      tips: [{ at: 5, say: 'r53Below' }],
       done: { toast: 'Two of the five are down' }, rest: 3,
     },
     {
@@ -72,7 +72,7 @@ export class ThinAir extends High {
     if (!this.rime.length) {
       const first = n * 2, P = this.map(this.C.player.pos); const list = this.come(5 - first, 'ace', P.x - this.mid[0] - 2600, P.z - this.mid[1] - 2400, 0, { x: 0, z: 0 }, { hold: 5, gap: 380 }); list.forEach((e, j) => this._make(e, first + j));
     }
-    this.wait = n ? 6 : 9; this.k0 = this.down1; for (const r of this.rime) { r.on = r.i >> 1 === n; if (r.on) { r.state = 'high'; r.t = 0; } }
+    this.wait = n ? 6 : 11; this.k0 = this.down1; for (const r of this.rime) { r.on = r.i >> 1 === n; if (r.on) { r.state = 'high'; r.t = 0; } }
   }
   _make(e, i) {
     const C = this.C, lead = i === 4, r = { e, i, lead, state: 'high', t: 0, on: false, dead: false, shot: false, spent: 0 };
@@ -99,7 +99,7 @@ export class ThinAir extends High {
       if (r.t < 1.6) _v.copy(e.pos).addScaledVector(e.fwd, 900).setY(e.pos.y - 420); else { if (!r.go || r.t % 5 < dt) r.go = Math.atan2(e.fwd.z, e.fwd.x) + rnd(0.5); _v.set(e.pos.x + Math.cos(r.go) * 1500, Math.max(Math.min(P.pos.y - 500, e.pos.y), this.land(e.pos.x, e.pos.z) + 420), e.pos.z + Math.sin(r.go) * 1500); } want = r.t < 1.6 ? 300 : 205; turn *= 0.55;
       if (r.t > this.pick(this.R.spent) * (this.pt > 110 ? 1.6 : 1)) this._to(r, 'climb');
     } else if (r.state === 'climb') { const L = this._near(e.pos), q = this.world(L[0], L[1]); _v.set(q.x, clamp(P.pos.y + 700, 4000, top), q.z); if (Math.hypot(q.x - e.pos.x, q.z - e.pos.z) < 500) e.pos.y = Math.min(top, e.pos.y + 55 * dt); want = 255; if (dy > 480 || r.t > 13) this._to(r, 'high'); }
-    else if (r.state === 'zoom') { _v.set(e.pos.x + e.fwd.x * 260, e.pos.y + 1400, e.pos.z + e.fwd.z * 260); want = Math.max(110, 340 - r.t * 48); turn *= 1.9; if (r.t > 4.6 || e.pos.y > P.pos.y + 1050) { this._to(r, 'hang'); this.tell.toast('He hangs: now', 'good'); } }
+    else if (r.state === 'zoom') { _v.set(e.pos.x + e.fwd.x * 260, Math.min(CAP + 900, e.pos.y + 1400), e.pos.z + e.fwd.z * 260); want = Math.max(110, 340 - r.t * 48); turn *= 1.9; if (r.t > 4.6 || e.pos.y > P.pos.y + 1050 || (e.pos.y > CAP + 500 && r.t > 1.2)) { this._to(r, 'hang'); this.tell.toast('He hangs: now', 'good'); } }
     else if (r.state === 'hang') { r.k = (r.k ?? 0) + dt; _v.set(e.pos.x + e.fwd.x * 200, e.pos.y + (r.t < 2.4 ? 500 : -160), e.pos.z + e.fwd.z * 200); want = 82; turn *= 0.6; if (r.t > this.pick(this.R.hang)) this._to(r, 'climb'); }
     else if (r.state === 'home') { const q = this.world(4200, -19500); _v.set(q.x, 4300, q.z); want = 290; }
     C._fly(e, _v, turn, want, dt); if (r.state === 'hang') e.speed += (82 - e.speed) * Math.min(1, dt * 1.6); C._wear(e); this._trail(r);

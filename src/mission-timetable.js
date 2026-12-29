@@ -19,7 +19,7 @@ export const TIMETABLE = {
   brief: ['a52Brief1', 'b52Brief2', 'a52Brief3'],
   expect: 'The three lines say where a train comes out, and when. Be there. One hit on the ammunition is enough. At the end: let the noon train in, then bring down the rock behind it.',
   suits: { by: 'speed', text: 'One that is quick from place to place: nothing here waits for anybody.' },
-  lives: 4, leaks: 2, par: 250, ranks: { S: 9000, A: 7800, B: 5800, easy: { S: 7300, A: 6300, B: 4700 }, hard: { S: 11200, A: 9400, B: 7000 } },
+  lives: 4, leaks: 2, par: 250, ranks: { S: 8300, A: 7300, B: 5600, easy: { S: 6800, A: 6000, B: 4500 }, hard: { S: 10800, A: 9200, B: 6900 } },
   through: { one: 'A train', many: 'trains', row: 'Reached the coast', why: 'Too many trains reached the coast' },
   whys: { noon: 'The noon train was hit' },
   hints: { leak: 'Do not follow them: fly to the next place on the timetable and be there first.', noon: 'Wait until the last coach is in the tunnel. Then the rock.', down: 'The gun wagon is near the end of the train. Come from the front.' },
@@ -98,7 +98,8 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     const f = this.facts, n = this.noon, l = this.last, d = this.doors[this.door]; if (!n || !l || !this._hang()) return;
     if (this.over3) { f.complete = this.t - this.over3 > 5.5; return; }
     if (this.shut) {          // the rock is on its way down
-      const u = Math.min(1, (this.t - this.shut) / 1.5); line.shut(this.shutId, u); if (!l.gone && !this.early) l.speed = Math.max(l.speed, this.v * 0.85); if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Cancelled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.15 + q.i * 0.24, () => { if (q.alive) l.lose(q.i); this.C.groundBlast?.(_v.copy(q.pos), 2.7); this.C.scars?.columns?.add?.(q.pos, 0.8, 300); if (q.i % 2) this.tell.boom?.(q.pos, 0.9); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
+      const u = Math.min(1, (this.t - this.shut) / 1.5); line.shut(this.shutId, u); if (!l.gone && !this.early) { l.speed = Math.max(l.speed, this.v * 0.85); if (l.s < d.at - 3) { l.hidden = false; for (const q of l.cars) if (q.alive && q.s < d.at + 45) l.lose(q.i); } }          // (its nose was in already: then it falls on that)
+      if (l.gone && !this.bang) { this.bang = this.t; this.tell.toast('Cancelled', 'good'); for (const q of l.cars) if (q.kind === 'ammo') this.after3(0.15 + q.i * 0.24, () => { if (q.alive) l.lose(q.i); this.C.groundBlast?.(_v.copy(q.pos), 2.7); this.C.scars?.columns?.add?.(q.pos, 0.8, 300); if (q.i % 2) this.tell.boom?.(q.pos, 0.9); }); this.once('t52Last', 7, 2.2, 9); this.tell.boom?.(l.cars[0].pos, 1); } if (this.bang && this.t - this.bang > 4) { this.over3 = this.t; this.onTime = !this.early; if (this.onTime) this.once('b52Arrive', 8, 0, 9); } if (!this.early) return;
     }
     if (n.cars.some(q => !q.alive)) { f.failed = 'noon'; return; }
     if (this.early) {          // the noon train stands before it: they get out and walk, and what is behind it stands as well
@@ -108,8 +109,9 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     // (a rock that is hit falls, whoever is under it)
     if (!d.e.alive && !d.dead) {
       d.dead = d.r.dead = true; this.shut = this.t; this.shutId = d.id; const p = spot(d.at + 18, 0, 20), w = this.world(p.x, p.z, p.y); this.tell.boom?.(w, 1, 'rockDoor'); this._dust(d.at, 22, 105); this.after3(0.9, () => this._dust(d.at, 26, 30)); this.after3(1.5, () => this._dust(d.at, 20, 12));
-      const inn = tail(n) < d.at - 6, under = !inn && n.s < d.at + 34; if (under) { f.failed = 'noon'; this.tell.toast('That fell on the noon train', 'bad'); return; }
-      if (!inn) { this.early = true; this.walk = 24; this.tell.toast('Too early: the noon train is outside', 'bad'); this.once('b52Early', 8, 0.4, 9); } else { this.stopped++; this.tell.toast('Shut', 'good'); if (l.s < d.at) { l.hidden = false; for (let i = 0; i < l.cars.length; i++) if (l.cars[i].s < d.at + 30) l.lose(i); } }
+      const inn = tail(n) < d.at + 52, under = !inn && n.s < d.at + 34;          // (it takes a second and a half to fall: the last coach just makes it)
+      if (under) { f.failed = 'noon'; this.tell.toast('That fell on the noon train', 'bad'); return; }
+      if (!inn) { this.early = true; this.walk = 24; this.tell.toast('Too early: the noon train is outside', 'bad'); this.once('b52Early', 8, 0.4, 9); } else { this.stopped++; this.tell.toast(tail(n) > d.at - 6 ? 'Shut, by a hair' : 'Shut', 'good'); }
       return;
     }
     // (after a door that was missed the old man gives the last one a red signal: it falls behind, and the next time there is longer)
