@@ -345,7 +345,7 @@ void main() {
   float murk = uHazeK * (ro.y < low ? 1.0 + 1.8 * uUnder.x : deck ? 1.0 - 0.5 * smoothstep(1200.0, 3200.0, ro.y - low) : 1.0 - 0.58 * smoothstep(1000.0, 5500.0, ro.y - low));      // (and from high up one looks down through clean air: with the haze of the sea's level before them the clouds far below were flat scraps of one colour)
        // (the air under a storm is full of rain: its far deck goes pale into it a few miles off, instead of standing dark to a ruled line)
   float per1 = 1.0 / hlen, down1 = 1.0 / max(-rd.y, 1e-4), begin1 = 0.35 + jitter, dim1 = (1.0 + 1.5 * sunward) * (MIST && !below ? 1.8 : 1.0), fold1 = FOLD * max(uDrift.z, 0.4), rim1 = uDrift.z * (1.0 - 0.25 * toward), lump0 = 0.50 - 0.06 * uDrift.z;
-  float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); vec3 thruE = uSunE * (uSunDir.y * 0.055 * THROUGH), ambE = uSunE * 0.005; ph1 *= 0.40 + 0.22 * toward; ph2 *= 0.60; float far2 = 0.085 + 0.06 * toward; numbers(below);
+  vec2 fold2 = vec2(0.52 + 0.03 * lowSun, 0.94 + 0.05 * lowSun - 0.04 * sunward); float back1 = 0.017 * uDrift.z * smoothstep(0.35, -0.35, mu); vec3 thruE = uSunE * (uSunDir.y * 0.055 * THROUGH), ambE = uSunE * 0.005; ph0 *= 1.0 + 0.25 * lowSun; ph1 *= (0.40 + 0.22 * toward) * (1.0 - 0.10 * lowSun); ph2 *= 0.60 - 0.25 * lowSun; float shade1 = 0.64 * lowSun, far2 = 0.085 + 0.06 * toward; numbers(below);
   float on = 0.0; t += rd.y < 0.0 || tMin <= 0.0 ? 0.0 : dt * jitter * 0.5;
   float grow = 1.0, od = -1.0, held = 0.0, seek = 0.0, back = 0.0, odFar = 0.0, farT = -1.0, open = -1.0;
   for (int i = 0; i < STEPS; i++) {
@@ -399,16 +399,17 @@ void main() {
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * dim1, sun = ph0 * (1.0 - 0.65 * mild1 * toward) * exp(-dim * (1.0 - 0.55 * mild1)) + ph1 * exp(-dim * 0.30) + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
       float mass = saturate(w.g * 2.5 - 0.55);      // (a great cloud's face is one broad thing: shallower folds than a small heap has, and light thrown back into them from all that is lit across from them)
-      sun *= 1.0 - (fold1 * (1.0 - 0.05 * lod) * (1.0 - (0.10 + 0.32 * uWall) * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.52, 0.94 + 0.08 * soft1 - 0.04 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
+      sun *= 1.0 - (fold1 * (1.0 - 0.05 * lod) * (1.0 - (0.10 + 0.32 * uWall) * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(fold2.x, fold2.y + 0.08 * soft1, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
       sun *= mix(1.0, mix(0.30 + 0.25 * hs, 1.0, smoothstep(0.10, 0.90, w.r)), rim1);
       // skylight, plus the dim glow of sunlight that has bounced its way deep into the cloud
-      vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + ambE;
+      float foot2 = 0.0; vec3 amb = mix(uAmbBot, uAmbTop, hr * 0.75 + 0.25) * (1.15 + 0.6 * exp(-d * 2.5)) + ambE;
       amb *= 1.0 + lumps * (smoothstep(lump0, lump0 + 0.42, sd.z) - 0.5) * (1.0 + 1.1 * uDrift.z * smoothstep(0.35, 0.0, hr));      // (its billows show on the shaded side too: left out, that was one flat hollow, and a storm's tower a stump)
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
       // (uWall: a front that stands, seen from its clear side: nobody is under it, however low he flies. Lit as a deck's underside is, by the map alone, it was a quilt of pale blots. And a cloud's broad sides take the sun or turn from it, not only its knobs. Round 38)
       if (uWall > 0.5) sun *= clamp(0.95 + 3.2 * slant, 0.30, 1.15);
-      if (deck && !below) amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.42, 1.32, smoothstep(0.15, 0.95, hr)) * clamp(1.0 + 5.5 * slant, 0.38, 2.3); else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
+      if (deck && !below) { amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.66, 1.28, smoothstep(0.10, 0.95, hr)) * clamp(1.0 + 4.5 * slant, 0.55, 2.0); foot2 = 1.2 * (1.0 - smoothstep(0.0, 0.8, hr)) * (1.0 - 0.6 * mild1); }      // (foot2: and into its rifts the light comes down from the whole sky: their walls were as black as a coal cellar's. Round 39)
+      else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
       // a sun at the horizon shines along under a cloud too: its foot takes a little of that glow, in the lumps that hang lowest
@@ -420,7 +421,9 @@ void main() {
       float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += thruE * (through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
       if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
-      vec3 L = uSunE * (sun * 1.6 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.19)) * (1.0 + 0.22 * lowSun * hs); L += amb;
+      vec3 L = uSunE * (sun * 1.6 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(-low3 * (exp(p.y * -0.000526316) - 0.19)) * (1.0 + 0.22 * lowSun * hs); L += amb + uAmbTop * foot2;
+      // (round 39: and what a low sun does not reach is lit by the whole blue sky: gold on the one side, slate and lilac on the other. All the light that wanders through a cloud was as red as the sun, and dusk's were peach all over, modelled in one clay)
+      if (lowSun > 0.0) L = mix(L, vec3(0.82, 0.93, 1.21) * dot(L, vec3(0.30, 0.59, 0.11)), shade1 * (1.0 - exp(-0.20 * dim)));
       if (uCloudSea.w > 0.5 && below) L = mix(L, vec3(dot(L, vec3(0.30, 0.55, 0.15))) * vec3(0.95, 1.0, 1.06), 0.92);      // (from a valley under it a grey lid, whatever colour the morning has above)
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
         vec2 a = (p.xz - uTownA.xy) * uTownA.z, b = (p.xz - uTownB.xy) * uTownB.z;

@@ -103,7 +103,7 @@ export const SKIES = {
     dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.08, tint: [0.70, 0.71, 0.73], lift: 2.0, sunTint: [0.07, 0.07, 0.075],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
     veil: [0.34, 0.58, 0.02, 0.40], veilK: 0.94, veilTint: [0.78, 0.79, 0.82],
-    water: [0.010, 0.036, 0.046], glint: 1, sea: [1, 0], under: [0, 1, 0], damp: 0.5,
+    water: [0.013, 0.025, 0.027], glint: 1, sea: [1, 0], under: [0, 1, 0], damp: 0.5,      // (a grey sea under a grey lid)
     cloudSun: 3.2, cloudAmb: 0.38, landSun: 1, landAmb: 1.1, env: 2.6,
     // one low grey layer from horizon to horizon, heaped on top, with rifts in it
     caps: [0.95, 0.35],
@@ -129,9 +129,9 @@ export const SKIES = {
   // (storm.js draws the rain and the lightning). The horizon is left pale, so there is always a level to fly by
   storm: {
     el: 36, az: 20, E0: 15, mie: 0.9, ms: 1.5, gap: { dark: 0.50, light: 1.75, over: 0.8, haze: 0.22, top: 2.8, wide: [16, 74] },
-    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.12, tint: [0.50, 0.545, 0.60], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
+    dust: 0, dustTo: [1.10, 0.93, 1.12], sat: 0.12, tint: [0.72, 0.71, 0.70], lift: 1.0, sunTint: [0.032, 0.035, 0.041],
     disc: 0, discSize: [0.0040, 0.0086], stars: 0,
-    veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.50, 0.55, 0.62],
+    veil: [0.20, 0.42, 0.0, 0.30], veilK: 0.96, veilTint: [0.60, 0.60, 0.60],      // (grey, round 39: in blue on blue it was a picture taken through a filter)
     water: [0.020, 0.036, 0.041], glint: 0.8, sea: [1.15, 1], under: [1, 0, 0], damp: 1.4,
     cloudSun: 1, cloudAmb: 0.50, landSun: 1, landAmb: 1.2, env: 2.2,
     caps: [1, 0.7],
