@@ -90,6 +90,7 @@ export function* steps({ far = false } = {}) {
   };
   const rim = n => Array.from({ length: n + 1 }, (_, i) => lerp(-9.6, -2.1, i / n));
   out.paint = {
+    bends: [[1.45, WY], [HX - 0.05, WY]],          // (a wing man's own shadow: the inner wing lies flat, and the talons hang below any sheet of it)
     fus, NOSE_Z, TAIL_Z, WING: [[1.45, LE(1.45)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [HX, TE(HX)], [1.45, TE(1.45)]], wingFull: [[1.1, LE(1.1)], [HX, LE(HX)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [HX, TE(HX)], [1.55, TE(1.55)], [1.1, TE(1.1)]],
     STAB: null, TAIL: null, soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z + 0.2]), mark: { x: 2.55, z: 3.2, tx: 2.5, tz: 3.7 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.35, 0.03, 10), finish: 'tiles', radome: false,
     tally: { from: -3.2, to: -1.8, at: z => [-0.42, topY(z, -0.42)] },
