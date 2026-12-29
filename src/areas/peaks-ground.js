@@ -35,7 +35,7 @@ const WOODS = /* glsl */`
       float stand5 = textureLod(uNoise, q5 / 610.0 + 0.23, 0.0).g, one5 = textureLod(uNoise, q5 / 37.0, lodAt(37.0)).b, gold5 = smoothstep(0.50, 0.64, stand5 + 0.10 * (big - 0.5)) * smoothstep(1050.0, 1500.0, h) * smoothstep(0.50 - 0.22 * far5, 0.56 + 0.20 * far5, one5);
       leafy = mix(${v3(FIR)} * mix(vec3(0.78, 0.92, 1.06), vec3(1.22, 1.10, 0.84), smoothstep(0.32, 0.68, 0.6 * one5 + 0.4 * mid)), ${v3(LARCH)}, 0.85 * gold5);
       // (the ground under them: needles, moss, ferns, a root)
-      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 0, 11.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.9 * (f5.x + f5.y), 0.35, 1.9) * mix(vec3(1.0), vec3(0.62, 0.92, 0.66), moss5); }
+      vec3 floor1 = vec3(0.7 + 0.6 * fine); if (metres < 2.0 && roof < 0.99) { vec2 f5 = photo(uSoil, 1, 7.0); float moss5 = smoothstep(0.42, 0.62, 0.5 * mid + 0.5 * textureLod(uNoise, p / 19.0, lodAt(19.0)).r); floor1 *= clamp(1.0 + 1.5 * (f5.x + f5.y) + 0.9 * (textureLod(uNoise, p / 5.3, lodAt(5.3)).b - 0.5), 0.35, 1.7) * mix(vec3(1.0), vec3(0.60, 0.80, 0.62), moss5); }
       // (from far off no single gap is seen, but the wood is as dark as they make it, and rough at every size)
       float r5a = textureLod(uNoise, p / 67.0, lodAt(67.0)).r - 0.5, r5b = textureLod(uNoise, p / 67.0 + uSunAz * 0.07, lodAt(67.0)).r - 0.5;
       leafy *= mix((0.16 + 1.25 * c5.b) * (0.35 + 0.65 * smoothstep(0.0, 15.0, high5)), max(0.62 + 1.5 * r5a + 2.4 * (r5a - r5b), 0.18), far5) * (0.80 + 0.40 * mid);
@@ -161,7 +161,7 @@ const LIGHT_WORDS = /* glsl */`
   }
 `;
 export const GLSL = {
-  pars: PARS, light: LIGHT_WORDS,
+  pars: PARS, light: LIGHT_WORDS, seamless: true,
   // (a country without rivers has no shore: `wet` false)
   ground: GROUND_WORDS.replaceAll('SHORE_M', 'shoreM').replaceAll('RIVER_M', 'river'),
   // (the beds of the rock lie in folds: another way on every mountain, and steep in some)

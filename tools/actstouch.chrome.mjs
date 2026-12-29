@@ -20,8 +20,9 @@ try {
   for (const [name, w, h] of [['on its side', 844, 390], ['upright', 390, 844], ['the smallest', 667, 375]]) {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await page.evaluate(() => { document.getElementById('mission').hidden = true; document.getElementById('campaign').click(); }); await sleep(600);
     let a = await at(); check(`${name}: Campaign opens on the acts, his own act open`, a.page === 'mission-acts' && a.act === 1, a);
-    const thin = await box(5); check('   each slice is wide enough for a finger', Math.min(thin.w, thin.h) >= 44, thin);
-    await tap(5); a = await at(); check('   a tap opens a slice', a.page === 'mission-acts' && a.act === 5, a); await tap(5); a = await at(); check('   one in the making stays', a.page === 'mission-acts' && a.act === 5, a); await tap(4); a = await at();
+    const thin = await box(5), late = await page.evaluate(() => window.__game.missions.acts.findIndex(a => !a.made) + 1);          // (the first that is still in the making)
+    check('   each slice is wide enough for a finger', Math.min(thin.w, thin.h) >= 44, thin);
+    await tap(late); a = await at(); check('   a tap opens a slice', a.page === 'mission-acts' && a.act === late, a); await tap(late); a = await at(); check('   one in the making stays', a.page === 'mission-acts' && a.act === late, a); await tap(4); a = await at();
     const up = h > w; await drag(4, up ? 0 : 135, up ? 120 : 0); a = await at(); check('   a drag across turns back two', a.page === 'mission-acts' && a.act === 2, a); await drag(2, up ? 0 : -135, up ? -120 : 0); a = await at(); check('   and the other way, two on', a.page === 'mission-acts' && a.act === 4, a);
     await tap(1); await tap(1); a = await at(); check('   a second tap goes in', a.page === 'mission-list', a); await page.evaluate(() => document.getElementById('mission-close').click()); await sleep(400); a = await at(); check('   Back is the acts', a.page === 'mission-acts' && a.act === 1, a);
     const go = await page.evaluate(() => { const r = document.getElementById('ac-go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.touchscreen.tap(...go); await sleep(700); a = await at(); check('   Continue is his next briefing', a.page === 'mission-brief' && a.name === 'Wasp Season', a);

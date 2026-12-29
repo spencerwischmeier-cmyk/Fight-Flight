@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { game } from './game.js';
 import { High, at, p2, me, clamp, Road, smooth } from './peak-kit.js';
 import { damOf, outOf, weightAt, floodLine } from './areas/peaks-dams-plan.js';
+import { WAYS } from './areas/peaks-roads.js';
 import { Flood } from './flood.js';
 import { Rides } from './rides.js';
 import { wantBehind } from './behind.js';
@@ -13,7 +14,7 @@ import { SFX } from './sounds.js';
 
 const S = at('Second Step'), q2 = (x, z) => p2(S(x, z)), W2 = [0, 1, 2].map(i => weightAt(damOf(2), i)), W1 = [0, 1, 2].map(i => weightAt(damOf(1), i));
 export const HOMES = [[8790, -300], [9010, -120], [8850, 60]];          // (the three quarters of Overwater he has to be heard over)
-const ROAD = [[7900, 11300], [7000, 12900], [6100, 14300], [4200, 15200], [2400, 15900], [900, 16500]];          // the gorge road, as it is laid (peaks-things-plan.js, ROADS.ladder, from the top down)
+const ROAD = [...WAYS.ladder].reverse();          // the gorge road as it lies on the land (peaks-roads.js: TOWNS'), from Dynamo Hall down
 export const FLOOD = {
   id: 'the-flood', name: 'The Flood', place: 'The Ladder', sky: 'cloudburst', hour: 'Dusk, rain', kind: 'rescue', act: 5, area: 'peaks',
   blurb: 'The Third Step breaks, and he flies before the water.',
@@ -58,11 +59,11 @@ export const FLOOD = {
   plan: () => ({ centre: [-3000, 5600], span: 23500, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
     [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8950, -300), d: 0.8, yaw: -10, pitch: 30 } }, { t: 0.15, ...me([q2(9250, 2900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80 }],
     [{ t: 0, side: 'goal', ring: { at: q2(9600, 4600), r: 380, name: 'Second Step' }, look: { at: q2(9600, 4700), d: 0.8, yaw: 170, pitch: 28 } }, { t: 0.5, side: 'goal', ring: { at: q2(8400, 10200), r: 380, name: 'First Step' } }],
-    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.slice(1).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
+    [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.filter((p, i) => i % 16 === 0 && i > 40 && i < 170).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 58, normal: 46, hard: 38 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [2950, 3850, 4750, 5600], OUT = 6250, FROM = 2060;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts)
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 58, normal: 46, hard: 38 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [3390, 4290, 5190, 6040], OUT = 6690, FROM = 2500;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts)
 export class Flood46 extends High {
   constructor(...a) {
     super(...a); const w = this.was; this.awake = w?.awake ?? [0, 0, 0]; this.gates = w?.gates ?? [0, 0, 0, 0, 0, 0]; this.hall = w?.hall ?? 0; this.saved = w?.saved ?? 0; this.wet = w?.wet ?? 0; this.weights = []; this.lorries = []; this.bars = []; this.sure = null; this.word = null; this.high = false; this.groan = 4; this.puffT = 0; this.cap = null;
@@ -110,9 +111,9 @@ export class Flood46 extends High {
     if ((this.groan -= dt) <= 0) { this.groan = 7 - 4 * k; const p = this.world(9200, -1800, 1440, _w); if (SFX.damGroan) this.tell.boom?.(p, 0.5 + 0.5 * k, 'damGroan'); if (this.far(p) < 3000) game.rig?.hit?.(0.02 + 0.03 * k); }
     if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 6 || this.allT != null && t > this.allT + 3) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
     // it goes: the picture is taken from below, close before the wall. For a second and a half there is nothing but cracks and thin water; then all of it comes
-    if (this.goneT == null && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.goneT = t; this.film9 = game.boss?.glimpse?.({ s: 8.2, eye: this.world(9042, -1010, 1290 + 58, new THREE.Vector3()), at: this.world(9178, -1800, 1290 + 116, new THREE.Vector3()), fov: 58 }) ?? false; D?.crack?.(1); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damGroan ? 'damGroan' : 'bigBoom'); }
-    if (this.goneT != null && !this.gone && t > this.goneT + 1.6) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 84); this.water.want = this.water.v = 44; }
-    if (this.goneT != null) { this.water.want = 62; const e = this.film9 && game.boss?.film?.eye; if (e) { const k = smooth(1.6, 8, t - this.goneT); this.world(9042 - 40 * k, -1010 + 210 * k, 1290 + 58 + 66 * k * k, e); } f.complete = this.gone && (this.film9 ? !game.boss?.film || t > this.goneT + 10 : t > this.goneT + 5); f.left = undefined; }
+    if (this.goneT == null && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.goneT = t; this.film9 = game.boss?.glimpse?.({ s: 8.2, eye: this.world(9106, -1330, 1352, new THREE.Vector3()), at: this.world(9190, -1800, 1432, new THREE.Vector3()), fov: 47 }) ?? false; D?.crack?.(1); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damGroan ? 'damGroan' : 'bigBoom'); }
+    if (this.goneT != null && !this.gone && t > this.goneT + 1.6) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(30, 84); this.water.want = this.water.v = 34; }
+    if (this.goneT != null) { this.water.want = 58; const e = this.film9 && game.boss?.film?.eye; if (e) { const k = smooth(2.2, 8.2, t - this.goneT); this.world(9106 - 36 * k, -1330 + 330 * k, 1352 + 100 * k, e); } f.complete = this.gone && (this.film9 ? !game.boss?.film || t > this.goneT + 10 : t > this.goneT + 5); f.left = undefined; }
   }
   // (low over the houses with the burner lit he has a wall of 220 metres before him, seven seconds on: whoever still flies at it is lifted over its crest, gently)
   _over(dt) {
