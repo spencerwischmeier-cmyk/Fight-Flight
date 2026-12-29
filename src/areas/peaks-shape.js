@@ -5,11 +5,15 @@
 // 40 m for the country). Then the ice: every valley of COURSES is a trough of the plan's own depth and width, laid through that; what came down from the sides before now ends in the air, half way up the wall. Then rain once more, for a short while: the couloirs
 // that run down the walls. That takes some seconds, once: `node tools/wornland.mjs peaks` writes it into a file, and nobody wears it again (worn.js).
 // On top of that, asked for point by point (`height`): ledges in the rock, the bed of the line (peaks-line.js), level ground for the places, the pillar of Nine Bells, the rivers.
-// The three lakes are not in the heights but over them (LAKES, `levels`): they can sink.
+// The three lakes are not in the heights but over them (peaks-dams-plan.js, LAKES): they can sink.
 import { noise } from './desert-shape.js';
 import { rounded, pack, unpack } from './worn.js';
 import { WORN } from './worn-files.js';
 import { RIM_N, RIM_CELL, RIM_STEP } from './heights.js';
+import { LINE } from './peaks-line.js';          // (RAIL's: the line, and what it does to the ground)
+import { DAMS, LAKES } from './peaks-dams-plan.js';          // (STEPS': the walls, the lakes and how high they stand)
+import { LEVEL, LEDGE, BELLS, IRON } from './peaks-things-plan.js';          // (TOWNS': where the ground has to be level)
+export { LINE, DAMS, LAKES, LEVEL };
 
 export const SIZE = 40960, HALF = SIZE / 2, WORLD = 65536, MID = 32768;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -18,15 +22,16 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, smooth = (a, b, x) => { co
 export const PLACES = [
   { name: 'Stairfoot', x: -2200, z: 15500, radius: 1300, kind: 'town', peak: 345 },
   { name: 'The Door', x: 1400, z: 8000, radius: 900, kind: 'narrows', peak: 1500 },
-  { name: 'Underledge', x: -2350, z: 800, radius: 600, kind: 'village', peak: 1130 },
+  { name: 'Underledge', x: -2260, z: 560, radius: 600, kind: 'village', peak: 1120 },
   { name: 'The Harp', x: -900, z: -3000, radius: 1000, kind: 'viaduct', peak: 1360 },
+  { name: 'The Great Bore', x: 2400, z: -8000, radius: 1600, kind: 'tunnel', peak: 2600 },
   { name: 'High Halt', x: 3000, z: -12200, radius: 900, kind: 'pass', peak: 2360 },
   { name: 'The Elder', x: -1500, z: -13500, radius: 2200, kind: 'peak', peak: 3850 },
   { name: 'The Widow', x: 6800, z: -11500, radius: 2000, kind: 'peak', peak: 3600 },
-  { name: 'The Third Step', x: 9200, z: -1800, radius: 700, kind: 'dam', peak: 1525 },
+  { name: 'Third Step', x: 9200, z: -1800, radius: 700, kind: 'dam', peak: 1530 },
+  { name: 'Second Step', x: 9600, z: 4600, radius: 700, kind: 'dam', peak: 1248 },
+  { name: 'First Step', x: 8400, z: 10200, radius: 700, kind: 'dam', peak: 1038 },
   { name: 'Overwater', x: 8900, z: -200, radius: 500, kind: 'village', peak: 1300 },
-  { name: 'The Second Step', x: 9600, z: 4600, radius: 700, kind: 'dam', peak: 1245 },
-  { name: 'The First Step', x: 8400, z: 10200, radius: 700, kind: 'dam', peak: 1035 },
   { name: 'Dynamo Hall', x: 8200, z: 10900, radius: 400, kind: 'works', peak: 930 },
   { name: 'Hollow Glen', x: -11600, z: 7000, radius: 3500, kind: 'valley', peak: 800 },
   { name: 'Ironside', x: -10800, z: 3200, radius: 900, kind: 'works', peak: 1010 },
@@ -36,12 +41,11 @@ export const PLACES = [
 
 // ---- the valleys: [x, z, its floor, half the floor's width, how far over it the old valley lay that the ice cut into, how steep its walls stand], from the mouth to the head. The points of docs/AREAS.md are all in here and stand
 export const COURSES = [
-  { name: 'The Stair', line: [[6500, 32768, 520, 700, 200, 1.2], [1500, 26500, 230, 1100, 250, 1.3], [-1500, 20000, 300, 850, 350, 1.6], [-2200, 15500, 340, 1300, 420, 1.8], [-600, 11500, 430, 620, 520, 2.1], [1400, 8000, 560, 350, 800, 3.0], [900, 4200, 700, 610, 560, 2.2], [-1300, 800, 860, 640, 560, 2.2], [-900, -3000, 1060, 600, 560, 2.3], [1200, -6600, 1320, 500, 480, 2.1], [3150, -7850, 1470, 400, 380, 2.0], [3350, -8900, 1580, 370, 330, 1.9], [2600, -9800, 1700, 350, 260, 1.7], [2650, -11100, 2060, 240, 120, 1.3], [3000, -12200, 2350, 280, 20, 1.05], [3500, -13700, 2120, 230, 140, 1.3], [4200, -15500, 1750, 380, 300, 1.7], [5500, -20000, 1150, 600, 420, 1.8], [5800, -26000, 800, 700, 300, 1.4], [6500, -32768, 520, 700, 200, 1.2]] },
-  { name: 'The Ladder', line: [[9800, -11600, 2780, 260, 60, 1.2], [9850, -10100, 2380, 380, 160, 1.4], [9800, -8500, 2000, 420, 260, 1.7], [9950, -7300, 1640, 430, 380, 1.9], [9900, -6000, 1505, 460, 460, 2.0], [9500, -3900, 1390, 430, 460, 1.9], [9200, -1800, 1300, 150, 420, 1.75], [8900, -200, 1285, 270, 420, 1.7], [9000, 1200, 1232, 380, 420, 1.8], [9500, 3000, 1150, 390, 420, 1.8], [9600, 4600, 1080, 140, 420, 1.6], [9800, 6000, 1022, 330, 420, 1.7], [9400, 8200, 965, 370, 420, 1.7], [8400, 10200, 910, 150, 420, 1.5], [8200, 10900, 900, 210, 420, 1.7], [7300, 12700, 720, 140, 560, 2.6], [6000, 14500, 520, 150, 600, 2.8], [3800, 15900, 380, 420, 420, 2.0], [1200, 16800, 322, 620, 380, 1.8], [-900, 18700, 308, 800, 350, 1.6]] },
-  { name: 'Hollow Glen', line: [[-12700, 12400, 690, 200, 200, 1.6], [-12000, 10000, 620, 620, 420, 1.9], [-11300, 6500, 780, 620, 460, 2.0], [-10800, 3200, 1000, 560, 440, 2.0], [-9900, -500, 1180, 470, 440, 2.0], [-9800, -2400, 1250, 700, 440, 2.1], [-9000, -6500, 1600, 420, 360, 1.9], [-7600, -9000, 2180, 380, 220, 1.6], [-5800, -10500, 2620, 420, 100, 1.2], [-4000, -11000, 2900, 420, 40, 1.1]] },
-  { name: 'Lantern Saddle', line: [[-9300, -2900, 1290, 160, 120, 1.4], [-8000, -3500, 1640, 90, 60, 1.2], [-6000, -4200, 2050, 110, 10, 0.95], [-4000, -4000, 1640, 90, 60, 1.2], [-1900, -3400, 1150, 150, 120, 1.4]] },
-  { name: 'The ropeway', line: [[-10300, 3100, 1040, 200, 160, 1.4], [-8200, 2900, 1640, 80, 80, 1.2], [-6000, 2600, 2250, 90, 5, 0.9], [-3900, 1700, 1560, 80, 80, 1.3], [-2300, 1000, 1000, 120, 160, 1.5]] },
-  { name: 'The Tread', line: [[1400, 8000, 560, 300, 800, 3.0], [-250, 11600, 428, 420, 520, 2.1], [-150, 13600, 376, 900, 420, 1.9], [150, 16000, 334, 1150, 380, 1.8], [-200, 18600, 306, 1100, 350, 1.6], [-1500, 20600, 292, 700, 300, 1.6]] },
+  { name: 'The Stair', line: [[6500, 32768, 520, 700, 200, 1.2], [1500, 26500, 230, 1100, 250, 1.3], [-1500, 20000, 300, 950, 350, 1.6], [-2200, 17400, 322, 1050, 400, 1.7], [-2200, 15500, 340, 890, 420, 1.8], [-1500, 13300, 384, 760, 480, 2.0], [-600, 11500, 430, 620, 560, 2.1], [1400, 8000, 560, 350, 800, 3.0], [900, 4200, 700, 610, 560, 2.2], [-1300, 800, 860, 640, 560, 2.3], [-900, -3000, 1060, 560, 560, 2.3], [1200, -6600, 1320, 460, 480, 2.1], [3150, -7850, 1470, 380, 400, 2.1], [3400, -8900, 1580, 350, 380, 2.2], [2600, -9800, 1700, 290, 330, 2.3], [2650, -11100, 2060, 240, 120, 1.4], [3000, -12200, 2345, 300, 20, 1.05], [3500, -13700, 2120, 230, 140, 1.3], [4200, -15500, 1750, 380, 300, 1.7], [5500, -20000, 1150, 600, 420, 1.8], [5800, -26000, 800, 700, 300, 1.4], [6500, -32768, 520, 700, 200, 1.2]] },
+  { name: 'The Ladder', line: [[9800, -11600, 2780, 260, 60, 1.2], [9850, -10100, 2380, 380, 160, 1.4], [9800, -8500, 2000, 420, 260, 1.7], [9950, -7300, 1660, 400, 380, 1.9], [9900, -6000, 1530, 300, 460, 2.0], [9680, -4600, 1440, 320, 460, 1.9], [9420, -3400, 1372, 300, 460, 1.9], [9200, -1800, 1304, 150, 420, 1.75], [8900, -200, 1286, 270, 420, 1.7], [9000, 1200, 1244, 260, 420, 1.8], [9180, 2300, 1184, 290, 420, 1.8], [9400, 3200, 1140, 300, 420, 1.8], [9600, 4600, 1082, 110, 420, 1.6], [9750, 5300, 1056, 220, 420, 1.7], [9800, 6000, 1034, 240, 420, 1.7], [9640, 6700, 1006, 230, 420, 1.7], [9300, 7500, 976, 280, 420, 1.7], [8800, 8500, 946, 290, 420, 1.7], [8480, 9500, 922, 200, 420, 1.6], [8400, 10200, 907, 95, 420, 1.5], [8200, 10900, 902, 210, 420, 1.7], [7300, 12700, 720, 140, 560, 2.6], [6000, 14500, 520, 150, 600, 2.8], [4100, 15800, 385, 330, 420, 2.1], [1200, 16800, 325, 520, 380, 1.8], [-200, 18000, 311, 700, 350, 1.6], [-1000, 19300, 302, 800, 350, 1.6]] },
+  { name: 'Hollow Glen', line: [[-12700, 12400, 690, 200, 200, 1.6], [-12000, 10000, 620, 620, 420, 1.9], [-11300, 6500, 780, 600, 460, 2.0], [-10640, 3200, 995, 430, 440, 2.0], [-9900, -500, 1180, 470, 440, 2.0], [-9800, -2400, 1250, 700, 440, 2.1], [-9000, -6500, 1600, 420, 360, 1.9], [-7600, -9000, 2180, 380, 220, 1.6], [-5800, -10500, 2620, 420, 100, 1.2], [-4000, -11000, 2900, 420, 40, 1.1]] },
+  { name: 'Lantern Saddle', line: [[-9300, -2900, 1290, 160, 120, 1.4], [-8000, -3500, 1640, 90, 60, 1.2], [-6000, -4200, 2045, 120, 10, 0.95], [-4900, -4400, 1830, 170, 60, 1.3], [-3900, -4550, 1590, 520, 160, 1.7], [-2900, -4600, 1480, 780, 260, 1.9], [-1900, -4550, 1400, 760, 300, 1.9], [-1000, -4450, 1350, 700, 300, 1.9]] },
+  { name: 'The ropeway', line: [[-10300, 3100, 1040, 200, 160, 1.4], [-8200, 2900, 1640, 80, 80, 1.2], [-6000, 2600, 2245, 90, 5, 0.9], [-3900, 1700, 1560, 80, 80, 1.3], [-2600, 1150, 1180, 90, 160, 1.5]] },
   // (what nobody has named)
   { name: 'east', line: [[14500, 32768, 420, 700, 200, 1.2], [13600, 26000, 450, 650, 300, 1.4], [15900, 20500, 500, 560, 350, 1.6], [14300, 16200, 660, 460, 420, 1.8], [16200, 11800, 860, 420, 420, 1.9], [15300, 7600, 1080, 420, 420, 1.9], [17100, 3600, 1290, 380, 400, 1.9], [15600, -1300, 1520, 360, 380, 1.8], [16900, -5600, 1790, 320, 330, 1.7], [15500, -9400, 2080, 260, 240, 1.5], [15400, -12800, 2460, 180, 40, 1.1], [13000, -16000, 1960, 260, 260, 1.6], [13300, -18900, 1580, 340, 330, 1.7], [11600, -22500, 1200, 450, 350, 1.5], [14500, -32768, 420, 700, 200, 1.2]] },
   { name: 'south', line: [[8500, 24500, 330, 500, 300, 1.5], [8300, 20300, 480, 380, 350, 1.7], [10300, 17400, 660, 320, 400, 1.8], [10600, 14700, 960, 260, 330, 1.7], [12600, 12300, 1420, 180, 160, 1.4]] },
@@ -59,19 +63,8 @@ export const COURSES = [
 export const SUMMITS = [
   [-1500, -13500, 3850, 0.5, 2600], [6800, -11500, 3600, 1.2, 2300], [1050, -9150, 2950, 0.3, 1300], [-4100, -7200, 3240, 0.9, 1700], [-4700, -1300, 3010, 0.2, 1500], [-5300, 5200, 2880, 1.4, 1500], [-4200, 9800, 2560, 0.7, 1300], [5300, -4700, 3290, 0.1, 1800], [4900, 1300, 3080, 0.8, 1700], [5400, 6900, 2820, 1.1, 1500], [4300, 11700, 2480, 0.4, 1300],
   [12900, -4300, 3340, 0.6, 1800], [12600, 1900, 3130, 1.3, 1700], [12800, 7300, 2920, 0.2, 1500], [-13300, 700, 3090, 0.9, 1700], [-13000, -5200, 3280, 0.3, 1800], [-14700, 7900, 2830, 1.0, 1500], [-8200, 6300, 2790, 0.5, 1300], [-12300, -10700, 3420, 0.7, 2000], [-900, -18300, 3180, 0.2, 1700], [9300, -16200, 3390, 1.0, 1900], [12700, -10300, 3480, 0.4, 1900], [-6600, 14600, 2350, 0.8, 1200], [18800, 2200, 3150, 0.1, 1700], [19000, -13500, 3360, 0.9, 1900], [-19300, -15800, 3240, 0.5, 1800]];
-// ---- the lakes behind the dams. The water ends on the plane through the dam's point, square to the way the river runs (ux, uz)
-export const LAKES = [
-  { name: 'The Third Step', dam: { x: 9200, z: -1800 }, level: 1520, high: 220, long: 620, from: -6900, to: -1800 },
-  { name: 'The Second Step', dam: { x: 9600, z: 4600 }, level: 1240, high: 160, long: 540, from: 900, to: 4600 },
-  { name: 'The First Step', dam: { x: 8400, z: 10200 }, level: 1030, high: 120, long: 520, from: 5400, to: 10200 },
-];
 // ---- where nothing is rough: walls that something is built against, and the open floor about it: [x, z, how far]
 const CALM = [[9200, -1800, 520], [9600, 4600, 460], [8400, 10200, 460], [1400, 8000, 260], [-1750, -3000, 260], [-50, -3000, 260]];
-// ---- level ground: [x, z, half as long, half as wide, which way it lies, height, how it goes over into the rest (metres)]
-export const PADS = [
-  [-2380, 800, 420, 95, 1.5708, 1110, 90, 'Underledge'], [-1900, 900, 130, 90, 0.4, 880, 120, 'the yard below Underledge'], [-10800, 3200, 360, 300, 0.3, 1000, 160, 'Ironside'], [8200, 10900, 130, 150, 0.2, 905, 90, 'Dynamo Hall'], [8900, -200, 260, 170, 1.4, 1290, 120, 'Overwater'], [3000, -12200, 420, 150, 1.15, 2350, 160, 'High Halt']];
-export const PILLAR = { x: -9800, z: -2400, top: 1900, foot: 1250, wide: 135 };
-
 // a line through a few points, a step every `step` metres: x and z along a smooth curve, the floor straight from point to point, the rest softly
 function through(pts, step) {
   const out = [], n = pts.length;
@@ -82,7 +75,6 @@ function through(pts, step) {
   out.push([...pts[n - 1]]); return out;
 }
 export const LINES = COURSES.map(c => ({ name: c.name, points: through(c.line, 110) }));
-for (const L of LAKES) { const P = LINES[1].points; let k = 1; P.forEach((p, i) => { if (Math.hypot(p[0] - L.dam.x, p[1] - L.dam.z) < Math.hypot(P[k][0] - L.dam.x, P[k][1] - L.dam.z)) k = i; }); const a = P[k - 1], b = P[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); L.dam.ux = (b[0] - a[0]) / l; L.dam.uz = (b[1] - a[1]) / l; }
 
 // ---- the wearing of the land: a square of n x n heights; `ring`: it goes on where it began
 const RISES = 9000;                                      // (its levels: half a metre each)
@@ -163,7 +155,8 @@ function hollowed(W) { const { n, cell, h, fix, area, order, many } = W, was = h
 
 // ---- kept of it: the country, 1,025 x 1,025 heights 40 m apart (half a metre a step), and the world round it (heights.js asks `far`)
 export const CELL = 40, N = SIZE / CELL + 1, FAR_N = RIM_N;
-let land = null, farther = null, work = null;
+export const FC = 80, FN = SIZE / FC + 1;          // (how far it is to a valley's floor, twelve metres a step, 128: its edge)
+let land = null, farther = null, floors = null, work = null;
 function* wearing() {
   // the world, 128 m
   const W = new Wearing(RIM_N, RIM_CELL, true), n0 = RIM_N, T0 = yield* troughs(n0, RIM_CELL, MID, true, 1500);
@@ -189,32 +182,113 @@ function* wearing() {
   for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
   // (floors from two valleys lie evenly into each other)
   for (let q = 0; q < 5; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (T.over[o] < -20) h[o] = (g[o] * 2 + g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 6; } yield; }
-  land = h;
+  land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
   rounded(lists()); yield;
 }
-const lists = empty => (empty ? [{ a: new Float32Array(N * N), step: 0.5 }, { a: new Float32Array(FAR_N * FAR_N), step: 4 }] : [{ a: land, step: 0.5 }, { a: farther, step: 4 }]);
-function* take(l) { land = l[0].a; farther = l[1].a; }
+const lists = empty => (empty ? [{ a: new Float32Array(N * N), step: 0.5 }, { a: new Float32Array(FAR_N * FAR_N), step: 4 }, { a: new Uint8Array(FN * FN) }] : [{ a: land, step: 0.5 }, { a: farther, step: 4 }, { a: floors }]);
+function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; }
 // (in Node, a mission's stand-ins and the tests take the worn land out of its file at once: nobody waits ten seconds for it)
 function fromDisk() {
   try { const fs = globalThis.process?.getBuiltinModule?.('fs'), zlib = globalThis.process?.getBuiltinModule?.('zlib'); if (!fs || typeof document !== 'undefined' || !WORN.peaks || globalThis.process.env.WEAR) return false;
-    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; return true; } catch (e) { return false; }
+    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; return true; } catch (e) { return false; }
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
-export const Shape = { get ready() { return !!land; }, making: () => (land || fromDisk() ? [][Symbol.iterator]() : (work ??= wearing())), build: all, gone() { land = farther = work = null; }, lists, take };
+function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
+export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = shoreM = level = runX = runZ = laying = null; last.fill(NaN); }, lists, take };
 export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };
 
+// ---- the rivers: down the lowest of the valleys' floors. [x, z, half the width]; `run`: metres a second. How high each stands comes from the land itself (`bed`), and it never runs uphill
+export const RIVERS = [
+  { name: 'The Tread', run: 2.6, line: [[2700, -10700, 7], [2800, -9750, 9], [3480, -8850, 11], [3250, -8000, 13], [2350, -7300, 14], [1500, -6500, 15], [760, -5300, 16], [120, -4200, 17], [-480, -3000, 18], [-780, -1500, 19], [-900, -100, 19], [-700, 1000, 20], [0, 2200, 20], [640, 3200, 21], [1200, 4300, 21], [1420, 5600, 21], [1540, 6900, 20], [1540, 8000, 19], [1180, 8900, 21], [420, 9900, 22], [-120, 10900, 23], [-760, 12100, 24], [-1720, 13250, 25], [-2580, 14250, 26], [-2790, 15260, 27], [-2860, 16300, 28], [-2620, 17500, 30], [-1900, 18500, 34], [-1600, 19400, 40], [-1300, 20700, 44], [200, 23500, 48]] },
+  { name: 'The Anvil', run: 2.4, line: [[9850, -7500, 7], [9900, -6700, 9], [9880, -6000, 10], [9560, -4000, 11], [9250, -2400, 11], [9190, -1500, 12], [8980, -700, 13], [8900, -200, 14], [8940, 500, 15], [9000, 1200, 16], [9180, 2300, 16], [9400, 3200, 16], [9560, 4000, 16], [9620, 4900, 17], [9720, 5400, 17], [9800, 6000, 17], [9640, 6700, 17], [9300, 7500, 17], [8800, 8500, 17], [8480, 9500, 17], [8380, 10500, 18], [8330, 11100, 18], [7700, 12000, 17], [6800, 13300, 16], [6000, 14500, 17], [4600, 15500, 20], [2900, 16250, 22], [1200, 16800, 24], [-200, 17900, 26], [-1000, 18900, 28], [-1600, 19400, 30]] },
+  { name: 'The Glen', run: 1.6, line: [[-9000, -6700, 7], [-9250, -5200, 9], [-9320, -3400, 10], [-9330, -2200, 10], [-9640, -1000, 11], [-9980, 400, 11], [-10330, 2300, 12], [-10380, 3400, 12], [-10800, 4900, 13], [-11300, 6500, 14], [-11560, 7700, 16], [-11850, 8900, 60], [-12020, 9700, 270], [-12060, 10250, 210]] },
+  ...['east', 'west', 'north-west', 'south-west'].map((n, k) => { const L = COURSES.find(c => c.name === n).line.filter(p => Math.abs(p[1]) < 27000), top = L.reduce((a, p) => (p[2] > a[2] ? p : a)), at = L.indexOf(top), half = a => a.map((p, i) => [p[0] + p[3] * 0.45 * Math.sin(i * 1.9 + k), p[1], 9 + Math.min(14, i * 3)]); return [L.slice(0, at).reverse(), L.slice(at + 1)].filter(a => a.length > 2).map((a, i) => ({ name: `${n} ${i + 1}`, run: 2.2, line: half(a) })); }).flat(),
+];
+export const ICE = [[-6200, -10100, 3600, 2060], [9850, -9400, 2500, 1830], [-9600, -13000, 1900, 2300], [15400, -12400, 1700, 2220]];          // (glaciers lie on the floors within so far of these points, down to so high)
+
+// how far it is to the nearest river's shore (over 0: in it), how high that river stands there, and which way it runs: every 40 m, laid when first asked, in a twentieth of a second
+const RC = 40, RN = SIZE / RC + 2, NEAR = 260; let shoreM = null, level = null, runX = null, runZ = null, laying = null;
+function* layRivers() {
+  const s = new Float32Array(RN * RN).fill(-900), y = new Float32Array(RN * RN), a = new Float32Array(RN * RN), b = new Float32Array(RN * RN);
+  for (const R of RIVERS) {
+    const P = through(R.line.map(p => [p[0], p[1], p[2], 0, 0, 0]), 40), n = P.length, h = new Float32Array(n); let low = 1e9;
+    for (let i = 0; i < n; i++) { const p = P[i], k = Math.min(1, i / 12, (n - 1 - i) / 12) * calmAt(p[0], p[1]), q = P[Math.min(n - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = k * (p[2] > 50 ? 0 : 46 * noise(i / 14 + p[2] * 0.01, 3.7) + 20 * noise(i / 5.5, 9.2)); p[6] = p[0] - (q[1] - p[1]) / l * w; p[7] = p[1] + (q[0] - p[0]) / l * w; }
+    for (let i = 0; i < n; i++) { const p = P[i], g = Math.abs(p[6]) > HALF || Math.abs(p[7]) > HALF ? low : padded(p[6], p[7], at4(p[6], p[7])); low = Math.min(low, g - 3.2); h[i] = low; }
+    for (let r = 0; r < 6; r++) for (let i = 1; i < n - 1; i++) h[i] = Math.min(h[i - 1], (h[i - 1] + 2 * h[i] + h[i + 1]) / 4);
+    yield;
+    for (let i = 1; i < n; i++) {
+      if (i % 40 === 0) yield; const p = P[i - 1], q = P[i], dx = q[6] - p[6], dz = q[7] - p[7], ll = dx * dx + dz * dz || 1, l = Math.sqrt(ll), G = NEAR + Math.max(p[2], q[2]);
+      const i0 = Math.max(0, Math.ceil((Math.min(p[6], q[6]) - G + HALF) / RC)), i1 = Math.min(RN - 1, (Math.max(p[6], q[6]) + G + HALF) / RC), j0 = Math.max(0, Math.ceil((Math.min(p[7], q[7]) - G + HALF) / RC)), j1 = Math.min(RN - 1, (Math.max(p[7], q[7]) + G + HALF) / RC);
+      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) { const x = k * RC - HALF - p[6], z = j * RC - HALF - p[7], t = clamp((x * dx + z * dz) / ll, 0, 1), e = x - dx * t, f = z - dz * t, d = p[2] + (q[2] - p[2]) * t - Math.sqrt(e * e + f * f), o = j * RN + k; if (d > s[o]) { s[o] = d; y[o] = h[i - 1] + (h[i] - h[i - 1]) * t; a[o] = dx / l; b[o] = dz / l; } }
+    }
+  }
+  level = y; runX = a; runZ = b; shoreM = s;
+}
+const rivers = () => { if (shoreM) return; laying ??= layRivers(); while (!laying.next().done); laying = null; };
+const at2 = (A, n, c, x, z) => { const u = clamp((x + HALF) / c, 0, n - 1.001), v = clamp((z + HALF) / c, 0, n - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * n + i; return (A[o] * (1 - a) + A[o + 1] * a) * (1 - b) + (A[o + n] * (1 - a) + A[o + n + 1] * a) * b; };
+
 // ---- and point by point
+const G = { slope: 0 };
 const at4 = (x, z) => {
   const u = clamp((x + HALF) / CELL, 0, N - 1), v = clamp((z + HALF) / CELL, 0, N - 1), i = Math.min(N - 2, u | 0), j = Math.min(N - 2, v | 0), a = u - i, b = v - j, o = j * N + i;
+  { const p = land[o], q = land[o + 1], r = land[o + N], s = land[o + N + 1], e = (q - p + s - r) / (2 * CELL), f = (r - p + s - q) / (2 * CELL); G.slope = Math.sqrt(e * e + f * f); }
   if (a === 0 && b === 0) return land[o];
   const i0 = i > 0 ? -1 : 0, i3 = i < N - 2 ? 2 : 1, j0 = j > 0 ? -N : 0, j3 = j < N - 2 ? 2 * N : N;
   const w0 = ((-0.5 * a + 1) * a - 0.5) * a, w1 = (1.5 * a - 2.5) * a * a + 1, w2 = ((-1.5 * a + 2) * a + 0.5) * a, w3 = (0.5 * a - 0.5) * a * a;
   const row = q => w0 * land[q + i0] + w1 * land[q] + w2 * land[q + 1] + w3 * land[q + i3]; if (b === 0) return row(o);
   return (((-0.5 * b + 1) * b - 0.5) * b) * row(o + j0) + ((1.5 * b - 2.5) * b * b + 1) * row(o) + (((-1.5 * b + 2) * b + 0.5) * b) * row(o + N) + ((0.5 * b - 0.5) * b * b) * row(o + j3);
 };
+// beds of hard and soft rock: a wall goes up in steps, sheer and then a ledge where snow lies and firs stand; and what frost has broken out of it
+function ledged(x, z, h) {
+  const k = smooth(0.75, 1.5, G.slope); let y = h; const c = G.slope > 0.35 ? calmAt(x, z) : 0;
+  if (k > 0 && c > 0) { const T = 118 + 40 * noise(x / 3100, z / 3100 + 6), p = (h + 420 * noise(x / 5200 + 2, z / 5200) + 46 * noise(x / 640, z / 640 + 1)) / T, f = p - Math.floor(p); y += c * k * T * (0.45 + 0.75 * smooth(-0.3, 0.3, noise(x / 760 + 4, z / 760))) * (f * f * (3 - 2 * f) - f) * 0.95; }
+  if (c > 0) { const m = c * smooth(0.35, 1.2, G.slope); y += m * (17 * noise(x / 118, z / 118 + 8) + 11 * noise(x / 53 + 3, z / 53)); }
+  return y;
+}
+// level ground for what people have built (LEVEL: a middle, a turn, half its length and width, and how far it takes to give way)
+const pads = LEVEL.filter(q => !/^Underledge, terrace/.test(q.name)).map(q => ({ ...q, c: Math.cos(q.a), s: Math.sin(q.a), far: (Math.hypot(q.half[0], q.half[1]) + q.soft + 30) ** 2 })), padNear = new Map(), PQ = 1280;
+for (const q of pads) { const R = Math.sqrt(q.far); for (let j = Math.floor((q.z - R) / PQ); j <= (q.z + R) / PQ; j++) for (let i = Math.floor((q.x - R) / PQ); i <= (q.x + R) / PQ; i++) { const k = j * 1000 + i; if (!padNear.has(k)) padNear.set(k, []); padNear.get(k).push(q); } }
+const L0 = LEDGE, HEAD = BELLS.r + 6;
+function padded(x, z, h) {
+  // Underledge: a shelf in the west wall that slopes a little, open to the valley, sheer rock behind it
+  if (x > -2420 && x < -1900 && z > L0.z - 420 && z < L0.z + 420) {
+    const along = smooth(L0.long / 2 + 110, L0.long / 2 + 10, Math.abs(z - L0.z)), t = (-2208 - x) / 118; let y = t < 0 ? mix(1085, 882, clamp(-t * 118 / 272, 0, 1)) : t < 1 ? 1085 + 60 * t : 1145 + (x + 2326 < 0 ? (-2326 - x) * 7 : 0); if (y < h) h = mix(h, y, along); else if (t >= -0.1 && t <= 1.05) h = mix(h, y, along);
+  }
+  const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ));
+  if (list) for (let i = 0; i < list.length; i++) { const q = list[i], dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > q.far) continue; const u = Math.abs(dx * q.c + dz * q.s) - q.half[0], v = Math.abs(dz * q.c - dx * q.s) - q.half[1], d = u > 0 && v > 0 ? Math.sqrt(u * u + v * v) : u > v ? u : v; if (d < q.soft + 14) h = mix(q.y, h, smooth(14, q.soft + 14, d)); }
+  // Ironside: its quarry goes into the western wall in benches
+  if (x < IRON.benches.x + 10 && x > -11560 && z > 2880 && z < 3520) { const B = IRON.benches, k = smooth(320, 250, Math.abs(z - 3200)), n = clamp(Math.ceil((B.x - x) / B.deep), 0, B.n), y = 1000 + n * B.step + (n === B.n ? Math.max(0, B.x - B.n * B.deep - x) * 2.6 : 0); if (y < h) h = mix(h, y, k); else if (n > 0) h = mix(h, y, k * smooth(-11420, -11300, x)); }
+  // Nine Bells: a pillar that the ice has left standing
+  { const dx = x - BELLS.x, dz = z - BELLS.z, d2 = dx * dx + dz * dz; if (d2 < 160000) { const d = Math.sqrt(d2), n = noise(x / 90 + 2, z / 90), e = d - HEAD, y = e < 4 ? BELLS.top : e < 74 ? BELLS.top - (e - 4) * 5.8 - 26 * n * smooth(4, 40, e) : BELLS.top - 406 - (e - 74) * 2.1 - 26 * n + 0.0024 * (e - 74) * (e - 74) + 22 * noise(x / 60, z / 60 + 4); if (y > h) h = y; } }
+  return h;
+}
+const last = new Float64Array(3).fill(NaN);
 export function height(x, z) {
-  if (!land) all(); return at4(x, z);
+  if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
+  let h = padded(x, z, ledged(x, z, at4(x, z)));
+  // (a river lies three metres under its banks, and what stands beside it comes down to it)
+  const s = at2(shoreM, RN, RC, x, z); if (s > -NEAR + 60) { const y = at2(level, RN, RC, x, z); if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
+  h = LINE.ground(x, z, h);
+  last[0] = x; last[1] = z; return last[2] = h;
 }
 export const far = (x, z) => { if (!farther) all(); const M = FAR_N - 1; return farther[(Math.round((z + MID) / RIM_CELL) & M) * FAR_N + (Math.round((x + MID) / RIM_CELL) & M)]; };
+// ---- water that is not the sea: metres to the nearest river's shore (over 0: in it), which way it runs, how white it is. The lakes are STEPS': they lie over the land
+const lakeIn = (x, z) => { for (let i = 0; i < LAKES.length; i++) { const L = LAKES[i], b = L.box; if (x > b[0] && x < b[2] && z > b[1] && z < b[3] && L.inside(x, z)) return L; } return null; };
+export function water(x, z, o) {
+  if (!land) all(); if (!shoreM) rivers(); const s = at2(shoreM, RN, RC, x, z); o.white = 0; o.east = o.south = 0; if (s < -40) return s;
+  const L = lakeIn(x, z); if (L && height(x, z) < L.level + 1) return -128;
+  const e = o.east = at2(runX, RN, RC, x, z), f = o.south = at2(runZ, RN, RC, x, z), fall = (at2(level, RN, RC, x - e * 60, z - f * 60) - at2(level, RN, RC, x + e * 60, z + f * 60)) / 120, v = 1.4 + clamp(fall * 40, 0, 5); o.east *= v; o.south *= v; o.white = smooth(0.030, 0.11, fall + 0.02 * noise(x / 70, z / 70)); return s;
+}
+export const shore = (x, z) => { if (!land) all(); if (!shoreM) rivers(); const L = lakeIn(x, z); if (L) { const d = L.level - height(x, z); if (d > -30) return clamp(d * 1.2, -60, 127); } return at2(shoreM, RN, RC, x, z); };
+// how far past the floor of a valley (metres; under 0: on it)
+export const over = (x, z) => (at2(floors, FN, FC, x, z) - 128) * 12;
+export const ice = (x, z) => { for (let i = 0; i < ICE.length; i++) { const g = ICE[i], dx = x - g[0], dz = z - g[1]; if (dx * dx + dz * dz < g[2] * g[2]) { const o = over(x, z), h = height(x, z); return smooth(70, -50, o + 60 * noise(x / 260, z / 260)) * smooth(g[3] - 40, g[3] + 60, h) * smooth(g[2], g[2] * 0.85, Math.sqrt(dx * dx + dz * dz)); } } return 0; };
+// where no wood may grow: the line, the towns, the dams, the bed of a lake
+export const bare = (x, z) => {
+  const b = LINE.beside(x, z); let k = 0; if (b) { const kind = LINE.kind(b.s).kind; if (kind !== 'tunnel') k = smooth(kind === 'viaduct' ? 90 : 78, 46, Math.abs(b.side)); }
+  const list = padNear.get(Math.floor(z / PQ) * 1000 + Math.floor(x / PQ)); if (list) for (const q of list) { const dx = x - q.x, dz = z - q.z, d = Math.max(Math.abs(dx * q.c + dz * q.s) - q.half[0], Math.abs(dz * q.c - dx * q.s) - q.half[1]); k = Math.max(k, smooth(40, 0, d)); }
+  if (x > -2420 && x < -2020 && Math.abs(z - L0.z) < 330) k = 1; if (Math.hypot(x - BELLS.x, z - BELLS.z) < 200) k = 1; if (x < -10900 && x > -11500 && Math.abs(z - 3200) < 330) k = 1;
+  for (const D of DAMS) if (Math.abs(x - D.x) < D.half + 40 && Math.abs(z - D.z) < 170) k = 1; const L = lakeIn(x, z); if (L && height(x, z) < L.level + 6) k = 1; return k;
+};
