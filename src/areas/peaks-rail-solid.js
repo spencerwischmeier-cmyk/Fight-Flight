@@ -15,7 +15,7 @@ export function leg(v, out = {}) {
   return out;
 }
 export const TIES = [-15, -112, -212], tieLow = (t, u, w) => t - 6 - 17 * (u / w) * (u / w);          // arches of stone from leg to leg: the first of them carries the deck
-export const PIECES = 12, gone = new Uint8Array(PIECES);          // the Harp's pieces that have fallen (train.js: line.harp)
+export const PIECES = 12, gone = new Uint8Array(PIECES), heaps = {};          // the Harp's pieces that have fallen (train.js: line.harp); and the rock before shut mouths, 0 to 1 ('four:up')
 const pieceAt = s => max(0, min(PIECES - 1, floor((s - HARP.from) / (HARP.to - HARP.from) * PIECES)));
 export const pierGone = k => gone[2 * k + 1] && gone[2 * k + 2];          // (a pier goes when the deck on both sides of it has gone)
 
@@ -33,7 +33,8 @@ export function lineOver(x, z, y) {
     if (a > HALF + 1 || v > PARAPET) return 0; if (v > -ARCH.crown) return b.y + PARAPET; const q = (s - NINE.from) / ARCH.pitch, k = abs(q - floor(q) - 0.5) * ARCH.pitch, r = ARCH.r, up = v - ARCH.spring;          // (k: metres from the middle of the bay)
     return k > r - max(0, -up) * 0.03 || up > 0 && hypot(k, up) > r ? b.y + PARAPET : 0;
   }
-  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to); if (e > -40 && e < 2) { const r = t.w / 2, f = t.h - r, wide = r + PORTAL.side; if (a > wide || v > t.h + PORTAL.top) return 0; const open = v < f ? a < r : hypot(a, v - f) < r; return open ? 0 : b.y + t.h + PORTAL.top; } }
+  for (const t of TUNNELS) { const e = max(t.from - s, s - t.to), rock = heaps[s < (t.from + t.to) / 2 ? `${t.id}:down` : `${t.id}:up`]; if (rock > 0.2 && e > -30 && e < 70) { const top = 40 * rock * (1 - abs(e - 14) / 62) - max(0, a - t.w / 2 + 4) * 0.6; if (v < top) return b.y + top; }
+    if (e > -40 && e < 2) { const r = t.w / 2, f = t.h - r, wide = r + PORTAL.side; if (a > wide || v > t.h + PORTAL.top) return 0; const open = v < f ? a < r : hypot(a, v - f) < r; return open ? 0 : b.y + t.h + PORTAL.top; } }
   for (const t of SHEDS) if (s > t.from && s < t.to) { if (v > t.h - 3 && v < t.h + 6 && a < t.w / 2 + 6) return b.y + t.h + 6; if (b.side * t.side > t.w / 2 && a < t.w / 2 + 8 && v < t.h) return b.y + t.h; }
   return 0;
 }

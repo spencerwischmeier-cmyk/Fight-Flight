@@ -17,7 +17,7 @@ vec3 lampHue(float s) { float beat = 0.62 + 0.38 * sin(uTime * 5.0 - s * 0.012);
 vec3 lampsOn(vec3 p, vec3 n, vec3 r, out vec3 back) {
   vec3 sum = vec3(0.0); back = vec3(0.0); float first = floor((p.z - uTun.x - 20.0) / ${EVERY}.0);
   for (int j = 0; j < 2; j++) for (int i = 0; i < 4; i++) { float s = uTun.x + 20.0 + ${EVERY}.0 * (first + float(i) - 1.0), side = float(j) * 2.0 - 1.0; if (s < uTun.x + 4.0 || s > uTun.y - 4.0 || side > 0.0 && s > uHall.x - 4.0 && s < uHall.y + 4.0) continue;
-    vec3 d = vec3(side * (uTun.z - ${LAMP_IN}), ${LAMP_V}.0, s) - p; float l2 = dot(d, d), l = sqrt(l2), c = max(dot(n, d) / l, 0.0) * 0.88 + 0.12; vec3 hue = lampHue(s); sum += hue * (c * 620.0 / (l2 + 90.0)); float g = max(dot(r, d) / l, 0.0); back += hue * (pow(g, 36.0) * 5.0 + pow(g, 220.0) * 26.0) * 420.0 / (l2 + 700.0); }
+    vec3 d = vec3(side * (uTun.z - ${LAMP_IN}), ${LAMP_V}.0, s) - p; float l2 = dot(d, d), l = sqrt(l2), c = max(dot(n, d) / l, 0.0) * 0.88 + 0.12; vec3 hue = lampHue(s); sum += hue * (c * 1050.0 / (l2 + 170.0) + 0.012); float g = max(dot(r, d) / l, 0.0); back += hue * (pow(g, 36.0) * 5.0 + pow(g, 220.0) * 26.0) * 420.0 / (l2 + 700.0); }
   if (uHall.w > 0.0 && p.z > uHall.x - 160.0 && p.z < uHall.y + 160.0) for (int j = 0; j < 2; j++) for (int i = 0; i < 3; i++) { float s = uHall.x + 50.0 + 150.0 * float(i); vec3 d = vec3(uTun.z + 42.0 + 86.0 * float(j), uHall.w - 9.0, s) - p; float l2 = dot(d, d), l = sqrt(l2), c = max(dot(n, d) / l, 0.0) * 0.9 + 0.10; vec3 hue = mix(vec3(0.78, 0.92, 1.0) * uGo.x * (1.0 - step(uGo.z, s) * step(s, uGo.w)), vec3(0.9, 0.05, 0.015) * uGo.x, uGo.y); sum += hue * (c * 4200.0 / (l2 + 500.0)); float g = max(dot(r, d) / l, 0.0); back += hue * pow(g, 90.0) * 6.0; }
   if (uFlashAt.x > 0.0) { vec3 d = vec3(uFlashAt.y, 14.0, uFlashAt.z) - p; float l2 = dot(d, d); sum += vec3(0.62, 0.80, 1.0) * uFlashAt.x * (max(dot(n, d) / sqrt(l2), 0.0) + 0.1) * 900.0 / (l2 + 40.0); }
   return sum;
@@ -29,8 +29,8 @@ vec3 inner(vec3 p, vec3 n, vec3 r, float what, float px) {
   vec3 alb; float wet; vec2 q = what > 0.5 && what < 1.5 ? p.zx : vec2(p.z, abs(n.z) > 0.7 ? p.x : p.y > uTun.w && what < 0.5 ? uTun.w + uTun.z * asin(clamp(abs(p.x) / uTun.z, 0.0, 1.0)) * -1.0 + uTun.z * 1.571 : p.y); if (what > 1.5 && abs(n.y) > 0.7) q = p.zx; if (what > 1.5 && abs(n.z) > 0.7) q = p.xy;
   float n1 = textureLod(uNoise, q / vec2(83.0, 61.0), texl(q, 70.0, px)).r, n2 = textureLod(uNoise, q / 17.0 + 0.3, texl(q, 17.0, px)).g, n3 = textureLod(uNoise, q.yx / 5.3, texl(q, 5.3, px)).r;
   if (what > 0.5 && what < 1.5) {
-    float t1 = abs(abs(p.x) - 14.0); alb = mix(vec3(0.115, 0.105, 0.095), vec3(0.060, 0.056, 0.052), n1) * (0.5 + 1.0 * n3); wet = smoothstep(0.50, 0.68, n1 * 0.6 + n2 * 0.4) * smoothstep(5.0, 8.0, t1);
-    float sl = mix(clamp((0.34 - abs(fract(p.z / 1.25) - 0.5) * 1.25) / px + 0.5, 0.0, 1.0), 0.54, smoothstep(0.35, 1.1, px)) * clamp((3.8 - t1) / px + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.060, 0.045, 0.034), 0.8 * sl); float r1 = clamp((0.17 - abs(t1 - 2.4)) / px + 0.5, 0.0, 1.0) * min(1.0, 0.34 / px); alb = mix(alb, vec3(0.34), r1); wet = max(wet, r1 * 1.4); alb *= mix(1.0, 0.45, wet * (1.0 - r1));
+    float t1 = abs(abs(p.x) - 14.0); alb = mix(vec3(0.175, 0.160, 0.143), vec3(0.115, 0.106, 0.098), n1) * (0.5 + 1.0 * n3); wet = smoothstep(0.50, 0.68, n1 * 0.6 + n2 * 0.4) * smoothstep(5.0, 8.0, t1);
+    float sl = mix(clamp((0.34 - abs(fract(p.z / 1.25) - 0.5) * 1.25) / px + 0.5, 0.0, 1.0), 0.54, smoothstep(0.35, 1.1, px)) * clamp((3.8 - t1) / px + 0.5, 0.0, 1.0); alb = mix(alb, vec3(0.060, 0.045, 0.034), 0.8 * sl); float r1 = clamp((0.17 - abs(t1 - 2.4)) / px + 0.5, 0.0, 1.0) * min(1.0, 0.34 / px); alb = mix(alb, vec3(0.62), r1); wet = max(wet, r1 * 1.4); alb *= mix(1.0, 0.45, wet * (1.0 - r1));
     n = normalize(n + vec3(n3 - 0.5, 0.0, n2 - 0.5) * 0.5 * (1.0 - min(1.0, wet)));
   } else {
     float run = textureLod(uNoise, vec2(q.x / 7.0, q.y / 170.0), texl(q, 7.0, px)).r; alb = mix(vec3(0.200, 0.186, 0.168), vec3(0.105, 0.100, 0.096), smoothstep(0.30, 0.70, n1)) * (0.45 + 1.1 * n2) * (0.7 + 0.6 * n3); wet = 0.25 + 0.75 * smoothstep(0.48, 0.66, run); alb *= mix(vec3(1.0), vec3(0.40, 0.41, 0.43), 0.8 * smoothstep(0.50, 0.68, run));
@@ -39,7 +39,7 @@ vec3 inner(vec3 p, vec3 n, vec3 r, float what, float px) {
       if (p.y < 14.0) { float row = floor(p.y / 1.9), id = floor(p.z / 4.1 + 0.5 * mod(row, 2.0)); alb = mix(alb, vec3(0.165, 0.155, 0.140) * (0.72 + 0.5 * fract(sin(id * 12.9 + row * 78.2) * 4375.5)), 0.85); tilt *= 0.35; } alb = mix(alb, vec3(0.30, 0.29, 0.26), 0.8 * clamp((0.45 - abs(p.y - 14.4)) / px + 0.5, 0.0, 1.0) * min(1.0, 0.9 / px)); }
     n = normalize(n + tilt * (1.0 - smoothstep(0.6, 5.0, px)) * 0.8);
   }
-  vec3 back, l = lampsOn(p, n, reflect(r, n), back); return alb * (l * 0.92 + dayAt(p, n) * 1.6 + vec3(0.010, 0.0105, 0.012)) + back * wet * 0.030;
+  vec3 back, l = lampsOn(p, n, reflect(r, n), back); return alb * (l * 1.15 + dayAt(p, n) * 1.5 + vec3(0.016, 0.0165, 0.018)) + back * wet * 0.030;
 }
 vec3 airIn(vec3 c, float d, float s) { vec3 haze = lampHue(s) * 0.050 + vec3(0.0035); haze += uDayIn * 0.45 * (exp(-max(s - uTun.x, 0.0) / 120.0) + exp(-max(uTun.y - s, 0.0) / 120.0)) * 0.5; return mix(haze, c, exp(-d / 1300.0)); }
 `;
@@ -71,8 +71,9 @@ varying vec3 vP, vR; varying float vDust; varying vec4 vAir4, vTun; varying vec2
 void main() {
   tunNow = vTun; moreNow = vMore; hallNow = vec4(1e6, 1e6, 0.0, 0.0); vec3 r = normalize(vR), p0 = vP, n = vec3(0.0, 1.0, 0.0); float in1 = vMore.y, t = 0.0, what = 1.0, c = 0.0; if (r.z * in1 < 0.02) r.z = 0.02 * in1;
   for (int i = 0; i < 3; i++) { float tf = r.y < -1e-4 ? -p0.y / r.y : 1e5, tw = abs(r.x) > 1e-5 ? ((sign(r.x) * uTun.z + c) - p0.x) / r.x : 1e5; vec2 o = vec2(p0.x - c, p0.y - uTun.w), e = r.xy; float A = dot(e, e), B = dot(o, e), C = dot(o, o) - uTun.z * uTun.z, D = max(B * B - A * C, 0.0), tv = A > 1e-8 ? (-B + sqrt(D)) / A : 1e5, yw = p0.y + r.y * tw; float ts = yw < uTun.w ? tw : tv; t = max(min(tf, ts), 0.0); what = tf < ts ? 1.0 : 0.0; float s1 = t * r.z; c = uCurve * s1 * s1 * 0.5; }
+  float gone1 = abs(uCurve) > 1e-5 ? smoothstep(420.0, 900.0, t) : 0.0, out1 = max(step(uTun.y, p0.z + r.z * t), step(p0.z + r.z * t, uTun.x)) * (1.0 - step(1500.0, uTun.y - uTun.x)); t = min(t, 900.0);          // (round the bend there is nothing but the dark; through a short one he sees the day behind it)
   vec3 p = p0 + r * min(t, 4000.0); n = what > 0.5 ? vec3(0.0, 1.0, 0.0) : p.y < uTun.w ? vec3(-sign(p.x - c), 0.0, 0.0) : -normalize(vec3(p.x - c, p.y - uTun.w, 0.0)); p.x -= c; float d = vDust + t, px = d * 0.0016 / max(0.12, abs(dot(n, r)));
-  vec3 col = airIn(inner(p, n, r, what, min(px, d * 0.02)), t, p.z); float first = uTun.x + 20.0, at0 = in1 > 0.0 ? 0.0 : floor((uTun.y - first - 5.0) / ${EVERY}.0);
+  vec3 col = mix(mix(airIn(inner(p, n, r, what, min(px, d * 0.02)), t, p.z), vec3(0.006, 0.005, 0.0045), gone1), uAirIs * 1.5, out1 * (1.0 - gone1)); float first = uTun.x + 20.0, at0 = in1 > 0.0 ? 0.0 : floor((uTun.y - first - 5.0) / ${EVERY}.0);
   for (int i = 0; i < 9; i++) { float s = first + ${EVERY}.0 * (at0 + in1 * float(i)), far = (s - p0.z) * in1; if (far < 0.0) continue; float bend = uCurve * far * far * 0.5; for (int j = 0; j < 2; j++) { vec3 l = vec3((float(j) * 2.0 - 1.0) * (uTun.z - ${LAMP_IN}) + bend, ${LAMP_V}.0, s) - p0; float a = dot(l, r), size = max(1.7, (vDust + a) * 0.0022); vec3 o = l - r * a; col += lampHue(s) * exp(-dot(o, o) / (size * size)) * 2.6; } }
   gl_FragColor = vec4(mix(uAirIs, col, exp(-vDust * uHazeB)), 1.0);
 }`;
