@@ -5,7 +5,7 @@
 // what stands behind it, has a lit side and a dark one, and moves against the others as he flies by. Snow is no fifth ground: it is worked out from height, lean, hollow and wind (SNOW), so that it lies on the rim to the horizon too.
 import { noise } from './desert-shape.js';
 import { TRACKS } from './peaks-tracks.js';      // (tools/peakstracks.mjs)
-import { trod } from './peaks-things-plan.js';          // (TOWNS': yards, streets, the quarry)
+import { trod, PATH } from './peaks-things-plan.js';          // (TOWNS': yards, streets, the quarry)
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export const TREE_LINE = 1880, SNOW_LINE = 2300, WIDE = 200, TALL = 26;      // (metres; WIDE, TALL: what the picture of the forest covers, tools/bakefirs.mjs)
@@ -172,6 +172,8 @@ export const trackAt = (x, z) => {
   const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 12 * noise(x / 45 + 8, z / 45);
   for (let i = 0; i < list.length; i++) { const q = list[i], dx = q[2], dz = q[3], a = x - q[0], b = z - q[1], t = clamp((a * dx + b * dz) / (dx * dx + dz * dz), 0, 1), e = a - dx * t, f = b - dz * t, d = Math.sqrt(e * e + f * f) + n, w = q[4] + (q[5] - q[4]) * t, v = smooth(w + 9, w - 9, d); if (v > k) k = v; } return k;
 };
+// (the footpath from Nine Bells over Lantern Saddle: no tree, bush or stone within thirty metres of it, for four hundred lanterns walk there: BELLS)
+const pathAt = (x, z) => { if (x < -9800 || x > -1720 || z < -4280 || z > -2320) return 0; for (let i = 1; i < PATH.length; i++) { const [a, b] = PATH[i - 1], [c, d] = PATH[i]; if (x < a - 60 || x > c + 60) continue; const dx = c - a, dz = d - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1), e = x - a - dx * t, f = z - b - dz * t, q = e * e + f * f; if (q < 2500) return smooth(48, 34, Math.sqrt(q)); } return 0; };
 // ---- what lies where. S: { height, shore(x, z): metres to the edge of river or lake, over 0 in it; bare(x, z): 0 to 1, no wood grows there (towns, the line, works, roads); ice(x, z): 0 to 1, glacier }, all of the country's metres from its middle
 export function lying(S = {}) {
   const tracks = S.tracks !== false, shore = S.shore ?? (() => -999), bare = S.bare ?? (() => 0), icy = S.ice ?? (() => 0);
@@ -201,4 +203,4 @@ export function lying(S = {}) {
   return { ground, scatter, woods };
 }
 // All of it as AREA takes it (LAND: `...groundOf({ height, shore, bare, ice })` in peaks.js)
-export const groundOf = S => { const { ground, scatter } = lying({ ...S, bare: S.bare ? (x, z) => Math.max(S.bare(x, z), trod(x, z)) : trod }); return { grounds: GROUNDS, glsl: GLSL, trees: TREES, strata: STRATA, rimGround: RIM_GROUND, ground, scatter }; };
+export const groundOf = S => { const { ground, scatter } = lying({ ...S, bare: (x, z) => Math.max(S.bare?.(x, z) ?? 0, trod(x, z), pathAt(x, z)) }); return { grounds: GROUNDS, glsl: GLSL, trees: TREES, strata: STRATA, rimGround: RIM_GROUND, ground, scatter }; };
