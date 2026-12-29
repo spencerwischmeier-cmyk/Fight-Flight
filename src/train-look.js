@@ -82,6 +82,12 @@ function sounds() {
   on('train:off', (T, i) => { const p = T.cars[i]?.pos, now = game.combat?.now ?? 0; if (now - crash > 0.7 && near(p, 5000)) { crash = now; play('trainCrash', p, 1, 1000); } });
   on('harp:break', () => play('steelBreaks', null, 1)); let was = {}; line.told = (what, k) => { if (what !== 'shut') return; const T = LINE; void T; if ((was[k] ?? 0) < 0.05 && line.mouths[k] > 0) play('rockFall', null, 1); was[k] = line.mouths[k]; };
 }
+// the beam of a locomotive's lamps, that is seen where there is snow, rain or dark in the air: a strip from the lamp forward that always shows him its broad side
+const BEAM_VERT = /* glsl */`
+precision highp float; attribute vec4 aFrom, aGo; varying vec2 vB; varying float vK; uniform float uHazeB;      // aFrom: where, how strong; aGo: which way, how long
+void main() { vec3 p = aFrom.xyz; p.xz += floor((cameraPosition.xz - p.xz) / 65536.0 + 0.5) * 65536.0; float l = position.y, w = mix(0.8, 15.0, l); vec3 a = p + aGo.xyz * aGo.w * l - cameraPosition, s = normalize(cross(aGo.xyz, normalize(a) + 1e-4)); vB = vec2(position.x, l); float d = length(a), end = abs(dot(aGo.xyz, a / max(d, 1.0))); vK = aFrom.w * exp(-d * uHazeB * 0.5) * (1.0 - 0.85 * smoothstep(0.80, 0.99, end)) * smoothstep(4.0, 30.0, d); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (a + s * position.x * w), 1.0); }`;
+const BEAM_FRAG = /* glsl */`
+precision highp float; varying vec2 vB; varying float vK; void main() { float x = 1.0 - abs(vB.x), k = x * x * (3.0 - 2.0 * x) * pow(1.0 - vB.y, 1.7) * smoothstep(0.0, 0.02, vB.y) * vK; if (k < 0.002) discard; gl_FragColor = vec4(vec3(1.0, 0.84, 0.58) * k, 0.0); }`;
 export async function show(kit) {
   sounds();
   if (!kit.land.u) return; const T = kit.THREE, kinds = {}; shapeOf.builder = kit.builder; const later = () => new Promise(r => setTimeout(r));
@@ -92,11 +98,13 @@ export async function show(kit) {
   }
   const dim = { value: 1 }, L = lampMesh(kit, 60, dim); L.m.name = 'lamps of the trains'; kit.group.add(L.m); let nl = 0; const lamp = (x, y, z, size, r, g, b, k) => { if (nl >= 60) return; L.at.setXYZW(nl, x, y, z, size); L.hue.setXYZW(nl++, r, g, b, k); };
   const pg = new T.InstancedBufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]); const pa = many(T, pg, 'aAt', 4, PUFFS), ph = many(T, pg, 'aHow', 4, PUFFS); pg.instanceCount = 0; const smoke = new T.Mesh(pg, kit.use(new T.ShaderMaterial({ name: 'steam', vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, uniforms: lightFor(kit), ...over(T) }))); smoke.name = 'steam'; smoke.frustumCulled = false; smoke.renderOrder = 38; smoke.visible = false; kit.group.add(smoke);
+  const BEAMS = 6, bg = new T.InstancedBufferGeometry(); { const P = [], I = []; for (let i = 0; i <= 8; i++) P.push(-1, (i / 8) ** 1.5, 0, 0, (i / 8) ** 1.5, 0, 1, (i / 8) ** 1.5, 0); for (let i = 0; i < 8; i++) for (const o of [0, 1]) { const a = i * 3 + o; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } bg.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); bg.setIndex(I); } const ba = many(T, bg, 'aFrom', 4, BEAMS), bd = many(T, bg, 'aGo', 4, BEAMS); bg.instanceCount = 0;
+  const beam = new T.Mesh(bg, kit.use(new T.ShaderMaterial({ name: 'beams', vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, uniforms: { uHazeB: kit.uniforms.uHazeB ?? kit.land.u.uHazeB }, ...over(T) }))); beam.name = 'beams of the trains'; beam.frustumCulled = false; beam.renderOrder = 37; beam.visible = false; kit.group.add(beam); kit.later(() => bg.dispose());
   for (const k in kinds) kit.later(() => kinds[k].g.dispose()); kit.later(() => { pg.dispose(); L.g.dispose(); });
   const put = (kind, q, x, y, z, h, pitch, roll, col, burnt, flash) => { const S = kinds[kind]; if (S.n >= S.most) return; const i = S.n++; S.at.setXYZW(i, x, y, z, h); S.how.setXYZW(i, pitch, roll, burnt, flash); S.look.setXYZW(i, col[0], col[1], col[2], 0); S.shade.setXY(i, q.lit1 ?? 1, q.open1 ?? 1); };
   const order = [];
   kit.each((camera, time, dt) => {
-    const see = lens(camera), C = game.combat, now = C?.now ?? 0, dark = clamp01(((kit.lamps?.value ?? 0) - 0.6) / 3), land = kit.land; kit.railLit.value = 0.16 + 1.5 * dark; for (const k in kinds) kinds[k].n = 0; nl = 0; let np = 0; order.length = 0;
+    const see = lens(camera), C = game.combat, now = C?.now ?? 0, dark = clamp01(((kit.lamps?.value ?? 0) - 0.6) / 3), land = kit.land; kit.railLit.value = 0.16 + 1.5 * dark; for (const k in kinds) kinds[k].n = 0; nl = 0; let np = 0, nb = 0; order.length = 0; const air = clamp01(0.75 * dark + 0.5 * (game.scenery?.rain ?? 0));
     for (const t of line.trains) {
       const cols = t.ours ? PAINT.ours : PAINT.theirs;
       for (const q of t.cars) {
@@ -104,7 +112,7 @@ export async function show(kit) {
         const e = q.real ?? q.own, flash = now < (e.hitT ?? 0) ? 1 : 0; put(q.kind, q, X, q.y, Z, q.h, q.pitch, q.roll, cols[q.kind === 'coach' || t.ours ? 0 : (q.i * 7 + t.id) % 3], burnt, flash);
         if ((q.kind === 'gun' || q.kind === 'rack') && !q.fall) { const c = cos(q.h), s = sin(q.h), o = q.kind === 'gun' ? -1.5 : -1.2; put(q.kind === 'gun' ? 'turret' : 'launcher', q, X + s * o, q.y + 5.3, Z + c * o, q.real ? e.aimH ?? q.h : q.h, q.real ? e.aimV ?? 0.4 : 0.35, 0, cols[0], burnt, flash); }
         const c = cos(q.h), s = sin(q.h), w = (x, y, z, size, r, g, b, k) => lamp(X + x * c + z * s, q.y + y, Z - x * s + z * c, size, r, g, b, k);
-        if (q.alive && !q.fall && q.c.power) { const z = -q.c.long / 2 - 0.4, face = clamp01(((camera.position.x - X) * -s + (camera.position.z - Z) * -c) / Math.max(1, d) * 1.5); if (face > 0.05) { w(0, 8.2, z, 3.4, 1, 0.86, 0.62, 5 * face); w(-2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); w(2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); } }
+        if (q.alive && !q.fall && q.c.power) { const z = -q.c.long / 2 - 0.4; if ((air > 0.05 || q.inside) && nb < BEAMS && q === t.cars[t.units[0]?.a ?? 0]) { ba.setXYZW(nb, X + z * s, q.y + 8.2, Z + z * c, 0.30 * max(air, q.inside ? 0.8 : 0)); bd.setXYZW(nb++, -s, -0.045, -c, 130); } const face = clamp01(((camera.position.x - X) * -s + (camera.position.z - Z) * -c) / Math.max(1, d) * 1.5); if (face > 0.05) { w(0, 8.2, z, 3.4, 1, 0.86, 0.62, 5 * face); w(-2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); w(2.3, 3.4, z, 2.2, 1, 0.86, 0.62, 3 * face); } }
         if (q.alive && !q.fall && q.i === t.cars.length - 1) for (const x of [-2.4, 2.4]) w(x, 5.4, q.c.long / 2 + 0.3, 2.2, 1, 0.09, 0.03, 3.2);
       }
       for (const p of t.puffs) { if (np >= PUFFS) break; const u = p.t / p.life, r = (p.dark > 0.5 ? 2.2 + 13 * Math.sqrt(u) : 2.8 + 27 * Math.sqrt(u)) * (0.7 + 0.3 * p.k), y = p.y + p.vy * 2.4 * (1 - Math.exp(-p.t / 2.4)) + p.t * 1.3, dr = 1 - Math.exp(-p.t / 1.6), x = p.x + p.vx * 1.6 * dr + p.t * 3.1, z = p.z + p.vz * 1.6 * dr + p.t * 1.3; const d = see(x, y, z, r, 14000); if (d < 0) continue; order.push([d, x, y, z, r, min(1, p.t * 5) * (1 - u) ** 1.35 * (p.dark > 0.5 ? 0.30 : 0.46) * min(1, p.k), p.dark, p.seed, p.seed * 40 + p.t * 0.05]); np++; }
@@ -112,7 +120,7 @@ export async function show(kit) {
     { const H = kit.scenery.heard; if (H) { let k = 0; for (const t of line.trains) if (t.units.length && t.speed > 2) { const q = t.cars[0], d = Math.hypot(wrap(q.x + MID - camera.position.x), q.y - camera.position.y, wrap(q.z + MID - camera.position.z)); k = max(k, clamp01(1 - d / 1500) ** 2 * clamp01(t.speed / 14)); } H.train = k; H.tunnel = kit.scenery.cave?.deep ?? 0; } }
     order.sort((a, b) => b[0] - a[0]); for (let i = 0; i < order.length; i++) { const o = order[i]; pa.setXYZW(i, o[1] + MID, o[2], o[3] + MID, o[4]); ph.setXYZW(i, o[5], o[6], o[7], o[8]); }
     pg.instanceCount = order.length; smoke.visible = order.length > 0; if (order.length) { sent(pa, order.length); sent(ph, order.length); }
-    for (const k in kinds) { const S = kinds[k]; S.g.instanceCount = S.n; S.m.visible = S.n > 0; if (S.n) { sent(S.at, S.n); sent(S.how, S.n); sent(S.look, S.n); sent(S.shade, S.n); } } L.g.instanceCount = nl; L.m.visible = nl > 0; if (nl) { sent(L.at, nl); sent(L.hue, nl); }
+    for (const k in kinds) { const S = kinds[k]; S.g.instanceCount = S.n; S.m.visible = S.n > 0; if (S.n) { sent(S.at, S.n); sent(S.how, S.n); sent(S.look, S.n); sent(S.shade, S.n); } } bg.instanceCount = nb; beam.visible = nb > 0; if (nb) { sent(ba, nb); sent(bd, nb); } L.g.instanceCount = nl; L.m.visible = nl > 0; if (nl) { sent(L.at, nl); sent(L.hue, nl); }
   });
   kit.scenery.trains = { kinds, get triangles() { let n = 0; for (const k in kinds) n += kinds[k].n * kinds[k].triangles; return n; } };
 }
