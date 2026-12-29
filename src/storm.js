@@ -111,6 +111,7 @@ void main() {
     return;
   }
   if (aSeed.w < 0.0) {
+    if (uSeat > 0.3) return;      // (from the seat there is no lens out in the rain: a drop hung on the instruments. Round 37)
     // a drop on the lens: lands, runs outward with the wind of flight, and is gone. None land in the middle of the
     // picture, where the fighting is
     vLens = 1.0;
