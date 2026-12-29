@@ -35,9 +35,9 @@ function* send(renderer, t, bands) {
   for (const { j0, data } of bands) for (let at = 0, end = data.length / (n * per); at < end; at += ROWS) {
     const y = j0 + at, rows = Math.min(ROWS, end - at); S.bindTexture(gl.TEXTURE_2D, on); S.pixelStorei(gl.UNPACK_ALIGNMENT, 1); S.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); S.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl[F], gl[T], data.subarray(at * n * per, (at + rows) * n * per));
-    if (y + rows >= n && t.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D);
     S.unbindTexture(); yield;
   }
+  if (t.generateMipmaps) { S.bindTexture(gl.TEXTURE_2D, on); gl.generateMipmap(gl.TEXTURE_2D); S.unbindTexture(); yield; }
 }
 
 // The beds of the rock as one line of 512 colours that goes on where it began: some forty of them, thick and thin, soft ones worn back (alpha under a half) and hard ones that stand out. Root of the colour, eight bits each
@@ -77,7 +77,7 @@ export class GreatLand {
       if (got?.[0]) yield* im('crowns', got[0], A.trees[0][1], true); else yield* im('crowns', yield* carpet(), 512, true);
       if (got?.[1]) yield* im('heads', got[1], A.trees[1][1], false); else { const one = yield* heads(), all = new Uint8Array(one.length * 4); for (let k = 0; k < 4; k++) all.set(one, k * one.length); yield* im('heads', all, 1024, false); } got = null; yield;
     }
-    this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) this.palms = yield* palmPicture(); yield; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
+    this.where = 'shapes'; this._shapes(); yield; const proof = proved ??= this._proof(); yield* this._tall(); this.where = 'scatter'; if (A.scatter?.some(s => s.kind === 'palm')) { this.where = 'palms'; this.palms = yield* palmPicture(); } yield; this.where = 'scatter'; this.scatter = new Scatter(this); this.palms = null; lend.pictures?.want?.('Harrow'); yield 0.94;
     this.where = 'things'; if (A.things) { const r = A.things(this.kit); if (r?.then) yield r; else if (r?.next) yield* r; }
     this.where = 'photo'; if (A.picture) yield this._photo(A.picture);
     this.where = 'kit'; yield* this.kit.finish(); this.where = 'shaders'; yield 0.98;

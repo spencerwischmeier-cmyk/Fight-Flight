@@ -25,7 +25,7 @@ void main() {
   float foot = landAt(at + right.xz * position.x * wide * 0.5 - in1.xz * wide * 0.14); vUv = position.xy; vHow = vec4(b.xz, a.x, (p.y + cameraPosition.y - foot) / 30.0);
   float toSun = max(dot(normalize(from), uSunDir), 0.0); vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), left = airLeft(uHazeB * dist * airShare(cameraPosition.y, max(ground, 0.0)), thinAir(dist, cameraPosition.y));
   vec3 sunW = mix(uSunLow, vec3(dot(uSunLow, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), 0.5) * uSunK, lit = vec3(0.86, 0.89, 0.90) * (sunW * (0.055 + 0.17 * toSun * toSun * toSun) + mix(uAmbSky, vec3(dot(uAmbSky, vec3(0.25, 0.60, 0.15))), 0.4) * min(uAmbK, 2.2) * 1.55);      // (by night the land is lit far more than it is, to be seen; steam that was too would glow)
-  vCol = vec4(mix(air, mix(lit, air, 0.35), left), here * (0.42 + 0.58 * low) * smoothstep(220.0, 700.0, dist) * smoothstep(${(CELL * (SIDE / 2 - 0.6)).toFixed(1)}, ${(CELL * (SIDE / 2 - 0.6) * 0.7).toFixed(1)}, dist));
+  lit *= 1.0 + 0.30 * smoothstep(0.24, 0.06, uSunDir.y); vCol = vec4(mix(air, mix(lit, air, 0.35), left), here * (0.42 + 0.58 * low) * smoothstep(220.0, 700.0, dist) * smoothstep(${(CELL * (SIDE / 2 - 0.6)).toFixed(1)}, ${(CELL * (SIDE / 2 - 0.6) * 0.7).toFixed(1)}, dist));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * p, 1.0);
 }`;
 export const RAG_FRAG = /* glsl */`

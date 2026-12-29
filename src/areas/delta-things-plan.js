@@ -70,11 +70,15 @@ export function stoneAt(x, z) {
 // ---- behind the Long Veil: only what stands in the nave; the nave itself is delta-cave.js's
 export const WORKS = { cranes: [130, 330, 540, 700], ships: [[190, -1], [400, 1], [600, -1]] };       // (metres past the water; which side)
 
+// ---- landings along the rivers, a few huts each (delta-life.js): [x, z (some 15 m from the water), the way inland from there (x, z)]
+export const LANDINGS = [[-3982, -9044, 0.691, -0.723], [-1151, -7778, 0.325, -0.946], [1616, -6439, 0.643, -0.766], [-1415, 260, 0.493, 0.870], [-3200, 2987, 0.996, -0.089], [795, 7081, 0.768, -0.640], [2723, 10561, -0.797, 0.604], [4407, 13562, 0.960, -0.281], [4309, 15700, -0.966, 0.260], [-2467, 11691, -0.826, -0.564], [-3087, 15651, 0.991, 0.132], [-6629, 12712, 0.587, 0.810], [6891, 9569, 0.376, -0.927], [9410, 12396, -0.868, 0.496], [11406, 15474, 0.944, -0.331], [13419, 11395, -0.434, 0.901], [16581, 13984, -0.814, 0.580], [-12542, -5090, 0.604, -0.797], [-9014, -2235, 0.412, -0.911], [-7825, -275, 0.806, -0.592], [-5366, 1083, 0.413, -0.911]];
+
 // ---- open places in the forest that these things need beside the land's own: [x, z, half as long, half as wide, which way, how much of the grass is mud]
 export const POCKETS = [
   ...STRIP.hangars.map(p => [p.x, p.z, 27, 26, 1.25, 0.6]), ...STRIP.fuel.map(p => [p.x, p.z, 26, 14, 1.25, 0.5]), [STRIP.tower.x, STRIP.tower.z, 12, 12, 1.25, 0.2], [STRIP.radar.x, STRIP.radar.z, 14, 14, 1.25, 0.2], ...STRIP.guns.map(p => [p.x, p.z, 11, 11, 1.25, 0.4]),
   [CAMP.landing.x, CAMP.landing.z, 12, 60, 2.6, 0.8], ...CAMP.guns.map(p => [p.x, p.z, 13, 13, 2.6, 0.5]),
   [TEMPLE.court.x, TEMPLE.court.z, 104, 80, 0.3, 0.3],
+  ...LANDINGS.map(([x, z, nx, nz]) => [x - nx * 8, z - nz * 8, 40, 24, Math.atan2(nx, -nz), 0.75]),
 ];
 
 // ---- what is hit of all this: round things [x, z, r (metres), top (metres over the ground or the water there)], for whoever asks with a height (AREA.over: delta.js)
