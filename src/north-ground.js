@@ -26,6 +26,8 @@ export const NORTH_GROUND = /* glsl */`
     vec2 wind9 = vec2(dot(p, vec2(0.80, 0.60)), dot(p, vec2(-0.60, 0.80)) + 34.0 * (mid - 0.5) + 210.0 * (big - 0.5) + 90.0 * (heathN - 0.5)), sun9 = vec2(dot(uSunAz, vec2(0.80, 0.60)), dot(uSunAz, vec2(-0.60, 0.80)));
     float streak = textureLod(uNoise, wind9 / vec2(290.0, 83.0), (lodM + 1.62)).g, wall9 = smoothstep(0.24, 0.46, steep);
     bool east9 = Ng.x * Ng.x + (mid - 0.5) * 0.9 * steep > Ng.z * Ng.z; float over9 = east9 ? p.y : p.x + 700.0;      // (metres along the face)
+    // (what runs down a face from top to bottom: gullies, g, and chimneys, b)
+    vec4 down9 = vec4(0.5); if (steep > 0.14) down9 = textureLod(uNoise, vec2((over9 + 46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big)) / 350.0, vWorld.y / 1900.0 + 0.13), (lodM - 0.321928));
     // most of a wall is one stone from end to end: the beds come through here and there
     float runs9 = 0.5, seep9 = 0.0, fall9 = 0.0, chimney9 = 0.0;
     vec3 stone = mix(vec3(0.058, 0.066, 0.079), vec3(0.136, 0.149, 0.168), clamp(0.5 + 1.3 * (mid - 0.5) + 1.2 * (heathN - 0.5) + 0.5 * (big - 0.5), 0.0, 1.0));
@@ -40,8 +42,7 @@ export const NORTH_GROUND = /* glsl */`
         float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
         float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
         // (and a few deep chimneys go through all of it, dark to their ground)
-        float c9 = textureLod(uNoise, vec2((over9 + 21.0 * (mid - 0.5) + 9.0 * (fine - 0.5)) / 690.0, vWorld.y / 6100.0 + 0.45), (lodM - 1.40)).g;
-        chimney9 = (1.0 - smoothstep(0.006, 0.030 + 0.0025 * metres, abs(c9 - 0.5))) * wall9;
+        chimney9 = (1.0 - smoothstep(0.008, 0.044 + 0.004 * metres, abs(down9.b - 0.5))) * wall9 * smoothstep(0.42, 0.58, down9.r + 0.3 * (heathN - 0.5));
         stone *= (1.0 - 0.52 * seep9) * (1.0 - 0.55 * chimney9) * (0.86 + 0.28 * smoothstep(0.32, 0.66, runs9));
       }
       // (hoar on whatever stands up into the wind, the more the higher)
@@ -71,7 +72,7 @@ export const NORTH_GROUND = /* glsl */`
       }
     }
     // snow lies where the stone gives it a hold. On a face it runs down in gullies, wide ones and fingers, the less of them the steeper it is; its edge is asked of every facet's own lean, crisp from near by; and a dusting lies on the ledges of the steepest wall
-    float edge9 = mix(0.016, 0.060, smoothstep(0.3, 5.0, metres)), gully = steep < 0.14 ? 0.5 : textureLod(uNoise, vec2((over9 + 46.0 * (mid - 0.5) + 30.0 * sin(vWorld.y / 95.0 + 9.0 * big)) / 350.0, vWorld.y / 1900.0 + 0.13), (lodM - 0.321928)).g, torn9 = 0.055 * (fine - 0.5) + 0.070 * cut.y;
+    float edge9 = mix(0.016, 0.060, smoothstep(0.3, 5.0, metres)), gully = down9.g, torn9 = 0.055 * (fine - 0.5) + 0.070 * cut.y;
     float snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, steep + torn9 + 0.20 * (mid - 0.5) + 0.14 * (heathN - 0.5) - 0.42 * (gully - 0.5) + 0.07 * spur);
     if (steep > 0.14) snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - torn9 - 0.41 - 0.42 * smoothstep(0.25, 0.75, steep)));
     if (steep > 0.42) snow = max(snow, 0.72 * smoothstep(0.34, 0.62, -cut.y + 0.55 * (fine - 0.5) + 0.8 * (heathN - 0.5)) * smoothstep(0.80, 0.62, steep) * smoothstep(0.42, 0.54, steep) * smoothstep(60.0, 420.0, h));

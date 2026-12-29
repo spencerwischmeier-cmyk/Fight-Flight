@@ -17,7 +17,7 @@ export function placesOf(isl, most = 30) {
     const a = h[(j - dj) * n1 + i - di], b = h[(j + dj) * n1 + i + di], sharp = y - Math.max(a, b); if (sharp > 26 && y >= h[(j - 1) * n1 + i] - 12 && y >= h[(j + 1) * n1 + i] - 12) found.push([i * cell - radius, y, j * cell - radius, sharp * (0.4 + y / 1000)]);
   }
   found.sort((a, b) => b[3] - a[3]); const out = [];
-  for (const q of found) { if (out.length >= most) break; if (out.some(p => Math.hypot(p[0] - q[0], p[2] - q[2]) < 420)) continue; const k = (q[0] * 0.0137 + q[2] * 0.0291 + 299) % 1, s = Math.min(1, q[3] / 420) * (0.5 + 0.5 * k); out.push([q[0], q[1], q[2], 240 + 560 * s, 24 + 52 * s, (k * 7.7) % 1, 0]); }
+  for (const q of found) { if (out.length >= most) break; if (out.some(p => Math.hypot(p[0] - q[0], p[2] - q[2]) < 420)) continue; const k = (q[0] * 0.0137 + q[2] * 0.0291 + 299) % 1, s = Math.min(1, q[3] / 420) * (0.5 + 0.5 * k); out.push([q[0], q[1], q[2], 260 + 520 * s, 52 + 96 * s, (k * 7.7) % 1, 0]); }
   const at = (t, u, v, y) => { const c = Math.cos(t.inland), s = Math.sin(t.inland), x = t.x + s * u + c * v, z = t.z - c * u + s * v; out.push([x, y ?? Math.max(4, isl.h[Math.round((z + radius) / cell) * n1 + Math.round((x + radius) / cell)] + 8), z, 60 + 34 * ((u * 0.37 + 90) % 1), 7, (u * 0.173 + 90) % 1, 1]); };
   for (const [u, v] of [[-152, 40], [-96, 74], [-58, 13], [-34, 112], [22, 38], [38, 15], [84, 76], [133, 40], [70, 148]]) at(TOWN, u, v + townBend(u), TOWN.height + 9);
   for (const [u, v] of [[-58, -98], [4, -92], [66, -90], [98, -62]]) at(THOLE, u, v);
@@ -36,7 +36,7 @@ void main() {
   vec3 mid1 = from + way * long1 * 0.35; float dist = length(mid1), reach = mix(14000.0, 5200.0, smoke); if (dist > reach || here < 0.01) return;
   // (a card along the wind, turned about it toward the eye; it spreads as it goes, rises over the ridge and sinks behind it)
   float u = position.x * 0.5 + 0.5; vec3 side = cross(normalize(mid1), way); float broad = length(side); vec3 up = side / max(broad, 1e-3); if (up.y < 0.0) up = -up; if (smoke < 0.5) up = normalize(up + vec3(0.0, 0.35, 0.0));
-  vec3 p = from + way * long1 * u + up * position.y * high * mix(0.22 + 0.95 * u, 0.16 + 1.25 * u, smoke) + (smoke < 0.5 ? vec3(0.0, high * (0.10 + 0.55 * u - 0.75 * u * u) - 4.0, 0.0) : vec3(${WIND[0]}, -0.35, ${WIND[1]}) * long1 * 0.45 * u * u);
+  vec3 p = from + way * long1 * u + up * position.y * high * mix(0.34 + 0.80 * u, 0.16 + 1.25 * u, smoke) + (smoke < 0.5 ? vec3(0.0, high * (0.16 + 0.42 * u - 0.80 * u * u) - 7.0, 0.0) : vec3(${WIND[0]}, -0.35, ${WIND[1]}) * long1 * 0.45 * u * u);
   vUv = vec2(u, position.y); vHow = vec4(own, fract(own * 7.31), smoke, long1 / 420.0); float y0 = base.y;
   vec3 air = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y), left = airLeft(uHazeB * dist * airShare(cameraPosition.y, y0), thinAir(dist, cameraPosition.y));
   float toSun = max(dot(normalize(mid1), uSunDir), 0.0); vec3 sunW = mix(uSunLow, uSunHigh, clamp(y0 / 1400.0, 0.0, 1.0)) * uSunK; sunW = mix(sunW, vec3(dot(sunW, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.90), 0.35);
@@ -52,7 +52,7 @@ void main() {
   float w = textureLod(uNoise, vec2(l * 0.13 - t * 0.6, 0.31 + vHow.x), 5.0).r - 0.5, v = vUv.y + mix(2.2, 1.7, vHow.z) * w * smoothstep(0.02, 0.50, u), a = smoothstep(1.0, 0.12, abs(v)) * smoothstep(1.0, 0.55, abs(vUv.y)) * smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.28, 0.98, u));
   if (a < 0.01) discard; float k = mix(1.0, 3.4, vHow.z);
   float n = texture2D(uNoise, vec2(l * 0.055 * k - 0.30 * t, v * 0.17 + u * 0.05) + vHow.xy * vec2(5.1, 3.3)).r, f = texture2D(uNoise, vec2(l * 0.21 * k - t, v * 0.80) + vHow.xy * 2.3).g;      // (threads along the wind)
-  a *= smoothstep(0.34, 0.72, 0.58 * n + 0.42 * f + 0.20 * (1.0 - u) - 0.05) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * mix(1.3, 0.75, vHow.z), mix(0.80, 0.42, vHow.z)));
+  a *= smoothstep(0.34, 0.72, 0.58 * n + 0.42 * f + 0.20 * (1.0 - u) - 0.05) * vCol.a; if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb, min(a * mix(0.95, 0.75, vHow.z), mix(0.62, 0.42, vHow.z)));
 }`;
 // Its mesh, once the heights are there (scenery.js: `extras` of the north)
 export function banners(THREE, isl) {
