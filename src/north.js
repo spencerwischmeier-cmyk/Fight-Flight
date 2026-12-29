@@ -64,6 +64,8 @@ function crests(x, z, s, noise, octaves) {
 const shoreOf = (k, side, back) => { const p = SOUND[k], [nx, nz] = across(SOUND, k); return { x: p[0] + nx * side * (p[2] + back), z: p[1] + nz * side * (p[2] + back), inland: Math.atan2(nz * side, nx * side) }; };
 const nearest = (x, z) => { let b = 0, m = 1e9; SOUND.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (d < m) { m = d; b = i; } }); return b; };
 export const TOWN = { name: 'Candle Bay', ...shoreOf(nearest(-2300, 2500), 1, 24), height: 6, along: 230, across: 95, mid: 95, skirt: 190 };
+// (its streets are not straight: they follow the shore, by so many metres inland at u along it: north-built.js, and the trodden snow in north-ground.js)
+export const townBend = u => 9 * Math.sin(u / 57 + 0.8) + 4 * Math.sin(u / 23);
 export const STATION = { name: 'Farwatch', ...shoreOf(nearest(560, 20), 1, 130), height: 64, along: 150, across: 85, mid: 85, skirt: 170 };
 // Thole, a few houses and a church on the shelf under the west wall, and the one road there is: from the cove in the north past the village and down to the plain (what missions drive along it: mission-cornice.js)
 export const THOLE = { name: 'Thole', x: -3215, z: -1740, inland: 0 };
@@ -277,19 +279,19 @@ void main() {
     float lane = (1.0 - smoothstep(40.0, 58.0, side)) * (1.0 - smoothstep(20.0, 70.0, along)) * smoothstep(-uShut.x - 160.0, -uShut.x + 60.0, along); want *= 1.0 - 0.97 * lane; }
 #endif
   // (the plates' edges run together from afar: only how much of the water they cover is left)
-  float near = 1.0 - smoothstep(1.2, 3.2, metres); vec4 n1 = texture2D(uNoise, p / 61.0), n2 = near > 0.0 ? texture2D(uNoise, p.yx / 13.0) : vec4(0.5); float rag = 0.16 * (n1.r - 0.5) + 0.10 * (n2.g - 0.5) * near;
+  float near = 1.0 - smoothstep(0.8, 2.0, metres); vec4 n1 = texture2D(uNoise, p / 47.0); float rag = 0.20 * (n1.r - 0.5);
   vec4 big = plates(p / 520.0, want, metres, 520.0, 0.5 * rag), small = plates(vec2(p.y, -p.x) / 118.0 + 0.3, want * 0.85, metres, 118.0, rag), bits = near > 0.0 ? plates(p / 27.0 + 0.7, want * 0.80 * smoothstep(0.34, 0.60, n1.b), metres, 27.0, 0.0) * vec4(near, 1.0, near, 1.0) : vec4(0.0);
   float far = smoothstep(9.0, 42.0, metres), most = big.x > 0.5 ? 0.0 : small.x > 0.5 ? 1.0 : 2.0, own = most < 0.5 ? big.w : most < 1.5 ? small.w : bits.w, lie = most < 0.5 ? big.y : most < 1.5 ? small.y : 0.55 * bits.y;
   float solid = max(big.x, max(small.x * 0.94, bits.x * 0.80)), foot = max(big.z, max(small.z, bits.z)) * (1.0 - far), a = mix(solid, want * 0.72, far);
   // old thick ice under snow, young ice grey and wet; the wind has driven the snow on it into low ridges, and it is worn to blue along its rim
-  float age = smoothstep(0.10, 0.50, own + 0.25 * step(most, 0.5)), drift = 0.62 * n1.g + 0.38 * n2.r;
+  float age = smoothstep(0.10, 0.50, own + 0.25 * step(most, 0.5)), drift = 0.62 * n1.g + 0.38 * n1.a;
   vec3 snow = mix(vec3(0.255, 0.335, 0.385), vec3(0.520, 0.560, 0.612), age * smoothstep(0.24, 0.52, drift + 0.16 * age)) * (0.80 + 0.40 * drift) * (0.86 + 0.28 * patches);
   vec3 alb = mix(mix(vec3(0.200, 0.335, 0.390), snow, 0.25 + 0.75 * lie), snow * 0.93, far);
   // between them the water is thick with what they have rubbed off each other: a grey skin of it lies in the lee, and each has a green foot that shines up through the water
   float slush = 0.52 * smoothstep(0.38, 0.62, 0.55 * n1.b + 0.45 * patches + 0.30 * (want - 0.4)) * smoothstep(0.05, 0.40, want) * (1.0 - far), under = max(0.62 * foot, slush);
   vec3 wet = mix(vec3(0.052, 0.080, 0.092) * (0.7 + 0.6 * n1.g), vec3(0.060, 0.190, 0.205), smoothstep(0.1, 0.8, foot));
   alb = mix(wet, alb, a / max(a + (1.0 - a) * under, 1e-3)); a = a + (1.0 - a) * under;
-  float tip = near * (n1.g - texture2D(uNoise, (p + uSunAz * 1.2) / 61.0).g) * 2.6;      // (its ridges, lit from one side)
+  float tip = 0.0; if (metres < 1.2) tip = (1.0 - smoothstep(0.5, 1.2, metres)) * (n1.g - texture2D(uNoise, (p + uSunAz * 1.2) / 47.0).g) * 2.6;      // (its ridges, lit from one side)
   vec3 amb = (uAmbSky * 2.6 + vec3(0.8, 0.95, 1.15) * uFill) * uAmbK;
   vec3 col = alb * (uSunLow * uSunK * max(uSunDir.y, 0.03) * 0.3183 * clamp(1.0 + tip, 0.3, 1.8) + amb);
   vec2 az = normalize(to.xz + 1e-4);
