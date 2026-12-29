@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, nearest, flock, UP } from './kit.js';
 import { flying } from '../aircraft/td28-seed.js';
 // (reach: how far from him they go for anyone, m; hit: what a round of theirs takes off; every: s between two)
-export const numbers = { lasts: 25, back: 16, reach: 2600, hit: 4.4, every: 0.12, easy: { hit: 6, back: 12 }, hard: { hit: 3.6, back: 20 } };
+export const numbers = { tip: 'Your wingtips fly off and fight', lasts: 25, back: 16, reach: 2600, hit: 4.4, every: 0.12, easy: { hit: 6, back: 12 }, hard: { hit: 3.6, back: 20 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 export default T => {
   let mesh = null, out = false, home = 0; const pair = [1, -1].map(side => ({ side, up: false, pos: new THREE.Vector3(), fwd: new THREE.Vector3(0, 0, -1), vel: new THREE.Vector3(), quat: new THREE.Quaternion(), right: new THREE.Vector3(1, 0, 0), bank: 0, speed: 0, gunT: 0, age: 0, away: 0, wide: 0, burn: 0, foe: null, x: 0, y: 0, on: false }));

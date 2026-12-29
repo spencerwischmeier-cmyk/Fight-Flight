@@ -132,7 +132,7 @@ const CUT = [0.012, 0.03, 0.05, 0.08], LAID = [20, 14, 9, 6], ROOM = [3, 2.4, 1.
 
 const _g = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _s = new THREE.Vector3(), _t = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1), _much = new THREE.Vector3(1, 1, 1), _s = new THREE.Vector3(), _t = new THREE.Vector3();
 const XAXIS = new THREE.Vector3(1, 0, 0), _n = new THREE.Vector3();
 // Is this an anchor: a THREE.Vector3 (or anything with x, y, z), or [x, y, z]?
 const isPlace = a => !!a && Number.isFinite(+(a[0] ?? a.x)) && Number.isFinite(+(a[1] ?? a.y)) && Number.isFinite(+(a[2] ?? a.z));
@@ -2826,21 +2826,21 @@ export class Combat {
 
   // Where each jet stands this frame, enemies and friends, and its one colour.
   _layJets(eye, now) {
-    let n = 0, far = 0;
+    let n = 0, far = 0; const X = this.trait, closer = X?.closer ?? 1, big = X?.big ?? 1;          // (through a gun's own eye they are so many times nearer, and drawn a little larger: src/traits/ms87.js)
     for (let k = 0, E = this.enemies; k < E.length; k++) {
       const e = E[k];
       if (e.ship || !(e.alive || e.fall > 0) || e.hulk) continue;          // (hulk: it is broken, and ends.js draws it)
       if (e.craft) {          // (a named ace, in an aircraft of the player's own kind and in his own colour)
-        const mesh = this.friendMids.mesh(e, e.craft.id, eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
-        mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
+        const mesh = this.friendMids.mesh(e, e.craft.id, closer > 1 ? _z.copy(e.pos).lerp(eye, 1 / closer) : eye) ?? e.craft.mesh, i = mesh.count++, c = mesh.instanceColor.array, T = e.tint;
+        mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, big > 1 ? _much.setScalar(big) : _one));
         const t = !e.alive ? 0.65 : now < e.hitT ? 2.6 : 1 - 0.3 * clamp(1 - e.hp / e.maxHp, 0, 1);
         const G = friendCoat(e.craft.id)?.gain; c[i * 3] = t * T[0] * (G?.[0] ?? 1); c[i * 3 + 1] = t * T[1] * (G?.[1] ?? 1); c[i * 3 + 2] = t * T[2] * (G?.[2] ?? 1); n++;      // (look: G, his colour lies over his kind's coat) end look
         continue;
       }
-      const M = this.foeMesh[e.kind] ?? this.foeMesh.fighter, reach = this.farAt * e.size, off = e.pos.distanceToSquared(eye) > reach * reach;
+      const M = this.foeMesh[e.kind] ?? this.foeMesh.fighter, reach = this.farAt * e.size * closer, off = e.pos.distanceToSquared(eye) > reach * reach;
       const mesh = off ? M.far : M.close, i = mesh.count++, c = mesh.instanceColor.array;
       if (off) far++; else n++;
-      mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, _one));
+      mesh.setMatrixAt(i, _m.compose(e.pos, e.quat, big > 1 && !e.wing && e.kind !== 'jammer' && e.size < 1.4 ? _much.setScalar(big) : _one));
       if (e.wing) this.movingParts.rotors(e, now);          // foes: end foes
       if (!off) { answer(mesh, i, e, now); this.movingParts.add(e, now, this.player); }          // foes: (its ailerons and tail move as it turns, its turrets and dish by themselves) end foes
       // its one colour: white leaves the paint as it is; a hit flashes it, damage soots it, a wreck is scorched

@@ -4,7 +4,7 @@ import { clamp, along, landOn, blow, ray } from './kit.js';
 import { rockBurst, sparks } from '../hits.js';
 import { waterColumn } from '../hits-surface.js';
 // (charge: s it must be held; reach and wide: how far it goes and how near the line it still strikes, m; hit: what it takes off; big: at most this from a part of a great ship; help: how far off the nose, in degrees, it still bends to the one he has chosen)
-export const numbers = { whole: 1, charge: 1.2, lasts: 7, back: 12, reach: 4200, wide: 9, hit: 300, big: 130, help: 1.5, easy: { back: 9, help: 2.6, wide: 13 }, hard: { back: 16, help: 0.9, wide: 6 } };
+export const numbers = { tip: 'Hold to charge, let go to fire', whole: 1, charge: 1.2, lasts: 7, back: 12, reach: 4200, wide: 9, hit: 300, big: 130, help: 1.5, easy: { back: 9, help: 2.6, wide: 13 }, hard: { back: 16, help: 0.9, wide: 6 } };
 const _a = new THREE.Vector3(), _d = new THREE.Vector3(), list = [];
 export default T => {
   let held = 0, full = false, shot = -1, hum = null; const from = new THREE.Vector3(), to = new THREE.Vector3(), dir = new THREE.Vector3();

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp, Tumble, blow } from './kit.js';
 // (shed: how near a missile must be to lose him, m; throws: how near a small aircraft to tumble; secs: for how long; push: m/s gained a second; hurt: what a drone takes from it)
-export const numbers = { lasts: 3, back: 16, shed: 450, throws: 260, secs: 2.2, push: 85, hurt: 45, easy: { back: 12, shed: 650, throws: 340 }, hard: { back: 22, shed: 340, throws: 210, secs: 1.6 } };
+export const numbers = { tip: 'Thunder: missiles lose you', lasts: 3, back: 16, shed: 450, throws: 260, secs: 2.2, push: 85, hurt: 45, easy: { back: 12, shed: 650, throws: 340 }, hard: { back: 22, shed: 340, throws: 210, secs: 1.6 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export default T => {
   let tumble = null, wave = -1, lit = 0; const from = new THREE.Vector3(), way = new THREE.Vector3(0, 0, -1), u = new THREE.Vector3(), v = new THREE.Vector3();

@@ -2,7 +2,7 @@
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp } from './kit.js';
 // (top: how much faster; push: m/s gained a second; drops: s until a missile from behind has fallen back; open: s of the tight turn after)
-export const numbers = { lasts: 9, back: 13, top: 1.45, push: 90, drops: 1.3, open: 3, easy: { back: 10, drops: 0.9 }, hard: { back: 17, drops: 1.9, open: 2.4 } };
+export const numbers = { tip: 'Hold to run, let go to turn tight', lasts: 9, back: 13, top: 1.45, push: 90, drops: 1.3, open: 3, easy: { back: 10, drops: 0.9 }, hard: { back: 17, drops: 1.9, open: 2.4 } };
 export default T => {
   let t = 0, open = 0, k = 0;
   return {

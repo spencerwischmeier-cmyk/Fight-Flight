@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, smooth } from './kit.js';
 // (rocket: s it burns; push: m/s a second; nose: how steep, degrees; then the rest of `lasts` is the look down: far, soon, hard: how much further, sooner and harder)
-export const numbers = { lasts: 11.5, back: 38, rocket: 3.2, push: 95, nose: 62, far: 2, soon: 2.5, hard_: 1.25, easy: { back: 30 }, hard: { back: 48, far: 1.7, soon: 1.8 } };
+export const numbers = { tip: 'Up you go: lock on to all of them', lasts: 11.5, back: 38, rocket: 3.2, push: 95, nose: 62, far: 2, soon: 2.5, hard_: 1.25, easy: { back: 30 }, hard: { back: 48, far: 1.7, soon: 1.8 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 export default T => {
   let t = -1, burn = 0, sung = false; const sent = new Set(), look = () => T.on && t > T.num('rocket', 3.2);

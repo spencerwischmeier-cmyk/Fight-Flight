@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp, Shell, UP } from './kit.js';
 // (share: how many of the foes near by are taken in; reach: how near they must be, m)
-export const numbers = { lasts: 7, back: 20, store: 2, share: 0.5, reach: 5000, easy: { share: 0.7, back: 15 }, hard: { share: 0.34, back: 27 } };
+export const numbers = { tip: 'They\u2019ll chase your ghost instead', lasts: 7, back: 20, store: 2, share: 0.5, reach: 5000, easy: { share: 0.7, back: 15 }, hard: { share: 0.34, back: 27 } };
 const _a = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4();
 export default T => {
   let shell = null, side = 1, age = 0, fade = 0; const taken = new Set(), fwd = new THREE.Vector3(0, 0, -1), way = new THREE.Vector3(), way0 = new THREE.Vector3(), out0 = new THREE.Vector3();

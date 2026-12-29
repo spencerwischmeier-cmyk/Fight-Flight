@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, along, farFrom, landOn, blow, ray } from './kit.js';
 // (charge: s to fill; burns: s; a second: what it takes off everything in it in a second; big: from a part of a great ship so much of that; reach, wide: m; spread: wider by so much a metre; help: how far off the nose, in degrees, it still bends to the one he has chosen)
-export const numbers = { whole: 1, lasts: 9, back: 18, charge: 2.4, burns: 1.1, second: 420, big: 0.6, reach: 3200, wide: 9, spread: 0.006, help: 1.3, easy: { back: 14, wide: 13, help: 2.2 }, hard: { back: 24, second: 360, spread: 0.003, help: 0.8 } };
+export const numbers = { tip: 'Hold till it\u2019s full, then let go', whole: 1, lasts: 9, back: 18, charge: 2.4, burns: 1.1, second: 420, big: 0.6, reach: 3200, wide: 9, spread: 0.006, help: 1.3, easy: { back: 14, wide: 13, help: 2.2 }, hard: { back: 24, second: 360, spread: 0.003, help: 0.8 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), list = [], COLUMN = [[14, 3], [50, 3], [200, 4], [800, 5], [9999, 6]], RING = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [Math.sin(a) * 5, 0.1, 1 - Math.cos(a) * 5]; });
 export default T => {
   let held = 0, full = false, burn = 0, step = 0, turn = 0, far = 0, hum = 0; const from = new THREE.Vector3(), dir = new THREE.Vector3();

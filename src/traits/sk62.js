@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp } from './kit.js';
 // (down: under how many metres over water it comes out, if he pushes on down; under 27 it does anyway; up: over how many it goes in; ride: the height it then rides at; loses: s until a missile on its way has lost it)
-export const numbers = { down: 47, up: 66, ride: 3.4, loses: 0.8, easy: { down: 56, up: 76, loses: 0.5 }, hard: { down: 44, loses: 1.3 } };
+export const numbers = { tip: 'Skim the sea: nobody can lock on', down: 47, up: 66, ride: 3.4, loses: 0.8, easy: { down: 56, up: 76, loses: 0.5 }, hard: { down: 44, loses: 1.3 } };
 const _a = new THREE.Vector3();
 export default T => {
   let on = false, k = 0, t = 0, puff = 0, voice = 0, foam = [];

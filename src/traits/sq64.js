@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp } from './kit.js';
 // (most: how many marks; cone: how near the nose, degrees; reach: m; hit: what each takes off; takes: s the nose must be on one)
-export const numbers = { whole: 1, lasts: 8, back: 28, most: 6, cone: 5.5, reach: 6500, hit: 105, takes: 0.16, easy: { back: 22, most: 8, cone: 7.5 }, hard: { back: 36, most: 5, cone: 4.5 } };
+export const numbers = { tip: 'Hold to mark them, let go to fire', whole: 1, lasts: 8, back: 28, most: 6, cone: 5.5, reach: 6500, hit: 105, takes: 0.16, easy: { back: 22, most: 8, cone: 7.5 }, hard: { back: 36, most: 5, cone: 4.5 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), BACK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => [i % 2 ? -0.7 : 0.7, 0.9, -2 + 0.8 * (i >> 1)]);
 export default T => {
   const marks = [], near = new Map(), away = []; let due = 0, shot = 0;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, Tumble } from './kit.js';
 import { goHome } from '../wounded.js';
 // (secs: how long he fights for you; reach: how far off he may be, m; sight: how far off the nose, degrees; hit: what a round of his takes off)
-export const numbers = { lasts: 15, back: 30, reach: 3500, sight: 24, hit: 7, easy: { lasts: 19, back: 24 }, hard: { lasts: 12, back: 38, hit: 5.5 } };
+export const numbers = { tip: 'Turn the enemy in your sight', lasts: 15, back: 30, reach: 3500, sight: 24, hit: 7, easy: { lasts: 19, back: 24 }, hard: { lasts: 12, back: 38, hit: 5.5 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export default T => {
   let e = null, gunT = 0, mslT = 0, puzzled = null, lit = 0; const hunters = new Set();

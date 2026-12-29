@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { blow, ray, Tumble, farFrom } from './kit.js';
 // (first and next: how far it jumps to the first and from one to the next, m; most: how many; hit: what the first takes; less: each after it so much of the one before)
-export const numbers = { lasts: 0, back: 40, first: 1300, next: 800, most: 5, hit: 150, less: 0.8, easy: { back: 32, most: 7, first: 1600 }, hard: { back: 50, most: 4, hit: 125 } };
+export const numbers = { tip: 'Lightning: it jumps foe to foe', lasts: 0, back: 40, first: 1300, next: 800, most: 5, hit: 150, less: 0.8, easy: { back: 32, most: 7, first: 1600 }, hard: { back: 50, most: 4, hit: 125 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 export default T => {
   let tumble = null, t = -1, n = 0, seed = 0, wet = 0; const node = Array.from({ length: 9 }, () => new THREE.Vector3()), struck = [], HOOD = [[0, 0.3, -4], [1.7, 0.2, -3], [-1.7, 0.2, -3], [1.2, 0.4, -1.4], [-1.2, 0.4, -1.4]];

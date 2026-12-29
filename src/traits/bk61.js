@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp, ray } from './kit.js';
 // (far: how many metres; within: a missile that would be here in so many seconds has lost him)
-export const numbers = { lasts: 0.42, back: 7, store: 2, far: 62, within: 1.7, easy: { back: 5, within: 2.4 }, hard: { back: 9, within: 1.15 } };
+export const numbers = { tip: 'Jump aside: the missile goes past', lasts: 0.42, back: 7, store: 2, far: 62, within: 1.7, easy: { back: 5, within: 2.4 }, hard: { back: 9, within: 1.15 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export default T => {
   let side = 1, gone = 0, trail = 0; const way = new THREE.Vector3(), was = new THREE.Vector3();

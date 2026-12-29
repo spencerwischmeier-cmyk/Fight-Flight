@@ -38,7 +38,7 @@ const FT = 0.845, FOOT = R.point(FT, 0.5), FIN = { h: 1.72 }, CANT = -9 * DEG, F
 const finAt = s => { const at = F.finSections(s, [FOOT[0], FOOT[1] + 0.03], CANT, FINS); return Object.assign(tipped(at, FIN.h, { run: 0.22, lead: 0.34, trail: 0.04, round: true }), { normal: at.normal, up: at.up }); };
 
 const BOX = { centre: [1.01, 0.12], half: [0.29, 0.28], square: 0.66, lean: 0, rakeFrom: [0.85, 0], rake: [1.05, 0.55] }, LIP = -3.0;
-const CAN = K.hood({ topY, z0: -7.6, z1: -2.0, crown: [-5.55, 0.96], wide: [-5.7, 0.455], end: [-4.1, 0.80, 0.33], lean: 28, bend: 0.95, blunt: 0.72, tail: 0.3 }), BOW_Z = -6.52;
+const CAN = K.hood({ topY, z0: -7.6, z1: -2.0, crown: [-5.55, 0.96], wide: [-5.7, 0.455], end: [-4.1, 0.80, 0.33], lean: 28, bend: 0.95, blunt: 0.72, tail: 0.3 }), BOW_Z = -6.54;
 const HEAD_Z = -5.9, HEAD = [0, topY(HEAD_Z, 0) + 0.25, HEAD_Z], EYE = [0, HEAD[1] - 0.005, HEAD_Z - 0.33];
 const BAYS = [1, -1].map(s => ({ x0: s > 0 ? 0.03 : -0.67, x1: s > 0 ? 0.67 : -0.03, z0: -3.6, z1: 0.85, deep: 0.8, every: 1.1, pipes: 1, nz: 4 }));
 // the seam the light runs in: this far across the ring, all the way round; the ring's own front edge, outside ahead and inside behind, wears dark glassy tiles
@@ -102,7 +102,7 @@ export function* steps({ far = false } = {}) {
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING: front, wingFull: [[0.35, -4.75], [2.55, -2.65], [5.7, 0.75], [7.1, 3.9], [5.5, 4.2], [4.6, 2.1], [2.15, -0.15], [0.35, -1.55]], wings: [{ pts: rear }], STAB: null,
     TAIL: [[5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0]], tailFull: [[5.75, -0.2], [5.75, 0], [7.35, FIN.h], [8.4, FIN.h], [7.75, 0], [7.75, -0.2]], finMark: { x: 7.2, y: 0.8, sx: 7.05, sy: 0.38, rx: 7.65, ry: 1.3 },
-    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.75, EYE[2] + 1.2, 0.045, 8),
+    soot: [[PIPE_X, TAIL_Z], [-PIPE_X, TAIL_Z]], mark: { x: 3.55, z: -0.25, tx: 3.55, tz: -0.25 }, well: CAN.well(EYE[2] - 0.96, EYE[2] + 1.2, 0.045, 8),
     radome: false,
     zones: [
       { kind: 'tiles', on: 'both', pts: band(0.03, 0.52, -0.02, 0.17) }, { kind: 'tiles', on: 'both', pts: band(0.48, 1, 0.84, 1.02) },

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp } from './kit.js';
 // (far: how far they see, m)
-export const numbers = { far: 9000, easy: { far: 11000 }, hard: { far: 7500 } };
+export const numbers = { tip: 'You see right through clouds', far: 9000, easy: { far: 11000 }, hard: { far: 7500 } };
 const _a = new THREE.Vector3();
 export default T => {
   const hid = new Map(); let turn = 0, n = 0, told = -99;          // hid: foe -> 0 in plain sight, 1 behind cloud, 2 behind rock or leaves

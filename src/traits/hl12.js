@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp } from './kit.js';
 // (times: how many times as hard; sees: how far ahead of him a foe sees this aircraft, m; near: how near he hears it from any side; needs: s it must be in his sight; forgets: s out of it until his eye falls shut; burst: s that the gun's first burst counts)
-export const numbers = { times: 3, sees: 2300, near: 520, needs: 1.3, forgets: 9, burst: 0.7, easy: { sees: 1700, needs: 1.8, forgets: 6 }, hard: { sees: 2900, needs: 0.9, forgets: 14, near: 700 } };
+export const numbers = { tip: 'Unseen, your first shot hits hard', times: 3, sees: 2300, near: 520, needs: 1.3, forgets: 9, burst: 0.7, easy: { sees: 1700, needs: 1.8, forgets: 6 }, hard: { sees: 2900, needs: 0.9, forgets: 14, near: 700 } };
 const _a = new THREE.Vector3();
 export default T => {
   const eyes = new Map(), sent = new Map(); let shut = 0, all = 0, i0 = 0, dark = 1;          // eyes: foe -> { k: 0 shut to 1 open, seen, lost, first: when the gun first struck him }; sent: missile -> the foe it was sent at with his eye shut

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_TARGET } from '../combat.js';
 import { clamp, flock, Plates, UP } from './kit.js';
 // (n: how many; grows: s for one; meets: how near a missile must be, m; sure: how many of ten strike, as a share; friend: how near him a friend must be to be covered, m)
-export const numbers = { n: 6, grows: 15, meets: 620, sure: 0.85, friend: 800, easy: { grows: 11, sure: 0.97 }, hard: { grows: 20, sure: 0.76 } };
+export const numbers = { tip: 'Thorns hit the missiles for you', n: 6, grows: 15, meets: 620, sure: 0.85, friend: 800, easy: { grows: 11, sure: 0.97 }, hard: { grows: 20, sure: 0.76 } };
 const N = 6, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 const SPOTS = [[0.7, 0.8, -1], [-0.7, 0.8, -1], [0.8, 0.8, 0.6], [-0.8, 0.8, 0.6], [0.8, 0.75, 2.2], [-0.8, 0.75, 2.2]];
 export default T => {

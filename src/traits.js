@@ -5,6 +5,7 @@
 //   word   what the button and the readout say, nine letters at most
 //   say    one line that a boy understands: the hangar's, and the hint of the first flight
 //   how    'press' (a press sets it going; it runs its time), 'hold' (as long as it is held and there is some left) or 'self' (it works by itself: no button)
+//   tip    (in the numbers of its own file) what the first two flights in it are told at the top of the picture: 34 letters at the most, or it runs into the readouts
 //   lasts  s it works (0: it is done in the moment of the press)          back   s until it is ready again, from when it stopped (for 'hold': from empty to full)
 //   whole  1 (in the numbers, for 'hold'): it can be begun only when it is full, holding it costs nothing, and what comes of it comes as it is let go: the file's stop() sees to that, and calls T.spend()
 //   store  how many presses it can keep (left out, 1: each comes back in `back`)          easy, normal, hard   any of the numbers, for that level (left out: `back` a fifth shorter on Easy, a quarter longer on Hard)
@@ -21,6 +22,7 @@
 //   kill(e, how, far)  he has brought one down          struck(damage)   he was hit          launched(m)   somebody let a missile go
 //   worth(e, how)      how many times as hard his hit on that one is, 1 as ever (how: 'gun', 'missile', ...)
 //   sees  unseen  reach  quick    (getters) his locks see through cloud and leaves; nobody can lock on to him; how much further, and how much sooner, his own do
+//   closer  big        (getters) through what he looks now they are so many times nearer, and drawn so much larger
 //   shift(v)           the world came round: move whatever places are kept          glow(S, cam, now)   lights and smoke, into the fight's own sprites (no draw of its own)          hud(hud, camera)   marks on the display
 //   camera(camera, on) the camera is placed: move it or look closer (`zoom`)
 //   drain              (a getter) 0 to 1: the colour goes out of the picture
@@ -176,7 +178,7 @@ export function installTraits(game, on, emit) {
   const T = game.traits = new Traits(game, emit), { controls, store } = game, doc = globalThis.document, $ = id => doc?.getElementById?.(id) ?? null;
   const plane = () => { const p = game.progress; return p?.flying ?? airframeById(p?.record?.selected?.jet); };
   const fit = () => { const a = plane(); T.wear(a?.id, a?.trait).catch(e => console.error('No trait:', e)); };
-  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); }, get sees() { return T.here && !!T.kit.sees; }, get unseen() { return T.here && !!T.kit.unseen; }, get reach() { return T.here ? T.kit.reach ?? 1 : 1; }, get quick() { return T.here ? T.kit.quick ?? 1 : 1; }, worth: (e, how) => (T.here && T.kit.worth ? T._call('worth', e, how) ?? 1 : 1) };
+  if (game.combat) game.combat.trait = { glow: (S, cam, now) => { if (T.here) T._call('glow', S, cam, now); }, get sees() { return T.here && !!T.kit.sees; }, get unseen() { return T.here && !!T.kit.unseen; }, get reach() { return T.here ? T.kit.reach ?? 1 : 1; }, get quick() { return T.here ? T.kit.quick ?? 1 : 1; }, get closer() { return T.here ? T.kit.closer ?? 1 : 1; }, get big() { return T.here ? T.kit.big ?? 1 : 1; }, worth: (e, how) => (T.here && T.kit.worth ? T._call('worth', e, how) ?? 1 : 1) };
   // the round button over Flare, and the line in the readouts
   const flare = $('flare'), real = typeof doc?.createElement === 'function' && typeof flare?.after === 'function', btn = real ? doc.createElement('button') : null, line = real && $('s-sp')?.after ? doc.createElement('span') : null;
   if (btn) {
@@ -197,16 +199,16 @@ export function installTraits(game, on, emit) {
     else if (T.kit.note !== undefined && T.kit.note !== shown.note) { shown.note = T.kit.note; if (el.says) el.says.textContent = shown.note; if (el.note) el.note.textContent = shown.note; }
   }
   if (controls?.on) controls.on.trait = down => { if (down === false) T.release(); else T.press(); refresh(); };
-  // the hint of an aircraft's first flight: what it does, and then with what
+  // the hint of an aircraft's first two flights: what it does, and then with what
   let hint = 0, told = ''; try { told = store?.get?.('trait-told', '') ?? ''; } catch (e) { /* private mode */ }
   const how = () => (controls?.pad ? 'click the right stick' : doc?.body && globalThis.matchMedia?.('(pointer:coarse)')?.matches ? `the ${T.name} button` : 'press X');
   on('begin', opts => { T.begin(opts?.mode ?? 'free'); hint = 0; fit(); refresh(); });
   on('tick', dt => {
     T.tick(dt); refresh();
     if (!T.here || T.barred) return;
-    const id = `${game.progress?.flying?.id ?? ''};`; if (hint < 0 || (hint === 0 && told.includes(id))) return;
+    const id = `${game.progress?.flying?.id ?? ''};`; if (hint < 0 || (hint === 0 && told.split(id).length > 2)) return;
     hint += dt / T.slow;
-    if (hint >= 5 && hint - dt / T.slow < 5) game.toast?.(T.row.say, 'info');
+    if (hint >= 5 && hint - dt / T.slow < 5) game.toast?.(T.row.tip ?? T.row.say, 'info');
     if (hint >= 10) { if (T.button) game.toast?.(`${T.name}: ${how()}`, 'info'); told += id; store?.set?.('trait-told', told); hint = -1; }
   });
   on('trait', (id, what, why) => { if (what === 'ready' && T.used > 0) T.play('switch', { gain: 0.5, rate: 1.25 }); });

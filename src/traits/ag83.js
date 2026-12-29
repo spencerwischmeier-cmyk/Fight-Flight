@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 import { clamp, smooth, blow, farFrom, strike } from './kit.js';
 import { waterColumn } from '../hits-surface.js';
-// (steep: degrees under the horizon it must point at least; least, hit: what the flattest and the best does; full, wide: metres; waits: s in the ground; most: the share of a great ship's part)
-export const numbers = { lasts: 0, back: 16, store: 2, steep: 16, least: 170, hit: 760, full: 34, wide: 105, waits: 0.55, most: 0.4, easy: { back: 12, steep: 11, wide: 125 }, hard: { back: 21, hit: 640, steep: 20 } };
+// (steep: degrees under the horizon it must point at least; leans: how near the place his nose points at, m, one must stand for the bomb to go for it; least, hit: what the flattest and the best does; full, wide: metres; waits: s in the ground; most: the share of a great ship's part)
+export const numbers = { tip: 'Dive at it, then let the drill go', lasts: 0, back: 16, store: 2, steep: 16, leans: 160, least: 170, hit: 760, full: 34, wide: 105, waits: 0.55, most: 0.4, easy: { back: 12, steep: 11, leans: 220, wide: 125 }, hard: { back: 21, leans: 120, hit: 640, steep: 20 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 export default T => {
   const ring = { on: false, x: 0, y: 0, z: 0, d: 0, k: 0 }, deep = Array.from({ length: 3 }, () => ({ t: -1, pos: new THREE.Vector3(), land: 0, k: 0, target: null })); let hoop = 0, blast = -1, big = 0; const at0 = new THREE.Vector3();
   const W = { id: 'drill', name: 'Drill', shape: 'long', speed: 560, turn: 2.4, life: 14, fuse: 16, damage: 0, splash: 0, splashHit: 0, lands };
   function aim() {          // where the nose meets the ground (or a ship), and how good a drop it would be
     const C = T.C, P = T.P, f = P.fwd, down = Math.asin(clamp(-f.y, -1, 1)) * 57.3; ring.on = false; if (down < T.num('steep', 16) * 0.6) return; const G = (x, z) => Math.max(0, C.ground?.(x, z) ?? 0); let u = 60; for (; u < 5200; u += 60) if (P.pos.y + f.y * u < G(P.pos.x + f.x * u, P.pos.z + f.z * u)) break; if (u >= 5200) return;
-    _a.copy(P.pos).addScaledVector(f, u - 20); let best = null, least = 95; for (const e of C.enemies) { if (!e.alive || !e.ship || (e.fort && e.pos.y > P.pos.y)) continue; const d = farFrom(C, e, _a); if (d < least) { least = d; best = e; } }
+    _a.copy(P.pos).addScaledVector(f, u - 20); let best = null, least = T.num('leans', 160); for (const e of C.enemies) { if (!e.alive || !e.ship || (e.fort && e.pos.y > P.pos.y)) continue; const d = farFrom(C, e, _a); if (d < least) { least = d; best = e; } }
     ring.who = best; if (best) _a.copy(best.pos); ring.x = _a.x; ring.z = _a.z; ring.y = best?.fort ? best.pos.y : G(_a.x, _a.z); ring.d = u; ring.k = smooth(T.num('steep', 16), 58, down) * 0.65 + 0.35 * smooth(300, 2200, P.pos.y - ring.y); ring.on = down >= T.num('steep', 16);
   }
   function lands(C, b, target, land) { const s = deep.find(x => x.t < 0) ?? deep[0]; s.t = T.num('waits', 0.55); s.pos.copy(b.pos); s.land = land; s.k = b.drill ?? 0; s.target = target; if (land <= 0) waterColumn(C, b.pos, 1.3); else for (let i = 0; i < 5; i++) C._spawn('clod', b.pos, Math.random() * 30 - 15, 25 + Math.random() * 30, Math.random() * 30 - 15, 1, 0.8, 0.8); T.play('rockHit', { pos: b.pos, gain: 1, ref: 900 }); }

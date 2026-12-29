@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp, strike, blow, farFrom, flock, Plates, Tumble } from './kit.js';
 // (damage: within `full` metres of it, a third of that at `wide`; most: the share of a great ship's part it may take at a blow; light: how much livelier the aircraft is without it)
-export const numbers = { lasts: 0, back: 60, damage: 1500, full: 62, wide: 210, throws: 420, most: 0.5, easy: { back: 45, wide: 240 }, hard: { back: 80, damage: 1200, wide: 180 } };
+export const numbers = { tip: 'One huge bomb. It breaks ships', lasts: 0, back: 60, damage: 1500, full: 62, wide: 210, throws: 420, most: 0.5, easy: { back: 45, wide: 240 }, hard: { back: 80, damage: 1200, wide: 180 } };
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _one = new THREE.Vector3(1, 1, 1);
 const STEEL = [0.11, 0.12, 0.125], BAND = [0.62, 0.4, 0.05], DARK = [0.02, 0.02, 0.022];
 function bomb() {

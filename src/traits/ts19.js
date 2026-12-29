@@ -4,7 +4,7 @@ import { PLAYER_TARGET, MSL } from '../combat.js';
 import { clamp, ray } from './kit.js';
 const NEAR = 95, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 // (lasts: how long the window stands open; damage: what one does to whoever gets it back; kept: how much of the way back is given for one that was caught)
-export const numbers = { lasts: 0.75, back: 9, damage: 150, kept: 0.6, easy: { lasts: 1.15, back: 7 }, hard: { lasts: 0.55, back: 11 } };
+export const numbers = { tip: 'Missile close? Turn it around', lasts: 0.75, back: 9, damage: 150, kept: 0.6, easy: { lasts: 1.15, back: 7 }, hard: { lasts: 0.55, back: 11 } };
 export default T => {
   const from = new Map(); let shine = 0, slow = 0, flash = 0, n = 0, turned = 0; const spot = new THREE.Vector3();
   // the edge of the leaf, where it lights up: from the nose out along each side through the shape's own places (the nose, then pairs, right first), or an oval as large as the aircraft

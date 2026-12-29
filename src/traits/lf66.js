@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { clamp } from './kit.js';
 // (gun: how many times as hard it hits while it stands; turn: how much quicker the nose comes round; throw: m/s it is thrown on with)
-export const numbers = { lasts: 7, back: 18, gun: 1.6, turn: 1.45, throw: 70, easy: { lasts: 8.5, back: 14 }, hard: { lasts: 5.5, back: 23 } };
+export const numbers = { tip: 'Hold it: you\u2019ll stop in midair', lasts: 7, back: 18, gun: 1.6, turn: 1.45, throw: 70, easy: { lasts: 8.5, back: 14 }, hard: { lasts: 5.5, back: 23 } };
 const _a = new THREE.Vector3(), FANS = [[2.6, 0.2, 0.6], [-2.6, 0.2, 0.6]];
 export default T => {
   let k = 0, puff = 0, hum = 0;
