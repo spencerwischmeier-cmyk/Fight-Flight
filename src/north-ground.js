@@ -17,7 +17,7 @@ vec2 inTown9(vec4 t, vec2 at) { vec2 d = at - t.xy; return vec2(dot(d, t.zw), do
 `;
 export const NORTH_BEDS = /* glsl */`
     float slip9 = fract(sin(floor((dot(p, vec2(0.80, 0.60)) + 0.42 * vWorld.y) / 760.0 + 1.1 * (mid - 0.5) + 1.7 * big) * 12.9898) * 437.5453);
-    bed9 = vWorld.y + 330.0 * sin(p.x / 1130.0 + 1.3 * sin(p.y / 1900.0)) + 290.0 * sin(p.y / 970.0 + 2.0 * sin(p.x / 2300.0)) + 46.0 * (mid - 0.5) + 170.0 * slip9;
+    bed9 = vWorld.y + vFold + 46.0 * (mid - 0.5) + 170.0 * slip9;
     strata = textureLod(uNoise, vec2((p.x + p.y) / 1300.0, bed9 / 121.0), far + 1.1).r;
 `;
 
@@ -45,15 +45,17 @@ export const NORTH_GROUND = /* glsl */`
         // (what seeps out of a joint runs straight down from it, in tongues that end one after the other: black in one place, frozen in another to a curtain of blue ice)
         float joint9 = (bed9 + 55.0 * (fine - 0.5) + 70.0 * (heathN - 0.5)) / 212.0, from9 = fract(joint9), own9 = fract(sin(floor(joint9) * 78.233 + floor(over9 / 390.0 + 0.8 * mid)) * 4375.5453);
         runs9 = textureLod(uNoise, vec2((over9 + 9.0 * (fine - 0.5)) / 97.0 + own9, vWorld.y / 2300.0), (lodM + 1.40)).r;
-        float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
-        float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
+        if (runs9 > 0.49) {
+          float under9 = smoothstep(0.0, 0.80, from9) * (1.0 - smoothstep(0.90, 0.99, from9 + 0.12 * (fine - 0.5))), wet9 = smoothstep(0.67 - 0.17 * from9, 0.74 - 0.15 * from9, runs9) * under9 * wall9;
+          float cold9 = smoothstep(0.62, 0.70, own9 - 0.35 * spur); fall9 = wet9 * cold9 * smoothstep(950.0, 700.0, h); seep9 = wet9 * (1.0 - cold9);
+        }
         // (and a few deep chimneys go through all of it, dark to their ground)
         chimney9 = (1.0 - smoothstep(0.008, 0.044 + 0.004 * metres, abs(down9.b - 0.5))) * wall9 * smoothstep(0.42, 0.58, down9.r + 0.3 * (heathN - 0.5));
         stone *= (1.0 - 0.52 * seep9) * (1.0 - 0.55 * chimney9) * (0.86 + 0.28 * smoothstep(0.32, 0.66, runs9));
       }
       // (hoar on whatever stands up into the wind, the more the higher)
-      float hoar9 = smoothstep(420.0, 1150.0, h + 260.0 * (mid - 0.5)) * smoothstep(-0.55, 0.50, -dot(Ng.xz, vec2(0.80, 0.60)) + 0.9 * (fine - 0.5) - 0.9 * crag); stone = mix(stone, vec3(0.330, 0.350, 0.385), 0.42 * hoar9);
-      stone = mix(stone, mix(vec3(0.200, 0.290, 0.355), vec3(0.500, 0.560, 0.615), smoothstep(0.52, 0.74, runs9 + 0.25 * (fine - 0.5))) * (0.72 + 0.56 * fine), 0.90 * fall9);
+      if (h > 280.0) { float hoar9 = smoothstep(420.0, 1150.0, h + 260.0 * (mid - 0.5)) * smoothstep(-0.55, 0.50, -dot(Ng.xz, vec2(0.80, 0.60)) + 0.9 * (fine - 0.5) - 0.9 * crag); stone = mix(stone, vec3(0.330, 0.350, 0.385), 0.42 * hoar9); }
+      if (fall9 > 0.0) stone = mix(stone, mix(vec3(0.200, 0.290, 0.355), vec3(0.500, 0.560, 0.615), smoothstep(0.52, 0.74, runs9 + 0.25 * (fine - 0.5))) * (0.72 + 0.56 * fine), 0.90 * fall9);
     }
     float trod9 = 0.0, rut9 = 0.0, bank9 = 0.0;
     if (h > 2.5 && h < 180.0 && steep < 0.12) {
@@ -82,7 +84,7 @@ export const NORTH_GROUND = /* glsl */`
 
     float snow = 1.0 - smoothstep(0.31 - edge9, 0.31 + edge9, steep + torn9 + 0.23 * (mid - 0.5) + 0.14 * (heathN - 0.5) - 0.62 * (gully - 0.5) + 0.07 * spur);
     if (steep > 0.14) snow = max(snow, smoothstep(0.0, 0.02 + 0.6 * edge9, gully - torn9 - 0.41 - 0.42 * smoothstep(0.25, 0.75, steep)));
-    if (steep > 0.42) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * beds9 * smoothstep(0.02, 0.30, 1.1 * (fine - 0.5) + 1.7 * (down9.r - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
+    if (steep > 0.42 && beds9 > 0.01) snow = max(snow, mix(0.30, 0.80, smoothstep(0.35, 1.1, metres)) * (1.0 - smoothstep(0.016 + 0.5 * edge9, 0.040 + edge9, abs(strata - 0.52 + 0.03 * cut.y))) * beds9 * smoothstep(0.02, 0.30, 1.1 * (fine - 0.5) + 1.7 * (down9.r - 0.5) - 0.35 * cut.y) * smoothstep(0.86, 0.66, steep) * smoothstep(60.0, 420.0, h));
     snow = max(snow, 1.0 - smoothstep(0.02, 0.32, rocky));      // (where the ground is too gentle for the picture of rock there is no bare stone either: it was grey paint)
     // (down to the tide, where it ends in a broken edge a man's height over stones that the water has washed and glazed)
     // (and in the shelter of the Sound the ice that has grown out from the shore: a white shelf ten to forty metres wide that rises and falls with the tide, cracked along the shore, broken off at its edge. It is laid over the water further down)

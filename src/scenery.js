@@ -116,7 +116,7 @@ vec3 skyLow(vec2 d, float e) {
 #endif
 #ifdef NORTH
 attribute float aIce;        // how much of the ground here is ice
-varying float vIce, vHeath;    // (vHeath: a slow wave of noise, one for some hundred metres of ground: asked at the corners of the mesh)
+varying float vIce, vHeath, vFold;    // (vHeath: a slow wave of noise, one for some hundred metres of ground: asked at the corners of the mesh; vFold: how the beds of the rock are folded, metres)
 #endif
 void main() {
 #ifdef NORTH
@@ -182,6 +182,7 @@ ${WEAR_SOCK}  if (aTint.a < -2.5 && aTint.a > -4.5) { float k = -3.0 - aTint.a; 
 #ifndef STRUCT
   vIsle = position.xz;
 #ifdef NORTH
+  vFold = 330.0 * sin(wp.x / 1130.0 + 1.3 * sin(wp.z / 1900.0)) + 290.0 * sin(wp.z / 970.0 + 2.0 * sin(wp.x / 2300.0));
   vHeath = 0.5 + 1.5 * (textureLod(uNoise, (wp.xz + wp.y * vec2(0.30, 0.20)) / 870.0 + 0.37, 4.3).r - 0.5);      // (nothing finer than the coarsest mesh can say: or the snow would move where one mesh gives way to the next)
 #endif
   vSlow = vec2(textureLod(uNoise, wp.xz / 2900.0, 1.0).r, textureLod(uNoise, wp.xz / 2300.0 + 0.61, 1.0).r);
@@ -299,7 +300,7 @@ uniform float uLamps;
 #endif
 #endif
 #ifdef NORTH
-varying float vIce, vHeath;
+varying float vIce, vHeath, vFold;
 ${NORTH_PARS}#endif
 #if !defined(TOWN) && !defined(NORTH) && !defined(GORGE) && !defined(STRUCT)
 #define WILD                         // (an island without a town: woods where it has a picture of its slopes, which of these only Kiln Head has)
