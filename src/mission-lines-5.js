@@ -76,6 +76,8 @@ Object.assign(LINES_FIVE, {
   w54Dark: w('They have put the lamps out!', 'sharp'),
   w54Light: w('There is a light in there. It is coming up. It is a train!', 'fast, alarmed'),
   b54Again: b('It has let nothing go yet. Round, and once more. The tunnel is not going anywhere.'),
+  v54Chain: v('It hangs by one chain, and they are all standing under it. Give them the time it takes you to turn.'),
+  w54Red: w('Every lamp in there is red now. I think they mean you.'),
   a54Out: a('The barrel is down. The powder is burning. Out, Ember One, out!', 'urgent'),
   b54Gate: b('They are letting the gate down. It sticks, that gate. Go under it.', 'old, quick for once'),
   w54Behind: w('It is right behind you!', 'shouting'),

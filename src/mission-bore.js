@@ -11,7 +11,7 @@ import { bore } from './areas/peaks-bore.js';
 
 const L = BORE.from, U = BORE.to, HALL = BORE.hall, G0 = [2400, -8000], spot = (s, side = 0, up = 0) => { const p = LINE.place(s, side, up, {}); return { x: p.x - G0[0], z: p.z - G0[1], y: p.y, h: p.heading }; }, K = at('The Great Bore'), over = (q, up) => ({ x: q.x, z: q.z, y: q.y + up });
 const CRANES = [{ s: HALL.from - 60, side: -26, up: 98 }, { s: HALL.from + 330, side: 24, up: 100 }, { s: HALL.from + 170, side: 6, up: 96, last: true }];          // (in the vault, so that they are seen along the tunnel; `last`: the one that carries the weight, out of his reach until the others have gone)
-const START = L - 5650, RUN = L - 3150, TOP = spot(U + 900, 100, 700), DOWN = K(3000, -5400, 1900), SKYWARD = LINE.at(U, {}).heading;          // (where he begins and where the goods train is then)
+const START = L - 5650, RUN = L - 3150, TOP = spot(U + 900, 100, 700), DOWN = K(2950, -6150), SKYWARD = LINE.at(U, {}).heading;          // (where he begins and where the goods train is then)
 export const BORE44 = {
   id: 'the-bore', name: 'The Bore', place: 'Under the Elder', sky: 'sleet', kind: 'low run', act: 5, area: 'peaks',
   blurb: 'The only way in is the railway\'s.',
@@ -51,8 +51,13 @@ export const BORE44 = {
       done: { toast: 'Now back in, from the top', say: 'b54Back' }, rest: 0,
     },
     {
-      goal: 'The last crane', plan: 'Back in from the top, and the last crane', mood: 'boss',
+      goal: 'In again, from the top', plan: 'Back in from the top, and the last crane', mood: 'boss',
       objective: { type: 'job' }, at: { x: spot(U + 1700, 0).x, z: spot(U + 1700, 0).z, y: spot(U + 1700, 0).y + 330, toward: spot(U, 0) },
+      done: { toast: 'It hangs by one chain. Once more', say: 'v54Chain' }, rest: 0,
+    },
+    {
+      goal: 'The last chain', plan: 'Once more, and the last chain', mood: 'boss',
+      objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 2050, toward: spot(L, 0) },
       done: { toast: 'It is coming down. Get out', say: 'a54Out' }, rest: 0,
     },
     {
@@ -65,7 +70,7 @@ export const BORE44 = {
       objective: { type: 'job' }, at: { x: DOWN.x, z: DOWN.z, y: 1900, toward: { x: DOWN.x + 600, z: DOWN.z + 2400 } },
     },
   ],
-  plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0'], lines: [
+  plan: () => { const way = []; for (let i = 0; i <= 9; i++) way.push(p2(spot(START + (L - START) * i / 9))); const inside = []; for (let i = 0; i <= 5; i++) inside.push(p2(spot(L + (U - L) * i / 5))); return { centre: [-900, 700], span: 11500, aims: ['0.0', '0.1', '1.0', '2.0', '2.1', '1.0', '1.0'], lines: [
     [{ t: 0, side: 'foe', units: { shape: 'cargo', n: 1, name: 'The goods train', at: way[4], to: way[7], h: 0 }, path: way.slice(4), h: 40, draws: 6, look: { at: way[5], d: 1.1, yaw: -30, pitch: 28 } }, { t: 0.4, side: 'goal', ring: { at: p2(spot(L)), r: 260, name: 'The lower mouth' } }],
     [{ t: 0.05, side: 'goal', ring: { at: p2(spot(HALL.from + 200, 100)), r: 340, name: 'The works' }, look: { at: p2(spot(HALL.from + 200)), d: 0.9, yaw: 10, pitch: 40 } }, { t: 0.4, ...me([way[2], way[6], ...inside], 300), draws: 5 }],
     [{ t: 0.05, ...foe('fighter', 2, 'Over the pass', [-3500, -6200], p2(spot(U + 900, 200)), 1800) }, { t: 0.4, ...me([p2(spot(U + 900, 200)), p2(spot(U)), ...inside.slice().reverse(), [600, 2600]], 500), draws: 5, look: { at: p2(spot(U)), d: 1.0, yaw: 170, pitch: 34 } }],
@@ -75,20 +80,21 @@ export const BORE44 = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), Q = {}, CRANE = { id: 'crane', name: 'Crane', many: 'cranes', tag: 'CRANE', armour: 1000, score: 0, radius: 19, aim: 0, burn: 0, blast: 0.4, chain: 0, chainHit: 0 };
 export class Bore44 extends Deep {
   constructor(...a) {
-    super(...a); const w = this.was ?? {}; this.gone = w.gone ?? []; this.passes = w.passes ?? 0; this.ghost = w.ghost ?? true; this.fell = !!w.fell; this.out1 = !!w.out; this.seen = 0; this.cranes = []; this.sites = []; this.inS = false; this.gate = 0; this.gateOn = false; this.col = null; this.look = null; this.drop = 0; trains(this.C).clear(); bore.help = false; bore.shut = {};
+    super(...a); const w = this.was ?? {}; this.gone = w.gone ?? []; this.passes = w.passes ?? 0; this.ghost = w.ghost ?? true; this.fell = !!w.fell; this.half = !!w.half; this.out1 = !!w.out; this.seen = 0; this.cranes = []; this.sites = []; this.inS = false; this.gate = 0; this.gateOn = false; this.col = null; this.look = null; this.drop = 0; trains(this.C).clear(); bore.help = false; bore.shut = {};
     this.goods = null; this.lamps(1); this.tun()?.whole?.();
   }
   tun() { return this.thing('line')?.bore ?? null; }
   lamps(k, a, b) { const T = this.tun(); if (!T) return; T.lamps(k); if (a != null) T.dark(a, b); else T.dark(); }
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
-    if (!this.laid) { this.laid = true; this._look(); }
+    this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
     if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); this._pits(true); }
-    if (n >= 1 && n <= 4) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 4) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
+    if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
     if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 900, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); this.tell.toast('Two of them, over the pass', 'bad'); }
     if (n === 4) this._dark();
-    if (n === 5) this._let();
-    if (n === 6 && !this.out1) this._shutUp();
+    if (n === 5) { this.came?.remove?.(); this.came = null; this.lamps(1); this.tun()?.red?.(1); this.tun()?.sparks?.(1.6); for (const r of this.sites) if (!r.dead) this.sleep(r, false); }
+    if (n === 6) this._let();
+    if (n === 7 && !this.out1) this._shutUp();
   }
   _look() { if (this.tell.scenery?.()?.line && globalThis.document?.body?.classList?.contains) import('./bore-look.js').then(l => { if (!this.over1) this.look = l.tunnelLook?.(this) ?? null; }, e => console.warn('The cranes did not come:', e)); }
   // two gun places beside the lower mouth, asleep until somebody has seen him
@@ -102,7 +108,7 @@ export class Bore44 extends Deep {
   // The lamps go out before him, and a locomotive comes up out of the dark
   _dark() { this.lamps(1, HALL.from - 500, U - 330); this.tun()?.sparks?.(1.6); this.goods?.remove?.(); this.goods = null; this.came = null; }
   _meet() { this.came = this.C.spawnTrain({ cars: ['motor', 'gun', 'ammo', 'ammo', 'wagon', 'ammo', 'van'], s: L + 380, speed: 46, dir: 1, track: 0, calm: true, name: 'A train' }); this.tell.toast('A light, coming toward you', 'bad'); this.tell.boom?.(this.came.cars[0].pos, 0.9, 'shipHorn'); this.once('w54Light', 7, 0.2, 5); }
-  _hit(r) { r.dead = true; r.fall = 0.01; this.gone.push(r.i); this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 0.9, 'debris'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.1, 1.1, 0.2); this.tell.toast(r.last ? 'The last crane lets go' : `A crane is down: ${3 - this.gone.length} left`, 'good'); }
+  _hit(r) { if (r.last && !this.half) { this.half = true; this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 1, 'hullGroan'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.3, 1.2, 0.2); this.tell.toast('A chain goes. It hangs by the other', 'good'); return; } r.dead = true; r.fall = 0.01; this.gone.push(r.i); this.lower(r.r); r.r = null; this.tell.boom?.(this.place(r.s, r.side, r.up1), 0.9, 'debris'); for (let i = 0; i < 14; i++) this.C._spawn?.('spark', _v, rnd(30), 10 * Math.random(), rnd(30), 1.1, 1.1, 0.2); this.tell.toast(r.last ? 'The last crane lets go' : `A crane is down: ${3 - this.gone.length} left`, 'good'); }
 
   // ---- the end of it: the barrel comes down, the powder burns behind him, and the gate at the mouth he is making for
   _let() { this.fell = true; const T = this.tun(); T?.red?.(1); this.lamps(1); T?.red?.(1); this.tell.boom?.(this.C.player.pos, 1, 'glacierFall'); this.mouth = this._ahead(); this.gateOn = true; this.gate = 0; this.col = bore.inside ? { s: bore.s - 420 * this.mouth.way, t: 0 } : null; this.once('b54Gate', 7, 1.6, 6); }
@@ -121,11 +127,13 @@ export class Bore44 extends Deep {
   }
   _cough(dt) { if (!(this.coughT > 0) || !this.at1) return; this.coughT -= dt; if ((this.cT = (this.cT ?? 0) - dt) > 0) return; const u = 1 - this.coughT / 13, m = this.mouth ?? { s: L, way: -1 }, p = LINE.at(m.s, Q), w = m.way, dx = -Math.sin(p.heading) * w, dz = -Math.cos(p.heading) * w; this.cT = 0.08 + 0.3 * u; this.place(m.s + w * 15, rnd(60), 10 + 80 * Math.random(), _v); this.C._spawn?.(Math.random() < 0.45 * (1 - u) ? 'fire' : 'soot', _v, dx * 70 * (1 - 0.7 * u), 10, dz * 70 * (1 - 0.7 * u), 5, 16, 80); this.air?.puff?.(_v.x, _v.y, _v.z, dx * 60 * (1 - u), 8, dz * 60 * (1 - u), 6, 18, 90, 1, 0.55); }
 
+  // stones and dust out of the vault, before him
+  _shake(dt) { if (!bore.inside || (this.sT = (this.sT ?? 0) - dt) > 0) return; this.sT = 0.16; const k = this.C.player.fwd, p = LINE.at(bore.s, Q), w = k.x * -Math.sin(p.heading) + k.z * -Math.cos(p.heading) > 0 ? 1 : -1, s = bore.s + w * (160 + 420 * Math.random()); if (s < L + 20 || s > U - 20) return; this.place(s, rnd(58), 104, _w); this.C._spawn?.('dust', _w, 0, -26, 0, 2.4, 3, 18); if (Math.random() < 0.4) this.C._spawn?.('clod', _w, rnd(5), -8, rnd(5), 3, 1.6, 1.4); }
   // where he is: in it, out of it, which end he came out of
   _where(n) {
     const P = this.C.player, in1 = bore.inside && bore.id === 'bore' && bore.in > 25; if (P.dead) { this.inS = in1; return; }
     if (in1 && !this.inS) { this.inS = true; this.passes++; this.tell.boom?.(P.pos, 0.5, 'gustFront'); }
-    if (!in1 && this.inS && !bore.inside) { this.inS = false; this.end = Math.abs(LINE.near(this.map(P.pos, Q).x, Q.z) - U) < 900 ? U : L; this.outs = (this.outs ?? 0) + 1; if (n === 4) this.tell.toast('Round, and in again', 'bad'); }
+    if (!in1 && this.inS && !bore.inside) { this.inS = false; this.end = Math.abs(LINE.near(this.map(P.pos, Q).x, Q.z) - U) < 900 ? U : L; if (n === 4 || n === 5) this.tries = (this.tries ?? 0) + 1; if (n === 4 && !this.half || n === 5) this.tell.toast('Round, and in again', 'bad'); }
   }
   // seen: over the edge of the line, or beside it, or before the train
   _eyes(dt) {
@@ -134,13 +142,13 @@ export class Bore44 extends Deep {
     if (this.seen >= 1 && this.ghost) { this.ghost = false; for (const r of this.sites) this.sleep(r, false); this.tell.toast('They have seen you: guns at the mouth', 'bad'); this.once('v54Seen', 6, 0.3, 7); }
   }
   again() { // shot down: in it he begins again before the mouth he came in by; outside where the part begins
-    const n = this.phase; if (n < 1) return false; const p = n === 5 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { this.tell.setOff(this.goal.x + DOWN.x, 1900, this.goal.z + DOWN.z, 600, 2400); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;
+    const n = this.phase; if (n < 1) return false; const p = n === 6 ? null : this.m.phases[n].at; this.inS = false; bore.inside = false; if (!p) { const o = this.mouth?.s === U ? this.m.phases[3].at : this.m.phases[7].at; this.tell.setOff(this.goal.x + o.x, o.y, this.goal.z + o.z, o.toward.x - o.x, o.toward.z - o.z); this.saved = true; return true; } this.tell.setOff(this.goal.x + p.x, p.y, this.goal.z + p.z, p.toward.x - p.x, p.toward.z - p.z); return true;
   }
 
   step(dt, n) {
     const f = this.facts, C = this.C, P = C.player; this._where(n); if (n === 0) this._eyes(dt); else this.sure = null; this.fallen(this.sites, () => { this.shots = (this.shots ?? 0) + 1; });
     // nothing of the inside is known outside; the last crane is only to be had when he comes back
-    const see = bore.inside && bore.id === 'bore' && n >= 1 && n <= 4; for (const c of this.cranes) if (!c.dead) this._crane(c, see && (!c.last || n === 4) && Math.abs(bore.s - c.s) < 1500);
+    const see = bore.inside && bore.id === 'bore' && n >= 1 && n <= 5; for (const c of this.cranes) if (!c.dead) this._crane(c, see && (!c.last || (n === 4 ? !this.half : n === 5)) && Math.abs(bore.s - c.s) < 1500);
     for (const r of this.cranes) if (r.fall > 0 && !r.down) { r.v = (r.v ?? 0) + 9.8 * dt; r.fall += r.v * dt; if (r.fall > r.up1 - 6) { r.down = true; this.place(r.s, r.side, 5, _v); C.groundBlast?.(_v, r.last ? 3 : 1.4); this.tell.boom?.(_v, r.last ? 1 : 0.8, r.last ? 'bigBoom' : 'debris'); } }
     if (this.goods && n < 2) for (const q of this.goods.cars) { if (q.e) q.e.truce = true; if (n === 0 && !q.alive && this.seen < 1) this.seen = 1; }          // (his gun does not go off by itself at the wagon he hides behind; whoever shoots it is seen)
     if (n === 0) { const T = this.goods, d = T ? P.pos.distanceTo(T.cars.at(-1).pos) : 0; f.far = T ? Math.max(0, L - T.s) : 0; f.complete = !T || T.s > L + 40; if (this.pt > 8) this.once('b54Noon', 5, 0, 8); if (this.pt > 18) this.once('w54Slow', 5, 0, 7); void d; }
@@ -149,23 +157,24 @@ export class Bore44 extends Deep {
     else if (n === 3) { let up = 0; for (const e of this.wait ?? []) if (e.alive && !this.leaving.has(e)) up++; f.left = Math.max(0, 55 - this.pt); f.total = this.wait?.length ?? 0; f.done = f.total - up; f.complete = this.pt > 5 && (!up || this.pt > 55); if (this.pt > 9) this.once('t54Lamps', 6, 0, 9); if (f.complete) for (const e of this.wait ?? []) if (e.alive) this.home(e, e.pos.x - P.pos.x || 1, e.pos.z - P.pos.z); }
     else if (n === 4) {
       f.total = 3; f.done = this.gone.length; if (this.inS && !this.came && bore.s < U - 160) { this._meet(); this.once('w54Dark', 6, 1.4, 5); } if (this.came && !this.came.gone && this.came.s > U + 260) { this.came.remove(); this.came = null; if (this.inS) this.came = null; }
-      f.complete = this.gone.includes(2); if (this.outs >= 3 && this.inS && Math.abs(bore.s - CRANES[2].s) < 260 && !f.complete) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); }          // (nobody goes round for ever: from the third time on it gives way by itself)
-      if (this.pt > 40 && !this.inS) this.once('b54Again', 5, 0, 8);
-    } else if (n === 5) { this._gate(dt); this._chase(dt); f.far = bore.inside ? Math.abs(bore.s - this.mouth.s) : 0; f.complete = this.pt > 1 && !bore.inside && !P.dead; if (this.saved) f.complete = !P.dead; if (bore.inside && bore.in < 12 && !this.under) { this.under = true; if (bore.up > this.open + 6 && !P.dead) { C._hurt?.(this.pick({ easy: 10, normal: 18, hard: 26 }), 'gate'); this.tell.toast('That was the gate', 'bad'); } else { this.clean = true; this.tell.boom?.(P.pos, 1, 'towerFall'); } } }
+      f.complete = !!this.half && !this.inS; if (this.half) f.done = 2; if (this.tries >= 2 && this.inS && !this.half && Math.abs(bore.s - CRANES[2].s) < 260) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); }          // (nobody goes round for ever: from the third time on it gives way by itself)
+      if (this.pt > 40 && !this.inS && !this.half) this.once('b54Again', 5, 0, 8);
+    } else if (n === 5) { f.total = 1; f.done = this.gone.includes(2) ? 1 : 0; f.complete = f.done > 0; this._shake(dt); if (this.tries >= 2 && this.inS && Math.abs(bore.s - CRANES[2].s) < 260 && !f.complete) { const r = this.cranes.find(r => r.last); if (r && !r.dead) this._hit(r); } if (this.inS && bore.in > 300) this.once('w54Red', 6, 0, 6); }
+    else if (n === 6) { this._gate(dt); this._chase(dt); f.far = bore.inside ? Math.abs(bore.s - this.mouth.s) : 0; f.complete = this.pt > 1 && !bore.inside && !P.dead; if (this.saved) f.complete = !P.dead; if (bore.inside && bore.in < 12 && !this.under) { this.under = true; if (bore.up > this.open + 6 && !P.dead) { C._hurt?.(this.pick({ easy: 10, normal: 18, hard: 26 }), 'gate'); this.tell.toast('That was the gate', 'bad'); } else { this.clean = true; this.tell.boom?.(P.pos, 1, 'towerFall'); } } }
     else { f.left = Math.max(0, 14 - this.pt); f.complete = this.pt > 14; this._cough(dt); if (this.pt > 5) this.once('b54Shook', 6, 0, 8); if (this.pt > 9.5) this.once('t54Delay', 5, 0, 8); }
     this.look?.step?.(dt);
   }
   points(put, n) {
     if (n === 0) { const T = this.goods; if (T) { const p = T.cars.at(-1).pos; put(p.x, p.y + 14, p.z, 'The goods train'); } return; }
-    if (n === 3 || n === 6) return; const way = this.C.player.fwd;
-    if (bore.inside) { for (const r of this.cranes) if (r.r && !this.boxed(r.r.e)) put(r.r.e.pos.x, r.r.e.pos.y, r.r.e.pos.z, r.last ? 'The last crane' : 'Crane'); const p = LINE.at(bore.s, Q), k = way.x * -Math.sin(p.heading) + way.z * -Math.cos(p.heading) > 0 ? 1 : -1, end = k > 0 ? U : L; if (n === 5 || Math.abs(end - bore.s) < 1300) { const s = Math.abs(end - bore.s) < 620 ? end + k * 40 : bore.s + k * 620; this.place(s, 0, n === 5 ? 24 : 56, _v); put(_v.x, _v.y, _v.z, 'Out'); } return; }
-    if (n === 1 || n === 2 || n === 4) { const s = n < 4 ? L : this.end === L || this._south() ? L : U; this.place(s, 0, 60, _v); put(_v.x, _v.y, _v.z, 'Into the mountain'); }
+    if (n === 3 || n === 7) return; const way = this.C.player.fwd;
+    if (bore.inside) { for (const r of this.cranes) if (r.r && !this.boxed(r.r.e)) put(r.r.e.pos.x, r.r.e.pos.y, r.r.e.pos.z, r.last ? 'The last crane' : 'Crane'); const p = LINE.at(bore.s, Q), k = way.x * -Math.sin(p.heading) + way.z * -Math.cos(p.heading) > 0 ? 1 : -1, end = k > 0 ? U : L; if (n === 6 || Math.abs(end - bore.s) < 1300) { const s = Math.abs(end - bore.s) < 620 ? end + k * 40 : bore.s + k * 620; this.place(s, 0, n === 6 ? 24 : 56, _v); put(_v.x, _v.y, _v.z, 'Out'); } return; }
+    if (n === 1 || n === 2 || n === 4 || n === 5) { const s = n < 4 || n === 5 && !this.tries ? L : this.end === L || this._south() ? L : U; this.place(s, 0, 60, _v); put(_v.x, _v.y, _v.z, 'Into the mountain'); }
   }
   _south() { if (this.end != null) return this.end === L; const P = this.C.player.pos; this.place(L, 0, 0, _w); const a = this.far(_w, P); this.place(U, 0, 0, _w); return a < this.far(_w, P); }
   glow(S1, cam) { for (const r of this.cranes) { if (r.down || !bore.inside) continue; this.place(r.s, r.side, r.up1 - (r.fall ?? 0) - 3, _w); const d = _w.distanceTo(cam); if (d > 1700) continue; S1.add(_w, Math.max(2.2, d * 0.006), r.last ? 24 : 16, r.last ? 9 : 14, r.last ? 3 : 9, 0, 0, 0); if (Math.random() < 0.02) this.C._spawn?.('spark', _w, rnd(9), -4, rnd(9), 0.9, 0.9, 0.2); } }
   mine(e) { return this.own.some(r => r.e === e); }
-  rows() { const out = []; if (this.gone.length) out.push(['Cranes', String(this.gone.length), this.gone.length * 700]); if (this.fell && this.phase > 5) { out.push(['The barrel', 'On the floor', 1500]); if (this.passes <= 2) out.push(['Times through the mountain', String(this.passes), 1000]); if (this.clean) out.push(['Under the gate', 'Clean', 500]); } if (this.ghost && this.phase > 0) out.push(['Seen on the way up', 'No', 700]); return [...out, ...this.mercy()]; }
-  keep() { return { ...super.keep(), gone: [...this.gone], passes: this.passes, ghost: this.ghost, fell: this.fell, out: this.out1 }; }
+  rows() { const out = []; if (this.gone.length) out.push(['Cranes', String(this.gone.length), this.gone.length * 700]); if (this.fell && this.phase > 6) { out.push(['The barrel', 'On the floor', 1500]); if (this.passes <= 3) out.push(['Times through the mountain', String(this.passes), 1000]); if (this.clean) out.push(['Under the gate', 'Clean', 500]); } if (this.ghost && this.phase > 0) out.push(['Seen on the way up', 'No', 700]); return [...out, ...this.mercy()]; }
+  keep() { return { ...super.keep(), gone: [...this.gone], passes: this.passes, ghost: this.ghost, half: !!this.half, fell: this.fell, out: this.out1 }; }
   tellTest() { return `bore ${bore.inside ? `s ${Math.round(bore.s - L)} side ${Math.round(bore.side)} up ${Math.round(bore.up)}` : '-'} passes ${this.passes} gone ${this.gone.join('')} seen ${this.seen.toFixed(2)} gate ${this.open.toFixed(0)} gap ${Math.round(this.gap ?? 0)} [${this.C.enemies.filter(e => e.site && e.alive).map(e => e.kind + (e.car ? '*' : '') + (e.friend ? 'f' : '')).join(' ')}]`; }
   release() { super.release(); this.over1 = true; trains(this.C).clear(); bore.help = false; bore.shut = {}; this.tun()?.whole?.(); this.look?.remove?.(); this.look = null; }
 }
