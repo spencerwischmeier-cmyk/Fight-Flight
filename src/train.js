@@ -173,8 +173,8 @@ export class Train {
     const L = this.puffs; for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) > L[i].life) L.splice(i, 1);
     const q = this.cars.find(c => c.c.power && c.alive && !c.fall); if (!q) return; const v = this._unit(q.i)?.v ?? 0; if ((this.puffT -= dt) > 0) return; this.puffT = v > 1 ? clamp(11 / v, 0.32, 1.2) : 1.6;
     let x = q.x, y = q.y + q.c.high + 1, z = q.z, k = v > 1 ? 1 : 0.45; const f = q.c.long * 0.36; x -= Math.sin(q.h) * f; z -= Math.cos(q.h) * f;
-    if (q.inside) { const g = this.dir > 0 ? q.inside.to : q.inside.from, far = Math.abs(g - q.s); if (far > 700) return; at(g + this.dir * 14, _a); x = _a.x + rnd(18); z = _a.z + rnd(18); y = _a.y + 45 + rnd(22); k = 1.8 * (1 - far / 900); }
-    if (L.length < 60) L.push({ x, y, z, t: 0, life: q.c.diesel ? 7 : 15, k, dark: q.c.diesel ? 1 : 0.18, vy: q.inside ? 3 : 9, vx: -Math.sin(q.h) * v * 0.25, vz: -Math.cos(q.h) * v * 0.25, seed: Math.random() });
+    if (q.inside) { const g = this.dir > 0 ? q.inside.to : q.inside.from, far = Math.abs(g - q.s); if (far > 700) return; at(g + this.dir * 14, _a); x = _a.x + rnd(18); z = _a.z + rnd(18); y = _a.y + 45 + rnd(22); k = 1.8 * (1 - far / 900); this.puffT *= 0.6; }
+    if (L.length < 60) L.push({ x, y, z, t: 0, life: q.c.diesel ? 7 : 15, k, dark: q.c.diesel ? 1 : 0.18, vy: q.inside ? 7 : 9, big: q.inside ? 1.9 : 1, vx: -Math.sin(q.h) * v * (q.inside ? 0.6 : 0.25), vz: -Math.cos(q.h) * v * (q.inside ? 0.6 : 0.25), seed: Math.random() });
   }
   remove() { for (const q of this.cars) { this._back(q); q.own.alive = false; } this.over = true; const i = this.M.list.indexOf(this); if (i >= 0) this.M.list.splice(i, 1); const j = line.trains.indexOf(this); if (j >= 0) line.trains.splice(j, 1); }
 }

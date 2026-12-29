@@ -190,8 +190,8 @@ function lamps(kit, bits) {
   const fixed = kit.railLamps, moving = SIGNALS.length * 2 + POINTS.length, L = kit.railGlow = lampMesh(kit, fixed.length + moving + 40, kit.railDim); let shown = -1, beat = 0;
   kit.add(L.m, { see: 30000, x: 0, z: 0, r: 26000 }); const put = (i, x, y, z, size, c, k) => { L.at.setXYZW(i, x + MID, y, z + MID, size); L.hue.setXYZW(i, c[0], c[1], c[2], k); };
   const lay = () => { let n = 0; for (const f of fixed) { if (f[6] !== undefined && bits && bits.how.value[f[6]].w > 0) continue; put(n++, f[0], f[1], f[2], f[3], f[4], f[5]); }
-    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 2.6, c === 'red' ? RED : GREEN, 4.2); } }
-    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 2.4, p.set ? RED : WHITE, 3.8);
+    for (const q of SIGNALS) { if (inside(q.s)) continue; const c = line.colour(q); if (c === 'out') continue; for (const e of [-1, 1]) { const p = LINE.place(q.s, e * (q.off - 3.4 * 0), MAST - 0.3); put(n++, p.x, p.y, p.z, 1.7, c === 'red' ? RED : GREEN, 4.2); } }
+    for (const p of line.points) if (!p.dark) put(n++, p.lamp.x, p.lamp.y, p.lamp.z, 1.7, p.set ? RED : WHITE, 3.8);
     L.g.instanceCount = n; L.at.needsUpdate = L.hue.needsUpdate = true; };
   return (time, dt) => { if ((beat -= dt) > 0 && shown === line.changed) return; beat = 0.5; shown = line.changed; lay(); };
 }
