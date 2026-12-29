@@ -110,7 +110,7 @@ void main() {
 #ifdef CROWN
   vAmb *= mix(vec3(1.0), vec3(0.80, 0.97, 1.24), smoothstep(6.5, 10.0, uAmbK));      // (leaves by night, and under a closed sky, as the land has them: land-shader.js)
   { vec3 grey = vec3(0.30, 0.60, 0.10); vCov = smoothstep(1.1, 0.35, dot(uSunHigh, grey) * uSunK * max(uSunDir.y, 0.15) / max(dot(uAmbSky, grey) * uAmbK * 3.0, 1e-5));
-    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; vAmb *= 1.0 + vCov * (1.10 * smoothstep(0.46, 0.66, thin9) - 0.16); }
+    float thin9 = 0.6 * textureLod(uNoise, w.xz / 9100.0 + uTime * vec2(0.00045, 0.00020), 0.0).r + 0.4 * textureLod(uNoise, w.xz / 3700.0 + uTime * vec2(0.0009, 0.0003), 0.0).g; thin9 = 1.45 * smoothstep(0.46, 0.64, thin9) - 0.24; vAmb *= (1.0 + vCov * thin9) * mix(vec3(1.0), vec3(1.08, 1.03, 0.86), vCov * clamp(thin9 + 0.24, 0.0, 1.0)); }
 #endif
   vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
