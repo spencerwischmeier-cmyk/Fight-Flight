@@ -41,7 +41,7 @@ const BODY = SEE + FALL + `uniform sampler2D uMarks;uniform vec4 uCall;uniform f
   if(m<.5){al=vec3(.004,.012,.014);ro=.08;F0=.05;em=uHolo*.62*(1.-smoothstep(0.,.010,abs(vW.y+.004)));}
   else if(m<1.5){al=vec3(.01);dk=.35;em=mix(uHolo*2.1,uCall.rgb*1.1,uCall.a)*(1.-smoothstep(.0028,.0062,abs(r-1.026)));}
   else if(m<2.5){al=vec3(.095,.102,.108);ro=.34;F0=.34;float f=1.-smoothstep(.0009,.0035,px);n=normalize(n+R3*(ns(vec2(r*900.,a*9.))-.5)*.14*f);al*=.75+.5*g1;}
-  else if(m<4.5){al=mix(vec3(.030,.034,.036),vec3(.045,.050,.052),g1);ro=.5;F0=.055;{float f=1.-smoothstep(.002,.008,px);if(f>0.)n=normalize(n+vec3(ns(pol*110.)-.5,0.,ns(pol*110.+9.)-.5)*.055*f);}if(m>3.5){float s=abs(fract(a*24.)-.5);al*=1.-.75*smoothstep(.490,.4965,s);}}
+  else if(m<4.5){al=mix(vec3(.052,.058,.061),vec3(.082,.090,.094),g1);if(m>3.5)al*=1.5;ro=.46;F0=.075;{float f=1.-smoothstep(.002,.008,px);if(f>0.)n=normalize(n+vec3(ns(pol*110.)-.5,0.,ns(pol*110.+9.)-.5)*.055*f);}if(m>3.5){float s=abs(fract(a*24.)-.5);al*=1.-.75*smoothstep(.490,.4965,s);}}
   else if(m<5.5){al=vec3(.012);float s=abs(fract(a*180.)-.5);dk=.3;em=uHolo*.26*smoothstep(.17,.12,s)*step(vW.y,-.176);}
   else if(m<6.5){al=vec3(.022,.024,.026)*(.6+.8*g1);ro=.55;F0=.05;}
   else if(m<7.5){al=vec3(.028,.030,.033);ro=.36;F0=.09;}
@@ -50,7 +50,7 @@ const BODY = SEE + FALL + `uniform sampler2D uMarks;uniform vec4 uCall;uniform f
   // screws round the outer ring, two between every two projectors, let into the metal
   if(m>2.5&&m<3.5&&n.y>.5){float k=a*24.+.25,ci=floor(k+.5);vec2 q=vec2((k-ci)/24.*6.2831853*r,r-1.222);float d=length(q),s=1.-smoothstep(.0118,.0132,d),h=max(abs(q.x)*.866+abs(q.y)*.5,abs(q.y));al=mix(al,vec3(.20,.20,.195),s*.85);F0=mix(F0,.42,s);ro=mix(ro,.28,s);float bev=smoothstep(.0078,.0112,d)*s;n=normalize(n+vec3(q.x*rd.y+q.y*rd.x,0.,-q.x*rd.x+q.y*rd.y)/max(d,1e-4)*bev*-.7);dk*=1.-.9*(1.-smoothstep(.0052,.0062,h));dk*=1.-.6*smoothstep(.0128,.0136,d)*(1.-smoothstep(.0136,.0165,d));}
   vec3 rp=rs(vW),rn=rs(n),rr=reflect(-v,n);float nv=max(dot(n,v),0.),F=F0+(1.-F0)*pow(1.-nv,5.)*(1.-ro*.85);
-  vec3 c=al*(roomSee(rp,rn,6.)*1.3+roomSee(rp,normalize(rn+vec3(0.,.9,0.)),6.5)*1.1)*dk;c+=roomSee(rp,rs(rr),ro*7.5)*F*mix(vec3(1.),al/max(max(al.r,al.g),max(al.b,.01)),step(.2,F0))*dk*1.25;
+  vec3 c=al*(roomSee(rp,rn,6.)*1.3+roomSee(rp,normalize(rn+vec3(0.,.9,0.)),6.5)*1.1+vec3(.030,.036,.040)*(1.1+n.y))*dk;c+=roomSee(rp,rs(rr),ro*7.5)*F*mix(vec3(1.),al/max(max(al.r,al.g),max(al.b,.01)),step(.2,F0))*dk*1.25;
   // the hologram's own light: a low column over the glass; on the metal that is turned to it, and mirrored where the ray goes through it
   vec3 l=normalize(vec3(-rd.x*.42,.17,-rd.y*.42));float near=exp(-max(r-1.02,0.)*5.5);c+=uHolo*al*(max(dot(n,l),0.)*.9+.12)*near*(m<2.5?1.5:2.6)*dk*step(-.2,vW.y);{float q=max(dot(rr.xz,rr.xz),1e-3),s=-dot(vW.xz,rr.xz)/q,y=vW.y+rr.y*s,o=length(vW.xz+rr.xz*s);c+=uHolo*F*dk*step(0.,s)*step(0.,y)*exp(-y*(4.5+4.*(1.-ro)))*(1.-smoothstep(.75,1.05,o))*1.7;}
   if(m>1.5&&m<2.5&&n.y>.5){float t1=line(a*180.,.8)*step(1.046,r)*step(r,1.062)+line(a*36.,1.)*step(1.046,r)*step(r,1.078);vec2 mu=vec2(-(a+.25),(1.147-r)/.068);float ink=t1;if(mu.y>0.&&mu.y<1.)ink+=texture2D(uMarks,mu).r*step(abs(b),.498);c=mix(c,vec3(.33,.62,.68)*(.30+.7*uGrow),clamp(ink,0.,1.)*.62);}

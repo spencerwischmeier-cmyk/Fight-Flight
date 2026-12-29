@@ -7,7 +7,7 @@ def take(k):
     d = np.fromfile(f'{root}/shots/room-{k}.f32', np.float32).reshape(H, W, 4); return (d[..., :3] / np.maximum(d[..., 3:], 1))[::-1]
 def calm(a, over):      # (a point far brighter than all round it is the dice, not a lamp)
     m = median_filter(a, size=(3, 3, 1), mode='wrap'); return np.where(a > m * over + 0.004, m, a)
-a, b = calm(take(0), 1.9), take(1)
+a, b = calm(take(0), 3.2), take(1)
 n = np.random.default_rng(1).random(a.shape) - 0.5
 q = np.clip(np.sqrt(np.clip(a / LIFT, 0, 1)) * 255 + n * 0.9, 0, 255).round().astype(np.uint8)
 Image.fromarray(q).save(f'{root}/art/brief-room.webp', quality=86, method=6)
