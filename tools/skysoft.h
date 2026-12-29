@@ -112,6 +112,9 @@ static void mips(Tex *t) {
 #define min gmin
 #define max gmax
 #define pow gpow
+struct bvec3 { bool x, y, z; };
+static bvec3 lessThan(vec3 a, vec3 b) { return { a.x < b.x, a.y < b.y, a.z < b.z }; }
+static vec3 gmix(vec3 a, vec3 b, bvec3 k) { return vec3(k.x ? b.x : a.x, k.y ? b.y : a.y, k.z ? b.z : a.z); }
 #define mod gmod
 #define clamp gclamp
 #define step gstep
