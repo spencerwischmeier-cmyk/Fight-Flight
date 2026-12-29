@@ -103,11 +103,14 @@ const GROUND_WORDS = /* glsl */`
     N = normalize(mix(N, Ng, 0.55 * max(whole8, solid8) * wall8 * smoothstep(0.25, 1.6, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
-    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.10 + 0.40 * wetter8) * big8, 0.26 * small8 * (0.25 + 0.75 * wetter8));
-    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(4.0, 9.0 + 90.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.44, 0.56, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
-    alb = mix(alb, vec3(0.052, 0.060, 0.026) * (0.55 + 0.9 * fine), 0.85 * shelf8 * smoothstep(2050.0, 1750.0, h));
+    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.14 + 0.46 * wetter8) * big8, 0.44 * small8 * (0.25 + 0.75 * wetter8));
+    { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(5.0, 12.0 + 130.0 * max(fine - 0.44, 0.0) + metres, on9)) * smoothstep(0.41, 0.52, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
+    alb = mix(alb, mix(vec3(0.024, 0.034, 0.014), vec3(0.080, 0.080, 0.036), smoothstep(0.44, 0.60, fine)), 0.90 * shelf8 * smoothstep(2050.0, 1750.0, h));
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
     alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+    // (it is split from top to bottom, here and there by a crack as wide as a house, between those by finer ones; and from a mile off it is as rough as it is close by)
+    { float a9 = abs(drawn(side8, vec2(0.7 * wet1, 0.11), 233.0, 2600.0, y8, 2, 0.0) - 0.5), b9 = abs(drawn(side8, vec2(wet1, 0.47), 79.0, 700.0, y8, 0, 0.0) - 0.5), thin9 = max(metres, 0.8);
+      float split9 = max((1.0 - smoothstep(0.010 * thin9, 0.030 * thin9, a9)) * min(1.0, 2.4 / thin9), 0.62 * (1.0 - smoothstep(0.016 * thin9, 0.050 * thin9, b9)) * min(1.0, 1.1 / thin9)) * smoothstep(0.36, 0.52, u8 + 0.5 * (fine - 0.5)); alb *= (0.90 - 0.52 * wall8 * split9) * clamp(1.0 + 0.85 * face, 0.55, 1.6); }
     // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
     { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8; }
   }
@@ -175,22 +178,28 @@ const GROUND_WORDS = /* glsl */`
     snow = clamp(snow, 0.0, 1.0);
     if (snow > 0.004 || (w.z > 0.05 && h > 1950.0)) {
       // (what the wind has cut into it: long low ridges, one way on all the mountains; a drift is lit from one side)
-      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 210.0, dot(p, vec2(-0.60, 0.80)) / 38.0); float lw8 = lodAt(38.0), ridge8 = textureLod(uNoise, v8, lw8).g, ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.035), lw8).g, soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r;
-      float comb8 = (1.0 - 0.75 * smoothstep(0.03, 0.14, steep)) * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)) * (1.0 - 0.7 * smoothstep(0.8, 3.0, metres)); vec3 white8 = vec3(0.515, 0.540, 0.575) * (0.88 + 0.12 * (1.0 - comb8) + 0.24 * comb8 * ridge8 + 0.12 * (big - 0.5)); hush = 1.9 * comb8 * (ridge8 - ridge9) * (1.0 - smoothstep(3.0, 9.0, metres)) + (3.2 - 1.9 * calm8) * (wave8 - wave9);
-      // (and from high up long bands of it, hard and grey where the wind has swept, soft and white where it has laid it down. Round knobs of noise were cotton wool)
-      { vec2 u8 = v8 * vec2(0.33, 0.21) + vec2(0.0, 0.35 * (big - 0.5) + 0.26 * (mid - 0.5)); float even8 = calm8 * (1.0 - 0.65 * smoothstep(0.07, 0.24, steep)); float lb8 = lodAt(180.0), band8 = textureLod(uNoise, u8, lb8).g, band9 = textureLod(uNoise, u8 + vec2(0.0, 0.03), lb8).g; hush = mix(hush, 0.6 * hush + 1.2 * (band8 - band9), even8); white8 *= 1.0 - 0.13 * even8 * smoothstep(0.40, 0.68, band8); }
+      // (on the level it is ridges a hand high, seen from close by alone; on a slope it runs down, in flutes; and from high up there is only how the mountain lies under it, and where the crust is hard and where it is soft. Ridges two hundred metres long laid over
+      // the whole land from above were hair, combed: round 38)
+      vec2 v8 = vec2(dot(p, vec2(0.80, 0.60)) / 93.0, dot(p, vec2(-0.60, 0.80)) / 17.0); float lw8 = lodAt(17.0), flat8 = 1.0 - smoothstep(0.02, 0.10, steep), near8 = 1.0 - smoothstep(0.5, 1.8, metres), ridge8 = 0.5, ridge9 = 0.5; if (flat8 * near8 > 0.0) { ridge8 = textureLod(uNoise, v8, lw8).g; ridge9 = textureLod(uNoise, v8 + vec2(0.0, 0.05), lw8).g; }
+      float soft9 = max(lodAt(510.0), 3.3), wave8 = textureLod(uNoise, p / 510.0, soft9).r, wave9 = textureLod(uNoise, p / 510.0 + uSunAz * 0.022, soft9).r, soft7 = max(lodAt(170.0), 2.6), pile8 = textureLod(uNoise, p / 170.0 + 0.4, soft7).b, pile9 = textureLod(uNoise, p / 170.0 + 0.4 + uSunAz * 0.05, soft7).b;
+      float comb8 = flat8 * near8 * (1.0 - 0.8 * smoothstep(0.1, 0.4, w.z)), flute8 = smoothstep(0.16, 0.34, steep) * (1.0 - smoothstep(1.5, 5.0, metres)), run8 = flute8 > 0.0 ? drawn(side8, vec2(0.5 * wave1, 0.0), 57.0, 1300.0, y8, 1, 1.0) - drawn(side8, vec2(0.5 * wave1 + 2.2, 0.0), 57.0, 1300.0, y8, 1, 1.0) : 0.0;
+      // (hard and grey where the wind has swept, soft and white where it has laid it down: sheets of it with a torn edge)
+      float crust8 = smoothstep(0.44, 0.60, 0.50 * textureLod(uNoise, vec2(dot(p, vec2(0.80, 0.60)) / 1900.0, dot(p, vec2(-0.60, 0.80)) / 830.0) + 0.7, lodAt(830.0)).g + 0.30 * mid + 0.20 * fine);
+      vec3 white8 = vec3(0.515, 0.540, 0.575) * (1.0 + 0.10 * comb8 * (ridge8 - 0.5) + 0.12 * (big - 0.5)) * mix(vec3(1.0), vec3(0.835, 0.865, 0.905), crust8); hush = 1.5 * comb8 * (ridge8 - ridge9) + 1.5 * flute8 * run8 + (2.6 - 1.2 * calm8) * (wave8 - wave9) + (0.9 + 0.7 * crust8) * (pile8 - pile9) * (1.0 - smoothstep(6.0, 22.0, metres));
+      // (the back of a ridge is the whitest there is)
+      white8 *= 1.0 + 0.07 * max(back, 0.0) * inside;
       // glacier ice: old snow on it, cut across by cracks where it steepens, grey with rubble along its edges and at its end
       ice = smoothstep(0.10, 0.45, w.z) * smoothstep(1940.0, 1990.0, h);
       if (ice > 0.0) {
-        float bend8 = vWorld.y / 9.0 + 3.0 * mid + 0.22 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.02 + 0.30 * smoothstep(0.012, 0.09, steep) * smoothstep(0.28, 0.62, textureLod(uNoise, p / 170.0 + 0.2, lodAt(170.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 9.0;
-        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.014, 0.045, steep) * smoothstep(0.33, 0.46, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
+        float bend8 = vWorld.y / 4.2 + 2.2 * mid + 0.16 * fine + 3.0 * big, line8 = abs(fract(bend8) - 0.5) * 2.0, wide8 = 0.02 + 0.26 * smoothstep(0.004, 0.05, steep) * smoothstep(0.28, 0.62, textureLod(uNoise, p / 170.0 + 0.2, lodAt(170.0)).r), px8 = max(fwidth(vWorld.y), metres * sqrt(max(1.0 - Ng.y * Ng.y, 0.0))) / 4.2;
+        float crack8 = (1.0 - smoothstep(wide8, wide8 + 0.12 + 1.5 * px8, line8)) * (1.0 - smoothstep(0.35, 1.0, px8)) * smoothstep(0.003, 0.012, steep) * smoothstep(0.36, 0.50, textureLod(uNoise, p / 620.0 + 0.4, lodAt(620.0)).b + 0.08 * (fine - 0.5));
         float old8 = smoothstep(2750.0, 2150.0, h + 350.0 * (mid - 0.5)), dirt8 = smoothstep(0.70, 0.35, w.z) * smoothstep(0.46, 0.60, 0.6 * mid + 0.4 * fine) * smoothstep(2950.0, 2500.0, h) + old8 * smoothstep(0.52, 0.66, drawn(side8, vec2(wave1, 0.7), 120.0, 900.0, y8, 0, 0.0));
-        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), ridge8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.040, 0.15, 0.23), 0.92 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
+        vec3 ice8 = mix(white8, mix(vec3(0.36, 0.52, 0.60), vec3(0.52, 0.63, 0.68), pile8), 0.80 * old8); ice8 *= 1.0 - 0.13 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vWorld.y / 5.0 + 5.0 * mid + 9.0 * big)) * smoothstep(2900.0, 2500.0, h); ice8 *= 0.82 + 0.36 * smoothstep(0.30, 0.70, 0.5 * fine + 0.5 * textureLod(uNoise, p / 130.0 + 0.6, lodAt(130.0)).g); ice8 = mix(ice8, vec3(0.085, 0.165, 0.225), 0.88 * crack8); ice8 = mix(ice8, vec3(0.13, 0.13, 0.13) * (0.7 + 0.6 * fine), 0.8 * clamp(dirt8, 0.0, 1.0) * (1.0 - crack8));
         alb = mix(alb, ice8, ice); gloss = max(gloss, 0.25 * ice * old8); snow = mix(snow, 0.75 * (1.0 - clamp(dirt8, 0.0, 1.0)) * (1.0 - 0.8 * crack8), ice); white8 = mix(white8, ice8, ice); }
       if (calm8 * snow > 0.02) shadeAt.x = mix(shadeAt.x, textureLod(uShade, uv, 2.0).r, 0.75 * calm8 * snow);      // (and a drift has no jagged shadow)
       // (form in a wide field of it: hollows hold blue shade, backs are packed hard and pale; and down every steep one the ways of small slides, a trough with a lit side and a dark one, side by side)
       { float deep8 = smoothstep(0.12, -0.85, back) * inside; white8 *= mix(vec3(1.0), vec3(0.76, 0.86, 0.97), 0.75 * deep8 * (1.0 - ice)); hush -= 0.30 * deep8;
-        float slid8 = smoothstep(0.09, 0.17, steep) * smoothstep(0.50, 0.34, steep) * (1.0 - smoothstep(5.0, 16.0, metres)); if (slid8 > 0.01) { float s1 = drawn(side8, vec2(26.0 * (mid - 0.5), 0.91), 260.0, 2600.0, y8, 1, 0.6), s2 = drawn(side8, vec2(26.0 * (mid - 0.5) + 5.0, 0.91), 260.0, 2600.0, y8, 1, 0.6), on8 = slid8 * smoothstep(0.44, 0.62, 0.5 * big + 0.5 * mid + 0.15 * (s1 - 0.5)); hush += 3.0 * on8 * (s1 - s2); white8 *= 1.0 - 0.09 * on8 * smoothstep(0.52, 0.68, s1); } }
+        float slid8 = smoothstep(0.09, 0.17, steep) * smoothstep(0.50, 0.34, steep) * (1.0 - smoothstep(5.0, 16.0, metres)); if (slid8 > 0.01) { float s1 = drawn(side8, vec2(26.0 * (mid - 0.5), 0.91), 260.0, 2600.0, y8, 1, 0.6), s2 = drawn(side8, vec2(26.0 * (mid - 0.5) + 5.0, 0.91), 260.0, 2600.0, y8, 1, 0.6), on8 = slid8 * smoothstep(0.52, 0.66, 0.5 * big + 0.5 * mid + 0.15 * (s1 - 0.5)); hush += 1.8 * on8 * (s1 - s2); white8 *= 1.0 - 0.09 * on8 * smoothstep(0.52, 0.68, s1); } }
       // (edges: crisp near by, torn by stones)
       alb = mix(alb, white8, snow); rocky *= 1.0 - snow; N = normalize(mix(N, normalize(mix(Ng, Nc8, 0.35 * calm8) + vec3(uSunAz.x, 0.0, uSunAz.y) * hush * 0.55 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.10), snow * (1.0 - roof)));
       // (single grains flash, near by and toward the sun)
@@ -225,7 +234,7 @@ export const dry = glsl => ({ ...glsl, ground: GROUND_WORDS.replaceAll('SHORE_M'
 
 // ---- the ways avalanches take through the woods: 1 in the middle of one, 0 beside it; each wider toward its end, where it has thrown down what it brought
 const TQ = 480, trackNear = new Map();
-for (const t of TRACKS) { let x = t[0] * 10, z = t[1] * 10; const n = t.length / 2 - 1; for (let i = 1; i <= n; i++) { const dx = t[i * 2] * 10, dz = t[i * 2 + 1] * 10, w0 = 24 + 34 * ((i - 1) / n), w1 = 24 + 34 * (i / n), R = w1 + 50; for (let j = Math.floor((Math.min(z, z + dz) - R) / TQ); j <= (Math.max(z, z + dz) + R) / TQ; j++) for (let k = Math.floor((Math.min(x, x + dx) - R) / TQ); k <= (Math.max(x, x + dx) + R) / TQ; k++) { const o = j * 1000 + k; if (!trackNear.has(o)) trackNear.set(o, []); trackNear.get(o).push([x, z, dx, dz, w0, w1]); } x += dx; z += dz; } }
+for (const t of TRACKS) { let x = t[0] * 10, z = t[1] * 10; const n = t.length / 2 - 1; for (let i = 1; i <= n; i++) { const dx = t[i * 2] * 10, dz = t[i * 2 + 1] * 10, w0 = 36 + 58 * ((i - 1) / n), w1 = 36 + 58 * (i / n), R = w1 + 50; for (let j = Math.floor((Math.min(z, z + dz) - R) / TQ); j <= (Math.max(z, z + dz) + R) / TQ; j++) for (let k = Math.floor((Math.min(x, x + dx) - R) / TQ); k <= (Math.max(x, x + dx) + R) / TQ; k++) { const o = j * 1000 + k; if (!trackNear.has(o)) trackNear.set(o, []); trackNear.get(o).push([x, z, dx, dz, w0, w1]); } x += dx; z += dz; } }
 export const trackAt = (x, z) => {
   const list = trackNear.get(Math.floor(z / TQ) * 1000 + Math.floor(x / TQ)); if (!list) return 0; let k = 0; const n = 26 * noise(x / 130, z / 130 + 3) + 12 * noise(x / 45 + 8, z / 45);
   for (let i = 0; i < list.length; i++) { const q = list[i], dx = q[2], dz = q[3], a = x - q[0], b = z - q[1], t = clamp((a * dx + b * dz) / (dx * dx + dz * dz), 0, 1), e = a - dx * t, f = b - dz * t, d = Math.sqrt(e * e + f * f) + n, w = q[4] + (q[5] - q[4]) * t, v = smooth(w + 9, w - 9, d); if (v > k) k = v; } return k;
@@ -241,19 +250,20 @@ const wayAt = (x, z) => { const j = Math.floor((z + 20480) / 160), k = Math.floo
 export function lying(S = {}) {
   const tracks = S.tracks !== false, shore = S.shore ?? (() => -999), bare = S.bare ?? (() => 0), icy = S.ice ?? (() => 0);
   // how thick the woods are there, 0 to 1
-  const woods = (x, z, h, slope) => {
+  let swept = 0;      // (how much of an avalanche's way the place last asked for is)
+  const woods = (x, z, h, slope) => { swept = 0;
     const n = noise(x / 1700 + 3, z / 1700), m = noise(x / 310, z / 310 + 5), line = TREE_LINE + 170 * n + 110 * m; if (h > line + 30) return 0;
-    const steep = 2.02 - 0.42 * smooth(1100, 1900, h); let k = smooth(line + 40, line - 150, h) * smooth(steep + 0.16, steep - 0.30, slope + 0.42 * m - 0.60 * noise(x / 900 + 5, z / 900 + 2) + 0.30 * noise(x / 120 + 7, z / 120));      // (firs hold on where one has to climb with one's hands)
+    const steep = 2.02 - 0.42 * smooth(1100, 1900, h); let k = smooth(line + 40, line - 150, h) * smooth(steep + 0.16, steep - 0.30, slope + 0.42 * m - 0.60 * noise(x / 900 + 5, z / 900 + 2) + 0.30 * noise(x / 120 + 7, z / 120) + 0.24 * noise(x / 47 + 3, z / 47));      // (firs hold on where one has to climb with one's hands)
     if (k <= 0) return 0;
     const s = shore(x, z); if (s > -14) return 0; k *= smooth(-14, -60, s);
     // (the floor of a valley is meadow with a wood here and there; on the slopes there are clearings)
     k *= Math.max(smooth(0.13, 0.30, slope + 0.10 * m), smooth(0.02, 0.18, noise(x / 640 + 9, z / 640) + 0.4 * m)); k *= 1 - (0.95 - 0.75 * smooth(0.35, 0.65, slope)) * smooth(0.20, 0.34, noise(x / 520 + 31, z / 520 + 8) + 0.25 * m);
-    if (tracks && k > 0) k *= 1 - 0.97 * trackAt(x, z); return k * (1 - bare(x, z));
+    swept = tracks && k > 0 ? trackAt(x, z) : 0; k *= 1 - 0.97 * swept; return k * (1 - bare(x, z));
   };
   const ground = (x, z, h, slope, out) => {
     const m = noise(x / 90, z / 90), ice = h > 1960 ? icy(x, z) : 0; if (ice > 0.02) { out[2] = ice; out[3] = (1 - ice) * 0.7; out[1] = (1 - ice) * 0.3; return out; }
     const rock = smooth(1.02 - 0.16 * smooth(1700, 1930, h), 1.40 - 0.18 * smooth(1700, 1930, h), slope + 0.30 * m + (h > 1950 ? 0.12 : 0)), s = shore(x, z), wood = woods(x, z, h, slope), gravel = smooth(-30, -9, s + 34 * m - 26 * smooth(-0.05, 0.3, noise(x / 380, z / 380 + 11)) + 12);
-    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m));      // (no grass over 1,940 m: what the four weights call so up there is ice)
+    const high = Math.max(smooth(1800, 2150, h + 260 * noise(x / 420, z / 420)), smooth(1870, 1930, h)), stones = Math.max(gravel, high, smooth(0.62, 1.0, slope + 0.45 * noise(x / 260 + 2, z / 260)) * smooth(1000, 1700, h + 300 * m), 0.75 * smooth(0.55, 0.95, swept + 0.5 * m));      // (no grass over 1,940 m: what the four weights call so up there is ice)
     const t = h < 2500 ? trod(x, z) : 0; if (t > 0.02) { out[1] = 0.45 * t; out[3] = 0.55 * t; out[2] = 1 - t; return out; }      // (gravel and cinders: what is rock on level ground, for the shader)
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };

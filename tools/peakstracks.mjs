@@ -14,7 +14,7 @@ for (let z = -19000; z < 19000; z += 190) for (let x = -19000; x < 19000; x += 1
   if (bad || line.length < 4 || trees < 9) continue; got.push({ line, trees, bowl, drop: h - height(px, pz) });
 }
 got.sort((a, b) => b.trees * Math.min(b.bowl, 40) - a.trees * Math.min(a.bowl, 40)); const out = [];
-for (const g of got) { if (out.length >= 110) break; if (out.some(o => o.line.some(p => g.line.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 330)))) continue; out.push(g); }
+for (const g of got) { if (out.length >= 170) break; if (out.some(o => o.line.some(p => g.line.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 270)))) continue; out.push(g); }
 const text = out.map(g => { const p = g.line.map(v => v.map(w => Math.round(w / 10))); return '  [' + p.map((v, i) => (i ? [v[0] - p[i - 1][0], v[1] - p[i - 1][1]] : v).join(',')).join(',') + ']'; }).join(',\n');
 fs.writeFileSync(path.join(import.meta.dirname, '../src/areas/peaks-tracks.js'), `// Written by tools/peakstracks.mjs: the ways avalanches take through the woods. Tens of metres: where each begins, and then from point to point
 export const TRACKS = [\n${text},\n];\n`);
