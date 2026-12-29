@@ -49,6 +49,8 @@ const GREAT = {
     const weak = [], v = new THREE.Vector3(); for (const p of S.PARTS) { const m = cars[p.half]; if (p.kind === 'turret') { list.push([P.house, on(p.half, M(...p.at))], [P.barrels, on(p.half, M(p.at[0], p.at[1] + 1.2, p.at[2], 0.3))]); } if (p.kind === 'radar') list.push([P.arm, on(p.half, M(...p.at))]); const n = { turret: 'Guns', launcher: 'Launchers', radar: 'Signal arms', engine: 'Engines' }[p.kind]; if (n) weak.push([n, v.fromArray(p.at).applyMatrix4(m).toArray()]); }
     weak.push(['The great gun', v.set(0, 0, -S.MUZZLE * 0.55).applyMatrix4(gun).toArray()]); return { list, weak };
   },
+  // (a place that is fought over: the listening post in the snow with its two domes)
+  async farwatch() { const S = await src('hideout-station-shape.js'), turn = M(0, 0, 0, 0, Math.PI / 2), p = S.PLAN.map(([what, x, z]) => ({ what, x, z, y: 0 })), D = p.filter(q => q.what === 'dome'), m = p.find(q => q.what === 'mast'); return { list: [[S.buildStation(p), turn], [S.buildMast(), turn.clone().multiply(M(m.x, 0, m.z))], [S.buildShells(D), turn]], most: 26000, weak: [['Two radar domes', [D[0].z, 12.5, -D[0].x]], ['Two radar domes', [D[1].z, 12.5, -D[1].x]], ...p.filter(q => q.what === 'gun').map(q => ['Guns', [q.z, 4, -q.x]]), ...p.filter(q => q.what === 'launcher').map(q => ['Launchers', [q.z, 4, -q.x]])] }; },
   async morrow() { const V = await src('carrier-shape.js'); return { list: [[V.buildCarrierHull(false), I]], weak: [], most: 9000, edges: 3200 }; },
 };
 // (the train's body in one piece: `aCar` says whose each corner is)

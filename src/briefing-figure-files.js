@@ -71,4 +71,5 @@ export const FIGURES = {
   'site-missile': 'art/holo-site-missile-3b73e468.bin',
   'site-radar': 'art/holo-site-radar-7dce07e0.bin',
   'site-fuel': 'art/holo-site-fuel-599881bd.bin',
+  'farwatch': 'art/holo-farwatch-f4e1e9ae.bin',
 };

@@ -22,7 +22,7 @@ import { installDive, veil, W as SW, H as SH } from './briefing-dive.js';
 import { lightGround } from './briefing-sky.js';
 import { TableGround, mat, GLOW, wrap } from './briefing-ground.js';
 import { BriefingRoom } from './briefing-room.js';
-import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing } from './briefing-marks.js';
+import { COLOUR, ribbons, flightOf, domeOf, ringOf, burstOf, stormOf, lampsOf, siteShape, siteLook, warmers, ease, wayOf, sitesOf, kindOf, greatOf, figuresOf, hangs, facing, spotOf_ } from './briefing-marks.js';
 import { want as wantFigures, work as workFigures, figure, giveBack } from './briefing-figures.js';
 
 // who says a line, as it stands before the words
@@ -120,7 +120,7 @@ export function installTable({ renderer, world, post }) {
         if (stem) { stem.scale.y = Math.max(0.001, g.position.y - Math.max(0, ground.ready ? ground.height(g.position.x, g.position.z) * K() * u.uRise.value : 0)); }
         g.scale.setScalar((1 + 0.6 * (1 - k) * (1 - k)) * clamp(0.5 + eye.d * 0.45, 0.9, 2) * (1 + 0.22 * (m.big = (m.big ?? 0) + ((m.line === line && !over ? 1 : 0) - (m.big ?? 0)) * 0.05))); if (g.userData.bends && !q.round) { const L = w.all, G = g.scale.x; g.userData.lies((x, o) => { const a = f * L + x, b = clamp(a, 0, L); along(w, b / L, o, dir2); if (a !== b) o.addScaledVector(dir2.normalize(), a - b); }, G); } g.userData.show(k * show);          // (the further off the eye, the larger what flies: from far they were specks)
         g.userData.seen = m.k = show; if (m.run) m.run.value = f * show || -1; });
-      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]); hang(m, c, col, add);
+      if (q.name) name(m, q.name, [{ g, up: g.userData.unit * 0.22 }]);
     }
     if (c.ring) { const r = c.ring.r * K(), g = ringOf(r, col, u, -1, m.side === 'foe' ? 0.05 : 0.025); place(c.ring.at[0], c.ring.at[1], 0, g.position); g.position.y = 0.004;
       const over = c.ring.on && flights.get(c.ring.on);
@@ -140,6 +140,7 @@ export function installTable({ renderer, world, post }) {
         add(g, (k, age) => { dark[i] = g.hurt ?? 0; g.visible = !real; if (real) return; g.material.uniforms.uOn.value = k; const q = s * 0.4; g.scale.set(q, q * Math.max(0.02, ease(age * 1.8)), q); if (kind === 'radar') g.rotation.y = T.value * 1.1; g.material.uniforms.uHurt.value = dark[i]; }); });
       add(new THREE.Object3D(), k => { if (!real && n++ % 15 === 0 && (real = sitesOf(c.sites.map(([kind], i) => [kind, P[i], turned[i]]), s, col, u))) { m.parts.at(-1).g.add(real); real.userData.tops.forEach((h, i) => { spots[i].y = P[i].y + h * 0.8; }); } if (real) real.userData.set(k, dark); });
       if (c.name) name(m, c.name, spots); }
+    hang(m, c, col, add);
     if (c.note && c.at && !(hot.test(c.note) && greatOf(plan, mid_())?.stays)) name(m, c.note, [stand(c.at[0], c.at[1], (c.h ?? 0) + (c.h > 400 ? 0 : 60))]);
     if (c.tag) tagged.add(c.tag);
     if (c.strike) strike(m, c.strike, col, add);
@@ -156,7 +157,7 @@ export function installTable({ renderer, world, post }) {
   // The one it is all about (greatOf, src/briefing-marks.js): large over its place, from the first cue that has it on; a rival's or a great foe's stays, another's goes with the words about it. It comes as soon as its file is here.
   let great = null; const mid_ = () => (telling ? null : id), hot = /gun|engine|radar|plate|furnace|crane|launcher|turret/i;
   const long_ = G => G.size / Math.max(1, figure(G.name)?.wide ?? 1);      // (what is wider than long is measured by its wings)
-  function placeOf_(G) { if (G.at) return G.at; const c = G.cues[0], q = c.units, p = place(q.at[0] + (q.to[0] - q.at[0]) * 0.3, q.at[1] + (q.to[1] - q.at[1]) * 0.3), side = G.stays ? 0 : G.size * 0.62; if (side) { const a = want.yaw * Math.PI / 180, right = p.x * Math.cos(a) - p.z * Math.sin(a) > 0.25 ? -1 : 1; p.x += Math.cos(a) * side * right - Math.sin(a) * 0.05; p.z += -Math.sin(a) * side * right - Math.cos(a) * 0.05; } const r = Math.hypot(p.x, p.z), R = 1 - G.size * 0.42; if (r > R) p.multiplyScalar(R / r); const land = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value; let low = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) low = Math.max(low, land(p.x + i * G.size * 0.15, p.z + j * G.size * 0.15)); G.low = land(p.x, p.z); return G.at = p.setY(Math.max(low + 0.035, (q.h > 400 ? sky(q.at[0], q.at[1], q.h).y : 0) + 0.05, 0.10)); }
+  function placeOf_(G) { if (G.at) return G.at; const c = G.cues[0], q = spotOf_(c), p = place(q.at[0] + (q.to[0] - q.at[0]) * 0.3, q.at[1] + (q.to[1] - q.at[1]) * 0.3), side = G.stays ? 0 : G.size * 0.62; if (side) { const a = want.yaw * Math.PI / 180, right = p.x * Math.cos(a) - p.z * Math.sin(a) > 0.25 ? -1 : 1; p.x += Math.cos(a) * side * right - Math.sin(a) * 0.05; p.z += -Math.sin(a) * side * right - Math.cos(a) * 0.05; } const r = Math.hypot(p.x, p.z), R = 1 - G.size * 0.42; if (r > R) p.multiplyScalar(R / r); const land = (x, z) => Math.max(0, heightAt(plan.centre[0] + x / K(), plan.centre[1] + z / K())) * K() * u.uRise.value; let low = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) low = Math.max(low, land(p.x + i * G.size * 0.15, p.z + j * G.size * 0.15)); G.low = land(p.x, p.z); return G.at = p.setY(Math.max(low + 0.035, (q.h > 400 ? sky(q.at[0], q.at[1], q.h).y : 0) + 0.05, 0.10)); }
   function hang(m, c, col, add) {
     const G = plan && greatOf(plan, mid_()); if (!G || !G.cues.includes(c) || great || telling) return; const o = new THREE.Object3D(); let g = null, born = 0; great = { G, m, get g() { return g; } };
     const calls = [], begin_ = age => { placeOf_(G); g = hangs(G.name, col, u, { at: G.at, low: G.low, size: long_(G), face: G.face ??= want.yaw * Math.PI / 180 }); if (!g) return; born = age; o.add(g); o.traverse(q => { q.layers.mask = 1; }); for (const w of g.userData.weak) { const n = { c: { weak: 1 }, dim: 1, off: 0, age: 9, parts: [], names: [], side: 'goal', line: m.line, born: clock, k: 0 }; calls.push(n); marks.push(n); name(n, w.name, w.anchors.map(a => ({ g: a, up: 0 }))); n.names[0].weak = true; } };
