@@ -81,14 +81,37 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 55: Three Steps (STEPS)
 Object.assign(LINES_FIVE, {
-  a55Brief1: a('Three dams, Ember One, and four villages below them.'),
-  a55Brief2: a('Nothing of yours may hit the walls.'),
+  a55Brief1: a('Three dams, and four villages below them. The Charter would sooner blow them up than lose them.'),
+  v55Brief2: v('There are charges along the crests. They go off one after another. Somebody has a clock beside his telephone.'),
+  a55Brief3: a('The gun, and only the gun. In over the water, level with the crest. Nothing may hit the walls.'),
+  a55Go: a('First Step, Ember One. Over the wall, turn above the lake, and come back level.', 'quiet, exact'),
+  v55Clock: v('Do you hear it? That is an alarm clock. A cheap one. He has it beside the telephone.', 'very quiet'),
+  a55First: a('One. The lake can have it.', 'quiet, satisfied'),
+  w55Neat: w('I would clap, but I am holding my breath.', 'whispering, cheerful'),
+  w55Blast: w('That was a charge. The wall is still there. Tell me the wall is still there.', 'shaken'),
+  a55Wall: a('Not at the wall, Ember One. There are people under it.', 'quick, quiet'),
+  a55Last: a('That wall will not stand another one.', 'very serious'),
+  a55One: a('The First Step stands. The next is five kilometres up the valley.'),
+  v55Boat: v('This one is not on land. I hear water, and a small engine. He sits on the lake, in the mist.', 'listening'),
+  v55Lamp: v('He shows a lamp before each one, to warn his own people. Look for it on the water.', 'soft'),
+  e55Boat: e('He is over the lake! He has seen the lamp! Fire them, fire the next one!', 'a man in a boat, panicking'),
+  a55Boat: a('Nobody is left at the telephone. The rest of them are only boxes now.', 'relieved, dry'),
+  w55Jets: w('Fighters. Of course. Just when somebody has to hold still.', 'annoyed'),
+  a55Two: a('The Second Step stands. One more, the highest, with Overwater right at its foot.'),
+  v55Wasp: v('The last one hangs before the wall like a wasp before a window. Whoever misses him hits the window.'),
+  a55Along: a('Along the wall, Ember One. Never at it.', 'exact'),
+  e55Heli: e('Stay close to the wall! Closer! He will not dare!', 'a man in a helicopter, frightened'),
+  w55Bee: w('No more wasp. And not a crack in the window.', 'relieved, laughing'),
+  a55Three: a('All three stand. You may breathe again, Ember One.'),
+  a55Free: a('Now they send bombers for it, over the glacier. Missiles are free again.', 'brisk'),
+  v55Bombers: v('They were told that nobody lives below the wall. I am telling them now. They do not answer.', 'sad, quiet'),
+  a55Win: a('Four villages are having breakfast, and do not know why the windows shook.', 'warm, dry'),
 });
 
 // ======================================================================== 56: The Flood (STEPS)
 Object.assign(LINES_FIVE, {
-  a56Brief1: a('The Third Step will not hold.'),
-  a56Brief2: a('Be in front of the water, and stay there.'),
+  a56Brief1: a('There was one more charge, Ember One. Deep in the Third Step, where nobody could see it.'),
+  a56Brief2: a('Two dams stand below it, and both their lakes are full.'),
 });
 
 // ======================================================================== 57: Nine Bells (BELLS)

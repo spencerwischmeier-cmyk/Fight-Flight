@@ -404,12 +404,12 @@ export class World {
     const a = w.texture.image.data, k00 = (1 - tx) * (1 - tz) / 255, k10 = tx * (1 - tz) / 255, k01 = (1 - tx) * tz / 255, k11 = tx * tz / 255;
     const cov = a[i00 * 4] * k00 + a[i10 * 4] * k10 + a[i01 * 4] * k01 + a[i11 * 4] * k11;
     if (cov < (this.cloudBillow > 0.84 && L.cloudFill < 0.31 ? 0.035 : 0.004)) return 0;      // (BARE in shaders.js)
-    const g = a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11, hr = h / Math.max(g, 0.04);
+    const g = a[i00 * 4 + 1] * k00 + a[i10 * 4 + 1] * k10 + a[i01 * 4 + 1] * k01 + a[i11 * 4 + 1] * k11 + (this.field.uCloudSea?.value.w > 0.5 ? (a[i00 * 4 + 2] * k00 + a[i10 * 4 + 2] * k10 + a[i01 * 4 + 2] * k01 + a[i11 * 4 + 2] * k11) / 255 : 0), hr = h / Math.max(g, 0.04);
     if (hr >= 1) return 0;
     const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
-    const T = this.field.uCloudSea?.value.w > 0.5, n = T ? this._shape((0.5850 * x - 0.4110 * y + 0.6991 * z) * S + wind.x, (0.7351 * x + 0.6330 * y - 0.2430 * z) * S + wind.y, (-0.3426 * x + 0.6561 * y + 0.6725 * z) * S + wind.z) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
+    const T = this.field.uCloudSea?.value.w > 0.5, n = T ? this._aslant(x, y, z, S, wind) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : Math.min(0.13 * Math.min(1, Math.max(0, 1.02 - n[1] - 0.35 * cov)), 0.3 * g), hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
     if (hh < 0) return 0;
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
@@ -429,6 +429,12 @@ export class World {
     const up = Math.max(y - low, 0), qx = x - 0.295 * up - gone.x, qz = z - 0.123 * up - gone.y, wide = r + 125 + 0.3 * r, x1 = Math.floor((qx + wide) / 128 + 0.5), z1 = Math.floor((qz + wide) / 128 + 0.5);
     for (let j = Math.floor((qz - wide) / 128 - 0.5); j <= z1; j++) for (let i = Math.floor((qx - wide) / 128 - 0.5); i <= x1; i++) { const k = ((j & M) * N + (i & M)) * 4; if (d[k] > 1 && y - r < low + Math.max(d[k + 1] / 255, 0.04) * 5000 + 600) return true; }
     return false;
+  }
+
+  // ...as a sea of cloud reads it (aslant() in shaders.js)
+  _aslant(x, y, z, S, w) {
+    const a = 0.5850 * x - 0.4110 * y + 0.6991 * z, b = 0.7351 * x + 0.6330 * y - 0.2430 * z, c = -0.3426 * x + 0.6561 * y + 0.6725 * z;
+    return this._shape((a + 110 * Math.sin(b * 0.0041)) * S + w.x, (b + 110 * Math.sin(c * 0.0041 + 1.7)) * S + w.y, (c + 110 * Math.sin(a * 0.0041 + 3.1)) * S + w.z);
   }
 
   // One blended sample of the big cloud-shape noise, wrapping round at the edges.

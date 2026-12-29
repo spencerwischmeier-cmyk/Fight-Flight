@@ -20,7 +20,7 @@ import { THINAIR, ThinAir } from './mission-thinair.js';
 import { BORE, Stub as Bore } from './mission-stubs5.js';
 
 // ---- 45 Three Steps: STEPS
-import { STEPS, Stub as Steps } from './mission-stubs5.js';
+import { STEPS, Steps } from './mission-steps.js';
 
 // ---- 46 The Flood: STEPS
 import { FLOOD, Stub as Flood } from './mission-stubs5.js';

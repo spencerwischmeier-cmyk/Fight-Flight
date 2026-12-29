@@ -1005,7 +1005,7 @@ export class Combat {
   _form(f, place, dt) {
     if (this.ground) {          // (a hill, a wall of the fjord or an iceberg between him and his place: over it. Looked for seven times a second)
       const G = this.ground, v = f.vel;
-      if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 1500 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
+      if (this.now >= f.landAt || f.landAt > this.now + 0.2) { f.landAt = this.now + 0.14; f.landOn = f.pos.y > 4200 ? 0 : Math.max(0, G(f.pos.x + v.x * 0.7, f.pos.z + v.z * 0.7), G(f.pos.x + v.x * 1.5, f.pos.z + v.z * 1.5), G(f.pos.x + v.x * 2.6, f.pos.z + v.z * 2.6)); }
       if (place.y < f.landOn + 62) place.y = f.landOn + 62;
     }
     // The sky is clear and he is back in his place beside a player who flies steadily: one slow roll all the way round, a little up and out for
@@ -1404,7 +1404,7 @@ export class Combat {
       b.vel.multiplyScalar(Math.exp(-b.drag * dt));
       b.pos.addScaledVector(b.vel, dt);
       b.quat.premultiply(_q.setFromAxisAngle(b.axis, b.rate * dt));
-      const land = G && b.pos.y < 1200 ? G(b.pos.x, b.pos.z) : 0, down = b.pos.y < land + 1;
+      const land = G && b.pos.y < 4200 ? G(b.pos.x, b.pos.z) : 0, down = b.pos.y < land + 1;
       if (down || b.age >= b.life) {
         b.alive = false; this.trails.close(b.ribbon); b.ribbon = -1;
         if (down && land > 0) this._spawn('spark', b.pos, 0, 6, 0, 0.25, 3, 7); else if (down) { _a.copy(b.pos).setY(2.5); this._spawn('spout', _a, b.vel.x * 0.15, 19, b.vel.z * 0.15, 1.15, 1.4, 5); }          // (each a small splash of its own)
@@ -2638,7 +2638,7 @@ export class Combat {
   // soot: how much of the smoke there is that stays (a depot has a column of its own)
   explode(pos, k = 1, soot = 1) {
     this.emit('explode', pos, k);
-    const over = this.floorNow === 0 && this.ground && pos.y < 1200; if (over) this._floorAt(pos);          // (its smoke fades out at the ground: see Sprites)
+    const over = this.floorNow === 0 && this.ground && pos.y < 4200; if (over) this._floorAt(pos);          // (its smoke fades out at the ground: see Sprites)
     if (k > 1.15 && pos.y - this.floorNow < 55 * k && pos.y > this.floorNow - 12) this.scars.ring(pos, this.floorNow, 105 * k);
     const far = pos.distanceToSquared(this.player.pos), few = k < 0.6 || far > 36e6, some = few ? 0.55 : 1, go = this._wayOf(pos, _go), v = go.w;
     if (PICTURES.burst) {
@@ -2752,7 +2752,7 @@ export class Combat {
         if (w) { w.rx = p.vel.x * 0.05; w.ry = p.vel.y * 0.05; w.rz = p.vel.z * 0.05; }
       }
       if (p.kind === 'wreck' && !p.down) {
-        const land = this.ground && p.pos.y < 1500 ? Math.max(0, this.ground(p.pos.x, p.pos.z, p.pos.y)) : 0;
+        const land = this.ground && p.pos.y < 4200 ? Math.max(0, this.ground(p.pos.x, p.pos.z, p.pos.y)) : 0;
         if (p.pos.y < land + 3) {          // (it has come down: it burns where it lies, and the camera stays on that)
           const cliff = land - p.pos.y > 18;          // (against the side of a cliff it stops there)
           p.down = true; if (!cliff) p.pos.y = land + 3; p.vel.set(0, 0, 0); this.ribbons.close(p.ribbon); p.ribbon = -1;
