@@ -397,7 +397,7 @@ void main() {
         if (!below && t < plain && t > farT && od < 21.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * max(uShake.z * 0.75, 0.8 * smoothstep(3000.0, 8000.0, t))); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
         od += odFar;
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
-      float dim = od * dim1, sun = ph0 * exp(-dim * (1.0 - 0.55 * mild1)) + ph1 * exp(-dim * 0.30) + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
+      float dim = od * dim1, sun = ph0 * (1.0 - 0.65 * mild1 * toward) * exp(-dim * (1.0 - 0.55 * mild1)) + ph1 * exp(-dim * 0.30) + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
       float mass = saturate(w.g * 2.5 - 0.55);      // (a great cloud's face is one broad thing: shallower folds than a small heap has, and light thrown back into them from all that is lit across from them)
       sun *= 1.0 - (fold1 * (1.0 - 0.25 * lod) * (1.0 - 0.20 * uDrift.z * mass) + 0.42 * sunward) * (1.0 - smoothstep(0.48, 0.86 + 0.12 * soft1 - 0.04 * sunward, sd.z));      // (the folds between billows get less of the sun and keep the sky's blue)
       // (a cloud's thin outer hundred metres have little in them to throw the light about: bright only toward the sun. All alike, every rim was a hard white line)
