@@ -24,6 +24,12 @@ export default T => {
       }
       if ((voice -= dt) <= 0) { voice = 1.7; T.play('skim', { gain: 0.4, rate: 0.9 + 0.15 * Math.random() }); }
     },
+    glow(S, cam, now) {          // the water it cuts: two torn fans that rise beside it, the white under the ski, and the line it leaves. (It rides with him: at this speed what is really thrown up is behind the eye before it is seen)
+      const f = T.f, h = high(), v = on ? clamp((13 - h) / 7, 0, 1) * clamp(f.speed / 240, 0.3, 1.1) : 0; if (v <= 0.02) return; const l = Math.hypot(f.forward.x, f.forward.z) || 1, fx = f.forward.x / l, fz = f.forward.z / l, rx = -fz, rz = fx, sea = f.pos.y - h, was = S.floor, day = 0.55 + 0.45 * Math.min(1, T.C.jet?.far?.uFireK?.value ?? 1); S.floor = -1;
+      for (let i = 0; i < 10; i++) { const s = i & 1 ? -1 : 1, j = i >> 1, n = now * 3.1 + j * 0.2 + (i & 1) * 0.1, t = n % 1, out = (0.7 + 7.5 * t) * s, back = -2.5 + 15 * t, tall = (0.35 + 1.5 * Math.sin(3.14 * Math.min(1, t * 1.15 + 0.1))) * v; _a.set(f.pos.x - fx * back + rx * out, sea + 0.5 + tall * 1.25, f.pos.z - fz * back + rz * out); S.add(_a, 0.5 + 1.5 * t, 0, 0, 0, 0.5 * (1 - t) * v, i * 0.31 + Math.floor(n) * 0.77, 5, day); S.streak(-fx * 3.2 + rx * s * 1.7, 0.9 * (1 - 1.6 * t), -fz * 3.2 + rz * s * 1.7); }
+      for (let i = 0; i < 4; i++) { const back = 1 + 6 * i; _a.set(f.pos.x - fx * back, sea + 0.5, f.pos.z - fz * back); S.add(_a, 0.7 + 0.35 * i, 0, 0, 0, (0.5 - 0.08 * i) * v, Math.floor(now * 11 + i * 0.4) * 0.37 + i, 5, day); S.streak(-fx * 4.5, 0, -fz * 4.5); }
+      S.floor = was;
+    },
     get riding() { return on; },
   };
 };
