@@ -211,6 +211,8 @@ float notLess(float d, vec3 q, vec4 w) { return w.r > 0.36 && d < 0.42 * uDrift.
 // (the looks toward the light take the sway of the place they start from, sway1: its sines were a fourteenth of the whole march, and a few hundred metres on they are nearly the same)
 vec2 sway1; vec2 leaned(vec3 q) { return q.xz - LEAN * max(q.y - CLOUD_BASE - look.x, 0.0) + sway1; }
 float graze1 = 0.0, low1 = 0.0;      // (low1: how low it is, whichever way one looks: from three kilometres on the first look is a coarser one everywhere, or a far wall was strewn with lit crumbs. a low sun from the side: it only grazes the knobs, and read as fine as they are it lit their tips one by one: a bank grown over with orange lichen. Then the first look is a coarser one)
+// how far the eye has come up into a deck from under it: 0 all of its light is that of an underside, 1 all of it is the open kind's (asked for where it is used, and not carried along)
+#define INTO (look.w > 0.0 ? smoothstep(-120.0, 300.0, uCamPos.y - CLOUD_BASE - look.x) : 0.0)
 float slant = 0.0;      // (which way the cloud's side leans here, by how much lower it stands some way toward the light: over 0 it faces it. Known from the same looks. Round 37: a storm's towers had no light side)
 float lightDepth(vec3 p, vec4 w, float lod, float scale, float j, vec3 off) {
   float here = w.g; slant = 0.0;
@@ -331,7 +333,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
   // stretch counts for no more than the part of it that lies in the layer. So all rays through a thin bank cross as much of it as they should, whatever
   // place they began at: with the whole march shifted by one uneven bit, thin mist was a wood of little fir trees until many frames had been blended.
   // (and in the mist on the sea, from its top down, a few rays more with every metre: in there all is grey and the finer looks found nothing: 65 reads a pixel. And high sunlight on far cloud)
-  bool below = look.z > 0.33 && uWall < 0.5 && ro.y < low + (MIST ? uCeiling * (0.15 + 0.65 * jitter) : 420.0 * fract(jitter * 13.0) - 120.0);      // (round 39: into a deck too a few rays more with every metre. All at once, at the height of its foot, the whole sky went from pale to dark between two frames, every time he climbed through it)
+  bool below = look.z > 0.33 && uWall < 0.5 && ro.y < low + (MIST ? uCeiling * (0.15 + 0.65 * jitter) : look.w > 0.0 ? 300.0 : 0.0);      // (round 39: a deck has both kinds of light for some four hundred metres round its foot, the one giving way to the other: INTO. All at once the whole sky went from pale to dark between two frames, every time he climbed through it; by the dice, as in the mist, it was knitted)
   float plain = 7000.0 + 5000.0 * jitter + (uSunDir.y > 0.3 ? 0.0 : 6e4 * (1.0 - smoothstep(low + uCeiling - 400.0, low + uCeiling + 1200.0, ro.y)));      // (by a low sun only from above their tops: there the map's own heights, one slope lit and the next in shade, say more than looks through noise too coarse to see)
  
   bool deck = look.z > 0.33 && !MIST; float base1 = look.w <= 0.0 && !MIST ? 2.6 * (1.0 - smoothstep(600.0, 2600.0, ro.y - low)) : 0.0;      // (the day's haze lies under the clouds and as high as their feet: miles off those fade into it. Dark to the last, they ended over the bright horizon in a line cut with a knife)
@@ -385,10 +387,13 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       if (od < 0.0 || (held < 0.5 && T > 0.55 + 0.27 * far4)) {
         float scale = 1.0 + t * 0.0002; sway1 = lean1 - p.xz + LEAN * max(p.y - low, 0.0);
         // (from under a deck: what light there is has come down through it, and the map alone knows how much of it lies that way. Two looks at the map in place of ten and more at map and noise)
-        if (below || t > plain) { od = lightDown(p, w, 0.88 + 0.24 * turn) * (1.35 - 0.7 * sd.z); odFar = 0.0; held = LIGHT_HOLD; if (!below) od *= clamp(1.0 - 9.0 * ridge - 0.8 * aside, 0.25, 2.2); }
-        else { od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = max(max(LIGHT_HOLD, 2.0 * far4), floor(2.4 * soft1 + 2.0 * (soft1 - dense1))); }      // (close by the strides are short, so an answer serves three of them; right before the eye, where the light is one grey, four)
-        if (!below && t < plain && t > farT && od < 21.0 && uWall * t < 6000.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * max(uShake.z * 0.75, 0.8 * smoothstep(3000.0, 8000.0, t))); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
-        od += odFar;
+        float up1 = below ? INTO : 1.0, down2 = 0.0; if (t > plain) up1 = min(up1, 0.0);
+        if (up1 < 1.0) { down2 = lightDown(p, w, 0.88 + 0.24 * turn) * (1.35 - 0.7 * sd.z); if (up1 <= 0.0) odFar = 0.0; held = LIGHT_HOLD; if (!below) down2 *= clamp(1.0 - 9.0 * ridge - 0.8 * aside, 0.25, 2.2); }
+        if (up1 > 0.0) {
+          od = lightDepth(p, w, lod, scale, 0.42 + 0.16 * turn + 0.35 * uShake.z * (turn - 0.5), jit * 6.0); held = max(max(LIGHT_HOLD, 2.0 * far4), floor(2.4 * soft1 + 2.0 * (soft1 - dense1)));      // (close by the strides are short, so an answer serves three of them; right before the eye, where the light is one grey, four)
+          if (t > farT && od < 21.0 && uWall * t < 6000.0) { odFar = lightFar(p, 50.0 * scale * LIGHT_REACH, (turn - 0.5) * max(uShake.z * 0.75, 0.8 * smoothstep(3000.0, 8000.0, t))); farT = t + 400.0 * scale; if (open < 0.0) open = 0.2 + 0.8 * exp(-0.2 * odFar); }
+          od = mix(down2, od + odFar, up1);
+        } else od = down2;
       } else { od += d * SIGMA * len * 0.4; held -= 1.0; }
       float dim = od * dim1, deep = exp(-dim * 0.30), sun = ph0 * (1.0 - 0.65 * mild1 * toward) * exp(-dim * (1.0 - 0.55 * mild1)) + ph1 * deep + ph2 * exp(-dim * far2), hr = saturate(h / max(w.g, 0.04)), hs = smoothstep(0.02, 0.30, hr);
       float mass = saturate(w.g * 2.5 - 0.55);      // (a great cloud's face is one broad thing: shallower folds than a small heap has, and light thrown back into them from all that is lit across from them)
@@ -401,7 +406,8 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       // (a grey deck from above: nothing but the light of the whole sky, so its hollows are dark and its heads pale)
       // (uWall: a front that stands, seen from its clear side: nobody is under it, however low he flies. Lit as a deck's underside is, by the map alone, it was a quilt of pale blots. And a cloud's broad sides take the sun or turn from it, not only its knobs. Round 38)
       if (uWall > 0.5) sun *= clamp(0.95 + 3.2 * slant, 0.30, 1.15);
-      if (deck && !below) { amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.66 - 0.30 * uUnder.x, 1.28 + 0.10 * uUnder.x, smoothstep(0.10, 0.95, hr)) * clamp(1.0 + (4.5 + 4.5 * uUnder.x) * slant, 0.55 - 0.27 * uUnder.x, 2.0 + 0.5 * uUnder.x); amb += uAmbTop * (max(1.2 - 1.5 * hr, 0.0) * (1.0 - 0.6 * mild1) * (1.0 - uUnder.x)); }      // (and into its rifts the light comes down from the whole sky: their walls were as black as a coal cellar's. Round 39)
+      float into1 = below ? INTO : 1.0;
+      if (deck && into1 > 0.0) { vec3 amb0 = amb; amb *= mix(1.0, 0.60 + 0.72 * exp(-0.20 * dim), 1.0 - mild1) * mix(0.66 - 0.30 * uUnder.x, 1.28 + 0.10 * uUnder.x, smoothstep(0.10, 0.95, hr)) * clamp(1.0 + (4.5 + 4.5 * uUnder.x) * slant, 0.55 - 0.27 * uUnder.x, 2.0 + 0.5 * uUnder.x); amb += uAmbTop * (max(1.2 - 1.5 * hr, 0.0) * (1.0 - 0.6 * mild1) * (1.0 - uUnder.x)); amb = mix(amb0, amb, into1); }      // (and into its rifts the light comes down from the whole sky: their walls were as black as a coal cellar's. Round 39)
       else if (!below) amb *= clamp(1.0 + 1.6 * slant, 0.65, 1.4);
       // (from above, the mist on the sea: its troughs lie in their own blue shade, only the backs of its swells take the low sun)
       if (MIST) amb *= mix(vec3(0.60, 0.72, 0.92), vec3(1.08), smoothstep(0.15, 0.75, h * CLOUD_THICK / uCeiling));
@@ -413,7 +419,7 @@ vec4 march(vec3 ro, vec3 rd, vec2 span, vec2 next, float low, float mu, float ji
       // and from a rim inward it dims over hundreds of metres. Without this a base was one flat grey with a white line round it
       float through = (1.0 - hr) * (1.0 - hr); if (through > 0.01) { amb += uSunE * (uSunDir.y * 0.055 * THROUGH * (0.45 + 1.0 * smoothstep(lump0, lump0 + 0.42, sd.z)) * through / (thru.y + thru.x * w.g * (1.0 - hr))); amb *= 1.0 - under1 * through * min(w.g * 3.85, 1.0) * saturate(1.67 * w.r - 0.25); }
       // (the underside of a deck: its hollows let the grey light through, the bellies of its rolls are dark, their flanks lit from aside, where the sun is behind it all)
-      if (below && look.w > 0.0) amb *= (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z));
+      if (below && look.w > 0.0) amb *= mix(1.0, (mix(0.92, 0.66, uUnder.x) + 1.8 * max(0.95 - w.r, 0.0) * smoothstep(0.05, 0.4, w.r)) * clamp(1.0 + 1.9 * aside, 0.55, 1.6) * (0.72 - 0.17 * uUnder.x + (0.56 + 0.38 * uUnder.x) * smoothstep(0.40, 0.86, sd.z)), 1.0 - into1);
       vec3 L = uSunE * (sun * 1.6 + back1 * mass * hs * (dim / (dim + 1.6)) * (1.0 - 0.10 * odFar)); if (lowSun > 0.0) L *= exp(vec3(-0.12, -1.05, -2.7) * (lowSun * (exp(p.y * -0.000526316) - 0.19))) * (1.0 + 0.22 * lowSun * hs); L += amb;
       if (uCloudSea.w > 0.5 && below) L = mix(L, vec3(dot(L, vec3(0.30, 0.55, 0.15))) * vec3(0.95, 1.0, 1.06), 0.92);      // (from a valley under it a grey lid, whatever colour the morning has above)
       if (uTownA.w > 0.0) {                    // (warm from below, strongest at the bottom of the cloud)
