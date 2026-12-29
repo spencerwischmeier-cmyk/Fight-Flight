@@ -6,7 +6,6 @@ import standIn from './airframe-sj50.js';
 export default {
   id: 'qt90', name: 'QT-90 Quoit', short: 'Quoit', kind: 'Beam weapon', price: Infinity, prize: 'act-8-third', serial: 'QT 90-062',
   act: 8, place: 'third',
-  soon: true,      // (not to be seen in the live game yet: take this line out when it is handsome and flies)
   about: 'Light runs round its ring, faster and faster.',
   won: 'The Quoit is yours. Do not look into it, Ember One. I did.',
   trait: { word: 'BEAM', how: 'hold', say: 'Hold: light runs round its ring. Let go, and it burns through' },
