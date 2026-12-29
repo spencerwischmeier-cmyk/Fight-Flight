@@ -4,7 +4,7 @@
 // `Flood46` runs it. No page in it: it runs in Node. The water as numbers and as it is seen: src/flood.js; walls, weights, lakes: src/areas/peaks-dams*.js.
 import * as THREE from 'three';
 import { game } from './game.js';
-import { High, at, p2, me, clamp, Road } from './peak-kit.js';
+import { High, at, p2, me, clamp, Road, smooth } from './peak-kit.js';
 import { damOf, outOf, weightAt, floodLine } from './areas/peaks-dams-plan.js';
 import { Flood } from './flood.js';
 import { Rides } from './rides.js';
@@ -56,7 +56,7 @@ export const FLOOD = {
     },
   ],
   plan: () => ({ centre: [-3000, 5600], span: 23500, aims: ['0.0', '1.0', '1.1', '2.0'], lines: [
-    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8950, -300), d: 0.8, yaw: -10, pitch: 30 } }, { t: 0.15, ...me([q2(9250, 2900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9170, -1500), h: 80 }],
+    [{ t: 0, side: 'goal', ring: { at: q2(8900, -120), r: 420, name: 'Overwater' }, look: { at: q2(8950, -300), d: 0.8, yaw: -10, pitch: 30 } }, { t: 0.15, ...me([q2(9250, 2900), q2(8900, 100)], 1400) }, { t: 0.5, note: 'The water', at: q2(9050, -900), h: 80 }],
     [{ t: 0, side: 'goal', ring: { at: q2(9600, 4600), r: 380, name: 'Second Step' }, look: { at: q2(9600, 4700), d: 0.8, yaw: 170, pitch: 28 } }, { t: 0.5, side: 'goal', ring: { at: q2(8400, 10200), r: 380, name: 'First Step' } }],
     [{ t: 0, side: 'friend', units: { shape: 'cargo', n: 5, name: 'The lorries', at: q2(6700, 13400), to: q2(6100, 14300), h: 30 }, path: ROAD.slice(1).map(p => q2(...p)), h: 30, look: { at: q2(5600, 14600), d: 1.2, yaw: 60, pitch: 32 } }],
   ] }),
@@ -102,15 +102,17 @@ export class Flood46 extends High {
   }
   // ---- before it breaks: the wall groans, water comes through it; he wakes the three quarters
   _wake(dt) {
-    const f = this.facts, P = this.C.player, D = this.dams, t = this.pt, T0 = this.pick(BREAK), k = clamp(t / T0, 0, 1); D?.crack?.(0.15 + 0.85 * k); f.total = 3; let n = 0;
+    const f = this.facts, P = this.C.player, D = this.dams, t = this.pt, T0 = this.pick(BREAK), k = clamp(t / T0, 0, 1); if (this.goneT == null) D?.crack?.(0.1 + 0.6 * k); f.total = 3; let n = 0;
     HOMES.forEach(([x, z], i) => {
       if (this.awake[i]) { n++; return; } const p = this.world(x, z, 0, _v), up = P.pos.y - this.land(p.x, p.z), d = this.far(p); if (P.dead || d > 250 || up > 240) return; const loud = (this.tell.boost?.() ?? 0) > 0.25 || up < 85; if (!loud) { if ((this.loudT ?? -9) < this.t - 6) { this.loudT = this.t; this.tell.toast('Louder: light the burner', 'bad'); } return; }
       this.awake[i] = 1; n++; this.tell.beep?.(880, 0.08, 0.08); this.tell.toast(n < 3 ? 'Lights go on down there' : 'Overwater is awake', 'good'); this.thing('overwater')?.lamps?.(0.4 + 0.6 * n / 3); if (n === 1) this.once('d56First', 5, 0.3, 7); if (n === 3) this.once('d56Awake', 6, 0.2, 7);
     }); f.done = n; f.left = Math.max(0, T0 - t);
     if ((this.groan -= dt) <= 0) { this.groan = 7 - 4 * k; const p = this.world(9200, -1800, 1440, _w); if (SFX.damGroan) this.tell.boom?.(p, 0.5 + 0.5 * k, 'damGroan'); if (this.far(p) < 3000) game.rig?.hit?.(0.02 + 0.03 * k); }
-    if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 9) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
-    if (!this.gone && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(40, 84); this.water.want = this.water.v = 60; this.goneT = t; const H9 = 1290; this.film9 = game.boss?.glimpse?.({ s: 5.8, eye: this.world(8905, -430, H9 + 96, new THREE.Vector3()), at: this.world(9150, -1800, H9 + 128, new THREE.Vector3()), fov: 46 }) ?? false; }
-    if (this.gone) { this.water.want = 70; f.complete = this.film9 ? !game.boss?.film || t > this.goneT + 8 : t > this.goneT + 3.6; f.left = undefined; }
+    if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 6 || this.allT != null && t > this.allT + 3) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
+    // it goes: the picture is taken from below, close before the wall. For a second and a half there is nothing but cracks and thin water; then all of it comes
+    if (this.goneT == null && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.goneT = t; this.film9 = game.boss?.glimpse?.({ s: 8.2, eye: this.world(9106, -1330, 1352, new THREE.Vector3()), at: this.world(9190, -1800, 1432, new THREE.Vector3()), fov: 47 }) ?? false; D?.crack?.(1); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damGroan ? 'damGroan' : 'bigBoom'); }
+    if (this.goneT != null && !this.gone && t > this.goneT + 1.6) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(30, 84); this.water.want = this.water.v = 34; }
+    if (this.goneT != null) { this.water.want = 58; const e = this.film9 && game.boss?.film?.eye; if (e) { const k = smooth(2.2, 8.2, t - this.goneT); this.world(9106 - 36 * k, -1330 + 330 * k, 1352 + 100 * k, e); } f.complete = this.gone && (this.film9 ? !game.boss?.film || t > this.goneT + 10 : t > this.goneT + 5); f.left = undefined; }
   }
   // (low over the houses with the burner lit he has a wall of 220 metres before him, seven seconds on: whoever still flies at it is lifted over its crest, gently)
   _over(dt) {

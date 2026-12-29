@@ -30,7 +30,7 @@ export const BORE44 = {
       goal: 'Behind the goods train', plan: 'Up the line, low, behind the goods train', mood: 'low',
       objective: { type: 'job' },
       start: { toast: 'Low, behind the train', say: 'b54Go' },
-      tips: [{ at: 6, toast: 'Stay under 250 m over the rails' }],
+      tips: [{ at: 6, toast: 'Stay under 250 m over the rails' }, { at: 25, toast: 'Swing wide to the right, then in' }],
       done: { toast: 'It is in. After it', say: 'w54In' }, rest: 0,
     },
     {
@@ -88,7 +88,8 @@ export class Bore44 extends Deep {
   place(s, side, up, out = _v) { const p = LINE.place(s, side, up, Q); return this.world(p.x, p.z, p.y, out); }
   begin(n) {
     this.tries = 0; if (!this.laid) { this.laid = true; this._look(); }
-    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); this._pits(true); }
+    if (n === 0) { this.goods = this.C.spawnTrain({ cars: ['motor', 'wagon', 'wagon', 'flat', 'wagon', 'ammo', 'ammo', 'van'], s: RUN, speed: 84, dir: 1, track: 1, calm: true, name: 'The noon goods train' }); for (const q of this.goods.cars) q.k = { ...q.k, shy: () => 0 }; this._pits(true);          // (no missile locks on the wagon he hides behind)
+      }
     if (n >= 1 && n <= 5) { bore.help = true; if (!this.cranes.length) this._cranes(); } if (n > 5) bore.help = false; if (n > 0 && !this.goods) this.goods1 = true;
     if (n === 3) { const p = K(-5200, -13000); this.wait = this.come(this.level === 'easy' ? 1 : 2, 'fighter', p.x, p.z, 900, over(spot(U + 700, 0), 300), { hold: this.pick({ easy: 9, normal: 6, hard: 4 }) }); this.tell.toast('Two of them, over the pass', 'bad'); }
     if (n === 4) this._dark();
@@ -165,7 +166,7 @@ export class Bore44 extends Deep {
     this.look?.step?.(dt);
   }
   points(put, n) {
-    if (n === 0) { const T = this.goods; if (T) { const p = T.cars.at(-1).pos; put(p.x, p.y + 14, p.z, 'The goods train'); } return; }
+    if (n === 0) { const T = this.goods; if (T) { if (T.s < L - 700) { const p = T.cars.at(-1).pos; put(p.x, p.y + 14, p.z, 'The goods train'); } else { this.place(L, 0, 60, _v); put(_v.x, _v.y, _v.z, 'Into the mountain'); } } return; }
     if (n === 3 || n === 7) return; const way = this.C.player.fwd;
     if (bore.inside) { for (const r of this.cranes) if (r.r && !this.boxed(r.r.e)) put(r.r.e.pos.x, r.r.e.pos.y, r.r.e.pos.z, r.last ? 'The last crane' : 'Crane'); const p = LINE.at(bore.s, Q), k = way.x * -Math.sin(p.heading) + way.z * -Math.cos(p.heading) > 0 ? 1 : -1, end = k > 0 ? U : L; if (n === 6 || Math.abs(end - bore.s) < 1300) { const s = Math.abs(end - bore.s) < 620 ? end + k * 40 : bore.s + k * 620; this.place(s, 0, n === 6 ? 24 : 56, _v); put(_v.x, _v.y, _v.z, 'Out'); } return; }
     if (n === 1 || n === 2 || n === 4 || n === 5) { const s = n < 4 || n === 5 && !this.tries ? L : this.end === L || this._south() ? L : U; this.place(s, 0, 60, _v); put(_v.x, _v.y, _v.z, 'Into the mountain'); }
