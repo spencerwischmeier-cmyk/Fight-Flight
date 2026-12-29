@@ -93,7 +93,7 @@ export function* floodSteps(heightAt) {
   // (never uphill: a flood fills what lies before it. Behind a wall it stands as high as the lake)
   let low = 1e9; for (let i = 0; i < n; i++) { low = Math.min(low, L.y[i]); L.y[i] = low; } for (let r = 0; r < 3; r++) for (let i = 1; i < n - 1; i++) L.y[i] = (L.y[i - 1] + 2 * L.y[i] + L.y[i + 1]) / 4;
   for (const D of DAMS) { let b = 0, bd = 1e9; for (let i = 0; i < n; i++) { const m = outOf(D, 0, D.top / 2 - D.sag), d = Math.hypot(L.x[i] - m[0], L.z[i] - m[1]); if (d < bd) { bd = d; b = i; } } L.dam[D.n] = L.s[b]; }
-  for (let i = 0; i < n; i++) { const [nx, nz] = across(i), base = L.lake[i] ? lakeOf(L.lake[i]).level : L.y[i], room = 26 + 34 * (1 - L.s[i] / L.long); for (const s of [-1, 1]) { let o = 60; for (; o < 760; o += 24) if (heightAt(L.x[i] + nx * o * s, L.z[i] + nz * o * s) > base + room) break; (s < 0 ? L.left : L.right)[i] = Math.min(o, 700) + 26; } if (i % 30 === 29) yield; }
+  for (let i = 0; i < n; i++) { const [nx, nz] = across(i), base = L.lake[i] ? lakeOf(L.lake[i]).level : L.y[i], room = 44 + 50 * (1 - L.s[i] / L.long); for (const s of [-1, 1]) { let o = 60; for (; o < 760; o += 24) if (heightAt(L.x[i] + nx * o * s, L.z[i] + nz * o * s) > base + room) break; (s < 0 ? L.left : L.right)[i] = Math.min(o, 700) + 26; } if (i % 30 === 29) yield; }
   for (const a of [L.left, L.right]) for (let r = 0; r < 2; r++) for (let i = 1; i < n - 1; i++) a[i] = Math.max(a[i], (a[i - 1] + 2 * a[i] + a[i + 1]) / 4);
   line = L; lineOf = heightAt; return L;
 }
