@@ -598,8 +598,8 @@ float stars(vec3 rd) {
   vec2 su = (id + 0.2 + 0.6 * h.xy) / 46.0;
   float ang = length(normalize(vec3(uv, 1.0)) - normalize(vec3(su, 1.0)));
   // (most are faint and only a few bright: sizes and brightness from one number, so the sky is not sown with equal beads)
-  float b = (h.z - 0.72) / 0.28, big = b * b * b * b * b * b, r = max(uPixelAngle * (1.0 + 0.7 * big), 0.0007 + 0.0004 * big);
-  return (1.0 - smoothstep(r * 0.25, r, ang)) * (0.07 + 0.13 * b + 0.95 * big) * smoothstep(0.015, 0.20, rd.y);
+  float b = (h.z - 0.72) / 0.28, b4 = b * b * b * b, big = b4 * b4 * b4, r = max(uPixelAngle * (0.95 + 0.55 * big), 0.00055 + 0.0004 * big);
+  return (1.0 - smoothstep(r * 0.25, r, ang)) * (0.05 + 0.10 * b + 0.22 * b4 + 0.85 * big) * smoothstep(0.015, 0.20, rd.y);
 }
 
 // the glow close around the sun, in the sky and in the haze over the sea's last miles (behind a storm's sheet no spot, only a paler place)
