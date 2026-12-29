@@ -1,0 +1,51 @@
+// What the line of the Highstair is made of (act 5, RAIL), painted by the towns' own shader (kit.lend.builtLook: the land's sun, sky, clouds and haze) with three kinds more:
+//   21 cut stone in great courses, 22 the track (metres along the line, metres from its middle: ballast, sleepers, four rails, snow between them), 24 a rope of steel (its number: thickness in tenths of a metre; drawn on a ribbon wider than itself)
+// and, for the Harp, pieces that can fall (`aBit`: which; uBit: metres fallen, how far it has turned either way, and round which point).
+import { PIECES, PIERS } from './peaks-rail-solid.js';
+export const BITS = PIECES + PIERS;
+const KINDS = /* glsl */`
+  } else if (hk == 21.0) {                                   // ---- cut stone, course upon course, each stone as long as a lorry
+    float soft = textureLod(uNoise, hp / vec2(43.0, 67.0) + hs * 7.0, log2(hpx * 6.0)).r, run = textureLod(uNoise, vec2(hp.x / 6.1 + hs * 13.0, hp.y / 150.0), log2(hw.x * 42.0)).r, grit = textureLod(uNoise, hp / 5.1 + hs * 5.0, log2(hpx * 50.0)).g;
+    float H1 = 1.9, row = floor(hp.y / H1), off1 = TH(vec2(row, hs + 0.3)), len = 3.2 + 1.8 * TH(vec2(row, hs)), id = floor(hp.x / len + 7.0 * off1), k = 1.0 - smoothstep(0.7, 2.6, hpx);
+    alb = vTint.rgb * (0.70 + 0.60 * soft) * mix(1.0, 0.70 + 0.60 * TH(vec2(id, row) + hs), k) * (0.80 + 0.40 * grit); alb = mix(alb, alb * vec3(1.14, 1.0, 0.82), 0.6 * k * TH(vec2(row, id) + 0.7));
+    vec2 e = vec2(0.5 - abs(fract(hp.x / len + 7.0 * off1) - 0.5), 0.5 - abs(fract(hp.y / H1) - 0.5)) * vec2(len, H1);
+    alb *= 1.0 - 0.60 * clamp((0.07 - min(e.x, e.y)) / hpx + 0.5, 0.0, 1.0) * min(1.0, 0.14 / hpx);
+    alb *= mix(vec3(1.0), vec3(0.42, 0.41, 0.40), 0.85 * smoothstep(0.50, 0.70, run + 0.10 * (soft - 0.5)));      // (what water and soot have drawn down it)
+    float cold1 = smoothstep(1150.0, 1900.0, vWorld.y + 420.0 * (soft - 0.5)); alb = mix(alb, vec3(0.80, 0.83, 0.87) * (0.90 + 0.16 * grit), smoothstep(0.40, 0.80, Ng.y) * cold1 * smoothstep(0.30, 0.55, grit + 0.5 * cold1)); alb = mix(alb, vec3(0.74, 0.78, 0.83), 0.55 * cold1 * smoothstep(0.62, 0.74, grit * 0.6 + soft * 0.5) * step(abs(Ng.y), 0.4)); glow = 0.0;
+  } else if (hk == 22.0) {                                   // ---- the track
+    float n1 = textureLod(uNoise, hp / vec2(71.0, 23.0), log2(hpx * 9.0)).r, n2 = textureLod(uNoise, hp / 5.3, log2(hpx * 48.0)).g, n3 = textureLod(uNoise, hp.yx / 31.0, log2(hpx * 8.0)).b, t1 = abs(abs(hp.y) - 14.0), cold1 = smoothstep(1150.0, 1850.0, vWorld.y + 500.0 * (n1 - 0.5));
+    alb = mix(vec3(0.165, 0.155, 0.143), vec3(0.095, 0.088, 0.080), n1) * (0.55 + 0.90 * n2); alb = mix(alb, vec3(0.135, 0.120, 0.098) * (0.65 + 0.7 * n3), smoothstep(4.4, 5.6, t1 + 1.2 * (n2 - 0.5)));
+    alb = mix(alb, vec3(0.79, 0.82, 0.86) * (0.88 + 0.20 * n2), cold1 * smoothstep(3.6, 6.8, t1 + 3.4 * (n1 - 0.5) + 1.5 * (n2 - 0.5)) * 0.96); alb = mix(alb, vec3(0.72, 0.75, 0.79), cold1 * 0.42 * smoothstep(0.42, 0.62, n3) * step(t1, 6.0));
+    float sl = mix(clamp((0.34 - abs(fract(hp.x / 1.25) - 0.5) * 1.25) / hw.x + 0.5, 0.0, 1.0), 0.54, smoothstep(0.35, 1.1, hw.x)) * clamp((3.8 - t1) / hw.y + 0.5, 0.0, 1.0);
+    alb = mix(alb, vec3(0.082, 0.064, 0.048) * (0.6 + 0.8 * n2), 0.85 * sl * (1.0 - 0.35 * cold1)); alb *= 1.0 - 0.38 * clamp((1.1 - t1) / max(hw.y, 0.5) + 0.5, 0.0, 1.0);
+    float r1 = clamp((0.17 - abs(t1 - 2.4)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 0.34 / hw.y); alb = mix(alb, vec3(0.40, 0.41, 0.43), r1); gloss = 0.85 * r1; Ng = normalize(mix(Ng, vec3(0.0, 1.0, 0.0), r1)); glow = 0.0;
+  } else if (hk == 24.0) {                                   // ---- a rope of steel
+    float r1 = 0.05 * hz; townThin = clamp((r1 - abs(hp.y)) / hw.y + 0.5, 0.0, 1.0) * min(1.0, 2.0 * r1 / hw.y); if (townThin < 0.02) discard; alb = vTint.rgb; gloss = 0.25; glow = 0.0;
+`;
+const LAST = '  } else {                                                   // ---- ribbed steel', WAS = '  vTint = aTint;';
+export function railLook(kit, bits = null) {
+  const look = kit.lend.builtLook(); let f = look.fragmentShader ?? '', v = look.vertexShader ?? '';
+  if (!f.includes(LAST) || !v.includes(WAS)) console.warn('The line has no paint: the towns\' shader has changed.');
+  look.fragmentShader = f.replace(LAST, KINDS.slice(1) + LAST);
+  if (bits) {
+    look.uniforms = { ...look.uniforms, uBit: bits.how, uBitAt: bits.at };
+    look.vertexShader = v.replace('void main() {', `attribute float aBit; uniform vec4 uBit[${BITS}]; uniform vec3 uBitAt[${BITS}];\nvoid main() {`).replace(WAS, `${WAS}
+  { int ib = int(aBit + 0.5); if (ib < ${BITS}) { vec4 fb = uBit[ib]; if (fb.w > 0.0) { vec3 m = uBitAt[ib]; m.xz += floor((wp.xz - m.xz) / 65536.0 + 0.5) * 65536.0; vec3 q = wp.xyz - m; float ca = cos(fb.y), sa = sin(fb.y), cb = cos(fb.z), sb = sin(fb.z);
+    q.xy = mat2(ca, sa, -sa, ca) * q.xy; facing.xy = mat2(ca, sa, -sa, ca) * facing.xy; q.zy = mat2(cb, sb, -sb, cb) * q.zy; facing.zy = mat2(cb, sb, -sb, cb) * facing.zy; q.y = q.y * (2.0 - fb.w) - fb.x; wp.xyz = m + q; } } }`);
+  }
+  return kit.use(new kit.THREE.ShaderMaterial(look));
+}
+// A lamp: a point of light that is as large in the picture as it is bright. aLamp: where (metres of the world) and how large; aHue: its colour and how strong; aWhen: which set it belongs to is the caller's
+export const LAMP_VERT = /* glsl */`
+precision highp float; attribute vec4 aLamp, aHue; varying vec2 vC; varying vec4 vHue; uniform float uHazeB, uDim;
+void main() { vec2 q = aLamp.xz; q += floor((cameraPosition.xz - q) / 65536.0 + 0.5) * 65536.0; vec3 w = vec3(q.x, aLamp.y, q.y) - cameraPosition; float d = length(w), s = max(aLamp.w, d * 0.0034); vec4 c = viewMatrix * vec4(w + cameraPosition, 1.0); c.xyz *= 1.0 - min(4.0 / d, 0.3); c.xy += position.xy * s; vC = position.xy;
+  float k = aHue.a * uDim * min(1.0, aLamp.w / s * 1.6 + 0.25) * exp(-d * uHazeB * 0.35) * (1.0 - smoothstep(9000.0, 13000.0, d)); vHue = vec4(aHue.rgb, k); gl_Position = k < 0.004 ? vec4(0.0, 0.0, 2.0, 1.0) : projectionMatrix * c; }`;
+export const LAMP_FRAG = /* glsl */`
+precision highp float; varying vec2 vC; varying vec4 vHue;
+void main() { float r = dot(vC, vC); if (r > 1.0) discard; float g = exp(-r * 5.5) * 0.55 + exp(-r * 60.0) * 3.2; g *= 1.0 - r; gl_FragColor = vec4((vHue.rgb + 0.35 * exp(-r * 70.0)) * g * vHue.a, 0.0); }`;
+export function lampMesh(kit, most, dim) {
+  const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1));
+  const at = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), hue = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4); at.setUsage(T.DynamicDrawUsage); hue.setUsage(T.DynamicDrawUsage); g.setAttribute('aLamp', at); g.setAttribute('aHue', hue); g.instanceCount = 0;
+  const L = kit.uniforms ?? {}, m = new T.Mesh(g, kit.use(new T.ShaderMaterial({ name: 'lamps of the line', vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, uniforms: { uHazeB: L.uHazeB ?? { value: 5e-5 }, uDim: dim }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })));
+  m.name = 'lamps of the line'; m.frustumCulled = false; m.renderOrder = 7; return { m, g, at, hue };
+}

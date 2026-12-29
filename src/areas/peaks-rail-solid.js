@@ -26,7 +26,7 @@ export function lineOver(x, z, y) {
   const b = LINE.beside(x, z, y, _b); if (!b) return 0; const s = b.s, a = abs(b.side), v = b.up; if (a > 130 || v > 200) return 0;
   if (s > HARP.from - 6 && s < HARP.to + 6) {
     if (a < HALF && v < PARAPET && v > -DECK && !gone[pieceAt(s)]) return b.y + PARAPET;
-    if (v > HORN + 2) return 0; const k = Math.round((s - HARP.from) / PITCH) - 1; if (k < 0 || k >= PIERS || pierGone(k)) return 0; const o = abs(s - pierAt(k)); if (o > 14) return 0;
+    if (v > HORN + 2) return 0; const k = Math.round((s - HARP.from) / PITCH) - 1; if (k < -1 || k > PIERS || pierGone(k)) return 0; const o = abs(s - pierAt(k)); if (o > 14) return 0;
     const l = leg(v, _l); if (o < l.a + 2 && abs(a - l.u) < l.c + 2) return b.y + HORN; if (o < l.a && a < l.u) for (const t of TIES) if (v < t && v > t - 9 - 9 * (a / l.u) * (a / l.u)) return b.y + t; return 0;
   }
   if (s > NINE.from - 4 && s < NINE.to + 4) {
