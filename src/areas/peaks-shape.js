@@ -300,7 +300,8 @@ function onLine(x, z, h) {
   for (let i = 0; i < TUNNELS.length; i++) { const t = TUNNELS[i], e = Math.max(t.from + 26 - s, s - t.to + 26); if (e > 0 && e < 330) flat = Math.max(flat, 42 + (t.w / 2 - 32) * clamp((330 - e) / 130, 0, 1)); }
   if (k.kind === 'tunnel') {
     const t = LINE.tunnelAt(s), deep = Math.min(s - t.from, t.to - s), w = t.w / 2 + 30 + (t.hall && s > t.hall.from - 40 && s < t.hall.to + 40 && side > 0 ? t.hall.deep : 0), e = Math.max(0, d - w + 22 * n * smooth(0, 60, deep));
-    if (deep >= 26) return Math.max(h, y + t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n - e * 1.9);
+    // (over the first hundred metres the hill climbs in one even slope behind the portal's roof: in a step of the grid its edges would be seen from inside, across the opening: RAIL, whose stone block covers it)
+    if (deep >= 26) { const most = t.h + 26 + Math.min(deep, 160) * 0.35 + 16 * n, up = (deep - 26) * 2.1 - 4; return Math.min(Math.max(h, y + Math.min(up, most) - e * 1.9), y + up + Math.max(0, d - w) * 1.75 + steeper(d - w)); }
   }
   if (k === NINE) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(112, 6 + Math.max(0, e - 8) * 1.5); return Math.min(h, low + Math.max(0, side - 54 + 14 * n) * (1.15 + 0.4 * noise(x / 160, z / 160)) + steeper(side - 170)); }
   if (k === HARP) { const e = Math.min(s - k.from, k.to - s), low = bed - Math.min(60, 6 + Math.max(0, e - 8) * 2.5); return Math.min(h, low + goesUp(Math.max(0, d - 78 + 16 * n)) * 0.75 + steeper(d - 86)); }
