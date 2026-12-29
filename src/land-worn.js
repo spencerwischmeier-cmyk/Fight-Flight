@@ -189,7 +189,7 @@ export const ROCK = /* glsl */`
 #ifndef NORTH
       rock = mix(vec3(0.112, 0.104, 0.094), vec3(0.218, 0.202, 0.178), clamp(0.5 + 1.5 * (mid - 0.5) + 1.1 * (big - 0.5), 0.0, 1.0));
       rock = mix(rock, vec3(0.205, 0.158, 0.108), 0.45 * smoothstep(0.54, 0.66, fine * 0.5 + mid * 0.5));      // (iron in it, here and there)
-      rock *= clamp(1.0 + 1.65 * t.b, 0.42, 1.8);
+      rock *= clamp(1.0 + 1.65 * t.b, 0.42, 1.55);
 #endif
       crag = 1.3 * t.b;
 #if !defined(GORGE) && !defined(NORTH)
