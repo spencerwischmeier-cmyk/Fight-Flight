@@ -14,7 +14,7 @@ export default T => {
     begin() { on = false; k = 0; T.f.ski = 0; T.pose(0); T.warm('splashBig', 'gearUp', 'gearDown', 'skim'); }, end() { on = false; k = 0; T.f.ski = 0; T.pose(0); },
     tick(dt) {
       const f = T.f, h = T.P.dead || !T.able ? 1e9 : high(), was = on; if (!on && h < T.num('down', 47) && f.speed > 90 && water()) set(true); else if (on && (h > T.num('up', 66) || !water() || f.speed < 80)) set(false);
-      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return; if (h > T.num('ride', 6.5) + 1.5 && (f.stickY ?? 0) < 0.12) f.pos.y -= Math.min(15, (h - T.num('ride', 6.5)) * 1.6) * dt;          // (it settles on the sea by itself, and rides there, until he pulls)
+      k += clamp((on ? 1 : 0) - k, -dt * 2, dt * 3); if (!on) return; t += dt; if (!was) return; if (h > T.num('ride', 6.5) + 1.5 && h < 30 && (f.stickY ?? 0) < 0.12) f.pos.y -= Math.min(15, (h - T.num('ride', 6.5)) * 1.6) * dt;          // (it settles on the sea by itself, and rides there, until he pulls; under thirty metres: that far down he brings it)
      
       if (t > T.num('loses', 0.8)) for (const m of T.C.missiles) if (m.alive && !m.mine && m.target === PLAYER_TARGET) { m.target = null; m.how = ''; m.life = Math.min(m.life, 2.5); T.C.emit('evaded'); T.said('It lost you in the spray', 'good'); }
       // what the ski throws up: two low fans to the sides, and a beat in the hands

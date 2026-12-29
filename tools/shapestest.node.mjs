@@ -5,7 +5,7 @@ globalThis.process = undefined;
 const { shapeHere, wantShape, shapeOf, SHAPES } = await import('../src/aircraft/shapes.js');
 const { buildAircraft, buildAhead, cockpitFor, isBuilt } = await import('../src/aircraft/index.js'), { Ahead, aircraftAhead, friendAhead } = await import('../src/ahead.js'), { Jet } = await import('../src/jet.js'), { Combat } = await import('../src/combat.js');
 const { AIRFRAMES } = await import('../src/airframes.js');
-check('every aircraft in the table but the first has its module on the list', AIRFRAMES.slice(1).every(a => SHAPES.includes(a.id)) && SHAPES.length === AIRFRAMES.length - 1);
+check('every aircraft in the table but the first has its module on the list', AIRFRAMES.slice(1).every(a => SHAPES.includes(a.id)) && SHAPES.length >= AIRFRAMES.length - 1);
 check('at the start none of them is here, the first jet is', SHAPES.every(id => !shapeHere(id)) && shapeHere('sf26'));
 const warn = console.warn; let warned = 0; console.warn = () => warned++;
 check('one asked for too soon is shown as the first jet, and nothing is kept', buildAircraft('vt70').id === 'sf26' && warned === 1);

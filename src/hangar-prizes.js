@@ -2,7 +2,7 @@
 // strip, and the way straight to it. Pure thinking, no page. The medal it comes with says what has to be done (src/medals.js);
 // what is counted is counted there; for a mission or flight school the missions part and the school are asked how far off it is.
 import { medalById } from './medals.js';
-import { inWords } from './acts.js';
+import { inWords, missionOf } from './acts.js';
 import { ALL_THIRD } from './airframes-third.js';
 
 // What one still to be won wears in the showroom: near black, a little gloss for the one lamp to draw its edges with (src/hangar-works.js, dim).
@@ -24,7 +24,8 @@ export function wonHow(a) {
   const act = COMING.exec(a?.prize ?? '')?.[1]; if (act) return `Won in act ${inWords(+act)}`;
   const m = medalById(a?.prize);
   if (!m) return 'Win its medal';
-  return m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
+  const how = m.id === 'clear-nightwharf' ? 'Sink the Nightwharf' : m.how.split('. ')[0].replace(/\.$/, '').replace(/^Clear the mission /, 'Clear ');
+  return how.length > 40 && m.id.startsWith('clear-') ? `Clear ${missionOf(m.id.slice(6))?.name ?? m.name}` : how;          // (a medal that tells the whole mission: its name is enough here)
 }
 const SINKS = { 'sub-down': 'long-arms' };      // (a thing there is only one of, and the mission it is in: src/mission-longarms.js)
 const NONE = { have: 0, need: 0, part: 0, words: 'Not yet', short: 'To win', go: { what: 'fly', words: 'Go and win it' } };
