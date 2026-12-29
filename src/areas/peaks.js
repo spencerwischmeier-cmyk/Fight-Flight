@@ -5,7 +5,7 @@ import { damOver, drown, DAMS } from './peaks-dams-plan.js';
 import { over as thingsOver } from './peaks-solid.js';
 import { under, hold, window as lookOut } from './peaks-bore.js';
 import { lineOver } from './peaks-rail-solid.js';
-import { groundOf } from './peaks-ground.js';
+import { groundOf, hedge } from './peaks-ground.js';
 import { SKY } from './peaks-sky.js';
 import { noise } from './desert-shape.js';
 import { takeWorn } from './worn.js';
@@ -45,4 +45,4 @@ export const AREA = {
     let F = null; yield import('./peaks-falls.js').then(m => { F = m; }, () => {}); if (F?.FALLS) { const at = []; for (const [x, z] of F.FALLS) { const way = F.wayDown(kit.heightAt, x, z); for (let i = 0; i < way.length; i += 9) at.push([way[i][0], way[i][1] + 14, way[i][2]]); yield; } kit.hides('brooks over the walls', at); }
   },
 };
-drown(AREA);          // (STEPS: where the flood of mission 46 has been there is mud, and no tree)
+drown(AREA); hedge(AREA);          // (STEPS: where the flood of mission 46 has been there is mud, and no tree)

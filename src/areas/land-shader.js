@@ -79,7 +79,8 @@ void main() {
   else if (aPiece.w > 8.5) {      // the rim: rings from 40 kilometres out to where the eye can tell no more
     vec2 way = aPiece.xy + position.xy * position.z; at = floor(uEye.xz / 640.0) * 640.0 + way; h = position.z > 60000.0 ? min(landAt(at), 60.0) : landAt(at); if (uCloudSea.w > 0.5) h = uCloudSea.y - 120.0;      // (past the last squares there is nothing but the sea of cloud, to the horizon: painted there, white, for the cloud's own rays end at 48 kilometres. Single summits stood along it a pixel wide, like a fence)
 #ifdef HIGHRIM
-    h = mix(landAt(at), uGrid.y, smoothstep(110000.0, 200000.0, position.z));      // (mountains to the horizon, and there is a horizon behind them)
+    h = landAt(at); if (position.z > 43000.0) { const vec2 r9 = vec2(1500.0, 0.0); h = mix(h, 0.25 * (landAt(at + r9.xy) + landAt(at - r9.xy) + landAt(at + r9.yx) + landAt(at - r9.yx)), smoothstep(43000.0, 58000.0, position.z)); }      // (a corner every two kilometres: single summits stood there like needles. The lie of the land round it is what an eye can tell)
+    h = mix(h, uGrid.y, smoothstep(110000.0, 200000.0, position.z)); if (uCloudSea.w > 0.5) h = mix(h, uCloudSea.y - 120.0, smoothstep(56000.0, 100000.0, position.z));      // (mountains to the horizon, and there is a horizon behind them; under a sea of cloud it is the cloud)
 #endif
   } else {
     // every other corner slides to its neighbour as it goes farther off, and is there before the piece beside it has only every other corner: no crack, and nothing that jumps
@@ -291,7 +292,7 @@ ${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to 
     }
     stone *= clamp(1.0 + 1.35 * t.b, 0.35, 1.7) * (1.0 + 0.40 * ledge) * (0.86 + 0.28 * mid);
     // (the dark skin that water has drawn down a wall over ten thousand years: from a ledge, straight down, and gone where it leans back)
-    if (steep > 0.35) { float streak = textureGrad(uNoise, vec2(dot(p, run) / 71.0, vWorld.y / 610.0), vec2(metres / 71.0, 0.0), vec2(0.0, metres / 610.0)).r; stone *= 1.0 - 0.42 * smoothstep(0.52, 0.72, streak + 0.12 * (fine - 0.5)) * smoothstep(0.35, 0.7, steep); }
+    ${A.glsl?.streaked ? '' : `if (steep > 0.35) { float streak = textureGrad(uNoise, vec2(dot(p, run) / 71.0, vWorld.y / 610.0), vec2(metres / 71.0, 0.0), vec2(0.0, metres / 610.0)).r; stone *= 1.0 - 0.42 * smoothstep(0.52, 0.72, streak + 0.12 * (fine - 0.5)) * smoothstep(0.35, 0.7, steep); }`}
   }` : 'vec3 stone = vec3(0.2);'}
 ${L ? L.words ?? /* glsl */`
   // the roof of trees: crown beside crown, each lit for itself, dark between them; once at its own size and once larger and turned, taking turns by the hectare, so that no piece of it is seen to come again

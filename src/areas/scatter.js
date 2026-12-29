@@ -206,7 +206,7 @@ void main() {
   float h = landAt(at + p); vec3 from = vec3(at.x + p.x - uEye.x, h - cameraPosition.y, at.y + p.y - uEye.z); from *= 0.985; vUv = position.xy; float dist = length(from);
   // (on the wall of a river bank it would be a black gash)
 #ifdef CONIFER
-#define EVEN9 1.0
+#define EVEN9 (1.0 - smoothstep(0.75, 1.15, abs(h - landAt(at)) / max(length(p), 1.0)))      // (nor a fir's on a cliff: dark dashes on every wall, round 37)
 #else
 #define EVEN9 (1.0 - smoothstep(2.0, 7.0, abs(h - landAt(at))))
 #endif
