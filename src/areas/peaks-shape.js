@@ -164,6 +164,7 @@ function hollowed(W) { const { n, cell, h, fix, area, order, many } = W, was = h
 
 // ---- kept of it: the country, 1,025 x 1,025 heights 40 m apart (half a metre a step), and the world round it (heights.js asks `far`)
 export const CELL = 40, N = SIZE / CELL + 1, FAR_N = RIM_N;
+const OPEN = 20, OPENS = Math.ceil(Math.sqrt((Math.ceil(LINE.length / OPEN) + 1) * 2)); let opens = null;      // (where the line runs open to the valley: findOpens)
 export const FC = 80, FN = SIZE / FC + 1;          // (how far it is to a valley's floor, twelve metres a step, 128: its edge)
 let land = null, farther = null, floors = null, work = null;
 function* wearing() {
@@ -208,18 +209,18 @@ function* wearing() {
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
   // (kept as whole numbers from here on, half a metre and four metres a step: two and a half megabytes less for the whole flight, in the page and in every thread. Round 38)
-  land = whole(land, 0.5); farther = whole(farther, 4); yield;
+  land = whole(land, 0.5); farther = whole(farther, 4); yield; yield* findOpens();
 }
 const whole = (a, step) => { const b = new Uint16Array(a.length); for (let i = 0; i < b.length; i++) b[i] = Math.round(a[i] / step); return b; };
-const lists = empty => (empty ? [{ a: new Uint16Array(N * N) }, { a: new Uint16Array(FAR_N * FAR_N) }, { a: new Uint8Array(FN * FN) }] : [{ a: land }, { a: farther }, { a: floors }]);
-function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; }
+const lists = empty => (empty ? [{ a: new Uint16Array(N * N) }, { a: new Uint16Array(FAR_N * FAR_N) }, { a: new Uint8Array(FN * FN) }, { a: new Uint8Array(OPENS * OPENS) }] : [{ a: land }, { a: farther }, { a: floors }, { a: opens }]);
+function* take(l) { land = l[0].a; farther = l[1].a; floors = l[2].a; opens = l[3].a; }
 // (in Node, a mission's stand-ins and the tests take the worn land out of its file at once: nobody waits ten seconds for it)
 function fromDisk() {
   try { const fs = globalThis.process?.getBuiltinModule?.('fs'), zlib = globalThis.process?.getBuiltinModule?.('zlib'); if (!fs || typeof document !== 'undefined' || !WORN.peaks || globalThis.process.env.WEAR) return false;
-    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; return true; } catch (e) { return false; }
+    const all = new Uint8Array(zlib.inflateRawSync(fs.readFileSync(new URL('../../' + WORN.peaks, import.meta.url)))), l = lists(true); for (const _ of unpack(all, [{ a: new Uint16Array(RIM_N * RIM_N), step: RIM_STEP }, ...l])); land = l[0].a; farther = l[1].a; floors = l[2].a; opens = l[3].a; return true; } catch (e) { return false; }
 }
 const all = () => { if (land || fromDisk()) return; work ??= wearing(); while (!work.next().done); work = null; };
-function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); if (!opens) yield* findOpens(); laying = work = null; }
+function* making() { if (!land && !fromDisk()) yield* (work ??= wearing()); if (!shoreM) yield* (laying ??= layRivers()); laying = work = null; }
 export const Shape = { get ready() { return !!land; }, making: () => making(), build: all, gone() { land = farther = floors = work = segs = inSq = shoreM = blocks = level = runX = runZ = laying = opens = null; last.fill(NaN); }, lists, take };
 export const LOOK = { get land() { if (!land) all(); return land; }, get far() { return farther; } };          // (in steps of half a metre, and of four)
 
@@ -333,21 +334,20 @@ function onLine(x, z, h) {
 }
 // Where the line is cut through the side of a mountain, what was left standing between it and the open valley was a fin of rock, one square thick, three hundred metres high and with teeth along its top. There is none now: the line runs on a shelf there, as it does
 // up the east wall, and one sees the trains (round 38). Asked once, every twenty metres of the line to either hand: does the land come up beside it and is gone again within so many metres?
-const OPEN = 20; let opens = null;
 function* findOpens() {
-  const n = Math.ceil(LINE.length / OPEN) + 1, raw = new Float32Array(n * 2), out = new Float32Array(n * 2), q = {};
+  const n = Math.ceil(LINE.length / OPEN) + 1, raw = new Float32Array(n * 2), out = new Uint8Array(OPENS * OPENS), q = {};
   for (let i = 0; i < n; i++) {
     if (i % 24 === 23) yield; const s = Math.min(i * OPEN, LINE.length), k = LINE.kind(s); if (k.kind !== 'ground') continue; const bed = LINE.at(s, q).y; if (Math.abs(q.x) > HALF - 700 || Math.abs(q.z) > HALF - 700) continue;
     for (let w = 0; w < 2; w++) { let up = 0; for (let d = 60; d <= 300; d += 24) { LINE.place(s, w ? d : -d, 0, q); const h = padded(q.x, q.z, ledged(q.x, q.z, at4(q.x, q.z))) - bed; if (h > 10) up = 1; if (h < -24) { raw[i * 2 + w] = up; break; } } }
   }
-  yield; const reach = 9; for (let i = 0; i < n; i++) { let far = 1; for (const t of TUNNELS) { const s = i * OPEN, e = Math.max(t.from - s, s - t.to); far = Math.min(far, smooth(70, 230, e)); } for (let w = 0; w < 2; w++) { let m = 0; for (let j = Math.max(0, i - 2 * reach); j <= Math.min(n - 1, i + 2 * reach); j++) { let one = 0; for (let k = Math.max(0, j - 5); k <= Math.min(n - 1, j + 5) && !one; k++) one = raw[k * 2 + w]; if (one) m += Math.max(0, 1 - Math.abs(j - i) / reach); } out[i * 2 + w] = far * smooth(0.1, 0.9, m / reach); } if (i % 200 === 199) yield; }
+  yield; const reach = 9; for (let i = 0; i < n; i++) { let far = 1; for (const t of TUNNELS) { const s = i * OPEN, e = Math.max(t.from - s, s - t.to); far = Math.min(far, smooth(70, 230, e)); } for (let w = 0; w < 2; w++) { let m = 0; for (let j = Math.max(0, i - 2 * reach); j <= Math.min(n - 1, i + 2 * reach); j++) { let one = 0; for (let k = Math.max(0, j - 5); k <= Math.min(n - 1, j + 5) && !one; k++) one = raw[k * 2 + w]; if (one) m += Math.max(0, 1 - Math.abs(j - i) / reach); } out[i * 2 + w] = Math.round(250 * far * smooth(0.1, 0.9, m / reach)); } if (i % 200 === 199) yield; }
   opens = out;
 }
-const opened = (s, side) => { const u = clamp(s / OPEN, 0, opens.length / 2 - 1.001), i = u | 0, w = side > 0 ? 1 : 0; return opens[i * 2 + w] * (1 - u + i) + opens[i * 2 + 2 + w] * (u - i); };
+const opened = (s, side) => { const u = Math.max(0, s / OPEN), i = u | 0, w = side > 0 ? 1 : 0; return (opens[i * 2 + w] * (1 - u + i) + opens[i * 2 + 2 + w] * (u - i)) / 250; };
 const last = new Float64Array(4).fill(NaN);
 export const before = (x, z) => { height(x, z); return last[3]; };          // (the land without the line, for the tests)
 export function height(x, z) {
-  if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers(); if (!opens) for (const _ of findOpens());
+  if (x === last[0] && z === last[1]) return last[2]; if (!land) all(); if (!shoreM) rivers();
   let h = padded(x, z, ledged(x, z, at4(x, z)));
   // (a river lies three metres under its banks, and what stands beside it comes down to it)
   let s = at2(shoreM, RN, RC, x, z) / 32; if (s > -NEAR + 60) { let y = near2(level, x, z) / 16; if (s > -80 && toRiver(x, z)) { s = N1.s; y = N1.y; } if (s > 0) h = y; else { const d = -s; h = clamp(h, y + Math.min(2.6, d * 0.2), y + 2.6 + d * 0.16 + Math.max(0, d - 60) * 0.6); if (d > 150) h = h; } }
