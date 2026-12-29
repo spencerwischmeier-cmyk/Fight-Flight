@@ -12,7 +12,7 @@ export const STEPS = {
   id: 'three-steps', name: 'Three Steps', place: 'The Ladder', sky: 'lakemist', hour: 'Dawn', kind: 'defence', act: 5, area: 'peaks',
   blurb: 'Three dams, a clock, and nothing but the gun.',
   medal: { name: 'Three Steps', text: 'Keep the three dams standing.' },
-  checkpoints: true, words: { Next: 'NEXT', Charge: 'CHARGE', 'Firing post': 'POST', 'A lamp on the water': 'LAMP' },
+  checkpoints: true, words: { Next: 'NEXT', 'Firing post': 'POST', 'A lamp on the water': 'LAMP' },
   brief: ['a55Brief1', 'v55Brief2', 'a55Brief3'],
   expect: 'The gun alone. Come in low over the lake, level with the top of the wall, and shoot the box called Next: what misses flies on over the valley. Never aim down at a wall. The numbers count down to the next charge.',
   suits: { by: 'gun', text: 'One with a good gun, and steady when it is slow.' },
@@ -26,7 +26,7 @@ export const STEPS = {
     {
       goal: 'First Step: the charges', plan: 'Shoot the charges off the First Step, with the gun', mood: 'low',
       objective: { type: 'job' },
-      start: { toast: 'Over the wall, turn, and back over the water', say: 'a55Go' },
+      start: { toast: 'Over the wall, and back over the lake', say: 'a55Go' },
       tips: [{ at: 14, toast: 'Gun only. Level with the crest' }],
       done: { toast: 'The First Step stands', say: 'a55One' }, rest: 0,
     },
@@ -34,14 +34,14 @@ export const STEPS = {
       goal: 'Second Step: who fires them', plan: 'Find who fires them on the second lake', mood: 'low',
       objective: { type: 'job' }, at: { ...T(9730, 7000), y: 1420, toward: T(9610, 5000) },
       groups: [{ n: 2, at: 46, kind: 'fighter', bearing: 20, distance: 6500, height: 500, hold: 8, toast: 'Two fighters, over the ridge' }],
-      start: { toast: 'He sits on the lake: look for his lamp', say: 'v55Boat' },
+      start: { toast: 'He is on the lake: look for a lamp', say: 'v55Boat' },
       done: { toast: 'The Second Step stands', say: 'a55Two' }, rest: 0,
     },
     {
       goal: 'Third Step: along the wall', plan: 'The helicopter before the Third Step: along the wall, not at it', mood: 'boss',
       objective: { type: 'job' }, at: { ...T(9080, 1600), y: 1640, toward: T(9180, -1500) },
       groups: [{ n: 2, at: 34, kind: 'fighter', bearing: -30, distance: 6500, height: 500, hold: 8, toast: 'Two more fighters' }],
-      start: { toast: 'He hangs before the wall: fly along it', say: 'v55Wasp' },
+      start: { toast: 'Along the wall, never at it', say: 'v55Wasp' },
       done: { toast: 'The Third Step stands', say: 'a55Three' }, rest: 1,
     },
     {
@@ -50,11 +50,10 @@ export const STEPS = {
       start: { toast: 'Missiles are free again', say: 'a55Free' },
     },
   ],
-  plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '2.0', '3.0'], lines: [
+  plan: () => ({ centre: [-250, 6200], span: 19500, aims: ['0.0', '1.0', '1.2|2.0', '2.1'], lines: [
     [{ t: 0, side: 'goal', ring: { at: p2(T(8420, 10150)), r: 420, name: 'First Step' }, look: { at: p2(T(8420, 9900)), d: 0.8, yaw: -20, pitch: 30 } }, { t: 0.2, ...me([p2(T(7050, 13100)), p2(T(8380, 10500)), p2(T(8900, 8600)), p2(T(8420, 10100))], 1100) }],
-    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.4, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }],
-    [{ t: 0, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' }, look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.4, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470) }],
-    [{ t: 0, ...foe('heavy', 2, 'For the wall', p2(T(9700, -13000)), p2(T(9250, -2500)), 2500), look: { at: p2(T(9600, -6000)), d: 1.4, yaw: 0, pitch: 32 } }],
+    [{ t: 0, side: 'goal', ring: { at: p2(T(9600, 4550)), r: 420, name: 'Second Step' }, look: { at: p2(T(9500, 4000)), d: 0.9, yaw: 25, pitch: 30 } }, { t: 0.35, note: 'A launch, in the mist', at: p2(T(9450, 3300)), h: 60 }, { t: 0.6, side: 'goal', ring: { at: p2(T(9200, -1840)), r: 460, name: 'Third Step' } }],
+    [{ t: 0, ...foe('heli', 1, 'Before the wall', p2(T(8990, -1700)), p2(T(9400, -1700)), 1470), look: { at: p2(T(9200, -1700)), d: 0.7, yaw: 15, pitch: 24 } }, { t: 0.5, ...foe('heavy', 2, 'For the wall', p2(T(9700, -13000)), p2(T(9250, -2500)), 2500) }],
   ] }),
 };
 
@@ -137,7 +136,7 @@ export class Steps extends High {
   }
   points(put, n) {
     if (n > 2) { for (const e of this.big) if (e.alive && !this.leaving.has(e)) put(e.pos.x, e.pos.y, e.pos.z, 'Bomber'); return; } const X = this.next; if (X) put(X.r.e.pos.x, X.r.e.pos.y + 2, X.r.e.pos.z, 'Next');
-    const B = this.boat, W = this.wasp; if (n === 1 && B && !B.r.dead && B.seen) put(B.r.e.pos.x, B.r.e.pos.y + 6, B.r.e.pos.z, 'Firing post'); if (n === 2 && W && !W.dead) put(W.e.pos.x, W.e.pos.y, W.e.pos.z, 'Firing post'); for (const b of this.boxes) if (b.state === 'set' && b !== X && this.far(b.r.e.pos) < 2600) put(b.r.e.pos.x, b.r.e.pos.y + 2, b.r.e.pos.z, 'Charge');
+    const B = this.boat, W = this.wasp; if (n === 1 && B && !B.r.dead && B.seen) put(B.r.e.pos.x, B.r.e.pos.y + 6, B.r.e.pos.z, 'Firing post'); if (n === 2 && W && !W.dead) put(W.e.pos.x, W.e.pos.y, W.e.pos.z, 'Firing post');
   }
   has(e) { return this.big.includes(e) || this.wasp?.e === e; }
   rows() { const out = [['Charges shot off', String(this.taken), this.taken * 350]]; if (this.posts) out.push(['Firing posts', `${this.posts} of 2`, this.posts * 900]); if (this.phase >= 2 && this.clean) out.push(['Not a scratch on the walls', 'Yes', 1500]); return [...out, ...this.mercy()]; }

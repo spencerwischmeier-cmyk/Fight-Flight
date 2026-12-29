@@ -23,13 +23,13 @@ export const DULL = new Set(['ui-move', 'ui-back', 'flybyHeavy', 'gateFlat', 'th
   'fieldDay', 'fieldDusk', 'shedLoop', 'generatorLoop', 'pumpLoop', 'deckWind', 'islandLoop', 'bowWash', 'tugLoop', 'truckLoop', 'shipHorn', 'farJet', 'truckBy', 'domefall', 'tannoy', 'tannoyGo', 'tannoyHome', 'deckTannoy', 'deckShout', 'crewShout', 'hallNight', 'tableHum', 'tableWake', 'tableOff', 'uiStart', 'markFoe', 'markGoal'].flatMap(k => SFX[k]?.files ?? []));
 
 // Which lines go together: a mission's ('m7', with its enemies' and friends' own lines), a rival's ('rvWren'), the
-// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), the bosses' stage ('bs'), the airship ('ln') and the Ferryman ('fy'), what is said on the ground ('ground'), and the fight's own ('any').
+// fortress ('fw'), the cruiser ('cr'), the hideout ('uq'), the submarine ('sb'), the flight school ('sc'), the small talk ('ch'), the bosses' stage ('bs'), the airship ('ln') and the Ferryman ('fy'), the Stairkeeper ('sk'), what is said on the ground ('ground'), and the fight's own ('any').
 const GROUND = /^(mEnd|prize|promoted|newPaint|medal|newJet|tryJet|upgrade|newWeapon|campaignMedal|firstFlight|pGold|pDone|pLate)/;
 export function packOf(key) {
   let m;
   if ((m = /^[a-z](\d+)[A-Z]/.exec(key))) return 'm' + m[1];
   if ((m = /^rv[A-Z][a-z]+/.exec(key))) return m[0];
-  if ((m = /^(fw|cr|uq|ch|sb|sc|bs|ln|fy)[A-Z]/.exec(key))) return m[1];
+  if ((m = /^(fw|cr|uq|ch|sb|sc|bs|ln|fy|sk)[A-Z]/.exec(key))) return m[1];
   return GROUND.test(key) ? 'ground' : 'any';
 }
 const filesOf = g => g.lines.flatMap(l => l.slice(1));
@@ -51,6 +51,7 @@ export function packsFor(mission) {
   if (mission?.id === 'evensong') out.add('ln').add('bs');
   if (/patience/.test(mission?.id ?? '')) out.add('bs');
   if (/ferryman/.test(mission?.id ?? '')) out.add('bs').add('fy');
+  if (/stairkeeper|keeper/.test(mission?.id ?? '')) out.add('bs').add('sk');
   out.delete('any'); out.delete('ground');
   return [...out].filter(p => PACKS[p]);
 }
