@@ -14,7 +14,7 @@ export const AREA = {
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
   silt: [0.115, 0.084, 0.048],      // (the sea off the mouths is as brown as they are: its shallows; the open water of it is `water` in delta-sky.js)
-  mist, even: 0.45, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 1.7, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.5, storm: 0.4, deluge: 0.5, night: 0.7, moonless: 0.5, rainbow: 0.75, front: 0.4 },
+  mist, even: 0.45, mistHigh: 50, mistThick: 0.0060, mistBy: { dawn: 1.05, dusk: 0.55, noon: 0.12, overcast: 0.40, mist: 0.8, rain: 0.8, storm: 0.5, deluge: 0.6, night: 0.7, moonless: 0.5, rainbow: 0.75, front: 0.4 },
   grounds: [
     { name: 'forest', colour: [0.038, 0.055, 0.0205], picture: 'crowns', scale: 240 },
     { name: 'rock', colour: [0.190, 0.168, 0.134], picture: 'rock', scale: 26 },
