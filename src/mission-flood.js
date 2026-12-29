@@ -24,11 +24,11 @@ export const FLOOD = {
   expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
   suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
   lives: 4, leaks: 3, par: 320, ranks: { S: 9900, A: 8900, B: 6500, easy: { S: 7900, A: 7000, B: 5000 }, hard: { S: 12400, A: 11000, B: 8000 } },
-  through: { one: 'A lorry', many: 'lorries', row: 'Lorries lost', why: 'The water took the lorries' },
+  through: { one: 'A lorry', many: 'lorries', did: 'is lost', row: 'Lorries lost', why: 'The water took the lorries' },
   hints: { leak: 'The lorries stop at every barrier. Go ahead of them and have the next one open before they come to it.', down: 'The water is as high as a church tower and throws its spray higher. Keep a kilometre before it, or stay above it.' },
   goal: { island: 'Second Step', reach: 3000 },
   start: { at: { ...S(9250, 2900), y: 1500, toward: S(8900, -100) } },
-  calls: { leak: ['d56Lost'], win: 'a56Win' },
+  calls: { leak: ['d56Lost', null], win: 'a56Win' },
   phases: [
     {
       goal: 'Wake Overwater', plan: 'Wake Overwater, low over the roofs, with the burner', mood: 'low',
@@ -112,8 +112,9 @@ export class Flood46 extends High {
     if (t > 11) this.once('w56Weep', 5, 0, 8); if (t > T0 - 6 || this.allT != null && t > this.allT + 3) this.once('v56Stop', 7, 0, 5); if (n < 2 && t > T0 * 0.5) this.once('a56Lower', 5, 0, 6);
     // it goes: the picture is taken from below, close before the wall. For a second and a half there is nothing but cracks and thin water; then all of it comes
     if (this.goneT == null && (t >= T0 || n === 3 && t > (this.allT ??= t) + 7)) { this.goneT = t; this.film9 = game.boss?.glimpse?.({ s: 8.2, eye: this.world(9106, -1330, 1352, new THREE.Vector3()), at: this.world(9190, -1800, 1432, new THREE.Vector3()), fov: 47 }) ?? false; D?.crack?.(1); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damGroan ? 'damGroan' : 'bigBoom'); }
-    if (this.goneT != null && !this.gone && t > this.goneT + 1.6) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); this.water.start(30, 84); this.water.want = this.water.v = 34; }
-    if (this.goneT != null) { this.water.want = 58; const e = this.film9 && game.boss?.film?.eye; if (e) { const k = smooth(2.2, 8.2, t - this.goneT); this.world(9106 - 36 * k, -1330 + 330 * k, 1352 + 100 * k, e); } f.complete = this.gone && (this.film9 ? !game.boss?.film || t > this.goneT + 10 : t > this.goneT + 5); f.left = undefined; }
+    if (this.goneT != null && !this.gone && t > this.goneT + 1.6) { this.gone = true; D?.breach?.(); const p = this.world(9200, -1800, 1420, _w); this.tell.boom?.(p, 1, SFX.damBreak ? 'damBreak' : 'bigBoom'); game.rig?.hit?.(0.11); }
+    if (this.gone && !this.water.on && t > this.goneT + 2.7) { this.water.start(24, 84); this.water.want = this.water.v = 46; }
+    if (this.goneT != null) { this.water.want = 58; const e = this.film9 && game.boss?.film?.eye; if (e) { const k = smooth(2.2, 8.2, t - this.goneT); this.world(9106 - 36 * k, -1330 + 330 * k, 1352 + 100 * k, e); } f.complete = this.water.on && (this.film9 ? !game.boss?.film || t > this.goneT + 10 : t > this.goneT + 5); f.left = undefined; }
   }
   // (low over the houses with the burner lit he has a wall of 220 metres before him, seven seconds on: whoever still flies at it is lifted over its crest, gently)
   _over(dt) {
@@ -157,7 +158,7 @@ export class Flood46 extends High {
     const f = this.facts, F = this.water; this.rides.update(dt, r => { if (r.ours) this._lost(r); }); let up = 0, on = 0;
     for (const b of this.bars) if (!b.open && b.cars.every(c => c.dead || !c.e.alive)) { b.open = true; this.opened = (this.opened ?? 0) + 1; this.tell.toast(this.bars.every(q => q.open) ? 'The road is clear' : 'The barrier is broken', 'good'); this.once('a56Bar', 6, 0.2, 7); }
     let ahead = Infinity; for (const r of this.lorries) { if (r.dead) continue; const bar = this.bars.find(b => !b.open && b.s > r.s - 4); r.stop = Math.min(bar ? bar.s - 18 : Infinity, ahead - 30) - r.now * r.now / 18; ahead = r.s; if (r.safe) { up++; continue; } if (r.s > OUT) { r.safe = true; r.stop = Infinity; up++; this.saved = up; continue; } on++; const m = this.map(r.e.pos), w = F.near(m.x, m.z, this._l ??= {}), top = F.at(w.s, this._t ??= {}).y + F.high * 0.6; if (F.s > w.s + 25) { r.dead = true; r.e.alive = false; r.now = 0; r.e.pos.y -= 400; r.e.base -= 400; for (let i = 0; i < 8; i++) this.C._spawn?.('foam', _v.set(r.e.pos.x, top, r.e.pos.z), (Math.random() - 0.5) * 30, 20, (Math.random() - 0.5) * 30, 1.6, 4, 20); this._lost(r); if (f.failed) return; } }
-    if (this.lorries.some(r => !r.dead && !r.safe && r.now < 1) && this.pt > 6) this.once('e56Bar', 5, 0, 8); const last = this._last(); if (last != null && last - F.s < 900 && this.pt > 12) this.once('w56Close', 6, 0, 8); f.total = 5; f.done = up; if (!on && !this.out) { this.out = this.pt; if (up) this.once('d56Safe', 7, 0.4, 8); const l = this.lorries.find(q => q.safe && !q.dead) ?? null, q = l && this.map(l.e.pos); if (q) this.after3(1.6, () => { const w = F.at(F.near(q.x, q.z, {}).s - 500, {}), a = F.at(F.near(q.x, q.z, {}).s + 420, {}); this.film9 = game.boss?.glimpse?.({ s: 5.5, eye: this.world(a.x + a.dz * 330, a.z - a.dx * 330, a.y + 190, new THREE.Vector3()), at: this.world(w.x, w.z, w.y + 40, new THREE.Vector3()), fov: 52 }); }); }
+    if (this.lorries.some(r => !r.dead && !r.safe && r.now < 1) && this.pt > 6) this.once('e56Bar', 5, 0, 8); const last = this._last(); if (last != null && last - F.s < 900 && this.pt > 12) this.once('w56Close', 6, 0, 8); f.total = 5; f.done = up; if (!on && !this.out) { this.out = this.pt; if (up) this.once('d56Safe', 7, 0.4, 8); const l = this.lorries.find(q => q.safe && !q.dead) ?? null, q = l && this.map(l.e.pos); if (q) this.after3(1.6, () => { const a = F.at(F.s + 760, {}), w = F.at(F.s + 90, {}); this.film9 = game.boss?.glimpse?.({ s: 5.5, eye: this.world(a.x + a.dz * 190, a.z - a.dx * 190, a.y + 105, new THREE.Vector3()), at: this.world(w.x, w.z, w.y + 24, new THREE.Vector3()), fov: 46 }); }); }
     f.complete = !!this.out && this.pt > this.out + 9; if (last != null) f.far = Math.max(0, last - F.s); else f.far = undefined;
   }
   _lost(r) { r.dead = true; this.tell.leaked(); }
