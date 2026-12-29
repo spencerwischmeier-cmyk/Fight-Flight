@@ -110,11 +110,11 @@ const GROUND_WORDS = /* glsl */`
     N = normalize(mix(N, Ng, 0.30 * max(whole8, solid8) * wall8 * smoothstep(0.8, 3.0, metres)));
     alb *= mix(vec3(1.0), mix(vec3(0.89, 0.92, 0.97), vec3(1.24, 1.05, 0.79), warm8), rocky);
     // (ledges go through all of it, up and down with the beds, and most of what a wall shows begins at one: what seeps out there and darkens the stone below, in some places and not in others; and turf, or higher up snow, on the shelf itself)
-    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8), small8 = seeps(side8, 1.7 * bend8 + 0.4 * f8.g, 71.0, 131.0, y8); alb *= 1.0 - wall8 * max((0.14 + 0.46 * wetter8) * big8, 0.44 * small8 * (0.25 + 0.75 * wetter8));
+    float bend8 = 1.6 * textureLod(uNoise, p / 2900.0 + 0.2, 3.0).g + 0.10 * (mid - 0.5), wetter8 = smoothstep(0.40, 0.62, 0.5 * big + 0.5 * mid), big8 = seeps(side8, bend8, 230.0, 270.0, y8); alb *= 1.0 - wall8 * (0.16 + 0.48 * wetter8) * big8 * (0.55 + 0.9 * t8);
     { float y9 = y8 / 270.0 + bend8, on9 = (y9 - floor(y9)) * 270.0; shelf8 = (1.0 - smoothstep(4.0, 7.0 + 62.0 * max(fine - 0.44, 0.0) + metres, on9 + 26.0 * face)) * smoothstep(0.45, 0.54, drawn(side8, vec2(0.0, floor(y9) * 0.37), 610.0, 90000.0, y8, 1, 0.0)) * wall8; }
     alb = mix(alb, mix(vec3(0.024, 0.034, 0.014), vec3(0.080, 0.080, 0.036), smoothstep(0.44, 0.60, fine)), 0.90 * shelf8 * smoothstep(2050.0, 1750.0, h));
     alb = mix(alb, vec3(0.262, 0.250, 0.226) * (0.70 + 0.6 * t8), 0.55 * wall8 * smoothstep(0.62, 0.70, u8 + 0.16 * (fine - 0.5) + 0.34 * face));
-    alb *= 1.0 + 0.95 * wall8 * (textureLod(uNoise, vec2(p.x + p.y, y8 * 1.3) / 1100.0 + 0.7, lodAt(1100.0)).r - 0.5);
+    alb *= 1.0 + 0.95 * wall8 * (f8.r - 0.5);
     // (cracks and roofs are in the picture of its rock since round 39)
     alb *= 0.90 * clamp(1.0 + 0.85 * face, 0.55, 1.6);
     // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
