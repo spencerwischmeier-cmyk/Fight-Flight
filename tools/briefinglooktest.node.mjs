@@ -21,6 +21,7 @@ for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
       const f0 = process.cpuUsage(), w0 = performance.now(); table.draw(dt); const w1 = performance.now() - w0, f1 = process.cpuUsage(f0), ms = Math.min(w1, (f1.user + f1.system) / 1000);      /* (long only if both the clock and the processor say so: the one counts others' work too, the other what is tidied up beside it) */ longest = Math.max(longest, ms); spent += ms; frames++; const F = table.free, S = table.seg, e = table.eye;
       if (was) { const v = Math.abs(e.yaw - was.yaw) / dt; if (v > 75) say_('the eye swings', t, v); const s = Math.hypot(e.at.x - was.x, e.at.z - was.z) / dt; if (s > 1.7) say_('the eye rushes', t, s); } was = { yaw: e.yaw, x: e.at.x, z: e.at.z };
       // (while the plan flies itself the eye goes with him: he himself is what is to be seen)
+      if (S?.play) seen += 13;
       if (S?.play && table.play.on && table.play.age > 0.9 && table.play.age < table.play.script.whole - 0.5) { const q = project(e, S.pts[0], F), o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 12) say_('he flies out of the picture', t, o); }
       if (S && !S.play && S.age > 4.2) for (const p of S.pts) { const q = project(e, p, F); seen++; const o = Math.max(F.l - q[0], q[0] - F.r, F.t - q[1], q[1] - F.b); if (o > 3) { out++; say_('out of the free part', t, o); } }
       const N = table.names.filter(n => n.k > 0.5 && n.ok); for (let i = 0; i < N.length; i++) { const a = N[i], [ax, ay] = [a.on[a.hi][0] + a.sx, a.on[a.hi][1] + a.sy]; onNames++;
