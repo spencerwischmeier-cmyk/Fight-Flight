@@ -41,7 +41,7 @@ const STAGE = {
   steps: [{ kinds: GUNS, need: 6 }, { kinds: ['engine'], need: 4 }, { heart: true }], says: [['fySteps1', 'harbourmaster', 'Shut the doors. Shut all of them, and keep her moving.']],
   film: [{ s: 3.9, still: true, from: [-0.46, 0.212, -1.18], look: [0.0, 0.27, -0.1], fov: 60 }, { s: 3.9, still: true, from: [0.60, 0.02, -0.66], look: [0.13, 0.15, 0.02], fov: 66 }, { s: 3.7, his: true, back: 260, fill: 1.0 }], short: [{ s: 3.4, his: true, back: 260, fill: 1.0 }], station: { bow: 50, up: 190, fills: 0.57 },
   // its end, twelve seconds: the lamp goes white in his hand and bursts; the works from end to end, seen from the water; and he, who stands as they go down round him. Then he has him before him
-  end: [{ s: 2.9, man: true, from: [-0.30, 0.42, -0.62], to: [-0.27, 0.45, -0.56], look: [0, 0.40, 0], fov: 50 }, { s: 4.7, still: true, from: [-1.12, 0.13, -1.12], look: [0, 0.15, 0.06], fov: 56 }, { s: 4.6, man: true, from: [-0.40, 0.34, -0.56], to: [-0.94, 0.24, -0.16], look: [0, 0.33, 0], fov: 56 }],
+  end: [{ s: 2.9, man: true, from: [-0.30, 0.42, -0.62], to: [-0.27, 0.45, -0.56], look: [0, 0.40, 0], fov: 50 }, { s: 4.7, still: true, from: [-1.12, 0.13, -1.12], look: [0, 0.15, 0.06], fov: 56, clear: 36 }, { s: 4.6, man: true, from: [-0.40, 0.34, -0.56], to: [-0.94, 0.24, -0.16], look: [0, 0.33, 0], fov: 56 }],
   after: { bow: 84, up: 210, fills: 0.5 },
   blow: { every: 27, first: 20, gap: 9,
     by: {
@@ -86,7 +86,7 @@ export class Ferryman extends Fortress {
     for (const i of o.gone ?? []) { const e = this.slots[i]; e.alive = false; this.left[i] = false; this.look.life.value[e.fort.tag] = 0; this.burning.push({ at: e.fort.nozzle ?? e.fort.at, half: 0, since: -99 }); }
     for (const e of this.slots) { this._ride(e); this.hpWas[e.fortI] = e.hp; } this._open(); this.dist = this.pos.distanceTo(this.C.player.pos); if (ENGINES.every(i => !this.left[i])) this.stand(true); return this;
   }
-  clear() { super.clear(); this.look.flood.mesh.visible = false; this.wall = null; if (!this.sending) this.off(); }
+  clear() { super.clear(); for (const q of this.shells) q.t = -1; this.pose.birds = null; this.look.flood.mesh.visible = false; this.wall = null; if (!this.sending) this.off(); }
   shift(v) { super.shift(v); if (this.wall) { this.wall.x += v.x; this.wall.z += v.z; } if (this.pose.man) { this.manAt.elements[12] += v.x; this.manAt.elements[14] += v.z; } if (this.at0) { this.at0.x += v.x; this.at0.z += v.z; } for (const q of this.shells) { q.x += v.x; q.hx += v.x; q.z += v.z; q.hz += v.z; } if (this.pose.birds) { this.birdsAt.elements[12] += v.x; this.birdsAt.elements[14] += v.z; } }
   _river(x, z) { return Math.max(0, this.C.ground?.(x, z) ?? 0); }
   // Onto the stage and up out of the river: the film (or none: from a checkpoint), its name, the wide bar
@@ -142,7 +142,7 @@ export class Ferryman extends Fortress {
   // ---- the replay (src/great-tape.js): four numbers of its own are written down, and put back
   now(G, o) { G[o] = this.rise; let d = 0; for (let i = 3; i >= 0; i--) d = d * 16 + Math.round(this.doors[i] * 15); G[o + 1] = d; G[o + 2] = this.phase === 'open' || this.phase === 'falling' ? Math.min(this.standT, 60) : 0; G[o + 3] = this.asleep ? -1 : this.wall ? 100 + this.wall.t : this.wokenT; }
   then(G, a, b, v, dt) {
-    const w = G[a + 3], mix = k => G[a + k] + (G[b + k] - G[a + k]) * v; this.S.name = NAME; this.rise = mix(0); let d = Math.round(G[a + 1]); for (let i = 0; i < 4; i++) { this.doors[i] = (d % 16) / 15; d = Math.floor(d / 16); } this.standT = mix(2); this.asleep = w < 0; this.water = this._river(this.pos.x, this.pos.z); this.gather = this.slam = this.gap = 0; this.held = false; this.step = 0; this.S.beams = this.rise > 0.7 ? FERRYMAN.beams : null;
+    const w = G[a + 3], mix = k => G[a + k] + (G[b + k] - G[a + k]) * v; this.S.name = NAME; this.pose.birds = null; this.rise = mix(0); let d = Math.round(G[a + 1]); for (let i = 0; i < 4; i++) { this.doors[i] = (d % 16) / 15; d = Math.floor(d / 16); } this.standT = mix(2); this.asleep = w < 0; this.water = this._river(this.pos.x, this.pos.z); this.gather = this.slam = this.gap = 0; this.held = false; this.step = 0; this.S.beams = this.rise > 0.7 ? FERRYMAN.beams : null;
     this.wokenT = w >= 100 ? 99 : w; const go = this.look.forest.go.value, t = this.wokenT, s = t - RISES - 0.9; if (w < 0) { go.fill(-1); this.look.birds.u.value.x = -1; this.guns.fill(0); } else { go[0] = Math.max(0, t - 2.2); TURRETS.forEach((q, i) => { go[i + 1] = Math.max(-1, (s - COMES[i] + 3) * 1.8); this.guns[i] = clamp((s - COMES[i]) / 2.2); }); go[7] = Math.max(-1, s - 16); this.look.birds.u.value.x = t < 28 ? t - dt : -1; }
     if (this.phase !== 'falling') { this.pose.man = null; this.pose.dead = false; } if (this.phase === 'armoured') this.up2 = this.lids = 0;
     if (w >= 100 && G[b + 3] >= 100) { const f = this.wall ?? this._wall; if (!this.wall) { const P = this.C.player.pos; f.way = Math.atan2(-(P.x - this.pos.x), -(P.z - this.pos.z)); f.x = this.pos.x; f.z = this.pos.z; f.y = this.water; this.wall = f; } f.t = mix(3) - 100 - dt; this._surge(dt); } else if (this.wall) { this.wall = null; this.look.flood.mesh.visible = false; }
@@ -246,7 +246,7 @@ export class Ferryman extends Fortress {
   // where the old man stands as the ship leaves him: upright, sinking to his knees in the river
   _sunk() {
     const t = this.fallT; if (!this.pose.man) { this.manFrom ??= new THREE.Matrix4(); this.manFrom.multiplyMatrices(this.body, this.look.stood(1, _m)); this.pose.man = this.manAt; this.up2 = this.lids = 1; }
-    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -1.15 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
+    this.look.lights.value = t < 1.9 ? (Math.random() < 0.6 ? 1 : 0.15) : 0; this.lit = 0; this.pose.dead = t > 1.9; this.look.lampOn.value = t < 1.9 ? 1.15 + 1.1 * t * t : t < 2.6 ? 3 * (2.6 - t) / 0.7 : -0.85 * smooth(5, 11, t);          // (the sky grows pale behind him: hewn stone takes it first)
     this._man(clamp((t - 2) / (FALLS - 4)));
   }
   _man(k) { const e = ease(k), from = this.manFrom, q = _q.setFromRotationMatrix(_m.extractRotation(from)), to = new THREE.Quaternion().setFromEuler(_e.set(0, this.heading, 0)); _a.setFromMatrixPosition(from); _a.y += (this.water - 33 * SCALE - _a.y) * e; q.slerp(to, e); this.manAt.compose(_a, q, _b.setScalar(1.22 * SCALE)); }

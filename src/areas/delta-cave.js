@@ -49,21 +49,32 @@ export const clear = (x, y, z) => { const q = alongCave(x, z); return !!q && y >
 // Says whether he was touching, or null if he is not in the hall at all. (Asked in every step of the flight: src/river-run.js)
 const UP = { x: 0, y: 1, z: 0 }, W = 17, TOP = 24, AT = {}, SIDE = { x: 1, y: 0, z: 0 };
 function lead(f, x, y, z) {
-  const F = f.forward, dz = z - (IN[1] - 60); if (dz < 30 || dz > 1050 || Math.abs(x - IN[0]) > 460 || y > 460 || F.z > -0.7 || !f._turnWorld) return; const dt = Math.min(0.05, f.dt || 1 / 60), k = smooth(1050, 620, dz), l = Math.hypot(F.x, F.z) || 1;
+  const F = f.forward, dz = z - (IN[1] - 60); if (dz < 30 || dz > 1500 || Math.abs(x - IN[0]) > 620 || y > 520 || F.z > -0.6 || !f._turnWorld) return; const dt = Math.min(0.05, f.dt || 1 / 60), k = smooth(1500, 800, dz), l = Math.hypot(F.x, F.z) || 1;
   const a = Math.atan2(IN[0] - x, dz) - Math.atan2(F.x, -F.z), up = Math.atan2(WATER + 62 - y, Math.hypot(IN[0] - x, dz)) - Math.asin(Math.max(-1, Math.min(1, F.y))), q = (v, most) => Math.max(-most, Math.min(most, v * 1.8)) * k * dt;
-  f._turnWorld(UP, -q(a, 0.3)); SIDE.x = -F.z / l; SIDE.z = F.x / l; f._turnWorld(SIDE, q(up, y > 190 ? 0.6 : 0.3)); f._read?.();
+  f._turnWorld(UP, -q(a, 0.42)); SIDE.x = -F.z / l; SIDE.z = F.x / l; f._turnWorld(SIDE, q(up, y > 190 ? 0.6 : 0.4)); f._read?.();
 }
+// In the hall: whoever comes near a wall, the floor or the vault feels a hand before he feels the rock. It turns the nose along the hall and a little inward, the harder the nearer, and does nothing in the middle
+function guide(f, y, s, side) {
+  if (!f._turnWorld) return; const F = f.forward, c = caveAt(s, 0, AT), back = F.x * c.dx + F.z * c.dz < 0 ? -1 : 1, dx = c.dx * back, dz = c.dz * back, off = side * back / halfAt(s), dt = Math.min(0.05, f.dt || 1 / 60), l = Math.hypot(F.x, F.z) || 1, fl = floorAt(s) + 19, room = roofAt(s, side) - TOP - fl, h = (y + F.y * (f.speed ?? 220) * 0.7 - fl) / room;          // (h: how high between the floor and the vault he will be in a moment, 0 to 1)
+  const k = smooth(0.30, 0.80, Math.abs(off)), have = Math.atan2(F.z * dx - F.x * dz, F.x * dx + F.z * dz), want = -off * 0.42, e = want - have;          // (have: how far to the right of the hall's line his nose points)
+  if (k > 0 && e * off < 0) f._turnWorld(UP, -Math.max(-0.85, Math.min(0.85, e * 2.4)) * k * dt);
+  const v = h < 0.34 ? 1 - smooth(0.04, 0.34, h) : h > 0.62 ? -smooth(0.62, 0.94, h) : 0, now = Math.asin(Math.max(-1, Math.min(1, F.y))), to = v * 0.14 - now;
+  if (v && to * v > 0) { SIDE.x = -F.z / l; SIDE.z = F.x / l; f._turnWorld(SIDE, Math.max(-1.3, Math.min(1.3, to * 3.4)) * Math.abs(v) * dt); }
+  if (k > 0 || v) f._read?.();
+}
+let rubT = 0;          // (a touch is told once, and again after a second: along these walls he slides, they do not grind him down)
 export function hold(f, ox, oz, wrap) {
   const P = f.pos, x = wrap(P.x - ox), z = wrap(P.z - oz), was = cave.inside; if (cave.help && cave.open && !was) lead(f, x, P.y, z); if (!cave.open || x < -5700 || x > -3100 || z > -10700 || z < -13000) { cave.inside = false; return null; }
   const q = alongCave(x, z, ROOM), k = q && P.y < floorAt(q.s) + highAt(q.s) + (was ? 60 : -8) && P.y > floorAt(q.s) - 60 && (was || (Math.abs(q.side) < halfAt(q.s) && (q.s < 40 || q.s > LONG - 40)));          // (nobody gets in but by its two doors)
-  cave.inside = !!k; if (!k) return null; const s = cave.s = q.s, side = cave.side = q.side; if (s < 25 || s > LONG - 10) return false;
-  let hit = false; const h = halfAt(s) - W, F = f.forward;
+  cave.inside = !!k; if (!k) return null; const s = cave.s = q.s, side = cave.side = q.side; if (s < 25 || s > LONG - 10) { if (s < 25 && s > -170 && f.forward.z < -0.3) guide(f, P.y, Math.max(s, 0), side); return false; }
+  let hit = false; const h = halfAt(s) - W, F = f.forward, dt = Math.min(0.05, f.dt || 1 / 60); guide(f, P.y, s, side);
   if (Math.abs(side) > h) {
     const to = Math.sign(side), c = caveAt(s, to * h, AT), nx = c.dz * to, nz = -c.dx * to; P.x += (c.x - x); P.z += (c.z - z); hit = true;          // (n: away from that wall)
     const into = -(F.x * nx + F.z * nz); if (into > -0.02 && f._turnWorld) { f._turnWorld(UP, Math.min(0.05, 0.004 + into * 0.12) * (F.z * nx - F.x * nz < 0 ? -1 : 1)); f._read?.(); }
   }
-  const top = roofAt(s, Math.max(-h, Math.min(h, side))) - TOP; if (P.y > top) { P.y = top; hit = true; if (F.y > -0.02 && f._turnBody) { f._turnBody(-0.02 - Math.min(0.05, F.y * 0.1), 0, 0); f._read?.(); } }
-  return hit;
+  const top = roofAt(s, Math.max(-h, Math.min(h, side))) - TOP; if (P.y > top) { P.y = top; if (F.y > 0.2) hit = true; if (F.y > -0.02 && f._turnBody) { f._turnBody(-0.02 - Math.min(0.05, F.y * 0.1), 0, 0); f._read?.(); } }
+  const low = floorAt(s) + 19; if (P.y < low) { P.y = low; if (F.y < 0.03 && f._turnBody) { f._turnBody(0.02 + Math.min(0.05, -F.y * 0.1), 0, 0); f._read?.(); } }          // (over the floor he slides like that, and it costs nothing)
+  rubT += dt; if (!hit) return false; if (rubT > 1.1) rubT = 0; return rubT < 0.12;
 }
 // Somebody on his way in through the water: what stands before him is no rock (x, z: metres of the country; f: where the nose points)
 export const wayIn = (x, y, z, f) => cave.open && z < IN[1] + 2600 && z > IN[1] - 40 && y < 330 && f.z < -0.6 && Math.abs(x - IN[0] + f.x / -f.z * (z - IN[1])) < 175;
