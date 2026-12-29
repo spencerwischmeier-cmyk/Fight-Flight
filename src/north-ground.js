@@ -116,12 +116,12 @@ export const NORTH_GROUND = /* glsl */`
     // what the wind has cut into it: drifts as long as a ship, soft on every side; and in fields where it has had its way, with calm snow between them, crusts broken off to steps a hand to a knee high, each with a lit edge and a blue one
     float ridge9 = 0.0, plate9 = 0.0, grit9 = 0.5;
     if (snow > 0.02 && metres < 12.0) {
-      float much9 = smoothstep(0.47, 0.62, 0.5 * heathN + 0.5 * mid + 0.35 * (big - 0.5) + 0.12 * (fine - 0.5)), near9 = 1.0 - smoothstep(0.7, 1.8, metres);
+      float much9 = smoothstep(0.47, 0.62, 0.5 * heathN + 0.5 * mid + 0.35 * (big - 0.5) + 0.12 * (fine - 0.5)), near9 = 1.0 - smoothstep(0.7, 1.8, metres), lies9 = 1.0 - smoothstep(0.20, 0.32, steep);
       float far9 = metres < 5.0 ? 1.0 : 1.0 - smoothstep(5.0, 12.0, metres); ridge9 = far9 * 2.3 * (mid - textureLod(uNoise, (q + 7.0 * uSunAz) / 330.0, max(lodM + 0.5, 1.0)).r);
       // (from further off long low ridges; from near by they would be the strokes of a brush: nothing finer than five metres may be drawn out down the wind)
       if (near9 < 1.0) ridge9 += (1.0 - near9) * far9 * (0.4 + 1.4 * much9) * (streak - textureLod(uNoise, (wind9 + 2.6 * sun9) / vec2(290.0, 83.0), (lodM + 1.62)).g);
-      if (near9 > 0.0) {
-        vec2 way9 = wind9 + vec2(9.0 * (mid - 0.5), 7.0 * (fine - 0.5)); float soft9 = 0.012 + 0.05 * smoothstep(0.15, 1.2, metres), l9 = lodM + 3.2;
+      if (near9 * lies9 > 0.0) {      // (a crust forms where snow lies, not on a face)
+        near9 *= lies9; vec2 way9 = wind9 + vec2(9.0 * (mid - 0.5), 7.0 * (fine - 0.5)); float soft9 = 0.012 + 0.05 * smoothstep(0.15, 1.2, metres), l9 = lodM + 3.2;
         vec2 a9 = textureLod(uNoise, way9 / vec2(74.0, 33.0) + 0.31, l9).rg, b9 = textureLod(uNoise, (way9 + (0.7 + 0.8 * metres) * sun9) / vec2(74.0, 33.0) + 0.31, l9).rg;
         float at9 = 0.535 - 0.075 * much9, up9 = smoothstep(at9 - soft9, at9 + soft9, a9.r), to9 = smoothstep(at9 - soft9, at9 + soft9, b9.r);
         plate9 = near9 * much9 * (up9 - 0.5); ridge9 += near9 * (much9 * smoothstep(0.40, 0.58, a9.g + 0.5 * (fine - 0.5)) * 0.55 * (up9 - to9) + (0.55 + 1.1 * much9) * (a9.r - b9.r) + 1.5 * (1.0 - 0.6 * much9) * (a9.g - b9.g)); grit9 = mix(0.5, a9.g, near9);
@@ -135,7 +135,7 @@ export const NORTH_GROUND = /* glsl */`
     alb = mix(stone, white, snow); rocky = 1.0 - snow; lift = snow * clamp(ridge9 + 0.10 * plate9, -0.75, 0.75) + (lift9 - 0.35 * chimney9) * rocky;
     bump *= mix(1.0, 0.35, snow);
     // (blocks that have come down the walls lie at their feet and stick out of the snow, a few have rolled on far over the open ground; along the shore the ice has pushed them up)
-    float chance9 = 0.0; if (metres < 1.1 && snow > 0.25 && vNormal.y > 0.62 && vIce < 0.5 && h > 1.0) chance9 = max(0.95 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
+    float chance9 = 0.0; if (metres < 1.1 && snow > 0.25 && vNormal.y > 0.62 && vIce < 0.5 && h > 1.0) chance9 = max(0.70 * smoothstep(0.050, 0.15, steep) * smoothstep(0.46, 0.60, 0.40 * heathN + 0.60 * mid + 0.50 * (1.0 - worn.a)), h < 9.0 ? 0.4 * smoothstep(0.50, 0.58, mid) : 0.0);
     if (chance9 > 0.03) {
       vec4 b9 = boulder(vIsle, rd, vNormal, chance9, metres); float fade9 = 1.0 - smoothstep(0.6, 1.1, metres);
       if (b9.w < 1.0 && metres < 0.8) lift = mix(lift, -0.80, (1.0 - b9.w) * fade9 * boulderShade(vIsle, uSunDir, vNormal, chance9));
