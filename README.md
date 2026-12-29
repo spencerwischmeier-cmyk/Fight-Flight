@@ -3,7 +3,8 @@
 An arcade air-combat game for phones, in the style of Ace Combat 7. You fly one of twenty invented aircraft over the
 ocean, its mountain islands and harbour towns, a gorge and a cold north of fjords and ice, through clouds you can
 hide in and weather that turns while you fight. One is yours from the start, eight can be bought with credits, and
-eleven are won with medals: a mission cleared, fifty aircraft shot down, a wire caught on the carrier, a rival beaten. There is a campaign of fifteen missions in two acts, with extras beside it, six rivals to
+eleven are won with medals: a mission cleared, fifty aircraft shot down, a wire caught on the carrier, a rival beaten. There is a campaign of forty missions in four acts, each in a country of its own (home
+islands, a snowy north, desert canyons, a jungle river delta) and each with a giant waiting at its end; four more acts are to come. Beside it: extras, six rivals to
 beat one against one, a new sortie every day, proving courses with medals, and free flight against endless waves,
 with a wingman who takes orders if you want one. The enemy has fighters and aces, bombers, drones, jammers,
 gunships, helicopters, ships and ground sites, and five great ones: a flying fortress, a cruiser, a submarine,
