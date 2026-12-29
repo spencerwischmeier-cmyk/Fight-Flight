@@ -118,7 +118,12 @@ const GROUND_WORDS = /* glsl */`
     // (cracks and roofs are in the picture of its rock since round 39)
     alb *= 0.90 * clamp(1.0 + 0.85 * face, 0.55, 1.6);
     // (and a gully is dark and holds the wet, a buttress stands bleached in wind and sun: that, more than any crack, is what one sees of a wall from a mile off. Round 38)
-    { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8; }
+    { float in9 = max(-back, 0.0) * inside, out9 = max(back, 0.0) * inside; in9 *= 0.55 + 0.9 * u8; alb *= 1.0 + wall8 * (0.18 * out9 - 0.36 * in9); open *= 1.0 - 0.30 * in9 * wall8;
+#ifdef RIVERS
+      // (rain and sleet have made it wet: a third darker, where water runs down it darker still and shining. Dry and pale it glared under a black sky: round 39)
+      float rain9 = vVeil.x * inside * smoothstep(2350.0, 2050.0, h), runs9 = clamp(0.35 + 1.1 * in9 + 0.9 * wetter8 * big8, 0.0, 1.0); alb *= 1.0 - rocky * rain9 * (0.24 + 0.22 * runs9); gloss = max(gloss, 0.42 * rocky * rain9 * runs9);
+#endif
+    }
   }
   // ---- scree: tongues of it down the hill, coarse and dark, fine and pale; and turf that holds on between them below the snow
   if (w.w > 0.02) {
