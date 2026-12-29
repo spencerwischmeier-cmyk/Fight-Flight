@@ -51,7 +51,7 @@ export function stepLeft(F, st) {
 
 const _q3 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _h = new THREE.Vector3(), _hq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 // from no further than this is a part of a boss locked: whoever can empty his rails into it from five kilometres never sees how large it is (combat.js, _targeting, reads `lockFrom`)
-const LEASH = 2600, STATION = { bow: 60, up: 0, fills: 0.54 };
+const LEASH = 2600, STATION = { bow: 60, up: 0, fills: 0.54 }, OFF = 0.8, HANDED = 205, NEAREST = 1150;          // (NEAREST: five and a half seconds to its side at the least. OFF: how much of `fills` it is when the stick is his: the time to look at it comes from standing further off, and not from hanging there slowly; HANDED: how fast he is then, metres a second: 398 knots)
 const HATCHED = new Set(['fighter', 'ace', 'drone']), SINGLE = { gunship: 'GUNSHIP', breaker: 'ICEBREAKER' }, GREAT = ['longnight', 'fortress', 'landship', 'cruiser', 'submarine'], PEACE = 5, GAP = 7, SLOW = { k: 0.34, hold: 0.55, out: 0.55 };
 const play = (name, pos, gain = 1, ref = 3000, more) => { try { return game.sound?.play?.(name, { pos, gain, ref, ...more }) ?? null; } catch (e) { return null; } };
 const mood = m => { try { game.sound?.setMood?.(m); } catch (e) { /* only music */ } };
@@ -140,17 +140,17 @@ export class Stage {
       const right = _a.set(Math.cos(F.heading), 0, -Math.sin(F.heading)).dot(_b.subVectors(P.pos, F.pos)) < 0 ? -1 : 1, W = game.world, aspect = W?.width && W?.height ? W.width / W.height : 2; let best = null;
       for (const side of [right, -right]) {
         const h = F.heading - side * S.bow * DEG, dx = -Math.sin(h), dz = -Math.cos(h), y = S.up; let lo = 0.35 * this.T.half[2], hi = 9 * this.T.half[2];
-        for (let i = 0; i < 16; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, this.view === 'cockpit') > S.fills) lo = D; else hi = D; }
-        const D = lo; let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); best = { a: -side * S.bow * DEG, D, y }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid) break;
+        for (let i = 0; i < 16; i++) { const D = (lo + hi) / 2; _c.set(F.pos.x + dx * D, F.pos.y + y, F.pos.z + dz * D); _e.set(0, Math.atan2(dx, dz), 0, 'YXZ'); if (this.shareFrom({ pos: _c, forward: _d.set(-dx, 0, -dz), quat: _q3.setFromEuler(_e) }, aspect, this.view === 'cockpit') > S.fills * OFF) lo = D; else hi = D; }
+        const D = Math.max(lo, NEAREST); let land = 0; if (C.ground) for (let k = 0; k <= 4; k++) land = Math.max(land, C.ground(F.pos.x + dx * D * k / 4, F.pos.z + dz * D * k / 4)); best = { a: -side * S.bow * DEG, D, y }; if (land < F.pos.y + y - 90 || F.pos.y < 1 || this.T.mid) break;
       }
       f.spot = best; const was = f.was = P.pos.clone(), h = F.heading + best.a; _c.set(F.pos.x - Math.sin(h) * best.D, F.pos.y + best.y, F.pos.z - Math.cos(h) * best.D); for (const w of C.friends ?? []) if (w.alive && !w.ship && !w.pilot && w.pos.distanceTo(was) < 5000) { w.pos.sub(was).add(_c); w.pos.y = Math.max(w.pos.y, _c.y - 60); }          // (his wingmen with him)
     }
     const q = f.spot, h = F.heading + q.a, x = F.pos.x - Math.sin(h) * q.D, z = F.pos.z - Math.cos(h) * q.D, y = Math.max(F.pos.y + q.y, (C.ground?.(x, z) ?? 0) + 90), aim = (this.T.mid ?? 0) + F.pos.y;
-    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(140, (fl.stallSpeed ?? 90) * 1.4); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
+    fl.pos.set(x, y, z); fl.heading = Math.atan2(x - F.pos.x, z - F.pos.z); fl.pitch = clamp(Math.atan2(aim - y, q.D) + 0.03, -0.12, 0.12); fl.bank = 0; fl.speed = Math.max(HANDED, (fl.stallSpeed ?? 90) * 1.6); fl._sync?.(); P.pos.copy(fl.pos); P.vel.copy(fl.forward).multiplyScalar(fl.speed); P.fwd?.copy?.(fl.forward); F.dist = q.D;
   }
   // In the seconds after it, hands off the stick, he does not fly into the thing he was put before: his nose comes up in time. Whoever has the stick in his hand flies himself. (main.js, while `peace` runs)
   eased(input) {
-    const F = this.F, f = game.flight; if (!F?.busy || !f || Math.hypot(input.x, input.y) > 0.12) return input; const o = this.own ??= {}; Object.assign(o, input); if (!input.boost && F.dist < 1800) o.brake = 1; let hit = false;          // (and slowly, so that he has it before him for a while)
+    const F = this.F, f = game.flight; if (!F?.busy || !f || Math.hypot(input.x, input.y) > 0.12) return input; const o = this.own ??= {}; Object.assign(o, input); let hit = false;
     for (let t = 0.5; t < 2.7 && !hit; t += 0.3) { _a.copy(f.pos).addScaledVector(f.forward, f.speed * t).addScaledVector(F.vel, -t).applyMatrix4(F.inv); hit = F.S.solid(_a.x, _a.y, _a.z, 30 / (F.S.scale ?? 1)); }
     if (!hit && !(this.lifts > 0)) return o; this.lifts = hit ? 0.3 : this.lifts - 1 / 60; o.level = false; o.y = 0.8; return o;
   }

@@ -26,10 +26,12 @@ export function installPlaces() {
     const S = game.scenery, P = game.flight?.pos, g = hud?.g;
     if (!S || !P || !g) return;
     if (t < look - 1) { told.clear(); look = 0; from = -99; }           // (the flight's clock has begun again)
+    // (while a boss has the stage, and in the half minute before it, there is one name on the display: his. A place he gets to meanwhile counts as told)
+    const B = game.boss, his = !!B && (B.on && !B.lesser || !!B.film || B.omenK > 0 || B.peace > 0); if (his) from = -99;
     if (t >= look) {
       look = t + 0.5;
       const n = placeAt(S, P.x, P.y, P.z);
-      if (n && !(t - told.get(n) < AGAIN)) { if (t - from > LONG) { name = n.toUpperCase(); from = t; told.set(n, t); } } else if (n) told.set(n, t);
+      if (n && !his && !(t - told.get(n) < AGAIN)) { if (t - from > LONG) { name = n.toUpperCase(); from = t; told.set(n, t); } } else if (n) told.set(n, t);
     }
     const age = t - from;
     if (age >= 0 && age < LONG && !hud.word && !hud.mapUp && !game.combat?.player?.dead) {
