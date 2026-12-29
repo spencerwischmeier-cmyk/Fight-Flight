@@ -28,7 +28,7 @@ export const SKY = {
   // (its clouds were the home waters' own, with the red of Harrow Quay's lamps on them over a forest without a lamp: now it is Stiltmarket's, over Stiltmarket. Round 38)
   night: { cloud: LAMPLIT, landAmb: 21, landSun: 7, mie: 0.9, sat: 0.8, tint: [1.15, 1.6, 2.0], stars: 0.8, veilK: 0.20, caps: NONE, air: 1.6, water: [0.020, 0.022, 0.018], under: [0, 0, 0], sea: [0.5, 0] },
   // (no moon: stars to the rim of the world and nothing on the water but its own fire; for 35)
-  moonless: { ...NIGHT, cloud: LAMPLIT, el: 30, az: 200, E0: 0.9, env: 6, landAmb: 30, landSun: 1, mie: 0.8, sat: 0.7, tint: [1.0, 1.35, 1.7], disc: 0, glint: 0, sunTint: [0.10, 0.12, 0.14], stars: 1.5, veilK: 0.08, caps: NONE, air: 1.2, water: [0.006, 0.008, 0.009], under: [0, 0, 0], sea: [0.35, 0], cloudSun: 0.7, cloudAmb: 1.0 },
+  moonless: { ...NIGHT, cloud: { ...LAMPLIT, thin: [], glow: 0 }, el: 30, az: 200, E0: 0.9, env: 6, landAmb: 30, landSun: 1, mie: 0.8, sat: 0.7, tint: [1.0, 1.35, 1.7], disc: 0, glint: 0, sunTint: [0.10, 0.12, 0.14], stars: 1.5, veilK: 0.08, caps: NONE, air: 1.2, water: [0.006, 0.008, 0.009], under: [0, 0, 0], sea: [0.35, 0], cloudSun: 0.7, cloudAmb: 1.0 },
   // (the rain has just gone over: the sun comes in under the cloud, every hollow steams, and a bow stands over the forest; how 36 ends)
   rainbow: { el: 7, mie: 1.2, sat: 1.0, dust: 0.45, dustTo: [1.18, 1.0, 0.94], sunTint: [1.08, 0.96, 0.86], air: 1.9, landSun: 1.35, landAmb: 1.15, water: SILT, sea: [0.5, 0], caps: NONE, veilK: 0.34 },
 };
