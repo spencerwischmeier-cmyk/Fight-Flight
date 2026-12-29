@@ -6,9 +6,12 @@ import { Fires } from '../delta-fires.js';
 import { Gleam } from '../delta-gleam.js';
 import { market } from './delta-things-town.js';
 import { camp, strip } from './delta-things-camp.js';
+import { temple } from './delta-things-temple.js';
+import { works } from './delta-things-works.js';
+import { life } from './delta-life.js';
 
 function* falls(kit) { for (const f of FALLS) kit.spray({ x: f.x, z: f.z + 110, y: levelAt(f.x, f.z + 260), wide: f.wide * 0.9, high: 60 + f.wide * 0.35 }); yield; }
-export const PARTS = { falls, market, camp, strip };
+export const PARTS = { falls, market, camp, strip, temple, works, life };
 export function* build(kit) {
   yield* ready(kit); for (const f of Object.values(PARTS)) { yield* f(kit); yield; }
 }
