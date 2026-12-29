@@ -6,7 +6,6 @@
 import { shapes, dice, mul, TAU, WARM, SLATE, STONE, PALE, LARCH, COPPER, DARK, SNOW } from './peaks-kit.js';
 import { BELLS as M } from './peaks-things-plan.js';
 import { solid } from './peaks-solid.js';
-import { skin, stony } from './peaks-things-ledge.js';
 import { Movers } from '../peaks-moving.js';
 import { people } from '../delta-people.js';
 const ROCK = [0.285, 0.275, 0.25], WALL = [0.42, 0.395, 0.345];
@@ -46,8 +45,6 @@ export function* monastery(kit) {
     let a = g, y = Y - 0.5, was = null, k = 0; const foot = M.foot + 6, turn = 1.35 * TAU, drop = Y - foot, n = 150; G.stair = []; for (let i = 0; i <= n; i++) { const t = i / n; a = g + turn * t; y = Y - 0.5 - drop * t; const q = out(a, y + 1, 50) + 0.4, now = { p: pt(a, q - 5, y), o: pt(a, q + 1.7, y), q }; if (Math.abs(q) > 640) break; if (i % 6 === 0) G.stair.push([M.x + now.o[0], y, M.z + now.o[2]]);
       if (was && Math.abs(q - was.q) < 26) { const l = Math.hypot(now.o[0] - was.o[0], now.o[2] - was.o[2]), dy = was.o[1] - now.o[1], c = mul(ROCK, 1.25), lift = (p, u) => [p[0], p[1] + u, p[2]]; T.solid(0, -99, 0).face([was.p, was.o, now.o, now.p], mul(c, 1.15), 0, [[0, 0], [0, 6], [l, 6], [l, 0]], 1, 12.4).solid(0, y, 0).face([lift(was.o, -5), lift(now.o, -5), lift(now.o, 1.1), lift(was.o, 1.1)], c, 0, [[0, 0], [l, 0], [l, 6], [0, 6]], 1, 12.4); void dy; } was = now; if (i % 8 === 4) { lamp(M.x + now.o[0], y + 2.6, M.z + now.o[2], 0.7, -999); T.bar(now.o, lift1(now.o, 2.5), 0.1, DARK); } if (k++ % 25 === 24) yield; } } yield;
   yield* T.doneSoft('Nine Bells', 14000); yield;
-  // the rock under the walls: a rough skin that hides where land and masonry meet, bulging, with ledges
-  if (kit.lend.builtLook) { T = shapes(kit); T.put(M.x, M.z, 0, 0, 0); const rows = [], J = 40, I = 9; for (let i = 0; i <= I; i++) { const y = Y - 30 - 15 * i, row = []; for (let j = 0; j <= J; j++) { const a = j / J * TAU, w = Math.sin(a * 5 + i * 0.8) * 0.5 + Math.sin(a * 11 - i * 1.9) * 0.3 + Math.sin(a * 17 + i) * 0.25, R = out(a, y, 50); row.push(pt(a, i === 0 ? Math.min(R, M.r + 3) : R + (4 + 3.4 * w) * Math.sin(Math.PI * Math.min(1, i / I + 0.1)), y + (i ? 5 * w : 0))); } rows.push(row); if (i % 2) yield; } skin(T, rows, ROCK, true); yield* T.doneSoft('Nine Bells, the rock', 12000, stony(kit)); kit.list.at(-1).still = true; } yield;
   // ---- the bells
   const B = new Movers(kit, 'Nine Bells, the bells', 9, { see: 2600, around: { x: M.x, z: M.z, r: 90 } }), BRONZE = [0.20, 0.135, 0.055]; for (const t of TOWERS) { const s = t.i < 8 ? (t.i % 2 ? 1.25 : 1.5) : 2.9; B.shape(t.i, T => T.lathe(0, 0, [[-1.75 * s, 0.98 * s], [-1.62 * s, 0.92 * s], [-1.2 * s, 0.66 * s], [-0.6 * s, 0.50 * s], [-0.25 * s, 0.42 * s], [-0.08 * s, 0.2 * s], [0, 0.01]], 12, BRONZE, 19.4).box(0, 0, -0.1 * s, 0.16 * s, 0.3 * s, 2.1 * s, LARCH, 9.4).bar([0, -0.5 * s, 0], [0, -1.85 * s, 0], 0.09 * s, DARK, 19.4)); } yield* B.done();
   const swing = TOWERS.map(() => ({ a: 0, v: 0, lit: 0 })), own = TOWERS.map(() => ({ k: 0 })); let tolling = false, next = 0, turn = 0; for (const t of TOWERS) kit.gleam?.own(t.x, t.bell - 1, t.z, [1, 0.72, 0.36], t.i < 8 ? 2.4 : 4.5, own[t.i], { pool: 30, ground: Y + 0.4 });
