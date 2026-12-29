@@ -409,13 +409,13 @@ export class World {
     const S = 12 / 65536, wind = this.field.uWind.value, b = this.cloudBillow || 0, top = h / hr;
     const thin = 1 - 1.1 * L.cloudFill * ss(0.19, 0.36, h), covH = cov * ss(0, 0.06, hr) * (1 - ss(0.3, 1, hr)) * thin;
     if (covH <= 0.001) return 0;
-    const T = this.field.uCloudSea?.value.w > 0.5, n = T ? this._aslant(x, y, z, S, wind) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
+    const T = this.field.uCloudSea?.value.w > 0.5 || L.cloudLift < -1000, n = T ? this._aslant(x, y, z, S, wind) : this._shape(x * S + wind.x, y * S + wind.y, z * S + wind.z), fbm = n[1] * 0.625 + n[2] * 0.25 + n[3] * 0.125;
     const up = L.cloudRag > 0 ? Math.min(L.cloudRag * (1.9 * Math.max(0.95 - cov, 0) + 1.9 * Math.min(1, Math.max(0, 0.86 - 0.45 * n[1] - 0.30 * n[2] - 0.25 * n[3]))), 0.085) : Math.min(0.13 * Math.min(1, Math.max(0, 1.02 - n[1] - 0.35 * cov)), 0.3 * g), hh = hr - up / Math.max(top, 0.04);      // (hh: above the underside, which hangs in rolls and udders, as solid() in shaders.js has it)
     if (hh < 0) return 0;
     const fill = L.cloudFill * (1 - ss(0.24, 0.42, h - up)) * (L.cloudRag > 0 ? ss(0, L.cloudRag, h - up) * ss(0.02, 0.40, cov) : 1);
     const torn = ((n[0] - (fbm - 1)) / (2 - fbm) - 0.61) * 2.9;
     const xt = Math.min(1, Math.max(0, torn) + cov * fill) - 1 + covH;
-    const big = ss(0.08, 0.55, top), bump = Math.min(1, Math.max(0, 0.5 + (n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) - 0.68) * 2.7));
+    const big = ss(0.08, 0.55, top), dk = L.cloudRag > 0.02 ? Math.min(1, Math.max(0, 1 - 1.6 * big)) : -1, bump = Math.min(1, Math.max(0, 0.5 + ((dk < 0 ? n[1] * (0.05 + 0.41 * big) + n[2] * (0.35 - 0.04 * big) + n[3] * (0.60 - 0.37 * big) : n[1] * (0.42 + 0.20 * dk) + n[2] * (0.33 - 0.07 * dk) + n[3] * (0.25 - 0.13 * dk)) - 0.68) * 2.7));      // (dk: DECK in shaders.js)
     const foot = 0.76 + 0.44 * Math.min(1, Math.max(0, 1.455 - 1.82 * cov)), bite = (foot + (1 - foot) * ss(0.02, 0.55, hh)) * (1 - 1.5 * fill) + 2 * Math.max(L.cloudRag, 0) * (1 - ss(0, 0.2, hh));
     const side = 1 - Math.min(cov * (1.5 - 0.38 * big), 1), roof = ss(1 - Math.min(0.75, 0.155 / Math.max(top, 0.04)), 1, hr);
     const xh = Math.max(1 - Math.sqrt(side * side + roof * roof), 0) * ss(0, 0.03 + 0.45 * Math.min(1, Math.max(0, 0.74 - n[2])), hh) * (0.6 + 0.4 * thin) * 1.28 - 0.19 * roof - bite * (1 - bump), deep = 1.05 - 0.57 * big;

@@ -144,7 +144,7 @@ export class CloudWake {
       const c = W.cloudAt?.(f.pos.x, f.pos.y, f.pos.z) ?? 0, k = shedding(this.me, c, time), v = f.speed ?? 250;
       this.owed = k > 0 && dt > 0 ? (this.owed ?? 0) + dt * SHREDS[W.spare ?? 0] * k : 0;
       while (this.owed >= 1) { this.owed--; this._tear(f.pos, f.forward, v, time - this._rnd() * dt); }
-      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * (game.scenery?.air ? 0.30 : 0.9);      // (in the high mountains, whose skies have cloud in the valleys, he goes through it again and again: a glow, and not a white disc over all there is)
+      glow = Math.min(1, c * 1.8) * Math.min(1, Math.max(0, f.spool ?? f.boost ?? 0)) * 0.30;      // (a glow, and not a white disc that hides him: round 36 in the high mountains, round 37 everywhere)
       if (glow > 0.01) { g.x = f.pos.x - f.forward.x * 11; g.y = f.pos.y - f.forward.y * 11; g.z = f.pos.z - f.forward.z * 11; }
     }
     g.w += (glow - g.w) * Math.min(1, dt * 6); if (g.w < 0.01) g.w = 0;

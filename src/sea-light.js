@@ -39,7 +39,7 @@ export function seaUniforms() {
     uCalm: { value: new THREE.Vector4() }, uBed: { value: new THREE.Vector4() },      // the sheltered water nearest the eye (CALM)
     uSeaA: V(), uSeaB: V(), uSeaLeaf: V(), uFoamA: V(), uFoamB: V(), uCamR: V(), uCamU: V(), uStandCol: V(),
     uAirLit: { value: new THREE.Vector4(0, 0, 0, 1) },      // (airNumbers in src/air.js)
-    uSeaM: { value: new THREE.Vector2(0, 1) },      // whether there is a gale anywhere in this sky, and thinAir (src/air.js) for a metre
+    uSeaM: { value: new THREE.Vector3(0, 1, 1) },      // whether there is a gale anywhere in this sky, thinAir (src/air.js) for a metre, and how much more of a mirror the water is in little light
     uSeaK: { value: new THREE.Vector4(0, 4.6e-5, 0, 0.25) },      // how late in the day it is (1: the sun on the horizon); haze a metre on the way down; how steeply the sun stands (its tangent); how slantwise a patch may be looked up
     uFoam: wantFoam(),                                            // the picture of foam (foam.js)
     uShade: { value: new THREE.Vector2() },                       // from a place on the sea to the cloud that shades it, on the map of clouds
@@ -66,11 +66,14 @@ export class SeaLight {
   // Once a frame, after the camera and the sunlight are known.
   update() {
     const w = this.world, u = w.bgPass.u, s = w.shared, L = s.uSunDir.value, E = u.uSunE.value, A = u.uAmbSky.value, water = u.uWater.value, k = u.uSeaK.value, eye = s.uCamPos.value;
-    { const f = u.uFront.value; u.uSeaM.value.set(f.z > 0 || f.x !== 0 || f.y !== 0 ? 1 : 0, 1 / (1 + 7e-5 * eye.y)); airNumbers(A, L.y, u.uAirLit.value); }
+    { const f = u.uFront.value; u.uSeaM.value.x = f.z > 0 || f.x !== 0 || f.y !== 0 ? 1 : 0; u.uSeaM.value.y = 1 / (1 + 7e-5 * eye.y); airNumbers(A, L.y, u.uAirLit.value); }
     const dusk = 1 - ss(0.02, 0.30, L.y), gale = Math.max(0, Math.min(1, u.uFront.value.z)), up = Math.max(L.y, 0);
     // light coming back up out of the water: the sky's share and the sun's. (A sun low on the horizon glances off and hardly gets in: its red light in green
     // water made the near sea olive. What is left then is the sky's own light. No blue is pure in so little light, nor, by day, is the open sea a paint: there is always some grey-green silt and life in it)
     this.water(u.uSeaA.value, A, water, 2.6 + 3.4 * dusk, Math.max(0.25 + 0.60 * dusk, 0.9 * gale), dusk, gale); this.water(u.uSeaB.value, E, water, 0.12 - 0.105 * dusk + 0.36 * up, 0, dusk, gale);
+    // (round 37: at dusk, at dawn, by night and in a storm half the picture was black: 49 of a hundred points under 22 of 255, 84 by night. No sea is: every little face of it that no point of the picture can hold throws
+    // some of the sky back, and a camera opened for such an hour sees it. So the less light there is, the more of the whole sky's own colour lies on the water, and the better a mirror it is)
+    { const l = 0.2126 * A.x + 0.7152 * A.y + 0.0722 * A.z, more = Math.max(0, 0.75 * Math.exp(-l / 0.10) - 0.07); u.uSeaA.value.addScaledVector(A, more); u.uSeaM.value.z = 1 + 2.2 * more; }
     u.uSeaLeaf.value.set(0.001, 0.024, 0.021).multiply(E).multiplyScalar(1 - 0.85 * dusk);
     grey(u.uFoamA.value.copy(A).multiplyScalar(1.5)); foamSun(u.uFoamB.value, E, 0.03 + 0.25 * up, L.y);
     { const A2 = u.uFoamA.value, B = u.uFoamB.value, held = 1.25 / (1 + 0.55 * (A2.y + B.y)); A2.multiplyScalar(held); B.multiplyScalar(held); }          // (as foamLight in carrier-wake.js: in full sun white is held back, or it is a scrap of paper)
