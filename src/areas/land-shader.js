@@ -61,12 +61,12 @@ bool banked(inout vec2 at, float cell, out float h, out float bank) {
 #endif
 #ifdef BEDDED
 // ---- a bed cut into a hillside (AREA.bed: a railway's). It is 84 metres wide and the far squares are 40 to 160: from those alone the mountain came through it in teeth. A small picture tells every corner how far it is to the bed's middle, and
-// which way: a corner about the bed's edge is put on it, one that lies in the bed is as high as the bed is
+// which way: a corner about the bed's edge is put on it (sixteen metres past it, where the wall has begun to be steep), one that lies in the bed is as high as the bed is
 uniform sampler2D uBedWay;
 void bedded(inout vec2 at, float cell, inout float h) {
-  if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(40.0 + 0.5 * min(c, 80.0), c), in1 = 40.0 - 0.5 * c; if (d > most || d < 0.01) return;
+  if (max(abs(at.x), abs(at.y)) > uGrid.z - 700.0) return; vec4 b = textureLod(uBedWay, at / (2.0 * uGrid.z) + 0.5, 0.0); float d = b.z, c = min(cell, 160.0), most = max(56.0 + 0.5 * min(c, 112.0), c), in1 = 56.0 - 0.5 * c; if (d > most || d < 0.01) return;
   vec2 n = b.xy / max(length(b.xy), 0.001); float bed = landAt(at + n * d), go = smoothstep(9.0, 20.0, cell) * (1.0 - smoothstep(0.92, 1.0, d / most)) * (in1 > 2.0 ? smoothstep(in1 - 2.0, in1 + 2.0, d) : 1.0), on = 1.0 - smoothstep(40.5, 44.0, d);
-  at += n * (d - 40.0) * go; h = mix(landAt(at), bed, max(on, go));
+  at += n * (d - 56.0) * go; h = mix(landAt(at), bed, max(on, go));
 }
 #endif
 void main() {
