@@ -1,7 +1,7 @@
 // What a train of the Highstair looks like (act 5, RAIL): one shape a kind of car, all of a kind in one draw; its lamps; its smoke and steam. What it does: src/train.js. Asked for by the country's things (src/areas/peaks-rail.js): show(kit).
 // A car's own metres: x to the right, y over the rails, its nose at -z. Everything on this line is large: a coach has two floors.
 import { shapes, DARK, STEEL, RUST } from './areas/desert-kit.js';
-import { railLook, lampMesh, litHigh, SEA_CUT, seaFor } from './areas/peaks-rail-look.js';
+import { railLook, lampMesh, litHigh } from './areas/peaks-rail-look.js';
 import { CARS, line } from './train.js';
 import { LINE } from './areas/peaks-line.js';
 import { LIT, lightFor, many, sent, over, lens, clamp01, wrap, MID } from './delta-air.js';
@@ -67,8 +67,7 @@ void onCar(inout vec3 p, inout vec3 n, inout vec4 tint) {
 const PUFFS = 220, SMOKE_VERT = /* glsl */`
 precision highp float; attribute vec4 aAt, aHow; varying vec2 vC; varying vec4 vHow; varying vec3 vCol, vAir1, vLeft, vRim;      // aAt: where, how wide; aHow: how thick, how dark, its own throw, how it lies
 ${LIT}
-${SEA_CUT}
-void main() { vec3 p = aAt.xyz; p.xz = nearest(p.xz); vec3 a = p - cameraPosition; float dist = length(a); vec3 in1 = a / max(dist, 0.1), r1 = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), u1 = cross(r1, in1); float c = cos(aHow.w), s = sin(aHow.w); vec2 q = position.xy; vC = vec2(c * q.x - s * q.y, s * q.x + c * q.y); vHow = aHow; vHow.x *= seaCut(p);
+void main() { vec3 p = aAt.xyz; p.xz = nearest(p.xz); vec3 a = p - cameraPosition; float dist = length(a); vec3 in1 = a / max(dist, 0.1), r1 = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), u1 = cross(r1, in1); float c = cos(aHow.w), s = sin(aHow.w); vec2 q = position.xy; vC = vec2(c * q.x - s * q.y, s * q.x + c * q.y); vHow = aHow;
   vec3 at = a + (r1 * q.x + u1 * q.y) * aAt.w; vCol = mix(vec3(0.86, 0.87, 0.89), vec3(0.085, 0.080, 0.078), aHow.y); vec3 L = lightOf(a, 0.06 + 0.30 * (0.5 + 0.5 * q.y)); vCol *= L * 0.62; vRim = vec3(dot(uSunDir, r1), dot(uSunDir, u1), 0.0); vAir1 = airColor(skyLow(a.xz, 0.004), uAmbSky, dist, uSunDir.y); vLeft = airLeft(uHazeB * airShare(cameraPosition.y, max(p.y, 0.0)) * dist, dist); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * at, 1.0); }`;
 const SMOKE_FRAG = /* glsl */`
 precision highp float; uniform sampler2D uNoise; varying vec2 vC; varying vec4 vHow; varying vec3 vCol, vAir1, vLeft, vRim;
@@ -92,7 +91,7 @@ export async function show(kit) {
     const m = new T.Mesh(g, railLook(kit, null, (L, was) => { L.vertexShader = L.vertexShader.replace('void main() {', `${CAR}\nvoid main() {`).replace(was, `${was}\n  { vec3 pc = position, nc = normal; vec4 tc = aTint; onCar(pc, nc, tc); wp.xyz = pc; facing = nc; vTint = tc; wp.xz = cameraPosition.xz + mod(wp.xz - cameraPosition.xz + 32768.0, 65536.0) - 32768.0; }`); })); m.name = `train: ${kind}`; m.frustumCulled = false; m.visible = false; kit.group.add(m); kinds[kind] = { m, g, at, how, look, shade, most, n: 0, triangles: S.idx.length / 3 }; await later();
   }
   const dim = { value: 1 }, L = lampMesh(kit, 60, dim); L.m.name = 'lamps of the trains'; kit.group.add(L.m); let nl = 0; const lamp = (x, y, z, size, r, g, b, k) => { if (nl >= 60) return; L.at.setXYZW(nl, x, y, z, size); L.hue.setXYZW(nl++, r, g, b, k); };
-  const pg = new T.InstancedBufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]); const pa = many(T, pg, 'aAt', 4, PUFFS), ph = many(T, pg, 'aHow', 4, PUFFS); pg.instanceCount = 0; const smoke = new T.Mesh(pg, kit.use(new T.ShaderMaterial({ name: 'steam', vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, uniforms: { ...lightFor(kit), ...seaFor(kit) }, ...over(T) }))); smoke.name = 'steam'; smoke.frustumCulled = false; smoke.renderOrder = 38; smoke.visible = false; kit.group.add(smoke);
+  const pg = new T.InstancedBufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); pg.setIndex([0, 1, 2, 0, 2, 3]); const pa = many(T, pg, 'aAt', 4, PUFFS), ph = many(T, pg, 'aHow', 4, PUFFS); pg.instanceCount = 0; const smoke = new T.Mesh(pg, kit.use(new T.ShaderMaterial({ name: 'steam', vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, uniforms: lightFor(kit), ...over(T) }))); smoke.name = 'steam'; smoke.frustumCulled = false; smoke.renderOrder = 38; smoke.visible = false; kit.group.add(smoke);
   for (const k in kinds) kit.later(() => kinds[k].g.dispose()); kit.later(() => { pg.dispose(); L.g.dispose(); });
   const put = (kind, q, x, y, z, h, pitch, roll, col, burnt, flash) => { const S = kinds[kind]; if (S.n >= S.most) return; const i = S.n++; S.at.setXYZW(i, x, y, z, h); S.how.setXYZW(i, pitch, roll, burnt, flash); S.look.setXYZW(i, col[0], col[1], col[2], 0); S.shade.setXY(i, q.lit1 ?? 1, q.open1 ?? 1); };
   const order = [];
