@@ -9,7 +9,7 @@ import { buildRiver } from './desert-river.js';
 import { life } from './desert-life.js';
 import { LEFT } from './desert-left.js';
 const TAU = 6.28319, WARM = [1, 0.62, 0.28], COLD = [0.85, 0.92, 1], BLOOD = [1, 0.10, 0.05];
-const WORN = [[0.52, 0.47, 0.385], [0.44, 0.385, 0.305], [0.375, 0.262, 0.182], [0.485, 0.425, 0.33], [0.40, 0.355, 0.30]];      // (tanks that were white once: thirty years of sand and rust)
+const WORN = [[0.335, 0.300, 0.245], [0.275, 0.236, 0.185], [0.230, 0.150, 0.098], [0.305, 0.262, 0.200], [0.250, 0.222, 0.188]];      // (tanks that were white once: thirty years of sand and rust)
 // where a mission may want to know that something stands: the flares' tips, the tanks, the masts (metres from the middle; y over the water is added when they are built)
 export const DOME = { x: -1962, z: -9528 };
 
@@ -46,10 +46,10 @@ export const PUMPS = (() => { const r = dice(77), out = []; for (let k = 0; out.
 // Between the derricks: what an oil field looks like from the air. Black ponds behind banks of earth, a stain round every pump and the ruts that lead to it, a line of poles to every other well, stacks of pipe, lorries, drums, flow lines
 function* yards(kit, T) {
   const h = kit.heightAt, r = dice(333);
-  for (const [x, z, w, d, a] of [[-3245, 12572, 74, 46, 0.12], [-3262, 12500, 58, 40, 0.12], [-2742, 12318, 60, 38, -0.2], [-3352, 12340, 46, 40, 0.4], [-2560, 12800, 52, 34, 0.7]]) {
+  for (const [x, z, w, d, a] of [[-3245, 12572, 62, 38, 0.12], [-3262, 12500, 46, 33, 0.12], [-2742, 12318, 50, 31, -0.2], [-3352, 12340, 37, 32, 0.4], [-2560, 12800, 42, 27, 0.7]]) {
     // (dug by whoever had the digger that day: no side of one is straight; crusted brown at the rim, wet and black within it, along a shore that wanders)
     const N = 26, o1 = TAU * r(), o2 = TAU * r(), o3 = TAU * r(), rim = Array.from({ length: N }, (_, k) => { const t = k / N * TAU, e = 0.97 + 0.07 * Math.sin(2 * t + o1) + 0.05 * Math.sin(3 * t + o2) + 0.035 * Math.sin(5 * t + o3), c = Math.cos(t), s = Math.sin(t); return [Math.sign(c) * Math.pow(Math.abs(c), 0.7) * w / 2 * e, Math.sign(s) * Math.pow(Math.abs(s), 0.7) * d / 2 * e]; }), ca = Math.cos(a), sa = Math.sin(a); T.put(x, z, a);
-    for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], in1 = i => { const t = i % N / N * TAU; return 0.80 + 0.07 * Math.sin(2 * t + o3) + 0.045 * Math.sin(3 * t + o1) + 0.03 * Math.sin(7 * t + o2); }, e = in1(k), f = in1(k + 1); T.solid(0, -99, 0).face([[p[0], 0.42, p[1]], [q[0], 0.42, q[1]], [q[0] * f, 0.40, q[1] * f], [p[0] * e, 0.40, p[1] * e]], [0.062, 0.042, 0.030], 0, [[0, 0], [9, 0], [9, 9], [0, 9]], 0, MUD).face([[0, 0.40, 0], [p[0] * e, 0.40, p[1] * e], [q[0] * f, 0.40, q[1] * f]], [0.012, 0.010, 0.009], 0, [[0, 0], [9, 0], [9, 9]], 0, MUD); }
+    for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], in1 = i => { const t = i % N / N * TAU; return 0.60 + 0.13 * Math.sin(2 * t + o3) + 0.10 * Math.sin(3 * t + o1) + 0.05 * Math.sin(7 * t + o2); }, e = in1(k), f = in1(k + 1); T.solid(0, -99, 0).face([[p[0], 0.42, p[1]], [q[0], 0.42, q[1]], [q[0] * f, 0.40, q[1] * f], [p[0] * e, 0.40, p[1] * e]], [0.105, 0.070, 0.047], 0, [[0, 0], [9, 0], [9, 9], [0, 9]], 0, MUD).face([[0, 0.40, 0], [p[0] * e, 0.40, p[1] * e], [q[0] * f, 0.40, q[1] * f]], [0.036, 0.030, 0.026], 0, [[0, 0], [9, 0], [9, 9]], 0, 14.2); }
     for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N], u = (p[0] + q[0]) / 2, v = (p[1] + q[1]) / 2, l = Math.hypot(q[0] - p[0], q[1] - p[1]); T.put(x + u * ca - v * sa, z + u * sa + v * ca, a + Math.atan2(q[1] - p[1], q[0] - p[0])).box(0, 0, -0.8, 0.7 + 0.6 * r(), l + 2.6, 3 + 2 * r(), [0.34, 0.205, 0.120], MUD); }
     for (const k of [-0.3, 0.25]) { const e = x + Math.cos(a) * w * k, f = z + Math.sin(a) * w * k + d * 0.62; T.put(e, f, a).shadow(e, f, a, 16, 9, 0.6); } T.put(x, z, a).lathe(w * 0.3, d * 0.5 + 6, [[0, 1.6], [2.4, 1.6], [2.5, 0.01]], 9, RUST, STEELY); }
   yield; for (let i = 0; i < PUMPS.length; i++) { const [x, z, a] = PUMPS[i]; if (i % 8 === 7) yield; T.put(x, z, a).shadow(x, z, a, 13, 8, 0.5); let n = WELLS[0], q = 1e9; for (const w of [...WELLS, [-3030, 12390], [-3030, 12530]]) { const e = Math.hypot(w[0] - x, w[1] - z); if (e < q) { q = e; n = w; } }
