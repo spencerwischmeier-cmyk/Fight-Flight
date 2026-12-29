@@ -130,7 +130,7 @@ void main() {
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
-  vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.36, 1.17, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
+  vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.24, 1.10, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
 #if CROWN == 2
   if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 3

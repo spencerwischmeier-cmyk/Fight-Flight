@@ -1,6 +1,6 @@
 // The skies of the Thousand Mouths, laid over the ones there are (src/sky.js says what each number does; `air`: how thick the haze lies, times the sky's own; `rains`: 1, it rains under it, src/storm.js). Wet air: every hill behind the next is
 // paler and bluer, the sun has a wide white glare round it, and the clouds stand up in heaps over the forest from ten in the morning on. The sea off the mouths is brown for miles (`water`).
-const NONE = [0, 0], SILT = [0.058, 0.050, 0.030], HEAPS = { kind: 'heaps', lift: -350, dense: 1, fill: 0.35, billow: 1.05, drift: 5, thick: [0.07, 0.42], bare: 0.03 };
+const NONE = [0, 0], SILT = [0.030, 0.0235, 0.0125], HEAPS = { kind: 'heaps', lift: -350, dense: 1, fill: 0.35, billow: 1.05, drift: 5, thick: [0.08, 0.50], bare: -0.07 };
 export const SKY = {
   // (haze and heaps of cloud, their shadows over the forest)
   noon: { el: 54, az: 72, E0: 16.5, mie: 1.7, ms: 1.7, dust: 0.22, dustTo: [1.02, 1.0, 1.02], sat: 0.90, tint: [0.99, 1.0, 0.98], sunTint: [1.03, 1, 0.92], air: 1.6, veil: [0.52, 0.80, 0.42, 0.88], veilK: 0.34, veilTint: [1.02, 1, 0.97], ice: 0.1, water: SILT, glint: 0.4, sea: [0.75, 0], under: [0, 0.25, 0], caps: NONE, cloudAmb: 0.95, landAmb: 0.95, cloud: HEAPS },
