@@ -16,11 +16,11 @@ export const FERRYMAN = {
   brief: ['a50Brief1', 'h50Brief2', 's50Brief3'],
   expect: 'It throws the river at whoever is low: climb. It burns the sky over whoever is high: dive to the trees. After each of these its doors stand open for a few seconds, and that is when you go in.',
   suits: { by: 'missiles', text: 'One that carries many missiles, and is not afraid of the ground.' },
-  lives: 5, par: 420, ranks: { S: 13300, A: 11500, B: 8800, easy: { S: 11900, A: 10500, B: 8000 }, hard: { S: 15600, A: 12800, B: 9000 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
+  lives: 5, par: 420, ranks: { S: 14200, A: 12000, B: 9400, easy: { S: 11600, A: 10300, B: 8000 }, hard: { S: 17200, A: 14000, B: 10500 } }, whys: { town: 'The Ferryman reached the Stiltmarket' },
   hints: { town: 'The cranes push it along: every crane and every paddle house gone makes it slower.', down: 'Watch for the words across the picture: climb for the water, dive for the fire in the sky.' },
   goal: { island: 'The Sleeping Pool', reach: 2600 },
   start: { at: { x: UP[1][0], z: UP[1][1], y: 104, toward: { x: UP[4][0], z: UP[4][1] } } },          // (low over the water, between the trees: down there one hears the frogs, and hears it when they stop)
-  words: { 'The Sleeping Pool': 'ISLAND', 'The island': 'ISLAND', Stiltmarket: 'THE MARKET' },
+  words: { 'The Sleeping Pool': 'ISLAND', 'The island': 'ISLAND' },
   calls: { win: 'a50Win' },
   phases: [
     {

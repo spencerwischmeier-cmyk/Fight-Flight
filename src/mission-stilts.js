@@ -71,7 +71,8 @@ export class Stilts extends Veil {
   // ---- the carriers: over the town's quarters in turn, a drum at a time
   send(g) {
     const F0 = FROM[g.from], p = this.here(F0.x, F0.z, 0, _v), order = [0, 1, 2, 3].sort(() => Math.random() - 0.5), path = [...order, order[0]].slice(0, 4).map(k => { const c = this.here(-360 + k * 245, k & 1 ? 70 : 165, 0, new THREE.Vector3()); return { x: c.x, z: c.z }; });
-    const fire = g.kind === 'lifter', l = this.C.spawnHelis?.({ n: fire ? 0 : g.n, lifters: fire ? g.n : 0, x: p.x, z: p.z, path, high: fire ? 58 : 85, hold: 6, armed: fire ? false : undefined }) ?? [];
+    const fire = g.kind === 'lifter', l = this.C.spawnHelis?.({ n: fire ? 0 : g.n, lifters: fire ? g.n : 0, x: p.x, z: p.z, path, high: fire ? 58 : 85, hold: 6, armed: fire ? false : undefined }) ?? []; for (const e of l) e.goesHome = false;          // (they are used again from flight to flight)
+   
     if (fire) for (const e of l) { e.k = this._k ??= { ...e.k, name: 'Fire carrier', many: 'fire carriers', tag: 'FIRE', armour: 90, score: 300 }; e.hp = e.maxHp = Math.round(90 * this.C.level.armour); this.carriers.push({ e, drops: this.F.drops, t: 1.5, shy: 0, path: e.wing?.path ?? null, x: 0, z: 0, over: false }); } else this.guards = [...(this.guards ?? []), ...l]; return l.length;
   }
   _fly(q, dt) {

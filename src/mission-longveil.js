@@ -145,7 +145,7 @@ export class LongVeil extends Veil {
   _pour(dt) { if (!(this.dustT > 0)) return; this.dustT -= dt; if ((this.d1 = (this.d1 ?? 0) - dt) > 0) return; const A = this.air, u = 1 - this.dustT / 14; this.d1 = 0.10 + 0.25 * u; if (A) { this.at3(LONG + 78, (Math.random() - 0.5) * 120, 14 + 74 * Math.random(), _v); const k = (1 - 0.75 * u) * (0.6 + 0.8 * Math.random()); A.puff(_v.x, _v.y, _v.z, 20 * k, 5 + 9 * Math.random(), 62 * k, 5 + 6 * Math.random(), 18, 85 + 60 * Math.random(), 1, 0.55); return; } const C = this.C; this.at3(LONG + 90, (Math.random() - 0.5) * 120, 20 + 60 * Math.random(), _v); C._spawn?.('dust', _v, 13, 5, 34, 6, 16, 90); this.here(IN.x + (Math.random() - 0.5) * 300, IN.z + 60, 110, _w); C._spawn?.('foam', _w, 0, 12, 22, 5, 20, 90); }
 
   step(dt, n, run) {
-    const f = this.facts, C = this.C, P = C.player; if (n < 6) this._round(dt);
+    const f = this.facts, C = this.C, P = C.player; if (n < 6) this._round(dt); for (const r of this.pool) this.hide(r, n < 1);          // (one mark on the river, hers; the guns when they have seen him)
     cave.help = n >= 2 && n <= 4 && this.leg === 'in'; const see = cave.inside && cave.s > -20; for (const r of this.stores) this.hide(r, !see); for (const r of this.guns) this.hide(r, !see || !!r.sleeps); this.hide(this.furnace, !see || !!this.furnace?.shut);          // (nothing of the hall is known outside it)
     if (this.B?.on) this._sail(dt); this._pour(dt);
     this.fallen(this.guns, r => { this.gunsLeft = this.gunsLeft.filter(i => i !== r.i); this.shots++; });
