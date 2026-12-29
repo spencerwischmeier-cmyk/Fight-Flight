@@ -10,6 +10,7 @@ export default {
     screens: { radar: [-0.09, 0.09, -0.004, 0.168], attitude: [-0.262, -0.09, -0.004, 0.168], status: [0.09, 0.262, -0.004, 0.168] }, dials: [['compass', 0, 0.212, 0.026]], glass: [13, -7.5, 11, 0.007] },
   hook: { z: 4.3, len: 1.5 }, tank: null,
   plan: { wing1: [1, 0.12, 0.45], hole: [-0.62, 1.4], panel: [0.62, 3.3], edge: ['aileronL', 0.5], wing2: [-1, 0.84, 0.02], door: [-0.6, 3.6], petal: [0, 60] },
+  // (the second hole in the wing is placed by hand: the plan draws a straight front edge, and this one's is an M)
   hurt: [
     {at: [1.84, 0.462, 0.593], n: [0.006, 0.996, 0.089], r: 0.3, stage: 1, kind: 'through'},
     {at: [-0.62, 0.508, 1.4], n: [-0.228, 0.974, 0.003], r: 0.26, stage: 1, kind: 'hole'},
@@ -17,7 +18,7 @@ export default {
     {at: [-5.585, 0.266, 2.276], n: [0, 1, 0.022], r: 0.5, stage: 2, kind: 'bite', on: 'aileronL'},
     {at: [0.738, 0.38, 7.11], n: [0.537, 0.828, 0.161], r: 0.3, stage: 2, kind: 'petal', on: 'nozzles', pipe: [0.53, 0.02, 7.23]},
     {at: [-2.138, 1.666, 6.5], n: [-0.755, -0.656, 0.006], r: 0.45, stage: 3, kind: 'tip', long: 1.41},
-    {at: [-5.98, 0.234, 1.957], n: [-0.14, 0.989, 0.048], r: 0.2, stage: 3, kind: 'through'},
+    {at: [-4.2, 0.543, -0.6], n: [-0.09, 0.995, 0.02], r: 0.5, stage: 3, kind: 'through'},
     {at: [-0.6, -0.575, 3.6], n: [-0.422, -0.907, 0.014], r: 0.46, stage: 3, kind: 'door'},
   ],
 };
