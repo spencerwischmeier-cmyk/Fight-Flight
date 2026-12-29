@@ -18,7 +18,7 @@ export const BELLS = {
   brief: ['a57Brief1', 'v57Brief2', 'b57Brief3'],
   expect: 'Nothing locks on a glider. Go to where the bell rings and look for a shadow on the snow. Then get behind it, slow down, and use the gun. Later the line stops: show it the way, low over the dark posts.',
   suits: { by: 'turn', text: 'One that turns well, and is steady when it is slow.' },
-  lives: 4, leaks: 5, par: 290, ranks: { S: 12500, A: 10500, B: 7500, easy: { S: 9600, A: 8200, B: 6000 }, hard: { S: 15000, A: 12500, B: 9000 } },
+  lives: 4, leaks: 5, par: 290, ranks: { S: 14000, A: 12000, B: 8800, easy: { S: 10700, A: 9300, B: 7000 }, hard: { S: 16000, A: 13000, B: 9500 } },
   through: { one: 'A glider', many: 'gliders', row: 'Gliders landed', why: 'The line has turned back' },
   hints: { leak: 'When the bell rings, turn to it at once: a glider needs forty seconds to come down.', down: 'Slow down behind a glider. They cannot hurt you, but the mountain can.' },
   goal: { island: 'Nine Bells', reach: 5200 },
@@ -26,13 +26,13 @@ export const BELLS = {
   calls: { lastLeak: 'b57Last', win: 'b57Win' },
   // the numbers of it, for each level
   night: {
-    see: { easy: 2400, normal: 2000, hard: 1700 },          // metres from which he makes one out: from there it has a box, and the gun finds it
-    v: { easy: 42, normal: 47, hard: 50 },                  // metres a second
+    see: { easy: 2400, normal: 2000, hard: 1900 },          // metres from which he makes one out: from there it has a box, and the gun finds it
+    v: { easy: 42, normal: 47, hard: 49 },                  // metres a second
     wash: { easy: 100, normal: 85, hard: 65 },               // so close past one, at speed, and the air behind him tears its canvas
-    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1], [7, 3, 0]] },          // which winds they come from, one flight after another
-    next: { easy: 44, normal: 37, hard: 33 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
+    waves: { easy: [[0], [2], [6, 5], [1, 3]], normal: [[0], [2, 1], [6, 4], [7, 3]], hard: [[0], [2, 6], [4, 1], [7, 3]] },          // which winds they come from, one flight after another
+    next: { easy: 44, normal: 37, hard: 36 },               // seconds at most from one flight to the next (sooner when nothing is in the air)
     near: { easy: 260, normal: 210, hard: 165 }, low: { easy: 300, normal: 240, hard: 190 },          // a post is seen by them when he goes by so near and so low
-    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 3]] },          // [the wind it comes from, how many it pulls]
+    tugs: { easy: [[2, 2], [6, 2]], normal: [[1, 3], [6, 3]], hard: [[1, 3], [6, 2]] },          // [the wind it comes from, how many it pulls]
   },
   phases: [
     {
