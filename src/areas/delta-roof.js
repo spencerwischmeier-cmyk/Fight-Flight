@@ -49,6 +49,6 @@ export const WATER_GLSL = /* glsl */`
     // (shoals and bars: out from the bank as far as the river lays them down)
     float high8 = 3.4 * (n8 - 0.525) + 1.5 * a8 + 0.9 * b8 - shoreM / 95.0, off8 = smoothstep(2.0, 4.0, vWorld.y) * smoothstep(750.0, 950.0, distance(land, vec2(2700.0, 8780.0))); alb = mix(alb, vec3(0.170, 0.128, 0.074), river * off8 * 0.75 * smoothstep(-0.34, 0.0, high8));
     float sand8 = off8 * river * smoothstep(0.0, 0.03 + 0.01 * metres, high8); if (sand8 > 0.0) { alb = mix(alb, mix(vec3(0.120, 0.086, 0.052), vec3(0.262, 0.208, 0.134), smoothstep(0.05, 0.22, high8)) * (0.84 + 0.32 * fine), sand8); river *= 1.0 - sand8; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), sand8)); gloss = max(gloss, sand8 * 0.5 * smoothstep(0.16, 0.0, high8)); }
-    float wind8 = smoothstep(-0.03, 0.06, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.5 * r3.x + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * 0.13 * wind8);
+    float wind8 = smoothstep(-0.03, 0.06, 0.6 * (textureLod(uNoise, p / 1300.0 + 0.7, 0.0).r - 0.5) + 0.35 * (mid - 0.5) + 0.25 * a8); rN = normalize(rN - vec3(rd.x, 0.0, rd.z) * 0.13 * wind8);
   }
 `;
