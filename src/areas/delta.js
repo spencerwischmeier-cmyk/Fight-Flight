@@ -3,7 +3,7 @@
 import { height, ground, water, mist, Shape, PLACES, COURSES, TEETH, roofAt, bankAt, inAt, beachAt, cliffAt, sandAt, nearFall } from './delta-shape.js';
 import { noise } from './desert-shape.js';
 import { SKY } from './delta-sky.js';
-import { LEAF_GLSL, roofWords } from './delta-roof.js';
+import { LEAF_GLSL, WATER_GLSL, roofWords } from './delta-roof.js';
 import { under, hold, atDoor } from './delta-cave.js';          // (the hall behind the Long Veil)
 export { COURSES };
 const LEAF = [0.038, 0.055, 0.0205];      // (the green all its trees are measured from)
@@ -12,7 +12,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 export const AREA = {
   id: 'delta', name: 'The Thousand Mouths', size: 40960, cell: 20, range: [-80, 1000],
   height, ground, shape: Shape,
-  water, river: { colour: [0.118, 0.083, 0.044], foam: [0.50, 0.46, 0.38], trees: 38, coast: 10, lip: 302,
+  water, river: { colour: [0.094, 0.068, 0.038], foam: [0.50, 0.46, 0.38], trees: 38, coast: 10, lip: 302,
     // (the Black Water and what feeds it is clear and dark as tea; where it comes into the Amber the two run side by side for a mile)
     dark: [0.016, 0.0115, 0.0060], darkAt: 'smoothstep(180.0, -180.0, land.x + 5200.0 - (land.y + 8800.0) * 0.175 + 700.0 * (mid - 0.5) + 260.0 * r2.x) * smoothstep(3400.0, 1500.0, land.y + 500.0 * (mid - 0.5)) * smoothstep(-9300.0, -8800.0, land.y + 30000.0 * step(land.x, -9500.0))' },
   silt: [0.115, 0.084, 0.048],      // (the sea off the mouths is as brown as they are: its shallows; the open water of it is `water` in delta-sky.js)
@@ -23,7 +23,7 @@ export const AREA = {
     { name: 'grass', colour: [0.060, 0.066, 0.027], picture: 'grass', scale: 12, strong: 1, patchy: 1.4 },
     { name: 'mud', colour: [0.190, 0.118, 0.060], picture: 'stone', scale: 17, strong: 0.45, patchy: 1.2 },
   ],
-  glsl: { pars: LEAF_GLSL, ground: `
+  glsl: { pars: LEAF_GLSL, ground: `${WATER_GLSL}
   // banks: mud by the water, pale sand on the back of a beach, drawn in low ripples; and what the last flood left, in lines along the shore
   { float bank1 = w.w * smoothstep(-130.0, -60.0, shoreM) * (1.0 - river); if (bank1 > 0.02) { float dry = smoothstep(-6.0, -34.0, shoreM + 16.0 * (mid - 0.5) + 8.0 * (fine - 0.5)); vec3 sand1 = vec3(0.245, 0.190, 0.118) * (0.84 + 0.34 * fine), mud1 = vec3(0.112, 0.076, 0.045) * (0.8 + 0.4 * fine);
       float left9 = 1.0 - smoothstep(0.0, 1.6 + metres, abs(fract((shoreM + 11.0 * (mid - 0.5)) / 13.0) - 0.5) * 13.0); vec3 lie = mix(mud1, sand1, dry) * (1.0 - 0.30 * left9 * min(1.0, 1.6 / (1.6 + metres))); alb = mix(alb, lie, bank1 * 0.92); gloss = max(gloss, bank1 * (1.0 - dry) * 0.5); } }

@@ -101,17 +101,18 @@ void main() {
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
 #if CROWN != 4
-  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r), grows1 = standOf(slow1.x, slow1.y, slow1.z); float tone1 = 0.35 + 0.42 * own.z;
+  vec2 at8 = cameraPosition.xz + foot.xz; vec3 slow1 = vec3(textureLod(uNoise, at8 / 2900.0, 1.0).r, textureLod(uNoise, at8 / 790.0 + 0.37, 0.0).g, textureLod(uNoise, (at8 + ground * vec2(0.30, 0.20)) / 330.0, 0.0).r); vec4 grows1 = standOf(slow1.x, slow1.y, slow1.z, textureLod(uOpen, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0).b); float tone1 = 0.35 + 0.42 * own.z;
 #endif
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
   // (which make: by the dice, and by what grows here. No tree stands in a creek)
-  if (grows1.z > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
-  wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.18 * grows1.y - 0.12 * grows1.x);
-  from = foot + vec3(0.0, (0.02 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
+  if (grows1.z > 0.5 || grows1.w > 0.5 || (grows1.y > 0.5 && fract(own.z * 17.3) < 0.30)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } int make1 = 0; while (make1 < 7 && pick1 > UPTO[make1]) make1++; if (fract(pick1 * 13.7) < 0.55 * grows1.x) make1 = WETS[int(fract(pick1 * 57.3) * 3.999)]; else if (make1 > 4 && make1 != 6 && grows1.y > 0.5) make1 = 0;
+  wide *= mix(MAKE[make1].x, MAKE[make1].y, pow(own.x, 1.7)) / mix(uSize.x, uSize.y, own.x * own.x) * (1.0 + 0.32 * grows1.y - 0.18 * grows1.x);
+  from = foot + vec3(0.0, (-0.05 + 0.22 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = float(make1 % 4); row1 = float(make1 / 4); tone1 = mix(MAKE[make1].z, MAKE[make1].w, own.z);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
+  if (max(grows1.z, grows1.w) > 0.5) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.38 ? 0.0 : pick1 < 0.70 ? 1.0 : pick1 < 0.88 ? 2.0 : 3.0;
   // (three in four are no giants but heads that stand a little over the others: they break the roof as far as he sees single trees)
   row1 = fract(own.x * 3.17 + own.z * 5.3) < 0.74 ? 0.0 : 2.0; if (row1 < 1.0) { col1 = floor(pick1 * 3.999); from.y -= (0.06 + 0.10 * own.z) * wide; } { vec2 g1 = GREAT[int(row1 < 1.0 ? col1 : fract(pick1 * 9.1) * 3.999)]; tone1 = mix(g1.x, g1.y, own.z); }
@@ -162,8 +163,12 @@ void main() {
 export const BODY_FRAG = /* glsl */`
 #if defined(CROWN) && CROWN == 4
 #define FINER -0.9
+#define SHARP 1.25
+#define LEAST 0.22
 #else
 #define FINER -0.6
+#define SHARP 0.95
+#define LEAST 0.50      // (a crown is one thing with a little dark in it, no heap of lit balls)
 #endif
 #ifdef PALM
 #define ACROSS 4.0
@@ -209,7 +214,7 @@ void main() {
 #endif
   // (the sun gets to what sees the sky; through thin leaves it shines on, yellow, toward whoever looks into it)
   { float reach1 = smoothstep(0.10, 0.62, sky1), hang = smoothstep(-1.0, 0.0, tall1 + 0.35 * sky1), d1 = dot(n, vSun), into = max(-vSun.z, 0.0);
-    sky1 = clamp(0.5 + (sky1 - 0.5) * 1.25, 0.0, 1.1); col = alb * (0.22 + 1.12 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
+    sky1 = clamp(0.5 + (sky1 - 0.5) * SHARP, 0.0, 1.1); col = alb * (LEAST + (1.34 - LEAST) * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * ((0.62 + 0.42 * up1) * max(1.0 + vCov * 0.75 * d1, 0.3)) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
