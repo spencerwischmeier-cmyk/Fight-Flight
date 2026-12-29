@@ -189,7 +189,10 @@ export function siteShape(kind) {
   const n = parts.map(g => (g.index ? g.toNonIndexed() : g)), all = new THREE.BufferGeometry(); for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(n.reduce((s, g) => s + g.attributes[k].array.length, 0)); let o = 0; for (const g of n) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } all.setAttribute(k, new THREE.BufferAttribute(a, w)); }
   all.userData.kept = true; kept.set(kind, all); return all;
 }
-// ...and the real ones (src/sites.js), once they are here: { g, set(k, grown), hurt } or null
-export function siteOf(kind, col, u, size) { const f = figure(`site-${kind}`); if (!f) return null; const g = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.55, high: 9, solid: 0.96 }), body = new THREE.Mesh(bodyOf(f), L.body), edge = new THREE.Mesh(edgesOf(f), L.edge); body.scale.setScalar(f.k); edge.scale.setScalar(f.k); body.frustumCulled = edge.frustumCulled = false; body.renderOrder = 4; edge.renderOrder = 5; g.add(body, edge); body.position.y = edge.position.y = -f.foot; g.scale.setScalar(size); g.userData.high = (f.high - f.foot) * size; g.userData.set = (k, hurt = 0) => { L.uOn.value = k * (1 - 0.8 * hurt); }; return g; }
+// ...and the real ones (src/sites.js), once they are here, all of a cue in one body and one set of edges: list: [[kind, place, turned by], ...]. Null while one is missing. set(k, [how dark each is])
+export function sitesOf(list, size, col, u) {
+  const F = list.map(([k]) => figure(`site-${k}`)); if (!F.every(Boolean)) return null; const g = new THREE.Group(), L = looks(col, u, { w: 0.5, bright: 0.55, high: 9, solid: 0.96 }), M = many(list.map(([, p, r], i) => [F[i], p.x, p.y - F[i].foot * size, p.z, size, r])), body = new THREE.Mesh(M.body, L.body), edge = new THREE.Mesh(M.edges, L.edge); body.frustumCulled = edge.frustumCulled = false; body.renderOrder = 4; edge.renderOrder = 5; g.add(body, edge);
+  L.uCall.value = -size * 0.95; list.forEach(([, p], i) => { if (i < 8) L.uWeak.value[i].set(p.x, p.y, p.z, 0); }); g.userData = { tops: F.map(f => (f.high - f.foot) * size), set(k, dark) { L.uOn.value = k; for (let i = 0; i < dark.length && i < 8; i++) L.uWeak.value[i].w = dark[i]; } }; return g;
+}
 export const siteLook = (col, u) => flat(SITE, col, u, { uHurt: { value: 0 } }, { depthWrite: true });
 export { ease, want };
