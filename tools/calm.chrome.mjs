@@ -1,5 +1,6 @@
 // How restless is the ground in slow flight? The same short runs in two copies of the game, a sixtieth of a second a frame, 130 m/s, in the real page; and how far every point of a frame stands off the mean of the frame before and the one after
 // (what merely moves does that too, but alike in both copies: the second number against the first is what counts). NORTH, round 39.
+// STEP=0.04 in front: four centimetres a frame, less than a point of the picture: then nothing should jump at all, and what does are flecks that flash.
 //   node tools/calm.chrome.mjs <copy A> <copy B> [names] [frames, 7]      jumps: points in a thousand more than 14 of 255 off their neighbours in time, in the lower half
 import puppeteer from 'puppeteer-core'; import http from 'http'; import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_process'; import os from 'os';
 const [A, B, pick = '', n = '7'] = process.argv.slice(2), N = +n, mime = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
@@ -13,12 +14,12 @@ const film = async root => {
   const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, protocolTimeout: 120000, args: ['--no-sandbox', '--mute-audio', '--disable-dev-shm-usage'] }), p = await b.newPage(); await p.setViewport({ width: 844, height: 390, deviceScaleFactor: 2 });
   await p.goto(`http://localhost:${s.address().port}/index.html?nosw=1&still=1&gov=0&q=best&rough=5`, { waitUntil: 'load' }); await p.waitForFunction('window.__ready === true', { timeout: 90000, polling: 300 });
   for (const j of RUNS) for (let i = 0; i < N; i++) {
-    await p.evaluate(async (j, i) => {
+    await p.evaluate(async (j, i, step) => {
       const F = window.__flight, G = F.game, S = G.scenery, { ACT_TWO } = await import('./src/mission-act2.js'), m = ACT_TWO.find(m => m.id === j.in), rest = ms => new Promise(r => setTimeout(r, ms));
       if (!i) { S.light(m ?? null); S.setSky(m?.sky ?? j.in, true, true); for (const l of S.islands) if (Math.hypot(l.x - j.at[0], l.z - j.at[1]) < l.radius * 1.5) S.pictures?.want?.(l.name); await rest(1200); }
-      const a = j.from * Math.PI / 180, X = j.at[0] + Math.sin(a) * j.off, Z = j.at[1] - Math.cos(a) * j.off, y = Math.max(j.y ?? Math.max(0, S.heightAt(X, Z)) + j.over, Math.max(0, S.heightAt(X, Z)) + 25), k = i * 130 / 60, o = { w: 844, h: 390, pos: [X - Math.sin(a) * k, y, Z + Math.cos(a) * k], hdg: Math.atan2(-(j.at[0] - X), -(j.at[1] - Z)) * 180 / Math.PI, pitch: -j.down, cam: 'chase', frames: 1, t: 20 + i / 60 };
+      const a = j.from * Math.PI / 180, X = j.at[0] + Math.sin(a) * j.off, Z = j.at[1] - Math.cos(a) * j.off, y = Math.max(j.y ?? Math.max(0, S.heightAt(X, Z)) + j.over, Math.max(0, S.heightAt(X, Z)) + 25), k = i * step, o = { w: 844, h: 390, pos: [X - Math.sin(a) * k, y, Z + Math.cos(a) * k], hdg: Math.atan2(-(j.at[0] - X), -(j.at[1] - Z)) * 180 / Math.PI, pitch: -j.down, cam: 'chase', frames: 1, t: 20 + i / 60 };
       if (!i) { F.still({ ...o, frames: 3 }); await rest(1000); for (let q = 0; q < 4; q++) { F.still({ ...o, frames: 6 }); await rest(150); } } F.still(o);
-    }, j, i);
+    }, j, i, +(process.env.STEP ?? 130 / 60));
     await p.screenshot({ path: `${dir}/${j.name}-${i}.png` });
   }
   await b.close(); s.close(); return dir;
