@@ -3,7 +3,7 @@
 // them or over them; herons sit on one bank or the other. At the island he has to come up over the trees, put the nose on the thing, hold it still for a second, and be gone again: up for six seconds, no more.
 // Then the Harbourmaster closes the river, and the way out is upstream, as far as a white wall of water. `Under` runs it; the finder and the pictures he takes are src/mouths-show.js. No page in it: it runs in Node.
 import * as THREE from 'three';
-import { Reed, at, river, me, foe, p2, Road, clamp, DELTA } from './mission-delta.js';
+import { Reed, at, river, me, foe, p2, Road, clamp, turned, DELTA } from './mission-delta.js';
 import { Unseen } from './unseen.js';
 import { Boats } from './mouths-boats.js';
 import { CAMP } from './areas/delta-things-plan.js';
@@ -54,11 +54,12 @@ export const UNDER = {
   ] }),
 };
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+// (from which side each is to be taken: the first as he comes up the river, the others from across the island: so it is three times up and down, and round it in between)
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), SIDES = [2.6, 2.6 - 2.1, 2.6 + 2.1], ROUND = 1.25;
 export class Under extends Reed {
   constructor(...a) {
     super(...a); const w = this.was ?? {}; this.up = new Road(UP); this.out = new Road(OUT); this.boats = new Boats(this); this.found = w.found ?? 0; this.under = w.under ?? 0; this.torn = w.torn ?? 0; this.taken = w.taken ?? []; this.fine = w.fine ?? 0; this.most = this.pick(this.m.finds); this.s = 0; this.frame = { on: false, k: 0, why: '', name: '', at: new THREE.Vector3() }; this.snap = null;
-    this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v]) => ({ name, ...xzOf(u, v), done: this.taken.includes(name) }));
+    this.patrol = []; this.round = (C, e, dt) => this._round(e, dt); this.ropes = []; this.spots = [['The huts', -20, -39], ['The landing', CAMP.landing.u, CAMP.landing.v + 60], ['The aircraft', CAMP.plane.u, CAMP.plane.v]].map(([name, u, v], i) => ({ name, ...xzOf(u, v), from: SIDES[i], done: this.taken.includes(name) }));
     this.eyes = new Unseen(this, {}); import('./mouths-show.js').catch(e => console.warn('The finder did not come:', e));
   }
   // a place so far along a river and so far to one side of its middle, in metres from the goal
@@ -105,10 +106,10 @@ export class Under extends Reed {
   }
   // The camera: is the thing in the middle of the picture, near enough, from high enough, with nothing before it, and held still?
   _camera(dt) {
-    const K = this.m.camera, P = this.C.player, F = this.frame; let best = null, bc = -2; for (const s of this.spots) if (!s.done) { this.here(s.x, s.z, 0, s.pos ??= new THREE.Vector3()); s.pos.y = this.land(s.pos.x, s.pos.z) + 5; _v.subVectors(s.pos, P.pos); s.d = _v.length(); s.cos = _v.dot(P.fwd) / s.d; const c = s.cos - s.d / 9000; if (c > bc) { bc = c; best = s; } }
+    const K = this.m.camera, P = this.C.player, F = this.frame; let best = null, bc = -2; for (const s of this.spots) if (!s.done) { this.here(s.x, s.z, 0, s.pos ??= new THREE.Vector3()); s.pos.y = this.land(s.pos.x, s.pos.z) + 5; _v.subVectors(s.pos, P.pos); s.d = _v.length(); s.cos = _v.dot(P.fwd) / s.d; const c = s.cos - s.d / 9000 - (Math.abs(turned(Math.atan2(P.pos.z - s.pos.z, P.pos.x - s.pos.x) - s.from)) > ROUND ? 0.35 : 0); if (c > bc) { bc = c; best = s; } }
     if (!best || P.dead) { F.name = ''; F.k = 0; return; } if (F.spot !== best) { F.spot = best; F.k = 0; } F.name = best.name; F.at.copy(best.pos); const far = this.pick(K.far), cone = Math.cos(this.pick(K.cone) * Math.PI / 180), d = best.d;
     if ((this.losT = (this.losT ?? 0) - dt) <= 0) { this.losT = 0.15; _w.copy(best.pos); _w.y += 9; this.blind = !!this.C.landBetween?.(P.pos, _w); }
-    const why = this.pt < (this.windT ?? 0) ? 'Winding on' : d > far ? 'Closer' : d < K.near ? 'Too close' : this.blind || P.pos.y - best.pos.y < d * K.down ? 'Higher' : best.cos < cone ? 'Nose on it' : 'Hold it'; F.why = why; F.k = clamp(F.k + (why === 'Hold it' ? dt / this.pick(K.hold) : -dt * 0.8), 0, 1); F.tick = why === 'Hold it';
+    const why = this.pt < (this.windT ?? 0) ? 'Winding on' : Math.abs(turned(Math.atan2(P.pos.z - best.pos.z, P.pos.x - best.pos.x) - best.from)) > ROUND ? 'From the other side' : d > far ? 'Closer' : d < K.near ? 'Too close' : this.blind || P.pos.y - best.pos.y < d * K.down ? 'Higher' : best.cos < cone ? 'Nose on it' : 'Hold it'; F.why = why; F.k = clamp(F.k + (why === 'Hold it' ? dt / this.pick(K.hold) : -dt * 0.8), 0, 1); F.tick = why === 'Hold it';
     if (F.k >= 1) { best.done = true; F.k = 0; this.windT = this.pt + K.wind; this.taken.push(best.name); const good = d < 800; if (good) this.fine++; this.snap = { n: this.taken.length, name: best.name, t: this.t, good }; this.tell.beep?.(1250, 0.05, 0.16); this.after3(0.09, () => this.tell.beep?.(820, 0.06, 0.12)); this.tell.toast(`Picture ${this.taken.length} of 3: ${best.name.toLowerCase()}`, 'good'); if (this.taken.length === 1) this.once('a42One', 6, 0.8, 7); if (this.taken.length === 2) this.once('x42Two', 7, 0.8, 8); }
   }
   step(dt, n) {

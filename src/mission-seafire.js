@@ -118,7 +118,7 @@ export class Fire extends Reed {
   points(put, n) {
     if (n < 0) { const p = this.here(...xz(9300, 18900)); put(p.x, 40, p.z, 'Somewhere here'); return; }
     if (n === 2 && this.spot) { const u = this.run1, a = this.spot, L = this.N.long, c = this.cells, first = c?.findLastIndex?.(x => x < 0.12) ?? 0; put(a.x - u[0] * (L + 60), 8, a.z - u[1] * (L + 60), 'Line: from here'); put(a.x - u[0] * 60, 8, a.z - u[1] * 60, 'Line: to here'); void first; return; }
-    let some = false; for (const b of this.list ?? []) if (!b.dead && b.known && (b.dark || !b.e)) { some = true; put(b.pos.x, 5, b.pos.z, b.kind === 'gunboat' || b.kind === 'tug' ? 'Small wake' : b.people ? 'Thin wake' : 'Bright wake'); } if (!some && !(this.list ?? []).some(b => b.known)) { const b = this.want?.[0]; if (b) put(b.pos.x + 300, 40, b.pos.z + 200, 'Somewhere here'); }
+    let some = false; for (const b of this.list ?? []) if (b.kind === 'barge' && !b.dead && b.known && (b.dark || !b.e)) { some = true; put(b.pos.x, 5, b.pos.z, b.people ? 'Thin wake' : 'Bright wake'); } if (!some && !(this.list ?? []).some(b => b.known && b.kind === 'barge')) { const b = this.want?.[0]; if (b) put(b.pos.x + 300, 40, b.pos.z + 200, 'Somewhere here'); }
   }
   has(f) { return this.boat?.f === f; } shot() {}
   rows() { return [['Boats sunk', String(this.sunk), this.sunk * 420], ['The people', this.aboard ? 'All forty aboard' : 'Still out there', this.aboard ? 1500 : 0], ...(this.holed ? [['Their barge hit', String(this.holed), -500 * this.holed]] : [])]; }

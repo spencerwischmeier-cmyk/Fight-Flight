@@ -363,6 +363,30 @@ Left alone she is over the salt in eleven and a half minutes and the mission is 
 `node tools/sandstest.node.mjs [easy|normal|hard] [flights] [mission,mission or all] [show]`: every mission by three stand-ins (`tools/sandspilots.mjs`), and left alone, over the desert's own heights (`tools/sandsland.mjs`: `src/areas/desert.js`, or a rough one while that is missing); its data, its plan, its lines, what was never heard, what is left behind. `DICE=7 BY=slow HOW=careless` tells one flight in full.
 `ONLY=22,29 node tools/sandsdry.node.mjs` plays the steps of `tools/sandsshots.mjs` on the real page with nothing drawn; `shot.sh 280 env ONLY=22,29 node tools/sandsreal.chrome.mjs` takes their pictures (`shots/a3.jpg`). `node tools/sandview.mjs shots/x.png patience|tamarisk|rides|pieces` draws the act's own shapes without a browser.
 
+## Act four (round 35, in the making)
+
+Ten missions over the Thousand Mouths, 31 to 40 (docs/AREAS.md has the country and its story). `ACT_FOUR`, `JOBS_FOUR` and `CLOSING4` in `src/mission-act4.js`, one file a mission, the radio in `src/mission-lines-4.js` (packs 41 to 50; a: Sundial, v: Evensong, s: Stilt, h: the Harbourmaster, l: Lacquer, i: Whistler, d: Drover, w: Ember Two, x: Ember Three).
+**Nobody reaches it yet and nobody pays for it**: in `ACTS` it is `ready: false` with no missions, and nothing of it is fetched. `rough(4)` in `src/acts.js` brings it: `?rough&area=delta` in the address does that, and then `game.missions.start('brown-water')`. The file puts its lines, speakers and classes among the others by itself.
+To make it live: the ten have to be on the lists before anybody opens one (name, place, blurb, medal, kind, ranks), and their classes only with a briefing: a small file of the ten cards at the start, and `rough` awaited where a briefing opens (`showBrief`, `start`).
+
+| | Name, place, sky | Kind | What is new in his hands |
+| --- | --- | --- | --- |
+| 31 | **Brown Water**, the western mouths, dawn | Hunt | Low and close past a boat: his wind takes its nets off, and he sees who it is before he shoots. Two fishermen tied to a barge: the tug, a moment for the knots, the barge |
+| 32 | **Under the Edge**, the Amber, noon | Low run | Between the trees where nobody sees him; ropes to go under or over, herons to keep away from; a camera: up, nose on it, hold it still, down again |
+| 33 | **Cutgrass**, warm rain | Chase | Following without being seen: down on to the trees each time the transport leans over to look behind it; then forty seconds of open nets |
+| 34 | **The Teeth**, white haze | Dogfight | Hiding: over the stones they see him and come out behind him, between them they lose him and one comes out to look. Birds say where somebody waits |
+| 35 | **Sea Fire**, night, no moon | Night raid | Wakes that glow, flares as lamps, one wake that is thin because it carries people; and a line drawn on the sea for Drover, by flying low over it |
+
+What 31 to 35 share:
+- `src/mission-delta.js`: `Reed`, the base of every class of the act (it is `Sand` with `this.eyes`, `this.word`, `this.thing(name)`: what RIVER put on `game.scenery`, or null); `at('Cutgrass')(x, z)`; `river('The Amber', goal, { from, to })`: a river as a line of points, led round its islands; `Road` to go along it.
+- **`src/unseen.js`: seen or not seen over the edge of the trees.** Its head says how it is asked, `EDGE` has the numbers. `bar: 'Seen', barOnly: true` in a mission's data shows it on the readout; the eyes lie as rings on the round radar (`drawBeams` in missions.js).
+- `src/river-run.js`: flying between the trees. Over a river the jet comes down to 14 m (over land it is held 40 m up), the trees hold it off sideways and turn its nose along the river, their touch costs 2 to 9 (`rub.soft`, src/scrape.js), and just before a bank the river takes him round a little by itself. Laid by bring.js over every country with `AREA.water` and `AREA.river`.
+- `src/mouths-boats.js`: boats: innocent ones, that can be hurt by what goes off near them, and the Charter's, that are the fight's own ground targets with a place that moves. RIVER draws them.
+- `src/mouths-show.js`: the finder and its three prints (true pictures out of the canvas), and the band of light on the sea. Fetched as 32 or 35 begins.
+- `job.word` beside the bar of the readout, `job.high` makes its height red.
+
+Flying them in Node: `node tools/mouthstest.node.mjs [easy|normal|hard] [flights] [mission,... | mouths | veil | all] [show] [points]`, one flight in full with `DICE=7 BY=slow HOW=careless` (LIMIT: seconds). The stand-ins: `tools/mouthspilots.mjs`, `mouthsown.mjs`, `veilpilots.mjs`. `tools/mouthsriver.node.mjs` (the whole Amber up and down between the trees), `tools/mouthsunseen.node.mjs`. Pictures: `shot.sh 280 env ONLY=31,32 node tools/mouthsreal.chrome.mjs` (`shots/a4.jpg`, steps in `tools/mouthsshots.mjs`).
+
 ## The jammer and the gunship (round 11)
 
 A jammer comes with the second flight of Cold Morning (it hides the two fighters, never the ground targets) and a gunship waits low on the transports' way in the second part of

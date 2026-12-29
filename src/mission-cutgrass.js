@@ -116,7 +116,7 @@ export class Grass extends Reed {
     const burnt = this.gone.length >= this.N.burn; this.bare = (this.bare ?? 0) + dt; if (this.open > 0 || burnt) { this.open -= dt; if (this.bare > 2.2) for (const s of T) this._hide(s, false); } else if (!this.shut) { this.shut = true; for (const s of T) this._hide(s, true); this.thing('cutgrass')?.open?.(0); this.thing('cutgrass')?.lamps?.(0); } if (this.open > 0) this.shut = false;
     const jets = this.up1.filter(x => x.alive).length; f.total = this.N.need; f.done = Math.min(this.N.need, done); const enough = done >= this.N.need;
     if (n === 1) { f.left = this.open > 0 ? this.open : 0; f.complete = this.open <= 0 && !burnt || enough || (burnt && this.open <= 0); if (this.open < 12 && this.open > 0) this.once('a43Soon', 6, 0, 5); return; }
-    f.left = !burnt && this.open > 0 ? this.open : undefined; if (!enough && this.sorties < 4 && this.open <= 0 && (this.wait -= dt) <= 0) { this.wait = this.pick(this.N.wait); this._scramble(); this._open(this.pick(this.N.again)); }
+    f.left = !burnt && this.open > 0 ? this.open : undefined; if (!enough && this.sorties < 4 && this.open <= 0 && (this.wait -= dt) <= 0) { this.wait = this.pick(this.N.wait); if (jets < 2) this._scramble(); else { this.sorties++; this.tell.toast('Nets open: one wants to land', 'good'); } this._open(this.pick(this.N.again)); }          // (never more than three of them in the air)
     if (!enough && this.sorties >= 4 && this.open <= 0 && !burnt) this._open(20);          // (nobody is left waiting before shut nets)
     f.complete = enough && !jets && this.pt > 2; if (enough && jets) this.once('a43Sky', 6, 0.4, 7);
   }

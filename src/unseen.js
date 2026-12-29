@@ -17,7 +17,7 @@ import { water, height } from './areas/delta-shape.js';
 
 //   room: so many metres over the tree tops still count as under them (nobody flies to the metre); warn: over that again so many until they see him at their quickest
 //   quick, slow: seconds it takes them high over the edge, and just over it (or under it, for eyes that are near: `low`); fade: seconds until they have forgotten him; trees: how high they stand over the water
-export const EDGE = { room: 24, warn: 90, quick: 2.6, slow: 9, fade: 4.5, reach: 2600, rest: 8, trees: 27, near: 135, high: 80, birds: 0.34 };
+export const EDGE = { room: 20, warn: 90, quick: 2.6, slow: 9, fade: 4.5, reach: 2600, rest: 8, trees: 38, near: 135, high: 80, birds: 0.34 };
 const PACE = { easy: 0.7, normal: 1, hard: 1.3 }, ROOM = { easy: 10, normal: 0, hard: -6 }, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), W = {};
 const lap = v => v - 65536 * Math.round(v / 65536), WAYS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
 
@@ -31,7 +31,7 @@ export class Unseen {
   shy(s) { this.rest = Math.max(this.rest, s); this.m = 0; }
   // The tops of the trees where he is: over a river (and over the sea near the shore) what stands on its banks, over the forest the forest itself; between stones (`stones`) what stands round him on most sides
   edge(p) {
-    const mid = this.J.mid ?? [0, 0], x = lap(p.x - this.J.goal.x + mid[0]), z = lap(p.z - this.J.goal.z + mid[1]), h = Math.max(0, height(x, z)), wet = water(x, z, W); let top = wet > 0 || h < 0.5 ? h + this.o.trees : wet > -45 ? Math.max(h, h - 8 + this.o.trees) : h;
+    const mid = this.J.mid ?? [0, 0], x = lap(p.x - this.J.goal.x + mid[0]), z = lap(p.z - this.J.goal.z + mid[1]), h = Math.max(0, height(x, z)), wet = water(x, z, W); let top = h; if (wet > 0 || h < 0.5) top = this.river = h + this.o.trees; else if (wet > -60) top = Math.max(h, this.river ?? 0);          // (on the bank itself: as high as beside it)
     if (this.o.stones) { const a = this._a ??= new Float32Array(8); for (let i = 0; i < 8; i++) { let m = -99; for (const d of [140, 260, 400, 560]) m = Math.max(m, height(x + WAYS[i][0] * d, z + WAYS[i][1] * d)); a[i] = m; } a.sort(); top = Math.max(top, a[8 - this.o.stones]); }      // (so many of eight sides stand higher)
     return top;
   }

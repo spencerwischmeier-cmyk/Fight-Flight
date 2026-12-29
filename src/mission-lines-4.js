@@ -33,7 +33,7 @@ export const LINES_FOUR = {
   a41Win: a('That will do for a first morning. And there is a bill here, Ember One. It says one awning.'),
   // ---- 42: Under the Edge
   a42Brief1: a('There is a place up this river that is on no map of ours. We want a picture of it.'),
-  s42Brief2: s('You want to go up the Amber? Go under the trees. Whoever goes over them is seen from here to the falls. That advice was free. The next is not.'),
+  s42Brief2: s('Up the Amber? Under the trees, then. Over them they see you from here to the falls. That was free. The next one is not.'),
   v42Brief3: v('They call it Lantern Island. They never say what it is. They only count the lamps.'),
   a42Go: a('Up the river, Ember One, and under the trees. If you can see over them, they can see you.'),
   s42Herons: s('White birds on the bank. Keep away from them. They tell everybody, and they do it for nothing.'),
