@@ -18,7 +18,7 @@ export const FLOOD = {
   id: 'the-flood', name: 'The Flood', place: 'The Ladder', sky: 'cloudburst', hour: 'Dusk, rain', kind: 'rescue', act: 5, area: 'peaks',
   blurb: 'The Third Step breaks, and he flies before the water.',
   medal: { name: 'The Flood', text: 'Bring the lorries out before the water.' },
-  checkpoints: true, words: { 'The water': 'WATER', Counterweight: 'WEIGHT', Overwater: 'WAKE THEM', 'Dynamo Hall': 'WAKE THEM', Barrier: 'BARRIER', 'The lorries': 'LORRIES' },
+  checkpoints: true, bar: 'Water', barOnly: true, words: { 'The water': 'WATER', Counterweight: 'WEIGHT', Overwater: 'WAKE THEM', 'Dynamo Hall': 'WAKE THEM', Barrier: 'BARRIER', 'The lorries': 'LORRIES' },
   brief: ['a56Brief1', 'v56Brief2', 'a56Brief3'],
   expect: 'Low over the roofs of Overwater with the burner lit, until they wake. Then it breaks, and you fly. At each of the lower dams shoot down the three red counterweights: open gates make the wave smaller. In the gorge clear the barriers for the lorries.',
   suits: { by: 'speed', text: 'One that is fast, and carries many missiles.' },
@@ -65,7 +65,7 @@ export const FLOOD = {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), BREAK = { easy: 58, normal: 46, hard: 38 }, REACH = { 1: { easy: 104, normal: 86, hard: 74 }, 2: { easy: 96, normal: 80, hard: 68 } }, BARS = [2950, 3850, 4750, 5600], OUT = 6250, FROM = 2060;          // (seconds: until it breaks by itself; until the water is at the next wall. Metres along the gorge road: the barriers, where the lorries are out, where the first of them starts)
 export class Flood46 extends High {
   constructor(...a) {
-    super(...a); const w = this.was; this.awake = w?.awake ?? [0, 0, 0]; this.gates = w?.gates ?? [0, 0, 0, 0, 0, 0]; this.hall = w?.hall ?? 0; this.saved = w?.saved ?? 0; this.wet = w?.wet ?? 0; this.weights = []; this.lorries = []; this.bars = []; this.told = 0; this.groan = 4; this.puffT = 0; this.cap = null;
+    super(...a); const w = this.was; this.awake = w?.awake ?? [0, 0, 0]; this.gates = w?.gates ?? [0, 0, 0, 0, 0, 0]; this.hall = w?.hall ?? 0; this.saved = w?.saved ?? 0; this.wet = w?.wet ?? 0; this.weights = []; this.lorries = []; this.bars = []; this.sure = null; this.word = null; this.high = false; this.groan = 4; this.puffT = 0; this.cap = null;
     this.water = null; this.road = new Road(ROAD.map(p => q2(...p))); this.rides = new Rides(this); this.rides.cloud = 0; wantBehind('act3')?.catch?.(() => {});
   }
   get dams() { return this.thing('dams'); }
@@ -79,10 +79,14 @@ export class Flood46 extends High {
   // ---- how fast it comes: so that it is at the next wall in so many seconds; faster when nothing is left to be done before it
   _pace(n) { const F = this.water, L = F.L, to = n === 1 ? L.dam[2] : L.dam[1]; return clamp((to - F.s) / Math.max(4, this.pick(REACH[n] ?? REACH[2]) - this.pt), 48, 190); }
   _run(dt, n) {
-    const F = this.water, P = this.C.player, L = F.L; if (!F.on) return; const m = this.map(P.pos), q = F.near(m.x, m.z, this._q ??= {}); this.lead = q.s - F.s;
+    const F = this.water, P = this.C.player, L = F.L; if (!F.on) return; const m = this.map(P.pos), q = F.near(m.x, m.z, this._q ??= {}); this.lead = q.s - F.s; this._behind(P);
     if (n === 1 || n === 2) { const done = this.weights.every(r => r.dead), to = n === 1 ? L.dam[2] : L.dam[1]; F.want = this._pace(n); if (done) F.want = Math.max(F.want, 150); if (F.s > to - 900) F.want = Math.max(F.want, 95); F.to = n === 1 ? 74 - 18 * clamp(F.s / 6000, 0, 1) : 60 - 4 * this._open(0); }
     if (n === 3) { const last = this._last(), far = last == null ? 2500 : last - F.s, v = this.pick({ easy: 52, normal: 60, hard: 68 }) - 1.6 * this._open(3); F.want = far > 2400 ? v * 1.8 : far > 1100 ? v * 1.25 : far < 420 && this.lorries.some(r => !r.dead && !r.safe && r.now > 28) ? 33 : v; if (this.out) F.want = 120; F.to = 60 - 4 * this._open(3) - 2 * this._open(0) - 26 * clamp((F.s - 19300) / 2600, 0, 1); }
-    if (P.dead) F.want *= 0.35; F.update(dt); if (this.dams) { this.dams.flooded = F.s > L.dam[2] + 700 ? 3 : F.s > 3300 ? 2 : 1; this.dams.flood?.show(F); } this._feel(dt, m, q);
+    if (P.dead) F.want *= 0.35; F.update(dt); if (this.dams) { this.dams.flooded = F.s > L.dam[2] + 700 ? 3 : F.s > 3300 ? 2 : 1; this.dams.flood?.show(F); this.dams.wetTo?.(F); } this._feel(dt, m, q);
+  }
+  // how far it is behind him, in seconds as it runs, all the time beside a bar that fills as it comes: `sure`, `word`
+  _behind(P) {
+    const F = this.water, v = Math.max(45, F.v), t = this.lead / v, tell = t > 99 ? 99 : Math.max(0, Math.round(t)); this.sure = P.dead ? 0 : clamp(1 - t / 45, 0.02, 1); this.high = t < 9; const w = this.lead < -60 ? 'The water is under you' : `Water ${tell} s behind you`; if (w !== this.word) this.word = w; if (t < 6 && this.lead > -60 && (this.warnT ?? -9) < this.t - 7) { this.warnT = this.t; this.tell.beep?.(620, 0.12, 0.1); this.tell.beep?.(620, 0.12, 0.1); }
   }
   _open(i) { return this.gates[i] + this.gates[i + 1] + this.gates[i + 2]; }
   // ---- what he feels of it: its thunder, the trembling, the wind and the leaves before it; and what it does to whoever it reaches
