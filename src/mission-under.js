@@ -21,7 +21,7 @@ export const UNDER = {
   lives: 4, par: 230, ranks: { S: 8300, A: 6000, B: 4200, easy: { S: 6600, A: 4800, B: 3300 }, hard: { S: 10300, A: 7400, B: 5000 } },
   whys: { warned: 'They know. The island has been cleared' },
   hints: { warned: 'Lower. Under the tops of the trees nobody sees you, and over them everybody does.', down: 'Ease the turns, and use the brake before a bend and not in it.' },
-  bar: 'Seen', barOnly: true, finds: { easy: 6, normal: 5, hard: 5 },
+  bar: 'Seen', barOnly: true, finds: { easy: 8, normal: 6, hard: 5 },
   goal: { island: GOAL, reach: 1600 },
   start: { at: { ...G(5550, 19300), y: 95, toward: G(5000, 16800) } },
   camera: { near: 330, far: { easy: 1700, normal: 1350, hard: 1150 }, cone: { easy: 11, normal: 8.5, hard: 7 }, hold: { easy: 0.75, normal: 0.95, hard: 1.15 }, down: 0.055, wind: 3.2 },          // (wind: seconds until the next picture can be taken)
@@ -104,6 +104,11 @@ export class Under extends Reed {
   _see(n) {
     const by = this.eyes.update(this._dt); if (by) this._found(by); const W = this.thing('watch'); if (W?.lit) { let i = 0; for (const e of this.eyes.eyes) if (e.tower) W.lit(i++, e === this.eyes.by ? 1 : 0.3); } void n;
   }
+  // Whoever hunts him loses him under the trees: his lock breaks, and he takes his time before the next (the rule of the whole river, for missiles as well)
+  _lose(dt) {
+    this.hid = this.eyes.under ? (this.hid ?? 0) + dt : 0; if (this.hid < 1.6) return; const C = this.C, k = this.pick({ easy: 1, normal: 0.9, hard: 0.7 }), lock = (C.fair?.lock ?? 1) + 0.8; let some = false; for (const e of C.enemies) { if (!e.alive || e.fort || e.kind !== 'fighter' || e.kWas) continue; if (e.cooldown < lock) { e.cooldown = lock; some = true; } e.cooldown += dt * k; }
+    if (some && (this.toldLost = (this.toldLost ?? 0) + 1) < 3) this.tell.toast('Under the trees they lose you', 'good');
+  }
   // The camera: is the thing in the middle of the picture, near enough, from high enough, with nothing before it, and held still?
   _camera(dt) {
     const K = this.m.camera, P = this.C.player, F = this.frame; let best = null, bc = -2; for (const s of this.spots) if (!s.done) { this.here(s.x, s.z, 0, s.pos ??= new THREE.Vector3()); s.pos.y = this.land(s.pos.x, s.pos.z) + 5; _v.subVectors(s.pos, P.pos); s.d = _v.length(); s.cos = _v.dot(P.fwd) / s.d; const c = s.cos - s.d / 9000 - (Math.abs(turned(Math.atan2(P.pos.z - s.pos.z, P.pos.x - s.pos.x) - s.from)) > ROUND ? 0.35 : 0); if (c > bc) { bc = c; best = s; } }
@@ -114,7 +119,7 @@ export class Under extends Reed {
   }
   step(dt, n) {
     const f = this.facts, P = this.C.player; this._dt = dt; this.boats.update(dt); for (const e of this.eyes.eyes) if (e.boat) { e.x = e.boat.x; e.z = e.boat.z; } if (P.dead) { this.eyes.update(dt); return; }
-    this.s = this._along(this.road); this._see(n); if (f.failed) return; for (const r of this.ropes) this._rope(r); const s = this.s;
+    this.s = this._along(this.road); this._see(n); this._lose(dt); if (f.failed) return; for (const r of this.ropes) this._rope(r); const s = this.s;
     if (n === 0) {
       const d = this.far(this.here(0, 0, 0, _v)); f.far = Math.max(0, Math.min(this.up.length - s, d) - 2300); f.complete = d < 2450 || s > this.up.length - 2400;
       if (s > 3000) this.once('s42Herons', 5, 0, 8); if (s > 5600) this.once('s42Rope', 6, 0, 9); if (s > 10200) this.once('s42Pool', 6, 0, 10); if (this.found && this.gun && !this.gun.e && this.far(this.gun.pos) < 2600) this.boats.arm(this.gun);
@@ -131,7 +136,7 @@ export class Under extends Reed {
   }
   has() { return false; }
   warned() { if (!this.eyes.under && this.phase !== 1) this.once('a42Over', 6, 0, 5); }
-  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 1100 + this.fine * 300], ['Found', this.found ? String(this.found) : 'Never', this.found ? -400 * this.found : 2500], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
+  rows() { return [['Pictures', `${this.taken.length} of 3`, this.taken.length * 1100 + this.fine * 300], ['Found', this.found ? String(this.found) : 'Never', this.found ? (this.found === 1 ? 1000 : -400 * (this.found - 2)) : 2500], ...(this.under ? [['Under a rope or a bridge', String(this.under), this.under * 200]] : []), ...(this.torn ? [['Torn down', String(this.torn), -150 * this.torn]] : [])]; }
   keep() { return { ...super.keep(), found: this.found, under: this.under, torn: this.torn, taken: [...this.taken], fine: this.fine }; }
   tellTest() { return `s ${Math.round(this.s)}/${Math.round(this.road?.length ?? 0)} aside ${Math.round(this.aside ?? 0)} over ${Math.round(this.eyes.over)} sure ${this.eyes.m.toFixed(2)} ${this.eyes.word} found ${this.found} ${this.phase === 1 ? `${this.frame.name} ${this.frame.why} ${this.frame.k.toFixed(1)}` : ''}`; }
   release() { super.release(); this.boats.release(); this.thing('watch')?.gone?.(); this.thing('ropes')?.gone?.(); }

@@ -24,7 +24,7 @@ export const CUTGRASS = {
   bar: 'It has not seen you', barOnly: true,
   goal: { island: 'Cutgrass', reach: 2600 },
   start: { at: { x: WAY[0][0] - 2100, y: 330, z: WAY[0][1] + 700, toward: { x: WAY[0][0], z: WAY[0][1] } } },
-  guide: { speed: 218, high: 300, near: { easy: 520, normal: 640, hard: 760 }, far: 3300, low: { easy: 245, normal: 205, hard: 160 }, every: [13, 19], look: 5.6, sees: { easy: 3.6, normal: 2.9, hard: 2.3 }, turns: { easy: 4, normal: 3, hard: 3 } },
+  guide: { speed: 218, high: 300, near: { easy: 520, normal: 640, hard: 760 }, far: 3300, low: { easy: 245, normal: 210, hard: 180 }, every: [13, 19], look: 5.6, sees: { easy: 3.6, normal: 2.9, hard: 2.6 }, turns: { easy: 4, normal: 3, hard: 3 } },
   nets: { first: { easy: 58, normal: 44, hard: 36 }, again: { easy: 30, normal: 25, hard: 21 }, wait: { easy: 13, normal: 15, hard: 17 }, need: 9, burn: 6 },
   calls: { win: 'a43Win' },
   phases: [

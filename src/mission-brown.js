@@ -60,7 +60,7 @@ export class Brown extends Reed {
     super(...a); const w = this.was ?? {}; this.boats = new Boats(this); this.roads = [MIDDLE, WEST, FARWEST].map(l => new Road(l)); this.looked = w.looked ?? 0; this.hurt = w.hurt ?? 0; this.sunk = w.sunk ?? 0; this.keen = w.keen ?? 0; this.wide = this.pick(this.m.look.wide); this.tall = this.pick(this.m.look.high); this.limit = this.pick(this.m.spare);
   }
   begin(n) {
-    const B = this.boats, [M, W, F] = this.roads, fast = this.pick({ easy: 0.85, normal: 1, hard: 1.2 }), k = (kind, road, back, side, speed, theirs, more = {}) => ({ kind, road, s: road.length - back, side, speed: speed * fast, theirs, deep: theirs ? 0.92 : 0.25, crew: 1, ...more }); B.clear();
+    const B = this.boats, [M, W, F] = this.roads, fast = this.pick({ easy: 0.85, normal: 1, hard: 1.1 }), k = (kind, road, back, side, speed, theirs, more = {}) => ({ kind, road, s: road.length - back, side, speed: speed * fast, theirs, deep: theirs ? 0.92 : 0.25, crew: 1, ...more }); B.clear();
     if (n === 0) B.put([k('fisher', M, 1750, -50, 5, false, { name: 'Stilt', first: true }), k('longboat', M, 2500, 60, 7, true), k('fisher', M, 3150, -90, 5, false), k('fisher', M, 3750, 40, 5, false), k('longboat', M, 4500, -30, 7, true)]);
     if (n === 1) B.put([k('fisher', W, 1900, 60, 6, false), k('longboat', W, 2700, -70, 9, true), k('longboat', W, 3700, 40, 9, true), k('fisher', F, 2100, -40, 5, false), k('longboat', F, 2800, 45, 8.5, true)]);
     if (n === 2) {
@@ -86,8 +86,11 @@ export class Brown extends Reed {
       const d = this.far(b.pos); if (!b.known && !b.dead) { if (this.boats.washed(b, this.wide, this.tall)) this._look(b); else if (!b.theirs && d < this.m.look.wave) b.wave = 1; }
       if (b.angry > 0 && !b.dead && (b.angry -= dt) <= 0 && !this.boats.arm(b)) b.angry = 0.3;
       if (b.theirs && !b.dead && !b.out && b.road && b.s >= b.road.length - 250 && n < 2) { b.out = true; b.seen = false; this.boats.off(b); this.tell.leaked(); if (f.failed) return; }
+      if (!b.theirs && !b.known && !b.dead && b.road && n < 2 && b.s >= b.road.length - 250) b.known = true;          // (a fisherman who has reached the sea is one nobody need look for)
       if (b.dead || b.out || (!b.theirs && b.known)) open++;
     }
+    // (when the last gun runner is done with, whoever is left only fishes: nobody has to hunt for him)
+    if (n < 2 && open < this.total && !L.some(b => b.theirs && !b.dead && !b.out)) { for (const b of L) if (!b.known && !b.dead) { b.known = true; b.wave = 1; } open = this.total; this.tell.toast('The others only fish', 'good'); }
     if (n < 2) { f.total = this.total; f.done = open; f.complete = open >= this.total; if (n === 1 && this.pt > 34 && !this.helis) { this.helis = true; const way = [2600, 3600, 4700, 3600].map(s => { const p = this.roads[1].at(this.roads[1].length - s), q = this.here(p.x, p.z); return { x: q.x, z: q.z }; }); this.C.spawnHelis?.({ n: 2, x: way[2].x, z: way[2].z, path: way, high: 62, hold: 6 }); this.tell.toast('Helicopters, down the river', 'bad'); this.once('v41Heli', 5, 0.4, 8); } return; }
     // ---- the barge
     for (const g of this.guards) if (!g.e && !g.dead && this.far(g.pos) < 5200) this.boats.arm(g); if (!this.tug.e && !this.tug.dead) this.boats.arm(this.tug);

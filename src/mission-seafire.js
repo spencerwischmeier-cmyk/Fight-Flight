@@ -23,8 +23,8 @@ export const SEAFIRE = {
   bar: 'The line', barOnly: true, near: 60,
   goal: { island: 'The Mouths', reach: 6000 },
   start: { at: { ...G(3000, 21300), y: 620, toward: G(9500, 18800) } },
-  dark: { near: { easy: 1250, normal: 1050, hard: 850 }, light: 2100, burns: { easy: 27, normal: 23, hard: 19 } },
-  line: { long: 1500, cells: 14, wide: { easy: 170, normal: 135, hard: 100 }, high: { easy: 115, normal: 92, hard: 68 }, fades: { easy: 130, normal: 105, hard: 80 } },
+  dark: { near: { easy: 1500, normal: 1250, hard: 1000 }, light: 2300, burns: { easy: 32, normal: 27, hard: 22 } },
+  line: { long: 1500, cells: 14, wide: { easy: 190, normal: 155, hard: 120 }, high: { easy: 130, normal: 105, hard: 82 }, fades: { easy: 160, normal: 135, hard: 105 } },
   calls: { win: 'a45Win' },
   phases: [
     {
@@ -68,7 +68,7 @@ export class Fire extends Reed {
     if (n === 1) { B.clear(); this.list = B.put([k('tug', 2700, 0, 0.45), k('barge', 2480), k('barge', 2230, 0, 0.12, { crew: 1, people: true, theirs: false, armour: 1.25 }), k('barge', 1980), k('gunboat', 2380, -190, 0.35), k('gunboat', 2050, 190, 0.35)]); this.want = [this.list[1], this.list[3]]; this.people = this.list[2]; this.list[2].people = true; }
     if (n === 2) {
       if (!this.people || this.people.dead) { B.clear(); this.people = B.put([k('barge', 2700, 0, 0.12, { crew: 1, theirs: false })])[0]; this.people.people = true; } for (const b of this.boats.list) if (b !== this.people && !b.dead) { this.boats.off(b); b.speed = 9; }          // (whoever of theirs is left makes off in the dark)
-      this.boats.off(this.people); this.list = [this.people]; this.people.speed = 0; this.people.wave = 1; this._strip(); this.after3(16, () => this._gunners());
+      this.boats.off(this.people); this.list = [this.people]; this.people.speed = 0; this.people.wave = 1; this._strip(); this.after3(this.pick({ easy: 40, normal: 28, hard: 18 }), () => this._gunners());
     }
     for (const b of this.list) if (b !== this.people || n === 1) { B.arm(b); if (b.people && b.e) { b.e.k = this._pk ??= { ...b.e.k, shy: (C, e) => { this._not(); return 0.5; } }; } b.known = false; }
     for (const b of this.list) B.dark(b, true);          // (all of them are given their places in the fight first: one in the dark would lose his to the next)
@@ -77,7 +77,7 @@ export class Fire extends Reed {
   _strip() {
     const p = this.people, u = [0, -1], L = this.N.long; this.spot = new THREE.Vector3(); this.run1 = u; this.sx = p.x + 75; this.sz = p.z + 60; this.cells = new Float32Array(this.N.cells); this.boat = null; this.lit1 = false; void L; this.here(this.sx, this.sz, 0, this.spot);
   }
-  _gunners() { const p = this.people, spots = [[p.x + 2300, p.z - 1500], [p.x - 2500, p.z - 900]], L = this.boats.put(spots.map(([x, z]) => ({ kind: 'gunboat', x, z, h: Math.atan2(-(p.x - x), -(p.z - z)), speed: this.pick({ easy: 8, normal: 10, hard: 13 }), theirs: true, looked: true, deep: 0.4, lamp: 1, nets: 0, guns: { gunRange: 1500 } }))); for (const b of L) { this.boats.arm(b); b.lampOn = true; b.known = true; } this.gunners = L; this.tell.toast('Two gunboats, lamps on', 'bad'); this.once('v45Hunt', 7, 0, 9); }
+  _gunners() { const p = this.people, spots = [[p.x + 2300, p.z - 1500], [p.x - 2500, p.z - 900]], L = this.boats.put(spots.map(([x, z]) => ({ kind: 'gunboat', x, z, h: Math.atan2(-(p.x - x), -(p.z - z)), speed: this.pick({ easy: 8, normal: 10, hard: 13 }), theirs: true, looked: true, deep: 0.4, lamp: 1, nets: 0, guns: { gunRange: this.pick({ easy: 1000, normal: 1150, hard: 1350 }) } }))); for (const b of L) { this.boats.arm(b); b.lampOn = true; b.known = true; } this.gunners = L; this.tell.toast('Two gunboats, lamps on', 'bad'); this.once('v45Hunt', 7, 0, 9); }
   _not() { if (this.C.target?.boat?.people && this.C.now > (this.notT ?? 0)) { this.notT = this.C.now + 9; this.tell.toast('Not that one: look at its wake', 'bad'); this.once('a45Not', 8, 0, 5); } }
   innocent(b) { if (b.people) this.facts.failed = 'people'; }
   lit(p) { for (const f of this.lights) if (Math.hypot(p.x - f.p.x, p.z - f.p.z) < this.D.light) return true; return false; }
