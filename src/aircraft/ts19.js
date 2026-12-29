@@ -29,8 +29,8 @@ const LEAF = leaf({
   bottom: (q, x, u, f) => { const y = f + under(q) * (1 - u ** lerp(2, 3.2, ramp(z(4), z(9), q))) ** 1.6, b = q > z(9.5) ? barrel(x, swell(q) * ramp(z(9.5), z(13), q)) : -1; return (b > -1 ? smax(y, b, 0.3) * dies(u) + y * (1 - dies(u)) : y) - f; },
 });
 const BODY = LEAF.body, wingAt = s => tipped(x => { const st = LEAF.at(s * x); return st; }, TIP_X, { run: 0.3, lead: 0.42, trail: 0.12 });
-const CAN = K.hood({ topY: BODY.topY, z0: z(2.75), z1: z(9.0), crown: [z(5.15), 0.99], wide: [z(4.9), 0.45], end: [z(6.7), 0.86, 0.34], lean: 26, bend: 0.9, blunt: 0.62, tail: 0.3 });
-const BOW_Z = z(4.05), EYE_Z = z(4.45), HEAD = [0, 0.73, z(4.8)];
+const CAN = K.hood({ topY: BODY.topY, z0: z(2.75), z1: z(9.0), crown: [z(5.1), 1.06], wide: [z(4.9), 0.46], end: [z(6.7), 0.88, 0.34], lean: 26, bend: 0.9, blunt: 0.62, tail: 0.3 });
+const BOW_Z = z(4.05), EYE_Z = z(4.45), HEAD = [0, 0.795, z(4.8)];
 // ---- the fins: low, leaning well out, on the pipes' shoulders
 const CANT = 40 * DEG, FOOT = [1.0, 0.16], FIN_H = 1.62, FIN = { le0: z(13.1), te0: z(16.5), le1: z(15.75), te1: z(17.15) };
 const finAt = s => tipped(F.finSections(s, FOOT, CANT, [[-0.2, FIN.le0 - 0.32, FIN.te0 - 0.07, 0.036], [0, FIN.le0, FIN.te0, 0.036], [FIN_H, FIN.le1, FIN.te1, 0.034]]), FIN_H, { run: 0.3, lead: 0.5, trail: 0.05 });
@@ -51,25 +51,25 @@ const EMIT = [0.45, 1.05, 1.9, 2.9, 3.9, 4.9, 5.6];
 const lampRow = (x, c0, c1) => [c0, c1].map(c => { const st = LEAF.at(x), p = K.mix3(st.le, st.te, c); return [p[0], p[1] + K.halfThick({ ...st, t: st.t }, c), p[2]]; });
 
 export function* steps({ far = false } = {}) {
-  const plain = K.GRADE.plain, skin = sheets(LEAF, { fore: far ? 8 : plain ? 14 : 25, aft: far ? 3 : plain ? 8 : 14, K: far ? 6 : plain ? 12 : 24, cols: far ? 9 : plain ? 25 : 39, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
+  const plain = K.GRADE.plain, skin = sheets(LEAF, { fore: far ? 8 : plain ? 14 : 22, aft: far ? 3 : plain ? 8 : 12, K: far ? 6 : plain ? 10 : 20, cols: far ? 9 : plain ? 23 : 31, uvTop: F.uvTop, uvBottom: F.uvBottom }), dark = [], noz = [], bores = [], discs = [], lights = [], out = { hinges: {}, drives: {} };
   yield;
   skin.push(...endWall(LEAF, far ? [] : [1, -1].map(s => ({ x: s * ENGINE.x, y: ENGINE.y, rx: 0.5, ry: 0.4 })), far ? 9 : 81));
   for (const s of [1, -1]) {
-    const side = s > 0 ? 'R' : 'L', at = wingAt(s), k = plain ? 12 : 24;
+    const side = s > 0 ? 'R' : 'L', at = wingAt(s), k = plain ? 10 : 20;
     // ---- the outer wing, in two lengths, each with its elevon
     if (far) skin.push(...F.wingPanel({ sign: s, at, far, spans: [JOINT, 3.6, 4.8, TIP_X] }).fixed);
     else for (const [name, spans, cut, drive, wicks] of [
-      ['inner', [JOINT - 0.002, 2.62, 3.94], INNER, { pitch: -17 * DEG, roll: -s * 6 * DEG, flap: 14 * DEG, brake: 10 * DEG, max: 27 * DEG }, 0],
-      ['outer', [3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
+      ['flaperon', [JOINT - 0.002, 2.62, 3.94], INNER, { pitch: -17 * DEG, roll: -s * 6 * DEG, flap: 14 * DEG, brake: 10 * DEG, max: 27 * DEG }, 0],
+      ['elevon', [3.94, 4.02, 5.34, ...tipSpans(TIP_X, 0.3)], OUTER, { pitch: -9 * DEG, roll: -s * 19 * DEG, flap: 5 * DEG, max: 28 * DEG }, 3]]) {
       const w = F.wingPanel({ sign: s, at, k, spans, cut, wicks }), o = w.hinge.origin;
       skin.push(...w.fixed.map(g => relit(g, LEAF))); dark.push(...w.dark); relit(w.moving, LEAF, [o.x, o.y, o.z]);
       F.mover(out, name + side, w.moving, o, w.hinge.axis, drive); yield;
     }
     // ---- the fin and its rudder; as an air brake the two rudders spread
-    const fa = finAt(s), f = F.fin({ sign: s, at: fa, far, k: plain ? 8 : 12, spans: far ? [-0.2, FIN_H] : [-0.2, 0.24, 1.2, ...tipSpans(FIN_H, 0.3)], cut: RUDDER, wicks: 2 });
+    const fa = finAt(s), f = F.fin({ sign: s, at: fa, far, k: plain ? 8 : 12, spans: far ? [0, FIN_H] : [0, 0.24, 1.2, ...tipSpans(FIN_H, 0.3)], cut: RUDDER, wicks: 2 });
     skin.push(...f.fixed);
     if (f.moving) { dark.push(...f.dark); F.mover(out, 'rudder' + side, f.moving, f.hinge.origin, f.hinge.axis, { yaw: 21 * DEG, brake: s * 25 * DEG, max: 30 * DEG }); }
-    if (!far) skin.push(...K.fillet({ body: BODY, at: fa, normal: fa.normal, from: -0.2, r: 0.2, out: 0.2, to: RUDDER.a - 0.03, K: 12, M: 4, uvUp: F.up, uvDown: F.up }));
+    if (!far) skin.push(...K.fillet({ body: BODY, at: fa, normal: fa.normal, from: 0, r: 0.2, out: 0.2, to: RUDDER.a - 0.03, K: 12, M: 4, uvUp: F.up, uvDown: F.up }));
     yield;
     // ---- the pipe: petals on an oval
     const nk = K.nozzle({ x: s * ENGINE.x, ...PIPE, pipeEnd: TAIL_Z - 1.45, tail: TAIL_Z, skin: a => { const r = K.edgeOf(BODY, TAIL_Z, s * ENGINE.x, PIPE.y)(a); return r / Math.hypot(OVAL[0] * Math.cos(a), OVAL[1] * Math.sin(a)); }, n: far ? 8 : 24, far }), nz = far ? nk : petalled(nk, { x: s * ENGINE.x, ...PIPE, kind: 'feathers', count: 16 });
@@ -96,8 +96,8 @@ export function* steps({ far = false } = {}) {
   }
   yield;
   if (!far) {
-    // the notch: the tail between the pipes comes to an edge a hand behind the skin's end, no further
-    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0 * OVAL[0], r1: PIPE.r1 * OVAL[0], start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: TAIL_Z + 0.42, edge: 0.03, flat: OVAL[1] / OVAL[0], uvTop: F.uvTop, uvBottom: F.uvBottom });
+    // the tail between the pipes, drawn out to an edge just short of their ends
+    const tail = boatTail({ body: BODY, x: ENGINE.x, y: ENGINE.y, r0: PIPE.r0 * OVAL[0], r1: PIPE.r1 * OVAL[0], start: PIPE.start, exit: PIPE.exit, z0: TAIL_Z, z1: TAIL_Z + 0.9, edge: 0.05, flat: OVAL[1] / OVAL[0], uvTop: F.uvTop, uvBottom: F.uvBottom });
     skin.push(...tail);
     if (!plain) dark.push(hatches([[0.2, 0.66, z(9.7), z(10.7)], [0.95, 1.5, z(10.4), z(11.6)], [0.62, 0.95, z(5.6), z(6.5)]]), hatches([[0.62, 1.15, z(10.2), z(11.4)], [0.14, 0.42, z(3.3), z(4.4)]], -1));
     dark.push(...K.probes(BODY, [z(1.1), z(1.6)]), F.barrel(GUN.x, BODY.fus(GUN.z).yc + 0.02, GUN.z, GUN.z + 0.7, 0.035), aerial('puck', z(11.3), BODY.topY), K.blade(0, BODY.bottomY(z(3.6), 0), z(3.6), -1));
@@ -114,16 +114,16 @@ export function* steps({ far = false } = {}) {
   out.anchors = {
     eye: [0, HEAD[1] - 0.02, EYE_Z], head: HEAD, flames: [1, -1].map(s => [s * ENGINE.x, ENGINE.y, PIPE.exit - 0.1]), flameWide: 0.8, flameFlat: 0.8,
     wingtipR: tip, wingtipL: [-tip[0], tip[1], tip[2]],
-    lights: { right: edge(5.66, 0.03), left: [-5.66, ...edge(5.66, 0.03).slice(1)], tail: [0, 0.03, TAIL_Z + 0.44], beacon: [0, BODY.topY(z(10.6), 0) + 0.05, z(10.6)] },
+    lights: { right: edge(5.66, 0.03), left: [-5.66, ...edge(5.66, 0.03).slice(1)], tail: [0, 0.03, TAIL_Z + 0.91], beacon: [0, BODY.topY(z(10.6), 0) + 0.05, z(10.6)] },
     mist: [{ wing: [[1.6, LEAF.le(1.6)], [3.9, LEAF.le(3.9)], [5.6, LEAF.le(5.6)], [5.6, LEAF.te(5.6)], [3.6, LEAF.te(3.6)], [1.6, z(13.4)]], y: 0.12, rise: -0.05 }],
-    gun: [GUN.x, BODY.fus(GUN.z).yc + 0.02, GUN.z - 0.1], rails: [...inBay([0.27, -0.27, z(7.85)]), ...inBay([0.25, -0.24, z(11.75)])],
+    gun: [GUN.x, BODY.fus(GUN.z).yc + 0.02, GUN.z - 0.1], rails: [...inBay([0.27, -0.1, z(8.0)]), ...inBay([0.25, -0.15, z(11.7)])],
     trait: [[0, LEAF.mid(NOSE_Z, 0), NOSE_Z], ...EMIT.flatMap(x => both([x, LEAF.mid(LEAF.le(x), x), LEAF.le(x)]))],
   };
   const LE = x => LEAF.le(x), TE = x => LEAF.te(x), WING = [[JOINT, LE(JOINT)], [TIP_X, LE(TIP_X)], [TIP_X, TE(TIP_X)], [3.4, TE(3.4)], [JOINT, TE(JOINT)]], xs = [1.2, 1.8, JOINT, 3, 3.7, 4.4, 5, 5.5, TIP_X];
   out.paint = {
     fus: BODY.fus, NOSE_Z, TAIL_Z, WING, wingFull: [...xs.map(x => [x, LE(x)]), ...xs.slice().reverse().map(x => [x, TE(x)])],
     STAB: null, TAIL: [[FIN.le0, 0], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, 0]], tailFull: [[FIN.le0 - 0.3, -0.15], [FIN.le1, FIN_H], [FIN.te1, FIN_H], [FIN.te0, -0.15]], finMark: { x: z(15.75), y: 0.72, sx: z(15.2), sy: 0.3, rx: z(16.2), ry: 1.15 },
-    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 3.55, z: z(11.4), tx: 3.55, tz: z(11.5) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
+    soot: [1, -1].map(s => [s * ENGINE.x, TAIL_Z]), mark: { x: 3.42, z: z(11.75), tx: 3.42, tz: z(11.85) }, well: CAN.well(EYE_Z - 0.8, EYE_Z + 1.25, 0.045, 10),
     finish: 'smooth', radome: false,
     zones: [
       { kind: 'fill', on: 'both', pts: rim(0.3) },
@@ -150,8 +150,8 @@ function rim(d) { return [...RIM.map(([x, q]) => [x + 0.05, q - 0.03]), ...inwar
 function ceramic(g, isTop, R) {
   const path = pts => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); };
   for (const s of [1, -1]) {
-    const heart = inward(0.62).slice(4, 14), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
-    const back = [[4.9, z(13.05)], [4.0, z(12.4)], [2.6, z(12.4)], [1.9, z(13.2)], [1.25, z(15.2)], [1.2, z(15.85)], [0, z(15.85)]];
+    const heart = inward(0.62).slice(4, 13), saw = heart.flatMap((p, i) => { const q = heart[i + 1]; if (!q) return [p]; const n = Math.max(2, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.32)); return Array.from({ length: n }, (_, j) => { const t = j / n, u = (j + 0.5) / n, d = 0.09; return [[lerp(p[0], q[0], t), lerp(p[1], q[1], t)], [lerp(p[0], q[0], u) - d, lerp(p[1], q[1], u) + d * 0.6]]; }).flat(); });
+    const back = [[4.35, z(12.3)], [3.86, z(12.12)], [2.62, z(12.32)], [2.1, z(12.75)], [1.6, z(13.7)], [1.27, z(15.0)], [1.2, z(15.85)], [0, z(15.85)]];
     path([[0, z(3.4)], ...saw, ...back].map(([x, q]) => [s * x, q])); g.fillStyle = 'rgba(48,46,44,0.86)'; g.fill();
     g.strokeStyle = 'rgba(16,16,17,0.7)'; g.lineWidth = 0.02; g.stroke();
     // tiles
