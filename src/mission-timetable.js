@@ -43,7 +43,7 @@ export const TIMETABLE = {
     },
     {
       goal: 'Shut the tunnel in time', plan: 'Let the noon train in, then shut the tunnel', mood: 'boss',
-      objective: { type: 'job' }, at: { ...D(-1100, 14200), y: 1350, toward: D(500, 10500) },
+      objective: { type: 'job' }, at: { ...D(-2100, 18900), y: 1300, toward: D(300, 10700) },
       start: { toast: 'The noon train: people', say: 'b52Noon' },
       tips: [{ at: 8, say: 'b52Behind' }, { at: 17, say: 'b52Rock' }],
     },
@@ -74,7 +74,7 @@ this.doors = ['four', 'three', 'two'].map((id, i) => ({ id, i, at: T[id].to, e: 
     }
   }
   // the rock over the mouth, once there is a place for it in the fight (the wagons of the part before burn for a while)
-  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: 'ROCK', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
+  _hang() { const d = this.doors[this.door]; if (d.e) return true; const t = T[d.id], p = spot(t.to - 22, 0, t.h + 46), r = this.stand([{ kind: 'fuel', ...D(p.x, p.z), y: p.y, as: 'rock', even: true, k: { name: 'Loose rock', tag: '', armour: 50, radius: 22, chain: 0, chainHit: 0, blast: 0.5, score: 0, burn: 0 } }])[0]; if (r) { d.r = r; d.e = r.e; } return !!r; }
   // ---- theirs, from one tunnel to the next
   _drive(r) {
     const t = r.T; if (r.done) return; if (t.gone) { r.done = true; r.cancelled = this.t; this.stopped++; if (r.first) this.quick++; this.tell.toast('Cancelled', 'good'); if (this.stopped === 1) this.once('t52First', 6, 1.4, 9); return; }
