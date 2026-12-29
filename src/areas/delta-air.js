@@ -32,7 +32,7 @@ precision highp float; uniform sampler2D uNoise; uniform float uTime; varying ve
 void main() {
   float r = length(vUv * vec2(1.0, vUv.y < 0.0 ? 0.7 : 1.0)), a = 1.0 - smoothstep(0.05, 1.0, r); if (a <= 0.0) discard;
   float n = texture2D(uNoise, vUv * vec2(0.24, 0.09) + vHow.xy * vec2(7.3, 3.1) + vec2(0.0, -0.0016 * uTime)).r, m = texture2D(uNoise, vUv * vec2(0.62, 0.21) + vHow.zx * 3.7 + vec2(0.0, -0.0036 * uTime)).g, f = texture2D(uNoise, vUv * vec2(1.7, 0.6) + vHow.yz * 9.0 + vec2(0.0, -0.007 * uTime)).r;
-  a *= smoothstep(0.40, 0.92, 0.62 * n + 0.42 * m + 0.20 * f + 0.22 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.94 + 0.12 * vUv.y), min(a * 0.95, 0.72));
+  a *= smoothstep(0.42, 0.80, 0.55 * n + 0.38 * m + 0.17 * f + 0.20 * a) * vCol.a * smoothstep(0.0, 1.0, vHow.w); if (a < 0.004) discard; gl_FragColor = vec4(vCol.rgb * (0.94 + 0.12 * vUv.y), min(a * 1.7, 0.78));
 }`;
 export function* build(kit) {
   const T = kit.THREE, g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3)); g.setIndex(new T.BufferAttribute(Uint16Array.of(0, 1, 2, 0, 2, 3), 1)); g.instanceCount = SIDE * SIDE;

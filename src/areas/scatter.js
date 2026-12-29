@@ -47,7 +47,7 @@ bool stands(out vec2 at, out float wide, out vec3 own) {
   int patch1 = gl_InstanceID / 36, in1 = gl_InstanceID % 36; vec4 two = uTiles[patch1 / 2]; ivec2 c = ivec2((patch1 & 1) == 0 ? two.xy : two.zw) + ivec2(in1 % 6, in1 / 6); int dice1 = (int(uWhich) + (uSize.z > 0.5 ? 4 : 0)) * 2; vec3 a = throwOf(c, dice1); own = throwOf(c, dice1 + 1);
   at = (vec2(c) + 0.08 + 0.84 * a.xy) * uCells.z; if (max(abs(at.x), abs(at.y)) > uHalf - 700.0) return false;
   vec2 d = at - uEye.xz; float far = length(vec3(d, uEye.y)); if (far > uReachOut || dot(d, vec2(-viewMatrix[0][2], -viewMatrix[2][2])) < -30.0 - abs(uEye.y)) return false;
-  vec4 g = textureLod(uGrows, at / (2.0 * uHalf) + 0.5, 0.0); if (a.z >= g[int(uWhich)]) return false;
+  vec4 g = textureLod(uGrows, at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w, 0.0); if (a.z >= g[int(uWhich)]) return false;
   wide = mix(uSize.x, uSize.y, own.x * own.x) * smoothstep(1.0, 0.82, far / uReachOut); return wide > 0.02;
 }
 `;
@@ -70,40 +70,42 @@ void main() {
   vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
 #if defined(CROWN) && CROWN == 3
   // (it goes to the water's edge, wherever that is near: the picture of shores says how far and which way. One that finds none is not there)
-  { vec2 q = at / (2.0 * uHalf) + 0.5; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
-    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at += g / l * (-4.5 + 3.0 * own.z - s0) / max(l, 0.6); }
+  { vec2 q = at / (2.0 * uHalf) + 0.5 + 1.0 / uGrid.w; float d = 24.0 / (2.0 * uHalf), s0 = (textureLod(uOpen, q, 0.0).g - 0.50196) * 255.0; vec2 g = vec2(textureLod(uOpen, q + vec2(d, 0.0), 0.0).g - textureLod(uOpen, q - vec2(d, 0.0), 0.0).g, textureLod(uOpen, q + vec2(0.0, d), 0.0).g - textureLod(uOpen, q - vec2(0.0, d), 0.0).g) * 5.3125;
+    float l = length(g); if (l < 0.25) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; } at += g / l * (2.0 + 6.0 * own.z - s0) / max(l, 0.6); }
 #endif
   float ground = landAt(at), high = wide * uHigh * (0.8 + 0.4 * own.y); vec3 foot = vec3(at.x - uEye.x, ground - cameraPosition.y, at.y - uEye.z), from;
 #ifdef STONE
   float turn = own.z * 6.2832, c = cos(turn), s = sin(turn); vec3 q = position * (0.78 + 0.44 * fract(own.yzx * 7.3 + position.zxy * 3.1)); q.xz *= vec2(1.0, 0.62 + 0.5 * own.y);
   from = foot + vec3((c * q.x - s * q.z) * wide * 0.5, (q.y * 0.5 + 0.30) * high, (s * q.x + c * q.z) * wide * 0.5); vUv = q.xz;
 #elif defined(CROWN)
-  vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5));
+  vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = cross(right, in1); float pick1 = fract(own.x * 7.13 + own.y * 3.71), down1 = smoothstep(0.42, 0.66, -in1.y + 0.10 * (own.z - 0.5)), row1 = float(CROWN);
 #if CROWN == 0
   // (a round head: from wherever it is seen it turns to the eye, and lies a little nearer than its place, or the roof it stands in would cut it)
   from = foot + vec3(0.0, (0.02 + 0.24 * own.y) * wide, 0.0) - in1 * wide * 0.36 + (right * position.x + up * position.y) * wide * 0.5; float col1 = floor(pick1 * 3.999);
 #elif CROWN == 2
   // (a giant: upright, its trunk in the roof)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.46 ? 0.0 : pick1 < 0.88 ? 1.0 : pick1 < 0.94 ? 2.0 : 3.0;
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.85 * smoothstep(0.25, 0.75, -in1.y))); from = foot + vec3(0.0, (0.10 + 0.13 * own.y) * wide, 0.0) - in1 * wide * 0.20 + (right * position.x + up * position.y) * wide * 0.5; float col1 = pick1 < 0.44 ? 0.0 : pick1 < 0.88 ? 1.0 : pick1 < 0.93 ? 2.0 : 3.0;
+  // (three in four are no giants but heads that stand a little over the others: they break the roof as far as he sees single trees)
+  row1 = fract(own.x * 3.17 + own.z * 5.3) < 0.74 ? 0.0 : 2.0; if (row1 < 1.0) { col1 = floor(pick1 * 3.999); from.y -= (0.06 + 0.10 * own.z) * wide; }
 #else
   // (what stands in the water at a bank: a card on its foot)
-  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(pick1 * 2.6);
+  up = normalize(mix(vec3(0.0, 1.0, 0.0), up, 0.55 * smoothstep(0.15, 0.70, -in1.y))); from = foot + up * (position.y * 0.5 + 0.485) * wide - in1 * wide * 0.16 + right * position.x * wide * 0.5; float col1 = ground < 4.5 ? (pick1 < 0.80 ? 0.0 : 3.0) : 1.0 + floor(min(pick1 * 2.25, 1.0 + 0.6 * pick1 + 0.5));
 #endif
-  vUv = position.xy; vPic = vec4(col1, down1, ground, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y);
+  vUv = position.xy; vPic = vec4(col1, down1, row1, own.y < 0.5 ? 1.0 : -1.0); vSun = vec3(dot(uSunDir, right), dot(uSunDir, up), dot(uSunDir, cross(right, up))); vTop = vec3(0.0, up.y, cross(right, up).y);
 #else
   // (a card that faces the eye, and leans back for whoever looks down on it)
   vec3 in1 = normalize(foot), right = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), up = normalize(mix(vec3(0.0, 1.0, 0.0), cross(right, in1), 0.75 * smoothstep(0.10, 0.80, -in1.y)));
   vec2 card = vec2(position.x, position.y * 0.5 + 0.5); from = foot + right * card.x * wide * 0.5 + up * (card.y - 0.09) * high; vUv = card; vSun = vec3(dot(uSunDir, right), uSunDir.y, -dot(uSunDir.xz, normalize(in1.xz + 1e-5)));
   float pic = uPicOf[int(own.y * 3.999)], top = fract(pic) > 0.4 ? 1.0 : 0.0, kind = floor(pic); vPic = vec4(kind, (LOWER) ? 0.485 : 0.985, 0.004 + 0.508 * top, own.x < 0.5 ? 1.0 : -1.0);
 #endif
-  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5; float open = textureLod(uOpen, uv, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
+  vFrom = from; vOwn = own; vec3 w = cameraPosition + from; float dist = length(from); vec2 uv = at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w; float open = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0).r, sun = clamp((textureLod(uShade, uv, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(w.xz); if (uBigAt.w > 0.0) sun *= bigShade(w, uSunDir).x;
   // (lit as the islands' trees are, trees.js: the last red of the sun softened, and with a low sun more of the sky, for the eye gets used to the dark)
   vec3 sunE = mix(uSunLow, uSunHigh, clamp(ground / 1400.0, 0.0, 1.0)) * uSunK; float late = uDayK.w; sunE = mix(sunE, dot(sunE, vec3(0.30, 0.60, 0.10)) * vec3(1.32, 0.96, 0.64), 0.55 * late);
   vLit = sunE * (sun * 0.3183); vAmb = (uAmbSky * 1.61 + vec3(0.8, 0.95, 1.15) * (uFill * 0.72)) * (uAmbK * mix(0.45, 1.0, open) * (1.0 + 1.5 * late)); vAmb = dayShade(vAmb, sunE, 0.75, open, sun) * LOWLY; vAmb += uBounce * sunE * (max(uSunDir.y, 0.0) * sun * 0.22); vTone = 0.72 + 0.56 * own.z;
   float haze = uHazeB * airShare(cameraPosition.y, ground); vLeft = airLeft(haze * dist, thinAir(dist, cameraPosition.y)); vAir = airColor(skyLow(from.xz, 0.004), uAmbSky, dist, uSunDir.y);
 #ifdef MISTY
   // (the mist in the valleys, as the land has it: land-shader.js; what stands in it stands half out of it)
-  { vec4 at4 = textureLod(uOpen, uv, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(45.0 / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * 0.0030); }
+  { vec4 at4 = textureLod(uOpen, uv + 0.5 / uGrid.w, 0.0); float lies = at4.b * mix(0.6, 1.0, smoothstep(10.0, 40.0, abs(at4.g - 0.502) * 255.0)), wisp = 0.55 * textureLod(uNoise, w.xz / 1300.0 + uTime * vec2(0.0011, 0.0004), 0.0).r + 0.45 * textureLod(uNoise, w.xz / 390.0 - uTime * vec2(0.0019, -0.0008), 1.0).g; vLeft *= exp(-min(45.0 / max(abs(from.y) / dist, 0.02), min(dist, 380.0)) * smoothstep(0.34, 0.80, lies * 0.62 + wisp * 0.72) * lies * uMistK * MISTY); }
 #endif
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * from, 1.0);
 }`;
@@ -122,23 +124,23 @@ void main() {
   col = alb * (vLit * max(dot(N, uSunDir), 0.0) + vAmb * (0.62 + 0.38 * N.y));
 #elif defined(CROWN)
   // (four trees by four, looked at from the side and, whoever looks down on them, from above; red and green which way the leaves face, blue how much sky they see)
-  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + float(CROWN)) / 4.0); vec4 t = texture2D(uPics, at1);
+  vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.494 * vPic.w) / 4.0, (vUv.y * 0.494 + 0.5 + floor(vPic.z + 0.5)) / 4.0); vec4 t = texture2D(uPics, at1);
 #if CROWN != 3
   if (vPic.y > 0.0) t = mix(t, texture2D(uPics, vec2(at1.x, (vUv.y * 0.494 + 1.5) / 4.0)), vPic.y);
 #endif
   if (t.a < 0.36) discard;
   vec2 n2 = (t.rg - 0.498) * 2.0; n2.x *= vPic.w; vec3 n = normalize(vec3(n2, sqrt(max(1.0 - dot(n2, n2), 0.05))) + vTop * 0.30); float tone = vOwn.z, up1 = dot(n, vTop), sky1 = t.b, tall1 = vUv.y * vTop.y + 0.7 * vTop.z;
-  vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.62, 1.26, 0.74), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
+  vec3 leaf = mix(mix(vec3(0.66, 0.86, 0.92), vec3(1.0, 1.02, 0.86), smoothstep(0.0, 0.45, tone)), vec3(1.36, 1.17, 0.80), smoothstep(0.55, 1.0, tone)); alb = uColour * leaf; float thin = 1.0;
 #if CROWN == 2
-  { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
+  if (vPic.z > 1.0) { float bark = (1.0 - smoothstep(0.08, 0.13, abs(vUv.x))) * (1.0 - smoothstep(0.0, 0.12, vUv.y)) * step(-0.74, vUv.y) * (1.0 - vPic.y); if (vPic.x > 2.5) { alb = vec3(0.24, 0.215, 0.18); thin = 0.2; } else if (vPic.x > 1.5) alb = mix(tone < 0.6 ? vec3(0.40, 0.25, 0.035) : vec3(0.36, 0.085, 0.12), alb, 0.22 + 0.55 * smoothstep(0.62, 0.42, sky1)); alb = mix(alb, vec3(0.155, 0.140, 0.112), bark); thin *= 1.0 - bark; }
 #elif CROWN == 3
-  if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.35, 1.35, 0.95);
+  if (vPic.x < 0.5) alb = mix(alb * vec3(0.92, 0.96, 0.80), vec3(0.115, 0.085, 0.055), smoothstep(-0.12, -0.34, vUv.y)); else if (vPic.x > 2.5) alb *= vec3(1.05, 1.02, 0.85);
 #else
-  if (tone > 0.985) alb = mix(vec3(0.34, 0.20, 0.04), vec3(0.30, 0.10, 0.13), step(0.5, vOwn.y));
+  if (tone > 0.9975) alb = mix(vec3(0.34, 0.20, 0.04), vec3(0.30, 0.10, 0.13), step(0.5, vOwn.y));
 #endif
   // (the sun gets to what sees the sky; through thin leaves it shines on, yellow, toward whoever looks into it)
   { float reach1 = smoothstep(0.10, 0.62, sky1), hang = smoothstep(-1.0, 0.0, tall1 + 0.35 * sky1), d1 = dot(n, vSun), into = max(-vSun.z, 0.0);
-    col = alb * (0.30 + 1.05 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * (0.50 + 0.50 * up1) * (0.22 + 1.05 * sky1) * (0.45 + 0.55 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
+    col = alb * (0.30 + 1.05 * sky1) * (vLit * (max(d1 * 0.86 + 0.14, 0.0) * 1.25 * reach1 * hang) + vAmb * (0.62 + 0.42 * up1) * (0.34 + 1.10 * sky1) * (0.62 + 0.50 * hang)) + alb * vec3(1.55, 1.30, 0.42) * vLit * (thin * (0.10 + 0.95 * into * into) * smoothstep(0.30, 0.85, sky1) * hang * 0.55); }
 #else
   float l; vec3 c = vec3(1.0);
   vec2 at1 = vec2((vPic.x + 0.5 + vUv.x * 0.485 * vPic.w) / ACROSS, vUv.y * vPic.y + vPic.z); vec4 t = texture2D(uPics, at1); if (t.a < 0.36) discard;
@@ -158,7 +160,7 @@ export const DARK_VERT = HEAD + /* glsl */`
 varying vec2 vUv; varying float vDark;
 void main() {
   vec2 at; float wide; vec3 own; if (!stands(at, wide, own)) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
-  float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
+  float sun = clamp((textureLod(uShade, at / (2.0 * uHalf) + 0.5 + 0.5 / uGrid.w, 0.0).r - 0.50196) / 0.03 + 0.5, 0.0, 1.0) * cloudSun(at + 32768.0) * smoothstep(0.02, 0.12, uSunDir.y);
   vec2 way = -uSunDir.xz / max(length(uSunDir.xz), 1e-3), side = vec2(-way.y, way.x); float run = min(wide * uHigh * length(uSunDir.xz) / max(uSunDir.y, 0.03), wide * 5.0) * sun; vec2 p = side * position.x * wide * 0.62 + way * (position.y * (0.60 * wide + 0.5 * run) + 0.5 * run);
   float h = landAt(at + p); vec3 from = vec3(at.x + p.x - uEye.x, h - cameraPosition.y, at.y + p.y - uEye.z); from *= 0.985; vUv = position.xy; float dist = length(from);
   vDark = mix(0.40, 0.72, sun) * airLeft(uHazeB * airShare(cameraPosition.y, h) * dist, thinAir(dist, cameraPosition.y)).g;
@@ -177,7 +179,7 @@ export class Scatter {
       const crown = S.form === 'crown', most = crown ? MANY : TILES, colour = s.colour ?? S.colour ?? (crown ? leafy : null) ?? stone.map(v => v * 0.92 + 0.01), n = Math.min(crown ? 220 : 66, Math.ceil(2 * reach0 / per)), reach = n * per / 2 - per;
       const cells = { value: new THREE.Vector4(0, 0, per, n) }, tiles = { value: Array.from({ length: most / 2 }, () => new THREE.Vector4()) }, u = { ...land.u, uGrows: { value: land.T.grows }, uCells: cells, uTiles: tiles, uSize: { value: new THREE.Vector4(size[0], size[1], near ? 1 : 0, 0) }, uWhich: { value: k }, uHigh: { value: S.high }, uReachOut: { value: reach }, uColour: { value: new THREE.Vector3(...colour) }, uPics: crown ? { value: land.T.heads ?? null } : S.form === 'palm' ? { value: this.palms } : land.lend.leaves ?? { value: null }, uPicOf: { value: [0, 1, 2, 3].map(i => (S.pics ?? [0])[i % (S.pics?.length ?? 1)]) } };
       const look = (vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, ...more }), stony = S.form === 'stone', tag = near ? ' small' : '';
-      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: 1 } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
+      const body = this._mesh(stony ? stoneShape(near) : card(), 0, look(BODY_VERT, BODY_FRAG, { name: 'small things', defines: { ...(A.mist ? { MISTY: ((A.mistThick ?? 0.0042) * (crown ? 0.5 : 0.75)).toFixed(5) } : {}), ...(stony ? { STONE: 1 } : crown ? { CROWN: S.row, TILES: MANY } : S.form === 'palm' ? { PALM: 1 } : {}) }, blending: THREE.NoBlending, side: THREE.DoubleSide }), s.kind + tag, 800 + k);
       const dark = crown ? null : this._mesh(card(), 0, look(DARK_VERT, DARK_FRAG, { name: 'their dark', depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), s.kind + tag + ' dark', 910);
       this.kinds.push({ body, dark, most, out: u.uReachOut, tiles: tiles.value, per, reach, near, wet: crown ? (S.row === 3 ? 1 : 2) : 0, level: 1 + Math.max(0, Math.ceil(Math.log2(per * SIDE / 160))) });
     };
