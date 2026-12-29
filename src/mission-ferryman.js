@@ -67,7 +67,7 @@ export class Ferryman40 extends Veil {
   _send() {
     const Q = behind('ferry'), C = this.C, w = this.was; if (!Q || this.F) return; const F = this.F = Q.ferryman(C), mid = DELTA['The Sleeping Pool'], P = (x, z) => { const p = this.world(x, z, 0, _v); return { x: p.x, z: p.z }; }; void mid;
     const from = w?.at ? P(w.at[0], w.at[1]) : P(Q.BED.x, Q.BED.z), route = Q.WAY.slice(w?.leg ?? 0).map(p => P(p.x, p.z));
-    F.send({ x: from.x, z: from.z, heading: w?.heading ?? Q.BED.heading, route, asleep: !w, speed: this.pick({ easy: 5.2, normal: 6, hard: 6.8 }), gone: [...this.gone0] }); this.way = Q.WAY; this.leg0 = w?.leg ?? 0; if (w) { this.shown = true; F.show(false); } this.up0 = F.left ? [...F.left] : [];
+    F.send({ x: from.x, z: from.z, heading: w?.heading ?? Q.BED.heading, route, asleep: !w, speed: this.pick({ easy: 5.2, normal: 6, hard: 8.4 }), gone: [...this.gone0] }); this.way = Q.WAY; this.leg0 = w?.leg ?? 0; if (w) { this.shown = true; F.show(false); } this.up0 = F.left ? [...F.left] : [];
   }
   // metres it still has to go, along the river to the first bridge
   _left() { const F = this.F, W = this.way, q = this.map(F.pos, this._m ??= {}); let i = Math.min(W.length - 1, this.leg0 + F.leg), d = Math.hypot(W[i].x - q.x, W[i].z - q.z); for (; i < W.length - 1; i++) d += Math.hypot(W[i + 1].x - W[i].x, W[i + 1].z - W[i].z); return d; }
