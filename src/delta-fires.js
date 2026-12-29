@@ -2,7 +2,7 @@
 //   const f = fires.put({ x, z, y, wide, high, smoke })      metres from the country's middle; y: metres over the water (none said: on the ground); wide, high: the flames; smoke: 0 none, 1 a hut's, 3 a burning forest's
 //   f.k 0 to 1: how it burns (it moves there by itself, in a second or two); f.x, f.y, f.z may be moved      fires.drop(f), fires.clear()
 //   fires.line([[x, z], ...], { every: 45, wide: 40, high: 34, smoke: 3 })  a front: a list of fires along a line, each { x, z, k ... }, standing on the ground and not on the trees' heads if `y` is said
-// `still`: smoke of the country's own (cooking fires, the fall's steam, charcoal burners): kind 0 thin smoke, 1 steam, 2 black, 3 the forest's
+// `still`: smoke of the country's own (cooking fires, the fall's steam, charcoal burners): kind 0 thin smoke (0.25: in cold still air it rises as high as a tower and lies flat there), 1 steam, 2 black, 3 the forest's
 import { LIT, lightFor, many, sent, over, lens, clamp01, MID } from './delta-air.js';
 const FLAMES = 150, PLUMES = 120, WIND = 'vec3(0.927, 0.0, 0.375)';
 const FLAME_VERT = /* glsl */`
@@ -17,7 +17,7 @@ void main() { float y = vAt.y, k = vAt.z; vec2 q = vec2(vAt.x * 0.30 + k, y * 0.
 const PLUME_VERT = /* glsl */`
 precision highp float; attribute vec4 aAt, aHow, aSort; varying vec3 vCol, vAir1, vLeft; varying vec4 vHow; varying vec2 vAt; varying vec3 vFire;      // aAt: its foot, what (0 smoke, 1 steam, 2 black, 3 a forest's); aHow: how long, how wide at the foot and at the end, its own throw; aSort: how thick, how much fire lights it from below
 ${LIT}
-vec3 on(float t) { float own = aHow.w * 6.2832; vec3 p = aAt.xyz + ${WIND} * (aHow.x * (aAt.w < 0.5 ? t * (0.16 + 0.26 * t) : t * t * (aAt.w > 2.5 ? 0.40 : 0.62)) * (1.0 + 0.16 * sin(uTime * 0.21 + own))) + vec3(0.0, aHow.x * t * (0.84 - (aAt.w < 0.5 ? 0.10 : 0.22) * t), 0.0); p.xz += t * min(aHow.z * 0.5, aHow.x * 0.05) * vec2(sin(t * 6.0 - uTime * 0.35 + own), cos(t * 5.0 - uTime * 0.3)); p.xz = nearest(p.xz); return p - cameraPosition; }
+vec3 on(float t) { float own = aHow.w * 6.2832, lies = step(0.15, aAt.w) * step(aAt.w, 0.35); vec3 p = aAt.xyz + ${WIND} * (aHow.x * (lies > 0.5 ? t * (0.22 + 0.85 * t) : aAt.w < 0.5 ? t * (0.16 + 0.26 * t) : t * t * (aAt.w > 2.5 ? 0.40 : 0.62)) * (1.0 + 0.16 * sin(uTime * 0.21 + own))) + vec3(0.0, lies > 0.5 ? aHow.x * 0.30 * (1.0 - exp(-4.6 * t)) : aHow.x * t * (0.84 - (aAt.w < 0.5 ? 0.10 : 0.22) * t), 0.0); p.xz += t * min(aHow.z * 0.5, aHow.x * 0.05) * vec2(sin(t * 6.0 - uTime * 0.35 + own), cos(t * 5.0 - uTime * 0.3)); p.xz = nearest(p.xz); return p - cameraPosition; }
 void main() {
   float t = position.y; vec3 a = on(t); float dist = length(a); float wide = mix(aHow.y, aHow.z * (aAt.w < 0.5 ? 1.7 : 1.0), pow(t, 0.7)); vec3 in1 = a / max(dist, 0.1), r1 = normalize(vec3(-in1.z, 0.0, in1.x) + 1e-5), u1 = cross(r1, in1), go = normalize((aAt.w < 0.5 ? 0.16 + 0.52 * t : (aAt.w > 2.5 ? 0.80 : 1.24) * t) * vec3(0.927, 0.0, 0.375) + vec3(0.0, 0.84 - (aAt.w < 0.5 ? 0.20 : 0.44) * t, 0.0)); vec2 g2 = vec2(dot(go, r1), dot(go, u1)); g2 = normalize(vec2(g2.x, max(g2.y, 0.0) + 0.55)); vec3 side = r1 * g2.y - u1 * g2.x; vec3 p = a + side * position.x * wide;
   float k = aAt.w; vec3 own = k < 0.5 ? vec3(0.27, 0.29, 0.32) : k < 1.5 ? vec3(0.80) : k < 2.5 ? vec3(0.055, 0.048, 0.044) : vec3(0.135, 0.120, 0.108);

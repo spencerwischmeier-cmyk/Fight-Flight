@@ -11,9 +11,9 @@ export const LINES_FIVE = {};
 
 // ======================================================================== 51: Above the Weather (CLIMB)
 Object.assign(LINES_FIVE, {
-  a51Brief1: a('This is the Highstair, Ember One. What you see is the top of it. The rest is under the cloud.'),
+  a51Brief1: a('This is the Highstair, Ember One. What you see is the top. The rest is under the cloud.'),
   v51Brief2: v('Their interceptors wait in the cloud, and come up when somebody goes by. They call it fishing.'),
-  a51Brief3: a('There is one hole in it, over a place called the Door. Down there, and along the railway to Stairfoot.'),
+  a51Brief3: a('There is one hole in it, over the Door. Down there, and along the railway to Stairfoot.'),
   a51Go: a('Good morning, Ember One. Take a moment. We do not often send you anywhere like this.', 'quiet, almost gentle'),
   w51View: w('And people live here. On purpose.', 'awed, quiet'),
   w51Jump: w('Straight out of the white! And there he goes, back in.', 'startled, delighted'),
@@ -34,17 +34,17 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 52: The Timetable (CLIMB)
 Object.assign(LINES_FIVE, {
-  a52Brief1: a('Three trains of ammunition go down to the coast today. By day they hide in the tunnels, and run from one to the next.'),
+  a52Brief1: a('Three ammunition trains today. They hide in the tunnels, and run from one to the next.'),
   b52Brief2: b('Signal box nine, High Halt. I have the timetable in front of me. Do you have a pencil?', 'old, slow, exact, on a telephone'),
-  a52Brief3: a('He is seventy-one, and has been alone up there for eleven winters. He says he has never been a minute out.'),
-  b52Go: b('The first one leaves the fifth tunnel in half a minute. It is in the open for forty seconds. Not forty-one.'),
+  a52Brief3: a('Seventy-one years old, eleven winters alone up there. He says he has never been a minute out.'),
+  b52Go: b('The first one leaves the fourth tunnel in half a minute. To the second, if you please.'),
   b52Out: b('It is coming out of the tunnel. Now.', 'exact, a stopwatch in his hand'),
   b52Missed: b('It is in the next tunnel. It stands there for a while. Go ahead and wait for it.'),
   t52First: t('The ammunition train to the coast is cancelled. We apologise to the coast.', 'brisk, announcing, icy'),
   b52Two: b('Two at once now, in two places. I have written down which is first.'),
   t52Fighters: t('Two fighters are arriving from the north. Please stand back from the edge of the platform.'),
   b52Noon: b('The twelve-four is a passenger train. Three coaches, a good many children, and my sister.', 'slow, a little proud, worried'),
-  b52Behind: b('And the last of theirs runs right behind it, under steel plates. Two in one section. That is not allowed.', 'offended'),
+  b52Behind: b('And the last of theirs runs right behind it, under steel plates. That is not allowed.', 'offended'),
   b52Rock: b('There is a loose rock over the next tunnel. I have written eleven letters about that rock.'),
   b52Now: b('The last coach is in. Now, please.', 'quick for him, precise'),
   b52Early: b('Too early! The twelve-four is still outside. They are getting out, and walking.', 'shocked'),
@@ -56,7 +56,7 @@ Object.assign(LINES_FIVE, {
 
 // ======================================================================== 53: Thin Air (CLIMB)
 Object.assign(LINES_FIVE, {
-  a53Brief1: a('Over the pass we are at three and a half thousand metres. The air is thin, and every turn is wide.'),
+  a53Brief1: a('Over the pass, at three and a half thousand metres, the air is thin. Every turn is wide.'),
   v53Brief2: v('Rime. Five of them, in white. They wait with the sun behind them, and then they fall.'),
   a53Brief3: a('Whoever is lower has lost. But the wind goes up along the ridges, Ember One. So can you.'),
   a53Go: a('Look for their trails. Up here nobody can hide one.'),
@@ -66,11 +66,11 @@ Object.assign(LINES_FIVE, {
   w53Wind: w('See the snow going straight up over that ridge? That is wind. Use it like a stair.', 'easy, helpful'),
   a53Uphill: a('A missile does not climb well in this air. Shoot downhill.'),
   r53One: r('One of us is gone. Nobody shouts, please.'),
-  v53Pair: v('They will come two at a time now. One out of the sun, and one from the other side.'),
+  v53Pair: v('They will come two at a time now. One out of the sun, one from the other side.'),
   r53Lead: r('Stay where you are, all of you. I will go down myself.'),
   v53Hang: v('He goes straight up again, and at the top he hangs. Only for a breath. Then.', 'quiet, exact'),
   r53Enough: r('Enough. It was quiet up here before we came. Let us leave it quiet.', 'very quiet, tired, no anger'),
-  a53Win: a('He is going home. Let him. The pass is ours, Ember One, and it is a long way down.'),
+  a53Win: a('He is going home. Let him. The pass is ours, Ember One. It is a long way down.'),
 });
 
 // ======================================================================== 54: The Bore (BORE)

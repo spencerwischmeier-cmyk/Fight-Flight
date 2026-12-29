@@ -4,7 +4,7 @@ import http from 'http';
 import fs from 'fs';
 import path from 'path';
 const id = process.argv[2] ?? 'delta', late = +(process.argv[3] ?? 14), root = path.resolve(import.meta.dirname, '..'), mime = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json' };
-let asked = 0; const server = http.createServer((q, r) => { const name = decodeURIComponent(new URL(q.url, 'http://x').pathname), slow = /delta-(heads|roof)/.test(name), nth = slow ? ++asked : 0;
+let asked = 0; const server = http.createServer((q, r) => { const name = decodeURIComponent(new URL(q.url, 'http://x').pathname), slow = /(delta|peaks)-(heads|roof)/.test(name), nth = slow ? ++asked : 0;
   setTimeout(() => { if (nth === 1) { r.writeHead(500); r.end(); return; } fs.readFile(path.join(root, name), (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': mime[path.extname(name)] ?? 'application/octet-stream' }); r.end(d); }); }, slow ? (nth === 1 ? 300 : late * 1000) : 0); });      // (the first asked for fails outright)
 await new Promise(r => server.listen(0, r)); let fails = 0; const check = (n, ok, more = '') => { if (!ok) fails++; console.log(ok ? 'PASS' : 'FAIL', n, more); };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true, protocolTimeout: 250000, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--disable-dev-shm-usage'] });
