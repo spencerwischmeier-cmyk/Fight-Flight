@@ -136,7 +136,7 @@ try {
   await page.exposeFunction('__keep', (name, url) => { const file = `${OUT}/${name}.jpg`; fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
   await page.exposeFunction('__page', async name => { const file = `${OUT}/${name}.jpg`; await page.screenshot({ path: file, type: 'jpeg', quality: 90 }); files.push(file); say(name); if (files.length % 4 === 0) sheet(); });
   await page.goto(`http://localhost:${server.address().port}/index.html?nosw=1&q=${process.env.Q ?? 'best'}&nowarm=1&takeoff=0&gov=${process.env.GOV ?? 0}${process.env.AREA ? '&area=' + process.env.AREA : ''}`, { waitUntil: 'load' });
-  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 60000 }); say('ready');
+  await page.waitForFunction('document.body.classList.contains("ready") && window.__game?.landing', { timeout: 150000 }); say('ready');
   await page.evaluate(async (sky, begin, kit, crop) => {
     const G = window.__game, C = G.combat, B = await import('/src/burst-picture.js'), THREE = await import('three'), wait = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 400 && !B.READY.burst; i++) await wait(25);

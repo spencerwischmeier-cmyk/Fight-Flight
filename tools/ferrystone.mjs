@@ -68,7 +68,7 @@ function net(f, lo, hi, c) {
   return { P, I };
 }
 function grad(f, p, e) { const g = [f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]), f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]), f(p[0], p[1], p[2] + e) - f(p[0], p[1], p[2] - e)], l = hyp(...g) || 1; return g.map(a => a / l); }
-const K = +(process.env.CELL ?? 1.62), t0 = Date.now(), parts = [[sdf, [-32, -1, -38], [32, 98, 27], K, [0, 0, 0]]];
+const K = +(process.env.CELL ?? 1.86), t0 = Date.now(), parts = [[sdf, [-32, -1, -38], [32, 98, 27], K, [0, 0, 0]]];
 { const f = (x, y, z) => fist(x, y, z, 1), g = (x, y, z) => fist(x, y, z, -1); parts.push([f, [-5, -7, -5.5], [9.5, 7, 12], 1.15, HR], [g, [-9.5, -7, -5.5], [5, 7, 12], 1.15, HL]); }
 const P = [], N = [], A = [], I = [];
 for (const [f, lo, hi, c, off] of parts) { const m = net(f, lo, hi, c), base = P.length; for (const p of m.P) { const n = grad(f, p, c * 0.3); let s = 0; for (const [d, w] of [[0.8, 0.42], [2, 0.30], [4.5, 0.18], [9, 0.10]]) s += w * clamp(f(p[0] + n[0] * d, p[1] + n[1] * d + d * 0.25, p[2] + n[2] * d) / d); const q = p.map((v, i) => v + off[i]); P.push(q); N.push(n); A.push(clamp(s)); } for (const i of m.I) I.push(i + base); }

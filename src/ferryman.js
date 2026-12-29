@@ -53,8 +53,8 @@ export const FERRYMAN = {
   rows: [1, -1].flatMap((s, k) => [[[s * 45, 43, -142], [s * 54, 40, -102], 5, [7, 4.2, 1.6]], [[s * 57, 39, -44], [s * 57, 39, 26], 7, [7, 4.2, 1.6]], [[s * 56, 39, 84], [s * 44, 43, 178], 8, [7, 4.2, 1.6]]]).concat([[[0, 60, -205], [0, 60, -205], 1, [9, 6, 2.4]]]),
   beams: [[65, 62, -97], [-65, 62, -97], [0, 60, -204], [65, 62, 79], [-65, 62, 79]],
 };
-// (where he is watched from as he gets up: from the deck before his feet, going up with him)
-const SEEN = [[-52, 46, 2], [-46, 92, -34]];
+// (where he is watched from as he gets up: from over the pit as it opens, drawing back before him as he grows)
+const SEEN = [[-26, 80, 30], [-48, 90, -38]];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 const TURRETS = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'turret'), CRANES = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'radar'), ENGINES = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'engine'), COMES = [0, 1.2, 2.4, 7, 9, 13];          // (when each gun is out, seconds after it stands)
 // where its legs are at rest while it poles, and folded: [turn, lift, the knee]
@@ -212,7 +212,7 @@ export class Ferryman extends Fortress {
     this.look.lampOn.value = 0;
     // the lamp: by the time he stands it is the brightest thing in the country
     if (this.up2 > 0.35 && up) { const e = this.slots[CORE], b = game.boss?.b, q = b?.B.kind === 'line' ? clamp(b.t / b.wait) : 0, low = this.gap > 0 ? 0.55 : 1, k = (0.86 + 0.14 * Math.sin(now * 3.1)) * smooth(0.35, 1, this.up2) * low * (1 + 1.6 * q); this._lampAt(_a); S.add(_a, Math.max(44 * k, d * 0.0075), 7 * k, 4.4 * k, 1.7 * k, 0, 0, 0); if (d > 500) S.add(_a, Math.max(120 * k, d * 0.02), 1.0 * k, 0.55 * k, 0.18 * k, 0, 0, 0); this.look.lampOn.value = 1.15 * k; if (e.alive) e.pos.copy(_a); }
-    if (up && this.lit > 0.3 && this.rise > 0.5) { this._rows(S, cam, now, d); this._wanted(S, cam, now, d); if ((now * 0.6) % 1 < 0.14) for (const [z, s] of HOUSES) for (const q of [-1, 1]) { this.world([s * 63.4, 71, z + q * 24.4], _a); S.add(_a, Math.max(4, d * 0.0018), 13, 2.0, 1.2, 0, 0, 0); } if (this.rise > 0.5) { this.world(LAMPS.top, _a); S.add(_a, Math.max(7, d * 0.0022), 7, 4.8, 2, 0, 0, 0); } }
+    if (up && this.lit > 0.3 && this.rise > 0.5) { this._rows(S, cam, now, d); if (!game.boss?.film) this._wanted(S, cam, now, d); if ((now * 0.6) % 1 < 0.14) for (const [z, s] of HOUSES) for (const q of [-1, 1]) { this.world([s * 63.4, 71, z + q * 24.4], _a); S.add(_a, Math.max(4, d * 0.0018), 13, 2.0, 1.2, 0, 0, 0); } if (this.rise > 0.5) { this.world(LAMPS.top, _a); S.add(_a, Math.max(7, d * 0.0022), 7, 4.8, 2, 0, 0, 0); } }
   }
   _lampAt(out) { out.setFromMatrixPosition(this.look.lampAt); _d.set(0, -20 * 1.22 * SCALE, 0).applyQuaternion(_q.setFromRotationMatrix(_m.extractRotation(this.look.lampAt))); return out.add(_d); }
 }
