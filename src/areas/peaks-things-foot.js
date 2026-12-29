@@ -3,6 +3,7 @@
 import { shapes, dice, mul, TAU, WARM, COLD, BLOOD, SLATE, STONE, PALE, LARCH, IRON, STEEL, RUST, DARK, COAL, CONCRETE, STEELY, PLAIN, PANEL, SNOW } from './peaks-kit.js';
 import { FOOT, spotAt } from './peaks-things-plan.js';
 import { solid } from './peaks-solid.js';
+import { shore } from './peaks-shape.js';
 import { people } from '../delta-people.js';
 const BRICK = [0.25, 0.115, 0.075], SOOT = [0.13, 0.115, 0.105];
 
@@ -11,20 +12,21 @@ export function* foot(kit, line = null) {
   const lamp = (u, v, up, c, o) => { const [x, z] = P(u, v); kit.lamp(x, h(x, z) + up, z, c, o); }, smoke = (u, v, y, o) => { const [x, z] = P(u, v); kit.fires?.hang({ x, z, y, kind: 0, long: 130, foot: 0.9, wide: 13, thick: 0.9, see: 9000, ...o }); };
   let T = shapes(kit), n = 0; const walks = [];
   // the town: streets along the valley, bent a little, houses shoulder to shoulder toward the middle, gardens at the edges; lanes across
-  const STREETS = [[-505, 0.5], [-430, 0.72], [-352, 0.85], [-272, 0.95], [-190, 0.95], [-108, 0.95], [-20, 0.92]], LANES = [-420, -235, -60, 150, 330], bend = u => 16 * Math.sin(u / 210), CH = FOOT.church;
-  for (const [k, [v0, dense]] of STREETS.entries()) for (const side of [-1, 1]) for (let u = -590 + 30 * r(); u < 520; ) {
-    const w = 8 + 5 * r() ** 1.5, off = Math.abs(u) / 600, d = 8.5 + 3.5 * r(), at = u + w / 2; u += w + (r() < 0.62 - 0.4 * off ? 0.15 : 2.5 + 9 * r()); if (r() > dense - 0.45 * off * off || LANES.some(l => Math.abs(l - at) < 5 + w / 2)) continue;
-    const v = v0 + bend(at) + side * (5.4 + d / 2 + (r() < 0.2 ? 3 * r() : 0)); if (Math.hypot(at - CH.u, v - CH.v) < 52 || Math.abs(at - CH.u + 10) < 62 && Math.abs(v - CH.v - 62) < 26) continue;      // (the church's yard, the square before it)
-    const [x, z] = P(at, v), seed = r(), high = 5.6 + (r() < 0.55 - 0.3 * off ? 2.75 : 0) + (r() < 0.16 ? 2.75 : 0); T.home(x, z, FOOT.a + (side > 0 ? 0 : Math.PI) + Math.cos(at / 210) * 0.076 + 0.02 * (r() - 0.5), { w, d, high, pitch: 0.95 + 0.35 * r(), seed, wood: seed > 0.78, gable: r() < 0.45, shade: n % 2 === 0, balcony: seed > 0.7 }); n++;
-    if (r() < 0.22) smoke(at, v, h(x, z) + high + 6, { long: 90 + 70 * r() }); if (n % 5 === 4) yield;
+  const STREETS = [-520, -468, -418, -370, -322, -274, -226, -178, -130, -82, -34, 14, 62], LANES = [-420, -235, -60, 150, 330], bend = u => 16 * Math.sin(u / 210), CH = FOOT.church, WET = (u, v) => shore(...P(u, v)) > -16;
+  const full = (u, v) => 1.12 - 0.95 * Math.pow(Math.hypot((u + 10) / 520, (v + 150) / 330), 1.6) + 0.16 * Math.sin(u / 47 + v / 31);      // (how closely they stand: shoulder to shoulder in the middle, gardens between them toward the edge)
+  for (const [k, v0] of STREETS.entries()) for (const side of [-1, 1]) for (let u = -590 + 30 * r(); u < 540; ) {
+    const w = 7 + 5 * r() ** 1.6, d = 8 + 3 * r(), at = u + w / 2, v = v0 + bend(at) + side * (4.6 + d / 2 + (r() < 0.15 ? 2.5 * r() : 0)), q = full(at, v); u += w + (r() < q ? 0.1 : 3 + 14 * r() * (1.3 - Math.min(1, Math.max(0, q)))); if (r() > q + 0.12 || LANES.some(l => Math.abs(l - at) < 4 + w / 2)) continue;
+    if (Math.hypot(at - CH.u, v - CH.v) < 40 || Math.abs(at - CH.u + 2) < 58 && v > CH.v + 30 && v < CH.v + 104 || v > 88 && Math.abs(at) < 130 || WET(at, v)) continue;      // (the church's yard, the square before it, the station's)
+    const [x, z] = P(at, v), seed = r(), mid = q > 0.75, high = 4.9 + (r() < (mid ? 0.6 : 0.15) ? 2.75 : 0) + (mid && r() < 0.14 ? 2.75 : 0), plain = n % 3 > 0; T.home(x, z, FOOT.a + (side > 0 ? 0 : Math.PI) + Math.cos(at / 210) * 0.076 + 0.03 * (r() - 0.5), { w, d, high, pitch: 0.8 + 0.45 * r(), seed, wood: !plain && seed > 0.7, gable: r() < 0.42, shade: n % 3 === 0, balcony: !plain && seed > 0.75, chimney: n % 2 === 0 }); n++;
+    if (r() < 0.055) smoke(at, v, h(x, z) + high + 6, { long: 80 + 60 * r(), wide: 9, thick: 0.6 }); if (n % 6 === 5) yield;
   }
-  for (let k = 0; k < 110; k++) { const u = -640 + 1240 * r(), v = -590 + 640 * r(); if (STREETS.some(([s]) => Math.abs(v - s - bend(u)) < 17) || Math.hypot(u - CH.u, v - CH.v) < 30) continue; const [x, z] = P(u, v); r() < 0.5 ? T.tree(x, z, 6 + 5 * r(), r()) : T.fir(x, z, 9 + 7 * r(), r()); if (k % 16 === 15) yield; }
+  for (let k = 0; k < 110; k++) { const u = -640 + 1240 * r(), v = -590 + 640 * r(); if (full(u, v) > 0.72 || WET(u, v) || STREETS.some(s => Math.abs(Math.abs(v - s - bend(u)) - 9) < 7) || Math.hypot(u - CH.u, v - CH.v) < 30) continue; const [x, z] = P(u, v); r() < 0.5 ? T.tree(x, z, 6 + 5 * r(), r()) : T.fir(x, z, 9 + 7 * r(), r()); if (k % 16 === 15) yield; }
   yield* T.doneSoft('Stairfoot, houses', 11000); yield; T = shapes(kit);
   // the church on its square, the town hall, the inn; streets, lamps
   { const [x, z] = P(CH.u, CH.v); T.church(x, z, FOOT.a, { long: 34, wide: 15, high: 12.5, tower: 38, needle: 29 }); const t = P(CH.u - 21.5, CH.v); solid(...t, 6, FOOT.y, FOOT.y + 60); lamp(CH.u + 4, CH.v + 22, 5, WARM, { size: 1.4 }); lamp(CH.u - 21.5, CH.v - 6, 33, WARM, { size: 1.2 }); }
   Q(T, CH.u - 34, CH.v + 78).hall({ w: 34, d: 16, eaves: 11.5, rise: 8, wall: [0.50, 0.42, 0.30], kind: 6, tone: SLATE, windows: 2, ends: 2, front: 20, hip: true, over: 0.7, seed: 0.42 }).box(0, 0, 17, 22, 3.4, 3.4, PALE, 13.4, 1, null).tower(0, 0, 21, 24, 3.6, 5.5, { col: PALE }); Q(T, CH.u + 32, CH.v + 80).hall({ w: 24, d: 13, eaves: 8.6, rise: 7, wall: [0.52, 0.34, 0.20], kind: 5, tone: SLATE, front: 30, seed: 0.63, over: 0.8 });
-  yield; T.at(0, 0, 0); for (const [v0] of STREETS) { const pts = []; for (let u = -640; u <= 560; u += 40) pts.push(P(u, v0 + bend(u))); T.road(pts.slice(0, 16), 1.29, [0.21, 0.20, 0.185], 0.4).road(pts.slice(15), 1.29, [0.21, 0.20, 0.185], 0.4); for (let u = -560; u < 540; u += 74) { lamp(u, v0 + bend(u) + 4, 5.4, WARM, { size: 0.9, phase: r() }); } yield; }
-  for (const u of [...LANES, 60]) { const pts = []; for (let v = -560; v <= 120; v += 40) pts.push(P(u, v)); T.at(0, 0, 0).road(pts, 1.29, [0.21, 0.20, 0.185], 0.6); walks.push([u, -500, u, 60]); } for (const [v0] of STREETS) walks.push([-400, v0, 400, v0]);
+  yield; T.at(0, 0, 0); for (const [k, v0] of STREETS.entries()) { const pts = []; for (let u = -640; u <= 560; u += 40) pts.push(P(u, v0 + bend(u))); T.road(pts.slice(0, 16), 1.29, [0.21, 0.20, 0.185], 0.4).road(pts.slice(15), 1.29, [0.21, 0.20, 0.185], 0.4); if (k & 1) for (let u = -480; u < 460; u += 70) { if (full(u, v0) > 0.3) lamp(u, v0 + bend(u) + 4, 5.4, WARM, { size: 0.9, phase: r() }); } yield; }
+  for (const u of [...LANES, 60]) { const pts = []; for (let v = -560; v <= 120; v += 40) pts.push(P(u, v)); T.at(0, 0, 0).road(pts, 1.29, [0.21, 0.20, 0.185], 0.6); walks.push([u, -500, u, 60]); } for (const v0 of STREETS) walks.push([-400, v0, 400, v0]);
   // two bridges of stone over the Tread, three arches each; the wall along its bank
   yield; for (const u of [-200, 262]) bridge(T, kit, P(u, FOOT.river + 62), P(u, FOOT.river - 62), 8, FOOT.y + 1.5);
   { let was = null; for (let u = -640; u <= 600; u += 62) { const p = P(u, -572); if (was) T.wall(was, p, { up: 1.4, thick: 1.1, down: 7 }); was = p; } } yield;
@@ -39,7 +41,7 @@ export function* foot(kit, line = null) {
   // the ladder of points at each end, where all of them come together
   for (const e of [-1, 1]) for (let k = 0; k < FOOT.tracks; k += 2) { const v = 152 + k * 21 + (k ? 10 : 0), a = e * 700, m = v < 275 ? 236 : 314; if (Math.abs(v - m) > 20) T.rails([P(a - e * 60, v), P(a - e * 20, v + (m - v) * 0.12), P(a + e * 30, v + (m - v) * 0.5), P(a + e * 75, v + (m - v) * 0.88), P(a + e * 110, m)].filter(([x, z]) => Math.abs(h(x, z) - FOOT.y) < 6)); } yield;
   yield* T.doneSoft('Stairfoot, the yard', 9000); yield; T = shapes(kit);
-  roundHouse(T, kit, Q, r); yield; { const [x, z] = P(FOOT.round.u, FOOT.round.v); for (let k = 0; k < 4; k++) smoke(FOOT.round.u + 46 * Math.cos(k * 1.4 + 1), FOOT.round.v + 46 * Math.sin(k * 1.4 + 1), h(x, z) + 14, { long: 210, foot: 1.6, wide: 24, thick: 1.3, kind: k % 2 ? 1 : 0 }); }
+  roundHouse(T, kit, Q, r); yield; { const [x, z] = P(FOOT.round.u, FOOT.round.v); for (let k = 0; k < 4; k++) smoke(FOOT.round.u + 46 * Math.cos(k * 1.4 + 1), FOOT.round.v + 46 * Math.sin(k * 1.4 + 1), h(x, z) + 14, { long: 190, foot: 1.2, wide: 17, thick: 0.75, kind: 0 }); }
   // the coal stage: a tower of timber and iron that tips it into the tenders, a bridge up to it, heaps
   { const { u, v } = FOOT.coal; Q(T, u, v).box(0, 0, 9, 24, 14, 12, SOOT, 9.4, 0, [0.12, 0.12, 0.12], PANEL); for (const [a, b] of [[-6, -5], [6, -5], [6, 5], [-6, 5]]) T.box(a, b, -1, 9, 1.1, 1.1, IRON, STEELY); T.solid(9, 0, 0); for (const s of [-1, 1]) T.bar([7, 20, s * 2], [62, 1, s * 2], 0.5, IRON); T.solid(30, -50, 0).face([[7, 20.6, -2.4], [62, 1.4, -2.4], [62, 1.4, 2.4], [7, 20.6, 2.4]], [0.10, 0.10, 0.10], 0, [[0, 0], [58, 0], [58, 5], [0, 5]], 0, STEELY); for (let k = 1; k < 5; k++) T.lattice(7 + k * 11, 0, 0, 20 - k * 3.8, 3, 3, IRON, 0.2, 1); for (const [a, b, R, H] of [[-26, 14, 17, 10], [-52, 6, 21, 13], [-84, 14, 15, 9], [30, 24, 16, 9]]) T.lathe(a, b, [[-1, R], [H * 0.55, R * 0.52], [H * 0.92, R * 0.14], [H, 0.01]], 11, COAL, 12.4); const q = P(u, v); solid(...q, 9, FOOT.y, FOOT.y + 24); lamp(u - 8, v - 7, 22, COLD, { size: 1.6 }); lamp(u + 40, v - 4, 9, WARM); } yield;
   // cranes that walk over four tracks, warehouses along the eastern edge, water towers, the bridge of signals, masts with lamps

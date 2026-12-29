@@ -43,7 +43,7 @@ export const LEVEL = [
 // how much a place is trodden, driven and spilt on, 0 to 1: gravel, cinders and paving where the meadow would be (FIR's ground asks it: `trod`). Quick: far from all of them it says 0 at once
 const inside = (o, x, z, u0, u1, v0, v1, soft) => { const c = Math.cos(o.a), s = Math.sin(o.a), dx = x - o.x, dz = z - o.z, u = dx * c + dz * s, v = -dx * s + dz * c, d = Math.min(u - u0, u1 - u, v - v0, v1 - v) + 9 * Math.sin(u / 23) * Math.cos(v / 17); return d <= 0 ? 0 : d >= soft ? 1 : d / soft; };
 export function trod(x, z) {
-  if (x > -3600 && x < -1000 && z > 14300 && z < 16700) return Math.max(inside(FOOT, x, z, -790, 790, 126, 520, 30), 0.72 * inside(FOOT, x, z, -430, 380, -420, 130, 190), 0.4 * inside(FOOT, x, z, -620, 560, -560, 130, 120));
+  if (x > -3600 && x < -1000 && z > 14300 && z < 16700) return Math.max(inside(FOOT, x, z, -790, 790, 126, 548, 30), 0.72 * inside(FOOT, x, z, -430, 380, -420, 130, 190), 0.4 * inside(FOOT, x, z, -620, 560, -560, 130, 120));
   if (x > -2400 && x < -1500 && z > 200 && z < 1250) return Math.max(x < -2170 ? 0.75 * inside(LEDGE, x, z, -285, 285, 0, 125, 14) : 0, inside({ x: -1840, z: 890, a: 0 }, x, z, -95, 130, -115, 125, 26));
   if (x > 8500 && x < 9300 && z > -650 && z < 250) return 0.6 * inside(OVER, x, z, -230, 240, -120, 120, 60);
   if (x < -10400 && x > -11300 && z > 2850 && z < 3560) return inside(IRON, x, z, -300, 270, -230, 210, 50);
