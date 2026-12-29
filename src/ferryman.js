@@ -53,6 +53,8 @@ export const FERRYMAN = {
   rows: [1, -1].flatMap((s, k) => [[[s * 45, 43, -142], [s * 54, 40, -102], 5, [7, 4.2, 1.6]], [[s * 57, 39, -44], [s * 57, 39, 26], 7, [7, 4.2, 1.6]], [[s * 56, 39, 84], [s * 44, 43, 178], 8, [7, 4.2, 1.6]]]).concat([[[0, 60, -205], [0, 60, -205], 1, [9, 6, 2.4]]]),
   beams: [[65, 62, -97], [-65, 62, -97], [0, 60, -204], [65, 62, 79], [-65, 62, 79]],
 };
+// (where he is watched from as he gets up: from the deck before his feet, going up with him)
+const SEEN = [[-52, 46, 2], [-46, 92, -34]];
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 const TURRETS = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'turret'), CRANES = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'radar'), ENGINES = PARTS.map((p, i) => i).filter(i => PARTS[i].kind === 'engine'), COMES = [0, 1.2, 2.4, 7, 9, 13];          // (when each gun is out, seconds after it stands)
 // where its legs are at rest while it poles, and folded: [turn, lift, the knee]
@@ -176,7 +178,7 @@ export class Ferryman extends Fortress {
     if (this.phase !== 'armoured') return; this.gap = 0; super.unfold(); const core = this.slots[CORE]; core.alive = false; if (this.C.target === core) { this.C.target = null; this.C.lock = 0; this.C.locked = false; } this.standT = quick ? 20 : 0; this.lids = this.up2 = quick ? 1 : 0; this.swingV = [0, 0]; this.C.emit('ferryman:stands', this); if (quick) return;
     hear('bossTear', this.pos, 1, 8000, { lag: 0 }); hear('bossHorn', this.pos, 0.9, 8000);
     // (seen from low before him, whoever he is after meanwhile: the eye goes up with him)
-    const G = game.boss; if (G?.F === this && G.glimpse && !G.film) { const P = this.C.player.pos, side = _a.subVectors(P, this.pos).dot(_b.set(Math.cos(this.heading), 0, -Math.sin(this.heading))) < 0 ? -1 : 1, eye = this.world([side * 56, 60, -52], new THREE.Vector3()); eye.y = Math.max(eye.y, (this.C.ground?.(eye.x, eye.z) ?? 0) + 25); const at = this.seen ??= new THREE.Vector3(); this.world([0, DECK + 8, STAND[2]], at); if (G.glimpse({ s: 9.6, eye, at, fov: 60 })) this.watch = at; }
+    const G = game.boss; if (G?.F === this && G.glimpse && !G.film) { for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); const eye = this.world(SEEN[0], new THREE.Vector3()); const at = this.seen ??= new THREE.Vector3(); this.world([0, DECK + 8, STAND[2]], at); if (G.glimpse({ s: 9.8, eye, at, fov: 62, hold: { bow: 34, up: 330, fills: 0.5 } })) this.watch = at; }
   }
   torn(n) { super.torn(n); if (n === 2) for (let i = 0; i < 10; i++) this.pops.push({ t: 0.2 + i * 0.16, at: [(i % 2 ? 1 : -1) * 30, DECK + 4, 74 + i * 11], half: 0, k: 2.2 }); }
   _break(how, by) { super._break(how, by); this.nextBoom = 1.2; this.boomAt = 1.6; this.at0 = this.pos.clone(); this.manFrom = new THREE.Matrix4(); this.gap = 0; this.wall = null; this.look.flood.mesh.visible = false; for (let i = this.burning.length - 1; i >= 0; i--) if (this.burning[i].at[2] > 10) this.burning.splice(i, 1); }          // (no smoke between the eye and the one who is left standing)
@@ -198,7 +200,7 @@ export class Ferryman extends Fortress {
   // ---------------------------------------------------------------- drawing
   draw(camera) {
     if (!this.busy && !this.hulk) { this.look.hide(); return; } this.out += ((this.lampsOut ? 1 : 0) - this.out) * 0.12; if (this.up) this.look.lights.value = this.lit = this.asleep ? 0 : (1 - (this.dark || 0)) * (1 - this.out); else if (this.hulk) this.look.lights.value = 0;
-    if (this.watch) { const G = game.boss; if (!G?.film?.glimpse) this.watch = null; else { const k = clamp(this.up2); this.world([0, DECK + 8 + 72 * ease(k), STAND[2] - 6 * k], _c); this.watch.lerp(_c, 0.12); G.film.eye.addScaledVector(this.vel, 1 / 60); } }
+    if (this.watch) { const G = game.boss; if (!G?.film?.glimpse) this.watch = null; else { const k = clamp(this.up2); this.world([-3 * k, DECK + 8 + 66 * ease(k), STAND[2] - 8 * k], _c); this.watch.lerp(_c, 0.12); const u = ease(clamp(this.standT / 9.8)), a = SEEN[0], b = SEEN[1], w = this._sw ??= [0, 0, 0]; for (let i = 0; i < 3; i++) w[i] = a[i] + (b[i] - a[i]) * u; this.world(w, G.film.eye); } }
     this.st.near = camera.position.distanceTo(this.pos) < 5200; this.look.draw(this.halves, this.st);
   }
   glow(S, cam, now) {
