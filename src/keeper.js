@@ -113,7 +113,7 @@ export class Stairkeeper extends Fortress {
   // where it is on its way: 'north' (this side of the Bore), 'bore' (its nose is in it), 'glen' (out of it, on its way down), 'harp'
   get where() { return this.standing ? 'harp' : this.s > BORE.to ? 'north' : this.s > BORE.from ? 'bore' : 'glen'; }
   // is all of it in the mountain, and he is not in there with it?
-  get hidden() { return this.up && !this.standing && !this.with && this.s > BORE.from - 20 && this.s + FULL < BORE.to + 60; }
+  get hidden() { return this.up && !this.standing && !this.with && this.s > BORE.from + 6 && this.s + FULL < BORE.to - 6; }
   // which of its parts can be hit: a gun while its carriage is in the open (or he is in the tunnel behind it); an engine while its wings stand open; its clock when it has come up out of the breech
   _open() {
     for (const e of this.slots) {
