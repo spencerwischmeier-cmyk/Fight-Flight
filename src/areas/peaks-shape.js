@@ -127,7 +127,7 @@ function* bentBy(h, n, cell) {
 // how far it is to the valleys, on such a square: `over`: metres past the edge of the nearest floor (under 0: on it), `floor`: how high the trough stands there, `lift`: ... of the old valley; and the lines themselves fixed
 const calmAt = (x, z) => { let k = 1; for (let i = 0; i < CALM.length; i++) { const c = CALM[i], dx = x - c[0], dz = z - c[1], d = dx * dx + dz * dz; if (d < c[2] * c[2] * 2.25) k = Math.min(k, smooth(c[2], c[2] * 1.5, Math.sqrt(d))); } return k; };
 const rise = (e, steep, soft) => (e <= 0 ? 0 : steep * (Math.sqrt(e * e + soft * soft) - soft));
-function* troughs(n, cell, half, ring, reach) {
+function* troughs(n, cell, half, ring, reach, was = false) {      // (was: with the walls of round 36, narrow gullies and even ones: `iced`)
   const m = n * n, trough = new Float32Array(m).fill(1e5), over = new Float32Array(m).fill(1e5), old = new Float32Array(m), dist = new Float32Array(m), own = new Float32Array(m);
   for (const { points: P } of LINES) { dist.fill(1e9); own.fill(1e5); let gone = -P[0][1]; for (let i = 1; i < P.length; i++) {
     gone += Math.hypot(P[i - 1][0] - P[Math.max(0, i - 2)][0], P[i - 1][1] - P[Math.max(0, i - 2)][1]); if (i % 12 === 0) yield; const p = P[i - 1], q = P[i], dx = q[0] - p[0], dz = q[1] - p[1], ll = dx * dx + dz * dz, long = Math.sqrt(ll), R = reach + Math.max(p[3], q[3]);
@@ -138,9 +138,10 @@ function* troughs(n, cell, half, ring, reach) {
       // (buttresses and bays in the wall: the edge goes in and out, more the higher one comes)
       let out = past; if (past > 0) { const g = smooth(0, 420, past); out += c * g * (150 * noise(x / 1024, z / 1024 + 3) + 60 * noise(x / 470 + 7, z / 470)); }
       // (and down the fall line: a couloir every few hundred metres, deep and narrow, broad buttresses between them, lesser ones in those. Told by the way along the valley, so that they run straight down)
-      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8) + (past > 0 ? past * 0.55 * noise(x / 1400 + 9, z / 1400) : 0), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / 270 + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
+      let cone = 0.5; if (c > 0 && past > -500) { const hand = e * dz - f * dx > 0 ? 31.7 : 4.2, way = (gone + t * long) + 60 * noise(x / 520, z / 520 + 8) + (past > 0 && !was ? past * 0.55 * noise(x / 1400 + 9, z / 1400) : 0), n1 = Math.abs(noise(way / 470, hand)), n2 = Math.abs(noise(way / (was ? 205 : 270) + 50, hand)), k = 0.55 + 0.9 * noise(way / 1500, hand + 9); cone = smooth(0.34, 0.02, n1) * clamp(0.6 + k * 0.5, 0.4, 1.2);
         // (deep enough that one side of each lies in its own shade and the other in the sun, and wide enough, 150 metres and more, that the net of 40 metres holds them: cut a hand wide they were smoothed away again, and every wall was one even sheet. Round 38)
-        if (past > 0) { const v1 = 1 - Math.min(1, n1 / 0.30), v2 = 1 - Math.min(1, n2 / 0.34); out -= c * smooth(0, 200, past) * (205 * clamp(k, 0.25, 1.15) * v1 * Math.sqrt(v1) + 68 * clamp(0.5 + 1.7 * noise(way / 610 + 7, hand + 5), 0, 1) * v2 - 60 * noise(way / 900, hand + 3)); } if (out < 0) out = 0; }
+        if (past > 0 && was) out -= c * smooth(0, 240, past) * (125 * clamp(k, 0.25, 1.1) * smooth(0.15, 0.0, n1) + 42 * smooth(0.19, 0.0, n2) - 60 * noise(way / 900, hand + 3));
+        else if (past > 0) { const v1 = 1 - Math.min(1, n1 / 0.30), v2 = 1 - Math.min(1, n2 / 0.34); out -= c * smooth(0, 200, past) * (205 * clamp(k, 0.25, 1.15) * v1 * Math.sqrt(v1) + 68 * clamp(0.5 + 1.7 * noise(way / 610 + 7, hand + 5), 0, 1) * v2 - 60 * noise(way / 900, hand + 3)); } if (out < 0) out = 0; }
       // (at the foot of every wall what has come down from it, in fans, as steep as loose stone lies; and in the wall, once or twice on the way up, a shelf that one could walk on)
       const heap = c * Math.min(250, w * 0.5) * clamp(0.36 + 0.85 * cone + 0.5 * noise(x / 640 + 3, z / 640), 0.12, 1.4), back = 0.36 * heap / 0.66, fan = heap - 0.66 * (back - past); let wall = rise(out - back, steep, c < 1 ? mix(Math.min(130, w * 0.25), 45, c) : 45) + 0.5 * heap;
       if (wall > 60 && c > 0) { const T = 640, f0 = wall / T + 0.55 * noise(x / 1900 + 6, z / 1900) + 0.12 * noise(x / 380, z / 380) + 0.5, f = f0 - Math.floor(f0); wall += c * smooth(60, 200, wall) * T * (0.62 + 0.55 * noise(x / 820 + 1, z / 820 + 5)) * (f * f * (3 - 2 * f) - f); }
@@ -182,20 +183,26 @@ function* wearing() {
     from = V.h; fn = n; fc = cell; fh = HALF; ring = false;
   }
   // the ice
-  const T = yield* troughs(N, CELL, HALF, false, 1700), h = V.h, m = N * N; hollowed(V); yield; horn(h, N, CELL, HALF); yield;
+  const iced = function* (was) {
+    const T = yield* troughs(N, CELL, HALF, false, 1700, was), h = V.h, m = N * N; hollowed(V); yield; horn(h, N, CELL, HALF); yield;
+    const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
+    for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
+    yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } if (was) V.soft[o] = clamp(1 + 0.7 * noise(x / 300, z / 300 + 2) + 0.5 * noise(x * 0.41, z * 0.33), 0.35, 1.8); else { const whole = smooth(-0.22, 0.30, noise(x / 1500 + 21, z / 1500 + 4) + 0.35 * noise(x / 420 + 3, z / 420 + 17)); V.soft[o] = clamp((0.16 + 1.25 * whole) * (1 + 0.8 * noise(x / 260, z / 260 + 2) + 0.5 * noise(x * 0.41, z * 0.33)), 0.10, 1.9); } depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
+    yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
+    for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
+    // (what is narrower than two squares is the net's and not the mountain's)
+    for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
+    // (frost: crests are edges and not backs, gullies are cut and not dents: what stands over its surroundings stands out more)
+    { const g = evened(evened(h, N, 4), N, 3); yield; for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const e = T.over[o]; if (e < 60) continue; const d = h[o] - g[o], k = smooth(60, 260, e) * calmAt(i * CELL - HALF, j * CELL - HALF); h[o] += k * (d > 0 ? Math.min(75, 1.15 * d) : Math.max(-45, 0.6 * d)); } if (j % 128 === 127) yield; } }
+    // (a crest one square wide that runs slantwise over the net is a row of needles there, eighty metres high: none stands more than this over the four beside it. Round 38)
+    if (!was) for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, d = g[o] - (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 4; if (d > 44 && T.over[o] > 0) h[o] -= 0.85 * (d - 44) * calmAt(i * CELL - HALF, j * CELL - HALF); } yield; }
+    // (floors from two valleys lie evenly into each other)
+    for (let q = 0; q < 5; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (T.over[o] < -20) h[o] = (g[o] * 2 + g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 6; } yield; }
+    return T;
+  };
+  // (missions were laid through the valleys as they were in round 36, some of them close along a wall. So the walls may stand back from there as far as they like, and nowhere come forward by more than one square of the net: the old ones are worn as well, once)
+  const base = V.h.slice(), hard = V.fix.slice(); yield* iced(true); const most = widest(V.h, N, 1, false, 1); V.h.set(base); V.fix.set(hard); yield; const T = yield* iced(false), h = V.h; for (let o = 0; o < h.length; o++) if (h[o] > most[o] + 4) h[o] = most[o] + 4; yield;
   const soft = (a, b, k) => { const d = Math.abs(a - b); return Math.min(a, b) - (d < k ? (k - d) * (k - d) / (4 * k) : 0); };
-  for (let o = 0; o < m; o++) if (T.trough[o] < 9e4) h[o] = soft(h[o], T.trough[o], 40);
-  yield; const cut = h.slice(), depth = new Float32Array(m); for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const x = i * CELL - HALF, z = j * CELL - HALF, c = calmAt(x, z); if (T.over[o] < 0) { V.fix[o] = 1; h[o] = cut[o] = T.trough[o]; } { const whole = smooth(-0.22, 0.30, noise(x / 1500 + 21, z / 1500 + 4) + 0.35 * noise(x / 420 + 3, z / 420 + 17)); V.soft[o] = clamp((0.16 + 1.25 * whole) * (1 + 0.8 * noise(x / 260, z / 260 + 2) + 0.5 * noise(x * 0.41, z * 0.33)), 0.10, 1.9); } depth[o] = cut[o] - (c < 1 ? -1e4 * (1 - c) : 0); }
-  yield; for (let r = 0; r < 7; r++) { yield* V.flood(); V.wear(95, 2.3, 0.55, cut, 100); yield; }
-  for (let o = 0; o < m; o++) { const i = o % N, j = (o / N) | 0, c = calmAt(i * CELL - HALF, j * CELL - HALF); if (c < 1) h[o] = mix(cut[o], h[o], c); }
-  // (what is narrower than two squares is the net's and not the mountain's)
-  for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, k = q ? 0.35 : 0.8; if (T.over[o] > 0) h[o] += k * ((4 * g[o] + 2 * (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) + g[o + N + 1] + g[o + N - 1] + g[o - N + 1] + g[o - N - 1]) / 16 - g[o]); } yield; }
-  // (frost: crests are edges and not backs, gullies are cut and not dents: what stands over its surroundings stands out more)
-  { const g = evened(evened(h, N, 4), N, 3); yield; for (let j = 0, o = 0; j < N; j++) { for (let i = 0; i < N; i++, o++) { const e = T.over[o]; if (e < 60) continue; const d = h[o] - g[o], k = smooth(60, 260, e) * calmAt(i * CELL - HALF, j * CELL - HALF); h[o] += k * (d > 0 ? Math.min(75, 1.15 * d) : Math.max(-45, 0.6 * d)); } if (j % 128 === 127) yield; } }
-  // (a crest one square wide that runs slantwise over the net is a row of needles there, eighty metres high: none stands more than this over the four beside it. Round 38)
-  for (let q = 0; q < 2; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i, d = g[o] - (g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 4; if (d > 44 && T.over[o] > 0) h[o] -= 0.85 * (d - 44) * calmAt(i * CELL - HALF, j * CELL - HALF); } yield; }
-  // (floors from two valleys lie evenly into each other)
-  for (let q = 0; q < 5; q++) { const g = h.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const o = j * N + i; if (T.over[o] < -20) h[o] = (g[o] * 2 + g[o + 1] + g[o - 1] + g[o + N] + g[o - N]) / 6; } yield; }
   land = h; floors = new Uint8Array(FN * FN); for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) floors[j * FN + i] = clamp(Math.round(128 + T.over[j * 2 * N + i * 2] / 12), 0, 255);
   // the world past the edge, with the same ice
   const f = W.h; horn(f, n0, RIM_CELL, MID); for (let o = 0; o < f.length; o++) if (T0.trough[o] < 9e4) f[o] = soft(f[o], T0.trough[o], 60); farther = f;
