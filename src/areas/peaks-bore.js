@@ -73,5 +73,15 @@ export function hold(f, ox, oz, wrap) {
   const low = B.y + 17; if (P.y < low) { P.y = low; if (F.y - slope < 0.03 && f._turnWorld) { pitch(f, 0.02 + min(0.05, max(0, slope - F.y) * 0.1)); f._read?.(); } }          // (over the rails he slides like that, and it costs nothing)
   rubT += dt; if (!hit) return false; if (rubT > 1.1) rubT = 0; return rubT < 0.12;
 }
+// Whoever looks out of a tunnel sees the country through its mouth and no other way: the four sides of that opening from where the eye is (AREA.window: land.js lays only what lies between them). fx, fz: which way he looks. `out`: four planes through the eye, three
+// numbers each, over 0 inside. Null: in no tunnel, or so near a mouth that it is no frame any more
+const E = {}, C4 = new Float64Array(12), wrap4 = [[0, 1], [1, 2], [2, 3], [3, 0]];
+export function window(x, z, y, fx, fz, out) {
+  const t = within(x, z, 3, 0); if (!t || y < B.y - 8 || y > B.y + t.h + 3) return null; const s = B.s; LINE.at(s, E); const up = -(fx * sin(E.heading) + fz * cos(E.heading)) > 0, m = up ? t.to : t.from; if (abs(m - s) < 60) return null;
+  LINE.at(m, E); const h = t.w / 2 + 8, rx = cos(E.heading) * h, rz = -sin(E.heading) * h, a = E.x - x, b = E.z - z, lo = E.y - 14 - y, hi = E.y + t.h + 8 - y;
+  C4[0] = a - rx; C4[1] = lo; C4[2] = b - rz; C4[3] = a + rx; C4[4] = lo; C4[5] = b + rz; C4[6] = a + rx; C4[7] = hi; C4[8] = b + rz; C4[9] = a - rx; C4[10] = hi; C4[11] = b - rz; const my = (lo + hi) / 2;
+  for (let k = 0; k < 4; k++) { const i = wrap4[k][0] * 3, j = wrap4[k][1] * 3; let nx = C4[i + 1] * C4[j + 2] - C4[i + 2] * C4[j + 1], ny = C4[i + 2] * C4[j] - C4[i] * C4[j + 2], nz = C4[i] * C4[j + 1] - C4[i + 1] * C4[j]; const l = (hypot(nx, ny, nz) || 1) * (nx * a + ny * my + nz * b < 0 ? -1 : 1); out[k * 3] = nx / l; out[k * 3 + 1] = ny / l; out[k * 3 + 2] = nz / l; }
+  return out;
+}
 // a place in a tunnel, as he sees it: { x, y, z } of s metres of the line, `side` to the right going up, `up` over the rails (metres from the country's middle)
 export const place = (s, side = 0, up = 0, out = {}) => LINE.place(s, side, up, out);
