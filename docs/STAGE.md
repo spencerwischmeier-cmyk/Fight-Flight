@@ -17,7 +17,7 @@ a ship of its own in the sky and gives it the bar, the steps, the blow, the shak
 | `steps` | `{ kinds, need }` (which parts, how many have to go), `{ heart: true }` the core, or `{ left: F => 1 to 0 }`. Each is one third of the bar, and every hit moves it. Only the parts of the step he is at are marked on the display |
 | `film`, `short`, `end` | shots, below: the first time, every time after, and the seconds after its heart has gone |
 | `blow` | `kind: 'line'` or `'side'`, `every`, `first`, `word` (what to do, on the display), `toast`, `say` (radio), `hits`, `misses` (what its captain says), `after`; `{ own: true, gather, wide }`: it has one of its own and says so in `F.blowing` / `F.burnT` (`_theirs`) |
-| `station` | `{ bow, up, fills }`: where he is when the film hands over: so many degrees off its bow, so many metres over `pos`, as far off as makes it `fills` of the picture's width |
+| `station` | `{ bow, up, fills }`: where he is when the film hands over: so many degrees off its bow, so many metres over `pos`, as far off as makes it four fifths of `fills` of the picture's width; at 398 knots, his nose on it (`HANDED`, `OFF` in boss.js: time to look comes from distance, not from hanging there slowly) |
 | `hatch` | where the fighters that join in come out of it, its own metres |
 | `leash` | from no further than this is a part of it locked (2,600 m unless said) |
 | `tint`, `thick` | the paler air behind it, times the haze's own light |
