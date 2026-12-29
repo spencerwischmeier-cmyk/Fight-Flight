@@ -10,7 +10,7 @@ function bomb() {
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), p = (r, z) => [c * r, s * r, z]; P.both(p(0.4, 1.9), p(1.05, 2.7), p(1.05, 3.3), p(0.35, 3.25), STEEL); } return P.geometry();
 }
 export default T => {
-  let mesh = null, m = null, aboard = true, tumble = null; const ring = { on: false, x: 0, y: 0, z: 0, who: null }, at = [0, -1.3, 0.4];
+  let mesh = null, m = null, aboard = true, tumble = null, blast = -1, second = -1, deep = false; const at0 = new THREE.Vector3(); const ring = { on: false, x: 0, y: 0, z: 0, who: null }, at = [0, -1.3, 0.4];
   const W = { id: 'keel', name: 'Keel', shape: 'long', speed: 500, turn: 1, life: 30, fuse: 30, damage: 0, splash: 0, splashHit: 0, lands };
   // where it would come down now: from higher up it goes further; it leans toward a ship or a target that stands inside the ring
   function aim() {
@@ -24,6 +24,7 @@ export default T => {
   function lands(C, b, target, land) {
     m = null; if (mesh) { mesh.count = 0; mesh.visible = false; } const p = b.pos, full = T.num('full', 62), wide = T.num('wide', 210), sea = land <= 0;
     const air = p.y - land > 60; if (air) { C.explode(p, 3); C.explode(_a.copy(p).setY(p.y - 25), 1.8); } else C.groundBlast(p, 3.4, sea); if (!air) C.scars?.add(p, land, sea ? 60 : 42, sea ? 0 : 1, sea ? 26 : 90); C.scars?.ring?.(p, land, 330);
+    blast = 0; at0.copy(p); second = 0.28; deep = sea; if (sea && !air) for (let i = 0; i < 4; i++) { const q = C._spawn('burst', p, 0, 0, 0, 5.6 - i * 0.5, [250, 185, 130, 90][i], [120, 135, 140, 150][i]); if (q) { q.wet = true; q.pos.y = 4; if (i) { q.pos.x += Math.random() * 60 - 30; q.pos.z += Math.random() * 60 - 30; } } }          // (a column of water twice as high as a ship is long)
     const d = p.distanceTo(T.P.pos), near = clamp(1 - d / 4200, 0.15, 1); T.play('bigBoom', { pos: p, gain: 1, ref: 2600 }); T.play(sea ? 'splashBig' : 'bossBlast', { pos: p, gain: 0.9, ref: 1800 }); T.game.haptics?.pulse?.(near, 0.8 * near, 520); T.game.rig?.knock?.(0.05 * near);
     if (d < 170) C._hurt(35, 'hit');          // (whoever drops it under his own feet)
     let ship = false; for (const e of C.enemies) if (e.alive && e.ship && !e.site && !e.fort && farFrom(C, e, p) < full) ship = true;
@@ -34,7 +35,7 @@ export default T => {
   const sling = () => { aboard = true; T.pose(0); T.lend(null); };
   return {
     build() { mesh = flock(T, bomb(), 1); }, gone() { if (mesh) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh = null; } },
-    begin() { tumble ??= new Tumble(T.C); tumble.clear(); m = null; sling(); ring.on = false; T.warm('bigBoom', 'tankDrop', 'bombDrop', 'shipBreak', 'splashBig'); },
+    begin() { tumble ??= new Tumble(T.C); tumble.clear(); m = null; blast = second = -1; sling(); ring.on = false; T.warm('bigBoom', 'tankDrop', 'bombDrop', 'shipBreak', 'splashBig'); },
     end() { tumble?.clear(); if (m?.alive && m.bomb === W) { m.alive = false; T.C.ribbons.close(m.ribbon); } m = null; if (mesh) { mesh.count = 0; mesh.visible = false; } sling(); ring.on = false; },
     press() {
       aim(); const C = T.C, f = T.f; T.at(T.places([at])[0], _b); const b = C._offRail(C._launch(_b, f.forward, Math.max(120, T.P.speed * 0.97), null, true, true, null), 0.7); if (!b) return false;
@@ -42,7 +43,9 @@ export default T => {
       T.pose(1); T.lend({ top: 1.07, thrust: 1.1, roll: 1.3, turn: 1.12 }); T.play('tankDrop', { gain: 1 }); T.play('bombDrop', { gain: 1, delay: 0.4 }); T.jolt(0.8, 180); T.game.rig?.punch?.(-0.4);
     },
     shift() { /* (the missile it is moves with the rest) */ },
-    tick(dt) { tumble.tick(dt); if (!aboard && T.full >= 1) { sling(); T.play('bayDoor', { gain: 0.8, rate: 0.8 }); } if (aboard && !T.P.dead) aim(); else ring.on = false; if (m?.alive && m.target?.alive && m.target.fort && m.pos.distanceTo(m.target.pos) < 42) { const b = m, t = b.target; T.C._end(b); lands(T.C, b, t, Math.max(0, T.C.ground?.(b.pos.x, b.pos.z) ?? 0)); } if (m && (!m.alive || m.bomb !== W)) { m = null; if (mesh) { mesh.count = 0; mesh.visible = false; } } },
+    tick(dt) {
+      tumble.tick(dt); if (blast >= 0) { blast += dt; const t = blast / 1.5; if (t >= 1) blast = -1; else T.ring(at0, 20 + 620 * t, (1 - t) * (1 - t) * 0.9); } if (second > 0 && (second -= dt) <= 0) { _a.copy(at0); _a.y += deep ? 16 : 10; T.C.explode(_a, 2.3); }          // (what it has struck goes up after it)
+      if (!aboard && T.full >= 1) { sling(); T.play('bayDoor', { gain: 0.8, rate: 0.8 }); } if (aboard && !T.P.dead) aim(); else ring.on = false; if (m?.alive && m.target?.alive && m.target.fort && m.pos.distanceTo(m.target.pos) < 42) { const b = m, t = b.target; T.C._end(b); lands(T.C, b, t, Math.max(0, T.C.ground?.(b.pos.x, b.pos.z) ?? 0)); } if (m && (!m.alive || m.bomb !== W)) { m = null; if (mesh) { mesh.count = 0; mesh.visible = false; } } },
     glow() { if (!mesh || !m?.alive) return; _x.crossVectors(m.dir, _a.set(0, 1, 0)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_x, m.dir); _m.makeBasis(_x, _y, _a.copy(m.dir).negate()); mesh.setMatrixAt(0, _m.compose(m.pos, _q.setFromRotationMatrix(_m), _one)); mesh.instanceMatrix.needsUpdate = true; mesh.count = 1; mesh.visible = true; },
     hud(hud, camera) {
       if (!ring.on || T.P.pos.y - ring.y > 4200) return; const g = hud.g, R = T.num('full', 62), who = !!ring.who; let started = false, k = 0; g.save(); g.lineWidth = who ? 2.4 : 1.6; g.strokeStyle = who ? '#ffb45e' : 'rgba(140,226,190,.85)'; g.beginPath();

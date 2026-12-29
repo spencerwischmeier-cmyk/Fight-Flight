@@ -1176,6 +1176,7 @@ uniform float uExposure, uTime, uBloomStrength, uGrain, uStrain, uSharp, uCorner
 uniform vec4 uCurve;     // the sky's grade (src/grade.js): black, power, contrast in the shade, contrast in the light
 uniform vec3 uShade, uLight;
 uniform vec2 uRes;
+uniform vec4 uRing; uniform vec2 uRingAs;      // a shock wave that bends the light (src/traits.js): its middle and its radius as vLens has them, how much (w 0 is none); and from vLens to the picture's own numbers
 uniform vec4 uHeat;      // the air shaking behind the jet's pipes (src/jet.js): where on the screen, how wide, how much; w 0 is none
 
 vec3 agxContrast(vec3 x) {
@@ -1288,7 +1289,8 @@ void main() {
   // (behind a jet's pipes it races away; warm air over a runway, in the long lens of the take-off film, boils slowly in flat ripples: BASE)
   if (uHeat.w > 0.0) shake = uHeat.w * (warm ? exp(-5.0 * vHeat.y * vHeat.y) : 1.0 - dot(vHeat, vHeat));
   if (shake > 0.0) at += (texture(uNoise, warm ? vHeat * vec2(0.10, 0.44) + vec2(uTime * 0.03, -uTime * 0.21) : vHeat * 0.11 - vec2(0.0, uTime * 0.9)).rg - 0.5) * (warm ? vec2(0.55, 1.45) : vec2(1.0)) * shake;
-  vec3 c = smoothEdges(at);
+  float pale = 0.0; if (uRing.w > 0.0) { vec2 q = vLens - uRing.xy; float r = length(q), b = (r - uRing.z) / (0.006 + 0.13 * uRing.z), e = exp(-b * b); at -= q / max(r, 1e-4) * uRingAs * (b * e * uRing.w); pale = 9.0 * uRing.w * e * e; }
+  vec3 c = smoothEdges(at); c += c * pale;
   c += texture(uBloom, vUv).rgb * uBloomStrength;
   if (vGlare.g > 0.0) { vec3 l = glare(); if (vGlare.a < 0.0) l /= 1.0 + 16.0 * c.b; c += l; }      // (fire lights the smoke he is in, not the clear sky beyond it)
   // (inside a cloud: round 38 took out a mist that streamed from the middle of the screen, round 1's. A star behind the aircraft, the same in every cloud. The clouds' own pass has what there is to see in there)

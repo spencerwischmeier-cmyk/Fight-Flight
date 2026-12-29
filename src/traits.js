@@ -78,6 +78,13 @@ export class Traits {
   pose(k) { if (this.f) this.f.trait = k; }
   lend(m) { this.f?.lend?.(m); }
   // a place on the aircraft (metres, nose along -z) in the world, and the places its shape names for the trait (anchors.trait), or `or`
+  // a shock wave, a ring that bends the light and is a little paler than what lies behind it: where (a place in the world), how wide now (m), how much (0 to 1). To be said again every frame; one at a time
+  ring(pos, r, k) { const L = this.lens ??= { pos: { x: 0, y: 0, z: 0 }, r: 0, k: 0 }; L.pos.x = pos.x; L.pos.y = pos.y; L.pos.z = pos.z; L.r = r; L.k = k; }
+  _bend(camera, k = 0) {
+    const u = this.game.post?.final?.u, R = u?.uRing?.value; if (!R) return; R.w = 0; const L = this.lens; if (!L || !(k > 0.01) || !this.here || !camera?.matrixWorldInverse) return;
+    camera.updateMatrixWorld?.(); const e = camera.matrixWorldInverse.elements, { x, y, z } = L.pos, X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = -(e[2] * x + e[6] * y + e[10] * z + e[14]); L.k = 0; if (Z < 4) return;
+    const P = camera.projectionMatrix.elements, wide = P[5] / P[0], m = Math.max(wide, 1); R.set(X * P[0] / Z * 0.5 * wide / m, Y * P[5] / Z * 0.5 / m, L.r * P[5] / Z * 0.5 / m, 0.028 * k); u.uRingAs.value.set(m / wide, m);
+  }
   at(p, out) { const a = p.isVector3 ? out.copy(p) : out.set(p[0], p[1], p[2]); return a.applyQuaternion(this.f.quat).add(this.f.pos); }
   places(or) { const l = this.game.jet?.model?.anchors?.trait; return l?.length ? l : or; }
   get size() { return this.game.jet?.model?.size ?? { span: 12, length: 17 }; }
@@ -201,12 +208,13 @@ export function installTraits(game, on, emit) {
   on('kill', (left, how, e) => { if (T.here && how !== 'friend') T._call('kill', e, how); });
   on('hit', damage => { if (T.here) T._call('struck', damage); });
   on('launch', m => { if (T.here) T._call('launched', m); });
-  on('end', () => { T.end(); refresh(); });
+  on('end', () => { T.end(); T._bend(null); refresh(); });
   on('down', () => { T.halt('down'); refresh(); });
   on('respawn', () => { T.full = Math.max(T.full, 1); T.dry = false; refresh(); });          // (a new aircraft: it has all it had)
   on('landing:begin', () => { T.halt('landing'); refresh(); });
   on('pause', v => { if (v) T.release(); });
   on('progress:change', () => { if (!game.started) { fit(); refresh(); } });
+  on('camera', camera => { const k = T.lens?.k ?? 0; T._bend(camera, k); });
   on('hud', (hud, camera) => { if (T.here) T._call('hud', hud, camera); });
   on('level:change', () => { shown.state = ''; });
   if (game.progress) fit();

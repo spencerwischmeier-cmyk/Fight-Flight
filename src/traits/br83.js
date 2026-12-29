@@ -25,7 +25,7 @@ export default T => {
     press() { held = 0; full = false; hum = T.play('bossCharge', { gain: 0.5, rate: 1.6, dry: true }); },
     stop(why) { quiet(); T.pose(0); if ((why === 'let go' || why === 'time') && held >= T.num('charge', 1.2)) fire(); held = 0; full = false; },
     shift(v) { from.add(v); to.add(v); },
-    tick(dt, on) { if (shot >= 0 && (shot += dt) > 0.5) shot = -1; if (!on) return; held += dt / T.slow; const k = clamp(held / T.num('charge', 1.2), 0, 1); T.pose(k); if (!full && k >= 1) { full = true; T.play('markGoal', { gain: 0.8, dry: true }); T.game.haptics?.pulse?.(0.5, 0.5, 90); } else if (Math.random() < dt * 14) T.game.haptics?.pulse?.(0.1 + 0.25 * k, 0.05, 50); },
+    tick(dt, on) { if (shot >= 0 && (shot += dt) > 0.5) shot = -1; if (shot >= 0) T.ring(_a.copy(T.f.pos).addScaledVector(T.f.forward, 14 + 160 * shot), 2 + 46 * shot, 0.8 * (1 - 2 * shot)); if (!on) return; held += dt / T.slow; const k = clamp(held / T.num('charge', 1.2), 0, 1); T.pose(k); if (!full && k >= 1) { full = true; T.play('markGoal', { gain: 0.8, dry: true }); T.game.haptics?.pulse?.(0.5, 0.5, 90); } else if (Math.random() < dt * 14) T.game.haptics?.pulse?.(0.1 + 0.25 * k, 0.05, 50); },
     glow(S, cam, now) {
       if (T.on) { const k = clamp(held / T.num('charge', 1.2), 0, 1), j = 0.8 + 0.2 * Math.sin(now * 60); muzzle(_a); S.add(_a, 0.25 + 0.5 * k, 4 * k * j, 9 * k * j, 18 * k * j, 0, 0, 0); const L = T.places(null); if (L) for (let i = 1; i < L.length; i++) if (i / L.length <= k) S.add(T.at(L[i], _d), 0.22, 3 * j, 7 * j, 13 * j, 0, 0, 0); }
       if (shot >= 0) { const t = shot / 0.5, k = (1 - t) * (1 - t); ray(S, from, to, 0.22 + 0.5 * t, 10 * k, 17 * k, 30 * k, 14); if (t < 0.25) ray(S, from, to, 0.1, 40 * k, 44 * k, 50 * k, 14); }
