@@ -18,7 +18,7 @@ const CELL = 900, SIDE = 13, PC = 1000, PS = 11, f1 = v => v.toFixed(1), wind = 
 
 const HEAD = /* glsl */`
 precision highp float; precision highp int;
-uniform vec3 uEye; uniform float uTime, uHazeB, uSunK, uAmbK, uMany, uBlow; uniform sampler2D uSkyLut, uOpen, uShade; uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uHalf; uniform vec4 uCloudSea;
+uniform vec3 uEye; uniform float uTime, uHazeB, uSunK, uAmbK, uMany, uBlow; uniform sampler2D uSkyLut, uOpen, uShade, uWeather; uniform vec3 uDrift; uniform vec3 uSunDir, uSunLow, uSunHigh, uAmbSky; uniform vec2 uSunAz; uniform float uHalf; uniform vec4 uCloudSea;
 ${HEIGHTS_GLSL}${AIR_GLSL}
 varying vec2 vUv; varying vec4 vCol; varying vec4 vHow;
 vec3 skyLow(vec2 d, float e) { float u = acos(clamp(dot(d / max(length(d), 1e-4), uSunAz), -1.0, 1.0)) * 0.31830989; return textureLod(uSkyLut, vec2(u * (127.0 / 128.0) + 0.5 / 128.0, sqrt(e * 0.63661977) * (63.0 / 64.0) + 0.5 / 64.0), 0.0).rgb; }
@@ -46,7 +46,7 @@ void main() {
     at = (vec2(c) + 0.1 + 0.8 * pick) * ${CELL}.0 + ${wind} * (k - 0.5) * life * 1.2; wide = 520.0 + 900.0 * b.z; high = 34.0 + 40.0 * b.x; over = 14.0 + 90.0 * a.z * a.z;
   }
   if (max(abs(at.x), abs(at.y)) > uHalf - 900.0 || here < 0.003) return; float ground = landAt(at), y0 = ground + over;
-  if (uCloudSea.w > 0.5 && y0 > uCloudSea.x - 80.0 && ground < uCloudSea.y) return;      // (in a sea of cloud nobody sees a strip of mist)
+  if (uCloudSea.w > 0.5 && ground < uCloudSea.y && (y0 > uCloudSea.x - 80.0 || cameraPosition.y > uCloudSea.x - 40.0) && textureLod(uWeather, (at + 32768.0 - uDrift.xy) / 65536.0, 0.0).r > 0.12) return;      // (in a sea of cloud nobody sees a strip of mist, nor through it one that lies under it)
   vec3 from = vec3(at.x - uEye.x, y0 - cameraPosition.y, at.y - uEye.z); float dist = length(from); if (dist > reach) return;
   // (it lies: a long card, level, across the way to the eye; for whoever looks down on it it leans back until it lies on its back)
   vec3 in1 = normalize(vec3(from.x, 0.0, from.z) + 1e-4), right = vec3(-in1.z, 0.0, in1.x); float down = clamp(-from.y / dist, 0.0, 1.0); vec3 up = normalize(vec3(0.0, 1.0, 0.0) * (1.0 - 0.8 * down) - in1 * (-1.0) * down * 0.9), p = from + right * position.x * wide * 0.5 + up * position.y * high * (1.0 + 1.6 * down);
