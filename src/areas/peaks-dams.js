@@ -21,7 +21,7 @@ const PAINT = /* glsl */`
     float crack3 = 0.0; if (uCrack > 0.0) { vec2 d3 = hp - vec2(-12.0, 104.0); d3.x *= 0.86; float r3 = length(d3), a3 = atan(d3.y, d3.x) * 1.4323945, id3 = floor(a3), far3 = 150.0 * uCrack, out3 = smoothstep(far3, far3 * 0.75, r3);
       float bend3 = textureLod(uNoise, vec2(r3 / 210.0, id3 * 0.31 + 0.13), 1.0).r - 0.5 + 0.35 * (textureLod(uNoise, vec2(r3 / 47.0, id3 * 0.17 + 0.6), 1.0).g - 0.5), ray3 = abs(a3 - id3 - 0.5 + 1.5 * bend3 * smoothstep(0.0, 50.0, r3)) * 0.698 * r3, w3 = 0.35 + 1.5 * uCrack * (1.0 - r3 / 170.0);
       float ring3 = floor(r3 / 36.0 + 0.5), rag3 = 15.0 * (textureLod(uNoise, vec2(a3 * 0.11, ring3 * 0.37), 1.0).b - 0.5), far4 = abs(r3 - ring3 * 36.0 + rag3), part3 = step(0.47, textureLod(uNoise, vec2(id3 * 0.23 + 0.4, ring3 * 0.41), 2.0).r) * step(0.5, ring3);
-      crack3 = out3 * max(1.0 - smoothstep(w3, w3 + 1.4 * px + 0.3, ray3), 0.85 * part3 * (1.0 - smoothstep(0.6 * w3, 0.6 * w3 + 1.4 * px + 0.3, far4))); }
+      crack3 = out3 * max(1.0 - smoothstep(w3, w3 + 1.4 * hpx + 0.3, ray3), 0.85 * part3 * (1.0 - smoothstep(0.6 * w3, 0.6 * w3 + 1.4 * hpx + 0.3, far4))); }
 #endif
     float down = hp.y, wet3 = smoothstep(0.62, 0.95, hs), px = max(hw.x, hw.y), k1 = 1.0 - smoothstep(0.5, 2.4, hw.y), k2 = 1.0 - smoothstep(0.35, 3.0, hw.x);
     vec2 block = floor(vec2(hp.x / 16.0, down / 2.5)); float own = TH(block + hz), lift = abs(fract(down / 2.5) - 0.5) * 2.5, joint = abs(fract(hp.x / 16.0) - 0.5) * 16.0;
