@@ -285,9 +285,9 @@ export function publish(isl, heightAt, falls) {
 // `ground(x, z)`: world metres. Called by flight.js each step before it looks at the ground; gives back whether the jet was touching.
 const WALL = 9, ROOM = 14;                                  // a rise under the jet of more than this many metres past its floor is a wall; the jet's own size
 const UP = { x: 0, y: 1, z: 0 }, clear = { x: 0, z: 0 };
-export function keepOut(flight, isl, ground, floor = 40, vaults = true) {      // (vaults: the arches stand on this island)
+export function keepOut(flight, isl, ground, floor = 40, vaults = true, top = 700) {      // (vaults: the arches stand on this island)
   const P = flight.pos, x = wrap(P.x - isl.x), z = wrap(P.z - isl.z);
-  if (P.y > 700 || Math.abs(x) > isl.radius || Math.abs(z) > isl.radius) return false;
+  if (P.y > top || Math.abs(x) > isl.radius || Math.abs(z) > isl.radius) return false;
   let hit = false;
   const wall = (x, z) => ground(x, z) + floor - P.y;
   if (wall(P.x, P.z) > WALL) {

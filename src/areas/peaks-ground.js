@@ -107,7 +107,7 @@ const GROUND_WORDS = /* glsl */`
 
   // ---- snow. How much of it there is (height; more on the side away from the sun, less where the wind goes over), and whether the ground there holds it (its lean, and that of every ledge); it lies on in the couloirs far below the line
   float snow = 0.0, ice = 0.0, hush = 0.0;
-  { float south8 = Ng.z, hs8 = h + 300.0 * (big - 0.5) + 190.0 * (mid - 0.5) - 260.0 * south8, lie8 = smoothstep(${(SNOW_LINE - 480).toFixed(1)}, ${(SNOW_LINE + 170).toFixed(1)}, hs8);
+  if (h > 1250.0) { float south8 = Ng.z, hs8 = h + 300.0 * (big - 0.5) + 190.0 * (mid - 0.5) - 260.0 * south8, lie8 = smoothstep(${(SNOW_LINE - 480).toFixed(1)}, ${(SNOW_LINE + 170).toFixed(1)}, hs8);
     float gully8 = drawn(side8, vec2(wave1, 0.13), 330.0, 2100.0, y8, 1, 0.0) + 0.30 * (fine - 0.5), hollow8 = max(-back, 0.0) * inside, thin8 = drawn(side8, vec2(wave1, 0.4), 47.0, 260.0, y8, 0, 0.0) - 0.5;
     float ny8 = mix(Ng.y, N.y, 0.60 * rocky), lean8 = 1.0 - ny8, torn8 = 0.55 * (fine - 0.5) + 0.45 * thin8 + 0.35 * (mid - 0.5), soft8 = mix(0.07, 0.22, smoothstep(3.0, 40.0, metres));
     // (over the line it lies wherever it can; between the lines in drifts, in hollows, on every ledge)
@@ -185,9 +185,9 @@ export function lying(S = {}) {
     out[0] = wood * (1 - gravel); out[1] = rock * (1 - out[0]); const left = Math.max(0, 1 - out[0] - out[1]); out[3] = left * stones; out[2] = left * (1 - stones); return out;
   };
   const scatter = [
-    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 980, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
-    { kind: 'conifer', per: 33, size: [17, 31], reach: 2700, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 1.0, k) * smooth(1.5, 1.2, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
-    { kind: 'stone', per: 13, size: [1.2, 5.2], reach: 640, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(2200, 1850, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
+    { kind: 'conifer', per: 9.5, size: [12, 27], reach: 780, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.02 ? 0.10 + 0.90 * f : 0; } },
+    { kind: 'conifer', per: 35, size: [17, 31], reach: 2150, colour: FIR, where: (x, z, h, k) => { const f = woods(x, z, h, k); return f > 0.3 ? 0.85 : h < TREE_LINE + 120 && h > 0 && k < 1.6 && shore(x, z) < -34 && bare(x, z) < 0.2 ? 0.35 * smooth(0.0, 0.3, f) + 0.08 * smooth(0.6, 1.0, k) * smooth(1.5, 1.2, k) + 0.30 * smooth(0.12, 0.34, noise(x / 240 + 17, z / 240)) : 0; } },
+    { kind: 'stone', per: 17, size: [1.4, 6.0], reach: 460, colour: [0.170, 0.168, 0.162], where: (x, z, h, k) => (h > 2250 || bare(x, z) > 0.3 ? 0 : (k > 0.45 && k < 1.0 ? 0.40 * smooth(900, 1500, h) * smooth(2200, 1850, h) : 0) + 0.5 * smooth(-60, -10, shore(x, z)) * (shore(x, z) < -1 ? 1 : 0)) },
     { kind: 'bush', per: 9, size: [1.4, 3.6], reach: 520, colour: [0.034, 0.045, 0.020], where: (x, z, h, k) => (h > TREE_LINE + 330 || k > 1.0 || shore(x, z) > -10 || bare(x, z) > 0.3 ? 0 : h > 700 && trackAt(x, z) > 0.4 ? 0.55 : Math.max((0.12 * smooth(0.10, 0.3, k) + 0.5 * smooth(1500, 1850, h)) * (1 - bare(x, z)) * smooth(-0.1, 0.25, noise(x / 210, z / 210 + 4)), 0.35 * woods(x, z, h, k))) },
   ];
   return { ground, scatter, woods };
