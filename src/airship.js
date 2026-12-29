@@ -43,7 +43,7 @@ export class LongNight extends Fortress {
   _say(key, wait = 0.5, pri = 5) { const l = this.S.lines[key]; if (!l || this.silent || (l[0] === 'wing' && !(this.C.friendsUp > 0))) return; try { game.sound?.say?.('ln' + key.slice(2), { who: l[0], text: l[1], pri, wait, ttl: 7, every: 60 }); } catch (e) { /* only words */ } }
   // Into the Nightwharf's place, and out of it again
   take() {
-    const C = this.C; if (C.fortress === this) return; this.lent = C.fortress; C.fortress.clear(); this.slots.forEach((e, i) => { e.fort = this.S.parts[i]; e.own = this; e.fortI = i; e.box = 6500; e.plain = true; }); C.fortress = this;
+    const C = this.C; if (C.fortress === this) return; C.fortress.clear(); this.lent = C.fortress; this.slots.forEach((e, i) => { e.fort = this.S.parts[i]; e.own = this; e.fortI = i; e.box = 6500; e.plain = true; }); C.fortress = this;
     if (!this.shown && C.jet?.scene) { this.shown = true; C.jet.scene.add(...this.meshes); }
   }
   off() { const C = this.C; if (C.fortress !== this) return; this.look.hide(); C.fortress = this.lent; this.slots.forEach((e, i) => Object.assign(e, this.was[i])); }

@@ -16,7 +16,7 @@ import { wheelSmoke, tyreTrail, lookFrom } from './landing.js';
 import { deckWay, besideWires, aboard, OFFICERS } from './deck.js';
 import { Gates } from './mission-gates.js';
 import { COURSES } from './mission-proving.js';
-import { shipThen, greatThen as holesThen } from './foe-marks.js'; import { greatThen, noGreat } from './great-tape.js';          // foes: (holes, where and when they were struck)
+import { shipThen, greatThen as holesThen } from './foe-marks.js'; import { greatThen, noGreat, greatOf } from './great-tape.js';          // foes: (holes, where and when they were struck)
 
 const DEG = Math.PI / 180, IQ = 1 / 32767;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -416,7 +416,7 @@ export class Reel {
       e.fwd.set(-Math.sin(e.heading), 0, -Math.cos(e.heading)); e.vel.copy(e.fwd).multiplyScalar(e.speed); if (!e.site) shipThen(T, e, FOES + s, this.t);          // foes
     }
   }
-  _fort(dt) { const T = this.tape; greatThen(this.o.combat, T, this.i1, this.i2, this.u, dt, this.base, this.lens); if (this.greatIs = T.F[this.i1 * FF + 6] ? [this.o.combat.fortress, this.o.combat.cruiser, this.o.combat.submarine, this.o.combat.longnight][T.FW[this.i1]] : null) holesThen(T, this.greatIs, this.t); }          // foes: (great-tape.js)
+  _fort(dt) { const T = this.tape; greatThen(this.o.combat, T, this.i1, this.i2, this.u, dt, this.base, this.lens); if (this.greatIs = T.F[this.i1 * FF + 6] ? greatOf(this.o.combat, T.FW[this.i1]) : null) holesThen(T, this.greatIs, this.t); }          // foes: (great-tape.js)
   // the player's gun: rounds along the nose, or at whatever it was laid on
   _guns(dt) {
     const C = this.o.combat, P = C.player;

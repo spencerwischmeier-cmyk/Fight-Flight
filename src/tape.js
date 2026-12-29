@@ -7,7 +7,7 @@
 //
 // The world wraps round under the player (flight.shift). Places are written down as if it did not: `wrap` is how far it
 // has moved since the recording began, and is taken off, so a line flown across the seam is one unbroken line.
-import { greatNow, stands, subNow } from './great-tape.js';          // foes: (the great ones: whichever is there)
+import { greatNow, stands, subNow, herNow } from './great-tape.js';          // foes: (the great ones: whichever is there)
 import * as THREE from 'three';
 
 export const RATE = 12, SECONDS = 75, N = RATE * SECONDS;
@@ -29,7 +29,7 @@ export class Tape {
     this.M = new Float32Array(N * SHOTS * 3); this.MD = new Int16Array(N * SHOTS * 3);
     this.MB = new Uint8Array(N * SHOTS * 2);  // which missile (its place in the pool, plus one), what is so (1 the player's side, 2 lit, 4 a bomb, then its shape)
     this.F = new Float32Array(N * FF);        // the fortress: x y z, pitch, heading, bank, phase, seconds falling, its parts still there, core open; then the submarine's own (great-tape.js)
-    this.FW = new Uint8Array(N);              // or which other great one that is: 1 the cruiser, 2 the submarine
+    this.FW = new Uint8Array(N);              // or which other great one that is (great-tape.js): 1 the cruiser, 2 the submarine, 3 the airship, 4 the land-ship, 5 the Ferryman
     this.ST = new Float32Array(SLOW); this.S = new Float32Array(SLOW * SURFACE * SF); this.SB = new Uint8Array(SLOW * SURFACE * 2);
     this.H = new Float32Array(SLOW * 4);      // our own ship (src/carrier.js), once a second: there or not, where, which way
     this.ET = new Float32Array(EVENTS); this.E = new Float32Array(EVENTS * 4); this.EK = new Uint8Array(EVENTS * 2); this.ES = new Int8Array(EVENTS * 2);
@@ -122,7 +122,7 @@ export class Tape {
     if (G[g + 6]) {
       G[g] = F.pos.x - wx; G[g + 1] = F.pos.y; G[g + 2] = F.pos.z - wz; G[g + 3] = F.pitch; G[g + 4] = F.heading; G[g + 5] = F.bank; G[g + 7] = F.fallT || 0; G[g + 9] = F.open || 0;
       let bits = 0; for (let s = 0; s < F.slots.length && s < 24; s++) if (stands(F, F.slots[s])) bits += 2 ** s;      // (24 of them: what a number of this size holds exactly)
-      G[g + 8] = bits; if (this.FW[i] === 2) subNow(F, G, g + 10);
+      G[g + 8] = bits; if (this.FW[i] === 2) subNow(F, G, g + 10); else if (this.FW[i] === 4) herNow(F, G, g + 10); else F.now?.(G, g + 10);
     }
   }
   _surface(C) {
@@ -165,8 +165,8 @@ export function listen(tape, on, game) {
     if (mine && m < 0 && bombT === tape.time) m = bomb;      // (a glide bomb is spent before what it hit goes up)
     tape.note(EV.kill, e.pos, e.size ?? 1, slotOf(e), m, mine ? (e.site ? HOW.site : e.ship ? HOW.ship : HOW[how] ?? 1) : HOW.friend);
   });
-  for (const k of ['fortress', 'cruiser', 'sub', 'longnight']) on(k + ':part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
-  for (const k of ['fortress', 'cruiser', 'sub', 'longnight']) on(k + ':phase', d => { const F = d?.fortress; if (live() && F && d.phase === 'falling' && !F.by) tape.note(EV.kill, F.pos, 1, slotOf(F.slots[F.S.core] ?? F.slots[0]), -1, HOW.site); });          // foes: (and the blow that breaks her back)
+  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman']) on(k + ':part', d => { if (live() && d?.part && !d.by) tape.note(EV.kill, d.part.pos, 1, slotOf(d.part), -1, HOW.site); });      // (a piece of the flying fortress is a kill worth seeing, though it is not counted as one)
+  for (const k of ['fortress', 'cruiser', 'sub', 'longnight', 'patience', 'ferryman']) on(k + ':phase', d => { const F = d?.fortress; if (live() && F && d.phase === 'falling' && !F.by) tape.note(EV.kill, F.pos, 1, slotOf(F.slots[F.S.core] ?? F.slots[0]), -1, HOW.site); });          // foes: (and the blow that breaks her back)
   on('breakup', (e, low) => { if (live()) tape.note(EV.breakup, e.pos, low ? 1 : 0, slotOf(e)); });
   on('launch', m => { if (live()) tape.note(EV.launch, m.pos, 1, game.combat.missiles.indexOf(m), -1, m.mine ? 1 : 0); });
   on('bomb', pos => { if (live()) { bombT = tape.time; bomb = game.combat.missiles.findIndex(x => x.pos === pos); } });
