@@ -108,7 +108,7 @@ vec2 solid(vec4 n, vec4 w, float h, float hr, float lod) {
   }
   float big = smoothstep(0.08, 0.55, w.g), bump = saturate(0.5 + (dot(n.gba, DECK ? vec3(0.62, 0.26, 0.12) : mix(vec3(0.05, 0.35, 0.60), vec3(0.56, 0.28, 0.16), big + 0.25 * lod)) - 0.65) * (4.2 + 0.25 * lod - 0.6 * big));      // (read coarser, the noise swings less: made up for)
   // (near its rim a heap's foot is bitten as deep as its top: the outline of the map alone was a smooth line, and from below a cloud was cut out of paper)
-  float bite = mix(0.76 + 0.44 * saturate(1.455 - 1.82 * w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
+  float bite = mix(0.76 + 0.44 * saturate(1.455 - 1.82 * w.r), 1.0, smoothstep(0.02, 0.55, hb)) * (1.0 - 1.5 * fill * smoothstep(0.30, 0.72, w.r)); if (LOOK.w > 0.0) bite += 2.0 * LOOK.w * (1.0 - smoothstep(0.0, 0.2, hb));
   // (its base lies level, but not like a table: hollows and udders a hundred metres deep, or from below it was one flat grey)
   // (round 37: and a great one draws in on the way up, here less and there more, by the noise's own great lumps: heads, waists and shoulders. As broad above as below, its map drawn straight up, it was a slab with a sloping roof)
   float side = 1.0 - min(max(w.r - big * hr * (0.86 - 0.80 * n.g), 0.0) * mix(1.5, 1.12, big), 1.0), roof = smoothstep(1.0 - min(0.75, 0.155 / max(w.g, 0.04)), 1.0, hr);
