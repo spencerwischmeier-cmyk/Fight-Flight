@@ -58,15 +58,15 @@ void main() {
     stone *= clamp(1.0 + 0.72 * t.b, 0.6, 1.4) * (1.0 - 0.52 * max(lip9, 0.0) * wall9) * (1.0 + 0.20 * max(-lip9, 0.0)) * (1.0 - 0.45 * split9 * wall9) * (1.0 - 0.60 * wet); stone *= mix(1.0, 0.55, smoothstep(9.0, 2.0, up1) * (1.0 - vWay.z));
     vec3 N = normalize(Ng + cut * 1.05 + vec3(0.0, -0.55 * lip9 * wall9, 0.0)); float lean = clamp(0.72 + 0.72 * dot(N - Ng, vec3(0.0, -1.0, 0.0)) + 0.5 * dot(N, Ng) - 0.22, 0.25, 1.5);      // (the lamps hang low: what looks down is lit, what looks up is not)
     // (they hang low, and smoke has blackened the vault for thirty years: the light dies away up there, and in the hollows)
-    vec3 lamp9 = lit / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.48, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
+    vec3 lamp9 = lit * 1.32 / (1.0 + 0.55 * dot(lit, vec3(0.3, 0.6, 0.1))) * mix(1.0, 0.56, smoothstep(26.0, 105.0, up1)) * (0.52 + 0.95 * smoothstep(0.24, 0.62, hollow)); stone *= 1.0 - 0.34 * smoothstep(60.0, 130.0, up1);
     float sheen = wet * pow(1.0 - abs(dot(rd, N)), 3.0);
     // (the day comes in at the two ends and goes along the walls: it finds every edge that stands out to it. Laid on evenly it made them pink felt)
-    lamp9 *= 1.0 + 0.9 * smoothstep(930.0, 1300.0, s); vec3 out9 = normalize((s > 1700.0 ? OUT_AT : IN_AT) - vWorld), day9 = mix(uDayIn, vec3(dot(uDayIn, vec3(0.3, 0.5, 0.2))), 0.35) * (day * (0.26 + 2.3 * max(dot(N, out9), 0.0)));
+    lamp9 *= 1.0 + 0.7 * smoothstep(930.0, 1300.0, s); vec3 out9 = normalize((s > 1700.0 ? OUT_AT : IN_AT) - vWorld), day9 = mix(uDayIn, vec3(dot(uDayIn, vec3(0.3, 0.5, 0.2))), 0.35) * (day * (0.26 + 2.3 * max(dot(N, out9), 0.0)));
     col = stone * (lamp9 * lean + day9) + (lamp9 * 0.24 + uDayIn * day * 0.30) * sheen; lit = lamp9;
     if (uMoAc.x + uMoBc.x > 0.0) col += stone * momentLand(vWorld, N) * 0.3183;
   }
   // (and round the great furnace where the nave ends the air itself is alight: that is what he flies at)
-  col = murk(col, lit, day, dist); { float s8 = vWay.x; if (s8 > 300.0 && s8 < 1700.0) col += lampsAt(vec3(1.0, 0.37, 0.10), 930.0) * (0.016 * exp(-abs(s8 - 960.0) / 230.0) * (1.0 - exp(-dist / 420.0))); }
+  col = murk(col, lit, day, dist); { float s8 = vWay.x; if (s8 > 300.0 && s8 < 1700.0) col += lampsAt(vec3(1.0, 0.37, 0.10), 930.0) * (0.040 * exp(-abs(s8 - 980.0) / 260.0) * (1.0 - exp(-dist / 420.0))); }
   gl_FragColor = vec4(col, 1.0);
 }`;
 // the falling water from behind: the day comes through it, in threads that run down
