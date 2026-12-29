@@ -161,7 +161,7 @@ const LIGHT_WORDS = /* glsl */`
   }
 `;
 export const GLSL = {
-  pars: PARS, light: LIGHT_WORDS,
+  pars: PARS, light: LIGHT_WORDS, seamless: true,
   // (a country without rivers has no shore: `wet` false)
   ground: GROUND_WORDS.replaceAll('SHORE_M', 'shoreM').replaceAll('RIVER_M', 'river'),
   // (the beds of the rock lie in folds: another way on every mountain, and steep in some)

@@ -268,7 +268,14 @@ ${hasRock ? /* glsl */`
     vec2 falls = 0.41 * vec2(run.y, -run.x); bool seam = fwidth(turn1 + (level ? 31.0 : 0.0)) > 0.0; vec2 oneX = vec2(metres, 0.0), oneY = vec2(0.0, metres);
     if (level) { t = rockAt(p - falls * vWorld.y, seam ? oneX : goX3.xz - falls * goX3.y, seam ? oneY : goY3.xz - falls * goY3.y, far, 0.0); cut = vec3(t.x, 0.0, t.y) * 5.0; }
     else { float gx = dot(goX3.xz, run), gy = dot(goY3.xz, run); t = rockAt(vec2(dot(p, run), vWorld.y - dot(p, falls)), seam ? oneX : vec2(gx, goX3.y - dot(goX3.xz, falls)), seam ? oneY : vec2(gy, goY3.y - dot(goY3.xz, falls)), far, turn1 * 0.13); cut = vec3(run.x * t.x, t.y, run.y * t.x) * 5.0; }
-    cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
+${A.glsl?.seamless ? /* glsl */`    // (where one way of laying it gives way to the next both are asked and mixed: he flies along these walls at eighty metres, and a seam there is a line drawn with a ruler)
+    if (metres < 4.0) {
+      float raw9 = atan(Ng.z, Ng.x) * 1.2732395 + 0.5 + 0.45 * (mid - 0.5) + 0.07 * (fine - 0.5), f9 = raw9 - floor(raw9), k9 = level ? 0.0 : 0.5 * (smoothstep(0.80, 1.0, f9) + smoothstep(0.20, 0.0, f9)), lv9 = Ng.y - 0.71 - 0.05 * (mid - 0.5), q9 = 0.5 * smoothstep(0.07, 0.0, abs(lv9)); bool flat9 = q9 > k9 ? !level : false; k9 = max(k9, q9);
+      if (k9 > 0.0) { float turn9 = flat9 || q9 >= k9 ? turn1 : f9 > 0.5 ? turn1 + 1.0 : turn1 - 1.0; vec2 run9 = vec2(-sin(turn9 * 0.7853982), cos(turn9 * 0.7853982)), falls9 = 0.41 * vec2(run9.y, -run9.x); vec4 t9; vec3 cut9;
+        if (flat9) { t9 = rockAt(p - falls9 * vWorld.y, oneX, oneY, far, 0.0); cut9 = vec3(t9.x, 0.0, t9.y) * 5.0; } else { t9 = rockAt(vec2(dot(p, run9), vWorld.y - dot(p, falls9)), oneX, oneY, far, turn9 * 0.13); cut9 = vec3(run9.x * t9.x, t9.y, run9.y * t9.x) * 5.0; }
+        t = mix(t, t9, k9); cut = mix(cut, cut9, k9); }
+    }
+` : ''}    cut *= 0.62 * (1.0 - 0.30 * smoothstep(0.20, 0.60, uSunDir.y)); face = t.b; float wall1 = smoothstep(0.22, 0.55, steep), px9 = max(fwidth(vWorld.y), metres * steep);
     ledge = (beds.a - 0.5) * wall1;
     // hard beds stand out and soft ones are worn back: a lip that catches the light, the dark under it, crumbs on the shelf. Asked of the beds themselves, here and a step down
     if (px9 < 7.0 && uPlain < 0.5) {
