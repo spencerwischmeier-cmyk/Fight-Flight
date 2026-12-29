@@ -286,7 +286,7 @@ ${rivers ? '    leafy *= 1.0 - 0.5 * vBank * smoothstep(0.1, 0.4, 1.0 - flat1.y)
   { float r1 = ${G.map((g, i) => (hasRock && i === rock ? '0.0' : `w[${i}] * tone[${i}] * ${f(g.lean ?? 0.6)}`)).join(' + ')}; N = normalize(Ng + vec3(dFdx(r1), 0.0, 0.0) * 0.0 + vec3(fine - 0.5, 0.0, mid - 0.5) * 0.16 * (1.0 - rocky) + cut * ${L ? 'max(rocky, roof)' : 'rocky'}${L ? ' + lean5' : ''}); alb *= 1.0 + 0.0 * r1; }
   alb *= 1.0 + 0.16 * back * (1.0 - rocky);
 ${rivers ? RIVER_GLSL(A) + `  // (by night: the land is lit far more than a night lights it, so that it can be flown by. Water is not: it has no colour of its own then, only the sky's)
-  float night9 = smoothstep(6.5, 10.0, uAmbK); alb *= 1.0 - 0.38 * vVeil.x * river * (1.0 - night9) * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0));      // (and under a closed sky it is a darker brown than the light on the forest would make it)
+  float night9 = smoothstep(6.5, 10.0, uAmbK); alb *= 1.0 - 0.50 * vVeil.x * river * (1.0 - night9) * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0));      // (and under a closed sky it is a darker brown than the light on the forest would make it)
   alb *= mix(vec3(1.0), vec3(0.15, 0.19, 0.25), night9 * river * (1.0 - 0.7 * clamp(foam9, 0.0, 1.0)));
 ` : ''}${A.glsl?.ground ?? ''}
   float specks = 0.0;
