@@ -134,7 +134,7 @@ export class LastTrain extends Deep {
   _behind(dt, n) {
     if (n < 2 || n > 4) { this.sure = null; return; } const T = this.T; if (!this.great) { this.great = { s: T.tail + this.gap, v: 0, t: 0, fire: 11 }; this.tell.boom?.(T.pos, 1, 'glacierFall'); } const G = this.great; G.t += dt;
     if (G.s < LOWER + 40 && !this.shown2 && n === 2) { this.shown2 = true; this._mouth(4.2, 62); this.tell.boom?.(this.world(LINE.at(LOWER, Q).x, Q.z, Q.y, _v), 1, 'keeperHorn'); for (let i = 0; i < 3; i++) this.after3(0.3 + i * 0.8, () => this._sheds(i)); }
-    const go = this.pick({ easy: 38, normal: 44, hard: 50 }); G.s -= go * dt; this.gap = G.s - T.tail; if (this.gap > FAR) { this.gap = FAR; G.s = T.tail + FAR; } this.sure = n === 4 ? null : clamp(1 - (this.gap - 200) / (FAR - 200), 0, 1);
+    const go = this.pick({ easy: 38, normal: 42, hard: 49 }) * clamp(this.pick({ easy: 0.35, normal: 0.45, hard: 0.7 }) + this.gap / 2400, 0, 1);          /* (the nearer it is the slower it gains: the bar stands in the red for a good while before it is over) */ G.s -= go * dt; this.gap = G.s - T.tail; if (this.gap > FAR) { this.gap = FAR; G.s = T.tail + FAR; } this.sure = n === 4 ? null : clamp(1 - (this.gap - 200) / (FAR - 200), 0, 1);
     if (this.gap < 900 && n < 4) this.once('w59Close', 7, 0, 5); if (this.gap < 200 && n < 4) { this.facts.failed = 'caught'; return; }
     if (n === 2) { if (this.pt > 17) this.once('v59What', 6, 0, 9); if (this.pt > 27) this.once('t59Behind', 6, 0, 9); if ((this.snowT = (this.snowT ?? 3) - dt) <= 0) { this.snowT = 6 + 5 * Math.random(); this._snowfall(); } return; }
     if (n !== 3) return; let lit = 0; for (const r of this.lights) if (!r.dead && r.on1) lit++; if ((G.fire -= dt) <= 0) { G.fire = this.pick({ easy: 16, normal: 13, hard: 11.5 }); this._shell(lit); }
@@ -193,7 +193,7 @@ export class LastTrain extends Deep {
   has(f) { return this.T.aims.includes(f); } shot() { if (this.phase < 4) this.once('w59Fire', 5, 0, 6); }
   mine(e) { return this.own.some(r => r.e === e); }
   rows() { const n = Math.max(0, this.coaches), out = [['Coaches with their lamps lit', `${n} of ${this.B.coaches}`, n * 350]]; const lamps = Math.min(LAMPS.length, this.out); if (lamps) out.push(['Red lamps put out', String(lamps), lamps * 150]); const l = Math.round(this.late); if (this.fell) out.push(['Time lost at red lamps', `${l} s`, Math.max(0, 1500 - 25 * l)]); if (this.waved) out.push(['Flown past the windows', 'Yes', 500]); return [...out, ...this.mercy()]; }
-  keep() { return { ...super.keep(), at: Math.max(0, this.phase), hp: this.T.hp, late: this.late, out: this.out, early: this.early, gap: clamp(this.gap, 2000, FAR) }; }
+  keep() { return { ...super.keep(), at: Math.max(0, this.phase), hp: this.T.hp, late: this.late, out: this.out, early: this.early, gap: FAR }; }
   again() { const p = this.m.phases[Math.max(0, this.phase)], s = this.T.s; if (this.phase < 0) return false; const q = spot(Math.min(LINE.length - 10, s + 500), 0), t = spot(s - 900, 0), g = this.here(q.x, q.z, 0, _v); void p; this.tell.setOff(g.x, Math.max(q.y + 520, this.land(g.x, g.z) + 300), g.z, t.x - q.x, t.z - q.z); return true; }
   tellTest() { const T = this.T; return `train ${Math.round(T.s)} v ${Math.round(T.v)} hp ${Math.round(T.hp)} ${T.R.held ? 'held' : ''} gap ${Math.round(this.gap)} late ${Math.round(this.late)}`; }
   release() { super.release(); this.over1 = true; trains(this.C).clear(); this.beams?.hide?.(); this.look?.remove?.(); this.look = null; }
