@@ -53,6 +53,15 @@ const FILMS = {
       { secs: 3.4, fov: 48, by: 1, way: [w(-4560, 175, -8900), w(-4700, 185, -9250)], see: [w(-5200, 215, -11150), w(-5220, 290, -11250)] },
     ];
   },
+  // the peaks out of their sea of cloud in the first light; under it, up the dim valley to the Harp; and over a ridge toward the Elder
+  peaks() {
+    const w = (x, y, z) => [x + 32768, y, z + 32768];
+    return [
+      { secs: 3.1, fov: 46, way: [w(-3600, 1990, 19400), w(-3300, 1930, 18300)], see: [w(900, 2150, 5200), w(1500, 2250, 3200)] },
+      { secs: 3.1, fov: 58, way: [w(-500, 1120, 600), w(-620, 1130, -260), w(-700, 1150, -1100)], see: [w(-900, 1290, -3000), w(-900, 1320, -3000), w(-900, 1390, -3000)] },
+      { secs: 3.4, fov: 50, by: 1, way: [w(-2900, 2960, -7600), w(-2700, 2990, -8200)], see: [w(-1500, 3300, -13500), w(-1400, 3420, -13500)] },
+    ];
+  },
 };
 // For a country nobody has made pictures for: three of its places, each come up to from the side, higher over high ground.
 function plain(S) {
