@@ -42,7 +42,7 @@ export function ground(x, z, h, slope, out) {
 
 // ---- what the ground's shader is told beside the four grounds (land-shader.js says what there is to use). The Charter's field: a runway rolled into the salt and drawn with tar, a way to it from every shed
 const f5 = v => v.toFixed(5), f1 = v => v.toFixed(1), v2 = v => v.toFixed(5), v3 = c => `vec3(${c.map(v => v.toFixed(4)).join(', ')})`;
-const SAND = [0.405, 0.192, 0.086], GRAVEL = [0.292, 0.142, 0.076], SAGE = [0.135, 0.118, 0.060], SALTY = [0.49, 0.45, 0.39];
+const SAND = [0.405, 0.192, 0.086], GRAVEL = [0.292, 0.142, 0.076], SAGE = [0.135, 0.118, 0.060], SALTY = [0.452, 0.413, 0.355];
 // after the light is laid: the two flares of the oil field throw theirs on the ground round them, and flicker
 export const FLARES = [{ x: -3560, z: 12040, high: 74 }, { x: -2380, z: 13060, high: 66 }];
 const PARS = /* glsl */`
@@ -89,7 +89,7 @@ const WORDS = /* glsl */`
       // the plain. What water has done to it is told by the numbers (AREA.tells: how much has gone by; the floor of a wadi; a clay pan); what it has done by the ten metres stands in a picture (uRills), laid so that its rills run the way the ground falls
       float by5 = max(lies.g * inside - 0.7, 0.0) / 0.3, gone4 = lies.g > 0.69 ? 0.0 : lies.g * inside * 1.515, floor4 = smoothstep(0.445, 0.520, gone4 + 0.055 * (fine - 0.5)) * (1.0 - dune4), pan4 = smoothstep(0.30, 0.66, clay4 + 0.55 * (mid - 0.5) + 0.35 * (fine - 0.5)) * step(0.02, clay4), slow4 = vSlow.y;
       // (level ground is smooth, a slope is gullied; and some country more than other)
-      float r4 = 0.0, lit4 = 0.0, long4 = log2(slant), flat4 = metres / slant, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(16.0, 32.0, metres)) * smoothstep(0.54, 0.80, flat4) * 1.4 * max(smoothstep(0.46, 0.59, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0028, 0.007, steep));      // (none far off, along the ground: there they tremble as he flies)
+      float r4 = 0.0, lit4 = 0.0, long4 = log2(slant), flat4 = metres / slant, shown4 = (1.0 - dune4) * (1.0 - white) * (1.0 - smoothstep(8.0, 13.0, metres)) * smoothstep(0.54, 0.80, flat4) * 1.4 * max(smoothstep(0.46, 0.59, 0.6 * vSlow.x + 0.4 * mid), smoothstep(0.0028, 0.007, steep));      // (none far off, along the ground: there they tremble as he flies)
       if (shown4 > 0.16) {      // (which of eight ways the ground falls; the great ones, from high up, run as the country bends)
         bool great4 = metres > 4.4; vec2 fall4 = great4 ? vSlow - 0.5 : 0.50196 - textureLod(uLean, uv, 3.0).rg, a4 = abs(fall4) + 1e-6; float few4 = min(a4.x, a4.y), much4 = max(a4.x, a4.y), s4 = few4 / much4 + 0.46 * (fine - 0.5);
         // (one look: where one way of running gives way to the next they fade out and in again, along a torn line; and from high up the great ones take over, that are drawn after the same laws)
